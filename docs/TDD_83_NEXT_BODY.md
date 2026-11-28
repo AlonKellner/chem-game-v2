@@ -71,6 +71,25 @@ designed once. What 8d's Stage 96 (bent cylinders) needs of it:
 | 83.6 | The GPU: `make pass-cost` (`data/plays/nested.json`; the cost play), pictures; the user's eye | |
 | 83.7 | CHANGELOG, `make gates`, the user's sign-off | |
 
+## The pass's cost on the GPU (83.6)
+
+Measured with `tools/play.gd` on the cost play (the M3 Pro), Stage 83's build against main's (709dd1a, its own worktree)
+back to back, while the machine's load average stood at 20 to 60 from other sessions:
+
+- **First built, the pass cost 20 to 60 % more a frame and took 8.5 minutes to compile** (main's: about 85 s). The GPU's
+  compiler writes every call of a function out where it is made: the first walk traced a body from three places of
+  `ray_met` (a layer's first group, the chain, a ray turned back), each now with two tracers (one body's loop, the
+  group's), at every place `ray_met` is itself written out. A loop with a bound the compiler cannot know (not
+  unrolled) changed nothing; a group's members read from the scene where needed (not held) and a group's size and
+  mirror on its first body's head (one read) a little.
+- **The walk in phases** (`WALK_LAYER` ... `WALK_TURNED`, a step of one loop each): a body traced in one place of it.
+  The compile 512 s to about 180 s; a frame as main's or less in most runs.
+- **One tracer** (a body alone traced by the group's loop) compiles in less, and costs more a frame (from the cache:
+  36.9 ms settled against main's 23.5): kept as two, a body alone by its own loop (`trace_one`).
+- **The runs are bimodal**: one build's runs alternate between about 9 and 33 ms a frame settled (main's: 23, and 10
+  in the run after its compile); the run after a compile is not the runs from Godot's cache. Under the load the
+  comparison is not settled: to measure again on a quiet machine before the merge.
+
 ## What was found on the way
 
 - **A body made to no standard has no ends.** A vessel drawn as no glassware (the pour's stream, the test scenes'
