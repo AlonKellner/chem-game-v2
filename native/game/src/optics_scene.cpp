@@ -18,6 +18,7 @@
 #include <cmath>
 #include <map>
 #include <string>
+#include <tuple>
 #include <unordered_map>
 
 namespace lab {
@@ -339,7 +340,23 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		ordered.push_back(&body);
 	}
 	const auto layer_of = [](const OpticsBody &b) { return b.layer < 0 ? 0 : b.layer >= OPTICS_LAYERS ? OPTICS_LAYERS - 1 : b.layer; };
-	std::stable_sort(ordered.begin(), ordered.end(), [&](const OpticsBody *a, const OpticsBody *b) { return layer_of(*a) < layer_of(*b); });
+	// (Stage 83) a group's bodies together: each body after the one that stands in none it stands in, by how deep it
+	// stands (the pass finds a group as that one and the bodies after it)
+	std::vector<std::pair<size_t, int>> rooted(bodies.size());
+	for (size_t i = 0; i < bodies.size(); ++i) {
+		size_t r = i;
+		int level = 0;
+		for (int j = stands_in(i); j >= 0 && level < 8; j = stands_in(r)) {
+			r = static_cast<size_t>(j);
+			++level;
+		}
+		rooted[i] = { r, level };
+	}
+	const auto order_of = [&](const OpticsBody *b) {
+		const size_t i = static_cast<size_t>(b - resolved.data());
+		return std::tuple<int, size_t, int, size_t>{ layer_of(*b), rooted[i].first, rooted[i].second, i };
+	};
+	std::stable_sort(ordered.begin(), ordered.end(), [&](const OpticsBody *a, const OpticsBody *b) { return order_of(a) < order_of(b); });
 	int count = 0, line_count = 0, nearest = 0;
 	std::map<std::string, int> shared; // the sets of spectra things share, by what they are made of
 	// the screens (Stage 42), and where each one's image begins in the images' buffer
@@ -1213,19 +1230,50 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const float *k = &rows[(set * ROWS_PER_SET + LIQUID_K_ROW) * ROW];
 		return k[0] > 0.0f || k[ROW / 2] > 0.0f || k[ROW - 1] > 0.0f;
 	};
+	// (Stage 83) each body's group: the one it stands in, and in that, to the one that stands in none; a group's rows
+	// (all its bodies'), and whether it holds a mirror
+	std::vector<int> root(static_cast<size_t>(count));
+	for (int b = 0; b < count; ++b) {
+		int r = b;
+		for (int hop = 0; hop < 8; ++hop) {
+			const int w = static_cast<int>(lies[static_cast<size_t>(r) * SHAPE_BLOCK * 4 + WITHIN_LIE]) - 1;
+			if (w < 0 || w == r || w >= count) {
+				break;
+			}
+			r = w;
+		}
+		root[static_cast<size_t>(b)] = r;
+	}
+	std::vector<std::array<float, 4>> group_rect(static_cast<size_t>(count));
+	std::vector<bool> group_mirror(static_cast<size_t>(count), false);
+	for (int b = 0; b < count; ++b) {
+		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
+		group_rect[static_cast<size_t>(b)] = { rect[0], rect[1], rect[2], rect[3] };
+	}
+	for (int b = 0; b < count; ++b) {
+		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
+		std::array<float, 4> &g = group_rect[static_cast<size_t>(root[static_cast<size_t>(b)])];
+		const float top = std::min(g[1], rect[1]), foot = std::max(g[1] + g[3], rect[1] + rect[3]);
+		g[1] = top;
+		g[3] = foot - top;
+		if (mirror(b)) {
+			group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])] = true;
+		}
+	}
 	// Which bodies a body's rays can reach (GAME_SPEC §12.3): those on a layer further from the eye that share its rows,
-	// and (Stage 83) those of its own layer that bend and share its rows: beside it, behind it, standing in it
-	const auto reaches = [&](int o, int b, float layer, const float *rect, const float *other) {
+	// and (Stage 83) those of its own layer that share its group's rows: beside it, behind it, standing in it, and what a
+	// ray turned back meets there (as both tracers have it)
+	const auto reaches = [&](int o, int b, float layer, const float *, const float *other) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
-		const float shape = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4];
-		const bool bends = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f && (shape < 0.5f || shape > 1.5f) && shape < 2.5f;
-		return (there < layer || (there == layer && o != b && bends)) && other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1];
+		const std::array<float, 4> &rect = group_rect[static_cast<size_t>(root[static_cast<size_t>(b)])];
+		return (there < layer || (there == layer && o != b)) && other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1];
 	};
+	const auto every = [&](int b) { return group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])]; };
 	// What stands behind each body, in its rows, on a layer further from the eye: a signature of it (where it
 	// stands, what it is and what it holds), which a pixel's history follows (GAME_SPEC §12.3): a pixel of a held
 	// vessel whose rays reach a body that has changed colour is read again (Stage 78: a mirror's, every other body)
 	for (int b = 0; b < count; ++b) {
-		const bool all = mirror(b);
+		const bool all = every(b);
 		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
 		const float layer = t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1];
 		bool lower = false;
@@ -1367,7 +1415,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			bool lower = false;
 			uint64_t h = 1469598103934665603ull, now = h, was = h;
 			double low = 1.0e30, high = -1.0e30;
-			const bool all = mirror(b);
+			const bool all = every(b);
 			for (int o = 0; o < count; ++o) {
 				const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
 				if (all ? o != b : reaches(o, b, layer, rect, other)) {

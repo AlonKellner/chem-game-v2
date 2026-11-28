@@ -213,13 +213,39 @@ struct Exact {
 	bool solid = false; // it ended in the body's sediment (Stage 30)
 };
 
-// `line` through body `body`, whose axis stands at the depth z_axis, its core its liquid (0), the air over
-// it (1) or glass all through (2: a cylinder's floor; glassware's floor is in its shape); the line it leaves
-// on replaces `line`.
-Exact exact_body(int body, int core, double nm, double z_axis, Line &line) {
-	Exact out;
+// A body's frame (Stage 30): cm from its axis, y up from its foot, turned about its pivot (upside down is half a turn;
+// a scene laid out by hand may say upside down by its own mark), at the depth z_axis.
+struct Frame {
+	double pivot_x = 0.0, pivot_y = 0.0, c = 1.0, s = 0.0, axis = 0.0, base = 0.0, sense = 1.0, cm = 1.0, z_axis = 0.0;
+	// a place of the screen's world in it, and back; a way in it, and back
+	trace::Vec3 place(double x, double y, double z) const {
+		const double lx = pivot_x + (x - pivot_x) * c + (y - pivot_y) * s, ly = pivot_y - (x - pivot_x) * s + (y - pivot_y) * c;
+		return trace::Vec3{ (lx - axis) * cm, sense * (base - ly) * cm, (z - z_axis) * cm };
+	}
+	trace::Vec3 way(double ux, double uy, double uz) const {
+		return trace::Vec3{ ux * c + uy * s, -sense * (-ux * s + uy * c), uz };
+	}
+	void back(const trace::Vec3 &at, const trace::Vec3 &toward, Line &line) const {
+		const double ex = axis + at.x / cm, ey = base - sense * at.y / cm, eux = toward.x, euy = -sense * toward.y;
+		line = Line{ pivot_x + (ex - pivot_x) * c - (ey - pivot_y) * s, pivot_y + (ex - pivot_x) * s + (ey - pivot_y) * c, z_axis + at.z / cm, eux * c - euy * s, eux * s + euy * c, toward.z };
+	}
+};
+
+// A body as the truth's tracer takes it: its surfaces, its media and what lies in it, in its frame. Its core is its
+// liquid (0), the air over it (1) or glass all through (2: a cylinder's floor; glassware's floor is in its shape).
+struct Built {
+	int body = -1;
+	bool liquid = false, prism = false;
+	trace::Shape own;
+	trace::Inside inside;
+	trace::Member member;
+	Frame frame;
+};
+
+void build(Built &out, int body, int core, double nm, double z_axis) {
 	using shader::row_at;
 	using shader::scene_vec;
+	out.body = body;
 	const int at = optics_layout::HEADER_VECS + body * optics_layout::BODY_VECS;
 	const shader::vec4 form = scene_vec(at + 1);
 	// where it stands upright, how it is turned and what lies in it (Stage 30: the shapes' head)
@@ -228,31 +254,30 @@ Exact exact_body(int body, int core, double nm, double z_axis, Line &line) {
 	const double rect_x = block ? block[8] : held.x, rect_y = block ? block[9] : held.y, rect_w = block ? block[10] : held.z, rect_h = block ? block[11] : held.w;
 	// (what lies in it is traced where the scene gives it: its liquid's surface, its sediment)
 	const bool turned = block != nullptr && block[3] != 0.0, lies = block != nullptr && block[2] > 0.5;
-	const bool liquid = core == 0 || lies;
-	const bool prism = form.x > 1.5;
+	out.liquid = core == 0 || lies;
+	out.prism = form.x > 1.5;
 	const double cm = form.y, rr = rect_w * 0.5 * cm, rt = scene_vec(at + 5).x;
-	const double axis = rect_x + rect_w * 0.5 + (prism ? scene_vec(at + 3).z : 0.0), foot = rect_y + rect_h;
+	const double axis = rect_x + rect_w * 0.5 + (out.prism ? scene_vec(at + 3).z : 0.0), foot = rect_y + rect_h;
 	const int start = shader::set_of(body) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
 	const double n_glass = row_at(start + 4 * optics_layout::ROW, nm);
-	const double n_in = liquid ? row_at(start + 3 * optics_layout::ROW, nm) : core == 2 ? n_glass : 1.0;
+	const double n_in = out.liquid ? row_at(start + 3 * optics_layout::ROW, nm) : core == 2 ? n_glass : 1.0;
 	const std::vector<const glass::Vessel *> &vessels = shader::current->vessels;
 	const glass::Vessel *made = static_cast<size_t>(body) < vessels.size() ? vessels[static_cast<size_t>(body)] : nullptr;
-	trace::Shape own;
-	const trace::Shape *shape = &own;
+	out.member.shape = &out.own;
 	if (made) {
-		shape = &trace::revolved_of(*made);
-	} else if (prism) {
+		out.member.shape = &trace::revolved_of(*made);
+	} else if (out.prism) {
 		const shader::vec4 m = scene_vec(at + 2), g = scene_vec(at + 3);
 		const double corners[3][2] = { { m.x, m.y }, { m.z, m.w }, { g.x, g.y } };
-		own = trace::prism(corners);
+		out.own = trace::prism(corners);
 	} else {
-		own = trace::cylinder(rr, rt);
+		out.own = trace::cylinder(rr, rt);
 	}
 	// prism: 0 air, 1 glass; a vessel: 0 air, 1 glass, 2 its core (its liquid, where what lies in it is given), 3 the
 	// air over its liquid
-	const std::array<double, trace::MAX_MEDIA> index{ 1.0, n_glass, prism ? n_glass : n_in, 1.0 };
-	trace::Inside inside;
+	out.member.index = { 1.0, n_glass, out.prism ? n_glass : n_in, 1.0 };
 	if (lies) {
+		trace::Inside &inside = out.inside;
 		inside.up_x = block[12];
 		inside.up_y = block[13];
 		inside.liquid = block[14] > 0.5;
@@ -269,43 +294,178 @@ Exact exact_body(int body, int core, double nm, double z_axis, Line &line) {
 		inside.pile_deep = block[25];
 		inside.pile_x = block[26];
 		inside.pile_y = block[27];
+		out.member.inside = &out.inside;
 	}
-	// from well before the body, on the line; the body's frame: cm from its axis, y up from its foot. Turned
-	// (Stage 30; upside down is half a turn), the line is turned back about the pivot first, and the line it
-	// leaves on turned forward again.
-	const double back = 1000.0;
-	const double pivot_x = turned ? block[4] : 0.0, pivot_y = turned ? block[5] : 0.0, c = turned ? block[6] : 1.0, s = turned ? block[7] : 0.0;
+	// the body's frame: turned (Stage 30; upside down is half a turn), the line is turned back about the pivot first, and
+	// the line it leaves on turned forward again
+	Frame &f = out.frame;
+	f.pivot_x = turned ? block[4] : 0.0;
+	f.pivot_y = turned ? block[5] : 0.0;
+	f.c = turned ? block[6] : 1.0;
+	f.s = turned ? block[7] : 0.0;
 	// upside down by the scene's own mark, where no head says how it is turned (a scene laid out by hand)
 	const bool flip = !turned && block == nullptr && scene_vec(at + 7).w > 0.5;
-	const double base = flip ? rect_y : foot, sense = flip ? -1.0 : 1.0;
-	const double lx = pivot_x + (line.x - pivot_x) * c + (line.y - pivot_y) * s, ly = pivot_y - (line.x - pivot_x) * s + (line.y - pivot_y) * c;
-	const double lux = line.ux * c + line.uy * s, luy = -line.ux * s + line.uy * c;
-	const trace::Vec3 u{ lux, -sense * luy, line.uz };
-	const trace::Vec3 o{ (lx - axis) * cm - back * u.x, sense * (base - ly) * cm - back * u.y, (line.z - z_axis) * cm - back * u.z };
+	f.base = flip ? rect_y : foot;
+	f.sense = flip ? -1.0 : 1.0;
+	f.axis = axis;
+	f.cm = cm;
+	f.z_axis = z_axis;
 	// what its glass takes in per cm (Stage 46: nothing in the visible); a prism's core is its glass, and so is a
 	// cylinder's floor
 	const double alpha = row_at(start + 2 * optics_layout::ROW, nm);
-	const std::array<double, trace::MAX_MEDIA> absorb{ 0.0, alpha, prism || core == 2 ? alpha : 0.0, 0.0 };
+	out.member.absorb = { 0.0, alpha, out.prism || core == 2 ? alpha : 0.0, 0.0 };
 	// its liquid's k (Stage 78): a metal turns back what comes to it
-	const double k_in = liquid && !prism ? row_at(start + optics_layout::LIQUID_K_ROW * optics_layout::ROW, nm) : 0.0;
-	const std::array<double, trace::MAX_MEDIA> extinction{ 0.0, 0.0, k_in, 0.0 };
-	const trace::Landing l = trace::trace(*shape, o, u, 1.0e9, index, lies ? &inside : nullptr, &absorb, &extinction);
-	out.meetings = l.meetings;
-	if (l.meetings == 0) {
+	const double k_in = out.liquid && !out.prism ? row_at(start + optics_layout::LIQUID_K_ROW * optics_layout::ROW, nm) : 0.0;
+	out.member.extinction = { 0.0, 0.0, k_in, 0.0 };
+}
+
+// (Stage 83) a body's depth from its layer's plane, and the body it stands in (-1: none), from the shapes' head
+double depth_of(int body) {
+	const std::vector<double> &head = shader::current->shapes_exact;
+	const size_t at = static_cast<size_t>(body) * optics_layout::SHAPE_BLOCK * 4;
+	return head.size() >= at + optics_layout::SHAPE_BLOCK * 4 ? head[at + optics_layout::DEPTH_LIE] : 0.0;
+}
+
+int within_of(int body) {
+	const std::vector<double> &head = shader::current->shapes_exact;
+	const size_t at = static_cast<size_t>(body) * optics_layout::SHAPE_BLOCK * 4;
+	return head.size() >= at + optics_layout::SHAPE_BLOCK * 4 ? static_cast<int>(head[at + optics_layout::WITHIN_LIE]) - 1 : -1;
+}
+
+// the body a body stands in, and in that, to the one that stands in none
+int root_of(int body) {
+	int b = body;
+	for (int hop = 0; hop < 8; ++hop) {
+		const int w = within_of(b);
+		if (w < 0 || w == b) {
+			break;
+		}
+		b = w;
+	}
+	return b;
+}
+
+// how deep it stands in its group (the outermost 0)
+int level_of(int body) {
+	int b = body, level = 0;
+	for (int hop = 0; hop < 8; ++hop) {
+		const int w = within_of(b);
+		if (w < 0 || w == b) {
+			break;
+		}
+		b = w;
+		++level;
+	}
+	return level;
+}
+
+// A group (Stage 83): the outermost body and those standing in it, and in them, by how deep they stand (four at most)
+std::vector<int> group_of(int root) {
+	std::vector<int> members{ root };
+	const int count = static_cast<int>(shader::scene_vec(0).x);
+	for (int level = 1; level < 8 && members.size() < static_cast<size_t>(trace::GROUP_MOST); ++level) {
+		for (int k = 0; k < count && members.size() < static_cast<size_t>(trace::GROUP_MOST); ++k) {
+			if (k != root && root_of(k) == root && level_of(k) == level && shader::trace_bends(k)) {
+				members.push_back(k);
+			}
+		}
+	}
+	return members;
+}
+
+// what a body is in a row: its floor (a cylinder's: glass all through), its liquid, or the air over it
+int core_at(int body, double row) {
+	using shader::scene_vec;
+	const auto vec_of = [](int b, int which) { return scene_vec(optics_layout::HEADER_VECS + b * optics_layout::BODY_VECS + which); };
+	const std::vector<const glass::Vessel *> &vessels = shader::current->vessels;
+	const bool made = static_cast<size_t>(body) < vessels.size() && vessels[static_cast<size_t>(body)] != nullptr;
+	const double foot = static_cast<double>(vec_of(body, 0).y) + vec_of(body, 0).w, floor_px = static_cast<double>(vec_of(body, 5).z) / vec_of(body, 1).y;
+	return !made && floor_px > 0.0 && row >= foot - floor_px ? 2 : row >= vec_of(body, 1).z ? 0 : 1;
+}
+
+// What a group does to a ray (Stage 83), each body of it the ray met, in the order it first met them; the line it
+// leaves on replaces `line`. `alone`: the body itself, none standing in it (what its own surfaces do).
+struct ExactGroup {
+	std::vector<Exact> met; // (each one's entry is the group's)
+	std::vector<int> bodies;
+	std::vector<double> cross_x, cross_y; // where the line as it came crosses each one's plane
+	bool out = true, solid = false;
+};
+
+ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false) {
+	ExactGroup out;
+	const double gap = shader::scene_vec(3).x;
+	const std::vector<int> bodies = alone ? std::vector<int>{ root } : group_of(root);
+	std::vector<Built> built(bodies.size());
+	for (size_t i = 0; i < bodies.size(); ++i) {
+		const int b = bodies[i];
+		const double z = -static_cast<double>(shader::scene_vec(optics_layout::HEADER_VECS + b * optics_layout::BODY_VECS + 5).y) * gap + depth_of(b);
+		build(built[i], b, core_at(b, row), nm, z);
+	}
+	// each member's frame from the outermost's: a place of the outermost's frame put back on the screen and then in its own
+	const Frame &f0 = built[0].frame;
+	const auto world_of = [&](const trace::Vec3 &p) {
+		// the inverse of Frame::place for the outermost one
+		const double lx = f0.axis + p.x / f0.cm, ly = f0.base - f0.sense * p.y / f0.cm;
+		return trace::Vec3{ f0.pivot_x + (lx - f0.pivot_x) * f0.c - (ly - f0.pivot_y) * f0.s, f0.pivot_y + (lx - f0.pivot_x) * f0.s + (ly - f0.pivot_y) * f0.c, f0.z_axis + p.z / f0.cm };
+	};
+	std::vector<trace::Member> members;
+	for (size_t i = 0; i < built.size(); ++i) {
+		trace::Member m = built[i].member;
+		if (i > 0) {
+			const Frame &f = built[i].frame;
+			m.scale = f.cm / f0.cm;
+			// p' = scale R (p - offset): R from where the outermost's x goes in its frame, the offset from where its
+			// origin goes (p' at p = 0 is -scale R offset)
+			const trace::Vec3 w0 = world_of(trace::Vec3{ 0.0, 0.0, 0.0 }), wx = world_of(trace::Vec3{ 1.0, 0.0, 0.0 });
+			const trace::Vec3 p0 = f.place(w0.x, w0.y, w0.z), px = f.place(wx.x, wx.y, wx.z);
+			m.c = (px.x - p0.x) / m.scale;
+			m.s = -(px.y - p0.y) / m.scale;
+			m.offset = trace::Vec3{ -(m.c * p0.x - m.s * p0.y) / m.scale, -(m.s * p0.x + m.c * p0.y) / m.scale, -p0.z / m.scale };
+		}
+		m.level = level_of(bodies[i]) - level_of(bodies[0]);
+		members.push_back(m);
+	}
+	// from well before the group, on the line, in the outermost's frame
+	const double back = 1000.0;
+	const trace::Vec3 u = f0.way(line.ux, line.uy, line.uz), p = f0.place(line.x, line.y, line.z);
+	const trace::Vec3 o{ p.x - back * u.x, p.y - back * u.y, p.z - back * u.z };
+	const trace::GroupLanding l = trace::trace_group(members, o, u);
+	if (l.met == 0) {
 		return out;
 	}
-	out.met = true;
-	out.entry = (l.chord[0] - back) / cm;
-	out.pass = l.pass;
-	out.absorbed = l.absorbed;
-	out.turned = l.turned;
-	out.chord = liquid && !prism ? l.chord[trace::CORE] : 0.0;
+	for (int k = 0; k < l.met; ++k) {
+		const size_t m = static_cast<size_t>(l.order[static_cast<size_t>(k)]);
+		Exact e;
+		e.met = true;
+		e.entry = (l.first - back) / f0.cm;
+		e.pass = l.pass[m];
+		e.absorbed = l.absorbed[m];
+		e.turned = l.turned[m];
+		e.chord = built[m].liquid && !built[m].prism ? l.chord[m] : 0.0;
+		e.out = l.left;
+		e.route = l.route[m];
+		e.solid = l.solid == static_cast<int>(m);
+		e.meetings = l.meetings[m];
+		out.met.push_back(e);
+		out.bodies.push_back(bodies[m]);
+		const double z = built[m].frame.z_axis;
+		const bool along = std::fabs(line.uz) > 1e-6;
+		out.cross_x.push_back(along ? line.x + (z - line.z) * line.ux / line.uz : line.x);
+		out.cross_y.push_back(along ? line.y + (z - line.z) * line.uy / line.uz : line.y);
+	}
 	out.out = l.left;
-	out.route = l.route;
-	out.solid = l.solid;
-	const double ex = axis + l.at.x / cm, ey = base - sense * l.at.y / cm, eux = l.toward.x, euy = -sense * l.toward.y;
-	line = Line{ pivot_x + (ex - pivot_x) * c - (ey - pivot_y) * s, pivot_y + (ex - pivot_x) * s + (ey - pivot_y) * c, z_axis + l.at.z / cm, eux * c - euy * s, eux * s + euy * c, l.toward.z };
+	out.solid = l.solid >= 0;
+	f0.back(l.at, l.toward, line);
 	return out;
+}
+
+// `line` through body `body` alone (none standing in it), whose axis stands at the depth z_axis; the line it leaves on
+// replaces `line`.
+Exact exact_body(int body, double nm, double z_axis, Line &line) {
+	const double row = std::fabs(line.uz) > 1e-6 ? line.y + (z_axis - line.z) * line.uy / line.uz : line.y;
+	ExactGroup g = exact_group(body, row, nm, line, true);
+	return g.met.empty() ? Exact{} : g.met[0];
 }
 
 // One ray of the room's light, from the eye straight in at (x, y), followed exactly through the one world
@@ -337,13 +497,85 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 	const double wall = scene_vec(2).x, gap = scene_vec(3).x;
 	const auto vec_of = [](int body, int which) { return scene_vec(optics_layout::HEADER_VECS + body * optics_layout::BODY_VECS + which); };
 	const auto bends = [&](int body) { return vec_of(body, 5).w > 0.5 && (vec_of(body, 1).x < 0.5 || vec_of(body, 1).x > 1.5); };
-	const auto in_rows = [&](int body, double row) { return row >= vec_of(body, 0).y && row <= static_cast<double>(vec_of(body, 0).y) + vec_of(body, 0).w; };
-	const std::vector<const glass::Vessel *> &vessels = shader::current->vessels;
-	// what a body is in a row: its floor (a cylinder's: glass all through), its liquid, or the air over it
-	const auto core_in = [&](int body, double row) {
-		const bool made = static_cast<size_t>(body) < vessels.size() && vessels[static_cast<size_t>(body)] != nullptr;
-		const double foot = static_cast<double>(vec_of(body, 0).y) + vec_of(body, 0).w, floor_px = static_cast<double>(vec_of(body, 5).z) / vec_of(body, 1).y;
-		return !made && floor_px > 0.0 && row >= foot - floor_px ? 2 : row >= vec_of(body, 1).z ? 0 : 1;
+	// (Stage 83) where a body's axis stands: its layer's plane, and its own depth from it
+	const auto z_of = [&](int body) { return -static_cast<double>(vec_of(body, 5).y) * gap + depth_of(body); };
+	// whether a line reaches a group ahead (Stage 83): the box of any of its bodies, its rectangle on the screen (which
+	// holds it at any turn) and as deep as half its largest side either way of its axis
+	const auto ahead = [&](int root, const Line &l) {
+		for (const int b : group_of(root)) {
+			const shader::vec4 rect = vec_of(b, 0);
+			const double d = 0.5 * std::max(static_cast<double>(rect.z), static_cast<double>(rect.w)) + 2.0, zb = z_of(b);
+			const double lo[3] = { rect.x - 2.0, rect.y - 2.0, zb - d }, hi[3] = { static_cast<double>(rect.x) + rect.z + 2.0, static_cast<double>(rect.y) + rect.w + 2.0, zb + d };
+			const double o[3] = { l.x, l.y, l.z }, v[3] = { l.ux, l.uy, l.uz };
+			double t0 = -1e300, t1 = 1e300;
+			bool misses = false;
+			for (int i = 0; i < 3; ++i) {
+				if (std::fabs(v[i]) < 1e-12) {
+					misses = misses || o[i] < lo[i] || o[i] > hi[i];
+					continue;
+				}
+				const double ta = (lo[i] - o[i]) / v[i], tb = (hi[i] - o[i]) / v[i];
+				t0 = std::max(t0, std::min(ta, tb));
+				t1 = std::min(t1, std::max(ta, tb));
+			}
+			if (!misses && t0 <= t1 && t1 > 0.0) {
+				return true;
+			}
+		}
+		return false;
+	};
+	// whether a line can meet a group (Stage 83): glassware, by its box; a body made to no standard (a cylinder with no
+	// end, bounded by its rows alone), where the line crosses its plane within its rows
+	const std::vector<const glass::Vessel *> &made = shader::current->vessels;
+	const auto glassware = [&](int b) { return static_cast<size_t>(b) < made.size() && made[static_cast<size_t>(b)] != nullptr; };
+	const auto reaches = [&](int root, const Line &l) {
+		if (glassware(root)) {
+			return ahead(root, l);
+		}
+		if (!(l.uz > 1e-6)) {
+			return false;
+		}
+		const shader::vec4 rect = vec_of(root, 0);
+		const double row = l.y + (z_of(root) - l.z) * l.uy / l.uz;
+		return row >= rect.y && row <= static_cast<double>(rect.y) + rect.w;
+	};
+	const auto loose_box = [&](int k, const Line &l) {
+		const shader::vec4 rect = vec_of(k, 0);
+		const double grow = 0.5 * std::max(static_cast<double>(rect.z), static_cast<double>(rect.w)) + 2.0, zk = z_of(k);
+		const double lo[3] = { rect.x - grow, rect.y - grow, zk - grow }, hi[3] = { static_cast<double>(rect.x) + rect.z + grow, static_cast<double>(rect.y) + rect.w + grow, zk + grow };
+		const double o[3] = { l.x, l.y, l.z }, v[3] = { l.ux, l.uy, l.uz };
+		double t0 = -1e300, t1 = 1e300;
+		for (int i = 0; i < 3; ++i) {
+			if (std::fabs(v[i]) < 1e-12) {
+				if (o[i] < lo[i] || o[i] > hi[i]) {
+					return false;
+				}
+				continue;
+			}
+			const double ta = (lo[i] - o[i]) / v[i], tb = (hi[i] - o[i]) / v[i];
+			t0 = std::max(t0, std::min(ta, tb));
+			t1 = std::min(t1, std::max(ta, tb));
+		}
+		return t0 <= t1 && t1 > 0.0;
+	};
+	// (Stage 83) what a ray that left a group can meet next, as the group's pixels' history follows it: a mirror's (a
+	// liquid with k), every body; another's, those on its layer and behind it that share its rows
+	const auto may_meet = [&](int left, int k) {
+		if (left < 0) {
+			return true;
+		}
+		const std::vector<int> group = group_of(left);
+		double lo = 1e300, hi = -1e300;
+		for (const int b : group) {
+			const int start = shader::set_of(b) * optics_layout::ROWS_PER_SET * optics_layout::ROW + optics_layout::LIQUID_K_ROW * optics_layout::ROW;
+			if (shader::row_value(start) > 0.0 || shader::row_value(start + optics_layout::ROW / 2) > 0.0 || shader::row_value(start + optics_layout::ROW - 1) > 0.0) {
+				return true;
+			}
+			lo = std::min(lo, static_cast<double>(vec_of(b, 0).y));
+			hi = std::max(hi, static_cast<double>(vec_of(b, 0).y) + vec_of(b, 0).w);
+		}
+		const shader::vec4 rect = vec_of(k, 0);
+		return vec_of(k, 5).y <= vec_of(left, 5).y && rect.y < hi + 1.0 && static_cast<double>(rect.y) + rect.w + 1.0 > lo;
 	};
 	Line line{ x, y, -1.0e5, 0.0, 0.0, 1.0 };
 	bool lands = true, cut_off = false;
@@ -354,56 +586,86 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 	bool turned_back = false;
 	int left_k = -1;
 	const auto panel = [&](int body) { return (static_cast<int>(vec_of(body, 3).w) & shader::PANEL_BIT) != 0; };
+	// a group's bodies the ray met, as what it met (`at`: where the line as it came crosses each one's plane)
+	// (`from`: the line each one's plane is crossed by, the arriving one for the layer's first)
+	const auto put_group = [&](const ExactGroup &g, bool gone, const Line &from) {
+		for (size_t i = 0; i < g.met.size(); ++i) {
+			const Exact &e = g.met[i];
+			const int b = g.bodies[i];
+			const double zb = z_of(b), cx = from.x + (zb - from.z) * from.ux / from.uz, cy = from.y + (zb - from.z) * from.uy / from.uz;
+			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed });
+		}
+	};
 	for (int last = count - 1; last >= 0 && lands;) {
 		const double layer = vec_of(last, 5).y, z = -layer * gap;
 		int first = last;
 		while (first > 0 && vec_of(first - 1, 5).y == layer) {
 			--first;
 		}
-		const double cross = line.x + (z - line.z) * line.ux / line.uz, cross_y = line.y + (z - line.z) * line.uy / line.uz;
-		// the layer's body that bends which the line meets first
-		int hit = -1;
-		double nearest = 1e30;
-		for (int k = first; k <= last; ++k) {
-			if (bends(k) && in_rows(k, cross_y) && !(through_hand && panel(k))) {
-				Line trial = line;
-				const Exact e = exact_body(k, core_in(k, cross_y), nm, z, trial);
-				if (e.met && e.meetings > 0 && e.entry < nearest) {
-					nearest = e.entry;
-					hit = k;
+		// what crosses the layer's planes reads where the line as it arrives crosses them (a flat thing, a grating)
+		const Line arrive = line;
+		// the nearest group of the layer a line reaches, from where it is, but the one it left (Stage 83: groups by the
+		// one that stands in none)
+		const auto nearest_group = [&](const Line &from, int left, bool after) {
+			int hit = -1;
+			double nearest = 1e30;
+			for (int k = first; k <= last; ++k) {
+				if (bends(k) && within_of(k) < 0 && k != left && !(through_hand && panel(k)) && (left < 0 || may_meet(left, k)) && reaches(k, from)) {
+					Line trial = from;
+					const double row = std::fabs(from.uz) > 1e-6 ? from.y + (z_of(k) - from.z) * from.uy / from.uz : from.y;
+					const ExactGroup g = exact_group(k, row, nm, trial);
+					if (!g.met.empty() && (!after || g.met[0].entry > 1e-3) && g.met[0].entry < nearest) {
+						nearest = g.met[0].entry;
+						hit = k;
+					}
 				}
 			}
-		}
+			return hit;
+		};
+		// the layer's group that bends which the line meets first
+		const int hit = nearest_group(line, -1, false);
 		const bool hand_layer = layer > 0.5;
-		for (int k = last; k >= first; --k) {
+		bool gone = false;
+		for (int k = last; k >= first && !gone; --k) {
 			if (through_hand && panel(k)) {
 				continue;
 			}
-			if (hand_layer && (k == hit || (!bends(k) && shader::layer_at(k, shader::vec2(cross, cross_y), 1.0e-3, 1.0e-3).cover > 0.5))) {
+			const double zk = z + depth_of(k), cross_k = arrive.x + (zk - arrive.z) * arrive.ux / arrive.uz, cross_ky = arrive.y + (zk - arrive.z) * arrive.uy / arrive.uz;
+			if (hand_layer && (k == hit || (!bends(k) && shader::layer_at(k, shader::vec2(cross_k, cross_ky), 1.0e-3, 1.0e-3).cover > 0.5))) {
 				through_hand = true; // (after this layer)
 			}
 			if (k == hit) {
-				const Exact e = exact_body(k, core_in(k, cross_y), nm, z, line);
-				out.met.push_back(Met{ k, cross, cross_y, true, e.pass, e.chord, e.route + (e.out && line.uz > 0.05 ? 0u : 0x80000000u), core_in(k, cross_y), e.solid, e.absorbed });
-				if (!e.out || line.uz <= 0.05) {
-					lands = false;
-					out.x = 100000.0;
-					out.y = line.y;
-					turned_back = e.out && !e.solid;
-					left_k = k;
-					break;
+				// it, and (Stage 83) the nearest group of the layer it reaches from where it leaves it, and on, while the ray
+				// heads away from the eye within its four bodies
+				int at = k;
+				Line from = arrive;
+				for (int link = 0; link < 4 && at >= 0; ++link) {
+					const double row = from.y + (z_of(at) - from.z) * from.uy / from.uz;
+					const ExactGroup g = exact_group(at, row, nm, line);
+					gone = !g.out || line.uz <= 0.05;
+					put_group(g, gone, from);
+					from = line;
+					if (gone) {
+						lands = false;
+						out.x = 100000.0;
+						out.y = line.y;
+						turned_back = g.out && !g.solid;
+						left_k = at;
+						break;
+					}
+					at = out.met.size() < 4 ? nearest_group(line, at, true) : -1;
 				}
 			} else if (!bends(k)) {
 				const shader::vec4 rect = vec_of(k, 0);
-				if (vec_of(k, 1).x > 5.5 && cross >= rect.x && cross <= static_cast<double>(rect.x) + rect.z && cross_y >= rect.y && cross_y <= static_cast<double>(rect.y) + rect.w) {
+				if (vec_of(k, 1).x > 5.5 && cross_k >= rect.x && cross_k <= static_cast<double>(rect.x) + rect.z && cross_ky >= rect.y && cross_ky <= static_cast<double>(rect.y) + rect.w) {
 					out.ways = shader::GRATING_WAYS;
 					const double across = line.ux + shader::way_order(way) * nm / std::max(static_cast<double>(vec_of(k, 2).x), 1.0), sine2 = across * across + line.uy * line.uy;
-					line.x = cross;
-					line.y = cross_y;
-					line.z = z;
+					line.x = cross_k;
+					line.y = cross_ky;
+					line.z = zk;
 					if (sine2 >= 0.9975) {
 						// an order that does not leave the grating
-						out.met.push_back(Met{ k, cross, cross_y, false, 0.0, 0.0, 0u, 0 });
+						out.met.push_back(Met{ k, cross_k, cross_ky, false, 0.0, 0.0, 0u, 0 });
 						lands = false;
 						cut_off = true;
 						out.x = 100000.0;
@@ -412,34 +674,51 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 					}
 					line.ux = across;
 					line.uz = std::sqrt(1.0 - sine2);
-					out.met.push_back(Met{ k, cross, cross_y, false, shader::GRATING_PASS, 0.0, 0u, 0 });
+					out.met.push_back(Met{ k, cross_k, cross_ky, false, shader::GRATING_PASS, 0.0, 0u, 0 });
 				} else {
-					out.met.push_back(Met{ k, cross, cross_y, false, 1.0, 0.0, 0u, 0 });
+					out.met.push_back(Met{ k, cross_k, cross_ky, false, 1.0, 0.0, 0u, 0 });
 				}
 			}
 		}
 		last = first - 1;
 	}
 	if (turned_back && !cut_off) {
-		// (Stage 78) turned back toward the eye or sideways: the nearest body in the room's three dimensions, a vessel by
+		const int origin = left_k; // (the group that turned it back: what may be met is what its pixels follow)
+		// (Stage 78) turned back toward the eye or sideways: the nearest group in the room's three dimensions, a vessel by
 		// its own surfaces, a flat thing as a box as deep as it is wide showing its picture on every side; four at most
 		for (int turn = 0; turn < 4; ++turn) {
 			double best = 1e30;
 			int which = -1;
-			Exact e_best;
+			ExactGroup g_best;
 			Line line_best = line;
 			double where_x = 0.0, where_y = 0.0;
 			for (int k = 0; k < count; ++k) {
-				if (k == left_k || shader::hidden(k) || panel(k)) {
+				if (k == left_k || shader::hidden(k) || panel(k) || within_of(k) >= 0 || !may_meet(origin, k)) {
 					continue;
 				}
-				const double zk = -static_cast<double>(vec_of(k, 5).y) * gap;
+				const double zk = z_of(k);
 				const shader::vec4 rect = vec_of(k, 0);
-				// the box: a flat thing's as deep as it is wide; a vessel's loosely round it
-				const bool bent = bends(k);
-				const double grow = bent ? 0.5 * std::max(static_cast<double>(rect.z), static_cast<double>(rect.w)) + 2.0 : 0.0;
-				const double d = bent ? grow : 0.5 * rect.z;
-				const double lo[3] = { rect.x - grow, rect.y - grow, zk - d }, hi[3] = { static_cast<double>(rect.x) + rect.z + grow, static_cast<double>(rect.y) + rect.w + grow, zk + d };
+				if (bends(k)) {
+					// a group, where the line reaches its box ahead: by its own surfaces (a body made to no standard boxed
+					// loosely round it, Stage 78)
+					if (glassware(k) ? !ahead(k, line) : !loose_box(k, line)) {
+						continue;
+					}
+					Line trial = line;
+					const ExactGroup g = exact_group(k, std::fabs(line.uz) > 1e-6 ? line.y + (zk - line.z) * line.uy / line.uz : line.y, nm, trial);
+					if (!g.met.empty() && g.met[0].entry > 1e-3 && g.met[0].entry < best) {
+						best = g.met[0].entry;
+						which = k;
+						g_best = g;
+						line_best = trial;
+						where_x = line.x + g.met[0].entry * line.ux;
+						where_y = line.y + g.met[0].entry * line.uy;
+					}
+					continue;
+				}
+				// a flat thing: a box as deep as it is wide
+				const double d = 0.5 * rect.z;
+				const double lo[3] = { rect.x, rect.y, zk - d }, hi[3] = { static_cast<double>(rect.x) + rect.z, static_cast<double>(rect.y) + rect.w, zk + d };
 				const double o[3] = { line.x, line.y, line.z }, v[3] = { line.ux, line.uy, line.uz };
 				double t0 = -1e300, t1 = 1e300;
 				int axis = -1;
@@ -456,20 +735,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 					}
 					t1 = std::min(t1, std::max(ta, tb));
 				}
-				if (misses || !(t0 <= t1) || !(t1 > 0.0) || !(std::max(t0, 0.0) > 1e-3 || bent) || !(std::max(t0, 0.0) < best)) {
-					continue;
-				}
-				if (bent) {
-					Line trial = line;
-					const Exact e = exact_body(k, core_in(k, line.y + std::max(t0, 0.0) * line.uy), nm, zk, trial);
-					if (e.met && e.meetings > 0 && e.entry > 1e-3 && e.entry < best) {
-						best = e.entry;
-						which = k;
-						e_best = e;
-						line_best = trial;
-						where_x = line.x + e.entry * line.ux;
-						where_y = line.y + e.entry * line.uy;
-					}
+				if (misses || !(t0 <= t1) || !(t1 > 0.0) || !(t0 > 1e-3) || !(t0 < best)) {
 					continue;
 				}
 				const double hx = line.x + t0 * line.ux, hy = line.y + t0 * line.uy, hz = line.z + t0 * line.uz;
@@ -491,9 +757,13 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 			}
 			left_k = which;
 			if (bends(which)) {
-				out.met.push_back(Met{ which, where_x, where_y, true, e_best.pass, e_best.chord, e_best.route, core_in(which, where_y), e_best.solid, e_best.absorbed });
+				// (where it met the first of them: as the pass's own puts it)
+				for (size_t i = 0; i < g_best.met.size(); ++i) {
+					const Exact &e = g_best.met[i];
+					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed });
+				}
 				line = line_best;
-				if (!e_best.out || e_best.solid) {
+				if (!g_best.out || g_best.solid) {
 					break;
 				}
 			} else {
@@ -1334,7 +1604,7 @@ OpticsPassage optics_passage(const OpticsScene &scene, int body, const double fr
 	if (s < 0) {
 		return out;
 	}
-	const shader::Traced t = shader::trace_shape(s, shader::vec3(from[0], from[1], from[2]), shader::vec3(heading[0], heading[1], heading[2]), n_glass, n_core, head.z > 0.5 ? block : -1, 0.0, 0.0, k_core);
+	const shader::Traced t = shader::trace_passage(body, shader::vec3(from[0], from[1], from[2]), shader::vec3(heading[0], heading[1], heading[2]), n_glass, n_core, k_core);
 	out.at[0] = t.at.x;
 	out.at[1] = t.at.y;
 	out.at[2] = t.at.z;
@@ -1906,7 +2176,7 @@ bool optics_ray_shares(const OpticsScene &scene, int body, double x, double y, d
 	const int core = shader::trace_core(body, y);
 	if (truth) {
 		Line line{ x, y, from_z, 0.0, 0.0, 1.0 };
-		const Exact e = exact_body(body, core, nm, z, line);
+		const Exact e = exact_body(body, nm, z, line);
 		if (!e.met || e.meetings == 0) {
 			return false;
 		}
@@ -1915,7 +2185,7 @@ bool optics_ray_shares(const OpticsScene &scene, int body, double x, double y, d
 		out[2] = e.turned;
 		return true;
 	}
-	const shader::BodyMet e = shader::trace_body(body, core, nm, z, shader::vec3(x, y, from_z), shader::vec3(0.0, 0.0, 1.0));
+	const shader::BodyMet e = shader::trace_body(body, core, nm, z, shader::vec3(x, y, from_z), shader::vec3(0.0, 0.0, 1.0), true);
 	if (!e.met) {
 		return false;
 	}
