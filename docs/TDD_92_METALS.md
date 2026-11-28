@@ -20,7 +20,7 @@ The user's choices (2026-11-28, the plan and as the work met them):
 | 92.2 | The metals, hydrogen, displacement, metals in acid; product grains; bubbles stir | Done |
 | 92.3 | The metals' look (n + k by Fresnel, deposits darker, long wave) | Done |
 | 92.4 | Copper's hydroxo complexes and the base route; the three experiments | Done |
-| 92.5 | The sessions' digests (the user's approval), docs, `make gates`; the user's sign-off | gates passed; sign-off open |
+| 92.5 | The sessions' digests (the user's approval), docs, `make gates`; the user's sign-off | Done |
 
 ## 92.1 What there was
 

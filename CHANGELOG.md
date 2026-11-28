@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## 0.92.0 (2026-11-28, Stage 92; awaiting the user's sign-off)
+## 0.92.0 (2026-11-28, Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §7, §9, §12 (Stage 92, `docs/TDD_92_METALS.md`; `docs/CURRICULUM.md`, step F's third part: experiments 46, 11 and
   28): **the metals** copper, zinc, magnesium, iron and silver as solids and **hydrogen** (NBS's rows; Marrero and
