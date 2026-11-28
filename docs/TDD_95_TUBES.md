@@ -118,7 +118,7 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 | Phase | Topic | Status |
 |---|---|---|
 | 95.1 | Spec (§6 Tubes, §18), this document | Done |
-| 95.2 | `path.hpp` and the core's trig (done); the stretch's law in `conduit.hpp` (one fluid = Stage 89's) | In progress |
+| 95.2 | `path.hpp` and the core's trig; the stretch's, the interface's and the turn's laws in `conduit.hpp` (one fluid = Stage 89's) | Done |
 | 95.3 | Tubes and slugs in the world (cells, run edges, V4; save, load, digest in the lab's world code) | |
 | 95.4 | The closure: slug nodes, interfaces, ends (outward, inward alike) | |
 | 95.5 | New slugs at an end; removal; the tube's pass (sort, merge); the weight's split | |
@@ -147,5 +147,12 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 - **The stretch's law**: F(s) = 64 x + N12(a(x), c + t) from the inlet (F at the inlet itself: the contraction c);
   a stretch (s1, s2) takes F(s2) - F(s1), from 0 the whole F(s2); the expansion at the outlet's end link. One
   fluid end to end: Stage 89's sum.
-- **Bends**: research running (Ito, White, Mishra and Gupta, Hooper, Kittredge and Rowley); the data sourced and
-  gated before it is used.
+- **A turn** (`docs/DATA_SOURCES.md`, "A turn in a tube"): a curved pipe's friction the most of the straight
+  pipe's, the laminar by White's 1929 ratio (the paper read; held to his own table within 4 %) and the turbulent by
+  Ito's 1959 ratio (second hand; held to Keulegan and Beij's 1937 measurements within 0.012); a turn adds the
+  excess over its arc. A fully developed coil's law taken for a short turn: known to a factor of 1.5 for a laminar
+  quarter turn. No sharp corners in a tube (no primary data for a laminar mitre): a tube's turns have a radius.
+- **The laws as functions** (`conduit.hpp`): `Stretch` (a bore, from and to along the tube from the inlet, the
+  turns in it, whether it ends at the outlet), `stretch_drive`, `stretch_rate`, `stretch_gas_rate`,
+  `interface_rate` (one volume rate through two stretches of two fluids), `dean_ratio`, `curved_friction`,
+  `turn_heads`, `tube_heads`. `conduit_rate`'s solver shared (`rising_root`).
