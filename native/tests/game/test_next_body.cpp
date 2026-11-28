@@ -141,11 +141,12 @@ TEST_CASE("next body: a body standing in another is on its layer at its depth, i
 		CHECK(scene.table[static_cast<size_t>(HEADER_VECS + k * BODY_VECS + REFRACT) * 4 + 1] == 0.0f); // the beaker's layer
 		CHECK(scene.shapes_exact[static_cast<size_t>(k * SHAPE_BLOCK * 4 + DEPTH_LIE)] == 12.0);
 	}
-	CHECK(scene.shapes_exact[static_cast<size_t>(0 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 0.0);
+	CHECK(scene.shapes_exact[static_cast<size_t>(0 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == -1.0); // (one stands in it)
 	CHECK(scene.shapes_exact[static_cast<size_t>(1 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0); // (the beaker, and one more)
 	// standing in nothing that is given, it stands in nothing
 	bodies[1].within = 5;
 	lab::optics_compose(scene, room(), bodies);
+	CHECK(scene.shapes_exact[static_cast<size_t>(0 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 0.0);
 	CHECK(scene.shapes_exact[static_cast<size_t>(1 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 0.0);
 }
 

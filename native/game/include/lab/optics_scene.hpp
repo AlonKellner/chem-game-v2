@@ -25,7 +25,8 @@ namespace optics_layout {
 // and half depth, its middle (x, y).
 inline constexpr int SHAPE_BLOCK = 10;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
-// from its layer's plane), and the body it stands in, its index and one more (0: none)
+// from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
+// stand in it, the bodies after it (three at most), and eight more if its group holds a mirror, negated: -(n + 8 m)
 inline constexpr int DEPTH_LIE = 38, WITHIN_LIE = 39;
 inline constexpr int MAX_BODIES = 256;
 // bodies, the backdrop on the bench and off it, lights; the bench's rectangle; the wall's distance behind

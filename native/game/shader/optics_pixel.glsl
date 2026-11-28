@@ -1867,9 +1867,11 @@ int trace_core(int body, float row) {
 // frame (cm from its axis, y up from its foot); each member's surfaces are met in its own, p' = scale R (p - offset),
 // R turning (x, y) by (c, s) to (c x + s y, -s x + c y). Where the ray is, is the innermost member it is in.
 
-// the body a body stands in (-1: none), from the shapes' head
+// the body a body stands in (-1: none), from the shapes' head (on one that stands in none: -(n + 8 m), how many stand
+// in it and whether its group holds a mirror)
 int within_of(int body) {
-	return int(shape_vec(body * SHAPE_BLOCK + 9).w) - 1;
+	float v = shape_vec(body * SHAPE_BLOCK + 9).w;
+	return v > 0.5 ? int(v + 0.5) - 1 : -1;
 }
 
 // how deep it stands in its group (0: it stands in none), and the one that stands in none
@@ -1887,34 +1889,17 @@ int level_in(int body) {
 	return level;
 }
 
-int root_in(int body) {
-	int b = body;
-	for (int hop = 0; hop < 8; hop++) {
-		int w = within_of(b);
-		if (w < 0 || w == b) {
-			break;
-		}
-		b = w;
-	}
-	return b;
-}
 
 // a body's depth from its layer's plane (pixels)
 float depth_of(int body) {
 	return shape_vec(body * SHAPE_BLOCK + 9).z;
 }
 
-// how many bodies its group has: it, and those after it that stand in it
+// how many bodies its group has: it, and those after it that stand in it (optics_compose counts them)
 int group_count(int root) {
-	int n = 1;
-	int count = int(scene_vec(0).x);
-	for (int k = 1; k < 4; k++) {
-		if (root + k >= count || within_of(root + k) < 0 || root_in(root + k) != root) {
-			break;
-		}
-		n = n + 1;
-	}
-	return n;
+	float v = shape_vec(root * SHAPE_BLOCK + 9).w;
+	int c = v < -0.5 ? int(-v + 0.5) : 0;
+	return 1 + (c >= 8 ? c - 8 : c);
 }
 
 // A body's frame on the screen: its pivot (x, y) and its turn's cosine and sine (a); its axis's x, its foot's y, its cm
@@ -1952,6 +1937,37 @@ vec3 frame_world(Frame f, vec3 p) {
 	return vec3(f.a.x + (bx - f.a.x) * f.a.z - (by - f.a.y) * f.a.w, f.a.y + (bx - f.a.x) * f.a.w + (by - f.a.y) * f.a.z, f.b.w + p.z / f.b.z);
 }
 
+// (Stage 83) a group's member m (the body m after its first) as the group's tracer reads it: its frame, its scale from
+// the first's, a place and a way of the first's frame in its own and a way back, and its place in the shapes' head if
+// what lies in it is given (-1: not)
+Frame member_frame(int root, float z_root, int m) {
+	return frame_of(root + m, z_root + depth_of(root + m) - depth_of(root));
+}
+
+vec3 frame_way(Frame f, vec3 v) {
+	return vec3(f.a.z * v.x + f.a.w * v.y, f.a.w * v.x - f.a.z * v.y, v.z); // (its own inverse: from the screen and back)
+}
+
+float group_scale(int root, int m) {
+	return m == 0 ? 1.0 : scene_vec(HEADER_VECS + (root + m) * BODY_VECS + 1).y / scene_vec(HEADER_VECS + root * BODY_VECS + 1).y;
+}
+
+vec3 group_in(int root, float z_root, int m, vec3 o) {
+	return m == 0 ? o : frame_place(member_frame(root, z_root, m), frame_world(frame_of(root, z_root), o));
+}
+
+vec3 group_way_in(int root, float z_root, int m, vec3 u) {
+	return m == 0 ? u : frame_way(member_frame(root, z_root, m), frame_way(frame_of(root, z_root), u));
+}
+
+vec3 group_way_out(int root, float z_root, int m, vec3 v) {
+	return m == 0 ? v : frame_way(frame_of(root, z_root), frame_way(member_frame(root, z_root, m), v));
+}
+
+int group_block(int root, int m, int block) {
+	return m == 0 ? block : (lies_in(root + m) ? (root + m) * SHAPE_BLOCK : -1);
+}
+
 // a member's media at nm: its glass's index, its core's, its glass's absorption per cm, its core's (Stage 46); and its
 // core's k (Stage 78), as trace_body takes a body's
 vec4 member_media(int body, int core, float nm) {
@@ -1967,6 +1983,322 @@ vec4 member_media(int body, int core, float nm) {
 float member_k(int body, int core, float nm) {
 	bool prism = scene_vec(HEADER_VECS + body * BODY_VECS + 1).x > 1.5;
 	return (core == 0 || lies_in(body)) && !prism ? row_at(set_of(body) * ROWS_PER_SET * ROW + LIQUID_K_ROW * ROW, nm) : 0.0;
+}
+
+// What becomes of one ray in one shape alone (Stage 33; Stage 83: a group of one, the group's tracer's own way in
+// one body's, kept apart for what its loop costs the GPU): where it last was and which way it went on (cm, the shape's
+// frame), what its surfaces passed, its path in the core, how far it went before it met the shape, its route
+Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core) {
+	Traced r;
+	vec3 o = from;
+	vec3 u = heading;
+	r.pass = 1.0;
+	r.absorbed = 0.0;
+	r.turned = 0.0;
+	r.chord = 0.0;
+	r.first = 0.0;
+	r.route = uint(0);
+	r.meetings = 0;
+	r.left = true;
+	r.solid = false;
+	r.span = vec2(1.0e30, -1.0e30);
+	int count = int(shape_vec(s).x);
+	int here = 0;
+	int turned = 0; // how often it has been turned back
+	float reach = shape_vec(s).y; // how far from its axis the shape reaches
+	for (int m = 0; m < TRACE_MOST; m++) {
+		float best = 1.0e30;
+#ifdef OPTICS_WORK_HOOK
+		OPTICS_WORK_HOOK(1);
+		if (m == 8) {
+			OPTICS_WORK_HOOK(6);
+		}
+		if (m == TRACE_MOST - 1) {
+			OPTICS_WORK_HOOK(7);
+		}
+#endif
+		int hit = -1;
+		// Where the ray can meet the shape (Stage 33): within its reach from the axis. The heights it has there, and
+		// the nearest it comes to the axis: a surface wholly above or below those heights, or wholly nearer the
+		// axis, is not tried. (A group of pixels on the GPU pays for every surface any of them tries.)
+		float y_lo = -1.0e30;
+		float y_hi = 1.0e30;
+		float rho_least = 0.0;
+		float ua = u.x * u.x + u.z * u.z;
+		if (reach < 1.0e29 && ua > 1.0e-12) {
+			float ub = o.x * u.x + o.z * u.z;
+			float uc = o.x * o.x + o.z * o.z;
+			float within = ub * ub - ua * (uc - reach * reach);
+			if (!(within > 0.0)) {
+				break; // it passes the shape by
+			}
+			float root = sqrt(within);
+			float t_in = max((-ub - root) / ua, 0.0);
+			float t_out = (-ub + root) / ua;
+			if (!(t_out > 0.0)) {
+				break; // the shape is behind it
+			}
+			y_lo = o.y + min(u.y * t_in, u.y * t_out) - 4.0 * TRACE_SLACK;
+			y_hi = o.y + max(u.y * t_in, u.y * t_out) + 4.0 * TRACE_SLACK;
+			rho_least = sqrt(max(uc - ub * ub / ua, 0.0)) - 4.0 * TRACE_SLACK;
+		}
+		for (int i = 0; i < 64; i++) {
+			if (i >= count) {
+				break;
+			}
+			int at = s + 1 + i * SHAPE_PATCH;
+			vec4 hr = shape_vec(at + 2);
+			if (hr.y < y_lo || hr.x > y_hi || hr.w < rho_least) {
+				continue;
+			}
+			vec4 qa = shape_vec(at);
+			vec4 ql = shape_vec(at + 1);
+			if (ql.w > 0.5) {
+				continue; // a torus: after the others, and only before the nearest of them
+			}
+			// f(o + t u) = a t^2 + b t + c
+#ifdef OPTICS_WORK_HOOK
+			OPTICS_WORK_HOOK(2);
+#endif
+			float a = qa.x * u.x * u.x + qa.y * u.y * u.y + qa.z * u.z * u.z;
+			float b = 2.0 * (qa.x * o.x * u.x + qa.y * o.y * u.y + qa.z * o.z * u.z) + (ql.x * u.x + ql.y * u.y + ql.z * u.z);
+			float c = qa.x * o.x * o.x + qa.y * o.y * o.y + qa.z * o.z * o.z + (ql.x * o.x + ql.y * o.y + ql.z * o.z) + qa.w;
+			float root0 = -1.0;
+			float root1 = -1.0;
+			if (abs(a) < 1.0e-14) {
+				if (abs(b) > 1.0e-14) {
+					root0 = -c / b;
+				}
+			} else {
+				float disc = b * b - 4.0 * a * c;
+				if (disc >= 0.0) {
+					// the stable pair: no cancellation in the smaller root
+					float q = -0.5 * (b + (b < 0.0 ? -1.0 : 1.0) * sqrt(disc));
+					root0 = q / a;
+					if (q != 0.0) {
+						root1 = c / q;
+					}
+				}
+			}
+			if (root0 > TRACE_NEAR && root0 < best && patch_within(at, ray_point(o, u, root0))) {
+				best = root0;
+				hit = i;
+			}
+			if (root1 > TRACE_NEAR && root1 < best && patch_within(at, ray_point(o, u, root1))) {
+				best = root1;
+				hit = i;
+			}
+		}
+		for (int i = 0; i < 64; i++) {
+			if (i >= count) {
+				break;
+			}
+			int at = s + 1 + i * SHAPE_PATCH;
+			vec4 hr = shape_vec(at + 2);
+			if (hr.y < y_lo || hr.x > y_hi || hr.w < rho_least) {
+				continue;
+			}
+			if (shape_vec(at + 1).w > 0.5) {
+				float t = torus_meet(at, o, u, TRACE_NEAR, best);
+				if (t > TRACE_NEAR && t < best) {
+					best = t;
+					hit = i;
+				}
+			}
+		}
+		if (block >= 0 && (here == 2 || here == 3)) {
+			// within the core (Stage 30): the nearest place before the glass where what the ray is in changes
+			vec2 crossing = inside_crossing(block, o, u, best);
+			if (crossing.x > 0.0) {
+				int which = int(crossing.y);
+				if (here == 2) {
+					r.chord = r.chord + crossing.x;
+				}
+				o = ray_point(o, u, crossing.x);
+				r.meetings = r.meetings + 1;
+				r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+				int beyond = inside_medium(block, ray_point(o, u, TRACE_NUDGE));
+				if (beyond == 4) {
+					r.solid = true;
+					r.route = r.route * uint(31) + uint(200 + which);
+					break;
+				}
+				vec3 cn = inside_normal(block, which, o);
+				float cn_length = sqrt(dot3(cn, cn));
+				if (!(cn_length > 0.0)) {
+					continue;
+				}
+				cn = vec3(cn.x / cn_length, cn.y / cn_length, cn.z / cn_length);
+				if (dot3(cn, u) > 0.0) {
+					cn = vec3(-cn.x, -cn.y, -cn.z);
+				}
+				float c1 = trace_index(here, n_glass, n_core);
+				float c2 = trace_index(beyond, n_glass, n_core);
+				float ccos_i = -dot3(cn, u);
+				if (beyond == 2 && k_core > 0.0) {
+					// onto a metal (Stage 78): turned back by its reflectance, the rest absorbed
+					float cr = metal_reflectance(c1, c2, k_core, ccos_i);
+					r.absorbed = r.absorbed + r.pass * (1.0 - cr);
+					r.pass = r.pass * cr;
+					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
+					r.route = r.route * uint(31) + uint(2 * (100 + which)) + uint(600);
+					continue;
+				}
+				float ceta = c1 / c2;
+				float csin2 = ceta * ceta * (1.0 - ccos_i * ccos_i);
+				if (csin2 >= 1.0) {
+					turned = turned + 1;
+					if (turned > TRACE_TURNS) {
+						break; // turned back once too often: it goes on as it is (below)
+					}
+					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
+					r.route = r.route * uint(31) + uint(2 * (100 + which) + 1);
+					continue;
+				}
+				float ccos_t = sqrt(1.0 - csin2);
+				float crs = (c1 * ccos_i - c2 * ccos_t) / (c1 * ccos_i + c2 * ccos_t);
+				float crp = (c1 * ccos_t - c2 * ccos_i) / (c1 * ccos_t + c2 * ccos_i);
+				r.turned = r.turned + r.pass * 0.5 * (crs * crs + crp * crp);
+				r.pass = r.pass * (1.0 - 0.5 * (crs * crs + crp * crp));
+				float ck = ceta * ccos_i - ccos_t;
+				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
+				here = beyond;
+				r.route = r.route * uint(31) + uint(2 * (100 + which));
+				continue;
+			}
+		}
+		if (hit < 0) {
+			break;
+		}
+		int at = s + 1 + hit * SHAPE_PATCH;
+		vec4 qa = shape_vec(at);
+		vec4 ql = shape_vec(at + 1);
+		vec4 media = shape_vec(at + 5);
+		if (here == 0 && r.meetings == 0) {
+			r.first = r.first + best; // (Stage 83: how far it went before it met the shape)
+		}
+		if (here == 2) {
+			r.chord = r.chord + best;
+		}
+		// what the glass takes in along the way (Stage 46: nothing in the visible, where alpha is 0)
+		float alpha = here == 1 ? alpha_glass : (here == 2 ? alpha_core : 0.0);
+		float kept = exp(-alpha * best);
+		r.absorbed = r.absorbed + r.pass * (1.0 - kept);
+		r.pass = r.pass * kept;
+		if (alpha > 0.0 && r.pass < 1.0e-9) {
+			// taken in, all but nothing (glass in the long-wave): it goes no further, one way at every wavelength, and
+			// brings nothing from beyond (its pass is nothing)
+			r.absorbed = r.absorbed + r.pass;
+			r.pass = 0.0;
+			// (where it would land is no wavelength's: it goes on from where it met the shape, as it came, so the rays of a
+			// stretch go one way however the glass's index swings across its band)
+			r.route = r.route * uint(31) + uint(11);
+			r.at = from;
+			r.toward = heading;
+			r.left = false;
+			return r;
+		}
+		o = ray_point(o, u, best);
+		r.meetings = r.meetings + 1;
+		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
+		// the surface's normal, and which medium is beyond it
+		vec3 n = vec3(2.0 * qa.x * o.x + ql.x, 2.0 * qa.y * o.y + ql.y, 2.0 * qa.z * o.z + ql.z);
+		if (ql.w > 0.5) {
+			vec4 ring = shape_vec(at + 4);
+			float rho = sqrt(o.x * o.x + o.z * o.z);
+			float k = rho > 0.0 ? 2.0 * (rho - ring.x) / rho : 0.0;
+			n = vec3(k * o.x, 2.0 * (o.y - ring.y), k * o.z);
+		}
+		float n_length = sqrt(dot3(n, n));
+		if (!(n_length > 0.0)) {
+			continue;
+		}
+		n = vec3(n.x / n_length, n.y / n_length, n.z / n_length);
+		bool rising = dot3(n, u) > 0.0; // from f < 0 to f > 0
+		int there = rising ? int(media.z) : int(media.y);
+		if (there == (here == 3 ? 2 : here)) {
+			continue; // grazing, or a surface between two parts of one medium
+		}
+		if (block >= 0 && there == 2) {
+			// into the core (Stage 30): its liquid, the air over it, or the sediment lying against the glass
+			there = inside_medium(block, ray_point(o, u, TRACE_NUDGE));
+			if (there == 4) {
+				r.solid = true;
+				r.route = r.route * uint(31) + uint(2 * (hit + 1)) + uint(300);
+				break;
+			}
+		}
+		if (rising) {
+			n = vec3(-n.x, -n.y, -n.z); // against the ray
+		}
+		float n1 = trace_index(here, n_glass, n_core);
+		float n2 = trace_index(there, n_glass, n_core);
+		float cos_i = -dot3(n, u);
+		if (there == 2 && k_core > 0.0) {
+			// onto a metal (Stage 78): turned back by its reflectance, the rest absorbed
+			float mr = metal_reflectance(n1, n2, k_core, cos_i);
+			r.absorbed = r.absorbed + r.pass * (1.0 - mr);
+			r.pass = r.pass * mr;
+			u = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
+			r.route = r.route * uint(31) + uint(2 * (hit + 1)) + uint(600);
+			continue;
+		}
+		float eta = n1 / n2;
+		float sin2 = eta * eta * (1.0 - cos_i * cos_i);
+		if (sin2 >= 1.0) {
+			// turned back, all of it
+			turned = turned + 1;
+			if (turned > TRACE_TURNS) {
+				break; // once too often: it goes on as it is (below)
+			}
+			u = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
+			r.route = r.route * uint(31) + uint(2 * (hit + 1) + 1);
+			continue;
+		}
+		float cos_t = sqrt(1.0 - sin2);
+		float rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t);
+		float rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
+		r.turned = r.turned + r.pass * 0.5 * (rs * rs + rp * rp);
+		r.pass = r.pass * (1.0 - 0.5 * (rs * rs + rp * rp));
+		float k = eta * cos_i - cos_t;
+		u = vec3(eta * u.x + k * n.x, eta * u.y + k * n.y, eta * u.z + k * n.z);
+		here = there;
+		r.route = r.route * uint(31) + uint(2 * (hit + 1));
+	}
+	r.at = o;
+	r.toward = u;
+	if (r.solid) {
+		// it ended in the sediment: it reaches no wall, and what its surfaces passed is what lights the sediment
+		r.left = false;
+		return r;
+	}
+	if (here != 0) {
+		// still inside, turned back more often than is allowed or after every meeting allowed: it goes straight
+		// on from where it is, as if the rest of the body were not there, with what its surfaces have passed
+		r.route = r.route * uint(31) + uint(7);
+	}
+	if (!(u.z > 0.05)) {
+		r.route = r.route * uint(31) + uint(5);
+	}
+	return r;
+}
+
+// (Stage 83) one body's passage as a group of one: its shares the first member's
+Traced as_group(Traced r) {
+	bool met = r.meetings > 0;
+	r.g_pass = vec4(r.pass, 1.0, 1.0, 1.0);
+	r.g_absorbed = vec4(r.absorbed, 0.0, 0.0, 0.0);
+	r.g_turned = vec4(r.turned, 0.0, 0.0, 0.0);
+	r.g_chord = vec4(r.chord, 0.0, 0.0, 0.0);
+	r.g_meetings = vec4(float(r.meetings), 0.0, 0.0, 0.0);
+	r.g_order = vec4(met ? 0.0 : -1.0, -1.0, -1.0, -1.0);
+	r.g_met = met ? 1 : 0;
+	r.g_solid = r.solid ? 0 : -1;
+	r.g_r0 = r.route;
+	r.g_r1 = uint(0);
+	r.g_r2 = uint(0);
+	r.g_r3 = uint(0);
+	return r;
 }
 
 // what becomes of one ray in a group (`root`: its first body, -1: the shape `s` alone, with the media given): the
@@ -2005,41 +2337,15 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	r.g_r3 = uint(0);
 	// the members: their shapes, what lies in them, how deep they stand, their cores, and their frames from the first's
 	int members = root >= 0 ? group_count(root) : 1;
-	vec4 m_shape = vec4(float(s), -1.0, -1.0, -1.0);
-	vec4 m_block = vec4(float(block), -1.0, -1.0, -1.0);
+	if (members == 1) {
+		return as_group(trace_one(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core));
+	}
+	// (each member's frame, shape and media are read from the scene where they are needed, not held: what the loop holds,
+	// every pixel's pass pays for in its registers)
 	vec4 m_level = vec4(0.0);
-	vec4 m_core = vec4(0.0);
-	vec4 m_c = vec4(1.0);
-	vec4 m_s = vec4(0.0);
-	vec4 m_scale = vec4(1.0);
-	vec4 m_ox = vec4(0.0);
-	vec4 m_oy = vec4(0.0);
-	vec4 m_oz = vec4(0.0);
-	if (members > 1) {
-		Frame f0 = frame_of(root, z_root);
-		vec3 w0 = frame_world(f0, vec3(0.0, 0.0, 0.0));
-		vec3 wx = frame_world(f0, vec3(1.0, 0.0, 0.0));
-		for (int m = 1; m < 4; m++) {
-			if (m >= members) {
-				break;
-			}
-			int b = root + m;
-			m_shape[m] = shape_vec(b * SHAPE_BLOCK).x;
-			m_block[m] = lies_in(b) ? float(b * SHAPE_BLOCK) : -1.0;
-			m_level[m] = float(level_in(b) - level_in(root));
-			m_core[m] = float(trace_core(b, row));
-			Frame f = frame_of(b, z_root + depth_of(b) - depth_of(root));
-			float scale = f.b.z / f0.b.z;
-			vec3 p0 = frame_place(f, w0);
-			vec3 px = frame_place(f, wx);
-			float c = (px.x - p0.x) / scale;
-			float sn = -(px.y - p0.y) / scale;
-			m_c[m] = c;
-			m_s[m] = sn;
-			m_scale[m] = scale;
-			m_ox[m] = -(c * p0.x - sn * p0.y) / scale;
-			m_oy[m] = -(sn * p0.x + c * p0.y) / scale;
-			m_oz[m] = -p0.z / scale;
+	for (int m = 1; m < 4; m++) {
+		if (m < members) {
+			m_level[m] = float(level_in(root + m) - level_in(root));
 		}
 	}
 	vec4 here = vec4(0.0); // each member's medium where the ray is (0: outside it)
@@ -2048,8 +2354,8 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	int turns = TRACE_TURNS * members;
 	bool any = false; // it has met a surface
 	bool ended = false;
-	for (int step = 0; step < 4 * TRACE_MOST; step++) {
-		if (step >= most || ended) {
+	for (int step = 0; step < most; step++) {
+		if (ended) {
 			break;
 		}
 #ifdef OPTICS_WORK_HOOK
@@ -2073,18 +2379,16 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		int hit_m = -1;
 		int hit = -1;
 		bool passes = true; // it passes every member by
-		for (int m = 0; m < 4; m++) {
-			if (m >= members) {
-				break;
-			}
-			int sm = int(m_shape[m]);
+		// (to the members it has: a bound the compiler cannot know keeps the loop one loop, not four copies of its
+		// surfaces' loops)
+		for (int m = 0; m < members; m++) {
+			int sm = m == 0 ? s : int(shape_vec((root + m) * SHAPE_BLOCK).x);
 			if (sm < 0) {
 				continue;
 			}
-			float sc = m_scale[m];
-			vec3 d = vec3(o.x - m_ox[m], o.y - m_oy[m], o.z - m_oz[m]);
-			vec3 om = m == 0 ? o : vec3(sc * (m_c[m] * d.x + m_s[m] * d.y), sc * (-m_s[m] * d.x + m_c[m] * d.y), sc * d.z);
-			vec3 um = m == 0 ? u : vec3(m_c[m] * u.x + m_s[m] * u.y, -m_s[m] * u.x + m_c[m] * u.y, u.z);
+			float sc = group_scale(root, m);
+			vec3 om = group_in(root, z_root, m, o);
+			vec3 um = group_way_in(root, z_root, m, u);
 			float best_m = best * sc;
 			int count = int(shape_vec(sm).x);
 			float reach = shape_vec(sm).y; // how far from its axis the shape reaches
@@ -2187,20 +2491,19 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		if (passes && e < 0) {
 			break; // it passes every member by
 		}
-		if (e >= 0 && int(m_block[e]) >= 0 && (here[e] > 1.5)) {
+		if (e >= 0 && group_block(root, e, block) >= 0 && (here[e] > 1.5)) {
 			// within the innermost member's core (Stage 30): the nearest place before the glass where what the ray is in
 			// changes
-			int be = int(m_block[e]);
-			float sc = m_scale[e];
-			vec3 d = vec3(o.x - m_ox[e], o.y - m_oy[e], o.z - m_oz[e]);
-			vec3 oe = e == 0 ? o : vec3(sc * (m_c[e] * d.x + m_s[e] * d.y), sc * (-m_s[e] * d.x + m_c[e] * d.y), sc * d.z);
-			vec3 ue = e == 0 ? u : vec3(m_c[e] * u.x + m_s[e] * u.y, -m_s[e] * u.x + m_c[e] * u.y, u.z);
+			int be = group_block(root, e, block);
+			float sc = group_scale(root, e);
+			vec3 oe = group_in(root, z_root, e, o);
+			vec3 ue = group_way_in(root, z_root, e, u);
 			vec2 crossing = inside_crossing(be, oe, ue, best * sc);
 			if (crossing.x > 0.0) {
 				int which = int(crossing.y);
 				int medium = int(here[e]);
-				vec4 media = e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, int(m_core[e]), nm);
-				float k_e = e == 0 ? k_core : member_k(root + e, int(m_core[e]), nm);
+				vec4 media = e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm);
+				float k_e = e == 0 ? k_core : member_k(root + e, trace_core(root + e, row), nm);
 				if (medium == 2) {
 					r.g_chord[e] = r.g_chord[e] + crossing.x;
 				}
@@ -2225,7 +2528,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 					continue;
 				}
 				cn = vec3(cn.x / cn_length, cn.y / cn_length, cn.z / cn_length);
-				cn = e == 0 ? cn : vec3(m_c[e] * cn.x - m_s[e] * cn.y, m_s[e] * cn.x + m_c[e] * cn.y, cn.z); // (in the first's frame)
+				cn = group_way_out(root, z_root, e, cn); // (in the first's frame)
 				if (dot3(cn, u) > 0.0) {
 					cn = vec3(-cn.x, -cn.y, -cn.z);
 				}
@@ -2270,11 +2573,11 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		// on to the surface: what the medium it is in takes in on the way (the innermost member's)
 		if (e >= 0) {
 			int medium = int(here[e]);
-			float cm_e = best * m_scale[e];
+			float cm_e = best * group_scale(root, e);
 			if (medium == 2) {
 				r.g_chord[e] = r.g_chord[e] + cm_e;
 			}
-			vec4 media = e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, int(m_core[e]), nm);
+			vec4 media = e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm);
 			// what the glass takes in along the way (Stage 46: nothing in the visible, where alpha is 0)
 			float alpha = medium == 1 ? media.z : (medium == 2 ? media.w : 0.0);
 			float kept = exp(-alpha * cm_e);
@@ -2302,14 +2605,12 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		r.meetings = r.meetings + 1;
 		r.span = vec2(min(r.span.x, trace_level.x * o.x + trace_level.y * o.y), max(r.span.y, trace_level.x * o.x + trace_level.y * o.y));
 		// the surface's normal (in its member's frame), and which medium is beyond it
-		int at = int(m_shape[hit_m]) + 1 + hit * SHAPE_PATCH;
+		int at = (hit_m == 0 ? s : int(shape_vec((root + hit_m) * SHAPE_BLOCK).x)) + 1 + hit * SHAPE_PATCH;
 		vec4 qa = shape_vec(at);
 		vec4 ql = shape_vec(at + 1);
 		vec4 media = shape_vec(at + 5);
-		float sj = m_scale[hit_m];
-		vec3 dj = vec3(o.x - m_ox[hit_m], o.y - m_oy[hit_m], o.z - m_oz[hit_m]);
-		vec3 oj = hit_m == 0 ? o : vec3(sj * (m_c[hit_m] * dj.x + m_s[hit_m] * dj.y), sj * (-m_s[hit_m] * dj.x + m_c[hit_m] * dj.y), sj * dj.z);
-		vec3 uj = hit_m == 0 ? u : vec3(m_c[hit_m] * u.x + m_s[hit_m] * u.y, -m_s[hit_m] * u.x + m_c[hit_m] * u.y, u.z);
+		vec3 oj = group_in(root, z_root, hit_m, o);
+		vec3 uj = group_way_in(root, z_root, hit_m, u);
 		vec3 n = vec3(2.0 * qa.x * oj.x + ql.x, 2.0 * qa.y * oj.y + ql.y, 2.0 * qa.z * oj.z + ql.z);
 		if (ql.w > 0.5) {
 			vec4 ring = shape_vec(at + 4);
@@ -2338,7 +2639,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			continue;
 		}
 		r = member_met(r, hit_m);
-		int bj = int(m_block[hit_m]);
+		int bj = group_block(root, hit_m, block);
 		if (bj >= 0 && there == 2) {
 			// into the core (Stage 30): its liquid, the air over it, or the sediment lying against the glass
 			there = inside_medium(bj, ray_point(oj, uj, TRACE_NUDGE));
@@ -2361,12 +2662,10 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			}
 			if (next >= 0) {
 				int medium = int(here[next]);
-				int bn = int(m_block[next]);
+				int bn = group_block(root, next, block);
 				if (bn >= 0 && medium > 1) {
-					float sn_ = m_scale[next];
-					vec3 dn = vec3(o.x - m_ox[next], o.y - m_oy[next], o.z - m_oz[next]);
-					vec3 on = next == 0 ? o : vec3(sn_ * (m_c[next] * dn.x + m_s[next] * dn.y), sn_ * (-m_s[next] * dn.x + m_c[next] * dn.y), sn_ * dn.z);
-					vec3 un = next == 0 ? u : vec3(m_c[next] * u.x + m_s[next] * u.y, -m_s[next] * u.x + m_c[next] * u.y, u.z);
+					vec3 on = group_in(root, z_root, next, o);
+					vec3 un = group_way_in(root, z_root, next, u);
 					medium = inside_medium(bn, ray_point(on, un, TRACE_NUDGE));
 					if (medium == 4) {
 						here[hit_m] = 0.0;
@@ -2382,11 +2681,11 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				after_medium = medium;
 			}
 		}
-		vec4 before_media = e < 0 ? vec4(1.0) : (e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, int(m_core[e]), nm));
-		vec4 after_media = after < 0 ? vec4(1.0) : (after == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + after, int(m_core[after]), nm));
-		float k_after = after < 0 || after_medium != 2 ? 0.0 : (after == 0 ? k_core : member_k(root + after, int(m_core[after]), nm));
+		vec4 before_media = e < 0 ? vec4(1.0) : (e == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + e, trace_core(root + e, row), nm));
+		vec4 after_media = after < 0 ? vec4(1.0) : (after == 0 ? vec4(n_glass, n_core, alpha_glass, alpha_core) : member_media(root + after, trace_core(root + after, row), nm));
+		float k_after = after < 0 || after_medium != 2 ? 0.0 : (after == 0 ? k_core : member_k(root + after, trace_core(root + after, row), nm));
 		n = rising ? vec3(-n.x, -n.y, -n.z) : n; // against the ray
-		n = hit_m == 0 ? n : vec3(m_c[hit_m] * n.x - m_s[hit_m] * n.y, m_s[hit_m] * n.x + m_c[hit_m] * n.y, n.z); // (in the first's frame)
+		n = group_way_out(root, z_root, hit_m, n); // (in the first's frame)
 		float n1 = e < 0 ? 1.0 : trace_index(int(here[e]), before_media.x, before_media.y);
 		float n2 = after < 0 ? 1.0 : trace_index(after_medium, after_media.x, after_media.y);
 		float cos_i = -dot3(n, u);
@@ -2834,17 +3133,9 @@ float body_z(int k) {
 	return -scene_vec(HEADER_VECS + k * BODY_VECS + 5).y * scene_vec(3).x + depth_of(k);
 }
 
-// (Stage 83) whether a group holds a mirror (a metal: a liquid with k, Stage 78)
+// (Stage 83) whether a group holds a mirror (a metal: a liquid with k, Stage 78; optics_compose says)
 bool mirror_group(int root) {
-	int members = group_count(root);
-	bool any = false;
-	for (int m = 0; m < 4; m++) {
-		if (m < members) {
-			int k = set_of(root + m) * ROWS_PER_SET * ROW + LIQUID_K_ROW * ROW;
-			any = any || row_value(k) > 0.0 || row_value(k + ROW / 2) > 0.0 || row_value(k + ROW - 1) > 0.0;
-		}
-	}
-	return any;
+	return shape_vec(root * SHAPE_BLOCK + 9).w < -7.5;
 }
 
 // the rows of the screen a group's bodies stand in
@@ -3044,7 +3335,7 @@ RayMet ray_met(vec2 p, float nm) {
 					next_met.entry = 1.0e30;
 					if (r.count < 4) {
 						for (int c = first; c <= last; c++) {
-							if (c != at && trace_bends(c) && within_of(c) < 0 && !hidden(c) && !(through_hand && in_panel(c)) && may_meet(at, c) && reaches_group(c, lp, lu)) {
+							if (c != at && trace_bends(c) && within_of(c) < 0 && reaches_group(c, lp, lu) && !hidden(c) && !(through_hand && in_panel(c)) && may_meet(at, c)) {
 								float zc = body_z(c);
 								BodyMet e = trace_body(c, trace_core(c, lp.y + (zc - lp.z) * lu.y / lu.z), nm, zc, lp, lu, false);
 								if (e.met && e.entry > 1.0e-3 && e.entry < next_met.entry) {
@@ -3116,7 +3407,7 @@ RayMet ray_met(vec2 p, float nm) {
 				if (k >= count) {
 					break;
 				}
-				if (k == left_k || hidden(k) || in_panel(k) || within_of(k) >= 0 || !may_meet(origin, k)) {
+				if (k == left_k || within_of(k) >= 0 || hidden(k) || in_panel(k) || !may_meet(origin, k)) {
 					continue;
 				}
 				float zk = body_z(k);
