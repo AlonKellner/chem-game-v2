@@ -74,7 +74,7 @@ double solution_m3(const SpeciesTable &table, const CellState &c, double kelvin)
 			v += static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM * d.molar_volume;
 		}
 	}
-	return v != 0.0 ? v * expansion(table, kelvin) : 0.0;
+	return v != 0.0 ? cell_liquid_volume(table, c, kelvin, true) : 0.0; // (Stage 108: each liquid by its own)
 }
 
 // a cell's temperature for its volume: its own, or 25 C where it has none (an empty layer)
@@ -256,7 +256,8 @@ void Simulation::configure_columns() {
 			const Thermal &tu = thermal(col.cells[i]), &tl = thermal(col.cells[i + 1]);
 			if (area > 0.0 && tu.defined && tl.defined && holds(table, upper, Phase::Liquid) && holds(table, lower, Phase::Liquid)) {
 				const double dz = at.middle[i] - at.middle[i + 1]; // (Stage 51: by the column's shape)
-				const double k = solvent_at(table, 0.5 * (tu.temperature + tl.temperature)).k;
+				const double film = 0.5 * (tu.temperature + tl.temperature); // (Stage 108: each layer's own liquid, their mean)
+				const double k = 0.5 * (cell_liquid_at(table, upper, film).k + cell_liquid_at(table, lower, film).k);
 				g = dz > 0.0 ? k * at.across[i] / dz : 0.0;
 			}
 			if (world_.edges()[static_cast<size_t>(col.up[i].index)].conductance != g) {

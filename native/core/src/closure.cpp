@@ -717,7 +717,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				part.liquid = content_of(table, part.liquid_amounts);
 				const double m3 = held_at(table, part.liquid, part.kelvin, pressure).volume;
 				part.liquid_density = m3 > 0.0 ? part.liquid_kg / m3 : 0.0;
-				part.liquid_viscosity = solvent_viscosity(table, part.kelvin);
+				part.liquid_viscosity = liquid_viscosity_of(table, part.liquid_amounts, part.kelvin); // (Stage 108: its own liquid's)
 			}
 			if (part.gas_kg > 0.0) {
 				part.gas = content_of(table, part.gas_amounts);

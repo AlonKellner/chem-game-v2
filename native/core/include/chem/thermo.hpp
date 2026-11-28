@@ -53,6 +53,10 @@ struct CellMixtures {
 	std::array<uint8_t, MAX_PARTICLES> present{};
 	size_t present_count = 0;
 	double ionic = 0.0;
+	// (Stage 108) its liquid species (MAX_LIQUIDS at most) and their quanta: what NRTL reads
+	int liquid_kinds = 0;
+	std::array<int32_t, MAX_LIQUIDS> liquid_species{};
+	std::array<double, MAX_LIQUIDS> liquid_amount{};
 };
 CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell);
 
@@ -72,6 +76,26 @@ Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const Ce
 // `ok` is false when a species present has no thermodynamic data.
 double enthalpy_at(const SpeciesTable &table, const CellState &cell, double temperature, bool &ok);
 
+// (Stage 108) What grows with temperature, m^3 at the table's state (25 C): each liquid's own (SpeciesDef::liquid), the
+// solutes' with water's (liquid 0)
+struct Expanding {
+	std::array<double, MAX_LIQUIDS> by{};
+	double total() const {
+		double t = 0.0;
+		for (const double v : by) {
+			t += v;
+		}
+		return t;
+	}
+	// this, and `extent` times `step` (a reaction's extent: what it makes grows with what it is)
+	Expanding plus(const Expanding &step, double extent) const {
+		Expanding out;
+		for (size_t k = 0; k < by.size(); ++k) {
+			out.by[k] = by[k] + extent * step.by[k];
+		}
+		return out;
+	}
+};
 struct Fill {
 	// false when the cell holds a condensed species (not a wall, not a solute)
 	// whose molar volume is unknown
@@ -118,7 +142,26 @@ double compressibility(const SpeciesTable &table, double temperature, double *sl
 // T (1/K, 1/K^2); 1 where the solvent's density is not known.
 double expansion(const SpeciesTable &table, double temperature, double *slope = nullptr, double *curve = nullptr);
 // A species' molar volume at T, m^3/mol: a liquid's or a solute's the table's times the expansion, a solid's the table's.
+// (Stage 108) A liquid's by its own expansion (SpeciesDef::liquid), a solute's by water's.
 double molar_volume_at(const SpeciesTable &table, const SpeciesDef &def, double temperature);
+
+// ---- (Stage 108, GAME_SPEC §10) Each liquid's own: liquid 0 is water (the solvent above), each other one of the
+// solution model's `liquids` (data/liquids.json). A liquid species with no entry, and every solute, is water's.
+// Its density at T at one atmosphere, kg/m^3, and its derivatives by T (as solvent_density's)
+double liquid_density_at(const SpeciesTable &table, int32_t liquid, double temperature, double *slope = nullptr, double *curve = nullptr);
+// rho(25 C) / rho(T), and its derivatives (as expansion's); 1 where its density is not known
+double expansion(const SpeciesTable &table, int32_t liquid, double temperature, double *slope = nullptr, double *curve = nullptr);
+// its viscosity at T, Pa s (as solvent_viscosity's)
+double liquid_viscosity(const SpeciesTable &table, int32_t liquid, double temperature);
+// its rows at T (as solvent_at's)
+SolventPoint liquid_at(const SpeciesTable &table, int32_t liquid, double temperature);
+// A cell's liquid at T: its viscosity, Pa s, Grunberg and Nissan's ideal mean over its liquids' mole fractions
+// (ln mu = sum x_i ln mu_i; 0 with no liquid); its rows, each column the mean of its liquids' by their volumes (water
+// alone: water's, to the bit); and the volume its liquids take, m^3, with what is dissolved in them where `solutes`
+double cell_liquid_viscosity(const SpeciesTable &table, const CellState &cell, double temperature);
+double liquid_viscosity_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature); // (the same of these amounts)
+SolventPoint cell_liquid_at(const SpeciesTable &table, const CellState &cell, double temperature);
+double cell_liquid_volume(const SpeciesTable &table, const CellState &cell, double temperature, bool solutes);
 // The energy, in J, the cell's contents hold at temperature T: open, their enthalpy; sealed (`meta`), E as Thermal has
 // it. false where it has none (a species without thermodynamic data, or sealed with no room for its gas).
 bool energy_at(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, double temperature, double &joule);
@@ -222,8 +265,14 @@ private:
 	// (Stage 88) a sealed vessel's layer, at its vessel's pressure over the room's: its enthalpy there stands
 	bool pressed_ = false;
 	double over_ = 0.0, cushion_ = 0.0, pressure_ = P_ATMOSPHERE; // its pressure as it was sized, its cushion, its pressure now
-	double energy_ = 0.0, formation_ = 0.0, cp_ = 0.0, gas_mol_ = 0.0, volume_ = 0.0, fixed_ = 0.0, expanding_ = 0.0;
-	double fixed_step_ = 0.0, expanding_step_ = 0.0;
+	double energy_ = 0.0, formation_ = 0.0, cp_ = 0.0, gas_mol_ = 0.0, volume_ = 0.0, fixed_ = 0.0;
+	double fixed_step_ = 0.0;
+	Expanding expanding_, expanding_step_; // (Stage 108: each liquid's own)
+	// (Stage 108) its liquid species, the cell's and the reaction's, their quanta and what a quantum of extent adds: NRTL
+	// among them at each extent, where there are two or more
+	int liquid_kinds_ = 0;
+	std::array<int32_t, MAX_LIQUIDS> liquid_species_{};
+	std::array<double, MAX_LIQUIDS> liquid_amount_{}, liquid_amount_step_{};
 };
 
 // The activity of a species in the cell (GAME_SPEC §4.6). A gas: its partial
@@ -304,14 +353,17 @@ struct Content {
 	bool known = true; // false: a species of it has no thermodynamic data, or no volume
 	double formation = 0.0, capacity = 0.0; // J at T0, J/K
 	double gas = 0.0; // mol
-	double fixed = 0.0, expanding = 0.0; // m^3 at the table's state: its solids', and its liquids' and solutes'
+	double fixed = 0.0; // m^3 at the table's state: its solids'
+	Expanding expanding; // and its liquids' and solutes'
 	Content &add(const Content &other, double share = 1.0) {
 		known = known && other.known;
 		formation += share * other.formation;
 		capacity += share * other.capacity;
 		gas += share * other.gas;
 		fixed += share * other.fixed;
-		expanding += share * other.expanding;
+		for (size_t k = 0; k < expanding.by.size(); ++k) {
+			expanding.by[k] += share * other.expanding.by[k];
+		}
 		return *this;
 	}
 };

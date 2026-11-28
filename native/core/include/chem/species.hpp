@@ -96,6 +96,29 @@ struct PairDef {
 	double alpha1 = 2.0, alpha2 = 12.0;
 };
 
+// (Stage 108) The liquids a table knows apart from water (GAME_SPEC §10, Each liquid's own): water is liquid 0 (its
+// density, compressibility, viscosity and rows are the solution model's own); a liquid with no entry, and every solute,
+// is water's. MAX_LIQUIDS bounds them, water included.
+inline constexpr int MAX_LIQUIDS = 8;
+struct LiquidDef {
+	int32_t species = -1; // the liquid species' index
+	// its density at 1 atm in Kell's form, (n0 + n1 t + ... + n5 t^5) / (1 + b t) kg/m^3, t in C, from `low` to `high` C,
+	// beyond them its value and slope at the end
+	std::array<double, 6> density{};
+	double density_b = 0.0, density_low = 0.0, density_high = 0.0;
+	std::vector<ViscosityPoint> viscosity; // by rising temperature
+	std::vector<SolventPoint> solvent; // its rows for convection and conduction, by rising temperature
+};
+// (Stage 108) Two liquids' NRTL parameters (GAME_SPEC §10): ln gamma of each in the other from tau_ab, tau_ba and alpha,
+// held at every temperature (G^E / RT a function of composition alone: the excess is entropic). `splits`: the pair
+// separates into two liquids where it meets (water and cyclohexane): until layers of liquids hold it, a cell holding
+// both mixes them ideally (GAME_SPEC §10, Open).
+struct LiquidPairDef {
+	int32_t a = -1, b = -1; // species indices
+	double tau_ab = 0.0, tau_ba = 0.0, alpha = 0.3;
+	bool splits = false;
+};
+
 // The electrolyte model of a table (GAME_SPEC §10): the Debye-Hückel term and
 // the pairs, at 25 C, used at every temperature.
 struct SolutionDef {
@@ -125,6 +148,10 @@ struct SolutionDef {
 	// cell's liquids do not give: GAME_SPEC §6, Liquids that give)
 	std::array<double, 6> compressibility{};
 	double compressibility_b = 0.0, compressibility_low = 0.0, compressibility_high = 0.0;
+	// (Stage 108) the liquids after water (data/liquids.json), liquid 1 the first; and the pairs of liquids that mix
+	// otherwise than ideally (NRTL)
+	std::vector<LiquidDef> liquids;
+	std::vector<LiquidPairDef> liquid_pairs;
 };
 
 struct SpeciesDef {
@@ -171,6 +198,9 @@ struct SpeciesDef {
 	// None: a master of its own (H+, Na+, CO3 2-, acetate). A retired unit's is its ions'. What `formula_units`
 	// reads matter by.
 	std::array<BasisCount, MAX_BASIS> basis{};
+	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
+	// with water). Set by the table from its solution model, never entered.
+	int32_t liquid = 0;
 };
 
 struct SpeciesId {

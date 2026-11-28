@@ -8,6 +8,10 @@
 #include <string_view>
 #include <vector>
 
+namespace chem {
+struct CellState;
+} // namespace chem
+
 namespace lab::walls {
 
 // a ring of a vessel's wall, or its floor (the first): heights over the base, cm; its glass, cm^3; the inside and
@@ -46,7 +50,8 @@ Air air_at(double kelvin);
 // a vertical wall's heat transfer coefficient, W/m^2 K, over a height (m) wetted by water at one temperature
 // against the wall at another (properties at the film's), and the same into air; at least the conduction limit
 // (Nu's own constant) where they are alike
-double into_water(double height_m, double wall_k, double fluid_k);
+// (Stage 108: `liquid`, the cell it wets: its own liquid's properties, each liquid by its own; none: water's)
+double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid = nullptr);
 double into_air(double height_m, double wall_k, double fluid_k);
 
 // The Nusselt number of a horizontal plate whose boundary layer is unstable (a floor heated from below, a base

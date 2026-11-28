@@ -266,6 +266,47 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 		}
 	}
 	table.elements_ = std::move(elements);
+	// (Stage 108) each liquid of its own (water is liquid 0): a liquid species, named once, its density's range and its
+	// tables by rising temperature; and each pair of liquids two different liquid species, its alpha positive
+	if (solution.liquids.size() + 1 > static_cast<size_t>(MAX_LIQUIDS)) {
+		set_why(why, "a table knows at most " + std::to_string(MAX_LIQUIDS - 1) + " liquids beside water");
+		return std::nullopt;
+	}
+	for (SpeciesDef &s : species) {
+		s.liquid = 0; // (derived here, never entered: a table made from another's species sets it again)
+	}
+	for (size_t g = 0; g < solution.liquids.size(); ++g) {
+		const LiquidDef &l = solution.liquids[g];
+		if (l.species < 0 || static_cast<size_t>(l.species) >= species.size() || species[static_cast<size_t>(l.species)].phase != Phase::Liquid ||
+				species[static_cast<size_t>(l.species)].liquid != 0) {
+			set_why(why, "a liquid of the solution model is not a liquid species, or is listed twice");
+			return std::nullopt;
+		}
+		if (!(l.density_low < l.density_high) || !(l.density[0] > 0.0)) {
+			set_why(why, "liquid " + std::string(species[static_cast<size_t>(l.species)].id) + "'s density has no range, or no value");
+			return std::nullopt;
+		}
+		for (size_t i = 1; i < l.viscosity.size(); ++i) {
+			if (!(l.viscosity[i].kelvin > l.viscosity[i - 1].kelvin) || !(l.viscosity[i].pascal_seconds > 0.0)) {
+				set_why(why, "liquid " + std::string(species[static_cast<size_t>(l.species)].id) + "'s viscosity is not by rising temperature, each positive");
+				return std::nullopt;
+			}
+		}
+		for (size_t i = 1; i < l.solvent.size(); ++i) {
+			if (!(l.solvent[i].kelvin > l.solvent[i - 1].kelvin)) {
+				set_why(why, "liquid " + std::string(species[static_cast<size_t>(l.species)].id) + "'s rows are not by rising temperature");
+				return std::nullopt;
+			}
+		}
+		species[static_cast<size_t>(l.species)].liquid = static_cast<int32_t>(g + 1);
+	}
+	for (const LiquidPairDef &p : solution.liquid_pairs) {
+		const auto liquid = [&](int32_t s) { return s >= 0 && static_cast<size_t>(s) < species.size() && species[static_cast<size_t>(s)].phase == Phase::Liquid; };
+		if (!liquid(p.a) || !liquid(p.b) || p.a == p.b || !(p.alpha > 0.0) || !(p.tau_ab - p.tau_ab == 0.0) || !(p.tau_ba - p.tau_ba == 0.0)) {
+			set_why(why, "a pair of liquids is not two liquid species with finite taus and a positive alpha");
+			return std::nullopt;
+		}
+	}
 	table.species_ = std::move(species);
 	table.solution_ = std::move(solution);
 	return table;

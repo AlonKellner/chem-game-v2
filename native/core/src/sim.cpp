@@ -296,7 +296,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 			const SpeciesDef &def = table.species(t.species);
 			dh += t.nu * (def.hf + def.cp * (temperature - T0));
 		}
-		const SolventPoint w = solvent_at(table, temperature);
+		const SolventPoint w = cell_liquid_at(table, cell, temperature); // (Stage 108: its own liquid's)
 		if (!(liquid > 0.0) || !(dh * dh > 1.0) || !(w.k > 0.0) || !(w.nu > 0.0) || !(w.pr > 0.0)) {
 			return steps; // in no liquid (heat reaches it as fast as the cell's), or no heat to carry
 		}
@@ -411,7 +411,7 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	// the film's: Sano, Yamaguchi and Adachi (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3); 2 at rest (Stage 57)
 	double sherwood = 2.0;
 	double rho = 0.0; // at T (Stage 67)
-	const double mu = solvent_viscosity(table, temperature);
+	const double mu = cell_liquid_viscosity(table, cell, temperature); // (Stage 108: its own liquid's)
 	liquid_density(table, cell, temperature, rho);
 	if (dissipation > 0.0 && mu > 0.0 && rho > 0.0) {
 		const double kinematic = mu / rho;

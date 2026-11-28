@@ -185,6 +185,12 @@
 		{"id": "sodium_thiosulfate_aq", "retired": true, "formula": "Na2S2O3", "phase": "aq", "ions": {"Na+1": 2, "S2O3-2": 1}, "volume_cm3": 26.28, "thermo": {"hf_kj": -1128.74, "cp": -146.9432, "s0": 185.0}},
 		{"id": "potassium_persulfate_aq", "retired": true, "formula": "K2S2O8", "phase": "aq", "ions": {"K+1": 2, "S2O8-2": 1}, "volume_cm3": 97.12, "thermo": {"hf_kj": -1849.46, "cp": -88.04, "s0": 449.3}},
 		{"id": "potassium_permanganate_aq", "retired": true, "formula": "KMnO4", "phase": "aq", "ions": {"K+1": 1, "MnO4-1": 1}, "volume_cm3": 51.06, "thermo": {"hf_kj": -793.78, "cp": 0.7488, "s0": 293.7}},
-		{"id": "manganese_sulfate_aq", "retired": true, "formula": "MnSO4", "phase": "aq", "ions": {"Mn+2": 1, "SO4-2": 1}, "volume_cm3": -14.88, "thermo": {"hf_kj": -1130.02, "cp": -310.9544, "s0": -53.5}}
+		{"id": "manganese_sulfate_aq", "retired": true, "formula": "MnSO4", "phase": "aq", "ions": {"Mn+2": 1, "SO4-2": 1}, "volume_cm3": -14.88, "thermo": {"hf_kj": -1130.02, "cp": -310.9544, "s0": -53.5}},
+		{"id": "ethanol", "formula": "C2H6O", "phase": "l", "density": 0.78513, "thermo": {"hf_kj": -277.0, "cp": 112.25, "s0": 160.1}},
+		{"id": "ethanol_vapour", "formula": "C2H6O", "phase": "g", "thermo": {"hf_kj": -234.249, "cp": 71.46, "s0": 282.36}, "air_diffusion": {"cm2_s": 0.129, "exponent": 1.75}},
+		{"id": "acetone", "formula": "C3H6O", "phase": "l", "density": 0.78470, "thermo": {"hf_kj": -249.4, "cp": 126.6, "s0": 199.8}},
+		{"id": "acetone_vapour", "formula": "C3H6O", "phase": "g", "thermo": {"hf_kj": -217.743, "cp": 99.37, "s0": 296.13}, "air_diffusion": {"cm2_s": 0.107, "exponent": 1.75}},
+		{"id": "cyclohexane", "formula": "C6H12", "phase": "l", "density": 0.77397, "thermo": {"hf_kj": -156.2, "cp": 156.2, "s0": 204.35}},
+		{"id": "cyclohexane_vapour", "formula": "C6H12", "phase": "g", "thermo": {"hf_kj": -122.925, "cp": 119.01, "s0": 299.00}, "air_diffusion": {"cm2_s": 0.083, "exponent": 1.75}}
 	]
 }

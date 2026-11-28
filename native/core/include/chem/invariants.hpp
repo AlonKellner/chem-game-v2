@@ -6,6 +6,8 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <functional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -145,6 +147,16 @@ Violations check_N1(const SpeciesTable &table, const StepTrace &trace);
 // ions' limiting conductivities, what no atmosphere lowers); nought where it holds no ion. `kappa` and `limit` as
 // conductivity() gives them, S/m, for the cell at T.
 Violations check_Q1(const SpeciesTable &table, const CellState &cell, double kappa, double limit);
+
+// L1 (Stage 108): a liquid among liquids (nothing dissolved in them) is at its mole fraction times its NRTL gamma, the
+// table's pairs worked out here apart from the model's own sums (a pair that splits, or none, ideal). `activity` is the
+// model's, as chem::activity gives it; fires on a gamma left out, or one taken from the wrong pair.
+Violations check_L1(const SpeciesTable &table, const CellState &cell, const std::function<double(SpeciesId)> &activity);
+
+// L2 (Stage 108): Gibbs and Duhem. Between two compositions of a mixture a step apart, sum_i x_i d ln gamma_i is nought
+// (to the step's square): any ln gamma a model gives is a derivative of one excess Gibbs energy. `x` the midpoint's mole
+// fractions, `before` and `after` each liquid's ln gamma at the step's ends, `step` its size in mole fraction.
+Violations check_L2(std::span<const double> x, std::span<const double> before, std::span<const double> after, double step);
 
 // W1 (Stage 79): a piston stands within its stops, its hand's force within its most (none let go), and the energy
 // along its work edge this step is the hand's work, its force over its move (to a quantum): no other work comes.
