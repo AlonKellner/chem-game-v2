@@ -24,6 +24,9 @@ namespace optics_layout {
 // holds sediment; the vortex's middle (x, y), the sediment's level, its pile's height; the pile's half width
 // and half depth, its middle (x, y).
 inline constexpr int SHAPE_BLOCK = 10;
+// (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
+// from its layer's plane), and the body it stands in, its index and one more (0: none)
+inline constexpr int DEPTH_LIE = 38, WITHIN_LIE = 39;
 inline constexpr int MAX_BODIES = 256;
 // bodies, the backdrop on the bench and off it, lights; the bench's rectangle; the wall's distance behind
 // the bench's plane (pixels), the radiance of the room in front, whether anything refracts (1 or 0), whether
@@ -250,6 +253,11 @@ struct OpticsBody {
 	// its layer (GAME_SPEC §12.3): 0 stands on the bench's plane; each one more is a gap nearer the eye (what
 	// is held: 1). Up to OPTICS_LAYERS
 	int layer = 0;
+	// (Stage 83) its depth: pixels away from the eye from its layer's plane, where its axis stands (a flat thing's plane
+	// with it). And the body it stands in (a test tube in a beaker): its index among the bodies given to optics_compose,
+	// -1 none. A body standing in another is on that one's layer at its depth, and the two are traced as one group.
+	float depth = 0.0f;
+	int within = -1;
 	// Turned about the eye's axis (Stage 30: a held pour's tilt): by `angle`, clockwise as seen, about the pivot (a
 	// place of the screen); its rectangle is where it would stand upright. What it pours from: its right lip (1)
 	// or its left (-1). And its liquid's vortex: its share (0 to 1) of the largest that fits.

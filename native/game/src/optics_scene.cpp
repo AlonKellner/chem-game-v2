@@ -318,9 +318,24 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		wall_key = fnv(&sh.radiance, sizeof(double), wall_key);
 	}
 	wall_key |= 1u; // never 0: a scene with no table yet
+	// (Stage 83) a body standing in another is on that one's layer, at its depth: by the chain of what it stands in
+	std::vector<OpticsBody> resolved = bodies;
+	const auto stands_in = [&](size_t i) {
+		const int j = bodies[i].within;
+		return j >= 0 && static_cast<size_t>(j) < bodies.size() && static_cast<size_t>(j) != i ? j : -1;
+	};
+	for (size_t i = 0; i < bodies.size(); ++i) {
+		int j = stands_in(i);
+		for (int hop = 0; hop < 8 && j >= 0; ++hop) {
+			resolved[i].layer = bodies[static_cast<size_t>(j)].layer;
+			resolved[i].depth = bodies[static_cast<size_t>(j)].depth;
+			j = stands_in(static_cast<size_t>(j));
+		}
+	}
+	std::vector<int> placed(bodies.size(), -1); // each one's index in the scene
 	// a nearer layer's bodies are painted over a further one's: by layer, each layer in the order given
 	std::vector<const OpticsBody *> ordered;
-	for (const OpticsBody &body : bodies) {
+	for (const OpticsBody &body : resolved) {
 		ordered.push_back(&body);
 	}
 	const auto layer_of = [](const OpticsBody &b) { return b.layer < 0 ? 0 : b.layer >= OPTICS_LAYERS ? OPTICS_LAYERS - 1 : b.layer; };
@@ -346,6 +361,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (thing) {
 			// a thing of the lab that is no vessel (Stage 22): a shape, of a set of spectra things share
 			const int at = HEADER_VECS + count * BODY_VECS;
+			placed[static_cast<size_t>(each - resolved.data())] = count;
 			++count;
 			const bool screen = body.shape == OpticsBody::Screen && body.image != nullptr && body.image_w > 0 && body.image_h > 0;
 			const bool sensor = body.shape == OpticsBody::Sensor && body.relay != nullptr;
@@ -490,6 +506,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		for (int i = 0; i < ROW; ++i) {
 			liquid_index[i] = wall_index[i] = 1.0f; // air
 		}
+		placed[static_cast<size_t>(each - resolved.data())] = count;
 		++count;
 		const bool ball = v.kind == "balloon";
 		const double bottom = static_cast<double>(body.y) + body.h;
@@ -917,6 +934,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		put(at + IDS, 3, line_count - first_line);
 	}
 	put(0, 0, count);
+	// (Stage 83) each body's depth, and the one it stands in (its index in the scene, and one more: 0, none), in the
+	// shapes' head
+	for (size_t i = 0; i < resolved.size(); ++i) {
+		const int b = placed[i];
+		if (b < 0) {
+			continue;
+		}
+		double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
+		lie[DEPTH_LIE] = resolved[i].depth;
+		const int j = stands_in(i);
+		lie[WITHIN_LIE] = j >= 0 && placed[static_cast<size_t>(j)] >= 0 ? placed[static_cast<size_t>(j)] + 1.0 : 0.0;
+	}
 	// The images (Stage 42): made again only when one has changed, or where they lie
 	{
 		uint64_t key = 1469598103934665603ull;
@@ -1184,6 +1213,14 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const float *k = &rows[(set * ROWS_PER_SET + LIQUID_K_ROW) * ROW];
 		return k[0] > 0.0f || k[ROW / 2] > 0.0f || k[ROW - 1] > 0.0f;
 	};
+	// Which bodies a body's rays can reach (GAME_SPEC §12.3): those on a layer further from the eye that share its rows,
+	// and (Stage 83) those of its own layer that bend and share its rows: beside it, behind it, standing in it
+	const auto reaches = [&](int o, int b, float layer, const float *rect, const float *other) {
+		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
+		const float shape = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4];
+		const bool bends = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 3] > 0.5f && (shape < 0.5f || shape > 1.5f) && shape < 2.5f;
+		return (there < layer || (there == layer && o != b && bends)) && other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1];
+	};
 	// What stands behind each body, in its rows, on a layer further from the eye: a signature of it (where it
 	// stands, what it is and what it holds), which a pixel's history follows (GAME_SPEC §12.3): a pixel of a held
 	// vessel whose rays reach a body that has changed colour is read again (Stage 78: a mirror's, every other body)
@@ -1195,7 +1232,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		uint64_t h = 1469598103934665603ull;
 		for (int o = 0; o < count; ++o) {
 			const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
-			if (all ? o != b : t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1] < layer && other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1]) {
+			if (all ? o != b : reaches(o, b, layer, rect, other)) {
 				lower = true;
 				h = fnv(other, 4 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 4 * sizeof(float), h);
@@ -1243,6 +1280,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			h = fnv(lie + 2, (given ? 12 : 26) * sizeof(double), h);
 			const glass::Vessel *made = scene.vessels[static_cast<size_t>(b)];
 			h = fnv(&made, sizeof made, h);
+			h = fnv(lie + DEPTH_LIE, 2 * sizeof(double), h); // (Stage 83: its depth, and what it stands in)
 			shape_tag[static_cast<size_t>(b)] = tag(h);
 			// (Stage 65: and its liquid's surface row, FORM z, which says where a ray is in its liquid's core; it
 			// follows the vessel's condensed volume, not what lies in it, so a level that stands while the volume
@@ -1319,7 +1357,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (the scene composed again with nothing in it changed: what changed before it stands)
 				const double *was = lie_of(scene.lies, b);
 				lie[28] = shape_tag[static_cast<size_t>(b)];
-				for (int k = 29; k < 40; ++k) {
+				for (int k = 29; k < DEPTH_LIE; ++k) {
 					lie[k] = was[k];
 				}
 				// (what stands behind it may have moved: its signature of their shapes is made again below)
@@ -1332,7 +1370,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const bool all = mirror(b);
 			for (int o = 0; o < count; ++o) {
 				const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
-				if (all ? o != b : t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1] < layer && other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1]) {
+				if (all ? o != b : reaches(o, b, layer, rect, other)) {
 					if (all) {
 						h = fnv(other, 4 * sizeof(float), h); // (a mirror's: where each stands, not only its shape)
 					}
