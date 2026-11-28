@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.92.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.112.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -713,6 +713,53 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     base the other's lowest cell. Its rings lose to the room only by what of them stands over the other's brim;
   - the other holds where it stands (it cannot be moved, stowed or poured from) while one stands in it; saved and
     loaded, the edges are the world's, found again.
+
+**Side by side** (Stage 112; `chem/sim.hpp`, `src/strata.cpp`; `docs/TDD_112_SIDES.md`; asked for by the user,
+2026-11-28: "If this introduces any horizontal asymmetry in some vessels, make sure to simulate them as two connected
+horizontal cells/vessels, each with its own layers as usual, but also there could be a gradient between those
+horizontal cells, for example voltage, or concentration, or temperature, or color. It should be represented visually
+and in the simulation, the horizontal gradient should have a role like all gradients so far"; the user's choices: split
+where an asymmetry arises, this mechanism first and on its own). A vessel's liquid may stand as two columns side by
+side under its one top: a **left** and a **right**, each a chain of layers as a column's are, each with its **share** of
+the cross-section at every height (`CellMeta::share`, `side`; the two shares the whole). A round cross-section split
+at a share is split by a chord whose offset from the axis over the radius is the disc segment's (`split_offset`), the
+partition's length that chord (`split_chord`).
+- **Who splits.** Whoever makes the asymmetry: `Simulation::split_vessel(top, share, held)` between steps (Stage 110's
+  electrodes), refused for a sealed vessel (one at one pressure is one column: Stage 88); a bench's vessel may be set
+  out split (`"sides": {share, left, right, held}`). A split divides each layer's matter and energy by its share into
+  the layer beside it; the vessel's uppermost liquid takes a place at the top of each side. **Joined** again
+  (`join_vessel`, over a step: each of the right's layers into the left's at its middle's height, the right's column
+  closed off as the step ends, `World::unsplit`) once every two layers facing each other are alike (as alike layers
+  merge), unless the sides are **held** apart (`hold_sides`); a sealed one at once.
+- **Its top** keeps a film of the surface over both sides (at most half a millimetre, a tenth of the liquid): where
+  it meets the air it evaporates and takes up gases as a top's liquid does. What comes into it past that (a pour, what
+  condenses) is shared out into the two sides' first layers by share at the step's start of the column's process, its
+  solids all. It is sized after both sides, the whole less every layer of both.
+- **Each step**, each side stratifies as a column does (gas up, solids down, overturning, merging, splitting a steep
+  step, Fick's law and conduction between its layers; a stirrer's work by its share), its film neither merging with
+  nor overturning into a side's layer; then, along the **side edges** (`Edge::side`: between every layer of the left
+  and every layer of the right; liquid and solid, no gas path):
+  - **one level**: the two surfaces stand at one level (within a micrometre): what stands higher runs across from its
+    topmost liquid;
+  - **a lock exchange**: where the sides' mean densities differ, the heavier's liquid runs under the lighter's from
+    its lowest layer and the lighter's over it from its topmost, each a new layer where it lands unless it is alike
+    the one it meets, at the volume a lock exchange carries across its lock: half the depth at 0.4746 √(g′H) (Rotunno,
+    Klemp, Bryan and Muraki 2011's constant state, the Boussinesq two-layer flow with Benjamin's fronts their
+    Navier–Stokes runs bear out), times the partition's length; no further in a step than the two means come equal,
+    nor more than half a layer. A difference across relaxes into one over and under, as it does;
+  - **stirred**, its turbulence exchanges what faces across: u = (ε w)^⅓ (Kolmogorov's), ε the stirring's power per kg,
+    w the partition's length, through the overlap's area, as far as the two are one;
+  - **diffusion and conduction across**: two layers whose heights overlap exchange what is dissolved by Fick's and
+    Nernst and Planck's laws (the same as a column's layers) and heat by conduction (the side edge's conductance,
+    set at the step's start), through the overlap's height times the partition's length, across the distance between
+    the two sides' middles (half the cross-section over the partition's length).
+- **In the lab**: a vessel's layers are both sides' (its whole, its fill, its contents); its view lists its left's in
+  `layers` and its right's in `layers_right`, each from the film down, and `split` (the left's share); a burner heats
+  each side's lowest layer through its share of the floor, each ring meets each side's layers on its arc of the wall;
+  a drain leaves from one side's lowest layer; a conduit's end in it (the closure, Stage 89) is both sides', what stands at
+  its port ordered by height over them. Saved and loaded with its shares, sides, holds and side edges (a lab with
+  none saves and digests as before).
+- **L2** (§18) holds a split vessel's sides together.
 
 **Gas exchanged at an open mouth** (Stage 50; asked for by the user, 2026-11-25, as the weighing experiments showed
 a dish keeping its own carbon dioxide and steam). Gas moved only by bulk flow until Stage 50; now an open vessel's
@@ -1462,7 +1509,13 @@ scatter: what is suspended; reflect: what lies on the bottom), the glass again. 
 several layers (two liquids that do not mix, a crust on the wall, a coating, a liquid stratified
 after a pour) adds layers, or gives one layer a gradient. (Built for a vessel's column, Stage 47: a band of each
 layer's own liquid, its row of the body's spectra, read at the pixel's height; the band table a row of the body's
-set, `lab/optics_scene.hpp`'s `BANDS_ROW`.)
+set, `lab/optics_scene.hpp`'s `BANDS_ROW`. Stage 112, §6's side by side: a split vessel's left's bands are its own
+table, its right's a table in a set of their own, named by the last place of its own table, whose last place holds
+the partition's offset across; a place is on the right where, turned back to where the vessel stands upright, it lies
+further from the axis than that share of the vessel's half-width (exact for a split in halves, the one there is
+yet); each side's level the one that holds what lies under it at its share of the cross-section; its right's
+temperatures by height a contents' table in that set; both read by the one source in the pass and the truth, both
+sides' rows in the body's signature, O1 holding the right's table to its ranges.)
 
 **The live composition is a spectral texture.** A cell's species with optical spectra are its
 channels and their concentrations its weights, uniform over a homogeneous cell (§2, principle 8).
@@ -3399,6 +3452,9 @@ stand on.
   - `layers`, *two liquids, layered* (§6, Stage 47): green nickel sulfate over denser blue copper
     sulfate in a beaker, no tutorial: the clock at 600x blurs their boundary as each diffuses into the
     other (about a centimetre in ten hours), a stirrer mixes them, a burner under it heats the lower.
+  - `sides`, *two liquids, side by side* (§6, Stage 112): a beaker set out split, blue copper sulfate on its left
+    and water on its right, no tutorial: the blue runs under the water as a gravity current within a second, the
+    water over it, and the two then diffuse; beside it the same layered from the start.
   - `prism`, *light through a prism and a grating* (§12.3, Stage 47): the optics demo, now in the list.
   - `hydrate`, *the water in blue crystals* (§13 the balance and Readings, Stage 50; `docs/CURRICULUM.md`
     experiment 6): read by instruments. A dish tared on an analytical balance, about 2 g of the
@@ -3767,7 +3823,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O28 | A mirror shows its image (Stage 78): a level surface of liquid mercury seen aslant shows the room's ruled cells at their mirrored places, each cell's edge where the truth's reflected ray puts it to a pixel, at the reflectance of mercury's measured index. It fires on a reflection read in the unmirrored direction | 1 px; tolerance (float32) | 78 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid; the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
-| L1 | A vessel's column holds together: the layers in use are one run under its top (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
+| L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
+| L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
 | G1 | Every control of the lab is as its last setting left it, a rig's or the player's (§13.3): a vessel's stirring, a burner's valve | exact | 13 |
 | G2 | Every part's signal is its own condition while its inputs, as they were at the end of the step before, let it; an alarm sends none | exact | 13 |
@@ -3880,6 +3937,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous, its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
+| A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there); a lock exchange compares the two sides' mean densities (a side stratified with the same mean as the other runs no intrusion), lands under the lighter's lowest liquid and over the heavier's topmost; the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
 | A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; a bed with no grain of known conductivity conducts as its fluid | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone; the potential energy it raises not in the ledger | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last; the joules raised (under a millijoule) are not taken from the liquid's heat |

@@ -1927,3 +1927,22 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
 - **Long wave**: emissivity 1 − R at 10 µm from each metal's long-wave n + k: copper 0.0082 (Ordal et al. 1985), silver
   0.0082 (Yang et al. 2015), iron 0.0335 (Ordal et al. 1988), magnesium 0.0376 (Hagemann et al. 1975), zinc 0.0242
   (Motulevich and Shubin 1969): polished metal.
+
+## Side by side (Stage 112)
+
+A vessel's liquid as a left and a right column, and what crosses between them (`docs/TDD_112_SIDES.md`; GAME_SPEC §6,
+Side by side). Read 2026-11-28. Gate (`native/tests/test_sides.cpp`): `measured: copper sulfate beside water runs under
+it as a lock exchange's current...`.
+
+| Quantity | Value | Source | Use | Confidence |
+|---|---|---|---|---|
+| A Boussinesq lock exchange's flow at the lock | each layer half the depth, the lower at u_c ≈ 0.4746 √(g′H) (velocities scaled by √(g′H), §2: "h = h̃/H and u = ũ/√g′H"); §3: "There is a unique crossing point at h_c = 0.5, where u+(h_c) = u−(h_c) = u_c ≈ 0.4746. These are values for a 'zone of constant state'" | Rotunno, Klemp, Bryan and Muraki 2011, *J. Fluid Mech.* 675, 1–26 (doi 10.1017/jfm.2010.648), read from the authors' PDF | the volume a step carries each way across a split vessel's partition: 0.4746 √(g′H) · H/2 · its length (`LOCK_FRONT`, `src/strata.cpp`) | high for the theory (the two-layer shallow-water solution with Benjamin's dissipative front conditions, KRS's numerical solution in the Boussinesq limit); their Navier–Stokes runs at r = 1, Re = 10⁴ bear out the dissipative solution (the left front's middle density contour near the predicted h_L = 0.6527) rather than the dissipation-free front Shin, Dalziel and Linden 2004 argue for (front at half the depth, 0.5 √(g′H)): the two differ by 5 % |
+
+Not measured, the model's (design): a split at a share of a round cross-section is a chord whose offset is the disc
+segment's (closed form, `split_offset`, gated against acos(−u) + u √(1 − u²) = π share); the distance between the two
+sides' middles is half the cross-section over the partition's length (a half-disc's centroids are 8r/3π = 0.85 r
+apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN`); the top's surface film is at most
+2.5e-4 m thick and a tenth of the liquid (`FILM`, `FILM_SHARE`: the column's thinnest layer, Stage 47); no move across
+takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
+scaling, its coefficient taken as 1).
+

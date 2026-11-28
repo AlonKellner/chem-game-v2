@@ -138,6 +138,11 @@ struct ItemView {
 	// a vessel's column while it is layered (Stage 47), from the top down (its own cell's liquid first); empty while
 	// it is mixed. `contents` and the rest are the whole column's.
 	std::vector<LayerView> layers;
+	// (Stage 112, GAME_SPEC §6, Side by side) a vessel split into a left and a right column: the left's share of the
+	// cross-section (0: one column); `layers` then its left's and `layers_right` its right's, each from its top's
+	// surface film (over both) down
+	double split = 0.0;
+	std::vector<LayerView> layers_right;
 	// its wall's temperatures (Stage 53), °C: its floor first, then its rings up to its brim; empty for a vessel whose
 	// wall is in its own cell (one made as no glassware)
 	std::vector<double> wall_c;

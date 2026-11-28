@@ -132,6 +132,10 @@ double entropy_change(const SpeciesTable &table, const StepTrace &trace);
 // L1 (Stage 47): a vessel's column holds together: the layers in use are one run under its top (nothing under an
 // empty layer), and the top is no larger than the vessel, nor does the column hold more than fits in it.
 Violations check_L1(const SpeciesTable &table, const StepTrace &trace);
+// L2 (Stage 112, GAME_SPEC §6, Side by side): a vessel split side by side is a left and a right column under its one
+// top, every layer of each on its column's side at its share, the two shares the whole; neither holds more than its
+// share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides.
+Violations check_L2(const SpeciesTable &table, const StepTrace &trace);
 
 // E1 (Stage 50): a gas exchanged along an edge (an open vessel's mouth) moves only down its mole fraction's difference,
 // along an open edge that exchanges gas and joins the two cells, and no further than to equal fractions.

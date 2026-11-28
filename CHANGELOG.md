@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.112.0 (2026-11-28, Stage 112)
+
+- §6 (Stage 112, `docs/TDD_112_SIDES.md`; the user's request, 2026-11-28, and choices: split where an asymmetry arises,
+  this mechanism first): **side by side**: a vessel's liquid as a left and a right column under its one top, each at its
+  share of the cross-section, each with its own layers; split between steps (refused when sealed), joined once alike
+  unless held; the top's surface film over both; along side edges between every two of their layers: one level, a
+  **lock exchange** (Rotunno, Klemp, Bryan and Muraki 2011's constant state, 0.4746 √(g′H) at half the depth), a
+  stirred vessel's turbulence, Fick's and Nernst and Planck's law and conduction across their overlap.
+- §18: L1 over each side; **L2**, a split vessel's sides.
+- §12: each side's bands, picked in the vessel's frame in the pass and the truth; O1 over the right's table.
+- §13: a vessel's view `split` and `layers_right`; the walls by side; saved, loaded and digested only when present;
+  a bench's `sides`; the experiment `sides`.
+
 ## 0.92.0 (2026-11-28, Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §7, §9, §12 (Stage 92, `docs/TDD_92_METALS.md`; `docs/CURRICULUM.md`, step F's third part: experiments 46, 11 and

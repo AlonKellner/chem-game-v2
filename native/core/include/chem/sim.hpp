@@ -58,6 +58,11 @@ double jet_entrains(double flux, double speed);
 // How far a jet of momentum flux `momentum` (m^4/s^2) driven into a denser liquid plunges, m, against its buoyancy
 // flux `buoyancy` (g' times its volume flux, m^4/s^3): 2.46 M^(3/4) B^(-1/2) (Turner 1966's forced fountain)
 double fountain_reach(double momentum, double buoyancy);
+// (Stage 112, GAME_SPEC §6, Side by side) a vessel split into a left and a right column at `share` of its round
+// cross-section (the left's, at every height): the partition's offset from the axis over the radius (-1 to 1, the
+// left of it the share), and its length across a cross-section of `area`, m
+double split_offset(double share);
+double split_chord(double area, double share);
 
 // (Stage 57) `dissipation`: the power stirring dissipates in the cell's liquid, W/kg: transport to a grain is Sano,
 // Yamaguchi and Adachi's (1974), Sh = 2 + 0.4 (eps d^4 / nu^3)^(1/4) Sc^(1/3), 2 at rest
@@ -119,6 +124,15 @@ public:
 	// (Stage 64) Every cell to its fast equilibria now, as a step settles, and nothing else: no time passes. What
 	// `build_settled` reads a world's settled amounts by.
 	void equilibrate();
+	// (Stage 112, GAME_SPEC §6, Side by side) a vessel's liquid split into a left and a right column, `share` of the
+	// cross-section the left's, each layer's matter and energy divided so, between steps (whoever makes the asymmetry
+	// splits: Stage 110's electrodes; refused for a sealed vessel); and joined again into one over the next step, each
+	// of the right's layers into the left's at its height, the right closed off as the step ends. Whether a top's
+	// vessel is split.
+	Refusal split_vessel(CellId top, double share, bool held = false);
+	Refusal hold_sides(CellId top, bool held); // (held: one again only when asked, else once its sides are alike)
+	Refusal join_vessel(CellId top);
+	bool is_split(CellId top);
 
 	// Checking runs every invariant on every step. On by default where
 	// CHEM_ASSERT aborts (Debug and sanitizer builds), off otherwise.
@@ -203,12 +217,39 @@ private:
 	bool equalize(CellId cell, CellId up, EdgeId edge);
 	// the vertical dimension (GAME_SPEC §6, Stage 47; src/strata.cpp): each vessel's column, top first, and the
 	// edge from each layer up to the one over it
+	// (Stage 112) a vessel split side by side has a column for each side, sharing the top: each its share of the
+	// cross-section (1 for an unsplit vessel's) and its side
 	struct Column {
 		CellId top;
 		std::vector<CellId> cells; // [0] the top, [1] the layer under it, ...
 		std::vector<EdgeId> up; // up[i]: from cells[i + 1] to cells[i]
+		double share = 1.0;
+		uint8_t side = 0;
 	};
+	// (Stage 112) a split vessel: its top, its left and right columns (in columns_), and the side edge between each
+	// two of their cells, edge[i * right's cells + j] (-1: none; the top's row and column none)
+	struct Sides {
+		CellId top;
+		size_t left = 0, right = 0;
+		std::vector<int32_t> edge;
+	};
+	std::vector<Sides> sides_;
 	void find_columns();
+	// (Stage 112) a top's columns' sizing over all its sides, after each side has stratified; the side-by-side
+	// processes of a split vessel (a lateral overturn at a lock exchange's rate, Fick's diffusion across overlapping
+	// layers); the side edges a split vessel's layers keep with every layer beside them
+	void sideways();
+	void link_sides(CellId top);
+	void share_out(const Sides &sides); // the top's matter past its surface film into its sides' first layers, by share
+	std::vector<SpeciesAmount> part_of(CellId cell, double part, PhaseMask phases) const; // of its own, never its wall's
+	void pass(EdgeId edge, CellId from, std::vector<SpeciesAmount> &amounts); // with its enthalpy; all with all its energy
+	void whole_move(const Column &column, size_t from, size_t to); // all of a column's cell into its neighbour
+	bool make_room(const Column &column, size_t at); // the layers from `at` down a place (a spare under them), it empty
+	bool alike_sides(const Sides &sides); // nothing differs across: the two sides may be one
+	std::vector<double> column_bottoms(const Column &column); // each cell's liquid's bottom over the floor, m (its share's)
+	std::vector<CellId> joining_; // (tops whose sides join this step, closed off as it ends)
+	void join_sides(const Sides &sides); // in the step: the right's layers into the left's
+	void close_joined(); // as the step ends: the joined vessels' right columns closed off
 	void grow_columns(); // at the step's start: a column with no spare layer that a steep step wants grows a block
 	void configure_columns(); // at the step's start: the conductances between layers
 	void stratify(); // in the step: gas up, solids down, layers merged, split, exchanging what is dissolved
