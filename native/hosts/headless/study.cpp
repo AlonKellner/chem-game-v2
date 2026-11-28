@@ -1281,6 +1281,7 @@ int frames_study(); // frames.cpp
 int tilt_study(); // lying.cpp
 int speed_study(); // speed.cpp
 int vortex_study();
+int tubes_study(); // tubes.cpp
 
 int run_study(const char *name) {
 	if (std::strcmp(name, "frames") == 0) {
@@ -1337,9 +1338,12 @@ int run_study(const char *name) {
 	if (std::strcmp(name, "flow") == 0) {
 		return flow_study();
 	}
+	if (std::strcmp(name, "tubes") == 0) {
+		return tubes_study();
+	}
 	if (std::strcmp(name, "ice") == 0) {
 		return ice_study();
 	}
-	std::fprintf(stderr, "chem_tool study: unknown study \"%s\" (cooling, decomposition, balloon, distillation, dissolution, crystals, solution_heat, neutralisation, precipitation, seed, flow, conductivity, precipitates, ice, spectrum, frames, tilt, vortex)\n", name);
+	std::fprintf(stderr, "chem_tool study: unknown study \"%s\" (cooling, decomposition, balloon, distillation, dissolution, crystals, solution_heat, neutralisation, precipitation, seed, flow, tubes, conductivity, precipitates, ice, spectrum, frames, tilt, vortex)\n", name);
 	return 2;
 }

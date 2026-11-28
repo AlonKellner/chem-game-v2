@@ -674,9 +674,11 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   Stage 89's conduit, to the sum. A turn adds its own loss (sourced and held to its source: `docs/DATA_SOURCES.md`).
 - **At an end**, by the pressures: outward, the end slug's matter crosses to the vessel (if all of it goes, the
   rest of the step's flow is the next step's); inward and alike the end slug, what stands at the port joins it.
-  What lies between the port and the end slug's middle is the slug's own half, whichever way the crossing runs:
-  its weight by the slug's density (with the giver's each way, two waters a millionth apart in density were both
-  downhill at once near rest).
+  What lies between the port and the end slug's middle is the slug's own half, whichever way the crossing runs and
+  whatever crosses: its weight is that half's (with the giver's own density each way, two waters a millionth apart
+  were both downhill at once near rest). Gravity's work on what crosses there is reckoned with the same weight, for
+  the volume crossed: what gravity gives and what the pressures give come to the drive over that volume, so the
+  heat a crossing makes is never under nought. A droplet riding in a gas does not stop the gas at the port.
 - **A new slug.** Where what stands at the port is unlike the end slug (a liquid where the slug is a gas, a gas
   where it is a liquid, a liquid the column would keep apart from it), the row's end cell is a node of its own at
   the tube's end, with nothing in it as the step begins: what comes in goes to it through the tube's mouth alone
@@ -706,6 +708,11 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   order). A void's span holds what the room's pressure gives it (`P_atm V`: a sealed cell's energy is
   `U + P_atm V`), and no entropy. Heat passes between neighbouring liquid slugs by conduction over the bore's area
   (the column's rule).
+- **A span that cannot be closed is taken in halves.** Where the solve for a group's pressures finds none (hands
+  that jerk, a slug emptied whole, a port run dry: a residual flat or broken where it stands), the group's step is
+  closed over its two halves in turn, each tube put in order between, a plunger moving in each from where it stands
+  at that half's own force; down to an eighth of the step. Before that, where Newton's slope says nothing, each
+  node's own solve in turn (the worst first) and Newton again from there.
 - **Traced** (§18): V4, a tube's slugs fill it; F1 for an interface (its row: the two pressures, the heights, the
   give, the volume moved: down its drive and within its law); Z1 for a slug.
 - **What is left out, by intent**: inertia (a U-tube settles and does not swing); the lighter passing the heavier

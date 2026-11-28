@@ -1265,14 +1265,18 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 		if ((x.volume > 0.0 && !(drive > 0.0)) || (x.volume < 0.0 && !(drive < 0.0))) {
 			say("F1: step %lld: interface %lld moves %.9g m^3 toward its end b against a drive of %.9g Pa", row, x.volume, drive);
 		}
-		const double push = std::fabs(drive), give = std::max(x.give_a + x.give_b, 0.0) * trace.seconds;
+		if (!(x.seconds > 0.0) || !(x.seconds <= trace.seconds * (1.0 + 1e-9))) {
+			say("F1: step %lld: interface %lld moves for %.9g s of a step of %.9g", row, x.seconds, trace.seconds);
+			continue;
+		}
+		const double push = std::fabs(drive), give = std::max(x.give_a + x.give_b, 0.0) * x.seconds;
 		const bool has_a = x.density_a > 0.0 && x.viscosity_a > 0.0, has_b = x.density_b > 0.0 && x.viscosity_b > 0.0;
 		const double law = has_a && has_b ? interface_rate(x.stretch_a, x.density_a, x.viscosity_a, x.stretch_b, x.density_b, x.viscosity_b, push, give)
 						   : has_a ? stretch_rate(x.stretch_a, x.density_a * push, x.viscosity_a, give) / x.density_a
 						   : has_b ? stretch_rate(x.stretch_b, x.density_b * push, x.viscosity_b, give) / x.density_b
 						   : give > 0.0 ? push / give : 0.0;
-		if (!(std::fabs(x.volume) <= law * trace.seconds * (1.0 + 1e-9))) {
-			say("F1: step %lld: interface %lld moves %.9g m^3, its law %.9g in the step", row, std::fabs(x.volume), law * trace.seconds);
+		if (!(std::fabs(x.volume) <= law * x.seconds * (1.0 + 1e-9))) {
+			say("F1: step %lld: interface %lld moves %.9g m^3, its law %.9g in its span", row, std::fabs(x.volume), law * x.seconds);
 		}
 	}
 	return out;

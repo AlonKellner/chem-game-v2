@@ -616,7 +616,7 @@ TEST_CASE("tube: water let into a level tube of air: a front, its own slug from 
 	CHECK(sim.closure_misses() == 0);
 }
 
-TEST_CASE("tube: a siphon started empty does not run: the water rises in the deeper leg while the air goes out by the shallower, until the air shut in stands at the shallower port's pressure, and nothing more moves (Stage 95)") {
+TEST_CASE("tube: a siphon started empty does not run: the water rises in the deeper leg while the air goes out by the shallower, until the air shut in holds each leg's water under its own vessel's surface by the same weight, and nothing more moves (Stage 95)") {
 	World::Builder b(builtin_species());
 	const CellId room = b.add_reservoir("room", T0);
 	const CellId air = add_air(b);
@@ -638,23 +638,26 @@ TEST_CASE("tube: a siphon started empty does not run: the water rises in the dee
 	const double high_then = level_of(sim, high, area), low_then = level_of(sim, low, area);
 	run(sim, 1200);
 	const std::vector<Lies> now = lies(w, tube);
-	REQUIRE(now.size() == 2); // water in the deeper leg, then the air it shut in (a droplet of the other vessel's in it at most)
+	// water in the deeper leg, then the air it shut in; and, once that air has cooled from being squeezed, a little of
+	// the other vessel's water in the foot of its own leg (less than would bridge the bore rides in the air as a drop)
+	REQUIRE((now.size() == 2 || now.size() == 3));
 	CHECK(now[0].liquid);
 	CHECK_FALSE(now[0].gas);
 	CHECK(now[1].gas);
+	const double right = now.size() == 3 ? path.height(now[1].to) : 2 * CM; // the other leg's surface, or its port
 	const double left = path.height(now[0].to); // the water's surface in its leg
 	const double density = 0.018015268 / water_m3();
 	const double shut = pressure_of(w, now[1].cell);
-	MESSAGE("the deep leg's water at " << left / CM << " cm, the vessels' at " << level_of(sim, high, area) / CM << " and " << level_of(sim, low, area) / CM << "; the air shut in at "
-									   << shut - P_ATMOSPHERE << " Pa over the room");
+	MESSAGE("the legs' water at " << left / CM << " and " << right / CM << " cm, the vessels' at " << level_of(sim, high, area) / CM << " and " << level_of(sim, low, area) / CM
+									<< "; the air shut in at " << shut - P_ATMOSPHERE << " Pa over the room");
 	// it stands: nothing runs from one vessel to the other
 	CHECK(level_of(sim, high, area) == doctest::Approx(high_then).epsilon(1e-6));
 	CHECK(level_of(sim, low, area) == doctest::Approx(low_then).epsilon(1e-6));
 	CHECK(level_of(sim, high, area) - level_of(sim, low, area) > 15 * CM);
-	// the leg's surface under its vessel's by what the shut air stands over the room; and that is the depth of the
-	// other port under its own vessel's surface (more, and the air would go out there; less, and water would come in)
+	// each leg's surface under its own vessel's by what the shut air stands over the room: the same in both (in the
+	// shallower leg the surface is at its port, or a little over it)
 	CHECK(density * GRAVITY * (level_of(sim, high, area) - left) == doctest::Approx(shut - P_ATMOSPHERE).epsilon(5e-3));
-	CHECK(density * GRAVITY * (level_of(sim, low, area) - 2 * CM) == doctest::Approx(shut - P_ATMOSPHERE).epsilon(5e-3));
+	CHECK(density * GRAVITY * (level_of(sim, low, area) - right) == doctest::Approx(shut - P_ATMOSPHERE).epsilon(2e-2));
 	CHECK(sim.closure_misses() == 0);
 }
 
@@ -780,3 +783,69 @@ TEST_CASE("tube: a tube of mercury closed at its top over a dish of it: the colu
 
 
 
+
+TEST_CASE("invariants F1 and Z1 for a tube: an interface moves down its drive and within its law, a tube's end crosses by the tube's law, gravity gives each slug its halves' weights; each fires on a trace corrupted in it (Stage 95)") {
+	// a U of water between two airs, one pressed: both interfaces move, against the water's weight in the arms
+	Simulation sim = room();
+	World &w = sim.world();
+	const Point3 pts[4] = { { 0, 0, 0.25 }, { 0, 0, 0 }, { 0.06, 0, 0 }, { 0.06, 0, 0.25 } };
+	const Path path = bent_path(pts, 2 * CM);
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, whole = section * path.length();
+	const double va = section * (0.5 * path.length() - 0.15), vw = section * 0.30, vb = whole - va - vw;
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), va, T0, 1.02 * P_ATMOSPHERE), va }, { filling(w.species(), vw, T0, 0.0, vw), vw },
+		{ filling(w.species(), vb, T0, P_ATMOSPHERE), vb } });
+	REQUIRE(w.join_tube(tube, true, CellId{ 0 }, PORT_TOP) == Refusal::None); // its far end open to the room
+	const StepTrace trace = run(sim, 3);
+	const SpeciesTable &table = w.species();
+	REQUIRE(trace.slid.size() == 2);
+	REQUIRE(trace.crossed.size() == 1); // the far air going out
+	REQUIRE(trace.crossed[0].tube);
+	REQUIRE(trace.slid[0].weight_b != 0); // the water's half, lifted
+	REQUIRE(check_F1(table, trace).empty());
+	REQUIRE(check_Z1(table, trace).empty());
+	{ // against its drive
+		StepTrace bad = trace;
+		bad.slid[0].volume = -bad.slid[0].volume;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // further than its law passes
+		StepTrace bad = trace;
+		bad.slid[0].volume *= 1.01;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // a thicker liquid than it met
+		StepTrace bad = trace;
+		bad.slid[0].viscosity_b *= 2.0;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // between no two cells of one tube
+		StepTrace bad = trace;
+		bad.slid[0].a = CellId{ 0 };
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // a tube's end's crossing held to a conduit's law
+		StepTrace bad = trace;
+		bad.crossed[0].tube = false;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // a longer stretch than it crossed: over its law
+		StepTrace bad = trace;
+		bad.crossed[0].stretch.to += 50.0;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // gravity's gift not the weight's
+		StepTrace bad = trace;
+		bad.slid[0].weight_b += 3;
+		CHECK_FALSE(check_Z1(table, bad).empty());
+	}
+	{ // a weight the move was not met with
+		StepTrace bad = trace;
+		bad.slid[0].head_b *= 1.5;
+		CHECK_FALSE(check_Z1(table, bad).empty());
+	}
+	{ // an interface's row gone: what gravity gave its slugs is owed by nothing
+		StepTrace bad = trace;
+		bad.slid.erase(bad.slid.begin());
+		CHECK_FALSE(check_Z1(table, bad).empty());
+	}
+}

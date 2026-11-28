@@ -141,6 +141,40 @@ void Simulation::tend_tubes() {
 	process_ = Process::Column;
 	for (size_t t = 0; t < world_.tubes().size(); ++t) {
 		tend_tube(static_cast<int>(t));
+		sweep_tube(static_cast<int>(t));
+	}
+	process_ = was;
+}
+
+void Simulation::sweep_tube(int index) {
+	const Tube tube = world_.tubes()[static_cast<size_t>(index)];
+	const size_t cells = tube.cells.size();
+	const auto slug = [&](size_t k) {
+		const CellState &s = world_.snapshot_cell(tube.cells[k]);
+		return world_.meta(tube.cells[k]).volume > 0.0 || std::any_of(s.amount.begin(), s.amount.end(), [](int64_t a) { return a != 0; });
+	};
+	const Process was = process_;
+	process_ = Process::Work;
+	for (size_t k = 0; k < cells; ++k) {
+		const int64_t left = world_.snapshot_cell(tube.cells[k]).energy;
+		if (left == 0 || slug(k)) {
+			continue;
+		}
+		// the nearest slug, either way along the row
+		size_t to = cells;
+		for (size_t reach = 1; reach < cells && to == cells; ++reach) {
+			if (k + reach < cells && slug(k + reach)) {
+				to = k + reach;
+			} else if (k >= reach && slug(k - reach)) {
+				to = k - reach;
+			}
+		}
+		for (size_t at = k; to < cells && at != to;) {
+			const size_t next = at < to ? at + 1 : at - 1;
+			const Refusal refused = work(tube.runs[std::min(at, next)], tube.cells[at], Energy{ left });
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			at = next;
+		}
 	}
 	process_ = was;
 }

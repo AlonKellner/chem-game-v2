@@ -95,6 +95,17 @@ residual the room its span gives less the room its contents need there, as any s
 
 ### Open
 
+- **Hands jerked at random on two syringes joined by a tube** (the test is written:
+  `scratchpad/stage95/hands_test_parked.cpp` in this session's scratchpad; not yet in the suite). With a beaker at
+  one end it holds every invariant on every step and no solve is left short. With a syringe at each end, jerked
+  as hard as a strong hand can (15 mL in a sixtieth of a second through a tube of 4.8 mL), every invariant held
+  on the 2400 steps of each of four fillings in the last full run, but hundreds of solves were left short (the
+  step then moves nothing) and the run takes minutes: systems of four to seven pressures with slugs emptied whole
+  in a step. The halving and the nodes' own solves (below) took the first scenario from 2399 short solves of 2400
+  to 235, and are in; what remains is to be found before the stage closes.
+- **A droplet riding in a gas is weighed as spread along its slug**: lifted out of the bottom of a U it is charged
+  its slug's half's weight for the volume it takes, not its own weight over the rise (the second law holds by
+  construction; the potential energy of less than half a bore's length of liquid is what is misreckoned).
 - **What is dissolved does not cross an interface** (no diffusion between neighbouring slugs; alike ones merge).
 - **A gas into a gas joins it** whatever its composition and temperature: no front between two gases.
 - **A tube of more slugs than its row has cells for** (14 of 16) keeps its end cells taken, and what comes in
@@ -137,9 +148,9 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 | 95.3 | Tubes and slugs in the world (`World::add_tube`, `span_tube`, `join_tube`, `resize_slug`; run edges; V4). The lab's save, load and digest of a tube with Stage 97, where the lab first makes one | Done |
 | 95.4 | The closure: slug nodes, interfaces, ends (outward, inward alike) | Done |
 | 95.5 | New slugs at an end (a ghost node); the tube's pass (`src/tube.cpp`: merge, pack, part, evaporate, the weight's split) | Done |
-| 95.6 | Energy: work along runs, friction's heat, gravity's work; F1 and Z1 for an interface (`StepTrace::slid`); their self-tests still to write | In progress |
+| 95.6 | Energy: work along runs, friction's heat, gravity's work; F1 and Z1 for an interface (`StepTrace::slid`), with their self-test (nine corruptions) | Done |
 | 95.7 | Conduction along a tube, liquid to liquid (`configure_tubes`); diffusion across an interface left out (Open) | Done |
-| 95.8 | The study, the hands at random; docs; `make gates`; sign-off | |
+| 95.8 | The study (`chem_tool study tubes`, ctest `chem_tool_study_tubes`: done); hands at random with tubes (open: below); docs; `make gates`; sign-off | In progress |
 
 ## What it gives so far (`native/tests/test_tube.cpp`, every invariant on every step)
 
@@ -187,6 +198,19 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
   level let in) made nodes no solve could close. Less than half a bore's length rides in its neighbour: a droplet
   in a gas, a bubble in a liquid; with a growing bubble a liquid is left alone (merged back, the first vapour of
   a boiling top went round in a cycle of two steps).
+- **An interface with nothing on either side** (what comes in next to a void made a ghost beside it): nothing to
+  say how fast it moves, a singular solve. What comes in next to a void joins it.
+- **A slug that gives all it holds** whatever its pressure has a flat residual, and Newton's slope says nothing:
+  each node's own solve in turn, the worst first, then Newton again; and a span that still cannot be closed is
+  taken in two halves (a plunger moving in each from where it stands, at that half's own force: priced once).
+  In a half, a slug born in the half before is a node (the list of vessels was made before the first).
+- **A droplet at a port made a ghost** (a liquid stands first, a milligram of it, at a port of gas): what stands
+  first to speak of (half a bore's worth) decides.
+- **A droplet lifted for nothing** (the second law, 4e-8 J/K): out of a gas slug at the bottom of a U into a
+  syringe 10 cm over it, gravity charged the lift and the drive had not counted the droplet's weight. Counting it
+  as liquid made the port's first stand a plug no pressure there could move (and the gas behind it with it); the
+  drive's weight and gravity's work are now one reckoning at a tube's end, and a droplet does not stop the gas.
+- **Rounding's quantum in a cell passed through** (T3): every empty cell of a row is swept to its nearest slug.
 - **The entropy's sum skipped a cell that had been a void** (a cell with no temperature before the step was left
   out, with what it held after): a void has no entropy, as an empty cell has none.
 - **A void has energy.** A sealed cell's energy is `U + P_atm V`: a span with nothing in it holds `P_atm V`, and

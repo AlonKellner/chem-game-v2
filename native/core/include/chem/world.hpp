@@ -294,6 +294,7 @@ struct Slid {
 	int32_t tube = -1;
 	CellId a, b;
 	double pa = 0.0, pb = 0.0, head_a = 0.0, head_b = 0.0, give_a = 0.0, give_b = 0.0, volume = 0.0;
+	double seconds = 0.0; // the span it moved in (the step, or a part of it)
 	Stretch stretch_a, stretch_b;
 	double density_a = 0.0, viscosity_a = 0.0, density_b = 0.0, viscosity_b = 0.0;
 	int64_t work = 0, weight_a = 0, weight_b = 0;

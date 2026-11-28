@@ -153,6 +153,7 @@ public:
 	// nothing that round): none is expected; the tests ask. Not state.
 	uint64_t closure_misses() const { return closure_misses_; }
 	uint64_t closure_nested() const { return closure_nested_; } // (and how often Newton left it to the nested solve)
+	uint64_t closure_halved() const { return closure_halved_; } // (Stage 95: and how often a span was taken in two halves)
 
 	// How far each reaction with a rate law ran in each cell since the tally was
 	// last cleared, in quanta of extent (forward positive): what has happened,
@@ -192,7 +193,9 @@ private:
 	// plunger's move and each conduit's crossing at those pressures, in rounds with the fast equilibria. true when
 	// anything moved.
 	bool close_vessels();
-	bool close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched, const std::vector<int> &tubes = {});
+	// (Stage 95: `seconds`, the span closed, the step's whole unless the whole could not be closed and it is taken in
+	// halves; `until`, the time since the step began as the span ends: a plunger's whole move is reckoned to there)
+	bool close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched, const std::vector<int> &tubes = {}, double seconds = 0.0, double until = 0.0);
 	bool close_pressures(closure::Closing &group) const;
 	bool close_one(closure::Closing &group, size_t node) const;
 	bool close_nested(closure::Closing &group, const std::vector<size_t> &free, size_t k) const;
@@ -226,6 +229,7 @@ private:
 	void tend_tube(int tube);
 	double boil_pressure(CellId cell, double kelvin) const;
 	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
+	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
 	std::vector<Column> columns_;
 	uint64_t columns_version_ = UINT64_MAX;
@@ -270,6 +274,7 @@ private:
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0;
+	uint64_t closure_halved_ = 0;
 	bool timeless_ = false; // settling with no time passing (`equilibrate`): the closure stands
 	mutable std::vector<Thermal> thermal_; // per cell, while thermal_valid_ (or its key holds: Stage 72)
 	std::vector<uint8_t> thermal_valid_;

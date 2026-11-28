@@ -52,6 +52,10 @@ struct Node {
 	std::vector<Part> parts; // [0] its top, then its layers down
 	std::vector<EdgeId> up; // up[i]: from parts[i + 1] to parts[i]
 	double whole = 0.0, start = 0.0; // m^3: now, and as the step began
+	// (Stage 95) its plunger's move: reckoned from `start` over `reckoned` seconds, less what it has moved and worked
+	// already (the whole step's move, as a round closes it again; or, in a part of a step, the part's own move from
+	// where it stands, at the part's own force: nothing of an earlier part priced again)
+	double reckoned = 0.0, moved_before = 0.0, worked_before = 0.0;
 	double pressure = P_ATMOSPHERE, tolerance = 0.0;
 	// (Stage 95) a tube's slug: its node's pressure is its middle's; what its interfaces' moves give it in an
 	// evaluation, room (m^3) and energy (J)
@@ -148,6 +152,7 @@ struct Closing {
 	std::vector<int> order;
 	std::vector<Pipe> pipes; // (Stage 95)
 	std::vector<Face> faces;
+	double seconds = 0.0, until = 0.0; // the span closed, and the time since the step began as it ends
 };
 
 // What crosses the link from `giver` at the pressures set, for the evaluation: each share out of its part, its
@@ -459,13 +464,14 @@ static void cross(Closing &g, size_t l, double seconds) {
 	const double rise = heads ? (b.height + port_height(b, link.port_b)) - (a.height + port_height(a, link.port_a)) : 0.0; // b's port over a's
 	// what drives a parcel of a density from one end to the other, Pa (a gas's weight left out)
 	// (Stage 95: at a tube's end what lies between the port and the end slug's middle is the slug's own half, whichever
-	// way the crossing runs and whatever crosses: its weight by the slug's density. With the giver's own density each
-	// way, two waters a millionth apart in density were both downhill at once near rest, and the crossing leapt from one
-	// way to the other with nothing between)
-	const double column = link.pipe >= 0 ? link.column : -1.0;
+	// way the crossing runs and whatever crosses: its weight is that half's, the slug's liquid's mass over its span.
+	// With the giver's own density each way, two waters a millionth apart in density were both downhill at once near
+	// rest, and the crossing leapt from one way to the other with nothing between)
+	const bool piped = link.pipe >= 0;
 	const auto drive = [&](bool from_a, const Stands &what) {
 		const Node &from = from_a ? a : b, &to = from_a ? b : a;
-		const double density = column >= 0.0 ? column : what.liquid ? from.parts[static_cast<size_t>(what.part)].liquid_density : 0.0;
+		const double own = what.liquid ? from.parts[static_cast<size_t>(what.part)].liquid_density : 0.0;
+		const double density = piped ? link.column : own;
 		return (from.pressure + (what.liquid ? (from_a ? head_a : head_b) : 0.0)) - (to.pressure + (from_a ? head_b : head_a)) - density * GRAVITY * (from_a ? rise : -rise);
 	};
 	const double drive_a = count_a > 0 ? drive(true, stands_a[0]) : 0.0, drive_b = count_b > 0 ? drive(false, stands_b[0]) : 0.0;
@@ -484,11 +490,17 @@ static void cross(Closing &g, size_t l, double seconds) {
 	const double to_port = from_a ? link.port_b : link.port_a, to_head = from_a ? head_b : head_a;
 	const bool to_under = heads && to.shaped && to_port < to.surface; // the taker's port under its surface
 	double left = seconds;
+	// (Stage 95) out of a tube's slug that is not mostly liquid, what stands first is a droplet riding in a gas: it
+	// does not bridge the bore, and where it cannot go the gas still can
+	const bool rides = link.pipe >= 0 && from_a && !mostly_liquid(a.parts[0]);
 	for (size_t k = 0; k < count && left > 0.0; ++k) {
 		Part &part = from.parts[static_cast<size_t>(stands[k].part)];
 		const bool liquid = stands[k].liquid;
 		const double push = drive(from_a, stands[k]);
 		if (!(push > 0.0)) {
+			if (rides) {
+				continue; // (a droplet its weight holds back does not stop the gas it rides in)
+			}
 			break;
 		}
 		double give = 0.0;
@@ -504,6 +516,9 @@ static void cross(Closing &g, size_t l, double seconds) {
 							: liquid ? conduit_rate(link.conduit, part.liquid_density * push, part.liquid_viscosity, back, give)
 									 : gas_rate(link.conduit, from_pa, to_pa, part.kelvin, part.gas_molar, part.gas_gamma, part.gas_viscosity, back);
 		if (!(rate > 0.0)) {
+			if (rides) {
+				continue;
+			}
 			break;
 		}
 		double &there = liquid ? part.liquid_left : part.gas_left;
@@ -530,7 +545,17 @@ static void cross(Closing &g, size_t l, double seconds) {
 		x.give = give;
 		x.mass = mass;
 		x.drive = push;
-		if (liquid && heads && to.weighed) {
+		if (piped && heads && to.weighed) {
+			// (Stage 95) at a tube's end: a liquid's fall between the vessel's surface and its port, and, for whatever
+			// crosses, the fall between the port and the slug's middle weighed as the drive weighed it (that half's weight
+			// for the volume crossed): so what gravity gives and what the pressures give come to the drive over that
+			// volume, and the heat it makes is never under nought
+			const double port = b.height + port_height(b, link.port_b), surface = b.height + (b.shaped ? b.surface : 0.0);
+			const double parcel = liquid ? part.liquid_density : part.gas_molar * from.pressure / (GAS_CONSTANT * part.kelvin);
+			const double in_vessel = liquid ? (from_a ? port - surface : surface - port) : 0.0;
+			const double in_tube = from_a ? a.height - port : port - a.height;
+			x.fall = in_vessel + (parcel > 0.0 ? link.column / parcel : 0.0) * in_tube;
+		} else if (liquid && heads && to.weighed) {
 			// from the giver's surface (with no shape, its floor) to the taker's
 			x.fall = (from.height + (from.shaped ? from.surface : 0.0)) - (to.height + (to.shaped ? to.surface : 0.0));
 		}
@@ -618,7 +643,7 @@ bool Simulation::evaluate(Closing &g, bool) const {
 	// what crosses each conduit: by the pressures and the heads alone
 	g.crossings.clear();
 	for (size_t l = 0; l < g.links.size(); ++l) {
-		cross(g, l, step_seconds_);
+		cross(g, l, g.seconds);
 	}
 	// (Stage 95) each interface's move, by the two slugs' pressures: room to the one it leaves behind it, taken of the
 	// one before it; the work across it at the interface's pressure, and each half's weight's from gravity
@@ -626,7 +651,7 @@ bool Simulation::evaluate(Closing &g, bool) const {
 		node.pushed = node.given = 0.0;
 	}
 	for (Face &f : g.faces) {
-		slide(g, f, step_seconds_);
+		slide(g, f, g.seconds);
 		Node &a = g.nodes[static_cast<size_t>(f.a)], &b = g.nodes[static_cast<size_t>(f.b)];
 		a.pushed += f.moved;
 		b.pushed -= f.moved;
@@ -667,9 +692,9 @@ bool Simulation::evaluate(Closing &g, bool) const {
 			node.grown = node.pushed;
 			node.work = node.given;
 			if (node.piston) {
-				node.mv = piston_move(node.p, node.start, node.pressure, step_seconds_);
-				node.grown += node.mv.dv - node.p.moved;
-				node.work += node.mv.force * node.mv.dv / node.p.area - node.p.worked;
+				node.mv = piston_move(node.p, node.start, node.pressure, node.reckoned);
+				node.grown += node.mv.dv - node.moved_before;
+				node.work += node.mv.force * node.mv.dv / node.p.area - node.worked_before;
 			}
 			for (size_t k = 0; k < node.parts.size(); ++k) {
 				if (!size_part(table, node, k)) {
@@ -844,6 +869,7 @@ bool Simulation::close_pressures(Closing &g) const {
 		return false;
 	}
 	std::vector<double> jacobian(n * n), residual(n), step(n), kept(n);
+	int rescues = 0;
 	for (int iteration = 0; iteration < 60 && merit(g) > 1.0; ++iteration) {
 		for (size_t r = 0; r < n; ++r) {
 			residual[r] = g.nodes[free[r]].residual;
@@ -949,7 +975,29 @@ bool Simulation::close_pressures(Closing &g) const {
 			if (!evaluate(g, false)) {
 				return false;
 			}
-			break;
+			// (Stage 95) Where the slope says nothing (a slug that gives all it holds whatever its pressure, until it falls
+			// under its neighbour's and takes: a flat residual with its root a long way off), each node's own solve in
+			// turn, the worst first; and Newton again from there, while that lowers the worst residual
+			bool helped = false;
+			if (rescues < 12) {
+				++rescues;
+				std::vector<size_t> order(free);
+				std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+					return std::fabs(g.nodes[a].residual) / g.nodes[a].tolerance > std::fabs(g.nodes[b].residual) / g.nodes[b].tolerance;
+				});
+				for (const size_t i : order) {
+					if (!close_one(g, i)) {
+						return false;
+					}
+				}
+				if (!evaluate(g, false)) {
+					return false;
+				}
+				helped = merit(g) < before;
+			}
+			if (!helped) {
+				break;
+			}
 		}
 	}
 	// what Newton left: each node closed inside the one before it (two or three), or sweeps of each one's own solve
@@ -960,7 +1008,11 @@ bool Simulation::close_pressures(Closing &g) const {
 				return false;
 			}
 		}
-		for (int sweep = 0; sweep < 200 && merit(g) > 1.0; ++sweep) {
+		// (Stage 95: sweeps that no longer close it are left: three in a row that do not take a tenth off the worst
+		// residual, and it is a miss now, not after two hundred of them)
+		double last = merit(g);
+		int stalled = 0;
+		for (int sweep = 0; sweep < 200 && merit(g) > 1.0 && stalled < 3; ++sweep) {
 			for (const size_t i : free) {
 				if (!close_one(g, i)) {
 					return false;
@@ -969,6 +1021,9 @@ bool Simulation::close_pressures(Closing &g) const {
 			if (!evaluate(g, false)) {
 				return false;
 			}
+			const double now = merit(g);
+			stalled = now < 0.9 * last ? 0 : stalled + 1;
+			last = std::min(last, now);
 		}
 	}
 	if (merit(g) > 1.0) {
@@ -980,10 +1035,12 @@ bool Simulation::close_pressures(Closing &g) const {
 
 // One group closed: its nodes gathered as they stand, its pressures found, and the step's moves and crossings
 // applied. true when anything was. `touched`: every cell of it, for the fast equilibria that follow.
-bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched, const std::vector<int> &tubes) {
+bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched, const std::vector<int> &tubes, double seconds, double until) {
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
 	Closing g;
+	g.seconds = seconds > 0.0 ? seconds : step_seconds_;
+	g.until = until > 0.0 ? until : step_seconds_;
 	const auto column_of = [&](CellId top) -> const Column * {
 		for (const Column &col : columns_) {
 			if (col.top == top) {
@@ -1084,7 +1141,11 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			node.whole = world_.piston_volume(top);
 			node.piston = m.piston.area > 0.0;
 			node.p = m.piston;
-			node.start = node.whole - m.piston.moved;
+			const bool part = g.seconds < step_seconds_ * (1.0 - 1e-9);
+			node.start = part ? node.whole : node.whole - m.piston.moved;
+			node.reckoned = part ? g.seconds : g.until;
+			node.moved_before = part ? 0.0 : m.piston.moved;
+			node.worked_before = part ? 0.0 : m.piston.worked;
 			node.tolerance = 1e-10 * node.whole + 1e-18; // (an evaluation sets it to the volumes it then holds)
 			const Thermal &t = thermal(top);
 			node.pressure = t.defined && t.pressure > LEAST ? std::min(t.pressure, MOST) : LEAST;
@@ -1200,7 +1261,10 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			}
 			vessel[end_b ? 1 : 0] = v;
 			const Slug &slug = end_b ? pipe.slugs.back() : pipe.slugs.front();
-			if (slug.cell == (end_b ? tube.cells.size() - 1 : 0)) {
+			const CellId last = end_b ? tube.cells.back() : tube.cells.front();
+			const CellState &there = world_.snapshot_cell(last);
+			if (slug.cell == (end_b ? tube.cells.size() - 1 : 0) || world_.meta(last).volume > 0.0 || there.energy != 0 ||
+					std::any_of(there.amount.begin(), there.amount.end(), [](int64_t a) { return a != 0; })) {
 				continue; // (the row's end cell is taken: what comes in joins it)
 			}
 			Link probe;
@@ -1208,12 +1272,29 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			probe.gas = (e.phases & PHASES_GAS) != 0;
 			std::array<Stands, 64> stands{};
 			const Node &from = g.nodes[static_cast<size_t>(v)];
-			if (stands_at(from, e.port_b, probe, from.weighed, stands) == 0) {
+			const size_t standing = stands_at(from, e.port_b, probe, from.weighed, stands);
+			if (standing == 0) {
 				continue;
 			}
+			// (what stands there first, to speak of: a droplet at a port of gas, less than would bridge the bore, is not
+			// what comes in; it rides in with the gas)
+			size_t first = 0;
+			for (size_t k = 0; k < standing; ++k) {
+				const Part &part = from.parts[static_cast<size_t>(stands[k].part)];
+				const double m3 = stands[k].liquid ? (part.liquid_density > 0.0 ? part.liquid_kg * stands[k].most / part.liquid_density : 0.0)
+												   : part.gas.gas * GAS_CONSTANT * part.kelvin / std::max(from.pressure, LEAST);
+				if (m3 >= 0.5 * tube.bore * section) {
+					first = k;
+					break;
+				}
+			}
+			stands[0] = stands[first];
 			const Part &gives = from.parts[static_cast<size_t>(stands[0].part)], &has = g.nodes[static_cast<size_t>(slug.node)].parts[0];
-			ghost[end_b ? 1 : 0] = stands[0].liquid ? !mostly_liquid(has) || slugs_unlike(table, world_.snapshot_cell(gives.id), gives.kelvin, world_.snapshot_cell(has.id), has.kelvin)
-												: mostly_liquid(has);
+			// (an end slug that holds nothing, a void, takes what comes: there is nothing in it to be unlike, and nothing
+			// between it and a ghost to say how fast the interface would move)
+			const bool nothing = !(has.liquid_kg > 1e-9 * has.liquid_density * has.volume) && !(has.gas.gas * GAS_CONSTANT * has.kelvin > LEAST * has.volume);
+			ghost[end_b ? 1 : 0] = !nothing && (stands[0].liquid ? !mostly_liquid(has) || slugs_unlike(table, world_.snapshot_cell(gives.id), gives.kelvin, world_.snapshot_cell(has.id), has.kelvin)
+															   : mostly_liquid(has));
 		}
 		for (const bool end_b : { false, true }) {
 			if (!ghost[end_b ? 1 : 0]) {
@@ -1311,7 +1392,47 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			}
 		}
 	}
-	if (!close_pressures(g) || !evaluate(g, true)) {
+	const uint64_t missed = closure_misses_;
+	if (!close_pressures(g)) {
+		// (Stage 95) The span could not be closed (hands that jerk, a slug emptied whole, a port run dry: a residual
+		// flat or broken where the solve stands): its two halves in turn. Over a short enough span little moves, no slug
+		// is emptied, and each solve begins next to its answer. Down to an eighth of the step; then it is a miss.
+		if (closure_misses_ > missed && g.seconds > step_seconds_ / 8.0 * (1.0 + 1e-9)) {
+			closure_misses_ = missed;
+			++closure_halved_;
+			const double half = 0.5 * g.seconds;
+			// (each half with the slugs there are as it begins: one born at a tube's end in the first is a node of the second)
+			const auto with_slugs = [&]() {
+				std::vector<CellId> all = tops;
+				for (const int index : tubes) {
+					for (const CellId cell : world_.tubes()[static_cast<size_t>(index)].cells) {
+						if (world_.meta(cell).volume > 0.0 && std::find(all.begin(), all.end(), cell) == all.end()) {
+							all.push_back(cell);
+						}
+					}
+				}
+				all.erase(std::remove_if(all.begin(), all.end(), [&](CellId cell) { return world_.meta(cell).tube >= 0 && !(world_.meta(cell).volume > 0.0); }), all.end());
+				return all;
+			};
+			// (and each tube put in order before it: what was born a trace in the first half rides in its neighbour in the second)
+			const auto tend = [&]() {
+				const Process was = process_;
+				process_ = Process::Column;
+				for (const int index : tubes) {
+					tend_tube(index);
+					sweep_tube(index);
+				}
+				process_ = was;
+			};
+			tend();
+			const bool first = close_group(with_slugs(), conduits, touched, tubes, half, g.until - half);
+			tend();
+			const bool second = close_group(with_slugs(), conduits, touched, tubes, half, g.until);
+			return first || second;
+		}
+		return false;
+	}
+	if (!evaluate(g, true)) {
 		return false;
 	}
 	for (const Node &node : g.nodes) {
@@ -1329,7 +1450,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		}
 		const Process was = process_;
 		process_ = Process::Work;
-		const double joule = node.mv.force * node.mv.dv / node.p.area - node.p.worked;
+		const double joule = node.mv.force * node.mv.dv / node.p.area - node.worked_before;
 		const int64_t whole = std::llround(joule / JOULE_PER_QUANTUM);
 		bool ok = true;
 		if (whole != 0) {
@@ -1480,6 +1601,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		row.give_a = f.give_a;
 		row.give_b = f.give_b;
 		row.volume = f.moved;
+		row.seconds = g.seconds;
 		const bool forward = f.moved > 0.0;
 		row.stretch_a = (forward ? f.toward_b : f.toward_a)[0];
 		row.stretch_b = (forward ? f.toward_b : f.toward_a)[1];
@@ -1514,29 +1636,10 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		}
 	}
-	// a slug that has lost its span and holds nothing is a slug no more: what its moves' rounding left it of energy (a
-	// quantum or two) goes to its neighbour along the row, as work
+	// a cell of the row that has no span and holds nothing is no slug: what the moves' rounding left it of energy (a
+	// quantum or two) goes to the nearest slug along the row, as work
 	for (const Pipe &pipe : g.pipes) {
-		const Tube &tube = world_.tubes()[static_cast<size_t>(pipe.tube)];
-		for (size_t k = 0; k < pipe.slugs.size(); ++k) {
-			const CellId cell = g.nodes[static_cast<size_t>(pipe.slugs[k].node)].top;
-			const CellState &state = world_.snapshot_cell(cell);
-			if (world_.meta(cell).volume > 0.0 || state.energy == 0 || pipe.slugs.size() < 2 ||
-					!std::all_of(state.amount.begin(), state.amount.end(), [](int64_t a) { return a == 0; })) {
-				continue;
-			}
-			const size_t to = k + 1 < pipe.slugs.size() ? pipe.slugs[k + 1].cell : pipe.slugs[k - 1].cell;
-			const Process was = process_;
-			process_ = Process::Work;
-			const Energy left{ state.energy };
-			for (size_t at = pipe.slugs[k].cell; at != to;) {
-				const size_t next = at < to ? at + 1 : at - 1;
-				const Refusal refused = work(tube.runs[std::min(at, next)], tube.cells[at], left);
-				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
-				at = next;
-			}
-			process_ = was;
-		}
+		sweep_tube(pipe.tube);
 	}
 	// each vessel sized: the pressure found, its layers at it
 	for (const Node &node : g.nodes) {
