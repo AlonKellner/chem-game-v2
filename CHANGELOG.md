@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.92.0 (2026-11-28, Stage 83; not yet signed off)
+
+- §12.3 (Stage 83, `docs/TDD_83_NEXT_BODY.md`; the user's request at Stage 71, handed from chem-game-v2-8d's tubing plan
+  by the user's approval): **a ray's next body**. A body has a depth of its own (`OpticsBody::depth`) and may stand in
+  another (`OpticsBody::within`): it is then on that one's layer, at its depth, and the two (to four bodies) are **a
+  group traced at once** in both tracers (`trace_group`, `trace::trace_group`): at each step the nearest surface of any
+  of them, each in its own frame; where the ray is, is the innermost body it is in, so a test tube's glass bends and
+  turns light away by the water around it, not by air, and each liquid takes its own chord. A ray that leaves a group
+  heading away goes on to the nearest group of its layer (beside it, behind it at a greater depth), then to the layers
+  behind; glassware is found by its box, a body made to no standard by its rows. A ray a clear surface turns back meets
+  what is on its layer and behind it in its rows, as its pixels' history follows (a mirror's, everything). The lab: a
+  vessel standing in another is traced in it (Stage 71 drew it on the layer nearer the eye: retired).
+- §18: O29 (the closed form through a tube standing at a beaker's axis); O9, O15 and O16 held on a tube in a beaker of
+  water, tubes crossing at depths and the freezing point's ice bath with both tubes in it (none of its pixels visibly
+  off the truth's rays).
+- §20: each body's light gathered as one, the outer one first (a tube's glints in a coloured bath a little dark).
+
 ## 0.91.2 (2026-11-28, Stage 90, merged after Stages 91 and 89; signed off by the user: "It looks good, approved, merge and proceed")
 
 - §12.2 (Stage 90, `docs/TDD_90_EXPOSURE.md`; the user's proposal and choices: the brightest block, darken and

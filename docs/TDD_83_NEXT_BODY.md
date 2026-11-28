@@ -64,11 +64,40 @@ designed once. What 8d's Stage 96 (bent cylinders) needs of it:
 | Phase | Topic | Status |
 |---|---|---|
 | 83.1 | Spec (§12.3 "A ray's next body", §18 O29, §20), this TDD | done |
-| 83.2 | The scene: `depth`, `within`, the head's lie[38], lie[39]; signatures of a layer's own bodies | |
-| 83.3 | The truth: a group traced at once (`trace::trace_group`), `exact_ray`'s next body; O29's closed form | |
-| 83.4 | The pass: `trace_group`, `ray_met`'s next body; O9, O29, O15 and O16 on the new scenes; every optics test as it was | |
-| 83.5 | The lab: a vessel standing in another within it; the freezing point's bath on the CPU against the truth | |
-| 83.6 | The GPU: `make pass-cost` (a bath with a tube, ten tubes' worth of bodies), `make screenshots`; the user's eye | |
+| 83.2 | The scene: `depth`, `within`, the head's lie[38], lie[39]; a group's bodies laid together (each after the one it stands in, by how deep it stands); signatures | done |
+| 83.3 | The truth: `trace::trace_group`, `exact_group`, `exact_ray`'s next body; O29's closed form | done |
+| 83.4 | The pass: `trace_group` (`trace_shape` its one-body case), `trace_body`'s group, `ray_met`'s next body, `trace_passage` (O15 on a group); O9, O29, O15 and O16 on the new scenes; every optics test as it was | done |
+| 83.5 | The lab: a vessel standing in another within it (`Ui::compose`), the view scaling a depth; the freezing point's bath on the CPU against the truth | done |
+| 83.6 | The GPU: `make pass-cost` (`data/plays/nested.json`; the cost play), pictures; the user's eye | |
 | 83.7 | CHANGELOG, `make gates`, the user's sign-off | |
 
+## What was found on the way
+
+- **A body made to no standard has no ends.** A vessel drawn as no glassware (the pour's stream, the test scenes'
+  vessels) is a cylinder without caps: only its rows bound it. Found by its box (2 pixels round its rectangle), a ray
+  met it beyond its rows: `layers.4` showed it against the truth, and O12 (`kept.2`) as beams kept for a stream's
+  segment that a ray met past its end. Such a body is found as before, where the line crosses its plane within its
+  rows (`reaches_group`; the truth's `reaches`); glassware by its box.
+- **What a ray turned back meets is what its pixels follow.** Stage 78 let a ray turned back toward the eye or
+  sideways meet every body, and a mirror's pixels follow every body; a clear rim's pixels follow only those behind
+  them and of their layer, sharing their rows. The old pass skipped a body whose loose box held the place the ray left
+  from (the truth did not), which hid it; with groups found by their own boxes a rim's ray of the flask met the bottle
+  carried over it, which its pixels did not follow (O12, `kept.1`). Now (both tracers, and the signature in
+  `optics_compose`): a mirror's turned-back ray meets every body; another's, those on its layer and behind it that
+  share its group's rows; the forward chain likewise. Widening every body's signature instead would read every bench
+  vessel's pixels again while anything is carried at its height (their histories begun again: grainy rims while
+  carrying).
+- **A body's rectangle is the scene's in single precision**: a tube standing at a beaker's axis is a float's rounding
+  off it (2e-6 px) and of its scale; O29 holds its chords to 1e-7 of themselves.
+- **A body's entry** is now how far the ray went before it met any surface of its group (both tracers); before, all
+  its way through air, re-entering rays too.
+
 ## Open
+
+- A tube in a coloured bath shows its own glints and haze a little darker than they are: each body's light is gathered
+  as one, the outer one first (§20).
+- A ray turned back by a clear surface meets only what is on its layer and behind it, in its rows (above); a mirror's
+  meets everything.
+- The crushed ice of an ice bath is its sediment (Stage 71's floating solid drawn on the floor): it ends a ray before
+  the tube standing in it.
+
