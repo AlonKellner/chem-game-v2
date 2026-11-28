@@ -20,7 +20,7 @@ The user's choices (2026-11-28, the plan and as the work met them):
 | 92.2 | The metals, hydrogen, displacement, metals in acid; product grains; bubbles stir | Done |
 | 92.3 | The metals' look (n + k by Fresnel, deposits darker, long wave) | Done |
 | 92.4 | Copper's hydroxo complexes and the base route; the three experiments | Done |
-| 92.5 | The sessions' digests (the user's approval), docs, `make gates`; the user's sign-off | open |
+| 92.5 | The sessions' digests (the user's approval), docs, `make gates`; the user's sign-off | gates passed; sign-off open |
 
 ## 92.1 What there was
 
@@ -79,6 +79,11 @@ Both sessions' digests move with the tables (eleven species, seventeen reactions
 main's at 709dd1a (Stage 90 merged in), line for line, with no difference at all. Re-recorded with the user's approval.
 Stage 44's precipitation test and study count copper's hydroxo complexes in their balance of hydroxide; its experiment
 `precipitate` now blackens wet in its excess base (its texts, its acid step's check by the pH, twice its time).
+
+`make gates` (through the gate queue, Stage 94's, cherry-picked): every gate passed, 1,118 s of wall. The step's cost
+on the demo: 1,409,544 instructions a step, +4.9 % against main's at 709dd1a. The demo is copper sulfate's: copper's
+three new hydroxo equilibria are probed wherever Cu2+ is (traces in acid); the ten displacements and the metals in acid
+are skipped while no metal is there.
 
 ## Open
 
