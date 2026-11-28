@@ -186,7 +186,7 @@ private:
 	// plunger's move and each conduit's crossing at those pressures, in rounds with the fast equilibria. true when
 	// anything moved.
 	bool close_vessels();
-	bool close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched);
+	bool close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched, const std::vector<int> &tubes = {});
 	bool close_pressures(closure::Closing &group) const;
 	bool close_one(closure::Closing &group, size_t node) const;
 	bool close_nested(closure::Closing &group, const std::vector<size_t> &free, size_t k) const;
@@ -254,6 +254,7 @@ private:
 	std::vector<uint8_t> starved_;
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
+	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0;
 	bool timeless_ = false; // settling with no time passing (`equilibrate`): the closure stands
 	mutable std::vector<Thermal> thermal_; // per cell, while thermal_valid_ (or its key holds: Stage 72)

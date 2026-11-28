@@ -610,8 +610,11 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 			const auto to = static_cast<size_t>(entry.to.index);
 			// (Stage 89: a crossing the closure solved runs down the pressures the step ends at, found with every other
 			// crossing and every plunger's move of its step, not those a replay of the ledger reads at this entry: F1's)
+			const bool tube_edge = entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].tube >= 0;
 			if (entry.crossing) {
 				// (F1)
+			} else if (tube_edge) {
+				// (Stage 95: what a crossing at a tube's end carries along the tube's row to or from its end slug: F1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed) {
 				// cells sealed together (Stage 28): from the higher pressure to the lower
 				const Thermal a = thermal_state(table, replay.cells[from], &trace.meta[from]), b = thermal_state(table, replay.cells[to], &trace.meta[to]);
@@ -721,6 +724,16 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 		const CellState &cell = trace.after.cells[c];
 		if (std::all_of(cell.amount.begin(), cell.amount.end(), [](int64_t a) { return a == 0; })) {
 			// an empty cell (Stage 47: a column's layer while it is mixed) has no temperature, and holds no energy
+			// (Stage 95: but a tube's void, a span with nothing in it: a sealed cell's energy is U + P_atm V, so it holds what
+			// the room's pressure gives its span, less what a pressure of its own, never below nought, takes: E = (P_atm - P) V)
+			if (trace.meta[c].tube >= 0 && trace.meta[c].volume > 0.0) {
+				const double most = P_ATMOSPHERE * trace.meta[c].volume / JOULE_PER_QUANTUM, slack = 2.0 + 1e-9 * most;
+				if (static_cast<double>(cell.energy) < -slack || static_cast<double>(cell.energy) > most + slack) {
+					out.push_back(text("T3: step %lld: a tube's void, cell %lld, holds %lld quanta of energy, not what the room's pressure gives its span", static_cast<long long>(trace.step),
+							static_cast<long long>(c), static_cast<long long>(cell.energy)));
+				}
+				continue;
+			}
 			if (cell.energy != 0) {
 				out.push_back(text("T3: step %lld: empty cell %lld holds %lld quanta of energy", static_cast<long long>(trace.step), static_cast<long long>(c),
 						static_cast<long long>(cell.energy)));
@@ -871,6 +884,35 @@ Violations check_V3(const SpeciesTable &table, const StepTrace &trace) {
 				(trace.thermal && !thermal_state(table, trace.after.cells[c], &meta).defined && thermal_state(table, trace.after.cells[c]).defined));
 		if (gas && roomless) {
 			out.push_back(text("V3: step %lld: sealed cell %lld leaves its gas no room: its pressure is not defined", static_cast<long long>(trace.step), static_cast<long long>(c)));
+		}
+	}
+	return out;
+}
+
+Violations check_V4(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	for (size_t t = 0; t < trace.tubes.size() && out.size() < MAX_MESSAGES; ++t) {
+		const Tube &tube = trace.tubes[t];
+		double sum = 0.0;
+		bool known = true;
+		for (const CellId cell : tube.cells) {
+			if (!cell_in(trace, cell) || static_cast<size_t>(cell.index) >= trace.meta.size()) {
+				known = false; // C7's
+				break;
+			}
+			const auto c = static_cast<size_t>(cell.index);
+			const double volume = trace.meta[c].volume;
+			sum += volume;
+			if (!(volume >= 0.0) || trace.meta[c].tube != static_cast<int32_t>(t)) {
+				out.push_back(text(volume >= 0.0 ? "V4: step %lld: cell %lld is in tube %lld's row but not marked its own" : "V4: step %lld: cell %lld of tube %lld has a span below nought",
+						static_cast<long long>(trace.step), static_cast<long long>(c), static_cast<long long>(t)));
+			}
+		}
+		const double whole = tube.volume();
+		if (known && !(std::fabs(sum - whole) <= 1e-9 * whole)) {
+			char buffer[200];
+			std::snprintf(buffer, sizeof buffer, "V4: step %lld: tube %lld of %.9g m^3 holds slugs of %.9g m^3", static_cast<long long>(trace.step), static_cast<long long>(t), whole, sum);
+			out.push_back(buffer);
 		}
 	}
 	return out;
@@ -1107,7 +1149,10 @@ Violations check_W2(const SpeciesTable &, const StepTrace &trace) {
 		const bool on_edge = entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size();
 		const Edge *e = on_edge ? &trace.edges[static_cast<size_t>(entry.edge.index)] : nullptr;
 		const bool layer = e != nullptr && e->column && cell_in(trace, e->a) && trace.meta[static_cast<size_t>(e->a.index)].pressed;
-		if (!layer || !entry.delta.empty()) {
+		// (Stage 95: or along a tube's run, an interface's work between two of its slugs)
+		const bool run = e != nullptr && e->tube >= 0 && cell_in(trace, e->a) && cell_in(trace, e->b) && trace.meta[static_cast<size_t>(e->a.index)].tube == e->tube &&
+				trace.meta[static_cast<size_t>(e->b.index)].tube == e->tube;
+		if ((!layer && !run) || !entry.delta.empty()) {
 			out.push_back(text("W2: step %lld: entry %lld is marked work, but is not energy alone between two cells of a sealed vessel", static_cast<long long>(trace.step),
 					static_cast<long long>(i)));
 		}
@@ -1144,8 +1189,15 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		// no more than its law passes at those pressures in the time it ran, within the step
 		// (a liquid's by its drive as it was reckoned: Stage 94)
-		const double law = x.liquid ? conduit_rate(e.conduit, x.density * (x.drive > 0.0 ? x.drive : x.from_pa - x.to_pa), x.viscosity, back, x.give)
-									: gas_rate(e.conduit, x.from_pa, x.to_pa, x.read_kelvin, x.density, x.gamma, x.viscosity, back);
+		// (Stage 95: at a tube's end, the tube's law over the stretch it was met with)
+		if (x.tube != (e.tube >= 0)) {
+			say("F1: step %lld: crossing %lld is marked a tube's end's where its edge is none, or not where it is one (%g, %g)", row, 0.0, 0.0);
+			continue;
+		}
+		const double push = x.density * (x.drive > 0.0 ? x.drive : x.from_pa - x.to_pa);
+		const double law = x.tube ? (x.liquid ? stretch_rate(x.stretch, push, x.viscosity, x.give) : stretch_gas_rate(x.stretch, x.from_pa, x.to_pa, x.read_kelvin, x.density, x.gamma, x.viscosity))
+						   : x.liquid ? conduit_rate(e.conduit, push, x.viscosity, back, x.give)
+									  : gas_rate(e.conduit, x.from_pa, x.to_pa, x.read_kelvin, x.density, x.gamma, x.viscosity, back);
 		if (!(x.rate <= law * (1.0 + 1e-9))) {
 			say("F1: step %lld: crossing %lld runs at %.9g kg/s, its conduit's law %.9g", row, x.rate, law);
 		}
@@ -1197,6 +1249,30 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 			say("F1: step %lld: entry %lld is marked a crossing, and is none of the step's (%g, %g)", static_cast<long long>(i), 0.0, 0.0);
 		}
 	}
+	// (Stage 95) each interface's move: toward the slug whose side stands the lower, its halves' weights counted, and no
+	// further than its law passes in the step
+	for (size_t r = 0; r < trace.slid.size(); ++r) {
+		const Slid &x = trace.slid[r];
+		const auto row = static_cast<long long>(r);
+		if (!cell_in(trace, x.a) || !cell_in(trace, x.b) || x.tube < 0 || trace.meta[static_cast<size_t>(x.a.index)].tube != x.tube ||
+				trace.meta[static_cast<size_t>(x.b.index)].tube != x.tube) {
+			say("F1: step %lld: interface %lld is between no two cells of one tube (%g, %g)", row, 0.0, 0.0);
+			continue;
+		}
+		const double drive = x.pa - x.pb - x.head_a - x.head_b;
+		if ((x.volume > 0.0 && !(drive > 0.0)) || (x.volume < 0.0 && !(drive < 0.0))) {
+			say("F1: step %lld: interface %lld moves %.9g m^3 toward its end b against a drive of %.9g Pa", row, x.volume, drive);
+		}
+		const double push = std::fabs(drive), give = std::max(x.give_a + x.give_b, 0.0) * trace.seconds;
+		const bool has_a = x.density_a > 0.0 && x.viscosity_a > 0.0, has_b = x.density_b > 0.0 && x.viscosity_b > 0.0;
+		const double law = has_a && has_b ? interface_rate(x.stretch_a, x.density_a, x.viscosity_a, x.stretch_b, x.density_b, x.viscosity_b, push, give)
+						   : has_a ? stretch_rate(x.stretch_a, x.density_a * push, x.viscosity_a, give) / x.density_a
+						   : has_b ? stretch_rate(x.stretch_b, x.density_b * push, x.viscosity_b, give) / x.density_b
+						   : give > 0.0 ? push / give : 0.0;
+		if (!(std::fabs(x.volume) <= law * trace.seconds * (1.0 + 1e-9))) {
+			say("F1: step %lld: interface %lld moves %.9g m^3, its law %.9g in the step", row, std::fabs(x.volume), law * trace.seconds);
+		}
+	}
 	return out;
 }
 
@@ -1239,6 +1315,22 @@ Violations check_Z1(const SpeciesTable &, const StepTrace &trace) {
 		owed[static_cast<size_t>(x.to.index)] += x.weight;
 		rows[static_cast<size_t>(x.to.index)] += x.weight != 0 ? 1 : 0;
 		any = any || x.weight != 0;
+	}
+	// (Stage 95) and its interfaces' moves: each half's weight, as the move was met with it, over the volume moved
+	for (size_t r = 0; r < trace.slid.size(); ++r) {
+		const Slid &x = trace.slid[r];
+		if (!cell_in(trace, x.a) || !cell_in(trace, x.b)) {
+			continue;
+		}
+		const double weight_a = -(x.head_a + x.give_a * x.volume) * x.volume / JOULE_PER_QUANTUM, weight_b = -(x.head_b + x.give_b * x.volume) * x.volume / JOULE_PER_QUANTUM;
+		if ((std::fabs(static_cast<double>(x.weight_a) - weight_a) > 0.5 + 1e-9 * std::fabs(weight_a) || std::fabs(static_cast<double>(x.weight_b) - weight_b) > 0.5 + 1e-9 * std::fabs(weight_b)) &&
+				out.size() < MAX_MESSAGES) {
+			out.push_back(words("Z1: step %lld: interface %lld's slugs are given %.9g and %.9g quanta by gravity, not their halves' weights over the volume moved", static_cast<long long>(trace.step),
+					static_cast<long long>(r), static_cast<double>(x.weight_a), static_cast<double>(x.weight_b)));
+		}
+		owed[static_cast<size_t>(x.a.index)] += x.weight_a;
+		owed[static_cast<size_t>(x.b.index)] += x.weight_b;
+		any = any || x.weight_a != 0 || x.weight_b != 0;
 	}
 	for (size_t c = 0; any && c < along.size() && out.size() < MAX_MESSAGES; ++c) {
 		if (along[c] != owed[c]) {
@@ -1299,7 +1391,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_L1, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

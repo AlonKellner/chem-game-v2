@@ -1144,6 +1144,14 @@ Refusal World::disconnect(EdgeId edge) {
 	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
 		return Refusal::UnknownEdge;
 	}
+	if (const int32_t tube = edges_[static_cast<size_t>(edge.index)].tube; tube >= 0) {
+		// (Stage 95) a tube's end is parted from its vessel; its runs are its own
+		Tube &t = tubes_[static_cast<size_t>(tube)];
+		if (t.end_a != edge && t.end_b != edge) {
+			return Refusal::BadValue;
+		}
+		(t.end_a == edge ? t.end_a : t.end_b) = EdgeId{};
+	}
 	edges_[static_cast<size_t>(edge.index)].open = false;
 	const std::vector<CellMeta> was = meta_;
 	refresh_sealed();
@@ -1154,6 +1162,157 @@ Refusal World::disconnect(EdgeId edge) {
 		return Refusal::WouldSeal;
 	}
 	++topology_version_;
+	return Refusal::None;
+}
+
+// (Stage 95, GAME_SPEC §6, Tubes)
+namespace {
+
+// what a tube's edge carries so that it is no gas path (its law is the tube's own)
+Conduit tube_conduit(double bore) {
+	Conduit c{};
+	c.pieces[0] = Piece{ bore, bore };
+	c.count = 1;
+	return c;
+}
+
+} // namespace
+
+int World::add_tube(const std::string &name, const Path &path, double bore, int cells, Refusal *why) {
+	const auto refuse = [&](Refusal r) {
+		if (why != nullptr) {
+			*why = r;
+		}
+		return -1;
+	};
+	if (stepping()) {
+		return refuse(Refusal::MidStep);
+	}
+	if (!path.good() || !(bore > 0.0) || bore - bore != 0.0 || cells < 2 || cells > 64) {
+		return refuse(Refusal::BadValue);
+	}
+	for (const PathPiece &p : path.pieces()) {
+		if (p.angle > 0.0 && !(p.radius >= bore)) {
+			return refuse(Refusal::BadValue); // (a tube's turns have a radius its bore fits in)
+		}
+	}
+	const auto index = static_cast<int32_t>(tubes_.size());
+	const auto species = static_cast<size_t>(table_->species_count());
+	const CellState none{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
+	Tube t;
+	t.path = path;
+	t.bore = bore;
+	for (int i = 0; i < cells; ++i) {
+		names_.push_back(name + "." + std::to_string(i));
+		CellMeta m;
+		m.rigid = true;
+		m.tube = index;
+		meta_.push_back(m);
+		cells_.push_back(none);
+		revision_.push_back(0);
+		matter_revision_.push_back(0);
+		touch(revision_.size() - 1);
+		before_.cells.push_back(none); // (the step's trace starts with it, empty)
+		t.cells.push_back(CellId{ static_cast<int32_t>(cells_.size() - 1) });
+	}
+	for (int i = 0; i + 1 < cells; ++i) {
+		Edge e{ t.cells[static_cast<size_t>(i)], t.cells[static_cast<size_t>(i) + 1], PHASES_ALL, true, 0.0 };
+		e.tube = index;
+		e.conduit = tube_conduit(bore);
+		edges_.push_back(e);
+		t.runs.push_back(EdgeId{ static_cast<int32_t>(edges_.size() - 1) });
+	}
+	const std::vector<CellId> row = t.cells;
+	tubes_.push_back(std::move(t));
+	++topology_version_;
+	for (const CellId c : row) {
+		weigh(c);
+	}
+	refresh_sealed();
+	if (why != nullptr) {
+		*why = Refusal::None;
+	}
+	return index;
+}
+
+Refusal World::span_tube(int tube, std::span<const double> volumes) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size() || volumes.size() != tubes_[static_cast<size_t>(tube)].cells.size()) {
+		return Refusal::BadValue;
+	}
+	const Tube &t = tubes_[static_cast<size_t>(tube)];
+	double sum = 0.0;
+	for (const double v : volumes) {
+		if (!(v >= 0.0) || v - v != 0.0) {
+			return Refusal::BadValue;
+		}
+		sum += v;
+	}
+	if (!(std::abs(sum - t.volume()) <= 1e-9 * t.volume())) {
+		return Refusal::BadValue; // (its slugs fill it: V4)
+	}
+	for (size_t i = 0; i < volumes.size(); ++i) {
+		const auto c = static_cast<size_t>(t.cells[i].index);
+		if (meta_[c].volume != volumes[i]) {
+			meta_[c].volume = volumes[i];
+			touch(c);
+		}
+	}
+	++topology_version_;
+	return Refusal::None;
+}
+
+Refusal World::join_tube(int tube, bool end_b, CellId vessel, double port, EdgeId *made) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size()) {
+		return Refusal::BadValue;
+	}
+	if (!known(vessel)) {
+		return Refusal::UnknownCell;
+	}
+	Tube &t = tubes_[static_cast<size_t>(tube)];
+	const CellMeta &v = meta_[static_cast<size_t>(vessel.index)];
+	if ((end_b ? t.end_b : t.end_a).index >= 0 || v.reservoir || v.frozen || v.retired || v.layer || v.tube == tube || !(port >= 0.0)) {
+		return Refusal::BadValue; // (an end joined once, to a vessel's own cell, at a height over its floor or its top)
+	}
+	Edge e{ end_b ? t.cells.back() : t.cells.front(), vessel, static_cast<PhaseMask>(PHASES_GAS | PHASES_LIQUID), true, 0.0 };
+	e.tube = tube;
+	e.conduit = tube_conduit(t.bore);
+	e.port_a = 0.0;
+	e.port_b = port;
+	edges_.push_back(e);
+	const EdgeId id{ static_cast<int32_t>(edges_.size() - 1) };
+	(end_b ? t.end_b : t.end_a) = id;
+	++topology_version_;
+	weigh(vessel);
+	refresh_sealed(); // (no gas path: nothing is opened or sealed by it)
+	if (made != nullptr) {
+		*made = id;
+	}
+	return Refusal::None;
+}
+
+Refusal World::resize_slug(CellId cell, double volume) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(cell.index)];
+	if (m.tube < 0 || !(volume >= 0.0) || volume - volume != 0.0) {
+		return Refusal::BadValue;
+	}
+	if (m.volume != volume) {
+		note_before(cell);
+		m.volume = volume;
+		touch(static_cast<size_t>(cell.index));
+		// (its volume from here on is in the ledger, as a plunger's move is: Stage 89)
+		LedgerEntry entry{ LedgerEntry::Kind::Resize, EdgeId{}, cell, CellId{}, {}, Energy{}, 0 };
+		entry.volume = volume;
+		ledger_.push_back(std::move(entry));
+	}
 	return Refusal::None;
 }
 
@@ -1421,12 +1580,14 @@ Refusal World::work(EdgeId edge, CellId from, Energy energy) {
 		return Refusal::UnknownEdge;
 	}
 	const Edge &e = edges_[static_cast<size_t>(edge.index)];
-	if (!e.column || !known(e.a) || !known(e.b)) {
+	if (!known(e.a) || !known(e.b)) {
 		return Refusal::BadValue;
 	}
 	const CellMeta &a = meta_[static_cast<size_t>(e.a.index)], &b = meta_[static_cast<size_t>(e.b.index)];
-	if (!a.pressed || !(b.pressed || b.sealed)) {
-		return Refusal::BadValue; // (a layer `a` under `b`, a layer or the top, of a sealed vessel)
+	// (a layer `a` under `b`, a layer or the top, of a sealed vessel; or, Stage 95, a run between two cells of a tube)
+	const bool run = e.tube >= 0 && a.tube == e.tube && b.tube == e.tube;
+	if (!run && (!e.column || !a.pressed || !(b.pressed || b.sealed))) {
+		return Refusal::BadValue;
 	}
 	const size_t before = ledger_.size();
 	const Refusal refused = transfer(edge, from, {}, energy);
@@ -1520,6 +1681,7 @@ void World::close_step(StepTrace &trace) {
 		moved_overs_.clear();
 	}
 	trace.thermal = thermal_;
+	trace.tubes = tubes_;
 	trace.starved.clear();
 	trace.exchanged.clear();
 	ledger_.clear();

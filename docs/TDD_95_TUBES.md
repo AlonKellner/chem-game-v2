@@ -119,12 +119,40 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 |---|---|---|
 | 95.1 | Spec (§6 Tubes, §18), this document | Done |
 | 95.2 | `path.hpp` and the core's trig; the stretch's, the interface's and the turn's laws in `conduit.hpp` (one fluid = Stage 89's) | Done |
-| 95.3 | Tubes and slugs in the world (cells, run edges, V4; save, load, digest in the lab's world code) | |
-| 95.4 | The closure: slug nodes, interfaces, ends (outward, inward alike) | |
+| 95.3 | Tubes and slugs in the world (`World::add_tube`, `span_tube`, `join_tube`, `resize_slug`; run edges; V4). The lab's save, load and digest of a tube with Stage 97, where the lab first makes one | Done |
+| 95.4 | The closure: slug nodes, interfaces, ends (outward, inward alike) | Done |
 | 95.5 | New slugs at an end; removal; the tube's pass (sort, merge); the weight's split | |
-| 95.6 | Energy: work along runs, friction's heat, gravity's work; F1 and Z1 for an interface | |
+| 95.6 | Energy: work along runs, friction's heat, gravity's work; F1 and Z1 for an interface (`StepTrace::slid`); their self-tests still to write | In progress |
 | 95.7 | Conduction and diffusion along a tube | |
 | 95.8 | The study, the hands at random; docs; `make gates`; sign-off | |
+
+## What it gives so far (`native/tests/test_tube.cpp`, every invariant on every step)
+
+- A slug of water between two of air, one at 2 atm and one at 1, in a level tube in the room's contact: the water
+  moves 7.86 cm and the two airs stand at 132 989 Pa, Boyle's `(P1 V1 + P2 V2) / (V1 + V2)` to 2e-4.
+- A U of water between a 250 mL flask of air 600 Pa over the room and the room: the surfaces come 4.327 cm apart
+  as the flask's air follows the water in (423.08 Pa left over the room's): `rho g dh` to 1.4e-5.
+- A level tube full of water between two open cylinders at their feet: the same mass crossing in at one end and
+  out at the other as Stage 89's conduit of that bore and length passes, each of the first 200 steps to 1e-6;
+  both level at 16.3996 cm, the tube still full.
+- A siphon (an arch over 35 cm between cylinders at 22 and 6 cm): its first step at 11.460 g/s, the whole tube's
+  law with its two turns for the weight of the 16 cm between the surfaces (to 6e-5); never past level; both at
+  14.00 cm; the water at the top of the arch 2.06 kPa under the room's pressure all the while.
+
+## Found
+
+- **A void has energy.** A sealed cell's energy is `U + P_atm V`: a span with nothing in it holds `P_atm V`, and
+  T3 ("an empty cell holds no energy") fired on a void laid between two slugs. T3 now asks of a tube's empty cell
+  with a span what the room's pressure gives that span, less what a pressure of its own takes.
+- **An emptied slug keeps a quantum or two** of what its moves were rounded by: swept to its neighbour along the
+  row as work once it has no span (else T3 again).
+- **Half the restoring weight is the end's.** A crossing at a tube's end moves the end slug's middle half as far
+  as it moves the slug's far interface; the interface's own give holds only that half, and with the other half
+  taken a step late a tube filling from a vessel would hunt about its level. The end's crossing carries it
+  (`Link::sag`).
+- **Ito's turbulent ratio on Churchill's whole friction read a creeping flow as turbulent** (its ratio is over 1
+  from `Re (a/R)^2` = 0.034, whatever the regime): it is taken on the turbulent friction alone.
+- A test's own `Tube` (a test tube of ice) met the core's: renamed.
 
 ## Implementation notes (decided while drafting, 2026-11-28)
 
