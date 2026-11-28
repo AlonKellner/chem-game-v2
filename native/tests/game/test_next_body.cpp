@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -411,4 +412,5 @@ TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in
 	CHECK(sum / compared < 1.5);
 	MESSAGE(compared << " pixels of an ice bath with two tubes in it against 64 rays each: " << visible << " visibly off, the worst " << worst << ", the mean " << sum / compared);
 }
+
 
