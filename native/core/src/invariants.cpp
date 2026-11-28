@@ -135,7 +135,9 @@ void entropy_sums(const SpeciesTable &table, const StepTrace &trace, double &cha
 		}
 		double before = 0.0, after = 0.0;
 		// an empty cell's entropy is none (Stage 47: a column's layer that fills, or empties, in the step)
-		const auto none = [](const CellState &x) { return std::all_of(x.amount.begin(), x.amount.end(), [](int64_t a) { return a == 0; }) && x.energy == 0; };
+		// (Stage 95: nor has a tube's void, a span that holds nothing but what the room's pressure gives it: T3's)
+		const bool tube = trace.meta[c].tube >= 0;
+		const auto none = [tube](const CellState &x) { return std::all_of(x.amount.begin(), x.amount.end(), [](int64_t a) { return a == 0; }) && (x.energy == 0 || tube); };
 		const auto entropy_at = [&](const Snapshot &state, double &s) {
 			const Thermo &t = thermo_of(table, trace, state, c);
 			s = t.s_ok ? t.s : s;

@@ -673,30 +673,54 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   expansion is the outlet's. The inlet is the end the stretch's own flow comes from. One fluid end to end is
   Stage 89's conduit, to the sum. A turn adds its own loss (sourced and held to its source: `docs/DATA_SOURCES.md`).
 - **At an end**, by the pressures: outward, the end slug's matter crosses to the vessel (if all of it goes, the
-  rest of the step's flow is the next step's); inward and alike the end slug, what stands at the port joins it;
-  inward and unlike (air into water, hot into cold), it begins a new slug, which within the step has no length and
-  so stands at the interface's pressure, takes the room its contents need there, and is a slug like any other from
-  the step's end on.
-- **Sorted along the path**, at each step's boundary (`src/tube.cpp`): a slug that holds a gas and a liquid (it
-  boiled, or its vapour condensed) parts into two, the gas at its higher end; alike neighbours merge (the column's
-  measure of alike); an emptied slug is gone. Solids ride in their slug.
-- **A liquid parts where its own weight takes it under what it can stand**: where the pressure at a liquid slug's
-  highest point falls under its saturation pressure (nought, for a liquid with no vapour), its highest part is
-  split off as a slug of its own, whose pressure is then that point's: it boils by its own equilibrium, or stands
-  at nought with a void (Stage 88's third state). So a column closed at its top stands as high as the pressure at
-  its foot holds it, with no rule for barometers.
+  rest of the step's flow is the next step's); inward and alike the end slug, what stands at the port joins it.
+  What lies between the port and the end slug's middle is the slug's own half, whichever way the crossing runs:
+  its weight by the slug's density (with the giver's each way, two waters a millionth apart in density were both
+  downhill at once near rest).
+- **A new slug.** Where what stands at the port is unlike the end slug (a liquid where the slug is a gas, a gas
+  where it is a liquid, a liquid the column would keep apart from it), the row's end cell is a node of its own at
+  the tube's end, with nothing in it as the step begins: what comes in goes to it through the tube's mouth alone
+  (its contraction), and the interface between it and the end slug moves by the same law as any other. Its
+  pressure is the tube's end's; from the step's end on it is a slug like any other. What leaves still leaves from
+  the end slug.
+- **A slug's weight is its liquid's mass over its span** (a droplet in a gas weighs a droplet), and it is a liquid
+  for its friction, and for what is alike it, where liquid fills most of it.
+- **Put in order along the path**, each step before it settles (`src/tube.cpp`): alike neighbours are one slug
+  (two liquids by the column's measure, each with no bubble; two gases; a gas and a void); a slug shorter than half
+  its bore rides in its neighbour, and a gas with less liquid than that in it is a gas with a droplet, a liquid
+  with less gas a liquid with a bubble (no plug is shorter than half its bore: it bridges the bore or it does not);
+  the slugs are packed from the row's second cell, each end's cell kept free; a slug that holds a gas (or a void)
+  and a liquid parts into two, the gas at its higher end. Solids ride in their slug. One parting a tube a step.
+- **A liquid's highest point under what it can stand** (the pressure its fast equilibria would make gas of it at:
+  each one that makes one gas of what is not gas, that gas's pressure at equilibrium, `P_atm e^(A/νRT)`; nought
+  with none). Where that point is its end against a gas or a void standing lower, a bore's length of the liquid is
+  put with that gas, whose fast equilibrium then brings it to the liquid's own vapour pressure: a liquid
+  evaporates into what lies over it. Elsewhere (the top of an arch, a closed end) the part its own weight takes
+  under it is split off as a slug of its own, whose pressure is then that part's: it boils by its own equilibrium,
+  or stands at nought with a void (Stage 88's third state). So a column closed at its top stands as high as the
+  pressure at its foot holds it over its own vapour, with no rule for barometers.
 - **Energy.** An interface's move is work between its two slugs (W2), each brought to its end pressure against
   that pressure as any vessel in the closure; what friction takes stays as heat in the slug it was lost in; the
-  weight's part crosses from gravity's reservoir (Stage 94) to that slug: its mass times `g` times its centre's
-  fall (Z1). Heat and what is dissolved pass between neighbouring slugs by conduction and diffusion over the
-  bore's area (the column's rules).
+  weight's part crosses from gravity's reservoir (Stage 94) to that slug: each half's head, as the move was met
+  with it, over the volume moved (Z1: the slug's mass times `g` times its centre's fall, to the step's first
+  order). A void's span holds what the room's pressure gives it (`P_atm V`: a sealed cell's energy is
+  `U + P_atm V`), and no entropy. Heat passes between neighbouring liquid slugs by conduction over the bore's area
+  (the column's rule).
 - **Traced** (§18): V4, a tube's slugs fill it; F1 for an interface (its row: the two pressures, the heights, the
   give, the volume moved: down its drive and within its law); Z1 for a slug.
 - **What is left out, by intent**: inertia (a U-tube settles and does not swing); the lighter passing the heavier
   within the bore (plug flow: right for water and air in bores under about 5 mm, where a bubble does not rise past
-  the water; wider bores are Stage 98's); dispersion along a slug beyond diffusion; a slug's state is read at its
-  middle's pressure (a liquid's volume differs by its compressibility times half its head: 2e-6 a metre of water).
-  One bore a tube.
+  the water; wider bores are Stage 98's); what is dissolved crossing an interface (1e-9 m²/s through a bore: a
+  centimetre in a day) and dispersion along a slug; a slug's state is read at its middle's pressure (a liquid's
+  volume differs by its compressibility times half its head: 2e-6 a metre of water). One bore a tube.
+- **What it gives**: a slug of water between airs at 2 atm and 1 settles at Boyle's 132 989 Pa; a U of water
+  between a flask and the room stands `ρ g Δh` apart to 1.4e-5; a level tube full of water passes what Stage 89's
+  conduit does, crossing for crossing; a siphon runs over its arch at its law's rate (to 6e-5), never past level;
+  started empty it does not run (the water rises in the deeper leg while the air leaves by the shallower, and
+  stands); it breaks when the giver's surface passes its port (air follows the water in, the taker's water stands
+  in its own leg at its own level); water let into a level tube of air crosses 27 cm in 1.52 s, the law alone 1.49;
+  a column of water closed at its top stands 10.040 m over its dish, its own vapour over it at 3160 Pa (IAPWS:
+  3170 at 25 C); mercury 763.44 mm under a void (`P_atm / ρ g` by the table's density: 763.43).
 
 **Starved cells.** A rigid cell is left under-full, and flagged `starved` in the step's trace,
 when its parent holds less gas than it needs (it draws all there is), or when a fast reaction in
@@ -3807,7 +3831,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's. Under-full only where the trace marks it starved | tolerance | 4 |
 | V2 | No rigid cell holds more solids and liquids than its volume, at its own temperature (Stage 67). In a world with a spill cell the excess liquid is there (Stage 8) | exact | 5, 8, 67 |
 | V3 | A rigid cell is marked sealed exactly when it has no path, along open gas edges, to an elastic cell, and a sealed one that holds gas leaves it room, so its pressure is defined (Stage 28; until then: no rigid cell is sealed); Stage 67: room at the temperature its energy holds, its liquids grown to it; Stage 88: its liquids give, so only what does not (its solids) can leave its gas no room; and a layer is marked at a sealed vessel's pressure exactly when its column's top is sealed | exact | 4, 28, 67, 88 |
-| V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, each cell that holds nothing has none, and its cells that hold something are sealed | 1e-9 of the tube's volume | 95 |
+| V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, none below nought (a span that holds nothing is a void), each cell marked the tube's own | 1e-9 of the tube's volume | 95 |
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |

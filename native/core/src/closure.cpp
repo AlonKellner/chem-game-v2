@@ -55,8 +55,10 @@ struct Node {
 	double pressure = P_ATMOSPHERE, tolerance = 0.0;
 	// (Stage 95) a tube's slug: its node's pressure is its middle's; what its interfaces' moves give it in an
 	// evaluation, room (m^3) and energy (J)
-	bool slug = false;
-	double pushed = 0.0, given = 0.0;
+	// `ghost`: the row's end cell, with nothing in it as the round begins, where what comes in unlike the end slug
+	// begins a slug of its own: its pressure is the tube's end's; `slack`, what its residual may be, m^3
+	bool slug = false, ghost = false;
+	double pushed = 0.0, given = 0.0, slack = 0.0;
 	// (Stage 94) its heights, m: its floor over the bench's datum; with a shape (a column's), its liquid's surface and
 	// its brim over its floor and its cross-section at the surface, m^2. With none it has no heights and no head.
 	bool shaped = false, weighed = false; // (weighed: gravity's edge to it)
@@ -85,6 +87,8 @@ struct Link {
 	bool end_b = false;
 	Stretch in, out;
 	double sag = 0.0;
+	bool out_only = false; // what comes in at this end goes to a ghost: this link is for what leaves the end slug
+	double column = 0.0; // kg/m^3: the end slug's weight's density (what lies between the port and its middle)
 };
 
 // (Stage 95, GAME_SPEC §6, Tubes) A slug of a tube in the group: its node, and where it lies along the path.
@@ -92,8 +96,9 @@ struct Slug {
 	int node = -1;
 	size_t cell = 0; // its place in the tube's row
 	double from = 0.0, to = 0.0, middle = 0.0, z = 0.0; // m along the path; its middle's height, m
-	double weight = 0.0; // kg/m^3: what its weight is reckoned with (its liquid's density; a gas's weight is left out)
+	double weight = 0.0; // kg/m^3: what its weight is reckoned with (its liquid's mass over its span; a gas's weight is left out)
 	double density = 0.0, viscosity = 0.0; // its friction's (its liquid's, else its gas's; nothing in it: none)
+	bool liquid = false; // liquid fills most of it
 };
 
 struct Pipe {
@@ -128,6 +133,12 @@ struct Crossing {
 
 static bool none(const Content &c) {
 	return !(c.capacity > 0.0);
+}
+
+// (Stage 95) a cell that liquid fills most of (a slug of liquid, with a bubble's worth of gas or none; not a gas with
+// a droplet in it)
+static bool mostly_liquid(const Part &part) {
+	return part.liquid_kg > 0.0 && part.liquid_density > 0.0 && part.liquid_kg / part.liquid_density >= 0.5 * part.volume;
 }
 
 struct Closing {
@@ -447,9 +458,14 @@ static void cross(Closing &g, size_t l, double seconds) {
 	const double head_a = heads ? head_at(a, link.port_a) : 0.0, head_b = heads ? head_at(b, link.port_b) : 0.0;
 	const double rise = heads ? (b.height + port_height(b, link.port_b)) - (a.height + port_height(a, link.port_a)) : 0.0; // b's port over a's
 	// what drives a parcel of a density from one end to the other, Pa (a gas's weight left out)
+	// (Stage 95: at a tube's end what lies between the port and the end slug's middle is the slug's own half, whichever
+	// way the crossing runs and whatever crosses: its weight by the slug's density. With the giver's own density each
+	// way, two waters a millionth apart in density were both downhill at once near rest, and the crossing leapt from one
+	// way to the other with nothing between)
+	const double column = link.pipe >= 0 ? link.column : -1.0;
 	const auto drive = [&](bool from_a, const Stands &what) {
 		const Node &from = from_a ? a : b, &to = from_a ? b : a;
-		const double density = what.liquid ? from.parts[static_cast<size_t>(what.part)].liquid_density : 0.0;
+		const double density = column >= 0.0 ? column : what.liquid ? from.parts[static_cast<size_t>(what.part)].liquid_density : 0.0;
 		return (from.pressure + (what.liquid ? (from_a ? head_a : head_b) : 0.0)) - (to.pressure + (from_a ? head_b : head_a)) - density * GRAVITY * (from_a ? rise : -rise);
 	};
 	const double drive_a = count_a > 0 ? drive(true, stands_a[0]) : 0.0, drive_b = count_b > 0 ? drive(false, stands_b[0]) : 0.0;
@@ -457,6 +473,9 @@ static void cross(Closing &g, size_t l, double seconds) {
 		return;
 	}
 	const bool from_a = drive_a >= drive_b;
+	if (link.out_only && !from_a) {
+		return; // (Stage 95: what comes in here is the ghost's link's)
+	}
 	const int giver = from_a ? link.a : link.b, taker = from_a ? link.b : link.a;
 	Node &from = from_a ? a : b, &to = from_a ? b : a;
 	const std::array<Stands, 64> &stands = from_a ? stands_a : stands_b;
@@ -679,7 +698,7 @@ bool Simulation::evaluate(Closing &g, bool) const {
 			node.residual = node.whole + node.grown - takes;
 			// (to 1e-10 of the volumes it is the difference of: a syringe pulled from next to nothing in a step is
 			// closed to what it comes to, not to what it began at)
-			node.tolerance = node.tight ? 0.0 : 0.5e-10 * scale + 1e-18;
+			node.tolerance = node.tight ? 0.0 : 0.5e-10 * scale + 1e-18 + node.slack;
 			node.at_least = node.pressure <= LEAST && node.residual > 0.0;
 		}
 	}
@@ -1103,11 +1122,16 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		const Tube &tube = world_.tubes()[static_cast<size_t>(index)];
 		const double section = tube.section(), length = tube.path.length();
 		// a stretch of it between two lengths along the path, as a flow toward its end b meets it, or toward a
-		const auto stretch = [&](double from, double to, bool toward_b, bool out) {
+		// (`inner`: not the inlet's own stretch, though it may begin at it: the contraction is the end's link's)
+		const auto stretch = [&](double from, double to, bool toward_b, bool out, bool inner = false) {
 			Stretch s;
 			s.bore = tube.bore;
 			s.from = toward_b ? from : length - to;
 			s.to = toward_b ? to : length - from;
+			if (inner && !(s.from > 0.0)) {
+				s.from = 1e-300;
+				s.to = std::max(s.to, s.from);
+			}
 			s.out = out;
 			for (const PathPiece &piece : tube.path.pieces()) {
 				const double lo = std::max(from, piece.start), hi = std::min(to, piece.start + piece.length);
@@ -1136,8 +1160,12 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			slug.z = tube.path.height(slug.middle);
 			Node &node = g.nodes[static_cast<size_t>(n)];
 			const Part &part = node.parts[0];
-			if (part.liquid_kg > 0.0) {
-				slug.weight = slug.density = part.liquid_density;
+			// its weight: its liquid's mass over its span (a droplet in a gas weighs a droplet; a gas's weight is left
+			// out); its friction its liquid's where liquid fills most of it, else its gas's
+			slug.weight = part.liquid_kg / volume;
+			slug.liquid = mostly_liquid(part);
+			if (slug.liquid) {
+				slug.density = part.liquid_density;
 				slug.viscosity = part.liquid_viscosity;
 			} else if (part.gas_kg > 0.0) {
 				slug.density = part.gas_kg / volume;
@@ -1151,6 +1179,65 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			continue;
 		}
 		const size_t p = g.pipes.size();
+		// its ends' vessels; and where what stands at a vessel's port is unlike the end slug (a liquid where the slug
+		// holds none, a gas where it holds a liquid, a liquid the column would keep apart from it) and the row's end cell
+		// is free, a ghost: a node with nothing in it yet at the tube's end, where what comes in begins a slug of its own
+		std::array<int, 2> vessel{ -1, -1 };
+		std::array<bool, 2> ghost{ false, false };
+		for (const bool end_b : { false, true }) {
+			const EdgeId end = end_b ? tube.end_b : tube.end_a;
+			if (end.index < 0) {
+				continue;
+			}
+			const Edge &e = edges[static_cast<size_t>(end.index)];
+			const CellMeta &vm = world_.meta(e.b);
+			if (!e.open || e.frozen || vm.layer || vm.reservoir || vm.frozen || (vm.tube >= 0 && !(vm.volume > 0.0))) {
+				continue;
+			}
+			int v = node_of(e.b);
+			if (v < 0) {
+				v = add(e.b, true);
+			}
+			vessel[end_b ? 1 : 0] = v;
+			const Slug &slug = end_b ? pipe.slugs.back() : pipe.slugs.front();
+			if (slug.cell == (end_b ? tube.cells.size() - 1 : 0)) {
+				continue; // (the row's end cell is taken: what comes in joins it)
+			}
+			Link probe;
+			probe.liquid = (e.phases & phase_bit(Phase::Liquid)) != 0;
+			probe.gas = (e.phases & PHASES_GAS) != 0;
+			std::array<Stands, 64> stands{};
+			const Node &from = g.nodes[static_cast<size_t>(v)];
+			if (stands_at(from, e.port_b, probe, from.weighed, stands) == 0) {
+				continue;
+			}
+			const Part &gives = from.parts[static_cast<size_t>(stands[0].part)], &has = g.nodes[static_cast<size_t>(slug.node)].parts[0];
+			ghost[end_b ? 1 : 0] = stands[0].liquid ? !mostly_liquid(has) || slugs_unlike(table, world_.snapshot_cell(gives.id), gives.kelvin, world_.snapshot_cell(has.id), has.kelvin)
+												: mostly_liquid(has);
+		}
+		for (const bool end_b : { false, true }) {
+			if (!ghost[end_b ? 1 : 0]) {
+				continue;
+			}
+			const Slug near = end_b ? pipe.slugs.back() : pipe.slugs.front();
+			const size_t cell = end_b ? tube.cells.size() - 1 : 0;
+			const int n = add(tube.cells[cell], false);
+			Slug born;
+			born.node = n;
+			born.cell = cell;
+			born.from = born.to = born.middle = end_b ? length : 0.0;
+			born.z = tube.path.height(born.middle);
+			Node &node = g.nodes[static_cast<size_t>(n)];
+			node.slug = node.ghost = true;
+			node.height = born.z;
+			node.slack = 0.5e-10 * tube.volume();
+			node.pressure = std::clamp(g.nodes[static_cast<size_t>(near.node)].pressure + near.weight * GRAVITY * (near.z - born.z), LEAST, MOST);
+			if (end_b) {
+				pipe.slugs.push_back(born);
+			} else {
+				pipe.slugs.insert(pipe.slugs.begin(), born);
+			}
+		}
 		for (size_t k = 0; k + 1 < pipe.slugs.size(); ++k) {
 			const Slug &a = pipe.slugs[k], &b = pipe.slugs[k + 1];
 			Face f;
@@ -1159,8 +1246,8 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			f.a = a.node;
 			f.b = b.node;
 			const double s = a.to, z = tube.path.height(s), slope = tube.path.tangent(s).z;
-			f.toward_b = { stretch(a.middle, s, true, false), stretch(s, b.middle, true, false) };
-			f.toward_a = { stretch(a.middle, s, false, false), stretch(s, b.middle, false, false) };
+			f.toward_b = { stretch(a.middle, s, true, false, true), stretch(s, b.middle, true, false, true) };
+			f.toward_a = { stretch(a.middle, s, false, false, true), stretch(s, b.middle, false, false, true) };
 			f.density = { a.density, b.density };
 			f.viscosity = { a.viscosity, b.viscosity };
 			f.head_a = a.weight * GRAVITY * (z - a.z);
@@ -1174,16 +1261,14 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			g.faces.push_back(std::move(f));
 		}
 		for (const bool end_b : { false, true }) {
+			if (vessel[end_b ? 1 : 0] < 0) {
+				continue;
+			}
+			const bool born = ghost[end_b ? 1 : 0];
 			const EdgeId end = end_b ? tube.end_b : tube.end_a;
-			if (end.index < 0) {
-				continue;
-			}
 			const Edge &e = edges[static_cast<size_t>(end.index)];
-			const CellMeta &vm = world_.meta(e.b);
-			if (!e.open || e.frozen || vm.layer || vm.reservoir || vm.frozen || (vm.tube >= 0 && !(vm.volume > 0.0))) {
-				continue;
-			}
-			const Slug &slug = end_b ? pipe.slugs.back() : pipe.slugs.front();
+			// the end slug (behind what is being born, where something is)
+			const Slug &slug = end_b ? pipe.slugs[pipe.slugs.size() - (born ? 2 : 1)] : pipe.slugs[born ? 1 : 0];
 			Link link;
 			link.edge = static_cast<size_t>(end.index);
 			link.conduit = e.conduit;
@@ -1193,10 +1278,8 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			link.dissolved = (e.phases & phase_bit(Phase::Aqueous)) != 0;
 			link.gas = (e.phases & PHASES_GAS) != 0;
 			link.a = slug.node;
-			link.b = node_of(e.b);
-			if (link.b < 0) {
-				link.b = add(e.b, true);
-			}
+			link.b = vessel[end_b ? 1 : 0];
+			link.out_only = born;
 			link.heads = g.nodes[static_cast<size_t>(link.a)].weighed && g.nodes[static_cast<size_t>(link.b)].weighed;
 			link.pipe = static_cast<int>(p);
 			link.end_b = end_b;
@@ -1204,6 +1287,19 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			link.out = end_b ? stretch(slug.middle, length, true, true) : stretch(0.0, slug.middle, false, true);
 			// what comes in at this end moves the slug's middle half as far along, away from the end
 			link.sag = std::max((end_b ? -0.5 : 0.5) * tube.path.tangent(slug.middle).z / section, 0.0);
+			link.column = slug.weight;
+			if (born) {
+				// what comes in: through the tube's mouth alone into the ghost (its contraction; no length yet)
+				Link in = link;
+				in.a = (end_b ? pipe.slugs.back() : pipe.slugs.front()).node;
+				in.out_only = false;
+				in.in = end_b ? stretch(length, length, false, false) : stretch(0.0, 0.0, true, false);
+				in.out = in.in;
+				in.sag = 0.0;
+				in.column = 0.0;
+				in.heads = g.nodes[static_cast<size_t>(in.a)].weighed && g.nodes[static_cast<size_t>(in.b)].weighed;
+				g.links.push_back(std::move(in));
+			}
 			g.links.push_back(std::move(link));
 		}
 		g.pipes.push_back(std::move(pipe));
@@ -1355,7 +1451,16 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 	}
 	// (Stage 95) each interface's move: the work across it from the slug it leaves room in to the one it takes it of,
 	// along the row between them; each half's weight's work from gravity; then every slug's span
+	// (a ghost nothing came to has not moved: what its interface was solved to have moved, within its residual's
+	// slack, is taken as none, and its neighbour keeps that span)
+	std::vector<double> undone(g.nodes.size(), 0.0);
 	for (const Face &f : g.faces) {
+		const Node &fa = g.nodes[static_cast<size_t>(f.a)], &fb = g.nodes[static_cast<size_t>(f.b)];
+		if ((fa.ghost && none(fa.in)) || (fb.ghost && none(fb.in))) {
+			undone[static_cast<size_t>(f.a)] -= f.moved;
+			undone[static_cast<size_t>(f.b)] += f.moved;
+			continue;
+		}
 		if (f.moved == 0.0) {
 			continue;
 		}
@@ -1402,9 +1507,10 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		slid_.push_back(std::move(row));
 		applied = true;
 	}
-	for (const Node &node : g.nodes) {
-		if (node.slug && !node.fixed) {
-			const Refusal refused = world_.resize_slug(node.top, std::max(node.whole + node.grown, 0.0));
+	for (size_t i = 0; i < g.nodes.size(); ++i) {
+		const Node &node = g.nodes[i];
+		if (node.slug && !node.fixed && !(node.ghost && none(node.in))) { // (a ghost nothing came to stays as it is)
+			const Refusal refused = world_.resize_slug(node.top, std::max(node.whole + node.grown + undone[i], 0.0));
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 		}
 	}

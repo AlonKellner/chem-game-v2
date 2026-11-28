@@ -88,6 +88,38 @@ CellState filling(const SpeciesTable &table, double volume, double kelvin, doubl
 	return s;
 }
 
+// the tube's slugs as they lie: each one's cell, where it ends along the path, and whether it holds a liquid, a gas
+struct Lies {
+	CellId cell;
+	double from = 0.0, to = 0.0;
+	bool liquid = false, gas = false;
+};
+
+std::vector<Lies> lies(const World &w, int tube) {
+	const Tube &t = w.tubes()[static_cast<size_t>(tube)];
+	std::vector<Lies> out;
+	double at = 0.0;
+	for (const CellId c : t.cells) {
+		const double volume = w.meta(c).volume;
+		if (!(volume > 0.0)) {
+			continue;
+		}
+		Lies l;
+		l.cell = c;
+		l.from = at;
+		at += volume / t.section();
+		l.to = at;
+		const CellState &s = w.snapshot_cell(c);
+		for (size_t k = 0; k < s.amount.size(); ++k) {
+			if (s.amount[k] > 0) {
+				(w.species().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? l.gas : l.liquid) = true;
+			}
+		}
+		out.push_back(l);
+	}
+	return out;
+}
+
 // an inverted U: up `rise`, across `span`, down `fall`, fillets of 2 cm (a siphon's shape)
 Path arch(double rise, double span, double fall) {
 	const Point3 pts[4] = { { 0, 0, 0 }, { 0, 0, rise }, { span, 0, rise }, { span, 0, rise - fall } };
@@ -143,10 +175,15 @@ TEST_CASE("tube: made between steps: a row of sealed cells along its path, joine
 	const StepTrace trace = run(sim, 120);
 	REQUIRE(trace.tubes.size() == 1);
 	CHECK(trace.tubes[0] == w.tubes()[0]);
+	// (its one slug lies in the row's second cell now: each end's cell is kept free)
+	REQUIRE(lies(w, tube).size() == 1);
+	const CellId slug = lies(w, tube).front().cell;
+	CHECK(slug == t.cells[1]);
+	CHECK(w.meta(slug).volume == whole);
 	double kelvin = 0.0;
-	REQUIRE(w.temperature(t.cells[0], kelvin));
+	REQUIRE(w.temperature(slug, kelvin));
 	CHECK(kelvin == doctest::Approx(T0).epsilon(1e-9));
-	const Thermal state = thermal_state(w.species(), w.snapshot_cell(t.cells[0]), &w.meta(t.cells[0]));
+	const Thermal state = thermal_state(w.species(), w.snapshot_cell(slug), &w.meta(slug));
 	REQUIRE(state.defined);
 	CHECK(state.pressure == doctest::Approx(P_ATMOSPHERE).epsilon(1e-6));
 }
@@ -208,15 +245,17 @@ TEST_CASE("invariant V4: a tube's slugs fill it; it fires on a span that leaves 
 	REQUIRE(w.span_tube(tube, spans) == Refusal::None);
 	const StepTrace trace = run(sim, 3);
 	CHECK(check_V4(w.species(), trace).empty());
+	REQUIRE(lies(w, tube).size() == 1); // (the two airs took the void between them: one slug)
+	const CellId slug = lies(w, tube).front().cell;
 	{
 		StepTrace bad = trace;
-		bad.meta[static_cast<size_t>(t.cells[0].index)].volume *= 0.99;
+		bad.meta[static_cast<size_t>(slug.index)].volume *= 0.99;
 		CHECK_FALSE(check_V4(w.species(), bad).empty());
 	}
 	{
 		StepTrace bad = trace;
 		bad.meta[static_cast<size_t>(t.cells[3].index)].volume = -1e-7;
-		bad.meta[static_cast<size_t>(t.cells[0].index)].volume += 1e-7;
+		bad.meta[static_cast<size_t>(slug.index)].volume += 1e-7;
 		CHECK_FALSE(check_V4(w.species(), bad).empty());
 	}
 	{
@@ -340,13 +379,15 @@ TEST_CASE("tube: a slug of water between two of air, one at twice the other's pr
 			CHECK(trace.slid[1].volume == doctest::Approx(trace.slid[0].volume).epsilon(1e-6)); // the water does not give
 		}
 	}
-	const double p1 = pressure_of(w, t.cells[0]), p2 = pressure_of(w, t.cells[2]);
+	const std::vector<Lies> now = lies(w, tube);
+	REQUIRE(now.size() == 3);
+	const double p1 = pressure_of(w, now[0].cell), p2 = pressure_of(w, now[2].cell);
 	const double boyle = (2.0 * P_ATMOSPHERE * v1 + P_ATMOSPHERE * v2) / (v1 + v2);
 	MESSAGE("the water moved " << (last - began) / CM << " cm; the two airs at " << p1 << " and " << p2 << " Pa, Boyle's " << boyle);
 	CHECK(p1 == doctest::Approx(p2).epsilon(1e-6));
 	CHECK(p1 == doctest::Approx(boyle).epsilon(2e-4));
-	CHECK(w.meta(t.cells[0]).volume == doctest::Approx(2.0 * P_ATMOSPHERE * v1 / boyle).epsilon(2e-4));
-	CHECK(w.meta(t.cells[1]).volume == doctest::Approx(vw).epsilon(1e-4)); // the water as it was
+	CHECK(w.meta(now[0].cell).volume == doctest::Approx(2.0 * P_ATMOSPHERE * v1 / boyle).epsilon(2e-4));
+	CHECK(w.meta(now[1].cell).volume == doctest::Approx(vw).epsilon(1e-4)); // the water as it was
 	CHECK(sim.closure_misses() == 0);
 }
 
@@ -434,7 +475,8 @@ TEST_CASE("tube: full of water between two open vessels at their feet, it runs a
 	CHECK(level - other < 0.01 * CM);
 	CHECK(level - other > -1e-7);
 	CHECK(level == doctest::Approx(level_of(conduit, wide_c, area_a)).epsilon(1e-5));
-	CHECK(w.meta(w.tubes()[0].cells[0]).volume == doctest::Approx(whole).epsilon(1e-12)); // the tube still full
+	REQUIRE(lies(w, tube).size() == 1); // the tube still full, one slug
+	CHECK(w.meta(lies(w, tube)[0].cell).volume == doctest::Approx(whole).epsilon(1e-12));
 	CHECK(tubed.closure_misses() == 0);
 }
 
@@ -485,8 +527,256 @@ TEST_CASE("tube: a siphon: an arch full of water from a vessel to a lower one ru
 	CHECK(gap < 0.01 * CM);
 	CHECK(level_of(sim, high, area) == doctest::Approx(14 * CM).epsilon(2e-3));
 	// the water at the top of the arch stood under the room's pressure all the while: its middle's, by its weight
-	const double middle = pressure_of(w, w.tubes()[0].cells[0]);
+	REQUIRE(lies(w, tube).size() == 1);
+	const double middle = pressure_of(w, lies(w, tube)[0].cell);
 	const double surface = P_ATMOSPHERE + density * GRAVITY * (0.14 - (path.height(0.5 * path.length())));
 	CHECK(middle == doctest::Approx(surface).epsilon(1e-3));
 	CHECK(sim.closure_misses() == 0);
 }
+
+namespace {
+
+// an open cylinder of a liquid (water, or mercury) under air
+CellId add_dish(World::Builder &b, CellId room, CellId air, double area, double tall, double level, SpeciesId liquid, const std::string &name) {
+	const double volume = area * tall, holds = area * level;
+	const CellId cell = b.add_rigid_cell(name, volume);
+	b.set_column(cell, area);
+	const double n = 0.999 * P_ATMOSPHERE * (volume - holds) / (GAS_CONSTANT * T0);
+	b.set_amount(cell, builtin::nitrogen, mol(0.79 * n)).set_amount(cell, builtin::oxygen, mol(0.21 * n));
+	b.set_amount(cell, liquid, mol(holds / molar_volume_at(builtin_species(), builtin_species().species(liquid), T0)));
+	b.set_temperature(cell, T0);
+	b.add_edge(cell, room, PHASES_NONE, 2.0);
+	b.add_edge(cell, air, PHASES_GAS, 0.0);
+	return cell;
+}
+
+CellState filling_of(const SpeciesTable &table, double volume, double kelvin, SpeciesId liquid) {
+	const auto species = static_cast<size_t>(table.species_count());
+	CellState s{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
+	s.amount[static_cast<size_t>(liquid.index)] = mol(volume / molar_volume_at(table, table.species(liquid), kelvin)).quanta;
+	CellMeta m;
+	m.rigid = true;
+	m.sealed = true;
+	m.volume = volume;
+	double joule = 0.0;
+	REQUIRE(energy_at(table, s, &m, kelvin, joule));
+	s.energy = std::llround(joule / JOULE_PER_QUANTUM);
+	return s;
+}
+
+} // namespace
+
+TEST_CASE("tube: water let into a level tube of air: a front, its own slug from the first of it, crosses 30 cm in the time the tube's law gives, the air going out before it (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	// a wide vessel, its water 1 cm over the tube's mouth
+	const double area = 100.0 * CM2, bore = 3 * MM, length = 0.30, section = 0.25 * 3.14159265358979323846 * bore * bore;
+	const CellId vessel = add_cylinder(b, room, air, area, 10 * CM, 3 * CM, "vessel");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double whole = section * length;
+	const int tube = add_filled(w, straight_path({ 0, 0, 2 * CM }, { length, 0, 2 * CM }), bore, 8, { { filling(w.species(), whole, T0, P_ATMOSPHERE), whole } });
+	REQUIRE(w.join_tube(tube, false, vessel, 2 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, air, PORT_TOP) == Refusal::None);
+	const double density = 0.018015268 / water_m3();
+	// the law alone, in steps a hundredth of the game's: the front's place by the water's stretch behind it
+	const double head = density * GRAVITY * 1 * CM;
+	double viscosity = 0.0, front = 0.0, law_seconds = 0.0;
+	std::vector<double> crossed; // the front's place after each step
+	for (int i = 0; i < 1200 && front < 0.9 * length; ++i) {
+		const StepTrace trace = run(sim, 1);
+		const std::vector<Lies> now = lies(w, tube);
+		REQUIRE(now.size() >= 1);
+		if (now.front().liquid) {
+			REQUIRE(now.size() == 2); // water, then air: one front
+			CHECK_FALSE(now.front().gas);
+			CHECK(now.back().gas);
+			REQUIRE(now.front().to >= front - 1e-9); // on, never back
+			front = now.front().to;
+		}
+		for (const Crossed &x : trace.crossed) {
+			viscosity = x.liquid ? x.viscosity : viscosity;
+		}
+		crossed.push_back(front);
+	}
+	REQUIRE(front >= 0.9 * length);
+	const double took = static_cast<double>(crossed.size()) * sim.step_seconds();
+	REQUIRE(viscosity > 0.0);
+	double x = 1e-6;
+	for (const double dt = sim.step_seconds() / 100.0; x < front; law_seconds += dt) {
+		Stretch behind;
+		behind.bore = bore;
+		behind.to = x;
+		x += stretch_rate(behind, density * head, viscosity) / (density * section) * dt;
+	}
+	MESSAGE("the front at " << front / CM << " cm after " << took << " s; the law alone " << law_seconds << " s");
+	CHECK(took == doctest::Approx(law_seconds).epsilon(0.05));
+	CHECK(level_of(sim, vessel, area) == doctest::Approx(3 * CM - front * section / area).epsilon(1e-4)); // what is in the tube left the vessel
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a siphon started empty does not run: the water rises in the deeper leg while the air goes out by the shallower, until the air shut in stands at the shallower port's pressure, and nothing more moves (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 20.0 * CM2;
+	const CellId high = add_cylinder(b, room, air, area, 30 * CM, 22 * CM, "high");
+	const CellId low = add_cylinder(b, room, air, area, 30 * CM, 6 * CM, "low");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const Point3 pts[4] = { { 0, 0, 0.02 }, { 0, 0, 0.35 }, { 0.2, 0, 0.35 }, { 0.2, 0, 0.02 } };
+	const Path path = bent_path(pts, 2 * CM);
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, whole = section * path.length();
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), whole, T0, P_ATMOSPHERE), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, high, 2 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, low, 2 * CM) == Refusal::None);
+	run(sim, 1800);
+	const double high_then = level_of(sim, high, area), low_then = level_of(sim, low, area);
+	run(sim, 1200);
+	const std::vector<Lies> now = lies(w, tube);
+	REQUIRE(now.size() == 2); // water in the deeper leg, then the air it shut in (a droplet of the other vessel's in it at most)
+	CHECK(now[0].liquid);
+	CHECK_FALSE(now[0].gas);
+	CHECK(now[1].gas);
+	const double left = path.height(now[0].to); // the water's surface in its leg
+	const double density = 0.018015268 / water_m3();
+	const double shut = pressure_of(w, now[1].cell);
+	MESSAGE("the deep leg's water at " << left / CM << " cm, the vessels' at " << level_of(sim, high, area) / CM << " and " << level_of(sim, low, area) / CM << "; the air shut in at "
+									   << shut - P_ATMOSPHERE << " Pa over the room");
+	// it stands: nothing runs from one vessel to the other
+	CHECK(level_of(sim, high, area) == doctest::Approx(high_then).epsilon(1e-6));
+	CHECK(level_of(sim, low, area) == doctest::Approx(low_then).epsilon(1e-6));
+	CHECK(level_of(sim, high, area) - level_of(sim, low, area) > 15 * CM);
+	// the leg's surface under its vessel's by what the shut air stands over the room; and that is the depth of the
+	// other port under its own vessel's surface (more, and the air would go out there; less, and water would come in)
+	CHECK(density * GRAVITY * (level_of(sim, high, area) - left) == doctest::Approx(shut - P_ATMOSPHERE).epsilon(5e-3));
+	CHECK(density * GRAVITY * (level_of(sim, low, area) - 2 * CM) == doctest::Approx(shut - P_ATMOSPHERE).epsilon(5e-3));
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a siphon breaks when the giver's surface passes its port: air follows the water in, the water in the tube goes over, and the taker's rises in its own leg to its level (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 10.0 * CM2;
+	const CellId high = add_cylinder(b, room, air, area, 30 * CM, 14 * CM, "high");
+	const CellId low = add_cylinder(b, room, air, area, 30 * CM, 3 * CM, "low");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	// the giver's port 12 cm over its floor, the taker's 2 cm over its own
+	const Point3 pts[4] = { { 0, 0, 0.12 }, { 0, 0, 0.35 }, { 0.2, 0, 0.35 }, { 0.2, 0, 0.02 } };
+	const Path path = bent_path(pts, 2 * CM);
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, whole = section * path.length();
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), whole, T0, 0.0, whole), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, high, 12 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, low, 2 * CM) == Refusal::None);
+	const double water = level_of(sim, high, area) + level_of(sim, low, area) + whole / area;
+	run(sim, 3600);
+	const double high_then = level_of(sim, high, area);
+	run(sim, 600);
+	const std::vector<Lies> now = lies(w, tube);
+	double in_tube = 0.0; // the water in the tube, wherever in it (a droplet rides in the air)
+	for (const Lies &l : now) {
+		in_tube += static_cast<double>(w.snapshot_cell(l.cell).amount[static_cast<size_t>(builtin::water.index)]) * MOL_PER_QUANTUM * water_m3();
+	}
+	MESSAGE("the giver at " << level_of(sim, high, area) / CM << " cm (its port at 12), the taker at " << level_of(sim, low, area) / CM << " cm; " << now.size() << " slugs, "
+								  << in_tube / ML << " mL of water in the tube");
+	CHECK(level_of(sim, high, area) == doctest::Approx(12 * CM).epsilon(0.02)); // drained to its port, no further
+	CHECK(level_of(sim, high, area) >= 12 * CM - 1e-4);
+	CHECK(level_of(sim, high, area) == doctest::Approx(high_then).epsilon(1e-6)); // and it has stopped
+	REQUIRE(now.size() == 2); // air from the giver, then the taker's water in its own leg
+	CHECK(now[0].gas);
+	CHECK(now[1].liquid);
+	CHECK(path.height(now[0].to) == doctest::Approx(level_of(sim, low, area)).epsilon(5e-3)); // at the taker's own level
+	CHECK(level_of(sim, high, area) + level_of(sim, low, area) + in_tube / area == doctest::Approx(water).epsilon(2e-4)); // all of it somewhere (but what the open vessels gave the room's air in 70 s)
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a column of water closed at its top over a dish stands as high as the room's pressure holds it over its own vapour: 10 m, with no rule for barometers (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 50.0 * CM2;
+	const CellId dish = add_dish(b, room, air, area, 20 * CM, 5 * CM, builtin::water, "dish");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, tall = 11.0;
+	const Path path = straight_path({ 0, 0, 1 * CM }, { 0, 0, 1 * CM + tall });
+	const double whole = section * tall;
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), whole, T0, 0.0, whole), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.2) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, dish, 1 * CM) == Refusal::None);
+	run(sim, 3600);
+	const double then = lies(w, tube).front().to;
+	run(sim, 600);
+	const std::vector<Lies> now = lies(w, tube);
+	REQUIRE(now.size() == 2); // the water, and its vapour over it
+	CHECK(now[0].liquid);
+	CHECK_FALSE(now[0].gas);
+	CHECK(now[1].gas);
+	CHECK_FALSE(now[1].liquid);
+	const double vapour = pressure_of(w, now[1].cell), density = 0.018015268 / water_m3();
+	const double stands = path.height(now[0].to) - level_of(sim, dish, area); // the column over the dish's surface
+	MESSAGE("the column " << stands << " m over the dish, its vapour at " << vapour << " Pa; (P_atm - p) / (rho g) = " << (P_ATMOSPHERE - vapour) / (density * GRAVITY));
+	CHECK(now[0].to == doctest::Approx(then).epsilon(1e-5)); // it stands
+	CHECK(vapour == doctest::Approx(3170.0).epsilon(0.03)); // water's vapour pressure at 25 C (IAPWS: 3169.9 Pa)
+	CHECK(stands == doctest::Approx((P_ATMOSPHERE - vapour) / (density * GRAVITY)).epsilon(2e-3));
+	CHECK(stands == doctest::Approx(10.04).epsilon(5e-3));
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a tube of mercury closed at its top over a dish of it: the column falls to 760 mm (by the table's density) under a void, Torricelli's (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 30.0 * CM2;
+	const CellId dish = add_dish(b, room, air, area, 10 * CM, 3 * CM, builtin::mercury, "dish");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, tall = 0.90;
+	const Path path = straight_path({ 0, 0, 1 * CM }, { 0, 0, 1 * CM + tall });
+	const double whole = section * tall;
+	const int tube = add_filled(w, path, bore, 8, { { filling_of(w.species(), whole, T0, builtin::mercury), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.2) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, dish, 1 * CM) == Refusal::None);
+	run(sim, 2400);
+	const double then = lies(w, tube).front().to;
+	run(sim, 600);
+	const Tube &t = w.tubes()[static_cast<size_t>(tube)];
+	// the mercury, then a span with nothing in it
+	double mercury = 0.0, nothing = 0.0;
+	int slugs = 0;
+	for (const CellId c : t.cells) {
+		if (w.meta(c).volume > 0.0) {
+			++slugs;
+			const bool holds = w.snapshot_cell(c).amount[static_cast<size_t>(builtin::mercury.index)] > 0;
+			(holds ? mercury : nothing) += w.meta(c).volume / section;
+			CHECK((holds || slugs == 2));
+		}
+	}
+	CHECK(slugs == 2);
+	const double density = 0.20059 / molar_volume_at(w.species(), w.species().species(builtin::mercury), T0);
+	const double surface = static_cast<double>(w.snapshot_cell(dish).amount[static_cast<size_t>(builtin::mercury.index)]) * MOL_PER_QUANTUM *
+						   molar_volume_at(w.species(), w.species().species(builtin::mercury), T0) / area;
+	const double stands = path.height(mercury) - surface;
+	MESSAGE("the mercury " << stands * 1e3 << " mm over the dish under " << nothing * 1e3 << " mm of void; P_atm / (rho g) = " << P_ATMOSPHERE / (density * GRAVITY) * 1e3 << " mm");
+	CHECK(mercury == doctest::Approx(then).epsilon(1e-5));
+	CHECK(stands == doctest::Approx(P_ATMOSPHERE / (density * GRAVITY)).epsilon(1e-3));
+	CHECK(stands == doctest::Approx(0.7634).epsilon(2e-3)); // 760 mm at 0 C, by mercury's density at 25 C (the table's 13.534)
+	CHECK(sim.closure_misses() == 0);
+}
+
+
+
+

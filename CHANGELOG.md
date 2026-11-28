@@ -8,6 +8,11 @@
   and the weight of each half over its rise; ends at vessels' ports; a liquid parting where its own weight takes
   it under what it can stand (a barometer's void by no rule of its own). V4.
 - §3: the core's own sine, cosine and arctangent (a path's arcs).
+- A turn's loss: a curved pipe's friction over a straight one's (White 1929, laminar; Ito 1959, turbulent; held to
+  White's table and to Keulegan and Beij's 1937 measurements).
+- What it gives: Boyle's pressure for a bubble behind a slug; a manometer's `ρ g Δh`; a full tube as Stage 89's
+  conduit; a siphon that runs, does not start empty, and breaks; a front crossing a tube in its law's time; water
+  10.040 m over its dish under its own vapour, mercury 763.44 mm under a void.
 
 ## 0.94.0 (2026-11-28, Stage 94, in progress)
 

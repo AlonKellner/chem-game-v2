@@ -75,6 +75,12 @@ double solution_rate(const SpeciesTable &table, const CellState &cell, const Kin
 // rate as it is at the step's start.
 double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds);
 // Primary nucleation per kg of solvent per second over `nucleation` (GAME_SPEC §9): (S - 1)^order, or (Stage 71) where
+// (Stage 95) the column's measure of alike (src/strata.cpp), for a tube's slugs: two liquids near enough in
+// temperature and in what is dissolved in them to be one (as two layers merge), and far enough apart to stay two
+// (as a layer is split)
+bool slugs_alike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
+bool slugs_unlike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
+
 // the kinetics give a barrier, e^(-B / ln^2 S); `ln_s` = A / RT, 0 where it is not supersaturated
 double primary_nucleation(const Kinetics &kinetics, double ln_s);
 
@@ -212,6 +218,14 @@ private:
 	void grow_columns(); // at the step's start: a column with no spare layer that a steep step wants grows a block
 	void configure_columns(); // at the step's start: the conductances between layers
 	void stratify(); // in the step: gas up, solids down, layers merged, split, exchanging what is dissolved
+	// (Stage 95, GAME_SPEC §6, Tubes; src/tube.cpp) each tube's own pass, in the step before it settles: alike
+	// neighbours one slug, the slugs packed from the row's second cell, a slug of two phases parted, a liquid split
+	// where its own weight takes it under what it can stand (`boil_pressure`: the pressure under which the cell's fast
+	// equilibria would make gas of what it holds)
+	void tend_tubes();
+	void tend_tube(int tube);
+	double boil_pressure(CellId cell, double kelvin) const;
+	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
 	void stratify(const Column &column);
 	std::vector<Column> columns_;
 	uint64_t columns_version_ = UINT64_MAX;

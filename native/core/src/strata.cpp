@@ -1030,4 +1030,13 @@ bool Simulation::size_vessel(const Column &col) {
 	return moved;
 }
 
+// (Stage 95) the same measure for a tube's slugs
+bool slugs_alike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b) {
+	return contrast(table, a, kelvin_a, b, kelvin_b) < MERGE_BELOW;
+}
+
+bool slugs_unlike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b) {
+	return contrast(table, a, kelvin_a, b, kelvin_b) > SPLIT_ABOVE;
+}
+
 } // namespace chem

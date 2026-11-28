@@ -93,7 +93,22 @@ residual the room its span gives less the room its contents need there, as any s
 - Walls (rings along the path) and the lab's contacts are Stage 97's; in the core a slug takes heat along whatever
   edges its world gives it.
 
-### Stated limits (in the spec, and Open)
+### Open
+
+- **What is dissolved does not cross an interface** (no diffusion between neighbouring slugs; alike ones merge).
+- **A gas into a gas joins it** whatever its composition and temperature: no front between two gases.
+- **A tube of more slugs than its row has cells for** (14 of 16) keeps its end cells taken, and what comes in
+  unlike joins the end slug; the lab's tubes are not expected to reach it (a count to watch in Stage 97).
+- **At rest at a kink** (the air shut in a siphon's arch exactly at the pressure where it would leave) Newton
+  leaves the three nodes to the nested solve every step (1 ms): closed, but dearer than it need be.
+- **A turn's loss is a coil's** (fully developed), taken for a quarter turn: a factor of 1.5 on a laminar turn.
+- **The heavier over the lighter** (an interface whose move lowers the weight it works against) is held by
+  friction alone: nothing overturns in a bore (plug flow).
+- **Gravity's work on a slug is its halves' heads over the volume moved**: the centre's fall to the step's first
+  order.
+- The lab's save, load and digest of a tube: Stage 97, where the lab first makes one.
+
+## Stated limits (in the spec, and Open)
 
 No inertia (a U-tube settles without swinging). Plug flow: right for water and air in bores under about 5 mm (a
 bubble does not rise past water where the Eötvös number is under 3.37); in a wider bore the lighter passes the
@@ -121,9 +136,9 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 | 95.2 | `path.hpp` and the core's trig; the stretch's, the interface's and the turn's laws in `conduit.hpp` (one fluid = Stage 89's) | Done |
 | 95.3 | Tubes and slugs in the world (`World::add_tube`, `span_tube`, `join_tube`, `resize_slug`; run edges; V4). The lab's save, load and digest of a tube with Stage 97, where the lab first makes one | Done |
 | 95.4 | The closure: slug nodes, interfaces, ends (outward, inward alike) | Done |
-| 95.5 | New slugs at an end; removal; the tube's pass (sort, merge); the weight's split | |
+| 95.5 | New slugs at an end (a ghost node); the tube's pass (`src/tube.cpp`: merge, pack, part, evaporate, the weight's split) | Done |
 | 95.6 | Energy: work along runs, friction's heat, gravity's work; F1 and Z1 for an interface (`StepTrace::slid`); their self-tests still to write | In progress |
-| 95.7 | Conduction and diffusion along a tube | |
+| 95.7 | Conduction along a tube, liquid to liquid (`configure_tubes`); diffusion across an interface left out (Open) | Done |
 | 95.8 | The study, the hands at random; docs; `make gates`; sign-off | |
 
 ## What it gives so far (`native/tests/test_tube.cpp`, every invariant on every step)
@@ -139,8 +154,41 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
   law with its two turns for the weight of the 16 cm between the surfaces (to 6e-5); never past level; both at
   14.00 cm; the water at the top of the arch 2.06 kPa under the room's pressure all the while.
 
+- Water let into a level tube of air from a vessel 1 cm over its mouth: a front, its own slug from the first of
+  it, 27.05 cm along in 1.517 s; the law alone, integrated at a hundredth of the step, 1.492 s.
+- A siphon started empty (an arch of air, both ports under water): the water rises 15.8 cm in the deeper leg
+  while the air leaves by the shallower port, until the air shut in stands at that port's pressure (390.7 Pa over
+  the room: the 4 cm of water over it); then nothing moves.
+- A siphon breaks: the giver drains to its port at 12.00 cm and no further; air follows the water in; the
+  taker's water stands in its own leg at its own level (6.37 cm); all the water accounted for.
+- A column of water closed at its top, 11 m, over a dish: it falls to 10.040 m over the dish's surface under its
+  own vapour at 3160 Pa (`(P_atm − p) / ρ g` = 10.040; IAPWS's vapour pressure at 25 C is 3170 Pa).
+- A tube of mercury, 0.9 m, over a dish of it: 763.44 mm under 115.8 mm of void; `P_atm / ρ g` by the table's
+  density (13.534) is 763.43 mm. Torricelli's, by no rule of its own.
+
 ## Found
 
+- **The weight at an end is the slug's, whichever way.** With the giver's density each way, the water in the
+  vessel and the water in the slug (a millionth apart in density: 1.2 kPa apart in pressure) were both downhill at
+  once over a window of 4e-4 Pa, the crossing leapt from one way to the other with nothing between, and the
+  closure missed at every step of a siphon at rest (0.25 s a step in sweeps that could not close).
+- **A droplet is not a column.** A vapour slug holding one droplet was weighed, and rubbed, as a metre of liquid
+  (any liquid at all made a slug "liquid"): 4.9 kPa of weight that was not there held the water barometer 10 cm
+  low. A slug's weight is its liquid's mass over its span.
+- **A falling column's friction read as tension.** The pressure at a column's top, reckoned from its middle's by
+  its weight, is under the true one by its upper half's friction while it falls: the mercury column was split
+  again at every step. Where the top is the slug's end against a gas or a void, the pressure there is that
+  neighbour's.
+- **A liquid does not evaporate across an interface by itself.** Under 10 Pa of vapour the water's top made a few
+  quanta of vapour a step (all its sealed cell had room for) and the barometer would have taken an hour and a half
+  to stand. A bore's length of the liquid is put with the gas over it, and the cell's own fast equilibrium does
+  the rest in a step.
+- **No plug is shorter than half its bore.** Slugs of 1e-17 m^3 (the first of what a port at the surface's own
+  level let in) made nodes no solve could close. Less than half a bore's length rides in its neighbour: a droplet
+  in a gas, a bubble in a liquid; with a growing bubble a liquid is left alone (merged back, the first vapour of
+  a boiling top went round in a cycle of two steps).
+- **The entropy's sum skipped a cell that had been a void** (a cell with no temperature before the step was left
+  out, with what it held after): a void has no entropy, as an empty cell has none.
 - **A void has energy.** A sealed cell's energy is `U + P_atm V`: a span with nothing in it holds `P_atm V`, and
   T3 ("an empty cell holds no energy") fired on a void laid between two slugs. T3 now asks of a tube's empty cell
   with a span what the room's pressure gives that span, less what a pressure of its own takes.
