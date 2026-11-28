@@ -73,6 +73,13 @@ and the deposit's grains; the bubbles at Roald's still acid; copper's complexes 
 
 Each has the three tests of `test_experiments.cpp` (strict with its gestures, as a person, free).
 
+## 92.5 The sessions and the gates
+
+Both sessions' digests move with the tables (eleven species, seventeen reactions; no element): every printed result
+main's at 709dd1a (Stage 90 merged in), line for line, with no difference at all. Re-recorded with the user's approval.
+Stage 44's precipitation test and study count copper's hydroxo complexes in their balance of hydroxide; its experiment
+`precipitate` now blackens wet in its excess base (its texts, its acid step's check by the pH, twice its time).
+
 ## Open
 
 - Copper with nitric acid, NO and NO2 (gases are not drawn in the optics): the copper cycle's first step.
