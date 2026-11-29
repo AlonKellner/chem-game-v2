@@ -928,6 +928,93 @@ bool place_along(const Shape &tube, const Vec3 &p, double &s) {
 	return false;
 }
 
+namespace {
+
+// a piece's centre-line as seen from the front: its points in the shape's frame, in order (a run's two ends; an
+// arc's every `stride` radians and its end), and how far a chord of it stands off the arc
+void centre_line(const Piece &k, double stride, std::vector<Vec3> &points, double &sag) {
+	points.clear();
+	sag = 0.0;
+	if (!(k.length > 0.0)) {
+		points.push_back(k.o);
+		return;
+	}
+	if (k.major > 0.0) {
+		const int chords = std::max(1, static_cast<int>(std::ceil(k.sweep / stride)));
+		const double each = k.sweep / chords;
+		sag = k.major * (1.0 - std::cos(0.5 * each));
+		for (int i = 0; i <= chords; ++i) {
+			const Vec3 own = turned_back(k, Vec3{ k.major * std::cos(each * i), 0.0, k.major * std::sin(each * i) });
+			points.push_back(Vec3{ k.o.x + own.x, k.o.y + own.y, k.o.z + own.z });
+		}
+		return;
+	}
+	const Vec3 own = turned_back(k, Vec3{ 0.0, k.length, 0.0 });
+	points.push_back(k.o);
+	points.push_back(Vec3{ k.o.x + own.x, k.o.y + own.y, k.o.z + own.z });
+}
+
+} // namespace
+
+bool tube_over(const Shape &tube, double x, double y, double slack) {
+	std::vector<Vec3> line;
+	for (const Piece &k : tube.pieces) {
+		if (!(k.length > 0.0)) {
+			continue;
+		}
+		// (its ball first: most pieces are nowhere near)
+		const double reach = k.radius + slack, bx = x - k.centre.x, by = y - k.centre.y;
+		if (bx * bx + by * by > reach * reach) {
+			continue;
+		}
+		double sag = 0.0;
+		centre_line(k, 0.2, line, sag);
+		const double within = tube.outer + slack + sag;
+		for (size_t i = 0; i + 1 < line.size(); ++i) {
+			const double ax = line[i].x, ay = line[i].y, dx = line[i + 1].x - ax, dy = line[i + 1].y - ay;
+			const double l2 = dx * dx + dy * dy;
+			const double t = l2 > 0.0 ? std::clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0.0, 1.0) : 0.0;
+			const double px = x - (ax + t * dx), py = y - (ay + t * dy);
+			if (px * px + py * py <= within * within) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+std::vector<Footprint> tube_footprints(const Shape &tube, double step, double slack) {
+	std::vector<Footprint> out;
+	std::vector<Vec3> line;
+	const auto add = [&](const Vec3 &a, const Vec3 &b, double more) {
+		const double r = tube.outer + slack + more;
+		out.push_back(Footprint{ std::min(a.x, b.x) - r, std::min(a.y, b.y) - r, std::max(a.x, b.x) + r, std::max(a.y, b.y) + r });
+	};
+	for (const Piece &k : tube.pieces) {
+		if (!(k.length > 0.0)) {
+			continue;
+		}
+		double sag = 0.0;
+		// an arc by chords of about `step` (never fewer than its eighth of a turn each); a run by its ends
+		centre_line(k, k.major > 0.0 ? std::min(step / k.major, 0.25 * std::numbers::pi) : 1.0, line, sag);
+		if (k.major > 0.0) {
+			for (size_t i = 0; i + 1 < line.size(); ++i) {
+				add(line[i], line[i + 1], sag);
+			}
+			continue;
+		}
+		const Vec3 a = line[0], b = line[1];
+		const double dx = std::fabs(b.x - a.x), dy = std::fabs(b.y - a.y);
+		// along x or y as seen (or end on): one rectangle; aslant: a rectangle a stretch of about `step`
+		const int parts = std::min(dx, dy) <= tube.outer ? 1 : std::max(1, static_cast<int>(std::ceil(std::hypot(dx, dy) / step)));
+		for (int i = 0; i < parts; ++i) {
+			const double t0 = static_cast<double>(i) / parts, t1 = static_cast<double>(i + 1) / parts;
+			add(Vec3{ a.x + t0 * (b.x - a.x), a.y + t0 * (b.y - a.y), 0.0 }, Vec3{ a.x + t1 * (b.x - a.x), a.y + t1 * (b.y - a.y), 0.0 }, 0.0);
+		}
+	}
+	return out;
+}
+
 bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why, double begins, double ends) {
 	const auto fail = [&](const char *what) {
 		if (why != nullptr) {

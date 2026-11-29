@@ -210,6 +210,16 @@ const Shape &revolved_of(const glass::Vessel &vessel);
 bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why = nullptr, double from = 0.0, double to = -1.0);
 // The length along a tube's path (cm) of a place within its bore (the shape's frame); false outside it.
 bool place_along(const Shape &tube, const Vec3 &p, double &s);
+// (Stage 96) A tube as seen by rays straight in (along z): whether it is over a place (x, y) of its frame, within
+// `slack` cm: the place within its glass's radius of a piece's centre-line as seen (a run's a segment, an arc's a
+// chain of chords). No ray straight in at a place it is not over meets it.
+bool tube_over(const Shape &tube, double x, double y, double slack = 0.0);
+// And rectangles of its frame that hold all it is over, close about it: one a run that lies along x or y as seen,
+// else one a stretch of about `step` cm of its centre-line (a run aslant, an arc), each `slack` wider all round.
+struct Footprint {
+	double x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0;
+};
+std::vector<Footprint> tube_footprints(const Shape &tube, double step = 1.0, double slack = 0.0);
 
 } // namespace lab::trace
 

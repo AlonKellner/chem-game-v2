@@ -286,6 +286,61 @@ TEST_CASE("bent: a section of a tube is that stretch of it, cut flat across: clo
 	CHECK_FALSE(trace::tube(path, BORE, WALL, none, &why, 0.05, 0.05));
 }
 
+TEST_CASE("bent: a tube as seen: every ray straight in that meets it is at a place it is over and in one of its rectangles; the rectangles close about it (an arch's a tenth of its box), and away from its glass it is over nothing (Stage 96)") {
+	const chem::Point3 arch[4] = { { 0, 0, 0 }, { 0, 0, 0.20 }, { 0.25, 0, 0.20 }, { 0.25, 0, 0.03 } };
+	const chem::Point3 aslant[5] = { { 0, 0, 0 }, { 0, 0, 0.04 }, { 0.08, -0.03, 0.10 }, { 0.14, 0.02, 0.07 }, { 0.14, 0.02, 0.16 } };
+	std::mt19937_64 rng(11);
+	std::uniform_real_distribution<double> uniform(0.0, 1.0);
+	for (const chem::Path &path : { chem::bent_path(arch, 0.03), chem::bent_path(aslant, 0.015) }) {
+		REQUIRE(path.good());
+		const trace::Shape s = made(path);
+		const std::vector<trace::Footprint> prints = trace::tube_footprints(s);
+		const double width = s.box_hi.x - s.box_lo.x, height = s.box_hi.y - s.box_lo.y;
+		double area = 0.0;
+		for (const trace::Footprint &f : prints) {
+			area += (f.x1 - f.x0) * (f.y1 - f.y0);
+			CHECK(f.x0 >= s.box_lo.x - 0.1); // within the box (but a chord's sag about an arc)
+			CHECK(f.y1 <= s.box_hi.y + 0.1);
+		}
+		int met = 0, over = 0, covered = 0;
+		for (int k = 0; k < 20000; ++k) {
+			const double x = s.box_lo.x - 0.5 + (width + 1.0) * uniform(rng), y = s.box_lo.y - 0.5 + (height + 1.0) * uniform(rng);
+			const trace::Landing l = trace::trace(s, Vec3{ x, y, s.box_lo.z - 1.0 }, Vec3{ 0, 0, 1 }, 1.0e9, INDEX);
+			const bool is_over = trace::tube_over(s, x, y);
+			bool in_print = false;
+			for (const trace::Footprint &f : prints) {
+				in_print = in_print || (x >= f.x0 && x <= f.x1 && y >= f.y0 && y <= f.y1);
+			}
+			if (l.meetings > 0) {
+				++met;
+				CHECK(is_over);
+				CHECK(in_print);
+			}
+			over += is_over ? 1 : 0;
+			covered += in_print ? 1 : 0;
+			CHECK((in_print || !is_over)); // what it is over is in a rectangle
+		}
+		CAPTURE(prints.size());
+		CHECK(met > 200);
+		// close about it: what it is over is little more than what its rays meet (a chord's sag, the caps' ends), and its
+		// rectangles less than four times that (a stretch aslant is the worst: a square about a band)
+		CHECK(over < met * 1.15 + 20);
+		CHECK(covered < met * 4);
+		MESSAGE(prints.size() << " rectangles, " << area << " cm^2 of them for a box of " << width * height << "; of 20000 places " << met << " met, " << over << " over, " << covered << " in a rectangle");
+	}
+	// the arch: its box is the bench's, its rectangles a tenth of it
+	const trace::Shape s = made(chem::bent_path(arch, 0.03));
+	double area = 0.0;
+	for (const trace::Footprint &f : trace::tube_footprints(s)) {
+		area += (f.x1 - f.x0) * (f.y1 - f.y0);
+	}
+	CHECK(area < 0.1 * (s.box_hi.x - s.box_lo.x) * (s.box_hi.y - s.box_lo.y));
+	CHECK_FALSE(trace::tube_over(s, 0.0, 5.0)); // under the middle of the arch
+	CHECK(trace::tube_over(s, s.box_lo.x + 0.3, 5.0)); // on its first leg
+	CHECK(trace::tube_over(s, s.box_lo.x + 0.3 + 0.35, 5.0, 0.1)); // a millimetre beside it, with a millimetre's slack
+	CHECK_FALSE(trace::tube_over(s, s.box_lo.x + 0.3 + 0.35, 5.0));
+}
+
 TEST_CASE("invariant O30: a bent cylinder's closed forms in the truth's tracer: a tube lying along any direction is the tube upright, turned; it fires on a piece read in the shape's frame (Stage 96)") {
 	const double length = 0.06;
 	const trace::Shape upright = made(chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, length }));

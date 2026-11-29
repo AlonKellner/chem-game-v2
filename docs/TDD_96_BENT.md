@@ -198,6 +198,11 @@ Revolution about a body's upright axis is assumed far beyond the meeting of a ra
   every place of a section's centre-line at its length along the whole path, and 300 rays across the middle section
   what they are across the whole tube (to 1e-9).
 
+- **A tube as seen** (`trace::tube_over`, `tube_footprints`: rays go straight in, so a tube is over a place where
+  the place is within its glass's radius of a piece's centre-line as seen): of 20 000 places about an arch of 25 by
+  20 cm, 1234 whose ray meets the tube, 1239 it is over, 1449 in one of its 13 rectangles, which come to 47 cm^2 for a
+  box of 527 (a tube round the bench does not make its whole box its own: the passes that trace, the grid's squares
+  and Stage 114's `overlaps` are to ask these); an S aslant in depth, 23 rectangles, 37 cm^2 of 242.
 - **Pictures by the truth's tracer alone** (`chem_tool study bent`, to `build/screenshots/bent_*.png`: rays straight
   in from the eye onto a ruled wall 4 cm behind, no scene and no pass): a straight tube of a blue solution, a
   quarter turn in the screen's plane, an S in depth, an arch half full (the solution up one leg and round the first
