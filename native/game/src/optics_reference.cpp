@@ -273,6 +273,16 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 	} else {
 		out.own = trace::cylinder(rr, rt);
 	}
+	// (Stage 96) a tube's section: its shape from its path's stretch (its frame the body's: its box as seen stands on
+	// the rectangle's foot about its middle)
+	const OpticsSection *section = nullptr;
+	for (const OpticsSection &each : shader::current->sections) {
+		section = each.body == body ? &each : section;
+	}
+	if (section != nullptr && !trace::tube(section->path, section->bore, section->wall, out.own, nullptr, section->from, section->to)) {
+		section = nullptr;
+		out.own = trace::cylinder(rr, rt);
+	}
 	// prism: 0 air, 1 glass; a vessel: 0 air, 1 glass, 2 its core (its liquid, where what lies in it is given), 3 the
 	// air over its liquid
 	out.member.index = { 1.0, n_glass, out.prism ? n_glass : n_in, 1.0 };
@@ -317,6 +327,20 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 	// its liquid's k (Stage 78): a metal turns back what comes to it
 	const double k_in = out.liquid && !out.prism ? row_at(start + optics_layout::LIQUID_K_ROW * optics_layout::ROW, nm) : 0.0;
 	out.member.extinction = { 0.0, 0.0, k_in, 0.0 };
+	if (section != nullptr) {
+		// what lies in it, along its path: its slugs, a liquid one with the body's liquid's index and k (one liquid a
+		// section: its item's), another as air
+		trace::Inside &inside = out.inside;
+		inside = trace::Inside{};
+		inside.tube = &out.own;
+		inside.slug_count = static_cast<int>(std::min(section->slugs.size(), static_cast<size_t>(trace::SLUGS_MOST)));
+		const double n_liquid = row_at(start + 3 * optics_layout::ROW, nm);
+		for (int j = 0; j < inside.slug_count; ++j) {
+			const auto &[to, liquid] = section->slugs[static_cast<size_t>(j)];
+			inside.slugs[static_cast<size_t>(j)] = trace::Slug{ to, liquid, liquid ? n_liquid : 1.0, 0.0, liquid ? k_in : 0.0 };
+		}
+		out.member.inside = &out.inside;
+	}
 }
 
 // (Stage 83) a body's depth from its layer's plane, and the body it stands in (-1: none), from the shapes' head

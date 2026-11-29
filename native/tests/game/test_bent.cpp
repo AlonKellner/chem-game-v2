@@ -614,3 +614,65 @@ TEST_CASE("bent scene: a tube's section is a body of the scene: its rectangle it
 	CHECK(static_cast<int>(empty.table[0]) == 0);
 	CHECK(empty.sections.empty());
 }
+
+TEST_CASE("bent scene: the truth's ray through a tube of the scene is the ray through its shape: an upright tube half water, half air, seen across at places off its axis; where it lands on the wall, what it passes, its path in the water (Stage 96)") {
+	using namespace lab::optics_layout;
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	const double px_per_cm = room.wall_px / 20.0;
+	lab::OpticsTube tube;
+	tube.path = chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, 0.12 });
+	tube.bore = 0.012; // (a wide one: a dozen pixels across its bore at the room's scale)
+	tube.wall = 0.0015;
+	tube.slugs = { { 0.06, true }, { 0.12, false } };
+	const ItemView glass = glass_of_tube(true);
+	lab::OpticsBody body;
+	body.item = &glass;
+	body.x = 500.0f;
+	body.y = 700.0f;
+	body.tubing = &tube;
+	lab::OpticsScene scene;
+	lab::optics_compose(scene, room, { body });
+	REQUIRE(scene.sections.size() == 1);
+	trace::Shape shape;
+	REQUIRE(trace::tube(tube.path, tube.bore, tube.wall, shape));
+	trace::Inside inside;
+	inside.tube = &shape;
+	inside.slug_count = 2;
+	const double nm = 550.0;
+	const size_t set = static_cast<size_t>(scene.table[static_cast<size_t>(HEADER_VECS + SET) * 4]), at_nm = static_cast<size_t>(nm - 380.0);
+	const double n_water = scene.rows[(set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW + at_nm], n_glass = scene.rows[(set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW + at_nm];
+	CHECK(n_water == doctest::Approx(1.333).epsilon(0.01));
+	CHECK(n_glass > 1.4);
+	inside.slugs[0] = trace::Slug{ scene.sections[0].slugs[0].first, true, n_water, 0.0, 0.0 };
+	inside.slugs[1] = trace::Slug{ scene.sections[0].slugs[1].first, false, 1.0, 0.0, 0.0 };
+	const std::array<double, trace::MAX_MEDIA> index{ 1.0, n_glass, n_water, 1.0 };
+	int bent = 0;
+	for (const double high : { 3.0, 9.0 }) { // cm up the tube: in its water, in its air
+		for (const double off : { -0.55, -0.3, 0.0, 0.2, 0.5, 0.7 }) { // cm from its axis (its bore's radius 0.6, its glass's 0.75)
+			CAPTURE(high);
+			CAPTURE(off);
+			const double x = 500.0 + off * px_per_cm, y = 700.0 - high * px_per_cm;
+			const lab::OpticsRay ray = lab::optics_exact_ray(scene, x, y, nm);
+			const trace::Landing l = trace::trace(shape, Vec3{ shape.datum.x + off, shape.datum.y + high, -50.0 }, Vec3{ 0, 0, 1 }, room.wall_px / px_per_cm, index, &inside);
+			// (to a millionth: a body's rectangle and its scale are the scene's, in single precision)
+			REQUIRE(l.meetings >= 3); // (four surfaces; in the glass alone beside the air, turned back at the bore: three)
+			REQUIRE(ray.bent == 1);
+			++bent;
+			CHECK(ray.body[0] == 0);
+			CHECK(ray.pass[0] == doctest::Approx(l.pass).epsilon(2e-6));
+			CHECK(ray.chord[0] == doctest::Approx(l.chord[trace::CORE]).epsilon(2e-6)); // its path in the water: none in its air
+			CHECK((high > 6.0) == (ray.chord[0] == 0.0));
+			if (l.lands) {
+				CHECK(ray.lands);
+				CHECK(ray.x == doctest::Approx(500.0 + (l.x - shape.datum.x) * px_per_cm).epsilon(2e-5)); // (a ray bent far: a thousandth of a pixel in 250)
+				CHECK(ray.y == doctest::Approx(700.0 - (l.y - shape.datum.y) * px_per_cm).epsilon(2e-6));
+			}
+		}
+	}
+	CHECK(bent == 12);
+	// beside it, the ray goes straight to the wall
+	const lab::OpticsRay past = lab::optics_exact_ray(scene, 500.0 + 1.0 * px_per_cm, 700.0 - 3.0 * px_per_cm, nm);
+	CHECK(past.bent == 0);
+	CHECK(past.x == doctest::Approx(500.0 + px_per_cm).epsilon(1e-12));
+}
