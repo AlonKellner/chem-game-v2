@@ -7,6 +7,7 @@
   land.py land [--no-push]   # at the sign-off: the pre-land's merge if main has not moved since (else made again),
                              #   the stage's version, then main; the full verification follows (tools/verify_main.py)
   land.py status             # the pre-land's state
+  land.py results < RUN      # a session's measured results from its printed run (bench/sessions/NAME.results.txt)
 
 The fast tier is what a land passes (the user's rule, 2026-11-29): the commit gate on the merged tree (`LEVEL=commit
 ./gates.sh`, its result cache rerunning only what the merge changed). The long tier and the sanitizers' full run are
@@ -19,6 +20,7 @@ A stage lands only with its sign-off: a commit `Stage N: signed off by the user`
 """
 import argparse
 import fcntl
+import glob
 import json
 import os
 import re
@@ -166,11 +168,20 @@ def pre(args):
         mark = os.path.join(out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch), "golden_rerecord")
         if os.path.exists(mark) and os.path.getsize(mark) > 0:
             goldens = open(mark).read().split()
-            save_state(b, {**load_state(b), "result": "goldens", "goldens": goldens, "ended": int(time.time())})
-            print(f"land pre: the merge changed goldens on both sides ({', '.join(goldens)}): re-record on the merged "
-                  f"build in {scratch} (make sessions APPROVED=1 there, with the user's approval of what moved), "
-                  "then make pre-land again")
-            return 1
+            moved = rerecord(scratch, tip, approved=args.approved)
+            if moved:
+                save_state(b, {**load_state(b), "result": "goldens", "goldens": goldens, "moved": moved[:40],
+                               "ended": int(time.time())})
+                print(f"land pre: the merged build's results differ from both sides' ({len(moved)} lines), so its "
+                      "records are not taken on their own; what moved:")
+                for line in moved[:20]:
+                    print(f"   {line}")
+                print("   with the user's approval of what moved: make pre-land APPROVED=1")
+                return 1
+            open(mark, "w").close()
+            git("add", "bench/sessions", cwd=scratch)
+            git("commit", "-q", "-m", f"Stage {stage_of(b)}: the sessions re-recorded on the merged build (every "
+                "measured result main's or the branch's)", cwd=scratch)
         merge_commit = out("rev-parse", "HEAD", cwd=scratch)
     # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
     # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
@@ -185,6 +196,50 @@ def pre(args):
                    "log": log, "ended": int(time.time())})
     print(f"land pre: {result} in {int(time.time() - t0)} s on {merge_commit[:9]} (log {log})")
     return 0 if rc == 0 else 1
+
+
+ZERO_ROW = re.compile(r"^\s+\w+\s+0 ->\s+0 quanta of atoms$")
+
+
+def results_of(text):
+    """A session's measured results as `chem_tool run` and `bench` print them: from 'measured after' on, without the
+    rows of elements nought before and after (they grow with the table, not with what happened) or the timing."""
+    lines = text.splitlines()
+    at = next((i for i, l in enumerate(lines) if l.startswith("measured after")), None)
+    if at is None:
+        return None
+    return [l.rstrip() for l in lines[at:] if l.strip() and not ZERO_ROW.match(l) and not l.startswith("recorded ")
+            and not re.search(r"(us|ms|instructions) a step|wall|seconds of the clock", l)]
+
+
+def rerecord(scratch, branch_tip, approved=False):
+    """The sessions played on the merged build (unchecked: its state is the same, D1; the gates' demo_record checks
+    every step), their records re-made, and each measured result held to main's and the branch's (their
+    bench/sessions/<name>.results.txt): [] when every line is one side's (or the user approved), else what moved."""
+    build = subprocess.run(["make", "-s", "core"], cwd=scratch, capture_output=True, text=True)
+    if build.returncode != 0:
+        return [f"the merged build failed: {build.stderr.strip()[-400:]}"]
+    moved = []
+    for session in sorted(glob.glob(os.path.join(scratch, "data", "sessions", "*.json"))):
+        name = os.path.splitext(os.path.basename(session))[0]
+        record = os.path.join(scratch, "bench", "sessions", f"{name}.jsonl")
+        r = subprocess.run([os.path.join(scratch, "native", "build-core", "chem_tool"), "bench", session, "--record",
+                            record], cwd=scratch, capture_output=True, text=True)
+        if r.returncode != 0:
+            return [f"{name}: the session failed on the merged build: {(r.stderr or r.stdout).strip()[-400:]}"]
+        merged = results_of(r.stdout) or []
+        open(os.path.join(scratch, "bench", "sessions", f"{name}.results.txt"), "w").write("\n".join(merged) + "\n")
+        sides = []
+        for rev in ("main", branch_tip):
+            text = git("show", f"{rev}:bench/sessions/{name}.results.txt", cwd=scratch, check=False)
+            sides.append(text.stdout.splitlines() if text.returncode == 0 else None)
+        if None in sides or any(len(side) != len(merged) for side in sides):
+            moved.append(f"{name}: no results of both sides to hold it to (or of other lengths)")
+            continue
+        for i, line in enumerate(merged):
+            if line != sides[0][i] and line != sides[1][i]:
+                moved.append(f"{name}: {line.strip()}   (main: {sides[0][i].strip()}; branch: {sides[1][i].strip()})")
+    return [] if approved else moved
 
 
 def next_version(spec_text, n):
@@ -211,7 +266,7 @@ def land(args):
     if not (s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok"):
         print(f"land: the pre-land is for {str(s.get('branch_tip'))[:9]} on main's {str(s.get('main_tip'))[:9]} "
               f"({s.get('result', 'none')}); made now")
-        if pre(argparse.Namespace(force=False)) != 0:
+        if pre(argparse.Namespace(force=False, approved=args.approved)) != 0:
             return 1
         s = load_state(b)
     if s["merge_commit"] != tip:
@@ -281,10 +336,19 @@ def status(args):
 
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["check", "pre", "land", "status"])
+    p.add_argument("command", choices=["check", "pre", "land", "status", "results"])
     p.add_argument("--no-push", action="store_true")
     p.add_argument("--force", action="store_true", help="pre: again, even if done for this branch and main")
+    p.add_argument("--approved", action="store_true", default=os.environ.get("APPROVED") == "1",
+                   help="pre: the merged build's records taken though its results moved (the user approved)")
     args = p.parse_args(argv)
+    if args.command == "results":  # (make sessions: a session's printed run on stdin, its results on stdout)
+        lines = results_of(sys.stdin.read())
+        if lines is None:
+            print("land results: no 'measured after' in the session's output", file=sys.stderr)
+            return 1
+        print("\n".join(lines))
+        return 0
     return {"check": check, "pre": pre, "land": land, "status": status}[args.command](args)
 
 

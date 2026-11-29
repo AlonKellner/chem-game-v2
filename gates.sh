@@ -140,8 +140,13 @@ if [ "$LEVEL" != commit ] || [ -n "${GATE_STEPCOST:-}" ]; then
 	gate_bg stepcost python3 -I tools/gate_cache.py stepcost native/build-core/chem_tool data/sessions/demo.json
 fi
 # side by side: ctest, the Godot extension and suite
-# (Stage 118) GATE_FAST_S=s, a land's fast tier (tools/land.py): no entry measured over s seconds in the release tree
-# (this worktree's and every other's costs); the long ones are main's verification's (tools/verify_main.py)
+# (Stage 118) GATE_FAST_S=s, the fast tier: no entry whose quietest recent run took over s seconds in the release tree
+# (this worktree's and every other's costs). The commit gate's and a land's (tools/land.py): 10 s; the long ones are
+# `make gates`' (a stage's close) and main's verification's (tools/verify_main.py). GATE_FAST_S=0: every entry.
+if [ "$LEVEL" = commit ] && [ -z "${GATE_FAST_S+set}" ]; then
+	GATE_FAST_S=10
+fi
+[ "${GATE_FAST_S:-0}" = 0 ] && GATE_FAST_S=
 gate_bg ctest env LAB_SPARSE="$GATE_SPARSE" python3 -I tools/gate_cache.py ctest native/build-core \
 	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S}
 if [ -z "${SKIP_GODOT:-}" ]; then

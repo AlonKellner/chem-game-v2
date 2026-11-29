@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Main's full verification (Stage 118, docs/WORKFLOW.md, "Landing"; the user's rule, 2026-11-29): a land passes the
 fast tier only; everything (the long tier, the sanitizers, every sample: `LEVEL=full ./gates.sh`) runs on main after,
-when merges have stopped for a while, like a nightly.
+when merges have stopped for a while, like a nightly; every entry run (the cache off), then the map of what each
+entry reaches made again (`make impact-map`, tools/impact.py).
 
   verify_main.py merged SHA     # (make land) a merge to main: noted, and the verifier started if it is not running
   verify_main.py status         # the last verification, and what waits
@@ -121,7 +122,8 @@ def verify(sha):
     write("running.json", {"sha": sha, "started": int(time.time()), "pid": os.getpid()})
     log = path("verify.log")
     t0 = time.time()
-    env = dict(os.environ, LEVEL="full", GATE_QUEUE="0")
+    # (every entry run, none taken from the cache: the verification is of main itself)
+    env = dict(os.environ, LEVEL="full", GATE_QUEUE="0", GATE_CACHE="0")
     env.pop("GATE_QUEUE_HELD", None)
     with open(log, "w") as f:
         p = subprocess.Popen(["nice", "-n", "15", "./gates.sh"], cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT,
@@ -132,6 +134,15 @@ def verify(sha):
             os.killpg(p.pid, signal.SIGTERM)
             p.wait()
             rc = -1
+        # (then what each entry reaches, mapped again on main: the result cache's keys, tools/impact.py)
+        if rc == 0 and time.time() - t0 < TIME_LIMIT:
+            m = subprocess.Popen(["nice", "-n", "15", "make", "-s", "impact-map"], cwd=tree, env=env, stdout=f,
+                                 stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                m.wait(timeout=max(60, TIME_LIMIT - (time.time() - t0)))
+            except subprocess.TimeoutExpired:
+                os.killpg(m.pid, signal.SIGTERM)
+                m.wait()
     text = open(log, errors="replace").read()
     failed = failures_of(text) if rc != 0 else []
     result = {"sha": sha, "result": "ok" if rc == 0 else ("timeout" if rc == -1 else "FAIL"), "failed": failed,

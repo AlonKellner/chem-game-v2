@@ -27,7 +27,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: land land-check pre-land play-ready pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check screenshots
+.PHONY: land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -155,6 +155,16 @@ gate:
 gates-full:
 	LEVEL=full ./gates.sh
 
+# (Stage 118) the coverage tree and the map of what each entry reaches (tools/impact.py): the result cache keys an
+# entry by the files it reached; main's verification maps again after its full run
+BUILD_COV := native/build-cov
+cov-build:
+	$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON
+	$(CMAKE) --build $(BUILD_COV) -j $(JOBS)
+impact-map: cov-build
+	nice -n 15 python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',)
+
 # (Stage 118) landing a stage (tools/land.py, docs/WORKFLOW.md, "Landing"): what merging main would leave; main merged
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
@@ -179,8 +189,12 @@ sessions-check: core
 	@for s in data/sessions/*.json; do $(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$(basename $$s .json).jsonl | tail -1 || exit 1; done
 sessions: core
 	@if [ "$(APPROVED)" != 1 ]; then echo "!! make sessions APPROVED=1: only after the user approved the change in behaviour"; exit 1; fi
-	@for s in data/sessions/*.json; do $(BUILD_CORE)/chem_tool run $$s --quiet --record bench/sessions/$$(basename $$s .json).jsonl | tail -1 || exit 1; done
-	@tools/merge_golden.sh --clear # (Stage 118: a merge's mark, its records made)
+	@for s in data/sessions/*.json; do n=$$(basename $$s .json); \
+		$(BUILD_CORE)/chem_tool run $$s --record bench/sessions/$$n.jsonl > $(BUILD_CORE)/session_$$n.txt || exit 1; \
+		python3 -I tools/land.py results < $(BUILD_CORE)/session_$$n.txt > bench/sessions/$$n.results.txt || exit 1; \
+		tail -1 $(BUILD_CORE)/session_$$n.txt; done
+	@tools/merge_golden.sh --clear # (Stage 118: a merge's mark, its records made; each record's measured results
+	# beside it, bench/sessions/NAME.results.txt, what a merge's re-record is held to, tools/land.py)
 
 # ------------------------------------------------------------------ the Godot host
 test: native
@@ -199,11 +213,15 @@ prism-shots: native
 # The game.
 # the game as the sources stand: the extension rebuilt as far as it changed, data/ copied again (a stale copy once
 # played a tutorial already fixed)
-run: native
+# (Stage 118) at once when `make play-ready` built it from what the tree holds now (tools/play_ready.py's stamp),
+# else built first
+run:
+	@python3 -I tools/play_ready.py check || $(MAKE) -s play-ready
 	$(GODOT) --path $(GODOT_PROJECT)
 # (Stage 118) everything `make run` needs, ahead: started in the background before the user is asked to play, so the
 # game opens at once (CLAUDE.md, the stage workflow's step 6)
 play-ready: native
+	@python3 -I tools/play_ready.py stamp
 	@echo "play-ready: built; make run opens the game"
 
 # The optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured
