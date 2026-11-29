@@ -309,8 +309,14 @@ void OpticsCompute::release() {
 		return;
 	}
 	shown_texture_.unref();
-	for (const godot::RID &rid : { uniforms_[0], uniforms_[1], uniforms_[2], uniforms_[3], uniforms_[4], uniforms_[5], pipeline_[0], pipeline_[1], pipeline_[2], pipeline_[3], pipeline_[4], pipeline_[5], shader_[0], shader_[1], shader_[2], shader_[3],
-				 shader_[4], shader_[5], corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, state_[0],
+	for (int pass = 0; pass < PASSES; ++pass) {
+		for (const godot::RID &rid : { uniforms_[pass], pipeline_[pass], shader_[pass] }) {
+			if (rid.is_valid()) {
+				rd_->free_rid(rid);
+			}
+		}
+	}
+	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, state_[0],
 				 state_[1], state_[2], state_[3], shown_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
@@ -355,7 +361,9 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 		source->set_stage_source(RenderingDevice::SHADER_STAGE_COMPUTE,
 				godot::String(WRAPPER_HEAD) + godot::String(TRACE_HEAD) +
 						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
+										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == CORNERS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n"
+										: pass == CORNERS_GROUPS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == RESAMPLE ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_RESAMPLE_PASS 1\n"
 										: pass == METER	   ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_METER_PASS 1\n"
 										: pass == EXPOSE   ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_EXPOSE_PASS 1\n"
@@ -368,7 +376,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 			release();
 			return false;
 		}
-		shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
+		shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
 		if (!shader_[pass].is_valid()) {
 			why = "the optical pass's shader was not created";
 			release();
@@ -476,6 +484,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		exposure_ = rd_->storage_buffer_create(static_cast<uint32_t>(start.size()), start);
 	}
 	room_level_ = optics.room_level > 0.0f ? optics.room_level : 1.0f; // (Stage 90) the room's lights, for the exposure's bounds
+	groups_ = optics.groups != 0; // (Stage 114)
 	// where the passes over the pixels read by their own rays run
 	rectangles_.assign(optics.rectangles, optics.rectangles + (optics.rectangles != nullptr && optics.rectangle_count > 0 ? 4 * optics.rectangle_count : 0));
 	if (!corners_.is_valid()) {
@@ -636,9 +645,9 @@ void OpticsCompute::run(double budget, bool again) {
 		const int32_t right = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
 		if (right > left && bottom > top) {
 			rd_->compute_list_add_barrier(list);
-			pass_over(CORNERS, left, top, right + 1, bottom + 1);
+			pass_over(groups_ ? CORNERS_GROUPS : CORNERS, left, top, right + 1, bottom + 1);
 			rd_->compute_list_add_barrier(list);
-			pass_over(BEAMS, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1);
+			pass_over(groups_ ? BEAMS_GROUPS : BEAMS, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1);
 		}
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels

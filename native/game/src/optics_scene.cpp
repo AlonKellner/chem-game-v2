@@ -1272,6 +1272,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		return (there < layer || (there == layer && o != b)) && other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1];
 	};
 	const auto every = [&](int b) { return group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])]; };
+	bool groups = false; // (Stage 114) whether any body stands in another
 	// (Stage 83) on each body that stands in none, in its head's WITHIN_LIE: how many stand in it (three at most, the pass
 	// reads them as the bodies after it) and eight more if its group holds a mirror, negated: -(n + 8 m)
 	for (int b = 0; b < count; ++b) {
@@ -1284,6 +1285,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			++n;
 		}
 		lie = -(n + (group_mirror[static_cast<size_t>(b)] ? 8.0 : 0.0));
+		groups = groups || n > 0;
 	}
 	// What stands behind each body, in its rows, on a layer further from the eye: a signature of it (where it
 	// stands, what it is and what it holds), which a pixel's history follows (GAME_SPEC §12.3): a pixel of a held
@@ -1484,6 +1486,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		}
 	}
 	scene.lies = std::move(lies);
+	scene.groups = groups;
 	// the long-wave rows after the visible ones (Stage 46), and where they begin
 	put(0, 3, static_cast<double>(rows.size()));
 	rows.insert(rows.end(), lwir.begin(), lwir.end());

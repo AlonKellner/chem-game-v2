@@ -221,6 +221,9 @@ struct OpticsScene {
 	std::vector<float> image_weights;
 	// how many records the sensor displays' pixels have in the pool (Stage 46: RELAY_RECORD vec4s each)
 	int relay_pool = 0;
+	// (Stage 114) whether any body stands in another: a group, traced at once (a host runs its tracing passes compiled
+	// with OPTICS_GROUPS only while one is)
+	bool groups = false;
 };
 
 // A sensor display's settings (GAME_SPEC §12.4, Stage 46): a thermal camera's screen shows, at each of its pixels, the

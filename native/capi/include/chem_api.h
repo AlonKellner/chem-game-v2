@@ -260,6 +260,10 @@ typedef struct cg_optics {
 	int32_t relay_pool;
 	/* Stage 90: the room's lights, a share of their full light: the display's exposure opens no wider than 8 times it */
 	float room_level;
+	/* Stage 114: whether any body stands in another (a group, traced at once): a host whose pass traces its rays
+	 * live compiles the passes that trace twice, with OPTICS_GROUPS defined and without, and runs the first only
+	 * while this is 1 (a group's tracer costs every pixel its registers) */
+	int32_t groups;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames

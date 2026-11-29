@@ -86,6 +86,7 @@ inline double clamp(double v, double lo, double hi) {
 #define OPTICS_HOST_NAMESPACE shader
 #define OPTICS_HOST_SHAPES(scene) (scene).shapes_exact
 #define OPTICS_HOST_BETWEEN 0.02
+#define OPTICS_GROUPS 1 // (Stage 114: the reference reads every scene, groups and all)
 #define TRACE_NEAR 1.0e-9
 #define TRACE_NUDGE 1.0e-7
 #define TRACE_SLACK 1.0e-9

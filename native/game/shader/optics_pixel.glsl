@@ -1765,9 +1765,11 @@ struct Traced {
 	int meetings;
 	bool left;
 	bool solid; // it ended in the sediment (Stage 30)
+#ifdef OPTICS_GROUPS
 	// (Stage 83) a group's: each member's own (what its surfaces passed and turned away, what it took in, its core's chord
 	// in its own cm, its meetings, its route), the members in the order the ray first met them (-1 after the last), how
-	// many it met, and the one in whose sediment it ended (-1: none). The scalars above are the first member's.
+	// many it met, and the one in whose sediment it ended (-1: none). The scalars above are the first member's. (Stage
+	// 114: only where groups are compiled)
 	vec4 g_pass;
 	vec4 g_absorbed;
 	vec4 g_turned;
@@ -1780,8 +1782,10 @@ struct Traced {
 	uint g_r1;
 	uint g_r2;
 	uint g_r3;
+#endif
 };
 
+#ifdef OPTICS_GROUPS
 // (Stage 83) a member's route, one more mark on it
 Traced route_mark(Traced r, int m, uint mark) {
 	if (m == 0) {
@@ -1809,6 +1813,7 @@ Traced member_met(Traced r, int m) {
 	r.g_meetings[m] = r.g_meetings[m] + 1.0;
 	return r;
 }
+#endif
 
 float trace_index(int medium, float n_glass, float n_core) {
 	return medium == 1 ? n_glass : (medium == 2 ? n_core : 1.0);
@@ -1896,10 +1901,17 @@ float depth_of(int body) {
 }
 
 // how many bodies its group has: it, and those after it that stand in it (optics_compose counts them)
+// (Stage 114: compiled without OPTICS_GROUPS, for a scene where none stands in another, a group is its one body: the
+// group's tracer is no code of the pass, and no pixel pays for its registers. The host runs the passes compiled with it
+// only while a body stands in another: cg_optics.groups.)
 int group_count(int root) {
+#ifdef OPTICS_GROUPS
 	float v = shape_vec(root * SHAPE_BLOCK + 9).w;
 	int c = v < -0.5 ? int(-v + 0.5) : 0;
 	return 1 + (c >= 8 ? c - 8 : c);
+#else
+	return 1;
+#endif
 }
 
 // A body's frame on the screen: its pivot (x, y) and its turn's cosine and sine (a); its axis's x, its foot's y, its cm
@@ -2283,6 +2295,7 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 	return r;
 }
 
+#ifdef OPTICS_GROUPS
 // (Stage 83) one body's passage as a group of one: its shares the first member's
 Traced as_group(Traced r) {
 	bool met = r.meetings > 0;
@@ -2748,10 +2761,16 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	return r;
 }
 
+#endif
+
 // what becomes of one ray in one shape, alone: where it last was and which way it went on (cm, the shape's frame), what
 // its surfaces passed, its path in the core, how far it went before it met the shape, its route
 Traced trace_shape(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core) {
+#ifdef OPTICS_GROUPS
 	return trace_group(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core, -1, 0.0, 0.0, 0.0);
+#else
+	return trace_one(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core);
+#endif
 }
 
 // What one body does to a ray on its way through the one world of the screen's pixels (x across, y down, z
@@ -2770,6 +2789,7 @@ struct BodyMet {
 	uint route;
 	vec3 at;
 	vec3 toward;
+#ifdef OPTICS_GROUPS
 	// (Stage 83) its group's bodies the ray met, in the order it first met them (their indices; -1 after the last), how
 	// many, each one's own share (as the group's Traced), its chord in its liquid (cm; nought where it holds none), and
 	// whether it ended in its sediment (the body's index; -1 none); each one's route
@@ -2784,11 +2804,56 @@ struct BodyMet {
 	uint g_r1;
 	uint g_r2;
 	uint g_r3;
+#endif
 };
 
+// (Stage 114) what of a group's bodies the ray met the walk reads: how many, which (the k-th, its first `root`), each
+// one's share, and whether it ended in one's sediment; without groups compiled, the one body's
+#ifdef OPTICS_GROUPS
+int met_count(BodyMet e) {
+	return e.g_met;
+}
+int met_body(BodyMet e, int k, int root) {
+	return k < e.g_met ? int(e.g_body[k]) : root;
+}
+bool met_solid(BodyMet e, int body) {
+	return e.g_solid == body;
+}
+float met_pass(BodyMet e, int k) {
+	return e.g_pass[k];
+}
+float met_chord(BodyMet e, int k) {
+	return e.g_chord[k];
+}
+float met_absorbed(BodyMet e, int k) {
+	return e.g_absorbed[k];
+}
 uint met_route(BodyMet e, int k) {
 	return k == 0 ? e.g_r0 : (k == 1 ? e.g_r1 : (k == 2 ? e.g_r2 : e.g_r3));
 }
+#else
+int met_count(BodyMet e) {
+	return e.met ? 1 : 0;
+}
+int met_body(BodyMet e, int k, int root) {
+	return root;
+}
+bool met_solid(BodyMet e, int body) {
+	return e.solid;
+}
+float met_pass(BodyMet e, int k) {
+	return e.pass;
+}
+float met_chord(BodyMet e, int k) {
+	return e.chord;
+}
+float met_absorbed(BodyMet e, int k) {
+	return e.absorbed;
+}
+uint met_route(BodyMet e, int k) {
+	return e.route;
+}
+#endif
 
 // (`alone`: the body's own surfaces, none standing in it)
 BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu, bool alone) {
@@ -2805,6 +2870,7 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.at = lp;
 	e.toward = lu;
 	e.span = vec2(1.0e30, -1.0e30);
+#ifdef OPTICS_GROUPS
 	e.g_body = vec4(-1.0);
 	e.g_met = 0;
 	e.g_pass = vec4(1.0);
@@ -2816,6 +2882,7 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.g_r1 = uint(0);
 	e.g_r2 = uint(0);
 	e.g_r3 = uint(0);
+#endif
 	int block = body < 0 ? -1 : body * SHAPE_BLOCK;
 	int s = body < 0 ? -1 : int(shape_vec(block).x);
 	if (s < 0) {
@@ -2851,6 +2918,7 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	float back = reach - dot3(vec3(-p.x, rect.w * 0.5 * cm - p.y, -p.z), u);
 	vec3 o = vec3(p.x - back * u.x, p.y - back * u.y, p.z - back * u.z);
 	trace_level = vec2(sn / cm, -c / cm);
+#ifdef OPTICS_GROUPS
 	// (Stage 83) its cores' row: where the line crosses its plane
 	float row = abs(lu.z) > 1.0e-6 ? lp.y + (z_axis - lp.z) * lu.y / lu.z : lp.y;
 	Traced l = trace_group(s, o, u, n_glass, prism ? n_glass : n_in, lies ? block : -1, alpha, prism || core == 2 ? alpha : 0.0, k_in, alone ? -1 : body, nm, z_axis, row);
@@ -2884,8 +2952,18 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 		}
 	}
 	e.g_met = l.g_met;
+#else
+	Traced l = trace_one(s, o, u, n_glass, prism ? n_glass : n_in, lies ? block : -1, alpha, prism || core == 2 ? alpha : 0.0, k_in);
+	if (l.meetings == 0) {
+		return e;
+	}
+#endif
 	e.met = true;
+#ifdef OPTICS_GROUPS
 	if (lies || l.g_met > 1) {
+#else
+	if (lies) {
+#endif
 		float origin = pivot.y + (axis - pivot.x) * sn + (base - pivot.y) * c; // the frame's origin, down the screen
 		e.span = vec2(origin + l.span.x, origin + l.span.y);
 	}
@@ -3166,6 +3244,19 @@ bool may_meet(int left, int k) {
 // cylinder with no end, bounded by its rows alone), where the line crosses its plane within its rows and near its axis
 bool reaches_group(int k, vec3 p, vec3 u) {
 	if (shape_vec(k * SHAPE_BLOCK).y > 0.5) {
+		// (Stage 114) first where the line is across the body's depth, from its own rectangle alone (a read and a few
+		// sums: most bodies of a layer are far from a ray); a body others stand in, by their boxes too
+		if (u.z > 1.0e-3 && group_count(k) == 1) {
+			vec4 rect = scene_vec(HEADER_VECS + k * BODY_VECS);
+			float d = 0.5 * max(rect.z, rect.w) + 2.0;
+			float t = (body_z(k) - p.z) / u.z;
+			float spread = d / u.z;
+			float x = p.x + t * u.x;
+			float y = p.y + t * u.y;
+			float ex = abs(u.x) * spread;
+			float ey = abs(u.y) * spread;
+			return t + spread > 0.0 && x + ex >= rect.x - 2.0 && x - ex <= rect.x + rect.z + 2.0 && y + ey >= rect.y - 2.0 && y - ey <= rect.y + rect.w + 2.0;
+		}
 		return group_ahead(k, p, u);
 	}
 	if (!(u.z > 1.0e-6)) {
@@ -3179,6 +3270,7 @@ bool reaches_group(int k, vec3 p, vec3 u) {
 	return y >= rect.y && y <= rect.y + rect.w && off <= rect.z * 1.6 + 2.0;
 }
 
+#ifdef OPTICS_GROUPS
 // One ray through a body and what stands in it (O15: held in single precision to double), in its own frame, its own
 // media given and those standing in it read at 550 nm. Its route: each one's, mixed; what passes: all of theirs; its
 // chord: all of theirs.
@@ -3195,6 +3287,7 @@ Traced trace_passage(int body, vec3 from, vec3 heading, float n_glass, float n_c
 	}
 	return t;
 }
+#endif
 
 // One ray's walk (Stage 83) in phases, a step of the loop each, so that a body is traced in one place of it alone (the
 // GPU's compiler writes every call of a function out where it is made, and the tracer is most of the pass's code):
@@ -3284,14 +3377,14 @@ RayMet ray_met(vec2 p, float nm) {
 			r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y));
 			bool gone = !met.left || met.toward.z <= 0.05;
 			for (int j = 0; j < 4; j++) {
-				if (j >= met.g_met) {
+				if (j >= met_count(met)) {
 					break;
 				}
-				int b = int(met.g_body[j]);
+				int b = met_body(met, j, at);
 				float zb = body_z(b);
 				vec2 wb = vec2(cp.x + (zb - cp.z) * cu.x / cu.z, cp.y + (zb - cp.z) * cu.y / cu.z);
 				Layer l = layer_at(b, wb, 1.0e-3, 1.0e-3);
-				bool solid = met.g_solid == b;
+				bool solid = met_solid(met, b);
 				if (lies_in(b)) {
 					// what lies in it is traced (Stage 30): its sediment is where a ray ends, not a heap drawn over it
 					l.solid = solid ? 1.0 : 0.0;
@@ -3304,7 +3397,7 @@ RayMet ray_met(vec2 p, float nm) {
 				h = route_mix(h, uint(trace_core(b, rowb)));
 				if (r.count < 4) {
 					// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
-					r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met.g_pass[j], solid ? 2.0 * met.g_chord[j] : met.g_chord[j]), wb, met.g_absorbed[j]);
+					r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j));
 					r.count = r.count + 1;
 				}
 				if (bent_count == 0) {
@@ -3335,7 +3428,6 @@ RayMet ray_met(vec2 p, float nm) {
 		// the one it left) or of the room (turned back: flat things too, each as a box as deep as it is wide)
 		int which = -1;
 		float best = 1.0e30;
-		BodyMet found = met;
 		vec2 where_best = vec2(0.0, 0.0);
 		if (phase == WALK_LAYER || phase == WALK_TURNED || (phase == WALK_CHAIN && going)) {
 			bool room = phase == WALK_TURNED;
@@ -3379,7 +3471,7 @@ RayMet ray_met(vec2 p, float nm) {
 				if (e.met && (phase == WALK_LAYER || e.entry > 1.0e-3) && e.entry < best) {
 					best = e.entry;
 					which = k;
-					found = e;
+					met = e; // (the chain's own group was recorded before it searched)
 					if (room) {
 						vec3 in_at = ray_point(lp, lu, e.entry);
 						where_best = vec2(in_at.x, in_at.y);
@@ -3392,7 +3484,6 @@ RayMet ray_met(vec2 p, float nm) {
 		if (phase == WALK_LAYER) {
 			// the layer's first group; the flat things over it (over all, where it meets none)
 			hit = which;
-			met = found;
 			at = which;
 			link = 0;
 			cp = ap;
@@ -3405,7 +3496,6 @@ RayMet ray_met(vec2 p, float nm) {
 			flat_lo = hit >= 0 ? hit + 1 : first;
 		} else if (phase == WALK_CHAIN) {
 			if (which >= 0) {
-				met = found;
 				at = which;
 				continue;
 			}
@@ -3420,15 +3510,15 @@ RayMet ray_met(vec2 p, float nm) {
 			bool bends = trace_bends(which);
 			if (bends) {
 				for (int j = 0; j < 4; j++) {
-					if (j >= found.g_met) {
+					if (j >= met_count(met)) {
 						break;
 					}
-					int b = int(found.g_body[j]);
-					bool solid = found.g_solid == b;
+					int b = met_body(met, j, which);
+					bool solid = met_solid(met, b);
 					h = route_mix(h, uint(b * 8 + 6));
-					h = route_mix(h, met_route(found, j));
+					h = route_mix(h, met_route(met, j));
 					if (r.count < 4) {
-						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, found.g_pass[j], solid ? 2.0 * found.g_chord[j] : found.g_chord[j]), where_best, found.g_absorbed[j]);
+						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j));
 						r.count = r.count + 1;
 					}
 				}
@@ -3443,9 +3533,9 @@ RayMet ray_met(vec2 p, float nm) {
 			left_k = which;
 			turn = turn + 1;
 			if (bends) {
-				lp = found.at;
-				lu = found.toward;
-				if (!found.left || found.solid) {
+				lp = met.at;
+				lu = met.toward;
+				if (!met.left || met.solid) {
 					break; // it ended in it
 				}
 			} else {

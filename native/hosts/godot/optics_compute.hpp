@@ -61,7 +61,9 @@ private:
 	// own rays; the beams' (Stage 29), over the rectangles of the bodies whose pixels are read by it; and, before
 	// that one, the corners' of those pixels (Stage 33)
 	// (and, Stage 42, a view's change: what the pixels show and hold carried from one view to another)
-	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, PASSES = 6 }; // (Stage 90: the meter and the exposure)
+	// (Stage 90: the meter and the exposure; Stage 114: the beams' and the corners' passes compiled with OPTICS_GROUPS, run
+	// only while a body stands in another)
+	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, PASSES = 8 };
 	struct Params {
 		int32_t frame, parity;
 		float budget, pixels;
@@ -99,6 +101,7 @@ private:
 	godot::RID exposure_; // (Stage 90) the display's exposure: e, as shown, a reshow flag, the target; the meter's 16 x 9 block sums
 	double last_frame_s_ = -1.0; // (Stage 90) when the last frame ran, for its seconds
 	float room_level_ = 1.0f;
+	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
 	godot::RID state_[4];
 	godot::RID shown_;
 	godot::Ref<godot::Texture2DRD> shown_texture_;
