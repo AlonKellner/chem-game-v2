@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## 0.115.0 (2026-11-29, Stage 115)
+## 0.115.0 (2026-11-29, Stage 115; signed off by the user: "LGTM, approved, merge and proceed")
 
 - §3, §13.1 (Stage 115, `docs/TDD_115_CLOCK.md`; the user's request, 2026-11-29: 600x truly, a ceiling of 1,000,000x or
   more; the first of three stages): **the clock**: the lab's time in ticks of 1/60 µs, each step adding its own length;

@@ -53,7 +53,13 @@ Fixed steps of 1/60 s make a speed compute-bound: 1,000,000x asks a million step
 | 115.2 | The core's clock: `World::ticks`, `Simulation::step_ticks` | done |
 | 115.3 | The lab by the clock: signals, loggers, detectors, moments, waits, the per-step processes; saves and digests as before | done |
 | 115.4 | The screen: the slider, a slowed step, the time shown, a hand at work | done |
-| 115.5 | Tests (`test_clock.cpp`), the goldens unchanged, `make gates`, the user's sign-off | |
+| 115.5 | Tests (`test_clock.cpp`, `test_thermal.cpp`'s clock), the goldens unchanged, `make gates` (passed, 2026-11-29: 1,179 entries, ASan+UBSan, the Godot suite, goldens unchanged, the step +0.1 % against main's), the user's sign-off ("LGTM, approved, merge and proceed") | done |
+
+## What was found on the way
+
+- **A conduction's factor was kept for any step's length**: `1 - exp(-G h / C)` cached by its conductance and capacity
+  alone, so a lab whose step changed went on with the old step's factor, and one loaded computed the new: their digests
+  parted (`clock.1`). Kept now for the length it was for (`test_thermal.cpp`).
 
 ## Open
 
