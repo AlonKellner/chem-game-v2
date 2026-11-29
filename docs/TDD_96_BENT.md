@@ -161,6 +161,29 @@ Revolution about a body's upright axis is assumed far beyond the meeting of a ra
   path's origin stands on the screen and the scale).
 - `scene_file.hpp` writes and reads it (a scene's size is asserted there).
 
+### The scene's side, in steps (96.3; agreed with the renderer's session, 2026-11-29)
+
+Stage 114 (on `origin/stage-114`, not yet on main) rewrites, in `optics_compose`, the complexes (`bends_in`,
+`box_of`, `overlaps`, the union-find, the order), the writing of `WITHIN_LIE` and `DEPTH_LIE`, and in the tags `root`,
+`group_rect`, `group_mirror`, `reaches`, `every` and `scene.groups`; in the reference `complex_word`, `in_complex`,
+`level_of`, `group_of`, `exact_group` and `exact_ray`; in `trace_group` one block at the loop's head and
+`Member::top`. This stage works beside those and touches of them only `overlaps` (a path body asks its
+footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
+
+1. **A tube's section is a body.** `OpticsTube { path, bore, wall, slugs }`, a slug `{ to (m along the path), what it
+   holds }`; `OpticsBody::tubing` with the stretch it shows (`tubing_from`, `tubing_to`). A branch of its own in
+   `optics_compose` (not the vessel's four hundred lines): its rectangle the section's box as seen, its scale the
+   room's, its glass's rows (the wall's index and absorption), its layer and depth as given.
+2. **Its shape in the shapes' buffer**: the patches as they are, each patch's piece in its spare number, the
+   pieces' table after them (`lie[1] = 2`: made from a path); `scene_file` writes and reads a tube.
+3. **The reference's `build`**: a member from the section's shape and its slugs at the wavelength; the truth's
+   picture of a scene with a tube (`optics_area_truth`), beside `chem_tool study bent`'s.
+4. **What lies in it**: each slug a band of the body's set, along the path (`BANDS_ROW`: its set, from and to, cm
+   along the path; a gas its set none), each band's rows made as a layer's are (one helper for both).
+5. **Tags and zones**: the shape tag from the path's stretch, bore and wall; the content tag from the interfaces;
+   the zone the rows of the stretch an interface moved over.
+6. **Rectangles and the grid** from `tube_footprints`; the cover test (`tube_over`) where a vessel's outline is asked.
+
 ## Phases
 
 | Phase | Topic | Status |
