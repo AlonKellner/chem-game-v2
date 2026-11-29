@@ -131,4 +131,6 @@ back to back, while the machine's load average stood at 20 to 60 from other sess
   allocation (`memset`, `memmove`), then the invariants' checks (the tests' build checks them; the game's does not).
   An empty test tube's equilibria seem solved again every step though nothing in it changes; the free lab's empty
   beakers and flask cost almost nothing. A stage of its own (the user's agreement, 2026-11-29): find why, keep a
-  settled cell settled, a test holding this bench's step under the budget.
+  settled cell settled, a test holding this bench's step under the budget. **Found in Stage 113** (`docs/TDD_113_CHECKED_STEP.md`): the
+  account above measured the tests' build, which checks every step; in the game the frame's first step is checked, and
+  that check (P1) cost the whole budget. Fixed there.
