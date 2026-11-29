@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## 0.92.0 (2026-11-28, Stage 83; not yet signed off)
+## 0.93.0 (2026-11-29, Stage 83, merged after Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §12.3 (Stage 83, `docs/TDD_83_NEXT_BODY.md`; the user's request at Stage 71, handed from chem-game-v2-8d's tubing plan
   by the user's approval): **a ray's next body**. A body has a depth of its own (`OpticsBody::depth`) and may stand in
@@ -16,6 +16,18 @@
   water, tubes crossing at depths and the freezing point's ice bath with both tubes in it (none of its pixels visibly
   off the truth's rays).
 - §20: each body's light gathered as one, the outer one first (a tube's glints in a coloured bath a little dark).
+## 0.92.0 (2026-11-28, Stage 92; signed off by the user: "Approved, merge and proceed")
+
+- §7, §9, §12 (Stage 92, `docs/TDD_92_METALS.md`; `docs/CURRICULUM.md`, step F's third part: experiments 46, 11 and
+  28): **the metals** copper, zinc, magnesium, iron and silver as solids and **hydrogen** (NBS's rows; Marrero and
+  Mason's diffusion in air); **displacement**, ten pairs, transport-controlled as measured (Sareyed-Dim, Strickland and
+  Lawson); **metals in acid**: magnesium transport-controlled (Roald), zinc and iron at measured corrosion rates
+  (Abdallah et al., Diki et al.); **bubbles stir**: a cell's gas rising through its liquid adds g u to its dissipation;
+  a solid a surface reaction makes comes as its own grains; **copper's hydroxo complexes** (MINTEQ v4) and black copper
+  oxide growing from Cu(OH)₄²⁻ in hot base (calibrated, Cudennec and Lecerf's route); copper nitrate.
+- §12: each metal's diffuse colour from its measured n + k by Fresnel, a deposit darker; metals' long-wave emissivity.
+- §13.7: the experiments `activity_series`, `copper_cycle` (from copper nitrate) and `hydrogen_volume` (molar volume
+  and R).
 
 ## 0.91.2 (2026-11-28, Stage 90, merged after Stages 91 and 89; signed off by the user: "It looks good, approved, merge and proceed")
 
