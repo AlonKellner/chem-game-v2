@@ -91,12 +91,22 @@ def save_state(b, s):
     os.replace(tmp, state_path(b))
 
 
+def attrs(cwd=ROOT):
+    """Where a merge reads its attributes: the branch's own .gitattributes when it has one, else main's (a branch from
+    before the drivers merging main for the first time); [] when neither has any."""
+    if git("cat-file", "-e", "HEAD:.gitattributes", cwd=cwd, check=False).returncode == 0:
+        return []
+    if git("cat-file", "-e", "main:.gitattributes", cwd=cwd, check=False).returncode == 0:
+        return ["--attr-source=main"]
+    return []
+
+
 def check(args):
     """What merging main in would leave, by git's merge-tree with the repository's drivers and main's attributes."""
     mark = os.path.join(cache_dir(), f"check_marks.{os.getpid()}")
     env = dict(os.environ, CHEM_GOLDEN_MARK=mark)
     behind = out("rev-list", "--count", "HEAD..main")
-    r = git("--attr-source=main", "merge-tree", "--write-tree", "--name-only", "--no-messages", "main", "HEAD",
+    r = git(*attrs(), "merge-tree", "--write-tree", "--name-only", "--no-messages", "main", "HEAD",
             check=False, env=env)
     lines = r.stdout.split("\n")
     conflicted = [l for l in lines[1:] if l.strip()] if r.returncode == 1 else []
@@ -145,7 +155,7 @@ def pre(args):
         landed = [m for m in re.findall(r"Merge Stage (\d+)", out("log", "--format=%s", "--merges", "--first-parent",
                                                                    f"{out('merge-base', 'HEAD', 'main')}..main"))]
         msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
-        r = git("--attr-source=main", "merge", "--no-ff", "--no-edit", "-m", msg, "main", cwd=scratch, check=False)
+        r = git(*attrs(scratch), "merge", "--no-ff", "--no-edit", "-m", msg, "main", cwd=scratch, check=False)
         if r.returncode != 0:
             files = out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
             git("merge", "--abort", cwd=scratch, check=False)
