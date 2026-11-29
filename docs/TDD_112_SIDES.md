@@ -21,6 +21,7 @@ The user's choices (2026-11-28):
 | 112.3 | The lab: views, walls, save and load, the digest, a bench set out split, the experiment `sides` | Done |
 | 112.4 | The drawing: each side's band table, the side picked in the vessel's frame in both tracers, O1, the signature | Done |
 | 112.5 | Docs, `make gates`; the user's sign-off | Gates passed |
+| 112.6 | A porous divider and the experiment `divider` (the user's request) | Done |
 
 ## 112.1 What there was
 
@@ -93,6 +94,34 @@ table and its offset to their ranges.
 Gate (`native/tests/game/test_sides_optics.cpp`): set out, the left L* 41 b* −62 (blue), the right L* 88 (clear); five
 seconds on, the right blue low and clear high; the pass's own colour the truth's on each side (O2).
 
+## 112.6 A porous divider (the user's request after the gates)
+
+The user, 2026-11-29: "I don't have an experiment where there's a horizontal gradient, so I don't really know what it
+would look like then, with both vertical and horizontal gradients at the same time." Chosen: a divider that holds the
+sides apart, lifted in its experiment; its slowing from a measured source.
+
+- **The core**: `CellMeta::Divider` (thickness, formation factor, conductivity) on every layer of a split vessel
+  (`World::set_divider`, `Simulation::set_divider`: held while it stands, held no more once lifted; L2 every layer's its
+  column's). While it stands no lock exchange and no stirring across; what is dissolved crosses at a path dx + L F
+  (its slab at D / F in series with the liquid), heat through dx / k + L / k_bed. The two surfaces still level: a
+  3 mm frit of 40 % porosity passes a millilitre a second under 2 mm of head (Darcy).
+- **The data** (`data/walls.json`'s `divider`; `docs/DATA_SOURCES.md`): formation factor 3.4 ± 0.2 and porosity 0.40,
+  Bolève et al. 2007's glass-bead packs as Thanh et al. 2019 give them (medium: a secondary source, a loose pack for a
+  sintered frit); its conductivity Zehner and Schlünder's bed of glass spheres in water; 3 mm thick, design.
+- **The lab**: `divider {vessel, on}` (on a mixed vessel it splits it in halves; off lifts it), the selected vessel's
+  button ("divider" / "lift divider", `divider:<id>`), a bench's `"sides": {..., "divider": true}`, the condition
+  `divided`; saved, loaded and digested with it.
+- **The experiment** `divider` (`data/benches/divider.json`, `data/tutorials/divider.json`): green nickel sulfate over
+  blue copper sulfate on the left, water on the right; the clock at 600x blurs the green into the blue beside the clear
+  water; at 1x, lifted, the blue runs under the water.
+
+Gates: `measured: a porous divider holds two solutions side by side...` (ten seconds behind it 0.0008 % of the copper
+across; the first step's crossing against next to no divider 1.394 times, the closed form's (dx + L F) / dx 1.394;
+lifted, the blue runs under the water); the series conductance and L2 on a layer's divider (`test_sides.cpp`); the bench
+behind it, lifted, set down a mixed beaker, saved and loaded (`test_sides_lab.cpp`); its picture, green over blue beside
+clear water, pass and truth alike (`test_sides_optics.cpp`); the experiment strict, as a person and free
+(`test_experiments.cpp`).
+
 ## 112.5 The gates
 
 `make gates` (through the gate queue): every gate passed, 1,968 s of wall; the sessions' goldens unchanged (a vessel
@@ -102,7 +131,8 @@ lists and the walls' two maps a vessel (a cache of a vessel's chains by the topo
 
 ## Open
 
-- The partition is no surface; a side is picked by the vessel's half-width at a share other than a half (exact for
+- The partition is no surface, and a divider is not drawn (a frit seen edge-on is a white line: scattering in a body is
+  its solids' or bubbles' rows, the body's own; a divider's strip in both tracers is a renderer change of its own); a side is picked by the vessel's half-width at a share other than a half (exact for
   halves, the one used).
 - A lock exchange compares the sides' mean densities: a stratified side with the other's mean runs no intrusion.
 - A tipped split vessel's sides at an upright one's levels; a pour's jet into a split vessel; a drain from both sides

@@ -365,7 +365,9 @@ void Simulation::configure_columns() {
 				if (hi > lo && ta.defined && tb.defined && holds(table, world_.snapshot_cell(l.cells[i]), Phase::Liquid) && holds(table, world_.snapshot_cell(r.cells[j]), Phase::Liquid)) {
 					const double whole = area_at(top, 0.5 * (lo + hi)), chord = split_chord(whole, l.share);
 					const double k = solvent_at(table, 0.5 * (ta.temperature + tb.temperature)).k;
-					g = chord > 0.0 ? k * (hi - lo) * chord / (whole / (2.0 * chord)) : 0.0;
+					const CellMeta::Divider &divider = world_.meta(l.cells[1]).divider; // (Stage 112: its slab in series)
+					const double across = whole / (2.0 * chord) / k + (divider.thickness > 0.0 && divider.conductivity > 0.0 ? divider.thickness / divider.conductivity : 0.0);
+					g = chord > 0.0 ? (hi - lo) * chord / across : 0.0;
 				}
 				if (world_.edges()[static_cast<size_t>(e.index)].conductance != g) {
 					world_.set_conductance(e, g);
@@ -1394,6 +1396,7 @@ void Simulation::link_sides(CellId top) {
 	const std::vector<CellId> left = columns_[sd->left].cells, right = columns_[sd->right].cells;
 	const double share = columns_[sd->left].share;
 	const bool held = world_.meta(left[1]).held;
+	const CellMeta::Divider divider = world_.meta(left[1]).divider;
 	const std::vector<int32_t> edge = sd->edge;
 	// each layer its column's share, side and hold (one grown under it since: its head's)
 	for (size_t i = 1; i < left.size(); ++i) {
@@ -1404,6 +1407,13 @@ void Simulation::link_sides(CellId top) {
 	for (size_t j = 1; j < right.size(); ++j) {
 		if (world_.meta(right[j]).share != 1.0 - share || world_.meta(right[j]).side != 1 || world_.meta(right[j]).held != held) {
 			world_.set_side(right[j], 1.0 - share, 1, held);
+		}
+	}
+	for (const std::vector<CellId> *side : { &left, &right }) {
+		for (size_t i = 1; i < side->size(); ++i) {
+			if (!(world_.meta((*side)[i]).divider == divider)) {
+				world_.set_divider((*side)[i], divider);
+			}
 		}
 	}
 	for (size_t i = 1; i < left.size(); ++i) {
@@ -1471,6 +1481,25 @@ Refusal Simulation::hold_sides(CellId top, bool held) {
 		return Refusal::BadValue;
 	}
 	world_.set_side(columns_[sd->left].cells[1], columns_[sd->left].share, 0, held);
+	link_sides(top); // (every layer as its head)
+	return Refusal::None;
+}
+
+Refusal Simulation::set_divider(CellId top, const CellMeta::Divider &divider) {
+	if (in_step_) {
+		return Refusal::MidStep;
+	}
+	find_columns();
+	const auto sd = std::find_if(sides_.begin(), sides_.end(), [&](const Sides &s) { return s.top == top; });
+	if (sd == sides_.end()) {
+		return Refusal::BadValue;
+	}
+	const CellId head = columns_[sd->left].cells[1];
+	const Refusal set = world_.set_divider(head, divider);
+	if (set != Refusal::None) {
+		return set;
+	}
+	world_.set_side(head, columns_[sd->left].share, 0, divider.thickness > 0.0); // (held while it stands; lifted, held no more)
 	link_sides(top); // (every layer as its head)
 	return Refusal::None;
 }
@@ -1562,6 +1591,8 @@ void Simulation::sideways() {
 		const CellMeta &top = world_.meta(sd.top);
 		const size_t nr = r.cells.size();
 		const bool joining = std::find(joining_.begin(), joining_.end(), sd.top) != joining_.end(); // (only sized)
+		const CellMeta::Divider &divider = world_.meta(l.cells[1]).divider; // (Stage 112: no liquid runs across it)
+		const bool parted = divider.thickness > 0.0;
 		const auto edge_of = [&](size_t i, size_t j) { return EdgeId{ sd.edge[i * nr + j] }; }; // the left's i, the right's j
 		const auto cell = [&](int k, size_t i) { return side[k]->cells[i]; };
 		const auto state = [&](int k, size_t i) -> const CellState & { return world_.snapshot_cell(cell(k, i)); };
@@ -1606,7 +1637,7 @@ void Simulation::sideways() {
 		// the lock exchange: the heavier side's liquid under the lighter's from its lowest layer, the lighter's over it
 		// from its topmost, each a new layer there unless it is alike the one it meets; no further than the two sides'
 		// mean densities come equal
-		if (!joining) {
+		if (!joining && !parted) {
 			const Summary a = summary(0), b = summary(1);
 			const double ra = a.v > 0.0 ? a.kg / a.v : 0.0, rb = b.v > 0.0 ? b.kg / b.v : 0.0, mean = 0.5 * (ra + rb), diff = std::fabs(ra - rb);
 			if (a.v > 0.0 && b.v > 0.0 && diff > OVERTURN_BELOW * mean) {
@@ -1639,7 +1670,7 @@ void Simulation::sideways() {
 		// stirred: its turbulence, u = (epsilon w)^(1/3) across the vessel's width w (Kolmogorov's), exchanges what
 		// faces across as far as the two are one
 		const Summary sa = summary(0), sb = summary(1);
-		const double stir = sa.kg + sb.kg > 0.0 && top.stirring > 0.0 ? cbrt(top.stirring / (sa.kg + sb.kg) * split_chord(area_at(top, 0.0), l.share)) : 0.0;
+		const double stir = !parted && sa.kg + sb.kg > 0.0 && top.stirring > 0.0 ? cbrt(top.stirring / (sa.kg + sb.kg) * split_chord(area_at(top, 0.0), l.share)) : 0.0;
 		for (size_t i = 1; i < l.cells.size() && !joining; ++i) {
 			if (!liquid(0, i)) {
 				continue;
@@ -1665,7 +1696,9 @@ void Simulation::sideways() {
 					across(1, j, i, to_left);
 				}
 				std::vector<SpeciesAmount> to_right, to_left;
-				diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt,
+				// (a divider's slab in series: its thickness at D over its formation factor, a path that much longer)
+				diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord) + divider.thickness * divider.formation, (hi - lo) * chord,
+						0.5 * (kelvin(0, i) + kelvin(1, j)), dt,
 						flux, scaled, d_of, to_right, to_left);
 				across(0, i, j, to_right);
 				across(1, j, i, to_left);

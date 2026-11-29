@@ -200,6 +200,13 @@ World::Builder &World::Builder::set_side(CellId layer, double share, uint8_t sid
 	return *this;
 }
 
+World::Builder &World::Builder::set_divider(CellId layer, const CellMeta::Divider &divider) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && divider.thickness >= 0.0 && divider.formation >= 1.0 && divider.conductivity >= 0.0) {
+		meta_[static_cast<size_t>(layer.index)].divider = divider;
+	}
+	return *this;
+}
+
 EdgeId World::Builder::add_side_edge(CellId a, CellId b) {
 	Edge e{ a, b, static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid)), true, 0.0 };
 	e.side = true;
@@ -1007,6 +1014,19 @@ Refusal World::set_side(CellId layer, double share, uint8_t side, bool held) {
 	return Refusal::None;
 }
 
+Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
+	if (!known(layer)) {
+		return Refusal::UnknownCell;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
+	if (!m.layer || !(divider.thickness >= 0.0) || !(divider.formation >= 1.0) || !(divider.conductivity >= 0.0) || (divider.thickness > 0.0 && !(m.share > 0.0))) {
+		return Refusal::BadValue;
+	}
+	m.divider = divider;
+	touch(static_cast<size_t>(layer.index));
+	return Refusal::None;
+}
+
 Refusal World::unsplit(CellId head) {
 	if (!known(head) || !meta_[static_cast<size_t>(head.index)].layer) {
 		return Refusal::UnknownCell;
@@ -1041,6 +1061,7 @@ Refusal World::unsplit(CellId head) {
 			meta_[c].share = 0.0;
 			meta_[c].side = 0;
 			meta_[c].held = false;
+			meta_[c].divider = CellMeta::Divider{};
 			touch(c);
 		}
 	}

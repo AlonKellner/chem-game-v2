@@ -188,6 +188,15 @@ struct CellMeta {
 	double share = 0.0;
 	uint8_t side = 0;
 	bool held = false; // its sides held apart (whoever split it holds them: Stage 110's electrodes), else one again once alike
+	// (Stage 112) a porous divider between its sides (thickness 0: none): no liquid runs across it (no lock exchange, no
+	// stirring across), what is dissolved crosses its slab at D / formation, heat at its conductivity, each in series
+	// with the liquid on either side
+	struct Divider {
+		double thickness = 0.0; // m
+		double formation = 1.0; // its formation factor: a solution's conductivity over its own saturated with it
+		double conductivity = 0.0; // W/m K, saturated
+		bool operator==(const Divider &) const = default;
+	} divider;
 	bool operator==(const CellMeta &) const = default;
 };
 
@@ -320,6 +329,7 @@ public:
 		// (Stage 112) a layer on a side of a split vessel (CellMeta::share, side, held), and a side edge between two
 		// layers beside each other (any missing between a split vessel's sides are added as its first step starts)
 		Builder &set_side(CellId layer, double share, uint8_t side, bool held = false);
+		Builder &set_divider(CellId layer, const CellMeta::Divider &divider);
 		EdgeId add_side_edge(CellId a, CellId b);
 		Builder &set_column(CellId top, double area, double whole = 0.0); // whole: the vessel's volume (0: its own now)
 		// (Stage 88) a sealed vessel's layer as it stood (a save's): its pressure over the room's and what it had taken
@@ -452,6 +462,7 @@ public:
 	// (Stage 112) a side's column closed off its vessel once it is empty: the edge from `head` (the layer under the
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
+	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the
 	// world); matter and energy brought into an empty cell from outside, its state whole (the ledger counts it:

@@ -25,6 +25,7 @@ struct Data {
 	int least = 4, most = 24;
 	std::vector<std::pair<double, Air>> air; // by kelvin
 	std::vector<std::pair<std::string, std::vector<std::pair<double, double>>>> emittance; // by wall, by kelvin
+	Divider divider;
 };
 
 const Data &data() {
@@ -38,6 +39,8 @@ const Data &data() {
 		for (const nlohmann::json &row : j.at("air")) {
 			d.air.emplace_back(row.at("kelvin").get<double>(), Air{ row.at("k").get<double>(), row.at("nu").get<double>(), row.at("alpha").get<double>(), row.at("pr").get<double>() });
 		}
+		const nlohmann::json &dv = j.at("divider");
+		d.divider = Divider{ dv.at("thickness_mm").get<double>() * 1e-3, dv.at("porosity").get<double>(), dv.at("formation_factor").get<double>() };
 		for (const auto &[wall, rows] : j.at("emittance").items()) {
 			std::vector<std::pair<double, double>> table;
 			for (const nlohmann::json &row : rows) {
@@ -68,6 +71,10 @@ Integrals integrate(const glass::Vessel &v, double from, double to) {
 }
 
 } // namespace
+
+const Divider &divider() {
+	return data().divider;
+}
 
 std::vector<Ring> rings_of(const glass::Vessel &v) {
 	const Data &d = data();

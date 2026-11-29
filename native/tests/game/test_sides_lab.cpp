@@ -104,3 +104,37 @@ TEST_CASE("sides: a burner under a split vessel heats both sides' floors (Stage 
 	CHECK(v.layers.back().celsius > 21.0);
 	CHECK(v.layers_right.back().celsius > 21.0);
 }
+
+TEST_CASE("sides: a divider holds the bench's green over blue beside water; the command lifts it and the blue runs under the water; set in again it splits a mixed beaker (Stage 112)") {
+	auto l = open(read("data/benches/divider.json"));
+	l->set_checking(true);
+	lab::ItemView v = item(*l, "beaker");
+	CHECK(v.divider_mm == doctest::Approx(3.0));
+	std::string why;
+	REQUIRE_MESSAGE(l->advance(60 * 30, why), why);
+	v = item(*l, "beaker");
+	// half a minute behind it: what diffuses through it alone, D A dc / (its slab at D / 3.4 and the liquid either side),
+	// some 2e-6 mol of the 0.084
+	MESSAGE("half a minute behind the divider: " << copper(v.layers_right) << " mol of the copper across");
+	CHECK(copper(v.layers_right) < 1e-5);
+	CHECK(v.layers.size() >= 3); // the green over the blue (and the film over them)
+	ok(*l, R"({"do": "divider", "vessel": "beaker", "on": false})");
+	ok(*l, R"({"do": "wait", "seconds": 5})");
+	v = item(*l, "beaker");
+	CHECK(v.divider_mm == 0.0);
+	const double across = v.split > 0.0 ? copper(v.layers_right) : 0.0;
+	MESSAGE("lifted, five seconds on: " << across << " mol of the copper on the right" << std::string(v.split > 0.0 ? "" : " (one column)"));
+	CHECK((v.split == 0.0 || across > 0.02));
+	std::string refused;
+	CHECK_FALSE(l->command(R"({"do": "divider", "vessel": "beaker", "on": false})", refused));
+	// set down a beaker of one liquid: two halves held apart
+	auto mixed = open(read("data/benches/sides.json"));
+	ok(*mixed, R"({"do": "divider", "vessel": "layered", "on": true})");
+	ok(*mixed, R"({"do": "wait", "seconds": 2})");
+	CHECK(item(*mixed, "layered").split == doctest::Approx(0.5));
+	CHECK(item(*mixed, "layered").divider_mm > 0.0);
+	auto saved = lab::Lab::load(mixed->save(), why);
+	REQUIRE_MESSAGE(saved != nullptr, why);
+	CHECK(saved->digest() == mixed->digest());
+	CHECK(item(*saved, "layered").divider_mm > 0.0);
+}

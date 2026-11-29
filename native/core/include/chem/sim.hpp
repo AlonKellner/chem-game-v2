@@ -131,6 +131,8 @@ public:
 	// vessel is split.
 	Refusal split_vessel(CellId top, double share, bool held = false);
 	Refusal hold_sides(CellId top, bool held); // (held: one again only when asked, else once its sides are alike)
+	// a porous divider set between its sides (they are held apart while it stands), or lifted (thickness 0: held no more)
+	Refusal set_divider(CellId top, const CellMeta::Divider &divider);
 	Refusal join_vessel(CellId top);
 	bool is_split(CellId top);
 

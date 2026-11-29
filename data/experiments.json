@@ -374,6 +374,13 @@
 			"tutorial": null
 		},
 		{
+			"id": "divider",
+			"title": "Two liquids behind a divider",
+			"summary": "Gradients across and down at once: green over blue on one side of a porous divider, water on the other. The green and the blue blur into each other while the water stays clear; lift the divider and the blue runs under the water within seconds.",
+			"bench": "benches/divider.json",
+			"tutorial": "tutorials/divider.json"
+		},
+		{
 			"id": "prism",
 			"title": "Light through a prism and a grating",
 			"summary": "Optics alone: a slit of white light in a dark room, seen through a prism of flint glass that spreads it into its spectrum, and a grating that shows its orders. Drag them; the wheel turns the prism.",

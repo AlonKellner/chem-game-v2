@@ -142,6 +142,7 @@ struct ItemView {
 	// cross-section (0: one column); `layers` then its left's and `layers_right` its right's, each from its top's
 	// surface film (over both) down
 	double split = 0.0;
+	double divider_mm = 0.0; // a porous divider between them, its thickness (0: none)
 	std::vector<LayerView> layers_right;
 	// its wall's temperatures (Stage 53), °C: its floor first, then its rings up to its brim; empty for a vessel whose
 	// wall is in its own cell (one made as no glassware)

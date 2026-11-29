@@ -90,3 +90,23 @@ TEST_CASE("sides: on the screen a split vessel is its two columns, the blue on i
 		CHECK(p.o2(-0.2, 0.85) == "");
 	}
 }
+
+TEST_CASE("sides: on the screen the divider bench shows both gradients at once: green over blue on the left, the water clear on the right, the pass's own the truth's (Stage 112)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/divider.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->frame(0.0);
+	const lab::OpticsScene &scene = ui->optics();
+	REQUIRE(lab::check_O1(scene) == "");
+	const Picture p = picture(scene, "beaker");
+	const lab::CieLab green = p.at(-0.2, 0.8), blue = p.at(-0.2, 0.2), clear = p.at(0.2, 0.5);
+	MESSAGE("the left high L* " << green.l << " a* " << green.a << " b* " << green.b << "; low L* " << blue.l << " a* " << blue.a << " b* " << blue.b << "; the right L* " << clear.l << " a* " << clear.a
+								<< " b* " << clear.b);
+	CHECK(green.a < -3.0); // green
+	CHECK(blue.b < -10.0); // blue
+	CHECK(green.b > blue.b + 5.0);
+	CHECK(clear.l > std::max(green.l, blue.l) + 5.0); // the water, clear
+	for (const auto [across, up] : { std::pair{ -0.2, 0.8 }, std::pair{ -0.2, 0.2 }, std::pair{ 0.2, 0.5 } }) {
+		CHECK(p.o2(across, up) == "");
+	}
+}

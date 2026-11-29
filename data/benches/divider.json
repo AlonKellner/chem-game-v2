@@ -1,0 +1,55 @@
+{
+	"format": "chem-bench/2",
+	"note": "Behind a divider (GAME_SPEC §6, §13.7, Stage 112; the user's request, 2026-11-29: to see a horizontal and a vertical gradient at once): a 250 mL beaker with a porous glass divider down its middle (data/walls.json: 3 mm of sintered glass beads, formation factor 3.4). Its left holds green nickel sulfate solution (0.8 mol/kg, 1.12 g/cm3) over blue copper sulfate solution (1.4 mol/kg, 1.22 g/cm3), 60 g of water in each; its right 120 g of water. While the divider stands no liquid runs across it: the green and the blue blur into each other over hours, beside the clear water, what is dissolved crossing the divider far more slowly still. Lifted, the blue runs under the water and the water over the green within seconds: one layered beaker.",
+	"grid": [
+		28,
+		15
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "beaker",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "beaker",
+			"wall_g": 80,
+			"at": [
+				13,
+				7
+			],
+			"sides": {
+				"share": 0.5,
+				"divider": true,
+				"left": [
+					{
+						"water": {
+							"g": 60.0
+						},
+						"nickel_sulfate_aq": {
+							"mol": 0.048
+						}
+					},
+					{
+						"water": {
+							"g": 60.0
+						},
+						"copper_sulfate_aq": {
+							"mol": 0.084
+						}
+					}
+				],
+				"right": [
+					{
+						"water": {
+							"g": 120.0
+						}
+					}
+				]
+			}
+		}
+	]
+}

@@ -8,6 +8,11 @@
   unless held; the top's surface film over both; along side edges between every two of their layers: one level, a
   **lock exchange** (Rotunno, Klemp, Bryan and Muraki 2011's constant state, 0.4746 √(g′H) at half the depth), a
   stirred vessel's turbulence, Fick's and Nernst and Planck's law and conduction across their overlap.
+- §6 (the user's request, 2026-11-29, to see a gradient across and one down at once): **a porous divider** between a
+  split vessel's sides, holding them apart, what is dissolved crossing its slab at D over its formation factor (3.4,
+  Bolève et al. 2007's glass-bead packs), heat at its bed's conductivity; the lab's `divider` command and button, a
+  bench's `divider`, a tutorial's `divided`; the experiment `divider` (green over blue beside water; lifted, the blue
+  runs under the water).
 - §18: L1 over each side; **L2**, a split vessel's sides.
 - §12: each side's bands, picked in the vessel's frame in the pass and the truth; O1 over the right's table.
 - §13: a vessel's view `split` and `layers_right`; the walls by side; saved, loaded and digested only when present;

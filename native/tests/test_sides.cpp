@@ -484,3 +484,84 @@ TEST_CASE("sides: a syringe on a tube from a split beaker's foot draws what stan
 }
 
 
+
+namespace {
+
+// copper sulfate on the left of a split beaker, water on its right as much as stands at the same level, a divider
+// between them (its slab: `thickness`)
+Bench divided(double thickness, double formation = 3.4) {
+	const auto fill = [](double right_g) {
+		return [right_g](World::Builder &w, Bench &x) {
+			water(w, x.left[0], 50.0, 293.15);
+			w.set_amount(x.left[0], builtin::copper_sulfate_aq, amount_of(0.075));
+			water(w, x.right[0], right_g, 293.15);
+		};
+	};
+	const Bench probe = split_beaker(0.5, fill(50.0));
+	Bench b = split_beaker(0.5, fill(50.0 * liquid_m3(probe, probe.left[0]) / liquid_m3(probe, probe.right[0])));
+	REQUIRE(b.sim->set_divider(b.top, CellMeta::Divider{ thickness, formation, 0.8 }) == Refusal::None);
+	return b;
+}
+
+double side_copper(const Bench &b, size_t side) {
+	double out = 0.0;
+	const auto cols = columns(b);
+	for (const CellId c : cols[side]) {
+		out += copper(b, c);
+	}
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("measured: a porous divider holds two solutions side by side, what is dissolved crossing its slab at D over its formation factor, 3.4 as Boleve et al. measured glass beads' (Stage 112)") {
+	// with a divider, no liquid runs across: the copper sulfate stands beside the water
+	Bench b = divided(3e-3);
+	run(b, 60 * 10);
+	CHECK(b.sim->is_split(b.top));
+	const double crossed = side_copper(b, 1), total = side_copper(b, 0) + crossed;
+	MESSAGE("ten seconds behind a 3 mm divider: " << crossed / total * 100.0 << " % of the copper across");
+	CHECK(crossed / total < 1e-3);
+	// what crosses in a step: a 3 mm slab at D / 3.4 in series with the half-widths' distance in the liquid, against a
+	// divider of next to no thickness (the same liquids, nothing running across)
+	Bench thin = divided(1e-9), slab = divided(3e-3);
+	run(thin, 1);
+	run(slab, 1);
+	const double dx = AREA / (2.0 * 2.0 * RADIUS); // half the cross-section over the partition's length
+	const double expected = (dx + 3e-3 * 3.4) / dx;
+	MESSAGE("the first step's copper across: " << side_copper(thin, 1) << " mol with next to no divider, " << side_copper(slab, 1) << " with 3 mm; ratio " << side_copper(thin, 1) / side_copper(slab, 1)
+										   << " against " << expected);
+	CHECK(side_copper(thin, 1) / side_copper(slab, 1) == doctest::Approx(expected).epsilon(0.02));
+	// lifted, the blue runs under the water
+	REQUIRE(b.sim->set_divider(b.top, CellMeta::Divider{}) == Refusal::None);
+	run(b, 60 * 3);
+	CHECK(side_copper(b, 1) / total > 0.3);
+}
+
+TEST_CASE("sides: a divider's slab conducts heat in series with the liquid on either side; L2 fires on a layer whose divider is not its column's (Stage 112)") {
+	Bench b = split_beaker(0.5, [](World::Builder &w, Bench &x) {
+		water(w, x.left[0], 50.0, 303.15);
+		water(w, x.right[0], 50.0, 293.15);
+	});
+	REQUIRE(b.sim->set_divider(b.top, CellMeta::Divider{ 3e-3, 3.4, 0.8 }) == Refusal::None);
+	const double hl = liquid_m3(b, b.left[0]) / (0.5 * AREA), hr = liquid_m3(b, b.right[0]) / (0.5 * AREA);
+	const double k = solvent_at(builtin_species(), 0.5 * (303.15 + 293.15)).k;
+	const double dx = AREA / (2.0 * 2.0 * RADIUS);
+	const double expected = std::min(hl, hr) * 2.0 * RADIUS / (dx / k + 3e-3 / 0.8);
+	const StepTrace good = b.sim->step();
+	double g = -1.0;
+	for (const Edge &e : b.sim->world().edges()) {
+		if (e.open && e.side && ((e.a == b.left[0] && e.b == b.right[0]) || (e.a == b.right[0] && e.b == b.left[0]))) {
+			g = e.conductance;
+		}
+	}
+	CHECK(g == doctest::Approx(expected).epsilon(1e-9));
+	REQUIRE(check_L2(builtin_species(), good).empty());
+	StepTrace other = good;
+	other.meta[static_cast<size_t>(b.right[2].index)].divider.thickness = 1e-3;
+	CHECK_FALSE(check_L2(builtin_species(), other).empty());
+	run(b, 60);
+	CHECK(b.sim->is_split(b.top)); // (held while it stands, though water is beside water)
+	Bench unsplit = beaker([](World::Builder &w, Bench &x) { water(w, x.top, 50.0, 293.15); });
+	CHECK(unsplit.sim->set_divider(unsplit.top, CellMeta::Divider{ 3e-3, 3.4, 0.8 }) == Refusal::BadValue);
+}

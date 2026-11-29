@@ -1,0 +1,38 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "A look at gradients across and down at once (GAME_SPEC §6, §13.7, Stage 112) on data/benches/divider.json: a porous divider holds green over blue beside water; lifted, the difference across becomes one down.",
+	"title": "Two liquids behind a divider",
+	"bench": "../benches/divider.json",
+	"steps": [
+		{
+			"part": "Divided",
+			"title": "The beaker",
+			"text": "Click the beaker. Its left holds green nickel sulfate over blue copper sulfate, its right water, and a porous glass divider stands down its middle.",
+			"why": "A gradient down the left (green over denser blue) and one across (the solutions beside the water). The divider lets no liquid through, only what diffuses through its pores, slowly.",
+			"checks": [{"text": "the beaker selected", "when": {"selected": "beaker"}}],
+			"play": [{"click": "item:beaker"}]
+		},
+		{
+			"title": "Both at once",
+			"text": "Click \"600x\" at the top and watch for a while: the boundary between the green and the blue blurs as each diffuses into the other, while the water beside them stays clear.",
+			"why": "Down the left, what is dissolved crosses a millimetre in about twenty minutes; across the divider it must cross three millimetres of glass beads at a third of its speed, and three centimetres of liquid besides.",
+			"checks": [{"text": "time runs at least 60 times faster", "when": {"speed_at_least": 60}}],
+			"play": [{"click": "speed:600"}]
+		},
+		{
+			"title": "Slow down",
+			"text": "Click \"1x\" to watch at the lab's own pace.",
+			"checks": [{"text": "time at its own pace", "when": {"not": {"speed_at_least": 2}}}],
+			"play": [{"click": "speed:1"}]
+		},
+		{
+			"part": "Lifted",
+			"title": "Lift the divider",
+			"text": "Click the beaker and click \"lift divider\". Watch the blue run under the water and the water over the green.",
+			"why": "With nothing holding them apart, the denser side's liquid runs under the lighter's at a lock exchange's pace, half the depth at about 0.47 sqrt(g' H): a few centimetres a second here. The difference across turns into one down.",
+			"checks": [{"text": "the divider lifted", "when": {"item": "beaker", "divided": false}}],
+			"play": [{"click": "item:beaker"}, {"click": "divider:beaker"}]
+		}
+	],
+	"results": []
+}

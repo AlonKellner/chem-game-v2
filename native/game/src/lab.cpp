@@ -47,6 +47,14 @@ constexpr double ROOM_CO2_PPM = 420.0;
 
 namespace {
 
+// (Stage 112, GAME_SPEC §6, Side by side) a porous divider (data/walls.json): its slab's thickness and formation factor,
+// its conductivity Zehner and Schlünder's bed of glass spheres at its porosity in water at a temperature
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
+	const walls::Divider &d = walls::divider();
+	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
+		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
+}
+
 // (Stage 68) Lab::stamp's: one count for the process
 uint64_t next_stamp() {
 	static std::atomic<uint64_t> last{ 0 };
@@ -4458,6 +4466,7 @@ struct Lab::Impl {
 		};
 		const std::vector<std::vector<CellId>> chains = chains_of(x);
 		v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
+		v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
 		v.layers.push_back(one(x.cell));
 		if (v.split > 0.0) {
 			v.layers_right.push_back(v.layers.back()); // (its surface film, over both sides)
@@ -4859,7 +4868,11 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 						for (size_t k = 0; k < sides.at(name).size(); ++k) {
 							const CellId layer = b.add_layer_cell(item.id + "." + name + std::to_string(k + 1));
 							b.add_column_edge(layer, over);
-							b.set_side(layer, side == 0 ? share : 1.0 - share, static_cast<uint8_t>(side), sides.value("held", false));
+							const bool divided = sides.value("divider", false); // (a porous divider between them: held apart)
+							b.set_side(layer, side == 0 ? share : 1.0 - share, static_cast<uint8_t>(side), sides.value("held", false) || divided);
+							if (divided) {
+								b.set_divider(layer, porous_divider(table, room_kelvin));
+							}
 							built.push_back(layer);
 							(side == 0 ? sided_left : sided_right).push_back(layer);
 							over = layer;
@@ -6472,6 +6485,32 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		world().set_mixing(items[static_cast<size_t>(at)].cell, on ? STIRRED : 1.0);
 		items[static_cast<size_t>(at)].stirred = on;
 		record(items[static_cast<size_t>(at)].id, "stir", on ? 1.0 : 0.0, "player");
+		return true;
+	}
+	if (what == "divider") {
+		// (Stage 112) a porous divider set down a vessel's middle, its two sides held apart; or lifted, they run together
+		int at = -1;
+		if (!item(c, "vessel", Kind::Vessel, at, why)) {
+			return false;
+		}
+		Item &v = items[static_cast<size_t>(at)];
+		const bool on = c.value("on", true);
+		if (!on_bench(v, why) || !boundary(why)) {
+			return false;
+		}
+		const bool split = split_share(v) > 0.0;
+		const bool standing = split && !chains_of(v).empty() && world().meta(chains_of(v).front().front()).divider.thickness > 0.0;
+		if (on == standing) {
+			why = "\"" + v.id + (on ? "\" has a divider already" : "\" has no divider");
+			return false;
+		}
+		if (on && !split && (glass::find(v.glassware, v.nominal_ml) == nullptr || sim->split_vessel(v.cell, 0.5, true) != Refusal::None)) {
+			why = "\"" + v.id + "\" takes no divider (a sealed vessel, or one of no standard shape)";
+			return false;
+		}
+		const Refusal set = sim->set_divider(v.cell, on ? porous_divider(table(), world().meta(room).reservoir_temperature) : chem::CellMeta::Divider{});
+		CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		mid_step = true; // (moved before the step, as a split divides each layer)
 		return true;
 	}
 	if (what == "hold" || what == "invert") {
@@ -8178,6 +8217,11 @@ std::string Lab::digest() const {
 		if (meta.share > 0.0) {
 			hash.update_u64(0x7369646500000000u | static_cast<uint64_t>(c) | (static_cast<uint64_t>(meta.side) << 24) | (meta.held ? 1ull << 28 : 0ull));
 			hash.update_double(meta.share);
+			if (meta.divider.thickness > 0.0) {
+				hash.update_double(meta.divider.thickness);
+				hash.update_double(meta.divider.formation);
+				hash.update_double(meta.divider.conductivity);
+			}
 		}
 	}
 	for (size_t i = 0; i < world.edges().size(); ++i) {
@@ -8386,8 +8430,11 @@ json Lab::Impl::save() const {
 		cell["mixing"] = bits(meta.mixing);
 		if (meta.layer) { // (Stage 47)
 			cell["layer"] = true;
-			if (meta.share > 0.0) { // (Stage 112) a side of a split vessel: its share, its side, its hold
+			if (meta.share > 0.0) { // (Stage 112) a side of a split vessel: its share, its side, its hold; its divider
 				cell["side"] = { bits(meta.share), meta.side, meta.held };
+				if (meta.divider.thickness > 0.0) {
+					cell["divider"] = { bits(meta.divider.thickness), bits(meta.divider.formation), bits(meta.divider.conductivity) };
+				}
 			}
 			if (meta.pressed && (meta.over != 0.0 || meta.volume != 0.0 || meta.cushion != 0.0)) { // (Stage 88) at its sealed vessel's pressure, against its cushion
 				cell["over"] = { bits(meta.over), bits(meta.cushion) };
@@ -8663,6 +8710,15 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 					return nullptr;
 				}
 				b.set_side(id, share, static_cast<uint8_t>(side.at(1).get<int>() & 1), side.at(2).get<bool>());
+				if (cell.contains("divider")) {
+					chem::CellMeta::Divider d;
+					const json &dv = cell.at("divider");
+					if (!dv.is_array() || dv.size() != 3 || !from_bits(dv.at(0), d.thickness) || !from_bits(dv.at(1), d.formation) || !from_bits(dv.at(2), d.conductivity)) {
+						why = "the save holds a divider that is none";
+						return nullptr;
+					}
+					b.set_divider(id, d);
+				}
 			}
 			if (cell.contains("column")) { // a column's top (Stage 47)
 				double whole = 0.0, area = 0.0;

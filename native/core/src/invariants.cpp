@@ -1061,7 +1061,8 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 				const CellMeta &m = trace.meta[static_cast<size_t>(at)];
 				top_of[static_cast<size_t>(at)] = static_cast<int32_t>(top);
 				side_of[static_cast<size_t>(at)] = static_cast<int32_t>(k);
-				if (m.share != head.share || m.side != head.side || m.held != head.held || (split ? !(m.share > 0.0) : m.share != 0.0)) {
+				if (m.share != head.share || m.side != head.side || m.held != head.held || !(m.divider == head.divider) || (split ? !(m.share > 0.0) : m.share != 0.0) ||
+						(!split && m.divider.thickness != 0.0)) {
 					out.push_back(text("L2: step %lld: layer %lld of column %lld stands on another side, or another share, than its column's head", static_cast<long long>(trace.step),
 							static_cast<long long>(at), static_cast<long long>(top)));
 					break;
