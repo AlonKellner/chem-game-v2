@@ -52,10 +52,26 @@ See `docs/WORKFLOW.md`, "One gate at a time", "Merging main" and "Landing".
 | 5 | `make land-check`, `pre-land`, `land` (`tools/land.py`); the fast tier (`GATE_FAST_S`) | done, to be measured on a real land |
 | 6 | Main's verification (`tools/verify_main.py`, its rule self-tested, ctest `verify_main_rule`) | done |
 | 7 | The queue: a run in the tail of the one ahead, queued runs niced, each entry's quietest recent run | done |
-| 8 | The digest by held species, results beside each record, the automatic re-record after a merge | next (one re-record shared with Stage 117's) |
-| 9 | The impact-keyed cache (a coverage tree, each entry's reached files) | to do |
+| 8 | The digest by held species (re-recorded once, the user's approval: every step and every measured result as before, the digests alone moved), results beside each record, the automatic re-record after a merge | done |
+| 9 | The impact-keyed cache: the coverage tree, each entry's reached sources and read files, keys by them; ctest `impact_keys` | done; the first map 21 min for 1,154 entries |
 | 10 | The long poles shortened and split; the commit tier's budget | to do |
-| 11 | `make play-ready`'s stamp, one release tree; `make worktree`, `tools/worktrees.py prune` | to do |
+| 11 | `make play-ready`'s stamp (`make run` at once while it holds); `tools/worktrees.py` (47 merged worktrees pruned with the user's yes, 79 GB) | done; one release tree to measure |
+
+## Measured
+
+- The drivers on the last 30 stages' merges (every merge of main into a branch that changed a data table on both
+  sides, replayed by `git merge-file` and by the driver): 51 merges, the driver's content the hand resolution's in
+  all 51; git's line merge left markers in 16 of them, which the driver merged; where git's merged cleanly (35), the
+  driver's text was git's own byte for byte.
+- The first merge of main on this stage's branch (Stage 115): CHANGELOG.md by the union, no hand work.
+- The impact map (2026-11-29, 1,154 entries mapped): the entries that reach `ui.cpp` 284, `lab.cpp` 448,
+  `optics_scene.cpp` 187, `notebook.cpp` 134, `calculator.cpp` 16; the core's sources 560 to 710; the embedded
+  tables 862 (every entry's key holds the generated sources, so a table's change reruns all). A median entry
+  reaches 17 sources; 356 entries read a bench or a tutorial (`data/benches/lab.json` 97).
+- The digest by held species: demo and pressure on the merged code, every command's step and every measured result
+  identical (38 and 17 lines), checked before and unchecked after (D1); the digests alone moved (26, 18).
+- A commit gate that reran every lab entry (the test files changed): 809 s wall, of which `chem_tests.sides.3`
+  alone 802 s: the long pole (phase 10).
 
 ## Open
 

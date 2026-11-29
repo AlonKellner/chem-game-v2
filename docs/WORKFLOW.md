@@ -15,8 +15,8 @@ The first `make native` compiles godot-cpp (about 1100 files) with 4 jobs; later
 | Command | When | What |
 |---|---|---|
 | `make check` | while working | `make core`, then ctest (`AREA=core\|lab`, or `TC=<doctest filter>`) |
-| `make gate` | before every commit | core, ctest, the extension, the Godot host's suite, goldens unchanged; through the result cache |
-| `make gates` | before a merge or a stage close | the same, its cache taking only what passed at a merge gate, and ctest under ASan+UBSan side by side with it from the start: of the sanitizers', the entries of 30 s or less in the release tree and 20 s or less under them; the truth's heaviest comparisons every third sample (`LAB_SPARSE=3`) |
+| `make gate` | before every commit | core, ctest's fast tier (Stage 118: no entry whose quietest recent run took over 10 s, `GATE_FAST_S`; `GATE_FAST_S=0` every entry), the extension, the Godot host's suite, goldens unchanged; through the result cache |
+| `make gates` | a stage's close (Stage 118: a land passes the fast tier, `make land`; main's verification runs every entry after) | the same, its cache taking only what passed at a merge gate, and ctest under ASan+UBSan side by side with it from the start: of the sanitizers', the entries of 30 s or less in the release tree and 20 s or less under them; the truth's heaviest comparisons every third sample (`LAB_SPARSE=3`) |
 | `make gates-full` | before a release, and when a change touches what only the long plays reach (Stage 68) | the merge gate with every sample (`LAB_SPARSE=1`) and every entry under the sanitizers |
 
 `SKIP_GODOT=1 make gate` runs every engine-free gate. Every gate runs even after a failure; the
@@ -132,6 +132,19 @@ always run. `make gate-clear-cache` empties it.
   hashes a binary by its sections' names and contents (its code and data; not its header nor its link-edit
   data, where those paths, its UUID and its signature are). So two worktrees on one commit share their results,
   and main after a merge whose tree is the branch's runs only what the branch did not.
+- **An entry by what it reached** (Stage 118, `tools/impact.py`): a binary changes with any change to the code, so
+  by its binary a game change ran about 740 entries and an edit to `data/` all of them. The coverage tree
+  (`native/build-cov`, `make cov-build`: clang's source-based coverage, each entry by `tools/cov_launcher.sh` with a
+  profile of its own and a log of the files it opened, `tests/support/trace_reads.c`) maps each entry's reach:
+  the sources with a line it ran and the repository's files it read (`make impact-map`; the map
+  `~/Library/Caches/chem-game-v2/impact.json`, every worktree's). Its key then hashes, for each source it reached,
+  that source and every header its object was compiled from (the gated tree's `ninja -t deps`) and its compile
+  command; every generated source (the embedded tables are read as data); each file it read; the compiler; its
+  arguments and environment. An edit to a source or a file no entry reached reruns none; after a merge of main,
+  what reruns is what reached a file both sides changed. An entry whose test file changed since it was mapped (an
+  entry is its case's place in the file), or with no map, is keyed by its binary as before. Main's verification
+  maps everything again after its full run; `GATE_IMPACT=0`: by binary only. ctest `impact_keys`
+  (`tools/test_impact.py`) holds the key to moving exactly when something reached moved.
 
 ## The shared build cache
 
@@ -302,3 +315,13 @@ while a file under `bench/` differs from the index.
 Any change to the physics, the data or a session's script changes its record. Re-recording is a
 behaviour change: show what changed in the measured results (`make demo`) and why, get the user's
 approval, then `make sessions APPROVED=1` and commit the record with the change.
+
+- (Stage 118) **The state is digested by what each cell holds**: each species a cell holds by its name, its amount
+  and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record.
+- (Stage 118) **Each record's measured results beside it**, `bench/sessions/<name>.results.txt` (what
+  `chem_tool run` prints from "measured after" on, without the rows of elements nought throughout; `make sessions`
+  writes them). **After a merge of main** that changed a record on both sides (`tools/merge_golden.sh` marks it),
+  `make pre-land` plays every session on the merged build (unchecked, `chem_tool bench`: the state is the same,
+  D1; the gates' `demo_record` checks every step) and takes its records on its own only where every measured result
+  is main's or the branch's (the user's rule, 2026-11-29); else it stops with what moved, and
+  `make pre-land APPROVED=1` takes them once the user approved.

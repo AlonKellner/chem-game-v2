@@ -53,9 +53,9 @@ make check                      # the engine-free build, then every ctest entry
 make check AREA=core            # core | lab | all
 make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
 make quick                      # between commits: only what a change can affect (result cache)
-make gate                       # before every commit: core, ctest, the extension, the Godot suite, goldens unchanged
+make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate
-make gates                      # before a merge or a stage close (about 5 min): plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
+make gates                      # a stage's close: every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
 make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier
 make land                       # at the user's sign-off: main, in seconds when main has not moved since the pre-land
