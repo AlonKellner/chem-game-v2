@@ -122,3 +122,16 @@ the energy unchanged.)
 - **Pours and drains** (a burette's tip, a held pour) stay the lab's own kinematic rules, with no work of gravity's.
 - **Heights in the picture**: an item's height is its rectangle's foot; the glass's own floor is a wall's thickness
   higher.
+
+## Found in the user's playtest (2026-11-29)
+
+- **An uncapped syringe stood in a bath of `charles` made the bath small and drew a slanted line by it and by the
+  syringe; moved to the other bath, the first stayed small** (the user: "This is extremely strange. Why does this
+  happen?"). The first conduit of a world makes gravity's reservoir, and each end of a crossing gets an edge to it.
+  The lab's view took any vessel with an open edge to a reservoir that is neither the room's nor a burner's for a
+  condenser (a vessel with a coolant), and the screen draws a condenser 44 by 120 pixels with its outlet, a slanted
+  bar. So the beaker and the syringe were drawn as condensers from the first water up the nozzle, and stayed so
+  (the edges stay). Gravity's reservoir is no coolant: the rule leaves it out. Held by `syringe ui: an uncapped
+  syringe stood in one bath of charles and then in the other, at a person's pace` (every vessel at its own size all
+  along, none a condenser, the syringe in the bath it stands in): it fails without the change. The stage's own tests
+  had asked the physics of the lab's view, never the screen with a conduit in the world.
