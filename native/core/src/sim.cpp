@@ -22,7 +22,8 @@ Simulation::Simulation(World world, std::vector<Reaction> reactions) :
 		if (r.table() != &world_.species()) {
 			continue;
 		}
-		if (r.kinetics().law == Kinetics::Law::FirstOrder || r.kinetics().law == Kinetics::Law::Surface || r.kinetics().law == Kinetics::Law::Solution) {
+		if (r.kinetics().law == Kinetics::Law::FirstOrder || r.kinetics().law == Kinetics::Law::Surface || r.kinetics().law == Kinetics::Law::Solution ||
+				r.kinetics().law == Kinetics::Law::Gas) {
 			reactions_.push_back(std::move(r));
 		} else if (r.kinetics().law == Kinetics::Law::Equilibrium) {
 			equilibria_.push_back(std::move(r));
@@ -239,6 +240,68 @@ double solution_extent(const SpeciesTable &table, const CellState &cell, const K
 		after = base > 0.0 ? pow(base, 1.0 / (1.0 - n)) : 0.0; // (an order under 1 runs out in a finite time)
 	}
 	return (m - after) / static_cast<double>(nu) * per;
+}
+
+namespace {
+
+// (Stage 108) the cell's gas volume at T and P, cm^3; and k(T) times each ordered gas's concentration (mol/cm^3) to its
+// order, but `skip`'s
+double gas_cm3(const SpeciesTable &table, const CellState &cell, double temperature, double pressure) {
+	double gas = 0.0;
+	for (size_t s = 0; s < cell.amount.size(); ++s) {
+		if (cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+			gas += static_cast<double>(cell.amount[s]);
+		}
+	}
+	return pressure > 0.0 ? gas * MOL_PER_QUANTUM * GAS_CONSTANT * temperature / pressure * 1e6 : 0.0;
+}
+
+double gas_rate_without(const CellState &cell, const Kinetics &kinetics, double temperature, double cm3, SpeciesId skip) {
+	double rate = kinetics.prefactor * exp(-kinetics.activation / (GAS_CONSTANT * temperature));
+	for (int32_t o = 0; o < kinetics.order_count; ++o) {
+		const RateOrder &order = kinetics.orders[static_cast<size_t>(o)];
+		if (order.species == skip || order.order == 0.0) {
+			continue;
+		}
+		const double c = static_cast<double>(cell.amount[static_cast<size_t>(order.species.index)]) * MOL_PER_QUANTUM / cm3;
+		rate *= order.order == 1.0 ? c : pow(c, order.order);
+	}
+	return rate;
+}
+
+} // namespace
+
+double gas_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, double pressure) {
+	const double cm3 = gas_cm3(table, cell, temperature, pressure);
+	if (!(cm3 > 0.0) || !(temperature > 0.0)) {
+		return 0.0;
+	}
+	const double n = order_of(kinetics, kinetics.in);
+	const double c = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) * MOL_PER_QUANTUM / cm3;
+	return gas_rate_without(cell, kinetics, temperature, cm3, kinetics.in) * (n == 1.0 ? c : pow(c, n)) * cm3;
+}
+
+double gas_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double temperature, double pressure, double factor, bool forward, double seconds) {
+	const double cm3 = gas_cm3(table, cell, temperature, pressure);
+	if (!(cm3 > 0.0) || nu <= 0 || !(temperature > 0.0)) {
+		return 0.0;
+	}
+	const double per = cm3 / MOL_PER_QUANTUM; // quanta of a gas per mol/cm^3 of it
+	const double c = static_cast<double>(cell.amount[static_cast<size_t>(kinetics.in.index)]) / per;
+	const double n = order_of(kinetics, kinetics.in);
+	const double held = gas_rate_without(cell, kinetics, temperature, cm3, kinetics.in) * factor; // mol/cm^3/s per C_in^n
+	if (!forward) {
+		return held * (n == 1.0 ? c : pow(c, n)) * seconds * per;
+	}
+	const double decay = static_cast<double>(nu) * held * seconds;
+	double after = 0.0;
+	if (n == 1.0) {
+		after = c * exp(-decay);
+	} else {
+		const double base = pow(c, 1.0 - n) + (n - 1.0) * decay;
+		after = base > 0.0 ? pow(base, 1.0 / (1.0 - n)) : 0.0; // (an order under 1 runs out in a finite time)
+	}
+	return (c - after) / static_cast<double>(nu) * per;
 }
 
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta) {
@@ -487,6 +550,9 @@ void Simulation::react() {
 			int64_t born = 0; // new particles, each one quantum of the solid
 			if (kinetics.law == Kinetics::Law::Solution) {
 				wanted = solution_extent(table, state, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_);
+			} else if (kinetics.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases, at its pressure
+				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : P_ATMOSPHERE;
+				wanted = gas_extent(table, state, kinetics, -reaction.nu(kinetics.in), probe.temperature(), pressure, factor, forward, step_seconds_);
 			} else if (!surface) {
 				const double rate = kinetics.prefactor * exp(-kinetics.activation / rt);
 				wanted = static_cast<double>(have) / static_cast<double>(-reaction.nu(kinetics.in)) * (1.0 - exp(-rate * factor * step_seconds_));

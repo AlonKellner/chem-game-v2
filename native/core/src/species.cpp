@@ -435,21 +435,22 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 			return std::nullopt;
 		}
 	}
-	if (kinetics.law == Kinetics::Law::Solution) { // (Stage 87) its rate in dissolved species' molalities
+	if (kinetics.law == Kinetics::Law::Solution || kinetics.law == Kinetics::Law::Gas) { // (Stage 87) its rate in dissolved species' molalities; (Stage 108) a gas law's in gases' concentrations
+		const Phase ordered = kinetics.law == Kinetics::Law::Gas ? Phase::Gas : Phase::Aqueous;
 		const bool finite = kinetics.prefactor - kinetics.prefactor == 0.0 && kinetics.activation - kinetics.activation == 0.0;
 		if (!finite || !(kinetics.prefactor > 0.0) || kinetics.activation < 0.0) {
 			set_why(why, "reaction " + name + ": a prefactor is positive, an activation energy is not negative, both are finite");
 			return std::nullopt;
 		}
 		if (kinetics.order_count < 1 || kinetics.order_count > MAX_ORDERS) {
-			set_why(why, "reaction " + name + ": a solution's rate goes with one to " + std::to_string(MAX_ORDERS) + " species");
+			set_why(why, "reaction " + name + ": a solution's or a gas law's rate goes with one to " + std::to_string(MAX_ORDERS) + " species");
 			return std::nullopt;
 		}
 		bool in_ordered = false;
 		for (int32_t i = 0; i < kinetics.order_count; ++i) {
 			const RateOrder &o = kinetics.orders[static_cast<size_t>(i)];
-			if (!table.has(o.species) || table.species(o.species).phase != Phase::Aqueous || table.species(o.species).retired) {
-				set_why(why, "reaction " + name + ": a species its rate goes with is not a dissolved one (a formula unit is its ions)");
+			if (!table.has(o.species) || table.species(o.species).phase != ordered || table.species(o.species).retired) {
+				set_why(why, "reaction " + name + (ordered == Phase::Gas ? ": a species a gas law's rate goes with is not a gas" : ": a species its rate goes with is not a dissolved one (a formula unit is its ions)"));
 				return std::nullopt;
 			}
 			if (!(o.order >= 0.0) || !(o.order - o.order == 0.0)) {

@@ -664,8 +664,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					}
 					row.kinetics.dissolves_by_transport = true;
 				}
-			} else if (law == "solution") { // (Stage 87) its rate in dissolved species' molalities, each to its order
-				row.kinetics.law = chem::Kinetics::Law::Solution;
+			} else if (law == "solution" || law == "gas") { // (Stage 87) its rate in dissolved species' molalities, each to its order; (Stage 108) a gas law's in gases' concentrations
+				row.kinetics.law = law == "gas" ? chem::Kinetics::Law::Gas : chem::Kinetics::Law::Solution;
 				row.kinetics.prefactor = k.at("prefactor").get<double>();
 				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
 				const json &orders = k.at("orders");
@@ -899,6 +899,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 						: row.kinetics.law == chem::Kinetics::Law::Equilibrium ? "Kinetics::Law::Equilibrium"
 						: row.kinetics.law == chem::Kinetics::Law::Surface	   ? "Kinetics::Law::Surface"
 						: row.kinetics.law == chem::Kinetics::Law::Solution	   ? "Kinetics::Law::Solution"
+						: row.kinetics.law == chem::Kinetics::Law::Gas		   ? "Kinetics::Law::Gas"
 																			   : "Kinetics::Law::None",
 				row.kinetics.in.index, row.kinetics.prefactor, row.kinetics.activation, row.kinetics.driver.index, row.kinetics.nucleation,
 				row.kinetics.nucleation_order, row.kinetics.driver_order, row.kinetics.dissolves_by_transport ? "true" : "false", row.kinetics.secondary,

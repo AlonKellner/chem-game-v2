@@ -74,6 +74,10 @@ double solution_rate(const SpeciesTable &table, const CellState &cell, const Kin
 // m e^(-nu k' t); order n: (m^(1-n) + (n-1) nu k' t)^(1/(1-n)), nought where that comes to nothing); backward, the
 // rate as it is at the step's start.
 double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds);
+// (Stage 108, GAME_SPEC §7) A gas law's rate, mol/s (at its affinity factor 1), in the cell's gas at `pressure` (Pa); and
+// its extent over a step in quanta, as solution_extent's: exact in `in`, the others held
+double gas_rate(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, double temperature, double pressure);
+double gas_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double temperature, double pressure, double factor, bool forward, double seconds);
 // Primary nucleation per kg of solvent per second over `nucleation` (GAME_SPEC §9): (S - 1)^order, or (Stage 71) where
 // the kinetics give a barrier, e^(-B / ln^2 S); `ln_s` = A / RT, 0 where it is not supersaturated
 double primary_nucleation(const Kinetics &kinetics, double ln_s);

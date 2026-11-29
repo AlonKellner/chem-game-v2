@@ -249,13 +249,20 @@ struct Term {
 // over `orders`, which may name any dissolved species: a reactant, a product, or one in none of its terms, a catalyst
 // (it changes the rate and never the equilibrium, which is the reaction's own). `in` is its first reactant with an
 // order, in which a step is exact (the others held over it).
+//
+// Gas (Stage 108, GAME_SPEC §7): a reaction among a cell's gases, Westbrook and Dryer's global form,
+//
+//   rate = prefactor * e^(-activation / RT) * prod_j C_j^order_j * V * affinity factor   [mol/s]
+//
+// over `orders` (gases), C_j each one's concentration in mol/cm^3 and V the cell's gas volume in cm^3 (the prefactor in
+// their cm, mol and s); exact in `in`, its first ordered reactant, as Solution is.
 struct RateOrder {
 	SpeciesId species;
 	double order = 0.0;
 };
 inline constexpr int32_t MAX_ORDERS = 4;
 struct Kinetics {
-	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution };
+	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution, Gas };
 	Law law = Law::None;
 	SpeciesId in;
 	double prefactor = 0.0; // FirstOrder: 1/s. Surface: mol/m^2/s

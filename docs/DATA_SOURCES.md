@@ -1924,3 +1924,13 @@ Archive (data.nist.gov, doi 10.18434/mds2-2422), the papers' own numbers, or the
   tentative"), at alpha 0.2: 9.5609, 6.5071. Their heteroazeotrope at 101.3 kPa, 342.55 K and y 0.701 (Verhoeye 1968, J.
   Chem. Eng. Data 13, 462; Li 2017), is the vapour pressures' own: 342.55 K and 0.702. One liquid holding both would
   stand at activities to 254, so until layers of liquids (Stage 99) a cell holding both mixes them ideally.
+
+### Burning (Stage 108)
+
+**Ethanol's combustion, one step (measured, read second-hand).** Westbrook and Dryer 1981, "Simplified reaction
+mechanisms for the oxidation of hydrocarbon fuels in flames" (Combust. Sci. Technol. 27, 31; doi
+10.1080/00102208108946970), their global rate for ethanol: A 1.5e12, Ea 30.0 kcal/mol (125.52 kJ/mol), orders 0.15 in
+the fuel and 1.6 in O2, in cm, mol and s (A in (mol/cm3)^-0.75 /s), fitted to laminar flame speeds and the rich and
+lean flammability limits. The paper itself was not read: the row is as a later paper prints it, citing them
+(arXiv:2307.16145, Table 1). Held by the law written out by hand at 1800 K; at 293 K it gives some 6e-16 mol/s in a
+mixture of a few mmol of vapour in half a mole of air, a quantum or two an hour.
