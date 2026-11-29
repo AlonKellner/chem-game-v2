@@ -395,6 +395,15 @@ def ctest(build, jobs, regex, use_cache, limits=()):
     cache = load()
     keys, run, skipped = {}, [], []
     lib_memo = {}
+    # (Stage 118) an entry by what it reached (tools/impact.py's map: the sources it ran with their headers, the
+    # generated tables, the data it read), where the map has it; else by its binary. GATE_IMPACT=0: by binary only
+    impact_map, deps, by_reach = {}, None, 0
+    if os.environ.get("GATE_IMPACT", "1") != "0":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import impact
+        impact_map = impact.load()
+        if impact_map:
+            deps = impact.Deps(build)
     for t in listing["tests"]:
         name = t["name"]
         if regex and not re.search(regex, name):
@@ -408,8 +417,14 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         if cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep):
             if cmd[0] not in lib_memo:
                 lib_memo[cmd[0]] = [(os.path.relpath(l, build), sha_binary(l)) for l in linked_libs(cmd[0], build)]
-            key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
-                                             env, data]).encode()).hexdigest()
+            key = None
+            if deps is not None:
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                if reach is not None:
+                    key, by_reach = "reach:" + reach, by_reach + 1
+            if key is None:
+                key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
+                                                 env, data]).encode()).hexdigest()
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -417,6 +432,7 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         run.append(name)
     print(f"gate_cache: {len(run)} ctest entries to run, {len(skipped)} unchanged since they passed"
           + (f" at the {LEVEL} level" if use_cache else " (cache off)") + f" ({os.path.basename(build)})"
+          + (f"; {by_reach} keyed by what they reach" if by_reach else "")
           + (f"; {len(left)} left to the full gates, each over its limit ("
              + ", ".join(f"{most:g} s in {f if os.path.sep not in f else os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(f))))}" for f, most in limits) + ")"
              if left else ""), flush=True)

@@ -81,6 +81,14 @@ if(CHEM_SANITIZE)
     add_link_options(-fsanitize=${CHEM_SANITIZE})
 endif()
 
+# (Stage 118) The coverage tree (native/build-cov; tools/impact.py, make impact-map): every entry's reach, the sources
+# it ran and the data it read, so the result cache keys an entry by what it reached (docs/WORKFLOW.md)
+option(CHEM_COVERAGE "Build with clang's source-based coverage, each test entry run by tools/cov_launcher.sh" OFF)
+if(CHEM_COVERAGE)
+    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+    add_link_options(-fprofile-instr-generate)
+endif()
+
 include(cmake/fp.cmake)
 
 # -------------------------------------------------------------------- chem_core
@@ -467,9 +475,26 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
     # main's full verification, when merges have stopped for ten minutes (the user's rule)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
+    # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)
+    add_test(NAME impact_keys COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_impact.py)
     # the API file godot-cpp generates its bindings from describes the installed binary
     add_test(NAME godot_api_matches_binary
         COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/check_api.py
                 ${CMAKE_SOURCE_DIR}/godot-api/extension_api.json
                 ${CMAKE_SOURCE_DIR}/extern/godot-cpp/gdextension/extension_api-4-7.json)
+    # (Stage 118) in the coverage tree, each entry by its launcher (its own profile and its own log of what it opened)
+    if(CHEM_COVERAGE)
+        enable_language(C)
+        add_library(trace_reads SHARED tests/support/trace_reads.c)
+        set_target_properties(trace_reads PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+        target_compile_options(trace_reads PRIVATE -fno-profile-instr-generate -fno-coverage-mapping)
+        # (the launcher is the executables' own, TEST_LAUNCHER, and an entry's name is in its environment)
+        foreach(exe IN ITEMS chem_tests lab_tests chem_tool)
+            set_property(TARGET ${exe} PROPERTY TEST_LAUNCHER ${CHEM_REPO_ROOT}/tools/cov_launcher.sh)
+        endforeach()
+        get_property(chem_every_test DIRECTORY PROPERTY TESTS)
+        foreach(t IN LISTS chem_every_test)
+            set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT CHEM_CTEST_NAME=${t})
+        endforeach()
+    endif()
 endif()
