@@ -229,6 +229,63 @@ TEST_CASE("bent: a tube's shape from its path: its pieces in order along it, its
 	CHECK(why.find("two tubes") != std::string::npos);
 }
 
+TEST_CASE("bent: a section of a tube is that stretch of it, cut flat across: closed by itself, its pieces at their places along the whole path, a ray across its middle what it is across the whole tube's (Stage 96)") {
+	// (the user, 2026-11-29: the part of a tube that is in a vessel is drawn with that vessel, the rest by itself)
+	const chem::Point3 corners[4] = { { 0, 0, 0 }, { 0, 0, 0.10 }, { 0.10, 0, 0.10 }, { 0.10, 0.05, 0.02 } };
+	const chem::Path path = chem::bent_path(corners, 0.025);
+	REQUIRE(path.good());
+	const trace::Shape whole = made(path);
+	// from the middle of the first run to the middle of the second arc; and the rest
+	const double cut_a = 0.04, cut_b = path.pieces()[3].start + 0.5 * path.pieces()[3].length;
+	REQUIRE(path.pieces()[3].radius > 0.0);
+	trace::Shape first, middle, last;
+	std::string why;
+	REQUIRE_MESSAGE(trace::tube(path, BORE, WALL, first, &why, 0.0, cut_a), why);
+	REQUIRE_MESSAGE(trace::tube(path, BORE, WALL, middle, &why, cut_a, cut_b), why);
+	REQUIRE_MESSAGE(trace::tube(path, BORE, WALL, last, &why, cut_b), why);
+	CHECK(first.length + middle.length + last.length == doctest::Approx(whole.length).epsilon(1e-12));
+	CHECK(middle.from == doctest::Approx(100.0 * cut_a));
+	CHECK(last.from == doctest::Approx(100.0 * cut_b));
+	for (const trace::Shape *section : { &first, &middle, &last }) {
+		const std::string held = check_O31(*section);
+		CHECK_MESSAGE(held == "", held);
+		// every place of its centre-line at its length along the whole path
+		for (double s = section->from + 1e-6; s < section->from + section->length; s += section->length / 23.0) {
+			double found = -1.0;
+			REQUIRE(trace::place_along(*section, at(*section, path.point(s / 100.0)), found));
+			CHECK(found == doctest::Approx(s).epsilon(1e-9));
+		}
+		double none = 0.0;
+		CHECK_FALSE(trace::place_along(*section, at(*section, path.point((section->from + section->length) / 100.0 + 0.004 < path.length() ? (section->from + section->length) / 100.0 + 0.004 : section->from / 100.0 - 0.004)), none));
+	}
+	// rays across the middle section, well within it: what they are across the whole tube
+	std::mt19937_64 rng(7);
+	std::uniform_real_distribution<double> uniform(0.0, 1.0);
+	int elsewhere = 0; // (rays that go on to meet the whole tube again somewhere outside the section)
+	for (int k = 0; k < 300; ++k) {
+		const double s = cut_a + 0.01 + (cut_b - cut_a - 0.02) * uniform(rng);
+		const chem::Point3 on = path.point(s), along = path.tangent(s);
+		// a way across the tube there, and a point within its glass
+		const chem::Point3 any{ 2.0 * uniform(rng) - 1.0, 2.0 * uniform(rng) - 1.0, 2.0 * uniform(rng) - 1.0 };
+		const chem::Point3 across = unit(cross(along, any)), other = cross(along, across);
+		const chem::Point3 aim = plus(on, other, 0.0028 * (2.0 * uniform(rng) - 1.0));
+		const chem::Point3 from = plus(aim, across, -0.004);
+		const trace::Landing a = trace::trace(whole, at(whole, from), way(across), 1.0e9, INDEX, nullptr, &ABSORB);
+		const trace::Landing b = trace::trace(middle, at(middle, from), way(across), 1.0e9, INDEX, nullptr, &ABSORB);
+		if (a.meetings != b.meetings) {
+			++elsewhere;
+			continue;
+		}
+		CHECK(b.astray == 0); // (four meetings, or two through the glass alone, or three turned back at the water)
+		CHECK(b.pass == doctest::Approx(a.pass).epsilon(1e-9));
+		CHECK(b.chord[trace::CORE] == doctest::Approx(a.chord[trace::CORE]).epsilon(1e-9));
+		CHECK(b.chord[trace::GLASS] == doctest::Approx(a.chord[trace::GLASS]).epsilon(1e-9));
+	}
+	CHECK(elsewhere < 30);
+	trace::Shape none;
+	CHECK_FALSE(trace::tube(path, BORE, WALL, none, &why, 0.05, 0.05));
+}
+
 TEST_CASE("invariant O30: a bent cylinder's closed forms in the truth's tracer: a tube lying along any direction is the tube upright, turned; it fires on a piece read in the shape's frame (Stage 96)") {
 	const double length = 0.06;
 	const trace::Shape upright = made(chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, length }));

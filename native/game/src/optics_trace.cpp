@@ -928,7 +928,7 @@ bool place_along(const Shape &tube, const Vec3 &p, double &s) {
 	return false;
 }
 
-bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why) {
+bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why, double begins, double ends) {
 	const auto fail = [&](const char *what) {
 		if (why != nullptr) {
 			*why = what;
@@ -939,6 +939,11 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 	out = Shape{};
 	if (!path.good() || !(bore > 0.0) || !(wall > 0.0)) {
 		return fail("a tube is a path, a bore and a wall");
+	}
+	ends = ends < 0.0 ? path.length() : std::min(ends, path.length());
+	begins = std::max(begins, 0.0);
+	if (!(ends - begins > 1.0e-9)) {
+		return fail("a section of a tube has a length");
 	}
 	const double r_i = 50.0 * bore, r_o = r_i + 100.0 * wall; // cm
 	// the path's metres (x across, y away, z up) in the shape's centimetres (x across, y up, z away)
@@ -1019,13 +1024,33 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 		}
 		out.pieces.push_back(k);
 	};
-	cap(place(path.point(0.0)), way(path.tangent(0.0)), 0.0, true);
-	for (const chem::PathPiece &piece : path.pieces()) {
-		if (!(piece.length > 0.0)) {
-			if (piece.angle != 0.0) {
+	cap(place(path.point(begins)), way(path.tangent(begins)), 100.0 * begins, true);
+	for (const chem::PathPiece &whole : path.pieces()) {
+		if (!(whole.length > 0.0)) {
+			if (whole.angle != 0.0 && whole.start > begins && whole.start < ends) {
 				return fail("a corner with no fillet: glass does not fold");
 			}
 			continue;
+		}
+		// the part of the piece within the stretch: a run from further along it, an arc from further round it
+		const double first = std::max(whole.start, begins), last = std::min(whole.start + whole.length, ends);
+		if (!(last - first > 1.0e-12)) {
+			continue;
+		}
+		chem::PathPiece piece = whole;
+		piece.start = first;
+		piece.length = last - first;
+		if (whole.radius > 0.0) {
+			const double a = (first - whole.start) / whole.radius, c = std::cos(a), s = std::sin(a);
+			// (from its centre: the start is at -inward; round by a, toward the way it goes)
+			const chem::Point3 centre{ whole.from.x + whole.radius * whole.inward.x, whole.from.y + whole.radius * whole.inward.y, whole.from.z + whole.radius * whole.inward.z };
+			piece.inward = chem::Point3{ c * whole.inward.x - s * whole.along.x, c * whole.inward.y - s * whole.along.y, c * whole.inward.z - s * whole.along.z };
+			piece.along = chem::Point3{ s * whole.inward.x + c * whole.along.x, s * whole.inward.y + c * whole.along.y, s * whole.inward.z + c * whole.along.z };
+			piece.from = chem::Point3{ centre.x - whole.radius * piece.inward.x, centre.y - whole.radius * piece.inward.y, centre.z - whole.radius * piece.inward.z };
+			piece.angle = (last - first) / whole.radius;
+		} else {
+			const double d = first - whole.start;
+			piece.from = chem::Point3{ whole.from.x + d * whole.along.x, whole.from.y + d * whole.along.y, whole.from.z + d * whole.along.z };
 		}
 		if (out.pieces.size() + 2 > static_cast<size_t>(PIECES_MOST)) {
 			return fail("more pieces than a shape holds: two tubes joined");
@@ -1075,7 +1100,7 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 		}
 		out.pieces.push_back(k);
 	}
-	cap(place(path.point(path.length())), way(path.tangent(path.length())), 100.0 * path.length(), false);
+	cap(place(path.point(ends)), way(path.tangent(ends)), 100.0 * ends, false);
 	// the frame's origin under the middle of the box as seen; the depth is the path's own
 	const Vec3 origin{ 0.5 * (lo.x + hi.x), lo.y - r_o, 0.0 };
 	for (Piece &k : out.pieces) {
@@ -1084,7 +1109,8 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 	}
 	out.bore = r_i;
 	out.outer = r_o;
-	out.length = 100.0 * path.length();
+	out.from = 100.0 * begins;
+	out.length = 100.0 * (ends - begins);
 	out.box_lo = Vec3{ lo.x - r_o - origin.x, lo.y - r_o - origin.y, lo.z - r_o };
 	out.box_hi = Vec3{ hi.x + r_o - origin.x, hi.y + r_o - origin.y, hi.z + r_o };
 	out.datum = Vec3{ -origin.x, -origin.y, 0.0 };
@@ -1251,7 +1277,7 @@ std::string check_O31(const trace::Shape &tube, int rays, uint64_t seed) {
 	const Vec3 middle{ 0.5 * (lo.x + hi.x), 0.5 * (lo.y + hi.y), 0.5 * (lo.z + hi.z) };
 	const double far = 0.5 * std::sqrt(size[0] * size[0] + size[1] * size[1] + size[2] * size[2]) + 1.0;
 	for (int k = 0; k < rays; ++k) {
-		const double s = tube.length * uniform(rng);
+		const double s = tube.from + tube.length * uniform(rng);
 		Vec3 aim = middle;
 		for (const trace::Piece &piece : tube.pieces) {
 			if (piece.length > 0.0 && s >= piece.from && s <= piece.from + piece.length) {

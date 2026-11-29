@@ -2364,9 +2364,20 @@ what it holds lies along it.
   within the outer radius of a piece's centre-line as seen (a band about each run and each arc): the passes that
   trace run over the pieces' own rectangles, and the grid of the room's squares lists a tube only in the squares its
   pieces reach, so a tube bent round a corner of the bench does not make the whole of its rectangle its own.
-- **A depth along the path.** A path's depth (away from the eye) is each piece's own, about the body's depth
-  (Stage 83): a tube steps toward the eye over another and back (Stage 97's bridges), and the two are seen through
-  each other as any two bodies at different depths.
+- **Sections and layers** (the user, 2026-11-29: "For tubing as a vessel in a vessel, only the tubing section which
+  is in the vessel is part of the complex, the not tubing section is not, and should not be rendered as such. This
+  allows two elements connected by tubing to construct a siphon to be representable as two complexes separate, or
+  even three complexes if the intermediate tubing is counted as a third separate complex from the others"; and, as
+  the renderer's session relayed it: "Each tubing should be placed in a new layer in front of the placed layer ...
+  A single tubing complex may not cross itself, but multiple tubing complexes may overlap, by each being allocated a
+  dedicated layer ... regular tubing may pass in front of placed elements, and that's intended"). A tube is drawn in
+  **sections**, each a body: the stretch of it within a vessel it enters is of that vessel's complex (Stage 114:
+  the bodies of one layer that stand in one another are traced at once), inside it, bent by what is around it there;
+  the stretch between vessels is by itself, on a layer of its own nearer the eye than what stands on the bench, and
+  passes in front of it. A tubing does not cross itself; two may lie over each other on the screen, each on its own
+  layer. A section is that stretch of the path cut flat across (as a tube's own end: a ring of glass and a disc
+  across the bore), its pieces at their places along the whole path: what lies in the tube is given along the path,
+  whichever section shows it. A path's own depth (away from the eye) is each piece's, about its body's.
 - **A pixel's history** (`O12`): a tube's shape tag takes its path, bore and wall, never its slugs; its content tag
   its interfaces and which slugs are liquid. Where an interface has moved, the rows that stand again are those of
   the stretch of the path between where it was and where it is, the tube's width about it: a front rising in an

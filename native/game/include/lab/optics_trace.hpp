@@ -64,6 +64,7 @@ struct Shape {
 	// (cm), its box in its own frame, and where the path's own origin lies in that frame
 	std::vector<Piece> pieces;
 	double bore = 0.0, outer = 0.0, length = 0.0;
+	double from = 0.0; // where along the path it begins, cm (a section of a tube: its pieces' places are the path's own)
 	Vec3 box_lo, box_hi, datum;
 };
 inline constexpr int PIECES_MOST = 64;
@@ -202,7 +203,11 @@ const Shape &revolved_of(const glass::Vessel &vessel);
 // stands on y = 0 about x = 0, its depth as the path's own (`datum`: where the path's origin lies). False, with why,
 // for no path, a corner with no fillet or one tighter than the glass's outer radius (glass does not fold), or more
 // than PIECES_MOST pieces.
-bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why = nullptr);
+// A section of it (the user, 2026-11-29: the part of a tube that is in a vessel is drawn with that vessel, the rest
+// by itself): the stretch of the path from `from` to `to` (metres along it; `to` under nought: its end), cut flat
+// across at each end as a tube's own ends are. Its pieces keep their places along the whole path (what lies in it is
+// given along the path, whichever section shows it).
+bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why = nullptr, double from = 0.0, double to = -1.0);
 // The length along a tube's path (cm) of a place within its bore (the shape's frame); false outside it.
 bool place_along(const Shape &tube, const Vec3 &p, double &s);
 

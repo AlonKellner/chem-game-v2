@@ -15,6 +15,45 @@ walk (`ray_met`, `trace_body`, `trace_one` / `trace_group`, `BodyMet`) to mend i
 bending bodies" as a design input. So this stage's work on the pass (`optics_pixel.glsl`) waits for 114 on main;
 the spec, the truth's tracer, the scene and the truth's pictures go ahead of it.
 
+## How tubing is drawn: the user's rule (2026-11-29), and Stage 114's complexes
+
+Given while Stage 114 was being designed, first through the renderer's session, then directly.
+
+- Directly, to this session: "For tubing as a vessel in a vessel, only the tubing section which is in the vessel is
+  part of the complex, the not tubing section is not, and should not be rendered as such. This allows two elements
+  connected by tubing to construct a siphon to be representable as two complexes separate, or even three complexes if
+  the intermediate tubing is counted as a third separate complex from the others."
+- Relayed by the renderer's session as the user's words: "Each tubing should be placed in a new layer in front of the
+  placed layer. The first tubing section which connects to a layer is the connection between the two layers, but all
+  other tubings must be in the layer allocated to that specific complex. A single tubing complex may not cross itself,
+  but multiple tubing complexes may overlap, by each being allocated a dedicated layer." And: "This means that regular
+  tubing may pass in front of placed elements, and that's intended."
+
+**Stage 114's complexes** (the renderer's session, 2026-11-29): the bodies of one layer that stand in one another, or
+whose screen rectangles overlap, are a complex, traced at once as a group, each seeing the others; four at most. A
+ray meets one complex a layer at most, each layer once (heading away, the layers behind; turned toward the eye, those
+in front), then the room: nothing reaches a neighbour on its own layer. Leaving a member, the ray is in the
+deepest-standing member it is still inside, by the members' own states (no parent): a member's level is in the head
+(`lie[39] = 1 + root + 1024 x level` on a member, `-(n + 8 x mirror)` on a complex's first body). One function says
+whether two bodies overlap (`overlaps(i, j)`), for this stage to extend.
+
+**What it makes of this stage's design** (this session's reading; the three open points were put to the user):
+
+- A tube is drawn in **sections**, each a body: `trace::tube` takes a stretch of the path (done: a section is cut
+  flat across, closed by itself, its pieces at their places along the whole path).
+- The section in a vessel is a member of that vessel's complex at level 1 (it stands deeper than the vessel: where
+  the ray is in it, it is in it; leaving it, in the vessel's liquid or the air over it, by the vessel's own state).
+- The section between vessels is a complex of its own, on its own layer nearer the eye. Its one body's rectangle is
+  the box of a bent path, so its overlap with others is asked of its pieces' rectangles (the list this stage gives
+  the scene), not of the box.
+- No bridges: the plan's deterministic step-aside in depth (Stage 97) is replaced by the layers. A tubing that would
+  cross itself is not laid (Stage 97).
+- Four bodies a complex: a vessel, what stands in it and a tube's end in it fit; this stage raises it if its
+  benches need more (the group tracer's per-member state; a ray still shades four bodies at most, RayMet's slots).
+- Open, asked of the user: where a section is cut (taken as the vessel's rim); whether tubings that do not overlap
+  share a layer (taken so: the renderer has six layers); what one tubing complex is (taken as one tube from port to
+  port).
+
 ## What is there (a survey, 2026-11-29, on main at 536aa94)
 
 Revolution about a body's upright axis is assumed far beyond the meeting of a ray and a patch:
@@ -102,6 +141,8 @@ Revolution about a body's upright axis is assumed far beyond the meeting of a ra
   grid's squares list a tube where a piece's footprint reaches.
 - The box that finds it in space (`group_ahead`, a ray turned back): the path's own, in x, y and z.
 - A body's depth (Stage 83) places the path's `y = 0`; each piece's own depth is in its frame.
+- (Superseded in part by the user's rule, above: a tube is several bodies, its sections; overlap by pieces'
+  rectangles is asked through Stage 114's `overlaps`.)
 
 ### A pixel's history
 
@@ -152,6 +193,10 @@ Revolution about a body's upright axis is assumed far beyond the meeting of a ra
   than its surfaces.
 - Every shape there was is traced as it was: the old loops' arithmetic, in one place now (`patch_hit`, `shape_hit`,
   `patch_normal`), for `trace` and `trace_group` both.
+- **A section** (`trace::tube`'s `from` and `to`): a path of three runs and two arcs cut in the middle of a run and
+  in the middle of an arc: each of the three sections closed by itself (O31), the lengths adding to the whole's,
+  every place of a section's centre-line at its length along the whole path, and 300 rays across the middle section
+  what they are across the whole tube (to 1e-9).
 
 ## Found
 
