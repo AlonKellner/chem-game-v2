@@ -191,7 +191,7 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 | 96.1 | Spec (§12.3 "Bent cylinders", §18 O30 and O31), this TDD; the survey | Done |
 | 96.2 | The truth: pieces and a sweep in `trace::trace` and `trace_group`; `trace::tube` from a path; slugs in `Inside` (`medium_at`, `inside_crossings`); O30 and O31 on the truth, each with its corruption | Done |
 | 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); complexes, rectangles and the grid by footprints (done: step 6, on Stage 114); slugs as bands with their own colours (step 4) | Steps 1 to 3, 5 and 6 done |
-| 96.4 | The pass (after Stage 114 is on main): pieces, the sweep, the balls, slugs, footprints; `SHAPE_PATCH` and the head as the proposal or as 114 leaves them | Waits for 114 |
+| 96.4 | The pass: a body alone made from a path (pieces, the sweep, the balls, slugs' interfaces: done, O9 on four scenes); a section in a complex (`trace_group`); the cover test by footprints (`path_of`, `layer_at`); the build chosen by rectangle | A body alone done |
 | 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
 | 96.6 | The GPU: the four scenes' pictures (`LAB_SHOTS`), `make screenshots` (O4), the pass's cost on a bench of ten tubes against the same bench without them (`make pass-cost`); the supplies' pictures captured again (the renderer's key moves) | |
 | 96.7 | §20's rows, CHANGELOG, CLAUDE.md, `make gates`, the user's eye and sign-off | |
@@ -244,6 +244,13 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   middle of an arch, inside the tube's box: each body alone; at the arch's leg, its glass over the beaker's rectangle:
   one complex. The tracing passes get a rectangle each of the tube's footprints (13, under a fifth of its box), and
   the grid lists the tube only in the squares a footprint reaches (not the one under the middle of the arch).
+- **The pass traces a tube** (`native/game/shader/optics_pixel.glsl`: `pieces_meet`, `piece_normal`, `path_along`,
+  `tube_medium`, `tube_crossing`, `tube_normal`; hooks in `trace_one`, the `inside_*` three and `patch_within`;
+  `trace_body` begins a path's shape from its own box). The shapes' buffer carries, after a path's patches, its
+  pieces and its slugs (two interfaces alike in a row are one to a ray: one liquid a section). **O9** (the pass's
+  rays the truth's, ray by ray over the tube's rectangle): a straight tube with water under air, a quarter turn in
+  the screen's plane, an S in depth, an arch with water, air and a drop: held at the first run; and it fires where
+  the pass is given a dry slug for a wet one, or an arc with its sweep lost.
 - **Pictures by the truth's tracer alone** (`chem_tool study bent`, to `build/screenshots/bent_*.png`: rays straight
   in from the eye onto a ruled wall 4 cm behind, no scene and no pass): a straight tube of a blue solution, a
   quarter turn in the screen's plane, an S in depth, an arch half full (the solution up one leg and round the first

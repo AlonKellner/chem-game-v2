@@ -570,10 +570,11 @@ TEST_CASE("bent scene: a tube's section is a body of the scene: its rectangle it
 		// its shape: its patches, each with its piece; then its pieces
 		const size_t at = static_cast<size_t>(head[0]) * 4;
 		REQUIRE(head[0] > 0.0);
-		REQUIRE(scene.shapes_exact.size() >= at + 4 + shape.patches.size() * 24 + OUTLINE_BANDS + 4 + shape.pieces.size() * PIECE_VECS * 4);
+		REQUIRE(scene.shapes_exact.size() >= at + 4 + shape.patches.size() * 24 + OUTLINE_BANDS + 8 + shape.pieces.size() * PIECE_VECS * 4 + section.slugs.size() * 4);
 		CHECK(scene.shapes_exact[at] == static_cast<double>(shape.patches.size()));
-		CHECK(scene.shapes_exact[at + 2] == 0.0); // no outline
-		CHECK(scene.shapes_exact[at + 3] == 0.0);
+		CHECK(scene.shapes_exact[at + 1] > 1.0e29); // no reach about an axis
+		CHECK(scene.shapes_exact[at + 2] == 0.0); // no outline: its top under its foot says it is made from a path
+		CHECK(scene.shapes_exact[at + 3] == -1.0);
 		for (size_t k = 0; k < shape.patches.size(); ++k) {
 			CHECK(scene.shapes_exact[at + 4 + k * 24 + 23] == static_cast<double>(shape.patches[k].piece + 1));
 		}
@@ -582,8 +583,15 @@ TEST_CASE("bent scene: a tube's section is a body of the scene: its rectangle it
 		CHECK(scene.shapes_exact[pieces + 1] == shape.bore);
 		CHECK(scene.shapes_exact[pieces + 2] == shape.outer);
 		CHECK(scene.shapes_exact[pieces + 3] == shape.from);
+		CHECK(scene.shapes_exact[pieces + 5] == static_cast<double>(section.slugs.size())); // its second: its reach, its slugs, its box's middle
+		CHECK(scene.shapes_exact[pieces + 6] == doctest::Approx(0.5 * shape.box_hi.y));
+		for (size_t j = 0; j < section.slugs.size(); ++j) {
+			const double *slug = &scene.shapes_exact[pieces + 8 + shape.pieces.size() * PIECE_VECS * 4 + j * 4];
+			CHECK(slug[0] == section.slugs[j].first);
+			CHECK(slug[1] == (section.slugs[j].second ? 1.0 : 0.0));
+		}
 		for (size_t k = 0; k < shape.pieces.size(); ++k) {
-			const double *piece = &scene.shapes_exact[pieces + 4 + k * PIECE_VECS * 4];
+			const double *piece = &scene.shapes_exact[pieces + 8 + k * PIECE_VECS * 4];
 			const trace::Piece &is = shape.pieces[k];
 			CHECK(piece[0] == is.r[0][0]);
 			CHECK(piece[3] == is.o.x);
@@ -838,4 +846,101 @@ TEST_CASE("bent scene: a tube goes round a beaker without making it its own: a c
 	CHECK(listed(apart, 300.0, 600.0, tube_body));
 	CHECK(listed(apart, 300.0 + 177.0, 700.0 - 20.0 * px_per_cm, tube_body)); // on its top run
 	CHECK(listed(apart, 300.0 + 177.0, 650.0, 1 - tube_body)); // (the beaker in its own squares)
+}
+
+namespace {
+
+// a scene of one tube, its path's origin at (400, 800), on a ruled wall
+lab::OpticsScene tube_scene(const lab::OpticsTube &tube, const ItemView &glass) {
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	room.bench = 0.7305;
+	room.elsewhere = 0.02;
+	for (int c = 0; c < 12; ++c) {
+		room.shapes.push_back(lab::OpticsShape{ 40.0f + 60.0f * static_cast<float>(c), 0.0f, 1.0f, 1000.0f, 0.55 });
+		room.shapes.push_back(lab::OpticsShape{ 0.0f, 30.0f + 60.0f * static_cast<float>(c), 1000.0f, 1.0f, 0.55 });
+	}
+	lab::OpticsBody body;
+	body.item = &glass;
+	body.x = 400.0f;
+	body.y = 800.0f;
+	body.tubing = &tube;
+	lab::OpticsScene scene;
+	lab::optics_compose(scene, room, { body });
+	return scene;
+}
+
+// O9 over a tube's own rectangle (its box, two pixels about it)
+std::string rays_held(const lab::OpticsScene &scene, int step) {
+	using namespace lab::optics_layout;
+	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + RECT) * 4];
+	return lab::check_O9(scene, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 2, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, step);
+}
+
+} // namespace
+
+TEST_CASE("invariant O9: the pass's rays through a tube are the truth's: a straight tube half water, a quarter turn in the screen's plane, an S in depth, an arch with water, air and a drop (Stage 96)") {
+	const ItemView glass = glass_of_tube(true);
+	lab::OpticsTube tube;
+	tube.bore = 0.008; // (a bore of 8 mm: a dozen pixels across at the room's scale)
+	tube.wall = 0.0012;
+	SUBCASE("a straight tube, water under air") {
+		tube.path = chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, 0.10 });
+		tube.slugs = { { 0.045, true }, { 0.10, false } };
+		const lab::OpticsScene scene = tube_scene(tube, glass);
+		REQUIRE(scene.sections.size() == 1);
+		const std::string held = rays_held(scene, 1);
+		CHECK_MESSAGE(held == "", held);
+	}
+	SUBCASE("a quarter turn in the screen's plane, full of water") {
+		const chem::Point3 corners[3] = { { 0, 0, 0 }, { 0, 0, 0.08 }, { 0.08, 0, 0.08 } };
+		tube.path = chem::bent_path(corners, 0.025);
+		const lab::OpticsScene scene = tube_scene(tube, glass);
+		REQUIRE(scene.sections.size() == 1);
+		const std::string held = rays_held(scene, 2);
+		CHECK_MESSAGE(held == "", held);
+	}
+	SUBCASE("an S in depth") {
+		const chem::Point3 corners[5] = { { 0, 0, 0 }, { 0, 0, 0.04 }, { 0.04, -0.03, 0.06 }, { 0.08, 0.02, 0.08 }, { 0.08, 0.02, 0.12 } };
+		tube.path = chem::bent_path(corners, 0.015);
+		const lab::OpticsScene scene = tube_scene(tube, glass);
+		REQUIRE(scene.sections.size() == 1);
+		const std::string held = rays_held(scene, 2);
+		CHECK_MESSAGE(held == "", held);
+	}
+	SUBCASE("an arch: water up one leg and round the first turn, air, a drop at the far end") {
+		const chem::Point3 corners[4] = { { 0, 0, 0 }, { 0, 0, 0.10 }, { 0.09, 0, 0.10 }, { 0.09, 0, 0.02 } };
+		tube.path = chem::bent_path(corners, 0.025);
+		tube.slugs = { { 0.45 * tube.path.length(), true }, { 0.85 * tube.path.length(), false }, { tube.path.length(), true } };
+		const lab::OpticsScene scene = tube_scene(tube, glass);
+		REQUIRE(scene.sections.size() == 1);
+		REQUIRE(scene.sections[0].slugs.size() == 3);
+		const std::string held = rays_held(scene, 2);
+		CHECK_MESSAGE(held == "", held);
+		// the check is of the tube: a ray at the middle of its first leg is bent by it, in water there; and it fires
+		// where the pass is given another tube than the truth's (its first slug taken for air; an arc's sweep lost)
+		using namespace lab::optics_layout;
+		const double px_per_cm = 284.0 / 20.0;
+		const lab::OpticsRay in_water = lab::optics_ray(scene, 400.0 + 0.1 * px_per_cm, 800.0 - 3.0 * px_per_cm, 550.0);
+		CHECK(in_water.bent == 1);
+		CHECK(in_water.chord[0] > 0.5);
+		const lab::OpticsRay in_air = lab::optics_ray(scene, 400.0 + 4.5 * px_per_cm, 800.0 - 10.0 * px_per_cm, 550.0); // on its top run, past the water
+		CHECK(in_air.bent == 1);
+		CHECK(in_air.chord[0] == 0.0);
+		trace::Shape shape;
+		REQUIRE(trace::tube(tube.path, tube.bore, tube.wall, shape));
+		const size_t at = static_cast<size_t>(scene.shapes_exact[0]) * 4, table = at + 4 + shape.patches.size() * 24 + OUTLINE_BANDS;
+		const size_t first_slug = table + 8 + shape.pieces.size() * PIECE_VECS * 4;
+		REQUIRE(scene.shapes_exact[first_slug + 1] == 1.0);
+		lab::OpticsScene dry = scene;
+		dry.shapes_exact[first_slug + 1] = 0.0;
+		dry.shapes[first_slug + 1] = 0.0f;
+		CHECK(rays_held(dry, 2) != "");
+		lab::OpticsScene round = scene; // (its first arc's sweep lost: the whole torus)
+		const size_t arc = table + 8 + 2 * PIECE_VECS * 4; // (a cap, a run, then the arc)
+		REQUIRE(round.shapes_exact[arc + 19] > 1.0);
+		round.shapes_exact[arc + 19] = 0.0;
+		round.shapes[arc + 19] = 0.0f;
+		CHECK(rays_held(round, 2) != "");
+	}
 }

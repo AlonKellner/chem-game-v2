@@ -869,10 +869,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				const double grain = 1.0 / (px_per_cm * 64.0), whole = 100.0 * body.tubing->path.length();
 				bool wet = false;
 				for (const OpticsTube::Slug &slug : body.tubing->slugs) {
-					if (section.slugs.size() < static_cast<size_t>(trace::SLUGS_MOST)) {
-						section.slugs.emplace_back(std::min(std::round(100.0 * slug.to / grain) * grain, whole), slug.liquid);
-						wet = wet || slug.liquid;
+					const double to = std::min(std::round(100.0 * slug.to / grain) * grain, whole);
+					if (!section.slugs.empty() && section.slugs.back().second == slug.liquid) {
+						section.slugs.back().first = to; // (two alike, one after the other, are one to a ray: one liquid a section)
+					} else if (section.slugs.size() < static_cast<size_t>(trace::SLUGS_MOST)) {
+						section.slugs.emplace_back(to, slug.liquid);
 					}
+					wet = wet || slug.liquid;
 				}
 				if (section.slugs.empty()) {
 					section.slugs.emplace_back(whole, v.liquid_ml > 0.0);
@@ -1822,7 +1825,7 @@ void optics_shapes(OpticsScene &scene) {
 		}
 	}
 	const auto capped = [](double v) { return std::min(std::max(v, -1.0e30), 1.0e30); };
-	const auto put = [&](const trace::Shape &shape) {
+	const auto put = [&](const trace::Shape &shape, const OpticsSection *slugs = nullptr) {
 		const double at = static_cast<double>(out.size() / 4);
 		// Each patch's heights and rings as the pass culls by them (Stage 33): where the truth's patch leaves one
 		// open because its surface already says it (a flat ring's height; a cone's rings between its heights), it
@@ -1905,7 +1908,9 @@ void optics_shapes(OpticsScene &scene) {
 				outline[band] = std::max(outline[band], most + WIDE);
 			}
 		}
-		out.insert(out.end(), { static_cast<double>(shape.patches.size()), reach, outlined ? foot : 0.0, outlined ? top : 0.0 });
+		// (Stage 96: a shape made from a path says so by a top under its foot, and has no reach about an axis)
+		const bool pieced = !shape.pieces.empty();
+		out.insert(out.end(), { static_cast<double>(shape.patches.size()), pieced ? 1.0e30 : reach, outlined ? foot : 0.0, pieced ? -1.0 : outlined ? top : 0.0 });
 		size_t k = 0;
 		for (const trace::Patch &p : shape.patches) {
 			const Bounds &b = bounds[k++];
@@ -1922,9 +1927,17 @@ void optics_shapes(OpticsScene &scene) {
 			// rows, each with its place's part; its ball; where along the path it begins, its length, an arc's radius
 			// and its sweep
 			out.insert(out.end(), { static_cast<double>(shape.pieces.size()), shape.bore, shape.outer, shape.from });
+			// and: half its box's diagonal (how far from its box's middle it reaches), how many slugs lie in it, its box's
+			// middle up its frame and into the depth (across, its frame's own origin)
+			const double dx = shape.box_hi.x - shape.box_lo.x, dy = shape.box_hi.y - shape.box_lo.y, dz = shape.box_hi.z - shape.box_lo.z;
+			out.insert(out.end(), { 0.5 * std::sqrt(dx * dx + dy * dy + dz * dz), slugs != nullptr ? static_cast<double>(slugs->slugs.size()) : 0.0, 0.5 * (shape.box_lo.y + shape.box_hi.y), 0.5 * (shape.box_lo.z + shape.box_hi.z) });
 			for (const trace::Piece &piece : shape.pieces) {
 				out.insert(out.end(), { piece.r[0][0], piece.r[0][1], piece.r[0][2], piece.o.x, piece.r[1][0], piece.r[1][1], piece.r[1][2], piece.o.y, piece.r[2][0], piece.r[2][1], piece.r[2][2], piece.o.z, piece.centre.x, piece.centre.y, piece.centre.z, piece.radius, piece.from, piece.length,
 											  piece.major, piece.sweep });
+			}
+			// then its slugs, a vec4 each: where along the path it ends (cm), whether it is a liquid
+			for (size_t j = 0; slugs != nullptr && j < slugs->slugs.size(); ++j) {
+				out.insert(out.end(), { slugs->slugs[j].first, slugs->slugs[j].second ? 1.0 : 0.0, 0.0, 0.0 });
 			}
 		}
 		return at;
@@ -1945,7 +1958,7 @@ void optics_shapes(OpticsScene &scene) {
 		}
 		trace::Shape of_path;
 		if (section != nullptr && trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to)) {
-			where = put(of_path);
+			where = put(of_path, section);
 		} else if (made != nullptr) {
 			const auto found = made_at.find(made);
 			where = found != made_at.end() ? found->second : (made_at[made] = put(trace::revolved_of(*made)));
