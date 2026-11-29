@@ -708,9 +708,11 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   order). A void's span holds what the room's pressure gives it (`P_atm V`: a sealed cell's energy is
   `U + P_atm V`), and no entropy. Heat passes between neighbouring liquid slugs by conduction over the bore's area
   (the column's rule).
-- **A span that cannot be closed is taken in halves.** Where the solve for a group's pressures finds none (hands
-  that jerk, a slug emptied whole, a port run dry: a residual flat or broken where it stands), the group's step is
-  closed over its two halves in turn, each tube put in order between, a plunger moving in each from where it stands
+- **A span that cannot be closed is taken in halves; so is one in which a slug is emptied.** What leaves a tube
+  is its end slug, then what lies behind it: where a slug gives all it holds before the span is out, the span is
+  closed over its two halves in turn, so the rest has its time (else a tube could pass no more than it holds in a
+  step). And where the solve for a group's pressures finds none (hands that jerk, a port run dry: a residual flat
+  or broken where it stands), the same: the group's step is closed over its two halves in turn, each tube put in order between, a plunger moving in each from where it stands
   at that half's own force; down to an eighth of the step. Before that, where Newton's slope says nothing, each
   node's own solve in turn (the worst first) and Newton again from there.
 - **Traced** (§18): V4, a tube's slugs fill it; F1 for an interface (its row: the two pressures, the heights, the

@@ -1392,48 +1392,63 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			}
 		}
 	}
-	const uint64_t missed = closure_misses_;
-	if (!close_pressures(g)) {
-		// (Stage 95) The span could not be closed (hands that jerk, a slug emptied whole, a port run dry: a residual
-		// flat or broken where the solve stands): its two halves in turn. Over a short enough span little moves, no slug
-		// is emptied, and each solve begins next to its answer. Down to an eighth of the step; then it is a miss.
-		if (closure_misses_ > missed && g.seconds > step_seconds_ / 8.0 * (1.0 + 1e-9)) {
-			closure_misses_ = missed;
-			++closure_halved_;
-			const double half = 0.5 * g.seconds;
-			// (each half with the slugs there are as it begins: one born at a tube's end in the first is a node of the second)
-			const auto with_slugs = [&]() {
-				std::vector<CellId> all = tops;
-				for (const int index : tubes) {
-					for (const CellId cell : world_.tubes()[static_cast<size_t>(index)].cells) {
-						if (world_.meta(cell).volume > 0.0 && std::find(all.begin(), all.end(), cell) == all.end()) {
-							all.push_back(cell);
-						}
+	// (Stage 95) A span taken in its two halves in turn: each with the slugs there are as it begins (one born at a
+	// tube's end in the first is a node of the second) and each tube put in order before it (what was born a trace
+	// rides in its neighbour); a plunger moving in each from where it stands. Down to an eighth of the step.
+	const bool may_halve = g.seconds > step_seconds_ / 8.0 * (1.0 + 1e-9);
+	const auto halves = [&]() {
+		++closure_halved_;
+		const double half = 0.5 * g.seconds;
+		const auto with_slugs = [&]() {
+			std::vector<CellId> all = tops;
+			for (const int index : tubes) {
+				for (const CellId cell : world_.tubes()[static_cast<size_t>(index)].cells) {
+					if (world_.meta(cell).volume > 0.0 && std::find(all.begin(), all.end(), cell) == all.end()) {
+						all.push_back(cell);
 					}
 				}
-				all.erase(std::remove_if(all.begin(), all.end(), [&](CellId cell) { return world_.meta(cell).tube >= 0 && !(world_.meta(cell).volume > 0.0); }), all.end());
-				return all;
-			};
-			// (and each tube put in order before it: what was born a trace in the first half rides in its neighbour in the second)
-			const auto tend = [&]() {
-				const Process was = process_;
-				process_ = Process::Column;
-				for (const int index : tubes) {
-					tend_tube(index);
-					sweep_tube(index);
-				}
-				process_ = was;
-			};
-			tend();
-			const bool first = close_group(with_slugs(), conduits, touched, tubes, half, g.until - half);
-			tend();
-			const bool second = close_group(with_slugs(), conduits, touched, tubes, half, g.until);
-			return first || second;
+			}
+			all.erase(std::remove_if(all.begin(), all.end(), [&](CellId cell) { return world_.meta(cell).tube >= 0 && !(world_.meta(cell).volume > 0.0); }), all.end());
+			return all;
+		};
+		const auto tend = [&]() {
+			const Process was = process_;
+			process_ = Process::Column;
+			for (const int index : tubes) {
+				tend_tube(index);
+				sweep_tube(index);
+			}
+			process_ = was;
+		};
+		tend();
+		const bool first = close_group(with_slugs(), conduits, touched, tubes, half, g.until - half);
+		tend();
+		const bool second = close_group(with_slugs(), conduits, touched, tubes, half, g.until);
+		return first || second;
+	};
+	const uint64_t missed = closure_misses_;
+	if (!close_pressures(g)) {
+		// The span could not be closed (hands that jerk, a port run dry: a residual flat or broken where the solve
+		// stands): over a short enough span little moves and each solve begins next to its answer. At an eighth of the
+		// step it is a miss.
+		if (closure_misses_ > missed && may_halve) {
+			closure_misses_ = missed;
+			return halves();
 		}
 		return false;
 	}
 	if (!evaluate(g, true)) {
 		return false;
+	}
+	// A slug emptied whole before the span is out: what leaves a tube is its end slug, then what lies behind it. The
+	// span in halves gives the rest of it its time (else a tube could pass no more than it holds a step, and a hand
+	// that pushes more through it would press its syringe to pressures no syringe sees).
+	if (may_halve) {
+		for (const Crossing &x : g.crossings) {
+			if (g.nodes[static_cast<size_t>(x.from)].slug && x.share >= 1.0 - 1e-12 && x.seconds < g.seconds * (1.0 - 1e-6)) {
+				return halves();
+			}
+		}
 	}
 	for (const Node &node : g.nodes) {
 		for (const Part &part : node.parts) {

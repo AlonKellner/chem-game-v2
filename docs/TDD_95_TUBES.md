@@ -102,7 +102,10 @@ residual the room its span gives less the room its contents need there, as any s
   on the 2400 steps of each of four fillings in the last full run, but hundreds of solves were left short (the
   step then moves nothing) and the run takes minutes: systems of four to seven pressures with slugs emptied whole
   in a step. The halving and the nodes' own solves (below) took the first scenario from 2399 short solves of 2400
-  to 235, and are in; what remains is to be found before the stage closes.
+  to 235, and are in; with a span halved wherever a slug is emptied in it (in too) that scenario runs its 2400
+  steps in under a minute with 16 short solves, and the next (both syringes and the tube full of water) still
+  sticks once the tube holds a centimetre of air at each end of its water. What remains is to be found before the
+  stage closes.
 - **A droplet riding in a gas is weighed as spread along its slug**: lifted out of the bottom of a U it is charged
   its slug's half's weight for the volume it takes, not its own weight over the rise (the second law holds by
   construction; the potential energy of less than half a bore's length of liquid is what is misreckoned).
@@ -210,6 +213,12 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
   syringe 10 cm over it, gravity charged the lift and the drive had not counted the droplet's weight. Counting it
   as liquid made the port's first stand a plug no pressure there could move (and the gas behind it with it); the
   drive's weight and gravity's work are now one reckoning at a tube's end, and a droplet does not stop the gas.
+- **A tube could pass no more than it held in a step**: a slug emptied before the step was out left the rest of
+  the step's flow for the next, and a hand pushing three tube-fulls a step pressed its syringe to several
+  atmospheres. A span in which a slug is emptied is taken in halves.
+- **A syringe stood in a beaker of copper sulfate solution** (asked by another session, which found the pull
+  drawing nothing on main, Stage 89's open ends): on this branch it draws 54.78 mL at the beaker's own strength
+  (2.00041e-4 against 2.00038e-4 mol/g) and gives it back; the test is in (`test_syringe_lab.cpp`).
 - **Rounding's quantum in a cell passed through** (T3): every empty cell of a row is swept to its nearest slug.
 - **The entropy's sum skipped a cell that had been a void** (a cell with no temperature before the step was left
   out, with what it held after): a void has no entropy, as an empty cell has none.
