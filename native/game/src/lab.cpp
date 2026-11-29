@@ -8330,13 +8330,25 @@ std::string Lab::digest() const {
 	}
 	for (int32_t c = 0; c < world.cell_count(); ++c) {
 		const CellState &cell = world.snapshot_cell(CellId{ c });
-		for (const int64_t v : cell.amount) {
-			hash.update_i64(v);
+		// (Stage 118) the species a cell holds, each by its name, its amount and its grains: a species added to the
+		// table, which no bench holds, moves no digest (a solid's grains are nought where its amount is, tend_particles)
+		int64_t held = 0;
+		for (size_t k = 0; k < cell.amount.size(); ++k) {
+			held += (cell.amount[k] != 0 || (k < cell.particles.size() && cell.particles[k] != 0)) ? 1 : 0;
+		}
+		hash.update_i64(held);
+		for (size_t k = 0; k < cell.amount.size(); ++k) {
+			const int64_t grains = k < cell.particles.size() ? cell.particles[k] : 0;
+			if (cell.amount[k] == 0 && grains == 0) {
+				continue;
+			}
+			const std::string_view name = world.species().species(SpeciesId{ static_cast<int32_t>(k) }).id;
+			hash.update_u64(name.size());
+			hash.update(name.data(), name.size());
+			hash.update_i64(cell.amount[k]);
+			hash.update_i64(grains);
 		}
 		hash.update_i64(cell.energy);
-		for (const int64_t v : cell.particles) {
-			hash.update_i64(v);
-		}
 		hash.update_double(world.meta(CellId{ c }).mixing);
 	}
 	for (const Edge &e : world.edges()) {
