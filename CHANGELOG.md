@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.93.1 (2026-11-29, Stage 113; not yet signed off)
+
+- §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench
+  slower than real time, its speeds doing nothing): the frame's first step, which the screen checks, cost 3.4 ms of
+  the host's 3 ms budget, so no frame ran a second. P1 (every cell at its fast equilibria) made each cell's mixtures
+  for every fast equilibrium of the tables before asking whether it could go at all: now it asks that first, and
+  makes them once a cell. Its verdicts are as they were. A checked step of the bench 0.7 ms, about ten steps a frame.
+
 ## 0.93.0 (2026-11-29, Stage 83, merged after Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §12.3 (Stage 83, `docs/TDD_83_NEXT_BODY.md`; the user's request at Stage 71, handed from chem-game-v2-8d's tubing plan

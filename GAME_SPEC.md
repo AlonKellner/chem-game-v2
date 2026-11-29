@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.93.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.93.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3817,6 +3817,12 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 - 120 frames a second at 1920×1080 on the machine it is measured on (the user's decision, Stage 33): a frame
   of 8.3 ms, of it the lab's steps no more than their budget (3 ms; Stage 36, §13.1). Until Stage 33: 60.
+- **A checked step within the budget** (Stage 113, `docs/TDD_113_CHECKED_STEP.md`): the screen checks every invariant
+  on a frame's first step (Stage 36), so that step's check is paid every frame; a check that costs the whole budget
+  holds the clock to a step a frame, slower than real time at every speed (the user's report: Le Chatelier's bench,
+  3.4 ms a checked step). P1 asks of each fast equilibrium first whether it can go at all, and makes a cell's mixtures
+  once, for those that can (held by `test_checked.cpp`: a checked step at most eight unchecked ones; Le Chatelier's
+  bench 0.7 ms checked, 0.17 unchecked).
 - Simulation: one step under 5 µs for the demo's world, so 600× acceleration costs under 3 ms per
   frame. Measured by `chem_tool study` (Stage 2: 0.27 µs for one cell and a reservoir; Stage 3:
   0.43 µs for one cell, two reservoirs and the reaction table; Stage 4: 0.67 µs for a flask, a
