@@ -88,6 +88,38 @@ struct Landing {
 // the metal's skin: it never goes in.
 Landing trace(const Shape &shape, Vec3 origin, Vec3 direction, double wall, const std::array<double, MAX_MEDIA> &index, const Inside *inside = nullptr,
 		const std::array<double, MAX_MEDIA> *absorb = nullptr, const std::array<double, MAX_MEDIA> *extinction = nullptr);
+// A group of bodies traced at once (GAME_SPEC §12.3, Stage 83): a body and those standing in it, and in them. Each
+// member is its shape in its own frame, and how a place of the group's frame (the outermost's: cm from its axis, y up
+// from its foot) is put in its own: p' = scale R (p - offset), R turning (x, y) by (c, s) to (c x + s y, -s x + c y),
+// z kept. Its media as trace's (0: outside it), and how deep it stands (the outermost 0).
+struct Member {
+	const Shape *shape = nullptr;
+	Vec3 offset;
+	double c = 1.0, s = 0.0, scale = 1.0;
+	std::array<double, MAX_MEDIA> index{ 1.0, 1.0, 1.0, 1.0 }, absorb{}, extinction{};
+	const Inside *inside = nullptr;
+	int level = 0;
+};
+inline constexpr int GROUP_MOST = 4;
+// What becomes of one ray in a group: each member's own share (what its surfaces passed and turned away, what it took
+// in, its core's chord in its own cm, its route, its meetings), the order the ray first met them, how far (the group's
+// cm) it went before it met any, and where it last was and which way it went on, in the group's frame. Where the ray
+// is, is the innermost member it is in: a member's surface between that medium and its own bends by both their
+// indices; what of an outer one lies within an inner one is not met there.
+struct GroupLanding {
+	std::array<double, GROUP_MOST> pass{ 1.0, 1.0, 1.0, 1.0 }, absorbed{}, turned{}, chord{};
+	std::array<uint32_t, GROUP_MOST> route{};
+	std::array<int, GROUP_MOST> meetings{};
+	std::array<int, GROUP_MOST> order{ -1, -1, -1, -1 }; // the members it met, the first first
+	int met = 0;
+	double first = 0.0;
+	Vec3 at, toward;
+	bool left = true;
+	int solid = -1; // the member in whose sediment it ended
+	int mismatched = 0;
+};
+GroupLanding trace_group(const std::vector<Member> &members, Vec3 origin, Vec3 direction);
+
 // The meetings a ray is allowed in one shape (Stage 33). Straight through a vessel is four, through its
 // liquid's surface five, through a vortex and a floor more. Measured over the play (Stage 33): 2% of passages
 // take more than eight. On the GPU a group of pixels pays for its longest ray.

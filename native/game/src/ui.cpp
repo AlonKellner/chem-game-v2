@@ -6826,6 +6826,7 @@ struct Ui::Impl {
 		// wire and a rig as things of the lab, each a shape of a surface and a light. A part in an open circuit
 		// is the circuit panel's drawing, not the bench's.
 		std::vector<OpticsBody> bodies;
+		std::vector<int> vessel_body(view.items.size(), -1); // (Stage 83) each item's vessel body, where it has one
 		const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 			OpticsBody b;
 			b.shape = shape;
@@ -6855,7 +6856,8 @@ struct Ui::Impl {
 				thing(who, "body", OpticsBody::Slab, r, 4.0f, "rubber", nullptr, in_hand);
 			} else if (v.kind == "vessel" || v.kind == "balloon") {
 				OpticsBody body{ &v, r.x, r.y, r.w, r.h };
-				body.layer = in_hand || v.place == "in" ? 1 : 0; // (Stage 71: standing in a vessel, drawn before it: Open)
+				body.layer = in_hand ? 1 : 0; // (Stage 83: standing in a vessel, in it: on its layer, linked below)
+				vessel_body[static_cast<size_t>(i)] = static_cast<int>(bodies.size());
 				body.named = i >= supply_base ? supply_name(v.id) : nullptr; // (Stage 61: a supply's box is not its first copy)
 				body.flipped = v.inverted && v.pours_into >= 0; // upside down (Stage 27)
 				if (turned(i, r, body.angle, body.pivot_x, body.pivot_y)) { // pouring by hand: about its lip (Stage 31)
@@ -7054,6 +7056,21 @@ struct Ui::Impl {
 		}
 		if (drag >= 0) {
 			add(drag, drawn(drag), moved || carrying);
+		}
+		// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out
+		// by hand stands in nothing while it is carried)
+		for (size_t i = 0; i < view.items.size(); ++i) {
+			const ItemView &v = view.items[i];
+			const int k = vessel_body[i];
+			if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && (moved || carrying))) {
+				continue;
+			}
+			for (size_t o = 0; o < view.items.size(); ++o) {
+				if (view.items[o].id == v.stands_in && vessel_body[o] >= 0) {
+					bodies[static_cast<size_t>(k)].within = vessel_body[o];
+					break;
+				}
+			}
 		}
 		// supports that come with the glassware (§13, Stage 27): metal, bodies of the pass like everything that takes
 		// space; they hold, and change nothing else
@@ -7405,6 +7422,7 @@ struct Ui::Impl {
 				b.size *= scale; // (a grating's is its ruling's pitch, in nanometres)
 			}
 			b.dash *= scale;
+			b.depth *= scale; // (Stage 83: pixels away from the eye)
 			if (b.relay != nullptr) {
 				// a sensor's display (Stage 48): its frame where the view puts it
 				relays_at_view.push_back(*b.relay);
