@@ -3291,6 +3291,19 @@ Traced trace_passage(int body, vec3 from, vec3 heading, float n_glass, float n_c
 
 // One ray's walk (Stage 83) in phases, a step of the loop each, so that a body is traced in one place of it alone (the
 // GPU's compiler writes every call of a function out where it is made, and the tracer is most of the pass's code):
+// (Stage 114) whether a ray of the pixel being traced went on to a body of its own layer that its pixels' history does not
+// follow what lies in (a neighbour, by the chain or turned back from a clear surface): its beams are then not kept,
+// and are traced at every read (optics_compose's signature follows a layer's shapes, and what lies only in a group, in
+// the bodies that touch it, and behind it)
+OPTICS_THREAD bool ray_chained = false;
+
+// whether two bodies' rectangles touch (within a pixel): one run of matter, whose contents each one's pixels follow
+bool touching(int a, int b) {
+	vec4 ra = scene_vec(HEADER_VECS + a * BODY_VECS);
+	vec4 rb = scene_vec(HEADER_VECS + b * BODY_VECS);
+	return ra.x <= rb.x + rb.z + 1.0 && ra.x + ra.z + 1.0 >= rb.x && ra.y <= rb.y + rb.w + 1.0 && ra.y + ra.w + 1.0 >= rb.y;
+}
+
 const int WALK_LAYER = 0; // a layer begins: its first group, from the line as it arrives
 const int WALK_OVER = 1; // the layer's flat things over that group (all of them, where it meets none)
 const int WALK_CHAIN = 2; // the group, and the next of its layer from where the ray leaves it
@@ -3348,6 +3361,7 @@ RayMet ray_met(vec2 p, float nm) {
 	vec3 cu = lu;
 	int origin = -1; // (the group that turned it back: what may be met is what its pixels follow)
 	int turn = 0;
+	float first_layer = -1.0; // (the layer of the first group it met: the pixel's own, whose neighbours its history does not follow)
 	for (int walk = 0; walk < 64; walk++) {
 		if (phase == WALK_LAYER) {
 			if (last < 0 || !lands) {
@@ -3407,6 +3421,9 @@ RayMet ray_met(vec2 p, float nm) {
 				}
 				bent_count = bent_count + 1;
 			}
+			// (a group the chain found, on the pixel's own layer, apart from the layer's first)
+			ray_chained = ray_chained || (link > 0 && layer == first_layer && !touching(hit, at));
+			first_layer = first_layer < 0.0 ? layer : first_layer;
 			lp = met.at;
 			lu = met.toward;
 			cp = lp;
@@ -3530,6 +3547,8 @@ RayMet ray_met(vec2 p, float nm) {
 					r.count = r.count + 1;
 				}
 			}
+			// (a body of the layer of the group that turned it back, which is no mirror: its pixels do not follow what lies in it)
+			ray_chained = ray_chained || (origin >= 0 && !mirror_group(origin) && scene_vec(HEADER_VECS + which * BODY_VECS + 5).y == first_layer && scene_vec(HEADER_VECS + origin * BODY_VECS + 5).y == first_layer && which != origin && !touching(origin, which));
 			left_k = which;
 			turn = turn + 1;
 			if (bends) {
@@ -3782,7 +3801,8 @@ void corner_step(vec2 corner) {
 		zone = q.zone;
 	}
 	vec4 was = corner_vec(at + 2);
-	if (was.z == key.x && was.w == key.y) {
+	// (Stage 114: a corner whose ray reached a neighbour of its own layer, passed.w, is traced at every frame)
+	if (was.z == key.x && was.w == key.y && !(corner_vec(at + 3).w > 0.5)) {
 		// where the bodies are as they were: what lies in them too, or changed only on rows its ray does not pass
 		vec4 passed = corner_vec(at + 3);
 		if (passed.z == content.x) {
@@ -3798,6 +3818,7 @@ void corner_step(vec2 corner) {
 	vec4 ys = vec4(corner.y);
 	uint route = 2166136261u; // (the route of a ray that meets nothing: ray_met's own beginning)
 	bool same = true;
+	ray_chained = false;
 	if (near) {
 		int way = ray_way;
 		ray_way = 0;
@@ -3817,7 +3838,7 @@ void corner_step(vec2 corner) {
 	corner_put(at, xs);
 	corner_put(at + 1, ys);
 	corner_put(at + 2, vec4(float(route & 65535u), float(route >> 16) + (same ? 65536.0 : 0.0), key.x, key.y));
-	corner_put(at + 3, vec4(span.x, span.y, content.x, 0.0));
+	corner_put(at + 3, vec4(span.x, span.y, content.x, ray_chained ? 1.0 : 0.0));
 }
 
 // a body the beam's middle ray met, as it lies where the ray crossed its layer (met: the body, how it was met,
@@ -3994,6 +4015,7 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				bool same = kept_route.y >= 65536.0;
 				uint first = uint(kept_route.x) + (uint(kept_route.y - (same ? 65536.0 : 0.0)) << 16);
 				vec4 passed = corner_vec(at + 3);
+				ray_chained = ray_chained || passed.w > 0.5; // (Stage 114: its ray reached a neighbour: the beam is not kept)
 				m.span = vec2(passed.x, passed.y);
 				m.x = corner_vec(at)[w];
 				m.y = corner_vec(at + 1)[w];
@@ -4985,6 +5007,7 @@ Beam kept_beam(int at) {
 
 BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float u_last, bool single, int rays, bool fixed_too) {
 	BeamPair pair;
+	ray_chained = false;
 	pair.fixed_estimate = vec3(0.0);
 	float half_size = 0.5 * q.size;
 	vec2 p0 = vec2(q.x - half_size, q.y - half_size);
@@ -5152,6 +5175,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	}
 	ray_way = 0;
 	if (keeping) {
+		fits = fits && !ray_chained; // (Stage 114: a ray of it reached what its history does not follow)
 		kept_put(kept_slot, vec4(q.shape.x, q.shape.y, pixel, fits ? float(kept) : -1.0));
 	}
 	pair.moving = sum;

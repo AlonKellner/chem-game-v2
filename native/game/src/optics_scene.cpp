@@ -1263,13 +1263,24 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])] = true;
 		}
 	}
-	// Which bodies a body's rays can reach (GAME_SPEC §12.3): those on a layer further from the eye that share its rows,
-	// and (Stage 83) those of its own layer that share its group's rows: beside it, behind it, standing in it, and what a
-	// ray turned back meets there (as both tracers have it)
+	// Which bodies a body's pixels follow (GAME_SPEC §12.3): those on a layer further from the eye that share its rows; of
+	// its own layer (Stage 83, 114), those of its group and those that touch it (their rectangles within a pixel of its own,
+	// as a pour's stream's pieces do: one run of matter), where they stand and what lies in them. A ray of its that goes
+	// on to another of its layer (beside it, by the chain, or turned back from a clear surface) marks its pixel, which
+	// is traced at every read (the per-pixel source's ray_chained): so neither a neighbour's liquid moving (a bath that
+	// steams) nor a stream's flowing sends every pixel of its row to trace again.
 	const auto reaches = [&](int o, int b, float layer, const float *, const float *other) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
 		const std::array<float, 4> &rect = group_rect[static_cast<size_t>(root[static_cast<size_t>(b)])];
-		return (there < layer || (there == layer && o != b)) && other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1];
+		if (!(other[1] < rect[1] + rect[3] + 1.0f && other[1] + other[3] + 1.0f > rect[1]) || o == b) {
+			return false;
+		}
+		if (there < layer) {
+			return true;
+		}
+		const float *rb = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
+		const bool touches = other[0] <= rb[0] + rb[2] + 1.0f && other[0] + other[2] + 1.0f >= rb[0] && other[1] <= rb[1] + rb[3] + 1.0f && other[1] + other[3] + 1.0f >= rb[1];
+		return there == layer && (root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)] || touches);
 	};
 	const auto every = [&](int b) { return group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])]; };
 	bool groups = false; // (Stage 114) whether any body stands in another
