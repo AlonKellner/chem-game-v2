@@ -94,9 +94,17 @@ cached() {
 
 # a changed golden is a behaviour change: judged and approved, then committed
 goldens_unchanged() {
-	local d
+	local d mark
 	d=$(git diff --stat -- bench)
 	[ -z "$d" ] || { echo "$d"; return 1; }
+	# (Stage 118) a merge that changed a session's record on both sides marked it (tools/merge_golden.sh): the merged
+	# build's own record is owed (make land, or make sessions APPROVED=1)
+	mark="$(git rev-parse --git-dir)/golden_rerecord"
+	if [ -s "$mark" ]; then
+		echo "!! to re-record on the merged build (make land, or make sessions APPROVED=1):"
+		sed 's/^/   /' "$mark"
+		return 1
+	fi
 }
 
 # the Godot extension, then the Godot host's suite. The commit level keys the
@@ -111,7 +119,16 @@ godot_gate() {
 		${godot_bin:+"file:$godot_bin"} -- env SKIP_BUILD=1 ./run_tests_parallel.sh
 }
 
+# (Stage 118) what merging main would leave, as a line: conflicts are seen when they arise, not at landing
+[ "$(git rev-parse --abbrev-ref HEAD 2> /dev/null)" != main ] && git rev-parse -q --verify main > /dev/null &&
+	python3 -I tools/land.py check 2> /dev/null | head -3
+# (Stage 118) the ctest runs this gate makes, for the queue's tail (tools/gate_queue.sh): the next run starts once each
+# has nothing left to start
+if [ -n "${GATE_QUEUE_STATUS:-}" ] && [ -d "$GATE_QUEUE_STATUS" ]; then
+	echo "build-core$([ "$LEVEL" != commit ] && echo " build-asan")" > "$GATE_QUEUE_STATUS/expect"
+fi
 wall0=$(date +%s)
+load0=$(sysctl -n vm.loadavg 2>/dev/null | awk '{print $2}' || cut -d' ' -f1 /proc/loadavg 2>/dev/null)
 # the sanitizers' build and run, from the start, beside everything else
 if [ "$LEVEL" != commit ]; then
 	gate_bg asan make asan-gate
@@ -123,7 +140,10 @@ if [ "$LEVEL" != commit ] || [ -n "${GATE_STEPCOST:-}" ]; then
 	gate_bg stepcost python3 -I tools/gate_cache.py stepcost native/build-core/chem_tool data/sessions/demo.json
 fi
 # side by side: ctest, the Godot extension and suite
-gate_bg ctest env LAB_SPARSE="$GATE_SPARSE" python3 -I tools/gate_cache.py ctest native/build-core
+# (Stage 118) GATE_FAST_S=s, a land's fast tier (tools/land.py): no entry measured over s seconds in the release tree
+# (this worktree's and every other's costs); the long ones are main's verification's (tools/verify_main.py)
+gate_bg ctest env LAB_SPARSE="$GATE_SPARSE" python3 -I tools/gate_cache.py ctest native/build-core \
+	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S}
 if [ -z "${SKIP_GODOT:-}" ]; then
 	gate_bg godot godot_gate
 fi
@@ -154,4 +174,9 @@ if [ "$LEVEL" != full ] && [ -s "$LOGDIR/ctest.times" ]; then # (a full gate tak
 	[ -n "$over" ] && echo "!! over the budget of ${GATE_BUDGET_S:-60} s an entry:$over"
 fi
 printf "%-10s %6d  %s   (wall; LEVEL=%s%s, LAB_SPARSE=$GATE_SPARSE, logs: %s)\n" total "$(( $(date +%s) - wall0 ))" "$([ $status = 0 ] && echo ok || echo FAIL)" "$LEVEL" "${SKIP_GODOT:+, SKIP_GODOT}" "$LOGDIR"
+# (Stage 118) the run in the shared history (tools/gate_report.py reads it): its level, wall, each gate's seconds, the
+# machine's load when it started and how long it waited its turn, what ran and what the cache kept
+GATE_RECORD_LOAD="$load0" GATE_RECORD_WAITED="${GATE_QUEUE_WAITED_S:-0}" GATE_RECORD_WALL=$(( $(date +%s) - wall0 )) \
+	GATE_RECORD_NAMES="${NAMES[*]}" GATE_RECORD_SECS="${SECS[*]}" GATE_RECORD_RESULTS="${RESULTS[*]}" \
+	python3 -I tools/gate_report.py record --level "$LEVEL" --status "$status" --logs "$LOGDIR" || true
 exit $status

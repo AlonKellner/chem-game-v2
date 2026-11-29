@@ -1,0 +1,282 @@
+#!/usr/bin/env python3
+"""Landing a stage (Stage 118, docs/WORKFLOW.md, "Landing"): from the user's sign-off to main in minutes.
+
+  land.py check              # what merging main in would leave: conflicts, goldens to re-record (nothing changed)
+  land.py pre                # main merged into a scratch copy of the branch and its fast tier run (in the background,
+                             #   while the user tests): .claude/worktrees/<worktree>.land
+  land.py land [--no-push]   # at the sign-off: the pre-land's merge if main has not moved since (else made again),
+                             #   the stage's version, then main; the full verification follows (tools/verify_main.py)
+  land.py status             # the pre-land's state
+
+The fast tier is what a land passes (the user's rule, 2026-11-29): the commit gate on the merged tree (`LEVEL=commit
+./gates.sh`, its result cache rerunning only what the merge changed). The long tier and the sanitizers' full run are
+the verification's, on main, after (tools/verify_main.py: a failure is made plain, not reverted).
+
+The stage's entry in CHANGELOG.md is headed `## Unreleased (DATE, Stage N; ...)` on its branch; landing gives it its
+version (0.N.0 when N is past main's, else main's next patch: a stage numbered below one already landed) and writes
+GAME_SPEC.md's Version line. An entry headed `## Stage N (...; GAME_SPEC stays ...)` changes no version.
+A stage lands only with its sign-off: a commit `Stage N: signed off by the user` on the branch.
+"""
+import argparse
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def cache_dir():
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    d = os.path.join(base, "chem-game-v2", "land")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def git(*args, cwd=ROOT, check=True, env=None):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, env=env)
+    if check and r.returncode != 0:
+        raise SystemExit(f"land: git {' '.join(args)}: {r.stderr.strip() or r.stdout.strip()}")
+    return r
+
+
+def out(*args, cwd=ROOT):
+    return git(*args, cwd=cwd).stdout.strip()
+
+
+def branch():
+    b = out("rev-parse", "--abbrev-ref", "HEAD")
+    if b in ("HEAD", "main"):
+        raise SystemExit("land: run from a stage's branch (not main, not a detached head)")
+    return b
+
+
+def stage_of(b):
+    m = re.search(r"(\d+)", b)
+    return int(m.group(1)) if m else None
+
+
+def worktrees():
+    """{branch: path} of every worktree with a branch checked out; and the main checkout's path."""
+    text = out("worktree", "list", "--porcelain")
+    trees, path, primary = {}, None, None
+    for line in text.splitlines():
+        if line.startswith("worktree "):
+            path = line[9:]
+            primary = primary or path
+        elif line.startswith("branch refs/heads/"):
+            trees[line[18:]] = path
+    return trees, primary
+
+
+def state_path(b):
+    return os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".json")
+
+
+def load_state(b):
+    try:
+        return json.load(open(state_path(b)))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(b, s):
+    tmp = state_path(b) + f".{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(s, f, indent=1, sort_keys=True)
+    os.replace(tmp, state_path(b))
+
+
+def check(args):
+    """What merging main in would leave, by git's merge-tree with the repository's drivers and main's attributes."""
+    mark = os.path.join(cache_dir(), f"check_marks.{os.getpid()}")
+    env = dict(os.environ, CHEM_GOLDEN_MARK=mark)
+    behind = out("rev-list", "--count", "HEAD..main")
+    r = git("--attr-source=main", "merge-tree", "--write-tree", "--name-only", "--no-messages", "main", "HEAD",
+            check=False, env=env)
+    lines = r.stdout.split("\n")
+    conflicted = [l for l in lines[1:] if l.strip()] if r.returncode == 1 else []
+    goldens = open(mark).read().split() if os.path.exists(mark) else []
+    if os.path.exists(mark):
+        os.unlink(mark)
+    # (the scene file's size assert: two stages that each grew the scene both edit its number, and git keeps one side's
+    # silently; the merged build fails to compile, which is right, and here it is named first)
+    both = set(out("diff", "--name-only", f"{out('merge-base', 'HEAD', 'main')}..main").split()) & set(
+        out("diff", "--name-only", f"{out('merge-base', 'HEAD', 'main')}..HEAD").split())
+    hints = []
+    if any(f.endswith("optics_scene.hpp") for f in both):
+        hints.append("both sides changed lab/optics_scene.hpp: tests/support/scene_file.hpp's static_assert on the "
+                     "scene's size holds one side's number; set it to the merged size")
+    print(f"land check: {behind} commits on main to merge; "
+          + (f"{len(conflicted)} files would conflict: {', '.join(conflicted)}" if conflicted else "no conflict")
+          + (f"; goldens to re-record on the merged build: {', '.join(goldens)}" if goldens else ""))
+    for h in hints:
+        print(f"   {h}")
+    return 1 if conflicted else 0
+
+
+def pre(args):
+    """Main merged into a scratch copy of the branch, and the fast tier on it."""
+    b = branch()
+    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", "main")
+    s = load_state(b)
+    if s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok" and not args.force:
+        print(f"land pre: done already for {tip[:9]} on main's {main_tip[:9]}: {s.get('merge_commit', '')[:9]}")
+        return 0
+    trees, primary = worktrees()
+    here = trees.get(b, ROOT)
+    scratch = here.rstrip("/") + ".land"
+    save_state(b, {"branch_tip": tip, "main_tip": main_tip, "result": "running", "started": int(time.time()),
+                   "scratch": scratch, "pid": os.getpid()})
+    if not os.path.isdir(scratch):
+        git("worktree", "add", "--detach", scratch, tip)
+    else:
+        git("reset", "--hard", "-q", cwd=scratch)
+        git("clean", "-fdq", "-e", "native/build*", "-e", "engines/godot/bin", "-e", "engines/godot/.godot", cwd=scratch)
+        git("checkout", "--detach", "-q", tip, cwd=scratch)
+    subprocess.run(["tools/setup_git.sh"], cwd=scratch, check=True)
+    merge_commit = tip
+    if out("rev-list", "--count", "HEAD..main") != "0":
+        n = stage_of(b)
+        landed = [m for m in re.findall(r"Merge Stage (\d+)", out("log", "--format=%s", "--merges", "--first-parent",
+                                                                   f"{out('merge-base', 'HEAD', 'main')}..main"))]
+        msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
+        r = git("--attr-source=main", "merge", "--no-ff", "--no-edit", "-m", msg, "main", cwd=scratch, check=False)
+        if r.returncode != 0:
+            files = out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
+            git("merge", "--abort", cwd=scratch, check=False)
+            save_state(b, {**load_state(b), "result": "conflict", "conflicts": files, "ended": int(time.time())})
+            print(f"land pre: merging main conflicts in {', '.join(files)}: merge main in by hand (the drivers do the "
+                  "bookkeeping), then make pre-land again")
+            return 1
+        mark = os.path.join(out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch), "golden_rerecord")
+        if os.path.exists(mark) and os.path.getsize(mark) > 0:
+            goldens = open(mark).read().split()
+            save_state(b, {**load_state(b), "result": "goldens", "goldens": goldens, "ended": int(time.time())})
+            print(f"land pre: the merge changed goldens on both sides ({', '.join(goldens)}): re-record on the merged "
+                  f"build in {scratch} (make sessions APPROVED=1 there, with the user's approval of what moved), "
+                  "then make pre-land again")
+            return 1
+        merge_commit = out("rev-parse", "HEAD", cwd=scratch)
+    # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
+    # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
+    env = dict(os.environ, LEVEL="commit", GATE_QUEUE="0", GATE_NICE="0", GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"))
+    env.pop("GATE_QUEUE_HELD", None)
+    t0 = time.time()
+    log = os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".gate.log")
+    with open(log, "w") as f:
+        rc = subprocess.run(["./gates.sh"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
+    result = "ok" if rc == 0 else "fail"
+    save_state(b, {**load_state(b), "merge_commit": merge_commit, "result": result, "gate_s": int(time.time() - t0),
+                   "log": log, "ended": int(time.time())})
+    print(f"land pre: {result} in {int(time.time() - t0)} s on {merge_commit[:9]} (log {log})")
+    return 0 if rc == 0 else 1
+
+
+def next_version(spec_text, n):
+    m = re.search(r"^Version (\d+)\.(\d+)\.(\d+)", spec_text, re.M)
+    major, minor, patch = (int(x) for x in m.groups())
+    return f"{major}.{n}.0" if n > minor else f"{major}.{minor}.{patch + 1}"
+
+
+def land(args):
+    b = branch()
+    n = stage_of(b)
+    trees, primary = worktrees()
+    if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        raise SystemExit("land: the branch's tree has changes not committed")
+    if not re.search(rf"^Stage {n}: signed off by the user", out("log", "--format=%s", "main..HEAD"), re.M):
+        raise SystemExit(f"land: no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...'): "
+                         "no stage is complete without the user's")
+    lock = open(os.path.join(cache_dir(), "landing.lock"), "w")
+    print("land: waiting for any other land to finish") if not try_lock(lock) else None
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    t0 = time.time()
+    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", "main")
+    s = load_state(b)
+    if not (s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok"):
+        print(f"land: the pre-land is for {str(s.get('branch_tip'))[:9]} on main's {str(s.get('main_tip'))[:9]} "
+              f"({s.get('result', 'none')}); made now")
+        if pre(argparse.Namespace(force=False)) != 0:
+            return 1
+        s = load_state(b)
+    if s["merge_commit"] != tip:
+        git("merge", "--ff-only", "-q", s["merge_commit"])
+    # the stage's version
+    changelog = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
+    spec_path = os.path.join(ROOT, "GAME_SPEC.md")
+    spec = open(spec_path, encoding="utf-8").read()
+    heading = re.search(rf"^## Unreleased \((.*Stage {n}\b.*)\)$", changelog, re.M)
+    version = None
+    if heading:
+        version = next_version(open(os.path.join(primary, "GAME_SPEC.md"), encoding="utf-8").read(), n)
+        changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+        spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
+        open(os.path.join(ROOT, "CHANGELOG.md"), "w", encoding="utf-8").write(changelog)
+        open(spec_path, "w", encoding="utf-8").write(spec)
+        lint = subprocess.run([sys.executable, "-I", "tools/lint_changelog.py"], cwd=ROOT)
+        if lint.returncode != 0:
+            raise SystemExit("land: CHANGELOG.md after the version: see above")
+        git("commit", "-q", "-am", f"Stage {n}: GAME_SPEC {version}")
+    # main: merged in its own checkout (a session's uncommitted work there is kept, or git refuses and says why)
+    if out("rev-parse", "--abbrev-ref", "HEAD", cwd=primary) != "main":
+        raise SystemExit(f"land: {primary} is not on main")
+    if out("rev-parse", "HEAD", cwd=primary) != main_tip:
+        raise SystemExit("land: main moved while landing; make land again")
+    summary = summary_of(changelog, n)
+    msg = f"Merge Stage {n}: {summary}" + (f" (GAME_SPEC {version})" if version else "")
+    r = git("merge", "--no-ff", "-q", "-m", msg, b, cwd=primary, check=False)
+    if r.returncode != 0:
+        raise SystemExit(f"land: merging into main: {r.stderr.strip() or r.stdout.strip()}")
+    landed = out("rev-parse", "HEAD", cwd=primary)
+    print(f"land: Stage {n} on main at {landed[:9]} in {int(time.time() - t0)} s" + (f" (GAME_SPEC {version})" if version else ""))
+    # the verification of main follows, when merges have stopped for a while (tools/verify_main.py)
+    subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "verify_main.py"), "merged", landed],
+                   cwd=ROOT, check=False)
+    if not args.no_push and git("remote", check=False).stdout.strip():
+        r = git("push", "-q", "origin", "main", b, cwd=primary, check=False)
+        print("land: pushed main and " + b if r.returncode == 0 else f"land: push failed: {r.stderr.strip()}")
+    print(f"land: the worktree can go: git worktree remove {trees.get(b, ROOT)} "
+          f"(and {s.get('scratch', '')}); tools/worktrees.py prune lists every merged one")
+    return 0
+
+
+def try_lock(f):
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(f, fcntl.LOCK_UN)
+        return True
+    except OSError:
+        return False
+
+
+def summary_of(changelog, n):
+    """The stage's first bullet, as plain text, cut at a word near 400 characters (the merge commit's subject)."""
+    m = re.search(rf"^## [^\n]*Stage {n}\b[^\n]*\n+- (.*?)(?=\n- |\n## |\Z)", changelog, re.M | re.S)
+    text = re.sub(r"[*`]", "", re.sub(r"\s+", " ", m.group(1))).strip() if m else f"Stage {n}"
+    text = re.sub(r"^§[\d.]+ \([^)]*\)[:;,]? ", "", text)
+    return text if len(text) <= 400 else text[:400].rsplit(" ", 1)[0] + " ..."
+
+
+def status(args):
+    b = branch()
+    s = load_state(b)
+    print(json.dumps(s, indent=1, sort_keys=True) if s else f"land: no pre-land for {b}")
+    return 0
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("command", choices=["check", "pre", "land", "status"])
+    p.add_argument("--no-push", action="store_true")
+    p.add_argument("--force", action="store_true", help="pre: again, even if done for this branch and main")
+    args = p.parse_args(argv)
+    return {"check": check, "pre": pre, "land": land, "status": status}[args.command](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

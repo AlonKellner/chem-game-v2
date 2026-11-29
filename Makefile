@@ -17,11 +17,17 @@ ctest_load = $(if $(CTEST_LOAD),--test-load $(CTEST_LOAD),)
 NINJA := $(shell command -v ninja 2>/dev/null)
 gen = $(if $(wildcard $(1)/CMakeCache.txt),,$(if $(NINJA),-G Ninja,))
 
+# (Stage 118) the merge drivers .gitattributes names, registered in the clone's git config and kept current
+# (tools/setup_git.sh: quiet unless it changes something; docs/WORKFLOW.md, "Merging main")
+_setup_git := $(shell tools/setup_git.sh 1>&2)
+# (Stage 118) main's verification failed: said at every make, until a fix lands (tools/verify_main.py)
+_verify_banner := $(shell python3 -I tools/verify_main.py banner)
+
 BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check screenshots
+.PHONY: land land-check pre-land play-ready pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -50,8 +56,11 @@ check: core
 # Between commits: core, then every ctest entry a change can affect (the result
 # cache, tools/gate_cache.py). It and `make check`'s ctest wait their turn in the gates' queue
 # (tools/gate_queue.sh; one doctest filter, `TC=`, does not).
+# (Stage 118) at the commit gate's sampling of the truth's comparisons (LAB_SPARSE, gates.sh's GATE_SPARSE): the
+# cache keys every LAB_ variable, so a pass here is a pass for `make gate` and the other way round
+GATE_SPARSE ?= 3
 quick: core
-	tools/gate_queue.sh python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS)
+	LAB_SPARSE=$(GATE_SPARSE) tools/gate_queue.sh python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS)
 gate-clear-cache:
 	python3 -I tools/gate_cache.py clear
 
@@ -146,6 +155,15 @@ gate:
 gates-full:
 	LEVEL=full ./gates.sh
 
+# (Stage 118) landing a stage (tools/land.py, docs/WORKFLOW.md, "Landing"): what merging main would leave; main merged
+# into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
+land-check:
+	@python3 -I tools/land.py check
+pre-land:
+	python3 -I tools/land.py pre
+land:
+	python3 -I tools/land.py land
+
 # ------------------------------------------------------------------ sessions
 # The 3-stage demo (GAME_SPEC §17), headless, through the C API: every command,
 # then what was measured and the conservation totals.
@@ -162,6 +180,7 @@ sessions-check: core
 sessions: core
 	@if [ "$(APPROVED)" != 1 ]; then echo "!! make sessions APPROVED=1: only after the user approved the change in behaviour"; exit 1; fi
 	@for s in data/sessions/*.json; do $(BUILD_CORE)/chem_tool run $$s --quiet --record bench/sessions/$$(basename $$s .json).jsonl | tail -1 || exit 1; done
+	@tools/merge_golden.sh --clear # (Stage 118: a merge's mark, its records made)
 
 # ------------------------------------------------------------------ the Godot host
 test: native
@@ -182,6 +201,10 @@ prism-shots: native
 # played a tutorial already fixed)
 run: native
 	$(GODOT) --path $(GODOT_PROJECT)
+# (Stage 118) everything `make run` needs, ahead: started in the background before the user is asked to play, so the
+# game opens at once (CLAUDE.md, the stage workflow's step 6)
+play-ready: native
+	@echo "play-ready: built; make run opens the game"
 
 # The optical pass's cost on the GPU (Stage 33): a play (data/plays/cost.json: settled, a vessel carried, poured
 # by hand, stirred), each mark's frames timed, then frames where every pixel's history starts again. Headless

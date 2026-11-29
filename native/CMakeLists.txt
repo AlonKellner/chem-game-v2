@@ -460,6 +460,13 @@ if(CHEM_BUILD_TESTS)
     # the result cache's key of the repo's data is its content's: the same edited, staged and committed
     add_test(NAME gate_cache_fingerprint COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_gate_cache.py)
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)
+    # (Stage 118) merging main without hand work: the drivers in a scratch repository, and CHANGELOG.md as git's
+    # union leaves it (docs/WORKFLOW.md, "Merging main")
+    add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
+    add_test(NAME changelog_form COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py)
+    add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
+    # main's full verification, when merges have stopped for ten minutes (the user's rule)
+    add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # the API file godot-cpp generates its bindings from describes the installed binary
     add_test(NAME godot_api_matches_binary
         COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/check_api.py
