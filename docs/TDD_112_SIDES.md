@@ -20,7 +20,7 @@ The user's choices (2026-11-28):
 | 112.2 | The core: two chains under one top, side edges, split, join and hold, the sideways processes, L1 and L2 | Done |
 | 112.3 | The lab: views, walls, save and load, the digest, a bench set out split, the experiment `sides` | Done |
 | 112.4 | The drawing: each side's band table, the side picked in the vessel's frame in both tracers, O1, the signature | Done |
-| 112.5 | Docs, `make gates`; the user's sign-off | |
+| 112.5 | Docs, `make gates`; the user's sign-off | Gates passed |
 
 ## 112.1 What there was
 
@@ -93,6 +93,13 @@ table and its offset to their ranges.
 Gate (`native/tests/game/test_sides_optics.cpp`): set out, the left L* 41 b* −62 (blue), the right L* 88 (clear); five
 seconds on, the right blue low and clear high; the pass's own colour the truth's on each side (O2).
 
+## 112.5 The gates
+
+`make gates` (through the gate queue): every gate passed, 1,968 s of wall; the sessions' goldens unchanged (a vessel
+not split is as it was, to the bit). The step's cost on the demo: 1,441,953 instructions a step, +2.3 % against main's
+at 94b4bb4. The demo has no split vessel: the cost is the lab's, `layers_of` building each vessel's chains as a list of
+lists and the walls' two maps a vessel (a cache of a vessel's chains by the topology's version would take it back).
+
 ## Open
 
 - The partition is no surface; a side is picked by the vessel's half-width at a share other than a half (exact for
@@ -100,7 +107,9 @@ seconds on, the right blue low and clear high; the pass's own colour the truth's
 - A lock exchange compares the sides' mean densities: a stratified side with the other's mean runs no intrusion.
 - A tipped split vessel's sides at an upright one's levels; a pour's jet into a split vessel; a drain from both sides
   by share.
-- Main's closure, not this stage's: a solution drawn through a conduit at an open vessel's foot (the lab puts no foot
-  there yet) draws nothing unsplit and lets the entropy fall (T2) split; pure water is drawn cleanly. Told 8d, whose
-  rewrite of the closure's ports meets it.
+- Main's closure (Stage 89's open ends), not this stage's: a solution drawn through a conduit at an open vessel's foot
+  draws nothing unsplit and lets the entropy fall (T2) split; pure water is drawn cleanly. Gone on chem-game-v2-8d's
+  Stage 94 (an open vessel's port by its column's heights, run by its heads; their stage-95 test draws copper sulfate at
+  its own strength). Rebased on it, the split case is run again with the solution: a T2 then is in this stage's order
+  across the sides.
 - Stage 110: the electrodes split their beaker and hold it; currents through each side by the ions' transport numbers.
