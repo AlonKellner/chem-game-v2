@@ -120,3 +120,15 @@ back to back, while the machine's load average stood at 20 to 60 from other sess
 - The crushed ice of an ice bath is its sediment (Stage 71's floating solid drawn on the floor): it ends a ray before
   the tube standing in it.
 
+- **Le Chatelier's bench runs slower than real time at any speed** (the user, 2026-11-29, during 83's playtest; not of
+  Stage 83: the lab's step is untouched, +0.0 % against main's). The host gives the lab's steps 3 ms of a frame
+  (`LAB_STEP_BUDGET_MS`, Stage 36); this bench's step costs 3.3 to 4.9 ms on the loaded machine (the free lab's 0.04,
+  the freezing point's 1.1), so a frame holds one step at most and no speed adds any. Taken apart (the bench's items
+  removed in turn, `Lab::advance` timed): its seven empty test tubes about 0.35 ms a step each (the bath with them
+  2.8 ms, the bath alone 0.3), its six small solutions about 1 ms between them; not the 80 C bath, not the room's
+  carbon dioxide (4.3 ms without it, 4.9 with: within the noise). Sampled (`sample` on the timed advance), the step is
+  the chemistry's: `mix_of` (a cell's mixture for the activity model) about a third, `stands`, `feasible_extent`,
+  allocation (`memset`, `memmove`), then the invariants' checks (the tests' build checks them; the game's does not).
+  An empty test tube's equilibria seem solved again every step though nothing in it changes; the free lab's empty
+  beakers and flask cost almost nothing. A stage of its own (the user's agreement, 2026-11-29): find why, keep a
+  settled cell settled, a test holding this bench's step under the budget.
