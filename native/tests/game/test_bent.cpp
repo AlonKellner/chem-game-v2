@@ -944,3 +944,84 @@ TEST_CASE("invariant O9: the pass's rays through a tube are the truth's: a strai
 		CHECK(rays_held(round, 2) != "");
 	}
 }
+
+TEST_CASE("invariant O9: the pass's rays through a tube's section standing in a beaker of water are the truth's: one complex, the tube inside the beaker's water, its own water and air in it (Stage 96)") {
+	using namespace lab::optics_layout;
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	room.bench = 0.7305;
+	room.elsewhere = 0.02;
+	for (int c = 0; c < 12; ++c) {
+		room.shapes.push_back(lab::OpticsShape{ 40.0f + 60.0f * static_cast<float>(c), 0.0f, 1.0f, 1000.0f, 0.55 });
+		room.shapes.push_back(lab::OpticsShape{ 0.0f, 30.0f + 60.0f * static_cast<float>(c), 1000.0f, 1.0f, 0.55 });
+	}
+	const double px_per_cm = room.wall_px / 20.0;
+	const lab::glass::Vessel *made = lab::glass::find("beaker", 250);
+	REQUIRE(made != nullptr);
+	ItemView beaker;
+	beaker.id = "beaker";
+	beaker.kind = "vessel";
+	beaker.glassware = "beaker";
+	beaker.nominal_ml = 250;
+	beaker.volume_ml = made->capacity();
+	beaker.celsius = 20.0;
+	beaker.liquid_ml = beaker.condensed_ml = 120.0;
+	beaker.wall_mm = 10.0 * made->wall;
+	beaker.floor_mm = 10.0 * made->floor;
+	{
+		SubstanceView water, wall;
+		water.species = "water";
+		water.phase = 'l';
+		water.mol = 120.0 / 18.015;
+		water.g = water.ml = 120.0;
+		wall.species = "glass";
+		wall.phase = 's';
+		wall.mol = 0.8;
+		wall.g = 50.0;
+		wall.wall = true;
+		beaker.contents = { water, wall };
+	}
+	const float bw = static_cast<float>(2.0 * made->widest() * px_per_cm), bh = static_cast<float>(made->height * px_per_cm);
+	lab::OpticsBody outer{ &beaker, 400.0f, 700.0f - bh, bw, bh };
+	// a tube of 8 mm bore upright in it, a centimetre off its axis, its foot a centimetre over the inside floor: the
+	// stretch of it under the rim
+	const ItemView glass = glass_of_tube(true);
+	lab::OpticsTube tube;
+	tube.path = chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, 0.15 });
+	tube.bore = 0.008;
+	tube.wall = 0.0012;
+	tube.slugs = { { 0.03, true }, { 0.15, false } }; // 3 cm of water drawn up it, air over that
+	lab::OpticsBody inner;
+	inner.item = &glass;
+	inner.x = 400.0f + bw / 2 + static_cast<float>(1.0 * px_per_cm);
+	inner.y = 700.0f - static_cast<float>((made->floor + 1.0) * px_per_cm);
+	inner.tubing = &tube;
+	inner.tubing_to = (made->height - made->floor - 1.0 - 0.5) / 100.0; // to half a centimetre under the rim
+	inner.within = 0;
+	lab::OpticsScene scene;
+	lab::optics_compose(scene, room, { outer, inner });
+	REQUIRE(static_cast<int>(scene.table[0]) == 2);
+	REQUIRE(scene.sections.size() == 1);
+	CHECK(scene.groups);
+	const int tube_body = scene.sections[0].body, beaker_body = 1 - tube_body;
+	CHECK(scene.shapes_exact[static_cast<size_t>(tube_body) * SHAPE_BLOCK * 4 + WITHIN_LIE] > 1024.0); // a member, a level deep
+	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + beaker_body * BODY_VECS + RECT) * 4];
+	const std::string held = lab::check_O9(scene, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 2, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, 2);
+	CHECK_MESSAGE(held == "", held);
+	// through the tube under the beaker's water line: both bodies bend it, the beaker met first
+	const lab::OpticsRay through = lab::optics_ray(scene, inner.x + 0.1 * px_per_cm, 700.0 - (made->floor + 2.0) * px_per_cm, 550.0);
+	CHECK(through.bent == 2);
+	CHECK(through.body[0] == beaker_body);
+	CHECK(through.body[1] == tube_body);
+	CHECK(through.chord[1] > 0.5); // the tube's own water
+	// it fires where the pass takes the tube's water for air
+	trace::Shape shape;
+	REQUIRE(trace::tube(tube.path, tube.bore, tube.wall, shape, nullptr, 0.0, inner.tubing_to));
+	const size_t at = static_cast<size_t>(scene.shapes_exact[static_cast<size_t>(tube_body) * SHAPE_BLOCK * 4]) * 4;
+	const size_t first_slug = at + 4 + shape.patches.size() * 24 + OUTLINE_BANDS + 8 + shape.pieces.size() * PIECE_VECS * 4;
+	REQUIRE(scene.shapes_exact[first_slug + 1] == 1.0);
+	lab::OpticsScene dry = scene;
+	dry.shapes_exact[first_slug + 1] = 0.0;
+	dry.shapes[first_slug + 1] = 0.0f;
+	CHECK(lab::check_O9(dry, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 2, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, 2) != "");
+}

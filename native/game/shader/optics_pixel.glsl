@@ -2750,7 +2750,8 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			vec3 om = group_in(root, z_root, m, o);
 			vec3 um = group_way_in(root, z_root, m, u);
 			float best_m = best * sc;
-			int count = int(shape_vec(sm).x);
+			bool pieced = shape_pieced(sm); // (Stage 96) made from a path: its patches by its pieces
+			int count = pieced ? 0 : int(shape_vec(sm).x);
 			float reach = shape_vec(sm).y; // how far from its axis the shape reaches
 			// Where the ray can meet the shape (Stage 33): within its reach from the axis. The heights it has there, and
 			// the nearest it comes to the axis: a surface wholly above or below those heights, or wholly nearer the
@@ -2845,6 +2846,15 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 						hit = i;
 						hit_m = m;
 					}
+				}
+			}
+			if (pieced) {
+				vec2 met = pieces_meet(sm, om, um);
+				if (met.y > -0.5 && met.x < best_m) {
+					best_m = met.x;
+					best = met.x / sc;
+					hit = int(met.y);
+					hit_m = m;
 				}
 			}
 		}
@@ -2977,6 +2987,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			float rho = sqrt(oj.x * oj.x + oj.z * oj.z);
 			float k = rho > 0.0 ? 2.0 * (rho - ring.x) / rho : 0.0;
 			n = vec3(k * oj.x, 2.0 * (oj.y - ring.y), k * oj.z);
+		}
+		if (shape_pieced(at - 1 - hit * SHAPE_PATCH)) {
+			n = piece_normal(at - 1 - hit * SHAPE_PATCH, hit, oj); // (Stage 96) in its piece's frame, turned back
 		}
 		float n_length = sqrt(dot3(n, n));
 		if (!(n_length > 0.0)) {
