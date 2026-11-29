@@ -33,7 +33,7 @@ plays slower than realtime. Why?" Documented in `docs/TDD_83_NEXT_BODY.md` (Open
 | Phase | Topic | Status |
 |---|---|---|
 | 113.1 | Diagnosis (counts in `project`, samples), the change, its test | done |
-| 113.2 | GAME_SPEC 0.93.1 (§19), CHANGELOG, `make gates`, the user's sign-off | |
+| 113.2 | GAME_SPEC 0.93.1 (§19), CHANGELOG, `make gates` (passed 2026-11-29: the step -0.0 % against main's), the user's sign-off | gates passed |
 
 ## Open
 
