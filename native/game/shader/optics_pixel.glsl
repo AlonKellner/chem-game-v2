@@ -404,6 +404,8 @@ float uncovered(Path q, int c) {
 // turned about its axis is seen from the side as its profile, however it is turned on the screen: the scene
 // gives how far from its axis it reaches in each band of its height (lab/optics_scene.hpp: OUTLINE_BANDS, after
 // the shape's patches). No ray of such a pixel meets the body, so the pixel is not the body's: it follows none.
+bool tube_beyond(int s, vec2 at, float margin); // (Stage 96: below, with a path's shape)
+
 bool beyond_outline(int i, vec2 p, float size) {
 	int block = i * 10; // (10: SHAPE_BLOCK)
 	vec4 head = shape_vec(block);
@@ -412,6 +414,13 @@ bool beyond_outline(int i, vec2 p, float size) {
 		return false;
 	}
 	vec4 shape = shape_vec(s);
+	if (shape.w < -0.5) {
+		// (Stage 96) made from a path (it stands as its rectangle says: never turned): the pixel beyond its glass as
+		// seen, the sample's half diagonal and half a pixel about it
+		vec4 tube_rect = shape_vec(block + 2);
+		float tube_cm = scene_vec(HEADER_VECS + i * BODY_VECS + 1).y;
+		return tube_beyond(s, vec2((p.x - (tube_rect.x + tube_rect.z * 0.5)) * tube_cm, (tube_rect.y + tube_rect.w - p.y) * tube_cm), (0.75 * size + 0.5) * tube_cm);
+	}
 	if (!(shape.w > shape.z)) {
 		return false; // no outline: a prism, a plain cylinder (its rectangle is its outline)
 	}
@@ -1560,6 +1569,57 @@ float path_along(int s, vec3 p) {
 		}
 	}
 	return -1.0;
+}
+
+// Whether a place of a tube's frame (cm across from its origin and up) is beyond it as seen: further than its
+// glass's radius and `margin` from every piece's centre-line (a run's a segment, an arc's a chain of chords a fifth of
+// a radian each; lab/optics_trace.hpp: tube_over). Rays go straight in: one at a place beyond it does not meet it.
+bool tube_beyond(int s, vec2 at, float margin) {
+	int table = pieces_table(s);
+	vec4 head = shape_vec(table);
+	int pieces = int(head.x);
+	float within = head.z + margin;
+	for (int k = 0; k < 64; k++) {
+		if (k >= pieces) {
+			break;
+		}
+		int pat = table + 2 + k * PIECE_VECS;
+		vec4 w = shape_vec(pat + 4);
+		if (!(w.y > 0.0)) {
+			continue;
+		}
+		vec4 ball = shape_vec(pat + 3);
+		float reach = ball.w + margin;
+		if ((at.x - ball.x) * (at.x - ball.x) + (at.y - ball.y) * (at.y - ball.y) > reach * reach) {
+			continue;
+		}
+		vec4 r0 = shape_vec(pat);
+		vec4 r1 = shape_vec(pat + 1);
+		vec4 r2 = shape_vec(pat + 2);
+		bool arc = w.z > 0.0;
+		int chords = arc ? int(ceil(w.w / 0.2)) : 1;
+		float each = arc ? w.w / float(chords) : 0.0;
+		float near = within + (arc ? w.z * (1.0 - cos(0.5 * each)) : 0.0); // (a chord stands that far off its arc)
+		vec2 a = arc ? vec2(r0.w + w.z * r0.x, r1.w + w.z * r0.y) : vec2(r0.w, r1.w);
+		for (int c = 1; c <= 16; c++) {
+			if (c > chords) {
+				break;
+			}
+			float t = each * float(c);
+			vec2 b = arc ? vec2(r0.w + w.z * (cos(t) * r0.x + sin(t) * r2.x), r1.w + w.z * (cos(t) * r0.y + sin(t) * r2.y)) : vec2(r0.w + w.y * r1.x, r1.w + w.y * r1.y);
+			float dx = b.x - a.x;
+			float dy = b.y - a.y;
+			float l2 = dx * dx + dy * dy;
+			float f = l2 > 0.0 ? min(max(((at.x - a.x) * dx + (at.y - a.y) * dy) / l2, 0.0), 1.0) : 0.0;
+			float px = at.x - (a.x + f * dx);
+			float py = at.y - (a.y + f * dy);
+			if (px * px + py * py <= near * near) {
+				return false;
+			}
+			a = b;
+		}
+	}
+	return true;
 }
 
 // what is at a place in a tube's core: a liquid slug (2) or one that is not (3)

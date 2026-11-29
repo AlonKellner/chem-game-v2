@@ -1,7 +1,9 @@
 // Bent cylinders in the truth's tracer (GAME_SPEC §12.3, Stage 96): a patch in a frame of its own, a torus's ring
 // swept about its own axis, a tube's shape made from its path, what lies in it along it. O30: closed forms (a piece's
 // frame, a tube seen across, a turn, an interface); O31: a path's shape is closed. Each with what makes it fire.
+#include "chem/optics.hpp"
 #include "chem/path.hpp"
+#include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/optics_trace.hpp"
 
@@ -1024,4 +1026,85 @@ TEST_CASE("invariant O9: the pass's rays through a tube's section standing in a 
 	dry.shapes_exact[first_slug + 1] = 0.0;
 	dry.shapes[first_slug + 1] = 0.0f;
 	CHECK(lab::check_O9(dry, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 2, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, 2) != "");
+}
+
+namespace {
+
+double eye_apart(const double a[3], const double b[3]) {
+	const auto seen = [](const double c[3]) {
+		return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	return lab::eye_difference(seen(a), seen(b));
+}
+
+} // namespace
+
+TEST_CASE("bent scene: a tube is over the pixels its glass is over and no others; a settled pixel of a tube is what the truth's rays bring, in double and in single precision (O16) (Stage 96)") {
+	using namespace lab::optics_layout;
+	const ItemView glass = glass_of_tube(true);
+	lab::OpticsTube tube;
+	tube.bore = 0.008;
+	tube.wall = 0.0012;
+	const chem::Point3 corners[4] = { { 0, 0, 0 }, { 0, 0, 0.08 }, { 0.07, 0, 0.08 }, { 0.07, 0, 0.02 } };
+	tube.path = chem::bent_path(corners, 0.02);
+	tube.slugs = { { 0.45 * tube.path.length(), true }, { tube.path.length(), false } };
+	const lab::OpticsScene scene = tube_scene(tube, glass);
+	REQUIRE(scene.sections.size() == 1);
+	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + RECT) * 4];
+	trace::Shape shape;
+	REQUIRE(trace::tube(tube.path, tube.bore, tube.wall, shape));
+	const double px_per_cm = 284.0 / 20.0, axis = rect[0] + 0.5 * rect[2], foot = rect[1] + rect[3];
+	// the cover: over its glass (more than a pixel within it) the pixel is its; more than two pixels beyond it, not
+	int over = 0, off = 0;
+	for (int y = static_cast<int>(rect[1]) - 3; y < static_cast<int>(rect[1] + rect[3]) + 3; ++y) {
+		for (int x = static_cast<int>(rect[0]) - 3; x < static_cast<int>(rect[0] + rect[2]) + 3; ++x) {
+			const double cx = (x + 0.5 - axis) / px_per_cm, cy = (foot - (y + 0.5)) / px_per_cm;
+			const double cover = lab::optics_cover(scene, x, y);
+			if (trace::tube_over(shape, cx, cy, -1.5 / px_per_cm)) {
+				CHECK_MESSAGE(cover > 0.0, "(" << x << ", " << y << ") is over its glass");
+				++over;
+			} else if (!trace::tube_over(shape, cx, cy, 2.5 / px_per_cm)) {
+				CHECK_MESSAGE(cover == 0.0, "(" << x << ", " << y << ") is beyond it");
+				++off;
+			}
+		}
+	}
+	CHECK(over > 500);
+	CHECK(off > 3 * over); // (most of its box is not it)
+	// settled: the pass's frames, in double and in single precision, and the truth's own rays, 8 by 8 a pixel
+	const int x0 = static_cast<int>(rect[0]) - 2, y0 = static_cast<int>(rect[1]) - 2, step = 2;
+	const int w = (static_cast<int>(rect[2]) + 5) / step, h = (static_cast<int>(rect[3]) + 5) / step;
+	lab::OpticsFrames exact(x0, y0, w, h, 16.0, step), single(x0, y0, w, h, 16.0, step, true);
+	int frames = 0;
+	for (; frames < 600 && (frames < 8 || exact.asked() > 0.0 || single.asked() > 0.0); ++frames) {
+		exact.frame(scene);
+		single.frame(scene);
+	}
+	double stats[4] = {};
+	const std::string held = lab::check_O16(exact, single, scene, x0, y0, x0 + w * step, y0 + h * step, step, stats);
+	CHECK_MESSAGE(held == "", held);
+	MESSAGE(stats[0] << " pixels of the tube, " << stats[1] << " visibly apart in single precision after " << frames << " frames, the worst " << stats[2]);
+	double worst = 0.0, sum = 0.0;
+	int compared = 0, visible = 0;
+	for (int row = 0; row < h; row += 2) {
+		for (int col = 0; col < w; col += 2) {
+			const int x = x0 + col * step, y = y0 + row * step;
+			if (lab::optics_cover(scene, x, y) <= 0.0) {
+				continue;
+			}
+			double shown[3], truth[3];
+			exact.colour(scene, x, y, shown);
+			lab::optics_area_truth(scene, x, y, 8, truth);
+			const double e = eye_apart(shown, truth);
+			visible += e > lab::EYE_VISIBLE ? 1 : 0;
+			worst = std::max(worst, e);
+			sum += e;
+			++compared;
+		}
+	}
+	MESSAGE(compared << " pixels of a tube against 64 rays each: " << visible << " visibly off, the worst " << worst << ", the mean " << sum / std::max(compared, 1));
+	CHECK(compared > 100);
+	CHECK(visible * 20 <= compared); // (its edges' grazing rays: one in twenty at most)
+	CHECK(sum / std::max(compared, 1) < 2.0);
 }
