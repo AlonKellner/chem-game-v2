@@ -191,7 +191,7 @@ EdgeId World::Builder::add_column_edge(CellId lower, CellId upper) {
 }
 
 World::Builder &World::Builder::set_side(CellId layer, double share, uint8_t side, bool held) {
-	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && share >= 0.0 && share < 1.0 && side <= 1) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && share >= 0.0 && share < 1.0 && side < 16) {
 		CellMeta &m = meta_[static_cast<size_t>(layer.index)];
 		m.share = share;
 		m.side = side;
@@ -1004,7 +1004,7 @@ Refusal World::set_side(CellId layer, double share, uint8_t side, bool held) {
 		return Refusal::UnknownCell;
 	}
 	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
-	if (!m.layer || !(share >= 0.0 && share < 1.0) || side > 1) {
+	if (!m.layer || !(share >= 0.0 && share < 1.0) || side >= 16) {
 		return Refusal::BadValue;
 	}
 	const bool moved = m.share != share || m.side != side;
@@ -1028,6 +1028,34 @@ Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
 	}
 	m.divider = divider;
 	touch(static_cast<size_t>(layer.index));
+	return Refusal::None;
+}
+
+Refusal World::close_sides(CellId head_a, CellId head_b) {
+	if (!known(head_a) || !known(head_b)) {
+		return Refusal::UnknownCell;
+	}
+	const size_t n = cells_.size();
+	std::vector<uint8_t> in(n, 0); // 1: of a's column, 2: of b's
+	in[static_cast<size_t>(head_a.index)] = 1;
+	in[static_cast<size_t>(head_b.index)] = 2;
+	for (bool grew = true; grew;) {
+		grew = false;
+		for (const Edge &e : edges_) {
+			if (e.open && e.column && in[static_cast<size_t>(e.b.index)] != 0 && in[static_cast<size_t>(e.a.index)] == 0 && meta_[static_cast<size_t>(e.b.index)].layer) {
+				in[static_cast<size_t>(e.a.index)] = in[static_cast<size_t>(e.b.index)];
+				grew = true;
+			}
+		}
+	}
+	for (Edge &e : edges_) {
+		const uint8_t a = in[static_cast<size_t>(e.a.index)], b = in[static_cast<size_t>(e.b.index)];
+		if (e.open && e.side && a != 0 && b != 0 && a != b) {
+			e.open = false;
+			e.conductance = 0.0;
+		}
+	}
+	++topology_version_;
 	return Refusal::None;
 }
 

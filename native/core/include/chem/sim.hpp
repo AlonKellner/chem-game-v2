@@ -228,30 +228,42 @@ private:
 		double share = 1.0;
 		uint8_t side = 0;
 	};
-	// (Stage 112) a split vessel: its top, its left and right columns (in columns_), and the side edge between each
-	// two of their cells, edge[i * right's cells + j] (-1: none; the top's row and column none)
+	// (Stage 112) a vessel split into columns across (GAME_SPEC §6, Side by side): its top, its columns (indices in
+	// columns_) from the left, and between each two neighbours the side edge between each two of their cells,
+	// edge[k][i * (the right one's cells) + j] (-1: none; the tops' row and column none)
 	struct Sides {
 		CellId top;
-		size_t left = 0, right = 0;
-		std::vector<int32_t> edge;
+		std::vector<size_t> at;
+		std::vector<std::vector<int32_t>> edge;
 	};
 	std::vector<Sides> sides_;
 	void find_columns();
-	// (Stage 112) a top's columns' sizing over all its sides, after each side has stratified; the side-by-side
-	// processes of a split vessel (a lateral overturn at a lock exchange's rate, Fick's diffusion across overlapping
-	// layers); the side edges a split vessel's layers keep with every layer beside them
+	// the processes across a split vessel's neighbours (one level, the exchange by height, stirring, diffusion), its
+	// top sized over every column; the side edges each column keeps with its neighbours; what came into its top past
+	// its film, shared out by share
 	void sideways();
 	void link_sides(CellId top);
-	void share_out(const Sides &sides); // the top's matter past its surface film into its sides' first layers, by share
+	void share_out(const Sides &sides);
 	std::vector<SpeciesAmount> part_of(CellId cell, double part, PhaseMask phases) const; // of its own, never its wall's
 	void pass(EdgeId edge, CellId from, std::vector<SpeciesAmount> &amounts); // with its enthalpy; all with all its energy
 	void whole_move(const Column &column, size_t from, size_t to); // all of a column's cell into its neighbour
 	bool make_room(const Column &column, size_t at); // the layers from `at` down a place (a spare under them), it empty
-	bool alike_sides(const Sides &sides); // nothing differs across: the two sides may be one
+	// two neighbours alike by height (they may be one); the steepest step between them; a column's width across, m
+	struct Difference {
+		double unlike = 0.0, mean = 0.0; // m of height at which their densities differ; their mean contrast by height
+	};
+	Difference difference(const Sides &sides, size_t boundary);
+	bool alike_pair(const Sides &sides, size_t boundary);
+	double boundary_contrast(const Sides &sides, size_t boundary);
+	struct Across {
+		std::vector<double> cumulative, u, middle; // each boundary's share from the left and offset over the radius; each column's middle
+	};
+	Across across_of(const Sides &sides) const;
 	std::vector<double> column_bottoms(const Column &column); // each cell's liquid's bottom over the floor, m (its share's)
-	std::vector<CellId> joining_; // (tops whose sides join this step, closed off as it ends)
-	void join_sides(const Sides &sides); // in the step: the right's layers into the left's
-	void close_joined(); // as the step ends: the joined vessels' right columns closed off
+	bool split_column(CellId top, size_t column); // between steps: a column halved, its right half a column of its own
+	std::vector<std::pair<CellId, size_t>> merging_; // (each vessel's neighbours merging this step: the right into the left)
+	void merge_pair(const Sides &sides, size_t boundary); // in the step: the right one's layers into the left one's
+	void close_merged(); // as the step ends: the emptied columns closed off, the survivors' shares and places
 	void grow_columns(); // at the step's start: a column with no spare layer that a steep step wants grows a block
 	void configure_columns(); // at the step's start: the conductances between layers
 	void stratify(); // in the step: gas up, solids down, layers merged, split, exchanging what is dissolved

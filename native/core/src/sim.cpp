@@ -1018,15 +1018,19 @@ void Simulation::overflow() {
 		}
 		// (Stage 112) a split vessel's two sides with their top, as one: what they hold together; spilled from the
 		// top's film, then from each side by its share
-		const Column *other = nullptr;
+		std::vector<const Column *> others; // (a split vessel's other columns, with its first)
 		if (col.share < 1.0) {
 			if (col.side != 0) {
-				continue; // (with the left)
+				continue; // (with its first)
 			}
 			for (const Column &c : columns_) {
-				other = c.top == col.top && &c != &col ? &c : other;
+				if (c.top == col.top && &c != &col) {
+					others.push_back(&c);
+				}
 			}
 		}
+		std::vector<const Column *> chains{ &col };
+		chains.insert(chains.end(), others.begin(), others.end());
 		const auto kelvin_of = [&](CellId c) {
 			const Thermal &t = thermal(c);
 			return t.defined && t.temperature > 0.0 ? t.temperature : T0;
@@ -1036,22 +1040,24 @@ void Simulation::overflow() {
 			const Fill f = fill_of(table, world_.snapshot_cell(c), kelvin_of(c));
 			held += f.defined ? f.condensed : 0.0;
 		}
-		for (size_t i = 1; other != nullptr && i < other->cells.size(); ++i) {
-			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]));
-			held += f.defined ? f.condensed : 0.0;
+		for (const Column *other : others) {
+			for (size_t i = 1; i < other->cells.size(); ++i) {
+				const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]));
+				held += f.defined ? f.condensed : 0.0;
+			}
 		}
 		double excess = held - top.column_volume;
 		if (!(excess > top.column_volume * 1e-9)) {
 			continue; // within what L1 allows: as it was
 		}
 		excess += top.column_volume * 1e-10; // (Stage 88: to a ten-billionth under its volume, as a cell's own spill is: V2)
-		if (other == nullptr) {
+		if (others.empty()) {
 			for (size_t i = 0; i < col.cells.size() && excess > 0.0; ++i) {
 				excess -= spill_from(col.cells[i], excess, kelvin_of(col.cells[i]));
 			}
 		} else {
 			excess -= spill_from(col.top, excess, kelvin_of(col.top));
-			for (const Column *c : { &col, other }) {
+			for (const Column *c : chains) {
 				double its = std::max(excess, 0.0) * c->share;
 				for (size_t i = 1; i < c->cells.size() && its > 0.0; ++i) {
 					its -= spill_from(c->cells[i], its, kelvin_of(c->cells[i]));
@@ -1065,10 +1071,7 @@ void Simulation::overflow() {
 			const CellState &x = world_.snapshot_cell(c);
 			return std::any_of(x.amount.begin(), x.amount.end(), [](int64_t a) { return a != 0; });
 		};
-		for (const Column *c : { &col, other }) {
-			if (c == nullptr) {
-				continue;
-			}
+		for (const Column *c : chains) {
 			for (size_t i = 1; i < c->cells.size(); ++i) {
 				if (holds(c->cells[i])) {
 					continue;
@@ -1095,8 +1098,8 @@ void Simulation::overflow() {
 			}
 		}
 		double below = 0.0;
-		for (const Column *c : { &col, other }) {
-			for (size_t i = 1; c != nullptr && i < c->cells.size(); ++i) {
+		for (const Column *c : chains) {
+			for (size_t i = 1; i < c->cells.size(); ++i) {
 				const Fill f = fill_of(table, world_.snapshot_cell(c->cells[i]), kelvin_of(c->cells[i]));
 				below += f.defined ? f.condensed : 0.0;
 			}
@@ -2166,7 +2169,7 @@ void Simulation::advance() {
 		overflow();
 	}
 	world_.skip_step();
-	close_joined(); // (Stage 112)
+	close_merged(); // (Stage 112)
 	traced_ = false;
 	in_step_ = false;
 }
@@ -2219,7 +2222,7 @@ void Simulation::step(StepTrace &trace) {
 		overflow();
 	}
 	world_.close_step(trace);
-	close_joined(); // (Stage 112: after the trace, whose ledger ran along what it closes)
+	close_merged(); // (Stage 112: after the trace, whose ledger ran along what it closes)
 	in_step_ = false;
 	if (world_.thermal()) {
 		trace.starved = starved_;

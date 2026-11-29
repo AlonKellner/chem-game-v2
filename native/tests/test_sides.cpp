@@ -13,6 +13,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -99,7 +100,7 @@ Bench split_beaker(double share, Fill fill, bool held = true) {
 		b.set_side(c, share, 0, held);
 	}
 	for (const CellId c : out.right) {
-		b.set_side(c, 1.0 - share, 1, held);
+		b.set_side(c, 1.0 - share, 1); // (a hold is a column's right boundary's: the left one's)
 	}
 	b.set_column(out.top, AREA);
 	fill(b, out);
@@ -187,6 +188,23 @@ std::vector<std::vector<CellId>> columns(const Bench &b) {
 	}
 	std::sort(out.begin(), out.end(), [&](const auto &x, const auto &y) { return w.meta(x[0]).side < w.meta(y[0]).side; });
 	return out;
+}
+
+// a split vessel's columns left of its middle and right of it (by where each one's middle share stands; one column: all
+// on the left)
+std::array<std::vector<std::vector<CellId>>, 2> halves_of(const Bench &b) {
+	std::array<std::vector<std::vector<CellId>>, 2> out;
+	double from = 0.0;
+	for (const auto &col : columns(b)) {
+		const double share = b.sim->world().meta(col[0]).share > 0.0 ? b.sim->world().meta(col[0]).share : 1.0;
+		out[from + 0.5 * share > 0.5 ? 1 : 0].push_back(col);
+		from += share;
+	}
+	return out;
+}
+
+std::vector<std::vector<CellId>> right_of_middle(const Bench &b) {
+	return halves_of(b)[1];
 }
 
 double kelvin(const Bench &b, CellId c) {
@@ -301,30 +319,43 @@ TEST_CASE("measured: copper sulfate beside water runs under it as a lock exchang
 	const double expected = 0.4746 * std::sqrt(9.80665 * (rho_h - rho_l) / mean * depth) * 0.5 * depth * 2.0 * RADIUS * STEP_SECONDS;
 	const double cu = copper(b, b.left[0]);
 	run(b, 1);
-	// what ran under the water stands as a layer of its own at the right's floor (what leveled the two surfaces
-	// mixed into the water over it)
-	const auto right = columns(b)[1];
-	REQUIRE(right.size() >= 2);
-	const double under = copper(b, right[1]) / cu * vh;
+	// what ran under the water stands as layers of its own right of the middle (what leveled the two surfaces mixed into
+	// the water over it): the copper there in layers at least 5 % denser than water
+	double under = 0.0;
+	for (const auto &col : right_of_middle(b)) {
+		for (const CellId c : col) {
+			if (liquid_m3(b, c) > 0.0 && density(b, c) > 1.05 * rho_l) {
+				under += copper(b, c);
+			}
+		}
+	}
+	under = under / cu * vh;
 	MESSAGE("a step's current: " << under * 1e6 << " mL, against " << expected * 1e6 << " mL");
 	CHECK(under == doctest::Approx(expected).epsilon(0.02));
-	CHECK(density(b, right[1]) > density(b, right[0]) * 1.05);
 	// a minute on: each side layered, the dense under the light, and the copper on both
 	run(b, 60 * 60);
-	const auto cols = columns(b);
-	REQUIRE(cols.size() == 2);
+	MESSAGE("a minute on: " << columns(b).size() << " columns");
+	// layered: the copper's mean height under the water's, on either side of the middle (or one column)
 	double on[2] = { 0.0, 0.0 };
+	const auto halves = halves_of(b);
 	for (int k = 0; k < 2; ++k) {
+		for (const auto &col : halves[static_cast<size_t>(k)]) {
+			for (const CellId c : col) {
+				on[k] += copper(b, c);
+			}
+		}
+	}
+	for (const auto &col : columns(b)) {
 		CellId high{}, low{};
-		for (const CellId c : cols[static_cast<size_t>(k)]) {
-			on[k] += copper(b, c);
+		for (const CellId c : col) {
 			if (!empty(b, c) && liquid_m3(b, c) > 0.0) {
 				high = high.index < 0 ? c : high;
 				low = c;
 			}
 		}
-		REQUIRE(high.index >= 0);
-		CHECK(density(b, low) > density(b, high) * 1.05);
+		if (high.index >= 0 && high != low) {
+			CHECK(density(b, low) > density(b, high) * 1.05);
+		}
 	}
 	const double share = on[1] / (on[0] + on[1]);
 	MESSAGE("after a minute the right holds " << share * 100.0 << " % of the copper");
@@ -436,7 +467,7 @@ TEST_CASE("sides: a syringe on a tube from a split beaker's foot draws what stan
 		b.set_side(c, 0.5, 0, true);
 	}
 	for (const CellId c : x.right) {
-		b.set_side(c, 0.5, 1, true);
+		b.set_side(c, 0.5, 1);
 	}
 	b.set_column(x.top, AREA);
 	water(b, x.left[0], 20.0, 298.15);
@@ -615,3 +646,30 @@ TEST_CASE("sides: green over blue beside water, the divider lifted: the two side
 	CHECK(nickel_height < 0.45 * below / AREA);
 }
 
+
+TEST_CASE("probe: metas after a split") {
+	Bench b = split_beaker(0.5, [](World::Builder &w, Bench &x) {
+		water(w, x.left[0], 50.0, 293.15);
+		w.set_amount(x.left[0], builtin::copper_sulfate_aq, amount_of(0.075));
+		water(w, x.right[0], 50.0, 293.15);
+	});
+	b.sim->set_checking(false);
+	const StepTrace t = b.sim->step();
+	for (int32_t c = 0; c < b.sim->world().cell_count(); ++c) {
+		const CellMeta &m = b.sim->world().meta(CellId{ c });
+		if (m.layer) {
+			int32_t above = -1;
+			bool open = false;
+			for (const Edge &e : b.sim->world().edges()) {
+				if (e.column && e.a.index == c) {
+					above = e.b.index;
+					open = e.open;
+				}
+			}
+			MESSAGE("cell " << c << " under " << above << (open ? "" : " (closed)") << ": share " << m.share << " side " << int(m.side) << " held " << m.held);
+		}
+	}
+	for (const std::string &v : check_L2(builtin_species(), t)) {
+		MESSAGE(v);
+	}
+}

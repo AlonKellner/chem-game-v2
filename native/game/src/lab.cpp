@@ -4868,9 +4868,10 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 						for (size_t k = 0; k < sides.at(name).size(); ++k) {
 							const CellId layer = b.add_layer_cell(item.id + "." + name + std::to_string(k + 1));
 							b.add_column_edge(layer, over);
-							const bool divided = sides.value("divider", false); // (a porous divider between them: held apart)
-							b.set_side(layer, side == 0 ? share : 1.0 - share, static_cast<uint8_t>(side), sides.value("held", false) || divided);
-							if (divided) {
+							// (a porous divider between them: held apart; a hold and a divider are the left one's, its right boundary's)
+							const bool divided = sides.value("divider", false);
+							b.set_side(layer, side == 0 ? share : 1.0 - share, static_cast<uint8_t>(side), side == 0 && (sides.value("held", false) || divided));
+							if (divided && side == 0) {
 								b.set_divider(layer, porous_divider(table, room_kelvin));
 							}
 							built.push_back(layer);

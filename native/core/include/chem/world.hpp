@@ -183,8 +183,8 @@ struct CellMeta {
 	// on it, each step (Simulation::move_pistons). None while its area is 0.
 	Piston piston;
 	// (Stage 112, GAME_SPEC §6, Side by side) a layer of a vessel split into side-by-side columns: its column's share of
-	// the vessel's cross-section (0: the whole, unsplit) and which side it stands on (0 left, 1 right, in the vessel's
-	// own frame)
+	// the vessel's cross-section (0: the whole, unsplit) and its column's place across (0 the leftmost, in the vessel's
+	// own frame; at most 16 columns)
 	double share = 0.0;
 	uint8_t side = 0;
 	bool held = false; // its sides held apart (whoever split it holds them: Stage 110's electrodes), else one again once alike
@@ -462,6 +462,9 @@ public:
 	// (Stage 112) a side's column closed off its vessel once it is empty: the edge from `head` (the layer under the
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
+	// (Stage 112) the side edges between two columns closed (the columns from these heads down): no longer beside each
+	// other, a column split between them. Between steps, while no transfer of the step has run along them.
+	Refusal close_sides(CellId head_a, CellId head_b);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the

@@ -1038,29 +1038,44 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 		return out;
 	}
 	const Chains chains = chains_of(trace);
-	std::vector<int32_t> top_of(cells, -1), side_of(cells, -1); // each layer's top, and its chain under it (0, 1)
+	std::vector<int32_t> top_of(cells, -1), place_of(cells, -1); // each layer's top, and its column's place across
+	const auto holding = [&](int32_t head) { // anything in the column from this head down
+		size_t n = 0;
+		for (int32_t at = head; at >= 0 && static_cast<size_t>(at) < cells && n++ < cells;) {
+			const CellState &c = trace.after.cells[static_cast<size_t>(at)];
+			if (std::any_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a != 0; })) {
+				return true;
+			}
+			const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+			at = next.empty() ? -1 : next.front();
+		}
+		return false;
+	};
 	for (size_t top = 0; top < cells && out.size() < MAX_MESSAGES; ++top) {
 		const std::vector<int32_t> &heads = chains.lowers[top];
 		if (heads.empty() || chains.lower[top]) {
 			continue;
 		}
-		const bool split = heads.size() == 2;
-		if (heads.size() > 2) {
-			out.push_back(text("L2: step %lld: column %lld has %lld sides", static_cast<long long>(trace.step), static_cast<long long>(top), static_cast<long long>(heads.size())));
-			continue;
-		}
+		const bool split = heads.size() >= 2;
 		double shares = 0.0;
-		int sides = 0;
+		std::vector<int32_t> by_place(heads.size(), -1);
+		bool places = true;
+		for (const int32_t head : heads) {
+			const uint8_t p = trace.meta[static_cast<size_t>(head)].side;
+			places = places && p < heads.size() && by_place[p] < 0;
+			if (p < heads.size()) {
+				by_place[p] = head;
+			}
+		}
 		for (size_t k = 0; k < heads.size(); ++k) {
 			const CellMeta &head = trace.meta[static_cast<size_t>(heads[k])];
 			shares += head.share;
-			sides |= 1 << head.side;
 			double held = 0.0;
 			size_t hops = 0;
 			for (int32_t at = heads[k]; at >= 0 && static_cast<size_t>(at) < cells && hops++ < cells;) {
 				const CellMeta &m = trace.meta[static_cast<size_t>(at)];
 				top_of[static_cast<size_t>(at)] = static_cast<int32_t>(top);
-				side_of[static_cast<size_t>(at)] = static_cast<int32_t>(k);
+				place_of[static_cast<size_t>(at)] = head.side;
 				if (m.share != head.share || m.side != head.side || m.held != head.held || !(m.divider == head.divider) || (split ? !(m.share > 0.0) : m.share != 0.0) ||
 						(!split && m.divider.thickness != 0.0)) {
 					out.push_back(text("L2: step %lld: layer %lld of column %lld stands on another side, or another share, than its column's head", static_cast<long long>(trace.step),
@@ -1072,39 +1087,34 @@ Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
 				const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
 				at = next.empty() ? -1 : next.front();
 			}
+			// no more than its share of the vessel while its neighbours hold anything (one emptied as two merge leaves the
+			// other the two's)
 			const double whole = trace.meta[top].column_volume;
-			// (while the other holds anything: a side emptied as the two join leaves this one the whole)
-			const bool other_holds = split && [&] {
-				size_t n = 0;
-				for (int32_t at = heads[1 - k]; at >= 0 && static_cast<size_t>(at) < cells && n++ < cells;) {
-					const CellState &c = trace.after.cells[static_cast<size_t>(at)];
-					if (std::any_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a != 0; })) {
-						return true;
-					}
-					const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
-					at = next.empty() ? -1 : next.front();
-				}
-				return false;
-			}();
-			if (split && other_holds && whole > 0.0 && held > head.share * whole * (1.0 + 1e-9)) {
+			const int p = head.side;
+			const bool neighbour = split && places && (p == 0 || holding(by_place[static_cast<size_t>(p - 1)])) && (p + 1 == static_cast<int>(heads.size()) || holding(by_place[static_cast<size_t>(p + 1)]));
+			if (neighbour && whole > 0.0 && held > head.share * whole * (1.0 + 1e-9)) {
 				char buffer[200];
 				std::snprintf(buffer, sizeof buffer, "L2: step %lld: a side of column %lld holds %.6g m^3, past its share of the vessel", static_cast<long long>(trace.step),
 						static_cast<long long>(top), held);
 				out.push_back(buffer);
 			}
+			// the rightmost has no boundary to hold or divide
+			if (split && places && p + 1 == static_cast<int>(heads.size()) && (head.held || head.divider.thickness > 0.0)) {
+				out.push_back(text("L2: step %lld: the rightmost column of %lld holds or divides a boundary it has not", static_cast<long long>(trace.step), static_cast<long long>(top)));
+			}
 		}
-		if (split && (std::fabs(shares - 1.0) > 1e-12 || sides != 3)) {
-			out.push_back(text("L2: step %lld: the two sides of column %lld are not a left and a right that share it whole", static_cast<long long>(trace.step), static_cast<long long>(top)));
+		if (split && (std::fabs(shares - 1.0) > 1e-12 || !places)) {
+			out.push_back(text("L2: step %lld: the columns of %lld are not each in a place of their own across, sharing it whole", static_cast<long long>(trace.step), static_cast<long long>(top)));
 		}
 	}
-	// a side edge joins a layer to one beside it: of one vessel, on the other side
+	// a side edge joins a layer to one beside it: of one vessel, in the next column
 	for (size_t i = 0; i < trace.edges.size() && out.size() < MAX_MESSAGES; ++i) {
 		const Edge &e = trace.edges[i];
 		if (!e.open || !e.side) {
 			continue;
 		}
 		const auto a = static_cast<size_t>(e.a.index), b = static_cast<size_t>(e.b.index);
-		if (a >= cells || b >= cells || top_of[a] < 0 || top_of[a] != top_of[b] || side_of[a] == side_of[b] || e.column) {
+		if (a >= cells || b >= cells || top_of[a] < 0 || top_of[a] != top_of[b] || std::abs(place_of[a] - place_of[b]) != 1 || e.column) {
 			out.push_back(text("L2: step %lld: side edge %lld joins no two layers beside each other", static_cast<long long>(trace.step), static_cast<long long>(i)));
 		}
 	}
