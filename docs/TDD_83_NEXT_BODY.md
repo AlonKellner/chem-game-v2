@@ -68,8 +68,8 @@ designed once. What 8d's Stage 96 (bent cylinders) needs of it:
 | 83.3 | The truth: `trace::trace_group`, `exact_group`, `exact_ray`'s next body; O29's closed form | done |
 | 83.4 | The pass: `trace_group` (`trace_shape` its one-body case), `trace_body`'s group, `ray_met`'s next body, `trace_passage` (O15 on a group); O9, O29, O15 and O16 on the new scenes; every optics test as it was | done |
 | 83.5 | The lab: a vessel standing in another within it (`Ui::compose`), the view scaling a depth; the freezing point's bath on the CPU against the truth | done |
-| 83.6 | The GPU: `make pass-cost` (`data/plays/nested.json`; the cost play), pictures; the user's eye | |
-| 83.7 | CHANGELOG, `make gates`, the user's sign-off | |
+| 83.6 | The GPU: the cost play against main's back to back, the walk in phases (below); `data/plays/nested.json`'s pictures; the user's eye | done but the user's eye |
+| 83.7 | CHANGELOG, `make gates` (passed, 2026-11-29: core, 1,078 ctest entries, ASan+UBSan, the Godot suite 13 of 13, goldens unchanged, the step's cost +0.0 % against main's), the user's sign-off | gates passed |
 
 ## The pass's cost on the GPU (83.6)
 
