@@ -198,6 +198,7 @@ private:
 	bool close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched, const std::vector<int> &tubes = {}, double seconds = 0.0, double until = 0.0);
 	bool close_pressures(closure::Closing &group) const;
 	bool close_one(closure::Closing &group, size_t node) const;
+	bool settle_ghost(closure::Closing &group, size_t node) const; // (Stage 95) a ghost's pressure from its two neighbours
 	bool close_nested(closure::Closing &group, const std::vector<size_t> &free, size_t k) const;
 	bool evaluate(closure::Closing &group, bool record) const;
 	void drain_liquids();

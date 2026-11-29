@@ -683,8 +683,10 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   where it is a liquid, a liquid the column would keep apart from it), the row's end cell is a node of its own at
   the tube's end, with nothing in it as the step begins: what comes in goes to it through the tube's mouth alone
   (its contraction), and the interface between it and the end slug moves by the same law as any other. Its
-  pressure is the tube's end's; from the step's end on it is a slug like any other. What leaves still leaves from
-  the end slug.
+  pressure is the tube's end's: not one of the solve's unknowns but the root of its own residual given its vessel's
+  pressure and its end slug's, found by itself at every evaluation (an orifice with no length next to a slug's
+  half is the stiffest pair in a tube). From the step's end on it is a slug like any other. What leaves still
+  leaves from the end slug.
 - **A slug's weight is its liquid's mass over its span** (a droplet in a gas weighs a droplet), and it is a liquid
   for its friction, and for what is alike it, where liquid fills most of it.
 - **Put in order along the path**, each step before it settles (`src/tube.cpp`): alike neighbours are one slug

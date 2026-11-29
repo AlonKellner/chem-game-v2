@@ -102,10 +102,13 @@ residual the room its span gives less the room its contents need there, as any s
   on the 2400 steps of each of four fillings in the last full run, but hundreds of solves were left short (the
   step then moves nothing) and the run takes minutes: systems of four to seven pressures with slugs emptied whole
   in a step. The halving and the nodes' own solves (below) took the first scenario from 2399 short solves of 2400
-  to 235, and are in; with a span halved wherever a slug is emptied in it (in too) that scenario runs its 2400
-  steps in under a minute with 16 short solves, and the next (both syringes and the tube full of water) still
-  sticks once the tube holds a centimetre of air at each end of its water. What remains is to be found before the
-  stage closes.
+  to 235, and are in; a span halved wherever a slug is emptied in it, and a ghost's pressure found by itself at
+  every evaluation rather than by Newton (both in), bring the six scenarios to 45 s in all, every invariant on
+  every step, with 12, 576, 96, 50, 0 and 0 spans left short (an eighth of a step each, of 2400 steps a scenario).
+  What is left is one kind of state: a hand pushing water through the tube against a syringe at its stop, a
+  centimetre of air at each end of the water, each emptied in less than an eighth of a step. Halving to a
+  sixty-fourth moves the trouble (46, 1, 833, 0, 0, 0), it does not end it. Still to try: start pressures that do
+  not sit on a cap, and a smooth merit for Newton's line search (the residuals' squares, not the largest).
 - **A droplet riding in a gas is weighed as spread along its slug**: lifted out of the bottom of a U it is charged
   its slug's half's weight for the volume it takes, not its own weight over the rise (the second law holds by
   construction; the potential energy of less than half a bore's length of liquid is what is misreckoned).
@@ -213,6 +216,10 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
   syringe 10 cm over it, gravity charged the lift and the drive had not counted the droplet's weight. Counting it
   as liquid made the port's first stand a plug no pressure there could move (and the gas behind it with it); the
   drive's weight and gravity's work are now one reckoning at a tube's end, and a droplet does not stop the gas.
+- **A ghost was the stiffest unknown of the solve** (what comes in through a mouth with no length, against an
+  interface): six unknowns, Newton's line search unable to lower the worst. Its pressure is the root of its own
+  residual given its two neighbours', found locally in every evaluation: two unknowns fewer, the closed-form
+  tests as before to the last figure and faster, and the random hands from minutes to seconds.
 - **A tube could pass no more than it held in a step**: a slug emptied before the step was out left the rest of
   the step's flow for the next, and a hand pushing three tube-fulls a step pressed its syringe to several
   atmospheres. A span in which a slug is emptied is taken in halves.

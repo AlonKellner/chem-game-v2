@@ -63,6 +63,7 @@ struct Node {
 	// begins a slug of its own: its pressure is the tube's end's; `slack`, what its residual may be, m^3
 	bool slug = false, ghost = false;
 	double pushed = 0.0, given = 0.0, slack = 0.0;
+	int inlet = -1, face = -1; // a ghost's: its link to its vessel, and the interface behind it
 	// (Stage 94) its heights, m: its floor over the bench's datum; with a shape (a column's), its liquid's surface and
 	// its brim over its floor and its cross-section at the surface, m^2. With none it has no heights and no head.
 	bool shaped = false, weighed = false; // (weighed: gravity's edge to it)
@@ -615,7 +616,7 @@ static void slide(Closing &g, Face &f, double seconds) {
 static double merit(const Closing &g) {
 	double worst = 0.0;
 	for (const Node &node : g.nodes) {
-		if (!node.fixed && !node.at_least) {
+		if (!node.fixed && !node.at_least && !node.ghost) { // (a ghost is closed by itself in every evaluation)
 			worst = std::max(worst, std::fabs(node.residual) / node.tolerance);
 		}
 	}
@@ -638,6 +639,14 @@ bool Simulation::evaluate(Closing &g, bool) const {
 			part.is_sized = false;
 			part.t = part.kelvin;
 			part.sized = 0.0;
+		}
+	}
+	// (Stage 95) each ghost's pressure first: not one of the solve's unknowns but the root of its own residual, given
+	// its vessel's pressure and its end slug's (what comes in through the tube's mouth, an orifice with no length, and
+	// the interface it pushes: the stiffest pair in a tube, and the most broken, closed here by itself)
+	for (size_t i = 0; i < n; ++i) {
+		if (g.nodes[i].ghost && !settle_ghost(g, i)) {
+			return false;
 		}
 	}
 	// what crosses each conduit: by the pressures and the heads alone
@@ -806,6 +815,61 @@ static bool root_of(Node &node, const At &at) {
 
 } // namespace closure
 
+// (Stage 95) A ghost's pressure with its two neighbours' as they are: what comes in from its vessel at that pressure,
+// the room its interface's move gives it, and the room what came in needs there (at the vessel's temperature as the
+// round began).
+bool Simulation::settle_ghost(Closing &g, size_t i) const {
+	Node &node = g.nodes[i];
+	if (node.inlet < 0 || node.face < 0) {
+		return true;
+	}
+	const SpeciesTable &table = world_.species();
+	const auto inlet = static_cast<size_t>(node.inlet);
+	Face &face = g.faces[static_cast<size_t>(node.face)];
+	Node &vessel = g.nodes[static_cast<size_t>(g.links[inlet].b)];
+	const auto whole = [&]() {
+		for (Part &part : vessel.parts) {
+			part.liquid_left = part.liquid_kg;
+			part.gas_left = part.gas_kg;
+		}
+		g.crossings.clear();
+	};
+	node.tolerance = node.slack;
+	const bool ok = root_of(node, [&](double pressure, double &residual) {
+		node.pressure = pressure;
+		whole();
+		cross(g, inlet, g.seconds);
+		Content in;
+		double enthalpy = 0.0;
+		for (const Crossing &x : g.crossings) {
+			if (x.to != static_cast<int>(i)) {
+				continue;
+			}
+			const Part &part = vessel.parts[static_cast<size_t>(x.part)];
+			Content leaves;
+			leaves.add(x.liquid ? part.liquid : part.gas, x.share);
+			enthalpy += held_at(table, leaves, part.kelvin, x.at_pa).enthalpy + x.mass * GRAVITY * x.fall;
+			in.add(leaves);
+		}
+		slide(g, face, g.seconds);
+		const bool first = face.a == static_cast<int>(i);
+		const double pushed = first ? face.moved : -face.moved, work = (face.star - P_ATMOSPHERE) * face.moved;
+		const double given = first ? -work - (face.head_a + face.give_a * face.moved) * face.moved : work - (face.head_b + face.give_b * face.moved) * face.moved;
+		double need = 0.0;
+		if (!none(in)) {
+			const AtPressure state = at_pressure(table, in, enthalpy + given + (pressure - P_ATMOSPHERE) * pushed, pressure, vessel.parts[0].kelvin);
+			if (!state.defined) {
+				return false;
+			}
+			need = state.volume;
+		}
+		residual = pushed - need;
+		return true;
+	});
+	whole();
+	return ok;
+}
+
 // One node's pressure with the others' as they are.
 bool Simulation::close_one(Closing &g, size_t i) const {
 	Node &node = g.nodes[i];
@@ -854,7 +918,7 @@ bool Simulation::close_nested(Closing &g, const std::vector<size_t> &free, size_
 bool Simulation::close_pressures(Closing &g) const {
 	std::vector<size_t> free;
 	for (size_t i = 0; i < g.nodes.size(); ++i) {
-		if (!g.nodes[i].fixed) {
+		if (!g.nodes[i].fixed && !g.nodes[i].ghost) {
 			free.push_back(i);
 		}
 	}
@@ -1340,6 +1404,11 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				f.give_a = f.give_b = 0.0; // (the heavier over the lighter: nothing of it holds the move back)
 			}
 			g.faces.push_back(std::move(f));
+			for (const int n : { g.faces.back().a, g.faces.back().b }) {
+				if (g.nodes[static_cast<size_t>(n)].ghost) {
+					g.nodes[static_cast<size_t>(n)].face = static_cast<int>(g.faces.size() - 1);
+				}
+			}
 		}
 		for (const bool end_b : { false, true }) {
 			if (vessel[end_b ? 1 : 0] < 0) {
@@ -1380,6 +1449,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				in.column = 0.0;
 				in.heads = g.nodes[static_cast<size_t>(in.a)].weighed && g.nodes[static_cast<size_t>(in.b)].weighed;
 				g.links.push_back(std::move(in));
+				g.nodes[static_cast<size_t>(g.links.back().a)].inlet = static_cast<int>(g.links.size() - 1);
 			}
 			g.links.push_back(std::move(link));
 		}
