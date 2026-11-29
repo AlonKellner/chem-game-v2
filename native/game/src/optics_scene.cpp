@@ -306,7 +306,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	put(2, 2, room.refraction ? 1.0 : 0.0);
 	put(2, 3, room.cuts ? 1.0 : 0.0);
 	scene.vessels.assign(static_cast<size_t>(MAX_BODIES), nullptr);
+	const std::vector<OpticsSection> sections_was = std::move(scene.sections); // (Stage 96: the scene before, for what moved)
 	scene.sections.clear();
+	std::vector<std::pair<double, double>> section_lifts; // each section's frame's origin under the path's (cm), and its glass's radius
 
 	// what the wall's table is made from: the room and everything drawn on it
 	uint64_t wall_key = fnv(&room.x, 4 * sizeof(float));
@@ -798,6 +800,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[2] = 1.0;
 				lie[14] = wet ? 1.0 : 0.0;
 				scene.sections.push_back(std::move(section));
+				section_lifts.emplace_back(shape.datum.y, shape.outer);
 			}
 			if (made != nullptr) {
 				// What lies in it (Stage 30; lab/contents.hpp), in its own frame: its liquid's level in the room and
@@ -1458,11 +1461,25 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const glass::Vessel *made = scene.vessels[static_cast<size_t>(b)];
 			h = fnv(&made, sizeof made, h);
 			h = fnv(lie + DEPTH_LIE, 2 * sizeof(double), h); // (Stage 83: its depth, and what it stands in)
+			// (Stage 96) a tube's section: its path, bore, wall and stretch are its shape (two paths may have one box); its
+			// slugs are what lies in it, never its shape
+			uint64_t lying = fnv(lie + 14, 14 * sizeof(double));
+			for (const OpticsSection &section : scene.sections) {
+				if (section.body != b) {
+					continue;
+				}
+				h = fnv(section.path.vertices().data(), section.path.vertices().size() * sizeof(chem::PathVertex), h);
+				h = fnv(&section.bore, 4 * sizeof(double), h); // (its bore, wall, from and to)
+				for (const auto &[to, liquid] : section.slugs) {
+					const double is[2] = { to, liquid ? 1.0 : 0.0 };
+					lying = fnv(is, sizeof is, lying);
+				}
+			}
 			shape_tag[static_cast<size_t>(b)] = tag(h);
 			// (Stage 65: and its liquid's surface row, FORM z, which says where a ray is in its liquid's core; it
 			// follows the vessel's condensed volume, not what lies in it, so a level that stands while the volume
 			// moves left a kept ray's route as it was)
-			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&t[at + FORM * 4 + 2], sizeof(float), fnv(lie + 14, 14 * sizeof(double)))) : 0.0f;
+			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&t[at + FORM * 4 + 2], sizeof(float), lying)) : 0.0f;
 			for (int o = 0; o < count_was; ++o) {
 				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4]) {
 					before[static_cast<size_t>(b)] = o;
@@ -1509,6 +1526,35 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool both = was[19] > 0.5 && lie[19] > 0.5;
 					low = std::min(low, both ? std::min(was[22], lie[22]) : -1.0e300);
 					high = std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
+				}
+			}
+			// (Stage 96) a tube's section: an interface that moved changes what its rays meet over the stretch of the path
+			// it moved along: the heights of that stretch, the glass's radius about them. A slug come or gone, or one
+			// turned from a liquid or to one: everywhere.
+			for (size_t k = 0; k < scene.sections.size(); ++k) {
+				const OpticsSection &now = scene.sections[k];
+				if (now.body != b) {
+					continue;
+				}
+				const OpticsSection *then = nullptr;
+				for (const OpticsSection &each : sections_was) {
+					then = each.body == o ? &each : then;
+				}
+				if (then == nullptr || then->slugs.size() != now.slugs.size() || !(then->path == now.path)) {
+					low = -1.0e300;
+					high = 1.0e300;
+					break;
+				}
+				const double lift = section_lifts[k].first, about = section_lifts[k].second;
+				for (size_t j = 0; j < now.slugs.size(); ++j) {
+					if (then->slugs[j].second != now.slugs[j].second) {
+						low = -1.0e300;
+						high = 1.0e300;
+					} else if (then->slugs[j].first != now.slugs[j].first) {
+						const double s0 = std::min(then->slugs[j].first, now.slugs[j].first) / 100.0, s1 = std::max(then->slugs[j].first, now.slugs[j].first) / 100.0;
+						low = std::min(low, 100.0 * now.path.lowest(s0, s1) + lift - about);
+						high = std::max(high, 100.0 * now.path.highest(s0, s1) + lift + about);
+					}
 				}
 			}
 			// (Stage 65) the rows between its liquid's surface row as it was and as it is

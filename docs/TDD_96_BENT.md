@@ -190,7 +190,7 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 |---|---|---|
 | 96.1 | Spec (§12.3 "Bent cylinders", §18 O30 and O31), this TDD; the survey | Done |
 | 96.2 | The truth: pieces and a sweep in `trace::trace` and `trace_group`; `trace::tube` from a path; slugs in `Inside` (`medium_at`, `inside_crossings`); O30 and O31 on the truth, each with its corruption | Done |
-| 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); slugs as bands with their own colours, tags and zones, rectangles and the grid by footprints (steps 4 to 6) | Steps 1 to 3 done |
+| 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); slugs as bands with their own colours, rectangles and the grid by footprints (steps 4 and 6) | Steps 1 to 3 and 5 done |
 | 96.4 | The pass (after Stage 114 is on main): pieces, the sweep, the balls, slugs, footprints; `SHAPE_PATCH` and the head as the proposal or as 114 leaves them | Waits for 114 |
 | 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
 | 96.6 | The GPU: the four scenes' pictures (`LAB_SHOTS`), `make screenshots` (O4), the pass's cost on a bench of ten tubes against the same bench without them (`make pass-cost`); the supplies' pictures captured again (the renderer's key moves) | |
@@ -234,6 +234,11 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   water, half air, at six places off its axis in each half: where it lands on the wall, what it passes and its path
   in the water are the ray's through the shape (to a millionth: the scene's rectangle and scale are single
   precision), none of its path in the air counted as liquid.
+- **A tube's tags** (`bent scene: a tube's tags`): its shape tag takes its path's vertices, its bore, wall and stretch
+  (an arch and its mirror have one box and two shape tags) and never its slugs; its content tag its slugs. A front
+  moved from 5 to 8 cm up a leg: the shape tag as it was, the rows that stand again those from 8 cm up to 5, the
+  glass's radius about them; moved 5 cm along the level run: that run's own rows and no others; a slug more:
+  everywhere.
 - **Pictures by the truth's tracer alone** (`chem_tool study bent`, to `build/screenshots/bent_*.png`: rays straight
   in from the eye onto a ruled wall 4 cm behind, no scene and no pass): a straight tube of a blue solution, a
   quarter turn in the screen's plane, an S in depth, an arch half full (the solution up one leg and round the first

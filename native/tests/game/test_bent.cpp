@@ -676,3 +676,70 @@ TEST_CASE("bent scene: the truth's ray through a tube of the scene is the ray th
 	CHECK(past.bent == 0);
 	CHECK(past.x == doctest::Approx(500.0 + px_per_cm).epsilon(1e-12));
 }
+
+TEST_CASE("bent scene: a tube's tags: its shape tag is its path's (never its slugs': two paths with one box have two), its content tag its slugs'; where a front moves, the rows that stand again are those of the stretch it moved along, its glass about them (Stage 96)") {
+	using namespace lab::optics_layout;
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	const double px_per_cm = room.wall_px / 20.0;
+	// an arch: up 20 cm, across 25, down 17; the path's origin at (300, 600)
+	const chem::Point3 corners[4] = { { 0, 0, 0 }, { 0, 0, 0.20 }, { 0.25, 0, 0.20 }, { 0.25, 0, 0.03 } };
+	const chem::Point3 other[4] = { { 0, 0, 0.03 }, { 0, 0, 0.20 }, { 0.25, 0, 0.20 }, { 0.25, 0, 0 } }; // (its mirror: the same box)
+	lab::OpticsTube tube;
+	tube.path = chem::bent_path(corners, 0.03);
+	tube.bore = BORE;
+	tube.wall = WALL;
+	const ItemView glass = glass_of_tube(true);
+	lab::OpticsBody body;
+	body.item = &glass;
+	body.x = 300.0f;
+	body.y = 600.0f;
+	body.tubing = &tube;
+	const auto head = [&](const lab::OpticsScene &scene) { return &scene.shapes_exact[0]; };
+	lab::OpticsScene scene;
+	const auto front_at = [&](double metres) {
+		tube.slugs = { { metres, true }, { tube.path.length(), false } };
+		lab::optics_compose(scene, room, { body });
+		REQUIRE(scene.sections.size() == 1);
+	};
+	front_at(0.05);
+	const double shape = head(scene)[28], content = head(scene)[30];
+	CHECK(shape > 0.0);
+	CHECK(content > 0.0);
+	// the same again: nothing changed, no rows
+	front_at(0.05);
+	CHECK(head(scene)[28] == shape);
+	CHECK(head(scene)[30] == content);
+	CHECK(head(scene)[31] == -1.0); // (as the first compose left it: new to the scene)
+	// the front up its first leg from 5 cm to 8: the shape as it was, the content another, the rows of that stretch
+	front_at(0.08);
+	CHECK(head(scene)[28] == shape);
+	CHECK(head(scene)[30] != content);
+	CHECK(head(scene)[31] == content); // (as the scene before had it)
+	const double outer = 100.0 * (0.5 * BORE + WALL);
+	CHECK(head(scene)[32] == doctest::Approx(600.0 - (8.0 + outer) * px_per_cm).epsilon(1e-3)); // from the row of 8 cm up, its glass over it
+	CHECK(head(scene)[33] == doctest::Approx(600.0 - (5.0 - outer) * px_per_cm).epsilon(1e-3)); // to the row of 5 cm up
+	// along the level run (20 cm up) from 30 cm along the path to 35: the run's own rows, no others
+	front_at(0.30);
+	front_at(0.35);
+	CHECK(head(scene)[32] == doctest::Approx(600.0 - (20.0 + outer) * px_per_cm).epsilon(1e-3));
+	CHECK(head(scene)[33] == doctest::Approx(600.0 - (20.0 - outer) * px_per_cm).epsilon(1e-3));
+	// a slug more: everywhere
+	tube.slugs = { { 0.10, true }, { 0.20, false }, { tube.path.length(), true } };
+	lab::optics_compose(scene, room, { body });
+	CHECK(head(scene)[28] == shape);
+	CHECK(head(scene)[32] < -1.0e29);
+	CHECK(head(scene)[33] > 1.0e29);
+	// another path in the same box: another shape
+	lab::OpticsTube mirrored = tube;
+	mirrored.path = chem::bent_path(other, 0.03);
+	lab::OpticsBody second = body;
+	second.tubing = &mirrored;
+	lab::OpticsScene two;
+	lab::optics_compose(two, room, { second });
+	REQUIRE(two.sections.size() == 1);
+	const float *rect_a = &scene.table[static_cast<size_t>(HEADER_VECS + RECT) * 4], *rect_b = &two.table[static_cast<size_t>(HEADER_VECS + RECT) * 4];
+	CHECK(rect_a[2] == rect_b[2]);
+	CHECK(rect_a[3] == rect_b[3]);
+	CHECK(head(two)[28] != shape);
+}
