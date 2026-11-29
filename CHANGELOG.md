@@ -8,7 +8,7 @@
   found by where it is in three dimensions and on the screen. §18: O30 (closed forms), O31 (a path's shape is
   closed). Not yet built.
 
-## 0.95.0 (2026-11-28, Stage 95, in progress)
+## 0.95.0 (2026-11-29, Stage 95, merged after Stage 94; signed off by the user: "Both seem to work. Approved, merge and proceed")
 
 - §6 (Stage 95, `docs/TDD_95_TUBES.md`; the user: "Tubing should be a vessel"): **a tube is a vessel**, in the
   core. A path in space (straight runs and arcs); its contents slugs along it, each a sealed cell with its own
@@ -26,7 +26,7 @@
   share of its tube; a droplet riding in a gas leaves beside it. Random hands on two syringes joined by a tube: no
   solve left short.
 
-## 0.94.0 (2026-11-28, Stage 94, in progress)
+## 0.94.0 (2026-11-29, Stage 94, merged after Stage 83; signed off by the user: "Both seem to work. Approved, merge and proceed")
 
 - §6 (Stage 94, `docs/TDD_94_HEADS.md`; the first stage of the plan the user approved on 2026-11-28: tubing as a
   vessel, then physical measuring devices): **heights and heads**. A cell has a height over the bench's datum and a
@@ -46,6 +46,9 @@
   over a beaker draws its water, its air under the room's by what it holds up; two joined syringes of water at
   different heights run down.
 - No golden record moved (no session has a conduit).
+- Found in the user's playtest: an uncapped syringe stood in a bath of `charles` was drawn, with the bath, as a
+  condenser (gravity's reservoir taken for a coolant by the lab's view). Mended, and held by a test of that sequence on
+  the screen.
 ## 0.93.0 (2026-11-29, Stage 83, merged after Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §12.3 (Stage 83, `docs/TDD_83_NEXT_BODY.md`; the user's request at Stage 71, handed from chem-game-v2-8d's tubing plan
