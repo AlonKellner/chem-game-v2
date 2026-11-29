@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.114.0 (2026-11-29, Stage 114)
+
+- §12.3 (Stage 114, `docs/TDD_114_PASS_COST.md`; Stage 83's ten-tube measurement, owed to the tubing session: Le
+  Chatelier's bench 52.8 ms a frame settled against 28.8 before Stage 83): **a ray's walk by the user's rules**: from
+  the eye in, each layer once, at most one **vessel complex** in each (the glassware of one layer standing in one
+  another or overlapping, the user's choice, four bodies at most, traced at once); heading away, the layers behind;
+  turned back, the layers in front alone; nothing meets another thing of its own layer (a mirror shows the layers in
+  front of it, not its neighbours: the user's choice); then the room's faces. A body's pixels follow the other layers
+  sharing its rows and its complex (a steaming bath had kept every pixel of its rows from settling). For tubing: each
+  tubing complex on a layer of its own in front of the placed one, its first section joining its vessel's complex.
+- §12.3: the tracing passes compiled twice, with a complex's tracer and without, the first run only over the
+  rectangles whose rays may reach a complex of more than one body (`cg_optics.rectangle_groups`); the plain build's
+  walk held ray by ray to the reference's (`optics_ray_plain`, `test_walks.cpp`). Le Chatelier's bench 9.9 ms a frame
+  settled (before 83: 8.9, Stage 83: about 39); three tubes stood in its bath 46 to 47 ms (before 83: 27.2, Stage 83:
+  52.8).
+
 ## 0.112.0 (2026-11-29, Stage 112, merged after Stage 95; signed off by the user: "Approved, merge and proceed")
 
 - §6 (Stage 112, `docs/TDD_112_SIDES.md`; the user's request, 2026-11-28, and choices: split where an asymmetry arises,

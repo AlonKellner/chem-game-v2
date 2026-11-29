@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.112.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.114.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2148,8 +2148,9 @@ of every ray through its area, and its colour is their average (a box filter).
   - **A ray is followed layer by layer:** from the eye straight in; at each layer, nearest first,
     the body its line meets there is traced through its own surfaces, and the ray goes on from
     where it leaves as it leaves, aslant up and down as well as across, to the nearest body of
-    the layer it reaches next (Stage 83: beside the one it left, or behind it at a greater depth,
-    or the ones standing in it); behind the last it goes on to the room. A pixel looks through four
+    the layer it reaches next (Stage 114: each layer once, at most one complex in it, the
+    ones standing in a body or overlapping it traced with it; turned back, the layers in front);
+    behind the last it goes on to the room. A pixel looks through four
     bodies at most.
   - **Each body is read where the rays cross it:** a vessel's liquid along the rays' own chords
     there, its haze, its heap of solid, what its surfaces turn away; a body that bends nothing (a
@@ -2160,7 +2161,8 @@ of every ray through its area, and its colour is their average (a box filter).
     seen, through half a chord of its liquid: bent, absorbed and turned away by whatever is in
     front of it, as the wall's light is. Nothing is added to a pixel outside its history.
   - **What it does not do** (§20): a ray heading away from the eye is followed into the layers behind
-    the one it left, not back into a nearer one (a ray turned back or sideways meets every body: Stage 78).
+    the one it left, not back into a nearer one; a ray turned back or sideways, into the layers in front
+    of it alone (Stage 114); none meets another thing of its own layer.
   - `O4`, `O5`, `O6`, `O7` and `O8` hold through every layer, against the same independent truth:
     its own tracer through every body of the one world.
 - **Everything that takes space is physical** (Stage 22, signed off by the user on 2026-11-21; the user, 2026-11-20: "If
@@ -2365,12 +2367,14 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
 - **A ray turned back meets the room's things in three dimensions** (the user's report, 2026-11-27: held items and
   things beside the mercury were not seen in it; the user's choice: "Give them depth"). A ray that leaves a body turned
   back toward the eye or sideways (by a mirror, or held in a rim's glass) no longer goes straight to the room: it meets
-  the nearest of every body in the room, a vessel by its own surfaces, **a flat thing as a box as deep as it is wide**
+  the nearest of every body in the room (Stage 114: of each layer in front of its own, the user's rules), a vessel by
+  its own surfaces, **a flat thing as a box as deep as it is wide**
   standing on its plane, its picture on its front and back as drawn, on its sides with its width laid along its
   depth, on its top and bottom its edge row (where the picture lets light through, the ray passes); four such meetings
   at most, then the room's faces. A ray heading on toward the wall sees a flat thing where it crosses its plane, as
   before. The panels (Supplies, Storage) are the screen's, not the room's: no ray meets them so. A mirror's pixels
-  follow every other body in the room (its signature of them), so a thing carried past it is seen moving in it.
+  follow every other body in the room (its signature of them), so a thing carried past it is seen moving in it
+  (Stage 114: a thing held in the hand; one beside it on the bench is no longer seen in it, the user's choice).
 - **A flat thing with a gloss** (a burner's metal, a balance's pan): a surface may name an index; it then turns back
   `R` of the room in the mirror direction beside its diffuse share, `1 − R` (not yet built: TDD 78, open).
 
@@ -2383,28 +2387,42 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
 - **A body has a depth of its own** (`OpticsBody::depth`: pixels away from the eye from its layer's plane; nought at
   first): its axis stands at `-layer × gap + depth`, in both tracers, and a flat thing's plane with it.
 - **A body may stand in another** (`OpticsBody::within`: the index of the one it stands in). It is on that one's layer
-  at its depth (the lab's `stand`: a test tube in a beaker, in an ice bath). A body and every body standing in it, and
-  in those, are **a group** (four bodies at most), traced at once: at each step the ray meets the nearest surface of
-  any of them, each read in its own frame (its own turn, its own scale), the ray's way kept in the outermost one's.
-- **Where the ray is, is the innermost body it is in.** A body standing in another is inside it: within its outside
-  its glass and its core are its own, and around it is whatever of the other is there (its liquid, the air over its
-  liquid). So a surface between the two bends and turns light away by both their indices (a tube's glass from the
-  water around it, not from air), and what the ray goes through is taken by the medium it is in: a chord of the outer
-  one's liquid is the outer one's, of the inner one's the inner one's. What of the outer one lies within the inner
-  one (its liquid's level, crossing a tube that stands in it) is not met there; a ray that leaves the inner one comes
-  into what of the outer is at that place: its liquid, the air over it, or its sediment, where it ends.
-- **What each body of a group does is its own**: what its surfaces pass and turn away, what its glass and its medium
+  at its depth (the lab's `stand`: a test tube in a beaker, in an ice bath).
+- **A vessel complex** (Stage 114, `docs/TDD_114_PASS_COST.md`; the user's rules): the glassware of one layer that
+  stands in one another or whose rectangles on the screen overlap (a tipped vessel by its turned box), four bodies at
+  most, by how deep each stands and then as given. A body made to no standard (a pour's stream's piece, a plain
+  cylinder) is a cylinder with no ends, bounded by its rows: it joins none. A complex is traced at once: at each step
+  the ray meets the nearest surface of any of its bodies, each read in its own frame (its own turn, its own scale), the
+  ray's way kept in the first one's.
+- **Where the ray is, is the deepest standing body of the complex it is in.** A body standing in another is inside it:
+  within its outside its glass and its core are its own, and around it is whatever of the other is there (its liquid,
+  the air over its liquid). So a surface between the two bends and turns light away by both their indices (a tube's
+  glass from the water around it, not from air), and what the ray goes through is taken by the medium it is in. What
+  of the outer one lies within the inner one (its liquid's level) is not met there; a ray that leaves the inner one
+  comes into what of the others it is still in is at that place (their states: its liquid, the air over it, or its
+  sediment, where it ends), or air. A body whose core it is in but over whose rim it now is, it has left by its mouth.
+  Bodies that only overlap stand as deep as each would alone: leaving one, the ray is in air.
+- **What each body of a complex does is its own**: what its surfaces pass and turn away, what its glass and its medium
   take in, its liquid's chord; each body the ray met is one of its four, in the order the ray first met them.
-- **A ray that leaves a group goes on to the nearest group of its layer that it reaches** (by its box, then by its own
-  surfaces), beside the one it left or behind it at a greater depth, as often as its four bodies allow; then to the
-  layers behind, as before. A ray turned back toward the eye or sideways meets the nearest of every group in the room
-  (Stage 78). Nothing in the search takes a body's axis as upright: a body's box holds it at any turn.
-- **A pixel's history follows what its rays can reach** (`O12`): a body's signature of the bodies its rays can reach
-  takes in those of its own layer whose rows it shares, so a bath's pixels are read again when what lies in the tube
-  standing in it has changed.
+- **A ray's walk** (the user's rules, Stage 114): from the eye in, a layer at a time, **each layer once**, and in each at
+  most **one complex** (the one its line meets first) and the layer's flat things where its line, as it arrives,
+  crosses their planes. Heading away from the eye, it goes on to the layers behind; turned back toward the eye or
+  sideways, to the layers in front of the one that turned it, the nearest thing of each (a complex by its surfaces, a
+  flat thing as a box as deep as it is wide), while it comes on toward the eye. Then the room's faces. **Nothing meets
+  another thing of its own layer**: vessels side by side do not see each other, and a mirror shows the layers in front
+  of it, not its neighbours (the user's choice, dropping Stage 78's). A ray may go through a thing on every layer.
+- **Tubing** (the user's rule for Stage 96 and after): each tubing complex on a layer of its own in front of the placed
+  layer, passing in front of placed things; its first section, into a vessel, joins that vessel's complex.
+- **A pixel's history follows what its rays can reach** (`O12`): a body's signature follows the bodies of the other
+  layers that share its rows, and its own complex.
+- **The pass's cost** (Stage 114): the passes that trace are compiled twice, with groups (`OPTICS_GROUPS`) and without
+  (a complex of one body: the group's tracer no code of the pass, and no pixel pays its registers); the host runs the
+  first only over the rectangles whose rays may reach a complex of more than one body (`cg_optics.rectangle_groups`).
+  A body is traced in one place of the walk (the GPU's compiler writes every call out where it is made).
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
-  by `O15` and `O16` on the same; and by `O29`, a closed form.
+  by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
+  the reference's on scenes with no complex (`test_walks.cpp`, `optics_ray_plain`).
 
 ### 12.4 The long-wave range (Stage 46)
 
@@ -4205,7 +4223,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The display's exposure is a display transform, metered over 16 x 9 blocks, its time constants a design (Stage 90) | A view moving carries the picture at the exposure it was shown at; a lamp's lines in eleven stretches of the spectrum, each read at one point a frame: a neon tube's 158 lines at the room's dimmest steps settle within 17 on the eye metric of the truth (TDD 90, Open) |
 | FeSCN2+'s pair with nitrate is calibrated to two quotients in perchlorate, nitrate in perchlorate's place (Stage 85) | Past an ionic strength of 1.0, and in a medium of iron(III) nitrate itself, the quotient is the model's alone: a textbook standard of 0.2 M iron(III) nitrate takes up 84 % of its thiocyanate, not about 95 % |
 | A colour outside sRGB keeps its lightness and hue and loses chroma (OKLCh, onto sRGB, not the display's own gamut); light brighter than the display scaled down by its brightest channel (Stage 82); exposure is fixed | Deep copper blue is drawn as a less saturated blue of the same lightness; a bright flame or a hot body is drawn at the display's brightest of its own colour, no brighter than a white wall |
-| What a vessel's clear surfaces reflect shows the room in front, one radiance, not traced (a metal's is traced, Stage 78); a ray bent by one body is followed to the nearest body of its own layer and into the layers behind it, not back into a nearer layer (a ray turned back toward the eye or sideways meets every body, Stage 78: a flat thing as a box as deep as it is wide); a body standing in another is traced inside it, but what its own surfaces turn away, its haze and its heap send toward the eye through all of the outer one's liquid and surfaces, the half behind it too (Stage 83: each body's light is gathered as one, the outer first); a pixel's rays are its corners' and its middle's at four wavelengths, a ray between them the cubic through them, and what that leaves out comes by the mean of a few traced rays a frame; a ray is followed through sixteen surfaces and four turnings back in one body, then goes straight on | A glass rim shows no reflected image of the bench; a tube in a coloured bath shows its own glints a little darker than they are (the bath's back wall and liquid between); a pixel on a rim, a liquid's surface or a fold is grainy for some frames after what it looks through moves, and right once it rests (`O4`); light held in the glass of a rim is not followed to its end (1 to 2% of the pixels read by rays differ visibly from rays followed without limit) |
+| What a vessel's clear surfaces reflect shows the room in front, one radiance, not traced (a metal's is traced, Stage 78); a ray meets each layer once and at most one complex in it, nothing of its own layer: vessels side by side do not see each other, a mirror shows only the layers in front of it (Stage 114, the user's rules); a body of a complex is traced inside it, but what its own surfaces turn away, its haze and its heap send toward the eye through all of the outer one's liquid and surfaces, the half behind it too (Stage 83: each body's light is gathered as one, the outer first); a complex holds four bodies at most; a pixel's rays are its corners' and its middle's at four wavelengths, a ray between them the cubic through them, and what that leaves out comes by the mean of a few traced rays a frame; a ray is followed through sixteen surfaces and four turnings back in one body, then goes straight on | A glass rim shows no reflected image of the bench; a tube in a coloured bath shows its own glints a little darker than they are (the bath's back wall and liquid between); a pixel on a rim, a liquid's surface or a fold is grainy for some frames after what it looks through moves, and right once it rests (`O4`); light held in the glass of a rim is not followed to its end (1 to 2% of the pixels read by rays differ visibly from rays followed without limit) |
 | A solution's index is its liquids' by volume (water's; from Stage 78 a metal's own, complex); the solutes' share (about 0.01 for 1 mol/L of copper sulfate) is not modelled; a heap of solid, the balloon and anything up and down (a liquid's surface, a vessel's floor) bend nothing | A strong solution bends as water does; a pool in a balloon is seen straight |
 | The room is a cube with black cells along its edges (twice the screen's width, sixteen cells across a face), what glass reflects is its faces' mean as one radiance (a metal's reflection is traced to them, ruled: Stage 78), the ruling of its faces is not drawn off the screen, and the wall is 20 cm behind the vessels: all design, not measured | Rims are darker than the wall, as on a lit bench; how much is the room's own |
 | The screen is one world in pixels: the wall 284 px behind the bench's plane for every body (20 cm at a 250 mL vessel's scale), the hand's plane 120 px in front of it, both calibrated; a body's own scale gives only its lengths in centimetres | A small vessel sees the wall from nearer, in its own centimetres, than a large one; a vessel picked up magnifies a little more |
