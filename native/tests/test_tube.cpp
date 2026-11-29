@@ -9,6 +9,7 @@
 #include "chem/thermo.hpp"
 #include "tables.hpp"
 
+#include <cstdlib>
 #include <doctest/doctest.h>
 
 #include <cmath>
@@ -654,10 +655,15 @@ TEST_CASE("tube: a siphon started empty does not run: the water rises in the dee
 	CHECK(level_of(sim, high, area) == doctest::Approx(high_then).epsilon(1e-6));
 	CHECK(level_of(sim, low, area) == doctest::Approx(low_then).epsilon(1e-6));
 	CHECK(level_of(sim, high, area) - level_of(sim, low, area) > 15 * CM);
-	// each leg's surface under its own vessel's by what the shut air stands over the room: the same in both (in the
-	// shallower leg the surface is at its port, or a little over it)
-	CHECK(density * GRAVITY * (level_of(sim, high, area) - left) == doctest::Approx(shut - P_ATMOSPHERE).epsilon(5e-3));
-	CHECK(density * GRAVITY * (level_of(sim, low, area) - right) == doctest::Approx(shut - P_ATMOSPHERE).epsilon(2e-2));
+	// each leg's surface under its own vessel's by what the shut air stands over the room there (in the shallower leg
+	// the surface is at its port, or a little over it): the air's own pressure, at its middle, and under that the
+	// weight of the water that rides in it as a drop, spread over its span as a tube weighs any slug
+	const double drop = static_cast<double>(w.snapshot_cell(now[1].cell).amount[static_cast<size_t>(builtin::water.index)]) * MOL_PER_QUANTUM * 0.018015268 / w.meta(now[1].cell).volume;
+	const double middle = path.height(0.5 * (now[1].from + now[1].to));
+	MESSAGE("a drop of " << drop * w.meta(now[1].cell).volume * 1e6 << " mg rides in the air: " << drop * GRAVITY * (middle - left) << " and " << drop * GRAVITY * (middle - right) << " Pa at its ends");
+	CHECK(drop * w.meta(now[1].cell).volume < 0.5 * bore * section * density); // (less than would bridge the bore)
+	CHECK(density * GRAVITY * (level_of(sim, high, area) - left) == doctest::Approx(shut - P_ATMOSPHERE + drop * GRAVITY * (middle - left)).epsilon(5e-3));
+	CHECK(density * GRAVITY * (level_of(sim, low, area) - right) == doctest::Approx(shut - P_ATMOSPHERE + drop * GRAVITY * (middle - right)).epsilon(5e-3));
 	CHECK(sim.closure_misses() == 0);
 }
 
@@ -849,3 +855,139 @@ TEST_CASE("invariants F1 and Z1 for a tube: an interface moves down its drive an
 		CHECK_FALSE(check_Z1(table, bad).empty());
 	}
 }
+
+namespace {
+
+// a syringe: a sealed upright cylinder of 100 mL at most with a plunger, air and water in it, standing at a height
+struct Syringe {
+	CellId cell;
+	EdgeId work;
+	double area = 0.0;
+};
+
+Syringe add_syringe(World::Builder &b, CellId mains, CellId room, double air_ml, double water_ml, double height, const std::string &name) {
+	Syringe s;
+	s.area = 100.0 * ML / 0.12;
+	const double volume = (air_ml + water_ml) * ML;
+	s.cell = b.add_rigid_cell(name, volume);
+	b.set_column(s.cell, s.area);
+	const double n = P_ATMOSPHERE * air_ml * ML / (GAS_CONSTANT * T0);
+	if (air_ml > 0.0) {
+		b.set_amount(s.cell, builtin::nitrogen, mol(0.79 * n)).set_amount(s.cell, builtin::oxygen, mol(0.21 * n));
+	}
+	if (water_ml > 0.0) {
+		b.set_amount(s.cell, builtin::water, mol(water_ml * ML / water_m3()));
+	}
+	b.set_temperature(s.cell, T0);
+	b.set_height(s.cell, height);
+	b.add_edge(s.cell, room, PHASES_NONE, 2.0);
+	s.work = b.add_edge(mains, s.cell, PHASES_NONE, 0.0);
+	return s;
+}
+
+Piston plunger(const Syringe &s, double target_ml) {
+	Piston p;
+	p.area = s.area;
+	p.friction = 1.0;
+	p.drag = 70.0;
+	p.least = 0.5 * ML;
+	p.most = 150.0 * ML;
+	p.hand_most = 79.8;
+	p.hand_speed = 0.3;
+	p.work = s.work;
+	p.held = target_ml > 0.0;
+	p.target = target_ml * ML;
+	return p;
+}
+
+} // namespace
+
+TEST_CASE("tube: hands jerked at random on two syringes joined by a U of tubing, and on one drawing from a beaker through an arch, of water, of air and of both: every invariant on every step, no solve left short (Stage 95)") {
+	struct Setup {
+		const char *name;
+		double air_one, water_one, air_two, water_two; // mL in each syringe (the second: none, a beaker)
+		int tube; // what the tube holds: 0 air, 1 water, 2 air, water, air
+		bool beaker;
+	};
+	const Setup setups[] = { { "water through air", 2.0, 50.0, 30.0, 0.0, 0, false }, { "water and water, the tube full", 1.0, 50.0, 1.0, 30.0, 1, false },
+		{ "air and air, a slug of water between", 40.0, 0.0, 40.0, 0.0, 2, false }, { "both, the tube of air", 20.0, 30.0, 10.0, 40.0, 0, false },
+		{ "a syringe of air over a beaker, the tube of air", 20.0, 0.0, 0.0, 0.0, 0, true }, { "a syringe of water over a beaker, the tube full", 1.0, 30.0, 0.0, 0.0, 1, true } };
+	// CHEM_SWEEP_WORLDS scales it as it does the conservation sweep (the sanitizer build runs fewer steps)
+	const char *env = std::getenv("CHEM_SWEEP_WORLDS");
+	const int steps = env != nullptr ? static_cast<int>(std::min(2400ll, 2 * std::atoll(env))) : 2400;
+	for (size_t k = 0; k < std::size(setups); ++k) {
+		const Setup &setup = setups[k];
+		uint64_t seed = 0x9E3779B97F4A7C15ull * static_cast<uint64_t>(k + 95);
+		const auto random = [&]() { // a number in [0, 1)
+			seed = seed * 6364136223846793005ull + 1442695040888963407ull;
+			return static_cast<double>(seed >> 11) / 9007199254740992.0;
+		};
+		const std::string name = setup.name;
+		CAPTURE(name);
+		World::Builder b(builtin_species());
+		const CellId mains = b.add_reservoir("mains", WORK_KELVIN);
+		const CellId room = b.add_reservoir("room", T0);
+		const CellId air = add_air(b);
+		const Syringe one = add_syringe(b, mains, room, setup.air_one, setup.water_one, 15 * CM, "one");
+		Syringe two;
+		CellId beaker;
+		if (setup.beaker) {
+			beaker = add_cylinder(b, room, air, 30.0 * CM2, 10 * CM, 6 * CM, "beaker");
+		} else {
+			two = add_syringe(b, mains, room, setup.air_two, setup.water_two, 15 * CM, "two");
+		}
+		Simulation sim = build(b);
+		World &w = sim.world();
+		// from the first syringe's foot down and across: up to the second's foot, or over into the beaker a centimetre
+		// over its floor
+		const Point3 u[4] = { { 0, 0, 0.15 }, { 0, 0, 0.05 }, { 0.2, 0, 0.05 }, { 0.2, 0, 0.15 } };
+		const Point3 arch[4] = { { 0, 0, 0.15 }, { 0, 0, 0.20 }, { 0.2, 0, 0.20 }, { 0.2, 0, 0.01 } };
+		const Path path = bent_path(setup.beaker ? arch : u, 2 * CM);
+		const double bore = 4 * MM, whole = 0.25 * 3.14159265358979323846 * bore * bore * path.length();
+		std::vector<std::pair<CellState, double>> slugs;
+		if (setup.tube == 0) {
+			slugs = { { filling(w.species(), whole, T0, P_ATMOSPHERE), whole } };
+		} else if (setup.tube == 1) {
+			slugs = { { filling(w.species(), whole, T0, 0.0, whole), whole } };
+		} else {
+			slugs = { { filling(w.species(), 0.4 * whole, T0, P_ATMOSPHERE), 0.4 * whole }, { filling(w.species(), 0.2 * whole, T0, 0.0, 0.2 * whole), 0.2 * whole },
+				{ filling(w.species(), 0.4 * whole, T0, P_ATMOSPHERE), 0.4 * whole } };
+		}
+		const int tube = add_filled(w, path, bore, 12, slugs);
+		for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+			REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+		}
+		REQUIRE(w.join_tube(tube, false, one.cell, 0.0) == Refusal::None);
+		REQUIRE(w.join_tube(tube, true, setup.beaker ? beaker : two.cell, setup.beaker ? 1 * CM : 0.0) == Refusal::None);
+		REQUIRE(w.set_piston(one.cell, plunger(one, 0.0)) == Refusal::None);
+		if (!setup.beaker) {
+			REQUIRE(w.set_piston(two.cell, plunger(two, 0.0)) == Refusal::None);
+		}
+		sim.set_checking(false);
+		int until = 0;
+		size_t most = 0;
+		for (int i = 0; i < steps; ++i) {
+			if (i >= until) {
+				until = i + 5 + static_cast<int>(random() * 90.0);
+				for (const Syringe *s : { static_cast<const Syringe *>(&one), static_cast<const Syringe *>(&two) }) {
+					if (s->cell.index < 0) {
+						continue;
+					}
+					Piston p = plunger(*s, random() < 0.3 ? 0.0 : 2.0 + random() * 90.0);
+					p.hand_most = random() < 0.3 ? 600.0 : 79.8; // (a strong hand now and then)
+					p.hand_speed = random() < 0.5 ? 0.3 : 0.0;
+					if (w.piston_volume(s->cell) <= p.most) {
+						REQUIRE(w.set_piston(s->cell, p) == Refusal::None);
+					}
+				}
+			}
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(w.species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+			most = std::max(most, lies(w, tube).size());
+		}
+		MESSAGE(name << ": up to " << most << " slugs; " << sim.closure_nested() << " solves by the nested one, " << sim.closure_halved() << " spans halved, " << sim.closure_misses() << " left short");
+		CHECK(sim.closure_misses() == 0);
+	}
+}
+

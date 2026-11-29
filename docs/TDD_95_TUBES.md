@@ -95,23 +95,15 @@ residual the room its span gives less the room its contents need there, as any s
 
 ### Open
 
-- **Hands jerked at random on two syringes joined by a tube** (the test is written:
-  `scratchpad/stage95/hands_test_parked.cpp` in this session's scratchpad; not yet in the suite). With a beaker at
-  one end it holds every invariant on every step and no solve is left short. With a syringe at each end, jerked
-  as hard as a strong hand can (15 mL in a sixtieth of a second through a tube of 4.8 mL), every invariant held
-  on the 2400 steps of each of four fillings in the last full run, but hundreds of solves were left short (the
-  step then moves nothing) and the run takes minutes: systems of four to seven pressures with slugs emptied whole
-  in a step. The halving and the nodes' own solves (below) took the first scenario from 2399 short solves of 2400
-  to 235, and are in; a span halved wherever a slug is emptied in it, and a ghost's pressure found by itself at
-  every evaluation rather than by Newton (both in), bring the six scenarios to 45 s in all, every invariant on
-  every step, with 12, 576, 96, 50, 0 and 0 spans left short (an eighth of a step each, of 2400 steps a scenario).
-  What is left is one kind of state: a hand pushing water through the tube against a syringe at its stop, a
-  centimetre of air at each end of the water, each emptied in less than an eighth of a step. Halving to a
-  sixty-fourth moves the trouble (46, 1, 833, 0, 0, 0), it does not end it. Still to try: start pressures that do
-  not sit on a cap, and a smooth merit for Newton's line search (the residuals' squares, not the largest).
 - **A droplet riding in a gas is weighed as spread along its slug**: lifted out of the bottom of a U it is charged
   its slug's half's weight for the volume it takes, not its own weight over the rise (the second law holds by
-  construction; the potential energy of less than half a bore's length of liquid is what is misreckoned).
+  construction; the potential energy of less than half a bore's length of liquid is what is misreckoned). And it
+  stands wherever its slug's weight holds it: the 40 mg that come in at the foot of an empty siphon's shallower
+  leg as its air cools stay in that air, 5 and 10 Pa at its two ends (of 390), where in a tube they would lie at
+  the foot and run back.
+- **A hand held up in the last eighth of a step**: where a group cannot be closed with its plungers' whole moves
+  in a span that is not halved again, the share of them that closes is what they move there, and they go on in
+  the next. Not met in the last run of the random hands (it was, before a slug's tolerance was its tube's).
 - **What is dissolved does not cross an interface** (no diffusion between neighbouring slugs; alike ones merge).
 - **A gas into a gas joins it** whatever its composition and temperature: no front between two gases.
 - **A tube of more slugs than its row has cells for** (14 of 16) keeps its end cells taken, and what comes in
@@ -156,7 +148,7 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 | 95.5 | New slugs at an end (a ghost node); the tube's pass (`src/tube.cpp`: merge, pack, part, evaporate, the weight's split) | Done |
 | 95.6 | Energy: work along runs, friction's heat, gravity's work; F1 and Z1 for an interface (`StepTrace::slid`), with their self-test (nine corruptions) | Done |
 | 95.7 | Conduction along a tube, liquid to liquid (`configure_tubes`); diffusion across an interface left out (Open) | Done |
-| 95.8 | The study (`chem_tool study tubes`, ctest `chem_tool_study_tubes`: done); hands at random with tubes (open: below); docs; `make gates`; sign-off | In progress |
+| 95.8 | The study (`chem_tool study tubes`, ctest `chem_tool_study_tubes`: done); hands at random with tubes (done: no solve left short); docs; `make gates`; sign-off | In progress |
 
 ## What it gives so far (`native/tests/test_tube.cpp`, every invariant on every step)
 
@@ -173,15 +165,20 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 
 - Water let into a level tube of air from a vessel 1 cm over its mouth: a front, its own slug from the first of
   it, 27.05 cm along in 1.517 s; the law alone, integrated at a hundredth of the step, 1.492 s.
-- A siphon started empty (an arch of air, both ports under water): the water rises 15.8 cm in the deeper leg
-  while the air leaves by the shallower port, until the air shut in stands at that port's pressure (390.7 Pa over
-  the room: the 4 cm of water over it); then nothing moves.
+- A siphon started empty (an arch of air, both ports under water): the water rises 15.9 cm in the deeper leg
+  while the air leaves by the shallower port, until the air shut in stands at that port's pressure (390.9 Pa over
+  the room there: the 4 cm of water over it; 381.3 at the air's middle, a drop of 40 mg riding in it); then
+  nothing moves. Each leg's balance to 5e-3.
 - A siphon breaks: the giver drains to its port at 12.00 cm and no further; air follows the water in; the
   taker's water stands in its own leg at its own level (6.37 cm); all the water accounted for.
 - A column of water closed at its top, 11 m, over a dish: it falls to 10.040 m over the dish's surface under its
   own vapour at 3160 Pa (`(P_atm − p) / ρ g` = 10.040; IAPWS's vapour pressure at 25 C is 3170 Pa).
 - A tube of mercury, 0.9 m, over a dish of it: 763.44 mm under 115.8 mm of void; `P_atm / ρ g` by the table's
   density (13.534) is 763.43 mm. Torricelli's, by no rule of its own.
+- Hands jerked at random (a strong hand: 15 mL in a sixtieth of a second through a tube of 4.8 mL) on two
+  syringes joined by a U of tubing and on one drawing from a beaker over an arch, six fillings of water, of air
+  and of both, 2400 steps each: every invariant on every step, no solve left short; 16 s in all (67, 7, 290, 52,
+  17 and 0 spans taken in halves).
 
 ## Found
 
@@ -220,6 +217,23 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
   interface): six unknowns, Newton's line search unable to lower the worst. Its pressure is the root of its own
   residual given its two neighbours', found locally in every evaluation: two unknowns fewer, the closed-form
   tests as before to the last figure and faster, and the random hands from minutes to seconds.
+- **Random hands, from hundreds of solves left short to none** (12, 576, 96, 50, 0, 0 of 2400 steps a filling
+  after the ghosts; then, in turn):
+  - *Newton's line search asked the largest residual to fall*: a step that lowers every residual but the largest,
+    across a kink, was thrown away. It asks the length of them all (the root of their squares).
+  - *The plungers' moves taken on by degrees*: a syringe of water with a bubble in it goes to its hand's pressure
+    whatever the span, and Newton from the old pressures does not cross what breaks between. With none of the
+    move the old pressures all but close it; each stage starts from the one before, the stride doubled where a
+    stage closes and halved where it does not (576 to 224 in the full tube).
+  - *A slug all but emptied had nothing to be closed to*: its tolerance was a share of what it would hold
+    (1e-18 m^3). Every slug is closed to a share of its tube (the full tube: 224 to 0).
+  - *A droplet first, by a liquid's slow law, held the gas behind it* for the first half pascal of any push: a
+    flat stretch in the slug's residual just where it closes. The gas first instead left the droplet in the tube
+    for good (an empty siphon's air stood 10 Pa off). A droplet that rides does not bridge the bore: the gas goes
+    beside it, each by its own law over the whole span, and a droplet gone is not a slug emptied.
+  - *Begun past where a slug gives all it holds*, Newton has no slope; the sweeps of each node's own solve come
+    back under it but close two nodes that lean on each other (a small slug of gas and the syringe drawing it)
+    a thousandth a sweep, and gave up. Newton again from where the sweeps leave it (the last 4).
 - **A tube could pass no more than it held in a step**: a slug emptied before the step was out left the rest of
   the step's flow for the next, and a hand pushing three tube-fulls a step pressed its syringe to several
   atmospheres. A span in which a slug is emptied is taken in halves.

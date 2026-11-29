@@ -678,7 +678,8 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   whatever crosses: its weight is that half's (with the giver's own density each way, two waters a millionth apart
   were both downhill at once near rest). Gravity's work on what crosses there is reckoned with the same weight, for
   the volume crossed: what gravity gives and what the pressures give come to the drive over that volume, so the
-  heat a crossing makes is never under nought. A droplet riding in a gas does not stop the gas at the port.
+  heat a crossing makes is never under nought. A droplet riding in a gas does not stop the gas at the port, nor
+  hold it up: it does not bridge the bore, and the two leave side by side, each by its own law over the whole span.
 - **A new slug.** Where what stands at the port is unlike the end slug (a liquid where the slug is a gas, a gas
   where it is a liquid, a liquid the column would keep apart from it), the row's end cell is a node of its own at
   the tube's end, with nothing in it as the step begins: what comes in goes to it through the tube's mouth alone
@@ -716,7 +717,12 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   step). And where the solve for a group's pressures finds none (hands that jerk, a port run dry: a residual flat
   or broken where it stands), the same: the group's step is closed over its two halves in turn, each tube put in order between, a plunger moving in each from where it stands
   at that half's own force; down to an eighth of the step. Before that, where Newton's slope says nothing, each
-  node's own solve in turn (the worst first) and Newton again from there.
+  node's own solve in turn (the worst first) and Newton again from there; and where a hand has jerked, the
+  plungers' moves taken on by degrees, each stage from the one before (with none of the move the old pressures all
+  but close it). Newton's steps are judged by the length of all the residuals, not the largest. In a span that is
+  not halved again, the share of the plungers' moves that closes is what they move in it (a hand held up there
+  goes on in the next; its work is its force over what it moved). Every slug is closed to a share of its tube's
+  volume (one all but emptied has next to nothing of its own).
 - **Traced** (§18): V4, a tube's slugs fill it; F1 for an interface (its row: the two pressures, the heights, the
   give, the volume moved: down its drive and within its law); Z1 for a slug.
 - **What is left out, by intent**: inertia (a U-tube settles and does not swing); the lighter passing the heavier
@@ -728,7 +734,7 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   between a flask and the room stands `ρ g Δh` apart to 1.4e-5; a level tube full of water passes what Stage 89's
   conduit does, crossing for crossing; a siphon runs over its arch at its law's rate (to 6e-5), never past level;
   started empty it does not run (the water rises in the deeper leg while the air leaves by the shallower, and
-  stands); it breaks when the giver's surface passes its port (air follows the water in, the taker's water stands
+  stands); hands jerked at random on two syringes joined by a tube leave no solve short; it breaks when the giver's surface passes its port (air follows the water in, the taker's water stands
   in its own leg at its own level); water let into a level tube of air crosses 27 cm in 1.52 s, the law alone 1.49;
   a column of water closed at its top stands 10.040 m over its dish, its own vapour over it at 3160 Pa (IAPWS:
   3170 at 25 C); mercury 763.44 mm under a void (`P_atm / ρ g` by the table's density: 763.43).

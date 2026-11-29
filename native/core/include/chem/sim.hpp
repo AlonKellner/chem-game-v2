@@ -154,6 +154,7 @@ public:
 	uint64_t closure_misses() const { return closure_misses_; }
 	uint64_t closure_nested() const { return closure_nested_; } // (and how often Newton left it to the nested solve)
 	uint64_t closure_halved() const { return closure_halved_; } // (Stage 95: and how often a span was taken in two halves)
+	uint64_t closure_loaded() const { return closure_loaded_; } // (and how often the plungers' moves were taken on by degrees)
 
 	// How far each reaction with a rate law ran in each cell since the tally was
 	// last cleared, in quanta of extent (forward positive): what has happened,
@@ -197,6 +198,7 @@ private:
 	// halves; `until`, the time since the step began as the span ends: a plunger's whole move is reckoned to there)
 	bool close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched, const std::vector<int> &tubes = {}, double seconds = 0.0, double until = 0.0);
 	bool close_pressures(closure::Closing &group) const;
+	int close_newton(closure::Closing &group, const std::vector<size_t> &free) const; // 1: closed; 0: not; -1: a state with no model
 	bool close_one(closure::Closing &group, size_t node) const;
 	bool settle_ghost(closure::Closing &group, size_t node) const; // (Stage 95) a ghost's pressure from its two neighbours
 	bool close_nested(closure::Closing &group, const std::vector<size_t> &free, size_t k) const;
@@ -274,7 +276,7 @@ private:
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
-	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0;
+	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
 	uint64_t closure_halved_ = 0;
 	bool timeless_ = false; // settling with no time passing (`equilibrate`): the closure stands
 	mutable std::vector<Thermal> thermal_; // per cell, while thermal_valid_ (or its key holds: Stage 72)

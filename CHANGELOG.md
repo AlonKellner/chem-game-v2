@@ -13,6 +13,10 @@
 - What it gives: Boyle's pressure for a bubble behind a slug; a manometer's `ρ g Δh`; a full tube as Stage 89's
   conduit; a siphon that runs, does not start empty, and breaks; a front crossing a tube in its law's time; water
   10.040 m over its dish under its own vapour, mercury 763.44 mm under a void.
+- The closure under hands that jerk: Newton judged by the length of all its residuals; the plungers' moves taken on
+  by degrees where the whole of them does not close; Newton again after the nodes' own sweeps; a slug closed to a
+  share of its tube; a droplet riding in a gas leaves beside it. Random hands on two syringes joined by a tube: no
+  solve left short.
 
 ## 0.94.0 (2026-11-28, Stage 94, in progress)
 

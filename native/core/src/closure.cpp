@@ -134,6 +134,7 @@ struct Crossing {
 	// giver's surface to the taker's, m, and the mass, kg; carried: its enthalpy is in the taker already
 	double at_pa = 0.0, give = 0.0, fall = 0.0, mass = 0.0, drive = 0.0;
 	bool carried = false;
+	bool beside = false; // (Stage 95) a droplet riding in a gas: it left beside the gas, taking none of its time
 };
 
 static bool none(const Content &c) {
@@ -154,6 +155,8 @@ struct Closing {
 	std::vector<Pipe> pipes; // (Stage 95)
 	std::vector<Face> faces;
 	double seconds = 0.0, until = 0.0; // the span closed, and the time since the step began as it ends
+	double load = 1.0; // the share of each plunger's move taken on (a solve by degrees: close_pressures)
+	bool last = false; // the span is not to be halved further: what share of its plungers' moves closes is what they move
 };
 
 // What crosses the link from `giver` at the pressures set, for the evaluation: each share out of its part, its
@@ -492,7 +495,9 @@ static void cross(Closing &g, size_t l, double seconds) {
 	const bool to_under = heads && to.shaped && to_port < to.surface; // the taker's port under its surface
 	double left = seconds;
 	// (Stage 95) out of a tube's slug that is not mostly liquid, what stands first is a droplet riding in a gas: it
-	// does not bridge the bore, and where it cannot go the gas still can
+	// does not bridge the bore, and where it cannot go the gas still can; where it can, the gas goes beside it, each by
+	// its own law over the whole span (held behind the droplet, by a liquid's slow law, the gas stood still for the
+	// first half pascal of any push: a flat stretch in the slug's residual just where it closes)
 	const bool rides = link.pipe >= 0 && from_a && !mostly_liquid(a.parts[0]);
 	for (size_t k = 0; k < count && left > 0.0; ++k) {
 		Part &part = from.parts[static_cast<size_t>(stands[k].part)];
@@ -525,12 +530,15 @@ static void cross(Closing &g, size_t l, double seconds) {
 		double &there = liquid ? part.liquid_left : part.gas_left;
 		const double whole = liquid ? part.liquid_kg : part.gas_kg;
 		const double most = std::max(there - (1.0 - stands[k].most) * whole, 0.0); // (what of it lies over the port)
-		const double mass = std::min(most, rate * left);
+		const bool beside = rides && liquid;
+		const double mass = std::min(most, rate * (beside ? seconds : left));
 		if (!(mass > 0.0)) {
 			continue;
 		}
 		there -= mass;
-		left -= mass / rate;
+		if (!beside) {
+			left -= mass / rate;
+		}
 		Crossing x;
 		x.link = l;
 		x.from = giver;
@@ -543,6 +551,7 @@ static void cross(Closing &g, size_t l, double seconds) {
 		x.at_pa = from.pressure;
 		x.rate = rate;
 		x.seconds = mass / rate;
+		x.beside = beside;
 		x.give = give;
 		x.mass = mass;
 		x.drive = push;
@@ -610,6 +619,19 @@ static void slide(Closing &g, Face &f, double seconds) {
 	f.moved = (forward ? q : -q) * seconds;
 	const double lost = has_a ? stretch_drive(st[0], f.density[0] * q, f.viscosity[0]) / f.density[0] : 0.0; // a's half's friction, Pa
 	f.star = a.pressure - f.head_a - f.give_a * f.moved - (forward ? lost : -lost);
+}
+
+// (Stage 95) the same as a length: the root of the sum of the squares of each residual over its tolerance. What
+// Newton's line search asks to fall: a step that lowers every residual but the largest, across a kink, is a step on.
+static double length(const Closing &g) {
+	double sum = 0.0;
+	for (const Node &node : g.nodes) {
+		if (!node.fixed && !node.at_least && !node.ghost) {
+			const double r = node.residual / node.tolerance;
+			sum += r * r;
+		}
+	}
+	return std::sqrt(sum);
 }
 
 // how far from closed: the largest residual over its tolerance (a void's, at the least pressure, is closed)
@@ -702,8 +724,8 @@ bool Simulation::evaluate(Closing &g, bool) const {
 			node.work = node.given;
 			if (node.piston) {
 				node.mv = piston_move(node.p, node.start, node.pressure, node.reckoned);
-				node.grown += node.mv.dv - node.moved_before;
-				node.work += node.mv.force * node.mv.dv / node.p.area - node.worked_before;
+				node.grown += g.load * (node.mv.dv - node.moved_before);
+				node.work += g.load * (node.mv.force * node.mv.dv / node.p.area - node.worked_before);
 			}
 			for (size_t k = 0; k < node.parts.size(); ++k) {
 				if (!size_part(table, node, k)) {
@@ -915,23 +937,9 @@ bool Simulation::close_nested(Closing &g, const std::vector<size_t> &free, size_
 
 // The group's pressures. false where a state has no model, or where they were not found (a miss: nothing is then
 // applied, and the step's next round or the next step finds them).
-bool Simulation::close_pressures(Closing &g) const {
-	std::vector<size_t> free;
-	for (size_t i = 0; i < g.nodes.size(); ++i) {
-		if (!g.nodes[i].fixed && !g.nodes[i].ghost) {
-			free.push_back(i);
-		}
-	}
-	if (free.empty()) {
-		return evaluate(g, false);
-	}
-	if (free.size() == 1) {
-		return close_one(g, free[0]);
-	}
+// Newton on the free nodes' pressures from where they stand. 1: closed; 0: not; -1: a state with no model.
+int Simulation::close_newton(Closing &g, const std::vector<size_t> &free) const {
 	const size_t n = free.size();
-	if (!evaluate(g, false)) {
-		return false;
-	}
 	std::vector<double> jacobian(n * n), residual(n), step(n), kept(n);
 	int rescues = 0;
 	for (int iteration = 0; iteration < 60 && merit(g) > 1.0; ++iteration) {
@@ -939,7 +947,7 @@ bool Simulation::close_pressures(Closing &g) const {
 			residual[r] = g.nodes[free[r]].residual;
 			kept[r] = g.nodes[free[r]].pressure;
 		}
-		const double before = merit(g);
+		const double long_before = length(g);
 		// the Jacobian by differences, each toward where its residual sends its pressure (a residual above 0: down), over
 		// a billionth of it: the slope where it stands, not across a kink (a plunger at rest stands a hair off the edge of
 		// its friction, and Newton's step with the slope there lowers every residual; with a slope across the edge it need
@@ -974,7 +982,7 @@ bool Simulation::close_pressures(Closing &g) const {
 			g.nodes[free[c]].pressure = kept[c];
 		}
 		if (!ok) {
-			return false;
+			return -1;
 		}
 		for (size_t r = 0; r < n; ++r) {
 			step[r] = -residual[r];
@@ -1027,9 +1035,9 @@ bool Simulation::close_pressures(Closing &g) const {
 					g.nodes[free[r]].pressure = std::clamp(kept[r] + scale * step[r], LEAST, MOST);
 				}
 				if (!evaluate(g, false)) {
-					return false;
+					return -1;
 				}
-				better = merit(g) < before;
+				better = length(g) < long_before;
 			}
 		}
 		if (!better) {
@@ -1037,7 +1045,7 @@ bool Simulation::close_pressures(Closing &g) const {
 				g.nodes[free[r]].pressure = kept[r];
 			}
 			if (!evaluate(g, false)) {
-				return false;
+				return -1;
 			}
 			// (Stage 95) Where the slope says nothing (a slug that gives all it holds whatever its pressure, until it falls
 			// under its neighbour's and takes: a flat residual with its root a long way off), each node's own solve in
@@ -1051,22 +1059,106 @@ bool Simulation::close_pressures(Closing &g) const {
 				});
 				for (const size_t i : order) {
 					if (!close_one(g, i)) {
-						return false;
+						return -1;
 					}
 				}
 				if (!evaluate(g, false)) {
-					return false;
+					return -1;
 				}
-				helped = merit(g) < before;
+				helped = length(g) < long_before;
 			}
 			if (!helped) {
 				break;
 			}
 		}
 	}
+	return merit(g) > 1.0 ? 0 : 1;
+}
+
+bool Simulation::close_pressures(Closing &g) const {
+	std::vector<size_t> free;
+	for (size_t i = 0; i < g.nodes.size(); ++i) {
+		if (!g.nodes[i].fixed && !g.nodes[i].ghost) {
+			free.push_back(i);
+		}
+	}
+	if (free.empty()) {
+		return evaluate(g, false);
+	}
+	if (free.size() == 1) {
+		return close_one(g, free[0]);
+	}
+	const size_t n = free.size();
+	if (!evaluate(g, false)) {
+		return false;
+	}
+	std::vector<double> began(n);
+	for (size_t r = 0; r < n; ++r) {
+		began[r] = g.nodes[free[r]].pressure;
+	}
+	const int closed = close_newton(g, free);
+	if (closed < 0) {
+		return false;
+	}
+	// (Stage 95) Where a hand has jerked, the pressures as the step ends are far from where they stand (a syringe of
+	// water with a bubble in it, pushed, goes to its hand's pressure whatever the span, and the tube with it), and
+	// Newton from the old ones does not find its way across what breaks between. So the plungers' moves are taken on
+	// by degrees: with none of them the old pressures close it; each stage from the one before, the stride doubled
+	// where a stage closes and halved where it does not.
+	bool pistons = false;
+	for (const size_t i : free) {
+		pistons = pistons || g.nodes[i].piston;
+	}
+	if (closed == 0 && pistons) {
+		++closure_loaded_;
+		std::vector<double> good(began);
+		double done = 0.0, stride = 0.25;
+		for (int tries = 0; tries < 64 && done < 1.0 && stride >= 1.0 / 1024.0; ++tries) {
+			g.load = std::min(done + stride, 1.0);
+			for (size_t r = 0; r < n; ++r) {
+				g.nodes[free[r]].pressure = good[r];
+			}
+			int stage = evaluate(g, false) ? close_newton(g, free) : -1;
+			if (stage < 0) {
+				g.load = 1.0;
+				return false;
+			}
+			if (stage > 0) {
+				done = g.load;
+				for (size_t r = 0; r < n; ++r) {
+					good[r] = g.nodes[free[r]].pressure;
+				}
+				stride *= 2.0;
+			} else {
+				stride *= 0.5;
+			}
+		}
+		// In a span that is not to be halved again, the share of the plungers' moves that closes is what they move in
+		// it: the hand is held up there (a slug emptied before it, nothing behind it yet at the port), and goes on from
+		// where it stands in the next. Its work is its force over what it moved.
+		g.load = g.last && done > 0.0 ? done : 1.0;
+		for (size_t r = 0; r < n; ++r) {
+			g.nodes[free[r]].pressure = good[r];
+		}
+		if (!evaluate(g, false)) {
+			return false;
+		}
+		if (g.load < 1.0 && merit(g) > 1.0) { // (it closed there a moment ago: not expected)
+			g.load = 1.0;
+			if (!evaluate(g, false)) {
+				return false;
+			}
+		}
+	}
 	// what Newton left: each node closed inside the one before it (two or three), or sweeps of each one's own solve
 	if (merit(g) > 1.0) {
 		++closure_nested_;
+	}
+	// (Stage 95) And Newton again from where the sweeps leave it, while that takes it further: begun past where a slug
+	// gives all it holds, Newton has no slope to go by, and the sweeps, which need none, come back under it but close
+	// two nodes that lean on each other (a small slug of gas and the syringe drawing it) a thousandth a sweep.
+	for (int round = 0; round < 4 && merit(g) > 1.0; ++round) {
+		const double began_at = merit(g);
 		if (n <= 3) {
 			if (!close_nested(g, free, 0) || !evaluate(g, false)) {
 				return false;
@@ -1089,6 +1181,15 @@ bool Simulation::close_pressures(Closing &g) const {
 			stalled = now < 0.9 * last ? 0 : stalled + 1;
 			last = std::min(last, now);
 		}
+		if (!(merit(g) > 1.0) || n < 2) {
+			break;
+		}
+		if (close_newton(g, free) < 0) {
+			return false;
+		}
+		if (!(merit(g) < 0.5 * began_at)) {
+			break;
+		}
 	}
 	if (merit(g) > 1.0) {
 		++closure_misses_;
@@ -1105,6 +1206,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 	Closing g;
 	g.seconds = seconds > 0.0 ? seconds : step_seconds_;
 	g.until = until > 0.0 ? until : step_seconds_;
+	g.last = !(g.seconds > step_seconds_ / 8.0 * (1.0 + 1e-9));
 	const auto column_of = [&](CellId top) -> const Column * {
 		for (const Column &col : columns_) {
 			if (col.top == top) {
@@ -1297,6 +1399,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				slug.viscosity = part.gas_viscosity;
 			}
 			node.slug = true;
+			node.slack = 0.5e-10 * tube.volume(); // (closed to the tube it lies in: a slug all but emptied in the span has next to nothing of its own to be closed to)
 			node.height = slug.z; // (its pressure is its middle's: what falls to it or from it, from there)
 			pipe.slugs.push_back(slug);
 		}
@@ -1515,7 +1618,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 	// that pushes more through it would press its syringe to pressures no syringe sees).
 	if (may_halve) {
 		for (const Crossing &x : g.crossings) {
-			if (g.nodes[static_cast<size_t>(x.from)].slug && x.share >= 1.0 - 1e-12 && x.seconds < g.seconds * (1.0 - 1e-6)) {
+			if (g.nodes[static_cast<size_t>(x.from)].slug && !x.beside && x.share >= 1.0 - 1e-12 && x.seconds < g.seconds * (1.0 - 1e-6)) {
 				return halves();
 			}
 		}
@@ -1535,7 +1638,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		}
 		const Process was = process_;
 		process_ = Process::Work;
-		const double joule = node.mv.force * node.mv.dv / node.p.area - node.worked_before;
+		const double joule = g.load * (node.mv.force * node.mv.dv / node.p.area - node.worked_before);
 		const int64_t whole = std::llround(joule / JOULE_PER_QUANTUM);
 		bool ok = true;
 		if (whole != 0) {
