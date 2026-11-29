@@ -74,7 +74,7 @@ cannot make a new worktree; the branch was started there from `origin/main` at `
 | 94.3 | Heads in the closure: what stands at a port, the drive, the order by crossings; vessels open to the room | Done |
 | 94.4 | Gravity's reservoir and its work; Z1 and its self-test | Done |
 | 94.5 | The lab: the square's side, heights, a syringe stood in a vessel; save, load, digest | Done |
-| 94.6 | Docs; `make gates` (passed on the tree merged with main at Stage 90: 881 s, 1080 entries, 832 under the sanitizers); the user's sign-off | Gates passed; awaiting sign-off |
+| 94.6 | Docs; `make gates` (passed on the tree merged with main at Stage 90: 881 s, 1080 entries, 832 under the sanitizers; again with main at Stage 83 and the playtest's fix, before the merge: 744 s, 1110 entries, 846 under the sanitizers, the step +0.0 % against main); the user's playtest (the condenser bug, below, then: "Both seem to work. Approved, merge and proceed", 2026-11-29) | Done; signed off |
 
 ## Tests
 

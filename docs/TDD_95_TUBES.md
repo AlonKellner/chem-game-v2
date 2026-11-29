@@ -148,7 +148,7 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 | 95.5 | New slugs at an end (a ghost node); the tube's pass (`src/tube.cpp`: merge, pack, part, evaporate, the weight's split) | Done |
 | 95.6 | Energy: work along runs, friction's heat, gravity's work; F1 and Z1 for an interface (`StepTrace::slid`), with their self-test (nine corruptions) | Done |
 | 95.7 | Conduction along a tube, liquid to liquid (`configure_tubes`); diffusion across an interface left out (Open) | Done |
-| 95.8 | The study (`chem_tool study tubes`, ctest `chem_tool_study_tubes`); hands at random with tubes (no solve left short); docs; `make gates` passed on 2026-11-29 with main merged in (Stages 92 and 83: 929 s; ASan and UBSan on the short entries; the demo's step 1 412 573 instructions, +0.0 % against main's at 536aa94; no golden record moved); the user's sign-off | Awaiting sign-off |
+| 95.8 | The study (`chem_tool study tubes`, ctest `chem_tool_study_tubes`); hands at random with tubes (no solve left short); docs; `make gates` passed on 2026-11-29 with main merged in (Stages 92 and 83: 929 s; ASan and UBSan on the short entries; the demo's step 1 412 573 instructions, +0.0 % against main's at 536aa94; no golden record moved); again with Stage 94 merged on main, before the merge (570 s, the step +0.3 % against main); the user's sign-off ("Both seem to work. Approved, merge and proceed", 2026-11-29) | Done; signed off |
 
 ## For the sign-off
 
