@@ -9,7 +9,13 @@
 # taken and its process, holding that process, its directory and its command. A ticket whose process is gone is
 # swept by whoever looks next, so a killed run holds nobody. A run inside a run (GATE_QUEUE_HELD) goes straight
 # through. GATE_QUEUE=0: no queue. After GATE_QUEUE_WAIT_S seconds (an hour) it stops waiting and runs beside what
-# is there, saying so: the wait is bounded.
+# is there, saying so: the wait is bounded. (Stage 118) It runs niced (GATE_NICE, 10), below what the user waits on;
+# a land (tools/land.py) skips the queue at full priority.
+# (Stage 118) A run starts in the tail of those ahead of it: a ticket's run says how far it is (its status, a file a
+# ctest run in .status-TICKET/, written by tools/gate_cache.py: entries still to start, entries running; `expect`: the
+# runs it will make, gates.sh's), and once every run ahead has none left to start and at most half the cores busy
+# between them, the next goes, its ctest held to the machine's load (GATE_TEST_LOAD): what a gate's last long
+# entries leave idle is used, and a short run does not wait out a long one.
 set -uo pipefail
 [ $# -eq 0 ] && exit 0
 if [ "${GATE_QUEUE:-1}" = 0 ] || [ -n "${GATE_QUEUE_HELD:-}" ]; then
@@ -24,8 +30,28 @@ fi
 ticket="$dir/$(date +%s)-$(printf '%07d' $$)"
 # (written whole, then named: a ticket half written would read as a dead run's and be swept)
 printf '%s\n%s\n%s\n' "$$" "$PWD" "$*" > "$dir/.$$.tmp" && mv "$dir/.$$.tmp" "$ticket"
-trap 'rm -f "$ticket"' EXIT
-trap 'rm -f "$ticket"; exit 130' INT TERM HUP
+status="$dir/.status-${ticket##*/}"
+mkdir -p "$status"
+gone() { rm -f "$ticket" "$status"/*; rmdir "$status" 2> /dev/null; }
+trap gone EXIT
+trap 'gone; exit 130' INT TERM HUP
+ncpu=$(sysctl -n hw.ncpu 2> /dev/null || nproc 2> /dev/null || echo 4)
+# in its tail: what it runs says so, every run it expects has none left to start, and they hold at most half the cores
+in_tail() {
+	local st="$dir/.status-$1" f busy=0 any=0 run
+	[ -d "$st" ] || return 1
+	if [ -s "$st/expect" ]; then
+		for run in $(cat "$st/expect"); do [ -s "$st/$run" ] || return 1; done
+	fi
+	for f in "$st"/*; do
+		[ -f "$f" ] && [ "${f##*/}" != expect ] || continue
+		any=1
+		read -r left running < "$f" || return 1
+		[ "${left:-1}" = 0 ] || return 1
+		busy=$((busy + ${running:-0}))
+	done
+	[ $any = 1 ] && [ $((busy * 2)) -le "$ncpu" ]
+}
 
 t0=$(date +%s)
 said=""
@@ -40,10 +66,18 @@ while :; do
 		if [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null; then
 			ahead="$ahead $name"
 		else
-			rm -f "$dir/$name" # (its run is gone)
+			rm -f "$dir/$name" "$dir/.status-$name"/* # (its run is gone)
+			rmdir "$dir/.status-$name" 2> /dev/null
 		fi
 	done
 	[ -z "$ahead" ] && break
+	tail=1
+	for name in $ahead; do in_tail "$name" || { tail=0; break; }; done
+	if [ $tail = 1 ]; then
+		echo "gate queue: going on in the tail of what is ahead ($(echo $ahead | wc -w | tr -d ' ') run(s), each with nothing left to start)"
+		export GATE_TEST_LOAD="${GATE_TEST_LOAD:-$ncpu}" # (its ctest starts an entry only while the load leaves room)
+		break
+	fi
 	if [ "$ahead" != "$said" ]; then
 		echo "gate queue: waiting behind"
 		for name in $ahead; do
@@ -62,6 +96,7 @@ while :; do
 done
 waited=$(($(date +%s) - t0))
 [ "$waited" -gt 1 ] && echo "gate queue: waited $waited s for its turn"
-export GATE_QUEUE_HELD=1
-"$@"
+export GATE_QUEUE_HELD=1 GATE_QUEUE_WAITED_S="$waited" GATE_QUEUE_STATUS="$status" # (Stage 118: the wait, its status)
+# (Stage 118) a queued run below the user's own work: a build for a play, the game, a land (GATE_NICE, 10; 0: as is)
+nice -n "${GATE_NICE:-10}" "$@"
 exit $?

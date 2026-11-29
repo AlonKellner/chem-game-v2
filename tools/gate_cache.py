@@ -283,6 +283,43 @@ def share_costs(build):
         write_cost_file(shared_costs(kind), shared, tail)
 
 
+def history_path(kind):
+    return os.path.join(COSTS, kind + ".history.json")
+
+
+HISTORY = 8  # (Stage 118) the last runs of an entry kept, its quiet cost their least
+
+
+def record_history(build, times):
+    """(Stage 118) Each run entry's seconds into its kind's shared history (the last HISTORY), under the cache's lock:
+    a limit reads an entry's quietest recent run, so the machine's load does not move what a tier holds."""
+    import fcntl
+    if not times:
+        return
+    kind = os.path.basename(build)
+    os.makedirs(COSTS, exist_ok=True)
+    with open(CACHE + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            hist = json.load(open(history_path(kind)))
+        except (OSError, ValueError):
+            hist = {}
+        for name, t in times.items():
+            hist[name] = (hist.get(name, []) + [round(t, 3)])[-HISTORY:]
+        tmp = f"{history_path(kind)}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(hist, f, sort_keys=True)
+        os.replace(tmp, history_path(kind))
+
+
+def quiet_costs(kind):
+    """An entry's least time of its recent runs (record_history), by name."""
+    try:
+        return {k: min(v) for k, v in json.load(open(history_path(kind))).items() if v}
+    except (OSError, ValueError):
+        return {}
+
+
 def costs_of(path):
     """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds)."""
     out = {}
@@ -298,6 +335,34 @@ def costs_of(path):
     return out
 
 
+def run_ctest(cmd, build, total):
+    """ctest, its output passed through; (Stage 118) and, in the gates' queue, how far it is in its ticket's status
+    (GATE_QUEUE_STATUS/<tree>: entries still to start, entries running), so the next run starts in its tail
+    (tools/gate_queue.sh)."""
+    where = os.environ.get("GATE_QUEUE_STATUS")
+    if not where or not os.path.isdir(where):
+        return subprocess.run(cmd).returncode
+    status = os.path.join(where, os.path.basename(build))
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    started = finished = 0
+    said = None
+    for line in p.stdout:
+        sys.stdout.write(line)
+        if re.match(r"^\s+Start\s+\d+: ", line):
+            started += 1
+        elif re.match(r"^\s*\d+/\d+ Test\s+#\d+: ", line):
+            finished += 1
+        now = (max(0, total - started), max(0, started - finished))
+        if now != said:
+            tmp = f"{status}.{os.getpid()}"
+            with open(tmp, "w") as f:
+                f.write(f"{now[0]} {now[1]}\n")
+            os.replace(tmp, status)
+            said = now
+    sys.stdout.flush()
+    return p.wait()
+
+
 def ctest(build, jobs, regex, use_cache, limits=()):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
@@ -310,6 +375,7 @@ def ctest(build, jobs, regex, use_cache, limits=()):
             return costs_of(spec)
         merged = costs_of(shared_costs(spec))
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
+        merged.update(quiet_costs(spec))  # (Stage 118: an entry's quietest recent run, where it has one)
         return merged
     measured = [(costs_for(f), most) for f, most in limits if most > 0]
     too_long = lambda name: any(m.get(name, 0.0) > most for m, most in measured)
@@ -362,15 +428,21 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         # then starts none at all, its own first among them, while another's run keeps the load up, and a gate
         # waited out another worktree's whole run
         most_load = os.environ.get("GATE_TEST_LOAD", "")
-        status = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
-                                + ["--output-on-failure", "-R", regex_run, "--output-junit", junit]).returncode
+        status = run_ctest(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
+                           + ["--output-on-failure", "-R", regex_run, "--output-junit", junit], build, len(run))
         ok = set()
+        times = {}
         try:
             text = open(junit).read()
             ok = set(re.findall(r'<testcase name="([^"]+)"[^>]*status="run"', text))
             ok -= set(re.findall(r'<testcase name="([^"]+)"[^>]*status="fail"', text))
+            for tag in re.findall(r"<testcase [^>]*>", text):
+                n, t = re.search(r'name="([^"]+)"', tag), re.search(r'time="([\d.]+)"', tag)
+                if n and t and n.group(1) in ok:
+                    times[n.group(1)] = float(t.group(1))
         except OSError:
             pass
+        record_history(build, times)
         def changes(cache):
             for name in run:
                 if name in keys:
