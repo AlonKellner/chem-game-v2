@@ -4467,6 +4467,45 @@ struct Lab::Impl {
 		const std::vector<std::vector<CellId>> chains = chains_of(x);
 		v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
 		v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
+		if (v.split > 0.0) {
+			// (Stage 112) the gradient across: its mean age over the side edges whose layers face each other, and what is
+			// dissolved's diffusion, by its moles, at the vessel's temperature
+			double age = 0.0, ages = 0.0, d = 0.0, mol = 0.0;
+			for (const Edge &e : world().edges()) {
+				const bool ours = e.open && e.side && std::find(chains[0].begin(), chains[0].end(), e.a) != chains[0].end();
+				if (ours && e.age > 0.0) {
+					age += e.age;
+					ages += 1.0;
+				}
+			}
+			const double t = kelvin(x);
+			for (const std::vector<CellId> &chain : chains) {
+				for (const CellId c : chain) {
+					const CellState &state = world().snapshot_cell(c);
+					for (size_t s = 0; s < state.amount.size(); ++s) {
+						const SpeciesId id{ static_cast<int32_t>(s) };
+						if (state.amount[s] > 0 && table().species(id).phase == Phase::Aqueous) {
+							const double n = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+							d += chem::diffusion(table(), id, t) * n;
+							mol += n;
+						}
+					}
+				}
+			}
+			if (ages > 0.0 && mol > 0.0) {
+				age /= ages;
+				d /= mol;
+				const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+				const double r = g != nullptr ? g->radius_inside(g->floor + 0.25 * g->height) * 1e-2 : 0.03;
+				const double dx = 3.14159265358979323846 * r * r / (2.0 * chem::split_chord(3.14159265358979323846 * r * r, v.split)); // (the middles' distance, as the core's)
+				const double liquid = std::min(2.0 * std::sqrt(3.14159265358979323846 * d * age), dx); // (the profile's path, both sides', as the core's)
+				const CellMeta::Divider &divider = world().meta(chains[0].front()).divider;
+				const double slab = divider.thickness * divider.formation, total = liquid + slab;
+				v.across_mm = 2.0 * std::sqrt(d * age) * 1e3;
+				v.across_left = total > 0.0 ? 0.5 * liquid / total : 0.5;
+				v.across_right = v.across_left;
+			}
+		}
 		v.layers.push_back(one(x.cell));
 		if (v.split > 0.0) {
 			v.layers_right.push_back(v.layers.back()); // (its surface film, over both sides)
@@ -8227,6 +8266,7 @@ std::string Lab::digest() const {
 	for (size_t i = 0; i < world.edges().size(); ++i) {
 		if (world.edges()[i].side) {
 			hash.update_u64(0x7369646565000000u | static_cast<uint64_t>(i));
+			hash.update_double(world.edges()[i].age);
 		}
 	}
 	for (int c = 0; c < world.cell_count(); ++c) { // (Stage 88) a sealed vessel's layers at its pressure: a lab with none digests as before
@@ -8471,8 +8511,11 @@ json Lab::Impl::save() const {
 		if (e.column) { // (Stage 47)
 			edges.back()["column"] = true;
 		}
-		if (e.side) { // (Stage 112)
+		if (e.side) { // (Stage 112) and its gradient's age
 			edges.back()["side"] = true;
+			if (e.age > 0.0) {
+				edges.back()["age"] = bits(e.age);
+			}
 		}
 		if (e.rate >= 0.0) {
 			edges.back()["rate"] = bits(e.rate);
@@ -8775,6 +8818,10 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			edge.drain = e.at("drain").get<bool>();
 			edge.column = e.value("column", false);
 			edge.side = e.value("side", false); // (Stage 112)
+			if (e.contains("age") && (!from_bits(e.at("age"), edge.age) || !(edge.age >= 0.0))) {
+				why = "the save holds a gradient's age that is none";
+				return nullptr;
+			}
 			edge.frozen = e.value("frozen", false); // (Stage 61)
 			edge.foot = static_cast<uint8_t>(e.value("foot", 0) & 3); // (Stage 79)
 			if ((e.contains("rate") && !from_bits(e.at("rate"), edge.rate)) || (e.contains("carried") && !from_bits(e.at("carried"), edge.carried)) ||

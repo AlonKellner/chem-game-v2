@@ -2105,6 +2105,14 @@ std::string check_O1(const OpticsScene &scene) {
 					std::snprintf(text, sizeof text, "O1: body %d: its partition is %g of its half-width across", i, offset);
 					return text;
 				}
+				// its gradient across (its set's liquid row): a scale no less than nothing, each side's share of the
+				// difference within the whole
+				const size_t profile = static_cast<size_t>(static_cast<int>(right) * ROWS_PER_SET + LIQUID_ROW) * ROW;
+				const double scale = scene.rows[profile], a = scene.rows[profile + 1], b = scene.rows[profile + 2];
+				if (!(scale >= 0.0) || !(a >= 0.0 && b >= 0.0 && a + b <= 1.0 + 1e-6)) {
+					std::snprintf(text, sizeof text, "O1: body %d: its gradient across is out of its range (scale %g cm, shares %g and %g)", i, scale, a, b);
+					return text;
+				}
 			}
 			const double hottest = scene.rows[own + static_cast<size_t>(TEMPS_ROW - BANDS_ROW) * ROW + TEMPS_HOTTEST];
 			for (const size_t table : tables) {

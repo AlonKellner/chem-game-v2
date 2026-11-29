@@ -756,10 +756,19 @@ partition's length that chord (`split_chord`).
     than half a layer goes in a step;
   - **stirred**, its turbulence exchanges what faces across: u = (ε w)^⅓ (Kolmogorov's), ε the stirring's power per kg,
     w the partition's length, through the overlap's area, as far as the two are one;
-  - **diffusion and conduction across**: two layers whose heights overlap exchange what is dissolved by Fick's and
-    Nernst and Planck's laws (the same as a column's layers) and heat by conduction (the side edge's conductance,
-    set at the step's start), through the overlap's height times the partition's length, across the distance between
-    the two sides' middles (half the cross-section over the partition's length).
+  - **the gradient across, a profile, no cells** (the user's proposal, 2026-11-29: "can we just directly represent
+    each cell and the gradient step between them in a way which would be closely equivalent to actual multiple cells,
+    but without simulating the actual separate cells?"; chosen: across first, the profile everywhere): each side edge
+    keeps its gradient's **age** (`Edge::age`, s: how long its two layers have faced each other with liquid, as two
+    liquids met at a sharp step; a step older each step they do, none once they do not). Across it what is dissolved
+    crosses as the closed form of two uniform media meeting gives, Δc √(D/π) (√(age + dt) − √age) (their boundary at the two's mean) through the
+    overlap's height times the partition's length, each species its own D (its error-function profile of variance
+    2 D age), with Nernst and Planck's field as a column's layers have it; once a profile is wider than the two sides'
+    middles are apart (half the cross-section over the partition's length), as between those middles; a divider's
+    slab in series. Heat by conduction (the side edge's conductance, set at the step's start), across the middles'
+    distance. Each cell holds its own matter and what has crossed into it and reacts on it as one uniform liquid; the
+    drawing alone shows where in it the crossed matter lies (§12; the user's choice: the cells react on their
+    contents, the rendering shows the gradient).
 - **A porous divider** (`CellMeta::Divider`, `Simulation::set_divider`; asked for by the user, 2026-11-29, to see a
   gradient across and one down at once; the user's choice: its slowing from a measured source): a slab of sintered glass
   beads between the two sides (`data/walls.json`: 3 mm, porosity 0.40, formation factor 3.4, Bolève et al. 2007's for
@@ -1531,7 +1540,11 @@ the partition's offset across; a place is on the right where, turned back to whe
 further from the axis than that share of the vessel's half-width (exact for a split in halves, the one there is
 yet); each side's level the one that holds what lies under it at its share of the cross-section; its right's
 temperatures by height a contents' table in that set; both read by the one source in the pass and the truth, both
-sides' rows in the body's signature, O1 holding the right's table to its ranges.)
+sides' rows in the body's signature, O1 holding the right's table to its ranges. Its gradient across: the right's set's
+liquid row holds the profile's scale, 2 √(D age) (D what is dissolved's by its moles), and the share of the difference
+in each side's liquid (the rest a divider's slab's); a place's absorbance across is each side's band at its height
+mixed by the share of the right's matter there, a erfc(−x/l) on the left, 1 − b erfc(x/l) on the right, x from the
+partition (exact: an absorbance is linear in what absorbs). The water by a divider tints, fading away from it.)
 
 **The live composition is a spectral texture.** A cell's species with optical spectra are its
 channels and their concentrations its weights, uniform over a homogeneous cell (§2, principle 8).
@@ -3955,7 +3968,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous, its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
-| A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); two columns across, so a difference across is a step between them, not a gradient (adaptive columns across: the next stage); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
+| A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
 | A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; a bed with no grain of known conductivity conducts as its fluid | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone; the potential energy it raises not in the ledger | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last; the joules raised (under a millijoule) are not taken from the liquid's heat |

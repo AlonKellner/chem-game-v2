@@ -402,8 +402,23 @@ namespace {
 // middles, through `across`; Nernst and Planck's at no current): the neutral matter that goes down (from `upper` to
 // `lower`) and up in a step of dt. (Stage 112: a column's layers, and two layers side by side, `upper` the one, `lower`
 // the other.) flux, scaled and d_of are the caller's scratch, a species each.
+//
+// (Stage 112) Across a gradient of an age (s; below nought: none, the two layers' middles dz apart as a column's are):
+// two liquids that met at a sharp step `age` ago exchange over the step what the closed form of two uniform media
+// meeting gives (their boundary at the mean of the two: a flux D dc / (2 sqrt(pi D t))), dc sqrt(D / pi) (sqrt(age +
+// dt) - sqrt(age)) through `across` (each species' error-function profile, its own D), until its profile is wider than
+// the two layers' middles are apart (its path 2 sqrt(pi D t) past dz: then as theirs); a slab between them (a
+// divider's, m at D) in series. Each species then as at a path of its own.
 void diffusion_moves(const SpeciesTable &table, const CellState &upper, const CellState &lower, double vu, double vl, double dz, double across, double t, double dt,
-		std::vector<double> &flux, std::vector<char> &scaled, std::vector<double> &d_of, std::vector<SpeciesAmount> &down_moves, std::vector<SpeciesAmount> &up_moves) {
+		std::vector<double> &flux, std::vector<char> &scaled, std::vector<double> &d_of, std::vector<SpeciesAmount> &down_moves, std::vector<SpeciesAmount> &up_moves,
+		double age = -1.0, double slab = 0.0) {
+	constexpr double ROOT_PI = 1.7724538509055160273; // sqrt(pi)
+	const double grown = age >= 0.0 ? std::sqrt(age + dt) - std::sqrt(age) : 0.0;
+	// a species' diffusion as at the layers' middles' distance: over its own path, the profile's (or dz) and the slab's
+	const auto as_at_dz = [&](double d) {
+		const double profile = grown > 0.0 ? dt * ROOT_PI * std::sqrt(d) / grown : dz;
+		return d * dz / (std::min(profile, dz) + slab);
+	};
 	const size_t species_n = static_cast<size_t>(table.species_count());
 	const auto conc = [&](const CellState &c, size_t s, double v) { return static_cast<double>(c.amount[s]) * MOL_PER_QUANTUM / v; };
 	double field_num = 0.0, field_den = 0.0;
@@ -419,6 +434,9 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 			continue;
 		}
 		d_of[s] = diffusion(table, id, t);
+		if (age >= 0.0 && d_of[s] > 0.0) {
+			d_of[s] = as_at_dz(d_of[s]); // (Stage 112: across a gradient of an age)
+		}
 		if (def.charge == 0) {
 			continue;
 		}
@@ -1855,6 +1873,7 @@ void Simulation::sideways() {
 			}
 		}
 		// what lies beside each other across the overlap of their heights, at the half-widths' distance
+		std::vector<EdgeId> faced; // (Stage 112: the side edges whose two layers face each other with liquid)
 		const Levels la = levels_of(table, world_, sd.top, l.cells, kelvin_of, l.share), lb = levels_of(table, world_, sd.top, r.cells, kelvin_of, r.share);
 		// stirred: its turbulence, u = (epsilon w)^(1/3) across the vessel's width w (Kolmogorov's), exchanges what
 		// faces across as far as the two are one
@@ -1885,12 +1904,29 @@ void Simulation::sideways() {
 					across(1, j, i, to_left);
 				}
 				std::vector<SpeciesAmount> to_right, to_left;
-				// (a divider's slab in series: its thickness at D over its formation factor, a path that much longer)
-				diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord) + divider.thickness * divider.formation, (hi - lo) * chord,
-						0.5 * (kelvin(0, i) + kelvin(1, j)), dt,
-						flux, scaled, d_of, to_right, to_left);
+				// across the gradient between them, of its age (a divider's slab in series: its thickness at D over its
+				// formation factor, a path that much longer); its age a step on, the two facing each other
+				const EdgeId e = edge_of(i, j);
+				const double age = world_.edges()[static_cast<size_t>(e.index)].age;
+				diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt, flux,
+						scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation);
 				across(0, i, j, to_right);
 				across(1, j, i, to_left);
+				faced.push_back(e);
+			}
+		}
+		// each gradient a step older where its two layers faced each other; one between two that do not is none (two that
+		// come to face each other meet as at a sharp step)
+		for (size_t at = 0; at < sd.edge.size(); ++at) {
+			if (sd.edge[at] < 0) {
+				continue;
+			}
+			const EdgeId e{ sd.edge[at] };
+			const double was = world_.edges()[static_cast<size_t>(e.index)].age;
+			const double now = std::find(faced.begin(), faced.end(), e) != faced.end() ? was + dt : 0.0;
+			if (now != was) {
+				const Refusal set = world_.set_age(e, now);
+				CHEM_ASSERT(set == Refusal::None, refusal_text(set));
 			}
 		}
 		// the top is the size both sides' layers leave it

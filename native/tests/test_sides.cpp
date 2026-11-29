@@ -525,16 +525,25 @@ TEST_CASE("measured: a porous divider holds two solutions side by side, what is 
 	const double crossed = side_copper(b, 1), total = side_copper(b, 0) + crossed;
 	MESSAGE("ten seconds behind a 3 mm divider: " << crossed / total * 100.0 << " % of the copper across");
 	CHECK(crossed / total < 1e-3);
-	// what crosses in a step: a 3 mm slab at D / 3.4 in series with the half-widths' distance in the liquid, against a
-	// divider of next to no thickness (the same liquids, nothing running across)
+	// what crosses in a step once the gradient has spread past the two sides' middles (an old one: as two cells' law):
+	// a 3 mm slab at D / 3.4 in series with the half-widths' distance in the liquid, against a divider of next to no
+	// thickness (the same liquids, nothing running across)
 	Bench thin = divided(1e-9), slab = divided(3e-3);
-	run(thin, 1);
-	run(slab, 1);
+	double before[2] = { 0.0, 0.0 };
+	for (Bench *x : { &thin, &slab }) {
+		run(*x, 1); // (its side edges made as its first step starts)
+		for (int32_t e = 0; e < static_cast<int32_t>(x->sim->world().edges().size()); ++e) {
+			if (x->sim->world().edges()[static_cast<size_t>(e)].side) {
+				REQUIRE(x->sim->world().set_age(EdgeId{ e }, 1e7) == Refusal::None);
+			}
+		}
+		before[x == &thin ? 0 : 1] = side_copper(*x, 1);
+		run(*x, 1);
+	}
 	const double dx = AREA / (2.0 * 2.0 * RADIUS); // half the cross-section over the partition's length
-	const double expected = (dx + 3e-3 * 3.4) / dx;
-	MESSAGE("the first step's copper across: " << side_copper(thin, 1) << " mol with next to no divider, " << side_copper(slab, 1) << " with 3 mm; ratio " << side_copper(thin, 1) / side_copper(slab, 1)
-										   << " against " << expected);
-	CHECK(side_copper(thin, 1) / side_copper(slab, 1) == doctest::Approx(expected).epsilon(0.02));
+	const double expected = (dx + 3e-3 * 3.4) / dx, a = side_copper(thin, 1) - before[0], c = side_copper(slab, 1) - before[1];
+	MESSAGE("a step's copper across an old gradient: " << a << " mol with next to no divider, " << c << " with 3 mm; ratio " << a / c << " against " << expected);
+	CHECK(a / c == doctest::Approx(expected).epsilon(0.02));
 	// lifted, the blue runs under the water: the two sides one column within seconds, or the right holding its share
 	REQUIRE(b.sim->set_divider(b.top, CellMeta::Divider{}) == Refusal::None);
 	run(b, 60 * 3);
@@ -615,3 +624,33 @@ TEST_CASE("sides: green over blue beside water, the divider lifted: the two side
 	CHECK(nickel_height < 0.45 * below / AREA);
 }
 
+
+TEST_CASE("measured: what is dissolved crosses between two liquids side by side as the closed form of two uniform media meeting, dc A sqrt(D t / pi), no cells between them (Stage 112)") {
+	// ammonia water on the left, water on the right, at one level; a divider of next to no thickness, so that nothing
+	// runs across (the closed form is diffusion's alone)
+	const auto fill = [](double right_g) {
+		return [right_g](World::Builder &w, Bench &x) {
+			water(w, x.left[0], 50.0, 293.15);
+			w.set_amount(x.left[0], builtin::ammonia_aq, amount_of(0.025));
+			water(w, x.right[0], right_g, 293.15);
+		};
+	};
+	const Bench probe = split_beaker(0.5, fill(50.0));
+	Bench b = split_beaker(0.5, fill(50.0 * liquid_m3(probe, probe.left[0]) / liquid_m3(probe, probe.right[0])));
+	REQUIRE(b.sim->set_divider(b.top, CellMeta::Divider{ 1e-9, 1.0, 0.8 }) == Refusal::None);
+	const double vl = liquid_m3(b, b.left[0]), depth = vl / (0.5 * AREA);
+	const double c = 0.025 / vl, d = diffusion(builtin_species(), builtin::ammonia_aq, 293.15);
+	const auto nitrogen = [&](CellId cell) { return testing::element_mol(builtin_species(), b.sim->world().snapshot_cell(cell), "N", Phase::Aqueous); };
+	const double seconds = 120.0;
+	run(b, static_cast<int>(seconds * 60.0));
+	double across = 0.0;
+	const auto cols = columns(b);
+	REQUIRE(cols.size() == 2);
+	for (const CellId cell : cols[1]) {
+		across += nitrogen(cell);
+	}
+	// (their boundary at the two's mean: dc sqrt(D t / pi) through each square metre of it)
+	const double expected = c * depth * 2.0 * RADIUS * std::sqrt(d * seconds / PI), cells = d * c * depth * 2.0 * RADIUS * seconds / (AREA / (4.0 * RADIUS));
+	MESSAGE("two minutes on: " << across << " mol of ammonia across, against " << expected << " by the closed form (two cells' law alone: " << cells << ")");
+	CHECK(across == doctest::Approx(expected).epsilon(0.03));
+}

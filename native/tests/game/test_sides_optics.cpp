@@ -110,3 +110,32 @@ TEST_CASE("sides: on the screen the divider bench shows both gradients at once: 
 		CHECK(p.o2(across, up) == "");
 	}
 }
+
+TEST_CASE("sides: on the screen what diffuses through a divider tints the water beside it, fading away from it as its error-function profile; the pass's own the truth's (Stage 112)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/divider.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->lab().advance(60 * 600, why), why); // ten minutes
+	ui->frame(0.0);
+	const lab::OpticsScene &scene = ui->optics();
+	REQUIRE(lab::check_O1(scene) == "");
+	const lab::ItemView v = [&] {
+		for (const lab::ItemView &x : ui->lab().view().items) {
+			if (x.id == "beaker") {
+				return x;
+			}
+		}
+		FAIL("no beaker");
+		return lab::ItemView{};
+	}();
+	MESSAGE("ten minutes on: the profile's scale " << v.across_mm << " mm, the share of the difference in each side's liquid " << v.across_left);
+	REQUIRE(v.across_mm > 0.5);
+	const Picture p = picture(scene, "beaker");
+	const double px = 1.0 / p.width; // (a pixel, as a share of its width)
+	// low, in the blue's height: just right of the divider the water is the bluer, a few pixels on clear
+	const lab::CieLab near = p.at(1.5 * px, 0.2), far = p.at(0.25, 0.2), left = p.at(-1.5 * px, 0.2), deep = p.at(-0.25, 0.2);
+	MESSAGE("by the divider, its right b* " << near.b << " against " << far.b << " further on; its left b* " << left.b << " against " << deep.b);
+	CHECK(near.b < far.b - 0.5); // (its left's own paling, a twentieth, is less than its path's change across: not held to)
+	CHECK(p.o2(1.5 * px, 0.2) == "");
+	CHECK(p.o2(-1.5 * px, 0.2) == "");
+}

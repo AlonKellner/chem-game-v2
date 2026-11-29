@@ -17,6 +17,11 @@
   pressure difference driving its flow (no net flow), calibrated to Rotunno et al.'s flux at the lock, what runs across
   landing at the height its density belongs at; the sides one again once alike by height. (A change of a layer's share
   is a change of the world's topology: a stale column once boiled a joined vessel's top.)
+- §6, §12 (the user's proposal: a gradient between two cells represented, not resolved by more cells; chosen: across
+  first, a profile everywhere): **the gradient across as a profile**: each side edge keeps its gradient's age; what is
+  dissolved crosses as two uniform media meeting do, Δc √(D/π)(√(age + dt) − √age), until the profile outgrows the
+  two sides' middles; drawn by the error-function profile, the water by a divider tinted, fading from it. (Adaptive
+  columns across, built and set aside: branch stage-112-columns-wip.)
 - §18: L1 over each side; **L2**, a split vessel's sides.
 - §12: each side's bands, picked in the vessel's frame in the pass and the truth; O1 over the right's table.
 - §13: a vessel's view `split` and `layers_right`; the walls by side; saved, loaded and digested only when present;

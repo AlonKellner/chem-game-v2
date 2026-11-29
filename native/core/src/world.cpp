@@ -1031,6 +1031,18 @@ Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
 	return Refusal::None;
 }
 
+Refusal World::set_age(EdgeId edge, double age) {
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!e.side || !(age >= 0.0) || !(age - age == 0.0)) {
+		return Refusal::BadValue;
+	}
+	e.age = age;
+	return Refusal::None;
+}
+
 Refusal World::unsplit(CellId head) {
 	if (!known(head) || !meta_[static_cast<size_t>(head.index)].layer) {
 		return Refusal::UnknownCell;

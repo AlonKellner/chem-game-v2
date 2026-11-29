@@ -91,6 +91,9 @@ struct Edge {
 	// right one's: what is dissolved and heat cross it where their heights overlap, and a difference of density across it
 	// overturns sideways (Simulation::sideways); never a gas path, never a column's edge
 	bool side = false;
+	// (Stage 112) a side edge's gradient: how long the two layers it joins have faced each other, as two liquids met at a
+	// sharp step would have, s (each species' profile across it an error function of variance 2 D age)
+	double age = 0.0;
 };
 
 // What a cell is, beside its state. A reservoir is an energy account at a
@@ -463,6 +466,7 @@ public:
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
+	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology)
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the
 	// world); matter and energy brought into an empty cell from outside, its state whole (the ledger counts it:

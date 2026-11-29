@@ -23,6 +23,7 @@ The user's choices (2026-11-28):
 | 112.5 | Docs, `make gates`; the user's sign-off | Gates passed |
 | 112.6 | A porous divider and the experiment `divider` (the user's request) | Done |
 | 112.7 | The exchange by height, the sides one again by height (the user's test) | Done |
+| 112.8 | The gradient across as a profile (the user's proposal; adaptive columns set aside) | Done |
 
 ## 112.1 What there was
 
@@ -147,6 +148,46 @@ column within two seconds, the water over the green over the blue (`test_sides.c
 one layered column within five seconds, the bench `divider` lifted one column of water over green over blue at 20 C
 (`test_sides_lab.cpp`).
 
+## 112.8 The gradient across as a profile (the user's proposal)
+
+After the settling, the user chose adaptive columns across (columns split where neighbours differ steeply, as layers
+do; at most 16, none under 1.5 mm). Built (branch `stage-112-columns-wip`): a split vessel's K columns, splitting and
+merging between neighbours, the exchange by height between each two; it ran at some 12 ms a step on one beaker (an
+explicit step across narrow columns is bound by what a column holds, and every boundary's difference was read twice a
+step) and was not yet passing. The user then asked (2026-11-29): "Can we just directly represent each cell and the
+gradient step between them in a way which would be closely equivalent to actual multiple cells, but without
+simulating the actual separate cells? ... making the two liquids two sides situation a simple four cell simulation."
+Chosen: the profile across in this stage (the adaptive columns set aside), the vertical layers' gradient a later stage;
+the profile alone everywhere (a reaction or an instability within a gradient not resolved: §20).
+
+- **The core**: `Edge::age` on a side edge (`World::set_age`), a step older each step its two layers face each other
+  with liquid, none once they do not. `diffusion_moves` across an age: each species as at its own path, the closed form
+  of two uniform media meeting over the step, dt √(π D) / (√(age + dt) − √age), no longer than the two sides'
+  middles' distance; a divider's slab in series. Saved, loaded and digested with the age (where it is not nought).
+- **The lab and the drawing**: the view's `across_mm` (2 √(D age), D what is dissolved's by its moles, the age the
+  side edges' mean) and `across_left`, `across_right` (each side's share of the difference: half each, or less by a
+  divider's slab); the right's table's set holds them; the pass and the truth mix the two sides' bands by the
+  error-function profile (`liquid_at`, `across_cm`, `erfc_of`); O1 holds them to their ranges.
+
+Gates: `measured: what is dissolved crosses between two liquids side by side as the closed form of two uniform media
+meeting...` (ammonia water beside water behind a divider of next to no thickness: 5.21e-4 mol across in two minutes
+against the closed form's 5.32e-4; two cells' law alone 8.9e-6); the divider's slab against an old gradient (1.394
+against 1.394) (`test_sides.cpp`); the divider bench ten minutes on, the water by the divider b* -3.9 against -0.7 a
+little further, the pass's own the truth's (`test_sides_optics.cpp`).
+
+### What a cell holds, and what is drawn (the user's question)
+
+The user asked whether the cells only appear diffused or really exchange matter, and whether the reactions are right.
+They do exchange it: every step what crosses moves as real quanta between the two cells, at the closed form's rate,
+held to every invariant. Each cell holds its own matter and what has crossed into it, and reacts on that as one
+uniform liquid, as every cell does; the drawing alone shows where in it the crossed matter lies (the profile), exact
+for plain diffusion as an absorbance is linear in what absorbs. A reaction whose rate or threshold depends on the
+local concentration within the gradient (a precipitate or a complex where two solutions overlap) runs at the cell's
+mean instead, its product throughout the cell, and is drawn so (§20). Considered and dropped: a zone cell between
+each two (the user: it is one more cell, the same averaging a level finer); closed-form reaction fronts; real cells
+where a boundary reacts (for an experiment that needs one; none across a vessel in the curriculum yet). The user's
+choice: the cells react on their contents, the rendering shows the gradient.
+
 ## 112.5 The gates
 
 `make gates` (through the gate queue): every gate passed, 1,968 s of wall; the sessions' goldens unchanged (a vessel
@@ -159,7 +200,9 @@ lists and the walls' two maps a vessel (a cache of a vessel's chains by the topo
 - The partition is no surface, and a divider is not drawn (a frit seen edge-on is a white line: scattering in a body is
   its solids' or bubbles' rows, the body's own; a divider's strip in both tracers is a renderer change of its own); a side is picked by the vessel's half-width at a share other than a half (exact for
   halves, the one used).
-- Two columns across: a difference across is a step, not a gradient. Next: adaptive columns across (the user's choice).
+- The vertical layers' gradients as profiles too (the user's proposal; a later stage: Stage 47's thin layers and every
+  golden). Within a profile a reaction where two reagents meet, or a zone turning unstable, is not resolved (the
+  user's choice).
 - A tipped split vessel's sides at an upright one's levels; a pour's jet into a split vessel; a drain from both sides
   by share.
 - Main's closure (Stage 89's open ends), not this stage's: a solution drawn through a conduit at an open vessel's foot

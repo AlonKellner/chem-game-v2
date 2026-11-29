@@ -809,6 +809,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						float *right_table = &rows[static_cast<size_t>((right_set * ROWS_PER_SET + BANDS_ROW) * ROW)];
 						std::copy(right.begin(), right.end(), right_table);
 						right_table[ROW - 1] = static_cast<float>(chem::split_offset(v.split));
+						// its gradient across (Stage 112): the profile's scale, cm (to 2 %: a gradient spreading slowly keeps its
+						// pixels' histories between steps), and the share of the difference in each side's liquid
+						float *profile = &rows[static_cast<size_t>((right_set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+						profile[0] = static_cast<float>(v.across_mm > 0.0 ? std::exp(std::round(std::log(v.across_mm * 0.1) / 0.02) * 0.02) : 0.0);
+						profile[1] = static_cast<float>(std::round(v.across_left * 1000.0) / 1000.0);
+						profile[2] = static_cast<float>(std::round(v.across_right * 1000.0) / 1000.0);
 						rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + ROW - 1)] = static_cast<float>(right_set);
 						// its right's temperatures by height (Stage 53's contents' table, in the right's set)
 						if (right_held.size() > 1) {

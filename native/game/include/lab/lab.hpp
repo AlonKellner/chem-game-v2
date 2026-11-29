@@ -143,6 +143,10 @@ struct ItemView {
 	// surface film (over both) down
 	double split = 0.0;
 	double divider_mm = 0.0; // a porous divider between them, its thickness (0: none)
+	// the gradient across their boundary: its profile's scale, 2 sqrt(D age) (its error function's argument's unit;
+	// 0: none, a sharp step), and the share of the difference across it that falls in the left's liquid and in the
+	// right's (each a half with no divider; the rest across the divider's slab)
+	double across_mm = 0.0, across_left = 0.5, across_right = 0.5;
 	std::vector<LayerView> layers_right;
 	// its wall's temperatures (Stage 53), °C: its floor first, then its rings up to its brim; empty for a vessel whose
 	// wall is in its own cell (one made as no glassware)
