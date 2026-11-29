@@ -641,6 +641,13 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 	bool ended = false; // in a sediment, or turned back too often
 	bool any = false;
 	for (; meetings < MOST && !ended;) {
+		// (Stage 114) a member whose core it is in, but over whose rim it now is, it has left by its open mouth (no surface
+		// says so): it is in that one no more (in a complex of more than one body: one alone is traced as it always was)
+		for (int m = 0; count > 1 && m < count; ++m) {
+			if ((here[static_cast<size_t>(m)] == CORE || here[static_cast<size_t>(m)] == CORE_AIR) && place_in(m, o).y > members[static_cast<size_t>(m)].top) {
+				here[static_cast<size_t>(m)] = 0;
+			}
+		}
 		const int e = owner();
 		// the nearest surface of any member (the group's cm), and which
 		double best = 1.0e300;

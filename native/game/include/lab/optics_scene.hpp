@@ -210,6 +210,9 @@ struct OpticsScene {
 	// beams out by them, one rectangle after another (Stage 33).
 	std::vector<float> rectangles;
 	std::vector<int> rectangle_bodies; // which body each rectangle is
+	// (Stage 114) whether a rectangle's rays may reach a complex of more than one body (the passes there run compiled with
+	// OPTICS_GROUPS; such rectangles come first, so that a pixel in two is stepped by the first: Stage 33)
+	std::vector<int32_t> rectangle_groups;
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
 	std::vector<const glass::Vessel *> vessels;
@@ -234,6 +237,9 @@ struct OpticsScene {
 	std::vector<float> image_weights;
 	// how many records the sensor displays' pixels have in the pool (Stage 46: RELAY_RECORD vec4s each)
 	int relay_pool = 0;
+	// (Stage 114) whether any body stands in another: a group, traced at once (a host runs its tracing passes compiled
+	// with OPTICS_GROUPS only while one is)
+	bool groups = false;
 	// (Stage 96) the bodies that are sections of tubes
 	std::vector<OpticsSection> sections;
 };
@@ -540,6 +546,9 @@ struct OpticsRay {
 int optics_body(const OpticsScene &scene, const std::string &id);
 // by the pass's own tracer (native/game/shader/optics_pixel.glsl, in float64), and by the truth's
 OpticsRay optics_ray(const OpticsScene &scene, double x, double y, double nm);
+// (Stage 114) the same ray by the walk the GPU runs where no body stands in another (the per-pixel source compiled
+// without OPTICS_GROUPS, in float64): on such a scene, value for value the reference's
+OpticsRay optics_ray_plain(const OpticsScene &scene, double x, double y, double nm);
 // the same in one of the ways a ray goes on from a grating (0: straight on; 1, 2: its orders +1 and -1; 3, 4: +3 and -3)
 OpticsRay optics_ray_way(const OpticsScene &scene, double x, double y, double nm, int way);
 OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double nm);
