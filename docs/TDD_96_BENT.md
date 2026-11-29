@@ -198,6 +198,14 @@ Revolution about a body's upright axis is assumed far beyond the meeting of a ra
   every place of a section's centre-line at its length along the whole path, and 300 rays across the middle section
   what they are across the whole tube (to 1e-9).
 
+- **Pictures by the truth's tracer alone** (`chem_tool study bent`, to `build/screenshots/bent_*.png`: rays straight
+  in from the eye onto a ruled wall 4 cm behind, no scene and no pass): a straight tube of a blue solution, a
+  quarter turn in the screen's plane, an S in depth, an arch half full (the solution up one leg and round the first
+  turn, air beyond, a drop of it at the far end). Looked at (2026-11-29): the wall's bands turned over and drawn in
+  where the tube holds the solution (a cylinder lens), all but straight where it holds air, the interfaces across
+  the bore where the slugs end, no seam where a run meets an arc. And a tube seen across against Bouguer's law at
+  five places off its axis, chord and turning to 1e-9.
+
 ## Found
 
 - **A ray's route ends with whether it leaves away from the eye** (a mark for "sideways or back"): the same ray
