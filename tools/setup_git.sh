@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# The repository's merge drivers (Stage 118, docs/WORKFLOW.md, "Merging main"), registered in its git config (one
+# config for every worktree of a clone). .gitattributes names them; git uses a driver only once it is registered, so
+# the Makefile runs this (quietly; it does something only when a driver is missing or changed).
+#   tables  tools/merge_tables.py: the data's JSON merged by value, main's first
+#   golden  tools/merge_golden.sh: a session's record kept and marked for re-recording on the merged build
+# CHANGELOG.md is merged by git's own union driver (no registration).
+#
+# The drivers run from a copy in the git directory every worktree shares (its chem-drivers/), not from a worktree's
+# tools/: a branch merging main for the first time has no tools/merge_tables.py in its tree until the merge is done.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+dest="$common/chem-drivers"
+mkdir -p "$dest"
+for f in merge_tables.py merge_golden.sh; do
+	if ! cmp -s "tools/$f" "$dest/$f"; then
+		cp "tools/$f" "$dest/$f.tmp.$$" && mv "$dest/$f.tmp.$$" "$dest/$f"
+		chmod +x "$dest/$f"
+		echo "setup_git: $f installed in $dest"
+	fi
+done
+want() { # name, description, driver
+	[ "$(git config --get "merge.$1.driver" 2> /dev/null || true)" = "$3" ] && return 0
+	git config "merge.$1.name" "$2"
+	git config "merge.$1.driver" "$3"
+	echo "setup_git: merge driver '$1' registered"
+}
+want tables "the data's JSON merged by value (tools/merge_tables.py)" "python3 -I '$dest/merge_tables.py' %O %A %B %P"
+want golden "a session's record kept, marked for re-recording (tools/merge_golden.sh)" "'$dest/merge_golden.sh' %O %A %B %P"
+# a new worktree's godot-cpp (the extension's build and the godot_api check read it): from the clone's own modules
+if [ -f .gitmodules ] && [ ! -f native/extern/godot-cpp/CMakeLists.txt ]; then
+	git submodule update --init --quiet native/extern/godot-cpp && echo "setup_git: godot-cpp checked out"
+fi
+# (nothing else in the shared config: other sessions' merges, and the scripts some resolve conflicts with, see what
+# they saw before; a driver acts only where a branch's .gitattributes names it)

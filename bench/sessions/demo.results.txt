@@ -1,0 +1,38 @@
+measured after 13679 s of simulated time (820751 steps)
+  submitted: flask, at 20.00 C, 347.0 mL of gas, 4.40 mL of solids and liquids
+    CO2(g)             0.000228 g    0.04% of the gas
+    H2O(g)             0.005397 g    2.08% of the gas
+    N2(g)              0.312499 g   77.33% of the gas
+    O2(g)              0.094870 g   20.55% of the gas
+    CuSO4.5H2O(s)     10.058506 g  100.000% of the solids and liquids, in 1430 particles of 1804.6 um
+  submitted: balloon, at 20.00 C, 838.2 mL of gas, 0.34 mL of solids and liquids
+    CO2(g)             0.858441 g   55.98% of the gas
+    H2O(l)             0.336947 g   99.902% of the solids and liquids
+    H2O(g)             0.014478 g    2.31% of the gas
+    N2(g)              0.321708 g   32.96% of the gas
+    O2(g)              0.097679 g    8.76% of the gas
+    H+(aq)             0.000000 g    0.000% of the solids and liquids
+    HCO3-(aq)          0.000002 g    0.001% of the solids and liquids
+    CO2(aq)            0.000329 g    0.098% of the solids and liquids
+  submitted: beaker, at 19.42 C, 303.7 mL of gas, 26.72 mL of solids and liquids
+    CO2(g)             0.000227 g    0.04% of the gas
+    H2O(l)            26.679208 g  100.000% of the solids and liquids
+    H2O(g)             0.005072 g    2.23% of the gas
+    N2(g)              0.273585 g   77.21% of the gas
+    O2(g)              0.083066 g   20.52% of the gas
+    H+(aq)             0.000000 g    0.000% of the solids and liquids
+    OH-(aq)            0.000000 g    0.000% of the solids and liquids
+    CO3 2-(aq)         0.000000 g    0.000% of the solids and liquids
+    HCO3-(aq)          0.000004 g    0.000% of the solids and liquids
+    CO2(aq)            0.000019 g    0.000% of the solids and liquids
+  conservation, start (with what crossed its boundary) -> end (integers):
+    C             589441886538 ->           589441886538 quanta of atoms
+    Cu             45225539766 ->            45225539766 quanta of atoms
+    H           27480080857390 ->         27480080857390 quanta of atoms
+    N         1579438667617052 ->       1579438667617052 quanta of atoms
+    O          465112446756851 ->        465112446756851 quanta of atoms
+    S             250000000000 ->           250000000000 quanta of atoms
+    Si          14979278664515 ->         14979278664515 quanta of atoms
+    energy  -18027637380346042 ->     -18027637380346042 quanta (1e-9 J)
+    mass   30030.893104421 g -> 30030.893104421 g
+    every element, the mass, the charge and the energy: unchanged

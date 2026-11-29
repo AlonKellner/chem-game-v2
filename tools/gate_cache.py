@@ -283,6 +283,43 @@ def share_costs(build):
         write_cost_file(shared_costs(kind), shared, tail)
 
 
+def history_path(kind):
+    return os.path.join(COSTS, kind + ".history.json")
+
+
+HISTORY = 8  # (Stage 118) the last runs of an entry kept, its quiet cost their least
+
+
+def record_history(build, times):
+    """(Stage 118) Each run entry's seconds into its kind's shared history (the last HISTORY), under the cache's lock:
+    a limit reads an entry's quietest recent run, so the machine's load does not move what a tier holds."""
+    import fcntl
+    if not times:
+        return
+    kind = os.path.basename(build)
+    os.makedirs(COSTS, exist_ok=True)
+    with open(CACHE + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            hist = json.load(open(history_path(kind)))
+        except (OSError, ValueError):
+            hist = {}
+        for name, t in times.items():
+            hist[name] = (hist.get(name, []) + [round(t, 3)])[-HISTORY:]
+        tmp = f"{history_path(kind)}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(hist, f, sort_keys=True)
+        os.replace(tmp, history_path(kind))
+
+
+def quiet_costs(kind):
+    """An entry's least time of its recent runs (record_history), by name."""
+    try:
+        return {k: min(v) for k, v in json.load(open(history_path(kind))).items() if v}
+    except (OSError, ValueError):
+        return {}
+
+
 def costs_of(path):
     """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds)."""
     out = {}
@@ -310,12 +347,20 @@ def ctest(build, jobs, regex, use_cache, limits=()):
             return costs_of(spec)
         merged = costs_of(shared_costs(spec))
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
+        quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
+        merged.update({name: quiet[i] for name, i in ident.items() if i in quiet})
         return merged
+    listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
+                                        capture_output=True, text=True).stdout)
+    # (Stage 118) an entry's case by its file and title (its LABELS' case:ID), for its measured costs: its name is its
+    # place in the file, which a case added above it moves
+    ident = {}
+    for t in listing["tests"]:
+        labels = next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
+        ident[t["name"]] = next((l for l in labels if l.startswith("case:")), t["name"])
     measured = [(costs_for(f), most) for f, most in limits if most > 0]
     too_long = lambda name: any(m.get(name, 0.0) > most for m, most in measured)
     left = []
-    listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
-                                        capture_output=True, text=True).stdout)
     # an entry left out takes the fixtures it sets up with it, and every entry that needs one of them: ctest would
     # run a fixture's setup for any entry that needs it
     gone = set()
@@ -329,6 +374,15 @@ def ctest(build, jobs, regex, use_cache, limits=()):
     cache = load()
     keys, run, skipped = {}, [], []
     lib_memo = {}
+    # (Stage 118) an entry by what it reached (tools/impact.py's map: the sources it ran with their headers, the
+    # generated tables, the data it read), where the map has it; else by its binary. GATE_IMPACT=0: by binary only
+    impact_map, deps, by_reach = {}, None, 0
+    if os.environ.get("GATE_IMPACT", "1") != "0":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import impact
+        impact_map = impact.load()
+        if impact_map:
+            deps = impact.Deps(build)
     for t in listing["tests"]:
         name = t["name"]
         if regex and not re.search(regex, name):
@@ -342,8 +396,14 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         if cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep):
             if cmd[0] not in lib_memo:
                 lib_memo[cmd[0]] = [(os.path.relpath(l, build), sha_binary(l)) for l in linked_libs(cmd[0], build)]
-            key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
-                                             env, data]).encode()).hexdigest()
+            key = None
+            if deps is not None:
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                if reach is not None:
+                    key, by_reach = "reach:" + reach, by_reach + 1
+            if key is None:
+                key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
+                                                 env, data]).encode()).hexdigest()
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -351,6 +411,7 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         run.append(name)
     print(f"gate_cache: {len(run)} ctest entries to run, {len(skipped)} unchanged since they passed"
           + (f" at the {LEVEL} level" if use_cache else " (cache off)") + f" ({os.path.basename(build)})"
+          + (f"; {by_reach} keyed by what they reach" if by_reach else "")
           + (f"; {len(left)} left to the full gates, each over its limit ("
              + ", ".join(f"{most:g} s in {f if os.path.sep not in f else os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(f))))}" for f, most in limits) + ")"
              if left else ""), flush=True)
@@ -365,12 +426,18 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         status = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
                                 + ["--output-on-failure", "-R", regex_run, "--output-junit", junit]).returncode
         ok = set()
+        times = {}
         try:
             text = open(junit).read()
             ok = set(re.findall(r'<testcase name="([^"]+)"[^>]*status="run"', text))
             ok -= set(re.findall(r'<testcase name="([^"]+)"[^>]*status="fail"', text))
+            for tag in re.findall(r"<testcase [^>]*>", text):
+                n, t = re.search(r'name="([^"]+)"', tag), re.search(r'time="([\d.]+)"', tag)
+                if n and t and n.group(1) in ok:
+                    times[n.group(1)] = float(t.group(1))
         except OSError:
             pass
+        record_history(build, {ident.get(n, n): t for n, t in times.items()})
         def changes(cache):
             for name in run:
                 if name in keys:
