@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## 0.112.0 (2026-11-28, Stage 112)
+## 0.112.0 (2026-11-29, Stage 112; signed off by the user: "Approved, merge and proceed")
 
 - §6 (Stage 112, `docs/TDD_112_SIDES.md`; the user's request, 2026-11-28, and choices: split where an asymmetry arises,
   this mechanism first): **side by side**: a vessel's liquid as a left and a right column under its one top, each at its

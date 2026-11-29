@@ -20,7 +20,7 @@ The user's choices (2026-11-28):
 | 112.2 | The core: two chains under one top, side edges, split, join and hold, the sideways processes, L1 and L2 | Done |
 | 112.3 | The lab: views, walls, save and load, the digest, a bench set out split, the experiment `sides` | Done |
 | 112.4 | The drawing: each side's band table, the side picked in the vessel's frame in both tracers, O1, the signature | Done |
-| 112.5 | Docs, `make gates`; the user's sign-off | Gates passed; awaiting the sign-off |
+| 112.5 | Docs, `make gates`; the user's sign-off | Done (signed off: "Approved, merge and proceed") |
 | 112.6 | A porous divider and the experiment `divider` (the user's request) | Done |
 | 112.7 | The exchange by height, the sides one again by height (the user's test) | Done |
 | 112.8 | The gradient across as a profile (the user's proposal; adaptive columns set aside) | Done |
