@@ -20,9 +20,7 @@
 // left; each application conserves exactly and runs down its own driving force.
 namespace chem {
 
-// One step of simulated time, in seconds. Time acceleration runs more steps
-// per frame; it never changes the step (GAME_SPEC §3).
-inline constexpr double STEP_SECONDS = 1.0 / 60.0;
+// (STEP_SECONDS, STEP_TICKS: world.hpp, Stage 115)
 
 // The last step's flows (GAME_SPEC §13.6): what the step's primitives moved,
 // summed by process. Kept whether the step was traced or not; not state.
@@ -147,10 +145,19 @@ public:
 	void set_checking(bool on) { checking_ = on; }
 	bool checking() const { return checking_; }
 
-	// The step, in seconds of simulated time. The game never changes it
-	// (GAME_SPEC §3); the convergence tests do.
-	void set_step_seconds(double seconds) { step_seconds_ = seconds; }
+	// The step, in seconds of simulated time (GAME_SPEC §3): the convergence tests' any length; (Stage 115) the game's
+	// a whole number of ticks, the clock's (`World::ticks`) exact
+	void set_step_seconds(double seconds) {
+		step_seconds_ = seconds;
+		const double t = seconds * TICKS_PER_SECOND;
+		step_ticks_ = t >= 1.0 && t < 9.0e18 ? static_cast<int64_t>(t + 0.5) : 1;
+	}
+	void set_step_ticks(int64_t ticks) {
+		step_ticks_ = ticks > 0 ? ticks : 1;
+		step_seconds_ = ticks_seconds(step_ticks_);
+	}
 	double step_seconds() const { return step_seconds_; }
+	int64_t step_ticks() const { return step_ticks_; }
 
 	// The processes' carried remainders, in quanta: part of the state (a save
 	// holds them). Heat: one per edge. Reactions: one per cell and reaction.
@@ -364,10 +371,11 @@ private:
 	std::vector<ThermalKey> rest_key_;
 	// each edge's 1 - exp(-G h / C) as last worked out, and for which G and C (Stage 53: the same again, exactly)
 	struct Relaxing {
-		double conductance = -1.0, capacity = -1.0, factor = 0.0;
+		double conductance = -1.0, capacity = -1.0, seconds = -1.0, factor = 0.0; // (Stage 115: and the step's length it was for)
 	};
 	std::vector<Relaxing> relaxing_;
 	double step_seconds_ = STEP_SECONDS;
+	int64_t step_ticks_ = STEP_TICKS;
 	bool traced_ = true; // the last step was step(), not advance()
 	bool checking_;
 };

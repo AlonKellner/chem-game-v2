@@ -88,6 +88,25 @@ constexpr double LIP_GAP = 0.01;
 constexpr double WATER_VISCOSITY = 1.0016e-3; // Pa s, at 20 C (docs/DATA_SOURCES.md): what a settling grain falls through
 constexpr int TRIAL_SECONDS = 3600;
 constexpr size_t NOTEBOOK_MOST = 2000; // the notebook keeps its last this many entries (Stage 54)
+// (Stage 115) a time in ticks as a save holds it: whole sixtieths of a second where it is one (as saves were), else
+// {"ticks": n}; and read back
+json time_json(int64_t t) {
+	return t % STEP_TICKS == 0 ? json(t / STEP_TICKS) : json{ { "ticks", t } };
+}
+int64_t time_from(const json &j) {
+	return j.is_object() ? j.at("ticks").get<int64_t>() : j.get<int64_t>() * STEP_TICKS;
+}
+// a moment's time beside its step, saved only where it is not the step's whole sixtieths (a lab at steps of 1/60 s
+// saves as before)
+void put_ticks(json &j, int64_t step, int64_t ticks) {
+	if (ticks != step * STEP_TICKS) {
+		j["ticks"] = ticks;
+	}
+}
+int64_t ticks_from(const json &j, int64_t step) {
+	return j.value("ticks", step * STEP_TICKS);
+}
+
 constexpr int TRIAL_PER_STEP = 2; // a trial's seconds run at each of the lab's steps (Stage 39): what a step costs is bounded
 constexpr double ORIFICE_CD = 0.61; // a sharp-edged orifice's discharge coefficient (GAME_SPEC §13, Stage 27; docs/DATA_SOURCES.md)
 constexpr double GRAVITY = 9.80665; // m/s^2, standard
@@ -268,6 +287,7 @@ bool holds_matter(const Item &x) {
 
 struct Event {
 	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 115) when, on the clock
 	std::string what;
 	std::string item;
 };
@@ -793,7 +813,7 @@ struct Lab::Impl {
 			why = instruments ? "no instrument reads " + label_of(q) + ": a student sees only what instruments read" : "there is no " + label_of(q) + " to read";
 			return false;
 		}
-		notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument });
+		notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument });
 		if (notebook.size() > NOTEBOOK_MOST) {
 			notebook.erase(notebook.begin());
 		}
@@ -813,11 +833,11 @@ struct Lab::Impl {
 	// the loggers whose time has come record (at the end of a step)
 	void follow_loggers() {
 		for (NoteLogger &l : loggers) {
-			if (static_cast<int64_t>(world().step()) >= l.next) {
+			if (world().ticks() >= l.next) {
 				std::string no;
 				record_note(l.quantity, l.label, no);
-				const int64_t n = std::max<int64_t>(1, std::llround(l.every_s / STEP_SECONDS));
-				l.next = (static_cast<int64_t>(world().step()) / n + 1) * n; // (the next whole multiple)
+				const int64_t n = std::max<int64_t>(1, ticks_of(l.every_s));
+				l.next = (world().ticks() / n + 1) * n; // (the next whole multiple)
 			}
 		}
 	}
@@ -1033,7 +1053,7 @@ struct Lab::Impl {
 		const auto value = [&](const std::optional<double> &v) { return v ? shown(p.quantity, *v) : std::string("nothing"); };
 		switch (p.kind) {
 			case PartKind::Timer:
-				out.push_back(text_of("%.1f s left", static_cast<double>(p.left) * STEP_SECONDS) + text_of(" of %.1f s", static_cast<double>(p.preset) * STEP_SECONDS));
+				out.push_back(text_of("%.1f s left", seconds_of_ticks(p.left)) + text_of(" of %.1f s", seconds_of_ticks(p.preset)));
 				break;
 			case PartKind::Monitor:
 				if (!p.watching) {
@@ -1047,7 +1067,7 @@ struct Lab::Impl {
 			case PartKind::Notice:
 				out.push_back(std::string("hears ") + level_name(static_cast<Notice::Level>(p.notice_level)) + " and above" + (p.quantity.item.empty() ? "" : ", about " + p.quantity.item) +
 						(p.contains.empty() ? "" : ", containing \"" + p.contains + "\""));
-				out.push_back(text_of("signals for %.2f s after one", static_cast<double>(p.hold) * STEP_SECONDS) + (p.out ? text_of(": on, %.2f s to go", static_cast<double>(p.held) * STEP_SECONDS) : ": off"));
+				out.push_back(text_of("signals for %.2f s after one", seconds_of_ticks(p.hold)) + (p.out ? text_of(": on, %.2f s to go", seconds_of_ticks(p.held)) : ": off"));
 				break;
 			case PartKind::Writer:
 				out.push_back(std::string("writes a ") + level_name(static_cast<Notice::Level>(p.notice_level)) + " when its input turns " + (p.writes == 2 ? "on or off" : writes_name(p.writes)) +
@@ -1077,13 +1097,13 @@ struct Lab::Impl {
 				}
 				out.push_back(p.tau > 0.0 ? "its trial found: " + text_of("%.4g ", p.gain) + u + " full on, " + text_of("over %.0f s", p.tau) + text_of(", after %.1f s", p.theta)
 										  : "its trial found: " + text_of("%.4g ", p.gain) + u + " a second full on" + text_of(", after %.1f s", p.theta));
-				out.push_back(text_of("gain %.4g", p.kc) + text_of(", integral time %.0f s", p.ti) + text_of(", PWM period %.0f s", static_cast<double>(p.period) * STEP_SECONDS));
+				out.push_back(text_of("gain %.4g", p.kc) + text_of(", integral time %.0f s", p.ti) + text_of(", PWM period %.0f s", seconds_of_ticks(p.period)));
 				const std::optional<double> v = reading(p.quantity);
 				out.push_back("reads " + value(v) + (v ? text_of(", error %.4g", p.target - *v) : std::string()) + text_of(", integral %.4g", p.integral) +
-						text_of(", level %.3f", p.level) + text_of(" (PWM on %.0f", static_cast<double>(p.on_steps)) + text_of(" of %.0f steps)", static_cast<double>(p.period)));
+						text_of(", level %.3f", p.level) + text_of(" (PWM on %.4g", seconds_of_ticks(p.on_ticks)) + text_of(" of %.4g s)", seconds_of_ticks(p.period)));
 				out.push_back(text_of("tuned on %.1f g", p.basis_g) + text_of(" and %.0f J/K: tunes again past a tenth of either, or a material come or gone", p.basis_cp));
 				if (p.pinned > 0) {
-					out.push_back(text_of("held at a limit for %.0f s", static_cast<double>(p.pinned) * STEP_SECONDS));
+					out.push_back(text_of("held at a limit for %.0f s", seconds_of_ticks(p.pinned)));
 				}
 				break;
 			}
@@ -1301,7 +1321,7 @@ struct Lab::Impl {
 		retune(p, true);
 		p.kc = g.kc;
 		p.ti = g.ti;
-		p.period = std::clamp<int64_t>(std::llround(span / 10.0 / STEP_SECONDS), 600, 36000); // a tenth of its time: 10 s to 10 min
+		p.period = std::clamp<int64_t>(std::llround(span / 10.0 / STEP_SECONDS), 600, 36000) * STEP_TICKS; // a tenth of its time: 10 s to 10 min, in whole sixtieths
 		p.basis_g = tried.basis_g;
 		p.basis_cp = tried.basis_cp;
 		p.basis_has = tried.basis_has;
@@ -1404,7 +1424,8 @@ struct Lab::Impl {
 			}
 			return false;
 		};
-		const SignalStep done = evaluate(parts, wires, rigs, [this](const Quantity &q) { return reading(q); }, static_cast<int64_t>(world().step()), noticed);
+		const int64_t ticks = sim->step_ticks();
+		const SignalStep done = evaluate(parts, wires, rigs, [this](const Quantity &q) { return reading(q); }, static_cast<int64_t>(world().step()), ticks, noticed);
 		for (Part &p : parts) { // a controller held at a limit short of its target (Stage 28)
 			if (p.kind != PartKind::Controller || !p.tuned || !p.watching) {
 				continue;
@@ -1412,10 +1433,10 @@ struct Lab::Impl {
 			const std::optional<double> value = reading(p.quantity);
 			const double e = value ? p.target - *value : 0.0;
 			const bool all_on = p.level >= 1.0 - 1e-12 && p.kc * e > 0.0, none = p.level <= 1e-12 && p.kc * e < 0.0;
-			p.pinned = all_on || none ? p.pinned + 1 : 0;
+			p.pinned = all_on || none ? p.pinned + ticks : 0;
 			if (p.pinned == 0) {
 				p.pinned_said = false;
-			} else if (p.pinned >= 60 * 60 && !p.pinned_said && !trial) {
+			} else if (p.pinned >= 60 * 60 * STEP_TICKS && !p.pinned_said && !trial) {
 				p.pinned_said = true;
 				note(Notice::Warning, p.id, p.id + " cannot hold " + label(LabView{}, p.quantity) + text_of(" at %.4g", p.target) + ": what it controls is " + (all_on ? "full on" : "off") +
 								text_of(", and it reads %.4g", value ? *value : 0.0));
@@ -1441,7 +1462,7 @@ struct Lab::Impl {
 				failing = check_G3(parts, wires, before);
 			}
 			if (failing.empty()) {
-				failing = check_G4(parts);
+				failing = check_G4(parts, ticks);
 			}
 		}
 		for (const RigAction &a : done.actions) {
@@ -1550,10 +1571,10 @@ struct Lab::Impl {
 					j["writes"] = writes_name(p.writes);
 				}
 			}
-			if (p.kind == PartKind::Notice && (!p.contains.empty() || p.hold != 1 || p.held != 0)) { // Stage 28
+			if (p.kind == PartKind::Notice && (!p.contains.empty() || p.hold != STEP_TICKS || p.held != 0)) { // Stage 28
 				j["contains"] = p.contains;
-				j["hold"] = p.hold;
-				j["held"] = p.held;
+				j["hold"] = time_json(p.hold);
+				j["held"] = time_json(p.held);
 			}
 			if (p.kind == PartKind::Controller) {
 				j["watching"] = p.watching;
@@ -1563,13 +1584,13 @@ struct Lab::Impl {
 				j["tuned"] = p.tuned;
 				j["process"] = { num(p.gain), num(p.tau), num(p.theta) };
 				j["gains"] = { num(p.kc), num(p.ti) };
-				j["period"] = p.period;
+				j["period"] = time_json(p.period);
 				j["state"] = { num(p.integral), num(p.level), num(p.duty) };
-				j["pwm"] = { p.phase, p.on_steps };
+				j["pwm"] = { time_json(p.phase), time_json(p.on_ticks) };
 				j["pulse"] = p.pulse;
 				if (p.tuned) { // Stage 28: what it was tuned on, and how long it has been held at a limit
 					j["basis"] = { num(p.basis_g), num(p.basis_cp), p.basis_has };
-					j["pinned"] = { p.pinned, p.pinned_said };
+					j["pinned"] = { time_json(p.pinned), p.pinned_said };
 				}
 			} else if (p.kind == PartKind::Monitor) {
 				j["watching"] = p.watching;
@@ -1578,8 +1599,8 @@ struct Lab::Impl {
 				j["values"] = { num(p.comparison.a), num(p.comparison.b) };
 				j["last"] = maybe(p.last);
 			} else if (p.kind == PartKind::Timer) {
-				j["preset"] = p.preset;
-				j["left"] = p.left;
+				j["preset"] = time_json(p.preset);
+				j["left"] = time_json(p.left);
 			} else {
 				j["ringing"] = p.ringing;
 				j["rang_at"] = p.rang_at;
@@ -1663,8 +1684,8 @@ struct Lab::Impl {
 				p.says = x.value("says", std::string());
 				writes_of(x.value("writes", std::string("on")), p.writes);
 				p.contains = x.value("contains", std::string());
-				p.hold = x.value("hold", int64_t{ 1 });
-				p.held = x.value("held", int64_t{ 0 });
+				p.hold = x.contains("hold") ? time_from(x.at("hold")) : STEP_TICKS;
+				p.held = x.contains("held") ? time_from(x.at("held")) : 0;
 			}
 			p.own = x.at("own").get<bool>();
 			p.out = x.at("out").get<bool>();
@@ -1674,16 +1695,16 @@ struct Lab::Impl {
 				p.quantity = Quantity{ q.at("item").get<std::string>(), q.at("what").get<std::string>(), q.at("measure").get<std::string>() };
 				p.speed = x.at("speed").get<int>();
 				p.tuned = x.at("tuned").get<bool>();
-				p.period = x.at("period").get<int64_t>();
-				p.phase = x.at("pwm").at(0).get<int64_t>();
-				p.on_steps = x.at("pwm").at(1).get<int64_t>();
+				p.period = time_from(x.at("period"));
+				p.phase = time_from(x.at("pwm").at(0));
+				p.on_ticks = time_from(x.at("pwm").at(1));
 				p.pulse = x.at("pulse").get<bool>();
 				if (x.contains("basis") && (!exact(x.at("basis").at(0), p.basis_g) || !exact(x.at("basis").at(1), p.basis_cp))) {
 					why = "the save holds a controller that cannot be read";
 					return false;
 				}
 				p.basis_has = x.contains("basis") ? x.at("basis").at(2).get<uint64_t>() : 0;
-				p.pinned = x.contains("pinned") ? x.at("pinned").at(0).get<int64_t>() : 0;
+				p.pinned = x.contains("pinned") ? time_from(x.at("pinned").at(0)) : 0;
 				p.pinned_said = x.contains("pinned") && x.at("pinned").at(1).get<bool>();
 				if (!exact(x.at("target"), p.target) || !exact(x.at("process").at(0), p.gain) || !exact(x.at("process").at(1), p.tau) || !exact(x.at("process").at(2), p.theta) ||
 						!exact(x.at("gains").at(0), p.kc) || !exact(x.at("gains").at(1), p.ti) || !exact(x.at("state").at(0), p.integral) || !exact(x.at("state").at(1), p.level) ||
@@ -1701,8 +1722,8 @@ struct Lab::Impl {
 					return false;
 				}
 			} else if (p.kind == PartKind::Timer) {
-				p.preset = x.at("preset").get<int64_t>();
-				p.left = x.at("left").get<int64_t>();
+				p.preset = time_from(x.at("preset"));
+				p.left = time_from(x.at("left"));
 			} else {
 				p.ringing = x.at("ringing").get<bool>();
 				p.rang_at = x.at("rang_at").get<int64_t>();
@@ -2120,7 +2141,7 @@ struct Lab::Impl {
 	// dissipation, E / tau, to give, and holds up that share of them. Fine powder stays up in a liquid barely
 	// turning; coarse heavy grains ask for more than a stirrer gives. Let go, they settle at their speed.
 	void set_stirring() {
-		static const double keeps = std::exp(-chem::STEP_SECONDS / SWIRL_SECONDS);
+		const double keeps = std::exp(-sim->step_seconds() / SWIRL_SECONDS); // (Stage 115: over the step's own length)
 		for (Item &x : items) {
 			// (most vessels, most steps: not stirred, at rest, nothing to do)
 			const bool working = x.stirs.index >= 0 && world().edges()[static_cast<size_t>(x.stirs.index)].power != 0.0;
@@ -2201,7 +2222,7 @@ struct Lab::Impl {
 					x.suspended = holds_up; // (the last thousandth: there at once)
 				}
 			} else {
-				x.suspended = std::max(holds_up, x.suspended - x.settles * chem::STEP_SECONDS);
+				x.suspended = std::max(holds_up, x.suspended - x.settles * sim->step_seconds());
 			}
 			if (x.suspended < 1e-6) {
 				x.suspended = 0.0; // (the last of a haze: nothing to see, and the sediment is whole again)
@@ -2231,7 +2252,7 @@ struct Lab::Impl {
 			p.head_cm = mixture > 0.0 ? plain.head : 0.0;
 			if (plain.head > 0.0 && mixture > 0.0) {
 				const double over = std::max(mixture - plain.lip_holds, 0.0);
-				p.runs_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), over / chem::STEP_SECONDS);
+				p.runs_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), over / sim->step_seconds());
 				p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6;
 				p.carried = share;
 			}
@@ -2255,13 +2276,13 @@ struct Lab::Impl {
 		const double lip_holds = contents::below(g, p.turn, l.lip_level), brim = std::fabs(l.lip_x);
 		if (l.liquid && head > 0.0 && mixture > 0.0) {
 			const double over = std::max(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0);
-			p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / chem::STEP_SECONDS);
+			p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
 			p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6; // (the drain's rate is of the liquid itself)
 			p.carried = share;
 		}
 		if (l.solid && l.solid_head > 0.0) {
 			const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
-			p.solids = contents::PACKING * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / chem::STEP_SECONDS) * 1e-6;
+			p.solids = contents::PACKING * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
 		}
 		return p;
 	}
@@ -2320,7 +2341,7 @@ struct Lab::Impl {
 			}
 			const double nominal = rate; // (what it pours at, not its last step's remainder)
 			if (x.pour_left_m3 >= 0.0) {
-				rate = std::min(rate, x.pour_left_m3 / chem::STEP_SECONDS); // a scripted pour's last step: exactly what is left
+				rate = std::min(rate, x.pour_left_m3 / sim->step_seconds()); // a scripted pour's last step: exactly what is left
 			}
 			// what it pours lands as a layer of its own on the liquid there (Stage 47; Stage 51: every pour, its stream
 			// then mixing in what it entrains, §6)
@@ -2428,7 +2449,7 @@ struct Lab::Impl {
 	// By instruments, each vessel's thermometer follows it a step (Stage 52): first order, its probe's time constant
 	// (Stage 82) what is in each flame fades, by its 1/e time, a step at a time; a trace under a picomole is gone
 	void fade_flames() {
-		const double keep = std::exp(-STEP_SECONDS / flame::fade_s());
+		const double keep = std::exp(-sim->step_seconds() / flame::fade_s());
 		for (Item &item : items) {
 			for (auto &[el, mol] : item.flame_load) {
 				mol *= keep;
@@ -2447,7 +2468,7 @@ struct Lab::Impl {
 				continue;
 			}
 			const double t = kelvin(x);
-			x.read_kelvin = std::isnan(x.read_kelvin) ? t : instruments::lagged(x.read_kelvin, t, chem::STEP_SECONDS, tau);
+			x.read_kelvin = std::isnan(x.read_kelvin) ? t : instruments::lagged(x.read_kelvin, t, sim->step_seconds(), tau);
 		}
 	}
 
@@ -3288,7 +3309,7 @@ struct Lab::Impl {
 	static constexpr int64_t READ_EVERY = 15; // the detectors read a quarter of a lab-second at a time
 
 	void note(Notice::Level level, const std::string &about, const std::string &says) {
-		notices.push_back(Notice{ static_cast<int64_t>(world().step()), level, about, says });
+		notices.push_back(Notice{ static_cast<int64_t>(world().step()), world().ticks(), level, about, says });
 		if (notices.size() > MAX_NOTICES) {
 			const size_t drop = notices.size() - MAX_NOTICES / 2;
 			notices.erase(notices.begin(), notices.begin() + static_cast<std::ptrdiff_t>(drop));
@@ -3476,6 +3497,7 @@ struct Lab::Impl {
 		json list = json::array();
 		for (const Notice &n : notices) {
 			list.push_back({ { "step", n.step }, { "level", level_name(n.level) }, { "item", n.item }, { "says", n.says } });
+			put_ticks(list.back(), n.step, n.ticks);
 		}
 		if (!exact) {
 			return list;
@@ -3490,7 +3512,8 @@ struct Lab::Impl {
 				why = "the save holds a notice of no level";
 				return false;
 			}
-			notices.push_back(Notice{ n.at("step").get<int64_t>(), level, n.at("item").get<std::string>(), n.at("says").get<std::string>() });
+			const int64_t step = n.at("step").get<int64_t>();
+			notices.push_back(Notice{ step, ticks_from(n, step), level, n.at("item").get<std::string>(), n.at("says").get<std::string>() });
 		}
 		notices_read = j.at("read").get<size_t>();
 		present = j.at("present").get<std::vector<uint8_t>>();
@@ -3559,7 +3582,8 @@ struct Lab::Impl {
 		if (!trials.empty()) {
 			run_trials();
 		}
-		if (world().step() % READ_EVERY == 0) {
+		// (Stage 115) each time the clock passes a quarter of a lab-second: at steps of 1/60 s, every fifteenth step
+		if (world().ticks() / (READ_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (READ_EVERY * STEP_TICKS)) {
 			detect(false);
 			watch_controllers();
 		}
@@ -3596,7 +3620,7 @@ struct Lab::Impl {
 				to_storage(x);
 				x.col = x.row = -1;
 				set_beside(s, v);
-				events.push_back(Event{ static_cast<int64_t>(world().step()), "popped", x.id });
+				events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "popped", x.id });
 				note(Notice::Warning, v.id, x.id + " popped out of " + v.id + text_of(" at %.0f kPa", kpa));
 				continue;
 			}
@@ -3679,7 +3703,7 @@ struct Lab::Impl {
 		forget_trash(v.id); // burst in the trash (Stage 34), it leaves it: broken, in the cabinet, as any
 		to_storage(v);
 		v.col = v.row = -1;
-		events.push_back(Event{ static_cast<int64_t>(world().step()), "burst", v.id });
+		events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "burst", v.id });
 		note(Notice::Danger, v.id, v.id + text_of(" burst at %.0f kPa", kpa) + text_of(" (%.0f C): its contents went into the room and the tray", kelvin_before - 273.15));
 	}
 
@@ -3698,7 +3722,7 @@ struct Lab::Impl {
 				continue;
 			}
 			bag.burst = true;
-			events.push_back(Event{ static_cast<int64_t>(world().step()), "burst", bag.id });
+			events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "burst", bag.id });
 			note(Notice::Danger, bag.id, bag.id + " burst: it took more gas than it holds, and the gas went into the room");
 			if (bag.on >= 0) {
 				Item &v = items[static_cast<size_t>(bag.on)];
@@ -5274,7 +5298,8 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 	}
 	if (what == "wait") {
-		const auto steps = static_cast<int64_t>(number(c, "seconds", 0.0) * 60.0 + 0.5);
+		// (Stage 115) the nearest whole number of steps of the step's length: at 1/60 s, its sixtieths as before
+		const auto steps = static_cast<int64_t>(number(c, "seconds", 0.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
 		for (int64_t i = 0; i < steps; ++i) {
 			if (!step_once(why)) {
 				return false;
@@ -5289,7 +5314,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			return false;
 		}
 		const std::string alarm = parts[static_cast<size_t>(at)].id;
-		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * 60.0 + 0.5);
+		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
 		for (int64_t i = 0;; ++i) {
 			const int now = find_part(alarm);
 			if (now >= 0 && parts[static_cast<size_t>(now)].ringing) {
@@ -5337,7 +5362,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			why = "a wait for an amount needs a \"species\"";
 			return false;
 		}
-		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * 60.0 + 0.5);
+		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
 		for (int64_t i = 0; !reached(); ++i) {
 			if (i >= limit) {
 				why = "the wait's condition was not reached before its timeout";
@@ -5662,7 +5687,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				why = "a timer is set to \"seconds\", more than none and at most 100 hours";
 				return false;
 			}
-			p.preset = std::max<int64_t>(1, static_cast<int64_t>(seconds * 60.0 + 0.5));
+			p.preset = std::max<int64_t>(1, ticks_of(seconds)); // (Stage 115: to the tick)
 			reset(p);
 			return true;
 		}
@@ -5690,7 +5715,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			p.notice_level = static_cast<int>(level);
 			p.quantity.item = about;
 			p.contains = contains;
-			p.hold = std::max<int64_t>(1, static_cast<int64_t>(seconds * 60.0 + 0.5));
+			p.hold = std::max<int64_t>(1, ticks_of(seconds));
 			p.held = 0;
 			return true;
 		}
@@ -6734,7 +6759,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		const bool gentle = c.value("gentle", false);
 		const double full_rate = gentle ? std::min(GENTLE_POUR, tilted) : tilted;
 		x.gentle = gentle; // (down the wall: it lands at no speed, Stage 51)
-		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) * 60.0);
+		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) / sim->step_seconds());
 		x.tilt = full_rate / tilted;
 		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
 		for (int64_t k = 0; k < most; ++k) {
@@ -6744,7 +6769,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				break;
 			}
 			y.pour_left_m3 = left;
-			ran += std::min({ full_rate * chem::STEP_SECONDS, left, there });
+			ran += std::min({ full_rate * sim->step_seconds(), left, there });
 			if (!step_once(why)) {
 				return false;
 			}
@@ -7356,7 +7381,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			why = "a note is {\"label\" (at most 24 characters), \"value\" (a number), \"unit\"?}";
 			return false;
 		}
-		notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), label, Quantity{}, value, c.value("unit", ""), false });
+		notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label, Quantity{}, value, c.value("unit", ""), false });
 		if (notebook.size() > NOTEBOOK_MOST) {
 			notebook.erase(notebook.begin());
 		}
@@ -7407,7 +7432,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 		loggers.erase(std::remove_if(loggers.begin(), loggers.end(), same), loggers.end());
 		// (on the whole multiples of its interval: two loggers of one interval write at the same moments, a row a moment)
-		const int64_t n = std::max<int64_t>(1, std::llround(every / STEP_SECONDS)), now = static_cast<int64_t>(world().step());
+		const int64_t n = std::max<int64_t>(1, ticks_of(every)), now = world().ticks();
 		loggers.push_back(NoteLogger{ named.empty() ? label_of(q) : named, q, every, (now + n - 1) / n * n });
 		return true;
 	}
@@ -7693,11 +7718,24 @@ int64_t Lab::step() const {
 	return static_cast<int64_t>(impl_->world().step());
 }
 
+void Lab::set_step_ticks(int64_t ticks) {
+	impl_->sim->set_step_ticks(ticks);
+}
+
+int64_t Lab::step_ticks() const {
+	return impl_->sim->step_ticks();
+}
+
+int64_t Lab::ticks() const {
+	return impl_->world().ticks();
+}
+
 LabView Lab::view() const {
 	const Impl &m = *impl_;
 	const SpeciesTable &table = m.table();
 	LabView out;
 	out.step = step();
+	out.ticks = m.world().ticks();
 	out.cols = m.cols;
 	out.rows = m.rows;
 	for (const Item &item : m.items) {
@@ -7763,7 +7801,7 @@ LabView Lab::view() const {
 	out.energy_j = static_cast<double>(now.energy) * JOULE_PER_QUANTUM;
 	for (const Event &e : m.events) {
 		char when[48];
-		std::snprintf(when, sizeof when, " at %.1f s", static_cast<double>(e.step) * STEP_SECONDS);
+		std::snprintf(when, sizeof when, " at %.1f s", seconds_of_ticks(e.ticks));
 		out.events.push_back("the " + e.item + (e.what == "burst" ? " burst" : " " + e.what) + when);
 	}
 	return out;
@@ -8020,7 +8058,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 				poured = poured || (u.pours_into >= 0 && u.pour.index == static_cast<int32_t>(e));
 			}
 			out.flows.push_back(FlowDebug{ world.cell_name(other), poured && p == static_cast<size_t>(Process::Drain) ? "pour" : PROCESS[p],
-					sign * static_cast<double>(q) * JOULE_PER_QUANTUM / STEP_SECONDS, sign * g / STEP_SECONDS });
+					sign * static_cast<double>(q) * JOULE_PER_QUANTUM / m.sim->step_seconds(), sign * g / m.sim->step_seconds() });
 		}
 	}
 	// each reaction that names a species it holds
@@ -8049,7 +8087,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 		}
 		const size_t slot = static_cast<size_t>(cell.index) * f.reactions + at;
 		if (at != SIZE_MAX && slot < f.extent.size()) {
-			d.rate_mol_s = static_cast<double>(f.extent[slot]) * MOL_PER_QUANTUM / STEP_SECONDS;
+			d.rate_mol_s = static_cast<double>(f.extent[slot]) * MOL_PER_QUANTUM / m.sim->step_seconds();
 		}
 		if (!thermal.defined) {
 			d.limit = "no temperature to weigh it at";
@@ -8086,7 +8124,7 @@ std::string Lab::report() const {
 	static const char *const PHASE[] = { "s", "l", "g", "aq" };
 	json out;
 	out["step"] = step();
-	out["seconds"] = static_cast<double>(step()) * STEP_SECONDS;
+	out["seconds"] = seconds_of_ticks(impl_->world().ticks());
 	json items = json::array();
 	for (const Item &item : m.items) {
 		json j;
@@ -8273,6 +8311,10 @@ std::string Lab::digest() const {
 	const World &world = m.world();
 	Sha256 hash;
 	hash.update_u64(world.step());
+	if (world.ticks() != static_cast<int64_t>(world.step()) * STEP_TICKS) { // (Stage 115) a clock slowed at some step: a lab of 1/60 s steps digests as before
+		hash.update_u64(0x7469636b00000000u);
+		hash.update_i64(world.ticks());
+	}
 	if (m.seed != 0) { // what a hand misses by is drawn from it (Stage 50): a bench without one digests as before
 		hash.update_u64(m.seed);
 	}
@@ -8424,7 +8466,7 @@ std::string Lab::digest() const {
 				for (const double v : { p.target, p.gain, p.tau, p.theta, p.kc, p.ti, p.integral, p.level, p.duty }) {
 					hash.update_double(v);
 				}
-				for (const int64_t v : { static_cast<int64_t>(p.speed), p.period, p.phase, p.on_steps }) {
+				for (const int64_t v : { static_cast<int64_t>(p.speed), p.period, p.phase, p.on_ticks }) {
 					hash.update_i64(v);
 				}
 				hash.update_u64((p.tuned ? 1u : 0u) | (p.pulse ? 2u : 0u));
@@ -8528,6 +8570,7 @@ json Lab::Impl::save() const {
 	out["format"] = "chem-save/1";
 	out["build"] = build_name();
 	out["step"] = w.step();
+	put_ticks(out, static_cast<int64_t>(w.step()), w.ticks()); // (Stage 115: the clock, where it is not the step's)
 	out["species"] = w.species().species_count(); // a save is for the data it was made with
 	json cells = json::array();
 	for (int32_t c = 0; c < w.cell_count(); ++c) {
@@ -8639,9 +8682,10 @@ json Lab::Impl::save() const {
 		for (const NoteEntry &e : notebook) {
 			pages.push_back({ { "step", e.step }, { "label", e.label }, { "item", e.quantity.item }, { "what", e.quantity.what }, { "measure", e.quantity.measure }, { "value", bits(e.value) },
 				{ "unit", e.unit }, { "instrument", e.instrument } });
+			put_ticks(pages.back(), e.step, e.ticks);
 		}
 		for (const NoteLogger &l : loggers) {
-			logging.push_back({ { "label", l.label }, { "item", l.quantity.item }, { "what", l.quantity.what }, { "measure", l.quantity.measure }, { "every", bits(l.every_s) }, { "next", l.next } });
+			logging.push_back({ { "label", l.label }, { "item", l.quantity.item }, { "what", l.quantity.what }, { "measure", l.quantity.measure }, { "every", bits(l.every_s) }, { "next", time_json(l.next) } });
 		}
 		bench["notebook"] = { { "pages", pages }, { "loggers", logging } };
 	}
@@ -8745,6 +8789,7 @@ json Lab::Impl::save() const {
 	json happened = json::array();
 	for (const Event &e : events) {
 		happened.push_back({ { "step", e.step }, { "what", e.what }, { "item", e.item } });
+		put_ticks(happened.back(), e.step, e.ticks);
 	}
 	bench["events"] = happened;
 	bench["signals"] = signals_json(true);
@@ -8947,6 +8992,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			b.add_edge_as(edge);
 		}
 		b.set_step(saved.at("step").get<uint64_t>());
+		b.set_ticks(ticks_from(saved, saved.at("step").get<int64_t>()));
 		const json &bench = saved.at("bench");
 		impl->cols = bench.at("grid").at(0).get<int>();
 		impl->rows = bench.at("grid").at(1).get<int>();
@@ -8958,7 +9004,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 		impl->seed = bench.value("seed", uint64_t{ 0 });
 		if (bench.contains("notebook")) { // (Stage 54)
 			for (const json &e : bench.at("notebook").at("pages")) {
-				NoteEntry n{ e.at("step").get<int64_t>(), e.at("label").get<std::string>(), Quantity{ e.at("item").get<std::string>(), e.at("what").get<std::string>(), e.at("measure").get<std::string>() },
+				NoteEntry n{ e.at("step").get<int64_t>(), ticks_from(e, e.at("step").get<int64_t>()), e.at("label").get<std::string>(), Quantity{ e.at("item").get<std::string>(), e.at("what").get<std::string>(), e.at("measure").get<std::string>() },
 					0.0, e.at("unit").get<std::string>(), e.at("instrument").get<bool>() };
 				if (!from_bits(e.at("value"), n.value)) {
 					why = "the save holds a number that is not one";
@@ -8968,7 +9014,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			}
 			for (const json &e : bench.at("notebook").at("loggers")) {
 				NoteLogger l{ e.at("label").get<std::string>(), Quantity{ e.at("item").get<std::string>(), e.at("what").get<std::string>(), e.at("measure").get<std::string>() }, 1.0,
-					e.at("next").get<int64_t>() };
+					time_from(e.at("next")) };
 				if (!from_bits(e.at("every"), l.every_s)) {
 					why = "the save holds a number that is not one";
 					return nullptr;
@@ -9134,7 +9180,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			impl->items.push_back(item);
 		}
 		for (const json &e : bench.at("events")) {
-			impl->events.push_back(Event{ e.at("step").get<int64_t>(), e.at("what").get<std::string>(), e.at("item").get<std::string>() });
+			impl->events.push_back(Event{ e.at("step").get<int64_t>(), ticks_from(e, e.at("step").get<int64_t>()), e.at("what").get<std::string>(), e.at("item").get<std::string>() });
 		}
 		if (bench.contains("signals") && !impl->signals_from(bench.at("signals"), why)) {
 			return nullptr;

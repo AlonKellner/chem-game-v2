@@ -586,7 +586,7 @@ cg_status cg_ui_signals(cg_ui *ui, cg_signals *out) {
 			p.row = v.row;
 			p.out = v.part.out ? 1 : 0;
 			p.ringing = v.part.ringing ? 1 : 0;
-			p.left_s = v.kind == "timer" ? static_cast<double>(v.part.left) / 60.0 : 0.0;
+			p.left_s = v.kind == "timer" ? lab::seconds_of_ticks(v.part.left) : 0.0;
 			ui->parts.push_back(p);
 		}
 	}

@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.115.0 (2026-11-29, Stage 115; signed off by the user: "LGTM, approved, merge and proceed")
+
+- §3, §13.1 (Stage 115, `docs/TDD_115_CLOCK.md`; the user's request, 2026-11-29: 600x truly, a ceiling of 1,000,000x or
+  more; the first of three stages): **the clock**: the lab's time in ticks of 1/60 µs, each step adding its own length;
+  a step of 1/60 s at 1x and faster, the speed's share of it slower (a tick at a millionth); what is timed (a wait, a
+  timer, a notice part's hold, a controller's integral, PWM and its time at a limit, a logger, the detectors' quarter
+  second, each moment written) timed by the clock, every lab process over its step's own length. Saves and digests as
+  before where the clock is the steps': the goldens unchanged.
+- §13.1 (the user's choice: "Up to 1,000,000x, and also slowdown up to 1,000,000x ... as an exponential slider"): **the
+  speed's slider**, a millionth to a million times real time, to two figures, stops at each power of ten, 60x and
+  600x (`speed:<n>`); the top bar's time by the clock, to the speed's digits, then hours, days, years. **A hand at work
+  keeps the clock at 1x at most** (a pour by hand, a plunger's handle: the user's choice), the speed chosen kept.
+
 ## 0.114.0 (2026-11-29, Stage 114; signed off by the user: "114 approved, merge and proceed")
 
 - §12.3 (Stage 114, `docs/TDD_114_PASS_COST.md`; Stage 83's ten-tube measurement, owed to the tubing session: Le
