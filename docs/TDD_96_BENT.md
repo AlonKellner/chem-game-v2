@@ -29,6 +29,37 @@ Given while Stage 114 was being designed, first through the renderer's session, 
   but multiple tubing complexes may overlap, by each being allocated a dedicated layer." And: "This means that regular
   tubing may pass in front of placed elements, and that's intended."
 
+- Directly, after the tubes' scene on the GPU (its siphon's middle section then leapt from the beaker's layer to its
+  own): "if a tubing does not cross any other vessel in the layer and no other tubing, it may reside within the
+  default placed layer, as an optimization, like you suggested making tubings which do not intersect to share the
+  same layer. Please document this as part of the tubing layers mechanism. Also, should be careful about tubes which
+  connect a vessel to a tubing layer, they go across layers and should be handled carefully. They go across in z
+  space, and should be considered as elements of both layers. Once the bridging tube reaches the tubing layer - the
+  rest of the tubes are just of that layer and may go in front of vessels of the placed layer. So to summarize, there
+  are 3 distinct tubes sections when tubing goes between layers: - The vessel connected tube, fully in the same layer
+  as the vessel itself - The layer bridge tube, connects the vessel tube to the tubing layer and in some degree lives
+  in both layers - The rest of the tubes, which connect to the bridge and live fully in the tubing layer."
+- Of how a bridge is of both layers (this session had proposed cutting it at the depth half way between them, each
+  half a body of its layer): "I prefer to treat it as in both layers, when a ray checks the front layer it might
+  reach that tube, and the same is true for the back layer. The only difference is that if a ray reached it once in
+  one layer, it cannot reach it again in another layer, it's the same vessel." And: "In fact the bridge should count
+  as a member of all layers it goes through."
+
+**Tubing layers: the mechanism** (GAME_SPEC §12.3, "Tubing layers"; what this stage builds of it and what Stage 97):
+
+- *This stage* (the optics): a body may be of a run of layers, from one to another (`OpticsBody::layer` to a second
+  layer). The scene holds it once in each layer of the run (the same shape, place and depth in the room, the same
+  identity for a pixel's history), so in each layer it stands among that layer's bodies and joins its complexes as any
+  body does (the bridge with the vessel's tube and the vessel in the placed layer, with the rest of the tubing in the
+  tubing layer). Both walks (the pass's `ray_met`, the truth's `exact_ray`) keep which such vessels a ray has met; a
+  complex is traced without a member the ray has met in another layer, and a body alone that it has met is passed
+  by. On the screen it is one body: listed once in the grid's squares and once among the rectangles.
+- *Stage 97* (the bench): which tubings need a layer of their own (those that cross another vessel of the placed
+  layer or another tubing), which may share one (those that do not lie over each other), and the laying of a bridge
+  at each vessel's tube (a stretch of the path toward the eye by the layers' gap).
+- The tubes' scene shows the three kinds: the siphon's tube in each beaker, a bridge from each to the tubing layer,
+  the rest over the top; and an arch that crosses nothing, in the placed layer.
+
 **Stage 114's complexes** (the renderer's session, 2026-11-29): the bodies of one layer that stand in one another, or
 whose screen rectangles overlap, are a complex, traced at once as a group, each seeing the others; four at most. A
 ray meets one complex a layer at most, each layer once (heading away, the layers behind; turned toward the eye, those
@@ -50,9 +81,9 @@ whether two bodies overlap (`overlaps(i, j)`), for this stage to extend.
   cross itself is not laid (Stage 97).
 - Four bodies a complex: a vessel, what stands in it and a tube's end in it fit; this stage raises it if its
   benches need more (the group tracer's per-member state; a ray still shades four bodies at most, RayMet's slots).
-- Open, asked of the user: where a section is cut (taken as the vessel's rim); whether tubings that do not overlap
-  share a layer (taken so: the renderer has six layers); what one tubing complex is (taken as one tube from port to
-  port).
+- Asked of the user and approved (after the tubes' scene on the GPU, with the three listed: "Approved, proceed"): a
+  section is cut at the vessel's rim; tubings that do not overlap on the screen may share a layer, only those that
+  do get one of their own (the renderer has six layers); one tubing complex is one tube from port to port.
 
 ## What is there (a survey, 2026-11-29, on main at 536aa94)
 
@@ -193,7 +224,7 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 | 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); complexes, rectangles and the grid by footprints (done: step 6, on Stage 114); slugs as bands with their own colours (step 4) | Steps 1 to 3, 5 and 6 done |
 | 96.4 | The pass: a body alone made from a path (pieces, the sweep, the balls, slugs' interfaces: done, O9 on four scenes); a section in a complex (`trace_group`: done, O9 on a tube standing in a beaker); the cover test (`beyond_outline` for a path's shape, `tube_beyond`: done, with O16); the build chosen by rectangle (with the GPU, 96.6) | Done but the build's choice |
 | 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
-| 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: 118 ms a frame while it settles, 14 settled (to mend); the build chosen by rectangle; ten tubes | Drawn; the cost open |
+| 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: the scene at the frame's floor, settling and settled; ten tubes | Drawn and timed; ten tubes to do |
 | 96.7 | §20's rows, CHANGELOG, CLAUDE.md, `make gates`, the user's eye and sign-off | |
 
 ## What it gives so far
@@ -270,8 +301,16 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   user ruled (the part in each beaker a member of that beaker's complex, the part between alone on layer 2), an arch
   with the solution, air and a drop, an S in depth; on the CPU the pass's rays the truth's over each (O9). Looked at
   (`build/screenshots/tubing-1-settled.png`): the tube in each beaker inside it, the solution cyan in the bore and
-  the glass clear where it holds air, the drop at the arch's far end, the S. Seen and not yet mended: a thin line
-  across the tube at each rim, where two sections meet (their cut faces); the cost, below.
+  the glass clear where it holds air, the drop at the arch's far end, the S.
+- **Its cost on the GPU**: 6.9 ms a frame while it settles and settled, every history started again likewise (the
+  frame's floor; three runs), whole or a part at a time; the cost play on the same build 7.6 ms settled, 13 with
+  every history started again (the changed pass costs ordinary scenes nothing). The first run after the pass changed
+  showed 118 ms a frame for half a minute: the GPU compiling the complexes' build of the tracing passes for the first
+  time, not the tubes (a renderer change's first launch: Stage 114's three minutes).
+- **The line across the tube at each beaker's rim is the beaker's lip**, not the cut between two sections: on the
+  rows of the cut the pass's settled pixels and the truth's own rays agree (0.42 of the room's white against 0.42,
+  where the tube over and under it shows 0.60), with a second band five rows under it: the beaker's rim seen through
+  the tube, which the section happens to be cut beside. The sections join with nothing to see.
 - **Pictures by the truth's tracer alone** (`chem_tool study bent`, to `build/screenshots/bent_*.png`: rays straight
   in from the eye onto a ruled wall 4 cm behind, no scene and no pass): a straight tube of a blue solution, a
   quarter turn in the screen's plane, an S in depth, an arch half full (the solution up one leg and round the first
@@ -304,14 +343,6 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 - The pass's cost with ten tubes.
 
 ## Open (as the design stands)
-
-- **The pass's cost with tubes** (the tubes' scene on the GPU, seven bodies of which five are tubes' sections): 118 ms
-  a frame while it settles (the worst 140), 14 ms settled; the same screen before the scene opens, 6 ms. To find:
-  what of it is the pieces' loops (64 pieces, a ball each, at every meeting), the slugs' (`path_along` over the pieces
-  at every place asked), the groups' build over every rectangle near a complex; then the build chosen by rectangle.
-- **A line at a rim where two sections meet**: each section is cut flat across and closed (a ring of glass and a
-  disc), so a ray across the cut meets two faces with a gap of nothing between two layers. To try: sections open at
-  a cut (no faces there), the ray in the core going on as it is.
 
 - A ray within a bore's length of an interface: one chord, one slug's colour, in the pass.
 - A droplet riding in a gas and a bubble in a liquid are not drawn.

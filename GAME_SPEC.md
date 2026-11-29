@@ -2478,6 +2478,28 @@ what it holds lies along it.
   layer. A section is that stretch of the path cut flat across (as a tube's own end: a ring of glass and a disc
   across the bore), its pieces at their places along the whole path: what lies in the tube is given along the path,
   whichever section shows it. A path's own depth (away from the eye) is each piece's, about its body's.
+- **Tubing layers** (the user, 2026-11-29: "if a tubing does not cross any other vessel in the layer and no other
+  tubing, it may reside within the default placed layer, as an optimization ... tubes which connect a vessel to a
+  tubing layer ... go across layers and should be handled carefully. They go across in z space, and should be
+  considered as elements of both layers. Once the bridging tube reaches the tubing layer - the rest of the tubes are
+  just of that layer and may go in front of vessels of the placed layer"; of the bridge: "when a ray checks the front
+  layer it might reach that tube, and the same is true for the back layer. The only difference is that if a ray
+  reached it once in one layer, it cannot reach it again in another layer, it's the same vessel"; "the bridge should
+  count as a member of all layers it goes through").
+  - **Where a tubing lies.** One that crosses no other vessel of the placed layer and no other tubing lies in the
+    placed layer itself, with what it joins: no layer of its own, no bridge. Otherwise it has a tubing layer, nearer
+    the eye than the placed layer; tubings that do not lie over each other on the screen may share one, and one that
+    lies over another has its own.
+  - **Three kinds of section**, where a tubing has a layer of its own. *The vessel's tube*: the stretch connected to
+    a vessel, wholly in that vessel's layer and of its complex (cut at the vessel's rim). *The bridge*: the stretch
+    from the vessel's tube to the tubing layer, which goes across in depth, toward the eye, from the one layer's
+    plane to the other's. *The rest*: every stretch from one bridge to the next, wholly in the tubing layer; it may
+    pass in front of the placed layer's vessels.
+  - **A bridge is a member of every layer it goes through** (the vessel's, the tubing's, any between): a ray that
+    comes to any of those layers may meet it there, with that layer's complex where it lies over one. It is one
+    vessel: a ray that has met it in one layer does not meet it again in another.
+  - Laid by the bench (Stage 97: which tubings need a layer, which may share one, where each bridge goes); drawn and
+    traced here.
 - **A pixel's history** (`O12`): a tube's shape tag takes its path, bore and wall, never its slugs; its content tag
   its interfaces and which slugs are liquid. Where an interface has moved, the rows that stand again are those of
   the stretch of the path between where it was and where it is, the tube's width about it: a front rising in an
