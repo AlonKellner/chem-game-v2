@@ -1279,14 +1279,58 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// bends, and every grating; with the table, so the scene's revision covers them
 	scene.rectangles.clear();
 	scene.rectangle_bodies.clear();
+	scene.rectangle_groups.clear();
+	// (Stage 114) where a complex of more than one body may be reached: the box of its bodies' rectangles, grown by half
+	// its width either way (as far as a ray bent by a body in front of it may come from)
+	std::vector<std::array<float, 4>> reach;
+	{
+		std::map<int, std::array<float, 4>> boxes;
+		for (int b = 0; b < count; ++b) {
+			const double v = lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + WITHIN_LIE];
+			if (!(v > 0.5)) {
+				continue;
+			}
+			const int first = static_cast<int>(v - 1.0 + 0.5) % 1024;
+			for (const int k : { first, b }) {
+				const float *rect = &t[static_cast<size_t>(HEADER_VECS + k * BODY_VECS + RECT) * 4];
+				auto found = boxes.find(first);
+				if (found == boxes.end()) {
+					boxes[first] = { rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3] };
+				} else {
+					found->second = { std::min(found->second[0], rect[0]), std::min(found->second[1], rect[1]), std::max(found->second[2], rect[0] + rect[2]), std::max(found->second[3], rect[1] + rect[3]) };
+				}
+			}
+		}
+		for (const auto &[first, box] : boxes) {
+			(void)first;
+			const float grow = 0.5f * (box[2] - box[0]) + 2.0f;
+			reach.push_back({ box[0] - grow, box[1] - grow, box[2] + grow, box[3] + grow });
+		}
+	}
+	std::vector<float> plain;
+	std::vector<int> plain_bodies;
 	for (int b = 0; b < count; ++b) {
 		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4], *refract = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4];
 		const float *form = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4];
 		if (form[0] > 5.5f || (refract[3] > 0.5f && (form[0] < 0.5f || form[0] > 1.5f))) {
-			scene.rectangles.insert(scene.rectangles.end(), { std::floor(rect[0] - 2.0f), std::floor(rect[1] - 2.0f), std::ceil(rect[0] + rect[2] + 2.0f), std::ceil(rect[1] + rect[3] + 2.0f) });
-			scene.rectangle_bodies.push_back(b);
+			const std::array<float, 4> r{ std::floor(rect[0] - 2.0f), std::floor(rect[1] - 2.0f), std::ceil(rect[0] + rect[2] + 2.0f), std::ceil(rect[1] + rect[3] + 2.0f) };
+			bool near = false;
+			for (const std::array<float, 4> &g : reach) {
+				near = near || (r[0] < g[2] && g[0] < r[2] && r[1] < g[3] && g[1] < r[3]);
+			}
+			if (near) {
+				scene.rectangles.insert(scene.rectangles.end(), r.begin(), r.end());
+				scene.rectangle_bodies.push_back(b);
+				scene.rectangle_groups.push_back(1);
+			} else {
+				plain.insert(plain.end(), r.begin(), r.end());
+				plain_bodies.push_back(b);
+			}
 		}
 	}
+	scene.rectangles.insert(scene.rectangles.end(), plain.begin(), plain.end());
+	scene.rectangle_bodies.insert(scene.rectangle_bodies.end(), plain_bodies.begin(), plain_bodies.end());
+	scene.rectangle_groups.resize(scene.rectangle_bodies.size(), 0);
 	// (Stage 78) a body whose liquid is a metal: a mirror, whose rays may come to any other body in the room
 	const auto mirror = [&](int b) {
 		const size_t set = static_cast<size_t>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + SET) * 4]);

@@ -264,6 +264,9 @@ typedef struct cg_optics {
 	 * live compiles the passes that trace twice, with OPTICS_GROUPS defined and without, and runs the first only
 	 * while this is 1 (a group's tracer costs every pixel its registers) */
 	int32_t groups;
+	/* Stage 114: for each rectangle of `rectangles`, 1 where its rays may reach such a group (those come first): only there
+	 * need the passes compiled with OPTICS_GROUPS run */
+	const int32_t *rectangle_groups;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames

@@ -63,7 +63,7 @@ inline constexpr uint64_t MAGIC = 0x3265637332656863ull; // "chem2sce2" (Stage 6
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 472, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 496, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -92,6 +92,7 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.wall_beyond);
 	put(out, s.rectangles);
 	put(out, s.rectangle_bodies);
+	put(out, s.rectangle_groups); // (Stage 114)
 	put(out, static_cast<uint64_t>(s.vessels.size()));
 	for (const lab::glass::Vessel *v : s.vessels) {
 		const std::string kind = v != nullptr ? v->kind : std::string();
@@ -108,6 +109,7 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.images_key);
 	put(out, s.image_weights);
 	put(out, s.relay_pool);
+	put(out, s.groups); // (Stage 114)
 	return out;
 }
 
@@ -138,6 +140,7 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.wall_beyond);
 	r.get(s.rectangles);
 	r.get(s.rectangle_bodies);
+	r.get(s.rectangle_groups); // (Stage 114)
 	uint64_t vessels = 0;
 	r.get(vessels);
 	s.vessels.clear();
@@ -162,6 +165,7 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.images_key);
 	r.get(s.image_weights);
 	r.get(s.relay_pool);
+	r.get(s.groups); // (Stage 114)
 	return r.ok && r.at == in.size();
 }
 

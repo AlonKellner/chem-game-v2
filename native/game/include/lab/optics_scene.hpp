@@ -197,6 +197,9 @@ struct OpticsScene {
 	// beams out by them, one rectangle after another (Stage 33).
 	std::vector<float> rectangles;
 	std::vector<int> rectangle_bodies; // which body each rectangle is
+	// (Stage 114) whether a rectangle's rays may reach a complex of more than one body (the passes there run compiled with
+	// OPTICS_GROUPS; such rectangles come first, so that a pixel in two is stepped by the first: Stage 33)
+	std::vector<int32_t> rectangle_groups;
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
 	std::vector<const glass::Vessel *> vessels;

@@ -102,6 +102,7 @@ private:
 	double last_frame_s_ = -1.0; // (Stage 90) when the last frame ran, for its seconds
 	float room_level_ = 1.0f;
 	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
+	std::vector<int32_t> rectangle_groups_; // (Stage 114) each rectangle's: whether its passes run with OPTICS_GROUPS
 	godot::RID state_[4];
 	godot::RID shown_;
 	godot::Ref<godot::Texture2DRD> shown_texture_;

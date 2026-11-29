@@ -487,6 +487,10 @@ void OpticsCompute::upload(const cg_optics &optics) {
 	groups_ = optics.groups != 0; // (Stage 114)
 	// where the passes over the pixels read by their own rays run
 	rectangles_.assign(optics.rectangles, optics.rectangles + (optics.rectangles != nullptr && optics.rectangle_count > 0 ? 4 * optics.rectangle_count : 0));
+	rectangle_groups_.assign(static_cast<size_t>(optics.rectangle_count > 0 ? optics.rectangle_count : 0), 0);
+	if (optics.rectangle_groups != nullptr) {
+		rectangle_groups_.assign(optics.rectangle_groups, optics.rectangle_groups + optics.rectangle_count);
+	}
 	if (!corners_.is_valid()) {
 		// the lattice of pixel corners (Stage 33), over the whole screen: nothing traced at first
 		const uint32_t bytes = 1921u * 1081u * 4u * 16u;
@@ -645,9 +649,10 @@ void OpticsCompute::run(double budget, bool again) {
 		const int32_t right = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
 		if (right > left && bottom > top) {
 			rd_->compute_list_add_barrier(list);
-			pass_over(groups_ ? CORNERS_GROUPS : CORNERS, left, top, right + 1, bottom + 1);
+			const bool grouped = groups_ && i / 4 < rectangle_groups_.size() && rectangle_groups_[i / 4] != 0; // (Stage 114)
+			pass_over(grouped ? CORNERS_GROUPS : CORNERS, left, top, right + 1, bottom + 1);
 			rd_->compute_list_add_barrier(list);
-			pass_over(groups_ ? BEAMS_GROUPS : BEAMS, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1);
+			pass_over(grouped ? BEAMS_GROUPS : BEAMS, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1);
 		}
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels
