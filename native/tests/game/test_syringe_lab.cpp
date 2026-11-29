@@ -4,10 +4,12 @@
 #include "lab/glassware.hpp"
 #include "lab/instruments.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <memory>
@@ -469,4 +471,77 @@ TEST_CASE("syringe lab: a syringe stood in a beaker of copper sulfate solution d
 	ok(*l, R"({"do":"wait","seconds":15})");
 	CHECK(item(*l, "s").liquid_ml < 0.5); // given back
 	CHECK(dissolved("beaker") / water("beaker") == doctest::Approx(strength).epsilon(2e-3));
+}
+
+// (The user's playtest of Stage 94, 2026-11-29: "an uncapped syringe is placed as stand-in in the charles scene, the
+// target vessel become smaller, and a strange diagonal line is drawn near it and the syringe"; moved to the other
+// bath, the first stayed small. The first conduit makes gravity's reservoir, each end of a crossing gets an edge to
+// it, and the view took any vessel with an edge to a reservoir that is not the room's or a burner's for a condenser:
+// drawn 44 by 120 with its outlet, a slanted bar.)
+TEST_CASE("syringe ui: an uncapped syringe stood in one bath of charles and then in the other, at a person's pace: every vessel is drawn at its own size all along, none as a condenser, the syringe in the bath it stands in (Stage 94)") {
+	std::string why;
+	auto ui = lab::Ui::open(bench_file("data/benches/charles.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	const auto does = [&](const char *c) {
+		std::string refused;
+		REQUIRE_MESSAGE(ui->lab().command(c, refused), c << ": " << refused);
+	};
+	const auto frames = [&](int n) {
+		for (int k = 0; k < n; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	// the sizes of the bodies that bend, as the screen composes them (the head's upright rectangles), sorted; and how
+	// many stand in another
+	struct Drawn {
+		std::vector<std::pair<double, double>> sizes;
+		int within = 0;
+	};
+	const auto drawn = [&]() {
+		Drawn d;
+		const lab::OpticsScene &s = ui->optics();
+		for (size_t b = 0; b < s.lies.size() / 40; ++b) {
+			const double *lie = &s.lies[b * 40];
+			if (lie[10] > 0.0 && lie[11] > 0.0) {
+				d.sizes.emplace_back(lie[10], lie[11]);
+				d.within += lie[39] > 0.5 ? 1 : 0;
+			}
+		}
+		std::sort(d.sizes.begin(), d.sizes.end());
+		return d;
+	};
+	const auto same = [&](const Drawn &now, const Drawn &then) {
+		REQUIRE(now.sizes.size() == then.sizes.size());
+		for (size_t k = 0; k < now.sizes.size(); ++k) {
+			CHECK(now.sizes[k].first == doctest::Approx(then.sizes[k].first).epsilon(1e-6));
+			CHECK(now.sizes[k].second == doctest::Approx(then.sizes[k].second).epsilon(1e-6));
+		}
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			CHECK_MESSAGE(!v.condenser, v.id);
+		}
+	};
+	frames(30);
+	const Drawn first = drawn();
+	REQUIRE(first.sizes.size() == 3); // the syringe and the two beakers
+	CHECK(first.within == 0);
+	does(R"({"do":"cap","item":"s","to":1})");
+	frames(30);
+	same(drawn(), first);
+	does(R"({"do":"stand","item":"s","in":"cold"})");
+	frames(120); // (two seconds: water comes up its nozzle, a crossing, gravity's reservoir made)
+	double came_up = 0.0;
+	for (const lab::ItemView &v : ui->lab().view().items) {
+		came_up = v.id == "s" ? v.liquid_ml : came_up;
+	}
+	CHECK(came_up > 0.5); // (so the conduit ran: what made the reservoir)
+	same(drawn(), first);
+	CHECK(drawn().within == 1);
+	does(R"({"do":"stand","item":"s","in":"hot"})");
+	frames(120);
+	same(drawn(), first);
+	CHECK(drawn().within == 1);
+	does(R"({"do":"place","item":"s","at":[6,6]})");
+	frames(60);
+	same(drawn(), first);
+	CHECK(drawn().within == 0);
 }

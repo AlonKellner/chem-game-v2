@@ -4138,9 +4138,12 @@ struct Lab::Impl {
 				}
 			}
 			// a vessel with a coolant is a condenser: one of its edges goes to a reservoir that is neither the room nor a burner
+			// (nor gravity's, Stage 94: the first conduit makes it, and a syringe stood uncapped in a beaker made condensers
+			// of both on the screen: the user's playtest, 2026-11-29)
+			const CellId gravity = m.world().gravity_cell();
 			for (const Edge &e : m.world().edges()) {
 				const CellId other = e.a == item.cell ? e.b : e.b == item.cell ? e.a : CellId{};
-				if (other.index >= 0 && e.open && m.world().meta(other).reservoir && !(other == m.room) && !(other == m.mains)) {
+				if (other.index >= 0 && e.open && m.world().meta(other).reservoir && !(other == m.room) && !(other == m.mains) && !(other == gravity)) {
 					bool burner = false;
 					for (const Item &b : m.items) {
 						burner = burner || (b.kind == Kind::Burner && b.cell == other);
