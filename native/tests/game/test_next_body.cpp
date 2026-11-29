@@ -1,0 +1,416 @@
+// A ray's next body (GAME_SPEC §12.3, Stage 83): a body's own depth, a body standing in another traced inside it as
+// one group (where the ray is, the innermost body it is in), and a ray leaving a group going on to the nearest group of
+// its layer. A test tube of copper sulfate solution standing in a beaker of water, held to the closed form (O29) and
+// the pass's tracer to the truth's (O9, O15, O16); two cylinders crossing at different depths.
+#include "chem/builtin_ids.hpp"
+#include "chem/optics.hpp"
+#include "lab/colour.hpp"
+#include "lab/contents.hpp"
+#include "lab/glassware.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/ui.hpp"
+
+#include "part.hpp"
+#include "sparse.hpp"
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+using lab::ItemView;
+using lab::OpticsBody;
+using lab::OpticsScene;
+using lab::SubstanceView;
+
+namespace {
+
+constexpr float X = 300, Y = 200, W = 90; // the beaker's rectangle: its left, its top, its width
+
+lab::OpticsRoom room() {
+	lab::OpticsRoom r;
+	r.w = r.h = 1000;
+	r.bench = 0.7305;
+	r.elsewhere = 0.02;
+	for (int c = 0; c < 12; ++c) { // a grid, as the game draws on its wall
+		r.shapes.push_back(lab::OpticsShape{ 40.0f + 60.0f * static_cast<float>(c), 0.0f, 1.0f, 1000.0f, 0.55 });
+		r.shapes.push_back(lab::OpticsShape{ 0.0f, 30.0f + 60.0f * static_cast<float>(c), 1000.0f, 1.0f, 0.55 });
+	}
+	return r;
+}
+
+SubstanceView substance(const char *species, char phase, double mol, double g, double ml, bool wall = false) {
+	SubstanceView s;
+	s.species = species;
+	s.phase = phase;
+	s.mol = mol;
+	s.g = g;
+	s.ml = ml;
+	s.wall = wall;
+	return s;
+}
+
+const lab::glass::Vessel &beaker_glass() {
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
+	REQUIRE(g != nullptr);
+	return *g;
+}
+
+const lab::glass::Vessel &tube_glass() {
+	const lab::glass::Vessel *g = lab::glass::find("test_tube", 18);
+	REQUIRE(g != nullptr);
+	return *g;
+}
+
+// a 250 mL beaker of water
+ItemView beaker(double ml) {
+	const lab::glass::Vessel &g = beaker_glass();
+	ItemView it;
+	it.id = "beaker";
+	it.kind = "vessel";
+	it.glassware = "beaker";
+	it.nominal_ml = 250;
+	it.volume_ml = g.capacity();
+	it.celsius = 20.0;
+	it.liquid_ml = ml;
+	it.condensed_ml = ml;
+	it.contents = { substance("water", 'l', ml / 18.015, ml, ml), substance("glass", 's', 0.83, 50.0, 0.0, true) };
+	it.wall_mm = 10.0 * g.wall;
+	it.floor_mm = 10.0 * g.floor;
+	return it;
+}
+
+// an 18 mL test tube (ISO 4142) of copper sulfate solution, `molar` mol/L
+ItemView tube(double ml, double molar) {
+	const lab::glass::Vessel &g = tube_glass();
+	ItemView it;
+	it.id = "tube";
+	it.kind = "vessel";
+	it.glassware = "test_tube";
+	it.nominal_ml = 18;
+	it.volume_ml = g.capacity();
+	it.celsius = 20.0;
+	it.liquid_ml = ml;
+	it.condensed_ml = ml;
+	it.contents = { substance("water", 'l', ml / 18.015, ml, ml), substance("copper_sulfate_aq", 'a', molar * ml / 1000.0, molar * ml / 1000.0 * 159.6, 0.0),
+		substance("glass", 's', 0.4, 25.0, 0.0, true) };
+	it.wall_mm = 10.0 * g.wall;
+	it.floor_mm = 10.0 * g.floor;
+	return it;
+}
+
+// the scale every body is drawn at: the beaker's (cm a pixel)
+double cm_per_px() {
+	return 2.0 * beaker_glass().widest() / W;
+}
+
+float beaker_h() {
+	return static_cast<float>(beaker_glass().height / cm_per_px());
+}
+
+// the beaker on the bench, and the tube standing on its inside floor, its axis `off` pixels from the beaker's
+std::vector<OpticsBody> bath(const ItemView &b, const ItemView &t, float off = 0.0f, int layer = 0) {
+	const lab::glass::Vessel &tg = tube_glass();
+	const float tw = static_cast<float>(2.0 * tg.widest() / cm_per_px()), th = static_cast<float>(tg.height / cm_per_px());
+	const float floor_px = static_cast<float>(beaker_glass().floor / cm_per_px());
+	OpticsBody outer{ &b, X, Y, W, beaker_h() };
+	OpticsBody inner{ &t, X + W / 2 + off - tw / 2, Y + beaker_h() - floor_px - th, tw, th };
+	inner.within = 0;
+	inner.layer = layer; // (on the beaker's layer whatever it is given)
+	return { outer, inner };
+}
+
+} // namespace
+
+TEST_CASE("next body: a body standing in another is on its layer at its depth, its index in the shapes' head (Stage 83)") {
+	const ItemView b = beaker(150.0), t = tube(10.0, 0.1);
+	std::vector<OpticsBody> bodies = bath(b, t, 0.0f, 1);
+	bodies[0].depth = 12.0f;
+	OpticsScene scene;
+	lab::optics_compose(scene, room(), bodies);
+	REQUIRE(lab::check_O1(scene) == "");
+	using namespace lab::optics_layout;
+	REQUIRE(scene.table[0] == 2.0f);
+	for (int k = 0; k < 2; ++k) {
+		CAPTURE(k);
+		CHECK(scene.table[static_cast<size_t>(HEADER_VECS + k * BODY_VECS + REFRACT) * 4 + 1] == 0.0f); // the beaker's layer
+		CHECK(scene.shapes_exact[static_cast<size_t>(k * SHAPE_BLOCK * 4 + DEPTH_LIE)] == 12.0);
+	}
+	CHECK(scene.shapes_exact[static_cast<size_t>(0 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == -1.0); // (one stands in it)
+	CHECK(scene.shapes_exact[static_cast<size_t>(1 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0); // (the beaker, and one more)
+	// standing in nothing that is given, it stands in nothing
+	bodies[1].within = 5;
+	lab::optics_compose(scene, room(), bodies);
+	CHECK(scene.shapes_exact[static_cast<size_t>(0 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 0.0);
+	CHECK(scene.shapes_exact[static_cast<size_t>(1 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 0.0);
+}
+
+namespace {
+
+// Fresnel's transmittance at normal incidence, from n1 to n2
+double through(double n1, double n2) {
+	const double r = (n1 - n2) / (n1 + n2);
+	return 1.0 - r * r;
+}
+
+// a row of a set of the scene's spectra, at a wavelength
+double row_of(const OpticsScene &scene, int body, int row, int nm) {
+	using namespace lab::optics_layout;
+	const size_t set = static_cast<size_t>(scene.table[static_cast<size_t>(HEADER_VECS + body * BODY_VECS + SET) * 4]);
+	return scene.rows[(set * ROWS_PER_SET + static_cast<size_t>(row)) * ROW + static_cast<size_t>(nm - 380)];
+}
+
+// the screen's row of a height over the beaker's base (cm)
+double row_at_cm(double y_cm) {
+	return Y + beaker_h() - y_cm / cm_per_px();
+}
+
+} // namespace
+
+TEST_CASE("O29: straight through a test tube standing at a beaker's axis, each surface passes by the media on its two sides and each liquid takes its own chord (Stage 83)") {
+	const ItemView b = beaker(150.0), t = tube(10.0, 0.1);
+	OpticsScene scene;
+	lab::optics_compose(scene, room(), bath(b, t));
+	REQUIRE(lab::check_O1(scene) == "");
+	using namespace lab::optics_layout;
+	const lab::glass::Vessel &bg = beaker_glass(), &tg = tube_glass();
+	const double y_b = 2.5, y_t = y_b - bg.floor; // (cm up the beaker, and up the tube standing on its inside floor)
+	REQUIRE(y_t > 0.5 * tg.diameter); // (above the tube's round floor: its wall upright)
+	REQUIRE(y_b < lab::contents::lying(bg, 0.0, 150.0, 0.0, 0.0, 1).liquid_level);
+	const double x = X + W / 2, y = row_at_cm(y_b);
+	for (const int nm : { 420, 550, 680 }) {
+		CAPTURE(nm);
+		const double n_glass = row_of(scene, 0, WALL_INDEX_ROW, nm), n_water = row_of(scene, 0, LIQUID_INDEX_ROW, nm);
+		const double n_tube = row_of(scene, 1, WALL_INDEX_ROW, nm), n_solution = row_of(scene, 1, LIQUID_INDEX_ROW, nm);
+		const double alpha_b = row_of(scene, 0, WALL_ROW, nm), alpha_t = row_of(scene, 1, WALL_ROW, nm);
+		// the beaker's four surfaces: air and glass, glass and water, and back; the tube's: water and glass, glass and
+		// its solution, and back; each glass's two walls
+		const double beaker_pass = through(1.0, n_glass) * through(n_glass, n_water) * through(n_water, n_glass) * through(n_glass, 1.0) * std::exp(-alpha_b * 2.0 * (bg.radius_outside(y_b) - bg.radius_inside(y_b)));
+		const double tube_pass = through(n_water, n_tube) * through(n_tube, n_solution) * through(n_solution, n_tube) * through(n_tube, n_water) * std::exp(-alpha_t * 2.0 * (tg.radius_outside(y_t) - tg.radius_inside(y_t)));
+		const double beaker_chord = 2.0 * (bg.radius_inside(y_b) - tg.radius_outside(y_t)), tube_chord = 2.0 * tg.radius_inside(y_t);
+		for (const bool truth : { true, false }) {
+			CAPTURE(truth);
+			const lab::OpticsRay r = truth ? lab::optics_exact_ray(scene, x, y, nm) : lab::optics_ray(scene, x, y, nm);
+			REQUIRE(r.bent == 2);
+			CHECK(r.body[0] == 0);
+			CHECK(r.body[1] == 1);
+			CHECK(r.pass[0] == doctest::Approx(beaker_pass).epsilon(1e-6));
+			CHECK(r.pass[1] == doctest::Approx(tube_pass).epsilon(1e-6));
+			CHECK(r.chord[0] == doctest::Approx(beaker_chord).epsilon(1e-7));
+			CHECK(r.chord[1] == doctest::Approx(tube_chord).epsilon(1e-7));
+			CHECK(r.lands);
+			// straight through (a body's rectangle is the scene's in single precision: the tube's axis stands within a
+			// float's rounding of the beaker's, and its scale with it)
+			CHECK(std::fabs(r.x - x) < 1e-4);
+		}
+		// it fires on the tube traced with air around it: standing in nothing, on the layer nearer the eye (Stage 71)
+		std::vector<OpticsBody> apart = bath(b, t);
+		apart[1].within = -1;
+		apart[1].layer = 1;
+		OpticsScene before;
+		lab::optics_compose(before, room(), apart);
+		const lab::OpticsRay a = lab::optics_exact_ray(before, x, y, nm);
+		REQUIRE(a.bent == 2);
+		CHECK(std::fabs(a.pass[0] - tube_pass) > 1e-3); // (its glass from air turns away more than from water)
+		CHECK(std::fabs(a.chord[1] - beaker_chord) > 1e-3); // (the beaker's water counted where the tube stands)
+	}
+}
+
+
+namespace {
+
+// the rows the bath reaches: the tube's top (above the beaker's rim) to the beaker's foot
+int bath_top() {
+	const float th = static_cast<float>(tube_glass().height / cm_per_px()), floor_px = static_cast<float>(beaker_glass().floor / cm_per_px());
+	return static_cast<int>(Y + beaker_h() - floor_px - th) - 2;
+}
+
+int bath_foot() {
+	return static_cast<int>(Y + beaker_h()) + 2;
+}
+
+// two test tubes crossing at different depths on the bench: one standing (copper sulfate), one lying across it behind
+// it (`depth` pixels further from the eye), turned a quarter about its middle
+std::vector<OpticsBody> crossing(const ItemView &up, const ItemView &lying, float depth) {
+	const lab::glass::Vessel &tg = tube_glass();
+	const float tw = static_cast<float>(2.0 * tg.widest() / cm_per_px()), th = static_cast<float>(tg.height / cm_per_px());
+	const float cx = 600.0f, cy = 300.0f;
+	OpticsBody a{ &up, cx - tw / 2, cy - th / 2, tw, th };
+	OpticsBody b{ &lying, cx - tw / 2, cy - th / 2, tw, th };
+	b.angle = static_cast<float>(0.5 * 3.14159265358979);
+	b.pivot_x = cx;
+	b.pivot_y = cy;
+	b.depth = depth;
+	return { a, b };
+}
+
+double eye(const double a[3], const double b[3]) {
+	const auto seen = [](const double c[3]) {
+		return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	return lab::eye_difference(seen(a), seen(b));
+}
+
+} // namespace
+
+TEST_CASE("O9: through a test tube standing in a beaker of water, seen through the beaker, in its water, over it and above the rim, the pass's rays are the truth's (Stage 83)") {
+	const ItemView b = beaker(150.0), t = tube(10.0, 0.1);
+	OpticsScene scene;
+	lab::optics_compose(scene, room(), bath(b, t));
+	REQUIRE(lab::check_O1(scene) == "");
+	CHECK(lab::check_O9(scene, static_cast<int>(X) - 2, bath_top(), static_cast<int>(X + W) + 2, bath_foot(), 2 * sparse()) == "");
+	// and with the tube off the beaker's axis, as the lab stands a first one (Stage 71: a little left of its middle)
+	OpticsScene off;
+	lab::optics_compose(off, room(), bath(b, t, -0.22f * W));
+	CHECK(lab::check_O9(off, static_cast<int>(X) - 2, bath_top(), static_cast<int>(X + W) + 2, bath_foot(), 3 * sparse()) == "");
+}
+
+TEST_CASE("O15: through a test tube standing in a beaker of water, the pass's rays in single precision are its rays in double (Stage 83)") {
+	const ItemView b = beaker(150.0), t = tube(10.0, 0.1);
+	OpticsScene scene;
+	lab::optics_compose(scene, room(), bath(b, t, -0.22f * W));
+	CHECK(lab::check_O15(scene) == "");
+}
+
+TEST_CASE("O9: two test tubes crossing at different depths, the pass's rays are the truth's, behind and in front (Stage 83)") {
+	const ItemView up = tube(10.0, 0.1), lying = tube(0.0, 0.0);
+	for (const float depth : { 30.0f, -30.0f }) {
+		CAPTURE(depth);
+		OpticsScene scene;
+		lab::optics_compose(scene, room(), crossing(up, lying, depth));
+		REQUIRE(lab::check_O1(scene) == "");
+		const lab::glass::Vessel &tg = tube_glass();
+		const int half = static_cast<int>(0.5 * tg.height / cm_per_px()) + 2;
+		// across where they cross, and along each
+		CHECK(lab::check_O9(scene, 600 - half, 300 - 14, 600 + half, 300 + 14, 2 * sparse()) == "");
+		CHECK(lab::check_O9(scene, 600 - 14, 300 - half, 600 + 14, 300 + half, 2 * sparse()) == "");
+		CHECK(lab::check_O15(scene) == "");
+		// the one behind is seen through the one in front where they cross: a ray straight in at the crossing meets both
+		const lab::OpticsRay r = lab::optics_ray(scene, 600.5, 300.5, 550.0);
+		CHECK(r.bent == 2);
+		CHECK(r.body[0] == (depth > 0.0f ? 0 : 1));
+	}
+}
+
+// ctest: parts 2
+TEST_CASE("O16: a test tube standing in a beaker of water settles in single precision on what it settles on in double, and on what its rays bring (Stage 83)") {
+	const ItemView b = beaker(150.0), t = tube(10.0, 0.1);
+	OpticsScene scene;
+	lab::optics_compose(scene, room(), bath(b, t, -0.22f * W));
+	const int x0 = static_cast<int>(X) - 2, y0 = bath_top(), x1 = static_cast<int>(X + W) + 2, y1 = bath_foot(), step = 2 * sparse();
+	const int w = (x1 - x0) / step, h = (y1 - y0) / step;
+	lab::OpticsFrames exact(x0, y0, w, h, 16.0, step), single(x0, y0, w, h, 16.0, step, true);
+	int frames = 0;
+	for (; frames < 600 && (frames < 8 || exact.asked() > 0.0 || single.asked() > 0.0); ++frames) {
+		exact.frame(scene);
+		single.frame(scene);
+	}
+	double stats[4] = {};
+	CHECK(lab::check_O16(exact, single, scene, x0, y0, x0 + w * step, y0 + h * step, step, stats) == "");
+	MESSAGE(stats[0] << " pixels of bodies, " << stats[1] << " visibly apart in single precision after " << frames << " frames, the worst " << stats[2]);
+	// what is shown is the truth's: its own rays, 8 by 8 over each pixel (some pixels, by part)
+	double worst = 0.0, sum = 0.0;
+	int compared = 0, visible = 0;
+	size_t counted = 0;
+	for (int row = 0; row < h; row += 3) {
+		for (int col = 0; col < w; col += 3) {
+			const int x = x0 + col * step, y = y0 + row * step;
+			if (lab::optics_cover(scene, x, y) <= 0.0 || !part().mine(counted++)) {
+				continue;
+			}
+			double shown[3], truth[3];
+			exact.colour(scene, x, y, shown);
+			lab::optics_area_truth(scene, x, y, 8, truth);
+			const double e = eye(shown, truth);
+			visible += e > lab::EYE_VISIBLE ? 1 : 0;
+			worst = std::max(worst, e);
+			sum += e;
+			++compared;
+		}
+	}
+	CHECK(compared > 50 / sparse() / part().count);
+	CHECK(visible * 50 <= compared); // (a rim's chaotic rays: one in fifty at most)
+	CHECK(sum / compared < 1.5);
+	MESSAGE(compared << " pixels of a tube in a beaker against 64 rays each: " << visible << " visibly off, the worst " << worst << ", the mean " << sum / compared);
+}
+
+namespace {
+
+std::string read(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+} // namespace
+
+// ctest: parts 3
+TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in it, on the screen, shows what the truth's rays bring through the bath and the tubes in it (Stage 83)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/freezing_point.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	for (const char *tube : { "water", "solution" }) {
+		REQUIRE_MESSAGE(ui->lab().command(std::string(R"({"do": "stand", "item": ")") + tube + R"(", "in": "bath"})", why), why);
+	}
+	ui->frame(1.0 / 60.0);
+	const OpticsScene &scene = ui->optics();
+	const int bath = lab::optics_body(scene, "bath"), water = lab::optics_body(scene, "water"), solution = lab::optics_body(scene, "solution");
+	REQUIRE(bath >= 0);
+	using namespace lab::optics_layout;
+	CHECK(scene.shapes_exact[static_cast<size_t>(water * SHAPE_BLOCK * 4 + WITHIN_LIE)] == bath + 1.0);
+	CHECK(scene.shapes_exact[static_cast<size_t>(solution * SHAPE_BLOCK * 4 + WITHIN_LIE)] == bath + 1.0);
+	// the bath's rectangle, and the tubes' above it
+	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + bath * BODY_VECS + RECT) * 4];
+	const float *tube = &scene.table[static_cast<size_t>(HEADER_VECS + water * BODY_VECS + RECT) * 4];
+	const int x0 = static_cast<int>(rect[0]) - 2, x1 = static_cast<int>(rect[0] + rect[2]) + 2, y0 = static_cast<int>(tube[1]) - 2, y1 = static_cast<int>(rect[1] + rect[3]) + 2;
+	// a ray straight in through a tube where it stands in the bath's ice water meets the bath, then the tube (in both
+	// tracers); lower down, the crushed ice is the bath's sediment, which ends a ray before it reaches the tube
+	const double tx = tube[0] + 0.5 * tube[2], ty = rect[1] + 0.12 * rect[3];
+	for (const bool truth : { true, false }) {
+		const lab::OpticsRay r = truth ? lab::optics_exact_ray(scene, tx, ty, 550.0) : lab::optics_ray(scene, tx, ty, 550.0);
+		CAPTURE(truth);
+		REQUIRE(r.bent >= 2);
+		CHECK(r.body[0] == bath);
+		CHECK(r.body[1] == water);
+	}
+	CHECK(lab::check_O9(scene, x0, y0, x1, y1, 4 * sparse()) == "");
+	const int step = 2 * sparse(), w = (x1 - x0) / step, h = (y1 - y0) / step;
+	lab::OpticsFrames exact(x0, y0, w, h, 16.0, step);
+	for (int f = 0; f < 600 && (f < 8 || exact.asked() > 0.0); ++f) {
+		exact.frame(scene);
+	}
+	double worst = 0.0, sum = 0.0;
+	int compared = 0, visible = 0;
+	size_t counted = 0;
+	for (int row = 0; row < h; row += 3) {
+		for (int col = 0; col < w; col += 3) {
+			const int x = x0 + col * step, y = y0 + row * step;
+			if (lab::optics_cover(scene, x, y) <= 0.0 || !part().mine(counted++)) {
+				continue;
+			}
+			double shown[3], truth[3];
+			exact.colour(scene, x, y, shown);
+			lab::optics_area_truth(scene, x, y, 8, truth);
+			const double e = eye(shown, truth);
+			visible += e > lab::EYE_VISIBLE ? 1 : 0;
+			worst = std::max(worst, e);
+			sum += e;
+			++compared;
+		}
+	}
+	CHECK(compared > 50 / sparse() / part().count);
+	CHECK(visible * 50 <= compared);
+	CHECK(sum / compared < 1.5);
+	MESSAGE(compared << " pixels of an ice bath with two tubes in it against 64 rays each: " << visible << " visibly off, the worst " << worst << ", the mean " << sum / compared);
+}
+
+

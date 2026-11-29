@@ -432,6 +432,314 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 	return out;
 }
 
+GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
+	GroupLanding out;
+	const int count = std::min(static_cast<int>(members.size()), GROUP_MOST);
+	// a place and a way of the group's frame in a member's, and a member's way back in the group's
+	const auto place_in = [&](int m, const Vec3 &p) {
+		const Member &b = members[static_cast<size_t>(m)];
+		const double x = p.x - b.offset.x, y = p.y - b.offset.y;
+		return Vec3{ b.scale * (b.c * x + b.s * y), b.scale * (-b.s * x + b.c * y), b.scale * (p.z - b.offset.z) };
+	};
+	const auto way_in = [&](int m, const Vec3 &v) {
+		const Member &b = members[static_cast<size_t>(m)];
+		return Vec3{ b.c * v.x + b.s * v.y, -b.s * v.x + b.c * v.y, v.z };
+	};
+	const auto way_out = [&](int m, const Vec3 &v) {
+		const Member &b = members[static_cast<size_t>(m)];
+		return Vec3{ b.c * v.x - b.s * v.y, b.s * v.x + b.c * v.y, v.z };
+	};
+	std::array<int, GROUP_MOST> here{}; // each member's medium where the ray is (0: outside it)
+	// the innermost member the ray is in (-1: none): the deepest standing, the later of two as deep
+	const auto owner = [&]() {
+		int e = -1;
+		for (int m = 0; m < count; ++m) {
+			if (here[static_cast<size_t>(m)] != 0 && (e < 0 || members[static_cast<size_t>(m)].level >= members[static_cast<size_t>(e)].level)) {
+				e = m;
+			}
+		}
+		return e;
+	};
+	const auto index_of = [&](int m, int medium) { return m < 0 || medium == 0 ? 1.0 : members[static_cast<size_t>(m)].index[static_cast<size_t>(medium)]; };
+	const auto k_of = [&](int m, int medium) { return m < 0 || medium <= 0 || medium >= MAX_MEDIA ? 0.0 : members[static_cast<size_t>(m)].extinction[static_cast<size_t>(medium)]; };
+	const auto note = [&](int m) {
+		if (out.meetings[static_cast<size_t>(m)]++ == 0) {
+			out.order[static_cast<size_t>(out.met++)] = m;
+		}
+	};
+	constexpr double NEAR = 1.0e-9, NUDGE = 1.0e-7;
+	const int MOST = MEETINGS_MOST * count, TURNS = TURNS_MOST * count;
+	int meetings = 0, turned = 0;
+	bool ended = false; // in a sediment, or turned back too often
+	bool any = false;
+	for (; meetings < MOST && !ended;) {
+		const int e = owner();
+		// the nearest surface of any member (the group's cm), and which
+		double best = 1.0e300;
+		int hit_m = -1, hit = -1;
+		for (int m = 0; m < count; ++m) {
+			const Member &b = members[static_cast<size_t>(m)];
+			const Vec3 om = place_in(m, o), um = way_in(m, u);
+			for (size_t i = 0; i < b.shape->patches.size(); ++i) {
+				const Patch &p = b.shape->patches[i];
+				double t = -1.0;
+				if (p.torus) {
+					t = torus_hit(p, om, um, NEAR);
+				} else {
+					const double a = p.a.x * um.x * um.x + p.a.y * um.y * um.y + p.a.z * um.z * um.z;
+					const double bb = 2.0 * (p.a.x * om.x * um.x + p.a.y * om.y * um.y + p.a.z * om.z * um.z) + dot(p.l, um);
+					const double c = p.a.x * om.x * om.x + p.a.y * om.y * om.y + p.a.z * om.z * om.z + dot(p.l, om) + p.c;
+					double roots[2];
+					int n = 0;
+					if (std::fabs(a) < 1.0e-14) {
+						if (std::fabs(bb) > 1.0e-14) {
+							roots[n++] = -c / bb;
+						}
+					} else {
+						const double disc = bb * bb - 4.0 * a * c;
+						if (disc >= 0.0) {
+							const double q = -0.5 * (bb + (bb < 0.0 ? -1.0 : 1.0) * std::sqrt(disc));
+							roots[n++] = q / a;
+							if (q != 0.0) {
+								roots[n++] = c / q;
+							}
+						}
+					}
+					double nearest = 1.0e300;
+					for (int k = 0; k < n; ++k) {
+						if (roots[k] > NEAR && roots[k] < nearest && within(p, along(om, um, roots[k]))) {
+							nearest = roots[k];
+						}
+					}
+					t = nearest < 1.0e299 ? nearest : -1.0;
+				}
+				if (t > NEAR && t / b.scale < best) {
+					best = t / b.scale;
+					hit_m = m;
+					hit = static_cast<int>(i);
+				}
+			}
+		}
+		// within the innermost member's core: the nearest place before that where what the ray is in changes
+		const int ee = e >= 0 ? e : 0;
+		const Member &own = members[static_cast<size_t>(ee)];
+		if (e >= 0 && own.inside != nullptr && (here[static_cast<size_t>(e)] == CORE || here[static_cast<size_t>(e)] == CORE_AIR)) {
+			const Vec3 oe = place_in(e, o), ue = way_in(e, u);
+			double places[6];
+			int kinds[6];
+			const int crossings = inside_crossings(*own.inside, oe, ue, places, kinds);
+			double nearest = best * own.scale;
+			int which = -1;
+			for (int k = 0; k < crossings; ++k) {
+				if (places[k] > NEAR && places[k] < nearest && medium_at(*own.inside, along(oe, ue, places[k] - NUDGE)) != medium_at(*own.inside, along(oe, ue, places[k] + NUDGE))) {
+					nearest = places[k];
+					which = kinds[k];
+				}
+			}
+			if (which >= 0) {
+				const size_t me = static_cast<size_t>(e);
+				const int medium = here[me];
+				if (medium == CORE) {
+					out.chord[me] += nearest;
+				}
+				const double kept = std::exp(-own.absorb[static_cast<size_t>(medium)] * nearest);
+				out.absorbed[me] += out.pass[me] * (1.0 - kept);
+				out.pass[me] *= kept;
+				o = along(o, u, nearest / own.scale);
+				++meetings;
+				note(e);
+				const Vec3 at = place_in(e, o);
+				const int there = medium_at(*own.inside, along(at, ue, NUDGE));
+				if (there == SEDIMENT) {
+					out.solid = e;
+					out.route[me] = out.route[me] * 31u + static_cast<uint32_t>(200 + which);
+					ended = true;
+					break;
+				}
+				Vec3 n = inside_normal(*own.inside, which, at);
+				const double length = std::sqrt(dot(n, n));
+				if (!(length > 0.0)) {
+					continue;
+				}
+				n = way_out(e, Vec3{ n.x / length, n.y / length, n.z / length });
+				if (dot(n, u) > 0.0) {
+					n = Vec3{ -n.x, -n.y, -n.z };
+				}
+				const double n1 = index_of(e, medium), n2 = index_of(e, there);
+				const double cos_i = -dot(n, u);
+				if (k_of(e, there) > 0.0) {
+					const double r = chem::optics::fresnel_reflectance(n1, 0.0, n2, k_of(e, there), cos_i);
+					out.absorbed[me] += out.pass[me] * (1.0 - r);
+					out.pass[me] *= r;
+					u = Vec3{ u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z };
+					out.route[me] = out.route[me] * 31u + static_cast<uint32_t>(2 * (100 + which)) + 600u;
+					continue;
+				}
+				const double eta = n1 / n2, sin2 = eta * eta * (1.0 - cos_i * cos_i);
+				if (sin2 >= 1.0) {
+					if (++turned > TURNS) {
+						ended = true;
+						break;
+					}
+					u = Vec3{ u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z };
+					out.route[me] = out.route[me] * 31u + static_cast<uint32_t>(2 * (100 + which) + 1);
+					continue;
+				}
+				const double cos_t = std::sqrt(1.0 - sin2);
+				const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
+				out.turned[me] += out.pass[me] * 0.5 * (rs * rs + rp * rp);
+				out.pass[me] *= 1.0 - 0.5 * (rs * rs + rp * rp);
+				const double k = eta * cos_i - cos_t;
+				u = Vec3{ eta * u.x + k * n.x, eta * u.y + k * n.y, eta * u.z + k * n.z };
+				here[me] = there;
+				out.route[me] = out.route[me] * 31u + static_cast<uint32_t>(2 * (100 + which));
+				continue;
+			}
+		}
+		if (hit_m < 0) {
+			break;
+		}
+		// on to the surface: what the medium it is in takes in on the way (the innermost member's)
+		if (e >= 0) {
+			const size_t me = static_cast<size_t>(e);
+			const int medium = here[me];
+			const double cm = best * own.scale;
+			if (medium == CORE) {
+				out.chord[me] += cm;
+			}
+			const double kept = std::exp(-own.absorb[static_cast<size_t>(medium)] * cm);
+			out.absorbed[me] += out.pass[me] * (1.0 - kept);
+			out.pass[me] *= kept;
+		} else if (!any) {
+			out.first += best;
+		}
+		o = along(o, u, best);
+		++meetings;
+		any = true;
+		const Member &b = members[static_cast<size_t>(hit_m)];
+		const Patch &p = b.shape->patches[static_cast<size_t>(hit)];
+		const Vec3 om = place_in(hit_m, o), um = way_in(hit_m, u);
+		Vec3 n{ 2.0 * p.a.x * om.x + p.l.x, 2.0 * p.a.y * om.y + p.l.y, 2.0 * p.a.z * om.z + p.l.z };
+		if (p.torus) {
+			const double rho = std::sqrt(om.x * om.x + om.z * om.z);
+			const double k = rho > 0.0 ? 2.0 * (rho - p.major) / rho : 0.0;
+			n = Vec3{ k * om.x, 2.0 * (om.y - p.cy), k * om.z };
+		}
+		const double length = std::sqrt(dot(n, n));
+		if (!(length > 0.0)) {
+			continue;
+		}
+		n = Vec3{ n.x / length, n.y / length, n.z / length };
+		const bool rising = dot(n, um) > 0.0; // from f < 0 to f > 0
+		const size_t mj = static_cast<size_t>(hit_m);
+		int there = rising ? p.above : p.below;
+		if (there == (here[mj] == CORE_AIR ? CORE : here[mj])) {
+			out.mismatched += std::fabs(dot(n, um)) > 1.0e-6 ? 1 : 0;
+			continue; // grazing, or a surface between two parts of one medium
+		}
+		// a member's surface inside one that stands deeper is not met there: its medium alone changes
+		bool hidden = false;
+		for (int m = 0; m < count; ++m) {
+			hidden = hidden || (m != hit_m && here[static_cast<size_t>(m)] != 0 && members[static_cast<size_t>(m)].level > b.level);
+		}
+		if (hidden) {
+			here[mj] = there;
+			continue;
+		}
+		note(hit_m);
+		if (b.inside != nullptr && there == CORE) {
+			// into its core (Stage 30): its liquid, the air over it, or its sediment lying against the glass
+			there = medium_at(*b.inside, along(om, um, NUDGE));
+			if (there == SEDIMENT) {
+				out.solid = hit_m;
+				out.route[mj] = out.route[mj] * 31u + static_cast<uint32_t>(2 * (hit + 1)) + 300u;
+				ended = true;
+				break;
+			}
+		}
+		// what is beyond: its own medium, or (leaving it) what of the next one out is there
+		int after = there != 0 ? hit_m : -1, after_medium = there;
+		if (there == 0) {
+			int next = -1;
+			for (int m = 0; m < count; ++m) {
+				if (m != hit_m && here[static_cast<size_t>(m)] != 0 && (next < 0 || members[static_cast<size_t>(m)].level >= members[static_cast<size_t>(next)].level)) {
+					next = m;
+				}
+			}
+			if (next >= 0) {
+				const Member &out_one = members[static_cast<size_t>(next)];
+				int medium = here[static_cast<size_t>(next)];
+				if (out_one.inside != nullptr && (medium == CORE || medium == CORE_AIR)) {
+					medium = medium_at(*out_one.inside, along(place_in(next, o), way_in(next, u), NUDGE));
+					if (medium == SEDIMENT) {
+						here[mj] = 0;
+						out.solid = next;
+						note(next);
+						out.route[static_cast<size_t>(next)] = out.route[static_cast<size_t>(next)] * 31u + static_cast<uint32_t>(2 * (hit + 1)) + 300u;
+						ended = true;
+						break;
+					}
+					here[static_cast<size_t>(next)] = medium;
+				}
+				after = next;
+				after_medium = medium;
+			}
+		}
+		const int before = e, before_medium = e >= 0 ? here[static_cast<size_t>(e)] : 0;
+		Vec3 nu = way_out(hit_m, rising ? Vec3{ -n.x, -n.y, -n.z } : n); // against the ray
+		const double n1 = index_of(before, before_medium), n2 = index_of(after, after_medium);
+		const double cos_i = -dot(nu, u);
+		if (k_of(after, after_medium) > 0.0) {
+			// onto a metal (Stage 78): turned back by its complex Fresnel reflectance, the rest taken in
+			const double r = chem::optics::fresnel_reflectance(n1, 0.0, n2, k_of(after, after_medium), cos_i);
+			out.absorbed[mj] += out.pass[mj] * (1.0 - r);
+			out.pass[mj] *= r;
+			u = Vec3{ u.x + 2.0 * cos_i * nu.x, u.y + 2.0 * cos_i * nu.y, u.z + 2.0 * cos_i * nu.z };
+			out.route[mj] = out.route[mj] * 31u + static_cast<uint32_t>(2 * (hit + 1)) + 600u;
+			continue;
+		}
+		const double eta = n1 / n2, sin2 = eta * eta * (1.0 - cos_i * cos_i);
+		if (sin2 >= 1.0) {
+			if (++turned > TURNS) {
+				ended = true;
+				break;
+			}
+			u = Vec3{ u.x + 2.0 * cos_i * nu.x, u.y + 2.0 * cos_i * nu.y, u.z + 2.0 * cos_i * nu.z };
+			out.route[mj] = out.route[mj] * 31u + static_cast<uint32_t>(2 * (hit + 1) + 1);
+			continue;
+		}
+		const double cos_t = std::sqrt(1.0 - sin2);
+		const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
+		out.turned[mj] += out.pass[mj] * 0.5 * (rs * rs + rp * rp);
+		out.pass[mj] *= 1.0 - 0.5 * (rs * rs + rp * rp);
+		const double k = eta * cos_i - cos_t;
+		u = Vec3{ eta * u.x + k * nu.x, eta * u.y + k * nu.y, eta * u.z + k * nu.z };
+		here[mj] = there;
+		out.route[mj] = out.route[mj] * 31u + static_cast<uint32_t>(2 * (hit + 1));
+	}
+	out.at = o;
+	out.toward = u;
+	if (out.solid >= 0) {
+		out.left = false; // it ended in a sediment: it reaches no wall
+		return out;
+	}
+	bool inside = false;
+	for (int m = 0; m < count; ++m) {
+		inside = inside || here[static_cast<size_t>(m)] != 0;
+	}
+	if (out.met > 0) {
+		uint32_t &route = out.route[static_cast<size_t>(out.order[0])];
+		if (inside) {
+			// still inside, turned back once too often or after every meeting allowed: on straight from where it is
+			route = route * 31u + 7u;
+		}
+		if (!(u.z > 0.05)) {
+			route = route * 31u + 5u; // it leaves sideways or back toward the eye
+		}
+	}
+	return out;
+}
+
 Shape cylinder(double outer, double glass) {
 	Shape s;
 	Patch shell;
