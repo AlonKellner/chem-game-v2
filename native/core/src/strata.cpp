@@ -20,6 +20,7 @@
 #include "chem/thermo.hpp"
 
 #include <algorithm>
+#include <cstdio>
 #include <cmath>
 #include <vector>
 
@@ -1206,6 +1207,11 @@ namespace {
 // out) holds at the lock a zone of constant state, each layer half the depth, the lower moving at 0.4746 sqrt(g' H):
 // the volume exchanged 0.4746 sqrt(g' H) H / 2 a metre of the partition a second (docs/DATA_SOURCES.md)
 constexpr double LOCK_FRONT = 0.4746;
+// the exchange across is read over this many slices of the depth (and at every interface of either side)
+constexpr int EXCHANGE_SLICES = 32;
+// two sides' densities at a height alike within this, at the least (kg/m^3: a merge's contrast, a ten-thousandth of
+// the solution's mass in what is dissolved, is about a tenth of a kg/m^3)
+constexpr double ALIKE_KG_M3 = 0.1;
 // the two surfaces at one level within this (m), and the surface film the top keeps over both sides, this thick at
 // most and never more than this share of the liquid (design values)
 constexpr double LEVEL_WITHIN = 1e-6, FILM = THINNEST, FILM_SHARE = 0.1;
@@ -1367,24 +1373,67 @@ std::vector<double> Simulation::column_bottoms(const Column &col) {
 	return levels_of(world_.species(), world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, col.share).bottom;
 }
 
+// (Stage 112) the two sides may be one: what stands at each height on the one alike what stands there on the other.
+// Their densities: the heights at which they differ by more than a twentieth of the vessel's range of density (or
+// ALIKE_KG_M3) no more than two of the thinnest layers; and what they hold: their contrast at each height, over the
+// depth, less than a steep step's (a gradient resolved into thin layers on each side lines up as a whole, not layer by
+// layer; two solutions of one density and other colours never)
 bool Simulation::alike_sides(const Sides &sd) {
 	const SpeciesTable &table = world_.species();
-	const Column &l = columns_[sd.left], &r = columns_[sd.right];
+	const Column *side[2] = { &columns_[sd.left], &columns_[sd.right] };
 	const auto kelvin_of = [this](CellId c) { return column_kelvin(c); };
-	const Levels la = levels_of(table, world_, sd.top, l.cells, kelvin_of, l.share), lb = levels_of(table, world_, sd.top, r.cells, kelvin_of, r.share);
-	for (size_t i = 1; i < l.cells.size(); ++i) {
-		const CellState &a = world_.snapshot_cell(l.cells[i]);
-		for (size_t j = 1; j < r.cells.size(); ++j) {
-			const CellState &b = world_.snapshot_cell(r.cells[j]);
-			if (!holds(table, a, Phase::Liquid) || !holds(table, b, Phase::Liquid) || !(std::min(la.top[i], lb.top[j]) > std::max(la.bottom[i], lb.bottom[j]))) {
+	struct Piece {
+		double bottom, top, rho;
+		CellId cell;
+	};
+	std::vector<Piece> pieces[2];
+	double least = 1e30, most = 0.0;
+	for (int k = 0; k < 2; ++k) {
+		const Column &col = *side[k];
+		const Levels lv = levels_of(table, world_, sd.top, col.cells, kelvin_of, col.share);
+		for (size_t i = 1; i < col.cells.size(); ++i) {
+			const CellState &x = world_.snapshot_cell(col.cells[i]);
+			double rho = 0.0;
+			if (!holds(table, x, Phase::Liquid) || !liquid_density(table, x, column_kelvin(col.cells[i]), rho) || !(lv.top[i] > lv.bottom[i])) {
 				continue;
 			}
-			if (!(contrast(table, a, column_kelvin(l.cells[i]), b, column_kelvin(r.cells[j])) < MERGE_BELOW)) {
-				return false;
-			}
+			pieces[k].push_back(Piece{ lv.bottom[i], lv.top[i], rho, col.cells[i] });
+			least = std::min(least, rho);
+			most = std::max(most, rho);
 		}
 	}
-	return true;
+	if (pieces[0].empty() || pieces[1].empty()) {
+		return true; // (a side with no liquid: nothing to hold apart)
+	}
+	std::vector<double> cuts;
+	for (const auto &ps : pieces) {
+		for (const Piece &p : ps) {
+			cuts.push_back(p.bottom);
+			cuts.push_back(p.top);
+		}
+	}
+	std::sort(cuts.begin(), cuts.end());
+	const auto piece_at = [&](int k, double z) -> const Piece * {
+		for (const Piece &p : pieces[k]) {
+			if (z >= p.bottom && z < p.top) {
+				return &p;
+			}
+		}
+		return nullptr;
+	};
+	const double apart = std::max(0.05 * (most - least), ALIKE_KG_M3);
+	double unlike = 0.0, differ = 0.0, depth = 0.0;
+	for (size_t c = 0; c + 1 < cuts.size(); ++c) {
+		const double z = 0.5 * (cuts[c] + cuts[c + 1]), h = cuts[c + 1] - cuts[c];
+		const Piece *a = piece_at(0, z), *b = piece_at(1, z);
+		if (a == nullptr || b == nullptr || !(h > 0.0)) {
+			continue;
+		}
+		unlike += std::fabs(a->rho - b->rho) > apart ? h : 0.0;
+		differ += contrast(table, world_.snapshot_cell(a->cell), column_kelvin(a->cell), world_.snapshot_cell(b->cell), column_kelvin(b->cell)) * h;
+		depth += h;
+	}
+	return unlike < 2.0 * THINNEST && depth > 0.0 && differ / depth < SPLIT_ABOVE;
 }
 
 void Simulation::link_sides(CellId top) {
@@ -1566,7 +1615,7 @@ void Simulation::close_joined() {
 		const std::vector<CellId> left = columns_[sd->left].cells;
 		const CellId head = columns_[sd->right].cells[1];
 		const Refusal closed = world_.unsplit(head);
-		CHEM_ASSERT(closed == Refusal::None, refusal_text(closed));
+			CHEM_ASSERT(closed == Refusal::None, refusal_text(closed));
 		if (closed == Refusal::None) {
 			for (size_t i = 1; i < left.size(); ++i) {
 				world_.set_side(left[i], 0.0, 0);
@@ -1634,34 +1683,174 @@ void Simulation::sideways() {
 				across(from, f.high, t.high > 0 ? t.high : 1, amounts);
 			}
 		}
-		// the lock exchange: the heavier side's liquid under the lighter's from its lowest layer, the lighter's over it
-		// from its topmost, each a new layer there unless it is alike the one it meets; no further than the two sides'
-		// mean densities come equal
+		// The exchange by height: at each height the liquid runs across by the difference of the two sides' pressures
+		// there (each side's weight of liquid over that height), less the one offset that leaves no net flow (the two
+		// surfaces at one level), at c sqrt(|dp| / rho) a slice of the partition; c such that two even halves carry
+		// Rotunno et al.'s flux across their lock (each layer half the depth at 0.4746 sqrt(g' H): c = 0.4746 3 / sqrt 2).
+		// What runs across lands at the height its density belongs at on the other side: merged into a layer alike it,
+		// else a layer of its own between the lighter over it and the denser under it. So a difference across relaxes
+		// until the two sides' layers stand at the same heights, and the two are then one.
 		if (!joining && !parted) {
-			const Summary a = summary(0), b = summary(1);
-			const double ra = a.v > 0.0 ? a.kg / a.v : 0.0, rb = b.v > 0.0 ? b.kg / b.v : 0.0, mean = 0.5 * (ra + rb), diff = std::fabs(ra - rb);
-			if (a.v > 0.0 && b.v > 0.0 && diff > OVERTURN_BELOW * mean) {
-				const int heavy = ra > rb ? 0 : 1, light = 1 - heavy;
-				const Summary &h = heavy == 0 ? a : b, &g = heavy == 0 ? b : a;
-				const double depth = height_of(top, a.v + b.v);
-				const double chord = split_chord(area_at(top, 0.5 * depth), l.share);
-				const double vh = volume(heavy, h.low), vg = volume(light, g.high), rho_h = density(heavy, h.low), rho_g = density(light, g.high);
-				if (rho_h > rho_g && vh > 0.0 && vg > 0.0) {
-					double dv = LOCK_FRONT * std::sqrt(GRAVITY * diff / mean * depth) * 0.5 * depth * chord * dt;
-					dv = std::min({ dv, ACROSS_AT_MOST * vh, ACROSS_AT_MOST * vg, 0.5 * diff / ((rho_h - rho_g) * (1.0 / a.v + 1.0 / b.v)) });
-					std::vector<SpeciesAmount> under = part_of(cell(heavy, h.low), dv / vh, PHASES_LIQUID), over = part_of(cell(light, g.high), dv / vg, PHASES_LIQUID);
-					const bool under_alike = contrast(table, state(heavy, h.low), kelvin(heavy, h.low), state(light, g.low), kelvin(light, g.low)) < MERGE_BELOW;
-					const bool over_alike = contrast(table, state(light, g.high), kelvin(light, g.high), state(heavy, h.high), kelvin(heavy, h.high)) < MERGE_BELOW;
-					size_t below = g.low;
-					if (!under_alike && g.low + 1 < side[light]->cells.size() && (empty(state(light, g.low + 1)) || make_room(*side[light], g.low + 1))) {
-						below = g.low + 1;
+			struct Piece {
+				double bottom, top, rho;
+				size_t at;
+			};
+			const auto pieces_of = [&](int k) {
+				std::vector<Piece> out;
+				const Levels lv = levels_of(table, world_, sd.top, side[k]->cells, kelvin_of, side[k]->share);
+				for (size_t i = 1; i < side[k]->cells.size(); ++i) {
+					if (liquid(k, i) && lv.top[i] > lv.bottom[i]) {
+						out.push_back(Piece{ lv.bottom[i], lv.top[i], density(k, i), i });
 					}
-					across(heavy, h.low, below, under);
-					size_t above = h.high;
-					if (!over_alike) {
-						make_room(*side[heavy], h.high); // (none spare: it mixes into the topmost)
+				}
+				return out; // (from the top down)
+			};
+			const std::vector<Piece> pieces[2] = { pieces_of(0), pieces_of(1) };
+			if (!pieces[0].empty() && !pieces[1].empty()) {
+				const double surface[2] = { pieces[0].front().top, pieces[1].front().top };
+				const double depth = std::min(surface[0], surface[1]);
+				std::vector<double> cuts;
+				for (int s = 0; s <= EXCHANGE_SLICES; ++s) {
+					cuts.push_back(depth * s / EXCHANGE_SLICES);
+				}
+				for (const std::vector<Piece> &ps : pieces) {
+					for (const Piece &p : ps) {
+						for (const double z : { p.bottom, p.top }) {
+							if (z > 0.0 && z < depth) {
+								cuts.push_back(z);
+							}
+						}
 					}
-					across(light, g.high, above, over);
+				}
+				std::sort(cuts.begin(), cuts.end());
+				cuts.erase(std::unique(cuts.begin(), cuts.end()), cuts.end());
+				// each side's piece at a height, and its pressure there over the room's
+				const auto piece_at = [&](int k, double z) -> const Piece * {
+					for (const Piece &p : pieces[k]) {
+						if (z >= p.bottom && z < p.top) {
+							return &p;
+						}
+					}
+					return nullptr;
+				};
+				const auto pressure = [&](int k, double z) {
+					double p = 0.0;
+					for (const Piece &q : pieces[k]) {
+						p += q.rho * std::max(std::min(q.top, surface[k]) - std::max(q.bottom, z), 0.0);
+					}
+					return GRAVITY * p;
+				};
+				struct Slice {
+					double dp, width; // Pa (the left's over the right's), m^2 (its height times the partition's length there)
+					const Piece *of[2];
+				};
+				std::vector<Slice> slices;
+				double rho_sum = 0.0, rho_n = 0.0, lo = 0.0, hi = 0.0;
+				for (size_t s = 0; s + 1 < cuts.size(); ++s) {
+					const double z = 0.5 * (cuts[s] + cuts[s + 1]);
+					const Piece *a = piece_at(0, z), *b = piece_at(1, z);
+					if (a == nullptr || b == nullptr) {
+						continue;
+					}
+					const double dp = pressure(0, z) - pressure(1, z);
+					slices.push_back(Slice{ dp, (cuts[s + 1] - cuts[s]) * split_chord(area_at(top, z), l.share), { a, b } });
+					rho_sum += a->rho + b->rho;
+					rho_n += 2.0;
+					lo = slices.size() == 1 ? dp : std::min(lo, dp);
+					hi = slices.size() == 1 ? dp : std::max(hi, dp);
+				}
+				const double rho = rho_n > 0.0 ? rho_sum / rho_n : 0.0;
+				const double c = LOCK_FRONT * 3.0 / std::sqrt(2.0);
+				const auto speed = [&](double dp) { return dp >= 0.0 ? c * std::sqrt(dp / rho) : -c * std::sqrt(-dp / rho); };
+				const auto net = [&](double offset) {
+					double q = 0.0;
+					for (const Slice &sl : slices) {
+						q += speed(sl.dp - offset) * sl.width;
+					}
+					return q;
+				};
+				if (rho > 0.0 && hi - lo > OVERTURN_BELOW * rho * GRAVITY * depth) {
+					// the offset that leaves no net flow (the flow falls as the offset rises)
+					double a = lo, b = hi;
+					for (int it = 0; it < 80; ++it) {
+						const double m = 0.5 * (a + b);
+						(net(m) > 0.0 ? a : b) = m;
+					}
+					const double offset = 0.5 * (a + b);
+					// what each piece gives across this step, m^3 (the left's from those that run right, the right's left)
+					std::vector<double> gives[2] = { std::vector<double>(l.cells.size(), 0.0), std::vector<double>(nr, 0.0) };
+					for (const Slice &sl : slices) {
+						const double q = speed(sl.dp - offset) * sl.width * dt;
+						const int from = q > 0.0 ? 0 : 1;
+						gives[from][sl.of[from]->at] += std::fabs(q);
+					}
+					// each side's layers where they are now (a layer made in the other moves those under it a place)
+					std::vector<size_t> where[2];
+					for (int k = 0; k < 2; ++k) {
+						where[k].resize(side[k]->cells.size());
+						for (size_t i = 0; i < where[k].size(); ++i) {
+							where[k][i] = i;
+						}
+					}
+					// what arrives on the other side from side k's layer i: at the height its density belongs at there
+					const auto intrude = [&](int k, size_t i, double part) {
+						const int to = 1 - k;
+						const Column &into = *side[to];
+						std::vector<SpeciesAmount> parcel = part_of(cell(k, i), part, PHASES_LIQUID);
+						if (parcel.empty()) {
+							return;
+						}
+						const double rho_in = density(k, i);
+						const CellState &from_state = state(k, i);
+						const double from_k = kelvin(k, i);
+						size_t high = 0, low = 0, denser = 0, above = 0;
+						for (size_t j = 1; j < into.cells.size(); ++j) {
+							if (liquid(to, j)) {
+								high = high == 0 ? j : high;
+								low = j;
+								if (denser == 0 && density(to, j) > rho_in) {
+									denser = j;
+								}
+								if (denser == 0) {
+									above = j;
+								}
+							}
+						}
+						if (high == 0) {
+							across(k, i, 1, parcel);
+							return;
+						}
+						for (const size_t near : { above, denser }) {
+							if (near > 0 && contrast(table, from_state, from_k, state(to, near), kelvin(to, near)) < MERGE_BELOW) {
+								across(k, i, near, parcel);
+								return;
+							}
+						}
+						size_t at = denser > 0 ? denser : low + 1;
+						if (at >= into.cells.size()) {
+							at = low; // (no place under it: it mixes into the lowest)
+						} else if (!empty(state(to, at))) {
+							if (make_room(into, at)) {
+								for (size_t &w : where[to]) {
+									w += w >= at ? 1 : 0; // (those from `at` down a place)
+								}
+							} else {
+								at = denser > 0 ? denser : low; // (no room: it mixes into the nearest)
+							}
+						}
+						across(k, i, at, parcel);
+					};
+					for (int k = 0; k < 2; ++k) {
+						for (size_t i = 1; i < gives[k].size(); ++i) {
+							if (gives[k][i] > 0.0) {
+								const size_t now = where[k][i];
+								const double v = volume(k, now);
+								if (v > 0.0) {
+									intrude(k, now, std::min(gives[k][i] / v, ACROSS_AT_MOST));
+								}
+							}
+						}
+					}
 				}
 			}
 		}

@@ -22,6 +22,7 @@ The user's choices (2026-11-28):
 | 112.4 | The drawing: each side's band table, the side picked in the vessel's frame in both tracers, O1, the signature | Done |
 | 112.5 | Docs, `make gates`; the user's sign-off | Gates passed |
 | 112.6 | A porous divider and the experiment `divider` (the user's request) | Done |
+| 112.7 | The exchange by height, the sides one again by height (the user's test) | Done |
 
 ## 112.1 What there was
 
@@ -122,6 +123,30 @@ behind it, lifted, set down a mixed beaker, saved and loaded (`test_sides_lab.cp
 clear water, pass and truth alike (`test_sides_optics.cpp`); the experiment strict, as a person and free
 (`test_experiments.cpp`).
 
+## 112.7 The exchange by height (the user's test)
+
+The user, 2026-11-29: "when I remove the divider - the liquids don't settle to a smooth situation, the separation is
+still crisp, and the layers on the two sides are at different heights, not reaching a reasonable equilibrium." The
+cause: the lock exchange compared the two sides' mean densities and stopped once they were equal, which leaves their
+layers at different heights. Chosen with the user: the settling first, then adaptive columns across (the next stage).
+
+- **The exchange by height** replaces the lock exchange: the two sides' pressures by height over 32 slices (cut at
+  every interface), the offset that leaves no net flow by bisection, each slice at c √(|Δp| / ρ), c = 0.4746 · 3 / √2
+  (two even halves: the flux across their lock Rotunno et al.'s, within 0.02 % at 32 slices). Each layer gives what its
+  slices carry; what arrives **lands at its neutral height** (`intrude`): merged into a layer alike it, else a layer of
+  its own between the lighter over it and the denser under it (room made there).
+- **One again** once alike by height (`alike_sides`): the heights at which the densities differ by more than a
+  twentieth of the vessel's range (at least 0.1 kg/m³) under two of the thinnest layers, and the contrast at each
+  height over the depth under a steep step's.
+- **A stale column** (found on the way): a layer's share changed without the world's topology, so the simulation kept
+  its columns with the left at half the cross-section once joined, its top never sized again; the top boiled.
+  `World::set_side` now counts a change of share or side as one of topology.
+
+Gates: the current in a step 1.882 mL against the closed form's 1.882; green over blue beside water, lifted: one
+column within two seconds, the water over the green over the blue (`test_sides.cpp`); in the lab, the bench `sides`
+one layered column within five seconds, the bench `divider` lifted one column of water over green over blue at 20 C
+(`test_sides_lab.cpp`).
+
 ## 112.5 The gates
 
 `make gates` (through the gate queue): every gate passed, 1,968 s of wall; the sessions' goldens unchanged (a vessel
@@ -134,7 +159,7 @@ lists and the walls' two maps a vessel (a cache of a vessel's chains by the topo
 - The partition is no surface, and a divider is not drawn (a frit seen edge-on is a white line: scattering in a body is
   its solids' or bubbles' rows, the body's own; a divider's strip in both tracers is a renderer change of its own); a side is picked by the vessel's half-width at a share other than a half (exact for
   halves, the one used).
-- A lock exchange compares the sides' mean densities: a stratified side with the other's mean runs no intrusion.
+- Two columns across: a difference across is a step, not a gradient. Next: adaptive columns across (the user's choice).
 - A tipped split vessel's sides at an upright one's levels; a pour's jet into a split vessel; a drain from both sides
   by share.
 - Main's closure (Stage 89's open ends), not this stage's: a solution drawn through a conduit at an open vessel's foot

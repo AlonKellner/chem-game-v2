@@ -1007,10 +1007,14 @@ Refusal World::set_side(CellId layer, double share, uint8_t side, bool held) {
 	if (!m.layer || !(share >= 0.0 && share < 1.0) || side > 1) {
 		return Refusal::BadValue;
 	}
+	const bool moved = m.share != share || m.side != side;
 	m.share = share;
 	m.side = side;
 	m.held = held && share > 0.0;
 	touch(static_cast<size_t>(layer.index));
+	if (moved) {
+		++topology_version_; // (a column's share and side are what its columns are read by: Simulation::find_columns)
+	}
 	return Refusal::None;
 }
 

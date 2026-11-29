@@ -53,7 +53,7 @@ double copper(const std::vector<lab::LayerView> &side) {
 
 } // namespace
 
-TEST_CASE("sides: the split bench reads as a left and a right column; the blue runs under the water within seconds (Stage 112)") {
+TEST_CASE("sides: the split bench reads as a left and a right column; the blue runs under the water within seconds and the two are one layered column (Stage 112)") {
 	auto l = open(read("data/benches/sides.json"));
 	l->set_checking(true);
 	lab::ItemView v = item(*l, "split");
@@ -68,15 +68,12 @@ TEST_CASE("sides: the split bench reads as a left and a right column; the blue r
 	std::string why;
 	REQUIRE_MESSAGE(l->advance(60 * 5, why), why); // five seconds
 	v = item(*l, "split");
-	REQUIRE(v.split > 0.0);
-	const double right = copper(v.layers_right);
-	MESSAGE("five seconds on: the right holds " << right << " mol of the copper sulfate in " << v.layers_right.size() - 1 << " layers");
-	CHECK(right > 0.03);
-	// on each side the blue under the water
-	for (const std::vector<lab::LayerView> *side : { &v.layers, &v.layers_right }) {
-		const lab::LayerView &top = side->size() > 1 ? (*side)[1] : side->front(), &bottom = side->back();
-		CHECK(lab::mol_of(top.contents, "copper_sulfate_aq") / std::max(top.liquid_ml, 1e-9) < 0.5 * lab::mol_of(bottom.contents, "copper_sulfate_aq") / std::max(bottom.liquid_ml, 1e-9));
-	}
+	// the blue under the water, the two sides one column again once their layers line up
+	MESSAGE("five seconds on: " << std::string(v.split > 0.0 ? "still two sides" : "one column") << ", " << v.layers.size() << " layers");
+	CHECK(v.split == 0.0);
+	REQUIRE(v.layers.size() >= 2);
+	const lab::LayerView &top = v.layers[1], &bottom = v.layers.back();
+	CHECK(lab::mol_of(top.contents, "copper_sulfate_aq") / std::max(top.liquid_ml, 1e-9) < 0.5 * lab::mol_of(bottom.contents, "copper_sulfate_aq") / std::max(bottom.liquid_ml, 1e-9));
 }
 
 TEST_CASE("sides: a split lab saved and loaded goes on exactly as the one not saved (Stage 112)") {
@@ -89,20 +86,18 @@ TEST_CASE("sides: a split lab saved and loaded goes on exactly as the one not sa
 	REQUIRE(first->advance(60 * 2, why));
 	REQUIRE(second->advance(60 * 2, why));
 	CHECK(second->digest() == first->digest());
-	CHECK(item(*second, "split").split == doctest::Approx(0.5));
 }
 
-TEST_CASE("sides: a burner under a split vessel heats both sides' floors (Stage 112)") {
+TEST_CASE("sides: a burner under the split bench's beaker heats its floor (Stage 112)") {
 	auto l = open(read("data/benches/sides.json"));
 	l->set_checking(true);
 	ok(*l, R"({"do": "heat", "burner": "burner", "vessel": "split"})");
 	ok(*l, R"({"do": "valve", "burner": "burner", "to": 0.3})");
 	ok(*l, R"({"do": "wait", "seconds": 30})");
 	const lab::ItemView v = item(*l, "split");
-	REQUIRE(v.split > 0.0);
-	MESSAGE("half a minute on a low flame: the left's bottom " << v.layers.back().celsius << " C, the right's " << v.layers_right.back().celsius << " C");
+	MESSAGE("half a minute on a low flame: its bottom " << v.layers.back().celsius << " C" << std::string(v.split > 0.0 ? ", the right's " + std::to_string(v.layers_right.back().celsius) + " C" : " (one column)"));
 	CHECK(v.layers.back().celsius > 21.0);
-	CHECK(v.layers_right.back().celsius > 21.0);
+	CHECK((v.split == 0.0 || v.layers_right.back().celsius > 21.0));
 }
 
 TEST_CASE("sides: a divider holds the bench's green over blue beside water; the command lifts it and the blue runs under the water; set in again it splits a mixed beaker (Stage 112)") {
@@ -121,6 +116,21 @@ TEST_CASE("sides: a divider holds the bench's green over blue beside water; the 
 	ok(*l, R"({"do": "divider", "vessel": "beaker", "on": false})");
 	ok(*l, R"({"do": "wait", "seconds": 5})");
 	v = item(*l, "beaker");
+	// (the user's test: lifted, the two sides' layers stood at different heights) one column, layered: the water over
+	// the green over the blue, at the room's temperature
+	CHECK(v.split == 0.0);
+	REQUIRE(v.layers.size() >= 3);
+	std::string order;
+	for (const lab::LayerView &layer : v.layers) {
+		const double ni = lab::mol_of(layer.contents, "nickel_sulfate_aq") / std::max(layer.liquid_ml, 1e-9), cu = lab::mol_of(layer.contents, "copper_sulfate_aq") / std::max(layer.liquid_ml, 1e-9);
+		order += cu > 5e-4 ? "B" : ni > 5e-4 ? "G" : "W";
+		CHECK(layer.celsius == doctest::Approx(20.0).epsilon(0.01));
+	}
+	MESSAGE("lifted, five seconds on, from the top: " << order << " (" << v.layers.size() << " layers)");
+	CHECK(order.find('W') < order.find('G'));
+	CHECK(order.find('G') < order.find('B'));
+	CHECK(order.rfind('W') < order.find('G')); // (no water under the green: the layers lie level, one over the other)
+	CHECK(order.rfind('G') < order.find('B'));
 	CHECK(v.divider_mm == 0.0);
 	const double across = v.split > 0.0 ? copper(v.layers_right) : 0.0;
 	MESSAGE("lifted, five seconds on: " << across << " mol of the copper on the right" << std::string(v.split > 0.0 ? "" : " (one column)"));

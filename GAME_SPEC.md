@@ -729,8 +729,11 @@ partition's length that chord (`split_chord`).
   out split (`"sides": {share, left, right, held}`). A split divides each layer's matter and energy by its share into
   the layer beside it; the vessel's uppermost liquid takes a place at the top of each side. **Joined** again
   (`join_vessel`, over a step: each of the right's layers into the left's at its middle's height, the right's column
-  closed off as the step ends, `World::unsplit`) once every two layers facing each other are alike (as alike layers
-  merge), unless the sides are **held** apart (`hold_sides`); a sealed one at once.
+  closed off as the step ends, `World::unsplit`) once what stands at each height on the one is alike what stands there
+  on the other, unless the sides are **held** apart (`hold_sides`); a sealed one at once. Alike: the heights at which
+  their densities differ by more than a twentieth of the vessel's range (at least 0.1 kg/m³) no more than two of the
+  thinnest layers, and their contrast at each height, over the depth, under a steep step's (a gradient resolved into
+  thin layers lines up as a whole; two solutions of one density and other colours stay apart).
 - **Its top** keeps a film of the surface over both sides (at most half a millimetre, a tenth of the liquid): where
   it meets the air it evaporates and takes up gases as a top's liquid does. What comes into it past that (a pour, what
   condenses) is shared out into the two sides' first layers by share at the step's start of the column's process, its
@@ -741,12 +744,16 @@ partition's length that chord (`split_chord`).
   and every layer of the right; liquid and solid, no gas path):
   - **one level**: the two surfaces stand at one level (within a micrometre): what stands higher runs across from its
     topmost liquid;
-  - **a lock exchange**: where the sides' mean densities differ, the heavier's liquid runs under the lighter's from
-    its lowest layer and the lighter's over it from its topmost, each a new layer where it lands unless it is alike
-    the one it meets, at the volume a lock exchange carries across its lock: half the depth at 0.4746 √(g′H) (Rotunno,
-    Klemp, Bryan and Muraki 2011's constant state, the Boussinesq two-layer flow with Benjamin's fronts their
-    Navier–Stokes runs bear out), times the partition's length; no further in a step than the two means come equal,
-    nor more than half a layer. A difference across relaxes into one over and under, as it does;
+  - **the exchange by height** (the user's test, 2026-11-29: lifted, the two sides' layers stood at different heights,
+    the boundary crisp): at each height (over 32 slices of the depth, cut at every interface of either side) the
+    liquid runs across by the difference of the two sides' pressures there, less the one offset that leaves no net
+    flow, at c √(|Δp| / ρ) through the slice's height times the partition's length; c = 0.4746 · 3 / √2, so that two
+    even halves carry across their lock what Rotunno, Klemp, Bryan and Muraki 2011's constant state does (each layer
+    half the depth at 0.4746 √(g′H); the Boussinesq two-layer flow with Benjamin's fronts, which their Navier–Stokes
+    runs bear out). What runs across **lands at the height its density belongs at** on the other side: merged into a
+    layer alike it, else a layer of its own between the lighter over it and the denser under it. So a difference
+    across relaxes until the two sides' layers stand at the same heights, and the two are then one (below); no more
+    than half a layer goes in a step;
   - **stirred**, its turbulence exchanges what faces across: u = (ε w)^⅓ (Kolmogorov's), ε the stirring's power per kg,
     w the partition's length, through the overlap's area, as far as the two are one;
   - **diffusion and conduction across**: two layers whose heights overlap exchange what is dissolved by Fick's and
@@ -3948,7 +3955,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous, its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
-| A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a lock exchange compares the two sides' mean densities (a side stratified with the same mean as the other runs no intrusion), lands under the lighter's lowest liquid and over the heavier's topmost; the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
+| A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); two columns across, so a difference across is a step between them, not a gradient (adaptive columns across: the next stage); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
 | A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; a bed with no grain of known conductivity conducts as its fluid | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone; the potential energy it raises not in the ledger | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last; the joules raised (under a millijoule) are not taken from the liquid's heat |

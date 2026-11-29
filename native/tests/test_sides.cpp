@@ -56,6 +56,9 @@ CellId beaker_top(World::Builder &b, Bench &out, bool open = true) {
 		b.add_edge(out.top, out.air, PHASES_GAS);
 	}
 	b.set_amount(out.top, builtin::glass, amount_of(80.0 / 60.08));
+	// its air, at the room's pressure and temperature (as a bench's vessel holds)
+	const double n = P_ATMOSPHERE * 250e-6 / (GAS_CONSTANT * 293.15);
+	b.set_amount(out.top, builtin::nitrogen, amount_of(0.79 * n)).set_amount(out.top, builtin::oxygen, amount_of(0.21 * n)).set_temperature(out.top, 293.15);
 	return out.top;
 }
 
@@ -506,7 +509,7 @@ Bench divided(double thickness, double formation = 3.4) {
 double side_copper(const Bench &b, size_t side) {
 	double out = 0.0;
 	const auto cols = columns(b);
-	for (const CellId c : cols[side]) {
+	for (const CellId c : side < cols.size() ? cols[side] : std::vector<CellId>{}) {
 		out += copper(b, c);
 	}
 	return out;
@@ -532,10 +535,10 @@ TEST_CASE("measured: a porous divider holds two solutions side by side, what is 
 	MESSAGE("the first step's copper across: " << side_copper(thin, 1) << " mol with next to no divider, " << side_copper(slab, 1) << " with 3 mm; ratio " << side_copper(thin, 1) / side_copper(slab, 1)
 										   << " against " << expected);
 	CHECK(side_copper(thin, 1) / side_copper(slab, 1) == doctest::Approx(expected).epsilon(0.02));
-	// lifted, the blue runs under the water
+	// lifted, the blue runs under the water: the two sides one column within seconds, or the right holding its share
 	REQUIRE(b.sim->set_divider(b.top, CellMeta::Divider{}) == Refusal::None);
 	run(b, 60 * 3);
-	CHECK(side_copper(b, 1) / total > 0.3);
+	CHECK((!b.sim->is_split(b.top) || side_copper(b, 1) / total > 0.3));
 }
 
 TEST_CASE("sides: a divider's slab conducts heat in series with the liquid on either side; L2 fires on a layer whose divider is not its column's (Stage 112)") {
@@ -565,3 +568,50 @@ TEST_CASE("sides: a divider's slab conducts heat in series with the liquid on ei
 	Bench unsplit = beaker([](World::Builder &w, Bench &x) { water(w, x.top, 50.0, 293.15); });
 	CHECK(unsplit.sim->set_divider(unsplit.top, CellMeta::Divider{ 3e-3, 3.4, 0.8 }) == Refusal::BadValue);
 }
+
+TEST_CASE("sides: green over blue beside water, the divider lifted: the two sides' layers come to the same heights and are one layered column, the water over the green over the blue (Stage 112)") {
+	// the user's test: lifted, the two sides kept their layers at different heights and their boundary crisp
+	Bench b = split_beaker(0.5, [](World::Builder &w, Bench &x) {
+		water(w, x.left[0], 60.0, 293.15);
+		w.set_amount(x.left[0], builtin::nickel_sulfate_aq, amount_of(0.048));
+		water(w, x.left[1], 60.0, 293.15);
+		w.set_amount(x.left[1], builtin::copper_sulfate_aq, amount_of(0.084));
+		water(w, x.right[0], 120.0, 293.15);
+	});
+	REQUIRE(b.sim->set_divider(b.top, CellMeta::Divider{ 3e-3, 3.4, 0.8 }) == Refusal::None);
+	run(b, 60);
+	CHECK(b.sim->is_split(b.top));
+	REQUIRE(b.sim->set_divider(b.top, CellMeta::Divider{}) == Refusal::None);
+	int seconds = 0;
+	while (b.sim->is_split(b.top) && seconds < 120) {
+		run(b, 60);
+		++seconds;
+	}
+	MESSAGE("lifted: one column after " << seconds << " s");
+	double top_k = 0.0;
+	REQUIRE(b.sim->world().temperature(b.top, top_k));
+	CHECK(top_k == doctest::Approx(293.15).epsilon(1e-3)); // (a stale column once heated it to boiling)
+	// one column, from the top down: the green's nickel highest, the copper lowest, the water between
+	const auto col = columns(b);
+	REQUIRE(col.size() == 1);
+	const auto element = [&](CellId c, const char *e) { return testing::element_mol(builtin_species(), b.sim->world().snapshot_cell(c), e, Phase::Aqueous); };
+	double nickel_height = 0.0, copper_height = 0.0, nickel = 0.0, cu = 0.0, below = 0.0;
+	std::vector<CellId> cells{ b.top };
+	cells.insert(cells.end(), col[0].begin(), col[0].end());
+	for (size_t k = cells.size(); k-- > 0;) { // (from the bottom up)
+		const double v = liquid_m3(b, cells[k]), z = (below + 0.5 * v) / AREA;
+		nickel_height += element(cells[k], "Ni") * z;
+		copper_height += element(cells[k], "Cu") * z;
+		nickel += element(cells[k], "Ni");
+		cu += element(cells[k], "Cu");
+		below += v;
+	}
+	nickel_height /= nickel;
+	copper_height /= cu;
+	MESSAGE("the nickel's mean height " << nickel_height * 100.0 << " cm, the copper's " << copper_height * 100.0 << " cm, of " << below / AREA * 100.0 << " cm");
+	// (the water over them both: the top half; the green under it; the blue at the floor)
+	CHECK(copper_height < 0.2 * below / AREA);
+	CHECK(nickel_height > 0.3 * below / AREA);
+	CHECK(nickel_height < 0.45 * below / AREA);
+}
+
