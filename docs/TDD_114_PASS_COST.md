@@ -51,7 +51,7 @@ each on its own layer; tubing passes in front of placed things.
 | 114.3 | Two builds of the tracing passes; the plain walk as before Stage 83 | done |
 | 114.4 | The user's rules: complexes (stand in or overlap, glassware), the walk by layers, front and behind, both tracers; O9, O12, O15, O16, O29 | done |
 | 114.5 | The build chosen per rectangle (`rectangle_groups`) | done |
-| 114.6 | Spec (§12.3, §20), this TDD, CHANGELOG, `make gates` (passed, 2026-11-29: core, 1,173 ctest entries, ASan+UBSan, the Godot suite 13 of 13, goldens unchanged, the step's cost -0.3 % against main's), the user's sign-off | gates passed |
+| 114.6 | Spec (§12.3, §20), this TDD, CHANGELOG, `make gates` (passed, 2026-11-29: core, 1,173 ctest entries, ASan+UBSan, the Godot suite 13 of 13, goldens unchanged, the step's cost -0.3 % against main's), the user's sign-off (2026-11-29: "114 approved, merge and proceed") | done |
 
 ## Measured (the M3 Pro, `tools/play.gd`, back to back, several runs each, under other sessions' load)
 

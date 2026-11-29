@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## 0.114.0 (2026-11-29, Stage 114)
+## 0.114.0 (2026-11-29, Stage 114; signed off by the user: "114 approved, merge and proceed")
 
 - §12.3 (Stage 114, `docs/TDD_114_PASS_COST.md`; Stage 83's ten-tube measurement, owed to the tubing session: Le
   Chatelier's bench 52.8 ms a frame settled against 28.8 before Stage 83): **a ray's walk by the user's rules**: from
