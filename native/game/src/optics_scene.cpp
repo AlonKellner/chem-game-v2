@@ -340,6 +340,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// (Stage 96) a tube's section: its shape from its path's stretch; its rectangle the shape's box as seen, at the
 	// room's scale, about where the path's own origin stands (one with no shape, a corner glass cannot make: not drawn)
 	std::vector<trace::Shape> tube_shapes(resolved.size());
+	// and its footprints on the screen (pixels: left, top, right, bottom): rectangles close about it as seen, where its
+	// box would take in everything it goes round
+	std::vector<std::vector<std::array<float, 4>>> tube_prints(resolved.size()), body_prints(static_cast<size_t>(MAX_BODIES));
 	for (size_t i = 0; i < resolved.size(); ++i) {
 		OpticsBody &b = resolved[i];
 		if (b.tubing == nullptr || b.shape != OpticsBody::Item) {
@@ -359,6 +362,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		b.y = static_cast<float>(datum_y - (s.box_hi.y - s.datum.y) * px_per_cm);
 		b.angle = 0.0f;
 		b.flipped = false;
+		const double axis = static_cast<double>(b.x) + 0.5 * b.w, foot = static_cast<double>(b.y) + b.h;
+		for (const trace::Footprint &f : trace::tube_footprints(s, 1.0)) {
+			tube_prints[i].push_back({ static_cast<float>(axis + f.x0 * px_per_cm), static_cast<float>(foot - f.y1 * px_per_cm), static_cast<float>(axis + f.x1 * px_per_cm), static_cast<float>(foot - f.y0 * px_per_cm) });
+		}
 	}
 	std::vector<int> placed(bodies.size(), -1); // each one's index in the scene
 	// a nearer layer's bodies are painted over a further one's: by layer, each layer in the order given
@@ -376,6 +383,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// alone, as the walk finds it: traced with others its surfaces would be met past them)
 	const auto bends_in = [&](size_t i) {
 		const OpticsBody &b = resolved[i];
+		if (room.refraction && b.shape == OpticsBody::Item && b.item != nullptr && b.tubing != nullptr) {
+			return true; // (Stage 96: a tube's section is closed at its ends, as glassware is)
+		}
 		return room.refraction && b.shape == OpticsBody::Item && b.item != nullptr && b.item->kind != "balloon" && !b.item->glassware.empty() && glass::find(b.item->glassware, b.item->nominal_ml) != nullptr;
 	};
 	// its rectangle on the screen at its turn (Stage 30: about its pivot; upside down is half a turn about its middle)
@@ -395,8 +405,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	};
 	// (where two bodies' rectangles overlap: Stage 96 may judge a body made from a path by its pieces' rectangles)
 	const auto overlaps = [&](size_t i, size_t j) {
-		const std::array<float, 4> a = box_of(i), b = box_of(j);
-		return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+		// (Stage 96) a tube's section by its footprints: its box takes in what it only goes round
+		const std::vector<std::array<float, 4>> one{ box_of(i) }, other{ box_of(j) };
+		const std::vector<std::array<float, 4>> &as = tube_prints[i].empty() ? one : tube_prints[i], &bs = tube_prints[j].empty() ? other : tube_prints[j];
+		for (const std::array<float, 4> &a : as) {
+			for (const std::array<float, 4> &b : bs) {
+				if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) {
+					return true;
+				}
+			}
+		}
+		return false;
 	};
 	const size_t many = bodies.size();
 	std::vector<size_t> joined(many);
@@ -864,6 +883,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[14] = wet ? 1.0 : 0.0;
 				scene.sections.push_back(std::move(section));
 				section_lifts.emplace_back(shape.datum.y, shape.outer);
+				body_prints[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = tube_prints[static_cast<size_t>(each - resolved.data())];
 			}
 			if (made != nullptr) {
 				// What lies in it (Stage 30; lab/contents.hpp), in its own frame: its liquid's level in the room and
@@ -1429,18 +1449,22 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4], *refract = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4];
 		const float *form = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4];
 		if (form[0] > 5.5f || (refract[3] > 0.5f && (form[0] < 0.5f || form[0] > 1.5f))) {
-			const std::array<float, 4> r{ std::floor(rect[0] - 2.0f), std::floor(rect[1] - 2.0f), std::ceil(rect[0] + rect[2] + 2.0f), std::ceil(rect[1] + rect[3] + 2.0f) };
-			bool near = false;
-			for (const std::array<float, 4> &g : reach) {
-				near = near || (r[0] < g[2] && g[0] < r[2] && r[1] < g[3] && g[1] < r[3]);
-			}
-			if (near) {
-				scene.rectangles.insert(scene.rectangles.end(), r.begin(), r.end());
-				scene.rectangle_bodies.push_back(b);
-				scene.rectangle_groups.push_back(1);
-			} else {
-				plain.insert(plain.end(), r.begin(), r.end());
-				plain_bodies.push_back(b);
+			// (Stage 96) a tube's section: a rectangle each of its footprints, not its box
+			const std::vector<std::array<float, 4>> whole{ { rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3] } };
+			for (const std::array<float, 4> &part : body_prints[static_cast<size_t>(b)].empty() ? whole : body_prints[static_cast<size_t>(b)]) {
+				const std::array<float, 4> r{ std::floor(part[0] - 2.0f), std::floor(part[1] - 2.0f), std::ceil(part[2] + 2.0f), std::ceil(part[3] + 2.0f) };
+				bool near = false;
+				for (const std::array<float, 4> &g : reach) {
+					near = near || (r[0] < g[2] && g[0] < r[2] && r[1] < g[3] && g[1] < r[3]);
+				}
+				if (near) {
+					scene.rectangles.insert(scene.rectangles.end(), r.begin(), r.end());
+					scene.rectangle_bodies.push_back(b);
+					scene.rectangle_groups.push_back(1);
+				} else {
+					plain.insert(plain.end(), r.begin(), r.end());
+					plain_bodies.push_back(b);
+				}
 			}
 		}
 	}
@@ -1733,8 +1757,20 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		const auto square = [&](double v, double origin, int most) { return std::min(std::max(static_cast<int>(std::floor((v - origin) / side)), 0), most - 1); };
 		const int c0 = square(rect[0] - 1.5, ox, GRID_COLS), c1 = square(static_cast<double>(rect[0]) + rect[2] + 1.5, ox, GRID_COLS);
 		const int r0 = square(rect[1] - 1.5, oy, GRID_ROWS), r1 = square(static_cast<double>(rect[1]) + rect[3] + 1.5, oy, GRID_ROWS);
+		const std::vector<std::array<float, 4>> &prints = body_prints[static_cast<size_t>(b)];
 		for (int r = r0; r <= r1; ++r) {
 			for (int c = c0; c <= c1; ++c) {
+				if (!prints.empty()) {
+					// (Stage 96) a tube's section: only the squares one of its footprints reaches
+					const double x0 = ox + c * side, y0 = oy + r * side;
+					bool reached = false;
+					for (const std::array<float, 4> &f : prints) {
+						reached = reached || (f[0] - 1.5 < x0 + side && f[2] + 1.5 > x0 && f[1] - 1.5 < y0 + side && f[3] + 1.5 > y0);
+					}
+					if (!reached) {
+						continue;
+					}
+				}
 				float *cell = &t[static_cast<size_t>(GRID_BASE + GRID_VECS * (r * GRID_COLS + c)) * 4];
 				int n = static_cast<int>(cell[0]);
 				if (n == GRID_SLOTS) {

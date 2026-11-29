@@ -743,3 +743,99 @@ TEST_CASE("bent scene: a tube's tags: its shape tag is its path's (never its slu
 	CHECK(rect_a[3] == rect_b[3]);
 	CHECK(head(two)[28] != shape);
 }
+
+TEST_CASE("bent scene: a tube goes round a beaker without making it its own: a complex only where its glass is over the beaker's rectangle; the tracing passes' rectangles its footprints', the grid's squares those its footprints reach (Stage 96, on Stage 114's complexes)") {
+	using namespace lab::optics_layout;
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	const double px_per_cm = room.wall_px / 20.0;
+	const chem::Point3 corners[4] = { { 0, 0, 0 }, { 0, 0, 0.20 }, { 0.25, 0, 0.20 }, { 0.25, 0, 0.03 } };
+	lab::OpticsTube tube;
+	tube.path = chem::bent_path(corners, 0.03);
+	tube.bore = BORE;
+	tube.wall = WALL;
+	const ItemView glass = glass_of_tube(true);
+	lab::OpticsBody arch;
+	arch.item = &glass;
+	arch.x = 300.0f; // its first leg's foot; its other leg 355 px to the right, its top run 284 px up
+	arch.y = 700.0f;
+	arch.tubing = &tube;
+	// a 250 mL beaker of water at the room's scale
+	const lab::glass::Vessel *made = lab::glass::find("beaker", 250);
+	REQUIRE(made != nullptr);
+	ItemView beaker;
+	beaker.id = "beaker";
+	beaker.kind = "vessel";
+	beaker.glassware = "beaker";
+	beaker.nominal_ml = 250;
+	beaker.volume_ml = made->capacity();
+	beaker.celsius = 20.0;
+	beaker.liquid_ml = beaker.condensed_ml = 100.0;
+	beaker.wall_mm = 10.0 * made->wall;
+	beaker.floor_mm = 10.0 * made->floor;
+	{
+		SubstanceView water, wall;
+		water.species = "water";
+		water.phase = 'l';
+		water.mol = 100.0 / 18.015;
+		water.g = water.ml = 100.0;
+		wall.species = "glass";
+		wall.phase = 's';
+		wall.mol = 0.8;
+		wall.g = 50.0;
+		wall.wall = true;
+		beaker.contents = { water, wall };
+	}
+	const float bw = static_cast<float>(2.0 * made->widest() * px_per_cm), bh = static_cast<float>(made->height * px_per_cm);
+	const auto standing_at = [&](float middle) { return lab::OpticsBody{ &beaker, middle - bw / 2, 700.0f - bh, bw, bh }; };
+	const auto within = [](const lab::OpticsScene &scene, int b) { return scene.shapes_exact[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + WITHIN_LIE]; };
+	// under the middle of the arch: inside the tube's box, nowhere near its glass
+	lab::OpticsScene apart;
+	lab::optics_compose(apart, room, { arch, standing_at(300.0f + 177.0f) });
+	REQUIRE(static_cast<int>(apart.table[0]) == 2);
+	CHECK(within(apart, 0) == 0.0); // each alone
+	CHECK(within(apart, 1) == 0.0);
+	// at the arch's first leg: its glass over the beaker's rectangle, one complex of the two
+	lab::OpticsScene together;
+	lab::optics_compose(together, room, { arch, standing_at(300.0f) });
+	REQUIRE(static_cast<int>(together.table[0]) == 2);
+	CHECK(within(together, 0) != 0.0);
+	CHECK(within(together, 1) != 0.0);
+	// the passes' rectangles: the beaker's one, and one a footprint of the tube; theirs far less than the tube's box
+	const int tube_body = static_cast<int>(apart.sections.at(0).body);
+	const float *box = &apart.table[static_cast<size_t>(HEADER_VECS + tube_body * BODY_VECS + RECT) * 4];
+	trace::Shape shape;
+	REQUIRE(trace::tube(tube.path, BORE, WALL, shape));
+	int of_tube = 0, of_beaker = 0;
+	double area = 0.0;
+	for (size_t k = 0; k < apart.rectangle_bodies.size(); ++k) {
+		const float *r = &apart.rectangles[k * 4];
+		if (apart.rectangle_bodies[k] == tube_body) {
+			++of_tube;
+			area += static_cast<double>(r[2] - r[0]) * (r[3] - r[1]);
+			CHECK(r[0] >= box[0] - 5.0f); // within its box (a chord's sag and the passes' two pixels about it)
+			CHECK(r[2] <= box[0] + box[2] + 5.0f);
+		} else {
+			++of_beaker;
+		}
+	}
+	CHECK(of_beaker == 1);
+	CHECK(of_tube == static_cast<int>(trace::tube_footprints(shape, 1.0).size()));
+	CHECK(area < 0.2 * static_cast<double>(box[2]) * box[3]);
+	// the grid: a square under the middle of the arch does not list the tube; one on its first leg does
+	const auto listed = [&](const lab::OpticsScene &scene, double x, double y, int body) {
+		const double side = scene.table[5 * 4 + 2], ox = scene.table[5 * 4], oy = scene.table[5 * 4 + 1];
+		const int c = static_cast<int>(std::floor((x - ox) / side)), r = static_cast<int>(std::floor((y - oy) / side));
+		const float *cell = &scene.table[static_cast<size_t>(GRID_BASE + GRID_VECS * (r * GRID_COLS + c)) * 4];
+		for (int k = 0; k < static_cast<int>(cell[0]); ++k) {
+			if (static_cast<int>(cell[1 + k]) == body) {
+				return true;
+			}
+		}
+		return false;
+	};
+	CHECK_FALSE(listed(apart, 300.0 + 177.0, 600.0, tube_body));
+	CHECK(listed(apart, 300.0, 600.0, tube_body));
+	CHECK(listed(apart, 300.0 + 177.0, 700.0 - 20.0 * px_per_cm, tube_body)); // on its top run
+	CHECK(listed(apart, 300.0 + 177.0, 650.0, 1 - tube_body)); // (the beaker in its own squares)
+}
