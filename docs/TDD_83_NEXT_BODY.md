@@ -134,3 +134,12 @@ back to back, while the machine's load average stood at 20 to 60 from other sess
   settled cell settled, a test holding this bench's step under the budget. **Found in Stage 113** (`docs/TDD_113_CHECKED_STEP.md`): the
   account above measured the tests' build, which checks every step; in the game the frame's first step is checked, and
   that check (P1) cost the whole budget. Fixed there.
+- **The pass's cost on a bench of many vessels** (requirement 5, measured after the merge, 2026-11-29): Le Chatelier's
+  bench (15 vessels, its 7 test tubes filled, 3 stood in its water bath; a play of it, `tools/play.gd`), main before
+  Stage 83 (94b4bb4) and after (536aa94), back to back, three runs each, the load 13 to 35: at the room's whole view a
+  frame 28.8 ms before, 52.8 after (+83 %; carried +51 %); at a closer view of the bath alone the same (11.0 and 10.5).
+  On the CPU the two do the same work (61,320 rays over 30 settled frames, no beam traced again, the same time), so it
+  is the GPU's: neither the signatures (the old ones: no better) nor the chain's search (3 to 4 ms) nor a body's
+  record held once less (2 ms) is most of it. Most likely divergence in the walk's phases (the threads of a group in
+  different phases run every phase's code at each turn of the loop; a bench of many vessels mixes them most) and the
+  registers a body's group record takes. A renderer stage of its own, before tubing's benches.
