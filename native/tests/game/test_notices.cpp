@@ -440,7 +440,7 @@ TEST_CASE("notices: on the screen, a notice part's text and seconds typed, and a
 	typed("2.5");
 	click("edit:set");
 	CHECK(part("notice1").contains == "boils");
-	CHECK(part("notice1").hold == 150);
+	CHECK(part("notice1").hold == 150 * lab::STEP_TICKS);
 	drag("drawer:writer", "square:2,0");
 	click("edit:writes:off");
 	click("edit:set");

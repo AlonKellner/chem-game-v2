@@ -80,7 +80,7 @@ bool enabled(const std::string &id, const std::vector<Wire> &wires, const std::v
 void retune(Part &c, bool tuned) {
 	c.tuned = tuned;
 	c.integral = c.level = c.duty = 0.0;
-	c.phase = c.on_steps = 0;
+	c.phase = c.on_ticks = 0;
 	c.pulse = false;
 	if (!tuned) {
 		c.kc = c.ti = 0.0;
@@ -109,7 +109,7 @@ bool writes_of(std::string_view name, int &writes) {
 	return false;
 }
 
-SignalStep evaluate(std::vector<Part> &parts, const std::vector<Wire> &wires, std::vector<Rig> &rigs, const QuantityReader &read, int64_t step, const NoticeReader &noticed) {
+SignalStep evaluate(std::vector<Part> &parts, const std::vector<Wire> &wires, std::vector<Rig> &rigs, const QuantityReader &read, int64_t step, int64_t ticks, const NoticeReader &noticed) {
 	SignalStep out;
 	const std::vector<Part> before = parts;
 	for (Part &p : parts) {
@@ -128,9 +128,7 @@ SignalStep evaluate(std::vector<Part> &parts, const std::vector<Wire> &wires, st
 				break;
 			}
 			case PartKind::Timer:
-				if (p.left > 0) {
-					--p.left;
-				}
+				p.left = p.left > ticks ? p.left - ticks : 0;
 				p.own = p.left == 0;
 				p.out = p.own && on;
 				break;
@@ -154,7 +152,7 @@ SignalStep evaluate(std::vector<Part> &parts, const std::vector<Wire> &wires, st
 					p.held = p.hold > 0 ? p.hold : 1;
 				}
 				p.own = p.held > 0;
-				p.held = p.held > 0 ? p.held - 1 : 0;
+				p.held = p.held > ticks ? p.held - ticks : 0;
 				p.out = p.own && on;
 				break;
 			case PartKind::Writer: {
@@ -179,18 +177,21 @@ SignalStep evaluate(std::vector<Part> &parts, const std::vector<Wire> &wires, st
 					const double wanted = p.kc * (e + p.integral / p.ti);
 					// no wind-up: the integral grows only while the level is not held at a limit it would pass
 					if (!((wanted >= 1.0 && p.kc * e > 0.0) || (wanted <= 0.0 && p.kc * e < 0.0))) {
-						p.integral += e * STEP_SECONDS;
+						p.integral += e * seconds_of_ticks(ticks);
 					}
 					p.level = std::clamp(p.kc * (e + p.integral / p.ti), 0.0, 1.0);
 				}
-				// its PWM: each period on for its level at the period's start, rounded to whole steps
+				// its PWM: each period on for its level at the period's start, a step on while its middle is within
+				// it (Stage 115: in ticks; at steps of 1/60 s as it was, a step on while its place was under the
+				// rounded share)
 				if (p.period > 0) {
-					if (p.phase == 0) {
+					if (p.phase <= 0 || p.phase >= p.period) {
+						p.phase = 0;
 						p.duty = p.level;
-						p.on_steps = std::llround(p.duty * static_cast<double>(p.period));
+						p.on_ticks = std::llround(p.duty * static_cast<double>(p.period));
 					}
-					p.pulse = p.phase < p.on_steps;
-					p.phase = (p.phase + 1) % p.period;
+					p.pulse = 2 * p.phase + ticks <= 2 * p.on_ticks;
+					p.phase += ticks;
 				} else {
 					p.pulse = false;
 				}
@@ -249,14 +250,14 @@ std::vector<std::string> check_G3(const std::vector<Part> &parts, const std::vec
 	return broken;
 }
 
-std::vector<std::string> check_G4(const std::vector<Part> &parts) {
+std::vector<std::string> check_G4(const std::vector<Part> &parts, int64_t ticks) {
 	std::vector<std::string> broken;
 	for (const Part &p : parts) {
 		if (p.kind != PartKind::Controller || p.period <= 0) {
 			continue;
 		}
-		const int64_t was = (p.phase + p.period - 1) % p.period; // this step's place in the period
-		if (p.on_steps != std::llround(p.duty * static_cast<double>(p.period)) || p.pulse != (was < p.on_steps) || p.phase < 0 || p.phase >= p.period) {
+		const int64_t was = p.phase - ticks; // the last step's place in the period
+		if (p.on_ticks != std::llround(p.duty * static_cast<double>(p.period)) || p.pulse != (2 * was + ticks <= 2 * p.on_ticks) || was < 0 || was >= p.period) {
 			broken.push_back("G4: the PWM of \"" + p.id + "\" is not its level at its period's start");
 		}
 	}

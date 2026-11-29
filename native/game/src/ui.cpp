@@ -60,7 +60,37 @@ constexpr Rect READOUT{ 1400, 64, 520, 1016 };
 constexpr Rect PANEL{ 600, 250, 440, 340 }; // the pour menu (Stage 27: and upside down, with a cap)
 constexpr Rect TUTOR{ 1400, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
 constexpr Rect ROOM{ 0, 64, 1390, 1016 }; // the lit wall behind the cabinet, the bench and the outbox
-constexpr float SPEEDS[] = { 1, 10, 60, 600 };
+// The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
+// slider): a place u on its track from 0 to 1 is 10^(12 u - 6) times real time, to two figures, or one of the stops
+// within a few pixels of it (each power of ten, 60x and 600x)
+constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
+constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
+constexpr Rect SPEED_TRACK{ 380, 14, 312, 36 };
+constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
+double speed_place(double speed) {
+	return (std::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
+}
+float speed_x(double speed) {
+	return SPEED_TRACK.x + SPEED_INSET + (SPEED_TRACK.w - 2 * SPEED_INSET) * static_cast<float>(speed_place(speed));
+}
+double speed_at(float x) {
+	const double w = SPEED_TRACK.w - 2 * SPEED_INSET;
+	const double u = std::clamp((static_cast<double>(x) - SPEED_TRACK.x - SPEED_INSET) / w, 0.0, 1.0);
+	for (const double stop : SPEED_STOPS) {
+		if (std::fabs(speed_place(stop) - u) * w <= 4.0) {
+			return stop;
+		}
+	}
+	const double s = std::pow(10.0, 12.0 * u - 6.0);
+	const double unit = std::pow(10.0, std::floor(std::log10(s)) - 1.0); // two figures
+	return std::clamp(std::round(s / unit) * unit, SPEED_LEAST, SPEED_MOST);
+}
+std::string speed_text(double speed) {
+	char buffer[32];
+	const double over = speed >= 1.0 ? speed : 1.0 / speed; // a slowing: 1/1000x
+	std::snprintf(buffer, sizeof buffer, over >= 1e4 ? "%s%.0fkx" : "%s%.0fx", speed >= 1.0 ? "" : "1/", over >= 1e4 ? over / 1e3 : over);
+	return buffer;
+}
 
 constexpr uint32_t BACKGROUND = 0x2a2a2aff, GRID = 0x444444ff, GLASS = 0xffffffcc, INK = 0xe6e6e6ff, DIM = 0x9a9a9aff, PANEL_FILL = 0x383838ff, BUTTON = 0x505050ff,
 				   BUTTON_ON = 0x3c7a4eff, WARN = 0xe0a040ff, GUIDE = 0xffc83cff, GOOD = 0x78c88cff, BAD = 0xf05a5aff,
@@ -127,6 +157,26 @@ std::string clock_text(double seconds) {
 	std::snprintf(buffer, sizeof buffer, "%02lld:%02lld:%02lld.%03lld", static_cast<long long>(ms / 3600000), static_cast<long long>(ms / 60000 % 60), static_cast<long long>(ms / 1000 % 60),
 			static_cast<long long>(ms % 1000));
 	return buffer;
+}
+
+// (Stage 115) the top bar's clock: "MM:SS.s" (as before) for the first hour, then hours, then days, then years; slowed, a
+// digit more for each tenfold slowing below a tenth, to a tick's
+std::string clock_shown(double seconds, double speed) {
+	seconds = std::max(0.0, seconds);
+	if (seconds < 3600.0) {
+		const int digits = speed < 0.1 ? std::clamp(static_cast<int>(std::ceil(-std::log10(speed))), 1, 8) : 1;
+		const double minutes = std::floor(seconds / 60.0);
+		char buffer[48];
+		std::snprintf(buffer, sizeof buffer, "%02.0f:%0*.*f", minutes, digits + 3, digits, seconds - 60.0 * minutes);
+		return buffer;
+	}
+	if (seconds < 86400.0) {
+		return text_of("%.0fh ", std::floor(seconds / 3600.0)) + text_of("%02.0f:", std::floor(std::fmod(seconds, 3600.0) / 60.0)) + text_of("%02.0f", std::floor(std::fmod(seconds, 60.0)));
+	}
+	if (seconds < 365.25 * 86400.0) {
+		return text_of("%.0fd ", std::floor(seconds / 86400.0)) + text_of("%02.0fh", std::floor(std::fmod(seconds, 86400.0) / 3600.0));
+	}
+	return text_of("%.4g years", seconds / (365.25 * 86400.0));
 }
 
 // "1:30", "00:01:30.000", "90", "90.5": seconds; false for anything else
@@ -245,7 +295,9 @@ struct Ui::Impl {
 	double speed = 1.0;
 	bool paused = false;
 	bool check_every_step = false;
-	double owed = 0.0; // steps not yet taken
+	double owed = 0.0; // steps not yet taken (of the step's length, `owed_ticks`)
+	int64_t owed_ticks = STEP_TICKS;
+	bool speed_drag = false; // (Stage 115) the speed's slider, held
 	// the frame's budget for the lab's steps (Stage 36): 0, none
 	double budget_ms = 0.0;
 	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
@@ -563,15 +615,14 @@ struct Ui::Impl {
 		}
 		return NOTICES.has(x, y); // the panel takes what falls on it
 	}
-	std::string when(int64_t step) const {
-		const double seconds = static_cast<double>(step) / 60.0;
-		return text_of("%02.0f:", std::floor(seconds / 60.0)) + text_of("%04.1f", seconds - 60.0 * std::floor(seconds / 60.0));
+	std::string when(int64_t ticks) const { // (Stage 115: by the clock)
+		return clock_shown(seconds_of_ticks(ticks), speed);
 	}
 	void paint_notices() {
 		// the newest heard, beside the clock
 		for (auto n = view.notices.rbegin(); n != view.notices.rend(); ++n) {
 			if (hear[static_cast<size_t>(n->level)]) {
-				std::string line = when(n->step) + "  " + n->says;
+				std::string line = when(n->ticks) + "  " + n->says;
 				if (line.size() > 42) {
 					line = line.substr(0, 40) + ".."; // short of the lights' button (Stage 90)
 				}
@@ -595,7 +646,7 @@ struct Ui::Impl {
 			if (!hear[static_cast<size_t>(n->level)]) {
 				continue; // silenced, and kept
 			}
-			text(NOTICES.x + 20, y, when(n->step) + "  " + level_name(n->level), level_colour(n->level), 14);
+			text(NOTICES.x + 20, y, when(n->ticks) + "  " + level_name(n->level), level_colour(n->level), 14);
 			for (const std::string &l : wrapped(n->says, 54)) {
 				text(NOTICES.x + 150, y, l, level_colour(n->level), 14);
 				y += 20;
@@ -720,7 +771,7 @@ struct Ui::Impl {
 				if (e.label != plot_y) {
 					continue;
 				}
-				const std::optional<double> x = plot_x.empty() ? std::optional<double>(static_cast<double>(e.step) * STEP_SECONDS) : here ? here : last;
+				const std::optional<double> x = plot_x.empty() ? std::optional<double>(seconds_of_ticks(e.ticks)) : here ? here : last;
 				if (!x) {
 					continue;
 				}
@@ -1590,7 +1641,7 @@ struct Ui::Impl {
 		const size_t shown_rows = 10, first = view.notebook.size() > shown_rows ? view.notebook.size() - shown_rows : 0;
 		for (size_t i = first; i < view.notebook.size(); ++i) {
 			const NoteEntry &e = view.notebook[i];
-			text(NOTEBOOK.x + 20, y, when(e.step), DIM, 14);
+			text(NOTEBOOK.x + 20, y, when(e.ticks), DIM, 14);
 			text(NOTEBOOK.x + 110, y, e.label, INK, 14);
 			text(NOTEBOOK.x + 360, y, e.quantity.item.empty() ? text_of("%.6g", e.value) + (e.unit.empty() ? "" : " " + e.unit) + " (written)" : shown(e.quantity, e.value), INK, 14);
 			y += 21;
@@ -3278,7 +3329,14 @@ struct Ui::Impl {
 		return true;
 	}
 
-	Rect speed_rect(int i) const { return Rect{ 380 + static_cast<float>(i) * 80, 14, 72, 36 }; }
+	static Rect speed_rect() { return SPEED_TRACK; }
+	// (Stage 115; the user's choice) a hand at work on the bench (a pour by hand, a plunger's handle) at real time at
+	// most: what it does happens as fast as a hand does it
+	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0; }
+	double clock_speed() const { return hand_working() ? std::min(speed, 1.0) : speed; }
+	void set_speed(float x) {
+		speed = speed_at(x);
+	}
 	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
 	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
@@ -3898,7 +3956,7 @@ struct Ui::Impl {
 		}
 		if (draft.edit != Draft::None) {
 			// the clock stays the player's while a part is set, and so does the tutorial's switch
-			if (!pause_rect().has(x, y) && !(speed_rect(0).has(x, y) || speed_rect(1).has(x, y) || speed_rect(2).has(x, y) || speed_rect(3).has(x, y)) &&
+			if (!pause_rect().has(x, y) && !speed_rect().has(x, y) &&
 					!(strict_shown() && strict_rect().has(x, y))) {
 				edit_press(x, y);
 				return;
@@ -4035,12 +4093,11 @@ struct Ui::Impl {
 			}
 			return;
 		}
-		for (int i = 0; i < 4; ++i) {
-			if (speed_rect(i).has(x, y)) {
-				speed = SPEEDS[i];
-				play();
-				return;
-			}
+		if (speed_rect().has(x, y)) {
+			speed_drag = true;
+			set_speed(x);
+			play();
+			return;
 		}
 		if (check_rect().has(x, y)) {
 			check_every_step = !check_every_step;
@@ -4770,7 +4827,7 @@ struct Ui::Impl {
 		d.part = v.id;
 		if (v.kind == "timer") {
 			d.edit = Draft::Timer;
-			d.preset = clock_text(static_cast<double>(v.part.preset) / 60.0);
+			d.preset = clock_text(seconds_of_ticks(v.part.preset));
 			open_edit(d);
 			return;
 		}
@@ -4780,7 +4837,7 @@ struct Ui::Impl {
 			d.quantity.item = v.part.quantity.item;
 			d.says = v.kind == "notice" ? v.part.contains : v.part.says;
 			d.writes = v.part.writes;
-			d.preset = text_of("%g", static_cast<double>(v.part.hold) / 60.0); // a notice part's seconds
+			d.preset = text_of("%g", seconds_of_ticks(v.part.hold)); // a notice part's seconds
 			open_edit(d);
 			return;
 		}
@@ -5658,7 +5715,7 @@ struct Ui::Impl {
 				said += ": " + p + ", " + label(view, x.quantity) + " " + op_name(x.comparison.op) + " " + shown(x.quantity, x.comparison.a) +
 						(two_values(x.comparison.op) ? " and " + shown(x.quantity, x.comparison.b) : "") + " (now " + shown(x.quantity, now(x.quantity)) + ")";
 			} else if (x.kind == PartKind::Timer) {
-				said += ": " + p + " at " + clock_text(static_cast<double>(x.left) / 60.0);
+				said += ": " + p + " at " + clock_text(seconds_of_ticks(x.left));
 			} else if (x.kind == PartKind::Notice && !view.notices.empty()) {
 				for (auto n = view.notices.rbegin(); n != view.notices.rend(); ++n) {
 					if (static_cast<int>(n->level) >= x.notice_level && (x.quantity.item.empty() || n->item == x.quantity.item)) {
@@ -5781,7 +5838,7 @@ struct Ui::Impl {
 			if (chosen(index) && index != drag) {
 				std::string says = v.id;
 				if (v.kind == "timer") {
-					const auto seconds = static_cast<int64_t>(std::ceil(static_cast<double>(p.left) / 60.0));
+					const auto seconds = static_cast<int64_t>(std::ceil(seconds_of_ticks(p.left)));
 					says += "  " + text_of("%.0f:", static_cast<double>(seconds / 60)) + text_of("%02.0f", static_cast<double>(seconds % 60));
 				} else if (v.kind == "monitor") {
 					says += p.watching ? "  " + std::string(op_name(p.comparison.op)) : "  unset";
@@ -5816,7 +5873,7 @@ struct Ui::Impl {
 		outline(r, p.out ? GOOD : WALL_INK, p.out ? 2.0f : 1.0f);
 		text(r.x + 4, r.y + 15, short_name(v), INK, 13);
 		if (v.kind == "timer") {
-			const auto seconds = static_cast<int64_t>(std::ceil(static_cast<double>(p.left) / 60.0));
+			const auto seconds = static_cast<int64_t>(std::ceil(seconds_of_ticks(p.left)));
 			text(r.x + 3, r.y + r.h - 4, text_of("%.0f:", static_cast<double>(seconds / 60)) + text_of("%02.0f", static_cast<double>(seconds % 60)), DIM, 10);
 		} else if (v.kind == "monitor") {
 			text(r.x + 3, r.y + r.h - 4, p.watching ? op_name(p.comparison.op) : "unset", DIM, 9);
@@ -6226,22 +6283,36 @@ struct Ui::Impl {
 		paint_signals();
 	}
 
+	// (Stage 115) the speed's slider: its track, a mark at each power of ten (1x brighter), the thumb, and the speed;
+	// while a hand works, the speed it keeps to (1x at most)
+	void paint_speed() {
+		const Rect r = speed_rect();
+		const float mid = r.cy();
+		rect_fill(Rect{ r.x, mid - 3, r.w, 6 }, BUTTON);
+		for (int k = -6; k <= 6; ++k) {
+			const float at = speed_x(std::pow(10.0, k));
+			rect_fill(Rect{ at - 1, mid - (k == 0 ? 9.0f : 6.0f), 2, k == 0 ? 18.0f : 12.0f }, k == 0 ? INK : DIM);
+		}
+		const float at = speed_x(speed);
+		rect_fill(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, paused ? DIM : BUTTON_ON);
+		outline(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, INK, 1);
+		const std::string shown = speed_text(speed) + (hand_working() && speed > 1.0 ? "  (hand: 1x)" : "");
+		text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
+	}
+
 	// the screen's own: the clock, an open circuit, the tutorial, the readout, the drawer, the panels
 	void paint_screen_own() {
 		button(pause_rect(), paused ? "play" : "pause", paused);
-		for (int i = 0; i < 4; ++i) {
-			button(speed_rect(i), text_of("%.0fx", SPEEDS[i]), !paused && speed == SPEEDS[i]);
-		}
+		paint_speed();
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
 		if (zoomed()) {
 			button(view_rect(), text_of("%.1fx: whole", vw.scale), false, 15); // back to all of the room (Stage 42)
 		}
-		const double seconds = static_cast<double>(view.step) / 60.0;
-		text(1120, 40, text_of("%02.0f:%04.1f", std::floor(seconds / 60.0), seconds - 60.0 * std::floor(seconds / 60.0)), INK, 22);
+		text(1120, 40, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 22);
 		// where the frame's budget holds the clock back (Stage 36): the speed it keeps
-		if (budget_ms > 0.0 && !paused && achieved < 0.9 * speed) {
-			text(1220, 40, text_of("keeping %.0fx", achieved), WALL_INK, 14);
+		if (budget_ms > 0.0 && !paused && achieved < 0.9 * clock_speed()) {
+			text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
 		}
 		if (!opened.empty()) {
 			paint_circuit();
@@ -6682,9 +6753,7 @@ struct Ui::Impl {
 				}
 				buttons.push_back(report_check());
 			}
-			for (int i = 0; i < 4; ++i) {
-				buttons.push_back(speed_rect(i));
-			}
+			buttons.push_back(speed_rect());
 			if (panel) {
 				buttons.push_back(pour_button());
 				buttons.push_back(gentle_button());
@@ -7577,7 +7646,7 @@ struct Ui::Impl {
 				row(text_of(held == 1 ? "holds %.0f part" : "holds %.0f parts", held) + (v.part.in.empty() ? "" : ", in " + v.part.in), DIM, 15);
 				row(circuit_out(v.id) ? "something in it signals out of it" : "nothing in it signals out of it", DIM, 15);
 			} else if (v.kind == "timer") {
-				row(clock_text(static_cast<double>(p.left) / 60.0) + " left of " + clock_text(static_cast<double>(p.preset) / 60.0), DIM, 15);
+				row(clock_text(seconds_of_ticks(p.left)) + " left of " + clock_text(seconds_of_ticks(p.preset)), DIM, 15);
 				row(p.left == 0 ? "at zero: on until it is reset" : "", DIM, 15);
 			} else if (v.kind == "notice" || v.kind == "writer") {
 				const std::string level = level_name(static_cast<lab::Notice::Level>(p.notice_level));
@@ -8203,6 +8272,8 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.cabinet_scroll_to(y);
 		} else if (m.slider_drag) {
 			m.slide(x);
+		} else if (m.speed_drag) {
+			m.set_speed(x);
 		} else if (m.valve_drag >= 0) {
 			m.turn(x);
 		} else if (m.plunging >= 0) {
@@ -8300,6 +8371,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		m.valve_drag = -1;
 		m.slider_drag = false;
+		m.speed_drag = false;
 	}
 	if (!down) {
 		const int at = m.item_at(x, y);
@@ -8461,7 +8533,17 @@ void Ui::frame(double seconds) {
 		}
 	}
 	if (!m.paused && !m.lab->failed() && seconds > 0.0) {
-		const double asked = seconds * m.speed * 60.0;
+		// (Stage 115) a step of 1/60 s at 1x and faster; slower, the speed's share of it (a tick at the least), so a
+		// frame of a sixtieth of a second takes a step at any slowing. The owed steps are of the step's length: a
+		// change of it begins them again.
+		const double speed = m.clock_speed();
+		const int64_t step_ticks = speed >= 1.0 ? STEP_TICKS : std::max<int64_t>(1, std::llround(speed * static_cast<double>(STEP_TICKS)));
+		if (step_ticks != m.owed_ticks) {
+			m.owed = 0.0;
+			m.owed_ticks = step_ticks;
+		}
+		m.lab->set_step_ticks(step_ticks);
+		const double asked = seconds * speed * 60.0 * (static_cast<double>(STEP_TICKS) / static_cast<double>(step_ticks));
 		m.owed += asked;
 		// no more than twenty simulated seconds a frame: beyond it the clock runs slow, never the picture
 		const auto steps = static_cast<int64_t>(m.owed < 1200.0 ? m.owed : 1200.0);
@@ -8521,7 +8603,7 @@ void Ui::frame(double seconds) {
 		if (stopped) {
 			m.owed = std::min(m.owed, std::max(m.owed - std::floor(m.owed), 0.0)); // (stopped by an alarm: the frame's other steps are not owed)
 		}
-		m.achieved = 0.9 * m.achieved + 0.1 * (static_cast<double>(done) / 60.0 / seconds);
+		m.achieved = 0.9 * m.achieved + 0.1 * (static_cast<double>(done) * seconds_of_ticks(step_ticks) / seconds);
 		if (m.held() || m.paused) {
 			m.owed = 0.0;
 		}
@@ -8976,13 +9058,16 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		y = t.y + t.h * static_cast<float>(u);
 		return true;
 	}
-	if (after("speed:", rest)) {
-		for (int i = 0; i < 4; ++i) {
-			if (rest == text_of("%.0f", SPEEDS[i])) {
-				return centre(m.speed_rect(i));
-			}
+	if (after("speed:", rest)) { // (Stage 115) the slider's place of a speed: "speed:600", "speed:0.001"
+		char *end = nullptr;
+		const std::string s(rest);
+		const double v = std::strtod(s.c_str(), &end);
+		if (s.empty() || end == nullptr || *end != '\0' || !(v >= SPEED_LEAST && v <= SPEED_MOST)) {
+			return false;
 		}
-		return false;
+		x = speed_x(v);
+		y = m.speed_rect().cy();
+		return true;
 	}
 	// the spectral viewer (Stage 42): its probe's disc, its holder, a place of its screen; a place of an item in its
 	// own frame (item:<id>@u,v); the readout's button that sends the probe home

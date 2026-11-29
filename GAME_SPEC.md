@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.114.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.115.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -49,8 +49,12 @@ solution, then recover pure water and grow copper sulfate crystals.
 
 - **Amount of substance:** `int64` quanta of 1e-12 mol (range ±9.2e6 mol).
 - **Energy:** `int64` quanta of 1e-9 J (range ±9.2e9 J).
-- **Time:** an integer step counter; the step is 1/60 s of simulated time. Time acceleration runs
-  more steps per frame; it never changes the step.
+- **Time:** an integer step counter, and (Stage 115, `docs/TDD_115_CLOCK.md`) **the clock**: an `int64` count of
+  ticks of 1/60 µs (range about 4,900 years), each step adding its own length. The step is 1/60 s (a million ticks)
+  at 1× and faster; a slower clock takes the speed's share of it, a tick at a millionth of real time. What is timed
+  (a wait, a timer, a logger, a notice part's hold, a controller's integral and PWM) is timed by the clock; every
+  process reads its step's own length. (Stages 116 and 117 to come: every process at any length, and a step's
+  length chosen by what is happening, so a fast clock is bound by what happens, not by its speed.)
 - **Derived quantities** are float64, in SI units (K, Pa, m³, kg, mol, J).
 - **Rates** are computed in float64, then converted to whole quanta. The fractional remainder of
   each process is carried in that process's accumulator, which is part of the saved state.
@@ -3065,14 +3069,21 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 A refusal's reason is shown in the readout, and nothing has changed. A click outside the pour
 panel closes it.
 
-**The clock:** pause; 1×, 10×, 60×, 600×; reset. A frame advances the lab by its real time times
-the speed, at most twenty simulated seconds a frame: beyond that the clock runs slow, never the
-picture. **A frame's cost is the same at any speed** (Stage 36): a host gives the lab's steps a budget of
+**The clock:** pause; **a slider of the speed** (Stage 115; the user's request, 2026-11-29: "Up to 1,000,000x, and
+also slowdown up to 1,000,000x ... as an exponential slider"), a place on its track `u` from 0 to 1 the speed
+`10^(12u − 6)` to two figures, snapped within four pixels to a stop (each power of ten, 60× and 600×), 1× marked;
+`speed:<n>` its place of a speed; reset. **A hand at work keeps the clock at real time at most** (the user's choice):
+while a vessel is poured by hand or a plunger's handle is held, a faster speed is 1×, said beside the slider ("hand:
+1x"), and comes back when the hand lets go. A frame advances the lab by its real time times the speed, at most twenty
+simulated seconds a frame (at 1× and faster; slower, twelve hundred steps): beyond that the clock runs slow, never the
+picture; slowed, a frame of a sixtieth of a second takes one step. The top bar's time is minutes, seconds and tenths
+for the first hour (a digit more for each tenfold slowing past a tenth), then hours, days and years. **A frame's cost is the same at any speed** (Stage 36): a host gives the lab's steps a budget of
 the CPU's time in a frame (`cg_ui_set_budget`; the Godot host 3 ms of a 120 Hz display's 8.3), and a
 frame runs whole steps until it has spent it; what it could not run is run in the next frames, no more
 than one frame's worth carried. Where a moment is heavy the clock keeps a lower speed for it, shown
-beside the clock ("keeping 212x"), and the picture keeps its frames. The steps are the same 1/60 s steps
-however they fall into frames (§3; `D1`), so a lab is the same at any speed and any budget.
+beside the clock ("keeping 212x"), and the picture keeps its frames. The steps are the same steps however they fall
+into frames (§3; `D1`): at 1× and faster each is 1/60 s, so a lab is the same at any of those speeds and any budget;
+a slowed clock's steps are its speed's.
 
 **Invariants on the screen.** One step of every frame is checked against every invariant; "check
 every step" checks them all. The readout's first line is the conservation laws: every element,

@@ -190,6 +190,7 @@ struct ItemView {
 struct Notice {
 	enum Level : int32_t { Detail = 0, Event = 1, Warning = 2, Danger = 3 };
 	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 115) when, on the clock
 	Level level = Detail;
 	std::string item; // what it is about; "" for the lab itself
 	std::string says;
@@ -225,6 +226,7 @@ struct Goal {
 // label; `instrument` when an instrument read it (by instruments), not the truth.
 struct NoteEntry {
 	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 115) when, on the clock
 	std::string label;
 	Quantity quantity;
 	double value = 0.0;
@@ -232,7 +234,8 @@ struct NoteEntry {
 	bool instrument = false;
 	bool operator==(const NoteEntry &) const = default;
 };
-// A logger: a quantity recorded every `every_s` seconds, next at step `next`
+// A logger: a quantity recorded every `every_s` seconds, next once the clock reaches `next` ticks (Stage 115; a step
+// before)
 struct NoteLogger {
 	std::string label;
 	Quantity quantity;
@@ -243,6 +246,7 @@ struct NoteLogger {
 
 struct LabView {
 	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 115) the clock
 	int cols = 0, rows = 0; // the bench's grid, in squares
 	bool conserved = true; // every total is what it was at the start
 	double mass_g = 0.0;
@@ -326,9 +330,16 @@ public:
 	// failed on the way: failed() is then true and the lab takes no more.
 	bool command(std::string_view command_json, std::string &why);
 
-	// Advances whole steps of 1/60 s; with `stop_on_ring`, it stops at the end
+	// Advances whole steps, each of the step's length (1/60 s as opened); with `stop_on_ring`, it stops at the end
 	// of a step in which an alarm started ringing (§13.3).
 	bool advance(int64_t steps, std::string &why, bool stop_on_ring = false);
+	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
+	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
+	// none; what is timed (a wait, a timer, a logger) is timed by the clock.
+	void set_step_ticks(int64_t ticks);
+	int64_t step_ticks() const;
+	// the clock: the lab's time since it began, in ticks
+	int64_t ticks() const;
 
 	// The whole lab as text ("chem-save/1"): every amount, energy and particle
 	// count, the connections, the processes' carried remainders, where

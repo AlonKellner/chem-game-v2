@@ -691,8 +691,8 @@ void Simulation::conduct_heat() {
 			const double ceff = ma.reservoir ? cb : mb.reservoir ? ca : ca * cb / (ca + cb);
 			equalising = ceff * dt;
 			Relaxing &kept = relaxing_[i];
-			if (kept.conductance != edge.conductance || kept.capacity != ceff) {
-				kept = Relaxing{ edge.conductance, ceff, 1.0 - exp(-edge.conductance * h / ceff) };
+			if (kept.conductance != edge.conductance || kept.capacity != ceff || kept.seconds != h) {
+				kept = Relaxing{ edge.conductance, ceff, h, 1.0 - exp(-edge.conductance * h / ceff) };
 			}
 			heat = equalising * kept.factor;
 		}
@@ -2169,6 +2169,7 @@ void Simulation::advance() {
 		overflow();
 	}
 	world_.skip_step();
+	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112)
 	traced_ = false;
 	in_step_ = false;
@@ -2223,6 +2224,7 @@ void Simulation::step(StepTrace &trace) {
 		overflow();
 	}
 	world_.close_step(trace);
+	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112: after the trace, whose ledger ran along what it closes)
 	in_step_ = false;
 	if (world_.thermal()) {
