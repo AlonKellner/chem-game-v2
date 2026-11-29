@@ -3,6 +3,7 @@
 // frame, a tube seen across, a turn, an interface); O31: a path's shape is closed. Each with what makes it fire.
 #include "chem/optics.hpp"
 #include "chem/path.hpp"
+#include "lab/bent_demo.hpp"
 #include "lab/colour.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/optics_trace.hpp"
@@ -1107,4 +1108,71 @@ TEST_CASE("bent scene: a tube is over the pixels its glass is over and no others
 	CHECK(compared > 100);
 	CHECK(visible * 20 <= compared); // (its edges' grazing rays: one in twenty at most)
 	CHECK(sum / std::max(compared, 1) < 2.0);
+}
+
+// ctest: threads 4
+TEST_CASE("bent scene: the tubes' scene: a siphon in three sections as the user ruled (the part in each beaker of that beaker's complex, the part between alone on its own layer), an arch and an S; the pass's rays the truth's over each (O9) (Stage 96)") {
+	using namespace lab::optics_layout;
+	lab::BentDemo demo;
+	const lab::OpticsScene &scene = demo.optics();
+	REQUIRE(static_cast<int>(scene.table[0]) == 7);
+	REQUIRE(scene.sections.size() == 5);
+	const auto body_of = [&](const std::string &id) { return lab::optics_body(scene, id); };
+	const int higher = body_of("higher"), lower = body_of("lower");
+	REQUIRE(higher >= 0);
+	REQUIRE(lower >= 0);
+	const auto lie = [&](int b, int k) { return scene.shapes_exact[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + static_cast<size_t>(k)]; };
+	const auto layer = [&](int b) { return scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1]; };
+	// the siphon's sections by where along the path they begin: in the higher beaker, between, in the lower
+	std::vector<const lab::OpticsSection *> siphon;
+	for (const lab::OpticsSection &section : scene.sections) {
+		if (section.path == demo.bodies()[2].tubing->path) {
+			siphon.push_back(&section);
+		}
+	}
+	REQUIRE(siphon.size() == 3);
+	std::sort(siphon.begin(), siphon.end(), [](const lab::OpticsSection *a, const lab::OpticsSection *b) { return a->from < b->from; });
+	CHECK(siphon[0]->to == doctest::Approx(siphon[1]->from).epsilon(1e-12)); // end to end along the path
+	CHECK(siphon[1]->to == doctest::Approx(siphon[2]->from).epsilon(1e-12));
+	// each end's section is a member of its beaker's complex, a level deep, on the bench's layer; the middle alone, on
+	// a layer of its own nearer the eye
+	for (const int end : { 0, 2 }) {
+		const int b = siphon[static_cast<size_t>(end)]->body, beaker = end == 0 ? higher : lower;
+		CAPTURE(end);
+		CHECK(lie(b, WITHIN_LIE) > 1024.0);
+		CHECK(static_cast<int>(lie(b, WITHIN_LIE) - 1.0) % 1024 == beaker);
+		CHECK(lie(beaker, WITHIN_LIE) < 0.0); // its complex's first
+		CHECK(layer(b) == 0.0f);
+	}
+	CHECK(lie(siphon[1]->body, WITHIN_LIE) == 0.0);
+	CHECK(layer(siphon[1]->body) == 2.0f);
+	CHECK(scene.groups);
+	// the pass's rays the truth's: over the higher beaker (its tube in it), the stretch between over the two rims, the
+	// lower beaker, the arch and the S
+	const auto held_over = [&](int b, int step) {
+		const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
+		return lab::check_O9(scene, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 2, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, step);
+	};
+	for (const int b : { higher, lower, siphon[1]->body }) {
+		const std::string held = held_over(b, 5);
+		CHECK_MESSAGE(held == "", held);
+	}
+	for (const lab::OpticsSection &section : scene.sections) {
+		if (!(section.path == demo.bodies()[2].tubing->path)) {
+			const std::string held = held_over(section.body, 4);
+			CHECK_MESSAGE(held == "", held);
+		}
+	}
+	// a ray through the higher beaker's tube under its solution: the beaker, then the tube; through the stretch
+	// between where it passes in front of nothing: the tube alone
+	const lab::OpticsBody &first = demo.bodies()[2];
+	const lab::OpticsRay in_beaker = lab::optics_ray(scene, first.x + 2.0, first.y - 3.0 * lab::BentDemo::PX_PER_CM, 550.0);
+	CHECK(in_beaker.bent == 2);
+	CHECK(in_beaker.body[0] == higher);
+	CHECK(in_beaker.body[1] == siphon[0]->body);
+	const float *between = &scene.table[static_cast<size_t>(HEADER_VECS + siphon[1]->body * BODY_VECS + RECT) * 4];
+	const lab::OpticsRay over = lab::optics_ray(scene, between[0] + 0.5 * between[2], between[1] + 0.3 * lab::BentDemo::PX_PER_CM + 2.0, 550.0); // on its top run
+	CHECK(over.bent == 1);
+	CHECK(over.body[0] == siphon[1]->body);
+	CHECK(over.chord[0] > 0.3);
 }

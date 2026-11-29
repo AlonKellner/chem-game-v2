@@ -193,7 +193,7 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 | 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); complexes, rectangles and the grid by footprints (done: step 6, on Stage 114); slugs as bands with their own colours (step 4) | Steps 1 to 3, 5 and 6 done |
 | 96.4 | The pass: a body alone made from a path (pieces, the sweep, the balls, slugs' interfaces: done, O9 on four scenes); a section in a complex (`trace_group`: done, O9 on a tube standing in a beaker); the cover test (`beyond_outline` for a path's shape, `tube_beyond`: done, with O16); the build chosen by rectangle (with the GPU, 96.6) | Done but the build's choice |
 | 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
-| 96.6 | The GPU: the four scenes' pictures (`LAB_SHOTS`), `make screenshots` (O4), the pass's cost on a bench of ten tubes against the same bench without them (`make pass-cost`); the supplies' pictures captured again (the renderer's key moves) | |
+| 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: 118 ms a frame while it settles, 14 settled (to mend); the build chosen by rectangle; ten tubes | Drawn; the cost open |
 | 96.7 | §20's rows, CHANGELOG, CLAUDE.md, `make gates`, the user's eye and sign-off | |
 
 ## What it gives so far
@@ -263,6 +263,15 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   quarters of its box not it. The pass's frames on the CPU, settled in 153 frames: 1183 pixels of the tube, none
   visibly apart between single and double precision (O16: the worst 4.7, visible from 8); 286 pixels against the
   truth's own 64 rays each: none visibly off, the worst 3.7, the mean 0.54.
+- **On the GPU** (2026-11-29, the M3 Pro, Metal). The changed pass compiles and runs: `make screenshots`' first two
+  moments of the demo, 21 379 and 36 996 pixels in bodies against the truth, none visibly apart (the largest 8).
+  **The tubes' scene** (`BentDemo`, the experiments' "Glass tubing"; no GDScript: a play opens it,
+  `LAB_SHOTS=... make pass-cost PLAY=data/plays/tubing.json`): a siphon between two beakers in three sections as the
+  user ruled (the part in each beaker a member of that beaker's complex, the part between alone on layer 2), an arch
+  with the solution, air and a drop, an S in depth; on the CPU the pass's rays the truth's over each (O9). Looked at
+  (`build/screenshots/tubing-1-settled.png`): the tube in each beaker inside it, the solution cyan in the bore and
+  the glass clear where it holds air, the drop at the arch's far end, the S. Seen and not yet mended: a thin line
+  across the tube at each rim, where two sections meet (their cut faces); the cost, below.
 - **Pictures by the truth's tracer alone** (`chem_tool study bent`, to `build/screenshots/bent_*.png`: rays straight
   in from the eye onto a ruled wall 4 cm behind, no scene and no pass): a straight tube of a blue solution, a
   quarter turn in the screen's plane, an S in depth, an arch half full (the solution up one leg and round the first
@@ -295,6 +304,14 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 - The pass's cost with ten tubes.
 
 ## Open (as the design stands)
+
+- **The pass's cost with tubes** (the tubes' scene on the GPU, seven bodies of which five are tubes' sections): 118 ms
+  a frame while it settles (the worst 140), 14 ms settled; the same screen before the scene opens, 6 ms. To find:
+  what of it is the pieces' loops (64 pieces, a ball each, at every meeting), the slugs' (`path_along` over the pieces
+  at every place asked), the groups' build over every rectangle near a complex; then the build chosen by rectangle.
+- **A line at a rim where two sections meet**: each section is cut flat across and closed (a ring of glass and a
+  disc), so a ray across the cut meets two faces with a gap of nothing between two layers. To try: sections open at
+  a cut (no faces there), the ray in the core going on as it is.
 
 - A ray within a bore's length of an interface: one chord, one slug's colour, in the pass.
 - A droplet riding in a gas and a bubble in a liquid are not drawn.

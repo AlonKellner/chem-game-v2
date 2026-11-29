@@ -1,0 +1,15 @@
+{"format": "chem-play/1", "note": "Stage 96: the tubes' scene on the GPU (glass tubing by the optical pass alone): the experiments' list opened, the scene searched for and chosen, left to settle, its picture taken; then timed settled (LAB_SHOTS for the pictures).", "steps": [
+	{"frames": 30, "mark": "settled"},
+	{"to": "menu:experiments", "frames": 45, "button": "click", "mark": "open"},
+	{"to": "experiments:search", "frames": 30, "button": "click"},
+	{"frames": 8, "type": "t", "mark": "typing"},
+	{"frames": 8, "type": "u", "mark": "typing"},
+	{"frames": 8, "type": "b", "mark": "typing"},
+	{"frames": 8, "type": "i", "mark": "typing"},
+	{"frames": 8, "type": "n", "mark": "typing"},
+	{"frames": 8, "type": "g", "mark": "typing"},
+	{"to": "experiment:tubes", "frames": 40, "button": "click", "mark": "chosen"},
+	{"frames": 240, "mark": "settling"},
+	{"frames": 20, "shot": "tubing-1-settled"},
+	{"frames": 120, "mark": "tubing"}
+]}
