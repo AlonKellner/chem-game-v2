@@ -1111,68 +1111,130 @@ TEST_CASE("bent scene: a tube is over the pixels its glass is over and no others
 }
 
 // ctest: threads 4
-TEST_CASE("bent scene: the tubes' scene: a siphon in three sections as the user ruled (the part in each beaker of that beaker's complex, the part between alone on its own layer), an arch and an S; the pass's rays the truth's over each (O9) (Stage 96)") {
+TEST_CASE("bent scene: the tubes' scene: a siphon as the user ruled tubing with a layer of its own: the vessel's tube of each beaker's complex, a bridge a member of every layer it goes through and met by a ray once, the rest alone in the tubing layer; the pass's rays the truth's over each (O9) (Stage 96)") {
 	using namespace lab::optics_layout;
 	lab::BentDemo demo;
 	const lab::OpticsScene &scene = demo.optics();
-	REQUIRE(static_cast<int>(scene.table[0]) == 7);
-	REQUIRE(scene.sections.size() == 5);
-	const auto body_of = [&](const std::string &id) { return lab::optics_body(scene, id); };
-	const int higher = body_of("higher"), lower = body_of("lower");
+	// the two beakers, the siphon's two tubes and its rest, each bridge thrice (layers 0, 1 and 2), the arch, the S
+	REQUIRE(static_cast<int>(scene.table[0]) == 13);
+	REQUIRE(scene.sections.size() == 11);
+	const int higher = lab::optics_body(scene, "higher"), lower = lab::optics_body(scene, "lower");
 	REQUIRE(higher >= 0);
 	REQUIRE(lower >= 0);
 	const auto lie = [&](int b, int k) { return scene.shapes_exact[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + static_cast<size_t>(k)]; };
-	const auto layer = [&](int b) { return scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1]; };
-	// the siphon's sections by where along the path they begin: in the higher beaker, between, in the lower
-	std::vector<const lab::OpticsSection *> siphon;
+	const auto layer = [&](int b) { return static_cast<int>(scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1]); };
+	const auto first_of = [&](int b) { return lie(b, WITHIN_LIE) > 0.5 ? static_cast<int>(lie(b, WITHIN_LIE) - 1.0 + 0.5) % 1024 : b; };
+	const lab::OpticsBody &given_first = demo.bodies()[2], &given_bridge = demo.bodies()[3], &given_rest = demo.bodies()[4];
+	// the siphon's sections by where along the path they begin
+	std::vector<const lab::OpticsSection *> tubes, bridges_a, bridges_b;
+	const lab::OpticsSection *rest = nullptr;
 	for (const lab::OpticsSection &section : scene.sections) {
-		if (section.path == demo.bodies()[2].tubing->path) {
-			siphon.push_back(&section);
+		if (!(section.path == given_first.tubing->path)) {
+			continue;
+		}
+		if (section.from == doctest::Approx(given_bridge.tubing_from)) {
+			bridges_a.push_back(&section);
+		} else if (section.from == doctest::Approx(given_rest.tubing_from)) {
+			rest = &section;
+		} else if (section.from == 0.0 || section.to == doctest::Approx(given_first.tubing->path.length())) {
+			tubes.push_back(&section);
+		} else {
+			bridges_b.push_back(&section);
 		}
 	}
-	REQUIRE(siphon.size() == 3);
-	std::sort(siphon.begin(), siphon.end(), [](const lab::OpticsSection *a, const lab::OpticsSection *b) { return a->from < b->from; });
-	CHECK(siphon[0]->to == doctest::Approx(siphon[1]->from).epsilon(1e-12)); // end to end along the path
-	CHECK(siphon[1]->to == doctest::Approx(siphon[2]->from).epsilon(1e-12));
-	// each end's section is a member of its beaker's complex, a level deep, on the bench's layer; the middle alone, on
-	// a layer of its own nearer the eye
-	for (const int end : { 0, 2 }) {
-		const int b = siphon[static_cast<size_t>(end)]->body, beaker = end == 0 ? higher : lower;
-		CAPTURE(end);
-		CHECK(lie(b, WITHIN_LIE) > 1024.0);
-		CHECK(static_cast<int>(lie(b, WITHIN_LIE) - 1.0) % 1024 == beaker);
-		CHECK(lie(beaker, WITHIN_LIE) < 0.0); // its complex's first
-		CHECK(layer(b) == 0.0f);
+	REQUIRE(tubes.size() == 2);
+	REQUIRE(rest != nullptr);
+	REQUIRE(bridges_a.size() == 3);
+	REQUIRE(bridges_b.size() == 3);
+	// each vessel's tube: of its beaker's complex, a level deep, in the placed layer
+	for (const lab::OpticsSection *tube : tubes) {
+		const int beaker = tube->from == 0.0 ? higher : lower;
+		CHECK(lie(tube->body, WITHIN_LIE) > 1024.0);
+		CHECK(first_of(tube->body) == first_of(beaker));
+		CHECK(layer(tube->body) == 0);
+		CHECK(lie(tube->body, 20) == 0.0); // no bridge
 	}
-	CHECK(lie(siphon[1]->body, WITHIN_LIE) == 0.0);
-	CHECK(layer(siphon[1]->body) == 2.0f);
+	// the rest: of the tubing layer alone
+	CHECK(layer(rest->body) == 2);
+	CHECK(lie(rest->body, 20) == 0.0);
+	// a bridge: one vessel in layers 0, 1 and 2, at one place in the room; with its beaker's complex in the placed
+	// layer and with the rest in the tubing layer; listed on the screen once (its nearest copy)
+	for (const std::vector<const lab::OpticsSection *> *bridge : { &bridges_a, &bridges_b }) {
+		int in_layers = 0, listed = 0;
+		const double span = lie((*bridge)[0]->body, 20);
+		CHECK(span >= 1.0);
+		const double gap = scene.table[3 * 4];
+		const double z = -layer((*bridge)[0]->body) * gap + lie((*bridge)[0]->body, DEPTH_LIE);
+		for (const lab::OpticsSection *copy : *bridge) {
+			const int b = copy->body;
+			in_layers |= 1 << layer(b);
+			CHECK(lie(b, 20) == span); // the same vessel
+			CHECK(-layer(b) * gap + lie(b, DEPTH_LIE) == doctest::Approx(z).epsilon(1e-9)); // at the same place in the room
+			if (layer(b) == 0) {
+				CHECK(first_of(b) == first_of(bridge == &bridges_a ? higher : lower)); // with its beaker and its tube
+			} else if (layer(b) == 2) {
+				CHECK(first_of(b) == first_of(rest->body)); // with the rest
+			}
+			for (const int body : scene.rectangle_bodies) {
+				listed += body == b ? 1 : 0;
+			}
+			if (layer(b) != 2) {
+				bool on_grid = false;
+				for (int cell = 0; cell < GRID_COLS * GRID_ROWS; ++cell) {
+					const float *at = &scene.table[static_cast<size_t>(GRID_BASE + GRID_VECS * cell) * 4];
+					for (int k = 0; k < static_cast<int>(at[0]); ++k) {
+						on_grid = on_grid || static_cast<int>(at[1 + k]) == b;
+					}
+				}
+				CHECK_FALSE(on_grid); // (an echo: no body of the screen's)
+			}
+		}
+		CHECK(in_layers == 0b111);
+		CHECK(listed > 0);
+	}
+	CHECK(lie(bridges_a[0]->body, 20) != lie(bridges_b[0]->body, 20)); // two bridges, two vessels
 	CHECK(scene.groups);
-	// the pass's rays the truth's: over the higher beaker (its tube in it), the stretch between over the two rims, the
-	// lower beaker, the arch and the S
+	// the pass's rays the truth's: over each beaker (its tube and its bridge's foot), the rest, the arch and the S
 	const auto held_over = [&](int b, int step) {
 		const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
-		return lab::check_O9(scene, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 2, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, step);
+		return lab::check_O9(scene, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 30, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, step);
 	};
-	for (const int b : { higher, lower, siphon[1]->body }) {
+	for (const int b : { higher, lower, rest->body }) {
 		const std::string held = held_over(b, 5);
 		CHECK_MESSAGE(held == "", held);
 	}
 	for (const lab::OpticsSection &section : scene.sections) {
-		if (!(section.path == demo.bodies()[2].tubing->path)) {
+		if (!(section.path == given_first.tubing->path)) {
 			const std::string held = held_over(section.body, 4);
 			CHECK_MESSAGE(held == "", held);
 		}
 	}
-	// a ray through the higher beaker's tube under its solution: the beaker, then the tube; through the stretch
-	// between where it passes in front of nothing: the tube alone
-	const lab::OpticsBody &first = demo.bodies()[2];
-	const lab::OpticsRay in_beaker = lab::optics_ray(scene, first.x + 2.0, first.y - 3.0 * lab::BentDemo::PX_PER_CM, 550.0);
-	CHECK(in_beaker.bent == 2);
-	CHECK(in_beaker.body[0] == higher);
-	CHECK(in_beaker.body[1] == siphon[0]->body);
-	const float *between = &scene.table[static_cast<size_t>(HEADER_VECS + siphon[1]->body * BODY_VECS + RECT) * 4];
-	const lab::OpticsRay over = lab::optics_ray(scene, between[0] + 0.5 * between[2], between[1] + 0.3 * lab::BentDemo::PX_PER_CM + 2.0, 550.0); // on its top run
-	CHECK(over.bent == 1);
-	CHECK(over.body[0] == siphon[1]->body);
-	CHECK(over.chord[0] > 0.3);
+	// a ray straight in at the bridge's stub over the higher beaker's rim (where the tube stands a centimetre over it,
+	// before it turns toward the eye): it meets the bridge once, in the tubing layer, though the bridge is a member of
+	// three layers; the same in the truth
+	const double ppc = lab::BentDemo::PX_PER_CM;
+	const lab::glass::Vessel *made = lab::glass::find("beaker", 250);
+	REQUIRE(made != nullptr);
+	const double stub_x = given_first.x + 1.0, stub_y = given_first.y - (made->height - made->floor - 1.0 + 0.3) * ppc; // 0.3 cm over the rim
+	const auto bridges_met = [&](const lab::OpticsRay &ray) {
+		int n = 0;
+		for (int k = 0; k < ray.bent && k < 3; ++k) {
+			n += ray.body[k] >= 0 && lie(ray.body[k], 20) == lie(bridges_a[0]->body, 20) ? 1 : 0;
+		}
+		return n;
+	};
+	const lab::OpticsRay pass = lab::optics_ray(scene, stub_x, stub_y, 550.0), truth = lab::optics_exact_ray(scene, stub_x, stub_y, 550.0);
+	CHECK(bridges_met(pass) == 1);
+	CHECK(bridges_met(truth) == 1);
+	CHECK(pass.bent == truth.bent);
+	CHECK(pass.bent >= 1);
+	CHECK(layer(pass.body[0]) == 2); // (met where the ray came to it first: the layer nearest the eye)
+	// without the rule (its copies taken for three vessels) the ray would meet it in every layer
+	lab::OpticsScene thrice = scene;
+	for (const lab::OpticsSection *copy : bridges_a) {
+		thrice.shapes_exact[static_cast<size_t>(copy->body) * SHAPE_BLOCK * 4 + 20] = 0.0;
+		thrice.shapes[static_cast<size_t>(copy->body) * SHAPE_BLOCK * 4 + 20] = 0.0f;
+	}
+	const lab::OpticsRay unruled = lab::optics_ray(thrice, stub_x, stub_y, 550.0);
+	CHECK(unruled.bent > pass.bent);
 }

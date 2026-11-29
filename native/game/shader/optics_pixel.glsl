@@ -1471,6 +1471,9 @@ const int TRACE_TURNS = 4;
 #define OPTICS_THREAD
 #endif
 OPTICS_THREAD float trace_sweep = 0.0;
+// (Stage 96, the user's rule for a tubing's bridge) the bridges a ray has met, a bit each: a bridge is a member of
+// every layer it goes through and one vessel, so a complex is traced without a member the ray met in another layer
+OPTICS_THREAD int trace_spans = 0;
 
 vec3 ray_point(vec3 o, vec3 u, float t) {
 	return vec3(o.x + t * u.x, o.y + t * u.y, o.z + t * u.z);
@@ -2196,6 +2199,16 @@ bool in_complex(int body) {
 	return shape_vec(body * SHAPE_BLOCK + 9).w > 0.5;
 }
 
+// (Stage 96) a body that is a member of several layers (a tubing's bridge): its bit among those a ray has met (0: no
+// such body), from its head (a path-made body's own word)
+int span_bit(int body) {
+	if (!(shape_vec(body * SHAPE_BLOCK).y > 1.5)) {
+		return 0;
+	}
+	int span = int(shape_vec(body * SHAPE_BLOCK + 5).x + 0.5);
+	return span >= 1 && span <= 30 ? (1 << (span - 1)) : 0;
+}
+
 int level_in(int body) {
 	float v = shape_vec(body * SHAPE_BLOCK + 9).w;
 	return v > 0.5 ? int(v - 1.0 + 0.5) / 1024 : 0;
@@ -2805,6 +2818,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			int sm = m == 0 ? s : int(shape_vec((root + m) * SHAPE_BLOCK).x);
 			if (sm < 0) {
 				continue;
+			}
+			if (trace_spans != 0 && root >= 0 && (span_bit(root + m) & trace_spans) != 0) {
+				continue; // (Stage 96) a bridge the ray has met in another layer: the same vessel
 			}
 			float sc = group_scale(root, m);
 			vec3 om = group_in(root, z_root, m, o);
@@ -3723,6 +3739,7 @@ RayMet ray_met(vec2 p, float nm) {
 	r.ways = 1;
 	r.span = vec2(1.0e30, -1.0e30);
 	int bent_count = 0;
+	int spans = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers
 	int count = int(scene_vec(0).x);
 	float wall = scene_vec(2).x;
 	float gap = scene_vec(3).x;
@@ -3762,6 +3779,7 @@ RayMet ray_met(vec2 p, float nm) {
 		vec3 ap = lp; // (the line as it arrives: what crosses the layer's planes reads where it crosses them)
 		vec3 au = lu;
 		// The search: the layer's complex the line meets first (turned back: or its flat thing, the nearest of all)
+		trace_spans = spans;
 		int which = -1;
 		float best = 1.0e30;
 		BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false);
@@ -3773,6 +3791,9 @@ RayMet ray_met(vec2 p, float nm) {
 			}
 			if (in_complex(k) || hidden(k)) {
 				continue; // (a complex is met by its first)
+			}
+			if (spans != 0 && group_count(k) <= 1 && (span_bit(k) & spans) != 0) {
+				continue; // (Stage 96) a bridge it has met in another layer, alone in this one: the same vessel
 			}
 			bool bends = trace_bends(k);
 			float zk = body_z(k);
@@ -3824,6 +3845,7 @@ RayMet ray_met(vec2 p, float nm) {
 						break;
 					}
 					int b = met_body(met, j, which);
+					spans = spans | span_bit(b);
 					bool solid = met_solid(met, b);
 					h = route_mix(h, uint(b * 8 + 6));
 					h = route_mix(h, met_route(met, j));
@@ -3866,6 +3888,7 @@ RayMet ray_met(vec2 p, float nm) {
 						break;
 					}
 					int b = met_body(met, j, hit);
+					spans = spans | span_bit(b);
 					float zb = body_z(b);
 					vec2 wb = vec2(ap.x + (zb - ap.z) * au.x / au.z, ap.y + (zb - ap.z) * au.y / au.z);
 					Layer l = layer_at(b, wb, 1.0e-3, 1.0e-3);
@@ -3974,6 +3997,7 @@ RayMet ray_met(vec2 p, float nm) {
 		r.y = lp.y + (wall - lp.z) * lu.y / lu.z;
 	}
 	r.route = h;
+	trace_spans = 0; // (no ray's bridges are another's)
 	return r;
 }
 

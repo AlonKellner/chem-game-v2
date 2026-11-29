@@ -268,7 +268,38 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]) {
 	}
 }
 
-void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &bodies) {
+void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &as_given) {
+	// (Stage 96, the user's rule for a tubing's bridge) A tube's section of a run of layers is in the scene once in each
+	// of them, at the same place in the room, the same vessel (its `span`): the one nearest the eye is the one the
+	// screen lists, the others its echoes, there for the rays that come to their layers. The bodies as given keep
+	// their places in the list (what stands in what is said by them); the echoes follow.
+	std::vector<OpticsBody> spread = as_given;
+	{
+		int spans = 0;
+		for (size_t i = 0; i < as_given.size(); ++i) {
+			spread[i].span = 0;
+			spread[i].echo = false;
+			const OpticsBody &b = as_given[i];
+			const auto held = [](int layer) { return layer < 0 ? 0 : layer >= OPTICS_LAYERS ? OPTICS_LAYERS - 1 : layer; };
+			if (b.tubing == nullptr || b.shape != OpticsBody::Item || b.layer_to < 0 || held(b.layer_to) == held(b.layer) || spans >= 30) {
+				continue;
+			}
+			const int near = std::max(held(b.layer), held(b.layer_to)), far = std::min(held(b.layer), held(b.layer_to));
+			const double z = -held(b.layer) * room.gap_px + b.depth; // where it stands in the room
+			spread[i].layer = near;
+			spread[i].depth = static_cast<float>(z + near * room.gap_px);
+			spread[i].span = ++spans;
+			for (int layer = far; layer < near; ++layer) {
+				OpticsBody echo = spread[i];
+				echo.layer = layer;
+				echo.depth = static_cast<float>(z + layer * room.gap_px);
+				echo.echo = true;
+				echo.within = -1;
+				spread.push_back(echo);
+			}
+		}
+	}
+	const std::vector<OpticsBody> &bodies = spread;
 	std::vector<float> t(static_cast<size_t>(SIZE_VECS) * 4, 0.0f), rows, lines(static_cast<size_t>(MAX_LINES) * 4, 0.0f);
 	std::vector<float> lwir; // each set's long-wave rows (Stage 46), appended to `rows` at the end
 	const LwirMedia &media = lwir_media();
@@ -343,6 +374,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// and its footprints on the screen (pixels: left, top, right, bottom): rectangles close about it as seen, where its
 	// box would take in everything it goes round
 	std::vector<std::vector<std::array<float, 4>>> tube_prints(resolved.size()), body_prints(static_cast<size_t>(MAX_BODIES));
+	std::vector<char> echoes(static_cast<size_t>(MAX_BODIES), 0); // (a bridge's copies the screen does not list)
 	for (size_t i = 0; i < resolved.size(); ++i) {
 		OpticsBody &b = resolved[i];
 		if (b.tubing == nullptr || b.shape != OpticsBody::Item) {
@@ -884,6 +916,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				section.slugs.back().first = whole; // (the last to the path's end)
 				lie[2] = 1.0;
 				lie[14] = wet ? 1.0 : 0.0;
+				lie[20] = body.span; // (a bridge: which vessel it is, in every layer it is a member of; 0: no bridge)
+				echoes[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = body.echo ? 1 : 0;
 				scene.sections.push_back(std::move(section));
 				section_lifts.emplace_back(shape.datum.y, shape.outer);
 				body_prints[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = tube_prints[static_cast<size_t>(each - resolved.data())];
@@ -1451,6 +1485,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	for (int b = 0; b < count; ++b) {
 		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4], *refract = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4];
 		const float *form = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4];
+		if (echoes[static_cast<size_t>(b)] != 0) {
+			continue; // (a bridge's echo: its pixels are its nearest copy's)
+		}
 		if (form[0] > 5.5f || (refract[3] > 0.5f && (form[0] < 0.5f || form[0] > 1.5f))) {
 			// (Stage 96) a tube's section: a rectangle each of its footprints, not its box
 			const std::vector<std::array<float, 4>> whole{ { rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3] } };
@@ -1755,6 +1792,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	}
 	// the screen's squares: each the bodies that reach into it, in painting order, the nearest kept
 	for (int b = 0; b < count; ++b) {
+		if (echoes[static_cast<size_t>(b)] != 0) {
+			continue; // (a bridge's echo is no body of the screen's: its nearest copy is listed)
+		}
 		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
 		const double side = t[5 * 4 + 2], ox = t[5 * 4], oy = t[5 * 4 + 1];
 		const auto square = [&](double v, double origin, int most) { return std::min(std::max(static_cast<int>(std::floor((v - origin) / side)), 0), most - 1); };

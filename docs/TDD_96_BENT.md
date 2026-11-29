@@ -311,6 +311,18 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   rows of the cut the pass's settled pixels and the truth's own rays agree (0.42 of the room's white against 0.42,
   where the tube over and under it shows 0.60), with a second band five rows under it: the beaker's rim seen through
   the tube, which the section happens to be cut beside. The sections join with nothing to see.
+- **A bridge** (the user's rule; `OpticsBody::layer_to`): `optics_compose` puts a tube's section of a run of layers
+  in the scene once in each (the same shape, the same place in the room, the same vessel: its `span`, in its head),
+  each copy joining its layer's complexes by the usual rules, the copy nearest the eye the one the grid and the
+  rectangles list. Both walks keep the bridges a ray has met: a lone copy already met is passed by, a complex is
+  traced without a member already met (`trace_spans` in the pass, one condition in the group tracer's members' loop
+  and one in the walk's candidates': no second place a body is traced; `Member::gone` in the truth). The tubes' scene's
+  siphon now has the three kinds: each beaker's tube (of its complex), a bridge from each (toward the eye by two
+  layers' gap: members of layers 0, 1 and 2), the rest in the tubing layer in front of the beakers; its arch, which
+  crosses nothing, in the placed layer. Thirteen bodies; each bridge one vessel in three layers at one place, with
+  its beaker's complex in the placed layer and with the rest in the tubing layer, listed once; a ray straight in at
+  a bridge's foot over the rim meets it once, in the tubing layer, in the pass and in the truth (with the rule
+  taken away, in every layer); O9 over both beakers, the rest, the arch and the S.
 - **Pictures by the truth's tracer alone** (`chem_tool study bent`, to `build/screenshots/bent_*.png`: rays straight
   in from the eye onto a ruled wall 4 cm behind, no scene and no pass): a straight tube of a blue solution, a
   quarter turn in the screen's plane, an S in depth, an arch half full (the solution up one leg and round the first
@@ -321,6 +333,10 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 
 ## Found
 
+- **The truth found a tube's complex only through its first body's own rows**: its walk took a body with no
+  glassware for an endless cylinder bounded by its rows (a pour's stream), the pass a path-made body for one found by
+  its box. With a bridge first in the tubing layer's complex, the truth passed the rest of the tubing by (a ray over
+  its top run met nothing; the pass met it). A body made from a path is found by its box in both.
 - **A ray's route ends with whether it leaves away from the eye** (a mark for "sideways or back"): the same ray
   through the same tube turned in space has another route. O30's first form compares what the ray does, not its
   route.
@@ -344,6 +360,10 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 
 ## Open (as the design stands)
 
+- A bridge's box in depth: a complex is found by its members' rectangles on the screen and a depth of half their
+  larger side about their plane, and a bridge reaches two layers' gap toward the eye of its plane. A ray straight in
+  finds it; one bent far by what stands in front of it may pass its box by. To give a path-made body its own box in
+  depth (from its shape).
 - A ray within a bore's length of an interface: one chord, one slug's colour, in the pass.
 - A droplet riding in a gas and a bubble in a liquid are not drawn.
 - An interface is flat and across the bore: no meniscus (Stage 100's capillary gives its pressure, not its shape).

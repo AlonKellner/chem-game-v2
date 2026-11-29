@@ -371,6 +371,18 @@ int level_of(int body) {
 	return v > 0.5 ? static_cast<int>(v - 1.0 + 0.5) / 1024 : 0;
 }
 
+// (Stage 96, the user's rule for a tubing's bridge) a body that is a member of several layers is one vessel: its
+// bit among those a ray has met (0: no such body), from its head (a path-made body's own word)
+int span_bit(int body) {
+	const std::vector<double> &head = shader::current->shapes_exact;
+	const size_t at = static_cast<size_t>(body) * optics_layout::SHAPE_BLOCK * 4;
+	if (head.size() < at + optics_layout::SHAPE_BLOCK * 4 || !(head[at + 1] > 1.5)) {
+		return 0;
+	}
+	const int span = static_cast<int>(head[at + 20] + 0.5);
+	return span >= 1 && span <= 30 ? 1 << (span - 1) : 0;
+}
+
 // A complex (Stage 114): its first and the bodies after it that the head says follow it (four at most)
 std::vector<int> group_of(int root) {
 	std::vector<int> members{ root };
@@ -402,7 +414,7 @@ struct ExactGroup {
 	bool out = true, solid = false;
 };
 
-ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false) {
+ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false, int spans_met = 0) {
 	ExactGroup out;
 	const double gap = shader::scene_vec(3).x;
 	const std::vector<int> bodies = alone ? std::vector<int>{ root } : group_of(root);
@@ -434,6 +446,7 @@ ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone =
 			m.offset = trace::Vec3{ -(m.c * p0.x - m.s * p0.y) / m.scale, -(m.s * p0.x + m.c * p0.y) / m.scale, -p0.z / m.scale };
 		}
 		m.level = level_of(bodies[i]) - level_of(bodies[0]);
+		m.gone = (span_bit(bodies[i]) & spans_met) != 0; // (Stage 96: a bridge met in another layer is not met again)
 		members.push_back(m);
 	}
 	// from well before the group, on the line, in the outermost's frame
@@ -537,7 +550,13 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 	// whether a line can meet a group (Stage 83): glassware, by its box; a body made to no standard (a cylinder with no
 	// end, bounded by its rows alone), where the line crosses its plane within its rows
 	const std::vector<const glass::Vessel *> &made = shader::current->vessels;
-	const auto glassware = [&](int b) { return static_cast<size_t>(b) < made.size() && made[static_cast<size_t>(b)] != nullptr; };
+	// (Stage 96: and a body made from a path, a tube's section: closed at its ends, found by its box as glassware is,
+	// as the pass finds it: the head's mark)
+	const auto glassware = [&](int b) {
+		const std::vector<double> &head = shader::current->shapes_exact;
+		const size_t at = static_cast<size_t>(b) * optics_layout::SHAPE_BLOCK * 4;
+		return (static_cast<size_t>(b) < made.size() && made[static_cast<size_t>(b)] != nullptr) || (head.size() >= at + optics_layout::SHAPE_BLOCK * 4 && head[at + 1] > 1.5);
+	};
 	const auto reaches = [&](int root, const Line &l) {
 		if (glassware(root)) {
 			return ahead(root, l);
@@ -575,10 +594,12 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 	bool through_hand = shader::hand_over(shader::vec2(x, y)); // (its pixel within what is in hand's outline)
 	const auto panel = [&](int body) { return (static_cast<int>(vec_of(body, 3).w) & shader::PANEL_BIT) != 0; };
 	// each body of a complex the ray met, where the line `from` crosses its plane
+	int spans_met = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers
 	const auto put_group = [&](const ExactGroup &g, bool gone, const Line &from) {
 		for (size_t i = 0; i < g.met.size(); ++i) {
 			const Exact &e = g.met[i];
 			const int b = g.bodies[i];
+			spans_met |= span_bit(b);
 			const double zb = z_of(b), cx = from.x + (zb - from.z) * from.ux / from.uz, cy = from.y + (zb - from.z) * from.uy / from.uz;
 			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed });
 		}
@@ -619,7 +640,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 						continue;
 					}
 					Line trial = line;
-					const ExactGroup g = exact_group(k, std::fabs(line.uz) > 1e-6 ? line.y + (zk - line.z) * line.uy / line.uz : line.y, nm, trial);
+					const ExactGroup g = exact_group(k, std::fabs(line.uz) > 1e-6 ? line.y + (zk - line.z) * line.uy / line.uz : line.y, nm, trial, false, spans_met);
 					if (!g.met.empty() && g.met[0].entry > 1e-3 && g.met[0].entry < best) {
 						best = g.met[0].entry;
 						which = k;
@@ -672,6 +693,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 				// (where it met the first of them: as the pass's own puts it)
 				for (size_t i = 0; i < g_best.met.size(); ++i) {
 					const Exact &e = g_best.met[i];
+					spans_met |= span_bit(g_best.bodies[i]);
 					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed });
 				}
 				line = line_best;
@@ -692,7 +714,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 		for (int k = first; k <= last; ++k) {
 			if (bends(k) && !in_complex(k) && !(through_hand && panel(k)) && reaches(k, line)) {
 				Line trial = line;
-				const ExactGroup g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial);
+				const ExactGroup g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial, false, spans_met);
 				if (!g.met.empty() && g.met[0].entry < nearest) {
 					nearest = g.met[0].entry;
 					hit = k;
@@ -710,7 +732,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 				through_hand = true; // (after this layer)
 			}
 			if (k == hit) {
-				const ExactGroup g = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, line);
+				const ExactGroup g = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, line, false, spans_met);
 				gone = !g.out || line.uz <= 0.05;
 				put_group(g, gone, arrive);
 				if (gone) {

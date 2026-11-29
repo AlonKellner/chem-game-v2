@@ -349,6 +349,14 @@ struct OpticsBody {
 	// room's scale. Its depth places the path's y = 0.
 	const OpticsTube *tubing = nullptr;
 	double tubing_from = 0.0, tubing_to = -1.0;
+	// (Stage 96, GAME_SPEC §12.3, Tubing layers; the user, 2026-11-29) A bridge: a tube's section that goes across in
+	// depth from one layer's plane to another's is a member of every layer from `layer` to `layer_to` (-1: its one
+	// layer). The scene holds it once in each of them, at the same place in the room (its depth is from `layer`'s
+	// plane); it is one vessel: a ray that has met it in one layer does not meet it again in another. (`span` and
+	// `echo` are optics_compose's own, on the copies it makes: which vessel, and a copy the screen does not list.)
+	int layer_to = -1;
+	int span = 0;
+	bool echo = false;
 };
 
 inline constexpr int OPTICS_LAYERS = 6;

@@ -150,6 +150,8 @@ struct Member {
 	const Inside *inside = nullptr;
 	int level = 0;
 	double top = 1.0e300; // (Stage 114) its rim's height in its frame: a ray in its core over it has left by its mouth
+	// (Stage 96) not there for this ray: a bridge it has met in another layer (the same vessel: met once)
+	bool gone = false;
 };
 inline constexpr int GROUP_MOST = 4;
 // What becomes of one ray in a group: each member's own share (what its surfaces passed and turned away, what it took

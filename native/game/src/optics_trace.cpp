@@ -654,6 +654,9 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 		int hit_m = -1, hit = -1;
 		for (int m = 0; m < count; ++m) {
 			const Member &b = members[static_cast<size_t>(m)];
+			if (b.gone) {
+				continue; // (Stage 96: a bridge the ray has met in another layer)
+			}
 			const Vec3 om = place_in(m, o), um = way_in(m, u);
 			const int met = shape_hit(*b.shape, om, um, NEAR, b.scale, best);
 			if (met >= 0) {

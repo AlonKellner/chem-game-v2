@@ -80,32 +80,57 @@ BentDemo::BentDemo() : beaker_a_(beaker("higher", 170.0)), beaker_b_(beaker("low
 	const float left_a = 260.0f, left_b = left_a + static_cast<float>(16.0 * ppc);
 	bodies_.push_back(OpticsBody{ &beaker_a_, left_a, foot_a - bh, bw, bh });
 	bodies_.push_back(OpticsBody{ &beaker_b_, left_b, foot_b - bh, bw, bh });
-	// the siphon: from a centimetre over the higher one's inside floor, a centimetre and a half right of its axis, up
-	// 4 cm over its rim, across, and down to a centimetre over the lower one's floor, as far left of its axis
+	// The siphon, as the user ruled tubing with a layer of its own (2026-11-29): from a centimetre over the higher
+	// beaker's inside floor, a centimetre and a half right of its axis, up to a centimetre and a half over its rim (the
+	// vessel's tube, cut at the rim); toward the eye by two layers' gap (the bridge); up, across and down in the tubing
+	// layer, in front of the beakers (the rest); away from the eye again over the lower beaker (its bridge) and down to
+	// a centimetre over its floor (its tube).
+	const double gap_px = 120.0; // (the room's: OpticsRoom::gap_px)
 	const double rim = tall - floor - 1.0; // a beaker's rim over the tube's foot in it, cm
-	const double up = rim + 4.0, across = 16.0 - 3.0, down = up + 7.0;
-	const chem::Point3 corners[4] = { { 0, 0, 0 }, { 0, 0, up / 100.0 }, { across / 100.0, 0, up / 100.0 }, { across / 100.0, 0, (up - down) / 100.0 } };
-	siphon_.path = chem::bent_path(corners, 0.02);
+	const double over = rim + 1.5, top = over + 4.0, across = 16.0 - 3.0, fall = 7.0, forward = 2.0 * gap_px / ppc;
+	const chem::Point3 corners[8] = { { 0, 0, 0 }, { 0, 0, over / 100.0 }, { 0, -forward / 100.0, over / 100.0 }, { 0, -forward / 100.0, top / 100.0 },
+		{ across / 100.0, -forward / 100.0, top / 100.0 }, { across / 100.0, -forward / 100.0, (over - fall) / 100.0 }, { across / 100.0, 0, (over - fall) / 100.0 }, { across / 100.0, 0, -fall / 100.0 } };
+	siphon_.path = chem::bent_path(corners, 0.015);
 	siphon_.bore = BORE;
 	siphon_.wall = WALL;
 	// (it runs: the solution all along it)
+	// where it is cut: a little under each rim; and where each bridge meets the rest (the end of the turn that brings it
+	// into the tubing layer's plane, the start of the one that takes it out)
+	const std::vector<chem::PathPiece> &pieces = siphon_.path.pieces();
+	std::vector<double> turns; // each arc's start and end along the path
+	for (const chem::PathPiece &piece : pieces) {
+		if (piece.radius > 0.0) {
+			turns.push_back(piece.start);
+			turns.push_back(piece.start + piece.length);
+		}
+	}
 	const double length = siphon_.path.length();
-	const double in_a = (rim - 0.3) / 100.0, in_b = length - (rim - 0.3) / 100.0; // where it passes each rim, a little under it
+	const double in_a = (rim - 0.3) / 100.0, in_b = length - (rim - 0.3) / 100.0;
+	const double reached = turns.size() >= 12 ? turns[3] : in_a, leaves = turns.size() >= 12 ? turns[8] : in_b; // after the second turn; before the fifth
 	OpticsBody section;
 	section.item = &glass_wet_;
 	section.x = left_a + bw / 2 + static_cast<float>(1.5 * ppc);
 	section.y = foot_a - static_cast<float>((floor + 1.0) * ppc);
 	section.tubing = &siphon_;
-	OpticsBody first = section, between = section, last = section;
+	OpticsBody first = section, bridge_a = section, rest = section, bridge_b = section, last = section;
 	first.tubing_to = in_a;
-	first.within = 0; // in the higher beaker: of its complex
-	between.tubing_from = in_a;
-	between.tubing_to = in_b;
-	between.layer = 2; // by itself, on a layer of its own nearer the eye
+	first.within = 0; // the vessel's tube: in the higher beaker, of its complex
+	bridge_a.tubing_from = in_a;
+	bridge_a.tubing_to = reached;
+	bridge_a.layer_to = 2; // the bridge: a member of the placed layer, the tubing layer and the one between
+	rest.tubing_from = reached;
+	rest.tubing_to = leaves;
+	rest.layer = 2; // the rest: of the tubing layer alone, its path's depth the room's
+	rest.depth = static_cast<float>(2.0 * gap_px);
+	bridge_b.tubing_from = leaves;
+	bridge_b.tubing_to = in_b;
+	bridge_b.layer_to = 2;
 	last.tubing_from = in_b;
-	last.within = 1; // in the lower one
+	last.within = 1; // the lower beaker's tube
 	bodies_.push_back(first);
-	bodies_.push_back(between);
+	bodies_.push_back(bridge_a);
+	bodies_.push_back(rest);
+	bodies_.push_back(bridge_b);
 	bodies_.push_back(last);
 	// an arch standing free: the solution up one leg and round the first turn, air beyond, a drop at its far end
 	const chem::Point3 legs[4] = { { 0, 0, 0 }, { 0, 0, 0.10 }, { 0.08, 0, 0.10 }, { 0.08, 0, 0.02 } };
@@ -138,6 +163,7 @@ BentDemo::BentDemo() : beaker_a_(beaker("higher", 170.0)), beaker_b_(beaker("low
 	room.bench = 0.7305;
 	room.elsewhere = 0.7305;
 	room.wall_px = 20.0 * ppc; // the wall 20 cm behind, at this scale
+	room.gap_px = gap_px;
 	for (int k = 0; k * 2.0 * ppc < 1920.0; ++k) { // ruled every 2 cm
 		room.shapes.push_back(OpticsShape{ static_cast<float>(k * 2.0 * ppc), 0.0f, 2.0f, 1080.0f, 0.5 });
 	}
@@ -160,8 +186,8 @@ const DrawList &BentDemo::draw() {
 	list_.commands.push_back(paper);
 	list_.above = static_cast<int32_t>(list_.commands.size());
 	text(list_, 60, 70, "Glass tubing, by the optical pass alone", INK, 24);
-	text(list_, 60, 104, "A siphon between two beakers: the part of the tube in each beaker is drawn with that beaker, the part between", DIM, 17);
-	text(list_, 60, 128, "by itself, nearer the eye. An arch half full, a drop at its far end. An S that comes toward the eye and goes back.", DIM, 17);
+	text(list_, 60, 104, "A siphon between two beakers: the tube in each beaker is drawn with that beaker; a bridge from each comes toward", DIM, 17);
+	text(list_, 60, 128, "the eye to the tubing's own layer, where the rest runs in front of them. An arch half full. An S toward the eye and back.", DIM, 17);
 	return list_;
 }
 
