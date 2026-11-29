@@ -148,9 +148,16 @@ liquid's volume differs by its compressibility times half its head: 2e-6 a metre
 | 95.5 | New slugs at an end (a ghost node); the tube's pass (`src/tube.cpp`: merge, pack, part, evaporate, the weight's split) | Done |
 | 95.6 | Energy: work along runs, friction's heat, gravity's work; F1 and Z1 for an interface (`StepTrace::slid`), with their self-test (nine corruptions) | Done |
 | 95.7 | Conduction along a tube, liquid to liquid (`configure_tubes`); diffusion across an interface left out (Open) | Done |
-| 95.8 | The study (`chem_tool study tubes`, ctest `chem_tool_study_tubes`: done); hands at random with tubes (done: no solve left short); docs; `make gates`; sign-off | In progress |
+| 95.8 | The study (`chem_tool study tubes`, ctest `chem_tool_study_tubes`); hands at random with tubes (no solve left short); docs; `make gates` passed on 2026-11-29 with main merged in (Stages 92 and 83: 929 s; ASan and UBSan on the short entries; the demo's step 1 412 573 instructions, +0.0 % against main's at 536aa94; no golden record moved); the user's sign-off | Awaiting sign-off |
 
-## What it gives so far (`native/tests/test_tube.cpp`, every invariant on every step)
+## For the sign-off
+
+The stage is the core's alone: nothing on the screen makes a tube before Stage 97 (the bench's tubing, on Stage 96's
+bent cylinders), so there is nothing to play yet. What there is to read: `native/build-core/chem_tool study tubes`
+(a turn's law against White's table and Keulegan and Beij's measurements, a siphon against its law down to level, a
+column of water and one of mercury closed at their tops), and the list below.
+
+## What it gives (`native/tests/test_tube.cpp`, every invariant on every step)
 
 - A slug of water between two of air, one at 2 atm and one at 1, in a level tube in the room's contact: the water
   moves 7.86 cm and the two airs stand at 132 989 Pa, Boyle's `(P1 V1 + P2 V2) / (V1 + V2)` to 2e-4.
