@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-11-29, Stage 118; GAME_SPEC's behaviour unchanged: the workflow's)
+
+- `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in
+  well under 5 minutes): **merging main without hand work**: CHANGELOG.md by git's union (a branch's entry headed
+  `## Unreleased`, its version given at landing; ctest `changelog_form`), GAME_SPEC's Version line written only by
+  landing, the data's JSON by value (`tools/merge_tables.py`: main's additions first, the formatting kept; on the last
+  30 stages' merges as the hand resolution 51 times in 51), a session's record kept and marked for re-recording on the
+  merged build (`tools/merge_golden.sh`), CLAUDE.md a map and `docs/ARCHITECTURE.md` a clause a line, no table's count
+  in a test; ctest `merge_drivers`.
+- **`make pre-land` and `make land`** (`tools/land.py`): main merged into a scratch copy and its fast tier run while
+  the user tests; at the sign-off, main in seconds when nothing has moved. **Main's full verification**
+  (`tools/verify_main.py`) ten minutes after merges stop, never restarted by one, a failure made plain, not reverted
+  (ctest `verify_main_rule`).
+- **The gates' queue**: a run starts in the tail of the one ahead; queued runs niced below the user's; each entry's
+  quietest recent run kept (`costs/<tree>.history.json`); every gate's run in a shared history
+  (`tools/gate_report.py`); `make quick` at the gate's sampling, so their passes are each other's.
+
 ## 0.114.0 (2026-11-29, Stage 114; signed off by the user: "114 approved, merge and proceed")
 
 - §12.3 (Stage 114, `docs/TDD_114_PASS_COST.md`; Stage 83's ten-tube measurement, owed to the tubing session: Le
