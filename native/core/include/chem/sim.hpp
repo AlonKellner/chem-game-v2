@@ -8,6 +8,7 @@
 #include <span>
 #include <string>
 #include <utility>
+#include <map>
 #include <vector>
 
 // The simulation: a world advanced one fixed step at a time by its processes
@@ -168,6 +169,22 @@ public:
 	void restore_remainders(std::vector<double> heat, std::vector<double> reaction, std::vector<double> nucleation, std::vector<double> work = {});
 	// what the work along each edge still owes, under a quantum (Stage 32): state, as the others are
 	const std::vector<double> &work_remainders() const { return work_remainder_; }
+	// (Stage 116, GAME_SPEC §3) what is under a quantum of each other flow, by its key (its process, its edge and its
+	// species: `carry_key`), carried to the next step: a flow of a few quanta a step (a gas at a mouth, a solute across
+	// a layer) moves at its rate however short the step. Dropped in a step that does not carry the flow. State: a save
+	// holds it, the digest takes it.
+	const std::map<uint64_t, double> &carried() const { return carried_; }
+	void restore_carried(std::map<uint64_t, double> carried) { carried_ = std::move(carried); }
+	static uint64_t carry_key(Process process, int32_t edge, int32_t species) {
+		return (static_cast<uint64_t>(process) << 56) | (static_cast<uint64_t>(static_cast<uint32_t>(edge) & 0xffffffu) << 24) | (static_cast<uint64_t>(species) & 0xffffffu);
+	}
+	// a flow's whole quanta, toward nought, what is under one carried (reset where it turns or stops)
+	int64_t carry_over(uint64_t key, double quanta);
+
+private:
+	void drop_carried();
+
+public:
 	// the reactions of the equilibrium law (what invariant P1 is checked for)
 	const std::vector<Reaction> &equilibria() const { return equilibria_; }
 	// the reactions with a rate law, in the order the tally counts them
@@ -370,6 +387,8 @@ private:
 	// (Stage 64) each cell's state when project() last found nothing to move: the same state is at rest again, exactly
 	std::vector<ThermalKey> rest_key_;
 	// each edge's 1 - exp(-G h / C) as last worked out, and for which G and C (Stage 53: the same again, exactly)
+	std::map<uint64_t, double> carried_;
+	std::vector<uint64_t> carrying_; // (the keys carried in this step: the others dropped as it ends)
 	double step_seconds_ = STEP_SECONDS;
 	int64_t step_ticks_ = STEP_TICKS;
 	bool traced_ = true; // the last step was step(), not advance()

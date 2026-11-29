@@ -151,6 +151,15 @@ int converge(int argc, char **argv) {
 			std::printf("%10.4g  failed: %s\n", lengths[n], run.failed.c_str());
 			continue;
 		}
+		if (const char *show = std::getenv("CHEM_CONVERGE_SHOW")) { // an item's every reading after each command, as the run left it
+			for (size_t k = 0; k < run.after.size(); ++k) {
+				for (const auto &[key, r] : run.after[k]) {
+					if (key.rfind(std::string(show) + " ", 0) == 0) {
+						std::printf("    %8.4g  command %zu  %-40s %.9g\n", lengths[n], k, key.c_str(), r.value);
+					}
+				}
+			}
+		}
 		if (n == 0) {
 			first = run;
 			std::printf("%10.4g %9lld %10.1f %12s\n", lengths[n], static_cast<long long>(run.steps), run.ms, "reference");

@@ -1588,7 +1588,9 @@ void Simulation::exchange_gases() {
 			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-d * c * e.exchange * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
 			const int64_t have = down ? a.amount[s] : b.amount[s];
-			const int64_t q = std::min(static_cast<int64_t>(mol / MOL_PER_QUANTUM), have);
+			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate
+			const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(i), static_cast<int32_t>(s)), (down ? mol : -mol) / MOL_PER_QUANTUM);
+			const int64_t q = std::min(signed_q < 0 ? -signed_q : signed_q, have);
 			if (q <= 0) {
 				continue;
 			}
@@ -2012,10 +2014,20 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 			const SpeciesId id{ static_cast<int32_t>(s) };
 			if (state.amount[s] > 0 && table.species(id).phase == Phase::Gas) {
 				// rounded up: the cell ends a fraction of a quantum under-full,
-				// which no draw can fill, so it is settled in this one step
-				const double share = static_cast<double>(state.amount[s]) * fraction;
-				auto out = static_cast<int64_t>(share);
-				out += static_cast<double>(out) < share ? 1 : 0;
+				// which no draw can fill, so it is settled in this one step.
+				// (Stage 116) What that took past its share is credited to the next step's: a gas a few quanta of a
+				// mixture's leaves at its share's rate, not a quantum a step however short the step
+				const uint64_t key = carry_key(Process::Settle, edge.index, static_cast<int32_t>(s));
+				double &credit = carried_[key];
+				carrying_.push_back(key);
+				credit = std::max(0.0, credit);
+				const double share = static_cast<double>(state.amount[s]) * fraction - credit;
+				int64_t out = 0;
+				if (share > 0.0) {
+					out = static_cast<int64_t>(share);
+					out += static_cast<double>(out) < share ? 1 : 0;
+				}
+				credit = static_cast<double>(out) - share;
 				amounts.push_back(SpeciesAmount{ id, Amount{ out < state.amount[s] ? out : state.amount[s] } });
 			}
 		}
@@ -2573,6 +2585,32 @@ void Simulation::restore_remainders(std::vector<double> heat, std::vector<double
 	nucleation_remainder_ = std::move(nucleation);
 }
 
+int64_t Simulation::carry_over(uint64_t key, double quanta) {
+	double &rest = carried_[key];
+	if ((rest > 0.0 && quanta < 0.0) || (rest < 0.0 && quanta > 0.0) || quanta == 0.0 || !std::isfinite(quanta)) {
+		rest = 0.0;
+	}
+	const double total = std::isfinite(quanta) ? quanta + rest : 0.0;
+	constexpr double MOST = 9.0e18;
+	const auto whole = static_cast<int64_t>(std::clamp(total, -MOST, MOST)); // toward nought
+	rest = total > -MOST && total < MOST ? total - static_cast<double>(whole) : 0.0;
+	carrying_.push_back(key);
+	return whole;
+}
+
+// (Stage 116) what no flow of this step carried is no longer carried
+void Simulation::drop_carried() {
+	std::sort(carrying_.begin(), carrying_.end());
+	for (auto it = carried_.begin(); it != carried_.end();) {
+		if (!std::binary_search(carrying_.begin(), carrying_.end(), it->first) || it->second == 0.0) {
+			it = carried_.erase(it);
+		} else {
+			++it;
+		}
+	}
+	carrying_.clear();
+}
+
 void Simulation::advance() {
 	begin_step();
 	if (world_.thermal()) {
@@ -2599,6 +2637,7 @@ void Simulation::advance() {
 		process_ = Process::Overflow;
 		overflow();
 	}
+	drop_carried(); // (Stage 116)
 	world_.skip_step();
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112)
@@ -2654,6 +2693,7 @@ void Simulation::step(StepTrace &trace) {
 		process_ = Process::Overflow;
 		overflow();
 	}
+	drop_carried(); // (Stage 116)
 	world_.close_step(trace);
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112: after the trace, whose ledger ran along what it closes)
