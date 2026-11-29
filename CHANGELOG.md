@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-29, Stage 118; GAME_SPEC's behaviour unchanged: the workflow's)
+## Stage 118 (2026-11-29; GAME_SPEC stays 0.115.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
 
 - `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in
   well under 5 minutes): **merging main without hand work**: CHANGELOG.md by git's union (a branch's entry headed
