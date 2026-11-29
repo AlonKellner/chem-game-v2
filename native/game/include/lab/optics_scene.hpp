@@ -507,6 +507,9 @@ struct OpticsRay {
 int optics_body(const OpticsScene &scene, const std::string &id);
 // by the pass's own tracer (native/game/shader/optics_pixel.glsl, in float64), and by the truth's
 OpticsRay optics_ray(const OpticsScene &scene, double x, double y, double nm);
+// (Stage 114) the same ray by the walk the GPU runs where no body stands in another (the per-pixel source compiled
+// without OPTICS_GROUPS, in float64): on such a scene, value for value the reference's
+OpticsRay optics_ray_plain(const OpticsScene &scene, double x, double y, double nm);
 // the same in one of the ways a ray goes on from a grating (0: straight on; 1, 2: its orders +1 and -1; 3, 4: +3 and -3)
 OpticsRay optics_ray_way(const OpticsScene &scene, double x, double y, double nm, int way);
 OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double nm);
