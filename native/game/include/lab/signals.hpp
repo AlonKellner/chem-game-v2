@@ -29,6 +29,11 @@ namespace lab {
 enum class PartKind : int32_t { Timer = 0, Monitor = 1, Alarm = 2, Circuit = 3, Notice = 4, Writer = 5, Controller = 6 };
 constexpr int PART_KINDS = 7;
 constexpr double STEP_SECONDS = 1.0 / 60.0;
+// (Stage 115, GAME_SPEC §13.1) a part's times are in the clock's ticks (chem::TICKS_PER_SECOND), whatever a step's length
+constexpr int64_t STEP_TICKS = 1'000'000;
+constexpr double TICKS_PER_SECOND = 6.0e7;
+constexpr int64_t ticks_of(double seconds) { return static_cast<int64_t>(seconds * TICKS_PER_SECOND + (seconds < 0.0 ? -0.5 : 0.5)); }
+constexpr double seconds_of_ticks(int64_t ticks) { return static_cast<double>(ticks) / TICKS_PER_SECOND; }
 constexpr size_t MAX_SAYS = 80; // a writer's words, in bytes
 const char *part_kind_name(PartKind kind); // "timer", "monitor", "alarm", "circuit", "notice", "writer", "controller"
 bool part_kind_of(std::string_view name, PartKind &kind);
@@ -46,9 +51,10 @@ struct Part {
 	int notice_level = 2; // a notice part's or a writer's: 0 detail, 1 event, 2 warning, 3 danger; its item is quantity.item ("" for any; a writer's own id)
 	std::string says; // a writer's words ("" for "<id> was signalled")
 	// a notice part's (Stage 28): the text a notice's words must contain to be heard ("" any); how long it signals
-	// for a notice it hears, in steps, from that step on (another restarts it); the steps of that still to go
+	// for a notice it hears, in ticks, from that step on (another restarts it); the ticks of that still to go (a step
+	// at the least)
 	std::string contains;
-	int64_t hold = 1, held = 0;
+	int64_t hold = STEP_TICKS, held = 0;
 	// a writer's (Stage 28): what of its input writes: 0 its turning on, 1 its turning off, 2 either
 	int writes = 0;
 
@@ -56,12 +62,12 @@ struct Part {
 	bool watching = false;
 	Quantity quantity;
 	Comparison comparison;
-	// a timer: its preset and what is left of it, in steps of 1/60 s
-	int64_t preset = 5 * 60 * 60;
-	int64_t left = 5 * 60 * 60;
+	// a timer: its preset and what is left of it, in ticks (Stage 115; steps of 1/60 s before)
+	int64_t preset = 5 * 60 * 60 * STEP_TICKS;
+	int64_t left = 5 * 60 * 60 * STEP_TICKS;
 
 	// a controller (Stage 26): what it holds the quantity at, and how fast (0 gentle, 1 normal, 2 fast); set
-	// when `watching`. What its trial found (`tuned`): the process and the PI gains; its PWM period, in steps.
+	// when `watching`. What its trial found (`tuned`): the process and the PI gains; its PWM period, in ticks.
 	double target = 0.0;
 	int speed = 1;
 	bool tuned = false;
@@ -69,14 +75,15 @@ struct Part {
 	double gain = 0.0, tau = 0.0, theta = 0.0; // the process (lab/control.hpp: ProcessModel); tau 0: integrating
 	double kc = 0.0, ti = 0.0;
 	int64_t period = 0;
-	// its state: the error's integral (the unit times seconds), its level, and its PWM: the step in the period,
-	// the period's steps on (from its level at the period's start, `duty`), and whether this step is on
+	// its state: the error's integral (the unit times seconds), its level, and its PWM: how far into its period the
+	// last step ended (a period begins with the first step that starts at or past its end), the period's ticks on
+	// (from its level at the period's start, `duty`), and whether the last step was on (its middle within them)
 	double integral = 0.0, level = 0.0, duty = 0.0;
-	int64_t phase = 0, on_steps = 0;
+	int64_t phase = 0, on_ticks = 0;
 	bool pulse = false;
 	// what it controls as its trial found it (Stage 28): the sensed item's contents' mass (g) and heat capacity
 	// (J/K), and the materials there (a bit for each species of a milligram or more); changed by a tenth, or a
-	// material come or gone, it tunes again. How long it has been held at a limit short of its target, in steps,
+	// material come or gone, it tunes again. How long it has been held at a limit short of its target, in ticks,
 	// and whether it has said so.
 	double basis_g = 0.0, basis_cp = 0.0;
 	uint64_t basis_has = 0;
@@ -140,8 +147,9 @@ bool writes_of(std::string_view name, int &writes);
 // parallel are OR; a chain is AND). Then each rig whose source's signal, as
 // it was at the end of the step before, changed acts, if it has a setting for
 // that change: every link, a wire or a rig, takes one step.
+// `ticks`: the step's length (Stage 115), by which timers run down, holds end, an integral grows and a PWM goes on.
 SignalStep evaluate(std::vector<Part> &parts, const std::vector<Wire> &wires, std::vector<Rig> &rigs, const QuantityReader &read, int64_t step,
-		const NoticeReader &noticed = {});
+		int64_t ticks, const NoticeReader &noticed = {});
 
 // Whether a part's inputs let it signal, from their signals `before`.
 bool enabled(const std::string &id, const std::vector<Wire> &wires, const std::vector<Part> &before);
@@ -156,10 +164,10 @@ void retune(Part &controller, bool tuned);
 // Invariant G3 (GAME_SPEC §18): a controller's level is within 0 and 1, and 0 while its inputs, as they were
 // before, do not let it or it is unset or untuned; its own condition is its level above 0. Empty when it holds.
 std::vector<std::string> check_G3(const std::vector<Part> &parts, const std::vector<Wire> &wires, const std::vector<Part> &before);
-// Invariant G4: a controller's PWM is on, in each period, for the steps its level at the period's start
-// gives: its on steps are that share of the period, rounded, and each step is on while the step's place in
-// the period is under them.
-std::vector<std::string> check_G4(const std::vector<Part> &parts);
+// Invariant G4: a controller's PWM is on, in each period, for the time its level at the period's start
+// gives: its on ticks are that share of the period, rounded, and the last step (`ticks` long) was on while its
+// middle's place in the period is within them.
+std::vector<std::string> check_G4(const std::vector<Part> &parts, int64_t ticks);
 
 // Invariant G2 (GAME_SPEC §18): every part's signal is its own condition
 // while its inputs, as they were before, let it. Empty when it holds.

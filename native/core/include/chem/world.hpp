@@ -18,6 +18,14 @@
 // neither can create or destroy matter or energy.
 namespace chem {
 
+// One step of simulated time, in seconds, as the game takes it at 1x and faster (GAME_SPEC §3). (Stage 115) Slower,
+// a step is the speed's share of it: the clock counts ticks, a sixtieth of a microsecond each, so a step of 1/60 s is
+// a whole million of them and one at a millionth of the speed is one.
+inline constexpr double STEP_SECONDS = 1.0 / 60.0;
+inline constexpr int64_t STEP_TICKS = 1'000'000;
+inline constexpr double TICKS_PER_SECOND = 6.0e7;
+inline constexpr double ticks_seconds(int64_t ticks) { return static_cast<double>(ticks) / TICKS_PER_SECOND; }
+
 struct CellId {
 	int32_t index = -1;
 	constexpr bool operator==(const CellId &) const = default;
@@ -422,6 +430,8 @@ public:
 		Builder &set_height(CellId cell, double metres);
 		// the step the world resumes at (a saved world)
 		Builder &set_step(uint64_t step);
+		// (Stage 115) and its clock, in ticks (TICK_SECONDS); unset: its step's whole sixtieths of a second
+		Builder &set_ticks(int64_t ticks);
 		// a retired formula unit (Stage 63: `SpeciesDef::retired`) is set as its ions, each adding its share
 		Builder &set_amount(CellId cell, SpeciesId species, Amount amount);
 		Builder &set_energy(CellId cell, Energy energy);
@@ -466,6 +476,7 @@ public:
 		std::vector<Set> particles_; // amount: the count
 		CellId spill_;
 		uint64_t step_ = 0;
+		int64_t ticks_ = -1;
 		std::vector<Edge> edges_;
 		std::vector<Set> amounts_;
 		std::vector<SetEnergy> energies_;
@@ -503,6 +514,10 @@ public:
 	// its matter alone (its formation enthalpy, its heat capacity) is kept across them
 	uint64_t matter_revision(CellId cell) const { return matter_revision_[static_cast<size_t>(cell.index)]; }
 	uint64_t step() const { return step_; }
+	// (Stage 115, GAME_SPEC §3) the clock: the time since the world began, in ticks of TICK_SECONDS, each step adding
+	// its own length (`Simulation::step_ticks`)
+	int64_t ticks() const { return ticks_; }
+	void add_ticks(int64_t ticks) { ticks_ += ticks; }
 	// where what overflows goes, or an invalid id
 	CellId spill() const { return spill_; }
 
@@ -669,6 +684,7 @@ private:
 	std::vector<std::pair<int32_t, std::pair<double, double>>> moved_overs_; // (Stage 88) and the layers a sizing moved, each one's pressure over the room's and its cushion at its start
 	void note_before(CellId cell); // a cell's volume and pressure as the step began, before its first move in it
 	uint64_t step_ = 0;
+	int64_t ticks_ = 0;
 	uint64_t topology_version_ = 0;
 	CellId spill_;
 };

@@ -191,7 +191,7 @@ TEST_CASE("controller: G3 and G4 fire on a corrupted controller (Stage 26)") {
 	c.id = "controller1";
 	c.kind = lab::PartKind::Controller;
 	c.watching = c.tuned = true;
-	c.period = 10;
+	c.period = 10 * lab::STEP_TICKS; // (Stage 115: in ticks)
 	c.level = 0.4;
 	c.own = true;
 	const std::vector<lab::Part> before{ c };
@@ -203,17 +203,25 @@ TEST_CASE("controller: G3 and G4 fire on a corrupted controller (Stage 26)") {
 	untuned.tuned = false;
 	CHECK_FALSE(lab::check_G3({ untuned }, {}, before).empty());
 	// its PWM: four steps on of ten for 0.4; this step the third of the period, on
+	constexpr int64_t T = lab::STEP_TICKS;
 	c.duty = 0.4;
-	c.on_steps = 4;
-	c.phase = 3;
+	c.on_ticks = 4 * T;
+	c.phase = 3 * T;
 	c.pulse = true;
-	CHECK(lab::check_G4({ c }).empty());
+	CHECK(lab::check_G4({ c }, T).empty());
 	lab::Part late = c;
-	late.phase = 6; // this step the sixth: off, but it is on
-	CHECK_FALSE(lab::check_G4({ late }).empty());
+	late.phase = 6 * T; // this step the sixth: off, but it is on
+	CHECK_FALSE(lab::check_G4({ late }, T).empty());
 	lab::Part counted = c;
-	counted.on_steps = 5;
-	CHECK_FALSE(lab::check_G4({ counted }).empty());
+	counted.on_ticks = 5 * T;
+	CHECK_FALSE(lab::check_G4({ counted }, T).empty());
+	// (Stage 115) a step of a tenth of the length, its middle at 3.95 steps: on; at 4.05: off
+	lab::Part fine = c;
+	fine.phase = 4 * T;
+	CHECK(lab::check_G4({ fine }, T / 10).empty());
+	fine.pulse = false;
+	fine.phase = 4 * T + T / 10;
+	CHECK(lab::check_G4({ fine }, T / 10).empty());
 }
 
 TEST_CASE("controller: what it controls changed by a pour (its contents' mass doubled), it tunes again, carrying its level over, and holds on; one held full on short of its target says so (Stage 28)") {

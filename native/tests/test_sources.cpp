@@ -8,6 +8,9 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <fstream>
+#include <iterator>
+#include <string>
 
 using namespace chem;
 
@@ -222,5 +225,15 @@ TEST_CASE("sources: each ion's data is its formula units' split exactly, the hyd
 		CHECK(cp == doctest::Approx(unit.cp).epsilon(1e-9));
 		CHECK(volume == doctest::Approx(unit.molar_volume).epsilon(1e-9));
 	}
-	CHECK(retired == 59); // (Stage 76: 23 more, the new metals' salts; Stage 81: KSCN, K2CrO4, K2Cr2O7, disodium EDTA, the dye's salt; Stage 82: LiCl, SrCl2, LiNO3, Sr(NO3)2; Stage 87: crystal violet's chloride, KI; Stage 91: Na2S2O3, K2S2O8, KMnO4, MnSO4; Stage 92: Cu(NO3)2)
+	// as many as data/species.json marks retired (Stage 118: counted there, not written here, so two stages retiring
+	// units both merge): none of them left out of the table
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/species.json");
+	REQUIRE(in.good());
+	const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	int marked = 0;
+	for (size_t at = text.find("\"retired\": true"); at != std::string::npos; at = text.find("\"retired\": true", at + 1)) {
+		++marked;
+	}
+	CHECK(marked > 0);
+	CHECK(retired == marked);
 }
