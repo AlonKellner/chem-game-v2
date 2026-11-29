@@ -111,6 +111,9 @@ Violations check_V1(const SpeciesTable &table, const StepTrace &trace);
 // V3. A rigid cell is marked sealed exactly when it has no path, along open
 // gas edges, to an elastic cell (Stage 28: the world keeps the mark), and a
 // sealed cell that holds gas leaves it room: its pressure is defined.
+// (Stage 95, GAME_SPEC §18) A tube's slugs fill it: the volumes of its cells come to its bore's along its path (to
+// 1e-9 of it), none below 0 (a span that holds nothing is a void), each cell marked the tube's own.
+Violations check_V4(const SpeciesTable &table, const StepTrace &trace);
 Violations check_V3(const SpeciesTable &table, const StepTrace &trace);
 
 // V2. No rigid cell holds more solids and liquids than its volume.

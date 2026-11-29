@@ -2097,8 +2097,10 @@ void Simulation::begin_step() {
 	landed_m3_.assign(cells, 0.0);
 	landed_kg_.assign(cells, 0.0);
 	crossed_.clear();
+	slid_.clear();
 	process_ = Process::Reaction;
 	configure_columns();
+	configure_tubes(); // (Stage 95)
 }
 
 void Simulation::restore_remainders(std::vector<double> heat, std::vector<double> reaction, std::vector<double> nucleation, std::vector<double> work) {
@@ -2128,6 +2130,7 @@ void Simulation::advance() {
 		exchange_gases();
 		process_ = Process::Column;
 		stratify();
+		tend_tubes(); // (Stage 95)
 		process_ = Process::Settle;
 		settle();
 		process_ = Process::Overflow;
@@ -2180,6 +2183,7 @@ void Simulation::step(StepTrace &trace) {
 		exchange_gases();
 		process_ = Process::Column;
 		stratify();
+		tend_tubes(); // (Stage 95)
 		process_ = Process::Settle;
 		settle();
 		process_ = Process::Overflow;
@@ -2191,6 +2195,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.starved = starved_;
 		trace.exchanged = exchanged_;
 		trace.crossed = crossed_;
+		trace.slid = slid_;
 		trace.seconds = step_seconds_;
 	}
 	if (checking_) {

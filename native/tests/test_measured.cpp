@@ -576,3 +576,43 @@ TEST_CASE("measured: a short sharp-edged tube's discharge is Lichtarowicz, Duggi
 	MESSAGE("the worst: " << worst << " at Re_h " << worst_re << ", l/d " << worst_ld);
 	CHECK(worst > 0.015); // (should the law come to fit it better, tighten the gate)
 }
+
+TEST_CASE("measured: laminar flow in a curved pipe takes White's measured friction, within 4 % of his table (Stage 95)") {
+	// C. M. White, Proc. R. Soc. A 123 (1929) 645: oil and water through coils of d/D = 1/15.15, 1/50 and 1/2050; his
+	// table of "typical values of C, taken from the curve" of the measurements (p. 663), C a curved pipe's resistance
+	// over a straight one's at the same flow, against Dean's criterion kappa = Re sqrt(d / D). His formula, which the
+	// game takes, he gives for kappa from 11.6 to at least 2000.
+	const double table[][2] = { { 11.6, 1.0 }, { 13.0, 1.014 }, { 17.0, 1.028 }, { 20.0, 1.045 }, { 25.0, 1.079 }, { 40.0, 1.189 }, { 60.0, 1.309 },
+		{ 100.0, 1.503 }, { 200.0, 1.897 }, { 400.0, 2.48 }, { 600.0, 2.85 }, { 1000.0, 3.61 }, { 2000.0, 4.93 } };
+	double worst = 0.0;
+	for (const auto &row : table) {
+		CAPTURE(row[0]);
+		CHECK(dean_ratio(row[0]) == doctest::Approx(row[1]).epsilon(0.04));
+		worst = std::max(worst, std::fabs(dean_ratio(row[0]) / row[1] - 1.0));
+		// and the friction factor itself, in his widest coil (d/D = 1/15.15), where the flow is laminar to the table's end
+		const double curvature = 1.0 / 15.15, re = row[0] / std::sqrt(curvature);
+		CHECK(curved_friction(re, curvature) == doctest::Approx(64.0 / re * row[1]).epsilon(0.04));
+	}
+	MESSAGE("the worst: " << 100.0 * worst << " %");
+	CHECK(worst > 0.01); // (should the law come to fit it better, tighten the gate)
+}
+
+TEST_CASE("measured: turbulent flow in a curved pipe takes Keulegan and Beij's measured rise over a straight pipe's, within 0.012 of each (Stage 95)") {
+	// G. H. Keulegan and K. H. Beij, J. Res. NBS 18 (1937) 89 (RP965), Table 5: water in a smooth brass tube of 0.95 cm
+	// bent to ten radii, the mean of (f_c - f_s) / f_s over Re from 40 000 to 60 000, against a/R. The game's turbulent
+	// ratio is Ito's 1959, read as others quote it: these measurements are not his.
+	const double table[][2] = { { 2.04e-4, 0.010 }, { 4.45e-4, 0.006 }, { 8.07e-4, 0.011 }, { 12.8e-4, 0.010 }, { 18.2e-4, 0.017 }, { 24.2e-4, 0.028 },
+		{ 36.3e-4, 0.042 }, { 45.3e-4, 0.058 }, { 57.2e-4, 0.057 }, { 69.7e-4, 0.073 } };
+	double worst = 0.0;
+	for (const auto &row : table) {
+		double mean = 0.0;
+		for (const double re : { 4.0e4, 5.0e4, 6.0e4 }) {
+			mean += (curved_friction(re, row[0]) / friction_factor(re) - 1.0) / 3.0;
+		}
+		CAPTURE(row[0]);
+		CHECK(mean == doctest::Approx(row[1]).epsilon(0.012 / row[1]));
+		worst = std::max(worst, std::fabs(mean - row[1]));
+	}
+	MESSAGE("the worst: " << worst);
+	CHECK(worst > 0.004);
+}

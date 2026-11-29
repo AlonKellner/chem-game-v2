@@ -435,6 +435,44 @@ TEST_CASE("syringe lab: two syringes of water on a tube, one nine squares over t
 	CHECK(item(*l, "high").plunger_ml == doctest::Approx(high).epsilon(5e-3)); // and stands, where the frictions hold what is left
 }
 
+TEST_CASE("syringe lab: a syringe stood in a beaker of copper sulfate solution draws the solution, its salt with its water, at the beaker's own strength (Stage 94)") {
+	auto l = open(bench(syringe("s", 2, 5, false) +
+						R"(, {"id": "beaker", "at": [8, 4], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": 150}, "copper_sulfate_aq": {"mol": 0.015}}})"));
+	l->set_checking(true);
+	const auto dissolved = [&](const std::string &id) { // mol of what is dissolved in it
+		double mol = 0.0;
+		for (const lab::SubstanceView &x : item(*l, id).contents) {
+			mol += x.phase == 'a' ? x.mol : 0.0;
+		}
+		return mol;
+	};
+	const auto water = [&](const std::string &id) { // g
+		double g = 0.0;
+		for (const lab::SubstanceView &x : item(*l, id).contents) {
+			g += x.species == "water" && x.phase == 'l' ? x.g : 0.0;
+		}
+		return g;
+	};
+	ok(*l, R"({"do":"wait","seconds":1})");
+	const double strength = dissolved("beaker") / water("beaker");
+	REQUIRE(strength > 0.0);
+	ok(*l, R"({"do":"stand","item":"s","in":"beaker"})");
+	ok(*l, R"({"do":"wait","seconds":1})");
+	ok(*l, R"({"do":"plunger","item":"s","ml":60})");
+	ok(*l, R"({"do":"wait","seconds":15})");
+	MESSAGE("drawn: " << item(*l, "s").liquid_ml << " mL, " << water("s") << " g of water with " << dissolved("s") << " mol dissolved; the beaker's strength " << strength << " mol/g, the syringe's "
+					  << (water("s") > 0.0 ? dissolved("s") / water("s") : 0.0));
+	CHECK(item(*l, "s").liquid_ml > 53.0);
+	CHECK(item(*l, "s").liquid_ml < 55.0);
+	CHECK(water("s") > 50.0);
+	CHECK(dissolved("s") / water("s") == doctest::Approx(strength).epsilon(2e-3)); // the salt came with the water
+	CHECK(dissolved("beaker") / water("beaker") == doctest::Approx(strength).epsilon(2e-3)); // and what is left is as it was
+	ok(*l, R"({"do":"plunger","item":"s","ml":5})");
+	ok(*l, R"({"do":"wait","seconds":15})");
+	CHECK(item(*l, "s").liquid_ml < 0.5); // given back
+	CHECK(dissolved("beaker") / water("beaker") == doctest::Approx(strength).epsilon(2e-3));
+}
+
 // (The user's playtest of Stage 94, 2026-11-29: "an uncapped syringe is placed as stand-in in the charles scene, the
 // target vessel become smaller, and a strange diagonal line is drawn near it and the syringe"; moved to the other
 // bath, the first stayed small. The first conduit makes gravity's reservoir, each end of a crossing gets an edge to

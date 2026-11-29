@@ -552,6 +552,18 @@
 			"measured": "a sharp-edged contraction's loss, half a velocity head from a wide vessel (Weisbach's; Crane TP-410), held in the conduit's law to Lichtarowicz, Duggins and Markland 1965's measured discharge at high Reynolds number",
 			"doc": ["Flow between vessels (Stage 89)", "A sharp-edged contraction's loss"],
 			"tests": ["measured: a short sharp-edged tube's discharge is Lichtarowicz, Duggins and Markland's, within 0.03 of their correlation of the measurements"]
+		},
+		{
+			"data": ["flow.json/white/*"],
+			"measured": "White 1929 (Proc. R. Soc. A 123, 645), laminar flow in a curved pipe: his formula for its resistance over a straight pipe's by the Dean number, the paper read in full; held to his own table of the measurements' curve (within 4 %)",
+			"doc": ["A turn in a tube (Stage 95)", "White 1929, laminar flow in a curved pipe"],
+			"tests": ["measured: laminar flow in a curved pipe takes White's measured friction, within 4 % of his table"]
+		},
+		{
+			"data": ["flow.json/ito/*"],
+			"measured": "Ito 1959 (J. Basic Eng. 81, 123), turbulent flow in a smooth curved pipe, as Crawford, Cunningham and Spence 2007 and Robbie 1987 quote it (the paper not reached); held to Keulegan and Beij 1937's measured rise over a straight pipe's (J. Res. NBS 18, 89, Table 5, read in full)",
+			"doc": ["A turn in a tube (Stage 95)", "Ito 1959, turbulent flow in a curved pipe"],
+			"tests": ["measured: turbulent flow in a curved pipe takes Keulegan and Beij's measured rise over a straight pipe's, within 0.012 of each"]
 		}
 	]
 }

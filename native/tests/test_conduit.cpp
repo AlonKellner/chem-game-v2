@@ -216,3 +216,182 @@ TEST_CASE("conduit: what is no conduit is refused: a piece of no bore or no leng
 	c = tube(std::numeric_limits<double>::infinity(), 1.0);
 	CHECK_FALSE(good(c));
 }
+
+namespace {
+
+Stretch stretch(double bore, double from, double to, bool out = false) {
+	Stretch s;
+	s.bore = bore;
+	s.from = from;
+	s.to = to;
+	s.out = out;
+	return s;
+}
+
+} // namespace
+
+TEST_CASE("conduit: a tube's law by stretches: one fluid end to end is the conduit of one piece, its stretches sum to the whole, and each rises with the rate (Stage 95)") {
+	const double viscosity = 1.002e-3;
+	for (const double bore : { 1e-3, 4e-3, 8e-3 }) {
+		for (const double length : { 0.01, 0.3, 2.0 }) {
+			Conduit one;
+			one.pieces[0] = Piece{ bore, length };
+			one.count = 1;
+			for (double rate = 1e-7; rate < 1.0; rate *= 3.7) { // creeping to hard turbulent
+				CAPTURE(bore);
+				CAPTURE(length);
+				CAPTURE(rate);
+				const double whole = conduit_drive(one, rate, viscosity);
+				CHECK(stretch_drive(stretch(bore, 0.0, length, true), rate, viscosity) == doctest::Approx(whole).epsilon(1e-12));
+				// cut anywhere: the inlet's stretch, those between, the outlet's with its expansion
+				double sum = 0.0, at = 0.0;
+				for (const double share : { 0.07, 0.4, 0.41, 0.9, 1.0 }) {
+					const double to = share * length;
+					const double part = stretch_drive(stretch(bore, at, to, share == 1.0), rate, viscosity);
+					CHECK(part >= 0.0);
+					sum += part;
+					at = to;
+				}
+				CHECK(sum == doctest::Approx(whole).epsilon(1e-11));
+			}
+			// rising with the rate, a stretch anywhere
+			for (const auto &[from, to] : { std::pair{ 0.0, 0.5 * length }, std::pair{ 0.3 * length, 0.31 * length }, std::pair{ 0.5 * length, length } }) {
+				double last = 0.0;
+				for (double rate = 1e-7; rate < 1.0; rate *= 1.07) {
+					const double takes = stretch_drive(stretch(bore, from, to), rate, viscosity);
+					CAPTURE(bore);
+					CAPTURE(length);
+					CAPTURE(from);
+					CAPTURE(rate);
+					REQUIRE(takes > last);
+					last = takes;
+				}
+			}
+		}
+	}
+	CHECK(stretch_drive(stretch(4e-3, 0.0, 0.1), 0.0, viscosity) == 0.0);
+	CHECK(stretch_drive(stretch(4e-3, 0.2, 0.1), 1e-3, viscosity) == 0.0); // (not a stretch)
+}
+
+TEST_CASE("conduit: a stretch far from the inlet in laminar flow takes Poiseuille's drop; at the inlet itself, the contraction; at the outlet, a head (Stage 95)") {
+	const double bore = 3e-3, viscosity = 1.002e-3, rate = 2e-4; // Re 85
+	const double area = 0.25 * 3.14159265358979323846 * bore * bore, head = rate * rate / (2.0 * area * area);
+	// far along (x = s / (D Re) of 3 and more: the excess is all there, 1.25 heads, behind it)
+	const double poiseuille = 32.0 * 0.1 * viscosity * rate / (area * bore * bore); // rho dP over 0.1 m
+	CHECK(stretch_drive(stretch(bore, 1.0, 1.1), rate, viscosity) == doctest::Approx(poiseuille).epsilon(1e-4));
+	CHECK(stretch_drive(stretch(bore, 0.0, 0.0), rate, viscosity) == doctest::Approx(0.5 * head).epsilon(1e-12));
+	CHECK(stretch_drive(stretch(bore, 0.5, 0.5, true), rate, viscosity) == doctest::Approx(head).epsilon(1e-12));
+	CHECK(tube_heads(bore, 0.0, 85.0) == doctest::Approx(0.5).epsilon(1e-12));
+}
+
+TEST_CASE("conduit: a stretch's rate is the root of its law, with a give and without, at no length too (Stage 95)") {
+	const double viscosity = 1.002e-3;
+	for (const double bore : { 1e-3, 5e-3 }) {
+		for (const auto &[from, to] : { std::pair{ 0.0, 0.2 }, std::pair{ 0.1, 0.4 }, std::pair{ 0.0, 0.0 }, std::pair{ 0.3, 0.3 } }) {
+			for (const bool out : { false, true }) {
+				if (from == to && from > 0.0 && !out) {
+					CHECK(stretch_rate(stretch(bore, from, to, out), 1.0, viscosity) == 0.0); // nothing holds it: nothing to say how fast
+					continue;
+				}
+				for (const double give : { 0.0, 3e7 }) {
+					for (double drive = 1e-3; drive < 1e9; drive *= 31.0) {
+						CAPTURE(bore);
+						CAPTURE(from);
+						CAPTURE(to);
+						CAPTURE(out);
+						CAPTURE(give);
+						CAPTURE(drive);
+						const double rate = stretch_rate(stretch(bore, from, to, out), drive, viscosity, give);
+						REQUIRE(rate > 0.0);
+						CHECK(stretch_drive(stretch(bore, from, to, out), rate, viscosity) + give * rate == doctest::Approx(drive).epsilon(1e-9));
+					}
+				}
+			}
+		}
+	}
+	CHECK(stretch_rate(stretch(4e-3, 0.0, 0.1), 0.0, viscosity) == 0.0);
+	CHECK(stretch_rate(stretch(4e-3, 0.0, 0.1), -1.0, viscosity) == 0.0);
+}
+
+TEST_CASE("conduit: a turn: no more than a straight tube's where the Dean number is small, the laminar ratio above it, the turbulent one past the crossing, rising and without a step (Stage 95)") {
+	CHECK(dean_ratio(0.0) == 1.0);
+	CHECK(dean_ratio(11.6) == 1.0);
+	CHECK(dean_ratio(11.7) > 1.0);
+	CHECK(dean_ratio(11.7) < 1.001); // (no step at the onset)
+	CHECK(curved_friction(100.0, 0.0) == friction_factor(100.0));
+	CHECK(curved_friction(50.0, 0.01) == friction_factor(50.0)); // De 5
+	CHECK(turn_heads(4e-3, 0.02, 0.03, 30.0) == 0.0); // De 9.5: a slow flow turns for nothing
+	CHECK(curved_friction(30.0, 0.1) == 64.0 / 30.0);
+	// laminar: 64 / Re by White's ratio
+	CHECK(curved_friction(1000.0, 0.1) == doctest::Approx(64.0 / 1000.0 * dean_ratio(1000.0 * std::sqrt(0.1))).epsilon(1e-12));
+	CHECK(turn_heads(4e-3, 0.02, 0.03, 1000.0) == doctest::Approx((curved_friction(1000.0, 0.1) - 0.064) * 7.5).epsilon(1e-9));
+	// turbulent, well past the crossing: the straight pipe's by Ito's ratio
+	const double x = 5e4 * 0.01;
+	CHECK(curved_friction(5e4, 0.1) == doctest::Approx(friction_factor(5e4) * (0.029 + 0.304 * std::pow(x, -0.25)) / (0.316 * std::pow(x, -0.25))).epsilon(1e-12));
+	// never under the straight pipe's, and no step anywhere along the Reynolds number
+	for (const double curvature : { 0.02, 0.066, 0.1, 0.25 }) {
+		double last = curved_friction(1.0, curvature);
+		for (double re = 1.0; re < 2e5; re *= 1.002) {
+			const double f = curved_friction(re, curvature);
+			CAPTURE(curvature);
+			CAPTURE(re);
+			REQUIRE(f >= friction_factor(re));
+			REQUIRE(std::fabs(f - last) < 0.02 * last);
+			last = f;
+		}
+	}
+}
+
+TEST_CASE("conduit: an interface between two slugs: one fluid on both sides is the tube's law over the two halves; a thick side holds a thin one back; a turn in a stretch takes its heads; a give lowers it (Stage 95)") {
+	const double bore = 4e-3, water = 998.2, mu = 1.002e-3, area = 0.25 * 3.14159265358979323846 * bore * bore;
+	// one fluid: the two halves are one stretch
+	for (double drive = 1e-2; drive < 1e6; drive *= 17.0) { // Pa
+		CAPTURE(drive);
+		const double q = interface_rate(stretch(bore, 0.1, 0.25), water, mu, stretch(bore, 0.25, 0.4), water, mu, drive);
+		REQUIRE(q > 0.0);
+		CHECK(water * q == doctest::Approx(stretch_rate(stretch(bore, 0.1, 0.4), water * drive, mu)).epsilon(1e-9));
+		// what each side takes comes to the drive
+		const double takes = stretch_drive(stretch(bore, 0.1, 0.25), water * q, mu) / water + stretch_drive(stretch(bore, 0.25, 0.4), water * q, mu) / water;
+		CHECK(takes == doctest::Approx(drive).epsilon(1e-9));
+	}
+	// air behind water (creeping: Poiseuille's through both, the volume rate one): the resistances add
+	const double air = 1.2, mu_air = 1.82e-5, drive = 5.0;
+	const double q = interface_rate(stretch(bore, 1.0, 1.2), air, mu_air, stretch(bore, 1.2, 1.4), water, mu, drive);
+	const double per_metre = 32.0 / (area * bore * bore); // Pa per (m^3/s) per (Pa s m): 128 / (pi D^4)
+	CHECK(q == doctest::Approx(drive / (per_metre * 0.2 * (mu_air + mu))).epsilon(2e-3));
+	CHECK(q < interface_rate(stretch(bore, 1.0, 1.2), air, mu_air, stretch(bore, 1.2, 1.4), air, mu_air, drive));
+	// a turn in one side: slower, by what the turn takes
+	Stretch bent = stretch(bore, 0.1, 0.25);
+	bent.turns.push_back(Turn{ 0.02, 0.0314 });
+	const double fast = 3e4; // Pa: a few thousand of Reynolds number
+	const double straight_q = interface_rate(stretch(bore, 0.1, 0.25), water, mu, stretch(bore, 0.25, 0.4), water, mu, fast);
+	const double bent_q = interface_rate(bent, water, mu, stretch(bore, 0.25, 0.4), water, mu, fast);
+	CHECK(bent_q < straight_q);
+	const double m = water * bent_q, re = m * bore / (area * mu);
+	CHECK(stretch_drive(bent, m, mu) - stretch_drive(stretch(bore, 0.1, 0.25), m, mu) == doctest::Approx(m * m / (2.0 * area * area) * turn_heads(bore, 0.02, 0.0314, re)).epsilon(1e-9));
+	// a give: the root with it
+	const double give = 4e9; // Pa per m^3/s
+	const double held = interface_rate(stretch(bore, 0.1, 0.25), water, mu, stretch(bore, 0.25, 0.4), water, mu, fast, give);
+	CHECK(held < straight_q);
+	CHECK(stretch_drive(stretch(bore, 0.1, 0.4), water * held, mu) / water + give * held == doctest::Approx(fast).epsilon(1e-9));
+	// two slugs with no length between them and an end each: the ends alone hold it
+	const double ends = interface_rate(stretch(bore, 0.0, 0.0), water, mu, stretch(bore, 0.3, 0.3, true), water, mu, 100.0);
+	CHECK(ends == doctest::Approx(area * std::sqrt(2.0 * 100.0 / (water * 1.5))).epsilon(1e-9));
+	// nothing to say
+	CHECK(interface_rate(stretch(bore, 0.1, 0.25), water, mu, stretch(bore, 0.25, 0.4), water, mu, 0.0) == 0.0);
+	CHECK(interface_rate(stretch(bore, 0.1, 0.25), 0.0, mu, stretch(bore, 0.25, 0.4), water, mu, 10.0) == 0.0);
+	CHECK(interface_rate(stretch(bore, 0.2, 0.2), water, mu, stretch(bore, 0.2, 0.2), water, mu, 10.0) == 0.0);
+}
+
+TEST_CASE("conduit: a gas through a stretch: the conduit's rate for a whole tube, never above the choked rate through the bore (Stage 95)") {
+	const double bore = 2e-3, length = 0.05, kelvin = 293.15, molar = 0.02896, gamma = 1.4, mu = 1.82e-5;
+	Conduit one;
+	one.pieces[0] = Piece{ bore, length };
+	one.count = 1;
+	for (const double from : { 101425.0, 110000.0, 150000.0, 400000.0, 2.0e6 }) {
+		CAPTURE(from);
+		CHECK(stretch_gas_rate(stretch(bore, 0.0, length, true), from, 101325.0, kelvin, molar, gamma, mu) ==
+				doctest::Approx(gas_rate(one, from, 101325.0, kelvin, molar, gamma, mu)).epsilon(1e-10));
+	}
+	CHECK(stretch_gas_rate(stretch(bore, 0.0, length, true), 101325.0, 101325.0, kelvin, molar, gamma, mu) == 0.0);
+}

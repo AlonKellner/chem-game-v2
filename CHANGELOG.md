@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.95.0 (2026-11-29, Stage 95, merged after Stage 94; signed off by the user: "Both seem to work. Approved, merge and proceed")
+
+- §6 (Stage 95, `docs/TDD_95_TUBES.md`; the user: "Tubing should be a vessel"): **a tube is a vessel**, in the
+  core. A path in space (straight runs and arcs); its contents slugs along it, each a sealed cell with its own
+  pressure in the closure; an interface between two moved by their pressures, each one's friction over its half
+  and the weight of each half over its rise; ends at vessels' ports; a liquid parting where its own weight takes
+  it under what it can stand (a barometer's void by no rule of its own). V4.
+- §3: the core's own sine, cosine and arctangent (a path's arcs).
+- A turn's loss: a curved pipe's friction over a straight one's (White 1929, laminar; Ito 1959, turbulent; held to
+  White's table and to Keulegan and Beij's 1937 measurements).
+- What it gives: Boyle's pressure for a bubble behind a slug; a manometer's `ρ g Δh`; a full tube as Stage 89's
+  conduit; a siphon that runs, does not start empty, and breaks; a front crossing a tube in its law's time; water
+  10.040 m over its dish under its own vapour, mercury 763.44 mm under a void.
+- The closure under hands that jerk: Newton judged by the length of all its residuals; the plungers' moves taken on
+  by degrees where the whole of them does not close; Newton again after the nodes' own sweeps; a slug closed to a
+  share of its tube; a droplet riding in a gas leaves beside it. Random hands on two syringes joined by a tube: no
+  solve left short.
+
 ## 0.94.0 (2026-11-29, Stage 94, merged after Stage 83; signed off by the user: "Both seem to work. Approved, merge and proceed")
 
 - §6 (Stage 94, `docs/TDD_94_HEADS.md`; the first stage of the plan the user approved on 2026-11-28: tubing as a

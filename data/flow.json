@@ -21,5 +21,18 @@
 	"contraction": {
 		"note": "a sharp-edged contraction's loss in velocity heads of the narrower section, 0.5 (1 - A_narrow / A_wide): from a vessel, 0.5",
 		"loss": 0.5
+	},
+	"white": {
+		"note": "(Stage 95) White 1929, laminar flow in a curved pipe: its friction over a straight pipe's, C, 1/C = 1 - (1 - (11.6/De)^0.45)^(1/0.45) above De = 11.6 and 1 below; De = Re sqrt(a/R), a the bore's radius, R the centre-line's",
+		"onset": 11.6,
+		"power": 0.45
+	},
+	"ito": {
+		"note": "(Stage 95) Ito 1959, turbulent flow in a smooth curved pipe: Darcy's f sqrt(R/a) = 0.029 + 0.304 x^-0.25, x = Re (a/R)^2 above 0.034 (a straight pipe's below), his straight pipe Blasius's f = 0.316 Re^-0.25: over a straight pipe's, (0.029 + 0.304 x^-0.25) / (0.316 x^-0.25)",
+		"constant": 0.029,
+		"slope": 0.304,
+		"power": 0.25,
+		"onset": 0.034,
+		"straight": 0.316
 	}
 }
