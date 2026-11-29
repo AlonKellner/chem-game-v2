@@ -1,0 +1,367 @@
+// Bent cylinders in the truth's tracer (GAME_SPEC §12.3, Stage 96): a patch in a frame of its own, a torus's ring
+// swept about its own axis, a tube's shape made from its path, what lies in it along it. O30: closed forms (a piece's
+// frame, a tube seen across, a turn, an interface); O31: a path's shape is closed. Each with what makes it fire.
+#include "chem/path.hpp"
+#include "lab/optics_trace.hpp"
+
+#include <doctest/doctest.h>
+
+#include <array>
+#include <cmath>
+#include <numbers>
+#include <random>
+#include <string>
+#include <vector>
+
+using namespace lab;
+using trace::Vec3;
+
+namespace {
+
+constexpr double N_GLASS = 1.47, N_WATER = 1.33, TAKES = 0.7; // the water's absorption, per cm
+constexpr double BORE = 0.004, WALL = 0.001; // m: a tube of 4 mm bore and 1 mm wall
+const std::array<double, trace::MAX_MEDIA> INDEX{ 1.0, N_GLASS, N_WATER, 1.0 }, ABSORB{ 0.0, 0.0, TAKES, 0.0 };
+
+trace::Shape made(const chem::Path &path, double bore = BORE, double wall = WALL) {
+	trace::Shape s;
+	std::string why;
+	REQUIRE_MESSAGE(trace::tube(path, bore, wall, s, &why), why);
+	return s;
+}
+
+// a place and a way of the path's own metres (x across, y away from the eye, z up) in a shape's frame, and back
+Vec3 at(const trace::Shape &s, const chem::Point3 &p) {
+	return Vec3{ 100.0 * p.x + s.datum.x, 100.0 * p.z + s.datum.y, 100.0 * p.y + s.datum.z };
+}
+Vec3 way(const chem::Point3 &v) {
+	return Vec3{ v.x, v.z, v.y };
+}
+chem::Point3 back(const trace::Shape &s, const Vec3 &p) {
+	return chem::Point3{ (p.x - s.datum.x) / 100.0, (p.z - s.datum.z) / 100.0, (p.y - s.datum.y) / 100.0 };
+}
+chem::Point3 back_way(const Vec3 &v) {
+	return chem::Point3{ v.x, v.z, v.y };
+}
+
+chem::Point3 plus(const chem::Point3 &a, const chem::Point3 &b, double k = 1.0) {
+	return chem::Point3{ a.x + k * b.x, a.y + k * b.y, a.z + k * b.z };
+}
+double dot(const chem::Point3 &a, const chem::Point3 &b) {
+	return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+chem::Point3 cross(const chem::Point3 &a, const chem::Point3 &b) {
+	return chem::Point3{ a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x };
+}
+chem::Point3 unit(const chem::Point3 &v) {
+	const double l = std::sqrt(dot(v, v));
+	return chem::Point3{ v.x / l, v.y / l, v.z / l };
+}
+double angle_between(const chem::Point3 &a, const chem::Point3 &b) {
+	const chem::Point3 c = cross(a, b);
+	return std::atan2(std::sqrt(dot(c, c)), dot(a, b));
+}
+
+// what a surface between two media passes head on, and aslant (unpolarised) at an angle from its normal
+double head_on(double n1, double n2) {
+	const double r = (n1 - n2) / (n1 + n2);
+	return 1.0 - r * r;
+}
+double aslant(double n1, double n2, double theta) {
+	const double cos_i = std::cos(theta), sin_t = n1 / n2 * std::sin(theta), cos_t = std::sqrt(1.0 - sin_t * sin_t);
+	const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
+	return 1.0 - 0.5 * (rs * rs + rp * rp);
+}
+
+// O30 (a): a ray through a tube lying along `lying`'s path is the same ray, turned by (e1, e2, d) and moved to
+// `start`, through the tube upright. "" where it is.
+std::string same_turned(const trace::Shape &upright, const trace::Shape &lying, const chem::Point3 &start, const chem::Point3 &e1, const chem::Point3 &e2, const chem::Point3 &d, const chem::Point3 &from,
+		const chem::Point3 &toward) {
+	const auto turn = [&](const chem::Point3 &v) { return plus(plus(chem::Point3{ e1.x * v.x, e1.y * v.x, e1.z * v.x }, e2, v.y), d, v.z); };
+	const trace::Landing a = trace::trace(upright, at(upright, from), way(toward), 1.0e9, INDEX, nullptr, &ABSORB);
+	const trace::Landing b = trace::trace(lying, at(lying, plus(start, turn(from))), way(turn(toward)), 1.0e9, INDEX, nullptr, &ABSORB);
+	// (not its route: a route ends with whether the ray leaves away from the eye, which a turn changes)
+	if (a.meetings != b.meetings || b.astray != 0 || b.mismatched != 0) {
+		return "the turned ray meets " + std::to_string(b.meetings) + " surfaces, the upright one " + std::to_string(a.meetings);
+	}
+	if (std::fabs(a.pass - b.pass) > 1.0e-9 || std::fabs(a.turned - b.turned) > 1.0e-9 || std::fabs(a.absorbed - b.absorbed) > 1.0e-9) {
+		return "the turned ray passes " + std::to_string(b.pass) + ", the upright one " + std::to_string(a.pass);
+	}
+	for (const int medium : { trace::GLASS, trace::CORE }) {
+		if (std::fabs(a.chord[static_cast<size_t>(medium)] - b.chord[static_cast<size_t>(medium)]) > 1.0e-9) {
+			return "the turned ray's chord in medium " + std::to_string(medium) + " is " + std::to_string(b.chord[static_cast<size_t>(medium)]) + " cm, the upright one's " +
+				   std::to_string(a.chord[static_cast<size_t>(medium)]);
+		}
+	}
+	const chem::Point3 left = plus(start, turn(back(upright, a.at))), went = turn(back_way(a.toward));
+	const chem::Point3 is = back(lying, b.at), goes = back_way(b.toward);
+	if (std::fabs(left.x - is.x) + std::fabs(left.y - is.y) + std::fabs(left.z - is.z) > 1.0e-11 || std::fabs(went.x - goes.x) + std::fabs(went.y - goes.y) + std::fabs(went.z - goes.z) > 1.0e-9) {
+		return "the turned ray leaves somewhere else";
+	}
+	return "";
+}
+
+// O30 (c): through a quarter turn (up 10 cm, then across, a fillet of 3 cm: in the screen's plane, its axis the
+// eye's), a ray in the arc's plane from its centre through its middle, and one along its axis through the bore's
+// middle there, each meet four surfaces head on; one along the axis through the circle's far side meets nothing.
+std::string turn_head_on(const trace::Shape &bent) {
+	const chem::Point3 centre{ 0.03, 0.0, 0.07 }, out = unit(chem::Point3{ -1.0, 0.0, 1.0 }), axis{ 0.0, 1.0, 0.0 };
+	const double r = 50.0 * BORE, wall = 100.0 * WALL;
+	const double passes = head_on(1.0, N_GLASS) * head_on(N_GLASS, N_WATER) * head_on(N_WATER, N_GLASS) * head_on(N_GLASS, 1.0) * std::exp(-TAKES * 2.0 * r);
+	const chem::Point3 middle = plus(centre, out, 0.03);
+	const struct {
+		chem::Point3 from, toward;
+		const char *name;
+	} rays[2] = { { centre, out, "in the arc's plane from its centre" }, { plus(middle, axis, -0.05), axis, "along the arc's axis" } };
+	for (const auto &ray : rays) {
+		const trace::Landing l = trace::trace(bent, at(bent, ray.from), way(ray.toward), 1.0e9, INDEX, nullptr, &ABSORB);
+		if (l.meetings != 4 || l.astray != 0 || l.mismatched != 0) {
+			return std::string("the ray ") + ray.name + " meets " + std::to_string(l.meetings) + " surfaces";
+		}
+		if (std::fabs(l.pass - passes) > 1.0e-9 || std::fabs(l.chord[trace::CORE] - 2.0 * r) > 1.0e-9 || std::fabs(l.chord[trace::GLASS] - 2.0 * wall) > 1.0e-9) {
+			return std::string("the ray ") + ray.name + " passes " + std::to_string(l.pass) + " of " + std::to_string(passes) + ", its chords " + std::to_string(l.chord[trace::CORE]) + " and " +
+				   std::to_string(l.chord[trace::GLASS]) + " cm";
+		}
+		if (angle_between(back_way(l.toward), ray.toward) > 1.0e-9) {
+			return std::string("the ray ") + ray.name + " is bent";
+		}
+	}
+	// past the sweep: the far side of the arc's circle, and a little beyond each of its ends
+	for (const double a : { std::numbers::pi, -0.6, 0.5 * std::numbers::pi + 0.6 }) {
+		// (the arc runs from straight left of its centre, a = 0, up and round to straight over it, a quarter turn)
+		const chem::Point3 on = plus(centre, chem::Point3{ -0.03 * std::cos(a), 0.0, 0.03 * std::sin(a) });
+		const trace::Landing l = trace::trace(bent, at(bent, plus(on, axis, -0.05)), way(axis), 1.0e9, INDEX, nullptr, &ABSORB);
+		// (just past an end the next run is there: 3 (1 - cos 0.6) cm off its axis, beyond its glass)
+		if (l.meetings != 0) {
+			return "a ray past the arc's sweep meets " + std::to_string(l.meetings) + " surfaces";
+		}
+	}
+	return "";
+}
+
+// O30 (d): a wide short tube upright (4 cm bore, 1 cm long), air under water, the interface half way up
+struct Layered {
+	trace::Shape shape;
+	trace::Inside inside;
+};
+void layered(Layered &l, double n_under = 1.0, double n_over = N_WATER) {
+	l.shape = made(chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, 0.01 }), 0.04, 0.002);
+	l.inside = trace::Inside{};
+	l.inside.tube = &l.shape;
+	l.inside.slug_count = 2;
+	l.inside.slugs[0] = trace::Slug{ 0.5, false, n_under, 0.0, 0.0 };
+	l.inside.slugs[1] = trace::Slug{ 1.0, true, n_over, 0.0, 0.0 };
+}
+std::string interface_holds(const Layered &l) {
+	// along the axis, from under its mouth: the mouth (air into air), the interface, the upper mouth (water into air)
+	const trace::Landing up = trace::trace(l.shape, at(l.shape, chem::Point3{ 0, 0, -0.01 }), way(chem::Point3{ 0, 0, 1 }), 1.0e9, INDEX, &l.inside);
+	const double once = head_on(1.0, N_WATER);
+	if (up.meetings != 3 || up.astray != 0 || std::fabs(up.pass - once * once) > 1.0e-12 || std::fabs(up.slug[0] - 0.5) > 1.0e-9 || std::fabs(up.slug[1] - 0.5) > 1.0e-9 ||
+			std::fabs(up.chord[trace::CORE] - 0.5) > 1.0e-9 || std::fabs(up.chord[trace::CORE_AIR] - 0.5) > 1.0e-9) {
+		return "along the axis it passes " + std::to_string(up.pass) + " of " + std::to_string(once * once) + " in " + std::to_string(up.meetings) + " meetings, " + std::to_string(up.slug[0]) + " and " +
+			   std::to_string(up.slug[1]) + " cm in its slugs";
+	}
+	// aslant by 30 degrees from a millimetre under the mouth: Snell's angle in the water, the way it had on leaving
+	const double theta = std::numbers::pi / 6.0, in_water = std::asin(std::sin(theta) / N_WATER);
+	const chem::Point3 toward{ std::sin(theta), 0.0, std::cos(theta) };
+	const trace::Landing tilt = trace::trace(l.shape, at(l.shape, chem::Point3{ 0, 0, -0.001 }), way(toward), 1.0e9, INDEX, &l.inside);
+	const double across = 0.006 * std::tan(theta) + 0.005 * std::tan(in_water), passes = aslant(1.0, N_WATER, theta) * aslant(N_WATER, 1.0, in_water);
+	const chem::Point3 left = back(l.shape, tilt.at);
+	if (tilt.meetings != 3 || std::fabs(left.x - across) > 1.0e-11 || std::fabs(left.z - 0.01) > 1.0e-11 || std::fabs(tilt.slug[1] - 0.5 / std::cos(in_water)) > 1.0e-9 || std::fabs(tilt.pass - passes) > 1.0e-12 ||
+			angle_between(back_way(tilt.toward), toward) > 1.0e-9) {
+		return "aslant it leaves at " + std::to_string(left.x * 100.0) + " cm across, Snell's " + std::to_string(across * 100.0) + "; it passes " + std::to_string(tilt.pass) + " of " + std::to_string(passes);
+	}
+	return "";
+}
+
+} // namespace
+
+TEST_CASE("bent: a tube's shape from its path: its pieces in order along it, its box on its frame's floor about its middle, the place along it of a point in its bore; refused with no fillet, with one tighter than its glass, with more pieces than a shape holds (Stage 96)") {
+	const chem::Point3 corners[3] = { { 0, 0, 0 }, { 0, 0, 0.10 }, { 0.10, 0, 0.10 } };
+	const chem::Path path = chem::bent_path(corners, 0.03);
+	REQUIRE(path.good());
+	const trace::Shape s = made(path);
+	REQUIRE(s.pieces.size() == 5); // a cap, a run, an arc, a run, a cap
+	CHECK(s.patches.size() == 10);
+	CHECK(s.bore == doctest::Approx(0.2));
+	CHECK(s.outer == doctest::Approx(0.3));
+	CHECK(s.length == doctest::Approx(100.0 * path.length()));
+	CHECK(s.pieces[2].major == doctest::Approx(3.0));
+	CHECK(s.pieces[2].sweep == doctest::Approx(0.5 * std::numbers::pi));
+	double along = 0.0;
+	for (const trace::Piece &k : s.pieces) {
+		CHECK(k.from == doctest::Approx(along).epsilon(1e-12));
+		along += k.length;
+		for (int i = 0; i < 3; ++i) { // a turn: its rows units, each across the others
+			for (int j = 0; j < 3; ++j) {
+				CHECK(k.r[i][0] * k.r[j][0] + k.r[i][1] * k.r[j][1] + k.r[i][2] * k.r[j][2] == doctest::Approx(i == j ? 1.0 : 0.0).epsilon(1e-12));
+			}
+		}
+	}
+	// its box: 10 cm and its glass each way, standing on y = 0 about x = 0, as deep as its glass
+	CHECK(s.box_lo.x == doctest::Approx(-5.3));
+	CHECK(s.box_hi.x == doctest::Approx(5.3));
+	CHECK(s.box_lo.y == doctest::Approx(0.0).epsilon(1e-12));
+	CHECK(s.box_hi.y == doctest::Approx(10.6));
+	CHECK(s.box_lo.z == doctest::Approx(-0.3));
+	CHECK(s.box_hi.z == doctest::Approx(0.3));
+	// every place of the centre-line is at its own length along it; a place in the glass is not in the bore
+	for (double at_m = 0.0; at_m <= path.length(); at_m += path.length() / 37.0) {
+		double found = -1.0;
+		REQUIRE(trace::place_along(s, at(s, path.point(at_m)), found));
+		CHECK(found == doctest::Approx(100.0 * at_m).epsilon(1e-9));
+	}
+	double none = 0.0;
+	CHECK_FALSE(trace::place_along(s, at(s, chem::Point3{ 0.0025, 0, 0.05 }), none));
+	// what has no shape
+	trace::Shape out;
+	std::string why;
+	CHECK_FALSE(trace::tube(chem::bent_path(corners, 0.0), BORE, WALL, out, &why)); // a corner with no fillet
+	CHECK(why.find("fold") != std::string::npos);
+	CHECK_FALSE(trace::tube(chem::bent_path(corners, 0.002), BORE, WALL, out, &why)); // a fillet of 2 mm for glass 3 mm out
+	CHECK_FALSE(trace::tube(chem::Path{}, BORE, WALL, out, &why));
+	std::vector<chem::Point3> zigzag;
+	for (int k = 0; k < 40; ++k) {
+		zigzag.push_back(chem::Point3{ 0.05 * k, 0, k % 2 == 0 ? 0.0 : 0.05 });
+	}
+	const chem::Path longer = chem::bent_path(zigzag, 0.01);
+	REQUIRE(longer.good());
+	CHECK_FALSE(trace::tube(longer, BORE, WALL, out, &why)); // 39 runs and 38 arcs
+	CHECK(why.find("two tubes") != std::string::npos);
+}
+
+TEST_CASE("invariant O30: a bent cylinder's closed forms in the truth's tracer: a tube lying along any direction is the tube upright, turned; it fires on a piece read in the shape's frame (Stage 96)") {
+	const double length = 0.06;
+	const trace::Shape upright = made(chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, length }));
+	std::mt19937_64 rng(96);
+	std::uniform_real_distribution<double> uniform(0.0, 1.0);
+	int fired = 0, rays = 0;
+	for (int k = 0; k < 40; ++k) {
+		// a way in space, two units across it, and a place
+		const double z = 2.0 * uniform(rng) - 1.0, turn = 2.0 * std::numbers::pi * uniform(rng), r = std::sqrt(1.0 - z * z);
+		const chem::Point3 d{ r * std::cos(turn), r * std::sin(turn), z };
+		const chem::Point3 e1 = unit(cross(d, std::fabs(d.x) < 0.9 ? chem::Point3{ 1, 0, 0 } : chem::Point3{ 0, 1, 0 })), e2 = cross(d, e1);
+		const chem::Point3 start{ 0.3 * uniform(rng), 0.3 * uniform(rng), 0.3 * uniform(rng) };
+		const trace::Shape lying = made(chem::straight_path(start, plus(start, d, length)));
+		trace::Shape unturned = lying; // (its run read in the shape's own frame: what the check is for)
+		unturned.pieces[1] = trace::Piece{};
+		unturned.pieces[1].length = lying.pieces[1].length;
+		for (int n = 0; n < 25; ++n) {
+			// from 5 cm off its axis toward a point within its glass
+			const double a = 2.0 * std::numbers::pi * uniform(rng), b = 2.0 * std::numbers::pi * uniform(rng), off = 0.003 * uniform(rng);
+			const chem::Point3 from{ 0.05 * std::cos(a), 0.05 * std::sin(a), length * (1.4 * uniform(rng) - 0.2) }, aim{ off * std::cos(b), off * std::sin(b), length * uniform(rng) };
+			const chem::Point3 toward = unit(plus(aim, from, -1.0));
+			const std::string held = same_turned(upright, lying, start, e1, e2, d, from, toward);
+			CHECK_MESSAGE(held == "", held);
+			fired += same_turned(upright, unturned, start, e1, e2, d, from, toward) != "" ? 1 : 0;
+			++rays;
+		}
+	}
+	CHECK(fired > rays * 9 / 10);
+}
+
+TEST_CASE("invariant O30: a tube seen across keeps n r sin i through its four circles (Bouguer): its chords, the angle it is turned through, what it passes along a diameter (Stage 96)") {
+	const trace::Shape upright = made(chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, 0.06 }));
+	const double r = 50.0 * BORE, outer = r + 100.0 * WALL; // cm
+	for (const double share : { 0.0, 0.2, 0.5, 0.8, 0.95 }) {
+		const double b = share * r; // how far from the axis the ray comes in, cm
+		const chem::Point3 toward{ 0, 1, 0 };
+		const trace::Landing l = trace::trace(upright, at(upright, chem::Point3{ b / 100.0, -0.05, 0.03 }), way(toward), 1.0e9, INDEX, nullptr, &ABSORB);
+		CAPTURE(share);
+		CHECK(l.meetings == 4);
+		CHECK(l.astray == 0);
+		const double in_core = 2.0 * std::sqrt(r * r - b * b / (N_WATER * N_WATER));
+		const double in_glass = 2.0 * (std::sqrt(outer * outer - b * b / (N_GLASS * N_GLASS)) - std::sqrt(r * r - b * b / (N_GLASS * N_GLASS)));
+		CHECK(l.chord[trace::CORE] == doctest::Approx(in_core).epsilon(1e-10));
+		CHECK(l.chord[trace::GLASS] == doctest::Approx(in_glass).epsilon(1e-10));
+		const double turned = 2.0 * (std::asin(b / outer) - std::asin(b / (N_GLASS * outer)) + std::asin(b / (N_GLASS * r)) - std::asin(b / (N_WATER * r)));
+		CHECK(angle_between(back_way(l.toward), toward) == doctest::Approx(std::fabs(turned)).epsilon(1e-9));
+		CHECK(l.pass + l.absorbed + l.turned == doctest::Approx(1.0).epsilon(1e-12));
+		if (share == 0.0) {
+			CHECK(l.pass == doctest::Approx(head_on(1.0, N_GLASS) * head_on(N_GLASS, N_WATER) * head_on(N_WATER, N_GLASS) * head_on(N_GLASS, 1.0) * std::exp(-TAKES * 2.0 * r)).epsilon(1e-12));
+		}
+	}
+}
+
+TEST_CASE("invariant O30: a turn in the screen's plane: a ray through the arc's centre in its plane and one along its axis meet four surfaces head on, one past its sweep nothing; it fires on a ring read about the shape's axis (Stage 96)") {
+	const chem::Point3 corners[3] = { { 0, 0, 0 }, { 0, 0, 0.10 }, { 0.10, 0, 0.10 } };
+	const trace::Shape bent = made(chem::bent_path(corners, 0.03));
+	const std::string held = turn_head_on(bent);
+	CHECK_MESSAGE(held == "", held);
+	trace::Shape about_y = bent; // (the arc's frame lost: its rings about the shape's own upright axis)
+	const trace::Piece was = bent.pieces[2];
+	about_y.pieces[2] = trace::Piece{};
+	about_y.pieces[2].o = was.o;
+	about_y.pieces[2].major = was.major;
+	about_y.pieces[2].sweep = was.sweep;
+	about_y.pieces[2].from = was.from;
+	about_y.pieces[2].length = was.length;
+	CHECK(turn_head_on(about_y) != "");
+	trace::Shape all_round = bent; // (no sweep: the whole torus)
+	for (trace::Patch &p : all_round.patches) {
+		p.sweep = 0.0;
+	}
+	CHECK(turn_head_on(all_round) != "");
+}
+
+TEST_CASE("invariant O30: an interface across a tube's bore: along the axis from air into water what Fresnel passes head on, each slug its own chord; aslant, Snell's angle; it fires on the two slugs' indices changed about (Stage 96)") {
+	Layered l;
+	layered(l);
+	const std::string held = interface_holds(l);
+	CHECK_MESSAGE(held == "", held);
+	Layered wrong;
+	layered(wrong, N_WATER, 1.0); // (the water's index on the air under it)
+	CHECK(interface_holds(wrong) != "");
+	Layered none;
+	layered(none);
+	none.inside.slug_count = 1; // (no interface: one slug of air the whole way)
+	CHECK(interface_holds(none) != "");
+}
+
+TEST_CASE("invariant O31: a path's shape is closed: random paths in space, no surface met from the wrong side, the inside's volume the bore's section times the length; it fires on a piece turned a degree, an arc swept short, a bore not the surfaces' (Stage 96)") {
+	std::mt19937_64 rng(31);
+	std::uniform_real_distribution<double> uniform(0.0, 1.0);
+	int made_paths = 0;
+	for (int k = 0; k < 40 && made_paths < 10; ++k) {
+		// three to five runs, each on rightward (so it never comes back through itself), up or down, nearer or further
+		std::vector<chem::Point3> points{ chem::Point3{ 0, 0, 0 } };
+		const int runs = 3 + static_cast<int>(3.0 * uniform(rng));
+		for (int n = 0; n < runs; ++n) {
+			const chem::Point3 toward = unit(chem::Point3{ 0.6 + 0.4 * uniform(rng), 1.6 * uniform(rng) - 0.8, 1.6 * uniform(rng) - 0.8 });
+			points.push_back(plus(points.back(), toward, 0.06 + 0.06 * uniform(rng)));
+		}
+		const chem::Path path = chem::bent_path(points, 0.012 + 0.012 * uniform(rng));
+		trace::Shape s;
+		if (!path.good() || !trace::tube(path, BORE, WALL, s)) {
+			continue;
+		}
+		++made_paths;
+		const std::string held = check_O31(s);
+		CHECK_MESSAGE(held == "", held);
+		if (made_paths > 3) {
+			continue;
+		}
+		// what makes it fire
+		trace::Shape gap = s; // its first arc turned a degree about its own x: its ends no longer where its runs end
+		for (trace::Piece &piece : gap.pieces) {
+			if (piece.major > 0.0) {
+				const double c = std::cos(std::numbers::pi / 180.0), sn = std::sin(std::numbers::pi / 180.0);
+				for (int j = 0; j < 3; ++j) {
+					const double y = piece.r[1][j], z = piece.r[2][j];
+					piece.r[1][j] = c * y + sn * z;
+					piece.r[2][j] = -sn * y + c * z;
+				}
+				break;
+			}
+		}
+		CHECK(check_O31(gap) != "");
+		trace::Shape shorter = s; // an arc swept a tenth short
+		for (trace::Patch &p : shorter.patches) {
+			p.sweep *= 0.9;
+		}
+		CHECK(check_O31(shorter) != "");
+		trace::Shape wider = s; // a bore a fifth wider than its surfaces
+		wider.bore *= 1.2;
+		CHECK(check_O31(wider) != "");
+	}
+	CHECK(made_paths == 10);
+}

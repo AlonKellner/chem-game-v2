@@ -125,12 +125,43 @@ Revolution about a body's upright axis is assumed far beyond the meeting of a ra
 | Phase | Topic | Status |
 |---|---|---|
 | 96.1 | Spec (§12.3 "Bent cylinders", §18 O30 and O31), this TDD; the survey | Done |
-| 96.2 | The truth: pieces and a sweep in `trace::trace` and `trace_group`; `trace::tube` from a path; slugs in `Inside` (`medium_at`, `inside_crossings`); O30 and O31 on the truth, each with its corruption | |
+| 96.2 | The truth: pieces and a sweep in `trace::trace` and `trace_group`; `trace::tube` from a path; slugs in `Inside` (`medium_at`, `inside_crossings`); O30 and O31 on the truth, each with its corruption | Done |
 | 96.3 | The scene: `OpticsTube`, `OpticsBody::tube`, the shapes' buffer with pieces, footprints, rectangles and the grid by pieces, tags and zones, `scene_file`; the reference's `build` for a tube; the truth's pictures of the four scenes (a straight tube, a quarter turn, an S in depth, a tube half full) | |
 | 96.4 | The pass (after Stage 114 is on main): pieces, the sweep, the balls, slugs, footprints; `SHAPE_PATCH` and the head as the proposal or as 114 leaves them | Waits for 114 |
 | 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
 | 96.6 | The GPU: the four scenes' pictures (`LAB_SHOTS`), `make screenshots` (O4), the pass's cost on a bench of ten tubes against the same bench without them (`make pass-cost`); the supplies' pictures captured again (the renderer's key moves) | |
 | 96.7 | §20's rows, CHANGELOG, CLAUDE.md, `make gates`, the user's eye and sign-off | |
+
+## What it gives so far
+
+- **The truth's tracer draws a tube** (`native/tests/game/test_bent.cpp`): a shape from a path (a quarter turn in
+  the screen's plane: five pieces, ten patches, its box on its frame's floor about its middle; every place of the
+  centre-line at its own length along it), refused with why for a corner with no fillet, a fillet tighter than the
+  glass, more than 64 pieces.
+- **O30 on the truth.** A tube along any of forty directions in space, a thousand rays: each the upright tube's
+  ray turned (what it passes to 1e-9, its chords to 1e-9 cm, where it leaves to 1e-11 m); read in the shape's own
+  frame, nine in ten differ. Seen across at 0, 0.2, 0.5, 0.8 and 0.95 of the bore's radius: Bouguer's chords to
+  1e-10 and the angle it is turned through to 1e-9. A quarter turn: a ray from the arc's centre in its plane and
+  one along its axis (the eye's) each head on to four surfaces, the closed form to 1e-9; past the sweep nothing;
+  with the arc's frame lost, or its sweep, it fires. An interface: head on `1 - ((n - 1)/(n + 1))^2` to 1e-12,
+  each slug its own chord; aslant, Snell's angle and the unpolarised Fresnel share to 1e-12; with the slugs'
+  indices changed about, or the interface gone, it fires.
+- **O31 on ten random paths in space** (three to five runs, fillets of 12 to 24 mm): no surface from the wrong
+  side over 6000 rays aimed at each tube, its inside's and its glass's volume within three standard errors of the
+  section times the length; it fires on an arc turned a degree, on sweeps a tenth short, on a bore a fifth wider
+  than its surfaces.
+- Every shape there was is traced as it was: the old loops' arithmetic, in one place now (`patch_hit`, `shape_hit`,
+  `patch_normal`), for `trace` and `trace_group` both.
+
+## Found
+
+- **A ray's route ends with whether it leaves away from the eye** (a mark for "sideways or back"): the same ray
+  through the same tube turned in space has another route. O30's first form compares what the ray does, not its
+  route.
+- **Rays across a tube's box seldom meet it** (a twentieth of them): what they go through gives its volume to a few
+  per cent, enough for a missing piece or a wrong radius and not for a gap a degree wide. The gaps are found by rays
+  aimed at the tube itself, a place taken evenly along its centre-line: a surface met from a medium it does not
+  bound (`Landing::astray`, new: the tracer had counted only a surface with one medium on both sides).
 
 ## Verify
 
