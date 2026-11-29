@@ -143,7 +143,7 @@ TEST_CASE("next body: a body standing in another is on its layer at its depth, i
 		CHECK(scene.shapes_exact[static_cast<size_t>(k * SHAPE_BLOCK * 4 + DEPTH_LIE)] == 12.0);
 	}
 	CHECK(scene.shapes_exact[static_cast<size_t>(0 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == -1.0); // (one stands in it)
-	CHECK(scene.shapes_exact[static_cast<size_t>(1 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0); // (the beaker, and one more)
+	CHECK(scene.shapes_exact[static_cast<size_t>(1 * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0 + 0.0 + 1024.0); // (Stage 114: of the beaker's complex, one deep)
 	// standing in nothing that is given, it stands in nothing
 	bodies[1].within = 5;
 	lab::optics_compose(scene, room(), bodies);
@@ -366,8 +366,8 @@ TEST_CASE("next body: the freezing point's ice bath with both its tubes stood in
 	const int bath = lab::optics_body(scene, "bath"), water = lab::optics_body(scene, "water"), solution = lab::optics_body(scene, "solution");
 	REQUIRE(bath >= 0);
 	using namespace lab::optics_layout;
-	CHECK(scene.shapes_exact[static_cast<size_t>(water * SHAPE_BLOCK * 4 + WITHIN_LIE)] == bath + 1.0);
-	CHECK(scene.shapes_exact[static_cast<size_t>(solution * SHAPE_BLOCK * 4 + WITHIN_LIE)] == bath + 1.0);
+	CHECK(scene.shapes_exact[static_cast<size_t>(water * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0 + bath + 1024.0); // (Stage 114: of bath's complex, standing one deep)
+	CHECK(scene.shapes_exact[static_cast<size_t>(solution * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0 + bath + 1024.0);
 	// the bath's rectangle, and the tubes' above it
 	const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + bath * BODY_VECS + RECT) * 4];
 	const float *tube = &scene.table[static_cast<size_t>(HEADER_VECS + water * BODY_VECS + RECT) * 4];

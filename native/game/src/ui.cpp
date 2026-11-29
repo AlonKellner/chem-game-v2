@@ -7456,16 +7456,19 @@ struct Ui::Impl {
 	void clip_rectangles() {
 		std::vector<float> kept;
 		std::vector<int> bodies_kept;
+		std::vector<int32_t> groups_kept;
 		for (size_t k = 0; k + 3 < scene.rectangles.size(); k += 4) {
 			const float l = std::max(scene.rectangles[k], std::floor(ROOM.x)), t = std::max(scene.rectangles[k + 1], std::floor(ROOM.y));
 			const float r = std::min(scene.rectangles[k + 2], std::ceil(ROOM.x + ROOM.w)), b = std::min(scene.rectangles[k + 3], std::ceil(ROOM.y + ROOM.h));
 			if (r > l && b > t) {
 				kept.insert(kept.end(), { l, t, r, b });
 				bodies_kept.push_back(scene.rectangle_bodies[k / 4]);
+				groups_kept.push_back(k / 4 < scene.rectangle_groups.size() ? scene.rectangle_groups[k / 4] : 0);
 			}
 		}
 		scene.rectangles = kept;
 		scene.rectangle_bodies = bodies_kept;
+		scene.rectangle_groups = groups_kept; // (Stage 114)
 	}
 
 

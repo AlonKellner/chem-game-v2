@@ -164,6 +164,7 @@ inline f32 fract(f32 a) {
 #define OPTICS_HOST_SHAPES(scene) (scene).shapes
 // the GPU's tolerances (native/hosts/godot/optics_compute.cpp: TRACE_HEAD)
 #define OPTICS_HOST_BETWEEN 0.5
+#define OPTICS_GROUPS 1 // (Stage 114: the reference reads every scene, groups and all)
 #define TRACE_NEAR 2.0e-5
 #define TRACE_NUDGE 1.0e-4
 #define TRACE_SLACK 2.0e-5
