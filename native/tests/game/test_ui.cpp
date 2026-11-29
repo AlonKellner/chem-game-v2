@@ -922,7 +922,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	}
 	p.click("edit:nudge:-1");
 	p.click("edit:set");
-	CHECK(p.item("timer1").part.preset == 89 * 60);
+	CHECK(p.item("timer1").part.preset == 89 * 60 * lab::STEP_TICKS);
 	// an alarm, and a wire into it; a wire onto a timer asks which of its inputs
 	p.drag("drawer:alarm", "square:3,1");
 	CHECK(kinds() == V{ "monitor1", "timer1", "alarm1" });

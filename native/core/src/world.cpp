@@ -290,6 +290,11 @@ World::Builder &World::Builder::set_step(uint64_t step) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_ticks(int64_t ticks) {
+	ticks_ = ticks;
+	return *this;
+}
+
 World::Builder &World::Builder::set_temperature(CellId cell, double temperature) {
 	temperatures_.push_back(SetTemperature{ cell, temperature });
 	return *this;
@@ -486,6 +491,7 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		}
 	}
 	world.step_ = step_;
+	world.ticks_ = ticks_ >= 0 ? ticks_ : static_cast<int64_t>(step_) * STEP_TICKS;
 	// The totals fit the integer range now, so they fit it forever: the
 	// primitives never change them.
 	if (!totals_fit(*table_, Snapshot{ world.cells_ })) {
