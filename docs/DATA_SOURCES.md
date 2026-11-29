@@ -1156,6 +1156,69 @@ The tests: `measured: a smooth pipe's turbulent friction is the Princeton Superp
 Zagarola and Smits's fit of it (Stage 89)`; `measured: a short sharp-edged tube's discharge is Lichtarowicz, Duggins
 and Markland's, within 0.03 of their correlation of the measurements (Stage 89)`.
 
+
+## A turn in a tube (Stage 95)
+
+What a turn of a tube adds to a straight tube's friction (GAME_SPEC §6, Tubes): `data/flow.json`, `white` and `ito`,
+read 2026-11-28. The Dean number everywhere here is `De = Re sqrt(a/R)`, `a` the bore's radius and `R` the
+centre-line's radius of the turn (Dean's own parameter is `2 De²`; some pages use `Re sqrt(d/R)`, √2 larger).
+
+**White 1929, laminar flow in a curved pipe**: C. M. White, "Streamline flow through curved pipes", *Proc. R. Soc.
+A* **123** (792) (1929) 645–663, doi:10.1098/rspa.1929.0089; the paper itself, read in full from the Internet
+Archive's copy. A curved pipe's resistance over a straight one's at the same flow,
+`1/C = 1 − (1 − (11.6/De)^0.45)^(1/0.45)`, "for values of κ greater than 11.6 and up to at least 2000. Below
+κ = 11.6, C = 1". His coils: `d/D` = 1/15.15 (1.032 cm, oil and water), 1/50 (0.630 cm, water), 1/2050 (0.298 cm,
+water), and Grindley and Gibson's 1/112 (air). His table of "typical values of C, taken from the curve" of the
+measurements (p. 663):
+
+| De | 11.6 | 13 | 17 | 20 | 25 | 40 | 60 | 100 | 200 | 400 | 600 | 1000 | 2000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C | 1 | 1.014 | 1.028 | 1.045 | 1.079 | 1.189 | 1.309 | 1.503 | 1.897 | 2.48 | 2.85 | 3.61 | 4.93 |
+
+(the third decimals are printed small; the one at 100 is the least legible). His formula lies within −1.3 % and
++3.8 % of his table (the most at De 600); Keulegan and Beij 1937 report their own fully developed laminar data 1 to
+2 % under White's. Gate: `measured: laminar flow in a curved pipe takes White's measured friction, within 4 % of his
+table`. Confidence: high for `a/R` up to 1/15, his widest; a laboratory tube's turn is tighter (`a/R` 0.05 to 0.25),
+where Manlapaz and Churchill's 1980 finite-curvature factor (read second hand) suggests 4 to 8 % more: not taken.
+
+**Ito 1959, turbulent flow in a curved pipe**: H. Ito, "Friction factors for turbulent flow in curved pipes", *J.
+Basic Eng.* **81** (2) (1959) 123–132, doi:10.1115/1.4008390. **The paper was not reached** (behind a wall). Read
+as two others quote it: Crawford, Cunningham and Spence, *Proc. IMechE E* **221** (2) (2007) 77–88,
+doi:10.1243/0954408JPME84 ("within ±1 % of his experimental data"; its Eq. 2 prints the exponent as +0.25, a
+misprint), and Robbie's 1987 Glasgow MSc thesis, which gives Fanning's form `0.076 x^−0.25 + 0.00725` with the
+range: Darcy's `f_c sqrt(R/a) = 0.029 + 0.304 x^−0.25`, `x = Re (a/R)²`, for `0.034 < x < 300`, a straight pipe's
+below; his straight pipe is Blasius's `0.316 Re^−0.25`, which the form meets at `x = 0.034`. The game takes the
+ratio to his own straight pipe, `(0.029 + 0.304 x^−0.25) / (0.316 x^−0.25)`, never under 1, times its own straight
+friction (Churchill's), and uses it past `x = 300` too (his other form, `x^0.05` for `x > 6`, is within 1 % of it
+from 6 to 300 and 5 % under it at 1250). Because the paper was not read, the form is held to measurements that are
+not his:
+
+**Keulegan and Beij 1937, the measurements**: G. H. Keulegan and K. H. Beij, "Pressure losses for fluid flow in
+curved pipes", *J. Res. NBS* **18** (1937) 89–114 (RP965), doi:10.6028/jres.018.049; the paper itself, read in
+full. Table 5: water in a smooth brass tube of 0.95 cm bent to ten radii, the mean of `(f_c − f_s)/f_s` over Re
+40 000 to 60 000:
+
+| a/R × 10⁴ | 2.04 | 4.45 | 8.07 | 12.8 | 18.2 | 24.2 | 36.3 | 45.3 | 57.2 | 69.7 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rise | 0.010 | 0.006 | 0.011 | 0.010 | 0.017 | 0.028 | 0.042 | 0.058 | 0.057 | 0.073 |
+
+Ito's ratio at Re 50 000 gives 0.077 at 69.7 and 0.045 at 36.3. Gate: `measured: turbulent flow in a curved pipe
+takes Keulegan and Beij's measured rise over a straight pipe's, within 0.012 of each`. Confidence: medium (the
+formula second hand, the check at `a/R` under 0.007; a laboratory turn is far tighter, and rarely turbulent).
+
+**How they are put together** (the game's, GAME_SPEC §6): a curved pipe's friction is the most of the straight
+pipe's, the laminar `64/Re` by White's ratio, and the straight pipe's turbulent friction by Ito's ratio (Churchill's
+without its laminar term: nothing below the transition, so a slow flow is never read as turbulent). The most of
+three has no step; the laminar and the turbulent cross near Re 7500, 10 500 and 15 200 for `a/R` 0.05, 0.1 and
+0.25 (with Ito's own straight pipe; near his critical `2e4 (a/R)^0.32`). A turn adds that friction's excess over
+the straight pipe's along its arc. **Not measured for a
+short turn**: both sources are long coils, fully developed. Keulegan and Beij's own laminar development length,
+extrapolated to `R/D = 5`, is 6.4 bores against a quarter turn's 7.85: the flow in a laboratory turn is not fully
+developed (the estimate too high inside it) and what it loses in the straight after it is left out (too low
+overall); the two partly cancel. A laminar quarter turn's excess is taken as known to a factor of 1.5. Handbook
+fittings' constants (Hooper's 2-K, Darby's 3-K: `K₁` about 800) are commercial elbows', several times a smooth
+bend's, and are not used. A sharp corner (a mitre) has no primary laminar data found: a tube's turns have a radius.
+
 ## Ions as species (Stage 63)
 
 Dissolved matter as its ions (GAME_SPEC §9, §10): hydrogen, hydroxide, copper, sulfate, bisulfate, sodium, nickel
@@ -1927,3 +1990,24 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
 - **Long wave**: emissivity 1 − R at 10 µm from each metal's long-wave n + k: copper 0.0082 (Ordal et al. 1985), silver
   0.0082 (Yang et al. 2015), iron 0.0335 (Ordal et al. 1988), magnesium 0.0376 (Hagemann et al. 1975), zinc 0.0242
   (Motulevich and Shubin 1969): polished metal.
+
+## Side by side (Stage 112)
+
+A vessel's liquid as a left and a right column, and what crosses between them (`docs/TDD_112_SIDES.md`; GAME_SPEC §6,
+Side by side). Read 2026-11-28. Gates (`native/tests/test_sides.cpp`): `measured: copper sulfate beside water runs under
+it as a lock exchange's current...`, `measured: a porous divider holds two solutions side by side...`.
+
+| Quantity | Value | Source | Use | Confidence |
+|---|---|---|---|---|
+| A Boussinesq lock exchange's flow at the lock | each layer half the depth, the lower at u_c ≈ 0.4746 √(g′H) (velocities scaled by √(g′H), §2: "h = h̃/H and u = ũ/√g′H"); §3: "There is a unique crossing point at h_c = 0.5, where u+(h_c) = u−(h_c) = u_c ≈ 0.4746. These are values for a 'zone of constant state'" | Rotunno, Klemp, Bryan and Muraki 2011, *J. Fluid Mech.* 675, 1–26 (doi 10.1017/jfm.2010.648), read from the authors' PDF | the exchange by height's coefficient c = 0.4746 · 3 / √2 (`LOCK_FRONT`, `src/strata.cpp`): two even halves carry 0.4746 √(g′H) · H/2 a metre of the partition, as at the source's lock | high for the theory (the two-layer shallow-water solution with Benjamin's dissipative front conditions, KRS's numerical solution in the Boussinesq limit); their Navier–Stokes runs at r = 1, Re = 10⁴ bear out the dissipative solution (the left front's middle density contour near the predicted h_L = 0.6527) rather than the dissipation-free front Shin, Dalziel and Linden 2004 argue for (front at half the depth, 0.5 √(g′H)): the two differ by 5 % |
+
+| A porous divider's formation factor (a solution's conductivity over its own saturated with it; D_eff = D / F by Nernst and Einstein for ions in a matrix that does not conduct) | F = 3.4 ± 0.2 at porosity 0.40 (§4.4: "the value measured by [Bolève et al. 2007] (3.4±0.2) for glass beads"; §4.2: "The measured porosity of the packs was reported to be ϕ = 0.40 irrespective of the size of the glass beads", beads of 56 to 3000 µm) | Bolève, Crespy, Revil, Janod and Mattiuzzo 2007, *J. Geophys. Res.* 112, B08204, as Thanh, Jougnot, Do and Nghia 2019, *Geophys. J. Int.* 219, 866–876 (arXiv 1908.10601) give it | `data/walls.json`'s `divider`: what is dissolved crosses the slab at D / F, in series with the liquid on either side; its conductivity Zehner and Schlünder's bed (Stage 53) of glass spheres (C = 1.25) at that porosity in water | medium: a secondary source's reading of the measurement, and a bead pack's (loose, F independent of bead size) taken for a sintered frit's (sintering narrows the necks: a frit's F would be higher) |
+
+Not measured, the model's (design): a divider's slab is 3 mm thick (a sintered glass disc's). A split at a share of a round cross-section is a chord whose offset is the disc
+segment's (closed form, `split_offset`, gated against acos(−u) + u √(1 − u²) = π share); the distance between the two
+sides' middles is half the cross-section over the partition's length (a half-disc's centroids are 8r/3π = 0.85 r
+apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN`); the top's surface film is at most
+2.5e-4 m thick and a tenth of the liquid (`FILM`, `FILM_SHARE`: the column's thinnest layer, Stage 47); no move across
+takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
+scaling, its coefficient taken as 1).
+

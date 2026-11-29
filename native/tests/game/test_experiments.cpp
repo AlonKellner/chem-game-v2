@@ -1842,3 +1842,22 @@ TEST_CASE("experiment molar_volume: followed with its own gestures, free, it com
 	pupil::follow_through(p, 3600);
 	completed(p);
 }
+
+TEST_CASE("experiment divider: followed with its own gestures, strict, the divider holds green over blue beside water; lifted, the blue runs under the water (Stage 112)") {
+	Pupil p("data/benches/divider.json", "data/tutorials/divider.json");
+	CHECK(pupil::follow_through(p, 600) > 3);
+	completed(p);
+	CHECK(p.item("beaker").divider_mm == 0.0);
+}
+
+TEST_CASE("experiment divider: played as a person plays it, strict, it completes (Stage 112)") {
+	Pupil p("data/benches/divider.json", "data/tutorials/divider.json");
+	pupil::play_as_person(p, 1200);
+	completed(p);
+}
+
+TEST_CASE("experiment divider: followed with its own gestures, free, it completes (Stage 112)") {
+	Pupil p("data/benches/divider.json", "data/tutorials/divider.json", false);
+	pupil::follow_through(p, 600);
+	completed(p);
+}

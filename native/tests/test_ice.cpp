@@ -71,7 +71,7 @@ double freezing_point(SpeciesId salt, double molality) {
 
 // a glass tube of 0.3 g of water at 5 C, cooled through `conductance` from a -40 C bath (about 4.4 K/min at 0.005 W/K
 // as it passes -10 C, Wilson and Haymet's tubes' rate)
-struct Tube {
+struct TestTube {
 	std::unique_ptr<Simulation> sim;
 	CellId cell;
 	double kelvin() const {
@@ -82,7 +82,7 @@ struct Tube {
 	double ice_g() const { return sim->world().amount(cell, builtin::ice).mol() * 18.015; }
 };
 
-Tube tube(double conductance, double water_g = 0.3, bool checking = false) {
+TestTube tube(double conductance, double water_g = 0.3, bool checking = false) {
 	const SpeciesTable &table = builtin_species();
 	World::Builder b(table);
 	const CellId cell = b.add_rigid_cell("tube", 2e-6);
@@ -94,7 +94,7 @@ Tube tube(double conductance, double water_g = 0.3, bool checking = false) {
 	std::string why;
 	auto world = b.build(&why);
 	REQUIRE_MESSAGE(world, why);
-	Tube out;
+	TestTube out;
 	out.sim = std::make_unique<Simulation>(std::move(*world), shipped());
 	out.sim->set_checking(checking);
 	out.cell = cell;
@@ -102,7 +102,7 @@ Tube tube(double conductance, double water_g = 0.3, bool checking = false) {
 }
 
 // cooled until its first ice: the temperature then, K, and the rate it was cooling at, K/min
-std::pair<double, double> first_ice(Tube &t) {
+std::pair<double, double> first_ice(TestTube &t) {
 	double before = t.kelvin();
 	for (int step = 0; step < 60 * 3600; ++step) {
 		const double now = t.kelvin();
@@ -156,12 +156,12 @@ TEST_CASE("measured: solutions freeze at the International Critical Tables' poin
 TEST_CASE("measured: water supercools in a glass tube to Wilson and Haymet's median, colder as it cools faster (Stage 71)") {
 	// Wilson and Haymet (2016), Table 1: 300 uL in borosilicate tubes at 4.5 K/min, median -9.4 to -12.0 C over six
 	// tubes, -10.45 C their mean; Vali (2008): 0.4 K colder at six times the rate
-	Tube slow = tube(0.005);
+	TestTube slow = tube(0.005);
 	const auto [at, rate] = first_ice(slow);
 	MESSAGE("first ice at " << at - 273.15 << " C, cooling at " << rate << " K/min");
 	CHECK(rate == doctest::Approx(4.5).epsilon(0.1));
 	CHECK(at - 273.15 == doctest::Approx(-10.45).epsilon(0.03));
-	Tube fast = tube(0.04);
+	TestTube fast = tube(0.04);
 	const auto [colder, faster] = first_ice(fast);
 	MESSAGE("at " << faster << " K/min: " << colder - 273.15 << " C");
 	CHECK(faster / rate > 4.0);
@@ -170,7 +170,7 @@ TEST_CASE("measured: water supercools in a glass tube to Wilson and Haymet's med
 }
 
 TEST_CASE("ice: a supercooled tube jumps back to its freezing point and holds there while it freezes, every invariant held (Stage 71)") {
-	Tube t = tube(0.005, 0.3, true);
+	TestTube t = tube(0.005, 0.3, true);
 	const auto start = first_ice(t);
 	const double tm = freezing_point(builtin::water, 0.0);
 	for (int step = 0; step < 60 * 20; ++step) {

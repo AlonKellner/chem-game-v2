@@ -47,6 +47,14 @@ constexpr double ROOM_CO2_PPM = 420.0;
 
 namespace {
 
+// (Stage 112, GAME_SPEC §6, Side by side) a porous divider (data/walls.json): its slab's thickness and formation factor,
+// its conductivity Zehner and Schlünder's bed of glass spheres at its porosity in water at a temperature
+chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
+	const walls::Divider &d = walls::divider();
+	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
+		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
+}
+
 // (Stage 68) Lab::stamp's: one count for the process
 uint64_t next_stamp() {
 	static std::atomic<uint64_t> last{ 0 };
@@ -1351,7 +1359,7 @@ struct Lab::Impl {
 					}
 					x.mouth = EdgeId{};
 				} else {
-					world().connect(x.cell, air, PHASES_GAS, &x.mouth);
+					open_mouth(x);
 				}
 				x.screwed = shut;
 			}
@@ -2373,8 +2381,8 @@ struct Lab::Impl {
 	// layers each down one (the lowest must be spare), then its own cell's liquid, with what is dissolved and lies in
 	// it, into the layer under it. Nothing to push, or no spare layer: nothing is done.
 	void push_surface(Item &t) {
-		if (!(world().meta(t.cell).column_volume > 0.0) || !(liquid_m3(t.cell) > 0.0)) {
-			return;
+		if (!(world().meta(t.cell).column_volume > 0.0) || !(liquid_m3(t.cell) > 0.0) || split_share(t) > 0.0) {
+			return; // (Stage 112: what lands on a split vessel is shared out into its sides by the step)
 		}
 		std::vector<CellId> layers = layers_of(t);
 		if (layers.empty() || layered_cell(layers.back())) {
@@ -2592,12 +2600,74 @@ struct Lab::Impl {
 		return true;
 	}
 	// (Stage 71) a vessel taken out of the one it stood in: its rings face that one's column no more
+	// (Stage 94, GAME_SPEC §6, heads) Every vessel's height: its cell's floor over the bench's lowest row, m. On the
+	// bench, its rectangle's foot; standing in a vessel, that vessel's floor; on a vessel's mouth, that vessel's brim.
+	void set_heights() {
+		const double square = glass::square_cm() * 0.01;
+		std::vector<double> height(items.size(), 0.0);
+		for (int pass = 0; pass < 3; ++pass) { // (what stands in or on another, after it)
+			for (size_t k = 0; k < items.size(); ++k) {
+				const Item &x = items[k];
+				if (x.place == Place::Bench) {
+					height[k] = static_cast<double>(rows - (x.row + x.h)) * square;
+				} else if (x.place == Place::In && x.stands_in >= 0) {
+					height[k] = height[static_cast<size_t>(x.stands_in)];
+				} else if (x.place == Place::On && x.on >= 0) {
+					const Item &under = items[static_cast<size_t>(x.on)];
+					const glass::Vessel *g = under.glassware.empty() ? nullptr : glass::find(under.glassware, under.nominal_ml);
+					height[k] = height[static_cast<size_t>(x.on)] + (g != nullptr ? (g->height - g->floor) * 0.01 : 0.0);
+				}
+			}
+		}
+		for (size_t k = 0; k < items.size(); ++k) {
+			const Item &x = items[k];
+			if (x.retired || x.cell.index < 0 || !holds_matter(x)) {
+				continue;
+			}
+			if (world().meta(x.cell).height != height[k]) {
+				world().set_height(x.cell, height[k]);
+			}
+		}
+	}
+	// (Stage 94) A vessel's mouth opened: to the room's air; a syringe's that stands in another vessel, into what that
+	// vessel holds at its floor (its nozzle, a conduit: pulled, it draws the liquid up)
+	void open_mouth(Item &x) {
+		const glass::Vessel *g = syringe_of(x);
+		if (g != nullptr && x.stands_in >= 0 && x.place == Place::In) {
+			const Item &o = items[static_cast<size_t>(x.stands_in)];
+			EdgeId dip;
+			if (world().connect(x.cell, o.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &dip) == Refusal::None) {
+				if (world().set_conduit(dip, nozzle_alone(*g), 3) == Refusal::None) { // (its foot, on the other's floor)
+					x.mouth = dip;
+					return;
+				}
+				world().disconnect(dip);
+			}
+		}
+		world().connect(x.cell, air, PHASES_GAS, &x.mouth);
+	}
+	// (its open nozzle is in a vessel's liquid, not the air)
+	bool dipped(const Item &x) const {
+		if (x.mouth.index < 0 || syringe_of(x) == nullptr) {
+			return false;
+		}
+		const Edge &e = sim->world().edges()[static_cast<size_t>(x.mouth.index)];
+		return e.open && e.conduit.count > 0;
+	}
+
 	void leave_bath(int inner) {
 		Item &i = items[static_cast<size_t>(inner)];
 		if (i.stands_in < 0) {
 			return;
 		}
 		const int outer = i.stands_in;
+		if (dipped(i)) { // (Stage 94) its nozzle out of the liquid: open to the room again
+			world().disconnect(i.mouth);
+			i.mouth = EdgeId{};
+			i.stands_in = -1;
+			open_mouth(i);
+			i.stands_in = outer;
+		}
 		for (const Item::Contact &f : i.facing) {
 			world().disconnect(f.edge);
 		}
@@ -2687,15 +2757,52 @@ struct Lab::Impl {
 			std::map<int32_t, std::pair<double, double>> span;
 			double below = 0.0;
 			CellId lowest = x.cell;
-			for (size_t k = column.size(); k-- > 0;) {
-				const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
-				const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
-				span[column[k].index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
-				if (cm3 > 0.0 && below == 0.0) {
-					lowest = column[k];
+			// (Stage 112) a split vessel: each side's layers stacked at its share of the cross-section, its lowest on its
+			// share of the floor, each layer on its arc of the wall; the top's film over both, at the surface
+			const std::vector<std::vector<CellId>> chains = chains_of(x);
+			const bool split = chains.size() == 2 && world().meta(chains[0].front()).share > 0.0;
+			std::map<int32_t, double> floor_share, wall_share;
+			if (!split) {
+				for (size_t k = column.size(); k-- > 0;) {
+					const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
+					const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
+					span[column[k].index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
+					if (cm3 > 0.0 && below == 0.0) {
+						lowest = column[k];
+					}
+					below += cm3;
 				}
+				floor_share[lowest.index] = 1.0;
+			} else {
+				const double left = world().meta(chains[0].front()).share;
+				const double u = chem::split_offset(left), left_arc = std::acos(-u) / 3.14159265358979323846;
+				for (size_t side = 0; side < 2; ++side) {
+					const double share = side == 0 ? left : 1.0 - left;
+					double under = 0.0;
+					CellId its = x.cell;
+					for (size_t k = chains[side].size(); k-- > 0;) {
+						const CellId c = chains[side][k];
+						const Fill f = fill_of(table(), world().snapshot_cell(c), kelvin(c));
+						const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
+						span[c.index] = { gridded(shape.level(under / share), WALL_GRID_CM), gridded(shape.level((under + cm3) / share), WALL_GRID_CM) };
+						wall_share[c.index] = side == 0 ? left_arc : 1.0 - left_arc;
+						if (cm3 > 0.0 && under == 0.0) {
+							its = c;
+						}
+						under += cm3;
+					}
+					floor_share[its.index] += share; // (a dry side: the top's, the gas over its floor)
+					below += under;
+				}
+				const Fill f = fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+				const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
+				span[x.cell.index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
 				below += cm3;
+				lowest = CellId{}; // (each side's own)
 			}
+			const auto on_floor = [&](CellId c) { return floor_share.count(c.index) != 0; };
+			const auto floor_of = [&](CellId c) { return on_floor(c) ? floor_share[c.index] : 0.0; };
+			const auto wall_of = [&](CellId c) { return wall_share.count(c.index) != 0 ? wall_share[c.index] : 1.0; };
 			// (Stage 79) a syringe's gas reaches its plunger's face, no higher: the glass over it touches the plunger (read
 			// on the walls' grid, Stage 80, as a level is)
 			const double brim = g->syringe ? gridded(std::min(g->plunger_y(world().piston_volume(x.cell) * 1e6), g->height), WALL_GRID_CM) : g->height;
@@ -2756,7 +2863,7 @@ struct Lab::Impl {
 					const auto [from, to] = span[c.cell.index];
 					// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
 					double bed_read = 0.0, grain_read = 0.0, activity_read = 0.0, pressure_read = 0.0;
-					if (r.floor && c.cell == lowest) {
+					if (r.floor && on_floor(c.cell)) {
 						const CellState &st = world().snapshot_cell(c.cell);
 						double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
 						for (size_t s = 0; s < st.amount.size(); ++s) {
@@ -2778,8 +2885,8 @@ struct Lab::Impl {
 							pressure_read = gridded(pressure_pa(x), WALL_GRID_PA);
 						}
 					}
-					const std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, c.cell == lowest ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
-						grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim };
+					const std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, on_floor(c.cell) ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
+						grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell) };
 					if (read == m.read) {
 						conductance = m.conductance;
 						if (m.decides) {
@@ -2788,19 +2895,19 @@ struct Lab::Impl {
 					} else {
 					m.decides = false;
 					if (r.floor) {
-						const double area = r.inside_cm2 * 1e-4;
+						const double area = r.inside_cm2 * 1e-4 * floor_of(c.cell); // (Stage 112: a side's its share of it)
 						// what lies on the floor (Stage 53): a bed of its solids, their grains' conductivity weighted by
 						// their volumes (those with one), in the liquid over them or the gas, over half its thickness
 						const double bed_cm = bed_read, grain_k = grain_read;
-						if (c.cell == lowest && bed_cm > 0.0) {
+						if (on_floor(c.cell) && bed_cm > 0.0) {
 							const double film = 0.5 * (wall_k + cell_k);
 							const double fluid = wet ? chem::solvent_at(table(), film).k : walls::air_at(film).k;
 							const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - contents::PACKING);
 							conductance = across(area, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
-						} else if (c.cell == lowest && wet) {
+						} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell)) {
 							bubbles::Floor f;
 							f.floor_m2 = area;
-							f.perimeter_m = 2.0 * 3.14159265358979323846 * r.radius * 1e-2;
+							f.perimeter_m = 2.0 * 3.14159265358979323846 * r.radius * 1e-2 * wall_of(c.cell);
 							f.depth_m = depth_m;
 							f.bulk_c = cell_k - 273.15;
 							f.pressure_pa = pressure_read;
@@ -2818,13 +2925,13 @@ struct Lab::Impl {
 							conductance = std::max(q.heat_w / std::max(wall_k - cell_k, 1e-9), across(area, walls::into_water(f.floor_m2 / std::max(f.perimeter_m, 1e-9), wall_k, cell_k)));
 							m.decides = true;
 							m.nucleating = nucleating;
-						} else if (c.cell == lowest) {
+						} else if (on_floor(c.cell)) {
 							conductance = across(area, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k)); // (dry and bare: the floor under the gas)
 						}
 					} else {
 						const double a = std::max(r.from, from), b = std::min(r.to, to);
 						// (what it touches: its inside's area by the share of its height, its wall hardly sloping in 5 mm)
-						const double per_cm = r.inside_cm2 * 1e-4 / (r.to - r.from);
+						const double per_cm = r.inside_cm2 * 1e-4 / (r.to - r.from) * wall_of(c.cell); // (Stage 112: a side's arc of it)
 						if (b > a && wet) {
 							conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k));
 						}
@@ -3002,7 +3109,8 @@ struct Lab::Impl {
 	// the length inverted from the integral of dz / A(z). Set at a step boundary, again only when it has changed.
 	void set_exchanges() {
 		for (Item &x : items) {
-			if (x.kind != Kind::Vessel || x.burst || x.mouth.index < 0 || x.glassware.empty() || !world().edges()[static_cast<size_t>(x.mouth.index)].open) {
+			if (x.kind != Kind::Vessel || x.burst || x.mouth.index < 0 || x.glassware.empty() || !world().edges()[static_cast<size_t>(x.mouth.index)].open ||
+					world().edges()[static_cast<size_t>(x.mouth.index)].conduit.count > 0) { // (Stage 94: a nozzle in a liquid exchanges no air)
 				continue;
 			}
 			const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
@@ -3418,6 +3526,7 @@ struct Lab::Impl {
 		// unchecked steps, with a pour already applied in this one, it cannot:
 		// this step runs unchecked and the next is checked.
 		// (Stage 47: after the pours are set, for a pour that lands as a layer moves the liquid there first)
+		set_heights(); // (Stage 94: where everything stands now)
 		set_stirring();
 		set_holders(); // (Stage 56)
 		follow_columns(); // (Stage 49: before the pours' rates are set, a drain it moves among them)
@@ -4074,9 +4183,12 @@ struct Lab::Impl {
 				}
 			}
 			// a vessel with a coolant is a condenser: one of its edges goes to a reservoir that is neither the room nor a burner
+			// (nor gravity's, Stage 94: the first conduit makes it, and a syringe stood uncapped in a beaker made condensers
+			// of both on the screen: the user's playtest, 2026-11-29)
+			const CellId gravity = m.world().gravity_cell();
 			for (const Edge &e : m.world().edges()) {
 				const CellId other = e.a == item.cell ? e.b : e.b == item.cell ? e.a : CellId{};
-				if (other.index >= 0 && e.open && m.world().meta(other).reservoir && !(other == m.room) && !(other == m.mains)) {
+				if (other.index >= 0 && e.open && m.world().meta(other).reservoir && !(other == m.room) && !(other == m.mains) && !(other == gravity)) {
 					bool burner = false;
 					for (const Item &b : m.items) {
 						burner = burner || (b.kind == Kind::Burner && b.cell == other);
@@ -4290,32 +4402,51 @@ struct Lab::Impl {
 	mutable const World *above_of = nullptr;
 	mutable uint64_t above_version = 0;
 	mutable size_t above_edges = 0;
-	mutable std::vector<int32_t> above;
-	std::vector<CellId> layers_of(const Item &x) const {
+	mutable std::vector<std::vector<int32_t>> below_of; // each cell's lowers along the open column edges
+	// (Stage 112) each column under a vessel's cell, from the top down: one, or a split vessel's left and right
+	std::vector<std::vector<CellId>> chains_of(const Item &x) const {
 		const World &w = world();
 		const std::span<const Edge> edges = w.edges();
 		if (above_of != &w || above_version != w.topology_version() || above_edges != edges.size()) {
-			above.assign(static_cast<size_t>(w.cell_count()), -1);
+			below_of.assign(static_cast<size_t>(w.cell_count()), {});
 			for (const Edge &e : edges) {
 				const auto b = static_cast<size_t>(e.b.index);
-				if (e.open && e.column && e.b.index >= 0 && b < above.size() && above[b] < 0) {
-					above[b] = e.a.index;
+				if (e.open && e.column && e.b.index >= 0 && e.a.index >= 0 && b < below_of.size()) {
+					below_of[b].push_back(e.a.index);
 				}
 			}
 			above_of = &w;
 			above_version = w.topology_version();
 			above_edges = edges.size();
 		}
-		std::vector<CellId> out;
-		for (CellId at = x.cell;;) {
-			const auto i = static_cast<size_t>(at.index);
-			if (at.index < 0 || i >= above.size() || above[i] < 0) {
-				return out;
-			}
-			const CellId next{ above[i] };
-			out.push_back(next);
-			at = next;
+		std::vector<std::vector<CellId>> out;
+		if (x.cell.index < 0 || static_cast<size_t>(x.cell.index) >= below_of.size()) {
+			return out;
 		}
+		for (const int32_t head : below_of[static_cast<size_t>(x.cell.index)]) {
+			std::vector<CellId> chain;
+			for (int32_t at = head; at >= 0 && chain.size() <= below_of.size();) {
+				chain.push_back(CellId{ at });
+				const std::vector<int32_t> &next = below_of[static_cast<size_t>(at)];
+				at = next.empty() ? -1 : next.front();
+			}
+			out.push_back(std::move(chain));
+		}
+		std::stable_sort(out.begin(), out.end(), [&](const auto &p, const auto &q) { return w.meta(p.front()).side < w.meta(q.front()).side; });
+		return out;
+	}
+	// every layer under it, each column's from the top down, the left's first
+	std::vector<CellId> layers_of(const Item &x) const {
+		std::vector<CellId> out;
+		for (const std::vector<CellId> &chain : chains_of(x)) {
+			out.insert(out.end(), chain.begin(), chain.end());
+		}
+		return out;
+	}
+	// (Stage 112) a vessel split side by side: its left column's share (0: one column)
+	double split_share(const Item &x) const {
+		const std::vector<std::vector<CellId>> chains = chains_of(x);
+		return chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
 	}
 
 	// A vessel as a whole (GAME_SPEC §6, Stage 47): its own cell and the layers of its column, as one; its own cell
@@ -4400,10 +4531,57 @@ struct Lab::Impl {
 			}
 			return l;
 		};
+		const std::vector<std::vector<CellId>> chains = chains_of(x);
+		v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
+		v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
+		if (v.split > 0.0) {
+			// (Stage 112) the gradient across: its mean age over the side edges whose layers face each other, and what is
+			// dissolved's diffusion, by its moles, at the vessel's temperature
+			double age = 0.0, ages = 0.0, d = 0.0, mol = 0.0;
+			for (const Edge &e : world().edges()) {
+				const bool ours = e.open && e.side && std::find(chains[0].begin(), chains[0].end(), e.a) != chains[0].end();
+				if (ours && e.age > 0.0) {
+					age += e.age;
+					ages += 1.0;
+				}
+			}
+			const double t = kelvin(x);
+			for (const std::vector<CellId> &chain : chains) {
+				for (const CellId c : chain) {
+					const CellState &state = world().snapshot_cell(c);
+					for (size_t s = 0; s < state.amount.size(); ++s) {
+						const SpeciesId id{ static_cast<int32_t>(s) };
+						if (state.amount[s] > 0 && table().species(id).phase == Phase::Aqueous) {
+							const double n = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+							d += chem::diffusion(table(), id, t) * n;
+							mol += n;
+						}
+					}
+				}
+			}
+			if (ages > 0.0 && mol > 0.0) {
+				age /= ages;
+				d /= mol;
+				const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+				const double r = g != nullptr ? g->radius_inside(g->floor + 0.25 * g->height) * 1e-2 : 0.03;
+				const double dx = 3.14159265358979323846 * r * r / (2.0 * chem::split_chord(3.14159265358979323846 * r * r, v.split)); // (the middles' distance, as the core's)
+				const double liquid = std::min(2.0 * std::sqrt(3.14159265358979323846 * d * age), dx); // (the profile's path, both sides', as the core's)
+				const CellMeta::Divider &divider = world().meta(chains[0].front()).divider;
+				const double slab = divider.thickness * divider.formation, total = liquid + slab;
+				v.across_mm = 2.0 * std::sqrt(d * age) * 1e3;
+				v.across_left = total > 0.0 ? 0.5 * liquid / total : 0.5;
+				v.across_right = v.across_left;
+			}
+		}
 		v.layers.push_back(one(x.cell));
-		for (const CellId c : layers_of(x)) {
-			if (layered_cell(c)) {
-				v.layers.push_back(one(c));
+		if (v.split > 0.0) {
+			v.layers_right.push_back(v.layers.back()); // (its surface film, over both sides)
+		}
+		for (size_t k = 0; k < chains.size(); ++k) {
+			for (const CellId c : chains[k]) {
+				if (layered_cell(c)) {
+					(v.split > 0.0 && k == 1 ? v.layers_right : v.layers).push_back(one(c));
+				}
 			}
 		}
 	}
@@ -4754,6 +4932,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			}
 			item.cell = item.kind == Kind::Vessel ? b.add_rigid_cell(item.id, volume) : b.add_cell(item.id);
 			std::vector<CellId> built; // its column's layers, as many as its bench lists (Stage 47)
+			std::vector<CellId> sided_left, sided_right; // (Stage 112) a split one's sides
 			if (made) {
 				// its column: no layer until it is layered (they are made as it needs them); its cross-section its floor's
 				const double r = made->radius_inside(made->floor + 1e-3) * 1e-2;
@@ -4774,6 +4953,36 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 						b.add_column_edge(layer, over);
 						built.push_back(layer);
 						over = layer;
+					}
+				}
+				// (Stage 112, GAME_SPEC §6, Side by side) set out split: a left and a right column under its top, the left's
+				// share of the cross-section, each side's layers from the top down; held apart, or one again once alike
+				if (j.contains("sides")) {
+					const json &sides = j.at("sides");
+					const double share = sides.is_object() ? number(sides, "share", 0.5) : 0.0;
+					if (!sides.is_object() || j.contains("layers") || !(share > 0.0 && share < 1.0) || made->syringe) {
+						why = "item \"" + item.id + "\": its sides are {share (0 to 1, the left's), left and right (what each layer of each holds, from the top down)}, and no layers beside";
+						return nullptr;
+					}
+					for (int side = 0; side < 2; ++side) {
+						const char *name = side == 0 ? "left" : "right";
+						if (!sides.contains(name) || !sides.at(name).is_array() || sides.at(name).empty()) {
+							why = "item \"" + item.id + "\": its " + name + " side is a list of what each of its layers holds, from the top down";
+							return nullptr;
+						}
+						CellId over = item.cell;
+						for (size_t k = 0; k < sides.at(name).size(); ++k) {
+							const CellId layer = b.add_layer_cell(item.id + "." + name + std::to_string(k + 1));
+							b.add_column_edge(layer, over);
+							const bool divided = sides.value("divider", false); // (a porous divider between them: held apart)
+							b.set_side(layer, side == 0 ? share : 1.0 - share, static_cast<uint8_t>(side), sides.value("held", false) || divided);
+							if (divided) {
+								b.set_divider(layer, porous_divider(table, room_kelvin));
+							}
+							built.push_back(layer);
+							(side == 0 ? sided_left : sided_right).push_back(layer);
+							over = layer;
+						}
 					}
 				}
 			}
@@ -4838,6 +5047,17 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 				}
 				for (size_t k = 0; k < j.at("layers").size(); ++k) {
 					holds.push_back({ k == 0 ? item.cell : built[k - 1], &j.at("layers")[k] });
+				}
+			} else if (j.contains("sides") && !sided_left.empty()) {
+				// (Stage 112) its top's own (a film of the surface, over both), then each side's layers
+				if (j.contains("contents")) {
+					holds.push_back({ item.cell, &j.at("contents") });
+				}
+				for (size_t k = 0; k < sided_left.size(); ++k) {
+					holds.push_back({ sided_left[k], &j.at("sides").at("left")[k] });
+				}
+				for (size_t k = 0; k < sided_right.size(); ++k) {
+					holds.push_back({ sided_right[k], &j.at("sides").at("right")[k] });
 				}
 			} else if (j.contains("contents")) {
 				if (j.contains("one_of")) {
@@ -6252,6 +6472,11 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				}
 			}
 		}
+		// (Stage 94) a syringe's open nozzle is in the vessel's liquid now, not the room's air
+		if (syringe_of(i) != nullptr && i.mouth.index >= 0 && !dipped(i) && world().disconnect(i.mouth) == Refusal::None) {
+			i.mouth = EdgeId{};
+			open_mouth(i);
+		}
 		return reshape_bath(outer, why);
 	}
 	if (what == "blank") {
@@ -6371,6 +6596,32 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		world().set_mixing(items[static_cast<size_t>(at)].cell, on ? STIRRED : 1.0);
 		items[static_cast<size_t>(at)].stirred = on;
 		record(items[static_cast<size_t>(at)].id, "stir", on ? 1.0 : 0.0, "player");
+		return true;
+	}
+	if (what == "divider") {
+		// (Stage 112) a porous divider set down a vessel's middle, its two sides held apart; or lifted, they run together
+		int at = -1;
+		if (!item(c, "vessel", Kind::Vessel, at, why)) {
+			return false;
+		}
+		Item &v = items[static_cast<size_t>(at)];
+		const bool on = c.value("on", true);
+		if (!on_bench(v, why) || !boundary(why)) {
+			return false;
+		}
+		const bool split = split_share(v) > 0.0;
+		const bool standing = split && !chains_of(v).empty() && world().meta(chains_of(v).front().front()).divider.thickness > 0.0;
+		if (on == standing) {
+			why = "\"" + v.id + (on ? "\" has a divider already" : "\" has no divider");
+			return false;
+		}
+		if (on && !split && (glass::find(v.glassware, v.nominal_ml) == nullptr || sim->split_vessel(v.cell, 0.5, true) != Refusal::None)) {
+			why = "\"" + v.id + "\" takes no divider (a sealed vessel, or one of no standard shape)";
+			return false;
+		}
+		const Refusal set = sim->set_divider(v.cell, on ? porous_divider(table(), world().meta(room).reservoir_temperature) : chem::CellMeta::Divider{});
+		CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		mid_step = true; // (moved before the step, as a split divides each layer)
 		return true;
 	}
 	if (what == "hold" || what == "invert") {
@@ -6835,7 +7086,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			Item &y = items[static_cast<size_t>(x.tube)];
 			world().disconnect(x.tubing);
 			for (Item *z : { &x, &y }) {
-				world().connect(z->cell, air, PHASES_GAS, &z->mouth);
+				open_mouth(*z);
 				z->tube = -1;
 				z->tubing = EdgeId{};
 			}
@@ -6874,7 +7125,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 		x.mouth = EdgeId{};
 		if (world().disconnect(y.mouth) != Refusal::None) {
-			world().connect(x.cell, air, PHASES_GAS, &x.mouth);
+			open_mouth(x);
 			world().disconnect(tubing);
 			why = "\"" + y.id + "\" is not at the room's pressure yet";
 			return false;
@@ -7089,7 +7340,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		x.on = -1;
 		x.joint = EdgeId{};
 		if (syringe_of(x) != nullptr) { // (Stage 79) its nozzle open to the room again
-			world().connect(x.cell, air, PHASES_GAS, &x.mouth);
+			open_mouth(x);
 		}
 		// it is set down beside the vessel if there is room, else in the cabinet
 		to_storage(x);
@@ -8069,7 +8320,26 @@ std::string Lab::digest() const {
 				hash.update_double(e.conduit.pieces[static_cast<size_t>(k)].bore);
 				hash.update_double(e.conduit.pieces[static_cast<size_t>(k)].length);
 			}
-			hash.update_u64(e.foot);
+			hash.update_double(e.port_a); // (Stage 94: its ports' heights; Stage 79's foot bits were 0 and the top)
+			hash.update_double(e.port_b);
+		}
+	}
+	for (int c = 0; c < world.cell_count(); ++c) { // (Stage 112) a split vessel's sides: a lab with none digests as before
+		const CellMeta &meta = world.meta(CellId{ c });
+		if (meta.share > 0.0) {
+			hash.update_u64(0x7369646500000000u | static_cast<uint64_t>(c) | (static_cast<uint64_t>(meta.side) << 24) | (meta.held ? 1ull << 28 : 0ull));
+			hash.update_double(meta.share);
+			if (meta.divider.thickness > 0.0) {
+				hash.update_double(meta.divider.thickness);
+				hash.update_double(meta.divider.formation);
+				hash.update_double(meta.divider.conductivity);
+			}
+		}
+	}
+	for (size_t i = 0; i < world.edges().size(); ++i) {
+		if (world.edges()[i].side) {
+			hash.update_u64(0x7369646565000000u | static_cast<uint64_t>(i));
+			hash.update_double(world.edges()[i].age);
 		}
 	}
 	for (int c = 0; c < world.cell_count(); ++c) { // (Stage 88) a sealed vessel's layers at its pressure: a lab with none digests as before
@@ -8267,12 +8537,21 @@ json Lab::Impl::save() const {
 		json cell;
 		cell["name"] = w.cell_name(id);
 		cell["reservoir"] = meta.reservoir;
+		if (meta.gravity) { // (Stage 94) gravity's reservoir
+			cell["gravity"] = true;
+		}
 		cell["reservoir_temperature"] = bits(meta.reservoir_temperature);
 		cell["rigid"] = meta.rigid;
 		cell["volume"] = bits(meta.volume);
 		cell["mixing"] = bits(meta.mixing);
 		if (meta.layer) { // (Stage 47)
 			cell["layer"] = true;
+			if (meta.share > 0.0) { // (Stage 112) a side of a split vessel: its share, its side, its hold; its divider
+				cell["side"] = { bits(meta.share), meta.side, meta.held };
+				if (meta.divider.thickness > 0.0) {
+					cell["divider"] = { bits(meta.divider.thickness), bits(meta.divider.formation), bits(meta.divider.conductivity) };
+				}
+			}
 			if (meta.pressed && (meta.over != 0.0 || meta.volume != 0.0 || meta.cushion != 0.0)) { // (Stage 88) at its sealed vessel's pressure, against its cushion
 				cell["over"] = { bits(meta.over), bits(meta.cushion) };
 			}
@@ -8308,6 +8587,12 @@ json Lab::Impl::save() const {
 		if (e.column) { // (Stage 47)
 			edges.back()["column"] = true;
 		}
+		if (e.side) { // (Stage 112) and its gradient's age
+			edges.back()["side"] = true;
+			if (e.age > 0.0) {
+				edges.back()["age"] = bits(e.age);
+			}
+		}
 		if (e.rate >= 0.0) {
 			edges.back()["rate"] = bits(e.rate);
 		}
@@ -8324,7 +8609,7 @@ json Lab::Impl::save() const {
 				pieces.push_back({ bits(e.conduit.pieces[static_cast<size_t>(k)].bore), bits(e.conduit.pieces[static_cast<size_t>(k)].length) });
 			}
 			edges.back()["conduit"] = std::move(pieces);
-			edges.back()["foot"] = e.foot;
+			edges.back()["ports"] = { bits(e.port_a), bits(e.port_b) }; // (Stage 94)
 		}
 		if (e.exchange > 0.0) { // (Stage 50)
 			edges.back()["exchange"] = bits(e.exchange);
@@ -8528,6 +8813,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 					: cell.at("rigid").get<bool>()			  ? b.add_rigid_cell(name, volume)
 					: cell.value("layer", false)			  ? b.add_layer_cell(name)
 															  : b.add_cell(name);
+			if (cell.value("gravity", false)) { // (Stage 94)
+				b.set_gravity(id);
+			}
 			if (cell.contains("over")) { // (Stage 88) a sealed vessel's layer, at its pressure, having taken its volume
 				double over = 0.0, cushion = 0.0;
 				if (!cell.at("over").is_array() || cell.at("over").size() != 2 || !from_bits(cell.at("over").at(0), over) || !from_bits(cell.at("over").at(1), cushion)) {
@@ -8535,6 +8823,24 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 					return nullptr;
 				}
 				b.set_layer_pressure(id, over, volume, cushion);
+			}
+			if (cell.contains("side")) { // (Stage 112) a side of a split vessel
+				double share = 0.0;
+				const json &side = cell.at("side");
+				if (!side.is_array() || side.size() != 3 || !from_bits(side.at(0), share) || !(share > 0.0 && share < 1.0)) {
+					why = "the save holds a side that is none";
+					return nullptr;
+				}
+				b.set_side(id, share, static_cast<uint8_t>(side.at(1).get<int>() & 1), side.at(2).get<bool>());
+				if (cell.contains("divider")) {
+					chem::CellMeta::Divider d;
+					const json &dv = cell.at("divider");
+					if (!dv.is_array() || dv.size() != 3 || !from_bits(dv.at(0), d.thickness) || !from_bits(dv.at(1), d.formation) || !from_bits(dv.at(2), d.conductivity)) {
+						why = "the save holds a divider that is none";
+						return nullptr;
+					}
+					b.set_divider(id, d);
+				}
 			}
 			if (cell.contains("column")) { // a column's top (Stage 47)
 				double whole = 0.0, area = 0.0;
@@ -8590,8 +8896,19 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			edge.open = e.at("open").get<bool>();
 			edge.drain = e.at("drain").get<bool>();
 			edge.column = e.value("column", false);
+			edge.side = e.value("side", false); // (Stage 112)
+			if (e.contains("age") && (!from_bits(e.at("age"), edge.age) || !(edge.age >= 0.0))) {
+				why = "the save holds a gradient's age that is none";
+				return nullptr;
+			}
 			edge.frozen = e.value("frozen", false); // (Stage 61)
-			edge.foot = static_cast<uint8_t>(e.value("foot", 0) & 3); // (Stage 79)
+			const int foot = e.value("foot", 0) & 3; // (Stage 79's bits: a save from before Stage 94)
+			edge.port_a = (foot & 1) != 0 ? 0.0 : PORT_TOP;
+			edge.port_b = (foot & 2) != 0 ? 0.0 : PORT_TOP;
+			if (e.contains("ports") && (!from_bits(e.at("ports").at(0), edge.port_a) || !from_bits(e.at("ports").at(1), edge.port_b) || !(edge.port_a >= 0.0) || !(edge.port_b >= 0.0))) {
+				why = "the save holds a port's height that is none";
+				return nullptr;
+			}
 			if ((e.contains("rate") && !from_bits(e.at("rate"), edge.rate)) || (e.contains("carried") && !from_bits(e.at("carried"), edge.carried)) ||
 					(e.contains("solids_rate") && !from_bits(e.at("solids_rate"), edge.solids_rate)) || (e.contains("power") && !from_bits(e.at("power"), edge.power)) ||
 					(e.contains("exchange") && !from_bits(e.at("exchange"), edge.exchange))) {
@@ -8620,7 +8937,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 				// one syringe there is: nozzle to nozzle on a tube where both ends are feet, else its nozzle alone)
 				const glass::Vessel *g = glass::find("gas_syringe", 100.0);
 				if (g != nullptr) {
-					edge.conduit = edge.foot == 3 ? tubed(*g, *g) : nozzle_alone(*g);
+					edge.conduit = foot == 3 ? tubed(*g, *g) : nozzle_alone(*g);
 				}
 			}
 			if (!from_bits(e.at("conductance"), edge.conductance)) {

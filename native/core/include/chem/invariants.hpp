@@ -111,6 +111,9 @@ Violations check_V1(const SpeciesTable &table, const StepTrace &trace);
 // V3. A rigid cell is marked sealed exactly when it has no path, along open
 // gas edges, to an elastic cell (Stage 28: the world keeps the mark), and a
 // sealed cell that holds gas leaves it room: its pressure is defined.
+// (Stage 95, GAME_SPEC §18) A tube's slugs fill it: the volumes of its cells come to its bore's along its path (to
+// 1e-9 of it), none below 0 (a span that holds nothing is a void), each cell marked the tube's own.
+Violations check_V4(const SpeciesTable &table, const StepTrace &trace);
 Violations check_V3(const SpeciesTable &table, const StepTrace &trace);
 
 // V2. No rigid cell holds more solids and liquids than its volume.
@@ -132,6 +135,10 @@ double entropy_change(const SpeciesTable &table, const StepTrace &trace);
 // L1 (Stage 47): a vessel's column holds together: the layers in use are one run under its top (nothing under an
 // empty layer), and the top is no larger than the vessel, nor does the column hold more than fits in it.
 Violations check_L1(const SpeciesTable &table, const StepTrace &trace);
+// L2 (Stage 112, GAME_SPEC §6, Side by side): a vessel split side by side is a left and a right column under its one
+// top, every layer of each on its column's side at its share, the two shares the whole; neither holds more than its
+// share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides.
+Violations check_L2(const SpeciesTable &table, const StepTrace &trace);
 
 // E1 (Stage 50): a gas exchanged along an edge (an open vessel's mouth) moves only down its mole fraction's difference,
 // along an open edge that exchanges gas and joins the two cells, and no further than to equal fractions.
@@ -159,6 +166,10 @@ Violations check_W2(const SpeciesTable &table, const StepTrace &trace);
 // pressures it was solved at to the lower, at no more than the conduit's law passes there, for no longer than the
 // step, and carries its amounts' enthalpy at the giver's state; and each ledger entry marked a crossing is one of them
 Violations check_F1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 94) Z1: gravity's work is the weight's fall: what a cell takes from gravity's reservoir in a step is what
+// its crossings were given, each its mass times g times its fall from the giver's surface to the taker's (to a
+// quantum), and nothing but energy crosses gravity's edges
+Violations check_Z1(const SpeciesTable &table, const StepTrace &trace);
 
 // Every check, in the order above. A trace of the wrong shape (cell or species
 // counts that disagree) yields one "SHAPE" violation and nothing else.

@@ -645,26 +645,64 @@ float haze_colour(int body, int start, float y, float nm) {
 // level, its pile's height; the pile's half width and half depth, its middle.
 const int SHAPE_BLOCK = 10;
 
-// A layered vessel's band at height y of the screen (Stage 47: its column's layers, GAME_SPEC §6): the start of
+// A split vessel's side at a place p of the screen (Stage 112, GAME_SPEC §6, Side by side): its own band table's last
+// place names its right's set (none: one column, its own), whose last place holds the partition's offset across
+// over the radius. A place is on the right where, turned back to where the vessel stands upright, it lies further
+// across from the axis than that share of the vessel's half-width (exact at the middle, for a split in halves).
+int side_rows(int body, int rows, vec2 p) {
+	float right = row_value(rows + BANDS_ROW * ROW + ROW - 1);
+	if (right < 0.5) {
+		return rows;
+	}
+	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1); // its pivot, the turn's cosine and sine
+	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
+	int other = int(right) * ROWS_PER_SET * ROW;
+	float dx = p.x - turned.x;
+	float dy = p.y - turned.y;
+	float across = turned.x + turned.z * dx + turned.w * dy - (upright.x + 0.5 * upright.z);
+	return across > row_value(other + BANDS_ROW * ROW + ROW - 1) * 0.5 * upright.z ? other : rows;
+}
+
+// (Stage 112) A split vessel's place across: cm from its partition (the right positive), the place turned back to
+// where the vessel stands upright; and erfc, Abramowitz and Stegun's 7.1.26 (within 1.5e-7)
+float across_cm(int body, int rows, vec2 p) {
+	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1); // its pivot, the turn's cosine and sine
+	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
+	int other = int(row_value(rows + BANDS_ROW * ROW + ROW - 1)) * ROWS_PER_SET * ROW;
+	float dx = p.x - turned.x;
+	float dy = p.y - turned.y;
+	float across = turned.x + turned.z * dx + turned.w * dy - (upright.x + 0.5 * upright.z);
+	return (across - row_value(other + BANDS_ROW * ROW + ROW - 1) * 0.5 * upright.z) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
+}
+
+float erfc_of(float x) {
+	float a = abs(x);
+	float t = 1.0 / (1.0 + 0.3275911 * a);
+	float e = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429)))) * exp(-a * a);
+	return x >= 0.0 ? e : 2.0 - e;
+}
+
+// A layered vessel's band at a place p of the screen (Stage 47: its column's layers, GAME_SPEC §6): the start of
 // that band's set, whose liquid row is its layer's; a vessel of one layer, its own. The bands lie level in the room
 // at any turn, as the liquid's surface does: a place's level is read in the vessel's frame as the surface's is, so
-// many cm up the room from the frame's origin (the middle of its upright bottom, turned about its pivot).
-int band_rows(int body, int rows, float y) {
-	float n = row_value(rows + BANDS_ROW * ROW);
+// many cm up the room from the frame's origin (the middle of its upright bottom, turned about its pivot). (Stage 112)
+// A split vessel's bands are its side's there.
+int band_in(int body, int rows, int table, vec2 p) {
+	float n = row_value(table + BANDS_ROW * ROW);
 	if (n < 0.5) {
 		return rows;
 	}
 	vec4 turned = shape_vec(body * SHAPE_BLOCK + 1); // its pivot, the turn's cosine and sine
 	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
 	float origin = turned.y + (upright.x + 0.5 * upright.z - turned.x) * turned.w + (upright.y + upright.w - turned.y) * turned.z;
-	float z = (origin - y) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y; // its level, cm
+	float z = (origin - p.y) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y; // its level, cm
 	int count = int(n);
 	int found = rows;
 	for (int k = 0; k < 133; k++) {
 		if (k >= count) {
 			break;
 		}
-		int e = rows + BANDS_ROW * ROW + 1 + 3 * k;
+		int e = table + BANDS_ROW * ROW + 1 + 3 * k;
 		found = int(row_value(e)) * ROWS_PER_SET * ROW;
 		if (z < row_value(e + 2)) {
 			break;
@@ -673,8 +711,26 @@ int band_rows(int body, int rows, float y) {
 	return found;
 }
 
-float liquid_at(int body, int rows, float nm, float y) {
-	int band = band_rows(body, rows, y);
+int band_rows(int body, int rows, vec2 p) {
+	return band_in(body, rows, side_rows(body, rows, p), p);
+}
+
+float liquid_at(int body, int rows, float nm, vec2 p) {
+	// (Stage 112) a split vessel's gradient across: each side's band at the place's height, mixed by the share of the
+	// right's matter the error-function profile puts there (an absorbance is linear in what absorbs): on the left
+	// a * erfc(-x / l), on the right 1 - b * erfc(x / l), a and b the shares of the difference in each side's liquid (a
+	// divider's slab holds the rest, a step); none (l = 0), as each side's own
+	float right = row_value(rows + BANDS_ROW * ROW + ROW - 1);
+	if (right > 0.5) {
+		int other = int(right) * ROWS_PER_SET * ROW;
+		float l = row_value(other); // (its set's liquid row: the profile's scale, then each side's share)
+		if (l > 0.0) {
+			float x = across_cm(body, rows, p);
+			float w = x < 0.0 ? row_value(other + 1) * erfc_of(-x / l) : 1.0 - row_value(other + 2) * erfc_of(x / l);
+			return mix(row_at(band_in(body, rows, rows, p), nm), row_at(band_in(body, rows, other, p), nm), w);
+		}
+	}
+	int band = band_rows(body, rows, p);
 	float depth = row_at(band, nm);
 	if (nm > 7000.0 || band != rows) {
 		return depth; // (narrow lines are the visible's; a layer's band: its narrow lines are not drawn, GAME_SPEC §20)
@@ -1071,6 +1127,12 @@ vec2 heat_of(int body, int start, vec2 p, float nm) {
 	int temps = start + TEMPS_ROW * ROW;
 	float walls = row_value(temps);
 	float held = row_value(temps + TEMPS_CONTENTS);
+	int contents = temps + TEMPS_CONTENTS; // (Stage 112: a split vessel's, its side's there)
+	int side = side_rows(body, start, p);
+	if (side != start && row_value(side + TEMPS_ROW * ROW + TEMPS_CONTENTS) > 0.5) {
+		contents = side + TEMPS_ROW * ROW + TEMPS_CONTENTS;
+		held = row_value(contents);
+	}
 	if (walls < 0.5 && held < 0.5) {
 		float t = theta_of(nm, body_kelvin(body));
 		return vec2(t, t);
@@ -1084,7 +1146,7 @@ vec2 heat_of(int body, int start, vec2 p, float nm) {
 	float k_in = body_kelvin(body);
 	if (held > 0.5) {
 		float origin = turned.y + (upright.x + 0.5 * upright.z - turned.x) * turned.w + (upright.y + upright.w - turned.y) * turned.z;
-		k_in = profile_at(temps + TEMPS_CONTENTS, (origin - p.y) * cm);
+		k_in = profile_at(contents, (origin - p.y) * cm);
 	}
 	float k_wall = k_in;
 	if (walls > 0.5) {
@@ -1202,7 +1264,7 @@ Shade shade_layer(Shade s, Path q, Layer l, int k, float nm) {
 		return s;
 	}
 	int start = set_in(l.body);
-	float per_cm = liquid_at(body_of(l.body), start, nm, q.y);
+	float per_cm = liquid_at(body_of(l.body), start, nm, vec2(q.x, q.y));
 	float colour = row_at(start + ROW, nm);
 	float glass = exp(-row_at(start + 2 * ROW, nm) * l.wall);
 	float glow = glow_of(body_of(l.body), start, vec2(q.x, q.y), q.size, q.size, nm, l.solid); // what its solids glow with, a multiple of the room's light
@@ -4073,7 +4135,7 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 			l.haze = haze_along(body, depth_cm, met.w);
 		}
 		float glow = glow_of(body, start, vec2(met.z, met.w), 1.0e-3, 1.0e-3, nm, l.solid);
-		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met.w, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, met.w) * depth_cm, pass, absorbed, room, heat_of(body, start, vec2(met.z, met.w), nm));
+		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met.w, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, vec2(met.z, met.w)) * depth_cm, pass, absorbed, room, heat_of(body, start, vec2(met.z, met.w), nm));
 		sum = sum + a * does.y;
 		a = a * does.x;
 	}
@@ -4301,7 +4363,7 @@ vec2 ray_shade(RayMet m, float nm) {
 		}
 		int start = set_of(body) * ROWS_PER_SET * ROW;
 		float glow = glow_of(body, start, met_where(m, k), 1.0e-3, 1.0e-3, nm, l.solid);
-		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met_where(m, k).y, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, met_where(m, k).y) * (bent ? slot.w : l.depth_cm + l.glowing), bent ? slot.z : 1.0, bent ? m.absorb[k] : 0.0, room, heat_of(body, start, met_where(m, k), nm));
+		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met_where(m, k).y, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, met_where(m, k)) * (bent ? slot.w : l.depth_cm + l.glowing), bent ? slot.z : 1.0, bent ? m.absorb[k] : 0.0, room, heat_of(body, start, met_where(m, k), nm));
 		sum = sum + a * does.y;
 		a = a * does.x;
 	}
@@ -5743,7 +5805,7 @@ float relay_through(Path q, float nm) {
 		}
 		Layer l = layer_k(q, k);
 		int start = set_in(l.body);
-		float per_cm = liquid_at(body_of(l.body), start, nm, q.y);
+		float per_cm = liquid_at(body_of(l.body), start, nm, vec2(q.x, q.y));
 		float glass = exp(-row_at(start + 2 * ROW, nm) * l.wall);
 		a = a * exp(-per_cm * (l.depth_cm + l.glowing)) * (1.0 - l.haze) * (1.0 - l.solid) * glass;
 	}

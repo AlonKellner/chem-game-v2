@@ -4,6 +4,7 @@
 #include "lab/glassware.hpp"
 
 #include "chem/optics.hpp"
+#include "chem/sim.hpp"
 #include "chem/species.hpp"
 #include "lab/colour.hpp"
 #include "lab/contents.hpp"
@@ -565,6 +566,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			continue;
 		}
 		const ItemView &v = *body.item;
+		std::vector<int> right_sets; // (Stage 112) a split vessel's right's table's set and every band's set, for its signature
 		const int at = HEADER_VECS + count * BODY_VECS;
 		// its own set of spectra
 		const int set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
@@ -825,61 +827,110 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// under it, as the surface is the one that holds all of it (in its frame, as lie[15]); tipped to pour,
 				// its top layer is the one at the lip, and each under it reaches the lip as the level falls to it.
 				std::vector<std::pair<double, double>> held; // (Stage 53) each layer's middle and its temperature, from the bottom
+				std::vector<std::pair<double, double>> right_kelvin; // (Stage 112) a split vessel's right's
 				if (v.layers.size() > 1 && l.liquid) {
-					const size_t bands = std::min(v.layers.size(), static_cast<size_t>(MAX_BANDS));
-					std::vector<float> table(1 + 3 * bands, 0.0f);
-					table[0] = static_cast<float>(bands);
+					// (Stage 112) a split vessel: its left's bands in its own set's table, its right's in a table of their
+					// own, each side's level that which holds what lies under it at its share of the cross-section (its
+					// surface film over both: each side's top band); its own table's last place names the right's set,
+					// whose last place holds the partition's offset across (over the radius)
+					const bool split = v.split > 0.0 && v.layers_right.size() > 1;
 					double layered_ml = 0.0;
 					for (const LayerView &layer : v.layers) {
 						layered_ml += layer.liquid_ml;
 					}
+					for (size_t k = 1; split && k < v.layers_right.size(); ++k) {
+						layered_ml += v.layers_right[k].liquid_ml;
+					}
 					const double liquid_cm3 = std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, scale = layered_ml > 0.0 ? liquid_cm3 / layered_ml : 0.0;
-					double below = 0.0, under = -1e9; // the layers' liquid under the band, and its bottom level
-					for (size_t k = 0; k < bands; ++k) {
-						const LayerView &layer = v.layers[v.layers.size() - 1 - k]; // (the view lists them from the top)
-						const int band_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
-						rows.resize(static_cast<size_t>((band_set + 1) * ROWS_PER_SET * ROW), 0.0f);
-						lwir.resize(static_cast<size_t>((band_set + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
-						lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
-						float *band_lw = &lwir[static_cast<size_t>(band_set * ROWS_PER_SET * LWIR_ROW)];
-						for (int i = 0; i < LWIR_ROW; ++i) {
-							band_lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = band_lw[WALL_INDEX_ROW * LWIR_ROW + i] = 1.0f; // (only its liquid row is read)
-						}
-						float *band_liquid = &rows[static_cast<size_t>((band_set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
-						for (int i = 0; i < ROW; ++i) {
-							band_liquid[LIQUID_INDEX_ROW * ROW + i] = band_liquid[WALL_INDEX_ROW * ROW + i] = 1.0f;
-						}
-						if (layer.liquid_ml > 0.0) {
-							for (const SubstanceView &sv : layer.contents) {
-								if (sv.species == "water" && sv.phase != 's' && sv.phase != 'g') {
-									// its water in the long-wave (Stage 46), by its share of the layer's volume
-									for (int i = 0; i < LWIR_ROW; ++i) {
-										band_lw[LIQUID_ROW * LWIR_ROW + i] += static_cast<float>(media.water_alpha[static_cast<size_t>(i)] * (sv.ml > 0.0 ? std::min(sv.ml / layer.liquid_ml, 1.0) : 1.0));
+					const auto bands_of = [&](const std::vector<LayerView> &side, double share, std::vector<float> &table, std::vector<std::pair<double, double>> &its_held) {
+						const size_t bands = std::min(side.size(), static_cast<size_t>(MAX_BANDS));
+						table.assign(1 + 3 * bands, 0.0f);
+						table[0] = static_cast<float>(bands);
+						double below = 0.0, under = -1e9; // the layers' liquid under the band, and its bottom level
+						for (size_t k = 0; k < bands; ++k) {
+							const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
+							const int band_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
+							rows.resize(static_cast<size_t>((band_set + 1) * ROWS_PER_SET * ROW), 0.0f);
+							lwir.resize(static_cast<size_t>((band_set + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+							lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
+							float *band_lw = &lwir[static_cast<size_t>(band_set * ROWS_PER_SET * LWIR_ROW)];
+							for (int i = 0; i < LWIR_ROW; ++i) {
+								band_lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = band_lw[WALL_INDEX_ROW * LWIR_ROW + i] = 1.0f; // (only its liquid row is read)
+							}
+							float *band_liquid = &rows[static_cast<size_t>((band_set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+							for (int i = 0; i < ROW; ++i) {
+								band_liquid[LIQUID_INDEX_ROW * ROW + i] = band_liquid[WALL_INDEX_ROW * ROW + i] = 1.0f;
+							}
+							if (layer.liquid_ml > 0.0) {
+								for (const SubstanceView &sv : layer.contents) {
+									if (sv.species == "water" && sv.phase != 's' && sv.phase != 'g') {
+										// its water in the long-wave (Stage 46), by its share of the layer's volume
+										for (int i = 0; i < LWIR_ROW; ++i) {
+											band_lw[LIQUID_ROW * LWIR_ROW + i] += static_cast<float>(media.water_alpha[static_cast<size_t>(i)] * (sv.ml > 0.0 ? std::min(sv.ml / layer.liquid_ml, 1.0) : 1.0));
+										}
+									}
+									const chem::SpeciesId id = chem::builtin_species().find(sv.species);
+									if (id.index < 0 || sv.phase == 's' || chem::optics::kind(id) != Kind::Absorb) {
+										continue;
+									}
+									// (a concentration to 0.2 %: a gradient spreading slowly keeps its pixels' histories between steps)
+									const double molar = sv.mol / (layer.liquid_ml / 1000.0);
+									const double kept = molar > 0.0 ? std::exp(std::round(std::log(molar) / 0.002) * 0.002) : 0.0;
+									const Spectrum &e = chem::optics::spectrum(id);
+									for (size_t i = 0; i < e.size(); ++i) {
+										band_liquid[i] += static_cast<float>(e[i] * LN10 * kept);
 									}
 								}
-								const chem::SpeciesId id = chem::builtin_species().find(sv.species);
-								if (id.index < 0 || sv.phase == 's' || chem::optics::kind(id) != Kind::Absorb) {
-									continue;
-								}
-								// (a concentration to 0.2 %: a gradient spreading slowly keeps its pixels' histories between steps)
-								const double molar = sv.mol / (layer.liquid_ml / 1000.0);
-								const double kept = molar > 0.0 ? std::exp(std::round(std::log(molar) / 0.002) * 0.002) : 0.0;
-								const Spectrum &e = chem::optics::spectrum(id);
-								for (size_t i = 0; i < e.size(); ++i) {
-									band_liquid[i] += static_cast<float>(e[i] * LN10 * kept);
-								}
 							}
+							below += layer.liquid_ml;
+							const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side).liquid_level);
+							table[1 + 3 * k] = static_cast<float>(band_set);
+							table[2 + 3 * k] = static_cast<float>(under);
+							table[3 + 3 * k] = static_cast<float>(std::max(over, under));
+							its_held.emplace_back(0.5 * ((k == 0 ? made->floor : under) + (k + 1 == bands ? drawn(l.liquid_level) : std::max(over, under))), layer.celsius + 273.15);
+							under = std::max(over, under);
 						}
-						below += layer.liquid_ml;
-						const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], below * scale, sediment, 0.0, body.side).liquid_level);
-						table[1 + 3 * k] = static_cast<float>(band_set);
-						table[2 + 3 * k] = static_cast<float>(under);
-						table[3 + 3 * k] = static_cast<float>(std::max(over, under));
-						held.emplace_back(0.5 * ((k == 0 ? made->floor : under) + (k + 1 == bands ? drawn(l.liquid_level) : std::max(over, under))), layer.celsius + 273.15);
-						under = std::max(over, under);
-					}
+					};
+					std::vector<float> table;
+					bands_of(v.layers, split ? v.split : 1.0, table, held);
 					float *band_table = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)];
 					std::copy(table.begin(), table.end(), band_table);
+					if (split) {
+						std::vector<float> right;
+						std::vector<std::pair<double, double>> right_held;
+						bands_of(v.layers_right, 1.0 - v.split, right, right_held);
+						const int right_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
+						rows.resize(static_cast<size_t>((right_set + 1) * ROWS_PER_SET * ROW), 0.0f);
+						lwir.resize(static_cast<size_t>((right_set + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+						lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
+						float *right_table = &rows[static_cast<size_t>((right_set * ROWS_PER_SET + BANDS_ROW) * ROW)];
+						std::copy(right.begin(), right.end(), right_table);
+						right_table[ROW - 1] = static_cast<float>(chem::split_offset(v.split));
+						// its gradient across (Stage 112): the profile's scale, cm (to 2 %: a gradient spreading slowly keeps its
+						// pixels' histories between steps), and the share of the difference in each side's liquid
+						float *profile = &rows[static_cast<size_t>((right_set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+						profile[0] = static_cast<float>(v.across_mm > 0.0 ? std::exp(std::round(std::log(v.across_mm * 0.1) / 0.02) * 0.02) : 0.0);
+						profile[1] = static_cast<float>(std::round(v.across_left * 1000.0) / 1000.0);
+						profile[2] = static_cast<float>(std::round(v.across_right * 1000.0) / 1000.0);
+						rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW + ROW - 1)] = static_cast<float>(right_set);
+						// its right's temperatures by height (Stage 53's contents' table, in the right's set)
+						if (right_held.size() > 1) {
+							const size_t temps = static_cast<size_t>((right_set * ROWS_PER_SET + TEMPS_ROW) * ROW);
+							rows[temps + TEMPS_CONTENTS] = static_cast<float>(right_held.size());
+							for (size_t k = 0; k < right_held.size(); ++k) {
+								rows[temps + TEMPS_CONTENTS + 1 + 2 * k] = static_cast<float>(right_held[k].first);
+								rows[temps + TEMPS_CONTENTS + 2 + 2 * k] = static_cast<float>(right_held[k].second);
+							}
+							right_kelvin = right_held;
+						}
+						right_sets = { right_set };
+						for (size_t k = 0; k < right.size() / 3; ++k) {
+							right_sets.push_back(static_cast<int>(right[1 + 3 * k]));
+						}
+						for (size_t k = 0; k < table.size() / 3; ++k) {
+							right_sets.push_back(static_cast<int>(table[1 + 3 * k])); // (the left's bands too: each band's colour is in the body's signature)
+						}
+					}
 					// (the rows grew: the body's own rows are where they are now, not where they were)
 					liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
 					solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];
@@ -933,6 +984,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							signature += held[k].second * (1.0 + 0.0137 * ++n);
 							weights += 1.0 + 0.0137 * n;
 						}
+					}
+					for (const auto &[middle, kelvin] : right_kelvin) { // (Stage 112) a split vessel's right's layers
+						hottest = std::max(hottest, kelvin);
+						signature += kelvin * (1.0 + 0.0137 * ++n);
+						weights += 1.0 + 0.0137 * n;
 					}
 					rows[temps + TEMPS_HOTTEST] = static_cast<float>(hottest);
 					rows[temps + TEMPS_HOTTEST + 1] = static_cast<float>(signature / weights);
@@ -1003,6 +1059,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		put(at + IDS, 0, body.named != nullptr ? tag(fnv(body.named, std::strlen(body.named))) : tag(fnv(v.id.data(), v.id.size()))); // (Stage 61: its own name, a supply's box)
 		uint64_t h = fnv(liquid, (ROWS_PER_SET - 1) * ROW * sizeof(float)); // (its temperatures not: its key follows them where they show, Stage 53)
 		h = fnv(lw, ROWS_PER_SET * LWIR_ROW * sizeof(float), h);
+		for (const int other : right_sets) { // (Stage 112) a split vessel's right's table, and each band's own rows
+			h = fnv(&rows[static_cast<size_t>(other * ROWS_PER_SET * ROW)], (ROWS_PER_SET - 1) * ROW * sizeof(float), h);
+			h = fnv(&lwir[static_cast<size_t>(other * ROWS_PER_SET * LWIR_ROW)], ROWS_PER_SET * LWIR_ROW * sizeof(float), h);
+		}
 		h = fnv(&t[static_cast<size_t>(at + REFRACT) * 4], 4 * sizeof(float), h);
 		h = fnv(&wall_key, sizeof wall_key, h); // what it sees behind it
 		h = fnv(&lines[static_cast<size_t>(first_line) * 4], static_cast<size_t>(line_count - first_line) * 4 * sizeof(float), h);

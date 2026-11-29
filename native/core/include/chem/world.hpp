@@ -2,9 +2,11 @@
 
 #include "chem/quantity.hpp"
 #include "chem/conduit.hpp"
+#include "chem/path.hpp"
 #include "chem/species.hpp"
 
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <string>
@@ -42,6 +44,9 @@ struct Snapshot {
 	std::vector<CellState> cells;
 	bool operator==(const Snapshot &) const = default;
 };
+
+// (Stage 94) a conduit's port at its vessel's top
+inline constexpr double PORT_TOP = std::numeric_limits<double>::infinity();
 
 // A connection between two cells: what may pass, and how well it conducts heat.
 struct Edge {
@@ -81,13 +86,32 @@ struct Edge {
 	// pressure and it is no gas path (a vessel open to the room only through it is sealed from the room); with none,
 	// what crosses runs to one pressure at once, as before.
 	Conduit conduit{};
-	// (Stage 79) where it meets each end's vessel: at its foot (bit 1: a's, bit 2: b's), where a vessel gives its liquid
-	// while it holds one; else at its top, where it gives its gas (a syringe's nozzle in a flask's neck: its foot, the
-	// flask's top)
-	uint8_t foot = 0;
+	// (Stage 94, GAME_SPEC §6) where it meets each end's vessel: its port's height over that vessel's floor, m. At
+	// PORT_TOP it meets it at its top, where a vessel gives its gas (a flask's neck); at 0, at its foot (a syringe's
+	// nozzle). What stands at a port is what the vessel's column holds at that height, and the port's pressure is the
+	// vessel's and the weight of the liquid over it. (Stage 79's two bits, foot or top, were these two heights.)
+	double port_a = PORT_TOP, port_b = PORT_TOP;
 	// Closed by a freeze of one of its ends (GAME_SPEC §4, Stage 61): it opens again as it was when both ends thaw.
 	bool frozen = false;
+	// (Stage 112, GAME_SPEC §6, Side by side) joins two layers of one vessel standing side by side, a left column's to a
+	// right one's: what is dissolved and heat cross it where their heights overlap, and a difference of density across it
+	// overturns sideways (Simulation::sideways); never a gas path, never a column's edge
+	bool side = false;
+	// (Stage 112) a side edge's gradient: how long the two layers it joins have faced each other, as two liquids met at a
+	// sharp step would have, s (each species' profile across it an error function of variance 2 D age)
+	double age = 0.0;
+	// (Stage 95, GAME_SPEC §6, Tubes) A tube's own: a run between two neighbours of its row of cells, or the edge at
+	// one of its ends to a vessel's cell (`b`; `port_b` the port's height over that vessel's floor). No gas path (it
+	// carries a conduit of its bore for that: what crosses is the tube's law's, not that conduit's). -1: none.
+	int32_t tube = -1;
 };
+
+// (Stage 94) A column's heights (Stage 51): the height over its floor under which its inside holds a volume, and its
+// cross-section at a height. By its shape (the inside's volume at heights a rise apart) where it has one; past its
+// last point, as its last segment; a cylinder of its area where it has none (0 where it has no area either).
+struct CellMeta;
+double column_height(const CellMeta &meta, double volume);
+double column_area(const CellMeta &meta, double height);
 
 // What a cell is, beside its state. A reservoir is an energy account at a
 // fixed temperature (GAME_SPEC §4.2): it holds no matter, and its energy is
@@ -175,10 +199,49 @@ struct CellMeta {
 	// the world (World::retire); it is empty and frozen for good.
 	bool frozen = false;
 	bool retired = false;
+	// (Stage 94, GAME_SPEC §6, heads) Its floor's height over the bench's datum, m (World::set_height): what a
+	// liquid's fall between two vessels is reckoned from. Not derived from; no state.
+	double height = 0.0;
+	// (Stage 94) The reservoir of gravity's work (one a world, made when its first conduit is set; at WORK_KELVIN,
+	// so what crosses to it is no heat): what a liquid gives up falling from one vessel's surface to another's, and
+	// takes pushed up, crosses its edges (Z1).
+	bool gravity = false;
 	// (Stage 79, GAME_SPEC §6) A piston: a syringe's plunger, moving the cell's volume (a column's whole) by the forces
 	// on it, each step (Simulation::move_pistons). None while its area is 0.
 	Piston piston;
+	// (Stage 112, GAME_SPEC §6, Side by side) a layer of a vessel split into side-by-side columns: its column's share of
+	// the vessel's cross-section (0: the whole, unsplit) and which side it stands on (0 left, 1 right, in the vessel's
+	// own frame)
+	double share = 0.0;
+	uint8_t side = 0;
+	bool held = false; // its sides held apart (whoever split it holds them: Stage 110's electrodes), else one again once alike
+	// (Stage 112) a porous divider between its sides (thickness 0: none): no liquid runs across it (no lock exchange, no
+	// stirring across), what is dissolved crosses its slab at D / formation, heat at its conductivity, each in series
+	// with the liquid on either side
+	struct Divider {
+		double thickness = 0.0; // m
+		double formation = 1.0; // its formation factor: a solution's conductivity over its own saturated with it
+		double conductivity = 0.0; // W/m K, saturated
+		bool operator==(const Divider &) const = default;
+	} divider;
+	// (Stage 95, GAME_SPEC §6, Tubes) A cell of a tube's row (World::tubes()[tube]): rigid, its `volume` the span of
+	// the bore it fills (none while it holds nothing), sealed by the world's own rule (a run is no gas path). The
+	// cells that hold something are the tube's slugs, in order along it. -1: no tube's.
+	int32_t tube = -1;
 	bool operator==(const CellMeta &) const = default;
+};
+
+// (Stage 95, GAME_SPEC §6, Tubes) A tube: a path, a bore and a row of cells along it from its end a to its end b,
+// neighbours joined by runs, and at each end an edge to a vessel's cell at a port, or none (closed).
+struct Tube {
+	Path path;
+	double bore = 0.0; // m
+	std::vector<CellId> cells;
+	std::vector<EdgeId> runs; // runs[i]: cells[i] to cells[i + 1]
+	EdgeId end_a, end_b;
+	double section() const { return 0.25 * 3.14159265358979323846 * bore * bore; } // m^2
+	double volume() const { return section() * path.length(); } // m^3
+	bool operator==(const Tube &) const = default;
 };
 
 struct SpeciesAmount {
@@ -231,6 +294,32 @@ struct Crossed {
 	int64_t energy = 0;
 	bool liquid = false;
 	double density = 0.0, viscosity = 0.0, gamma = 0.0, read_kelvin = 0.0; // (density: a gas's molar mass, kg/mol)
+	// (Stage 94) `from_pa` and `to_pa` are the two ports' pressures, the weight over each counted and the weight of
+	// what crosses over the rise between them taken off the giver's: what the law was asked. `at_pa`: the giver's own
+	// pressure, its enthalpy's. `give`: what the rate took off its own drive (the levels it moved). `fall`: from the
+	// giver's surface to the taker's, m, and `weight`, the quanta gravity gave the taker for it (Z1).
+	// `drive`: a liquid's, Pa: from_pa less to_pa, kept as it was reckoned (the two are the room's pressure apart from
+	// a difference that may be a millionth of a pascal).
+	double at_pa = 0.0, give = 0.0, fall = 0.0, drive = 0.0;
+	int64_t weight = 0;
+	// (Stage 95) at a tube's end: the law asked was the tube's, over this stretch of it
+	bool tube = false;
+	Stretch stretch{};
+};
+
+// (Stage 95, GAME_SPEC §6, Tubes) One interface's move in a step, as the closure solved it: between the slug `a`
+// (toward its tube's end a) and `b`, the two pressures, what each half's weight takes (`head_a`, `head_b`: at rest
+// the interface stands at pa - head_a = pb + head_b) and what the move adds to each (`give_a`, `give_b`, Pa per
+// m^3), the volume moved toward b, each side's stretch as the flow met it with its density and viscosity (none: 0),
+// the work that crossed from a to b and what gravity gave each, quanta.
+struct Slid {
+	int32_t tube = -1;
+	CellId a, b;
+	double pa = 0.0, pb = 0.0, head_a = 0.0, head_b = 0.0, give_a = 0.0, give_b = 0.0, volume = 0.0;
+	double seconds = 0.0; // the span it moved in (the step, or a part of it)
+	Stretch stretch_a, stretch_b;
+	double density_a = 0.0, viscosity_a = 0.0, density_b = 0.0, viscosity_b = 0.0;
+	int64_t work = 0, weight_a = 0, weight_b = 0;
 };
 
 // One step as the invariants see it (chem/invariants.hpp).
@@ -258,6 +347,8 @@ struct StepTrace {
 	// set by the simulation: every crossing of a conduit this step (Stage 89), for F1; and the step's seconds
 	std::vector<Crossed> crossed;
 	double seconds = 0.0;
+	std::vector<Tube> tubes; // (Stage 95) the world's tubes during the step, for V4
+	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
 };
 
 // Why a call changed nothing.
@@ -307,6 +398,11 @@ public:
 		// the rigid cell at its head: its whole volume and its cross-section.
 		CellId add_layer_cell(std::string name);
 		EdgeId add_column_edge(CellId lower, CellId upper);
+		// (Stage 112) a layer on a side of a split vessel (CellMeta::share, side, held), and a side edge between two
+		// layers beside each other (any missing between a split vessel's sides are added as its first step starts)
+		Builder &set_side(CellId layer, double share, uint8_t side, bool held = false);
+		Builder &set_divider(CellId layer, const CellMeta::Divider &divider);
+		EdgeId add_side_edge(CellId a, CellId b);
 		Builder &set_column(CellId top, double area, double whole = 0.0); // whole: the vessel's volume (0: its own now)
 		// (Stage 88) a sealed vessel's layer as it stood (a save's): its pressure over the room's and what it had taken
 		// of its vessel; kept only where its column's top is sealed
@@ -321,6 +417,9 @@ public:
 		Builder &set_mixing(CellId cell, double mixing);
 		// a cell frozen, or retired (Stage 61: a save's)
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
+		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
+		Builder &set_gravity(CellId cell);
+		Builder &set_height(CellId cell, double metres);
 		// the step the world resumes at (a saved world)
 		Builder &set_step(uint64_t step);
 		// a retired formula unit (Stage 63: `SpeciesDef::retired`) is set as its ions, each adding its share
@@ -431,6 +530,15 @@ public:
 	// last layer), empty, joined to it by a column's edge; between steps only, never inside a step's processes (a
 	// world's cells are its build's and these). The new cell's id, or an invalid one with the refusal in *why.
 	CellId add_layer_under(CellId lower, Refusal *why = nullptr);
+	// (Stage 112) two layers of one vessel joined side by side (Edge::side), and a layer's column's share of the
+	// cross-section and its side (CellMeta::share, side); between steps
+	Refusal connect_side(CellId a, CellId b, EdgeId *made = nullptr);
+	Refusal set_side(CellId layer, double share, uint8_t side, bool held = false);
+	// (Stage 112) a side's column closed off its vessel once it is empty: the edge from `head` (the layer under the
+	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
+	Refusal unsplit(CellId head);
+	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
+	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology)
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the
 	// world); matter and energy brought into an empty cell from outside, its state whole (the ledger counts it:
@@ -459,6 +567,27 @@ public:
 	// (Edge::foot), between steps; refused for a piece of no bore or no length (BadValue), and where it would seal a
 	// rigid cell that is not full at the room's pressure (WouldSeal, as `disconnect`)
 	Refusal set_conduit(EdgeId edge, const Conduit &conduit, uint8_t foot = 0);
+	// (Stage 94) where an edge's conduit meets each end's vessel, m over that vessel's floor (Edge::port_a, port_b:
+	// at least 0, or PORT_TOP), between steps; set_conduit's `foot` bits are 0 for a set bit and PORT_TOP for a clear
+	// one. And a cell's floor's height over the bench's datum, m (CellMeta::height), at any time (no state: where a
+	// thing stands).
+	Refusal set_ports(EdgeId edge, double a, double b);
+	// (Stage 95, GAME_SPEC §6, Tubes) A tube made, between steps: a row of `cells` empty cells along the path (2 to
+	// 64), their runs, gravity's edge to each (what lies in a tube has a weight); its index in tubes(), -1 refused
+	// (a path not good, a bore not above 0, a turn of a centre-line radius under the bore: a tube's turns have a
+	// radius). Its cells are filled by `supply` and given their spans by `span_tube`: every cell's volume (a span
+	// that holds nothing is a void), the sum the tube's volume. `join_tube`: its end (a, or b) on a cell at a port's
+	// height over that cell's floor (`disconnect` parts it). `resize_slug`: the step's own act, a slug's span as an
+	// interface moves (a ledger entry, as a plunger's move).
+	int add_tube(const std::string &name, const Path &path, double bore, int cells, Refusal *why = nullptr);
+	Refusal span_tube(int tube, std::span<const double> volumes);
+	Refusal join_tube(int tube, bool end_b, CellId vessel, double port, EdgeId *made = nullptr);
+	Refusal resize_slug(CellId cell, double volume);
+	std::span<const Tube> tubes() const { return tubes_; }
+	Refusal set_height(CellId cell, double metres);
+	// (Stage 94) gravity's reservoir (none: an invalid id) and its edge to a cell (none: an invalid id)
+	CellId gravity_cell() const;
+	EdgeId gravity_edge(CellId cell) const;
 	// (Stage 89) the last transfer was a crossing the closure solved (LedgerEntry::crossing)
 	void mark_crossing();
 	// stirring: 1 at rest; between steps only
@@ -518,6 +647,7 @@ private:
 	void tend_particles(CellState &cell, SpeciesId species);
 	void refresh_sealed(); // each rigid cell's `sealed` from the edges (V3)
 	bool full_where_sealed(const std::vector<CellMeta> &was) const; // (a cell newly sealed is full at the room's pressure)
+	void weigh(CellId cell); // (Stage 94) gravity's reservoir made if there is none, and its edge to the cell
 
 	const SpeciesTable *table_ = nullptr;
 	std::vector<std::string> names_;
@@ -530,6 +660,7 @@ private:
 	void touch_energy(size_t cell);
 	void touch_all();
 	std::vector<Edge> edges_;
+	std::vector<Tube> tubes_; // (Stage 95)
 	bool resumed_ = false; // (Stage 69: resume_step)
 	bool stepping() const { return !ledger_.empty() || resumed_; }
 	std::vector<LedgerEntry> ledger_;

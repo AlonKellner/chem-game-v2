@@ -135,7 +135,9 @@ void entropy_sums(const SpeciesTable &table, const StepTrace &trace, double &cha
 		}
 		double before = 0.0, after = 0.0;
 		// an empty cell's entropy is none (Stage 47: a column's layer that fills, or empties, in the step)
-		const auto none = [](const CellState &x) { return std::all_of(x.amount.begin(), x.amount.end(), [](int64_t a) { return a == 0; }) && x.energy == 0; };
+		// (Stage 95: nor has a tube's void, a span that holds nothing but what the room's pressure gives it: T3's)
+		const bool tube = trace.meta[c].tube >= 0;
+		const auto none = [tube](const CellState &x) { return std::all_of(x.amount.begin(), x.amount.end(), [](int64_t a) { return a == 0; }) && (x.energy == 0 || tube); };
 		const auto entropy_at = [&](const Snapshot &state, double &s) {
 			const Thermo &t = thermo_of(table, trace, state, c);
 			s = t.s_ok ? t.s : s;
@@ -610,8 +612,11 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 			const auto to = static_cast<size_t>(entry.to.index);
 			// (Stage 89: a crossing the closure solved runs down the pressures the step ends at, found with every other
 			// crossing and every plunger's move of its step, not those a replay of the ledger reads at this entry: F1's)
+			const bool tube_edge = entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].tube >= 0;
 			if (entry.crossing) {
 				// (F1)
+			} else if (tube_edge) {
+				// (Stage 95: what a crossing at a tube's end carries along the tube's row to or from its end slug: F1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed) {
 				// cells sealed together (Stage 28): from the higher pressure to the lower
 				const Thermal a = thermal_state(table, replay.cells[from], &trace.meta[from]), b = thermal_state(table, replay.cells[to], &trace.meta[to]);
@@ -721,6 +726,16 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 		const CellState &cell = trace.after.cells[c];
 		if (std::all_of(cell.amount.begin(), cell.amount.end(), [](int64_t a) { return a == 0; })) {
 			// an empty cell (Stage 47: a column's layer while it is mixed) has no temperature, and holds no energy
+			// (Stage 95: but a tube's void, a span with nothing in it: a sealed cell's energy is U + P_atm V, so it holds what
+			// the room's pressure gives its span, less what a pressure of its own, never below nought, takes: E = (P_atm - P) V)
+			if (trace.meta[c].tube >= 0 && trace.meta[c].volume > 0.0) {
+				const double most = P_ATMOSPHERE * trace.meta[c].volume / JOULE_PER_QUANTUM, slack = 2.0 + 1e-9 * most;
+				if (static_cast<double>(cell.energy) < -slack || static_cast<double>(cell.energy) > most + slack) {
+					out.push_back(text("T3: step %lld: a tube's void, cell %lld, holds %lld quanta of energy, not what the room's pressure gives its span", static_cast<long long>(trace.step),
+							static_cast<long long>(c), static_cast<long long>(cell.energy)));
+				}
+				continue;
+			}
 			if (cell.energy != 0) {
 				out.push_back(text("T3: step %lld: empty cell %lld holds %lld quanta of energy", static_cast<long long>(trace.step), static_cast<long long>(c),
 						static_cast<long long>(cell.energy)));
@@ -876,6 +891,35 @@ Violations check_V3(const SpeciesTable &table, const StepTrace &trace) {
 	return out;
 }
 
+Violations check_V4(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	for (size_t t = 0; t < trace.tubes.size() && out.size() < MAX_MESSAGES; ++t) {
+		const Tube &tube = trace.tubes[t];
+		double sum = 0.0;
+		bool known = true;
+		for (const CellId cell : tube.cells) {
+			if (!cell_in(trace, cell) || static_cast<size_t>(cell.index) >= trace.meta.size()) {
+				known = false; // C7's
+				break;
+			}
+			const auto c = static_cast<size_t>(cell.index);
+			const double volume = trace.meta[c].volume;
+			sum += volume;
+			if (!(volume >= 0.0) || trace.meta[c].tube != static_cast<int32_t>(t)) {
+				out.push_back(text(volume >= 0.0 ? "V4: step %lld: cell %lld is in tube %lld's row but not marked its own" : "V4: step %lld: cell %lld of tube %lld has a span below nought",
+						static_cast<long long>(trace.step), static_cast<long long>(c), static_cast<long long>(t)));
+			}
+		}
+		const double whole = tube.volume();
+		if (known && !(std::fabs(sum - whole) <= 1e-9 * whole)) {
+			char buffer[200];
+			std::snprintf(buffer, sizeof buffer, "V4: step %lld: tube %lld of %.9g m^3 holds slugs of %.9g m^3", static_cast<long long>(trace.step), static_cast<long long>(t), whole, sum);
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
 Violations check_V2(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	if (trace.meta.size() != trace.after.cells.size()) {
@@ -971,43 +1015,141 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 	return out;
 }
 
+// each top's columns (Stage 112: one, or a split vessel's two side by side): its lowers along the open column edges,
+// each a chain of layers down from it
+namespace {
+struct Chains {
+	std::vector<std::vector<int32_t>> lowers;
+	std::vector<uint8_t> lower;
+};
+Chains chains_of(const StepTrace &trace) {
+	const size_t cells = trace.after.cells.size();
+	Chains out{ std::vector<std::vector<int32_t>>(cells), std::vector<uint8_t>(cells, 0) };
+	for (const Edge &e : trace.edges) {
+		if (e.open && e.column && static_cast<size_t>(e.a.index) < cells && static_cast<size_t>(e.b.index) < cells) {
+			out.lowers[static_cast<size_t>(e.b.index)].push_back(e.a.index);
+			out.lower[static_cast<size_t>(e.a.index)] = 1;
+		}
+	}
+	return out;
+}
+} // namespace
+
 Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	const size_t cells = trace.after.cells.size();
-	std::vector<int32_t> below(cells, -1);
-	std::vector<uint8_t> lower(cells, 0);
-	for (const Edge &e : trace.edges) {
-		if (e.open && e.column && static_cast<size_t>(e.a.index) < cells && static_cast<size_t>(e.b.index) < cells) {
-			below[static_cast<size_t>(e.b.index)] = e.a.index;
-			lower[static_cast<size_t>(e.a.index)] = 1;
-		}
-	}
+	const Chains chains = chains_of(trace);
 	for (size_t top = 0; top < cells && out.size() < MAX_MESSAGES; ++top) {
-		if (below[top] < 0 || lower[top]) {
+		if (chains.lowers[top].empty() || chains.lower[top]) {
 			continue;
 		}
 		const CellMeta &m = trace.meta[top];
-		double held = 0.0; // m^3 of solids and liquids, the whole column's
+		double held = 0.0; // m^3 of solids and liquids, the whole column's (every side's)
 		const Fill own = fill_of(table, trace.after.cells[top], volume_kelvin(table, trace, top));
 		held += own.defined ? own.condensed : 0.0;
-		bool gap = false;
-		for (int32_t at = below[top]; at >= 0 && static_cast<size_t>(at) < cells; at = below[static_cast<size_t>(at)]) {
-			const CellState &c = trace.after.cells[static_cast<size_t>(at)];
-			const bool none = std::all_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a == 0; });
-			if (!none && gap) {
-				out.push_back(text("L1: step %lld: layer %lld of column %lld holds something under an empty layer", static_cast<long long>(trace.step), static_cast<long long>(at),
-						static_cast<long long>(top)));
-				break;
+		for (const int32_t head : chains.lowers[top]) {
+			bool gap = false;
+			size_t hops = 0;
+			for (int32_t at = head; at >= 0 && static_cast<size_t>(at) < cells && hops++ < cells;) {
+				const CellState &c = trace.after.cells[static_cast<size_t>(at)];
+				const bool none = std::all_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a == 0; });
+				if (!none && gap) {
+					out.push_back(text("L1: step %lld: layer %lld of column %lld holds something under an empty layer", static_cast<long long>(trace.step), static_cast<long long>(at),
+							static_cast<long long>(top)));
+					break;
+				}
+				gap = gap || none;
+				const Fill f = fill_of(table, c, volume_kelvin(table, trace, static_cast<size_t>(at)));
+				held += f.defined ? f.condensed : 0.0;
+				const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+				at = next.empty() ? -1 : next.front();
 			}
-			gap = gap || none;
-			const Fill f = fill_of(table, c, volume_kelvin(table, trace, static_cast<size_t>(at)));
-			held += f.defined ? f.condensed : 0.0;
 		}
 		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > m.column_volume * (1.0 + 1e-9))) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "L1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
 					static_cast<long long>(top), m.column_volume, m.volume, held);
 			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
+Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	const size_t cells = trace.after.cells.size();
+	if (trace.meta.size() != cells) {
+		return out;
+	}
+	const Chains chains = chains_of(trace);
+	std::vector<int32_t> top_of(cells, -1), side_of(cells, -1); // each layer's top, and its chain under it (0, 1)
+	for (size_t top = 0; top < cells && out.size() < MAX_MESSAGES; ++top) {
+		const std::vector<int32_t> &heads = chains.lowers[top];
+		if (heads.empty() || chains.lower[top]) {
+			continue;
+		}
+		const bool split = heads.size() == 2;
+		if (heads.size() > 2) {
+			out.push_back(text("L2: step %lld: column %lld has %lld sides", static_cast<long long>(trace.step), static_cast<long long>(top), static_cast<long long>(heads.size())));
+			continue;
+		}
+		double shares = 0.0;
+		int sides = 0;
+		for (size_t k = 0; k < heads.size(); ++k) {
+			const CellMeta &head = trace.meta[static_cast<size_t>(heads[k])];
+			shares += head.share;
+			sides |= 1 << head.side;
+			double held = 0.0;
+			size_t hops = 0;
+			for (int32_t at = heads[k]; at >= 0 && static_cast<size_t>(at) < cells && hops++ < cells;) {
+				const CellMeta &m = trace.meta[static_cast<size_t>(at)];
+				top_of[static_cast<size_t>(at)] = static_cast<int32_t>(top);
+				side_of[static_cast<size_t>(at)] = static_cast<int32_t>(k);
+				if (m.share != head.share || m.side != head.side || m.held != head.held || !(m.divider == head.divider) || (split ? !(m.share > 0.0) : m.share != 0.0) ||
+						(!split && m.divider.thickness != 0.0)) {
+					out.push_back(text("L2: step %lld: layer %lld of column %lld stands on another side, or another share, than its column's head", static_cast<long long>(trace.step),
+							static_cast<long long>(at), static_cast<long long>(top)));
+					break;
+				}
+				const Fill f = fill_of(table, trace.after.cells[static_cast<size_t>(at)], volume_kelvin(table, trace, static_cast<size_t>(at)));
+				held += f.defined ? f.condensed : 0.0;
+				const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+				at = next.empty() ? -1 : next.front();
+			}
+			const double whole = trace.meta[top].column_volume;
+			// (while the other holds anything: a side emptied as the two join leaves this one the whole)
+			const bool other_holds = split && [&] {
+				size_t n = 0;
+				for (int32_t at = heads[1 - k]; at >= 0 && static_cast<size_t>(at) < cells && n++ < cells;) {
+					const CellState &c = trace.after.cells[static_cast<size_t>(at)];
+					if (std::any_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a != 0; })) {
+						return true;
+					}
+					const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+					at = next.empty() ? -1 : next.front();
+				}
+				return false;
+			}();
+			if (split && other_holds && whole > 0.0 && held > head.share * whole * (1.0 + 1e-9)) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "L2: step %lld: a side of column %lld holds %.6g m^3, past its share of the vessel", static_cast<long long>(trace.step),
+						static_cast<long long>(top), held);
+				out.push_back(buffer);
+			}
+		}
+		if (split && (std::fabs(shares - 1.0) > 1e-12 || sides != 3)) {
+			out.push_back(text("L2: step %lld: the two sides of column %lld are not a left and a right that share it whole", static_cast<long long>(trace.step), static_cast<long long>(top)));
+		}
+	}
+	// a side edge joins a layer to one beside it: of one vessel, on the other side
+	for (size_t i = 0; i < trace.edges.size() && out.size() < MAX_MESSAGES; ++i) {
+		const Edge &e = trace.edges[i];
+		if (!e.open || !e.side) {
+			continue;
+		}
+		const auto a = static_cast<size_t>(e.a.index), b = static_cast<size_t>(e.b.index);
+		if (a >= cells || b >= cells || top_of[a] < 0 || top_of[a] != top_of[b] || side_of[a] == side_of[b] || e.column) {
+			out.push_back(text("L2: step %lld: side edge %lld joins no two layers beside each other", static_cast<long long>(trace.step), static_cast<long long>(i)));
 		}
 	}
 	return out;
@@ -1107,7 +1249,10 @@ Violations check_W2(const SpeciesTable &, const StepTrace &trace) {
 		const bool on_edge = entry.kind == LedgerEntry::Kind::Transfer && entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size();
 		const Edge *e = on_edge ? &trace.edges[static_cast<size_t>(entry.edge.index)] : nullptr;
 		const bool layer = e != nullptr && e->column && cell_in(trace, e->a) && trace.meta[static_cast<size_t>(e->a.index)].pressed;
-		if (!layer || !entry.delta.empty()) {
+		// (Stage 95: or along a tube's run, an interface's work between two of its slugs)
+		const bool run = e != nullptr && e->tube >= 0 && cell_in(trace, e->a) && cell_in(trace, e->b) && trace.meta[static_cast<size_t>(e->a.index)].tube == e->tube &&
+				trace.meta[static_cast<size_t>(e->b.index)].tube == e->tube;
+		if ((!layer && !run) || !entry.delta.empty()) {
 			out.push_back(text("W2: step %lld: entry %lld is marked work, but is not energy alone between two cells of a sealed vessel", static_cast<long long>(trace.step),
 					static_cast<long long>(i)));
 		}
@@ -1139,12 +1284,20 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 			say("F1: step %lld: crossing %lld is along no conduit between its two cells (%g, %g)", row, 0.0, 0.0);
 			continue;
 		}
-		if (!(x.from_pa > x.to_pa)) {
+		if (!(x.from_pa > x.to_pa) && !(x.liquid && x.drive > 0.0 && x.from_pa >= x.to_pa)) {
 			say("F1: step %lld: crossing %lld runs from %.9g Pa to %.9g Pa: not down the pressure", row, x.from_pa, x.to_pa);
 		}
 		// no more than its law passes at those pressures in the time it ran, within the step
-		const double law = x.liquid ? liquid_rate(e.conduit, x.from_pa, x.to_pa, x.density, x.viscosity, back)
-									: gas_rate(e.conduit, x.from_pa, x.to_pa, x.read_kelvin, x.density, x.gamma, x.viscosity, back);
+		// (a liquid's by its drive as it was reckoned: Stage 94)
+		// (Stage 95: at a tube's end, the tube's law over the stretch it was met with)
+		if (x.tube != (e.tube >= 0)) {
+			say("F1: step %lld: crossing %lld is marked a tube's end's where its edge is none, or not where it is one (%g, %g)", row, 0.0, 0.0);
+			continue;
+		}
+		const double push = x.density * (x.drive > 0.0 ? x.drive : x.from_pa - x.to_pa);
+		const double law = x.tube ? (x.liquid ? stretch_rate(x.stretch, push, x.viscosity, x.give) : stretch_gas_rate(x.stretch, x.from_pa, x.to_pa, x.read_kelvin, x.density, x.gamma, x.viscosity))
+						   : x.liquid ? conduit_rate(e.conduit, push, x.viscosity, back, x.give)
+									  : gas_rate(e.conduit, x.from_pa, x.to_pa, x.read_kelvin, x.density, x.gamma, x.viscosity, back);
 		if (!(x.rate <= law * (1.0 + 1e-9))) {
 			say("F1: step %lld: crossing %lld runs at %.9g kg/s, its conduit's law %.9g", row, x.rate, law);
 		}
@@ -1182,7 +1335,7 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 			if (std::fabs(kg - x.kg) > 1e-12 * x.kg + 1e-21) {
 				say("F1: step %lld: crossing %lld says %.9g kg, its entry moves %.9g", row, x.kg, kg);
 			}
-			const double carried = held_at(table, content_of(table, entry.delta), x.kelvin, x.from_pa).enthalpy / JOULE_PER_QUANTUM;
+			const double carried = held_at(table, content_of(table, entry.delta), x.kelvin, x.at_pa).enthalpy / JOULE_PER_QUANTUM;
 			if (std::fabs(carried - static_cast<double>(entry.energy.quanta)) > 0.5 + 1e-12 * std::fabs(carried)) {
 				say("F1: step %lld: crossing %lld carries %.12g quanta, its amounts' enthalpy at the giver's state %.12g", row, static_cast<double>(entry.energy.quanta), carried);
 			}
@@ -1194,6 +1347,99 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 	for (size_t i = 0; i < trace.ledger.size(); ++i) {
 		if (trace.ledger[i].crossing && !matched[i]) {
 			say("F1: step %lld: entry %lld is marked a crossing, and is none of the step's (%g, %g)", static_cast<long long>(i), 0.0, 0.0);
+		}
+	}
+	// (Stage 95) each interface's move: toward the slug whose side stands the lower, its halves' weights counted, and no
+	// further than its law passes in the step
+	for (size_t r = 0; r < trace.slid.size(); ++r) {
+		const Slid &x = trace.slid[r];
+		const auto row = static_cast<long long>(r);
+		if (!cell_in(trace, x.a) || !cell_in(trace, x.b) || x.tube < 0 || trace.meta[static_cast<size_t>(x.a.index)].tube != x.tube ||
+				trace.meta[static_cast<size_t>(x.b.index)].tube != x.tube) {
+			say("F1: step %lld: interface %lld is between no two cells of one tube (%g, %g)", row, 0.0, 0.0);
+			continue;
+		}
+		const double drive = x.pa - x.pb - x.head_a - x.head_b;
+		if ((x.volume > 0.0 && !(drive > 0.0)) || (x.volume < 0.0 && !(drive < 0.0))) {
+			say("F1: step %lld: interface %lld moves %.9g m^3 toward its end b against a drive of %.9g Pa", row, x.volume, drive);
+		}
+		if (!(x.seconds > 0.0) || !(x.seconds <= trace.seconds * (1.0 + 1e-9))) {
+			say("F1: step %lld: interface %lld moves for %.9g s of a step of %.9g", row, x.seconds, trace.seconds);
+			continue;
+		}
+		const double push = std::fabs(drive), give = std::max(x.give_a + x.give_b, 0.0) * x.seconds;
+		const bool has_a = x.density_a > 0.0 && x.viscosity_a > 0.0, has_b = x.density_b > 0.0 && x.viscosity_b > 0.0;
+		const double law = has_a && has_b ? interface_rate(x.stretch_a, x.density_a, x.viscosity_a, x.stretch_b, x.density_b, x.viscosity_b, push, give)
+						   : has_a ? stretch_rate(x.stretch_a, x.density_a * push, x.viscosity_a, give) / x.density_a
+						   : has_b ? stretch_rate(x.stretch_b, x.density_b * push, x.viscosity_b, give) / x.density_b
+						   : give > 0.0 ? push / give : 0.0;
+		if (!(std::fabs(x.volume) <= law * x.seconds * (1.0 + 1e-9))) {
+			say("F1: step %lld: interface %lld moves %.9g m^3, its law %.9g in its span", row, std::fabs(x.volume), law * x.seconds);
+		}
+	}
+	return out;
+}
+
+Violations check_Z1(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	if (trace.meta.size() != trace.after.cells.size()) {
+		return out;
+	}
+	constexpr double GRAVITY = 9.80665;
+	// what each cell took from gravity along its edge, against its crossings' weights
+	std::vector<int64_t> along(trace.meta.size(), 0), owed(trace.meta.size(), 0);
+	std::vector<int> rows(trace.meta.size(), 0);
+	bool any = false;
+	for (const LedgerEntry &entry : trace.ledger) {
+		if (entry.kind != LedgerEntry::Kind::Transfer || !cell_in(trace, entry.from) || !cell_in(trace, entry.to)) {
+			continue;
+		}
+		const auto from = static_cast<size_t>(entry.from.index), to = static_cast<size_t>(entry.to.index);
+		const bool gives = trace.meta[from].reservoir && trace.meta[from].gravity, takes = trace.meta[to].reservoir && trace.meta[to].gravity;
+		if (!gives && !takes) {
+			continue;
+		}
+		any = true;
+		if (!entry.delta.empty()) {
+			out.push_back(text("Z1: step %lld: matter moves along gravity's edge", static_cast<long long>(trace.step)));
+			continue;
+		}
+		along[gives ? to : from] += gives ? entry.energy.quanta : -entry.energy.quanta;
+	}
+	for (size_t r = 0; r < trace.crossed.size(); ++r) {
+		const Crossed &x = trace.crossed[r];
+		if (!cell_in(trace, x.to)) {
+			continue;
+		}
+		const double weight = x.kg * GRAVITY * x.fall / JOULE_PER_QUANTUM;
+		if (std::fabs(static_cast<double>(x.weight) - weight) > 0.5 + 1e-9 * std::fabs(weight) && out.size() < MAX_MESSAGES) {
+			out.push_back(words("Z1: step %lld: crossing %lld is given %.9g quanta by gravity, its mass times g times its fall %.9g", static_cast<long long>(trace.step),
+					static_cast<long long>(r), static_cast<double>(x.weight), weight));
+		}
+		owed[static_cast<size_t>(x.to.index)] += x.weight;
+		rows[static_cast<size_t>(x.to.index)] += x.weight != 0 ? 1 : 0;
+		any = any || x.weight != 0;
+	}
+	// (Stage 95) and its interfaces' moves: each half's weight, as the move was met with it, over the volume moved
+	for (size_t r = 0; r < trace.slid.size(); ++r) {
+		const Slid &x = trace.slid[r];
+		if (!cell_in(trace, x.a) || !cell_in(trace, x.b)) {
+			continue;
+		}
+		const double weight_a = -(x.head_a + x.give_a * x.volume) * x.volume / JOULE_PER_QUANTUM, weight_b = -(x.head_b + x.give_b * x.volume) * x.volume / JOULE_PER_QUANTUM;
+		if ((std::fabs(static_cast<double>(x.weight_a) - weight_a) > 0.5 + 1e-9 * std::fabs(weight_a) || std::fabs(static_cast<double>(x.weight_b) - weight_b) > 0.5 + 1e-9 * std::fabs(weight_b)) &&
+				out.size() < MAX_MESSAGES) {
+			out.push_back(words("Z1: step %lld: interface %lld's slugs are given %.9g and %.9g quanta by gravity, not their halves' weights over the volume moved", static_cast<long long>(trace.step),
+					static_cast<long long>(r), static_cast<double>(x.weight_a), static_cast<double>(x.weight_b)));
+		}
+		owed[static_cast<size_t>(x.a.index)] += x.weight_a;
+		owed[static_cast<size_t>(x.b.index)] += x.weight_b;
+		any = any || x.weight_a != 0 || x.weight_b != 0;
+	}
+	for (size_t c = 0; any && c < along.size() && out.size() < MAX_MESSAGES; ++c) {
+		if (along[c] != owed[c]) {
+			out.push_back(text("Z1: step %lld: a cell took %lld quanta from gravity, its crossings' falls come to %lld", static_cast<long long>(trace.step), static_cast<long long>(along[c]),
+					static_cast<long long>(owed[c])));
 		}
 	}
 	return out;
@@ -1249,7 +1495,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_L1, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

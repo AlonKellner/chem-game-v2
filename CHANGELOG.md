@@ -1,5 +1,73 @@
 # GAME_SPEC version history
 
+## 0.112.0 (2026-11-29, Stage 112, merged after Stage 95; signed off by the user: "Approved, merge and proceed")
+
+- §6 (Stage 112, `docs/TDD_112_SIDES.md`; the user's request, 2026-11-28, and choices: split where an asymmetry arises,
+  this mechanism first): **side by side**: a vessel's liquid as a left and a right column under its one top, each at its
+  share of the cross-section, each with its own layers; split between steps (refused when sealed), joined once alike
+  unless held; the top's surface film over both; along side edges between every two of their layers: one level, a
+  **lock exchange** (Rotunno, Klemp, Bryan and Muraki 2011's constant state, 0.4746 √(g′H) at half the depth; then by height, below), a
+  stirred vessel's turbulence, Fick's and Nernst and Planck's law and conduction across their overlap.
+- §6 (the user's request, 2026-11-29, to see a gradient across and one down at once): **a porous divider** between a
+  split vessel's sides, holding them apart, what is dissolved crossing its slab at D over its formation factor (3.4,
+  Bolève et al. 2007's glass-bead packs), heat at its bed's conductivity; the lab's `divider` command and button, a
+  bench's `divider`, a tutorial's `divided`; the experiment `divider` (green over blue beside water; lifted, the blue
+  runs under the water).
+- §6 (the user's test: lifted, the sides' layers stood at different heights): **the exchange by height**, each height's
+  pressure difference driving its flow (no net flow), calibrated to Rotunno et al.'s flux at the lock, what runs across
+  landing at the height its density belongs at; the sides one again once alike by height. (A change of a layer's share
+  is a change of the world's topology: a stale column once boiled a joined vessel's top.)
+- §6, §12 (the user's proposal: a gradient between two cells represented, not resolved by more cells; chosen: across
+  first, a profile everywhere): **the gradient across as a profile**: each side edge keeps its gradient's age; what is
+  dissolved crosses as two uniform media meeting do, Δc √(D/π)(√(age + dt) − √age), until the profile outgrows the
+  two sides' middles; drawn by the error-function profile, the water by a divider tinted, fading from it. (Adaptive
+  columns across, built and set aside: branch stage-112-columns-wip.)
+- §18: L1 over each side; **L2**, a split vessel's sides.
+- §12: each side's bands, picked in the vessel's frame in the pass and the truth; O1 over the right's table.
+- §13: a vessel's view `split` and `layers_right`; the walls by side; saved, loaded and digested only when present;
+  a bench's `sides`; the experiment `sides`.
+
+## 0.95.0 (2026-11-29, Stage 95, merged after Stage 94; signed off by the user: "Both seem to work. Approved, merge and proceed")
+
+- §6 (Stage 95, `docs/TDD_95_TUBES.md`; the user: "Tubing should be a vessel"): **a tube is a vessel**, in the
+  core. A path in space (straight runs and arcs); its contents slugs along it, each a sealed cell with its own
+  pressure in the closure; an interface between two moved by their pressures, each one's friction over its half
+  and the weight of each half over its rise; ends at vessels' ports; a liquid parting where its own weight takes
+  it under what it can stand (a barometer's void by no rule of its own). V4.
+- §3: the core's own sine, cosine and arctangent (a path's arcs).
+- A turn's loss: a curved pipe's friction over a straight one's (White 1929, laminar; Ito 1959, turbulent; held to
+  White's table and to Keulegan and Beij's 1937 measurements).
+- What it gives: Boyle's pressure for a bubble behind a slug; a manometer's `ρ g Δh`; a full tube as Stage 89's
+  conduit; a siphon that runs, does not start empty, and breaks; a front crossing a tube in its law's time; water
+  10.040 m over its dish under its own vapour, mercury 763.44 mm under a void.
+- The closure under hands that jerk: Newton judged by the length of all its residuals; the plungers' moves taken on
+  by degrees where the whole of them does not close; Newton again after the nodes' own sweeps; a slug closed to a
+  share of its tube; a droplet riding in a gas leaves beside it. Random hands on two syringes joined by a tube: no
+  solve left short.
+
+## 0.94.0 (2026-11-29, Stage 94, merged after Stage 83; signed off by the user: "Both seem to work. Approved, merge and proceed")
+
+- §6 (Stage 94, `docs/TDD_94_HEADS.md`; the first stage of the plan the user approved on 2026-11-28: tubing as a
+  vessel, then physical measuring devices): **heights and heads**. A cell has a height over the bench's datum and a
+  conduit's port a height over its vessel's floor (Stage 79's "foot" and "top" were the two ends of it); what stands
+  at a port is what the column holds at that height (a heel stays under it); a port's pressure is its vessel's and
+  the weight of the liquid over it; a crossing is driven by the two ports' pressures less the weight of what
+  crosses over the rise between them, and is met with what it does to the levels it runs between, so it never passes
+  level at any step's length. Vessels open to the room joined by a conduit run by their heads.
+- **Gravity's work** on what falls or is lifted crosses from a reservoir of work the world makes with its first
+  conduit (a world with none is as it was): without it a column filling a closed flask would lower the world's
+  entropy.
+- §18: **Z1**, what a cell takes from gravity is its crossings' weights. F1 asks the law with the drive and the give
+  a crossing was met with.
+- The lab: a square has a side (34.04 mm, what the screen's scale made it); every vessel's height from where it
+  stands; a syringe stood in a vessel (`stand`) has its nozzle in the vessel's liquid: pulled, it draws it up.
+- What it gives: two open vessels level to 0.4 μm; a 1 m column fills a closed flask to `P_atm + ρ g Δh`; a syringe
+  over a beaker draws its water, its air under the room's by what it holds up; two joined syringes of water at
+  different heights run down.
+- No golden record moved (no session has a conduit).
+- Found in the user's playtest: an uncapped syringe stood in a bath of `charles` was drawn, with the bath, as a
+  condenser (gravity's reservoir taken for a coolant by the lab's view). Mended, and held by a test of that sequence on
+  the screen.
 ## 0.93.0 (2026-11-29, Stage 83, merged after Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §12.3 (Stage 83, `docs/TDD_83_NEXT_BODY.md`; the user's request at Stage 71, handed from chem-game-v2-8d's tubing plan

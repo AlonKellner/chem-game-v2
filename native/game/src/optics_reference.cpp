@@ -912,7 +912,7 @@ double exact_through(const shader::vec2 &p, double size, double nm) {
 				}
 			}
 			const int start = shader::set_of(m.body) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
-			const double per_cm = shader::liquid_at(m.body, start, nm, m.cross_y);
+			const double per_cm = shader::liquid_at(m.body, start, nm, shader::vec2(m.cross, m.cross_y));
 			double glow = shader::row_at(start + optics_layout::GLOW_ROW * optics_layout::ROW, nm);
 			if (glow < 0.0) {
 				glow = truth_image_glow(*shader::current, m.body, m.cross, m.cross_y, size, size, nm, l.solid); // a screen's: its image's (Stage 42)
@@ -2311,38 +2311,63 @@ std::string check_O1(const OpticsScene &scene) {
 			}
 		}
 		{
-			// a layered vessel's bands (Stage 47): no more than MAX_BANDS, each a set there is, rising
+			// a layered vessel's bands (Stage 47): no more than MAX_BANDS, each a set there is, rising; (Stage 112) a split
+			// vessel's right's as well, in a set there is, its partition's offset across within the vessel
 			const size_t own = static_cast<size_t>(static_cast<int>(scene.table[static_cast<size_t>(HEADER_VECS + i * BODY_VECS + SET) * 4]) * ROWS_PER_SET + BANDS_ROW) * ROW;
-			const int bands = static_cast<int>(scene.rows[own]);
-			double lo = -1e30;
-			for (int k = 0; k < bands && k <= MAX_BANDS; ++k) {
-				const double band_set = scene.rows[own + 1 + 3 * static_cast<size_t>(k)], from = scene.rows[own + 2 + 3 * static_cast<size_t>(k)],
-							 to = scene.rows[own + 3 + 3 * static_cast<size_t>(k)];
-				if (!(band_set >= 0.0) || band_set >= sets || !(to >= from) || from < lo) {
-					std::snprintf(text, sizeof text, "O1: body %d: its band %d is no set there is, or does not rise (%g, %g to %g)", i, k, band_set, from, to);
+			const double right = scene.rows[own + ROW - 1];
+			std::vector<size_t> tables{ own };
+			if (right != 0.0) {
+				if (!(right > 0.0) || right >= sets || right != std::floor(right)) {
+					std::snprintf(text, sizeof text, "O1: body %d: its right side's bands are in no set there is (%g)", i, right);
 					return text;
 				}
-				lo = to;
-			}
-			if (bands < 0 || bands > MAX_BANDS) {
-				std::snprintf(text, sizeof text, "O1: body %d: %d bands", i, bands);
-				return text;
-			}
-			// its parts' temperatures by height (Stage 53): within their counts, rising, each a temperature, none over
-			// the hottest
-			const size_t temps = own + static_cast<size_t>(TEMPS_ROW - BANDS_ROW) * ROW;
-			const double hottest = scene.rows[temps + TEMPS_HOTTEST];
-			for (const auto [from, most] : { std::pair<size_t, int>{ temps, MAX_RINGS + 1 }, std::pair<size_t, int>{ temps + TEMPS_CONTENTS, MAX_BANDS } }) {
-				const int n = static_cast<int>(scene.rows[from]);
-				if (n < 0 || n > most) {
-					std::snprintf(text, sizeof text, "O1: body %d: %d temperatures by height", i, n);
+				tables.push_back(static_cast<size_t>(static_cast<int>(right) * ROWS_PER_SET + BANDS_ROW) * ROW);
+				const double offset = scene.rows[tables.back() + ROW - 1];
+				if (!(offset > -1.0 && offset < 1.0)) {
+					std::snprintf(text, sizeof text, "O1: body %d: its partition is %g of its half-width across", i, offset);
 					return text;
 				}
-				for (int k = 0; k < n; ++k) {
-					const double z = scene.rows[from + 1 + 2 * static_cast<size_t>(k)], kelvin = scene.rows[from + 2 + 2 * static_cast<size_t>(k)];
-					if (!(kelvin > 0.0) || kelvin > hottest || (k > 0 && !(z >= scene.rows[from - 1 + 2 * static_cast<size_t>(k)]))) {
-						std::snprintf(text, sizeof text, "O1: body %d: its temperature %d (%g K at %g cm) is none, over the hottest (%g K), or does not rise", i, k, kelvin, z, hottest);
+				// its gradient across (its set's liquid row): a scale no less than nothing, each side's share of the
+				// difference within the whole
+				const size_t profile = static_cast<size_t>(static_cast<int>(right) * ROWS_PER_SET + LIQUID_ROW) * ROW;
+				const double scale = scene.rows[profile], a = scene.rows[profile + 1], b = scene.rows[profile + 2];
+				if (!(scale >= 0.0) || !(a >= 0.0 && b >= 0.0 && a + b <= 1.0 + 1e-6)) {
+					std::snprintf(text, sizeof text, "O1: body %d: its gradient across is out of its range (scale %g cm, shares %g and %g)", i, scale, a, b);
+					return text;
+				}
+			}
+			const double hottest = scene.rows[own + static_cast<size_t>(TEMPS_ROW - BANDS_ROW) * ROW + TEMPS_HOTTEST];
+			for (const size_t table : tables) {
+				const int bands = static_cast<int>(scene.rows[table]);
+				double lo = -1e30;
+				for (int k = 0; k < bands && k <= MAX_BANDS; ++k) {
+					const double band_set = scene.rows[table + 1 + 3 * static_cast<size_t>(k)], from = scene.rows[table + 2 + 3 * static_cast<size_t>(k)],
+								 to = scene.rows[table + 3 + 3 * static_cast<size_t>(k)];
+					if (!(band_set >= 0.0) || band_set >= sets || !(to >= from) || from < lo) {
+						std::snprintf(text, sizeof text, "O1: body %d: its band %d is no set there is, or does not rise (%g, %g to %g)", i, k, band_set, from, to);
 						return text;
+					}
+					lo = to;
+				}
+				if (bands < 0 || bands > MAX_BANDS) {
+					std::snprintf(text, sizeof text, "O1: body %d: %d bands", i, bands);
+					return text;
+				}
+				// its parts' temperatures by height (Stage 53): within their counts, rising, each a temperature, none over
+				// the hottest (a right side's: its contents' alone)
+				const size_t temps = table + static_cast<size_t>(TEMPS_ROW - BANDS_ROW) * ROW;
+				for (const auto [from, most] : { std::pair<size_t, int>{ temps, table == own ? MAX_RINGS + 1 : 0 }, std::pair<size_t, int>{ temps + TEMPS_CONTENTS, MAX_BANDS } }) {
+					const int n = static_cast<int>(scene.rows[from]);
+					if (n < 0 || n > most) {
+						std::snprintf(text, sizeof text, "O1: body %d: %d temperatures by height", i, n);
+						return text;
+					}
+					for (int k = 0; k < n; ++k) {
+						const double z = scene.rows[from + 1 + 2 * static_cast<size_t>(k)], kelvin = scene.rows[from + 2 + 2 * static_cast<size_t>(k)];
+						if (!(kelvin > 0.0) || kelvin > hottest || (k > 0 && !(z >= scene.rows[from - 1 + 2 * static_cast<size_t>(k)]))) {
+							std::snprintf(text, sizeof text, "O1: body %d: its temperature %d (%g K at %g cm) is none, over the hottest (%g K), or does not rise", i, k, kelvin, z, hottest);
+							return text;
+						}
 					}
 				}
 			}

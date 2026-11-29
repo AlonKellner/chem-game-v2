@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.93.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.112.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -595,6 +595,150 @@ through a conductance, integrated implicitly", for sealed vessels, liquid and ga
 - **Sealed vessels joined with no conduit** (Stage 28) still share one pressure at once, by gas run between them
   until they are level.
 
+**Heights and heads** *(Stage 94; `docs/TDD_94_HEADS.md`; the first stage of the plan the user approved on
+2026-11-28 for tubing as a vessel: "The weight of the tube contents and their orientation should affect the pressure
+at the ends, so situations like siphoning will work as expected")*. The full design's `P = P_gas + ρ g h`, at a
+conduit's ports.
+
+- **Heights.** A cell's floor has a height over the bench's datum (`CellMeta::height`); a conduit's port a height
+  over its vessel's floor (`Edge::port_a`, `port_b`; at `PORT_TOP`, the vessel's brim). Stage 79's "foot" and "top"
+  were the two ends of this. The lab's square has a side in centimetres (`data/glassware.json`, `square_cm`: what
+  the picture's scale already made it), and every vessel its height from where it stands.
+- **What stands at a port** is what the column holds at that height: the layer the port lies in (what of it is
+  over the port), then the layers above as they come down to it, then the gas once the surface is at the port. What
+  lies under a port stays: a dip tube leaves a heel. A port over the surface gives the gas (or, with none, the
+  liquid: a vessel full to its top). A cell with no shape has no heights and no head: a port at 0 gives its liquid
+  first, any other its gas, as in Stage 89.
+- **A port's pressure** is its vessel's and the weight of the liquid over it, `P + g Σ ρ_k Δh_k` up its layers to
+  the surface (the heights by the column's shape, as the step's solve begins).
+- **What drives a crossing**: the two ports' pressures, less the weight of what crosses over the rise from the
+  giver's port to the taker's, `(P_g + head_g) − (P_t + head_t) − ρ g ΔZ`. A gas's own weight is left out; a gas
+  blown in under a liquid meets the liquid's head. With heads the giver may be the vessel at the lower pressure, so
+  the solve finds every conduit's crossing first (they need the pressures and the heads alone) and then sizes the
+  vessels in the crossings' order, a giver before its taker. The conduit holds what its giver gives (until a tube is
+  a vessel of its own, Stage 95).
+- **Never past level.** A crossing lowers the surface it leaves and raises the one it joins, by its mass over each
+  one's area there, and that is in the law it is met with: the rate is the root of
+  `G(m) + ρ g dt (1/A_g + 1/A_t) m = ρ ΔΦ` (`conduit_rate`'s `give`). So two vessels come level without swinging
+  at any step's length. Each conduit counts its own effect on the levels; two on one vessel see each other's a
+  step late.
+- **Vessels open to the room** joined by a conduit are in it too (nothing to solve, each at the room's pressure,
+  but their heads run what stands at their ports): communicating vessels.
+- **Gravity's work is in the ledger.** A liquid that falls from its giver's surface to its taker's gives up
+  `m g (Z_g − Z_t)`; pushed up, it takes it. It crosses from a reservoir of work named `gravity` (at the mains'
+  temperature, so it is no heat: T1), which the world makes when its first conduit is set, with an edge to each of
+  the conduit's ends: a world with no conduit is as it was, cell for cell. Without it a column filling a closed
+  flask would squeeze the flask's air with nothing to pay for it, and the world's entropy would fall by `v ΔP / T`
+  (T2). Pours and drains stay kinematic, as before.
+- **Traced** (§18, Z1): what a cell takes from gravity in a step is its crossings' weights, each its mass times `g`
+  times its fall (in the crossing's row); F1 asks the law with the drive and the give the crossing was met with,
+  and its enthalpy at the giver's own pressure.
+- **In the lab**: a syringe stood in an open vessel (`stand`, Stage 71) has its nozzle in the vessel's liquid, not
+  the room's air: pulled, it draws the liquid up; pushed, it gives it back.
+- **What it gives**: two open vessels joined at their feet level to 0.4 μm, the wide and the narrow at one height,
+  at a step and at four steps' length alike; three in a row, one on a block of 6 cm, to one height over the bench;
+  a vessel with its port 4 cm up drains to 4.00 cm and stops; a 1 m column of water fills a closed flask until its
+  air stands at `P_atm + ρ g Δh` (110.79 kPa), gravity having given 0.056 J and the entropy never falling; a
+  syringe held 10 cm over a beaker draws 39.1 mL of a 40 mL pull, its air 0.98 kPa under the room's.
+
+**Tubes** *(Stage 95; `chem/path.hpp`, `src/closure.cpp`, `src/tube.cpp`; `docs/TDD_95_TUBES.md`; the user,
+2026-11-28: "Tubing should be a vessel, with layers and all the related simulated expectations from any other
+vessel ... movement along the tubing is by the pressure difference at the ends ... The weight of the tube contents
+and their orientation should affect the pressure at the ends, so situations like siphoning will work as
+expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on the bench Stage 97's.
+
+- **A path** (`chem/path.hpp`, pure): vertices in space, metres, z up over the bench's datum, joined by straight
+  runs; at an inner vertex the two runs are joined by an arc of the vertex's fillet radius, tangent to both (none:
+  a sharp corner). Lengths are along it from its first vertex. It gives the place, the tangent and the height at a
+  length, and of a stretch its mean height, its highest and lowest points and the angle it turns through. Its arcs
+  ask the sine, the cosine and the arctangent, which the core computes itself (`chem/math.hpp`, §3: fdlibm's, under
+  1 ulp, the same everywhere).
+- **A tube** is a path, a bore and a row of cells along it, joined in order by **run edges**, with an end edge at
+  each end to a vessel's cell at a port (Stage 94), or none (closed). Its contents are **slugs**: the cells of the
+  row that hold something, in order from its end a to its end b, each a sealed rigid cell whose volume is the span
+  of the bore it fills. The slugs fill the tube exactly (V4). A slug keeps its matter: where it lies is the volumes
+  before it, so a liquid's front moves as the liquid does and the step smears nothing along the tube.
+- **Each slug has its own pressure** (at the middle of its span), found with the vessels' in the closure: its
+  residual the room its span gives less the room its contents need there.
+- **An interface** between two slugs moves a volume `v` in the step, the root of
+  `P_k − P_k+1 = D_k(v) + D_k+1(v) + ρ_k g (z_i − z_k) + ρ_k+1 g (z_k+1 − z_i) + give·v`: each slug's friction over
+  the half of it next to the interface, the weight of each half over its rise (`z_i`, `z_k`: the heights of the
+  interface and of the slug's middle; a gas's weight left out, as at a port), and what the move itself takes off
+  the drive (the path's slope where the weights change), so a U-tube settles without passing level at any step's
+  length. Nothing crosses an interface but work.
+- **A slug's friction is its share of the law Stage 89 gives the whole tube.** With `F(s)` the loss in velocity
+  heads from the tube's inlet to a distance `s` along it (a piece's law, above, without its expansion:
+  `64 x + N12(a(x), c + t)`, `x = s / (D Re)`), a stretch from `s1` to `s2` takes `F(s2) − F(s1)` at its own
+  fluid's Reynolds number (from the inlet itself, all of `F(s2)`: the contraction is the inlet's), and the
+  expansion is the outlet's. The inlet is the end the stretch's own flow comes from. One fluid end to end is
+  Stage 89's conduit, to the sum. A turn adds its own loss (sourced and held to its source: `docs/DATA_SOURCES.md`).
+- **At an end**, by the pressures: outward, the end slug's matter crosses to the vessel (if all of it goes, the
+  rest of the step's flow is the next step's); inward and alike the end slug, what stands at the port joins it.
+  What lies between the port and the end slug's middle is the slug's own half, whichever way the crossing runs and
+  whatever crosses: its weight is that half's (with the giver's own density each way, two waters a millionth apart
+  were both downhill at once near rest). Gravity's work on what crosses there is reckoned with the same weight, for
+  the volume crossed: what gravity gives and what the pressures give come to the drive over that volume, so the
+  heat a crossing makes is never under nought. A droplet riding in a gas does not stop the gas at the port, nor
+  hold it up: it does not bridge the bore, and the two leave side by side, each by its own law over the whole span.
+- **A new slug.** Where what stands at the port is unlike the end slug (a liquid where the slug is a gas, a gas
+  where it is a liquid, a liquid the column would keep apart from it), the row's end cell is a node of its own at
+  the tube's end, with nothing in it as the step begins: what comes in goes to it through the tube's mouth alone
+  (its contraction), and the interface between it and the end slug moves by the same law as any other. Its
+  pressure is the tube's end's: not one of the solve's unknowns but the root of its own residual given its vessel's
+  pressure and its end slug's, found by itself at every evaluation (an orifice with no length next to a slug's
+  half is the stiffest pair in a tube). From the step's end on it is a slug like any other. What leaves still
+  leaves from the end slug.
+- **A slug's weight is its liquid's mass over its span** (a droplet in a gas weighs a droplet), and it is a liquid
+  for its friction, and for what is alike it, where liquid fills most of it.
+- **Put in order along the path**, each step before it settles (`src/tube.cpp`): alike neighbours are one slug
+  (two liquids by the column's measure, each with no bubble; two gases; a gas and a void); a slug shorter than half
+  its bore rides in its neighbour, and a gas with less liquid than that in it is a gas with a droplet, a liquid
+  with less gas a liquid with a bubble (no plug is shorter than half its bore: it bridges the bore or it does not);
+  the slugs are packed from the row's second cell, each end's cell kept free; a slug that holds a gas (or a void)
+  and a liquid parts into two, the gas at its higher end. Solids ride in their slug. One parting a tube a step.
+- **A liquid's highest point under what it can stand** (the pressure its fast equilibria would make gas of it at:
+  each one that makes one gas of what is not gas, that gas's pressure at equilibrium, `P_atm e^(A/νRT)`; nought
+  with none). Where that point is its end against a gas or a void standing lower, a bore's length of the liquid is
+  put with that gas, whose fast equilibrium then brings it to the liquid's own vapour pressure: a liquid
+  evaporates into what lies over it. Elsewhere (the top of an arch, a closed end) the part its own weight takes
+  under it is split off as a slug of its own, whose pressure is then that part's: it boils by its own equilibrium,
+  or stands at nought with a void (Stage 88's third state). So a column closed at its top stands as high as the
+  pressure at its foot holds it over its own vapour, with no rule for barometers.
+- **Energy.** An interface's move is work between its two slugs (W2), each brought to its end pressure against
+  that pressure as any vessel in the closure; what friction takes stays as heat in the slug it was lost in; the
+  weight's part crosses from gravity's reservoir (Stage 94) to that slug: each half's head, as the move was met
+  with it, over the volume moved (Z1: the slug's mass times `g` times its centre's fall, to the step's first
+  order). A void's span holds what the room's pressure gives it (`P_atm V`: a sealed cell's energy is
+  `U + P_atm V`), and no entropy. Heat passes between neighbouring liquid slugs by conduction over the bore's area
+  (the column's rule).
+- **A span that cannot be closed is taken in halves; so is one in which a slug is emptied.** What leaves a tube
+  is its end slug, then what lies behind it: where a slug gives all it holds before the span is out, the span is
+  closed over its two halves in turn, so the rest has its time (else a tube could pass no more than it holds in a
+  step). And where the solve for a group's pressures finds none (hands that jerk, a port run dry: a residual flat
+  or broken where it stands), the same: the group's step is closed over its two halves in turn, each tube put in order between, a plunger moving in each from where it stands
+  at that half's own force; down to an eighth of the step. Before that, where Newton's slope says nothing, each
+  node's own solve in turn (the worst first) and Newton again from there; and where a hand has jerked, the
+  plungers' moves taken on by degrees, each stage from the one before (with none of the move the old pressures all
+  but close it). Newton's steps are judged by the length of all the residuals, not the largest. In a span that is
+  not halved again, the share of the plungers' moves that closes is what they move in it (a hand held up there
+  goes on in the next; its work is its force over what it moved). Every slug is closed to a share of its tube's
+  volume (one all but emptied has next to nothing of its own).
+- **Traced** (§18): V4, a tube's slugs fill it; F1 for an interface (its row: the two pressures, the heights, the
+  give, the volume moved: down its drive and within its law); Z1 for a slug.
+- **What is left out, by intent**: inertia (a U-tube settles and does not swing); the lighter passing the heavier
+  within the bore (plug flow: right for water and air in bores under about 5 mm, where a bubble does not rise past
+  the water; wider bores are Stage 98's); what is dissolved crossing an interface (1e-9 m²/s through a bore: a
+  centimetre in a day) and dispersion along a slug; a slug's state is read at its middle's pressure (a liquid's
+  volume differs by its compressibility times half its head: 2e-6 a metre of water). One bore a tube.
+- **What it gives**: a slug of water between airs at 2 atm and 1 settles at Boyle's 132 989 Pa; a U of water
+  between a flask and the room stands `ρ g Δh` apart to 1.4e-5; a level tube full of water passes what Stage 89's
+  conduit does, crossing for crossing; a siphon runs over its arch at its law's rate (to 6e-5), never past level;
+  started empty it does not run (the water rises in the deeper leg while the air leaves by the shallower, and
+  stands); hands jerked at random on two syringes joined by a tube leave no solve short; it breaks when the giver's surface passes its port (air follows the water in, the taker's water stands
+  in its own leg at its own level); water let into a level tube of air crosses 27 cm in 1.52 s, the law alone 1.49;
+  a column of water closed at its top stands 10.040 m over its dish, its own vapour over it at 3160 Pa (IAPWS:
+  3170 at 25 C); mercury 763.44 mm under a void (`P_atm / ρ g` by the table's density: 763.43).
+
 **Starved cells.** A rigid cell is left under-full, and flagged `starved` in the step's trace,
 when its parent holds less gas than it needs (it draws all there is), or when a fast reaction in
 it consumes gas as fast as it arrives (it draws its fill at most eight times a step). In reality
@@ -713,6 +857,78 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     base the other's lowest cell. Its rings lose to the room only by what of them stands over the other's brim;
   - the other holds where it stands (it cannot be moved, stowed or poured from) while one stands in it; saved and
     loaded, the edges are the world's, found again.
+
+**Side by side** (Stage 112; `chem/sim.hpp`, `src/strata.cpp`; `docs/TDD_112_SIDES.md`; asked for by the user,
+2026-11-28: "If this introduces any horizontal asymmetry in some vessels, make sure to simulate them as two connected
+horizontal cells/vessels, each with its own layers as usual, but also there could be a gradient between those
+horizontal cells, for example voltage, or concentration, or temperature, or color. It should be represented visually
+and in the simulation, the horizontal gradient should have a role like all gradients so far"; the user's choices: split
+where an asymmetry arises, this mechanism first and on its own). A vessel's liquid may stand as two columns side by
+side under its one top: a **left** and a **right**, each a chain of layers as a column's are, each with its **share** of
+the cross-section at every height (`CellMeta::share`, `side`; the two shares the whole). A round cross-section split
+at a share is split by a chord whose offset from the axis over the radius is the disc segment's (`split_offset`), the
+partition's length that chord (`split_chord`).
+- **Who splits.** Whoever makes the asymmetry: `Simulation::split_vessel(top, share, held)` between steps (Stage 110's
+  electrodes), refused for a sealed vessel (one at one pressure is one column: Stage 88); a bench's vessel may be set
+  out split (`"sides": {share, left, right, held}`). A split divides each layer's matter and energy by its share into
+  the layer beside it; the vessel's uppermost liquid takes a place at the top of each side. **Joined** again
+  (`join_vessel`, over a step: each of the right's layers into the left's at its middle's height, the right's column
+  closed off as the step ends, `World::unsplit`) once what stands at each height on the one is alike what stands there
+  on the other, unless the sides are **held** apart (`hold_sides`); a sealed one at once. Alike: the heights at which
+  their densities differ by more than a twentieth of the vessel's range (at least 0.1 kg/m³) no more than two of the
+  thinnest layers, and their contrast at each height, over the depth, under a steep step's (a gradient resolved into
+  thin layers lines up as a whole; two solutions of one density and other colours stay apart).
+- **Its top** keeps a film of the surface over both sides (at most half a millimetre, a tenth of the liquid): where
+  it meets the air it evaporates and takes up gases as a top's liquid does. What comes into it past that (a pour, what
+  condenses) is shared out into the two sides' first layers by share at the step's start of the column's process, its
+  solids all. It is sized after both sides, the whole less every layer of both.
+- **Each step**, each side stratifies as a column does (gas up, solids down, overturning, merging, splitting a steep
+  step, Fick's law and conduction between its layers; a stirrer's work by its share), its film neither merging with
+  nor overturning into a side's layer; then, along the **side edges** (`Edge::side`: between every layer of the left
+  and every layer of the right; liquid and solid, no gas path):
+  - **one level**: the two surfaces stand at one level (within a micrometre): what stands higher runs across from its
+    topmost liquid;
+  - **the exchange by height** (the user's test, 2026-11-29: lifted, the two sides' layers stood at different heights,
+    the boundary crisp): at each height (over 32 slices of the depth, cut at every interface of either side) the
+    liquid runs across by the difference of the two sides' pressures there, less the one offset that leaves no net
+    flow, at c √(|Δp| / ρ) through the slice's height times the partition's length; c = 0.4746 · 3 / √2, so that two
+    even halves carry across their lock what Rotunno, Klemp, Bryan and Muraki 2011's constant state does (each layer
+    half the depth at 0.4746 √(g′H); the Boussinesq two-layer flow with Benjamin's fronts, which their Navier–Stokes
+    runs bear out). What runs across **lands at the height its density belongs at** on the other side: merged into a
+    layer alike it, else a layer of its own between the lighter over it and the denser under it. So a difference
+    across relaxes until the two sides' layers stand at the same heights, and the two are then one (below); no more
+    than half a layer goes in a step;
+  - **stirred**, its turbulence exchanges what faces across: u = (ε w)^⅓ (Kolmogorov's), ε the stirring's power per kg,
+    w the partition's length, through the overlap's area, as far as the two are one;
+  - **the gradient across, a profile, no cells** (the user's proposal, 2026-11-29: "can we just directly represent
+    each cell and the gradient step between them in a way which would be closely equivalent to actual multiple cells,
+    but without simulating the actual separate cells?"; chosen: across first, the profile everywhere): each side edge
+    keeps its gradient's **age** (`Edge::age`, s: how long its two layers have faced each other with liquid, as two
+    liquids met at a sharp step; a step older each step they do, none once they do not). Across it what is dissolved
+    crosses as the closed form of two uniform media meeting gives, Δc √(D/π) (√(age + dt) − √age) (their boundary at the two's mean) through the
+    overlap's height times the partition's length, each species its own D (its error-function profile of variance
+    2 D age), with Nernst and Planck's field as a column's layers have it; once a profile is wider than the two sides'
+    middles are apart (half the cross-section over the partition's length), as between those middles; a divider's
+    slab in series. Heat by conduction (the side edge's conductance, set at the step's start), across the middles'
+    distance. Each cell holds its own matter and what has crossed into it and reacts on it as one uniform liquid; the
+    drawing alone shows where in it the crossed matter lies (§12; the user's choice: the cells react on their
+    contents, the rendering shows the gradient).
+- **A porous divider** (`CellMeta::Divider`, `Simulation::set_divider`; asked for by the user, 2026-11-29, to see a
+  gradient across and one down at once; the user's choice: its slowing from a measured source): a slab of sintered glass
+  beads between the two sides (`data/walls.json`: 3 mm, porosity 0.40, formation factor 3.4, Bolève et al. 2007's for
+  glass-bead packs). While it stands the sides are held apart and no liquid runs across (no lock exchange, no stirring
+  across; the two surfaces still level, as through its pores); what is dissolved crosses its slab at D / F in series
+  with the liquid on either side, heat at its conductivity (Zehner and Schlünder's bed of glass spheres in water, Stage
+  53's). The lab's `divider {vessel, on}` sets one down a vessel's middle (splitting it in halves) or lifts it; the
+  selected vessel's button, "divider" or "lift divider"; a bench's `"sides": {..., "divider": true}`; a tutorial's
+  check `divided`.
+- **In the lab**: a vessel's layers are both sides' (its whole, its fill, its contents); its view lists its left's in
+  `layers` and its right's in `layers_right`, each from the film down, and `split` (the left's share); a burner heats
+  each side's lowest layer through its share of the floor, each ring meets each side's layers on its arc of the wall;
+  a drain leaves from one side's lowest layer; a conduit's end in it (the closure, Stage 89) is both sides', what stands at
+  its port ordered by height over them. Saved and loaded with its shares, sides, holds and side edges (a lab with
+  none saves and digests as before).
+- **L2** (§18) holds a split vessel's sides together.
 
 **Gas exchanged at an open mouth** (Stage 50; asked for by the user, 2026-11-25, as the weighing experiments showed
 a dish keeping its own carbon dioxide and steam). Gas moved only by bulk flow until Stage 50; now an open vessel's
@@ -1462,7 +1678,17 @@ scatter: what is suspended; reflect: what lies on the bottom), the glass again. 
 several layers (two liquids that do not mix, a crust on the wall, a coating, a liquid stratified
 after a pour) adds layers, or gives one layer a gradient. (Built for a vessel's column, Stage 47: a band of each
 layer's own liquid, its row of the body's spectra, read at the pixel's height; the band table a row of the body's
-set, `lab/optics_scene.hpp`'s `BANDS_ROW`.)
+set, `lab/optics_scene.hpp`'s `BANDS_ROW`. Stage 112, §6's side by side: a split vessel's left's bands are its own
+table, its right's a table in a set of their own, named by the last place of its own table, whose last place holds
+the partition's offset across; a place is on the right where, turned back to where the vessel stands upright, it lies
+further from the axis than that share of the vessel's half-width (exact for a split in halves, the one there is
+yet); each side's level the one that holds what lies under it at its share of the cross-section; its right's
+temperatures by height a contents' table in that set; both read by the one source in the pass and the truth, both
+sides' rows in the body's signature, O1 holding the right's table to its ranges. Its gradient across: the right's set's
+liquid row holds the profile's scale, 2 √(D age) (D what is dissolved's by its moles), and the share of the difference
+in each side's liquid (the rest a divider's slab's); a place's absorbance across is each side's band at its height
+mixed by the share of the right's matter there, a erfc(−x/l) on the left, 1 − b erfc(x/l) on the right, x from the
+partition (exact: an absorbance is linear in what absorbs). The water by a divider tints, fading away from it.)
 
 **The live composition is a spectral texture.** A cell's species with optical spectra are its
 channels and their concentrations its weights, uniform over a homogeneous cell (§2, principle 8).
@@ -3432,6 +3658,11 @@ stand on.
   - `layers`, *two liquids, layered* (§6, Stage 47): green nickel sulfate over denser blue copper
     sulfate in a beaker, no tutorial: the clock at 600x blurs their boundary as each diffuses into the
     other (about a centimetre in ten hours), a stirrer mixes them, a burner under it heats the lower.
+  - `sides`, *two liquids, side by side* (§6, Stage 112): a beaker set out split, blue copper sulfate on its left
+    and water on its right, no tutorial: the blue runs under the water as a gravity current within a second, the
+    water over it, and the two then diffuse; beside it the same layered from the start.
+  - `divider`, *two liquids behind a divider* (§6, Stage 112): green over blue on the left of a porous divider, water
+    on its right, both gradients at once; its tutorial lifts the divider and the blue runs under the water.
   - `prism`, *light through a prism and a grating* (§12.3, Stage 47): the optics demo, now in the list.
   - `hydrate`, *the water in blue crystals* (§13 the balance and Readings, Stage 50; `docs/CURRICULUM.md`
     experiment 6): read by instruments. A dish tared on an analytical balance, about 2 g of the
@@ -3743,6 +3974,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | W2 | Work between cells is a sealed vessel's own (Stage 88; `chem/invariants.hpp`): a ledger entry marked work moves energy alone, along a column's edge, to or from a layer that stands at its vessel's pressure | exact | 88 |
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure, within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them | 1e-9 of the law, a quantum of energy | 89 |
+| Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges | exact (half a quantum a crossing) | 94 |
 | Q1 | A solution's conductivity lies between nought and Kohlrausch's limit (Stage 65; `chem/invariants.hpp`): no less than nought and no more than the sum of its ions' limiting conductivities, what no atmosphere lowers; nought in a cell with no ion (water's own ions are always there with water). It fires on a reading past the limit, below nought, and one in a cell with no ion | exact | 65 |
 | N1 | Electroneutrality (Stage 63; `chem/invariants.hpp`): no step changes a cell's charge. What moves between cells moves as neutral matter and every transform is balanced in charge, so a cell built neutral stays so. It fires on a lone ion carried from one cell to another, though the world's charge is constant | exact | 63 |
 | C5 | Ledger closure: the step's primitive calls sum to its state change | exact | 1 |
@@ -3758,6 +3990,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's. Under-full only where the trace marks it starved | tolerance | 4 |
 | V2 | No rigid cell holds more solids and liquids than its volume, at its own temperature (Stage 67). In a world with a spill cell the excess liquid is there (Stage 8) | exact | 5, 8, 67 |
 | V3 | A rigid cell is marked sealed exactly when it has no path, along open gas edges, to an elastic cell, and a sealed one that holds gas leaves it room, so its pressure is defined (Stage 28; until then: no rigid cell is sealed); Stage 67: room at the temperature its energy holds, its liquids grown to it; Stage 88: its liquids give, so only what does not (its solids) can leave its gas no room; and a layer is marked at a sealed vessel's pressure exactly when its column's top is sealed | exact | 4, 28, 67, 88 |
+| V4 | A tube's slugs fill it (Stage 95; `chem/invariants.hpp`): as a step ends, the volumes of a tube's cells come to the volume of its bore along its path, none below nought (a span that holds nothing is a void), each cell marked the tube's own | 1e-9 of the tube's volume | 95 |
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
@@ -3801,7 +4034,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O29 | A ray goes through what stands in a body (Stage 83): straight along a diameter of a test tube of copper sulfate solution standing at the axis of a beaker of water, a ray passes the product of the eight surfaces' normal Fresnel transmittances by each pair of media there (air and glass, glass and water, water and glass, glass and solution, and back), each body its own four, and the tube's solution and the beaker's water each take their own chord, the inner diameter of each less what stands in it, in the pass's tracer and in the truth's. It fires on a body standing in another traced with air around it, and on a chord of the outer one's liquid counted inside the inner one | 1e-6 (pass), 1e-7 of a chord (a body's rectangle is the scene's in single precision) | 83 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid; the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
-| L1 | A vessel's column holds together: the layers in use are one run under its top (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
+| L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
+| L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
 | G1 | Every control of the lab is as its last setting left it, a rig's or the player's (§13.3): a vessel's stirring, a burner's valve | exact | 13 |
 | G2 | Every part's signal is its own condition while its inputs, as they were at the end of the step before, let it; an alarm sends none | exact | 13 |
@@ -3914,6 +4148,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |
 | A thermal camera (Stage 48): one sensor pixel a layout pixel, every frame; no noise of its own, no lens's blur, no frame rate; its search a few times a second; its overlay a 3 × 5 font | A real camera's 160 × 120 or 320 × 240 pixels, its NETD of about 0.05 K and its 9 Hz are a better experience left out (the user's word: "same resolution and frame rate as the rest of the rendered lab") |
 | A vessel's column (Stage 47): layers homogeneous, its volumes the table's at 25 °C; a layer's middle by volume (Stage 51) | A layer's buoyancy reads the solvent's measured expansion, but its volume does not change with it (roadmap area 8c); an overturn mixes the two layers whole (no plume); water does not diffuse back against a solute; a band ignores the narrow lines of its liquid; in a narrowing column a layer's centre of mass is a little under its middle by volume |
+| A vessel side by side (Stage 112): two columns, each at its share of the cross-section at every height | Its partition is no surface (nothing is drawn at it, nothing reflects there; a porous divider is not drawn either: the colours either side of it show where it stands); a gradient across is a profile between the two columns, not cells (an error function of its age: exact for plain diffusion between two uniform liquids; a reaction where two reagents meet across, or a zone turning unstable, is not resolved within it, the user's choice); the exchange by height's speed at a height is its own pressure difference's (no shear between the currents); the sides' levels in a tipped vessel are an upright one's at their shares; a place's side drawn by the vessel's half-width at a share other than a half; a pour's stream lands on the film (no jet into a split vessel); a drain leaves from one side |
 | A vessel's wall in rings (Stage 53): rings of fixed heights; each one's contact by overlap, the wall's slope within a ring aside; a vertical wall's correlation for a flask's sloping sides, inside and out; each ring's outside convects as a part of the whole wall's (its average over the vessel's height, at its own temperature); a floor's base faces free air (the bench or the burner under it not modelled); each radiates to a black room (no ring sees another, nor another vessel); the inside's rings do not radiate to each other; a bed's grains by mineral analogues; a bed with no grain of known conductivity conducts as its fluid | A conical flask's sloping wall convects as a vertical one; the controller's trial fits a flask as an integrator, and its gentle speed overshoots a step by about a tenth; the pass reads a ring's temperature along its axis at the place a ray crosses its silhouette (front and back walls alike) |
 | A pour's stream (Stage 51): a free round jet's entrainment (Ricou and Spalding's, from gas jets far from their nozzle) and a forced fountain's reach, from where it lands; all of its kinetic energy work on the column at Linden's 0.2 | A stream a few centimetres long in a beaker is near its nozzle and confined, ± 30%; the energy that stays in the layer it lands in is counted as if it reached the interfaces below, so a pour mixes at most as much as it could |
 | Stirring a column (Stage 49): the mixing efficiency a constant, Linden's maximum (0.2); the stirring's work spent from the bottom up, at the interfaces alone; the potential energy it raises not in the ledger | A weakly stratified column mixes faster than it would (its efficiency would be lower); the layer the stirrer stirs deepens up the column, the top's mixed last; the joules raised (under a millijoule) are not taken from the liquid's heat |
