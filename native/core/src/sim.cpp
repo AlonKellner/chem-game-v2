@@ -659,10 +659,11 @@ void Simulation::react() {
 // carried, so a world at rest stays bit-identical (D3).
 // Heat conduction (GAME_SPEC §5; Stage 116: the network at once, exactly, at any step's length). The open edges with a
 // conductance and a temperature at both ends make a linear network over the step, C dT/dt = -K T + r, its heat
-// capacities and conductances as the step begins and a reservoir's temperature fixed; it is solved exactly: a network of
-// one or two cells in closed form, one of up to 64 by its symmetric eigenvalues (C^-1/2 K C^-1/2, Jacobi's rotations),
-// so what is fast settles to where the slow parts hold it and nothing overshoots, at any length (a larger one by
-// backward Euler). Each edge moves G times its difference's integral over the step, so a cell's change is the sum of
+// capacities and conductances as the step begins and a reservoir's temperature fixed: a network of one or two cells in
+// closed form, exactly; one of up to 64 by backward Euler over the step and its halves, extrapolated (second order,
+// what is fast settling to where the slow parts hold it at any length), each solve direct and free of differences of
+// large terms; a larger one, or one whose solution would pass its extremes or make less entropy than nothing, edge by
+// edge, each pair relaxed exactly toward its own mean in turn (as conduction was before). Each edge moves G times its difference's integral over the step, so a cell's change is the sum of
 // its edges', each a whole number of quanta (what is under one carried).
 void Simulation::conduct_heat() {
 	const std::span<const Edge> edges = world_.edges();
@@ -820,9 +821,8 @@ void Simulation::conduct_heat() {
 			}
 		}
 		if (network) {
-			// a network of up to 64 nodes exactly as well, by S = C^-1/2 K C^-1/2's eigenvalues and vectors (Jacobi's
-			// rotations: what is small among what is large found as accurately as the conductances allow); a larger one by
-			// backward Euler, monotone, its integral of d h d1: (C + h K) d1 = h f0, by conjugate gradients
+			// a network of up to 64 nodes by backward Euler, over the step and over its halves, extrapolated (second order:
+			// Richardson's), each solve direct; a larger one edge by edge (below)
 			std::vector<std::vector<size_t>> members(n);
 			for (size_t u = 0; u < n; ++u) {
 				members[static_cast<size_t>(find(static_cast<int32_t>(u)))].push_back(u);
@@ -833,143 +833,136 @@ void Simulation::conduct_heat() {
 					place[m[k]] = static_cast<int32_t>(k);
 				}
 			}
-			bool large = false;
 			for (const std::vector<size_t> &m : members) {
 				const size_t z = m.size();
 				if (z <= 2) {
 					continue;
 				}
 				if (z > 64) {
-					large = true;
-					continue;
+					continue; // (taken edge by edge, below: what no solve of so many could hold)
 				}
-				std::vector<double> a(z * z, 0.0), v(z * z, 0.0), r(z);
-				for (size_t i = 0; i < z; ++i) {
-					r[i] = 1.0 / std::sqrt(c[m[i]]);
-					a[i * z + i] = diag[m[i]] * r[i] * r[i];
-					v[i * z + i] = 1.0;
-				}
+				// (C + k K) x = rhs over the network directly, by elimination kept in the network's own terms (Grassmann,
+				// Taksar and Heyman's): the matrix as each node's excess c + k (its conductance to reservoirs) and the
+				// conductances between nodes, a pivot the excess and the conductances it still has, every update a sum of
+				// positive terms, so nothing is lost to a difference however stiff (an edge of 1e9 W/K at a speck)
+				std::vector<double> excess(z), between_nodes(z * z, 0.0);
 				for (const Link &l : links) {
 					if (l.a >= 0 && l.b >= 0 && find(l.a) == find(static_cast<int32_t>(m[0]))) {
 						const auto i = static_cast<size_t>(place[static_cast<size_t>(l.a)]), j = static_cast<size_t>(place[static_cast<size_t>(l.b)]);
-						a[i * z + j] -= l.g * r[i] * r[j];
-						a[j * z + i] -= l.g * r[i] * r[j];
+						between_nodes[i * z + j] += l.g;
+						between_nodes[j * z + i] += l.g;
+					} else if ((l.a >= 0) != (l.b >= 0) && find(l.a >= 0 ? l.a : l.b) == find(static_cast<int32_t>(m[0]))) {
+						excess[static_cast<size_t>(place[static_cast<size_t>(l.a >= 0 ? l.a : l.b)])] += l.g;
 					}
 				}
-				// cyclic Jacobi: each off-diagonal entry rotated away, until none is left beside its diagonal's
-				for (int sweep = 0; sweep < 60; ++sweep) {
-					double off = 0.0;
-					for (size_t p = 0; p < z; ++p) {
-						for (size_t q = p + 1; q < z; ++q) {
-							off = std::max(off, std::fabs(a[p * z + q]) / std::sqrt(std::fabs(a[p * z + p] * a[q * z + q]) + 1e-300));
+				struct Factors {
+					std::vector<double> o, e, pivot;
+				};
+				const auto factor = [&](double k) {
+					Factors f{ std::vector<double>(z * z), std::vector<double>(z), std::vector<double>(z) };
+					for (size_t i = 0; i < z; ++i) {
+						f.e[i] = c[m[i]] + k * excess[i];
+						for (size_t j = 0; j < z; ++j) {
+							f.o[i * z + j] = k * between_nodes[i * z + j];
 						}
 					}
-					if (off < 1e-15) {
-						break;
-					}
 					for (size_t p = 0; p < z; ++p) {
-						for (size_t q = p + 1; q < z; ++q) {
-							const double apq = a[p * z + q];
-							if (apq == 0.0) {
+						double sum = f.e[p];
+						for (size_t j = p + 1; j < z; ++j) {
+							sum += f.o[p * z + j];
+						}
+						f.pivot[p] = sum;
+						for (size_t i = p + 1; i < z; ++i) {
+							const double oip = f.o[i * z + p];
+							if (oip == 0.0) {
 								continue;
 							}
-							const double theta = (a[q * z + q] - a[p * z + p]) / (2.0 * apq);
-							const double t = (theta >= 0.0 ? 1.0 : -1.0) / (std::fabs(theta) + std::sqrt(theta * theta + 1.0));
-							const double cs = 1.0 / std::sqrt(t * t + 1.0), sn = t * cs;
-							for (size_t k = 0; k < z; ++k) { // columns p and q
-								const double akp = a[k * z + p], akq = a[k * z + q];
-								a[k * z + p] = cs * akp - sn * akq;
-								a[k * z + q] = sn * akp + cs * akq;
-							}
-							for (size_t k = 0; k < z; ++k) { // rows p and q
-								const double apk = a[p * z + k], aqk = a[q * z + k];
-								a[p * z + k] = cs * apk - sn * aqk;
-								a[q * z + k] = sn * apk + cs * aqk;
-							}
-							a[p * z + q] = a[q * z + p] = 0.0;
-							for (size_t k = 0; k < z; ++k) {
-								const double vkp = v[k * z + p], vkq = v[k * z + q];
-								v[k * z + p] = cs * vkp - sn * vkq;
-								v[k * z + q] = sn * vkp + cs * vkq;
+							f.e[i] += f.e[p] * oip / sum;
+							for (size_t j = p + 1; j < z; ++j) {
+								if (j != i) {
+									f.o[i * z + j] += oip * f.o[p * z + j] / sum;
+								}
 							}
 						}
 					}
-				}
-				// the integral of d: C^-1/2 V psi(L) V' C^-1/2 f0
-				std::vector<double> g(z, 0.0), y(z, 0.0), yy(z, 0.0);
-				for (size_t i = 0; i < z; ++i) {
-					g[i] = r[i] * f0[m[i]];
-				}
-				for (size_t k = 0; k < z; ++k) {
-					double dot = 0.0;
-					for (size_t i = 0; i < z; ++i) {
-						dot += v[i * z + k] * g[i];
+					return f;
+				};
+				const auto solve_with = [&](const Factors &f, std::vector<double> y) { // y: the right-hand side, by node
+					for (size_t p = 0; p < z; ++p) {
+						for (size_t i = p + 1; i < z; ++i) {
+							y[i] += f.o[i * z + p] * y[p] / f.pivot[p];
+						}
 					}
-					const double lk = std::max(0.0, a[k * z + k]), p = dot * psi(lk), q = dot * phi(lk);
-					for (size_t i = 0; i < z; ++i) {
-						y[i] += v[i * z + k] * p;
-						yy[i] += v[i * z + k] * q;
+					for (size_t p = z; p-- > 0;) {
+						double t = y[p];
+						for (size_t j = p + 1; j < z; ++j) {
+							t += f.o[p * z + j] * y[j];
+						}
+						y[p] = t / f.pivot[p];
+					}
+					return y;
+				};
+				// backward Euler over the step, and over its two halves (one factoring for both), extrapolated (Richardson's):
+				// second order; what each gives of d at the end, and of its integral (the end's value over each step)
+				std::vector<double> rhs(z);
+				for (size_t i = 0; i < z; ++i) {
+					rhs[i] = h * f0[m[i]];
+				}
+				const std::vector<double> full = solve_with(factor(h), rhs);
+				const Factors half = factor(h / 2.0);
+				for (size_t i = 0; i < z; ++i) {
+					rhs[i] = h / 2.0 * f0[m[i]];
+				}
+				const std::vector<double> first = solve_with(half, rhs);
+				for (size_t i = 0; i < z; ++i) { // f at the half: f0 - K d1
+					double kd = (excess[i]) * first[i];
+					for (size_t j = 0; j < z; ++j) {
+						kd += between_nodes[i * z + j] * (first[i] - first[j]);
+					}
+					rhs[i] = h / 2.0 * (f0[m[i]] - kd);
+				}
+				const std::vector<double> second = solve_with(half, rhs);
+				// a stiff part of it may be taken past where it settles by the extrapolation: then the halves alone, which
+				// never take a cell past the network's extremes as the step began
+				double lo = 1e300, hi = -1e300;
+				for (const Link &l : links) {
+					const int32_t k = l.a >= 0 ? l.a : l.b;
+					if (find(k) == find(static_cast<int32_t>(m[0]))) {
+						const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+						lo = std::min({ lo, ta, tb });
+						hi = std::max({ hi, ta, tb });
 					}
 				}
-				for (size_t i = 0; i < z; ++i) {
-					moved[m[i]] = r[i] * y[i];
-					ended[m[i]] = r[i] * yy[i];
+				bool within = true;
+				for (size_t i = 0; i < z && within; ++i) {
+					const double end = t0[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
+					within = end >= lo && end <= hi;
 				}
-			}
-			if (large) {
-				std::vector<double> rhs(n, 0.0), x(n, 0.0), res(n), zz(n), pp(n), qq(n);
-				const auto times = [&](const std::vector<double> &vv, std::vector<double> &out) { // (C + h K) v
-					for (size_t u = 0; u < n; ++u) {
-						out[u] = (c[u] + h * diag[u]) * vv[u];
+				// and nor may it make less entropy than nothing: the cells' C ln(T1 / T0), the reservoirs' heat over their
+				// temperatures
+				if (within) {
+					double made = 0.0;
+					for (size_t i = 0; i < z; ++i) {
+						const double end = t0[m[i]] + 2.0 * (first[i] + second[i]) - full[i];
+						made += c[m[i]] * log(end / t0[m[i]]);
 					}
 					for (const Link &l : links) {
-						if (l.a >= 0 && l.b >= 0) {
-							out[static_cast<size_t>(l.a)] -= h * l.g * vv[static_cast<size_t>(l.b)];
-							out[static_cast<size_t>(l.b)] -= h * l.g * vv[static_cast<size_t>(l.a)];
+						if ((l.a >= 0) != (l.b >= 0)) {
+							const int32_t k = l.a >= 0 ? l.a : l.b;
+							if (find(k) == find(static_cast<int32_t>(m[0]))) {
+								const auto i = static_cast<size_t>(place[static_cast<size_t>(k)]);
+								const double res = l.a >= 0 ? l.tb : l.ta;
+								const double integral = 2.0 * (h / 2.0 * first[i] + h / 2.0 * (first[i] + second[i])) - h * full[i];
+								made += l.g * ((t0[static_cast<size_t>(k)] - res) * h + integral) / res; // into the reservoir
+							}
 						}
 					}
-				};
-				double norm = 0.0, rz = 0.0;
-				for (size_t u = 0; u < n; ++u) {
-					rhs[u] = members[static_cast<size_t>(find(static_cast<int32_t>(u)))].size() > 64 ? h * f0[u] : 0.0;
-					res[u] = rhs[u];
-					norm += rhs[u] * rhs[u];
-					zz[u] = res[u] / (c[u] + h * diag[u]);
-					pp[u] = zz[u];
-					rz += res[u] * zz[u];
+					within = made >= 0.0;
 				}
-				for (size_t it = 0; norm > 0.0 && it < 4 * n + 50; ++it) {
-					times(pp, qq);
-					double pq = 0.0;
-					for (size_t u = 0; u < n; ++u) {
-						pq += pp[u] * qq[u];
-					}
-					if (!(pq > 0.0)) {
-						break;
-					}
-					const double alpha = rz / pq;
-					double next = 0.0, rr = 0.0;
-					for (size_t u = 0; u < n; ++u) {
-						x[u] += alpha * pp[u];
-						res[u] -= alpha * qq[u];
-						zz[u] = res[u] / (c[u] + h * diag[u]);
-						next += res[u] * zz[u];
-						rr += res[u] * res[u];
-					}
-					if (rr <= 1e-28 * norm) {
-						break;
-					}
-					const double beta = next / rz;
-					rz = next;
-					for (size_t u = 0; u < n; ++u) {
-						pp[u] = zz[u] + beta * pp[u];
-					}
-				}
-				for (size_t u = 0; u < n; ++u) {
-					if (members[static_cast<size_t>(find(static_cast<int32_t>(u)))].size() > 64) {
-						moved[u] = h * x[u];
-						ended[u] = x[u];
-					}
+				for (size_t i = 0; i < z; ++i) {
+					const double halves = first[i] + second[i];
+					ended[m[i]] = within ? 2.0 * halves - full[i] : halves;
+					moved[m[i]] = within ? 2.0 * (h / 2.0 * first[i] + h / 2.0 * halves) - h * full[i] : h / 2.0 * first[i] + h / 2.0 * halves;
 				}
 			}
 		}
@@ -1023,40 +1016,15 @@ void Simulation::conduct_heat() {
 				}
 			}
 		}
-		// Into whole quanta, each cell's balance its solution's (Stage 116): along a tree of each network's strongest links
-		// (to a reservoir where it meets one, else to its largest cell) the cells' changes are their own, C d(h), each
-		// a whole number of quanta held within its network's extremes as the step began and its remainder carried in its
-		// tree link's slot; the other links' heat is their own, whole with its remainder. A strong link's heat is then
-		// what its cells' balances leave it, never a difference of large terms (an edge of 1e9 W/K at a speck); and a
-		// network whose every link moves under a quantum, between ends what is under a quantum would equalise, moves
-		// nothing (a world at rest stays as it is).
-		std::vector<int64_t> whole(edges.size(), 0);
-		std::vector<char> done(edges.size(), 0);
+		// Each cell's balance its solution's (Stage 116): along a tree of each network's strongest links (to a reservoir
+		// where it meets one, else to its largest cell) a link's heat is what the cells' changes, C d(h), and the other
+		// links' heat leave it, never a difference of large terms (an edge of 1e9 W/K at a speck)
 		for (size_t root_k = 0; root_k < n; ++root_k) {
 			const std::vector<size_t> &ls = by[root_k];
 			const std::vector<size_t> &ns = nodes_of[root_k];
 			if (ls.empty()) {
 				continue;
 			}
-			bool rest = true;
-			double lo = 1e300, hi = -1e300;
-			for (const size_t k : ls) {
-				const Link &l = links[k];
-				const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
-				const double ca = l.a >= 0 ? c[static_cast<size_t>(l.a)] : 0.0, cb = l.b >= 0 ? c[static_cast<size_t>(l.b)] : 0.0;
-				const double ceff = l.a < 0 ? cb : l.b < 0 ? ca : ca * cb / (ca + cb);
-				rest = rest && std::fabs(heat[l.edge]) < JOULE_PER_QUANTUM && std::fabs(ceff * (ta - tb)) < JOULE_PER_QUANTUM;
-				lo = std::min({ lo, ta, tb });
-				hi = std::max({ hi, ta, tb });
-			}
-			if (rest) {
-				for (const size_t k : ls) {
-					heat_remainder_[links[k].edge] = 0.0;
-					done[links[k].edge] = 1;
-				}
-				continue;
-			}
-			// the tree: Kruskal's, strongest first, over the network's nodes and one ground for its reservoirs
 			const size_t z = ns.size(), ground = z;
 			std::vector<size_t> local(n, 0);
 			for (size_t i = 0; i < z; ++i) {
@@ -1091,40 +1059,27 @@ void Simulation::conduct_heat() {
 				near[y].emplace_back(x, k);
 				grounded = grounded || x == ground || y == ground;
 			}
-			size_t tree_root = ground;
+			size_t first = ground;
 			if (!grounded) {
-				tree_root = 0;
+				first = 0;
 				for (size_t i = 1; i < z; ++i) {
-					tree_root = c[ns[i]] > c[ns[tree_root]] ? i : tree_root;
+					first = c[ns[i]] > c[ns[first]] ? i : first;
 				}
 			}
-			// the links off the tree: their own heat, whole, with its remainder
-			std::vector<int64_t> in(z + 1, 0); // each node's whole quanta in from the links settled so far
-			const auto settle = [&](size_t k, int64_t q) {
+			std::vector<double> in(z + 1, 0.0); // each node's heat in from the links settled so far, J
+			const auto settle = [&](size_t k, double q) {
 				const Link &l = links[k];
-				whole[l.edge] = q;
-				done[l.edge] = 1;
+				heat[l.edge] = q;
 				in[l.a >= 0 ? local[static_cast<size_t>(l.a)] : ground] -= q;
 				in[l.b >= 0 ? local[static_cast<size_t>(l.b)] : ground] += q;
 			};
 			for (const size_t k : ls) {
-				if (in_tree[k]) {
-					continue;
+				if (!in_tree[k]) {
+					settle(k, heat[links[k].edge]);
 				}
-				double &remainder = heat_remainder_[links[k].edge];
-				const double quanta = heat[links[k].edge] / JOULE_PER_QUANTUM;
-				if ((remainder > 0.0 && quanta < 0.0) || (remainder < 0.0 && quanta > 0.0) || quanta == 0.0) {
-					remainder = 0.0;
-				}
-				const double total = quanta + remainder;
-				const auto q = static_cast<int64_t>(total); // toward zero
-				remainder = total - static_cast<double>(q);
-				settle(k, q);
 			}
-			// each node's change, whole, within the network's extremes: its parent link carries what the rest leaves it,
-			// leaves first (a walk from the tree_root, taken backward)
-			std::vector<size_t> walk{ tree_root }, parent(z + 1, SIZE_MAX), parent_link(z + 1, SIZE_MAX);
-			parent[tree_root] = tree_root;
+			std::vector<size_t> walk{ first }, parent(z + 1, SIZE_MAX), parent_link(z + 1, SIZE_MAX);
+			parent[first] = first;
 			for (size_t w = 0; w < walk.size(); ++w) {
 				for (const auto &[y, k] : near[walk[w]]) {
 					if (parent[y] == SIZE_MAX) {
@@ -1134,42 +1089,44 @@ void Simulation::conduct_heat() {
 					}
 				}
 			}
-			for (size_t w = walk.size(); w-- > 1;) {
+			for (size_t w = walk.size(); w-- > 1;) { // leaves first
 				const size_t x = walk[w];
 				const size_t k = parent_link[x];
-				const size_t u = ns[x];
-				double &remainder = heat_remainder_[links[k].edge]; // (its tree link's slot)
-				const double wanted = c[u] * ended[u] / JOULE_PER_QUANTUM;
-				const double least = (lo - t0[u]) * c[u] / JOULE_PER_QUANTUM, most = (hi - t0[u]) * c[u] / JOULE_PER_QUANTUM;
-				if ((remainder > 0.0 && wanted < 0.0) || (remainder < 0.0 && wanted > 0.0) || wanted == 0.0) {
-					remainder = 0.0;
-				}
-				double total = wanted + remainder;
-				const bool held = total > most || total < least;
-				total = std::clamp(total, std::min(least, 0.0), std::max(most, 0.0));
-				const auto target = static_cast<int64_t>(total); // toward zero: toward where it began, within the extremes
-				remainder = held ? 0.0 : total - static_cast<double>(target);
-				// its parent link: what makes its whole change the target, from x's side
+				const double need = c[ns[x]] * ended[ns[x]] - in[x]; // into x along its link
 				const Link &l = links[k];
-				const int64_t need = target - in[x]; // into x along the link
 				const bool x_is_b = (l.b >= 0 ? local[static_cast<size_t>(l.b)] : ground) == x;
 				settle(k, x_is_b ? need : -need);
 			}
 		}
-		for (size_t i = 0; i < edges.size(); ++i) {
-			if (done[i] != 1) {
+		// each link's heat whole, with its remainder; at rest (under a quantum along it, between ends what is under a
+		// quantum would equalise) nothing, and no remainder, as the pairs were (a world at rest stays as it is)
+		for (const Link &l : links) {
+			const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+			const double ca = l.a >= 0 ? c[static_cast<size_t>(l.a)] : 0.0, cb = l.b >= 0 ? c[static_cast<size_t>(l.b)] : 0.0;
+			const double ceff = l.a < 0 ? cb : l.b < 0 ? ca : ca * cb / (ca + cb);
+			double &remainder = heat_remainder_[l.edge];
+			const double quanta = heat[l.edge] / JOULE_PER_QUANTUM;
+			if (std::fabs(quanta) < 1.0 && std::fabs(ceff * (ta - tb)) < JOULE_PER_QUANTUM) {
+				remainder = 0.0;
+				heat[l.edge] = 0.0;
 				continue;
 			}
-			if (whole[i] != 0) {
-				const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, edges[i].a, {}, Energy{ whole[i] });
+			if ((remainder > 0.0 && quanta < 0.0) || (remainder < 0.0 && quanta > 0.0) || quanta == 0.0) {
+				remainder = 0.0;
+			}
+			const double total = quanta + remainder;
+			const auto q = static_cast<int64_t>(total); // toward zero
+			remainder = total - static_cast<double>(q);
+			heat[l.edge] = 0.0; // (moved, below)
+			if (q != 0) {
+				const Refusal refused = transfer(EdgeId{ static_cast<int32_t>(l.edge) }, edges[l.edge].a, {}, Energy{ q });
 				CHEM_ASSERT(refused == Refusal::None || refused == Refusal::Overflow, refusal_text(refused));
 				if (refused != Refusal::None) {
-					heat_remainder_[i] = 0.0;
+					remainder = 0.0;
 				} else {
 					world_.mark_conducted();
 				}
 			}
-			heat[i] = 0.0; // (moved)
 		}
 	}
 	// between two reservoirs: G dT h, whole, with its remainder (what no cell holds, so nothing to balance)

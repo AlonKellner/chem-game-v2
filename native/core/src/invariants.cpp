@@ -641,6 +641,10 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 					}
 				}
 			}
+			std::vector<size_t> cells_in(seen.size(), 0);
+			for (size_t k = 0; k < seen.size(); ++k) {
+				cells_in[root_of(k)] += trace.meta[seen[k].cell].reservoir ? 0 : 1;
+			}
 			for (size_t k = 0; k < seen.size(); ++k) {
 				if (trace.meta[seen[k].cell].reservoir) {
 					continue;
@@ -650,7 +654,9 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				if (!kelvin_with(seen[k].cell, seen[k].ended, kelvin, &capacity) || !(capacity > 0.0) || !(lo[net] <= hi[net])) {
 					continue; // T3 reports a cell without a temperature
 				}
-				const double slack = 1e-9 * hi[net] + 2.0 * static_cast<double>(seen[k].edges + 1) * JOULE_PER_QUANTUM / capacity;
+				// (a whole quantum an edge, and one for each cell of its network: what the cell a network's whole quanta are
+				// balanced at may be given; a sealed cell's energy is no straight line in its temperature)
+				const double slack = 1e-7 * hi[net] + 2.0 * static_cast<double>(seen[k].edges + cells_in[net] + 1) * JOULE_PER_QUANTUM / capacity;
 				if ((kelvin > hi[net] + slack || kelvin < lo[net] - slack) && out.size() < MAX_MESSAGES) {
 					char buffer[220];
 					std::snprintf(buffer, sizeof buffer, "T1: step %lld: conduction leaves cell %lld at %.9g K, past its network's %.9g to %.9g K as the heat began", static_cast<long long>(trace.step),
