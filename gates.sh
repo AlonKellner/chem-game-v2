@@ -14,8 +14,9 @@
 #     what passed at a merge gate (Stage 68): run again after a failure, it runs
 #     what failed and what changed.
 #   SKIP_GODOT=1: every engine-free gate (no extension build, no Godot suite).
-#   One gate at a time on the machine: it takes a ticket and waits its turn behind any other worktree's heavy run
-#     (tools/gate_queue.sh; GATE_QUEUE=0: beside them, as before).
+#   One full gate at a time on the machine: LEVEL=merge and full take a ticket and wait their turn behind any other
+#     worktree's (tools/gate_queue.sh; GATE_QUEUE=0: beside them, as before); (Stage 118) LEVEL=commit runs at once,
+#     niced.
 # Every gate runs even after a failure; the exit status is nonzero if any failed.
 # Logs: $LOGDIR (printed).
 #
@@ -25,8 +26,15 @@
 #   SKIP_GODOT=1 make gate
 set -uo pipefail
 cd "$(dirname "$0")"
-if [ -z "${GATE_QUEUE_HELD:-}" ] && [ -x tools/gate_queue.sh ]; then
-	exec tools/gate_queue.sh env LEVEL="${LEVEL:-merge}" ./gates.sh "$@" # (back here with GATE_QUEUE_HELD, at its turn)
+if [ -z "${GATE_QUEUE_HELD:-}" ]; then
+	if [ "${LEVEL:-merge}" = commit ]; then
+		# (Stage 118) a commit gate is a few minutes of short entries (the fast tier): at once, niced below what the
+		# user waits on, not behind another worktree's full gate
+		export GATE_QUEUE_HELD=1
+		exec nice -n "${GATE_NICE:-10}" env LEVEL=commit ./gates.sh "$@"
+	elif [ -x tools/gate_queue.sh ]; then
+		exec tools/gate_queue.sh env LEVEL="${LEVEL:-merge}" ./gates.sh "$@" # (back here with GATE_QUEUE_HELD, at its turn)
+	fi
 fi
 LEVEL="${LEVEL:-merge}"
 LOGDIR=$(mktemp -d "${TMPDIR:-/tmp}/chem_gates.XXXXXX")
@@ -122,11 +130,6 @@ godot_gate() {
 # (Stage 118) what merging main would leave, as a line: conflicts are seen when they arise, not at landing
 [ "$(git rev-parse --abbrev-ref HEAD 2> /dev/null)" != main ] && git rev-parse -q --verify main > /dev/null &&
 	python3 -I tools/land.py check 2> /dev/null | head -3
-# (Stage 118) the ctest runs this gate makes, for the queue's tail (tools/gate_queue.sh): the next run starts once each
-# has nothing left to start
-if [ -n "${GATE_QUEUE_STATUS:-}" ] && [ -d "$GATE_QUEUE_STATUS" ]; then
-	echo "build-core$([ "$LEVEL" != commit ] && echo " build-asan")" > "$GATE_QUEUE_STATUS/expect"
-fi
 wall0=$(date +%s)
 load0=$(sysctl -n vm.loadavg 2>/dev/null | awk '{print $2}' || cut -d' ' -f1 /proc/loadavg 2>/dev/null)
 # the sanitizers' build and run, from the start, beside everything else

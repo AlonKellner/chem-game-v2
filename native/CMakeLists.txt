@@ -344,6 +344,11 @@ if(CHEM_BUILD_TESTS)
                         endif()
                         add_test(NAME ${name} COMMAND ${target} --source-file=*${stem}.cpp --first=${case} --last=${case})
                         set_tests_properties(${name} PROPERTIES ENVIRONMENT "${environment}" PROCESSORS ${threads} FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
+                        # (Stage 118) who the case is, apart from its place in the file (an entry's name is its place: a
+                        # case added above moves it): its file and title, for the measured costs kept by entry
+                        string(MD5 case_id "${stem}:${line}:${part}")
+                        string(SUBSTRING "${case_id}" 0 16 case_id)
+                        set_tests_properties(${name} PROPERTIES LABELS "case:${case_id}")
                         if(fixture_setup)
                             set_tests_properties(${name} PROPERTIES FIXTURES_SETUP ${fixture_setup})
                         endif()

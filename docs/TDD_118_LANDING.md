@@ -51,7 +51,7 @@ See `docs/WORKFLOW.md`, "One gate at a time", "Merging main" and "Landing".
 | 4 | Counts of tables out of tests (`test_sources.cpp`, `test_lab.cpp`) | done |
 | 5 | `make land-check`, `pre-land`, `land` (`tools/land.py`); the fast tier (`GATE_FAST_S`) | done, to be measured on a real land |
 | 6 | Main's verification (`tools/verify_main.py`, its rule self-tested, ctest `verify_main_rule`) | done |
-| 7 | The queue: a run in the tail of the one ahead, queued runs niced, each entry's quietest recent run | done |
+| 7 | The queue: only the full gates queue (the commit gate, `quick`, `check` at once, niced; a tail admission was tried first and dropped: it needed every branch to report its progress, and a commit gate still waited 594 s behind a `make quick`); each case's quietest recent run, by its file and title | done |
 | 8 | The digest by held species (re-recorded once, the user's approval: every step and every measured result as before, the digests alone moved), results beside each record, the automatic re-record after a merge | done |
 | 9 | The impact-keyed cache: the coverage tree, each entry's reached sources and read files, keys by them; ctest `impact_keys` | done; the first map 21 min for 1,154 entries |
 | 10 | The long poles shortened and split; the commit tier's budget | to do |
@@ -77,4 +77,7 @@ See `docs/WORKFLOW.md`, "One gate at a time", "Merging main" and "Landing".
 
 - The impact map cannot narrow a merge where both sides changed the species tables: `builtin_tables.cpp` is reached
   by nearly every simulation entry. The fast tier's cut (10 s) bounds such a land instead.
+- The quiet costs were first kept by entry name, seeded from every recent worktree's: an entry's name is its case's
+  place in its file, and `chem_tests.sides.3` was a 7 s case in older trees, so the 572 s one ran in the fast tier.
+  Kept by case (its file and title, a ctest label) since.
 - Editing a shell script while it runs breaks the run (bash reads as it goes): gate2 of this stage failed so.

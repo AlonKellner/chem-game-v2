@@ -42,12 +42,11 @@ A waiting run names what it waits behind and since when.
 - It helps only once every worktree's branch has it: a branch without it runs beside the queue.
 - ctest `gate_queue` (`tools/test_gate_queue.sh`) holds it to this: the order, no overlap for runs asked at once,
   a dead ticket, the command's status, the bound.
-- (Stage 118) **A run starts in the tail of the one ahead.** A gate's last minutes are its longest entries on a few
-  cores. So each ctest run writes how far it is into its ticket's status (`.status-TICKET/<tree>`: entries still to
-  start, entries running; `gates.sh` writes the runs it will make, `expect`). Once every run ahead has nothing left
-  to start and holds at most half the cores, the next starts, its ctest starting an entry only while the machine's
-  load leaves room (`GATE_TEST_LOAD`). A `make quick` no longer waits out a merge gate.
-- (Stage 118) **Queued runs are niced** (`GATE_NICE`, 10): a build the user waits on, the game, and a land run above
+- (Stage 118) **Only the full gates queue.** `make gates`, `make gates-full` take a ticket; a commit gate, `make
+  quick` and `make check` are a few minutes of short entries (the fast tier) and run at once, niced: a short run no
+  longer waits out another worktree's full gate (a commit gate waited 594 s behind a `make quick`, 2026-11-29).
+  Main's verification runs below them all (nice 15) and takes no ticket.
+- (Stage 118) **The gates run niced** (`GATE_NICE`, 10): a build the user waits on, the game, and a land run above
   them. A land (`make land`, `make pre-land`) takes no ticket.
 
 ## Merging main

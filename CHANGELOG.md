@@ -13,7 +13,9 @@
   the user tests; at the sign-off, main in seconds when nothing has moved. **Main's full verification**
   (`tools/verify_main.py`) ten minutes after merges stop, never restarted by one, a failure made plain, not reverted
   (ctest `verify_main_rule`).
-- **The gates' queue**: a run starts in the tail of the one ahead; queued runs niced below the user's; each entry's
+- **The gates' queue**: only the full gates queue; a commit gate, `make quick` and `make check` run at once (the
+  fast tier: no entry over 10 s at its quietest, each case's costs by its file and title); the gates niced below the
+  user's; each entry's
   quietest recent run kept (`costs/<tree>.history.json`); every gate's run in a shared history
   (`tools/gate_report.py`); `make quick` at the gate's sampling, so their passes are each other's.
 ## 0.115.0 (2026-11-29, Stage 115; signed off by the user: "LGTM, approved, merge and proceed")

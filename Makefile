@@ -51,16 +51,16 @@ check_re_core := ^chem_
 check_re_lab := ^lab|^capi
 check: core
 	@if [ -n "$(TC)" ]; then $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,); \
-	else tools/gate_queue.sh $(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'; fi
+	else nice -n 10 $(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'; fi
 
 # Between commits: core, then every ctest entry a change can affect (the result
-# cache, tools/gate_cache.py). It and `make check`'s ctest wait their turn in the gates' queue
-# (tools/gate_queue.sh; one doctest filter, `TC=`, does not).
+# cache, tools/gate_cache.py). (Stage 118) It and `make check`'s ctest run at once, niced below what the user waits
+# on: only the full gates queue (tools/gate_queue.sh).
 # (Stage 118) at the commit gate's sampling of the truth's comparisons (LAB_SPARSE, gates.sh's GATE_SPARSE): the
 # cache keys every LAB_ variable, so a pass here is a pass for `make gate` and the other way round
 GATE_SPARSE ?= 3
 quick: core
-	LAB_SPARSE=$(GATE_SPARSE) tools/gate_queue.sh python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS)
+	LAB_SPARSE=$(GATE_SPARSE) nice -n 10 python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS)
 gate-clear-cache:
 	python3 -I tools/gate_cache.py clear
 

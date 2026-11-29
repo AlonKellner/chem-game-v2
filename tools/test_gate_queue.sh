@@ -2,8 +2,7 @@
 # The gates' queue held to what it says (tools/gate_queue.sh; ctest `gate_queue`): runs asked for a second apart
 # go one after the other in the order asked; runs asked for at once never overlap; a dead run's ticket holds
 # nobody; the status is the command's; a run inside a run goes straight through; the wait is bounded; no ticket
-# is left behind. Sleeps, no work: about 35 s of the clock. (Stage 118) A run
-# starts in the tail of the one ahead, and not before.
+# is left behind. Sleeps, no work: about 25 s of the clock.
 set -uo pipefail
 q="$(cd "$(dirname "$0")" && pwd)/gate_queue.sh"
 dir=$(mktemp -d "${TMPDIR:-/tmp}/gate_queue_test.XXXXXX")
@@ -64,22 +63,6 @@ GATE_QUEUE_WAIT_S=2 "$q" true > "$dir/bound.out"
 [ $(($(date +%s) - t0)) -le 5 ] && grep -q "going on beside" "$dir/bound.out"
 say $? "it stops waiting at its limit, and says so"
 wait
-
-# (Stage 118) a run in its tail lets the next start: nothing left to start, a core of twelve busy
-: > "$log"
-"$q" bash -c "echo start long >> $log; sleep 1; echo '0 1' > \$GATE_QUEUE_STATUS/build-core; sleep 5; echo end long >> $log" > "$dir/long.out" &
-sleep 1
-"$q" bash -c "echo start short >> $log; echo end short >> $log" > "$dir/short.out"
-wait
-[ "$(tr '\n' ' ' < "$log")" = "start long start short end short end long " ] && grep -q "in the tail" "$dir/short.out"
-say $? "a run starts in the tail of the one ahead ($(tr '\n' ' ' < "$log"))"
-: > "$log"
-"$q" bash -c "echo start busy >> $log; echo 3 9 > \$GATE_QUEUE_STATUS/build-core; sleep 4; echo end busy >> $log" > /dev/null &
-sleep 1
-"$q" bash -c "echo start after >> $log; echo end after >> $log" > /dev/null
-wait
-[ "$(tr '\n' ' ' < "$log")" = "start busy end busy start after end after " ]
-say $? "not while the one ahead has entries left to start ($(tr '\n' ' ' < "$log"))"
 
 [ -z "$(ls -A "$GATE_QUEUE_DIR")" ]
 say $? "no ticket left behind"
