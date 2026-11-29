@@ -124,6 +124,11 @@ def verify(sha):
     t0 = time.time()
     # (every entry run, none taken from the cache: the verification is of main itself)
     env = dict(os.environ, LEVEL="full", GATE_QUEUE="0", GATE_CACHE="0")
+    # (Stage 119) out of the way as well as below: an entry started only while the machine's load leaves room
+    # (GATE_TEST_LOAD), the sanitizers' run and the builds on a third of the cores (a full run at 12 + 12 jobs made a
+    # load of 64 with two sessions' gates beside it, 2026-11-29); it is not in a hurry
+    ncpu = os.cpu_count() or 4
+    env.update(GATE_TEST_LOAD=str(ncpu), CTEST_JOBS=str(max(2, ncpu // 3)), JOBS=str(max(2, ncpu // 3)))
     env.pop("GATE_QUEUE_HELD", None)
     with open(log, "w") as f:
         p = subprocess.Popen(["nice", "-n", "15", "./gates.sh"], cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT,

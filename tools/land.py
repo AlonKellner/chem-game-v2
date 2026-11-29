@@ -300,8 +300,9 @@ def land(args):
     landed = out("rev-parse", "HEAD", cwd=primary)
     print(f"land: Stage {n} on main at {landed[:9]} in {int(time.time() - t0)} s" + (f" (GAME_SPEC {version})" if version else ""))
     # the verification of main follows, when merges have stopped for a while (tools/verify_main.py)
-    subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "verify_main.py"), "merged", landed],
-                   cwd=ROOT, check=False)
+    # (from the main checkout, which stays: a stage's worktree goes once it has landed)
+    subprocess.run([sys.executable, "-I", os.path.join(primary, "tools", "verify_main.py"), "merged", landed],
+                   cwd=primary, check=False)
     if not args.no_push and git("remote", check=False).stdout.strip():
         r = git("push", "-q", "origin", "main", b, cwd=primary, check=False)
         print("land: pushed main and " + b if r.returncode == 0 else f"land: push failed: {r.stderr.strip()}")
