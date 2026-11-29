@@ -99,6 +99,7 @@ struct Member {
 	std::array<double, MAX_MEDIA> index{ 1.0, 1.0, 1.0, 1.0 }, absorb{}, extinction{};
 	const Inside *inside = nullptr;
 	int level = 0;
+	double top = 1.0e300; // (Stage 114) its rim's height in its frame: a ray in its core over it has left by its mouth
 };
 inline constexpr int GROUP_MOST = 4;
 // What becomes of one ray in a group: each member's own share (what its surfaces passed and turned away, what it took

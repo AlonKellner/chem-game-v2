@@ -1867,33 +1867,22 @@ int trace_core(int body, float row) {
 
 // ---- a group traced at once (GAME_SPEC §12.3, Stage 83)
 //
-// A body and those standing in it, and in them: the bodies after it in the scene that stand in it (optics_compose
-// lays a group's bodies together, by how deep they stand), four at most. The ray's place and way are in the first's
-// frame (cm from its axis, y up from its foot); each member's surfaces are met in its own, p' = scale R (p - offset),
-// R turning (x, y) by (c, s) to (c x + s y, -s x + c y). Where the ray is, is the innermost member it is in.
+// A complex (Stage 114): a vessel and the bodies of its layer that stand in it or overlap it, the bodies after it in the
+// scene (optics_compose lays a complex's bodies together, by how deep they stand), four at most. The ray's place and
+// way are in the first's frame (cm from its axis, y up from its foot); each member's surfaces are met in its own,
+// p' = scale R (p - offset), R turning (x, y) by (c, s) to (c x + s y, -s x + c y). Where the ray is, is the deepest
+// standing member it is in.
 
-// the body a body stands in (-1: none), from the shapes' head (on one that stands in none: -(n + 8 m), how many stand
-// in it and whether its group holds a mirror)
-int within_of(int body) {
-	float v = shape_vec(body * SHAPE_BLOCK + 9).w;
-	return v > 0.5 ? int(v + 0.5) - 1 : -1;
+// whether a body is of a complex and not its first, and how deep it stands (the shapes' head: 1 + first + 1024 level;
+// on a complex's first, -(n + 8 m): how many follow it and whether it holds a mirror)
+bool in_complex(int body) {
+	return shape_vec(body * SHAPE_BLOCK + 9).w > 0.5;
 }
 
-// how deep it stands in its group (0: it stands in none), and the one that stands in none
 int level_in(int body) {
-	int b = body;
-	int level = 0;
-	for (int hop = 0; hop < 8; hop++) {
-		int w = within_of(b);
-		if (w < 0 || w == b) {
-			break;
-		}
-		b = w;
-		level = level + 1;
-	}
-	return level;
+	float v = shape_vec(body * SHAPE_BLOCK + 9).w;
+	return v > 0.5 ? int(v - 1.0 + 0.5) / 1024 : 0;
 }
-
 
 // a body's depth from its layer's plane (pixels)
 float depth_of(int body) {
@@ -2380,6 +2369,13 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 			OPTICS_WORK_HOOK(7);
 		}
 #endif
+		// (Stage 114) a member whose core it is in, but over whose rim it now is, it has left by its open mouth (no surface
+		// says so): it is in that one no more
+		for (int m = 0; m < 4; m++) {
+			if (m < members && here[m] > 1.5 && group_in(root, z_root, m, o).y > shape_vec((root + m) * SHAPE_BLOCK + 2).w * scene_vec(HEADER_VECS + (root + m) * BODY_VECS + 1).y) {
+				here[m] = 0.0;
+			}
+		}
 		// the innermost member the ray is in (-1: none): the deepest standing, the later of two as deep
 		int e = -1;
 		for (int m = 0; m < 4; m++) {
@@ -3216,29 +3212,6 @@ bool mirror_group(int root) {
 	return shape_vec(root * SHAPE_BLOCK + 9).w < -7.5;
 }
 
-// the rows of the screen a group's bodies stand in
-vec2 group_rows(int root) {
-	int members = group_count(root);
-	vec2 rows = vec2(1.0e30, -1.0e30);
-	for (int m = 0; m < 4; m++) {
-		if (m < members) {
-			vec4 rect = scene_vec(HEADER_VECS + (root + m) * BODY_VECS);
-			rows = vec2(min(rows.x, rect.y), max(rows.y, rect.y + rect.w));
-		}
-	}
-	return rows;
-}
-
-// (Stage 83) what a ray that left a group can meet next, as the group's pixels' history follows it (optics_compose: its
-// signature): a mirror's, every body; another's, those on its layer and behind it that share its rows
-bool may_meet(int left, int k) {
-	if (left < 0 || mirror_group(left)) {
-		return true;
-	}
-	vec2 rows = group_rows(left);
-	vec4 rect = scene_vec(HEADER_VECS + k * BODY_VECS);
-	return scene_vec(HEADER_VECS + k * BODY_VECS + 5).y <= scene_vec(HEADER_VECS + left * BODY_VECS + 5).y && rect.y < rows.y + 1.0 && rect.y + rect.w + 1.0 > rows.x;
-}
 
 // (Stage 83) whether a line from p along u can meet a group: glassware, by its box; a body made to no standard (a
 // cylinder with no end, bounded by its rows alone), where the line crosses its plane within its rows and near its axis
@@ -3278,7 +3251,7 @@ Traced trace_passage(int body, vec3 from, vec3 heading, float n_glass, float n_c
 	int block = body * SHAPE_BLOCK;
 	vec4 head = shape_vec(block);
 	int s = int(head.x);
-	bool group = within_of(body) < 0 && group_count(body) > 1;
+	bool group = !in_complex(body) && group_count(body) > 1;
 	Traced t = trace_group(s, from, heading, n_glass, n_core, head.z > 0.5 ? block : -1, 0.0, 0.0, k_core, group ? body : -1, 550.0, body_z(body), 0.0);
 	if (group) {
 		t.route = t.g_r0 + uint(7919) * t.g_r1 + uint(104729) * t.g_r2 + uint(1299709) * t.g_r3;
@@ -3289,35 +3262,18 @@ Traced trace_passage(int body, vec3 from, vec3 heading, float n_glass, float n_c
 }
 #endif
 
-// (Stage 114) whether a ray of the pixel being traced went on to a body of its own layer that its pixels' history does not
-// follow what lies in (a neighbour, by the chain or turned back from a clear surface): its beams are then not kept,
-// and are traced at every read (optics_compose's signature follows a layer's shapes, and what lies only in a group, in
-// the bodies that touch it, and behind it)
+// (Stage 114) whether a ray of the pixel being traced may meet what its pixels' history does not follow (turned back
+// toward the eye where there are layers in front, by a complex that holds no mirror): its beams are then not kept, and
+// are traced at every read (optics_compose's signature follows the layers behind a body and its complex)
 OPTICS_THREAD bool ray_chained = false;
 
-// whether two bodies' rectangles touch (within a pixel): one run of matter, whose contents each one's pixels follow
-bool touching(int a, int b) {
-	vec4 ra = scene_vec(HEADER_VECS + a * BODY_VECS);
-	vec4 rb = scene_vec(HEADER_VECS + b * BODY_VECS);
-	return ra.x <= rb.x + rb.z + 1.0 && ra.x + ra.z + 1.0 >= rb.x && ra.y <= rb.y + rb.w + 1.0 && ra.y + ra.w + 1.0 >= rb.y;
-}
-
-// (Stage 114) Two walks of a ray, one method. Compiled with groups (OPTICS_GROUPS: a scene where a body stands in another,
-// and the CPU's reference), in phases, so that a group's tracer, most of the pass's code, is written out in one place of
-// it; without, nested as before Stage 83 (a layer's first group, its chain, the room for a ray turned back), each place
-// calling the small tracer of one body: the GPU runs a group of threads through one loop's branches all at once, and the
-// phases cost a bench of many vessels a third of its frame (TDD 114). Held to each other ray by ray on scenes without
-// groups (optics_ray_plain, test_walks.cpp).
-#ifdef OPTICS_GROUPS
-// One ray's walk (Stage 83) in phases, a step of the loop each, so that a body is traced in one place of it alone (the
-// GPU's compiler writes every call of a function out where it is made, and the tracer is most of the pass's code):
-const int WALK_LAYER = 0; // a layer begins: its first group, from the line as it arrives
-const int WALK_OVER = 1; // the layer's flat things over that group (all of them, where it meets none)
-const int WALK_CHAIN = 2; // the group, and the next of its layer from where the ray leaves it
-const int WALK_UNDER = 3; // the layer's flat things under the group
-const int WALK_TURNED = 4; // turned back toward the eye or sideways: the nearest of every body
-const int WALK_DONE = 5;
-
+// A ray's walk (GAME_SPEC §12.3, "A ray's next body"; Stage 114, the user's rules): from the eye in, a layer at a time and
+// each layer once. In a layer, the complex its line meets first (one: a vessel and what stands in it or overlaps it,
+// traced at once), and the layer's flat things where the line as it arrives crosses their planes; heading away from
+// the eye, on to the layers behind. Turned back toward the eye or sideways, on to the layers in front of the one that
+// turned it, the nearest thing of each (a complex by its surfaces, a flat thing as a box as deep as it is wide), each
+// once, while it comes on toward the eye. Then the room's faces. Nothing meets another thing of its own layer. A body is
+// traced in one place of it (the GPU's compiler writes every call out where it is made).
 RayMet ray_met(vec2 p, float nm) {
 #ifdef OPTICS_RAY_HOOK
 	OPTICS_RAY_HOOK();
@@ -3344,192 +3300,91 @@ RayMet ray_met(vec2 p, float nm) {
 	uint h = 2166136261u;
 	bool lands = true;
 	bool cut_off = false; // an order that does not leave a grating: it goes nowhere
-	int last = count - 1;
 	r.x = p.x;
 	r.y = p.y;
 	// (Stage 61) whether the ray is seen through something in hand (its pixel within that thing's outline, or the ray
 	// met it): from there on the panels are not in its way (it sees the room's wall, wherever it goes, as over the
 	// bench)
 	bool through_hand = hand_over(p);
-	// (Stage 78) whether the ray left a body turned back toward the eye or sideways, and which
-	bool turned_back = false;
-	int left_k = -1;
-	int phase = WALK_LAYER;
-	float layer = 0.0;
-	float z = 0.0;
-	int first = 0;
-	vec3 ap = lp; // (the line as it arrives at the layer: what crosses its planes reads where it crosses them)
-	vec3 au = lu;
-	int hit = -1; // the layer's first group
-	BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false); // (the group the chain is at)
-	int at = -1;
-	int link = 0;
-	vec3 cp = lp; // (the line each one's plane is crossed by: the arriving one, then where the last left it)
-	vec3 cu = lu;
-	int origin = -1; // (the group that turned it back: what may be met is what its pixels follow)
-	int turn = 0;
-	float first_layer = -1.0; // (the layer of the first group it met: the pixel's own, whose neighbours its history does not follow)
-	for (int walk = 0; walk < 64; walk++) {
-		if (phase == WALK_LAYER) {
-			if (last < 0 || !lands) {
-				phase = turned_back && !cut_off ? WALK_TURNED : WALK_DONE;
-				origin = left_k;
-			} else {
-				layer = scene_vec(HEADER_VECS + last * BODY_VECS + 5).y;
-				z = -layer * gap;
-				first = last;
-				for (int i = 0; i < MAX_BODIES; i++) {
-					if (first > 0 && scene_vec(HEADER_VECS + (first - 1) * BODY_VECS + 5).y == layer) {
-						first = first - 1;
-					} else {
-						break;
-					}
-				}
-				ap = lp;
-				au = lu;
-			}
-		}
-		if (phase == WALK_DONE) {
+	bool back = false; // turned back toward the eye or sideways: walking the layers in front
+	bool done = false;
+	int last = count - 1; // heading away: the last body of the layer it comes to next
+	int next_up = count; // turned back: the first body of the layer in front it comes to next
+	for (int walk = 0; walk < 16; walk++) {
+		if (done || (!back && last < 0) || (back && next_up >= count)) {
 			break;
 		}
-		bool going = true; // (the chain goes on to search for its next group)
-		if (phase == WALK_CHAIN) {
-			// the group the chain is at: each of its bodies the ray met, where its plane is crossed
-			r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y));
-			bool gone = !met.left || met.toward.z <= 0.05;
-			for (int j = 0; j < 4; j++) {
-				if (j >= met_count(met)) {
-					break;
-				}
-				int b = met_body(met, j, at);
-				float zb = body_z(b);
-				vec2 wb = vec2(cp.x + (zb - cp.z) * cu.x / cu.z, cp.y + (zb - cp.z) * cu.y / cu.z);
-				Layer l = layer_at(b, wb, 1.0e-3, 1.0e-3);
-				bool solid = met_solid(met, b);
-				if (lies_in(b)) {
-					// what lies in it is traced (Stage 30): its sediment is where a ray ends, not a heap drawn over it
-					l.solid = solid ? 1.0 : 0.0;
-					l.depth_cm = 1.0;
-				}
-				through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
-				float rowb = cp.y + (zb - cp.z) * cu.y / cu.z;
-				h = route_mix(h, uint(b * 8 + 1 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
-				h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u));
-				h = route_mix(h, uint(trace_core(b, rowb)));
-				if (r.count < 4) {
-					// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
-					r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j));
-					r.count = r.count + 1;
-				}
-				if (bent_count == 0) {
-					r.t0 = met_route(met, j);
-				} else if (bent_count == 1) {
-					r.t1 = met_route(met, j);
-				}
-				bent_count = bent_count + 1;
+		// the layer: its bodies first..hi
+		int first = back ? next_up : last;
+		float layer = scene_vec(HEADER_VECS + first * BODY_VECS + 5).y;
+		int hi = first;
+		for (int i = 0; i < MAX_BODIES; i++) {
+			if (!back && first > 0 && scene_vec(HEADER_VECS + (first - 1) * BODY_VECS + 5).y == layer) {
+				first = first - 1;
+			} else if (back && hi + 1 < count && scene_vec(HEADER_VECS + (hi + 1) * BODY_VECS + 5).y == layer) {
+				hi = hi + 1;
+			} else {
+				break;
 			}
-			// (a group the chain found, on the pixel's own layer, apart from the layer's first)
-			ray_chained = ray_chained || (link > 0 && layer == first_layer && !touching(hit, at));
-			first_layer = first_layer < 0.0 ? layer : first_layer;
-			lp = met.at;
-			lu = met.toward;
-			cp = lp;
-			cu = lu;
-			link = link + 1;
-			if (gone) {
-				lands = false;
-				r.x = 100000.0; // (one place for every ray that never reaches the wall: it shows the room in front)
-				r.y = lp.y;
-				turned_back = met.left && !met.solid;
-				left_k = at;
-				last = first - 1;
-				phase = WALK_LAYER;
-				continue;
-			}
-			going = link < 4 && r.count < 4;
 		}
-		// The search: the nearest group the line from lp along lu reaches, of the layer (its first; the chain's next, but
-		// the one it left) or of the room (turned back: flat things too, each as a box as deep as it is wide)
+		float z = -layer * gap;
+		vec3 ap = lp; // (the line as it arrives: what crosses the layer's planes reads where it crosses them)
+		vec3 au = lu;
+		// The search: the layer's complex the line meets first (turned back: or its flat thing, the nearest of all)
 		int which = -1;
 		float best = 1.0e30;
+		BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false);
 		vec2 where_best = vec2(0.0, 0.0);
-		if (phase == WALK_LAYER || phase == WALK_TURNED || (phase == WALK_CHAIN && going)) {
-			bool room = phase == WALK_TURNED;
-			int lo = room ? 0 : first;
-			int hi = room ? count - 1 : last;
-			for (int i = 0; i < MAX_BODIES; i++) {
-				int k = lo + i;
-				if (k > hi) {
-					break;
-				}
-				if (within_of(k) >= 0 || hidden(k)) {
+		for (int i = 0; i < MAX_BODIES; i++) {
+			int k = first + i;
+			if (k > hi) {
+				break;
+			}
+			if (in_complex(k) || hidden(k)) {
+				continue; // (a complex is met by its first)
+			}
+			bool bends = trace_bends(k);
+			float zk = body_z(k);
+			if (back) {
+				if (in_panel(k)) {
 					continue;
 				}
-				bool bends = trace_bends(k);
-				float zk = body_z(k);
-				if (room) {
-					if (k == left_k || in_panel(k) || !may_meet(origin, k)) {
-						continue;
+				if (!bends) {
+					vec3 box = box_meet(k, lp, lu, zk, false);
+					if (box.x > 1.0e-3 && box.x < best && layer_at(k, vec2(box.y, box.z), 1.0e-3, 1.0e-3).cover > 0.5) {
+						best = box.x;
+						which = k;
+						where_best = vec2(box.y, box.z);
 					}
-					if (!bends) {
-						vec3 box = box_meet(k, lp, lu, zk, false);
-						if (box.x > 1.0e-3 && box.x < best && layer_at(k, vec2(box.y, box.z), 1.0e-3, 1.0e-3).cover > 0.5) {
-							best = box.x;
-							which = k;
-							where_best = vec2(box.y, box.z);
-						}
-						continue;
-					}
-					// (glassware by its box; a body made to no standard boxed loosely round it, Stage 78)
-					if (shape_vec(k * SHAPE_BLOCK).y > 0.5 ? !group_ahead(k, lp, lu) : !(box_meet(k, lp, lu, zk, true).x >= 0.0)) {
-						continue;
-					}
-				} else if (!bends || (through_hand && in_panel(k)) || (phase == WALK_CHAIN && (k == at || !may_meet(at, k))) || !reaches_group(k, lp, lu)) {
 					continue;
 				}
-				float row = abs(lu.z) > 1.0e-6 ? lp.y + (zk - lp.z) * lu.y / lu.z : lp.y;
+				// (glassware by its box; a body made to no standard boxed loosely round it, Stage 78)
+				if (shape_vec(k * SHAPE_BLOCK).y > 0.5 ? !group_ahead(k, lp, lu) : !(box_meet(k, lp, lu, zk, true).x >= 0.0)) {
+					continue;
+				}
+			} else if (!bends || (through_hand && in_panel(k)) || !reaches_group(k, lp, lu)) {
+				continue;
+			}
+			float row = abs(lu.z) > 1.0e-6 ? lp.y + (zk - lp.z) * lu.y / lu.z : lp.y;
 #ifdef OPTICS_WORK_HOOK
-				OPTICS_WORK_HOOK(0);
+			OPTICS_WORK_HOOK(0);
 #endif
-				BodyMet e = trace_body(k, trace_core(k, row), nm, zk, lp, lu, false);
-				if (e.met && (phase == WALK_LAYER || e.entry > 1.0e-3) && e.entry < best) {
-					best = e.entry;
-					which = k;
-					met = e; // (the chain's own group was recorded before it searched)
-					if (room) {
-						vec3 in_at = ray_point(lp, lu, e.entry);
-						where_best = vec2(in_at.x, in_at.y);
-					}
+			BodyMet e = trace_body(k, trace_core(k, row), nm, zk, lp, lu, false);
+			if (e.met && (!back || e.entry > 1.0e-3) && e.entry < best) {
+				best = e.entry;
+				which = k;
+				met = e;
+				if (back) {
+					vec3 in_at = ray_point(lp, lu, e.entry);
+					where_best = vec2(in_at.x, in_at.y);
 				}
 			}
 		}
-		int flat_hi = -1;
-		int flat_lo = 0;
-		if (phase == WALK_LAYER) {
-			// the layer's first group; the flat things over it (over all, where it meets none)
-			hit = which;
-			at = which;
-			link = 0;
-			cp = ap;
-			cu = au;
-			if (hit >= 0) {
-				r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y));
-			}
-			phase = WALK_OVER;
-			flat_hi = last;
-			flat_lo = hit >= 0 ? hit + 1 : first;
-		} else if (phase == WALK_CHAIN) {
-			if (which >= 0) {
-				at = which;
-				continue;
-			}
-			// the chain's end: the flat things under its first group
-			phase = WALK_UNDER;
-			flat_hi = hit - 1;
-			flat_lo = first;
-		} else if (phase == WALK_TURNED) {
+		if (back) {
+			// the nearest thing of this layer in front, met; then the next layer in front
+			next_up = hi + 1;
 			if (which < 0) {
-				break;
+				continue;
 			}
 			bool bends = trace_bends(which);
 			if (bends) {
@@ -3546,6 +3401,10 @@ RayMet ray_met(vec2 p, float nm) {
 						r.count = r.count + 1;
 					}
 				}
+				lp = met.at;
+				lu = met.toward;
+				// it ended in it, or it heads away again (the layers behind were all walked): the room
+				done = !met.left || met.solid || lu.z > 0.05;
 			} else {
 				h = route_mix(h, uint(which * 8 + 6));
 				h = route_mix(h, 3u);
@@ -3553,263 +3412,69 @@ RayMet ray_met(vec2 p, float nm) {
 					r = met_put(r, r.count, vec4(float(which), 0.0, 1.0, 0.0), where_best, 0.0);
 					r.count = r.count + 1;
 				}
-			}
-			// (a body of the layer of the group that turned it back, which is no mirror: its pixels do not follow what lies in it)
-			ray_chained = ray_chained || (origin >= 0 && !mirror_group(origin) && scene_vec(HEADER_VECS + which * BODY_VECS + 5).y == first_layer && scene_vec(HEADER_VECS + origin * BODY_VECS + 5).y == first_layer && which != origin && !touching(origin, which));
-			left_k = which;
-			turn = turn + 1;
-			if (bends) {
-				lp = met.at;
-				lu = met.toward;
-				if (!met.left || met.solid) {
-					break; // it ended in it
-				}
-			} else {
 				lp = ray_point(lp, lu, best + 1.0e-3); // (on through what the picture lets pass)
-			}
-			if (turn >= 4) {
-				break;
 			}
 			continue;
 		}
-		// the layer's flat things from flat_hi down to flat_lo: each where the line as it arrived crosses its own plane
+		// heading away: the layer's things from the eye in, the complex met in its place among them
+		int hit = which;
+		if (hit >= 0) {
+			r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y));
+		}
 		for (int i = 0; i < MAX_BODIES; i++) {
-			int k = flat_hi - i;
-			if (k < flat_lo) {
+			int k = last - i;
+			if (k < first) {
 				break;
 			}
 			float zk = z + depth_of(k);
 			vec2 at_k = vec2(ap.x + (zk - ap.z) * au.x / au.z, ap.y + (zk - ap.z) * au.y / au.z);
-			vec4 rect = scene_vec(HEADER_VECS + k * BODY_VECS);
-			if (trace_bends(k) || hidden(k) || (through_hand && in_panel(k)) || !(at_k.x >= rect.x - 1.0 && at_k.x <= rect.x + rect.z + 1.0 && at_k.y >= rect.y - 1.0 && at_k.y <= rect.y + rect.w + 1.0)) {
-				continue;
-			}
-			Layer l = layer_at(k, at_k, 1.0e-3, 1.0e-3);
-			if (!(l.cover > 0.5)) {
-				continue; // a thing the ray passes beside
-			}
-			through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
-			// a grating: the ray goes on in its way's order, turned across the ruling; an order whose sine would
-			// pass 1 does not leave the grating
-			bool grating = scene_vec(HEADER_VECS + k * BODY_VECS + 1).x > 5.5;
-			bool ended = false;
-			if (grating) {
-				r.ways = GRATING_WAYS;
-				float across = lu.x + float(way_order(ray_way)) * nm / max(scene_vec(HEADER_VECS + k * BODY_VECS + 2).x, 1.0);
-				float sine2 = across * across + lu.y * lu.y;
-				lp = vec3(at_k.x, at_k.y, zk);
-				ended = sine2 >= 0.9975; // (as a ray that leaves a vessel nearly sideways does not reach the wall)
-				if (!ended) {
-					lu = vec3(across, lu.y, sqrt(1.0 - sine2));
-				}
-			}
-			h = route_mix(h, uint(k * 8 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
-			h = route_mix(h, grating ? uint(ray_way) + (ended ? 64u : 32u) : 0u);
-			h = route_mix(h, uint(0));
-			if (r.count < 4) {
-				// (2: a grating, which passes a share as a body that bends does, and holds no liquid)
-				r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : 0.0, grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0);
-				r.count = r.count + 1;
-			}
-			if (ended) {
-				lands = false;
-				cut_off = true;
-				r.x = 100000.0;
-				r.y = lp.y;
-				break;
-			}
-		}
-		if (phase == WALK_OVER && hit >= 0 && lands) {
-			phase = WALK_CHAIN; // (the group's own record, the next step)
-		} else {
-			last = first - 1;
-			phase = WALK_LAYER;
-		}
-	}
-	float side = scene_vec(3).z;
-	if (side > 0.0 && !cut_off) {
-		// in a room: to whichever face it comes to; the wall where it reaches it, else far off to one side
-		vec3 comes = room_exit(lp, lu, wall, side, scene_vec(3).w);
-		vec3 face = faces_ruled() ? room_face(lp, lu, wall, side) : vec3(-1.0, 0.0, 0.0);
-		if (comes.x < 0.5) {
-			r.x = comes.y;
-			r.y = comes.z;
-		} else if (face.x >= 0.0) {
-			// (Stage 78) a face, ruled, its edge cells with it: where on it
-			r.x = FACE_X + face.x * FACE_STRIDE + face.y;
-			r.y = FACE_Y + face.z;
-			h = route_mix(h, uint(face.x) + 50u);
-		} else {
-			r.x = comes.x > 1.5 ? -100000.0 : 100000.0;
-			r.y = lp.y;
-			h = route_mix(h, uint(comes.x) + 40u);
-		}
-	} else if (lands) {
-		r.x = lp.x + (wall - lp.z) * lu.x / lu.z;
-		r.y = lp.y + (wall - lp.z) * lu.y / lu.z;
-	}
-	r.route = h;
-	return r;
-}
-
-#else
-RayMet ray_met(vec2 p, float nm) {
-#ifdef OPTICS_RAY_HOOK
-	OPTICS_RAY_HOOK();
-#endif
-	RayMet r;
-	r.count = 0;
-	r.s0 = vec4(-1.0, 0.0, 1.0, 0.0);
-	r.s1 = r.s0;
-	r.s2 = r.s0;
-	r.s3 = r.s0;
-	r.w01 = vec4(0.0);
-	r.w23 = vec4(0.0);
-	r.absorb = vec4(0.0);
-	r.t0 = 0u;
-	r.t1 = 0u;
-	r.ways = 1;
-	r.span = vec2(1.0e30, -1.0e30);
-	int bent_count = 0;
-	int count = int(scene_vec(0).x);
-	float wall = scene_vec(2).x;
-	float gap = scene_vec(3).x;
-	vec3 lp = vec3(p.x, p.y, -(scene_vec(3).y + 1.0) * gap - 400.0);
-	vec3 lu = vec3(0.0, 0.0, 1.0);
-	uint h = 2166136261u;
-	bool lands = true;
-	bool cut_off = false; // an order that does not leave a grating: it goes nowhere
-	int last = count - 1;
-	r.x = p.x;
-	r.y = p.y;
-	// (Stage 61) whether the ray is seen through something in hand (its pixel within that thing's outline, or the ray
-	// met it): from there on the panels are not in its way (it sees the room's wall, wherever it goes, as over the
-	// bench)
-	bool through_hand = hand_over(p);
-	// (Stage 78) whether the ray left a body turned back toward the eye or sideways, and which
-	bool turned_back = false;
-	int left_k = -1;
-	float first_layer = -1.0; // (Stage 114: the layer of the first group it met: the pixel's own)
-	for (int guard = 0; guard < 16; guard++) {
-		if (last < 0 || !lands) {
-			break;
-		}
-		float layer = scene_vec(HEADER_VECS + last * BODY_VECS + 5).y;
-		float z = -layer * gap;
-		int first = last;
-		for (int i = 0; i < MAX_BODIES; i++) {
-			if (first > 0 && scene_vec(HEADER_VECS + (first - 1) * BODY_VECS + 5).y == layer) {
-				first = first - 1;
-			} else {
-				break;
-			}
-		}
-		// what crosses the layer's planes reads where the line as it arrives crosses them (a flat thing, a grating)
-		vec3 ap = lp;
-		vec3 au = lu;
-		// the layer's group that bends which the line meets first (Stage 83: a group by the body that stands in none)
-		int hit = -1;
-		BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false);
-		met.entry = 1.0e30;
-		for (int k = first; k <= last; k++) {
-			if (trace_bends(k) && within_of(k) < 0 && !hidden(k) && !(through_hand && in_panel(k)) && reaches_group(k, lp, lu)) {
-				float zk = body_z(k);
-				float row = lp.y + (zk - lp.z) * lu.y / lu.z;
-				int core = trace_core(k, row);
-#ifdef OPTICS_WORK_HOOK
-				OPTICS_WORK_HOOK(0);
-#endif
-				BodyMet e = trace_body(k, core, nm, zk, lp, lu, false);
-				if (e.met && e.entry < met.entry) {
-					met = e;
-					hit = k;
-				}
-			}
-		}
-		bool gone = false;
-		for (int k = last; k >= first; k--) {
-			if (gone) {
-				break;
-			}
-			bool bent = k == hit;
-			float zk = z + depth_of(k);
-			vec2 at_k = vec2(ap.x + (zk - ap.z) * au.x / au.z, ap.y + (zk - ap.z) * au.y / au.z);
-			if (bent) {
-				// it, and (Stage 83) the nearest group of the layer it reaches from where it leaves it, and on, while the ray
-				// heads away from the eye within its four bodies
-				int at = k;
-				vec3 cp = ap; // (the line each one's plane is crossed by: the arriving one, then where the last left it)
-				vec3 cu = au;
-				for (int link = 0; link < 4; link++) {
-					if (at < 0) {
+			if (k == hit) {
+				bool gone = !met.left || met.toward.z <= 0.05;
+				for (int j = 0; j < 4; j++) {
+					if (j >= met_count(met)) {
 						break;
 					}
-					r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y));
-					gone = !met.left || met.toward.z <= 0.05;
-					for (int j = 0; j < 4; j++) {
-						if (j >= met_count(met)) {
-							break;
-						}
-						int b = met_body(met, j, at);
-						float zb = body_z(b);
-						vec2 wb = vec2(cp.x + (zb - cp.z) * cu.x / cu.z, cp.y + (zb - cp.z) * cu.y / cu.z);
-						Layer l = layer_at(b, wb, 1.0e-3, 1.0e-3);
-						bool solid = met_solid(met, b);
-						if (lies_in(b)) {
-							// what lies in it is traced (Stage 30): its sediment is where a ray ends, not a heap drawn over it
-							l.solid = solid ? 1.0 : 0.0;
-							l.depth_cm = 1.0;
-						}
-						through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
-						float rowb = cp.y + (zb - cp.z) * cu.y / cu.z;
-						h = route_mix(h, uint(b * 8 + 1 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
-						h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u));
-						h = route_mix(h, uint(trace_core(b, rowb)));
-						if (r.count < 4) {
-							// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
-							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j));
-							r.count = r.count + 1;
-						}
-						if (bent_count == 0) {
-							r.t0 = met_route(met, j);
-						} else if (bent_count == 1) {
-							r.t1 = met_route(met, j);
-						}
-						bent_count = bent_count + 1;
+					int b = met_body(met, j, hit);
+					float zb = body_z(b);
+					vec2 wb = vec2(ap.x + (zb - ap.z) * au.x / au.z, ap.y + (zb - ap.z) * au.y / au.z);
+					Layer l = layer_at(b, wb, 1.0e-3, 1.0e-3);
+					bool solid = met_solid(met, b);
+					if (lies_in(b)) {
+						// what lies in it is traced (Stage 30): its sediment is where a ray ends, not a heap drawn over it
+						l.solid = solid ? 1.0 : 0.0;
+						l.depth_cm = 1.0;
 					}
-					// (Stage 114: a group the chain found, on the pixel's own layer, apart from the layer's first)
-					ray_chained = ray_chained || (link > 0 && layer == first_layer && !touching(k, at));
-					first_layer = first_layer < 0.0 ? layer : first_layer;
-					lp = met.at;
-					lu = met.toward;
-					if (gone) {
-						lands = false;
-						r.x = 100000.0; // (one place for every ray that never reaches the wall: it shows the room in front)
-						r.y = lp.y;
-						turned_back = met.left && !met.solid;
-						left_k = at;
-						break;
-					}
-					// the nearest group of the layer it reaches from here, but the one it left
-					int next = -1;
-					BodyMet next_met = met;
-					next_met.entry = 1.0e30;
+					through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
+					float rowb = ap.y + (zb - ap.z) * au.y / au.z;
+					h = route_mix(h, uint(b * 8 + 1 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
+					h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u));
+					h = route_mix(h, uint(trace_core(b, rowb)));
 					if (r.count < 4) {
-						for (int c = first; c <= last; c++) {
-							if (c != at && trace_bends(c) && within_of(c) < 0 && reaches_group(c, lp, lu) && !hidden(c) && !(through_hand && in_panel(c)) && may_meet(at, c)) {
-								float zc = body_z(c);
-								BodyMet e = trace_body(c, trace_core(c, lp.y + (zc - lp.z) * lu.y / lu.z), nm, zc, lp, lu, false);
-								if (e.met && e.entry > 1.0e-3 && e.entry < next_met.entry) {
-									next_met = e;
-									next = c;
-								}
-							}
-						}
+						// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
+						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j));
+						r.count = r.count + 1;
 					}
-					cp = lp;
-					cu = lu;
-					at = next;
-					met = next_met;
+					if (bent_count == 0) {
+						r.t0 = met_route(met, j);
+					} else if (bent_count == 1) {
+						r.t1 = met_route(met, j);
+					}
+					bent_count = bent_count + 1;
+				}
+				lp = met.at;
+				lu = met.toward;
+				if (gone) {
+					lands = false;
+					r.x = 100000.0; // (one place for every ray that never reaches the wall: it shows the room in front)
+					r.y = lp.y;
+					// turned back toward the eye or sideways (by a mirror, a rim): on to the layers in front
+					back = met.left && !met.solid;
+					done = !back;
+					next_up = hi + 1;
+					// (Stage 114) where there are layers in front (something in hand), what it may meet there its pixels do not
+					// follow, whether it meets it now or not (a mirror's follow every body)
+					// (its pixels follow the layers in front too: optics_compose's signature)
+					break;
 				}
 				continue;
 			}
@@ -3847,6 +3512,7 @@ RayMet ray_met(vec2 p, float nm) {
 			if (ended) {
 				lands = false;
 				cut_off = true;
+				done = true;
 				r.x = 100000.0;
 				r.y = lp.y;
 				break;
@@ -3854,92 +3520,6 @@ RayMet ray_met(vec2 p, float nm) {
 		}
 		last = first - 1;
 	}
-	if (turned_back && !cut_off) {
-		int origin = left_k; // (the group that turned it back: what may be met is what its pixels follow)
-		// (Stage 78) A ray turned back toward the eye or sideways (by a mirror, a rim) meets what is in its way in the
-		// room's three dimensions: the nearest of every group (Stage 83), a vessel by its own surfaces, a flat thing as a
-		// box as deep as it is wide that shows its picture on every side; four at most, then the room's faces.
-		for (int turn = 0; turn < 4; turn++) {
-			float best = 1.0e30;
-			int which = -1;
-			BodyMet e_best = trace_body(-1, 0, nm, 0.0, lp, lu, false);
-			vec2 where_best = vec2(0.0, 0.0);
-			for (int k = 0; k < MAX_BODIES; k++) {
-				if (k >= count) {
-					break;
-				}
-				if (k == left_k || within_of(k) >= 0 || hidden(k) || in_panel(k) || !may_meet(origin, k)) {
-					continue;
-				}
-				float zk = body_z(k);
-				if (trace_bends(k)) {
-					// (glassware by its box; a body made to no standard boxed loosely round it, Stage 78)
-					if (shape_vec(k * SHAPE_BLOCK).y > 0.5 ? !group_ahead(k, lp, lu) : !(box_meet(k, lp, lu, zk, true).x >= 0.0)) {
-						continue;
-					}
-					float row = abs(lu.z) > 1.0e-6 ? lp.y + (zk - lp.z) * lu.y / lu.z : lp.y;
-					BodyMet e = trace_body(k, trace_core(k, row), nm, zk, lp, lu, false);
-					float entry = e.entry;
-					if (e.met && entry > 1.0e-3 && entry < best) {
-						best = entry;
-						which = k;
-						e_best = e;
-						vec3 in_at = ray_point(lp, lu, entry);
-						where_best = vec2(in_at.x, in_at.y);
-					}
-					continue;
-				}
-				vec3 hit = box_meet(k, lp, lu, zk, false);
-				if (!(hit.x > 1.0e-3) || !(hit.x < best)) {
-					continue;
-				}
-				if (layer_at(k, vec2(hit.y, hit.z), 1.0e-3, 1.0e-3).cover > 0.5) {
-					best = hit.x;
-					which = k;
-					where_best = vec2(hit.y, hit.z);
-				}
-			}
-			if (which < 0) {
-				break;
-			}
-			bool bends = trace_bends(which);
-			if (bends) {
-				for (int j = 0; j < 4; j++) {
-					if (j >= met_count(e_best)) {
-						break;
-					}
-					int b = met_body(e_best, j, which);
-					bool solid = met_solid(e_best, b);
-					h = route_mix(h, uint(b * 8 + 6));
-					h = route_mix(h, met_route(e_best, j));
-					if (r.count < 4) {
-						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(e_best, j), solid ? 2.0 * met_chord(e_best, j) : met_chord(e_best, j)), where_best, met_absorbed(e_best, j));
-						r.count = r.count + 1;
-					}
-				}
-			} else {
-				h = route_mix(h, uint(which * 8 + 6));
-				h = route_mix(h, 3u);
-				if (r.count < 4) {
-					r = met_put(r, r.count, vec4(float(which), 0.0, 1.0, 0.0), where_best, 0.0);
-					r.count = r.count + 1;
-				}
-			}
-			// (Stage 114: a body of the layer of the group that turned it back, which is no mirror: its pixels do not follow
-			// what lies in it)
-			ray_chained = ray_chained || (origin >= 0 && !mirror_group(origin) && scene_vec(HEADER_VECS + which * BODY_VECS + 5).y == first_layer && scene_vec(HEADER_VECS + origin * BODY_VECS + 5).y == first_layer && which != origin && !touching(origin, which));
-			left_k = which;
-			if (bends) {
-				lp = e_best.at;
-				lu = e_best.toward;
-				if (!e_best.left || e_best.solid) {
-					break; // it ended in it
-				}
-			} else {
-				lp = ray_point(lp, lu, best + 1.0e-3); // (on through what the picture lets pass)
-			}
-		}
-	}
 	float side = scene_vec(3).z;
 	if (side > 0.0 && !cut_off) {
 		// in a room: to whichever face it comes to; the wall where it reaches it, else far off to one side
@@ -3965,8 +3545,6 @@ RayMet ray_met(vec2 p, float nm) {
 	r.route = h;
 	return r;
 }
-
-#endif
 
 // ---- a pixel's rays (GAME_SPEC §12.3, Stage 29)
 //
