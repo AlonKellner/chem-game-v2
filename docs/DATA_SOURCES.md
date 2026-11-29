@@ -1990,3 +1990,24 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
 - **Long wave**: emissivity 1 − R at 10 µm from each metal's long-wave n + k: copper 0.0082 (Ordal et al. 1985), silver
   0.0082 (Yang et al. 2015), iron 0.0335 (Ordal et al. 1988), magnesium 0.0376 (Hagemann et al. 1975), zinc 0.0242
   (Motulevich and Shubin 1969): polished metal.
+
+## Side by side (Stage 112)
+
+A vessel's liquid as a left and a right column, and what crosses between them (`docs/TDD_112_SIDES.md`; GAME_SPEC §6,
+Side by side). Read 2026-11-28. Gates (`native/tests/test_sides.cpp`): `measured: copper sulfate beside water runs under
+it as a lock exchange's current...`, `measured: a porous divider holds two solutions side by side...`.
+
+| Quantity | Value | Source | Use | Confidence |
+|---|---|---|---|---|
+| A Boussinesq lock exchange's flow at the lock | each layer half the depth, the lower at u_c ≈ 0.4746 √(g′H) (velocities scaled by √(g′H), §2: "h = h̃/H and u = ũ/√g′H"); §3: "There is a unique crossing point at h_c = 0.5, where u+(h_c) = u−(h_c) = u_c ≈ 0.4746. These are values for a 'zone of constant state'" | Rotunno, Klemp, Bryan and Muraki 2011, *J. Fluid Mech.* 675, 1–26 (doi 10.1017/jfm.2010.648), read from the authors' PDF | the exchange by height's coefficient c = 0.4746 · 3 / √2 (`LOCK_FRONT`, `src/strata.cpp`): two even halves carry 0.4746 √(g′H) · H/2 a metre of the partition, as at the source's lock | high for the theory (the two-layer shallow-water solution with Benjamin's dissipative front conditions, KRS's numerical solution in the Boussinesq limit); their Navier–Stokes runs at r = 1, Re = 10⁴ bear out the dissipative solution (the left front's middle density contour near the predicted h_L = 0.6527) rather than the dissipation-free front Shin, Dalziel and Linden 2004 argue for (front at half the depth, 0.5 √(g′H)): the two differ by 5 % |
+
+| A porous divider's formation factor (a solution's conductivity over its own saturated with it; D_eff = D / F by Nernst and Einstein for ions in a matrix that does not conduct) | F = 3.4 ± 0.2 at porosity 0.40 (§4.4: "the value measured by [Bolève et al. 2007] (3.4±0.2) for glass beads"; §4.2: "The measured porosity of the packs was reported to be ϕ = 0.40 irrespective of the size of the glass beads", beads of 56 to 3000 µm) | Bolève, Crespy, Revil, Janod and Mattiuzzo 2007, *J. Geophys. Res.* 112, B08204, as Thanh, Jougnot, Do and Nghia 2019, *Geophys. J. Int.* 219, 866–876 (arXiv 1908.10601) give it | `data/walls.json`'s `divider`: what is dissolved crosses the slab at D / F, in series with the liquid on either side; its conductivity Zehner and Schlünder's bed (Stage 53) of glass spheres (C = 1.25) at that porosity in water | medium: a secondary source's reading of the measurement, and a bead pack's (loose, F independent of bead size) taken for a sintered frit's (sintering narrows the necks: a frit's F would be higher) |
+
+Not measured, the model's (design): a divider's slab is 3 mm thick (a sintered glass disc's). A split at a share of a round cross-section is a chord whose offset is the disc
+segment's (closed form, `split_offset`, gated against acos(−u) + u √(1 − u²) = π share); the distance between the two
+sides' middles is half the cross-section over the partition's length (a half-disc's centroids are 8r/3π = 0.85 r
+apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN`); the top's surface film is at most
+2.5e-4 m thick and a tenth of the liquid (`FILM`, `FILM_SHARE`: the column's thinnest layer, Stage 47); no move across
+takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
+scaling, its coefficient taken as 1).
+

@@ -187,6 +187,8 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "submitted", c.submitted);
 		} else if (key == "stirred") {
 			ok = flag(v, "stirred", c.stirred);
+		} else if (key == "divided") {
+			ok = flag(v, "divided", c.divided);
 		} else if (key == "burst") {
 			ok = flag(v, "burst", c.burst);
 		} else if (key == "conserved") {

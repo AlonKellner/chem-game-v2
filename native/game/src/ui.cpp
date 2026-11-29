@@ -3236,6 +3236,17 @@ struct Ui::Impl {
 		return true;
 	}
 
+	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
+	bool divider_rect(int index, Rect &r) const {
+		const ItemView &v = view.items[static_cast<size_t>(index)];
+		Rect stir;
+		if (!stir_rect(index, stir) || v.glassware.empty() || v.syringe || v.sealed) {
+			return false;
+		}
+		r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
+		return true;
+	}
+
 	// a balance's tare (Stage 50), while it is selected on the bench or under a vessel
 	bool tare_rect(int index, Rect &r) const {
 		const ItemView &v = view.items[static_cast<size_t>(index)];
@@ -4078,6 +4089,13 @@ struct Ui::Impl {
 					return;
 				}
 				act({ { "do", "probe" }, { "viewer", id(i) } });
+				return;
+			}
+			if (divider_rect(i, r) && r.has(x, y)) {
+				if (!allowed_click("divider:" + id(i))) {
+					return;
+				}
+				act({ { "do", "divider" }, { "vessel", id(i) }, { "on", !(view.items[static_cast<size_t>(i)].divider_mm > 0.0) } });
 				return;
 			}
 			if (stir_rect(i, r) && r.has(x, y)) {
@@ -7640,6 +7658,9 @@ struct Ui::Impl {
 				if (screw_rect(showing, screw)) {
 					button(screw, v.screwed ? "cap on" : "cap off", v.screwed, 15);
 				}
+				if (Rect divider; divider_rect(showing, divider)) { // (Stage 112)
+					button(divider, v.divider_mm > 0.0 ? "lift divider" : "divider", v.divider_mm > 0.0, 15);
+				}
 				y += 42;
 			} else if (screw_rect(showing, control)) {
 				button(control, v.screwed ? "cap on" : "cap off", v.screwed, 15);
@@ -9189,6 +9210,11 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 			}
 		}
 		return false;
+	}
+	if (after("divider:", rest)) {
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.divider_rect(i, r) && centre(r);
 	}
 	if (after("stir:", rest)) {
 		const int i = index_of(rest);

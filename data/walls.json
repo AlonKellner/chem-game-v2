@@ -17,6 +17,12 @@
 		{"kelvin": 800, "rho": 0.4411, "cp": 1099, "nu": 8.472e-5, "k": 0.0572, "alpha": 11.8e-5, "pr": 0.717},
 		{"kelvin": 1000, "rho": 0.3529, "cp": 1141, "nu": 12.27e-5, "k": 0.0677, "alpha": 16.8e-5, "pr": 0.730}
 	],
+	"divider_note": "A porous divider between a split vessel's sides (GAME_SPEC §6, Side by side, Stage 112; docs/DATA_SOURCES.md): a slab of sintered glass beads, its porosity and its formation factor (a solution's conductivity over its own saturated with it: D_eff = D / F) Bolève, Crespy, Revil, Janod and Mattiuzzo 2007's for glass-bead packs, as Thanh, Jougnot, Do and Nghia 2019 (Geophys. J. Int. 219, 866) give them; its thickness the apparatus's.",
+	"divider": {
+		"thickness_mm": 3.0,
+		"porosity": 0.40,
+		"formation_factor": 3.4
+	},
 	"emittance_note": "A wall's total hemispherical emittance, by its species, at its temperature (Stage 53: each ring radiates to the room at its own). Lienhard and Lienhard, A Heat Transfer Textbook, 6th ed. v6.00 (2024), Table 10.1, p. 546: glass, smooth, 0.94 at 40 C; Pyrex 0.94 to 0.74 over 260 to 540 C (read as linear between its ends).",
 	"emittance": {
 		"glass": [
