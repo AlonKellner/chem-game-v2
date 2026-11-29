@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.95.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.96.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2324,6 +2324,61 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; and by `O29`, a closed form.
 
+**Bent cylinders** (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"; *(PLANNED, Stage
+96)* until its phases close). Until Stage 96 the one shape that bends light is a vessel turned about its own upright
+axis: every patch a quadric or a ring of a torus about that axis, one frame a body (a turn about the eye's axis),
+what lies in it one surface across one "up". A tube (§6, Tubes) is none of that: it runs along a path in space, and
+what it holds lies along it.
+- **A patch may have a frame of its own.** A shape holds **pieces**: each a frame (a turn in space and a place,
+  no scale: `p' = R (p - o)`, from the shape's frame into the piece's) and the patches read in it. In its own frame a
+  patch is what it was: a quadric with no cross terms, or a ring of a torus about the frame's y. A ray is taken into
+  a piece's frame, met there, and the normal brought back by the same turn; lengths along the ray are the same in
+  every frame, so the nearest meeting of all the pieces' is the nearest. A shape with no pieces is read as before,
+  to the bit.
+- **A turn's sweep.** A torus's ring may be bounded about its own axis as well: from its frame's x toward its z by
+  an angle under a half turn (until now only by a box: quarters).
+- **A tube's shape is made from its path** (`chem/path.hpp`: straight runs joined by arcs at the vertices'
+  fillets), its bore and its wall. A straight run is one piece, its y along the run: an outer cylinder (glass
+  within, what is around it without) and an inner one (the core within), between the run's ends. An arc is one
+  piece, its y the arc's axis and its origin the arc's centre: an outer and an inner ring of a torus over the arc's
+  sweep. Where a piece ends the next begins, on the same circle with the same tangent: no surface lies between
+  them, glass goes on as glass and the core as the core. At each end of the tube the glass ends in a flat ring and
+  the core in a disc across the bore (its mouth). The volume within the inner surface is the bore's section times
+  the path's length exactly (Pappus, for the arcs): the volume the core gives the tube (§6).
+- **What lies in a tube lies along it**: its **slugs** (§6), each from a length along the path to the next, each a
+  liquid or not (a gas, a void). Between two slugs the bore is crossed by a flat interface: in a run a plane across
+  it, in an arc a half-plane through the arc's axis. A ray meets an interface as it meets a liquid's surface in a
+  vessel (it is what lies in the body, not its shape: when a front moves, the shape stands). Where a ray is in the
+  core, it is in the slug that holds that place, read from the piece it is in (in a run the place along its y, in
+  an arc the angle about its axis).
+- **Each slug has its own medium**: its own index, extinction and absorption (water against air, and mercury, a
+  mirror, against either), so an interface bends and turns back light by the two slugs' indices, the wall by the
+  glass's and the slug's that touches it there, and what a ray goes through is taken by the slug it is in. The
+  pass keeps one chord of a tube for a ray, the slug's that holds most of it (a ray within a bore's length of an
+  interface: §20); the truth each slug's own. A slug's temperature is read where the ray is along the path, not by
+  the screen's row. A droplet that rides in a gas and a bubble in a liquid (§6: less than half a bore's length) are
+  not drawn.
+- **Found by where it is.** A tube's box is its path's in three dimensions (not its rectangle's size taken as a
+  depth: a run into the depth is small on the screen and long behind it); each piece has a ball around it, and a ray
+  that misses the ball is not taken into the piece. On the screen a tube is over a pixel where the pixel lies
+  within the outer radius of a piece's centre-line as seen (a band about each run and each arc): the passes that
+  trace run over the pieces' own rectangles, and the grid of the room's squares lists a tube only in the squares its
+  pieces reach, so a tube bent round a corner of the bench does not make the whole of its rectangle its own.
+- **A depth along the path.** A path's depth (away from the eye) is each piece's own, about the body's depth
+  (Stage 83): a tube steps toward the eye over another and back (Stage 97's bridges), and the two are seen through
+  each other as any two bodies at different depths.
+- **A pixel's history** (`O12`): a tube's shape tag takes its path, bore and wall, never its slugs; its content tag
+  its interfaces and which slugs are liquid. Where an interface has moved, the rows that stand again are those of
+  the stretch of the path between where it was and where it is, the tube's width about it: a front rising in an
+  upright run reads again only the rows it has passed.
+- **Limits.** A shape from a path holds 64 pieces at most (the pass's loop), a tube 16 slugs (§6: its row of
+  cells). A longer path is two tubes joined (Stage 97: a real bench's way). One bore and one wall a tube; glass
+  only.
+- Held by `O30` (closed forms: a piece's frame, a tube seen across, a turn, an interface) and `O31` (a path's shape
+  is closed) in the truth's tracer and the pass's; by `O9`, `O15` and `O16` on a straight tube, a quarter turn, an S
+  in depth and a tube half full with its front moving; and the pass's cost on a bench of ten tubes
+  (`make pass-cost`).
+
 ### 12.4 The long-wave range (Stage 46)
 
 What a thermal camera sees (Stage 47): the long-wave infrared, **8–14 µm**, an LWIR microbolometer's band.
@@ -3945,6 +4000,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O27 | (Reserved for the stage of clear surfaces' branches, after Stage 78; built on branch `reflection-branches-wip`.) A reflection is a branch, fairly drawn: a pass ray with a given branch seed takes, at each surface, the branch the truth's Fresnel weights choose for the same uniform (the same events, reflected or through, in the same order); and over 4,096 seeds the share of rays turned back at a surface is its `R` within four binomial standard errors. It fires on a roulette that compares against `T` instead of `R`, and on a seed that changes from frame to frame inside a kept beam | exact (branches); 4 σ (shares) | — |
 | O28 | A mirror shows its image (Stage 78): a level surface of liquid mercury seen aslant shows the room's ruled cells at their mirrored places, each cell's edge where the truth's reflected ray puts it to a pixel, at the reflectance of mercury's measured index. It fires on a reflection read in the unmirrored direction | 1 px; tolerance (float32) | 78 |
 | O29 | A ray goes through what stands in a body (Stage 83): straight along a diameter of a test tube of copper sulfate solution standing at the axis of a beaker of water, a ray passes the product of the eight surfaces' normal Fresnel transmittances by each pair of media there (air and glass, glass and water, water and glass, glass and solution, and back), each body its own four, and the tube's solution and the beaker's water each take their own chord, the inner diameter of each less what stands in it, in the pass's tracer and in the truth's. It fires on a body standing in another traced with air around it, and on a chord of the outer one's liquid counted inside the inner one | 1e-6 (pass), 1e-7 of a chord (a body's rectangle is the scene's in single precision) | 83 |
+| O30 | A bent cylinder's closed forms (Stage 96), in the truth's tracer and the pass's. (a) A piece's frame: a ray through a straight tube lying along any direction in space is the same ray, turned with it, through the tube upright: where it leaves, what it passes, its chords. (b) A tube seen across: a ray in the plane across a straight tube of water, a distance b from its axis, keeps `n r sin i = b` at each of its four circles (Bouguer), so it is turned through twice the sum of `asin(b / (n_out r)) - asin(b / (n_in r))` over the outer and the inner circle, and along a diameter it passes the four normal Fresnel transmittances and the water's absorption over the bore. (c) A turn: a ray in the plane of an arc through its centre meets the four surfaces of its crossing head on (the same product), and so does a ray along the arc's axis through the bore's middle; a ray past the arc's sweep meets nothing. (d) An interface: along a straight tube's axis from air into water a ray passes `1 - ((n - 1) / (n + 1))^2` there, and a ray aslant in the bore leaves the interface at Snell's angle. It fires on a normal left in the piece's frame, on a ring of a torus read about the shape's axis and not its own, and on an interface read with the wall's glass on one side | 1e-9 (truth), 1e-6 (pass) | 96 |
+| O31 | A path's shape is closed (Stage 96; `trace::tube`). Along any ray through a tube made from any path (random runs and fillets, in space), the medium left at each meeting is the medium entered at the one before, a ray that comes into the glass leaves it, and the inside's volume is the bore's section times the path's length (Pappus; by counting points to the sample's error). It fires on a piece turned a degree off its neighbour's tangent (a gap between them), and on an arc swept short | exact (the media), 3 sigma of the count (the volume) | 96 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid; the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

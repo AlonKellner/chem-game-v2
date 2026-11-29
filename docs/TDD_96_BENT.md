@@ -1,0 +1,155 @@
+# TDD 96: Bent cylinders (Stage 96)
+
+## The request
+
+The user (2026-11-28), with tubing as a vessel: "Rendering bent cylinders as tubes". Stage 96 of the plan approved
+that day (94 heights and heads, 95 a tube is a vessel, 83 a ray's next body, **96 bent cylinders**, 97 tubing on the
+bench): the renderer's second step. Stage 95 gave the core a tube (a path, a bore, slugs along it); Stage 83
+(chem-game-v2-a7, on main) gave a ray its next body, a body a depth, and groups. This stage makes both tracers draw
+a glass tube that follows a path in space and holds slugs along its length. Nothing on the bench makes one before
+Stage 97: the stage is the optics alone, shown by scenes of its own.
+
+**Order with Stage 114** (chem-game-v2-a7; the user agreed, by a7's report of 2026-11-29): Stage 83 raised the
+pass's cost on benches of many vessels (Le Chatelier's: 28.8 to 52.8 ms a frame), and 114 restructures the pass's
+walk (`ray_met`, `trace_body`, `trace_one` / `trace_group`, `BodyMet`) to mend it, with "ten tubes may be thirty
+bending bodies" as a design input. So this stage's work on the pass (`optics_pixel.glsl`) waits for 114 on main;
+the spec, the truth's tracer, the scene and the truth's pictures go ahead of it.
+
+## What is there (a survey, 2026-11-29, on main at 536aa94)
+
+Revolution about a body's upright axis is assumed far beyond the meeting of a ray and a patch:
+
+- **A patch** (`trace::Patch`, `optics_trace.hpp`; in the scene's buffer `SHAPE_PATCH` = 6 vec4s): a quadric with
+  no cross terms (`a.x x² + a.y y² + a.z z² + l·p + c`), or a ring of a torus about the frame's y
+  (`(rho − major)² + (y − cy)² − minor²`), bounded by a box, by `rho` about y, and for a torus by an arc in its
+  section. One frame a body: a turn about the eye's axis, a scale, offsets (`Frame`, `frame_place`, `frame_way`;
+  the truth's `Frame` and `trace::Member`). No turn in space: a cylinder along x, y or z of the frame can be
+  written, one along any other direction cannot; **an arc in the screen's plane (its axis the eye's) cannot be
+  drawn at all**.
+- **The pass's culls** are about y: a shape's `reach`, a ray's nearest approach to the axis (`rho_least`), a patch's
+  heights and `rho` (`hr`), the torus's spans in `rho`. The patch loops stop at 64 without saying so (the truth has
+  no limit: a longer shape would fail O9).
+- **What lies in a body** (`trace::Inside`; the head's lie[12..27]): one "up" in the frame's x and y, one liquid
+  level, one sediment level, a vortex's and a pile's cones about the axis. One index, extinction and absorption a
+  body (`SET.x`'s rows); a ray's chord of the core is one number a body, coloured by one row chosen by the screen's
+  row where the ray's line crosses the body's plane (`band_rows`, `liquid_at`), its temperature likewise
+  (`heat_of`).
+- **Finding a body**: its upright rectangle on the screen (`RECT`) gives the grid's squares, the rows other bodies
+  share with it (`may_meet`, signatures), the rectangle the tracing passes run over, the start of its trace
+  (`trace_body`'s `reach`) and its box's depth (`group_ahead`, `box_meet`: half its larger side).
+- **A pixel's history**: the shape tag (lie[28]) hashes the rectangle, the form, the index rows and the vessel; the
+  content tag (lie[30]) what lies in it; where content changed, a zone of screen rows (lie[32..33]); a kept beam
+  holds the first two bent bodies' pass and chord.
+- **The tests' way**: `check_O9` a ray at a time, `check_O15` over a grid that takes the shape as upright and
+  skips a shape without ends, `check_O16` settled pixels; scenes by hand in `test_next_body.cpp`.
+
+## The design (GAME_SPEC §12.3, "Bent cylinders")
+
+### Pieces: a patch in a frame of its own
+
+- `trace::Shape` gains `pieces`: each `{ R (a turn in space, three rows), o (its place), first, count (its patches),
+  sweep (a torus piece's angle about its own y, from x toward z; 0: none), centre, radius (a ball that holds it, in
+  the shape's frame) }`. A patch belongs to one piece or to none (the shape's own frame: every shape there is
+  today).
+- Meeting a piece: the ray's place and way into its frame once (`p' = R (p − o)`, `u' = R u`), each of its patches
+  as now, the sweep asked of a torus's meeting (`atan2(z, x)` in `[0, sweep]`), the normal back by `Rᵀ`. No scale:
+  the distance along the ray is the same in every frame.
+- The truth loops over every piece. The pass skips a piece whose ball the ray misses, and takes the shape's start
+  (`trace_body`'s `back`) from the shape's own ball, not from its rectangle.
+- In the buffer (a proposal, fixed when the pass is written): the patches' six vec4s as they are, a piece's index
+  in a patch's spare number (`media.w`: 0 none); a path's shape has no outline, and the eight vec4s of its outline's
+  bands hold its piece count and where its pieces lie, each four vec4s (R's rows with `o` in their fourth numbers;
+  `first, count, sweep, radius`... with the ball's centre). A shape with no pieces is laid out as before, to the
+  bit: no vessel's shape tag moves.
+
+### A tube's shape from its path (`trace::tube`, the truth's and the scene's one source)
+
+- Input: a `chem::Path` (metres; x across, y away from the eye, z up), a bore and a wall. The shape's frame is the
+  renderer's (cm; x across, y up, z away), its origin under the middle of the path's box on the screen (so
+  `frame_of` reads a tube as it reads a vessel: the axis at the rectangle's middle, the foot at its base).
+- A run: one piece, y along it from its start; an outer cylinder `x² + z² = r_o²` (`GLASS` within, 0 without), an
+  inner `x² + z² = r_i²` (`CORE` within, `GLASS` without), `y` in `[0, length]`.
+- An arc: one piece, origin at its centre, y its axis, x toward its start (so the path goes from x toward z); an
+  outer and an inner ring (`major` = the fillet's radius, `minor` = `r_o`, `r_i`; the whole section), the sweep the
+  arc's angle.
+- The two ends: a flat ring of glass (`rho` in `[r_i, r_o]`) and a disc across the bore (the mouth: the core
+  within, 0 without), in the end run's frame.
+- No surface between two pieces. O31 holds that they close.
+- At most 64 pieces (the pass's loop): refused by `trace::tube` with the count, for Stage 97 to lay a longer run as
+  two tubes joined.
+
+### What lies in it: slugs
+
+- `trace::Inside` gains `slugs`: each `{ to (cm along the path), liquid, index, absorb, extinction }` at the
+  wavelength traced, in order; and the shape's pieces give each piece's start along the path and its length.
+- The medium at a place in the core (`medium_at`): the piece the ray is in (the patch it crossed; in the core it
+  changes piece only where no surface is, so the place is asked again of the neighbours when the ray's place leaves
+  its piece's span) gives the length along the path: in a run `s0 + y`, in an arc `s0 + major × atan2(z, x)`; the
+  slug that holds it: `CORE` if a liquid, `CORE_AIR` if not, with that slug's index, absorption and extinction.
+- An interface between two slugs is met as a liquid's surface is (`inside_crossings`): in a run the plane
+  `y = s − s0` within `rho < r_i`; in an arc the half-plane at the angle `(s − s0) / major`, within the bore's
+  circle there. Fresnel and Snell by the two slugs' indices.
+- The pass: one chord a tube for a ray, the slug's that holds most of it (the kept beam's record is one chord a
+  body); the truth each slug's. Declared in §20 with the stage's pictures.
+- Temperature (the long-wave range, the debug infrared view): the slug's, by the place along the path.
+
+### On the screen
+
+- A tube is over a pixel where the pixel is within the outer radius (and a pixel and a half) of a piece's
+  centre-line as seen: a run's a segment, an arc's an ellipse's arc (taken as its chain of chords). The scene gives
+  each tube body its pieces' footprints; `path_of` asks them where it asks a vessel's outline.
+- The rectangles the tracing passes run over: one a piece (its footprint's), not the tube's whole rectangle; the
+  grid's squares list a tube where a piece's footprint reaches.
+- The box that finds it in space (`group_ahead`, a ray turned back): the path's own, in x, y and z.
+- A body's depth (Stage 83) places the path's `y = 0`; each piece's own depth is in its frame.
+
+### A pixel's history
+
+- Shape tag: the path (its vertices and fillets), bore, wall, the glass's index row, the depth. Content tag: the
+  interfaces' places and which slugs are liquid; a slug's colour through the colour signature (`IDS.y`), as a
+  vessel's.
+- Zone: for each interface that moved, the screen rows of the stretch of the path between its old and its new
+  place, the outer radius about it; their union. (A front along a level run stands again over the run's own rows:
+  its width, a few thousand pixels.)
+
+### Scene
+
+- `OpticsTube { chem::Path path; double bore, wall; std::vector<Slug> slugs; }`, a slug `{ double to; const
+  ItemView *holds; }` (what the scene composes a vessel's liquid from: its spectra, index and temperature);
+  `OpticsBody::tube` names one; the body's rectangle is the path's box as seen (a helper gives it from where the
+  path's origin stands on the screen and the scale).
+- `scene_file.hpp` writes and reads it (a scene's size is asserted there).
+
+## Phases
+
+| Phase | Topic | Status |
+|---|---|---|
+| 96.1 | Spec (§12.3 "Bent cylinders", §18 O30 and O31), this TDD; the survey | Done |
+| 96.2 | The truth: pieces and a sweep in `trace::trace` and `trace_group`; `trace::tube` from a path; slugs in `Inside` (`medium_at`, `inside_crossings`); O30 and O31 on the truth, each with its corruption | |
+| 96.3 | The scene: `OpticsTube`, `OpticsBody::tube`, the shapes' buffer with pieces, footprints, rectangles and the grid by pieces, tags and zones, `scene_file`; the reference's `build` for a tube; the truth's pictures of the four scenes (a straight tube, a quarter turn, an S in depth, a tube half full) | |
+| 96.4 | The pass (after Stage 114 is on main): pieces, the sweep, the balls, slugs, footprints; `SHAPE_PATCH` and the head as the proposal or as 114 leaves them | Waits for 114 |
+| 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
+| 96.6 | The GPU: the four scenes' pictures (`LAB_SHOTS`), `make screenshots` (O4), the pass's cost on a bench of ten tubes against the same bench without them (`make pass-cost`); the supplies' pictures captured again (the renderer's key moves) | |
+| 96.7 | §20's rows, CHANGELOG, CLAUDE.md, `make gates`, the user's eye and sign-off | |
+
+## Verify
+
+- O30, closed forms: a piece's frame (a tube along any direction is the tube upright, turned); a tube seen across
+  (Bouguer's `n r sin i = b` through its four circles; along a diameter the four Fresnel transmittances and the
+  bore's absorption); a turn (a ray through an arc's centre in its plane, and one along its axis through the bore's
+  middle, each head on to four surfaces; past the sweep, nothing); an interface (along the axis from air into
+  water `1 − ((n − 1)/(n + 1))²`; aslant, Snell's angle).
+- O31: random paths in space; every ray's media in order; the inside's volume the section times the length.
+- O9, O15, O16 on: a straight tube of water; a quarter turn in the screen's plane; an S in depth (toward the eye
+  and back: Stage 97's bridge); a tube half full, its front moving a step at a time.
+- Every optics test there is, unchanged; no vessel's shape tag moved (a kept beam's key).
+- The pass's cost with ten tubes.
+
+## Open (as the design stands)
+
+- A ray within a bore's length of an interface: one chord, one slug's colour, in the pass.
+- A droplet riding in a gas and a bubble in a liquid are not drawn.
+- An interface is flat and across the bore: no meniscus (Stage 100's capillary gives its pressure, not its shape).
+- One bore and one wall a tube; glass only (Stage 98: flexible tubing, a helix).
+- A tube's wall has one temperature a slug's span (rings along a path: Stage 97, with the lab's contacts).
+- More than 64 pieces: two tubes joined (Stage 97).

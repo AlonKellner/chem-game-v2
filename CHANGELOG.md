@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.96.0 (2026-11-29, Stage 96, in progress)
+
+- §12.3 (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"): **bent cylinders**,
+  specified. A patch in a frame of its own (a shape's pieces), a torus's ring swept about its own axis, a tube's
+  shape made from its path, what lies in it along it (slugs, each its own medium, flat interfaces across the bore),
+  found by where it is in three dimensions and on the screen. §18: O30 (closed forms), O31 (a path's shape is
+  closed). Not yet built.
+
 ## 0.95.0 (2026-11-28, Stage 95, in progress)
 
 - §6 (Stage 95, `docs/TDD_95_TUBES.md`; the user: "Tubing should be a vessel"): **a tube is a vessel**, in the
