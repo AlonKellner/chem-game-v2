@@ -42,6 +42,8 @@ struct Part { // a cell of a node: its top, or a layer under it
 	// an evaluation's
 	double t = T0, sized = 0.0, liquid_left = 0.0, gas_left = 0.0;
 	bool is_sized = false;
+	// (Stage 112) its column's share of the cross-section (a split vessel's sides; 1: the whole, or its top's film)
+	double share = 1.0;
 };
 
 struct Node {
@@ -49,8 +51,10 @@ struct Node {
 	bool fixed = false; // an end, at the room's pressure
 	bool piston = false;
 	Piston p;
-	std::vector<Part> parts; // [0] its top, then its layers down
-	std::vector<EdgeId> up; // up[i]: from parts[i + 1] to parts[i]
+	std::vector<Part> parts; // [0] its top, then its layers down (Stage 112: a split vessel's left's, then its right's)
+	std::vector<EdgeId> up; // up[i]: from parts[i + 1] to the part over it, over[i + 1]
+	std::vector<int> over; // over[i]: the part over parts[i] (its top's: -1)
+	bool split = false; // (Stage 112) what stands at a port in it: by height, over both sides
 	double whole = 0.0, start = 0.0; // m^3: now, and as the step began
 	// (Stage 95) its plunger's move: reckoned from `start` over `reckoned` seconds, less what it has moved and worked
 	// already (the whole step's move, as a round closes it again; or, in a part of a step, the part's own move from
@@ -382,7 +386,7 @@ static double head_at(const Node &node, double port) {
 	double head = 0.0;
 	for (const Part &part : node.parts) {
 		if (part.top > port && part.liquid_kg > 0.0) {
-			head += GRAVITY * part.liquid_density * (part.top - std::max(part.bottom, port));
+			head += GRAVITY * part.liquid_density * (part.top - std::max(part.bottom, port)) * part.share; // (Stage 112: a side's by its share)
 		}
 	}
 	return head;
@@ -400,6 +404,51 @@ static size_t stands_at(const Node &node, double port, const Link &link, bool he
 	size_t count = 0;
 	const int n = static_cast<int>(node.parts.size());
 	const bool has_gas = node.parts[0].gas_kg > 0.0;
+	if (node.split) {
+		// (Stage 112) a split vessel's parts, both its sides' and its top's film, by height: at a port under its surface
+		// (or at a foot) its liquid from the port's height up, what of each lies over the port, then its gas; at its top
+		// its gas, or with none its liquid from the top down
+		const bool sized = heads && node.shaped;
+		const bool under = sized ? port < node.surface : port < PORT_TOP;
+		std::vector<int> wet;
+		for (int i = 0; i < n; ++i) {
+			const Part &part = node.parts[static_cast<size_t>(i)];
+			if (part.liquid_kg > 0.0 && (!sized || !under || part.top > port)) {
+				wet.push_back(i);
+			}
+		}
+		const auto by = [&](bool upward) {
+			std::stable_sort(wet.begin(), wet.end(), [&](int a, int b) {
+				const Part &x = node.parts[static_cast<size_t>(a)], &y = node.parts[static_cast<size_t>(b)];
+				return upward ? x.bottom < y.bottom : x.top > y.top;
+			});
+		};
+		if (under) {
+			if (link.liquid) {
+				by(true);
+				for (const int i : wet) {
+					const Part &part = node.parts[static_cast<size_t>(i)];
+					const double thick = part.top - part.bottom;
+					if (count < stands.size()) {
+						stands[count++] = Stands{ i, true, sized && thick > 0.0 ? std::clamp((part.top - std::max(part.bottom, port)) / thick, 0.0, 1.0) : 1.0 };
+					}
+				}
+			}
+			if (link.gas && has_gas && count < stands.size()) {
+				stands[count++] = Stands{ 0, false, 1.0 };
+			}
+		} else if (link.gas && has_gas) {
+			stands[count++] = Stands{ 0, false, 1.0 };
+		} else if (link.liquid && !has_gas) {
+			by(false);
+			for (const int i : wet) {
+				if (count < stands.size()) {
+					stands[count++] = Stands{ i, true, 1.0 };
+				}
+			}
+		}
+		return count;
+	}
 	const auto liquids = [&](bool upward, int from) {
 		for (int k = 0; k < n && count < stands.size(); ++k) {
 			const int i = upward ? n - 1 - k : k;
@@ -1233,9 +1282,30 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			size_vessel(*col); // (at its one pressure as the round begins: its layers' work since booked)
 		}
 		std::vector<CellId> ids{ top };
+		std::vector<double> shares{ 1.0 }; // (Stage 112) each part's column's share
+		std::vector<int> chain{ -1 }; // and its column's (the top's: none)
+		node.over = { -1 };
 		if (col != nullptr) {
 			ids = col->cells;
 			node.up = col->up;
+			for (size_t i = 1; i < ids.size(); ++i) {
+				node.over.push_back(static_cast<int>(i) - 1);
+				shares.push_back(col->share);
+				chain.push_back(0);
+			}
+			// (Stage 112) a split vessel (open: an end): its right's layers after its left's, each up its own side
+			for (const Column &other : columns_) {
+				if (other.top == top && &other != col && col->share < 1.0) {
+					node.split = true;
+					for (size_t j = 1; j < other.cells.size(); ++j) {
+						ids.push_back(other.cells[j]);
+						node.up.push_back(other.up[j - 1]);
+						node.over.push_back(j == 1 ? 0 : static_cast<int>(ids.size()) - 2);
+						shares.push_back(other.share);
+						chain.push_back(1);
+					}
+				}
+			}
 		}
 		for (const CellId id : ids) {
 			Part part;
@@ -1281,6 +1351,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				part.gas_gamma = cp > GAS_CONSTANT ? cp / (cp - GAS_CONSTANT) : 0.0;
 				part.gas_viscosity = gas_viscosity(table, part.kelvin);
 			}
+			part.share = node.split ? shares[node.parts.size()] : 1.0;
 			node.parts.push_back(std::move(part));
 		}
 		// (Stage 94) its heights: its floor's, and with a shape where its solids and liquids lie, from the floor up
@@ -1290,14 +1361,37 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		if (node.shaped) {
 			const double pressure = fixed || !thermal(top).defined || !(thermal(top).pressure > LEAST) ? P_ATMOSPHERE : thermal(top).pressure;
 			double below = 0.0;
-			for (size_t k = node.parts.size(); k-- > 0;) {
-				Part &part = node.parts[k];
-				Content condensed = part.content;
+			if (!node.split) {
+				for (size_t k = node.parts.size(); k-- > 0;) {
+					Part &part = node.parts[k];
+					Content condensed = part.content;
+					condensed.gas = 0.0;
+					const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, part.kelvin, pressure).volume;
+					part.bottom = column_height(m, below);
+					part.top = column_height(m, below + m3);
+					below += m3;
+				}
+			} else {
+				// (Stage 112) each side's layers stacked at its share of the cross-section, from its own floor up; the
+				// top's film over them all
+				double side_below[2] = { 0.0, 0.0 };
+				for (size_t k = node.parts.size(); k-- > 1;) {
+					Part &part = node.parts[k];
+					Content condensed = part.content;
+					condensed.gas = 0.0;
+					const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, part.kelvin, pressure).volume;
+					double &under = side_below[chain[k] == 1 ? 1 : 0];
+					part.bottom = column_height(m, under / part.share);
+					part.top = column_height(m, (under + m3) / part.share);
+					under += m3;
+					below += m3;
+				}
+				Part &film = node.parts[0];
+				Content condensed = film.content;
 				condensed.gas = 0.0;
-				const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, part.kelvin, pressure).volume;
-				part.bottom = column_height(m, below);
-				part.top = column_height(m, below + m3);
-				below += m3;
+				const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, film.kelvin, pressure).volume;
+				film.bottom = column_height(m, below);
+				film.top = column_height(m, below + m3);
 			}
 			node.surface = node.parts[0].top;
 			node.brim = column_height(m, m.column_volume);
@@ -1683,8 +1777,8 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		if (x.part > 0) {
 			const double over = world_.meta(part.id).pressed ? x.at_pa - P_ATMOSPHERE : 0.0;
 			const Energy lifted{ std::llround((held.enthalpy - over * held.volume) / JOULE_PER_QUANTUM) };
-			for (size_t k = static_cast<size_t>(x.part); k-- > 0 && ok;) {
-				const Refusal refused = transfer(from.up[k], from.parts[k + 1].id, amounts, lifted);
+			for (int k = x.part; k > 0 && ok; k = from.over[static_cast<size_t>(k)]) { // (up its own side: Stage 112)
+				const Refusal refused = transfer(from.up[static_cast<size_t>(k) - 1], from.parts[static_cast<size_t>(k)].id, amounts, lifted);
 				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 				ok = refused == Refusal::None;
 			}

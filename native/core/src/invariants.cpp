@@ -1015,43 +1015,141 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 	return out;
 }
 
+// each top's columns (Stage 112: one, or a split vessel's two side by side): its lowers along the open column edges,
+// each a chain of layers down from it
+namespace {
+struct Chains {
+	std::vector<std::vector<int32_t>> lowers;
+	std::vector<uint8_t> lower;
+};
+Chains chains_of(const StepTrace &trace) {
+	const size_t cells = trace.after.cells.size();
+	Chains out{ std::vector<std::vector<int32_t>>(cells), std::vector<uint8_t>(cells, 0) };
+	for (const Edge &e : trace.edges) {
+		if (e.open && e.column && static_cast<size_t>(e.a.index) < cells && static_cast<size_t>(e.b.index) < cells) {
+			out.lowers[static_cast<size_t>(e.b.index)].push_back(e.a.index);
+			out.lower[static_cast<size_t>(e.a.index)] = 1;
+		}
+	}
+	return out;
+}
+} // namespace
+
 Violations check_L1(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	const size_t cells = trace.after.cells.size();
-	std::vector<int32_t> below(cells, -1);
-	std::vector<uint8_t> lower(cells, 0);
-	for (const Edge &e : trace.edges) {
-		if (e.open && e.column && static_cast<size_t>(e.a.index) < cells && static_cast<size_t>(e.b.index) < cells) {
-			below[static_cast<size_t>(e.b.index)] = e.a.index;
-			lower[static_cast<size_t>(e.a.index)] = 1;
-		}
-	}
+	const Chains chains = chains_of(trace);
 	for (size_t top = 0; top < cells && out.size() < MAX_MESSAGES; ++top) {
-		if (below[top] < 0 || lower[top]) {
+		if (chains.lowers[top].empty() || chains.lower[top]) {
 			continue;
 		}
 		const CellMeta &m = trace.meta[top];
-		double held = 0.0; // m^3 of solids and liquids, the whole column's
+		double held = 0.0; // m^3 of solids and liquids, the whole column's (every side's)
 		const Fill own = fill_of(table, trace.after.cells[top], volume_kelvin(table, trace, top));
 		held += own.defined ? own.condensed : 0.0;
-		bool gap = false;
-		for (int32_t at = below[top]; at >= 0 && static_cast<size_t>(at) < cells; at = below[static_cast<size_t>(at)]) {
-			const CellState &c = trace.after.cells[static_cast<size_t>(at)];
-			const bool none = std::all_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a == 0; });
-			if (!none && gap) {
-				out.push_back(text("L1: step %lld: layer %lld of column %lld holds something under an empty layer", static_cast<long long>(trace.step), static_cast<long long>(at),
-						static_cast<long long>(top)));
-				break;
+		for (const int32_t head : chains.lowers[top]) {
+			bool gap = false;
+			size_t hops = 0;
+			for (int32_t at = head; at >= 0 && static_cast<size_t>(at) < cells && hops++ < cells;) {
+				const CellState &c = trace.after.cells[static_cast<size_t>(at)];
+				const bool none = std::all_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a == 0; });
+				if (!none && gap) {
+					out.push_back(text("L1: step %lld: layer %lld of column %lld holds something under an empty layer", static_cast<long long>(trace.step), static_cast<long long>(at),
+							static_cast<long long>(top)));
+					break;
+				}
+				gap = gap || none;
+				const Fill f = fill_of(table, c, volume_kelvin(table, trace, static_cast<size_t>(at)));
+				held += f.defined ? f.condensed : 0.0;
+				const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+				at = next.empty() ? -1 : next.front();
 			}
-			gap = gap || none;
-			const Fill f = fill_of(table, c, volume_kelvin(table, trace, static_cast<size_t>(at)));
-			held += f.defined ? f.condensed : 0.0;
 		}
 		if (m.column_volume > 0.0 && (m.volume > m.column_volume * (1.0 + 1e-12) || held > m.column_volume * (1.0 + 1e-9))) {
 			char buffer[240];
 			std::snprintf(buffer, sizeof buffer, "L1: step %lld: column %lld of %.6g m^3 has a top of %.6g m^3 and holds %.6g m^3 of solids and liquids", static_cast<long long>(trace.step),
 					static_cast<long long>(top), m.column_volume, m.volume, held);
 			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
+Violations check_L2(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	const size_t cells = trace.after.cells.size();
+	if (trace.meta.size() != cells) {
+		return out;
+	}
+	const Chains chains = chains_of(trace);
+	std::vector<int32_t> top_of(cells, -1), side_of(cells, -1); // each layer's top, and its chain under it (0, 1)
+	for (size_t top = 0; top < cells && out.size() < MAX_MESSAGES; ++top) {
+		const std::vector<int32_t> &heads = chains.lowers[top];
+		if (heads.empty() || chains.lower[top]) {
+			continue;
+		}
+		const bool split = heads.size() == 2;
+		if (heads.size() > 2) {
+			out.push_back(text("L2: step %lld: column %lld has %lld sides", static_cast<long long>(trace.step), static_cast<long long>(top), static_cast<long long>(heads.size())));
+			continue;
+		}
+		double shares = 0.0;
+		int sides = 0;
+		for (size_t k = 0; k < heads.size(); ++k) {
+			const CellMeta &head = trace.meta[static_cast<size_t>(heads[k])];
+			shares += head.share;
+			sides |= 1 << head.side;
+			double held = 0.0;
+			size_t hops = 0;
+			for (int32_t at = heads[k]; at >= 0 && static_cast<size_t>(at) < cells && hops++ < cells;) {
+				const CellMeta &m = trace.meta[static_cast<size_t>(at)];
+				top_of[static_cast<size_t>(at)] = static_cast<int32_t>(top);
+				side_of[static_cast<size_t>(at)] = static_cast<int32_t>(k);
+				if (m.share != head.share || m.side != head.side || m.held != head.held || !(m.divider == head.divider) || (split ? !(m.share > 0.0) : m.share != 0.0) ||
+						(!split && m.divider.thickness != 0.0)) {
+					out.push_back(text("L2: step %lld: layer %lld of column %lld stands on another side, or another share, than its column's head", static_cast<long long>(trace.step),
+							static_cast<long long>(at), static_cast<long long>(top)));
+					break;
+				}
+				const Fill f = fill_of(table, trace.after.cells[static_cast<size_t>(at)], volume_kelvin(table, trace, static_cast<size_t>(at)));
+				held += f.defined ? f.condensed : 0.0;
+				const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+				at = next.empty() ? -1 : next.front();
+			}
+			const double whole = trace.meta[top].column_volume;
+			// (while the other holds anything: a side emptied as the two join leaves this one the whole)
+			const bool other_holds = split && [&] {
+				size_t n = 0;
+				for (int32_t at = heads[1 - k]; at >= 0 && static_cast<size_t>(at) < cells && n++ < cells;) {
+					const CellState &c = trace.after.cells[static_cast<size_t>(at)];
+					if (std::any_of(c.amount.begin(), c.amount.end(), [](int64_t a) { return a != 0; })) {
+						return true;
+					}
+					const std::vector<int32_t> &next = chains.lowers[static_cast<size_t>(at)];
+					at = next.empty() ? -1 : next.front();
+				}
+				return false;
+			}();
+			if (split && other_holds && whole > 0.0 && held > head.share * whole * (1.0 + 1e-9)) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "L2: step %lld: a side of column %lld holds %.6g m^3, past its share of the vessel", static_cast<long long>(trace.step),
+						static_cast<long long>(top), held);
+				out.push_back(buffer);
+			}
+		}
+		if (split && (std::fabs(shares - 1.0) > 1e-12 || sides != 3)) {
+			out.push_back(text("L2: step %lld: the two sides of column %lld are not a left and a right that share it whole", static_cast<long long>(trace.step), static_cast<long long>(top)));
+		}
+	}
+	// a side edge joins a layer to one beside it: of one vessel, on the other side
+	for (size_t i = 0; i < trace.edges.size() && out.size() < MAX_MESSAGES; ++i) {
+		const Edge &e = trace.edges[i];
+		if (!e.open || !e.side) {
+			continue;
+		}
+		const auto a = static_cast<size_t>(e.a.index), b = static_cast<size_t>(e.b.index);
+		if (a >= cells || b >= cells || top_of[a] < 0 || top_of[a] != top_of[b] || side_of[a] == side_of[b] || e.column) {
+			out.push_back(text("L2: step %lld: side edge %lld joins no two layers beside each other", static_cast<long long>(trace.step), static_cast<long long>(i)));
 		}
 	}
 	return out;
@@ -1397,7 +1495,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

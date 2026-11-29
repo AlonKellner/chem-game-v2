@@ -190,6 +190,30 @@ EdgeId World::Builder::add_column_edge(CellId lower, CellId upper) {
 	return EdgeId{ static_cast<int32_t>(edges_.size() - 1) };
 }
 
+World::Builder &World::Builder::set_side(CellId layer, double share, uint8_t side, bool held) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && share >= 0.0 && share < 1.0 && side <= 1) {
+		CellMeta &m = meta_[static_cast<size_t>(layer.index)];
+		m.share = share;
+		m.side = side;
+		m.held = held && share > 0.0;
+	}
+	return *this;
+}
+
+World::Builder &World::Builder::set_divider(CellId layer, const CellMeta::Divider &divider) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && divider.thickness >= 0.0 && divider.formation >= 1.0 && divider.conductivity >= 0.0) {
+		meta_[static_cast<size_t>(layer.index)].divider = divider;
+	}
+	return *this;
+}
+
+EdgeId World::Builder::add_side_edge(CellId a, CellId b) {
+	Edge e{ a, b, static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid)), true, 0.0 };
+	e.side = true;
+	edges_.push_back(e);
+	return EdgeId{ static_cast<int32_t>(edges_.size() - 1) };
+}
+
 World::Builder &World::Builder::set_column(CellId top, double area, double whole) {
 	if (top.index >= 0 && static_cast<size_t>(top.index) < meta_.size()) {
 		CellMeta &m = meta_[static_cast<size_t>(top.index)];
@@ -967,6 +991,112 @@ CellId World::add_layer_under(CellId lower, Refusal *why) {
 		*why = Refusal::None;
 	}
 	return made;
+}
+
+Refusal World::connect_side(CellId a, CellId b, EdgeId *made) {
+	if (!known(a) || !known(b)) {
+		return Refusal::UnknownCell;
+	}
+	if (a == b) {
+		return Refusal::SameCell;
+	}
+	if (!meta_[static_cast<size_t>(a.index)].layer || !meta_[static_cast<size_t>(b.index)].layer) {
+		return Refusal::BadValue; // (two layers side by side)
+	}
+	Edge e{ a, b, static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid)), true, 0.0 };
+	e.side = true;
+	edges_.push_back(e);
+	++topology_version_;
+	if (made != nullptr) {
+		*made = EdgeId{ static_cast<int32_t>(edges_.size() - 1) };
+	}
+	return Refusal::None;
+}
+
+Refusal World::set_side(CellId layer, double share, uint8_t side, bool held) {
+	if (!known(layer)) {
+		return Refusal::UnknownCell;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
+	if (!m.layer || !(share >= 0.0 && share < 1.0) || side > 1) {
+		return Refusal::BadValue;
+	}
+	const bool moved = m.share != share || m.side != side;
+	m.share = share;
+	m.side = side;
+	m.held = held && share > 0.0;
+	touch(static_cast<size_t>(layer.index));
+	if (moved) {
+		++topology_version_; // (a column's share and side are what its columns are read by: Simulation::find_columns)
+	}
+	return Refusal::None;
+}
+
+Refusal World::set_divider(CellId layer, const CellMeta::Divider &divider) {
+	if (!known(layer)) {
+		return Refusal::UnknownCell;
+	}
+	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
+	if (!m.layer || !(divider.thickness >= 0.0) || !(divider.formation >= 1.0) || !(divider.conductivity >= 0.0) || (divider.thickness > 0.0 && !(m.share > 0.0))) {
+		return Refusal::BadValue;
+	}
+	m.divider = divider;
+	touch(static_cast<size_t>(layer.index));
+	return Refusal::None;
+}
+
+Refusal World::set_age(EdgeId edge, double age) {
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size()) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	if (!e.side || !(age >= 0.0) || !(age - age == 0.0)) {
+		return Refusal::BadValue;
+	}
+	e.age = age;
+	return Refusal::None;
+}
+
+Refusal World::unsplit(CellId head) {
+	if (!known(head) || !meta_[static_cast<size_t>(head.index)].layer) {
+		return Refusal::UnknownCell;
+	}
+	// the column from the head down, along the open column edges (each a layer `a` under `b`)
+	const size_t n = cells_.size();
+	std::vector<uint8_t> in(n, 0);
+	in[static_cast<size_t>(head.index)] = 1;
+	for (bool grew = true; grew;) {
+		grew = false;
+		for (const Edge &e : edges_) {
+			if (e.open && e.column && in[static_cast<size_t>(e.b.index)] && !in[static_cast<size_t>(e.a.index)]) {
+				in[static_cast<size_t>(e.a.index)] = 1;
+				grew = true;
+			}
+		}
+	}
+	for (size_t c = 0; c < n; ++c) {
+		if (in[c] && std::any_of(cells_[c].amount.begin(), cells_[c].amount.end(), [](int64_t a) { return a != 0; })) {
+			return Refusal::BadValue; // (nothing is stranded)
+		}
+	}
+	for (Edge &e : edges_) {
+		const bool a = in[static_cast<size_t>(e.a.index)] != 0, b = in[static_cast<size_t>(e.b.index)] != 0;
+		if (e.open && ((e.side && (a || b)) || (e.column && a && !b))) {
+			e.open = false;
+			e.conductance = 0.0;
+		}
+	}
+	for (size_t c = 0; c < n; ++c) {
+		if (in[c]) {
+			meta_[c].share = 0.0;
+			meta_[c].side = 0;
+			meta_[c].held = false;
+			meta_[c].divider = CellMeta::Divider{};
+			touch(c);
+		}
+	}
+	++topology_version_;
+	return Refusal::None;
 }
 
 CellId World::add_cell(const std::string &name, const CellMeta &meta, Refusal *why) {

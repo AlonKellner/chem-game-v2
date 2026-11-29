@@ -1016,6 +1016,17 @@ void Simulation::overflow() {
 		if (top.sealed || !(top.column_volume > 0.0)) {
 			continue;
 		}
+		// (Stage 112) a split vessel's two sides with their top, as one: what they hold together; spilled from the
+		// top's film, then from each side by its share
+		const Column *other = nullptr;
+		if (col.share < 1.0) {
+			if (col.side != 0) {
+				continue; // (with the left)
+			}
+			for (const Column &c : columns_) {
+				other = c.top == col.top && &c != &col ? &c : other;
+			}
+		}
 		const auto kelvin_of = [&](CellId c) {
 			const Thermal &t = thermal(c);
 			return t.defined && t.temperature > 0.0 ? t.temperature : T0;
@@ -1025,13 +1036,27 @@ void Simulation::overflow() {
 			const Fill f = fill_of(table, world_.snapshot_cell(c), kelvin_of(c));
 			held += f.defined ? f.condensed : 0.0;
 		}
+		for (size_t i = 1; other != nullptr && i < other->cells.size(); ++i) {
+			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]));
+			held += f.defined ? f.condensed : 0.0;
+		}
 		double excess = held - top.column_volume;
 		if (!(excess > top.column_volume * 1e-9)) {
 			continue; // within what L1 allows: as it was
 		}
 		excess += top.column_volume * 1e-10; // (Stage 88: to a ten-billionth under its volume, as a cell's own spill is: V2)
-		for (size_t i = 0; i < col.cells.size() && excess > 0.0; ++i) {
-			excess -= spill_from(col.cells[i], excess, kelvin_of(col.cells[i]));
+		if (other == nullptr) {
+			for (size_t i = 0; i < col.cells.size() && excess > 0.0; ++i) {
+				excess -= spill_from(col.cells[i], excess, kelvin_of(col.cells[i]));
+			}
+		} else {
+			excess -= spill_from(col.top, excess, kelvin_of(col.top));
+			for (const Column *c : { &col, other }) {
+				double its = std::max(excess, 0.0) * c->share;
+				for (size_t i = 1; i < c->cells.size() && its > 0.0; ++i) {
+					its -= spill_from(c->cells[i], its, kelvin_of(c->cells[i]));
+				}
+			}
 		}
 		// (Stage 88) what is left closes up: a spill that emptied a layer (a plunger pushed home on layered liquid)
 		// leaves none holding anything under an empty one (L1): each such layer moves up into the place, whole, with
@@ -1040,34 +1065,41 @@ void Simulation::overflow() {
 			const CellState &x = world_.snapshot_cell(c);
 			return std::any_of(x.amount.begin(), x.amount.end(), [](int64_t a) { return a != 0; });
 		};
-		for (size_t i = 1; i < col.cells.size(); ++i) {
-			if (holds(col.cells[i])) {
+		for (const Column *c : { &col, other }) {
+			if (c == nullptr) {
 				continue;
 			}
-			size_t j = i + 1;
-			while (j < col.cells.size() && !holds(col.cells[j])) {
-				++j;
-			}
-			if (j == col.cells.size()) {
-				break;
-			}
-			const CellState &x = world_.snapshot_cell(col.cells[j]);
-			std::vector<SpeciesAmount> amounts;
-			for (size_t s = 0; s < x.amount.size(); ++s) {
-				if (x.amount[s] > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
-					amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ x.amount[s] } });
+			for (size_t i = 1; i < c->cells.size(); ++i) {
+				if (holds(c->cells[i])) {
+					continue;
 				}
-			}
-			const Energy all{ x.energy };
-			for (size_t k = j; k > i; --k) {
-				const Refusal refused = transfer(col.up[k - 1], col.cells[k], amounts, all);
-				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				size_t j = i + 1;
+				while (j < c->cells.size() && !holds(c->cells[j])) {
+					++j;
+				}
+				if (j == c->cells.size()) {
+					break;
+				}
+				const CellState &x = world_.snapshot_cell(c->cells[j]);
+				std::vector<SpeciesAmount> amounts;
+				for (size_t s = 0; s < x.amount.size(); ++s) {
+					if (x.amount[s] > 0 && !table.species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
+						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ x.amount[s] } });
+					}
+				}
+				const Energy all{ x.energy };
+				for (size_t k = j; k > i; --k) {
+					const Refusal refused = transfer(c->up[k - 1], c->cells[k], amounts, all);
+					CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				}
 			}
 		}
 		double below = 0.0;
-		for (size_t i = 1; i < col.cells.size(); ++i) {
-			const Fill f = fill_of(table, world_.snapshot_cell(col.cells[i]), kelvin_of(col.cells[i]));
-			below += f.defined ? f.condensed : 0.0;
+		for (const Column *c : { &col, other }) {
+			for (size_t i = 1; c != nullptr && i < c->cells.size(); ++i) {
+				const Fill f = fill_of(table, world_.snapshot_cell(c->cells[i]), kelvin_of(c->cells[i]));
+				below += f.defined ? f.condensed : 0.0;
+			}
 		}
 		const double size = top.column_volume - below;
 		if (size > 0.0 && size != top.volume) {
@@ -2137,6 +2169,7 @@ void Simulation::advance() {
 		overflow();
 	}
 	world_.skip_step();
+	close_joined(); // (Stage 112)
 	traced_ = false;
 	in_step_ = false;
 }
@@ -2190,6 +2223,7 @@ void Simulation::step(StepTrace &trace) {
 		overflow();
 	}
 	world_.close_step(trace);
+	close_joined(); // (Stage 112: after the trace, whose ledger ran along what it closes)
 	in_step_ = false;
 	if (world_.thermal()) {
 		trace.starved = starved_;

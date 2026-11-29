@@ -1,12 +1,38 @@
 # GAME_SPEC version history
 
-## 0.96.0 (2026-11-29, Stage 96, in progress)
+## 0.112.1 (2026-11-29, Stage 96, in progress; after Stage 112)
 
 - §12.3 (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"): **bent cylinders**,
   specified. A patch in a frame of its own (a shape's pieces), a torus's ring swept about its own axis, a tube's
   shape made from its path, what lies in it along it (slugs, each its own medium, flat interfaces across the bore),
   found by where it is in three dimensions and on the screen. §18: O30 (closed forms), O31 (a path's shape is
   closed). Not yet built.
+## 0.112.0 (2026-11-29, Stage 112, merged after Stage 95; signed off by the user: "Approved, merge and proceed")
+
+- §6 (Stage 112, `docs/TDD_112_SIDES.md`; the user's request, 2026-11-28, and choices: split where an asymmetry arises,
+  this mechanism first): **side by side**: a vessel's liquid as a left and a right column under its one top, each at its
+  share of the cross-section, each with its own layers; split between steps (refused when sealed), joined once alike
+  unless held; the top's surface film over both; along side edges between every two of their layers: one level, a
+  **lock exchange** (Rotunno, Klemp, Bryan and Muraki 2011's constant state, 0.4746 √(g′H) at half the depth; then by height, below), a
+  stirred vessel's turbulence, Fick's and Nernst and Planck's law and conduction across their overlap.
+- §6 (the user's request, 2026-11-29, to see a gradient across and one down at once): **a porous divider** between a
+  split vessel's sides, holding them apart, what is dissolved crossing its slab at D over its formation factor (3.4,
+  Bolève et al. 2007's glass-bead packs), heat at its bed's conductivity; the lab's `divider` command and button, a
+  bench's `divider`, a tutorial's `divided`; the experiment `divider` (green over blue beside water; lifted, the blue
+  runs under the water).
+- §6 (the user's test: lifted, the sides' layers stood at different heights): **the exchange by height**, each height's
+  pressure difference driving its flow (no net flow), calibrated to Rotunno et al.'s flux at the lock, what runs across
+  landing at the height its density belongs at; the sides one again once alike by height. (A change of a layer's share
+  is a change of the world's topology: a stale column once boiled a joined vessel's top.)
+- §6, §12 (the user's proposal: a gradient between two cells represented, not resolved by more cells; chosen: across
+  first, a profile everywhere): **the gradient across as a profile**: each side edge keeps its gradient's age; what is
+  dissolved crosses as two uniform media meeting do, Δc √(D/π)(√(age + dt) − √age), until the profile outgrows the
+  two sides' middles; drawn by the error-function profile, the water by a divider tinted, fading from it. (Adaptive
+  columns across, built and set aside: branch stage-112-columns-wip.)
+- §18: L1 over each side; **L2**, a split vessel's sides.
+- §12: each side's bands, picked in the vessel's frame in the pass and the truth; O1 over the right's table.
+- §13: a vessel's view `split` and `layers_right`; the walls by side; saved, loaded and digested only when present;
+  a bench's `sides`; the experiment `sides`.
 
 ## 0.95.0 (2026-11-29, Stage 95, merged after Stage 94; signed off by the user: "Both seem to work. Approved, merge and proceed")
 

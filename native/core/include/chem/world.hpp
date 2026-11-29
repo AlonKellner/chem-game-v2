@@ -93,6 +93,13 @@ struct Edge {
 	double port_a = PORT_TOP, port_b = PORT_TOP;
 	// Closed by a freeze of one of its ends (GAME_SPEC §4, Stage 61): it opens again as it was when both ends thaw.
 	bool frozen = false;
+	// (Stage 112, GAME_SPEC §6, Side by side) joins two layers of one vessel standing side by side, a left column's to a
+	// right one's: what is dissolved and heat cross it where their heights overlap, and a difference of density across it
+	// overturns sideways (Simulation::sideways); never a gas path, never a column's edge
+	bool side = false;
+	// (Stage 112) a side edge's gradient: how long the two layers it joins have faced each other, as two liquids met at a
+	// sharp step would have, s (each species' profile across it an error function of variance 2 D age)
+	double age = 0.0;
 	// (Stage 95, GAME_SPEC §6, Tubes) A tube's own: a run between two neighbours of its row of cells, or the edge at
 	// one of its ends to a vessel's cell (`b`; `port_b` the port's height over that vessel's floor). No gas path (it
 	// carries a conduit of its bore for that: what crosses is the tube's law's, not that conduit's). -1: none.
@@ -202,6 +209,21 @@ struct CellMeta {
 	// (Stage 79, GAME_SPEC §6) A piston: a syringe's plunger, moving the cell's volume (a column's whole) by the forces
 	// on it, each step (Simulation::move_pistons). None while its area is 0.
 	Piston piston;
+	// (Stage 112, GAME_SPEC §6, Side by side) a layer of a vessel split into side-by-side columns: its column's share of
+	// the vessel's cross-section (0: the whole, unsplit) and which side it stands on (0 left, 1 right, in the vessel's
+	// own frame)
+	double share = 0.0;
+	uint8_t side = 0;
+	bool held = false; // its sides held apart (whoever split it holds them: Stage 110's electrodes), else one again once alike
+	// (Stage 112) a porous divider between its sides (thickness 0: none): no liquid runs across it (no lock exchange, no
+	// stirring across), what is dissolved crosses its slab at D / formation, heat at its conductivity, each in series
+	// with the liquid on either side
+	struct Divider {
+		double thickness = 0.0; // m
+		double formation = 1.0; // its formation factor: a solution's conductivity over its own saturated with it
+		double conductivity = 0.0; // W/m K, saturated
+		bool operator==(const Divider &) const = default;
+	} divider;
 	// (Stage 95, GAME_SPEC §6, Tubes) A cell of a tube's row (World::tubes()[tube]): rigid, its `volume` the span of
 	// the bore it fills (none while it holds nothing), sealed by the world's own rule (a run is no gas path). The
 	// cells that hold something are the tube's slugs, in order along it. -1: no tube's.
@@ -376,6 +398,11 @@ public:
 		// the rigid cell at its head: its whole volume and its cross-section.
 		CellId add_layer_cell(std::string name);
 		EdgeId add_column_edge(CellId lower, CellId upper);
+		// (Stage 112) a layer on a side of a split vessel (CellMeta::share, side, held), and a side edge between two
+		// layers beside each other (any missing between a split vessel's sides are added as its first step starts)
+		Builder &set_side(CellId layer, double share, uint8_t side, bool held = false);
+		Builder &set_divider(CellId layer, const CellMeta::Divider &divider);
+		EdgeId add_side_edge(CellId a, CellId b);
 		Builder &set_column(CellId top, double area, double whole = 0.0); // whole: the vessel's volume (0: its own now)
 		// (Stage 88) a sealed vessel's layer as it stood (a save's): its pressure over the room's and what it had taken
 		// of its vessel; kept only where its column's top is sealed
@@ -503,6 +530,15 @@ public:
 	// last layer), empty, joined to it by a column's edge; between steps only, never inside a step's processes (a
 	// world's cells are its build's and these). The new cell's id, or an invalid one with the refusal in *why.
 	CellId add_layer_under(CellId lower, Refusal *why = nullptr);
+	// (Stage 112) two layers of one vessel joined side by side (Edge::side), and a layer's column's share of the
+	// cross-section and its side (CellMeta::share, side); between steps
+	Refusal connect_side(CellId a, CellId b, EdgeId *made = nullptr);
+	Refusal set_side(CellId layer, double share, uint8_t side, bool held = false);
+	// (Stage 112) a side's column closed off its vessel once it is empty: the edge from `head` (the layer under the
+	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
+	Refusal unsplit(CellId head);
+	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
+	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology)
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the
 	// world); matter and energy brought into an empty cell from outside, its state whole (the ledger counts it:
