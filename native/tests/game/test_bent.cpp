@@ -2,7 +2,10 @@
 // swept about its own axis, a tube's shape made from its path, what lies in it along it. O30: closed forms (a piece's
 // frame, a tube seen across, a turn, an interface); O31: a path's shape is closed. Each with what makes it fire.
 #include "chem/path.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/optics_trace.hpp"
+
+#include "scene_file.hpp"
 
 #include <doctest/doctest.h>
 
@@ -476,4 +479,138 @@ TEST_CASE("invariant O31: a path's shape is closed: random paths in space, no su
 		CHECK(check_O31(wider) != "");
 	}
 	CHECK(made_paths == 10);
+}
+
+namespace {
+
+// a section's item: its glass, and water in it
+ItemView glass_of_tube(bool wet) {
+	ItemView it;
+	it.id = "tubing";
+	it.kind = "vessel";
+	it.celsius = 20.0;
+	it.liquid_ml = it.condensed_ml = wet ? 1.0 : 0.0;
+	SubstanceView glass;
+	glass.species = "glass";
+	glass.phase = 's';
+	glass.mol = 0.1;
+	glass.g = 6.0;
+	glass.wall = true;
+	it.contents.push_back(glass);
+	if (wet) {
+		SubstanceView water;
+		water.species = "water";
+		water.phase = 'l';
+		water.mol = 1.0 / 18.015;
+		water.g = water.ml = 1.0;
+		it.contents.push_back(water);
+	}
+	return it;
+}
+
+} // namespace
+
+TEST_CASE("bent scene: a tube's section is a body of the scene: its rectangle its box as seen at the room's scale about where its path's origin stands, what lies in it given, its slugs kept; its shape in the shapes' buffer with its pieces; the scene file writes it and reads it back (Stage 96)") {
+	using namespace lab::optics_layout;
+	lab::OpticsRoom room;
+	room.w = room.h = 1000;
+	const double px_per_cm = room.wall_px / 20.0;
+	const chem::Point3 corners[4] = { { 0, 0, 0 }, { 0, 0, 0.20 }, { 0.25, 0, 0.20 }, { 0.25, 0, 0.03 } };
+	lab::OpticsTube tube;
+	tube.path = chem::bent_path(corners, 0.03);
+	tube.bore = BORE;
+	tube.wall = WALL;
+	tube.slugs = { { 0.12, true }, { 0.5, false }, { tube.path.length(), true } };
+	const ItemView glass = glass_of_tube(true);
+	lab::OpticsBody whole;
+	whole.item = &glass;
+	whole.x = 300.0f; // where the path's origin stands on the screen: the foot of its first leg
+	whole.y = 600.0f;
+	whole.tubing = &tube;
+	lab::OpticsBody part = whole; // the stretch from 5 cm to 30 cm along it, on a layer of its own
+	part.tubing_from = 0.05;
+	part.tubing_to = 0.30;
+	part.layer = 2;
+	lab::OpticsScene scene;
+	lab::optics_compose(scene, room, { whole, part });
+	REQUIRE(static_cast<int>(scene.table[0]) == 2);
+	REQUIRE(scene.sections.size() == 2);
+	trace::Shape shapes[2];
+	REQUIRE(trace::tube(tube.path, BORE, WALL, shapes[0]));
+	REQUIRE(trace::tube(tube.path, BORE, WALL, shapes[1], nullptr, 0.05, 0.30));
+	for (const lab::OpticsSection &section : scene.sections) {
+		const int b = section.body;
+		const trace::Shape &shape = shapes[section.from > 0.0 ? 1 : 0];
+		CAPTURE(b);
+		CHECK(section.to - section.from == doctest::Approx(shape.length / 100.0).epsilon(1e-12));
+		REQUIRE(section.slugs.size() == 3);
+		CHECK(section.slugs[0].first == doctest::Approx(12.0).epsilon(1e-3)); // (to a sixty-fourth of a pixel)
+		CHECK(section.slugs[0].second);
+		CHECK_FALSE(section.slugs[1].second);
+		CHECK(section.slugs[2].first == doctest::Approx(100.0 * tube.path.length()).epsilon(1e-12));
+		// its rectangle: the shape's box as seen, the path's origin at (300, 600)
+		const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
+		CHECK(rect[2] == doctest::Approx((shape.box_hi.x - shape.box_lo.x) * px_per_cm).epsilon(1e-6));
+		CHECK(rect[3] == doctest::Approx(shape.box_hi.y * px_per_cm).epsilon(1e-6));
+		// (its frame's origin, under its rectangle's middle at its foot, is where the shape's is: the path's origin there)
+		CHECK(rect[0] + rect[2] / 2 + shape.datum.x * px_per_cm == doctest::Approx(300.0).epsilon(1e-6));
+		CHECK(rect[1] + rect[3] - shape.datum.y * px_per_cm == doctest::Approx(600.0).epsilon(1e-6));
+		const float *form = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4], *refract = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4];
+		CHECK(form[0] == 0.0f);
+		CHECK(form[1] == doctest::Approx(1.0 / px_per_cm).epsilon(1e-6)); // the room's scale
+		CHECK(refract[0] == doctest::Approx(100.0 * WALL).epsilon(1e-6)); // its wall, cm
+		CHECK(refract[1] == (section.from > 0.0 ? 2.0f : 0.0f)); // its layer
+		CHECK(refract[3] == 1.0f);
+		// the head: made from a path, what lies in it given, upright
+		const double *head = &scene.shapes_exact[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
+		CHECK(head[1] == 2.0);
+		CHECK(head[2] == 1.0);
+		CHECK(head[3] == 0.0);
+		CHECK(head[14] == 1.0);
+		// its shape: its patches, each with its piece; then its pieces
+		const size_t at = static_cast<size_t>(head[0]) * 4;
+		REQUIRE(head[0] > 0.0);
+		REQUIRE(scene.shapes_exact.size() >= at + 4 + shape.patches.size() * 24 + OUTLINE_BANDS + 4 + shape.pieces.size() * PIECE_VECS * 4);
+		CHECK(scene.shapes_exact[at] == static_cast<double>(shape.patches.size()));
+		CHECK(scene.shapes_exact[at + 2] == 0.0); // no outline
+		CHECK(scene.shapes_exact[at + 3] == 0.0);
+		for (size_t k = 0; k < shape.patches.size(); ++k) {
+			CHECK(scene.shapes_exact[at + 4 + k * 24 + 23] == static_cast<double>(shape.patches[k].piece + 1));
+		}
+		const size_t pieces = at + 4 + shape.patches.size() * 24 + OUTLINE_BANDS;
+		CHECK(scene.shapes_exact[pieces] == static_cast<double>(shape.pieces.size()));
+		CHECK(scene.shapes_exact[pieces + 1] == shape.bore);
+		CHECK(scene.shapes_exact[pieces + 2] == shape.outer);
+		CHECK(scene.shapes_exact[pieces + 3] == shape.from);
+		for (size_t k = 0; k < shape.pieces.size(); ++k) {
+			const double *piece = &scene.shapes_exact[pieces + 4 + k * PIECE_VECS * 4];
+			const trace::Piece &is = shape.pieces[k];
+			CHECK(piece[0] == is.r[0][0]);
+			CHECK(piece[3] == is.o.x);
+			CHECK(piece[5] == is.r[1][1]);
+			CHECK(piece[11] == is.o.z);
+			CHECK(piece[15] == is.radius);
+			CHECK(piece[16] == is.from);
+			CHECK(piece[17] == is.length);
+			CHECK(piece[18] == is.major);
+			CHECK(piece[19] == is.sweep);
+		}
+	}
+	// written and read back, it is the scene it was
+	const std::string written = scene_file::write(scene);
+	lab::OpticsScene back;
+	REQUIRE(scene_file::read(written, back));
+	REQUIRE(back.sections.size() == 2);
+	CHECK(back.sections[1].path == scene.sections[1].path);
+	CHECK(back.sections[1].slugs == scene.sections[1].slugs);
+	CHECK(scene_file::write(back) == written);
+	// a path glass cannot make is not drawn; a body with no tube is as it was
+	lab::OpticsTube folded = tube;
+	folded.path = chem::bent_path(corners, 0.0);
+	lab::OpticsBody none = whole;
+	none.tubing = &folded;
+	lab::OpticsScene empty;
+	lab::optics_compose(empty, room, { none });
+	CHECK(static_cast<int>(empty.table[0]) == 0);
+	CHECK(empty.sections.empty());
 }

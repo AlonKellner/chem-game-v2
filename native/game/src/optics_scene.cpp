@@ -306,6 +306,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	put(2, 2, room.refraction ? 1.0 : 0.0);
 	put(2, 3, room.cuts ? 1.0 : 0.0);
 	scene.vessels.assign(static_cast<size_t>(MAX_BODIES), nullptr);
+	scene.sections.clear();
 
 	// what the wall's table is made from: the room and everything drawn on it
 	uint64_t wall_key = fnv(&room.x, 4 * sizeof(float));
@@ -333,6 +334,29 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			resolved[i].depth = bodies[static_cast<size_t>(j)].depth;
 			j = stands_in(static_cast<size_t>(j));
 		}
+	}
+	// (Stage 96) a tube's section: its shape from its path's stretch; its rectangle the shape's box as seen, at the
+	// room's scale, about where the path's own origin stands (one with no shape, a corner glass cannot make: not drawn)
+	std::vector<trace::Shape> tube_shapes(resolved.size());
+	for (size_t i = 0; i < resolved.size(); ++i) {
+		OpticsBody &b = resolved[i];
+		if (b.tubing == nullptr || b.shape != OpticsBody::Item) {
+			b.tubing = nullptr;
+			continue;
+		}
+		trace::Shape &s = tube_shapes[i];
+		if (!trace::tube(b.tubing->path, b.tubing->bore, b.tubing->wall, s, nullptr, b.tubing_from, b.tubing_to)) {
+			b.tubing = nullptr;
+			b.w = b.h = 0.0f;
+			continue;
+		}
+		const double datum_x = b.x, datum_y = b.y;
+		b.w = static_cast<float>((s.box_hi.x - s.box_lo.x) * px_per_cm);
+		b.h = static_cast<float>((s.box_hi.y - s.box_lo.y) * px_per_cm);
+		b.x = static_cast<float>(datum_x + (s.box_lo.x - s.datum.x) * px_per_cm);
+		b.y = static_cast<float>(datum_y - (s.box_hi.y - s.datum.y) * px_per_cm);
+		b.angle = 0.0f;
+		b.flipped = false;
 	}
 	std::vector<int> placed(bodies.size(), -1); // each one's index in the scene
 	// a nearer layer's bodies are painted over a further one's: by layer, each layer in the order given
@@ -744,8 +768,37 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		} else {
 			// glassware in its standard's shape (GAME_SPEC §12.3, Stage 24): its rectangle is its widest by its
 			// height; or, made to no standard, a cylinder of its volume and of the proportions it is drawn with
-			const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+			const glass::Vessel *made = v.glassware.empty() || body.tubing != nullptr ? nullptr : glass::find(v.glassware, v.nominal_ml);
 			scene.vessels[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = made;
+			if (body.tubing != nullptr) {
+				// (Stage 96) a tube's section: what lies in it is given, along its path: its slugs, each end drawn to a
+				// sixty-fourth of a pixel (a front that creeps keeps its pixels' histories between steps)
+				double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
+				const trace::Shape &shape = tube_shapes[static_cast<size_t>(each - resolved.data())];
+				OpticsSection section;
+				section.body = (at - HEADER_VECS) / BODY_VECS;
+				section.path = body.tubing->path;
+				section.bore = body.tubing->bore;
+				section.wall = body.tubing->wall;
+				section.from = shape.from / 100.0;
+				section.to = (shape.from + shape.length) / 100.0;
+				const double grain = 1.0 / (px_per_cm * 64.0), whole = 100.0 * body.tubing->path.length();
+				bool wet = false;
+				for (const OpticsTube::Slug &slug : body.tubing->slugs) {
+					if (section.slugs.size() < static_cast<size_t>(trace::SLUGS_MOST)) {
+						section.slugs.emplace_back(std::min(std::round(100.0 * slug.to / grain) * grain, whole), slug.liquid);
+						wet = wet || slug.liquid;
+					}
+				}
+				if (section.slugs.empty()) {
+					section.slugs.emplace_back(whole, v.liquid_ml > 0.0);
+					wet = v.liquid_ml > 0.0;
+				}
+				section.slugs.back().first = whole; // (the last to the path's end)
+				lie[2] = 1.0;
+				lie[14] = wet ? 1.0 : 0.0;
+				scene.sections.push_back(std::move(section));
+			}
 			if (made != nullptr) {
 				// What lies in it (Stage 30; lab/contents.hpp), in its own frame: its liquid's level in the room and
 				// the vortex hanging from it, its sediment's flat section and pile. What is stirred up is in the
@@ -933,20 +986,20 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			const double aspect = static_cast<double>(body.h) / body.w;
 			const double d_cm = made ? 2.0 * made->widest() : std::cbrt(4.0 * (v.volume_ml > 0.0 ? v.volume_ml : 1.0) / (PI * aspect));
-			const double cm_per_px = d_cm / body.w;
+			const double cm_per_px = body.tubing != nullptr ? 1.0 / px_per_cm : d_cm / body.w; // (Stage 96: a tube at the room's scale)
 			const double floor_cm2 = PI * d_cm * d_cm / 4.0;
 			put(at + FORM, 1, cm_per_px);
 			if (room.refraction && glass) {
 				// its glass: as thick as its vessel is made (ISO 3819's walls, docs/DATA_SOURCES.md), not its
 				// heat's mass spread thin; a wall as thick as the vessel is wide is glass all through
-				put(at + REFRACT, 0, v.wall_mm / 10.0);
+				put(at + REFRACT, 0, body.tubing != nullptr ? 100.0 * body.tubing->wall : v.wall_mm / 10.0);
 			}
 			// its floor: glass all through, as high as it is thick (at most the vessel's height); what it holds
 			// rests on it
-			const double floor_cm = glass ? std::min(v.floor_mm / 10.0, d_cm * aspect) : 0.0;
+			const double floor_cm = glass && body.tubing == nullptr ? std::min(v.floor_mm / 10.0, d_cm * aspect) : 0.0;
 			put(at + REFRACT, 2, floor_cm);
 			put(at + REFRACT, 3, room.refraction ? 1.0 : 0.0);
-			if (v.liquid_ml > 0.0) {
+			if (v.liquid_ml > 0.0 && body.tubing == nullptr) { // (a tube's liquid lies along it: its slugs)
 				// its level: where the inside below holds what is condensed (a cone fills faster as it narrows)
 				// upside down (Stage 27), it lies from its mouth, now at the bottom
 				put(at + FORM, 2, bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px);
@@ -1629,7 +1682,7 @@ void optics_shapes(OpticsScene &scene) {
 		// in each of OUTLINE_BANDS bands of its height, a hundredth of a millimetre wide; none (the heights both
 		// 0) for a shape with a surface not about the axis, or one without an end.
 		double foot = 1.0e300, top = -1.0e300;
-		bool outlined = !shape.patches.empty();
+		bool outlined = !shape.patches.empty() && shape.pieces.empty(); // (Stage 96: a path's shape is turned about no one axis)
 		for (size_t i = 0; i < shape.patches.size(); ++i) {
 			const trace::Patch &p = shape.patches[i];
 			const bool about_axis = p.torus || (p.l.x == 0.0 && p.l.z == 0.0 && p.a.x == p.a.z);
@@ -1669,10 +1722,21 @@ void optics_shapes(OpticsScene &scene) {
 			const Bounds &b = bounds[k++];
 			out.insert(out.end(), { capped(p.a.x), capped(p.a.y), capped(p.a.z), capped(p.c), capped(p.l.x), capped(p.l.y), capped(p.l.z), p.torus ? 1.0 : 0.0, capped(b.y_lo), capped(b.y_hi),
 										  capped(b.rho_lo), capped(b.rho_hi), capped(p.lo.x), capped(p.hi.x), capped(p.lo.z), capped(p.hi.z), capped(p.major), capped(p.cy), capped(p.minor), capped(p.t_lo),
-										  capped(p.t_hi), static_cast<double>(p.below), static_cast<double>(p.above), 0.0 });
+										  capped(p.t_hi), static_cast<double>(p.below), static_cast<double>(p.above), static_cast<double>(p.piece + 1) }); // (Stage 96: its piece and one more; 0: none)
 		}
 		for (const double v : outline) {
 			out.push_back(capped(v));
+		}
+		if (!shape.pieces.empty()) {
+			// (Stage 96) a path's shape: after its outline's place (it has none), its pieces: how many, the tube's bore's
+			// and glass's radius and where along the path it begins; then each piece's PIECE_VECS vec4s: its frame's three
+			// rows, each with its place's part; its ball; where along the path it begins, its length, an arc's radius
+			// and its sweep
+			out.insert(out.end(), { static_cast<double>(shape.pieces.size()), shape.bore, shape.outer, shape.from });
+			for (const trace::Piece &piece : shape.pieces) {
+				out.insert(out.end(), { piece.r[0][0], piece.r[0][1], piece.r[0][2], piece.o.x, piece.r[1][0], piece.r[1][1], piece.r[1][2], piece.o.y, piece.r[2][0], piece.r[2][1], piece.r[2][2], piece.o.z, piece.centre.x, piece.centre.y, piece.centre.z, piece.radius, piece.from, piece.length,
+											  piece.major, piece.sweep });
+			}
 		}
 		return at;
 	};
@@ -1686,7 +1750,14 @@ void optics_shapes(OpticsScene &scene) {
 		}
 		const glass::Vessel *made = static_cast<size_t>(b) < scene.vessels.size() ? scene.vessels[static_cast<size_t>(b)] : nullptr;
 		double where = -1.0;
-		if (made != nullptr) {
+		const OpticsSection *section = nullptr; // (Stage 96) a tube's section: its shape from its path's stretch
+		for (const OpticsSection &each : scene.sections) {
+			section = each.body == b ? &each : section;
+		}
+		trace::Shape of_path;
+		if (section != nullptr && trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to)) {
+			where = put(of_path);
+		} else if (made != nullptr) {
 			const auto found = made_at.find(made);
 			where = found != made_at.end() ? found->second : (made_at[made] = put(trace::revolved_of(*made)));
 		} else if (form[0] > 1.5f) {
@@ -1696,7 +1767,7 @@ void optics_shapes(OpticsScene &scene) {
 			where = put(trace::cylinder(static_cast<double>(rect[2]) * 0.5 * form[1], refract[0]));
 		}
 		out[static_cast<size_t>(b) * SHAPE_BLOCK * 4] = where;
-		out[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + 1] = made != nullptr ? 1.0 : 0.0;
+		out[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + 1] = !of_path.pieces.empty() ? 2.0 : made != nullptr ? 1.0 : 0.0; // (2: made from a path)
 		if (out[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + 10] == 0.0) {
 			// (a scene whose table was set by hand: it stands as its rectangle says)
 			for (int k = 0; k < 4; ++k) {
