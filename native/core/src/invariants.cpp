@@ -559,11 +559,105 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		return meta_of(trace, c);
 	};
+	const auto of_work = [&](size_t c) { return trace.meta[c].reservoir && trace.meta[c].reservoir_temperature >= WORK_KELVIN; };
+	// heat alone (Stage 79: work to or from a reservoir of work, a piston's hand's, is no heat: either way; Stage 88: nor
+	// is the work between a sealed vessel's cells, World::work: W2's)
+	const auto heat_only = [&](const LedgerEntry &e) {
+		return e.kind == LedgerEntry::Kind::Transfer && cell_in(trace, e.from) && cell_in(trace, e.to) && e.delta.empty() && e.energy.quanta != 0 && !e.work &&
+			   !of_work(static_cast<size_t>(e.from.index)) && !of_work(static_cast<size_t>(e.to.index));
+	};
+	// (Stage 116) a run of a conduction's heat (LedgerEntry::conducted), its network solved over the step: no cell of the
+	// run ends past the hottest or the coldest its network (the run's cells joined by its entries, and their reservoirs)
+	// held as the run began, within what each edge's whole quanta may miss its exact heat by; its entries' directions
+	// between their cells are not asked (a flow through a cell across a difference too small to see)
+	size_t run_end = 0;
+	// (Stage 88: a sealed vessel's cell at the volume and the pressure it had as the heat ran)
+	const auto kelvin_with = [&](size_t c, int64_t energy, double &kelvin, double *capacity) {
+		if (trace.meta[c].reservoir) {
+			kelvin = trace.meta[c].reservoir_temperature;
+			return true;
+		}
+		CellState then = replay.cells[c];
+		then.energy = energy;
+		const Thermal t = thermal_state(table, then, meta_at(c));
+		kelvin = t.temperature;
+		if (capacity != nullptr) {
+			*capacity = t.heat_capacity;
+		}
+		return t.defined;
+	};
 	for (size_t i = 0; i < trace.ledger.size(); ++i) {
 		const LedgerEntry &entry = trace.ledger[i];
 		const bool transfer = entry.kind == LedgerEntry::Kind::Transfer;
 		if (!cell_in(trace, entry.from) || (transfer && !cell_in(trace, entry.to))) {
 			continue; // C5 reports it
+		}
+		if (heat_only(entry) && entry.conducted && i >= run_end) {
+			struct Seen {
+				size_t cell;
+				int64_t began, ended;
+				size_t root, edges;
+			};
+			std::vector<Seen> seen;
+			const auto at = [&](size_t c) -> size_t {
+				for (size_t k = 0; k < seen.size(); ++k) {
+					if (seen[k].cell == c) {
+						return k;
+					}
+				}
+				seen.push_back(Seen{ c, replay.cells[c].energy, replay.cells[c].energy, seen.size(), 0 });
+				return seen.size() - 1;
+			};
+			const auto root_of = [&](size_t k) {
+				while (seen[k].root != k) {
+					k = seen[k].root;
+				}
+				return k;
+			};
+			for (run_end = i; run_end < trace.ledger.size() && heat_only(trace.ledger[run_end]) && trace.ledger[run_end].conducted; ++run_end) {
+				const LedgerEntry &e = trace.ledger[run_end];
+				const size_t f = at(static_cast<size_t>(e.from.index)), t = at(static_cast<size_t>(e.to.index));
+				seen[f].ended = wrap_add(seen[f].ended, -e.energy.quanta);
+				seen[t].ended = wrap_add(seen[t].ended, e.energy.quanta);
+				++seen[f].edges;
+				++seen[t].edges;
+				// a reservoir joins nothing: two cells by it are not one network
+				if (!trace.meta[seen[f].cell].reservoir && !trace.meta[seen[t].cell].reservoir) {
+					const size_t x = root_of(f), y = root_of(t);
+					seen[std::max(x, y)].root = std::min(x, y);
+				}
+			}
+			// each network's extremes as the run began: its cells', and the reservoirs any of them meets in the run
+			std::vector<double> lo(seen.size(), 1e300), hi(seen.size(), -1e300);
+			for (size_t r = i; r < run_end; ++r) {
+				const LedgerEntry &e = trace.ledger[r];
+				const size_t f = at(static_cast<size_t>(e.from.index)), t = at(static_cast<size_t>(e.to.index));
+				for (const size_t k : { f, t }) {
+					const size_t net = root_of(trace.meta[seen[f].cell].reservoir ? t : f);
+					double kelvin = 0.0;
+					if (kelvin_with(seen[k].cell, seen[k].began, kelvin, nullptr)) {
+						lo[net] = std::min(lo[net], kelvin);
+						hi[net] = std::max(hi[net], kelvin);
+					}
+				}
+			}
+			for (size_t k = 0; k < seen.size(); ++k) {
+				if (trace.meta[seen[k].cell].reservoir) {
+					continue;
+				}
+				const size_t net = root_of(k);
+				double kelvin = 0.0, capacity = 0.0;
+				if (!kelvin_with(seen[k].cell, seen[k].ended, kelvin, &capacity) || !(capacity > 0.0) || !(lo[net] <= hi[net])) {
+					continue; // T3 reports a cell without a temperature
+				}
+				const double slack = 1e-9 * hi[net] + 2.0 * static_cast<double>(seen[k].edges + 1) * JOULE_PER_QUANTUM / capacity;
+				if ((kelvin > hi[net] + slack || kelvin < lo[net] - slack) && out.size() < MAX_MESSAGES) {
+					char buffer[220];
+					std::snprintf(buffer, sizeof buffer, "T1: step %lld: conduction leaves cell %lld at %.9g K, past its network's %.9g to %.9g K as the heat began", static_cast<long long>(trace.step),
+							static_cast<long long>(seen[k].cell), kelvin, lo[net], hi[net]);
+					out.push_back(buffer);
+				}
+			}
 		}
 		if (entry.kind == LedgerEntry::Kind::Resize) {
 			for (Sized &x : sized) {
@@ -576,13 +670,10 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 			continue;
 		}
 		const auto from = static_cast<size_t>(entry.from.index);
-		const auto of_work = [&](size_t c) { return trace.meta[c].reservoir && trace.meta[c].reservoir_temperature >= WORK_KELVIN; };
-		// (Stage 88: nor is the work between a sealed vessel's cells, World::work: W2's)
-		if (transfer && entry.delta.empty() && entry.energy.quanta != 0 && !entry.work && !of_work(from) && !of_work(static_cast<size_t>(entry.to.index))) {
-			// (Stage 79: work to or from a reservoir of work, a piston's hand's, is no heat: either way)
+		if (heat_only(entry) && !entry.conducted) {
+			// any other heat, between its cells as the replay comes to it
 			const auto to = static_cast<size_t>(entry.to.index);
 			double t_from = 0.0, t_to = 0.0;
-			// (Stage 88: a sealed vessel's cell at the volume and the pressure it had as the heat ran)
 			const auto kelvin_then = [&](size_t c, double &kelvin) {
 				if (std::none_of(sized.begin(), sized.end(), [&](const Sized &x) { return x.cell == c; })) {
 					return temperature_of(table, trace, replay, c, kelvin);

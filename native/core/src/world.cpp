@@ -1625,6 +1625,12 @@ double column_area(const CellMeta &m, double height) {
 	return a > 0.0 ? a : m.column_area;
 }
 
+void World::mark_conducted() {
+	if (!ledger_.empty()) {
+		ledger_.back().conducted = true;
+	}
+}
+
 void World::mark_crossing() {
 	if (!ledger_.empty() && ledger_.back().kind == LedgerEntry::Kind::Transfer) {
 		ledger_.back().crossing = true;

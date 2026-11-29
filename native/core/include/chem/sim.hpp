@@ -370,10 +370,6 @@ private:
 	// (Stage 64) each cell's state when project() last found nothing to move: the same state is at rest again, exactly
 	std::vector<ThermalKey> rest_key_;
 	// each edge's 1 - exp(-G h / C) as last worked out, and for which G and C (Stage 53: the same again, exactly)
-	struct Relaxing {
-		double conductance = -1.0, capacity = -1.0, seconds = -1.0, factor = 0.0; // (Stage 115: and the step's length it was for)
-	};
-	std::vector<Relaxing> relaxing_;
 	double step_seconds_ = STEP_SECONDS;
 	int64_t step_ticks_ = STEP_TICKS;
 	bool traced_ = true; // the last step was step(), not advance()
