@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
-# The gates' queue (docs/WORKFLOW.md, "One gate at a time"): a gate fills every core, and three sessions' gates
-# side by side took three times as long each (a load of 60 on 12 cores, 9 minutes become 29). So a heavy run takes
-# a ticket in a queue every worktree shares and waits its turn; they run in the order they asked.
+# The gates' queue (docs/WORKFLOW.md, "One gate at a time"): a full gate fills every core for many minutes, and three
+# sessions' full gates side by side took three times as long each (a load of 60 on 12 cores, 9 minutes become 29).
+# So a heavy run takes a ticket in a queue every worktree shares and waits its turn; they run in the order they
+# asked. (Stage 118) Only the heavy runs queue: `make gates`, `make gates-full` (and main's verification, which runs
+# below them, out of the queue). A commit gate, `make quick` and `make check` are a few minutes of short entries:
+# they run at once, niced (gates.sh, the Makefile), and do not wait out a long gate.
 #
 #   tools/gate_queue.sh COMMAND...      # COMMAND when no earlier ticket's run is alive; its exit status
 #
@@ -9,7 +12,8 @@
 # taken and its process, holding that process, its directory and its command. A ticket whose process is gone is
 # swept by whoever looks next, so a killed run holds nobody. A run inside a run (GATE_QUEUE_HELD) goes straight
 # through. GATE_QUEUE=0: no queue. After GATE_QUEUE_WAIT_S seconds (an hour) it stops waiting and runs beside what
-# is there, saying so: the wait is bounded.
+# is there, saying so: the wait is bounded. (Stage 118) What it runs is niced (GATE_NICE, 10), below what the user
+# waits on: a build for a play, the game, a land (tools/land.py, which takes no ticket).
 set -uo pipefail
 [ $# -eq 0 ] && exit 0
 if [ "${GATE_QUEUE:-1}" = 0 ] || [ -n "${GATE_QUEUE_HELD:-}" ]; then
@@ -62,6 +66,6 @@ while :; do
 done
 waited=$(($(date +%s) - t0))
 [ "$waited" -gt 1 ] && echo "gate queue: waited $waited s for its turn"
-export GATE_QUEUE_HELD=1
-"$@"
+export GATE_QUEUE_HELD=1 GATE_QUEUE_WAITED_S="$waited" # (Stage 118: the gates' history keeps the wait)
+nice -n "${GATE_NICE:-10}" "$@"
 exit $?
