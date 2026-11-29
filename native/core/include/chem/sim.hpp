@@ -80,6 +80,12 @@ double solution_rate(const SpeciesTable &table, const CellState &cell, const Kin
 // rate as it is at the step's start.
 double solution_extent(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics, int32_t nu, double rt, double factor, bool forward, double seconds);
 // Primary nucleation per kg of solvent per second over `nucleation` (GAME_SPEC §9): (S - 1)^order, or (Stage 71) where
+// (Stage 95) the column's measure of alike (src/strata.cpp), for a tube's slugs: two liquids near enough in
+// temperature and in what is dissolved in them to be one (as two layers merge), and far enough apart to stay two
+// (as a layer is split)
+bool slugs_alike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
+bool slugs_unlike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
+
 // the kinetics give a barrier, e^(-B / ln^2 S); `ln_s` = A / RT, 0 where it is not supersaturated
 double primary_nucleation(const Kinetics &kinetics, double ln_s);
 
@@ -163,6 +169,8 @@ public:
 	// nothing that round): none is expected; the tests ask. Not state.
 	uint64_t closure_misses() const { return closure_misses_; }
 	uint64_t closure_nested() const { return closure_nested_; } // (and how often Newton left it to the nested solve)
+	uint64_t closure_halved() const { return closure_halved_; } // (Stage 95: and how often a span was taken in two halves)
+	uint64_t closure_loaded() const { return closure_loaded_; } // (and how often the plungers' moves were taken on by degrees)
 
 	// How far each reaction with a rate law ran in each cell since the tally was
 	// last cleared, in quanta of extent (forward positive): what has happened,
@@ -202,9 +210,13 @@ private:
 	// plunger's move and each conduit's crossing at those pressures, in rounds with the fast equilibria. true when
 	// anything moved.
 	bool close_vessels();
-	bool close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched);
+	// (Stage 95: `seconds`, the span closed, the step's whole unless the whole could not be closed and it is taken in
+	// halves; `until`, the time since the step began as the span ends: a plunger's whole move is reckoned to there)
+	bool close_group(const std::vector<CellId> &tops, const std::vector<size_t> &conduits, std::vector<CellId> &touched, const std::vector<int> &tubes = {}, double seconds = 0.0, double until = 0.0);
 	bool close_pressures(closure::Closing &group) const;
+	int close_newton(closure::Closing &group, const std::vector<size_t> &free) const; // 1: closed; 0: not; -1: a state with no model
 	bool close_one(closure::Closing &group, size_t node) const;
+	bool settle_ghost(closure::Closing &group, size_t node) const; // (Stage 95) a ghost's pressure from its two neighbours
 	bool close_nested(closure::Closing &group, const std::vector<size_t> &free, size_t k) const;
 	bool evaluate(closure::Closing &group, bool record) const;
 	void drain_liquids();
@@ -248,13 +260,21 @@ private:
 	void whole_move(const Column &column, size_t from, size_t to); // all of a column's cell into its neighbour
 	bool make_room(const Column &column, size_t at); // the layers from `at` down a place (a spare under them), it empty
 	bool alike_sides(const Sides &sides); // nothing differs across: the two sides may be one
-	std::vector<double> column_bottoms(const Column &column); // each cell's liquid's bottom over the floor, m (its share's)
 	std::vector<CellId> joining_; // (tops whose sides join this step, closed off as it ends)
 	void join_sides(const Sides &sides); // in the step: the right's layers into the left's
 	void close_joined(); // as the step ends: the joined vessels' right columns closed off
 	void grow_columns(); // at the step's start: a column with no spare layer that a steep step wants grows a block
 	void configure_columns(); // at the step's start: the conductances between layers
 	void stratify(); // in the step: gas up, solids down, layers merged, split, exchanging what is dissolved
+	// (Stage 95, GAME_SPEC §6, Tubes; src/tube.cpp) each tube's own pass, in the step before it settles: alike
+	// neighbours one slug, the slugs packed from the row's second cell, a slug of two phases parted, a liquid split
+	// where its own weight takes it under what it can stand (`boil_pressure`: the pressure under which the cell's fast
+	// equilibria would make gas of what it holds)
+	void tend_tubes();
+	void tend_tube(int tube);
+	double boil_pressure(CellId cell, double kelvin) const;
+	void configure_tubes(); // at the step's start: the conductances along a tube's runs, liquid to liquid
+	void sweep_tube(int tube); // what rounding left of energy in a cell of the row with no span and nothing in it, to the nearest slug
 	void stratify(const Column &column);
 	std::vector<Column> columns_;
 	uint64_t columns_version_ = UINT64_MAX;
@@ -299,7 +319,9 @@ private:
 	std::vector<uint8_t> starved_;
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
-	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0;
+	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
+	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
+	uint64_t closure_halved_ = 0;
 	bool timeless_ = false; // settling with no time passing (`equilibrate`): the closure stands
 	mutable std::vector<Thermal> thermal_; // per cell, while thermal_valid_ (or its key holds: Stage 72)
 	std::vector<uint8_t> thermal_valid_;

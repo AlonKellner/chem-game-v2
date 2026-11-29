@@ -1,0 +1,20 @@
+{"format": "chem-play/1", "note": "Stage 83: the freezing point's ice bath with both its tubes stood in it, traced inside it (a ray's next body); settled, at the room's whole view and closer, then the bath carried with its tubes in it: pictures (LAB_SHOTS) and the pass's cost on the GPU.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:freezing_point", "button": "click"},
+	{"frames": 20},
+	{"to": "tutorial:strict", "button": "click"},
+	{"do": {"do": "stand", "item": "water", "in": "bath"}},
+	{"do": {"do": "stand", "item": "solution", "in": "bath"}},
+	{"frames": 240, "mark": "settled", "shot": "nested-0-settled"},
+	{"frames": 10, "mark": "settled"},
+	{"to": "item:bath@0.5,0.3", "frames": 20},
+	{"frames": 8, "zoom": 1.25, "mark": "zoom"},
+	{"frames": 240, "mark": "close", "shot": "nested-1-close"},
+	{"frames": 10, "mark": "close"},
+	{"frames": 8, "zoom": 0.8, "mark": "zoom"},
+	{"frames": 60, "mark": "whole"},
+	{"to": "item:bath@0.5,0.8", "frames": 20, "button": "down"},
+	{"to": "square:16,7", "frames": 60, "mark": "carried", "shot": "nested-2-carried"},
+	{"button": "up", "frames": 240, "mark": "set down", "shot": "nested-3-set-down"},
+	{"frames": 10, "mark": "set down"}
+]}

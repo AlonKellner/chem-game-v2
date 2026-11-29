@@ -1458,7 +1458,10 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			const json &c = f.at("churchill"), &h = f.at("shah");
 			const double numbers[] = { c.at("laminar").get<double>(), c.at("join").get<double>(), c.at("log").get<double>(), c.at("smooth").get<double>(),
 				c.at("smooth_power").get<double>(), c.at("transition").get<double>(), c.at("power").get<double>(), h.at("entrance").get<double>(),
-				h.at("excess").get<double>(), h.at("developed").get<double>(), h.at("c").get<double>(), f.at("contraction").at("loss").get<double>() };
+				h.at("excess").get<double>(), h.at("developed").get<double>(), h.at("c").get<double>(), f.at("contraction").at("loss").get<double>(),
+				// (Stage 95) a curved pipe's friction over a straight one's: White's laminar, Ito's turbulent
+				f.at("white").at("onset").get<double>(), f.at("white").at("power").get<double>(), f.at("ito").at("constant").get<double>(),
+				f.at("ito").at("slope").get<double>(), f.at("ito").at("power").get<double>(), f.at("ito").at("onset").get<double>(), f.at("ito").at("straight").get<double>() };
 			for (const double v : numbers) {
 				if (!(v > 0.0) || v - v != 0.0) {
 					fail(flow_file, "every number of the flow law is above 0");
