@@ -20,7 +20,7 @@ The user's choices (2026-11-28):
 | 112.2 | The core: two chains under one top, side edges, split, join and hold, the sideways processes, L1 and L2 | Done |
 | 112.3 | The lab: views, walls, save and load, the digest, a bench set out split, the experiment `sides` | Done |
 | 112.4 | The drawing: each side's band table, the side picked in the vessel's frame in both tracers, O1, the signature | Done |
-| 112.5 | Docs, `make gates`; the user's sign-off | Gates passed |
+| 112.5 | Docs, `make gates`; the user's sign-off | Gates passed; awaiting the sign-off |
 | 112.6 | A porous divider and the experiment `divider` (the user's request) | Done |
 | 112.7 | The exchange by height, the sides one again by height (the user's test) | Done |
 | 112.8 | The gradient across as a profile (the user's proposal; adaptive columns set aside) | Done |
@@ -188,11 +188,21 @@ each two (the user: it is one more cell, the same averaging a level finer); clos
 where a boundary reacts (for an experiment that needs one; none across a vessel in the curriculum yet). The user's
 choice: the cells react on their contents, the rendering shows the gradient.
 
+### Seen in the game (the user's test)
+
+The user saw no gradient in any layered or split vessel. Rendered directly with the truth, states set out without
+simulating them (the user's direction: simulate less time): ten layers graded as an error function show green to blue
+in bands; the divider bench and the sides bench with their gradients across two hours old show a soft edge a few
+millimetres wide, the water by the divider faintly tinted. The drawing is right; a liquid's diffusion is slow (about a
+millimetre in ten minutes, a centimetre in fourteen hours) against a beaker 90 pixels across (0.8 mm a pixel), and
+the lab's cost keeps its clock from 600x, so a session sees lab minutes; without a divider the sides layer within a
+second. The user agreed.
+
 ## 112.5 The gates
 
-`make gates` (through the gate queue): every gate passed, 1,968 s of wall; the sessions' goldens unchanged (a vessel
-not split is as it was, to the bit). The step's cost on the demo: 1,441,953 instructions a step, +2.3 % against main's
-at 94b4bb4. The demo has no split vessel: the cost is the lab's, `layers_of` building each vessel's chains as a list of
+`make gates` (through the gate queue): every gate passed (last at 75aefda and its docs: the profile across); the
+sessions' goldens unchanged (a vessel not split is as it was, to the bit). The step's cost on the demo: 1,438,417
+instructions a step, +2.0 % against main's at 94b4bb4. The demo has no split vessel: the cost is the lab's, `layers_of` building each vessel's chains as a list of
 lists and the walls' two maps a vessel (a cache of a vessel's chains by the topology's version would take it back).
 
 ## Open
@@ -200,7 +210,8 @@ lists and the walls' two maps a vessel (a cache of a vessel's chains by the topo
 - The partition is no surface, and a divider is not drawn (a frit seen edge-on is a white line: scattering in a body is
   its solids' or bubbles' rows, the body's own; a divider's strip in both tracers is a renderer change of its own); a side is picked by the vessel's half-width at a share other than a half (exact for
   halves, the one used).
-- The vertical layers' gradients as profiles too (the user's proposal; a later stage: Stage 47's thin layers and every
+- A bench set out already diffused (its layers graded, its gradients across of an age), to show what lab hours make.
+- The vertical layers' gradients as profiles too, drawn smoothly rather than in bands (the user's proposal; a later stage: Stage 47's thin layers and every
   golden). Within a profile a reaction where two reagents meet, or a zone turning unstable, is not resolved (the
   user's choice).
 - A tipped split vessel's sides at an upright one's levels; a pour's jet into a split vessel; a drain from both sides
