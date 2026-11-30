@@ -1546,6 +1546,20 @@ Violations check_Z1(const SpeciesTable &, const StepTrace &trace) {
 		owed[static_cast<size_t>(x.b.index)] += x.weight_b;
 		any = any || x.weight_a != 0 || x.weight_b != 0;
 	}
+	// (Stage 98) and what fell through a lighter slug in a wide bore: its mass times g times its fall, never upward
+	for (size_t r = 0; r < trace.fell.size(); ++r) {
+		const Fell &x = trace.fell[r];
+		if (!cell_in(trace, x.cell)) {
+			continue;
+		}
+		const double weight = x.kg * GRAVITY * x.fall / JOULE_PER_QUANTUM;
+		if ((!(x.kg >= 0.0) || !(x.fall >= 0.0) || std::fabs(static_cast<double>(x.weight) - weight) > 0.5 + 1e-9 * std::fabs(weight)) && out.size() < MAX_MESSAGES) {
+			out.push_back(words("Z1: step %lld: what fell through a slug (row %lld) is given %.9g quanta by gravity, its mass times g times its fall %.9g", static_cast<long long>(trace.step),
+					static_cast<long long>(r), static_cast<double>(x.weight), weight));
+		}
+		owed[static_cast<size_t>(x.cell.index)] += x.weight;
+		any = any || x.weight != 0;
+	}
 	for (size_t c = 0; any && c < along.size() && out.size() < MAX_MESSAGES; ++c) {
 		if (along[c] != owed[c]) {
 			out.push_back(text("Z1: step %lld: a cell took %lld quanta from gravity, its crossings' falls come to %lld", static_cast<long long>(trace.step), static_cast<long long>(along[c]),

@@ -743,9 +743,25 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   volume (one all but emptied has next to nothing of its own).
 - **Traced** (§18): V4, a tube's slugs fill it; F1 for an interface (its row: the two pressures, the heights, the
   give, the volume moved: down its drive and within its law); Z1 for a slug.
-- **What is left out, by intent**: inertia (a U-tube settles and does not swing); the lighter passing the heavier
-  within the bore (plug flow: right for water and air in bores under about 5 mm, where a bubble does not rise past
-  the water; wider bores are Stage 98's); what is dissolved crossing an interface (1e-9 m²/s through a bore: a
+- **The lighter passing the heavier** *(Stage 98; `docs/TDD_98_PATHS.md`; `chem/conduit.hpp`'s `bubble_rise`)*. In
+  a bore wide enough, a liquid that lies over a gas (or a void) along the tube's rise does not stand on it: it runs
+  down the wall about the gas's nose, and the gas rises as a long bubble. Its speed is measured, not derived: for
+  a tube upright, Viana et al.'s correlation of 262 experiments, `U / sqrt(g D)` by the Eötvös number
+  `g ρ D² / σ` and the buoyancy Reynolds number (0.34 in a wide tube of a thin liquid); none at all where surface
+  tension holds the bubble, an Eötvös number under 3.37 (Bretherton: air in water, a bore of 5.0 mm), with a fit of
+  one width between that and the correlation's range (White and Beardmore's water); aslant, Zukoski's part for the
+  angle added, the least bore that moves Marcotte et al.'s (a bubble that stands upright may move at 45°); level, in
+  a closed tube, none. The surface tension is water's (IAPWS), every liquid's until each has its own. Each step,
+  before a tube is put in order, that much of the liquid (`U A dt`, no more than there is) goes in with the gas
+  under it, and the tube's own parting puts it under the gas as a slug, or with the liquid that lies there. Gravity
+  gives it its fall, from the interface to the gas's lower end, as heat where it lands (`Fell`, Z1). In the bench's
+  4 mm tubing with water (an Eötvös number of 2.2) nothing of this moves: a tube of that bore is as it was, to the
+  bit. *What it gives*: under 40 cm of water in a 12 mm tube closed at both ends, 10 cm of air rises at the law's
+  9.5 cm/s, its foot at 19.0 cm after 2 s, at the top after 4.2 s; the water has fallen the air's length and
+  gravity has given its `m g h`, 0.045 J; in a 4 mm tube it stands.
+- **What is left out, by intent**: inertia (a U-tube settles and does not swing); a bubble's own shape and the
+  film about it (slugs with flat interfaces); the lighter spreading over the heavier in a level run; air coming in
+  at a tube's end against the liquid going out (a bottle's glug); what is dissolved crossing an interface (1e-9 m²/s through a bore: a
   centimetre in a day) and dispersion along a slug; a slug's state is read at its middle's pressure (a liquid's
   volume differs by its compressibility times half its head: 2e-6 a metre of water). One bore a tube.
 - **What it gives**: a slug of water between airs at 2 atm and 1 settles at Boyle's 132 989 Pa; a U of water
@@ -4187,7 +4203,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | W2 | Work between cells is a sealed vessel's own (Stage 88; `chem/invariants.hpp`): a ledger entry marked work moves energy alone, along a column's edge, to or from a layer that stands at its vessel's pressure | exact | 88 |
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure, within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them | 1e-9 of the law, a quantum of energy | 89 |
-| Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges | exact (half a quantum a crossing) | 94 |
+| Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward | exact (half a quantum a crossing) | 94 |
 | Q1 | A solution's conductivity lies between nought and Kohlrausch's limit (Stage 65; `chem/invariants.hpp`): no less than nought and no more than the sum of its ions' limiting conductivities, what no atmosphere lowers; nought in a cell with no ion (water's own ions are always there with water). It fires on a reading past the limit, below nought, and one in a cell with no ion | exact | 65 |
 | N1 | Electroneutrality (Stage 63; `chem/invariants.hpp`): no step changes a cell's charge. What moves between cells moves as neutral matter and every transform is balanced in charge, so a cell built neutral stays so. It fires on a lone ion carried from one cell to another, though the world's charge is constant | exact | 63 |
 | C5 | Ledger closure: the step's primitive calls sum to its state change | exact | 1 |

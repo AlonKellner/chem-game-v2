@@ -327,6 +327,54 @@ void Simulation::tend_tube(int index) {
 		resize(to, span(to) + moved);
 		resize(source, span(source) - moved);
 	};
+	// (Stage 98, GAME_SPEC §6: the lighter passing the heavier) In a bore wide enough, a liquid that lies over a gas (or a
+	// void) along the tube's rise falls through it, down the wall about the gas's nose, as fast as a long bubble rises
+	// there (bubble_rise): that much of the liquid goes in with the gas under it, and the parting below puts it under
+	// the gas as a slug of its own. Gravity gives it its fall, from the interface to the gas's lower end, as heat where
+	// it lands (Z1). In a bore that holds its bubble (the game's 4 mm of water) nothing moves: as before, to the bit.
+	{
+		for (size_t i = 0; i + 1 < slugs.size(); ++i) {
+			double along = 0.0; // where the interface lies (anew each time: what fell before it moved those before)
+			for (size_t j = 0; j <= i; ++j) {
+				along += span(slugs[j]) / section;
+			}
+			const double rise = tube.path.tangent(along).z; // above 0: the slug after the interface lies the higher
+			if (rise == 0.0) {
+				continue;
+			}
+			const size_t upper = rise > 0.0 ? slugs[i + 1] : slugs[i], lower = rise > 0.0 ? slugs[i] : slugs[i + 1];
+			const Info heavy = info(upper), light = info(lower);
+			if ((heavy.is != Is::Liquid && heavy.is != Is::Mixed) || (light.is != Is::Gas && light.is != Is::Void) || !(heavy.condensed > 0.0) || !(span(upper) > 0.0)) {
+				continue;
+			}
+			double density = 0.0;
+			if (!liquid_density(table, world_.snapshot_cell(tube.cells[upper]), heavy.kelvin, density) || !(density > 0.0)) {
+				continue;
+			}
+			const double speed = bubble_rise(tube.bore, rise, density, 0.0, solvent_viscosity(table, heavy.kelvin), surface_tension(heavy.kelvin));
+			const double falls = std::min(speed * section * step_seconds_, heavy.condensed);
+			if (!(falls > 0.0)) {
+				continue;
+			}
+			// how far: from the interface to the lighter slug's far end, where it is the lower (the parting's place for it)
+			const double far = rise > 0.0 ? along - span(lower) / section : along + span(lower) / section;
+			const double fall = std::max(0.0, tube.path.height(along) - tube.path.height(far));
+			const double kg = density * falls;
+			send(upper, lower, std::min(1.0, falls / span(upper)));
+			Fell row;
+			row.tube = index;
+			row.cell = tube.cells[lower];
+			row.kg = kg;
+			row.fall = fall;
+			row.weight = std::llround(kg * GRAVITY * fall / JOULE_PER_QUANTUM);
+			if (row.weight != 0) {
+				const EdgeId gravity = world_.gravity_edge(row.cell);
+				const Refusal weighed = gravity.index >= 0 ? transfer(gravity, world_.gravity_cell(), {}, Energy{ row.weight }) : Refusal::UnknownEdge;
+				CHEM_ASSERT(weighed == Refusal::None, refusal_text(weighed));
+			}
+			fell_.push_back(row);
+		}
+	}
 	double at = 0.0;
 	for (size_t i = 0; i < slugs.size(); ++i) {
 		const size_t k = slugs[i];

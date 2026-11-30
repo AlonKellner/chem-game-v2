@@ -336,6 +336,16 @@ struct Slid {
 	int64_t work = 0, weight_a = 0, weight_b = 0;
 };
 
+// (Stage 98, GAME_SPEC §6, Tubes: the lighter passing the heavier) What fell through a lighter slug under it in a
+// tube's wide bore: into that slug's cell, its mass (kg), how far it fell (m, to that slug's lower end), and what
+// gravity gave for it, quanta.
+struct Fell {
+	int32_t tube = -1;
+	CellId cell;
+	double kg = 0.0, fall = 0.0;
+	int64_t weight = 0;
+};
+
 // One step as the invariants see it (chem/invariants.hpp).
 struct StepTrace {
 	uint64_t step = 0;
@@ -363,6 +373,7 @@ struct StepTrace {
 	double seconds = 0.0;
 	std::vector<Tube> tubes; // (Stage 95) the world's tubes during the step, for V4
 	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
+	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 };
 
 // Why a call changed nothing.

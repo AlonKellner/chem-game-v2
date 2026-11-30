@@ -17,7 +17,7 @@ The plan the user approved on 2026-11-28 (tubing as a vessel) left three things 
 | Phase | What | State |
 |---|---|---|
 | 98.1 | This document; `docs/DATA_SOURCES.md` rows ("A long bubble's rise in a tube"); the law in the core (`chem/conduit.hpp`: `surface_tension`, `bubble_froude`, `bubble_least`, `bubble_rise`; its numbers in `data/flow.json`), held to its sources (`test_measured.cpp`: Viana's own values to 2e-4, White and Beardmore's water within 7 %, Zukoski's, Dumitrescu's, none under Bretherton's bore, IAPWS's table) | Done |
-| 98.2 | GAME_SPEC §6 (Tubes: the lighter passing the heavier); the core's tube: the liquid over a lighter slug falls through it at that rate (`src/tube.cpp`), gravity's work for it (Z1) | |
+| 98.2 | GAME_SPEC §6 (Tubes: the lighter passing the heavier); the core's tube: the liquid over a lighter slug falls through it at that rate (`src/tube.cpp`, in `tend_tube` before its parting), gravity's work for it (`Fell`, Z1, which fires on a row corrupted). `test_tube.cpp`: 10 cm of air under 40 cm of water in a 12 mm tube rises at the law's 9.5 cm/s (its foot at 19.0 cm after 2 s, at the top after 4.2 s), gravity gives the water's `m g h`; in 4 mm it stands; the other fifteen tube cases as they were | Done |
 | 98.3 | The lab: a tubing's bore a choice (`tubing {bore_mm}`), the bubble seen rising in a wide tube; an experiment | |
 | 98.4 | Flexible tubing: a hanging path between two ports, hung again as its items move; Stage 79's `tube` made of it | |
 | 98.5 | A helix: a coil's path, a condenser's coil in its jacket | |
@@ -109,5 +109,9 @@ Moreiras et al. 2014, Lizarraga-Garcia et al. 2017, Weber et al. 1986.
 
 - Surface tension is water's for every liquid until Stage 99 (mercury's, ethanol's: each liquid its own).
 - A bubble's own shape (its nose, the film about it) is not drawn: the picture is slugs with flat interfaces.
+- Air coming in at a tube's end against the liquid going out (a wide tube upside down over a dish, a bottle's
+  glug): the falls are between a tube's own slugs only.
+- The lighter is a gas or a void: one liquid passing another (oil up through water) waits for liquids of their
+  own (Stage 99); the law takes the lighter's density already.
 - Level runs of a wide bore: the lighter does not spread over the heavier (no stratified flow in a tube).
 - Zukoski's part for the angle is read by eye from his figure, and stated for Eo 5 to 40.
