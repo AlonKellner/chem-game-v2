@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.125.1 (Stage 113)
+
+- §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench
+  slower than real time, its speeds doing nothing): the frame's first step, which the screen checks, cost 3.4 ms of
+  the host's 3 ms budget, so no frame ran a second. P1 (every cell at its fast equilibria) made each cell's mixtures
+  for every fast equilibrium of the tables before asking whether it could go at all: now it asks that first, and
+  makes them once a cell. Its verdicts are as they were. A checked step of the bench 0.7 ms, about ten steps a frame.
+
 ## 0.125.0 (Stage 125)
 
 - §9 (Stage 125, `docs/TDD_125_NUCLEUS.md`; Stage 117's Open, the user's "proceed"): **a nucleus is a count**, its
