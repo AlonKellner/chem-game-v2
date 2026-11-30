@@ -1816,7 +1816,8 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		for (const json &p : c.at("path")) {
 			points.push_back(tubing::Point{ p.at(0).get<double>(), p.at(1).get<double>() });
 		}
-		return lay_tubing(c.at("id").get<std::string>(), std::move(points), why);
+		// (Stage 98) of the stock's bore, or of its own
+		return lay_tubing(c.at("id").get<std::string>(), std::move(points), c.contains("bore_mm") ? c.at("bore_mm").get<double>() / 10.0 : glass::glass_tubing().bore, why);
 	}
 	if (what == "untube" && c.contains("tubing")) {
 		return take_tubing(c.at("tubing").get<std::string>(), why);

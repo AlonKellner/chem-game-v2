@@ -2787,6 +2787,9 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   bore, 1 mm of wall, its bends of 8 mm about their centre-line; design). The path is points in centimetres, `x` from
   the bench's left edge and `z` up from its lowest row's foot (where a vessel in that row stands), joined by straight
   runs, each inner point rounded by the bend. It is laid by `tubing {id, path}` and taken off by `untube {tubing}`.
+  (Stage 98) Of another bore with `bore_mm` (2 to 30): its glass by the stock's proportions, a wall of an eighth of
+  its bore and a millimetre at least, bends of two bores. In wide tubing a long bubble rises past the water (§6,
+  Tubes: 9 cm/s in 12 mm), and a siphon of it runs out in seconds where the stock's takes half a minute.
   The lab makes the core's tube of it (the path at depth nought, 16 cells, full of the room's air at the room's
   pressure), with gravity's edges; from then on it is a vessel like any other: stepped, traced, checked (V4, F1, Z1),
   saved, loaded and in the digest.
@@ -2834,7 +2837,8 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   `Backspace` takes back its last point; `Escape` or the other button gives it up. What is laid so far is drawn
   flat over the room, with the run to the pointer. Clicks alone: no new kind of drag. A laid tubing is chosen by a
   click on it (where no item is under the pointer) and taken off by the button that then stands beside it.
-  `tubing:new`, `tubing:<id>`, `tubing:<id>:off`, `tubing-point:<x>,<z>` (`Ui::locate`).
+  `tubing:new`, `tubing:<id>`, `tubing:<id>:off`, `tubing-point:<x>,<z>` (`Ui::locate`). (Stage 98) Its button
+  pressed again before a point is laid: wide tubing, 12 mm of bore (the button says which); once more, the stock's.
 - **Not yet**: a tubing's end on a syringe's nozzle or a vessel's side arm (no glassware has one); a tubing in a
   vessel that stands in another; the wall's own heat (a slug takes heat along the tube and from what crosses);
   moving a laid tubing (taken off and laid again).

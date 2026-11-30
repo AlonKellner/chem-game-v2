@@ -5,7 +5,8 @@
 	"square_mm": 34.04255319148936,
 	"burst_kpa": 200,
 	"tubing": {"note": "(Stage 79) the tube that joins two syringes' nozzles (GAME_SPEC §6, Pistons): ordinary silicone tubing, its bore and length (design, the user's choice: 4 mm)", "bore_mm": 4, "length_mm": 300},
-	"glass_tubing": {"note": "(Stage 97) rigid glass tubing laid on the bench (GAME_SPEC §13, Glass tubing): its bore and wall, the radius of its bends about their centre-line, and how far along itself a bridge runs for each layer of the picture it crosses toward the eye (design)", "bore_mm": 4, "wall_mm": 1, "bend_mm": 8, "bridge_mm": 30},
+	"glass_tubing": {"note": "(Stage 97) rigid glass tubing laid on the bench (GAME_SPEC §13, Glass tubing): its bore and wall, the radius of its bends about their centre-line, and how far along itself a bridge runs for each layer of the picture it crosses toward the eye (design)", "bore_mm": 4, "wall_mm": 1, "bend_mm": 8, "bridge_mm": 30,
+		"sizes": {"note": "(Stage 98) glass tubing of another bore, by the stock's own proportions: its wall an eighth of its bore and a millimetre at least, its bends two bores about their centre-line; the bores the lab lays, and the wide one the screen offers beside the stock", "wall_bores": 0.125, "wall_least_mm": 1, "bend_bores": 2, "bore_least_mm": 2, "bore_most_mm": 30, "wide_mm": 12}},
 	"kinds": [
 		{
 			"name": "beaker",

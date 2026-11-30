@@ -52,7 +52,7 @@ auto Lab::Impl::layer_tubings(const std::vector<tubing::Standing> &stand) -> voi
 			which.push_back(k);
 		}
 	}
-	const std::vector<int> layers = tubing::layers(laid, stand, glass::glass_tubing().outer());
+	const std::vector<int> layers = tubing::layers(laid, stand, widest_tubing());
 	for (size_t k = 0; k < which.size(); ++k) {
 		tubings[which[k]].layer = layers[k] < 0 ? tubing::LAST_LAYER : layers[k];
 	}
@@ -113,8 +113,23 @@ auto Lab::Impl::notice_spills() -> void {
 	}
 }
 
-auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> points, std::string &why) -> bool {
-	const glass::GlassTubing &stock = glass::glass_tubing();
+auto Lab::Impl::widest_tubing() const -> double {
+	double widest = glass::glass_tubing().outer();
+	for (const Tubing &t : tubings) {
+		if (!t.off) {
+			widest = std::max(widest, glass::tubing_of(world().tubes()[static_cast<size_t>(t.tube)].bore * 100.0).outer());
+		}
+	}
+	return widest;
+}
+
+auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why) -> bool {
+	if (!(bore >= glass::tubing_bore_least() && bore <= glass::tubing_bore_most())) {
+		why = text_of("glass tubing has a bore from %.0f to %.0f mm", 10.0 * glass::tubing_bore_least(), 10.0 * glass::tubing_bore_most());
+		return false;
+	}
+	const glass::GlassTubing stock = glass::tubing_of(bore);
+	const double widest = std::max(widest_tubing(), stock.outer());
 	if (id.empty() || find(id) >= 0 || find_tubing(id) >= 0 || find_supply(id) >= 0) {
 		why = id.empty() ? "a tubing has a name" : "the name \"" + id + "\" is taken";
 		return false;
@@ -155,13 +170,13 @@ auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> poi
 			continue;
 		}
 		laid.push_back(tubing::Laid{ &world().tubes()[static_cast<size_t>(other.tube)].path, other.a, other.b });
-		if (tubing::share_a_place(tubing::Laid{ &path, t.a, t.b }, laid.back(), stock.outer())) {
+		if (tubing::share_a_place(tubing::Laid{ &path, t.a, t.b }, laid.back(), widest)) {
 			why = "\"" + other.id + "\" is there already, in the same vessel";
 			return false;
 		}
 	}
 	laid.push_back(tubing::Laid{ &path, t.a, t.b });
-	if (tubing::layers(laid, stand, stock.outer()).back() < 0) {
+	if (tubing::layers(laid, stand, widest).back() < 0) {
 		why = "four tubings lie over one another there already";
 		return false;
 	}
@@ -218,8 +233,8 @@ auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> poi
 }
 
 auto Lab::Impl::tubing_view(const Tubing &t) const -> TubingView {
-	const glass::GlassTubing &stock = glass::glass_tubing();
 	const Tube &tube = world().tubes()[static_cast<size_t>(t.tube)];
+	const glass::GlassTubing stock = glass::tubing_of(tube.bore * 100.0); // (Stage 98: of its own bore)
 	TubingView v;
 	v.id = t.id;
 	for (const tubing::Point &p : t.points) {

@@ -1102,7 +1102,8 @@ struct Lab::Impl {
 	// has doubled
 	double spilled_ml = 0.0;
 	void notice_spills();
-	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, std::string &why);
+	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why); // (bore: cm)
+	double widest_tubing() const; // (Stage 98) the widest laid tubing's outside, cm (the stock's at least)
 	TubingView tubing_view(const Tubing &t) const;
 	// Taken off: its ends parted; each slug's liquid and solids to the end it is nearer along the path (the vessel
 	// there, or the room: spilled); its gas leaves the world with it

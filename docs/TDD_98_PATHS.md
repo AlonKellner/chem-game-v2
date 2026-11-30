@@ -18,7 +18,7 @@ The plan the user approved on 2026-11-28 (tubing as a vessel) left three things 
 |---|---|---|
 | 98.1 | This document; `docs/DATA_SOURCES.md` rows ("A long bubble's rise in a tube"); the law in the core (`chem/conduit.hpp`: `surface_tension`, `bubble_froude`, `bubble_least`, `bubble_rise`; its numbers in `data/flow.json`), held to its sources (`test_measured.cpp`: Viana's own values to 2e-4, White and Beardmore's water within 7 %, Zukoski's, Dumitrescu's, none under Bretherton's bore, IAPWS's table) | Done |
 | 98.2 | GAME_SPEC §6 (Tubes: the lighter passing the heavier); the core's tube: the liquid over a lighter slug falls through it at that rate (`src/tube.cpp`, in `tend_tube` before its parting), gravity's work for it (`Fell`, Z1, which fires on a row corrupted). `test_tube.cpp`: 10 cm of air under 40 cm of water in a 12 mm tube rises at the law's 9.5 cm/s (its foot at 19.0 cm after 2 s, at the top after 4.2 s), gravity gives the water's `m g h`; in 4 mm it stands; the other fifteen tube cases as they were | Done |
-| 98.3 | The lab: a tubing's bore a choice (`tubing {bore_mm}`), the bubble seen rising in a wide tube; an experiment | |
+| 98.3 | The lab: a tubing's bore a choice (`tubing {bore_mm}`: its glass by the stock's proportions, `glass::tubing_of`), the widest laid tubing's outside for what lies over what; the screen's button pressed again: 12 mm. `test_tubing.cpp`: a 12 mm siphon started by a syringe's pull fills (a hand pulls faster than its bubble rises), runs out in under 4 s to the higher beaker's heel, and breaks with each leg's water its own beaker's; the picture's path with 24 mm bends; laid wide by clicks | Done; no experiment of its own (Open) |
 | 98.4 | Flexible tubing: a hanging path between two ports, hung again as its items move; Stage 79's `tube` made of it | |
 | 98.5 | A helix: a coil's path, a condenser's coil in its jacket | |
 | 98.6 | §20's rows, CHANGELOG, `docs/ARCHITECTURE.md`, the gates, the user's eye and sign-off | |
@@ -107,6 +107,9 @@ Moreiras et al. 2014, Lizarraga-Garcia et al. 2017, Weber et al. 1986.
 
 ## Open
 
+- No experiment shows a bubble rising by itself: nothing on the bench puts air under water in a tubing but a
+  siphon breaking (a tubing cannot be filled by hand, nor closed at an end). A wide siphon's break shows it in
+  passing.
 - Surface tension is water's for every liquid until Stage 99 (mercury's, ethanol's: each liquid its own).
 - A bubble's own shape (its nose, the film about it) is not drawn: the picture is slugs with flat interfaces.
 - Air coming in at a tube's end against the liquid going out (a wide tube upside down over a dish, a bottle's
