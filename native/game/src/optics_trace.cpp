@@ -381,8 +381,32 @@ Vec3 inside_normal(const Inside &in, int which, const Vec3 &p) {
 
 } // namespace
 
+namespace {
+
+// (Stage 109) at a clear surface of reflectance r: whether the ray is turned back (a branch, given `branching`), and
+// what its light becomes: the share followed in `pass`, the share left to the other branch in `turned`
+bool clear_surface(Branching *branching, double r, double &pass, double &turned) {
+	if (branching == nullptr || !branching->back) {
+		turned += pass * r;
+		pass *= 1.0 - r;
+		return false;
+	}
+	const int event = branching->events++;
+	if (event < static_cast<int>(branching->reflectance.size())) {
+		branching->reflectance[static_cast<size_t>(event)] = r;
+	}
+	const bool back = branching->back(event, r);
+	if (branching->weigh) {
+		turned += pass * (back ? 1.0 - r : r);
+		pass *= back ? r : 1.0 - r;
+	}
+	return back;
+}
+
+} // namespace
+
 Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<double, MAX_MEDIA> &index, const Inside *inside, const std::array<double, MAX_MEDIA> *absorb,
-		const std::array<double, MAX_MEDIA> *extinction) {
+		const std::array<double, MAX_MEDIA> *extinction, Branching *branching) {
 	// a metal's k (Stage 78): nought for a clear medium
 	const auto k_of = [&](int medium) {
 		const Slug *s = slug_of(inside, medium); // (Stage 96: a tube's slug has its own)
@@ -480,8 +504,14 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 				}
 				const double cos_t = std::sqrt(1.0 - sin2);
 				const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-				out.turned += out.pass * 0.5 * (rs * rs + rp * rp);
-				out.pass *= 1.0 - 0.5 * (rs * rs + rp * rp);
+				if (clear_surface(branching, 0.5 * (rs * rs + rp * rp), out.pass, out.turned)) { // (Stage 109) its turned-back branch
+					if (++turned > TURNS_MOST) {
+						break;
+					}
+					u = Vec3{ u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z };
+					out.route = out.route * 31u + static_cast<uint32_t>(2 * (100 + which) + 1);
+					continue;
+				}
 				const double k = eta * cos_i - cos_t;
 				u = Vec3{ eta * u.x + k * n.x, eta * u.y + k * n.y, eta * u.z + k * n.z };
 				here = there;
@@ -541,8 +571,14 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 		}
 		const double cos_t = std::sqrt(1.0 - sin2);
 		const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-		out.turned += out.pass * 0.5 * (rs * rs + rp * rp);
-		out.pass *= 1.0 - 0.5 * (rs * rs + rp * rp);
+		if (clear_surface(branching, 0.5 * (rs * rs + rp * rp), out.pass, out.turned)) { // (Stage 109) its turned-back branch
+			if (++turned > TURNS_MOST) {
+				break;
+			}
+			u = Vec3{ u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z };
+			out.route = out.route * 31u + static_cast<uint32_t>(2 * (hit + 1) + 1);
+			continue;
+		}
 		const double k = eta * cos_i - cos_t;
 		u = Vec3{ eta * u.x + k * n.x, eta * u.y + k * n.y, eta * u.z + k * n.z };
 		here = there;
@@ -578,7 +614,7 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 	return out;
 }
 
-GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
+GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, Branching *branching) {
 	GroupLanding out;
 	const int count = std::min(static_cast<int>(members.size()), GROUP_MOST);
 	// a place and a way of the group's frame in a member's, and a member's way back in the group's
@@ -726,8 +762,15 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 				}
 				const double cos_t = std::sqrt(1.0 - sin2);
 				const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-				out.turned[me] += out.pass[me] * 0.5 * (rs * rs + rp * rp);
-				out.pass[me] *= 1.0 - 0.5 * (rs * rs + rp * rp);
+				if (clear_surface(branching, 0.5 * (rs * rs + rp * rp), out.pass[me], out.turned[me])) { // (Stage 109) its turned-back branch
+					if (++turned > TURNS) {
+						ended = true;
+						break;
+					}
+					u = Vec3{ u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z };
+					out.route[me] = out.route[me] * 31u + static_cast<uint32_t>(2 * (100 + which) + 1);
+					continue;
+				}
 				const double k = eta * cos_i - cos_t;
 				u = Vec3{ eta * u.x + k * n.x, eta * u.y + k * n.y, eta * u.z + k * n.z };
 				here[me] = there;
@@ -836,8 +879,15 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 		}
 		const double cos_t = std::sqrt(1.0 - sin2);
 		const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-		out.turned[mj] += out.pass[mj] * 0.5 * (rs * rs + rp * rp);
-		out.pass[mj] *= 1.0 - 0.5 * (rs * rs + rp * rp);
+		if (clear_surface(branching, 0.5 * (rs * rs + rp * rp), out.pass[mj], out.turned[mj])) { // (Stage 109) its turned-back branch
+			if (++turned > TURNS) {
+				ended = true;
+				break;
+			}
+			u = Vec3{ u.x + 2.0 * cos_i * nu.x, u.y + 2.0 * cos_i * nu.y, u.z + 2.0 * cos_i * nu.z };
+			out.route[mj] = out.route[mj] * 31u + static_cast<uint32_t>(2 * (hit + 1) + 1);
+			continue;
+		}
 		const double k = eta * cos_i - cos_t;
 		u = Vec3{ eta * u.x + k * nu.x, eta * u.y + k * nu.y, eta * u.z + k * nu.z };
 		here[mj] = there;
