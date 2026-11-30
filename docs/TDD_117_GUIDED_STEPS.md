@@ -72,6 +72,9 @@ happens, not by its speed, and the goldens are re-recorded once (with the user's
   given the room's work on its grown void from the mains.
 - **Times by the clock.** `chem_tool run` printed a notice's and a command's moment as its step over 60, and the
   readout a control's: by the clock now (`cg_lab_ticks`, `ControlSetting::ticks`).
+- **A hand's pours drawn again.** A pour "about" an amount misses by up to a tenth, drawn by the step it is made at;
+  the steps are others, so the draws are: the activity series' tubes, held to above 4.5 mL of 5, got 4.54 and fell
+  short by evaporation. Their checks: above 4 mL.
 - **D1 and the frames.** A frame's span cutting its last step made the steps depend on where the frames fell: the
   frames take whole guided steps (`RunOptions::whole`), what one overran owed back at its speed, so a run in frames
   is the run straight through, digest for digest.
@@ -90,6 +93,28 @@ happens, not by its speed, and the goldens are re-recorded once (with the user's
 | 117.4 | Tests: guided runs, events, a command, D2; the gate's guided `converge` cases; M4 and its self-test | done |
 | 117.5 | The lab tests and sessions under guided waits; the goldens re-recorded with the user's approval | |
 | 117.6 | Spec, CHANGELOG, ARCHITECTURE; the commit gate and `make pre-land` | |
+
+## The map at the close
+
+Each converge scenario in guided steps against its run at 1/120 s: the largest difference after any command, in
+instruments' resolutions (the heating curve's own spread between neighbouring short steps is 20), and the steps.
+
+| Scenario | guided | steps | at 1/120 s |
+|---|---|---|---|
+| demo | 0.61 | 53,538 | 432,201 |
+| heating_curve | 7.9 | 1,793 | 302,400 |
+| solution_heat | 0.04 | 930 | 90,001 |
+| rate | 0.05 | 429 | 151,200 |
+| seed | 0.30 | 328 | 302,401 |
+| freezing_point | 0.38 | 1,413 | 151,201 |
+| lechatelier | 0.37 | 217 | 39,630 |
+| iodine_clock | 0.05 | 613 | 44,416 |
+| sides | 0.75 | 420 | 295,200 |
+| hydrogen_volume | 0.12 | 2,459 | 147,601 |
+| syringes | 0.04 | 133 | 19,200 |
+
+The sessions: the demo in 28,425 steps (820,772 at 1/60 s), the pressure session in 1,893 (115,426); an hour of a
+bench at rest in 88 (216,000).
 
 ## Open
 

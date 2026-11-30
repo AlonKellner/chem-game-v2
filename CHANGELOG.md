@@ -17,7 +17,8 @@
   hundredfold.
 - Times by the clock where they were by the steps: `chem_tool run`'s notices and commands (`cg_lab_ticks`), a control
   setting's moment in the readout. A tubing taken off with gas beside the liquid in a span: the gas left given the
-  room's work on its grown void (T3). The copper cycle's hydrochloric acid check 45 mL (it had a millilitre's margin).
+  room's work on its grown void (T3). The copper cycle's hydrochloric acid check 45 mL (it had a millilitre's margin);
+  the activity series' five tubes above 4 mL of a hand's 5 (a hand misses by a tenth).
 
 ## 0.116.0 (Stage 116)
 
