@@ -438,6 +438,27 @@ double seals() {
 	return table().at("seals_mm").get<double>() / 10.0;
 }
 
+GlassTubing tubing_of(double bore) {
+	const GlassTubing &stock = glass_tubing();
+	if (bore == stock.bore) {
+		return stock;
+	}
+	const auto &sizes = table().at("glass_tubing").at("sizes");
+	return GlassTubing{ bore, std::max(sizes.at("wall_least_mm").get<double>() / 10.0, sizes.at("wall_bores").get<double>() * bore), sizes.at("bend_bores").get<double>() * bore, stock.bridge };
+}
+
+double tubing_bore_least() {
+	return table().at("glass_tubing").at("sizes").at("bore_least_mm").get<double>() / 10.0;
+}
+
+double tubing_bore_most() {
+	return table().at("glass_tubing").at("sizes").at("bore_most_mm").get<double>() / 10.0;
+}
+
+double tubing_bore_wide() {
+	return table().at("glass_tubing").at("sizes").at("wide_mm").get<double>() / 10.0;
+}
+
 const GlassTubing &glass_tubing() {
 	static const GlassTubing made = [] {
 		const auto &row = table().at("glass_tubing");

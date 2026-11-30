@@ -269,6 +269,10 @@ struct TubingView {
 	double bore_mm = 0.0, wall_mm = 0.0, bend_mm = 0.0, length_cm = 0.0;
 	End a, b;
 	int layer = 0;
+	// (Stage 98) flexible tubing between two syringes' nozzles (indices into the items; none: -1): it hangs between
+	// them by its length, and its ends are in no vessel
+	bool flexible = false;
+	int from = -1, to = -1;
 	double liquid_ml = 0.0;
 	std::vector<Slug> slugs;
 };

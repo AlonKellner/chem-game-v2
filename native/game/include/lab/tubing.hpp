@@ -86,4 +86,11 @@ struct Pictured {
 };
 Pictured pictured(std::span<const Point> points, double bend_cm, const End &a, const End &b, double depth_cm, double bridge_cm);
 
+// (Stage 98, GAME_SPEC §13, Flexible tubing) How a length of flexible tubing hangs between two places of the bench's
+// plane: the points of its path (rounded by `bend_cm` as any tubing's), its whole length `length_cm` to a billionth.
+// It hangs as a V under the lower of the two, as deep as its length takes it; where that would be under `floor_cm`
+// it lies along the floor instead, its slack spread to both sides. Empty where it does not reach (the two farther
+// apart than its length lets it hang with its bends).
+std::vector<Point> hanging(const Point &from, const Point &to, double length_cm, double bend_cm, double floor_cm);
+
 } // namespace lab::tubing

@@ -336,6 +336,16 @@ struct Slid {
 	int64_t work = 0, weight_a = 0, weight_b = 0;
 };
 
+// (Stage 98, GAME_SPEC §6, Tubes: the lighter passing the heavier) What fell through a lighter slug under it in a
+// tube's wide bore: into that slug's cell, its mass (kg), how far it fell (m, to that slug's lower end), and what
+// gravity gave for it, quanta.
+struct Fell {
+	int32_t tube = -1;
+	CellId cell;
+	double kg = 0.0, fall = 0.0;
+	int64_t weight = 0;
+};
+
 // One step as the invariants see it (chem/invariants.hpp).
 struct StepTrace {
 	uint64_t step = 0;
@@ -363,6 +373,7 @@ struct StepTrace {
 	double seconds = 0.0;
 	std::vector<Tube> tubes; // (Stage 95) the world's tubes during the step, for V4
 	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
+	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 };
 
 // Why a call changed nothing.
@@ -433,6 +444,10 @@ public:
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
+		// (Stage 98) a rigid cell that is a saved tube's (adopt_tube makes the tube of it again): its volume is its span
+		// as it was saved, none where it holds nothing, and a slug of liquid under pressure in less than it takes
+		// unpressed: not asked to be above nought, nor that its liquids fit
+		Builder &set_slug(CellId cell);
 		Builder &set_height(CellId cell, double metres);
 		// the step the world resumes at (a saved world)
 		Builder &set_step(uint64_t step);
@@ -486,6 +501,7 @@ public:
 		std::vector<Edge> edges_;
 		std::vector<Set> amounts_;
 		std::vector<SetEnergy> energies_;
+		std::vector<int32_t> slugs_; // (Stage 98)
 	};
 
 	const SpeciesTable &species() const { return *table_; }
@@ -611,6 +627,10 @@ public:
 	// tube made again of its own cells and edges (a Builder has none, and no rigid cell of no volume): the row's
 	// cells in order, the runs between them, each cell's span (their sum the tube's volume, unless it is off), each
 	// end's edge (its `a` the row's end cell) or none; its index, -1 refused.
+	// (Stage 98) `bend_tube`: a tube's path changed for another of the same length (to a billionth of it), between
+	// steps: flexible tubing hung again as what it joins is moved. What lies in it lies where it did along it; its
+	// turns must still fit its bore.
+	Refusal bend_tube(int tube, const Path &path);
 	Refusal part_tube(int tube, bool end_b);
 	Refusal retire_tube(int tube, std::vector<CellState> *left = nullptr);
 	int adopt_tube(const Path &path, double bore, std::span<const CellId> cells, std::span<const EdgeId> runs, std::span<const double> spans, EdgeId end_a, EdgeId end_b, bool off, Refusal *why = nullptr);

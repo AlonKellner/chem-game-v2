@@ -51,7 +51,11 @@ auto Ui::Impl::lay_end(bool lay) -> void {
 		for (const tubing::Point &p : laying_points) {
 			path.push_back({ p.x, p.z });
 		}
-		act({ { "do", "tubing" }, { "id", free_tubing_name() }, { "path", path } });
+		json command{ { "do", "tubing" }, { "id", free_tubing_name() }, { "path", path } };
+		if (laying_bore > 0.0) {
+			command["bore_mm"] = 10.0 * laying_bore; // (Stage 98: the wide one)
+		}
+		act(command);
 	}
 	laying_points.clear();
 }
@@ -110,6 +114,11 @@ auto Ui::Impl::tubing_at(float x, float y) const -> std::string {
 }
 
 auto Ui::Impl::tubing_press(float x, float y) -> bool {
+	if (laying && laying_points.empty() && tubing_button().has(x, y)) {
+		// (Stage 98) its button again before a point is laid: the wide bore, then the stock's
+		laying_bore = laying_bore > 0.0 ? 0.0 : glass::tubing_bore_wide();
+		return true;
+	}
 	if (laying) {
 		lay_press(x, y);
 		return true;
@@ -118,6 +127,7 @@ auto Ui::Impl::tubing_press(float x, float y) -> bool {
 		if (allowed_click("tubing:new")) {
 			laying = true;
 			laying_points.clear();
+			laying_bore = 0.0;
 			tubing_chosen.clear();
 		}
 		return true;
@@ -154,6 +164,9 @@ auto Ui::Impl::paint_tubing() -> void {
 	if (laying) { // what the clicks do, while one is laid
 		text(BENCH.x + 10, BENCH.y + 22, "glass tubing: click where it starts, where it turns, and its end twice", WALL_INK, 15);
 		text(BENCH.x + 10, BENCH.y + 42, "Enter lays it, Backspace takes a point back, Escape gives it up", WALL_INK, 13);
+		if (laying_points.empty()) {
+			text(BENCH.x + 10, BENCH.y + 60, "its button again: wide tubing, 12 mm of bore", WALL_INK, 13);
+		}
 	}
 	for (size_t k = 0; k + 1 < laying_points.size(); ++k) {
 		line(bench_px_x(laying_points[k].x), bench_px_y(laying_points[k].z), bench_px_x(laying_points[k + 1].x), bench_px_y(laying_points[k + 1].z), ink, 3);

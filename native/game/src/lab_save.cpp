@@ -323,7 +323,7 @@ json Lab::Impl::save() const {
 				bend = std::max(bend, vertex.fillet * 100.0);
 			}
 			laid.push_back({ { "id", t.id }, { "path", points }, { "bend", bits(bend) }, { "bore", bits(tube.bore) }, { "cells", row }, { "runs", runs }, { "ends", { tube.end_a.index, tube.end_b.index } },
-				{ "off", t.off }, { "layer", t.layer }, { "in", { t.a.item, t.b.item } }, { "ports", { bits(t.a.port), bits(t.b.port) } }, { "rims", { bits(t.a.rim), bits(t.b.rim) } } });
+				{ "off", t.off }, { "layer", t.layer }, { "flex", { t.from, t.to } }, { "in", { t.a.item, t.b.item } }, { "ports", { bits(t.a.port), bits(t.b.port) } }, { "rims", { bits(t.a.rim), bits(t.b.rim) } } });
 		}
 		bench["tubings"] = std::move(laid);
 	}
@@ -369,9 +369,12 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			}
 			const std::string name = cell.at("name").get<std::string>();
 			const CellId id = cell.at("reservoir").get<bool>() ? b.add_reservoir(name, reservoir_temperature)
-					: cell.at("rigid").get<bool>()			  ? b.add_rigid_cell(name, cell.contains("tube") && !(volume > 0.0) ? 1e-9 : volume) // (Stage 97: a tube's cell with no span; its tube gives it back)
+					: cell.at("rigid").get<bool>()			  ? b.add_rigid_cell(name, volume)
 					: cell.value("layer", false)			  ? b.add_layer_cell(name)
 															  : b.add_cell(name);
+			if (cell.contains("tube")) { // (Stage 97, 98) a tube's cell: its span as it was saved (none, or a pressed slug's)
+				b.set_slug(id);
+			}
 			if (cell.value("gravity", false)) { // (Stage 94)
 				b.set_gravity(id);
 			}
@@ -839,6 +842,14 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 					runs.push_back(EdgeId{ e.get<int32_t>() });
 				}
 				t.off = j.at("off").get<bool>();
+				if (j.contains("flex")) { // (Stage 98) flexible tubing: the syringes its ends are on
+					t.from = j.at("flex").at(0).get<int>();
+					t.to = j.at("flex").at(1).get<int>();
+					if (t.from >= item_count || t.to >= item_count || (t.from < 0) != (t.to < 0)) {
+						why = "the save's tubing \"" + t.id + "\" is on no syringes";
+						return nullptr;
+					}
+				}
 				t.layer = j.at("layer").get<int>();
 				t.a.item = j.at("in").at(0).get<int>();
 				t.b.item = j.at("in").at(1).get<int>();

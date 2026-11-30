@@ -117,6 +117,13 @@ struct GlassTubing {
 	double outer() const { return bore + 2.0 * wall; } // its outside diameter
 };
 const GlassTubing &glass_tubing();
+// (Stage 98) glass tubing of a bore, cm, by the stock's proportions (a wall of an eighth of its bore and a millimetre
+// at least, bends of two bores); the stock's own for its bore. The bores the lab lays (least, most) and the wide one
+// the screen offers, cm.
+GlassTubing tubing_of(double bore);
+double tubing_bore_least();
+double tubing_bore_most();
+double tubing_bore_wide();
 // how far over the room's a vessel made as no glassware holds, Pa (data/glassware.json: burst_kpa)
 double burst_default();
 

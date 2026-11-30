@@ -323,4 +323,70 @@ double gas_rate(const Conduit &conduit, double from, double to, double kelvin, d
 	return std::min(rate, choked);
 }
 
+// (Stage 98, GAME_SPEC §6, Tubes: the lighter passing the heavier)
+double surface_tension(double kelvin) {
+	const std::array<double, 4> &t = builtin_flow().tension; // B, b, mu, Tc
+	const double tau = 1.0 - kelvin / t[3];
+	return tau > 0.0 ? t[0] * pow(tau, t[2]) * (1.0 + t[1] * tau) : 0.0;
+}
+
+double bubble_froude(double eotvos, double reynolds) {
+	if (!(eotvos > 0.0) || !(reynolds > 0.0)) {
+		return 0.0;
+	}
+	const std::array<double, 13> &v = builtin_flow().viana;
+	const auto logistic = [](double x, double a, double b, double c, double g) { return a / pow(1.0 + pow(x / b, c), g); };
+	const double a = logistic(eotvos, v[0], v[1], v[2], v[3]), b = logistic(eotvos, v[4], v[5], v[6], v[7]), c = logistic(eotvos, v[8], v[9], v[10], v[11]);
+	return logistic(reynolds, a, b, c, v[12] / c);
+}
+
+namespace {
+
+constexpr double BUBBLE_PI = 3.14159265358979323846;
+
+// the tube's angle from level, degrees, by its rise's sine
+double bubble_degrees(double sine) {
+	const double s = std::clamp(std::fabs(sine), 0.0, 1.0);
+	return atan2(s, std::sqrt(1.0 - s * s)) * 180.0 / BUBBLE_PI;
+}
+
+} // namespace
+
+double bubble_least(double sine) {
+	const FlowLaw &law = builtin_flow();
+	const double alpha = bubble_degrees(sine), off = (alpha - law.marcotte[1]) * BUBBLE_PI / 180.0;
+	// (of the radius; the Eotvos number is the diameter's: four times it). Upright it is Bretherton's own
+	const double aslant = law.marcotte[0] * (1.0 + law.marcotte[2] * off * off + law.marcotte[3] * off * off * off * off);
+	return 4.0 * (alpha >= 90.0 - 1e-9 ? law.bubble_least : aslant);
+}
+
+double bubble_rise(double bore, double sine, double density, double lighter, double viscosity, double tension) {
+	if (!(bore > 0.0) || !(density > lighter) || !(lighter >= 0.0) || !(viscosity > 0.0) || !(tension > 0.0) || !(std::fabs(sine) > 0.0)) {
+		return 0.0;
+	}
+	const FlowLaw &law = builtin_flow();
+	const double g = 9.80665;
+	const double eotvos = g * density * bore * bore / tension, least = bubble_least(sine);
+	if (!(eotvos > least)) {
+		return 0.0; // (surface tension holds it)
+	}
+	const double x = (eotvos - least) / law.bubble_fade, fade = 1.0 - exp(-x * x);
+	const double reynolds = std::sqrt(bore * bore * bore * g * (density - lighter) * density) / viscosity;
+	// Zukoski's part for the angle: his curve between its points, in w = Fr sqrt 2
+	const double alpha = bubble_degrees(sine);
+	const std::array<double, 20> &curve = law.zukoski;
+	double part = curve[1];
+	for (size_t k = 0; k + 3 < curve.size(); k += 2) {
+		if (alpha >= curve[k]) {
+			const double share = std::clamp((alpha - curve[k]) / (curve[k + 2] - curve[k]), 0.0, 1.0);
+			part = curve[k + 1] + share * (curve[k + 3] - curve[k + 1]);
+		}
+	}
+	double froude = bubble_froude(eotvos, reynolds) + part / std::sqrt(2.0);
+	if (alpha < law.zukoski_from) {
+		froude *= alpha / law.zukoski_from; // (toward level: a closed tube, nothing drives it)
+	}
+	return froude > 0.0 ? fade * froude * std::sqrt(g * bore * (density - lighter) / density) : 0.0;
+}
+
 } // namespace chem
