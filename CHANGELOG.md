@@ -18,6 +18,12 @@
   by the solution's own weight to the tubing's end.
 - §6 (the core): a tube's end parted from a frozen vessel, a tube taken off for good, a saved world's tube made
   again of its own cells and edges.
+## Unreleased (2026-11-30, Stage 121; GAME_SPEC stays 0.116.0: no behaviour of the game changes)
+
+- `docs/TDD_121_UI_SPLIT.md`: **the screen's code in units by area**, as the lab's (Stage 120): `native/game/src/ui.cpp`
+  (9,436 lines, the file stages touch most) split into thirteen units and an internal header, `ui_impl.hpp`,
+  mechanically from clang's syntax tree (every body as it was); `Ui`'s own functions stay in `ui.cpp`.
+
 ## Stage 120 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_120_LAB_SPLIT.md`: **the lab's code in units by area, and a land on a budget** (the user's goal: a land
