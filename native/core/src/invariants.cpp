@@ -2,6 +2,7 @@
 
 #include "chem/thermo.hpp"
 
+#include <optional>
 #include <cstdio>
 #include <string>
 #include <cstdlib>
@@ -953,14 +954,22 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			continue; // (Stage 61: a frozen cell's state stands as it was; no process holds it to its equilibria)
 		}
 		const CellState &cell = trace.after.cells[c];
+		// (Stage 119) the cell's mixtures, its thermal state and its gas worked out once for all its equilibria, not
+		// once each (the same functions of the same state: half a long column's checks had gone to them)
+		const CellMixtures mixtures = cell_mixtures(table, cell);
+		std::optional<Thermal> thermal;
+		double gas = -1.0;
 		for (const Reaction &reaction : equilibria) {
-			if (reaction.table() != &table || stands(table, cell, reaction.terms())) {
+			if (reaction.table() != &table || stands(table, mixtures, reaction.terms())) {
 				continue; // (Stage 63) past the activity model's range, an equilibrium among dissolved species stands
 			}
 			if (feasible_extent(cell, reaction.terms(), true) <= 0 && feasible_extent(cell, reaction.terms(), false) <= 0) {
 				continue; // it can go neither way, whatever its affinity (below): no probe for it (Stage 68)
 			}
-			const AffinityProbe probe(table, cell, reaction.terms(), meta_of(trace, c));
+			if (!thermal) {
+				thermal = thermal_state(table, cell, meta_of(trace, c));
+			}
+			const AffinityProbe probe(table, cell, reaction.terms(), *thermal, meta_of(trace, c), mixtures);
 			double a = 0.0;
 			if (!probe.at(0.0, a) || a == 0.0 || a != a) {
 				continue;
@@ -972,7 +981,7 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			}
 			// (Stage 85) no further than the activity model's range (thermo.hpp, within_range): held at its edge, within
 			// the slack of it, the equilibrium has gone as far as it may
-			const int64_t most = within_range(table, cell_mixtures(table, cell), reaction.terms(), forward, feasible);
+			const int64_t most = within_range(table, mixtures, reaction.terms(), forward, feasible);
 			if (most < feasible && most <= slack) {
 				continue;
 			}
@@ -982,13 +991,14 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			// slack / (the cell's gas), and the affinity by RT times the sum
 			// over the reaction's gases of |nu_i| times that. A minor gas (the
 			// steam over a cold condenser) moves far more than the whole gas.
-			double gas = 0.0;
-			for (size_t s = 0; s < cell.amount.size(); ++s) {
-				if (cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
-					gas += static_cast<double>(cell.amount[s]);
+			if (gas < 0.0) {
+				gas = 0.0;
+				for (size_t s = 0; s < cell.amount.size(); ++s) {
+					if (cell.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+						gas += static_cast<double>(cell.amount[s]);
+					}
 				}
 			}
-			const Thermal thermal = thermal_state(table, cell, meta_of(trace, c));
 			double shift = 0.0; // in the log of the activities, summed over the reaction's gases
 			for (const Term &t : reaction.terms()) {
 				const auto n = static_cast<double>(cell.amount[static_cast<size_t>(t.species.index)]);
@@ -996,7 +1006,7 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 					shift += static_cast<double>(t.nu < 0 ? -t.nu : t.nu) * static_cast<double>(slack) * (1.0 / n + 1.0 / gas);
 				}
 			}
-			const double rounding = shift * GAS_CONSTANT * thermal.temperature;
+			const double rounding = shift * GAS_CONSTANT * thermal->temperature;
 			if ((forward ? a : -a) <= rounding) {
 				continue;
 			}
