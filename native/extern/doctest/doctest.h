@@ -3161,6 +3161,7 @@ DOCTEST_MAKE_STD_HEADERS_CLEAN_FROM_WARNINGS_ON_WALL_BEGIN
 #include <limits>
 #include <utility>
 #include <fstream>
+#include <charconv> // chem-game-v2 (Stage 128)
 #include <sstream>
 #ifndef DOCTEST_CONFIG_NO_INCLUDE_IOSTREAM
 #include <iostream>
@@ -3969,7 +3970,12 @@ String toString(std::nullptr_t) { return "nullptr"; }
 String toString(bool in) { return in ? "true" : "false"; }
 
 String toString(float in) { return toStreamLit(in); }
-String toString(double in) { return toStreamLit(in); }
+// chem-game-v2 (Stage 128): a double at its shortest exact form, as a relative check that fails at a millionth reads
+String toString(double in) {
+    char text[32];
+    const auto end = std::to_chars(text, text + sizeof text, in).ptr;
+    return String(text, static_cast<String::size_type>(end - text));
+}
 String toString(double long in) { return toStreamLit(in); }
 
 String toString(char in) { return toStreamLit(static_cast<signed>(in)); }
@@ -4007,7 +4013,8 @@ Approx& Approx::scale(double newScale) {
 
 bool operator==(double lhs, const Approx& rhs) {
     // Thanks to Richard Harris for his help refining this formula
-    return std::fabs(lhs - rhs.m_value) <
+    // chem-game-v2 (Stage 128): at most the tolerance, so a value is its own Approx at no tolerance (Approx(0) == 0)
+    return std::fabs(lhs - rhs.m_value) <=
            rhs.m_epsilon * (rhs.m_scale + std::max<double>(std::fabs(lhs), std::fabs(rhs.m_value)));
 }
 bool operator==(const Approx& lhs, double rhs) { return operator==(rhs, lhs); }
