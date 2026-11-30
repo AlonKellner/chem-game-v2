@@ -70,6 +70,14 @@ of the mean and drew its layer by its extinction, `4πk/λ`: a level dark band, 
 - On the GPU (the experiment played by `make pass-cost`): clear oil with its own lens over the blue solution over a
   silver mirror in the beaker's rounded foot; smooth 20 s after the mercury is in.
 
+- **The pass's cost on the GPU** (`make pass-cost`, the play `data/plays/cost.json`, this branch against main's
+  renderer in a worktree beside it, back to back: five runs of main's, four of this; ms a frame, the mean and the
+  runs' range): pour 9.94 (9.84 to 10.10) against 10.02 (9.82 to 10.23); rest 10.17 against 10.23; stir 15.27 (14.77
+  to 15.58) against 14.84 (14.31 to 15.22); fast 14.17 against 14.21; infrared 9.01 (8.84 to 9.17) against 9.16 (9.05
+  to 9.34). Nothing outside either tree's own spread. (The settled and carried frames are 7.0 or 8.3 ms in either
+  tree, run by run: the display's 120 a second taking hold in some windows; no measure of the pass.) A body with no
+  strata pays one read of the shapes' head a surface.
+
 ## Found
 
 - **A vessel of two liquids was never read to the end** (there since Stage 78's mean index, shown by Stage 99's
