@@ -741,6 +741,9 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   with less gas a liquid with a bubble (no plug is shorter than half its bore: it bridges the bore or it does not);
   the slugs are packed from the row's second cell, each end's cell kept free; a slug that holds a gas (or a void)
   and a liquid parts into two, the gas at its higher end. Solids ride in their slug. One parting a tube a step.
+  (Stage 99) A gas that would stand under a pascal alone in that room is nothing, here as to the closure: it stays
+  with its liquid, whose own equilibrium takes it back, and the room is parted off a void (mercury's vapour at 25 C
+  is a quarter of a pascal: Torricelli's void over a barometer's mercury is a true one here).
 - **A liquid's highest point under what it can stand** (the pressure its fast equilibria would make gas of it at:
   each one that makes one gas of what is not gas, that gas's pressure at equilibrium, `P_atm e^(A/νRT)`; nought
   with none). Where that point is its end against a gas or a void standing lower, a bore's length of the liquid is
@@ -920,6 +923,29 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     base the other's lowest cell. Its rings lose to the room only by what of them stands over the other's brim;
   - the other holds where it stands (it cannot be moved, stowed or poured from) while one stands in it; saved and
     loaded, the edges are the world's, found again.
+
+- **Layers of liquids that do not mix** (Stage 99; `docs/TDD_99_LIQUIDS.md`; the user's word above, "water and oil to
+  not mix permanently"). Whether two liquids mix is §10's hull, and a column gives it a place:
+  - **Alikeness counts the liquids.** How much two layers differ adds the sum of the differences of their liquid
+    species' shares of the liquid's mass, in the unit a dissolved species' has (a thousandth). Ethanol poured gently
+    on water is a layer of its own until it has diffused or been mixed in.
+  - **A boundary.** Two neighbouring layers whose liquids, taken together, would be two liquids (the flash of
+    their sum) meet at a boundary. They never merge as alike. A stirrer's and a stream's work exchange nothing
+    across it: each liquid is stirred in itself, and they stand apart through a stir. Where the lower is the
+    lighter they overturn as any two layers do: they become one cell, which parts.
+  - **Parting.** A layer holding two liquids parts: the lighter stays, the denser goes into a layer of its own
+    under it, the layers under that a place down (where a layer is spare; until one is, the cell holds both, at the
+    hull's activities). What is dissolved goes with the liquid that dissolves it. Solids sink or float by density as
+    before (Stage 71): copper sinks through water and floats on mercury.
+  - **Crossing.** Each liquid species crosses between two layers down its activity: in a step, `D A / dz · C ·
+    (a_upper − a_lower) / max(γ_upper, γ_lower) · dt`, C the layers' mean molar concentration of liquid, D
+    Stokes and Einstein's for a sphere of its molar volume in the two layers' mean viscosity, and no further than
+    half the way to equal. Between layers that mix this is Fick's law on mole fractions; across a boundary the
+    liquid on the other side fills to its saturation and no further (water in dodecane: six parts in ten thousand).
+    Dissolved species do not cross a boundary (their partition between two liquids, iodine's extraction, is Open).
+  - **In a tube** slugs of liquids that do not mix are unlike, and stay slugs; in a bore wide enough the heavier
+    falls through the lighter as liquid does through gas (Stage 98's law, with the lighter's density and the
+    two liquids' interfacial tension by Antonoff's rule, the difference of their surface tensions).
 
 **Side by side** (Stage 112; `chem/sim.hpp`, `src/strata.cpp`; `docs/TDD_112_SIDES.md`; asked for by the user,
 2026-11-28: "If this introduces any horizontal asymmetry in some vessels, make sure to simulate them as two connected
@@ -1476,8 +1502,51 @@ Kell 1975, the others a cubic fitted to their reference equations of state), vis
 conduction (`data/liquids.json`; water's moved there from `solutions.json` unchanged). Its volume grows from 25 C by its
 own density (each liquid a group of its own in a cell's expanding volume, the solutes with water's); a cell's liquid's
 viscosity is Grunberg and Nissan's ideal mean (ln mu = sum x_i ln mu_i) and its rows the mean of its liquids' by
-volume; a liquid with no entry (mercury, until Stage 99), and every solute, grows and flows as water does. Every liquid
-gives to pressure as water does until Stage 99. Water alone computes as it did before, to the bit.
+volume; a liquid with no entry, and every solute, grows and flows as water does. Water alone computes as it did
+before, to the bit.
+
+**Each liquid's own, the rest (Stage 99; `docs/TDD_99_LIQUIDS.md`; of the plan the user approved on 2026-11-28).**
+- **Mercury and dodecane** have entries of their own. Mercury's density is Holman and ten Seldam's (1994): Cook's
+  13545.854 kg/m³ at 20 C and Beattie's expansion as Ambrose refitted it, from −20 to 300 C; its viscosity,
+  conduction and heat capacity its reference tables'; its vapour a species (`mercury_vapour`) whose rows are fitted
+  to Huber, Laesecke and Friend's (2006) vapour pressure, 0.26 Pa at 25 C: an open beaker of mercury loses a few
+  micrograms an hour, and does not boil under 357 C. Dodecane (the hydrocarbon oil) by its reference equations of
+  state and transport, its vapour fitted to its vapour pressure as Stage 108's.
+- **Compressibility.** Each liquid has its own isothermal compressibility by temperature at one atmosphere
+  (`compressibility`, Kell's form: water's Kell's; ethanol's, acetone's, cyclohexane's and dodecane's a cubic fitted
+  to their reference equations of state; mercury's Holman and ten Seldam's). The potential of "Liquids that give"
+  (§6) is a sum over a cell's liquids, `G = G0(T) + V_s p + Σ_g V_g(T) (p − κ_g(T) p² / 2)`, the solutes' volumes in
+  water's group: its volume, its energy, its entropy and each species' potential follow from that one function as
+  they did from Stage 88's. Mercury gives a twelfth of what water does; the organic liquids two and a half times.
+- **Surface tension.** Each liquid has its own against its vapour (`tension`: `σ = Σ a_i (1 − T / T_c)^n_i`, Mulero,
+  Cachadiña and Parra's 2012 correlations; mercury's its measured line). A cell's liquid's is the mean of its
+  liquids' by volume (a limit stated: a little ethanol lowers water's far more than its share). It is read by a long
+  bubble's rise in a tube (§6) and by boiling's bubbles (§11).
+
+**Liquids that do not mix (Stage 99; approved by the user on 2026-11-30: whether two liquids mix is the activity
+model's, fitted to measured mutual solubilities, not a table of pairs that never mix).** A pair that `splits` has NRTL
+parameters as any pair (fitted to its two measured solubilities), and they are used. A cell's liquids stand on the
+lower convex hull of their Gibbs energy of mixing: where one liquid of the cell's composition would be unstable, the
+cell holds two liquids (or three) in equilibrium, every species at one activity in all of them.
+- **The flash.** With one candidate liquid for each of the cell's liquids that split from one another, each begun
+  nearly pure: the liquids' shares `β_j ≥ 0` minimise Michelsen's `Q(β) = Σ_j β_j − Σ_i z_i ln E_i`, `E_i = Σ_j β_j /
+  γ_i^j` (convex; Newton's steps), their compositions are `x_i^j = z_i / (E_i γ_i^j)`, and the γ are worked out again
+  at them, until nothing changes. A candidate left with no share is not there; two that come to one composition are
+  one. One liquid left: plain NRTL at the cell's composition.
+- **The activity.** `ln a_i = ln(x_i^j γ_i^j)` in any liquid j that is there: the cell's `ln γ_i` is that less `ln
+  z_i`, so everything that reads an activity reads the hull's. The entropy is still `−R Σ n ln a`, the energy the
+  species table's (Euler's theorem on the hull: it is one Gibbs function, and Gibbs and Duhem hold across the gap).
+  A cell holding water and cyclohexane therefore stands at both vapour pressures at once (their heteroazeotrope: it
+  boils at 69.4 C, under either's boiling point), each dissolved in the other to its measured trace, whether or not
+  layers hold the two apart; no liquid's activity is over 1.
+- **What is dissolved is dissolved in the liquids that dissolve it.** A liquid may say it holds no solutes
+  (`dissolves: false`: mercury, cyclohexane, dodecane). Molality is per 55.51 mol of the cell's liquids that do; the
+  solvent's share of the solution's excess (`−φ n_particles / n_solvent`) is theirs alone. A cell with no such liquid
+  cannot hold a dissolved species (it is undefined there, as with no liquid at all). With every liquid dissolving,
+  it is Stage 108's to the bit.
+- **Each pair** (`liquids.json` `pairs`): water and cyclohexane, water and dodecane, mercury and each other liquid
+  split, each fitted to its measured mutual solubilities (a solubility never measured, water's and the organic
+  liquids' in mercury, is a design value: a part in 10⁹). Dodecane mixes with cyclohexane ideally.
 
 **A stopper with a bore (Stage 108).** A stopper may have a hole through it (`bore_mm`, `bore_length_mm`): on a mouth
 it leaves the mouth open, gas leaving or entering it as the cell needs, and the vessel's gas exchanged with the room's
@@ -1490,8 +1559,8 @@ n_liquid + ln γ_i`, `ln γ_i` by Renon and Prausnitz's NRTL over the liquids' m
 each pair the table lists (`liquids.json` `pairs`), `τ_ab`, `τ_ba` and `α`, held at every temperature, so `G^E/RT` is a
 function of composition alone: the excess is entropic, the energy the species table's, the entropy `−R Σ n ln(x γ)`
 (a heat of mixing is Open, as Pitzer's heat of dilution). A pair not listed mixes ideally. A pair that separates where
-it meets (`splits`: water and cyclohexane) mixes ideally until layers of liquids hold the two apart (Stage 99): one
-liquid holding both would stand at activities far above 1. Each pair is fitted to measured isobaric vapour-liquid
+it meets (`splits`: water and cyclohexane) is "Liquids that do not mix", above (Stage 99; until then it mixed ideally:
+one liquid holding both would stand at activities far above 1). Each pair is fitted to measured isobaric vapour-liquid
 equilibria with the game's own vapour pressures; the vapours' rows are calibrated to measured vapour pressures (the
 game holds heat capacities constant, and its vapour is an ideal gas). Molality is still per 55.51 mol of the cell's
 liquid, and water's ionisation reads water's activity without its NRTL share: a salt in a mixed solvent (experiment

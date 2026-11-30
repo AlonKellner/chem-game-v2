@@ -391,7 +391,19 @@ void Simulation::tend_tube(int index) {
 			if (!(is.condensed > 0.0) || !make_room(i, 1)) {
 				continue;
 			}
-			const std::vector<SpeciesAmount> gas = amounts_of(table, state, 0), condensed = amounts_of(table, state, 1);
+			std::vector<SpeciesAmount> gas = amounts_of(table, state, 0), condensed = amounts_of(table, state, 1);
+			// (Stage 99) a gas that would stand under a pascal alone in that room (mercury's vapour at 25 C: a quarter of
+			// one) is nothing, to the closure and here (LEAST): it stays with its liquid, where its own equilibrium takes it
+			// back, and the room is parted off a void. Parted off, a few quanta of it stood in a cell whose energy is a
+			// void's to a pascal of its volume, more than all the heat they hold: no temperature (T3).
+			double gas_mol = 0.0;
+			for (const SpeciesAmount &a : gas) {
+				gas_mol += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM;
+			}
+			if (!gas.empty() && !(gas_mol * GAS_CONSTANT * is.kelvin > LEAST * is.free)) {
+				condensed = amounts_of(table, state, 2);
+				gas.clear();
+			}
 			double gas_joule = (P_ATMOSPHERE - is.pressure) * is.free; // a void's: E = (P_atm - P) V
 			if (!gas.empty()) {
 				CellMeta alone;

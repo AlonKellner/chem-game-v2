@@ -1,6 +1,6 @@
 {
 	"format": "chem-liquids/1",
-	"note": "Each liquid's own properties (GAME_SPEC §10, Stage 108): pairs, two liquids that mix otherwise than ideally (NRTL: ln gamma of each from tau_ab, tau_ba and alpha, held at every temperature; a pair not listed mixes ideally; splits: they separate where they meet). Liquids: its density at 1 atm in Kell's form (t in C; beyond its range, its value and slope at the end), its compressibility (water's alone: every liquid gives as water does until Stage 99), its viscosity by temperature, and its rows for convection and conduction. Water first: a liquid with no entry, and every solute, grows and flows as water does. Water's rows are Stage 47's, 65's, 67's and 88's, moved here from data/solutions.json unchanged.",
+	"note": "Each liquid's own properties (GAME_SPEC §10, Stage 108): pairs, two liquids that mix otherwise than ideally (NRTL: ln gamma of each from tau_ab, tau_ba and alpha, held at every temperature; a pair not listed mixes ideally; splits: they separate where they meet). Liquids: its density at 1 atm in Kell's form (t in C; beyond its range, its value and slope at the end), its compressibility (Stage 99: each liquid's own, in Kell's form, 1/kPa), its surface tension against its vapour (Stage 99: tension, the sum of a (1 - T / tc_k)^n over its terms [a N/m, n]; water's is data/flow.json's), whether it holds what is dissolved (Stage 99: dissolves, false for mercury and the oils: molality is per the liquids that do), its viscosity by temperature, and its rows for convection and conduction. Water first: a liquid with no entry, and every solute, grows and flows as water does. Water's rows are Stage 47's, 65's, 67's and 88's, moved here from data/solutions.json unchanged.",
 	"liquids": [
 		{
 			"id": "water",
@@ -47,6 +47,8 @@
 		{
 			"id": "ethanol",
 			"density": {"source": "a cubic in t fitted to the reference equation of state's densities at 1 atm (tools/liquids_data.py)", "numerator": [806.4159692, -0.8489219339, 0.0001185911708, -8.609638859e-06, 0.0, 0.0], "b": 0.0, "celsius": [0, 78]},
+			"compressibility": {"source": "a cubic in t fitted to its source's isothermal compressibility at 1 atm (tools/liquids_data.py)", "numerator_per_kpa": [9.860067064e-07, 6.709569421e-09, 7.141648224e-12, 4.002971756e-13, 0.0, 0.0], "b": 0.0, "celsius": [0, 78]},
+			"tension": {"tc_k": 513.9, "terms": [[0.05, 0.952]]},
 			"viscosity": [
 				{"celsius": 0, "mpa_s": 1.7813},
 				{"celsius": 10, "mpa_s": 1.4502},
@@ -77,6 +79,8 @@
 		{
 			"id": "acetone",
 			"density": {"source": "a cubic in t fitted to the reference equation of state's densities at 1 atm (tools/liquids_data.py)", "numerator": [812.1797652, -1.083313467, -0.0005097823166, -4.972486177e-06, 0.0, 0.0], "b": 0.0, "celsius": [0, 56]},
+			"compressibility": {"source": "a cubic in t fitted to its source's isothermal compressibility at 1 atm (tools/liquids_data.py)", "numerator_per_kpa": [1.037127481e-06, 9.146100184e-09, 4.177792755e-11, 5.249017378e-13, 0.0, 0.0], "b": 0.0, "celsius": [0, 56]},
+			"tension": {"tc_k": 508.1, "terms": [[0.0633, 1.16]]},
 			"viscosity": [
 				{"celsius": 0, "mpa_s": 0.3985},
 				{"celsius": 10, "mpa_s": 0.359},
@@ -102,7 +106,10 @@
 		},
 		{
 			"id": "cyclohexane",
-			"density": {"source": "a cubic in t fitted to the reference equation of state's densities at 1 atm (tools/liquids_data.py)", "numerator": [797.3231606, -0.92560359, -0.0002854062806, -2.461766397e-06, 0.0, 0.0], "b": 0.0, "celsius": [6.71, 80.71]},
+			"density": {"source": "a cubic in t fitted to the reference equation of state's densities at 1 atm (tools/liquids_data.py)", "numerator": [797.3231606, -0.92560359, -0.0002854062807, -2.461766397e-06, 0.0, 0.0], "b": 0.0, "celsius": [6.71, 80.71]},
+			"compressibility": {"source": "a cubic in t fitted to its source's isothermal compressibility at 1 atm (tools/liquids_data.py)", "numerator_per_kpa": [9.204292332e-07, 7.449057753e-09, 2.56879731e-11, 3.454849281e-13, 0.0, 0.0], "b": 0.0, "celsius": [6.71, 80]},
+			"tension": {"tc_k": 553.64, "terms": [[0.06485, 1.263]]},
+			"dissolves": false,
 			"viscosity": [
 				{"celsius": 6.71, "mpa_s": 1.2522},
 				{"celsius": 10, "mpa_s": 1.1728},
@@ -132,6 +139,84 @@
 				{"celsius": 75, "rho": 725.259, "cp": 2099.4, "k": 0.10623, "alpha": 6.977e-08, "nu": 6.068e-07, "pr": 8.697, "beta": 0.001393},
 				{"celsius": 80, "rho": 720.188, "cp": 2124.2, "k": 0.10529, "alpha": 6.883e-08, "nu": 5.76e-07, "pr": 8.369, "beta": 0.001414}
 			]
+		},
+		{
+			"id": "dodecane",
+			"density": {"source": "a polynomial of degree 5 in t fitted to its source's equation (tools/liquids_data.py)", "numerator": [764.3453048, -0.7502840741, 0.0002903790196, -2.642668142e-06, 5.803943688e-09, -1.608389889e-11], "b": 0.0, "celsius": [0, 216]},
+			"compressibility": {"source": "a cubic in t fitted to its source's isothermal compressibility at 1 atm (tools/liquids_data.py)", "numerator_per_kpa": [8.412624314e-07, 5.986182762e-09, -9.696759144e-13, 4.367823549e-13, -2.544084326e-15, 8.305253498e-18], "b": 0.0, "celsius": [0, 216]},
+			"tension": {"tc_k": 658.1, "terms": [[0.0154, 4.18], [0.048, 1.17]]},
+			"dissolves": false,
+			"viscosity": [
+				{"celsius": 0, "mpa_s": 2.26936},
+				{"celsius": 10, "mpa_s": 1.81467},
+				{"celsius": 20, "mpa_s": 1.48853},
+				{"celsius": 25, "mpa_s": 1.35886},
+				{"celsius": 30, "mpa_s": 1.24621},
+				{"celsius": 40, "mpa_s": 1.06098},
+				{"celsius": 50, "mpa_s": 0.916},
+				{"celsius": 60, "mpa_s": 0.80022},
+				{"celsius": 80, "mpa_s": 0.62843},
+				{"celsius": 100, "mpa_s": 0.5083},
+				{"celsius": 120, "mpa_s": 0.42014},
+				{"celsius": 140, "mpa_s": 0.35279},
+				{"celsius": 160, "mpa_s": 0.29956},
+				{"celsius": 180, "mpa_s": 0.25624},
+				{"celsius": 200, "mpa_s": 0.22008},
+				{"celsius": 216, "mpa_s": 0.19503}
+			],
+			"solvent": [
+				{"celsius": 0, "rho": 764.345, "cp": 2137.5, "k": 0.14149, "alpha": 8.66e-08, "nu": 2.969e-06, "pr": 34.283, "beta": 0.0009816},
+				{"celsius": 10, "rho": 756.869, "cp": 2165.9, "k": 0.13897, "alpha": 8.477e-08, "nu": 2.398e-06, "pr": 28.282, "beta": 0.0009846},
+				{"celsius": 20, "rho": 749.436, "cp": 2196.4, "k": 0.13651, "alpha": 8.293e-08, "nu": 1.986e-06, "pr": 23.95, "beta": 0.0009896},
+				{"celsius": 25, "rho": 745.731, "cp": 2212.3, "k": 0.1353, "alpha": 8.201e-08, "nu": 1.822e-06, "pr": 22.219, "beta": 0.0009928},
+				{"celsius": 30, "rho": 742.031, "cp": 2228.7, "k": 0.13411, "alpha": 8.11e-08, "nu": 1.679e-06, "pr": 20.71, "beta": 0.0009965},
+				{"celsius": 40, "rho": 734.643, "cp": 2262.5, "k": 0.13176, "alpha": 7.927e-08, "nu": 1.444e-06, "pr": 18.218, "beta": 0.001005},
+				{"celsius": 50, "rho": 727.258, "cp": 2297.6, "k": 0.12945, "alpha": 7.747e-08, "nu": 1.26e-06, "pr": 16.258, "beta": 0.001016},
+				{"celsius": 60, "rho": 719.866, "cp": 2333.9, "k": 0.12719, "alpha": 7.571e-08, "nu": 1.112e-06, "pr": 14.684, "beta": 0.001028},
+				{"celsius": 80, "rho": 705.013, "cp": 2409.0, "k": 0.12279, "alpha": 7.23e-08, "nu": 8.914e-07, "pr": 12.329, "beta": 0.001058},
+				{"celsius": 100, "rho": 689.998, "cp": 2486.8, "k": 0.1185, "alpha": 6.906e-08, "nu": 7.367e-07, "pr": 10.667, "beta": 0.001096},
+				{"celsius": 120, "rho": 674.729, "cp": 2566.4, "k": 0.11432, "alpha": 6.602e-08, "nu": 6.227e-07, "pr": 9.432, "beta": 0.001143},
+				{"celsius": 140, "rho": 659.11, "cp": 2647.2, "k": 0.11023, "alpha": 6.318e-08, "nu": 5.353e-07, "pr": 8.472, "beta": 0.001201},
+				{"celsius": 160, "rho": 643.026, "cp": 2728.9, "k": 0.10619, "alpha": 6.051e-08, "nu": 4.659e-07, "pr": 7.698, "beta": 0.001272},
+				{"celsius": 180, "rho": 626.344, "cp": 2811.5, "k": 0.10222, "alpha": 5.805e-08, "nu": 4.091e-07, "pr": 7.048, "beta": 0.00136},
+				{"celsius": 200, "rho": 608.902, "cp": 2895.0, "k": 0.09827, "alpha": 5.575e-08, "nu": 3.614e-07, "pr": 6.483, "beta": 0.001469},
+				{"celsius": 216, "rho": 594.271, "cp": 2962.9, "k": 0.09514, "alpha": 5.403e-08, "nu": 3.282e-07, "pr": 6.074, "beta": 0.001575}
+			]
+		},
+		{
+			"id": "mercury",
+			"density": {"source": "a polynomial of degree 5 in t fitted to its source's equation (tools/liquids_data.py)", "numerator": [13595.08238, -2.46868751, 0.0003740530597, -5.295907247e-07, -3.394392571e-11, 4.262372235e-14], "b": 0.0, "celsius": [-20, 300]},
+			"compressibility": {"source": "a cubic in t fitted to its source's isothermal compressibility at 1 atm (tools/liquids_data.py)", "numerator_per_kpa": [3.902651749e-08, 4.6017176e-11, 7.519999999e-15, 0.0, 0.0, 0.0], "b": 0.0, "celsius": [20, 50]},
+			"tension": {"tc_k": 2667.489, "terms": [[0.5465684, 1.0]]},
+			"dissolves": false,
+			"viscosity": [
+				{"celsius": -20, "mpa_s": 1.847},
+				{"celsius": 0, "mpa_s": 1.6913},
+				{"celsius": 20, "mpa_s": 1.5674},
+				{"celsius": 25, "mpa_s": 1.5403},
+				{"celsius": 40, "mpa_s": 1.4667},
+				{"celsius": 60, "mpa_s": 1.3835},
+				{"celsius": 80, "mpa_s": 1.3137},
+				{"celsius": 100, "mpa_s": 1.2544},
+				{"celsius": 150, "mpa_s": 1.139},
+				{"celsius": 200, "mpa_s": 1.0556},
+				{"celsius": 250, "mpa_s": 0.99259},
+				{"celsius": 300, "mpa_s": 0.94344}
+			],
+			"solvent": [
+				{"celsius": -20, "rho": 13644.61, "cp": 141.2, "k": 7.38789, "alpha": 3.834e-06, "nu": 1.354e-07, "pr": 0.0353, "beta": 0.0001821},
+				{"celsius": 0, "rho": 13595.082, "cp": 140.4, "k": 7.81892, "alpha": 4.095e-06, "nu": 1.244e-07, "pr": 0.03038, "beta": 0.0001816},
+				{"celsius": 20, "rho": 13545.854, "cp": 139.7, "k": 8.20304, "alpha": 4.336e-06, "nu": 1.157e-07, "pr": 0.02669, "beta": 0.0001812},
+				{"celsius": 25, "rho": 13533.591, "cp": 139.5, "k": 8.29904, "alpha": 4.397e-06, "nu": 1.138e-07, "pr": 0.02589, "beta": 0.0001811},
+				{"celsius": 40, "rho": 13496.899, "cp": 139.0, "k": 8.56672, "alpha": 4.567e-06, "nu": 1.087e-07, "pr": 0.02379, "beta": 0.0001809},
+				{"celsius": 60, "rho": 13448.193, "cp": 138.3, "k": 8.89222, "alpha": 4.78e-06, "nu": 1.029e-07, "pr": 0.02152, "beta": 0.0001807},
+				{"celsius": 80, "rho": 13399.709, "cp": 137.7, "k": 9.19345, "alpha": 4.982e-06, "nu": 9.804e-08, "pr": 0.01968, "beta": 0.0001805},
+				{"celsius": 100, "rho": 13351.422, "cp": 137.3, "k": 9.46931, "alpha": 5.167e-06, "nu": 9.395e-08, "pr": 0.01818, "beta": 0.0001805},
+				{"celsius": 150, "rho": 13231.394, "cp": 136.3, "k": 10.11198, "alpha": 5.606e-06, "nu": 8.608e-08, "pr": 0.01536, "beta": 0.0001808},
+				{"celsius": 200, "rho": 13112.03, "cp": 135.7, "k": 10.69941, "alpha": 6.012e-06, "nu": 8.051e-08, "pr": 0.01339, "beta": 0.0001818},
+				{"celsius": 250, "rho": 12992.923, "cp": 135.4, "k": 11.22138, "alpha": 6.377e-06, "nu": 7.639e-08, "pr": 0.01198, "beta": 0.0001833},
+				{"celsius": 300, "rho": 12873.671, "cp": 135.3, "k": 11.69952, "alpha": 6.715e-06, "nu": 7.328e-08, "pr": 0.01091, "beta": 0.0001856}
+			]
 		}
 	],
 	"pairs": [
@@ -140,6 +225,12 @@
 		{"id": "acetone_ethanol", "a": "acetone", "b": "ethanol", "tau_ab": 0.0738, "tau_ba": 0.525, "alpha": 0.3, "source": "Ku and Tu 2005 at 101.32 kPa (19 points): T rms 0.42 K, y rms 0.007"},
 		{"id": "ethanol_cyclohexane", "a": "ethanol", "b": "cyclohexane", "tau_ab": 1.404, "tau_ba": 2.3067, "alpha": 0.4583, "source": "Li et al. 2018 (x >= 0.03) and Zhao et al. 2006 at 101.3 kPa, held stable (one liquid at every share): Zhao's T rms 0.81 K; azeotrope x 0.445 at 337.64 K"},
 		{"id": "acetone_cyclohexane", "a": "acetone", "b": "cyclohexane", "tau_ab": 0.9632, "tau_ba": 1.0293, "alpha": 0.4125, "source": "Mejia et al. 2008 at 94 kPa (20 points): T rms 0.16 K, y rms 0.0024; azeotrope x 0.757 at 324.47 K"},
-		{"id": "water_cyclohexane", "a": "water", "b": "cyclohexane", "tau_ab": 9.5609, "tau_ba": 6.5071, "alpha": 0.2, "splits": true, "source": "the mutual solubilities at 298 K (IUPAC SDS-37's best: x 1.2e-5 and 3.7e-4); they separate: until layers of liquids, a cell holding both mixes them ideally"}
+		{"id": "water_cyclohexane", "a": "water", "b": "cyclohexane", "tau_ab": 9.5609, "tau_ba": 6.5071, "alpha": 0.2, "splits": true, "source": "the mutual solubilities at 298 K (IUPAC SDS-37's best: x 1.2e-5 and 3.7e-4)"},
+		{"id": "water_dodecane", "a": "water", "b": "dodecane", "tau_ab": 19.9194, "tau_ba": 7.0666, "alpha": 0.2, "splits": true, "source": "IUPAC-NIST SDS 81 part 10 (Shaw et al. 2006): dodecane in water x 4.0e-10, water in dodecane x 6.1e-4, at 298.2 K"},
+		{"id": "mercury_water", "a": "mercury", "b": "water", "tau_ab": 20.2779, "tau_ba": 18.6819, "alpha": 0.2, "splits": true, "source": "IUPAC SDS-29 (Clever 1987): mercury in water x 5.42e-9 at 298.15 K; water in mercury never measured, a part in 1e9 here"},
+		{"id": "mercury_cyclohexane", "a": "mercury", "b": "cyclohexane", "tau_ab": 19.7802, "tau_ba": 13.1906, "alpha": 0.2, "splits": true, "source": "IUPAC SDS-29, Table 1: mercury in cyclohexane x 12.8e-7 at 298.15 K; cyclohexane in mercury a part in 1e9 here"},
+		{"id": "mercury_dodecane", "a": "mercury", "b": "dodecane", "tau_ab": 19.7537, "tau_ba": 12.966, "alpha": 0.2, "splits": true, "source": "IUPAC SDS-29's equation for mercury in the normal alkanes, 9.48e-6 mol/kg at 298.15 K, at dodecane's molar mass: x 1.6e-6; dodecane in mercury a part in 1e9 here"},
+		{"id": "mercury_ethanol", "a": "mercury", "b": "ethanol", "tau_ab": 20.0104, "tau_ba": 15.347, "alpha": 0.2, "splits": true, "source": "between IUPAC SDS-29's mercury in methanol (x 11.4e-8) and in 2-propanol (20.4e-8) at 298.15 K: x 1.5e-7 (in ethanol never measured); ethanol in mercury a part in 1e9 here"},
+		{"id": "mercury_acetone", "a": "mercury", "b": "acetone", "tau_ab": 20.0104, "tau_ba": 15.347, "alpha": 0.2, "splits": true, "source": "Gallup 2018: mercury in acetone, a mass ratio of 5.2e-7 at 293.15 K, x 1.5e-7; acetone in mercury a part in 1e9 here"}
 	]
 }

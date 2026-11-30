@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "chem/conduit.hpp"
 #include "chem/math.hpp"
 
 #include <cmath>
@@ -113,11 +114,28 @@ struct Sealed {
 		if (!(temperature > 0.0)) {
 			return false;
 		}
-		double dk = 0.0, ddk = 0.0;
-		const Grown g = grown(table, expanding, temperature);
-		const double k = expanding.total() > 0.0 ? compressibility(table, temperature, &dk, &ddk) : 0.0;
-		const double liquid = g.liquid, grows = g.grows, bends = g.bends; // V_l, dV_l/dT, d2V_l/dT2
-		const double a = volume - fixed - liquid, b = liquid * k, n = gas * GAS_CONSTANT * temperature;
+		// (Stage 99) each liquid g: V_g, dV_g/dT, d2V_g/dT2 and its own k, dk/dT, d2k/dT2; every term below a sum over them,
+		// one liquid's written as Stage 88 wrote it (water alone: to the bit)
+		struct Own {
+			double v = 0.0, grows = 0.0, bends = 0.0, k = 0.0, dk = 0.0, ddk = 0.0;
+		};
+		std::array<Own, MAX_LIQUIDS> own{};
+		const bool gives = expanding.total() > 0.0;
+		double liquid = 0.0, b = 0.0; // V_l, and sum of V_g k_g
+		for (size_t g = 0; g < expanding.by.size(); ++g) {
+			if (expanding.by[g] != 0.0) {
+				Own &o = own[g];
+				double de = 0.0, dde = 0.0;
+				const double e = expansion(table, static_cast<int32_t>(g), temperature, &de, &dde);
+				o.v = expanding.by[g] * e;
+				o.grows = expanding.by[g] * de;
+				o.bends = expanding.by[g] * dde;
+				o.k = gives ? compressibility(table, static_cast<int32_t>(g), temperature, &o.dk, &o.ddk) : 0.0;
+				liquid += o.v;
+				b += o.v * o.k;
+			}
+		}
+		const double a = volume - fixed - liquid, n = gas * GAS_CONSTANT * temperature;
 		if (b > 0.0) {
 			// B P^2 + (A - B P_atm) P - n R T = 0: its root that is not negative, in the form that loses no digits
 			const double c = a - b * P_ATMOSPHERE, root = std::sqrt(c * c + 4.0 * b * n);
@@ -128,15 +146,31 @@ struct Sealed {
 			}
 			out.pressure = n / a;
 		}
-		const double p = out.pressure - P_ATMOSPHERE, half = 0.5 * p * p, q = p - k * half; // q: what its liquids' potential rises by, per volume
+		const double p = out.pressure - P_ATMOSPHERE, half = 0.5 * p * p;
 		out.free = std::max(a + b * p, 0.0);
+		// the sums over its liquids, q_g = p - k_g p^2 / 2 what liquid g's potential rises by, per volume
+		double grown_at = 0.0, held = 0.0, stiffens = 0.0, a1 = 0.0, a2 = 0.0, a3 = 0.0, a4 = 0.0, b1 = 0.0, b2 = 0.0;
+		for (const Own &o : own) {
+			if (o.v == 0.0 && o.grows == 0.0) {
+				continue;
+			}
+			const double q = p - o.k * half;
+			grown_at += o.grows * (1.0 - o.k * p) - o.v * o.dk * p;
+			held += temperature * o.grows * q;
+			stiffens += temperature * o.v * o.dk * half;
+			a1 += (o.grows * o.k + 2.0 * o.v * o.dk) * half;
+			a2 += o.grows * q;
+			a3 += temperature * o.bends * q;
+			a4 += temperature * (2.0 * o.grows * o.dk + o.v * o.ddk) * half;
+			b1 += temperature * o.grows * (1.0 - o.k * p);
+			b2 += temperature * o.v * o.dk * p;
+		}
 		// dV_g/dT at its pressure, and dP/dT at its volume: P' (V_g + P B) = n_gas R - P dV_g/dT
-		const double room_grows = -(grows * (1.0 - k * p) - liquid * dk * p), stiff = out.free + out.pressure * b;
+		const double room_grows = -grown_at, stiff = out.free + out.pressure * b;
 		const double rises = stiff > 0.0 ? (gas * GAS_CONSTANT - out.pressure * room_grows) / stiff : 0.0;
-		out.energy = formation + capacity * (temperature - T0) - n + P_ATMOSPHERE * out.free + b * half - temperature * grows * q + temperature * liquid * dk * half;
-		const double at_pressure = capacity - gas * GAS_CONSTANT + P_ATMOSPHERE * room_grows + (grows * k + 2.0 * liquid * dk) * half - grows * q - temperature * bends * q +
-				temperature * (2.0 * grows * dk + liquid * ddk) * half;
-		const double at_temperature = P_ATMOSPHERE * b + b * p - temperature * grows * (1.0 - k * p) + temperature * liquid * dk * p;
+		out.energy = formation + capacity * (temperature - T0) - n + P_ATMOSPHERE * out.free + b * half - held + stiffens;
+		const double at_pressure = capacity - gas * GAS_CONSTANT + P_ATMOSPHERE * room_grows + a1 - a2 - a3 + a4;
+		const double at_temperature = P_ATMOSPHERE * b + b * p - b1 + b2;
 		out.slope = at_pressure + at_temperature * rises;
 		return true;
 	}
@@ -219,15 +253,16 @@ struct Pressed {
 	};
 
 	void at(const SpeciesTable &table, double temperature, State &out) const {
-		double dk = 0.0, ddk = 0.0;
-		const double k = expanding.total() != 0.0 ? compressibility(table, temperature, &dk, &ddk) : 0.0;
-		const double half = 0.5 * over * over, q = over - k * half;
-		// (Stage 108) each liquid by its own expansion, the terms as Stage 88 wrote them for one
+		const bool gives = expanding.total() != 0.0;
+		const double half = 0.5 * over * over;
+		// (Stage 108) each liquid by its own expansion, (Stage 99) and its own compressibility, the terms as Stage 88 wrote
+		// them for one
 		double held = 0.0, bends = 0.0, takes = 0.0;
 		for (size_t g = 0; g < expanding.by.size(); ++g) {
 			if (expanding.by[g] != 0.0) {
-				double de = 0.0, dde = 0.0;
+				double de = 0.0, dde = 0.0, dk = 0.0, ddk = 0.0;
 				const double e = expansion(table, static_cast<int32_t>(g), temperature, &de, &dde);
+				const double k = gives ? compressibility(table, static_cast<int32_t>(g), temperature, &dk, &ddk) : 0.0, q = over - k * half;
 				held += expanding.by[g] * (e * q - temperature * (de * q - e * dk * half));
 				bends += expanding.by[g] * temperature * (-dde * q + 2.0 * de * dk * half + e * ddk * half);
 				takes += expanding.by[g] * e * (1.0 - k * over);
@@ -858,10 +893,28 @@ Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperatur
 		}
 	} else if (is_pressed(meta)) {
 		// (Stage 88) a sealed vessel's layer, at its vessel's pressure: its liquids squeezed by it, its gas's volume there
-		const double k = volumes.expanding.total() != 0.0 ? compressibility(table, temperature) : 0.0;
 		double pressure = P_ATMOSPHERE + meta->over;
 		layer_pressure(table, Pressed{ 0.0, 0.0, gas_mol(table, cell), volumes.fixed, volumes.expanding, 0.0 }, Cushion(*meta), temperature, pressure);
-		out.condensed -= (out.condensed - volumes.fixed) * k * (pressure - P_ATMOSPHERE);
+		// (Stage 99) each liquid squeezed by its own compressibility; one liquid's as Stage 88 wrote it
+		int kinds = 0, only = 0;
+		for (size_t g = 0; g < volumes.expanding.by.size(); ++g) {
+			if (volumes.expanding.by[g] != 0.0) {
+				++kinds;
+				only = static_cast<int>(g);
+			}
+		}
+		if (kinds <= 1) {
+			const double k = volumes.expanding.total() != 0.0 ? compressibility(table, static_cast<int32_t>(only), temperature) : 0.0;
+			out.condensed -= (out.condensed - volumes.fixed) * k * (pressure - P_ATMOSPHERE);
+		} else {
+			double squeezed = 0.0;
+			for (size_t g = 0; g < volumes.expanding.by.size(); ++g) {
+				if (volumes.expanding.by[g] != 0.0) {
+					squeezed += volumes.expanding.by[g] * expansion(table, static_cast<int32_t>(g), temperature) * compressibility(table, static_cast<int32_t>(g), temperature);
+				}
+			}
+			out.condensed -= squeezed * (pressure - P_ATMOSPHERE);
+		}
 		out.gas = gas_mol(table, cell) * GAS_CONSTANT * temperature / pressure;
 	} else {
 		out.gas = gas_mol(table, cell) * GAS_CONSTANT * temperature / P_ATMOSPHERE;
@@ -931,13 +984,15 @@ double liquid_density_at(const SpeciesTable &table, int32_t liquid, double tempe
 	return solvent_density(table, temperature, slope, curve);
 }
 
-double compressibility(const SpeciesTable &table, double temperature, double *slope, double *curve) {
-	const SolutionDef &s = table.solution();
+namespace {
+
+// a compressibility in Kell's form at T (Stage 88; Stage 99: any liquid's), and its derivatives
+double kell_compressibility(const std::array<double, 6> &numerator, double b, double low, double high, double temperature, double *slope, double *curve) {
 	double k = 0.0, d = 0.0, dd = 0.0;
-	if (s.compressibility[0] != 0.0) {
+	if (numerator[0] != 0.0) {
 		const double t = temperature - 273.15;
-		const double end = t < s.compressibility_low ? s.compressibility_low : t > s.compressibility_high ? s.compressibility_high : t;
-		rational(s.compressibility, s.compressibility_b, end, k, d, dd);
+		const double end = t < low ? low : t > high ? high : t;
+		rational(numerator, b, end, k, d, dd);
 		if (end != t) { // beyond its range: its value and slope at the end, never under a tenth of the end's
 			const double least = 0.1 * k;
 			k += d * (t - end);
@@ -955,6 +1010,21 @@ double compressibility(const SpeciesTable &table, double temperature, double *sl
 		*curve = dd;
 	}
 	return k;
+}
+
+} // namespace
+
+double compressibility(const SpeciesTable &table, double temperature, double *slope, double *curve) {
+	const SolutionDef &s = table.solution();
+	return kell_compressibility(s.compressibility, s.compressibility_b, s.compressibility_low, s.compressibility_high, temperature, slope, curve);
+}
+
+double compressibility(const SpeciesTable &table, int32_t liquid, double temperature, double *slope, double *curve) {
+	const LiquidDef *l = liquid_def(table, liquid);
+	if (l != nullptr && l->compressibility[0] != 0.0) {
+		return kell_compressibility(l->compressibility, l->compressibility_b, l->compressibility_low, l->compressibility_high, temperature, slope, curve);
+	}
+	return compressibility(table, temperature, slope, curve);
 }
 
 double expansion(const SpeciesTable &table, double temperature, double *slope, double *curve) {
@@ -1145,6 +1215,41 @@ double viscosity_of(const SpeciesTable &table, const Groups &g, double temperatu
 }
 
 } // namespace
+
+double liquid_tension(const SpeciesTable &table, int32_t liquid, double temperature) {
+	const LiquidDef *l = liquid_def(table, liquid);
+	if (l == nullptr || !(l->tension_tc > 0.0)) {
+		return surface_tension(temperature); // water's (IAPWS), and a liquid's with none of its own
+	}
+	const double tau = 1.0 - temperature / l->tension_tc;
+	if (!(tau > 0.0)) {
+		return 0.0;
+	}
+	double sigma = 0.0;
+	for (size_t i = 0; i < l->tension_a.size(); ++i) {
+		if (l->tension_a[i] != 0.0) {
+			sigma += l->tension_a[i] * exp(l->tension_n[i] * log(tau));
+		}
+	}
+	return sigma;
+}
+
+double cell_liquid_tension(const SpeciesTable &table, const CellState &cell, double temperature) {
+	const Groups g = groups_of(table, cell, false);
+	if (g.count <= 1) {
+		return g.count == 1 ? liquid_tension(table, g.only, temperature) : 0.0;
+	}
+	double total = 0.0, sigma = 0.0;
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		total += g.mol[static_cast<size_t>(k)] > 0.0 ? g.volume[static_cast<size_t>(k)] : 0.0;
+	}
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		if (g.mol[static_cast<size_t>(k)] > 0.0 && total > 0.0) {
+			sigma += g.volume[static_cast<size_t>(k)] / total * liquid_tension(table, k, temperature);
+		}
+	}
+	return sigma;
+}
 
 double cell_liquid_viscosity(const SpeciesTable &table, const CellState &cell, double temperature) {
 	return viscosity_of(table, groups_of(table, cell, false), temperature);
@@ -1371,7 +1476,7 @@ double potential_over(const SpeciesTable &table, const SpeciesDef &def, double t
 	if (def.phase == Phase::Solid) {
 		return def.molar_volume * over;
 	}
-	return molar_volume_at(table, def, temperature) * (over - 0.5 * compressibility(table, temperature) * over * over);
+	return molar_volume_at(table, def, temperature) * (over - 0.5 * compressibility(table, def.phase == Phase::Liquid ? def.liquid : 0, temperature) * over * over);
 }
 
 } // namespace
@@ -1797,10 +1902,12 @@ double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amoun
 	}
 	double volume = fixed;
 	if (expanding.total() != 0.0) {
-		const double squeezed = 1.0 - compressibility(table, temperature) * (pressure - P_ATMOSPHERE);
 		double takes = 0.0;
 		for (size_t g = 0; g < expanding.by.size(); ++g) {
-			takes += expanding.by[g] != 0.0 ? expanding.by[g] * expansion(table, static_cast<int32_t>(g), temperature) * squeezed : 0.0;
+			if (expanding.by[g] != 0.0) { // (Stage 99: squeezed by its own compressibility)
+				const double squeezed = 1.0 - compressibility(table, static_cast<int32_t>(g), temperature) * (pressure - P_ATMOSPHERE);
+				takes += expanding.by[g] * expansion(table, static_cast<int32_t>(g), temperature) * squeezed;
+			}
 		}
 		volume += takes;
 	}
@@ -1846,13 +1953,13 @@ double enthalpy_over(const SpeciesTable &table, std::span<const SpeciesAmount> a
 	}
 	double joule = fixed * over;
 	if (expanding.total() != 0.0) {
-		double dk = 0.0;
-		const double k = compressibility(table, temperature, &dk), half = 0.5 * over * over, q = over - k * half;
+		const double half = 0.5 * over * over;
 		double held = 0.0;
 		for (size_t g = 0; g < expanding.by.size(); ++g) {
 			if (expanding.by[g] != 0.0) {
-				double grows = 0.0;
+				double grows = 0.0, dk = 0.0; // (Stage 99: its own compressibility)
 				const double e = expansion(table, static_cast<int32_t>(g), temperature, &grows);
+				const double k = compressibility(table, static_cast<int32_t>(g), temperature, &dk), q = over - k * half;
 				held += expanding.by[g] * (e * q - temperature * (grows * q - e * dk * half));
 			}
 		}
@@ -1884,14 +1991,13 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 	}
 	const double over = over_room(meta, mix.pressure_ratio);
 	if (over != 0.0) { // - V_l' (p - k p^2 / 2) + V_l k' p^2 / 2: its liquids at a pressure off the room's (Stages 67 and 88)
-		double dk = 0.0;
-		const double k = compressibility(table, temperature, &dk);
 		const Expanding expanding = volumes_of(table, cell).expanding;
 		double held = 0.0;
-		for (size_t g = 0; g < expanding.by.size(); ++g) { // (Stage 108: each liquid by its own expansion)
+		for (size_t g = 0; g < expanding.by.size(); ++g) { // (Stage 108: each liquid by its own expansion; Stage 99: and compressibility)
 			if (expanding.by[g] != 0.0) {
-				double grows = 0.0;
+				double grows = 0.0, dk = 0.0;
 				const double e = expansion(table, static_cast<int32_t>(g), temperature, &grows);
+				const double k = compressibility(table, static_cast<int32_t>(g), temperature, &dk);
 				held += expanding.by[g] * (grows * (over - 0.5 * k * over * over) - e * dk * 0.5 * over * over);
 			}
 		}

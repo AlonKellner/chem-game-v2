@@ -34,6 +34,58 @@ LIQUIDS = {
 WATER = (-285.83, 69.95, 75.375, -241.826, 188.835, 33.59)  # data/species.json's water and steam
 
 
+# ---- (Stage 99) mercury's and dodecane's vapours (docs/DATA_SOURCES.md, "Mercury, a liquid of its own" and "Dodecane")
+
+def mercury_p(kelvin):
+    """Huber, Laesecke and Friend 2006 (NISTIR 6643, Eq. 4 and Table 3): mercury's vapour pressure, Pa"""
+    a = (-4.57618368, -1.40726277, 2.36263541, -31.0889985, 58.0183959, -27.6304546)
+    e = (1.0, 1.89, 2.0, 8.0, 8.5, 9.0)
+    tc, pc = 1764.0, 167.0e6
+    tau = 1.0 - kelvin / tc
+    return pc * math.exp(tc / kelvin * sum(ai * tau ** ei for ai, ei in zip(a, e)))
+
+
+# the liquid's rows (hf kJ/mol, s0, cp J/mol K) and its vapour pressure: an equation, or points (K, Pa)
+VAPOURS = {
+    # NIST-JANAF's Hg(cr,l); the equation from 0 C to its boiling point
+    "mercury": {"liquid": (0.0, 76.028, 27.978), "equation": mercury_p, "range": (273.15, 629.77)},
+    # NIST WebBook: Prosen and Rossini 1945, Finke et al. 1954 (S and Cp); Lemmon and Huber 2004's saturation pressures
+    # (CoolProp 8.1.0), 0 to 216 C
+    "dodecane": {"liquid": (-352.1, 490.66, 375.93),
+                 "points": [(273.15, 1.75532), (283.15, 4.7188), (293.15, 11.6841), (298.15, 17.8782), (303.15, 26.8868), (313.15, 57.9455),
+                            (323.15, 117.749), (333.15, 226.939), (353.15, 733.712), (373.15, 2026.88), (393.15, 4916.1), (413.15, 10699.5),
+                            (433.15, 21267.5), (453.15, 39168.4), (473.15, 67635.1), (489.15, 100624.0)]},
+}
+
+
+def calibrate_to(d, steps=120):
+    """the vapour's hf, s0 and cp by least squares in ln p against the liquid's vapour pressure, the liquid's held"""
+    hl, sl, cl = d["liquid"]
+    if "points" in d:
+        pts = d["points"]
+    else:
+        lo, hi = d["range"]
+        pts = [(lo + (hi - lo) * i / steps, d["equation"](lo + (hi - lo) * i / steps)) for i in range(steps + 1)]
+    rows = [[-1 / (R * t), 1 / R, math.log(t / T0) / R - (t - T0) / (R * t)] for t, _ in pts]
+    ys = [math.log(p / PSTD) for _, p in pts]
+    a = [[sum(r[i] * r[j] for r in rows) for j in range(3)] + [sum(r[i] * y for r, y in zip(rows, ys))] for i in range(3)]
+    dh, ds, dc = solve(a, 3)
+    row = (hl, sl, cl, hl + dh / 1e3, sl + ds, cl + dc)
+    return row, max(abs(game_p(row, t) / p - 1.0) for t, p in pts)
+
+
+# the pairs that split, each by its two measured solubilities at 298 K as mole fractions: a in the liquid rich in b,
+# b in the liquid rich in a (docs/DATA_SOURCES.md, "Liquids that do not mix (Stage 99)"); alpha 0.2
+SPLITS = [
+    ("water", "dodecane", 4.0e-10, 6.1e-4),  # IUPAC-NIST SDS 81 part 10 (Shaw et al. 2006): dodecane in water, water in dodecane
+    ("mercury", "water", 1.0e-9, 5.42e-9),  # water in mercury a design value (never measured); mercury in water SDS-29's
+    ("mercury", "cyclohexane", 1.0e-9, 12.8e-7),  # SDS-29, Table 1
+    ("mercury", "dodecane", 1.0e-9, 1.6e-6),  # SDS-29's n-alkanes' equation at dodecane's molar mass
+    ("mercury", "ethanol", 1.0e-9, 1.5e-7),  # between SDS-29's methanol (11.4e-8) and 2-propanol (20.4e-8)
+    ("mercury", "acetone", 1.0e-9, 1.5e-7),  # Gallup 2018 at 293.15 K
+]
+
+
 def game_p(t, kelvin):
     """the game's vapour pressure from a liquid's and its vapour's rows, Pa"""
     hl, sl, cl, hg, sg, cg = t
@@ -151,6 +203,37 @@ def lle(xa, xb, alpha):
     return nelder(lambda q: resid(q), [6.0, 4.0, alpha], 2000)[:2]
 
 
+def bisect(f, lo, hi):
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if (f(lo) < 0) == (f(mid) < 0):
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def lle2(xa, xb, alpha):
+    """(Stage 99) a pair that splits: tau from its two liquids' compositions (a's mole fraction in each), by Newton's
+    steps on the two equal activities from the dilute limits (tau_ab = -ln(1 - xa), tau_ba = -ln xb): a trace of a
+    part in 10^9 is past what a simplex finds"""
+    p = [-math.log(1 - xa), -math.log(xb)]
+    def resid(q):
+        ga, gb = gammas(xa, q[0], q[1], alpha), gammas(xb, q[0], q[1], alpha)
+        return [math.log(xa * ga[0]) - math.log(xb * gb[0]), math.log((1 - xa) * ga[1]) - math.log((1 - xb) * gb[1])]
+    for _ in range(60):
+        r = resid(p)
+        h = 1e-6
+        j = [[(resid([p[0] + (h if k == 0 else 0), p[1] + (h if k == 1 else 0)])[i] - r[i]) / h for k in range(2)] for i in range(2)]
+        det = j[0][0] * j[1][1] - j[0][1] * j[1][0]
+        d0 = (r[0] * j[1][1] - r[1] * j[0][1]) / det
+        d1 = (j[0][0] * r[1] - j[1][0] * r[0]) / det
+        p = [p[0] - d0, p[1] - d1]
+        if abs(d0) + abs(d1) < 1e-12:
+            break
+    return p
+
+
 def main():
     rows = {"water": WATER}
     for name in LIQUIDS:
@@ -179,6 +262,16 @@ def main():
     # water + cyclohexane: IUPAC SDS-37's mutual solubilities at 298 K
     t = lle(1 - 1.2e-5, 3.7e-4, 0.2)
     print("water + cyclohexane: tau_ab %.4f, tau_ba %.4f, alpha 0.2 (they split)" % (t[0], t[1]))
+    # (Stage 99) mercury's and dodecane's vapours, and the pairs that split
+    for name, d in VAPOURS.items():
+        row, worst = calibrate_to(d)
+        boils = bisect(lambda k: game_p(row, k) - 101325.0, 300.0, 700.0)
+        print("%s vapour: hf %.3f kJ/mol, s0 %.3f, cp %.3f J/mol K; worst %.3f %%; boils at %.3f K" % (name, row[3], row[4], row[5], 100 * worst, boils))
+    for a, b, b_in_a, a_in_b in SPLITS:
+        t = lle2(1 - b_in_a, a_in_b, 0.2)
+        ga, gb = gammas(1 - b_in_a, t[0], t[1], 0.2), gammas(a_in_b, t[0], t[1], 0.2)
+        print("%s + %s: tau_ab %.4f, tau_ba %.4f, alpha 0.2 (they split); activities %.6f and %.6f, %.6f and %.6f" % (
+            a, b, t[0], t[1], (1 - b_in_a) * ga[0], a_in_b * gb[0], b_in_a * ga[1], (1 - a_in_b) * gb[1]))
 
 
 if __name__ == "__main__":

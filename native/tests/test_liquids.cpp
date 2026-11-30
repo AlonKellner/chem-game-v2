@@ -2,6 +2,7 @@
 // density, viscosity and rows, and how they mix (NRTL fitted to measured vapour-liquid equilibria); held to their
 // sources at the sources' own conditions (docs/DATA_SOURCES.md, "Other liquids (Stage 108)"); water as it was.
 #include "chem/builtin_ids.hpp"
+#include "chem/conduit.hpp"
 #include "chem/invariants.hpp"
 #include "chem/optics.hpp"
 #include "chem/thermo.hpp"
@@ -9,6 +10,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -287,4 +289,185 @@ TEST_CASE("measured: each liquid's index is its measured dispersion, n_D the CRC
 		CHECK(at589 == doctest::Approx(n_d).epsilon(0.0015 / n_d));
 		CHECK(n[0] > n[400]); // normal dispersion: higher in the violet
 	}
+}
+
+// ---- Stage 99 (GAME_SPEC §10, Each liquid's own, the rest; docs/DATA_SOURCES.md, "Mercury, a liquid of its own",
+// "Dodecane", "Each liquid's compressibility and surface tension")
+
+namespace {
+
+// where a liquid's vapour pressure is the room's, K, between two temperatures
+double boils_between(SpeciesId liquid, SpeciesId vapour, double lo, double hi) {
+	for (int i = 0; i < 60; ++i) {
+		const double mid = 0.5 * (lo + hi);
+		(bubble({ { liquid, 1.0 } }, { vapour }, mid).total < P_ATMOSPHERE ? lo : hi) = mid;
+	}
+	return 0.5 * (lo + hi);
+}
+
+double density_of(SpeciesId liquid, double kelvin) {
+	return static_cast<double>(table().molar_mass_ug(liquid)) * 1e-9 / molar_volume_at(table(), table().species(liquid), kelvin);
+}
+
+} // namespace
+
+TEST_CASE("measured: mercury's density is Holman and ten Seldam's from -20 to 300 C, its viscosity Assael's, its conduction Ho, Powell and Liley's (Stage 99)") {
+	// Holman and ten Seldam 1994: Eq. 9 (0 C), Eq. 7 (Cook's, 20 C), Table 7 (25 and 50 C), kg/m^3
+	CHECK(density_of(builtin::mercury, 273.15) == doctest::Approx(13595.08).epsilon(2e-6));
+	CHECK(density_of(builtin::mercury, 293.15) == doctest::Approx(13545.854).epsilon(1e-6));
+	CHECK(density_of(builtin::mercury, 298.15) == doctest::Approx(13533.59).epsilon(2e-6));
+	CHECK(density_of(builtin::mercury, 323.15) == doctest::Approx(13472.52).epsilon(2e-6));
+	// their Eqs. 6 and 8 themselves, over the whole range the equation has (253 to 573 K)
+	const auto theirs = [](double kelvin) {
+		const auto secant = [](double k) { return 182.3887e-6 - 1.01689e-8 * k + 2.2231e-11 * k * k + 1.5558e-14 * k * k * k; };
+		return 13545.854 * (1.0 + secant(293.15) * 20.0) / (1.0 + secant(kelvin) * (kelvin - 273.15));
+	};
+	for (double kelvin = 253.15; kelvin <= 573.15; kelvin += 10.0) {
+		CHECK(density_of(builtin::mercury, kelvin) == doctest::Approx(theirs(kelvin)).epsilon(2e-6));
+	}
+	MESSAGE("mercury at 100 C: " << density_of(builtin::mercury, 373.15) << " kg/m3 (the equation's " << theirs(373.15) << ")");
+	const int32_t g = table().species(builtin::mercury).liquid;
+	REQUIRE(g > 0);
+	// Assael et al. 2012, Table 3: mPa s
+	for (const auto &[kelvin, mpa_s] : { std::pair{ 300.0, 1.531 }, std::pair{ 350.0, 1.324 }, std::pair{ 400.0, 1.187 }, std::pair{ 450.0, 1.091 }, std::pair{ 500.0, 1.020 }, std::pair{ 550.0, 0.965 } }) {
+		CHECK(1000.0 * liquid_viscosity(table(), g, kelvin) == doctest::Approx(mpa_s).epsilon(0.005));
+	}
+	// Ho, Powell and Liley 1972, p. 364: W/m/K
+	for (const auto &[kelvin, k] : { std::pair{ 273.2, 7.82 }, std::pair{ 298.2, 8.30 }, std::pair{ 373.2, 9.47 }, std::pair{ 473.2, 10.7 } }) {
+		CHECK(liquid_at(table(), g, kelvin).k == doctest::Approx(k).epsilon(0.01));
+	}
+}
+
+TEST_CASE("measured: mercury's vapour pressure is Huber, Laesecke and Friend's within 0.2 % from 0 C, 0.26 Pa at 25 C; it boils at 629.8 K, its vapour diffusing in air as Lugg measured (Stage 99)") {
+	// NISTIR 6643, Eq. 4 evaluated (its own check: 101325 Pa at the 629.7705 K it gives as the equation's boiling point)
+	const std::pair<double, double> points[] = { { 273.15, 0.0269883 }, { 293.15, 0.171262 }, { 298.15, 0.261327 }, { 323.15, 1.77093 },
+		{ 373.15, 37.2124 }, { 473.15, 2307.11 }, { 573.15, 32965.4 } };
+	double worst = 0.0;
+	for (const auto &[kelvin, pa] : points) {
+		const double p = bubble({ { builtin::mercury, 1.0 } }, { builtin::mercury_vapour }, kelvin).total;
+		worst = std::max(worst, std::fabs(p / pa - 1.0));
+		CHECK(p == doctest::Approx(pa).epsilon(0.002));
+	}
+	const double bp = boils_between(builtin::mercury, builtin::mercury_vapour, 500.0, 700.0);
+	MESSAGE("mercury: worst " << 100.0 * worst << " %, boils at " << bp << " K (the equation's 629.7705)");
+	CHECK(bp == doctest::Approx(629.77).epsilon(0.1 / 629.77));
+	CHECK(gas_diffusion(table(), builtin::mercury_vapour, 298.15) == doctest::Approx(0.1423e-4).epsilon(0.005));
+}
+
+TEST_CASE("measured: dodecane's vapour pressure is its equation of state's within 2 % from 0 C and Willingham's Antoine fit's within 3 %, boiling within 1 K of 489.4 K; its density, viscosity and conductivity its reference correlations' (Stage 99)") {
+	// Lemmon and Huber 2004's saturation pressures, Pa
+	const std::pair<double, double> points[] = { { 273.15, 1.75532 }, { 298.15, 17.8782 }, { 323.15, 117.749 }, { 373.15, 2026.88 }, { 413.15, 10699.5 },
+		{ 453.15, 39168.4 }, { 489.15, 100624.0 } };
+	double worst = 0.0;
+	for (const auto &[kelvin, pa] : points) {
+		const double p = bubble({ { builtin::dodecane, 1.0 } }, { builtin::dodecane_vapour }, kelvin).total;
+		worst = std::max(worst, std::fabs(p / pa - 1.0));
+		CHECK(p == doctest::Approx(pa).epsilon(0.02));
+	}
+	// Willingham, Taylor, Pignocco and Rossini 1945 (NIST WebBook), 399.53 to 490.49 K
+	for (const double kelvin : { 400.0, 430.0, 460.0, 490.0 }) {
+		CHECK(bubble({ { builtin::dodecane, 1.0 } }, { builtin::dodecane_vapour }, kelvin).total == doctest::Approx(antoine(4.10549, 1625.928, -92.839, kelvin)).epsilon(0.03));
+	}
+	const double bp = boils_between(builtin::dodecane, builtin::dodecane_vapour, 400.0, 600.0);
+	MESSAGE("dodecane: worst " << 100.0 * worst << " %, boils at " << bp << " K (measured 489.41)");
+	CHECK(bp == doctest::Approx(489.41).epsilon(1.0 / 489.41));
+	CHECK(gas_diffusion(table(), builtin::dodecane_vapour, 298.15) == doctest::Approx(0.049e-4).epsilon(0.005));
+	// Lemmon and Huber 2004; Huber, Laesecke and Perkins 2004: kg/m^3, mPa s, W/m/K at 0.101325 MPa
+	const int32_t g = table().species(builtin::dodecane).liquid;
+	REQUIRE(g > 0);
+	struct Row {
+		double kelvin, density, viscosity, conductivity;
+	};
+	for (const Row &r : { Row{ 293.15, 749.437, 1.48853, 0.13651 }, Row{ 298.15, 745.731, 1.35886, 0.13530 }, Row{ 373.15, 689.999, 0.50830, 0.11850 }, Row{ 473.15, 608.905, 0.22008, 0.09827 } }) {
+		CHECK(density_of(builtin::dodecane, r.kelvin) == doctest::Approx(r.density).epsilon(1e-4));
+		CHECK(1000.0 * liquid_viscosity(table(), g, r.kelvin) == doctest::Approx(r.viscosity).epsilon(0.005));
+		CHECK(liquid_at(table(), g, r.kelvin).k == doctest::Approx(r.conductivity).epsilon(0.005));
+	}
+	// its index: Mears, Stanley, Compere and Howard 1963's n_D at 20 C, Yahya and Saghir 2015's wavelengths
+	const auto &n = optics::refractive_index(builtin::dodecane); // (1 nm rows from 380)
+	CHECK(n[589 - 380] == doctest::Approx(1.42174).epsilon(2e-4));
+	CHECK(n[436 - 380] == doctest::Approx(1.43105).epsilon(2e-4));
+	CHECK(n[657 - 380] == doctest::Approx(1.41993).epsilon(2e-4));
+}
+
+TEST_CASE("measured: each liquid's compressibility is its source's at 1 atm, mercury's Holman and ten Seldam's; each one's surface tension Mulero's, mercury's Jasper's line (Stage 99)") {
+	struct K {
+		SpeciesId liquid;
+		double kelvin, kappa; // 1/Pa
+	};
+	// mercury: Holman and ten Seldam 1994, Tables 11 and 12; the others their equations of state (Schroeder et al. 2014,
+	// Lemmon and Span 2006, Zhou et al. 2014, Lemmon and Huber 2004)
+	const K kappas[] = {
+		{ builtin::mercury, 293.15, 3.995e-11 }, { builtin::mercury, 298.15, 4.018e-11 }, { builtin::mercury, 323.15, 4.135e-11 },
+		{ builtin::ethanol, 273.15, 9.86538e-10 }, { builtin::ethanol, 298.15, 1.16443e-9 }, { builtin::ethanol, 343.15, 1.62708e-9 },
+		{ builtin::acetone, 273.15, 1.03725e-9 }, { builtin::acetone, 298.15, 1.30024e-9 }, { builtin::acetone, 323.15, 1.66421e-9 },
+		{ builtin::cyclohexane, 283.15, 9.97746e-10 }, { builtin::cyclohexane, 298.15, 1.12794e-9 }, { builtin::cyclohexane, 353.15, 1.85791e-9 },
+		{ builtin::dodecane, 273.15, 8.42540e-10 }, { builtin::dodecane, 298.15, 9.95481e-10 }, { builtin::dodecane, 373.15, 1.69405e-9 }, { builtin::dodecane, 473.15, 4.07806e-9 },
+	};
+	for (const K &k : kappas) {
+		CHECK(compressibility(table(), table().species(k.liquid).liquid, k.kelvin) == doctest::Approx(k.kappa).epsilon(2e-3));
+	}
+	// past its range mercury's goes by its line: within 2 % of Coppens, Beyer and Ballou's fit (the same paper's Eq. 57) at 100 C
+	const double coppens = (3.0077e-5 + 23.599e-9 * 373.15 + 37.090e-12 * 373.15 * 373.15) * 1e-6;
+	CHECK(compressibility(table(), table().species(builtin::mercury).liquid, 373.15) == doctest::Approx(coppens).epsilon(0.02));
+	// water's is the solvent's, to the bit
+	CHECK(compressibility(table(), 0, 300.0) == compressibility(table(), 300.0));
+	struct S {
+		SpeciesId liquid;
+		double kelvin, sigma; // N/m
+	};
+	// Mulero, Cachadina and Parra 2012's correlations (as CoolProp 8.1.0 evaluates them); mercury: Jasper 1972, Table 60
+	const S sigmas[] = {
+		{ builtin::ethanol, 293.15, 0.022367 }, { builtin::ethanol, 298.15, 0.021884 }, { builtin::acetone, 293.15, 0.023335 }, { builtin::acetone, 298.15, 0.022707 },
+		{ builtin::cyclohexane, 293.15, 0.025024 }, { builtin::cyclohexane, 298.15, 0.024419 }, { builtin::dodecane, 293.15, 0.025390 }, { builtin::dodecane, 298.15, 0.024931 },
+		{ builtin::mercury, 293.15, 0.4865 }, { builtin::mercury, 298.15, 0.4855 }, { builtin::mercury, 373.15, 0.4701 }, { builtin::mercury, 473.15, 0.4496 },
+	};
+	for (const S &s : sigmas) {
+		CHECK(liquid_tension(table(), table().species(s.liquid).liquid, s.kelvin) == doctest::Approx(s.sigma).epsilon(2e-4));
+	}
+	CHECK(liquid_tension(table(), 0, 293.15) == surface_tension(293.15));
+	CHECK(liquid_tension(table(), 0, 293.15) == doctest::Approx(0.07274).epsilon(1e-3)); // (water's, IAPWS: Stage 98's)
+}
+
+TEST_CASE("measured: the pairs that split have the taus of their measured solubilities: at each pair's two measured compositions each liquid has one activity in both (Stage 99)") {
+	struct Pair {
+		SpeciesId a, b;
+		double b_in_a, a_in_b; // mole fractions at 298 K: b in the liquid rich in a, a in the liquid rich in b
+	};
+	// water and cyclohexane: IUPAC SDS-37 (Stage 108); water and dodecane: IUPAC-NIST SDS 81 part 10; mercury in water, in
+	// cyclohexane and in the alkanes: IUPAC SDS-29; in acetone Gallup 2018; in ethanol between SDS-29's alcohols; every
+	// liquid in mercury (never measured): a part in 1e9
+	const Pair pairs[] = {
+		{ builtin::water, builtin::cyclohexane, 1.2e-5, 3.7e-4 }, { builtin::water, builtin::dodecane, 4.0e-10, 6.1e-4 },
+		{ builtin::mercury, builtin::water, 1.0e-9, 5.42e-9 }, { builtin::mercury, builtin::cyclohexane, 1.0e-9, 12.8e-7 },
+		{ builtin::mercury, builtin::dodecane, 1.0e-9, 1.6e-6 }, { builtin::mercury, builtin::ethanol, 1.0e-9, 1.5e-7 },
+		{ builtin::mercury, builtin::acetone, 1.0e-9, 1.5e-7 },
+	};
+	// the binary NRTL, worked out apart from the model: ln gamma of 1 and of 2 at x1
+	const auto ln_gammas = [](double x1, double t12, double t21, double alpha) {
+		const double x2 = 1.0 - x1, g12 = std::exp(-alpha * t12), g21 = std::exp(-alpha * t21);
+		const double a = g21 / (x1 + x2 * g21), b = g12 / (x2 + x1 * g12);
+		return std::pair{ x2 * x2 * (t21 * a * a + t12 * g12 / ((x2 + x1 * g12) * (x2 + x1 * g12))), x1 * x1 * (t12 * b * b + t21 * g21 / ((x1 + x2 * g21) * (x1 + x2 * g21))) };
+	};
+	size_t found = 0;
+	for (const Pair &p : pairs) {
+		for (const LiquidPairDef &d : table().solution().liquid_pairs) {
+			if (d.a != p.a.index || d.b != p.b.index) {
+				continue;
+			}
+			++found;
+			CHECK(d.splits);
+			const auto rich_a = ln_gammas(1.0 - p.b_in_a, d.tau_ab, d.tau_ba, d.alpha), rich_b = ln_gammas(p.a_in_b, d.tau_ab, d.tau_ba, d.alpha);
+			// a's activity in both, and b's
+			CHECK(std::log1p(-p.b_in_a) + rich_a.first == doctest::Approx(std::log(p.a_in_b) + rich_b.first).epsilon(1e-3));
+			CHECK(std::log(p.b_in_a) + rich_a.second == doctest::Approx(std::log1p(-p.a_in_b) + rich_b.second).epsilon(1e-3));
+		}
+	}
+	CHECK(found == std::size(pairs));
+	// every pair the table says splits is one of these: none entered unmeasured
+	size_t splitting = 0;
+	for (const LiquidPairDef &d : table().solution().liquid_pairs) {
+		splitting += d.splits ? 1 : 0;
+	}
+	CHECK(splitting == std::size(pairs));
 }

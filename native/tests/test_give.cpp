@@ -14,6 +14,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace chem;
@@ -586,4 +587,125 @@ TEST_CASE("invariants: a sealed vessel's layer off its top's pressure (P2), work
 	}
 	CHECK(check_P2(table, clean).empty());
 	CHECK(check_W2(table, clean).empty());
+}
+
+namespace {
+
+// (Stage 99) a sealed vessel of `volume_ml` holding these liquids (each `ml` of it at `kelvin`) and `air_ml` of air
+World vessel_of(double volume_ml, const std::vector<std::pair<SpeciesId, double>> &liquids, double air_ml, double kelvin) {
+	const SpeciesTable &table = builtin_species();
+	World::Builder b(table);
+	const CellId cell = b.add_rigid_cell("vessel", volume_ml * (1.0 + 1e-10) * ML); // (a part in 1e10 over: its liquids' quanta fit)
+	for (const auto &[species, ml] : liquids) {
+		b.set_amount(cell, species, mol(ml * ML / molar_volume_at(table, table.species(species), kelvin)));
+	}
+	if (air_ml > 0.0) {
+		const double air = P_ATMOSPHERE * air_ml * ML / (GAS_CONSTANT * kelvin);
+		b.set_amount(cell, builtin::nitrogen, mol(0.79 * air)).set_amount(cell, builtin::oxygen, mol(0.21 * air));
+	}
+	b.set_temperature(cell, kelvin);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	REQUIRE(built->meta(cell).sealed);
+	return std::move(*built);
+}
+
+} // namespace
+
+TEST_CASE("give: each liquid gives by its own compressibility: mercury a twelfth of water's, ethanol two and a half times; brim-full and warmed a kelvin, mercury rises 45 bar (Stage 99)") {
+	const SpeciesTable &table = builtin_species();
+	const double kelvin = 298.15;
+	struct Case {
+		const char *name;
+		SpeciesId liquid;
+		double kappa; // 1/Pa at 25 C, its source's
+	};
+	for (const Case &c : { Case{ "mercury", builtin::mercury, 4.018e-11 }, Case{ "ethanol", builtin::ethanol, 1.16443e-9 }, Case{ "dodecane", builtin::dodecane, 9.95481e-10 } }) {
+		const int32_t g = table.species(c.liquid).liquid;
+		const double k = compressibility(table, g, kelvin);
+		CHECK(k == doctest::Approx(c.kappa).epsilon(2e-3));
+		const World world = vessel_of(100.0, { { c.liquid, 100.0 } }, 0.0, kelvin);
+		const Thermal fits = state(world);
+		REQUIRE(fits.defined);
+		CHECK(fits.pressure == doctest::Approx(P_ATMOSPHERE).epsilon(1e-4));
+		// a millionth less room at its energy: 1e-6 over its compressibility at its entropy, the isothermal one over
+		// Cp / Cv = 1 / (1 - T alpha^2 V / (k Cp)), the model's own
+		double grows = 0.0;
+		const double e = expansion(table, g, kelvin, &grows), alpha = grows / e;
+		const SpeciesDef &def = table.species(c.liquid);
+		const double cp = 100.0 * ML / molar_volume_at(table, def, kelvin) * def.cp; // J/K at its pressure (the cell's own is at its volume)
+		const double ratio = 1.0 / (1.0 - kelvin * alpha * alpha * 100.0 * ML / (k * cp));
+		CHECK(cp / fits.heat_capacity == doctest::Approx(ratio).epsilon(1e-3));
+		const Thermal squeezed = state(world, 100.0 * (1.0 - 1e-6));
+		REQUIRE(squeezed.defined);
+		CHECK(squeezed.pressure - fits.pressure == doctest::Approx(1e-6 / k * ratio).epsilon(2e-3));
+		// warmed a kelvin at its volume: alpha / kappa
+		const CellMeta meta = world.meta(CellId{ 0 });
+		CellState warm = world.snapshot_cell(CellId{ 0 });
+		double joule = 0.0;
+		REQUIRE(energy_at(table, warm, &meta, kelvin + 1.0, joule));
+		bool ok = false;
+		warm.energy = energy_from_joule(joule, ok).quanta;
+		REQUIRE(ok);
+		const Thermal warmed = thermal_state(table, warm, &meta);
+		REQUIRE(warmed.defined);
+		CHECK(warmed.temperature == doctest::Approx(kelvin + 1.0).epsilon(1e-9));
+		MESSAGE(std::string(c.name) << ": " << k << " 1/Pa; a kelvin at its volume: " << (warmed.pressure - fits.pressure) / 1e5 << " bar (alpha / kappa " << alpha / k / 1e5 << "); Cp / Cv " << ratio);
+		CHECK(warmed.pressure - fits.pressure == doctest::Approx(alpha / k).epsilon(0.03));
+		if (c.liquid == builtin::mercury) {
+			CHECK(alpha / k / 1e5 == doctest::Approx(45.1).epsilon(0.01));
+			CHECK(k / compressibility(table, kelvin) == doctest::Approx(1.0 / 11.3).epsilon(0.02));
+		}
+	}
+}
+
+TEST_CASE("give: a sealed cell of several liquids is one potential's: dE = T dS at its volume, dE = -(P - P_atm) dV at its entropy, whatever liquids it holds (T2) (Stage 99)") {
+	const SpeciesTable &table = builtin_species();
+	struct Case {
+		const char *name;
+		std::vector<std::pair<SpeciesId, double>> liquids; // mL of each
+		double volume_ml, air_ml;
+	};
+	const Case cases[] = {
+		{ "mercury squeezed", { { builtin::mercury, 100.0 } }, 99.99, 0.0 },
+		{ "ethanol and water squeezed", { { builtin::ethanol, 40.0 }, { builtin::water, 60.0 } }, 99.9, 0.0 },
+		{ "ethanol and water, a pocket of air", { { builtin::ethanol, 40.0 }, { builtin::water, 60.0 } }, 100.05, 0.1 },
+		{ "dodecane over water over mercury, air over them", { { builtin::dodecane, 30.0 }, { builtin::water, 40.0 }, { builtin::mercury, 30.0 } }, 120.0, 50.0 },
+		{ "the three squeezed", { { builtin::dodecane, 30.0 }, { builtin::water, 40.0 }, { builtin::mercury, 30.0 } }, 99.95, 0.0 },
+	};
+	for (const Case &c : cases) {
+		const double kelvin = 310.0;
+		const World world = vessel_of(100.0 + c.air_ml, c.liquids, c.air_ml, kelvin);
+		CellMeta meta = world.meta(CellId{ 0 });
+		meta.volume = c.volume_ml * ML;
+		const CellState base = world.snapshot_cell(CellId{ 0 });
+		const Thermal t = thermal_state(table, base, &meta);
+		REQUIRE(t.defined);
+		MESSAGE(std::string(c.name) << ": " << t.pressure / 1e5 << " bar at " << t.temperature - 273.15 << " C");
+		const auto with_energy = [&](double joule) {
+			CellState out = base;
+			bool ok = false;
+			out.energy += energy_from_joule(joule, ok).quanta;
+			REQUIRE(ok);
+			return out;
+		};
+		const auto entropy_of = [&](const CellState &x, const CellMeta &m) {
+			const Thermal at = thermal_state(table, x, &m);
+			REQUIRE(at.defined);
+			return entropy(table, x, at.temperature, &m);
+		};
+		const double dj = 5.0;
+		const CellState up = with_energy(dj), down = with_energy(-dj);
+		CHECK((entropy_of(up, meta) - entropy_of(down, meta)) * t.temperature / (2.0 * dj) == doctest::Approx(1.0).epsilon(1e-6));
+		const double dt = thermal_state(table, up, &meta).temperature - thermal_state(table, down, &meta).temperature;
+		CHECK(2.0 * dj / dt == doctest::Approx(t.heat_capacity).epsilon(1e-5));
+		const double dv = meta.volume * 1e-7;
+		CellMeta wider = meta, tighter = meta;
+		wider.volume += dv;
+		tighter.volume -= dv;
+		const double work = (t.pressure - P_ATMOSPHERE) * dv;
+		const double ds = entropy_of(with_energy(-work), wider) - entropy_of(with_energy(work), tighter);
+		CHECK(std::fabs(ds) * t.temperature < 1e-4 * std::max(2.0 * std::fabs(work), 1e-4));
+	}
 }
