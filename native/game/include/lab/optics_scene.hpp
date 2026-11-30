@@ -386,6 +386,9 @@ struct OpticsRoom {
 	// (20 cm at a 250 mL vessel's scale), and each layer's plane a gap nearer the eye than the one behind it
 	double wall_px = 284.0;
 	double gap_px = 120.0;
+	// (Stage 97) the scale a tube's path is drawn at, pixels a centimetre at the view (the bench's glassware's own);
+	// 0: the wall's, 20 cm behind (the tubes' scene's)
+	double px_per_cm = 0.0;
 	double front = 0.3; // the radiance of the room in front of the bench, which glass reflects
 	// (Stage 78) the room's faces ruled as the wall is: their white, their lines' radiance, a line's width and their
 	// pitch (pixels at the view); a pitch of 0: plain, each face its mean (`beyond`)

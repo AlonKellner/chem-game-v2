@@ -303,7 +303,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	std::vector<float> t(static_cast<size_t>(SIZE_VECS) * 4, 0.0f), rows, lines(static_cast<size_t>(MAX_LINES) * 4, 0.0f);
 	std::vector<float> lwir; // each set's long-wave rows (Stage 46), appended to `rows` at the end
 	const LwirMedia &media = lwir_media();
-	const double px_per_cm = room.wall_px / 20.0; // the room's scale at the view: the wall is 20 cm behind the bench
+	const double px_per_cm = room.px_per_cm > 0.0 ? room.px_per_cm : room.wall_px / 20.0; // the room's scale at the view: the wall is 20 cm behind the bench (Stage 97: or the bench's glassware's own)
 	const auto put = [&](int vec, int part, double v) { t[static_cast<size_t>(vec) * 4 + static_cast<size_t>(part)] = static_cast<float>(v); };
 	// how each body lies (Stage 30): the shapes' head carries it to the tracers
 	std::vector<double> lies(static_cast<size_t>(MAX_BODIES) * SHAPE_BLOCK * 4, 0.0);
@@ -472,7 +472,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			continue;
 		}
 		for (size_t j = i + 1; j < many; ++j) {
-			if (bends_in(j) && resolved[j].layer == resolved[i].layer && (stands_in(i) == static_cast<int>(j) || stands_in(j) == static_cast<int>(i) || overlaps(i, j))) {
+			// (Stage 97) a vessel's tube is of its vessel's complex alone: the stretch of the same tube that goes on from
+			// its cut touches it there and is no member for that (two vessels joined by one tube in the placed layer would
+			// be one complex of five; across the cut, flat and seen edge on, the tube goes on as it is)
+			const bool cut = resolved[i].tubing != nullptr && resolved[i].tubing == resolved[j].tubing && (stands_in(i) >= 0 || stands_in(j) >= 0);
+			if (bends_in(j) && resolved[j].layer == resolved[i].layer && (stands_in(i) == static_cast<int>(j) || stands_in(j) == static_cast<int>(i) || (!cut && overlaps(i, j)))) {
 				joined[find(i)] = find(j);
 			}
 		}
@@ -543,7 +547,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						lw[SOLID_ROW * LWIR_ROW + i] = static_cast<float>(r);
 						if (body.shape == OpticsBody::Cone && (fa != nullptr || fb != nullptr)) {
 							const double from = fa ? fa->per_cm(nm) : 0.0, to = fb ? fb->per_cm(nm) : from;
-							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / px_per_cm);
+							lw[LIQUID_ROW * LWIR_ROW + i] = static_cast<float>((from + (to - from) * body.toward) / (room.wall_px / 20.0)); // (the wall's scale, as before a tube had one of its own)
 						}
 					}
 				}

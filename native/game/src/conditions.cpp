@@ -16,7 +16,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol";
+			what == "flame_umol" || what == "tubes";
 }
 
 bool is_gas(const std::string &species) {
@@ -234,6 +234,14 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "locked") { // (Stage 79) its plunger's lock: 1 on, 0 off
 		return v->syringe ? std::optional<double>(v->plunger_locked ? 1.0 : 0.0) : std::nullopt;
 	}
+	if (q.what == "tubes") { // (Stage 97) how many ends of glass tubing are in it
+		const int index = static_cast<int>(v - view.items.data());
+		double ends = 0.0;
+		for (const TubingView &t : view.tubings) {
+			ends += (t.a.item == index ? 1.0 : 0.0) + (t.b.item == index ? 1.0 : 0.0);
+		}
+		return ends;
+	}
 	if (q.what == "tap") { // (Stage 52) a burette's or a pipette's stopcock, how far open, %
 		const glass::Vessel *g = v->kind == "vessel" && !v->glassware.empty() ? glass::find(v->glassware, v->nominal_ml) : nullptr;
 		return g != nullptr && g->outlet ? std::optional<double>(100.0 * v->cap) : std::nullopt;
@@ -324,7 +332,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 
 QuantityKind kind_of(const Quantity &q) {
 	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
-			q.what == "locked" || q.what == "flame_umol") {
+			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes") {
 		return QuantityKind::Other;
 	}
 	return fixed(q.what) ? QuantityKind::Vessel : QuantityKind::Material;
@@ -419,7 +427,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "hand_n") {
 		return "N";
 	}
-	if (q.what == "locked") {
+	if (q.what == "locked" || q.what == "tubes") {
 		return "";
 	}
 	if (q.what == "bubbles_cm") {
@@ -463,6 +471,8 @@ std::string label(const LabView &, const Quantity &q) {
 		what = "hand's force";
 	} else if (q.what == "locked") {
 		what = "plunger's lock";
+	} else if (q.what == "tubes") {
+		what = "tubing ends";
 	} else if (q.what == "tap") {
 		what = "tap";
 	} else if (q.what == "flame_umol") {
@@ -526,6 +536,9 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "locked") {
 		return value > 0.5 ? std::string("locked") : std::string("free");
+	}
+	if (q.what == "tubes") {
+		return fmt("%.0f", value);
 	}
 	if (q.what == "ph") {
 		return fmt("pH %.2f", value);

@@ -1,0 +1,50 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6 Tubes, §13 Glass tubing, §13.7; Stage 97) on data/benches/siphon.json: glass tubing laid by clicks from one beaker over into a lower one; it does not run until its air is drawn out (a syringe on the lower beaker's mouth); then the liquid's own weight keeps it running until the higher beaker is down to the tubing's end.",
+	"title": "Experiment: a siphon",
+	"bench": "../benches/siphon.json",
+	"steps": [
+		{
+			"part": "Lay the tubing",
+			"title": "Glass tubing",
+			"text": "Click \"glass tubing\" in the parts' drawer. Then click inside the higher beaker, near its floor; inside the lower beaker, near its floor; and that same place once more.",
+			"why": "Glass tubing is laid point by point. From one beaker into another it goes straight up out of the first, across over both rims, and down into the second. Each end is where you put it: the tubing takes what stands at that height.",
+			"checks": [{"text": "tubing from the higher beaker to the lower", "when": {"all": [{"quantity": {"item": "high", "what": "tubes"}, "compare": "above", "value": 0.5}, {"quantity": {"item": "low", "what": "tubes"}, "compare": "above", "value": 0.5}]}}],
+			"play": [{"click": "tubing:new"}, {"click": "tubing-point:32.340,8.2"}, {"click": "tubing-point:52.766,1.4"}, {"click": "tubing-point:52.766,1.4"}]
+		},
+		{
+			"part": "Start it",
+			"title": "The syringe on the lower beaker",
+			"text": "Nothing runs: the tubing is full of air. Pick up the syringe, right-click the lower beaker, and click \"on its mouth\".",
+			"why": "A siphon runs only once its tube is full of liquid. The syringe closes the lower beaker's mouth, tight about the tubing: what it draws out of the beaker, the beaker draws through the tubing.",
+			"checks": [{"text": "the syringe on the lower beaker", "when": {"item": "s", "place": "on"}}],
+			"play": [{"drag": ["item:s", "item:low"]}, {"click": "panel:attach"}]
+		},
+		{
+			"title": "Draw the air out",
+			"text": "Drag the syringe's handle up to 60 mL and hold it until the solution comes over the top and into the lower beaker.",
+			"why": "The room presses on the solution in the higher beaker; with less pressure at the other end of the tubing, it is pushed up one leg, over, and down the other.",
+			"checks": [{"text": "solution in the lower beaker", "when": {"quantity": {"item": "low", "what": "liquid_ml"}, "compare": "above", "value": 5}}],
+			"play": [{"drag": ["plunger:s", "plunger:s@60"]}]
+		},
+		{
+			"part": "Let it run",
+			"title": "The beaker open again",
+			"text": "Pick up the syringe and put it down on the bench.",
+			"why": "Now both beakers are open to the room, and it still runs: the solution falling down the long leg weighs more than the solution rising up the short one, and pulls it over the top.",
+			"checks": [{"text": "the syringe on the bench", "when": {"item": "s", "place": "bench"}}],
+			"play": [{"drag": ["item:s", "square:21,9"]}]
+		},
+		{
+			"title": "Until the tubing's end",
+			"text": "Watch the higher beaker run down to the tubing's end. Speed up time if you like.",
+			"why": "It stops when the solution in the higher beaker is down to the end of the tubing: air gets in, and the column breaks. What lies under the end stays.",
+			"checks": [{"text": "the higher beaker down to the tubing's end", "when": {"quantity": {"item": "high", "what": "liquid_ml"}, "compare": "below", "value": 40}}]
+		}
+	],
+	"goal": [{"text": "every element, mass and energy unchanged", "when": {"conserved": true}}],
+	"results": [
+		{"label": "the higher beaker", "quantity": {"item": "high", "what": "liquid_ml"}, "show": ["most", "now"]},
+		{"label": "the lower beaker", "quantity": {"item": "low", "what": "liquid_ml"}, "show": ["now"]}
+	]
+}

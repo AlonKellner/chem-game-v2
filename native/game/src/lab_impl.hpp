@@ -1,0 +1,1137 @@
+// The lab's own declarations, shared by its translation units (Stage 120: lab.cpp split by area; GAME_SPEC §13):
+// the helpers and Lab::Impl. Internal to native/game/src: no header of the game includes it.
+#pragma once
+
+#include "lab/lab.hpp"
+#include "lab/bubbles.hpp"
+#include "lab/contents.hpp"
+#include "lab/control.hpp"
+#include "lab/flame.hpp"
+#include "lab/lamps.hpp"
+#include "lab/glassware.hpp"
+#include "lab/instruments.hpp"
+#include "lab/notebook.hpp"
+#include "lab/spectro.hpp"
+
+#include "chem/builtin_ids.hpp"
+#include "chem/error.hpp"
+#include "chem/invariants.hpp"
+#include "chem/sim.hpp"
+#include "chem/thermo.hpp"
+#include "chem/version.hpp"
+#include "lab/conditions.hpp"
+#include "lab/sha256.hpp"
+#include "lab/thermal.hpp"
+#include "lab/tubing.hpp"
+#include "lab/walls.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <atomic>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <limits>
+#include <optional>
+#include <utility>
+#include <vector>
+
+namespace lab {
+
+using json = nlohmann::json;
+using namespace chem;
+
+
+// (Stage 65) a room's carbon dioxide unless its bench says: of the order of today's atmosphere (NOAA's global mean for
+// 2023, 419.3 ppm), docs/DATA_SOURCES.md
+constexpr double ROOM_CO2_PPM = 420.0;
+
+inline namespace lab_impl {
+
+// (Stage 112, GAME_SPEC §6, Side by side) a porous divider (data/walls.json): its slab's thickness and formation factor,
+// its conductivity Zehner and Schlünder's bed of glass spheres at its porosity in water at a temperature
+inline chem::CellMeta::Divider porous_divider(const chem::SpeciesTable &table, double kelvin) {
+	const walls::Divider &d = walls::divider();
+	return chem::CellMeta::Divider{ d.thickness_m, d.formation,
+		walls::bed_conductivity(chem::solvent_at(table, kelvin).k, table.species(chem::builtin::glass).conductivity, d.porosity, walls::SPHERES) };
+}
+
+// (Stage 68) Lab::stamp's: one count for the process
+inline uint64_t next_stamp() {
+	static std::atomic<uint64_t> last{ 0 };
+	return ++last;
+}
+
+// LAB_CHECK=0: no lab of the process checks an invariant, whatever it is asked (Stage 68: the sanitizer build's tests;
+// the release build checks every one on the same steps, and a lab's state is the same checked or not, D1)
+inline bool checks_allowed() {
+	static const bool allowed = [] {
+		const char *v = std::getenv("LAB_CHECK");
+		return v == nullptr || std::strcmp(v, "0") != 0;
+	}();
+	return allowed;
+}
+
+constexpr double PAPER_DRAINED_CM = 0.3; // a filter cone this shallow is drained: its stem runs out (Stage 59)
+constexpr double STIRRED = 3.0; // a stirred vessel's mixing (GAME_SPEC §7); since Stage 57 it changes no rate (kept in saves)
+constexpr double STIRRED_W_KG = 0.1; // a stirred beaker's dissipation, W/kg, for "stirring would make it faster" (Stage 57)
+// A stirrer (GAME_SPEC §11, Stage 32): the work it does on the liquid a second, W, and how long a liquid left
+// alone keeps turning, s (dE/dt = P - E / tau). The game's choices: a small stir bar at a few hundred turns a
+// minute; a beaker of water stops turning in a few seconds.
+constexpr double STIR_WATTS = 0.01, SWIRL_SECONDS = 1.5;
+// A source of work is a reservoir so hot that its energy carries no entropy (the limit of a heat reservoir as
+// its temperature grows without bound): what it gives is work, and the second law holds as it is checked (T1, T2).
+// (the mains: chem::WORK_KELVIN, a reservoir of work)
+constexpr double GENTLE_POUR = 2e-6; // m^3/s: a gentle pour's trickle down the wall (a design value)
+// a pouring lip, an outlet, a cap over the mouth it runs into, m (Stage 51: the screen's 10 pixels at its scale; a
+// design value)
+constexpr double LIP_GAP = 0.01;
+constexpr double WATER_VISCOSITY = 1.0016e-3; // Pa s, at 20 C (docs/DATA_SOURCES.md): what a settling grain falls through
+constexpr int TRIAL_SECONDS = 3600;
+constexpr size_t NOTEBOOK_MOST = 2000; // the notebook keeps its last this many entries (Stage 54)
+// (Stage 115) a time in ticks as a save holds it: whole sixtieths of a second where it is one (as saves were), else
+// {"ticks": n}; and read back
+inline json time_json(int64_t t) {
+	return t % STEP_TICKS == 0 ? json(t / STEP_TICKS) : json{ { "ticks", t } };
+}
+inline int64_t time_from(const json &j) {
+	return j.is_object() ? j.at("ticks").get<int64_t>() : j.get<int64_t>() * STEP_TICKS;
+}
+// a moment's time beside its step, saved only where it is not the step's whole sixtieths (a lab at steps of 1/60 s
+// saves as before)
+inline void put_ticks(json &j, int64_t step, int64_t ticks) {
+	if (ticks != step * STEP_TICKS) {
+		j["ticks"] = ticks;
+	}
+}
+inline int64_t ticks_from(const json &j, int64_t step) {
+	return j.value("ticks", step * STEP_TICKS);
+}
+
+// (Stage 117, GAME_SPEC §3) the guide: the share of a step's limits it aims at; its shortest step (the convergence
+// contract's short steps, 1/240 s) and its longest (a day: a bench at rest to its next event)
+constexpr double GUIDE_AIM = 0.8;
+constexpr int64_t GUIDE_LEAST = STEP_TICKS / 4;
+constexpr int64_t GUIDE_MOST = 86400 * 60 * STEP_TICKS;
+constexpr int TRIAL_PER_STEP = 2; // a trial's seconds run at each of the lab's steps (Stage 39): what a step costs is bounded
+constexpr double ORIFICE_CD = 0.61; // a sharp-edged orifice's discharge coefficient (GAME_SPEC §13, Stage 27; docs/DATA_SOURCES.md)
+constexpr double GRAVITY = 9.80665; // m/s^2, standard
+constexpr double PI = 3.14159265358979323846; // a controller's trial, at most (GAME_SPEC §13.3, Stage 26)
+// what a hand moves between two vessels: liquid with what is dissolved in it, and solids; never gas
+constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(Phase::Solid));
+
+// a stopper (Stage 28): rubber that seals a neck, an elastic cell of its rubber; a viewer (Stage 42): the spectral
+// viewer, an instrument that holds no matter (no cell, no edge: it changes nothing in the world)
+// a balance (Stage 50): an instrument under a vessel, as a burner is, with no cell and no edge
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro };
+// On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
+enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In }; // (Stage 71) In: standing in another vessel
+
+struct Item {
+	std::string id;
+	Kind kind = Kind::Vessel;
+	CellId cell; // a vessel's or a bag's contents; a burner's flame
+	// pouring (Stage 47): 0 nothing yet; 1 it has laid its liquid on the other's as a layer of its own (Stage 51: every
+	// pour, its stream then mixing in what it entrains); and whether it runs down the wall (a gentle pour: it lands
+	// at no speed), for a scripted pour's while
+	int landed = 0;
+	bool gentle = false;
+	// its wall as rings (GAME_SPEC §6, Stage 53): its floor first, then the rings up to its brim, each a cell of its
+	// glass; and the edges each has to the cells of its column, by which it passes heat to what it touches there
+	std::vector<CellId> rings;
+	struct Contact {
+		size_t ring = 0;
+		CellId cell;
+		EdgeId edge;
+	};
+	// (Stage 80) what each contact read when its conductance was last worked out, on the grid: the same again, the same
+	// conductance, and for its floor the same nucleation (a pure function of the state: not saved)
+	struct ContactRead {
+		std::vector<double> read;
+		double conductance = 0.0;
+		bool nucleating = false, decides = false;
+	};
+	std::vector<ContactRead> contact_read;
+	std::vector<Contact> contacts;
+	// each ring's edge to the room (Stage 53): its own outside, set each step by its own temperature (none found: a
+	// lab saved before them)
+	std::vector<EdgeId> outside;
+	// what its rings hold of each wall species, summed once (their glass never changes)
+	mutable std::vector<std::pair<int32_t, int64_t>> wall_amounts;
+	// what its rings' and its column's cells were when their contacts were last set: unchanged, they stand (not saved:
+	// a lab loaded sets them again at its first step, to the same values)
+	std::vector<int64_t> walls_were;
+	// (Stage 80) each ring's outside as last worked out: {its temperature on the grid, the room's, its conductance}
+	std::vector<std::array<double, 3>> outside_read;
+	// its floor's cavities hold nuclei (Stage 53): it boiled and has not cooled under its boiling point since
+	bool floor_nucleating = false;
+	// (Stage 71) a vessel standing in another (GAME_SPEC §6, a vessel in a vessel): that one; and the edges between each
+	// of its rings and each cell of that one's column, set each step by what of the ring faces what of the cell
+	int stands_in = -1;
+	std::vector<Contact> facing;
+	EdgeId mouth; // a vessel's opening to the room's air, while open
+	double full = 0.0; // a burner's conductance with its valve fully open, W/K
+	EdgeId heats; // a burner: its edge to the vessel over it
+	int under = -1; // a burner: that vessel
+	double valve = 0.0;
+	// (Stage 82) a burner: the metals in its flame (an element's symbol and its mol), each fading (lab/flame.hpp)
+	std::vector<std::pair<std::string, double>> flame_load;
+	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power (lab/lamps.hpp)
+	bool oven = false; // (Stage 85) a drying oven: a burner with no flame, at its own temperature (110 C), what stands in it warmed
+	int home_col = -1, home_row = -1; // (Stage 85) an oven's own square, while something stands in it
+	int on = -1; // a bag or a condenser: the vessel whose mouth it is on
+	EdgeId joint; // its edge to that vessel
+	int holds = -1; // a vessel: what is on its mouth
+	int drains_to = -1; // a vessel: what stands under its outlet
+	// pouring (GAME_SPEC §13, Stage 27): in a pouring position over a vessel, held or upside down with a cap; the
+	// drain it pours down; a held pour's tilt (its share of the full tilt), the cap's opening
+	int pours_into = -1;
+	EdgeId pour;
+	bool inverted = false;
+	double tilt = 0.0, cap = 0.0;
+	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
+	bool stirred = false;
+	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
+	// mains; its kinetic energy, J; the share of its solids it holds up. And what they were last worked out
+	// for (worked out again when the vessel holds something else; saved with the rest, so a lab loaded goes on
+	// exactly): the most energy it can hold, the power that holds all its solids up, W, how fast they settle
+	// (a share a second).
+	EdgeId stirs;
+	double swirl = 0.0, suspended = 0.0;
+	double swirl_for = std::numeric_limits<double>::quiet_NaN(), swirl_most = 0.0, swirl_lifts = 0.0, settles = 0.0;
+	// its vortex's share as last worked out, and for what (a view asks every step while a session waits)
+	mutable double share = 0.0, share_energy = -1.0, share_for = -1.0, share_held_up = -1.0;
+	bool submitted = false;
+	int slot = 0; // in the outbox: its slot, 1 to 6 (GAME_SPEC §13.5)
+	Place place = Place::Cabinet;
+	// emptied out of the trash (Stage 61): it has left the world (its cells retired) and is no longer an item; kept
+	// so that indices stand and its id is never given again
+	bool retired = false;
+	int col = -1, row = -1; // on the bench: its footprint's top-left square
+	int w = 1, h = 1; // its footprint, in squares (GAME_SPEC §13)
+	double capacity = 0.0; // a balloon: the volume at which it bursts, m^3
+	double wall_mm = 0.0; // a vessel: how thick its wall is, for what is seen through it (GAME_SPEC §12.3); its heat is its wall's mass
+	double floor_mm = 0.0; // and its floor: glass all through, seen from the side
+	// a vessel made as a piece of glassware (GAME_SPEC §12.3, Stage 24): its kind and nominal capacity; its
+	// cell holds the glassware's capacity to the brim, and its wall and floor are the glassware's
+	std::string glassware;
+	double nominal_ml = 0.0;
+	bool burst = false; // a balloon, burst; a vessel, its glass burst (Stage 28): broken, empty, in the cabinet
+	// pressure (GAME_SPEC §13, Stage 28): a stopper's hold (the force its friction holds it in a neck by, N); an
+	// upright bottle's screw cap on, sealing it
+	double hold_n = 0.0;
+	bool screwed = false;
+	// a viewer (Stage 42): where its probe is fixed (ItemView: probe_on, probe_room, probe_u, probe_v)
+	std::string probe_on;
+	bool probe_room = false;
+	double probe_u = 0.0, probe_v = 0.0;
+	ThermalSettings thermal; // a thermal camera (Stage 48): its frame and settings
+	// a balance (Stage 50): its model (data/instruments.json) and its tare, a conventional mass, g; a vessel's label
+	std::string model, label;
+	double tare = 0.0;
+	// a vessel's thermometer by instruments (Stage 52): what it reads, K, following its vessel with its own lag; NaN until
+	// it has read anything
+	double read_kelvin = std::numeric_limits<double>::quiet_NaN();
+	// a spectrophotometer (Stage 55): the wavelength set, nm; its blank's signal (0: none yet) and the wavelength it was
+	// set to then
+	double nm = 600.0, blank = 0.0, blank_nm = 0.0;
+	// its cell holder's temperature (Stage 56), C; NaN: off. It heats the cuvette in its well along `heats`, from the
+	// mains
+	double holder_c = std::numeric_limits<double>::quiet_NaN();
+	// (Stage 79) a gas syringe: the edge its plunger's hand works along, from the mains; the syringe its nozzle is
+	// joined to by a tube, and the tube's edge (gas and liquid both)
+	EdgeId plunges;
+	int tube = -1;
+	EdgeId tubing;
+	// its plunger: a hand on it (held toward `hand_m3`, its column's whole), or its lock on (holding it at `lock_m3`
+	// with its clamp's force while no hand is on it), or free
+	bool hand = false, locked = false;
+	double hand_m3 = 0.0, lock_m3 = 0.0;
+};
+
+// an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
+// its cuvette in its well)
+inline bool stands_under(Kind k) {
+	return k == Kind::Balance || k == Kind::Spectro;
+}
+
+// (Stage 79) a gas syringe: its glassware, or null
+inline const glass::Vessel *syringe_of(const Item &x) {
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	return g != nullptr && g->syringe ? g : nullptr;
+}
+
+// (Stage 89) a syringe's nozzle and the tubing as a conduit's pieces (glassware's cm to the core's m)
+inline Piece nozzle_of(const glass::Vessel &g) {
+	return Piece{ g.nozzle_bore * 1e-2, g.nozzle_length * 1e-2 };
+}
+inline Conduit tubed(const glass::Vessel &from, const glass::Vessel &to) { // nozzle, tubing, nozzle
+	Conduit c;
+	c.pieces[0] = nozzle_of(from);
+	c.pieces[1] = Piece{ glass::tubing_bore() * 1e-2, glass::tubing_length() * 1e-2 };
+	c.pieces[2] = nozzle_of(to);
+	c.count = 3;
+	return c;
+}
+inline Conduit nozzle_alone(const glass::Vessel &g) {
+	Conduit c;
+	c.pieces[0] = nozzle_of(g);
+	c.count = 1;
+	return c;
+}
+
+// a vessel with an outlet at its foot (Stage 52: a burette, a pipette): its glassware, or null
+inline const glass::Vessel *outlet_of(const Item &x) {
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	return g != nullptr && g->outlet ? g : nullptr;
+}
+
+// whether an item holds matter of its own (a burner's cell is its flame, a viewer has none)
+inline bool holds_matter(const Item &x) {
+	return x.kind != Kind::Burner && x.kind != Kind::Viewer && x.kind != Kind::Thermal && !stands_under(x.kind);
+}
+
+struct Event {
+	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 115) when, on the clock
+	std::string what;
+	std::string item;
+};
+
+// One element of the trash (GAME_SPEC §13, Stage 34): an item, or a signal part with all it holds. An item
+// remembers the square it stood on (none: it came from the cabinet); a part's square is its own.
+struct Binned {
+	std::string id;
+	bool part = false;
+	int col = -1, row = -1;
+};
+
+// a double as its bits, so that a save holds it exactly
+inline std::string bits(double v) {
+	static const char digits[] = "0123456789abcdef";
+	uint64_t u = 0;
+	static_assert(sizeof u == sizeof v);
+	std::memcpy(&u, &v, sizeof u);
+	std::string out = "f";
+	for (int shift = 60; shift >= 0; shift -= 4) {
+		out += digits[(u >> shift) & 0xf];
+	}
+	return out;
+}
+
+inline bool from_bits(const json &j, double &v) {
+	if (!j.is_string()) {
+		return false;
+	}
+	const std::string text = j.get<std::string>();
+	if (text.size() != 17 || text[0] != 'f') {
+		return false;
+	}
+	uint64_t u = 0;
+	for (size_t i = 1; i < text.size(); ++i) {
+		const char ch = text[i];
+		const int digit = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : -1;
+		if (digit < 0) {
+			return false;
+		}
+		u = u << 4 | static_cast<uint64_t>(digit);
+	}
+	std::memcpy(&v, &u, sizeof v);
+	return true;
+}
+
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer" };
+const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in" };
+
+// A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
+// known); the resistance of half a ring's glass to heat crossing it, m^2 K / W (none where its conductivity is not
+// known); and a ring's own loss to the room, W/K: its side by natural convection into the room's air over the
+// vessel's height (the boundary layer grows up the whole wall), the floor's base as a disc facing down, and each by
+// radiation at its own temperature, through half its glass in series
+inline bool owns_outside(const SpeciesDef &wall, double room_k) {
+	return wall.conductivity > 0.0 && walls::emittance(wall.id, room_k) > 0.0;
+}
+
+inline double half_glass(const walls::Ring &r, const SpeciesDef &wall) {
+	return wall.conductivity > 0.0 ? 0.5 * r.thickness_cm * 1e-2 / wall.conductivity : 0.0;
+}
+
+// (Stage 80) what a vessel's walls read, on a grid: a temperature to 0.01 K, a level to a micrometre, the water's
+// activity to 1e-6, a pressure to 0.01 Pa. What they pass is worked out again only once what they read has moved on
+// it: a convection's coefficient goes as dT^1/4, so 0.01 K at 10 K is 0.025 % of it
+constexpr double WALL_GRID_K = 0.01, WALL_GRID_CM = 1e-4, WALL_GRID_ACTIVITY = 1e-6, WALL_GRID_PA = 0.01;
+inline double gridded(double v, double step) {
+	return std::round(v / step) * step;
+}
+
+inline double outside_of(const walls::Ring &r, const glass::Vessel &v, const SpeciesDef &wall, double wall_k, double room_k) {
+	const double half = half_glass(r, wall), rad = walls::radiation(walls::emittance(wall.id, wall_k), wall_k, room_k);
+	const auto across = [&](double area_cm2, double h) { return area_cm2 > 0.0 && h > 0.0 ? area_cm2 * 1e-4 / (half + 1.0 / h) : 0.0; };
+	const double base_m = 2.0 * std::sqrt(r.base_cm2 / PI) * 1e-2;
+	return across(r.outside_cm2 - r.base_cm2, walls::into_air(v.height * 1e-2, wall_k, room_k) + rad) + across(r.base_cm2, walls::under_disc(base_m, wall_k, room_k) + rad);
+}
+
+inline double number(const json &j, const char *key, double fallback) {
+	return j.contains(key) && j.at(key).is_number() ? j.at(key).get<double>() : fallback;
+}
+
+// an amount as the bench gives it: a number, or (Stage 54: an unknown) a range [low, high] drawn once from the seed
+inline double amount_of(const json &v, uint64_t seed, const std::string &key) {
+	if (v.is_array() && v.size() == 2) {
+		const double lo = v.at(0).get<double>(), hi = v.at(1).get<double>();
+		return lo + (hi - lo) * 0.5 * (1.0 + instruments::share(seed, key));
+	}
+	return v.get<double>();
+}
+
+inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount, uint64_t seed = 0, const std::string &key = "") {
+	if (amount.contains("mol")) {
+		return amount_of(amount.at("mol"), seed, key);
+	}
+	return amount_of(amount.at("g"), seed, key) / (static_cast<double>(table.molar_mass_ug(id)) * 1e-6);
+}
+
+// An item's footprint on the bench, in squares of the grid (GAME_SPEC §13):
+// room for its body, what stands on its mouth starts above it, and a vessel's
+// stand over a burner. A bench may give its own ("size").
+inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
+	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
+	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube")) {
+		w = glassware == "test_tube" ? 1 : 2; // (Stage 71) a test tube: one square wide
+		h = glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "test_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+		return;
+	}
+	if (kind == "viewer") {
+		w = 7; // the spectral viewer (Stage 42): its screen, and its probe's holder beside it
+		h = 4;
+	} else if (kind == "thermal") {
+		w = 5; // a thermal camera (Stage 48): its case and screen
+		h = 4;
+	} else if (kind == "balance") {
+		w = 4; // a balance (Stage 50): its pan and its display
+		h = 2;
+	} else if (kind == "spectrophotometer") {
+		w = 5; // a spectrophotometer (Stage 55): its well and its displays
+		h = 3;
+	} else if (kind == "burner") {
+		w = h = 3; // the burner and its valve beside it
+	} else if (kind == "oven") {
+		w = 4; // (Stage 85) a drying oven's shelf
+		h = 2;
+	} else if (kind == "lamp") {
+		w = 2; // (Stage 85) a discharge lamp: its tube upright on its base
+		h = 5;
+	} else if (kind == "stopper") {
+		w = h = 1;
+	} else if (kind == "balloon") {
+		w = 4;
+		h = 5;
+	} else if (condenser) {
+		w = 2;
+		h = 5;
+	} else if (volume_ml < 100.0) {
+		w = 2;
+		h = 6;
+	} else {
+		w = 3;
+		h = 7;
+	}
+}
+
+} // namespace
+
+
+inline namespace lab_impl {
+
+inline std::string text_of(const std::string &format, double v) {
+	char buffer[256];
+	std::snprintf(buffer, sizeof buffer, format.c_str(), v);
+	return buffer;
+}
+inline std::string text_of(const std::string &format, double v, double w) {
+	char buffer[256];
+	std::snprintf(buffer, sizeof buffer, format.c_str(), v, w);
+	return buffer;
+}
+
+// a species as the readout names it: "CuSO4.5H2O(s)"
+inline std::string named(const SpeciesTable &table, SpeciesId s) {
+	const SpeciesDef &def = table.species(s);
+	static const char *const PHASE[] = { "s", "l", "g", "aq" };
+	return chem::written(def.formula) + "(" + PHASE[static_cast<int>(def.phase)] + ")";
+}
+
+} // namespace
+
+struct Lab::Impl {
+	std::optional<Simulation> sim;
+	std::vector<Item> items;
+	// Supplies (GAME_SPEC §13, Stage 61): what the bench gives without a square. Each is a template in a world of its
+	// own (a bench of it alone, never stepped), no part of the room's world until a copy of it is taken out; it never
+	// runs out. Its bench entry as written (what a save keeps), and how many copies it has had.
+	struct Supply {
+		std::string id;
+		json spec;
+		json alone; // the bench of it alone its template is made of (what a save keeps)
+		std::unique_ptr<Lab> made;
+		int copies = 0;
+	};
+	std::vector<Supply> supplies;
+	// the ledger of the world's boundary (Stage 61, C9): the totals of what was supplied to it and retired from it
+	Totals supplied, retired;
+	std::string last_taken; // the last copy taken out of Supplies
+	int find_supply(std::string_view id) const;
+	// Storage's first free slot (Stage 61: the outbox, as many slots as it needs): one no item is in and no goal is on
+	int storage_slot() const;
+	// an item put aside in Storage (Stage 61: what went to the cabinet before), off the grid
+	void to_storage(Item &x);
+	// A copy of a supply taken out into the room's world (Stage 61): its template's own cells added and supplied as
+	// they are there (at the room's temperature, as the bench describes them), each layer under the cell over it, its
+	// edges joined to the room, the room's air and the mains as the loader joins them; in Storage until a command puts
+	// it elsewhere. Its id the supply's, or the first of id2, id3... that names nothing.
+	int take(size_t s, std::string &why);
+	// a command's item that is not yet in the world: a supply of that id, taken out (to Storage, from where the
+	// command puts it: Stage 61), so a bench's commands name what its cabinet held as they did
+	int find_or_take(const std::string &id, std::string &why);
+	std::vector<Event> events;
+	int cols = 28, rows = 15; // the bench's grid, in squares
+	// readings (GAME_SPEC §13, Stage 50): by instruments, or the truth; the seed the instruments' offsets and a hand's
+	// misses are drawn from
+	bool instruments = false;
+	uint64_t seed = 0;
+	// the notebook (Stage 54): what was recorded, and the loggers
+	std::vector<NoteEntry> notebook;
+	std::vector<NoteLogger> loggers;
+	CellId air;
+	CellId room;
+	CellId mains; // what does the stirrers' work (Stage 32); none in a save from before it
+	Totals genesis;
+	bool check = checks_allowed();
+	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
+	bool broken = false;
+	// a command has moved matter since the last step ended: a step is in
+	// progress, and a change of connections waits for its end
+	bool mid_step = false;
+	bool untraced = false; // the last step was unchecked
+	// signals (GAME_SPEC §13.3)
+	std::vector<Part> parts;
+	std::vector<Wire> wires;
+	std::vector<Rig> rigs;
+	std::vector<ControlSetting> controls;
+	int64_t made[PART_KINDS] = {}; // the parts made of each kind, for their names
+	// the trash (GAME_SPEC §13, Stage 34): what was put in it, oldest first. An item in it is in the world as one
+	// in the cabinet is. A part in it, with all it holds, is out of `parts`: nothing evaluates it and it signals
+	// nothing; the wires and the resets among what a circuit holds are kept beside it
+	std::vector<Binned> trash;
+	std::vector<Part> binned;
+	std::vector<Wire> binned_wires;
+	std::vector<Rig> binned_rigs;
+	bool rang = false; // an alarm started ringing in the last step
+	// (Stage 117, GAME_SPEC §3, The step's length) the guide's next step, in ticks: grown while what happens is slow,
+	// cut where it is fast; 1/60 s again after a command. State: a save holds it, the digest takes it
+	int64_t guide = STEP_TICKS;
+	// goals (GAME_SPEC §13.5): the bench's, then the player's; `met` as last noticed
+	std::vector<Goal> goals;
+	int64_t goals_made = 0;
+	// notices (GAME_SPEC §13.4): what happened, and what the detectors last saw
+	std::vector<Notice> notices;
+	size_t notices_read = 0; // what the notice parts have read
+	std::vector<uint8_t> present; // item * species: a solid, liquid or dissolved species is there
+	std::vector<uint8_t> running; // item * reaction with a rate law: it runs there
+	std::vector<uint8_t> boiling, full; // per item
+	std::vector<uint8_t> pressed, flowing; // per item (Stage 28): a sealed vessel near what gives way; a pour running
+	std::vector<double> water_g; // per item (Stage 28): its liquid water at the last reading
+	std::vector<uint8_t> touched; // per item: matter moved in or out by hand since the last reading
+	double tray_g = 0.0; // what the tray held at the last reading
+	bool restored_notices = false; // a load found them in its save
+
+	const SpeciesTable &table() const { return sim->world().species(); }
+	World &world() { return sim->world(); }
+	const World &world() const { return sim->world(); }
+
+	int find(const std::string &id) const;
+
+	int find_part(const std::string &id) const;
+	int find_binned(const std::string &id) const;
+	// a name in use: an item's, a part's, or that of a part in the trash
+	bool taken(const std::string &id) const { return find(id) >= 0 || find_part(id) >= 0 || find_binned(id) >= 0 || find_supply(id) >= 0; }
+	// the name of what standing_in found: an item, or a part after the items
+	const std::string &name_of(int index) const {
+		return index < static_cast<int>(items.size()) ? items[static_cast<size_t>(index)].id : parts[static_cast<size_t>(index) - items.size()].id;
+	}
+
+	// ------------------------------------------------------------- signals (§13.3)
+
+	// a monitor's reading of one item, from what the view would show of it
+	std::optional<double> reading(const Quantity &q) const;
+	// the view a monitor read last, and of what at which step (a command between steps does not change the step: it
+	// is dropped there, below)
+	struct ReadView {
+		bool valid = false;
+		uint64_t step = 0;
+		int item = -1;
+		bool bubbling = false;
+		LabView view;
+	};
+	mutable ReadView read_view;
+
+	// ---- the notebook (GAME_SPEC §13, Stage 54)
+	// what is read of a quantity now, as the notebook writes it: by instruments an instrument's reading, or none
+	std::optional<double> note_reading(const Quantity &q, bool &instrument) const;
+	bool record_note(const Quantity &q, const std::string &label, std::string &why);
+	static std::string label_of(const Quantity &q) { return label(LabView{}, q); }
+	static bool quantity_of_command(const json &c, Quantity &q, std::string &why);
+	// the loggers whose time has come record (at the end of a step)
+	void follow_loggers();
+
+	// ---- goals (§13.5)
+	int find_goal(const std::string &id) const;
+	int goal_in(int slot) const;
+	// what is handed in to a slot; -1 for nothing
+	int held_in(int slot) const;
+	// met now: a slot holds an item, and every term holds of it
+	bool goal_met(const Goal &g) const;
+	// a goal becoming met, or no longer met, is news
+	void detect_goals(bool quiet);
+	// a goal's terms, read: a quantity of what is handed in, compared
+	static bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why);
+	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
+	static bool slot_of(const json &c, int &slot, std::string &why);
+	json goals_json(bool exact) const;
+	bool goals_from(const json &list, int64_t count, std::string &why);
+
+	// a control's value now; none when it is not one of the lab's
+	// an upright bottle's screw cap (Stage 28): one that fits it, nothing else on its mouth, not upside down
+	bool screw_cap(int i) const;
+	std::optional<double> control_now(const std::string &item_id, const std::string &control) const;
+
+	// a control that is another now (Stage 28: a cap upside down, an orifice, and upright, a screw cap): its last setting gone
+	void forget(const std::string &item_id, const std::string &control) {
+		controls.erase(std::remove_if(controls.begin(), controls.end(), [&](const ControlSetting &c) { return c.item == item_id && c.control == control; }), controls.end());
+	}
+
+	void record(const std::string &item_id, const std::string &control, double value, const std::string &by);
+
+	bool trial = false; // a copy a controller's trial runs (Stage 28)
+
+	// what a signal part is doing, for the debug panel (Stage 28)
+	std::vector<std::string> part_facts(const Part &p) const;
+
+	// what a controller's sensed item holds, as re-tuning compares it (Stage 28): its contents' mass, its heat
+	// capacity, the materials there
+	void basis_of(const std::string &id, double &g, double &cp, uint64_t &has) const;
+
+	// Each reading (Stage 28): a controller tunes again where what it controls has changed since its trial (by a
+	// tenth of its contents' mass or of its heat capacity, or a material come or gone), once no pour into it or
+	// from it runs, its level carried over (no bump: its integral set to give it).
+	void watch_controllers();
+
+	// A controller tunes itself (§13.3, Stage 26): what it controls, tried on two copies of the lab as it
+	// stands, every control rigged from it held full on in one and off in the other, read each second until the
+	// difference reaches half again the distance to the target, or levels off, or an hour passes; fitted, and
+	// SIMC's gains for its speed. Untuned, with the reason, when there is nothing to try or nothing moves.
+	// The trial runs beside the lab, TRIAL_PER_STEP of its seconds at each of the lab's steps (Stage 39): a
+	// controller set or rigged is untuned until it ends; one tuned before (`again`, what it controls changed)
+	// keeps its gains until the new, then takes them with its level carried over.
+	struct Trial {
+		std::string part;
+		std::unique_ptr<Lab> copies[2];
+		std::vector<double> t, r; // each second's difference, on less off
+		double distance = 0.0; // from the target, as it started
+		double basis_g = 0.0, basis_cp = 0.0; // what it was tried on
+		uint64_t basis_has = 0;
+		bool again = false;
+	};
+	std::vector<Trial> trials;
+
+	int trial_of(const std::string &part) const;
+	void drop_trial(const std::string &part);
+
+	void tune(int at, bool again = false);
+
+	// a trial's next second; true when it has ended
+	static bool trial_second(Trial &trial, const Quantity &q);
+
+	// every trial on by its seconds for this step, and those ended fitted (Stage 39)
+	void run_trials();
+
+	// a trial ended: fitted, and SIMC's gains for its speed
+	void trial_ended(int at, const Trial &tried);
+
+	// a control set, at a step boundary, by a rig or by the player's command;
+	// false when it cannot be set now (a vessel off the bench is not stirred)
+	bool set_control(const std::string &item_id, const std::string &control, double value, const std::string &by);
+
+	// a notice part's text in a notice's words, whatever their case (Stage 28)
+	static bool contains_text(const std::string &says, const std::string &text);
+
+	// the signals at a step's end; false when an invariant fails
+	bool signals_step(std::string &why);
+
+	// a rig's setting for its control, from a command: true or "stir"/false or "stop", a valve's 0 to 1, true or "reset"
+	static bool setting_of(const std::string &control, const json &j, std::optional<double> &out, std::string &why);
+
+	// a part named by a command's field, of the kind wanted (any kind when none)
+	bool part(const json &c, const char *key, std::optional<PartKind> kind, int &index, std::string &why) const;
+
+	// the signals as JSON: for a report (plain numbers), or a save (`exact`: numbers as their bits)
+	json signals_json(bool exact) const;
+	// parts, with the wires and the rigs from them: the lab's, or the trash's (Stage 34)
+	static json links_json(const std::vector<Part> &parts, const std::vector<Wire> &wires, const std::vector<Rig> &rigs, bool exact);
+
+	// a save's signals, back
+	bool signals_from(const json &j, std::string &why);
+	// a save's parts, wires and rigs, back: the lab's, or the trash's (Stage 34)
+	static bool links_from(const json &j, std::vector<Part> &parts, std::vector<Wire> &wires, std::vector<Rig> &rigs, std::string &why);
+
+	// ---- the trash (GAME_SPEC §13, Stage 34)
+
+	// in the trash: an item, a part, or a part in a circuit that is
+	bool in_trash(const std::string &id) const {
+		const int i = find(id);
+		return (i >= 0 && items[static_cast<size_t>(i)].place == Place::Trash) || find_binned(id) >= 0;
+	}
+	// its place in the trash's history; -1 for what is not an element of it
+	int trash_at(const std::string &id) const;
+	// the first of a command's names that is in the trash
+	bool names_trashed(const json &c, std::string &id) const;
+	// A part into the trash, with all it holds: out of the lab's parts, its settings kept. Its wires and rigs come
+	// off the lab and are kept beside it, those to anything outside it too (Stage 38: until then those were taken
+	// off for good, as `scrap` takes them). It signals nothing there: its signal off, an alarm quiet, a monitor's
+	// last reading forgotten, a controller untuned (its rigs are off, as after `unrig`); a timer keeps what is
+	// left of it.
+	void bin_part(const std::string &id);
+	// A part out of the trash, with all it holds: among the lab's parts again (the last of them). With
+	// `scrapped`, gone for good instead. Then every wire and rig kept in the trash whose two ends are on the lab
+	// again comes back (Stage 38): the part's own, and those to what was outside it, now or once that is
+	// restored too; those to what is gone go with it. A controller rigged again tunes itself, as when it is rigged.
+	void unbin_part(const std::string &id, bool scrapped);
+	// an element leaves the trash's history
+	// an item out of the trash (Stage 61: it thaws, as it was when it went in)
+	void forget_trash(const std::string &id);
+	// the cells an item is made of (Stage 61): its own cell (a burner's flame, a reservoir, is none), its rings and
+	// its column's layers
+	std::vector<CellId> own_cells(const Item &x) const;
+	// In the trash an item is frozen (Stage 61): it takes part in nothing, as it was put in; out of it, it thaws
+	bool freeze_item(Item &x, bool on, std::string &why);
+	// Emptied out of the trash (Stage 61): everything it holds leaves the world (the ledger counts it: C9), and it is no
+	// longer an item
+	bool retire_item(Item &x, std::string &why);
+	// Past its capacity the oldest leaves the trash for good: an item out of the world (Stage 61), a part scrapped with
+	// all it holds.
+	void trim_trash();
+	// the trash as JSON: its history, and the parts in it with what is kept beside them
+	json trash_json(bool exact) const;
+	bool trash_from(const json &j, std::string &why);
+
+	// ---- drains (§6, §13): a vessel under another's outlet leaves it when either is moved
+	// away, stowed or handed in; the drain comes off at a step boundary
+	// the volume of a cell's liquid species at its temperature, m^3 (what a pour's amount is of; Stage 67: grown with it)
+	double liquid_m3(CellId cell) const { return liquid_m3(world().snapshot_cell(cell), volume_kelvin(cell)); }
+	double liquid_m3(const CellState &state, double kelvin) const;
+	// the temperature a cell's volumes are read at: its own, or 25 C where it has none (an empty one)
+	double volume_kelvin(CellId cell) const {
+		const double t = kelvin(cell);
+		return t > 0.0 ? t : T0;
+	}
+	// A vessel into a pouring position over another (GAME_SPEC §13, Stage 27): held, or upside down with its cap
+	// shut; a drain from it into the other, its rate set each step
+	bool start_pour(int thing, int over, bool inverted, std::string &why);
+
+	// A pour ends (GAME_SPEC §13, Stage 27): its drain off, the vessel upright on its own square again
+	bool end_pour(size_t u, std::string &why);
+	bool end_pours(int thing, std::string &why);
+	double solid_m3(CellId cell) const { return solid_m3(world().snapshot_cell(cell)); }
+	double solid_m3(const CellState &state) const;
+	// The share of a vessel's solids its liquid holds up (the rest lies as sediment), and its vortex's share of
+	// the largest that fits (GAME_SPEC §13)
+	double suspended(const Item &x) const { return x.suspended; }
+	// (g: the liquid with what is dissolved in it)
+	double liquid_g(CellId cell) const { return liquid_g(world().snapshot_cell(cell)); }
+	double liquid_g(const CellState &state) const;
+	// what lies in a vessel as the contents' model takes it: the liquid with what is dissolved and suspended in
+	// it, and the sediment's own volume, cm^3
+	void lying_in(const Item &x, double &mixture, double &sediment) const;
+	double turn_of(const Item &x) const {
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		return g != nullptr && x.pours_into >= 0 && !x.inverted ? x.tilt * contents::full_tilt(*g, 1) : x.pours_into >= 0 && x.inverted ? PI : 0.0;
+	}
+	contents::Swirl swirl_of(const Item &x) const;
+	// (worked out again when what it holds has changed (its signature, set_stirring's), or what it holds up by a
+	// thousandth, or its energy by a hundredth; between, its share goes as the cube root of its energy, as it
+	// does where the depth under it is the same. Stage 36: a turning liquid's energy changes at every step, and a
+	// share is a dozen searches of how the contents lie)
+	double vortex(const Item &x) const;
+	// A stirred liquid's turning, each step (GAME_SPEC §11, Stage 32). The stirrer does work on the liquid, which
+	// the mains give (the ledger's entry: it is heat in the liquid once the turning has died down, and the liquid
+	// is taken to have it at once). The turning's energy: dE/dt = P - E / tau, never more than the liquid can
+	// hold. What the turning holds up: grains fall through the liquid at Stokes' speed, and holding them up takes
+	// the power they would give up falling, their weight in the liquid times that speed; the turning has its
+	// dissipation, E / tau, to give, and holds up that share of them. Fine powder stays up in a liquid barely
+	// turning; coarse heavy grains ask for more than a stirrer gives. Let go, they settle at their speed.
+	void set_stirring();
+	// A pour by hand (GAME_SPEC §13, Stage 31), from what lies in the vessel at its tilt (lab/contents.hpp): what
+	// stands over the lip runs over the brim as over a weir, and never more in a step than stands over the lip.
+	// The liquid takes with it what is dissolved and what is suspended in it; the sediment runs by the same law
+	// once its flat section stands over the lip. m^3/s: of the liquid's own volume, and of the solids' own.
+	struct ByHand {
+		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+	};
+	ByHand by_hand(const Item &x, const glass::Vessel &g) const;
+	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than
+	// the vessel holds below its lip there (Stage 33). The lab asks at every step, 300 of them a frame at 600
+	// times the clock's speed, and how the contents lie is a search of sixty volumes: a vessel held turned and
+	// not yet pouring ran the screen at ten frames a second. What it holds below its lip is one volume, the same
+	// at every step of a frame (kept for the tilt it was asked at). A stirred liquid stands higher at the wall
+	// than its volume says, and is asked in full; so is one within a part in a thousand million of its lip.
+	bool may_run_over(const Item &x, const glass::Vessel &g) const;
+	// a pour's rate this step: a held one's by what stands over its lip at its tilt, a script's the vessel's own,
+	// an upside-down one's an orifice's under its head
+	void set_pours();
+	// The speed what runs into each vessel lands at (Stage 51): a stream falls from a lip, an outlet or a cap held
+	// LIP_GAP over its mouth to its liquid's surface; a gentle pour runs down the wall and lands at none
+	void set_landings();
+
+	// the column's edge from a layer up to the cell over it
+	EdgeId column_edge(CellId lower, CellId upper) const;
+	// A vessel's liquid pushed down a place (Stage 47), so that what lands on it next is a layer of its own: its
+	// layers each down one (the lowest must be spare), then its own cell's liquid, with what is dissolved and lies in
+	// it, into the layer under it. Nothing to push, or no spare layer: nothing is done.
+	void push_surface(Item &t);
+	// By instruments, each vessel's thermometer follows it a step (Stage 52): first order, its probe's time constant
+	// (Stage 82) what is in each flame fades, by its 1/e time, a step at a time; a trace under a picomole is gone
+	void fade_flames();
+
+	void follow_thermometers();
+
+	// The true volume at a piece's mark (Stage 52): its nominal, off by its class's tolerance as drawn from the seed
+	double mark_ml(const Item &x) const {
+		const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
+		return g == nullptr || !g->mark ? 0.0 : g->nominal_ml + g->tolerance_ml * instruments::share(seed, x.id + ":mark");
+	}
+
+	// A vessel with an outlet at its foot on another's mouth (Stage 52) drains into it through its tip, as far open as its
+	// stopcock: Torricelli's under its liquid's head over the tip, through a sharp-edged orifice of the tip's bore
+	void set_outlets();
+
+	// A kind of glassware's rings and the height under which it holds a volume (Stage 53: a table of 256 heights, read
+	// between them; worked out once for each kind of vessel, on each thread)
+	struct Shape {
+		std::vector<walls::Ring> rings;
+		std::vector<double> volume; // cm^3 under heights 0, rise, 2 rise, ... to the brim
+		double rise = 0.0;
+		double level(double cm3) const {
+			if (!(cm3 > 0.0)) {
+				return 0.0;
+			}
+			const auto at = std::upper_bound(volume.begin(), volume.end(), cm3);
+			if (at == volume.end()) {
+				return rise * static_cast<double>(volume.size() - 1);
+			}
+			const size_t k = static_cast<size_t>(at - volume.begin()) - 1;
+			const double span = volume[k + 1] - volume[k];
+			return rise * (static_cast<double>(k) + (span > 0.0 ? (cm3 - volume[k]) / span : 0.0));
+		}
+	};
+	static const Shape &shape_of(const glass::Vessel *g);
+	// (Stage 71) What the vessels standing in `outer` displace of its inside under height y (cm over its base), cm^3:
+	// each one's outside under y less its foot, standing on the outer's floor
+	double displaced_cm3(int outer, double y) const;
+	bool has_standing(int outer) const;
+	// a vessel's shape, less what stands in it (Stage 71)
+	Shape shape_with(int index, const glass::Vessel *g) const;
+	// (Stage 71) the world's column of `outer` reshaped to what stands in it: its inside's volume under each height
+	// over its floor, as the bench built it, less what the others displace there; what no longer fits spills
+	bool reshape_bath(int outer, std::string &why);
+	// (Stage 71) a vessel taken out of the one it stood in: its rings face that one's column no more
+	// (Stage 94, GAME_SPEC §6, heads) Every vessel's height: its cell's floor over the bench's lowest row, m. On the
+	// bench, its rectangle's foot; standing in a vessel, that vessel's floor; on a vessel's mouth, that vessel's brim.
+	void set_heights();
+	// (Stage 94) A vessel's mouth opened: to the room's air; a syringe's that stands in another vessel, into what that
+	// vessel holds at its floor (its nozzle, a conduit: pulled, it draws the liquid up)
+	void open_mouth(Item &x);
+	// (its open nozzle is in a vessel's liquid, not the air)
+	bool dipped(const Item &x) const;
+
+	void leave_bath(int inner);
+	// A vessel's wall as rings (GAME_SPEC §6, Stage 53): each step, the conductance between each ring and each cell of
+	// its column is what the ring touches of that cell (the height of the cell's liquid, or of the gas over the
+	// liquid, along the ring) times how fast heat crosses there: natural convection on a vertical wall into the
+	// liquid (Churchill and Chu, the liquid's depth its length) or into the gas (the dry wall's height); the floor and
+	// the lowest liquid by Stage 45's heated floor (convection, and boiling past its onset), or, a floor no warmer, as
+	// a wall into it. A cell with no temperature (an empty layer) touches nothing.
+	// (Stage 80) a vessel's walls worked out anew at its next step (what they face moved: another stands in it)
+	static void forget_walls(Item &x) {
+		x.outside_read.clear();
+		x.contact_read.clear();
+	}
+	void set_walls();
+	// (Stage 71, GAME_SPEC §6) A vessel standing in another: each of its rings faces each cell of the other's column by
+	// what of the ring's outside lies in that cell's height (the other's layers as what stands in it raises them), the
+	// liquid by Churchill and Chu's wall into water (the other's depth its length), the gas over it by the wall into
+	// air, in series with half its glass; its floor's base the other's lowest cell. Its rings lose to the room only by
+	// what of them stands over the other's brim. Ring by cell, never vessel by vessel.
+	void set_facings();
+	// a vessel's contacts found from the world's edges (a lab loaded: Stage 53), and its rings' edges to the room
+	void find_contacts(Item &x, const std::vector<CellId> &column);
+	// An open vessel's gas exchanges with the room's air by diffusion through its mouth (GAME_SPEC §6, Stage 50): its
+	// mouth's edge passes each gas as a tube from what the vessel holds up to its brim would (Stefan's), the area over
+	// the length inverted from the integral of dz / A(z). Set at a step boundary, again only when it has changed.
+	void set_exchanges();
+
+	// the lowest layer of a vessel's column that holds anything; its own cell where none does (Stage 47)
+	CellId lowest_cell(const Item &v) const;
+	// a drain from a vessel's column (its own cell or a layer) into a cell, if there is one
+	EdgeId drain_from(const Item &v, CellId into) const;
+	// a drain moved to start from another cell, its rate kept
+	EdgeId redrain(EdgeId edge, CellId from);
+	// What lies under a layered vessel follows its lowest layer, at a step boundary: a burner heats it (Stage 47);
+	// an outlet at its bottom, and the cap of one upside down, draw from it (Stage 49), as a pour over its lip
+	// draws from its top
+	void follow_columns();
+
+	bool take_off_drains(int thing, std::string &why);
+	// the drain from one vessel's outlet
+	bool take_off_drain(size_t u, std::string &why);
+
+	// ---- circuits (§13.3)
+
+	// the part on a square of a circuit's own grid, other than `except`; -1 for none
+	int inside_at(const std::string &circuit, int col, int row, int except = -1) const;
+	// a part, and everything a circuit holds, and what that holds, among the lab's parts or the trash's
+	static std::vector<std::string> held_by(const std::vector<Part> &among, const std::string &id);
+	// a square free for a part: on the bench, or on the grid of the circuit it is to stand in
+	bool square_free(const std::string &circuit, int col, int row, int except_part, std::string &why) const;
+
+	// ---- notices (§13.4)
+
+	static constexpr size_t MAX_NOTICES = 2000;
+	static constexpr int64_t READ_EVERY = 15; // the detectors read a quarter of a lab-second at a time
+
+	void note(Notice::Level level, const std::string &about, const std::string &says);
+
+	// the detectors' reading of the state, written as notices where it changed;
+	// with `quiet`, only read (the bench as it opens, or loads)
+	void detect(bool quiet);
+
+	json water_bits() const;
+	json notices_json(bool exact) const;
+	bool notices_from(const json &j, std::string &why);
+	std::vector<int64_t> restored_tally; // put back once the simulation is made
+	StepTrace step_trace; // a checked step's, its buffers kept from step to step (Stage 68)
+
+	// one step; false when an invariant fails
+	bool step_once(std::string &why);
+	// (Stage 117, GAME_SPEC §3, The step's length) the ticks until the next moment a step ends at: a timer's zero, a
+	// notice part's hold's end, a controller's PWM edge, a logger's moment; INT64_MAX where none
+	int64_t until_event() const;
+	// each signal part's output and ring
+	std::vector<char> signals_out() const;
+	// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace
+	int64_t hand_longest() const;
+	// One step the guide chooses, of at most `longest` ticks (what is left of a wait, a frame's span): the shortest of
+	// the guide's, that, the next event's and a hand's; `h`, its length
+	bool guided_step(int64_t longest, std::string &why, int64_t &h);
+	// the guide after a step of `h`: what the step changed against what a step may (Simulation::changed) scales it,
+	// twice at most, a quarter at least; a step cut short (by an event, a wait's end) grows it no more
+	void follow_guide(int64_t h);
+	// the clock on by `ticks` in guided steps (Lab::run)
+	bool run_for(int64_t ticks, const Lab::RunOptions &o, std::string &why, int64_t &done);
+
+	// Pressure relieved (GAME_SPEC §13, Stage 28), right after a step, its ledger empty: a sealed vessel past what
+	// seals it gives way. A stopper pops out (its hold over the neck's bore, before its glass would go): the mouth
+	// open to the room again, the stopper beside it. Else its glass bursts: what is on it comes off, its gas goes
+	// into the room's air, the rest into the tray, and it is broken: empty, in the cabinet.
+	void relieve_pressure();
+	void shatter(size_t i, double kpa);
+
+	// A balloon filled past its capacity bursts (GAME_SPEC §13): it comes off
+	// whatever it is on, and its gas is the room's. Between steps.
+	void burst_balloons();
+
+	// what stands on any of the squares of a footprint at (col, row), other
+	// than `except`; -1 for nothing
+	int standing_in(int col, int row, int w, int h, int except = -1) const;
+	bool on_grid(int col, int row, int w, int h) const { return col >= 0 && row >= 0 && col + w <= cols && row + h <= rows; }
+
+	// Sets an item down beside another (GAME_SPEC §13): on the first free
+	// footprint, rows by how far their foot is from the other's foot, then
+	// columns by how far from it, the left first. false when nowhere is free.
+	bool set_beside(int index, const Item &near);
+
+	// true when the item is on the bench, in use
+	// A viewer's probe goes back to its holder when what it is fixed on has left the lab (a part scrapped, the trash
+	// emptied), or when the viewer itself leaves the bench (Stage 42). What is in the trash or a closed circuit
+	// keeps it: it comes back with them.
+	void release_probes();
+
+	// A vessel lifted off a balance (Stage 50) leaves the balance where it stood: set down where the vessel was
+	// (`was`, as it was before it moved), or beside it. A balance holds nothing in the world: no boundary.
+	void leave_balances(int thing, const Item &was);
+	// The room's air's density, kg/m^3 (Stage 50): its own gas at 1 atm and its temperature
+	double air_density() const;
+	// A balance's load (Stage 50): a vessel, what it holds and what is on its mouth; its mass, g, and its own
+	// volume, cm^3 (its walls' by their densities, what it holds by what it takes up)
+	void load_of(int thing, double &g, double &cm3) const;
+	// what a balance's load reads on it before its linearity: its conventional mass (OIML D 28), g; nothing while
+	// the vessel is lifted off it to pour
+	double gross_g(const Item &scale) const;
+
+	// What a spectrophotometer's beam passes through (GAME_SPEC §13, Stage 55): its cuvette's liquid at the beam's
+	// height over its floor, the layer there if it is layered; air if the liquid stands lower or nothing is in its well
+	spectro::Sample spectro_sample(const Item &x) const;
+	// its detector's signal now: at its true wavelength, the one set plus its error drawn from the seed
+	double spectro_signal(const Item &x) const {
+		const spectro::Model &model = spectro::model();
+		return spectro::signal(model, x.nm + model.wavelength_error_nm * instruments::share(seed, x.id + ":nm"), spectro_sample(x));
+	}
+
+	// The hand (GAME_SPEC §13, Readings; Stage 50): what it moves of an amount aimed at, `1 + hand u`, u drawn from
+	// the seed, the step and the two vessels
+	double by_hand(const json &c, const std::string &what, const Item &from, const Item &to) const;
+
+	// A spectrophotometer's cell holder (GAME_SPEC §13, Stage 56): while it is set and a cuvette stands in its well, a
+	// heater along an edge from the mains to the cuvette, its power proportional to how far the cuvette is under the
+	// set temperature, up to its most; it only heats (a cuvette cools by its own loss to the room). The edge is made
+	// when it is wanted and taken off when it is not: a lab that never sets one is as before.
+	void set_holders();
+
+	// what stands under a vessel that keeps it where it is: a burner (a balance is left behind)
+	int fixed_under(int thing) const;
+
+	bool on_bench(const Item &x, std::string &why) const;
+
+	json save() const;
+
+	// (`shaped`: with how what is in it lies, a pour by hand's and a vortex's searches; a reading of a quantity,
+	// which reads none of them, leaves them out: at every step, for every monitor, at 600 times the clock's speed,
+	// they were most of the frame. Stage 36; and its bubbles, `bubbling`, which only a reading of them needs, Stage 45)
+	ItemView item_view(const Item &item, bool shaped = true, bool bubbling = true) const;
+
+	// Boiling's bubbles (GAME_SPEC §11, Stage 45): from the heat its floor took from a burner in the last step,
+	// its bulk, its liquid's depth, and the gas its reactions gave off in the liquid; an upright vessel of a
+	// standard shape on the bench, holding water as a liquid
+	void bubbles_into(const Item &item, double kelvin, ItemView &v) const;
+
+	// connections change at a step boundary: take the step in progress to its end
+	bool boundary(std::string &why) { return !mid_step || step_once(why); }
+
+	double kelvin(CellId cell) const {
+		double t = 0.0;
+		sim->temperature(cell, t); // (Stage 72: as the world's, from the simulation's kept thermal state)
+		return t;
+	}
+
+	// pressure (GAME_SPEC §13, Stage 28): an item's, Pa (an open one's is the room's)
+	double pressure_pa(const Item &x) const;
+	// (Stage 79) a syringe's plunger: its piston from its glassware and what holds it: a hand toward where it is held, at
+	// a hand's most; else its lock, where it was locked, at its clamp's; else free
+	bool fit_piston(const Item &x);
+	bool fit_piston(const Item &x, bool held, double target, double most);
+	// what a syringe's scale reads, mL: its column's whole over its plunger fully in
+	double plunger_ml(const Item &x) const {
+		const glass::Vessel *g = syringe_of(x);
+		return g == nullptr ? 0.0 : world().piston_volume(x.cell) * 1e6 - g->volume_below(g->plunger_least);
+	}
+	bool sealed(const Item &x) const { return x.cell.index >= 0 && world().meta(x.cell).sealed; }
+	// how far over the room's a vessel's glass holds (Pa); what pushes a stopper out of a vessel's neck: its hold over the bore
+	double glass_burst(const Item &v) const {
+		const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
+		return g != nullptr ? g->burst : glass::burst_default();
+	}
+	double stopper_pops(const Item &stopper, const Item &v) const {
+		const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml);
+		const double r = (g != nullptr ? g->mouth() : 0.5 * glass::seals()) / 100.0;
+		return stopper.hold_n / (PI * r * r);
+	}
+	// what gives way first, sealed, and at what overpressure
+	double gives_way(const Item &v) const {
+		const bool stoppered = v.holds >= 0 && items[static_cast<size_t>(v.holds)].kind == Kind::Stopper;
+		return stoppered ? std::min(stopper_pops(items[static_cast<size_t>(v.holds)], v), glass_burst(v)) : glass_burst(v);
+	}
+
+	double grams(CellId cell, SpeciesId s) const { return world().amount(cell, s).mol() * static_cast<double>(table().molar_mass_ug(s)) * 1e-6; }
+
+	// a vessel's column's layers (GAME_SPEC §6, Stage 47), from the top down: the world's column edges under its cell
+	// each cell's layer above it in its column: the first open column edge into it (Stage 68: made again when the
+	// world's topology changes; each layer was found by a scan of every edge, many times a step)
+	mutable const World *above_of = nullptr;
+	mutable uint64_t above_version = 0;
+	mutable size_t above_edges = 0;
+	mutable std::vector<std::vector<int32_t>> below_of; // each cell's lowers along the open column edges
+	// (Stage 112) each column under a vessel's cell, from the top down: one, or a split vessel's left and right
+	std::vector<std::vector<CellId>> chains_of(const Item &x) const;
+	// every layer under it, each column's from the top down, the left's first
+	std::vector<CellId> layers_of(const Item &x) const;
+	// (Stage 112) a vessel split side by side: its left column's share (0: one column)
+	double split_share(const Item &x) const {
+		const std::vector<std::vector<CellId>> chains = chains_of(x);
+		return chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
+	}
+
+	// A vessel as a whole (GAME_SPEC §6, Stage 47): its own cell and the layers of its column, as one; its own cell
+	// alone while no layer is in use (a mixed vessel reads as it always did)
+	bool layered(const Item &x) const;
+	CellState whole(const Item &x) const;
+	double liquid_m3(const Item &x) const { return layered(x) ? liquid_m3(whole(x), kelvin(x)) : liquid_m3(x.cell); }
+	double solid_m3(const Item &x) const { return layered(x) ? solid_m3(whole(x)) : solid_m3(x.cell); }
+	double liquid_g(const Item &x) const { return layered(x) ? liquid_g(whole(x)) : liquid_g(x.cell); }
+	double grams(const Item &x, SpeciesId s) const;
+	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents
+	void layers_into(const Item &x, ItemView &v) const;
+	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
+	bool layered_cell(CellId c) const;
+	// its temperature as a whole: what it would come to mixed (its heat over its heat capacity)
+	double kelvin(const Item &x) const;
+	// what it holds as a whole, at its temperature as a whole: its own gas, every layer's solids and liquids
+	Fill fill(const Item &x) const;
+
+	// the item named by a command's field, of the kind wanted
+	bool item(const json &c, const char *key, Kind kind, int &index, std::string &why);
+
+	// moves `amounts` from one item's cell to another's, along a handling edge
+	bool move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why);
+
+	// (Stage 97, GAME_SPEC §13, Glass tubing) A tubing laid on the bench: its points (cm in the bench's plane), the
+	// world's tube made of it, the vessel each end is in (none: the room), and its layer of the picture
+	struct Tubing {
+		std::string id;
+		std::vector<tubing::Point> points;
+		int tube = -1; // World::tubes()
+		tubing::End a, b;
+		bool off = false; // taken off
+		int layer = 0;
+	};
+	std::vector<Tubing> tubings;
+
+	int find_tubing(const std::string &id) const;
+	// the vessels a tubing's end may be in: of glass, whole, upright on the bench (a syringe's hollow is its plunger's)
+	std::vector<tubing::Standing> standing() const;
+	// an end on what it lies in: the vessel's cell at its height over the floor, or the room's air
+	void join_end(Tubing &t, bool end_b);
+	// every tubing's layer of the picture, as the bench stands (§12.3, Tubing layers)
+	void layer_tubings(const std::vector<tubing::Standing> &stand);
+	// Ends follow the bench: each end looked at again where the vessels stand now; one whose vessel is another, or
+	// none, is parted and joined anew (at a step's boundary)
+	struct Stood {
+		int item;
+		double x, base;
+		bool operator==(const Stood &) const = default;
+	};
+	std::vector<Stood> stood; // the vessels as the tubings last saw them
+	bool follow_tubings(std::string &why);
+	// What runs out of an end open to the room lies in the room's air cell: told of when it begins, and each time it
+	// has doubled
+	double spilled_ml = 0.0;
+	void notice_spills();
+	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, std::string &why);
+	TubingView tubing_view(const Tubing &t) const;
+	// Taken off: its ends parted; each slug's liquid and solids to the end it is nearer along the path (the vessel
+	// there, or the room: spilled); its gas leaves the world with it
+	bool take_tubing(const std::string &id, std::string &why);
+
+	bool run(const json &c, std::string &why);
+};
+
+} // namespace lab

@@ -109,6 +109,14 @@ double tubing_bore();
 // bench is its row's
 double square_cm();
 double tubing_length();
+// (Stage 97, GAME_SPEC §13, Glass tubing) rigid glass tubing laid on the bench (data/glassware.json: glass_tubing):
+// its bore and wall, its bends' radius about their centre-line, and a bridge's length along the tube for each layer
+// of the picture it crosses, cm
+struct GlassTubing {
+	double bore = 0.0, wall = 0.0, bend = 0.0, bridge = 0.0;
+	double outer() const { return bore + 2.0 * wall; } // its outside diameter
+};
+const GlassTubing &glass_tubing();
 // how far over the room's a vessel made as no glassware holds, Pa (data/glassware.json: burst_kpa)
 double burst_default();
 

@@ -11,6 +11,57 @@
   again after a command that changes the lab.
 - §18 M4: a session in guided steps reads as at 1/120 s, every converge scenario within an instrument's resolution
   (or the model's own spread); the gate's guided `converge` cases; it fires on a guide a hundredfold.
+## Stage 121 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_121_UI_SPLIT.md`: **the screen's code in units by area**, as the lab's (Stage 120): `native/game/src/ui.cpp`
+  (9,436 lines, the file stages touch most) split into fourteen units and an internal header, `ui_impl.hpp`,
+  mechanically from clang's syntax tree (every body as it was); `Ui`'s own functions stay in `ui.cpp`. The commit gate
+  on the land's budget (`GATE_TEST_BUDGET_S`, 30 s of the free cores; renamed from Stage 120's `GATE_LAND_BUDGET_S`),
+  and a pre-land with nothing to merge takes the branch's own gate's pass (`gate_passed`): a stage from its start to
+  main in about a minute past the writing.
+
+## 0.116.1 (2026-11-30, Stage 97; signed off by the user: "Approved, merge and proceed")
+
+- §13, "Glass tubing" (Stage 97, `docs/TDD_97_TUBING.md`; the user: "Tubing should be a vessel", "situations like
+  siphoning will work as expected"): **glass tubing laid on the bench**. `tubing {id, path}` lays the core's tube
+  along a path in the bench's plane, full of the room's air; `untube {tubing}` takes it off, its liquid to the
+  vessels at its ends. An end is where it lies: in a vessel's hollow, up out through its mouth, it is joined at its
+  own height; else it is open to the room. Ends follow the bench as vessels are moved. What closes a mouth stays
+  tight about a tubing. In the view, the report, the save and the digest.
+- §12.3, "Tubing layers" (the user's rules), on the bench: a tubing over nothing lies in the placed layer; else it
+  has the lowest tubing layer not held by one laid before that it lies over, with a bridge aslant from each
+  vessel's rim. A vessel's tube is of its vessel's complex alone, cut a centimetre over the rim (a siphon in the
+  placed layer had been one complex of five bodies; a complex traces four).
+- §13.1: "glass tubing" in the parts' drawer, laid by clicks on the bench (from one vessel into another: up over
+  both brims, across, down), a point taken back, given up, a laid one chosen and taken off.
+- §13.7: the `siphon` experiment: it stands when laid; a syringe on the lower beaker draws its air out; it runs on
+  by the solution's own weight to the tubing's end.
+- §6 (the core): a tube's end parted from a frozen vessel, a tube taken off for good, a saved world's tube made
+  again of its own cells and edges.
+## Stage 120 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_120_LAB_SPLIT.md`: **the lab's code in units by area, and a land on a budget** (the user's goal: a land
+  well under five minutes end to end, under one where it can be, when both sides changed what matters).
+  `native/game/src/lab.cpp` (9,390 lines, 92 s to compile: the wall of every rebuild a shared header caused) split
+  into eleven units and an internal header, `lab_impl.hpp`, mechanically from clang's syntax tree (every body as it
+  was; the goldens digest for digest, checked and unchecked). A land's tier runs within a budget
+  (`GATE_LAND_BUDGET_S`, 30 s of the machine): the cheapest of what the merge changed first, the rest main's
+  verification's after the land (the user's rule: enough confidence for most, the full check for the rest). A merge's
+  sessions re-recorded side by side.
+
+## Stage 119 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed to the next stage")
+
+- `docs/TDD_119_LONG_TESTS.md` (Stage 118's follow-up): **the core's long tests made cheaper, every result the
+  same**: a column's layers' volumes and densities kept by each cell's revision (`Simulation::column_m3`,
+  `column_density`: what computing them gives, not computed again for a layer no write touched), and a split
+  vessel's faced edges searched by halves, not end to end (the step had gone as the square of its layers). Invariant P1 works out a cell's mixtures, thermal state and gas once for all its equilibria, not once each
+  (`sides.3` 2.7x and `column.2` 1.7x fewer instructions). The build's options measured and left (TDD 119): datagen writing only what changed, a
+  precompiled header, one release tree: ccache already makes each free or the wall is `lab.cpp`'s 92 s compile.
+- Landing kept under five minutes (TDD 119): a pre-land runs again when main moved while it ran, and each land makes
+  every other branch's pre-land again on the new main in the background (`tools/land.py refresh`; ctest
+  `land_refresh`); a script entry that names what it reads (`reads:PATH` labels) is kept by the result cache
+  (`pictures_store`, `data_sources`: 70 s of every pre-land); a stage closes on the commit gate and the pre-land,
+  `make gates` optional (main's verification runs everything after a land).
 
 ## 0.116.0 (Stage 116)
 

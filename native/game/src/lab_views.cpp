@@ -1,0 +1,777 @@
+// spectro, holders, item_view, bubbles, pistons, layers, item, move (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "lab_impl.hpp"
+
+namespace lab {
+
+auto Lab::Impl::spectro_sample(const Item &x) const -> spectro::Sample {
+	spectro::Sample out;
+	if (x.under < 0) {
+		return out;
+	}
+	const Item &cuvette = items[static_cast<size_t>(x.under)];
+	const glass::Vessel *g = glass::find(cuvette.glassware, cuvette.nominal_ml);
+	if (g == nullptr || cuvette.pours_into >= 0) {
+		return out;
+	}
+	const double y = g->floor + spectro::model().beam_mm / 10.0;
+	out.path_cm = 2.0 * g->radius_inside(y);
+	const double below = g->volume_below(y) * 1e-6; // m^3 under the beam
+	std::vector<CellId> cells{ cuvette.cell }; // from the top down
+	for (const CellId c : layers_of(cuvette)) {
+		if (layered_cell(c)) {
+			cells.push_back(c);
+		}
+	}
+	double filled = 0.0;
+	const double held = std::clamp(cuvette.suspended, 0.0, 1.0); // the share of its solids its stirring holds up (Stage 56)
+	for (auto c = cells.rbegin(); c != cells.rend(); ++c) {
+		const CellState &state = world().snapshot_cell(*c);
+		const double liquid = liquid_m3(state, volume_kelvin(*c)), solid = solid_m3(state);
+		if (filled + solid * (1.0 - held) > below) {
+			out.opaque = true; // its settled solids stand at the beam
+			return out;
+		}
+		filled += liquid + solid;
+		if (filled > below && liquid > 0.0) {
+			for (size_t s = 0; s < state.amount.size(); ++s) {
+				const SpeciesId id{ static_cast<int32_t>(s) };
+				const SpeciesDef &def = table().species(id);
+				if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+					out.molar.emplace_back(id, static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM / (liquid * 1000.0));
+				}
+				if (state.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && held > 0.0 && s < state.particles.size() && state.particles[s] > 0) {
+					// (Stage 56) its grains held up in the liquid, in the beam
+					const double grains = static_cast<double>(state.particles[s]) * held / (liquid * 1e6);
+					out.turbidity += spectro::turbidity(grains, chem::particle_diameter(table(), state, id) * 100.0);
+				}
+			}
+			return out;
+		}
+	}
+	return out;
+}
+
+auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from, const Item &to) const -> double {
+	if (!c.value("about", false)) {
+		return 1.0;
+	}
+	const std::string key = "hand:" + what + ":" + std::to_string(world().step()) + ":" + from.id + ":" + to.id;
+	return 1.0 + instruments::hand() * instruments::share(seed, key);
+}
+
+auto Lab::Impl::set_holders() -> void {
+	for (Item &x : items) {
+		if (x.kind != Kind::Spectro) {
+			continue;
+		}
+		const bool wanted = std::isfinite(x.holder_c) && x.under >= 0 && (x.place == Place::Under) && items[static_cast<size_t>(x.under)].pours_into < 0 &&
+				mains.index >= 0;
+		if (!wanted) {
+			if (x.heats.index >= 0) {
+				world().disconnect(x.heats);
+				x.heats = EdgeId{};
+			}
+			continue;
+		}
+		const Item &cuvette = items[static_cast<size_t>(x.under)];
+		// into its lowest layer (a column's, Stage 47): a holder warms the cell from its foot up, and warmth below
+		// overturns through the column
+		CellId lowest = cuvette.cell;
+		for (const CellId c : layers_of(cuvette)) {
+			if (layered_cell(c)) {
+				lowest = c;
+			}
+		}
+		if (x.heats.index >= 0 && world().edges()[static_cast<size_t>(x.heats.index)].b.index != lowest.index) {
+			world().disconnect(x.heats); // another cuvette in its well, or another layer at its foot
+			x.heats = EdgeId{};
+		}
+		if (x.heats.index < 0) {
+			EdgeId edge;
+			if (world().connect(mains, lowest, PHASES_NONE, &edge) != Refusal::None) {
+				continue;
+			}
+			x.heats = edge;
+		}
+		const spectro::Model &model = spectro::model();
+		const double under = x.holder_c + 273.15 - kelvin(cuvette);
+		world().set_power(x.heats, std::clamp(model.holder_gain_w_k * under, 0.0, model.holder_most_w));
+	}
+}
+
+auto Lab::Impl::fixed_under(int thing) const -> int {
+	for (size_t i = 0; i < items.size(); ++i) {
+		if ((items[i].under == thing && !stands_under(items[i].kind)) || items[i].stands_in == thing) { // (Stage 71: or stands in it)
+			return static_cast<int>(i);
+		}
+	}
+	return -1;
+}
+
+auto Lab::Impl::on_bench(const Item &x, std::string &why) const -> bool {
+	if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash) {
+		why = "\"" + x.id + "\" is " + (x.place == Place::Cabinet ? "in the cabinet" : x.place == Place::Trash ? "in the trash" : "in storage") + ", not on the bench";
+		return false;
+	}
+	return true;
+}
+
+auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const -> ItemView {
+	const Impl &m = *this;
+	const SpeciesTable &table = m.table();
+	static const char PHASE[] = { 's', 'l', 'g', 'a' };
+	ItemView v;
+	v.id = item.id;
+	v.kind = KIND_NAME[static_cast<int>(item.kind)];
+	v.place = PLACE_NAME[static_cast<int>(item.place)];
+	v.col = item.col;
+	v.row = item.row;
+	if (const int binned_at = item.place == Place::Trash ? trash_at(item.id) : -1; binned_at >= 0) {
+		v.col = trash[static_cast<size_t>(binned_at)].col; // in the trash (Stage 34): the square it goes back to
+		v.row = trash[static_cast<size_t>(binned_at)].row;
+	}
+	v.w = item.w;
+	v.h = item.h;
+	v.on = item.on;
+	v.under = item.under;
+	v.holds = item.holds;
+	v.drains_to = item.drains_to;
+	v.pours_into = item.pours_into;
+	v.inverted = item.inverted;
+	v.tilt = item.tilt;
+	v.cap = item.cap;
+	if (item.pours_into >= 0 && item.inverted && item.pour.index >= 0) {
+		v.pours_ml_s = std::max(world().edges()[static_cast<size_t>(item.pour.index)].rate, 0.0) * 1e6;
+	}
+	if (item.pours_into >= 0 && !item.inverted && shaped) {
+		if (const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml); g != nullptr) {
+			const ByHand p = by_hand(item, *g);
+			v.turn = p.turn;
+			v.head_cm = p.head_cm;
+			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : p.runs_ml_s;
+			v.pours_solid_ml_s = item.pour_left_m3 >= 0.0 ? 0.0 : p.solids * 1e6;
+		}
+	}
+	v.stirred = item.stirred;
+	if (item.swirl > 0.0 || item.suspended > 0.0) {
+		v.swirl_j = item.swirl;
+		v.swirl_most_j = item.swirl_most;
+		v.vortex = shaped ? vortex(item) : 0.0;
+		v.suspended = item.suspended;
+	}
+	v.submitted = item.submitted;
+	v.slot = item.slot;
+	v.burst = item.burst;
+	v.screwed = item.screwed;
+	v.hold_n = item.hold_n;
+	if (item.kind == Kind::Vessel) {
+		v.pressure_kpa = m.pressure_pa(item) / 1000.0;
+		v.sealed = m.sealed(item);
+		v.gives_way_kpa = (m.gives_way(item) + P_ATMOSPHERE) / 1000.0;
+	}
+	if (const glass::Vessel *g = syringe_of(item); g != nullptr && item.cell.index >= 0) {
+		// (Stage 79) its plunger: where it stands on its scale, held toward where or free, the hand's force
+		const Piston &p = m.world().meta(item.cell).piston;
+		const double dead = g->volume_below(g->plunger_least);
+		v.syringe = true;
+		v.plunger_ml = m.plunger_ml(item);
+		v.plunger_most_ml = g->nominal_ml;
+		v.plunger_held = p.held;
+		v.plunger_locked = item.locked;
+		v.plunger_hand = item.hand;
+		v.plunger_target_ml = p.held ? p.target * 1e6 - dead : 0.0;
+		v.plunger_force_n = p.force;
+		v.tube = item.tube;
+	}
+	v.valve = item.valve;
+	v.flame_load = item.flame_load; // (Stage 82)
+	v.lamp = item.lamp; // (Stage 85)
+	v.oven = item.oven;
+	v.capacity_ml = item.capacity * 1e6;
+	v.wall_mm = item.wall_mm;
+	v.floor_mm = item.floor_mm;
+	v.glassware = item.glassware;
+	v.nominal_ml = item.nominal_ml;
+	v.probe_on = item.probe_on;
+	v.probe_room = item.probe_room;
+	v.probe_u = item.probe_u;
+	v.probe_v = item.probe_v;
+	v.thermal = item.thermal;
+	if (item.kind == Kind::Balance) {
+		// a balance (Stage 50): its model, its load's conventional mass, its display while it is on the bench
+		const instruments::Balance &model = *instruments::balance(item.model);
+		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15;
+		v.model = item.model;
+		v.readability_g = model.readability_g;
+		v.capacity_g = model.capacity_g;
+		v.linearity_g = model.linearity_g;
+		v.gross_g = m.gross_g(item);
+		v.tare_g = item.tare;
+		v.overload = v.gross_g > model.capacity_g;
+		if (item.place == Place::Bench || item.place == Place::Under) {
+			v.display_g = instruments::display_g(model, v.gross_g, item.tare, instruments::share(m.seed, item.id + ":linearity"));
+		}
+	} else if (item.kind == Kind::Spectro) {
+		// a spectrophotometer (Stage 55): its wavelength, its blank's, what it reads while it is on the bench
+		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15;
+		v.nm = item.nm;
+		v.blank_nm = item.blank_nm;
+		v.blanked = item.blank > 0.0;
+		if (std::isfinite(item.holder_c)) {
+			v.holder_c = item.holder_c; // (Stage 56)
+		}
+		if (v.blanked && (item.place == Place::Bench || item.place == Place::Under)) {
+			v.absorbance = spectro::reading(spectro::model(), m.spectro_signal(item), item.blank);
+			v.overload = !v.absorbance;
+		}
+	} else if (item.kind == Kind::Viewer || item.kind == Kind::Thermal) {
+		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // it stands in the room's air
+	} else if (item.kind != Kind::Burner) {
+		// a layered vessel (Stage 47) reads as a whole: its column's contents, at the temperature they come to
+		const bool layered = item.kind == Kind::Vessel && m.layered(item);
+		const CellState column = layered ? m.whole(item) : CellState{};
+		const double kelvin = layered ? m.kelvin(item) : m.kelvin(item.cell);
+		v.celsius = kelvin - 273.15;
+		const CellState &cell = layered ? column : m.world().snapshot_cell(item.cell);
+		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().meta(item.cell));
+		if (layered) {
+			m.layers_into(item, v);
+		}
+		for (size_t r = 0; shaped && r < item.rings.size(); ++r) { // (Stage 53; a full view's: a monitor's reading needs none)
+			v.wall_c.push_back(m.kelvin(item.rings[r]) - 273.15);
+		}
+		if (double p = 0.0; item.kind == Kind::Vessel && chem::ph(table, cell, kelvin, p)) {
+			v.ph = p;
+		}
+		if (double kappa = 0.0; item.kind == Kind::Vessel && chem::conductivity(table, cell, kelvin, kappa)) {
+			v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
+		}
+		if (item.kind == Kind::Vessel && (shaped || bubbling)) {
+			m.bubbles_into(item, kelvin, v);
+		}
+		v.gas_ml = fill.gas * 1e6;
+		v.condensed_ml = fill.condensed * 1e6;
+		v.volume_ml = m.world().meta(item.cell).volume * 1e6;
+		// (Stage 71) what it stands in; what stands in it displaces under its surface (so its level is the higher)
+		if (item.stands_in >= 0) {
+			v.stands_in = m.items[static_cast<size_t>(item.stands_in)].id;
+		}
+		if (const int index = static_cast<int>(&item - m.items.data()); m.has_standing(index)) {
+			if (const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml); g != nullptr) {
+				// (its condensed_ml is its whole column's, layered or not)
+				v.displaced_ml = m.displaced_cm3(index, m.shape_with(index, g).level(v.condensed_ml));
+			}
+		}
+		for (size_t s = 0; s < cell.amount.size(); ++s) {
+			if (cell.amount[s] == 0) {
+				continue;
+			}
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &def = table.species(id);
+			SubstanceView row;
+			row.species = std::string(def.id);
+			row.formula = chem::written(def.formula);
+			row.phase = PHASE[static_cast<int>(def.phase)];
+			row.wall = def.wall;
+			row.mol = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM;
+			row.g = m.grams(item, id);
+			if (def.phase == Phase::Gas) {
+				double gas = 0.0;
+				for (size_t k = 0; k < cell.amount.size(); ++k) {
+					gas += table.species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? static_cast<double>(cell.amount[k]) : 0.0;
+				}
+				row.ml = gas > 0.0 ? fill.gas * 1e6 * static_cast<double>(cell.amount[s]) / gas : 0.0;
+			} else if (!def.wall) {
+				row.ml = row.mol * molar_volume_at(table, def, kelvin > 0.0 ? kelvin : T0) * 1e6; // at its temperature (Stage 67)
+			}
+			if (def.phase == Phase::Solid && !def.wall) {
+				row.particles = cell.particles[s];
+				row.size_um = particle_diameter(table, cell, id) * 1e6;
+			}
+			if (def.phase == Phase::Liquid && !def.wall) {
+				v.liquid_ml += row.mol * molar_volume_at(table, def, kelvin > 0.0 ? kelvin : T0) * 1e6;
+			}
+			if (def.phase == Phase::Solid && !def.wall) {
+				v.solid_ml += row.mol * def.molar_volume * 1e6;
+			}
+			v.contents.push_back(row);
+		}
+		// its wall, in its rings (Stage 53): a row of each wall species, as when its glass was in its own cell
+		if (!item.rings.empty()) {
+			if (item.wall_amounts.empty()) {
+				std::map<int32_t, int64_t> wall;
+				for (const CellId r : item.rings) {
+					const CellState &rc = m.world().snapshot_cell(r);
+					for (size_t s = 0; s < rc.amount.size(); ++s) {
+						if (rc.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).wall) {
+							wall[static_cast<int32_t>(s)] += rc.amount[s];
+						}
+					}
+				}
+				item.wall_amounts.assign(wall.begin(), wall.end());
+			}
+			for (const auto &[s, q] : item.wall_amounts) {
+				const SpeciesDef &def = table.species(SpeciesId{ s });
+				SubstanceView row;
+				row.species = std::string(def.id);
+				row.formula = chem::written(def.formula);
+				row.phase = PHASE[static_cast<int>(def.phase)];
+				row.wall = true;
+				row.mol = static_cast<double>(q) * MOL_PER_QUANTUM;
+				row.g = row.mol * static_cast<double>(table.molar_mass_ug(SpeciesId{ s })) * 1e-6;
+				v.contents.push_back(row);
+			}
+		}
+		// a vessel with a coolant is a condenser: one of its edges goes to a reservoir that is neither the room nor a burner
+		// (nor gravity's, Stage 94: the first conduit makes it, and a syringe stood uncapped in a beaker made condensers
+		// of both on the screen: the user's playtest, 2026-11-29)
+		const CellId gravity = m.world().gravity_cell();
+		for (const Edge &e : m.world().edges()) {
+			const CellId other = e.a == item.cell ? e.b : e.b == item.cell ? e.a : CellId{};
+			if (other.index >= 0 && e.open && m.world().meta(other).reservoir && !(other == m.room) && !(other == m.mains) && !(other == gravity)) {
+				bool burner = false;
+				for (const Item &b : m.items) {
+					burner = burner || (b.kind == Kind::Burner && b.cell == other);
+				}
+				v.condenser = v.condenser || !burner;
+			}
+		}
+		if (item.kind == Kind::Vessel) {
+			// its instruments' readings (GAME_SPEC §13, Readings; Stage 50): the truth and an offset drawn from the seed
+			v.label = item.label;
+			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
+			const double reads_c = m.instruments && !std::isnan(item.read_kelvin) ? item.read_kelvin - 273.15 : v.celsius; // (its lag, Stage 52)
+			v.read_c = instruments::rounded(reads_c + t.accuracy * instruments::share(m.seed, item.id + ":thermometer"), t.resolution);
+			if (v.ph) {
+				v.read_ph = instruments::rounded(*v.ph + ph.accuracy * instruments::share(m.seed, item.id + ":ph"), ph.resolution);
+			}
+			if (v.us_cm) { // (Stage 65)
+				v.read_us_cm = instruments::conductivity_reading(instruments::conductivity_meter(), *v.us_cm, instruments::share(m.seed, item.id + ":conductivity"));
+			}
+			const instruments::Meter gauge = instruments::gauge(); // (Stage 54)
+			v.read_kpa = instruments::rounded(v.pressure_kpa + gauge.accuracy * instruments::share(m.seed, item.id + ":gauge"), gauge.resolution);
+			const glass::Vessel *g = item.glassware.empty() ? nullptr : glass::find(item.glassware, item.nominal_ml);
+			if (g != nullptr && g->marks_ml > 0.0) {
+				v.marks_ml = g->marks_ml;
+				v.read_ml = instruments::marks_ml(v.liquid_ml, g->marks_ml, g->marks_error, instruments::share(m.seed, item.id + ":marks"));
+			}
+			if (g != nullptr && g->syringe) {
+				// (Stage 79) a syringe's scale at its plunger, read to half a division
+				v.graduation_ml = g->graduation_ml;
+				v.read_ml = instruments::rounded(v.plunger_ml, 0.5 * g->graduation_ml);
+			}
+			// volumetric glass (Stage 52): its class's tolerance; a mark's true volume; a burette's scale, read down from
+			// its zero line; a graduated cylinder's; each read by instruments with its scale's error, in proportion to
+			// how far along it the reading is, to a tenth of a division (one digit past the scale, as it is read)
+			if (g != nullptr && g->tolerance_ml > 0.0) {
+				v.tolerance_ml = g->tolerance_ml;
+				v.graduation_ml = g->graduation_ml;
+				if (g->mark) {
+					v.mark_ml = m.mark_ml(item);
+				}
+				const double share = instruments::share(m.seed, item.id + ":scale");
+				if (g->zero > 0.0) {
+					v.scale_ml = g->volume_below(g->zero) - v.condensed_ml;
+					v.read_ml = instruments::rounded(*v.scale_ml + g->tolerance_ml * share * std::clamp(*v.scale_ml / g->nominal_ml, 0.0, 1.0), g->graduation_ml / 10.0);
+					v.marks_ml = g->graduation_ml;
+				} else if (g->graduation_ml > 0.0) {
+					v.read_ml = instruments::rounded(v.condensed_ml + g->tolerance_ml * share * std::clamp(v.condensed_ml / g->nominal_ml, 0.0, 1.0), g->graduation_ml / 10.0);
+					v.marks_ml = g->graduation_ml;
+				}
+			}
+		}
+	} else {
+		v.celsius = m.world().meta(item.cell).reservoir_temperature - 273.15;
+	}
+	return v;
+}
+
+auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const -> void {
+	const CellState &cell = world().snapshot_cell(item.cell);
+	if (item.place != Place::Bench || item.inverted || item.pours_into >= 0 || cell.amount[static_cast<size_t>(builtin::water.index)] <= 0) {
+		return;
+	}
+	const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+	const Fill fill = fill_of(table(), cell, kelvin, &world().meta(item.cell));
+	if (g == nullptr || !fill.defined) {
+		return;
+	}
+	bubbles::Floor f;
+	const double r = g->radius_inside(g->floor + 1e-3) * 1e-2; // m
+	f.floor_m2 = 3.14159265358979323846 * r * r;
+	f.perimeter_m = 2.0 * 3.14159265358979323846 * r;
+	f.depth_m = std::max(g->level(fill.condensed * 1e6) - g->floor, 0.0) * 1e-2;
+	f.bulk_c = kelvin - 273.15;
+	f.pressure_pa = pressure_pa(item);
+	f.water_activity = activity(table(), cell, builtin::water, &world().meta(item.cell));
+	f.nucleating = item.floor_nucleating;
+	const StepFlows &flows = sim->flows();
+	const std::span<const Edge> edges = world().edges();
+	for (const Item::Contact &c : item.contacts) { // (Stage 53) what its floor passed into its column
+		const size_t slot = static_cast<size_t>(c.edge.index) * PROCESSES + static_cast<size_t>(Process::Heat);
+		if (c.ring == 0 && c.edge.index >= 0 && slot < flows.energy.size()) {
+			const Edge &e = edges[static_cast<size_t>(c.edge.index)];
+			f.heat_w += (e.b == c.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->step_seconds();
+		}
+	}
+	for (const Item &b : items) {
+		if (b.kind != Kind::Burner || b.heats.index < 0 || static_cast<size_t>(b.heats.index) >= edges.size() || !item.rings.empty()) {
+			continue;
+		}
+		const Edge &e = edges[static_cast<size_t>(b.heats.index)];
+		const size_t slot = static_cast<size_t>(b.heats.index) * PROCESSES + static_cast<size_t>(Process::Heat);
+		const std::vector<CellId> column = layers_of(item);
+		const bool ours = e.a == item.cell || e.b == item.cell || std::find(column.begin(), column.end(), e.a) != column.end();
+		if (ours && slot < flows.energy.size()) {
+			f.heat_w += (e.b == item.cell ? 1.0 : -1.0) * static_cast<double>(flows.energy[slot]) * JOULE_PER_QUANTUM / sim->step_seconds();
+		}
+	}
+	// the gas its rated reactions made this step in the liquid, at its temperature and pressure
+	double gas_mol = 0.0;
+	for (size_t k = 0; k < sim->rated().size(); ++k) {
+		const size_t slot = static_cast<size_t>(item.cell.index) * flows.reactions + k;
+		if (slot >= flows.extent.size() || flows.extent[slot] == 0) {
+			continue;
+		}
+		for (const Term &t : sim->rated()[k].terms()) {
+			if (table().species(t.species).phase == Phase::Gas) {
+				gas_mol += std::max(static_cast<double>(flows.extent[slot]) * t.nu, 0.0) * MOL_PER_QUANTUM;
+			}
+		}
+	}
+	f.gas_m3_s = gas_mol * GAS_CONSTANT * kelvin / f.pressure_pa / sim->step_seconds();
+	const bubbles::Bubbles b = bubbles::boil(f);
+	v.depth_cm = f.depth_m * 100.0;
+	v.floor_c = b.floor_c;
+	v.floor_boils_c = b.saturation_floor_c;
+	v.boiling = b.boiling;
+	v.bubbles_surface = (b.boiling && b.surface) || b.gas_extinction > 0.0;
+	v.bubbles_cm = v.bubbles_surface ? v.depth_cm : b.boiling ? b.end_m * 100.0 : 0.0;
+	v.bubble_mm = b.diameter_m * 1000.0;
+	v.bubble_extinction = b.extinction_floor * 0.01; // a cm
+	v.bubble_exponent = b.exponent;
+	v.gas_extinction = b.gas_extinction * 0.01;
+	v.bubbles_end_cm = b.end_m * 100.0;
+}
+
+auto Lab::Impl::pressure_pa(const Item &x) const -> double {
+	if (x.kind == Kind::Burner || x.cell.index < 0) {
+		return P_ATMOSPHERE;
+	}
+	const CellMeta &meta = world().meta(x.cell);
+	const Thermal t = thermal_state(table(), world().snapshot_cell(x.cell), &meta);
+	// (Stage 79) a sealed syringe with next to no gas: the pressure its plunger stood at (its liquid's, as the forces
+	// on the plunger hold it)
+	if (meta.piston.area > 0.0 && meta.sealed && meta.piston.pressure > 0.0 && (!t.defined || t.free_volume < meta.volume * 1e-6)) {
+		return meta.piston.pressure;
+	}
+	return t.defined ? t.pressure : P_ATMOSPHERE;
+}
+
+auto Lab::Impl::fit_piston(const Item &x) -> bool {
+	const glass::Vessel *g = syringe_of(x);
+	if (g == nullptr) {
+		return false;
+	}
+	const bool held = x.hand || x.locked;
+	return fit_piston(x, held, x.hand ? x.hand_m3 : x.lock_m3, x.hand ? instruments::hand_force() : g->clamp);
+}
+
+auto Lab::Impl::fit_piston(const Item &x, bool held, double target, double most) -> bool {
+	const glass::Vessel *g = syringe_of(x);
+	if (g == nullptr || x.plunges.index < 0) {
+		return false;
+	}
+	Piston p;
+	p.area = g->plunger_area() * 1e-4;
+	p.friction = g->plunger_friction;
+	p.drag = g->plunger_drag;
+	p.least = g->volume_below(g->plunger_least) * 1e-6;
+	p.most = g->volume_below(g->plunger_most) * 1e-6;
+	p.held = held;
+	p.target = held ? std::clamp(target, p.least, p.most) : 0.0;
+	p.hand_most = most;
+	p.hand_speed = x.hand ? instruments::hand_speed() : 0.0; // (a hand's pace; a lock holds where it stands)
+	p.work = x.plunges;
+	const Piston &was = world().meta(x.cell).piston;
+	p.force = was.force;
+	p.pressure = was.pressure;
+	p.moved = was.moved;
+	return world().set_piston(x.cell, p) == Refusal::None;
+}
+
+auto Lab::Impl::chains_of(const Item &x) const -> std::vector<std::vector<CellId>> {
+	const World &w = world();
+	const std::span<const Edge> edges = w.edges();
+	if (above_of != &w || above_version != w.topology_version() || above_edges != edges.size()) {
+		below_of.assign(static_cast<size_t>(w.cell_count()), {});
+		for (const Edge &e : edges) {
+			const auto b = static_cast<size_t>(e.b.index);
+			if (e.open && e.column && e.b.index >= 0 && e.a.index >= 0 && b < below_of.size()) {
+				below_of[b].push_back(e.a.index);
+			}
+		}
+		above_of = &w;
+		above_version = w.topology_version();
+		above_edges = edges.size();
+	}
+	std::vector<std::vector<CellId>> out;
+	if (x.cell.index < 0 || static_cast<size_t>(x.cell.index) >= below_of.size()) {
+		return out;
+	}
+	for (const int32_t head : below_of[static_cast<size_t>(x.cell.index)]) {
+		std::vector<CellId> chain;
+		for (int32_t at = head; at >= 0 && chain.size() <= below_of.size();) {
+			chain.push_back(CellId{ at });
+			const std::vector<int32_t> &next = below_of[static_cast<size_t>(at)];
+			at = next.empty() ? -1 : next.front();
+		}
+		out.push_back(std::move(chain));
+	}
+	std::stable_sort(out.begin(), out.end(), [&](const auto &p, const auto &q) { return w.meta(p.front()).side < w.meta(q.front()).side; });
+	return out;
+}
+
+auto Lab::Impl::layers_of(const Item &x) const -> std::vector<CellId> {
+	std::vector<CellId> out;
+	for (const std::vector<CellId> &chain : chains_of(x)) {
+		out.insert(out.end(), chain.begin(), chain.end());
+	}
+	return out;
+}
+
+auto Lab::Impl::layered(const Item &x) const -> bool {
+	for (const CellId c : layers_of(x)) {
+		for (const int64_t a : world().snapshot_cell(c).amount) {
+			if (a != 0) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+auto Lab::Impl::whole(const Item &x) const -> CellState {
+	CellState out = world().snapshot_cell(x.cell);
+	for (const CellId c : layers_of(x)) {
+		const CellState &l = world().snapshot_cell(c);
+		for (size_t s = 0; s < out.amount.size(); ++s) {
+			out.amount[s] += l.amount[s];
+			out.particles[s] += l.particles[s];
+		}
+		out.energy += l.energy;
+	}
+	return out;
+}
+
+auto Lab::Impl::grams(const Item &x, SpeciesId s) const -> double {
+	if (table().has(s) && table().species(s).retired) {
+		// (Stage 63) a retired formula unit: as many of it as the item's dissolved matter makes (as lab::grams reads it
+		// from the view)
+		std::vector<CellId> cells{ x.cell };
+		if (layered(x)) {
+			for (const CellId c : layers_of(x)) {
+				cells.push_back(c);
+			}
+		}
+		std::vector<std::pair<SpeciesId, double>> dissolved;
+		for (const CellId c : cells) {
+			for (int k = 0; k < table().species_count(); ++k) {
+				if (table().species(SpeciesId{ k }).phase == Phase::Aqueous && world().amount(c, SpeciesId{ k }).quanta > 0) {
+					dissolved.emplace_back(SpeciesId{ k }, world().amount(c, SpeciesId{ k }).mol());
+				}
+			}
+		}
+		return formula_units(table(), dissolved, s) * static_cast<double>(table().molar_mass_ug(s)) * 1e-6;
+	}
+	if (!layered(x)) {
+		return grams(x.cell, s);
+	}
+	double g = grams(x.cell, s);
+	for (const CellId c : layers_of(x)) {
+		g += grams(c, s);
+	}
+	return g;
+}
+
+// one cell as a layer (a column's; Stage 97: a tubing's slug)
+auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
+	static const char PHASE[] = { 's', 'l', 'g', 'a' };
+	LayerView l;
+	const CellState &state = world().snapshot_cell(c);
+	l.liquid_ml = liquid_m3(state, volume_kelvin(c)) * 1e6;
+	l.solid_ml = solid_m3(state) * 1e6;
+	l.celsius = kelvin(c) - 273.15;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table().species(id);
+		if (state.amount[s] <= 0 || def.wall || def.phase == Phase::Gas) {
+			continue;
+		}
+		SubstanceView row;
+		row.species = std::string(def.id);
+		row.formula = chem::written(def.formula);
+		row.phase = PHASE[static_cast<int>(def.phase)];
+		row.mol = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+		row.g = grams(c, id);
+		row.ml = def.phase == Phase::Solid || def.phase == Phase::Liquid || def.phase == Phase::Aqueous ? row.mol * molar_volume_at(table(), def, volume_kelvin(c)) * 1e6 : 0.0;
+		l.contents.push_back(row);
+	}
+	return l;
+}
+
+auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
+	const auto one = [&](CellId c) { return cell_layer(c); };
+	const std::vector<std::vector<CellId>> chains = chains_of(x);
+	v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
+	v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
+	if (v.split > 0.0) {
+		// (Stage 112) the gradient across: its mean age over the side edges whose layers face each other, and what is
+		// dissolved's diffusion, by its moles, at the vessel's temperature
+		double age = 0.0, ages = 0.0, d = 0.0, mol = 0.0;
+		for (const Edge &e : world().edges()) {
+			const bool ours = e.open && e.side && std::find(chains[0].begin(), chains[0].end(), e.a) != chains[0].end();
+			if (ours && e.age > 0.0) {
+				age += e.age;
+				ages += 1.0;
+			}
+		}
+		const double t = kelvin(x);
+		for (const std::vector<CellId> &chain : chains) {
+			for (const CellId c : chain) {
+				const CellState &state = world().snapshot_cell(c);
+				for (size_t s = 0; s < state.amount.size(); ++s) {
+					const SpeciesId id{ static_cast<int32_t>(s) };
+					if (state.amount[s] > 0 && table().species(id).phase == Phase::Aqueous) {
+						const double n = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+						d += chem::diffusion(table(), id, t) * n;
+						mol += n;
+					}
+				}
+			}
+		}
+		if (ages > 0.0 && mol > 0.0) {
+			age /= ages;
+			d /= mol;
+			const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+			const double r = g != nullptr ? g->radius_inside(g->floor + 0.25 * g->height) * 1e-2 : 0.03;
+			const double dx = 3.14159265358979323846 * r * r / (2.0 * chem::split_chord(3.14159265358979323846 * r * r, v.split)); // (the middles' distance, as the core's)
+			const double liquid = std::min(2.0 * std::sqrt(3.14159265358979323846 * d * age), dx); // (the profile's path, both sides', as the core's)
+			const CellMeta::Divider &divider = world().meta(chains[0].front()).divider;
+			const double slab = divider.thickness * divider.formation, total = liquid + slab;
+			v.across_mm = 2.0 * std::sqrt(d * age) * 1e3;
+			v.across_left = total > 0.0 ? 0.5 * liquid / total : 0.5;
+			v.across_right = v.across_left;
+		}
+	}
+	v.layers.push_back(one(x.cell));
+	if (v.split > 0.0) {
+		v.layers_right.push_back(v.layers.back()); // (its surface film, over both sides)
+	}
+	for (size_t k = 0; k < chains.size(); ++k) {
+		for (const CellId c : chains[k]) {
+			if (layered_cell(c)) {
+				(v.split > 0.0 && k == 1 ? v.layers_right : v.layers).push_back(one(c));
+			}
+		}
+	}
+}
+
+auto Lab::Impl::layered_cell(CellId c) const -> bool {
+	for (const int64_t a : world().snapshot_cell(c).amount) {
+		if (a != 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Lab::Impl::kelvin(const Item &x) const -> double {
+	if (!layered(x)) {
+		return kelvin(x.cell);
+	}
+	const Thermal t = thermal_state(table(), whole(x));
+	return t.defined ? t.temperature : kelvin(x.cell);
+}
+
+auto Lab::Impl::fill(const Item &x) const -> Fill {
+	if (!layered(x)) {
+		return fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell), &world().meta(x.cell));
+	}
+	Fill f = fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell), &world().meta(x.cell));
+	for (const CellId c : layers_of(x)) {
+		const Fill l = fill_of(table(), world().snapshot_cell(c), kelvin(c));
+		f.condensed += l.defined ? l.condensed : 0.0;
+	}
+	return f;
+}
+
+auto Lab::Impl::item(const json &c, const char *key, Kind kind, int &index, std::string &why) -> bool {
+	if (!c.contains(key) || !c.at(key).is_string()) {
+		why = std::string("the command needs \"") + key + "\"";
+		return false;
+	}
+	const std::string id = c.at(key).get<std::string>();
+	why.clear();
+	index = find_or_take(id, why); // (a supply of that id: taken out, Stage 61)
+	if (index < 0) {
+		why = why.empty() ? "there is no \"" + id + "\" on the bench" : why;
+		return false;
+	}
+	const Kind is = items[static_cast<size_t>(index)].kind;
+	const bool ok = kind == Kind::Vessel ? is == Kind::Vessel || is == Kind::Bag : is == kind; // "vessel": anything a hand moves that holds matter
+	if (!ok) {
+		why = "\"" + id + "\" is not " + (kind == Kind::Burner ? "a burner" : kind == Kind::Bag ? "a balloon" : kind == Kind::Viewer ? "a spectral viewer" : kind == Kind::Thermal ? "a thermal camera" : kind == Kind::Balance ? "a balance" : kind == Kind::Spectro ? "a spectrophotometer" : "a vessel");
+		return false;
+	}
+	if (is == Kind::Vessel && items[static_cast<size_t>(index)].burst) {
+		why = "\"" + id + "\" is broken: its glass burst";
+		return false;
+	}
+	return true;
+}
+
+auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why) -> bool {
+	if (amounts.empty()) {
+		why = "there is nothing of that in \"" + from.id + "\"";
+		return false;
+	}
+	// does it fit?
+	const CellMeta &meta = world().meta(to.cell);
+	if (meta.rigid) {
+		double adds = 0.0;
+		for (const SpeciesAmount &a : amounts) {
+			const SpeciesDef &def = table().species(a.species);
+			if (def.phase == Phase::Liquid || def.phase == Phase::Solid) {
+				adds += a.amount.mol() * molar_volume_at(table(), def, volume_kelvin(to.cell)); // at its temperature (Stage 67)
+			}
+		}
+		const Fill fill = fill_of(table(), world().snapshot_cell(to.cell), volume_kelvin(to.cell));
+		if (!fill.defined || fill.condensed + adds > meta.volume) {
+			why = "that does not fit in \"" + to.id + "\"";
+			return false;
+		}
+	}
+	EdgeId edge;
+	const std::span<const Edge> edges = world().edges();
+	for (size_t i = 0; i < edges.size(); ++i) {
+		const Edge &e = edges[i];
+		const bool joins = (e.a == from.cell && e.b == to.cell) || (e.a == to.cell && e.b == from.cell);
+		if (e.open && joins && e.phases == HANDLED && !e.drain) {
+			edge = EdgeId{ static_cast<int32_t>(i) };
+		}
+	}
+	if (edge.index < 0 && world().connect(from.cell, to.cell, HANDLED, &edge) != Refusal::None) {
+		why = "the two cannot be joined";
+		return false;
+	}
+	const Refusal refused = world().transfer(edge, from.cell, amounts, enthalpy_carried(table(), amounts, kelvin(from.cell)));
+	if (refused != Refusal::None) {
+		why = refusal_text(refused);
+		return false;
+	}
+	mid_step = true;
+	return true;
+}
+
+} // namespace lab

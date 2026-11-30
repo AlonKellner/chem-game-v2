@@ -20,6 +20,7 @@ paragraph: a line break inside one reads as a space.
   Stage 89: a sealed vessel's with its pressure, as the step settles, an open one's first in the step);
   Stage 89: an edge's conduit (`Edge::conduit`, `set_conduit`: round pieces in series that hold back what crosses, no gas path), a crossing's mark in the ledger and its row in the trace (`StepTrace::crossed`);
   Stage 94: heights (`CellMeta::height`, a conduit's ports `Edge::port_a`, `port_b` over each vessel's floor, `set_ports`, `set_height`), gravity's reservoir of work (`gravity_cell`, `gravity_edge`: made with the first conduit), a column's heights (`column_height`, `column_area`);
+  Stage 97: a tube's end parted whatever its edge's state (`part_tube`), a tube taken off for good (`retire_tube`, `Tube::off`: the step, the closure and V4 pass it by), a saved world's tube made again of its cells and edges (`adopt_tube`);
   Stage 95: a tube (`Tube`: a path, a bore, a row of cells joined by runs, an edge at each end to a vessel's cell;
   `add_tube`, `span_tube`, `join_tube`, `resize_slug`, `tubes()`;
   `CellMeta::tube`, `Edge::tube`;
@@ -128,6 +129,9 @@ paragraph: a line break inside one reads as a space.
   `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
   Stage 96: a tube's slug its own liquid's colour (`OpticsTube::Slug::layer`: a band of the body along the path, read by `tube_along` in the per-pixel source); a torus met by a ray along its axis solved from where the ray is level with its tube's circle;
+  `tubing.hpp` (Stage 97, GAME_SPEC §13, Glass tubing): where a tubing laid on the bench lies, pure: the core's path from its points, the vessel an end is in (`end_in`), a path crossing itself, the tubing layers (`layers`), the picture's path with its bridges and its cuts (`pictured`);
+  Stage 97: `lab.hpp`: `TubingView`, `LabView::tubings`; the lab's `tubing` and `untube {tubing}`, ends that follow the bench, a tubing in the report, the save and the digest; `glassware.hpp`: `glass_tubing()`; `conditions`: a vessel's `tubes`;
+  Stage 97: `ui`: glass tubing's sections among the scene's bodies (`compose`), laid by clicks from the parts' drawer (`tubing_press`, `lay_press`), `tubing:*` and `tubing-point:*` located; `optics_scene.hpp`: `OpticsRoom::px_per_cm` (a tube's scale), a vessel's tube of its vessel's complex alone;
   `bent_demo.hpp` (Stage 96): the tubes' scene, optics alone, beside the prism's (`OpticsDemo`): a siphon in the three kinds of section, an arch, an S in depth;
   Stage 46: every row a long-wave segment after the visible rows, two lights, each body's temperature (Kirchhoff in every shading, glass absorbing in both tracers), the grid on the room's own squares at any view (no body left out), bodies hidden from a sensor's rays, a sensor's display (`OpticsBody::Sensor`, `OpticsRelay`: the long-wave light at its frame, a record a pixel in a pool, `check_O21` to `check_O25`, `optics_relay_truth`), the debug infrared view (`Ui::set_infrared`);
   Stage 78: a liquid metal (mercury) a mirror in both tracers, its k a row of each set (`LIQUID_K_ROW`), and the room's faces ruled as the wall is, a ray put at its place on a face (`FACE_X`, `FACE_Y`;
@@ -209,6 +213,37 @@ paragraph: a line break inside one reads as a space.
 
 - (Stage 116) `converge.hpp`: a session at steps of a length (`converge_play`: every wait to its seconds exactly), what instruments read of each vessel after each command (`converge_readings`), two runs compared in the resolutions (`converge_compare`); `chem_tool converge` and the gate's `converge` cases.
 - (Stage 117) `lab.hpp`: `Lab::run`, the clock on by a span in steps the lab chooses (the guide's, cut at a timer's zero, a logger's moment, a PWM edge; 1/60 s while a hand pours), `guide` (state: saved, digested, 1/60 s again after a command), `set_guide_limits`; a wait in guided steps; `ui.cpp`'s frame runs its span so. `converge_play`'s length 0: guided.
+
+- (Stage 120) `native/game/src/`: the lab's own code in translation units by area, `lab_impl.hpp` (internal: the
+  helpers in `inline namespace lab_impl`, `struct Lab::Impl` with every member's declaration; a member of more than
+  five lines defined out of the class, `auto Lab::Impl::name(...) -> Ret`, in its area's unit):
+  `lab.cpp`: Lab: opening a bench, the small API (advance, stamps, steps and ticks), the view; build_name, levels;
+  `lab_commands.cpp`: Lab::Impl::run (every command a bench takes), Lab::command;
+  `lab_controls.cpp`: caps, controllers, trials, signals, links;
+  `lab_items.cpp`: supplies, taking, finding, readings, notes, loggers, goals;
+  `lab_pouring.cpp`: amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers;
+  `lab_report.cpp`: Lab::debug, report, last_taken, digest;
+  `lab_save.cpp`: Lab::Impl::save, Lab::save, Lab::load;
+  `lab_step.cpp`: detection, notices, step_once, pressure, shattering, balloons, probes, balances;
+  `lab_trash.cpp`: the trash: binning, freezing, retiring, its JSON;
+  `lab_vessels.cpp`: outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns;
+  `lab_views.cpp`: spectro, holders, item_view, bubbles, pistons, layers, item, move.
+- (Stage 121) the screen's own code the same way: `ui_impl.hpp` (internal: the helpers in `inline namespace ui_impl`,
+  `struct Ui::Impl` with every member's declaration; a member of more than five lines defined in its area's unit):
+  `ui.cpp`: Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen;
+  `ui_aids.cpp`: search, notes, the calculator, the reference, the planner, the notebook's paint;
+  `ui_compose.cpp`: compose (the room as bodies);
+  `ui_controls.cpp`: the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop;
+  `ui_editor.cpp`: parts, storage, goals, the editor;
+  `ui_geometry.cpp`: squares, sizes, viewers, probes, flames, cameras, plungers, frames;
+  `ui_input.cpp`: signals' drags, typing, the ring, slides, drawing's primitives;
+  `ui_menu.cpp`: the experiments' menu, guidance;
+  `ui_notebook.cpp`: the view, the circuit's press, notices, the notebook, pictures;
+  `ui_paint.cpp`: painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide;
+  `ui_press.cpp`: drop, press;
+  `ui_readout.cpp`: the view's mapping, probes' readings, the readout, the editor's and the panel's paint;
+  `ui_reports.cpp`: predictions, reports, records, the debug panel, a step, lessons;
+  `ui_tubing.cpp`: the tubing gesture (Stage 97): laying a tube, its menu, its paint.
 
 ## `native/capi/`
 
