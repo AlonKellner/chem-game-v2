@@ -414,6 +414,19 @@ struct ExactGroup {
 	bool out = true, solid = false;
 };
 
+// (Stage 109) the branches the truth's ray takes at clear surfaces now (exact_through enumerates them); none: every
+// clear surface passes on what it does not turn away, and what it turns away is the room's mean
+thread_local trace::Branching *branching_now = nullptr;
+
+// a search for where a ray meets a group, which no branch changes: traced with none, so no clear surface is counted
+struct Unbranched {
+	trace::Branching *was = branching_now;
+	Unbranched() { branching_now = nullptr; }
+	~Unbranched() { branching_now = was; }
+	Unbranched(const Unbranched &) = delete;
+	Unbranched &operator=(const Unbranched &) = delete;
+};
+
 ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false, int spans_met = 0) {
 	ExactGroup out;
 	const double gap = shader::scene_vec(3).x;
@@ -453,7 +466,7 @@ ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone =
 	const double back = 1000.0;
 	const trace::Vec3 u = f0.way(line.ux, line.uy, line.uz), p = f0.place(line.x, line.y, line.z);
 	const trace::Vec3 o{ p.x - back * u.x, p.y - back * u.y, p.z - back * u.z };
-	const trace::GroupLanding l = trace::trace_group(members, o, u);
+	const trace::GroupLanding l = trace::trace_group(members, o, u, branching_now);
 	if (l.met == 0) {
 		return out;
 	}
@@ -640,7 +653,11 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 						continue;
 					}
 					Line trial = line;
-					const ExactGroup g = exact_group(k, std::fabs(line.uz) > 1e-6 ? line.y + (zk - line.z) * line.uy / line.uz : line.y, nm, trial, false, spans_met);
+					ExactGroup g;
+					{
+						const Unbranched search; // (Stage 109: where it is met)
+						g = exact_group(k, std::fabs(line.uz) > 1e-6 ? line.y + (zk - line.z) * line.uy / line.uz : line.y, nm, trial, false, spans_met);
+					}
 					if (!g.met.empty() && g.met[0].entry > 1e-3 && g.met[0].entry < best) {
 						best = g.met[0].entry;
 						which = k;
@@ -690,6 +707,11 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 				continue;
 			}
 			if (bends(which)) {
+				if (branching_now != nullptr) {
+					// (Stage 109) the one met, traced again with its branches
+					line_best = line;
+					g_best = exact_group(which, std::fabs(line.uz) > 1e-6 ? line.y + (z_of(which) - line.z) * line.uy / line.uz : line.y, nm, line_best, false, spans_met);
+				}
 				// (where it met the first of them: as the pass's own puts it)
 				for (size_t i = 0; i < g_best.met.size(); ++i) {
 					const Exact &e = g_best.met[i];
@@ -714,7 +736,11 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 		for (int k = first; k <= last; ++k) {
 			if (bends(k) && !in_complex(k) && !(through_hand && panel(k)) && reaches(k, line)) {
 				Line trial = line;
-				const ExactGroup g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial, false, spans_met);
+				ExactGroup g;
+				{
+					const Unbranched search; // (Stage 109: where it is met)
+					g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial, false, spans_met);
+				}
 				if (!g.met.empty() && g.met[0].entry < nearest) {
 					nearest = g.met[0].entry;
 					hit = k;
@@ -937,13 +963,35 @@ double exact_through(const shader::vec2 &p, double size, double nm) {
 	if (q.layers == 0 || (q.refractor < 0 && !q.ways)) {
 		return shader::along(q, nm, 1.0, 0.0, 0.0, false, size > 1.0e-3 ? drawn_over(p.x - half, p.x + half, p.y - half, p.y + half) : drawn_at(p.x, p.y));
 	}
-	const double room = shader::room_front();
+	// (Stage 109) every branch the ray's clear surfaces make, each by its weight (R where it is turned back, 1 - R where
+	// it goes through), to eight turnings back or a weight under a thousandth: what a surface turns away is followed, not
+	// the room's mean
+	const double room = 0.0;
+	struct Branch {
+		uint64_t bits;
+		int from, turns;
+		double weight;
+	};
 	// (through a grating: every way the ray goes on in, each by its share)
 	double total = 0.0;
 	int ways = 1;
 	for (int way = 0; way < ways; ++way) {
+	std::vector<Branch> todo{ Branch{ 0, 0, 0, 1.0 } };
+	while (!todo.empty()) {
+		const Branch branch = todo.back();
+		todo.pop_back();
+		trace::Branching taken;
+		taken.back = [&](int i, double) { return i < 64 && ((branch.bits >> i) & 1u) != 0; };
+		branching_now = &taken;
 		const ExactRay ray = exact_ray(p.x, p.y, nm, way);
+		branching_now = nullptr;
 		ways = way == 0 ? ray.ways : ways;
+		for (int i = branch.from; i < std::min(taken.events, 64); ++i) {
+			const double w = branch.weight * taken.reflectance[static_cast<size_t>(i)];
+			if (w >= 1.0e-3 && branch.turns < 8) {
+				todo.push_back(Branch{ branch.bits | (uint64_t{ 1 } << i), i + 1, branch.turns + 1, w });
+			}
+		}
 		double a = 1.0, b = 0.0;
 		for (const Met &m : ray.met) {
 			shader::Layer l = shader::layer_at(m.body, shader::vec2(m.cross, m.cross_y), size, size);
@@ -969,6 +1017,7 @@ double exact_through(const shader::vec2 &p, double size, double nm) {
 			a *= does.x;
 		}
 		total += (ways > 1 ? shader::way_share(way) : 1.0) * (a * drawn_at(ray.x, ray.y) + b);
+	}
 	}
 	return total;
 }

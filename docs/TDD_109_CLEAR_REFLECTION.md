@@ -35,9 +35,20 @@ boundaries are clear interfaces as the liquid's top is.
 | Phase | Topic | Status |
 |---|---|---|
 | 109.1 | Spec; the scenes that show it (a rim against the bench, a beaker of water before the room's faces) | |
-| 109.2 | The truth: `trace::Branching` in the CPU tracer; `exact_through` summing branches; its cost | |
+| 109.2 | The truth: `trace::Branching` in the CPU tracers; `exact_through` summing branches | built; its cost open |
 | 109.3 | The pass (after Stage 127): a correction's branch by its seed; `O27` | |
 | 109.4 | The kept beam's mirrored reading | |
 | 109.5 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | |
 
+## Found so far
+
+- **The tracers' branch** (`trace::Branching`, one helper at the four clear-surface sites of `trace` and
+  `trace_group`): with none given every optics test is as it was (46 of 46).
+- **The truth summing branches** (each traced again from the eye, the searches for where a group is met unbranched):
+  against the pass that still shows the room's mean, 25 of 92 optics tests fail, and the truth's cost is the problem
+  the first attempt met: a ray traced once per branch, each clear surface a branch at a weight over a thousandth,
+  so a pixel through a vessel of glass and liquid costs ten to thirty rays (`layers.4` over 30 minutes, from 75 s).
+
 ## Open
+
+- The truth's cost (109.2): to be made cheap enough for the tests that hold many pixels to it, before the pass's side.
