@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Stage 126 (2026-11-30; GAME_SPEC stays 0.117.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_126_VERIFY_UPKEEP.md`: **main's verification keeps its own code and its maps current**: its daemon runs
+  itself again when a land changed its code (it had gone on without Stage 123's cover); after a verification every
+  entry whose map is old is mapped again, not only those that ran; a land's refused push is tried again. Measured:
+  with the cover, 7449df1's verification took 1,486 s (6,465 s for c5a8b0d's a day before, 10,554 s uncached).
+
 ## 0.117.2 (2026-11-30, Stage 99; signed off by the user: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon")
 
 - §10 (Stage 99, `docs/TDD_99_LIQUIDS.md`; the plan's "liquids of their own, and liquids that do not mix"): **mercury

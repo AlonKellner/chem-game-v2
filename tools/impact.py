@@ -3,7 +3,7 @@
 by the files it reached, not by its whole binary, so a gate reruns an entry only where something it reached changed.
 After a merge of main, that is the entries reaching what both sides changed.
 
-  impact.py map BUILD_COV [--jobs N] [--regex RE]   # the coverage tree's entries run, each one's reach into the map
+  impact.py map BUILD_COV [--jobs N] [--regex RE] [--stale]   # (--stale: and every entry whose map is old) the coverage tree's entries run, each one's reach into the map
   impact.py show ENTRY                              # an entry's reach as the map holds it
 
 The map (~/Library/Caches/chem-game-v2/impact.json, every worktree's; IMPACT_FILE over it): for each entry, the
@@ -231,13 +231,31 @@ def cover_select(pool, items, cost_of, done=frozenset()):
 # ------------------------------------------------------------------------------------------------ the map
 
 
-def map_tree(build, jobs, regex):
+def stale(name, args, impact, cover):
+    """(Stage 126) An entry whose map is missing, of another version, or made before its test file last changed (its
+    reach, or its lines, may have moved): mapped again though it did not run (its pass came from the cache)."""
+    m, c = impact.get(name), cover.get(name)
+    test_file = test_file_of(args)
+    now = sha_file(os.path.join(ROOT, test_file)) if test_file else None
+    return (not m or m.get("version") != VERSION or m.get("test_sha") != now or not c
+            or c.get("version") != COVER_VERSION or c.get("test_sha") != now)
+
+
+def map_tree(build, jobs, regex, also_stale=False):
     """The coverage tree's entries run (tools/cov_launcher.sh: a profile and a read log each), then each one's reach."""
     build = os.path.abspath(build)
     out_dir = os.path.join(build, "Testing", "impact")
     listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
                                         capture_output=True, text=True).stdout)
-    tests = [t for t in listing["tests"] if not regex or re.search(regex, t["name"])]
+    impact_now, cover_now = (load(), load(cover_file())) if also_stale else ({}, {})
+
+    def own(t):
+        """An entry's binary of the tree (its launcher left out) and its arguments, or None: not a binary (a script)."""
+        cmd = t.get("command") or []
+        cmd = cmd[1:] if cmd and cmd[0].endswith("cov_launcher.sh") else cmd
+        return cmd if cmd and os.path.abspath(cmd[0]).startswith(build + os.sep) else None
+    tests = [t for t in listing["tests"] if not regex or re.search(regex, t["name"])
+             or (also_stale and own(t) and stale(t["name"], own(t)[1:], impact_now, cover_now))]
     for t in tests:  # (a fresh profile for each: an earlier run's would add to it)
         for f in glob.glob(os.path.join(out_dir, t["name"], "*")):
             os.unlink(f)
@@ -404,17 +422,19 @@ def main(argv):
     if argv[0] == "show":
         print(json.dumps(load().get(argv[1]), indent=1))
         return 0
-    build, jobs, regex = argv[1], os.cpu_count() or 4, ""
+    build, jobs, regex, also_stale = argv[1], os.cpu_count() or 4, "", False
     rest = argv[2:]
     while rest:
         if rest[0] == "--jobs":
             jobs, rest = int(rest[1]), rest[2:]
         elif rest[0] == "--regex":
             regex, rest = rest[1], rest[2:]
+        elif rest[0] == "--stale":
+            also_stale, rest = True, rest[1:]
         else:
             print(f"unknown option {rest[0]}")
             return 2
-    return map_tree(build, jobs, regex)
+    return map_tree(build, jobs, regex, also_stale)
 
 
 if __name__ == "__main__":

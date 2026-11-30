@@ -163,7 +163,7 @@ cov-build:
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON
 	$(CMAKE) --build $(BUILD_COV) -j $(JOBS)
 impact-map: cov-build
-	nice -n 15 python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',)
+	nice -n 15 python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
 
 # (Stage 118) landing a stage (tools/land.py, docs/WORKFLOW.md, "Landing"): what merging main would leave; main merged
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
