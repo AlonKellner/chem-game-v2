@@ -170,10 +170,10 @@ struct Pupil {
 	// frames of `frame` s (1/60: a screen's) until `done`, at most `seconds` of the lab's time
 	template <typename Done>
 	void watch(Done done, double seconds, double frame = 1.0 / 60.0) {
-		const int64_t until = ui->lab().step() + static_cast<int64_t>(seconds * 60.0);
+		const int64_t until = ui->lab().ticks() + static_cast<int64_t>(seconds * lab::TICKS_PER_SECOND); // (Stage 117: by the clock)
 		while (!done()) {
 			resume();
-			REQUIRE_MESSAGE(ui->lab().step() < until, "waited too long on step " << tutorial().step + 1 << ": " << tutorial().title << open_checks());
+			REQUIRE_MESSAGE(ui->lab().ticks() < until, "waited too long on step " << tutorial().step + 1 << ": " << tutorial().title << open_checks());
 			REQUIRE_MESSAGE((!ui->strict() || ui->tutorial()->waiting() || tutorial().state != TutorialView::Running),
 					"step " << tutorial().step + 1 << " (" << tutorial().title << "): the clock waits for a gesture its gestures did not make; " << ui->message() << open_checks());
 			ui->frame(frame);
@@ -277,7 +277,9 @@ struct Pupil {
 // frame at a time (Stage 68: the screen's view taken once a frame, sixty steps of the lab at 1x, not once a step; a
 // wait ends at most a second later than in a screen's frames of 1/60 s, and every experiment's results held so)
 inline int follow_through(Pupil &p, double wait_s) {
-	const double frame = 1.0;
+	// (Stage 117) a third of a second a frame: at 60x, twenty seconds of the clock, as a frame's 1200 steps of 1/60 s were
+	// before the steps were guided; how soon a free run sees a step's end and plays the next
+	const double frame = 1.0 / 3.0;
 	const int steps = p.tutorial().steps;
 	int played = 0;
 	while (p.tutorial().state == TutorialView::Running && p.tutorial().step < steps) {
@@ -314,9 +316,9 @@ inline void play_as_person(Pupil &p, double wait_s) {
 				break;
 			}
 		}
-		const int64_t limit = p.ui->lab().step() + static_cast<int64_t>(wait_s * 60.0);
+		const int64_t limit = p.ui->lab().ticks() + static_cast<int64_t>(wait_s * lab::TICKS_PER_SECOND); // (Stage 117: by the clock)
 		while (p.tutorial().step == step && p.tutorial().state == TutorialView::Running) {
-			REQUIRE_MESSAGE(p.ui->lab().step() < limit, "waited too long on step " << step + 1 << ": " << title);
+			REQUIRE_MESSAGE(p.ui->lab().ticks() < limit, "waited too long on step " << step + 1 << ": " << title);
 			p.ui->frame(0.75);
 			p.resume();
 			const int64_t before = p.ui->lab().step();

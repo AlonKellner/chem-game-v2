@@ -20,14 +20,9 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 	}
 	if (what == "wait") {
-		// (Stage 115) the nearest whole number of steps of the step's length: at 1/60 s, its sixtieths as before
-		const auto steps = static_cast<int64_t>(number(c, "seconds", 0.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
-		for (int64_t i = 0; i < steps; ++i) {
-			if (!step_once(why)) {
-				return false;
-			}
-		}
-		return true;
+		// (Stage 117) its seconds to the tick, in guided steps
+		int64_t done = 0;
+		return run_for(ticks_of(number(c, "seconds", 0.0)), Lab::RunOptions{}, why, done);
 	}
 	if (what == "wait_until" && c.contains("rings")) {
 		// until an alarm rings (§13.3)
@@ -36,19 +31,22 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			return false;
 		}
 		const std::string alarm = parts[static_cast<size_t>(at)].id;
-		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
-		for (int64_t i = 0;; ++i) {
+		// (Stage 117) in guided steps, to its timeout's tick
+		const int64_t limit = ticks_of(number(c, "timeout", 3600.0));
+		for (int64_t done = 0;;) {
 			const int now = find_part(alarm);
 			if (now >= 0 && parts[static_cast<size_t>(now)].ringing) {
 				return true;
 			}
-			if (i >= limit) {
+			if (done >= limit) {
 				why = "the alarm did not ring before the wait's timeout";
 				return false;
 			}
-			if (!step_once(why)) {
+			int64_t h = 0;
+			if (!guided_step(limit - done, why, h)) {
 				return false;
 			}
+			done += h;
 		}
 	}
 	if (what == "wait_until") {
@@ -65,34 +63,39 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				return false;
 			}
 		}
-		const auto reached = [&]() {
-			if (c.contains("below_g")) {
-				return grams(held_item, species) < c.at("below_g").get<double>();
-			}
-			if (c.contains("above_g")) {
-				return grams(held_item, species) > c.at("above_g").get<double>();
-			}
-			if (c.contains("below_c")) {
-				return kelvin(held_item) - 273.15 < c.at("below_c").get<double>();
-			}
-			if (c.contains("above_c")) {
-				return kelvin(held_item) - 273.15 > c.at("above_c").get<double>();
-			}
-			return true;
-		};
+		// what is watched, and the side of its threshold it waits for (+1: above)
+		const bool by_mass = c.contains("below_g") || c.contains("above_g");
+		const char *const key = c.contains("below_g") ? "below_g" : c.contains("above_g") ? "above_g" : c.contains("below_c") ? "below_c" : c.contains("above_c") ? "above_c" : "";
+		const double threshold = *key != 0 ? c.at(key).get<double>() : 0.0;
+		const double side = key[0] == 'a' ? 1.0 : -1.0;
+		const auto watched = [&]() { return by_mass ? grams(held_item, species) : kelvin(held_item) - 273.15; };
+		const auto reached = [&]() { return *key == 0 || side * (watched() - threshold) > 0.0; };
 		if ((c.contains("below_g") || c.contains("above_g")) && !table().has(species)) {
 			why = "a wait for an amount needs a \"species\"";
 			return false;
 		}
-		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
-		for (int64_t i = 0; !reached(); ++i) {
-			if (i >= limit) {
+		// (Stage 117) in guided steps, each ended where the last one's rate would take what is watched past its
+		// threshold (a tick past it), so the wait ends as near its moment as short steps would
+		const int64_t limit = ticks_of(number(c, "timeout", 3600.0));
+		double was = watched(), rate = 0.0; // per tick
+		for (int64_t done = 0; !reached();) {
+			if (done >= limit) {
 				why = "the wait's condition was not reached before its timeout";
 				return false;
 			}
-			if (!step_once(why)) {
+			int64_t longest = limit - done;
+			const double gap = side * (threshold - was), toward = side * rate;
+			if (toward > 0.0 && gap / toward < static_cast<double>(longest)) {
+				longest = std::min(longest, std::max<int64_t>(GUIDE_LEAST, static_cast<int64_t>(std::ceil(gap / toward)) + 1)); // (no shorter than the guide's least)
+			}
+			int64_t h = 0;
+			if (!guided_step(longest, why, h)) {
 				return false;
 			}
+			done += h;
+			const double now = watched();
+			rate = (now - was) / static_cast<double>(h);
+			was = now;
 		}
 		return true;
 	}
@@ -2410,9 +2413,17 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 		}
 	}
 	const std::string before = takes ? save() : std::string();
+	// (Stage 117) a command that changes the lab (anything but a wait) takes the guide back to 1/60 s: what it changed
+	// is taken from there
+	const std::string what = c.is_object() ? c.value("do", "") : "";
+	const bool waits = what == "wait" || what == "wait_until";
+	const std::string print = !waits && impl_->guide > STEP_TICKS ? digest() : std::string();
 	bool ran = false;
 	try {
 		ran = impl_->run(c, why);
+		if (ran && !print.empty() && digest() != print) {
+			impl_->guide = STEP_TICKS;
+		}
 		if (ran && !impl_->tubings.empty()) { // (Stage 97) ends follow the bench
 			std::string no;
 			impl_->follow_tubings(no);

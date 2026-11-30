@@ -360,6 +360,26 @@ public:
 	// Advances whole steps, each of the step's length (1/60 s as opened); with `stop_on_ring`, it stops at the end
 	// of a step in which an alarm started ringing (§13.3).
 	bool advance(int64_t steps, std::string &why, bool stop_on_ring = false);
+	// (Stage 117, GAME_SPEC §3, The step's length) The clock on by `ticks`, in steps the lab chooses: each the shortest
+	// of the guide's (what the last step changed), `longest` (a slowed clock's share of 1/60 s, a frame's span), the
+	// next event's (a timer's zero, a logger's moment, a PWM edge) and a hand's (1/60 s while one pours). The last step
+	// is cut to end at `ticks` exactly, or with `whole`, taken whole (the screen's frames: so the steps are the same
+	// however the frames fall, D1). With `stop_on_ring`, ended by a step in which an alarm started ringing; at most
+	// `most_steps` steps. `done`: the ticks run.
+	struct RunOptions {
+		bool stop_on_ring = false;
+		int64_t longest = INT64_MAX;
+		bool whole = false;
+		int64_t most_steps = INT64_MAX;
+	};
+	bool run(int64_t ticks, std::string &why, const RunOptions &options, int64_t *done = nullptr);
+	bool run(int64_t ticks, std::string &why) { return run(ticks, why, RunOptions{}); }
+	// the guide's next step, in ticks (1/60 s as opened and after a command)
+	int64_t guide() const;
+	// the guide's limits (GAME_SPEC §3: a step's change of a temperature, K; of the heat a phase change hid, K, or a
+	// share of the difference driving its heat, the larger; of an amount, a share): as built, 0.5, 0.03, 0.02 and
+	// 0.01; `chem_tool converge`'s calibration and M4's self-test set others. Not state.
+	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.

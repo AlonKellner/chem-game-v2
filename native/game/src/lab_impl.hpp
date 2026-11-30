@@ -109,6 +109,11 @@ inline int64_t ticks_from(const json &j, int64_t step) {
 	return j.value("ticks", step * STEP_TICKS);
 }
 
+// (Stage 117, GAME_SPEC §3) the guide: the share of a step's limits it aims at; its shortest step (the convergence
+// contract's short steps, 1/240 s) and its longest (a day: a bench at rest to its next event)
+constexpr double GUIDE_AIM = 0.8;
+constexpr int64_t GUIDE_LEAST = STEP_TICKS / 4;
+constexpr int64_t GUIDE_MOST = 86400 * 60 * STEP_TICKS;
 constexpr int TRIAL_PER_STEP = 2; // a trial's seconds run at each of the lab's steps (Stage 39): what a step costs is bounded
 constexpr double ORIFICE_CD = 0.61; // a sharp-edged orifice's discharge coefficient (GAME_SPEC §13, Stage 27; docs/DATA_SOURCES.md)
 constexpr double GRAVITY = 9.80665; // m/s^2, standard
@@ -530,6 +535,9 @@ struct Lab::Impl {
 	std::vector<Wire> binned_wires;
 	std::vector<Rig> binned_rigs;
 	bool rang = false; // an alarm started ringing in the last step
+	// (Stage 117, GAME_SPEC §3, The step's length) the guide's next step, in ticks: grown while what happens is slow,
+	// cut where it is fast; 1/60 s again after a command. State: a save holds it, the digest takes it
+	int64_t guide = STEP_TICKS;
 	// goals (GAME_SPEC §13.5): the bench's, then the player's; `met` as last noticed
 	std::vector<Goal> goals;
 	int64_t goals_made = 0;
@@ -922,6 +930,21 @@ struct Lab::Impl {
 
 	// one step; false when an invariant fails
 	bool step_once(std::string &why);
+	// (Stage 117, GAME_SPEC §3, The step's length) the ticks until the next moment a step ends at: a timer's zero, a
+	// notice part's hold's end, a controller's PWM edge, a logger's moment; INT64_MAX where none
+	int64_t until_event() const;
+	// each signal part's output and ring
+	std::vector<char> signals_out() const;
+	// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace
+	int64_t hand_longest() const;
+	// One step the guide chooses, of at most `longest` ticks (what is left of a wait, a frame's span): the shortest of
+	// the guide's, that, the next event's and a hand's; `h`, its length
+	bool guided_step(int64_t longest, std::string &why, int64_t &h);
+	// the guide after a step of `h`: what the step changed against what a step may (Simulation::changed) scales it,
+	// twice at most, a quarter at least; a step cut short (by an event, a wait's end) grows it no more
+	void follow_guide(int64_t h);
+	// the clock on by `ticks` in guided steps (Lab::run)
+	bool run_for(int64_t ticks, const Lab::RunOptions &o, std::string &why, int64_t &done);
 
 	// Pressure relieved (GAME_SPEC §13, Stage 28), right after a step, its ledger empty: a sealed vessel past what
 	// seals it gives way. A stopper pops out (its hold over the neck's bore, before its glass would go): the mouth

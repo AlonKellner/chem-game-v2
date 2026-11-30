@@ -72,6 +72,7 @@ paragraph: a line break inside one reads as a space.
   each side's bands in the optics (`side_rows`).
   Stage 116 (GAME_SPEC §3, §5): heat conduction as a network solved over the step (`conduct_heat`: closed form to two cells, backward Euler over the step and its halves extrapolated to 64, by elimination in the network's own terms; edge by edge past that, or where a solution would pass its extremes or make less entropy), a strong edge's heat from its cells' balances, `LedgerEntry::conducted` and T1's maximum principle;
   what is under a quantum of a flow carried (`Simulation::carry_over`, `carried`, keyed by `carry_key`: process, edge, species; an expulsion's rounding credited); a column to `MOST_LAYERS` (32).
+  Stage 117 (GAME_SPEC §3, The step's length): the guide (`Simulation::set_guiding`, `changed`, `GuideLimits`; `GUIDE_*`): what a step changed of each cell's temperature and amounts, and the heat a phase change hid, against what a step may.
   `invariants.hpp`: the invariant kernel (`check_C1`…`check_C8`, `check_T1`…`check_T3`, `check_S1`, `check_V1`…`check_V3`, `check_P1`, `check_X1`, `check_X2`, `check_E1`, `check_N1` (Stage 63: electroneutrality), `check_Q1` (Stage 65: a conductivity within Kohlrausch's limit), `check_W1` (Stage 79: a piston's work its hand's alone), `check_F1` (Stage 89: a crossing down the pressures it was solved at, within its conduit's law, carrying its enthalpy), `check_Z1` (Stage 94: gravity's work the weight's fall), `check_V4` (Stage 95: a tube's slugs fill it), `check_L2` (Stage 112: a split vessel's two sides), `check_all`, `Totals`).
   No engine, no C-library transcendentals (ctest `core_no_libm`).
   Stage 108: other liquids. `species.hpp`: a liquid's group (`SpeciesDef::liquid`), each liquid's own (`LiquidDef`: its density in Kell's form, viscosity, rows) and two liquids' NRTL (`LiquidPairDef`, `splits`) in the solution model;
@@ -218,6 +219,7 @@ paragraph: a line break inside one reads as a space.
   the reference's `OpticsFrames::resample`, `O20`).
 
 - (Stage 116) `converge.hpp`: a session at steps of a length (`converge_play`: every wait to its seconds exactly), what instruments read of each vessel after each command (`converge_readings`), two runs compared in the resolutions (`converge_compare`); `chem_tool converge` and the gate's `converge` cases.
+- (Stage 117) `lab.hpp`: `Lab::run`, the clock on by a span in steps the lab chooses (the guide's, cut at a timer's zero, a logger's moment, a PWM edge; 1/60 s while a hand pours), `guide` (state: saved, digested, 1/60 s again after a command), `set_guide_limits`; a wait in guided steps; `ui.cpp`'s frame runs its span so. `converge_play`'s length 0: guided.
 
 - (Stage 120) `native/game/src/`: the lab's own code in translation units by area, `lab_impl.hpp` (internal: the
   helpers in `inline namespace lab_impl`, `struct Lab::Impl` with every member's declaration; a member of more than

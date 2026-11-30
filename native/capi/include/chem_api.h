@@ -111,6 +111,8 @@ CG_API cg_status cg_lab_advance(cg_lab *lab, int64_t steps);
 CG_API void cg_lab_set_checking(cg_lab *lab, int32_t on);
 
 CG_API int64_t cg_lab_step(const cg_lab *lab);
+/* (Stage 117) the lab's clock: its time since it began, in ticks of 1/60 us (its steps are of any length) */
+CG_API int64_t cg_lab_ticks(const cg_lab *lab);
 
 /* What is where, measured: JSON. Borrowed until the next call on this lab. */
 CG_API const char *cg_lab_report(cg_lab *lab);

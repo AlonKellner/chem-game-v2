@@ -282,6 +282,8 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 		from += span;
 		const CellState state = world().snapshot_cell(c);
 		std::vector<SpeciesAmount> rest;
+		CellState gas_left; // (Stage 117) the gas it keeps, alone
+		gas_left.amount.assign(state.amount.size(), 0);
 		bool gas = false;
 		for (size_t s = 0; s < state.amount.size(); ++s) {
 			if (state.amount[s] <= 0) {
@@ -289,6 +291,7 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 			}
 			if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 				gas = true;
+				gas_left.amount[s] = state.amount[s];
 			} else {
 				rest.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ state.amount[s] } });
 			}
@@ -298,7 +301,8 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 		}
 		const tubing::End &end = middle <= 0.5 * length ? t.a : t.b;
 		const double ml = liquid_m3(state, kelvin(c)) * 1e6;
-		const Energy carried = gas ? enthalpy_carried(table(), rest, kelvin(c)) : Energy{ state.energy };
+		const double kelvin_was = kelvin(c);
+		const Energy carried = gas ? enthalpy_carried(table(), rest, kelvin_was) : Energy{ state.energy };
 		bool moved = false;
 		for (const CellId to : { end.item >= 0 ? items[static_cast<size_t>(end.item)].cell : air, air }) {
 			EdgeId edge;
@@ -309,6 +313,17 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 					touched.resize(items.size(), 0);
 					touched[static_cast<size_t>(end.item)] = 1;
 				}
+			}
+		}
+		// (Stage 117) the gas left in a sealed span: its void grew by the liquid's volume, and a sealed span's energy
+		// holds the room's pressure over its void (U + P_atm V), so the room's work on the gas (P_atm dV) comes in from
+		// the mains, entropy-free: the gas stays at its temperature (else a trace of it held no energy a gas can: T3)
+		double need_j = 0.0;
+		if (moved && gas && mains.index >= 0 && energy_at(table(), gas_left, &world().meta(c), kelvin_was, need_j)) {
+			const int64_t need = static_cast<int64_t>(std::llround(need_j / JOULE_PER_QUANTUM)) - world().snapshot_cell(c).energy;
+			EdgeId work;
+			if (need > 0 && world().connect(mains, c, PHASES_NONE, &work) == Refusal::None) {
+				world().transfer(work, mains, {}, Energy{ need });
 			}
 		}
 		mid_step = mid_step || moved;
