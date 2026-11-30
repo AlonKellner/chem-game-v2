@@ -1,6 +1,7 @@
 // Magnesium burned in a crucible (GAME_SPEC §13, the crucible; §7; Stage 111): a porcelain crucible and its lid over a
 // gas burner, magnesium ribbon in it burning to its oxide where air reaches it and to its nitride where it does not.
 #include "lab/lab.hpp"
+#include "lab/walls.hpp"
 #include "lab/notebook.hpp"
 #include "lab/ui.hpp"
 
@@ -8,6 +9,7 @@
 
 #include "pupil.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -73,27 +75,52 @@ void report(const lab::Lab &l, const char *when) {
 
 } // namespace
 
-TEST_CASE("probe: magnesium in a crucible over a burner, its lid on, lifted now and then (scratch)" * doctest::skip()) {
-	const bool lift = std::getenv("PROBE_LIFT") != nullptr;
-	auto l = open(bench());
-	must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
-	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
-	must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
-	for (int minute = 1; minute <= 15; ++minute) {
-		for (int k = 0; k < 6; ++k) {
-			if (lift && k == 0 && minute > 2) {
-				must(*l, R"({"do": "detach", "item": "lid"})");
-				run(*l, 5.0);
-				must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
-				run(*l, 5.0);
-			} else {
-				run(*l, 10.0);
-			}
+TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
+	const auto burn = [](bool lift, double &flare_mg, double &most_nitride) {
+		auto l = open(bench());
+		must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
+		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
+		must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
+		run(*l, 120.0);
+		if (lift) {
+			const double before = mol_in(item(*l, "crucible"), "magnesium");
+			must(*l, R"({"do": "detach", "item": "lid"})");
+			run(*l, 10.0);
+			flare_mg = (before - mol_in(item(*l, "crucible"), "magnesium")) * 24.305e3;
+			must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
 		}
-		char when[32];
-		std::snprintf(when, sizeof when, "%d min", minute);
-		report(*l, when);
+		for (int k = 0; k < 60; ++k) {
+			run(*l, 10.0);
+			most_nitride = std::max(most_nitride, mol_in(item(*l, "crucible"), "magnesium_nitride"));
+		}
+		report(*l, lift ? "lifted, after ten minutes" : "shut, after ten minutes");
+		return item(*l, "crucible");
+	};
+	double flare = 0.0, nitride_shut = 0.0, nitride_lifted = 0.0;
+	const lab::ItemView shut = burn(false, flare, nitride_shut);
+	const lab::ItemView lifted = burn(true, flare, nitride_lifted);
+	MESSAGE("lifted for ten seconds, " << flare << " mg of magnesium burned; the most nitride: shut " << nitride_shut << " mol, lifted " << nitride_lifted << " mol");
+	CHECK(flare > 50.0); // (a flare: what the gap lets burn in a minute, in seconds)
+	for (const lab::ItemView *c : { &shut, &lifted }) {
+		CHECK(mol_in(*c, "magnesium") < 1e-6);
+		CHECK(mol_in(*c, "magnesium_nitride") < 1e-6);
+		CHECK(mol_in(*c, "magnesium_oxide") == doctest::Approx(0.25 / 24.305).epsilon(1e-3));
 	}
+	CHECK(nitride_lifted > 0.0); // (some nitride where the flare used the oxygen up)
+}
+
+TEST_CASE("measured: a hot vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, 0.055 for a thin opening; Heiselberg measured 0.050 in air at full scale (Stage 111)") {
+	// (Epstein 1988, as Cooper, NISTIR 5384, Eqs. 16 and 51, and Heiselberg 2009 quote it: Q = Fr D^2 (g D drho / rho_mean)^1/2;
+	// Heiselberg 2009, full-scale air, 0.035 <= L/D <= 0.115: Fr about 0.050)
+	CHECK(lab::walls::exchange_fr(0.0) == doctest::Approx(0.055).epsilon(1e-3));
+	CHECK(lab::walls::exchange_fr(0.6) == doctest::Approx(0.095).epsilon(0.02)); // (its peak, as Heiselberg and Li read it)
+	CHECK(lab::walls::exchange_fr(0.1) == doctest::Approx(0.050).epsilon(0.17)); // (Heiselberg's air, within its spread)
+	// a 1.128 m opening (a 1 m square's), 15.3 K over 293.15 K: Q = Fr D^2 (g D dT / T_mean)^1/2
+	const double below = 101325.0 * 0.028964 / (8.314462618 * (293.15 + 15.3)), above = 101325.0 * 0.028964 / (8.314462618 * 293.15);
+	const double q = lab::walls::exchange_flow(1.128, 0.0, below, above);
+	const double expected = 0.055 * 1.128 * 1.128 * std::sqrt(9.80665 * 1.128 * 15.3 / (293.15 + 7.65));
+	CHECK(q == doctest::Approx(expected).epsilon(1e-6));
+	CHECK(lab::walls::exchange_flow(1.128, 0.0, above, below) == 0.0); // (its lighter gas above: none)
 }
 
 namespace {
