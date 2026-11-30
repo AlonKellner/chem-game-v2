@@ -1,0 +1,626 @@
+// Glass tubing on the bench (GAME_SPEC §13, Glass tubing; §12.3, Tubing layers; Stage 97): where a tubing lies (its
+// ends, its layer, its bridges), and the lab's own: laid by a command, a vessel like any other.
+#include "lab/glassware.hpp"
+#include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/optics_trace.hpp"
+#include "lab/tubing.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <memory>
+#include <string>
+#include <vector>
+
+using namespace lab;
+using tubing::End;
+using tubing::Laid;
+using tubing::Point;
+using tubing::Standing;
+
+namespace {
+
+constexpr double BEND = 0.8, OUTER = 0.6; // cm
+
+const glass::Vessel &beaker() {
+	const glass::Vessel *g = glass::find("beaker", 250);
+	REQUIRE(g != nullptr);
+	return *g;
+}
+
+// a siphon's path from a centimetre over the floor of a beaker standing at (xa, base_a) to one at (xb, base_b),
+// rising `over` cm over the higher brim
+std::vector<Point> siphon(double xa, double base_a, double xb, double base_b, double over = 3.4) {
+	const glass::Vessel &g = beaker();
+	const double top = std::max(base_a, base_b) + g.height + over;
+	return { { xa, base_a + g.floor + 1.0 }, { xa, top }, { xb, top }, { xb, base_b + g.floor + 1.0 } };
+}
+
+std::unique_ptr<Lab> open(const std::string &bench) {
+	std::string why;
+	auto l = Lab::open(bench, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	return l;
+}
+
+void ok(Lab &l, const std::string &c) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(c, why), c << ": " << why);
+}
+
+std::string refused(Lab &l, const std::string &c) {
+	std::string why;
+	CHECK_MESSAGE(!l.command(c, why), c);
+	return why;
+}
+
+int index_of(const LabView &v, const std::string &id) {
+	for (size_t k = 0; k < v.items.size(); ++k) {
+		if (v.items[k].id == id) {
+			return static_cast<int>(k);
+		}
+	}
+	FAIL("no " << id);
+	return -1;
+}
+
+ItemView item(Lab &l, const std::string &id) {
+	const LabView v = l.view();
+	return v.items[static_cast<size_t>(index_of(v, id))];
+}
+
+TubingView laid(Lab &l, const std::string &id) {
+	for (const TubingView &t : l.view().tubings) {
+		if (t.id == id) {
+			return t;
+		}
+	}
+	FAIL("no tubing " << id);
+	return TubingView{};
+}
+
+std::string beaker_at(const std::string &id, int col, int row, double water_g) {
+	return R"({"id": ")" + id + R"(", "at": [)" + std::to_string(col) + ", " + std::to_string(row) + R"(], "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "contents": {"water": {"g": )" +
+		   std::to_string(water_g) + "}}}";
+}
+
+std::string bench_of(const std::string &items) {
+	return R"({"format": "chem-bench/2", "room": {"celsius": 25, "air_mol": 1000}, "items": [)" + items + "]}";
+}
+
+// where a vessel stands, in the bench's centimetres: its axis and its base
+Point stands(Lab &l, const std::string &id) {
+	const LabView v = l.view();
+	const ItemView &x = v.items[static_cast<size_t>(index_of(v, id))];
+	const double square = glass::square_cm();
+	return Point{ (x.col + 0.5 * x.w) * square, (v.rows - (x.row + x.h)) * square };
+}
+
+// the command that lays a siphon from a centimetre over one beaker's floor to a centimetre over another's, over a
+// level run `over` cm above the higher brim
+std::string siphon_command(Lab &l, const std::string &id, const std::string &from, const std::string &to, double over = 3.4) {
+	const Point a = stands(l, from), b = stands(l, to);
+	const std::vector<Point> points = siphon(a.x, a.z, b.x, b.z, over);
+	std::string path;
+	for (const Point &p : points) {
+		path += (path.empty() ? "[" : ", [") + std::to_string(p.x) + ", " + std::to_string(p.z) + "]";
+	}
+	return R"({"do":"tubing","id":")" + id + R"(","path":[)" + path + "]}";
+}
+
+} // namespace
+
+TEST_CASE("tubing: an end is in a vessel where it lies in its hollow and the tubing goes up out of its mouth: at its height over the floor, to the rim; through the glass, under the floor or beside it, it is in none (Stage 97)") {
+	const glass::Vessel &g = beaker();
+	const std::vector<Standing> standing = { { 3, 20.0, 0.0, &g }, { 5, 40.0, 6.8, &g } };
+	const std::vector<Point> points = siphon(20.0, 0.0, 40.0, 6.8);
+	const chem::Path path = tubing::plane_path(points, BEND);
+	REQUIRE(path.good());
+	const End a = tubing::end_in(path, false, standing), b = tubing::end_in(path, true, standing);
+	CHECK(a.item == 3);
+	CHECK(a.port == doctest::Approx(1.0));
+	CHECK(a.rim == doctest::Approx(g.height - g.floor - 1.0).epsilon(1e-6));
+	CHECK(b.item == 5);
+	CHECK(b.port == doctest::Approx(1.0));
+	CHECK(b.rim == doctest::Approx(g.height - g.floor - 1.0).epsilon(1e-6));
+	// off the axis, as far as the hollow is wide
+	const std::vector<Point> aside = { { 20.0 + g.radius_inside(2.0) - 0.4, 2.0 }, { 20.0 + g.radius_inside(2.0) - 0.4, 14.0 } };
+	CHECK(tubing::end_in(tubing::plane_path(aside, BEND), false, standing).item == 3);
+	// out through the glass: in none, though its end lies in the hollow
+	const std::vector<Point> through = { { 20.0, 2.0 }, { 32.0, 2.0 } };
+	CHECK(tubing::end_in(tubing::plane_path(through, BEND), false, standing).item == -1);
+	// under the floor's top, and beside the vessel
+	const std::vector<Point> low = { { 20.0, 0.5 * g.floor }, { 20.0, 14.0 } };
+	CHECK(tubing::end_in(tubing::plane_path(low, BEND), false, standing).item == -1);
+	const std::vector<Point> beside = { { 28.0, 2.0 }, { 28.0, 14.0 } };
+	CHECK(tubing::end_in(tubing::plane_path(beside, BEND), false, standing).item == -1);
+	CHECK(tubing::end_in(tubing::plane_path(beside, BEND), true, standing).item == -1); // its upper end: in the air
+	// all of it within one vessel: both ends in it
+	const std::vector<Point> within = { { 19.0, 2.0 }, { 19.0, 6.0 }, { 21.0, 6.0 }, { 21.0, 2.0 } };
+	const chem::Path small = tubing::plane_path(within, BEND);
+	REQUIRE(small.good());
+	CHECK(tubing::end_in(small, false, standing).item == 3);
+	CHECK(tubing::end_in(small, true, standing).item == 3);
+}
+
+TEST_CASE("tubing: a path that crosses or touches itself is known; one that turns back beside itself a square away is not (Stage 97)") {
+	const std::vector<Point> loop = { { 10, 10 }, { 20, 10 }, { 20, 20 }, { 15, 20 }, { 15, 5 } }; // down across its first run
+	REQUIRE(tubing::plane_path(loop, BEND).good());
+	CHECK(tubing::crosses_itself(tubing::plane_path(loop, BEND), OUTER));
+	const std::vector<Point> touching = { { 10, 10 }, { 20, 10 }, { 20, 12 }, { 10, 12 }, { 10, 10.4 }, { 18, 10.4 } };
+	CHECK(tubing::crosses_itself(tubing::plane_path(touching, 0.1), OUTER));
+	const std::vector<Point> hairpin = { { 10, 10 }, { 20, 10 }, { 20, 11.7 }, { 10, 11.7 } };
+	REQUIRE(tubing::plane_path(hairpin, BEND).good());
+	CHECK_FALSE(tubing::crosses_itself(tubing::plane_path(hairpin, BEND), OUTER));
+	CHECK_FALSE(tubing::crosses_itself(tubing::plane_path(siphon(20, 0, 40, 6.8), BEND), OUTER));
+}
+
+TEST_CASE("tubing: layers: one that lies over nothing is in the placed layer; over a vessel, or over another tubing, each has a tubing layer, the lowest not held by one laid before that it lies over; a fifth over four has none (Stage 97)") {
+	const glass::Vessel &g = beaker();
+	const std::vector<Standing> standing = { { 0, 20.0, 0.0, &g }, { 1, 40.0, 0.0, &g }, { 2, 30.0, 0.0, &g } };
+	const auto laid = [&](const chem::Path &path) { return Laid{ &path, tubing::end_in(path, false, standing), tubing::end_in(path, true, standing) }; };
+	// a siphon from the first beaker to the second passes over the third's mouth, not its outline: over nothing
+	const chem::Path over_mouth = tubing::plane_path(siphon(20, 0, 40, 0), BEND);
+	REQUIRE(laid(over_mouth).a.item == 0);
+	REQUIRE(laid(over_mouth).b.item == 1);
+	{
+		const std::vector<Laid> one = { laid(over_mouth) };
+		CHECK(tubing::layers(one, standing, OUTER) == std::vector<int>{ 0 });
+	}
+	// one that comes down between two beakers and runs across in front of the third: a layer of its own
+	const std::vector<Point> front_points = { { 20.0, g.floor + 1.0 }, { 20.0, g.height + 3.4 }, { 24.5, g.height + 3.4 }, { 24.5, 4.0 }, { 36.0, 4.0 } };
+	const chem::Path front = tubing::plane_path(front_points, BEND);
+	REQUIRE(front.good());
+	REQUIRE(laid(front).b.item == -1);
+	{
+		const std::vector<Laid> one = { laid(front) };
+		CHECK(tubing::layers(one, standing, OUTER) == std::vector<int>{ 2 });
+	}
+	// free runs over the bench, well apart: each in the placed layer; crossing, each a layer of its own
+	const std::vector<Point> level_a = { { 60, 20 }, { 80, 20 } }, level_b = { { 60, 24 }, { 80, 24 } }, upright = { { 70, 15 }, { 70, 30 } };
+	const chem::Path pa = tubing::plane_path(level_a, BEND), pb = tubing::plane_path(level_b, BEND), pu = tubing::plane_path(upright, BEND);
+	{
+		const std::vector<Laid> apart = { laid(pa), laid(pb) };
+		CHECK(tubing::layers(apart, standing, OUTER) == std::vector<int>{ 0, 0 });
+		const std::vector<Laid> crossed = { laid(pa), laid(pb), laid(pu) };
+		// the two level ones do not lie over each other: one layer for both; the upright over both: the next
+		CHECK(tubing::layers(crossed, standing, OUTER) == std::vector<int>{ 2, 2, 3 });
+		const std::vector<Laid> first = { laid(pu), laid(pa), laid(pb) };
+		CHECK(tubing::layers(first, standing, OUTER) == std::vector<int>{ 2, 3, 3 });
+	}
+	// five through one place: the fifth has no layer
+	std::vector<chem::Path> star;
+	for (int k = 0; k < 5; ++k) {
+		const double angle = 0.6 * k;
+		const std::vector<Point> spoke = { { 70 - 8 * std::cos(angle), 40 - 8 * std::sin(angle) }, { 70 + 8 * std::cos(angle), 40 + 8 * std::sin(angle) } };
+		star.push_back(tubing::plane_path(spoke, BEND));
+	}
+	std::vector<Laid> spokes;
+	for (const chem::Path &p : star) {
+		spokes.push_back(laid(p));
+	}
+	CHECK(tubing::layers(spokes, standing, OUTER) == std::vector<int>{ 2, 3, 4, 5, -1 });
+	// two ends in one vessel a tube's width apart share a place; a square apart they do not
+	const std::vector<Point> dip_a = { { 20.0, 2.0 }, { 20.0, 14.0 } }, dip_b = { { 20.4, 3.0 }, { 20.4, 15.0 } }, dip_c = { { 21.7, 3.0 }, { 21.7, 15.0 } };
+	const chem::Path da = tubing::plane_path(dip_a, BEND), db = tubing::plane_path(dip_b, BEND), dc = tubing::plane_path(dip_c, BEND);
+	CHECK(tubing::share_a_place(laid(da), laid(db), OUTER));
+	CHECK_FALSE(tubing::share_a_place(laid(da), laid(dc), OUTER));
+}
+
+TEST_CASE("tubing: the picture's path: in the placed layer's plane to each vessel's rim, a bridge aslant from it toward the eye, the rest at the tubing layer's depth; as seen it is the plane's path; a place along the one is brought to the other (Stage 97)") {
+	const glass::Vessel &g = beaker();
+	const std::vector<Standing> standing = { { 0, 20.0, 0.0, &g }, { 1, 40.0, 6.8, &g } };
+	const std::vector<Point> points = siphon(20.0, 0.0, 40.0, 6.8, 6.8);
+	const chem::Path plane = tubing::plane_path(points, BEND);
+	const End a = tubing::end_in(plane, false, standing), b = tubing::end_in(plane, true, standing);
+	REQUIRE(a.item == 0);
+	REQUIRE(b.item == 1);
+	const double depth = 20.4, bridge = 6.0; // two layers' gap, cm
+	const tubing::Pictured p = tubing::pictured(points, BEND, a, b, depth, bridge);
+	REQUIRE(p.path.good());
+	const double total = p.path.length();
+	MESSAGE("the plane's path " << plane.length() * 100 << " cm, the picture's " << total * 100 << " cm; cut at " << p.cuts[0] * 100 << ", " << p.cuts[1] * 100 << ", " << p.cuts[2] * 100 << ", " << p.cuts[3] * 100 << " cm");
+	CHECK(total > plane.length());
+	CHECK(p.cuts[0] > 0.0);
+	CHECK(p.cuts[0] < p.cuts[1]);
+	CHECK(p.cuts[1] < p.cuts[2]);
+	CHECK(p.cuts[2] < p.cuts[3]);
+	CHECK(p.cuts[3] < total);
+	// a vessel's tube ends over its rim, within a bend's width and a half
+	CHECK(p.path.point(p.cuts[0]).z * 100 > g.height + 0.3);
+	CHECK(p.path.point(p.cuts[0]).z * 100 < g.height + 1.9);
+	CHECK(p.path.point(p.cuts[3]).z * 100 > 6.8 + g.height + 0.3);
+	CHECK(p.path.point(p.cuts[3]).z * 100 < 6.8 + g.height + 1.9);
+	double worst = 0.0;
+	for (int k = 0; k <= 2000; ++k) {
+		const double s = total * k / 2000.0;
+		const chem::Point3 at = p.path.point(s);
+		if (s <= p.cuts[0] || s >= p.cuts[3]) {
+			CHECK(std::abs(at.y) < 1e-9); // the vessels' tubes: in the placed layer's plane
+		} else if (s >= p.cuts[1] && s <= p.cuts[2]) {
+			CHECK(at.y == doctest::Approx(-depth * 0.01).epsilon(1e-9)); // the rest: at the tubing layer's depth
+		} else {
+			CHECK(at.y <= 1e-9); // a bridge: between the two
+			CHECK(at.y >= -depth * 0.01 - 1e-9);
+		}
+		// as seen (its depth dropped), on the plane's path
+		double nearest = 1e9;
+		for (int j = 0; j <= 4000; ++j) {
+			const chem::Point3 q = plane.point(plane.length() * j / 4000.0);
+			nearest = std::min(nearest, std::hypot(q.x - at.x, q.z - at.z));
+		}
+		worst = std::max(worst, nearest);
+	}
+	MESSAGE("the picture's path as seen is off the plane's by " << worst * 1000 << " mm at most");
+	CHECK(worst < 0.003); // (a bend's corner cut where a bridge turns)
+	// places along the plane's path, along the picture's: end to end, rising, and the same place as seen
+	CHECK(p.picture(0.0) == doctest::Approx(0.0));
+	CHECK(p.picture(plane.length()) == doctest::Approx(total));
+	double before = -1.0;
+	for (int k = 0; k <= 200; ++k) {
+		const double s = plane.length() * k / 200.0, t = p.picture(s);
+		CHECK(t > before);
+		before = t;
+		const chem::Point3 on = plane.point(s), seen = p.path.point(t);
+		CHECK(std::hypot(on.x - seen.x, on.z - seen.z) < 0.004);
+	}
+	// with no depth, or no end in a vessel: the plane's own path, cut at the rims
+	const tubing::Pictured level = tubing::pictured(points, BEND, a, b, 0.0, bridge);
+	CHECK(level.path.length() == doctest::Approx(plane.length()));
+	CHECK(level.cuts[0] == doctest::Approx((a.rim + 1.0) * 0.01)); // (a centimetre over the rim: clear of the vessel's own rectangle)
+	CHECK(level.cuts[1] == level.cuts[0]);
+	CHECK(level.cuts[3] == doctest::Approx(plane.length() - (b.rim + 1.0) * 0.01));
+	const tubing::Pictured loose = tubing::pictured(points, BEND, End{}, End{}, depth, bridge);
+	CHECK(loose.path.point(0.0).y == doctest::Approx(-depth * 0.01));
+	CHECK(loose.cuts[0] == 0.0);
+	CHECK(loose.cuts[3] == doctest::Approx(plane.length()));
+	// one end in a vessel: one bridge
+	const tubing::Pictured half = tubing::pictured(points, BEND, a, End{}, depth, bridge);
+	REQUIRE(half.path.good());
+	CHECK(half.cuts[0] < half.cuts[1]);
+	CHECK(half.cuts[2] == doctest::Approx(half.path.length()));
+	CHECK(half.path.point(half.path.length()).y == doctest::Approx(-depth * 0.01));
+}
+
+TEST_CASE("tubing lab: laid between two beakers, its ends are in them at their heights and it holds the room's air; started empty it does not run; refused: a name taken, one point, off the bench, a run too short for its bends, a path across itself (Stage 97)") {
+	auto l = open(bench_of(beaker_at("high", 4, 6, 150) + ", " + beaker_at("low", 10, 8, 60)));
+	l->set_checking(true);
+	ok(*l, R"({"do":"wait","seconds":1})");
+	const std::string digest_before = l->digest();
+	ok(*l, siphon_command(*l, "siphon", "high", "low"));
+	CHECK(l->digest() != digest_before);
+	const LabView v = l->view();
+	REQUIRE(v.tubings.size() == 1);
+	const TubingView &t = v.tubings[0];
+	CHECK(t.a.item == index_of(v, "high"));
+	CHECK(t.b.item == index_of(v, "low"));
+	CHECK(t.a.port_cm == doctest::Approx(1.0).epsilon(1e-4));
+	CHECK(t.b.port_cm == doctest::Approx(1.0).epsilon(1e-4));
+	CHECK(t.layer == 0); // over no other vessel's outline and no other tubing: in the placed layer
+	CHECK(t.bore_mm == doctest::Approx(4.0));
+	REQUIRE(t.slugs.size() == 1);
+	CHECK_FALSE(t.slugs[0].liquid);
+	CHECK(t.slugs[0].to_cm == doctest::Approx(t.length_cm));
+	CHECK(t.slugs[0].kpa == doctest::Approx(101.325).epsilon(1e-3));
+	CHECK(t.slugs[0].celsius == doctest::Approx(25.0).epsilon(1e-3));
+	CHECK(t.slugs[0].ml == doctest::Approx(0.25 * 3.14159265 * 0.4 * 0.4 * t.length_cm).epsilon(1e-6));
+	CHECK(v.conserved);
+	// started empty: the water rises in each leg to about its own beaker's level and nothing goes over
+	const double high = item(*l, "high").liquid_ml, low = item(*l, "low").liquid_ml;
+	ok(*l, R"({"do":"wait","seconds":20})");
+	CHECK(item(*l, "high").liquid_ml == doctest::Approx(high).epsilon(0.01));
+	CHECK(item(*l, "low").liquid_ml == doctest::Approx(low).epsilon(0.02));
+	CHECK(laid(*l, "siphon").liquid_ml < 1.5);
+	CHECK(l->view().conserved);
+	CHECK_FALSE(l->failed());
+	// refused
+	const Point a = stands(*l, "high");
+	const auto path = [](const std::vector<Point> &points) {
+		std::string out;
+		for (const Point &p : points) {
+			out += (out.empty() ? "[" : ", [") + std::to_string(p.x) + ", " + std::to_string(p.z) + "]";
+		}
+		return out;
+	};
+	CHECK(refused(*l, siphon_command(*l, "siphon", "high", "low", 6.8)).find("taken") != std::string::npos);
+	CHECK(refused(*l, siphon_command(*l, "high", "high", "low", 6.8)).find("taken") != std::string::npos);
+	CHECK(refused(*l, R"({"do":"tubing","id":"t","path":[[10, 10]]})").find("two points") != std::string::npos);
+	CHECK(refused(*l, R"({"do":"tubing","id":"t","path":[[10, 10], [200, 10]]})").find("on the bench") != std::string::npos);
+	CHECK(refused(*l, R"({"do":"tubing","id":"t","path":[[40, 30], [50, 30], [50, 30.5], [60, 30.5]]})").find("bends") != std::string::npos);
+	CHECK(refused(*l, R"({"do":"tubing","id":"t","path":[[40, 30], [50, 30], [50, 40], [45, 40], [45, 25]]})").find("cross") != std::string::npos);
+	// a second one in the same beaker, a tube's width from the first
+	CHECK(refused(*l, R"({"do":"tubing","id":"t","path":[)" + path({ { a.x + 0.3, a.z + 2.0 }, { a.x + 0.3, a.z + 20.0 } }) + "]}").find("there already") != std::string::npos);
+	CHECK(refused(*l, R"({"do":"untube","tubing":"none"})").find("no tubing") != std::string::npos);
+	CHECK(l->view().tubings.size() == 1);
+}
+
+TEST_CASE("tubing lab: a siphon started by suction on the lower beaker (a syringe on its mouth, the tubing through beside it) runs on by itself once the beaker is open again, until the higher beaker's water is down to the tube's end; saved and loaded as it runs, it goes on as it was (Stage 97)") {
+	auto l = open(bench_of(beaker_at("high", 4, 6, 150) + ", " + beaker_at("low", 10, 8, 60) +
+						   R"(, {"id": "s", "at": [16, 4], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "gas_syringe", "wall_g": 60, "plunger_ml": 5})"));
+	l->set_checking(true);
+	ok(*l, siphon_command(*l, "siphon", "high", "low"));
+	const double high = item(*l, "high").liquid_ml, low = item(*l, "low").liquid_ml;
+	ok(*l, R"({"do":"attach","item":"s","to":"low"})");
+	ok(*l, R"({"do":"wait","seconds":1})");
+	CHECK(item(*l, "low").sealed); // the syringe closes its mouth, tight about the tubing
+	ok(*l, R"({"do":"plunger","item":"s","ml":60})");
+	ok(*l, R"({"do":"wait","seconds":20})");
+	MESSAGE("after the pull: " << laid(*l, "siphon").liquid_ml << " mL in the tubing, " << item(*l, "high").liquid_ml << " and " << item(*l, "low").liquid_ml << " mL in the beakers, the lower one at " << item(*l, "low").pressure_kpa << " kPa");
+	CHECK(laid(*l, "siphon").liquid_ml > 0.9 * laid(*l, "siphon").slugs.back().to_cm * 0.1257); // the tubing full of water
+	CHECK(item(*l, "low").liquid_ml > low + 5.0); // over the top and into the lower beaker
+	// the syringe taken off: the beaker open, and the siphon runs on by the water's own weight
+	ok(*l, R"({"do":"plunger","item":"s","free":true})");
+	ok(*l, R"({"do":"detach","item":"s"})");
+	ok(*l, R"({"do":"wait","seconds":5})");
+	const double at_5 = item(*l, "low").liquid_ml;
+	// saved and loaded as it runs
+	std::string why;
+	auto again = Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	again->set_checking(true);
+	CHECK(again->digest() == l->digest());
+	REQUIRE(again->view().tubings.size() == 1);
+	CHECK(again->view().tubings[0].liquid_ml == doctest::Approx(laid(*l, "siphon").liquid_ml));
+	ok(*l, R"({"do":"wait","seconds":5})");
+	ok(*again, R"({"do":"wait","seconds":5})");
+	CHECK(again->digest() == l->digest());
+	const double at_10 = item(*l, "low").liquid_ml;
+	MESSAGE("running: " << (at_10 - at_5) / 5.0 << " mL/s");
+	CHECK(at_10 > at_5 + 2.0);
+	l->set_step_ticks(4 * l->step_ticks()); // (a fifteenth of a second a step: the rest of the run)
+	ok(*l, R"({"do":"wait","seconds":80})");
+	// the higher beaker down to the tube's end, a centimetre over its floor: its heel left, the rest in the lower
+	const glass::Vessel &g = beaker();
+	const double heel = g.volume_below(g.floor + 1.0);
+	MESSAGE("at rest: " << item(*l, "high").liquid_ml << " mL left in the higher beaker (its heel under the tube's end: " << heel << " mL), " << item(*l, "low").liquid_ml << " mL in the lower, " << laid(*l, "siphon").liquid_ml << " mL in the tubing");
+	CHECK(item(*l, "high").liquid_ml == doctest::Approx(heel).epsilon(0.08));
+	CHECK(item(*l, "high").liquid_ml + item(*l, "low").liquid_ml + laid(*l, "siphon").liquid_ml == doctest::Approx(high + low).epsilon(2e-3));
+	CHECK(l->view().conserved);
+	CHECK_FALSE(l->failed());
+}
+
+TEST_CASE("tubing lab: two beakers on one level joined by a tubing full of water come level; ends follow the bench: a beaker taken from under an end leaves it open to the room, and one put back under it takes it; taken off, the tubing's water goes to the vessels at its ends (Stage 97)") {
+	auto l = open(bench_of(beaker_at("left", 4, 8, 160) + ", " + beaker_at("right", 10, 8, 100) +
+						   R"(, {"id": "s", "at": [16, 4], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "gas_syringe", "wall_g": 60, "plunger_ml": 5})"));
+	l->set_checking(true);
+	ok(*l, siphon_command(*l, "siphon", "left", "right"));
+	const double whole = item(*l, "left").liquid_ml + item(*l, "right").liquid_ml;
+	ok(*l, R"({"do":"attach","item":"s","to":"right"})");
+	ok(*l, R"({"do":"plunger","item":"s","ml":60})");
+	ok(*l, R"({"do":"wait","seconds":20})");
+	ok(*l, R"({"do":"plunger","item":"s","free":true})");
+	ok(*l, R"({"do":"detach","item":"s"})");
+	const int64_t step_ticks = l->step_ticks();
+	l->set_step_ticks(4 * step_ticks); // (a fifteenth of a second a step: they come level without passing it at any step's length)
+	ok(*l, R"({"do":"wait","seconds":150})");
+	l->set_step_ticks(step_ticks);
+	MESSAGE("level: " << item(*l, "left").liquid_ml << " and " << item(*l, "right").liquid_ml << " mL, " << laid(*l, "siphon").liquid_ml << " mL in the tubing");
+	CHECK(item(*l, "left").liquid_ml == doctest::Approx(item(*l, "right").liquid_ml).epsilon(0.01));
+	CHECK(item(*l, "left").liquid_ml + item(*l, "right").liquid_ml + laid(*l, "siphon").liquid_ml == doctest::Approx(whole).epsilon(2e-3));
+	// the right beaker taken from under its end: the end is in the room's air
+	const int right = index_of(l->view(), "right");
+	CHECK(laid(*l, "siphon").b.item == right);
+	ok(*l, R"({"do":"place","item":"right","at":[20,8]})");
+	CHECK(laid(*l, "siphon").b.item == -1);
+	CHECK(laid(*l, "siphon").a.item == index_of(l->view(), "left"));
+	ok(*l, R"({"do":"wait","seconds":2})");
+	CHECK(l->view().conserved);
+	// and put back: the end is in it again
+	ok(*l, R"({"do":"place","item":"right","at":[10,8]})");
+	CHECK(laid(*l, "siphon").b.item == right);
+	ok(*l, R"({"do":"wait","seconds":2})");
+	// in the trash, its vessel is no vessel of the bench: the end is open
+	ok(*l, R"({"do":"trash","item":"right"})");
+	CHECK(laid(*l, "siphon").b.item == -1);
+	ok(*l, R"({"do":"wait","seconds":2})");
+	ok(*l, R"({"do":"restore"})");
+	CHECK(laid(*l, "siphon").b.item == right);
+	ok(*l, R"({"do":"wait","seconds":2})");
+	// taken off: what it held is in the beakers (or ran out of an end over none), and nothing is lost
+	const double in_tube = laid(*l, "siphon").liquid_ml, left_ml = item(*l, "left").liquid_ml, right_ml = item(*l, "right").liquid_ml;
+	ok(*l, R"({"do":"untube","tubing":"siphon"})");
+	CHECK(l->view().tubings.empty());
+	MESSAGE("taken off with " << in_tube << " mL in it: the beakers " << item(*l, "left").liquid_ml - left_ml << " and " << item(*l, "right").liquid_ml - right_ml << " mL the fuller");
+	CHECK(item(*l, "left").liquid_ml + item(*l, "right").liquid_ml == doctest::Approx(left_ml + right_ml + in_tube).epsilon(1e-3));
+	CHECK(l->view().conserved);
+	ok(*l, R"({"do":"wait","seconds":2})");
+	// its name is free again; saved and loaded with a tubing taken off and one laid
+	ok(*l, siphon_command(*l, "siphon", "left", "right", 6.8));
+	std::string why;
+	auto again = Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	again->set_checking(true);
+	CHECK(again->digest() == l->digest());
+	CHECK(again->view().tubings.size() == 1);
+	ok(*l, R"({"do":"wait","seconds":3})");
+	ok(*again, R"({"do":"wait","seconds":3})");
+	CHECK(again->digest() == l->digest());
+	CHECK_FALSE(l->failed());
+}
+
+// ctest: threads 4
+TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the placed layer, each vessel's tube of that vessel's complex and the stretch between by itself; crossed by another, a bridge from each rim through every layer to its own, the rest there; what lies in it drawn; the pass's rays the truth's (O9) (Stage 97)") {
+	using namespace lab::optics_layout;
+	std::string why;
+	auto ui = Ui::open(bench_of(beaker_at("high", 4, 6, 150) + ", " + beaker_at("low", 10, 8, 60) +
+								R"(, {"id": "s", "at": [16, 4], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "gas_syringe", "wall_g": 60, "plunger_ml": 5})"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	Lab &l = ui->lab();
+	ok(l, siphon_command(l, "siphon", "high", "low"));
+	ui->frame(1.0 / 60.0);
+	const auto lie = [](const OpticsScene &scene, int b, int k) { return scene.shapes_exact[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + static_cast<size_t>(k)]; };
+	const auto layer = [](const OpticsScene &scene, int b) { return static_cast<int>(scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1]); };
+	const auto first_of = [&](const OpticsScene &scene, int b) { return lie(scene, b, WITHIN_LIE) > 0.5 ? static_cast<int>(lie(scene, b, WITHIN_LIE) - 1.0 + 0.5) % 1024 : b; };
+	const auto rect_of = [](const OpticsScene &scene, int b) { return &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4]; };
+	const auto held_over = [&](const OpticsScene &scene, int b, int step) {
+		const float *rect = rect_of(scene, b);
+		return check_O9(scene, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) - 30, static_cast<int>(rect[0] + rect[2]) + 3, static_cast<int>(rect[1] + rect[3]) + 3, step);
+	};
+	const glass::Vessel &g = beaker();
+	{
+		const OpticsScene &scene = ui->optics();
+		const int high = optics_body(scene, "high"), low = optics_body(scene, "low");
+		REQUIRE(high >= 0);
+		REQUIRE(low >= 0);
+		REQUIRE(laid(l, "siphon").layer == 0);
+		REQUIRE(scene.sections.size() == 3);
+		const OpticsSection *first = nullptr, *rest = nullptr, *last = nullptr;
+		for (const OpticsSection &section : scene.sections) {
+			(section.from == 0.0 ? first : section.to == doctest::Approx(section.path.length()) ? last : rest) = &section;
+		}
+		REQUIRE(first != nullptr);
+		REQUIRE(rest != nullptr);
+		REQUIRE(last != nullptr);
+		CHECK(first->to == doctest::Approx((laid(l, "siphon").a.rim_cm + 1.0) * 0.01)); // (cut a centimetre over the rim)
+		MESSAGE("bodies: high " << high << " (first " << first_of(scene, high) << "), low " << low << " (first " << first_of(scene, low) << "); sections " << first->body << " within " << lie(scene, first->body, WITHIN_LIE) << ", " << rest->body << " within "
+									<< lie(scene, rest->body, WITHIN_LIE) << ", " << last->body << " within " << lie(scene, last->body, WITHIN_LIE) << "; low's within " << lie(scene, low, WITHIN_LIE) << ", high's " << lie(scene, high, WITHIN_LIE));
+		CHECK(first_of(scene, first->body) == first_of(scene, high));
+		CHECK(lie(scene, first->body, WITHIN_LIE) > 1024.0);
+		CHECK(first_of(scene, last->body) == first_of(scene, low));
+		CHECK(first_of(scene, rest->body) == rest->body); // by itself
+		for (const OpticsSection &section : scene.sections) {
+			CHECK(layer(scene, section.body) == 0);
+			CHECK(section.bore == doctest::Approx(0.004));
+			CHECK(section.wall == doctest::Approx(0.001));
+			REQUIRE(!section.slugs.empty());
+			CHECK_FALSE(section.slugs.back().second); // the room's air (and, a step on, the first of the water in a leg)
+		}
+		// where it is drawn: on the beaker's axis, from a centimetre over its inside floor to its rim, at its scale
+		const float *tube = rect_of(scene, first->body), *glass = rect_of(scene, high);
+		const double px_cm = glass[3] / g.height;
+		CHECK(tube[0] + 0.5 * tube[2] == doctest::Approx(glass[0] + 0.5 * glass[2]).epsilon(0.002));
+		CHECK(tube[2] == doctest::Approx(0.6 * px_cm).epsilon(0.02)); // 6 mm of glass across
+		// (its rectangle its box: a tube's outside radius past each end)
+		CHECK(tube[1] + tube[3] == doctest::Approx(glass[1] + glass[3] - (g.floor + 1.0 - 0.3) * px_cm).epsilon(0.002));
+		CHECK(tube[1] == doctest::Approx(glass[1] - (1.0 + 0.3) * px_cm).epsilon(0.002));
+		for (const int b : { high, low, rest->body }) {
+			const std::string held = held_over(scene, b, 5);
+			CHECK_MESSAGE(held == "", held);
+		}
+	}
+	// another laid across its leg over the higher beaker's rim: each a layer of its own, the siphon with its bridges
+	const Point a = stands(l, "high");
+	const double over = a.z + g.height + 1.7;
+	ok(l, R"({"do":"tubing","id":"bar","path":[[)" + std::to_string(a.x - 8.0) + ", " + std::to_string(over) + "], [" + std::to_string(a.x + 8.0) + ", " + std::to_string(over) + "]]}");
+	ui->frame(1.0 / 60.0);
+	{
+		const OpticsScene &scene = ui->optics();
+		const int high = optics_body(scene, "high"), low = optics_body(scene, "low");
+		CHECK(laid(l, "siphon").layer == 2);
+		CHECK(laid(l, "bar").layer == 3);
+		// the siphon: its two tubes, its rest, each bridge in layers 0, 1 and 2; the bar, one stretch
+		REQUIRE(scene.sections.size() == 10);
+		int bridges = 0, rests = 0, tubes = 0;
+		const OpticsSection *rest = nullptr;
+		for (const OpticsSection &section : scene.sections) {
+			const bool bridge = lie(scene, section.body, 20) >= 1.0;
+			bridges += bridge ? 1 : 0;
+			if (!bridge && layer(scene, section.body) >= 2) {
+				++rests;
+				CHECK(first_of(scene, section.body) != first_of(scene, high));
+				rest = layer(scene, section.body) == 2 ? &section : rest;
+			} else if (!bridge) {
+				++tubes;
+				CHECK(layer(scene, section.body) == 0);
+				CHECK(first_of(scene, section.body) == first_of(scene, section.from == 0.0 ? high : low));
+			}
+		}
+		CHECK(bridges == 6);
+		CHECK(rests == 2);
+		CHECK(tubes == 2);
+		CHECK(scene.groups);
+		REQUIRE(rest != nullptr);
+		for (const int b : { high, low, rest->body }) {
+			const std::string held = held_over(scene, b, 5);
+			CHECK_MESSAGE(held == "", held);
+		}
+	}
+	// started by suction: water all along it, in every section's slugs
+	ok(l, R"({"do":"untube","tubing":"bar"})");
+	ok(l, R"({"do":"attach","item":"s","to":"low"})");
+	ok(l, R"({"do":"plunger","item":"s","ml":60})");
+	ok(l, R"({"do":"wait","seconds":12})");
+	ui->frame(1.0 / 60.0);
+	{
+		const OpticsScene &scene = ui->optics();
+		REQUIRE(laid(l, "siphon").liquid_ml > 5.0);
+		REQUIRE(!scene.sections.empty());
+		bool wet = false;
+		for (const std::pair<double, bool> &slug : scene.sections[0].slugs) {
+			wet = wet || slug.second;
+		}
+		CHECK(wet);
+		for (const int b : { optics_body(scene, "high"), optics_body(scene, "low") }) {
+			const std::string held = held_over(scene, b, 5);
+			CHECK_MESSAGE(held == "", held);
+		}
+	}
+}
+
+TEST_CASE("tubing ui: laid by clicks at a person's pace: its button, a click in one beaker and one in another (up over both brims, across and down), the last point again; taken back a point at a time and given up by the keys; a click on a laid one and on its \"take off\" takes it off (Stage 97)") {
+	std::string why;
+	auto ui = Ui::open(bench_of(beaker_at("high", 4, 6, 150) + ", " + beaker_at("low", 10, 8, 60)), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	Lab &l = ui->lab();
+	float at_x = 600.0f, at_y = 300.0f;
+	// the pointer brought to a place over a third of a second, pressed and let go
+	const auto click = [&](const std::string &what) {
+		float x = 0, y = 0;
+		REQUIRE_MESSAGE(ui->locate(what, x, y), what);
+		for (int k = 1; k <= 20; ++k) {
+			ui->pointer(at_x + (x - at_x) * static_cast<float>(k) / 20.0f, at_y + (y - at_y) * static_cast<float>(k) / 20.0f, false);
+			ui->frame(1.0 / 60.0);
+		}
+		at_x = x;
+		at_y = y;
+		ui->pointer(x, y, true);
+		for (int k = 0; k < 4; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+		ui->pointer(x, y, false);
+		for (int k = 0; k < 4; ++k) {
+			ui->frame(1.0 / 60.0);
+		}
+	};
+	const auto point = [](double x, double z) { return "tubing-point:" + std::to_string(x) + "," + std::to_string(z); };
+	const glass::Vessel &g = beaker();
+	const Point a = stands(l, "high"), b = stands(l, "low");
+	// given up: a point laid, then Escape
+	click("tubing:new");
+	click(point(a.x, a.z + g.floor + 1.0));
+	ui->key(Ui::KeyEscape);
+	ui->frame(1.0 / 60.0);
+	CHECK(l.view().tubings.empty());
+	// laid: in the higher beaker a centimetre over its floor, in the lower one, and that point again
+	click("tubing:new");
+	click(point(a.x, a.z + g.floor + 1.0));
+	click(point(b.x + 10.0, b.z + 20.4)); // (a point by mistake: taken back)
+	ui->key(Ui::KeyBackspace);
+	ui->key(Ui::KeyBackspace);
+	click(point(b.x, b.z + g.floor + 1.0));
+	CHECK(l.view().tubings.empty()); // not until its end is clicked again
+	click(point(b.x, b.z + g.floor + 1.0));
+	const LabView v = l.view();
+	REQUIRE(v.tubings.size() == 1);
+	const TubingView &t = v.tubings[0];
+	CHECK(t.id == "tubing");
+	CHECK(t.a.item == index_of(v, "high"));
+	CHECK(t.b.item == index_of(v, "low"));
+	CHECK(t.a.port_cm == doctest::Approx(1.0).epsilon(0.1)); // (a click is to the pixel: a twelfth of a centimetre)
+	REQUIRE(t.path.size() == 4);
+	CHECK(t.path[1][0] == doctest::Approx(a.x)); // straight up out of the higher beaker
+	CHECK(t.path[1][1] == t.path[2][1]); // across, level
+	CHECK(t.path[1][1] >= a.z + g.height + 3.4); // a square at least over the higher brim
+	CHECK(std::fmod(t.path[1][1] + 1e-9, 0.5 * glass::square_cm()) < 1e-6); // on the lattice of half squares
+	CHECK(t.path[2][0] == doctest::Approx(b.x)); // and down into the lower one
+	// a click on it, and on its button: taken off
+	click("tubing:tubing");
+	float x = 0, y = 0;
+	REQUIRE(ui->locate("tubing:tubing:off", x, y));
+	click("tubing:tubing:off");
+	CHECK(l.view().tubings.empty());
+	CHECK_FALSE(ui->locate("tubing:tubing:off", x, y));
+	CHECK(l.view().conserved);
+}

@@ -2,6 +2,7 @@
 
 #include "lab/signals.hpp"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -244,6 +245,31 @@ struct NoteLogger {
 	bool operator==(const NoteLogger &) const = default;
 };
 
+// (Stage 97, GAME_SPEC §13, Glass tubing) A tubing laid on the bench: its path's points (cm in the bench's plane: x
+// from its left edge, z up from its lowest row's foot), its glass, each end (the vessel it is in, an index into the
+// items, and its height over that vessel's floor; -1: open to the room; `rim_cm`: how far along the path from that
+// end it leaves the vessel's mouth), its layer of the picture (0: the placed layer; 2 to 5: a tubing layer), and
+// what lies in it: its slugs in order from its first end.
+struct TubingView {
+	struct End {
+		int item = -1;
+		double port_cm = 0.0, rim_cm = 0.0;
+	};
+	struct Slug {
+		double to_cm = 0.0; // where it ends along the path
+		bool liquid = false; // a liquid fills most of it
+		double ml = 0.0, celsius = 0.0, kpa = 0.0;
+		LayerView holds; // as a vessel's layer: its liquid, its solids, what it holds (no gas)
+	};
+	std::string id;
+	std::vector<std::array<double, 2>> path;
+	double bore_mm = 0.0, wall_mm = 0.0, bend_mm = 0.0, length_cm = 0.0;
+	End a, b;
+	int layer = 0;
+	double liquid_ml = 0.0;
+	std::vector<Slug> slugs;
+};
+
 struct LabView {
 	int64_t step = 0;
 	int64_t ticks = 0; // (Stage 115) the clock
@@ -264,6 +290,7 @@ struct LabView {
 	// world, as it is when taken out (place "supplies"), in the bench's order; and how many copies each has had
 	std::vector<ItemView> supplies;
 	std::vector<int> copies;
+	std::vector<TubingView> tubings; // (Stage 97) the glass tubing laid, in the order laid
 	// the trash's elements, oldest first, as indices into `items`: the last is the newest, what `restore` brings
 	// back; a circuit is one element, with what it holds
 	std::vector<int> trash;

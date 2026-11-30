@@ -2784,16 +2784,23 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   With a layer of its own it has, from each vessel it ends in, **a bridge**: from the vessel's rim, `bridge_mm`
   along the tube for each layer crossed, coming toward the eye as it goes on along its path (through a bend where
   the run is short). The core's tube keeps the plane's path: a bridge's slant adds to the picture's length, not to
-  the tube's (§20).
+  the tube's (§20). A vessel's tube is cut a centimetre over the rim (what goes on from there is clear of the
+  vessel's own rectangle on the screen), and it is of its vessel's complex alone: the stretch that goes on from its
+  cut is no member for touching it there (two vessels joined in the placed layer would be one complex of five, and
+  a complex traces four). A vessel stands where the screen draws it: with a burner under it, on a balance's pan
+  or in a spectrophotometer's well, that much higher.
 - **Read** (`LabView::tubings`, the report): each tubing's path, its ends (the vessel, the height, or the room),
   its layer, and its slugs in order from its first end: where each ends along the path, whether it is a liquid,
   its volume, temperature and pressure, and its contents as a vessel's layer's (the picture's colour).
-- **On the screen**: "glass tubing" among a bench's supplies (a bench lists it; a bench's `setup` may lay one).
-  Clicked, it is in the hand: each click on the bench lays a point, on the lattice of half squares (in a vessel, at
+- **On the screen**: a button in the parts' drawer, "glass tubing" (a bench's `setup` may lay one by command).
+  Clicked, the next clicks on the bench are its points, on the lattice of half squares (in a vessel's hollow, at
   the height clicked); a point not level with or over the last is reached by two runs at a right angle, upward
-  first out of a vessel, across first otherwise; a second click on the last point, or `Enter`, ends it; `Escape`
-  or the other button gives it up. Clicks alone: no new kind of drag. A laid tubing is selected by a click on it
-  and taken off by the readout's button. `tubing:<id>`, `tubing-point:<x>,<z>` (`Ui::locate`).
+  first out of a vessel, across first otherwise, and from one vessel straight into another up over both brims by a
+  square, across and down. A second click on the last point, `Enter`, or a click off the bench lays it;
+  `Backspace` takes back its last point; `Escape` or the other button gives it up. What is laid so far is drawn
+  flat over the room, with the run to the pointer. Clicks alone: no new kind of drag. A laid tubing is chosen by a
+  click on it (where no item is under the pointer) and taken off by the button that then stands beside it.
+  `tubing:new`, `tubing:<id>`, `tubing:<id>:off`, `tubing-point:<x>,<z>` (`Ui::locate`).
 - **Not yet**: a tubing's end on a syringe's nozzle or a vessel's side arm (no glassware has one); a tubing in a
   vessel that stands in another; the wall's own heat (a slug takes heat along the tube and from what crosses);
   moving a laid tubing (taken off and laid again).

@@ -38,14 +38,25 @@ what is left.
 | Phase | What | State |
 |---|---|---|
 | 97.1 | The spec (§13, Glass tubing); the core's `part_tube`, `retire_tube`, `adopt_tube` (a tube parted from a frozen vessel, taken off, made again from a save) | Done |
-| 97.2 | `lab/tubing.hpp`: an end's vessel, a path crossing itself, the layers, the picture's path with its bridges | |
-| 97.3 | The lab: `tubing`, `untube {tubing}`; ends that follow the bench; the view and the report; save, load, digest; a siphon by commands | |
-| 97.4 | The scene: sections, layers and bridges from the lab's tubings (`Ui::compose`); the picture against the truth | |
-| 97.5 | The screen: "glass tubing" among the supplies, laid by clicks, taken off; `Ui::locate`; a person-paced play | |
+| 97.2 | `lab/tubing.hpp`: an end's vessel, a path crossing itself, the layers, the picture's path with its bridges | Done |
+| 97.3 | The lab: `tubing`, `untube {tubing}`; ends that follow the bench; the view and the report; save, load, digest; a siphon by commands (`test_tubing.cpp`: started empty it stands; started by suction on the lower beaker it runs at 4 mL/s to the higher one's heel, 31.50 mL of 31.50; two on a level come level to the microlitre; saved and loaded as it runs, digest for digest) | Done |
+| 97.4 | The scene: sections, layers and bridges from the lab's tubings (`Ui::compose`), at the glassware's scale (`OpticsRoom::px_per_cm`); the pass's rays the truth's over each beaker and the stretch between, in the placed layer, with bridges, and with water in it (O9, `test_tubing.cpp`) | Done |
+| 97.5 | The screen: "glass tubing" in the parts' drawer, laid by clicks, taken back, given up, taken off; `Ui::locate`; a person-paced test | Done |
 | 97.6 | The `siphon` experiment, its tutorial; the pass's cost on its bench | |
 | 97.7 | §20's rows, CHANGELOG, `docs/ARCHITECTURE.md`, `make gates`, the user's eye and sign-off | |
 
 ## Found
+
+- **A siphon in the placed layer was one complex of five bodies** (the two beakers, each one's tube, the stretch
+  between), and a complex traces four (Stage 114): the lower beaker's tube was left out of it and drawn as if it
+  stood alone. Neighbouring sections of one tube always touch at their cut, and touching made them one complex. Now
+  a vessel's tube joins its vessel's complex alone, and is cut a centimetre over the rim, so that the stretch that
+  goes on is clear of the vessel's rectangle: two complexes of two and the stretch by itself. Across the cut the
+  tube goes on as it is (a flat face seen edge on); Stage 96's scenes are as they were (their bridges lie over
+  their beakers' rectangles).
+- **A tube's path was drawn at the wall's scale** (`wall_px / 20`: 14.2 px a centimetre), the bench's glassware at
+  its own (11.75, since Stage 71): the room now says the scale a tube is drawn at (`OpticsRoom::px_per_cm`; none:
+  the wall's, as the tubes' scene has it).
 
 ## Open
 
@@ -54,3 +65,9 @@ what is left.
 - The wall's own heat: a slug takes heat along the tube and from what crosses, none through its glass.
 - A tubing in a vessel that stands in another vessel is in the outer one.
 - A laid tubing is not moved: taken off and laid again.
+- The button is in the parts' drawer, not among a bench's supplies (a supply is an item with a picture captured
+  ahead; a tubing is laid, not carried).
+- Under a strict tutorial a laid tubing is not chosen by a click (its step asks for its gestures by name).
+- Two tubings with bridges into one vessel are a complex of five (the vessel, two tubes, two bridges' feet): the
+  fifth is drawn alone. Tall glassware drawn smaller than it is (a burette) has its hollow where the lab says, not
+  where it is drawn.
