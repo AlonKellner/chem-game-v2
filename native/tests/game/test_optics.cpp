@@ -776,3 +776,46 @@ TEST_CASE("optics: a bench of two hundred bodies: each pixel finds its own throu
 	lab::optics_compose(edge, ROOM, { lab::OpticsBody{ &items[3], 1900.0f, 1050.0f, 36.0f, 45.0f } });
 	CHECK(lab::optics_cover(edge, 1910, 1070) > 0.0);
 }
+
+TEST_CASE("optics: a hot solid glows red before blue, a cold one not at all; a balloon's condensed pool lies at the depth its volume fills (Stage 123)") {
+	// (what only the demo's long play ran before, so the sanitizers' cover need not run it: tools/impact.py)
+	const auto glow = [](double celsius) {
+		ItemView v = vessel();
+		v.celsius = celsius;
+		v.solid_ml = 1.0;
+		v.contents = { substance("copper_oxide", 's', 0.05, 4.0) };
+		const OpticsScene scene = scene_of(v);
+		std::array<double, 3> rgb{};
+		for (int c = 0; c < 3; ++c) {
+			rgb[static_cast<size_t>(c)] = scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + lab::optics_layout::GLOW) * 4 + static_cast<size_t>(c)];
+		}
+		return rgb;
+	};
+	const std::array<double, 3> cold = glow(20.0), hot = glow(900.0), hotter = glow(1100.0);
+	CHECK(cold[0] == 0.0);
+	CHECK(cold[2] == 0.0);
+	CHECK(hot[0] > 0.0);
+	CHECK(hot[0] > hot[1]); // (Planck's law at 1,173 K: red first)
+	CHECK(hot[1] >= hot[2]);
+	CHECK(hotter[0] > hot[0]);
+	// a balloon of 500 mL holding 2 or 8 mL of water at its bottom: the pool's surface (FORM z, a pixel row) over the
+	// bottom by the depth of a ball's cap of that volume, the more the higher
+	const auto surface = [](double ml) {
+		ItemView b;
+		b.id = "balloon";
+		b.kind = "balloon";
+		b.celsius = 20.0;
+		b.gas_ml = 500.0;
+		b.condensed_ml = b.liquid_ml = ml;
+		b.contents = { substance("water", 'l', ml / 18.0, ml), substance("nitrogen", 'g', 0.02, 0.56) };
+		const OpticsScene scene = scene_of(b, 90.0f, 90.0f);
+		const double cm_per_px = scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + lab::optics_layout::FORM) * 4 + 1];
+		return std::pair{ scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + lab::optics_layout::FORM) * 4 + 2], cm_per_px };
+	};
+	const auto [low, cm_per_px] = surface(2.0);
+	const auto [high, unused] = surface(8.0);
+	const double r = std::cbrt(3.0 * 502.0 / (4.0 * 3.14159265358979323846)), depth = (Y + 90.0 - low) * cm_per_px;
+	CHECK(3.14159265358979323846 * depth * depth * (3.0 * r - depth) / 3.0 == doctest::Approx(2.0).epsilon(0.01));
+	CHECK(high < low);
+	CHECK(low < Y + 90.0);
+}
