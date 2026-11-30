@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.115.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.116.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -53,11 +53,17 @@ solution, then recover pure water and grow copper sulfate crystals.
   ticks of 1/60 µs (range about 4,900 years), each step adding its own length. The step is 1/60 s (a million ticks)
   at 1× and faster; a slower clock takes the speed's share of it, a tick at a millionth of real time. What is timed
   (a wait, a timer, a logger, a notice part's hold, a controller's integral and PWM) is timed by the clock; every
-  process reads its step's own length. (Stages 116 and 117 to come: every process at any length, and a step's
-  length chosen by what is happening, so a fast clock is bound by what happens, not by its speed.)
+  process reads its step's own length. (Stage 116: every process consistent at any length, held by `chem_tool
+  converge` and the gate's `converge` cases within an instrument's resolution, or the model's own spread at short
+  steps; Stage 117 to come: a step's length chosen by what is happening, so a fast clock is bound by what happens,
+  not by its speed.)
 - **Derived quantities** are float64, in SI units (K, Pa, m³, kg, mol, J).
 - **Rates** are computed in float64, then converted to whole quanta. The fractional remainder of
-  each process is carried in that process's accumulator, which is part of the saved state.
+  each process is carried in that process's accumulator, which is part of the saved state. (Stage 116) Every flow's:
+  what is under a quantum of a gas exchanged at a mouth, of a solute across a layer, is carried by its process, edge
+  and species (`Simulation::carry_over`), dropped in a step that does not carry the flow; an expulsion rounded up (a
+  rigid cell is never left over-full) credits what it took past its share to the next step's. A flow of a few quanta
+  a step runs at its rate however short the step.
 - **No fused multiply-add, no fast-math** on any target (`native/cmake/fp.cmake`; test
   `toolchain: a*b+c is two roundings`).
 - **No C-library transcendentals in the core** (`exp`, `log`, `pow` differ between libraries in the
@@ -266,14 +272,22 @@ reactions to the step, gas activities, affinity and the affinity factor.
 **Full design**
 
 - **Conduction** along a thermal edge: `Q̇ = UA (T_a − T_b)`, where `UA` is the edge's conductance
-  in W/K (wall material, thickness, wetted area). Integrated by exact two-body relaxation: over
-  one step `h`, `Q = C_eff (T_a − T_b)(1 − e^(−UA·h/C_eff))` with `C_eff = C_a C_b / (C_a + C_b)`
-  (against a reservoir, `C_eff` is the cell's capacity; between two reservoirs, `Q = UA ΔT h`).
+  in W/K (wall material, thickness, wetted area). (Stage 116, `docs/TDD_116_ANY_STEP.md`) **Each network of cells
+  joined by conducting edges is solved at once over the step**, `C dT/dt = −K T + r`, its capacities and
+  conductances as the step begins and a reservoir's temperature fixed (Stage 2's edge-by-edge relaxation let the last
+  edge win over a long step: a flask between a flame and the room came out 250 K colder at steps of 10 s). A network
+  of one or two cells in closed form, exactly; of up to 64 by backward Euler over the step and over its two halves,
+  extrapolated (Richardson's: second order), each solve direct by an elimination kept in the network's own terms
+  (Grassmann, Taksar and Heyman's: every pivot a sum of positive terms, nothing lost however stiff); a larger network,
+  or one whose solution would take a cell past the network's extremes as the step began or make less entropy than
+  nothing, edge by edge by exact two-body relaxation in turn, `Q = C_eff (T_a − T_b)(1 − e^(−UA·h/C_eff))` with
+  `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
+  An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
+  a reservoir where it meets one, else to its largest cell) what the cells' own changes, `C ΔT`, and the other edges
+  leave it (a 1e9 W/K edge at a speck: no difference of large terms).
 - **Quantisation.** `Q` becomes whole quanta through the edge's carried remainder. The remainder
-  is dropped when the temperature difference changes sign. A transfer never exceeds the whole
-  quanta of `C_eff (T_a − T_b)`, the heat that would equalise the pair, so heat never passes the
-  common temperature; below one quantum of that nothing moves and nothing is carried, so a world
-  at rest is static.
+  is dropped when its heat changes sign. Below one quantum along an edge whose ends what is under a quantum would
+  equalise, nothing moves and nothing is carried, so a world at rest is static.
 - **Convection** to a fluid reservoir: a conductance that depends on the temperature difference
   (natural convection, Rayleigh-number correlation) or on forced flow.
 - **Radiation**: `Q̇ = ε σ A (T_a⁴ − T_b⁴)` between a surface and its surroundings.
@@ -768,7 +782,9 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
 - **Grown as it needs.** A vessel starts as one cell. A column with no spare layer, where a steep step wants one,
   grows by four empty layers under its bottom at the next step's start (from the state alone: a saved lab grows as
   an unsaved one); one a gentle pour needs grows the same way. Emptied layers stay as spares (a world's cell ids are
-  never reused). The only bound is physical: no layer is split below half a millimetre.
+  never reused). The bounds: no layer is split below half a millimetre, and (Stage 116) a column (a side) grows to
+  32 layers at most, its resolution at any step (a split vessel's sides, a layer split a step faster than alike ones
+  merged, grew without end at steps of a tenth of a second); past it a steep step waits for a layer to come free.
 - **Each step** (the column's process, after the drains and before settling):
   - gas in a layer rises to the layer over it, carrying its enthalpy;
   - the layers in use stay together under the top: one with no liquid over it rises into that place;
@@ -4084,7 +4100,9 @@ Each invariant is a named pure check over a step trace (`chem/invariants.hpp`: `
   refusals).
 - **UX6. Heat goes downhill.** Nothing warms above the hottest thing it touches without a reaction
   releasing heat. **Tested as:** `T1`, and the extremes of temperature on every step of
-  `sweeps: heat flows downhill and entropy grows on every step of every random thermal world`.
+  `sweeps: heat flows downhill and entropy grows on every step of every random thermal world` (Stage 116, the user's
+  approval: within what the energy integers resolve of a cell, a quantum an edge over its heat capacity: conduction is
+  a network, and a speck of a billionth of a mole moves 4e-5 K a quantum).
 
 ### Tier 2: systemic
 
@@ -4112,7 +4130,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C8 | A transform's change is balanced in every element and in charge | exact | 1 |
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
-| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) | sign-exact | 2–4, 28 |
+| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before) ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by) | tolerance | 5, 19 |

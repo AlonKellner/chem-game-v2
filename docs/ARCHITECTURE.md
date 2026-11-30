@@ -69,6 +69,8 @@ paragraph: a line break inside one reads as a space.
   `sideways`: one level, a lock exchange at Rotunno et al.'s rate, stirring, diffusion and conduction across;
   the lab's `chains_of`, a view's `split` and `layers_right`, a bench's `sides`;
   each side's bands in the optics (`side_rows`).
+  Stage 116 (GAME_SPEC §3, §5): heat conduction as a network solved over the step (`conduct_heat`: closed form to two cells, backward Euler over the step and its halves extrapolated to 64, by elimination in the network's own terms; edge by edge past that, or where a solution would pass its extremes or make less entropy), a strong edge's heat from its cells' balances, `LedgerEntry::conducted` and T1's maximum principle;
+  what is under a quantum of a flow carried (`Simulation::carry_over`, `carried`, keyed by `carry_key`: process, edge, species; an expulsion's rounding credited); a column to `MOST_LAYERS` (32).
   `invariants.hpp`: the invariant kernel (`check_C1`…`check_C8`, `check_T1`…`check_T3`, `check_S1`, `check_V1`…`check_V3`, `check_P1`, `check_X1`, `check_X2`, `check_E1`, `check_N1` (Stage 63: electroneutrality), `check_Q1` (Stage 65: a conductivity within Kohlrausch's limit), `check_W1` (Stage 79: a piston's work its hand's alone), `check_F1` (Stage 89: a crossing down the pressures it was solved at, within its conduit's law, carrying its enthalpy), `check_Z1` (Stage 94: gravity's work the weight's fall), `check_V4` (Stage 95: a tube's slugs fill it), `check_L2` (Stage 112: a split vessel's two sides), `check_all`, `Totals`).
   No engine, no C-library transcendentals (ctest `core_no_libm`).
 
@@ -203,6 +205,8 @@ paragraph: a line break inside one reads as a space.
   A pixel is the light of all its rays (§12.3): it traces its beam (its corners and its middle at four wavelengths) through the bodies' surfaces, reads the wall's table exactly over the beam's footprint, and adds the mean of a few traced rays' corrections.
   On the GPU a pass costs what its shader could do, done or not, so the host compiles the source four times: the pass over the whole screen without the tracing (`OPTICS_SCREEN_PASS`), over the rectangles of the bodies that bend a pass for the corners pixels share (`OPTICS_CORNER_PASS`) and one for the pixels' beams (`OPTICS_BEAM_PASS`), and (Stage 42) a view's change (`OPTICS_RESAMPLE_PASS`: while the view moves the pixels carried from the settled ones, at rest each pixel's state carried once;
   the reference's `OpticsFrames::resample`, `O20`).
+
+- (Stage 116) `converge.hpp`: a session at steps of a length (`converge_play`: every wait to its seconds exactly), what instruments read of each vessel after each command (`converge_readings`), two runs compared in the resolutions (`converge_compare`); `chem_tool converge` and the gate's `converge` cases.
 
 ## `native/capi/`
 

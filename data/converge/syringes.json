@@ -1,0 +1,29 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: the syringes as set up, their plungers moved",
+	"bench": "../benches/syringes.json",
+	"script": [
+		{
+			"do": "plunger",
+			"item": "water_a",
+			"ml": 20
+		},
+		{
+			"do": "wait",
+			"seconds": 10
+		},
+		{
+			"do": "plunger",
+			"item": "air_a",
+			"ml": 30
+		},
+		{
+			"do": "wait",
+			"seconds": 30
+		},
+		{
+			"do": "wait",
+			"seconds": 120
+		}
+	]
+}

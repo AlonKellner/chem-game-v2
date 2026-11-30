@@ -20,6 +20,7 @@
 #include "chem/thermo.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <cstdio>
 #include <cmath>
 #include <vector>
@@ -31,6 +32,9 @@ namespace {
 // how much two layers differ, in units of what is worth a layer of its own: a kelvin, or a thousandth of the
 // solution's mass in what is dissolved, summed over its species (GAME_SPEC §6: design values)
 constexpr double SPLIT_ABOVE = 1.0, MERGE_BELOW = 0.1;
+// (Stage 116) the most layers a column (a side) grows to: its resolution, whatever the step (at steps of a tenth of a
+// second a split vessel's sides, splitting a layer a step faster than alike ones merged, grew without end)
+constexpr size_t MOST_LAYERS = 32;
 constexpr double KELVIN_UNIT = 1.0, FRACTION_UNIT = 1e-3;
 constexpr double OVERTURN_BELOW = 1e-9; // the lower lighter by more than this share overturns
 constexpr double TRACE_SHARE = 1e-3; // (Stage 63) an ion carrying less of a layer's conductance than this is a trace
@@ -279,6 +283,9 @@ void Simulation::grow_columns() {
 		if (n > 1 && empty(world_.snapshot_cell(col.cells[n - 1]))) {
 			continue; // a spare one there
 		}
+		if (n >= MOST_LAYERS) {
+			continue; // (Stage 116) as finely as a column is resolved: a steep step waits for a layer to come free
+		}
 		if (col.share < 1.0) {
 			grow.push_back(col.cells[n - 1]); // (Stage 112: a side always keeps one, for what runs under it)
 			link.push_back(col.top);
@@ -394,7 +401,7 @@ namespace {
 // divider's, m at D) in series. Each species then as at a path of its own.
 void diffusion_moves(const SpeciesTable &table, const CellState &upper, const CellState &lower, double vu, double vl, double dz, double across, double t, double dt,
 		std::vector<double> &flux, std::vector<char> &scaled, std::vector<double> &d_of, std::vector<SpeciesAmount> &down_moves, std::vector<SpeciesAmount> &up_moves,
-		double age = -1.0, double slab = 0.0) {
+		double age = -1.0, double slab = 0.0, const std::function<int64_t(size_t, double)> &whole = {}) {
 	constexpr double ROOT_PI = 1.7724538509055160273; // sqrt(pi)
 	const double grown = age >= 0.0 ? std::sqrt(age + dt) - std::sqrt(age) : 0.0;
 	// a species' diffusion as at the layers' middles' distance: over its own path, the profile's (or dz) and the slab's
@@ -467,9 +474,11 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 	up_moves.clear();
 	for (size_t s = 0; s < species_n; ++s) {
 		const double mol = scaled[s] ? flux[s] * ions_scale : flux[s];
-		const auto q = static_cast<int64_t>(std::fabs(mol) / MOL_PER_QUANTUM);
+		// (Stage 116) what is under a quantum carried, where the caller carries it: a solute a few quanta a step
+		const int64_t signed_q = whole ? whole(s, mol / MOL_PER_QUANTUM) : static_cast<int64_t>(mol / MOL_PER_QUANTUM);
+		const int64_t q = signed_q < 0 ? -signed_q : signed_q;
 		if (q > 0) {
-			(mol > 0.0 ? down_moves : up_moves).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+			(signed_q > 0 ? down_moves : up_moves).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 		}
 	}
 	// each direction made neutral by a carrier that moves both ways: the charged species of the sign each lacks that
@@ -881,7 +890,9 @@ void Simulation::stratify(const Column &col) {
 			continue;
 		}
 		std::vector<SpeciesAmount> down_moves, up_moves;
-		diffusion_moves(table, state(i), state(i + 1), vu, vl, dz, across, t, dt, flux, scaled, d_of, down_moves, up_moves);
+		const int32_t interface = col.up[i].index;
+		diffusion_moves(table, state(i), state(i + 1), vu, vl, dz, across, t, dt, flux, scaled, d_of, down_moves, up_moves, -1.0, 0.0,
+				[this, interface](size_t s, double quanta) { return carry_over(carry_key(Process::Column, interface, static_cast<int32_t>(s)), quanta); });
 		if (!down_moves.empty()) {
 			const Energy energy = carried_from(i, down_moves, kelvin(i));
 			const double m3 = moved_m3;
@@ -1888,7 +1899,8 @@ void Simulation::sideways() {
 				const EdgeId e = edge_of(i, j);
 				const double age = world_.edges()[static_cast<size_t>(e.index)].age;
 				diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt, flux,
-						scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation);
+						scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation,
+						[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); });
 				across(0, i, j, to_right);
 				across(1, j, i, to_left);
 				faced.push_back(e);

@@ -9,6 +9,7 @@
 
 int run_study(const char *name); // study.cpp
 int run_session(int argc, char **argv, bool bench); // run.cpp
+int converge(int argc, char **argv); // converge.cpp (Stage 116)
 int run_capture(int argc, char **argv); // capture.cpp (Stage 61)
 
 namespace {
@@ -25,6 +26,7 @@ int usage() {
 						 "  capture --only ID OUT BENCH one supply's picture alone, into OUT (Stage 93)\n"
 						 "  study cooling         a flask cooling in a room, against Newton's law\n"
 						 "  study decomposition   malachite in a flask over a flame\n"
+						 "  converge SESSION [STEP_S...]  the session at steps of each length, against the first: what instruments read\n"
 						 "  study balloon         the same flask with a balloon on its mouth\n"
 						 "  study distillation    water boiled through a condenser into a beaker\n"
 						 "  study dissolution     copper oxide under sulfuric acid: still, stirred, warmed\n"
@@ -55,6 +57,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "run") == 0 || std::strcmp(argv[1], "bench") == 0) {
 		return run_session(argc - 2, argv + 2, std::strcmp(argv[1], "bench") == 0);
+	}
+	if (std::strcmp(argv[1], "converge") == 0) {
+		return converge(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "capture") == 0) {
 		return run_capture(argc - 2, argv + 2);

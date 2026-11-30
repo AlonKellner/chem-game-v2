@@ -8436,6 +8436,13 @@ std::string Lab::digest() const {
 			hash.update_double(v);
 		}
 	}
+	if (!m.sim->carried().empty()) { // (Stage 116) what is under a quantum of each flow: a lab carrying none digests as before
+		hash.update_u64(0x6361727279000000u | m.sim->carried().size());
+		for (const auto &[key, rest] : m.sim->carried()) {
+			hash.update_u64(key);
+			hash.update_double(rest);
+		}
+	}
 	// the signals, once there is a part (§13.3): what they will do is state too
 	const auto text = [&hash](const std::string &t) {
 		hash.update_u64(t.size());
@@ -8682,6 +8689,13 @@ json Lab::Impl::save() const {
 	}
 	if (!sim->work_remainders().empty()) {
 		out["remainders"]["work"] = doubles(sim->work_remainders());
+	}
+	if (!sim->carried().empty()) { // (Stage 116) each flow's carried part of a quantum, by its key
+		json carried = json::array();
+		for (const auto &[key, rest] : sim->carried()) {
+			carried.push_back({ key, bits(rest) });
+		}
+		out["remainders"]["carried"] = carried;
 	}
 	json bench;
 	bench["grid"] = { cols, rows };
@@ -9272,6 +9286,18 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 	impl->sim.emplace(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
 	impl->sim->set_checking(false);
 	impl->sim->restore_remainders(std::move(heat), std::move(reaction), std::move(nucleation), std::move(work));
+	if (saved.at("remainders").contains("carried")) { // (Stage 116)
+		std::map<uint64_t, double> carried;
+		for (const json &c : saved.at("remainders").at("carried")) {
+			double rest = 0.0;
+			if (!from_bits(c.at(1), rest)) {
+				why = "the save holds a number that is not one";
+				return nullptr;
+			}
+			carried[c.at(0).get<uint64_t>()] = rest;
+		}
+		impl->sim->restore_carried(std::move(carried));
+	}
 	for (size_t c = 0; c < saved.at("cells").size(); ++c) { // (Stage 79) the pistons
 		const json &cell = saved.at("cells").at(c);
 		if (!cell.contains("piston")) {

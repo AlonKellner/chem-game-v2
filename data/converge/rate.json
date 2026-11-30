@@ -1,0 +1,24 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: copper oxide in acid, still and stirred",
+	"bench": "../benches/rate.json",
+	"script": [
+		{
+			"do": "stir",
+			"vessel": "stirred",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "wait",
+			"seconds": 300
+		},
+		{
+			"do": "wait",
+			"seconds": 900
+		}
+	]
+}
