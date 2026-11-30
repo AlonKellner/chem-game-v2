@@ -221,7 +221,7 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 |---|---|---|
 | 96.1 | Spec (§12.3 "Bent cylinders", §18 O30 and O31), this TDD; the survey | Done |
 | 96.2 | The truth: pieces and a sweep in `trace::trace` and `trace_group`; `trace::tube` from a path; slugs in `Inside` (`medium_at`, `inside_crossings`); O30 and O31 on the truth, each with its corruption | Done |
-| 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); complexes, rectangles and the grid by footprints (done: step 6, on Stage 114); slugs as bands with their own colours (step 4) | Steps 1 to 3, 5 and 6 done |
+| 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); complexes, rectangles and the grid by footprints (done: step 6, on Stage 114); slugs as bands with their own colours (done: step 4) | Done |
 | 96.4 | The pass: a body alone made from a path (pieces, the sweep, the balls, slugs' interfaces: done, O9 on four scenes); a section in a complex (`trace_group`: done, O9 on a tube standing in a beaker); the cover test (`beyond_outline` for a path's shape, `tube_beyond`: done, with O16); the build chosen by rectangle (with the GPU, 96.6) | Done but the build's choice |
 | 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
 | 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: the scene 26 ms a frame while it settles and 51 with every history started again, after the host's passes were put in runs of one pipeline (148 and 209 before: see Found); ten tubes | Drawn and timed; ten tubes to do |
@@ -334,6 +334,17 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   its beaker's complex in the placed layer and with the rest in the tubing layer, listed once; a ray straight in at
   a bridge's foot over the rim meets it once, in the tubing layer, in the pass and in the truth (with the rule
   taken away, in every layer); O9 over both beakers, the rest, the arch and the S.
+- **Each slug its own liquid's colour** (step 4; `bent scene: each slug of a tube`): a slug holds one of its item's
+  layers (`OpticsTube::Slug::layer`) or the item's liquid; compose gives each liquid slug a band of the body, as a
+  layered vessel's layer (one builder of a layer's rows for both, `band_set_of`), from where along the path to
+  where; the pass reads a place's band by the length along the path the tube is nearest there as seen
+  (`tube_along`, in `band_in`: the truth's colour goes through the same). An upright tube of copper sulfate, air,
+  chromate and water: each slug's pixels, in the truth and in the pass, at three places across the bore, are those
+  of a tube wholly of its liquid (under 1 on the eye's measure, visible from 8), the three liquids apart; with the
+  slugs' liquids changed about it fires; a slug's liquid changed under settled pixels, they come to show the new
+  one (a band's rows are in the body's signature). The tubes' scene's arch has its drop a chromate solution: yellow
+  on the GPU (`build/screenshots/tubing-1-settled.png`), the scene's cost as it was (25.7 ms a frame settling).
+  One index for a tube's liquids, the item's liquid's (as a vessel's layers).
 - **Pictures by the truth's tracer alone** (`chem_tool study bent`, to `build/screenshots/bent_*.png`: rays straight
   in from the eye onto a ruled wall 4 cm behind, no scene and no pass): a straight tube of a blue solution, a
   quarter turn in the screen's plane, an S in depth, an arch half full (the solution up one leg and round the first
@@ -406,6 +417,10 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   finds it; one bent far by what stands in front of it may pass its box by. To give a path-made body its own box in
   depth (from its shape).
 - A ray within a bore's length of an interface: one chord, one slug's colour, in the pass.
+- A tube's liquids bend light by one index (the item's liquid's): water and mercury in one tube (Stage 102) need
+  each slug's own, in the pass and in what the scene gives the truth.
+- A slug's colour is read by the place along the path as seen: where a tube lies over itself on the screen (a bridge
+  seen end on) the nearer length is taken.
 - A droplet riding in a gas and a bubble in a liquid are not drawn.
 - An interface is flat and across the bore: no meniscus (Stage 100's capillary gives its pressure, not its shape).
 - One bore and one wall a tube; glass only (Stage 98: flexible tubing, a helix).

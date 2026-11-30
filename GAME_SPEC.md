@@ -2466,6 +2466,12 @@ what it holds lies along it.
   interface: §20); the truth each slug's own. A slug's temperature is read where the ray is along the path, not by
   the screen's row. A droplet that rides in a gas and a bubble in a liquid (§6: less than half a bore's length) are
   not drawn.
+  *Built (Stage 96)*: each liquid slug its own liquid's absorption, a **band** of the body as a layered vessel's
+  layer is (§12.2, Stage 47), lying along the path: a slug holds one of its item's layers (`OpticsTube::Slug::layer`)
+  or the item's liquid as a whole, and a pixel shows the band of the place along the path that the tube is nearest
+  there as seen (`tube_along`). The liquids of one tube bend light by one index, the item's liquid's, as a vessel's
+  layers do: two liquid slugs in a row meet with no interface to a ray (water against mercury in one tube: Stage
+  102's to give).
 - **Found by where it is.** A tube's box is its path's in three dimensions (not its rectangle's size taken as a
   depth: a run into the depth is small on the screen and long behind it); each piece has a ball around it, and a ray
   that misses the ball is not taken into the piece. On the screen a tube is over a pixel where the pixel lies

@@ -696,6 +696,9 @@ float erfc_of(float x) {
 // at any turn, as the liquid's surface does: a place's level is read in the vessel's frame as the surface's is, so
 // many cm up the room from the frame's origin (the middle of its upright bottom, turned about its pivot). (Stage 112)
 // A split vessel's bands are its side's there.
+bool shape_pieced(int s); // (Stage 96: below, with a path's shape)
+float tube_along(int s, vec2 at);
+
 int band_in(int body, int rows, int table, vec2 p) {
 	float n = row_value(table + BANDS_ROW * ROW);
 	if (n < 0.5) {
@@ -705,6 +708,12 @@ int band_in(int body, int rows, int table, vec2 p) {
 	vec4 upright = shape_vec(body * SHAPE_BLOCK + 2); // its rectangle upright
 	float origin = turned.y + (upright.x + 0.5 * upright.z - turned.x) * turned.w + (upright.y + upright.w - turned.y) * turned.z;
 	float z = (origin - p.y) * scene_vec(HEADER_VECS + body * BODY_VECS + 1).y; // its level, cm
+	int made = int(shape_vec(body * SHAPE_BLOCK).x);
+	if (made >= 0 && shape_pieced(made)) {
+		// (Stage 96) a tube's bands are its slugs', lying along its path: the place's length along it, as seen
+		float cm = scene_vec(HEADER_VECS + body * BODY_VECS + 1).y;
+		z = tube_along(made, vec2((p.x - (upright.x + upright.z * 0.5)) * cm, (upright.y + upright.w - p.y) * cm));
+	}
 	int count = int(n);
 	int found = rows;
 	for (int k = 0; k < 133; k++) {
@@ -1623,6 +1632,51 @@ bool tube_beyond(int s, vec2 at, float margin) {
 		}
 	}
 	return true;
+}
+
+// How far along its path (cm) a tube is nearest a place of its frame as seen (tube_beyond's centre-lines: a run's a
+// segment, an arc's a chain of chords): which slug's colour a pixel there shows.
+float tube_along(int s, vec2 at) {
+	int table = pieces_table(s);
+	int pieces = int(shape_vec(table).x);
+	float best = 1.0e30;
+	float along = 0.0;
+	for (int k = 0; k < 64; k++) {
+		if (k >= pieces) {
+			break;
+		}
+		int pat = table + 2 + k * PIECE_VECS;
+		vec4 w = shape_vec(pat + 4);
+		if (!(w.y > 0.0)) {
+			continue;
+		}
+		vec4 r0 = shape_vec(pat);
+		vec4 r1 = shape_vec(pat + 1);
+		vec4 r2 = shape_vec(pat + 2);
+		bool arc = w.z > 0.0;
+		int chords = arc ? int(ceil(w.w / 0.2)) : 1;
+		float each = arc ? w.w / float(chords) : 0.0;
+		vec2 a = arc ? vec2(r0.w + w.z * r0.x, r1.w + w.z * r0.y) : vec2(r0.w, r1.w);
+		for (int c = 1; c <= 16; c++) {
+			if (c > chords) {
+				break;
+			}
+			float t = each * float(c);
+			vec2 b = arc ? vec2(r0.w + w.z * (cos(t) * r0.x + sin(t) * r2.x), r1.w + w.z * (cos(t) * r0.y + sin(t) * r2.y)) : vec2(r0.w + w.y * r1.x, r1.w + w.y * r1.y);
+			float dx = b.x - a.x;
+			float dy = b.y - a.y;
+			float l2 = dx * dx + dy * dy;
+			float f = l2 > 0.0 ? min(max(((at.x - a.x) * dx + (at.y - a.y) * dy) / l2, 0.0), 1.0) : 0.0;
+			float px = at.x - (a.x + f * dx);
+			float py = at.y - (a.y + f * dy);
+			if (px * px + py * py < best) {
+				best = px * px + py * py;
+				along = w.x + (arc ? w.z * each * (float(c - 1) + f) : w.y * f);
+			}
+			a = b;
+		}
+	}
+	return along;
 }
 
 // what is at a place in a tube's core: a liquid slug (2) or one that is not (3)

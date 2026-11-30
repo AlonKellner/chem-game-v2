@@ -7,6 +7,8 @@
   shape made from its path, what lies in it along it (slugs, each its own medium, flat interfaces across the bore),
   found by where it is in three dimensions and on the screen. §18: O30 (closed forms), O31 (a path's shape is
   closed). Not yet built.
+- §12.3 (Stage 96): **each slug of a tube its own liquid's colour**: a band of the body along the path, as a
+  layered vessel's layer up it; the tubes' scene's arch a drop of a chromate solution.
 - §12.3 (Stage 96): **the host's passes over the rectangles in runs of one pipeline** (every rectangle's corners,
   then every rectangle's pixels; a pixel in two rectangles the first's by where it is): a barrier or a change of
   pipeline between two dispatches cost 1.2 ms each on the GPU measured, 2.4 ms a rectangle a frame. The tubes' scene

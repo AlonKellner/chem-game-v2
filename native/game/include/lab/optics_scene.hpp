@@ -274,6 +274,9 @@ struct OpticsTube {
 	struct Slug {
 		double to = 0.0;
 		bool liquid = false;
+		// which of its item's layers it holds (ItemView::layers: a liquid of its own, its colour a band's along the
+		// path, as a layered vessel's layer's up it); -1: the item's liquid as a whole
+		int layer = -1;
 	};
 	std::vector<Slug> slugs;
 };

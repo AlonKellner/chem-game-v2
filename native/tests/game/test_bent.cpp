@@ -1295,6 +1295,123 @@ TEST_CASE("bent scene: the tubes' scene: where a bridge meets the rest, a turn s
 	}
 }
 
+namespace {
+
+// a liquid of a tube: a millilitre of water with so much of a coloured species in it
+lab::LayerView solution(const char *species, double molar) {
+	lab::LayerView layer;
+	layer.liquid_ml = 1.0;
+	layer.celsius = 20.0;
+	SubstanceView water;
+	water.species = "water";
+	water.phase = 'l';
+	water.mol = 1.0 / 18.015;
+	water.g = water.ml = 1.0;
+	SubstanceView solute;
+	solute.species = species;
+	solute.phase = 'a';
+	solute.mol = molar / 1000.0;
+	layer.contents = { water, solute };
+	return layer;
+}
+
+} // namespace
+
+TEST_CASE("bent scene: each slug of a tube its own liquid's colour: a slug's pixels are those of a tube wholly of its liquid, in the truth and in the pass; with the slugs' liquids changed about they are not; a slug's liquid changed under settled pixels, they come to show the new one (Stage 96)") {
+	lab::OpticsTube tube;
+	tube.path = chem::straight_path(chem::Point3{ 0, 0, 0 }, chem::Point3{ 0, 0, 0.12 });
+	tube.bore = 0.012;
+	tube.wall = 0.0015;
+	// copper sulfate to 4 cm, air to 6, chromate to 9, then the item's own liquid (water) to the top
+	tube.slugs = { { 0.04, true, 0 }, { 0.06, false, -1 }, { 0.09, true, 1 }, { 0.12, true, -1 } };
+	ItemView glass = glass_of_tube(true);
+	glass.layers = { solution("copper_sulfate_aq", 0.5), solution("chromate_ion", 0.003) };
+	const lab::OpticsScene scene = tube_scene(tube, glass);
+	REQUIRE(scene.sections.size() == 1);
+	{
+		// its bands: a liquid slug each, its own rows, from where along the path to where
+		using namespace lab::optics_layout;
+		const size_t set = static_cast<size_t>(scene.table[static_cast<size_t>(HEADER_VECS + SET) * 4]);
+		const float *bands = &scene.rows[(set * ROWS_PER_SET + BANDS_ROW) * ROW];
+		REQUIRE(bands[0] == 3.0f);
+		CHECK(bands[1] != static_cast<float>(set));
+		CHECK(bands[2] == 0.0f);
+		CHECK(bands[3] == doctest::Approx(4.0).epsilon(1e-3));
+		CHECK(bands[4] != bands[1]);
+		CHECK(bands[5] == doctest::Approx(6.0).epsilon(1e-3));
+		CHECK(bands[6] == doctest::Approx(9.0).epsilon(1e-3));
+		CHECK(bands[7] == static_cast<float>(set)); // (no layer of its own: the item's liquid)
+		CHECK(bands[9] == doctest::Approx(12.0).epsilon(1e-3));
+	}
+	// a tube wholly of each liquid
+	lab::OpticsTube whole = tube;
+	whole.slugs = { { 0.12, true, -1 } };
+	const auto wholly = [&](const lab::LayerView *of) {
+		ItemView item = glass_of_tube(true);
+		if (of != nullptr) {
+			item.contents.push_back(of->contents[1]);
+		}
+		return tube_scene(whole, item);
+	};
+	const lab::OpticsScene blue = wholly(&glass.layers[0]), yellow = wholly(&glass.layers[1]), water = wholly(nullptr);
+	const double px_per_cm = 284.0 / 20.0;
+	const auto apart = [&](const lab::OpticsScene &one, const lab::OpticsScene &other, double cm, int dx, bool pass) {
+		const int x = 400 + dx, y = static_cast<int>(800.0 - cm * px_per_cm);
+		double a[4], b[4];
+		if (pass) {
+			lab::optics_pixel(one, x, y, a);
+			lab::optics_pixel(other, x, y, b);
+		} else {
+			lab::optics_truth(one, x, y, a);
+			lab::optics_truth(other, x, y, b);
+		}
+		return eye_apart(a, b);
+	};
+	for (const bool pass : { false, true }) {
+		for (const int dx : { -4, 0, 5 }) {
+			CAPTURE(pass);
+			CAPTURE(dx);
+			// (a centimetre and more from every interface: a bore's length)
+			CHECK(apart(scene, blue, 2.0, dx, pass) < 1.0);
+			CHECK(apart(scene, yellow, 7.5, dx, pass) < 1.0);
+			CHECK(apart(scene, water, 10.5, dx, pass) < 1.0);
+			// and they are three colours
+			CHECK(apart(blue, yellow, 2.0, dx, pass) > 1.5 * lab::EYE_VISIBLE);
+			CHECK(apart(blue, water, 2.0, dx, pass) > 1.5 * lab::EYE_VISIBLE);
+			CHECK(apart(yellow, water, 2.0, dx, pass) > 1.5 * lab::EYE_VISIBLE);
+		}
+	}
+	// it fires: the slugs' liquids changed about
+	lab::OpticsTube swapped = tube;
+	swapped.slugs[0].layer = 1;
+	swapped.slugs[2].layer = 0;
+	const lab::OpticsScene other = tube_scene(swapped, glass);
+	CHECK(apart(other, blue, 2.0, 0, true) > 1.5 * lab::EYE_VISIBLE);
+	CHECK(apart(other, yellow, 2.0, 0, true) < 1.0);
+	CHECK(apart(other, blue, 7.5, 0, false) < 1.0);
+	// a slug's liquid changed under settled pixels: they come to show the new liquid's (a band's rows are in the
+	// body's signature, which a pixel's history follows)
+	const int x0 = 392, y0 = static_cast<int>(800.0 - 2.5 * px_per_cm);
+	lab::OpticsFrames frames(x0, y0, 16, 8);
+	int settling = 0;
+	for (; settling < 600 && (settling < 8 || frames.asked() > 0.0); ++settling) {
+		frames.frame(scene);
+	}
+	double shown[3], is[4];
+	frames.colour(scene, 400, y0 + 4, shown);
+	lab::optics_truth(scene, 400, y0 + 4, is);
+	CHECK(eye_apart(shown, is) < lab::EYE_VISIBLE);
+	for (settling = 0; settling < 600 && (settling < 8 || frames.asked() > 0.0); ++settling) {
+		frames.frame(other);
+	}
+	frames.colour(other, 400, y0 + 4, shown);
+	lab::optics_truth(other, 400, y0 + 4, is);
+	CHECK(eye_apart(shown, is) < lab::EYE_VISIBLE);
+	double was[4];
+	lab::optics_truth(scene, 400, y0 + 4, was);
+	CHECK(eye_apart(shown, was) > 1.5 * lab::EYE_VISIBLE);
+}
+
 // What a frame of the tubes' scene costs, counted where no GPU runs (as test_cost.cpp's, over data/plays/cost.json):
 // over each body's rectangle on the screen, the rays a pixel follows, what each tries, and the time the pass's own
 // tracer takes on the CPU.

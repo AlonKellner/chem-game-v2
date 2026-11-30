@@ -50,6 +50,13 @@ ItemView tubing(const char *id, bool wet) {
 	if (wet) {
 		it.contents.push_back(substance("water", 'l', 1.0 / 18.015, 1.0, 1.0));
 		it.contents.push_back(substance("copper_sulfate_aq", 'a', 0.5e-3, 0.5e-3 * 159.6, 0.0));
+		// and another liquid for a slug of its own (OpticsTube::Slug::layer 0): a chromate solution, a hundredth of a
+		// mole a litre
+		LayerView yellow;
+		yellow.liquid_ml = 1.0;
+		yellow.celsius = 20.0;
+		yellow.contents = { substance("water", 'l', 1.0 / 18.015, 1.0, 1.0), substance("chromate_ion", 'a', 1.0e-5, 1.0e-5 * 116.0, 0.0) };
+		it.layers = { yellow };
 	}
 	return it;
 }
@@ -134,12 +141,13 @@ BentDemo::BentDemo() : beaker_a_(beaker("higher", 170.0)), beaker_b_(beaker("low
 	bodies_.push_back(rest);
 	bodies_.push_back(bridge_b);
 	bodies_.push_back(last);
-	// an arch standing free: the solution up one leg and round the first turn, air beyond, a drop at its far end
+	// an arch standing free: the solution up one leg and round the first turn, air beyond, a drop of another solution
+	// (the chromate's yellow: a slug its own liquid's colour) at its far end
 	const chem::Point3 legs[4] = { { 0, 0, 0 }, { 0, 0, 0.10 }, { 0.08, 0, 0.10 }, { 0.08, 0, 0.02 } };
 	arch_.path = chem::bent_path(legs, 0.02);
 	arch_.bore = BORE;
 	arch_.wall = WALL;
-	arch_.slugs = { { 0.45 * arch_.path.length(), true }, { 0.88 * arch_.path.length(), false }, { arch_.path.length(), true } };
+	arch_.slugs = { { 0.45 * arch_.path.length(), true }, { 0.88 * arch_.path.length(), false }, { arch_.path.length(), true, 0 } };
 	OpticsBody free;
 	free.item = &glass_wet_;
 	free.x = 1180.0f;
@@ -189,7 +197,7 @@ const DrawList &BentDemo::draw() {
 	list_.above = static_cast<int32_t>(list_.commands.size());
 	text(list_, 60, 70, "Glass tubing, by the optical pass alone", INK, 24);
 	text(list_, 60, 104, "A siphon between two beakers: the tube in each beaker is drawn with that beaker; a bridge from each comes toward", DIM, 17);
-	text(list_, 60, 128, "the eye to the tubing's own layer, where the rest runs in front of them. An arch half full. An S toward the eye and back.", DIM, 17);
+	text(list_, 60, 128, "the eye to the tubing's own layer, where the rest runs in front of them. An arch half full, a drop of a chromate solution at its end. An S toward the eye and back.", DIM, 17);
 	return list_;
 }
 
