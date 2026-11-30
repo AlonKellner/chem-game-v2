@@ -18,9 +18,11 @@ One cache for every worktree (Stage 68): GATE_CACHE_FILE, by default
 ~/Library/Caches/chem-game-v2/gate_cache.json (XDG_CACHE_HOME elsewhere), read and
 written under a lock, so gates in several worktrees share what passed.
 
-  gate_cache.py ctest BUILD_DIR [--jobs N] [--regex RE] [--no-cache] [--limit COSTS:SECONDS ...] [--budget S]
+  gate_cache.py ctest BUILD_DIR [--jobs N] [--regex RE] [--no-cache] [--limit COSTS:SECONDS ...] [--budget S] [--cover]
       (--budget, Stage 120: a land's: of what is to run, the cheapest first as fit S seconds of N cores; the rest
       left to main's verification)
+      (--cover, Stage 123: the sanitizers' in main's verification: of what is to run, the cheapest that between them
+      run every line and branch of the game's code the rest run, tools/impact.py's cover; the rest to the week's run)
       ctest in BUILD_DIR, skipping the entries that passed with the same key.
       An entry is cacheable when its command is a binary of BUILD_DIR. Its key
       covers that binary and the shared libraries it links from BUILD_DIR, its
@@ -356,7 +358,7 @@ def budget_select(run, cost_of, budget_s, jobs, share=1.0):
     return [n for n in run if n in chosen], [n for n in run if n not in chosen]
 
 
-def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0):
+def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
     # (ctest's CTestCostData.txt, a tree's); one no FILE has measured runs
@@ -448,6 +450,29 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0):
           + (f"; {len(left)} left to the full gates, each over its limit ("
              + ", ".join(f"{most:g} s in {f if os.path.sep not in f else os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(f))))}" for f, most in limits) + ")"
              if left else ""), flush=True)
+    # (Stage 123) --cover: of what is to run, the cheapest that between them run every line and branch of the game's
+    # code the others run and no entry that passed here at its inputs ran (tools/impact.py, "the cover"); an entry the
+    # cover map does not hold runs. Those left are not recorded: the week's uncached run runs them
+    if cover and run and deps is not None:
+        cover_map = impact.load(impact.cover_file())
+        held = {n: impact.cover_of(n, cover_map) for n in set(run) | set(skipped) if n in keys and keys[n].startswith("reach:")}
+        held = {n: c for n, c in held.items() if c is not None}
+        done = set().union(*(held[n] for n in skipped if n in held)) if skipped else set()
+        quiet = costs_for(os.path.basename(build))
+        cost_of = lambda n: quiet.get(n, UNMEASURED_S)
+        pool = [n for n in run if n in held]
+        chosen = set(impact.cover_select(pool, held, cost_of, done))
+        spared = [n for n in pool if n not in chosen]
+        if spared:
+            run = [n for n in run if n not in held or n in chosen]
+            heavy = sorted(spared, key=lambda n: -cost_of(n))[:6]
+            longest = max(chosen, key=cost_of) if chosen else None
+            print(f"gate_cache: the cover: {len(chosen)} of the {len(pool)} entries the cover map holds run every line and "
+                  f"branch of the game's code the {len(pool)} run ({sum(map(cost_of, chosen)):.0f} s of their "
+                  f"{sum(map(cost_of, pool)):.0f} s" + (f"; the longest {longest} {cost_of(longest):.0f}s" if longest else "")
+                  + f"), {len(run) - len(chosen)} run that it does not hold; {len(spared)} left to the week's run ("
+                  + ", ".join(f"{n} {cost_of(n):.0f}s" for n in heavy) + (", ..." if len(spared) > len(heavy) else "")
+                  + ")", flush=True)
     # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
     # verification's, after the land (the user's rule: the fast tier, then verify, a failure fixed forward)
     if budget > 0 and run:
@@ -468,6 +493,9 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0):
                   f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
                   + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
     status = 0
+    if os.environ.get("GATE_DRY_RUN") == "1":  # (Stage 123) what would run, and nothing run
+        print("gate_cache: dry run: " + " ".join(run), flush=True)
+        return 0
     if run:
         junit = os.path.join(build, "Testing", "gate_cache_junit.xml")
         regex_run = "^(" + "|".join(re.escape(n) for n in run) + ")$"
@@ -617,7 +645,7 @@ def main(argv):
         return 0
     if argv[0] == "ctest" and len(argv) >= 2:
         jobs, regex, args = os.cpu_count() or 4, None, argv[2:]
-        limits, budget = [], 0.0
+        limits, budget, cover = [], 0.0, False
         while args:
             if args[0] == "--jobs":
                 jobs, args = int(args[1]), args[2:]
@@ -625,6 +653,8 @@ def main(argv):
                 regex, args = args[1], args[2:]
             elif args[0] == "--no-cache":
                 use_cache, args = False, args[1:]
+            elif args[0] == "--cover":
+                cover, args = True, args[1:]
             elif args[0] == "--limit":
                 f, _, most = args[1].rpartition(":")
                 limits.append((f, float(most)))
@@ -634,7 +664,7 @@ def main(argv):
             else:
                 print(f"unknown option {args[0]}")
                 return 2
-        return ctest(argv[1], jobs, regex, use_cache, limits, budget)
+        return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover)
     if argv[0] == "stepcost" and len(argv) == 3:
         return stepcost(argv[1], argv[2], use_cache)
     if argv[0] == "step" and "--" in argv and len(argv) >= 4 and argv[2] == "--inputs":

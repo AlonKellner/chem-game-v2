@@ -138,7 +138,7 @@ ASAN_OWN_MOST_S ?= 20
 asan_limits = $(if $(filter-out 0,$(ASAN_MOST_S)),--limit build-core:$(ASAN_MOST_S),) \
 	$(if $(filter-out 0,$(ASAN_OWN_MOST_S)),--limit build-asan:$(ASAN_OWN_MOST_S),)
 asan-gate: asan-build
-	$(ASAN_ENV) python3 -I tools/gate_cache.py ctest $(BUILD_ASAN) --jobs $(CTEST_JOBS) $(asan_limits)
+	$(ASAN_ENV) python3 -I tools/gate_cache.py ctest $(BUILD_ASAN) --jobs $(CTEST_JOBS) $(asan_limits) $(if $(filter 1,$(GATE_ASAN_COVER)),--cover,)
 
 # the release ctest (build-core; `make core` first)
 ctest:

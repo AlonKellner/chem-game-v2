@@ -2,8 +2,8 @@
 # The gates' queue (docs/WORKFLOW.md, "One gate at a time"): a full gate fills every core for many minutes, and three
 # sessions' full gates side by side took three times as long each (a load of 60 on 12 cores, 9 minutes become 29).
 # So a heavy run takes a ticket in a queue every worktree shares and waits its turn; they run in the order they
-# asked. (Stage 118) Only the heavy runs queue: `make gates`, `make gates-full` (and main's verification, which runs
-# below them, out of the queue). A commit gate, `make quick` and `make check` are a few minutes of short entries:
+# asked. (Stage 118) Only the heavy runs queue: `make gates`, `make gates-full` and (Stage 123) main's
+# verification (tools/verify_main.py). A commit gate, `make quick` and `make check` are a few minutes of short entries:
 # they run at once, niced (gates.sh, the Makefile), and do not wait out a long gate.
 #
 #   tools/gate_queue.sh COMMAND...      # COMMAND when no earlier ticket's run is alive; its exit status

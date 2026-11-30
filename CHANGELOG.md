@@ -1,6 +1,15 @@
 # GAME_SPEC version history
 
 ## Unreleased (Stage 117)
+## Stage 123 (2026-11-30; GAME_SPEC stays 0.116.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_123_SANITIZER_COVER.md`: **the sanitizers run the cheapest entries that run every line**: in main's
+  verification, of the entries to run under ASan and UBSan, the cheapest that between them run every line and branch of
+  the game's code the rest run (`tools/impact.py`'s cover: each entry's lines, by their text, in the coverage map), 36 %
+  of the sanitizers' cost after each of the last thirteen stages' changes; every entry once a week. The verification
+  takes a ticket in the gates' queue. Short tests for what only the long plays ran (a tutorial's wire check and its
+  results; a hot solid's glow and a balloon's condensed pool).
+
 ## 0.116.2 (2026-11-30, Stage 108; the user's choices: NRTL on measured pairs, burning as a reacting gas, the spirit burner a stage of its own)
 
 - §8, §10 (Stage 108, `docs/TDD_108_LIQUIDS.md`; `docs/CURRICULUM.md`, step I): **other liquids**. Ethanol, acetone and
