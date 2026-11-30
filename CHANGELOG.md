@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Stage 128 (2026-11-30; GAME_SPEC stays 0.127.0: no behaviour of the game changes)
+
+- `docs/TDD_128_RELATIVE_APPROX.md` (stage-89-98's finding at Stage 99): **the tests' `Approx` is relative**. doctest's
+  allowed `epsilon * (1 + |x|)`, nothing on a number far under 1; now `epsilon` times the larger value, a value its own
+  Approx at no tolerance, and a failing check prints both doubles exactly (three marked lines of the vendored
+  `doctest.h`, held by `test_approx.cpp`). An absolute margin is named: `testing_support::within`. The rules:
+  `docs/WORKFLOW.md`, "Comparing numbers".
+- The 31 checks it failed (28 entries), each sorted: a drain's copper read as `copper_sulfate_aq`, none since Stage 63
+  (now its ions, and conserved); a vortex's share against the first-order cube root, not Stage 36's fixed point; water's
+  volume at 25 °C, not the cell's temperature; a liquid let out at its isothermal, not adiabatic, give; zinc's hydrogen
+  left out; a stirrer's heat against a loss the model does not have; constants rounded in the tests; zero, quanta and
+  single precision named. The peers' two as their owners said (a droplet riding in a hung tube's air; the spirit lamp's
+  light within 3 %).
+- Three claims against measured sources corrected (the user's choice; no model or data changed): the acid's mean
+  activity to Staples within 2 % to 1 mol/kg (10.5 % at 5), steam's diffusion within 1 % of NIST's fit to 420 K
+  (1.35 % at 450), water's index Daimon and Masumura's 1.333349 (the handbook's 1.3330 3.5e-4 below).
+
 ## 0.125.0 (Stage 125)
 
 - §9 (Stage 125, `docs/TDD_125_NUCLEUS.md`; Stage 117's Open, the user's "proceed"): **a nucleus is a count**, its

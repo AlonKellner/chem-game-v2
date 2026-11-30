@@ -334,6 +334,18 @@ In the reacting sweeps one world in three has a reaction of the equilibrium law,
 | `gdscript_budget` | at most 300 lines of GDScript outside tests and addons |
 | `godot_api_matches_binary` | the installed Godot's API equals the file godot-cpp generates bindings from |
 
+## Comparing numbers (Stage 128)
+
+The tests' `doctest::Approx` is relative: `Approx(x).epsilon(e)` allows `e` times the larger of the two values, and a
+value equals its own Approx at no tolerance (two lines of the vendored `native/extern/doctest/doctest.h`, held by
+`native/tests/test_approx.cpp`; doctest's own allowed `e * (1 + |x|)`, nothing on a number far under 1). A failing check prints
+both doubles exactly.
+- A quantity whose truth is zero, or a count of whole quanta, says its absolute margin:
+  `testing_support::within(x, share, margin)` (`native/tests/support/approx.hpp`), not a bare `.scale()`.
+- A tolerance is what the claim allows and says why (rounding, single precision, a quantum, the source's own
+  uncertainty); a gap past it is the model's or the claim's to settle, never a wider epsilon without a reason.
+- Expectations from the tables, not rounded constants (a molar mass, pi): a test's own 18.015 is good to 3e-5.
+
 ## Goldens
 
 Files under `bench/` are committed evidence of behaviour. `bench/sessions/<name>.jsonl` is a
