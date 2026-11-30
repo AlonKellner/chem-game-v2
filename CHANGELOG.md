@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 99; signed off by the user: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon")
+## 0.117.2 (2026-11-30, Stage 99; signed off by the user: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon")
 
 - §10 (Stage 99, `docs/TDD_99_LIQUIDS.md`; the plan's "liquids of their own, and liquids that do not mix"): **mercury
   and dodecane are liquids of their own**, each with its measured density by temperature, viscosity and conduction,
