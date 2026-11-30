@@ -298,7 +298,17 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 				return std::nullopt;
 			}
 		}
+		// (Stage 99) its compressibility, where it has one, has a range and is positive; its surface tension's terms
+		if (l.compressibility[0] != 0.0 && (!(l.compressibility_low < l.compressibility_high) || !(l.compressibility[0] > 0.0))) {
+			set_why(why, "liquid " + std::string(species[static_cast<size_t>(l.species)].id) + "'s compressibility has no range, or is not positive");
+			return std::nullopt;
+		}
+		if (l.tension_tc != 0.0 && (!(l.tension_tc > 0.0) || !(l.tension_a[0] > 0.0) || !(l.tension_n[0] > 0.0))) {
+			set_why(why, "liquid " + std::string(species[static_cast<size_t>(l.species)].id) + "'s surface tension has no critical temperature, or no first term");
+			return std::nullopt;
+		}
 		species[static_cast<size_t>(l.species)].liquid = static_cast<int32_t>(g + 1);
+		species[static_cast<size_t>(l.species)].dissolves = l.dissolves;
 	}
 	for (const LiquidPairDef &p : solution.liquid_pairs) {
 		const auto liquid = [&](int32_t s) { return s >= 0 && static_cast<size_t>(s) < species.size() && species[static_cast<size_t>(s)].phase == Phase::Liquid; };

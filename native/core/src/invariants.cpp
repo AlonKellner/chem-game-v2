@@ -392,56 +392,142 @@ Violations check_L1(const SpeciesTable &table, const CellState &cell, const std:
 			total += static_cast<double>(cell.amount[s]);
 		}
 	}
-	// each pair's tau of i among j, and alpha: the table's, written out apart from the model's sums
+	// each pair's tau of i among j, and alpha: the table's (Stage 99: those that split too), written out apart from the
+	// model's sums
 	const auto pair = [&](int32_t i, int32_t j, double &tau, double &alpha) {
 		tau = 0.0;
 		alpha = 0.0;
 		for (const LiquidPairDef &p : table.solution().liquid_pairs) {
-			if (!p.splits && p.a == i && p.b == j) {
+			if (p.a == i && p.b == j) {
 				tau = p.tau_ab;
 				alpha = p.alpha;
-			} else if (!p.splits && p.a == j && p.b == i) {
+			} else if (p.a == j && p.b == i) {
 				tau = p.tau_ba;
 				alpha = p.alpha;
 			}
 		}
 	};
 	const size_t n = liquids.size();
-	for (size_t i = 0; i < n; ++i) {
-		const double xi = static_cast<double>(cell.amount[static_cast<size_t>(liquids[i])]) / total;
-		// ln gamma_i = C_i / D_i + sum_j x_j G_ij / D_j (tau_ij - C_j / D_j), C_j = sum_k x_k tau_kj G_kj, D_j = sum_k x_k G_kj
-		const auto sums = [&](size_t j, double &c, double &d) {
-			c = 0.0;
-			d = 0.0;
+	if (n == 0) {
+		return out;
+	}
+	// ln gamma_i at the mole fractions w: C_i / D_i + sum_j w_j G_ij / D_j (tau_ij - C_j / D_j), C_j = sum_k w_k tau_kj G_kj,
+	// D_j = sum_k w_k G_kj
+	const auto ln_gammas = [&](const std::vector<double> &w) {
+		std::vector<double> c(n, 0.0), d(n, 0.0), ln(n, 0.0);
+		for (size_t j = 0; j < n; ++j) {
 			for (size_t k = 0; k < n; ++k) {
-				const double xk = static_cast<double>(cell.amount[static_cast<size_t>(liquids[k])]) / total;
 				double tau = 0.0, alpha = 0.0;
 				if (k != j) {
 					pair(liquids[k], liquids[j], tau, alpha);
 				}
 				const double g = exp(-alpha * tau);
-				c += xk * tau * g;
-				d += xk * g;
+				c[j] += w[k] * tau * g;
+				d[j] += w[k] * g;
 			}
-		};
-		double ci = 0.0, di = 0.0;
-		sums(i, ci, di);
-		double ln_gamma = ci / di;
-		for (size_t j = 0; j < n; ++j) {
-			const double xj = static_cast<double>(cell.amount[static_cast<size_t>(liquids[j])]) / total;
-			double tau = 0.0, alpha = 0.0;
-			if (j != i) {
-				pair(liquids[i], liquids[j], tau, alpha);
-			}
-			double cj = 0.0, dj = 0.0;
-			sums(j, cj, dj);
-			ln_gamma += xj * exp(-alpha * tau) / dj * (tau - cj / dj);
 		}
-		const double expected = log(xi) + ln_gamma, got = log(activity(SpeciesId{ liquids[i] }));
-		if (!(std::fabs(got - expected) <= 1e-9 * (1.0 + std::fabs(expected)))) {
-			char buffer[240];
-			std::snprintf(buffer, sizeof buffer, "L1: %s at x %.6g: ln a %.9g, where x gamma by NRTL gives %.9g", std::string(table.species(SpeciesId{ liquids[i] }).id).c_str(), xi,
-					got, expected);
+		for (size_t i = 0; i < n; ++i) {
+			ln[i] = c[i] / d[i];
+			for (size_t j = 0; j < n; ++j) {
+				double tau = 0.0, alpha = 0.0;
+				if (j != i) {
+					pair(liquids[i], liquids[j], tau, alpha);
+				}
+				ln[i] += w[j] * exp(-alpha * tau) / d[j] * (tau - c[j] / d[j]);
+			}
+		}
+		return ln;
+	};
+	std::vector<double> x(n), ln_a(n);
+	for (size_t i = 0; i < n; ++i) {
+		x[i] = static_cast<double>(cell.amount[static_cast<size_t>(liquids[i])]) / total;
+		ln_a[i] = log(activity(SpeciesId{ liquids[i] }));
+	}
+	const auto name = [&](size_t i) { return std::string(table.species(SpeciesId{ liquids[i] }).id); };
+	char buffer[320];
+	// how far one liquid of the cell's own composition lies over the plane the model's activities make: nought where the
+	// cell is one liquid, more where it stands as two; never under it
+	const std::vector<double> own = ln_gammas(x);
+	double over = 0.0;
+	for (size_t i = 0; i < n; ++i) {
+		over += x[i] * (log(x[i]) + own[i] - ln_a[i]);
+	}
+	if (over < -1e-9) {
+		std::snprintf(buffer, sizeof buffer, "L1: the cell's own liquid lies %.3g under the plane of the activities it is given: they are over NRTL's", -over);
+		out.push_back(buffer);
+		return out;
+	}
+	const bool one = over <= 1e-9;
+	if (one) { // one liquid: each at its mole fraction times its NRTL gamma (Stage 108)
+		for (size_t i = 0; i < n; ++i) {
+			const double expected = log(x[i]) + own[i];
+			if (!(std::fabs(ln_a[i] - expected) <= 1e-9 * (1.0 + std::fabs(expected)))) {
+				std::snprintf(buffer, sizeof buffer, "L1: %s at x %.6g: ln a %.9g, where x gamma by NRTL gives %.9g", name(i).c_str(), x[i], ln_a[i], expected);
+				out.push_back(buffer);
+			}
+		}
+	}
+	// (Stage 99) the hull: no liquid lies under that plane, and where the cell stands as two the plane touches two.
+	// Michelsen's stability test from each of its liquids nearly pure: W_i <- exp(ln a_i - ln gamma_i(W / sum W)) until
+	// it stands; sum W over 1: a liquid under the plane (the activities are not the hull's); sum W at 1: one the plane
+	// touches.
+	std::vector<std::vector<double>> touched;
+	for (size_t start = 0; start < n; ++start) {
+		std::vector<double> w(n, 1e-9), big(n, 0.0);
+		w[start] = 1.0;
+		double sum = 0.0;
+		for (int round = 0; round < 2000; ++round) {
+			double norm = 0.0;
+			for (const double v : w) {
+				norm += v;
+			}
+			for (double &v : w) {
+				v /= norm;
+			}
+			const std::vector<double> g = ln_gammas(w);
+			sum = 0.0;
+			double moved = 0.0;
+			for (size_t i = 0; i < n; ++i) {
+				big[i] = exp(ln_a[i] - g[i]);
+				sum += big[i];
+			}
+			for (size_t i = 0; i < n; ++i) {
+				moved = std::max(moved, std::fabs(big[i] / sum - w[i]));
+			}
+			w = big;
+			if (moved < 1e-15) {
+				break;
+			}
+		}
+		if (sum > 1.0 + 1e-7) {
+			std::snprintf(buffer, sizeof buffer, "L1: a liquid mostly of %s lies under the plane of the cell's activities (sum W %.9g): they are not its hull's", name(start).c_str(), sum);
+			out.push_back(buffer);
+			return out;
+		}
+		if (sum > 1.0 - 1e-7) {
+			for (double &v : w) {
+				v /= sum;
+			}
+			bool fresh = true;
+			for (const std::vector<double> &t : touched) {
+				double apart = 0.0;
+				for (size_t i = 0; i < n; ++i) {
+					apart = std::max(apart, std::fabs(t[i] - w[i]));
+				}
+				fresh = fresh && apart > 1e-6;
+			}
+			if (fresh) {
+				touched.push_back(w);
+			}
+		}
+	}
+	if (!one && touched.size() < 2) {
+		std::snprintf(buffer, sizeof buffer, "L1: the cell stands as more than one liquid (its own lies %.3g over the plane), but the plane of its activities touches %zu", over, touched.size());
+		out.push_back(buffer);
+	}
+	for (size_t i = 0; i < n; ++i) {
+		if (ln_a[i] > 1e-9) {
+			std::snprintf(buffer, sizeof buffer, "L1: %s at an activity of %.9g, over its own pure liquid's", name(i).c_str(), exp(ln_a[i]));
 			out.push_back(buffer);
 		}
 	}

@@ -782,7 +782,7 @@ TEST_CASE("tube: a tube of mercury closed at its top over a dish of it: the colu
 	MESSAGE("the mercury " << stands * 1e3 << " mm over the dish under " << nothing * 1e3 << " mm of void; P_atm / (rho g) = " << P_ATMOSPHERE / (density * GRAVITY) * 1e3 << " mm");
 	CHECK(mercury == doctest::Approx(then).epsilon(1e-5));
 	CHECK(stands == doctest::Approx(P_ATMOSPHERE / (density * GRAVITY)).epsilon(1e-3));
-	CHECK(stands == doctest::Approx(0.7634).epsilon(2e-3)); // 760 mm at 0 C, by mercury's density at 25 C (the table's 13.534)
+	CHECK(stands == doctest::Approx(0.7634).epsilon(2e-3)); // 760 mm at 0 C, by mercury's density at 25 C (Stage 99: Holman and ten Seldam's 13.5336; under a true void: its vapour, a quarter of a pascal, stays with it)
 	CHECK(sim.closure_misses() == 0);
 }
 

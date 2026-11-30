@@ -7,6 +7,32 @@
   entry whose map is old is mapped again, not only those that ran; a land's refused push is tried again. Measured:
   with the cover, 7449df1's verification took 1,486 s (6,465 s for c5a8b0d's a day before, 10,554 s uncached).
 
+## 0.117.2 (2026-11-30, Stage 99; signed off by the user: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon")
+
+- §10 (Stage 99, `docs/TDD_99_LIQUIDS.md`; the plan's "liquids of their own, and liquids that do not mix"): **mercury
+  and dodecane are liquids of their own**, each with its measured density by temperature, viscosity and conduction,
+  and a vapour (mercury's a quarter of a pascal at 25 C; it boils at 357 C). **Each liquid has its own
+  compressibility and surface tension**: a sealed vessel's liquids give each by its own (mercury a twelfth of
+  water's; brim-full and warmed it rises 45 bar a kelvin). Each number held to its source.
+- §10, **Liquids that do not mix** (the user: "Approved, proceed"): whether two liquids mix is the activity model's,
+  fitted to their measured solubilities in each other. A cell holding water and an oil stands as two liquids in
+  equilibrium: each at its own vapour pressure (water and cyclohexane boil together at 69.4 C, as measured), each
+  dissolved in the other to its measured trace. What is dissolved is dissolved in the liquids that dissolve it:
+  salt water over mercury has the molality it has without the mercury.
+- §6, **Layers of liquids that do not mix**: in a vessel they stand as layers by their densities (dodecane over
+  water over mercury), part when poured together, stay apart through a stir, and each takes up the other to its
+  saturation at a rate of its own. Ethanol laid on water is a layer until it has diffused or been stirred in. A
+  column of one liquid is as it was.
+- §13.7: the experiment **Liquids that do not mix** (`oil_and_water`); tutorials can ask how many liquids stand in a
+  vessel (`liquids`).
+- §12, §20: a vessel's liquid still bends light by one index (its liquids' mean); mercury lying under another liquid
+  is left out of it and drawn as a level dark band, not yet a mirror under water (alone it is the mirror). The
+  user, at the sign-off: the mirror under water in a later stage, soon: Stage 127, each layer its own index.
+- §18: L1 holds a cell's liquids to their hull, worked out apart from the model.
+- Found and mended: mercury's vapour in a barometer's void had no temperature (a gas under a pascal now stays with
+  its liquid in a tube); the first fit of the pairs with mercury gave the model a third liquid that is not there.
+- Found, not mended here: the test framework's approximate comparison checks next to nothing on numbers far under
+  1; this stage's tests compare relatively, some twenty older ones do not (TDD 99, Open).
 ## 0.117.1 (2026-11-30, Stage 98; signed off by the user: "Approved, merge and proceed. Let's keep the 12 mm tubing")
 
 - §6, Tubes (Stage 98, `docs/TDD_98_PATHS.md`; the plan's "wide bores"): **the lighter passing the heavier**. In
