@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (Stage 117)
+## 0.117.0 (Stage 117)
 ## Stage 123 (2026-11-30; GAME_SPEC stays 0.116.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_123_SANITIZER_COVER.md`: **the sanitizers run the cheapest entries that run every line**: in main's
