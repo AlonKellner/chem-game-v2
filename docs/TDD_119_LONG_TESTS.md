@@ -41,11 +41,28 @@ claim allows, by their real compute, not their simulated time. The lab's long pl
 
 The goldens reproduce digest for digest (`make sessions-check`); the commit gate passes.
 
+## The build's options, measured (Stage 118's plan, C4 and B5: adopted only if they pay)
+
+Each measured on a quiet machine through the project's ccache (shared by the worktrees, its paths relative to the
+worktree: `CCACHE_BASEDIR`, `CCACHE_NOHASHDIR`).
+
+| Option | Measured | Verdict |
+|---|---|---|
+| `chem_datagen` writes only what changed | `data/species.json` touched: 60 objects rebuilt in 1 s, every one a ccache hit (it keys on contents, not times) | not adopted: nothing to save |
+| A precompiled header of doctest and the common headers for the test binaries | uncached, a test file compiles in 6 to 23 s, its shared headers 2.5 s (core) to 4 s (lab) of it; a real change to `chem/sim.hpp`: 44 files, 117 s of wall, 1,324 s of CPU, the wall `lab.cpp`'s own 92 s (no test file) | not adopted: CPU saved, no wall; a PCH also asks ccache's sloppiness and a dependency of every test file |
+| One release tree for the tests and the extension | the same `sim.hpp` change built in `build-core` (78 s), then the extension tree: 15 compiles in 1 s, every one a hit (the same flags, the paths relative) | not adopted: ccache already makes the second tree free |
+
+What sets a rebuild's wall after a shared header changes is `game/src/lab.cpp`: one translation unit of 9,300 lines,
+92 s to compile, the rest of the rebuild done well within it. Split by area (commands, the digest and save, signals),
+the same change would take about the next longest file's time (20 to 25 s). That split conflicts with every open
+branch, so it waits for a moment the user chooses (Stage 118's plan, C4).
+
 ## Phases
 
 | Phase | What | Status |
 |---|---|---|
 | 1 | `sides.3` profiled; the volume memo, the sorted faced edges | done |
 | 2 | `sides.3` timed; `column.2` profiled; P1's per-cell work once a cell | done |
+| 3 | the build's options measured: datagen's writes, a PCH, one release tree | done (none adopted) |
 
 ## Open

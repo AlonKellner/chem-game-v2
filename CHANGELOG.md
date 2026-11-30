@@ -6,7 +6,8 @@
   same**: a column's layers' volumes and densities kept by each cell's revision (`Simulation::column_m3`,
   `column_density`: what computing them gives, not computed again for a layer no write touched), and a split
   vessel's faced edges searched by halves, not end to end (the step had gone as the square of its layers). Invariant P1 works out a cell's mixtures, thermal state and gas once for all its equilibria, not once each
-  (`sides.3` 2.7x and `column.2` 1.7x fewer instructions).
+  (`sides.3` 2.7x and `column.2` 1.7x fewer instructions). The build's options measured and left (TDD 119): datagen writing only what changed, a
+  precompiled header, one release tree: ccache already makes each free or the wall is `lab.cpp`'s 92 s compile.
 
 ## Stage 118 (2026-11-29; GAME_SPEC stays 0.115.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
 
