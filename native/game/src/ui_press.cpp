@@ -92,6 +92,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		if (v.kind == "burner") {
 			if (t.kind == "vessel") {
 				act({ { "do", "heat" }, { "burner", v.id }, { "vessel", t.id } });
+			} else if (t.kind == "balance" && v.spirit && t.place == "bench") {
+				act({ { "do", "weigh" }, { "balance", t.id }, { "vessel", v.id }, { "onto", true } }); // (Stage 124) on its pan
 			}
 		} else if (v.kind == "balance") {
 			if (t.kind == "vessel") { // under the vessel, where it stands (Stage 50)
@@ -117,6 +119,9 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			act({ { "do", "insert" }, { "spectrophotometer", t.id }, { "cuvette", v.id }, { "onto", true } }); // into its well (Stage 55)
 		} else if (t.kind == "burner" && t.oven && v.kind == "vessel") {
 			// (Stage 85) a vessel onto a drying oven: into it, warmed at its temperature
+			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id } });
+		} else if (t.kind == "burner" && t.spirit && v.kind == "vessel") {
+			// (Stage 124) a vessel onto a spirit burner: over it, on a gauze on a tripod
 			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id } });
 		} else if (t.kind == "burner" && !t.lamp.empty()) {
 			message = "\"" + t.id + "\" is a lamp: it takes nothing";
@@ -427,6 +432,13 @@ auto Ui::Impl::press(float x, float y) -> void {
 				}
 				return;
 			}
+		}
+		if (Rect light, snuff; spirit_rects(i, light, snuff) && (light.has(x, y) || snuff.has(x, y))) {
+			const bool lights = light.has(x, y); // (Stage 124) a spirit burner's match, its cap
+			if (allowed_click((lights ? "light:" : "snuff:") + id(i))) {
+				act({ { "do", lights ? "light" : "snuff" }, { "burner", id(i) } });
+			}
+			return;
 		}
 		if (tare_rect(i, r) && r.has(x, y)) {
 			if (allowed_click("tare:" + id(i))) {

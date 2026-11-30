@@ -75,6 +75,7 @@ paragraph: a line break inside one reads as a space.
   Stage 116 (GAME_SPEC §3, §5): heat conduction as a network solved over the step (`conduct_heat`: closed form to two cells, backward Euler over the step and its halves extrapolated to 64, by elimination in the network's own terms; edge by edge past that, or where a solution would pass its extremes or make less entropy), a strong edge's heat from its cells' balances, `LedgerEntry::conducted` and T1's maximum principle;
   what is under a quantum of a flow carried (`Simulation::carry_over`, `carried`, keyed by `carry_key`: process, edge, species; an expulsion's rounding credited); a column to `MOST_LAYERS` (32).
   Stage 117 (GAME_SPEC §3, The step's length): the guide (`Simulation::set_guiding`, `changed`, `GuideLimits`; `GUIDE_*`): what a step changed of each cell's temperature and amounts, and the heat a phase change hid, against what a step may.
+  Stage 125 (GAME_SPEC §9): a nucleus a count in `react()` (particles alone; a solid's first nuclei its first quantum).
   `invariants.hpp`: the invariant kernel (`check_C1`…`check_C8`, `check_T1`…`check_T3`, `check_S1`, `check_V1`…`check_V3`, `check_P1`, `check_X1`, `check_X2`, `check_E1`, `check_N1` (Stage 63: electroneutrality), `check_Q1` (Stage 65: a conductivity within Kohlrausch's limit), `check_W1` (Stage 79: a piston's work its hand's alone), `check_F1` (Stage 89: a crossing down the pressures it was solved at, within its conduit's law, carrying its enthalpy), `check_Z1` (Stage 94: gravity's work the weight's fall), `check_V4` (Stage 95: a tube's slugs fill it), `check_L2` (Stage 112: a split vessel's two sides), `check_all`, `Totals`).
   No engine, no C-library transcendentals (ctest `core_no_libm`).
   Stage 108: other liquids. `species.hpp`: a liquid's group (`SpeciesDef::liquid`), each liquid's own (`LiquidDef`: its density in Kell's form, viscosity, rows) and two liquids' NRTL (`LiquidPairDef`, `splits`) in the solution model;
@@ -262,6 +263,9 @@ paragraph: a line break inside one reads as a space.
   Stage 108: a stopper with a bore (`bore_mm`, `bore_length_mm`: the mouth open, its gas exchange through the bore in series), a stoppered vessel moved with its stopper (`Lab::Impl::joined`), one vessel standing in another wherever its profile fits;
   each liquid's own in the walls' film (`walls::into_water`'s `liquid`), filtration's viscosity, the floor's bed and a pour's volume;
   the experiments `mixtures` and `dumas`.
+  Stage 124: the spirit burner (`lab_spirit.cpp`: its zone, wick's top and bottle, `Item::Spirit`; `set_spirits` each step: Spalding's feed, the match, its light, Sibulkin's heat to what stands over it;
+  `light`, `snuff`; weighed as a vessel; `flame::wick_kg_s`, `flame::to_floor_w_k`; a lit one holds the step to 1/60 s, `hand_longest`), a burner's `lit` condition,
+  what stands on an instrument picked before it (`item_at`); the experiment `combustion`.
 
 ## `native/capi/`
 

@@ -259,10 +259,13 @@ auto Lab::Impl::signals_out() const -> std::vector<char> {
 	return out;
 }
 
-// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace
+// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace. (Stage 124) And while
+// a spirit burner is lit: its zone's gases turn over in some half a second, and a step's burning, released at its
+// start, read against its losses at their peak, holds the flame some 9 % cooler at a tenth of a second
+// (docs/TDD_124_SPIRIT_BURNER.md)
 auto Lab::Impl::hand_longest() const -> int64_t {
 	for (const Item &x : items) {
-		if (x.pours_into >= 0) {
+		if (x.pours_into >= 0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
 			return STEP_TICKS;
 		}
 	}
@@ -291,12 +294,12 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 		if (signals_out() != signalled) {
 			guide = std::min(guide, STEP_TICKS); // a signal changed: what reads it does so a step later, at a person's pace
 		}
-		// a rated reaction whose rate asked more than twice what its cell held (a precipitate nucleating from a solute
-		// the fast equilibria refill each step): its rate is a step's, at the 1/60 s it was measured at
-		// (docs/TDD_117_GUIDED_STEPS.md, Open)
+		// (Stage 125) a rated reaction whose rate asked more than its cell held (a precipitate growing from a solute the
+		// fast equilibria refill each step): the step was too long for it, by what it took against what it asked
 		for (const Simulation::Short &x : sim->held()) {
 			if (x.used_up && x.asked > 2 * x.took) {
-				guide = std::min(guide, STEP_TICKS);
+				const double share = static_cast<double>(x.took) / static_cast<double>(x.asked);
+				guide = std::min(guide, std::max(GUIDE_LEAST, static_cast<int64_t>(static_cast<double>(h) * share / GUIDE_AIM)));
 			}
 		}
 		static const bool trace = std::getenv("CHEM_GUIDE_TRACE") != nullptr; // (debug)
@@ -355,6 +358,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_pours();
 	set_outlets();
 	set_exchanges();
+	set_spirits(); // (Stage 124)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	const bool traceable = !(untraced && mid_step);

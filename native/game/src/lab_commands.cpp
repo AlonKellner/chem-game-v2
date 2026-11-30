@@ -937,6 +937,12 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			why = "\"" + flame.id + "\" is a lamp: it heats nothing";
 			return false;
 		}
+		for (const Item &o : items) { // (Stage 124) a spirit burner weighed goes under nothing until it is off the balance
+			if (o.under == burner && stands_under(o.kind)) {
+				why = "\"" + flame.id + "\" stands on \"" + o.id + "\": take it off first";
+				return false;
+			}
+		}
 		if (!on_bench(items[static_cast<size_t>(vessel)], why)) {
 			return false;
 		}
@@ -1019,12 +1025,25 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		// anything in the world.
 		const bool weighs = what == "weigh";
 		int balance = -1, vessel = -1;
-		if (!item(c, weighs ? "balance" : "spectrophotometer", weighs ? Kind::Balance : Kind::Spectro, balance, why) || !item(c, weighs ? "vessel" : "cuvette", Kind::Vessel, vessel, why)) {
+		if (!item(c, weighs ? "balance" : "spectrophotometer", weighs ? Kind::Balance : Kind::Spectro, balance, why)) {
 			return false;
+		}
+		if (!item(c, weighs ? "vessel" : "cuvette", Kind::Vessel, vessel, why)) {
+			// (Stage 124) a spirit burner weighed, as one is before and after it burns
+			const int burner = weighs && c.contains("vessel") && c.at("vessel").is_string() ? find(c.at("vessel").get<std::string>()) : -1;
+			if (burner < 0 || !items[static_cast<size_t>(burner)].spirit.on) {
+				return false;
+			}
+			vessel = burner;
+			why.clear();
 		}
 		Item &scale = items[static_cast<size_t>(balance)];
 		const Item &v = items[static_cast<size_t>(vessel)];
-		if (v.kind != Kind::Vessel) {
+		if (v.spirit.on && v.under >= 0) {
+			why = "\"" + v.id + "\" is under \"" + items[static_cast<size_t>(v.under)].id + "\": take it out first";
+			return false;
+		}
+		if (v.kind != Kind::Vessel && !v.spirit.on) {
 			why = weighs ? "a balance weighs a vessel, with what is on it" : "a spectrophotometer's well takes a cuvette";
 			return false;
 		}
@@ -1272,8 +1291,8 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			return false;
 		}
 		Item &flame = items[static_cast<size_t>(burner)];
-		if (!flame.lamp.empty() || flame.oven) {
-			why = "\"" + flame.id + "\" has no flame: a flame test is made in a burner's";
+		if (!flame.lamp.empty() || flame.oven || flame.spirit.on) {
+			why = "\"" + flame.id + "\" has no flame for it: a flame test is made in a gas burner's";
 			return false;
 		}
 		if (!(flame.valve > 0.0)) {
@@ -1322,6 +1341,10 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		if (!item(c, "burner", Kind::Burner, burner, why)) {
 			return false;
 		}
+		if (items[static_cast<size_t>(burner)].spirit.on) {
+			why = "\"" + items[static_cast<size_t>(burner)].id + "\" is a spirit burner: it has no valve (light it, or put its cap on)";
+			return false;
+		}
 		const double to = number(c, "to", -1.0);
 		if (!(to >= 0.0 && to <= 1.0)) {
 			why = "a valve is set \"to\" between 0 and 1";
@@ -1336,6 +1359,34 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 		flame.valve = to;
 		record(flame.id, "valve", to, "player");
+		return true;
+	}
+	if (what == "light" || what == "snuff") {
+		// (Stage 124, GAME_SPEC §13, The spirit burner) a match struck at a spirit burner's wick, its cap taken off; or
+		// its cap put on, and its wick fed nothing more
+		int burner = -1;
+		if (!item(c, "burner", Kind::Burner, burner, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(burner)];
+		if (!x.spirit.on) {
+			why = "\"" + x.id + "\" is not a spirit burner: " + (what == "light" ? "it lights as its valve opens" : "its valve closes it");
+			return false;
+		}
+		if (!on_bench(x, why) || !boundary(why)) {
+			return false;
+		}
+		if (what == "light") {
+			x.spirit.capped = false;
+			x.spirit.struck = static_cast<int64_t>(std::llround(flame::spirit().match_s * TICKS_PER_SECOND));
+			record(x.id, "light", 1.0, "player");
+			note(Notice::Event, x.id, "a match is struck at " + x.id + "'s wick");
+		} else {
+			x.spirit.capped = true;
+			x.spirit.struck = 0;
+			record(x.id, "light", 0.0, "player");
+			note(Notice::Event, x.id, x.id + "'s cap is put on: its flame goes out");
+		}
 		return true;
 	}
 	if (what == "stir") {

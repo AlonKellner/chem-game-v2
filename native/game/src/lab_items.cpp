@@ -158,6 +158,13 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	x.pour = edge_of(x.pour);
 	x.stirs = edge_of(x.stirs);
 	x.plunges = edge_of(x.plunges);
+	if (x.spirit.on) { // (Stage 124) a spirit burner's cells and edges
+		x.spirit.fuel = cell_of(x.spirit.fuel);
+		x.spirit.wick = cell_of(x.spirit.wick);
+		for (EdgeId *e : { &x.spirit.air, &x.spirit.plume, &x.spirit.radiates, &x.spirit.match, &x.spirit.feed }) {
+			*e = edge_of(*e);
+		}
+	}
 	x.tube = -1;
 	x.tubing = EdgeId{};
 	x.under = x.on = x.holds = x.drains_to = x.pours_into = -1;

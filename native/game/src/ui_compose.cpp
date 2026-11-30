@@ -173,6 +173,27 @@ auto Ui::Impl::compose() -> void {
 				cut = lamps::spikes(v.lamp, 11); // (Stage 90: eleven, as near the pass's 24 cuts as a pixel through one tube allows: a dimmed room shows a neon tube's many lines the brighter)
 				bodies[k].glow_spikes = &cut;
 			}
+		} else if (v.kind == "burner" && v.spirit) {
+			// (Stage 124) a spirit burner: its glass bottle, the level of its fuel in it, its metal collar, its wick or its
+			// cap; lit, its flame over the wick, blue with a little yellow at its tip, at its zone's temperature
+			const float collar = 6.0f, inside = r.h - collar - 4.0f;
+			thing(who, "body", OpticsBody::Slab, Rect{ r.x, r.y + collar, r.w, r.h - collar }, 8.0f, "ground_glass", nullptr, in_hand);
+			const float level = inside * static_cast<float>(std::clamp(v.liquid_ml / (flame::spirit().bottle_volume * 1e6), 0.0, 1.0));
+			if (level >= 1.0f) {
+				thing(who, "fuel", OpticsBody::Slab, Rect{ r.x + 3, r.y + r.h - 2 - level, r.w - 6, level }, 5.0f, "outlet_glass", nullptr, in_hand);
+			}
+			thing(who, "collar", OpticsBody::Slab, Rect{ r.cx() - 8, r.y, 16, collar + 1 }, 1.0f, "burner_metal", nullptr, in_hand);
+			if (v.capped) {
+				thing(who, "cap", OpticsBody::Slab, spirit_cap_rect(r), 3.0f, "burner_metal", nullptr, in_hand);
+			} else {
+				bar(who, "wick", r.cx(), r.y + 1, r.cx(), r.y - 4, 3.0f, "probe_head", in_hand);
+			}
+			if (v.lit) {
+				const size_t k = thing(who, "flame", OpticsBody::Cone, spirit_flame_rect(r), 0.0f, nullptr, "flame_sooty", in_hand);
+				bodies[k].light_to = "flame_blue";
+				bodies[k].toward = 0.85;
+				bodies[k].kelvin = v.celsius + 273.15;
+			}
 		} else if (v.kind == "burner") {
 			thing(who, "body", OpticsBody::Slab, r, 3.0f, "burner_metal", nullptr, in_hand);
 			if (v.valve > 0.0) {

@@ -915,10 +915,11 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	}
 	if (after("flame:", rest)) { // (Stage 90) a lit burner's flame, its middle
 		const int i = index_of(rest);
-		if (i < 0 || m.view.items[static_cast<size_t>(i)].kind != "burner" || !(m.view.items[static_cast<size_t>(i)].valve > 0.0) || !m.visible(i)) {
+		const ItemView *b = i < 0 ? nullptr : &m.view.items[static_cast<size_t>(i)];
+		if (b == nullptr || b->kind != "burner" || !(b->valve > 0.0 || b->lit) || !m.visible(i)) {
 			return false;
 		}
-		const Rect f = Impl::flame_rect(m.drawn(i), m.view.items[static_cast<size_t>(i)].valve);
+		const Rect f = b->spirit ? Impl::spirit_flame_rect(m.drawn(i)) : Impl::flame_rect(m.drawn(i), b->valve); // (Stage 124: a spirit burner's)
 		x = f.cx();
 		y = f.y + 0.6f * f.h;
 		return true;
@@ -1130,6 +1131,12 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		const int i = index_of(rest);
 		Rect r;
 		return i >= 0 && m.screw_rect(i, r) && centre(r);
+	}
+	if (after("light:", rest) || after("snuff:", rest)) { // (Stage 124) a spirit burner's buttons
+		const bool lights = what.substr(0, 6) == "light:";
+		const int i = index_of(rest);
+		Rect light, snuff;
+		return i >= 0 && m.spirit_rects(i, light, snuff) && centre(lights ? light : snuff);
 	}
 	if (after("tare:", rest)) { // (Stage 50)
 		const int i = index_of(rest);

@@ -170,6 +170,19 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 		r.w += 12;
 		r.h += 12;
 		if (r.has(x, y)) {
+			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
+			// balance's rectangle, is the burner
+			const ItemView &v = view.items[static_cast<size_t>(i)];
+			if ((v.kind == "balance" || v.kind == "spectrophotometer") && v.under >= 0 && v.under != except && visible(v.under)) {
+				Rect o = rect(v.under);
+				o.x -= 6;
+				o.y -= 6;
+				o.w += 12;
+				o.h += 12;
+				if (o.has(x, y)) {
+					return v.under;
+				}
+			}
 			return i;
 		}
 	}
@@ -179,7 +192,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && v.glassware == "burette"));
-	if (index != selected || (v.kind != "burner" && v.kind != "spectrophotometer" && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
+	if (index != selected || v.spirit || (v.kind != "burner" && v.kind != "spectrophotometer" && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 90, readout_top() + 96, 300, 18 };
@@ -228,6 +241,16 @@ auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 		return false;
 	}
 	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
+	return true;
+}
+
+auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
+		return false;
+	}
+	light = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
+	snuff = Rect{ READOUT.x + 116, readout_top() + 90, 90, 30 };
 	return true;
 }
 

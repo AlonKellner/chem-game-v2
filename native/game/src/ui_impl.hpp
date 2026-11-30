@@ -805,6 +805,13 @@ struct Ui::Impl {
 		const float flame = static_cast<float>(12.0 + 30.0 * valve);
 		return Rect{ r.cx() - 12, r.y - flame, 24, flame };
 	}
+	// (Stage 124) a spirit burner's flame over its wick, and its cap over its collar
+	static Rect spirit_flame_rect(const Rect &r) {
+		return Rect{ r.cx() - 7, r.y - 38, 14, 34 };
+	}
+	static Rect spirit_cap_rect(const Rect &r) {
+		return Rect{ r.cx() - 9, r.y - 12, 18, 13 };
+	}
 	// (Stage 90) the burner whose lit flame is at (x, y), or -1
 	int flame_at(float x, float y) const;
 	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
@@ -928,6 +935,8 @@ struct Ui::Impl {
 
 	// a balance's tare (Stage 50), while it is selected on the bench or under a vessel
 	bool tare_rect(int index, Rect &r) const;
+	// (Stage 124) a spirit burner's buttons while it is selected: a match struck at its wick, its cap put on
+	bool spirit_rects(int index, Rect &light, Rect &snuff) const;
 
 	// an upright bottle's screw cap, on or off, while it is selected on the bench (Stage 28)
 	bool screw_rect(int index, Rect &r) const;

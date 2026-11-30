@@ -447,6 +447,13 @@
 			"summary": "Copper from copper nitrate through blue hydroxide, black oxide in hot base and blue sulfate, and back to the metal by magnesium, filtered and weighed: the percent recovered. A guess first.",
 			"bench": "benches/copper_cycle.json",
 			"tutorial": "tutorials/copper_cycle.json"
+		},
+		{
+			"id": "combustion",
+			"title": "The heat of burning ethanol",
+			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",
+			"bench": "benches/combustion.json",
+			"tutorial": "tutorials/combustion.json"
 		}
 	]
 }
