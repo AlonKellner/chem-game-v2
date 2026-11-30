@@ -13,6 +13,29 @@
 - Found and mended: a tube taken off left a void that held nothing, and the gas beside it paid for its room (the
   world's entropy fell: T2); a saved slug of water under pressure did not load.
 - Not in this stage (the user: "Own stage later"): a condenser's coil.
+## 0.116.2 (2026-11-30, Stage 108; the user's choices: NRTL on measured pairs, burning as a reacting gas, the spirit burner a stage of its own)
+
+- §8, §10 (Stage 108, `docs/TDD_108_LIQUIDS.md`; `docs/CURRICULUM.md`, step I): **other liquids**. Ethanol, acetone and
+  cyclohexane, each a liquid (NIST's rows) and its vapour (calibrated to NIST's Antoine rows: every boiling point within
+  0.04 K). **Each liquid's own** density, viscosity and rows for convection (`data/liquids.json`; water's moved there,
+  unchanged to the bit). **Liquids that mix** by NRTL, each pair fitted to measured isobaric vapour-liquid equilibria:
+  ethanol and water's azeotrope at 351.30 K and x 0.887 (Lai et al.: 351.32 K, 0.891); water and cyclohexane, which
+  separate, mix ideally until layers of liquids hold them apart (Stage 99). Each liquid's measured refractive index.
+- §7: **a rated law among gases** (Westbrook and Dryer's global form) and **ethanol's combustion** at their rate: it
+  stands at a room's temperature, burns out in a step in a flame. (The spirit burner that burns it is the next stage.)
+- §13: a stopper with a bore (Dumas's flask's capillary: its vessel's mouth open, its air hardly diffusing back); a
+  stoppered vessel moved, weighed and stood in another with its stopper; one vessel standing alone in another wherever
+  its profile fits (a conical flask in a 1000 mL beaker, ISO 3819's new size).
+- §13.7: the experiments `mixtures` (ethanol and two mixtures with water boiled in a water bath: 78.1, 81.5 and 86.7 C,
+  measured 78.3, 81.8, 86.6, Raoult's 78.3, 92.0, 97.4) and `dumas` (a volatile unknown's molar mass, acetone or
+  cyclohexane, by a stoppered flask in a boiling bath).
+- §18: L1, L2.
+## Stage 122 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_122_VERIFY_CHANGED.md`: **main's verification runs what changed**: the result cache at the full level (an
+  entry whose inputs passed a full verification is not run again), the map made again for the entries that ran; once a
+  week every entry, the cache off, and the whole map; at the gates' priority on every core (it had done 9 of 2,384
+  entries in two hours, uncached on a third of the cores at nice 15 under the day's load).
 
 ## Stage 121 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 

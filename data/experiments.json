@@ -318,6 +318,20 @@
 			"tutorial": "tutorials/flames.json"
 		},
 		{
+			"id": "mixtures",
+			"title": "Boiling points of mixtures",
+			"summary": "Ethanol and two of its mixtures with water boiled in a water bath: each boils well below what Raoult's law would give, its first vapour richer in ethanol than its liquid.",
+			"bench": "benches/mixtures.json",
+			"tutorial": "tutorials/mixtures.json"
+		},
+		{
+			"id": "dumas",
+			"title": "A vapour's molar mass (Dumas)",
+			"summary": "An unknown volatile liquid boiled away in a test tube in a boiling water bath, its vapour filling the tube; cooled and weighed, its molar mass from m R T / P V names it.",
+			"bench": "benches/dumas.json",
+			"tutorial": "tutorials/dumas.json"
+		},
+		{
 			"id": "gravimetric",
 			"title": "Chloride by weight",
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",

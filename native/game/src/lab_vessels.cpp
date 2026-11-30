@@ -23,7 +23,7 @@ auto Lab::Impl::set_outlets() -> void {
 			const double kelvin_now = kelvin(x.cell);
 			const double over = head_m * 100.0 - g->floor; // cm of liquid over the frit
 			const double bar = g->suction_bar + std::max(over, 0.0) * 0.01 * 0.980665;
-			rate = over > 0.0 ? x.cap * g->frit_ml_min_cm2_bar / 60.0 * g->frit_area * bar * 1e-6 * chem::solvent_viscosity(table(), 293.15) / chem::solvent_viscosity(table(), kelvin_now) : 0.0;
+			rate = over > 0.0 ? x.cap * g->frit_ml_min_cm2_bar / 60.0 * g->frit_area * bar * 1e-6 * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin_now) : 0.0;
 			double solid_m3 = 0.0;
 			const CellState &held_state = world().snapshot_cell(x.cell);
 			for (size_t s = 0; s < held_state.amount.size(); ++s) {
@@ -45,7 +45,7 @@ auto Lab::Impl::set_outlets() -> void {
 			const double h = std::min(head_m * 100.0 - g->stem, g->paper_height);
 			if (h > PAPER_DRAINED_CM) { // (under it, the cone is drained: its stem's column falls out of it, as an orifice)
 				const double kelvin_now = kelvin(x.cell);
-				const double k = 100.0 / (g->paper_herzberg_s * 10.0 * 10.0) * chem::solvent_viscosity(table(), 293.15) / chem::solvent_viscosity(table(), kelvin_now); // cm/s per cm
+				const double k = 100.0 / (g->paper_herzberg_s * 10.0 * 10.0) * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin_now); // cm/s per cm (Stage 108: its own liquid's viscosity)
 				const double a = g->cone_half_angle;
 				rate = x.cap * k * 2.0 * PI * std::tan(a) / std::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
 			}
@@ -412,7 +412,7 @@ auto Lab::Impl::set_walls() -> void {
 					const double bed_cm = bed_read, grain_k = grain_read;
 					if (on_floor(c.cell) && bed_cm > 0.0) {
 						const double film = 0.5 * (wall_k + cell_k);
-						const double fluid = wet ? chem::solvent_at(table(), film).k : walls::air_at(film).k;
+						const double fluid = wet ? chem::cell_liquid_at(table(), world().snapshot_cell(c.cell), film).k : walls::air_at(film).k; // (Stage 108: its own liquid's)
 						const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - contents::PACKING);
 						conductance = across(area, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
 					} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell)) {
@@ -433,7 +433,7 @@ auto Lab::Impl::set_walls() -> void {
 							f.nucleating = nucleating;
 							q = bubbles::floor_through(f, wall_k - 273.15, resistance);
 						}
-						conductance = std::max(q.heat_w / std::max(wall_k - cell_k, 1e-9), across(area, walls::into_water(f.floor_m2 / std::max(f.perimeter_m, 1e-9), wall_k, cell_k)));
+						conductance = std::max(q.heat_w / std::max(wall_k - cell_k, 1e-9), across(area, walls::into_water(f.floor_m2 / std::max(f.perimeter_m, 1e-9), wall_k, cell_k, &world().snapshot_cell(c.cell))));
 						m.decides = true;
 						m.nucleating = nucleating;
 					} else if (on_floor(c.cell)) {
@@ -444,7 +444,7 @@ auto Lab::Impl::set_walls() -> void {
 					// (what it touches: its inside's area by the share of its height, its wall hardly sloping in 5 mm)
 					const double per_cm = r.inside_cm2 * 1e-4 / (r.to - r.from) * wall_of(c.cell); // (Stage 112: a side's arc of it)
 					if (b > a && wet) {
-						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k));
+						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell)));
 					}
 					if (c.cell == x.cell && std::min(r.to, brim) > surface) {
 						conductance += across((std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k));
@@ -549,13 +549,13 @@ auto Lab::Impl::set_facings() -> void {
 				if (r.floor) {
 					if (f.cell == lowest) {
 						const double area = r.outside_cm2 * 1e-4, scale = std::max(2.0 * r.radius * 1e-2, 1e-3);
-						conductance = wet ? across(area, walls::into_water(scale, ring_k, k)) : across(area, walls::into_air(scale, ring_k, k));
+						conductance = wet ? across(area, walls::into_water(scale, ring_k, k, &world().snapshot_cell(f.cell))) : across(area, walls::into_air(scale, ring_k, k));
 					}
 				} else {
 					const double rf = foot + r.from, rt = foot + r.to, per_cm = r.outside_cm2 * 1e-4 / std::max(r.to - r.from, 1e-9);
 					const double a = std::max(rf, from), b = std::min(rt, to);
 					if (b > a && wet) {
-						conductance += across((b - a) * per_cm, walls::into_water(std::max(depth_m, 1e-3), ring_k, k));
+						conductance += across((b - a) * per_cm, walls::into_water(std::max(depth_m, 1e-3), ring_k, k, &world().snapshot_cell(f.cell)));
 					}
 					if (f.cell == o.cell) { // over the other's liquid, within its walls: its gas
 						const double dry_from = std::max(rf, surface), dry_to = std::min(rt, go->height);
@@ -629,7 +629,13 @@ auto Lab::Impl::set_exchanges() -> void {
 			held += fill_of(table(), world().snapshot_cell(c), kelvin(c)).condensed * 1e6;
 		}
 		const double path = g->mouth_path(held); // 1/cm, from its table
-		const double exchange = 0.01 / path; // cm to m
+		double exchange = 0.01 / path; // cm to m
+		if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
+			// (Stage 108) through a stopper's bore, in series with its own mouth's path: pi r^2 / L, m
+			const Item &s = items[static_cast<size_t>(x.holds)];
+			const double r = 0.5e-3 * s.bore_mm, bore = 3.14159265358979323846 * r * r / (1e-3 * s.bore_length_mm);
+			exchange = 1.0 / (1.0 / exchange + 1.0 / bore);
+		}
 		const double now = world().edges()[static_cast<size_t>(x.mouth.index)].exchange;
 		if (std::fabs(exchange - now) > 1e-3 * exchange) {
 			world().set_exchange(x.mouth, exchange);

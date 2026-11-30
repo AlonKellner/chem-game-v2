@@ -179,7 +179,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			why = "\"" + x.id + "\" is broken: its glass burst";
 			return false;
 		}
-		if (x.kind == Kind::Tray || (x.place != Place::Cabinet && x.place != Place::Bench && x.place != Place::Trash && x.place != Place::Outbox && x.place != Place::In) || x.holds >= 0) {
+		if (x.kind == Kind::Tray || (x.place != Place::Cabinet && x.place != Place::Bench && x.place != Place::Trash && x.place != Place::Outbox && x.place != Place::In) || joined(x)) {
 			why = "\"" + x.id + "\" cannot be moved as it is: it is joined to something, or handed in";
 			return false;
 		}
@@ -265,7 +265,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		for (const int thing : moving) {
 			if (thing < n) {
 				const Item &x = items[static_cast<size_t>(thing)];
-				if (x.kind == Kind::Tray || x.place != Place::Bench || x.holds >= 0) {
+				if (x.kind == Kind::Tray || x.place != Place::Bench || joined(x)) {
 					why = "\"" + x.id + "\" cannot be moved as it is: it is not on the bench, or it is joined to something";
 					return false;
 				}
@@ -1063,7 +1063,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				return false;
 			}
 			Item &x = items[static_cast<size_t>(vessel)];
-			if (x.holds >= 0 || x.drains_to >= 0 || (x.place != Place::Bench && x.place != Place::Cabinet && x.place != Place::Outbox)) {
+			if (joined(x) || x.drains_to >= 0 || (x.place != Place::Bench && x.place != Place::Cabinet && x.place != Place::Outbox)) {
 				why = "\"" + x.id + "\" cannot be moved as it is: it is joined to something, or handed in";
 				return false;
 			}
@@ -1165,7 +1165,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 		// (Stage 79) one standing in another vessel moves from that one into this
 		const bool moving = i.place == Place::In && i.stands_in >= 0 && i.stands_in != outer;
-		if ((i.place != Place::Bench && !moving) || i.holds >= 0 || i.pours_into >= 0 || i.inverted || fixed_under(inner) >= 0 || i.drains_to >= 0 || outlet_of(i)) {
+		if ((i.place != Place::Bench && !moving) || joined(i) || i.pours_into >= 0 || i.inverted || fixed_under(inner) >= 0 || i.drains_to >= 0 || outlet_of(i)) {
 			why = "\"" + i.id + "\" cannot be moved as it is: it is joined to something";
 			return false;
 		}
@@ -1181,14 +1181,18 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			}
 		}
 		double across = gi->diameter * gi->diameter;
+		int beside = 0;
 		for (const Item &other : items) {
 			if (other.stands_in == outer && !other.retired) {
 				const glass::Vessel *g = glass::find(other.glassware, other.nominal_ml);
 				across += g != nullptr ? g->diameter * g->diameter : 0.0;
+				++beside;
 			}
 		}
 		const double floor_d = 2.0 * go->radius_inside(go->floor + 1e-3);
-		if (across > 0.6 * floor_d * floor_d) { // (round feet pack a round floor to about this share)
+		// (round feet pack a round floor to about this share; Stage 108: one alone fits wherever its outside is within the
+		// other's inside at every height, as the profile above has it)
+		if (beside > 0 && across > 0.6 * floor_d * floor_d) {
 			why = "\"" + o.id + "\" has no room for \"" + i.id + "\" on its floor";
 			return false;
 		}
@@ -2037,7 +2041,8 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			if (v.pours_into >= 0 && !end_pour(static_cast<size_t>(to), why)) {
 				return false;
 			}
-			if (world().disconnect(v.mouth) != Refusal::None) {
+			const bool bored = x.bore_mm > 0.0; // (Stage 108) a stopper with a hole through it: the mouth stays open
+			if (!bored && world().disconnect(v.mouth) != Refusal::None) {
 				why = "\"" + v.id + "\" is not at the room's pressure yet: it cannot be sealed as it is";
 				return false;
 			}
@@ -2045,7 +2050,9 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			x.place = Place::On;
 			x.col = x.row = -1;
 			v.holds = thing;
-			v.mouth = EdgeId{};
+			if (!bored) {
+				v.mouth = EdgeId{};
+			}
 			return true;
 		}
 		EdgeId joint;
@@ -2085,6 +2092,14 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			if (!take_off_drain(static_cast<size_t>(thing), why)) {
 				return false;
 			}
+			v.holds = -1;
+			x.on = -1;
+			to_storage(x);
+			x.col = x.row = -1;
+			set_beside(thing, v);
+			return true;
+		}
+		if (x.kind == Kind::Stopper && x.bore_mm > 0.0 && v.mouth.index >= 0) { // (Stage 108) a bored stopper left the mouth open
 			v.holds = -1;
 			x.on = -1;
 			to_storage(x);

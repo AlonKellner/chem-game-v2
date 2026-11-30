@@ -148,11 +148,12 @@ Air air_at(double kelvin) {
 	return Air{ a.k + (b.k - a.k) * f, a.nu + (b.nu - a.nu) * f, a.alpha + (b.alpha - a.alpha) * f, a.pr + (b.pr - a.pr) * f };
 }
 
-double into_water(double height_m, double wall_k, double fluid_k) {
+double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid) {
 	if (!(height_m > 0.0)) {
 		return 0.0;
 	}
-	const chem::SolventPoint w = chem::solvent_at(chem::builtin_species(), 0.5 * (wall_k + fluid_k));
+	const chem::SolventPoint w = liquid != nullptr ? chem::cell_liquid_at(chem::builtin_species(), *liquid, 0.5 * (wall_k + fluid_k))
+												  : chem::solvent_at(chem::builtin_species(), 0.5 * (wall_k + fluid_k));
 	if (!(w.k > 0.0) || !(w.nu > 0.0) || !(w.alpha > 0.0)) {
 		return 0.0;
 	}

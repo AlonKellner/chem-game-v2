@@ -76,6 +76,13 @@ paragraph: a line break inside one reads as a space.
   what is under a quantum of a flow carried (`Simulation::carry_over`, `carried`, keyed by `carry_key`: process, edge, species; an expulsion's rounding credited); a column to `MOST_LAYERS` (32).
   `invariants.hpp`: the invariant kernel (`check_C1`…`check_C8`, `check_T1`…`check_T3`, `check_S1`, `check_V1`…`check_V3`, `check_P1`, `check_X1`, `check_X2`, `check_E1`, `check_N1` (Stage 63: electroneutrality), `check_Q1` (Stage 65: a conductivity within Kohlrausch's limit), `check_W1` (Stage 79: a piston's work its hand's alone), `check_F1` (Stage 89: a crossing down the pressures it was solved at, within its conduit's law, carrying its enthalpy), `check_Z1` (Stage 94: gravity's work the weight's fall), `check_V4` (Stage 95: a tube's slugs fill it), `check_L2` (Stage 112: a split vessel's two sides), `check_all`, `Totals`).
   No engine, no C-library transcendentals (ctest `core_no_libm`).
+  Stage 108: other liquids. `species.hpp`: a liquid's group (`SpeciesDef::liquid`), each liquid's own (`LiquidDef`: its density in Kell's form, viscosity, rows) and two liquids' NRTL (`LiquidPairDef`, `splits`) in the solution model;
+  a rated law among gases (`Kinetics::Law::Gas`, Westbrook and Dryer's global form).
+  `thermo.hpp`: each liquid's own (`liquid_density_at`, `expansion(table, liquid, T)`, `liquid_viscosity`, `liquid_at`) and a cell's mixture's (`cell_liquid_viscosity`, Grunberg and Nissan; `cell_liquid_at`; `cell_liquid_volume`; `liquid_viscosity_of` amounts);
+  a cell's expanding volume one group per liquid (`Expanding`: Sealed, Pressed, Content, `AffinityProbe`; water alone to the bit);
+  NRTL among a cell's liquids in a liquid's activity (`Mix::liquid_*`, `nrtl()` in `complete()`; `CellMixtures::liquid_*`).
+  `sim.hpp`: `gas_rate`, `gas_extent` (exact in the first ordered reactant over a step).
+  `invariants.hpp`: L1 (a liquid's activity is x gamma by NRTL, worked out apart), L2 (Gibbs and Duhem).
 
 ## `native/datagen/`
 
@@ -245,6 +252,9 @@ paragraph: a line break inside one reads as a space.
   `ui_readout.cpp`: the view's mapping, probes' readings, the readout, the editor's and the panel's paint;
   `ui_reports.cpp`: predictions, reports, records, the debug panel, a step, lessons;
   `ui_tubing.cpp`: the tubing gesture (Stage 97): laying a tube, its menu, its paint.
+  Stage 108: a stopper with a bore (`bore_mm`, `bore_length_mm`: the mouth open, its gas exchange through the bore in series), a stoppered vessel moved with its stopper (`Lab::Impl::joined`), one vessel standing in another wherever its profile fits;
+  each liquid's own in the walls' film (`walls::into_water`'s `liquid`), filtration's viscosity, the floor's bed and a pour's volume;
+  the experiments `mixtures` and `dumas`.
 
 ## `native/capi/`
 
@@ -277,4 +287,8 @@ paragraph: a line break inside one reads as a space.
 
 - Source-of-truth data: `elements.json`, `species.json`, `reactions.json` (embedded at build), `instruments.json` (Stage 50, embedded in the lab), `benches/` (equipment and what it holds), `sessions/` (scripts), `tutorials/` (the demo and the experiments as steps with checks), `experiments.json` (the catalogue the screen lists;
   an entry a bench and its tutorial, or a scene of the optics alone: the prism).
-  `bench/sessions/` — the sessions' golden records (a digest after every command).
+  
+  Stage 108: `liquids.json`, each liquid's own (water's moved there from `solutions.json`) and the NRTL pairs (`tools/liquids_data.py` writes it, `tools/nrtl_fit.py` fits the pairs and the vapours).
+  
+
+`bench/sessions/` — the sessions' golden records (a digest after every command).
