@@ -91,8 +91,8 @@ happens, not by its speed, and the goldens are re-recorded once (with the user's
 | 117.2 | The screen's frame in guided runs | done |
 | 117.3 | The limits calibrated on every converge scenario (`chem_tool converge SESSION 1/120 0`) | done |
 | 117.4 | Tests: guided runs, events, a command, D2; the gate's guided `converge` cases; M4 and its self-test | done |
-| 117.5 | The lab tests and sessions under guided waits; the goldens re-recorded with the user's approval | |
-| 117.6 | Spec, CHANGELOG, ARCHITECTURE; the commit gate and `make pre-land` | |
+| 117.5 | The lab tests and sessions under guided waits; the goldens re-recorded with the user's approval (2026-11-30) | done |
+| 117.6 | Spec, CHANGELOG, ARCHITECTURE; the commit gate and `make pre-land` | done |
 
 ## The map at the close
 
