@@ -279,6 +279,11 @@ struct LedgerEntry {
 	// (Stage 89) Transfer: a crossing between two vessels as the closure solved it, with the others of its step: down the
 	// pressures the step ends at, not those a replay of the ledger reads at this entry (T1); F1's.
 	bool crossing = false;
+	// (Stage 116) Transfer: a conduction's heat, its network solved over the step: what its run of heat holds is the
+	// maximum principle (no cell of the run ends past what its network and its reservoirs were as it began), not each
+	// entry's direction between its cells as the replay comes to it (a flow through a cell across a difference too
+	// small to see); T1's
+	bool conducted = false;
 	double volume = 0.0, over = 0.0, cushion = 0.0; // Resize: the cell's volume (m^3), its pressure over the room's (Pa) and its cushion (m^3) from here on
 };
 
@@ -616,6 +621,8 @@ public:
 	EdgeId gravity_edge(CellId cell) const;
 	// (Stage 89) the last transfer was a crossing the closure solved (LedgerEntry::crossing)
 	void mark_crossing();
+	// (Stage 116) the last transfer was a conduction's heat (LedgerEntry::conducted)
+	void mark_conducted();
 	// stirring: 1 at rest; between steps only
 	Refusal set_mixing(CellId cell, double mixing);
 	// what a stirrer's turning dissipates in a cell's liquid, W (Stage 49): at any time (a rate, as a drain's)

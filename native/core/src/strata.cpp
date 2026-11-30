@@ -20,6 +20,7 @@
 #include "chem/thermo.hpp"
 
 #include <algorithm>
+#include <functional>
 #include <cstdio>
 #include <cmath>
 #include <vector>
@@ -31,6 +32,9 @@ namespace {
 // how much two layers differ, in units of what is worth a layer of its own: a kelvin, or a thousandth of the
 // solution's mass in what is dissolved, summed over its species (GAME_SPEC §6: design values)
 constexpr double SPLIT_ABOVE = 1.0, MERGE_BELOW = 0.1;
+// (Stage 116) the most layers a column (a side) grows to: its resolution, whatever the step (at steps of a tenth of a
+// second a split vessel's sides, splitting a layer a step faster than alike ones merged, grew without end)
+constexpr size_t MOST_LAYERS = 32;
 constexpr double KELVIN_UNIT = 1.0, FRACTION_UNIT = 1e-3;
 constexpr double OVERTURN_BELOW = 1e-9; // the lower lighter by more than this share overturns
 constexpr double TRACE_SHARE = 1e-3; // (Stage 63) an ion carrying less of a layer's conductance than this is a trace
@@ -128,16 +132,17 @@ struct Levels {
 };
 
 // (Stage 72) each cell's temperature from the simulation's kept thermal state, `kelvin(cell)`: T0 where it has none
-template <typename Kelvin>
+template <typename Kelvin, typename Volume>
 // (Stage 112) a column beside another holds `share` of the cross-section at every height: its heights are the whole's
-// at its volume over its share, its cross-section its share of the whole's
-Levels levels_of(const SpeciesTable &table, const World &world, CellId top_cell, const std::vector<CellId> &cells, Kelvin kelvin, double share = 1.0) {
+// at its volume over its share, its cross-section its share of the whole's. (Stage 119) Each layer's volume by
+// `volume(cell, kelvin)`: the simulation's, kept by the cell's revision (Simulation::column_m3)
+Levels levels_of(const World &world, CellId top_cell, const std::vector<CellId> &cells, Kelvin kelvin, Volume volume, double share = 1.0) {
 	const CellMeta &m = world.meta(top_cell);
 	const size_t n = cells.size();
 	Levels out{ std::vector<double>(n), std::vector<double>(n), std::vector<double>(n), std::vector<double>(n) };
 	double below = 0.0;
 	for (size_t k = n; k-- > 0;) {
-		double v = solution_m3(table, world.snapshot_cell(cells[k]), kelvin(cells[k]));
+		double v = volume(cells[k], kelvin(cells[k]));
 		if (k == 0 && share < 1.0) {
 			v *= share; // (a split vessel's top: its surface film, over both sides)
 		}
@@ -151,6 +156,39 @@ Levels levels_of(const SpeciesTable &table, const World &world, CellId top_cell,
 }
 
 } // namespace
+
+double Simulation::column_m3(CellId cell, double kelvin) {
+	const auto c = static_cast<size_t>(cell.index);
+	if (volume_memo_.size() <= c) {
+		volume_memo_.resize(static_cast<size_t>(world_.cell_count()));
+	}
+	VolumeMemo &m = volume_memo_[c];
+	const uint64_t revision = world_.revision(cell);
+	if (!m.set || m.revision != revision || m.kelvin != kelvin) {
+		m.revision = revision;
+		m.kelvin = kelvin;
+		m.m3 = solution_m3(world_.species(), world_.snapshot_cell(cell), kelvin);
+		m.set = true;
+	}
+	return m.m3;
+}
+
+double Simulation::column_density(CellId cell, double kelvin) {
+	const auto c = static_cast<size_t>(cell.index);
+	if (volume_memo_.size() <= c) {
+		volume_memo_.resize(static_cast<size_t>(world_.cell_count()));
+	}
+	VolumeMemo &m = volume_memo_[c];
+	const uint64_t revision = world_.revision(cell);
+	if (!m.dense || m.density_revision != revision || m.density_kelvin != kelvin) {
+		double rho = 0.0;
+		m.density = liquid_density(world_.species(), world_.snapshot_cell(cell), kelvin, rho) ? rho : 0.0;
+		m.density_revision = revision;
+		m.density_kelvin = kelvin;
+		m.dense = true;
+	}
+	return m.density;
+}
 
 double Simulation::column_kelvin(CellId cell) {
 	const Thermal &t = in_step_ ? thermal(cell) : kept_thermal(cell);
@@ -279,13 +317,16 @@ void Simulation::grow_columns() {
 		if (n > 1 && empty(world_.snapshot_cell(col.cells[n - 1]))) {
 			continue; // a spare one there
 		}
+		if (n >= MOST_LAYERS) {
+			continue; // (Stage 116) as finely as a column is resolved: a steep step waits for a layer to come free
+		}
 		if (col.share < 1.0) {
 			grow.push_back(col.cells[n - 1]); // (Stage 112: a side always keeps one, for what runs under it)
 			link.push_back(col.top);
 			continue;
 		}
 		const double area = world_.meta(col.top).column_area;
-		const Levels at = levels_of(table, world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, col.share);
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = 0; i + 1 < n && area > 0.0; ++i) {
 			const CellState &u = world_.snapshot_cell(col.cells[i]), &l = world_.snapshot_cell(col.cells[i + 1]);
 			const Thermal tu = thermal_state(table, u, &world_.meta(col.cells[i])), tl = thermal_state(table, l);
@@ -314,7 +355,7 @@ void Simulation::configure_columns() {
 	const SpeciesTable &table = world_.species();
 	for (const Column &col : columns_) {
 		const double area = world_.meta(col.top).column_area;
-		const Levels at = levels_of(table, world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, col.share);
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = 0; i + 1 < col.cells.size(); ++i) {
 			const CellState &upper = world_.snapshot_cell(col.cells[i]), &lower = world_.snapshot_cell(col.cells[i + 1]);
 			double g = 0.0;
@@ -335,7 +376,7 @@ void Simulation::configure_columns() {
 		const Column &l = columns_[sd.left], &r = columns_[sd.right];
 		const CellMeta &top = world_.meta(sd.top);
 		const auto kelvin_of = [this](CellId c) { return column_kelvin(c); };
-		const Levels la = levels_of(table, world_, sd.top, l.cells, kelvin_of, l.share), lb = levels_of(table, world_, sd.top, r.cells, kelvin_of, r.share);
+		const Levels la = levels_of(world_, sd.top, l.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, l.share), lb = levels_of(world_, sd.top, r.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, r.share);
 		const size_t nr = r.cells.size();
 		for (size_t i = 1; i < l.cells.size(); ++i) {
 			for (size_t j = 1; j < nr; ++j) {
@@ -394,7 +435,7 @@ namespace {
 // divider's, m at D) in series. Each species then as at a path of its own.
 void diffusion_moves(const SpeciesTable &table, const CellState &upper, const CellState &lower, double vu, double vl, double dz, double across, double t, double dt,
 		std::vector<double> &flux, std::vector<char> &scaled, std::vector<double> &d_of, std::vector<SpeciesAmount> &down_moves, std::vector<SpeciesAmount> &up_moves,
-		double age = -1.0, double slab = 0.0) {
+		double age = -1.0, double slab = 0.0, const std::function<int64_t(size_t, double)> &whole = {}) {
 	constexpr double ROOT_PI = 1.7724538509055160273; // sqrt(pi)
 	const double grown = age >= 0.0 ? std::sqrt(age + dt) - std::sqrt(age) : 0.0;
 	// a species' diffusion as at the layers' middles' distance: over its own path, the profile's (or dz) and the slab's
@@ -467,9 +508,11 @@ void diffusion_moves(const SpeciesTable &table, const CellState &upper, const Ce
 	up_moves.clear();
 	for (size_t s = 0; s < species_n; ++s) {
 		const double mol = scaled[s] ? flux[s] * ions_scale : flux[s];
-		const auto q = static_cast<int64_t>(std::fabs(mol) / MOL_PER_QUANTUM);
+		// (Stage 116) what is under a quantum carried, where the caller carries it: a solute a few quanta a step
+		const int64_t signed_q = whole ? whole(s, mol / MOL_PER_QUANTUM) : static_cast<int64_t>(mol / MOL_PER_QUANTUM);
+		const int64_t q = signed_q < 0 ? -signed_q : signed_q;
 		if (q > 0) {
-			(mol > 0.0 ? down_moves : up_moves).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+			(signed_q > 0 ? down_moves : up_moves).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
 		}
 	}
 	// each direction made neutral by a carrier that moves both ways: the charged species of the sign each lacks that
@@ -729,7 +772,7 @@ void Simulation::stratify(const Column &col) {
 				break;
 			}
 			const double whole = vu * vl / (vu + vl); // the volume exchanged that makes them one
-			const Levels at = levels_of(table, world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, col.share);
+			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 			const double per_m3 = GRAVITY * (down > up ? down - up : 0.0) * (at.middle[i] - at.middle[i + 1]); // J a m^3 exchanged
 			const double pays = per_m3 > 0.0 ? budget / per_m3 : whole;
 			if (pays >= whole) {
@@ -795,7 +838,7 @@ void Simulation::stratify(const Column &col) {
 			const double jet_density = landed_kg_[top_at] / landed_m3_[top_at];
 			double top_density = 0.0;
 			const bool top_known = liquid_density(table, state(0), kelvin(0), top_density);
-			const Levels at = levels_of(table, world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, col.share);
+			const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 			double flux = q + per_metre * (top_known ? at.thick(0) : 0.0);
 			const double mixture = (q * jet_density + (flux - q) * top_density) / flux;
 			double reach = -1.0; // how far it plunges, once it meets a denser layer (m)
@@ -875,13 +918,15 @@ void Simulation::stratify(const Column &col) {
 		if (!(vu > 0.0) || !(vl > 0.0)) {
 			continue;
 		}
-		const Levels at = levels_of(table, world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, col.share);
+		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		const double dz = at.middle[i] - at.middle[i + 1], across = at.across[i], t = 0.5 * (kelvin(i) + kelvin(i + 1));
 		if (!(dz > 0.0)) {
 			continue;
 		}
 		std::vector<SpeciesAmount> down_moves, up_moves;
-		diffusion_moves(table, state(i), state(i + 1), vu, vl, dz, across, t, dt, flux, scaled, d_of, down_moves, up_moves);
+		const int32_t interface = col.up[i].index;
+		diffusion_moves(table, state(i), state(i + 1), vu, vl, dz, across, t, dt, flux, scaled, d_of, down_moves, up_moves, -1.0, 0.0,
+				[this, interface](size_t s, double quanta) { return carry_over(carry_key(Process::Column, interface, static_cast<int32_t>(s)), quanta); });
 		if (!down_moves.empty()) {
 			const Energy energy = carried_from(i, down_moves, kelvin(i));
 			const double m3 = moved_m3;
@@ -903,7 +948,7 @@ void Simulation::stratify(const Column &col) {
 	if (empty(state(n - 1)) && area > 0.0) {
 		size_t at = n, thick = n;
 		double steepest = SPLIT_ABOVE;
-		const Levels levels = levels_of(table, world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, col.share);
+		const Levels levels = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = first; i + 1 < n; ++i) {
 			if (liquid(i) && liquid(i + 1)) {
 				const double c = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1));
@@ -1387,7 +1432,7 @@ bool Simulation::alike_sides(const Sides &sd) {
 	double least = 1e30, most = 0.0;
 	for (int k = 0; k < 2; ++k) {
 		const Column &col = *side[k];
-		const Levels lv = levels_of(table, world_, sd.top, col.cells, kelvin_of, col.share);
+		const Levels lv = levels_of(world_, sd.top, col.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = 1; i < col.cells.size(); ++i) {
 			const CellState &x = world_.snapshot_cell(col.cells[i]);
 			double rho = 0.0;
@@ -1565,7 +1610,7 @@ void Simulation::join_sides(const Sides &sd) {
 	const Column &l = columns_[sd.left], &r = columns_[sd.right];
 	const size_t nr = r.cells.size();
 	const auto kelvin_of = [this](CellId c) { return column_kelvin(c); };
-	const Levels la = levels_of(table, world_, sd.top, l.cells, kelvin_of, l.share), lb = levels_of(table, world_, sd.top, r.cells, kelvin_of, r.share);
+	const Levels la = levels_of(world_, sd.top, l.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, l.share), lb = levels_of(world_, sd.top, r.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, r.share);
 	size_t highest = 0, lowest = 0; // the left's layers that hold anything
 	for (size_t i = 1; i < l.cells.size(); ++i) {
 		if (!empty(world_.snapshot_cell(l.cells[i]))) {
@@ -1644,11 +1689,8 @@ void Simulation::sideways() {
 		const auto state = [&](int k, size_t i) -> const CellState & { return world_.snapshot_cell(cell(k, i)); };
 		const auto kelvin = [&](int k, size_t i) { return column_kelvin(cell(k, i)); };
 		const auto liquid = [&](int k, size_t i) { return holds(table, state(k, i), Phase::Liquid); };
-		const auto volume = [&](int k, size_t i) { return solution_m3(table, state(k, i), kelvin(k, i)); };
-		const auto density = [&](int k, size_t i) {
-			double rho = 0.0;
-			return liquid_density(table, state(k, i), kelvin(k, i), rho) ? rho : 0.0;
-		};
+		const auto volume = [&](int k, size_t i) { return column_m3(cell(k, i), kelvin(k, i)); };
+		const auto density = [&](int k, size_t i) { return column_density(cell(k, i), kelvin(k, i)); };
 		// from side k's layer i to the other's layer j: `part` of its liquid with what is dissolved in it
 		const auto across = [&](int k, size_t i, size_t j, std::vector<SpeciesAmount> &amounts) { pass(k == 0 ? edge_of(i, j) : edge_of(j, i), cell(k, i), amounts); };
 		struct Summary {
@@ -1694,7 +1736,7 @@ void Simulation::sideways() {
 			};
 			const auto pieces_of = [&](int k) {
 				std::vector<Piece> out;
-				const Levels lv = levels_of(table, world_, sd.top, side[k]->cells, kelvin_of, side[k]->share);
+				const Levels lv = levels_of(world_, sd.top, side[k]->cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, side[k]->share);
 				for (size_t i = 1; i < side[k]->cells.size(); ++i) {
 					if (liquid(k, i) && lv.top[i] > lv.bottom[i]) {
 						out.push_back(Piece{ lv.bottom[i], lv.top[i], density(k, i), i });
@@ -1853,7 +1895,7 @@ void Simulation::sideways() {
 		}
 		// what lies beside each other across the overlap of their heights, at the half-widths' distance
 		std::vector<EdgeId> faced; // (Stage 112: the side edges whose two layers face each other with liquid)
-		const Levels la = levels_of(table, world_, sd.top, l.cells, kelvin_of, l.share), lb = levels_of(table, world_, sd.top, r.cells, kelvin_of, r.share);
+		const Levels la = levels_of(world_, sd.top, l.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, l.share), lb = levels_of(world_, sd.top, r.cells, kelvin_of, [this](CellId c, double t) { return column_m3(c, t); }, r.share);
 		// stirred: its turbulence, u = (epsilon w)^(1/3) across the vessel's width w (Kolmogorov's), exchanges what
 		// faces across as far as the two are one
 		const Summary sa = summary(0), sb = summary(1);
@@ -1888,7 +1930,8 @@ void Simulation::sideways() {
 				const EdgeId e = edge_of(i, j);
 				const double age = world_.edges()[static_cast<size_t>(e.index)].age;
 				diffusion_moves(table, state(0, i), state(1, j), volume(0, i), volume(1, j), whole / (2.0 * chord), (hi - lo) * chord, 0.5 * (kelvin(0, i) + kelvin(1, j)), dt, flux,
-						scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation);
+						scaled, d_of, to_right, to_left, age, divider.thickness * divider.formation,
+						[this, e](size_t s, double quanta) { return carry_over(carry_key(Process::Column, e.index, static_cast<int32_t>(s)), quanta); });
 				across(0, i, j, to_right);
 				across(1, j, i, to_left);
 				faced.push_back(e);
@@ -1896,13 +1939,17 @@ void Simulation::sideways() {
 		}
 		// each gradient a step older where its two layers faced each other; one between two that do not is none (two that
 		// come to face each other meet as at a sharp step)
+		// (Stage 119: sorted, and searched by halves, not end to end: a split vessel of many layers faced its layers'
+		// every pair, and a step's search went as their square)
+		const auto by_index = [](EdgeId a, EdgeId b) { return a.index < b.index; };
+		std::sort(faced.begin(), faced.end(), by_index);
 		for (size_t at = 0; at < sd.edge.size(); ++at) {
 			if (sd.edge[at] < 0) {
 				continue;
 			}
 			const EdgeId e{ sd.edge[at] };
 			const double was = world_.edges()[static_cast<size_t>(e.index)].age;
-			const double now = std::find(faced.begin(), faced.end(), e) != faced.end() ? was + dt : 0.0;
+			const double now = std::binary_search(faced.begin(), faced.end(), e, by_index) ? was + dt : 0.0;
 			if (now != was) {
 				const Refusal set = world_.set_age(e, now);
 				CHEM_ASSERT(set == Refusal::None, refusal_text(set));

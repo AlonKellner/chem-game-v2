@@ -18,6 +18,40 @@
   by the solution's own weight to the tubing's end.
 - §6 (the core): a tube's end parted from a frozen vessel, a tube taken off for good, a saved world's tube made
   again of its own cells and edges.
+## Stage 119 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed to the next stage")
+
+- `docs/TDD_119_LONG_TESTS.md` (Stage 118's follow-up): **the core's long tests made cheaper, every result the
+  same**: a column's layers' volumes and densities kept by each cell's revision (`Simulation::column_m3`,
+  `column_density`: what computing them gives, not computed again for a layer no write touched), and a split
+  vessel's faced edges searched by halves, not end to end (the step had gone as the square of its layers). Invariant P1 works out a cell's mixtures, thermal state and gas once for all its equilibria, not once each
+  (`sides.3` 2.7x and `column.2` 1.7x fewer instructions). The build's options measured and left (TDD 119): datagen writing only what changed, a
+  precompiled header, one release tree: ccache already makes each free or the wall is `lab.cpp`'s 92 s compile.
+- Landing kept under five minutes (TDD 119): a pre-land runs again when main moved while it ran, and each land makes
+  every other branch's pre-land again on the new main in the background (`tools/land.py refresh`; ctest
+  `land_refresh`); a script entry that names what it reads (`reads:PATH` labels) is kept by the result cache
+  (`pictures_store`, `data_sources`: 70 s of every pre-land); a stage closes on the commit gate and the pre-land,
+  `make gates` optional (main's verification runs everything after a land).
+
+## 0.116.0 (Stage 116)
+
+- §3, §5 (Stage 116, `docs/TDD_116_ANY_STEP.md`; the user's contract, refined 2026-11-29: each scenario held to its own
+  small-step limit, within the larger of an instrument's resolution and the model's spread there): **every process
+  consistent at any step's length**, measured by `chem_tool converge` (a session at steps of each length, what
+  instruments read of each vessel after each command, against the shortest's) and held by the gate's `converge` cases.
+- §5: **heat conduction as a network** solved over the step (closed form to two cells, backward Euler over the step
+  and its halves extrapolated to 64, each solve free of differences of large terms; edge by edge past that, or where
+  a solution would pass its extremes or make less entropy than nothing); a strong edge's heat from its cells' balances.
+  Was edge by edge: a flask between a flame and the room came out 250 K colder at steps of 10 s. The step +29 %.
+- §18 T1 (the user's approval): a conduction's heat by the maximum principle (`LedgerEntry::conducted`); UX6's sweep
+  within a quantum an edge over a cell's heat capacity.
+- §3: **what is under a quantum of a flow carried** (`Simulation::carry_over`: a gas at a mouth, a solute across a
+  layer); an expulsion's rounding up credited to the next step's share (a quantum of every gas a step had left a
+  cuvette: pure water's conductivity 0.73 to 0.90 uS/cm across steps of 1/120 to 1/10 s, now within 0.006 of a
+  resolution).
+- §6: a column grows to 32 layers at most; a tube's top evaporates a bore's length a sixtieth of a second, the step's
+  share of it; the closure's halves no shorter than an eighth of the step nor of a sixtieth of a second (the tubing
+  session's notes). `make screenshots`: its drags hover before they press, as a hand does (a press over a vessel with
+  one carried poured by hand, and since Stage 115 kept the clock at 1x).
 
 ## 0.115.1 (2026-11-30, Stage 96; signed off by the user: "Approved, merge and proceed")
 

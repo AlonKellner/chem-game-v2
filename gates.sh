@@ -145,7 +145,7 @@ fi
 # side by side: ctest, the Godot extension and suite
 # (Stage 118) GATE_FAST_S=s, the fast tier: no entry whose quietest recent run took over s seconds in the release tree
 # (this worktree's and every other's costs). The commit gate's and a land's (tools/land.py): 10 s; the long ones are
-# `make gates`' (a stage's close) and main's verification's (tools/verify_main.py). GATE_FAST_S=0: every entry.
+# `make gates`' (optional: Stage 119) and main's verification's (tools/verify_main.py). GATE_FAST_S=0: every entry.
 if [ "$LEVEL" = commit ] && [ -z "${GATE_FAST_S+set}" ]; then
 	GATE_FAST_S=10
 fi
