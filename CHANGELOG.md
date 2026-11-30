@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## Unreleased (Stage 116)
+
+- §3, §5 (Stage 116, `docs/TDD_116_ANY_STEP.md`; the user's contract, refined 2026-11-29: each scenario held to its own
+  small-step limit, within the larger of an instrument's resolution and the model's spread there): **every process
+  consistent at any step's length**, measured by `chem_tool converge` (a session at steps of each length, what
+  instruments read of each vessel after each command, against the shortest's) and held by the gate's `converge` cases.
+- §5: **heat conduction as a network** solved over the step (closed form to two cells, backward Euler over the step
+  and its halves extrapolated to 64, each solve free of differences of large terms; edge by edge past that, or where
+  a solution would pass its extremes or make less entropy than nothing); a strong edge's heat from its cells' balances.
+  Was edge by edge: a flask between a flame and the room came out 250 K colder at steps of 10 s. The step +29 %.
+- §18 T1 (the user's approval): a conduction's heat by the maximum principle (`LedgerEntry::conducted`); UX6's sweep
+  within a quantum an edge over a cell's heat capacity.
+- §3: **what is under a quantum of a flow carried** (`Simulation::carry_over`: a gas at a mouth, a solute across a
+  layer); an expulsion's rounding up credited to the next step's share (a quantum of every gas a step had left a
+  cuvette: pure water's conductivity 0.73 to 0.90 uS/cm across steps of 1/120 to 1/10 s, now within 0.006 of a
+  resolution).
+- §6: a column grows to 32 layers at most; a tube's top evaporates a bore's length a sixtieth of a second, the step's
+  share of it; the closure's halves no shorter than an eighth of the step nor of a sixtieth of a second (the tubing
+  session's notes). `make screenshots`: its drags hover before they press, as a hand does (a press over a vessel with
+  one carried poured by hand, and since Stage 115 kept the clock at 1x).
+
 ## Stage 118 (2026-11-29; GAME_SPEC stays 0.115.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
 
 - `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in
