@@ -1,0 +1,484 @@
+// the view, the circuit's press, notices, the notebook, pictures (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::set_view(const View &v) -> void {
+	if (v != vw) {
+		vw = v;
+		view_changed_ms = clock_ms();
+	}
+}
+
+auto Ui::Impl::room_at(float x, float y) const -> bool {
+	if (!ROOM.has(x, y) || draft.edit != Draft::None || panel || DRAWER.has(x, y) || (!opened.empty() && circuit_panel().has(x, y))) {
+		return false;
+	}
+	return !(notices_open && NOTICES.has(x, y)) && !(debug_open && DEBUG.has(x, y)) && !(notebook_open && NOTEBOOK.has(x, y)) && !menu;
+}
+
+auto Ui::Impl::room_name(std::string_view what) const -> bool {
+	static const char *const ROOMS[] = { "item:", "square:", "cabinet", "trash", "outbox", "slot:", "goal:", "port:", "sense:", "outlet:", "probe:", "flame:", "holder:", "screen:", "frame:", "lens:", "plunger:" };
+	for (const char *prefix : ROOMS) {
+		const std::string_view p(prefix);
+		if (what.substr(0, p.size()) != p) {
+			continue;
+		}
+		// (a part in an open circuit is the circuit's panel's)
+		const size_t colon = what.find(':');
+		if (colon != std::string_view::npos && p.back() == ':') {
+			std::string_view name = what.substr(colon + 1);
+			name = name.substr(0, name.find('@'));
+			const int i = item_index(std::string(name));
+			if (i >= 0 && view.items[static_cast<size_t>(i)].place == "circuit") {
+				return false;
+			}
+		}
+		return true;
+	}
+	return false;
+}
+
+auto Ui::Impl::refresh() -> void {
+	// (Stage 68) the lab's view taken again only once the lab has changed (a tutorial's frame took it twice a second
+	// of the clock); what the screen adds to it, as it now stands
+	if (lab->stamp() != viewed) {
+		lab_view = lab->view();
+		viewed = lab->stamp();
+	}
+	view = lab_view;
+	supply_base = static_cast<int>(view.items.size());
+	for (const ItemView &s : view.supplies) { // (Stage 61) those the search leaves, in the cabinet's boxes
+		if (capture_only.empty() ? lab::search::matches(supplies_query, lab::search::keywords(s)) : s.id == capture_only) {
+			view.items.push_back(s);
+			view.items.back().place = "cabinet";
+		}
+	}
+	if (!opened.empty() && item_index(opened) < 0) {
+		opened.clear(); // the open circuit was given back, or scrapped
+	}
+}
+
+auto Ui::Impl::circuit_press(float x, float y) -> bool {
+	if (!opened.empty() && circuit_close().has(x, y)) {
+		opened.clear();
+		return true;
+	}
+	if (!opened.empty() && circuit_up().has(x, y)) {
+		opened = view.items[static_cast<size_t>(opened_index())].part.in; // the circuit around it, or none
+		return true;
+	}
+	if (create_circuit_rect().has(x, y) && !circuit_parts().empty()) {
+		if (!allowed_click("circuit:create")) {
+			return true;
+		}
+		json names = json::array();
+		for (const std::string &n : circuit_parts()) {
+			names.push_back(n);
+		}
+		const std::vector<std::string> before = ids_now();
+		if (act({ { "do", "circuit" }, { "parts", names } })) {
+			choose_only(newest(before));
+		}
+		return true;
+	}
+	return false;
+}
+
+auto Ui::Impl::notices_press(float x, float y) -> bool {
+	if (notices_button().has(x, y)) {
+		notices_open = !notices_open;
+		debug_open = debug_open && !notices_open;
+		return true;
+	}
+	if (!notices_open) {
+		return false;
+	}
+	if (notices_close().has(x, y)) {
+		notices_open = false;
+		return true;
+	}
+	for (int k = 0; k < 4; ++k) {
+		if (hear_rect(k).has(x, y)) {
+			hear[static_cast<size_t>(k)] = !hear[static_cast<size_t>(k)];
+			return true;
+		}
+	}
+	return NOTICES.has(x, y); // the panel takes what falls on it
+}
+
+auto Ui::Impl::paint_notices() -> void {
+	// the newest heard, beside the clock
+	for (auto n = view.notices.rbegin(); n != view.notices.rend(); ++n) {
+		if (hear[static_cast<size_t>(n->level)]) {
+			std::string line = when(n->ticks) + "  " + n->says;
+			if (line.size() > 42) {
+				line = line.substr(0, 40) + ".."; // short of the lights' button (Stage 90)
+			}
+			text(1230, 40, line, level_colour(n->level), 15);
+			break;
+		}
+	}
+	button(notices_button(), text_of("notices %.0f", static_cast<double>(view.notices.size())), notices_open, 15);
+	if (!notices_open) {
+		return;
+	}
+	rect_fill(NOTICES, PANEL_FILL);
+	outline(NOTICES, GLASS, 1);
+	text(NOTICES.x + 20, NOTICES.y + 36, "what happened, newest first", INK, 20);
+	button(notices_close(), "close");
+	for (int k = 0; k < 4; ++k) {
+		button(hear_rect(k), std::string(level_name(static_cast<lab::Notice::Level>(k))) + (hear[static_cast<size_t>(k)] ? "" : " (off)"), hear[static_cast<size_t>(k)], 15);
+	}
+	float y = NOTICES.y + 120;
+	for (auto n = view.notices.rbegin(); n != view.notices.rend() && y < NOTICES.y + NOTICES.h - 20; ++n) {
+		if (!hear[static_cast<size_t>(n->level)]) {
+			continue; // silenced, and kept
+		}
+		text(NOTICES.x + 20, y, when(n->ticks) + "  " + level_name(n->level), level_colour(n->level), 14);
+		for (const std::string &l : wrapped(n->says, 54)) {
+			text(NOTICES.x + 150, y, l, level_colour(n->level), 14);
+			y += 20;
+		}
+		y += 6;
+	}
+}
+
+auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
+	// close, erase; x, its transform, y, its transform, fit; log every 1, 5, 30 s, stop
+	static const char *const NAMES[] = { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog" };
+	// (Stage 58) the panel's tabs; the reference's pages; the calculator's kinds, its reaction's arrows, its note
+	for (int k = 0; k < 4; ++k) {
+		if (what == TABS[k]) {
+			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 84, NOTEBOOK.y + 12, 80, 30 }; // (Stage 60: four)
+		}
+	}
+	if (what == "close" || what == "erase") {
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 100, NOTEBOOK.y + (what == "close" ? 12.0f : 52.0f), 80, 30 };
+	}
+	// (Stage 60) the planner: its target's fields, each step's arrows and yield, adding and taking off a step, the goal
+	if (what == "plan:target" || what == "plan:grams" || what == "plan:purity") {
+		const float x = what == "plan:target" ? 90.0f : what == "plan:grams" ? 300.0f : 430.0f;
+		return Rect{ NOTEBOOK.x + x, NOTEBOOK.y + 100, what == "plan:target" ? 160.0f : what == "plan:grams" ? 80.0f : 60.0f, 30 };
+	}
+	if (what.rfind("plan:", 0) == 0 && (what.rfind("plan:prev:", 0) == 0 || what.rfind("plan:next:", 0) == 0 || what.rfind("plan:yield:", 0) == 0)) {
+		const int k = std::atoi(what.c_str() + what.rfind(':') + 1);
+		const float row = NOTEBOOK.y + 150 + static_cast<float>(k) * 66;
+		if (what.rfind("plan:yield:", 0) == 0) {
+			return Rect{ NOTEBOOK.x + 430, row + 20, 60, 30 };
+		}
+		return Rect{ NOTEBOOK.x + (what.rfind("plan:prev:", 0) == 0 ? 20.0f : 56.0f), row + 22, 32, 28 };
+	}
+	if (what == "plan:add" || what == "plan:remove") {
+		return Rect{ NOTEBOOK.x + (what == "plan:add" ? 20.0f : 140.0f), NOTEBOOK.y + 420, 110, 30 };
+	}
+	if (what == "plan:goal") {
+		return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 960, 240, 30 };
+	}
+	for (int k = 0; k < 4; ++k) {
+		if (what == std::string("ref:") + PAGES[k]) {
+			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 122, NOTEBOOK.y + 60, 116, 30 };
+		}
+	}
+	for (int k = 0; k < 5; ++k) {
+		if (what == std::string("calc:") + KINDS[k]) {
+			return Rect{ NOTEBOOK.x + 20 + static_cast<float>(k) * 98, NOTEBOOK.y + 60, 94, 30 };
+		}
+	}
+	if (what == "calc:prev" || what == "calc:next") {
+		return Rect{ NOTEBOOK.x + (what == "calc:prev" ? 20.0f : 70.0f), NOTEBOOK.y + 104, 44, 30 };
+	}
+	if (what == "calc:note") {
+		return Rect{ NOTEBOOK.x + 20, NOTEBOOK.y + 960, 220, 30 };
+	}
+	if (what.rfind("calc:field:", 0) == 0) {
+		const int k = std::atoi(what.c_str() + 11);
+		return Rect{ NOTEBOOK.x + 280, NOTEBOOK.y + 150 + static_cast<float>(k) * 40, 220, 30 };
+	}
+	// (Stage 55) the write row under the plot: its label's field, its value's, and "write"
+	if (what == "write:label" || what == "write:value" || what == "write") {
+		static const float AT[] = { 80, 236, 400 }, W[] = { 130, 130, 90 };
+		const int k = what == "write:label" ? 0 : what == "write:value" ? 1 : 2;
+		return Rect{ NOTEBOOK.x + AT[k], NOTEBOOK.y + 790, W[k], 30 };
+	}
+	for (int k = 0; k < 11; ++k) {
+		if (what == NAMES[k]) {
+			if (k < 2) {
+				return Rect{ NOTEBOOK.x + NOTEBOOK.w - 210 + static_cast<float>(k) * 100, NOTEBOOK.y + 12, 90, 30 };
+			}
+			if (k < 7) {
+				static const float AT[] = { 20, 170, 240, 390, 460 }, W[] = { 145, 64, 145, 64, 64 }; // (Stage 55: within the panel)
+				return Rect{ NOTEBOOK.x + AT[k - 2], NOTEBOOK.y + 316, W[k - 2], 30 };
+			}
+			return Rect{ NOTEBOOK.x + 150 + static_cast<float>(k - 7) * 84, NOTEBOOK.y + 980, 78, 28 };
+		}
+	}
+	return Rect{};
+}
+
+auto Ui::Impl::note_labels() const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	for (const NoteEntry &e : view.notebook) {
+		if (std::find(out.begin(), out.end(), e.label) == out.end()) {
+			out.push_back(e.label);
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::note_celsius(const std::string &label) const -> bool {
+	for (const NoteEntry &e : view.notebook) {
+		if (e.label == label) {
+			return e.quantity.what == "celsius";
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::plot_points() const -> std::vector<std::pair<double, double>> {
+	// (Stage 55) a y pairs with the x written at the same moment, or else the last x written before it: a logged pair,
+	// or a number written and then a reading recorded (a standard's concentration, then its absorbance). Entries are
+	// written in the order of their moments: one pass, a moment at a time.
+	std::vector<std::pair<double, double>> out;
+	std::optional<double> last; // the last x of the moments before
+	for (size_t g = 0; g < view.notebook.size();) {
+		size_t end = g;
+		std::optional<double> here; // the x written at this moment
+		while (end < view.notebook.size() && view.notebook[end].step == view.notebook[g].step) {
+			if (!plot_x.empty() && view.notebook[end].label == plot_x) {
+				here = view.notebook[end].value;
+			}
+			++end;
+		}
+		for (size_t i = g; i < end; ++i) {
+			const NoteEntry &e = view.notebook[i];
+			if (e.label != plot_y) {
+				continue;
+			}
+			const std::optional<double> x = plot_x.empty() ? std::optional<double>(seconds_of_ticks(e.ticks)) : here ? here : last;
+			if (!x) {
+				continue;
+			}
+			const std::optional<double> tx = transformed(*x, plot_tx, !plot_x.empty() && note_celsius(plot_x)), ty = transformed(e.value, plot_ty, note_celsius(plot_y));
+			if (tx && ty) {
+				out.emplace_back(*tx, *ty);
+			}
+		}
+		last = here ? here : last;
+		g = end;
+	}
+	return out;
+}
+
+auto Ui::Impl::notebook_press(float x, float y) -> bool {
+	if (notebook_button().has(x, y)) {
+		notebook_open = !notebook_open;
+		notices_open = notices_open && !notebook_open;
+		debug_open = debug_open && !notebook_open;
+		return true;
+	}
+	if (!notebook_open) {
+		return false;
+	}
+	for (int k = 0; k < 4; ++k) {
+		if (notebook_rect(TABS[k]).has(x, y)) {
+			notebook_tab = k; // (Stage 58)
+			note_focus = 0;
+			calc_focus = -1;
+			return true;
+		}
+	}
+	if (notebook_rect("close").has(x, y)) {
+		notebook_open = false;
+		return true;
+	}
+	if (notebook_tab == 1) {
+		calc_press(x, y);
+		return NOTEBOOK.has(x, y);
+	}
+	if (notebook_tab == 3) {
+		plan_press(x, y);
+		return NOTEBOOK.has(x, y);
+	}
+	if (notebook_tab == 2) {
+		for (int k = 0; k < 4; ++k) {
+			if (notebook_rect(std::string("ref:") + PAGES[k]).has(x, y)) {
+				reference_page = k;
+			}
+		}
+		return NOTEBOOK.has(x, y);
+	}
+	const std::vector<std::string> labels = note_labels();
+	const auto next = [&](const std::string &now, bool time) {
+		// the next column after `now`: the time first when it may be one
+		std::vector<std::string> all;
+		if (time) {
+			all.emplace_back();
+		}
+		all.insert(all.end(), labels.begin(), labels.end());
+		if (all.empty()) {
+			return now;
+		}
+		const auto at = std::find(all.begin(), all.end(), now);
+		return at == all.end() || at + 1 == all.end() ? all.front() : *(at + 1);
+	};
+	const auto cycle = [](AxisTransform t) { return static_cast<AxisTransform>((static_cast<int>(t) + 1) % 3); };
+	note_focus = notebook_rect("write:label").has(x, y) ? 1 : notebook_rect("write:value").has(x, y) ? 2 : 0;
+	note_fresh = note_focus != 0;
+	if (notebook_rect("close").has(x, y)) {
+		notebook_open = false;
+	} else if (notebook_rect("write").has(x, y)) {
+		write_note();
+	} else if (notebook_rect("erase").has(x, y)) {
+		act({ { "do", "erase" } });
+	} else if (notebook_rect("x").has(x, y)) {
+		plot_x = next(plot_x, true);
+	} else if (notebook_rect("tx").has(x, y)) {
+		plot_tx = cycle(plot_tx);
+	} else if (notebook_rect("y").has(x, y)) {
+		plot_y = next(plot_y, false);
+	} else if (notebook_rect("ty").has(x, y)) {
+		plot_ty = cycle(plot_ty);
+	} else if (notebook_rect("fit").has(x, y)) {
+		plot_fit = !plot_fit;
+	} else if (const auto read = std::find_if(view.notebook.rbegin(), view.notebook.rend(), [](const NoteEntry &e) { return !e.quantity.item.empty(); });
+			read != view.notebook.rend()) {
+		// a logger for the last quantity recorded (not a number written)
+		const NoteEntry &last = *read;
+		const json q = { { "item", last.quantity.item }, { "what", last.quantity.what }, { "measure", last.quantity.measure } };
+		for (const double every : { 1.0, 5.0, 30.0 }) {
+			if (notebook_rect("log:" + text_of("%.0f", every)).has(x, y)) {
+				json c = q;
+				c["do"] = "log";
+				c["every"] = every;
+				c["label"] = last.label;
+				act(c);
+			}
+		}
+		if (notebook_rect("unlog").has(x, y)) {
+			json c = q;
+			c["do"] = "unlog";
+			act(c);
+		}
+	}
+	return NOTEBOOK.has(x, y); // the panel takes what falls on it
+}
+
+auto Ui::Impl::write_note() -> void {
+	char *end = nullptr;
+	const double v = std::strtod(note_value.c_str(), &end);
+	if (note_label.empty() || note_value.empty() || end == nullptr || *end != '\0') {
+		message = "write a label and a number, then \"write\"";
+		return;
+	}
+	if (act({ { "do", "note" }, { "label", note_label }, { "value", v } })) {
+		note_value.clear();
+		note_focus = 2;
+	}
+}
+
+auto Ui::Impl::picture_key(const ItemView &s) -> std::string {
+	json j = { { "pictures", 3 }, { "renderer", RENDERER_KEY }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
+		{ "h", s.h }, { "label", s.label }, { "wall", s.wall_mm }, { "floor", s.floor_mm }, { "condenser", s.condenser } };
+	json held = json::array();
+	for (const SubstanceView &c : s.contents) {
+		held.push_back({ c.species, std::string(1, c.phase), std::round(c.mol * 1e9) / 1e9, c.particles, std::round(c.size_um) });
+	}
+	j["holds"] = held;
+	const std::string text = j.dump();
+	uint64_t h = 1469598103934665603ull;
+	for (const char c : text) {
+		h = (h ^ static_cast<uint8_t>(c)) * 1099511628211ull;
+	}
+	char out[17];
+	std::snprintf(out, sizeof out, "%016llx", static_cast<unsigned long long>(h));
+	return out;
+}
+
+auto Ui::Impl::wall_at(const OpticsRoom &room, double x, double y) -> double {
+	double r = x >= room.x && x < room.x + room.w && y >= room.y && y < room.y + room.h ? room.bench : room.elsewhere;
+	for (const OpticsShape &s : room.shapes) {
+		if (x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) {
+			r = s.radiance;
+		}
+	}
+	return r;
+}
+
+auto Ui::Impl::capture_box(const OpticsScene &scene, const OpticsRoom &room, Rect box) -> Picture {
+	Picture p;
+	p.w = static_cast<int>(box.w);
+	p.h = static_cast<int>(box.h);
+	p.rgb.assign(static_cast<size_t>(p.w) * static_cast<size_t>(p.h) * 3, 0);
+	const auto encode = [](double v) {
+		v = std::clamp(v, 0.0, 1.0);
+		return v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+	};
+	uint64_t h = 1469598103934665603ull;
+	for (int y = 0; y < p.h; ++y) {
+		for (int x = 0; x < p.w; ++x) {
+			const int sx = static_cast<int>(box.x) + x, sy = static_cast<int>(box.y) + y;
+			double rgba[4];
+			optics_pixel(scene, sx, sy, rgba);
+			const double wall = encode(wall_at(room, sx + 0.5, sy + 0.5));
+			for (int c = 0; c < 3; ++c) {
+				const double v = rgba[c] * rgba[3] + wall * (1.0 - rgba[3]);
+				const auto byte = static_cast<uint8_t>(std::lround(std::clamp(v, 0.0, 1.0) * 255.0));
+				p.rgb[(static_cast<size_t>(y) * static_cast<size_t>(p.w) + static_cast<size_t>(x)) * 3 + static_cast<size_t>(c)] = byte;
+				h = (h ^ byte) * 1099511628211ull;
+			}
+		}
+	}
+	p.hash = h;
+	return p;
+}
+
+auto Ui::Impl::capture_one(const std::string &supply, bool wait) -> void {
+	const ItemView *s = nullptr;
+	for (const ItemView &v : view.supplies) {
+		s = v.id == supply ? &v : s;
+	}
+	if (s == nullptr) {
+		return;
+	}
+	const std::string key = picture_key(*s);
+	const int scrolled = cabinet_from;
+	const View seen = vw;
+	vw = view_whole(VIEW_ROOM);
+	capture_only = supply;
+	cabinet_from = 0;
+	refresh();
+	compose();
+	const std::optional<Rect> box = cabinet_box(0);
+	if (box) {
+		if (wait) {
+			pictures[key] = capture_box(scene, room_drawn, *box);
+			pictures_new = true;
+		} else {
+			capturing_key = key;
+			capturing = std::async(std::launch::async, [frozen = scene, room = room_drawn, at = *box]() { return capture_box(frozen, room, at); });
+		}
+	}
+	capture_only.clear();
+	cabinet_from = scrolled;
+	vw = seen;
+	refresh();
+}
+
+auto Ui::Impl::follow_pictures() -> void {
+	if (capturing.valid() && capturing.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+		pictures[capturing_key] = capturing.get();
+		pictures_new = true;
+	}
+	if (!capture_ahead || capturing.valid()) {
+		return;
+	}
+	for (const ItemView &s : view.supplies) {
+		if (pictures.find(picture_key(s)) == pictures.end()) {
+			capture_one(s.id, false);
+			return;
+		}
+	}
+}
+
+} // namespace lab

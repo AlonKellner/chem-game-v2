@@ -1,0 +1,541 @@
+// predictions, reports, records, the debug panel, a step, lessons (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::clear_report() -> void {
+	answers.clear();
+	report_checks.clear();
+	report_focus = -1;
+	guesses.clear();
+	predictions.clear();
+	guess_focus = -1;
+}
+
+auto Ui::Impl::predicted_items() const -> std::vector<int> {
+	std::vector<int> out;
+	if (tutorial) {
+		for (size_t k = 0; k < tutorial->report().size(); ++k) {
+			if (tutorial->report()[k].predict) {
+				out.push_back(static_cast<int>(k));
+			}
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::predictions_made() const -> int {
+	int n = 0;
+	for (const std::optional<double> &p : predictions) {
+		n += p ? 1 : 0;
+	}
+	return n;
+}
+
+auto Ui::Impl::make_predictions() -> void {
+	const size_t n = tutorial->report().size();
+	guesses.resize(n);
+	predictions.resize(n);
+	for (const int k : predicted_items()) {
+		char *end = nullptr;
+		const std::string &g = guesses[static_cast<size_t>(k)];
+		const double v = std::strtod(g.c_str(), &end);
+		if (!predictions[static_cast<size_t>(k)] && !g.empty() && end != nullptr && *end == '\0') {
+			predictions[static_cast<size_t>(k)] = v;
+		}
+	}
+	message = predicting() ? "a prediction is a number: type one in each field" : std::string();
+}
+
+auto Ui::Impl::predict_press(float x, float y) -> bool {
+	if (!predict_shown()) {
+		return false;
+	}
+	const std::vector<int> items = predicted_items();
+	for (size_t n = 0; n < items.size(); ++n) {
+		if (guess_field(static_cast<int>(n)).has(x, y)) {
+			guess_focus = items[n];
+			return true;
+		}
+	}
+	if (guess_make().has(x, y)) {
+		make_predictions();
+		return true;
+	}
+	return false;
+}
+
+auto Ui::Impl::type_predict(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!predict_shown() || guess_focus < 0) {
+		return false;
+	}
+	guesses.resize(tutorial->report().size());
+	predictions.resize(tutorial->report().size());
+	if (predictions[static_cast<size_t>(guess_focus)]) {
+		return true; // made: kept as it was
+	}
+	std::string &g = guesses[static_cast<size_t>(guess_focus)];
+	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || codepoint == '.' || codepoint == '-' || codepoint == 'e') && g.size() < 16) {
+		g += static_cast<char>(codepoint);
+	} else if (key == Ui::KeyBackspace && !g.empty()) {
+		g.pop_back();
+	} else if (key == Ui::KeyEnter) {
+		make_predictions();
+	} else if (key == Ui::KeyEscape) {
+		guess_focus = -1;
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_predict() -> void {
+	const std::vector<TutorialReport> &items = tutorial->report();
+	float y = TUTOR.y + TUTOR.h + 46;
+	text(READOUT.x + 16, y, "Before you start: predict", INK, 18);
+	text(READOUT.x + 16, y + 26, "what you expect, kept as you make it, beside what you find", DIM, 14);
+	const std::vector<int> ks = predicted_items();
+	for (size_t n = 0; n < ks.size(); ++n) {
+		const size_t k = static_cast<size_t>(ks[n]);
+		const Rect f = guess_field(static_cast<int>(n));
+		text(READOUT.x + 16, f.y + 21, items[k].label, INK, 15);
+		rect_fill(f, rgba(24, 24, 24));
+		const bool made = k < predictions.size() && predictions[k];
+		outline(f, guess_focus == static_cast<int>(k) && !made ? GUIDE : GRID, guess_focus == static_cast<int>(k) ? 2.0f : 1.0f);
+		const std::string typed = made ? text_of("%.6g", *predictions[k]) : k < guesses.size() ? guesses[k] : std::string();
+		text(f.x + 8, f.y + 21, typed + (guess_focus == static_cast<int>(k) && !made ? "_" : ""), made ? GOOD : INK, 16);
+		text(f.x + f.w + 10, f.y + 21, items[k].unit, DIM, 15);
+	}
+	button(guess_make(), "predict", false, 15);
+}
+
+auto Ui::Impl::report_chip(int k, int i) const -> Rect {
+	const std::vector<TutorialChoice> &choices = tutorial->report()[static_cast<size_t>(k)].choices;
+	const Rect f = report_field(k);
+	float x = READOUT.x + 16, y = f.y + 30;
+	for (int n = 0; n < static_cast<int>(choices.size()); ++n) {
+		const float w = 20.0f + 8.0f * static_cast<float>(choices[static_cast<size_t>(n)].label.size());
+		if (x + w > READOUT.x + READOUT.w - 16 && x > READOUT.x + 16) {
+			x = READOUT.x + 16;
+			y += 28;
+		}
+		if (n == i) {
+			return Rect{ x, y, w, 24 };
+		}
+		x += w + 6;
+	}
+	return Rect{};
+}
+
+auto Ui::Impl::check_report() -> void {
+	const std::vector<TutorialReport> &items = tutorial->report();
+	answers.resize(items.size());
+	report_checks.assign(items.size(), ReportCheck{});
+	for (size_t k = 0; k < items.size(); ++k) {
+		ReportCheck &c = report_checks[k];
+		c.done = true;
+		if (!items[k].choices.empty()) {
+			// (Stage 85) right where the picks are the choices that hold
+			bool any = false, all = true;
+			c.held.assign(items[k].choices.size(), false);
+			for (size_t i = 0; i < items[k].choices.size(); ++i) {
+				double v = 0.0;
+				std::string why_not;
+				if (!evaluate(items[k].choices[i].truth, view, v, why_not)) {
+					c.why = "its truth cannot be worked out: " + why_not;
+					all = false;
+					break;
+				}
+				c.held[i] = v > 0.0;
+				any = any || picked(k, i);
+				all = all && c.held[i] == picked(k, i);
+			}
+			c.within = c.why.empty() && any && all;
+			if (c.why.empty() && !any) {
+				c.why = "nothing to check: choose";
+			}
+			continue;
+		}
+		if (!evaluate(items[k].truth, view, c.truth, c.why)) {
+			c.why = "its truth cannot be worked out: " + c.why;
+			continue;
+		}
+		char *end = nullptr;
+		c.yours = std::strtod(answers[k].c_str(), &end);
+		const bool number = !answers[k].empty() && end != nullptr && *end == '\0';
+		const double allowed = items[k].relative ? items[k].tolerance * std::fabs(c.truth) : items[k].tolerance;
+		c.within = number && std::fabs(c.yours - c.truth) <= allowed;
+		if (!number) {
+			c.why = "nothing to check: type a number";
+		}
+	}
+}
+
+auto Ui::Impl::report_press(float x, float y) -> bool {
+	if (!report_active()) {
+		return false;
+	}
+	answers.resize(tutorial->report().size());
+	for (int k = 0; k < static_cast<int>(answers.size()); ++k) {
+		const TutorialReport &item = tutorial->report()[static_cast<size_t>(k)];
+		if (!item.choices.empty()) {
+			// (Stage 85) a chip toggles; one only where the item is single
+			for (int i = 0; i < static_cast<int>(item.choices.size()); ++i) {
+				if (report_chip(k, i).has(x, y)) {
+					std::string &a = answers[static_cast<size_t>(k)];
+					a.resize(item.choices.size(), '0');
+					const bool was = a[static_cast<size_t>(i)] == '1';
+					if (item.single) {
+						a.assign(item.choices.size(), '0');
+					}
+					a[static_cast<size_t>(i)] = was ? '0' : '1';
+					report_focus = -1;
+					return true;
+				}
+			}
+			continue;
+		}
+		if (report_field(k).has(x, y)) {
+			report_focus = k;
+			return true;
+		}
+	}
+	if (report_check().has(x, y)) {
+		check_report();
+		return true;
+	}
+	return false;
+}
+
+auto Ui::Impl::type_report(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!report_active() || report_focus < 0) {
+		return false;
+	}
+	answers.resize(tutorial->report().size());
+	if (!tutorial->report()[static_cast<size_t>(report_focus)].choices.empty()) {
+		return false; // (Stage 85) chosen, not typed
+	}
+	std::string &a = answers[static_cast<size_t>(report_focus)];
+	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || codepoint == '.' || codepoint == '-' || codepoint == 'e') && a.size() < 16) {
+		a += static_cast<char>(codepoint);
+	} else if (key == Ui::KeyBackspace && !a.empty()) {
+		a.pop_back();
+	} else if (key == Ui::KeyEnter) {
+		check_report();
+	} else if (key == Ui::KeyEscape) {
+		report_focus = -1;
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_report() -> void {
+	const std::vector<TutorialReport> &items = tutorial->report();
+	float y = TUTOR.y + TUTOR.h + 46;
+	text(READOUT.x + 16, y, "Your report: type or choose each result, then check it", INK, 18);
+	for (size_t k = 0; k < items.size(); ++k) {
+		const Rect f = report_field(static_cast<int>(k));
+		if (!items[k].choices.empty()) {
+			// (Stage 85) its chips: picked filled; once checked, those that hold outlined
+			text(READOUT.x + 16, f.y + 21, items[k].label, INK, 15);
+			const bool checked = k < report_checks.size() && report_checks[k].done;
+			float bottom = f.y + 30;
+			for (size_t i = 0; i < items[k].choices.size(); ++i) {
+				const Rect r = report_chip(static_cast<int>(k), static_cast<int>(i));
+				const bool on = picked(k, i);
+				rect_fill(r, on ? rgba(70, 90, 120) : rgba(24, 24, 24));
+				const bool holds = checked && i < report_checks[k].held.size() && report_checks[k].held[i];
+				outline(r, holds ? GOOD : on ? GUIDE : GRID, holds ? 2.0f : 1.0f);
+				text(r.x + 10, r.y + 17, items[k].choices[i].label, on ? INK : DIM, 14);
+				bottom = std::max(bottom, r.y + r.h);
+			}
+			if (checked) {
+				const ReportCheck &c = report_checks[k];
+				std::string says = c.why;
+				if (says.empty()) {
+					std::string right;
+					for (size_t i = 0; i < items[k].choices.size() && i < c.held.size(); ++i) {
+						right += c.held[i] ? (right.empty() ? "" : ", ") + items[k].choices[i].label : std::string();
+					}
+					says = c.within ? "yours is right: " + right : "not quite: " + (right.empty() ? std::string("none of them") : right);
+				}
+				text(READOUT.x + 16, bottom + 18, says, c.within ? GOOD : WARN, 14);
+			}
+			continue;
+		}
+		text(READOUT.x + 16, f.y + 21, items[k].label, INK, 15);
+		rect_fill(f, rgba(24, 24, 24));
+		outline(f, report_focus == static_cast<int>(k) ? GUIDE : GRID, report_focus == static_cast<int>(k) ? 2.0f : 1.0f);
+		const std::string typed = k < answers.size() ? answers[k] : std::string();
+		text(f.x + 8, f.y + 21, typed + (report_focus == static_cast<int>(k) ? "_" : ""), INK, 16);
+		text(f.x + f.w + 10, f.y + 21, items[k].unit, DIM, 15);
+		if (k < report_checks.size() && report_checks[k].done) {
+			const ReportCheck &c = report_checks[k];
+			std::string says = c.why.empty() ? text_of("the truth %.4g", c.truth) + (c.within ? ": yours is within it" : text_of(": yours is off by %.3g", c.yours - c.truth)) : c.why;
+			if (items[k].ideal) {
+				says += text_of("; the textbook's %.4g", *items[k].ideal);
+			}
+			if (k < predictions.size() && predictions[k]) {
+				says += text_of("; you predicted %.4g", *predictions[k]); // (Stage 55)
+			}
+			text(READOUT.x + 16, f.y + 50, says, c.within ? GOOD : WARN, 14);
+			if (!items[k].why.empty()) {
+				const std::vector<std::string> w = wrapped(items[k].why, 64);
+				text(READOUT.x + 16, f.y + 70, w.empty() ? std::string() : w.front() + (w.size() > 1 ? " .." : ""), DIM, 13);
+			}
+		}
+	}
+	button(report_check(), "check", false, 15);
+	y = report_check().y + 60;
+	for (size_t k = 0; k < items.size() && k < report_checks.size() && report_checks[k].done; ++k) {
+		for (const std::string &l : wrapped(items[k].why, 60)) {
+			if (y > READOUT.y + READOUT.h - 30) {
+				break;
+			}
+			text(READOUT.x + 16, y, l, DIM, 13);
+			y += 18;
+		}
+	}
+}
+
+auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect>> {
+	std::vector<std::pair<std::string, Rect>> out;
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || draft.edit != Draft::None) {
+		return out;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(selected)];
+	std::vector<std::string> whats;
+	if (v.kind == "balance") {
+		whats = { "reads_g" };
+	} else if (v.kind == "spectrophotometer") {
+		whats = { "absorbance" }; // (Stage 55)
+	} else if (v.kind == "vessel") {
+		whats.emplace_back("celsius");
+		if (v.ph) {
+			whats.emplace_back("ph");
+		}
+		if (v.us_cm) {
+			whats.emplace_back("us_cm"); // (Stage 65)
+		}
+		if (v.syringe) {
+			whats.emplace_back("plunger_ml"); // (Stage 79)
+		} else if (v.scale_ml) {
+			whats.emplace_back("scale_ml");
+		} else if (!view.instruments || v.read_ml) {
+			whats.emplace_back("liquid_ml");
+		}
+		whats.emplace_back("kpa");
+	}
+	for (size_t k = 0; k < whats.size(); ++k) {
+		out.emplace_back(whats[k], Rect{ READOUT.x + 16 + static_cast<float>(k) * 96, READOUT.y + READOUT.h - 168, 90, 28 });
+	}
+	return out;
+}
+
+auto Ui::Impl::debug_press(float x, float y) -> bool {
+	if (lights_button().has(x, y)) {
+		size_t k = 0;
+		while (k < std::size(LIGHT_LEVELS) && LIGHT_LEVELS[k] != room_level) {
+			++k;
+		}
+		room_level = LIGHT_LEVELS[(k + 1) % std::size(LIGHT_LEVELS)];
+		return true;
+	}
+	if (debug_button().has(x, y)) {
+		debug_open = !debug_open;
+		notices_open = notices_open && !debug_open;
+		debug_from = 0;
+		return true;
+	}
+	if (!debug_open) {
+		return false;
+	}
+	for (int k = 0; k < DEBUG_BUTTON_COUNT; ++k) {
+		if (!debug_rect(k).has(x, y)) {
+			continue;
+		}
+		if (k == 0) {
+			step_once();
+		} else if (k == 1) {
+			exported = lab->save();
+			message = "exported: the host keeps the lab's save (chem-save/1)";
+		} else if (k == 2) {
+			debug_from = std::max(0, debug_from - 12);
+		} else if (k == 3) {
+			debug_from += 12;
+		} else if (k == 5) {
+			infrared = !infrared;
+			message = infrared ? "infrared: the room as an 8-14 um camera sees it (5 K under the room to 95 K over it)" : "infrared: off";
+		} else {
+			debug_open = false;
+		}
+		return true;
+	}
+	return DEBUG.has(x, y); // the panel takes what falls on it
+}
+
+auto Ui::Impl::step_once() -> void {
+	if (held()) {
+		message = "The clock waits for you: " + tutorial->view().text;
+		return;
+	}
+	paused = true;
+	owed = 0.0;
+	std::string why;
+	lab->set_checking(true);
+	const bool ok = lab->advance(1, why, true);
+	lab->set_checking(false);
+	if (!ok) {
+		message = why;
+	} else if (lab->rang()) {
+		ring();
+	}
+	refresh();
+	follow();
+}
+
+auto Ui::Impl::debug_lines() const -> std::vector<Line> {
+	std::vector<Line> out;
+	const auto add = [&](const std::string &t, uint32_t c, float size = 14, float indent = 0) {
+		for (const std::string &l : wrapped(t, static_cast<size_t>((DEBUG.w - 40 - indent) / (size * 0.52f)))) {
+			out.push_back(Line{ l, c, size, indent });
+		}
+	};
+	if (selected < 0) {
+		add("select an item to look inside it", DIM);
+		return out;
+	}
+	const ItemDebug d = lab->debug(id(selected));
+	if (!d.found) {
+		add(id(selected) + " holds nothing: a burner's flame", DIM);
+		return out;
+	}
+	if (d.part) { // a signal part: what it is doing (Stage 28)
+		add(d.item, INK, 18);
+		for (const std::string &f : d.facts) {
+			add(f, INK, 13, 10);
+		}
+		return out;
+	}
+	add(d.item + (d.has_temperature ? text_of(": %.2f C", d.celsius) + text_of(", heat capacity %.1f J/K", d.heat_capacity) : ": no temperature"), INK, 18);
+	for (const std::string &f : d.facts) { // its pressure, its pour (Stage 28)
+		add(f, INK, 13, 10);
+	}
+	add("what it holds: mol, g, mole fraction in its mixture, molality, activity", DIM, 13);
+	for (const SpeciesDebug &s : d.species) {
+		std::string row = s.formula + text_of("  %.4g mol", s.mol) + text_of("  %.4g g", s.g) + text_of("  x %.4g", s.fraction);
+		if (s.phase == 'a') {
+			row += text_of("  %.4g mol/kg", s.molality);
+		}
+		add(row + text_of("  a %.4g", s.activity), INK, 13, 10);
+	}
+	add("its flows in the last step, into it", DIM, 13);
+	if (d.flows.empty()) {
+		add("none", DIM, 13, 10);
+	}
+	for (const FlowDebug &f : d.flows) {
+		std::string row = f.process + " with " + f.with + ":";
+		if (f.watts != 0.0) {
+			row += text_of(" %+.4g W", f.watts);
+		}
+		if (f.grams_per_s != 0.0) {
+			row += text_of(" %+.4g g/s", f.grams_per_s);
+		}
+		add(row, INK, 13, 10);
+	}
+	add("its reactions", DIM, 13);
+	for (const ReactionDebug &r : d.reactions) {
+		add(r.equation, INK, 14, 10);
+		add(r.explain, DIM, 12, 20);
+		add(text_of("rate %.3g mol/s", r.rate_mol_s) + (r.weighed ? text_of(", affinity %.3g kJ/mol", r.affinity_kj) : std::string()), INK, 12, 20);
+		// running: green; at rest by its nature: plain; held back: amber
+		const bool running = r.limit.rfind("fast:", 0) == 0 || r.limit.rfind("supersaturated", 0) == 0 || r.limit.rfind("limited by its surface", 0) == 0;
+		const bool resting = r.limit == "at equilibrium" || r.limit.rfind("fast: held", 0) == 0 || r.limit.rfind("it does not run on its own", 0) == 0;
+		add("limit: " + r.limit, resting ? INK : running ? GOOD : WARN, 13, 20);
+	}
+	return out;
+}
+
+auto Ui::Impl::paint_debug() -> void {
+	button(debug_button(), "debug", debug_open, 15);
+	button(lights_button(), text_of("lights %.0f%%", 100.0 * room_level), room_level < 1.0, 15); // (Stage 90)
+	if (!debug_open) {
+		return;
+	}
+	rect_fill(DEBUG, PANEL_FILL);
+	outline(DEBUG, GLASS, 1);
+	text(DEBUG.x + 20, DEBUG.y + 36, "inside the selected item", INK, 20);
+	for (int k = 0; k < DEBUG_BUTTON_COUNT; ++k) {
+		button(debug_rect(k), DEBUG_BUTTONS[k], k == 5 && infrared, 15);
+	}
+	const std::vector<Line> lines = debug_lines();
+	float y = DEBUG.y + 116;
+	for (size_t k = static_cast<size_t>(std::min<int>(debug_from, static_cast<int>(lines.size()) - 1 < 0 ? 0 : static_cast<int>(lines.size()) - 1)); k < lines.size() && y < DEBUG.y + DEBUG.h - 12; ++k) {
+		text(DEBUG.x + 20 + lines[k].indent, y, lines[k].text, lines[k].colour, lines[k].size);
+		y += lines[k].size + 6;
+	}
+}
+
+auto Ui::Impl::screen_now() const -> TutorialScreen {
+	TutorialScreen screen;
+	screen.speed = speed;
+	screen.broken = lab->failed();
+	screen.paused = paused;
+	screen.selected = selected >= 0 ? id(selected) : std::string();
+	screen.predicted = predictions_made(); // (Stage 55)
+	screen.lights = room_level; // (Stage 90)
+	if (notebook_open && notebook_tab == 1 && calc_result().ok) {
+		screen.calculated = KINDS[calc_kind]; // (Stage 58)
+	}
+	if (notebook_open && notebook_tab == 3 && plan_now().ok) {
+		screen.calculated = "plan"; // (Stage 60)
+	}
+	static const char *const EDITING[] = { "", "monitor", "timer", "rig", "choose", "notice", "writer", "goal", "controller" };
+	screen.edit.editing = EDITING[draft.edit];
+	screen.edit.part = draft.part;
+	screen.edit.quantity = draft.quantity;
+	screen.edit.op = draft.op;
+	screen.edit.value = draft.text[0];
+	screen.edit.item = draft.item;
+	screen.edit.control = draft.control;
+	return screen;
+}
+
+auto Ui::Impl::follow() -> void {
+	settle_fresh();
+	if (tutorial) {
+		tutorial->follow(view, screen_now());
+		if (tutorial->view().state == TutorialView::Complete && shown_k >= 0) {
+			done.insert(catalogue[static_cast<size_t>(shown_k)].id); // (Stage 55) progress
+		}
+	}
+}
+
+auto Ui::Impl::next_lesson() const -> int {
+	for (size_t k = 0; k < catalogue.size(); ++k) {
+		if (!catalogue[k].tutorial.empty() && done.count(catalogue[k].id) == 0) {
+			return static_cast<int>(k);
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::play() -> void {
+	paused = false;
+	if (!rung.empty()) {
+		act({ { "do", "ack" } }); // the alarms are answered
+		rung.clear();
+		chain.clear();
+	}
+}
+
+auto Ui::Impl::begin(std::unique_ptr<Lab> again) -> void {
+	lab = std::move(again);
+	owed = 0.0;
+	message.clear();
+	refresh();
+	choose_only(-1);
+	draft = Draft{};
+	rung.clear();
+	chain.clear();
+	opened.clear();
+}
+
+} // namespace lab

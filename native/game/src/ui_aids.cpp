@@ -1,0 +1,732 @@
+// search, notes, the calculator, the reference, the planner, the notebook's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::search_press(float x, float y) -> bool {
+	for (const int which : { 1, 2 }) {
+		if (search_rect(which).has(x, y)) {
+			search_focus = which;
+			return true;
+		}
+	}
+	search_focus = 0;
+	return false;
+}
+
+auto Ui::Impl::type_search(Ui::Key key, uint32_t codepoint) -> bool {
+	if (search_focus == 0) {
+		return false;
+	}
+	std::string &q = search_focus == 1 ? supplies_query : storage_query;
+	if (key == Ui::KeyText && codepoint >= 32 && codepoint < 127) {
+		if (q.size() < 40) {
+			q += static_cast<char>(codepoint);
+		}
+	} else if (key == Ui::KeyBackspace) {
+		if (!q.empty()) {
+			q.pop_back();
+		}
+	} else if (key == Ui::KeyEscape) {
+		q.clear();
+		search_focus = 0;
+	} else if (key == Ui::KeyEnter) {
+		search_focus = 0;
+	}
+	cabinet_from = 0;
+	storage_from = 0;
+	refresh();
+	return true;
+}
+
+auto Ui::Impl::paint_search(int which) -> void {
+	const Rect r = search_rect(which);
+	const std::string &q = which == 1 ? supplies_query : storage_query;
+	rect_fill(r, PANEL_FILL);
+	outline(r, search_focus == which ? GUIDE : GRID, search_focus == which ? 2.0f : 1.0f);
+	text(r.x + 8, r.y + 18, q.empty() && search_focus != which ? "search" : q + (search_focus == which ? "_" : ""), q.empty() ? DIM : INK, 14);
+}
+
+auto Ui::Impl::type_note(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!notebook_open || note_focus == 0) {
+		return false;
+	}
+	std::string &f = note_focus == 1 ? note_label : note_value;
+	const bool letter = (codepoint >= 'a' && codepoint <= 'z') || (codepoint >= 'A' && codepoint <= 'Z') || codepoint == ' ' || codepoint == '_';
+	const bool digit = (codepoint >= '0' && codepoint <= '9') || codepoint == '.' || codepoint == '-' || codepoint == 'e';
+	const bool replacing = note_fresh;
+	note_fresh = false;
+	if (key == Ui::KeyText && (digit || (note_focus == 1 && letter))) {
+		if (replacing) {
+			f.clear(); // a field just clicked: what is typed replaces it (Stage 56)
+		}
+		if (f.size() < 16) {
+			f += static_cast<char>(codepoint);
+		}
+	} else if (key == Ui::KeyBackspace && !f.empty()) {
+		f.pop_back();
+	} else if (key == Ui::KeyEnter) {
+		write_note();
+	} else if (key == Ui::KeyEscape) {
+		note_focus = 0;
+	}
+	return true;
+}
+
+auto Ui::Impl::calc_fields_of() const -> std::vector<CalcField> {
+	switch (calc_kind) {
+	case 0:
+		return { { "formula", true } };
+	case 1:
+		return { { "formula", true }, { "mass (g)", false } };
+	case 2:
+		return { { "the solid's formula", true }, { "concentration (mol/L)", false }, { "volume (mL)", false } };
+	case 3:
+		return { { "the stock (mol/L)", false }, { "wanted (mol/L)", false }, { "made up to (mL)", false } };
+	default: {
+		std::vector<CalcField> out;
+		const chem::Reaction &r = calc_reaction_def();
+		const chem::SpeciesTable &table = chem::builtin_species();
+		std::string product;
+		for (const chem::Term &t : calc::written_terms(r)) {
+			out.push_back({ chem::written(table.species(t.species).formula) + (t.nu < 0 ? " in (g)" : " made (g)"), false });
+			product = product.empty() && t.nu > 0 ? chem::written(table.species(t.species).formula) : product;
+		}
+		out.push_back({ "got of " + product + " (g)", false });
+		return out;
+	}
+	}
+}
+
+auto Ui::Impl::calc_number(int k) const -> std::optional<double> {
+	const std::string &f = calc_fields[static_cast<size_t>(k)];
+	char *end = nullptr;
+	const double v = std::strtod(f.c_str(), &end);
+	return !f.empty() && end != nullptr && *end == '\0' && std::isfinite(v) ? std::optional<double>(v) : std::nullopt;
+}
+
+auto Ui::Impl::calc_result() const -> CalcResult {
+	CalcResult out;
+	const chem::SpeciesTable &table = chem::builtin_species();
+	const auto formula = [&](int k, calc::MolarMass &mm) {
+		mm = calc::molar_mass(table, calc_fields[static_cast<size_t>(k)]);
+		if (!mm.ok) {
+			out.lines.push_back(calc_fields[static_cast<size_t>(k)].empty() ? "type a formula, such as CuSO4.5H2O" : mm.why);
+			return false;
+		}
+		out.lines.push_back(text_of("M = %.3f g/mol", mm.g_per_mol));
+		return true;
+	};
+	calc::MolarMass mm;
+	switch (calc_kind) {
+	case 0:
+		if (formula(0, mm)) {
+			for (size_t i = 0; i < mm.shares.size(); ++i) {
+				out.lines.push_back(mm.shares[i].first + text_of(": %.2f %% by mass", mm.shares[i].second) + text_of(" (%.0f atoms)", static_cast<double>(mm.atoms[i].second)));
+			}
+			out = CalcResult{ true, out.lines, mm.g_per_mol, "M", "g/mol" };
+		}
+		break;
+	case 1:
+		if (formula(0, mm)) {
+			if (const std::optional<double> m = calc_number(1)) {
+				const double n = calc::moles(*m, mm.g_per_mol);
+				out.lines.push_back(text_of("n = m / M = %.6g", *m) + text_of(" / %.3f", mm.g_per_mol) + text_of(" = %.5g mol", n));
+				out = CalcResult{ true, out.lines, n, "n", "mol" };
+			} else {
+				out.lines.push_back("type its mass in grams");
+			}
+		}
+		break;
+	case 2:
+		if (formula(0, mm)) {
+			const std::optional<double> c = calc_number(1), v = calc_number(2);
+			if (c && v) {
+				const double m = calc::solution_grams(*c, *v, mm.g_per_mol);
+				out.lines.push_back(text_of("m = c V M = %.5g mol/L", *c) + text_of(" x %.5g L", *v / 1000.0) + text_of(" x %.3f g/mol", mm.g_per_mol));
+				out.lines.push_back(text_of("  = %.4f g, made up to the volume", m));
+				out = CalcResult{ true, out.lines, m, "m", "g" };
+			} else {
+				out.lines.push_back("type the concentration and the volume");
+			}
+		}
+		break;
+	case 3: {
+		const std::optional<double> c1 = calc_number(0), c2 = calc_number(1), v2 = calc_number(2);
+		if (c1 && c2 && v2 && *c1 > 0.0) {
+			const double v1 = calc::dilution_ml(*c1, *c2, *v2);
+			out.lines.push_back(text_of("V1 = c2 V2 / c1 = %.5g", *c2) + text_of(" x %.5g", *v2) + text_of(" / %.5g", *c1) + text_of(" = %.3f mL of the stock", v1));
+			out.lines.push_back(text_of("made up to %.5g mL", *v2));
+			out = CalcResult{ true, out.lines, v1, "V1", "mL" };
+		} else {
+			out.lines.push_back("type the three: c1 V1 = c2 V2");
+		}
+		break;
+	}
+	default: {
+		const chem::Reaction &r = calc_reaction_def();
+		const auto terms = calc::written_terms(r);
+		std::vector<std::optional<double>> given;
+		for (size_t k = 0; k < terms.size(); ++k) {
+			given.push_back(calc_number(static_cast<int>(k)));
+		}
+		const calc::Stoichiometry st = calc::stoichiometry(table, r, given);
+		if (!st.ok) {
+			out.lines.push_back(st.why);
+			break;
+		}
+		for (const calc::Stoichiometry::Term &t : st.terms) {
+			if (t.allows) {
+				out.lines.push_back(t.formula + text_of(": %.5g g", *t.given_g) + text_of(" = %.5g mol, enough for %.5g mol of the reaction", *t.given_g / t.g_per_mol, *t.allows));
+			}
+		}
+		out.lines.push_back("limiting: " + st.terms[static_cast<size_t>(st.limiting)].formula + text_of(", %.5g mol of the reaction", st.extent));
+		int first = -1;
+		for (size_t k = 0; k < st.terms.size(); ++k) {
+			const calc::Stoichiometry::Term &t = st.terms[k];
+			out.lines.push_back(text_of("  %.4g g of ", t.g) + t.formula + (t.nu < 0 ? " used" : " made"));
+			first = first < 0 && t.nu > 0 ? static_cast<int>(k) : first;
+		}
+		out = CalcResult{ true, out.lines, first >= 0 ? st.terms[static_cast<size_t>(first)].g : st.extent, "theoretical", "g" };
+		if (const std::optional<double> got = calc_number(static_cast<int>(terms.size())); got && first >= 0) {
+			const double y = calc::percent_yield(*got, st.terms[static_cast<size_t>(first)].g);
+			out.lines.push_back(text_of("yield = %.5g g", *got) + text_of(" / %.4g g", st.terms[static_cast<size_t>(first)].g) + text_of(" = %.1f %%", y));
+			out.main = y;
+			out.label = "yield";
+			out.unit = "%";
+		}
+		break;
+	}
+	}
+	return out;
+}
+
+auto Ui::Impl::calc_press(float x, float y) -> void {
+	for (int k = 0; k < 5; ++k) {
+		if (notebook_rect(std::string("calc:") + KINDS[k]).has(x, y)) {
+			if (calc_kind != k) {
+				calc_kind = k;
+				calc_fields = {};
+			}
+			calc_focus = -1;
+			return;
+		}
+	}
+	const int reactions = static_cast<int>(chem::builtin_reactions().size());
+	if (calc_kind == 4 && (notebook_rect("calc:prev").has(x, y) || notebook_rect("calc:next").has(x, y))) {
+		calc_reaction = (calc_reaction + (notebook_rect("calc:next").has(x, y) ? 1 : reactions - 1)) % reactions;
+		calc_fields = {};
+		calc_focus = -1;
+		return;
+	}
+	if (notebook_rect("calc:note").has(x, y)) {
+		const CalcResult r = calc_result();
+		if (r.ok) {
+			act({ { "do", "note" }, { "label", r.label }, { "value", r.main }, { "unit", r.unit } });
+		}
+		return;
+	}
+	calc_focus = -1;
+	for (int k = 0; k < static_cast<int>(calc_fields_of().size()) && k < 8; ++k) {
+		if (notebook_rect("calc:field:" + std::to_string(k)).has(x, y)) {
+			calc_focus = k;
+			calc_fresh = true;
+		}
+	}
+}
+
+auto Ui::Impl::type_calc(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!notebook_open || notebook_tab != 1 || calc_focus < 0) {
+		return false;
+	}
+	const std::vector<CalcField> fields = calc_fields_of();
+	if (calc_focus >= static_cast<int>(fields.size())) {
+		return false;
+	}
+	std::string &f = calc_fields[static_cast<size_t>(calc_focus)];
+	const bool formula = fields[static_cast<size_t>(calc_focus)].formula;
+	const bool ok = formula ? (std::isalnum(static_cast<int>(codepoint)) != 0 || codepoint == '(' || codepoint == ')' || codepoint == '.')
+							: ((codepoint >= '0' && codepoint <= '9') || codepoint == '.' || codepoint == '-' || codepoint == 'e');
+	const bool replacing = calc_fresh;
+	calc_fresh = false;
+	if (key == Ui::KeyText && ok && codepoint < 128) {
+		if (replacing) {
+			f.clear();
+		}
+		if (f.size() < 24) {
+			f += static_cast<char>(codepoint);
+		}
+	} else if (key == Ui::KeyBackspace && !f.empty()) {
+		f.pop_back();
+	} else if (key == Ui::KeyEnter || key == Ui::KeyEscape) {
+		calc_focus = -1;
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_calculator() -> void {
+	static const char *const NAMES[] = { "molar mass", "moles", "solution", "dilution", "reaction" };
+	for (int k = 0; k < 5; ++k) {
+		button(notebook_rect(std::string("calc:") + KINDS[k]), NAMES[k], calc_kind == k, 13);
+	}
+	const chem::SpeciesTable &table = chem::builtin_species();
+	if (calc_kind == 4) {
+		button(notebook_rect("calc:prev"), "<", false, 15);
+		button(notebook_rect("calc:next"), ">", false, 15);
+		text(NOTEBOOK.x + 126, NOTEBOOK.y + 125, calc::equation(table, calc_reaction_def()), INK, 13);
+	}
+	const std::vector<CalcField> fields = calc_fields_of();
+	for (size_t k = 0; k < fields.size() && k < 8; ++k) {
+		const Rect f = notebook_rect("calc:field:" + std::to_string(k));
+		text(NOTEBOOK.x + 20, f.y + 21, fields[k].label, INK, 14);
+		rect_fill(f, rgba(24, 24, 24));
+		const bool typing = calc_focus == static_cast<int>(k);
+		outline(f, typing ? GUIDE : GRID, typing ? 2.0f : 1.0f);
+		text(f.x + 8, f.y + 21, calc_fields[k] + (typing ? "_" : ""), INK, 15);
+	}
+	const CalcResult r = calc_result();
+	float y = NOTEBOOK.y + 150 + static_cast<float>(std::min<size_t>(fields.size(), 8)) * 40 + 30;
+	for (const std::string &line : r.lines) {
+		for (const std::string &l : wrapped(line, 58)) {
+			text(NOTEBOOK.x + 20, y, l, r.ok ? INK : DIM, 15);
+			y += 21;
+		}
+	}
+	button(notebook_rect("calc:note"), r.ok ? "write " + r.label + " in the notebook" : std::string("nothing to write yet"), false, 13);
+}
+
+auto Ui::Impl::paint_reference() -> void {
+	static const char *const NAMES[] = { "elements", "species", "reactions", "solubility" };
+	for (int k = 0; k < 4; ++k) {
+		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], reference_page == k, 13);
+	}
+	const chem::SpeciesTable &table = chem::builtin_species();
+	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
+	if (reference_page == 0) {
+		// the periodic table's first four periods; the elements the tables hold, with their weights
+		static const char *const SYMBOLS[] = { "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al", "Si", "P", "S", "Cl", "Ar", "K", "Ca", "Sc", "Ti", "V", "Cr", "Mn", "Fe", "Co", "Ni", "Cu", "Zn", "Ga",
+			"Ge", "As", "Se", "Br", "Kr" };
+		for (int z = 1; z <= 36; ++z) {
+			const int period = z <= 2 ? 1 : z <= 10 ? 2 : z <= 18 ? 3 : 4;
+			const int first = period == 1 ? 1 : period == 2 ? 3 : period == 3 ? 11 : 19, i = z - first;
+			const int column = period == 1 ? (z == 1 ? 1 : 18) : period == 4 ? i + 1 : (i < 2 ? i + 1 : i + 11);
+			const Rect cell{ x0 + static_cast<float>(column - 1) * 27, y0 + 10 + static_cast<float>(period - 1) * 36, 25, 33 };
+			bool held = false;
+			for (int e = 0; e < table.element_count(); ++e) {
+				held = held || table.element(e).symbol == SYMBOLS[z - 1];
+			}
+			rect_fill(cell, held ? BUTTON_ON : BUTTON);
+			text(cell.x + 3, cell.y + 14, SYMBOLS[z - 1], held ? INK : DIM, 13);
+			text(cell.x + 3, cell.y + 29, std::to_string(z), DIM, 10);
+		}
+		float y = y0 + 170;
+		text(x0, y, "in the simulation's tables (standard atomic weights):", DIM, 14);
+		for (int e = 0; e < table.element_count(); ++e) {
+			y += 21;
+			text(x0, y, std::string(table.element(e).symbol) + text_of("  %.3f g/mol", static_cast<double>(table.element(e).mass_ug_per_mol) * 1e-6), INK, 14);
+		}
+	} else if (reference_page == 1) {
+		float y = y0 + 20;
+		text(x0, y, "formula", DIM, 13);
+		text(x0 + 170, y, "phase", DIM, 13);
+		text(x0 + 220, y, "M g/mol", DIM, 13);
+		text(x0 + 300, y, "Hf kJ/mol", DIM, 13);
+		text(x0 + 385, y, "S J/mol K", DIM, 13);
+		text(x0 + 455, y, "Cp", DIM, 13);
+		static const char *const PHASES[] = { "s", "l", "g", "aq" };
+		for (int s = 0; s < table.species_count(); ++s) {
+			const chem::SpeciesDef &d = table.species(chem::SpeciesId{ s });
+			y += 21;
+			text(x0, y, chem::written(d.formula) + (d.wall ? " (wall)" : ""), INK, 13);
+			text(x0 + 170, y, PHASES[static_cast<int>(d.phase) & 3], DIM, 13);
+			text(x0 + 220, y, text_of("%.2f", static_cast<double>(table.molar_mass_ug(chem::SpeciesId{ s })) * 1e-6), INK, 13);
+			if (d.has_thermo) {
+				text(x0 + 300, y, text_of("%.2f", d.hf / 1000.0), INK, 13);
+				text(x0 + 385, y, text_of("%.2f", d.s0), INK, 13);
+				text(x0 + 455, y, text_of("%.1f", d.cp), INK, 13);
+			}
+		}
+	} else if (reference_page == 2) {
+		float y = y0;
+		for (const chem::Reaction &r : chem::builtin_reactions()) {
+			y += 22;
+			text(x0, y, calc::equation(table, r), INK, 13);
+			y += 18;
+			const chem::Kinetics &k = r.kinetics();
+			const std::string law = k.law == chem::Kinetics::Law::FirstOrder ? text_of("first order, Ea %.1f kJ/mol", k.activation / 1000.0)
+					: k.law == chem::Kinetics::Law::Surface											   ? text_of("at a surface, Ea %.1f kJ/mol", k.activation / 1000.0) + (table.has(k.driver) ? text_of(", order %.2g in ", k.driver_order) + chem::written(table.species(k.driver).formula) : std::string())
+					: k.law == chem::Kinetics::Law::Solution ? text_of("in solution, Ea %.1f kJ/mol", k.activation / 1000.0) + orders_of(table, r) // (Stage 87)
+					: k.law == chem::Kinetics::Law::Equilibrium										   ? std::string("fast: always at its equilibrium")
+																									   : std::string("runs when it is brought about");
+			text(x0 + 16, y, law, DIM, 12);
+		}
+	} else {
+		// the model's own solubility: copper sulfate under its pentahydrate, at each ten degrees
+		if (solubility_rows.empty()) {
+			const chem::Reaction &r = chem::builtin_reactions()[static_cast<size_t>(chem::builtin::reaction::pentahydrate_crystallization)];
+			for (int c = 0; c <= 90; c += 10) {
+				solubility_rows.emplace_back(c, calc::solubility(table, r, chem::builtin::copper_sulfate_aq, c + 273.15));
+			}
+		}
+		float y = y0 + 20;
+		text(x0, y, "copper sulfate in water, under its blue crystals: the simulation's own", DIM, 13);
+		y += 30;
+		text(x0, y, "C", DIM, 13);
+		text(x0 + 80, y, "mol/kg", DIM, 13);
+		text(x0 + 200, y, "g CuSO4 per 100 g of water", DIM, 13);
+		for (const auto &[c, m] : solubility_rows) {
+			y += 22;
+			text(x0, y, text_of("%.0f", c), INK, 14);
+			text(x0 + 80, y, text_of("%.3f", m), INK, 14);
+			text(x0 + 200, y, text_of("%.1f", m * 159.61 / 10.0), INK, 14);
+		}
+	}
+}
+
+auto Ui::Impl::plan_species() const -> chem::SpeciesId {
+	const chem::SpeciesTable &table = chem::builtin_species();
+	chem::SpeciesId best{};
+	int rank = 9;
+	for (int s = 0; s < table.species_count(); ++s) {
+		const chem::SpeciesDef &d = table.species(chem::SpeciesId{ s });
+		if (d.wall || std::string(d.formula) != plan_target) {
+			continue;
+		}
+		const int r = d.phase == chem::Phase::Solid ? 0 : d.phase == chem::Phase::Aqueous ? 1 : d.phase == chem::Phase::Liquid ? 2 : 3;
+		if (r < rank) {
+			rank = r;
+			best = chem::SpeciesId{ s };
+		}
+	}
+	return best;
+}
+
+auto Ui::Impl::plan_asked(size_t k) const -> chem::SpeciesId {
+	if (k == 0) {
+		return plan_species();
+	}
+	const auto all = chem::builtin_reactions();
+	const chem::SpeciesTable &table = chem::builtin_species();
+	if (k > plan_reactions.size() || plan_reactions[k - 1] < 0) {
+		return {};
+	}
+	for (const chem::Term &t : calc::written_terms(all[static_cast<size_t>(plan_reactions[k - 1])])) {
+		const chem::SpeciesDef &d = table.species(t.species);
+		if (t.nu < 0 && std::string(d.formula) != "H2O" && !plan::makers(t.species).empty()) {
+			return t.species;
+		}
+	}
+	return {};
+}
+
+auto Ui::Impl::plan_route() const -> std::vector<plan::Step> {
+	std::vector<plan::Step> route;
+	for (size_t k = 0; k < plan_reactions.size(); ++k) {
+		char *end = nullptr;
+		const double pct = std::strtod(plan_yields[k].c_str(), &end);
+		route.push_back({ plan_reactions[k], end != nullptr && *end == '\0' && !plan_yields[k].empty() ? pct / 100.0 : -1.0 });
+	}
+	return route;
+}
+
+auto Ui::Impl::plan_now() const -> plan::Plan {
+	const chem::SpeciesId target = plan_species();
+	if (target.index < 0) {
+		plan::Plan p;
+		p.why = plan_target.empty() ? "type a target's formula, such as CuSO4.5H2O" : "the tables hold no " + plan_target;
+		return p;
+	}
+	char *end = nullptr;
+	const double g = std::strtod(plan_grams.c_str(), &end);
+	if (plan_grams.empty() || end == nullptr || *end != '\0') {
+		plan::Plan p;
+		p.why = "type how many grams of it";
+		return p;
+	}
+	return plan::work_back(chem::builtin_species(), target, g, plan_route());
+}
+
+auto Ui::Impl::plan_press(float x, float y) -> void {
+	plan_focus.clear();
+	for (const char *f : { "plan:target", "plan:grams", "plan:purity" }) {
+		if (notebook_rect(f).has(x, y)) {
+			plan_focus = f;
+			plan_fresh = true;
+			return;
+		}
+	}
+	for (size_t k = 0; k < plan_reactions.size(); ++k) {
+		const std::string n = std::to_string(k);
+		if (notebook_rect("plan:yield:" + n).has(x, y)) {
+			plan_focus = "plan:yield:" + n;
+			plan_fresh = true;
+			return;
+		}
+		const bool prev = notebook_rect("plan:prev:" + n).has(x, y), next = notebook_rect("plan:next:" + n).has(x, y);
+		if (prev || next) {
+			// another reaction making what this step is asked for; the steps after it follow from it, so they go
+			const std::vector<int> choices = plan::makers(plan_asked(k));
+			if (!choices.empty()) {
+				const auto at = std::find(choices.begin(), choices.end(), plan_reactions[k]);
+				const int i = at == choices.end() ? 0 : static_cast<int>(at - choices.begin());
+				const int count = static_cast<int>(choices.size());
+				plan_reactions[k] = choices[static_cast<size_t>((i + (next ? 1 : count - 1)) % count)];
+				plan_reactions.resize(k + 1);
+				plan_yields.resize(k + 1);
+			}
+			return;
+		}
+	}
+	if (notebook_rect("plan:add").has(x, y) && plan_reactions.size() < 4) {
+		const std::vector<int> choices = plan::makers(plan_asked(plan_reactions.size()));
+		if (!choices.empty()) {
+			plan_reactions.push_back(choices.front());
+			plan_yields.emplace_back("100");
+		}
+		return;
+	}
+	if (notebook_rect("plan:remove").has(x, y) && !plan_reactions.empty()) {
+		plan_reactions.pop_back();
+		plan_yields.pop_back();
+		return;
+	}
+	if (notebook_rect("plan:goal").has(x, y)) {
+		const plan::Plan p = plan_now();
+		char *end = nullptr;
+		const double purity = std::strtod(plan_purity.c_str(), &end);
+		if (!p.ok) {
+			message = p.why;
+			return;
+		}
+		int slot = 0;
+		for (int k = 1; k <= 6 && slot == 0; ++k) {
+			slot = std::none_of(view.goals.begin(), view.goals.end(), [k](const Goal &g) { return g.slot == k; }) ? k : 0;
+		}
+		if (slot == 0) {
+			message = "every slot of the outbox has a goal: take one off first";
+			return;
+		}
+		const std::string id(chem::builtin_species().species(plan_species()).id);
+		json terms = json::array({ { { "quantity", { { "what", id }, { "measure", "g" } } }, { "compare", "at_least" }, { "value", std::strtod(plan_grams.c_str(), nullptr) } } });
+		if (end != nullptr && *end == '\0' && purity > 0.0) {
+			terms.push_back({ { "quantity", { { "what", id }, { "measure", "purity" } } }, { "compare", "at_least" }, { "value", purity } });
+		}
+		act({ { "do", "goal" }, { "slot", slot }, { "name", plan_grams + " g of " + plan_target }, { "terms", terms } });
+	}
+}
+
+auto Ui::Impl::type_plan(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!notebook_open || notebook_tab != 3 || plan_focus.empty()) {
+		return false;
+	}
+	std::string *f = plan_focus == "plan:target" ? &plan_target : plan_focus == "plan:grams" ? &plan_grams : plan_focus == "plan:purity" ? &plan_purity : nullptr;
+	if (f == nullptr) {
+		const size_t k = static_cast<size_t>(std::atoi(plan_focus.c_str() + 11));
+		if (k >= plan_yields.size()) {
+			return false;
+		}
+		f = &plan_yields[k];
+	}
+	const bool formula = plan_focus == "plan:target";
+	const bool ok = formula ? (std::isalnum(static_cast<int>(codepoint)) != 0 || codepoint == '(' || codepoint == ')' || codepoint == '.') : ((codepoint >= '0' && codepoint <= '9') || codepoint == '.');
+	const bool replacing = plan_fresh;
+	plan_fresh = false;
+	if (key == Ui::KeyText && ok && codepoint < 128) {
+		if (replacing) {
+			f->clear();
+		}
+		if (f->size() < 24) {
+			*f += static_cast<char>(codepoint);
+		}
+		if (formula && plan_reactions.empty()) {
+			const std::vector<int> choices = plan::makers(plan_species());
+			if (!choices.empty()) { // its first step offered at once
+				plan_reactions.push_back(choices.front());
+				plan_yields.emplace_back("100");
+			}
+		} else if (formula) {
+			plan_reactions.clear(); // another target: its route anew
+			plan_yields.clear();
+			const std::vector<int> choices = plan::makers(plan_species());
+			if (!choices.empty()) {
+				plan_reactions.push_back(choices.front());
+				plan_yields.emplace_back("100");
+			}
+		}
+	} else if (key == Ui::KeyBackspace && !f->empty()) {
+		f->pop_back();
+	} else if (key == Ui::KeyEnter || key == Ui::KeyEscape) {
+		plan_focus.clear();
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_planner() -> void {
+	const chem::SpeciesTable &table = chem::builtin_species();
+	const auto field = [&](const std::string &name, const std::string &value) {
+		const Rect f = notebook_rect(name);
+		rect_fill(f, rgba(24, 24, 24));
+		outline(f, plan_focus == name ? GUIDE : GRID, plan_focus == name ? 2.0f : 1.0f);
+		text(f.x + 6, f.y + 21, value + (plan_focus == name ? "_" : ""), INK, 15);
+	};
+	text(NOTEBOOK.x + 20, NOTEBOOK.y + 80, "a target, and the route to it, from the target back", DIM, 13);
+	text(NOTEBOOK.x + 20, NOTEBOOK.y + 121, "target", INK, 15);
+	field("plan:target", plan_target);
+	field("plan:grams", plan_grams);
+	text(NOTEBOOK.x + 384, NOTEBOOK.y + 121, "g", DIM, 14);
+	field("plan:purity", plan_purity);
+	text(NOTEBOOK.x + 494, NOTEBOOK.y + 121, "%", DIM, 14);
+	const auto all = chem::builtin_reactions();
+	for (size_t k = 0; k < plan_reactions.size(); ++k) {
+		const std::string n = std::to_string(k);
+		const float row = NOTEBOOK.y + 150 + static_cast<float>(k) * 66;
+		const chem::SpeciesId asked = plan_asked(k);
+		text(NOTEBOOK.x + 20, row + 14, text_of("step %.0f makes ", static_cast<double>(k + 1)) + (asked.index >= 0 ? std::string(table.species(asked).formula) : std::string("?")), INK, 14);
+		button(notebook_rect("plan:prev:" + n), "<", false, 14);
+		button(notebook_rect("plan:next:" + n), ">", false, 14);
+		text(NOTEBOOK.x + 96, row + 42, calc::equation(table, all[static_cast<size_t>(plan_reactions[k])]), INK, 12);
+		text(NOTEBOOK.x + 380, row + 14, "yield %", DIM, 13);
+		field("plan:yield:" + n, plan_yields[k]);
+	}
+	button(notebook_rect("plan:add"), "+ step", false, 14);
+	button(notebook_rect("plan:remove"), "- step", false, 14);
+	const plan::Plan p = plan_now();
+	float y = NOTEBOOK.y + 480;
+	if (!p.ok) {
+		text(NOTEBOOK.x + 20, y, p.why, DIM, 15);
+	} else {
+		for (size_t k = 0; k < p.extents.size(); ++k) {
+			text(NOTEBOOK.x + 20, y, text_of("step %.0f: ", static_cast<double>(k + 1)) + text_of("%.5g mol of its reaction, making ", p.extents[k]) + std::string(table.species(p.made[k]).formula), INK, 14);
+			y += 21;
+			for (const plan::Need &need : p.needs) {
+				if (need.step == static_cast<int>(k)) {
+					text(NOTEBOOK.x + 40, y, text_of("%.4g g", need.g) + text_of(" (%.5g mol) of ", need.mol) + need.formula + (need.carried ? "  <- made by the next step" : ""), need.carried ? GOOD : DIM, 14);
+					y += 20;
+				}
+			}
+			y += 6;
+		}
+	}
+	button(notebook_rect("plan:goal"), p.ok ? "set it as a goal in the outbox" : "nothing to set yet", false, 13);
+}
+
+auto Ui::Impl::paint_notebook() -> void {
+	button(notebook_button(), text_of("notebook %.0f", static_cast<double>(view.notebook.size())), notebook_open, 15);
+	if (!notebook_open) {
+		return;
+	}
+	rect_fill(NOTEBOOK, PANEL_FILL);
+	outline(NOTEBOOK, GLASS, 1);
+	static const char *const TAB_NAMES[] = { "notebook", "calculator", "reference", "planner" };
+	for (int k = 0; k < 4; ++k) {
+		button(notebook_rect(TABS[k]), TAB_NAMES[k], notebook_tab == k, 14); // (Stage 58)
+	}
+	button(notebook_rect("close"), "close");
+	if (notebook_tab == 1) {
+		paint_calculator();
+		return;
+	}
+	if (notebook_tab == 2) {
+		paint_reference();
+		return;
+	}
+	if (notebook_tab == 3) {
+		paint_planner();
+		return;
+	}
+	button(notebook_rect("erase"), "erase");
+	if (view.instruments) {
+		text(NOTEBOOK.x + 20, NOTEBOOK.y + 64, "by instruments: what they read", DIM, 13);
+	}
+	// the table: the newest at the foot, as written
+	float y = NOTEBOOK.y + 80;
+	const size_t shown_rows = 10, first = view.notebook.size() > shown_rows ? view.notebook.size() - shown_rows : 0;
+	for (size_t i = first; i < view.notebook.size(); ++i) {
+		const NoteEntry &e = view.notebook[i];
+		text(NOTEBOOK.x + 20, y, when(e.ticks), DIM, 14);
+		text(NOTEBOOK.x + 110, y, e.label, INK, 14);
+		text(NOTEBOOK.x + 360, y, e.quantity.item.empty() ? text_of("%.6g", e.value) + (e.unit.empty() ? "" : " " + e.unit) + " (written)" : shown(e.quantity, e.value), INK, 14);
+		y += 21;
+	}
+	if (view.notebook.empty()) {
+		text(NOTEBOOK.x + 20, y, "nothing yet: choose an item, then a \"+\" under its readings", DIM, 15);
+	}
+	// the plot
+	const std::string xs = plot_x.empty() ? "time (s)" : plot_x, ys = plot_y.empty() ? "(choose y)" : plot_y;
+	button(notebook_rect("x"), "x: " + xs, false, 13);
+	button(notebook_rect("tx"), std::string(transform_name(plot_tx, note_celsius(plot_x))).empty() ? "as is" : transform_name(plot_tx, note_celsius(plot_x)), plot_tx != AxisTransform::Plain, 13);
+	button(notebook_rect("y"), "y: " + ys, false, 13);
+	button(notebook_rect("ty"), std::string(transform_name(plot_ty, note_celsius(plot_y))).empty() ? "as is" : transform_name(plot_ty, note_celsius(plot_y)), plot_ty != AxisTransform::Plain, 13);
+	button(notebook_rect("fit"), "fit", plot_fit, 13);
+	// the write row (Stage 55): a number the student writes, under a label
+	{
+		text(NOTEBOOK.x + 20, NOTEBOOK.y + 811, "write", DIM, 15);
+		const Rect fl = notebook_rect("write:label"), fv = notebook_rect("write:value");
+		for (int k = 1; k <= 2; ++k) {
+			const Rect &f = k == 1 ? fl : fv;
+			rect_fill(f, rgba(24, 24, 24));
+			outline(f, note_focus == k ? GUIDE : GRID, note_focus == k ? 2.0f : 1.0f);
+			const std::string &t = k == 1 ? note_label : note_value;
+			text(f.x + 8, f.y + 21, t.empty() && note_focus != k ? (k == 1 ? "label" : "number") : t + (note_focus == k ? "_" : ""), t.empty() ? DIM : INK, 15);
+		}
+		text(fl.x + fl.w + 10, fl.y + 21, "=", DIM, 16);
+		button(notebook_rect("write"), "write", false, 14);
+	}
+	const Rect area = plot_area();
+	rect_fill(area, rgba(24, 24, 24));
+	outline(area, GRID, 1);
+	const std::vector<std::pair<double, double>> pts = plot_points();
+	if (!pts.empty()) {
+		double x0 = pts[0].first, x1 = x0, y0 = pts[0].second, y1 = y0;
+		for (const auto &[qx, qy] : pts) {
+			x0 = std::min(x0, qx);
+			x1 = std::max(x1, qx);
+			y0 = std::min(y0, qy);
+			y1 = std::max(y1, qy);
+		}
+		if (x1 - x0 < 1e-12) {
+			x1 = x0 + 1.0;
+		}
+		if (y1 - y0 < 1e-12) {
+			y1 = y0 + 1.0;
+		}
+		const auto sx = [&](double v) { return area.x + 10 + static_cast<float>((v - x0) / (x1 - x0)) * (area.w - 20); };
+		const auto sy = [&](double v) { return area.y + area.h - 10 - static_cast<float>((v - y0) / (y1 - y0)) * (area.h - 20); };
+		for (const auto &[qx, qy] : pts) {
+			rect_fill(Rect{ sx(qx) - 3, sy(qy) - 3, 6, 6 }, GUIDE);
+		}
+		text(area.x, area.y + area.h + 22, text_of("%.4g", x0), DIM, 13);
+		text(area.x + area.w - 80, area.y + area.h + 22, text_of("%.4g", x1), DIM, 13);
+		text(area.x - 56, area.y + area.h - 6, text_of("%.4g", y0), DIM, 13);
+		text(area.x - 56, area.y + 14, text_of("%.4g", y1), DIM, 13);
+		if (plot_fit) {
+			std::vector<double> xv, yv;
+			for (const auto &[qx, qy] : pts) {
+				xv.push_back(qx);
+				yv.push_back(qy);
+			}
+			const LineFit f = fit_line(xv, yv);
+			if (f.ok) {
+				line(sx(x0), sy(f.slope * x0 + f.intercept), sx(x1), sy(f.slope * x1 + f.intercept), WARN, 2);
+				text(NOTEBOOK.x + 20, area.y + area.h + 54, text_of("slope %.6g", f.slope) + text_of(", intercept %.6g", f.intercept) + text_of(", R2 %.5f", f.r2) + text_of(" (%.0f points)", f.n), INK, 15);
+			}
+		}
+	}
+	if (const auto read = std::find_if(view.notebook.rbegin(), view.notebook.rend(), [](const NoteEntry &e) { return !e.quantity.item.empty(); });
+			read != view.notebook.rend()) {
+		// the last quantity recorded (Stage 55: not a number written), short of the buttons
+		const std::string named = read->label.size() > 14 ? read->label.substr(0, 13) + "." : read->label;
+		text(NOTEBOOK.x + 20, NOTEBOOK.y + 1000, "log " + named + ":", DIM, 14);
+		button(notebook_rect("log:1"), "1 s", false, 13);
+		button(notebook_rect("log:5"), "5 s", false, 13);
+		button(notebook_rect("log:30"), "30 s", false, 13);
+		button(notebook_rect("unlog"), "stop", false, 13);
+	}
+	float ly = NOTEBOOK.y + 940;
+	for (const NoteLogger &l : view.loggers) {
+		text(NOTEBOOK.x + 20, ly, "logging " + l.label + text_of(" every %.0f s", l.every_s), WARN, 14);
+		ly -= 20;
+	}
+}
+
+} // namespace lab

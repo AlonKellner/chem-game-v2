@@ -226,6 +226,22 @@ paragraph: a line break inside one reads as a space.
   `lab_trash.cpp`: the trash: binning, freezing, retiring, its JSON;
   `lab_vessels.cpp`: outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns;
   `lab_views.cpp`: spectro, holders, item_view, bubbles, pistons, layers, item, move.
+- (Stage 121) the screen's own code the same way: `ui_impl.hpp` (internal: the helpers in `inline namespace ui_impl`,
+  `struct Ui::Impl` with every member's declaration; a member of more than five lines defined in its area's unit):
+  `ui.cpp`: Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen;
+  `ui_aids.cpp`: search, notes, the calculator, the reference, the planner, the notebook's paint;
+  `ui_compose.cpp`: compose (the room as bodies);
+  `ui_controls.cpp`: the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop;
+  `ui_editor.cpp`: parts, storage, goals, the editor;
+  `ui_geometry.cpp`: squares, sizes, viewers, probes, flames, cameras, plungers, frames;
+  `ui_input.cpp`: signals' drags, typing, the ring, slides, drawing's primitives;
+  `ui_menu.cpp`: the experiments' menu, guidance;
+  `ui_notebook.cpp`: the view, the circuit's press, notices, the notebook, pictures;
+  `ui_paint.cpp`: painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide;
+  `ui_press.cpp`: drop, press;
+  `ui_readout.cpp`: the view's mapping, probes' readings, the readout, the editor's and the panel's paint;
+  `ui_reports.cpp`: predictions, reports, records, the debug panel, a step, lessons;
+  `ui_tubing.cpp`: the tubing gesture (Stage 97): laying a tube, its menu, its paint.
 
 ## `native/capi/`
 

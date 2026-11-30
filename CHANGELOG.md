@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Stage 121 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_121_UI_SPLIT.md`: **the screen's code in units by area**, as the lab's (Stage 120): `native/game/src/ui.cpp`
+  (9,436 lines, the file stages touch most) split into fourteen units and an internal header, `ui_impl.hpp`,
+  mechanically from clang's syntax tree (every body as it was); `Ui`'s own functions stay in `ui.cpp`. The commit gate
+  on the land's budget (`GATE_TEST_BUDGET_S`, 30 s of the free cores; renamed from Stage 120's `GATE_LAND_BUDGET_S`),
+  and a pre-land with nothing to merge takes the branch's own gate's pass (`gate_passed`): a stage from its start to
+  main in about a minute past the writing.
+
 ## 0.116.1 (2026-11-30, Stage 97; signed off by the user: "Approved, merge and proceed")
 
 - §13, "Glass tubing" (Stage 97, `docs/TDD_97_TUBING.md`; the user: "Tubing should be a vessel", "situations like

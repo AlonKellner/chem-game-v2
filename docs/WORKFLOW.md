@@ -96,10 +96,15 @@ repository.
   its pre-land on main's tip (2026-11-30: a pre-land on a main that had just moved, 509 s).
 - **On a budget** (Stage 120; the user's rule, 2026-11-30: a land needs enough confidence that nothing is broken for
   most cases, not all; the full check ten minutes after a land is for the rest): of the entries the merge changed,
-  the cheapest first, as many as fit `GATE_LAND_BUDGET_S` (30) seconds of the machine's cores by their quietest
+  the cheapest first, as many as fit `GATE_TEST_BUDGET_S` (30) seconds of the machine's cores by their quietest
   measured cost; what is left is named (`left to main's verification`) and main's verification runs it with
   everything else. Where both sides changed what most entries reach (Stage 119 on Stage 116: 787 entries, 250 s
   under a load of 59), a land runs the 30 s of them that tell the most for their cost.
+- (Stage 121) **The commit gate on the same budget** (the user, 2026-11-30: a stage from its start to main in about a
+  minute, past the writing): what it leaves, the pre-land's budget takes next where the merge changed it, and main's
+  verification runs everything. **A pre-land with nothing to merge takes the branch's own gate's pass**: a gate that
+  passes on a clean tree writes its commit to `<git dir>/gate_passed`; a pre-land whose main has not moved, at that
+  commit or one that changes only the stage's CHANGELOG entry and TDD doc (a sign-off), runs nothing.
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`

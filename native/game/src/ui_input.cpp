@@ -1,0 +1,518 @@
+// signals' drags, typing, the ring, slides, drawing's primitives (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::begin_signal_drag(float x, float y) -> bool {
+	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+		if (plunger_grab(i, x, y)) { // (Stage 79) a syringe's plunger, by its handle: the hand holds it where it is
+			if (guided() && !asks_drag_from("plunger:" + id(i))) {
+				not_now();
+				return true;
+			}
+			Rect h;
+			plunger_handle(i, view.items[static_cast<size_t>(i)].plunger_ml, h);
+			plunging = i;
+			plunge_dy = h.cy() - y;
+			act({ { "do", "plunger" }, { "item", id(i) }, { "ml", view.items[static_cast<size_t>(i)].plunger_ml } });
+			return true;
+		}
+	}
+	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+		if (frame_grab(i, x, y)) { // a thermal camera's frame, by its handle (Stage 48)
+			if (guided() && !asks_drag_from("frame:" + id(i))) {
+				not_now();
+				return true;
+			}
+			const Rect f = camera_frame(i);
+			framing = i;
+			frame_in_hand = false;
+			frame_dx = x - f.x;
+			frame_dy = y - f.y;
+			return true;
+		}
+		if (probe_grab(i, x, y)) { // a spectral viewer's probe (Stage 42)
+			if (guided() && !asks_drag_from("probe:" + id(i))) {
+				not_now();
+				return true;
+			}
+			probing = i;
+			probe_in_hand = false;
+			return true;
+		}
+	}
+	for (int k = 0; k < DRAWN_KINDS; ++k) {
+		if (drawer_rect(k).has(x, y)) {
+			if (guided() && !asks_drag_from(std::string("drawer:") + DRAWN[k])) {
+				not_now();
+				return true;
+			}
+			making = k;
+			return true;
+		}
+	}
+	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+		Rect r;
+		if (sense_rect(i, r) && Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }.has(x, y)) {
+			if (guided() && !asks_drag_from("sense:" + id(i))) {
+				not_now();
+				return true;
+			}
+			sensing = i;
+			return true;
+		}
+	}
+	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+		Rect r;
+		if (outlet_rect(i, r) && Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }.has(x, y)) {
+			if (guided() && !asks_drag_from("outlet:" + id(i))) {
+				not_now();
+				return true;
+			}
+			draining = i;
+			return true;
+		}
+	}
+	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+		Rect r;
+		if (port_rect(i, r) && Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }.has(x, y)) {
+			if (guided() && !asks_drag_from("port:" + id(i))) {
+				not_now();
+				return true;
+			}
+			wiring = i;
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::asks_drag_from(const std::string &what) const -> bool {
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (g.drag && g.what == what) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::guided_signal_drop(const std::string &what, int target, float x, float y) -> bool {
+	if (!guided()) {
+		return true;
+	}
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (g.drag && g.what == what &&
+				((g.to.rfind("item:", 0) == 0 && target >= 0 && id(target) == g.to.substr(5)) || (g.to.rfind("square:", 0) == 0 && target < 0 && BENCH.has(x, y)))) {
+			return true;
+		}
+	}
+	return not_now();
+}
+
+auto Ui::Impl::drop_making(int kind, float x, float y) -> void {
+	int inner_col = 0, inner_row = 0;
+	const std::vector<std::string> before = ids_now();
+	if (!opened.empty() && circuit_panel().has(x, y)) {
+		if (inner_square(x, y, inner_col, inner_row) &&
+				act({ { "do", "part" }, { "kind", DRAWN[kind] }, { "at", { inner_col, inner_row } }, { "in", opened } })) {
+			const int made = newest(before);
+			choose_only(made);
+			edit_part(made);
+		}
+		return;
+	}
+	if (!BENCH.has(x, y)) {
+		return;
+	}
+	const int target = item_at(x, y, -1, true);
+	if (!guided_signal_drop(std::string("drawer:") + DRAWN[kind], target, x, y)) {
+		return;
+	}
+	const int col = static_cast<int>((x - BENCH.x) / square()), row = static_cast<int>((y - BENCH.y) / square());
+	if (act({ { "do", "part" }, { "kind", DRAWN[kind] }, { "at", { col, row } } })) {
+		const int made = newest(before);
+		choose_only(made);
+		edit_part(made);
+		if (running() && senses(view.items[static_cast<size_t>(made)].part.kind)) {
+			message.clear(); // the step says how it senses
+		}
+	}
+}
+
+auto Ui::Impl::drop_sensing(int source, float x, float y) -> void {
+	const int target = item_at(x, y, -1, true);
+	if (target < 0) {
+		return;
+	}
+	if (!guided_signal_drop("sense:" + id(source), target, x, y)) {
+		return;
+	}
+	const ItemView &t = view.items[static_cast<size_t>(target)];
+	if (t.kind != "vessel" && t.kind != "balloon" && t.kind != "burner") {
+		message = id(source) + " senses a vessel, a balloon or a burner";
+		return;
+	}
+	if (act({ { "do", "sense" }, { "part", id(source) }, { "item", t.id } })) {
+		edit_part(item_index(id(source)));
+	}
+}
+
+auto Ui::Impl::drop_draining(int source, float x, float y) -> void {
+	const int target = item_at(x, y, source, true), now = view.items[static_cast<size_t>(source)].drains_to;
+	const std::string outlet_of = id(source);
+	if (target < 0) {
+		if (now >= 0 && !guided()) {
+			act({ { "do", "undrain" }, { "of", outlet_of } });
+		}
+		return;
+	}
+	if (!guided_signal_drop("outlet:" + outlet_of, target, x, y)) {
+		return;
+	}
+	const ItemView t = view.items[static_cast<size_t>(target)];
+	if (t.kind != "vessel" || t.condenser) {
+		message = "an outlet runs into a vessel";
+		return;
+	}
+	if (now == target || (now >= 0 && !act({ { "do", "undrain" }, { "of", outlet_of } }))) {
+		return;
+	}
+	act({ { "do", "under" }, { "item", t.id }, { "of", outlet_of } });
+}
+
+auto Ui::Impl::drop_wiring(int source, float x, float y) -> void {
+	const int target = item_at(x, y, -1, true);
+	if (target < 0) {
+		return; // nowhere: nothing is joined
+	}
+	if (!guided_signal_drop("port:" + id(source), target, x, y)) {
+		return;
+	}
+	const ItemView &t = view.items[static_cast<size_t>(target)];
+	if (view.items[static_cast<size_t>(source)].kind == "controller" && !is_part(target)) {
+		// a controller's rig has no settings: the valve, or the stirring, follows its level (§13.3, Stage 26)
+		if (t.kind == "vessel" || t.kind == "burner") {
+			act({ { "do", "rig" }, { "from", id(source) }, { "item", t.id }, { "control", t.kind == "burner" ? "valve" : "stir" } });
+		} else {
+			message = id(source) + " is rigged to a burner's valve or a vessel's stirring";
+		}
+		return;
+	}
+	if (t.kind == "timer" && view.items[static_cast<size_t>(source)].kind == "controller") {
+		act({ { "do", "wire" }, { "from", id(source) }, { "to", t.id } }); // its level cannot reset a timer
+		return;
+	}
+	if (t.kind == "timer") {
+		Draft d;
+		d.edit = Draft::Choose;
+		d.part = id(source);
+		d.item = t.id;
+		open_edit(d);
+	} else if (t.kind == "monitor" || t.kind == "alarm" || t.kind == "notice" || t.kind == "writer" || t.kind == "controller") {
+		act({ { "do", "wire" }, { "from", id(source) }, { "to", t.id } });
+	} else if (t.kind == "vessel") {
+		edit_rig(id(source), t.id, "stir");
+	} else if (t.kind == "burner") {
+		edit_rig(id(source), t.id, "valve");
+	} else {
+		message = "\"" + t.id + "\" has no control to rig: a vessel's stirring, a burner's valve, a timer's reset";
+	}
+}
+
+auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
+	if (type_menu(key, codepoint)) {
+		return; // the experiments' search, while their list is open (Stage 78)
+	}
+	if (type_tubing(key)) {
+		return; // a tubing being laid (Stage 97): laid, given up, its last point taken back
+	}
+	if (type_search(key, codepoint)) {
+		return; // a search's field (Stage 61)
+	}
+	if (type_predict(key, codepoint) || type_report(key, codepoint)) {
+		return; // a prediction's field (Stage 55), the report's (Stage 54)
+	}
+	if (type_plan(key, codepoint)) {
+		return; // the planner's fields (Stage 60)
+	}
+	if (type_calc(key, codepoint)) {
+		return; // the calculator's fields (Stage 58)
+	}
+	if (type_note(key, codepoint)) {
+		return; // the notebook's write row (Stage 55)
+	}
+	if (panel && draft.edit == Draft::None) {
+		type_amount(key, codepoint); // the pour menu's amount (Stage 50)
+		return;
+	}
+	if (draft.edit == Draft::None && (key == Ui::KeyBackspace || key == Ui::KeyUndo)) {
+		// Nothing being typed (Stage 34): Backspace puts what is in hand, or what is chosen, in the trash; the
+		// undo key brings back what was last put there. A tutorial's step asks for neither.
+		if (guided() || panel || making >= 0) {
+			if (guided()) {
+				not_now();
+			}
+			return;
+		}
+		if (key == Ui::KeyUndo) {
+			const int top = trash_top();
+			if (top < 0) {
+				message = "the trash is empty";
+				return;
+			}
+			const std::string back = id(top);
+			if (act({ { "do", "restore" } })) {
+				choose_only(item_index(back));
+			}
+			return;
+		}
+		std::vector<std::string> away;
+		if (carrying && drag >= 0) {
+			away.push_back(id(drag));
+			stop_pouring();
+			carrying = false;
+			drag = -1;
+		} else {
+			for (const int i : group) {
+				away.push_back(id(i));
+			}
+		}
+		for (const std::string &one : away) {
+			const int i = item_index(one);
+			if (i >= 0 && view.items[static_cast<size_t>(i)].place != "trash") {
+				act({ { "do", "trash" }, { "item", one } });
+			}
+		}
+		if (!away.empty()) {
+			choose_only(-1);
+		}
+		return;
+	}
+	if (draft.edit == Draft::None) {
+		if (key == Ui::KeyEscape && probing >= 0) {
+			probing = -1; // a probe in hand goes back where it was (Stage 42)
+			probe_in_hand = false;
+			return;
+		}
+		if (key == Ui::KeyEscape && framing >= 0) {
+			framing = -1; // a camera's frame in hand goes back where it was (Stage 48)
+			frame_in_hand = false;
+			return;
+		}
+		if (key == Ui::KeyEscape && making >= 0) {
+			making = -1; // a part in hand goes back in the drawer
+			making_carried = false;
+			return;
+		}
+		if (key == Ui::KeyEscape && carrying) {
+			stop_pouring();
+			carrying = false; // put back where it was (Stage 27)
+			drag = -1;
+			return;
+		}
+		if (key == Ui::KeyEscape && !panel) {
+			choose_only(-1);
+		}
+		return;
+	}
+	if (key == Ui::KeyEscape) {
+		if (allowed_click("edit:cancel")) {
+			close_edit();
+		}
+		return;
+	}
+	if (key == Ui::KeyEnter) {
+		commit();
+		return;
+	}
+	if (focus == 6) {
+		type_words(key, codepoint); // a writer's words, a goal's name
+		return;
+	}
+	std::string *field = focus == 0 || focus == 1 ? &draft.text[static_cast<size_t>(focus)]
+			: focus == 2											 ? &draft.preset
+			: focus >= 3 && focus <= 5								 ? &draft.percent[static_cast<size_t>(focus - 3)]
+			: focus >= 10 && focus < 13								 ? &draft.values[static_cast<size_t>(focus - 10)]
+																	 : nullptr;
+	if (field == nullptr) {
+		return;
+	}
+	if (key == Ui::KeyBackspace) {
+		if (fresh) {
+			field->clear();
+		} else if (!field->empty()) {
+			field->pop_back();
+		}
+		fresh = false;
+	} else if ((codepoint >= '0' && codepoint <= '9') || codepoint == '.' || (codepoint == '-' && (focus < 2 || focus >= 10)) || (codepoint == ':' && focus == 2)) {
+		const std::string typed = (fresh ? std::string() : *field) + static_cast<char>(codepoint);
+		if (typed.size() <= 16 && allowed_text(typed)) {
+			*field = typed;
+			fresh = false;
+		}
+	}
+	if (focus >= 3 && focus <= 5) { // a valve's per cent (a goal's value, 10 and on, is no per cent: read past the three, once)
+		read_percent(focus - 3);
+	}
+}
+
+auto Ui::Impl::type_words(Ui::Key key, uint32_t codepoint) -> void {
+	std::string &words = draft.says;
+	if (key == Ui::KeyBackspace) {
+		while (!words.empty() && (static_cast<unsigned char>(words.back()) & 0xC0) == 0x80) {
+			words.pop_back(); // a character's continuing bytes
+		}
+		if (!words.empty()) {
+			words.pop_back();
+		}
+		return;
+	}
+	if (key != Ui::KeyText || codepoint < 32 || codepoint == 127 || codepoint > 0x10FFFF || (codepoint >= 0xD800 && codepoint <= 0xDFFF)) {
+		return;
+	}
+	std::string ch;
+	if (codepoint < 0x80) {
+		ch = std::string(1, static_cast<char>(codepoint));
+	} else if (codepoint < 0x800) {
+		ch = { static_cast<char>(0xC0 | (codepoint >> 6)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	} else if (codepoint < 0x10000) {
+		ch = { static_cast<char>(0xE0 | (codepoint >> 12)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)), static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	} else {
+		ch = { static_cast<char>(0xF0 | (codepoint >> 18)), static_cast<char>(0x80 | ((codepoint >> 12) & 0x3F)), static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F)),
+			static_cast<char>(0x80 | (codepoint & 0x3F)) };
+	}
+	const std::string typed = words + ch;
+	if (typed.size() <= (draft.edit == Draft::Notice ? lab::MAX_CONTAINS : MAX_SAYS) && allowed_text(typed)) {
+		words = typed;
+	}
+}
+
+auto Ui::Impl::ring() -> void {
+	refresh();
+	paused = true;
+	owed = 0.0;
+	rung = view.ringing;
+	chain.clear();
+	std::vector<std::string> todo = rung;
+	while (!todo.empty()) {
+		const std::string at = todo.back();
+		todo.pop_back();
+		std::vector<std::string> inputs, on;
+		for (const Wire &w : view.wires) {
+			if (w.to == at) {
+				inputs.push_back(w.from);
+				const int i = item_index(w.from);
+				if (i >= 0 && view.items[static_cast<size_t>(i)].part.out) {
+					on.push_back(w.from);
+				}
+			}
+		}
+		for (const std::string &p : on.empty() ? inputs : on) {
+			if (std::find(chain.begin(), chain.end(), p) == chain.end()) {
+				chain.push_back(p);
+				todo.push_back(p);
+			}
+		}
+	}
+	std::string said = rung.front() + " rang";
+	for (const std::string &p : chain) {
+		const int i = item_index(p);
+		const Part &x = view.items[static_cast<size_t>(i)].part;
+		if (x.kind == PartKind::Monitor && x.watching) {
+			said += ": " + p + ", " + label(view, x.quantity) + " " + op_name(x.comparison.op) + " " + shown(x.quantity, x.comparison.a) +
+					(two_values(x.comparison.op) ? " and " + shown(x.quantity, x.comparison.b) : "") + " (now " + shown(x.quantity, now(x.quantity)) + ")";
+		} else if (x.kind == PartKind::Timer) {
+			said += ": " + p + " at " + clock_text(seconds_of_ticks(x.left));
+		} else if (x.kind == PartKind::Notice && !view.notices.empty()) {
+			for (auto n = view.notices.rbegin(); n != view.notices.rend(); ++n) {
+				if (static_cast<int>(n->level) >= x.notice_level && (x.quantity.item.empty() || n->item == x.quantity.item)) {
+					said += ": " + p + " heard \"" + n->says + "\"";
+					break;
+				}
+			}
+		}
+	}
+	message = said;
+	if (!chain.empty()) {
+		const int first = item_index(chain.front());
+		const Part &x = view.items[static_cast<size_t>(first)].part;
+		const int shown_item = x.kind == PartKind::Monitor ? item_index(x.quantity.item) : first;
+		if (shown_item >= 0) {
+			choose_only(shown_item);
+		}
+	}
+}
+
+auto Ui::Impl::slide(float x) -> void {
+	const Rect r = pour_slider();
+	const double f = (x - r.x) / r.w;
+	pour_fraction = f < 0.02 ? 0.02 : f > 1 ? 1 : f;
+	amount.clear(); // (the slider's amount, not what was typed: Stage 50)
+}
+
+auto Ui::Impl::turn(float x) -> void {
+	Rect r;
+	if (!valve_rect(valve_drag, r)) {
+		return;
+	}
+	double open = (x - r.x) / r.w;
+	open = open < 0 ? 0 : open > 1 ? 1 : open;
+	if (view.items[static_cast<size_t>(valve_drag)].kind == "burner") {
+		act({ { "do", "valve" }, { "burner", id(valve_drag) }, { "to", open } });
+	} else if (view.items[static_cast<size_t>(valve_drag)].kind == "spectrophotometer") {
+		act({ { "do", "tune" }, { "spectrophotometer", id(valve_drag) }, { "nm", nm_at(open) } }); // (Stage 55)
+	} else {
+		act({ { "do", "cap" }, { "item", id(valve_drag) }, { "to", open } });
+	}
+}
+
+auto Ui::Impl::image(const Rect &r, const Picture &p) -> void {
+	const Rect s = room_paint != 0 ? on_screen(r) : r;
+	DrawCommand c{ DrawCommand::Image, 0xffffffff, 1, static_cast<int32_t>(list.images.size()), 0, s.x, s.y, s.w, s.h };
+	list.commands.push_back(c);
+	list.images.push_back(DrawImage{ p.w, p.h, p.rgb.data(), p.hash });
+}
+
+auto Ui::Impl::line(float x1, float y1, float x2, float y2, uint32_t color, float width) -> void {
+	if (room_paint != 0) {
+		x1 = sx(x1);
+		y1 = sy(y1);
+		x2 = sx(x2);
+		y2 = sy(y2);
+	}
+	list.commands.push_back(DrawCommand{ DrawCommand::Line, color, pw(width), 0, 0, x1, y1, x2, y2 });
+}
+
+auto Ui::Impl::circle(float x, float y, float r, uint32_t color) -> void {
+	if (room_paint != 0) {
+		x = sx(x);
+		y = sy(y);
+		r = room_paint == 1 ? r * vw.scale : r;
+	}
+	list.commands.push_back(DrawCommand{ DrawCommand::Circle, color, 1, 0, 0, x, y, r, 0 });
+}
+
+auto Ui::Impl::polygon(std::initializer_list<float> xy, uint32_t color) -> void {
+	const auto first = static_cast<int32_t>(list.points.size() / 2);
+	list.points.insert(list.points.end(), xy.begin(), xy.end());
+	if (room_paint != 0) {
+		for (size_t k = static_cast<size_t>(first) * 2; k < list.points.size(); k += 2) {
+			list.points[k] = sx(list.points[k]);
+			list.points[k + 1] = sy(list.points[k + 1]);
+		}
+	}
+	list.commands.push_back(DrawCommand{ DrawCommand::Polygon, color, 1, first, static_cast<int32_t>(xy.size() / 2), 0, 0, 0, 0 });
+}
+
+auto Ui::Impl::text(float x, float y, const std::string &s, uint32_t color, float size) -> void {
+	const auto offset = static_cast<int32_t>(list.text.size());
+	list.text += s;
+	list.text += '\0';
+	if (room_paint != 0) {
+		x = sx(x);
+		y = sy(y);
+	}
+	list.commands.push_back(DrawCommand{ DrawCommand::Text, color, 1, offset, static_cast<int32_t>(s.size()), x, y, 0, size });
+}
+
+} // namespace lab
