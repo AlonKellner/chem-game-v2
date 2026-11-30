@@ -1,0 +1,174 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 124; docs/CURRICULUM.md, experiment 25) on data/benches/combustion.json: the enthalpy of combustion of ethanol by a spirit burner.",
+	"title": "Experiment: the heat of burning ethanol",
+	"bench": "../benches/combustion.json",
+	"report": [
+		{
+			"label": "the ethanol burned",
+			"unit": "g",
+			"truth": "30 - lamp.ethanol.g",
+			"tolerance": 0.03,
+			"why": "The burner's mass before less its mass after: what left its bottle burned (or, a little of it, left the flame unburned)."
+		},
+		{
+			"label": "the heat the water took",
+			"unit": "kJ",
+			"truth": "0.4184 * (flask.celsius - 20)",
+			"tolerance": 0.15,
+			"relative": true,
+			"why": "q = m c dT: 100 g of water, 4.184 J/g K, from 20 C to the highest temperature it reached."
+		},
+		{
+			"label": "the enthalpy of combustion you measured",
+			"unit": "kJ/mol",
+			"truth": "-0.4184 * (flask.celsius - 20) / ((30 - lamp.ethanol.g) / 46.068)",
+			"tolerance": 0.25,
+			"relative": true,
+			"why": "The heat over the moles burned (46.07 g/mol), negative: burning gives heat out."
+		},
+		{
+			"label": "its share of the table's -1367 kJ/mol",
+			"unit": "%",
+			"truth": "100 * 0.4184 * (flask.celsius - 20) / ((30 - lamp.ethanol.g) / 46.068) / 1367",
+			"tolerance": 0.25,
+			"relative": true,
+			"why": "The table's -1367 kJ/mol is for burning to liquid water at 25 C, measured in a bomb calorimeter that loses nothing. Over a spirit burner most of the heat never reaches the water."
+		},
+		{
+			"label": "most of the rest went",
+			"single": true,
+			"choices": [
+				{"label": "up past the flask, in the hot gases", "truth": "1"},
+				{"label": "out as the flame's light", "truth": "0"},
+				{"label": "into the flask's glass", "truth": "0"},
+				{"label": "out of the flame unburned", "truth": "0"}
+			],
+			"why": "The flame's gases (and the air they draw in) rise past the flask's floor and carry most of its heat into the room. Its light carries some fifth of it away; the glass takes a little, and a little of the ethanol leaves the flame unburned. And the water's vapour leaves as steam, not the table's liquid water: 10 % of the table's value never could be had."
+		}
+	],
+	"steps": [
+		{
+			"part": "Weighing",
+			"title": "The burner on the balance",
+			"text": "Drag the spirit burner onto the balance's pan. Right-click the balance and record what it reads.",
+			"checks": [
+				{"text": "the burner on the balance", "when": {"item": "scale", "under": "lamp"}},
+				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g"}}
+			],
+			"play": [
+				{"drag": ["item:lamp", "item:scale"]},
+				{"click": "item:scale"},
+				{"click": "record:scale:reads_g"}
+			]
+		},
+		{
+			"title": "Back to the bench",
+			"text": "Drag the burner back to the bench.",
+			"checks": [
+				{"text": "the burner on the bench", "when": {"item": "lamp", "place": "bench"}}
+			],
+			"play": [
+				{"drag": ["item:lamp", "square:10,13"]}
+			]
+		},
+		{
+			"part": "Heating",
+			"title": "The flask over the burner",
+			"text": "Drag the flask of water onto the burner: it stands over it on a gauze, the wick 25 mm under its floor.",
+			"checks": [
+				{"text": "the flask over the burner", "when": {"item": "lamp", "under": "flask"}}
+			],
+			"play": [
+				{"drag": ["item:flask", "item:lamp"]}
+			]
+		},
+		{
+			"title": "The water's temperature",
+			"text": "Right-click the flask and record its temperature.",
+			"checks": [
+				{"text": "its temperature recorded", "when": {"item": "flask", "recorded": "celsius"}}
+			],
+			"play": [
+				{"click": "item:flask"},
+				{"click": "record:flask:celsius"}
+			]
+		},
+		{
+			"title": "Light it",
+			"text": "Click the burner and strike a match at its wick (\"light\").",
+			"checks": [
+				{"text": "the burner lit", "wait": true, "when": {"item": "lamp", "above_c": 363}}
+			],
+			"play": [
+				{"click": "item:lamp"},
+				{"click": "light:lamp"}
+			]
+		},
+		{
+			"title": "Speed up time",
+			"text": "Speed the clock up ten times.",
+			"checks": [
+				{"text": "time runs at least 10 times faster", "when": {"speed_at_least": 10}}
+			],
+			"play": [
+				{"click": "speed:10"}
+			]
+		},
+		{
+			"title": "Twenty degrees warmer",
+			"text": "The water warms; wait until it is 20 degrees warmer, at 40 C.",
+			"checks": [
+				{"text": "the water at 40 C", "wait": true, "when": {"item": "flask", "above_c": 40}}
+			],
+			"play": []
+		},
+		{
+			"title": "Cap it",
+			"text": "Slow the clock to its own pace, click the burner and put its cap on (\"cap\"): its flame goes out.",
+			"checks": [
+				{"text": "its flame out", "wait": true, "when": {"item": "lamp", "below_c": 100}}
+			],
+			"play": [
+				{"click": "speed:1"},
+				{"click": "item:lamp"},
+				{"click": "snuff:lamp"}
+			]
+		},
+		{
+			"title": "The water's highest temperature",
+			"text": "The flask's glass still gives the water heat for a little while. Right-click the flask and record its temperature again.",
+			"checks": [
+				{"text": "its temperature recorded again", "when": {"item": "flask", "recorded": "celsius", "recorded_count": 2}}
+			],
+			"play": [
+				{"click": "item:flask"},
+				{"click": "record:flask:celsius"}
+			]
+		},
+		{
+			"part": "Weighing again",
+			"title": "The burner out",
+			"text": "Drag the burner out from under the flask, onto the bench.",
+			"checks": [
+				{"text": "the burner on the bench", "when": {"item": "lamp", "place": "bench"}}
+			],
+			"play": [
+				{"drag": ["item:lamp", "square:10,13"]}
+			]
+		},
+		{
+			"title": "Weigh it again",
+			"text": "Drag the burner onto the balance and record what it reads now: the ethanol it burned is what it lost.",
+			"checks": [
+				{"text": "the burner on the balance", "when": {"item": "scale", "under": "lamp"}},
+				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_count": 2}}
+			],
+			"play": [
+				{"drag": ["item:lamp", "item:scale"]},
+				{"click": "item:scale"},
+				{"click": "record:scale:reads_g"}
+			]
+		}
+	]
+}

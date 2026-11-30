@@ -29,7 +29,7 @@ auto Lab::Impl::control_now(const std::string &item_id, const std::string &contr
 	if (control == "stir" && i >= 0 && holds_matter(items[static_cast<size_t>(i)]) && items[static_cast<size_t>(i)].kind != Kind::Tray) {
 		return items[static_cast<size_t>(i)].stirred ? 1.0 : 0.0;
 	}
-	if (control == "valve" && i >= 0 && items[static_cast<size_t>(i)].kind == Kind::Burner) {
+	if (control == "valve" && i >= 0 && items[static_cast<size_t>(i)].kind == Kind::Burner && !items[static_cast<size_t>(i)].spirit.on) {
 		return items[static_cast<size_t>(i)].valve;
 	}
 	return std::nullopt;
@@ -357,7 +357,7 @@ auto Lab::Impl::set_control(const std::string &item_id, const std::string &contr
 		record(item_id, control, shut ? 0.0 : 1.0, by);
 		return true;
 	}
-	if (control == "valve" && x.kind == Kind::Burner) {
+	if (control == "valve" && x.kind == Kind::Burner && !x.spirit.on) { // (Stage 124: a spirit burner has none)
 		if (x.under >= 0) {
 			world().set_conductance(x.heats, x.full * value);
 		}

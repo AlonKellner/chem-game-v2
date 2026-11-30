@@ -56,15 +56,20 @@ const Data &data() {
 		o.band_fwhm = m.at("band_fwhm_nm").get<double>();
 		o.fade = m.at("fade_s").get<double>();
 		o.drop = m.at("drop_ml").get<double>();
-		if (j.contains("spirit")) { // (Stage 108)
+		if (j.contains("spirit")) { // (Stage 124)
 			const nlohmann::json &s = j.at("spirit");
 			o.spirit.b_number = s.at("b_number").get<double>();
 			o.spirit.film_k_over_cp = s.at("film_k_over_cp_kg_m_s").get<double>();
 			o.spirit.wick_radius = s.at("wick_radius_mm").get<double>() * 1e-3;
 			o.spirit.autoignition = s.at("autoignition_c").get<double>() + 273.15;
 			o.spirit.radiant_fraction = s.at("radiant_fraction").get<double>();
-			o.spirit.flame_volume = s.at("flame_ml").get<double>() * 1e-6;
+			o.spirit.zone_volume = s.at("zone_ml").get<double>() * 1e-6;
+			o.spirit.wick_volume = s.at("wick_ml").get<double>() * 1e-6;
+			o.spirit.wick_w_k = s.at("wick_w_k").get<double>();
+			o.spirit.plume_mol_s = s.at("plume_mol_s").get<double>();
 			o.spirit.air_exchange = s.at("air_exchange_m").get<double>();
+			o.spirit.bottle_volume = s.at("bottle_ml").get<double>() * 1e-6;
+			o.spirit.glass_g = s.at("glass_g").get<double>();
 			o.spirit.gap = s.at("gap_mm").get<double>() * 1e-3;
 			o.spirit.flame_diameter = s.at("flame_diameter_mm").get<double>() * 1e-3;
 			o.spirit.sibulkin = s.at("sibulkin").get<double>();

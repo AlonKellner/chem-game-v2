@@ -36,11 +36,15 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 double fade_s();
 double drop_ml();
 
-// (Stage 108) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; data/flame.json's "spirit")
+// (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's
+// "spirit")
 struct Spirit {
 	double b_number = 0.0; // Spalding's mass transfer number of its fuel (ethanol's)
 	double film_k_over_cp = 0.0; // its flame's film, kg/m s: what the burning rate goes with
-	double wick_radius = 0.0, flame_volume = 0.0, air_exchange = 0.0, gap = 0.0, flame_diameter = 0.0; // m, m^3, m, m, m
+	double wick_radius = 0.0, gap = 0.0, flame_diameter = 0.0; // m
+	// its cells' volumes, m^3: the zone its flame burns in, its wick's top, its bottle; the zone's air by diffusion (area
+	// over length, m); the wick's top's conductance from the zone, W/K; the air its plume entrains, mol/s; its glass, g
+	double zone_volume = 0.0, wick_volume = 0.0, bottle_volume = 0.0, air_exchange = 0.0, wick_w_k = 0.0, plume_mol_s = 0.0, glass_g = 0.0;
 	double autoignition = 0.0; // K: it burns while its zone stands above this
 	double radiant_fraction = 0.0; // of what it burns, radiated away
 	double sibulkin = 0.0; // the laminar stagnation point's constant

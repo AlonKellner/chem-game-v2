@@ -1,0 +1,13 @@
+{
+	"format": "chem-bench/2",
+	"note": "The enthalpy of combustion of ethanol (GAME_SPEC §13.7, Stage 124; docs/CURRICULUM.md, experiment 25): a spirit burner of 30 g of ethanol, weighed before and after it heats 100 g of water in a 250 mL conical flask 20 K warmer. What the water took over the ethanol burned is well short of the table's 1367 kJ/mol: the burner's hot gases rise past the flask, its flame radiates, the flask's glass warms (data/flame.json's spirit: Spalding's burning rate, Sibulkin's heat to the flask).",
+	"seed": 124,
+	"grid": [28, 15],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "lamp", "kind": "spirit_burner", "fuel_g": 30, "at": [10, 13]},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 110, "at": [15, 7],
+			"label": "100 g of water", "contents": {"water": {"g": 100}}},
+		{"id": "scale", "kind": "balance", "model": "top_loading", "at": [22, 13]}
+	]
+}

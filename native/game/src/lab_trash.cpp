@@ -115,6 +115,10 @@ auto Lab::Impl::own_cells(const Item &x) const -> std::vector<CellId> {
 		out.push_back(x.cell);
 	}
 	out.insert(out.end(), x.rings.begin(), x.rings.end());
+	if (x.spirit.on) { // (Stage 124) a spirit burner's wick's top and bottle
+		out.push_back(x.spirit.wick);
+		out.push_back(x.spirit.fuel);
+	}
 	if (x.kind == Kind::Vessel && x.cell.index >= 0) {
 		for (const CellId c : layers_of(x)) {
 			out.push_back(c);

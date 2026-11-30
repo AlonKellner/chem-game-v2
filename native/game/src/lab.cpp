@@ -188,6 +188,53 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 				impl->items.push_back(item);
 				continue;
 			}
+			if (kind == "spirit_burner") {
+				// (Stage 124) a spirit burner: its flame's zone, its wick's top and its bottle, rigid cells at the room's
+				// temperature (the zone and the wick's top of the room's air, the bottle its fuel and the air over it), and
+				// their edges (lab/flame.hpp); unlit, its wick fed nothing
+				const flame::Spirit &s = flame::spirit();
+				const double fuel_mol = number(j, "fuel_g", 30.0) / (static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-6);
+				const double fuel_m3 = fuel_mol * table.species(builtin::ethanol).molar_volume;
+				if (!(fuel_mol >= 0.0) || !(fuel_m3 < 0.9 * s.bottle_volume)) {
+					why = "item \"" + item.id + "\": a spirit burner's fuel_g fits its bottle (" + std::to_string(static_cast<int>(0.9 * s.bottle_volume / table.species(builtin::ethanol).molar_volume * static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-6)) + " g at most)";
+					return nullptr;
+				}
+				const auto air_in = [&](double m3) { return P_ATMOSPHERE * m3 / (GAS_CONSTANT * room_kelvin); };
+				item.kind = Kind::Burner;
+				item.spirit.on = true;
+				item.spirit.glass_g = number(j, "glass_g", s.glass_g);
+				item.spirit.radiant_fraction = number(j, "radiant_fraction", s.radiant_fraction);
+				item.cell = b.add_rigid_cell(item.id, s.zone_volume);
+				air_of(item.cell, air_in(s.zone_volume));
+				b.set_temperature(item.cell, room_kelvin);
+				item.spirit.wick = b.add_rigid_cell(item.id + ".wick", s.wick_volume);
+				air_of(item.spirit.wick, air_in(s.wick_volume));
+				b.set_temperature(item.spirit.wick, room_kelvin);
+				item.spirit.fuel = b.add_rigid_cell(item.id + ".fuel", s.bottle_volume);
+				b.set_amount(item.spirit.fuel, builtin::ethanol, amount(fuel_mol));
+				air_of(item.spirit.fuel, air_in(s.bottle_volume - fuel_m3));
+				b.set_temperature(item.spirit.fuel, room_kelvin);
+				Edge air;
+				air.a = item.cell;
+				air.b = impl->air;
+				air.phases = PHASES_GAS;
+				air.exchange = s.air_exchange;
+				item.spirit.air = b.add_edge_as(air);
+				// the plume's heat: the air it entrains at air's heat capacity, the table's
+				const double air_cp = 0.79 * table.species(builtin::nitrogen).cp + 0.21 * table.species(builtin::oxygen).cp;
+				item.spirit.plume = b.add_edge(item.cell, impl->air, PHASES_NONE, s.plume_mol_s * air_cp);
+				item.spirit.radiates = b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
+				b.add_edge(item.spirit.wick, item.cell, PHASES_GAS, s.wick_w_k); // its vapour into the zone; the zone's heat boils it
+				b.add_edge(item.spirit.fuel, impl->air, PHASES_GAS); // the bottle's vent
+				Edge feed;
+				feed.a = item.spirit.fuel;
+				feed.b = item.spirit.wick;
+				feed.drain = true;
+				feed.rate = 0.0;
+				item.spirit.feed = b.add_edge_as(feed);
+				impl->items.push_back(item);
+				continue;
+			}
 			if (kind == "burner") {
 				item.kind = Kind::Burner;
 				item.cell = b.add_reservoir(item.id, j.at("celsius").get<double>() + 273.15);
@@ -502,6 +549,9 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			}
 			if (syringe_of(item) != nullptr) { // (Stage 79) its plunger's hand's work
 				item.plunges = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
+			}
+			if (item.spirit.on) { // (Stage 124) a spirit burner's match
+				item.spirit.match = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
 		}
 	} catch (const std::exception &e) {

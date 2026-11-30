@@ -179,7 +179,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && v.glassware == "burette"));
-	if (index != selected || (v.kind != "burner" && v.kind != "spectrophotometer" && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
+	if (index != selected || v.spirit || (v.kind != "burner" && v.kind != "spectrophotometer" && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 90, readout_top() + 96, 300, 18 };
@@ -228,6 +228,16 @@ auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 		return false;
 	}
 	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
+	return true;
+}
+
+auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
+		return false;
+	}
+	light = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
+	snuff = Rect{ READOUT.x + 116, readout_top() + 90, 90, 30 };
 	return true;
 }
 

@@ -380,6 +380,51 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 				}
 			}
 		}
+	} else if (item.spirit.on) {
+		// (Stage 124) a spirit burner: its flame's zone's temperature; what its bottle and its wick's top hold, and its
+		// glass (a balance weighs it as it weighs a vessel)
+		v.celsius = m.kelvin(item.cell) - 273.15;
+		v.spirit = true;
+		v.lit = m.spirit_lit(item);
+		v.capped = item.spirit.capped;
+		v.striking = item.spirit.struck > 0;
+		std::map<int32_t, int64_t> held;
+		double kelvin = 0.0;
+		for (const CellId c : { item.spirit.fuel, item.spirit.wick }) {
+			const CellState &cell = m.world().snapshot_cell(c);
+			for (size_t s = 0; s < cell.amount.size(); ++s) {
+				held[static_cast<int32_t>(s)] += cell.amount[s];
+			}
+		}
+		kelvin = m.kelvin(item.spirit.fuel);
+		for (const auto &[s, q] : held) {
+			if (q == 0) {
+				continue;
+			}
+			const SpeciesDef &def = table.species(SpeciesId{ s });
+			SubstanceView row;
+			row.species = std::string(def.id);
+			row.formula = chem::written(def.formula);
+			row.phase = PHASE[static_cast<int>(def.phase)];
+			row.mol = static_cast<double>(q) * MOL_PER_QUANTUM;
+			row.g = row.mol * static_cast<double>(table.molar_mass_ug(SpeciesId{ s })) * 1e-6;
+			row.ml = (def.phase == Phase::Gas ? row.mol * GAS_CONSTANT * kelvin / P_ATMOSPHERE : row.mol * molar_volume_at(table, def, kelvin)) * 1e6;
+			if (def.phase == Phase::Liquid) {
+				v.liquid_ml += row.ml;
+			}
+			v.contents.push_back(row);
+		}
+		if (item.spirit.glass_g > 0.0) {
+			const SpeciesDef &def = table.species(builtin::glass);
+			SubstanceView row;
+			row.species = std::string(def.id);
+			row.formula = chem::written(def.formula);
+			row.phase = PHASE[static_cast<int>(def.phase)];
+			row.wall = true;
+			row.g = item.spirit.glass_g;
+			row.mol = row.g / (static_cast<double>(table.molar_mass_ug(builtin::glass)) * 1e-6);
+			v.contents.push_back(row);
+		}
 	} else {
 		v.celsius = m.world().meta(item.cell).reservoir_temperature - 273.15;
 	}

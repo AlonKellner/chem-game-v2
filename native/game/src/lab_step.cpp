@@ -239,6 +239,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_pours();
 	set_outlets();
 	set_exchanges();
+	set_spirits(); // (Stage 124)
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	const bool traceable = !(untraced && mid_step);

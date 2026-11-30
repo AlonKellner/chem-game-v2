@@ -175,6 +175,20 @@ struct Item {
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power (lab/lamps.hpp)
 	bool oven = false; // (Stage 85) a drying oven: a burner with no flame, at its own temperature (110 C), what stands in it warmed
 	int home_col = -1, home_row = -1; // (Stage 85) an oven's own square, while something stands in it
+	// (Stage 124, GAME_SPEC §13, The spirit burner) a burner of liquid fuel: `cell` the zone its flame burns in (a rigid
+	// cell of its gases, open to the room's air); its bottle's cell and its wick's top's (what the bottle feeds, where
+	// the fuel boils into the zone); the zone's edge to the room's air (its gas, the air it draws by diffusion), its
+	// plume's heat to it, its light's to the room, the match's from the mains, the bottle's drain to the wick. Lit while
+	// its zone stands above its fuel's autoignition, the wick fed at Spalding's rate (lab/flame.hpp); its cap on, fed
+	// nothing; a match struck, its power for `struck` ticks more.
+	struct Spirit {
+		bool on = false;
+		CellId fuel, wick;
+		EdgeId air, plume, radiates, match, feed;
+		double glass_g = 0.0, radiant_fraction = 0.0;
+		int64_t struck = 0;
+		bool capped = false;
+	} spirit;
 	int on = -1; // a bag or a condenser: the vessel whose mouth it is on
 	EdgeId joint; // its edge to that vessel
 	int holds = -1; // a vessel: what is on its mouth
@@ -414,6 +428,8 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		h = 3;
 	} else if (kind == "burner") {
 		w = h = 3; // the burner and its valve beside it
+	} else if (kind == "spirit_burner") {
+		w = h = 2; // (Stage 124) a spirit burner: its glass lamp and its wick
 	} else if (kind == "oven") {
 		w = 4; // (Stage 85) a drying oven's shelf
 		h = 2;
@@ -878,6 +894,15 @@ struct Lab::Impl {
 	// mouth's edge passes each gas as a tube from what the vessel holds up to its brim would (Stefan's), the area over
 	// the length inverted from the integral of dz / A(z). Set at a step boundary, again only when it has changed.
 	void set_exchanges();
+	// (Stage 124, GAME_SPEC §13, The spirit burner) each spirit burner's flows for the step: its wick's feed while lit,
+	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
+	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)
+	void set_spirits();
+	bool spirit_lit(const Item &x) const;
+	// the heat its fuel gives burned to carbon dioxide and steam, J/mol (the table's)
+	double spirit_heat_j_mol() const;
+	// the heat a cell's rated reactions released over the last step, W (the table's enthalpies of their extents)
+	double released_w(CellId cell) const;
 
 	// the lowest layer of a vessel's column that holds anything; its own cell where none does (Stage 47)
 	CellId lowest_cell(const Item &v) const;
