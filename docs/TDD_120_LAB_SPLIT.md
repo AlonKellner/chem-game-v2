@@ -58,6 +58,17 @@ main.
 - The split: the goldens digest for digest (`make sessions-check`, checked; and recorded unchecked, `chem_tool bench
   --record`, byte for byte); the commit gate on the split: 353 entries, 90 s.
 - Compile options (quiet, one unit, CPU): debug info is 10 to 28 % of a unit's (`-g` against `-g0`); left as it is.
+- **A land end to end on a main that moved** (`LAND_MAIN`: a probe branch from main whose `Simulation` gained a member,
+  the shape of Stage 119's change, its own commit gate passed first as a landed stage's has; then this branch's
+  pre-land against it, from the merge to the gate's pass):
+
+| Run | Load | Merge, build | ctest | Godot | Wall |
+|---|---|---|---|---|---|
+| no budget (the fast tier, every entry the merge changed: 354) | 36 | 21 s | 81 s (339 run, 15 over 10 s left) | 3 s | 104 s |
+| the budget, 30 s of the machine, counting the cores its other work leaves (30 % at a load of 40) | 40 | 18 s | 32 s (274 run, 80 left to main's verification) | 2 s | about 53 s |
+
+  Of the 1,033 entries of the fast tier, 679 were kept: the core's entries reach the probe's change alone, and passed
+  at its gate. A land after the sign-off (one commit to the CHANGELOG) runs what reads it: seconds.
 
 ## Phases
 
@@ -65,7 +76,7 @@ main.
 |---|---|---|
 | 1 | lab.cpp split by area, checked (goldens, the commit gate) | done |
 | 2 | a land on a budget; the sessions re-recorded side by side | done |
-| 3 | a land measured end to end | in progress |
+| 3 | a land measured end to end: about 53 s at a load of 40, a core change on main and the lab moved on the branch | done |
 
 ## Open
 
