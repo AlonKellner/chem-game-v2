@@ -1,0 +1,340 @@
+// squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::body_square(int index, int &c, int &r) const -> void {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (is_part_kind(v.kind)) {
+		c = r = 0;
+		return;
+	}
+	float w = 0, h = 0;
+	size_of(v, w, h);
+	c = std::clamp(static_cast<int>(static_cast<float>(v.w) * square() / 2 / square()), 0, v.w - 1);
+	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - STAND - h / 2) / square()), 0, v.h - 1);
+}
+
+auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
+	if (v.kind == "thermal") { // its case and its screen (Stage 48)
+		w = CAMERA_W;
+		h = CAMERA_H;
+	} else if (v.kind == "balance") { // its case, its pan and its display (Stage 50)
+		w = BALANCE_W;
+		h = BALANCE_H;
+	} else if (v.kind == "spectrophotometer") { // its case, its well and its displays (Stage 55)
+		w = SPECTRO_W;
+		h = SPECTRO_H;
+	} else if (v.kind == "viewer") { // its case and screen, and its probe's holder beside them (Stage 42)
+		w = VIEWER_W;
+		h = VIEWER_H;
+	} else if (v.kind == "burner" && !v.lamp.empty()) {
+		w = 56; // (Stage 85) a discharge lamp: its base, and its tube over it, within its own rectangle
+		h = 26 + 64;
+	} else if (v.kind == "burner") {
+		w = 56;
+		h = 26;
+	} else if (v.kind == "stopper") { // a rubber bung (Stage 28)
+		w = 24;
+		h = 16;
+	} else if (v.kind == "balloon") {
+		const double r = v.burst ? 10.0 : std::fmin(90.0, 14.0 + 6.0 * std::cbrt(v.gas_ml + v.condensed_ml));
+		w = h = static_cast<float>(2.0 * r);
+	} else if (v.condenser) {
+		w = 44;
+		h = 120;
+	} else if (const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml)) {
+		// glassware (GAME_SPEC §12.3, Stage 24): its standard's shape; (Stage 71, asked for by the user: "vessel sizes
+		// should never change once rendered, they are orthogonally projected to the screen") all of it at one scale,
+		// its real size: a tube stands inside a beaker as it is
+		w = static_cast<float>(2.0 * made->widest()) * GLASS_PX_PER_CM;
+		h = static_cast<float>(made->height) * GLASS_PX_PER_CM;
+		if (h > TALL_MOST) { // tall glassware (Stage 52): no taller than fits over a flask, in its own proportions
+			w *= TALL_MOST / h;
+			h = TALL_MOST;
+		}
+	} else {
+		w = static_cast<float>(40.0 + 8.0 * std::cbrt(v.volume_ml));
+		h = w * 1.25f;
+	}
+}
+
+auto Ui::Impl::place_on(int index, double u, double v, float &x, float &y) const -> void {
+	const Rect r = drawn(index);
+	const ItemView &it = view.items[static_cast<size_t>(index)];
+	double ax = r.x + u * r.w, ay = r.y + v * r.h;
+	if (it.inverted && it.pours_into >= 0) {
+		ax = 2.0 * r.cx() - ax;
+		ay = 2.0 * r.cy() - ay;
+	}
+	float angle = 0, pvx = 0, pvy = 0;
+	if (turned(index, r, angle, pvx, pvy)) {
+		const double c = std::cos(angle), sn = std::sin(angle), dx = ax - pvx, dy = ay - pvy;
+		ax = pvx + dx * c - dy * sn;
+		ay = pvy + dx * sn + dy * c;
+	}
+	x = static_cast<float>(ax);
+	y = static_cast<float>(ay);
+}
+
+auto Ui::Impl::frame_of(int index, float x, float y, double &u, double &v) const -> void {
+	const Rect r = drawn(index);
+	const ItemView &it = view.items[static_cast<size_t>(index)];
+	double ax = x, ay = y;
+	float angle = 0, pvx = 0, pvy = 0;
+	if (turned(index, r, angle, pvx, pvy)) {
+		const double c = std::cos(angle), sn = std::sin(angle), dx = ax - pvx, dy = ay - pvy;
+		ax = pvx + dx * c + dy * sn;
+		ay = pvy - dx * sn + dy * c;
+	}
+	if (it.inverted && it.pours_into >= 0) {
+		ax = 2.0 * r.cx() - ax;
+		ay = 2.0 * r.cy() - ay;
+	}
+	u = r.w > 0 ? (ax - r.x) / r.w : 0.5;
+	v = r.h > 0 ? (ay - r.y) / r.h : 0.5;
+}
+
+auto Ui::Impl::probe_point(int index, float &x, float &y) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (probing == index) {
+		x = px;
+		y = py;
+		return true;
+	}
+	if (!v.probe_on.empty()) {
+		const int t = item_index(v.probe_on);
+		if (t >= 0 && visible(t) && !hidden(t)) {
+			place_on(t, v.probe_u, v.probe_v, x, y);
+			return true;
+		}
+	} else if (v.probe_room) {
+		x = BENCH.x + static_cast<float>(v.probe_u) * square();
+		y = BENCH.y + static_cast<float>(v.probe_v) * square();
+		return true;
+	}
+	viewer_rest(drawn(index), x, y);
+	return false;
+}
+
+auto Ui::Impl::probe_grab(int index, float x, float y) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (v.kind != "viewer" || v.place != "bench" || hidden(index)) {
+		return false;
+	}
+	float hx = 0, hy = 0;
+	probe_point(index, hx, hy);
+	return std::hypot(x - hx, y - hy) < 10.0f || std::hypot(x - (hx + 13.0f), y - (hy - 13.0f)) < 8.0f;
+}
+
+auto Ui::Impl::probe_home_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || v.kind != "viewer" || v.place != "bench" || draft.edit != Draft::None || (v.probe_on.empty() && !v.probe_room)) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 16, readout_top() + 90, 150, 30 };
+	return true;
+}
+
+auto Ui::Impl::flame_at(float x, float y) const -> int {
+	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.kind == "burner" && v.valve > 0.0 && v.place == "bench" && visible(i)) {
+			Rect f = flame_rect(drawn(i), v.valve);
+			f.x -= 4;
+			f.w += 8;
+			if (f.has(x, y)) {
+				return i;
+			}
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::drop_probing(int index, float x, float y) -> void {
+	probing = -1;
+	probe_in_hand = false;
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const Rect r = drawn(index);
+	json c = { { "do", "probe" }, { "viewer", v.id } };
+	if (viewer_screen(r).has(x, y)) {
+		double u = 0, w = 0;
+		frame_of(index, x, y, u, w);
+		c["on"] = v.id;
+		c["at"] = { u, w };
+	} else if (Rect{ r.x - 6, r.y - 6, r.w + 12, r.h + 12 }.has(x, y)) {
+		// home
+	} else if (const int t = flame_at(x, y) >= 0 ? flame_at(x, y) : item_at(x, y, index); t >= 0) {
+		double u = 0, w = 0;
+		frame_of(t, x, y, u, w);
+		c["on"] = id(t);
+		c["at"] = { u, w };
+	} else if (ROOM.has(x, y)) {
+		c["at"] = { (x - BENCH.x) / square(), (y - BENCH.y) / square() };
+	}
+	act(c);
+}
+
+auto Ui::Impl::camera_bit(int index) const -> uint32_t {
+	int k = 0;
+	for (int i = 0; i < index; ++i) {
+		k += view.items[static_cast<size_t>(i)].kind == "thermal" ? 1 : 0;
+	}
+	return 1u << (k % 23); // (Stage 61: the 24th the panels')
+}
+
+auto Ui::Impl::camera_frame(int index) const -> Rect {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const Rect screen = camera_screen(drawn(index));
+	if (framing == index) {
+		return Rect{ px - frame_dx, py - frame_dy, screen.w, screen.h };
+	}
+	if (v.thermal.frame_room) {
+		return Rect{ BENCH.x + static_cast<float>(v.thermal.frame_x) * square(), BENCH.y + static_cast<float>(v.thermal.frame_y) * square(), screen.w, screen.h };
+	}
+	return screen;
+}
+
+auto Ui::Impl::plunger_handle(int index, double ml, Rect &h) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = glass_of(v);
+	if (g == nullptr || !g->syringe || v.inverted || v.pours_into >= 0 || hidden(index) || (v.place != "bench" && v.place != "on" && v.place != "in") ||
+			(index == drag && (carrying || moved))) {
+		return false;
+	}
+	h = handle_of(drawn(index), *g, ml);
+	return true;
+}
+
+auto Ui::Impl::plunger_ml_at(int index, float y) const -> double {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = glass_of(v);
+	const Rect r = drawn(index);
+	const float px_cm = r.h / static_cast<float>(g->height);
+	const float face = y + HANDLE_H / 2 + static_cast<float>(g->plunger_length) * px_cm;
+	const double cm = (r.y + r.h - face) / px_cm;
+	return std::clamp((cm - g->plunger_least) * g->plunger_area(), 0.0, g->nominal_ml);
+}
+
+auto Ui::Impl::plunge(float y) -> void {
+	if (plunging < 0 || plunging >= static_cast<int>(view.items.size())) {
+		return;
+	}
+	const double ml = plunger_ml_at(plunging, y + plunge_dy);
+	act({ { "do", "plunger" }, { "item", id(plunging) }, { "ml", ml } });
+}
+
+auto Ui::Impl::frame_grab(int index, float x, float y) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (v.kind != "thermal" || v.place != "bench" || hidden(index)) {
+		return false;
+	}
+	const Rect h = frame_handle(index);
+	return Rect{ h.x - 4, h.y - 4, h.w + 8, h.h + 8 }.has(x, y);
+}
+
+auto Ui::Impl::drop_frame(int index, float x, float y) -> void {
+	framing = -1;
+	frame_in_hand = false;
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const Rect screen = camera_screen(drawn(index)), f{ x - frame_dx, y - frame_dy, screen.w, screen.h };
+	const float over = std::fmax(0.0f, std::fmin(f.x + f.w, screen.x + screen.w) - std::fmax(f.x, screen.x)) * std::fmax(0.0f, std::fmin(f.y + f.h, screen.y + screen.h) - std::fmax(f.y, screen.y));
+	if (over > 0.5f * screen.w * screen.h) {
+		act({ { "do", "frame" }, { "item", v.id }, { "home", true } });
+	} else {
+		act({ { "do", "frame" }, { "item", v.id }, { "room", { (f.x - BENCH.x) / square(), (f.y - BENCH.y) / square() } } });
+	}
+}
+
+auto Ui::Impl::camera_buttons(int index) const -> std::vector<CameraButton> {
+	std::vector<CameraButton> out;
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || v.kind != "thermal" || v.place != "bench" || draft.edit != Draft::None) {
+		return out;
+	}
+	const ThermalSettings &t = v.thermal;
+	const float x0 = READOUT.x + 16, y0 = readout_top() + 40;
+	const auto set = [&](json fields) {
+		fields["do"] = "thermal";
+		fields["item"] = v.id;
+		return fields;
+	};
+	static const char *const SHORT[] = { "iron", "white", "black", "rainbow", "arctic" };
+	const std::vector<std::string> &names = thermal_palette_names();
+	for (size_t k = 0; k < names.size() && k < 5; ++k) {
+		out.push_back({ Rect{ x0 + static_cast<float>(k) * 92, y0, 86, 28 }, "palette:" + names[k], SHORT[k], set({ { "palette", names[k] } }), t.palette == names[k] });
+	}
+	const auto round2 = [](double x) { return std::round(x * 100.0) / 100.0; };
+	const CameraState *st = cameras.count(v.id) ? &cameras.at(v.id) : nullptr;
+	const double reflected = t.reflected_c.value_or(view.room_celsius);
+	const double lo = st ? st->span.low_c : t.level_c - 0.5 * t.span_c, hi = st ? st->span.high_c : t.level_c + 0.5 * t.span_c;
+	const float y1 = y0 + 36, y2 = y0 + 72, y3 = y0 + 108;
+	out.push_back({ Rect{ x0, y1, 110, 28 }, "markers", t.markers ? "marks on" : "marks off", set({ { "markers", !t.markers } }), t.markers });
+	out.push_back({ Rect{ x0 + 118, y1, 130, 28 }, "gain", "gain " + t.gain, set({ { "gain", t.gain == "auto" ? "high" : t.gain == "high" ? "low" : "auto" } }), t.gain != "auto" });
+	if (t.frame_room) {
+		out.push_back({ Rect{ x0 + 256, y1, 120, 28 }, "home", "frame home", json{ { "do", "frame" }, { "item", v.id }, { "home", true } }, false });
+	}
+	out.push_back({ Rect{ x0, y2, 34, 28 }, "emissivity:-", "-", set({ { "emissivity", std::max(0.1, round2(t.emissivity - 0.01)) } }), false });
+	out.push_back({ Rect{ x0 + 130, y2, 34, 28 }, "emissivity:+", "+", set({ { "emissivity", std::min(1.0, round2(t.emissivity + 0.01)) } }), false });
+	out.push_back({ Rect{ x0 + 190, y2, 34, 28 }, "reflected:-", "-", set({ { "reflected_c", std::round(reflected) - 1.0 } }), false });
+	out.push_back({ Rect{ x0 + 330, y2, 34, 28 }, "reflected:+", "+", set({ { "reflected_c", std::round(reflected) + 1.0 } }), false });
+	// its range: auto, or locked where it shows now; locked, its level and span
+	out.push_back({ Rect{ x0, y3, 70, 28 }, "range", t.locked ? "LOCK" : "AUTO",
+		t.locked ? set({ { "range", "auto" } }) : set({ { "range", "lock" }, { "level_c", std::round((lo + hi) * 5.0) / 10.0 }, { "span_c", std::max(1.0, std::round((hi - lo) * 10.0) / 10.0) } }), t.locked });
+	if (t.locked) {
+		out.push_back({ Rect{ x0 + 80, y3, 34, 28 }, "level:-", "-", set({ { "level_c", t.level_c - 5.0 } }), false });
+		out.push_back({ Rect{ x0 + 200, y3, 34, 28 }, "level:+", "+", set({ { "level_c", t.level_c + 5.0 } }), false });
+		out.push_back({ Rect{ x0 + 244, y3, 34, 28 }, "span:-", "-", set({ { "span_c", std::max(1.0, t.span_c - 5.0) } }), false });
+		out.push_back({ Rect{ x0 + 360, y3, 34, 28 }, "span:+", "+", set({ { "span_c", t.span_c + 5.0 } }), false });
+	}
+	return out;
+}
+
+auto Ui::Impl::camera_relay(int index) -> void {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	CameraState &st = cameras[v.id];
+	const Rect f = camera_frame(index), screen = camera_screen(drawn(index));
+	OpticsRelay &r = st.relay;
+	r.frame_x = f.x;
+	r.frame_y = f.y;
+	r.emissivity = v.thermal.emissivity;
+	r.reflected_kelvin = v.thermal.reflected_c ? *v.thermal.reflected_c + 273.15 : 0.0;
+	r.low_kelvin = st.span.low_c + 273.15;
+	r.high_kelvin = st.span.high_c + 273.15;
+	r.palette = thermal_palette(v.thermal.palette);
+	r.bit = camera_bit(index);
+	thermal_overlay(v.thermal, st.span, st.last, st.hottest_c, st.coldest_c, st.centre_c, static_cast<int>(std::lround(screen.w)), static_cast<int>(std::lround(screen.h)), st.overlay);
+	r.lcd_w = st.overlay.w;
+	r.lcd_h = st.overlay.h;
+	r.overlay = st.overlay.rgb;
+	r.overlay_mask = st.overlay.mask;
+	r.overlay_hash = st.overlay.hash;
+	uint64_t h = std::hash<std::string>{}(v.thermal.palette);
+	for (const double x : { v.thermal.emissivity, r.reflected_kelvin, r.low_kelvin, r.high_kelvin }) {
+		h = (h ^ std::hash<double>{}(x)) * 1099511628211ull;
+	}
+	r.hash = h;
+}
+
+auto Ui::Impl::camera_read(int index) -> void {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	CameraState &st = cameras[v.id];
+	const Rect f = camera_frame(index);
+	const ThermalFrame frame{ f.x, f.y, static_cast<int>(std::lround(f.w)), static_cast<int>(std::lround(f.h)), camera_bit(index) };
+	if (!st.searching || frame.x != st.searched.x || frame.y != st.searched.y || frame.w != st.searched.w || frame.h != st.searched.h) {
+		st.search.start(frame);
+		st.searched = frame;
+		st.searching = true;
+	}
+	if (!st.search.step(reading, CAMERA_READS)) {
+		return;
+	}
+	st.last = st.search.reading();
+	const double room_k = view.room_celsius + 273.15, reflected = v.thermal.reflected_c ? *v.thermal.reflected_c + 273.15 : room_k;
+	st.hottest_c = thermal_celsius(st.last.hottest.signal, room_k, v.thermal.emissivity, reflected);
+	st.coldest_c = thermal_celsius(st.last.coldest.signal, room_k, v.thermal.emissivity, reflected);
+	st.centre_c = thermal_celsius(st.last.centre.signal, room_k, v.thermal.emissivity, reflected);
+	st.span = thermal_span(v.thermal, st.coldest_c, st.hottest_c, st.span);
+}
+
+} // namespace lab

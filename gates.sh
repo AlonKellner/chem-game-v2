@@ -150,10 +150,15 @@ if [ "$LEVEL" = commit ] && [ -z "${GATE_FAST_S+set}" ]; then
 	GATE_FAST_S=10
 fi
 [ "${GATE_FAST_S:-0}" = 0 ] && GATE_FAST_S=
-# (Stage 120) GATE_LAND_BUDGET_S=s, a land's (tools/land.py): of what is to run, the cheapest first as fit s seconds of the
-# machine; the rest main's verification's
+# (Stage 120) GATE_TEST_BUDGET_S=s: of what is to run, the cheapest first as fit s seconds of the machine (the cores its
+# other work leaves); the rest the pre-land's and main's verification's. (Stage 121) A commit gate's and a land's: 30
+# (the user's goal: a stage from its start to main in about a minute, past the writing); 0: no budget.
+if [ "$LEVEL" = commit ] && [ -z "${GATE_TEST_BUDGET_S+set}" ]; then
+	GATE_TEST_BUDGET_S=30
+fi
+[ "${GATE_TEST_BUDGET_S:-0}" = 0 ] && GATE_TEST_BUDGET_S=
 gate_bg ctest env LAB_SPARSE="$GATE_SPARSE" python3 -I tools/gate_cache.py ctest native/build-core \
-	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S} ${GATE_LAND_BUDGET_S:+--budget $GATE_LAND_BUDGET_S}
+	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S} ${GATE_TEST_BUDGET_S:+--budget $GATE_TEST_BUDGET_S}
 if [ -z "${SKIP_GODOT:-}" ]; then
 	gate_bg godot godot_gate
 fi
@@ -186,6 +191,10 @@ fi
 printf "%-10s %6d  %s   (wall; LEVEL=%s%s, LAB_SPARSE=$GATE_SPARSE, logs: %s)\n" total "$(( $(date +%s) - wall0 ))" "$([ $status = 0 ] && echo ok || echo FAIL)" "$LEVEL" "${SKIP_GODOT:+, SKIP_GODOT}" "$LOGDIR"
 # (Stage 118) the run in the shared history (tools/gate_report.py reads it): its level, wall, each gate's seconds, the
 # machine's load when it started and how long it waited its turn, what ran and what the cache kept
+# (Stage 121) a pass on a clean tree, by its commit: a pre-land with nothing to merge takes it (tools/land.py, gated)
+if [ $status = 0 ] && [ -z "$(git status --porcelain --untracked-files=no 2> /dev/null)" ]; then
+	echo "$(git rev-parse HEAD) $LEVEL $(date +%s)" > "$(git rev-parse --git-dir)/gate_passed"
+fi
 GATE_RECORD_LOAD="$load0" GATE_RECORD_WAITED="${GATE_QUEUE_WAITED_S:-0}" GATE_RECORD_WALL=$(( $(date +%s) - wall0 )) \
 	GATE_RECORD_NAMES="${NAMES[*]}" GATE_RECORD_SECS="${SECS[*]}" GATE_RECORD_RESULTS="${RESULTS[*]}" \
 	python3 -I tools/gate_report.py record --level "$LEVEL" --status "$status" --logs "$LOGDIR" || true

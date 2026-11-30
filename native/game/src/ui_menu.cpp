@@ -1,0 +1,309 @@
+// the experiments' menu, guidance (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::menu_filter() -> void {
+	menu_shown.clear();
+	for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
+		if (lab::search::matches(menu_query, catalogue[static_cast<size_t>(k)].words)) {
+			menu_shown.push_back(k);
+		}
+	}
+	menu_from = 0;
+}
+
+auto Ui::Impl::set_menu(bool open) -> void {
+	menu = open;
+	menu_query.clear();
+	menu_scrolling = false;
+	menu_pan = 0.0f;
+	menu_filter();
+	if (open) {
+		search_focus = 0; // (the keys are the list's field's while it is open)
+		menu_from = std::clamp(shown_k - MENU_ROWS / 2, 0, menu_most_from());
+	}
+}
+
+auto Ui::Impl::menu_row(int j) const -> std::optional<Rect> {
+	const int row = j - std::clamp(menu_from, 0, menu_most_from());
+	if (j < 0 || j >= static_cast<int>(menu_shown.size()) || row < 0 || row >= MENU_ROWS) {
+		return std::nullopt;
+	}
+	const Rect r = menu_rect();
+	return Rect{ r.x + 16, r.y + MENU_TOP + MENU_ROW * static_cast<float>(row), r.w - 16 - 28, MENU_ROW - 8 };
+}
+
+auto Ui::Impl::menu_thumb() const -> Rect {
+	const Rect t = menu_track();
+	const float share = static_cast<float>(MENU_ROWS) / static_cast<float>(std::max(static_cast<int>(menu_shown.size()), 1));
+	const float h = std::fmax(t.h * std::fmin(share, 1.0f), 24.0f);
+	const float at = menu_most_from() > 0 ? static_cast<float>(std::clamp(menu_from, 0, menu_most_from())) / static_cast<float>(menu_most_from()) : 0.0f;
+	return Rect{ t.x, t.y + (t.h - h) * at, t.w, h };
+}
+
+auto Ui::Impl::menu_panned(float dy) -> void {
+	menu_pan += dy;
+	const int rows = static_cast<int>(menu_pan / MENU_ROW);
+	menu_pan -= static_cast<float>(rows) * MENU_ROW;
+	menu_scroll(-rows);
+}
+
+auto Ui::Impl::type_menu(Ui::Key key, uint32_t codepoint) -> bool {
+	if (!menu) {
+		return false;
+	}
+	if (key == Ui::KeyText && codepoint >= 32 && codepoint < 127) {
+		if (menu_query.size() < 40) {
+			menu_query += static_cast<char>(codepoint);
+			menu_filter();
+		}
+	} else if (key == Ui::KeyBackspace) {
+		if (!menu_query.empty()) {
+			menu_query.pop_back();
+			menu_filter();
+		}
+	} else if (key == Ui::KeyEscape) {
+		if (menu_query.empty()) {
+			set_menu(false);
+		} else {
+			menu_query.clear();
+			menu_filter();
+		}
+	} else if (key == Ui::KeyEnter) {
+		if (!menu_shown.empty()) {
+			std::string why;
+			if (!open_experiment(menu_shown.front(), why)) {
+				message = why;
+			}
+		}
+	} else {
+		return false;
+	}
+	return true;
+}
+
+auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
+	const Experiment &e = catalogue[static_cast<size_t>(k)];
+	if (!e.scene.empty()) {
+		// a scene of the optics alone (Stage 47): shown in place of the lab, which waits where it was
+		if (e.scene == "tubes") { // (Stage 96: glass tubing by the pass alone)
+			shown_scene = std::make_unique<BentDemo>();
+		} else {
+			shown_scene = std::make_unique<PrismDemo>();
+		}
+		shown_k = k;
+		set_menu(false);
+		return true;
+	}
+	std::unique_ptr<Lab> again = Lab::open(e.bench, why);
+	if (!again) {
+		return false;
+	}
+	std::unique_ptr<Tutorial> t;
+	if (!e.tutorial.empty()) {
+		t = Tutorial::open(e.tutorial, again->view(), why);
+		if (!t) {
+			return false;
+		}
+	}
+	bench = e.bench;
+	begin(std::move(again));
+	panel = false;
+	pouring = false;
+	valve_drag = -1;
+	plunging = -1;
+	slider_drag = false;
+	hover = -1;
+	tutorial = std::move(t);
+	clear_report(); // (Stage 54: a new tutorial's report)
+	tutorial_json = e.tutorial;
+	shown_k = k;
+	set_menu(false);
+	shown_scene.reset();
+	follow();
+	return true;
+}
+
+auto Ui::Impl::shown_now() const -> int {
+	if (shown_scene) {
+		return shown_k;
+	}
+	const auto same = [](const std::string &a, const std::string &b) {
+		if (a.empty() || b.empty()) {
+			return a.empty() && b.empty();
+		}
+		const json x = json::parse(a, nullptr, false), y = json::parse(b, nullptr, false);
+		return !x.is_discarded() && x == y;
+	};
+	for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
+		if (same(catalogue[static_cast<size_t>(k)].bench, bench) && same(catalogue[static_cast<size_t>(k)].tutorial, tutorial ? tutorial_json : std::string())) {
+			return k;
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::menu_press(float x, float y) -> bool {
+	if (catalogue.empty() || carrying || drag >= 0 || making >= 0) {
+		return false; // with something in hand, a press is where it goes
+	}
+	if (menu_button().has(x, y)) {
+		set_menu(!menu);
+		return true;
+	}
+	if (!menu) {
+		return false;
+	}
+	const Rect t = menu_track();
+	if (menu_most_from() > 0 && Rect{ t.x - 6, t.y, t.w + 12, t.h }.has(x, y)) {
+		menu_scrolling = true; // its bar, held (Stage 78)
+		menu_scroll_to(y);
+		return true;
+	}
+	for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
+		const std::optional<Rect> row = menu_row(j);
+		if (row && row->has(x, y)) {
+			std::string why;
+			if (!open_experiment(menu_shown[static_cast<size_t>(j)], why)) {
+				message = why;
+			}
+			return true;
+		}
+	}
+	if (!menu_rect().has(x, y)) {
+		set_menu(false); // a press elsewhere closes it, and does nothing else
+	}
+	return true; // (on the panel, its field or between its rows: nothing)
+}
+
+auto Ui::Impl::paint_menu() -> void {
+	if (catalogue.empty()) {
+		return;
+	}
+	button(menu_button(), shown_k >= 0 ? "experiments: " + catalogue[static_cast<size_t>(shown_k)].id : std::string("experiments"), menu, 15);
+	if (!menu) {
+		return;
+	}
+	const Rect r = menu_rect();
+	rect_fill(r, PANEL_FILL);
+	outline(r, GRID, 1);
+	text(r.x + 20, r.y + 34, "Experiments: one chosen opens its bench and its steps (or its scene)", INK, 20);
+	// (Stage 55) progress: each done, and the next; (Stage 78) the next named over the list, wherever it is scrolled
+	int lessons = 0, finished = 0;
+	for (const Experiment &e : catalogue) {
+		lessons += e.tutorial.empty() ? 0 : 1;
+		finished += !e.tutorial.empty() && done.count(e.id) != 0 ? 1 : 0;
+	}
+	const int next = next_lesson();
+	text(r.x + 20, r.y + 60,
+		text_of("%.0f of %.0f with steps done", finished, lessons) + (next >= 0 ? "; next: " + catalogue[static_cast<size_t>(next)].title : std::string()), DIM, 15);
+	// the search field (Stage 78), typed into while the list is open
+	const Rect f = menu_field();
+	rect_fill(f, BACKGROUND);
+	outline(f, GUIDE, 2);
+	text(f.x + 10, f.y + 24, menu_query.empty() ? "search: type a title's, a summary's or an id's words" : menu_query + "_", menu_query.empty() ? DIM : INK, 16);
+	const std::string count = text_of("%.0f of %.0f", static_cast<double>(menu_shown.size()), static_cast<double>(catalogue.size()));
+	text(f.x + f.w - 90, f.y + 24, count, DIM, 15);
+	if (menu_shown.empty()) {
+		text(r.x + 24, r.y + MENU_TOP + 34, "no experiments match \"" + menu_query + "\" (Escape clears the search)", DIM, 18);
+	}
+	for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
+		const std::optional<Rect> at = menu_row(j);
+		if (!at) {
+			continue; // (scrolled out of sight)
+		}
+		const int k = menu_shown[static_cast<size_t>(j)];
+		const Experiment &e = catalogue[static_cast<size_t>(k)];
+		const Rect row = *at;
+		rect_fill(row, k == shown_k ? BUTTON_ON : BUTTON);
+		text(row.x + 12, row.y + 26, e.title, INK, 19);
+		if (done.count(e.id) != 0) {
+			text(row.x + row.w - 64, row.y + 26, "done", GOOD, 16);
+		} else if (k == next) {
+			outline(row, GUIDE, 2);
+			text(row.x + row.w - 64, row.y + 26, "next", GUIDE, 16);
+		}
+		float y = row.y + 48;
+		for (const std::string &l : wrapped(e.summary, 112)) {
+			text(row.x + 12, y, l, DIM, 14);
+			y += 18;
+			if (y > row.y + row.h - 4) {
+				break;
+			}
+		}
+	}
+	if (menu_most_from() > 0) {
+		rect_fill(menu_track(), GRID);
+		rect_fill(menu_thumb(), menu_scrolling ? INK : DIM);
+	}
+}
+
+auto Ui::Impl::asks_click(const std::string &what) const -> bool {
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (!g.drag && (g.what == what || (what.back() == '@' && g.what.rfind(what, 0) == 0))) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::asks_drag(int index) const -> bool {
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (g.drag && g.what == "item:" + id(index)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::guided_commit(const json &command) -> bool {
+	if (!guided() || tutorial->gestures().empty() || tutorial->gestures().back().what != "edit:set") {
+		return true;
+	}
+	std::string why;
+	std::unique_ptr<Lab> copy = Lab::load(lab->save(), why);
+	if (!copy || !copy->command(command.dump(), why)) {
+		return true; // refused by the lab itself: it says why
+	}
+	TutorialScreen after = screen_now();
+	after.edit = TutorialEdit{}; // set, the editor closes
+	std::string missing;
+	if (tutorial->would_pass(copy->view(), after, missing)) {
+		return true;
+	}
+	message = "Not that: the tutorial asks for " + missing + ". " + tutorial->view().text;
+	return false;
+}
+
+auto Ui::Impl::allowed_text(const std::string &text) -> bool {
+	if (!guided()) {
+		return true;
+	}
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (!g.type.empty() && g.type.rfind(text, 0) == 0) {
+			return true;
+		}
+	}
+	message = "Not that: the tutorial asks you to type what its step says. " + tutorial->view().text;
+	return false;
+}
+
+auto Ui::Impl::guided_drop(int index, int target, float x, float y) -> bool {
+	if (!guided()) {
+		return true;
+	}
+	for (const TutorialGesture &g : tutorial->gestures()) {
+		if (!g.drag || g.what != "item:" + id(index)) {
+			continue;
+		}
+		const std::string &where = g.to;
+		if ((where.rfind("item:", 0) == 0 && target >= 0 && id(target) == where.substr(5)) || (where.rfind("square:", 0) == 0 && target < 0 && BENCH.has(x, y)) ||
+				(where == "outbox" && OUTBOX.has(x, y)) || (where.rfind("slot:", 0) == 0 && slot_at(x, y) == std::atoi(where.c_str() + 5)) || (where == "cabinet" && CABINET.has(x, y))) {
+			return true;
+		}
+	}
+	return not_now();
+}
+
+} // namespace lab

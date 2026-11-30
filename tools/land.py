@@ -156,6 +156,25 @@ def pre(args, rounds=None):
     return rc
 
 
+SIGN_OFF_ONLY = re.compile(r"^(CHANGELOG\.md|docs/TDD_\d+_[\w-]+\.md)$")
+
+
+def gated(tip):
+    """(Stage 121) Did the branch's own gate pass at TIP, or at a commit before it that TIP changes only in the stage's
+    CHANGELOG entry and TDD doc (a sign-off)? gates.sh writes the commit of each pass on a clean tree to
+    <git dir>/gate_passed."""
+    try:
+        passed = open(os.path.join(out("rev-parse", "--path-format=absolute", "--git-dir"), "gate_passed")).read().split()[0]
+    except (OSError, IndexError):
+        return False
+    if passed == tip:
+        return True
+    if git("merge-base", "--is-ancestor", passed, tip, check=False).returncode != 0:
+        return False
+    changed = out("diff", "--name-only", passed, tip).split()
+    return bool(changed) and all(SIGN_OFF_ONLY.match(f) for f in changed)
+
+
 def pid_alive(pid):
     try:
         os.kill(int(pid), 0)
@@ -188,6 +207,13 @@ def pre_once(args):
         git("reset", "--hard", "-q", cwd=scratch)
         git("clean", "-fdq", "-e", "native/build*", "-e", "engines/godot/bin", "-e", "engines/godot/.godot", cwd=scratch)
         git("checkout", "--detach", "-q", tip, cwd=scratch)
+    # (Stage 121) nothing to merge, and the branch's own gate passed at its tip (or at a commit the tip changes only by
+    # the sign-off's CHANGELOG and TDD lines): that gate is the pre-land's, not run again
+    if out("rev-list", "--count", f"HEAD..{MAIN}") == "0" and gated(tip):
+        save_state(b, {**load_state(b), "merge_commit": tip, "result": "ok", "gate_s": 0, "log": "the branch's own gate",
+                       "ended": int(time.time())})
+        print(f"land pre: ok on {tip[:9]}: main has not moved, and the branch's own gate passed there")
+        return 0
     subprocess.run(["tools/setup_git.sh"], cwd=scratch, check=True)
     merge_commit = tip
     if out("rev-list", "--count", f"HEAD..{MAIN}") != "0":
@@ -224,11 +250,11 @@ def pre_once(args):
     # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
     # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
     # (Stage 119: a refresh, which nobody waits on yet, runs a little below a land: LAND_NICE)
-    # (Stage 120) and within a budget: the cheapest of what the merge changed, as fit GATE_LAND_BUDGET_S (30) seconds of the
+    # (Stage 120) and within a budget: the cheapest of what the merge changed, as fit GATE_TEST_BUDGET_S (30) seconds of the
     # machine; the rest main's verification runs after the land (the user's goal: a land well under five minutes
     # end to end, under one where it can be, though both sides changed what most entries reach)
     env = dict(os.environ, LEVEL="commit", GATE_QUEUE="0", GATE_NICE=os.environ.get("LAND_NICE", "0"),
-               GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"), GATE_LAND_BUDGET_S=os.environ.get("GATE_LAND_BUDGET_S", "30"))
+               GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"), GATE_TEST_BUDGET_S=os.environ.get("GATE_TEST_BUDGET_S", "30"))
     env.pop("GATE_QUEUE_HELD", None)
     t0 = time.time()
     log = os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".gate.log")
@@ -449,6 +475,9 @@ def self_test(args):
     assert again == ["a", "d", "e"], again  # stale ones, a dead run's, a conflict's; not b (current), not c (running)
     assert forget == ["f", "g"], forget     # f's worktree gone, g merged
     assert refresh_plan({}, "m", lambda b: True, lambda b: False, lambda p: False) == ([], [])
+    # (Stage 121) what a sign-off may change and still find its gate's pass
+    assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
+    assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")
     print("land: self-test ok")
     return 0
 
