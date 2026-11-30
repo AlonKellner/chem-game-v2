@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 97; signed off by the user: "Approved, merge and proceed")
+## 0.116.1 (2026-11-30, Stage 97; signed off by the user: "Approved, merge and proceed")
 
 - §13, "Glass tubing" (Stage 97, `docs/TDD_97_TUBING.md`; the user: "Tubing should be a vessel", "situations like
   siphoning will work as expected"): **glass tubing laid on the bench**. `tubing {id, path}` lays the core's tube
