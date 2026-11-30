@@ -341,11 +341,12 @@ def costs_of(path):
 UNMEASURED_S = 5.0  # an entry no run has measured: a guess at its cost
 
 
-def budget_select(run, cost_of, budget_s, jobs):
+def budget_select(run, cost_of, budget_s, jobs, share=1.0):
     """(Stage 120) A land's budget: of the entries to RUN, the cheapest first (by their quietest measured seconds,
-    COST_OF), as many as fit BUDGET_S seconds of the machine's JOBS cores; none whose own cost is over the budget.
-    Returns (chosen, deferred), each in RUN's order; what is deferred, main's verification runs (every entry)."""
-    capacity, used, chosen = budget_s * jobs, 0.0, set()
+    COST_OF), as many as fit BUDGET_S seconds of the machine's JOBS cores, of which SHARE is the land's (the load of
+    the machine's other work: 2026-11-30, a load of 36 stretched a land's 30 s to 81); none whose own cost is over
+    the budget. Returns (chosen, deferred), each in RUN's order; what is deferred, main's verification runs."""
+    capacity, used, chosen = budget_s * jobs * share, 0.0, set()
     for name in sorted(run, key=lambda n: (cost_of(n), n)):
         c = cost_of(name)
         if c > budget_s or used + c > capacity:
@@ -452,10 +453,17 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0):
     if budget > 0 and run:
         quiet = costs_for("build-core")
         cost_of = lambda n: quiet.get(n, UNMEASURED_S)
-        run, deferred = budget_select(run, cost_of, budget, jobs)
+        try:
+            load = os.getloadavg()[0]
+        except OSError:
+            load = 0.0
+        ncpu = os.cpu_count() or jobs
+        share = min(1.0, ncpu / load) if load > ncpu else 1.0
+        run, deferred = budget_select(run, cost_of, budget, jobs, share)
         if deferred:
             heavy = sorted(deferred, key=lambda n: -cost_of(n))[:6]
-            print(f"gate_cache: within the land's budget of {budget:g} s on {jobs} cores: {len(run)} run "
+            print(f"gate_cache: within the land's budget of {budget:g} s on {jobs} cores ({share:.0%} of them free of "
+                  f"the machine's other work, a load of {load:.0f}): {len(run)} run "
                   f"({sum(map(cost_of, run)):.0f} s of their quiet cost), {len(deferred)} left to main's verification "
                   f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
                   + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
