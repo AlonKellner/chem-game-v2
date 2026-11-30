@@ -1,0 +1,2436 @@
+// Lab::Impl::run (every command a bench takes), Lab::command (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "lab_impl.hpp"
+
+namespace lab {
+
+bool Lab::Impl::run(const json &c, std::string &why) {
+	read_view.valid = false; // (a command may change what a monitor reads without a step: Stage 53)
+	if (!c.is_object() || !c.contains("do") || !c.at("do").is_string()) {
+		why = "a command is an object with a \"do\"";
+		return false;
+	}
+	const std::string what = c.at("do").get<std::string>();
+
+	// what is in the trash (Stage 34) takes no command but those that take it out, a wait, and a rig taken off it
+	if (!trash.empty() && what != "trash" && what != "restore" && what != "empty_trash" && what != "place" && what != "stow" && what != "wait" && what != "wait_until" && what != "unrig") {
+		std::string id;
+		if (names_trashed(c, id)) {
+			why = "\"" + id + "\" is in the trash: restore it first";
+			return false;
+		}
+	}
+	if (what == "wait") {
+		// (Stage 115) the nearest whole number of steps of the step's length: at 1/60 s, its sixtieths as before
+		const auto steps = static_cast<int64_t>(number(c, "seconds", 0.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
+		for (int64_t i = 0; i < steps; ++i) {
+			if (!step_once(why)) {
+				return false;
+			}
+		}
+		return true;
+	}
+	if (what == "wait_until" && c.contains("rings")) {
+		// until an alarm rings (§13.3)
+		int at = -1;
+		if (!part(c, "rings", PartKind::Alarm, at, why)) {
+			return false;
+		}
+		const std::string alarm = parts[static_cast<size_t>(at)].id;
+		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
+		for (int64_t i = 0;; ++i) {
+			const int now = find_part(alarm);
+			if (now >= 0 && parts[static_cast<size_t>(now)].ringing) {
+				return true;
+			}
+			if (i >= limit) {
+				why = "the alarm did not ring before the wait's timeout";
+				return false;
+			}
+			if (!step_once(why)) {
+				return false;
+			}
+		}
+	}
+	if (what == "wait_until") {
+		int at = -1;
+		if (!item(c, "item", Kind::Vessel, at, why)) {
+			return false;
+		}
+		const Item &held_item = items[static_cast<size_t>(at)]; // (its column as a whole, Stage 47)
+		SpeciesId species;
+		if (c.contains("species")) {
+			species = table().find(c.at("species").get<std::string>());
+			if (!table().has(species)) {
+				why = "there is no species \"" + c.at("species").get<std::string>() + "\"";
+				return false;
+			}
+		}
+		const auto reached = [&]() {
+			if (c.contains("below_g")) {
+				return grams(held_item, species) < c.at("below_g").get<double>();
+			}
+			if (c.contains("above_g")) {
+				return grams(held_item, species) > c.at("above_g").get<double>();
+			}
+			if (c.contains("below_c")) {
+				return kelvin(held_item) - 273.15 < c.at("below_c").get<double>();
+			}
+			if (c.contains("above_c")) {
+				return kelvin(held_item) - 273.15 > c.at("above_c").get<double>();
+			}
+			return true;
+		};
+		if ((c.contains("below_g") || c.contains("above_g")) && !table().has(species)) {
+			why = "a wait for an amount needs a \"species\"";
+			return false;
+		}
+		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
+		for (int64_t i = 0; !reached(); ++i) {
+			if (i >= limit) {
+				why = "the wait's condition was not reached before its timeout";
+				return false;
+			}
+			if (!step_once(why)) {
+				return false;
+			}
+		}
+		return true;
+	}
+	if (what == "take") {
+		// (Stage 61) a new copy of a supply, onto a free square of the bench or, with no square, into Storage
+		if (!c.contains("supply") || !c.at("supply").is_string() || find_supply(c.at("supply").get<std::string>()) < 0) {
+			why = "there is no such supply";
+			return false;
+		}
+		const int s = find_supply(c.at("supply").get<std::string>());
+		if (c.contains("at")) {
+			const Item &shape = supplies[static_cast<size_t>(s)].made->impl_->items.front();
+			if (!c.at("at").is_array() || c.at("at").size() != 2 || !c.at("at").at(0).is_number_integer() || !c.at("at").at(1).is_number_integer()) {
+				why = "a place is \"at\" [column, row]";
+				return false;
+			}
+			const int col = c.at("at").at(0).get<int>(), row = c.at("at").at(1).get<int>();
+			if (const int there = on_grid(col, row, shape.w, shape.h) ? standing_in(col, row, shape.w, shape.h) : -1; !on_grid(col, row, shape.w, shape.h) || there >= 0) {
+				why = there >= 0 ? "\"" + name_of(there) + "\" stands there" : "that is off the bench"; // (as a place is refused)
+				return false;
+			}
+		}
+		const int made_at = take(static_cast<size_t>(s), why);
+		if (made_at < 0) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(made_at)];
+		if (c.contains("at")) {
+			x.place = Place::Bench;
+			x.slot = 0;
+			x.col = c.at("at").at(0).get<int>();
+			x.row = c.at("at").at(1).get<int>();
+		}
+		note(Notice::Detail, x.id, x.id + " taken out of supplies");
+		return true;
+	}
+	if (what == "place") {
+		// from Storage or the trash onto the bench, or along it; a supply none of whose copies is out, taken out
+		int thing = -1;
+		if (c.contains("item") && c.at("item").is_string() && find_binned(c.at("item").get<std::string>()) >= 0) {
+			// a signal part carried out of the trash, with all it holds, onto a free square of the bench (Stage 34)
+			const std::string id = c.at("item").get<std::string>();
+			if (trash_at(id) < 0) {
+				why = "\"" + id + "\" is in \"" + binned[static_cast<size_t>(find_binned(id))].in + "\", in the trash: restore that";
+				return false;
+			}
+			if (!c.contains("at") || !c.at("at").is_array() || c.at("at").size() != 2) {
+				why = "a place is \"at\" [column, row]";
+				return false;
+			}
+			const int col = c.at("at").at(0).get<int>(), row = c.at("at").at(1).get<int>();
+			if (!square_free(std::string(), col, row, -1, why)) {
+				return false;
+			}
+			unbin_part(id, false);
+			forget_trash(id);
+			Part &p = parts[static_cast<size_t>(find_part(id))];
+			p.in.clear();
+			p.col = col;
+			p.row = row;
+			return true;
+		}
+		if (c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) < 0 && find_part(c.at("item").get<std::string>()) >= 0) {
+			// a signal part, along the bench
+			Part &p = parts[static_cast<size_t>(find_part(c.at("item").get<std::string>()))];
+			if (!c.contains("at") || !c.at("at").is_array() || c.at("at").size() != 2) {
+				why = "a place is \"at\" [column, row]";
+				return false;
+			}
+			const int col = c.at("at").at(0).get<int>(), row = c.at("at").at(1).get<int>();
+			if (!square_free(p.in, col, row, find_part(p.id), why)) { // within the circuit it is in
+				return false;
+			}
+			p.col = col;
+			p.row = row;
+			return true;
+		}
+		if (!c.contains("item") || !c.at("item").is_string() || (thing = find_or_take(c.at("item").get<std::string>(), why)) < 0) {
+			why = "there is no such item to place";
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		if (x.kind == Kind::Vessel && x.burst) {
+			why = "\"" + x.id + "\" is broken: its glass burst";
+			return false;
+		}
+		if (x.kind == Kind::Tray || (x.place != Place::Cabinet && x.place != Place::Bench && x.place != Place::Trash && x.place != Place::Outbox && x.place != Place::In) || joined(x)) {
+			why = "\"" + x.id + "\" cannot be moved as it is: it is joined to something, or handed in";
+			return false;
+		}
+		if (const int fixed = fixed_under(thing); fixed >= 0) {
+			if (!(items[static_cast<size_t>(fixed)].oven && items[static_cast<size_t>(fixed)].under == thing)) {
+				why = "\"" + x.id + "\" cannot be moved as it is: \"" + items[static_cast<size_t>(fixed)].id + "\" depends on where it stands";
+				return false;
+			}
+			// (Stage 85) out of a drying oven: the oven stays, the vessel taken out
+			if (!run(json{ { "do", "unheat" }, { "burner", items[static_cast<size_t>(fixed)].id } }, why)) {
+				return false;
+			}
+		}
+		if (!c.contains("at") || !c.at("at").is_array() || c.at("at").size() != 2) {
+			why = "a place is \"at\" [column, row]";
+			return false;
+		}
+		const int col = c.at("at").at(0).get<int>(), row = c.at("at").at(1).get<int>();
+		if (!on_grid(col, row, x.w, x.h)) {
+			why = "that is off the bench";
+			return false;
+		}
+		const int there = standing_in(col, row, x.w, x.h, thing);
+		if (there >= 0) {
+			why = "\"" + name_of(there) + "\" stands there";
+			return false;
+		}
+		if (!take_off_drains(thing, why)) { // moved away from an outlet, or its outlet from what stood under it
+			return false;
+		}
+		forget_trash(x.id); // carried out of the trash (Stage 34)
+		leave_bath(thing); // (Stage 71) lifted out of the vessel it stood in
+		const Item was = x;
+		x.place = Place::Bench;
+		x.col = col;
+		x.row = row;
+		leave_balances(thing, was); // lifted off a balance, which stays where it stood (Stage 50)
+		return true;
+	}
+	if (what == "move") {
+		// several things along the bench together, by the same offset: all of them or none (GAME_SPEC §13);
+		// equipment and signal parts alike, numbered as standing_in numbers them
+		if (!c.contains("items") || !c.at("items").is_array() || c.at("items").empty() || !c.contains("by") || !c.at("by").is_array() || c.at("by").size() != 2) {
+			why = "a move is {\"items\": [...], \"by\": [columns, rows]}";
+			return false;
+		}
+		const int dc = c.at("by").at(0).get<int>(), dr = c.at("by").at(1).get<int>();
+		const int n = static_cast<int>(items.size());
+		std::vector<int> moving;
+		for (const json &name : c.at("items")) {
+			int thing = name.is_string() ? find(name.get<std::string>()) : -1;
+			if (thing < 0 && name.is_string() && find_part(name.get<std::string>()) >= 0) {
+				thing = n + find_part(name.get<std::string>());
+				if (!parts[static_cast<size_t>(thing - n)].in.empty()) {
+					why = "\"" + name.get<std::string>() + "\" is in a circuit: it moves with it";
+					return false;
+				}
+			}
+			if (thing < 0) {
+				why = "there is no such item to move: " + name.dump();
+				return false;
+			}
+			if (std::find(moving.begin(), moving.end(), thing) != moving.end()) {
+				why = "\"" + name_of(thing) + "\" is named twice";
+				return false;
+			}
+			moving.push_back(thing);
+		}
+		const auto footprint = [&](int thing, int &col, int &row, int &w, int &h) {
+			if (thing >= n) {
+				const Part &p = parts[static_cast<size_t>(thing - n)];
+				col = p.col;
+				row = p.row;
+				w = h = 1;
+			} else {
+				const Item &x = items[static_cast<size_t>(thing)];
+				col = x.col;
+				row = x.row;
+				w = x.w;
+				h = x.h;
+			}
+		};
+		for (const int thing : moving) {
+			if (thing < n) {
+				const Item &x = items[static_cast<size_t>(thing)];
+				if (x.kind == Kind::Tray || x.place != Place::Bench || joined(x)) {
+					why = "\"" + x.id + "\" cannot be moved as it is: it is not on the bench, or it is joined to something";
+					return false;
+				}
+				if (const int fixed = fixed_under(thing); fixed >= 0) { // (a balance under it goes with it: Stage 50)
+					why = "\"" + x.id + "\" cannot be moved as it is: \"" + items[static_cast<size_t>(fixed)].id + "\" depends on where it stands";
+					return false;
+				}
+			}
+			int col = 0, row = 0, w = 0, h = 0;
+			footprint(thing, col, row, w, h);
+			if (!on_grid(col + dc, row + dr, w, h)) {
+				why = "\"" + name_of(thing) + "\" would be off the bench";
+				return false;
+			}
+		}
+		for (const int thing : moving) {
+			int col = 0, row = 0, w = 0, h = 0;
+			footprint(thing, col, row, w, h);
+			for (int other = 0; other < n + static_cast<int>(parts.size()); ++other) {
+				if (std::find(moving.begin(), moving.end(), other) != moving.end() || (other < n && (items[static_cast<size_t>(other)].place != Place::Bench || items[static_cast<size_t>(other)].col < 0))) {
+					continue;
+				}
+				int oc = 0, orow = 0, ow = 0, oh = 0;
+				footprint(other, oc, orow, ow, oh);
+				if (col + dc < oc + ow && oc < col + dc + w && row + dr < orow + oh && orow < row + dr + h) {
+					why = "\"" + name_of(other) + "\" stands where \"" + name_of(thing) + "\" would go";
+					return false;
+				}
+			}
+		}
+		// a drain whose two ends both move stays; one with one end moving comes off
+		const auto in_move = [&](int i) { return std::find(moving.begin(), moving.end(), i) != moving.end(); };
+		for (size_t u = 0; u < items.size() && (dc != 0 || dr != 0); ++u) {
+			const int lower = items[u].drains_to;
+			if (lower >= 0 && in_move(static_cast<int>(u)) != in_move(lower) && !take_off_drain(u, why)) {
+				return false;
+			}
+		}
+		for (const int thing : moving) {
+			if (thing >= n) {
+				parts[static_cast<size_t>(thing - n)].col += dc;
+				parts[static_cast<size_t>(thing - n)].row += dr;
+			} else {
+				items[static_cast<size_t>(thing)].col += dc;
+				items[static_cast<size_t>(thing)].row += dr;
+			}
+		}
+		return true;
+	}
+	// ---- signals (§13.3)
+	if (what == "part") {
+		PartKind kind = PartKind::Timer;
+		if (!c.contains("kind") || !c.at("kind").is_string() || !part_kind_of(c.at("kind").get<std::string>(), kind) || kind == PartKind::Circuit) {
+			why = "a part's \"kind\" is timer, monitor, alarm, notice or writer (a circuit is made of parts: \"circuit\")";
+			return false;
+		}
+		if (!c.contains("at") || !c.at("at").is_array() || c.at("at").size() != 2) {
+			why = "a part is made \"at\" [column, row]";
+			return false;
+		}
+		const int col = c.at("at").at(0).get<int>(), row = c.at("at").at(1).get<int>();
+		const std::string in = c.value("in", std::string());
+		if (!square_free(in, col, row, -1, why)) {
+			return false;
+		}
+		Part p;
+		p.kind = kind;
+		p.notice_level = kind == PartKind::Writer ? static_cast<int>(Notice::Event) : p.notice_level;
+		p.col = col;
+		p.row = row;
+		p.in = in;
+		int64_t &count = made[static_cast<int>(kind)];
+		p.id = c.value("id", std::string());
+		if (p.id.empty()) {
+			do {
+				p.id = std::string(part_kind_name(kind)) + std::to_string(++count);
+			} while (taken(p.id));
+		} else if (taken(p.id)) {
+			why = "\"" + p.id + "\" is taken";
+			return false;
+		}
+		parts.push_back(p);
+		return true;
+	}
+	if (what == "scrap") {
+		int at = -1;
+		if (!part(c, "part", std::nullopt, at, why)) {
+			return false;
+		}
+		for (const std::string &id : held_by(parts, parts[static_cast<size_t>(at)].id)) { // a circuit goes with all it holds
+			std::erase_if(wires, [&](const Wire &w) { return w.from == id || w.to == id; });
+			std::erase_if(rigs, [&](const Rig &r) { return r.from == id || (r.control == "reset" && r.item == id); });
+			std::erase_if(controls, [&](const ControlSetting &s) { return s.item == id; });
+			std::erase_if(parts, [&](const Part &p) { return p.id == id; });
+		}
+		return true;
+	}
+	if (what == "sense" || what == "unsense") {
+		// what a monitor reads, drawn from its sensing port (§13.3, Stage 26): another item forgets its quantity
+		int at = -1;
+		if (!part(c, "part", std::nullopt, at, why)) {
+			return false;
+		}
+		Part &p = parts[static_cast<size_t>(at)];
+		if (!senses(p.kind)) {
+			why = "\"" + p.id + "\" senses nothing: a monitor or a controller senses an item";
+			return false;
+		}
+		if (what == "unsense") {
+			p.quantity = Quantity{};
+			p.watching = false;
+			p.last.reset();
+			retune(p, false);
+			drop_trial(p.id); // (Stage 39)
+			return true;
+		}
+		const std::string item = c.value("item", std::string());
+		const int i = find(item);
+		if (i < 0 || items[static_cast<size_t>(i)].kind == Kind::Tray) {
+			why = "a monitor senses a vessel, a balloon or a burner: there is no \"" + item + "\"";
+			return false;
+		}
+		if (p.quantity.item != item) {
+			p.quantity = Quantity{ item, "", "g" };
+			p.watching = false;
+			p.last.reset();
+			retune(p, false);
+			drop_trial(p.id); // (Stage 39)
+		}
+		return true;
+	}
+	if (what == "set") {
+		int at = -1;
+		if (!part(c, "part", std::nullopt, at, why)) {
+			return false;
+		}
+		Part &p = parts[static_cast<size_t>(at)];
+		if (p.kind == PartKind::Timer) {
+			const double seconds = number(c, "seconds", -1.0);
+			if (!(seconds > 0.0) || seconds > 360000.0) {
+				why = "a timer is set to \"seconds\", more than none and at most 100 hours";
+				return false;
+			}
+			p.preset = std::max<int64_t>(1, ticks_of(seconds)); // (Stage 115: to the tick)
+			reset(p);
+			return true;
+		}
+		if (p.kind == PartKind::Notice) {
+			Notice::Level level = Notice::Warning;
+			if (!c.contains("level") || !c.at("level").is_string() || !level_of(c.at("level").get<std::string>(), level)) {
+				why = "a notice part is set to a \"level\": detail, event, warning or danger";
+				return false;
+			}
+			const std::string about = c.value("item", std::string());
+			if (!about.empty() && find(about) < 0 && find_part(about) < 0 && find_goal(about) < 0) {
+				why = "there is no \"" + about + "\" for it to hear about";
+				return false;
+			}
+			const std::string contains = c.value("contains", std::string());
+			if (contains.size() > MAX_CONTAINS) {
+				why = text_of("a notice part's text is at most %.0f characters", static_cast<double>(MAX_CONTAINS));
+				return false;
+			}
+			const double seconds = number(c, "seconds", 1.0 / 60.0);
+			if (!(seconds > 0.0) || seconds > 3600.0) {
+				why = "a notice part signals for \"seconds\", more than none and at most an hour";
+				return false;
+			}
+			p.notice_level = static_cast<int>(level);
+			p.quantity.item = about;
+			p.contains = contains;
+			p.hold = std::max<int64_t>(1, ticks_of(seconds));
+			p.held = 0;
+			return true;
+		}
+		if (p.kind == PartKind::Writer) {
+			Notice::Level level = Notice::Event;
+			if (!c.contains("level") || !c.at("level").is_string() || !level_of(c.at("level").get<std::string>(), level)) {
+				why = "a writer is set to a \"level\": detail, event, warning or danger";
+				return false;
+			}
+			const std::string about = c.value("item", std::string()), says = c.value("says", std::string());
+			if (!about.empty() && find(about) < 0 && find_part(about) < 0 && find_goal(about) < 0) {
+				why = "there is no \"" + about + "\" for it to write about";
+				return false;
+			}
+			if (says.size() > MAX_SAYS) {
+				why = text_of("a writer's words are at most %.0f characters", static_cast<double>(MAX_SAYS));
+				return false;
+			}
+			int writes = 0;
+			if (c.contains("writes") && (!c.at("writes").is_string() || !writes_of(c.at("writes").get<std::string>(), writes))) {
+				why = "a writer \"writes\" when its input turns \"on\", \"off\", or on either \"change\"";
+				return false;
+			}
+			p.notice_level = static_cast<int>(level);
+			p.quantity.item = about;
+			p.says = says;
+			p.writes = writes;
+			return true;
+		}
+		if (p.kind != PartKind::Monitor && p.kind != PartKind::Controller) {
+			why = std::string("a") + (p.kind == PartKind::Alarm ? "n alarm" : " circuit") + " has nothing to set";
+			return false;
+		}
+		Quantity q;
+		q.item = c.value("item", p.quantity.item); // what it senses, unless the command names an item: then it senses that
+		q.what = c.value("what", std::string());
+		q.measure = c.value("measure", std::string("g"));
+		if (q.what == "met" ? find_goal(q.item) < 0 : find(q.item) < 0 || items[static_cast<size_t>(find(q.item))].kind == Kind::Tray) {
+			why = q.what == "met"	? "a monitor reads \"met\" of a goal: there is no goal \"" + q.item + "\""
+					: q.item.empty() ? "\"" + p.id + "\" senses nothing: sense an item first, or name its \"item\""
+									 : "a monitor watches an item on the bench: there is no \"" + q.item + "\"";
+			return false;
+		}
+		if (!valid(q, why)) {
+			return false;
+		}
+		if (p.kind == PartKind::Controller) {
+			// a target and a speed (Stage 26); then it tries what it controls, to tune itself
+			if (q.what == "met") {
+				why = "a controller holds a quantity of an item, not a goal";
+				return false;
+			}
+			if (!c.contains("target") || !c.at("target").is_number() || !std::isfinite(c.at("target").get<double>())) {
+				why = "a controller is set to a \"target\": the value it holds the quantity at";
+				return false;
+			}
+			const std::string speed = c.value("speed", std::string("normal"));
+			if (speed != "gentle" && speed != "normal" && speed != "fast") {
+				why = "a controller's \"speed\" is gentle, normal or fast";
+				return false;
+			}
+			p.watching = true;
+			p.quantity = q;
+			p.target = c.at("target").get<double>();
+			p.speed = speed == "gentle" ? 0 : speed == "normal" ? 1 : 2;
+			tune(at);
+			return true;
+		}
+		Comparison cmp;
+		if (!c.contains("compare") || !c.at("compare").is_string() || !op_of(c.at("compare").get<std::string>(), cmp.op)) {
+			why = "a monitor compares: \"compare\" is above, below, at_least, at_most, reaches, between or outside";
+			return false;
+		}
+		if (two_values(cmp.op)) {
+			if (!c.contains("values") || !c.at("values").is_array() || c.at("values").size() != 2 || !c.at("values")[0].is_number() || !c.at("values")[1].is_number()) {
+				why = "\"" + c.at("compare").get<std::string>() + "\" compares with \"values\": [low, high]";
+				return false;
+			}
+			cmp.a = c.at("values")[0].get<double>();
+			cmp.b = c.at("values")[1].get<double>();
+		} else {
+			if (!c.contains("value") || !c.at("value").is_number()) {
+				why = "\"" + c.at("compare").get<std::string>() + "\" compares with one \"value\"";
+				return false;
+			}
+			cmp.a = c.at("value").get<double>();
+		}
+		if (!valid(cmp, why)) {
+			return false;
+		}
+		p.watching = true;
+		p.quantity = q;
+		p.comparison = cmp;
+		p.last.reset(); // "reaches" starts again
+		return true;
+	}
+	if (what == "wire" || what == "unwire") {
+		int from = -1, to = -1;
+		if (!part(c, "from", std::nullopt, from, why) || !part(c, "to", std::nullopt, to, why)) {
+			return false;
+		}
+		const Wire w{ parts[static_cast<size_t>(from)].id, parts[static_cast<size_t>(to)].id };
+		const auto there = std::find(wires.begin(), wires.end(), w);
+		if (what == "unwire") {
+			if (there == wires.end()) {
+				why = "no wire runs from \"" + w.from + "\" to \"" + w.to + "\"";
+				return false;
+			}
+			wires.erase(there);
+			return true;
+		}
+		if (parts[static_cast<size_t>(from)].kind == PartKind::Alarm || parts[static_cast<size_t>(from)].kind == PartKind::Writer) {
+			why = std::string(parts[static_cast<size_t>(from)].kind == PartKind::Alarm ? "an alarm" : "a writer") + " sends no signal: it has no output to wire";
+			return false;
+		}
+		if (parts[static_cast<size_t>(from)].kind == PartKind::Circuit || parts[static_cast<size_t>(to)].kind == PartKind::Circuit) {
+			why = "a circuit is wired by the parts in it: open it";
+			return false;
+		}
+		if (there != wires.end()) {
+			why = "a wire already runs from \"" + w.from + "\" to \"" + w.to + "\"";
+			return false;
+		}
+		wires.push_back(w);
+		return true;
+	}
+	if (what == "rig" || what == "unrig") {
+		int from = -1;
+		if (!part(c, "from", std::nullopt, from, why)) {
+			return false;
+		}
+		Rig r;
+		r.from = parts[static_cast<size_t>(from)].id;
+		r.item = c.value("item", std::string());
+		r.control = c.value("control", std::string());
+		const auto same = [&](const Rig &o) { return o.from == r.from && o.item == r.item && o.control == r.control; };
+		const auto there = std::find_if(rigs.begin(), rigs.end(), same);
+		if (what == "unrig") {
+			if (there == rigs.end()) {
+				why = "no rig runs from \"" + r.from + "\" to the " + r.control + " of \"" + r.item + "\"";
+				return false;
+			}
+			rigs.erase(there);
+			if (parts[static_cast<size_t>(from)].kind == PartKind::Controller) {
+				tune(from); // what it controls is not what it was
+			}
+			return true;
+		}
+		if (!sends(parts[static_cast<size_t>(from)].kind)) {
+			why = parts[static_cast<size_t>(from)].kind == PartKind::Circuit ? "a circuit is rigged by the parts in it: open it"
+					: std::string(parts[static_cast<size_t>(from)].kind == PartKind::Alarm ? "an alarm" : "a writer") + " sends no signal: it has no output to rig";
+			return false;
+		}
+		const bool targets = r.control == "reset" ? find_part(r.item) >= 0 && parts[static_cast<size_t>(find_part(r.item))].kind == PartKind::Timer
+								: control_now(r.item, r.control).has_value();
+		if (!targets) {
+			why = "there is no " + r.control + " on \"" + r.item + "\" to rig: a vessel's stir, a burner's valve, an upside-down vessel's cap, a timer's reset";
+			return false;
+		}
+		if (there != rigs.end()) {
+			why = "a rig already runs from \"" + r.from + "\" to the " + r.control + " of \"" + r.item + "\"";
+			return false;
+		}
+		if (parts[static_cast<size_t>(from)].kind == PartKind::Controller) {
+			// it follows the controller's level: a valve to it, stirring by PWM (Stage 26)
+			if (r.control != "valve" && r.control != "stir" && r.control != "cap") {
+				why = "a controller's rig follows its level: a burner's valve, a cap's opening, or a vessel's stirring by PWM; a timer's reset cannot";
+				return false;
+			}
+			if (c.contains("on") || c.contains("off") || c.contains("change")) {
+				why = "a controller's rig has no settings: the control follows its level";
+				return false;
+			}
+			if (there != rigs.end()) {
+				why = "a rig already runs from \"" + r.from + "\" to the " + r.control + " of \"" + r.item + "\"";
+				return false;
+			}
+			r.follow = true;
+			rigs.push_back(r);
+			tune(from);
+			return true;
+		}
+		r.change = c.contains("change");
+		if (r.change && (c.contains("on") || c.contains("off"))) {
+			why = "a rig acts on its signal's \"change\", or on its turning \"on\" and \"off\": not both";
+			return false;
+		}
+		if ((r.change && !setting_of(r.control, c.at("change"), r.any, why)) || (c.contains("on") && !setting_of(r.control, c.at("on"), r.on, why)) ||
+				(c.contains("off") && !setting_of(r.control, c.at("off"), r.off, why))) {
+			return false;
+		}
+		r.seen = parts[static_cast<size_t>(from)].out; // it acts from the source's next change
+		rigs.push_back(r);
+		return true;
+	}
+	if (what == "circuit") {
+		// signal parts on the bench, circuits too, into a new circuit on a free square (§13.3)
+		if (!c.contains("parts") || !c.at("parts").is_array() || c.at("parts").empty()) {
+			why = "a circuit is made of \"parts\": [...]";
+			return false;
+		}
+		std::vector<int> into;
+		int left = 1 << 30, top = 1 << 30, right = -1, bottom = -1;
+		for (const json &name : c.at("parts")) {
+			const int at = name.is_string() ? find_part(name.get<std::string>()) : -1;
+			if (at < 0 || !parts[static_cast<size_t>(at)].in.empty() || std::find(into.begin(), into.end(), at) != into.end()) {
+				why = "a circuit is made of signal parts on the bench, each once: " + name.dump();
+				return false;
+			}
+			const Part &p = parts[static_cast<size_t>(at)];
+			into.push_back(at);
+			left = std::min(left, p.col);
+			top = std::min(top, p.row);
+			right = std::max(right, p.col);
+			bottom = std::max(bottom, p.row);
+		}
+		Part k;
+		k.kind = PartKind::Circuit;
+		k.inner_w = std::max(right - left + 1, 6);
+		k.inner_h = std::max(bottom - top + 1, 4);
+		k.id = c.value("id", std::string());
+		if (k.id.empty()) {
+			do {
+				k.id = "circuit" + std::to_string(++made[static_cast<int>(PartKind::Circuit)]);
+			} while (taken(k.id));
+		} else if (taken(k.id)) {
+			why = "\"" + k.id + "\" is taken";
+			return false;
+		}
+		// the parts leave the bench, keeping their layout inside; the circuit takes the free
+		// square nearest their top-left: rows by distance from it, then columns, the left first
+		for (const int at : into) {
+			Part &p = parts[static_cast<size_t>(at)];
+			p.in = k.id;
+			p.col -= left;
+			p.row -= top;
+		}
+		bool placed = false;
+		for (int dr = 0; dr <= rows && !placed; ++dr) {
+			for (const int row : { top - dr, top + dr }) {
+				for (int dc = 0; dc <= cols && !placed; ++dc) {
+					for (const int col : { left - dc, left + dc }) {
+						if (!placed && on_grid(col, row, 1, 1) && standing_in(col, row, 1, 1) < 0) {
+							k.col = col;
+							k.row = row;
+							placed = true;
+						}
+					}
+				}
+			}
+		}
+		if (!placed) {
+			for (const int at : into) { // as they were
+				Part &p = parts[static_cast<size_t>(at)];
+				p.in.clear();
+				p.col += left;
+				p.row += top;
+			}
+			why = "there is no free square on the bench for the circuit";
+			return false;
+		}
+		parts.push_back(k);
+		return true;
+	}
+	if (what == "uncircuit") {
+		// a circuit's parts back on the bench, as they lie in it, from its square or the nearest place they fit
+		int at = -1;
+		if (!part(c, "circuit", PartKind::Circuit, at, why)) {
+			return false;
+		}
+		const Part k = parts[static_cast<size_t>(at)];
+		if (!k.in.empty()) {
+			why = "\"" + k.id + "\" is in a circuit: open that one first";
+			return false;
+		}
+		std::vector<size_t> held;
+		for (size_t i = 0; i < parts.size(); ++i) {
+			if (parts[i].in == k.id) {
+				held.push_back(i);
+			}
+		}
+		const int self = static_cast<int>(items.size()) + at;
+		const auto fits = [&](int col, int row) {
+			for (const size_t i : held) {
+				const int x = col + parts[i].col, y = row + parts[i].row;
+				const int there = standing_in(x, y, 1, 1, self);
+				if (!on_grid(x, y, 1, 1) || there >= 0) {
+					return false;
+				}
+			}
+			return true;
+		};
+		for (int dr = 0; dr <= rows; ++dr) {
+			for (const int row : { k.row - dr, k.row + dr }) {
+				for (int dc = 0; dc <= cols; ++dc) {
+					for (const int col : { k.col - dc, k.col + dc }) {
+						if (fits(col, row)) {
+							for (const size_t i : held) {
+								parts[i].in.clear();
+								parts[i].col += col;
+								parts[i].row += row;
+							}
+							parts.erase(parts.begin() + at);
+							return true;
+						}
+					}
+				}
+			}
+		}
+		why = "there is no room on the bench for what \"" + k.id + "\" holds";
+		return false;
+	}
+	if (what == "reset") {
+		int at = -1;
+		if (!part(c, "timer", PartKind::Timer, at, why)) {
+			return false;
+		}
+		set_control(parts[static_cast<size_t>(at)].id, "reset", 1.0, "player");
+		return true;
+	}
+	if (what == "ack") {
+		// the player answers ringing alarms: the one named, or all of them
+		if (c.contains("alarm")) {
+			int at = -1;
+			if (!part(c, "alarm", PartKind::Alarm, at, why)) {
+				return false;
+			}
+			parts[static_cast<size_t>(at)].ringing = false;
+			return true;
+		}
+		for (Part &p : parts) {
+			p.ringing = false;
+		}
+		return true;
+	}
+	if (what == "stow" && c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) < 0 && find_part(c.at("item").get<std::string>()) >= 0) {
+		return run(json{ { "do", "scrap" }, { "part", c.at("item") } }, why); // a part back in the drawer
+	}
+	if (what == "stow") {
+		int thing = -1;
+		if (!c.contains("item") || !c.at("item").is_string() || (thing = find_or_take(c.at("item").get<std::string>(), why)) < 0) {
+			const bool binned_part = c.contains("item") && c.at("item").is_string() && find_binned(c.at("item").get<std::string>()) >= 0;
+			why = binned_part ? "\"" + c.at("item").get<std::string>() + "\" is in the trash: restore it first" : "there is no such item to stow";
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		const bool free = x.kind != Kind::Tray && (x.place == Place::Bench || x.place == Place::Trash) && x.holds < 0 && fixed_under(thing) < 0; // from the trash too (Stage 34)
+		if (!free) {
+			why = "\"" + x.id + "\" cannot be put in storage as it is";
+			return false;
+		}
+		if (!take_off_drains(thing, why)) {
+			return false;
+		}
+		forget_trash(x.id);
+		const Item was = x;
+		to_storage(x);
+		x.col = x.row = -1;
+		leave_balances(thing, was); // (Stage 50)
+		return true;
+	}
+	if (what == "trash") {
+		// into the trash (GAME_SPEC §13, Stage 34): an item from the bench or the cabinet, as it is stowed; a
+		// signal part with all it holds, its settings kept. Past the trash's capacity the oldest leaves it.
+		if (!c.contains("item") || !c.at("item").is_string()) {
+			why = "the command needs \"item\"";
+			return false;
+		}
+		const std::string id = c.at("item").get<std::string>();
+		if (in_trash(id)) {
+			why = "\"" + id + "\" is already in the trash";
+			return false;
+		}
+		const int thing = find(id);
+		if (thing < 0 && find_part(id) < 0) {
+			why = "there is no such item to trash";
+			return false;
+		}
+		if (thing < 0) {
+			bin_part(id);
+			trash.push_back(Binned{ id, true, -1, -1 });
+			trim_trash();
+			return true;
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		std::string no;
+		if (x.kind == Kind::Tray) {
+			no = "the tray is the bench's own: it does not go in the trash";
+		} else if (x.place == Place::On || x.place == Place::Under) {
+			const int other = x.place == Place::On ? x.on : x.under;
+			no = "\"" + x.id + "\" is " + (x.place == Place::On ? "on" : "under") + " \"" + (other >= 0 ? items[static_cast<size_t>(other)].id : std::string("something")) + "\": take it away first";
+		} else if (x.holds >= 0) {
+			no = "\"" + x.id + "\" has \"" + items[static_cast<size_t>(x.holds)].id + "\" on it: take it off first";
+		}
+		if (const int fixed = fixed_under(thing); no.empty() && fixed >= 0) { // (a balance is left behind: Stage 50)
+			no = "\"" + x.id + "\" stands over \"" + items[static_cast<size_t>(fixed)].id + "\": take the burner away first";
+		}
+		if (!no.empty()) {
+			why = no;
+			return false;
+		}
+		if (!take_off_drains(thing, why)) {
+			return false;
+		}
+		if (!boundary(why)) {
+			return false;
+		}
+		trash.push_back(Binned{ x.id, false, x.place == Place::Bench ? x.col : -1, x.place == Place::Bench ? x.row : -1 });
+		const Item was = x;
+		x.place = Place::Trash;
+		x.col = x.row = -1;
+		leave_balances(thing, was); // (Stage 50)
+		if (!freeze_item(items[static_cast<size_t>(thing)], true, why)) { // (Stage 61: frozen as it goes in)
+			return false;
+		}
+		trim_trash();
+		return true;
+	}
+	if (what == "empty_trash") {
+		// the trash emptied (Stage 38): everything in it leaves for good, as the oldest does past its capacity: an
+		// item to the cabinet (it holds matter, which nothing destroys), a part scrapped with all it holds
+		if (trash.empty()) {
+			why = "the trash is empty";
+			return false;
+		}
+		const size_t count = trash.size();
+		while (!trash.empty()) {
+			const Binned oldest = trash.front();
+			trash.erase(trash.begin());
+			if (oldest.part) {
+				unbin_part(oldest.id, true);
+			} else if (!retire_item(items[static_cast<size_t>(find(oldest.id))], why)) {
+				return false;
+			}
+		}
+		note(Notice::Detail, "", text_of("the trash was emptied: %.0f things, out of the world", static_cast<double>(count)));
+		return true;
+	}
+	if (what == "restore") {
+		// out of the trash, back where it was (Stage 34): the newest, or the one named
+		if (c.contains("item") && !c.at("item").is_string()) {
+			why = "a restore names an \"item\", or none: the newest in the trash";
+			return false;
+		}
+		if (!c.contains("item") && trash.empty()) {
+			why = "the trash is empty";
+			return false;
+		}
+		const std::string id = c.contains("item") ? c.at("item").get<std::string>() : trash.back().id;
+		const int at = trash_at(id);
+		if (at < 0) {
+			const int inner = find_binned(id);
+			why = inner >= 0 ? "\"" + id + "\" is in \"" + binned[static_cast<size_t>(inner)].in + "\", in the trash: restore that" : "\"" + id + "\" is not in the trash";
+			return false;
+		}
+		const Binned b = trash[static_cast<size_t>(at)];
+		if (b.part) {
+			// to its square, on the bench or in the circuit it was in; taken, it stays in the trash
+			const Part &p = binned[static_cast<size_t>(find_binned(id))];
+			std::string taken_by;
+			if (!square_free(p.in, p.col, p.row, -1, taken_by)) {
+				why = "\"" + id + "\" cannot go back where it was: " + taken_by + ". It stays in the trash: place it on a free square";
+				return false;
+			}
+			unbin_part(id, false);
+		} else {
+			// to its square, or to Storage: where it came from, or because its square is taken; thawed, as it went in
+			Item &x = items[static_cast<size_t>(find(id))];
+			if (!freeze_item(x, false, why)) {
+				return false;
+			}
+			const int there = b.col >= 0 ? standing_in(b.col, b.row, x.w, x.h) : -1;
+			if (b.col >= 0 && there < 0 && on_grid(b.col, b.row, x.w, x.h) && !(x.kind == Kind::Vessel && x.burst)) {
+				x.place = Place::Bench;
+				x.col = b.col;
+				x.row = b.row;
+			} else {
+				to_storage(x);
+				if (there >= 0) {
+					note(Notice::Detail, x.id, x.id + " went to storage: \"" + name_of(there) + "\" stands where it stood");
+				}
+			}
+		}
+		trash.erase(trash.begin() + at);
+		return true;
+	}
+	if (what == "heat") {
+		int burner = -1, vessel = -1;
+		if (!item(c, "burner", Kind::Burner, burner, why) || !item(c, "vessel", Kind::Vessel, vessel, why)) {
+			return false;
+		}
+		Item &flame = items[static_cast<size_t>(burner)];
+		if (!flame.lamp.empty()) {
+			why = "\"" + flame.id + "\" is a lamp: it heats nothing";
+			return false;
+		}
+		if (!on_bench(items[static_cast<size_t>(vessel)], why)) {
+			return false;
+		}
+		if (flame.under >= 0) {
+			why = "\"" + flame.id + "\" is already under \"" + items[static_cast<size_t>(flame.under)].id + "\"";
+			return false;
+		}
+		for (size_t o = 0; o < items.size(); ++o) { // one thing under a vessel: a burner or a balance (Stage 50)
+			const Item &other = items[o];
+			if (other.under == vessel) {
+				if (flame.oven && other.kind == Kind::Balance) {
+					// (Stage 85) into an oven from a balance's pan: the balance left on its own square
+					const int col = other.col, row = other.row;
+					if (!run(json{ { "do", "unweigh" }, { "balance", other.id } }, why)) {
+						return false;
+					}
+					Item &scale = items[o];
+					if (col >= 0 && scale.place == Place::Bench && (scale.col != col || scale.row != row)) {
+						const int was_col = scale.col, was_row = scale.row;
+						scale.col = scale.row = -1;
+						const int there = standing_in(col, row, scale.w, scale.h);
+						scale.col = there < 0 || there == vessel ? col : was_col;
+						scale.row = there < 0 || there == vessel ? row : was_row;
+					}
+					continue;
+				}
+				why = "\"" + items[static_cast<size_t>(vessel)].id + "\" stands over \"" + other.id + "\": take it away first";
+				return false;
+			}
+		}
+		const Item &heated = items[static_cast<size_t>(vessel)];
+		const CellId over = heated.rings.empty() ? heated.cell : heated.rings.front(); // (its floor, Stage 53)
+		if (world().connect(over, flame.cell, PHASES_NONE, &flame.heats, flame.full * flame.valve) != Refusal::None) {
+			why = "the burner cannot go there";
+			return false;
+		}
+		if (flame.oven) { // (Stage 85) an oven keeps its own square, to stand on again
+			flame.home_col = flame.col;
+			flame.home_row = flame.row;
+		}
+		flame.under = vessel;
+		flame.place = Place::Under;
+		return true;
+	}
+	if (what == "unheat") {
+		int burner = -1;
+		if (!item(c, "burner", Kind::Burner, burner, why)) {
+			return false;
+		}
+		Item &flame = items[static_cast<size_t>(burner)];
+		if (flame.under < 0) {
+			why = "\"" + flame.id + "\" is not under anything";
+			return false;
+		}
+		if (!boundary(why)) {
+			return false;
+		}
+		world().disconnect(flame.heats);
+		// it goes back beside the vessel if there is room, else to the cabinet
+		const Item v = items[static_cast<size_t>(flame.under)];
+		const int taken_out = flame.under;
+		to_storage(flame);
+		flame.col = flame.row = -1;
+		flame.under = -1; // (its square's own, below)
+		const int there = flame.oven && flame.home_col >= 0 ? standing_in(flame.home_col, flame.home_row, flame.w, flame.h) : -1;
+		if (flame.oven && flame.home_col >= 0 && on_grid(flame.home_col, flame.home_row, flame.w, flame.h) && (there < 0 || there == taken_out)) { // (the vessel taken out moves off it)
+			flame.place = Place::Bench; // (Stage 85) an oven back on its own square
+			flame.col = flame.home_col;
+			flame.row = flame.home_row;
+		} else {
+			set_beside(burner, v);
+		}
+		flame.under = -1;
+		flame.heats = EdgeId{};
+		return true;
+	}
+	if (what == "weigh" || what == "insert") {
+		// a balance under a vessel (GAME_SPEC §13, Stage 50), as a burner goes under one: from the bench or straight
+		// from the cabinet; a spectrophotometer under a cuvette, the cuvette in its well (Stage 55). Neither joins
+		// anything in the world.
+		const bool weighs = what == "weigh";
+		int balance = -1, vessel = -1;
+		if (!item(c, weighs ? "balance" : "spectrophotometer", weighs ? Kind::Balance : Kind::Spectro, balance, why) || !item(c, weighs ? "vessel" : "cuvette", Kind::Vessel, vessel, why)) {
+			return false;
+		}
+		Item &scale = items[static_cast<size_t>(balance)];
+		const Item &v = items[static_cast<size_t>(vessel)];
+		if (v.kind != Kind::Vessel) {
+			why = weighs ? "a balance weighs a vessel, with what is on it" : "a spectrophotometer's well takes a cuvette";
+			return false;
+		}
+		if (!weighs && v.glassware != "cuvette") {
+			why = "only a cuvette fits \"" + scale.id + "\"'s well";
+			return false;
+		}
+		if (!weighs && v.holds >= 0) {
+			why = "\"" + v.id + "\" has \"" + items[static_cast<size_t>(v.holds)].id + "\" on it: the well's lid closes over a cuvette alone";
+			return false;
+		}
+		if (v.place == Place::Trash || ((v.place == Place::Cabinet || v.place == Place::Outbox) && !c.value("onto", false))) {
+			on_bench(v, why);
+			return false;
+		}
+		if (scale.place == Place::Trash) {
+			why = "\"" + scale.id + "\" is in the trash";
+			return false;
+		}
+		if (scale.under >= 0) {
+			why = "\"" + scale.id + "\" is already under \"" + items[static_cast<size_t>(scale.under)].id + "\"";
+			return false;
+		}
+		for (const Item &other : items) {
+			if (other.under == vessel) {
+				why = "\"" + v.id + "\" stands over \"" + other.id + "\": take it away first";
+				return false;
+			}
+		}
+		if (v.pours_into >= 0) {
+			why = "\"" + v.id + "\" is pouring: set it upright first";
+			return false;
+		}
+		if (c.value("onto", false)) {
+			// the vessel set on the balance where the balance stands (its foot on the balance's, centred on it), from the
+			// bench or the cabinet; as `place` moves it
+			if (scale.place != Place::Bench) {
+				why = "\"" + scale.id + "\" is not standing on the bench to set anything on";
+				return false;
+			}
+			Item &x = items[static_cast<size_t>(vessel)];
+			if (joined(x) || x.drains_to >= 0 || (x.place != Place::Bench && x.place != Place::Cabinet && x.place != Place::Outbox)) {
+				why = "\"" + x.id + "\" cannot be moved as it is: it is joined to something, or handed in";
+				return false;
+			}
+			const int col = scale.col + (scale.w - x.w) / 2, row = scale.row + scale.h - x.h;
+			if (!on_grid(col, row, x.w, x.h)) {
+				why = "\"" + x.id + "\" does not fit on the bench over \"" + scale.id + "\"";
+				return false;
+			}
+			scale.place = Place::Under; // (its squares are the vessel's now)
+			const int there = standing_in(col, row, x.w, x.h, vessel);
+			scale.place = Place::Bench;
+			if (there >= 0) {
+				why = "\"" + name_of(there) + "\" stands where \"" + x.id + "\" would stand on \"" + scale.id + "\"";
+				return false;
+			}
+			if (!take_off_drains(vessel, why)) {
+				return false;
+			}
+			forget_trash(x.id);
+			x.place = Place::Bench;
+			x.col = col;
+			x.row = row;
+		} else if (!on_bench(v, why)) {
+			return false;
+		}
+		scale.under = vessel;
+		scale.place = Place::Under;
+		return true;
+	}
+	if (what == "unweigh" || what == "remove") {
+		int balance = -1;
+		if (!(what == "unweigh" ? item(c, "balance", Kind::Balance, balance, why) : item(c, "spectrophotometer", Kind::Spectro, balance, why))) {
+			return false;
+		}
+		Item &scale = items[static_cast<size_t>(balance)];
+		if (scale.under < 0) {
+			why = "\"" + scale.id + "\" is not under anything";
+			return false;
+		}
+		// it goes back beside the vessel if there is room, else to the cabinet
+		const Item v = items[static_cast<size_t>(scale.under)];
+		to_storage(scale);
+		scale.col = scale.row = -1;
+		set_beside(balance, v);
+		scale.under = -1;
+		return true;
+	}
+	if (what == "tune") {
+		// (Stage 55) a spectrophotometer's wavelength, to the nanometre; its blank stays as it was taken
+		int spectro = -1;
+		if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+			return false;
+		}
+		const double nm = std::round(number(c, "nm", -1.0));
+		if (!(nm >= spectro::model().first_nm && nm <= spectro::model().last_nm)) {
+			why = "a spectrophotometer is tuned to \"nm\" within " + std::to_string(static_cast<int>(spectro::model().first_nm)) + " to " + std::to_string(static_cast<int>(spectro::model().last_nm));
+			return false;
+		}
+		items[static_cast<size_t>(spectro)].nm = nm;
+		return true;
+	}
+	if (what == "holder") {
+		// (Stage 56) its cell holder set to a temperature, or off ("celsius": null or absent)
+		int spectro = -1;
+		if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+			return false;
+		}
+		const spectro::Model &model = spectro::model();
+		double celsius = std::numeric_limits<double>::quiet_NaN();
+		if (c.contains("celsius") && !c.at("celsius").is_null()) {
+			celsius = number(c, "celsius", -1000.0);
+			if (!(celsius >= model.holder_least_c && celsius <= model.holder_most_c)) {
+				why = "a cell holder is set between " + std::to_string(static_cast<int>(model.holder_least_c)) + " and " + std::to_string(static_cast<int>(model.holder_most_c)) + " C, or off";
+				return false;
+			}
+		}
+		if (!boundary(why)) {
+			return false;
+		}
+		items[static_cast<size_t>(spectro)].holder_c = celsius;
+		return true;
+	}
+	if (what == "stand") {
+		// (Stage 71, GAME_SPEC §6) a vessel stood in another, upright on its floor: what it displaces raises the other's
+		// layers and its level, and each of its rings faces each of the other's cells it overlaps
+		int inner = -1, outer = -1;
+		if (!item(c, "item", Kind::Vessel, inner, why) || !item(c, "in", Kind::Vessel, outer, why)) {
+			return false;
+		}
+		Item &i = items[static_cast<size_t>(inner)];
+		Item &o = items[static_cast<size_t>(outer)];
+		const glass::Vessel *gi = glass::find(i.glassware, i.nominal_ml), *go = glass::find(o.glassware, o.nominal_ml);
+		if (inner == outer || gi == nullptr || go == nullptr) {
+			why = "a vessel stands in another, each a piece of glassware";
+			return false;
+		}
+		if (!on_bench(i, why) || !on_bench(o, why)) {
+			return false;
+		}
+		// (Stage 79) one standing in another vessel moves from that one into this
+		const bool moving = i.place == Place::In && i.stands_in >= 0 && i.stands_in != outer;
+		if ((i.place != Place::Bench && !moving) || joined(i) || i.pours_into >= 0 || i.inverted || fixed_under(inner) >= 0 || i.drains_to >= 0 || outlet_of(i)) {
+			why = "\"" + i.id + "\" cannot be moved as it is: it is joined to something";
+			return false;
+		}
+		if (o.stands_in >= 0 || o.pours_into >= 0 || o.inverted || o.place == Place::On || o.burst) {
+			why = "\"" + o.id + "\" cannot take a vessel standing in it now";
+			return false;
+		}
+		// it fits: its outside within the other's inside at every height they share, and in its floor beside the others
+		for (double y = 0.0; y < gi->height && go->floor + y < go->height; y += 0.1) {
+			if (gi->radius_outside(y) > go->radius_inside(go->floor + y + 1e-6)) {
+				why = "\"" + i.id + "\" does not fit in \"" + o.id + "\"";
+				return false;
+			}
+		}
+		double across = gi->diameter * gi->diameter;
+		int beside = 0;
+		for (const Item &other : items) {
+			if (other.stands_in == outer && !other.retired) {
+				const glass::Vessel *g = glass::find(other.glassware, other.nominal_ml);
+				across += g != nullptr ? g->diameter * g->diameter : 0.0;
+				++beside;
+			}
+		}
+		const double floor_d = 2.0 * go->radius_inside(go->floor + 1e-3);
+		// (round feet pack a round floor to about this share; Stage 108: one alone fits wherever its outside is within the
+		// other's inside at every height, as the profile above has it)
+		if (beside > 0 && across > 0.6 * floor_d * floor_d) {
+			why = "\"" + o.id + "\" has no room for \"" + i.id + "\" on its floor";
+			return false;
+		}
+		if (!boundary(why) || !take_off_drains(inner, why)) {
+			return false;
+		}
+		if (moving) {
+			leave_bath(inner);
+		}
+		const Item was = i;
+		i.stands_in = outer;
+		i.place = Place::In;
+		i.walls_were.clear();
+		o.walls_were.clear();
+		forget_walls(i);
+		forget_walls(o);
+		leave_balances(inner, was);
+		// each of its rings with each cell of the other's column: an edge each, set each step (set_walls)
+		std::vector<CellId> column{ o.cell };
+		for (const CellId cell : layers_of(o)) {
+			column.push_back(cell);
+		}
+		for (size_t r = 0; r < i.rings.size(); ++r) {
+			for (const CellId cell : column) {
+				EdgeId edge;
+				if (world().connect(i.rings[r], cell, PHASES_NONE, &edge, 0.0) == Refusal::None) {
+					i.facing.push_back(Item::Contact{ r, cell, edge });
+				}
+			}
+		}
+		// (Stage 94) a syringe's open nozzle is in the vessel's liquid now, not the room's air
+		if (syringe_of(i) != nullptr && i.mouth.index >= 0 && !dipped(i) && world().disconnect(i.mouth) == Refusal::None) {
+			i.mouth = EdgeId{};
+			open_mouth(i);
+		}
+		return reshape_bath(outer, why);
+	}
+	if (what == "blank") {
+		// (Stage 55) 100 % T through what stands in its well now, at the wavelength it is set to
+		int spectro = -1;
+		if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(spectro)];
+		if (!on_bench(x, why)) {
+			return false;
+		}
+		if (x.under < 0) {
+			why = "\"" + x.id + "\" has nothing in its well to blank with: a cuvette of the solvent first";
+			return false;
+		}
+		x.blank = spectro_signal(x);
+		x.blank_nm = x.nm;
+		return true;
+	}
+	if (what == "tare") {
+		// (Stage 50) its display to 0: the tare is its load's conventional mass now
+		int balance = -1;
+		if (!item(c, "balance", Kind::Balance, balance, why)) {
+			return false;
+		}
+		Item &scale = items[static_cast<size_t>(balance)];
+		if (!on_bench(scale, why)) {
+			return false;
+		}
+		scale.tare = gross_g(scale);
+		return true;
+	}
+	if (what == "flame_test") {
+		// (Stage 82) a loop dipped in a vessel's solution and held in a lit burner's flame: what the drop carries of each
+		// metal the flame shows goes into the flame, and fades there. The drop is too small to count: the vessel keeps it
+		int burner = -1, from = -1;
+		if (!item(c, "burner", Kind::Burner, burner, why) || !item(c, "from", Kind::Vessel, from, why)) {
+			return false;
+		}
+		Item &flame = items[static_cast<size_t>(burner)];
+		if (!flame.lamp.empty() || flame.oven) {
+			why = "\"" + flame.id + "\" has no flame: a flame test is made in a burner's";
+			return false;
+		}
+		if (!(flame.valve > 0.0)) {
+			why = "the burner " + flame.id + " is not lit";
+			return false;
+		}
+		const CellId cell = items[static_cast<size_t>(from)].cell;
+		const double litres = liquid_m3(cell) * 1000.0;
+		if (!(litres > 1e-7)) {
+			why = items[static_cast<size_t>(from)].id + " holds no liquid to dip a loop in";
+			return false;
+		}
+		const double share = flame::drop_ml() * 1e-3 / litres;
+		const CellState &state = world().snapshot_cell(cell);
+		const SpeciesTable &t = table();
+		bool any = false;
+		for (size_t s = 0; s < state.amount.size(); ++s) {
+			const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (state.amount[s] <= 0 || def.phase != Phase::Aqueous) {
+				continue;
+			}
+			for (int e = 0; e < t.element_count(); ++e) {
+				const std::string symbol(t.element(e).symbol);
+				// (Stage 85) each metal of its positive ions: every one held in the flame, those flame.json has lines for
+				// coloured (iron's flame keeps its own colour, and the flame test was still made)
+				const bool metal = def.charge > 0 && symbol != "H" && symbol != "C" && symbol != "N" && symbol != "O";
+				if (def.atoms[static_cast<size_t>(e)] > 0 && (metal || flame::shows(symbol))) {
+					const double mol = share * static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.atoms[static_cast<size_t>(e)];
+					auto at = std::find_if(flame.flame_load.begin(), flame.flame_load.end(), [&](const auto &x) { return x.first == symbol; });
+					if (at == flame.flame_load.end()) {
+						flame.flame_load.emplace_back(symbol, mol);
+					} else {
+						at->second += mol;
+					}
+					any = any || flame::shows(symbol);
+				}
+			}
+		}
+		std::sort(flame.flame_load.begin(), flame.flame_load.end());
+		record(flame.id, "flame_test", 1.0, "player");
+		note(Notice::Event, flame.id, any ? "the flame takes the colour of what " + items[static_cast<size_t>(from)].id + " holds" : "the flame keeps its own colour: nothing in " + items[static_cast<size_t>(from)].id + " colours a flame");
+		return true;
+	}
+	if (what == "valve") {
+		int burner = -1;
+		if (!item(c, "burner", Kind::Burner, burner, why)) {
+			return false;
+		}
+		const double to = number(c, "to", -1.0);
+		if (!(to >= 0.0 && to <= 1.0)) {
+			why = "a valve is set \"to\" between 0 and 1";
+			return false;
+		}
+		Item &flame = items[static_cast<size_t>(burner)];
+		if (flame.under >= 0) {
+			if (!boundary(why)) {
+				return false;
+			}
+			world().set_conductance(flame.heats, flame.full * to);
+		}
+		flame.valve = to;
+		record(flame.id, "valve", to, "player");
+		return true;
+	}
+	if (what == "stir") {
+		int at = -1;
+		if (!item(c, "vessel", Kind::Vessel, at, why)) {
+			return false;
+		}
+		const bool on = c.value("on", true);
+		if (!on_bench(items[static_cast<size_t>(at)], why) || !boundary(why)) {
+			return false;
+		}
+		world().set_mixing(items[static_cast<size_t>(at)].cell, on ? STIRRED : 1.0);
+		items[static_cast<size_t>(at)].stirred = on;
+		record(items[static_cast<size_t>(at)].id, "stir", on ? 1.0 : 0.0, "player");
+		return true;
+	}
+	if (what == "divider") {
+		// (Stage 112) a porous divider set down a vessel's middle, its two sides held apart; or lifted, they run together
+		int at = -1;
+		if (!item(c, "vessel", Kind::Vessel, at, why)) {
+			return false;
+		}
+		Item &v = items[static_cast<size_t>(at)];
+		const bool on = c.value("on", true);
+		if (!on_bench(v, why) || !boundary(why)) {
+			return false;
+		}
+		const bool split = split_share(v) > 0.0;
+		const bool standing = split && !chains_of(v).empty() && world().meta(chains_of(v).front().front()).divider.thickness > 0.0;
+		if (on == standing) {
+			why = "\"" + v.id + (on ? "\" has a divider already" : "\" has no divider");
+			return false;
+		}
+		if (on && !split && (glass::find(v.glassware, v.nominal_ml) == nullptr || sim->split_vessel(v.cell, 0.5, true) != Refusal::None)) {
+			why = "\"" + v.id + "\" takes no divider (a sealed vessel, or one of no standard shape)";
+			return false;
+		}
+		const Refusal set = sim->set_divider(v.cell, on ? porous_divider(table(), world().meta(room).reservoir_temperature) : chem::CellMeta::Divider{});
+		CHEM_ASSERT(set == Refusal::None, refusal_text(set));
+		mid_step = true; // (moved before the step, as a split divides each layer)
+		return true;
+	}
+	if (what == "hold" || what == "invert") {
+		// a vessel in a pouring position over another: held, or upside down with its cap shut (§13, Stage 27)
+		int thing = -1, over = -1;
+		if (!item(c, "item", Kind::Vessel, thing, why) || !item(c, "over", Kind::Vessel, over, why)) {
+			return false;
+		}
+		return start_pour(thing, over, what == "invert", why);
+	}
+	if (what == "unpour") {
+		int thing = -1;
+		if (!item(c, "item", Kind::Vessel, thing, why)) {
+			return false;
+		}
+		if (items[static_cast<size_t>(thing)].pours_into < 0) {
+			why = "\"" + items[static_cast<size_t>(thing)].id + "\" is not over a vessel";
+			return false;
+		}
+		return end_pour(static_cast<size_t>(thing), why);
+	}
+	if (what == "cap") {
+		int thing = -1;
+		if (!item(c, "item", Kind::Vessel, thing, why)) {
+			return false;
+		}
+		const double to = number(c, "to", -1.0);
+		if (!(to >= 0.0 && to <= 1.0)) {
+			why = "a cap is opened \"to\" 0 (shut) to 1 (open)";
+			return false;
+		}
+		if (!control_now(items[static_cast<size_t>(thing)].id, "cap")) {
+			why = "\"" + items[static_cast<size_t>(thing)].id + "\" has no cap: a bottle's screws on, upright; any vessel's opens, upside down over another";
+			return false;
+		}
+		if (!boundary(why)) {
+			return false;
+		}
+		if (!set_control(items[static_cast<size_t>(thing)].id, "cap", to, "player")) {
+			why = "\"" + items[static_cast<size_t>(thing)].id + "\" is not at the room's pressure yet: it cannot be capped as it is";
+			return false;
+		}
+		return true;
+	}
+	if (what == "pour") {
+		// pouring is a control (§13, Stage 27): a held pour's tilt; or, from a script, an amount at full tilt, waited out
+		int from = -1;
+		if (!item(c, "from", Kind::Vessel, from, why)) {
+			return false;
+		}
+		bool started = false;
+		if (c.contains("to")) {
+			int to = -1;
+			if (!item(c, "to", Kind::Vessel, to, why)) {
+				return false;
+			}
+			if (items[static_cast<size_t>(from)].pours_into != to) {
+				if (!start_pour(from, to, false, why)) {
+					return false;
+				}
+				started = true;
+			}
+		}
+		Item &x = items[static_cast<size_t>(from)];
+		touched.resize(items.size(), 0);
+		touched[static_cast<size_t>(from)] = 1; // what a hand moves is not noticed as appearing
+		if (x.pours_into >= 0) {
+			touched[static_cast<size_t>(x.pours_into)] = 1;
+		}
+		if (x.pours_into < 0) {
+			why = "\"" + x.id + "\" is not over a vessel: name one, \"to\"";
+			return false;
+		}
+		if (x.inverted) {
+			why = "upside down, \"" + x.id + "\" pours through its cap: open the cap";
+			return false;
+		}
+		if (c.contains("rate")) {
+			const double rate = number(c, "rate", -1.0);
+			if (!(rate >= 0.0 && rate <= 1.0)) {
+				why = "a held pour's \"rate\" is 0 to 1: its tilt's share of the full";
+				return false;
+			}
+			x.tilt = rate;
+			return true;
+		}
+		const double volume = liquid_m3(x); // (all of a layered vessel's, Stage 47)
+		// (Stage 50: "about" an amount, what a hand pours of it, and at most what there is)
+		double wanted = c.value("all", false) ? volume : number(c, "ml", -1.0) * 1e-6 * by_hand(c, "pour", x, items[static_cast<size_t>(x.pours_into)]);
+		if (c.value("about", false) && wanted > volume) {
+			wanted = volume;
+		}
+		if (!(wanted > 0.0)) {
+			if (started) {
+				end_pour(static_cast<size_t>(from), why);
+			}
+			why = c.value("all", false) ? "\"" + x.id + "\" holds no liquid" : "a pour is of a \"rate\", or of \"ml\" or \"all\"";
+			return false;
+		}
+		if (wanted > volume * (1.0 + 1e-9)) {
+			if (started) {
+				end_pour(static_cast<size_t>(from), why);
+			}
+			why = "\"" + x.id + "\" does not hold that much liquid";
+			return false;
+		}
+		// full tilt until that much has run (at most a minute of the lab past what its rate takes), then upright; or,
+		// "gentle" (Stage 47), a trickle, laid on what is there as a layer of its own
+		const double tilted = std::max(glass::find(x.glassware, x.nominal_ml)->pour_ml_s * 1e-6, 1e-12);
+		const bool gentle = c.value("gentle", false);
+		const double full_rate = gentle ? std::min(GENTLE_POUR, tilted) : tilted;
+		x.gentle = gentle; // (down the wall: it lands at no speed, Stage 51)
+		const int64_t most = static_cast<int64_t>((wanted / full_rate + 60.0) / sim->step_seconds());
+		x.tilt = full_rate / tilted;
+		double ran = 0.0; // what the drain was given to run: its rate's volume each step, not what evaporation took
+		for (int64_t k = 0; k < most; ++k) {
+			Item &y = items[static_cast<size_t>(from)];
+			const double left = wanted - ran, there = liquid_m3(y);
+			if (!(left > wanted * 1e-9) || there <= 0.0) {
+				break;
+			}
+			y.pour_left_m3 = left;
+			ran += std::min({ full_rate * sim->step_seconds(), left, there });
+			if (!step_once(why)) {
+				return false;
+			}
+		}
+		items[static_cast<size_t>(from)].pour_left_m3 = -1.0;
+		items[static_cast<size_t>(from)].tilt = 0.0;
+		items[static_cast<size_t>(from)].gentle = false;
+		return !started || end_pour(static_cast<size_t>(from), why);
+	}
+	if (what == "pour" || what == "tip") {
+		int from = -1, to = -1;
+		if (!item(c, "from", Kind::Vessel, from, why) || !item(c, "to", Kind::Vessel, to, why)) {
+			return false;
+		}
+		touched.resize(items.size(), 0);
+		touched[static_cast<size_t>(from)] = touched[static_cast<size_t>(to)] = 1; // what a hand moves is not noticed as appearing
+		if (from == to) {
+			why = "a vessel is not poured into itself";
+			return false;
+		}
+		if (items[static_cast<size_t>(from)].place == Place::Trash || !on_bench(items[static_cast<size_t>(to)], why)) {
+			if (why.empty()) {
+				why = "\"" + items[static_cast<size_t>(from)].id + "\" is in the trash";
+			}
+			return false;
+		}
+		if (has_standing(from) || items[static_cast<size_t>(from)].stands_in >= 0) { // (Stage 71) it cannot be tipped as it stands
+			why = "\"" + items[static_cast<size_t>(from)].id + "\" " + (items[static_cast<size_t>(from)].stands_in >= 0 ? "stands in a vessel" : "has a vessel standing in it") + ": take it out first";
+			return false;
+		}
+		if (sealed(items[static_cast<size_t>(from)]) || sealed(items[static_cast<size_t>(to)])) { // Stage 28
+			why = "\"" + items[static_cast<size_t>(sealed(items[static_cast<size_t>(from)]) ? from : to)].id + "\" is sealed: open it first";
+			return false;
+		}
+		const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
+		std::vector<SpeciesAmount> amounts;
+		if (what == "pour") {
+			// the liquid, with what is dissolved in it: a volume of it, or all
+			double volume = 0.0;
+			for (size_t s = 0; s < source.amount.size(); ++s) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (source.amount[s] > 0 && def.phase == Phase::Liquid) {
+					volume += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
+				}
+			}
+			double fraction = 1.0;
+			if (!c.value("all", false)) {
+				const double wanted = number(c, "ml", -1.0) * 1e-6;
+				if (!(wanted > 0.0)) {
+					why = "a pour is of \"ml\" or \"all\"";
+					return false;
+				}
+				if (wanted > volume) {
+					why = "\"" + items[static_cast<size_t>(from)].id + "\" does not hold that much liquid";
+					return false;
+				}
+				fraction = wanted / volume;
+			}
+			for (size_t s = 0; s < source.amount.size(); ++s) {
+				const SpeciesId id{ static_cast<int32_t>(s) };
+				const SpeciesDef &def = table().species(id);
+				if (source.amount[s] > 0 && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+					const int64_t moves = fraction >= 1.0 ? source.amount[s] : static_cast<int64_t>(static_cast<double>(source.amount[s]) * fraction);
+					if (moves > 0) {
+						amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
+					}
+				}
+			}
+		} else if (!c.contains("species")) {
+			// (Stage 50) the solids, each in proportion to its mass: a mass of them, or all
+			double solids_g = 0.0;
+			for (size_t s = 0; s < source.amount.size(); ++s) {
+				const SpeciesId id{ static_cast<int32_t>(s) };
+				if (source.amount[s] > 0 && table().species(id).phase == Phase::Solid && !table().species(id).wall) {
+					solids_g += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(id)) * 1e-6;
+				}
+			}
+			if (!(solids_g > 0.0)) {
+				why = "\"" + items[static_cast<size_t>(from)].id + "\" holds no solid";
+				return false;
+			}
+			double fraction = 1.0;
+			if (!c.value("all", false)) {
+				const double g = number(c, "g", -1.0) * by_hand(c, "tip", items[static_cast<size_t>(from)], items[static_cast<size_t>(to)]);
+				if (!(g > 0.0)) {
+					why = "a tip is of \"g\" or \"all\"";
+					return false;
+				}
+				if (g > solids_g * (1.0 + 1e-9) && !c.value("about", false)) {
+					why = "\"" + items[static_cast<size_t>(from)].id + "\" does not hold that much solid";
+					return false;
+				}
+				fraction = std::min(1.0, g / solids_g);
+			}
+			for (size_t s = 0; s < source.amount.size(); ++s) {
+				const SpeciesId id{ static_cast<int32_t>(s) };
+				if (source.amount[s] > 0 && table().species(id).phase == Phase::Solid && !table().species(id).wall) {
+					const int64_t moves = fraction >= 1.0 ? source.amount[s] : static_cast<int64_t>(static_cast<double>(source.amount[s]) * fraction);
+					if (moves > 0) {
+						amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
+					}
+				}
+			}
+		} else {
+			// one solid: a mass of it, or all
+			if (!c.at("species").is_string()) {
+				why = "a tip names the \"species\"";
+				return false;
+			}
+			const SpeciesId id = table().find(c.at("species").get<std::string>());
+			if (!table().has(id) || table().species(id).phase != Phase::Solid || table().species(id).wall) {
+				why = "\"" + c.at("species").get<std::string>() + "\" is not a solid that can be tipped";
+				return false;
+			}
+			const int64_t have = source.amount[static_cast<size_t>(id.index)];
+			int64_t moves = have;
+			if (!c.value("all", false)) {
+				const double g = number(c, "g", -1.0) * by_hand(c, "tip", items[static_cast<size_t>(from)], items[static_cast<size_t>(to)]);
+				if (!(g > 0.0)) {
+					why = "a tip is of \"g\" or \"all\"";
+					return false;
+				}
+				bool fits = false;
+				moves = amount_from_mol(g / (static_cast<double>(table().molar_mass_ug(id)) * 1e-6), fits).quanta;
+				if (fits && moves > have && c.value("about", false)) {
+					moves = have; // (Stage 50) a hand takes what there is
+				}
+				if (!fits || moves > have) {
+					why = "\"" + items[static_cast<size_t>(from)].id + "\" does not hold that much of it";
+					return false;
+				}
+			}
+			if (moves > 0) {
+				amounts.push_back(SpeciesAmount{ id, Amount{ moves } });
+			}
+		}
+		return move(items[static_cast<size_t>(from)], items[static_cast<size_t>(to)], amounts, why);
+	}
+	if (what == "probe") {
+		// the spectral viewer's probe (GAME_SPEC §13, Stage 42): fixed on an item or a part at a place of it in its own
+		// frame ("on", "at": 0 to 1 across and down it), on the room ("at" alone: in the bench's squares from its
+		// top-left corner), or back in its holder (neither). It reads always; this only says where.
+		int at = -1;
+		if (!item(c, "viewer", Kind::Viewer, at, why)) {
+			return false;
+		}
+		Item &v = items[static_cast<size_t>(at)];
+		if (!on_bench(v, why)) {
+			return false;
+		}
+		double u = 0.5, w = 0.5;
+		const bool placed = c.contains("at");
+		if (placed) {
+			const json &a = c.at("at");
+			if (!a.is_array() || a.size() != 2 || !a.at(0).is_number() || !a.at(1).is_number() || !std::isfinite(a.at(0).get<double>()) || !std::isfinite(a.at(1).get<double>())) {
+				why = "a probe's \"at\" is two numbers";
+				return false;
+			}
+			u = a.at(0).get<double>();
+			w = a.at(1).get<double>();
+		}
+		if (c.contains("on")) {
+			if (!c.at("on").is_string()) {
+				why = "a probe is put \"on\" an item or a part, by its id";
+				return false;
+			}
+			const std::string on = c.at("on").get<std::string>();
+			if (find_binned(on) >= 0) {
+				why = "\"" + on + "\" is in the trash";
+				return false;
+			}
+			if (find(on) < 0 && find_part(on) < 0) {
+				why = "there is no \"" + on + "\" to put a probe on";
+				return false;
+			}
+			v.probe_on = on;
+			v.probe_room = false;
+		} else {
+			v.probe_on.clear();
+			v.probe_room = placed;
+		}
+		v.probe_u = v.probe_on.empty() && !v.probe_room ? 0.0 : u;
+		v.probe_v = v.probe_on.empty() && !v.probe_room ? 0.0 : w;
+		return true;
+	}
+	if (what == "frame") {
+		// a thermal camera's frame (GAME_SPEC §13, Stage 48): fixed on the room ("room": its top-left in the bench's
+		// squares from the bench's top-left corner), or back over the camera's own screen ("home"). It reads always.
+		int at = -1;
+		if (!item(c, "item", Kind::Thermal, at, why)) {
+			return false;
+		}
+		Item &v = items[static_cast<size_t>(at)];
+		if (!on_bench(v, why)) {
+			return false;
+		}
+		if (c.value("home", false)) {
+			v.thermal.frame_room = false;
+			v.thermal.frame_x = v.thermal.frame_y = 0.0;
+			return true;
+		}
+		const json &a = c.contains("room") ? c.at("room") : json();
+		if (!a.is_array() || a.size() != 2 || !a.at(0).is_number() || !a.at(1).is_number() || !std::isfinite(a.at(0).get<double>()) || !std::isfinite(a.at(1).get<double>())) {
+			why = "a frame is put on the room at \"room\": two numbers (the bench's squares), or sent \"home\"";
+			return false;
+		}
+		v.thermal.frame_room = true;
+		v.thermal.frame_x = a.at(0).get<double>();
+		v.thermal.frame_y = a.at(1).get<double>();
+		return true;
+	}
+	if (what == "thermal") {
+		// a thermal camera's settings (Stage 48): each given is set, each checked first; none changes the world
+		int at = -1;
+		if (!item(c, "item", Kind::Thermal, at, why)) {
+			return false;
+		}
+		ThermalSettings t = items[static_cast<size_t>(at)].thermal;
+		const auto number_in = [&](const char *key, double lo, double hi, double &to) {
+			if (!c.contains(key)) {
+				return true;
+			}
+			if (!c.at(key).is_number() || !(c.at(key).get<double>() >= lo && c.at(key).get<double>() <= hi)) {
+				why = std::string("a camera's \"") + key + "\" is a number from " + text_of("%g", lo) + " to " + text_of("%g", hi);
+				return false;
+			}
+			to = c.at(key).get<double>();
+			return true;
+		};
+		const auto one_of = [&](const char *key, const std::vector<std::string> &names, std::string &to) {
+			if (!c.contains(key)) {
+				return true;
+			}
+			if (!c.at(key).is_string() || std::find(names.begin(), names.end(), c.at(key).get<std::string>()) == names.end()) {
+				std::string list;
+				for (const std::string &n : names) {
+					list += (list.empty() ? "" : ", ") + n;
+				}
+				why = std::string("a camera's \"") + key + "\" is one of " + list;
+				return false;
+			}
+			to = c.at(key).get<std::string>();
+			return true;
+		};
+		std::string range = t.locked ? "lock" : "auto";
+		double reflected = t.reflected_c.value_or(20.0);
+		if (!one_of("palette", thermal_palette_names(), t.palette) || !number_in("emissivity", 0.1, 1.0, t.emissivity) || !number_in("level_c", -50.0, 2000.0, t.level_c) ||
+				!number_in("span_c", 1.0, 2000.0, t.span_c) || !one_of("gain", { "auto", "high", "low" }, t.gain) || !one_of("range", { "auto", "lock" }, range)) {
+			return false;
+		}
+		if (c.contains("reflected_c")) {
+			if (c.at("reflected_c").is_string() && c.at("reflected_c").get<std::string>() == "room") {
+				t.reflected_c.reset();
+			} else if (number_in("reflected_c", -50.0, 500.0, reflected)) {
+				t.reflected_c = reflected;
+			} else {
+				return false;
+			}
+		}
+		if (c.contains("markers")) {
+			if (!c.at("markers").is_boolean()) {
+				why = "a camera's \"markers\" is true or false";
+				return false;
+			}
+			t.markers = c.at("markers").get<bool>();
+		}
+		t.locked = range == "lock";
+		items[static_cast<size_t>(at)].thermal = t;
+		return true;
+	}
+	if (what == "plunger") {
+		// (Stage 79) a syringe's plunger held by the hand toward a volume on its scale (mL), or let go (free): the hand pulls
+		// it there with what force that takes, up to a hand's most
+		int thing = -1;
+		if (!item(c, "item", Kind::Vessel, thing, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		const glass::Vessel *g = syringe_of(x);
+		if (g == nullptr) {
+			why = "\"" + x.id + "\" has no plunger: a gas syringe has";
+			return false;
+		}
+		const bool free = c.value("free", false), locking = c.contains("lock");
+		const double ml = number(c, "ml", std::numeric_limits<double>::quiet_NaN());
+		if (locking && !c.at("lock").is_boolean()) {
+			why = "a plunger's lock is on or off: {\"lock\": true}";
+			return false;
+		}
+		if (!free && !locking && !(ml >= 0.0 && ml <= g->nominal_ml)) {
+			why = "a plunger is held at \"ml\" on its scale, 0 to " + text_of("%.0f", g->nominal_ml) + ", let go: {\"free\": true}, or locked: {\"lock\": true}";
+			return false;
+		}
+		if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash) {
+			why = "\"" + x.id + "\" is not in the room";
+			return false;
+		}
+		if (!boundary(why)) {
+			return false;
+		}
+		const Item was = x;
+		if (locking) { // its lock on where it stands (a hand on it keeps moving it, and leaves it locked where it lets go)
+			x.locked = c.at("lock").get<bool>();
+			x.lock_m3 = world().piston_volume(x.cell);
+		} else if (free) { // the hand off: locked, it stays where it is
+			x.hand = false;
+			x.lock_m3 = world().piston_volume(x.cell);
+		} else {
+			x.hand = true;
+			x.hand_m3 = (g->volume_below(g->plunger_least) + ml) * 1e-6;
+		}
+		if (!fit_piston(x)) {
+			x = was;
+			why = "\"" + x.id + "\"'s plunger cannot be held so";
+			return false;
+		}
+		return true;
+	}
+	if (what == "tubing") {
+		// (Stage 97, GAME_SPEC §13, Glass tubing) glass tubing laid along a path in the bench's plane
+		std::vector<tubing::Point> points;
+		for (const json &p : c.at("path")) {
+			points.push_back(tubing::Point{ p.at(0).get<double>(), p.at(1).get<double>() });
+		}
+		return lay_tubing(c.at("id").get<std::string>(), std::move(points), why);
+	}
+	if (what == "untube" && c.contains("tubing")) {
+		return take_tubing(c.at("tubing").get<std::string>(), why);
+	}
+	if (what == "tube" || what == "untube") {
+		// (Stage 79) two syringes' nozzles joined by a tube: one space, gas and liquid both passing; taken off, each
+		// nozzle open to the room again
+		int thing = -1;
+		if (!item(c, "item", Kind::Vessel, thing, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		if (syringe_of(x) == nullptr) {
+			why = "a tube joins two gas syringes' nozzles";
+			return false;
+		}
+		if (what == "untube") {
+			if (x.tube < 0) {
+				why = "\"" + x.id + "\" has no tube on its nozzle";
+				return false;
+			}
+			if (!boundary(why)) {
+				return false;
+			}
+			Item &y = items[static_cast<size_t>(x.tube)];
+			world().disconnect(x.tubing);
+			for (Item *z : { &x, &y }) {
+				open_mouth(*z);
+				z->tube = -1;
+				z->tubing = EdgeId{};
+			}
+			return true;
+		}
+		int to = -1;
+		if (!item(c, "to", Kind::Vessel, to, why)) {
+			return false;
+		}
+		Item &y = items[static_cast<size_t>(to)];
+		if (to == thing || syringe_of(y) == nullptr) {
+			why = "a tube joins two gas syringes' nozzles";
+			return false;
+		}
+		for (const Item *z : { &x, &y }) {
+			if (z->tube >= 0 || z->on >= 0 || z->screwed || z->mouth.index < 0) {
+				why = "\"" + z->id + "\"'s nozzle is taken (capped, on a vessel, or tubed)";
+				return false;
+			}
+			if (!on_bench(*z, why)) {
+				return false;
+			}
+		}
+		if (!boundary(why)) {
+			return false;
+		}
+		EdgeId tubing;
+		world().connect(x.cell, y.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &tubing);
+		// (Stage 79, 89) what holds back what crosses: the two nozzles and the tube between them, nozzle to nozzle (each
+		// one's foot)
+		world().set_conduit(tubing, tubed(*syringe_of(x), *syringe_of(y)), 3);
+		if (world().disconnect(x.mouth) != Refusal::None) {
+			world().disconnect(tubing);
+			why = "\"" + x.id + "\" is not at the room's pressure yet";
+			return false;
+		}
+		x.mouth = EdgeId{};
+		if (world().disconnect(y.mouth) != Refusal::None) {
+			open_mouth(x);
+			world().disconnect(tubing);
+			why = "\"" + y.id + "\" is not at the room's pressure yet";
+			return false;
+		}
+		y.mouth = EdgeId{};
+		x.tube = to;
+		y.tube = thing;
+		x.tubing = y.tubing = tubing;
+		return true;
+	}
+	if (what == "attach") {
+		int thing = -1, to = -1;
+		if (c.contains("item") && c.at("item").is_string() && find_or_take(c.at("item").get<std::string>(), why) < 0 && !why.empty()) {
+			return false; // (a supply taken out first, Stage 61)
+		}
+		const bool stopper = c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0
+				&& items[static_cast<size_t>(find(c.at("item").get<std::string>()))].kind == Kind::Stopper;
+		if (stopper) {
+			thing = find(c.at("item").get<std::string>());
+		}
+		if ((!stopper && !item(c, "item", Kind::Vessel, thing, why)) || !item(c, "to", Kind::Vessel, to, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		Item &v = items[static_cast<size_t>(to)];
+		if (thing == to || v.kind != Kind::Vessel) {
+			why = "something is attached to a vessel's mouth, not to itself or to a balloon";
+			return false;
+		}
+		if (x.on >= 0) {
+			why = "\"" + x.id + "\" is already on \"" + items[static_cast<size_t>(x.on)].id + "\"";
+			return false;
+		}
+		if (x.burst) {
+			why = "\"" + x.id + "\" has burst";
+			return false;
+		}
+		if (const glass::Vessel *g = outlet_of(x); g != nullptr) {
+			// (Stage 52) a vessel with an outlet at its foot stands on the mouth, its tip in it, and drains into the vessel
+			// through its stopcock (a pipette has none: it delivers as it stands); the mouth stays open to the room
+			if (x.place == Place::Trash || !on_bench(v, why)) {
+				if (why.empty()) {
+					why = "\"" + x.id + "\" is not on the bench";
+				}
+				return false;
+			}
+			if (v.holds >= 0) {
+				why = "the mouth of \"" + v.id + "\" is taken";
+				return false;
+			}
+			if (x.drains_to >= 0 || x.pours_into >= 0 || x.holds >= 0 || fixed_under(thing) >= 0) {
+				why = "\"" + x.id + "\" is joined to something: take it off first";
+				return false;
+			}
+			if (!boundary(why)) {
+				return false;
+			}
+			if (world().connect_drain(x.cell, v.cell) != Refusal::None) {
+				why = "\"" + x.id + "\" cannot stand there";
+				return false;
+			}
+			const Item was = x;
+			x.on = to;
+			x.place = Place::On;
+			x.col = x.row = -1;
+			x.drains_to = to;
+			v.holds = thing;
+			leave_balances(thing, was);
+			if (g->kind == "pipette" || g->kind == "filter_funnel" || g->kind == "filter_crucible") { // (no stopcock: it runs as it stands; Stage 85: a crucible on its suction flask)
+				x.cap = 1.0;
+				record(x.id, "cap", 1.0, "player");
+			}
+			return true;
+		}
+		if (syringe_of(x) != nullptr) {
+			// (Stage 79) a syringe on a vessel's mouth, its nozzle through a bung in it: their gas one, neither open to the
+			// room by it
+			if (x.screwed || x.tube >= 0 || x.mouth.index < 0) {
+				why = "\"" + x.id + "\"'s nozzle is capped or tubed";
+				return false;
+			}
+			if (x.place == Place::Trash || !on_bench(v, why)) {
+				if (why.empty()) {
+					why = "\"" + x.id + "\" is in the trash";
+				}
+				return false;
+			}
+			if (v.holds >= 0 || v.mouth.index < 0) {
+				why = "the mouth of \"" + v.id + "\" is taken";
+				return false;
+			}
+			if (!boundary(why)) {
+				return false;
+			}
+			EdgeId joint;
+			world().connect(x.cell, v.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &joint);
+			world().set_conduit(joint, nozzle_alone(*syringe_of(x)), 1); // (Stage 79, 89: its nozzle, at its foot, in the vessel's neck)
+			if (world().disconnect(v.mouth) != Refusal::None) {
+				world().disconnect(joint);
+				why = "\"" + v.id + "\" is not at the room's pressure yet";
+				return false;
+			}
+			if (world().disconnect(x.mouth) != Refusal::None) {
+				world().connect(v.cell, air, PHASES_GAS, &v.mouth); // (as it was)
+				world().disconnect(joint);
+				why = "\"" + x.id + "\" is not at the room's pressure yet";
+				return false;
+			}
+			const Item was = x;
+			x.on = to;
+			x.joint = joint;
+			x.place = Place::On;
+			x.col = x.row = -1;
+			x.mouth = EdgeId{};
+			v.holds = thing;
+			v.mouth = EdgeId{};
+			leave_balances(thing, was);
+			return true;
+		}
+		// adjacency (Stage 27): its fitting seals a neck, not a wide mouth
+		if (const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml); g != nullptr && 2.0 * g->mouth() > glass::seals()) {
+			why = "\"" + x.id + "\" does not seal \"" + v.id + "\"'s " + text_of("%.0f mm mouth", 20.0 * g->mouth()) + text_of(": it fits a neck up to %.0f mm", 10.0 * glass::seals());
+			return false;
+		}
+		if (x.place == Place::Trash || !on_bench(v, why)) {
+			if (why.empty()) {
+				why = "\"" + x.id + "\" is in the trash";
+			}
+			return false;
+		}
+		if (v.holds >= 0 || v.mouth.index < 0) {
+			why = "the mouth of \"" + v.id + "\" is taken";
+			return false;
+		}
+		if (!boundary(why)) {
+			return false;
+		}
+		if (x.kind == Kind::Stopper) { // a stopper seals the mouth (Stage 28): no way out for its gas
+			for (const Item &u : items) {
+				if (u.pours_into == to) {
+					why = "\"" + u.id + "\" is pouring into \"" + v.id + "\"";
+					return false;
+				}
+			}
+			if (v.pours_into >= 0 && !end_pour(static_cast<size_t>(to), why)) {
+				return false;
+			}
+			const bool bored = x.bore_mm > 0.0; // (Stage 108) a stopper with a hole through it: the mouth stays open
+			if (!bored && world().disconnect(v.mouth) != Refusal::None) {
+				why = "\"" + v.id + "\" is not at the room's pressure yet: it cannot be sealed as it is";
+				return false;
+			}
+			x.on = to;
+			x.place = Place::On;
+			x.col = x.row = -1;
+			v.holds = thing;
+			if (!bored) {
+				v.mouth = EdgeId{};
+			}
+			return true;
+		}
+		EdgeId joint;
+		world().connect(x.cell, v.cell, PHASES_GAS, &joint);
+		if (world().disconnect(v.mouth) != Refusal::None) {
+			world().disconnect(joint);
+			why = "that would seal \"" + v.id + "\": \"" + x.id + "\" has no way out for its gas";
+			return false;
+		}
+		x.on = to;
+		x.joint = joint;
+		x.place = Place::On;
+		x.col = x.row = -1;
+		v.holds = thing;
+		v.mouth = EdgeId{};
+		return true;
+	}
+	if (what == "detach") {
+		int thing = -1;
+		if (c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0
+				&& items[static_cast<size_t>(find(c.at("item").get<std::string>()))].kind == Kind::Stopper) {
+			thing = find(c.at("item").get<std::string>()); // a stopper pulled out
+		} else if (!item(c, "item", Kind::Vessel, thing, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		if (x.on < 0) {
+			why = "\"" + x.id + "\" is not on anything";
+			return false;
+		}
+		Item &v = items[static_cast<size_t>(x.on)];
+		if (!boundary(why)) {
+			return false;
+		}
+		if (outlet_of(x) != nullptr && x.drains_to >= 0) {
+			// (Stage 52) a burette or a pipette lifted off: its drain off, its liquid stays in it (a pipette's tip held shut)
+			if (!take_off_drain(static_cast<size_t>(thing), why)) {
+				return false;
+			}
+			v.holds = -1;
+			x.on = -1;
+			to_storage(x);
+			x.col = x.row = -1;
+			set_beside(thing, v);
+			return true;
+		}
+		if (x.kind == Kind::Stopper && x.bore_mm > 0.0 && v.mouth.index >= 0) { // (Stage 108) a bored stopper left the mouth open
+			v.holds = -1;
+			x.on = -1;
+			to_storage(x);
+			x.col = x.row = -1;
+			set_beside(thing, v);
+			return true;
+		}
+		EdgeId mouth;
+		world().connect(v.cell, air, PHASES_GAS, &mouth);
+		if (x.kind != Kind::Stopper && world().disconnect(x.joint) != Refusal::None) {
+			world().disconnect(mouth);
+			why = "that would seal \"" + x.id + "\"";
+			return false;
+		}
+		v.mouth = mouth;
+		v.holds = -1;
+		x.on = -1;
+		x.joint = EdgeId{};
+		if (syringe_of(x) != nullptr) { // (Stage 79) its nozzle open to the room again
+			open_mouth(x);
+		}
+		// it is set down beside the vessel if there is room, else in the cabinet
+		to_storage(x);
+		x.col = x.row = -1;
+		set_beside(thing, v);
+		return true;
+	}
+	if (what == "note") {
+		// (Stage 55) a number the student writes in the notebook, under a label: no instrument's, no quantity's
+		const std::string label = c.value("label", "");
+		const double value = number(c, "value", std::numeric_limits<double>::quiet_NaN());
+		if (label.empty() || label.size() > 24 || !std::isfinite(value)) {
+			why = "a note is {\"label\" (at most 24 characters), \"value\" (a number), \"unit\"?}";
+			return false;
+		}
+		notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label, Quantity{}, value, c.value("unit", ""), false });
+		if (notebook.size() > NOTEBOOK_MOST) {
+			notebook.erase(notebook.begin());
+		}
+		return true;
+	}
+	if (what == "record" || what == "log" || what == "unlog" || what == "erase") {
+		// the notebook (GAME_SPEC §13, Stage 54): it acts on nothing in the world
+		if (what == "erase") {
+			if (c.contains("entry")) {
+				const int64_t at = c.at("entry").is_number_integer() ? c.at("entry").get<int64_t>() : -1;
+				if (at < 0 || at >= static_cast<int64_t>(notebook.size())) {
+					why = "the notebook has no such entry";
+					return false;
+				}
+				notebook.erase(notebook.begin() + at);
+			} else {
+				notebook.clear();
+			}
+			return true;
+		}
+		Quantity q;
+		if (!quantity_of_command(c, q, why)) {
+			return false;
+		}
+		const std::string named = c.value("label", "");
+		if (what == "record") {
+			return record_note(q, named, why);
+		}
+		const auto same = [&](const NoteLogger &l) { return l.quantity.item == q.item && l.quantity.what == q.what && l.quantity.measure == q.measure; };
+		if (what == "unlog") {
+			const auto at = std::find_if(loggers.begin(), loggers.end(), same);
+			if (at == loggers.end()) {
+				why = "nothing logs " + label_of(q);
+				return false;
+			}
+			loggers.erase(at);
+			return true;
+		}
+		const double every = number(c, "every", -1.0);
+		if (!(every >= 1.0 && every <= 3600.0)) {
+			why = "a logger records \"every\" 1 to 3600 seconds";
+			return false;
+		}
+		bool instrument = false;
+		if (!note_reading(q, instrument)) {
+			why = instruments ? "no instrument reads " + label_of(q) : "there is no " + label_of(q) + " to read";
+			return false;
+		}
+		loggers.erase(std::remove_if(loggers.begin(), loggers.end(), same), loggers.end());
+		// (on the whole multiples of its interval: two loggers of one interval write at the same moments, a row a moment)
+		const int64_t n = std::max<int64_t>(1, ticks_of(every)), now = world().ticks();
+		loggers.push_back(NoteLogger{ named.empty() ? label_of(q) : named, q, every, (now + n - 1) / n * n });
+		return true;
+	}
+	if (what == "fill") {
+		// to the mark (Stage 52): a pipette draws, a volumetric flask is made up, from a vessel's liquid with what is
+		// dissolved in it, until its own stands at its mark (its true volume there, within its class's tolerance)
+		int thing = -1, from = -1;
+		if (!item(c, "item", Kind::Vessel, thing, why) || !item(c, "from", Kind::Vessel, from, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		const glass::Vessel *g = x.glassware.empty() ? nullptr : glass::find(x.glassware, x.nominal_ml);
+		if (g == nullptr || !g->mark) {
+			why = "\"" + x.id + "\" has no mark to fill to: a pipette or a volumetric flask has";
+			return false;
+		}
+		if (thing == from) {
+			why = "a vessel is not filled from itself";
+			return false;
+		}
+		if (!on_bench(x, why) || !on_bench(items[static_cast<size_t>(from)], why)) {
+			return false;
+		}
+		if (x.place != Place::Bench) {
+			why = "\"" + x.id + "\" stands on something: take it off first";
+			return false;
+		}
+		if (sealed(x) || sealed(items[static_cast<size_t>(from)])) {
+			why = "\"" + items[static_cast<size_t>(sealed(x) ? thing : from)].id + "\" is sealed: open it first";
+			return false;
+		}
+		const Fill held = fill(x);
+		const double want = (mark_ml(x) - (held.defined ? held.condensed * 1e6 : 0.0)) * 1e-6; // m^3
+		if (!(want > 1e-6 * mark_ml(x) * 1e-6)) { // (within a millionth: its liquid at its own temperature, Stage 67)
+			why = "\"" + x.id + "\" stands at its mark already, or over it";
+			return false;
+		}
+		const CellState &source = world().snapshot_cell(items[static_cast<size_t>(from)].cell);
+		double solution = 0.0; // m^3: its liquid and what is dissolved in it
+		for (size_t s = 0; s < source.amount.size(); ++s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+				solution += static_cast<double>(source.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table(), def, volume_kelvin(items[static_cast<size_t>(from)].cell));
+			}
+		}
+		if (want > solution * (1.0 - 1e-12)) {
+			why = "\"" + items[static_cast<size_t>(from)].id + "\" does not hold enough liquid to fill \"" + x.id + "\" to its mark";
+			return false;
+		}
+		const double fraction = want / solution;
+		std::vector<SpeciesAmount> amounts;
+		for (size_t s = 0; s < source.amount.size(); ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			const SpeciesDef &def = table().species(id);
+			if (source.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+				const auto moves = static_cast<int64_t>(std::llround(static_cast<double>(source.amount[s]) * fraction));
+				if (moves > 0) {
+					amounts.push_back(SpeciesAmount{ id, Amount{ std::min(moves, source.amount[s]) } });
+				}
+			}
+		}
+		touched.resize(items.size(), 0);
+		touched[static_cast<size_t>(thing)] = touched[static_cast<size_t>(from)] = 1; // what a hand moves is not noticed as appearing
+		return move(items[static_cast<size_t>(from)], x, amounts, why);
+	}
+	if (what == "under") {
+		int thing = -1, of = -1;
+		if (!item(c, "item", Kind::Vessel, thing, why) || !item(c, "of", Kind::Vessel, of, why)) {
+			return false;
+		}
+		Item &upper = items[static_cast<size_t>(of)];
+		if (!on_bench(items[static_cast<size_t>(thing)], why) || !on_bench(upper, why)) {
+			return false;
+		}
+		if (thing == of || upper.drains_to >= 0) {
+			why = "\"" + upper.id + "\" already has something under its outlet, or it is the same vessel";
+			return false;
+		}
+		if (world().connect_drain(upper.cell, items[static_cast<size_t>(thing)].cell) != Refusal::None) {
+			why = "it cannot stand there";
+			return false;
+		}
+		upper.drains_to = thing;
+		return true;
+	}
+	if (what == "undrain") {
+		// what an outlet runs into is taken away from it (Stage 34): the line comes off, the vessels stay
+		int of = -1;
+		if (!item(c, "of", Kind::Vessel, of, why)) {
+			return false;
+		}
+		if (items[static_cast<size_t>(of)].drains_to < 0) {
+			why = "\"" + items[static_cast<size_t>(of)].id + "\" has nothing under its outlet";
+			return false;
+		}
+		return take_off_drain(static_cast<size_t>(of), why);
+	}
+	if (what == "goal" || what == "ungoal") {
+		int slot = 0;
+		if (!slot_of(c, slot, why)) {
+			return false;
+		}
+		const int there = goal_in(slot);
+		if (there >= 0 && goals[static_cast<size_t>(there)].game) {
+			why = text_of("slot %.0f holds the game's goal \"", slot) + goals[static_cast<size_t>(there)].name + "\": it cannot be changed";
+			return false;
+		}
+		if (what == "ungoal") {
+			if (there < 0) {
+				why = text_of("slot %.0f has no goal", slot);
+				return false;
+			}
+			goals.erase(goals.begin() + there);
+			return true;
+		}
+		Goal g;
+		g.slot = slot;
+		g.name = c.value("name", std::string());
+		if (g.name.empty() || g.name.size() > MAX_SAYS) {
+			why = text_of("a goal has a \"name\", at most %.0f characters", static_cast<double>(MAX_SAYS));
+			return false;
+		}
+		if (!terms_from(c.value("terms", json()), g.terms, why)) {
+			return false;
+		}
+		if (there >= 0) {
+			g.id = goals[static_cast<size_t>(there)].id;
+			g.met = goals[static_cast<size_t>(there)].met;
+			goals[static_cast<size_t>(there)] = g;
+		} else {
+			do {
+				g.id = "goal" + std::to_string(++goals_made);
+			} while (find_goal(g.id) >= 0 || taken(g.id));
+			goals.push_back(g);
+		}
+		detect_goals(false);
+		return true;
+	}
+	if (what == "submit") {
+		int thing = -1;
+		if (!item(c, "item", Kind::Vessel, thing, why)) {
+			return false;
+		}
+		int slot = 0;
+		if (c.contains("slot")) {
+			if (!slot_of(c, slot, why)) {
+				return false;
+			}
+			if (held_in(slot) >= 0) {
+				why = text_of("slot %.0f holds \"", slot) + items[static_cast<size_t>(held_in(slot))].id + "\"";
+				return false;
+			}
+		} else { // the first free slot without a goal, else the first free one
+			for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
+				slot = held_in(k) < 0 && goal_in(k) < 0 ? k : 0;
+			}
+			for (int k = 1; k <= OUTBOX_SLOTS && slot == 0; ++k) {
+				slot = held_in(k) < 0 ? k : 0;
+			}
+			if (slot == 0) {
+				why = "the outbox is full: every slot holds something";
+				return false;
+			}
+		}
+		Item &x = items[static_cast<size_t>(thing)];
+		if (x.on >= 0 || x.holds >= 0) {
+			why = "\"" + x.id + "\" is still joined to something";
+			return false;
+		}
+		if (x.place == Place::Cabinet) {
+			why = "\"" + x.id + "\" is in the cabinet";
+			return false;
+		}
+		if (!take_off_drains(thing, why)) { // away from the outlet it stood under
+			return false;
+		}
+		// lifted off its burner, which stays where the vessel stood (a balance too, Stage 50, which has no edge)
+		for (Item &other : items) {
+			if (other.under == thing && stands_under(other.kind)) {
+				other.under = -1;
+			} else if (other.under == thing) {
+				if (!boundary(why)) {
+					return false;
+				}
+				world().disconnect(other.heats);
+				other.under = -1;
+				other.heats = EdgeId{};
+			}
+		}
+		const Item was = x;
+		x.submitted = true;
+		x.place = Place::Outbox;
+		x.slot = slot;
+		x.col = x.row = -1;
+		for (size_t i = 0; i < items.size(); ++i) {
+			if ((items[i].kind == Kind::Burner || stands_under(items[i].kind)) && items[i].place == Place::Under && items[i].under < 0) {
+				to_storage(items[i]);
+				set_beside(static_cast<int>(i), was); // where the vessel stood, or beside it
+			}
+		}
+		detect_goals(false);
+		return true;
+	}
+	why = "there is no command \"" + what + "\"";
+	return false;
+}
+
+bool Lab::command(std::string_view command_json, std::string &why) {
+	impl_->stamp = next_stamp();
+	if (impl_->broken) {
+		why = "an invariant failed earlier: the lab takes no more commands";
+		return false;
+	}
+	json c;
+	try {
+		c = json::parse(command_json, nullptr, true, true);
+	} catch (const std::exception &e) {
+		why = std::string("the command is not JSON: ") + e.what();
+		return false;
+	}
+	// (Stage 61) a command that names a supply none of whose copies is out takes one out as it runs: refused, it
+	// leaves the lab as it was, that copy too (the lab as saved before it)
+	bool takes = false;
+	if (c.is_object()) {
+		for (const auto &[key, value] : c.items()) {
+			takes = takes || (key != "do" && value.is_string() && impl_->find_supply(value.get<std::string>()) >= 0 && impl_->find(value.get<std::string>()) < 0);
+		}
+	}
+	const std::string before = takes ? save() : std::string();
+	bool ran = false;
+	try {
+		ran = impl_->run(c, why);
+		if (ran && !impl_->tubings.empty()) { // (Stage 97) ends follow the bench
+			std::string no;
+			impl_->follow_tubings(no);
+		}
+		impl_->release_probes();
+	} catch (const std::exception &e) {
+		why = std::string("the command is malformed: ") + e.what();
+		ran = false;
+	}
+	if (!ran && takes) {
+		std::string no;
+		if (std::unique_ptr<Lab> was = Lab::load(before, no)) {
+			const bool checking = impl_->check;
+			impl_ = std::move(was->impl_);
+			impl_->check = checking;
+		}
+	}
+	return ran;
+}
+
+} // namespace lab

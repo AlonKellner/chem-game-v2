@@ -81,6 +81,14 @@ if(CHEM_SANITIZE)
     add_link_options(-fsanitize=${CHEM_SANITIZE})
 endif()
 
+# (Stage 118) The coverage tree (native/build-cov; tools/impact.py, make impact-map): every entry's reach, the sources
+# it ran and the data it read, so the result cache keys an entry by what it reached (docs/WORKFLOW.md)
+option(CHEM_COVERAGE "Build with clang's source-based coverage, each test entry run by tools/cov_launcher.sh" OFF)
+if(CHEM_COVERAGE)
+    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+    add_link_options(-fprofile-instr-generate)
+endif()
+
 include(cmake/fp.cmake)
 
 # -------------------------------------------------------------------- chem_core
@@ -336,6 +344,11 @@ if(CHEM_BUILD_TESTS)
                         endif()
                         add_test(NAME ${name} COMMAND ${target} --source-file=*${stem}.cpp --first=${case} --last=${case})
                         set_tests_properties(${name} PROPERTIES ENVIRONMENT "${environment}" PROCESSORS ${threads} FAIL_REGULAR_EXPRESSION "test cases: +0 [|]")
+                        # (Stage 118) who the case is, apart from its place in the file (an entry's name is its place: a
+                        # case added above moves it): its file and title, for the measured costs kept by entry
+                        string(MD5 case_id "${stem}:${line}:${part}")
+                        string(SUBSTRING "${case_id}" 0 16 case_id)
+                        set_tests_properties(${name} PROPERTIES LABELS "case:${case_id}")
                         if(fixture_setup)
                             set_tests_properties(${name} PROPERTIES FIXTURES_SETUP ${fixture_setup})
                         endif()
@@ -423,6 +436,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_study_conductivity COMMAND chem_tool study conductivity)
     add_test(NAME chem_tool_study_precipitates COMMAND chem_tool study precipitates)
     add_test(NAME chem_tool_study_flow COMMAND chem_tool study flow)
+    add_test(NAME chem_tool_study_tubes COMMAND chem_tool study tubes)
     add_test(NAME chem_tool_study_spectrum COMMAND chem_tool study spectrum)
     add_test(NAME chem_tool_study_tilt COMMAND chem_tool study tilt)
     add_test(NAME chem_tool_study_vortex COMMAND chem_tool study vortex)
@@ -459,9 +473,43 @@ if(CHEM_BUILD_TESTS)
     # the result cache's key of the repo's data is its content's: the same edited, staged and committed
     add_test(NAME gate_cache_fingerprint COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_gate_cache.py)
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)
+    # (Stage 119) what a script entry reads, for the result cache (tools/gate_cache.py: a `reads:PATH` label each, repo
+    # paths; a binary of the tree in its command is keyed by its content): unchanged, it is not run again. An entry
+    # with none runs at every gate. Every file it reads must be named, or a stale pass is kept.
+    set_property(TEST pictures_store APPEND PROPERTY LABELS "reads:tools/test_pictures.py" "reads:tools/pictures.py" "reads:data")
+    foreach(t data_sources data_sources_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_sources.py" "reads:data" "reads:docs/DATA_SOURCES.md"
+            "reads:native/tests" "reads:engines/godot/tests")
+    endforeach()
+    # (Stage 118) merging main without hand work: the drivers in a scratch repository, and CHANGELOG.md as git's
+    # union leaves it (docs/WORKFLOW.md, "Merging main")
+    add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
+    add_test(NAME changelog_form COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py)
+    add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
+    # main's full verification, when merges have stopped for ten minutes (the user's rule)
+    add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
+    # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
+    add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
+    # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)
+    add_test(NAME impact_keys COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_impact.py)
     # the API file godot-cpp generates its bindings from describes the installed binary
     add_test(NAME godot_api_matches_binary
         COMMAND Python3::Interpreter -I ${CMAKE_SOURCE_DIR}/tools/check_api.py
                 ${CMAKE_SOURCE_DIR}/godot-api/extension_api.json
                 ${CMAKE_SOURCE_DIR}/extern/godot-cpp/gdextension/extension_api-4-7.json)
+    # (Stage 118) in the coverage tree, each entry by its launcher (its own profile and its own log of what it opened)
+    if(CHEM_COVERAGE)
+        enable_language(C)
+        add_library(trace_reads SHARED tests/support/trace_reads.c)
+        set_target_properties(trace_reads PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+        target_compile_options(trace_reads PRIVATE -fno-profile-instr-generate -fno-coverage-mapping)
+        # (the launcher is the executables' own, TEST_LAUNCHER, and an entry's name is in its environment)
+        foreach(exe IN ITEMS chem_tests lab_tests chem_tool)
+            set_property(TARGET ${exe} PROPERTY TEST_LAUNCHER ${CHEM_REPO_ROOT}/tools/cov_launcher.sh)
+        endforeach()
+        get_property(chem_every_test DIRECTORY PROPERTY TESTS)
+        foreach(t IN LISTS chem_every_test)
+            set_property(TEST ${t} APPEND PROPERTY ENVIRONMENT CHEM_CTEST_NAME=${t})
+        endforeach()
+    endif()
 endif()

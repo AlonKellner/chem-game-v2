@@ -422,6 +422,10 @@ double Vessel::head_inverted(double cm3) const {
 	return 0.5 * (lo + hi);
 }
 
+double square_cm() {
+	return table().at("square_mm").get<double>() / 10.0;
+}
+
 double tubing_bore() {
 	return table().at("tubing").at("bore_mm").get<double>() / 10.0;
 }
@@ -432,6 +436,14 @@ double tubing_length() {
 
 double seals() {
 	return table().at("seals_mm").get<double>() / 10.0;
+}
+
+const GlassTubing &glass_tubing() {
+	static const GlassTubing made = [] {
+		const auto &row = table().at("glass_tubing");
+		return GlassTubing{ row.at("bore_mm").get<double>() / 10.0, row.at("wall_mm").get<double>() / 10.0, row.at("bend_mm").get<double>() / 10.0, row.at("bridge_mm").get<double>() / 10.0 };
+	}();
+	return made;
 }
 
 double burst_default() {

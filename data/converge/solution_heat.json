@@ -1,0 +1,43 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: each salt into its water, stirred",
+	"bench": "../benches/solution_heat.json",
+	"script": [
+		{
+			"do": "tip",
+			"species": "copper_sulfate",
+			"from": "anhydrous",
+			"to": "warm",
+			"all": true
+		},
+		{
+			"do": "tip",
+			"species": "copper_sulfate_pentahydrate",
+			"from": "hydrate",
+			"to": "cool",
+			"all": true
+		},
+		{
+			"do": "stir",
+			"vessel": "warm",
+			"on": true
+		},
+		{
+			"do": "stir",
+			"vessel": "cool",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 30
+		},
+		{
+			"do": "wait",
+			"seconds": 120
+		},
+		{
+			"do": "wait",
+			"seconds": 600
+		}
+	]
+}

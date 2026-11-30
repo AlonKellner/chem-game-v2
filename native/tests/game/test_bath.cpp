@@ -4,6 +4,7 @@
 // tube is in it; taken out, the beaker is its own shape again; saved and loaded, it goes on as it was.
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -210,6 +211,16 @@ TEST_CASE("bath: on the screen, a tube carried over a beaker stands in it by the
 	REQUIRE(ui->locate("item:tube", nx, ny));
 	CHECK(nx < bx);
 	CHECK(nx > bx - 60.0f);
+	// (Stage 83) and in the optical pass, it stands in the beaker: on its layer, traced inside it
+	ui->frame(1.0 / 60.0);
+	const lab::OpticsScene &scene = ui->optics();
+	const int t = lab::optics_body(scene, "tube"), b = lab::optics_body(scene, "beaker");
+	REQUIRE(t >= 0);
+	REQUIRE(b >= 0);
+	using namespace lab::optics_layout;
+	CHECK(scene.shapes_exact[static_cast<size_t>(t * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0 + b + 1024.0); // (Stage 114: of the beaker's complex, standing one deep)
+	CHECK(scene.table[static_cast<size_t>(HEADER_VECS + t * BODY_VECS + REFRACT) * 4 + 1] == scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1]);
+	CHECK(t == b + 1); // (a group's bodies together)
 }
 
 TEST_CASE("ui: the screen opens a lab's save (the debug panel's export) as it was saved (Stage 71)") {

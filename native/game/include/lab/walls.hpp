@@ -84,4 +84,12 @@ double radiation(double emittance, double wall_k, double room_k);
 inline constexpr double BROKEN = 1.40;
 double bed_conductivity(double fluid, double solid, double porosity, double shape = BROKEN);
 
+// (Stage 112) A porous divider between a split vessel's sides (data/walls.json: a slab of sintered glass beads, its
+// porosity and formation factor Bolève et al. 2007's for glass-bead packs, its thickness the apparatus's)
+struct Divider {
+	double thickness_m = 0.0, porosity = 0.0, formation = 1.0;
+};
+const Divider &divider();
+inline constexpr double SPHERES = 1.25; // (Zehner and Schlünder's shape constant for spheres, as Kandula gives it)
+
 } // namespace lab::walls

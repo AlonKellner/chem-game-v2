@@ -268,3 +268,33 @@ TEST_CASE("thermal: the frame's grouping of steps changes nothing (Stage 2)") {
 	};
 	CHECK(run() == run());
 }
+
+TEST_CASE("thermal: the clock adds each step's length in ticks; the step lengthened, a flask still cools by Newton's law, its conduction's factor taken for the new length (Stage 115)") {
+	World::Builder b(builtin_species());
+	const CellId flask = b.add_cell("flask");
+	const CellId room = b.add_reservoir("room", 293.15);
+	b.add_edge(flask, room, PHASES_NONE, 2.0);
+	b.set_amount(flask, builtin::water, mol(100.0 / 18.015)).set_amount(flask, builtin::glass, mol(100.0 / 60.083)).set_temperature(flask, 353.15);
+	Simulation sim(build(b));
+	sim.set_checking(true);
+	CHECK(sim.world().ticks() == 0);
+	CHECK(sim.step_ticks() == STEP_TICKS);
+	const double capacity = thermal_state(builtin_species(), sim.world().snapshot_cell(flask)).heat_capacity;
+	const double start = temperature(sim.world(), flask);
+	for (int step = 0; step < 600; ++step) { // ten seconds at 1/60 s
+		sim.step();
+	}
+	CHECK(sim.world().ticks() == 600 * STEP_TICKS);
+	sim.set_step_seconds(1.0); // then steps of a second (the factor of 1/60 s kept, it would cool 60 times slower)
+	CHECK(sim.step_ticks() == 60'000'000);
+	for (int step = 0; step < 590; ++step) {
+		sim.step();
+	}
+	CHECK(sim.world().ticks() == 600 * STEP_TICKS + 590 * int64_t{ 60'000'000 });
+	const double analytic = 293.15 + (start - 293.15) * std::exp(-2.0 * 600.0 / capacity);
+	CHECK(std::abs(temperature(sim.world(), flask) - analytic) < 1e-8);
+	sim.set_step_ticks(1); // a tick: the clock's least
+	sim.step();
+	CHECK(sim.world().ticks() == 600 * STEP_TICKS + 590 * int64_t{ 60'000'000 } + 1);
+	CHECK(sim.step_seconds() == 1.0 / 6.0e7);
+}

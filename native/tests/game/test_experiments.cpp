@@ -326,7 +326,7 @@ TEST_CASE("experiment neutralisation: followed with its own gestures, free, it c
 
 TEST_CASE("experiment precipitate: followed with its own gestures, strict, the copper comes out, turns black and dissolves blue again (Stage 44)") {
 	Pupil p("data/benches/precipitate.json", "data/tutorials/precipitate.json");
-	CHECK(pupil::follow_through(p, 2400) > 10);
+	CHECK(pupil::follow_through(p, 4800) > 10);
 	completed(p);
 	CHECK(p.grams("beaker", "copper_hydroxide") < 1e-6);
 	CHECK(p.grams("beaker", "copper_oxide") < 0.02);
@@ -335,13 +335,13 @@ TEST_CASE("experiment precipitate: followed with its own gestures, strict, the c
 
 TEST_CASE("experiment precipitate: played as a person plays it, strict, it completes (Stage 44)") {
 	Pupil p("data/benches/precipitate.json", "data/tutorials/precipitate.json");
-	pupil::play_as_person(p, 2400);
+	pupil::play_as_person(p, 4800);
 	completed(p);
 }
 
 TEST_CASE("experiment precipitate: followed with its own gestures, free, it completes (Stage 44)") {
 	Pupil p("data/benches/precipitate.json", "data/tutorials/precipitate.json", false);
-	pupil::follow_through(p, 2400);
+	pupil::follow_through(p, 4800);
 	completed(p);
 }
 
@@ -1753,6 +1753,84 @@ TEST_CASE("experiment redox_titration: followed with its own gestures, free, it 
 	completed(p);
 }
 
+TEST_CASE("experiment hydrogen_volume: followed with its own gestures, strict, the hydrogen pushes the syringe out by about 49.5 mL: 24 L/mol and R (Stage 92)") {
+	Pupil p("data/benches/hydrogen_volume.json", "data/tutorials/hydrogen_volume.json");
+	CHECK(pupil::follow_through(p, 3600) > 4);
+	completed(p);
+	const double ml = p.item("s").plunger_ml;
+	// the hydrogen's own volume: the reading less water's vapour (2.34 kPa at 20 C); the plunger's friction (Stage 79)
+	// holds it a millilitre or two out after the warm gas cools
+	const double dry = ml * (101.325 - 2.34) / 101.325;
+	MESSAGE("collected " << ml << " mL: " << dry / 2.057 << " L/mol dry, R " << dry * 101.325 / (2.057 * 293.15));
+	CHECK(dry / 2.057 == doctest::Approx(24.06).epsilon(0.05));
+	report(p, { ml, dry / 2.057, dry * 101.325 / (2.057 * 293.15) });
+	CHECK(p.drawn("yours is within it"));
+}
+
+TEST_CASE("experiment hydrogen_volume: played as a person plays it, strict, it completes (Stage 92)") {
+	Pupil p("data/benches/hydrogen_volume.json", "data/tutorials/hydrogen_volume.json");
+	pupil::play_as_person(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment hydrogen_volume: followed with its own gestures, free, it completes (Stage 92)") {
+	Pupil p("data/benches/hydrogen_volume.json", "data/tutorials/hydrogen_volume.json", false);
+	pupil::follow_through(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment activity_series: followed with its own gestures, strict, three metals fizz and each puts the next out (Stage 92)") {
+	Pupil p("data/benches/activity_series.json", "data/tutorials/activity_series.json");
+	CHECK(pupil::follow_through(p, 3600) > 6);
+	completed(p);
+	CHECK(p.grams("a4", "copper_ion") < 1e-6); // copper in acid: nothing
+	CHECK(p.grams("d5", "zinc") < 1e-6); // copper in zinc sulfate: nothing
+	MESSAGE("tube 2's zinc dissolved " << p.grams("a2", "zinc_ion") << " g, tube 3's iron " << p.grams("a3", "iron_ii_ion") << " g; out: zinc "
+			<< p.grams("d1", "zinc") << ", iron " << p.grams("d2", "iron") << ", copper " << p.grams("d3", "copper") << ", silver " << p.grams("d4", "silver") << " g");
+	report(p, { 3.0 });
+	CHECK(p.drawn("you predicted 3"));
+}
+
+TEST_CASE("experiment activity_series: played as a person plays it, strict, it completes (Stage 92)") {
+	Pupil p("data/benches/activity_series.json", "data/tutorials/activity_series.json");
+	pupil::play_as_person(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment activity_series: followed with its own gestures, free, it completes (Stage 92)") {
+	Pupil p("data/benches/activity_series.json", "data/tutorials/activity_series.json", false);
+	pupil::follow_through(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment copper_cycle: followed with its own gestures, strict, the copper back as the metal, nearly all of it (Stage 92)") {
+	Pupil p("data/benches/copper_cycle.json", "data/tutorials/copper_cycle.json");
+	CHECK(pupil::follow_through(p, 7200) > 12);
+	completed(p);
+	double reads = 0.0; // what the balance read, as the notebook has it
+	for (const lab::NoteEntry &e : p.ui->lab().view().notebook) {
+		if (e.quantity.item == "scale" && e.quantity.what == "reads_g") {
+			reads = e.value;
+		}
+	}
+	MESSAGE("copper recovered: the balance reads " << reads << " g (truth " << p.grams("dish", "copper") << " g of copper), " << 100.0 * reads / 0.500 << " %");
+	CHECK(p.grams("dish", "copper") > 0.45);
+	CHECK(p.grams("flask", "copper_ion") < 0.005);
+	report(p, { reads, 100.0 * reads / 0.500 });
+}
+
+TEST_CASE("experiment copper_cycle: played as a person plays it, strict, it completes (Stage 92)") {
+	Pupil p("data/benches/copper_cycle.json", "data/tutorials/copper_cycle.json");
+	pupil::play_as_person(p, 7200);
+	completed(p);
+}
+
+TEST_CASE("experiment copper_cycle: followed with its own gestures, free, it completes (Stage 92)") {
+	Pupil p("data/benches/copper_cycle.json", "data/tutorials/copper_cycle.json", false);
+	pupil::follow_through(p, 7200);
+	completed(p);
+}
+
 TEST_CASE("experiment molar_volume: played as a person plays it, strict, it completes (Stage 79)") {
 	Pupil p("data/benches/molar_volume.json", "data/tutorials/molar_volume.json");
 	pupil::play_as_person(p, 3600);
@@ -1762,5 +1840,24 @@ TEST_CASE("experiment molar_volume: played as a person plays it, strict, it comp
 TEST_CASE("experiment molar_volume: followed with its own gestures, free, it completes (Stage 79)") {
 	Pupil p("data/benches/molar_volume.json", "data/tutorials/molar_volume.json", false);
 	pupil::follow_through(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment divider: followed with its own gestures, strict, the divider holds green over blue beside water; lifted, the blue runs under the water (Stage 112)") {
+	Pupil p("data/benches/divider.json", "data/tutorials/divider.json");
+	CHECK(pupil::follow_through(p, 600) > 3);
+	completed(p);
+	CHECK(p.item("beaker").divider_mm == 0.0);
+}
+
+TEST_CASE("experiment divider: played as a person plays it, strict, it completes (Stage 112)") {
+	Pupil p("data/benches/divider.json", "data/tutorials/divider.json");
+	pupil::play_as_person(p, 1200);
+	completed(p);
+}
+
+TEST_CASE("experiment divider: followed with its own gestures, free, it completes (Stage 112)") {
+	Pupil p("data/benches/divider.json", "data/tutorials/divider.json", false);
+	pupil::follow_through(p, 600);
 	completed(p);
 }

@@ -164,6 +164,7 @@ inline f32 fract(f32 a) {
 #define OPTICS_HOST_SHAPES(scene) (scene).shapes
 // the GPU's tolerances (native/hosts/godot/optics_compute.cpp: TRACE_HEAD)
 #define OPTICS_HOST_BETWEEN 0.5
+#define OPTICS_GROUPS 1 // (Stage 114: the reference reads every scene, groups and all)
 #define TRACE_NEAR 2.0e-5
 #define TRACE_NUDGE 1.0e-4
 #define TRACE_SLACK 2.0e-5
@@ -189,7 +190,7 @@ OpticsPassage optics_passage_single(const OpticsScene &scene, int body, const do
 	if (s < 0) {
 		return out;
 	}
-	const shader32::Traced t = shader32::trace_shape(s, shader32::vec3(from[0], from[1], from[2]), shader32::vec3(heading[0], heading[1], heading[2]), n_glass, n_core, head.z.v > 0.5f ? block : -1, 0.0f, 0.0f, k_core);
+	const shader32::Traced t = shader32::trace_passage(body, shader32::vec3(from[0], from[1], from[2]), shader32::vec3(heading[0], heading[1], heading[2]), n_glass, n_core, k_core);
 	out.at[0] = t.at.x.v;
 	out.at[1] = t.at.y.v;
 	out.at[2] = t.at.z.v;

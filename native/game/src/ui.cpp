@@ -13,10 +13,12 @@
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/conditions.hpp"
+#include "lab/bent_demo.hpp"
 #include "lab/prism_demo.hpp"
 #include "lab/renderer_key.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/thermal.hpp"
+#include "lab/tubing.hpp"
 #include "lab/view.hpp"
 
 #include "chem/optics.hpp"
@@ -60,7 +62,37 @@ constexpr Rect READOUT{ 1400, 64, 520, 1016 };
 constexpr Rect PANEL{ 600, 250, 440, 340 }; // the pour menu (Stage 27: and upside down, with a cap)
 constexpr Rect TUTOR{ 1400, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
 constexpr Rect ROOM{ 0, 64, 1390, 1016 }; // the lit wall behind the cabinet, the bench and the outbox
-constexpr float SPEEDS[] = { 1, 10, 60, 600 };
+// The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
+// slider): a place u on its track from 0 to 1 is 10^(12 u - 6) times real time, to two figures, or one of the stops
+// within a few pixels of it (each power of ten, 60x and 600x)
+constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
+constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
+constexpr Rect SPEED_TRACK{ 380, 14, 312, 36 };
+constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
+double speed_place(double speed) {
+	return (std::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
+}
+float speed_x(double speed) {
+	return SPEED_TRACK.x + SPEED_INSET + (SPEED_TRACK.w - 2 * SPEED_INSET) * static_cast<float>(speed_place(speed));
+}
+double speed_at(float x) {
+	const double w = SPEED_TRACK.w - 2 * SPEED_INSET;
+	const double u = std::clamp((static_cast<double>(x) - SPEED_TRACK.x - SPEED_INSET) / w, 0.0, 1.0);
+	for (const double stop : SPEED_STOPS) {
+		if (std::fabs(speed_place(stop) - u) * w <= 4.0) {
+			return stop;
+		}
+	}
+	const double s = std::pow(10.0, 12.0 * u - 6.0);
+	const double unit = std::pow(10.0, std::floor(std::log10(s)) - 1.0); // two figures
+	return std::clamp(std::round(s / unit) * unit, SPEED_LEAST, SPEED_MOST);
+}
+std::string speed_text(double speed) {
+	char buffer[32];
+	const double over = speed >= 1.0 ? speed : 1.0 / speed; // a slowing: 1/1000x
+	std::snprintf(buffer, sizeof buffer, over >= 1e4 ? "%s%.0fkx" : "%s%.0fx", speed >= 1.0 ? "" : "1/", over >= 1e4 ? over / 1e3 : over);
+	return buffer;
+}
 
 constexpr uint32_t BACKGROUND = 0x2a2a2aff, GRID = 0x444444ff, GLASS = 0xffffffcc, INK = 0xe6e6e6ff, DIM = 0x9a9a9aff, PANEL_FILL = 0x383838ff, BUTTON = 0x505050ff,
 				   BUTTON_ON = 0x3c7a4eff, WARN = 0xe0a040ff, GUIDE = 0xffc83cff, GOOD = 0x78c88cff, BAD = 0xf05a5aff,
@@ -127,6 +159,26 @@ std::string clock_text(double seconds) {
 	std::snprintf(buffer, sizeof buffer, "%02lld:%02lld:%02lld.%03lld", static_cast<long long>(ms / 3600000), static_cast<long long>(ms / 60000 % 60), static_cast<long long>(ms / 1000 % 60),
 			static_cast<long long>(ms % 1000));
 	return buffer;
+}
+
+// (Stage 115) the top bar's clock: "MM:SS.s" (as before) for the first hour, then hours, then days, then years; slowed, a
+// digit more for each tenfold slowing below a tenth, to a tick's
+std::string clock_shown(double seconds, double speed) {
+	seconds = std::max(0.0, seconds);
+	if (seconds < 3600.0) {
+		const int digits = speed < 0.1 ? std::clamp(static_cast<int>(std::ceil(-std::log10(speed))), 1, 8) : 1;
+		const double minutes = std::floor(seconds / 60.0);
+		char buffer[48];
+		std::snprintf(buffer, sizeof buffer, "%02.0f:%0*.*f", minutes, digits + 3, digits, seconds - 60.0 * minutes);
+		return buffer;
+	}
+	if (seconds < 86400.0) {
+		return text_of("%.0fh ", std::floor(seconds / 3600.0)) + text_of("%02.0f:", std::floor(std::fmod(seconds, 3600.0) / 60.0)) + text_of("%02.0f", std::floor(std::fmod(seconds, 60.0)));
+	}
+	if (seconds < 365.25 * 86400.0) {
+		return text_of("%.0fd ", std::floor(seconds / 86400.0)) + text_of("%02.0fh", std::floor(std::fmod(seconds, 86400.0) / 3600.0));
+	}
+	return text_of("%.4g years", seconds / (365.25 * 86400.0));
 }
 
 // "1:30", "00:01:30.000", "90", "90.5": seconds; false for anything else
@@ -245,7 +297,9 @@ struct Ui::Impl {
 	double speed = 1.0;
 	bool paused = false;
 	bool check_every_step = false;
-	double owed = 0.0; // steps not yet taken
+	double owed = 0.0; // steps not yet taken (of the step's length, `owed_ticks`)
+	int64_t owed_ticks = STEP_TICKS;
+	bool speed_drag = false; // (Stage 115) the speed's slider, held
 	// the frame's budget for the lab's steps (Stage 36): 0, none
 	double budget_ms = 0.0;
 	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
@@ -341,6 +395,9 @@ struct Ui::Impl {
 	bool down = false;
 	int drag = -1; // the item in hand
 	std::vector<ItemView> streams; // the pours' streams, this frame's (Stage 27): bodies of the pass, each a column of its liquid
+	// (Stage 97) the glass tubing's, this frame's: each one's glass with what lies in it, and its path for the optics
+	std::vector<ItemView> tubing_glass;
+	std::vector<OpticsTube> tubing_tubes;
 	float grab_x = 0, grab_y = 0; // where in it it was taken
 	int anchor_c = 0, anchor_r = 0; // the square of its footprint under the pointer
 	float press_x = 0, press_y = 0; // where the button went down
@@ -411,7 +468,7 @@ struct Ui::Impl {
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
 	};
-	std::unique_ptr<PrismDemo> shown_scene; // the scene shown in place of the lab, if one is
+	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	int shown_k = -1; // (the experiment shown)
 	bool menu = false;
@@ -563,15 +620,14 @@ struct Ui::Impl {
 		}
 		return NOTICES.has(x, y); // the panel takes what falls on it
 	}
-	std::string when(int64_t step) const {
-		const double seconds = static_cast<double>(step) / 60.0;
-		return text_of("%02.0f:", std::floor(seconds / 60.0)) + text_of("%04.1f", seconds - 60.0 * std::floor(seconds / 60.0));
+	std::string when(int64_t ticks) const { // (Stage 115: by the clock)
+		return clock_shown(seconds_of_ticks(ticks), speed);
 	}
 	void paint_notices() {
 		// the newest heard, beside the clock
 		for (auto n = view.notices.rbegin(); n != view.notices.rend(); ++n) {
 			if (hear[static_cast<size_t>(n->level)]) {
-				std::string line = when(n->step) + "  " + n->says;
+				std::string line = when(n->ticks) + "  " + n->says;
 				if (line.size() > 42) {
 					line = line.substr(0, 40) + ".."; // short of the lights' button (Stage 90)
 				}
@@ -595,7 +651,7 @@ struct Ui::Impl {
 			if (!hear[static_cast<size_t>(n->level)]) {
 				continue; // silenced, and kept
 			}
-			text(NOTICES.x + 20, y, when(n->step) + "  " + level_name(n->level), level_colour(n->level), 14);
+			text(NOTICES.x + 20, y, when(n->ticks) + "  " + level_name(n->level), level_colour(n->level), 14);
 			for (const std::string &l : wrapped(n->says, 54)) {
 				text(NOTICES.x + 150, y, l, level_colour(n->level), 14);
 				y += 20;
@@ -720,7 +776,7 @@ struct Ui::Impl {
 				if (e.label != plot_y) {
 					continue;
 				}
-				const std::optional<double> x = plot_x.empty() ? std::optional<double>(static_cast<double>(e.step) * STEP_SECONDS) : here ? here : last;
+				const std::optional<double> x = plot_x.empty() ? std::optional<double>(seconds_of_ticks(e.ticks)) : here ? here : last;
 				if (!x) {
 					continue;
 				}
@@ -1591,7 +1647,7 @@ struct Ui::Impl {
 		const size_t shown_rows = 10, first = view.notebook.size() > shown_rows ? view.notebook.size() - shown_rows : 0;
 		for (size_t i = first; i < view.notebook.size(); ++i) {
 			const NoteEntry &e = view.notebook[i];
-			text(NOTEBOOK.x + 20, y, when(e.step), DIM, 14);
+			text(NOTEBOOK.x + 20, y, when(e.ticks), DIM, 14);
 			text(NOTEBOOK.x + 110, y, e.label, INK, 14);
 			text(NOTEBOOK.x + 360, y, e.quantity.item.empty() ? text_of("%.6g", e.value) + (e.unit.empty() ? "" : " " + e.unit) + " (written)" : shown(e.quantity, e.value), INK, 14);
 			y += 21;
@@ -2335,7 +2391,11 @@ struct Ui::Impl {
 		const Experiment &e = catalogue[static_cast<size_t>(k)];
 		if (!e.scene.empty()) {
 			// a scene of the optics alone (Stage 47): shown in place of the lab, which waits where it was
-			shown_scene = std::make_unique<PrismDemo>();
+			if (e.scene == "tubes") { // (Stage 96: glass tubing by the pass alone)
+				shown_scene = std::make_unique<BentDemo>();
+			} else {
+				shown_scene = std::make_unique<PrismDemo>();
+			}
 			shown_k = k;
 			set_menu(false);
 			return true;
@@ -3237,6 +3297,17 @@ struct Ui::Impl {
 		return true;
 	}
 
+	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
+	bool divider_rect(int index, Rect &r) const {
+		const ItemView &v = view.items[static_cast<size_t>(index)];
+		Rect stir;
+		if (!stir_rect(index, stir) || v.glassware.empty() || v.syringe || v.sealed) {
+			return false;
+		}
+		r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
+		return true;
+	}
+
 	// a balance's tare (Stage 50), while it is selected on the bench or under a vessel
 	bool tare_rect(int index, Rect &r) const {
 		const ItemView &v = view.items[static_cast<size_t>(index)];
@@ -3268,7 +3339,14 @@ struct Ui::Impl {
 		return true;
 	}
 
-	Rect speed_rect(int i) const { return Rect{ 380 + static_cast<float>(i) * 80, 14, 72, 36 }; }
+	static Rect speed_rect() { return SPEED_TRACK; }
+	// (Stage 115; the user's choice) a hand at work on the bench (a pour by hand, a plunger's handle) at real time at
+	// most: what it does happens as fast as a hand does it
+	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0; }
+	double clock_speed() const { return hand_working() ? std::min(speed, 1.0) : speed; }
+	void set_speed(float x) {
+		speed = speed_at(x);
+	}
 	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
 	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
 	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
@@ -3858,6 +3936,182 @@ struct Ui::Impl {
 		}
 	}
 
+	// ---- glass tubing (GAME_SPEC §13, Glass tubing; Stage 97): laid by clicks, taken off by a click on it and one on
+	// its button. The bench's plane in centimetres (x from its left edge, z up from its lowest row's foot, where a
+	// vessel in that row stands) and the layout's pixels.
+	bool laying = false;
+	std::vector<tubing::Point> laying_points;
+	std::string tubing_chosen;
+	Rect tubing_menu{};
+	static Rect tubing_button() { return Rect{ DRAWER.x + 330, DRAWER.y + 180, 116, 30 }; }
+	float bench_px_x(double cm) const { return BENCH.x + static_cast<float>(cm) * GLASS_PX_PER_CM; }
+	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - STAND - static_cast<float>(cm) * GLASS_PX_PER_CM; }
+	double bench_cm_x(float at) const { return static_cast<double>(at - BENCH.x) / GLASS_PX_PER_CM; }
+	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - STAND - at) / GLASS_PX_PER_CM; }
+	// the vessel on the bench whose hollow holds a place (-1: none), and that vessel's brim's height
+	int vessel_holding(double x, double z, double *brim = nullptr) const {
+		for (int i = 0; i < static_cast<int>(view.items.size()) && i < supply_base; ++i) {
+			const ItemView &v = view.items[static_cast<size_t>(i)];
+			const glass::Vessel *g = v.kind == "vessel" && v.place == "bench" && !v.syringe && !v.inverted && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+			if (g == nullptr) {
+				continue;
+			}
+			const Rect r = rect(i);
+			const double y = z - bench_cm_z(r.y + r.h);
+			if (y >= g->floor && y <= g->height && std::fabs(x - bench_cm_x(r.cx())) <= g->radius_inside(y)) {
+				if (brim != nullptr) {
+					*brim = bench_cm_z(r.y);
+				}
+				return i;
+			}
+		}
+		return -1;
+	}
+	// a point of the screen as a point of a tubing: on the lattice of half squares; in a vessel, at the height it is
+	tubing::Point laying_point(float x, float y) const {
+		const double half = 0.5 * glass::square_cm();
+		tubing::Point p{ std::round(bench_cm_x(x) / half) * half, bench_cm_z(y) };
+		if (vessel_holding(p.x, p.z) < 0) {
+			p.z = std::round(p.z / half) * half;
+		}
+		return p;
+	}
+	std::string free_tubing_name() const {
+		for (int n = 1;; ++n) {
+			const std::string name = n == 1 ? std::string("tubing") : "tubing" + std::to_string(n);
+			bool taken = item_index(name) >= 0;
+			for (const TubingView &t : view.tubings) {
+				taken = taken || t.id == name;
+			}
+			if (!taken) {
+				return name;
+			}
+		}
+	}
+	void lay_end(bool lay) {
+		laying = false;
+		if (lay && laying_points.size() >= 2) {
+			json path = json::array();
+			for (const tubing::Point &p : laying_points) {
+				path.push_back({ p.x, p.z });
+			}
+			act({ { "do", "tubing" }, { "id", free_tubing_name() }, { "path", path } });
+		}
+		laying_points.clear();
+	}
+	void lay_press(float x, float y) {
+		if ((mods & Ui::ModRight) != 0) {
+			lay_end(false); // the other button: given up
+			return;
+		}
+		if (!BENCH.has(x, y)) {
+			lay_end(true); // a click off the bench: laid as it is
+			return;
+		}
+		const tubing::Point p = laying_point(x, y);
+		if (!laying_points.empty()) {
+			const tubing::Point last = laying_points.back();
+			if (std::fabs(p.x - last.x) < 0.3 && std::fabs(p.z - last.z) < 0.6) {
+				lay_end(true); // its last point again: laid
+				return;
+			}
+			if (std::fabs(p.x - last.x) > 1e-6 && std::fabs(p.z - last.z) > 1e-6) {
+				// not level with the last point nor over it: two runs at a right angle. Out of a vessel upward first (into
+				// another: up over both brims, across, down); else across first
+				double brim_from = 0.0, brim_to = 0.0;
+				const bool leaves = laying_points.size() == 1 && vessel_holding(last.x, last.z, &brim_from) >= 0, enters = vessel_holding(p.x, p.z, &brim_to) >= 0;
+				const double half = 0.5 * glass::square_cm();
+				if (leaves && enters) {
+					const double top = std::ceil((std::max(brim_from, brim_to) + glass::square_cm()) / half - 1e-9) * half;
+					laying_points.push_back(tubing::Point{ last.x, top });
+					laying_points.push_back(tubing::Point{ p.x, top });
+				} else if (leaves) {
+					laying_points.push_back(tubing::Point{ last.x, p.z });
+				} else {
+					laying_points.push_back(tubing::Point{ p.x, last.z });
+				}
+			}
+		}
+		laying_points.push_back(p);
+	}
+	// the laid tubing under a point of the screen ("": none): within a few pixels of its centre-line
+	std::string tubing_at(float x, float y) const {
+		for (const TubingView &t : view.tubings) {
+			std::vector<tubing::Point> points;
+			for (const std::array<double, 2> &p : t.path) {
+				points.push_back(tubing::Point{ p[0], p[1] });
+			}
+			const chem::Path path = tubing::plane_path(points, 0.1 * t.bend_mm);
+			for (double s = 0.0; path.good() && s <= path.length(); s += 0.002) {
+				const chem::Point3 at = path.point(s);
+				if (std::hypot(bench_px_x(at.x * 100.0) - x, bench_px_y(at.z * 100.0) - y) < 6.0f) {
+					return t.id;
+				}
+			}
+		}
+		return std::string();
+	}
+	// a press that is the tubing's: while one is laid, every press; its button in the drawer; a chosen one's "take off"
+	bool tubing_press(float x, float y) {
+		if (laying) {
+			lay_press(x, y);
+			return true;
+		}
+		if (tubing_button().has(x, y)) {
+			if (allowed_click("tubing:new")) {
+				laying = true;
+				laying_points.clear();
+				tubing_chosen.clear();
+			}
+			return true;
+		}
+		if (!tubing_chosen.empty()) {
+			const std::string chosen = tubing_chosen;
+			tubing_chosen.clear();
+			if (tubing_menu.has(x, y)) {
+				if (allowed_click("tubing:" + chosen + ":off")) {
+					act({ { "do", "untube" }, { "tubing", chosen } });
+				}
+				return true;
+			}
+		}
+		return false;
+	}
+	bool type_tubing(Ui::Key key) {
+		if (!laying) {
+			return false;
+		}
+		if (key == Ui::KeyEnter) {
+			lay_end(true);
+		} else if (key == Ui::KeyEscape) {
+			lay_end(false);
+		} else if (key == Ui::KeyBackspace && !laying_points.empty()) {
+			laying_points.pop_back();
+		}
+		return true;
+	}
+	// over the room: the tubing being laid (its points so far and the run to the pointer), a chosen one's button
+	void paint_tubing() {
+		const uint32_t ink = rgba(40, 110, 150, 220);
+		if (laying) { // what the clicks do, while one is laid
+			text(BENCH.x + 10, BENCH.y + 22, "glass tubing: click where it starts, where it turns, and its end twice", WALL_INK, 15);
+			text(BENCH.x + 10, BENCH.y + 42, "Enter lays it, Backspace takes a point back, Escape gives it up", WALL_INK, 13);
+		}
+		for (size_t k = 0; k + 1 < laying_points.size(); ++k) {
+			line(bench_px_x(laying_points[k].x), bench_px_y(laying_points[k].z), bench_px_x(laying_points[k + 1].x), bench_px_y(laying_points[k + 1].z), ink, 3);
+		}
+		if (laying && !laying_points.empty() && BENCH.has(px, py)) {
+			const tubing::Point last = laying_points.back(), p = laying_point(px, py);
+			line(bench_px_x(last.x), bench_px_y(last.z), bench_px_x(p.x), bench_px_y(p.z), rgba(40, 110, 150, 120), 2);
+		}
+		for (const tubing::Point &p : laying_points) {
+			rect_fill(Rect{ bench_px_x(p.x) - 3, bench_px_y(p.z) - 3, 6, 6 }, ink);
+		}
+		if (!tubing_chosen.empty()) {
+			button(tubing_menu, "take off", false, 15);
+		}
+	}
+
 	void press(float x, float y) {
 		if (framing >= 0 && frame_in_hand) {
 			drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
@@ -3886,9 +4140,12 @@ struct Ui::Impl {
 		if (menu_press(x, y)) {
 			return; // the experiments are the player's, like the clock (Stage 41)
 		}
+		if (draft.edit == Draft::None && !panel && tubing_press(x, y)) {
+			return; // glass tubing (Stage 97): being laid, its button, a chosen one's
+		}
 		if (draft.edit != Draft::None) {
 			// the clock stays the player's while a part is set, and so does the tutorial's switch
-			if (!pause_rect().has(x, y) && !(speed_rect(0).has(x, y) || speed_rect(1).has(x, y) || speed_rect(2).has(x, y) || speed_rect(3).has(x, y)) &&
+			if (!pause_rect().has(x, y) && !speed_rect().has(x, y) &&
 					!(strict_shown() && strict_rect().has(x, y))) {
 				edit_press(x, y);
 				return;
@@ -4025,12 +4282,11 @@ struct Ui::Impl {
 			}
 			return;
 		}
-		for (int i = 0; i < 4; ++i) {
-			if (speed_rect(i).has(x, y)) {
-				speed = SPEEDS[i];
-				play();
-				return;
-			}
+		if (speed_rect().has(x, y)) {
+			speed_drag = true;
+			set_speed(x);
+			play();
+			return;
 		}
 		if (check_rect().has(x, y)) {
 			check_every_step = !check_every_step;
@@ -4079,6 +4335,13 @@ struct Ui::Impl {
 					return;
 				}
 				act({ { "do", "probe" }, { "viewer", id(i) } });
+				return;
+			}
+			if (divider_rect(i, r) && r.has(x, y)) {
+				if (!allowed_click("divider:" + id(i))) {
+					return;
+				}
+				act({ { "do", "divider" }, { "vessel", id(i) }, { "on", !(view.items[static_cast<size_t>(i)].divider_mm > 0.0) } });
 				return;
 			}
 			if (stir_rect(i, r) && r.has(x, y)) {
@@ -4202,6 +4465,13 @@ struct Ui::Impl {
 			fresh_undo = before;
 			hit = item_index(fresh_copy);
 			if (hit < 0) {
+				return;
+			}
+		}
+		if (hit < 0 && BENCH.has(x, y) && !guided()) {
+			if (const std::string on = tubing_at(x, y); !on.empty()) { // (Stage 97) a laid tubing: chosen, its button beside it
+				tubing_chosen = on;
+				tubing_menu = Rect{ x + 10, y - 30, 84, 24 };
 				return;
 			}
 		}
@@ -4753,7 +5023,7 @@ struct Ui::Impl {
 		d.part = v.id;
 		if (v.kind == "timer") {
 			d.edit = Draft::Timer;
-			d.preset = clock_text(static_cast<double>(v.part.preset) / 60.0);
+			d.preset = clock_text(seconds_of_ticks(v.part.preset));
 			open_edit(d);
 			return;
 		}
@@ -4763,7 +5033,7 @@ struct Ui::Impl {
 			d.quantity.item = v.part.quantity.item;
 			d.says = v.kind == "notice" ? v.part.contains : v.part.says;
 			d.writes = v.part.writes;
-			d.preset = text_of("%g", static_cast<double>(v.part.hold) / 60.0); // a notice part's seconds
+			d.preset = text_of("%g", seconds_of_ticks(v.part.hold)); // a notice part's seconds
 			open_edit(d);
 			return;
 		}
@@ -5443,6 +5713,9 @@ struct Ui::Impl {
 		if (type_menu(key, codepoint)) {
 			return; // the experiments' search, while their list is open (Stage 78)
 		}
+		if (type_tubing(key)) {
+			return; // a tubing being laid (Stage 97): laid, given up, its last point taken back
+		}
 		if (type_search(key, codepoint)) {
 			return; // a search's field (Stage 61)
 		}
@@ -5641,7 +5914,7 @@ struct Ui::Impl {
 				said += ": " + p + ", " + label(view, x.quantity) + " " + op_name(x.comparison.op) + " " + shown(x.quantity, x.comparison.a) +
 						(two_values(x.comparison.op) ? " and " + shown(x.quantity, x.comparison.b) : "") + " (now " + shown(x.quantity, now(x.quantity)) + ")";
 			} else if (x.kind == PartKind::Timer) {
-				said += ": " + p + " at " + clock_text(static_cast<double>(x.left) / 60.0);
+				said += ": " + p + " at " + clock_text(seconds_of_ticks(x.left));
 			} else if (x.kind == PartKind::Notice && !view.notices.empty()) {
 				for (auto n = view.notices.rbegin(); n != view.notices.rend(); ++n) {
 					if (static_cast<int>(n->level) >= x.notice_level && (x.quantity.item.empty() || n->item == x.quantity.item)) {
@@ -5764,7 +6037,7 @@ struct Ui::Impl {
 			if (chosen(index) && index != drag) {
 				std::string says = v.id;
 				if (v.kind == "timer") {
-					const auto seconds = static_cast<int64_t>(std::ceil(static_cast<double>(p.left) / 60.0));
+					const auto seconds = static_cast<int64_t>(std::ceil(seconds_of_ticks(p.left)));
 					says += "  " + text_of("%.0f:", static_cast<double>(seconds / 60)) + text_of("%02.0f", static_cast<double>(seconds % 60));
 				} else if (v.kind == "monitor") {
 					says += p.watching ? "  " + std::string(op_name(p.comparison.op)) : "  unset";
@@ -5799,7 +6072,7 @@ struct Ui::Impl {
 		outline(r, p.out ? GOOD : WALL_INK, p.out ? 2.0f : 1.0f);
 		text(r.x + 4, r.y + 15, short_name(v), INK, 13);
 		if (v.kind == "timer") {
-			const auto seconds = static_cast<int64_t>(std::ceil(static_cast<double>(p.left) / 60.0));
+			const auto seconds = static_cast<int64_t>(std::ceil(seconds_of_ticks(p.left)));
 			text(r.x + 3, r.y + r.h - 4, text_of("%.0f:", static_cast<double>(seconds / 60)) + text_of("%02.0f", static_cast<double>(seconds % 60)), DIM, 10);
 		} else if (v.kind == "monitor") {
 			text(r.x + 3, r.y + r.h - 4, p.watching ? op_name(p.comparison.op) : "unset", DIM, 9);
@@ -6052,6 +6325,7 @@ struct Ui::Impl {
 			const size_t n = circuit_parts().size();
 			text(c.x + 8, c.y + 21, text_of(n == 1 ? "create circuit of %.0f part" : "create circuit of %.0f parts", static_cast<double>(n)), INK, 16);
 		}
+		button(tubing_button(), "glass tubing", laying, 15); // (Stage 97) laid by clicks on the bench
 		text(DRAWER.x + 14, DRAWER.y + 234, "wire a part from its port, on its right: into another", DIM, 13);
 		text(DRAWER.x + 14, DRAWER.y + 254, "part, or onto a vessel, a burner or a timer to rig its", DIM, 13);
 		text(DRAWER.x + 14, DRAWER.y + 274, "stirring, its valve or its reset", DIM, 13);
@@ -6206,25 +6480,40 @@ struct Ui::Impl {
 		if (marquee && down) {
 			outline(marquee_rect(), WALL_INK, 1);
 		}
+		paint_tubing(); // (Stage 97)
 		paint_signals();
+	}
+
+	// (Stage 115) the speed's slider: its track, a mark at each power of ten (1x brighter), the thumb, and the speed;
+	// while a hand works, the speed it keeps to (1x at most)
+	void paint_speed() {
+		const Rect r = speed_rect();
+		const float mid = r.cy();
+		rect_fill(Rect{ r.x, mid - 3, r.w, 6 }, BUTTON);
+		for (int k = -6; k <= 6; ++k) {
+			const float at = speed_x(std::pow(10.0, k));
+			rect_fill(Rect{ at - 1, mid - (k == 0 ? 9.0f : 6.0f), 2, k == 0 ? 18.0f : 12.0f }, k == 0 ? INK : DIM);
+		}
+		const float at = speed_x(speed);
+		rect_fill(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, paused ? DIM : BUTTON_ON);
+		outline(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, INK, 1);
+		const std::string shown = speed_text(speed) + (hand_working() && speed > 1.0 ? "  (hand: 1x)" : "");
+		text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
 	}
 
 	// the screen's own: the clock, an open circuit, the tutorial, the readout, the drawer, the panels
 	void paint_screen_own() {
 		button(pause_rect(), paused ? "play" : "pause", paused);
-		for (int i = 0; i < 4; ++i) {
-			button(speed_rect(i), text_of("%.0fx", SPEEDS[i]), !paused && speed == SPEEDS[i]);
-		}
+		paint_speed();
 		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
 		button(reset_rect(), "reset");
 		if (zoomed()) {
 			button(view_rect(), text_of("%.1fx: whole", vw.scale), false, 15); // back to all of the room (Stage 42)
 		}
-		const double seconds = static_cast<double>(view.step) / 60.0;
-		text(1120, 40, text_of("%02.0f:%04.1f", std::floor(seconds / 60.0), seconds - 60.0 * std::floor(seconds / 60.0)), INK, 22);
+		text(1120, 40, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 22);
 		// where the frame's budget holds the clock back (Stage 36): the speed it keeps
-		if (budget_ms > 0.0 && !paused && achieved < 0.9 * speed) {
-			text(1220, 40, text_of("keeping %.0fx", achieved), WALL_INK, 14);
+		if (budget_ms > 0.0 && !paused && achieved < 0.9 * clock_speed()) {
+			text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
 		}
 		if (!opened.empty()) {
 			paint_circuit();
@@ -6300,6 +6589,38 @@ struct Ui::Impl {
 		if (after("slot:", rest)) {
 			const int k = number(rest);
 			return k >= 1 && k <= storage_count() && found(slot_rect(k));
+		}
+		if (after("tubing-point:", rest)) { // (Stage 97) a place of the bench's plane, cm: "x,z"
+			const size_t comma = rest.find(',');
+			if (comma == std::string_view::npos) {
+				return false;
+			}
+			const double cx = std::atof(std::string(rest.substr(0, comma)).c_str()), cz = std::atof(std::string(rest.substr(comma + 1)).c_str());
+			return found(Rect{ bench_px_x(cx) - 1, bench_px_y(cz) - 1, 2, 2 });
+		}
+		if (after("tubing:", rest)) { // its button; a laid one, at the middle of its stretch between vessels; a chosen one's "take off"
+			if (rest == "new") {
+				return found(tubing_button());
+			}
+			const size_t colon = rest.find(':');
+			const std::string_view name = rest.substr(0, colon);
+			if (colon != std::string_view::npos) {
+				return rest.substr(colon + 1) == "off" && tubing_chosen == name && found(tubing_menu);
+			}
+			for (const TubingView &t : view.tubings) {
+				if (t.id != name) {
+					continue;
+				}
+				std::vector<tubing::Point> points;
+				for (const std::array<double, 2> &p : t.path) {
+					points.push_back(tubing::Point{ p[0], p[1] });
+				}
+				const chem::Path path = tubing::plane_path(points, 0.1 * t.bend_mm);
+				const double begins = t.a.item >= 0 ? t.a.rim_cm : 0.0, ends = t.length_cm - (t.b.item >= 0 ? t.b.rim_cm : 0.0);
+				const chem::Point3 at = path.point(0.005 * (begins + ends));
+				return path.good() && found(Rect{ bench_px_x(at.x * 100.0) - 1, bench_px_y(at.z * 100.0) - 1, 2, 2 });
+			}
+			return false;
 		}
 		if (after("goal:", rest)) {
 			const int k = number(rest);
@@ -6665,9 +6986,7 @@ struct Ui::Impl {
 				}
 				buttons.push_back(report_check());
 			}
-			for (int i = 0; i < 4; ++i) {
-				buttons.push_back(speed_rect(i));
-			}
+			buttons.push_back(speed_rect());
 			if (panel) {
 				buttons.push_back(pour_button());
 				buttons.push_back(gentle_button());
@@ -6827,6 +7146,7 @@ struct Ui::Impl {
 		// wire and a rig as things of the lab, each a shape of a surface and a light. A part in an open circuit
 		// is the circuit panel's drawing, not the bench's.
 		std::vector<OpticsBody> bodies;
+		std::vector<int> vessel_body(view.items.size(), -1); // (Stage 83) each item's vessel body, where it has one
 		const auto thing = [&](const std::string &who, const char *role, OpticsBody::Shape shape, Rect r, float size, const char *surface, const char *light, bool in_hand) {
 			OpticsBody b;
 			b.shape = shape;
@@ -6856,7 +7176,8 @@ struct Ui::Impl {
 				thing(who, "body", OpticsBody::Slab, r, 4.0f, "rubber", nullptr, in_hand);
 			} else if (v.kind == "vessel" || v.kind == "balloon") {
 				OpticsBody body{ &v, r.x, r.y, r.w, r.h };
-				body.layer = in_hand || v.place == "in" ? 1 : 0; // (Stage 71: standing in a vessel, drawn before it: Open)
+				body.layer = in_hand ? 1 : 0; // (Stage 83: standing in a vessel, in it: on its layer, linked below)
+				vessel_body[static_cast<size_t>(i)] = static_cast<int>(bodies.size());
 				body.named = i >= supply_base ? supply_name(v.id) : nullptr; // (Stage 61: a supply's box is not its first copy)
 				body.flipped = v.inverted && v.pours_into >= 0; // upside down (Stage 27)
 				if (turned(i, r, body.angle, body.pivot_x, body.pivot_y)) { // pouring by hand: about its lip (Stage 31)
@@ -7056,6 +7377,21 @@ struct Ui::Impl {
 		if (drag >= 0) {
 			add(drag, drawn(drag), moved || carrying);
 		}
+		// (Stage 83) a vessel standing in another is in it: traced inside it, on its layer, at its depth (one lifted out
+		// by hand stands in nothing while it is carried)
+		for (size_t i = 0; i < view.items.size(); ++i) {
+			const ItemView &v = view.items[i];
+			const int k = vessel_body[i];
+			if (k < 0 || v.place != "in" || v.stands_in.empty() || (static_cast<int>(i) == drag && (moved || carrying))) {
+				continue;
+			}
+			for (size_t o = 0; o < view.items.size(); ++o) {
+				if (view.items[o].id == v.stands_in && vessel_body[o] >= 0) {
+					bodies[static_cast<size_t>(k)].within = vessel_body[o];
+					break;
+				}
+			}
+		}
 		// supports that come with the glassware (§13, Stage 27): metal, bodies of the pass like everything that takes
 		// space; they hold, and change nothing else
 		const auto floor_of = [&](int i) {
@@ -7211,6 +7547,96 @@ struct Ui::Impl {
 				bodies.back().id ^= static_cast<size_t>(k) * 0x9e3779b97f4a7c15ull;
 			}
 		}
+		// (Stage 97, GAME_SPEC §13, Glass tubing; §12.3, Tubing layers) Glass tubing, each in its sections: the stretch in
+		// a vessel it ends in, of that vessel's complex; with a layer of its own, a bridge from the vessel's rim toward the
+		// eye and the rest in that layer, in front of what stands on the bench; else all of it in the placed layer
+		tubing_glass.clear();
+		tubing_tubes.clear();
+		tubing_glass.reserve(view.tubings.size());
+		tubing_tubes.reserve(view.tubings.size());
+		for (const TubingView &t : view.tubings) {
+			const double gap_px = OpticsRoom().gap_px, gap_cm = gap_px / GLASS_PX_PER_CM;
+			const tubing::End a{ t.a.item, t.a.port_cm, t.a.rim_cm }, b{ t.b.item, t.b.port_cm, t.b.rim_cm };
+			std::vector<tubing::Point> points;
+			for (const std::array<double, 2> &p : t.path) {
+				points.push_back(tubing::Point{ p[0], p[1] });
+			}
+			const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, static_cast<double>(t.layer) * gap_cm, glass::glass_tubing().bridge * static_cast<double>(t.layer));
+			if (!p.path.good()) {
+				continue;
+			}
+			// its glass, and what lies in it: each liquid slug a layer of its own (its colour a band along the path); the
+			// tube's one index its largest liquid slug's
+			ItemView glass;
+			glass.id = t.id;
+			glass.kind = "vessel";
+			glass.place = "bench";
+			glass.celsius = view.room_celsius;
+			SubstanceView wall;
+			wall.species = "glass";
+			wall.phase = 's';
+			wall.wall = true;
+			wall.mol = 0.1;
+			wall.g = 6.0;
+			glass.contents.push_back(wall);
+			OpticsTube tube;
+			tube.path = p.path;
+			tube.bore = t.bore_mm * 1e-3;
+			tube.wall = t.wall_mm * 1e-3;
+			const TubingView::Slug *most = nullptr;
+			for (const TubingView::Slug &s : t.slugs) {
+				OpticsTube::Slug o;
+				o.to = p.picture(s.to_cm * 0.01);
+				o.liquid = s.liquid;
+				if (s.liquid) {
+					o.layer = static_cast<int>(glass.layers.size());
+					glass.layers.push_back(s.holds);
+					most = most == nullptr || s.holds.liquid_ml > most->holds.liquid_ml ? &s : most;
+				}
+				tube.slugs.push_back(o);
+			}
+			if (!tube.slugs.empty()) {
+				tube.slugs.back().to = p.path.length();
+			}
+			if (most != nullptr) {
+				glass.celsius = most->celsius;
+				glass.liquid_ml = glass.condensed_ml = t.liquid_ml;
+				glass.contents.insert(glass.contents.end(), most->holds.contents.begin(), most->holds.contents.end());
+			}
+			tubing_glass.push_back(std::move(glass));
+			tubing_tubes.push_back(std::move(tube));
+			OpticsBody section;
+			section.item = &tubing_glass.back();
+			section.tubing = &tubing_tubes.back();
+			section.x = BENCH.x; // (where the bench's own origin stands: its left edge, its lowest row's foot)
+			section.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND;
+			const auto stretch = [&](double from, double to, int host) {
+				if (!(to - from > 1e-6)) {
+					return static_cast<OpticsBody *>(nullptr);
+				}
+				OpticsBody s = section;
+				s.tubing_from = from;
+				s.tubing_to = to;
+				// in a vessel that stands on the bench: of its complex (one in hand is carried away from it)
+				if (host >= 0 && host < static_cast<int>(vessel_body.size()) && vessel_body[static_cast<size_t>(host)] >= 0 && bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(host)])].layer == 0) {
+					s.within = vessel_body[static_cast<size_t>(host)];
+				}
+				bodies.push_back(s);
+				return &bodies.back();
+			};
+			stretch(0.0, p.cuts[0], t.a.item);
+			if (OpticsBody *bridge = stretch(p.cuts[0], p.cuts[1], -1)) {
+				bridge->layer_to = t.layer;
+			}
+			if (OpticsBody *rest = stretch(p.cuts[1], p.cuts[2], -1)) {
+				rest->layer = t.layer;
+				rest->depth = static_cast<float>(static_cast<double>(t.layer) * gap_px);
+			}
+			if (OpticsBody *bridge = stretch(p.cuts[2], p.cuts[3], -1)) {
+				bridge->layer_to = t.layer;
+			}
+			stretch(p.cuts[3], p.path.length(), t.b.item);
+		}
 		// the wires and the rigs between things on the bench
 		for (const Wire &w : view.wires) {
 			const int a = item_index(w.from), b = shown_as(item_index(w.to));
@@ -7250,6 +7676,7 @@ struct Ui::Impl {
 		room.h = ROOM.h * scale;
 		room.wall_px *= scale;
 		room.gap_px *= scale;
+		room.px_per_cm = GLASS_PX_PER_CM * scale; // (Stage 97: a tubing at the glassware's scale)
 		room.cube_x = sx(960.0f);
 		room.cube_y = sy(540.0f);
 		room.pixel = scale;
@@ -7406,6 +7833,7 @@ struct Ui::Impl {
 				b.size *= scale; // (a grating's is its ruling's pitch, in nanometres)
 			}
 			b.dash *= scale;
+			b.depth *= scale; // (Stage 83: pixels away from the eye)
 			if (b.relay != nullptr) {
 				// a sensor's display (Stage 48): its frame where the view puts it
 				relays_at_view.push_back(*b.relay);
@@ -7421,16 +7849,19 @@ struct Ui::Impl {
 	void clip_rectangles() {
 		std::vector<float> kept;
 		std::vector<int> bodies_kept;
+		std::vector<int32_t> groups_kept;
 		for (size_t k = 0; k + 3 < scene.rectangles.size(); k += 4) {
 			const float l = std::max(scene.rectangles[k], std::floor(ROOM.x)), t = std::max(scene.rectangles[k + 1], std::floor(ROOM.y));
 			const float r = std::min(scene.rectangles[k + 2], std::ceil(ROOM.x + ROOM.w)), b = std::min(scene.rectangles[k + 3], std::ceil(ROOM.y + ROOM.h));
 			if (r > l && b > t) {
 				kept.insert(kept.end(), { l, t, r, b });
 				bodies_kept.push_back(scene.rectangle_bodies[k / 4]);
+				groups_kept.push_back(k / 4 < scene.rectangle_groups.size() ? scene.rectangle_groups[k / 4] : 0);
 			}
 		}
 		scene.rectangles = kept;
 		scene.rectangle_bodies = bodies_kept;
+		scene.rectangle_groups = groups_kept; // (Stage 114)
 	}
 
 
@@ -7539,7 +7970,7 @@ struct Ui::Impl {
 				row(text_of(held == 1 ? "holds %.0f part" : "holds %.0f parts", held) + (v.part.in.empty() ? "" : ", in " + v.part.in), DIM, 15);
 				row(circuit_out(v.id) ? "something in it signals out of it" : "nothing in it signals out of it", DIM, 15);
 			} else if (v.kind == "timer") {
-				row(clock_text(static_cast<double>(p.left) / 60.0) + " left of " + clock_text(static_cast<double>(p.preset) / 60.0), DIM, 15);
+				row(clock_text(seconds_of_ticks(p.left)) + " left of " + clock_text(seconds_of_ticks(p.preset)), DIM, 15);
 				row(p.left == 0 ? "at zero: on until it is reset" : "", DIM, 15);
 			} else if (v.kind == "notice" || v.kind == "writer") {
 				const std::string level = level_name(static_cast<lab::Notice::Level>(p.notice_level));
@@ -7622,6 +8053,9 @@ struct Ui::Impl {
 				Rect screw;
 				if (screw_rect(showing, screw)) {
 					button(screw, v.screwed ? "cap on" : "cap off", v.screwed, 15);
+				}
+				if (Rect divider; divider_rect(showing, divider)) { // (Stage 112)
+					button(divider, v.divider_mm > 0.0 ? "lift divider" : "divider", v.divider_mm > 0.0, 15);
 				}
 				y += 42;
 			} else if (screw_rect(showing, control)) {
@@ -8162,6 +8596,8 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.cabinet_scroll_to(y);
 		} else if (m.slider_drag) {
 			m.slide(x);
+		} else if (m.speed_drag) {
+			m.set_speed(x);
 		} else if (m.valve_drag >= 0) {
 			m.turn(x);
 		} else if (m.plunging >= 0) {
@@ -8259,6 +8695,7 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 		}
 		m.valve_drag = -1;
 		m.slider_drag = false;
+		m.speed_drag = false;
 	}
 	if (!down) {
 		const int at = m.item_at(x, y);
@@ -8420,7 +8857,17 @@ void Ui::frame(double seconds) {
 		}
 	}
 	if (!m.paused && !m.lab->failed() && seconds > 0.0) {
-		const double asked = seconds * m.speed * 60.0;
+		// (Stage 115) a step of 1/60 s at 1x and faster; slower, the speed's share of it (a tick at the least), so a
+		// frame of a sixtieth of a second takes a step at any slowing. The owed steps are of the step's length: a
+		// change of it begins them again.
+		const double speed = m.clock_speed();
+		const int64_t step_ticks = speed >= 1.0 ? STEP_TICKS : std::max<int64_t>(1, std::llround(speed * static_cast<double>(STEP_TICKS)));
+		if (step_ticks != m.owed_ticks) {
+			m.owed = 0.0;
+			m.owed_ticks = step_ticks;
+		}
+		m.lab->set_step_ticks(step_ticks);
+		const double asked = seconds * speed * 60.0 * (static_cast<double>(STEP_TICKS) / static_cast<double>(step_ticks));
 		m.owed += asked;
 		// no more than twenty simulated seconds a frame: beyond it the clock runs slow, never the picture
 		const auto steps = static_cast<int64_t>(m.owed < 1200.0 ? m.owed : 1200.0);
@@ -8480,7 +8927,7 @@ void Ui::frame(double seconds) {
 		if (stopped) {
 			m.owed = std::min(m.owed, std::max(m.owed - std::floor(m.owed), 0.0)); // (stopped by an alarm: the frame's other steps are not owed)
 		}
-		m.achieved = 0.9 * m.achieved + 0.1 * (static_cast<double>(done) / 60.0 / seconds);
+		m.achieved = 0.9 * m.achieved + 0.1 * (static_cast<double>(done) * seconds_of_ticks(step_ticks) / seconds);
 		if (m.held() || m.paused) {
 			m.owed = 0.0;
 		}
@@ -8615,9 +9062,9 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 			return true;
 		};
 		if (e.contains("scene")) {
-			// a scene of the optics alone (Stage 47): the prism and the grating
-			if (!e["scene"].is_string() || e["scene"].get<std::string>() != "prism" || e.contains("bench") || e.contains("tutorial")) {
-				why = "experiment " + x.id + ": a scene is \"prism\", with no bench and no tutorial";
+			// a scene of the optics alone (Stage 47): the prism and the grating; (Stage 96) glass tubing
+			if (!e["scene"].is_string() || (e["scene"].get<std::string>() != "prism" && e["scene"].get<std::string>() != "tubes") || e.contains("bench") || e.contains("tutorial")) {
+				why = "experiment " + x.id + ": a scene is \"prism\" or \"tubes\", with no bench and no tutorial";
 				return false;
 			}
 			x.scene = e["scene"].get<std::string>();
@@ -8935,13 +9382,16 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		y = t.y + t.h * static_cast<float>(u);
 		return true;
 	}
-	if (after("speed:", rest)) {
-		for (int i = 0; i < 4; ++i) {
-			if (rest == text_of("%.0f", SPEEDS[i])) {
-				return centre(m.speed_rect(i));
-			}
+	if (after("speed:", rest)) { // (Stage 115) the slider's place of a speed: "speed:600", "speed:0.001"
+		char *end = nullptr;
+		const std::string s(rest);
+		const double v = std::strtod(s.c_str(), &end);
+		if (s.empty() || end == nullptr || *end != '\0' || !(v >= SPEED_LEAST && v <= SPEED_MOST)) {
+			return false;
 		}
-		return false;
+		x = speed_x(v);
+		y = m.speed_rect().cy();
+		return true;
 	}
 	// the spectral viewer (Stage 42): its probe's disc, its holder, a place of its screen; a place of an item in its
 	// own frame (item:<id>@u,v); the readout's button that sends the probe home
@@ -9172,6 +9622,11 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 			}
 		}
 		return false;
+	}
+	if (after("divider:", rest)) {
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.divider_rect(i, r) && centre(r);
 	}
 	if (after("stir:", rest)) {
 		const int i = index_of(rest);

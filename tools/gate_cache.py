@@ -18,13 +18,16 @@ One cache for every worktree (Stage 68): GATE_CACHE_FILE, by default
 ~/Library/Caches/chem-game-v2/gate_cache.json (XDG_CACHE_HOME elsewhere), read and
 written under a lock, so gates in several worktrees share what passed.
 
-  gate_cache.py ctest BUILD_DIR [--jobs N] [--regex RE] [--no-cache] [--limit COSTS:SECONDS ...]
+  gate_cache.py ctest BUILD_DIR [--jobs N] [--regex RE] [--no-cache] [--limit COSTS:SECONDS ...] [--budget S]
+      (--budget, Stage 120: a land's: of what is to run, the cheapest first as fit S seconds of N cores; the rest
+      left to main's verification)
       ctest in BUILD_DIR, skipping the entries that passed with the same key.
       An entry is cacheable when its command is a binary of BUILD_DIR. Its key
       covers that binary and the shared libraries it links from BUILD_DIR, its
       arguments and ENVIRONMENT property, the CHEM_*/LAB_* variables of this
-      process, and DATA (the repo data the tests read). Others (lints, CMake
-      scripts) always run.
+      process, and DATA (the repo data the tests read). (Stage 119) A script entry
+      with `reads:PATH` labels is keyed by those paths' content and any binary
+      of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
   gate_cache.py step NAME --inputs PATH... -- COMMAND...
       runs COMMAND unless it passed with the same inputs. A PATH is a repo
       directory or file (tracked content via git, edits and untracked files by
@@ -283,6 +286,43 @@ def share_costs(build):
         write_cost_file(shared_costs(kind), shared, tail)
 
 
+def history_path(kind):
+    return os.path.join(COSTS, kind + ".history.json")
+
+
+HISTORY = 8  # (Stage 118) the last runs of an entry kept, its quiet cost their least
+
+
+def record_history(build, times):
+    """(Stage 118) Each run entry's seconds into its kind's shared history (the last HISTORY), under the cache's lock:
+    a limit reads an entry's quietest recent run, so the machine's load does not move what a tier holds."""
+    import fcntl
+    if not times:
+        return
+    kind = os.path.basename(build)
+    os.makedirs(COSTS, exist_ok=True)
+    with open(CACHE + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            hist = json.load(open(history_path(kind)))
+        except (OSError, ValueError):
+            hist = {}
+        for name, t in times.items():
+            hist[name] = (hist.get(name, []) + [round(t, 3)])[-HISTORY:]
+        tmp = f"{history_path(kind)}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(hist, f, sort_keys=True)
+        os.replace(tmp, history_path(kind))
+
+
+def quiet_costs(kind):
+    """An entry's least time of its recent runs (record_history), by name."""
+    try:
+        return {k: min(v) for k, v in json.load(open(history_path(kind))).items() if v}
+    except (OSError, ValueError):
+        return {}
+
+
 def costs_of(path):
     """ctest's measured seconds an entry (Testing/Temporary/CTestCostData.txt: name, runs, seconds)."""
     out = {}
@@ -298,7 +338,25 @@ def costs_of(path):
     return out
 
 
-def ctest(build, jobs, regex, use_cache, limits=()):
+UNMEASURED_S = 5.0  # an entry no run has measured: a guess at its cost
+
+
+def budget_select(run, cost_of, budget_s, jobs, share=1.0):
+    """(Stage 120) A land's budget: of the entries to RUN, the cheapest first (by their quietest measured seconds,
+    COST_OF), as many as fit BUDGET_S seconds of the machine's JOBS cores, of which SHARE is the land's (the load of
+    the machine's other work: 2026-11-30, a load of 36 stretched a land's 30 s to 81); none whose own cost is over
+    the budget. Returns (chosen, deferred), each in RUN's order; what is deferred, main's verification runs."""
+    capacity, used, chosen = budget_s * jobs * share, 0.0, set()
+    for name in sorted(run, key=lambda n: (cost_of(n), n)):
+        c = cost_of(name)
+        if c > budget_s or used + c > capacity:
+            continue
+        used += c
+        chosen.add(name)
+    return [n for n in run if n in chosen], [n for n in run if n not in chosen]
+
+
+def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
     # (ctest's CTestCostData.txt, a tree's); one no FILE has measured runs
@@ -310,12 +368,20 @@ def ctest(build, jobs, regex, use_cache, limits=()):
             return costs_of(spec)
         merged = costs_of(shared_costs(spec))
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
+        quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
+        merged.update({name: quiet[i] for name, i in ident.items() if i in quiet})
         return merged
+    listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
+                                        capture_output=True, text=True).stdout)
+    # (Stage 118) an entry's case by its file and title (its LABELS' case:ID), for its measured costs: its name is its
+    # place in the file, which a case added above it moves
+    ident = {}
+    for t in listing["tests"]:
+        labels = next((p["value"] for p in t.get("properties", []) if p["name"] == "LABELS"), []) or []
+        ident[t["name"]] = next((l for l in labels if l.startswith("case:")), t["name"])
     measured = [(costs_for(f), most) for f, most in limits if most > 0]
     too_long = lambda name: any(m.get(name, 0.0) > most for m, most in measured)
     left = []
-    listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
-                                        capture_output=True, text=True).stdout)
     # an entry left out takes the fixtures it sets up with it, and every entry that needs one of them: ctest would
     # run a fixture's setup for any entry that needs it
     gone = set()
@@ -329,6 +395,15 @@ def ctest(build, jobs, regex, use_cache, limits=()):
     cache = load()
     keys, run, skipped = {}, [], []
     lib_memo = {}
+    # (Stage 118) an entry by what it reached (tools/impact.py's map: the sources it ran with their headers, the
+    # generated tables, the data it read), where the map has it; else by its binary. GATE_IMPACT=0: by binary only
+    impact_map, deps, by_reach = {}, None, 0
+    if os.environ.get("GATE_IMPACT", "1") != "0":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import impact
+        impact_map = impact.load()
+        if impact_map:
+            deps = impact.Deps(build)
     for t in listing["tests"]:
         name = t["name"]
         if regex and not re.search(regex, name):
@@ -342,8 +417,26 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         if cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep):
             if cmd[0] not in lib_memo:
                 lib_memo[cmd[0]] = [(os.path.relpath(l, build), sha_binary(l)) for l in linked_libs(cmd[0], build)]
-            key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
-                                             env, data]).encode()).hexdigest()
+            key = None
+            if deps is not None:
+                reach = impact.key_of(name, impact_map, deps, cmd[1:], props.get("ENVIRONMENT"), env)
+                if reach is not None:
+                    key, by_reach = "reach:" + reach, by_reach + 1
+            if key is None:
+                key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
+                                                 env, data]).encode()).hexdigest()
+            keys[name] = key
+            if use_cache and passed(cache, entry_of(build, name), key):
+                skipped.append(name)
+                continue
+        elif cmd and any(l.startswith("reads:") for l in (props.get("LABELS") or [])):
+            # (Stage 119) a script entry that names what it reads (CMake's `reads:PATH` labels): keyed by those paths'
+            # content, its command (the repo's root left out), its environment, and any binary of the tree it is given
+            reads = sorted(l[6:] for l in props["LABELS"] if l.startswith("reads:"))
+            given = [(os.path.relpath(a, build), sha_binary(a)) for a in cmd[1:]
+                     if os.path.isfile(a) and os.path.abspath(a).startswith(build + os.sep)]
+            key = hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
+                                             fingerprint(reads), given]).encode()).hexdigest()
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)
@@ -351,9 +444,29 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         run.append(name)
     print(f"gate_cache: {len(run)} ctest entries to run, {len(skipped)} unchanged since they passed"
           + (f" at the {LEVEL} level" if use_cache else " (cache off)") + f" ({os.path.basename(build)})"
+          + (f"; {by_reach} keyed by what they reach" if by_reach else "")
           + (f"; {len(left)} left to the full gates, each over its limit ("
              + ", ".join(f"{most:g} s in {f if os.path.sep not in f else os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(f))))}" for f, most in limits) + ")"
              if left else ""), flush=True)
+    # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
+    # verification's, after the land (the user's rule: the fast tier, then verify, a failure fixed forward)
+    if budget > 0 and run:
+        quiet = costs_for("build-core")
+        cost_of = lambda n: quiet.get(n, UNMEASURED_S)
+        try:
+            load1 = os.getloadavg()[0]
+        except OSError:
+            load1 = 0.0
+        ncpu = os.cpu_count() or jobs
+        share = min(1.0, ncpu / load1) if load1 > ncpu else 1.0
+        run, deferred = budget_select(run, cost_of, budget, jobs, share)
+        if deferred:
+            heavy = sorted(deferred, key=lambda n: -cost_of(n))[:6]
+            print(f"gate_cache: within the land's budget of {budget:g} s on {jobs} cores ({share:.0%} of them free of "
+                  f"the machine's other work, a load of {load1:.0f}): {len(run)} run "
+                  f"({sum(map(cost_of, run)):.0f} s of their quiet cost), {len(deferred)} left to main's verification "
+                  f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
+                  + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
     status = 0
     if run:
         junit = os.path.join(build, "Testing", "gate_cache_junit.xml")
@@ -365,12 +478,18 @@ def ctest(build, jobs, regex, use_cache, limits=()):
         status = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
                                 + ["--output-on-failure", "-R", regex_run, "--output-junit", junit]).returncode
         ok = set()
+        times = {}
         try:
             text = open(junit).read()
             ok = set(re.findall(r'<testcase name="([^"]+)"[^>]*status="run"', text))
             ok -= set(re.findall(r'<testcase name="([^"]+)"[^>]*status="fail"', text))
+            for tag in re.findall(r"<testcase [^>]*>", text):
+                n, t = re.search(r'name="([^"]+)"', tag), re.search(r'time="([\d.]+)"', tag)
+                if n and t and n.group(1) in ok:
+                    times[n.group(1)] = float(t.group(1))
         except OSError:
             pass
+        record_history(build, {ident.get(n, n): t for n, t in times.items()})
         def changes(cache):
             for name in run:
                 if name in keys:
@@ -498,7 +617,7 @@ def main(argv):
         return 0
     if argv[0] == "ctest" and len(argv) >= 2:
         jobs, regex, args = os.cpu_count() or 4, None, argv[2:]
-        limits = []
+        limits, budget = [], 0.0
         while args:
             if args[0] == "--jobs":
                 jobs, args = int(args[1]), args[2:]
@@ -510,10 +629,12 @@ def main(argv):
                 f, _, most = args[1].rpartition(":")
                 limits.append((f, float(most)))
                 args = args[2:]
+            elif args[0] == "--budget":
+                budget, args = float(args[1]), args[2:]
             else:
                 print(f"unknown option {args[0]}")
                 return 2
-        return ctest(argv[1], jobs, regex, use_cache, limits)
+        return ctest(argv[1], jobs, regex, use_cache, limits, budget)
     if argv[0] == "stepcost" and len(argv) == 3:
         return stepcost(argv[1], argv[2], use_cache)
     if argv[0] == "step" and "--" in argv and len(argv) >= 4 and argv[2] == "--inputs":

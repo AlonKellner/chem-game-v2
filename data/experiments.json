@@ -241,6 +241,13 @@
 			"tutorial": "tutorials/syringes.json"
 		},
 		{
+			"id": "siphon",
+			"title": "A siphon",
+			"summary": "Glass tubing laid from a beaker of blue solution over into a lower, empty one. It does not run by itself; a syringe draws its air out, and then the solution's own weight keeps it running until the higher beaker is down to the tubing's end.",
+			"bench": "benches/siphon.json",
+			"tutorial": "tutorials/siphon.json"
+		},
+		{
 			"id": "boyle",
 			"title": "Boyle's law",
 			"summary": "A sealed syringe of air pushed in and locked at 80 and 60 mL, its pressure read at each: pressure times volume stands. A guess first.",
@@ -311,6 +318,20 @@
 			"tutorial": "tutorials/flames.json"
 		},
 		{
+			"id": "mixtures",
+			"title": "Boiling points of mixtures",
+			"summary": "Ethanol and two of its mixtures with water boiled in a water bath: each boils well below what Raoult's law would give, its first vapour richer in ethanol than its liquid.",
+			"bench": "benches/mixtures.json",
+			"tutorial": "tutorials/mixtures.json"
+		},
+		{
+			"id": "dumas",
+			"title": "A vapour's molar mass (Dumas)",
+			"summary": "An unknown volatile liquid boiled away in a test tube in a boiling water bath, its vapour filling the tube; cooled and weighed, its molar mass from m R T / P V names it.",
+			"bench": "benches/dumas.json",
+			"tutorial": "tutorials/dumas.json"
+		},
+		{
 			"id": "gravimetric",
 			"title": "Chloride by weight",
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",
@@ -367,10 +388,30 @@
 			"tutorial": null
 		},
 		{
+			"id": "sides",
+			"title": "Two liquids, side by side",
+			"summary": "A horizontal gradient: a beaker set out split, blue copper sulfate on its left and water on its right. The blue runs under the water at once, as a gravity current, and the water over it; then the two diffuse, across and down. Beside it the same liquids layered from the start.",
+			"bench": "benches/sides.json",
+			"tutorial": null
+		},
+		{
+			"id": "divider",
+			"title": "Two liquids behind a divider",
+			"summary": "Gradients across and down at once: green over blue on one side of a porous divider, water on the other. The green and the blue blur into each other while the water stays clear; lift the divider and the blue runs under the water within seconds.",
+			"bench": "benches/divider.json",
+			"tutorial": "tutorials/divider.json"
+		},
+		{
 			"id": "prism",
 			"title": "Light through a prism and a grating",
 			"summary": "Optics alone: a slit of white light in a dark room, seen through a prism of flint glass that spreads it into its spectrum, and a grating that shows its orders. Drag them; the wheel turns the prism.",
 			"scene": "prism"
+		},
+		{
+			"id": "tubes",
+			"title": "Glass tubing",
+			"summary": "Optics alone: a siphon between two beakers, an arch of tubing half full and an S that comes toward the eye, drawn by the light through them. Nothing moves yet: tubing comes to the bench in a later stage.",
+			"scene": "tubes"
 		},
 		{
 			"id": "free_lab",
@@ -378,6 +419,27 @@
 			"summary": "The demo's bench with no steps: everything in Supplies, yours to try.",
 			"bench": "benches/lab.json",
 			"tutorial": null
+		},
+		{
+			"id": "hydrogen_volume",
+			"title": "Hydrogen's molar volume and R",
+			"summary": "A magnesium ribbon in hydrochloric acid gives hydrogen, collected in a gas syringe on the flask's mouth: its volume over its moles, about 24 litres a mole, and R = PV / nT. A guess first.",
+			"bench": "benches/hydrogen_volume.json",
+			"tutorial": "tutorials/hydrogen_volume.json"
+		},
+		{
+			"id": "activity_series",
+			"title": "The activity series of metals",
+			"summary": "Magnesium, zinc, iron and copper in acid, which fizz and how fast; then each metal in another's solution, which puts which out: the order of their reactivity. A guess first.",
+			"bench": "benches/activity_series.json",
+			"tutorial": "tutorials/activity_series.json"
+		},
+		{
+			"id": "copper_cycle",
+			"title": "The copper cycle",
+			"summary": "Copper from copper nitrate through blue hydroxide, black oxide in hot base and blue sulfate, and back to the metal by magnesium, filtered and weighed: the percent recovered. A guess first.",
+			"bench": "benches/copper_cycle.json",
+			"tutorial": "tutorials/copper_cycle.json"
 		}
 	]
 }

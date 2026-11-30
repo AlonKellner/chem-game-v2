@@ -3,6 +3,7 @@
 // sources at the sources' own conditions (docs/DATA_SOURCES.md, "Other liquids (Stage 108)"); water as it was.
 #include "chem/builtin_ids.hpp"
 #include "chem/invariants.hpp"
+#include "chem/optics.hpp"
 #include "chem/thermo.hpp"
 #include "chem/world.hpp"
 
@@ -272,5 +273,18 @@ TEST_CASE("invariants: L2, the liquids' gammas are one excess Gibbs energy's; fi
 		// ln gamma_1 = A x2^2, ln gamma_2 = B x1^2 with A != B: no one G^E gives both
 		const auto margules = [](double x1, double a, double b) { return std::vector<double>{ a * (1.0 - x1) * (1.0 - x1), b * x1 * x1 }; };
 		CHECK(!check_L2(mid, margules(x - 0.5 * step, 1.2, 0.4), margules(x + 0.5 * step, 1.2, 0.4), step).empty());
+	}
+}
+
+TEST_CASE("measured: each liquid's index is its measured dispersion, n_D the CRC Handbook's at 20 C (Stage 108)") {
+	// Kedenburg et al. 2012 (ethanol), Chang et al. 2024 (acetone), Kozma, Krok and Riedle 2005 (cyclohexane), each read at
+	// 589 nm against the CRC Handbook's n_D at 20 C (1.3611, 1.3588, 1.42662), within their sources' 20 to 22 C
+	const std::pair<SpeciesId, double> liquids[] = { { builtin::ethanol, 1.3611 }, { builtin::acetone, 1.3588 }, { builtin::cyclohexane, 1.42662 } };
+	for (const auto &[s, n_d] : liquids) {
+		const auto &n = optics::refractive_index(s);
+		const double at589 = n[589 - 380]; // (1 nm rows from 380)
+		MESSAGE(table().species(s).id << ": n(589) " << at589 << " (n_D " << n_d << ")");
+		CHECK(at589 == doctest::Approx(n_d).epsilon(0.0015 / n_d));
+		CHECK(n[0] > n[400]); // normal dispersion: higher in the violet
 	}
 }

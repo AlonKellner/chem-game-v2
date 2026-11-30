@@ -1,0 +1,1071 @@
+// (Stage 95, GAME_SPEC §6, Tubes) A tube is a vessel: a path, a bore and a row of cells along it; its contents slugs,
+// each a sealed cell with its own pressure; an interface between two moved by their pressures, each one's friction
+// and weight. Every invariant on every step.
+#include "chem/builtin_ids.hpp"
+#include "chem/conduit.hpp"
+#include "chem/invariants.hpp"
+#include "chem/path.hpp"
+#include "chem/sim.hpp"
+#include "chem/thermo.hpp"
+#include "tables.hpp"
+
+#include <cstdlib>
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <string>
+#include <vector>
+
+using namespace chem;
+
+namespace {
+
+constexpr double ML = 1e-6, CM = 1e-2, MM = 1e-3; // m^3, m, m
+constexpr double GRAVITY = 9.80665;
+
+Amount mol(double n) {
+	bool ok = false;
+	const Amount a = amount_from_mol(n, ok);
+	REQUIRE(ok);
+	return a;
+}
+
+std::vector<Reaction> equilibria() {
+	std::vector<Reaction> out;
+	for (const Reaction &r : builtin_reactions()) {
+		if (r.kinetics().law == Kinetics::Law::Equilibrium) {
+			out.push_back(r);
+		}
+	}
+	return out;
+}
+
+StepTrace run(Simulation &sim, int steps) {
+	sim.set_checking(false);
+	StepTrace trace;
+	for (int i = 0; i < steps; ++i) {
+		trace = sim.step();
+		const Violations v = check_all(sim.world().species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+	}
+	return trace;
+}
+
+// a room of air and nothing else
+Simulation room() {
+	World::Builder b(builtin_species());
+	const CellId air = b.add_cell("room");
+	b.set_amount(air, builtin::nitrogen, mol(31.6)).set_amount(air, builtin::oxygen, mol(8.4));
+	b.set_temperature(air, T0);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	return Simulation(std::move(*built), equilibria());
+}
+
+// what fills a sealed span of `volume` at a temperature: air at a pressure, or water
+CellState filling(const SpeciesTable &table, double volume, double kelvin, double air_pa, double water_m3 = 0.0) {
+	const auto species = static_cast<size_t>(table.species_count());
+	CellState s{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
+	if (air_pa > 0.0) {
+		const double n = air_pa * (volume - water_m3) / (GAS_CONSTANT * kelvin);
+		s.amount[static_cast<size_t>(builtin::nitrogen.index)] = mol(0.79 * n).quanta;
+		s.amount[static_cast<size_t>(builtin::oxygen.index)] = mol(0.21 * n).quanta;
+	}
+	if (water_m3 > 0.0) {
+		s.amount[static_cast<size_t>(builtin::water.index)] = mol(water_m3 / molar_volume_at(table, table.species(builtin::water), kelvin)).quanta;
+	}
+	if (!(air_pa > 0.0) && !(water_m3 > 0.0)) {
+		s.energy = std::llround(P_ATMOSPHERE * volume / JOULE_PER_QUANTUM); // a void: E = U + P_atm V with nothing in it
+		return s;
+	}
+	CellMeta m;
+	m.rigid = true;
+	m.sealed = true;
+	m.volume = volume;
+	double joule = 0.0;
+	REQUIRE(energy_at(table, s, &m, kelvin, joule));
+	s.energy = std::llround(joule / JOULE_PER_QUANTUM);
+	return s;
+}
+
+// the tube's slugs as they lie: each one's cell, where it ends along the path, and whether it holds a liquid, a gas
+struct Lies {
+	CellId cell;
+	double from = 0.0, to = 0.0;
+	bool liquid = false, gas = false;
+};
+
+std::vector<Lies> lies(const World &w, int tube) {
+	const Tube &t = w.tubes()[static_cast<size_t>(tube)];
+	std::vector<Lies> out;
+	double at = 0.0;
+	for (const CellId c : t.cells) {
+		const double volume = w.meta(c).volume;
+		if (!(volume > 0.0)) {
+			continue;
+		}
+		Lies l;
+		l.cell = c;
+		l.from = at;
+		at += volume / t.section();
+		l.to = at;
+		const CellState &s = w.snapshot_cell(c);
+		for (size_t k = 0; k < s.amount.size(); ++k) {
+			if (s.amount[k] > 0) {
+				(w.species().species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? l.gas : l.liquid) = true;
+			}
+		}
+		out.push_back(l);
+	}
+	return out;
+}
+
+// an inverted U: up `rise`, across `span`, down `fall`, fillets of 2 cm (a siphon's shape)
+Path arch(double rise, double span, double fall) {
+	const Point3 pts[4] = { { 0, 0, 0 }, { 0, 0, rise }, { span, 0, rise }, { span, 0, rise - fall } };
+	return bent_path(pts, 2 * CM);
+}
+
+} // namespace
+
+TEST_CASE("tube: made between steps: a row of sealed cells along its path, joined by runs that are no gas path, each with gravity's edge; filled, its spans come to its volume and it stands, every invariant held (Stage 95)") {
+	Simulation sim = room();
+	World &w = sim.world();
+	const Path path = arch(0.3, 0.2, 0.5);
+	Refusal why = Refusal::None;
+	const int tube = w.add_tube("tube", path, 4 * MM, 8, &why);
+	REQUIRE(tube == 0);
+	CHECK(why == Refusal::None);
+	REQUIRE(w.tubes().size() == 1);
+	const Tube t = w.tubes()[0];
+	CHECK(t.cells.size() == 8);
+	CHECK(t.runs.size() == 7);
+	CHECK(t.end_a.index < 0);
+	CHECK(t.end_b.index < 0);
+	CHECK(t.volume() == doctest::Approx(0.25 * 3.14159265358979 * 16e-6 * path.length()).epsilon(1e-12));
+	for (const CellId c : t.cells) {
+		const CellMeta &m = w.meta(c);
+		CHECK(m.rigid);
+		CHECK(m.sealed); // (no gas path leads out of it)
+		CHECK(m.tube == 0);
+		CHECK(m.volume == 0.0);
+		CHECK(w.gravity_edge(c).index >= 0);
+	}
+	for (size_t i = 0; i < t.runs.size(); ++i) {
+		const Edge &e = w.edges()[static_cast<size_t>(t.runs[i].index)];
+		CHECK(e.tube == 0);
+		CHECK(e.a == t.cells[i]);
+		CHECK(e.b == t.cells[i + 1]);
+		CHECK(e.conduit.count == 1);
+		CHECK(w.disconnect(t.runs[i]) == Refusal::BadValue); // a tube's runs are its own
+	}
+	// filled with the room's air, one slug
+	const double whole = t.volume();
+	REQUIRE(w.supply(t.cells[0], filling(w.species(), whole, T0, P_ATMOSPHERE)) == Refusal::None);
+	std::vector<double> spans(8, 0.0);
+	spans[0] = 0.5 * whole;
+	CHECK(w.span_tube(tube, spans) == Refusal::BadValue); // its spans come to its volume
+	spans[0] = whole;
+	spans[3] = -1e-9;
+	CHECK(w.span_tube(tube, spans) == Refusal::BadValue);
+	spans[3] = 0.0;
+	CHECK(w.span_tube(tube, std::span<const double>(spans).first(7)) == Refusal::BadValue); // one for each cell
+	REQUIRE(w.span_tube(tube, spans) == Refusal::None);
+	CHECK(w.meta(t.cells[0]).volume == whole);
+	const StepTrace trace = run(sim, 120);
+	REQUIRE(trace.tubes.size() == 1);
+	CHECK(trace.tubes[0] == w.tubes()[0]);
+	// (its one slug lies in the row's second cell now: each end's cell is kept free)
+	REQUIRE(lies(w, tube).size() == 1);
+	const CellId slug = lies(w, tube).front().cell;
+	CHECK(slug == t.cells[1]);
+	CHECK(w.meta(slug).volume == whole);
+	double kelvin = 0.0;
+	REQUIRE(w.temperature(slug, kelvin));
+	CHECK(kelvin == doctest::Approx(T0).epsilon(1e-9));
+	const Thermal state = thermal_state(w.species(), w.snapshot_cell(slug), &w.meta(slug));
+	REQUIRE(state.defined);
+	CHECK(state.pressure == doctest::Approx(P_ATMOSPHERE).epsilon(1e-6));
+}
+
+TEST_CASE("tube: refused: a path not good, no bore, too few or too many cells, a turn tighter than the bore, anything inside a step; an end joined once, to a vessel's cell (Stage 95)") {
+	Simulation sim = room();
+	World &w = sim.world();
+	Refusal why = Refusal::None;
+	CHECK(w.add_tube("t", Path(), 4 * MM, 8, &why) == -1);
+	CHECK(why == Refusal::BadValue);
+	const Path path = arch(0.3, 0.2, 0.5);
+	CHECK(w.add_tube("t", path, 0.0, 8, &why) == -1);
+	CHECK(w.add_tube("t", path, 4 * MM, 1, &why) == -1);
+	CHECK(w.add_tube("t", path, 4 * MM, 65, &why) == -1);
+	CHECK(w.add_tube("t", path, 3 * CM, 8, &why) == -1); // its turns' radius, 2 cm, under its bore
+	CHECK(why == Refusal::BadValue);
+	const Point3 corner[3] = { { 0, 0, 0 }, { 0.1, 0, 0 }, { 0.1, 0, 0.1 } };
+	CHECK(w.add_tube("t", bent_path(corner, 0.0), 4 * MM, 8, &why) == -1); // a sharp corner
+	CHECK(w.tubes().empty());
+	CHECK(w.cell_count() == 1);
+	const int tube = w.add_tube("t", path, 4 * MM, 4, &why);
+	REQUIRE(tube == 0);
+	const CellId air{ 0 };
+	EdgeId end;
+	CHECK(w.join_tube(tube, false, CellId{ 99 }, 0.0) == Refusal::UnknownCell);
+	CHECK(w.join_tube(3, false, air, 0.0) == Refusal::BadValue);
+	CHECK(w.join_tube(tube, false, w.tubes()[0].cells[2], 0.0) == Refusal::BadValue); // not to itself
+	CHECK(w.join_tube(tube, false, w.gravity_cell(), 0.0) == Refusal::BadValue); // nor to a reservoir
+	CHECK(w.join_tube(tube, false, air, -0.01) == Refusal::BadValue);
+	REQUIRE(w.join_tube(tube, false, air, 0.0, &end) == Refusal::None);
+	CHECK(w.tubes()[0].end_a == end);
+	CHECK(w.edges()[static_cast<size_t>(end.index)].tube == 0);
+	CHECK(w.edges()[static_cast<size_t>(end.index)].a == w.tubes()[0].cells[0]);
+	CHECK(w.edges()[static_cast<size_t>(end.index)].b == air);
+	CHECK(w.meta(w.tubes()[0].cells[0]).sealed); // (an end's edge is no gas path either)
+	CHECK(w.join_tube(tube, false, air, 0.0) == Refusal::BadValue); // an end joined once
+	REQUIRE(w.join_tube(tube, true, air, PORT_TOP, &end) == Refusal::None);
+	CHECK(w.tubes()[0].end_b == end);
+	CHECK(w.edges()[static_cast<size_t>(end.index)].a == w.tubes()[0].cells[3]);
+	CHECK(w.edges()[static_cast<size_t>(end.index)].port_b == PORT_TOP);
+	REQUIRE(w.disconnect(end) == Refusal::None); // parted
+	CHECK(w.tubes()[0].end_b.index < 0);
+	CHECK(w.resize_slug(air, 1e-6) == Refusal::BadValue); // a tube's cell alone
+	CHECK(w.resize_slug(w.tubes()[0].cells[0], -1.0) == Refusal::BadValue);
+}
+
+TEST_CASE("invariant V4: a tube's slugs fill it; it fires on a span that leaves it short, one below nought, and a cell not marked its own (Stage 95)") {
+	Simulation sim = room();
+	World &w = sim.world();
+	const int tube = w.add_tube("tube", arch(0.3, 0.2, 0.5), 4 * MM, 4);
+	REQUIRE(tube == 0);
+	const Tube t = w.tubes()[0];
+	const double whole = t.volume();
+	// air, then a void's span, then air again
+	REQUIRE(w.supply(t.cells[0], filling(w.species(), 0.4 * whole, T0, P_ATMOSPHERE)) == Refusal::None);
+	REQUIRE(w.supply(t.cells[1], filling(w.species(), 0.1 * whole, T0, 0.0)) == Refusal::None); // (a void holds what the room's pressure gives its span)
+	REQUIRE(w.supply(t.cells[2], filling(w.species(), 0.5 * whole, T0, P_ATMOSPHERE)) == Refusal::None);
+	const double spans[4] = { 0.4 * whole, 0.1 * whole, 0.5 * whole, 0.0 };
+	REQUIRE(w.span_tube(tube, spans) == Refusal::None);
+	const StepTrace trace = run(sim, 3);
+	CHECK(check_V4(w.species(), trace).empty());
+	REQUIRE(lies(w, tube).size() == 1); // (the two airs took the void between them: one slug)
+	const CellId slug = lies(w, tube).front().cell;
+	{
+		StepTrace bad = trace;
+		bad.meta[static_cast<size_t>(slug.index)].volume *= 0.99;
+		CHECK_FALSE(check_V4(w.species(), bad).empty());
+	}
+	{
+		StepTrace bad = trace;
+		bad.meta[static_cast<size_t>(t.cells[3].index)].volume = -1e-7;
+		bad.meta[static_cast<size_t>(slug.index)].volume += 1e-7;
+		CHECK_FALSE(check_V4(w.species(), bad).empty());
+	}
+	{
+		StepTrace bad = trace;
+		bad.meta[static_cast<size_t>(t.cells[1].index)].tube = -1;
+		CHECK_FALSE(check_V4(w.species(), bad).empty());
+	}
+	{
+		StepTrace bad = trace;
+		bad.tubes[0].bore *= 1.001; // (a tube wider than its slugs)
+		CHECK_FALSE(check_V4(w.species(), bad).empty());
+	}
+}
+
+namespace {
+
+constexpr double CM2 = 1e-4;
+constexpr PhaseMask FLUIDS = PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous);
+
+double water_m3(double kelvin = T0) {
+	return molar_volume_at(builtin_species(), builtin_species().species(builtin::water), kelvin);
+}
+
+// an upright cylinder of `area` and `tall`, water to `level` under air; open to `air`, in contact with the room
+CellId add_cylinder(World::Builder &b, CellId room, CellId air, double area, double tall, double level, const std::string &name) {
+	const double volume = area * tall, water = area * level;
+	const CellId cell = b.add_rigid_cell(name, volume);
+	b.set_column(cell, area);
+	const double n = 0.999 * P_ATMOSPHERE * (volume - water) / (GAS_CONSTANT * T0);
+	b.set_amount(cell, builtin::nitrogen, mol(0.79 * n)).set_amount(cell, builtin::oxygen, mol(0.21 * n));
+	if (water > 0.0) {
+		b.set_amount(cell, builtin::water, mol(water / water_m3()));
+	}
+	b.set_temperature(cell, T0);
+	b.add_edge(cell, room, PHASES_NONE, 2.0);
+	b.add_edge(cell, air, PHASES_GAS, 0.0);
+	return cell;
+}
+
+CellId add_air(World::Builder &b) {
+	const CellId air = b.add_cell("air");
+	b.set_amount(air, builtin::nitrogen, mol(79.0)).set_amount(air, builtin::oxygen, mol(21.0)).set_temperature(air, T0);
+	return air;
+}
+
+Simulation build(World::Builder &b) {
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	return Simulation(std::move(*built), equilibria());
+}
+
+double level_of(const Simulation &sim, CellId cell, double area) {
+	const World &world = sim.world();
+	double kelvin = T0;
+	world.temperature(cell, kelvin);
+	return static_cast<double>(world.snapshot_cell(cell).amount[static_cast<size_t>(builtin::water.index)]) * MOL_PER_QUANTUM * water_m3(kelvin) / area;
+}
+
+double pressure_of(const World &w, CellId cell) {
+	const Thermal t = thermal_state(w.species(), w.snapshot_cell(cell), &w.meta(cell));
+	REQUIRE(t.defined);
+	return t.pressure;
+}
+
+// a tube's slugs laid in its first cells in order, each a filling and a span
+int add_filled(World &w, const Path &path, double bore, int cells, const std::vector<std::pair<CellState, double>> &slugs) {
+	const int tube = w.add_tube("tube", path, bore, cells);
+	REQUIRE(tube >= 0);
+	std::vector<double> spans(static_cast<size_t>(cells), 0.0);
+	for (size_t k = 0; k < slugs.size(); ++k) {
+		REQUIRE(w.supply(w.tubes()[static_cast<size_t>(tube)].cells[k], slugs[k].first) == Refusal::None);
+		spans[k] = slugs[k].second;
+	}
+	REQUIRE(w.span_tube(tube, spans) == Refusal::None);
+	return tube;
+}
+
+// where a tube's interfaces lie along its path, m, from its end a
+std::vector<double> interfaces(const World &w, int tube) {
+	const Tube &t = w.tubes()[static_cast<size_t>(tube)];
+	std::vector<double> out;
+	double at = 0.0;
+	for (const CellId c : t.cells) {
+		if (w.meta(c).volume > 0.0) {
+			at += w.meta(c).volume / t.section();
+			out.push_back(at);
+		}
+	}
+	out.pop_back(); // (the tube's end)
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("tube: a slug of water between two of air, one at twice the other's pressure, in a level tube in the room's contact: it moves until the two stand at one pressure, Boyle's for both (Stage 95)") {
+	Simulation sim = room();
+	World &w = sim.world();
+	const Path path = straight_path({ 0, 0, 0 }, { 0.6, 0, 0 });
+	const double bore = 4 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, whole = section * 0.6;
+	const double v1 = 0.25 * whole, vw = 0.2 * whole, v2 = whole - v1 - vw;
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), v1, T0, 2.0 * P_ATMOSPHERE), v1 }, { filling(w.species(), vw, T0, 0.0, vw), vw },
+		{ filling(w.species(), v2, T0, P_ATMOSPHERE), v2 } });
+	const Tube t = w.tubes()[static_cast<size_t>(tube)];
+	for (const CellId c : t.cells) { // in the room's contact: what it does is slow enough to stay at the room's temperature
+		REQUIRE(w.connect(c, CellId{ 0 }, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+	}
+	CHECK(pressure_of(w, t.cells[0]) == doctest::Approx(2.0 * P_ATMOSPHERE).epsilon(1e-6));
+	const double began = interfaces(w, tube)[0];
+	double last = began;
+	for (int i = 0; i < 1200; ++i) {
+		const StepTrace trace = run(sim, 1);
+		const double now = interfaces(w, tube)[0];
+		CAPTURE(i);
+		CAPTURE(last - now);
+		REQUIRE(now >= last - 1e-9); // toward the lower pressure, never back
+		last = now;
+		if (i == 0) {
+			REQUIRE(trace.slid.size() == 2); // both interfaces moved
+			CHECK(trace.slid[0].volume > 0.0);
+			CHECK(trace.slid[1].volume == doctest::Approx(trace.slid[0].volume).epsilon(1e-6)); // the water does not give
+		}
+	}
+	const std::vector<Lies> now = lies(w, tube);
+	REQUIRE(now.size() == 3);
+	const double p1 = pressure_of(w, now[0].cell), p2 = pressure_of(w, now[2].cell);
+	const double boyle = (2.0 * P_ATMOSPHERE * v1 + P_ATMOSPHERE * v2) / (v1 + v2);
+	MESSAGE("the water moved " << (last - began) / CM << " cm; the two airs at " << p1 << " and " << p2 << " Pa, Boyle's " << boyle);
+	CHECK(p1 == doctest::Approx(p2).epsilon(1e-6));
+	CHECK(p1 == doctest::Approx(boyle).epsilon(2e-4));
+	CHECK(w.meta(now[0].cell).volume == doctest::Approx(2.0 * P_ATMOSPHERE * v1 / boyle).epsilon(2e-4));
+	CHECK(w.meta(now[1].cell).volume == doctest::Approx(vw).epsilon(1e-4)); // the water as it was
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a U of water between a flask of air a little over the room's pressure and the room: its two surfaces stand apart by the flask's pressure over the room's, rho g dh (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	// a flask of 250 mL of air at 600 Pa over the room's
+	const CellId flask = b.add_rigid_cell("flask", 250 * ML);
+	const double n = (P_ATMOSPHERE + 600.0) * 250 * ML / (GAS_CONSTANT * T0);
+	b.set_amount(flask, builtin::nitrogen, mol(0.79 * n)).set_amount(flask, builtin::oxygen, mol(0.21 * n)).set_temperature(flask, T0);
+	b.add_edge(flask, room, PHASES_NONE, 2.0);
+	Simulation sim = build(b);
+	World &w = sim.world();
+	// down 25 cm, across 6, up 25: its ends at one height
+	const Point3 pts[4] = { { 0, 0, 0.25 }, { 0, 0, 0 }, { 0.06, 0, 0 }, { 0.06, 0, 0.25 } };
+	const Path path = bent_path(pts, 2 * CM);
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, length = path.length(), whole = section * length;
+	// air, 30 cm of water in the bend, air
+	const double va = section * (0.5 * length - 0.15), vw = section * 0.30, vb = whole - va - vw;
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), va, T0, P_ATMOSPHERE), va }, { filling(w.species(), vw, T0, 0.0, vw), vw },
+		{ filling(w.species(), vb, T0, P_ATMOSPHERE), vb } });
+	const Tube t = w.tubes()[static_cast<size_t>(tube)];
+	for (const CellId c : t.cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, flask, PORT_TOP) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, air, PORT_TOP) == Refusal::None);
+	CHECK(w.meta(flask).sealed); // a tube is no gas path: the flask is closed but for what the tube's law passes
+	double gap = 0.0;
+	for (int i = 0; i < 3000; ++i) {
+		run(sim, 1);
+		const std::vector<double> at = interfaces(w, tube);
+		REQUIRE(at.size() == 2);
+		const double now = path.height(at[1]) - path.height(at[0]); // the far surface over the near one
+		REQUIRE(now >= gap - 1e-9); // rising to its stand, never past it and back
+		gap = now;
+	}
+	const double over = pressure_of(w, flask) - P_ATMOSPHERE;
+	const double density = 1.0 / water_m3() * 0.018015268;
+	MESSAGE("the flask " << over << " Pa over the room; the surfaces " << gap / CM << " cm apart, rho g dh " << density * GRAVITY * gap);
+	CHECK(over > 400.0); // (some of its air went into the tube as the water gave way: 0.4 mL of its 250)
+	CHECK(over < 450.0);
+	CHECK(density * GRAVITY * gap == doctest::Approx(over).epsilon(2e-3));
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: full of water between two open vessels at their feet, it runs as Stage 89's conduit of its bore and length does, crossing for crossing, and the two come level (Stage 95)") {
+	const double area_a = 20.0 * CM2, area_b = 5.0 * CM2, bore = 6 * MM, length = 0.10;
+	// the conduit
+	World::Builder bc(builtin_species());
+	const CellId room_c = bc.add_reservoir("room", T0);
+	const CellId air_c = add_air(bc);
+	const CellId wide_c = add_cylinder(bc, room_c, air_c, area_a, 30 * CM, 20 * CM, "wide");
+	const CellId narrow_c = add_cylinder(bc, room_c, air_c, area_b, 30 * CM, 2 * CM, "narrow");
+	const EdgeId join = bc.add_edge(wide_c, narrow_c, FLUIDS, 0.0);
+	Simulation conduit = build(bc);
+	Conduit pipe;
+	pipe.pieces[0] = Piece{ bore, length };
+	pipe.count = 1;
+	REQUIRE(conduit.world().set_conduit(join, pipe, 3) == Refusal::None);
+	// the tube
+	World::Builder bt(builtin_species());
+	const CellId room_t = bt.add_reservoir("room", T0);
+	const CellId air_t = add_air(bt);
+	const CellId wide = add_cylinder(bt, room_t, air_t, area_a, 30 * CM, 20 * CM, "wide");
+	const CellId narrow = add_cylinder(bt, room_t, air_t, area_b, 30 * CM, 2 * CM, "narrow");
+	Simulation tubed = build(bt);
+	World &w = tubed.world();
+	const double whole = 0.25 * 3.14159265358979323846 * bore * bore * length;
+	const int tube = add_filled(w, straight_path({ 0, 0, 0 }, { length, 0, 0 }), bore, 4, { { filling(w.species(), whole, T0, 0.0, whole), whole } });
+	REQUIRE(w.join_tube(tube, false, wide, 0.0) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, narrow, 0.0) == Refusal::None);
+	for (int i = 0; i < 5400; ++i) {
+		const StepTrace c = run(conduit, 1), t = run(tubed, 1);
+		if (i < 200) { // while the two have the same levels to the last place that matters: the same rate
+			REQUIRE(c.crossed.size() == 1);
+			REQUIRE(t.crossed.size() == 2); // in at one end, out at the other
+			CHECK(t.crossed[0].kg == doctest::Approx(c.crossed[0].kg).epsilon(1e-6));
+			CHECK(t.crossed[1].kg == doctest::Approx(c.crossed[0].kg).epsilon(1e-6));
+		}
+	}
+	const double level = level_of(tubed, wide, area_a), other = level_of(tubed, narrow, area_b);
+	MESSAGE("with a tube both at " << level / CM << " and " << other / CM << " cm; with a conduit " << level_of(conduit, wide_c, area_a) / CM);
+	CHECK(level - other < 0.01 * CM);
+	CHECK(level - other > -1e-7);
+	CHECK(level == doctest::Approx(level_of(conduit, wide_c, area_a)).epsilon(1e-5));
+	REQUIRE(lies(w, tube).size() == 1); // the tube still full, one slug
+	CHECK(w.meta(lies(w, tube)[0].cell).volume == doctest::Approx(whole).epsilon(1e-12));
+	CHECK(tubed.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a siphon: an arch full of water from a vessel to a lower one runs over the top, at the rate its law gives for the weight between the two surfaces, and stops when they are level (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 20.0 * CM2;
+	const CellId high = add_cylinder(b, room, air, area, 30 * CM, 22 * CM, "high");
+	const CellId low = add_cylinder(b, room, air, area, 30 * CM, 6 * CM, "low");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	// from 2 cm over one floor up over the rims at 35 cm and down to 2 cm over the other
+	const Point3 pts[4] = { { 0, 0, 0.02 }, { 0, 0, 0.35 }, { 0.2, 0, 0.35 }, { 0.2, 0, 0.02 } };
+	const Path path = bent_path(pts, 2 * CM);
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, whole = section * path.length();
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), whole, T0, 0.0, whole), whole } });
+	REQUIRE(w.join_tube(tube, false, high, 2 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, low, 2 * CM) == Refusal::None);
+	// the first step's rate: the whole tube's law, its two turns in it, for the weight of the 16 cm between the surfaces
+	const StepTrace first = run(sim, 1);
+	REQUIRE(first.crossed.size() == 2);
+	const double density = 0.018015268 / water_m3(), viscosity = first.crossed[0].viscosity;
+	Stretch all;
+	all.bore = bore;
+	all.to = path.length();
+	all.out = true;
+	for (const PathPiece &piece : path.pieces()) {
+		if (piece.radius > 0.0) {
+			all.turns.push_back(Turn{ piece.radius, piece.length });
+		}
+	}
+	const double give = density * GRAVITY * sim.step_seconds() * 2.0 / area;
+	const double law = stretch_rate(all, density * density * GRAVITY * 0.16, viscosity, give);
+	MESSAGE("the siphon's first step: " << first.crossed[0].rate * 1e3 << " g/s, its law " << law * 1e3);
+	CHECK(first.crossed[0].rate == doctest::Approx(law).epsilon(1e-4));
+	CHECK(first.crossed[0].from == high); // out of the higher
+	CHECK(first.crossed[1].to == low);
+	double gap = level_of(sim, high, area) - level_of(sim, low, area);
+	for (int i = 0; i < 9000; ++i) {
+		run(sim, 1);
+		const double now = level_of(sim, high, area) - level_of(sim, low, area);
+		REQUIRE(now <= gap + 1e-9);
+		REQUIRE(now >= -1e-7); // never past level
+		gap = now;
+	}
+	MESSAGE("after 150 s: " << gap / CM << " cm apart, both at " << level_of(sim, high, area) / CM << " cm");
+	CHECK(gap < 0.01 * CM);
+	CHECK(level_of(sim, high, area) == doctest::Approx(14 * CM).epsilon(2e-3));
+	// the water at the top of the arch stood under the room's pressure all the while: its middle's, by its weight
+	REQUIRE(lies(w, tube).size() == 1);
+	const double middle = pressure_of(w, lies(w, tube)[0].cell);
+	const double surface = P_ATMOSPHERE + density * GRAVITY * (0.14 - (path.height(0.5 * path.length())));
+	CHECK(middle == doctest::Approx(surface).epsilon(1e-3));
+	CHECK(sim.closure_misses() == 0);
+}
+
+namespace {
+
+// an open cylinder of a liquid (water, or mercury) under air
+CellId add_dish(World::Builder &b, CellId room, CellId air, double area, double tall, double level, SpeciesId liquid, const std::string &name) {
+	const double volume = area * tall, holds = area * level;
+	const CellId cell = b.add_rigid_cell(name, volume);
+	b.set_column(cell, area);
+	const double n = 0.999 * P_ATMOSPHERE * (volume - holds) / (GAS_CONSTANT * T0);
+	b.set_amount(cell, builtin::nitrogen, mol(0.79 * n)).set_amount(cell, builtin::oxygen, mol(0.21 * n));
+	b.set_amount(cell, liquid, mol(holds / molar_volume_at(builtin_species(), builtin_species().species(liquid), T0)));
+	b.set_temperature(cell, T0);
+	b.add_edge(cell, room, PHASES_NONE, 2.0);
+	b.add_edge(cell, air, PHASES_GAS, 0.0);
+	return cell;
+}
+
+CellState filling_of(const SpeciesTable &table, double volume, double kelvin, SpeciesId liquid) {
+	const auto species = static_cast<size_t>(table.species_count());
+	CellState s{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
+	s.amount[static_cast<size_t>(liquid.index)] = mol(volume / molar_volume_at(table, table.species(liquid), kelvin)).quanta;
+	CellMeta m;
+	m.rigid = true;
+	m.sealed = true;
+	m.volume = volume;
+	double joule = 0.0;
+	REQUIRE(energy_at(table, s, &m, kelvin, joule));
+	s.energy = std::llround(joule / JOULE_PER_QUANTUM);
+	return s;
+}
+
+} // namespace
+
+TEST_CASE("tube: water let into a level tube of air: a front, its own slug from the first of it, crosses 30 cm in the time the tube's law gives, the air going out before it (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	// a wide vessel, its water 1 cm over the tube's mouth
+	const double area = 100.0 * CM2, bore = 3 * MM, length = 0.30, section = 0.25 * 3.14159265358979323846 * bore * bore;
+	const CellId vessel = add_cylinder(b, room, air, area, 10 * CM, 3 * CM, "vessel");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double whole = section * length;
+	const int tube = add_filled(w, straight_path({ 0, 0, 2 * CM }, { length, 0, 2 * CM }), bore, 8, { { filling(w.species(), whole, T0, P_ATMOSPHERE), whole } });
+	REQUIRE(w.join_tube(tube, false, vessel, 2 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, air, PORT_TOP) == Refusal::None);
+	const double density = 0.018015268 / water_m3();
+	// the law alone, in steps a hundredth of the game's: the front's place by the water's stretch behind it
+	const double head = density * GRAVITY * 1 * CM;
+	double viscosity = 0.0, front = 0.0, law_seconds = 0.0;
+	std::vector<double> crossed; // the front's place after each step
+	for (int i = 0; i < 1200 && front < 0.9 * length; ++i) {
+		const StepTrace trace = run(sim, 1);
+		const std::vector<Lies> now = lies(w, tube);
+		REQUIRE(now.size() >= 1);
+		if (now.front().liquid) {
+			REQUIRE(now.size() == 2); // water, then air: one front
+			CHECK_FALSE(now.front().gas);
+			CHECK(now.back().gas);
+			REQUIRE(now.front().to >= front - 1e-9); // on, never back
+			front = now.front().to;
+		}
+		for (const Crossed &x : trace.crossed) {
+			viscosity = x.liquid ? x.viscosity : viscosity;
+		}
+		crossed.push_back(front);
+	}
+	REQUIRE(front >= 0.9 * length);
+	const double took = static_cast<double>(crossed.size()) * sim.step_seconds();
+	REQUIRE(viscosity > 0.0);
+	double x = 1e-6;
+	for (const double dt = sim.step_seconds() / 100.0; x < front; law_seconds += dt) {
+		Stretch behind;
+		behind.bore = bore;
+		behind.to = x;
+		x += stretch_rate(behind, density * head, viscosity) / (density * section) * dt;
+	}
+	MESSAGE("the front at " << front / CM << " cm after " << took << " s; the law alone " << law_seconds << " s");
+	CHECK(took == doctest::Approx(law_seconds).epsilon(0.05));
+	CHECK(level_of(sim, vessel, area) == doctest::Approx(3 * CM - front * section / area).epsilon(1e-4)); // what is in the tube left the vessel
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a siphon started empty does not run: the water rises in the deeper leg while the air goes out by the shallower, until the air shut in holds each leg's water under its own vessel's surface by the same weight, and nothing more moves (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 20.0 * CM2;
+	const CellId high = add_cylinder(b, room, air, area, 30 * CM, 22 * CM, "high");
+	const CellId low = add_cylinder(b, room, air, area, 30 * CM, 6 * CM, "low");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const Point3 pts[4] = { { 0, 0, 0.02 }, { 0, 0, 0.35 }, { 0.2, 0, 0.35 }, { 0.2, 0, 0.02 } };
+	const Path path = bent_path(pts, 2 * CM);
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, whole = section * path.length();
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), whole, T0, P_ATMOSPHERE), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, high, 2 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, low, 2 * CM) == Refusal::None);
+	run(sim, 1800);
+	const double high_then = level_of(sim, high, area), low_then = level_of(sim, low, area);
+	run(sim, 1200);
+	const std::vector<Lies> now = lies(w, tube);
+	// water in the deeper leg, then the air it shut in; and, once that air has cooled from being squeezed, a little of
+	// the other vessel's water in the foot of its own leg (less than would bridge the bore rides in the air as a drop)
+	REQUIRE((now.size() == 2 || now.size() == 3));
+	CHECK(now[0].liquid);
+	CHECK_FALSE(now[0].gas);
+	CHECK(now[1].gas);
+	const double right = now.size() == 3 ? path.height(now[1].to) : 2 * CM; // the other leg's surface, or its port
+	const double left = path.height(now[0].to); // the water's surface in its leg
+	const double density = 0.018015268 / water_m3();
+	const double shut = pressure_of(w, now[1].cell);
+	MESSAGE("the legs' water at " << left / CM << " and " << right / CM << " cm, the vessels' at " << level_of(sim, high, area) / CM << " and " << level_of(sim, low, area) / CM
+									<< "; the air shut in at " << shut - P_ATMOSPHERE << " Pa over the room");
+	// it stands: nothing runs from one vessel to the other
+	CHECK(level_of(sim, high, area) == doctest::Approx(high_then).epsilon(1e-6));
+	CHECK(level_of(sim, low, area) == doctest::Approx(low_then).epsilon(1e-6));
+	CHECK(level_of(sim, high, area) - level_of(sim, low, area) > 15 * CM);
+	// each leg's surface under its own vessel's by what the shut air stands over the room there (in the shallower leg
+	// the surface is at its port, or a little over it): the air's own pressure, at its middle, and under that the
+	// weight of the water that rides in it as a drop, spread over its span as a tube weighs any slug
+	const double drop = static_cast<double>(w.snapshot_cell(now[1].cell).amount[static_cast<size_t>(builtin::water.index)]) * MOL_PER_QUANTUM * 0.018015268 / w.meta(now[1].cell).volume;
+	const double middle = path.height(0.5 * (now[1].from + now[1].to));
+	MESSAGE("a drop of " << drop * w.meta(now[1].cell).volume * 1e6 << " mg rides in the air: " << drop * GRAVITY * (middle - left) << " and " << drop * GRAVITY * (middle - right) << " Pa at its ends");
+	CHECK(drop * w.meta(now[1].cell).volume < 0.5 * bore * section * density); // (less than would bridge the bore)
+	CHECK(density * GRAVITY * (level_of(sim, high, area) - left) == doctest::Approx(shut - P_ATMOSPHERE + drop * GRAVITY * (middle - left)).epsilon(5e-3));
+	CHECK(density * GRAVITY * (level_of(sim, low, area) - right) == doctest::Approx(shut - P_ATMOSPHERE + drop * GRAVITY * (middle - right)).epsilon(5e-3));
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a siphon breaks when the giver's surface passes its port: air follows the water in, the water in the tube goes over, and the taker's rises in its own leg to its level (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 10.0 * CM2;
+	const CellId high = add_cylinder(b, room, air, area, 30 * CM, 14 * CM, "high");
+	const CellId low = add_cylinder(b, room, air, area, 30 * CM, 3 * CM, "low");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	// the giver's port 12 cm over its floor, the taker's 2 cm over its own
+	const Point3 pts[4] = { { 0, 0, 0.12 }, { 0, 0, 0.35 }, { 0.2, 0, 0.35 }, { 0.2, 0, 0.02 } };
+	const Path path = bent_path(pts, 2 * CM);
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, whole = section * path.length();
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), whole, T0, 0.0, whole), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, high, 12 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, low, 2 * CM) == Refusal::None);
+	const double water = level_of(sim, high, area) + level_of(sim, low, area) + whole / area;
+	run(sim, 3600);
+	const double high_then = level_of(sim, high, area);
+	run(sim, 600);
+	const std::vector<Lies> now = lies(w, tube);
+	double in_tube = 0.0; // the water in the tube, wherever in it (a droplet rides in the air)
+	for (const Lies &l : now) {
+		in_tube += static_cast<double>(w.snapshot_cell(l.cell).amount[static_cast<size_t>(builtin::water.index)]) * MOL_PER_QUANTUM * water_m3();
+	}
+	MESSAGE("the giver at " << level_of(sim, high, area) / CM << " cm (its port at 12), the taker at " << level_of(sim, low, area) / CM << " cm; " << now.size() << " slugs, "
+								  << in_tube / ML << " mL of water in the tube");
+	CHECK(level_of(sim, high, area) == doctest::Approx(12 * CM).epsilon(0.02)); // drained to its port, no further
+	CHECK(level_of(sim, high, area) >= 12 * CM - 1e-4);
+	CHECK(level_of(sim, high, area) == doctest::Approx(high_then).epsilon(1e-6)); // and it has stopped
+	REQUIRE(now.size() == 2); // air from the giver, then the taker's water in its own leg
+	CHECK(now[0].gas);
+	CHECK(now[1].liquid);
+	CHECK(path.height(now[0].to) == doctest::Approx(level_of(sim, low, area)).epsilon(5e-3)); // at the taker's own level
+	CHECK(level_of(sim, high, area) + level_of(sim, low, area) + in_tube / area == doctest::Approx(water).epsilon(2e-4)); // all of it somewhere (but what the open vessels gave the room's air in 70 s)
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a column of water closed at its top over a dish stands as high as the room's pressure holds it over its own vapour: 10 m, with no rule for barometers (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 50.0 * CM2;
+	const CellId dish = add_dish(b, room, air, area, 20 * CM, 5 * CM, builtin::water, "dish");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, tall = 11.0;
+	const Path path = straight_path({ 0, 0, 1 * CM }, { 0, 0, 1 * CM + tall });
+	const double whole = section * tall;
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), whole, T0, 0.0, whole), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.2) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, dish, 1 * CM) == Refusal::None);
+	run(sim, 3600);
+	const double then = lies(w, tube).front().to;
+	run(sim, 600);
+	const std::vector<Lies> now = lies(w, tube);
+	REQUIRE(now.size() == 2); // the water, and its vapour over it
+	CHECK(now[0].liquid);
+	CHECK_FALSE(now[0].gas);
+	CHECK(now[1].gas);
+	CHECK_FALSE(now[1].liquid);
+	const double vapour = pressure_of(w, now[1].cell), density = 0.018015268 / water_m3();
+	const double stands = path.height(now[0].to) - level_of(sim, dish, area); // the column over the dish's surface
+	MESSAGE("the column " << stands << " m over the dish, its vapour at " << vapour << " Pa; (P_atm - p) / (rho g) = " << (P_ATMOSPHERE - vapour) / (density * GRAVITY));
+	CHECK(now[0].to == doctest::Approx(then).epsilon(1e-5)); // it stands
+	CHECK(vapour == doctest::Approx(3170.0).epsilon(0.03)); // water's vapour pressure at 25 C (IAPWS: 3169.9 Pa)
+	CHECK(stands == doctest::Approx((P_ATMOSPHERE - vapour) / (density * GRAVITY)).epsilon(2e-3));
+	CHECK(stands == doctest::Approx(10.04).epsilon(5e-3));
+	CHECK(sim.closure_misses() == 0);
+}
+
+TEST_CASE("tube: a tube of mercury closed at its top over a dish of it: the column falls to 760 mm (by the table's density) under a void, Torricelli's (Stage 95)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 30.0 * CM2;
+	const CellId dish = add_dish(b, room, air, area, 10 * CM, 3 * CM, builtin::mercury, "dish");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, tall = 0.90;
+	const Path path = straight_path({ 0, 0, 1 * CM }, { 0, 0, 1 * CM + tall });
+	const double whole = section * tall;
+	const int tube = add_filled(w, path, bore, 8, { { filling_of(w.species(), whole, T0, builtin::mercury), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.2) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, dish, 1 * CM) == Refusal::None);
+	run(sim, 2400);
+	const double then = lies(w, tube).front().to;
+	run(sim, 600);
+	const Tube &t = w.tubes()[static_cast<size_t>(tube)];
+	// the mercury, then a span with nothing in it
+	double mercury = 0.0, nothing = 0.0;
+	int slugs = 0;
+	for (const CellId c : t.cells) {
+		if (w.meta(c).volume > 0.0) {
+			++slugs;
+			const bool holds = w.snapshot_cell(c).amount[static_cast<size_t>(builtin::mercury.index)] > 0;
+			(holds ? mercury : nothing) += w.meta(c).volume / section;
+			CHECK((holds || slugs == 2));
+		}
+	}
+	CHECK(slugs == 2);
+	const double density = 0.20059 / molar_volume_at(w.species(), w.species().species(builtin::mercury), T0);
+	const double surface = static_cast<double>(w.snapshot_cell(dish).amount[static_cast<size_t>(builtin::mercury.index)]) * MOL_PER_QUANTUM *
+						   molar_volume_at(w.species(), w.species().species(builtin::mercury), T0) / area;
+	const double stands = path.height(mercury) - surface;
+	MESSAGE("the mercury " << stands * 1e3 << " mm over the dish under " << nothing * 1e3 << " mm of void; P_atm / (rho g) = " << P_ATMOSPHERE / (density * GRAVITY) * 1e3 << " mm");
+	CHECK(mercury == doctest::Approx(then).epsilon(1e-5));
+	CHECK(stands == doctest::Approx(P_ATMOSPHERE / (density * GRAVITY)).epsilon(1e-3));
+	CHECK(stands == doctest::Approx(0.7634).epsilon(2e-3)); // 760 mm at 0 C, by mercury's density at 25 C (the table's 13.534)
+	CHECK(sim.closure_misses() == 0);
+}
+
+
+
+
+
+TEST_CASE("invariants F1 and Z1 for a tube: an interface moves down its drive and within its law, a tube's end crosses by the tube's law, gravity gives each slug its halves' weights; each fires on a trace corrupted in it (Stage 95)") {
+	// a U of water between two airs, one pressed: both interfaces move, against the water's weight in the arms
+	Simulation sim = room();
+	World &w = sim.world();
+	const Point3 pts[4] = { { 0, 0, 0.25 }, { 0, 0, 0 }, { 0.06, 0, 0 }, { 0.06, 0, 0.25 } };
+	const Path path = bent_path(pts, 2 * CM);
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, whole = section * path.length();
+	const double va = section * (0.5 * path.length() - 0.15), vw = section * 0.30, vb = whole - va - vw;
+	const int tube = add_filled(w, path, bore, 8, { { filling(w.species(), va, T0, 1.02 * P_ATMOSPHERE), va }, { filling(w.species(), vw, T0, 0.0, vw), vw },
+		{ filling(w.species(), vb, T0, P_ATMOSPHERE), vb } });
+	REQUIRE(w.join_tube(tube, true, CellId{ 0 }, PORT_TOP) == Refusal::None); // its far end open to the room
+	const StepTrace trace = run(sim, 3);
+	const SpeciesTable &table = w.species();
+	REQUIRE(trace.slid.size() == 2);
+	REQUIRE(trace.crossed.size() == 1); // the far air going out
+	REQUIRE(trace.crossed[0].tube);
+	REQUIRE(trace.slid[0].weight_b != 0); // the water's half, lifted
+	REQUIRE(check_F1(table, trace).empty());
+	REQUIRE(check_Z1(table, trace).empty());
+	{ // against its drive
+		StepTrace bad = trace;
+		bad.slid[0].volume = -bad.slid[0].volume;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // further than its law passes
+		StepTrace bad = trace;
+		bad.slid[0].volume *= 1.01;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // a thicker liquid than it met
+		StepTrace bad = trace;
+		bad.slid[0].viscosity_b *= 2.0;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // between no two cells of one tube
+		StepTrace bad = trace;
+		bad.slid[0].a = CellId{ 0 };
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // a tube's end's crossing held to a conduit's law
+		StepTrace bad = trace;
+		bad.crossed[0].tube = false;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // a longer stretch than it crossed: over its law
+		StepTrace bad = trace;
+		bad.crossed[0].stretch.to += 50.0;
+		CHECK_FALSE(check_F1(table, bad).empty());
+	}
+	{ // gravity's gift not the weight's
+		StepTrace bad = trace;
+		bad.slid[0].weight_b += 3;
+		CHECK_FALSE(check_Z1(table, bad).empty());
+	}
+	{ // a weight the move was not met with
+		StepTrace bad = trace;
+		bad.slid[0].head_b *= 1.5;
+		CHECK_FALSE(check_Z1(table, bad).empty());
+	}
+	{ // an interface's row gone: what gravity gave its slugs is owed by nothing
+		StepTrace bad = trace;
+		bad.slid.erase(bad.slid.begin());
+		CHECK_FALSE(check_Z1(table, bad).empty());
+	}
+}
+
+namespace {
+
+// a syringe: a sealed upright cylinder of 100 mL at most with a plunger, air and water in it, standing at a height
+struct Syringe {
+	CellId cell;
+	EdgeId work;
+	double area = 0.0;
+};
+
+Syringe add_syringe(World::Builder &b, CellId mains, CellId room, double air_ml, double water_ml, double height, const std::string &name) {
+	Syringe s;
+	s.area = 100.0 * ML / 0.12;
+	const double volume = (air_ml + water_ml) * ML;
+	s.cell = b.add_rigid_cell(name, volume);
+	b.set_column(s.cell, s.area);
+	const double n = P_ATMOSPHERE * air_ml * ML / (GAS_CONSTANT * T0);
+	if (air_ml > 0.0) {
+		b.set_amount(s.cell, builtin::nitrogen, mol(0.79 * n)).set_amount(s.cell, builtin::oxygen, mol(0.21 * n));
+	}
+	if (water_ml > 0.0) {
+		b.set_amount(s.cell, builtin::water, mol(water_ml * ML / water_m3()));
+	}
+	b.set_temperature(s.cell, T0);
+	b.set_height(s.cell, height);
+	b.add_edge(s.cell, room, PHASES_NONE, 2.0);
+	s.work = b.add_edge(mains, s.cell, PHASES_NONE, 0.0);
+	return s;
+}
+
+Piston plunger(const Syringe &s, double target_ml) {
+	Piston p;
+	p.area = s.area;
+	p.friction = 1.0;
+	p.drag = 70.0;
+	p.least = 0.5 * ML;
+	p.most = 150.0 * ML;
+	p.hand_most = 79.8;
+	p.hand_speed = 0.3;
+	p.work = s.work;
+	p.held = target_ml > 0.0;
+	p.target = target_ml * ML;
+	return p;
+}
+
+} // namespace
+
+TEST_CASE("tube: hands jerked at random on two syringes joined by a U of tubing, and on one drawing from a beaker through an arch, of water, of air and of both: every invariant on every step, no solve left short (Stage 95)") {
+	struct Setup {
+		const char *name;
+		double air_one, water_one, air_two, water_two; // mL in each syringe (the second: none, a beaker)
+		int tube; // what the tube holds: 0 air, 1 water, 2 air, water, air
+		bool beaker;
+	};
+	const Setup setups[] = { { "water through air", 2.0, 50.0, 30.0, 0.0, 0, false }, { "water and water, the tube full", 1.0, 50.0, 1.0, 30.0, 1, false },
+		{ "air and air, a slug of water between", 40.0, 0.0, 40.0, 0.0, 2, false }, { "both, the tube of air", 20.0, 30.0, 10.0, 40.0, 0, false },
+		{ "a syringe of air over a beaker, the tube of air", 20.0, 0.0, 0.0, 0.0, 0, true }, { "a syringe of water over a beaker, the tube full", 1.0, 30.0, 0.0, 0.0, 1, true } };
+	// CHEM_SWEEP_WORLDS scales it as it does the conservation sweep (the sanitizer build runs fewer steps)
+	const char *env = std::getenv("CHEM_SWEEP_WORLDS");
+	const int steps = env != nullptr ? static_cast<int>(std::min(2400ll, 2 * std::atoll(env))) : 2400;
+	for (size_t k = 0; k < std::size(setups); ++k) {
+		const Setup &setup = setups[k];
+		uint64_t seed = 0x9E3779B97F4A7C15ull * static_cast<uint64_t>(k + 95);
+		const auto random = [&]() { // a number in [0, 1)
+			seed = seed * 6364136223846793005ull + 1442695040888963407ull;
+			return static_cast<double>(seed >> 11) / 9007199254740992.0;
+		};
+		const std::string name = setup.name;
+		CAPTURE(name);
+		World::Builder b(builtin_species());
+		const CellId mains = b.add_reservoir("mains", WORK_KELVIN);
+		const CellId room = b.add_reservoir("room", T0);
+		const CellId air = add_air(b);
+		const Syringe one = add_syringe(b, mains, room, setup.air_one, setup.water_one, 15 * CM, "one");
+		Syringe two;
+		CellId beaker;
+		if (setup.beaker) {
+			beaker = add_cylinder(b, room, air, 30.0 * CM2, 10 * CM, 6 * CM, "beaker");
+		} else {
+			two = add_syringe(b, mains, room, setup.air_two, setup.water_two, 15 * CM, "two");
+		}
+		Simulation sim = build(b);
+		World &w = sim.world();
+		// from the first syringe's foot down and across: up to the second's foot, or over into the beaker a centimetre
+		// over its floor
+		const Point3 u[4] = { { 0, 0, 0.15 }, { 0, 0, 0.05 }, { 0.2, 0, 0.05 }, { 0.2, 0, 0.15 } };
+		const Point3 arch[4] = { { 0, 0, 0.15 }, { 0, 0, 0.20 }, { 0.2, 0, 0.20 }, { 0.2, 0, 0.01 } };
+		const Path path = bent_path(setup.beaker ? arch : u, 2 * CM);
+		const double bore = 4 * MM, whole = 0.25 * 3.14159265358979323846 * bore * bore * path.length();
+		std::vector<std::pair<CellState, double>> slugs;
+		if (setup.tube == 0) {
+			slugs = { { filling(w.species(), whole, T0, P_ATMOSPHERE), whole } };
+		} else if (setup.tube == 1) {
+			slugs = { { filling(w.species(), whole, T0, 0.0, whole), whole } };
+		} else {
+			slugs = { { filling(w.species(), 0.4 * whole, T0, P_ATMOSPHERE), 0.4 * whole }, { filling(w.species(), 0.2 * whole, T0, 0.0, 0.2 * whole), 0.2 * whole },
+				{ filling(w.species(), 0.4 * whole, T0, P_ATMOSPHERE), 0.4 * whole } };
+		}
+		const int tube = add_filled(w, path, bore, 12, slugs);
+		for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+			REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+		}
+		REQUIRE(w.join_tube(tube, false, one.cell, 0.0) == Refusal::None);
+		REQUIRE(w.join_tube(tube, true, setup.beaker ? beaker : two.cell, setup.beaker ? 1 * CM : 0.0) == Refusal::None);
+		REQUIRE(w.set_piston(one.cell, plunger(one, 0.0)) == Refusal::None);
+		if (!setup.beaker) {
+			REQUIRE(w.set_piston(two.cell, plunger(two, 0.0)) == Refusal::None);
+		}
+		sim.set_checking(false);
+		int until = 0;
+		size_t most = 0;
+		for (int i = 0; i < steps; ++i) {
+			if (i >= until) {
+				until = i + 5 + static_cast<int>(random() * 90.0);
+				for (const Syringe *s : { static_cast<const Syringe *>(&one), static_cast<const Syringe *>(&two) }) {
+					if (s->cell.index < 0) {
+						continue;
+					}
+					Piston p = plunger(*s, random() < 0.3 ? 0.0 : 2.0 + random() * 90.0);
+					p.hand_most = random() < 0.3 ? 600.0 : 79.8; // (a strong hand now and then)
+					p.hand_speed = random() < 0.5 ? 0.3 : 0.0;
+					if (w.piston_volume(s->cell) <= p.most) {
+						REQUIRE(w.set_piston(s->cell, p) == Refusal::None);
+					}
+				}
+			}
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(w.species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+			most = std::max(most, lies(w, tube).size());
+		}
+		MESSAGE(name << ": up to " << most << " slugs; " << sim.closure_nested() << " solves by the nested one, " << sim.closure_halved() << " spans halved, " << sim.closure_misses() << " left short");
+		CHECK(sim.closure_misses() == 0);
+	}
+}
+
+TEST_CASE("tube: a saved world's tube made again of its own cells and edges; an end parted from a vessel frozen; a tube taken off for good, the step passing it by (Stage 97)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 20.0 * CM2, bore = 4 * MM, length = 0.2, whole = 0.25 * 3.14159265358979323846 * bore * bore * length;
+	const CellId vessel = add_cylinder(b, room, air, area, 10 * CM, 5 * CM, "vessel");
+	// a row as a save holds it: rigid cells (a Builder's have a volume: their spans come with the tube), one of them
+	// full of the room's air, and the edges between them
+	std::vector<CellId> row;
+	std::vector<EdgeId> runs;
+	for (int i = 0; i < 4; ++i) {
+		row.push_back(b.add_rigid_cell("saved." + std::to_string(i), whole));
+		if (i == 1) {
+			const double n = P_ATMOSPHERE * whole / (GAS_CONSTANT * T0);
+			b.set_amount(row.back(), builtin::nitrogen, mol(0.79 * n)).set_amount(row.back(), builtin::oxygen, mol(0.21 * n)).set_temperature(row.back(), T0);
+		}
+		if (i > 0) {
+			Edge e{ row[static_cast<size_t>(i) - 1], row[static_cast<size_t>(i)], PHASES_ALL, true, 0.0 };
+			e.conduit.pieces[0] = Piece{ bore, bore };
+			e.conduit.count = 1;
+			runs.push_back(b.add_edge_as(e));
+		}
+	}
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const Path path = straight_path({ 0, 0, 2 * CM }, { length, 0, 2 * CM });
+	const std::vector<double> spans = { 0.0, whole, 0.0, 0.0 };
+	Refusal why = Refusal::None;
+	// refused: a row out of order (its runs join other cells), spans that do not fill it, a run short
+	const std::vector<CellId> swapped = { row[1], row[0], row[2], row[3] };
+	CHECK(w.adopt_tube(path, bore, swapped, runs, spans, EdgeId{}, EdgeId{}, false, &why) == -1);
+	CHECK(why == Refusal::UnknownEdge);
+	const std::vector<double> lacking = { 0.0, 0.5 * whole, 0.0, 0.0 };
+	CHECK(w.adopt_tube(path, bore, row, runs, lacking, EdgeId{}, EdgeId{}, false, &why) == -1);
+	CHECK(w.adopt_tube(path, bore, row, std::span<const EdgeId>(runs).first(2), spans, EdgeId{}, EdgeId{}, false, &why) == -1);
+	CHECK(w.adopt_tube(Path(), bore, row, runs, spans, EdgeId{}, EdgeId{}, false, &why) == -1);
+	CHECK(w.tubes().empty());
+	const int tube = w.adopt_tube(path, bore, row, runs, spans, EdgeId{}, EdgeId{}, false, &why);
+	REQUIRE(tube == 0);
+	for (size_t i = 0; i < row.size(); ++i) {
+		CHECK(w.meta(row[i]).tube == tube);
+		CHECK(w.meta(row[i]).volume == spans[i]);
+	}
+	for (const EdgeId run : runs) {
+		CHECK(w.edges()[static_cast<size_t>(run.index)].tube == tube);
+	}
+	CHECK(w.adopt_tube(path, bore, row, runs, spans, EdgeId{}, EdgeId{}, false, &why) == -1); // a tube's cells already
+	// it is a tube: joined to the vessel under its water and open to the room, the water runs along it
+	REQUIRE(w.join_tube(tube, false, vessel, 2 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, air, PORT_TOP) == Refusal::None);
+	run(sim, 90);
+	REQUIRE(!lies(w, tube).empty());
+	CHECK(lies(w, tube).front().liquid);
+	// its vessel frozen (put away): the end's edge is closed, and parted all the same; joined to the room instead
+	const EdgeId end = w.tubes()[0].end_a;
+	REQUIRE(w.freeze(vessel, true) == Refusal::None);
+	CHECK(w.disconnect(end) == Refusal::UnknownEdge);
+	REQUIRE(w.part_tube(tube, false) == Refusal::None);
+	CHECK(w.tubes()[0].end_a.index < 0);
+	CHECK(w.part_tube(tube, false) == Refusal::None); // parted already
+	CHECK(w.part_tube(3, false) == Refusal::BadValue);
+	REQUIRE(w.join_tube(tube, false, air, PORT_TOP) == Refusal::None);
+	run(sim, 60);
+	// taken off: its ends parted, its cells out of the world with what they held, and the steps go on without it
+	std::vector<CellState> left;
+	REQUIRE(w.retire_tube(tube, &left) == Refusal::None);
+	REQUIRE(left.size() == row.size());
+	CHECK(w.tubes()[0].off);
+	CHECK(w.tubes()[0].end_a.index < 0);
+	CHECK(w.tubes()[0].end_b.index < 0);
+	for (const CellId c : row) {
+		CHECK(w.meta(c).retired);
+	}
+	CHECK(w.retire_tube(tube) == Refusal::BadValue);
+	run(sim, 60);
+	CHECK(sim.closure_misses() == 0);
+}
+

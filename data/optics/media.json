@@ -69,6 +69,11 @@
 		"permanganate_ion": {"kind": "absorb", "table": "permanganate.csv", "units": "L/mol/cm"},
 		"triiodide_ion": {"kind": "absorb", "table": "triiodide.csv", "units": "L/mol/cm"},
 		"iodine_aq": {"kind": "absorb", "table": "iodine_aq.csv", "units": "L/mol/cm"},
+		"copper": {"kind": "reflect", "nk": "metal_copper.csv", "fine": {"below_um": 100, "factor": 0.35}},
+		"silver": {"kind": "reflect", "nk": "metal_silver.csv", "fine": {"below_um": 100, "factor": 0.2}},
+		"zinc": {"kind": "reflect", "nk": "metal_zinc.csv", "fine": {"below_um": 100, "factor": 0.3}},
+		"iron": {"kind": "reflect", "nk": "metal_iron.csv", "fine": {"below_um": 100, "factor": 0.4}},
+		"magnesium": {"kind": "reflect", "nk": "metal_magnesium.csv", "fine": {"below_um": 100, "factor": 0.4}},
 		"hydrogen_chromate_ion": {"kind": "absorb", "table": "hydrogen_chromate.csv", "units": "L/mol/cm"},
 		"dichromate_ion": {"kind": "absorb", "bands": [{"centre_cm1": 28571, "fwhm_cm1": 6000, "peak": 3576}, {"centre_cm1": 22727, "fwhm_cm1": 3600, "peak": 250}]},
 		"copper_ammine_1": {"kind": "absorb", "table": "copper_ammine_1.csv", "units": "L/mol/cm"},
@@ -207,7 +212,10 @@
 				]
 			],
 			"density_g_cm3": 2.23
-		}
+		},
+		"ethanol": {"sellmeier_um": [[0.83189, 0.00930], [-0.15582, -49.452]]},
+		"acetone": {"sellmeier_um": [[0.8144, 0.011664]]},
+		"cyclohexane": {"sellmeier_um": [[0.98901, 0.01023416369], [0.01121, 0.03623317709]]}
 	},
 	"materials_note": "Optical materials that are not species (the prism demo's glass): indices as above.",
 	"materials": {
@@ -521,7 +529,7 @@
 			"copper_sulfate_trihydrate": 0.9,
 			"copper_sulfate_monohydrate": 0.9,
 			"copper_hydroxide": 0.9,
-			"ice": 0.97
+			"ice": 0.97, "copper": 0.0082, "silver": 0.0082, "zinc": 0.0242, "iron": 0.0335, "magnesium": 0.0376
 		},
 		"transmittance": {
 			"latex": 0.3,

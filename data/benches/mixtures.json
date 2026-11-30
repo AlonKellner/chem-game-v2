@@ -1,0 +1,98 @@
+{
+	"format": "chem-bench/2",
+	"note": "Boiling points of ethanol and water's mixtures (GAME_SPEC §8, §10, §13.7, Stage 108; docs/CURRICULUM.md, C9): three test tubes, pure ethanol and two mixtures by mass, stood in a boiling water bath, each boiling at its bubble point below 100 C. Measured (Kamihama et al. 2012): 78.3, 81.8 and 86.6 C; an ideal mixture by Raoult's law would boil at 78.3, 92.0 and 97.4: ethanol and water pull on each other less than on themselves, so each escapes more readily than its share says.",
+	"grid": [
+		28,
+		15
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "bath",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				12,
+				7
+			],
+			"label": "a water bath",
+			"contents": {
+				"water": {
+					"g": 150
+				}
+			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25
+		},
+		{
+			"id": "ethanol",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				19,
+				8
+			],
+			"label": "ethanol",
+			"contents": {
+				"ethanol": {
+					"g": 8
+				}
+			}
+		},
+		{
+			"id": "half",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				21,
+				8
+			],
+			"label": "ethanol and water, 50 % ethanol by mass",
+			"contents": {
+				"ethanol": {
+					"g": 4
+				},
+				"water": {
+					"g": 4
+				}
+			}
+		},
+		{
+			"id": "fifth",
+			"kind": "vessel",
+			"glassware": "test_tube",
+			"volume_ml": 18,
+			"wall": "glass",
+			"wall_g": 25,
+			"at": [
+				23,
+				8
+			],
+			"label": "ethanol and water, 20 % ethanol by mass",
+			"contents": {
+				"ethanol": {
+					"g": 1.6
+				},
+				"water": {
+					"g": 6.4
+				}
+			}
+		}
+	]
+}

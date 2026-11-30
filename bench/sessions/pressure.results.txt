@@ -1,0 +1,17 @@
+measured after 1924 s of simulated time (115426 steps)
+  warnings and dangers:
+    1510.5 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
+    1512.1 s  warning stopper popped out of flask at 138 kPa
+    1775.5 s  warning bottle is at 342 kPa: its glass bursts past 401 kPa
+    1796.6 s  danger  bottle burst at 401 kPa (130 C): its contents went into the room and the tray
+    1796.8 s  warning 199.36 g spilled into the tray: a vessel overflowed, or broke
+  across the world's boundary: 8.000000000 g supplied, 0.000000000 g retired
+  conservation, start (with what crossed its boundary) -> end (integers):
+    C            1007220147619 ->          1007220147619 quanta of atoms
+    H           34245110973510 ->         34245110973510 quanta of atoms
+    N         1579383279758566 ->       1579383279758566 quanta of atoms
+    O          458965611832813 ->        458965611832813 quanta of atoms
+    Si          10818367924368 ->         10818367924368 quanta of atoms
+    energy  -14933998951889909 ->     -14933998951889909 quanta (1e-9 J)
+    mass   29815.863079502 g -> 29815.863079502 g
+    every element, the mass, the charge and the energy: unchanged

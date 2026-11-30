@@ -708,7 +708,7 @@ standard's capacity rule by `capacity: the standards' own volumes`, and each row
 
 | Kind | Standard | Row used | Rules used |
 |---|---|---|---|
-| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2) | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
+| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2); (Stage 108) 1000 mL: 105 across, at most 148 high, least wall 1.3 mm (ISO 3819:2015's table as Wikipedia's "Beaker (glassware)" reproduces it), taken 145 high as DURAN's 1000 mL low-form beaker to ISO 3819 is sold (105 x 145 mm) | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
 | Conical flask | ISO 1773:1997, *Laboratory glassware — Narrow-necked boiling flasks*, Table 1 | 250 mL: the body's outside diameter at its widest 85 ± 2, the neck's outside diameter 34 ± 1.5, overall height 145 ± 3, least wall 0.9 mm | §3.2: the nominal capacity is the series value nearest to but not above the real volume to the base of the neck (the series 25, 50, 100, 250, 500 …); §3.4.2: the neck's top "suitably reinforced"; §3.5.2: the neck 1 to 1.25 times its outside diameter long; §3.5.3: the radius where base meets side 15 to 20 % of the greatest outside diameter |
 | Screw-neck bottle | ISO 4796-1:2016, *Laboratory glassware — Bottles — Part 1: Screw-neck bottles*, Table 1 | 500 mL: total height 176, height to shoulder 110, outside diameter 86 (all "approx."), least wall 1.5 mm, inside neck diameter at least 27 mm | §3.2: the nominal capacity is what a bottle of average wall holds filled to the turn of the shoulder; §3.3: to the base of the neck about 15 % more; §5.2.2: a radius at the base, the side cylindrical (25 mL to 2 L); §5.2.3: a radius at the shoulder; §5.2.4: the upper portion conical, met by the neck in as small a radius as manufacture allows; §5.2.6: the neck finished with a strengthening lip. A 500 mL bottle's thread is GL 45 (DURAN's catalogue, dwk.com, 500 mL GL 45, 86 mm across) |
 
@@ -1155,6 +1155,69 @@ choked rate, not blended into it).
 The tests: `measured: a smooth pipe's turbulent friction is the Princeton Superpipe's, within 2.5 % of McKeon,
 Zagarola and Smits's fit of it (Stage 89)`; `measured: a short sharp-edged tube's discharge is Lichtarowicz, Duggins
 and Markland's, within 0.03 of their correlation of the measurements (Stage 89)`.
+
+
+## A turn in a tube (Stage 95)
+
+What a turn of a tube adds to a straight tube's friction (GAME_SPEC §6, Tubes): `data/flow.json`, `white` and `ito`,
+read 2026-11-28. The Dean number everywhere here is `De = Re sqrt(a/R)`, `a` the bore's radius and `R` the
+centre-line's radius of the turn (Dean's own parameter is `2 De²`; some pages use `Re sqrt(d/R)`, √2 larger).
+
+**White 1929, laminar flow in a curved pipe**: C. M. White, "Streamline flow through curved pipes", *Proc. R. Soc.
+A* **123** (792) (1929) 645–663, doi:10.1098/rspa.1929.0089; the paper itself, read in full from the Internet
+Archive's copy. A curved pipe's resistance over a straight one's at the same flow,
+`1/C = 1 − (1 − (11.6/De)^0.45)^(1/0.45)`, "for values of κ greater than 11.6 and up to at least 2000. Below
+κ = 11.6, C = 1". His coils: `d/D` = 1/15.15 (1.032 cm, oil and water), 1/50 (0.630 cm, water), 1/2050 (0.298 cm,
+water), and Grindley and Gibson's 1/112 (air). His table of "typical values of C, taken from the curve" of the
+measurements (p. 663):
+
+| De | 11.6 | 13 | 17 | 20 | 25 | 40 | 60 | 100 | 200 | 400 | 600 | 1000 | 2000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C | 1 | 1.014 | 1.028 | 1.045 | 1.079 | 1.189 | 1.309 | 1.503 | 1.897 | 2.48 | 2.85 | 3.61 | 4.93 |
+
+(the third decimals are printed small; the one at 100 is the least legible). His formula lies within −1.3 % and
++3.8 % of his table (the most at De 600); Keulegan and Beij 1937 report their own fully developed laminar data 1 to
+2 % under White's. Gate: `measured: laminar flow in a curved pipe takes White's measured friction, within 4 % of his
+table`. Confidence: high for `a/R` up to 1/15, his widest; a laboratory tube's turn is tighter (`a/R` 0.05 to 0.25),
+where Manlapaz and Churchill's 1980 finite-curvature factor (read second hand) suggests 4 to 8 % more: not taken.
+
+**Ito 1959, turbulent flow in a curved pipe**: H. Ito, "Friction factors for turbulent flow in curved pipes", *J.
+Basic Eng.* **81** (2) (1959) 123–132, doi:10.1115/1.4008390. **The paper was not reached** (behind a wall). Read
+as two others quote it: Crawford, Cunningham and Spence, *Proc. IMechE E* **221** (2) (2007) 77–88,
+doi:10.1243/0954408JPME84 ("within ±1 % of his experimental data"; its Eq. 2 prints the exponent as +0.25, a
+misprint), and Robbie's 1987 Glasgow MSc thesis, which gives Fanning's form `0.076 x^−0.25 + 0.00725` with the
+range: Darcy's `f_c sqrt(R/a) = 0.029 + 0.304 x^−0.25`, `x = Re (a/R)²`, for `0.034 < x < 300`, a straight pipe's
+below; his straight pipe is Blasius's `0.316 Re^−0.25`, which the form meets at `x = 0.034`. The game takes the
+ratio to his own straight pipe, `(0.029 + 0.304 x^−0.25) / (0.316 x^−0.25)`, never under 1, times its own straight
+friction (Churchill's), and uses it past `x = 300` too (his other form, `x^0.05` for `x > 6`, is within 1 % of it
+from 6 to 300 and 5 % under it at 1250). Because the paper was not read, the form is held to measurements that are
+not his:
+
+**Keulegan and Beij 1937, the measurements**: G. H. Keulegan and K. H. Beij, "Pressure losses for fluid flow in
+curved pipes", *J. Res. NBS* **18** (1937) 89–114 (RP965), doi:10.6028/jres.018.049; the paper itself, read in
+full. Table 5: water in a smooth brass tube of 0.95 cm bent to ten radii, the mean of `(f_c − f_s)/f_s` over Re
+40 000 to 60 000:
+
+| a/R × 10⁴ | 2.04 | 4.45 | 8.07 | 12.8 | 18.2 | 24.2 | 36.3 | 45.3 | 57.2 | 69.7 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rise | 0.010 | 0.006 | 0.011 | 0.010 | 0.017 | 0.028 | 0.042 | 0.058 | 0.057 | 0.073 |
+
+Ito's ratio at Re 50 000 gives 0.077 at 69.7 and 0.045 at 36.3. Gate: `measured: turbulent flow in a curved pipe
+takes Keulegan and Beij's measured rise over a straight pipe's, within 0.012 of each`. Confidence: medium (the
+formula second hand, the check at `a/R` under 0.007; a laboratory turn is far tighter, and rarely turbulent).
+
+**How they are put together** (the game's, GAME_SPEC §6): a curved pipe's friction is the most of the straight
+pipe's, the laminar `64/Re` by White's ratio, and the straight pipe's turbulent friction by Ito's ratio (Churchill's
+without its laminar term: nothing below the transition, so a slow flow is never read as turbulent). The most of
+three has no step; the laminar and the turbulent cross near Re 7500, 10 500 and 15 200 for `a/R` 0.05, 0.1 and
+0.25 (with Ito's own straight pipe; near his critical `2e4 (a/R)^0.32`). A turn adds that friction's excess over
+the straight pipe's along its arc. **Not measured for a
+short turn**: both sources are long coils, fully developed. Keulegan and Beij's own laminar development length,
+extrapolated to `R/D = 5`, is 6.4 bores against a quarter turn's 7.85: the flow in a laboratory turn is not fully
+developed (the estimate too high inside it) and what it loses in the straight after it is left out (too low
+overall); the two partly cancel. A laminar quarter turn's excess is taken as known to a factor of 1.5. Handbook
+fittings' constants (Hooper's 2-K, Darby's 3-K: `K₁` about 800) are commercial elbows', several times a smooth
+bend's, and are not used. A sharp corner (a mitre) has no primary laminar data found: a tube's turns have a radius.
 
 ## Ions as species (Stage 63)
 
@@ -1838,6 +1901,116 @@ oxidises iodide at Jette and King's rate...`, `measured: triiodide's balance is 
   measured formation constant or absorptivity: "reliable extinction coefficients for the amylose-iodine-iodide complex are
   not known" (the same). The clock and the titration are read by triiodide's own colour.
 
+## Metals and displacement (Stage 92)
+
+The five metals as solids, hydrogen, displacement and metals in acid, copper's hydroxo complexes and the base route to
+copper oxide, and the metals' colours (`docs/TDD_92_METALS.md`; `docs/CURRICULUM.md`, step F's third part). Read
+2026-11-28. Gates (`native/tests/test_displacement.cpp`): `measured: the metals' and hydrogen's rows are NBS's...`,
+`measured: each metal reflects its measured n + k by Fresnel...`, `measured: copper is put out on zinc and iron as fast
+as transport brings it...`, `measured: magnesium dissolves in hydrochloric acid as fast as transport brings the
+acid...`, `measured: iron and zinc dissolve in 1 M hydrochloric acid...`, `measured: magnesium's own hydrogen stirs its
+acid as Roald measured...`, `measured: copper's hydroxo complexes are MINTEQ's...`.
+
+**The metals and hydrogen** (NBS 1982, read off the scan; the formation of each element nought):
+
+| Species | S° J/K | Cp° J/K | Density g/cm³ | Page |
+|---|---|---|---|---|
+| Cu(cr) | 33.150 | 24.435 | 8.960 | 2-154 |
+| Zn(cr) | 41.63 | 25.40 | 7.133 | 2-138 |
+| Mg(cr) | 32.68 | 24.89 | 1.740 | 2-260 |
+| Fe(cr) | 27.28 | 25.10 | 7.874 | 2-177 |
+| Ag(cr) | 42.55 | 25.351 | 10.50 | 2-160 |
+| H₂(g) | 130.684 | 28.824 | — | 2-38 |
+
+- JANAF (Chase 1998) agrees within 0.1 J/K. Densities: NIST's X-ray mass attenuation tables (Hubbell and Seltzer, Table
+  1), which call some of theirs nominal: medium.
+- A metal put out of its solution comes as grains of 20 µm (design: a displacement's spongy deposit; none measured).
+- **Hydrogen in air**: 0.779 cm²/s at 298.15 K, as T^1.75: Marrero and Mason 1972 (J. Phys. Chem. Ref. Data 1, 3),
+  Figure 39, pD = 3.64e-5 T^1.750 atm cm²/s, ±2 % (their Group II: by Blanc's law from H₂–N₂ and H₂–O₂, checked against
+  Ivakin and Suetin's closed tube); its H₂–N₂ 0.776 beside it. The oft-quoted 0.756 is the same at 20 C; Incropera's 0.41
+  (as Wikipedia's table gives it) matches nothing measured.
+- **Copper nitrate**: a retired formula unit, its ions' sum.
+
+**Displacement and magnesium in acid: transport-controlled** (the surface law, its surface far faster than transport,
+1000 mol/m²/s per mol/kg with no activation: transport decides, Sano's Sherwood and the ion's diffusion):
+
+| Quantity | Value | Source | Confidence |
+|---|---|---|---|
+| Cu²⁺ on iron | first order; k at the Levich rate within 10 % (300 to 750 rpm, 50 ppm, 25 C, Table 6); Ea 14.2 kJ/mol (3.4 kcal) | Sareyed-Dim 1971, Colorado School of Mines M.Sc. thesis T-1397 (open), read in the primary | high |
+| Cementation in general | first order, with √ω, Ea 3 to 5 kcal/mol (12.6 to 21 kJ/mol): Cu on Zn and Fe, Ag on Cu and Zn | Strickland and Lawson 1970–73 (Proc. Aust. IMM), as Sareyed-Dim's Appendix III and Agrawal and Kapoor 1982 (J. S. Afr. IMM 82, 106, open) give them | medium-high |
+| Mg in HCl | first order in HCl to about 0.1–0.5 N; k with rpm^0.71; Ea 4100 cal/mol (17.2 kJ/mol, Table VII, 25–45 C); k = 0.20 cm/min not rotated (Table V) | Roald 1950, Lehigh Ph.D. dissertation (open), read in the primary | high |
+
+- The model's: Ea 17.2 kJ/mol for copper on zinc and iron (the ions' diffusion and water's viscosity), 14.2 for
+  magnesium in acid (Roald's 17.2): each within the measured span.
+- **Not modelled**: a copper deposit speeding cementation 4–7 times once it covers the metal (Strickland and Lawson); a
+  ribbon's flat area (a piece is n equal spheres); natural convection at a grain (a still solution's transport is
+  diffusion's, Sherwood 2: the experiments shake their tubes).
+
+**The bubbles stir** (GAME_SPEC §7): the gas a cell's rated reactions make rises through its liquid, and its buoyancy's
+power per kg of the liquid is g u (a bubble column's), u the gas's volume flux at the room's pressure over the vessel's
+cross-section (its column's, else its liquid's volume to the 2/3); it adds to a stirrer's dissipation in Sano's
+Sherwood the next step. Checked against Roald's unrotated bar (an 11 mm bar, 10–15 cm² exposed, 4 L of acid): the model
+gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.0076.
+
+**Iron and zinc in acid** (the user chose rates calibrated to class observation; measured corrosion rates were found):
+
+| Metal | Rate in 1 M HCl | Ea | Source |
+|---|---|---|---|
+| Iron (mild steel) | 451.06 µA/cm² at 298 K (Tafel, Table 4): 2.337e-5 mol/m²/s | 92.23 kJ/mol (weight loss 298–318 K, Table 3) | Diki, Coulibaly, Kassi and Trokourey 2021, J. Electrochem. Sci. Eng. 11, 97 (doi 10.5599/jese.952, open), aerated and unstirred |
+| Zinc (99.99 %) | 12.72 mm/year at 294 K (weight loss, Table 3): 4.40e-5 mol/m²/s | 16.484 kJ/mol (294–314 K, Table 4) | Abdallah, Al-Gorair et al. 2026, BMC Chemistry (doi 10.1186/s13065-026-01948-1, PMC13786569, open) |
+
+- First order in H⁺ (design: none measured). Each the blank of a corrosion-inhibitor study, one study each: medium-low.
+  Hauser 1984 (LBL-17461, a zinc disc at 1600 rpm, de-aerated) found 12 mA/cm², 15–20 times more: flow and impurity.
+  Kamel et al. 2025 (RSC Adv. 15, 8506; 99.2 % zinc) found 1.53 mg/cm²/h, near Abdallah's.
+- So in 1 M HCl magnesium (transport-limited) is far the fastest, zinc about twice iron, copper none: the series.
+
+**Copper's hydroxo complexes and the base route to copper oxide**:
+- Cu(OH)₃⁻ and Cu(OH)₄²⁻: MINTEQ v4 (minteq.v4.dat, PHREEQC's distribution, lines 854 and 862): log K −26.879 and
+  −39.98 from Cu²⁺ and water. MINTEQ gives no heat (its delta_h 0): the hydroxide's dissolving in base taken as nought
+  (design), so the complexes' solubility hardly moves with temperature (nought for the complex from the free ion would
+  carry water's ionisation heat and leave a thousand times less of it at 90 C than at 20 C; Stage 81's zinc hydroxo
+  complexes are written that way: Open). Cu(OH)₂ (s) 8.674 and tenorite (CuO) 7.644 beside them (lines 10959, 10963).
+- **The base route** (Cudennec and Lecerf 2003, Solid State Sci. 5, 1471, the abstract: the hydroxide dissolves as
+  Cu(OH)₄²⁻ and the oxide precipitates from it, "very fast" in base; no rate found): black copper oxide grows from
+  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 3e9 mol/m²/s per mol/kg, Ea 60 kJ/mol, all
+  **calibrated** to a class's copper cycle (the user's choice): half black within two minutes at 90 C in 0.1 M excess
+  base, all of it in five; in water at 90 C (Fukuda's dry route alone, Stage 44) 4 % in five minutes; in base at 20 C
+  none.
+
+**Their colours** (the user's choice: diffuse, no gloss):
+- Each metal's reflectance at normal incidence by Fresnel, R = ((n − 1)² + k²)/((n + 1)² + k²), from its measured n + k
+  (refractiveindex.info, CC0, fetched 2026-11-28): copper and silver McPeak et al. 2015 (ACS Photonics 2, 326: template-
+  stripped films, 41 points in the visible), iron Johnson and Christy 1974 (Phys. Rev. B 9, 5056), magnesium Palm et al.
+  2018 (ACS Photonics 5, 4677: a 25 nm film), zinc Werner et al. 2009 (J. Phys. Chem. Ref. Data 38, 1013: from electron
+  energy-loss spectra; Querry 1987's visible values, n far above k, rejected). R: copper 0.51 at 400 nm to 0.98 at 780
+  (its red edge near 580), silver 0.97–0.99, iron 0.48–0.56, magnesium about 0.89, zinc about 0.86.
+- **A deposit darker** (design): grains under 100 µm reflect its Fresnel colour times copper 0.35, silver 0.2, zinc 0.3,
+  iron and magnesium 0.4, calibrated to how cemented copper and displaced silver look; no powder's reflectance measured
+  but iron powder's (USGS splib07, about 0.11 flat).
+- **Long wave**: emissivity 1 − R at 10 µm from each metal's long-wave n + k: copper 0.0082 (Ordal et al. 1985), silver
+  0.0082 (Yang et al. 2015), iron 0.0335 (Ordal et al. 1988), magnesium 0.0376 (Hagemann et al. 1975), zinc 0.0242
+  (Motulevich and Shubin 1969): polished metal.
+
+## Side by side (Stage 112)
+
+A vessel's liquid as a left and a right column, and what crosses between them (`docs/TDD_112_SIDES.md`; GAME_SPEC §6,
+Side by side). Read 2026-11-28. Gates (`native/tests/test_sides.cpp`): `measured: copper sulfate beside water runs under
+it as a lock exchange's current...`, `measured: a porous divider holds two solutions side by side...`.
+
+| Quantity | Value | Source | Use | Confidence |
+|---|---|---|---|---|
+| A Boussinesq lock exchange's flow at the lock | each layer half the depth, the lower at u_c ≈ 0.4746 √(g′H) (velocities scaled by √(g′H), §2: "h = h̃/H and u = ũ/√g′H"); §3: "There is a unique crossing point at h_c = 0.5, where u+(h_c) = u−(h_c) = u_c ≈ 0.4746. These are values for a 'zone of constant state'" | Rotunno, Klemp, Bryan and Muraki 2011, *J. Fluid Mech.* 675, 1–26 (doi 10.1017/jfm.2010.648), read from the authors' PDF | the exchange by height's coefficient c = 0.4746 · 3 / √2 (`LOCK_FRONT`, `src/strata.cpp`): two even halves carry 0.4746 √(g′H) · H/2 a metre of the partition, as at the source's lock | high for the theory (the two-layer shallow-water solution with Benjamin's dissipative front conditions, KRS's numerical solution in the Boussinesq limit); their Navier–Stokes runs at r = 1, Re = 10⁴ bear out the dissipative solution (the left front's middle density contour near the predicted h_L = 0.6527) rather than the dissipation-free front Shin, Dalziel and Linden 2004 argue for (front at half the depth, 0.5 √(g′H)): the two differ by 5 % |
+
+| A porous divider's formation factor (a solution's conductivity over its own saturated with it; D_eff = D / F by Nernst and Einstein for ions in a matrix that does not conduct) | F = 3.4 ± 0.2 at porosity 0.40 (§4.4: "the value measured by [Bolève et al. 2007] (3.4±0.2) for glass beads"; §4.2: "The measured porosity of the packs was reported to be ϕ = 0.40 irrespective of the size of the glass beads", beads of 56 to 3000 µm) | Bolève, Crespy, Revil, Janod and Mattiuzzo 2007, *J. Geophys. Res.* 112, B08204, as Thanh, Jougnot, Do and Nghia 2019, *Geophys. J. Int.* 219, 866–876 (arXiv 1908.10601) give it | `data/walls.json`'s `divider`: what is dissolved crosses the slab at D / F, in series with the liquid on either side; its conductivity Zehner and Schlünder's bed (Stage 53) of glass spheres (C = 1.25) at that porosity in water | medium: a secondary source's reading of the measurement, and a bead pack's (loose, F independent of bead size) taken for a sintered frit's (sintering narrows the necks: a frit's F would be higher) |
+
+Not measured, the model's (design): a divider's slab is 3 mm thick (a sintered glass disc's). A split at a share of a round cross-section is a chord whose offset is the disc
+segment's (closed form, `split_offset`, gated against acos(−u) + u √(1 − u²) = π share); the distance between the two
+sides' middles is half the cross-section over the partition's length (a half-disc's centroids are 8r/3π = 0.85 r
+apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN`); the top's surface film is at most
+2.5e-4 m thick and a tenth of the liquid (`FILM`, `FILM_SHARE`: the column's thinnest layer, Stage 47); no move across
+takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
+scaling, its coefficient taken as 1).
+
 ## Other liquids (Stage 108)
 
 Ethanol, acetone and cyclohexane, each a liquid and its vapour (GAME_SPEC §8, §10). Read 2026-11-28; the measured
@@ -1934,3 +2107,11 @@ the fuel and 1.6 in O2, in cm, mol and s (A in (mol/cm3)^-0.75 /s), fitted to la
 lean flammability limits. The paper itself was not read: the row is as a later paper prints it, citing them
 (arXiv:2307.16145, Table 1). Held by the law written out by hand at 1800 K; at 293 K it gives some 6e-16 mol/s in a
 mixture of a few mmol of vapour in half a mole of air, a quantum or two an hour.
+
+**Refractive indices (measured).** Each liquid's visible dispersion, a liquid's index the volume mean of its liquids'
+(Stage 78): ethanol Kedenburg, Vieweg, Gissibl and Giessen 2012 (Opt. Mater. Express 2, 1588; Abbe refractometer, 20 C,
+0.50 to 1.60 µm; their Sellmeier A1 0.83189, B1 0.00930 µm², A2 −0.15582, B2 −49.452 µm², below 500 nm extrapolated);
+acetone Chang et al. 2024 (UCF CREOL; 21.6 C, 543 to 1970 nm; n² − 1 = 0.8144 λ² / (λ² − 108²), λ in nm; nothing below
+543 nm verified); cyclohexane Kozma, Krok and Riedle 2005 (J. Opt. Soc. Am. B 22, 1479; 22 C, 230 to 641 nm, as
+refractiveindex.info transcribes it, checked against the values Chang et al. quote). Held at 589 nm to the CRC
+Handbook's n_D at 20 C, 1.3611, 1.3588 and 1.42662, within 0.0015. In the long-wave each is water's (Open).

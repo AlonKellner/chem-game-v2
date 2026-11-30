@@ -12,6 +12,7 @@
 #include "part.hpp"
 
 #include <fstream>
+#include <set>
 #include <iomanip>
 #include <map>
 #include <sstream>
@@ -741,6 +742,7 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 		// (Stage 82) the flame tests' solutions
 		{ "sodium_chloride", "beaker" }, { "potassium_chloride", "beaker" }, { "lithium_chloride", "beaker" }, { "strontium_chloride", "beaker" }, { "copper_sulfate", "beaker" } };
 	int vessels = 0;
+	std::set<std::string> met;
 	for (const char *bench : { "data/benches/demo.json", "data/benches/lab.json" }) {
 		std::string why;
 		auto l = lab::Lab::open(read(bench), why);
@@ -763,9 +765,15 @@ TEST_CASE("lab: every vessel of every bench is its glassware: the cell holds its
 			CHECK(v.wall_mm == doctest::Approx(10.0 * g->wall).epsilon(1e-12));
 			CHECK(v.floor_mm == doctest::Approx(10.0 * g->floor).epsilon(1e-12));
 			++vessels;
+			met.insert(v.id);
 		}
 	}
-	CHECK(vessels == 48); // (Stage 64: and the free lab's thirteen reagents; Stage 76: eleven more; Stage 81: nine more, the complexes' reagents, EDTA, its buffer and indicator; Stage 82: five, the flame tests' solutions)
+	// every vessel listed was met (Stage 118: a list, not a count, so two stages adding vessels both merge)
+	for (const auto &[id, glassware] : made_as) {
+		CAPTURE(id);
+		CHECK(met.count(id) == 1);
+	}
+	CHECK(vessels >= static_cast<int>(made_as.size()));
 	// glassware no standard makes, or a wall given beside it, is refused with the reason
 	std::string why;
 	CHECK(lab::Lab::open(R"({"format": "chem-bench/1", "room": {"celsius": 20}, "items": [

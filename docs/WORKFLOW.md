@@ -15,8 +15,8 @@ The first `make native` compiles godot-cpp (about 1100 files) with 4 jobs; later
 | Command | When | What |
 |---|---|---|
 | `make check` | while working | `make core`, then ctest (`AREA=core\|lab`, or `TC=<doctest filter>`) |
-| `make gate` | before every commit | core, ctest, the extension, the Godot host's suite, goldens unchanged; through the result cache |
-| `make gates` | before a merge or a stage close | the same, its cache taking only what passed at a merge gate, and ctest under ASan+UBSan side by side with it from the start: of the sanitizers', the entries of 30 s or less in the release tree and 20 s or less under them; the truth's heaviest comparisons every third sample (`LAB_SPARSE=3`) |
+| `make gate` | before every commit | core, ctest's fast tier (Stage 118: no entry whose quietest recent run took over 10 s, `GATE_FAST_S`; `GATE_FAST_S=0` every entry), the extension, the Godot host's suite, goldens unchanged; through the result cache |
+| `make gates` | optional (Stage 119: a stage closes on the commit gate and the pre-land; a land passes the fast tier, `make land`; main's verification runs every entry after): when a stage wants the long tier or the sanitizers before it lands | the same, its cache taking only what passed at a merge gate, and ctest under ASan+UBSan side by side with it from the start: of the sanitizers', the entries of 30 s or less in the release tree and 20 s or less under them; the truth's heaviest comparisons every third sample (`LAB_SPARSE=3`) |
 | `make gates-full` | before a release, and when a change touches what only the long plays reach (Stage 68) | the merge gate with every sample (`LAB_SPARSE=1`) and every entry under the sanitizers |
 
 `SKIP_GODOT=1 make gate` runs every engine-free gate. Every gate runs even after a failure; the
@@ -42,12 +42,89 @@ A waiting run names what it waits behind and since when.
 - It helps only once every worktree's branch has it: a branch without it runs beside the queue.
 - ctest `gate_queue` (`tools/test_gate_queue.sh`) holds it to this: the order, no overlap for runs asked at once,
   a dead ticket, the command's status, the bound.
+- (Stage 118) **Only the full gates queue.** `make gates`, `make gates-full` take a ticket; a commit gate, `make
+  quick` and `make check` are a few minutes of short entries (the fast tier) and run at once, niced: a short run no
+  longer waits out another worktree's full gate (a commit gate waited 594 s behind a `make quick`, 2026-11-29).
+  Main's verification runs below them all (nice 15) and takes no ticket.
+- (Stage 118) **The gates run niced** (`GATE_NICE`, 10): a build the user waits on, the game, and a land run above
+  them. A land (`make land`, `make pre-land`) takes no ticket.
+
+## Merging main
+
+(Stage 118.) Merging main into a branch was where a stage's landing went: 30 to 90 minutes a time, two to four times
+a stage, nearly all of it bookkeeping. The files two stages both change now merge by themselves:
+
+- **CHANGELOG.md** by git's union (`.gitattributes`): both entries kept. A branch heads its entry `## Unreleased
+  (DATE, Stage N; ...)`; `make land` gives it its version. ctest `changelog_form` holds what a union cannot judge:
+  the headings' form, no stage heading two entries, no markers, the newest version GAME_SPEC's.
+- **GAME_SPEC.md's Version line** is not edited on a branch: landing writes it (0.N.0 when N is past main's minor
+  version, else main's next patch: the history's own rule, as 0.91.1 was Stage 89's after Stage 91).
+- **The data's JSON** (`data/**/*.json`) by `tools/merge_tables.py`: a three-way merge of the values written as
+  main's text with the branch's changes spliced in, the formatting kept. An object's members by key; an array's
+  elements aligned by who they are (`id`, `symbol`, `name`, a Pitzer pair), an unnamed one edited in place as that
+  one changed; a sources path's `{a,b}` list and a note's prose merged as lists of names and of words. What both
+  added at one place: main's first (a table's order is its ids, and main's are given out already). What both sides
+  changed unlike: git's markers, as before. On the merges of the last 30 stages it agreed with the hand resolution
+  51 times in 51, 16 of them merges git's line merge could not make.
+- **A session's record** (`bench/sessions/*.jsonl`) by `tools/merge_golden.sh`: ours kept and marked
+  (`.git/.../golden_rerecord`) for re-recording on the merged build; the goldens gate fails while the mark stands.
+- **CLAUDE.md** is a map; what each directory holds, stage by stage, is `docs/ARCHITECTURE.md`, a clause a line, so
+  two stages add different lines.
+- **No count of a table in a test**: a test that checks every species, vessel or entry was met compares with what
+  the data holds (`test_sources.cpp`'s retired units, `test_lab.cpp`'s vessels), not a number two stages both edit.
+
+The drivers are registered in the clone's git config by `tools/setup_git.sh` (every make runs it; it also checks out
+a new worktree's godot-cpp) and run from a copy in the shared git directory (`.git/chem-drivers/`): a branch merging
+main for the first time has no `tools/merge_tables.py` of its own yet. Such a branch merges with main's attributes,
+`git --attr-source=main merge main` (what `make land` does). ctest `merge_drivers` holds them in a scratch
+repository.
+
+## Landing
+
+(Stage 118; the user's goal: a land in well under 5 minutes, 5 minutes the bound.)
+
+- **`make pre-land`**, in the background while the user tests: main merged into a scratch copy of the branch
+  (`.claude/worktrees/<worktree>.land`, kept for its builds) and its **fast tier** run there: the commit gate with
+  no entry measured over 10 s (`GATE_FAST_S`), at full priority and out of the queue. Its result is kept by the
+  branch's and main's commits (`tools/land.py status`). (Stage 119) It is the stage's close with the commit gate:
+  `make gates` is not asked for (every stage's full gate repeated main's verification, and loaded the machine for
+  everyone's lands).
+- **Kept current** (Stage 119): a pre-land that finds main moved while it ran runs again on the new tip; each land
+  starts `tools/land.py refresh` in the background, which makes every other branch's pre-land again on the new main,
+  one at a time and a little below a land (`LAND_NICE`, 5); one pre-land of a branch at a time (a lock: a land or an
+  agent's `make pre-land` waits for a refresh's, then takes it). So a sign-off after another stage landed still finds
+  its pre-land on main's tip (2026-11-30: a pre-land on a main that had just moved, 509 s).
+- **On a budget** (Stage 120; the user's rule, 2026-11-30: a land needs enough confidence that nothing is broken for
+  most cases, not all; the full check ten minutes after a land is for the rest): of the entries the merge changed,
+  the cheapest first, as many as fit `GATE_LAND_BUDGET_S` (30) seconds of the machine's cores by their quietest
+  measured cost; what is left is named (`left to main's verification`) and main's verification runs it with
+  everything else. Where both sides changed what most entries reach (Stage 119 on Stage 116: 787 entries, 250 s
+  under a load of 59), a land runs the 30 s of them that tell the most for their cost.
+- **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
+  main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
+  the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
+  in the main checkout, a push, and the verifier told. Lands go one at a time (a lock).
+- **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
+  merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
+- **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
+  every entry, in `.claude/worktrees/verify-main`, niced and out of the queue. It starts ten minutes after the last
+  merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
+  been quiet ten minutes and moved, else ten minutes after the last merge. Like a nightly: it catches what is subtle
+  at some point, not at once. A failure is not reverted: its status (`~/Library/Caches/chem-game-v2/verify/`), a
+  notification, and a banner every make prints, `!! main's verification failed at ...`. An agent that sees it fixes
+  it on a branch and lands the fix.
 
 ## The result cache
 
 `tools/gate_cache.py`: a ctest entry whose binary, arguments, environment (`CHEM_*`, `LAB_*`) and
 repo data (`data/`, `bench/`) hash the same as on a run where it passed is not run again. Lints
 always run. `make gate-clear-cache` empties it.
+
+- **A script entry that names what it reads** (Stage 119): CMake's `reads:PATH` labels (repo paths; a binary of the
+  tree in its command by its content) key it, so it is not run again while they are unchanged (`pictures_store`,
+  `data_sources` and its self-test: 70 s of every pre-land before, a land's sign-off commit or a refresh on the same
+  tree running nothing else). Every file it reads must be named, or a stale pass is kept; one without labels runs at
+  every gate.
 
 - **The data's key is its content's** (2026-11-28): each file's blob id as the working tree has it, the same
   edited, staged and committed (`fingerprint`; ctest `gate_cache_fingerprint`, `tools/test_gate_cache.py`). Before,
@@ -73,6 +150,19 @@ always run. `make gate-clear-cache` empties it.
   hashes a binary by its sections' names and contents (its code and data; not its header nor its link-edit
   data, where those paths, its UUID and its signature are). So two worktrees on one commit share their results,
   and main after a merge whose tree is the branch's runs only what the branch did not.
+- **An entry by what it reached** (Stage 118, `tools/impact.py`): a binary changes with any change to the code, so
+  by its binary a game change ran about 740 entries and an edit to `data/` all of them. The coverage tree
+  (`native/build-cov`, `make cov-build`: clang's source-based coverage, each entry by `tools/cov_launcher.sh` with a
+  profile of its own and a log of the files it opened, `tests/support/trace_reads.c`) maps each entry's reach:
+  the sources with a line it ran and the repository's files it read (`make impact-map`; the map
+  `~/Library/Caches/chem-game-v2/impact.json`, every worktree's). Its key then hashes, for each source it reached,
+  that source and every header its object was compiled from (the gated tree's `ninja -t deps`) and its compile
+  command; every generated source (the embedded tables are read as data); each file it read; the compiler; its
+  arguments and environment. An edit to a source or a file no entry reached reruns none; after a merge of main,
+  what reruns is what reached a file both sides changed. An entry whose test file changed since it was mapped (an
+  entry is its case's place in the file), or with no map, is keyed by its binary as before. Main's verification
+  maps everything again after its full run; `GATE_IMPACT=0`: by binary only. ctest `impact_keys`
+  (`tools/test_impact.py`) holds the key to moving exactly when something reached moved.
 
 ## The shared build cache
 
@@ -243,3 +333,13 @@ while a file under `bench/` differs from the index.
 Any change to the physics, the data or a session's script changes its record. Re-recording is a
 behaviour change: show what changed in the measured results (`make demo`) and why, get the user's
 approval, then `make sessions APPROVED=1` and commit the record with the change.
+
+- (Stage 118) **The state is digested by what each cell holds**: each species a cell holds by its name, its amount
+  and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record.
+- (Stage 118) **Each record's measured results beside it**, `bench/sessions/<name>.results.txt` (what
+  `chem_tool run` prints from "measured after" on, without the rows of elements nought throughout; `make sessions`
+  writes them). **After a merge of main** that changed a record on both sides (`tools/merge_golden.sh` marks it),
+  `make pre-land` plays every session on the merged build (unchecked, `chem_tool bench`: the state is the same,
+  D1; the gates' `demo_record` checks every step) and takes its records on its own only where every measured result
+  is main's or the branch's (the user's rule, 2026-11-29); else it stops with what moved, and
+  `make pre-land APPROVED=1` takes them once the user approved.

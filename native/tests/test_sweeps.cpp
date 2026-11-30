@@ -418,14 +418,25 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 	sim.set_checking(false); // checked here, with the seed in the message
 	const Totals genesis = totals(*table, sim.world().snapshot());
 
-	const auto extremes = [&](double &lo, double &hi) {
+	// (Stage 116: after, each cell less what the energy integers resolve of it, a quantum an edge over its heat capacity:
+	// conduction is solved as a network, a cell's heat the whole quanta of each of its edges)
+	const auto extremes = [&](double &lo, double &hi, bool after = false) {
 		lo = 1e300;
 		hi = -1e300;
 		for (int c = 0; c < all; ++c) {
 			double t = 0.0;
 			REQUIRE(sim.world().temperature(CellId{ c }, t));
-			lo = t < lo ? t : lo;
-			hi = t > hi ? t : hi;
+			double resolved = 0.0;
+			if (after && !sim.world().meta(CellId{ c }).reservoir) {
+				double edges_at = 1.0;
+				for (const Edge &e : sim.world().edges()) {
+					edges_at += (e.a.index == c || e.b.index == c) ? 1.0 : 0.0;
+				}
+				const double capacity = thermal_state(*table, sim.world().snapshot_cell(CellId{ c })).heat_capacity;
+				resolved = capacity > 0.0 ? 2.0 * edges_at * JOULE_PER_QUANTUM / capacity : 0.0;
+			}
+			lo = t + resolved < lo ? t + resolved : lo;
+			hi = t - resolved > hi ? t - resolved : hi;
 		}
 	};
 	for (int step = 0; step < 60; ++step) {
@@ -446,7 +457,7 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 		extremes(lo_before, hi_before);
 		const StepTrace trace = sim.step();
 		exchanges_seen += static_cast<long long>(trace.exchanged.size());
-		extremes(lo_after, hi_after);
+		extremes(lo_after, hi_after, true);
 		for (const LedgerEntry &entry : trace.ledger) {
 			if (entry.kind == LedgerEntry::Kind::Transfer) {
 				++transfers;
