@@ -39,6 +39,18 @@ struct FlowLaw {
 	double contraction = 0.0; // a sharp-edged contraction's loss
 	double dean_onset = 0.0, dean_power = 0.0; // White 1929 (Stage 95)
 	double curved = 0.0, curved_slope = 0.0, curved_power = 0.0, curved_onset = 0.0, curved_straight = 0.0; // Ito 1959
+	// (Stage 98) a long bubble's rise past a liquid: Viana et al. 2003's thirteen numbers (a to m); the least
+	// rho g r^2 / sigma that moves, upright (Bretherton 1961) and aslant (Marcotte et al. 2024: its least, the angle
+	// it is at, its two terms); the width of the fit between that and Viana's range; the angle under which Zukoski
+	// 1966's part holds no more, and his curve (ten pairs: degrees from level, w); water's surface tension (IAPWS
+	// 2014: B N/m, b, mu, Tc K)
+	std::array<double, 13> viana{};
+	double bubble_least = 0.0;
+	std::array<double, 4> marcotte{};
+	double bubble_fade = 0.0;
+	double zukoski_from = 0.0;
+	std::array<double, 20> zukoski{};
+	std::array<double, 4> tension{};
 };
 const FlowLaw &builtin_flow();
 
@@ -117,5 +129,19 @@ double stretch_gas_rate(const Stretch &stretch, double from, double to, double k
 // rate through both: the root of stretch_drive_a(rho_a q) / rho_a + stretch_drive_b(rho_b q) / rho_b + give q =
 // drive (`give`: Pa per m^3/s). 0 at no drive, or where a side has no density or no viscosity.
 double interface_rate(const Stretch &a, double density_a, double viscosity_a, const Stretch &b, double density_b, double viscosity_b, double drive, double give = 0.0);
+
+// (Stage 98, GAME_SPEC §6, Tubes: the lighter passing the heavier) A long bubble's rise through a liquid at rest in
+// a round tube. `surface_tension`: water's against its vapour at T, N/m (IAPWS 2014; every liquid's until each has
+// its own). `bubble_froude`: Viana et al.'s Fr = U / sqrt(g D) upright, by the Eotvos number g rho D^2 / sigma and
+// the buoyancy Reynolds number sqrt(D^3 g (rho - rho_lighter) rho) / mu (their fit; stated for Eo over 6).
+// `bubble_least`: the least Eotvos number at which a bubble moves at all in a tube whose rise is `sine` of its
+// angle from level (Bretherton's 3.37 upright, Marcotte et al.'s aslant). `bubble_rise`: the speed along the tube,
+// m/s, of the lighter fluid's nose up through the heavier: Viana's and Zukoski's part for the angle, brought to
+// nought at the least Eotvos number that moves, and to nought at level (a closed tube: nothing drives it). 0 where
+// the heavier is not the denser, or has no viscosity or tension.
+double surface_tension(double kelvin);
+double bubble_froude(double eotvos, double reynolds);
+double bubble_least(double sine);
+double bubble_rise(double bore, double sine, double density, double lighter, double viscosity, double tension);
 
 } // namespace chem

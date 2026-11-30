@@ -911,7 +911,9 @@ TEST_CASE("tube: hands jerked at random on two syringes joined by a U of tubing,
 	};
 	const Setup setups[] = { { "water through air", 2.0, 50.0, 30.0, 0.0, 0, false }, { "water and water, the tube full", 1.0, 50.0, 1.0, 30.0, 1, false },
 		{ "air and air, a slug of water between", 40.0, 0.0, 40.0, 0.0, 2, false }, { "both, the tube of air", 20.0, 30.0, 10.0, 40.0, 0, false },
-		{ "a syringe of air over a beaker, the tube of air", 20.0, 0.0, 0.0, 0.0, 0, true }, { "a syringe of water over a beaker, the tube full", 1.0, 30.0, 0.0, 0.0, 1, true } };
+		{ "a syringe of air over a beaker, the tube of air", 20.0, 0.0, 0.0, 0.0, 0, true }, { "a syringe of water over a beaker, the tube full", 1.0, 30.0, 0.0, 0.0, 1, true },
+		// (Stage 98: a hose laid between two syringes of water holds the room's air)
+		{ "water and water with next to no air, the tube of air", 0.3, 40.0, 0.3, 40.0, 0, false } };
 	// CHEM_SWEEP_WORLDS scales it as it does the conservation sweep (the sanitizer build runs fewer steps)
 	const char *env = std::getenv("CHEM_SWEEP_WORLDS");
 	const int steps = env != nullptr ? static_cast<int>(std::min(2400ll, 2 * std::atoll(env))) : 2400;
@@ -1069,3 +1071,160 @@ TEST_CASE("tube: a saved world's tube made again of its own cells and edges; an 
 	CHECK(sim.closure_misses() == 0);
 }
 
+
+TEST_CASE("tube: in a bore of 12 mm, air under a column of water in an upright tube closed at both ends rises through it at the speed its law gives, the water falling under it, until the air is at the top; gravity gives the water its fall (Z1, which fires on a row corrupted); in a bore of 4 mm it stands (Stage 98)") {
+	const double tall = 0.5, air_long = 0.1;
+	const auto column = [&](double bore, Simulation &sim) {
+		World &w = sim.world();
+		const double section = 0.25 * 3.14159265358979323846 * bore * bore;
+		// from its lower end: 10 cm of air at the room's pressure, then 40 cm of water
+		return add_filled(w, straight_path({ 0, 0, 0 }, { 0, 0, tall }), bore, 8,
+				{ { filling(w.species(), section * air_long, T0, P_ATMOSPHERE), section * air_long }, { filling_of(w.species(), section * (tall - air_long), T0, builtin::water), section * (tall - air_long) } });
+	};
+	const auto air_at = [](const World &w, int tube, double &from, double &to) {
+		int found = 0;
+		for (const Lies &l : lies(w, tube)) {
+			if (l.gas) {
+				from = found == 0 ? l.from : std::min(from, l.from);
+				to = found == 0 ? l.to : std::max(to, l.to);
+				++found;
+			}
+		}
+		return found;
+	};
+	const double density = 0.018015268 / water_m3();
+	{
+		World::Builder b(builtin_species());
+		b.add_reservoir("room", T0);
+		add_air(b);
+		Simulation sim = build(b);
+		World &w = sim.world();
+		const double bore = 12 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore;
+		const int tube = column(bore, sim);
+		const double speed = bubble_rise(bore, 1.0, density, 0.0, solvent_viscosity(w.species(), T0), surface_tension(T0));
+		REQUIRE(speed > 0.08); // about 9 cm/s
+		REQUIRE(speed < 0.11);
+		sim.set_checking(false);
+		double from = 0.0, to = 0.0, weight = 0.0, fell_kg = 0.0;
+		int steps = 0;
+		StepTrace corrupt;
+		const int at_2s = static_cast<int>(2.0 / sim.step_seconds());
+		double from_2s = 0.0;
+		for (; steps < 1200; ++steps) {
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(w.species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), "step " << steps << ": " << v[0]);
+			for (const Fell &f : trace.fell) {
+				weight += static_cast<double>(f.weight) * JOULE_PER_QUANTUM;
+				fell_kg += f.kg;
+				CHECK(f.fall == doctest::Approx(air_long).epsilon(0.1)); // through the air's own length
+			}
+			if (!trace.fell.empty() && trace.fell[0].weight != 0) {
+				corrupt = trace;
+			}
+			REQUIRE(air_at(w, tube, from, to) >= 1);
+			if (steps + 1 == at_2s) {
+				from_2s = from;
+			}
+			if (to >= tall - 1e-6 && trace.fell.empty() && steps > at_2s) {
+				break;
+			}
+		}
+		MESSAGE("the law: " << speed * 100 << " cm/s; after 2 s the air's foot at " << from_2s * 100 << " cm; at the top after " << (steps + 1) * sim.step_seconds() << " s; " << fell_kg * 1000 << " g fell, gravity gave " << weight << " J");
+		// its foot rises at the law's speed (less the half bore's worth that rides in it as drops before it parts)
+		CHECK(from_2s == doctest::Approx(speed * 2.0).epsilon(0.08));
+		// at rest: the water under, the air over it, nothing falling
+		CHECK(from == doctest::Approx(tall - air_long).epsilon(0.02));
+		CHECK(to == doctest::Approx(tall).epsilon(1e-6));
+		CHECK((steps + 1) * sim.step_seconds() == doctest::Approx((tall - air_long) / speed).epsilon(0.12));
+		// all the water fell the air's length: gravity gave m g h, and no more
+		const double water_kg = density * section * (tall - air_long);
+		CHECK(fell_kg == doctest::Approx(water_kg).epsilon(0.03));
+		CHECK(weight == doctest::Approx(water_kg * 9.80665 * air_long).epsilon(0.03));
+		CHECK(sim.closure_misses() == 0);
+		// Z1 fires: a fall's weight not its mass times g times its fall; a fall upward
+		REQUIRE(!corrupt.fell.empty());
+		StepTrace heavier = corrupt, upward = corrupt;
+		heavier.fell[0].weight += 5;
+		upward.fell[0].fall = -upward.fell[0].fall;
+		for (const StepTrace *t : { &heavier, &upward }) {
+			const Violations v = check_Z1(w.species(), *t);
+			REQUIRE(!v.empty());
+			CHECK(v[0].find("Z1") != std::string::npos);
+		}
+	}
+	{
+		// the game's tubing: surface tension holds the air under the water (an Eotvos number of 2.2, under 3.37)
+		World::Builder b(builtin_species());
+		b.add_reservoir("room", T0);
+		add_air(b);
+		Simulation sim = build(b);
+		World &w = sim.world();
+		const int tube = column(4 * MM, sim);
+		sim.set_checking(false);
+		for (int i = 0; i < 240; ++i) {
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(w.species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+			CHECK(trace.fell.empty());
+		}
+		double from = 1.0, to = 0.0;
+		REQUIRE(air_at(w, tube, from, to) == 1);
+		CHECK(from == doctest::Approx(0.0).epsilon(1e-9));
+		CHECK(to == doctest::Approx(air_long).epsilon(0.01));
+	}
+}
+
+TEST_CASE("tube: a tube's path changed for another of its length (flexible tubing hung again): what lies in it lies where it did along it, and from then on by the new path's heights; refused for a path of another length, one not good, a turn tighter than its bore, a tube taken off (Stage 98)") {
+	World::Builder b(builtin_species());
+	b.add_reservoir("room", T0);
+	add_air(b);
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double bore = 12 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, length = 0.3;
+	// lying level, closed at both ends: 5 cm of water from its end a, then 25 cm of air
+	const int tube = add_filled(w, straight_path({ 0, 0, 0.05 }, { length, 0, 0.05 }), bore, 8,
+			{ { filling_of(w.species(), section * 0.05, T0, builtin::water), section * 0.05 }, { filling(w.species(), section * 0.25, T0, P_ATMOSPHERE), section * 0.25 } });
+	run(sim, 60);
+	const std::vector<Lies> level = lies(w, tube);
+	REQUIRE(level.size() == 2);
+	CHECK(level[0].liquid);
+	CHECK(level[0].to == doctest::Approx(0.05).epsilon(1e-6)); // level, nothing moves it
+	// hung by its end a: down 0.1 m and a little, round a turn of 3 cm, and level: the same 30 cm
+	const double r = 0.03, down = length - 0.2 + r * (2.0 - 0.5 * 3.14159265358979323846);
+	const Point3 hung[3] = { { 0, 0, 0.05 + down }, { 0, 0, 0.05 }, { 0.2, 0, 0.05 } };
+	const Path hanging = bent_path(hung, r);
+	REQUIRE(hanging.good());
+	REQUIRE(hanging.length() == doctest::Approx(length).epsilon(1e-12));
+	// refused
+	const Point3 longer[3] = { { 0, 0, 0.05 + down + 0.01 }, { 0, 0, 0.05 }, { 0.2, 0, 0.05 } };
+	CHECK(w.bend_tube(tube, bent_path(longer, r)) == Refusal::BadValue);
+	CHECK(w.bend_tube(tube, Path()) == Refusal::BadValue);
+	const Point3 tight[3] = { { 0, 0, 0.05 + length - 0.2 + 0.005 * (2.0 - 0.5 * 3.14159265358979323846) }, { 0, 0, 0.05 }, { 0.2, 0, 0.05 } };
+	CHECK(w.bend_tube(tube, bent_path(tight, 0.005)) == Refusal::BadValue); // a turn of 5 mm for a bore of 12
+	CHECK(w.bend_tube(7, hanging) == Refusal::BadValue);
+	CHECK(w.tubes()[0].path.height(0.0) == doctest::Approx(0.05));
+	REQUIRE(w.bend_tube(tube, hanging) == Refusal::None);
+	CHECK(w.tubes()[0].path == hanging);
+	// what lies in it lies where it did along it
+	const std::vector<Lies> first = lies(w, tube);
+	REQUIRE(first.size() == 2);
+	CHECK(first[0].to == doctest::Approx(level[0].to).epsilon(1e-12));
+	// and now its water hangs in the upright leg over its air, in a bore of 12 mm: it falls through the air, to lie at
+	// the air's lower end, the far end of the level run
+	run(sim, 240);
+	const std::vector<Lies> after = lies(w, tube);
+	REQUIRE(after.size() >= 2);
+	CHECK(after.front().gas); // the air at the hung end, the highest
+	CHECK_FALSE(after.back().gas); // water toward the far end of the level run
+	double air_to = 0.0;
+	for (const Lies &l : after) {
+		air_to = l.gas ? l.to : air_to;
+	}
+	MESSAGE("hung by its end: the air now from its hung end to " << air_to * 100 << " cm along it");
+	CHECK(air_to == doctest::Approx(0.25).epsilon(0.02)); // the air's 25 cm from the hung end, the water's 5 beyond
+	CHECK(sim.closure_misses() == 0);
+	// a tube taken off is bent no more
+	REQUIRE(w.retire_tube(tube) == Refusal::None);
+	CHECK(w.bend_tube(tube, hanging) == Refusal::BadValue);
+}

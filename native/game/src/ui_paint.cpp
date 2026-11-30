@@ -298,7 +298,8 @@ auto Ui::Impl::paint_drawer() -> void {
 		const size_t n = circuit_parts().size();
 		text(c.x + 8, c.y + 21, text_of(n == 1 ? "create circuit of %.0f part" : "create circuit of %.0f parts", static_cast<double>(n)), INK, 16);
 	}
-	button(tubing_button(), "glass tubing", laying, 15); // (Stage 97) laid by clicks on the bench
+	// (Stage 97) laid by clicks on the bench; (Stage 98) while one is laid, its bore: pressed again, the wide one
+	button(tubing_button(), !laying ? std::string("glass tubing") : text_of("tubing %.0f mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)), laying, 15);
 	text(DRAWER.x + 14, DRAWER.y + 234, "wire a part from its port, on its right: into another", DIM, 13);
 	text(DRAWER.x + 14, DRAWER.y + 254, "part, or onto a vessel, a burner or a timer to rig its", DIM, 13);
 	text(DRAWER.x + 14, DRAWER.y + 274, "stirring, its valve or its reset", DIM, 13);

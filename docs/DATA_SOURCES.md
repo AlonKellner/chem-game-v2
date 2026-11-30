@@ -2013,6 +2013,55 @@ apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN
 takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
 scaling, its coefficient taken as 1).
 
+## A long bubble's rise in a tube (Stage 98)
+
+How fast the lighter passes the heavier within a bore (GAME_SPEC §6, Tubes): `data/flow.json`, `viana`,
+`bretherton`, `marcotte`, `bubble_fade`, `zukoski` and `tension`, read 2026-11-30. `Fr = U / sqrt(g D)`,
+`Eo = g ρ D² / σ` (the diameter's; Bretherton's `ρ g r² / σ` is a quarter of it), `R = sqrt(D³ g (ρ − ρ_gas) ρ) / μ`.
+What was read, in full, is in `docs/TDD_98_PATHS.md`.
+
+**Viana et al. 2003, the rise speed upright**: F. Viana, R. Pardo, R. Yánez, J. L. Trallero and D. D. Joseph,
+"Universal correlation for the rise velocity of long gas bubbles in round pipes", *J. Fluid Mech.* **494** (2003)
+379–398, doi:10.1017/S0022112003006165; the paper and its data appendix read in full (the explicit form checked
+against Funada et al. 2005's eq. 1.3). `Fr = L[R; A, B, C, G]`, `L[x; A, B, C, G] = A / (1 + (x/B)^C)^G`,
+`A = L[Eo; 0.34, 14.793, −3.06, 0.58]`, `B = L[Eo; 31.08, 29.868, −1.96, −0.49]`,
+`C = L[Eo; −1.45, 24.867, −9.93, −0.094]`, `G = −1.0295 / C`. Fitted to 262 experiments (R from 0.014 to 36 500,
+Eo to 2107): "almost all" within 20 %, most within 10 %; stated for Eo over 6. Gate: `measured: a long bubble's rise up a tube is Viana's correlation, White and Beardmore's and Zukoski's measured speeds within their scatter, and none under Bretherton's bore`:
+eleven values of the equation to 2e-4; White and Beardmore 1962's water (their figure 1, through Viana's table A2:
+ten tubes from 6.1 to 42 mm) within 10 %; Zukoski's table 1 (water and ethanol in 6.95 and 10.55 mm); Dumitrescu's
+and Davies and Taylor's water through Viana's table A1. Confidence: high over Eo 9; between 5 and 8 mm of water
+the sets differ by up to half again at one bore.
+
+**Bretherton 1961 and Marcotte et al. 2024, where a bubble does not rise**: F. P. Bretherton, "The motion of long
+bubbles in tubes", *J. Fluid Mech.* **10** (1961) 166–188, doi:10.1017/S0022112061000160 (its abstract): a bubble
+in a vertical tube sealed at one end "will not rise at all if ρ g r² / σ < 0.842" (Eo 3.37: air in water at 20 °C,
+a bore of 5.00 mm; Hattori's 3.36 and White and Beardmore's "under 4" beside it). A. Marcotte, P. G. Ledda,
+V. Buriasco, P. Dené, F. Gallaire and L. Keiser (2024), arXiv:2404.17934, eq. 3.11 (read): aslant, the least is
+`0.54 [1 + 0.5 (π/180)² (α − 48)² + (π/180)⁴ (α − 48)⁴]`, `α` degrees from level. Seen in Zukoski's 5.08 mm tube
+of water (it stood upright and level, and moved between about 20° and 80°). Confidence: high upright; aslant, one
+group's experiments in silicone oil and its fit.
+
+**Between the least bore and Viana's range**: calibrated. Viana's equation does not come to nought at the least
+bore (0.050 at Eo 5.09 where White and Beardmore measured 0.0157); it is multiplied by
+`1 − exp(−((Eo − Eo_least) / 2.7)²)`, the 2.7 fitted to their four water points under Eo 8 (within 7 % of each).
+Zukoski's 6.95 mm tube of water rose half again as fast as theirs at that bore: within 40 % of it.
+
+**Zukoski 1966, a tube aslant**: E. E. Zukoski, "Influence of viscosity, surface tension, and inclination angle on
+motion of long bubbles in closed tubes", *J. Fluid Mech.* **25** (1966) 821–837 (read in full). His eq. 6: the
+speed at an angle is the upright one and a part by the angle alone, stated for `σ / (ρ g a²)` from 0.1 to 0.8
+and over 15° from level; the part is his figure 9's curve, read by eye to 0.01 in `w = U / sqrt(g a)`: 7° −0.02,
+12° 0.02, 20° 0.053, 30° 0.094, 45° 0.107, 60° 0.087, 70° 0.048, 75° 0.026, 80° 0.007, 90° 0. Under 15° the game
+brings the whole to nought at level in proportion (a closed tube: nothing drives it; his level speeds are of a
+tube draining at an open end). Gate: his figure 5's 10.6 and 13.6 mm tubes of water at 45° within 12 %.
+Confidence: medium (a curve read by eye; beyond his range, a 21.6 mm tube at 45° is 11 % faster than this gives,
+a 54.9 mm one 27 %).
+
+**Water's surface tension**: IAPWS, *Revised Release on Surface Tension of Ordinary Water Substance* (Moscow, June
+2014; the 1994 formulation), https://iapws.org/relguide/Surf-H2O-2014.pdf, read: `σ = B τ^μ (1 + b τ)`,
+`τ = 1 − T/Tc`, `B = 235.8 mN/m`, `b = −0.625`, `μ = 1.256`, `Tc = 647.096 K`, from the triple point to the
+critical point. Gate: `measured: water's surface tension is the IAPWS release's, within 0.01 mN/m of its table` (its table 1 at ten temperatures).
+It is every liquid's until each has its own (Stage 99). Confidence: high.
+
 ## Other liquids (Stage 108)
 
 Ethanol, acetone and cyclohexane, each a liquid and its vapour (GAME_SPEC §8, §10). Read 2026-11-28; the measured
