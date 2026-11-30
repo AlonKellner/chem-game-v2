@@ -268,7 +268,38 @@ void optics_screen_drive(const uint8_t code[3], float weights[3]) {
 	}
 }
 
-void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &bodies) {
+void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vector<OpticsBody> &as_given) {
+	// (Stage 96, the user's rule for a tubing's bridge) A tube's section of a run of layers is in the scene once in each
+	// of them, at the same place in the room, the same vessel (its `span`): the one nearest the eye is the one the
+	// screen lists, the others its echoes, there for the rays that come to their layers. The bodies as given keep
+	// their places in the list (what stands in what is said by them); the echoes follow.
+	std::vector<OpticsBody> spread = as_given;
+	{
+		int spans = 0;
+		for (size_t i = 0; i < as_given.size(); ++i) {
+			spread[i].span = 0;
+			spread[i].echo = false;
+			const OpticsBody &b = as_given[i];
+			const auto held = [](int layer) { return layer < 0 ? 0 : layer >= OPTICS_LAYERS ? OPTICS_LAYERS - 1 : layer; };
+			if (b.tubing == nullptr || b.shape != OpticsBody::Item || b.layer_to < 0 || held(b.layer_to) == held(b.layer) || spans >= 30) {
+				continue;
+			}
+			const int near = std::max(held(b.layer), held(b.layer_to)), far = std::min(held(b.layer), held(b.layer_to));
+			const double z = -held(b.layer) * room.gap_px + b.depth; // where it stands in the room
+			spread[i].layer = near;
+			spread[i].depth = static_cast<float>(z + near * room.gap_px);
+			spread[i].span = ++spans;
+			for (int layer = far; layer < near; ++layer) {
+				OpticsBody echo = spread[i];
+				echo.layer = layer;
+				echo.depth = static_cast<float>(z + layer * room.gap_px);
+				echo.echo = true;
+				echo.within = -1;
+				spread.push_back(echo);
+			}
+		}
+	}
+	const std::vector<OpticsBody> &bodies = spread;
 	std::vector<float> t(static_cast<size_t>(SIZE_VECS) * 4, 0.0f), rows, lines(static_cast<size_t>(MAX_LINES) * 4, 0.0f);
 	std::vector<float> lwir; // each set's long-wave rows (Stage 46), appended to `rows` at the end
 	const LwirMedia &media = lwir_media();
@@ -306,6 +337,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	put(2, 2, room.refraction ? 1.0 : 0.0);
 	put(2, 3, room.cuts ? 1.0 : 0.0);
 	scene.vessels.assign(static_cast<size_t>(MAX_BODIES), nullptr);
+	const std::vector<OpticsSection> sections_was = std::move(scene.sections); // (Stage 96: the scene before, for what moved)
+	scene.sections.clear();
+	std::vector<std::pair<double, double>> section_lifts; // each section's frame's origin under the path's (cm), and its glass's radius
 
 	// what the wall's table is made from: the room and everything drawn on it
 	uint64_t wall_key = fnv(&room.x, 4 * sizeof(float));
@@ -334,6 +368,37 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			j = stands_in(static_cast<size_t>(j));
 		}
 	}
+	// (Stage 96) a tube's section: its shape from its path's stretch; its rectangle the shape's box as seen, at the
+	// room's scale, about where the path's own origin stands (one with no shape, a corner glass cannot make: not drawn)
+	std::vector<trace::Shape> tube_shapes(resolved.size());
+	// and its footprints on the screen (pixels: left, top, right, bottom): rectangles close about it as seen, where its
+	// box would take in everything it goes round
+	std::vector<std::vector<std::array<float, 4>>> tube_prints(resolved.size()), body_prints(static_cast<size_t>(MAX_BODIES));
+	std::vector<char> echoes(static_cast<size_t>(MAX_BODIES), 0); // (a bridge's copies the screen does not list)
+	for (size_t i = 0; i < resolved.size(); ++i) {
+		OpticsBody &b = resolved[i];
+		if (b.tubing == nullptr || b.shape != OpticsBody::Item) {
+			b.tubing = nullptr;
+			continue;
+		}
+		trace::Shape &s = tube_shapes[i];
+		if (!trace::tube(b.tubing->path, b.tubing->bore, b.tubing->wall, s, nullptr, b.tubing_from, b.tubing_to)) {
+			b.tubing = nullptr;
+			b.w = b.h = 0.0f;
+			continue;
+		}
+		const double datum_x = b.x, datum_y = b.y;
+		b.w = static_cast<float>((s.box_hi.x - s.box_lo.x) * px_per_cm);
+		b.h = static_cast<float>((s.box_hi.y - s.box_lo.y) * px_per_cm);
+		b.x = static_cast<float>(datum_x + (s.box_lo.x - s.datum.x) * px_per_cm);
+		b.y = static_cast<float>(datum_y - (s.box_hi.y - s.datum.y) * px_per_cm);
+		b.angle = 0.0f;
+		b.flipped = false;
+		const double axis = static_cast<double>(b.x) + 0.5 * b.w, foot = static_cast<double>(b.y) + b.h;
+		for (const trace::Footprint &f : trace::tube_footprints(s, 1.0)) {
+			tube_prints[i].push_back({ static_cast<float>(axis + f.x0 * px_per_cm), static_cast<float>(foot - f.y1 * px_per_cm), static_cast<float>(axis + f.x1 * px_per_cm), static_cast<float>(foot - f.y0 * px_per_cm) });
+		}
+	}
 	std::vector<int> placed(bodies.size(), -1); // each one's index in the scene
 	// a nearer layer's bodies are painted over a further one's: by layer, each layer in the order given
 	std::vector<const OpticsBody *> ordered;
@@ -350,6 +415,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// alone, as the walk finds it: traced with others its surfaces would be met past them)
 	const auto bends_in = [&](size_t i) {
 		const OpticsBody &b = resolved[i];
+		if (room.refraction && b.shape == OpticsBody::Item && b.item != nullptr && b.tubing != nullptr) {
+			return true; // (Stage 96: a tube's section is closed at its ends, as glassware is)
+		}
 		return room.refraction && b.shape == OpticsBody::Item && b.item != nullptr && b.item->kind != "balloon" && !b.item->glassware.empty() && glass::find(b.item->glassware, b.item->nominal_ml) != nullptr;
 	};
 	// its rectangle on the screen at its turn (Stage 30: about its pivot; upside down is half a turn about its middle)
@@ -369,8 +437,17 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	};
 	// (where two bodies' rectangles overlap: Stage 96 may judge a body made from a path by its pieces' rectangles)
 	const auto overlaps = [&](size_t i, size_t j) {
-		const std::array<float, 4> a = box_of(i), b = box_of(j);
-		return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+		// (Stage 96) a tube's section by its footprints: its box takes in what it only goes round
+		const std::vector<std::array<float, 4>> one{ box_of(i) }, other{ box_of(j) };
+		const std::vector<std::array<float, 4>> &as = tube_prints[i].empty() ? one : tube_prints[i], &bs = tube_prints[j].empty() ? other : tube_prints[j];
+		for (const std::array<float, 4> &a : as) {
+			for (const std::array<float, 4> &b : bs) {
+				if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) {
+					return true;
+				}
+			}
+		}
+		return false;
 	};
 	const size_t many = bodies.size();
 	std::vector<size_t> joined(many);
@@ -807,8 +884,116 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		} else {
 			// glassware in its standard's shape (GAME_SPEC §12.3, Stage 24): its rectangle is its widest by its
 			// height; or, made to no standard, a cylinder of its volume and of the proportions it is drawn with
-			const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+			const glass::Vessel *made = v.glassware.empty() || body.tubing != nullptr ? nullptr : glass::find(v.glassware, v.nominal_ml);
 			scene.vessels[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = made;
+				// a layer's own rows (Stage 47; and, Stage 96, a tube's slug's): a set of its own, whose liquid row is the layer's
+			// liquid's (the rows grow: the body's own rows are then elsewhere)
+			const auto band_set_of = [&](const LayerView &layer) {
+				const int band_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
+				rows.resize(static_cast<size_t>((band_set + 1) * ROWS_PER_SET * ROW), 0.0f);
+				lwir.resize(static_cast<size_t>((band_set + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
+				lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
+				float *band_lw = &lwir[static_cast<size_t>(band_set * ROWS_PER_SET * LWIR_ROW)];
+				for (int i = 0; i < LWIR_ROW; ++i) {
+					band_lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = band_lw[WALL_INDEX_ROW * LWIR_ROW + i] = 1.0f; // (only its liquid row is read)
+				}
+				float *band_liquid = &rows[static_cast<size_t>((band_set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+				for (int i = 0; i < ROW; ++i) {
+					band_liquid[LIQUID_INDEX_ROW * ROW + i] = band_liquid[WALL_INDEX_ROW * ROW + i] = 1.0f;
+				}
+				if (layer.liquid_ml > 0.0) {
+					for (const SubstanceView &sv : layer.contents) {
+						if (sv.species == "water" && sv.phase != 's' && sv.phase != 'g') {
+							// its water in the long-wave (Stage 46), by its share of the layer's volume
+							for (int i = 0; i < LWIR_ROW; ++i) {
+								band_lw[LIQUID_ROW * LWIR_ROW + i] += static_cast<float>(media.water_alpha[static_cast<size_t>(i)] * (sv.ml > 0.0 ? std::min(sv.ml / layer.liquid_ml, 1.0) : 1.0));
+							}
+						}
+						const chem::SpeciesId id = chem::builtin_species().find(sv.species);
+						if (id.index < 0 || sv.phase == 's' || chem::optics::kind(id) != Kind::Absorb) {
+							continue;
+						}
+						// (a concentration to 0.2 %: a gradient spreading slowly keeps its pixels' histories between steps)
+						const double molar = sv.mol / (layer.liquid_ml / 1000.0);
+						const double kept = molar > 0.0 ? std::exp(std::round(std::log(molar) / 0.002) * 0.002) : 0.0;
+						const Spectrum &e = chem::optics::spectrum(id);
+						for (size_t i = 0; i < e.size(); ++i) {
+							band_liquid[i] += static_cast<float>(e[i] * LN10 * kept);
+						}
+					}
+				}
+				return band_set;
+			};
+			if (body.tubing != nullptr) {
+				// (Stage 96) a tube's section: what lies in it is given, along its path: its slugs, each end drawn to a
+				// sixty-fourth of a pixel (a front that creeps keeps its pixels' histories between steps)
+				double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
+				const trace::Shape &shape = tube_shapes[static_cast<size_t>(each - resolved.data())];
+				OpticsSection section;
+				section.body = (at - HEADER_VECS) / BODY_VECS;
+				section.path = body.tubing->path;
+				section.bore = body.tubing->bore;
+				section.wall = body.tubing->wall;
+				section.from = shape.from / 100.0;
+				section.to = (shape.from + shape.length) / 100.0;
+				const double grain = 1.0 / (px_per_cm * 64.0), whole = 100.0 * body.tubing->path.length();
+				bool wet = false;
+				for (const OpticsTube::Slug &slug : body.tubing->slugs) {
+					const double to = std::min(std::round(100.0 * slug.to / grain) * grain, whole);
+					if (!section.slugs.empty() && section.slugs.back().second == slug.liquid) {
+						section.slugs.back().first = to; // (two alike, one after the other, are one to a ray: one liquid a section)
+					} else if (section.slugs.size() < static_cast<size_t>(trace::SLUGS_MOST)) {
+						section.slugs.emplace_back(to, slug.liquid);
+					}
+					wet = wet || slug.liquid;
+				}
+				if (section.slugs.empty()) {
+					section.slugs.emplace_back(whole, v.liquid_ml > 0.0);
+					wet = v.liquid_ml > 0.0;
+				}
+				section.slugs.back().first = whole; // (the last to the path's end)
+				lie[2] = 1.0;
+				lie[14] = wet ? 1.0 : 0.0;
+				lie[20] = body.span; // (a bridge: which vessel it is, in every layer it is a member of; 0: no bridge)
+				echoes[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = body.echo ? 1 : 0;
+				scene.sections.push_back(std::move(section));
+				section_lifts.emplace_back(shape.datum.y, shape.outer);
+				body_prints[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS)] = tube_prints[static_cast<size_t>(each - resolved.data())];
+				// its slugs' own liquids (OpticsTube::Slug::layer): each liquid slug a band, as a layered vessel's layer
+				// (Stage 47), lying along the path: its set, then from where along the path to where, cm (the whole
+				// path's, whichever section shows it); a slug with no layer of its own, the item's liquid
+				bool own = false;
+				for (const OpticsTube::Slug &slug : body.tubing->slugs) {
+					own = own || (slug.liquid && slug.layer >= 0 && slug.layer < static_cast<int>(v.layers.size()));
+				}
+				if (own) {
+					std::vector<float> table(1, 0.0f);
+					double from = 0.0;
+					int bands = 0;
+					for (size_t j = 0; j < body.tubing->slugs.size(); ++j) {
+						const OpticsTube::Slug &slug = body.tubing->slugs[j];
+						const double to = j + 1 == body.tubing->slugs.size() ? whole : std::min(std::round(100.0 * slug.to / grain) * grain, whole);
+						if (slug.liquid && bands < trace::SLUGS_MOST) {
+							const bool its = slug.layer >= 0 && slug.layer < static_cast<int>(v.layers.size());
+							const int band_set = its ? band_set_of(v.layers[static_cast<size_t>(slug.layer)]) : set;
+							table.insert(table.end(), { static_cast<float>(band_set), static_cast<float>(from), static_cast<float>(to) });
+							if (its) {
+								right_sets.push_back(band_set); // (each band's colour is in the body's signature)
+							}
+							++bands;
+						}
+						from = to;
+					}
+					table[0] = static_cast<float>(bands);
+					std::copy(table.begin(), table.end(), &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)]);
+					// (the rows grew: the body's own rows are where they are now, not where they were)
+					liquid = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
+					solid = &rows[static_cast<size_t>((set * ROWS_PER_SET + SOLID_ROW) * ROW)];
+					wall = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_ROW) * ROW)];
+					liquid_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
+					wall_index = &rows[static_cast<size_t>((set * ROWS_PER_SET + WALL_INDEX_ROW) * ROW)];
+				}
+			}
 			if (made != nullptr) {
 				// What lies in it (Stage 30; lab/contents.hpp), in its own frame: its liquid's level in the room and
 				// the vortex hanging from it, its sediment's flat section and pile. What is stirred up is in the
@@ -849,39 +1034,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 						double below = 0.0, under = -1e9; // the layers' liquid under the band, and its bottom level
 						for (size_t k = 0; k < bands; ++k) {
 							const LayerView &layer = side[side.size() - 1 - k]; // (the view lists them from the top)
-							const int band_set = static_cast<int>(rows.size()) / (ROWS_PER_SET * ROW);
-							rows.resize(static_cast<size_t>((band_set + 1) * ROWS_PER_SET * ROW), 0.0f);
-							lwir.resize(static_cast<size_t>((band_set + 1) * ROWS_PER_SET * LWIR_ROW), 0.0f);
-							lw = &lwir[static_cast<size_t>(set * ROWS_PER_SET * LWIR_ROW)]; // (the resize moves it)
-							float *band_lw = &lwir[static_cast<size_t>(band_set * ROWS_PER_SET * LWIR_ROW)];
-							for (int i = 0; i < LWIR_ROW; ++i) {
-								band_lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = band_lw[WALL_INDEX_ROW * LWIR_ROW + i] = 1.0f; // (only its liquid row is read)
-							}
-							float *band_liquid = &rows[static_cast<size_t>((band_set * ROWS_PER_SET + LIQUID_ROW) * ROW)];
-							for (int i = 0; i < ROW; ++i) {
-								band_liquid[LIQUID_INDEX_ROW * ROW + i] = band_liquid[WALL_INDEX_ROW * ROW + i] = 1.0f;
-							}
-							if (layer.liquid_ml > 0.0) {
-								for (const SubstanceView &sv : layer.contents) {
-									if (sv.species == "water" && sv.phase != 's' && sv.phase != 'g') {
-										// its water in the long-wave (Stage 46), by its share of the layer's volume
-										for (int i = 0; i < LWIR_ROW; ++i) {
-											band_lw[LIQUID_ROW * LWIR_ROW + i] += static_cast<float>(media.water_alpha[static_cast<size_t>(i)] * (sv.ml > 0.0 ? std::min(sv.ml / layer.liquid_ml, 1.0) : 1.0));
-										}
-									}
-									const chem::SpeciesId id = chem::builtin_species().find(sv.species);
-									if (id.index < 0 || sv.phase == 's' || chem::optics::kind(id) != Kind::Absorb) {
-										continue;
-									}
-									// (a concentration to 0.2 %: a gradient spreading slowly keeps its pixels' histories between steps)
-									const double molar = sv.mol / (layer.liquid_ml / 1000.0);
-									const double kept = molar > 0.0 ? std::exp(std::round(std::log(molar) / 0.002) * 0.002) : 0.0;
-									const Spectrum &e = chem::optics::spectrum(id);
-									for (size_t i = 0; i < e.size(); ++i) {
-										band_liquid[i] += static_cast<float>(e[i] * LN10 * kept);
-									}
-								}
-							}
+							const int band_set = band_set_of(layer);
 							below += layer.liquid_ml;
 							const double over = k + 1 == bands ? 1e9 : drawn(contents::lying(*made, lie[3], (share < 1.0 ? below / share : below) * scale, sediment, 0.0, body.side).liquid_level);
 							table[1 + 3 * k] = static_cast<float>(band_set);
@@ -996,20 +1149,20 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			}
 			const double aspect = static_cast<double>(body.h) / body.w;
 			const double d_cm = made ? 2.0 * made->widest() : std::cbrt(4.0 * (v.volume_ml > 0.0 ? v.volume_ml : 1.0) / (PI * aspect));
-			const double cm_per_px = d_cm / body.w;
+			const double cm_per_px = body.tubing != nullptr ? 1.0 / px_per_cm : d_cm / body.w; // (Stage 96: a tube at the room's scale)
 			const double floor_cm2 = PI * d_cm * d_cm / 4.0;
 			put(at + FORM, 1, cm_per_px);
 			if (room.refraction && glass) {
 				// its glass: as thick as its vessel is made (ISO 3819's walls, docs/DATA_SOURCES.md), not its
 				// heat's mass spread thin; a wall as thick as the vessel is wide is glass all through
-				put(at + REFRACT, 0, v.wall_mm / 10.0);
+				put(at + REFRACT, 0, body.tubing != nullptr ? 100.0 * body.tubing->wall : v.wall_mm / 10.0);
 			}
 			// its floor: glass all through, as high as it is thick (at most the vessel's height); what it holds
 			// rests on it
-			const double floor_cm = glass ? std::min(v.floor_mm / 10.0, d_cm * aspect) : 0.0;
+			const double floor_cm = glass && body.tubing == nullptr ? std::min(v.floor_mm / 10.0, d_cm * aspect) : 0.0;
 			put(at + REFRACT, 2, floor_cm);
 			put(at + REFRACT, 3, room.refraction ? 1.0 : 0.0);
-			if (v.liquid_ml > 0.0) {
+			if (v.liquid_ml > 0.0 && body.tubing == nullptr) { // (a tube's liquid lies along it: its slugs)
 				// its level: where the inside below holds what is condensed (a cone fills faster as it narrows)
 				// upside down (Stage 27), it lies from its mouth, now at the bottom
 				put(at + FORM, 2, bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px);
@@ -1372,19 +1525,26 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	for (int b = 0; b < count; ++b) {
 		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4], *refract = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4];
 		const float *form = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4];
+		if (echoes[static_cast<size_t>(b)] != 0) {
+			continue; // (a bridge's echo: its pixels are its nearest copy's)
+		}
 		if (form[0] > 5.5f || (refract[3] > 0.5f && (form[0] < 0.5f || form[0] > 1.5f))) {
-			const std::array<float, 4> r{ std::floor(rect[0] - 2.0f), std::floor(rect[1] - 2.0f), std::ceil(rect[0] + rect[2] + 2.0f), std::ceil(rect[1] + rect[3] + 2.0f) };
-			bool near = false;
-			for (const std::array<float, 4> &g : reach) {
-				near = near || (r[0] < g[2] && g[0] < r[2] && r[1] < g[3] && g[1] < r[3]);
-			}
-			if (near) {
-				scene.rectangles.insert(scene.rectangles.end(), r.begin(), r.end());
-				scene.rectangle_bodies.push_back(b);
-				scene.rectangle_groups.push_back(1);
-			} else {
-				plain.insert(plain.end(), r.begin(), r.end());
-				plain_bodies.push_back(b);
+			// (Stage 96) a tube's section: a rectangle each of its footprints, not its box
+			const std::vector<std::array<float, 4>> whole{ { rect[0], rect[1], rect[0] + rect[2], rect[1] + rect[3] } };
+			for (const std::array<float, 4> &part : body_prints[static_cast<size_t>(b)].empty() ? whole : body_prints[static_cast<size_t>(b)]) {
+				const std::array<float, 4> r{ std::floor(part[0] - 2.0f), std::floor(part[1] - 2.0f), std::ceil(part[2] + 2.0f), std::ceil(part[3] + 2.0f) };
+				bool near = false;
+				for (const std::array<float, 4> &g : reach) {
+					near = near || (r[0] < g[2] && g[0] < r[2] && r[1] < g[3] && g[1] < r[3]);
+				}
+				if (near) {
+					scene.rectangles.insert(scene.rectangles.end(), r.begin(), r.end());
+					scene.rectangle_bodies.push_back(b);
+					scene.rectangle_groups.push_back(1);
+				} else {
+					plain.insert(plain.end(), r.begin(), r.end());
+					plain_bodies.push_back(b);
+				}
 			}
 		}
 	}
@@ -1511,11 +1671,25 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const glass::Vessel *made = scene.vessels[static_cast<size_t>(b)];
 			h = fnv(&made, sizeof made, h);
 			h = fnv(lie + DEPTH_LIE, 2 * sizeof(double), h); // (Stage 83: its depth, and what it stands in)
+			// (Stage 96) a tube's section: its path, bore, wall and stretch are its shape (two paths may have one box); its
+			// slugs are what lies in it, never its shape
+			uint64_t lying = fnv(lie + 14, 14 * sizeof(double));
+			for (const OpticsSection &section : scene.sections) {
+				if (section.body != b) {
+					continue;
+				}
+				h = fnv(section.path.vertices().data(), section.path.vertices().size() * sizeof(chem::PathVertex), h);
+				h = fnv(&section.bore, 4 * sizeof(double), h); // (its bore, wall, from and to)
+				for (const auto &[to, liquid] : section.slugs) {
+					const double is[2] = { to, liquid ? 1.0 : 0.0 };
+					lying = fnv(is, sizeof is, lying);
+				}
+			}
 			shape_tag[static_cast<size_t>(b)] = tag(h);
 			// (Stage 65: and its liquid's surface row, FORM z, which says where a ray is in its liquid's core; it
 			// follows the vessel's condensed volume, not what lies in it, so a level that stands while the volume
 			// moves left a kept ray's route as it was)
-			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&t[at + FORM * 4 + 2], sizeof(float), fnv(lie + 14, 14 * sizeof(double)))) : 0.0f;
+			content_tag[static_cast<size_t>(b)] = given ? tag(fnv(&t[at + FORM * 4 + 2], sizeof(float), lying)) : 0.0f;
 			for (int o = 0; o < count_was; ++o) {
 				if (scene.table[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4] == t[at + IDS * 4]) {
 					before[static_cast<size_t>(b)] = o;
@@ -1562,6 +1736,35 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool both = was[19] > 0.5 && lie[19] > 0.5;
 					low = std::min(low, both ? std::min(was[22], lie[22]) : -1.0e300);
 					high = std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
+				}
+			}
+			// (Stage 96) a tube's section: an interface that moved changes what its rays meet over the stretch of the path
+			// it moved along: the heights of that stretch, the glass's radius about them. A slug come or gone, or one
+			// turned from a liquid or to one: everywhere.
+			for (size_t k = 0; k < scene.sections.size(); ++k) {
+				const OpticsSection &now = scene.sections[k];
+				if (now.body != b) {
+					continue;
+				}
+				const OpticsSection *then = nullptr;
+				for (const OpticsSection &each : sections_was) {
+					then = each.body == o ? &each : then;
+				}
+				if (then == nullptr || then->slugs.size() != now.slugs.size() || !(then->path == now.path)) {
+					low = -1.0e300;
+					high = 1.0e300;
+					break;
+				}
+				const double lift = section_lifts[k].first, about = section_lifts[k].second;
+				for (size_t j = 0; j < now.slugs.size(); ++j) {
+					if (then->slugs[j].second != now.slugs[j].second) {
+						low = -1.0e300;
+						high = 1.0e300;
+					} else if (then->slugs[j].first != now.slugs[j].first) {
+						const double s0 = std::min(then->slugs[j].first, now.slugs[j].first) / 100.0, s1 = std::max(then->slugs[j].first, now.slugs[j].first) / 100.0;
+						low = std::min(low, 100.0 * now.path.lowest(s0, s1) + lift - about);
+						high = std::max(high, 100.0 * now.path.highest(s0, s1) + lift + about);
+					}
 				}
 			}
 			// (Stage 65) the rows between its liquid's surface row as it was and as it is
@@ -1629,13 +1832,28 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	}
 	// the screen's squares: each the bodies that reach into it, in painting order, the nearest kept
 	for (int b = 0; b < count; ++b) {
+		if (echoes[static_cast<size_t>(b)] != 0) {
+			continue; // (a bridge's echo is no body of the screen's: its nearest copy is listed)
+		}
 		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
 		const double side = t[5 * 4 + 2], ox = t[5 * 4], oy = t[5 * 4 + 1];
 		const auto square = [&](double v, double origin, int most) { return std::min(std::max(static_cast<int>(std::floor((v - origin) / side)), 0), most - 1); };
 		const int c0 = square(rect[0] - 1.5, ox, GRID_COLS), c1 = square(static_cast<double>(rect[0]) + rect[2] + 1.5, ox, GRID_COLS);
 		const int r0 = square(rect[1] - 1.5, oy, GRID_ROWS), r1 = square(static_cast<double>(rect[1]) + rect[3] + 1.5, oy, GRID_ROWS);
+		const std::vector<std::array<float, 4>> &prints = body_prints[static_cast<size_t>(b)];
 		for (int r = r0; r <= r1; ++r) {
 			for (int c = c0; c <= c1; ++c) {
+				if (!prints.empty()) {
+					// (Stage 96) a tube's section: only the squares one of its footprints reaches
+					const double x0 = ox + c * side, y0 = oy + r * side;
+					bool reached = false;
+					for (const std::array<float, 4> &f : prints) {
+						reached = reached || (f[0] - 1.5 < x0 + side && f[2] + 1.5 > x0 && f[1] - 1.5 < y0 + side && f[3] + 1.5 > y0);
+					}
+					if (!reached) {
+						continue;
+					}
+				}
 				float *cell = &t[static_cast<size_t>(GRID_BASE + GRID_VECS * (r * GRID_COLS + c)) * 4];
 				int n = static_cast<int>(cell[0]);
 				if (n == GRID_SLOTS) {
@@ -1687,7 +1905,7 @@ void optics_shapes(OpticsScene &scene) {
 		}
 	}
 	const auto capped = [](double v) { return std::min(std::max(v, -1.0e30), 1.0e30); };
-	const auto put = [&](const trace::Shape &shape) {
+	const auto put = [&](const trace::Shape &shape, const OpticsSection *slugs = nullptr) {
 		const double at = static_cast<double>(out.size() / 4);
 		// Each patch's heights and rings as the pass culls by them (Stage 33): where the truth's patch leaves one
 		// open because its surface already says it (a flat ring's height; a cone's rings between its heights), it
@@ -1736,7 +1954,7 @@ void optics_shapes(OpticsScene &scene) {
 		// in each of OUTLINE_BANDS bands of its height, a hundredth of a millimetre wide; none (the heights both
 		// 0) for a shape with a surface not about the axis, or one without an end.
 		double foot = 1.0e300, top = -1.0e300;
-		bool outlined = !shape.patches.empty();
+		bool outlined = !shape.patches.empty() && shape.pieces.empty(); // (Stage 96: a path's shape is turned about no one axis)
 		for (size_t i = 0; i < shape.patches.size(); ++i) {
 			const trace::Patch &p = shape.patches[i];
 			const bool about_axis = p.torus || (p.l.x == 0.0 && p.l.z == 0.0 && p.a.x == p.a.z);
@@ -1770,16 +1988,37 @@ void optics_shapes(OpticsScene &scene) {
 				outline[band] = std::max(outline[band], most + WIDE);
 			}
 		}
-		out.insert(out.end(), { static_cast<double>(shape.patches.size()), reach, outlined ? foot : 0.0, outlined ? top : 0.0 });
+		// (Stage 96: a shape made from a path says so by a top under its foot, and has no reach about an axis)
+		const bool pieced = !shape.pieces.empty();
+		out.insert(out.end(), { static_cast<double>(shape.patches.size()), pieced ? 1.0e30 : reach, outlined ? foot : 0.0, pieced ? -1.0 : outlined ? top : 0.0 });
 		size_t k = 0;
 		for (const trace::Patch &p : shape.patches) {
 			const Bounds &b = bounds[k++];
 			out.insert(out.end(), { capped(p.a.x), capped(p.a.y), capped(p.a.z), capped(p.c), capped(p.l.x), capped(p.l.y), capped(p.l.z), p.torus ? 1.0 : 0.0, capped(b.y_lo), capped(b.y_hi),
 										  capped(b.rho_lo), capped(b.rho_hi), capped(p.lo.x), capped(p.hi.x), capped(p.lo.z), capped(p.hi.z), capped(p.major), capped(p.cy), capped(p.minor), capped(p.t_lo),
-										  capped(p.t_hi), static_cast<double>(p.below), static_cast<double>(p.above), 0.0 });
+										  capped(p.t_hi), static_cast<double>(p.below), static_cast<double>(p.above), static_cast<double>(p.piece + 1) }); // (Stage 96: its piece and one more; 0: none)
 		}
 		for (const double v : outline) {
 			out.push_back(capped(v));
+		}
+		if (!shape.pieces.empty()) {
+			// (Stage 96) a path's shape: after its outline's place (it has none), its pieces: how many, the tube's bore's
+			// and glass's radius and where along the path it begins; then each piece's PIECE_VECS vec4s: its frame's three
+			// rows, each with its place's part; its ball; where along the path it begins, its length, an arc's radius
+			// and its sweep
+			out.insert(out.end(), { static_cast<double>(shape.pieces.size()), shape.bore, shape.outer, shape.from });
+			// and: half its box's diagonal (how far from its box's middle it reaches), how many slugs lie in it, its box's
+			// middle up its frame and into the depth (across, its frame's own origin)
+			const double dx = shape.box_hi.x - shape.box_lo.x, dy = shape.box_hi.y - shape.box_lo.y, dz = shape.box_hi.z - shape.box_lo.z;
+			out.insert(out.end(), { 0.5 * std::sqrt(dx * dx + dy * dy + dz * dz), slugs != nullptr ? static_cast<double>(slugs->slugs.size()) : 0.0, 0.5 * (shape.box_lo.y + shape.box_hi.y), 0.5 * (shape.box_lo.z + shape.box_hi.z) });
+			for (const trace::Piece &piece : shape.pieces) {
+				out.insert(out.end(), { piece.r[0][0], piece.r[0][1], piece.r[0][2], piece.o.x, piece.r[1][0], piece.r[1][1], piece.r[1][2], piece.o.y, piece.r[2][0], piece.r[2][1], piece.r[2][2], piece.o.z, piece.centre.x, piece.centre.y, piece.centre.z, piece.radius, piece.from, piece.length,
+											  piece.major, piece.sweep });
+			}
+			// then its slugs, a vec4 each: where along the path it ends (cm), whether it is a liquid
+			for (size_t j = 0; slugs != nullptr && j < slugs->slugs.size(); ++j) {
+				out.insert(out.end(), { slugs->slugs[j].first, slugs->slugs[j].second ? 1.0 : 0.0, 0.0, 0.0 });
+			}
 		}
 		return at;
 	};
@@ -1793,7 +2032,14 @@ void optics_shapes(OpticsScene &scene) {
 		}
 		const glass::Vessel *made = static_cast<size_t>(b) < scene.vessels.size() ? scene.vessels[static_cast<size_t>(b)] : nullptr;
 		double where = -1.0;
-		if (made != nullptr) {
+		const OpticsSection *section = nullptr; // (Stage 96) a tube's section: its shape from its path's stretch
+		for (const OpticsSection &each : scene.sections) {
+			section = each.body == b ? &each : section;
+		}
+		trace::Shape of_path;
+		if (section != nullptr && trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to)) {
+			where = put(of_path, section);
+		} else if (made != nullptr) {
 			const auto found = made_at.find(made);
 			where = found != made_at.end() ? found->second : (made_at[made] = put(trace::revolved_of(*made)));
 		} else if (form[0] > 1.5f) {
@@ -1803,7 +2049,7 @@ void optics_shapes(OpticsScene &scene) {
 			where = put(trace::cylinder(static_cast<double>(rect[2]) * 0.5 * form[1], refract[0]));
 		}
 		out[static_cast<size_t>(b) * SHAPE_BLOCK * 4] = where;
-		out[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + 1] = made != nullptr ? 1.0 : 0.0;
+		out[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + 1] = !of_path.pieces.empty() ? 2.0 : made != nullptr ? 1.0 : 0.0; // (2: made from a path)
 		if (out[static_cast<size_t>(b) * SHAPE_BLOCK * 4 + 10] == 0.0) {
 			// (a scene whose table was set by hand: it stands as its rectangle says)
 			for (int k = 0; k < 4; ++k) {

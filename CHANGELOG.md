@@ -21,6 +21,27 @@
   session's notes). `make screenshots`: its drags hover before they press, as a hand does (a press over a vessel with
   one carried poured by hand, and since Stage 115 kept the clock at 1x).
 
+## 0.115.1 (2026-11-30, Stage 96; signed off by the user: "Approved, merge and proceed")
+
+- §12.3 (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"): **bent cylinders**. A
+  patch in a frame of its own (a shape's pieces), a torus's ring swept about its own axis, a tube's shape made from
+  its path or a stretch of it, what lies in it along it (slugs, flat interfaces across the bore), in the truth's
+  tracer, the scene and the pass; a tube found by where it is as seen (its footprints the passes' rectangles and
+  the grid's squares). §18: O30 (closed forms), O31 (a path's shape is closed); O9, O15 and O16 on tubes.
+- §12.3, "Tubing layers" (the user's rules, 2026-11-29): the part of a tube in a vessel is of that vessel's complex;
+  a tubing that crosses something has a layer of its own nearer the eye; **a bridge** between the two is a member
+  of every layer it goes through and met by a ray once. The tubes' scene (the experiments' "Glass tubing", optics
+  alone): a siphon in the three kinds of section, its bridges aslant, an arch, an S in depth.
+- §12.3, §18 O15 (Stage 96): **a torus met by a ray along its axis** (a tube's turn lying in the screen's plane) is
+  solved from where the ray is level with the tube's circle: in single precision one ray in twelve through such a
+  turn had lost surfaces (a white arc along the turn on the GPU). O15 now lays its rays over a path's shape too.
+- §12.3 (Stage 96): **each slug of a tube its own liquid's colour**: a band of the body along the path, as a
+  layered vessel's layer up it; the tubes' scene's arch a drop of a chromate solution.
+- §12.3 (Stage 96): **the host's passes over the rectangles in runs of one pipeline** (every rectangle's corners,
+  then every rectangle's pixels; a pixel in two rectangles the first's by where it is): a barrier or a change of
+  pipeline between two dispatches cost 1.2 ms each on the GPU measured, 2.4 ms a rectangle a frame. The tubes' scene
+  (49 rectangles) 26 ms a frame while it settles for 148, the settled picture the same byte for byte; a bench's play
+  as it was.
 ## Stage 118 (2026-11-29; GAME_SPEC stays 0.115.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
 
 - `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in

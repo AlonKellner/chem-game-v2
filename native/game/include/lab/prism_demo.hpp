@@ -13,17 +13,27 @@
 // the slit's spectra, violet nearest: its orders.
 namespace lab {
 
-class PrismDemo {
+// A scene of the optics alone (Stage 47; Stage 96: more than one): what the screen shows in place of the lab.
+class OpticsDemo {
+public:
+	virtual ~OpticsDemo() = default;
+	virtual void pointer(float x, float y, bool down) = 0;
+	virtual void turn(double radians) = 0;
+	virtual const DrawList &draw() = 0;
+	virtual const OpticsScene &optics() = 0;
+};
+
+class PrismDemo final : public OpticsDemo {
 public:
 	PrismDemo();
 	// the pointer: press on the prism or the grating and drag to move it
-	void pointer(float x, float y, bool down);
+	void pointer(float x, float y, bool down) override;
 	// the grating's middle put at a place (as dragging it there)
 	void place_grating(float x, float y);
 	// turn the prism about its upright axis
-	void turn(double radians);
-	const DrawList &draw();
-	const OpticsScene &optics();
+	void turn(double radians) override;
+	const DrawList &draw() override;
+	const OpticsScene &optics() override;
 
 	// for tests: where it is and how it is turned
 	float centre_x() const { return cx_; }
