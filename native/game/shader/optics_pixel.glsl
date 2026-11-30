@@ -354,6 +354,7 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 
 float wall_span(int profile, float a, float b);
 int wall_profile(float y);
+float mirror_room(vec3 p, vec3 u); // (Stage 109)
 
 // whether a layer is an opaque thing of the lab (a slab or a bar) that covers part of its sample, not all
 bool opaque_edge_of(Layer l) {
@@ -2188,6 +2189,12 @@ struct Traced {
 	float pass;
 	float absorbed; // what its glass took in (Stage 46: glass is opaque in the long-wave)
 	float turned; // what its surfaces turned away (pass + absorbed + turned = 1: O22)
+	// (Stage 109) of that, the first clear surface's (the beam's mirror: what it shows of the room is read there), where it
+	// was turned back and which way it went (the body's frame)
+	float m_share;
+	vec3 m_at;
+	vec3 m_toward;
+	int m_member; // (in a group: whose surface it was)
 	float chord;
 	float first;
 	uint route;
@@ -2520,6 +2527,10 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 	r.pass = 1.0;
 	r.absorbed = 0.0;
 	r.turned = 0.0;
+	r.m_share = 0.0;
+	r.m_at = vec3(0.0, 0.0, 0.0);
+	r.m_toward = vec3(0.0, 0.0, 1.0);
+	r.m_member = 0;
 	r.chord = 0.0;
 	r.first = 0.0;
 	r.route = uint(0);
@@ -2692,6 +2703,11 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				float ccos_t = sqrt(1.0 - csin2);
 				float crs = (c1 * ccos_i - c2 * ccos_t) / (c1 * ccos_i + c2 * ccos_t);
 				float crp = (c1 * ccos_t - c2 * ccos_i) / (c1 * ccos_t + c2 * ccos_i);
+				if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
+					r.m_share = r.pass * 0.5 * (crs * crs + crp * crp);
+					r.m_at = o;
+					r.m_toward = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
+				}
 				r.turned = r.turned + r.pass * 0.5 * (crs * crs + crp * crp);
 				r.pass = r.pass * (1.0 - 0.5 * (crs * crs + crp * crp));
 				float ck = ceta * ccos_i - ccos_t;
@@ -2797,6 +2813,11 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 		float cos_t = sqrt(1.0 - sin2);
 		float rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t);
 		float rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
+		if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
+			r.m_share = r.pass * 0.5 * (rs * rs + rp * rp);
+			r.m_at = o;
+			r.m_toward = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
+		}
 		r.turned = r.turned + r.pass * 0.5 * (rs * rs + rp * rp);
 		r.pass = r.pass * (1.0 - 0.5 * (rs * rs + rp * rp));
 		float k = eta * cos_i - cos_t;
@@ -2856,6 +2877,10 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	r.pass = 1.0;
 	r.absorbed = 0.0;
 	r.turned = 0.0;
+	r.m_share = 0.0;
+	r.m_at = vec3(0.0, 0.0, 0.0);
+	r.m_toward = vec3(0.0, 0.0, 1.0);
+	r.m_member = 0;
 	r.chord = 0.0;
 	r.first = 0.0;
 	r.route = uint(0);
@@ -3121,6 +3146,12 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				float ccos_t = sqrt(1.0 - csin2);
 				float crs = (c1 * ccos_i - c2 * ccos_t) / (c1 * ccos_i + c2 * ccos_t);
 				float crp = (c1 * ccos_t - c2 * ccos_i) / (c1 * ccos_t + c2 * ccos_i);
+				if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
+					r.m_share = r.g_pass[e] * 0.5 * (crs * crs + crp * crp);
+					r.m_at = o;
+					r.m_toward = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
+					r.m_member = e;
+				}
 				r.g_turned[e] = r.g_turned[e] + r.g_pass[e] * 0.5 * (crs * crs + crp * crp);
 				r.g_pass[e] = r.g_pass[e] * (1.0 - 0.5 * (crs * crs + crp * crp));
 				float ck = ceta * ccos_i - ccos_t;
@@ -3289,6 +3320,12 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		float cos_t = sqrt(1.0 - sin2);
 		float rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t);
 		float rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
+		if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
+			r.m_share = r.g_pass[hit_m] * 0.5 * (rs * rs + rp * rp);
+			r.m_at = o;
+			r.m_toward = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
+			r.m_member = hit_m;
+		}
 		r.g_turned[hit_m] = r.g_turned[hit_m] + r.g_pass[hit_m] * 0.5 * (rs * rs + rp * rp);
 		r.g_pass[hit_m] = r.g_pass[hit_m] * (1.0 - 0.5 * (rs * rs + rp * rp));
 		float k = eta * cos_i - cos_t;
@@ -3352,6 +3389,11 @@ struct BodyMet {
 	uint route;
 	vec3 at;
 	vec3 toward;
+	// (Stage 109) the beam's mirror: the first clear surface's share of what its surfaces turned away, the room's light
+	// read where it was turned back to, and (in a group) whose surface it was
+	float m_share;
+	float m_light;
+	int m_member;
 #ifdef OPTICS_GROUPS
 	// (Stage 83) its group's bodies the ray met, in the order it first met them (their indices; -1 after the last), how
 	// many, each one's own share (as the group's Traced), its chord in its liquid (cm; nought where it holds none), and
@@ -3432,6 +3474,9 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.route = uint(0);
 	e.at = lp;
 	e.toward = lu;
+	e.m_share = 0.0;
+	e.m_light = 0.0;
+	e.m_member = 0;
 	e.span = vec2(1.0e30, -1.0e30);
 #ifdef OPTICS_GROUPS
 	e.g_body = vec4(-1.0);
@@ -3549,6 +3594,16 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	vec2 out_u = vec2(l.toward.x, -l.toward.y);
 	e.at = vec3(pivot.x + (out_p.x - pivot.x) * c - (out_p.y - pivot.y) * sn, pivot.y + (out_p.x - pivot.x) * sn + (out_p.y - pivot.y) * c, z_axis + l.at.z / cm);
 	e.toward = vec3(out_u.x * c - out_u.y * sn, out_u.x * sn + out_u.y * c, l.toward.z);
+	if (l.m_share > 0.0) {
+		// (Stage 109) the beam's mirror, put on the screen as the ray it leaves on is, and the room read along it
+		vec2 m_p = vec2(axis + l.m_at.x / cm, base - l.m_at.y / cm);
+		vec2 m_u = vec2(l.m_toward.x, -l.m_toward.y);
+		vec3 mp = vec3(pivot.x + (m_p.x - pivot.x) * c - (m_p.y - pivot.y) * sn, pivot.y + (m_p.x - pivot.x) * sn + (m_p.y - pivot.y) * c, z_axis + l.m_at.z / cm);
+		vec3 mu = vec3(m_u.x * c - m_u.y * sn, m_u.x * sn + m_u.y * c, l.m_toward.z);
+		e.m_share = l.m_share;
+		e.m_light = mirror_room(mp, mu);
+		e.m_member = l.m_member;
+	}
 	return e;
 }
 
@@ -3684,6 +3739,35 @@ vec3 room_face(vec3 p, vec3 u, float wall, float side) {
 		return vec3(u.x < 0.0 ? 1.0 : 2.0, clamp(h.z - lo.z, 0.0, side), clamp(h.y - lo.y, 0.0, side));
 	}
 	return vec3(u.y < 0.0 ? 3.0 : 4.0, clamp(h.x - lo.x, 0.0, side), clamp(h.z - lo.z, 0.0, side));
+}
+
+// (Stage 109) The room's light along a line from p along u (the screen's frame), read at a point where the line comes
+// to it, as a ray's landing is put: the wall, a ruled face, far off to one side; with no room, the wall where the line
+// reaches its plane, else the room in front. What the beam's mirror shows.
+float mirror_room(vec3 p, vec3 u) {
+	float wall = scene_vec(2).x;
+	float side = scene_vec(3).z;
+	float x = 100000.0;
+	float y = p.y;
+	if (side > 0.0) {
+		vec3 comes = room_exit(p, u, wall, side, scene_vec(3).w);
+		vec3 face = faces_ruled() ? room_face(p, u, wall, side) : vec3(-1.0, 0.0, 0.0);
+		if (comes.x < 0.5) {
+			x = comes.y;
+			y = comes.z;
+		} else if (face.x >= 0.0) {
+			x = FACE_X + face.x * FACE_STRIDE + face.y;
+			y = FACE_Y + face.z;
+		} else {
+			x = comes.x > 1.5 ? -100000.0 : 100000.0;
+		}
+	} else if (u.z > 0.05) {
+		x = p.x + (wall - p.z) * u.x / u.z;
+		y = p.y + (wall - p.z) * u.y / u.z;
+	} else {
+		return room_front();
+	}
+	return wall_span(wall_profile(y), x, x);
 }
 
 // (Stage 78) Where a line from p along u enters body k's box, and the place of its picture met there: a flat thing

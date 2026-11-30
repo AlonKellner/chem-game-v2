@@ -37,7 +37,7 @@ boundaries are clear interfaces as the liquid's top is.
 | 109.1 | Spec; the scenes that show it (a rim against the bench, a beaker of water before the room's faces) | |
 | 109.2 | The truth: `trace::Branching` in the CPU tracers; `exact_through` summing branches, each from where it split | done |
 | 109.3 | The pass (after Stage 127): a correction's branch by its seed; `O27` | |
-| 109.4 | The kept beam's mirrored reading | |
+| 109.4 | The kept beam's mirrored reading | the tracers' record and `mirror_room` built; the beam's record next |
 | 109.5 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | |
 
 ## Found so far
@@ -54,5 +54,11 @@ boundaries are clear interfaces as the liquid's top is.
   each member's medium and shares so far, its weight) and follows it once the branch before it ends; `exact_ray`
   keeps the walk as it stood at the layer where a group split, and goes on from there with each branch. A pixel's
   truth is the sum of every ray so traced. `optics.11.8`: 82 s (65–80 s before Stage 109; 207 s retraced from the eye).
+
+- **The beam's mirror, its record** (the pass, both tracers): a ray keeps a fixed, small state, so of what its clear
+  surfaces turn away the first one's (the face toward the eye, which carries the reflection one sees) is kept: its
+  share, where it was turned back and which way (`Traced.m_*`); `trace_body` puts it on the screen and reads the room
+  along it (`mirror_room`: the wall, a ruled face, far off, as a landing is put, read at a point). What the later
+  surfaces turn away stays the room's mean; the corrections' branches bring the rest over the frames.
 
 ## Open
