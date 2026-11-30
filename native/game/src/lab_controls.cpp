@@ -38,11 +38,11 @@ auto Lab::Impl::control_now(const std::string &item_id, const std::string &contr
 auto Lab::Impl::record(const std::string &item_id, const std::string &control, double value, const std::string &by) -> void {
 	for (ControlSetting &c : controls) {
 		if (c.item == item_id && c.control == control) {
-			c = ControlSetting{ item_id, control, value, by, static_cast<int64_t>(world().step()) };
+			c = ControlSetting{ item_id, control, value, by, static_cast<int64_t>(world().step()), world().ticks() };
 			return;
 		}
 	}
-	controls.push_back(ControlSetting{ item_id, control, value, by, static_cast<int64_t>(world().step()) });
+	controls.push_back(ControlSetting{ item_id, control, value, by, static_cast<int64_t>(world().step()), world().ticks() });
 }
 
 auto Lab::Impl::part_facts(const Part &p) const -> std::vector<std::string> {
@@ -507,6 +507,7 @@ auto Lab::Impl::signals_json(bool exact) const -> json {
 	json k = json::array();
 	for (const ControlSetting &x : controls) {
 		k.push_back({ { "item", x.item }, { "control", x.control }, { "value", exact ? json(bits(x.value)) : json(x.value) }, { "by", x.by }, { "step", x.step } });
+		put_ticks(k.back(), x.step, x.ticks); // (Stage 117: only where the clock is not its steps')
 	}
 	out["controls"] = k;
 	out["made"] = json::array();
@@ -601,6 +602,7 @@ auto Lab::Impl::signals_from(const json &j, std::string &why) -> bool {
 		k.control = x.at("control").get<std::string>();
 		k.by = x.at("by").get<std::string>();
 		k.step = x.at("step").get<int64_t>();
+		k.ticks = ticks_from(x, k.step);
 		if (!from_bits(x.at("value"), k.value)) {
 			why = "the save's signals hold a number that is not one";
 			return false;

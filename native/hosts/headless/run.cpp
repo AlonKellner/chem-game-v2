@@ -37,7 +37,7 @@ void print_results(const json &report, const json &start) {
 	for (const json &n : report.value("notices", json::array())) {
 		const std::string level = n.value("level", "");
 		if (level == "warning" || level == "danger") {
-			std::printf("%s  %8.1f s  %-7s %s\n", warned ? "" : "\n  warnings and dangers:\n", static_cast<double>(n.at("step").get<int64_t>()) / 60.0, level.c_str(),
+			std::printf("%s  %8.1f s  %-7s %s\n", warned ? "" : "\n  warnings and dangers:\n", static_cast<double>(n.value("ticks", n.at("step").get<int64_t>() * 1000000)) / 6.0e7, level.c_str(), // (Stage 117: by the clock)
 					n.at("says").get<std::string>().c_str());
 			warned = true;
 		}
@@ -167,7 +167,7 @@ int run_session(int argc, char **argv, bool bench) {
 		line["digest"] = cg_lab_digest(lab);
 		lines.push_back(line.dump());
 		if (!quiet && !bench) {
-			std::printf("  %2d  %8.1f s  %s\n", index, static_cast<double>(cg_lab_step(lab)) / 60.0, spelled.c_str());
+			std::printf("  %2d  %8.1f s  %s\n", index, static_cast<double>(cg_lab_ticks(lab)) / 6.0e7, spelled.c_str()); // (Stage 117: by the clock)
 		}
 		++index;
 	}
@@ -175,11 +175,12 @@ int run_session(int argc, char **argv, bool bench) {
 	const double work = lab::work_done() - work0;
 	const json report = json::parse(cg_lab_report(lab));
 	const int64_t steps = cg_lab_step(lab);
+	const double simulated = static_cast<double>(cg_lab_ticks(lab)) / 6.0e7; // (Stage 117: by the clock)
 	cg_lab_close(lab);
 
 	if (bench) {
-		std::printf("%lld steps (%.0f s of simulated time) in %.3f s: %.2f us a step, %.0f times real time\n", static_cast<long long>(steps), static_cast<double>(steps) / 60.0, wall,
-				wall / static_cast<double>(steps) * 1e6, static_cast<double>(steps) / 60.0 / wall);
+		std::printf("%lld steps (%.0f s of simulated time) in %.3f s: %.2f us a step, %.0f times real time\n", static_cast<long long>(steps), simulated, wall,
+				wall / static_cast<double>(steps) * 1e6, simulated / wall);
 		std::printf("at 600 steps a frame (ten simulated seconds a frame): %.2f ms a frame\n", wall / static_cast<double>(steps) * 600.0 * 1e3);
 		// (Stage 75) the work, not the clock: what the gates' step cost compares (gates.sh)
 		std::printf("step cost: %.0f %s a step\n", work / static_cast<double>(steps), lab::work_is_instructions() ? "instructions" : "ns of the thread's time");

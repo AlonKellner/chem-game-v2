@@ -86,7 +86,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			int64_t longest = limit - done;
 			const double gap = side * (threshold - was), toward = side * rate;
 			if (toward > 0.0 && gap / toward < static_cast<double>(longest)) {
-				longest = std::max<int64_t>(1, static_cast<int64_t>(std::ceil(gap / toward)) + 1);
+				longest = std::min(longest, std::max<int64_t>(GUIDE_LEAST, static_cast<int64_t>(std::ceil(gap / toward)) + 1)); // (no shorter than the guide's least)
 			}
 			int64_t h = 0;
 			if (!guided_step(longest, why, h)) {

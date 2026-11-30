@@ -46,6 +46,25 @@ happens, not by its speed, and the goldens are re-recorded once (with the user's
   about what was hidden over twice the difference driving the flow: a fixed 0.03 K held a condenser and a boiling
   flask to steps of 1/240 s (the demo: 109,159 steps, two thirds of them there). The limit is the larger of 0.03 K
   and a share of that difference (the heat conducted in over the step and the cell's conductances).
+- **A drain's every-step liquid.** A condenser's outlet takes all its liquid each step: what it holds as a step ends
+  is that step's condensate, a share of the step's length, so each lengthening of the step changed it in proportion
+  and the guide took the step back (48,542 of the demo's steps). Its liquid is no change of its state: not counted.
+- **A precipitate nucleating from a solute the equilibria refill.** The copper cycle's copper oxide grows from
+  Cu(OH)4 2-, which the fast equilibria refill from the solid hydroxide at each step's end; its nucleation asks a
+  quantum of the solid for each nucleus (10^9 a step), far more than the cell holds, so each step takes all there is.
+  Its conversion went as the inverse of the step (40 s into the heating: 6.3, 3.2 and 1.7 mg of oxide at 1/120, 1/60
+  and 1/30 s): no limit as the step shortens, and Stage 92 calibrated its pace at 1/60 s. A rated reaction that
+  asked more than twice what its cell held keeps the next step to 1/60 s (Open). Running it again after the cell's
+  equilibria within the step (in rounds) was tried: it only converges to an instant conversion.
+- **Signals a step later.** A signal reads its inputs as the step before left them, so after a timer's zero an alarm
+  rang a whole guided step late: a change of any signal part's output takes the guide to 1/60 s.
+- **D1 and the frames.** A frame's span cutting its last step made the steps depend on where the frames fell: the
+  frames take whole guided steps (`RunOptions::whole`), what one overran owed back at its speed, so a run in frames
+  is the run straight through, digest for digest.
+- **The tests' waits by steps.** The pupil's waits were limited by steps (seconds x 60): with guided steps a wait that
+  never completes ran for hours (21 minutes a test). They are limited by the clock; its free runs' frames a third of
+  a second (twenty seconds at 60x, as a frame's 1,200 steps were). The copper cycle's acid check (above 50 mL after
+  10 mL on about 40) had a millilitre's margin at 1/60 s: 45.
 
 ## Phases
 
@@ -59,3 +78,8 @@ happens, not by its speed, and the goldens are re-recorded once (with the user's
 | 117.6 | Spec, CHANGELOG, ARCHITECTURE; `make gates` | |
 
 ## Open
+
+- **Nucleation a quantum a nucleus** (Stage 92's copper oxide from base; the demo's crystallisations hold the guide
+  the same way): a nucleus of 1e-12 mol is far larger than a real one, so a burst of nuclei asks more than the cell
+  holds and the rate is a step's. Held to steps of 1/60 s, at which it was calibrated; its fix (a nucleus's own size)
+  changes the model and its calibration: the user's decision.

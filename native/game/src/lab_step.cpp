@@ -274,7 +274,13 @@ auto Lab::Impl::hand_longest() const -> int64_t {
 auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bool {
 	// (a slowed clock's step, set below 1/60 s: the longest; at 1/60 s, 1x and faster, none but the span's)
 	const int64_t slowed = sim->step_ticks() < STEP_TICKS ? sim->step_ticks() : std::numeric_limits<int64_t>::max();
-	h = std::max<int64_t>(1, std::min({ guide, longest, slowed, until_event(), hand_longest() }));
+	const int64_t limit = std::max<int64_t>(1, std::min({ longest, slowed, until_event(), hand_longest() }));
+	h = std::min(guide, limit);
+	// a step that would leave less than the guide's least before its limit (a span's end, an event) stretches to it: no
+	// step of a few ticks, whose flows would read as nothing (a boiling flask not boiling)
+	if (limit - h < GUIDE_LEAST) {
+		h = limit;
+	}
 	const int64_t was = sim->step_ticks();
 	const std::vector<char> signalled = signals_out();
 	sim->set_step_ticks(h);
