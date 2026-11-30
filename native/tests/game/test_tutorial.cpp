@@ -204,8 +204,10 @@ TEST_CASE("tutorial: only the step's own gestures are taken, and nothing else ch
 	p.click("speed:600"); // the clock is always the player's
 	CHECK(p.tutorial().step == 7);
 	CHECK(p.ui->tutorial()->waiting());
+	const int64_t at_ticks = p.ui->lab().ticks();
 	p.ui->frame(1.0 / 60.0);
-	CHECK(p.ui->lab().step() == at + 600);
+	CHECK(p.ui->lab().ticks() - at_ticks >= 600 * lab::STEP_TICKS); // (Stage 117) ten seconds of the clock, in whole guided steps
+	CHECK(p.ui->lab().step() > at);
 	CHECK(p.drawn("The clock runs"));
 	// while the lab is waited on, nothing but the clock
 	before = p.ui->lab().digest();
@@ -319,6 +321,46 @@ TEST_CASE("tutorial: conditions read the lab's view (Stage 12)") {
 	CHECK(passes(R"({"not": {"item": "flask", "stirred": true}})"));
 	CHECK(passes(R"({"any": [{"item": "flask", "stirred": true}, {"item": "flask", "submitted": false}]})"));
 	CHECK_FALSE(passes(R"({"all": [{"item": "flask", "stirred": false}, {"item": "flask", "burst": true}]})"));
+}
+
+TEST_CASE("tutorial: a check on a wire, and the results shown once complete: grams, purity, a gas's share, crystals (Stage 123)") {
+	// (what only the long plays ran before, so the sanitizers' cover need not run them: tools/impact.py)
+	ItemView flask, meter;
+	flask.id = "flask";
+	flask.kind = "vessel";
+	flask.place = "bench";
+	flask.contents = { { "copper_sulfate_pentahydrate", "CuSO4.5H2O", 's', false, 0.03, 8.0, 1234567, 1500.0 },
+		{ "malachite", "Cu2CO3(OH)2", 's', false, 0.01, 2.0, 1000, 10.0 },
+		{ "nitrogen", "N2", 'g', false, 0.003, 0.084, 0, 0.0 },
+		{ "carbon_dioxide", "CO2", 'g', false, 0.001, 0.044, 0, 0.0 },
+		{ "glass", "SiO2", 's', true, 1.0, 100.0, 0, 0.0 } };
+	meter.id = "meter";
+	meter.kind = "thermometer";
+	meter.place = "bench";
+	LabView bench = view_of({ flask, meter });
+	bench.conserved = true;
+	const std::string results = R"("results": [{"label": "blue", "item": "flask", "species": "copper_sulfate_pentahydrate", "show": ["g", "purity", "crystals"]},)"
+								R"( {"label": "gas", "item": "flask", "species": "carbon_dioxide", "show": ["gas_share"]},)"
+								R"( {"label": "none", "item": "flask", "species": "copper_oxide", "show": ["crystals"]}])";
+	const auto run = [&](const LabView &v, const std::string &wire) {
+		std::string why;
+		auto t = tutorial_of(R"("steps": [{"title": "t", "text": "x", "checks": [{"text": "c", "when": {"wire": )" + wire + "}}]}], " + results, v, why);
+		REQUIRE_MESSAGE(t != nullptr, why);
+		t->follow(v, 60.0, false);
+		return t;
+	};
+	// no wire: the step waits
+	CHECK(run(bench, R"({"from": "meter", "to": "flask"})")->view().state != TutorialView::Complete);
+	bench.wires.push_back(lab::Wire{ "meter", "flask" });
+	CHECK(run(bench, R"({"from": "flask", "to": "meter"})")->view().state != TutorialView::Complete); // (its direction counts)
+	auto t = run(bench, R"({"from": "thermometer", "to": "flask"})"); // (a part by its kind)
+	REQUIRE(t->view().state == TutorialView::Complete);
+	const std::vector<std::string> &shown = t->view().results;
+	REQUIRE(shown.size() == 4);
+	CHECK(shown[0] == "blue: 8.000 g, 80.000% pure, 1,234,567 crystals of 1.50 mm"); // (of 10 g not the wall's or the gas's)
+	CHECK(shown[1] == "gas: 25.0% of its gas");
+	CHECK(shown[2] == "none: 0 crystals of 0.00 mm");
+	CHECK(shown[3] == "every element, mass and energy: unchanged");
 }
 
 TEST_CASE("tutorial: one the bench cannot follow is refused, with the reason (Stage 12)") {

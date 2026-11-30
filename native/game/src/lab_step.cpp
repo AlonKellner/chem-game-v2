@@ -227,6 +227,122 @@ auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
 	return true;
 }
 
+// (Stage 117, GAME_SPEC §3, The step's length) the ticks until the next moment a step ends at: a timer's zero, a
+// notice part's hold's end, a controller's PWM edge, a logger's moment; INT64_MAX where none
+auto Lab::Impl::until_event() const -> int64_t {
+	int64_t most = std::numeric_limits<int64_t>::max();
+	for (const Part &p : parts) {
+		if (p.kind == PartKind::Timer && p.left > 0) {
+			most = std::min(most, p.left);
+		} else if (p.kind == PartKind::Notice && p.held > 0) {
+			most = std::min(most, p.held);
+		} else if (p.kind == PartKind::Controller && p.period > 0 && p.tuned && p.watching) {
+			// on for its level from its period's start (signals.cpp): its next edge
+			const bool begins = p.phase <= 0 || p.phase >= p.period;
+			const int64_t phase = begins ? 0 : p.phase;
+			const int64_t on = begins ? std::llround(p.level * static_cast<double>(p.period)) : p.on_ticks;
+			most = std::min(most, phase < on ? on - phase : p.period - phase);
+		}
+	}
+	for (const NoteLogger &l : loggers) {
+		most = std::min(most, std::max<int64_t>(1, l.next - world().ticks()));
+	}
+	return std::max<int64_t>(1, most);
+}
+
+// each signal part's output and ring
+auto Lab::Impl::signals_out() const -> std::vector<char> {
+	std::vector<char> out(parts.size());
+	for (size_t k = 0; k < parts.size(); ++k) {
+		out[k] = static_cast<char>((parts[k].out ? 1 : 0) | (parts[k].ringing ? 2 : 0) | (parts[k].pulse ? 4 : 0));
+	}
+	return out;
+}
+
+// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace
+auto Lab::Impl::hand_longest() const -> int64_t {
+	for (const Item &x : items) {
+		if (x.pours_into >= 0) {
+			return STEP_TICKS;
+		}
+	}
+	return std::numeric_limits<int64_t>::max();
+}
+
+// One step the guide chooses, of at most `longest` ticks (what is left of a wait, a frame's span): the shortest of
+// the guide's, that, the next event's and a hand's; `h`, its length
+auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bool {
+	// (a slowed clock's step, set below 1/60 s: the longest; at 1/60 s, 1x and faster, none but the span's)
+	const int64_t slowed = sim->step_ticks() < STEP_TICKS ? sim->step_ticks() : std::numeric_limits<int64_t>::max();
+	const int64_t limit = std::max<int64_t>(1, std::min({ longest, slowed, until_event(), hand_longest() }));
+	h = std::min(guide, limit);
+	// a step that would leave less than the guide's least before its limit (a span's end, an event) stretches to it: no
+	// step of a few ticks, whose flows would read as nothing (a boiling flask not boiling)
+	if (limit - h < GUIDE_LEAST) {
+		h = limit;
+	}
+	const int64_t was = sim->step_ticks();
+	const std::vector<char> signalled = signals_out();
+	sim->set_step_ticks(h);
+	const bool ok = step_once(why);
+	sim->set_step_ticks(was);
+	if (ok) {
+		follow_guide(h);
+		if (signals_out() != signalled) {
+			guide = std::min(guide, STEP_TICKS); // a signal changed: what reads it does so a step later, at a person's pace
+		}
+		// a rated reaction whose rate asked more than twice what its cell held (a precipitate nucleating from a solute
+		// the fast equilibria refill each step): its rate is a step's, at the 1/60 s it was measured at
+		// (docs/TDD_117_GUIDED_STEPS.md, Open)
+		for (const Simulation::Short &x : sim->held()) {
+			if (x.used_up && x.asked > 2 * x.took) {
+				guide = std::min(guide, STEP_TICKS);
+			}
+		}
+		static const bool trace = std::getenv("CHEM_GUIDE_TRACE") != nullptr; // (debug)
+		if (trace) {
+			const Simulation::Change &c = sim->changed();
+			for (const Simulation::Short &x : sim->held()) {
+				std::fprintf(stderr, "held %s in %s %s: %lld of %lld\n", std::string(sim->rated()[static_cast<size_t>(x.reaction)].id()).c_str(), world().cell_name(CellId{ x.cell }).c_str(),
+						x.used_up ? "used_up" : "reach", static_cast<long long>(x.took), static_cast<long long>(x.asked));
+			}
+			std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n", seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
+					c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : "hidden", seconds_of_ticks(guide));
+		}
+	}
+	return ok;
+}
+
+// the guide after a step of `h`: what the step changed against what a step may (Simulation::changed) scales it,
+// twice at most, a quarter at least; a step cut short (by an event, a wait's end) grows it no more
+auto Lab::Impl::follow_guide(int64_t h) -> void {
+	const double share = sim->changed().share;
+	const double grow = share > 0.0 ? std::clamp(GUIDE_AIM / share, 0.25, 2.0) : 2.0;
+	const double next = std::min(static_cast<double>(h) * grow, static_cast<double>(GUIDE_MOST));
+	if (h >= guide) {
+		guide = static_cast<int64_t>(next);
+	} else if (grow < 1.0) {
+		guide = std::min(guide, static_cast<int64_t>(next));
+	}
+	guide = std::clamp(guide, GUIDE_LEAST, GUIDE_MOST);
+}
+
+// the clock on by `ticks` in guided steps (Lab::run)
+auto Lab::Impl::run_for(int64_t ticks, const Lab::RunOptions &o, std::string &why, int64_t &done) -> bool {
+	done = 0;
+	for (int64_t steps = 0; done < ticks && steps < o.most_steps; ++steps) {
+		int64_t h = 0;
+		if (!guided_step(o.whole ? o.longest : std::min(o.longest, ticks - done), why, h)) {
+			return false;
+		}
+		done += h;
+		if (o.stop_on_ring && rang) {
+			break;
+		}
+	}
+	return true;
+}
+
 auto Lab::Impl::step_once(std::string &why) -> bool {
 	// A checked step needs its trace to start where the last one ended. After
 	// unchecked steps, with a pour already applied in this one, it cannot:

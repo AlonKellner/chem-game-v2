@@ -5,6 +5,7 @@
 #include "lab/lab.hpp"
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 #include <string_view>
@@ -33,8 +34,10 @@ struct ConvergeRun {
 
 // A session's bench and its script (a JSON array of commands), played at steps of `ticks`: every wait to its seconds
 // exactly (its whole steps, then one of what is left), every other command's own steps at 1/60 s, so the runs at two
-// lengths differ in their waits alone.
-ConvergeRun converge_play(std::string_view bench_json, std::string_view script_json, int64_t ticks);
+// lengths differ in their waits alone. `ticks` 0: every wait in the lab's own guided steps (Stage 117).
+// `setup`, if given, is applied to the lab as it opens (the guide's limits: chem_tool converge's calibration, M4's
+// self-test).
+ConvergeRun converge_play(std::string_view bench_json, std::string_view script_json, int64_t ticks, const std::function<void(Lab &)> &setup = {});
 
 // the largest difference between two runs' readings after the same command, in resolutions, and where (`label` names
 // the commands: their "do")

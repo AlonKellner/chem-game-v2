@@ -179,6 +179,7 @@ struct ControlSetting {
 	double value = 0.0;
 	std::string by; // a part's id, or "player"
 	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 117) when, on the clock (its steps are of any length)
 	bool operator==(const ControlSetting &) const = default;
 };
 // Invariant G1: every control is as its last setting left it. `now` reads a

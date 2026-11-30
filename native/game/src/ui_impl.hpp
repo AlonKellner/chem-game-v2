@@ -301,8 +301,8 @@ struct Ui::Impl {
 	double speed = 1.0;
 	bool paused = false;
 	bool check_every_step = false;
-	double owed = 0.0; // steps not yet taken (of the step's length, `owed_ticks`)
-	int64_t owed_ticks = STEP_TICKS;
+	double owed = 0.0; // (Stage 117) the clock's ticks not yet run (below 0: a whole step's overrun), at `owed_speed`
+	double owed_speed = 1.0;
 	bool speed_drag = false; // (Stage 115) the speed's slider, held
 	// the frame's budget for the lab's steps (Stage 36): 0, none
 	double budget_ms = 0.0;

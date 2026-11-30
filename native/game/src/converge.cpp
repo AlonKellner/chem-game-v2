@@ -39,7 +39,7 @@ ConvergeReadings converge_readings(const LabView &v) {
 	return out;
 }
 
-ConvergeRun converge_play(std::string_view bench_json, std::string_view script_json, int64_t ticks) {
+ConvergeRun converge_play(std::string_view bench_json, std::string_view script_json, int64_t ticks, const std::function<void(Lab &)> &setup) {
 	ConvergeRun run;
 	std::string why;
 	std::unique_ptr<Lab> l = Lab::open(bench_json, why);
@@ -53,10 +53,16 @@ ConvergeRun converge_play(std::string_view bench_json, std::string_view script_j
 		return run;
 	}
 	l->set_checking(false);
+	if (setup) {
+		setup(*l);
+	}
 	const auto start = std::chrono::steady_clock::now();
 	for (const json &c : script) {
 		bool ok = true;
-		if (c.value("do", "") == "wait") {
+		if (c.value("do", "") == "wait" && ticks <= 0) {
+			// (Stage 117) the lab's own guided steps
+			ok = l->run(static_cast<int64_t>(std::llround(c.value("seconds", 0.0) * TICKS_PER_SECOND)), why);
+		} else if (c.value("do", "") == "wait") {
 			const auto total = static_cast<int64_t>(std::llround(c.value("seconds", 0.0) * TICKS_PER_SECOND));
 			l->set_step_ticks(ticks);
 			ok = l->advance(total / ticks, why);

@@ -112,13 +112,16 @@ repository.
 - **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
   merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
-  every entry, in `.claude/worktrees/verify-main`, niced and out of the queue. It starts ten minutes after the last
+  every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
   been quiet ten minutes and moved, else ten minutes after the last merge. Like a nightly: it catches what is subtle
   at some point, not at once. (Stage 122) It runs what changed: the result cache at the full level (an entry whose
   inputs passed a full verification is not run again), then the map made again for the entries that ran; once a week
   (`VERIFY_UNCACHED_DAYS`, 7) every entry with the cache off and the whole map; at the gates' priority (nice 10) on
-  every core. A failure is not reverted: its status (`~/Library/Caches/chem-game-v2/verify/`), a
+  every core. (Stage 123) In the gates' queue, a ticket like `make gates`'s; and under the sanitizers the cover alone
+  (`GATE_ASAN_COVER=1`, `gate_cache.py ctest --cover`): of the entries to run, the cheapest that between them run every
+  line and branch of the game's code the rest run (each entry's lines, by their text, in `cover.json` beside the impact
+  map, made by `make impact-map`); the week's uncached run runs every entry. A failure is not reverted: its status (`~/Library/Caches/chem-game-v2/verify/`), a
   notification, and a banner every make prints, `!! main's verification failed at ...`. An agent that sees it fixes
   it on a branch and lands the fix.
 

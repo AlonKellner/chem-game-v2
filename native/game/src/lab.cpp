@@ -569,6 +569,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 		return nullptr;
 	}
 	impl->sim.emplace(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false); // the lab checks, and reports through its own status
 	for (Item &item : impl->items) {
 		if (syringe_of(item) != nullptr && !impl->fit_piston(item)) { // (Stage 79) its plunger free
@@ -646,6 +647,31 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 		made->impl_->detect(true);
 	}
 	return made;
+}
+
+bool Lab::run(int64_t ticks, std::string &why, const RunOptions &options, int64_t *done) {
+	impl_->stamp = next_stamp();
+	int64_t ran = 0;
+	bool ok = false;
+	if (impl_->broken) {
+		why = "an invariant failed earlier: the lab takes no more commands";
+	} else {
+		RunOptions o = options;
+		o.longest = std::max<int64_t>(1, o.longest);
+		ok = impl_->run_for(ticks, o, why, ran);
+	}
+	if (done != nullptr) {
+		*done = ran;
+	}
+	return ok;
+}
+
+int64_t Lab::guide() const {
+	return impl_->guide;
+}
+
+void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share) {
+	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share });
 }
 
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {

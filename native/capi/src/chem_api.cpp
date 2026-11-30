@@ -229,6 +229,10 @@ int64_t cg_lab_step(const cg_lab *lab) {
 	return lab != nullptr ? lab->lab->step() : 0;
 }
 
+int64_t cg_lab_ticks(const cg_lab *lab) {
+	return lab != nullptr ? lab->lab->ticks() : 0;
+}
+
 const char *cg_lab_report(cg_lab *lab) {
 	if (lab == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_report: null lab");

@@ -152,6 +152,9 @@ json Lab::Impl::save() const {
 	json bench;
 	bench["grid"] = { cols, rows };
 	bench["mid_step"] = mid_step;
+	if (guide != STEP_TICKS) { // (Stage 117) the guide's next step: a lab at 1/60 s saves as before
+		bench["guide"] = guide;
+	}
 	bench["air"] = air.index;
 	bench["room"] = room.index;
 	bench["mains"] = mains.index;
@@ -508,6 +511,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 		impl->cols = bench.at("grid").at(0).get<int>();
 		impl->rows = bench.at("grid").at(1).get<int>();
 		impl->mid_step = bench.at("mid_step").get<bool>();
+		impl->guide = std::clamp(bench.value("guide", STEP_TICKS), GUIDE_LEAST, GUIDE_MOST); // (Stage 117)
 		impl->air = CellId{ bench.at("air").get<int32_t>() };
 		impl->room = CellId{ bench.at("room").get<int32_t>() };
 		impl->mains = CellId{ bench.value("mains", -1) };
@@ -795,6 +799,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 		return nullptr;
 	}
 	impl->sim.emplace(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false);
 	impl->sim->restore_remainders(std::move(heat), std::move(reaction), std::move(nucleation), std::move(work));
 	if (saved.at("remainders").contains("carried")) { // (Stage 116)
