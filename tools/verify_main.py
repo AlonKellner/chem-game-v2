@@ -147,7 +147,9 @@ def verify(sha):
     uncached = time.time() - read("uncached.json", {}).get("at", 0) > UNCACHED_DAYS * 86400
     # (Stage 123) in the gates' queue (tools/gate_queue.sh, which nices it): beside a branch's `make gates` each took
     # twice as long (2026-11-30: two sanitizer runs on a load of 35)
-    env = dict(os.environ, LEVEL="full", GATE_CACHE="0" if uncached else "1")
+    # (Stage 123) under the sanitizers, the cheapest entries that run every line the others run (the cover); the
+    # week's uncached run, every entry
+    env = dict(os.environ, LEVEL="full", GATE_CACHE="0" if uncached else "1", GATE_ASAN_COVER="0" if uncached else "1")
     for k in ("GATE_QUEUE", "GATE_QUEUE_HELD"):
         env.pop(k, None)
     with open(log, "w") as f:

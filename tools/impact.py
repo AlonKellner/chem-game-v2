@@ -37,20 +37,20 @@ def map_file():
     return os.path.join(base, "chem-game-v2", "impact.json")
 
 
-def load():
+def load(path=None):
     try:
-        return json.load(open(map_file()))
+        return json.load(open(path or map_file()))
     except (OSError, ValueError):
         return {}
 
 
-def save(update):
+def save(update, path=None):
     import fcntl
-    path = map_file()
+    path = path or map_file()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path + ".lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        m = load()
+        m = load(path)
         m.update(update)
         tmp = f"{path}.{os.getpid()}.tmp"
         with open(tmp, "w") as f:
@@ -95,6 +95,139 @@ def rel(path):
     return None
 
 
+# ------------------------------------------------------------------------------------------------ the cover
+# (Stage 123) What the sanitizers run. A sanitizer finds a bad access where the code that makes it runs; a long play
+# runs the same step ten thousand times, and its later steps run nothing new. So main's verification runs, under the
+# sanitizers, the cheapest of the entries to run that between them run every line and branch of the game's code (not
+# the tests' own) that all of them run; the others' every line is run there by one chosen. A line is known by its
+# text and its neighbours' (and which of the same it is in its file), not by its number: a map made at an earlier
+# commit still names the same lines after code above them moved. The week's uncached run runs every entry.
+
+COVER_VERSION = "cover-1"
+PRODUCT = re.compile(r"^native/(core|game|capi|datagen|hosts/headless)/")
+
+
+def cover_file():
+    return os.path.join(os.path.dirname(map_file()), "cover.json")
+
+
+_line_keys = {}
+
+
+def line_keys(path):
+    """A source's lines' keys (by number, from 1): its path, the line's text and its neighbours', which of the same."""
+    if path not in _line_keys:
+        try:
+            lines = [l.strip() for l in open(os.path.join(ROOT, path), errors="replace").read().split("\n")]
+        except OSError:
+            lines = []
+        seen, keys = {}, [0]
+        for i, l in enumerate(lines):
+            ctx = (lines[i - 1] if i else "", l, lines[i + 1] if i + 1 < len(lines) else "")
+            n = seen.get(ctx, 0)
+            seen[ctx] = n + 1
+            keys.append(hashlib.blake2b(json.dumps([path, ctx, n]).encode(), digest_size=8).digest())
+        _line_keys[path] = keys
+    return _line_keys[path]
+
+
+def item(key, *more):
+    return int.from_bytes(hashlib.blake2b(key + json.dumps(more).encode(), digest_size=4).digest(), "little")
+
+
+def items_of_lcov(text):
+    """The lines run (DA, a count over 0) and the branches taken (BRDA) of the game's code, from llvm-cov's lcov."""
+    out, keys, path = set(), None, None
+    for line in text.splitlines():
+        if line.startswith("SF:"):
+            path = rel(line[3:])
+            keys = line_keys(path) if path and PRODUCT.match(path) else None
+        elif keys is None:
+            continue
+        elif line.startswith("DA:"):
+            no, count = line[3:].split(",")[:2]
+            if count != "0" and int(no) < len(keys):
+                out.add(item(keys[int(no)]))
+        elif line.startswith("BRDA:"):
+            no, block, branch, taken = line[5:].split(",")[:4]
+            if taken not in ("-", "0") and int(no) < len(keys):
+                out.add(item(keys[int(no)], block, branch))
+    return out
+
+
+def encode_items(items):
+    import array
+    import base64
+    import zlib
+    xs, prev, deltas = sorted(items), 0, array.array("I")
+    for x in xs:
+        deltas.append(x - prev)
+        prev = x
+    return base64.b64encode(zlib.compress(deltas.tobytes(), 6)).decode()
+
+
+def decode_items(text):
+    import array
+    import base64
+    import itertools
+    import zlib
+    deltas = array.array("I")
+    deltas.frombytes(zlib.decompress(base64.b64decode(text)))
+    return set(itertools.accumulate(deltas))
+
+
+def cover_of(entry, cover):
+    """An entry's lines and branches as the cover map holds them, or None: none, an old one, or its test file changed."""
+    c = cover.get(entry)
+    if not c or c.get("version") != COVER_VERSION:
+        return None
+    m = load_cached().get(entry) or {}
+    if m.get("test_file") and sha_file(os.path.join(ROOT, m["test_file"])) != c.get("test_sha"):
+        return None
+    return decode_items(c["items"])
+
+
+_map = None
+
+
+def load_cached():
+    global _map
+    if _map is None:
+        _map = load()
+    return _map
+
+
+def cover_select(pool, items, cost_of, done=frozenset()):
+    """Of POOL (entries, each with ITEMS[name], a set), the cheapest by COST_OF that between them hold every item any
+    of them holds that DONE does not (DONE: what entries that passed at their current inputs ran). Greedy by items
+    gained a second, lazily (a gain only falls), then each chosen dropped, the dearest first, whose every item another
+    chosen holds. In POOL's order."""
+    import heapq
+    from collections import Counter
+    left = set().union(*(items[n] for n in pool)) - done if pool else set()
+    heap = [(-len(items[n] & left) / max(cost_of(n), 0.05), n) for n in pool]
+    heapq.heapify(heap)
+    chosen = []
+    while left and heap:
+        _, n = heapq.heappop(heap)
+        gain = len(items[n] & left) / max(cost_of(n), 0.05)
+        if gain <= 0:
+            continue
+        if heap and -heap[0][0] > gain + 1e-12:
+            heapq.heappush(heap, (-gain, n))  # (stale: back with its gain now)
+            continue
+        chosen.append(n)
+        left -= items[n]
+    held = Counter(x for n in chosen for x in items[n] - done)
+    for n in sorted(chosen, key=lambda n: (-cost_of(n), n)):
+        mine = items[n] - done
+        if all(held[x] > 1 for x in mine):
+            chosen.remove(n)
+            held.subtract(mine)
+    keep = set(chosen)
+    return [n for n in pool if n in keep]
+
+
 # ------------------------------------------------------------------------------------------------ the map
 
 
@@ -136,6 +269,10 @@ def map_tree(build, jobs, regex):
                            capture_output=True, text=True)
         if r.returncode != 0:
             return None
+        # (Stage 123) the lines and branches of the game's code it ran, for which entries the sanitizers run
+        lc = subprocess.run([llvm_cov, "export", "-format=lcov", "-instr-profile", merged] + args,
+                            capture_output=True, text=True)
+        cover = encode_items(items_of_lcov(lc.stdout)) if lc.returncode == 0 else None
         sources = set()
         for datum in json.loads(r.stdout).get("data", []):
             for f in datum.get("files", []):
@@ -152,13 +289,16 @@ def map_tree(build, jobs, regex):
         except OSError:
             pass
         test_file = test_file_of(cmd[1:])
+        test_sha = sha_file(os.path.join(ROOT, test_file)) if test_file else None
         return name, {"sources": sorted(sources), "data": sorted(data), "test_file": test_file,
-                      "test_sha": sha_file(os.path.join(ROOT, test_file)) if test_file else None,
-                      "version": VERSION, "at": int(time.time())}
+                      "test_sha": test_sha, "version": VERSION, "at": int(time.time())}, (
+            {"items": cover, "test_sha": test_sha, "version": COVER_VERSION} if cover is not None else None)
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        update = dict(r for r in pool.map(one, tests) if r)
+        mapped = [r for r in pool.map(one, tests) if r]
+    update = {n: m for n, m, _ in mapped}
     save(update)
+    save({n: c for n, _, c in mapped if c is not None}, cover_file())
     print(f"impact: {len(update)} entries mapped into {map_file()}", flush=True)
     return 0
 
