@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 98; signed off by the user: "Approved, merge and proceed. Let's keep the 12 mm tubing")
+## 0.117.1 (2026-11-30, Stage 98; signed off by the user: "Approved, merge and proceed. Let's keep the 12 mm tubing")
 
 - §6, Tubes (Stage 98, `docs/TDD_98_PATHS.md`; the plan's "wide bores"): **the lighter passing the heavier**. In
   a bore wide enough a liquid over a gas falls through it and the gas rises as a long bubble, at the measured
