@@ -43,7 +43,7 @@ flame is a cell of its own, every flow a process of the step, weighed before and
 | 124.2 | The lab: the item, its cells and edges, `set_spirits`, `light`, `snuff`, weighing, save, load, digest, take, trash | done |
 | 124.3 | The screen: the lamp, its flame, its buttons, its picture; the step held while lit (Stage 117's guide) | done |
 | 124.4 | The experiment `combustion` (strict, free, at a person's pace) and its report | done |
-| 124.5 | Documents, the commit gate and the pre-land, the user's sign-off | |
+| 124.5 | Documents, the commit gate and the pre-land, the user's sign-off | done |
 
 ## Measured
 
