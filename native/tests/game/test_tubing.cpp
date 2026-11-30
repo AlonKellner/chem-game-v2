@@ -4,6 +4,7 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/optics_trace.hpp"
+#include "lab/play.hpp"
 #include "lab/tubing.hpp"
 #include "lab/ui.hpp"
 
@@ -13,6 +14,7 @@
 
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -663,4 +665,31 @@ TEST_CASE("experiment siphon: followed with its own gestures, free, it completes
 	pupil::Pupil p("data/benches/siphon.json", "data/tutorials/siphon.json", false);
 	pupil::follow_through(p, 1800);
 	siphon_done(p);
+}
+
+TEST_CASE("tubing ui: the play a host times (data/plays/siphon.json): the siphon chosen from the experiments' list, its tubing laid by clicks, the syringe put on the lower beaker and pulled, set down again, the siphon running (Stage 97)") {
+	pupil::Pupil p; // the demo, as a host opens it
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(pupil::read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return pupil::read("data/" + path); }), why);
+	Play play;
+	REQUIRE_MESSAGE(Play::read(pupil::read("data/plays/siphon.json"), play, why), why);
+	std::string said;
+	for (int i = 0; i < 6000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		if (!p.ui->message().empty() && p.ui->message() != said) {
+			said = p.ui->message();
+			MESSAGE("at \"" << play.mark() << "\": " << said);
+		}
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not on the screen when its step came: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	CHECK(said.empty()); // nothing refused on the way
+	CHECK(p.ui->experiment() == "siphon");
+	const LabView v = p.ui->lab().view();
+	REQUIRE(v.tubings.size() == 1);
+	CHECK(v.tubings[0].liquid_ml > 5.0); // full of the solution
+	CHECK(p.item("s").place == "bench"); // the syringe set down again
+	CHECK(p.item("low").liquid_ml > 20.0); // and it runs on
+	CHECK(p.item("high").liquid_ml < 130.0);
 }
