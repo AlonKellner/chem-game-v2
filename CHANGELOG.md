@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 121; GAME_SPEC stays 0.116.1: no behaviour of the game changes)
+## Stage 121 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_121_UI_SPLIT.md`: **the screen's code in units by area**, as the lab's (Stage 120): `native/game/src/ui.cpp`
   (9,436 lines, the file stages touch most) split into fourteen units and an internal header, `ui_impl.hpp`,

@@ -53,4 +53,8 @@ gate 90 to 170 s for a significant change (every fast-tier entry it changed), th
 |---|---|---|
 | 1 | ui.cpp split by area, on main with Stage 97 | done |
 | 2 | the commit gate on the budget; a pre-land takes the branch's gate's pass | done |
-| 3 | measured end to end | in progress |
+| 3 | measured end to end (a load of 59): the commit gate 26 s (175 of 245 entries), the pre-land 0 s, `make play-ready` 3 s | done |
+
+## Sign-off
+
+Signed off by the user, 2026-11-30: "Approved, land and proceed".
