@@ -11,6 +11,7 @@
 #include "lab/optics_trace.hpp"
 #include "lab/walls.hpp"
 
+#include <optional>
 #include <algorithm>
 #include <atomic>
 #include <array>
@@ -116,6 +117,47 @@ const LwirMedia &lwir_media() {
 	}();
 	return m;
 }
+// (Stage 99, GAME_SPEC §20) A body's liquid bends light by one index, its liquids' mean by volume: with mercury under
+// water that mean was half a metal, and all of it black. So a liquid metal (one with an extinction index) lying under
+// another liquid is left out of that mean, and drawn in its own layer's band by its own extinction, 4 pi k / lambda: a
+// level band no light crosses (as mercury was drawn before Stage 78); alone in its vessel it is the mirror Stage 78
+// made it. (Each layer its own index, and a mirror under water: Open, docs/TDD_99_LIQUIDS.md.)
+bool is_metal(chem::SpeciesId id) {
+	const Spectrum &k = chem::optics::extinction_index(id);
+	return k[k.size() / 2] > 0.0;
+}
+
+bool metal_liquid(const SubstanceView &s) {
+	if (s.wall || s.phase != 'l' || !(s.ml > 0.0)) {
+		return false;
+	}
+	const chem::SpeciesId id = chem::builtin_species().find(s.species);
+	return id.index >= 0 && is_metal(id);
+}
+
+bool metal_under_liquid(const ItemView &v) {
+	bool metal = false, other = false;
+	for (const SubstanceView &s : v.contents) {
+		if (!s.wall && s.phase == 'l' && s.ml > 0.0) {
+			(metal_liquid(s) ? metal : other) = true;
+		}
+	}
+	return metal && other;
+}
+
+// what a liquid metal adds to the absorption of the liquid it is `share` of, 1/cm at each nanometre from 380. Under a
+// thousandth it is what another liquid has dissolved of it (dodecane holds two parts in a million of mercury), atoms
+// apart, which take no light as the metal does: nothing.
+void add_metal(const SubstanceView &s, double share, float *row) {
+	if (share < 1e-3) {
+		return;
+	}
+	const Spectrum &k = chem::optics::extinction_index(chem::builtin_species().find(s.species));
+	for (size_t i = 0; i < k.size(); ++i) {
+		row[i] += static_cast<float>(share * 4.0 * PI * k[i] / ((380.0 + static_cast<double>(i)) * 1e-7));
+	}
+}
+
 // a surface's or a solid's long-wave reflectance: what it does not emit (a non-metal's 0.9 where none is tabled)
 double lwir_reflectance(std::string_view name) {
 	return 1.0 - chem::optics::lwir_emissivity(name).value_or(0.9);
@@ -647,6 +689,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			continue;
 		}
 		const ItemView &v = *body.item;
+		const bool under = metal_under_liquid(v); // (Stage 99) a liquid metal lying under another liquid: a band, not the body's index
 		std::vector<int> right_sets; // (Stage 112) a split vessel's right's table's set and every band's set, for its signature
 		const int at = HEADER_VECS + count * BODY_VECS;
 		// its own set of spectra
@@ -796,6 +839,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					lw[LIQUID_ROW * LWIR_ROW + i] += static_cast<float>(media.water_alpha[static_cast<size_t>(i)] * (s.ml > 0.0 ? std::min(s.ml / v.liquid_ml, 1.0) : 1.0)); // (no volume given: the liquid is its water)
 				}
 			}
+			if (under && v.layers.size() < 2 && v.liquid_ml > 0.0 && metal_liquid(s)) { // (Stage 99) by its share of the liquid's volume, where no layer has it yet
+				add_metal(s, std::min(s.ml / v.liquid_ml, 1.0), liquid);
+			}
 			if (kind == Kind::Absorb && v.liquid_ml > 0.0 && s.phase != 's' && s.phase != 'g') {
 				// (a concentration to 0.2 %, as a layer's: its liquid's volume follows its temperature, Stage 67, and a
 				// pixel's history is kept while it drifts by less)
@@ -847,8 +893,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			double weight = 0.0;
 			for (const SubstanceView &s : v.contents) {
 				const chem::SpeciesId id = s.wall || s.phase != 'l' || !(s.ml > 0.0) ? chem::SpeciesId{ -1 } : chem::builtin_species().find(s.species);
-				if (id.index < 0 || chem::optics::refractive_index(id)[0] == 1.0) {
-					continue; // (none known: a liquid of no index is not weighed)
+				if (id.index < 0 || chem::optics::refractive_index(id)[0] == 1.0 || (under && is_metal(id))) {
+					continue; // (none known: a liquid of no index is not weighed; Stage 99: nor a metal under another liquid)
 				}
 				const Spectrum &n = chem::optics::refractive_index(id), &k = chem::optics::extinction_index(id);
 				for (size_t i = 0; i < n.size(); ++i) {
@@ -912,6 +958,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 							for (int i = 0; i < LWIR_ROW; ++i) {
 								band_lw[LIQUID_ROW * LWIR_ROW + i] += static_cast<float>(media.water_alpha[static_cast<size_t>(i)] * (sv.ml > 0.0 ? std::min(sv.ml / layer.liquid_ml, 1.0) : 1.0));
 							}
+						}
+						if (under && metal_liquid(sv)) { // (Stage 99) a liquid metal's layer: no light crosses it
+							add_metal(sv, std::min(sv.ml / layer.liquid_ml, 1.0), band_liquid);
 						}
 						const chem::SpeciesId id = chem::builtin_species().find(sv.species);
 						if (id.index < 0 || sv.phase == 's' || chem::optics::kind(id) != Kind::Absorb) {

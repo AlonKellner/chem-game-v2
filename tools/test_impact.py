@@ -77,6 +77,15 @@ try:
     mapped[entry]["version"] = "old"
     say(impact.key_of(entry, mapped, FakeDeps(), args, [], []) is None, "none for a map of another version")
     say(impact.key_of("not.mapped", mapped, FakeDeps(), args, [], []) is None, "none for an entry not mapped")
+    # (Stage 126) mapped again though it did not run: no map, an old one, or one made before its test file changed
+    now = impact.sha_file(os.path.join(root, "native/tests/test_t.cpp"))
+    fresh = {"version": impact.VERSION, "test_sha": now}
+    lines = {"version": impact.COVER_VERSION, "test_sha": now}
+    say(not impact.stale(entry, args, {entry: fresh}, {entry: lines}), "not stale: both maps made at its test file as it is")
+    say(impact.stale(entry, args, {}, {entry: lines}), "stale: no map of its reach")
+    say(impact.stale(entry, args, {entry: fresh}, {}), "stale: no map of its lines")
+    say(impact.stale(entry, args, {entry: dict(fresh, test_sha="before")}, {entry: lines}), "stale: its test file changed since")
+    say(impact.stale(entry, args, {entry: fresh}, {entry: dict(lines, version="cover-0")}), "stale: its lines' map of another version")
 finally:
     shutil.rmtree(root, ignore_errors=True)
 sys.exit(failed)

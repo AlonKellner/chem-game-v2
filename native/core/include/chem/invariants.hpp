@@ -156,7 +156,10 @@ Violations check_N1(const SpeciesTable &table, const StepTrace &trace);
 Violations check_Q1(const SpeciesTable &table, const CellState &cell, double kappa, double limit);
 
 // L1 (Stage 108): a liquid among liquids (nothing dissolved in them) is at its mole fraction times its NRTL gamma, the
-// table's pairs worked out here apart from the model's own sums (a pair that splits, or none, ideal). `activity` is the
+// table's pairs worked out here apart from the model's own sums. (Stage 99, GAME_SPEC §10, Liquids that do not mix) Or,
+// where the cell stands as two liquids or more, at their hull's: no liquid lies under the plane its activities make
+// (Michelsen's stability test from each of its liquids nearly pure), the plane touches two, and no activity is over
+// 1. `activity` is the
 // model's, as chem::activity gives it; fires on a gamma left out, or one taken from the wrong pair.
 Violations check_L1(const SpeciesTable &table, const CellState &cell, const std::function<double(SpeciesId)> &activity);
 

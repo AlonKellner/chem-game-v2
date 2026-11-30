@@ -108,6 +108,16 @@ struct LiquidDef {
 	double density_b = 0.0, density_low = 0.0, density_high = 0.0;
 	std::vector<ViscosityPoint> viscosity; // by rising temperature
 	std::vector<SolventPoint> solvent; // its rows for convection and conduction, by rising temperature
+	// (Stage 99) its isothermal compressibility at 1 atm in Kell's form, 1/Pa, as the solvent's (SolutionDef); all zero:
+	// it gives as water does
+	std::array<double, 6> compressibility{};
+	double compressibility_b = 0.0, compressibility_low = 0.0, compressibility_high = 0.0;
+	// (Stage 99) its surface tension against its vapour, N/m: sum of a_i (1 - T / tc)^n_i (Mulero, Cachadina and Parra
+	// 2012's form), nought past tc; tc 0: water's (chem/conduit.hpp)
+	double tension_tc = 0.0;
+	std::array<double, 3> tension_a{}, tension_n{};
+	// (Stage 99) false: it holds nothing dissolved (mercury, an oil): molality is per the liquids that do
+	bool dissolves = true;
 };
 // (Stage 108) Two liquids' NRTL parameters (GAME_SPEC §10): ln gamma of each in the other from tau_ab, tau_ba and alpha,
 // held at every temperature (G^E / RT a function of composition alone: the excess is entropic). `splits`: the pair
@@ -201,6 +211,9 @@ struct SpeciesDef {
 	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
 	// with water). Set by the table from its solution model, never entered.
 	int32_t liquid = 0;
+	// (Stage 99) a liquid: whether it holds what is dissolved (its LiquidDef's; water and a liquid with no entry do).
+	// Set by the table, never entered.
+	bool dissolves = true;
 };
 
 struct SpeciesId {

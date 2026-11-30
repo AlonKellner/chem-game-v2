@@ -1,0 +1,71 @@
+{
+	"format": "chem-bench/2",
+	"note": "Liquids that do not mix (GAME_SPEC §6, §10, §13.7, Stage 99): a beaker of blue copper sulfate solution, a beaker of dodecane (an oil) and one of mercury. Poured together they stand as layers by their densities (dodecane 0.75, the solution 1.03, mercury 13.5 g/mL), each dissolved in the others only to a trace, and stay layers through a stir.",
+	"grid": [
+		28,
+		15
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "blue",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				11,
+				7
+			],
+			"label": "copper sulfate solution, 0.2 M",
+			"contents": {
+				"water": {
+					"g": 80
+				},
+				"copper_sulfate_aq": {
+					"mol": 0.016
+				}
+			}
+		},
+		{
+			"id": "oil",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				17,
+				8
+			],
+			"label": "dodecane, an oil",
+			"contents": {
+				"dodecane": {
+					"g": 30
+				}
+			}
+		},
+		{
+			"id": "mercury",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 50,
+			"wall": "glass",
+			"wall_g": 40,
+			"at": [
+				20,
+				8
+			],
+			"label": "mercury",
+			"contents": {
+				"mercury": {
+					"g": 135
+				}
+			}
+		}
+	]
+}

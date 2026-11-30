@@ -135,7 +135,7 @@ TEST_CASE("sources: molar masses are IUPAC's atomic weights, and molar volumes t
 		{ builtin::zinc_hydroxide, ZN + 2 * (O + H), 3.053 },
 		{ builtin::aluminium_hydroxide, AL + 3 * (O + H), 2.42 },
 		{ builtin::cobalt_hydroxide, CO + 2 * (O + H), 3.597 },
-		{ builtin::mercury, HG, 13.534 }, // the CRC Handbook's at 25 C (PubChem)
+		{ builtin::mercury, HG, 13.53359 }, // Holman and ten Seldam 1994, Table 7, at 25 C (Stage 99; it was the CRC Handbook's 13.534)
 	};
 	for (const auto &row : rows) {
 		const SpeciesDef &d = builtin_species().species(row.id);
