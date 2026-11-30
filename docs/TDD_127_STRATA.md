@@ -47,12 +47,43 @@ of the mean and drew its layer by its extinction, `4πk/λ`: a level dark band, 
 |---|---|---|
 | 127.1 | Spec (§12.3, O32); the layer's `apart` from the column; the truth's tracer | Done |
 | 127.2 | The scene's strata, the reference, the pass's tracer; O32, O9, O15 on three liquids, upright and tipped | Done |
-| 127.3 | The picture on the GPU (the experiment `oil_and_water`), the pass's cost, O4 | |
+| 127.3 | The picture on the GPU (the experiment `oil_and_water`); the shares to a thousandth; the pass's cost | Done |
 | 127.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
 
 ## Measured
 
+- A ray 45 degrees down a beaker of dodecane over water over mercury (40, 60 and 70 mL), in the plane through its
+  axis: through the wall, down through both liquids, turned back by the mercury and out by the far wall, it passes
+  the closed form's product (Fresnel at each of the ten surfaces by the media on its two sides, the mercury's
+  reflectance from water, 0.73 against 0.78 from air) to 1e-9 in the truth's tracer and 1e-5 in the pass's, its
+  chord in each liquid Snell's.
+- Straight in: each stratum's chord a distance from the axis is Bouguer's with its own index (1e-5), in the pass
+  and in the truth; at the mercury's height a ray is turned back at the glass by glass against mercury and never in
+  the liquid. With the layers not said to stand apart (one mean index) the chords are off by 10⁻³ cm and more.
+- O9 and O15 hold over the beaker upright and tipped a fifth of a radian. What its pixels settle on is the truth's
+  rays' within 5.8 on the eye metric (33 pixels across each liquid and down its middle through every boundary); the
+  mercury's band shows 0.51 where the water over it shows 0.71, neutral; Stage 99 drew it under a twentieth of the
+  water's.
+- The experiment `oil_and_water`, played: two of its layers say they meet the liquid under them at a boundary, its
+  beaker is three strata, and left to stand 600 frames its shape's tag changes 0 times (96 times in 1200 before
+  the shares were taken to a thousandth), its contents' once.
+- On the GPU (the experiment played by `make pass-cost`): clear oil with its own lens over the blue solution over a
+  silver mirror in the beaker's rounded foot; smooth 20 s after the mercury is in.
+
 ## Found
+
+- **A vessel of two liquids was never read to the end** (there since Stage 78's mean index, shown by Stage 99's
+  oil over water). The mean index weighed each liquid by its volume as it came; the volumes drift in their last
+  digits at every step, the mean moved by a float's last digit (1.2·10⁻⁷) every dozen frames, and the index is of the
+  body's shape tag: every pixel of the vessel began again each time, and the liquid stayed grainy. Each liquid's
+  share is now taken to a thousandth (`index_share`): the mean moves when a share crosses a thousandth, a step of
+  10⁻⁴ in the index that no eye sees.
+- **A trace of a metal made its liquid a "metal".** The water over mercury holds five parts in 10⁹ of it: weighed
+  in the stratum's mean, its k was not nought and every ray was turned back at the water by a dielectric's
+  reflectance, the rest "absorbed". A liquid under a thousandth of its stratum is dissolved in it and not weighed.
+- **The first window after the shader changes outlasts `make pass-cost`'s limit**: Metal compiled the pass in about
+  140 s of the window's 150, and the run ended with no picture; run again, it has the compiled pass and takes 30 s.
+- A test read the shapes' head by its size as a number (40 a body): it reads `SHAPE_BLOCK` now.
 
 ## Open
 

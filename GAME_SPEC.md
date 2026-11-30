@@ -2709,7 +2709,10 @@ bent as one liquid between the two, and mercury under water, left out of the mea
 - **Strata.** A vessel's layers (§6) that mix with the one under them are one liquid to a ray; where two layers meet
   at a boundary of liquids that do not mix (§6, Layers of liquids that do not mix: the layer's `apart`), a new
   **stratum** begins. A stratum is a medium of its own: its index is its own liquids' mean by volume (as a
-  vessel's one liquid's was), complex where it is a metal. What a liquid holds of another dissolved (under a
+  vessel's one liquid's was), complex where it is a metal; each liquid's share of a mean, a stratum's or a
+  vessel's one liquid's, is taken to a thousandth (with the shares as they came the mean moved by a float's last
+  digit every dozen frames as the volumes drifted, and every pixel of the vessel began again each time: a beaker of
+  oil over water was never read to the end). What a liquid holds of another dissolved (under a
   thousandth of the stratum's volume: dodecane's two parts in a million of mercury) is atoms apart and is not
   weighed. A stratum that is half a liquid metal or more is the metal (its other liquids not weighed); one that
   holds less of it (two liquids in one layer, before they part) is its clear liquids, the metal taking light by its

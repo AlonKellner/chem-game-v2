@@ -160,6 +160,14 @@ void add_metal(const SubstanceView &s, double share, float *row) {
 	}
 }
 
+// (Stage 127) A liquid's weight in the mean index of the liquid it is part of: its share of the volume, to a
+// thousandth. Volumes drift in their last digits at every step (a liquid warming, one evaporating): with the shares as
+// they come the mean moved by a float's last digit every dozen frames, and each time every pixel of the vessel began
+// again (the index is of the body's shape tag): a beaker of oil over water was never read to the end.
+double index_share(double ml, double all) {
+	return all > 0.0 ? std::round(1000.0 * ml / all) / 1000.0 : 0.0;
+}
+
 // a surface's or a solid's long-wave reflectance: what it does not emit (a non-metal's 0.9 where none is tabled)
 double lwir_reflectance(std::string_view name) {
 	return 1.0 - chem::optics::lwir_emissivity(name).value_or(0.9);
@@ -892,18 +900,27 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// for mercury; the solutes' share is not modelled (GAME_SPEC §20); a glassware vessel's liquid core is
 			// water's even while empty (Stage 24): what lies in it says where its liquid is (Stage 30)
 			Spectrum n_sum{}, k_sum{};
-			double weight = 0.0;
-			for (const SubstanceView &s : v.contents) {
+			double weight = 0.0, weighed_ml = 0.0;
+			const auto weighed = [&](const SubstanceView &s) {
 				const chem::SpeciesId id = s.wall || s.phase != 'l' || !(s.ml > 0.0) ? chem::SpeciesId{ -1 } : chem::builtin_species().find(s.species);
-				if (id.index < 0 || chem::optics::refractive_index(id)[0] == 1.0 || (under && is_metal(id))) {
-					continue; // (none known: a liquid of no index is not weighed; Stage 99: nor a metal under another liquid)
+				// (none known: a liquid of no index is not weighed; Stage 99: nor a metal under another liquid)
+				return id.index < 0 || chem::optics::refractive_index(id)[0] == 1.0 || (under && is_metal(id)) ? chem::SpeciesId{ -1 } : id;
+			};
+			for (const SubstanceView &s : v.contents) {
+				weighed_ml += weighed(s).index >= 0 ? s.ml : 0.0;
+			}
+			for (const SubstanceView &s : v.contents) {
+				const chem::SpeciesId id = weighed(s);
+				if (id.index < 0) {
+					continue;
 				}
+				const double share = index_share(s.ml, weighed_ml); // (Stage 127: to a thousandth)
 				const Spectrum &n = chem::optics::refractive_index(id), &k = chem::optics::extinction_index(id);
 				for (size_t i = 0; i < n.size(); ++i) {
-					n_sum[i] += s.ml * n[i];
-					k_sum[i] += s.ml * k[i];
+					n_sum[i] += share * n[i];
+					k_sum[i] += share * k[i];
 				}
-				weight += s.ml;
+				weight += share;
 			}
 			const Spectrum &water_n = chem::optics::refractive_index(chem::builtin_species().find("water"));
 			float *liquid_k = &rows[static_cast<size_t>((set * ROWS_PER_SET + LIQUID_K_ROW) * ROW)];
@@ -1153,11 +1170,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 										continue; // (dissolved in it; or of no index known)
 									}
 									const bool is = is_metal(id);
+									const double share = index_share(ml, stratum.all); // (to a thousandth: a pixel's history is kept while it stands)
 									for (size_t i = 0; i < n.size(); ++i) {
-										(is ? metal_n : clear_n)[i] += ml * n[i];
-										metal_k[i] += is ? ml * k[i] : 0.0;
+										(is ? metal_n : clear_n)[i] += share * n[i];
+										metal_k[i] += is ? share * k[i] : 0.0;
 									}
-									(is ? metal : clear) += ml;
+									(is ? metal : clear) += share;
 								}
 								const bool is = metal > 0.0 && metal >= clear;
 								float *stratum_n = &rows[static_cast<size_t>((stratum.set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];

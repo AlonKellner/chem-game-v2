@@ -15,6 +15,9 @@
   quantity `liquids` counts by it.
 - §20: what is still simplified in the picture of liquids that do not mix (layers that mix are one medium whatever
   their gradient; one chord's colour; a flat boundary; four strata a vessel).
+- Found and mended: a vessel of two liquids (oil over water, since Stage 99) was never read to the end, its liquid
+  grainy: its mean index moved by a float's last digit every dozen frames as the volumes drifted, and every pixel
+  began again each time. Each liquid's share of a mean index is now taken to a thousandth.
 ## 0.117.2 (2026-11-30, Stage 99; signed off by the user: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon")
 
 - §10 (Stage 99, `docs/TDD_99_LIQUIDS.md`; the plan's "liquids of their own, and liquids that do not mix"): **mercury
