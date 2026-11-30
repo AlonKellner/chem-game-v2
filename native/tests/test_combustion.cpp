@@ -89,7 +89,7 @@ TEST_CASE("combustion: a hot mixture burns out in a step, keeping every element 
 	const StepTrace trace = sim.step();
 	CHECK(check_all(builtin_species(), trace, sim.equilibria()).empty());
 	CHECK(mol_of(sim.world(), m.cell, builtin::ethanol_vapour) < 1e-5 * fuel); // (its order 0.15: it runs out in a finite time)
-	CHECK(mol_of(sim.world(), m.cell, builtin::carbon_dioxide) == doctest::Approx(2.0 * fuel).epsilon(1e-6));
+	CHECK(mol_of(sim.world(), m.cell, builtin::carbon_dioxide) == doctest::Approx(2.0 * (fuel - mol_of(sim.world(), m.cell, builtin::ethanol_vapour))).epsilon(1e-6)); // (two of it for each burned: Stage 128)
 	// its products at the temperature where their enthalpy is the mixture's (constant heat capacities: GAME_SPEC §4.1)
 	const double cp = 2.0 * fuel * builtin_species().species(builtin::carbon_dioxide).cp + 3.0 * fuel * builtin_species().species(builtin::steam).cp +
 			0.79 * air * builtin_species().species(builtin::nitrogen).cp;

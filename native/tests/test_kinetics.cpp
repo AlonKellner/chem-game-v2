@@ -5,6 +5,7 @@
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
+#include "support/approx.hpp"
 
 #include <doctest/doctest.h>
 
@@ -321,7 +322,7 @@ TEST_CASE("kinetics: twice the world behaves the same (Stage 3)") {
 	CHECK(n1.back() < 0.019);
 	for (size_t i = 0; i < t1.size(); ++i) {
 		CHECK(t2[i] == doctest::Approx(t1[i]).epsilon(1e-10));
-		CHECK(n2[i] == doctest::Approx(2.0 * n1[i]).epsilon(1e-9));
+		CHECK(n2[i] == testing_support::within(2.0 * n1[i], 1e-9, 2.0 * MOL_PER_QUANTUM)); // (each run in whole quanta: Stage 128)
 	}
 }
 

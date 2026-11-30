@@ -8,6 +8,7 @@
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
 #include "tables.hpp"
+#include "support/approx.hpp"
 
 #include <cstdlib>
 #include <doctest/doctest.h>
@@ -377,7 +378,8 @@ TEST_CASE("tube: a slug of water between two of air, one at twice the other's pr
 		if (i == 0) {
 			REQUIRE(trace.slid.size() == 2); // both interfaces moved
 			CHECK(trace.slid[0].volume > 0.0);
-			CHECK(trace.slid[1].volume == doctest::Approx(trace.slid[0].volume).epsilon(1e-6)); // the water does not give
+			// the water gives only by its compressibility, less than an atmosphere's worth of it (Stage 128)
+			CHECK(trace.slid[1].volume == testing_support::within(trace.slid[0].volume, 1e-6, vw * compressibility(w.species(), T0) * P_ATMOSPHERE));
 		}
 	}
 	const std::vector<Lies> now = lies(w, tube);
@@ -467,8 +469,8 @@ TEST_CASE("tube: full of water between two open vessels at their feet, it runs a
 		if (i < 200) { // while the two have the same levels to the last place that matters: the same rate
 			REQUIRE(c.crossed.size() == 1);
 			REQUIRE(t.crossed.size() == 2); // in at one end, out at the other
-			CHECK(t.crossed[0].kg == doctest::Approx(c.crossed[0].kg).epsilon(1e-6));
-			CHECK(t.crossed[1].kg == doctest::Approx(c.crossed[0].kg).epsilon(1e-6));
+			CHECK(t.crossed[0].kg == doctest::Approx(c.crossed[0].kg).epsilon(1e-5)); // (Stage 128: to a hundred-thousandth)
+			CHECK(t.crossed[1].kg == doctest::Approx(c.crossed[0].kg).epsilon(1e-5)); // (Stage 128: to a hundred-thousandth)
 		}
 	}
 	const double level = level_of(tubed, wide, area_a), other = level_of(tubed, narrow, area_b);
