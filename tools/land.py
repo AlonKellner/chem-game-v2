@@ -141,13 +141,15 @@ def check(args):
 
 
 PRE_ROUNDS = int(os.environ.get("LAND_PRE_ROUNDS", "3"))
+# (Stage 120) what a pre-land merges: main (LAND_MAIN another ref only to measure a land on a main that moved)
+MAIN = os.environ.get("LAND_MAIN", "main")
 
 
 def pre(args, rounds=None):
     """Main merged into a scratch copy of the branch, and the fast tier on it; again if main moved meanwhile."""
     rounds = PRE_ROUNDS if rounds is None else rounds
     rc = pre_once(args)
-    while rc == 0 and rounds > 1 and load_state(branch()).get("main_tip") != out("rev-parse", "main"):
+    while rc == 0 and rounds > 1 and load_state(branch()).get("main_tip") != out("rev-parse", MAIN):
         rounds -= 1
         print("land pre: main moved while it ran: again on main's new tip")
         rc = pre_once(argparse.Namespace(**{**vars(args), "force": False}))
@@ -170,7 +172,7 @@ def pre_once(args):
     if not try_lock(lock):
         print(f"land pre: waiting for the pre-land running for {b} (pid {load_state(b).get('pid')})", flush=True)
     fcntl.flock(lock, fcntl.LOCK_EX)
-    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", "main")
+    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", MAIN)
     s = load_state(b)
     if s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok" and not args.force:
         print(f"land pre: done already for {tip[:9]} on main's {main_tip[:9]}: {s.get('merge_commit', '')[:9]}")
@@ -188,12 +190,12 @@ def pre_once(args):
         git("checkout", "--detach", "-q", tip, cwd=scratch)
     subprocess.run(["tools/setup_git.sh"], cwd=scratch, check=True)
     merge_commit = tip
-    if out("rev-list", "--count", "HEAD..main") != "0":
+    if out("rev-list", "--count", f"HEAD..{MAIN}") != "0":
         n = stage_of(b)
         landed = [m for m in re.findall(r"Merge Stage (\d+)", out("log", "--format=%s", "--merges", "--first-parent",
-                                                                   f"{out('merge-base', 'HEAD', 'main')}..main"))]
+                                                                   f"{out('merge-base', 'HEAD', MAIN)}..{MAIN}"))]
         msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
-        r = git(*attrs(scratch), "merge", "--no-ff", "--no-edit", "-m", msg, "main", cwd=scratch, check=False)
+        r = git(*attrs(scratch), "merge", "--no-ff", "--no-edit", "-m", msg, MAIN, cwd=scratch, check=False)
         if r.returncode != 0:
             files = out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
             git("merge", "--abort", cwd=scratch, check=False)
@@ -278,7 +280,7 @@ def rerecord(scratch, branch_tip, approved=False):
         merged = results_of(r.stdout) or []
         open(os.path.join(scratch, "bench", "sessions", f"{name}.results.txt"), "w").write("\n".join(merged) + "\n")
         sides = []
-        for rev in ("main", branch_tip):
+        for rev in (MAIN, branch_tip):
             text = git("show", f"{rev}:bench/sessions/{name}.results.txt", cwd=scratch, check=False)
             sides.append(text.stdout.splitlines() if text.returncode == 0 else None)
         if None in sides or any(len(side) != len(merged) for side in sides):
