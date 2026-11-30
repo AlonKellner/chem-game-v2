@@ -427,4 +427,67 @@ Pictured pictured(std::span<const Point> points, double bend_cm, const End &a, c
 	return out;
 }
 
+std::vector<Point> hanging(const Point &from, const Point &to, double length_cm, double bend_cm, double floor_cm) {
+	const auto length_of = [&](const std::vector<Point> &points) {
+		const chem::Path path = plane_path(points, bend_cm);
+		return path.good() ? path.length() * 100.0 : -1.0;
+	};
+	// the root of a rising or falling length between two values of one number of the shape
+	const auto solve = [&](double from_value, double to_value, const auto &shape) {
+		// (between two values next to each other where the shape can be made and the length is on either side)
+		double lo = 0.0, hi = 0.0, at_lo = -1.0;
+		bool found = false;
+		const int samples = 96;
+		double before = from_value, at_before = length_of(shape(from_value));
+		for (int k = 1; k <= samples && !found; ++k) {
+			const double value = from_value + (to_value - from_value) * static_cast<double>(k) / samples, at_value = length_of(shape(value));
+			if (at_before >= 0.0 && at_value >= 0.0 && (at_before - length_cm) * (at_value - length_cm) <= 0.0) {
+				lo = before;
+				hi = value;
+				at_lo = at_before;
+				found = true;
+			}
+			before = value;
+			at_before = at_value;
+		}
+		if (!found) {
+			return std::vector<Point>();
+		}
+		for (int n = 0; n < 200 && hi - lo > 1e-13 * (1.0 + std::fabs(hi)); ++n) {
+			const double mid = 0.5 * (lo + hi), at_mid = length_of(shape(mid));
+			if (at_mid < 0.0) {
+				return std::vector<Point>();
+			}
+			((at_mid - length_cm) * (at_lo - length_cm) > 0.0 ? lo : hi) = mid;
+		}
+		return shape(0.5 * (lo + hi));
+	};
+	const double low = std::min(from.z, to.z), across = std::fabs(to.x - from.x);
+	const double left = std::min(from.x, to.x), right = std::max(from.x, to.x);
+	const Point &first = from.x <= to.x ? from : to, &second = from.x <= to.x ? to : from;
+	// down and out to each side, across at a height, up and in
+	const auto loop = [&](double out, double z) {
+		std::vector<Point> points{ first, Point{ left - out, z }, Point{ right + out, z }, second };
+		if (!(from.x <= to.x)) {
+			std::reverse(points.begin(), points.end());
+		}
+		return points;
+	};
+	std::vector<Point> hung;
+	if (across < 3.0 * bend_cm) {
+		// one over the other, or nearly: a loop three bends wide under the lower of the two, as deep as its length
+		const double out = 1.5 * bend_cm - 0.5 * across;
+		hung = solve(low - length_cm, low - bend_cm, [&](double z) { return loop(out, z); });
+	} else {
+		// a V: its lowest point midway, as deep as its length
+		const double middle = 0.5 * (from.x + to.x);
+		hung = solve(low - length_cm, low - bend_cm, [&](double z) { return std::vector<Point>{ from, Point{ middle, z }, to }; });
+	}
+	if (hung.empty() || hung[1].z >= floor_cm) {
+		return hung; // (or it does not reach)
+	}
+	// along the floor: its slack spread to both sides
+	return solve(across < 3.0 * bend_cm ? 1.5 * bend_cm - 0.5 * across : 0.0, length_cm, [&](double out) { return loop(out, floor_cm); });
+}
+
 } // namespace lab::tubing

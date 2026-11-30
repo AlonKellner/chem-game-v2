@@ -778,3 +778,45 @@ TEST_CASE("tubing lab: a tubing of a bore of its own: 12 mm of bore in its glass
 	CHECK(l->view().conserved);
 	CHECK_FALSE(l->failed());
 }
+
+TEST_CASE("tubing: flexible tubing hangs between two places by its length: a V under the lower of the two, deeper the nearer they stand; over the floor it lies along it, its slack to both sides; one over the other, a loop to the side; farther apart than it reaches, none (Stage 98)") {
+	const double length = 30.0, floor = 0.6;
+	const auto path_of = [](const std::vector<Point> &points) { return tubing::plane_path(points, BEND); };
+	// two nozzles on a level, 10 cm apart, 30 cm over the floor: a V 15.7 cm deep (its turn at the foot rounded)
+	const std::vector<Point> vee = tubing::hanging({ 20, 30 }, { 30, 30 }, length, BEND, floor);
+	REQUIRE(vee.size() == 3);
+	CHECK(path_of(vee).length() * 100.0 == doctest::Approx(length).epsilon(1e-9));
+	CHECK(vee[1].x == doctest::Approx(25.0));
+	CHECK(vee[1].z == doctest::Approx(30.0 - 15.73).epsilon(0.01));
+	// nearer: deeper; at different heights: under the lower one
+	const std::vector<Point> near = tubing::hanging({ 20, 30 }, { 24, 30 }, length, BEND, floor), uneven = tubing::hanging({ 20, 30 }, { 30, 22 }, length, BEND, floor);
+	REQUIRE(near.size() == 3);
+	REQUIRE(uneven.size() == 3);
+	CHECK(near[1].z < vee[1].z);
+	CHECK(uneven[1].z < 22.0 - BEND);
+	CHECK(path_of(uneven).length() * 100.0 == doctest::Approx(length).epsilon(1e-9));
+	// close over the floor: it lies along it, wider than the two stand apart, the same 30 cm
+	const std::vector<Point> lying = tubing::hanging({ 20, 6.8 }, { 30, 6.8 }, length, BEND, floor);
+	REQUIRE(lying.size() == 4);
+	CHECK(path_of(lying).length() * 100.0 == doctest::Approx(length).epsilon(1e-9));
+	CHECK(lying[1].z == doctest::Approx(floor));
+	CHECK(lying[2].z == doctest::Approx(floor));
+	CHECK(lying[1].x < 20.0);
+	CHECK(lying[2].x > 30.0);
+	CHECK(lying[0] == Point{ 20, 6.8 }); // from the one to the other, as asked
+	CHECK(tubing::hanging({ 30, 6.8 }, { 20, 6.8 }, length, BEND, floor).front() == Point{ 30, 6.8 });
+	// one over the other: a loop to the side
+	const std::vector<Point> over = tubing::hanging({ 20, 30 }, { 20, 20 }, length, BEND, floor);
+	REQUIRE(over.size() == 4);
+	CHECK(path_of(over).length() * 100.0 == doctest::Approx(length).epsilon(1e-9));
+	CHECK(over[1].x < 20.0); // a loop three bends wide under the lower one
+	CHECK(over[2].x > 20.0);
+	CHECK(over[1].z < 20.0);
+	CHECK_FALSE(tubing::crosses_itself(path_of(over), 0.2));
+	// it does not reach 31 cm; 29.5 cm it does, all but taut
+	CHECK(tubing::hanging({ 20, 30 }, { 51, 30 }, length, BEND, floor).empty());
+	const std::vector<Point> taut = tubing::hanging({ 20, 30 }, { 49.5, 30 }, length, BEND, floor);
+	REQUIRE(taut.size() == 3);
+	CHECK(taut[1].z > 30.0 - 3.5);
+	CHECK(path_of(taut).length() * 100.0 == doctest::Approx(length).epsilon(1e-9));
+}
