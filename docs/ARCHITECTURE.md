@@ -240,7 +240,8 @@ paragraph: a line break inside one reads as a space.
   `ui_paint.cpp`: painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide;
   `ui_press.cpp`: drop, press;
   `ui_readout.cpp`: the view's mapping, probes' readings, the readout, the editor's and the panel's paint;
-  `ui_reports.cpp`: predictions, reports, records, the debug panel, a step, lessons.
+  `ui_reports.cpp`: predictions, reports, records, the debug panel, a step, lessons;
+  `ui_tubing.cpp`: the tubing gesture (Stage 97): laying a tube, its menu, its paint.
 
 ## `native/capi/`
 

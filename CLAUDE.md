@@ -53,12 +53,12 @@ make check                      # the engine-free build, then every ctest entry
 make check AREA=core            # core | lab | all
 make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
 make quick                      # between commits: only what a change can affect (result cache)
-make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all), the extension, the Godot suite, goldens unchanged
+make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate
 make gates                      # optional (the stage's close is the commit gate and the pre-land; main's verification runs everything after a land): every entry (the long tier too), plus ASan+UBSan on the short entries; the step's cost in instructions against main's (Stage 75); the truth's comparisons every third sample; its cache takes only what passed at a merge gate (GATE_CACHE=0: everything)
 make gates-full                 # before a release: every sample, every entry under the sanitizers
 make pre-land                   # (in the background, while the user tests) main merged into a scratch copy, its fast tier
-make land                       # at the user's sign-off: main, in seconds (the fast tier within 30 s, GATE_LAND_BUDGET_S, the rest main's verification's; each land makes the other branches' pre-lands again on the new main)
+make land                       # at the user's sign-off: main, in seconds (the fast tier within 30 s, GATE_TEST_BUDGET_S, the rest main's verification's; each land makes the other branches' pre-lands again on the new main)
 make land-check                 # what merging main would leave (every gate prints it as a line)
 make native                     # the Godot extension, data copy, import
 ./run_tests_parallel.sh         # the Godot host's GUT suite
