@@ -1452,6 +1452,37 @@ Refusal World::resize_slug(CellId cell, double volume) {
 	return Refusal::None;
 }
 
+// (Stage 98, GAME_SPEC §13, Flexible tubing)
+Refusal World::bend_tube(int tube, const Path &path) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size() || tubes_[static_cast<size_t>(tube)].off || !path.good()) {
+		return Refusal::BadValue;
+	}
+	Tube &t = tubes_[static_cast<size_t>(tube)];
+	if (!(std::abs(path.length() - t.path.length()) <= 1e-9 * t.path.length())) {
+		return Refusal::BadValue; // (it does not stretch: its slugs fill it as they did)
+	}
+	for (const PathPiece &p : path.pieces()) {
+		if (p.angle > 0.0 && !(p.radius >= t.bore)) {
+			return Refusal::BadValue; // (a tube's turns have a radius its bore fits in)
+		}
+	}
+	// (its spans are volumes: the same bore over the same length to a billionth; they fill it exactly as they did)
+	const double scale = path.length() / t.path.length();
+	t.path = path;
+	for (const CellId cell : t.cells) {
+		const auto c = static_cast<size_t>(cell.index);
+		if (scale != 1.0 && meta_[c].volume > 0.0) {
+			meta_[c].volume *= scale;
+			touch(c);
+		}
+	}
+	++topology_version_;
+	return Refusal::None;
+}
+
 // (Stage 97, GAME_SPEC §13, Glass tubing)
 Refusal World::part_tube(int tube, bool end_b) {
 	if (stepping()) {

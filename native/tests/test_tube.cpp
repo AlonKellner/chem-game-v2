@@ -1172,3 +1172,57 @@ TEST_CASE("tube: in a bore of 12 mm, air under a column of water in an upright t
 		CHECK(to == doctest::Approx(air_long).epsilon(0.01));
 	}
 }
+
+TEST_CASE("tube: a tube's path changed for another of its length (flexible tubing hung again): what lies in it lies where it did along it, and from then on by the new path's heights; refused for a path of another length, one not good, a turn tighter than its bore, a tube taken off (Stage 98)") {
+	World::Builder b(builtin_species());
+	b.add_reservoir("room", T0);
+	add_air(b);
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double bore = 12 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, length = 0.3;
+	// lying level, closed at both ends: 5 cm of water from its end a, then 25 cm of air
+	const int tube = add_filled(w, straight_path({ 0, 0, 0.05 }, { length, 0, 0.05 }), bore, 8,
+			{ { filling_of(w.species(), section * 0.05, T0, builtin::water), section * 0.05 }, { filling(w.species(), section * 0.25, T0, P_ATMOSPHERE), section * 0.25 } });
+	run(sim, 60);
+	const std::vector<Lies> level = lies(w, tube);
+	REQUIRE(level.size() == 2);
+	CHECK(level[0].liquid);
+	CHECK(level[0].to == doctest::Approx(0.05).epsilon(1e-6)); // level, nothing moves it
+	// hung by its end a: down 0.1 m and a little, round a turn of 3 cm, and level: the same 30 cm
+	const double r = 0.03, down = length - 0.2 + r * (2.0 - 0.5 * 3.14159265358979323846);
+	const Point3 hung[3] = { { 0, 0, 0.05 + down }, { 0, 0, 0.05 }, { 0.2, 0, 0.05 } };
+	const Path hanging = bent_path(hung, r);
+	REQUIRE(hanging.good());
+	REQUIRE(hanging.length() == doctest::Approx(length).epsilon(1e-12));
+	// refused
+	const Point3 longer[3] = { { 0, 0, 0.05 + down + 0.01 }, { 0, 0, 0.05 }, { 0.2, 0, 0.05 } };
+	CHECK(w.bend_tube(tube, bent_path(longer, r)) == Refusal::BadValue);
+	CHECK(w.bend_tube(tube, Path()) == Refusal::BadValue);
+	const Point3 tight[3] = { { 0, 0, 0.05 + length - 0.2 + 0.005 * (2.0 - 0.5 * 3.14159265358979323846) }, { 0, 0, 0.05 }, { 0.2, 0, 0.05 } };
+	CHECK(w.bend_tube(tube, bent_path(tight, 0.005)) == Refusal::BadValue); // a turn of 5 mm for a bore of 12
+	CHECK(w.bend_tube(7, hanging) == Refusal::BadValue);
+	CHECK(w.tubes()[0].path.height(0.0) == doctest::Approx(0.05));
+	REQUIRE(w.bend_tube(tube, hanging) == Refusal::None);
+	CHECK(w.tubes()[0].path == hanging);
+	// what lies in it lies where it did along it
+	const std::vector<Lies> first = lies(w, tube);
+	REQUIRE(first.size() == 2);
+	CHECK(first[0].to == doctest::Approx(level[0].to).epsilon(1e-12));
+	// and now its water hangs in the upright leg over its air, in a bore of 12 mm: it falls through the air, to lie at
+	// the air's lower end, the far end of the level run
+	run(sim, 240);
+	const std::vector<Lies> after = lies(w, tube);
+	REQUIRE(after.size() >= 2);
+	CHECK(after.front().gas); // the air at the hung end, the highest
+	CHECK_FALSE(after.back().gas); // water toward the far end of the level run
+	double air_to = 0.0;
+	for (const Lies &l : after) {
+		air_to = l.gas ? l.to : air_to;
+	}
+	MESSAGE("hung by its end: the air now from its hung end to " << air_to * 100 << " cm along it");
+	CHECK(air_to == doctest::Approx(0.25).epsilon(0.02)); // the air's 25 cm from the hung end, the water's 5 beyond
+	CHECK(sim.closure_misses() == 0);
+	// a tube taken off is bent no more
+	REQUIRE(w.retire_tube(tube) == Refusal::None);
+	CHECK(w.bend_tube(tube, hanging) == Refusal::BadValue);
+}

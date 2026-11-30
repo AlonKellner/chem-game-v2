@@ -622,6 +622,10 @@ public:
 	// tube made again of its own cells and edges (a Builder has none, and no rigid cell of no volume): the row's
 	// cells in order, the runs between them, each cell's span (their sum the tube's volume, unless it is off), each
 	// end's edge (its `a` the row's end cell) or none; its index, -1 refused.
+	// (Stage 98) `bend_tube`: a tube's path changed for another of the same length (to a billionth of it), between
+	// steps: flexible tubing hung again as what it joins is moved. What lies in it lies where it did along it; its
+	// turns must still fit its bore.
+	Refusal bend_tube(int tube, const Path &path);
 	Refusal part_tube(int tube, bool end_b);
 	Refusal retire_tube(int tube, std::vector<CellState> *left = nullptr);
 	int adopt_tube(const Path &path, double bore, std::span<const CellId> cells, std::span<const EdgeId> runs, std::span<const double> spans, EdgeId end_a, EdgeId end_b, bool off, Refusal *why = nullptr);
