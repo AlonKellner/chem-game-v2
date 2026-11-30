@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Stage 126 (2026-11-30; GAME_SPEC stays 0.117.1: no behaviour of the game changes)
+## Stage 126 (2026-11-30; GAME_SPEC stays 0.117.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_126_VERIFY_UPKEEP.md`: **main's verification keeps its own code and its maps current**: its daemon runs
   itself again when a land changed its code (it had gone on without Stage 123's cover); after a verification every

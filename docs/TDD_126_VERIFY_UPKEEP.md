@@ -44,3 +44,4 @@ verification with a cover map, timed, and short tests for what only the long pla
 | 2 | the daemon on its current code; the stale daemon restarted on main | done |
 | 3 | the cover measured on 7449df1 | done |
 | 4 | old maps made again after a verification | done |
+| 5 | signed off by the user, 2026-11-30: "Approved, land and proceed" | done |
