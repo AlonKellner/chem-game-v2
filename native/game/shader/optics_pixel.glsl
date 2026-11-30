@@ -1447,14 +1447,16 @@ float swept_wall(int profile, float a0, float a, float b0, float b) {
 // (Stage 46) What it neither passes nor turns away it emits, `theta` times (Kirchhoff, GAME_SPEC §12.4); and of what
 // its surfaces do not pass, `absorbed` was taken in by its glass, which emits as much, the rest turned away.
 // (Stage 53) Its contents emit by heat.x, its wall (what its skin and its surfaces take in) by heat.y.
-vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_depth, float depth, float pass, float absorbed, float room, vec2 heat) {
+// (Stage 109) `mirror`: of what its surfaces turned away, the first clear surface's share (x) and what it shows, the room
+// read along the mirror, times that share (y): the rest shows the room in front
+vec2 body_does(Layer l, float colour, float scatter, float glow, float skin_depth, float depth, float pass, float absorbed, float room, vec2 mirror, vec2 heat) {
 	float skin = exp(-skin_depth * l.wall);
 	float through = exp(-depth);
 	float a = through * (1.0 - l.haze) * (1.0 - l.solid) * skin;
 	float b = (scatter * exp(-depth * 0.5) * l.haze * (1.0 - l.solid) + colour * through * l.solid + glow * (exp(-depth * 0.5) * l.solid + l.glowing)) * skin;
 	float r = (scatter * exp(-depth * 0.5) * l.haze * (1.0 - l.solid) + colour * through * l.solid) * skin;
 	b = b + heat.x * (skin - a - r) + heat.y * (1.0 - skin);
-	return vec2(pass * a, pass * b + (1.0 - pass - absorbed) * room + absorbed * heat.y);
+	return vec2(pass * a, pass * b + max(1.0 - pass - absorbed - mirror.x, 0.0) * room + mirror.y + absorbed * heat.y);
 }
 
 
@@ -3390,10 +3392,10 @@ struct BodyMet {
 	vec3 at;
 	vec3 toward;
 	// (Stage 109) the beam's mirror: the first clear surface's share of what its surfaces turned away, the room's light
-	// read where it was turned back to, and (in a group) whose surface it was
+	// read where it was turned back to, and (in a group) which of the bodies met, in their order, it was
 	float m_share;
 	float m_light;
-	int m_member;
+	int m_slot;
 #ifdef OPTICS_GROUPS
 	// (Stage 83) its group's bodies the ray met, in the order it first met them (their indices; -1 after the last), how
 	// many, each one's own share (as the group's Traced), its chord in its liquid (cm; nought where it holds none), and
@@ -3436,6 +3438,11 @@ float met_absorbed(BodyMet e, int k) {
 uint met_route(BodyMet e, int k) {
 	return k == 0 ? e.g_r0 : (k == 1 ? e.g_r1 : (k == 2 ? e.g_r2 : e.g_r3));
 }
+// (Stage 109) the beam's mirror of the k-th body met: its share and its light times its share (none but the one whose
+// surface it was)
+vec2 met_mirror(BodyMet e, int k) {
+	return k == e.m_slot ? vec2(e.m_share, e.m_share * e.m_light) : vec2(0.0, 0.0);
+}
 #else
 int met_count(BodyMet e) {
 	return e.met ? 1 : 0;
@@ -3458,6 +3465,9 @@ float met_absorbed(BodyMet e, int k) {
 uint met_route(BodyMet e, int k) {
 	return e.route;
 }
+vec2 met_mirror(BodyMet e, int k) {
+	return vec2(e.m_share, e.m_share * e.m_light);
+}
 #endif
 
 // (`alone`: the body's own surfaces, none standing in it)
@@ -3476,7 +3486,7 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.toward = lu;
 	e.m_share = 0.0;
 	e.m_light = 0.0;
-	e.m_member = 0;
+	e.m_slot = 0;
 	e.span = vec2(1.0e30, -1.0e30);
 #ifdef OPTICS_GROUPS
 	e.g_body = vec4(-1.0);
@@ -3602,7 +3612,14 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 		vec3 mu = vec3(m_u.x * c - m_u.y * sn, m_u.x * sn + m_u.y * c, l.m_toward.z);
 		e.m_share = l.m_share;
 		e.m_light = mirror_room(mp, mu);
-		e.m_member = l.m_member;
+#ifdef OPTICS_GROUPS
+		e.m_slot = -1;
+		for (int k = 0; k < 4; k++) {
+			if (k < l.g_met && int(l.g_order[k]) == l.m_member) {
+				e.m_slot = k;
+			}
+		}
+#endif
 	}
 	return e;
 }
@@ -3648,6 +3665,8 @@ struct RayMet {
 	vec4 w01;
 	vec4 w23;
 	vec4 absorb; // what each one's glass took in (Stage 46)
+	vec4 mshare; // (Stage 109) each one's mirror: its share, and its light times its share
+	vec4 mlit;
 	vec2 span; // the rows of the screen between which it met bodies that something lies in (Stage 33)
 	// each one's own route through its surfaces (the first two that bent it): for holding a ray to the truth's
 	uint t0;
@@ -3655,8 +3674,10 @@ struct RayMet {
 	int ways; // in how many ways it could go on from a grating it met (1: it met none)
 };
 
-RayMet met_put(RayMet r, int k, vec4 slot, vec2 where, float absorbed) {
+RayMet met_put(RayMet r, int k, vec4 slot, vec2 where, float absorbed, vec2 mirror) {
 	r.absorb = vec4(k == 0 ? absorbed : r.absorb.x, k == 1 ? absorbed : r.absorb.y, k == 2 ? absorbed : r.absorb.z, k == 3 ? absorbed : r.absorb.w);
+	r.mshare = vec4(k == 0 ? mirror.x : r.mshare.x, k == 1 ? mirror.x : r.mshare.y, k == 2 ? mirror.x : r.mshare.z, k == 3 ? mirror.x : r.mshare.w);
+	r.mlit = vec4(k == 0 ? mirror.y : r.mlit.x, k == 1 ? mirror.y : r.mlit.y, k == 2 ? mirror.y : r.mlit.z, k == 3 ? mirror.y : r.mlit.w);
 	if (k == 0) {
 		r.s0 = slot;
 		r.w01 = vec4(where.x, where.y, r.w01.z, r.w01.w);
@@ -3945,6 +3966,8 @@ RayMet ray_met(vec2 p, float nm) {
 	r.w01 = vec4(0.0);
 	r.w23 = vec4(0.0);
 	r.absorb = vec4(0.0);
+	r.mshare = vec4(0.0);
+	r.mlit = vec4(0.0);
 	r.t0 = 0u;
 	r.t1 = 0u;
 	r.ways = 1;
@@ -4061,7 +4084,7 @@ RayMet ray_met(vec2 p, float nm) {
 					h = route_mix(h, uint(b * 8 + 6));
 					h = route_mix(h, met_route(met, j));
 					if (r.count < 4) {
-						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j));
+						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), met_mirror(met, j));
 						r.count = r.count + 1;
 					}
 				}
@@ -4073,7 +4096,7 @@ RayMet ray_met(vec2 p, float nm) {
 				h = route_mix(h, uint(which * 8 + 6));
 				h = route_mix(h, 3u);
 				if (r.count < 4) {
-					r = met_put(r, r.count, vec4(float(which), 0.0, 1.0, 0.0), where_best, 0.0);
+					r = met_put(r, r.count, vec4(float(which), 0.0, 1.0, 0.0), where_best, 0.0, vec2(0.0, 0.0));
 					r.count = r.count + 1;
 				}
 				lp = ray_point(lp, lu, best + 1.0e-3); // (on through what the picture lets pass)
@@ -4116,7 +4139,7 @@ RayMet ray_met(vec2 p, float nm) {
 					h = route_mix(h, uint(trace_core(b, rowb)));
 					if (r.count < 4) {
 						// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
-						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j));
+						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), met_mirror(met, j));
 						r.count = r.count + 1;
 					}
 					if (bent_count == 0) {
@@ -4171,7 +4194,7 @@ RayMet ray_met(vec2 p, float nm) {
 			h = route_mix(h, uint(0));
 			if (r.count < 4) {
 				// (2: a grating, which passes a share as a body that bends does, and holds no liquid)
-				r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : 0.0, grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0);
+				r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : 0.0, grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0, vec2(0.0, 0.0));
 				r.count = r.count + 1;
 			}
 			if (ended) {
@@ -4313,6 +4336,10 @@ struct Beam {
 	vec4 chord1;
 	vec4 absorb0; // (Stage 46) what their glass took in
 	vec4 absorb1;
+	vec4 mshare0; // (Stage 109) their mirror: the first clear surface's share, and its light times its share
+	vec4 mshare1;
+	vec4 mlit0;
+	vec4 mlit1;
 	uint r0;
 	uint r1;
 	uint r2;
@@ -4442,10 +4469,14 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 				b.pass0[w] = slot.z;
 				b.chord0[w] = slot.w * slot.w;
 				b.absorb0[w] = m.absorb[k];
+				b.mshare0[w] = m.mshare[k];
+				b.mlit0[w] = m.mlit[k];
 			} else {
 				b.pass1[w] = slot.z;
 				b.chord1[w] = slot.w * slot.w;
 				b.absorb1[w] = m.absorb[k];
+				b.mshare1[w] = m.mshare[k];
+				b.mlit1[w] = m.mlit[k];
 			}
 			if (head) {
 				b.bent[k] = float(records);
@@ -4511,6 +4542,10 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 	b.chord1 = vec4(0.0);
 	b.absorb0 = vec4(0.0);
 	b.absorb1 = vec4(0.0);
+	b.mshare0 = vec4(0.0);
+	b.mshare1 = vec4(0.0);
+	b.mlit0 = vec4(0.0);
+	b.mlit1 = vec4(0.0);
 	b.r0 = 0u;
 	b.r1 = 0u;
 	b.r2 = 0u;
@@ -4636,6 +4671,10 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 		b.chord1 = vec4(b.chord1[only]);
 		b.absorb0 = vec4(b.absorb0[only]);
 		b.absorb1 = vec4(b.absorb1[only]);
+		b.mshare0 = vec4(b.mshare0[only]);
+		b.mshare1 = vec4(b.mshare1[only]);
+		b.mlit0 = vec4(b.mlit0[only]);
+		b.mlit1 = vec4(b.mlit1[only]);
 		b.x0 = b.cx;
 		b.y0 = b.cy;
 		b.x1 = b.cx;
@@ -4728,10 +4767,13 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 		float record = b.bent[k];
 		float pass = 1.0;
 		float absorbed = 0.0;
+		vec2 mirror = vec2(0.0, 0.0);
 		float depth_cm = l.depth_cm + l.glowing;
 		if (record > -0.5) {
 			pass = clamp(record < 0.5 ? dot(b.pass0, wp) : dot(b.pass1, wp), 0.0, 1.0);
 			absorbed = clamp(record < 0.5 ? dot(b.absorb0, wp) : dot(b.absorb1, wp), 0.0, 1.0 - pass);
+			// (Stage 109) its mirror: what its first clear surface turned back shows the room read along the mirror
+			mirror = vec2(clamp(record < 0.5 ? dot(b.mshare0, wp) : dot(b.mshare1, wp), 0.0, 1.0 - pass - absorbed), max(record < 0.5 ? dot(b.mlit0, wp) : dot(b.mlit1, wp), 0.0));
 			depth_cm = sqrt(max(record < 0.5 ? dot(b.chord0, wp) : dot(b.chord1, wp), 0.0));
 		}
 		vec4 met = k == 0 ? b.m0 : (k == 1 ? b.m1 : (k == 2 ? b.m2 : b.m3));
@@ -4739,7 +4781,7 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 			l.haze = haze_along(body, depth_cm, met.w);
 		}
 		float glow = glow_of(body, start, vec2(met.z, met.w), 1.0e-3, 1.0e-3, nm, l.solid);
-		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met.w, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, vec2(met.z, met.w)) * depth_cm, pass, absorbed, room, heat_of(body, start, vec2(met.z, met.w), nm));
+		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met.w, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, vec2(met.z, met.w)) * depth_cm, pass, absorbed, room, mirror, heat_of(body, start, vec2(met.z, met.w), nm));
 		sum = sum + a * does.y;
 		a = a * does.x;
 	}
@@ -4967,7 +5009,7 @@ vec2 ray_shade(RayMet m, float nm) {
 		}
 		int start = set_of(body) * ROWS_PER_SET * ROW;
 		float glow = glow_of(body, start, met_where(m, k), 1.0e-3, 1.0e-3, nm, l.solid);
-		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met_where(m, k).y, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, met_where(m, k)) * (bent ? slot.w : l.depth_cm + l.glowing), bent ? slot.z : 1.0, bent ? m.absorb[k] : 0.0, room, heat_of(body, start, met_where(m, k), nm));
+		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met_where(m, k).y, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, met_where(m, k)) * (bent ? slot.w : l.depth_cm + l.glowing), bent ? slot.z : 1.0, bent ? m.absorb[k] : 0.0, room, bent ? vec2(m.mshare[k], m.mlit[k]) : vec2(0.0, 0.0), heat_of(body, start, met_where(m, k), nm));
 		sum = sum + a * does.y;
 		a = a * does.x;
 	}
@@ -5474,7 +5516,7 @@ OPTICS_THREAD bool beam_deferred = false; // the pixel's beam was traced now, an
 OPTICS_THREAD bool beam_held = false; // the pixel's beam was kept, and its fixed estimate alone was read
 OPTICS_THREAD bool beam_one_way = false; // and every beam of it is of rays that go one way
 OPTICS_THREAD bool kept_read = true; // (false: a record is written and never read, for holding the two to each other)
-const int KEPT_BEAM = 25;
+const int KEPT_BEAM = 29; // (Stage 109: 25 and the beam's mirror)
 #ifndef KEPT_MOST
 #define KEPT_MOST 1
 #endif
@@ -5508,6 +5550,10 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	kept_put(at + 22, vec4(b.one ? b.span.x : -1.0e30, b.one ? b.span.y : 1.0e30, content, 0.0));
 	kept_put(at + 23, b.absorb0);
 	kept_put(at + 24, b.absorb1);
+	kept_put(at + 25, b.mshare0); // (Stage 109)
+	kept_put(at + 26, b.mshare1);
+	kept_put(at + 27, b.mlit0);
+	kept_put(at + 28, b.mlit1);
 }
 
 Beam kept_beam(int at) {
@@ -5541,6 +5587,10 @@ Beam kept_beam(int at) {
 	b.chord1 = kept_vec(at + 19);
 	b.absorb0 = kept_vec(at + 23);
 	b.absorb1 = kept_vec(at + 24);
+	b.mshare0 = kept_vec(at + 25); // (Stage 109)
+	b.mshare1 = kept_vec(at + 26);
+	b.mlit0 = kept_vec(at + 27);
+	b.mlit1 = kept_vec(at + 28);
 	b.c0 = uint(route.x) + (uint(route.y) << 16);
 	// (its other nodes' routes are kept as whether they are the first's: route.z)
 	// (its other nodes' routes are kept as which neighbours go one way: route.z, a bit a piece)
