@@ -1,13 +1,18 @@
 // Magnesium burned in a crucible (GAME_SPEC §13, the crucible; §7; Stage 111): a porcelain crucible and its lid over a
 // gas burner, magnesium ribbon in it burning to its oxide where air reaches it and to its nitride where it does not.
 #include "lab/lab.hpp"
+#include "lab/notebook.hpp"
+#include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
+
+#include "pupil.hpp"
 
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -89,4 +94,66 @@ TEST_CASE("probe: magnesium in a crucible over a burner, its lid on, lifted now 
 		std::snprintf(when, sizeof when, "%d min", minute);
 		report(*l, when);
 	}
+}
+
+namespace {
+
+void completed(pupil::Pupil &p) {
+	REQUIRE(p.tutorial().state == lab::TutorialView::Complete);
+	CHECK(p.ui->lab().view().conserved);
+	CHECK(p.drawn("Tutorial complete"));
+	for (const std::string &r : p.tutorial().results) {
+		MESSAGE(r);
+	}
+}
+
+void type_report(pupil::Pupil &p, const std::vector<double> &typed) {
+	for (size_t k = 0; k < typed.size(); ++k) {
+		if (!p.ui->tutorial()->report()[k].choices.empty()) {
+			continue;
+		}
+		p.click("report:" + std::to_string(k));
+		for (int b = 0; b < 20; ++b) {
+			p.ui->key(lab::Ui::KeyBackspace);
+		}
+		char number[32];
+		std::snprintf(number, sizeof number, "%.6g", typed[k]);
+		p.type(number);
+	}
+}
+
+} // namespace
+
+TEST_CASE("experiment magnesium_oxide: followed with its own gestures, strict, the crucible's gain gives Mg : O one to one, and the report holds (Stage 111)") {
+	pupil::Pupil p("data/benches/magnesium_oxide.json", "data/tutorials/magnesium_oxide.json");
+	pupil::follow_through(p, 3600);
+	completed(p);
+	std::vector<double> grams;
+	for (const lab::NoteEntry &e : p.ui->lab().view().notebook) {
+		if (e.quantity.what == "reads_g") {
+			grams.push_back(e.value);
+		}
+	}
+	REQUIRE(grams.size() >= 3);
+	const double mg = grams[1] - grams[0], o = grams[2] - grams[1], ratio = (mg / 24.305) / (o / 15.999);
+	MESSAGE("magnesium " << mg << " g, oxygen " << o << " g: Mg : O " << ratio);
+	CHECK(ratio == doctest::Approx(1.0).epsilon(0.05));
+	type_report(p, { mg, o, ratio });
+	p.click("report:3:0"); // MgO
+	p.click("report:check");
+	p.ui->frame(1.0 / 60.0);
+	CHECK(!p.drawn("not quite"));
+	CHECK(!p.drawn("yours is off by"));
+}
+
+TEST_CASE("experiment magnesium_oxide: played as a person plays it, strict, it completes (Stage 111)") {
+	pupil::Pupil p("data/benches/magnesium_oxide.json", "data/tutorials/magnesium_oxide.json");
+	pupil::play_as_person(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment magnesium_oxide: followed with its own gestures, free, it completes (Stage 111)") {
+	pupil::Pupil p("data/benches/magnesium_oxide.json", "data/tutorials/magnesium_oxide.json", false);
+	pupil::follow_through(p, 3600);
+	completed(p);
 }

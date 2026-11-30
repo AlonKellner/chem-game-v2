@@ -640,7 +640,35 @@ auto Lab::Impl::set_exchanges() -> void {
 		if (std::fabs(exchange - now) > 1e-3 * exchange) {
 			world().set_exchange(x.mouth, exchange);
 		}
+		// (Stage 111) and by buoyancy: its gas lighter than the room's air rises out of its mouth as the air falls in
+		// (Epstein's exchange through a thin opening of its mouth's width; through a stopper's bore, or a lid's gap, the
+		// smaller of the two)
+		double flow = walls::exchange_flow(0.02 * g->mouth(), 0.0, gas_density(x.cell), gas_density(air));
+		if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
+			const Item &s = items[static_cast<size_t>(x.holds)];
+			flow = std::min(flow, walls::exchange_flow(1e-3 * s.bore_mm, 1e-3 * s.bore_length_mm, gas_density(x.cell), gas_density(air)));
+		}
+		const double was = world().edges()[static_cast<size_t>(x.mouth.index)].convection;
+		if (std::fabs(flow - was) > 1e-3 * std::max(flow, was)) {
+			world().set_convection(x.mouth, flow);
+		}
 	}
+}
+
+auto Lab::Impl::gas_density(CellId cell) const -> double {
+	const CellState &st = world().snapshot_cell(cell);
+	double n = 0.0, kg = 0.0;
+	for (size_t s = 0; s < st.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		if (st.amount[s] == 0 || table().species(id).phase != Phase::Gas) {
+			continue;
+		}
+		const double mol = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM;
+		n += mol;
+		kg += mol * static_cast<double>(table().molar_mass_ug(id)) * 1e-9;
+	}
+	const double t = kelvin(cell);
+	return n > 0.0 && t > 0.0 ? P_ATMOSPHERE * (kg / n) / (GAS_CONSTANT * t) : 0.0;
 }
 
 auto Lab::Impl::lowest_cell(const Item &v) const -> CellId {

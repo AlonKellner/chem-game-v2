@@ -39,8 +39,8 @@ auto Ui::Impl::compose() -> void {
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const std::string who = i >= supply_base ? std::string(supply_name(v.id)) : v.id; // (Stage 61: a supply's box apart from its first copy)
-		if (v.kind == "stopper") { // rubber (Stage 28), opaque, lit by the room
-			thing(who, "body", OpticsBody::Slab, r, 4.0f, "rubber", nullptr, in_hand);
+		if (v.kind == "stopper") { // rubber (Stage 28), opaque, lit by the room; (Stage 111) a lid, white porcelain
+			thing(who, "body", OpticsBody::Slab, r, v.lid_mm > 0.0 ? 2.0f : 4.0f, v.lid_mm > 0.0 ? "ground_glass" : "rubber", nullptr, in_hand);
 		} else if (v.kind == "vessel" || v.kind == "balloon") {
 			OpticsBody body{ &v, r.x, r.y, r.w, r.h };
 			body.layer = in_hand ? 1 : 0; // (Stage 83: standing in a vessel, in it: on its layer, linked below)
@@ -292,10 +292,12 @@ auto Ui::Impl::compose() -> void {
 		if (v.kind != "burner" || v.under < 0 || i == drag || !on_bench(v.under)) {
 			continue;
 		}
-		// a vessel over a burner stands on a wire gauze over a tripod
+		// a vessel over a burner stands on a wire gauze over a tripod; (Stage 111) a crucible in a pipeclay triangle, its
+		// white clay across its sides a third of the way up, in the flame
 		const Rect pot = drawn(v.under), flame = drawn(i);
-		const float gauze = pot.y + pot.h, ground = flame.y + flame.h;
-		thing(v.id, "gauze", OpticsBody::Slab, Rect{ pot.x - 8, gauze, pot.w + 16, 3 }, 1.0f, "burner_metal", nullptr, false);
+		const bool crucible = view.items[static_cast<size_t>(v.under)].glassware == "crucible";
+		const float gauze = crucible ? pot.y + pot.h * 0.67f : pot.y + pot.h, ground = flame.y + flame.h;
+		thing(v.id, crucible ? "triangle" : "gauze", OpticsBody::Slab, Rect{ pot.x - 8, gauze, pot.w + 16, 3 }, 1.0f, crucible ? "ground_glass" : "burner_metal", nullptr, false);
 		bar(v.id, "leg left", pot.x - 4, gauze + 2, pot.x - 14, ground, 3.0f, "burner_metal", false);
 		bar(v.id, "leg right", pot.x + pot.w + 4, gauze + 2, pot.x + pot.w + 14, ground, 3.0f, "burner_metal", false);
 	}

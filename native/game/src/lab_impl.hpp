@@ -904,6 +904,8 @@ struct Lab::Impl {
 	// mouth's edge passes each gas as a tube from what the vessel holds up to its brim would (Stefan's), the area over
 	// the length inverted from the integral of dz / A(z). Set at a step boundary, again only when it has changed.
 	void set_exchanges();
+	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
+	double gas_density(CellId cell) const;
 	// (Stage 124, GAME_SPEC §13, The spirit burner) each spirit burner's flows for the step: its wick's feed while lit,
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)

@@ -449,6 +449,20 @@
 			"tutorial": "tutorials/copper_cycle.json"
 		},
 		{
+			"id": "magnesium_oxide",
+			"title": "The formula of magnesium oxide",
+			"summary": "Magnesium ribbon burned in a porcelain crucible, its lid lifted now and then, weighed before and after: the moles of magnesium and of oxygen, one to one. Where the crucible's oxygen runs out, a little nitride; the air and a few drops of water see to it.",
+			"bench": "benches/magnesium_oxide.json",
+			"tutorial": "tutorials/magnesium_oxide.json"
+		},
+		{
+			"id": "specific_heat",
+			"title": "A metal's specific heat",
+			"summary": "A foam cup's constant by warm and cold water, then an unknown metal lump heated in a boiling bath and dropped in: its specific heat, and Dulong and Petit name the metal.",
+			"bench": "benches/specific_heat.json",
+			"tutorial": "tutorials/specific_heat.json"
+		},
+		{
 			"id": "combustion",
 			"title": "The heat of burning ethanol",
 			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",

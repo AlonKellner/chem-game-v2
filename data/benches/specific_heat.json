@@ -1,0 +1,24 @@
+{
+	"format": "chem-bench/2",
+	"note": "A calorimeter's constant and a metal's specific heat (GAME_SPEC §13.7, Stage 111; docs/CURRICULUM.md, experiment 21): the foam cup of Stage 52, its constant found by mixing 50 mL of warm water into 50 mL of cold; then an unknown metal lump (aluminium, iron, copper or lead, by the seed: one piece each), weighed by difference from its dish, heated in a boiling water bath and dropped into the cup's water. c = (m_w c_w + C)(T_f - T_i) / (m (T_bath - T_f)); Dulong and Petit's 25 J/mol K names the metal.",
+	"readings": "instruments",
+	"seed": 111,
+	"grid": [28, 15],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "cup", "kind": "vessel", "glassware": "foam_cup", "volume_ml": 237, "wall": "polystyrene_foam", "wall_g": 2.6, "loss": 0.12, "at": [9, 8], "label": "foam cup, with a lid and a thermometer"},
+		{"id": "cylinder", "kind": "vessel", "glassware": "measuring_cylinder", "volume_ml": 100, "wall": "glass", "wall_g": 120, "at": [4, 6], "label": "100 mL measuring cylinder"},
+		{"id": "cold", "kind": "vessel", "glassware": "bottle", "volume_ml": 500, "wall": "glass", "wall_g": 300, "at": [14, 7], "label": "water", "contents": {"water": {"g": 400}}},
+		{"id": "warm", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "celsius": 55, "at": [19, 8], "label": "warm water", "contents": {"water": {"g": 150}}},
+		{"id": "bath", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [23, 8], "label": "a water bath", "contents": {"water": {"g": 150}}},
+		{"id": "dish", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [26, 8], "label": "an unknown metal lump",
+			"one_of": [
+				{"aluminium": {"g": 30, "particles": 1}},
+				{"iron": {"g": 60, "particles": 1}},
+				{"copper": {"g": 70, "particles": 1}},
+				{"lead": {"g": 100, "particles": 1}}
+			]},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25},
+		{"id": "scale", "kind": "balance", "model": "top_loading", "at": [0, 13]}
+	]
+}

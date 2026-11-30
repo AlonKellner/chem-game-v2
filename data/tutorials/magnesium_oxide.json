@@ -1,0 +1,598 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 111; docs/CURRICULUM.md, experiment 9) on data/benches/magnesium_oxide.json: the empirical formula of magnesium oxide.",
+	"title": "Experiment: the formula of magnesium oxide",
+	"bench": "../benches/magnesium_oxide.json",
+	"report": [
+		{
+			"label": "the magnesium",
+			"unit": "g",
+			"truth": "24.305 * (crucible.magnesium_oxide.mol + 3 * crucible.magnesium_nitride.mol + crucible.magnesium.mol + crucible.magnesium_hydroxide.mol)",
+			"tolerance": 0.002,
+			"why": "The crucible and lid with the ribbon less the crucible and lid empty."
+		},
+		{
+			"label": "the oxygen it took up",
+			"unit": "g",
+			"truth": "(crucible.magnesium_oxide.g + crucible.magnesium_nitride.g + crucible.magnesium_hydroxide.g + crucible.magnesium.g) - 24.305 * (crucible.magnesium_oxide.mol + 3 * crucible.magnesium_nitride.mol + crucible.magnesium.mol + crucible.magnesium_hydroxide.mol)",
+			"tolerance": 0.003,
+			"why": "The crucible and lid with the product less the crucible and lid with the ribbon: what the air gave it."
+		},
+		{
+			"label": "moles of magnesium per mole of oxygen",
+			"unit": "",
+			"truth": "((crucible.magnesium_oxide.mol + 3 * crucible.magnesium_nitride.mol + crucible.magnesium.mol + crucible.magnesium_hydroxide.mol)) / (((crucible.magnesium_oxide.g + crucible.magnesium_nitride.g + crucible.magnesium_hydroxide.g + crucible.magnesium.g) - 24.305 * (crucible.magnesium_oxide.mol + 3 * crucible.magnesium_nitride.mol + crucible.magnesium.mol + crucible.magnesium_hydroxide.mol)) / 15.999)",
+			"tolerance": 0.05,
+			"relative": true,
+			"why": "Each mass over its element's molar mass (24.305, 15.999 g/mol): one to one. Smoke lost when the lid is lifted makes it high; magnesium left unburned makes it high; nitride left makes it a little high (Mg3N2 holds more magnesium per gram than the oxide holds per its oxygen)."
+		},
+		{
+			"label": "the empirical formula",
+			"single": true,
+			"choices": [
+				{
+					"label": "MgO",
+					"truth": "1"
+				},
+				{
+					"label": "Mg2O",
+					"truth": "0"
+				},
+				{
+					"label": "MgO2",
+					"truth": "0"
+				},
+				{
+					"label": "Mg3O2",
+					"truth": "0"
+				}
+			],
+			"why": "One mole of each: MgO. Where the crucible's oxygen ran out under its lid, nitrogen took a little magnesium as its nitride, Mg3N2; the air burns it to oxide while the crucible stays hot, and water turns any left to the hydroxide (giving off ammonia), which heat turns to the oxide."
+		}
+	],
+	"steps": [
+		{
+			"part": "Weighing",
+			"title": "The lid on the crucible",
+			"text": "Drag the lid onto the crucible.",
+			"checks": [
+				{
+					"text": "the lid on the crucible",
+					"when": {
+						"item": "lid",
+						"on": "crucible"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"item:crucible"
+					]
+				}
+			]
+		},
+		{
+			"title": "Weighed empty",
+			"text": "Drag the crucible, lid and all, onto the balance. Right-click the balance and record what it reads.",
+			"checks": [
+				{
+					"text": "the crucible on the balance",
+					"when": {
+						"item": "scale",
+						"under": "crucible"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "The lid off",
+			"text": "Take the lid off: drag it to the bench.",
+			"checks": [
+				{
+					"text": "the lid on the bench",
+					"when": {
+						"item": "lid",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"square:16,13"
+					]
+				}
+			]
+		},
+		{
+			"title": "The ribbon in",
+			"text": "Drag the ribbon's dish onto the crucible and tip the ribbon in.",
+			"checks": [
+				{
+					"text": "the ribbon in the crucible",
+					"when": {
+						"item": "crucible",
+						"species": "magnesium",
+						"above_g": 0.2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:ribbon",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Weighed with the ribbon",
+			"text": "Put the lid back on and record what the balance reads now.",
+			"checks": [
+				{
+					"text": "the lid on",
+					"when": {
+						"item": "lid",
+						"on": "crucible"
+					}
+				},
+				{
+					"text": "its mass recorded again",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"part": "Burning",
+			"title": "Over the burner",
+			"text": "Drag the crucible back to the bench, the burner under it (it stands in a pipeclay triangle), and open the valve fully.",
+			"checks": [
+				{
+					"text": "the burner under the crucible, open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"under": "crucible"
+							},
+							{
+								"item": "burner",
+								"valve_at_least": 0.9
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:12,7"
+					]
+				},
+				{
+					"drag": [
+						"item:burner",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@1"
+				}
+			]
+		},
+		{
+			"title": "Speed up time",
+			"text": "Speed the clock up ten times.",
+			"checks": [
+				{
+					"text": "time runs at least 10 times faster",
+					"when": {
+						"speed_at_least": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "Red hot",
+			"text": "The crucible heats; under its lid the ribbon begins to glow as the air in it is used up.",
+			"checks": [
+				{
+					"text": "the crucible over 600 C",
+					"wait": true,
+					"when": {
+						"item": "crucible",
+						"above_c": 600
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "Lift the lid",
+			"text": "Lift the lid off: air rushes in and the ribbon flares white. (Over a real crucible, lift it only a little: the white smoke is magnesium oxide escaping.)",
+			"checks": [
+				{
+					"text": "the lid off",
+					"when": {
+						"item": "lid",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"square:16,13"
+					]
+				}
+			]
+		},
+		{
+			"title": "The flare",
+			"text": "Wait while it burns.",
+			"checks": [
+				{
+					"text": "nearly all the magnesium burned",
+					"wait": true,
+					"when": {
+						"item": "crucible",
+						"species": "magnesium",
+						"below_g": 0.005
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "The lid back",
+			"text": "Put the lid back on, a little ajar.",
+			"checks": [
+				{
+					"text": "the lid on",
+					"when": {
+						"item": "lid",
+						"on": "crucible"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"item:crucible"
+					]
+				}
+			]
+		},
+		{
+			"title": "Until it is all oxide",
+			"text": "Keep heating: the last of the magnesium burns, and the air burns any nitride to oxide.",
+			"checks": [
+				{
+					"text": "nothing left but the oxide",
+					"wait": true,
+					"when": {
+						"all": [
+							{
+								"item": "crucible",
+								"species": "magnesium",
+								"below_g": 0.0001
+							},
+							{
+								"item": "crucible",
+								"species": "magnesium_nitride",
+								"below_g": 0.0001
+							}
+						]
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"part": "Water",
+			"title": "Off the heat",
+			"text": "Close the burner's valve and drag the burner away.",
+			"checks": [
+				{
+					"text": "the burner closed and away",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"valve_at_most": 0.0
+							},
+							{
+								"item": "burner",
+								"place": "bench"
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				},
+				{
+					"drag": [
+						"item:burner",
+						"square:6,10"
+					]
+				}
+			]
+		},
+		{
+			"title": "Cooled",
+			"text": "Wait until the crucible has cooled.",
+			"checks": [
+				{
+					"text": "the crucible under 50 C",
+					"wait": true,
+					"when": {
+						"item": "crucible",
+						"below_c": 50
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "A few drops of water",
+			"text": "Take the lid off, drag the water onto the crucible, type 1 and click \"pour\": any nitride left turns to the hydroxide, smelling of ammonia.",
+			"checks": [
+				{
+					"text": "water in the crucible",
+					"when": {
+						"item": "crucible",
+						"liquid_above_ml": 0.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"square:16,13"
+					]
+				},
+				{
+					"drag": [
+						"item:water",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Heated again",
+			"text": "Put the lid back on, the burner under the crucible, and open its valve fully.",
+			"checks": [
+				{
+					"text": "the lid on",
+					"when": {
+						"item": "lid",
+						"on": "crucible"
+					}
+				},
+				{
+					"text": "the burner under the crucible, open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"under": "crucible"
+							},
+							{
+								"item": "burner",
+								"valve_at_least": 0.9
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:lid",
+						"item:crucible"
+					]
+				},
+				{
+					"drag": [
+						"item:burner",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@1"
+				}
+			]
+		},
+		{
+			"title": "Dry, and the hydroxide gone",
+			"text": "The water boils off; above some 350 C the hydroxide gives off its water and leaves the oxide.",
+			"checks": [
+				{
+					"text": "dry, all oxide",
+					"wait": true,
+					"when": {
+						"all": [
+							{
+								"item": "crucible",
+								"liquid_below_ml": 0.0005
+							},
+							{
+								"item": "crucible",
+								"species": "magnesium_hydroxide",
+								"below_g": 0.0001
+							},
+							{
+								"item": "crucible",
+								"above_c": 400
+							}
+						]
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "Off the heat again",
+			"text": "Close the valve and drag the burner away; wait until the crucible has cooled.",
+			"checks": [
+				{
+					"text": "the burner closed and away",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"valve_at_most": 0.0
+							},
+							{
+								"item": "burner",
+								"place": "bench"
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				},
+				{
+					"drag": [
+						"item:burner",
+						"square:6,10"
+					]
+				}
+			]
+		},
+		{
+			"title": "Cooled again",
+			"text": "Wait until the crucible has cooled to the room's temperature: weighed warm, the warm air in it weighs less than the cold air it displaces, and it reads a few milligrams light.",
+			"checks": [
+				{
+					"text": "the crucible at the room's temperature",
+					"wait": true,
+					"when": {
+						"item": "crucible",
+						"below_c": 22
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"part": "Weighing again",
+			"title": "Weighed with the oxide",
+			"text": "Slow the clock to its own pace. Drag the crucible, lid and all, onto the balance and record what it reads.",
+			"checks": [
+				{
+					"text": "the crucible on the balance",
+					"when": {
+						"item": "scale",
+						"under": "crucible"
+					}
+				},
+				{
+					"text": "its mass recorded a third time",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		}
+	]
+}

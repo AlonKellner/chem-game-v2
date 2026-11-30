@@ -1677,6 +1677,9 @@ void Simulation::exchange_gases() {
 				continue; // (Stage 75: before its diffusion, a power, is worked out)
 			}
 			const SpeciesId id{ static_cast<int32_t>(s) };
+			if (table.species(id).phase != Phase::Gas) {
+				continue; // (Stage 111: only gases cross by exchange, by diffusion or by buoyancy)
+			}
 			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
 			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c * e.convection; // mol/s per unit of fraction
 			if (!(rate > 0.0)) {

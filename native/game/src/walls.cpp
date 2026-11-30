@@ -222,6 +222,21 @@ double radiation(double e, double wall_k, double room_k) {
 	return e * SIGMA * (wall_k * wall_k + room_k * room_k) * (wall_k + room_k);
 }
 
+double exchange_fr(double depth_over_width) {
+	const double r = std::max(depth_over_width, 0.0), r3 = r * r * r;
+	const double a = 1.0 + 400.0 * r3;
+	return 0.055 * std::pow(a, 1.0 / 6.0) / std::cbrt(1.0 + 0.00527 * std::sqrt(a) * std::pow(r3 * r3 + 117.0 * r * r, 0.75));
+}
+
+double exchange_flow(double width_m, double depth_m, double rho_below, double rho_above) {
+	if (!(width_m > 0.0) || !(rho_above > rho_below) || !(rho_below > 0.0)) {
+		return 0.0;
+	}
+	constexpr double G = 9.80665;
+	const double reduced = G * (rho_above - rho_below) / (0.5 * (rho_above + rho_below));
+	return exchange_fr(depth_m / width_m) * width_m * width_m * std::sqrt(reduced * width_m);
+}
+
 double bed_conductivity(double fluid, double solid, double porosity, double shape) {
 	if (!(fluid > 0.0) || !(porosity > 0.0 && porosity < 1.0)) {
 		return 0.0;
