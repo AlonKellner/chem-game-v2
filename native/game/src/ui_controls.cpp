@@ -170,6 +170,19 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 		r.w += 12;
 		r.h += 12;
 		if (r.has(x, y)) {
+			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
+			// balance's rectangle, is the burner
+			const ItemView &v = view.items[static_cast<size_t>(i)];
+			if ((v.kind == "balance" || v.kind == "spectrophotometer") && v.under >= 0 && v.under != except && visible(v.under)) {
+				Rect o = rect(v.under);
+				o.x -= 6;
+				o.y -= 6;
+				o.w += 12;
+				o.h += 12;
+				if (o.has(x, y)) {
+					return v.under;
+				}
+			}
 			return i;
 		}
 	}

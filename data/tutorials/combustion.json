@@ -64,9 +64,9 @@
 		},
 		{
 			"title": "Back to the bench",
-			"text": "Drag the burner back to the bench.",
+			"text": "Drag the burner off the balance, back to the bench.",
 			"checks": [
-				{"text": "the burner on the bench", "when": {"item": "lamp", "place": "bench"}}
+				{"text": "the burner off the balance", "when": {"item": "scale", "place": "bench"}}
 			],
 			"play": [
 				{"drag": ["item:lamp", "square:10,13"]}
@@ -98,7 +98,8 @@
 			"title": "Light it",
 			"text": "Click the burner and strike a match at its wick (\"light\").",
 			"checks": [
-				{"text": "the burner lit", "wait": true, "when": {"item": "lamp", "above_c": 363}}
+				{"text": "a match struck at its wick", "when": {"item": "lamp", "lit": true}},
+				{"text": "its flame burning", "wait": true, "when": {"item": "lamp", "above_c": 363}}
 			],
 			"play": [
 				{"click": "item:lamp"},
@@ -127,6 +128,7 @@
 			"title": "Cap it",
 			"text": "Slow the clock to its own pace, click the burner and put its cap on (\"cap\"): its flame goes out.",
 			"checks": [
+				{"text": "its cap on", "when": {"item": "lamp", "lit": false}},
 				{"text": "its flame out", "wait": true, "when": {"item": "lamp", "below_c": 100}}
 			],
 			"play": [

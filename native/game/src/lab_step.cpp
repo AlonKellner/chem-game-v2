@@ -259,10 +259,13 @@ auto Lab::Impl::signals_out() const -> std::vector<char> {
 	return out;
 }
 
-// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace
+// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace. (Stage 124) And while
+// a spirit burner is lit: its zone's gases turn over in some half a second, and a step's burning, released at its
+// start, read against its losses at their peak, holds the flame some 9 % cooler at a tenth of a second
+// (docs/TDD_124_SPIRIT_BURNER.md)
 auto Lab::Impl::hand_longest() const -> int64_t {
 	for (const Item &x : items) {
-		if (x.pours_into >= 0) {
+		if (x.pours_into >= 0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
 			return STEP_TICKS;
 		}
 	}
