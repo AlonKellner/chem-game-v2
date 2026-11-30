@@ -991,3 +991,81 @@ TEST_CASE("tube: hands jerked at random on two syringes joined by a U of tubing,
 	}
 }
 
+TEST_CASE("tube: a saved world's tube made again of its own cells and edges; an end parted from a vessel frozen; a tube taken off for good, the step passing it by (Stage 97)") {
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 20.0 * CM2, bore = 4 * MM, length = 0.2, whole = 0.25 * 3.14159265358979323846 * bore * bore * length;
+	const CellId vessel = add_cylinder(b, room, air, area, 10 * CM, 5 * CM, "vessel");
+	// a row as a save holds it: rigid cells (a Builder's have a volume: their spans come with the tube), one of them
+	// full of the room's air, and the edges between them
+	std::vector<CellId> row;
+	std::vector<EdgeId> runs;
+	for (int i = 0; i < 4; ++i) {
+		row.push_back(b.add_rigid_cell("saved." + std::to_string(i), whole));
+		if (i == 1) {
+			const double n = P_ATMOSPHERE * whole / (GAS_CONSTANT * T0);
+			b.set_amount(row.back(), builtin::nitrogen, mol(0.79 * n)).set_amount(row.back(), builtin::oxygen, mol(0.21 * n)).set_temperature(row.back(), T0);
+		}
+		if (i > 0) {
+			Edge e{ row[static_cast<size_t>(i) - 1], row[static_cast<size_t>(i)], PHASES_ALL, true, 0.0 };
+			e.conduit.pieces[0] = Piece{ bore, bore };
+			e.conduit.count = 1;
+			runs.push_back(b.add_edge_as(e));
+		}
+	}
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const Path path = straight_path({ 0, 0, 2 * CM }, { length, 0, 2 * CM });
+	const std::vector<double> spans = { 0.0, whole, 0.0, 0.0 };
+	Refusal why = Refusal::None;
+	// refused: a row out of order (its runs join other cells), spans that do not fill it, a run short
+	const std::vector<CellId> swapped = { row[1], row[0], row[2], row[3] };
+	CHECK(w.adopt_tube(path, bore, swapped, runs, spans, EdgeId{}, EdgeId{}, false, &why) == -1);
+	CHECK(why == Refusal::UnknownEdge);
+	const std::vector<double> lacking = { 0.0, 0.5 * whole, 0.0, 0.0 };
+	CHECK(w.adopt_tube(path, bore, row, runs, lacking, EdgeId{}, EdgeId{}, false, &why) == -1);
+	CHECK(w.adopt_tube(path, bore, row, std::span<const EdgeId>(runs).first(2), spans, EdgeId{}, EdgeId{}, false, &why) == -1);
+	CHECK(w.adopt_tube(Path(), bore, row, runs, spans, EdgeId{}, EdgeId{}, false, &why) == -1);
+	CHECK(w.tubes().empty());
+	const int tube = w.adopt_tube(path, bore, row, runs, spans, EdgeId{}, EdgeId{}, false, &why);
+	REQUIRE(tube == 0);
+	for (size_t i = 0; i < row.size(); ++i) {
+		CHECK(w.meta(row[i]).tube == tube);
+		CHECK(w.meta(row[i]).volume == spans[i]);
+	}
+	for (const EdgeId run : runs) {
+		CHECK(w.edges()[static_cast<size_t>(run.index)].tube == tube);
+	}
+	CHECK(w.adopt_tube(path, bore, row, runs, spans, EdgeId{}, EdgeId{}, false, &why) == -1); // a tube's cells already
+	// it is a tube: joined to the vessel under its water and open to the room, the water runs along it
+	REQUIRE(w.join_tube(tube, false, vessel, 2 * CM) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, air, PORT_TOP) == Refusal::None);
+	run(sim, 90);
+	REQUIRE(!lies(w, tube).empty());
+	CHECK(lies(w, tube).front().liquid);
+	// its vessel frozen (put away): the end's edge is closed, and parted all the same; joined to the room instead
+	const EdgeId end = w.tubes()[0].end_a;
+	REQUIRE(w.freeze(vessel, true) == Refusal::None);
+	CHECK(w.disconnect(end) == Refusal::UnknownEdge);
+	REQUIRE(w.part_tube(tube, false) == Refusal::None);
+	CHECK(w.tubes()[0].end_a.index < 0);
+	CHECK(w.part_tube(tube, false) == Refusal::None); // parted already
+	CHECK(w.part_tube(3, false) == Refusal::BadValue);
+	REQUIRE(w.join_tube(tube, false, air, PORT_TOP) == Refusal::None);
+	run(sim, 60);
+	// taken off: its ends parted, its cells out of the world with what they held, and the steps go on without it
+	std::vector<CellState> left;
+	REQUIRE(w.retire_tube(tube, &left) == Refusal::None);
+	REQUIRE(left.size() == row.size());
+	CHECK(w.tubes()[0].off);
+	CHECK(w.tubes()[0].end_a.index < 0);
+	CHECK(w.tubes()[0].end_b.index < 0);
+	for (const CellId c : row) {
+		CHECK(w.meta(c).retired);
+	}
+	CHECK(w.retire_tube(tube) == Refusal::BadValue);
+	run(sim, 60);
+	CHECK(sim.closure_misses() == 0);
+}
+

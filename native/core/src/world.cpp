@@ -1452,6 +1452,138 @@ Refusal World::resize_slug(CellId cell, double volume) {
 	return Refusal::None;
 }
 
+// (Stage 97, GAME_SPEC §13, Glass tubing)
+Refusal World::part_tube(int tube, bool end_b) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size()) {
+		return Refusal::BadValue;
+	}
+	const EdgeId end = end_b ? tubes_[static_cast<size_t>(tube)].end_b : tubes_[static_cast<size_t>(tube)].end_a;
+	if (end.index < 0) {
+		return Refusal::None;
+	}
+	Edge &e = edges_[static_cast<size_t>(end.index)];
+	if (e.open) {
+		return disconnect(end);
+	}
+	e.frozen = false; // (closed by its vessel's freezing: closed for good)
+	(end_b ? tubes_[static_cast<size_t>(tube)].end_b : tubes_[static_cast<size_t>(tube)].end_a) = EdgeId{};
+	++topology_version_;
+	return Refusal::None;
+}
+
+Refusal World::retire_tube(int tube, std::vector<CellState> *left) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size() || tubes_[static_cast<size_t>(tube)].off) {
+		return Refusal::BadValue;
+	}
+	for (const bool end_b : { false, true }) {
+		if (const Refusal refused = part_tube(tube, end_b); refused != Refusal::None) {
+			return refused;
+		}
+	}
+	const std::vector<CellId> row = tubes_[static_cast<size_t>(tube)].cells;
+	for (const CellId cell : row) {
+		CellState held;
+		if (const Refusal refused = retire(cell, &held); refused != Refusal::None) {
+			return refused;
+		}
+		if (left != nullptr) {
+			left->push_back(std::move(held));
+		}
+	}
+	tubes_[static_cast<size_t>(tube)].off = true;
+	++topology_version_;
+	return Refusal::None;
+}
+
+int World::adopt_tube(const Path &path, double bore, std::span<const CellId> cells, std::span<const EdgeId> runs, std::span<const double> spans, EdgeId end_a, EdgeId end_b, bool off, Refusal *why) {
+	const auto refuse = [&](Refusal r) {
+		if (why != nullptr) {
+			*why = r;
+		}
+		return -1;
+	};
+	if (stepping()) {
+		return refuse(Refusal::MidStep);
+	}
+	if (!path.good() || !(bore > 0.0) || bore - bore != 0.0 || cells.size() < 2 || cells.size() > 64 || runs.size() + 1 != cells.size() || spans.size() != cells.size()) {
+		return refuse(Refusal::BadValue);
+	}
+	double sum = 0.0;
+	for (const double v : spans) {
+		if (!(v >= 0.0) || v - v != 0.0) {
+			return refuse(Refusal::BadValue);
+		}
+		sum += v;
+	}
+	const double whole = 0.25 * 3.14159265358979323846 * bore * bore * path.length();
+	if (!off && !(std::abs(sum - whole) <= 1e-9 * whole)) {
+		return refuse(Refusal::BadValue); // (its slugs fill it: V4)
+	}
+	const auto edge_of = [&](EdgeId id) { return id.index >= 0 && static_cast<size_t>(id.index) < edges_.size() ? &edges_[static_cast<size_t>(id.index)] : nullptr; };
+	for (size_t i = 0; i < cells.size(); ++i) {
+		if (!known(cells[i])) {
+			return refuse(Refusal::UnknownCell);
+		}
+		const CellMeta &m = meta_[static_cast<size_t>(cells[i].index)];
+		if (!m.rigid || m.reservoir || m.layer || m.tube >= 0 || std::count(cells.begin(), cells.end(), cells[i]) != 1) {
+			return refuse(Refusal::BadValue);
+		}
+		if (i + 1 < cells.size()) {
+			const Edge *run = edge_of(runs[i]);
+			if (run == nullptr || run->tube >= 0 || !(run->a == cells[i]) || !(run->b == cells[i + 1])) {
+				return refuse(Refusal::UnknownEdge);
+			}
+		}
+	}
+	for (const bool b : { false, true }) {
+		const EdgeId end = b ? end_b : end_a;
+		const Edge *e = edge_of(end);
+		if (end.index >= 0 && (e == nullptr || e->tube >= 0 || !(e->a == (b ? cells.back() : cells.front())) || (end_a == end_b))) {
+			return refuse(Refusal::UnknownEdge);
+		}
+	}
+	const auto index = static_cast<int32_t>(tubes_.size());
+	Tube t;
+	t.path = path;
+	t.bore = bore;
+	t.cells.assign(cells.begin(), cells.end());
+	t.runs.assign(runs.begin(), runs.end());
+	t.end_a = end_a;
+	t.end_b = end_b;
+	t.off = off;
+	for (size_t i = 0; i < cells.size(); ++i) {
+		meta_[static_cast<size_t>(cells[i].index)].tube = index;
+		meta_[static_cast<size_t>(cells[i].index)].volume = spans[i];
+		touch(static_cast<size_t>(cells[i].index));
+	}
+	for (const EdgeId run : runs) {
+		edges_[static_cast<size_t>(run.index)].tube = index;
+	}
+	for (const EdgeId end : { end_a, end_b }) {
+		if (end.index >= 0) {
+			edges_[static_cast<size_t>(end.index)].tube = index;
+		}
+	}
+	tubes_.push_back(std::move(t));
+	++topology_version_;
+	if (!off) {
+		for (const CellId cell : cells) {
+			weigh(cell); // (gravity's edge to each, where the save has none)
+		}
+	}
+	refresh_sealed();
+	if (why != nullptr) {
+		*why = Refusal::None;
+	}
+	return index;
+}
+
 Refusal World::set_conductance(EdgeId edge, double conductance) {
 	if (stepping()) {
 		return Refusal::MidStep;

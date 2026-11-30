@@ -227,6 +227,9 @@ bool Simulation::close_vessels() {
 	const std::span<const Tube> tubes = world_.tubes();
 	std::vector<int> tube_root(tubes.size(), -1);
 	for (size_t t = 0; t < tubes.size(); ++t) {
+		if (tubes[t].off) {
+			continue; // (Stage 97: taken off)
+		}
 		int first = -1, slugs = 0;
 		for (const CellId cell : tubes[t].cells) {
 			const auto c = static_cast<size_t>(cell.index);

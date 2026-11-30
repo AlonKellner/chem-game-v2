@@ -2746,6 +2746,58 @@ a tube hangs between two nozzles. Its gas faces its glass to its plunger's face,
 bench may set itself out by commands before anyone acts (`setup`). A vessel standing in another is hit before it, and
 moves from one into another.
 
+**Glass tubing** *(PLANNED, Stage 97 until its phases close; `docs/TDD_97_TUBING.md`; the user, 2026-11-28: "Tubing
+should be a vessel, with layers and all the related simulated expectations from any other vessel", of any path, moved
+by the pressures at its ends, siphons working; its picture by the user's rules of 2026-11-29, §12.3, "Tubing
+layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), drawn as bent cylinders (§12.3).
+
+- **A tubing** is a path in the bench's plane, a bore and a wall (`data/glassware.json`, `glass_tubing`: 4 mm of
+  bore, 1 mm of wall, its bends of 8 mm about their centre-line; design). The path is points in centimetres, `x` from
+  the bench's left edge and `z` up from its lowest row's foot (where a vessel in that row stands), joined by straight
+  runs, each inner point rounded by the bend. It is laid by `tubing {id, path}` and taken off by `untube {tubing}`.
+  The lab makes the core's tube of it (the path at depth nought, 16 cells, full of the room's air at the room's
+  pressure), with gravity's edges; from then on it is a vessel like any other: stepped, traced, checked (V4, F1, Z1),
+  saved, loaded and in the digest.
+- **An end is where it lies.** An end that lies within a vessel's hollow, on the bench, whose tubing goes from there
+  up out of that vessel's mouth without leaving the hollow, is **in** that vessel: joined to it at the end's own
+  height over its floor (Stage 94's port: a dip tube leaves the heel under it; over the surface it takes the gas).
+  Any other end is open to the room, at the room's air. A tubing that passes over a vessel on the screen without
+  ending in it so is in front of it, not in it. No end is refused for where it lies.
+- **Ends follow the bench.** After any command that moves, places or takes away a vessel, each end is looked at
+  again: a vessel taken from under an end leaves it open to the room; one put where an end comes down through its
+  mouth takes it. The tubing itself stays where it was laid (held as by a clamp). What runs out of an end open to
+  the room is spilled: it lies in the room's air cell, and a notice says so.
+- **Through what closes a mouth.** A stopper, or a syringe on the mouth, stays tight about a tubing that passes it
+  (bored for it): what a vessel is sealed by is as it was. So a flask stoppered with a tube through its stopper
+  gives its gas only by the tube; a syringe on a vessel beside a tube draws through the tube.
+- **Refused, with the reason**: a path of fewer than two points, off the bench, with a run too short for its bends,
+  that crosses or touches itself (the user: "a single tubing complex may not cross itself"), or of more than 64
+  pieces; an end in a vessel within a tube's width of another tubing's stretch in that vessel; a tubing that would
+  lie over four others on the screen (the picture has four tubing layers); a name already taken.
+- **Taken off**, what it holds goes where its ends are: each slug to the end it is nearer along the path (the
+  vessel there, or the room: spilled), in the step's own primitives, energy and matter kept; its cells stay in the
+  world, empty and frozen.
+- **Where it lies in depth is the picture's alone** (§12.3, Tubing layers): the lab says for each tubing its layer
+  and its sections, anew whenever the bench changes. A tubing whose stretch between vessels lies over no vessel on
+  the bench and no other tubing is in the placed layer. Any other has a tubing layer (layers 2 to 5, nearer the
+  eye than what is in hand, layer 1): in the order laid, the lowest not held by one laid before that it lies over.
+  With a layer of its own it has, from each vessel it ends in, **a bridge**: from the vessel's rim, `bridge_mm`
+  along the tube for each layer crossed, coming toward the eye as it goes on along its path (through a bend where
+  the run is short). The core's tube keeps the plane's path: a bridge's slant adds to the picture's length, not to
+  the tube's (§20).
+- **Read** (`LabView::tubings`, the report): each tubing's path, its ends (the vessel, the height, or the room),
+  its layer, and its slugs in order from its first end: where each ends along the path, whether it is a liquid,
+  its volume, temperature and pressure, and its contents as a vessel's layer's (the picture's colour).
+- **On the screen**: "glass tubing" among a bench's supplies (a bench lists it; a bench's `setup` may lay one).
+  Clicked, it is in the hand: each click on the bench lays a point, on the lattice of half squares (in a vessel, at
+  the height clicked); a point not level with or over the last is reached by two runs at a right angle, upward
+  first out of a vessel, across first otherwise; a second click on the last point, or `Enter`, ends it; `Escape`
+  or the other button gives it up. Clicks alone: no new kind of drag. A laid tubing is selected by a click on it
+  and taken off by the readout's button. `tubing:<id>`, `tubing-point:<x>,<z>` (`Ui::locate`).
+- **Not yet**: a tubing's end on a syringe's nozzle or a vessel's side arm (no glassware has one); a tubing in a
+  vessel that stands in another; the wall's own heat (a slug takes heat along the tube and from what crosses);
+  moving a laid tubing (taken off and laid again).
+
 **A filter funnel** (Stage 59, `docs/TDD_59_FILTERING.md`): `filter_funnel`, a 60° cone 75 mm across on a stem
 (ISO 4798's form) with a Whatman grade 1 paper folded in quarters; an outlet vessel with no stopcock, `attach`ed on a
 mouth it runs into it as it stands. Its paper drains by Darcy's law, every patch of the wetted cone in proportion to the

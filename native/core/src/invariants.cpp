@@ -895,6 +895,9 @@ Violations check_V4(const SpeciesTable &, const StepTrace &trace) {
 	Violations out;
 	for (size_t t = 0; t < trace.tubes.size() && out.size() < MAX_MESSAGES; ++t) {
 		const Tube &tube = trace.tubes[t];
+		if (tube.off) {
+			continue; // (Stage 97: taken off, its cells retired)
+		}
 		double sum = 0.0;
 		bool known = true;
 		for (const CellId cell : tube.cells) {

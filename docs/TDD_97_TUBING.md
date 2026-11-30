@@ -1,0 +1,56 @@
+# TDD 97: Glass tubing on the bench (Stage 97)
+
+## The request
+
+The user (2026-11-28): "Tubing should be a vessel, with layers and all the related simulated expectations from any
+other vessel", along any path, moved by the pressures at its ends, "so situations like siphoning will work as
+expected", drawn as bent cylinders. Stage 95 gave the core a tube, Stage 96 its picture (sections, layers, bridges,
+by the user's rules of 2026-11-29: GAME_SPEC §12.3, "Tubing layers"). This stage puts it on the bench: the lab lays
+one by a command, the screen by clicks, and a siphon runs between two beakers.
+
+GAME_SPEC §13, "Glass tubing" is the design. This document holds what was decided on the way, what was found, and
+what is left.
+
+## Decisions (this session's, for the user to judge at the sign-off, unless marked the user's)
+
+- **An end is where it lies** (not a port chosen from a list): an end within a vessel's hollow, whose tubing goes up
+  out of the mouth, is in that vessel at its own height (Stage 94's port); any other is open to the room. So a dip
+  tube's depth is where it was laid, and nothing about an end is refused. The plan had ports on a vessel (a mouth, a
+  side arm, a nozzle); no glassware has a side arm, and a mouth's port is this.
+- **Ends follow the bench**: a vessel taken from under an end leaves it open to the room, one put under it takes
+  it. The plan had "an item joined by glass cannot be moved alone"; this refuses nothing (the user's standing wish:
+  unusual setups have a meaning rather than a refusal) and the tubing stays where it was laid, as on a clamp.
+- **What closes a mouth stays tight about a tubing** (a stopper bored for it; a syringe on the mouth beside it).
+  With it a siphon is started as on a real bench: by suction on the receiving vessel.
+- **The picture's depth is the picture's alone**: the core's tube keeps the plane's path whatever layer the tubing
+  is drawn in (a tubing's layer changes when another is laid over it; a tube's path does not change). A bridge's
+  slant adds to the drawn length, not to the tube's (§20).
+- **Layers** (the user's rules; the order is this session's): in the order laid, the lowest tubing layer (2 to 5)
+  not held by a tubing laid before that it lies over; one that lies over no vessel and no tubing is in the placed
+  layer (the user's optimisation). What is in hand (layer 1) is behind every tubing layer.
+- **A bridge** runs 3 cm along the tube for each layer crossed (the tubes' scene's slant, which the user saw), from
+  the vessel's rim, through a bend where the run is short; its far end comes to a point of the path where one is
+  near.
+- **No step-aside in depth, no bridges over crossings** (the plan's): replaced by the user's layers.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 97.1 | The spec (§13, Glass tubing); the core's `part_tube`, `retire_tube`, `adopt_tube` (a tube parted from a frozen vessel, taken off, made again from a save) | Done |
+| 97.2 | `lab/tubing.hpp`: an end's vessel, a path crossing itself, the layers, the picture's path with its bridges | |
+| 97.3 | The lab: `tubing`, `untube {tubing}`; ends that follow the bench; the view and the report; save, load, digest; a siphon by commands | |
+| 97.4 | The scene: sections, layers and bridges from the lab's tubings (`Ui::compose`); the picture against the truth | |
+| 97.5 | The screen: "glass tubing" among the supplies, laid by clicks, taken off; `Ui::locate`; a person-paced play | |
+| 97.6 | The `siphon` experiment, its tutorial; the pass's cost on its bench | |
+| 97.7 | §20's rows, CHANGELOG, `docs/ARCHITECTURE.md`, `make gates`, the user's eye and sign-off | |
+
+## Found
+
+## Open
+
+- A tubing's end on a syringe's nozzle, or on a side arm (no glassware has one): a manometer on a syringe waits for it.
+- Gas collected over water needs a vessel turned over in a trough (the plan's fourth experiment): not here.
+- The wall's own heat: a slug takes heat along the tube and from what crosses, none through its glass.
+- A tubing in a vessel that stands in another vessel is in the outer one.
+- A laid tubing is not moved: taken off and laid again.
