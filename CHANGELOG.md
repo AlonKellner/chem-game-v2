@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 108; the user's choices: NRTL on measured pairs, burning as a reacting gas, the spirit burner a stage of its own)
+## 0.116.2 (2026-11-30, Stage 108; the user's choices: NRTL on measured pairs, burning as a reacting gas, the spirit burner a stage of its own)
 
 - §8, §10 (Stage 108, `docs/TDD_108_LIQUIDS.md`; `docs/CURRICULUM.md`, step I): **other liquids**. Ethanol, acetone and
   cyclohexane, each a liquid (NIST's rows) and its vapour (calibrated to NIST's Antoine rows: every boiling point within
