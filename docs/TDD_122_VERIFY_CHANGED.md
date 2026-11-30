@@ -27,3 +27,7 @@ projects'; and it ran every entry with the cache off, those nothing had changed 
 |---|---|---|
 | 1 | the cache at the full level, the map for what ran, weekly uncached, nice 10 | done |
 | 2 | the stale run restarted on main; a cached verification timed | in progress |
+
+## Sign-off
+
+Signed off by the user, 2026-11-30: "Approved, land and proceed".

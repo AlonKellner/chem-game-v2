@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 122; GAME_SPEC stays 0.116.1: no behaviour of the game changes)
+## Stage 122 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_122_VERIFY_CHANGED.md`: **main's verification runs what changed**: the result cache at the full level (an
   entry whose inputs passed a full verification is not run again), the map made again for the entries that ran; once a
