@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Stage 126 (2026-11-30; GAME_SPEC stays 0.117.1: no behaviour of the game changes)
+
+- `docs/TDD_126_VERIFY_UPKEEP.md`: **main's verification keeps its own code and its maps current**: its daemon runs
+  itself again when a land changed its code (it had gone on without Stage 123's cover); after a verification every
+  entry whose map is old is mapped again, not only those that ran; a land's refused push is tried again. Measured:
+  with the cover, 7449df1's verification took 1,486 s (6,465 s for c5a8b0d's a day before, 10,554 s uncached).
+
 ## 0.117.1 (2026-11-30, Stage 98; signed off by the user: "Approved, merge and proceed. Let's keep the 12 mm tubing")
 
 - §6, Tubes (Stage 98, `docs/TDD_98_PATHS.md`; the plan's "wide bores"): **the lighter passing the heavier**. In
