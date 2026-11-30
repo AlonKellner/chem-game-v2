@@ -1,0 +1,43 @@
+# TDD 109: What a clear surface turns away, traced (Stage 109)
+
+## The request
+
+The user's split at Stage 78 (2026-11-27): traced reflection at clear surfaces is its own stage. Today what glass and
+water turn away shows the room's mean (`room_front()`, one radiance), so a glass rim shows no reflected image of the
+bench and a beaker of water no window of the room (GAME_SPEC §12.3, "At a clear surface a reflection will be a
+branch"; §20's row "What a vessel's clear surfaces reflect shows the room in front"). The order agreed with the user
+(2026-11-28, TDD 83; 2026-11-29, TDD 114): Stage 83 (nested rays), Stage 114 (the pass's cost), the adaptive steps
+(115–117), then this. Stage 127 (each liquid layer its own index, the tubing session's) lands first; its strata
+boundaries are clear interfaces as the liquid's top is.
+
+## The design (GAME_SPEC §12.3, agreed at Stage 78's split)
+
+- **A clear surface's reflection is a branch.** Both shares carry light: R turned back, T through (Fresnel's
+  unpolarised reflectance, the surface's own indices, by wavelength).
+- **The truth sums every branch**, each by its weight, to eight turnings back or a weight under a thousandth.
+- **A correction ray takes one branch**, turned back where a draw from its own seed falls under R (the seed its place
+  in the pixel and its wavelength): over frames a pixel's corrections are R's share turned back, as the truth's sum is
+  (`O27`: the same branches in both tracers for the same draws, and the shares within four binomial errors).
+- **The kept beam keeps no branch** (a beam is a pure function of where it starts, shared and reused: Stage 33) but
+  carries a mirrored reading: what its surfaces turn back, read where the mirror direction meets the room (its ruled
+  faces, the wall, the room in front), in place of the room's mean.
+
+## What the first attempt found (branch `reflection-branches-wip`, Stage 78, 386 commits behind)
+
+- Its tracers and `O27` worked; about twenty optics tests broke: the kept beam showed the room's mean where the truth
+  summed traced branches (the beam's mirrored reading had not been built); the truth's sum was too slow for the tests
+  that hold many pixels to it; a long-wave sensor (`O25`) read 0.36 where 1.01.
+- The pass has since been reworked (Stages 83, 114: a ray's next body in three dimensions, complexes, one trace site
+  in `ray_met`), so it is redone on the present pass, its ideas kept.
+
+## Phases
+
+| Phase | Topic | Status |
+|---|---|---|
+| 109.1 | Spec; the scenes that show it (a rim against the bench, a beaker of water before the room's faces) | |
+| 109.2 | The truth: `trace::Branching` in the CPU tracer; `exact_through` summing branches; its cost | |
+| 109.3 | The pass (after Stage 127): a correction's branch by its seed; `O27` | |
+| 109.4 | The kept beam's mirrored reading | |
+| 109.5 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | |
+
+## Open
