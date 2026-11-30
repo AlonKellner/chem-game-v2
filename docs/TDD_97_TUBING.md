@@ -43,7 +43,7 @@ what is left.
 | 97.4 | The scene: sections, layers and bridges from the lab's tubings (`Ui::compose`), at the glassware's scale (`OpticsRoom::px_per_cm`); the pass's rays the truth's over each beaker and the stretch between, in the placed layer, with bridges, and with water in it (O9, `test_tubing.cpp`) | Done |
 | 97.5 | The screen: "glass tubing" in the parts' drawer, laid by clicks, taken back, given up, taken off; `Ui::locate`; a person-paced test | Done |
 | 97.6 | The `siphon` experiment, its bench and tutorial; followed strict, played at a person's pace, followed free (`test_tubing.cpp`: 36 mL left in the higher beaker, 108 mL over, every total unchanged); a vessel's `tubes`, a quantity for its check; a spill's notice | Done; on the GPU (`make pass-cost PLAY=data/plays/siphon.json`, 2026-11-30, the M3 Pro): laid and settled, the frame's floor (6.9 ms); while it is started and runs, 13 to 22 ms a frame |
-| 97.7 | §20's row, CHANGELOG, `docs/ARCHITECTURE.md`; main merged (Stages 116, 119); `make gates` (2026-11-30: every gate, 1555 s); the user's eye and sign-off | Awaiting the user |
+| 97.7 | §20's row, CHANGELOG, `docs/ARCHITECTURE.md`; main merged (Stages 116, 119); `make gates` (2026-11-30: every gate, 1555 s); main merged again (Stage 120: the lab in units, this stage's blocks carried over; the commit gate); the user's eye and sign-off | Done; signed off by the user (2026-11-30): "Approved, merge and proceed" |
 
 ## Found
 
