@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.116.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.117.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -55,8 +55,35 @@ solution, then recover pure water and grow copper sulfate crystals.
   (a wait, a timer, a logger, a notice part's hold, a controller's integral and PWM) is timed by the clock; every
   process reads its step's own length. (Stage 116: every process consistent at any length, held by `chem_tool
   converge` and the gate's `converge` cases within an instrument's resolution, or the model's own spread at short
-  steps; Stage 117 to come: a step's length chosen by what is happening, so a fast clock is bound by what happens,
-  not by its speed.)
+  steps.)
+- **The step's length** (Stage 117, `docs/TDD_117_GUIDED_STEPS.md`) is chosen by what is happening, so a fast clock
+  is bound by what happens, not by its speed. The lab runs the clock on by a span (a frame's at its speed, a wait's
+  seconds) in steps, each the shortest of:
+  - **the guide's**: each step measures what it changed against what a step may change (`Simulation::changed`): a
+    cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5); a
+    species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
+    under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
+    drain's every-step liquid not counted); and the heat a phase change or a reaction hid, what the heat conducted in
+    and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K and 0.01
+    of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
+    it, misjudges what flows in over a long step). The next step is the last's, scaled to bring the largest of these to
+    0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
+    most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later), or
+    a rated reaction asked more than twice what its cell held (a precipitate nucleating from a solute the equilibria
+    refill: its rate is a step's, measured at 1/60 s; `docs/TDD_117_GUIDED_STEPS.md`, Open);
+  - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
+  - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
+  - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of
+    a wait, a `wait_until`'s threshold where the last step's rate would cross it; a slowed clock's step (set below
+    1/60 s).
+
+  A step that would leave less than 1/240 s before its limit stretches to it (a sliver's flows read as nothing). The
+  screen's frames take whole steps, so a run in frames is the run straight through (D1), what one overran owed back at
+  its speed.
+
+  The guide's next step is state (a save holds it, the digest takes it, both as before at 1/60 s); a command that
+  changes the lab (its digest) takes it back to 1/60 s. A bench at rest doubles its step each step, to its next
+  event. `Lab::advance` still takes whole steps of a set length (the tests', `chem_tool converge`'s fixed lengths).
 - **Derived quantities** are float64, in SI units (K, Pa, m³, kg, mol, J).
 - **Rates** are computed in float64, then converted to whole quanta. The fractional remainder of
   each process is carried in that process's accumulator, which is part of the saved state. (Stage 116) Every flow's:
@@ -4308,6 +4335,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |
+| M4 | (Stage 116, 117; the user's contract, "converged") A session played in guided steps (§3, The step's length) reads as at short steps: every converge scenario (`data/converge/`), after each command, what an instrument reads of each vessel within its resolution (or the model's own spread at short steps) of its run at 1/120 s; the gate holds a set of them (`converge` cases), `chem_tool converge SESSION 1/120 0` every one. It fires on a guide whose limits are a hundredfold | convergence | 116–117 |
 | K1 | Table-derived values agree with literature within stated tolerances. Stage 2: water's heat of vaporisation at 25 °C. Stage 3: malachite's decomposition is endothermic and becomes spontaneous between 25 and 127 °C. Stage 5: water's saturation pressure within 2% and heat of vaporisation within 0.6% of NIST from 25 to 100 °C; boiling point within 0.5 K. Stage 6: copper sulfate's solubility within 1.5% of the handbook from 0 to 100 °C (the dissolved salt's two numbers were fitted to those five points); water's ebullioscopic constant within 3%. Stage 19: the solubility within 3% of the handbook from 0 to 100 °C (three numbers fitted to the eleven points from 0 to 90 °C); copper sulfate's mean activity coefficient at saturation (1.41 mol/kg, 25 °C) within 4% of the two measurements; the acid's osmotic coefficient and water activity within 2% of Staples to 5 mol/kg; the pentahydrate giving way to the trihydrate under its saturated solution within 3 K of the measured 95.9 °C; the acid lowering the salt's solubility; a neutral solute's ebullioscopic constant still within 3% | data oracle | 2–6, 19 |
 | R1 | Reports are pure functions of state | exact | 7 |
 | L1 | A refused command leaves the lab as it was, apart from the at most one step that takes it to a step boundary | exact | 7 |

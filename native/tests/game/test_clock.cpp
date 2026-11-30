@@ -169,14 +169,13 @@ TEST_CASE("clock: the speed's slider: its stops and its places from a millionth 
 	for (int f = 0; f < 10; ++f) {
 		ui->frame(1.0 / 60.0);
 	}
-	CHECK(ui->lab().step_ticks() == T / 1000);
 	CHECK(ui->lab().ticks() == at + T + 10 * (T / 1000));
-	// at 600x, ten seconds a frame
+	// at 600x, ten seconds a frame (Stage 117: in whole guided steps, at most ten seconds each, so at most one past them)
 	press(*ui, "speed:600");
 	const int64_t fast = ui->lab().ticks();
 	ui->frame(1.0 / 60.0);
-	CHECK(ui->lab().step_ticks() == T);
-	CHECK(ui->lab().ticks() == fast + 600 * T);
+	CHECK(ui->lab().ticks() >= fast + 600 * T);
+	CHECK(ui->lab().ticks() < fast + 1200 * T);
 }
 
 TEST_CASE("clock: a pour by hand keeps the clock at real time at most, at any speed chosen; let go, the speed is the one chosen (Stage 115)") {
@@ -216,5 +215,6 @@ TEST_CASE("clock: a pour by hand keeps the clock at real time at most, at any sp
 	}
 	const int64_t before = ui->lab().ticks();
 	ui->frame(1.0 / 60.0);
-	CHECK(ui->lab().ticks() - before == 600 * T);
+	CHECK(ui->lab().ticks() - before >= 600 * T); // (Stage 117: in whole guided steps of at most ten seconds)
+	CHECK(ui->lab().ticks() - before < 1200 * T);
 }

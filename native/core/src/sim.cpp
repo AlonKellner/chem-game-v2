@@ -606,6 +606,7 @@ void Simulation::react() {
 			int64_t whole = total > -9.0e18 && total < 9.0e18 ? static_cast<int64_t>(total) : 0; // toward zero
 			remainder = total - static_cast<double>(whole);
 			int64_t size = (forward ? whole : -whole) + born;
+			const int64_t asked = size;
 			if (size > most) {
 				size = most;
 				remainder = 0.0;
@@ -614,6 +615,9 @@ void Simulation::react() {
 			if (reached < size) {
 				size = reached;
 				remainder = 0.0;
+			}
+			if (size < asked && guiding_) { // (Stage 117) held short of what its rate asked, by what the cell holds or its affinity's end
+				held_.push_back(Short{ static_cast<int32_t>(c), static_cast<int32_t>(r), asked, size, asked > most });
 			}
 			if (size == 0) {
 				continue;
@@ -2643,6 +2647,172 @@ void Simulation::begin_step() {
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
+	held_.clear();
+	if (guiding_) {
+		guide_before();
+	}
+}
+
+// (Stage 117, GAME_SPEC §3, The step's length) each cell as the step begins: its temperature and its amounts
+void Simulation::guide_before() {
+	const auto cells = static_cast<size_t>(world_.cell_count());
+	guide_cells_.resize(cells);
+	for (size_t c = 0; c < cells; ++c) {
+		GuideCell &g = guide_cells_[c];
+		const CellId id{ static_cast<int32_t>(c) };
+		g.reservoir = world_.meta(id).reservoir;
+		if (g.reservoir) {
+			continue;
+		}
+		const uint64_t revision = world_.revision(id);
+		if (revision == g.revision && !g.amount.empty()) {
+			continue; // as the last step left it, and measured so
+		}
+		g.revision = revision;
+		const Thermal &t = kept_thermal(id);
+		g.kelvin = t.defined ? t.temperature : 0.0;
+		g.capacity = t.defined ? t.heat_capacity : 0.0;
+		g.amount = world_.snapshot_cell(id).amount;
+	}
+}
+
+// what the step changed, as a share of what a step may (GUIDE_*): the largest, and where
+void Simulation::guide_after() {
+	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
+	changed_ = Change{};
+	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
+	// the heat conducted into each cell and the work done on it, each by itself (J); its conductance, W/K
+	guide_heat_.assign(cells * 2, 0.0);
+	guide_conductance_.assign(cells, 0.0);
+	guide_drained_.assign(cells, 0);
+	const std::span<const Edge> edges = world_.edges();
+	for (const Edge &e : edges) {
+		// a cell whose drain takes all its liquid each step (a condenser's outlet): what liquid it holds as a step
+		// ends is that step's flow, not what it keeps, so its amount is no change of its state
+		if (e.open && e.drain && e.rate < 0.0 && static_cast<size_t>(e.a.index) < cells) {
+			guide_drained_[static_cast<size_t>(e.a.index)] = 1;
+		}
+		if (e.open && e.conductance > 0.0) {
+			for (const CellId end : { e.a, e.b }) {
+				if (static_cast<size_t>(end.index) < cells) {
+					guide_conductance_[static_cast<size_t>(end.index)] += e.conductance;
+				}
+			}
+		}
+	}
+	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= flows_.energy.size(); ++e) {
+		for (const Process p : { Process::Heat, Process::Work }) {
+			const int64_t q = flows_.energy[e * PROCESSES + static_cast<size_t>(p)];
+			if (q == 0) {
+				continue;
+			}
+			const size_t k = p == Process::Heat ? 0 : 1;
+			const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
+			if (a < cells) {
+				guide_heat_[a * 2 + k] -= static_cast<double>(q) * JOULE_PER_QUANTUM;
+			}
+			if (b < cells) {
+				guide_heat_[b * 2 + k] += static_cast<double>(q) * JOULE_PER_QUANTUM;
+			}
+		}
+	}
+	// a column's layers (each side's, if split) are one to the amounts: they discretise its gradients, and what moves
+	// among them is the column's own solve, at any step (Stage 116); its top (its gas) and the sides apart
+	const SpeciesTable &table = world_.species();
+	guide_group_.assign(cells, -1);
+	std::vector<int32_t> tops;
+	for (const Column &col : columns_) {
+		const auto group = static_cast<int32_t>(tops.size());
+		tops.push_back(col.cells.size() > 1 ? col.cells[1].index : col.top.index);
+		for (size_t k = 1; k < col.cells.size(); ++k) { // (its layers: [0] is its top, its gas)
+			if (static_cast<size_t>(col.cells[k].index) < cells) {
+				guide_group_[static_cast<size_t>(col.cells[k].index)] = group;
+			}
+		}
+	}
+	const size_t species = static_cast<size_t>(table.species_count());
+	guide_sums_.assign(tops.size() * species * 2, 0); // before, after
+	std::vector<char> group_changed(tops.size(), 0);
+	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
+	for (size_t c = 0; c < cells; ++c) {
+		GuideCell &g = guide_cells_[c];
+		const CellId id{ static_cast<int32_t>(c) };
+		const int32_t group = guide_group_[c];
+		const bool same = world_.revision(id) == g.revision;
+		if (group >= 0 && !g.reservoir && !world_.meta(id).reservoir) {
+			const std::vector<int64_t> &now = same ? g.amount : world_.snapshot_cell(id).amount;
+			for (size_t s = 0; s < std::min({ now.size(), g.amount.size(), species }); ++s) {
+				if (counted(c, s)) {
+					guide_sums_[(static_cast<size_t>(group) * species + s) * 2] += g.amount[s];
+					guide_sums_[(static_cast<size_t>(group) * species + s) * 2 + 1] += now[s];
+				}
+			}
+			group_changed[static_cast<size_t>(group)] = group_changed[static_cast<size_t>(group)] != 0 || !same;
+		}
+		if (g.reservoir || world_.meta(id).reservoir || same) {
+			continue;
+		}
+		const auto note = [&](double share, int32_t sp) {
+			if (share > changed_.share) {
+				changed_ = Change{ share, static_cast<int32_t>(c), sp };
+			}
+		};
+		const Thermal &t = kept_thermal(id);
+		// its temperature only where its matter changed: heat alone is the network's, solved over the step (§5)
+		if (t.defined && g.kelvin > 0.0 && world_.snapshot_cell(id).amount != g.amount) {
+			note(std::fabs(t.temperature - g.kelvin) / KELVIN, -1);
+		}
+		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0) {
+			// what the heat conducted in and the work done would have made of its temperature, against what it became:
+			// the rest went into a phase change or a reaction
+			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1]) / g.capacity;
+			// against the difference that drives its heat (a share of it): the heat misjudged over the step is about
+			// what was hidden over twice that difference
+			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c * 2]) / (guide_conductance_[c] * step_seconds_) : 0.0;
+			note(std::fabs(made - (t.temperature - g.kelvin)) / std::max(HIDDEN, guide_limits_.hidden_share * drive), -2);
+		}
+		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
+		const size_t n = std::min(now.size(), g.amount.size());
+		if (group < 0) {
+			int64_t total = 0;
+			for (size_t s = 0; s < n; ++s) {
+				total += std::max(now[s], g.amount[s]);
+			}
+			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+			for (size_t s = 0; s < n; ++s) {
+				if (now[s] != g.amount[s] && counted(c, s)) {
+					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
+					note(d / (SHARE * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+				}
+			}
+		}
+		// as it ends, the next step's start: measured again only where a command changes it
+		g.revision = world_.revision(id);
+		g.kelvin = t.defined ? t.temperature : 0.0;
+		g.capacity = t.defined ? t.heat_capacity : 0.0;
+		g.amount = now;
+	}
+	// each vessel of layers as a whole
+	for (size_t group = 0; group < tops.size(); ++group) {
+		if (group_changed[group] == 0) {
+			continue;
+		}
+		const int64_t *sums = &guide_sums_[group * species * 2];
+		int64_t total = 0;
+		for (size_t s = 0; s < species; ++s) {
+			total += std::max(sums[s * 2], sums[s * 2 + 1]);
+		}
+		const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+		for (size_t s = 0; s < species; ++s) {
+			const int64_t was = sums[s * 2], is = sums[s * 2 + 1];
+			if (was != is) {
+				const double share = std::fabs(static_cast<double>(is - was)) / (SHARE * std::max(floor, static_cast<double>(std::max(was, is))));
+				if (share > changed_.share) {
+					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
+				}
+			}
+		}
+	}
 }
 
 void Simulation::restore_remainders(std::vector<double> heat, std::vector<double> reaction, std::vector<double> nucleation, std::vector<double> work) {
@@ -2705,6 +2875,9 @@ void Simulation::advance() {
 		overflow();
 	}
 	drop_carried(); // (Stage 116)
+	if (guiding_) {
+		guide_after(); // (Stage 117)
+	}
 	world_.skip_step();
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112)
@@ -2761,6 +2934,9 @@ void Simulation::step(StepTrace &trace) {
 		overflow();
 	}
 	drop_carried(); // (Stage 116)
+	if (guiding_) {
+		guide_after(); // (Stage 117)
+	}
 	world_.close_step(trace);
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112: after the trace, whose ledger ran along what it closes)

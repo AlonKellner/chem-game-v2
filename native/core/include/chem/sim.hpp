@@ -29,6 +29,14 @@ enum class Process : uint8_t { Reaction = 0, Heat = 1, Drain = 2, Settle = 3, Ov
 inline constexpr size_t PROCESSES = 8;
 // a column grows by this many layers at a time (Stage 47; a design value)
 inline constexpr int COLUMN_BLOCK = 4;
+// (Stage 117, GAME_SPEC §3) what a step may change, the guide's limits (calibrated: every converge scenario within an
+// instrument's resolution of its run at short steps, docs/TDD_117_GUIDED_STEPS.md)
+inline constexpr double GUIDE_KELVIN = 0.5;
+inline constexpr double GUIDE_HIDDEN_KELVIN = 0.03;
+inline constexpr double GUIDE_HIDDEN_SHARE = 0.01;
+inline constexpr double GUIDE_SHARE = 0.02;
+inline constexpr double GUIDE_FLOOR = 1.0e-6;
+inline constexpr int64_t GUIDE_QUANTA = 1000;
 struct StepFlows {
 	// per edge and process (edge * PROCESSES + process): from the edge's a to its b
 	std::vector<int64_t> energy; // quanta
@@ -187,6 +195,58 @@ public:
 
 private:
 	void drop_carried();
+
+public:
+	// (Stage 117, GAME_SPEC §3, The step's length) The guide: while guiding, each step measures what it changed against
+	// what a step may change, each cell's temperature GUIDE_KELVIN (where its matter changed too: heat alone is the
+	// network's, solved over the step) and each species' amount GUIDE_SHARE of the larger of
+	// it before and after (an amount under GUIDE_FLOOR of the cell's matter, or under GUIDE_QUANTA, held to that
+	// instead; a column's layers, each side's if split, as one: what moves among them is the column's own solve); and
+	// what the heat conducted into a cell and the work done on it would have made of its temperature
+	// against what it became, GUIDE_HIDDEN_KELVIN (a cell at a phase change keeps its temperature while the heat solve,
+	// blind to it, misjudges what flows in over a long step). `changed()`: the largest such share of the last step (1 at a limit; 0 where nothing changed), and in
+	// which cell and species (-1: its temperature). Not state: the lab keeps the next step's length.
+	struct Change {
+		double share = 0.0;
+		int32_t cell = -1, species = -1;
+	};
+	struct GuideLimits {
+		double kelvin = GUIDE_KELVIN, hidden = GUIDE_HIDDEN_KELVIN, share = GUIDE_SHARE, hidden_share = GUIDE_HIDDEN_SHARE;
+	};
+	void set_guiding(bool on) { guiding_ = on; }
+	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
+	void set_guide_limits(const GuideLimits &limits) { guide_limits_ = limits; }
+	const GuideLimits &guide_limits() const { return guide_limits_; }
+	bool guiding() const { return guiding_; }
+	const Change &changed() const { return changed_; }
+	// the rated reactions the last step held short of what their rates asked (by what the cell held, or where their
+	// affinity ended): the cell, the reaction (its place among `rated()`), what it asked and what it took. Not state.
+	struct Short {
+		int32_t cell = -1, reaction = -1;
+		int64_t asked = 0, took = 0;
+		bool used_up = false; // by what the cell held (a reactant used up), not where its affinity ended
+	};
+	const std::vector<Short> &held() const { return held_; }
+
+private:
+	struct GuideCell {
+		uint64_t revision = 0;
+		double kelvin = 0.0, capacity = 0.0; // K, J/K
+		bool reservoir = true;
+		std::vector<int64_t> amount;
+	};
+	void guide_before();
+	void guide_after();
+	bool guiding_ = false;
+	GuideLimits guide_limits_;
+	std::vector<GuideCell> guide_cells_;
+	std::vector<double> guide_heat_; // (each cell's conducted heat and work this step, J)
+	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
+	std::vector<char> guide_drained_; // (and whether a drain takes all its liquid each step)
+	std::vector<int32_t> guide_group_; // (and the column whose layers it is among, -1 none)
+	std::vector<int64_t> guide_sums_; // (each such column's layers' amounts, before and after)
+	std::vector<Short> held_;
+	Change changed_;
 
 public:
 	// the reactions of the equilibrium law (what invariant P1 is checked for)

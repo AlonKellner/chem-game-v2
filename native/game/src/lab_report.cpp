@@ -680,6 +680,10 @@ std::string Lab::digest() const {
 			hash.update_double(rest);
 		}
 	}
+	if (m.guide != STEP_TICKS) { // (Stage 117) the guide's next step: a lab at 1/60 s digests as before
+		hash.update_u64(0x6775696465000000u);
+		hash.update_i64(m.guide);
+	}
 	// the signals, once there is a part (§13.3): what they will do is state too
 	const auto text = [&hash](const std::string &t) {
 		hash.update_u64(t.size());

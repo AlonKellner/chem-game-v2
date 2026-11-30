@@ -13,6 +13,16 @@
 - Found and mended: a tube taken off left a void that held nothing, and the gas beside it paid for its room (the
   world's entropy fell: T2); a saved slug of water under pressure did not load.
 - Not in this stage (the user: "Own stage later"): a condenser's coil.
+## 0.117.0 (Stage 117)
+## Stage 123 (2026-11-30; GAME_SPEC stays 0.116.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_123_SANITIZER_COVER.md`: **the sanitizers run the cheapest entries that run every line**: in main's
+  verification, of the entries to run under ASan and UBSan, the cheapest that between them run every line and branch of
+  the game's code the rest run (`tools/impact.py`'s cover: each entry's lines, by their text, in the coverage map), 36 %
+  of the sanitizers' cost after each of the last thirteen stages' changes; every entry once a week. The verification
+  takes a ticket in the gates' queue. Short tests for what only the long plays ran (a tutorial's wire check and its
+  results; a hot solid's glow and a balloon's condensed pool).
+
 ## 0.116.2 (2026-11-30, Stage 108; the user's choices: NRTL on measured pairs, burning as a reacting gas, the spirit burner a stage of its own)
 
 - §8, §10 (Stage 108, `docs/TDD_108_LIQUIDS.md`; `docs/CURRICULUM.md`, step I): **other liquids**. Ethanol, acetone and
@@ -39,55 +49,23 @@
 
 ## Stage 121 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
-- `docs/TDD_121_UI_SPLIT.md`: **the screen's code in units by area**, as the lab's (Stage 120): `native/game/src/ui.cpp`
-  (9,436 lines, the file stages touch most) split into fourteen units and an internal header, `ui_impl.hpp`,
-  mechanically from clang's syntax tree (every body as it was); `Ui`'s own functions stay in `ui.cpp`. The commit gate
-  on the land's budget (`GATE_TEST_BUDGET_S`, 30 s of the free cores; renamed from Stage 120's `GATE_LAND_BUDGET_S`),
-  and a pre-land with nothing to merge takes the branch's own gate's pass (`gate_passed`): a stage from its start to
-  main in about a minute past the writing.
-
-## 0.116.1 (2026-11-30, Stage 97; signed off by the user: "Approved, merge and proceed")
-
-- §13, "Glass tubing" (Stage 97, `docs/TDD_97_TUBING.md`; the user: "Tubing should be a vessel", "situations like
-  siphoning will work as expected"): **glass tubing laid on the bench**. `tubing {id, path}` lays the core's tube
-  along a path in the bench's plane, full of the room's air; `untube {tubing}` takes it off, its liquid to the
-  vessels at its ends. An end is where it lies: in a vessel's hollow, up out through its mouth, it is joined at its
-  own height; else it is open to the room. Ends follow the bench as vessels are moved. What closes a mouth stays
-  tight about a tubing. In the view, the report, the save and the digest.
-- §12.3, "Tubing layers" (the user's rules), on the bench: a tubing over nothing lies in the placed layer; else it
-  has the lowest tubing layer not held by one laid before that it lies over, with a bridge aslant from each
-  vessel's rim. A vessel's tube is of its vessel's complex alone, cut a centimetre over the rim (a siphon in the
-  placed layer had been one complex of five bodies; a complex traces four).
-- §13.1: "glass tubing" in the parts' drawer, laid by clicks on the bench (from one vessel into another: up over
-  both brims, across, down), a point taken back, given up, a laid one chosen and taken off.
-- §13.7: the `siphon` experiment: it stands when laid; a syringe on the lower beaker draws its air out; it runs on
-  by the solution's own weight to the tubing's end.
-- §6 (the core): a tube's end parted from a frozen vessel, a tube taken off for good, a saved world's tube made
-  again of its own cells and edges.
-## Stage 120 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
-
-- `docs/TDD_120_LAB_SPLIT.md`: **the lab's code in units by area, and a land on a budget** (the user's goal: a land
-  well under five minutes end to end, under one where it can be, when both sides changed what matters).
-  `native/game/src/lab.cpp` (9,390 lines, 92 s to compile: the wall of every rebuild a shared header caused) split
-  into eleven units and an internal header, `lab_impl.hpp`, mechanically from clang's syntax tree (every body as it
-  was; the goldens digest for digest, checked and unchecked). A land's tier runs within a budget
-  (`GATE_LAND_BUDGET_S`, 30 s of the machine): the cheapest of what the merge changed first, the rest main's
-  verification's after the land (the user's rule: enough confidence for most, the full check for the rest). A merge's
-  sessions re-recorded side by side.
-
-## Stage 119 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed to the next stage")
-
-- `docs/TDD_119_LONG_TESTS.md` (Stage 118's follow-up): **the core's long tests made cheaper, every result the
-  same**: a column's layers' volumes and densities kept by each cell's revision (`Simulation::column_m3`,
-  `column_density`: what computing them gives, not computed again for a layer no write touched), and a split
-  vessel's faced edges searched by halves, not end to end (the step had gone as the square of its layers). Invariant P1 works out a cell's mixtures, thermal state and gas once for all its equilibria, not once each
-  (`sides.3` 2.7x and `column.2` 1.7x fewer instructions). The build's options measured and left (TDD 119): datagen writing only what changed, a
-  precompiled header, one release tree: ccache already makes each free or the wall is `lab.cpp`'s 92 s compile.
-- Landing kept under five minutes (TDD 119): a pre-land runs again when main moved while it ran, and each land makes
-  every other branch's pre-land again on the new main in the background (`tools/land.py refresh`; ctest
-  `land_refresh`); a script entry that names what it reads (`reads:PATH` labels) is kept by the result cache
-  (`pictures_store`, `data_sources`: 70 s of every pre-land); a stage closes on the commit gate and the pre-land,
-  `make gates` optional (main's verification runs everything after a land).
+- §3 (Stage 117, `docs/TDD_117_GUIDED_STEPS.md`; the user's request, 2026-11-29: a fast clock bound by what happens,
+  not by its speed): **the step's length chosen by what is happening**: each step the shortest of the guide's (what
+  the last step changed: a cell's temperature 0.5 K where its matter changed, an amount 2 % (a vessel's layers as one,
+  a drain's every-step liquid not counted), the heat a phase change hid, the larger of 0.03 K and 0.01 of what drives
+  it; scaled to 0.8 of the limit, twice at most, a quarter at least, 1/240 s to a day; 1/60 s again after a command,
+  a signal's change, or a reaction that asked more than twice what its cell held), the next event's (a timer's zero,
+  a notice part's hold's end, a PWM edge, a logger's moment), a hand's (1/60 s while one pours) and the span's (a
+  frame's at its speed, a wait's, a `wait_until`'s threshold). `Lab::run` (whole steps for the frames: D1); the guide
+  is state (saved, digested). The demo's session in 28,425 steps (820,772 at 1/60 s), the pressure session in 1,893
+  (115,426); an hour at rest in 88. Every converge scenario within an instrument's resolution of its run at 1/120 s,
+  or the model's spread.
+- §18 M4: a session in guided steps reads as at 1/120 s; the gate's guided `converge` cases; it fires on a guide a
+  hundredfold.
+- Times by the clock where they were by the steps: `chem_tool run`'s notices and commands (`cg_lab_ticks`), a control
+  setting's moment in the readout. A tubing taken off with gas beside the liquid in a span: the gas left given the
+  room's work on its grown void (T3). The copper cycle's hydrochloric acid check 45 mL (it had a millilitre's margin);
+  the activity series' five tubes above 4 mL of a hand's 5 (a hand misses by a tenth).
 
 ## 0.116.0 (Stage 116)
 
