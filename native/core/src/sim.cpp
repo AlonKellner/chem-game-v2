@@ -2609,9 +2609,19 @@ void Simulation::guide_after() {
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
-	// the heat conducted into each cell and the work done on it, each by itself (J)
+	// the heat conducted into each cell and the work done on it, each by itself (J); its conductance, W/K
 	guide_heat_.assign(cells * 2, 0.0);
+	guide_conductance_.assign(cells, 0.0);
 	const std::span<const Edge> edges = world_.edges();
+	for (const Edge &e : edges) {
+		if (e.open && e.conductance > 0.0) {
+			for (const CellId end : { e.a, e.b }) {
+				if (static_cast<size_t>(end.index) < cells) {
+					guide_conductance_[static_cast<size_t>(end.index)] += e.conductance;
+				}
+			}
+		}
+	}
 	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= flows_.energy.size(); ++e) {
 		for (const Process p : { Process::Heat, Process::Work }) {
 			const int64_t q = flows_.energy[e * PROCESSES + static_cast<size_t>(p)];
@@ -2640,14 +2650,18 @@ void Simulation::guide_after() {
 			}
 		};
 		const Thermal &t = kept_thermal(id);
-		if (t.defined && g.kelvin > 0.0) {
+		// its temperature only where its matter changed: heat alone is the network's, solved over the step (§5)
+		if (t.defined && g.kelvin > 0.0 && world_.snapshot_cell(id).amount != g.amount) {
 			note(std::fabs(t.temperature - g.kelvin) / KELVIN, -1);
 		}
 		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0) {
 			// what the heat conducted in and the work done would have made of its temperature, against what it became:
 			// the rest went into a phase change or a reaction
 			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1]) / g.capacity;
-			note(std::fabs(made - (t.temperature - g.kelvin)) / HIDDEN, -2);
+			// against the difference that drives its heat (a share of it): the heat misjudged over the step is about
+			// what was hidden over twice that difference
+			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c * 2]) / (guide_conductance_[c] * step_seconds_) : 0.0;
+			note(std::fabs(made - (t.temperature - g.kelvin)) / std::max(HIDDEN, guide_limits_.hidden_share * drive), -2);
 		}
 		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
 		const size_t n = std::min(now.size(), g.amount.size());

@@ -38,6 +38,15 @@ happens, not by its speed, and the goldens are re-recorded once (with the user's
   in 2,120 steps (151,201 at 1/120 s). A limit on the conducted heat alone did as well, but held a flask warming over
   a burner to steps of hundredths of a second.
 
+- **A wall's temperature needs no limit.** A flask over the burner a minute took 1,798 steps: its glass floor, a thin
+  cell over the flame, warms tens of kelvin a second. A cell whose matter did not change holds only heat, the
+  network's, solved over the step (§5, Stage 116): its temperature is limited only where its matter changed too (310
+  steps, 0.33 resolutions).
+- **The hidden heat against what drives it.** The heat a phase change hides misjudges what flows over the step by
+  about what was hidden over twice the difference driving the flow: a fixed 0.03 K held a condenser and a boiling
+  flask to steps of 1/240 s (the demo: 109,159 steps, two thirds of them there). The limit is the larger of 0.03 K
+  and a share of that difference (the heat conducted in over the step and the cell's conductances).
+
 ## Phases
 
 | Phase | Topic | Status |

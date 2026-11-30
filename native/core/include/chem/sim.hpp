@@ -33,6 +33,7 @@ inline constexpr int COLUMN_BLOCK = 4;
 // instrument's resolution of its run at short steps, docs/TDD_117_GUIDED_STEPS.md)
 inline constexpr double GUIDE_KELVIN = 0.5;
 inline constexpr double GUIDE_HIDDEN_KELVIN = 0.03;
+inline constexpr double GUIDE_HIDDEN_SHARE = 0.003;
 inline constexpr double GUIDE_SHARE = 0.02;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
 inline constexpr int64_t GUIDE_QUANTA = 1000;
@@ -193,7 +194,8 @@ private:
 
 public:
 	// (Stage 117, GAME_SPEC §3, The step's length) The guide: while guiding, each step measures what it changed against
-	// what a step may change, each cell's temperature GUIDE_KELVIN and each species' amount GUIDE_SHARE of the larger of
+	// what a step may change, each cell's temperature GUIDE_KELVIN (where its matter changed too: heat alone is the
+	// network's, solved over the step) and each species' amount GUIDE_SHARE of the larger of
 	// it before and after (an amount under GUIDE_FLOOR of the cell's matter, or under GUIDE_QUANTA, held to that
 	// instead); and what the heat conducted into a cell and the work done on it would have made of its temperature
 	// against what it became, GUIDE_HIDDEN_KELVIN (a cell at a phase change keeps its temperature while the heat solve,
@@ -204,7 +206,7 @@ public:
 		int32_t cell = -1, species = -1;
 	};
 	struct GuideLimits {
-		double kelvin = GUIDE_KELVIN, hidden = GUIDE_HIDDEN_KELVIN, share = GUIDE_SHARE;
+		double kelvin = GUIDE_KELVIN, hidden = GUIDE_HIDDEN_KELVIN, share = GUIDE_SHARE, hidden_share = GUIDE_HIDDEN_SHARE;
 	};
 	void set_guiding(bool on) { guiding_ = on; }
 	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
@@ -226,6 +228,7 @@ private:
 	GuideLimits guide_limits_;
 	std::vector<GuideCell> guide_cells_;
 	std::vector<double> guide_heat_; // (each cell's conducted heat and work this step, J)
+	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
 	Change changed_;
 
 public:

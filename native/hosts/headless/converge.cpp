@@ -3,7 +3,7 @@
 // taken to its seconds exactly, every other command's own steps at 1/60 s, and after each command what an instrument
 // reads of each vessel against the run at the first length (lab/converge.hpp): the largest difference, in the
 // instruments' resolutions, and where. A length of 0: the lab's guided steps (Stage 117; its limits, for calibration,
-// CHEM_GUIDE_K, CHEM_GUIDE_HIDDEN_K, CHEM_GUIDE_SHARE). CHEM_CONVERGE_SHOW=<item> prints that item's every reading in each run.
+// CHEM_GUIDE_K, CHEM_GUIDE_HIDDEN_K, CHEM_GUIDE_SHARE, CHEM_GUIDE_HIDDEN_SHARE). CHEM_CONVERGE_SHOW=<item> prints that item's every reading in each run.
 #include "lab/converge.hpp"
 
 #include <nlohmann/json.hpp>
@@ -63,13 +63,13 @@ int converge(int argc, char **argv) {
 	for (size_t n = 0; n < lengths.size(); ++n) {
 		// (Stage 117) a length of 0: the lab's own guided steps
 		const auto ticks = lengths[n] > 0.0 ? std::max<int64_t>(1, static_cast<int64_t>(std::llround(lengths[n] * lab::TICKS_PER_SECOND))) : 0;
-		// (Stage 117) the guide's limits, for calibration: CHEM_GUIDE_K, CHEM_GUIDE_HIDDEN_K, CHEM_GUIDE_SHARE
+		// (Stage 117) the guide's limits, for calibration: CHEM_GUIDE_K, CHEM_GUIDE_HIDDEN_K, CHEM_GUIDE_SHARE, CHEM_GUIDE_HIDDEN_SHARE
 		const auto env = [](const char *name, double fallback) {
 			const char *v = std::getenv(name);
 			return v != nullptr ? std::atof(v) : fallback;
 		};
 		const lab::ConvergeRun run = lab::converge_play(bench, script, ticks, [&](lab::Lab &l) {
-			l.set_guide_limits(env("CHEM_GUIDE_K", 0.5), env("CHEM_GUIDE_HIDDEN_K", 0.03), env("CHEM_GUIDE_SHARE", 0.02));
+			l.set_guide_limits(env("CHEM_GUIDE_K", 0.5), env("CHEM_GUIDE_HIDDEN_K", 0.03), env("CHEM_GUIDE_SHARE", 0.02), env("CHEM_GUIDE_HIDDEN_SHARE", 0.003));
 		});
 		if (!run.failed.empty()) {
 			std::printf("%10.4g  failed: %s\n", lengths[n], run.failed.c_str());

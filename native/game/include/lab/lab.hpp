@@ -340,10 +340,10 @@ public:
 	bool run(int64_t ticks, std::string &why, bool stop_on_ring = false, int64_t longest = INT64_MAX, int64_t *done = nullptr);
 	// the guide's next step, in ticks (1/60 s as opened and after a command)
 	int64_t guide() const;
-	// the guide's limits (GAME_SPEC §3: a step's change of a temperature, K; of the heat a phase change hid, K; of an
-	// amount, a share): as built, 0.5, 0.03 and 0.02; `chem_tool converge`'s calibration and M4's self-test set others.
-	// Not state.
-	void set_guide_limits(double kelvin, double hidden, double share);
+	// the guide's limits (GAME_SPEC §3: a step's change of a temperature, K; of the heat a phase change hid, K, or a
+	// share of the difference driving its heat, the larger; of an amount, a share): as built, 0.5, 0.03, 0.02 and
+	// 0.003; `chem_tool converge`'s calibration and M4's self-test set others. Not state.
+	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.003);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.

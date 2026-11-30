@@ -1,0 +1,2 @@
+{"format": "chem-session/1", "bench": "../../benches/demo.json",
+ "script": [{"do": "heat", "burner": "burner", "vessel": "flask"}, {"do": "valve", "burner": "burner", "to": 1}, {"do": "wait", "seconds": 60}]}

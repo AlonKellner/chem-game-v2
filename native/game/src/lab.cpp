@@ -3648,7 +3648,7 @@ struct Lab::Impl {
 			if (trace) {
 				const Simulation::Change &c = sim->changed();
 				std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n", seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
-						c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : "T", seconds_of_ticks(guide));
+						c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : "hidden", seconds_of_ticks(guide));
 			}
 		}
 		return ok;
@@ -5430,36 +5430,39 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				return false;
 			}
 		}
-		const auto reached = [&]() {
-			if (c.contains("below_g")) {
-				return grams(held_item, species) < c.at("below_g").get<double>();
-			}
-			if (c.contains("above_g")) {
-				return grams(held_item, species) > c.at("above_g").get<double>();
-			}
-			if (c.contains("below_c")) {
-				return kelvin(held_item) - 273.15 < c.at("below_c").get<double>();
-			}
-			if (c.contains("above_c")) {
-				return kelvin(held_item) - 273.15 > c.at("above_c").get<double>();
-			}
-			return true;
-		};
+		// what is watched, and the side of its threshold it waits for (+1: above)
+		const bool by_mass = c.contains("below_g") || c.contains("above_g");
+		const char *const key = c.contains("below_g") ? "below_g" : c.contains("above_g") ? "above_g" : c.contains("below_c") ? "below_c" : c.contains("above_c") ? "above_c" : "";
+		const double threshold = *key != 0 ? c.at(key).get<double>() : 0.0;
+		const double side = key[0] == 'a' ? 1.0 : -1.0;
+		const auto watched = [&]() { return by_mass ? grams(held_item, species) : kelvin(held_item) - 273.15; };
+		const auto reached = [&]() { return *key == 0 || side * (watched() - threshold) > 0.0; };
 		if ((c.contains("below_g") || c.contains("above_g")) && !table().has(species)) {
 			why = "a wait for an amount needs a \"species\"";
 			return false;
 		}
+		// (Stage 117) in guided steps, each ended where the last one's rate would take what is watched past its
+		// threshold (a tick past it), so the wait ends as near its moment as short steps would
 		const int64_t limit = ticks_of(number(c, "timeout", 3600.0));
+		double was = watched(), rate = 0.0; // per tick
 		for (int64_t done = 0; !reached();) {
 			if (done >= limit) {
 				why = "the wait's condition was not reached before its timeout";
 				return false;
 			}
+			int64_t longest = limit - done;
+			const double gap = side * (threshold - was), toward = side * rate;
+			if (toward > 0.0 && gap / toward < static_cast<double>(longest)) {
+				longest = std::max<int64_t>(1, static_cast<int64_t>(std::ceil(gap / toward)) + 1);
+			}
 			int64_t h = 0;
-			if (!guided_step(limit - done, why, h)) {
+			if (!guided_step(longest, why, h)) {
 				return false;
 			}
 			done += h;
+			const double now = watched();
+			rate = (now - was) / static_cast<double>(h);
+			was = now;
 		}
 		return true;
 	}
@@ -7797,8 +7800,8 @@ int64_t Lab::guide() const {
 	return impl_->guide;
 }
 
-void Lab::set_guide_limits(double kelvin, double hidden, double share) {
-	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share });
+void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share) {
+	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share });
 }
 
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
