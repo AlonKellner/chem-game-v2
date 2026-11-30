@@ -332,6 +332,13 @@
 			"tutorial": "tutorials/dumas.json"
 		},
 		{
+			"id": "oil_and_water",
+			"title": "Liquids that do not mix",
+			"summary": "An oil, then mercury, poured into a blue solution: three liquids that do not mix stand as layers by their densities, each dissolved in the others to a trace, and stay layers through a stir.",
+			"bench": "benches/oil_and_water.json",
+			"tutorial": "tutorials/oil_and_water.json"
+		},
+		{
 			"id": "gravimetric",
 			"title": "Chloride by weight",
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",

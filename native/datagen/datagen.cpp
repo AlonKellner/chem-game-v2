@@ -498,9 +498,33 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			const json &l = all_liquids[g];
 			chem::LiquidDef def;
 			def.species = liquid_index(l.at("id").get<std::string>());
+			// (Stage 99) its own compressibility (printed in 1/kPa as water's), surface tension and whether it dissolves
 			if (l.contains("compressibility")) {
-				fail(liquids_file, "a liquid's own compressibility is not read yet (every liquid gives as water does)");
+				const json &d = l.at("compressibility");
+				const json &n = d.at("numerator_per_kpa");
+				if (n.size() != def.compressibility.size() || d.at("celsius").size() != 2) {
+					fail(liquids_file, "a liquid's compressibility is six numerator coefficients, b, and its range in C");
+				}
+				for (size_t i = 0; i < n.size(); ++i) {
+					def.compressibility[i] = n[i].get<double>() * 1e-3;
+				}
+				def.compressibility_b = d.at("b").get<double>();
+				def.compressibility_low = d.at("celsius")[0].get<double>();
+				def.compressibility_high = d.at("celsius")[1].get<double>();
 			}
+			if (l.contains("tension")) {
+				const json &t = l.at("tension");
+				const json &terms = t.at("terms");
+				if (terms.empty() || terms.size() > def.tension_a.size()) {
+					fail(liquids_file, "a liquid's surface tension is one to three terms [a N/m, n] of (1 - T / tc_k)^n");
+				}
+				def.tension_tc = t.at("tc_k").get<double>();
+				for (size_t i = 0; i < terms.size(); ++i) {
+					def.tension_a[i] = terms[i].at(0).get<double>();
+					def.tension_n[i] = terms[i].at(1).get<double>();
+				}
+			}
+			def.dissolves = l.value("dissolves", true);
 			density_of(l, def.density, def.density_b, def.density_low, def.density_high);
 			viscosity_of(l, def.viscosity);
 			rows_of(l, def.solvent);
@@ -866,7 +890,14 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		cpp << head;
 		char range[160];
 		std::snprintf(range, sizeof range, "\t\tl.density_b = %.17g;\n\t\tl.density_low = %.17g;\n\t\tl.density_high = %.17g;\n", l.density_b, l.density_low, l.density_high);
-		cpp << range << "\t\tl.viscosity = {\n";
+		char more[700]; // (Stage 99)
+		std::snprintf(more, sizeof more,
+				"\t\tl.compressibility = { %.17g, %.17g, %.17g, %.17g, %.17g, %.17g };\n\t\tl.compressibility_b = %.17g;\n\t\tl.compressibility_low = %.17g;\n"
+				"\t\tl.compressibility_high = %.17g;\n\t\tl.tension_tc = %.17g;\n\t\tl.tension_a = { %.17g, %.17g, %.17g };\n\t\tl.tension_n = { %.17g, %.17g, %.17g };\n\t\tl.dissolves = %s;\n",
+				l.compressibility[0], l.compressibility[1], l.compressibility[2], l.compressibility[3], l.compressibility[4], l.compressibility[5], l.compressibility_b,
+				l.compressibility_low, l.compressibility_high, l.tension_tc, l.tension_a[0], l.tension_a[1], l.tension_a[2], l.tension_n[0], l.tension_n[1], l.tension_n[2],
+				l.dissolves ? "true" : "false");
+		cpp << range << more << "\t\tl.viscosity = {\n";
 		for (const chem::ViscosityPoint &v : l.viscosity) {
 			char point[80];
 			std::snprintf(point, sizeof point, "\t\t\t{ %.17g, %.17g },\n", v.kelvin, v.pascal_seconds);

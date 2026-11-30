@@ -1,0 +1,223 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 99) on data/benches/oil_and_water.json: an oil and then mercury poured into a blue solution; three liquids that do not mix stand as layers by their densities, and stay layers through a stir.",
+	"title": "Experiment: liquids that do not mix",
+	"bench": "../benches/oil_and_water.json",
+	"report": [
+		{
+			"label": "poured in, the oil lies",
+			"single": true,
+			"choices": [
+				{
+					"label": "over the blue solution",
+					"truth": "1"
+				},
+				{
+					"label": "under it",
+					"truth": "0"
+				},
+				{
+					"label": "mixed all through it",
+					"truth": "0"
+				}
+			],
+			"why": "Dodecane's density is 0.75 g/mL, the solution's 1.03: the lighter liquid floats. They do not mix because water's molecules hold each other far more strongly than they hold an oil's: a litre of water dissolves less than a tenth of a microgram of dodecane."
+		},
+		{
+			"label": "stirred, the oil and the solution",
+			"single": true,
+			"choices": [
+				{
+					"label": "stay two layers",
+					"truth": "1"
+				},
+				{
+					"label": "become one liquid",
+					"truth": "0"
+				}
+			],
+			"why": "Stirring can break one into drops in the other for a while, but it cannot make them dissolve: left alone they part again, and the blue stays in the water, which is what dissolves the salt."
+		},
+		{
+			"label": "the mercury lies",
+			"single": true,
+			"choices": [
+				{
+					"label": "under both",
+					"truth": "1"
+				},
+				{
+					"label": "between the oil and the solution",
+					"truth": "0"
+				},
+				{
+					"label": "over both",
+					"truth": "0"
+				}
+			],
+			"why": "Mercury's density is 13.5 g/mL, thirteen times the solution's. A metal, it mixes with neither water nor oil."
+		},
+		{
+			"label": "liquids in the beaker at the end",
+			"unit": "",
+			"truth": "3",
+			"tolerance": 0.1,
+			"why": "Dodecane, the copper sulfate solution, mercury: three liquids of which no two mix."
+		}
+	],
+	"steps": [
+		{
+			"title": "Pour the oil onto the solution",
+			"text": "Drag the beaker of dodecane onto the blue solution, set the slider to all of it, and pour.",
+			"checks": [
+				{
+					"text": "the dodecane is in the solution's beaker",
+					"when": {
+						"item": "blue",
+						"species": "dodecane",
+						"above_g": 25
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:oil",
+						"item:blue"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			],
+			"part": "Oil and water"
+		},
+		{
+			"title": "Two layers",
+			"text": "The oil lies clear over the blue solution. Each has dissolved a trace of the other and no more.",
+			"why": "Dodecane floats: 0.75 g/mL against the solution's 1.03. The blue stays below: copper sulfate dissolves in water, not in oil.",
+			"checks": [
+				{
+					"text": "two liquids, one over the other",
+					"when": {
+						"quantity": {
+							"item": "blue",
+							"what": "liquids"
+						},
+						"compare": "above",
+						"value": 1.5
+					},
+					"wait": true
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "Stir",
+			"text": "Right-click the beaker to choose it, then \"stir\" in the column on the right.",
+			"checks": [
+				{
+					"text": "the beaker is stirred",
+					"when": {
+						"item": "blue",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:blue"
+				},
+				{
+					"click": "stir:blue"
+				}
+			]
+		},
+		{
+			"title": "Stop stirring",
+			"text": "Stir as long as you like, then click \"stirring\" to stop: still two layers.",
+			"why": "Stirring mixes each liquid in itself. It cannot make them dissolve in each other.",
+			"checks": [
+				{
+					"text": "the beaker is not stirred, and holds two liquids still",
+					"when": {
+						"all": [
+							{
+								"item": "blue",
+								"stirred": false
+							},
+							{
+								"quantity": {
+									"item": "blue",
+									"what": "liquids"
+								},
+								"compare": "above",
+								"value": 1.5
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:blue"
+				},
+				{
+					"click": "stir:blue"
+				}
+			]
+		},
+		{
+			"title": "Pour the mercury in",
+			"text": "Drag the beaker of mercury onto the solution's beaker, set the slider to all of it, and pour.",
+			"checks": [
+				{
+					"text": "the mercury is in the solution's beaker",
+					"when": {
+						"item": "blue",
+						"species": "mercury",
+						"above_g": 100
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:mercury",
+						"item:blue"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				}
+			],
+			"part": "Mercury"
+		},
+		{
+			"title": "Three layers",
+			"text": "The mercury falls through the oil and the solution and lies under both.",
+			"why": "Thirteen and a half times as dense as water, and a metal: it mixes with neither.",
+			"checks": [
+				{
+					"text": "three liquids, one over another",
+					"when": {
+						"quantity": {
+							"item": "blue",
+							"what": "liquids"
+						},
+						"compare": "above",
+						"value": 2.5
+					},
+					"wait": true
+				}
+			],
+			"play": []
+		}
+	]
+}
