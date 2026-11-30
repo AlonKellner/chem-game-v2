@@ -78,6 +78,10 @@ main.
 | 2 | a land on a budget; the sessions re-recorded side by side | done |
 | 3 | a land measured end to end: about 53 s at a load of 40, a core change on main and the lab moved on the branch | done |
 
+## Sign-off
+
+Signed off by the user, 2026-11-30: "Approved, land and proceed".
+
 ## Open
 
 - `ui.cpp` (9,431 lines, touched by 15 of the last 30 stages) split the same way, at a moment the user chooses.

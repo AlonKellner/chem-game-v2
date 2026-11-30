@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 120; GAME_SPEC stays 0.116.0: no behaviour of the game changes)
+## Stage 120 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_120_LAB_SPLIT.md`: **the lab's code in units by area, and a land on a budget** (the user's goal: a land
   well under five minutes end to end, under one where it can be, when both sides changed what matters).
