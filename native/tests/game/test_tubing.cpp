@@ -805,6 +805,13 @@ TEST_CASE("tubing: flexible tubing hangs between two places by its length: a V u
 	CHECK(lying[2].x > 30.0);
 	CHECK(lying[0] == Point{ 20, 6.8 }); // from the one to the other, as asked
 	CHECK(tubing::hanging({ 30, 6.8 }, { 20, 6.8 }, length, BEND, floor).front() == Point{ 30, 6.8 });
+	// a little too long to hang clear of the floor: a short stretch of it lies there, its legs slanting in to it
+	const std::vector<Point> touching = tubing::hanging({ 20, 13.6 }, { 33.6, 13.6 }, length, BEND, floor);
+	REQUIRE(touching.size() == 4);
+	CHECK(path_of(touching).length() * 100.0 == doctest::Approx(length).epsilon(1e-9));
+	CHECK(touching[1].z == doctest::Approx(floor));
+	CHECK(touching[1].x > 20.0);
+	CHECK(touching[2].x < 33.6);
 	// one over the other: a loop to the side
 	const std::vector<Point> over = tubing::hanging({ 20, 30 }, { 20, 20 }, length, BEND, floor);
 	REQUIRE(over.size() == 4);
@@ -819,4 +826,84 @@ TEST_CASE("tubing: flexible tubing hangs between two places by its length: a V u
 	REQUIRE(taut.size() == 3);
 	CHECK(taut[1].z > 30.0 - 3.5);
 	CHECK(path_of(taut).length() * 100.0 == doctest::Approx(length).epsilon(1e-9));
+}
+
+TEST_CASE("tubing lab: a hose between two syringes' nozzles is a real tube: 30 cm of it hanging between them with the room's air in it; hung again when a syringe is moved, what lies in it kept; off by itself when a syringe is moved past its reach or put away; taken off, what it holds runs out onto the bench; saved and loaded (Stage 98)") {
+	const auto syringe = [](const char *id, int col, int row, double water_g) {
+		return std::string(R"({"id": ")") + id + R"(", "at": [)" + std::to_string(col) + ", " + std::to_string(row) + R"(], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "gas_syringe", "wall_g": 60, "plunger_ml": 50)" +
+			   (water_g > 0.0 ? R"(, "contents": {"water": {"g": )" + std::to_string(water_g) + "}}" : std::string()) + "}";
+	};
+	auto l = open(R"({"format": "chem-bench/2", "grid": [28, 24], "room": {"celsius": 25, "air_mol": 1000}, "items": [)" + syringe("one", 2, 2, 50.3) + ", " + syringe("two", 6, 2, 0.0) + "]}");
+	l->set_checking(true);
+	ok(*l, R"({"do":"tube","item":"one","to":"two"})");
+	{
+		const LabView v = l->view();
+		REQUIRE(v.tubings.size() == 1);
+		const TubingView &t = v.tubings[0];
+		CHECK(t.id == "one~two");
+		CHECK(t.flexible);
+		CHECK(t.from == index_of(v, "one"));
+		CHECK(t.to == index_of(v, "two"));
+		CHECK(t.a.item == -1); // its ends are on nozzles, in no vessel
+		CHECK(t.b.item == -1);
+		CHECK(t.length_cm == doctest::Approx(30.0).epsilon(1e-9));
+		CHECK(t.bore_mm == doctest::Approx(4.0));
+		REQUIRE(t.path.size() == 3); // a V under the two nozzles
+		CHECK(t.path[1][1] < t.path[0][1] - 10.0);
+		REQUIRE(t.slugs.size() == 1);
+		CHECK_FALSE(t.slugs[0].liquid);
+		CHECK(item(*l, "one").tube == index_of(v, "two"));
+		CHECK(item(*l, "one").sealed);
+	}
+	// water pushed into it; then a syringe moved a square nearer: hung again, deeper, the same length, its water in it
+	ok(*l, R"({"do":"plunger","item":"one","ml":47})");
+	ok(*l, R"({"do":"wait","seconds":5})");
+	const double held = l->view().tubings[0].liquid_ml;
+	CHECK(held > 2.0);
+	const double foot = l->view().tubings[0].path[1][1];
+	ok(*l, R"({"do":"place","item":"two","at":[5,2]})");
+	{
+		const TubingView t = l->view().tubings[0];
+		CHECK(t.length_cm == doctest::Approx(30.0).epsilon(1e-9));
+		CHECK(t.path[1][1] < foot);
+		CHECK(t.liquid_ml == doctest::Approx(held).epsilon(1e-6));
+	}
+	ok(*l, R"({"do":"wait","seconds":2})");
+	// saved and loaded with its hose
+	std::string why;
+	auto again = Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	again->set_checking(true);
+	CHECK(again->digest() == l->digest());
+	REQUIRE(again->view().tubings.size() == 1);
+	CHECK(again->view().tubings[0].flexible);
+	ok(*l, R"({"do":"plunger","item":"one","ml":40})");
+	ok(*again, R"({"do":"plunger","item":"one","ml":40})");
+	ok(*l, R"({"do":"wait","seconds":3})");
+	ok(*again, R"({"do":"wait","seconds":3})");
+	CHECK(again->digest() == l->digest());
+	// moved past its reach: it comes off, what it held on the bench, both nozzles open to the room again
+	ok(*l, R"({"do":"plunger","item":"one","free":true})");
+	ok(*l, R"({"do":"place","item":"two","at":[20,2]})");
+	CHECK(l->view().tubings.empty());
+	CHECK(item(*l, "one").tube == -1);
+	CHECK(item(*l, "two").tube == -1);
+	CHECK_FALSE(item(*l, "one").sealed);
+	bool said = false;
+	for (const Notice &n : l->view().notices) {
+		said = said || n.says.find("the tube came off") != std::string::npos;
+	}
+	CHECK(said);
+	CHECK(l->view().conserved);
+	// on again within reach, and put away with a syringe: off again; refused where it does not reach
+	CHECK(refused(*l, R"({"do":"tube","item":"one","to":"two"})").find("does not reach") != std::string::npos);
+	ok(*l, R"({"do":"place","item":"two","at":[6,2]})");
+	ok(*l, R"({"do":"wait","seconds":2})"); // (each back at the room's pressure through its open nozzle)
+	ok(*l, R"({"do":"tube","item":"one","to":"two"})");
+	REQUIRE(l->view().tubings.size() == 1);
+	ok(*l, R"({"do":"trash","item":"two"})");
+	CHECK(l->view().tubings.empty());
+	ok(*l, R"({"do":"wait","seconds":1})");
+	CHECK(l->view().conserved);
+	CHECK_FALSE(l->failed());
 }

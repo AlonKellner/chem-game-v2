@@ -271,6 +271,11 @@ World::Builder &World::Builder::set_boundary(CellId cell, bool frozen, bool reti
 	return *this;
 }
 
+World::Builder &World::Builder::set_slug(CellId cell) {
+	slugs_.push_back(cell.index);
+	return *this;
+}
+
 World::Builder &World::Builder::set_gravity(CellId cell) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size() && meta_[static_cast<size_t>(cell.index)].reservoir) {
 		meta_[static_cast<size_t>(cell.index)].gravity = true;
@@ -465,6 +470,12 @@ std::optional<World> World::Builder::build(std::string *why) const {
 	for (size_t c = 0; c < world.cells_.size(); ++c) {
 		if (!meta_[c].rigid) {
 			continue;
+		}
+		if (std::find(slugs_.begin(), slugs_.end(), static_cast<int32_t>(c)) != slugs_.end()) {
+			if (!(meta_[c].volume >= 0.0)) {
+				return refuse("a tube's cell's span is not below nought");
+			}
+			continue; // (Stage 98: a saved tube's cell, its span as it was: adopt_tube's to hold to its tube)
 		}
 		if (!(meta_[c].volume > 0.0) || !(meta_[c].volume - meta_[c].volume == 0.0)) {
 			return refuse("a rigid cell's volume is positive and finite");

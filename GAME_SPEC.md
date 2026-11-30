@@ -2843,6 +2843,30 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   vessel that stands in another; the wall's own heat (a slug takes heat along the tube and from what crosses);
   moving a laid tubing (taken off and laid again).
 
+**Flexible tubing** *(Stage 98; `docs/TDD_98_PATHS.md`; the plan the user approved on 2026-11-28, and their choice
+of 2026-11-30: "Real tube")*. The tube that joins two syringes' nozzles (`tube`, `untube`: Stage 79's was an edge
+with a conduit and no volume, drawn as flat bars) is a real one: the core's tube (§6), 30 cm of 4 mm bore
+(`data/glassware.json`, `tubing`), 3.8 mL.
+
+- **It hangs** between the two nozzles (each at its syringe's foot) by its length: a V under the lower of the
+  two, as deep as its length takes it; one over the other, a loop three bends wide; where it would hang under the
+  bench's lowest row's foot it lies along it, its slack to both sides (`tubing::hanging`). It does not stretch.
+- **Joined** (`tube {item, to}`), it holds the room's air, an end on each syringe's foot; the two nozzles are
+  closed to the room, as before. Refused where it does not reach.
+- **Hung again** whenever a syringe is moved (`World::bend_tube`: another path of its length; what lies in it lies
+  where it did along it, and from then on by the new heights). Where it no longer reaches, or a syringe is put
+  away, it comes off by itself, with a notice.
+- **Taken off** (`untube {item}`, or by itself), what it holds runs out onto the bench (the room's air cell, with
+  the notice of a spill) and both nozzles are open to the room again. Not into the syringes: they are sealed while
+  it is on, and a liquid put into a sealed syringe by hand would squeeze its gas with no work done.
+- **What it changes**: two syringes of water on a hose are no more one body of water. The hose's air lies between
+  them: pushed, the other still follows as far (to 2 %), but the push, which drives water into 4 mm of bore, takes
+  all a hand has, and the pull less. One syringe 20 cm over the other: they stand while the hose holds air; the
+  hose filled by a push, they are a siphon between two plungers, and the high one runs empty (2.0 kPa of water
+  against 0.7 kPa of friction).
+- **In the picture** it is a tubing as any (§12.3: its sections, its layer), drawn as glass (§20). A save from
+  before it keeps its tube as it was (an edge, flat bars).
+
 **A filter funnel** (Stage 59, `docs/TDD_59_FILTERING.md`): `filter_funnel`, a 60° cone 75 mm across on a stem
 (ISO 4798's form) with a Whatman grade 1 paper folded in quarters; an outlet vessel with no stopcock, `attach`ed on a
 mouth it runs into it as it stands. Its paper drains by Darcy's law, every patch of the wetted cone in proportion to the
@@ -4372,6 +4396,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 | Simplification | Size of the error |
 |---|---|
+| Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to | The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose |
 | Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |

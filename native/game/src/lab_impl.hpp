@@ -1079,6 +1079,7 @@ struct Lab::Impl {
 		tubing::End a, b;
 		bool off = false; // taken off
 		int layer = 0;
+		int from = -1, to = -1; // (Stage 98) flexible tubing: the syringes whose nozzles its ends are on
 	};
 	std::vector<Tubing> tubings;
 
@@ -1098,6 +1099,17 @@ struct Lab::Impl {
 	};
 	std::vector<Stood> stood; // the vessels as the tubings last saw them
 	bool follow_tubings(std::string &why);
+	// (Stage 98, GAME_SPEC §13, Flexible tubing) A hose between two syringes' nozzles: where a syringe's nozzle is
+	// on the bench; how the hose hangs between two (none: it does not reach, or one is off the bench); laid, with
+	// the room's air in it; the one on a syringe's nozzle (-1: none); taken off, what it holds into the syringes;
+	// hung again as a syringe moves, off by itself where it no longer hangs
+	bool nozzle_at(int index, tubing::Point &at) const;
+	std::vector<tubing::Point> hose_points(int from, int to) const;
+	bool lay_hose(int from, int to, std::string &why);
+	int hose_of(int item) const;
+	bool take_hose(int at, std::string &why);
+	bool follow_hoses(std::string &why);
+	bool air_into(int tube, std::string &why); // a tube made, full of the room's air in one slug
 	// What runs out of an end open to the room lies in the room's air cell: told of when it begins, and each time it
 	// has doubled
 	double spilled_ml = 0.0;

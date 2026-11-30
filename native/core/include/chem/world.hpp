@@ -444,6 +444,10 @@ public:
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
+		// (Stage 98) a rigid cell that is a saved tube's (adopt_tube makes the tube of it again): its volume is its span
+		// as it was saved, none where it holds nothing, and a slug of liquid under pressure in less than it takes
+		// unpressed: not asked to be above nought, nor that its liquids fit
+		Builder &set_slug(CellId cell);
 		Builder &set_height(CellId cell, double metres);
 		// the step the world resumes at (a saved world)
 		Builder &set_step(uint64_t step);
@@ -497,6 +501,7 @@ public:
 		std::vector<Edge> edges_;
 		std::vector<Set> amounts_;
 		std::vector<SetEnergy> energies_;
+		std::vector<int32_t> slugs_; // (Stage 98)
 	};
 
 	const SpeciesTable &species() const { return *table_; }

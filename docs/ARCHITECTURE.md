@@ -20,6 +20,7 @@ paragraph: a line break inside one reads as a space.
   Stage 89: a sealed vessel's with its pressure, as the step settles, an open one's first in the step);
   Stage 89: an edge's conduit (`Edge::conduit`, `set_conduit`: round pieces in series that hold back what crosses, no gas path), a crossing's mark in the ledger and its row in the trace (`StepTrace::crossed`);
   Stage 94: heights (`CellMeta::height`, a conduit's ports `Edge::port_a`, `port_b` over each vessel's floor, `set_ports`, `set_height`), gravity's reservoir of work (`gravity_cell`, `gravity_edge`: made with the first conduit), a column's heights (`column_height`, `column_area`);
+  Stage 98: a tube's path changed for another of its length (`bend_tube`); a saved tube's cell built with its span as saved (`Builder::set_slug`); what fell through a lighter slug in a wide bore (`Fell`, the step's trace);
   Stage 97: a tube's end parted whatever its edge's state (`part_tube`), a tube taken off for good (`retire_tube`, `Tube::off`: the step, the closure and V4 pass it by), a saved world's tube made again of its cells and edges (`adopt_tube`);
   Stage 95: a tube (`Tube`: a path, a bore, a row of cells joined by runs, an edge at each end to a vessel's cell;
   `add_tube`, `span_tube`, `join_tube`, `resize_slug`, `tubes()`;
@@ -41,6 +42,7 @@ paragraph: a line break inside one reads as a space.
   The tables grow only at their end: a new element, species or reaction is appended (a save made with fewer species still loads).
   `conduit.hpp` (Stage 89, GAME_SPEC §6, Flow between vessels): a conduit's flow law from its geometry, pure (`data/flow.json`: Churchill's friction, Shah's developing flow, a contraction's and an expansion's losses, a gas's choked rate;
   `conduit_drive`, `conduit_rate`, `liquid_rate`, `gas_rate`;
+  Stage 98: a long bubble's rise past a liquid in a tube (`bubble_rise`, `bubble_froude`, `bubble_least`, `surface_tension`: Viana et al., Bretherton, Marcotte et al., Zukoski, IAPWS; its numbers in `data/flow.json`); in `tube.cpp` the liquid over a gas falling through it at that rate (Z1);
   Stage 95: a tube's law by stretches, `Stretch`, `stretch_drive`, `stretch_rate`, `interface_rate`, and a turn's, White's laminar and Ito's turbulent curved-pipe friction, `curved_friction`, `turn_heads`).
   `math.hpp`: the core's own `exp` and `log` (Stage 95: `sin`, `cos`, `atan`, `atan2`).
   `path.hpp` (Stage 95, GAME_SPEC §6, Tubes): a tube's path in space, pure: straight runs joined by arcs at its vertices' fillets, the place, tangent and height at a length along it, a stretch's mean height, highest and lowest points and the angle it turns through.
@@ -128,6 +130,7 @@ paragraph: a line break inside one reads as a space.
   `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels;
   Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
   Stage 96: a tube's slug its own liquid's colour (`OpticsTube::Slug::layer`: a band of the body along the path, read by `tube_along` in the per-pixel source); a torus met by a ray along its axis solved from where the ray is level with its tube's circle;
+  Stage 98: `tubing.hpp`: how flexible tubing hangs (`hanging`); the lab's hose between two syringes (`lab_tubing.cpp`: `lay_hose`, `take_hose`, `follow_hoses`), a tubing's bore a choice (`glass::tubing_of`), the screen's 12 mm (`ui_tubing.cpp`);
   `tubing.hpp` (Stage 97, GAME_SPEC §13, Glass tubing): where a tubing laid on the bench lies, pure: the core's path from its points, the vessel an end is in (`end_in`), a path crossing itself, the tubing layers (`layers`), the picture's path with its bridges and its cuts (`pictured`);
   Stage 97: `lab.hpp`: `TubingView`, `LabView::tubings`; the lab's `tubing` and `untube {tubing}`, ends that follow the bench, a tubing in the report, the save and the digest; `glassware.hpp`: `glass_tubing()`; `conditions`: a vessel's `tubes`;
   Stage 97: `ui`: glass tubing's sections among the scene's bodies (`compose`), laid by clicks from the parts' drawer (`tubing_press`, `lay_press`), `tubing:*` and `tubing-point:*` located; `optics_scene.hpp`: `OpticsRoom::px_per_cm` (a tube's scale), a vessel's tube of its vessel's complex alone;

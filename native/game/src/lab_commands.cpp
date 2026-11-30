@@ -1842,6 +1842,10 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			if (!boundary(why)) {
 				return false;
 			}
+			if (const int hose = hose_of(thing); hose >= 0) {
+				return take_hose(hose, why); // (Stage 98) a real hose: what it holds into the two syringes
+			}
+			// (a save from before Stage 98: its tube an edge with no volume)
 			Item &y = items[static_cast<size_t>(x.tube)];
 			world().disconnect(x.tubing);
 			for (Item *z : { &x, &y }) {
@@ -1872,27 +1876,28 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		if (!boundary(why)) {
 			return false;
 		}
-		EdgeId tubing;
-		world().connect(x.cell, y.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &tubing);
-		// (Stage 79, 89) what holds back what crosses: the two nozzles and the tube between them, nozzle to nozzle (each
-		// one's foot)
-		world().set_conduit(tubing, tubed(*syringe_of(x), *syringe_of(y)), 3);
+		// (Stage 98) a real hose: the core's tube, hung between the two nozzles by its length, the room's air in it,
+		// an end on each syringe's foot (Stage 79's was an edge with a conduit and no volume)
+		if (!lay_hose(thing, to, why)) {
+			return false;
+		}
 		if (world().disconnect(x.mouth) != Refusal::None) {
-			world().disconnect(tubing);
+			std::string no;
+			take_hose(hose_of(thing), no);
 			why = "\"" + x.id + "\" is not at the room's pressure yet";
 			return false;
 		}
 		x.mouth = EdgeId{};
 		if (world().disconnect(y.mouth) != Refusal::None) {
-			open_mouth(x);
-			world().disconnect(tubing);
+			std::string no;
+			take_hose(hose_of(thing), no);
 			why = "\"" + y.id + "\" is not at the room's pressure yet";
 			return false;
 		}
 		y.mouth = EdgeId{};
 		x.tube = to;
 		y.tube = thing;
-		x.tubing = y.tubing = tubing;
+		x.tubing = y.tubing = EdgeId{};
 		return true;
 	}
 	if (what == "attach") {

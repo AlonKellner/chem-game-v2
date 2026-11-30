@@ -911,7 +911,9 @@ TEST_CASE("tube: hands jerked at random on two syringes joined by a U of tubing,
 	};
 	const Setup setups[] = { { "water through air", 2.0, 50.0, 30.0, 0.0, 0, false }, { "water and water, the tube full", 1.0, 50.0, 1.0, 30.0, 1, false },
 		{ "air and air, a slug of water between", 40.0, 0.0, 40.0, 0.0, 2, false }, { "both, the tube of air", 20.0, 30.0, 10.0, 40.0, 0, false },
-		{ "a syringe of air over a beaker, the tube of air", 20.0, 0.0, 0.0, 0.0, 0, true }, { "a syringe of water over a beaker, the tube full", 1.0, 30.0, 0.0, 0.0, 1, true } };
+		{ "a syringe of air over a beaker, the tube of air", 20.0, 0.0, 0.0, 0.0, 0, true }, { "a syringe of water over a beaker, the tube full", 1.0, 30.0, 0.0, 0.0, 1, true },
+		// (Stage 98: a hose laid between two syringes of water holds the room's air)
+		{ "water and water with next to no air, the tube of air", 0.3, 40.0, 0.3, 40.0, 0, false } };
 	// CHEM_SWEEP_WORLDS scales it as it does the conservation sweep (the sanitizer build runs fewer steps)
 	const char *env = std::getenv("CHEM_SWEEP_WORLDS");
 	const int steps = env != nullptr ? static_cast<int>(std::min(2400ll, 2 * std::atoll(env))) : 2400;

@@ -606,6 +606,10 @@ std::string Lab::digest() const {
 		hash.update_i64(t.b.item);
 		hash.update_double(t.a.port);
 		hash.update_double(t.b.port);
+		if (t.from >= 0) { // (Stage 98) flexible tubing: the syringes its ends are on
+			hash.update_i64(t.from);
+			hash.update_i64(t.to);
+		}
 	}
 	for (int c = 0; c < world.cell_count(); ++c) { // (Stage 112) a split vessel's sides: a lab with none digests as before
 		const CellMeta &meta = world.meta(CellId{ c });

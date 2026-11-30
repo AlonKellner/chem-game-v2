@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-11-30, Stage 98; awaiting the user's sign-off)
+
+- §6, Tubes (Stage 98, `docs/TDD_98_PATHS.md`; the plan's "wide bores"): **the lighter passing the heavier**. In
+  a bore wide enough a liquid over a gas falls through it and the gas rises as a long bubble, at the measured
+  speed (Viana et al.'s correlation; none under Bretherton's bore, 5.0 mm for water; Zukoski's part for a tube
+  aslant; water's surface tension IAPWS's): each held to its source. In the bench's 4 mm tubing nothing changes.
+- §13, Glass tubing: a tubing's bore a choice (`tubing {bore_mm}`), and the screen's wide one, 12 mm.
+- §13, **Flexible tubing** (the user: "Real tube"): the tube between two syringes' nozzles is a real one, 30 cm
+  that hang between them, hung again as a syringe moves, off by itself where it no longer reaches; what it holds
+  runs out onto the bench when it is taken off. Two syringes of water on it have its air between them.
+- Found and mended: a tube taken off left a void that held nothing, and the gas beside it paid for its room (the
+  world's entropy fell: T2); a saved slug of water under pressure did not load.
+- Not in this stage (the user: "Own stage later"): a condenser's coil.
+
 ## Stage 121 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_121_UI_SPLIT.md`: **the screen's code in units by area**, as the lab's (Stage 120): `native/game/src/ui.cpp`

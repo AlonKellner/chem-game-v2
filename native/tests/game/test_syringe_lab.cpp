@@ -172,8 +172,8 @@ TEST_CASE("syringe lab: two syringes of water joined by a tube: one pushed in, i
 	CHECK(two.liquid_ml > one.liquid_ml);
 }
 
-TEST_CASE("syringe lab: two syringes of water on a tube are one: pushing one in takes the force pulling it out does, and the other follows as far either way (Stage 79)") {
-	// (a liquid does not give: the pair is solved together each step, so neither way is held by a bubble's stiffness)
+TEST_CASE("syringe lab: two syringes of water on a hose: pushed in or pulled out, the other follows as far either way; the push, which drives water into the hose's bore, takes all a hand has, the pull, which draws the hose's air first, less (Stage 79; Stage 98: the hose a real tube with the room's air in it)") {
+	// (the hose's 3.8 mL of air gives next to nothing at these pressures: the other plunger moves as far, to 2 %)
 	const auto run = [](int to, double &force, double &a, double &b) {
 		auto l = open(bench_file("data/benches/syringes.json"));
 		ok(*l, R"({"do": "wait", "seconds": 5})");
@@ -192,7 +192,8 @@ TEST_CASE("syringe lab: two syringes of water on a tube are one: pushing one in 
 	MESSAGE("in by 10 mL: " << push << " N, the other " << in << " mL; out by 10 mL: " << pull << " N, the other " << out << " mL");
 	CHECK(push < 0.0);
 	CHECK(pull > 0.0);
-	CHECK(-push == doctest::Approx(pull).epsilon(0.03));
+	CHECK(-push == doctest::Approx(79.8).epsilon(1e-6)); // a hand's most: water into 4 mm of bore, at once
+	CHECK(pull < 0.6 * -push); // (Stage 79's tube, an edge with no volume, took the same force either way)
 	CHECK(pushed == doctest::Approx(30.0).epsilon(1e-6));
 	CHECK(pulled == doctest::Approx(50.0).epsilon(1e-6));
 	CHECK(in == doctest::Approx(10.0).epsilon(0.02));
@@ -332,6 +333,10 @@ void random_hands_on(const std::string &json, const char *bench, const std::vect
 			for (size_t k = done.size() > 8 ? done.size() - 8 : 0; k < done.size(); ++k) {
 				MESSAGE(done[k]);
 			}
+			const lab::LabView seen = l->view(); // (what the lab said last: the invariant that failed, inside a command's own step)
+			for (size_t k = seen.notices.size() > 3 ? seen.notices.size() - 3 : 0; k < seen.notices.size(); ++k) {
+				MESSAGE(seen.notices[k].says);
+			}
 			FAIL(bench << ", seed " << seed << ", step " << l->step() << ": " << why);
 		}
 	}
@@ -406,10 +411,16 @@ TEST_CASE("syringe lab: a syringe stood in a beaker of water has its nozzle in t
 	CHECK_FALSE(item(*l, "s").sealed);
 }
 
-TEST_CASE("syringe lab: two syringes of water on a tube, one nine squares over the other: the water's weight is more than both plungers' friction holds, and it runs down to the lower one (Stage 94)") {
+TEST_CASE("syringe lab: two syringes of water on a hose, one six squares over the other: with the hose's air between them they stand; the hose filled by a push, the water's weight is more than both plungers' friction holds, and it runs down to the lower one (Stage 94; Stage 98: the hose a real tube)") {
 	const auto water = [](const char *id, int col, int row) {
 		return std::string(R"({"id": ")") + id + R"(", "at": [)" + std::to_string(col) + ", " + std::to_string(row) +
 			   R"(], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "gas_syringe", "wall_g": 60, "plunger_ml": 50, "contents": {"water": {"g": 50.3}}})";
+	};
+	const auto hose_ml = [](lab::Lab &l) {
+		const lab::LabView v = l.view();
+		REQUIRE(v.tubings.size() == 1);
+		CHECK(v.tubings[0].flexible);
+		return v.tubings[0].liquid_ml;
 	};
 	// side by side they stand as they are: no weight between them
 	{
@@ -420,19 +431,33 @@ TEST_CASE("syringe lab: two syringes of water on a tube, one nine squares over t
 		CHECK(item(*l, "a").plunger_ml == doctest::Approx(50.0).epsilon(2e-3));
 		CHECK(item(*l, "b").plunger_ml == doctest::Approx(50.0).epsilon(2e-3));
 	}
-	// one high over the other: 9 squares of 3.4 cm, 3 kPa of water, against 2.4 kPa of friction
-	auto l = open(R"({"format": "chem-bench/2", "grid": [28, 24], "room": {"celsius": 25, "air_mol": 1000}, "items": [)" + water("high", 2, 0) + ", " + water("low", 6, 9) + "]}");
+	// one high over the other, as far as 30 cm of hose lets them stand: 6 squares of 3.4 cm, 2.0 kPa of water once the
+	// hose is full of it, against 0.7 kPa of friction (0.3 N on each plunger's 8.3 cm2)
+	auto l = open(R"({"format": "chem-bench/2", "grid": [28, 24], "room": {"celsius": 25, "air_mol": 1000}, "items": [)" + water("high", 2, 0) + ", " + water("low", 6, 6) + "]}");
 	l->set_checking(true);
 	CHECK(lab::glass::square_cm() == doctest::Approx(40.0 / 11.75).epsilon(1e-12)); // the screen's square over its scale
 	ok(*l, R"({"do":"tube","item":"high","to":"low"})");
+	// the hose holds the room's air: the water does not get past it by itself, and they stand
+	ok(*l, R"({"do":"wait","seconds":20})");
+	CHECK(item(*l, "high").plunger_ml == doctest::Approx(50.0).epsilon(2e-3));
+	CHECK(item(*l, "low").plunger_ml == doctest::Approx(50.0).epsilon(2e-3));
+	CHECK(hose_ml(*l) < 0.1);
+	// the high one pushed in by 15 mL: its water fills the hose (3.8 mL) and the rest goes into the low one
+	ok(*l, R"({"do":"plunger","item":"high","ml":35})");
+	ok(*l, R"({"do":"wait","seconds":10})");
+	CHECK(item(*l, "high").plunger_ml == doctest::Approx(35.0).epsilon(1e-6));
+	CHECK(hose_ml(*l) == doctest::Approx(3.77).epsilon(0.01));
+	CHECK(item(*l, "low").plunger_ml > 64.0);
+	// let go: a siphon between two plungers. It runs down until the high one is empty
+	ok(*l, R"({"do":"plunger","item":"high","free":true})");
 	ok(*l, R"({"do":"wait","seconds":60})");
 	const double high = item(*l, "high").plunger_ml, low = item(*l, "low").plunger_ml;
-	MESSAGE("after a minute: the high one at " << high << " mL, the low one at " << low << " mL");
-	CHECK(high < 47.0); // it ran down
-	CHECK(low > 53.0);
-	CHECK(high + low == doctest::Approx(100.0).epsilon(2e-3)); // what one gave the other took
+	MESSAGE("a minute after it was let go: the high one at " << high << " mL, the low one at " << low << " mL, " << hose_ml(*l) << " mL in the hose");
+	CHECK(high < 1.0);
+	CHECK(low > 99.0);
 	ok(*l, R"({"do":"wait","seconds":30})");
-	CHECK(item(*l, "high").plunger_ml == doctest::Approx(high).epsilon(5e-3)); // and stands, where the frictions hold what is left
+	CHECK(item(*l, "high").plunger_ml == doctest::Approx(high).epsilon(5e-3)); // and stands
+	CHECK_FALSE(l->failed());
 }
 
 TEST_CASE("syringe lab: a syringe stood in a beaker of copper sulfate solution draws the solution, its salt with its water, at the beaker's own strength (Stage 94)") {

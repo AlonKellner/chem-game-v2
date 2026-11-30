@@ -437,7 +437,7 @@ std::vector<Point> hanging(const Point &from, const Point &to, double length_cm,
 		// (between two values next to each other where the shape can be made and the length is on either side)
 		double lo = 0.0, hi = 0.0, at_lo = -1.0;
 		bool found = false;
-		const int samples = 96;
+		const int samples = 480;
 		double before = from_value, at_before = length_of(shape(from_value));
 		for (int k = 1; k <= samples && !found; ++k) {
 			const double value = from_value + (to_value - from_value) * static_cast<double>(k) / samples, at_value = length_of(shape(value));
@@ -486,8 +486,9 @@ std::vector<Point> hanging(const Point &from, const Point &to, double length_cm,
 	if (hung.empty() || hung[1].z >= floor_cm) {
 		return hung; // (or it does not reach)
 	}
-	// along the floor: its slack spread to both sides
-	return solve(across < 3.0 * bend_cm ? 1.5 * bend_cm - 0.5 * across : 0.0, length_cm, [&](double out) { return loop(out, floor_cm); });
+	// along the floor: a stretch of it lying there, as short as its bends let it be (its legs slanting in to it) or
+	// as long as its slack asks, to both sides of the two where it has more than lies between them
+	return solve(-0.5 * across, length_cm, [&](double out) { return loop(out, floor_cm); });
 }
 
 } // namespace lab::tubing
