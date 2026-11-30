@@ -171,15 +171,15 @@ PAIRS = [
     # SPLITS; docs/DATA_SOURCES.md, "Liquids that do not mix (Stage 99)")
     {"id": "water_dodecane", "a": "water", "b": "dodecane", "tau_ab": 19.9194, "tau_ba": 7.0666, "alpha": 0.2, "splits": True,
      "source": "IUPAC-NIST SDS 81 part 10 (Shaw et al. 2006): dodecane in water x 4.0e-10, water in dodecane x 6.1e-4, at 298.2 K"},
-    {"id": "mercury_water", "a": "mercury", "b": "water", "tau_ab": 20.2779, "tau_ba": 18.6819, "alpha": 0.2, "splits": True,
+    {"id": "mercury_water", "a": "mercury", "b": "water", "tau_ab": 17.4918, "tau_ba": 15.9911, "alpha": 0.1, "splits": True,
      "source": "IUPAC SDS-29 (Clever 1987): mercury in water x 5.42e-9 at 298.15 K; water in mercury never measured, a part in 1e9 here"},
-    {"id": "mercury_cyclohexane", "a": "mercury", "b": "cyclohexane", "tau_ab": 19.7802, "tau_ba": 13.1906, "alpha": 0.2, "splits": True,
+    {"id": "mercury_cyclohexane", "a": "mercury", "b": "cyclohexane", "tau_ab": 17.0484, "tau_ba": 10.4693, "alpha": 0.1, "splits": True,
      "source": "IUPAC SDS-29, Table 1: mercury in cyclohexane x 12.8e-7 at 298.15 K; cyclohexane in mercury a part in 1e9 here"},
-    {"id": "mercury_dodecane", "a": "mercury", "b": "dodecane", "tau_ab": 19.7537, "tau_ba": 12.9660, "alpha": 0.2, "splits": True,
+    {"id": "mercury_dodecane", "a": "mercury", "b": "dodecane", "tau_ab": 17.0456, "tau_ba": 10.2458, "alpha": 0.1, "splits": True,
      "source": "IUPAC SDS-29's equation for mercury in the normal alkanes, 9.48e-6 mol/kg at 298.15 K, at dodecane's molar mass: x 1.6e-6; dodecane in mercury a part in 1e9 here"},
-    {"id": "mercury_ethanol", "a": "mercury", "b": "ethanol", "tau_ab": 20.0104, "tau_ba": 15.3470, "alpha": 0.2, "splits": True,
+    {"id": "mercury_ethanol", "a": "mercury", "b": "ethanol", "tau_ab": 17.1512, "tau_ba": 12.6264, "alpha": 0.1, "splits": True,
      "source": "between IUPAC SDS-29's mercury in methanol (x 11.4e-8) and in 2-propanol (20.4e-8) at 298.15 K: x 1.5e-7 (in ethanol never measured); ethanol in mercury a part in 1e9 here"},
-    {"id": "mercury_acetone", "a": "mercury", "b": "acetone", "tau_ab": 20.0104, "tau_ba": 15.3470, "alpha": 0.2, "splits": True,
+    {"id": "mercury_acetone", "a": "mercury", "b": "acetone", "tau_ab": 17.1512, "tau_ba": 12.6264, "alpha": 0.1, "splits": True,
      "source": "Gallup 2018: mercury in acetone, a mass ratio of 5.2e-7 at 293.15 K, x 1.5e-7; acetone in mercury a part in 1e9 here"},
 ]
 

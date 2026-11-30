@@ -2267,9 +2267,12 @@ than its share).
 
 ## Liquids that do not mix (Stage 99)
 
-Each pair that splits has NRTL parameters (α 0.2) that give its two measured solubilities at 25 C: the two liquids'
+Each pair that splits has NRTL parameters that give its two measured solubilities at 25 C: the two liquids'
 compositions at which each species has one activity in both (`tools/nrtl_fit.py`, `SPLITS`; Newton's steps on the two
-equalities). They are held at every temperature (as every pair's), so the solubilities do not change with it.
+equalities). They are held at every temperature (as every pair's), so the solubilities do not change with it. α is
+0.2 (water and cyclohexane's, Stage 108), and 0.1 for the pairs with mercury: at 0.2, solubilities of a part in 10⁹
+need τ of 20, at which NRTL's Gibbs energy has a third liquid, half and half, lying under the two that are there
+(found by the invariant L1 on the first fit); the tool checks each pair for none (`hull_over`).
 
 - **Water and dodecane**: Shaw, Maczynski and others 2006 (IUPAC-NIST Solubility Data Series 81, part 10; J. Phys. Chem.
   Ref. Data 35, 153, p. 197): dodecane in water x 4.0·10⁻¹⁰ (tentative; Sutton and Calder 1974), water in dodecane x
@@ -2277,17 +2280,17 @@ equalities). They are held at every temperature (as every pair's), so the solubi
 - **Mercury and water**: mercury in water (3.01 ± 0.12)·10⁻⁷ mol/kg, x (5.42 ± 0.22)·10⁻⁹ at 298.15 K (Clever 1987, IUPAC
   Solubility Data Series 29; Clever, Johnson and Derrick 1985, J. Phys. Chem. Ref. Data 14, 631: 3.03·10⁻⁷). Water in
   mercury has not been measured ("it is assumed that the solubility of water in mercury is negligible", SDS-29, p. 9):
-  a part in 10⁹ here, a design value, as every liquid's in mercury below. τ 20.2779 and 18.6819.
+  a part in 10⁹ here, a design value, as every liquid's in mercury below. τ 17.4918 and 15.9911.
 - **Mercury and cyclohexane**: mercury in cyclohexane x 12.8·10⁻⁷ at 298.15 K (SDS-29, Table 1, tentative; its printed
-  mole-fraction equation has a sign wrong, the table and the concentration equation agree). τ 19.7802 and 13.1906.
+  mole-fraction equation has a sign wrong, the table and the concentration equation agree). τ 17.0484 and 10.4693.
 - **Mercury and dodecane**: not measured at 25 C. SDS-29's one equation for mercury in the normal alkanes from pentane
   to decane, 9.48·10⁻⁶ mol/kg at 298.15 K, which its evaluator says "can be used with caution to predict the solubility
-  in other normal hydrocarbons": x 1.6·10⁻⁶ at dodecane's molar mass (decane's own: 13.2·10⁻⁷). Calibrated. τ 19.7537 and
-  12.9660.
+  in other normal hydrocarbons": x 1.6·10⁻⁶ at dodecane's molar mass (decane's own: 13.2·10⁻⁷). Calibrated. τ 17.0456 and
+  10.2458.
 - **Mercury and ethanol**: not measured (SDS-29: only methanol, x 11.4·10⁻⁸, and 2-propanol, 20.4·10⁻⁸, among the
-  alcohols): x 1.5·10⁻⁷, between the two. Calibrated. τ 20.0104 and 15.3470.
+  alcohols): x 1.5·10⁻⁷, between the two. Calibrated. τ 17.1512 and 12.6264.
 - **Mercury and acetone**: Gallup 2018 (Fluid Phase Equilib. 477, 58; NIST's ThermoML transcription): a mass ratio of
-  5.2·10⁻⁷ at 293.15 K, x 1.5·10⁻⁷ (±27 %). τ 20.0104 and 15.3470.
+  5.2·10⁻⁷ at 293.15 K, x 1.5·10⁻⁷ (±27 %). τ 17.1512 and 12.6264.
 - **Dodecane with ethanol, with acetone, with cyclohexane**: not listed, so ideal. With ethanol and with acetone it
   mixes fully at 25 C but far from ideally (upper critical points at 285.64 K, Dürr, Mirzaev and Kaatze 2000, and at
   286.2 K, Messow and others 1977 as Hevia and others 2017 quote it); the vapour-liquid data read for a fit were of low

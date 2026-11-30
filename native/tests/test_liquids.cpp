@@ -248,12 +248,14 @@ TEST_CASE("invariants: L1 holds over every mixture of the liquids, and fires on 
 	three.amount[static_cast<size_t>(builtin::acetone.index)] = mol(0.3).quanta;
 	three.amount[static_cast<size_t>(builtin::water.index)] = mol(0.4).quanta;
 	CHECK(check_L1(table(), three, [&](SpeciesId s) { return activity(table(), three, s); }).empty());
-	// water and cyclohexane separate: until layers of liquids, they mix ideally (no gamma)
+	// water and cyclohexane separate (Stage 99: two liquids, each at its own liquid's activity; until then they mixed
+	// ideally, cyclohexane at 0.5 here)
 	CellState split;
 	split.amount.assign(static_cast<size_t>(table().species_count()), 0);
 	split.amount[static_cast<size_t>(builtin::water.index)] = mol(0.5).quanta;
 	split.amount[static_cast<size_t>(builtin::cyclohexane.index)] = mol(0.5).quanta;
-	CHECK(activity(table(), split, builtin::cyclohexane) == doctest::Approx(0.5).epsilon(1e-9));
+	CHECK(activity(table(), split, builtin::cyclohexane) == doctest::Approx(1.0 - 3.7e-4).epsilon(1e-5));
+	CHECK(check_L1(table(), split, [&](SpeciesId s) { return activity(table(), split, s); }).empty());
 }
 
 TEST_CASE("invariants: L2, the liquids' gammas are one excess Gibbs energy's; fires on Margules' two unequal constants (Stage 108)") {
@@ -470,4 +472,165 @@ TEST_CASE("measured: the pairs that split have the taus of their measured solubi
 		splitting += d.splits ? 1 : 0;
 	}
 	CHECK(splitting == std::size(pairs));
+}
+
+// ---- Stage 99, the hull (GAME_SPEC §10, Liquids that do not mix)
+
+namespace {
+
+CellState cell_of(const std::vector<std::pair<SpeciesId, double>> &held) {
+	CellState cell;
+	cell.amount.assign(static_cast<size_t>(table().species_count()), 0);
+	for (const auto &[s, n] : held) {
+		cell.amount[static_cast<size_t>(s.index)] = mol(n).quanta;
+	}
+	return cell;
+}
+
+bool l1_holds(const CellState &cell) {
+	const Violations v = check_L1(table(), cell, [&](SpeciesId s) { return activity(table(), cell, s); });
+	if (!v.empty()) {
+		MESSAGE(v[0]);
+	}
+	return v.empty();
+}
+
+} // namespace
+
+TEST_CASE("liquids: a cell of water and cyclohexane stands as two liquids, each species at one activity whatever their shares, each dissolved in the other to its measured trace; under that trace it is one liquid; L1 holds, and fires on NRTL's own activities in the gap (Stage 99)") {
+	// IUPAC SDS-37: cyclohexane in water x 1.2e-5, water in cyclohexane x 3.7e-4, at 298 K
+	double water_was = 0.0, cyclohexane_was = 0.0;
+	for (const double share : { 0.02, 0.3, 0.5, 0.9, 0.999 }) {
+		const CellState cell = cell_of({ { builtin::water, share }, { builtin::cyclohexane, 1.0 - share } });
+		const Liquids liquids = liquids_of(table(), cell);
+		REQUIRE(liquids.count == 2);
+		const double water = activity(table(), cell, builtin::water), cyclohexane = activity(table(), cell, builtin::cyclohexane);
+		CHECK(water == doctest::Approx(1.0 - 1.2e-5).epsilon(2e-6));
+		CHECK(cyclohexane == doctest::Approx(1.0 - 3.7e-4).epsilon(2e-5));
+		if (water_was > 0.0) { // the same at every share
+			CHECK(water == doctest::Approx(water_was).epsilon(1e-10));
+			CHECK(cyclohexane == doctest::Approx(cyclohexane_was).epsilon(1e-10));
+		}
+		water_was = water;
+		cyclohexane_was = cyclohexane;
+		// its two liquids: the water's holds 1.2e-5 of cyclohexane, the cyclohexane's 3.7e-4 of water; each species' shares whole
+		REQUIRE(liquids.kinds == 2);
+		const size_t w = liquids.species[0] == builtin::water.index ? 0 : 1, c = 1 - w;
+		for (int j = 0; j < 2; ++j) {
+			const double n_w = liquids.share[static_cast<size_t>(j)][w] * share, n_c = liquids.share[static_cast<size_t>(j)][c] * (1.0 - share);
+			const double x_c = n_c / (n_w + n_c);
+			CHECK((x_c == doctest::Approx(1.2e-5).epsilon(0.01) || 1.0 - x_c == doctest::Approx(3.7e-4).epsilon(0.01)));
+		}
+		CHECK(liquids.share[0][w] + liquids.share[1][w] == doctest::Approx(1.0).epsilon(1e-12));
+		CHECK(liquids.share[0][c] + liquids.share[1][c] == doctest::Approx(1.0).epsilon(1e-12));
+		CHECK(l1_holds(cell));
+		// NRTL's own activities there, as one liquid's: far over 1, and under the hull's plane lies each liquid
+		const LiquidPairDef *pair = nullptr;
+		for (const LiquidPairDef &p : table().solution().liquid_pairs) {
+			if (p.a == builtin::water.index && p.b == builtin::cyclohexane.index) {
+				pair = &p;
+			}
+		}
+		REQUIRE(pair != nullptr);
+		const auto plain = [&](SpeciesId s) {
+			const double x1 = share, x2 = 1.0 - share, g12 = std::exp(-pair->alpha * pair->tau_ab), g21 = std::exp(-pair->alpha * pair->tau_ba);
+			const double a = g21 / (x1 + x2 * g21), b = g12 / (x2 + x1 * g12);
+			const double ln1 = x2 * x2 * (pair->tau_ba * a * a + pair->tau_ab * g12 / ((x2 + x1 * g12) * (x2 + x1 * g12)));
+			const double ln2 = x1 * x1 * (pair->tau_ab * b * b + pair->tau_ba * g21 / ((x1 + x2 * g21) * (x1 + x2 * g21)));
+			return s == builtin::water ? x1 * std::exp(ln1) : x2 * std::exp(ln2);
+		};
+		CHECK(!check_L1(table(), cell, plain).empty());
+	}
+	// under its solubility: one liquid, at NRTL's x gamma, and continuous to the gap's edge
+	const CellState trace = cell_of({ { builtin::water, 1.0 }, { builtin::cyclohexane, 1.0e-6 } });
+	CHECK(liquids_of(table(), trace).count == 1);
+	CHECK(activity(table(), trace, builtin::cyclohexane) == doctest::Approx(cyclohexane_was * 1.0e-6 / 1.2e-5).epsilon(0.01));
+	CHECK(l1_holds(trace));
+	const CellState edge = cell_of({ { builtin::water, 1.0 }, { builtin::cyclohexane, 1.19e-5 } });
+	CHECK(liquids_of(table(), edge).count == 1);
+	CHECK(activity(table(), edge, builtin::cyclohexane) < cyclohexane_was);
+	CHECK(activity(table(), edge, builtin::cyclohexane) == doctest::Approx(cyclohexane_was).epsilon(0.02));
+}
+
+TEST_CASE("measured: a cell of water and cyclohexane boils at 342.55 K, each at its own vapour pressure: their heteroazeotrope from one cell's activities (Stage 99)") {
+	// Verhoeye 1968 and Li 2017: 342.55 K at 101.3 kPa, its vapour y 0.701 of cyclohexane; whatever the liquids' shares
+	for (const double share : { 0.2, 0.5, 0.8 }) {
+		const Bubble at = bubble({ { builtin::water, share }, { builtin::cyclohexane, 1.0 - share } }, { builtin::steam, builtin::cyclohexane_vapour }, 342.55);
+		CHECK(at.total == doctest::Approx(101325.0).epsilon(0.01));
+		CHECK(at.partial[1] / at.total == doctest::Approx(0.701).epsilon(0.01));
+	}
+	// and under either's own boiling point: where the two pressures sum to the room's
+	double lo = 320.0, hi = 360.0;
+	for (int i = 0; i < 50; ++i) {
+		const double mid = 0.5 * (lo + hi);
+		(bubble({ { builtin::water, 0.5 }, { builtin::cyclohexane, 0.5 } }, { builtin::steam, builtin::cyclohexane_vapour }, mid).total < P_ATMOSPHERE ? lo : hi) = mid;
+	}
+	MESSAGE("water and cyclohexane in one cell boil at " << 0.5 * (lo + hi) - 273.15 << " C (measured 69.40)");
+	CHECK(0.5 * (lo + hi) == doctest::Approx(342.55).epsilon(0.3 / 342.55));
+}
+
+TEST_CASE("liquids: every pair that splits stands as two liquids at its measured solubilities; mercury, water and dodecane in one cell as three; ethanol enough makes water and cyclohexane one (Stage 99)") {
+	struct Pair {
+		SpeciesId a, b;
+		double b_in_a, a_in_b;
+	};
+	const Pair pairs[] = {
+		{ builtin::water, builtin::dodecane, 4.0e-10, 6.1e-4 }, { builtin::mercury, builtin::water, 1.0e-9, 5.42e-9 },
+		{ builtin::mercury, builtin::cyclohexane, 1.0e-9, 12.8e-7 }, { builtin::mercury, builtin::dodecane, 1.0e-9, 1.6e-6 },
+		{ builtin::mercury, builtin::ethanol, 1.0e-9, 1.5e-7 }, { builtin::mercury, builtin::acetone, 1.0e-9, 1.5e-7 },
+	};
+	for (const Pair &p : pairs) {
+		const CellState cell = cell_of({ { p.a, 0.4 }, { p.b, 0.6 } });
+		const Liquids liquids = liquids_of(table(), cell);
+		REQUIRE(liquids.count == 2);
+		const size_t a = liquids.species[0] == p.a.index ? 0 : 1, b = 1 - a;
+		for (int j = 0; j < 2; ++j) {
+			const double n_a = liquids.share[static_cast<size_t>(j)][a] * 0.4, n_b = liquids.share[static_cast<size_t>(j)][b] * 0.6;
+			const bool rich_in_a = n_a > n_b;
+			CHECK((rich_in_a ? n_b / (n_a + n_b) : n_a / (n_a + n_b)) == doctest::Approx(rich_in_a ? p.b_in_a : p.a_in_b).epsilon(0.01));
+		}
+		CHECK(activity(table(), cell, p.a) <= 1.0);
+		CHECK(activity(table(), cell, p.a) > 0.999);
+		CHECK(activity(table(), cell, p.b) > 0.999);
+		CHECK(l1_holds(cell));
+	}
+	// three liquids in one cell
+	const CellState three = cell_of({ { builtin::mercury, 1.0 }, { builtin::water, 2.0 }, { builtin::dodecane, 0.5 } });
+	CHECK(liquids_of(table(), three).count == 3);
+	for (const SpeciesId s : { builtin::mercury, builtin::water, builtin::dodecane }) {
+		CHECK(activity(table(), three, s) == doctest::Approx(1.0).epsilon(1e-3));
+	}
+	CHECK(l1_holds(three));
+	// dodecane and cyclohexane mix (no pair: ideally): with water, two liquids, not three
+	const CellState oils = cell_of({ { builtin::water, 1.0 }, { builtin::dodecane, 0.5 }, { builtin::cyclohexane, 0.5 } });
+	CHECK(liquids_of(table(), oils).count == 2);
+	CHECK(activity(table(), oils, builtin::dodecane) == doctest::Approx(0.5).epsilon(0.01));
+	CHECK(l1_holds(oils));
+	// ethanol shared between water and cyclohexane: two liquids with a little of it, one with enough
+	const CellState little = cell_of({ { builtin::water, 0.45 }, { builtin::cyclohexane, 0.45 }, { builtin::ethanol, 0.10 } });
+	CHECK(liquids_of(table(), little).count == 2);
+	CHECK(l1_holds(little));
+	const CellState enough = cell_of({ { builtin::water, 0.04 }, { builtin::cyclohexane, 0.04 }, { builtin::ethanol, 0.92 } });
+	CHECK(liquids_of(table(), enough).count == 1);
+	CHECK(l1_holds(enough));
+	MESSAGE("with a tenth of ethanol: water at " << activity(table(), little, builtin::water) << ", cyclohexane at " << activity(table(), little, builtin::cyclohexane) << ", ethanol at "
+									   << activity(table(), little, builtin::ethanol));
+}
+
+TEST_CASE("liquids: what is dissolved is dissolved in the liquids that dissolve it: salt water over mercury has the molality, the pH and the water activity it has without the mercury, and mercury's activity does not know the salt (Stage 99)") {
+	const std::vector<std::pair<SpeciesId, double>> brine = { { builtin::water, 55.508 }, { builtin::sodium_ion, 0.5 }, { builtin::chloride_ion, 0.5 } };
+	std::vector<std::pair<SpeciesId, double>> with = brine;
+	with.emplace_back(builtin::mercury, 20.0);
+	const CellState alone = cell_of(brine), both = cell_of(with);
+	CHECK(molality(table(), both, builtin::sodium_ion) == doctest::Approx(molality(table(), alone, builtin::sodium_ion)).epsilon(1e-12));
+	CHECK(molality(table(), both, builtin::sodium_ion) == doctest::Approx(0.5).epsilon(1e-4));
+	CHECK(ionic_strength(table(), both) == doctest::Approx(ionic_strength(table(), alone)).epsilon(1e-12));
+	// water's activity: lowered by the salt as without the mercury (and by the trace of mercury in it, 5e-9)
+	CHECK(activity(table(), both, builtin::water) == doctest::Approx(activity(table(), alone, builtin::water)).epsilon(1e-7));
+	CHECK(activity(table(), both, builtin::sodium_ion) == doctest::Approx(activity(table(), alone, builtin::sodium_ion)).epsilon(1e-9));
+	CHECK(activity(table(), both, builtin::mercury) == doctest::Approx(1.0).epsilon(1e-8));
+	// mercury alone holds nothing dissolved: a dissolved species there is undefined (as with no liquid)
+	const CellState stranded = cell_of({ { builtin::mercury, 1.0 }, { builtin::sodium_ion, 0.01 }, { builtin::chloride_ion, 0.01 } });
+	CHECK(dry_solute(table(), stranded));
+	CHECK(molality(table(), stranded, builtin::sodium_ion) == 0.0);
 }

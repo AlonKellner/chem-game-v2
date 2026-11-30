@@ -569,6 +569,9 @@ struct Mix {
 	}
 	double gas = 0.0;
 	double liquid = 0.0;
+	// (Stage 99) the liquids that hold what is dissolved (SpeciesDef::dissolves), quanta: what molality is per, and whose
+	// share of the solution's excess the solvent's is. Every liquid dissolving: `liquid`, to the bit
+	double solvent = 0.0;
 	std::array<double, MAX_PARTICLES> particles;
 	double dissolved = 0.0; // the particles' sum
 	std::array<double, MAX_PARTICLES> ln_gamma;
@@ -594,47 +597,13 @@ struct Mix {
 // (Stage 108, GAME_SPEC §10) NRTL among a mixture's liquids: for each i, with G_ji = exp(-alpha_ji tau_ji) (G_ii = 1,
 // tau_ii = 0) over the liquids' mole fractions x (solutes not counted),
 //   ln gamma_i = sum_j x_j tau_ji G_ji / sum_k x_k G_ki + sum_j (x_j G_ij / sum_k x_k G_kj) (tau_ij - sum_m x_m tau_mj G_mj / sum_k x_k G_kj)
-// a pair the table does not list, or one that `splits` (until layers of liquids hold it apart), with tau 0: ideal
-void nrtl(const SpeciesTable &table, Mix &mix) {
-	const int n = mix.liquid_kinds;
-	const std::vector<LiquidPairDef> &pairs = table.solution().liquid_pairs;
-	if (n < 2 || pairs.empty()) {
-		return;
-	}
-	std::array<std::array<double, MAX_LIQUIDS>, MAX_LIQUIDS> tau{}, g{};
-	bool any = false;
-	for (int i = 0; i < n; ++i) {
-		for (int j = 0; j < n; ++j) {
-			g[static_cast<size_t>(i)][static_cast<size_t>(j)] = 1.0;
-			if (i == j) {
-				continue;
-			}
-			const int32_t a = mix.liquid_species[static_cast<size_t>(i)], b = mix.liquid_species[static_cast<size_t>(j)];
-			for (const LiquidPairDef &p : pairs) {
-				if (p.splits || !((p.a == a && p.b == b) || (p.a == b && p.b == a))) {
-					continue;
-				}
-				const double t = p.a == a ? p.tau_ab : p.tau_ba; // tau_ij: i's own, of i among j
-				tau[static_cast<size_t>(i)][static_cast<size_t>(j)] = t;
-				g[static_cast<size_t>(i)][static_cast<size_t>(j)] = exp(-p.alpha * t);
-				any = true;
-			}
-		}
-	}
-	if (!any) {
-		return;
-	}
-	double total = 0.0;
-	for (int i = 0; i < n; ++i) {
-		total += mix.liquid_amount[static_cast<size_t>(i)];
-	}
-	if (!(total > 0.0)) {
-		return;
-	}
-	std::array<double, MAX_LIQUIDS> x{}, num{}, den{}; // num_j = sum_k x_k tau_kj G_kj, den_j = sum_k x_k G_kj
-	for (int i = 0; i < n; ++i) {
-		x[static_cast<size_t>(i)] = mix.liquid_amount[static_cast<size_t>(i)] / total;
-	}
+// a pair the table does not list with tau 0: ideal.
+using Matrix = std::array<std::array<double, MAX_LIQUIDS>, MAX_LIQUIDS>;
+using Row = std::array<double, MAX_LIQUIDS>;
+
+// each liquid's ln gamma at the mole fractions x (the sums as Stage 108 wrote them)
+void nrtl_at(int n, const Matrix &tau, const Matrix &g, const Row &x, Row &ln_gamma) {
+	Row num{}, den{}; // num_j = sum_k x_k tau_kj G_kj, den_j = sum_k x_k G_kj
 	for (int j = 0; j < n; ++j) {
 		for (int k = 0; k < n; ++k) {
 			const double w = x[static_cast<size_t>(k)] * g[static_cast<size_t>(k)][static_cast<size_t>(j)];
@@ -650,8 +619,351 @@ void nrtl(const SpeciesTable &table, Mix &mix) {
 						(tau[static_cast<size_t>(i)][static_cast<size_t>(j)] - num[static_cast<size_t>(j)] / den[static_cast<size_t>(j)]);
 			}
 		}
-		mix.liquid_ln_gamma[static_cast<size_t>(i)] = ln;
+		ln_gamma[static_cast<size_t>(i)] = ln;
 	}
+}
+
+// (Stage 99, GAME_SPEC §10, Liquids that do not mix) The liquids a mixture of composition z stands as: where one liquid
+// would be unstable, two (or more) in equilibrium, every species at one activity in all of them (the lower convex
+// hull of the Gibbs energy of mixing). One candidate for each of the liquids that split from one another (`splits`),
+// begun nearly pure; then, until nothing changes: each candidate's gammas at its composition; the candidates' shares
+// beta >= 0 minimising Michelsen's Q = sum_j beta_j - sum_i z_i ln E_i, E_i = sum_j beta_j / gamma_i^j (convex: Newton's
+// steps, a candidate at no share held there while Q rises with it); their compositions x_i^j = z_i / (E_i gamma_i^j).
+// Returns how many liquids there are (candidates left with a share, two of one composition counted once); with more
+// than one, ln_a is each species' ln activity (ln(x gamma) in the liquid of the largest share) and share[j][i] what
+// part of species i is in liquid j.
+struct Flash {
+	int count = 1;
+	Row ln_a{};
+	Matrix share{}; // [liquid][species]
+};
+Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> &splits, const Row &z) {
+	Flash out;
+	// the candidates: the liquids that split from one another, the most plentiful first
+	std::array<int, MAX_LIQUIDS> seed{}, order{};
+	int phases = 0;
+	for (int i = 0; i < n; ++i) {
+		order[static_cast<size_t>(i)] = i;
+	}
+	std::sort(order.begin(), order.begin() + n, [&](int a, int b) { return z[static_cast<size_t>(a)] != z[static_cast<size_t>(b)] ? z[static_cast<size_t>(a)] > z[static_cast<size_t>(b)] : a < b; });
+	for (int k = 0; k < n; ++k) {
+		const int i = order[static_cast<size_t>(k)];
+		if (!(z[static_cast<size_t>(i)] > 0.0)) {
+			continue;
+		}
+		bool from_all = true, from_one = phases > 0;
+		for (int p = 0; p < phases; ++p) {
+			from_all = from_all && splits[static_cast<size_t>(i)][static_cast<size_t>(seed[static_cast<size_t>(p)])];
+		}
+		if (phases == 0) { // the first: one that splits from another that is there
+			for (int j = 0; j < n; ++j) {
+				from_one = from_one || (j != i && z[static_cast<size_t>(j)] > 0.0 && splits[static_cast<size_t>(i)][static_cast<size_t>(j)]);
+			}
+		}
+		if (from_all && from_one) {
+			seed[static_cast<size_t>(phases++)] = i;
+		}
+	}
+	if (phases < 2) {
+		return out;
+	}
+	// each candidate begun at its seed with a trace of the others: what each would hold of them at its dilute limit,
+	// ln gamma_i (in pure s) = tau_si + tau_is G_is
+	Matrix x{}, ln_gamma{}; // [liquid][species]
+	Row beta{};
+	double seeds = 0.0;
+	for (int p = 0; p < phases; ++p) {
+		seeds += z[static_cast<size_t>(seed[static_cast<size_t>(p)])];
+	}
+	for (int p = 0; p < phases; ++p) {
+		const auto s = static_cast<size_t>(seed[static_cast<size_t>(p)]);
+		double sum = 0.0;
+		for (int i = 0; i < n; ++i) {
+			const auto at = static_cast<size_t>(i);
+			const double dilute = at == s ? 0.0 : tau[s][at] + tau[at][s] * g[at][s];
+			x[static_cast<size_t>(p)][at] = at == s ? 1.0 : z[at] * exp(-std::max(dilute, 0.0));
+			sum += x[static_cast<size_t>(p)][at];
+		}
+		for (int i = 0; i < n; ++i) {
+			x[static_cast<size_t>(p)][static_cast<size_t>(i)] /= sum;
+		}
+		beta[static_cast<size_t>(p)] = z[s] / seeds;
+	}
+	Row e{};
+	const auto q_at = [&](const Row &b) { // Michelsen's Q, and each species' E
+		double q = 0.0;
+		for (int p = 0; p < phases; ++p) {
+			q += b[static_cast<size_t>(p)];
+		}
+		for (int i = 0; i < n; ++i) {
+			double ei = 0.0;
+			for (int p = 0; p < phases; ++p) {
+				ei += b[static_cast<size_t>(p)] * exp(-ln_gamma[static_cast<size_t>(p)][static_cast<size_t>(i)]);
+			}
+			e[static_cast<size_t>(i)] = ei;
+			if (z[static_cast<size_t>(i)] > 0.0) {
+				q -= ei > 0.0 ? z[static_cast<size_t>(i)] * log(ei) : -INFINITE;
+			}
+		}
+		return q;
+	};
+	for (int round = 0; round < 400; ++round) {
+		for (int p = 0; p < phases; ++p) {
+			nrtl_at(n, tau, g, x[static_cast<size_t>(p)], ln_gamma[static_cast<size_t>(p)]);
+		}
+		// the shares: Newton's steps on Q, a candidate at no share kept there while Q's slope by it is not negative
+		double q = q_at(beta);
+		for (int step = 0; step < 60; ++step) {
+			Row slope{};
+			Matrix h{};
+			for (int p = 0; p < phases; ++p) {
+				double s = 1.0;
+				for (int i = 0; i < n; ++i) {
+					const auto at = static_cast<size_t>(i);
+					if (z[at] > 0.0) {
+						s -= z[at] / e[at] * exp(-ln_gamma[static_cast<size_t>(p)][at]);
+					}
+				}
+				slope[static_cast<size_t>(p)] = s;
+				for (int r = 0; r < phases; ++r) {
+					double sum = 0.0;
+					for (int i = 0; i < n; ++i) {
+						const auto at = static_cast<size_t>(i);
+						if (z[at] > 0.0) {
+							sum += z[at] / (e[at] * e[at]) * exp(-ln_gamma[static_cast<size_t>(p)][at] - ln_gamma[static_cast<size_t>(r)][at]);
+						}
+					}
+					h[static_cast<size_t>(p)][static_cast<size_t>(r)] = sum;
+				}
+			}
+			std::array<bool, MAX_LIQUIDS> held{};
+			int moving = 0;
+			for (int p = 0; p < phases; ++p) {
+				held[static_cast<size_t>(p)] = !(beta[static_cast<size_t>(p)] > 0.0) && slope[static_cast<size_t>(p)] >= 0.0;
+				moving += held[static_cast<size_t>(p)] ? 0 : 1;
+			}
+			if (moving == 0) {
+				break;
+			}
+			// H d = -slope over the candidates that move (Gauss and Jordan's elimination, a pivot at each)
+			Row d{};
+			{
+				Matrix m = h;
+				Row rhs{};
+				for (int p = 0; p < phases; ++p) {
+					rhs[static_cast<size_t>(p)] = -slope[static_cast<size_t>(p)];
+				}
+				bool solved = true;
+				for (int c = 0; c < phases && solved; ++c) {
+					if (held[static_cast<size_t>(c)]) {
+						continue;
+					}
+					int pivot = -1;
+					double most = 0.0;
+					for (int r = c; r < phases; ++r) {
+						if (!held[static_cast<size_t>(r)] && std::fabs(m[static_cast<size_t>(r)][static_cast<size_t>(c)]) > most) {
+							most = std::fabs(m[static_cast<size_t>(r)][static_cast<size_t>(c)]);
+							pivot = r;
+						}
+					}
+					if (pivot < 0 || !(most > 1e-300)) {
+						solved = false;
+						break;
+					}
+					std::swap(m[static_cast<size_t>(c)], m[static_cast<size_t>(pivot)]);
+					std::swap(rhs[static_cast<size_t>(c)], rhs[static_cast<size_t>(pivot)]);
+					for (int r = 0; r < phases; ++r) {
+						if (r == c || held[static_cast<size_t>(r)]) {
+							continue;
+						}
+						const double f = m[static_cast<size_t>(r)][static_cast<size_t>(c)] / m[static_cast<size_t>(c)][static_cast<size_t>(c)];
+						for (int k = 0; k < phases; ++k) {
+							m[static_cast<size_t>(r)][static_cast<size_t>(k)] -= f * m[static_cast<size_t>(c)][static_cast<size_t>(k)];
+						}
+						rhs[static_cast<size_t>(r)] -= f * rhs[static_cast<size_t>(c)];
+					}
+				}
+				for (int p = 0; p < phases; ++p) {
+					// (two candidates of one composition make H singular: then down the slope alone)
+					d[static_cast<size_t>(p)] = held[static_cast<size_t>(p)] ? 0.0 : solved ? rhs[static_cast<size_t>(p)] / m[static_cast<size_t>(p)][static_cast<size_t>(p)] : -slope[static_cast<size_t>(p)];
+				}
+			}
+			// no share under nought; then shorter while Q does not fall
+			double length = 1.0;
+			for (int p = 0; p < phases; ++p) {
+				if (d[static_cast<size_t>(p)] < 0.0 && beta[static_cast<size_t>(p)] + length * d[static_cast<size_t>(p)] < 0.0) {
+					length = -beta[static_cast<size_t>(p)] / d[static_cast<size_t>(p)];
+				}
+			}
+			Row next{};
+			double q_next = q, moved = 0.0;
+			bool fell = false;
+			for (int halving = 0; halving < 40 && !fell; ++halving, length *= 0.5) {
+				moved = 0.0;
+				for (int p = 0; p < phases; ++p) {
+					next[static_cast<size_t>(p)] = std::max(beta[static_cast<size_t>(p)] + length * d[static_cast<size_t>(p)], 0.0);
+					moved = std::max(moved, std::fabs(next[static_cast<size_t>(p)] - beta[static_cast<size_t>(p)]));
+				}
+				q_next = q_at(next);
+				fell = q_next <= q;
+			}
+			if (!fell) {
+				q_at(beta); // (e as at beta)
+				break;
+			}
+			beta = next;
+			q = q_next;
+			if (moved <= 1e-15) {
+				break;
+			}
+		}
+		// each candidate's composition there (normalised: one at no share sums to less than 1), and how far it moved
+		double change = 0.0;
+		for (int p = 0; p < phases; ++p) {
+			Row next{};
+			double sum = 0.0;
+			for (int i = 0; i < n; ++i) {
+				const auto at = static_cast<size_t>(i);
+				next[at] = z[at] > 0.0 && e[at] > 0.0 ? z[at] / e[at] * exp(-ln_gamma[static_cast<size_t>(p)][at]) : 0.0;
+				sum += next[at];
+			}
+			for (int i = 0; i < n; ++i) {
+				const auto at = static_cast<size_t>(i);
+				next[at] = sum > 0.0 ? next[at] / sum : x[static_cast<size_t>(p)][at];
+				if (next[at] > 0.0 && x[static_cast<size_t>(p)][at] > 0.0) {
+					change = std::max(change, std::fabs(log(next[at] / x[static_cast<size_t>(p)][at])));
+				}
+			}
+			x[static_cast<size_t>(p)] = next;
+		}
+		if (change <= 1e-14) {
+			break;
+		}
+	}
+	for (int p = 0; p < phases; ++p) {
+		nrtl_at(n, tau, g, x[static_cast<size_t>(p)], ln_gamma[static_cast<size_t>(p)]);
+	}
+	// the liquids that are there: two candidates of one composition are one
+	for (int p = 0; p < phases; ++p) {
+		for (int r = 0; r < p; ++r) {
+			double apart = 0.0;
+			for (int i = 0; i < n; ++i) {
+				apart = std::max(apart, std::fabs(x[static_cast<size_t>(p)][static_cast<size_t>(i)] - x[static_cast<size_t>(r)][static_cast<size_t>(i)]));
+			}
+			if (apart < 1e-7 && beta[static_cast<size_t>(r)] > 0.0) {
+				beta[static_cast<size_t>(r)] += beta[static_cast<size_t>(p)];
+				beta[static_cast<size_t>(p)] = 0.0;
+			}
+		}
+	}
+	int there = 0, most = -1;
+	double whole = 0.0;
+	for (int p = 0; p < phases; ++p) {
+		if (beta[static_cast<size_t>(p)] > 0.0) {
+			++there;
+			whole += beta[static_cast<size_t>(p)];
+			if (most < 0 || beta[static_cast<size_t>(p)] > beta[static_cast<size_t>(most)]) {
+				most = p;
+			}
+		}
+	}
+	if (there < 2) {
+		return out;
+	}
+	out.count = there;
+	int at_out = 0;
+	for (int p = 0; p < phases; ++p) {
+		if (!(beta[static_cast<size_t>(p)] > 0.0)) {
+			continue;
+		}
+		for (int i = 0; i < n; ++i) {
+			const auto at = static_cast<size_t>(i);
+			out.share[static_cast<size_t>(at_out)][at] = z[at] > 0.0 ? beta[static_cast<size_t>(p)] / whole * x[static_cast<size_t>(p)][at] / z[at] : 0.0;
+		}
+		++at_out;
+	}
+	for (int i = 0; i < n; ++i) {
+		const auto at = static_cast<size_t>(i);
+		out.ln_a[at] = x[static_cast<size_t>(most)][at] > 0.0 ? log(x[static_cast<size_t>(most)][at]) + ln_gamma[static_cast<size_t>(most)][at] : -INFINITE;
+	}
+	// each species' shares sum to one (what rounding left)
+	for (int i = 0; i < n; ++i) {
+		double sum = 0.0;
+		for (int p = 0; p < there; ++p) {
+			sum += out.share[static_cast<size_t>(p)][static_cast<size_t>(i)];
+		}
+		for (int p = 0; p < there && sum > 0.0; ++p) {
+			out.share[static_cast<size_t>(p)][static_cast<size_t>(i)] /= sum;
+		}
+	}
+	return out;
+}
+
+// the table's pairs among a mixture's liquids: tau, G, and which split; false where none is listed among them
+bool pairs_of(const SpeciesTable &table, const Mix &mix, Matrix &tau, Matrix &g, std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> &splits, bool &any_splits) {
+	const int n = mix.liquid_kinds;
+	const std::vector<LiquidPairDef> &pairs = table.solution().liquid_pairs;
+	bool any = false;
+	any_splits = false;
+	for (int i = 0; i < n; ++i) {
+		for (int j = 0; j < n; ++j) {
+			g[static_cast<size_t>(i)][static_cast<size_t>(j)] = 1.0;
+			if (i == j) {
+				continue;
+			}
+			const int32_t a = mix.liquid_species[static_cast<size_t>(i)], b = mix.liquid_species[static_cast<size_t>(j)];
+			for (const LiquidPairDef &p : pairs) {
+				if (!((p.a == a && p.b == b) || (p.a == b && p.b == a))) {
+					continue;
+				}
+				const double t = p.a == a ? p.tau_ab : p.tau_ba; // tau_ij: i's own, of i among j
+				tau[static_cast<size_t>(i)][static_cast<size_t>(j)] = t;
+				g[static_cast<size_t>(i)][static_cast<size_t>(j)] = exp(-p.alpha * t);
+				any = true;
+				if (p.splits && mix.liquid_amount[static_cast<size_t>(i)] > 0.0 && mix.liquid_amount[static_cast<size_t>(j)] > 0.0) {
+					splits[static_cast<size_t>(i)][static_cast<size_t>(j)] = true;
+					any_splits = true;
+				}
+			}
+		}
+	}
+	return any;
+}
+
+void nrtl(const SpeciesTable &table, Mix &mix) {
+	const int n = mix.liquid_kinds;
+	if (n < 2 || table.solution().liquid_pairs.empty()) {
+		return;
+	}
+	Matrix tau{}, g{};
+	std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> splits{};
+	bool any_splits = false;
+	if (!pairs_of(table, mix, tau, g, splits, any_splits)) {
+		return;
+	}
+	double total = 0.0;
+	for (int i = 0; i < n; ++i) {
+		total += mix.liquid_amount[static_cast<size_t>(i)];
+	}
+	if (!(total > 0.0)) {
+		return;
+	}
+	Row x{};
+	for (int i = 0; i < n; ++i) {
+		x[static_cast<size_t>(i)] = mix.liquid_amount[static_cast<size_t>(i)] / total;
+	}
+	if (any_splits) { // (Stage 99) two liquids, or more: each species at the hull's activity
+		const Flash f = flash(n, tau, g, splits, x);
+		if (f.count > 1) {
+			for (int i = 0; i < n; ++i) {
+				const auto at = static_cast<size_t>(i);
+				mix.liquid_ln_gamma[at] = x[at] > 0.0 ? f.ln_a[at] - log(x[at]) : 0.0;
+			}
+			mix.mixes = true;
+			return;
+		}
+	}
+	nrtl_at(n, tau, g, x, mix.liquid_ln_gamma);
 	mix.mixes = true;
 }
 
@@ -688,7 +1000,7 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset = nullpt
 	double ionic = 0.0, z_sum = 0.0;
 	for (size_t k = 0; k < n; ++k) {
 		const size_t j = ion(k);
-		m[j] = mix.particles[j] / mix.liquid * SOLVENT_MOL_PER_UNIT;
+		m[j] = mix.particles[j] / mix.solvent * SOLVENT_MOL_PER_UNIT;
 		const double z = static_cast<double>(model.ions[j].charge);
 		ionic += 0.5 * m[j] * z * z;
 		z_sum += m[j] * (z < 0.0 ? -z : z);
@@ -772,7 +1084,7 @@ void add_particles(const SpeciesDef &def, double quanta, Mix &mix) {
 
 // the excess, once the mixture's amounts are known
 void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr) {
-	if (mix.liquid > 0.0 && mix.dissolved > 0.0) {
+	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
 		excess_of(table.solution(), mix, subset);
 	}
 	if (mix.liquid_kinds >= 2) {
@@ -796,6 +1108,9 @@ Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true)
 			mix.gas += quanta;
 		} else if (def.phase == Phase::Liquid) {
 			mix.liquid += quanta;
+			if (def.dissolves) {
+				mix.solvent += quanta;
+			}
 			mix.add_liquid(def, static_cast<int32_t>(s), quanta); // (Stage 108)
 		} else if (def.phase == Phase::Aqueous) {
 			add_particles(def, quanta, mix);
@@ -806,6 +1121,45 @@ Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true)
 	}
 	return mix;
 }
+
+} // namespace
+
+Liquids liquids_of(const SpeciesTable &table, const CellState &cell) {
+	Liquids out;
+	const Mix mix = mix_of(table, cell, false);
+	out.kinds = mix.liquid_kinds;
+	out.species = mix.liquid_species;
+	const int n = mix.liquid_kinds;
+	if (n == 0 || !(mix.liquid > 0.0)) {
+		return out;
+	}
+	out.count = 1;
+	for (int k = 0; k < n; ++k) {
+		out.share[0][static_cast<size_t>(k)] = 1.0;
+	}
+	Matrix tau{}, g{};
+	std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> splits{};
+	bool any_splits = false;
+	if (n < 2 || !pairs_of(table, mix, tau, g, splits, any_splits) || !any_splits) {
+		return out;
+	}
+	double total = 0.0;
+	for (int i = 0; i < n; ++i) {
+		total += mix.liquid_amount[static_cast<size_t>(i)];
+	}
+	Row x{};
+	for (int i = 0; i < n; ++i) {
+		x[static_cast<size_t>(i)] = mix.liquid_amount[static_cast<size_t>(i)] / total;
+	}
+	const Flash f = flash(n, tau, g, splits, x);
+	if (f.count > 1) {
+		out.count = f.count;
+		out.share = f.share;
+	}
+	return out;
+}
+
+namespace {
 
 enum class Presence { Present, Absent, Undefined };
 
@@ -840,7 +1194,9 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 			if (!(quanta > 0.0)) {
 				return Presence::Absent; // it would mix into the liquid that is there
 			}
-			ln = (quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0) - mix.dissolved / mix.liquid + mix.solvent_excess;
+			// (Stage 99) the solvent's share of the solution's excess is the dissolving liquids' alone
+			ln = def.dissolves && mix.solvent > 0.0 ? (quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0) - mix.dissolved / mix.solvent + mix.solvent_excess
+													: quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0;
 			if (mix.mixes) { // (Stage 108) its NRTL ln gamma among the liquids
 				for (int k = 0; k < mix.liquid_kinds; ++k) {
 					if (mix.liquid_def[static_cast<size_t>(k)] == &def) {
@@ -851,7 +1207,7 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 			}
 			return Presence::Present;
 		case Phase::Aqueous:
-			if (!(mix.liquid > 0.0)) {
+			if (!(mix.solvent > 0.0)) { // (Stage 99: no liquid that dissolves it)
 				return Presence::Undefined;
 			}
 			for (const IonCount &ion : def.ions) {
@@ -862,7 +1218,7 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 				if (!(mix.particles[j] > 0.0)) {
 					return Presence::Absent;
 				}
-				ln += static_cast<double>(ion.count) * (log(mix.particles[j] / mix.liquid * SOLVENT_MOL_PER_UNIT) + mix.ln_gamma[j]);
+				ln += static_cast<double>(ion.count) * (log(mix.particles[j] / mix.solvent * SOLVENT_MOL_PER_UNIT) + mix.ln_gamma[j]);
 			}
 			return Presence::Present;
 		case Phase::Solid:
@@ -1429,7 +1785,7 @@ double ion_diffusion(const SpeciesTable &table, size_t ion, double temperature) 
 
 bool dry_solute(const SpeciesTable &table, const CellState &cell) {
 	const Mix mix = mix_of(table, cell);
-	return mix.dissolved > 0.0 && !(mix.liquid > 0.0);
+	return mix.dissolved > 0.0 && !(mix.solvent > 0.0);
 }
 
 int64_t feasible_extent(const CellState &cell, std::span<const Term> terms, bool forward) {
@@ -1515,7 +1871,7 @@ struct WaterIons {
 
 bool water_ions(const SpeciesTable &table, const Mix &mix, double temperature, WaterIons &w) {
 	const double kw = water_ionisation(table, temperature);
-	if (!(kw > 0.0) || !(mix.liquid > 0.0)) {
+	if (!(kw > 0.0) || !(mix.solvent > 0.0)) {
 		return false;
 	}
 	const std::vector<IonDef> &ions = table.solution().ions;
@@ -1529,10 +1885,10 @@ bool water_ions(const SpeciesTable &table, const Mix &mix, double temperature, W
 	};
 	w.h = index_of("H+1");
 	w.oh = index_of("OH-1");
-	const auto molal = [&](int j) { return j >= 0 ? mix.particles[static_cast<size_t>(j)] / mix.liquid * SOLVENT_MOL_PER_UNIT : 0.0; };
+	const auto molal = [&](int j) { return j >= 0 ? mix.particles[static_cast<size_t>(j)] / mix.solvent * SOLVENT_MOL_PER_UNIT : 0.0; };
 	const auto gamma = [&](int j) { return j >= 0 ? exp(mix.ln_gamma[static_cast<size_t>(j)]) : 1.0; };
 	// the solvent's activity: the liquid is water, ln a = -dissolved / liquid + its excess (as log_activity has it)
-	const double water = exp(-mix.dissolved / mix.liquid + mix.solvent_excess);
+	const double water = exp(-mix.dissolved / mix.solvent + mix.solvent_excess);
 	w.gamma_h = gamma(w.h);
 	const double k = kw * water / (w.gamma_h * gamma(w.oh));
 	w.d = molal(w.h) - molal(w.oh);
@@ -1619,7 +1975,7 @@ bool conductivity(const SpeciesTable &table, const CellState &cell, double tempe
 	// each ion's concentration, mol/m^3; the hydrogen and hydroxide ions' at their exact balance with water
 	WaterIons w;
 	const bool balanced = water_ions(table, mix, temperature, w);
-	const double per_quantum = MOL_PER_QUANTUM / volume, liquid_kg = mix.liquid * MOL_PER_QUANTUM / SOLVENT_MOL_PER_UNIT;
+	const double per_quantum = MOL_PER_QUANTUM / volume, liquid_kg = mix.solvent * MOL_PER_QUANTUM / SOLVENT_MOL_PER_UNIT;
 	const auto concentration = [&](size_t j) {
 		if (balanced && static_cast<int>(j) == w.h) {
 			return w.m_h * liquid_kg / volume;
@@ -1667,6 +2023,7 @@ CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell) {
 	CellMixtures out;
 	out.gas = mix.gas;
 	out.liquid = mix.liquid;
+	out.solvent = mix.solvent;
 	// the table's particles; the rest of the array none (a Mix fills only as many as the table has: Stage 64)
 	const std::vector<IonDef> &ions = table.solution().ions;
 	std::copy_n(mix.particles.begin(), ions.size(), out.particles.begin());
@@ -1676,10 +2033,10 @@ CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell) {
 		if (out.particles[j] != 0.0) {
 			out.present[out.present_count++] = static_cast<uint8_t>(j);
 			const double z = static_cast<double>(ions[j].charge);
-			ionic += 0.5 * out.particles[j] / out.liquid * SOLVENT_MOL_PER_UNIT * z * z;
+			ionic += 0.5 * out.particles[j] / out.solvent * SOLVENT_MOL_PER_UNIT * z * z;
 		}
 	}
-	out.ionic = out.liquid > 0.0 ? ionic : 0.0;
+	out.ionic = out.solvent > 0.0 ? ionic : 0.0;
 	out.liquid_kinds = mix.liquid_kinds; // (Stage 108)
 	out.liquid_species = mix.liquid_species;
 	out.liquid_amount = mix.liquid_amount;
@@ -1759,7 +2116,7 @@ int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, st
 
 double rate_activity(const SpeciesTable &table, const CellState &cell, const Kinetics &kinetics) {
 	Mix mix = mix_of(table, cell);
-	if (!(mix.liquid > 0.0) || !(mix.dissolved > 0.0)) {
+	if (!(mix.solvent > 0.0) || !(mix.dissolved > 0.0)) {
 		return 0.0;
 	}
 	const SolutionDef &model = table.solution();
@@ -1780,7 +2137,7 @@ double rate_activity(const SpeciesTable &table, const CellState &cell, const Kin
 	double ionic = 0.0;
 	for (size_t j = 0; j < model.ions.size(); ++j) {
 		const double z = static_cast<double>(model.ions[j].charge);
-		ionic += 0.5 * mix.particles[j] / mix.liquid * SOLVENT_MOL_PER_UNIT * z * z;
+		ionic += 0.5 * mix.particles[j] / mix.solvent * SOLVENT_MOL_PER_UNIT * z * z;
 	}
 	if (ionic > 0.0 && charge != 0.0) {
 		const double root = std::sqrt(ionic);
@@ -1792,7 +2149,7 @@ double rate_activity(const SpeciesTable &table, const CellState &cell, const Kin
 
 double molality(const SpeciesTable &table, const CellState &cell, SpeciesId species) {
 	const Mix mix = mix_of(table, cell, false); // (Stage 75: the liquid's amount alone; the excess was worked out unread)
-	return mix.liquid > 0.0 ? static_cast<double>(cell.amount[static_cast<size_t>(species.index)]) / mix.liquid * SOLVENT_MOL_PER_UNIT : 0.0;
+	return mix.solvent > 0.0 ? static_cast<double>(cell.amount[static_cast<size_t>(species.index)]) / mix.solvent * SOLVENT_MOL_PER_UNIT : 0.0;
 }
 
 AtPressure at_pressure(const SpeciesTable &table, const CellState &cell, double energy, double volume, double pressure) {
@@ -2120,6 +2477,9 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 			gas_step_ += part.nu;
 		} else if (def.phase == Phase::Liquid) {
 			liquid_step_ += part.nu;
+			if (def.dissolves) {
+				solvent_step_ += part.nu;
+			}
 		} else if (def.phase == Phase::Aqueous) {
 			for (const IonCount &ion : def.ions) {
 				if (ion.count <= 0) {
@@ -2132,6 +2492,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	// the amounts (mix_of's without the excess, given: Stage 75): at() works out the excess at each extent
 	gas_ = mix.gas;
 	liquid_ = mix.liquid;
+	solvent_ = mix.solvent;
 	// (Stage 108) its liquid species: the cell's, and those the reaction makes or uses, each with its step
 	liquid_kinds_ = mix.liquid_kinds;
 	liquid_species_ = mix.liquid_species;
@@ -2278,6 +2639,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 	Mix mix(ions_.data(), ion_count_);
 	mix.gas = clamp(gas_ + extent * gas_step_);
 	mix.liquid = clamp(liquid_ + extent * liquid_step_);
+	mix.solvent = clamp(solvent_ + extent * solvent_step_);
 	if (liquid_kinds_ >= 2) { // (Stage 108) its liquids at this extent, for NRTL
 		for (int k = 0; k < liquid_kinds_; ++k) {
 			const int32_t s = liquid_species_[static_cast<size_t>(k)];
@@ -2295,6 +2657,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 		Mix full(table_->solution().ions.size());
 		full.gas = mix.gas;
 		full.liquid = mix.liquid;
+		full.solvent = mix.solvent;
 		full.dissolved = mix.dissolved;
 		full.liquid_kinds = mix.liquid_kinds; // (Stage 108)
 		full.liquid_def = mix.liquid_def;

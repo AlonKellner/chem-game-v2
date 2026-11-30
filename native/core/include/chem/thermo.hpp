@@ -47,6 +47,7 @@ struct Thermal {
 // moves (World::matter_revision); what is read from them is what is read from the cell.
 struct CellMixtures {
 	double gas = 0.0, liquid = 0.0;
+	double solvent = 0.0; // (Stage 99) the liquids that hold what is dissolved, quanta: what molality is per
 	std::array<double, MAX_PARTICLES> particles{};
 	// (Stage 81) the particles it has, ascending, and its ionic strength: what a probe and stands() read, once a matter
 	// change, not once a reaction
@@ -59,6 +60,17 @@ struct CellMixtures {
 	std::array<double, MAX_LIQUIDS> liquid_amount{};
 };
 CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell);
+
+// (Stage 99, GAME_SPEC §10, Liquids that do not mix) The liquids a cell's liquid stands as: one, or, where its liquids
+// split, two or more in equilibrium (the hull's flash; what is dissolved is not read). `species`: its liquid species,
+// in the table's order (`kinds` of them); `share[j][k]`: what part of species k is in liquid j, each species' shares
+// summing to 1. `count` 0: it holds no liquid.
+struct Liquids {
+	int count = 0, kinds = 0;
+	std::array<int32_t, MAX_LIQUIDS> species{};
+	std::array<std::array<double, MAX_LIQUIDS>, MAX_LIQUIDS> share{};
+};
+Liquids liquids_of(const SpeciesTable &table, const CellState &cell);
 
 // `meta` is the cell's (null: open). A reservoir's is not asked for.
 Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
@@ -253,7 +265,8 @@ private:
 	double formation_step_ = 0.0; // J per quantum of extent
 	// the cell's mixtures before, and what a quantum of extent adds to each
 	double gas_ = 0.0, gas_step_ = 0.0; // quanta of gas
-	double liquid_ = 0.0, liquid_step_ = 0.0; // quanta of liquid (the solvent)
+	double liquid_ = 0.0, liquid_step_ = 0.0; // quanta of liquid
+	double solvent_ = 0.0, solvent_step_ = 0.0; // (Stage 99) of the liquids that dissolve: the solvent
 	// (Stage 81: only the table's own particles are set and read, as a Mix's: a probe is built tens of millions of times a
 	// play, and filling all MAX_PARTICLES of each cost a fifth of a step)
 	std::array<double, MAX_PARTICLES> particles_, particles_step_; // quanta of each particle dissolved

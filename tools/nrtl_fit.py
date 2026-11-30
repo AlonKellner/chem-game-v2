@@ -74,16 +74,31 @@ def calibrate_to(d, steps=120):
     return row, max(abs(game_p(row, t) / p - 1.0) for t, p in pts)
 
 
-# the pairs that split, each by its two measured solubilities at 298 K as mole fractions: a in the liquid rich in b,
-# b in the liquid rich in a (docs/DATA_SOURCES.md, "Liquids that do not mix (Stage 99)"); alpha 0.2
+# the pairs that split, each by its two measured solubilities at 298 K as mole fractions: b in the liquid rich in a,
+# a in the liquid rich in b (docs/DATA_SOURCES.md, "Liquids that do not mix (Stage 99)"), and its alpha: 0.2, as
+# water and cyclohexane's; 0.1 with mercury, where at 0.2 taus of 20 give NRTL a third liquid, half and half, under the
+# two that are there (hull_over checks that there is none)
 SPLITS = [
-    ("water", "dodecane", 4.0e-10, 6.1e-4),  # IUPAC-NIST SDS 81 part 10 (Shaw et al. 2006): dodecane in water, water in dodecane
-    ("mercury", "water", 1.0e-9, 5.42e-9),  # water in mercury a design value (never measured); mercury in water SDS-29's
-    ("mercury", "cyclohexane", 1.0e-9, 12.8e-7),  # SDS-29, Table 1
-    ("mercury", "dodecane", 1.0e-9, 1.6e-6),  # SDS-29's n-alkanes' equation at dodecane's molar mass
-    ("mercury", "ethanol", 1.0e-9, 1.5e-7),  # between SDS-29's methanol (11.4e-8) and 2-propanol (20.4e-8)
-    ("mercury", "acetone", 1.0e-9, 1.5e-7),  # Gallup 2018 at 293.15 K
+    ("water", "dodecane", 4.0e-10, 6.1e-4, 0.2),  # IUPAC-NIST SDS 81 part 10 (Shaw et al. 2006): water in dodecane; dodecane in water
+    ("mercury", "water", 1.0e-9, 5.42e-9, 0.1),  # water in mercury a design value (never measured); mercury in water SDS-29's
+    ("mercury", "cyclohexane", 1.0e-9, 12.8e-7, 0.1),  # SDS-29, Table 1
+    ("mercury", "dodecane", 1.0e-9, 1.6e-6, 0.1),  # SDS-29's n-alkanes' equation at dodecane's molar mass
+    ("mercury", "ethanol", 1.0e-9, 1.5e-7, 0.1),  # between SDS-29's methanol (11.4e-8) and 2-propanol (20.4e-8)
+    ("mercury", "acetone", 1.0e-9, 1.5e-7, 0.1),  # Gallup 2018 at 293.15 K
 ]
+
+
+def hull_over(xa, xb, t12, t21, alpha):
+    """how far, at the least over every composition, one liquid's Gibbs energy of mixing lies over the two liquids'
+    common tangent: under nought, NRTL has a liquid between the two that the pair's solubilities do not know"""
+    ga, gb = gammas(xa, t12, t21, alpha), gammas(xb, t12, t21, alpha)
+    mu1, mu2 = math.log(xa * ga[0]), math.log((1 - xb) * gb[1])
+    least = 1e9
+    for k in range(1, 4000):
+        x = k / 4000.0
+        g1, g2 = gammas(x, t12, t21, alpha)
+        least = min(least, x * (math.log(x * g1) - mu1) + (1 - x) * (math.log((1 - x) * g2) - mu2))
+    return least
 
 
 def game_p(t, kelvin):
@@ -267,11 +282,13 @@ def main():
         row, worst = calibrate_to(d)
         boils = bisect(lambda k: game_p(row, k) - 101325.0, 300.0, 700.0)
         print("%s vapour: hf %.3f kJ/mol, s0 %.3f, cp %.3f J/mol K; worst %.3f %%; boils at %.3f K" % (name, row[3], row[4], row[5], 100 * worst, boils))
-    for a, b, b_in_a, a_in_b in SPLITS:
-        t = lle2(1 - b_in_a, a_in_b, 0.2)
-        ga, gb = gammas(1 - b_in_a, t[0], t[1], 0.2), gammas(a_in_b, t[0], t[1], 0.2)
-        print("%s + %s: tau_ab %.4f, tau_ba %.4f, alpha 0.2 (they split); activities %.6f and %.6f, %.6f and %.6f" % (
-            a, b, t[0], t[1], (1 - b_in_a) * ga[0], a_in_b * gb[0], b_in_a * ga[1], (1 - a_in_b) * gb[1]))
+    for a, b, b_in_a, a_in_b, alpha in [("water", "cyclohexane", 1.2e-5, 3.7e-4, 0.2)] + SPLITS:
+        t = lle2(1 - b_in_a, a_in_b, alpha)
+        ga, gb = gammas(1 - b_in_a, t[0], t[1], alpha), gammas(a_in_b, t[0], t[1], alpha)
+        over = hull_over(1 - b_in_a, a_in_b, t[0], t[1], alpha)
+        assert over > -1e-9, (a, b, over)
+        print("%s + %s: tau_ab %.4f, tau_ba %.4f, alpha %.1f (they split); activities %.6f and %.6f, %.6f and %.6f; no liquid under their tangent" % (
+            a, b, t[0], t[1], alpha, (1 - b_in_a) * ga[0], a_in_b * gb[0], b_in_a * ga[1], (1 - a_in_b) * gb[1]))
 
 
 if __name__ == "__main__":
