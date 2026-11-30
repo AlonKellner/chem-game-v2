@@ -224,8 +224,8 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 | 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); complexes, rectangles and the grid by footprints (done: step 6, on Stage 114); slugs as bands with their own colours (done: step 4) | Done |
 | 96.4 | The pass: a body alone made from a path (pieces, the sweep, the balls, slugs' interfaces: done, O9 on four scenes); a section in a complex (`trace_group`: done, O9 on a tube standing in a beaker); the cover test (`beyond_outline` for a path's shape, `tube_beyond`: done, with O16); the build chosen by rectangle (with the GPU, 96.6) | Done but the build's choice |
 | 96.5 | O9 and O16 on the pass (done, with 96.4); O15 over a path's shape (done: the rays over its box that meet it; it found the torus's fault in single precision, see Found); a slug's liquid changed under settled pixels (done, with step 4); a front moving (the tags' and zones' case); O30's closed forms on the pass's own tracer | Done but O30 on the pass |
-| 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: the scene 26 ms a frame while it settles and 51 with every history started again, after the host's passes were put in runs of one pipeline (148 and 209 before: see Found); ten tubes | Drawn and timed; ten tubes to do |
-| 96.7 | §20's rows, CHANGELOG, CLAUDE.md, `make gates`, the user's eye and sign-off | |
+| 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: the scene 26 ms a frame while it settles and 51 with every history started again, after the host's passes were put in runs of one pipeline (148 and 209 before: see Found); ten tubes more in the scene (59 more rectangles): 28.5 ms a frame while it settles for 25.7, 54.7 at a restart for 52.1 | Done; `make screenshots`' third and fourth moments wait on Stage 116 (its tool's gesture: Open) |
+| 96.7 | §20's row, CHANGELOG, `docs/ARCHITECTURE.md` (done); `make gates`, the user's eye and sign-off | |
 
 ## What it gives so far
 
@@ -415,13 +415,22 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 - O9, O15, O16 on: a straight tube of water; a quarter turn in the screen's plane; an S in depth (toward the eye
   and back: Stage 97's bridge); a tube half full, its front moving a step at a time.
 - Every optics test there is, unchanged; no vessel's shape tag moved (a kept beam's key).
-- The pass's cost with ten tubes.
+- The pass's cost with ten tubes: measured (2026-11-30, a temporary ten small arches in a row in the tubes' scene,
+  half full, 59 rectangles more): 28.5 ms a frame while it settles for 25.7 without them, 54.7 at a restart for 52.1.
+  A tube costs its pixels now, not its rectangles.
 
 ## Open (as the design stands)
 
 - The tubes' scene settles at 26 ms a frame (60 a second is 16.7): of it 12 the two beakers', the rest the
-  tubes' pixels and the runs of the four tracing pipelines. A bench with ten tubes is to be measured
-  (500 rectangles: the beams' pass asks each pixel with work which earlier rectangle holds it, a loop over them).
+  tubes' pixels and the runs of the four tracing pipelines; settled, it costs nothing. Whether a bench's tubing
+  needs better is Stage 97's to measure on a bench.
+- `make screenshots` gives up in the demo's third moment ("waiting for the flask to cool"), on main too since
+  Stage 115: its tool's drag presses over the flask with no move first, which is the pour by hand, and since 115 a
+  hand at work keeps the clock at 1x (found by the clock's session, fixed on its Stage 116). O4 on the GPU holds
+  on the demo's first two moments with this stage's pass (21 379 and 36 996 pixels, none visible); the other two
+  are to be run when 116 is on main.
+- O30's closed forms are held on the truth's tracer, and the pass's rays to the truth's (O9) on tubes straight,
+  turned, aslant in depth and with interfaces: the forms are not run on the pass's tracer by themselves.
 - The truth builds every body of the scene for each ray (6 ms a ray in the tubes' scene of thirteen): the tests
   that hold settled pixels to it sample one pixel in nine there.
 - A bridge's box in depth: a complex is found by its members' rectangles on the screen and a depth of half their

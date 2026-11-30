@@ -1,12 +1,16 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-29, Stage 96; in progress)
+## Unreleased (2026-11-30, Stage 96; awaiting the user's sign-off)
 
-- §12.3 (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"): **bent cylinders**,
-  specified. A patch in a frame of its own (a shape's pieces), a torus's ring swept about its own axis, a tube's
-  shape made from its path, what lies in it along it (slugs, each its own medium, flat interfaces across the bore),
-  found by where it is in three dimensions and on the screen. §18: O30 (closed forms), O31 (a path's shape is
-  closed). Not yet built.
+- §12.3 (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"): **bent cylinders**. A
+  patch in a frame of its own (a shape's pieces), a torus's ring swept about its own axis, a tube's shape made from
+  its path or a stretch of it, what lies in it along it (slugs, flat interfaces across the bore), in the truth's
+  tracer, the scene and the pass; a tube found by where it is as seen (its footprints the passes' rectangles and
+  the grid's squares). §18: O30 (closed forms), O31 (a path's shape is closed); O9, O15 and O16 on tubes.
+- §12.3, "Tubing layers" (the user's rules, 2026-11-29): the part of a tube in a vessel is of that vessel's complex;
+  a tubing that crosses something has a layer of its own nearer the eye; **a bridge** between the two is a member
+  of every layer it goes through and met by a ray once. The tubes' scene (the experiments' "Glass tubing", optics
+  alone): a siphon in the three kinds of section, its bridges aslant, an arch, an S in depth.
 - §12.3, §18 O15 (Stage 96): **a torus met by a ray along its axis** (a tube's turn lying in the screen's plane) is
   solved from where the ray is level with the tube's circle: in single precision one ray in twelve through such a
   turn had lost surfaces (a white arc along the turn on the GPU). O15 now lays its rays over a path's shape too.

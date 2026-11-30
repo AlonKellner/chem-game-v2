@@ -2432,8 +2432,8 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
   the reference's on scenes with no complex (`test_walks.cpp`, `optics_ray_plain`).
 
-**Bent cylinders** (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"; *(PLANNED, Stage
-96)* until its phases close). Until Stage 96 the one shape that bends light is a vessel turned about its own upright
+**Bent cylinders** (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"; built: the
+truth's tracer, the scene, the pass, on the GPU in the tubes' scene; the bench's tubing is Stage 97). Until Stage 96 the one shape that bends light is a vessel turned about its own upright
 axis: every patch a quadric or a ring of a torus about that axis, one frame a body (a turn about the eye's axis),
 what lies in it one surface across one "up". A tube (§6, Tubes) is none of that: it runs along a path in space, and
 what it holds lies along it.
@@ -4268,6 +4268,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 | Simplification | Size of the error |
 |---|---|
+| A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy in the ledger | About 0.2 J per pour |
 | A pile and a vortex are cones, each centred on its own level surface; no meniscus, no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
