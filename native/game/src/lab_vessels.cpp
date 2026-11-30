@@ -1,0 +1,793 @@
+// outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "lab_impl.hpp"
+
+namespace lab {
+
+auto Lab::Impl::set_outlets() -> void {
+	for (Item &x : items) {
+		const glass::Vessel *g = outlet_of(x);
+		if (g == nullptr || x.drains_to < 0 || x.place != Place::On) {
+			continue;
+		}
+		const EdgeId edge = drain_from(x, items[static_cast<size_t>(x.drains_to)].cell);
+		if (edge.index < 0) {
+			continue;
+		}
+		const Fill held = fill(x);
+		const double head_m = held.defined ? g->level(held.condensed * 1e6) / 100.0 : 0.0, bore_m = g->tip_bore / 100.0;
+		double rate = x.cap * ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * std::max(head_m, 0.0));
+		if (g->frit_area > 0.0) {
+			// (Stage 85) a filter crucible on a suction flask: through its flat frit by Darcy's law, in proportion to the
+			// pressure across it, the suction's and its liquid's own head, as water's viscosity goes. Drained, its residue
+			// keeps the water of its pores (its cake's porosity) and its frit its own: a wet cake, which drying takes
+			const double kelvin_now = kelvin(x.cell);
+			const double over = head_m * 100.0 - g->floor; // cm of liquid over the frit
+			const double bar = g->suction_bar + std::max(over, 0.0) * 0.01 * 0.980665;
+			rate = over > 0.0 ? x.cap * g->frit_ml_min_cm2_bar / 60.0 * g->frit_area * bar * 1e-6 * chem::solvent_viscosity(table(), 293.15) / chem::solvent_viscosity(table(), kelvin_now) : 0.0;
+			double solid_m3 = 0.0;
+			const CellState &held_state = world().snapshot_cell(x.cell);
+			for (size_t s = 0; s < held_state.amount.size(); ++s) {
+				const chem::SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+				if (def.phase == Phase::Solid && !def.wall && held_state.amount[s] > 0) {
+					solid_m3 += static_cast<double>(held_state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+				}
+			}
+			const double keep_m3 = g->holds_ml * 1e-6 + solid_m3 * g->cake_porosity / (1.0 - g->cake_porosity);
+			if (!(liquid_m3(x.cell) > keep_m3)) {
+				rate = 0.0;
+			}
+		} else if (g->paper_herzberg_s > 0.0) {
+			// (Stage 59) a filter funnel: through its paper by Darcy's law, every patch of the wetted cone passing water in
+			// proportion to the head over it, its stem's column hanging under it: Q = k 2 pi tan(a) / cos(a) (h^3 / 6 +
+			// L h^2 / 2), h the liquid's depth in the cone (no higher than its paper), L the stem; k from the paper's
+			// Herzberg time (100 mL through 10 cm2 under 10 cm, at 20 C), as water's viscosity goes. Empty of its cone,
+			// what is in its stem runs out of it.
+			const double h = std::min(head_m * 100.0 - g->stem, g->paper_height);
+			if (h > PAPER_DRAINED_CM) { // (under it, the cone is drained: its stem's column falls out of it, as an orifice)
+				const double kelvin_now = kelvin(x.cell);
+				const double k = 100.0 / (g->paper_herzberg_s * 10.0 * 10.0) * chem::solvent_viscosity(table(), 293.15) / chem::solvent_viscosity(table(), kelvin_now); // cm/s per cm
+				const double a = g->cone_half_angle;
+				rate = x.cap * k * 2.0 * PI * std::tan(a) / std::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
+			}
+		}
+		world().set_drain(edge, rate, 0.0, 0.0);
+	}
+}
+
+auto Lab::Impl::shape_of(const glass::Vessel *g) -> const Shape & {
+	static thread_local std::map<const glass::Vessel *, Shape> cut;
+	auto found = cut.find(g);
+	if (found == cut.end()) {
+		Shape shape;
+		shape.rings = walls::rings_of(*g);
+		shape.rise = g->height / 255.0;
+		for (int k = 0; k < 256; ++k) {
+			shape.volume.push_back(g->volume_below(k * shape.rise));
+		}
+		found = cut.emplace(g, std::move(shape)).first;
+	}
+	return found->second;
+}
+
+auto Lab::Impl::displaced_cm3(int outer, double y) const -> double {
+	const Item &o = items[static_cast<size_t>(outer)];
+	const glass::Vessel *g = glass::find(o.glassware, o.nominal_ml);
+	double v = 0.0;
+	for (const Item &i : items) {
+		const glass::Vessel *inner = i.stands_in == outer && !i.retired ? glass::find(i.glassware, i.nominal_ml) : nullptr;
+		if (g != nullptr && inner != nullptr && y > g->floor) {
+			v += inner->outside_below(std::min(y, g->height) - g->floor);
+		}
+	}
+	return v;
+}
+
+auto Lab::Impl::has_standing(int outer) const -> bool {
+	for (const Item &i : items) {
+		if (i.stands_in == outer && !i.retired) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Lab::Impl::shape_with(int index, const glass::Vessel *g) const -> Shape {
+	Shape shape = shape_of(g);
+	if (has_standing(index)) {
+		for (size_t k = 0; k < shape.volume.size(); ++k) {
+			shape.volume[k] = std::max(shape.volume[k] - displaced_cm3(index, static_cast<double>(k) * shape.rise), k > 0 ? shape.volume[k - 1] : 0.0);
+		}
+	}
+	return shape;
+}
+
+auto Lab::Impl::reshape_bath(int outer, std::string &why) -> bool {
+	const Item &o = items[static_cast<size_t>(outer)];
+	const glass::Vessel *g = glass::find(o.glassware, o.nominal_ml);
+	if (g == nullptr) {
+		why = "\"" + o.id + "\" is no glassware";
+		return false;
+	}
+	constexpr int POINTS = 64; // (as the bench built it: Stage 51)
+	const double rise_cm = (g->height - g->floor) / (POINTS - 1);
+	std::vector<double> shape(POINTS);
+	for (int k = 0; k < POINTS; ++k) {
+		const double y = g->floor + k * rise_cm;
+		shape[static_cast<size_t>(k)] = std::max((g->volume_below(y) - displaced_cm3(outer, y)) * 1e-6, k > 0 ? shape[static_cast<size_t>(k - 1)] : 0.0);
+	}
+	shape[0] = 0.0;
+	const double whole = (g->capacity() - displaced_cm3(outer, g->height)) * 1e-6;
+	if (world().reshape_column(o.cell, whole, std::move(shape)) != Refusal::None) {
+		why = "\"" + o.id + "\" cannot hold that";
+		return false;
+	}
+	return true;
+}
+
+auto Lab::Impl::set_heights() -> void {
+	const double square = glass::square_cm() * 0.01;
+	std::vector<double> height(items.size(), 0.0);
+	for (int pass = 0; pass < 3; ++pass) { // (what stands in or on another, after it)
+		for (size_t k = 0; k < items.size(); ++k) {
+			const Item &x = items[k];
+			if (x.place == Place::Bench) {
+				height[k] = static_cast<double>(rows - (x.row + x.h)) * square;
+			} else if (x.place == Place::In && x.stands_in >= 0) {
+				height[k] = height[static_cast<size_t>(x.stands_in)];
+			} else if (x.place == Place::On && x.on >= 0) {
+				const Item &under = items[static_cast<size_t>(x.on)];
+				const glass::Vessel *g = under.glassware.empty() ? nullptr : glass::find(under.glassware, under.nominal_ml);
+				height[k] = height[static_cast<size_t>(x.on)] + (g != nullptr ? (g->height - g->floor) * 0.01 : 0.0);
+			}
+		}
+	}
+	for (size_t k = 0; k < items.size(); ++k) {
+		const Item &x = items[k];
+		if (x.retired || x.cell.index < 0 || !holds_matter(x)) {
+			continue;
+		}
+		if (world().meta(x.cell).height != height[k]) {
+			world().set_height(x.cell, height[k]);
+		}
+	}
+}
+
+auto Lab::Impl::open_mouth(Item &x) -> void {
+	const glass::Vessel *g = syringe_of(x);
+	if (g != nullptr && x.stands_in >= 0 && x.place == Place::In) {
+		const Item &o = items[static_cast<size_t>(x.stands_in)];
+		EdgeId dip;
+		if (world().connect(x.cell, o.cell, PHASES_GAS | phase_bit(Phase::Liquid) | phase_bit(Phase::Aqueous), &dip) == Refusal::None) {
+			if (world().set_conduit(dip, nozzle_alone(*g), 3) == Refusal::None) { // (its foot, on the other's floor)
+				x.mouth = dip;
+				return;
+			}
+			world().disconnect(dip);
+		}
+	}
+	world().connect(x.cell, air, PHASES_GAS, &x.mouth);
+}
+
+auto Lab::Impl::dipped(const Item &x) const -> bool {
+	if (x.mouth.index < 0 || syringe_of(x) == nullptr) {
+		return false;
+	}
+	const Edge &e = sim->world().edges()[static_cast<size_t>(x.mouth.index)];
+	return e.open && e.conduit.count > 0;
+}
+
+auto Lab::Impl::leave_bath(int inner) -> void {
+	Item &i = items[static_cast<size_t>(inner)];
+	if (i.stands_in < 0) {
+		return;
+	}
+	const int outer = i.stands_in;
+	if (dipped(i)) { // (Stage 94) its nozzle out of the liquid: open to the room again
+		world().disconnect(i.mouth);
+		i.mouth = EdgeId{};
+		i.stands_in = -1;
+		open_mouth(i);
+		i.stands_in = outer;
+	}
+	for (const Item::Contact &f : i.facing) {
+		world().disconnect(f.edge);
+	}
+	i.facing.clear();
+	i.stands_in = -1;
+	i.walls_were.clear();
+	items[static_cast<size_t>(outer)].walls_were.clear();
+	forget_walls(i);
+	forget_walls(items[static_cast<size_t>(outer)]);
+	std::string ignored;
+	reshape_bath(outer, ignored);
+}
+
+auto Lab::Impl::set_walls() -> void {
+	for (Item &x : items) {
+		if (x.rings.empty() || x.retired || world().meta(x.cell).frozen) {
+			continue; // (frozen in the trash, or out of the world: nothing of it is set, Stage 61)
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		if (g == nullptr) {
+			continue;
+		}
+		const Shape displaced = shape_with(static_cast<int>(&x - items.data()), g); // (Stage 71: less what stands in it)
+		const Shape &shape = displaced;
+		const std::vector<walls::Ring> &rings = shape.rings;
+		if (rings.size() != x.rings.size()) {
+			continue;
+		}
+		// its column, from the top down; a cell it has no contact with yet (a layer it grew) gets them
+		std::vector<CellId> column{ x.cell };
+		for (const CellId c : layers_of(x)) {
+			column.push_back(c);
+		}
+		if (x.contacts.empty()) {
+			find_contacts(x, column);
+		}
+		// its wall's species, and whether its rings lose to the room by their own outsides (Stage 53)
+		const SpeciesDef *wall = nullptr;
+		for (size_t s = 0; s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; ++s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
+		}
+		const double room_k = world().meta(room).reservoir_temperature;
+		const bool own = wall != nullptr && owns_outside(*wall, room_k) && x.outside.size() == x.rings.size();
+		// nothing in its rings or its column changed since its contacts were set (a vessel at rest): they stand.
+		// (Stage 75) By each cell's revision: the same revision is the same state and meta (World::revision)
+		std::vector<int64_t> now;
+		now.reserve(2 * (x.rings.size() + column.size()) + 3);
+		for (const CellId c : x.rings) {
+			now.push_back(c.index);
+			now.push_back(static_cast<int64_t>(world().revision(c)));
+		}
+		for (const CellId c : column) {
+			now.push_back(c.index);
+			now.push_back(static_cast<int64_t>(world().revision(c)));
+		}
+		now.push_back(static_cast<int64_t>(std::llround(std::clamp(x.suspended, 0.0, 1.0) * 1e15)));
+		now.push_back(static_cast<int64_t>(world().meta(x.cell).volume * 1e15));
+		now.push_back(x.floor_nucleating ? 1 : 0);
+		if (now == x.walls_were) {
+			continue;
+		}
+		x.walls_were.clear(); // (kept below only if every temperature it needed was known and every setting taken)
+		for (const CellId c : column) {
+			bool known = false;
+			for (const Item::Contact &k : x.contacts) {
+				known = known || k.cell == c;
+			}
+			for (size_t r = 0; r < x.rings.size() && !known; ++r) {
+				EdgeId edge;
+				if (world().connect(x.rings[r], c, PHASES_NONE, &edge, 0.0) == Refusal::None) {
+					x.contacts.push_back(Item::Contact{ r, c, edge });
+				}
+			}
+		}
+		// each cell's condensed height over the base, stacked from the bottom (cm); the surface; the lowest that holds
+		std::map<int32_t, std::pair<double, double>> span;
+		double below = 0.0;
+		CellId lowest = x.cell;
+		// (Stage 112) a split vessel: each side's layers stacked at its share of the cross-section, its lowest on its
+		// share of the floor, each layer on its arc of the wall; the top's film over both, at the surface
+		const std::vector<std::vector<CellId>> chains = chains_of(x);
+		const bool split = chains.size() == 2 && world().meta(chains[0].front()).share > 0.0;
+		std::map<int32_t, double> floor_share, wall_share;
+		if (!split) {
+			for (size_t k = column.size(); k-- > 0;) {
+				const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
+				const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
+				span[column[k].index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
+				if (cm3 > 0.0 && below == 0.0) {
+					lowest = column[k];
+				}
+				below += cm3;
+			}
+			floor_share[lowest.index] = 1.0;
+		} else {
+			const double left = world().meta(chains[0].front()).share;
+			const double u = chem::split_offset(left), left_arc = std::acos(-u) / 3.14159265358979323846;
+			for (size_t side = 0; side < 2; ++side) {
+				const double share = side == 0 ? left : 1.0 - left;
+				double under = 0.0;
+				CellId its = x.cell;
+				for (size_t k = chains[side].size(); k-- > 0;) {
+					const CellId c = chains[side][k];
+					const Fill f = fill_of(table(), world().snapshot_cell(c), kelvin(c));
+					const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
+					span[c.index] = { gridded(shape.level(under / share), WALL_GRID_CM), gridded(shape.level((under + cm3) / share), WALL_GRID_CM) };
+					wall_share[c.index] = side == 0 ? left_arc : 1.0 - left_arc;
+					if (cm3 > 0.0 && under == 0.0) {
+						its = c;
+					}
+					under += cm3;
+				}
+				floor_share[its.index] += share; // (a dry side: the top's, the gas over its floor)
+				below += under;
+			}
+			const Fill f = fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+			const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
+			span[x.cell.index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
+			below += cm3;
+			lowest = CellId{}; // (each side's own)
+		}
+		const auto on_floor = [&](CellId c) { return floor_share.count(c.index) != 0; };
+		const auto floor_of = [&](CellId c) { return on_floor(c) ? floor_share[c.index] : 0.0; };
+		const auto wall_of = [&](CellId c) { return wall_share.count(c.index) != 0 ? wall_share[c.index] : 1.0; };
+		// (Stage 79) a syringe's gas reaches its plunger's face, no higher: the glass over it touches the plunger (read
+		// on the walls' grid, Stage 80, as a level is)
+		const double brim = g->syringe ? gridded(std::min(g->plunger_y(world().piston_volume(x.cell) * 1e6), g->height), WALL_GRID_CM) : g->height;
+		const double surface = gridded(shape.level(below), WALL_GRID_CM), depth_m = std::max(surface - g->floor, 0.0) * 1e-2, dry_m = std::max(brim - surface, 0.0) * 1e-2;
+		const bool wet = below > 0.0 && liquid_m3(x) > 0.0;
+		// each ring's and each cell's temperature, read once this step (0: none, an empty layer)
+		std::vector<double> ring_k(x.rings.size(), 0.0);
+		for (size_t k = 0; k < x.rings.size(); ++k) {
+			sim->temperature(x.rings[k], ring_k[k]);
+			ring_k[k] = ring_k[k] > 0.0 ? gridded(ring_k[k], WALL_GRID_K) : ring_k[k];
+		}
+		std::map<int32_t, double> cell_temperature;
+		bool all_known = true; // (the world has no temperature before its first step: a setting then is not kept)
+		for (const double t : ring_k) {
+			all_known = all_known && t > 0.0;
+		}
+		for (const CellId c : column) {
+			double t = 0.0;
+			const bool known = sim->temperature(c, t) && t > 0.0;
+			cell_temperature[c.index] = known ? gridded(t, WALL_GRID_K) : 0.0;
+			bool holds = false;
+			for (const int64_t a : world().snapshot_cell(c).amount) {
+				holds = holds || a != 0;
+			}
+			all_known = all_known && (known || !holds);
+		}
+		bool nucleating = false; // (its floor's, decided below as it is set)
+		// (Stage 53) each ring's own loss to the room, by its own temperature (before the world's first step: the room's)
+		if (x.outside_read.size() != x.rings.size()) {
+			x.outside_read.assign(x.rings.size(), { -1.0, -1.0, 0.0 });
+		}
+		for (size_t k = 0; own && k < x.rings.size(); ++k) {
+			const double wall_k = ring_k[k] > 0.0 ? ring_k[k] : room_k;
+			std::array<double, 3> &read = x.outside_read[k];
+			if (!(read[0] == wall_k && read[1] == room_k)) {
+				read = { wall_k, room_k, outside_of(rings[k], *g, *wall, wall_k, room_k) };
+			}
+			const double conductance = read[2];
+			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance && world().set_conductance(x.outside[k], conductance) != Refusal::None) {
+				all_known = false;
+			}
+		}
+		if (x.contact_read.size() != x.contacts.size()) {
+			x.contact_read.assign(x.contacts.size(), Item::ContactRead{});
+		}
+		for (size_t ci = 0; ci < x.contacts.size(); ++ci) {
+			const Item::Contact &c = x.contacts[ci];
+			Item::ContactRead &m = x.contact_read[ci];
+			const walls::Ring &r = rings[c.ring];
+			const double wall_k = ring_k[c.ring];
+			// what crosses half its glass is in series with what it touches (Stage 53)
+			const double half = wall != nullptr ? half_glass(r, *wall) : 0.0;
+			const auto across = [&](double area_m2, double h) { return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0; };
+			const auto known = cell_temperature.find(c.cell.index);
+			const double cell_k = known == cell_temperature.end() ? 0.0 : known->second;
+			double conductance = 0.0;
+			if (wall_k > 0.0 && cell_k > 0.0 && span.count(c.cell.index) != 0) {
+				const auto [from, to] = span[c.cell.index];
+				// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
+				double bed_read = 0.0, grain_read = 0.0, activity_read = 0.0, pressure_read = 0.0;
+				if (r.floor && on_floor(c.cell)) {
+					const CellState &st = world().snapshot_cell(c.cell);
+					double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
+					for (size_t s = 0; s < st.amount.size(); ++s) {
+						const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+						if (st.amount[s] > 0 && !def.wall && def.phase == Phase::Solid && def.molar_volume > 0.0) {
+							const double v = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+							solid_m3 += v;
+							if (def.conductivity > 0.0) {
+								known_m3 += v;
+								k_sum += v * def.conductivity;
+							}
+						}
+					}
+					const double lying_m3 = solid_m3 * (1.0 - std::clamp(x.suspended, 0.0, 1.0));
+					bed_read = gridded(lying_m3 > 0.0 ? std::max(shape.level(lying_m3 * 1e6 / contents::PACKING) - g->floor, 0.0) : 0.0, WALL_GRID_CM);
+					grain_read = gridded(known_m3 > 0.0 ? k_sum / known_m3 : 0.0, WALL_GRID_ACTIVITY);
+					if (!(bed_read > 0.0) && wet) {
+						activity_read = gridded(activity(table(), st, builtin::water, &world().meta(c.cell)), WALL_GRID_ACTIVITY);
+						pressure_read = gridded(pressure_pa(x), WALL_GRID_PA);
+					}
+				}
+				const std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, on_floor(c.cell) ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
+					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell) };
+				if (read == m.read) {
+					conductance = m.conductance;
+					if (m.decides) {
+						nucleating = m.nucleating;
+					}
+				} else {
+				m.decides = false;
+				if (r.floor) {
+					const double area = r.inside_cm2 * 1e-4 * floor_of(c.cell); // (Stage 112: a side's its share of it)
+					// what lies on the floor (Stage 53): a bed of its solids, their grains' conductivity weighted by
+					// their volumes (those with one), in the liquid over them or the gas, over half its thickness
+					const double bed_cm = bed_read, grain_k = grain_read;
+					if (on_floor(c.cell) && bed_cm > 0.0) {
+						const double film = 0.5 * (wall_k + cell_k);
+						const double fluid = wet ? chem::solvent_at(table(), film).k : walls::air_at(film).k;
+						const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - contents::PACKING);
+						conductance = across(area, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
+					} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell)) {
+						bubbles::Floor f;
+						f.floor_m2 = area;
+						f.perimeter_m = 2.0 * 3.14159265358979323846 * r.radius * 1e-2 * wall_of(c.cell);
+						f.depth_m = depth_m;
+						f.bulk_c = cell_k - 273.15;
+						f.pressure_pa = pressure_read;
+						f.water_activity = activity_read;
+						// its inside surface, half its glass under the middle it stands for: boiling there (or not) is
+						// decided at that surface, with its nuclei as they were; then again as they are now
+						f.nucleating = x.floor_nucleating;
+						const double resistance = half / area;
+						bubbles::Through q = wall_k > cell_k ? bubbles::floor_through(f, wall_k - 273.15, resistance) : bubbles::Through{ 0.0, wall_k - 273.15 };
+						nucleating = bubbles::floor_nucleates(f, q.surface_c);
+						if (nucleating != f.nucleating && wall_k > cell_k) {
+							f.nucleating = nucleating;
+							q = bubbles::floor_through(f, wall_k - 273.15, resistance);
+						}
+						conductance = std::max(q.heat_w / std::max(wall_k - cell_k, 1e-9), across(area, walls::into_water(f.floor_m2 / std::max(f.perimeter_m, 1e-9), wall_k, cell_k)));
+						m.decides = true;
+						m.nucleating = nucleating;
+					} else if (on_floor(c.cell)) {
+						conductance = across(area, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k)); // (dry and bare: the floor under the gas)
+					}
+				} else {
+					const double a = std::max(r.from, from), b = std::min(r.to, to);
+					// (what it touches: its inside's area by the share of its height, its wall hardly sloping in 5 mm)
+					const double per_cm = r.inside_cm2 * 1e-4 / (r.to - r.from) * wall_of(c.cell); // (Stage 112: a side's arc of it)
+					if (b > a && wet) {
+						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k));
+					}
+					if (c.cell == x.cell && std::min(r.to, brim) > surface) {
+						conductance += across((std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k));
+					}
+				}
+				m.read = read;
+				m.conductance = conductance;
+				}
+			}
+			if (world().edges()[static_cast<size_t>(c.edge.index)].conductance != conductance && world().set_conductance(c.edge, conductance) != Refusal::None) {
+				all_known = false; // (refused mid-step: set again at the next)
+			}
+		}
+		x.floor_nucleating = nucleating;
+		if (all_known) {
+			now.back() = nucleating ? 1 : 0;
+			x.walls_were = std::move(now);
+		}
+	}
+}
+
+auto Lab::Impl::set_facings() -> void {
+	for (size_t index = 0; index < items.size(); ++index) {
+		Item &x = items[index];
+		if (x.stands_in < 0 || x.retired || x.rings.empty()) {
+			continue;
+		}
+		const Item &o = items[static_cast<size_t>(x.stands_in)];
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml), *go = glass::find(o.glassware, o.nominal_ml);
+		if (g == nullptr || go == nullptr || world().meta(o.cell).frozen) {
+			continue;
+		}
+		const Shape &shape = shape_of(g);
+		const Shape outer = shape_with(x.stands_in, go);
+		if (shape.rings.size() != x.rings.size()) {
+			continue;
+		}
+		std::vector<CellId> column{ o.cell };
+		for (const CellId c : layers_of(o)) {
+			column.push_back(c);
+		}
+		if (x.facing.empty()) { // a lab loaded: its facing edges found from the world's
+			const std::span<const Edge> edges = world().edges();
+			for (size_t e = 0; e < edges.size(); ++e) {
+				const Edge &edge = edges[e];
+				if ((!edge.open && !edge.frozen) || edge.drain || edge.column || edge.phases != PHASES_NONE) {
+					continue;
+				}
+				for (size_t r = 0; r < x.rings.size(); ++r) {
+					if (edge.a == x.rings[r] && std::find(column.begin(), column.end(), edge.b) != column.end()) {
+						x.facing.push_back(Item::Contact{ r, edge.b, EdgeId{ static_cast<int32_t>(e) } });
+					}
+				}
+			}
+		}
+		for (const CellId c : column) { // a layer the other grew since: its edges
+			bool known = false;
+			for (const Item::Contact &f : x.facing) {
+				known = known || f.cell == c;
+			}
+			for (size_t r = 0; r < x.rings.size() && !known; ++r) {
+				EdgeId edge;
+				if (world().connect(x.rings[r], c, PHASES_NONE, &edge, 0.0) == Refusal::None) {
+					x.facing.push_back(Item::Contact{ r, c, edge });
+				}
+			}
+		}
+		// the other's cells' heights over its base, from the bottom, as set_walls finds them; its surface
+		std::map<int32_t, std::pair<double, double>> span;
+		std::map<int32_t, double> cell_k;
+		double below = 0.0;
+		CellId lowest = o.cell;
+		for (size_t k = column.size(); k-- > 0;) {
+			const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
+			const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
+			span[column[k].index] = { outer.level(below), outer.level(below + cm3) };
+			if (cm3 > 0.0 && below == 0.0) {
+				lowest = column[k];
+			}
+			below += cm3;
+			double t = 0.0;
+			cell_k[column[k].index] = world().temperature(column[k], t) && t > 0.0 ? t : 0.0;
+		}
+		const double surface = outer.level(below), depth_m = std::max(surface - go->floor, 0.0) * 1e-2, dry_m = std::max(go->height - surface, 0.0) * 1e-2;
+		const bool wet = below > 0.0 && liquid_m3(o) > 0.0;
+		const SpeciesDef *wall = nullptr;
+		for (size_t s = 0; s < world().snapshot_cell(x.rings.front()).amount.size() && wall == nullptr; ++s) {
+			const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+			wall = def.wall && world().snapshot_cell(x.rings.front()).amount[s] > 0 ? &def : nullptr;
+		}
+		const double foot = go->floor; // its base on the other's floor: its heights over the other's base
+		for (const Item::Contact &f : x.facing) {
+			const walls::Ring &r = shape.rings[f.ring];
+			double ring_k = 0.0;
+			world().temperature(x.rings[f.ring], ring_k);
+			const double half = wall != nullptr ? half_glass(r, *wall) : 0.0;
+			const auto across = [&](double area_m2, double h) { return area_m2 > 0.0 && h > 0.0 ? area_m2 / (half + 1.0 / h) : 0.0; };
+			const double k = cell_k.count(f.cell.index) != 0 ? cell_k[f.cell.index] : 0.0;
+			double conductance = 0.0;
+			if (ring_k > 0.0 && k > 0.0 && span.count(f.cell.index) != 0) {
+				const auto [from, to] = span[f.cell.index];
+				if (r.floor) {
+					if (f.cell == lowest) {
+						const double area = r.outside_cm2 * 1e-4, scale = std::max(2.0 * r.radius * 1e-2, 1e-3);
+						conductance = wet ? across(area, walls::into_water(scale, ring_k, k)) : across(area, walls::into_air(scale, ring_k, k));
+					}
+				} else {
+					const double rf = foot + r.from, rt = foot + r.to, per_cm = r.outside_cm2 * 1e-4 / std::max(r.to - r.from, 1e-9);
+					const double a = std::max(rf, from), b = std::min(rt, to);
+					if (b > a && wet) {
+						conductance += across((b - a) * per_cm, walls::into_water(std::max(depth_m, 1e-3), ring_k, k));
+					}
+					if (f.cell == o.cell) { // over the other's liquid, within its walls: its gas
+						const double dry_from = std::max(rf, surface), dry_to = std::min(rt, go->height);
+						if (dry_to > dry_from) {
+							conductance += across((dry_to - dry_from) * per_cm, walls::into_air(std::max(dry_m, 1e-3), ring_k, k));
+						}
+					}
+				}
+			}
+			if (world().edges()[static_cast<size_t>(f.edge.index)].conductance != conductance) {
+				world().set_conductance(f.edge, conductance);
+			}
+		}
+		// its own outside to the room: only what stands over the other's brim
+		const double room_k = world().meta(room).reservoir_temperature;
+		for (size_t k = 0; wall != nullptr && k < x.outside.size() && k < shape.rings.size(); ++k) {
+			const walls::Ring &r = shape.rings[k];
+			const double rf = foot + r.from, rt = foot + r.to;
+			const double share = r.floor ? 0.0 : std::clamp((rt - std::max(rf, go->height)) / std::max(rt - rf, 1e-9), 0.0, 1.0);
+			double ring_k = 0.0;
+			world().temperature(x.rings[k], ring_k);
+			const double conductance = share > 0.0 ? share * outside_of(r, *g, *wall, ring_k > 0.0 ? ring_k : room_k, room_k) : 0.0;
+			if (world().edges()[static_cast<size_t>(x.outside[k].index)].conductance != conductance) {
+				world().set_conductance(x.outside[k], conductance);
+			}
+		}
+		x.walls_were.clear(); // (its walls set again next step: what it faces moves with the other)
+		forget_walls(x);
+	}
+}
+
+auto Lab::Impl::find_contacts(Item &x, const std::vector<CellId> &column) -> void {
+	const std::span<const Edge> edges = world().edges();
+	if (x.outside.empty()) {
+		for (const CellId ring : x.rings) {
+			for (size_t e = 0; e < edges.size(); ++e) {
+				if (edges[e].a == ring && edges[e].b == room && !edges[e].column && edges[e].phases == PHASES_NONE && (edges[e].open || edges[e].frozen)) {
+					x.outside.push_back(EdgeId{ static_cast<int32_t>(e) });
+					break;
+				}
+			}
+		}
+	}
+	for (size_t e = 0; e < edges.size(); ++e) {
+		const Edge &edge = edges[e];
+		if ((!edge.open && !edge.frozen) || edge.drain || edge.column || edge.phases != PHASES_NONE) {
+			continue; // (an edge a freeze closed is its still: Stage 61)
+		}
+		for (size_t r = 0; r < x.rings.size(); ++r) {
+			if (edge.a == x.rings[r] && std::find(column.begin(), column.end(), edge.b) != column.end()) {
+				x.contacts.push_back(Item::Contact{ r, edge.b, EdgeId{ static_cast<int32_t>(e) } });
+			}
+		}
+	}
+}
+
+auto Lab::Impl::set_exchanges() -> void {
+	for (Item &x : items) {
+		if (x.kind != Kind::Vessel || x.burst || x.mouth.index < 0 || x.glassware.empty() || !world().edges()[static_cast<size_t>(x.mouth.index)].open ||
+				world().edges()[static_cast<size_t>(x.mouth.index)].conduit.count > 0) { // (Stage 94: a nozzle in a liquid exchanges no air)
+			continue;
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		if (g == nullptr) {
+			continue;
+		}
+		double held = 0.0; // cm^3 of solids and liquids, the column's whole
+		std::vector<CellId> cells = layers_of(x);
+		cells.push_back(x.cell);
+		for (const CellId c : cells) {
+			held += fill_of(table(), world().snapshot_cell(c), kelvin(c)).condensed * 1e6;
+		}
+		const double path = g->mouth_path(held); // 1/cm, from its table
+		const double exchange = 0.01 / path; // cm to m
+		const double now = world().edges()[static_cast<size_t>(x.mouth.index)].exchange;
+		if (std::fabs(exchange - now) > 1e-3 * exchange) {
+			world().set_exchange(x.mouth, exchange);
+		}
+	}
+}
+
+auto Lab::Impl::lowest_cell(const Item &v) const -> CellId {
+	CellId out = v.cell;
+	for (const CellId c : layers_of(v)) {
+		if (layered_cell(c)) {
+			out = c;
+		}
+	}
+	return out;
+}
+
+auto Lab::Impl::drain_from(const Item &v, CellId into) const -> EdgeId {
+	std::vector<CellId> cells = layers_of(v);
+	cells.push_back(v.cell);
+	const std::span<const Edge> edges = world().edges();
+	for (size_t e = 0; e < edges.size(); ++e) {
+		if (edges[e].open && edges[e].drain && edges[e].b == into && std::find(cells.begin(), cells.end(), edges[e].a) != cells.end()) {
+			return EdgeId{ static_cast<int32_t>(e) };
+		}
+	}
+	return EdgeId{};
+}
+
+auto Lab::Impl::redrain(EdgeId edge, CellId from) -> EdgeId {
+	const Edge old = world().edges()[static_cast<size_t>(edge.index)];
+	world().disconnect(edge);
+	EdgeId moved;
+	if (world().connect_drain(from, old.b, &moved) != Refusal::None) {
+		return EdgeId{};
+	}
+	world().set_drain(moved, old.rate, old.carried, old.solids_rate);
+	return moved;
+}
+
+auto Lab::Impl::follow_columns() -> void {
+	for (Item &x : items) {
+		if (x.kind != Kind::Vessel || (x.drains_to < 0 && !(x.pours_into >= 0 && x.inverted))) {
+			continue;
+		}
+		const CellId lowest = lowest_cell(x);
+		if (x.pours_into >= 0 && x.inverted && x.pour.index >= 0 && world().edges()[static_cast<size_t>(x.pour.index)].a != lowest) {
+			x.pour = redrain(x.pour, lowest);
+		}
+		if (x.drains_to >= 0) {
+			const EdgeId outlet = drain_from(x, items[static_cast<size_t>(x.drains_to)].cell);
+			if (outlet.index >= 0 && world().edges()[static_cast<size_t>(outlet.index)].a != lowest) {
+				redrain(outlet, lowest);
+			}
+		}
+	}
+	for (Item &b : items) {
+		if (b.kind != Kind::Burner || b.under < 0 || b.heats.index < 0) {
+			continue;
+		}
+		const Item &v = items[static_cast<size_t>(b.under)];
+		if (!v.rings.empty()) {
+			continue; // it heats its floor (Stage 53)
+		}
+		CellId target = v.cell;
+		for (const CellId c : layers_of(v)) {
+			if (layered_cell(c)) {
+				target = c;
+			}
+		}
+		const Edge &e = world().edges()[static_cast<size_t>(b.heats.index)];
+		if (e.a == target) {
+			continue;
+		}
+		const double conductance = e.conductance;
+		world().disconnect(b.heats);
+		if (world().connect(target, b.cell, PHASES_NONE, &b.heats, conductance) != Refusal::None) {
+			b.heats = EdgeId{};
+		}
+	}
+}
+
+auto Lab::Impl::take_off_drains(int thing, std::string &why) -> bool {
+	if (!end_pours(thing, why)) { // a pour ends where a drain comes off (Stage 27)
+		return false;
+	}
+	for (size_t u = 0; u < items.size(); ++u) {
+		if (items[u].drains_to >= 0 && (static_cast<int>(u) == thing || items[u].drains_to == thing) && !take_off_drain(u, why)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+auto Lab::Impl::take_off_drain(size_t u, std::string &why) -> bool {
+	Item &upper = items[u];
+	const EdgeId outlet = drain_from(upper, items[static_cast<size_t>(upper.drains_to)].cell); // (from its lowest layer, Stage 49)
+	if (outlet.index >= 0) {
+		if (!boundary(why)) {
+			return false;
+		}
+		world().disconnect(outlet);
+	}
+	upper.drains_to = -1;
+	return true;
+}
+
+auto Lab::Impl::inside_at(const std::string &circuit, int col, int row, int except) const -> int {
+	for (size_t i = 0; i < parts.size(); ++i) {
+		if (static_cast<int>(i) != except && parts[i].in == circuit && parts[i].col == col && parts[i].row == row) {
+			return static_cast<int>(i);
+		}
+	}
+	return -1;
+}
+
+auto Lab::Impl::held_by(const std::vector<Part> &among, const std::string &id) -> std::vector<std::string> {
+	std::vector<std::string> out{ id };
+	for (size_t k = 0; k < out.size(); ++k) {
+		for (const Part &p : among) {
+			if (p.in == out[k]) {
+				out.push_back(p.id);
+			}
+		}
+	}
+	return out;
+}
+
+auto Lab::Impl::square_free(const std::string &circuit, int col, int row, int except_part, std::string &why) const -> bool {
+	if (circuit.empty()) {
+		const int there = standing_in(col, row, 1, 1, except_part < 0 ? -1 : static_cast<int>(items.size()) + except_part);
+		if (!on_grid(col, row, 1, 1) || there >= 0) {
+			why = there >= 0 ? "\"" + name_of(there) + "\" stands there" : "that is off the bench";
+			return false;
+		}
+		return true;
+	}
+	const int c = find_part(circuit);
+	if (c < 0 || parts[static_cast<size_t>(c)].kind != PartKind::Circuit) {
+		why = "there is no circuit \"" + circuit + "\"";
+		return false;
+	}
+	const Part &k = parts[static_cast<size_t>(c)];
+	const int there = inside_at(circuit, col, row, except_part);
+	if (col < 0 || row < 0 || col >= k.inner_w || row >= k.inner_h || there >= 0) {
+		why = there >= 0 ? "\"" + parts[static_cast<size_t>(there)].id + "\" stands there" : "that is off the circuit's grid";
+		return false;
+	}
+	return true;
+}
+
+auto Lab::Impl::note(Notice::Level level, const std::string &about, const std::string &says) -> void {
+	notices.push_back(Notice{ static_cast<int64_t>(world().step()), world().ticks(), level, about, says });
+	if (notices.size() > MAX_NOTICES) {
+		const size_t drop = notices.size() - MAX_NOTICES / 2;
+		notices.erase(notices.begin(), notices.begin() + static_cast<std::ptrdiff_t>(drop));
+		notices_read = notices_read > drop ? notices_read - drop : 0;
+	}
+}
+
+} // namespace lab
