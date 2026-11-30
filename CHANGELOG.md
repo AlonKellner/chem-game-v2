@@ -16,6 +16,31 @@
 - Three claims against measured sources corrected (the user's choice; no model or data changed): the acid's mean
   activity to Staples within 2 % to 1 mol/kg (10.5 % at 5), steam's diffusion within 1 % of NIST's fit to 420 K
   (1.35 % at 450), water's index Daimon and Masumura's 1.333349 (the handbook's 1.3330 3.5e-4 below).
+## 0.127.0 (2026-11-30, Stage 127; signed off by the user: "Approved, merge and proceed")
+
+- §12.3, **A vessel's liquids, each its own medium** (Stage 127, `docs/TDD_127_STRATA.md`; the user, at Stage 99's
+  sign-off: "Please document the mercury thing and implement the mirror version on a later stage, but soon"): where
+  a vessel's layers meet at a boundary of liquids that do not mix, each is a **stratum** with its own index (complex
+  for a metal), and the boundary a level surface that bends light and turns it back by the two liquids' indices.
+  **Mercury under water is a mirror**, seen through the glass at its own height and from the liquid over it (turned
+  back by the reflectance from that liquid: 0.73 from water head on, 0.78 from air); oil over water bend each by its
+  own index. Until now the liquid bent by one mean index and mercury under another liquid was a dark band.
+- §18: **O32**, the closed forms at a boundary (Snell and Fresnel between two strata, a stratum's own lens by
+  Bouguer's law, the mirror's reflectance from the liquid over it), in the truth's tracer and the pass's.
+- §13 (the lab's view): a layer says whether it meets the liquid under it at a boundary (the column's own test); the
+  quantity `liquids` counts by it.
+- §20: what is still simplified in the picture of liquids that do not mix (layers that mix are one medium whatever
+  their gradient; one chord's colour; a flat boundary; four strata a vessel).
+- Found and mended: a vessel of two liquids (oil over water, since Stage 99) was never read to the end, its liquid
+  grainy: its mean index moved by a float's last digit every dozen frames as the volumes drifted, and every pixel
+  began again each time. Each liquid's share of a mean index is now taken to a thousandth.
+## 0.125.1 (Stage 113)
+
+- §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench
+  slower than real time, its speeds doing nothing): the frame's first step, which the screen checks, cost 3.4 ms of
+  the host's 3 ms budget, so no frame ran a second. P1 (every cell at its fast equilibria) made each cell's mixtures
+  for every fast equilibrium of the tables before asking whether it could go at all: now it asks that first, and
+  makes them once a cell. Its verdicts are as they were. A checked step of the bench 0.7 ms, about ten steps a frame.
 
 ## 0.125.0 (Stage 125)
 

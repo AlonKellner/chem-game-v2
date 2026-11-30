@@ -7,13 +7,16 @@
 #include "lab/contents.hpp"
 #include "lab/glassware.hpp"
 #include "lab/optics_scene.hpp"
+#include "lab/optics_trace.hpp"
 
 #include "sparse.hpp"
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <string>
 #include <vector>
 
 using lab::ItemView;
@@ -308,7 +311,7 @@ TEST_CASE("reflection: a thing beside a beaker of mercury and one in hand are se
 	MESSAGE("mercury beside a part and under a held one: " << changed << " of " << compared << " pixels show them, the worst " << worst << " on the eye metric");
 }
 
-TEST_CASE("reflection: mercury under water is a level band no light crosses; the water over it bends light as water, not as half a metal (Stage 99)") {
+TEST_CASE("reflection: mercury under water: the water over it bends light as water, not as half a metal (Stage 99); the mercury's band is a mirror, not a dark band (Stage 127)") {
 	// 100 mL of water over 30 mL of mercury in one beaker, each its own layer
 	ItemView item = beaker(130.0, false);
 	const SubstanceView water_part = substance("water", 'l', 100.0 / 18.015, 100.0, 100.0), mercury_part = substance("mercury", 'l', 30.0 * 13.534 / 200.59, 30.0 * 13.534, 30.0);
@@ -318,6 +321,7 @@ TEST_CASE("reflection: mercury under water is a level band no light crosses; the
 	upper.celsius = 20.0;
 	// (the water holds its trace of mercury, five parts in a thousand million: atoms apart, no metal to the light)
 	upper.contents = { water_part, substance("mercury", 'l', 3.0e-8, 6.0e-6, 4.4e-7) };
+	upper.apart = true; // (Stage 127: it meets the mercury at a boundary, as the column says)
 	lower.liquid_ml = 30.0;
 	lower.celsius = 20.0;
 	lower.contents = { mercury_part };
@@ -340,8 +344,9 @@ TEST_CASE("reflection: mercury under water is a level band no light crosses; the
 	CHECK(through.chord[0] == doctest::Approx(plain.chord[0]).scale(0.0).epsilon(1e-6));
 	CHECK(through.pass[0] == doctest::Approx(plain.pass[0]).scale(0.0).epsilon(1e-3));
 	CHECK(through.pass[0] > 0.5);
-	// what shows through the mercury's band is dark (no light crosses it), in the pass and in the truth; through the
-	// water over it, the wall as through water alone
+	// (Stage 127) the mercury's band is the mirror it is alone, at the glass: the room in front turned back, in the pass
+	// and in the truth (Stage 99 drew a dark band no light crossed); through the water over it, the wall as through
+	// water alone
 	const int px = static_cast<int>(x), in_mercury = static_cast<int>(row_of(0.5 * level_cm(30.0))), in_water = static_cast<int>(over);
 	double band[3], band_truth[3], clear[3], clear_plain[3];
 	lab::optics_truth(scene, px, in_mercury, band);
@@ -349,10 +354,267 @@ TEST_CASE("reflection: mercury under water is a level band no light crosses; the
 	lab::optics_truth(scene, px, in_water, clear);
 	lab::optics_truth(water, px, in_water, clear_plain);
 	MESSAGE("through the mercury's band: " << band[0] << ", " << band[1] << ", " << band[2] << "; through the water over it: " << clear[0] << ", " << clear[1] << ", " << clear[2]);
-	CHECK(band[1] < 0.05 * clear[1]);
-	CHECK(band_truth[1] < 0.05 * clear[1]);
+	double alone_band[3];
+	lab::optics_area_truth(scene_of(beaker(30.0, true)), px, in_mercury, 6, alone_band);
+	CHECK(band_truth[1] > 0.15);
+	CHECK(eye(band, band_truth) < lab::EYE_VISIBLE);
+	CHECK(eye(band_truth, alone_band) < lab::EYE_VISIBLE); // (as 30 mL of mercury alone shows there)
 	CHECK(eye(clear, clear_plain) < lab::EYE_VISIBLE);
 	// mercury alone in a beaker is still the mirror (Stage 78)
 	const OpticsScene alone = scene_of(beaker(150.0, true));
 	CHECK(alone.rows[static_cast<size_t>(layout::LIQUID_K_ROW * layout::ROW) + 170] > 4.0f);
+}
+
+// ---- a vessel's liquids, each its own medium (GAME_SPEC §12.3, Stage 127)
+
+namespace {
+
+// a 250 mL beaker of dodecane over water over mercury, each a layer of its own (the two upper ones hold their trace of
+// mercury dissolved); `apart`: whether the layers say they meet the liquid under them at a boundary, as the column says
+// of liquids that do not mix
+ItemView three_liquids(double oil_ml, double water_ml, double mercury_ml, bool apart = true) {
+	ItemView item = beaker(oil_ml + water_ml + mercury_ml, false);
+	const SubstanceView oil = substance("dodecane", 'l', oil_ml * 0.7457 / 170.33, oil_ml * 0.7457, oil_ml);
+	const SubstanceView water = substance("water", 'l', water_ml / 18.015, water_ml, water_ml);
+	const SubstanceView mercury = substance("mercury", 'l', mercury_ml * 13.534 / 200.59, mercury_ml * 13.534, mercury_ml);
+	const SubstanceView trace = substance("mercury", 'l', 3.0e-8, 6.0e-6, 4.4e-7);
+	item.contents = { oil, water, mercury, substance("glass", 's', 0.83, 50.0, 0.0, true) };
+	lab::LayerView top, middle, bottom;
+	top.liquid_ml = oil_ml;
+	top.contents = { oil, trace };
+	middle.liquid_ml = water_ml;
+	middle.contents = { water, trace };
+	bottom.liquid_ml = mercury_ml;
+	bottom.contents = { mercury };
+	top.celsius = middle.celsius = bottom.celsius = 20.0;
+	top.apart = middle.apart = apart;
+	item.layers = { top, middle, bottom };
+	return item;
+}
+
+constexpr double OIL_ML = 40.0, WATER_ML = 60.0, MERCURY_ML = 70.0; // (the mercury deep enough to stand over the floor's fillet)
+
+// a stratum's index and k at a wavelength, as the scene holds them (its set's rows); and the body's glass's
+struct Media {
+	double n = 1.0, k = 0.0;
+};
+Media stratum_at(const OpticsScene &scene, int j, int nm) {
+	namespace layout = lab::optics_layout;
+	const size_t set = static_cast<size_t>(scene.shapes_exact[static_cast<size_t>(layout::STRATA_SETS + j)]), i = static_cast<size_t>(nm - 380);
+	return Media{ scene.rows[(set * layout::ROWS_PER_SET + layout::LIQUID_INDEX_ROW) * layout::ROW + i], scene.rows[(set * layout::ROWS_PER_SET + layout::LIQUID_K_ROW) * layout::ROW + i] };
+}
+double glass_at(const OpticsScene &scene, int nm) {
+	namespace layout = lab::optics_layout;
+	return scene.rows[static_cast<size_t>(layout::WALL_INDEX_ROW * layout::ROW) + static_cast<size_t>(nm - 380)];
+}
+
+// what a surface between two clear media passes, the light arriving at an angle from its normal (unpolarised)
+double passes(double n1, double n2, double sine) {
+	return 1.0 - chem::optics::fresnel_reflectance(n1, 0.0, n2, 0.0, std::sqrt(1.0 - sine * sine));
+}
+
+} // namespace
+
+TEST_CASE("strata: a beaker of dodecane over water over mercury is three strata, each with its own liquid's index, their boundaries where the layers meet; what a liquid holds dissolved of another is not weighed; layers that mix are one liquid (Stage 127)") {
+	namespace layout = lab::optics_layout;
+	const OpticsScene scene = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML));
+	REQUIRE(scene.shapes_exact.size() >= static_cast<size_t>(layout::SHAPE_BLOCK) * 4);
+	const double *lie = scene.shapes_exact.data();
+	REQUIRE(lie[layout::STRATA_LIE] == 3.0);
+	CHECK(lie[layout::STRATA_LIE + 1] == doctest::Approx(level_cm(MERCURY_ML)).scale(0.0).epsilon(2e-3));
+	CHECK(lie[layout::STRATA_LIE + 2] == doctest::Approx(level_cm(MERCURY_ML + WATER_ML)).scale(0.0).epsilon(2e-3));
+	CHECK(lie[15] == doctest::Approx(level_cm(MERCURY_ML + WATER_ML + OIL_ML)).scale(0.0).epsilon(2e-3));
+	const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::optics::Spectrum &n_hg = chem::optics::refractive_index(chem::builtin::mercury), &k_hg = chem::optics::extinction_index(chem::builtin::mercury);
+	const chem::optics::Spectrum &n_water = chem::optics::refractive_index(table.find("water")), &n_oil = chem::optics::refractive_index(table.find("dodecane"));
+	for (const int nm : { 420, 550, 680 }) {
+		CAPTURE(nm);
+		const size_t i = static_cast<size_t>(nm - 380);
+		CHECK(stratum_at(scene, 0, nm).n == static_cast<float>(n_hg[i]));
+		CHECK(stratum_at(scene, 0, nm).k == static_cast<float>(k_hg[i]));
+		CHECK(stratum_at(scene, 1, nm).n == static_cast<float>(n_water[i])); // (its trace of mercury: atoms apart)
+		CHECK(stratum_at(scene, 1, nm).k == 0.0);
+		CHECK(stratum_at(scene, 2, nm).n == static_cast<float>(n_oil[i]));
+		CHECK(stratum_at(scene, 2, nm).k == 0.0);
+	}
+	CHECK(n_oil[170] > n_water[170] + 0.05);
+	// layers that do not say they stand apart are one liquid, as before
+	const OpticsScene mixed = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false));
+	CHECK(mixed.shapes_exact[layout::STRATA_LIE] == 0.0);
+	// and a beaker of one liquid has none
+	CHECK(scene_of(beaker(150.0, false)).shapes_exact[layout::STRATA_LIE] == 0.0);
+}
+
+TEST_CASE("invariant O32: straight in, each stratum is its own lens and the mercury under them a mirror at the glass: chords by Bouguer with the stratum's index, in the pass and in the truth; it fires on strata read with their mean index (Stage 127)") {
+	const OpticsScene scene = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML)), mixed = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false));
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
+	const double cm = 2.0 * g->widest() / W, m = level_cm(MERCURY_ML), w = level_cm(MERCURY_ML + WATER_ML), o = level_cm(MERCURY_ML + WATER_ML + OIL_ML);
+	const double heights[3] = { 0.8 * m, 0.5 * (m + w), 0.5 * (w + o) }; // (the mercury's: where the wall stands upright)
+	for (const int nm : { 420, 550, 680 }) {
+		CAPTURE(nm);
+		const double n_glass = glass_at(scene, nm);
+		for (const bool truth : { false, true }) {
+			CAPTURE(truth);
+			const auto ray = [&](const OpticsScene &of, double x, double y) { return truth ? lab::optics_exact_ray(of, x, y, nm) : lab::optics_ray(of, x, y, nm); };
+			for (int j = 1; j < 3; ++j) { // the water, the oil
+				CAPTURE(j);
+				const Media liquid = stratum_at(scene, j, nm);
+				const double r = g->radius_inside(heights[j]), y = row_of(heights[j]);
+				// along a diameter: four surfaces head on, by the stratum's own index
+				const lab::OpticsRay axis = ray(scene, X + W / 2.0, y);
+				REQUIRE(axis.bent >= 1);
+				CHECK(axis.lands);
+				CHECK(axis.chord[0] == doctest::Approx(2.0 * r).scale(0.0).epsilon(1e-6));
+				const double through = passes(1.0, n_glass, 0.0) * passes(n_glass, liquid.n, 0.0);
+				CHECK(axis.pass[0] == doctest::Approx(through * through).scale(0.0).epsilon(1e-5));
+				// a distance b from the axis: n r sin i = b through its circles, so its chord is 2 sqrt(r^2 - (b / n)^2)
+				const double b = 0.55 * r, chord = 2.0 * std::sqrt(r * r - (b / liquid.n) * (b / liquid.n));
+				const lab::OpticsRay off = ray(scene, X + W / 2.0 + b / cm, y);
+				CHECK(off.chord[0] == doctest::Approx(chord).scale(0.0).epsilon(1e-5));
+				// it fires: the layers not said to stand apart, the liquid one index (their mean)
+				CHECK(std::fabs(ray(mixed, X + W / 2.0 + b / cm, y).chord[0] - chord) > 1.0e-3);
+			}
+			// at the mercury's height: turned back at the glass by glass against mercury, never in the liquid
+			const Media hg = stratum_at(scene, 0, nm);
+			const lab::OpticsRay mirror = ray(scene, X + W / 2.0, row_of(heights[0]));
+			REQUIRE(mirror.bent >= 1);
+			CHECK(!mirror.lands);
+			CHECK(mirror.chord[0] == 0.0);
+			const double into = passes(1.0, n_glass, 0.0), back = chem::optics::fresnel_reflectance(n_glass, 0.0, hg.n, hg.k, 1.0);
+			const double alpha = scene.rows[static_cast<size_t>(lab::optics_layout::WALL_ROW * lab::optics_layout::ROW) + static_cast<size_t>(nm - 380)];
+			CHECK(mirror.pass[0] == doctest::Approx(into * back * into * std::exp(-alpha * 2.0 * g->wall)).scale(0.0).epsilon(1e-5));
+		}
+	}
+}
+
+TEST_CASE("invariant O32: a ray aslant down the beaker bends at each boundary by Snell and is turned back by the mercury with the reflectance from water, not from air: what it passes, its chord, the way it leaves, in the pass's tracer and the truth's; it fires on strata read with their mean index (Stage 127)") {
+	namespace layout = lab::optics_layout;
+	const OpticsScene scene = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML)), mixed = scene_of(three_liquids(OIL_ML, WATER_ML, MERCURY_ML, false));
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250);
+	const double *lie = scene.shapes_exact.data();
+	const double m = lie[layout::STRATA_LIE + 1], w = lie[layout::STRATA_LIE + 2], o = lie[15]; // the levels as drawn
+	const Media hg = stratum_at(scene, 0, 550), water = stratum_at(scene, 1, 550), oil = stratum_at(scene, 2, 550);
+	const double n_glass = glass_at(scene, 550), n_body = scene.rows[static_cast<size_t>(layout::LIQUID_INDEX_ROW * layout::ROW) + 170];
+	// in the plane through the axis, 45 degrees down, from beside the beaker: through the wall over the liquid, down
+	// through the oil and the water to the mercury, back up through both and out through the far wall
+	const double s = std::sqrt(0.5);
+	const double from[3] = { -(g->widest() + 1.0), o + 1.6, 0.0 }, heading[3] = { s, -s, 0.0 };
+	// the wall's two surfaces keep the ray's slope (parallel, air on both sides); a level surface keeps n times its
+	// way across
+	const double wall = passes(1.0, n_glass, s) * passes(n_glass, 1.0, s / n_glass);
+	const double in_oil = s / oil.n, in_water = s / water.n;
+	const double levels = passes(1.0, oil.n, s) * passes(oil.n, water.n, in_oil);
+	const double turned = chem::optics::fresnel_reflectance(water.n, 0.0, hg.n, hg.k, std::sqrt(1.0 - in_water * in_water));
+	const double expected = wall * levels * turned * levels * wall;
+	const double chord = 2.0 * ((o - w) / std::sqrt(1.0 - in_oil * in_oil) + (w - m) / std::sqrt(1.0 - in_water * in_water));
+	// (the reflectance from water is not the one from air: what the closed form holds the tracers to)
+	CHECK(std::fabs(turned - chem::optics::fresnel_reflectance(1.0, 0.0, hg.n, hg.k, s)) > 0.02);
+	CHECK(turned == doctest::Approx(0.73).epsilon(0.02));
+	// the pass's tracer
+	const lab::OpticsPassage p = lab::optics_passage(scene, 0, from, heading, n_glass, n_body, false);
+	CHECK(!p.solid);
+	CHECK(p.pass == doctest::Approx(expected).scale(0.0).epsilon(1e-5));
+	CHECK(p.chord == doctest::Approx(chord).scale(0.0).epsilon(1e-5));
+	CHECK(p.toward[0] == doctest::Approx(s).epsilon(1e-6));
+	CHECK(p.toward[1] == doctest::Approx(s).epsilon(1e-6));
+	CHECK(std::fabs(p.toward[2]) < 1.0e-6);
+	// the truth's
+	lab::trace::Inside inside;
+	inside.liquid = true;
+	inside.liquid_level = o;
+	inside.slug_count = 3;
+	inside.slugs[0] = lab::trace::Slug{ m, true, hg.n, 0.0, hg.k };
+	inside.slugs[1] = lab::trace::Slug{ w, true, water.n, 0.0, 0.0 };
+	inside.slugs[2] = lab::trace::Slug{ o, true, oil.n, 0.0, 0.0 };
+	const std::array<double, lab::trace::MAX_MEDIA> index{ 1.0, n_glass, n_body, 1.0 };
+	const lab::trace::Landing l = lab::trace::trace(lab::trace::revolved_of(*g), lab::trace::Vec3{ from[0], from[1], from[2] }, lab::trace::Vec3{ heading[0], heading[1], heading[2] }, 1.0e9, index, &inside);
+	CHECK(!l.solid);
+	CHECK(l.mismatched == 0);
+	CHECK(l.pass == doctest::Approx(expected).scale(0.0).epsilon(1e-9));
+	CHECK(l.chord[lab::trace::CORE] == doctest::Approx(chord).scale(0.0).epsilon(1e-9));
+	CHECK(l.slug[0] == 0.0); // it never goes into the mercury
+	CHECK(l.slug[1] == doctest::Approx(2.0 * (w - m) / std::sqrt(1.0 - in_water * in_water)).scale(0.0).epsilon(1e-9));
+	CHECK(l.slug[2] == doctest::Approx(2.0 * (o - w) / std::sqrt(1.0 - in_oil * in_oil)).scale(0.0).epsilon(1e-9));
+	CHECK(l.toward.x == doctest::Approx(s).epsilon(1e-9));
+	CHECK(l.toward.y == doctest::Approx(s).epsilon(1e-9));
+	CHECK(l.pass + l.absorbed + l.turned == doctest::Approx(1.0).epsilon(1e-12)); // (O22: what is turned away and taken in is counted)
+	// it fires: the layers not said to stand apart (one liquid of their mean index, no mirror under it)
+	const lab::OpticsPassage one = lab::optics_passage(mixed, 0, from, heading, n_glass, mixed.rows[static_cast<size_t>(layout::LIQUID_INDEX_ROW * layout::ROW) + 170], false);
+	CHECK((one.solid || std::fabs(one.chord - chord) > 1.0e-3));
+	lab::trace::Inside plain = inside;
+	plain.slug_count = 0;
+	const lab::trace::Landing q = lab::trace::trace(lab::trace::revolved_of(*g), lab::trace::Vec3{ from[0], from[1], from[2] }, lab::trace::Vec3{ heading[0], heading[1], heading[2] }, 1.0e9, index, &plain);
+	CHECK(std::fabs(q.pass - expected) > 1.0e-3);
+}
+
+TEST_CASE("O9, O15: through a beaker of dodecane over water over mercury, upright and tipped, the pass's rays are the truth's, and in single precision its own (Stage 127)") {
+	const ItemView item = three_liquids(OIL_ML, WATER_ML, MERCURY_ML);
+	const int foot = static_cast<int>(Y + height_px()) + 1, top = static_cast<int>(row_of(level_cm(OIL_ML + WATER_ML + MERCURY_ML))) - 6;
+	{
+		const OpticsScene scene = scene_of(item);
+		const std::string held = lab::check_O9(scene, static_cast<int>(X) - 2, top, static_cast<int>(X + W) + 2, foot, sparse() > 1 ? 3 : 1);
+		CHECK_MESSAGE(held == "", held);
+		const std::string single = lab::check_O15(scene);
+		CHECK_MESSAGE(single == "", single);
+	}
+	{
+		// tipped a fifth of a radian about its right lip: its boundaries level in the room, aslant in its frame
+		lab::OpticsBody b{ &item, X, Y, W, height_px() };
+		b.angle = 0.2f;
+		b.pivot_x = X + W;
+		b.pivot_y = Y;
+		OpticsScene scene;
+		lab::optics_compose(scene, room(), { b });
+		REQUIRE(lab::check_O1(scene) == "");
+		REQUIRE(scene.shapes_exact[lab::optics_layout::STRATA_LIE] == 3.0);
+		const float *rect = &scene.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + lab::optics_layout::RECT) * 4];
+		const std::string held = lab::check_O9(scene, static_cast<int>(rect[0]) - 2, static_cast<int>(rect[1]) + 20, static_cast<int>(rect[0] + rect[2]) + 2, static_cast<int>(rect[1] + rect[3]) + 2, sparse() > 1 ? 4 : 2);
+		CHECK_MESSAGE(held == "", held);
+		const std::string single = lab::check_O15(scene);
+		CHECK_MESSAGE(single == "", single);
+	}
+}
+
+TEST_CASE("strata: what a beaker of dodecane over water over mercury shows is what the truth's rays bring: down its middle through every boundary and across each liquid; the mercury's band a mirror of the room, neutral, not a dark band (Stage 127)") {
+	const ItemView item = three_liquids(OIL_ML, WATER_ML, MERCURY_ML);
+	const OpticsScene scene = scene_of(item, true);
+	const double m = level_cm(MERCURY_ML), w = level_cm(MERCURY_ML + WATER_ML), o = level_cm(MERCURY_ML + WATER_ML + OIL_ML);
+	std::vector<std::pair<int, int>> places;
+	for (const double h : { 0.5 * m, 0.5 * (m + w), 0.5 * (w + o) }) {
+		for (int d = 3; d < static_cast<int>(W) - 3; d += 12 * sparse()) {
+			places.push_back({ static_cast<int>(X) + d, static_cast<int>(row_of(h)) }); // across each liquid
+		}
+	}
+	for (int y = static_cast<int>(row_of(o)) - 4; y < static_cast<int>(row_of(0.0)) - 6; y += 5 * sparse()) {
+		places.push_back({ static_cast<int>(X + W / 2), y }); // down its middle
+	}
+	double worst = 0.0;
+	int compared = 0;
+	for (const auto &[px, py] : places) {
+		if (lab::optics_cover(scene, px, py) <= 0.0) {
+			continue;
+		}
+		double shown[3], truth[3];
+		lab::OpticsFrames settle(px, py, 1, 1);
+		for (int f = 0; f < 400; ++f) {
+			settle.frame(scene);
+		}
+		settle.colour(scene, px, py, shown);
+		lab::optics_area_truth(scene, px, py, 16, truth);
+		const double e = eye(shown, truth);
+		CAPTURE(px);
+		CAPTURE(py);
+		CHECK(e < lab::EYE_VISIBLE);
+		worst = std::max(worst, e);
+		++compared;
+	}
+	CHECK(compared > 12 / sparse());
+	// the mercury's middle: the room in front turned back by glass and mercury, neutral (Stage 99 drew a dark band there)
+	double mirror[3], clear[3];
+	lab::optics_area_truth(scene, static_cast<int>(X + W / 2), static_cast<int>(row_of(0.5 * m)), 8, mirror);
+	lab::optics_area_truth(scene, static_cast<int>(X + W / 2), static_cast<int>(row_of(0.5 * (m + w))), 8, clear);
+	const double grey = (mirror[0] + mirror[1] + mirror[2]) / 3.0;
+	CHECK(grey > 0.15);
+	CHECK(std::max({ mirror[0], mirror[1], mirror[2] }) - std::min({ mirror[0], mirror[1], mirror[2] }) < 0.06 * grey);
+	MESSAGE("three liquids: " << compared << " pixels, the worst " << worst << " on the eye metric; the mercury's middle " << grey << ", the water's " << (clear[0] + clear[1] + clear[2]) / 3.0);
 }
