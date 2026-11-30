@@ -50,6 +50,6 @@ proceed"): the later stage that gives a nucleus its own size and recalibrates.
 | 125.2 | A nucleus a count; the first quantum | done |
 | 125.3 | Rounds for a reaction held by what its cell holds | tried, withdrawn |
 | 125.4 | Recalibration: copper oxide from base at converged steps; the bred seeds; the measured rates' tests | done |
-| 125.5 | Stage 117's hold made a shortening; the converge scenarios; tests; goldens with the user's approval | |
+| 125.5 | Stage 117's hold made a shortening; the converge scenarios; tests; goldens with the user's approval (2026-11-30) | done |
 
 ## Open
