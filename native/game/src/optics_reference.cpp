@@ -1471,6 +1471,23 @@ OpticsRay optics_ray(const OpticsScene &scene, double x, double y, double nm) {
 	return optics_ray_way(scene, x, y, nm, 0);
 }
 
+OpticsRay optics_ray_seeded(const OpticsScene &scene, double x, double y, double nm, uint32_t seed) {
+	shader::ray_seed = seed;
+	shader::ray_events = 0;
+	OpticsRay out = optics_ray_way(scene, x, y, nm, 0);
+	shader::ray_seed = 0u;
+	return out;
+}
+
+namespace {
+// the truth's ray with a correction's draws (`flip`: the self-test's corruption, the draw against 1 - R)
+OpticsRay exact_seeded(const OpticsScene &scene, double x, double y, double nm, uint32_t seed, bool flip);
+} // namespace
+
+OpticsRay optics_exact_ray_seeded(const OpticsScene &scene, double x, double y, double nm, uint32_t seed) {
+	return exact_seeded(scene, x, y, nm, seed, false);
+}
+
 OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double nm) {
 	OpticsRay out;
 	if (!shader::ready(scene)) {
@@ -1494,6 +1511,68 @@ OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double 
 		}
 	}
 	return out;
+}
+
+namespace {
+
+OpticsRay exact_seeded(const OpticsScene &scene, double x, double y, double nm, uint32_t seed, bool flip) {
+	trace::Branching taken;
+	taken.weigh = false;
+	taken.back = [&](int i, double r) { return flip ? 1.0 - shader::branch_draw(seed, i) < 1.0 - r : shader::branch_draw(seed, i) < r; };
+	branching_now = &taken;
+	OpticsRay out = optics_exact_ray(scene, x, y, nm);
+	branching_now = nullptr;
+	return out;
+}
+
+} // namespace
+
+std::string check_O27(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int seeds, bool flip) {
+	if (!shader::ready(scene)) {
+		return "O27: the scene is not ready";
+	}
+	char buffer[320];
+	// the draws: under R as often as R says, for seeds as the corrections make them (their place in the pixel and their
+	// wavelength), at the first clear surface and the fifth
+	for (const double r : { 0.04, 0.3, 0.8 }) {
+		for (const int event : { 0, 4 }) {
+			int under = 0;
+			for (int k = 0; k < 4096; ++k) {
+				const double sx = std::fmod(k * 0.7548776662466927, 1.0), sy = std::fmod(k * 0.5698402909980532, 1.0), nm = 380.0 + std::fmod(k * 0.381966, 1.0) * 400.0;
+				const uint32_t seed = ((static_cast<uint32_t>(sx * 65536.0) * 65536u + static_cast<uint32_t>(sy * 65536.0)) ^ (static_cast<uint32_t>(nm * 64.0) * 2654435761u)) | 1u;
+				const double draw = shader::branch_draw(seed, event);
+				under += (flip ? 1.0 - draw < 1.0 - r : draw < r) ? 1 : 0;
+			}
+			const double share = under / 4096.0, sigma = std::sqrt(r * (1.0 - r) / 4096.0);
+			if (std::fabs(share - r) > 4.0 * sigma) {
+				std::snprintf(buffer, sizeof buffer, "O27: of 4096 seeds %.4f fall under a reflectance of %.2f at clear surface %d (four standard errors: %.4f)", share, r, event, 4.0 * sigma);
+				return buffer;
+			}
+		}
+	}
+	// ray by ray: the same branches in both tracers
+	for (int y = y0; y < y1; y += step > 0 ? step : 1) {
+		for (int x = x0; x < x1; x += step > 0 ? step : 1) {
+			for (const double nm : { 420.0, 550.0, 680.0 }) {
+				for (int k = 0; k < seeds; ++k) {
+					const uint32_t seed = (static_cast<uint32_t>(k + 1) * 2654435761u) | 1u;
+					const OpticsRay mine = optics_ray_seeded(scene, x + 0.5, y + 0.5, nm, seed);
+					const OpticsRay exact = exact_seeded(scene, x + 0.5, y + 0.5, nm, seed, flip);
+					bool same = mine.lands == exact.lands && mine.bent == exact.bent && mine.route[0] == exact.route[0] && mine.route[1] == exact.route[1];
+					for (int b = 0; same && b < mine.bent; ++b) {
+						same = mine.body[b] == exact.body[b] && std::fabs(mine.pass[b] - exact.pass[b]) < 1.0e-6;
+					}
+					same = same && std::fabs(mine.x - exact.x) < 1.0e-3 * std::max(1.0, std::fabs(mine.x) * 1.0e-5) && std::fabs(mine.y - exact.y) < 1.0e-3 * std::max(1.0, std::fabs(mine.y) * 1.0e-5);
+					if (!same) {
+						std::snprintf(buffer, sizeof buffer, "O27: at (%d, %d), %.0f nm, seed %u the pass's ray lands at (%.4f, %.4f) by route %u, the truth's with the same draws at (%.4f, %.4f) by route %u", x, y, nm, seed, mine.x, mine.y,
+								mine.route[0], exact.x, exact.y, exact.route[0]);
+						return buffer;
+					}
+				}
+			}
+		}
+	}
+	return "";
 }
 
 namespace {

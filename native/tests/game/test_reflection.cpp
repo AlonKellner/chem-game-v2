@@ -618,3 +618,29 @@ TEST_CASE("strata: what a beaker of dodecane over water over mercury shows is wh
 	CHECK(std::max({ mirror[0], mirror[1], mirror[2] }) - std::min({ mirror[0], mirror[1], mirror[2] }) < 0.06 * grey);
 	MESSAGE("three liquids: " << compared << " pixels, the worst " << worst << " on the eye metric; the mercury's middle " << grey << ", the water's " << (clear[0] + clear[1] + clear[2]) / 3.0);
 }
+
+TEST_CASE("O27: a reflection is a branch, fairly drawn: the pass's seeded rays take the truth's branches through glass and water; a seeded ray at a rim goes another way than the beam's own now and then (Stage 109)") {
+	const ItemView item = beaker(150.0, false);
+	const OpticsScene scene = scene_of(item, true);
+	const int top = static_cast<int>(Y) - 2, foot = static_cast<int>(Y + height_px()) + 1;
+	CHECK(lab::check_O27(scene, static_cast<int>(X) - 2, top, static_cast<int>(X + W) + 2, foot, 9, 4) == "");
+	// its own test: a draw against 1 - R fires
+	CHECK(lab::check_O27(scene, static_cast<int>(X) - 2, top, static_cast<int>(X + W) + 2, foot, 9, 2, true).rfind("O27", 0) == 0);
+	// at a rim, where glass turns back much, of 64 seeds some go another way than the beam's own ray (which takes no
+	// branch), and some its way
+	const double y = row_of(0.5 * level_cm(150.0));
+	double x = X;
+	while (x < X + W / 2 && lab::optics_ray(scene, x, y, 550.0).bent == 0) {
+		x += 0.25; // (to the glass's own edge)
+	}
+	x += 0.5;
+	const lab::OpticsRay beam = lab::optics_ray(scene, x, y, 550.0);
+	REQUIRE(beam.bent >= 1);
+	int other = 0;
+	for (uint32_t k = 1; k <= 64; ++k) {
+		other += lab::optics_ray_seeded(scene, x, y, 550.0, (k * 2654435761u) | 1u).route[0] != beam.route[0] ? 1 : 0;
+	}
+	MESSAGE("of 64 seeded rays at the rim, " << other << " went another way than the beam's");
+	CHECK(other > 0);
+	CHECK(other < 64);
+}
