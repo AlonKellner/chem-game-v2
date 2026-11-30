@@ -250,20 +250,20 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 			add(all, v->contents);
 			return static_cast<double>(chem::liquids_of(table, all).count);
 		}
-		// its layers from the top: one more for each that meets the liquid over it at a boundary (GAME_SPEC §6)
+		// its layers from the top: one more for each that meets the liquid over it at a boundary (GAME_SPEC §6; Stage
+		// 127: the layer's own `apart`, the column's word)
 		double count = 0.0;
 		const LayerView *over = nullptr;
 		for (const LayerView &layer : v->layers) {
 			if (!(layer.liquid_ml > 0.0)) {
 				continue;
 			}
-			chem::CellState both;
-			add(both, layer.contents);
 			if (over == nullptr) {
-				count = static_cast<double>(std::max(chem::liquids_of(table, both).count, 1));
+				chem::CellState top;
+				add(top, layer.contents);
+				count = static_cast<double>(std::max(chem::liquids_of(table, top).count, 1));
 			} else {
-				add(both, over->contents);
-				count += chem::liquids_of(table, both).count > 1 ? 1.0 : 0.0;
+				count += over->apart ? 1.0 : 0.0;
 			}
 			over = &layer;
 		}

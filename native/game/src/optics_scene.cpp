@@ -117,11 +117,13 @@ const LwirMedia &lwir_media() {
 	}();
 	return m;
 }
-// (Stage 99, GAME_SPEC §20) A body's liquid bends light by one index, its liquids' mean by volume: with mercury under
-// water that mean was half a metal, and all of it black. So a liquid metal (one with an extinction index) lying under
-// another liquid is left out of that mean, and drawn in its own layer's band by its own extinction, 4 pi k / lambda: a
+// (Stage 99, GAME_SPEC §20) A body's own liquid row bends light by one index, its liquids' mean by volume: with mercury
+// under water that mean was half a metal, and all of it black. So a liquid metal (one with an extinction index) lying
+// under another liquid is left out of that mean, and its own layer's band takes its extinction, 4 pi k / lambda: a
 // level band no light crosses (as mercury was drawn before Stage 78); alone in its vessel it is the mirror Stage 78
-// made it. (Each layer its own index, and a mirror under water: Open, docs/TDD_99_LIQUIDS.md.)
+// made it. (Stage 127, §12.3) Where its layers stand apart each stratum has its own index and the tracers read those
+// (below, with the bands): the mercury is then a mirror under the water, no ray goes into it, and what is here is
+// read only where nothing is traced (refraction off) and while two liquids are in one layer, before they part.
 bool is_metal(chem::SpeciesId id) {
 	const Spectrum &k = chem::optics::extinction_index(id);
 	return k[k.size() / 2] > 0.0;
@@ -1101,6 +1103,82 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					bands_of(v.layers, split ? v.split : 1.0, table, held);
 					float *band_table = &rows[static_cast<size_t>((set * ROWS_PER_SET + BANDS_ROW) * ROW)];
 					std::copy(table.begin(), table.end(), band_table);
+					// (Stage 127, GAME_SPEC §12.3: A vessel's liquids, each its own medium) its strata, from the bottom: a new one
+					// where a layer meets the liquid under it at a boundary of liquids that do not mix (the layer's `apart`);
+					// each one's index its own liquids' mean by volume, in its lowest band's set (its index row and its k row).
+					// A liquid under a thousandth of a stratum is dissolved in it and not weighed; a stratum half a liquid
+					// metal or more is the metal. A split vessel's are its left's.
+					{
+						struct Stratum {
+							std::vector<std::pair<chem::SpeciesId, double>> ml;
+							double all = 0.0, top = 0.0;
+							int set = -1;
+						};
+						std::vector<Stratum> strata;
+						for (size_t k = 0; 3 + 3 * k < table.size(); ++k) {
+							const LayerView &layer = v.layers[v.layers.size() - 1 - k];
+							if (!(layer.liquid_ml > 0.0)) {
+								continue;
+							}
+							if (strata.empty() || (layer.apart && strata.size() < static_cast<size_t>(trace::STRATA_MOST))) {
+								strata.emplace_back();
+								strata.back().set = static_cast<int>(table[1 + 3 * k]);
+							}
+							Stratum &stratum = strata.back();
+							stratum.top = table[3 + 3 * k];
+							for (const SubstanceView &sv : layer.contents) {
+								const chem::SpeciesId id = sv.wall || sv.phase != 'l' || !(sv.ml > 0.0) ? chem::SpeciesId{ -1 } : chem::builtin_species().find(sv.species);
+								if (id.index < 0) {
+									continue;
+								}
+								auto held_ml = std::find_if(stratum.ml.begin(), stratum.ml.end(), [&](const auto &e) { return e.first.index == id.index; });
+								if (held_ml == stratum.ml.end()) {
+									stratum.ml.emplace_back(id, sv.ml);
+								} else {
+									held_ml->second += sv.ml;
+								}
+								stratum.all += sv.ml;
+							}
+						}
+						if (strata.size() > 1) {
+							const Spectrum &water_n = chem::optics::refractive_index(chem::builtin_species().find("water"));
+							lie[STRATA_LIE] = static_cast<double>(strata.size());
+							for (size_t j = 0; j < strata.size(); ++j) {
+								const Stratum &stratum = strata[j];
+								Spectrum clear_n{}, metal_n{}, metal_k{};
+								double clear = 0.0, metal = 0.0;
+								for (const auto &[id, ml] : stratum.ml) {
+									const Spectrum &n = chem::optics::refractive_index(id), &k = chem::optics::extinction_index(id);
+									if (ml < 1e-3 * stratum.all || n[0] == 1.0) {
+										continue; // (dissolved in it; or of no index known)
+									}
+									const bool is = is_metal(id);
+									for (size_t i = 0; i < n.size(); ++i) {
+										(is ? metal_n : clear_n)[i] += ml * n[i];
+										metal_k[i] += is ? ml * k[i] : 0.0;
+									}
+									(is ? metal : clear) += ml;
+								}
+								const bool is = metal > 0.0 && metal >= clear;
+								float *stratum_n = &rows[static_cast<size_t>((stratum.set * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW)];
+								float *stratum_k = &rows[static_cast<size_t>((stratum.set * ROWS_PER_SET + LIQUID_K_ROW) * ROW)];
+								for (size_t i = 0; i < water_n.size(); ++i) {
+									stratum_n[i] = static_cast<float>(is ? metal_n[i] / metal : clear > 0.0 ? clear_n[i] / clear : water_n[i]);
+									stratum_k[i] = static_cast<float>(is ? metal_k[i] / metal : 0.0);
+								}
+								// (in the long-wave water's; a metal's its reddest measured, as the body's own: Stage 78)
+								float *stratum_lw = &lwir[static_cast<size_t>(stratum.set * ROWS_PER_SET * LWIR_ROW)];
+								for (int i = 0; i < LWIR_ROW; ++i) {
+									stratum_lw[LIQUID_INDEX_ROW * LWIR_ROW + i] = is ? stratum_n[water_n.size() - 1] : static_cast<float>(media.water_n[static_cast<size_t>(i)]);
+									stratum_lw[LIQUID_K_ROW * LWIR_ROW + i] = is ? stratum_k[water_n.size() - 1] : 0.0f;
+								}
+								if (j + 1 < strata.size()) {
+									lie[STRATA_LIE + 1 + j] = stratum.top;
+								}
+								lie[STRATA_SETS + j] = static_cast<double>(stratum.set);
+							}
+						}
+					}
 					if (split) {
 						std::vector<float> right;
 						std::vector<std::pair<double, double>> right_held;
@@ -1720,6 +1798,13 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				h = fnv(&rows[(set * ROWS_PER_SET + 3) * ROW], 2 * ROW * sizeof(float), h); // its liquid's index and its glass's
 				h = fnv(&rows[(set * ROWS_PER_SET + LIQUID_K_ROW) * ROW], ROW * sizeof(float), h); // and its liquid's k (Stage 78)
 			}
+			for (int j = 0; given && j < static_cast<int>(lie[STRATA_LIE]) && j < trace::STRATA_MOST; ++j) { // (Stage 127) each stratum's index and k
+				const size_t its = static_cast<size_t>(lie[STRATA_SETS + j]);
+				if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
+					h = fnv(&rows[(its * ROWS_PER_SET + LIQUID_INDEX_ROW) * ROW], ROW * sizeof(float), h);
+					h = fnv(&rows[(its * ROWS_PER_SET + LIQUID_K_ROW) * ROW], ROW * sizeof(float), h);
+				}
+			}
 			h = fnv(lie + 2, (given ? 12 : 26) * sizeof(double), h);
 			const glass::Vessel *made = scene.vessels[static_cast<size_t>(b)];
 			h = fnv(&made, sizeof made, h);
@@ -1727,6 +1812,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// (Stage 96) a tube's section: its path, bore, wall and stretch are its shape (two paths may have one box); its
 			// slugs are what lies in it, never its shape
 			uint64_t lying = fnv(lie + 14, 14 * sizeof(double));
+			lying = fnv(lie + STRATA_LIE, 4 * sizeof(double), lying); // (Stage 127) its strata: how many, where they meet
 			for (const OpticsSection &section : scene.sections) {
 				if (section.body != b) {
 					continue;
@@ -1789,6 +1875,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool both = was[19] > 0.5 && lie[19] > 0.5;
 					low = std::min(low, both ? std::min(was[22], lie[22]) : -1.0e300);
 					high = std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
+				}
+				// (Stage 127) its strata: [40] how many, [41] to [43] where they meet: a boundary that moved, between where
+				// it was and where it is; one come or gone, everywhere
+				if (was[STRATA_LIE] != lie[STRATA_LIE]) {
+					low = -1.0e300;
+					high = 1.0e300;
+				}
+				for (int j = 1; j < trace::STRATA_MOST && was[STRATA_LIE] == lie[STRATA_LIE]; ++j) {
+					if (was[STRATA_LIE + j] != lie[STRATA_LIE + j]) {
+						low = std::min(low, std::min(was[STRATA_LIE + j], lie[STRATA_LIE + j]));
+						high = std::max(high, std::max(was[STRATA_LIE + j], lie[STRATA_LIE + j]));
+					}
 				}
 			}
 			// (Stage 96) a tube's section: an interface that moved changes what its rays meet over the stretch of the path

@@ -56,6 +56,9 @@ struct ThermalSettings {
 struct LayerView {
 	double liquid_ml = 0.0, solid_ml = 0.0, celsius = 0.0;
 	std::vector<SubstanceView> contents;
+	// (Stage 127) it meets the liquid under it (the next layer down that holds any) at a boundary of liquids that do not
+	// mix (GAME_SPEC §6): the picture's strata (§12.3), the quantity `liquids`
+	bool apart = false;
 };
 
 struct ItemView {

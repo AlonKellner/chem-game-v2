@@ -87,7 +87,7 @@ to measured mutual solubilities, not from a table of pairs that never mix.
 
 ## Open
 
-- **Each layer's own index in the picture, and mercury a mirror under water** (the user, at the sign-off: to be
+- (Built: Stage 127, `docs/TDD_127_STRATA.md`.) **Each layer's own index in the picture, and mercury a mirror under water** (the user, at the sign-off: to be
   documented, and the mirror built "on a later stage, but soon": **Stage 127**, the next of this plan's, before
   Stage 100). What is drawn now, and why:
   - A vessel's liquid bends light by one index, the mean of its liquids' by volume (`optics_scene.cpp`, where a

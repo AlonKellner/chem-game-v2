@@ -24,7 +24,12 @@ namespace optics_layout {
 // holds liquid, the liquid's level (cm along up); its vortex's depth, half width and half depth, whether it
 // holds sediment; the vortex's middle (x, y), the sediment's level, its pile's height; the pile's half width
 // and half depth, its middle (x, y).
-inline constexpr int SHAPE_BLOCK = 10;
+// (Stage 127) Its eleventh and twelfth vec4s: its liquid's strata (GAME_SPEC §12.3, A vessel's liquids, each its own
+// medium): how many (STRATA_LIE; under two: one liquid, its own rows'), then the levels of the boundaries between them
+// from the lowest (cm along up, as the liquid's level); and each stratum's set of spectra from the lowest (STRATA_SETS:
+// its liquid's index row and k row are the stratum's own).
+inline constexpr int SHAPE_BLOCK = 12;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
 // stand in it, the bodies after it (three at most), and eight more if its group holds a mirror, negated: -(n + 8 m)
