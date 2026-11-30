@@ -16,7 +16,7 @@ The first `make native` compiles godot-cpp (about 1100 files) with 4 jobs; later
 |---|---|---|
 | `make check` | while working | `make core`, then ctest (`AREA=core\|lab`, or `TC=<doctest filter>`) |
 | `make gate` | before every commit | core, ctest's fast tier (Stage 118: no entry whose quietest recent run took over 10 s, `GATE_FAST_S`; `GATE_FAST_S=0` every entry), the extension, the Godot host's suite, goldens unchanged; through the result cache |
-| `make gates` | a stage's close (Stage 118: a land passes the fast tier, `make land`; main's verification runs every entry after) | the same, its cache taking only what passed at a merge gate, and ctest under ASan+UBSan side by side with it from the start: of the sanitizers', the entries of 30 s or less in the release tree and 20 s or less under them; the truth's heaviest comparisons every third sample (`LAB_SPARSE=3`) |
+| `make gates` | optional (Stage 119: a stage closes on the commit gate and the pre-land; a land passes the fast tier, `make land`; main's verification runs every entry after): when a stage wants the long tier or the sanitizers before it lands | the same, its cache taking only what passed at a merge gate, and ctest under ASan+UBSan side by side with it from the start: of the sanitizers', the entries of 30 s or less in the release tree and 20 s or less under them; the truth's heaviest comparisons every third sample (`LAB_SPARSE=3`) |
 | `make gates-full` | before a release, and when a change touches what only the long plays reach (Stage 68) | the merge gate with every sample (`LAB_SPARSE=1`) and every entry under the sanitizers |
 
 `SKIP_GODOT=1 make gate` runs every engine-free gate. Every gate runs even after a failure; the
@@ -86,10 +86,17 @@ repository.
 - **`make pre-land`**, in the background while the user tests: main merged into a scratch copy of the branch
   (`.claude/worktrees/<worktree>.land`, kept for its builds) and its **fast tier** run there: the commit gate with
   no entry measured over 10 s (`GATE_FAST_S`), at full priority and out of the queue. Its result is kept by the
-  branch's and main's commits (`tools/land.py status`).
+  branch's and main's commits (`tools/land.py status`). (Stage 119) It is the stage's close with the commit gate:
+  `make gates` is not asked for (every stage's full gate repeated main's verification, and loaded the machine for
+  everyone's lands).
+- **Kept current** (Stage 119): a pre-land that finds main moved while it ran runs again on the new tip; each land
+  starts `tools/land.py refresh` in the background, which makes every other branch's pre-land again on the new main,
+  one at a time and a little below a land (`LAND_NICE`, 5); one pre-land of a branch at a time (a lock: a land or an
+  agent's `make pre-land` waits for a refresh's, then takes it). So a sign-off after another stage landed still finds
+  its pre-land on main's tip (2026-11-30: a pre-land on a main that had just moved, 509 s).
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
-  the pre-land is made again first. Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
+  the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`
   in the main checkout, a push, and the verifier told. Lands go one at a time (a lock).
 - **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
   merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
@@ -106,6 +113,12 @@ repository.
 `tools/gate_cache.py`: a ctest entry whose binary, arguments, environment (`CHEM_*`, `LAB_*`) and
 repo data (`data/`, `bench/`) hash the same as on a run where it passed is not run again. Lints
 always run. `make gate-clear-cache` empties it.
+
+- **A script entry that names what it reads** (Stage 119): CMake's `reads:PATH` labels (repo paths; a binary of the
+  tree in its command by its content) key it, so it is not run again while they are unchanged (`pictures_store`,
+  `data_sources` and its self-test: 70 s of every pre-land before, a land's sign-off commit or a refresh on the same
+  tree running nothing else). Every file it reads must be named, or a stale pass is kept; one without labels runs at
+  every gate.
 
 - **The data's key is its content's** (2026-11-28): each file's blob id as the working tree has it, the same
   edited, staged and committed (`fingerprint`; ctest `gate_cache_fingerprint`, `tools/test_gate_cache.py`). Before,

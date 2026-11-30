@@ -23,8 +23,9 @@ written under a lock, so gates in several worktrees share what passed.
       An entry is cacheable when its command is a binary of BUILD_DIR. Its key
       covers that binary and the shared libraries it links from BUILD_DIR, its
       arguments and ENVIRONMENT property, the CHEM_*/LAB_* variables of this
-      process, and DATA (the repo data the tests read). Others (lints, CMake
-      scripts) always run.
+      process, and DATA (the repo data the tests read). (Stage 119) A script entry
+      with `reads:PATH` labels is keyed by those paths' content and any binary
+      of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
   gate_cache.py step NAME --inputs PATH... -- COMMAND...
       runs COMMAND unless it passed with the same inputs. A PATH is a repo
       directory or file (tracked content via git, edits and untracked files by
@@ -404,6 +405,18 @@ def ctest(build, jobs, regex, use_cache, limits=()):
             if key is None:
                 key = hashlib.sha256(json.dumps([sha_binary(cmd[0]), lib_memo[cmd[0]], cmd[1:], props.get("ENVIRONMENT"),
                                                  env, data]).encode()).hexdigest()
+            keys[name] = key
+            if use_cache and passed(cache, entry_of(build, name), key):
+                skipped.append(name)
+                continue
+        elif cmd and any(l.startswith("reads:") for l in (props.get("LABELS") or [])):
+            # (Stage 119) a script entry that names what it reads (CMake's `reads:PATH` labels): keyed by those paths'
+            # content, its command (the repo's root left out), its environment, and any binary of the tree it is given
+            reads = sorted(l[6:] for l in props["LABELS"] if l.startswith("reads:"))
+            given = [(os.path.relpath(a, build), sha_binary(a)) for a in cmd[1:]
+                     if os.path.isfile(a) and os.path.abspath(a).startswith(build + os.sep)]
+            key = hashlib.sha256(json.dumps(["reads", [c.replace(ROOT, "") for c in cmd], props.get("ENVIRONMENT"), env,
+                                             fingerprint(reads), given]).encode()).hexdigest()
             keys[name] = key
             if use_cache and passed(cache, entry_of(build, name), key):
                 skipped.append(name)

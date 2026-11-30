@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Stage 119 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed to the next stage")
+
+- `docs/TDD_119_LONG_TESTS.md` (Stage 118's follow-up): **the core's long tests made cheaper, every result the
+  same**: a column's layers' volumes and densities kept by each cell's revision (`Simulation::column_m3`,
+  `column_density`: what computing them gives, not computed again for a layer no write touched), and a split
+  vessel's faced edges searched by halves, not end to end (the step had gone as the square of its layers). Invariant P1 works out a cell's mixtures, thermal state and gas once for all its equilibria, not once each
+  (`sides.3` 2.7x and `column.2` 1.7x fewer instructions). The build's options measured and left (TDD 119): datagen writing only what changed, a
+  precompiled header, one release tree: ccache already makes each free or the wall is `lab.cpp`'s 92 s compile.
+- Landing kept under five minutes (TDD 119): a pre-land runs again when main moved while it ran, and each land makes
+  every other branch's pre-land again on the new main in the background (`tools/land.py refresh`; ctest
+  `land_refresh`); a script entry that names what it reads (`reads:PATH` labels) is kept by the result cache
+  (`pictures_store`, `data_sources`: 70 s of every pre-land); a stage closes on the commit gate and the pre-land,
+  `make gates` optional (main's verification runs everything after a land).
+
 ## 0.116.0 (Stage 116)
 
 - §3, §5 (Stage 116, `docs/TDD_116_ANY_STEP.md`; the user's contract, refined 2026-11-29: each scenario held to its own

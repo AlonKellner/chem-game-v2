@@ -223,6 +223,16 @@ private:
 	const Thermal &thermal(CellId cell);
 	const Thermal &kept_thermal(CellId cell) const;
 	double column_kelvin(CellId cell); // a column's layer's temperature, T0 where it has none (strata.cpp)
+	// (Stage 119) a column's layer's solution volume at a temperature, kept by its cell's revision: the same as
+	// computing it, without computing it again for a layer no transfer touched (strata.cpp)
+	double column_m3(CellId cell, double kelvin);
+	double column_density(CellId cell, double kelvin); // (and its liquid's density, 0 where it has none)
+	struct VolumeMemo {
+		uint64_t revision = 0, density_revision = 0;
+		double kelvin = 0.0, m3 = 0.0, density_kelvin = 0.0, density = 0.0;
+		bool set = false, dense = false;
+	};
+	std::vector<VolumeMemo> volume_memo_;
 	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy);
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
 	void react();
