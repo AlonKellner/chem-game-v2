@@ -22,6 +22,7 @@
 #include "lab/conditions.hpp"
 #include "lab/sha256.hpp"
 #include "lab/thermal.hpp"
+#include "lab/tubing.hpp"
 #include "lab/walls.hpp"
 
 #include <nlohmann/json.hpp>
@@ -1056,6 +1057,7 @@ struct Lab::Impl {
 	double grams(const Item &x, SpeciesId s) const;
 	// its column's layers for the view, from the top down: each one's liquid, solids, temperature and contents
 	void layers_into(const Item &x, ItemView &v) const;
+	LayerView cell_layer(CellId c) const; // (Stage 97) one cell as a layer
 	bool layered_cell(CellId c) const;
 	// its temperature as a whole: what it would come to mixed (its heat over its heat capacity)
 	double kelvin(const Item &x) const;
@@ -1067,6 +1069,44 @@ struct Lab::Impl {
 
 	// moves `amounts` from one item's cell to another's, along a handling edge
 	bool move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why);
+
+	// (Stage 97, GAME_SPEC §13, Glass tubing) A tubing laid on the bench: its points (cm in the bench's plane), the
+	// world's tube made of it, the vessel each end is in (none: the room), and its layer of the picture
+	struct Tubing {
+		std::string id;
+		std::vector<tubing::Point> points;
+		int tube = -1; // World::tubes()
+		tubing::End a, b;
+		bool off = false; // taken off
+		int layer = 0;
+	};
+	std::vector<Tubing> tubings;
+
+	int find_tubing(const std::string &id) const;
+	// the vessels a tubing's end may be in: of glass, whole, upright on the bench (a syringe's hollow is its plunger's)
+	std::vector<tubing::Standing> standing() const;
+	// an end on what it lies in: the vessel's cell at its height over the floor, or the room's air
+	void join_end(Tubing &t, bool end_b);
+	// every tubing's layer of the picture, as the bench stands (§12.3, Tubing layers)
+	void layer_tubings(const std::vector<tubing::Standing> &stand);
+	// Ends follow the bench: each end looked at again where the vessels stand now; one whose vessel is another, or
+	// none, is parted and joined anew (at a step's boundary)
+	struct Stood {
+		int item;
+		double x, base;
+		bool operator==(const Stood &) const = default;
+	};
+	std::vector<Stood> stood; // the vessels as the tubings last saw them
+	bool follow_tubings(std::string &why);
+	// What runs out of an end open to the room lies in the room's air cell: told of when it begins, and each time it
+	// has doubled
+	double spilled_ml = 0.0;
+	void notice_spills();
+	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, std::string &why);
+	TubingView tubing_view(const Tubing &t) const;
+	// Taken off: its ends parted; each slug's liquid and solids to the end it is nearer along the path (the vessel
+	// there, or the room: spilled); its gas leaves the world with it
+	bool take_tubing(const std::string &id, std::string &why);
 
 	bool run(const json &c, std::string &why);
 };

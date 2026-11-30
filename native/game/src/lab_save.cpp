@@ -54,6 +54,9 @@ json Lab::Impl::save() const {
 		cell["reservoir_temperature"] = bits(meta.reservoir_temperature);
 		cell["rigid"] = meta.rigid;
 		cell["volume"] = bits(meta.volume);
+		if (meta.tube >= 0) { // (Stage 97) a tube's cell: its volume its span (none: nothing in it)
+			cell["tube"] = meta.tube;
+		}
 		cell["mixing"] = bits(meta.mixing);
 		if (meta.layer) { // (Stage 47)
 			cell["layer"] = true;
@@ -288,6 +291,29 @@ json Lab::Impl::save() const {
 		}
 		bench["supplies"] = std::move(list_s);
 	}
+	if (!tubings.empty()) { // (Stage 97) glass tubing: a lab with none saves as before
+		json laid = json::array();
+		for (const Tubing &t : tubings) {
+			const Tube &tube = w.tubes()[static_cast<size_t>(t.tube)];
+			json points = json::array(), row = json::array(), runs = json::array();
+			for (const tubing::Point &p : t.points) {
+				points.push_back({ bits(p.x), bits(p.z) });
+			}
+			for (const CellId c : tube.cells) {
+				row.push_back(c.index);
+			}
+			for (const EdgeId e : tube.runs) {
+				runs.push_back(e.index);
+			}
+			double bend = 0.0;
+			for (const chem::PathVertex &vertex : tube.path.vertices()) {
+				bend = std::max(bend, vertex.fillet * 100.0);
+			}
+			laid.push_back({ { "id", t.id }, { "path", points }, { "bend", bits(bend) }, { "bore", bits(tube.bore) }, { "cells", row }, { "runs", runs }, { "ends", { tube.end_a.index, tube.end_b.index } },
+				{ "off", t.off }, { "layer", t.layer }, { "in", { t.a.item, t.b.item } }, { "ports", { bits(t.a.port), bits(t.b.port) } }, { "rims", { bits(t.a.rim), bits(t.b.rim) } } });
+		}
+		bench["tubings"] = std::move(laid);
+	}
 	out["bench"] = bench;
 	return out;
 }
@@ -330,7 +356,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			}
 			const std::string name = cell.at("name").get<std::string>();
 			const CellId id = cell.at("reservoir").get<bool>() ? b.add_reservoir(name, reservoir_temperature)
-					: cell.at("rigid").get<bool>()			  ? b.add_rigid_cell(name, volume)
+					: cell.at("rigid").get<bool>()			  ? b.add_rigid_cell(name, cell.contains("tube") && !(volume > 0.0) ? 1e-9 : volume) // (Stage 97: a tube's cell with no span; its tube gives it back)
 					: cell.value("layer", false)			  ? b.add_layer_cell(name)
 															  : b.add_cell(name);
 			if (cell.value("gravity", false)) { // (Stage 94)
@@ -746,6 +772,54 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			carried[c.at(0).get<uint64_t>()] = rest;
 		}
 		impl->sim->restore_carried(std::move(carried));
+	}
+	if (saved.at("bench").contains("tubings")) { // (Stage 97) glass tubing: each tube made again of its cells and edges
+		try {
+			for (const json &j : saved.at("bench").at("tubings")) {
+				Impl::Tubing t;
+				t.id = j.at("id").get<std::string>();
+				double bend = 0.0, bore = 0.0;
+				bool read = from_bits(j.at("bend"), bend) && from_bits(j.at("bore"), bore);
+				for (const json &p : j.at("path")) {
+					tubing::Point at;
+					read = read && from_bits(p.at(0), at.x) && from_bits(p.at(1), at.z);
+					t.points.push_back(at);
+				}
+				std::vector<CellId> row;
+				std::vector<EdgeId> runs;
+				std::vector<double> spans;
+				for (const json &c : j.at("cells")) {
+					row.push_back(CellId{ c.get<int32_t>() });
+					double span = 0.0;
+					read = read && row.back().index >= 0 && row.back().index < cells && from_bits(saved.at("cells").at(static_cast<size_t>(row.back().index)).at("volume"), span);
+					spans.push_back(span);
+				}
+				for (const json &e : j.at("runs")) {
+					runs.push_back(EdgeId{ e.get<int32_t>() });
+				}
+				t.off = j.at("off").get<bool>();
+				t.layer = j.at("layer").get<int>();
+				t.a.item = j.at("in").at(0).get<int>();
+				t.b.item = j.at("in").at(1).get<int>();
+				read = read && from_bits(j.at("ports").at(0), t.a.port) && from_bits(j.at("ports").at(1), t.b.port) && from_bits(j.at("rims").at(0), t.a.rim) && from_bits(j.at("rims").at(1), t.b.rim);
+				read = read && t.a.item < item_count && t.b.item < item_count;
+				if (read) {
+					t.tube = impl->world().adopt_tube(tubing::plane_path(t.points, bend), bore, row, runs, spans, EdgeId{ j.at("ends").at(0).get<int32_t>() }, EdgeId{ j.at("ends").at(1).get<int32_t>() }, t.off);
+				}
+				if (t.tube < 0) {
+					why = "the save's tubing \"" + t.id + "\" is not one";
+					return nullptr;
+				}
+				impl->tubings.push_back(std::move(t));
+			}
+		} catch (const std::exception &e) {
+			why = std::string("the save's tubings are malformed: ") + e.what();
+			return nullptr;
+		}
+		for (const tubing::Standing &s : impl->standing()) {
+			impl->stood.push_back(Impl::Stood{ s.item, s.x, s.base });
+		}
+		impl->spilled_ml = impl->liquid_m3(impl->world().snapshot_cell(impl->air), impl->kelvin(impl->air)) * 1e6; // (told of already)
 	}
 	for (size_t c = 0; c < saved.at("cells").size(); ++c) { // (Stage 79) the pistons
 		const json &cell = saved.at("cells").at(c);

@@ -247,6 +247,7 @@ struct Tube {
 	std::vector<CellId> cells;
 	std::vector<EdgeId> runs; // runs[i]: cells[i] to cells[i + 1]
 	EdgeId end_a, end_b;
+	bool off = false; // (Stage 97) taken off for good: its cells retired, the step passes it by
 	double section() const { return 0.25 * 3.14159265358979323846 * bore * bore; } // m^2
 	double volume() const { return section() * path.length(); } // m^3
 	bool operator==(const Tube &) const = default;
@@ -603,6 +604,16 @@ public:
 	Refusal span_tube(int tube, std::span<const double> volumes);
 	Refusal join_tube(int tube, bool end_b, CellId vessel, double port, EdgeId *made = nullptr);
 	Refusal resize_slug(CellId cell, double volume);
+	// (Stage 97, GAME_SPEC §13, Glass tubing) Between steps. `part_tube`: a tube's end parted from its vessel whatever
+	// its edge's state (a vessel frozen has closed it; `disconnect` parts only an open one); an end not joined is
+	// parted already. `retire_tube`: a tube taken off for good, its ends parted, its cells retired (what they still
+	// hold leaves the world: `left`, a state a cell, for who counts it), the tube `off`. `adopt_tube`: a saved world's
+	// tube made again of its own cells and edges (a Builder has none, and no rigid cell of no volume): the row's
+	// cells in order, the runs between them, each cell's span (their sum the tube's volume, unless it is off), each
+	// end's edge (its `a` the row's end cell) or none; its index, -1 refused.
+	Refusal part_tube(int tube, bool end_b);
+	Refusal retire_tube(int tube, std::vector<CellState> *left = nullptr);
+	int adopt_tube(const Path &path, double bore, std::span<const CellId> cells, std::span<const EdgeId> runs, std::span<const double> spans, EdgeId end_a, EdgeId end_b, bool off, Refusal *why = nullptr);
 	std::span<const Tube> tubes() const { return tubes_; }
 	Refusal set_height(CellId cell, double metres);
 	// (Stage 94) gravity's reservoir (none: an invalid id) and its edge to a cell (none: an invalid id)

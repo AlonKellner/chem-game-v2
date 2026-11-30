@@ -111,6 +111,9 @@ void Simulation::configure_tubes() {
 	const SpeciesTable &table = world_.species();
 	for (size_t index = 0; index < world_.tubes().size(); ++index) {
 		const Tube tube = world_.tubes()[index];
+		if (tube.off) {
+			continue; // (Stage 97: taken off)
+		}
 		const double section = tube.section();
 		std::vector<double> middle(tube.cells.size(), -1.0);
 		double at = 0.0;
@@ -140,6 +143,9 @@ void Simulation::tend_tubes() {
 	const Process was = process_;
 	process_ = Process::Column;
 	for (size_t t = 0; t < world_.tubes().size(); ++t) {
+		if (world_.tubes()[t].off) {
+			continue; // (Stage 97: taken off)
+		}
 		tend_tube(static_cast<int>(t));
 		sweep_tube(static_cast<int>(t));
 	}

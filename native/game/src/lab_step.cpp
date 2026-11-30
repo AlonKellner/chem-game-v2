@@ -258,6 +258,12 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 			return false;
 		}
 	}
+	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
+		return false;
+	}
+	if (!tubings.empty()) {
+		notice_spills();
+	}
 	follow_thermometers();
 	fade_flames(); // (Stage 82)
 	follow_loggers();

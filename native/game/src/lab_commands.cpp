@@ -1810,6 +1810,17 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 		return true;
 	}
+	if (what == "tubing") {
+		// (Stage 97, GAME_SPEC §13, Glass tubing) glass tubing laid along a path in the bench's plane
+		std::vector<tubing::Point> points;
+		for (const json &p : c.at("path")) {
+			points.push_back(tubing::Point{ p.at(0).get<double>(), p.at(1).get<double>() });
+		}
+		return lay_tubing(c.at("id").get<std::string>(), std::move(points), why);
+	}
+	if (what == "untube" && c.contains("tubing")) {
+		return take_tubing(c.at("tubing").get<std::string>(), why);
+	}
 	if (what == "tube" || what == "untube") {
 		// (Stage 79) two syringes' nozzles joined by a tube: one space, gas and liquid both passing; taken off, each
 		// nozzle open to the room again
@@ -2387,6 +2398,10 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 	bool ran = false;
 	try {
 		ran = impl_->run(c, why);
+		if (ran && !impl_->tubings.empty()) { // (Stage 97) ends follow the bench
+			std::string no;
+			impl_->follow_tubings(no);
+		}
 		impl_->release_probes();
 	} catch (const std::exception &e) {
 		why = std::string("the command is malformed: ") + e.what();

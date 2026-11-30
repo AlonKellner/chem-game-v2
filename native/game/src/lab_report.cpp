@@ -461,6 +461,24 @@ std::string Lab::report() const {
 		supplies.push_back({ { "id", sup.id }, { "kind", sup.spec.value("kind", "") }, { "copies", sup.copies } });
 	}
 	out["supplies"] = std::move(supplies);
+	json tubings = json::array(); // (Stage 97) the glass tubing laid: a lab with none reports as before
+	for (const Impl::Tubing &t : m.tubings) {
+		if (t.off) {
+			continue;
+		}
+		const TubingView v = m.tubing_view(t);
+		const auto end = [&](const TubingView::End &e) {
+			return e.item >= 0 ? json{ { "in", m.items[static_cast<size_t>(e.item)].id }, { "port_cm", e.port_cm } } : json{ { "in", nullptr } };
+		};
+		json slugs = json::array();
+		for (const TubingView::Slug &s : v.slugs) {
+			slugs.push_back({ { "to_cm", s.to_cm }, { "liquid", s.liquid }, { "ml", s.ml }, { "celsius", s.celsius }, { "kpa", s.kpa } });
+		}
+		tubings.push_back({ { "id", v.id }, { "path", v.path }, { "length_cm", v.length_cm }, { "a", end(v.a) }, { "b", end(v.b) }, { "layer", v.layer }, { "liquid_ml", v.liquid_ml }, { "slugs", slugs } });
+	}
+	if (!tubings.empty()) {
+		out["tubings"] = std::move(tubings);
+	}
 
 	out["grid"] = { m.cols, m.rows };
 	json events = json::array();
@@ -573,6 +591,21 @@ std::string Lab::digest() const {
 			hash.update_double(e.port_a); // (Stage 94: its ports' heights; Stage 79's foot bits were 0 and the top)
 			hash.update_double(e.port_b);
 		}
+	}
+	for (const Impl::Tubing &t : m.tubings) { // (Stage 97) glass tubing, and each slug's span: a lab with none digests as before
+		hash.update_u64(0x747562696e670000u | (t.off ? 1u : 0u));
+		hash.update(t.id.data(), t.id.size());
+		for (const tubing::Point &p : t.points) {
+			hash.update_double(p.x);
+			hash.update_double(p.z);
+		}
+		for (const CellId c : world.tubes()[static_cast<size_t>(t.tube)].cells) {
+			hash.update_double(world.meta(c).volume);
+		}
+		hash.update_i64(t.a.item);
+		hash.update_i64(t.b.item);
+		hash.update_double(t.a.port);
+		hash.update_double(t.b.port);
 	}
 	for (int c = 0; c < world.cell_count(); ++c) { // (Stage 112) a split vessel's sides: a lab with none digests as before
 		const CellMeta &meta = world.meta(CellId{ c });

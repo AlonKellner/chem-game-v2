@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.116.1 (2026-11-30, Stage 97; signed off by the user: "Approved, merge and proceed")
+
+- §13, "Glass tubing" (Stage 97, `docs/TDD_97_TUBING.md`; the user: "Tubing should be a vessel", "situations like
+  siphoning will work as expected"): **glass tubing laid on the bench**. `tubing {id, path}` lays the core's tube
+  along a path in the bench's plane, full of the room's air; `untube {tubing}` takes it off, its liquid to the
+  vessels at its ends. An end is where it lies: in a vessel's hollow, up out through its mouth, it is joined at its
+  own height; else it is open to the room. Ends follow the bench as vessels are moved. What closes a mouth stays
+  tight about a tubing. In the view, the report, the save and the digest.
+- §12.3, "Tubing layers" (the user's rules), on the bench: a tubing over nothing lies in the placed layer; else it
+  has the lowest tubing layer not held by one laid before that it lies over, with a bridge aslant from each
+  vessel's rim. A vessel's tube is of its vessel's complex alone, cut a centimetre over the rim (a siphon in the
+  placed layer had been one complex of five bodies; a complex traces four).
+- §13.1: "glass tubing" in the parts' drawer, laid by clicks on the bench (from one vessel into another: up over
+  both brims, across, down), a point taken back, given up, a laid one chosen and taken off.
+- §13.7: the `siphon` experiment: it stands when laid; a syringe on the lower beaker draws its air out; it runs on
+  by the solution's own weight to the tubing's end.
+- §6 (the core): a tube's end parted from a frozen vessel, a tube taken off for good, a saved world's tube made
+  again of its own cells and edges.
 ## Stage 120 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_120_LAB_SPLIT.md`: **the lab's code in units by area, and a land on a budget** (the user's goal: a land

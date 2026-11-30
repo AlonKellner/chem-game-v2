@@ -594,31 +594,34 @@ auto Lab::Impl::grams(const Item &x, SpeciesId s) const -> double {
 	return g;
 }
 
-auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
+// one cell as a layer (a column's; Stage 97: a tubing's slug)
+auto Lab::Impl::cell_layer(CellId c) const -> LayerView {
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
-	const auto one = [&](CellId c) {
-		LayerView l;
-		const CellState &state = world().snapshot_cell(c);
-		l.liquid_ml = liquid_m3(state, volume_kelvin(c)) * 1e6;
-		l.solid_ml = solid_m3(state) * 1e6;
-		l.celsius = kelvin(c) - 273.15;
-		for (size_t s = 0; s < state.amount.size(); ++s) {
-			const SpeciesId id{ static_cast<int32_t>(s) };
-			const SpeciesDef &def = table().species(id);
-			if (state.amount[s] <= 0 || def.wall || def.phase == Phase::Gas) {
-				continue;
-			}
-			SubstanceView row;
-			row.species = std::string(def.id);
-			row.formula = chem::written(def.formula);
-			row.phase = PHASE[static_cast<int>(def.phase)];
-			row.mol = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
-			row.g = grams(c, id);
-			row.ml = def.phase == Phase::Solid || def.phase == Phase::Liquid || def.phase == Phase::Aqueous ? row.mol * molar_volume_at(table(), def, volume_kelvin(c)) * 1e6 : 0.0;
-			l.contents.push_back(row);
+	LayerView l;
+	const CellState &state = world().snapshot_cell(c);
+	l.liquid_ml = liquid_m3(state, volume_kelvin(c)) * 1e6;
+	l.solid_ml = solid_m3(state) * 1e6;
+	l.celsius = kelvin(c) - 273.15;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table().species(id);
+		if (state.amount[s] <= 0 || def.wall || def.phase == Phase::Gas) {
+			continue;
 		}
-		return l;
-	};
+		SubstanceView row;
+		row.species = std::string(def.id);
+		row.formula = chem::written(def.formula);
+		row.phase = PHASE[static_cast<int>(def.phase)];
+		row.mol = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM;
+		row.g = grams(c, id);
+		row.ml = def.phase == Phase::Solid || def.phase == Phase::Liquid || def.phase == Phase::Aqueous ? row.mol * molar_volume_at(table(), def, volume_kelvin(c)) * 1e6 : 0.0;
+		l.contents.push_back(row);
+	}
+	return l;
+}
+
+auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
+	const auto one = [&](CellId c) { return cell_layer(c); };
 	const std::vector<std::vector<CellId>> chains = chains_of(x);
 	v.split = chains.size() == 2 ? world().meta(chains[0].front()).share : 0.0;
 	v.divider_mm = v.split > 0.0 ? world().meta(chains[0].front()).divider.thickness * 1e3 : 0.0;
