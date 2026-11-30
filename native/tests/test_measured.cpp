@@ -616,3 +616,83 @@ TEST_CASE("measured: turbulent flow in a curved pipe takes Keulegan and Beij's m
 	MESSAGE("the worst: " << worst);
 	CHECK(worst > 0.004);
 }
+
+TEST_CASE("measured: water's surface tension is the IAPWS release's, within 0.01 mN/m of its table (Stage 98)") {
+	// IAPWS, Revised Release on Surface Tension of Ordinary Water Substance (2014), Table 1, its calculated column, mN/m
+	const double table[][2] = { { 0.01, 75.65 }, { 10, 74.22 }, { 20, 72.74 }, { 25, 71.97 }, { 30, 71.19 }, { 50, 67.94 }, { 75, 63.58 }, { 100, 58.91 }, { 150, 48.74 }, { 200, 37.67 } };
+	for (const auto &row : table) {
+		CAPTURE(row[0]);
+		CHECK(surface_tension(row[0] + 273.15) * 1e3 == doctest::Approx(row[1]).epsilon(0.01 / row[1]));
+	}
+	CHECK(surface_tension(647.096) == 0.0); // none at the critical point, nor past it
+	CHECK(surface_tension(700.0) == 0.0);
+}
+
+TEST_CASE("measured: a long bubble's rise up a tube is Viana's correlation, White and Beardmore's and Zukoski's measured speeds within their scatter, and none under Bretherton's bore (Stage 98)") {
+	const double g = 9.80665;
+	// Viana, Pardo, Yanez, Trallero and Joseph 2003 (J. Fluid Mech. 494, 379), eq. 23: values of it (Eo, R, Fr)
+	const double viana[][3] = { { 6, 10, 0.004121 }, { 6, 1000, 0.066143 }, { 10, 1, 0.001357 }, { 10, 100, 0.121715 }, { 10, 10000, 0.145626 }, { 20, 50, 0.178952 }, { 40, 10, 0.074866 },
+		{ 40, 200, 0.310870 }, { 100, 1, 0.009390 }, { 100, 1e4, 0.339373 }, { 1000, 1e5, 0.339998 } };
+	for (const auto &row : viana) {
+		CAPTURE(row[0]);
+		CAPTURE(row[1]);
+		CHECK(bubble_froude(row[0], row[1]) == doctest::Approx(row[2]).epsilon(2e-4));
+	}
+	// the speed's own number in a tube of a liquid: U / sqrt(g D (rho - rho_gas) / rho)
+	const auto froude = [&](double bore, double sine, double density, double viscosity, double tension) {
+		return bubble_rise(bore, sine, density, 1.2, viscosity, tension) / std::sqrt(g * bore * (density - 1.2) / density);
+	};
+	// White and Beardmore 1962 (Chem. Eng. Sci. 17, 351), their figure 1's water, as Viana's appendix table A2 gives it
+	// (R, Eo, Fr): each tube's bore and the water's viscosity from its R and Eo (water at 997 kg/m3 and 72 mN/m)
+	const double water[][3] = { { 1693, 5.086, 0.01565 }, { 1892, 5.895, 0.03755 }, { 2154, 7.01, 0.07368 }, { 2316, 7.722, 0.08937 }, { 2608, 9.044, 0.1167 }, { 3970, 15.84, 0.2346 },
+		{ 7177, 34.88, 0.3171 }, { 11060, 62.11, 0.3295 }, { 16840, 108.8, 0.3357 }, { 30100, 236, 0.3438 } };
+	double worst = 0.0;
+	for (const auto &row : water) {
+		const double density = 997.0, tension = 0.072, bore = std::sqrt(row[1] * tension / (g * density));
+		const double viscosity = std::sqrt(bore * bore * bore * g * (density - 1.2) * density) / row[0];
+		const double fr = froude(bore, 1.0, density, viscosity, tension);
+		CAPTURE(bore);
+		CHECK(fr == doctest::Approx(row[2]).epsilon(0.10));
+		worst = std::max(worst, std::fabs(fr / row[2] - 1.0));
+	}
+	MESSAGE("White and Beardmore's water: within " << 100.0 * worst << " % of each");
+	// Zukoski 1966 (J. Fluid Mech. 25, 821), table 1, upright: bore mm, the liquid's density, viscosity and tension,
+	// the speed measured, mm/s; water in his 6.95 mm tube rose half again as fast as White and Beardmore's at that
+	// bore (the speed is steep in the bore there): within 40 % for it, 10 % for the rest
+	const double zukoski[][6] = { { 6.95, 998.2, 1.0016e-3, 0.07274, 22.2, 0.40 }, { 10.55, 998.2, 1.0016e-3, 0.07274, 79.6, 0.10 }, { 6.95, 789.0, 1.19e-3, 0.0223, 66.5, 0.10 },
+		{ 10.55, 789.0, 1.19e-3, 0.0223, 104.6, 0.10 } };
+	for (const auto &row : zukoski) {
+		const double speed = bubble_rise(row[0] * 1e-3, 1.0, row[1], 1.2, row[2], row[3]) * 1e3;
+		CAPTURE(row[0]);
+		CAPTURE(row[1]);
+		CHECK(speed == doctest::Approx(row[4]).epsilon(row[5]));
+	}
+	// others' water, upright, through Viana's table A1: Dumitrescu's 9.9 and 20 mm, Davies and Taylor's 12.3 mm
+	CHECK(bubble_rise(0.0099, 1.0, 998.2, 1.2, 1.0016e-3, 0.07274) * 1e3 == doctest::Approx(63.16).epsilon(0.10));
+	CHECK(bubble_rise(0.0123, 1.0, 998.2, 1.2, 1.0016e-3, 0.07274) * 1e3 == doctest::Approx(99.8).epsilon(0.10));
+	CHECK(bubble_rise(0.0200, 1.0, 998.2, 1.2, 1.0016e-3, 0.07274) * 1e3 == doctest::Approx(148.5).epsilon(0.10));
+	// Bretherton 1961: none where rho g r^2 / sigma is under 0.842: air in water at 20 C, a bore of 5.00 mm
+	const double water_20[3] = { 998.2, 1.0016e-3, 0.07274 };
+	CHECK(bubble_least(1.0) == doctest::Approx(3.368));
+	CHECK(bubble_rise(0.0049, 1.0, water_20[0], 1.2, water_20[1], water_20[2]) == 0.0);
+	CHECK(bubble_rise(0.0040, 1.0, water_20[0], 1.2, water_20[1], water_20[2]) == 0.0); // the game's tubing
+	CHECK(bubble_rise(0.0052, 1.0, water_20[0], 1.2, water_20[1], water_20[2]) > 0.0);
+	CHECK(bubble_rise(0.0052, 1.0, water_20[0], 1.2, water_20[1], water_20[2]) < 0.002); // (barely)
+	// aslant (Zukoski's figure 5, read by eye: 10.6 and 13.6 mm of water at 45 degrees, w 0.456 and 0.545, Fr = w / sqrt 2;
+	// his 5.08 mm tube stood upright and level, and moved aslant; Marcotte et al. 2024: the least that moves near 48
+	// degrees, rho g r^2 / sigma 0.54)
+	const double half = std::sqrt(0.5);
+	CHECK(froude(0.0106, half, water_20[0], water_20[1], water_20[2]) == doctest::Approx(0.456 * half).epsilon(0.12));
+	CHECK(froude(0.0136, half, water_20[0], water_20[1], water_20[2]) == doctest::Approx(0.545 * half).epsilon(0.12));
+	CHECK(bubble_least(std::sin(48.0 * 3.14159265358979323846 / 180.0)) == doctest::Approx(4.0 * 0.54));
+	CHECK(bubble_rise(0.00508, 1.0, water_20[0], 1.2, water_20[1], water_20[2]) < 0.0005);
+	// (at 45 degrees his figure reads w 0.046: 7.3 mm/s; the fit gives 4.7: within 40 %, where the speed is steepest)
+	CHECK(bubble_rise(0.00508, half, water_20[0], 1.2, water_20[1], water_20[2]) == doctest::Approx(0.0073).epsilon(0.40));
+	CHECK(bubble_rise(0.0038, half, water_20[0], 1.2, water_20[1], water_20[2]) == 0.0);
+	// level, a closed tube: nothing drives it, whatever the bore; nor does the lighter sink
+	CHECK(bubble_rise(0.02, 0.0, water_20[0], 1.2, water_20[1], water_20[2]) == 0.0);
+	CHECK(bubble_rise(0.02, 1.0, 1.2, 998.2, water_20[1], water_20[2]) == 0.0);
+	// it fires: with the fit between Bretherton's bore and Viana's range left out, White and Beardmore's 6.1 mm tube
+	// would rise three times too fast
+	CHECK(bubble_froude(5.086, 1693) > 3.0 * 0.01565);
+}

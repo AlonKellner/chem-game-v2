@@ -418,6 +418,7 @@ private:
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
+	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
 	uint64_t closure_halved_ = 0;
 	bool timeless_ = false; // settling with no time passing (`equilibrate`): the closure stands

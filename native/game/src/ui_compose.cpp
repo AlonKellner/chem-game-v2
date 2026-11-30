@@ -397,6 +397,10 @@ auto Ui::Impl::compose() -> void {
 		if (v.tube <= static_cast<int>(i) || v.tube >= static_cast<int>(view.items.size()) || hidden(static_cast<int>(i)) || hidden(v.tube)) {
 			continue;
 		}
+		// (Stage 98) a real hose is among the tubings, drawn with them; this is a save's from before it
+		if (std::any_of(view.tubings.begin(), view.tubings.end(), [&](const TubingView &t) { return t.flexible && (t.from == static_cast<int>(i) || t.to == static_cast<int>(i)); })) {
+			continue;
+		}
 		const Rect a = drawn(static_cast<int>(i)), b = drawn(v.tube);
 		const float x0 = a.cx(), y0 = a.y + a.h, x1 = b.cx(), y1 = b.y + b.h;
 		const float sag = 18.0f + 0.1f * std::fabs(x1 - x0);

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.117.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.117.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -770,9 +770,25 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   volume (one all but emptied has next to nothing of its own).
 - **Traced** (§18): V4, a tube's slugs fill it; F1 for an interface (its row: the two pressures, the heights, the
   give, the volume moved: down its drive and within its law); Z1 for a slug.
-- **What is left out, by intent**: inertia (a U-tube settles and does not swing); the lighter passing the heavier
-  within the bore (plug flow: right for water and air in bores under about 5 mm, where a bubble does not rise past
-  the water; wider bores are Stage 98's); what is dissolved crossing an interface (1e-9 m²/s through a bore: a
+- **The lighter passing the heavier** *(Stage 98; `docs/TDD_98_PATHS.md`; `chem/conduit.hpp`'s `bubble_rise`)*. In
+  a bore wide enough, a liquid that lies over a gas (or a void) along the tube's rise does not stand on it: it runs
+  down the wall about the gas's nose, and the gas rises as a long bubble. Its speed is measured, not derived: for
+  a tube upright, Viana et al.'s correlation of 262 experiments, `U / sqrt(g D)` by the Eötvös number
+  `g ρ D² / σ` and the buoyancy Reynolds number (0.34 in a wide tube of a thin liquid); none at all where surface
+  tension holds the bubble, an Eötvös number under 3.37 (Bretherton: air in water, a bore of 5.0 mm), with a fit of
+  one width between that and the correlation's range (White and Beardmore's water); aslant, Zukoski's part for the
+  angle added, the least bore that moves Marcotte et al.'s (a bubble that stands upright may move at 45°); level, in
+  a closed tube, none. The surface tension is water's (IAPWS), every liquid's until each has its own. Each step,
+  before a tube is put in order, that much of the liquid (`U A dt`, no more than there is) goes in with the gas
+  under it, and the tube's own parting puts it under the gas as a slug, or with the liquid that lies there. Gravity
+  gives it its fall, from the interface to the gas's lower end, as heat where it lands (`Fell`, Z1). In the bench's
+  4 mm tubing with water (an Eötvös number of 2.2) nothing of this moves: a tube of that bore is as it was, to the
+  bit. *What it gives*: under 40 cm of water in a 12 mm tube closed at both ends, 10 cm of air rises at the law's
+  9.5 cm/s, its foot at 19.0 cm after 2 s, at the top after 4.2 s; the water has fallen the air's length and
+  gravity has given its `m g h`, 0.045 J; in a 4 mm tube it stands.
+- **What is left out, by intent**: inertia (a U-tube settles and does not swing); a bubble's own shape and the
+  film about it (slugs with flat interfaces); the lighter spreading over the heavier in a level run; air coming in
+  at a tube's end against the liquid going out (a bottle's glug); what is dissolved crossing an interface (1e-9 m²/s through a bore: a
   centimetre in a day) and dispersion along a slug; a slug's state is read at its middle's pressure (a liquid's
   volume differs by its compressibility times half its head: 2e-6 a metre of water). One bore a tube.
 - **What it gives**: a slug of water between airs at 2 atm and 1 settles at Boyle's 132 989 Pa; a U of water
@@ -2840,6 +2856,9 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   bore, 1 mm of wall, its bends of 8 mm about their centre-line; design). The path is points in centimetres, `x` from
   the bench's left edge and `z` up from its lowest row's foot (where a vessel in that row stands), joined by straight
   runs, each inner point rounded by the bend. It is laid by `tubing {id, path}` and taken off by `untube {tubing}`.
+  (Stage 98) Of another bore with `bore_mm` (2 to 30): its glass by the stock's proportions, a wall of an eighth of
+  its bore and a millimetre at least, bends of two bores. In wide tubing a long bubble rises past the water (§6,
+  Tubes: 9 cm/s in 12 mm), and a siphon of it runs out in seconds where the stock's takes half a minute.
   The lab makes the core's tube of it (the path at depth nought, 16 cells, full of the room's air at the room's
   pressure), with gravity's edges; from then on it is a vessel like any other: stepped, traced, checked (V4, F1, Z1),
   saved, loaded and in the digest.
@@ -2887,10 +2906,35 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   `Backspace` takes back its last point; `Escape` or the other button gives it up. What is laid so far is drawn
   flat over the room, with the run to the pointer. Clicks alone: no new kind of drag. A laid tubing is chosen by a
   click on it (where no item is under the pointer) and taken off by the button that then stands beside it.
-  `tubing:new`, `tubing:<id>`, `tubing:<id>:off`, `tubing-point:<x>,<z>` (`Ui::locate`).
+  `tubing:new`, `tubing:<id>`, `tubing:<id>:off`, `tubing-point:<x>,<z>` (`Ui::locate`). (Stage 98) Its button
+  pressed again before a point is laid: wide tubing, 12 mm of bore (the button says which); once more, the stock's.
 - **Not yet**: a tubing's end on a syringe's nozzle or a vessel's side arm (no glassware has one); a tubing in a
   vessel that stands in another; the wall's own heat (a slug takes heat along the tube and from what crosses);
   moving a laid tubing (taken off and laid again).
+
+**Flexible tubing** *(Stage 98; `docs/TDD_98_PATHS.md`; the plan the user approved on 2026-11-28, and their choice
+of 2026-11-30: "Real tube")*. The tube that joins two syringes' nozzles (`tube`, `untube`: Stage 79's was an edge
+with a conduit and no volume, drawn as flat bars) is a real one: the core's tube (§6), 30 cm of 4 mm bore
+(`data/glassware.json`, `tubing`), 3.8 mL.
+
+- **It hangs** between the two nozzles (each at its syringe's foot) by its length: a V under the lower of the
+  two, as deep as its length takes it; one over the other, a loop three bends wide; where it would hang under the
+  bench's lowest row's foot it lies along it, its slack to both sides (`tubing::hanging`). It does not stretch.
+- **Joined** (`tube {item, to}`), it holds the room's air, an end on each syringe's foot; the two nozzles are
+  closed to the room, as before. Refused where it does not reach.
+- **Hung again** whenever a syringe is moved (`World::bend_tube`: another path of its length; what lies in it lies
+  where it did along it, and from then on by the new heights). Where it no longer reaches, or a syringe is put
+  away, it comes off by itself, with a notice.
+- **Taken off** (`untube {item}`, or by itself), what it holds runs out onto the bench (the room's air cell, with
+  the notice of a spill) and both nozzles are open to the room again. Not into the syringes: they are sealed while
+  it is on, and a liquid put into a sealed syringe by hand would squeeze its gas with no work done.
+- **What it changes**: two syringes of water on a hose are no more one body of water. The hose's air lies between
+  them: pushed, the other still follows as far (to 2 %), but the push, which drives water into 4 mm of bore, takes
+  all a hand has, and the pull less. One syringe 20 cm over the other: they stand while the hose holds air; the
+  hose filled by a push, they are a siphon between two plungers, and the high one runs empty (2.0 kPa of water
+  against 0.7 kPa of friction).
+- **In the picture** it is a tubing as any (§12.3: its sections, its layer), drawn as glass (§20). A save from
+  before it keeps its tube as it was (an edge, flat bars).
 
 **A filter funnel** (Stage 59, `docs/TDD_59_FILTERING.md`): `filter_funnel`, a 60° cone 75 mm across on a stem
 (ISO 4798's form) with a Whatman grade 1 paper folded in quarters; an outlet vessel with no stopcock, `attach`ed on a
@@ -4263,7 +4307,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | W2 | Work between cells is a sealed vessel's own (Stage 88; `chem/invariants.hpp`): a ledger entry marked work moves energy alone, along a column's edge, to or from a layer that stands at its vessel's pressure | exact | 88 |
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure, within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them | 1e-9 of the law, a quantum of energy | 89 |
-| Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges | exact (half a quantum a crossing) | 94 |
+| Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward | exact (half a quantum a crossing) | 94 |
 | L1 | A liquid among liquids is at its NRTL activity (Stage 108; `chem/invariants.hpp`): in a cell of liquids with nothing dissolved, each liquid's activity is its mole fraction times its NRTL γ, the table's pairs worked out apart from the model's sums (a pair that splits, or none, ideal). It fires on a γ left out of a liquid's activity | 1e-9 relative | 108 |
 | L2 | Gibbs and Duhem (Stage 108; `chem/invariants.hpp`): between two compositions of a liquid mixture a step δ apart, Σ x_i d ln γ_i is nought to 10 δ²: every γ is a derivative of one excess Gibbs energy. It fires on Margules' two unequal constants | 10 δ² | 108 |
 | Q1 | A solution's conductivity lies between nought and Kohlrausch's limit (Stage 65; `chem/invariants.hpp`): no less than nought and no more than the sum of its ions' limiting conductivities, what no atmosphere lowers; nought in a cell with no ion (water's own ions are always there with water). It fires on a reading past the limit, below nought, and one in a cell with no ion | exact | 65 |
@@ -4431,6 +4475,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 | Simplification | Size of the error |
 |---|---|
+| Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to | The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose |
 | Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |

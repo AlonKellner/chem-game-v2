@@ -1056,6 +1056,7 @@ struct Ui::Impl {
 	// its button. The bench's plane in centimetres (x from its left edge, z up from its lowest row's foot, where a
 	// vessel in that row stands) and the layout's pixels.
 	bool laying = false;
+	double laying_bore = 0.0; // (Stage 98) the bore of the one being laid, cm (0: the stock's)
 	std::vector<tubing::Point> laying_points;
 	std::string tubing_chosen;
 	Rect tubing_menu{};
