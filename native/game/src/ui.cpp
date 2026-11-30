@@ -295,8 +295,7 @@ struct Ui::Impl {
 	double speed = 1.0;
 	bool paused = false;
 	bool check_every_step = false;
-	double owed = 0.0; // steps not yet taken (of the step's length, `owed_ticks`)
-	int64_t owed_ticks = STEP_TICKS;
+	double owed = 0.0; // (Stage 117) the clock's ticks not yet run
 	bool speed_drag = false; // (Stage 115) the speed's slider, held
 	// the frame's budget for the lab's steps (Stage 36): 0, none
 	double budget_ms = 0.0;
@@ -8533,77 +8532,68 @@ void Ui::frame(double seconds) {
 		}
 	}
 	if (!m.paused && !m.lab->failed() && seconds > 0.0) {
-		// (Stage 115) a step of 1/60 s at 1x and faster; slower, the speed's share of it (a tick at the least), so a
-		// frame of a sixtieth of a second takes a step at any slowing. The owed steps are of the step's length: a
-		// change of it begins them again.
+		// (Stage 117, GAME_SPEC §3, The step's length) the frame's span of the clock at its speed, in steps the lab
+		// chooses (Lab::run): each no longer than a frame's span at the speed (1/60 s at 1x; slowed, the speed's share of
+		// it, so a frame takes a step at any slowing). What the budget leaves is owed, a frame's worth at most.
 		const double speed = m.clock_speed();
-		const int64_t step_ticks = speed >= 1.0 ? STEP_TICKS : std::max<int64_t>(1, std::llround(speed * static_cast<double>(STEP_TICKS)));
-		if (step_ticks != m.owed_ticks) {
-			m.owed = 0.0;
-			m.owed_ticks = step_ticks;
-		}
-		m.lab->set_step_ticks(step_ticks);
-		const double asked = seconds * speed * 60.0 * (static_cast<double>(STEP_TICKS) / static_cast<double>(step_ticks));
+		const int64_t longest = std::max<int64_t>(1, std::llround(speed * static_cast<double>(STEP_TICKS)));
+		const double asked = seconds * speed * TICKS_PER_SECOND;
 		m.owed += asked;
-		// no more than twenty simulated seconds a frame: beyond it the clock runs slow, never the picture
-		const auto steps = static_cast<int64_t>(m.owed < 1200.0 ? m.owed : 1200.0);
+		const auto owed = static_cast<int64_t>(std::floor(m.owed + 1e-3)); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
 		std::string why;
 		bool ok = true, first = true, stopped = false;
-		int64_t done = 0;
-		// one step of every frame against every invariant; all of them when asked; and
-		// the lab stops at the end of a step in which an alarm rang (§13.3)
-		const auto run = [&](int64_t n) {
+		int64_t done = 0, steps = 0;
+		// one step of every frame against every invariant; all of them when asked; and the lab stops at the end of
+		// a step in which an alarm rang (§13.3)
+		const auto run = [&](int64_t ticks) {
 			const int64_t before = m.lab->step();
+			int64_t ran = 0;
 			m.lab->set_checking(first || m.check_every_step);
-			ok = m.lab->advance(first && !m.check_every_step ? 1 : n, why, true);
+			ok = m.lab->run(first && !m.check_every_step ? std::min(ticks, std::min(longest, m.lab->guide())) : ticks, why, true, longest, &ran);
 			m.lab->set_checking(false);
-			if (ok && first && !m.check_every_step && n > 1 && !m.lab->rang()) {
-				ok = m.lab->advance(n - 1, why, true);
-			}
 			first = false;
-			done += m.lab->step() - before;
+			done += ran;
+			steps += m.lab->step() - before;
 			if (ok && m.lab->rang()) {
 				stopped = true;
 				m.ring();
 			}
 		};
-		// Under a budget (Stage 36) the steps are run in pieces, each as many as the time left is likely to hold
-		// at what the steps so far have cost, until it is spent: at least one step a frame.
+		// Under a budget (Stage 36) the steps are run in pieces, each as many as the time left is likely to hold at
+		// what the steps so far have cost, until it is spent: at least one step a frame. With none, no more than
+		// 1200 steps a frame (beyond them the clock runs slow, never the picture)
 		const double start = m.budget_ms > 0.0 ? m.clock_ms() : 0.0;
-		const auto spent = [&] { return m.budget_ms > 0.0 && m.clock_ms() - start >= m.budget_ms; };
+		const auto spent = [&] { return m.budget_ms > 0.0 ? m.clock_ms() - start >= m.budget_ms : steps >= 1200; };
 		const auto piece = [&](int64_t left, int64_t most) {
-			if (!(m.budget_ms > 0.0)) {
-				return std::min(left, most);
+			int64_t fits = 1200 - steps;
+			if (m.budget_ms > 0.0) {
+				// as many steps as the time left holds at what the steps so far cost; eight at most until nine have run
+				// (the first, checked, says too much of a step's cost: Stage 39)
+				const double each = std::max((m.clock_ms() - start) / static_cast<double>(std::max<int64_t>(steps, 1)), 1e-6);
+				fits = std::clamp<int64_t>(static_cast<int64_t>((m.budget_ms - (m.clock_ms() - start)) / each), 1, steps < 9 ? 8 : 1 << 20);
 			}
-			if (done == 0) {
-				return std::min<int64_t>(left, 1); // (the first is checked)
-			}
-			// as many as the time left holds at what the steps so far cost; eight at most until nine have run (the
-			// first, checked, says too much of a step's cost, or, where a step is dear, a controller's trial, too
-			// little: Stage 39)
-			const double each = std::max((m.clock_ms() - start) / static_cast<double>(done), 1e-6);
-			const auto fits = static_cast<int64_t>((m.budget_ms - (m.clock_ms() - start)) / each);
-			return std::clamp<int64_t>(fits, 1, std::min({ left, most, done < 9 ? int64_t{ 8 } : most }));
+			const double span = static_cast<double>(std::min(m.lab->guide(), longest)) * static_cast<double>(std::max<int64_t>(fits, 1));
+			return std::clamp<int64_t>(static_cast<int64_t>(std::min(span, 9.0e18)), 1, std::min(left, most));
 		};
 		if (!m.tutorial) {
-			while (ok && done < steps && !stopped && !(done > 0 && spent())) {
-				run(piece(steps - done, steps));
+			while (ok && done < owed && !stopped && !(done > 0 && spent())) {
+				run(piece(owed - done, owed));
 			}
 		} else {
-			// a tutorial's clock stands while its step asks for a gesture (§13.2): the lab
-			// advances a second at a time, and stops in the second where a wait ends
-			while (ok && done < steps && !m.held() && !m.paused && !stopped && !(done > 0 && spent())) {
-				run(piece(steps - done, 60));
+			// a tutorial's clock stands while its step asks for a gesture (§13.2): the lab advances a second at a time,
+			// and stops in the second where a wait ends
+			while (ok && done < owed && !m.held() && !m.paused && !stopped && !(done > 0 && spent())) {
+				run(piece(owed - done, static_cast<int64_t>(TICKS_PER_SECOND)));
 				m.refresh();
 				m.follow();
 			}
 		}
 		// what was not run is carried, no more than one frame's worth: beyond it the clock runs slow
-		m.owed = m.owed < 1200.0 ? std::min(m.owed - static_cast<double>(done), std::max(asked, 1.0)) : 0.0;
+		m.owed = std::min(m.owed - static_cast<double>(done), std::max(asked, 1.0));
 		if (stopped) {
-			m.owed = std::min(m.owed, std::max(m.owed - std::floor(m.owed), 0.0)); // (stopped by an alarm: the frame's other steps are not owed)
+			m.owed = std::min(m.owed, m.owed - std::floor(m.owed / static_cast<double>(longest)) * static_cast<double>(longest)); // (stopped by an alarm: the frame's rest is not owed)
 		}
-		m.achieved = 0.9 * m.achieved + 0.1 * (static_cast<double>(done) * seconds_of_ticks(step_ticks) / seconds);
+		m.achieved = 0.9 * m.achieved + 0.1 * (static_cast<double>(done) / TICKS_PER_SECOND / seconds);
 		if (m.held() || m.paused) {
 			m.owed = 0.0;
 		}

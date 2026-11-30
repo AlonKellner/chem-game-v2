@@ -107,6 +107,11 @@ int64_t ticks_from(const json &j, int64_t step) {
 	return j.value("ticks", step * STEP_TICKS);
 }
 
+// (Stage 117, GAME_SPEC §3) the guide: the share of a step's limits it aims at; its shortest step (the convergence
+// contract's short steps, 1/240 s) and its longest (a day: a bench at rest to its next event)
+constexpr double GUIDE_AIM = 0.8;
+constexpr int64_t GUIDE_LEAST = STEP_TICKS / 4;
+constexpr int64_t GUIDE_MOST = 86400 * 60 * STEP_TICKS;
 constexpr int TRIAL_PER_STEP = 2; // a trial's seconds run at each of the lab's steps (Stage 39): what a step costs is bounded
 constexpr double ORIFICE_CD = 0.61; // a sharp-edged orifice's discharge coefficient (GAME_SPEC §13, Stage 27; docs/DATA_SOURCES.md)
 constexpr double GRAVITY = 9.80665; // m/s^2, standard
@@ -706,6 +711,9 @@ struct Lab::Impl {
 	std::vector<Wire> binned_wires;
 	std::vector<Rig> binned_rigs;
 	bool rang = false; // an alarm started ringing in the last step
+	// (Stage 117, GAME_SPEC §3, The step's length) the guide's next step, in ticks: grown while what happens is slow,
+	// cut where it is fast; 1/60 s again after a command. State: a save holds it, the digest takes it
+	int64_t guide = STEP_TICKS;
 	// goals (GAME_SPEC §13.5): the bench's, then the player's; `met` as last noticed
 	std::vector<Goal> goals;
 	int64_t goals_made = 0;
@@ -3595,6 +3603,86 @@ struct Lab::Impl {
 		return true;
 	}
 
+	// (Stage 117, GAME_SPEC §3, The step's length) the ticks until the next moment a step ends at: a timer's zero, a
+	// notice part's hold's end, a controller's PWM edge, a logger's moment; INT64_MAX where none
+	int64_t until_event() const {
+		int64_t most = std::numeric_limits<int64_t>::max();
+		for (const Part &p : parts) {
+			if (p.kind == PartKind::Timer && p.left > 0) {
+				most = std::min(most, p.left);
+			} else if (p.kind == PartKind::Notice && p.held > 0) {
+				most = std::min(most, p.held);
+			} else if (p.kind == PartKind::Controller && p.period > 0 && p.tuned && p.watching) {
+				// on for its level from its period's start (signals.cpp): its next edge
+				const bool begins = p.phase <= 0 || p.phase >= p.period;
+				const int64_t phase = begins ? 0 : p.phase;
+				const int64_t on = begins ? std::llround(p.level * static_cast<double>(p.period)) : p.on_ticks;
+				most = std::min(most, phase < on ? on - phase : p.period - phase);
+			}
+		}
+		for (const NoteLogger &l : loggers) {
+			most = std::min(most, std::max<int64_t>(1, l.next - world().ticks()));
+		}
+		return std::max<int64_t>(1, most);
+	}
+	// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace
+	int64_t hand_longest() const {
+		for (const Item &x : items) {
+			if (x.pours_into >= 0) {
+				return STEP_TICKS;
+			}
+		}
+		return std::numeric_limits<int64_t>::max();
+	}
+	// One step the guide chooses, of at most `longest` ticks (what is left of a wait, a frame's span): the shortest of
+	// the guide's, that, the next event's and a hand's; `h`, its length
+	bool guided_step(int64_t longest, std::string &why, int64_t &h) {
+		h = std::max<int64_t>(1, std::min({ guide, longest, until_event(), hand_longest() }));
+		const int64_t was = sim->step_ticks();
+		sim->set_step_ticks(h);
+		const bool ok = step_once(why);
+		sim->set_step_ticks(was);
+		if (ok) {
+			follow_guide(h);
+			static const bool trace = std::getenv("CHEM_GUIDE_TRACE") != nullptr; // (debug)
+			if (trace) {
+				const Simulation::Change &c = sim->changed();
+				std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n", seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
+						c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : "T", seconds_of_ticks(guide));
+			}
+		}
+		return ok;
+	}
+	// the guide after a step of `h`: what the step changed against what a step may (Simulation::changed) scales it,
+	// twice at most, a quarter at least; a step cut short (by an event, a wait's end) grows it no more
+	void follow_guide(int64_t h) {
+		const double share = sim->changed().share;
+		const double grow = share > 0.0 ? std::clamp(GUIDE_AIM / share, 0.25, 2.0) : 2.0;
+		const double next = std::min(static_cast<double>(h) * grow, static_cast<double>(GUIDE_MOST));
+		if (h >= guide) {
+			guide = static_cast<int64_t>(next);
+		} else if (grow < 1.0) {
+			guide = std::min(guide, static_cast<int64_t>(next));
+		}
+		guide = std::clamp(guide, GUIDE_LEAST, GUIDE_MOST);
+	}
+	// the clock on by `ticks` exactly in guided steps of at most `longest`; with `stop_on_ring`, ended by a step in
+	// which an alarm started ringing. `done`: the ticks run
+	bool run_for(int64_t ticks, int64_t longest, std::string &why, bool stop_on_ring, int64_t &done) {
+		done = 0;
+		while (done < ticks) {
+			int64_t h = 0;
+			if (!guided_step(std::min(longest, ticks - done), why, h)) {
+				return false;
+			}
+			done += h;
+			if (stop_on_ring && rang) {
+				break;
+			}
+		}
+		return true;
+	}
+
 	// Pressure relieved (GAME_SPEC §13, Stage 28), right after a step, its ledger empty: a sealed vessel past what
 	// seals it gives way. A stopper pops out (its hold over the neck's bore, before its glass would go): the mouth
 	// open to the room again, the stopper beside it. Else its glass bursts: what is on it comes off, its gas goes
@@ -5202,6 +5290,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 		return nullptr;
 	}
 	impl->sim.emplace(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false); // the lab checks, and reports through its own status
 	for (Item &item : impl->items) {
 		if (syringe_of(item) != nullptr && !impl->fit_piston(item)) { // (Stage 79) its plunger free
@@ -5298,14 +5387,9 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 	}
 	if (what == "wait") {
-		// (Stage 115) the nearest whole number of steps of the step's length: at 1/60 s, its sixtieths as before
-		const auto steps = static_cast<int64_t>(number(c, "seconds", 0.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
-		for (int64_t i = 0; i < steps; ++i) {
-			if (!step_once(why)) {
-				return false;
-			}
-		}
-		return true;
+		// (Stage 117) its seconds to the tick, in guided steps
+		int64_t done = 0;
+		return run_for(ticks_of(number(c, "seconds", 0.0)), std::numeric_limits<int64_t>::max(), why, false, done);
 	}
 	if (what == "wait_until" && c.contains("rings")) {
 		// until an alarm rings (§13.3)
@@ -5314,19 +5398,22 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			return false;
 		}
 		const std::string alarm = parts[static_cast<size_t>(at)].id;
-		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
-		for (int64_t i = 0;; ++i) {
+		// (Stage 117) in guided steps, to its timeout's tick
+		const int64_t limit = ticks_of(number(c, "timeout", 3600.0));
+		for (int64_t done = 0;;) {
 			const int now = find_part(alarm);
 			if (now >= 0 && parts[static_cast<size_t>(now)].ringing) {
 				return true;
 			}
-			if (i >= limit) {
+			if (done >= limit) {
 				why = "the alarm did not ring before the wait's timeout";
 				return false;
 			}
-			if (!step_once(why)) {
+			int64_t h = 0;
+			if (!guided_step(limit - done, why, h)) {
 				return false;
 			}
+			done += h;
 		}
 	}
 	if (what == "wait_until") {
@@ -5362,15 +5449,17 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			why = "a wait for an amount needs a \"species\"";
 			return false;
 		}
-		const auto limit = static_cast<int64_t>(number(c, "timeout", 3600.0) * TICKS_PER_SECOND / static_cast<double>(sim->step_ticks()) + 0.5);
-		for (int64_t i = 0; !reached(); ++i) {
-			if (i >= limit) {
+		const int64_t limit = ticks_of(number(c, "timeout", 3600.0));
+		for (int64_t done = 0; !reached();) {
+			if (done >= limit) {
 				why = "the wait's condition was not reached before its timeout";
 				return false;
 			}
-			if (!step_once(why)) {
+			int64_t h = 0;
+			if (!guided_step(limit - done, why, h)) {
 				return false;
 			}
+			done += h;
 		}
 		return true;
 	}
@@ -7662,9 +7751,17 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 		}
 	}
 	const std::string before = takes ? save() : std::string();
+	// (Stage 117) a command that changes the lab (anything but a wait) takes the guide back to 1/60 s: what it changed
+	// is taken from there
+	const std::string what = c.is_object() ? c.value("do", "") : "";
+	const bool waits = what == "wait" || what == "wait_until";
+	const std::string print = !waits && impl_->guide > STEP_TICKS ? digest() : std::string();
 	bool ran = false;
 	try {
 		ran = impl_->run(c, why);
+		if (ran && !print.empty() && digest() != print) {
+			impl_->guide = STEP_TICKS;
+		}
 		impl_->release_probes();
 	} catch (const std::exception &e) {
 		why = std::string("the command is malformed: ") + e.what();
@@ -7679,6 +7776,25 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 		}
 	}
 	return ran;
+}
+
+bool Lab::run(int64_t ticks, std::string &why, bool stop_on_ring, int64_t longest, int64_t *done) {
+	impl_->stamp = next_stamp();
+	int64_t ran = 0;
+	bool ok = false;
+	if (impl_->broken) {
+		why = "an invariant failed earlier: the lab takes no more commands";
+	} else {
+		ok = impl_->run_for(ticks, longest > 0 ? longest : 1, why, stop_on_ring, ran);
+	}
+	if (done != nullptr) {
+		*done = ran;
+	}
+	return ok;
+}
+
+int64_t Lab::guide() const {
+	return impl_->guide;
 }
 
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
@@ -8443,6 +8559,10 @@ std::string Lab::digest() const {
 			hash.update_double(rest);
 		}
 	}
+	if (m.guide != STEP_TICKS) { // (Stage 117) the guide's next step: a lab at 1/60 s digests as before
+		hash.update_u64(0x6775696465000000u);
+		hash.update_i64(m.guide);
+	}
 	// the signals, once there is a part (§13.3): what they will do is state too
 	const auto text = [&hash](const std::string &t) {
 		hash.update_u64(t.size());
@@ -8700,6 +8820,9 @@ json Lab::Impl::save() const {
 	json bench;
 	bench["grid"] = { cols, rows };
 	bench["mid_step"] = mid_step;
+	if (guide != STEP_TICKS) { // (Stage 117) the guide's next step: a lab at 1/60 s saves as before
+		bench["guide"] = guide;
+	}
 	bench["air"] = air.index;
 	bench["room"] = room.index;
 	bench["mains"] = mains.index;
@@ -9023,6 +9146,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 		impl->cols = bench.at("grid").at(0).get<int>();
 		impl->rows = bench.at("grid").at(1).get<int>();
 		impl->mid_step = bench.at("mid_step").get<bool>();
+		impl->guide = std::clamp(bench.value("guide", STEP_TICKS), GUIDE_LEAST, GUIDE_MOST); // (Stage 117)
 		impl->air = CellId{ bench.at("air").get<int32_t>() };
 		impl->room = CellId{ bench.at("room").get<int32_t>() };
 		impl->mains = CellId{ bench.value("mains", -1) };
@@ -9284,6 +9408,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 		return nullptr;
 	}
 	impl->sim.emplace(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false);
 	impl->sim->restore_remainders(std::move(heat), std::move(reaction), std::move(nucleation), std::move(work));
 	if (saved.at("remainders").contains("carried")) { // (Stage 116)

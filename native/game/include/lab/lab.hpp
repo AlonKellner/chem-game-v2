@@ -333,6 +333,13 @@ public:
 	// Advances whole steps, each of the step's length (1/60 s as opened); with `stop_on_ring`, it stops at the end
 	// of a step in which an alarm started ringing (§13.3).
 	bool advance(int64_t steps, std::string &why, bool stop_on_ring = false);
+	// (Stage 117, GAME_SPEC §3, The step's length) The clock on by `ticks` exactly, in steps the lab chooses: each the
+	// shortest of the guide's (what the last step changed), `longest` (a frame's span, a slowed clock's share of 1/60 s),
+	// the next event's (a timer's zero, a logger's moment, a PWM edge) and a hand's (1/60 s while one pours); with
+	// `stop_on_ring`, ended by a step in which an alarm started ringing. `done`: the ticks run.
+	bool run(int64_t ticks, std::string &why, bool stop_on_ring = false, int64_t longest = INT64_MAX, int64_t *done = nullptr);
+	// the guide's next step, in ticks (1/60 s as opened and after a command)
+	int64_t guide() const;
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.

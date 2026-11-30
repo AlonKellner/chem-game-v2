@@ -56,7 +56,10 @@ ConvergeRun converge_play(std::string_view bench_json, std::string_view script_j
 	const auto start = std::chrono::steady_clock::now();
 	for (const json &c : script) {
 		bool ok = true;
-		if (c.value("do", "") == "wait") {
+		if (c.value("do", "") == "wait" && ticks <= 0) {
+			// (Stage 117) the lab's own guided steps
+			ok = l->run(static_cast<int64_t>(std::llround(c.value("seconds", 0.0) * TICKS_PER_SECOND)), why);
+		} else if (c.value("do", "") == "wait") {
 			const auto total = static_cast<int64_t>(std::llround(c.value("seconds", 0.0) * TICKS_PER_SECOND));
 			l->set_step_ticks(ticks);
 			ok = l->advance(total / ticks, why);

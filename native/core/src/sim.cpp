@@ -2576,6 +2576,105 @@ void Simulation::begin_step() {
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
+	if (guiding_) {
+		guide_before();
+	}
+}
+
+// (Stage 117, GAME_SPEC §3, The step's length) each cell as the step begins: its temperature and its amounts
+void Simulation::guide_before() {
+	const auto cells = static_cast<size_t>(world_.cell_count());
+	guide_cells_.resize(cells);
+	for (size_t c = 0; c < cells; ++c) {
+		GuideCell &g = guide_cells_[c];
+		const CellId id{ static_cast<int32_t>(c) };
+		g.reservoir = world_.meta(id).reservoir;
+		if (g.reservoir) {
+			continue;
+		}
+		const uint64_t revision = world_.revision(id);
+		if (revision == g.revision && !g.amount.empty()) {
+			continue; // as the last step left it, and measured so
+		}
+		g.revision = revision;
+		const Thermal &t = kept_thermal(id);
+		g.kelvin = t.defined ? t.temperature : 0.0;
+		g.capacity = t.defined ? t.heat_capacity : 0.0;
+		g.amount = world_.snapshot_cell(id).amount;
+	}
+}
+
+// what the step changed, as a share of what a step may (GUIDE_*): the largest, and where
+namespace {
+double guide_env(const char *name, double fallback) { // (calibration, temporary)
+	const char *v = std::getenv(name);
+	return v != nullptr ? std::atof(v) : fallback;
+}
+} // namespace
+
+void Simulation::guide_after() {
+	static const double KELVIN = guide_env("CHEM_GUIDE_K", GUIDE_KELVIN), HEAT_KELVIN = guide_env("CHEM_GUIDE_HEAT_K", GUIDE_HIDDEN_KELVIN), SHARE = guide_env("CHEM_GUIDE_SHARE", GUIDE_SHARE);
+	changed_ = Change{};
+	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
+	// the heat conducted into each cell and the work done on it, each by itself (J)
+	guide_heat_.assign(cells * 2, 0.0);
+	const std::span<const Edge> edges = world_.edges();
+	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= flows_.energy.size(); ++e) {
+		for (const Process p : { Process::Heat, Process::Work }) {
+			const int64_t q = flows_.energy[e * PROCESSES + static_cast<size_t>(p)];
+			if (q == 0) {
+				continue;
+			}
+			const size_t k = p == Process::Heat ? 0 : 1;
+			const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
+			if (a < cells) {
+				guide_heat_[a * 2 + k] -= static_cast<double>(q) * JOULE_PER_QUANTUM;
+			}
+			if (b < cells) {
+				guide_heat_[b * 2 + k] += static_cast<double>(q) * JOULE_PER_QUANTUM;
+			}
+		}
+	}
+	for (size_t c = 0; c < cells; ++c) {
+		GuideCell &g = guide_cells_[c];
+		const CellId id{ static_cast<int32_t>(c) };
+		if (g.reservoir || world_.meta(id).reservoir || world_.revision(id) == g.revision) {
+			continue;
+		}
+		const auto note = [&](double share, int32_t species) {
+			if (share > changed_.share) {
+				changed_ = Change{ share, static_cast<int32_t>(c), species };
+			}
+		};
+		const Thermal &t = kept_thermal(id);
+		if (t.defined && g.kelvin > 0.0) {
+			note(std::fabs(t.temperature - g.kelvin) / KELVIN, -1);
+		}
+		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0) {
+			// what the heat conducted in and the work done would have made of its temperature, against what it became:
+			// the rest went into a phase change or a reaction
+			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1]) / g.capacity;
+			note(std::fabs(made - (t.temperature - g.kelvin)) / HEAT_KELVIN, -2);
+		}
+		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
+		const size_t n = std::min(now.size(), g.amount.size());
+		int64_t total = 0;
+		for (size_t s = 0; s < n; ++s) {
+			total += std::max(now[s], g.amount[s]);
+		}
+		const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+		for (size_t s = 0; s < n; ++s) {
+			if (now[s] != g.amount[s]) {
+				const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
+				note(d / (SHARE * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+			}
+		}
+		// as it ends, the next step's start: measured again only where a command changes it
+		g.revision = world_.revision(id);
+		g.kelvin = t.defined ? t.temperature : 0.0;
+		g.capacity = t.defined ? t.heat_capacity : 0.0;
+		g.amount = now;
+	}
 }
 
 void Simulation::restore_remainders(std::vector<double> heat, std::vector<double> reaction, std::vector<double> nucleation, std::vector<double> work) {
@@ -2638,6 +2737,9 @@ void Simulation::advance() {
 		overflow();
 	}
 	drop_carried(); // (Stage 116)
+	if (guiding_) {
+		guide_after(); // (Stage 117)
+	}
 	world_.skip_step();
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112)
@@ -2694,6 +2796,9 @@ void Simulation::step(StepTrace &trace) {
 		overflow();
 	}
 	drop_carried(); // (Stage 116)
+	if (guiding_) {
+		guide_after(); // (Stage 117)
+	}
 	world_.close_step(trace);
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112: after the trace, whose ledger ran along what it closes)

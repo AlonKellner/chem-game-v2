@@ -2,7 +2,7 @@
 // session played at steps of each length given (by default 1/60 s, a tenth, one, ten and sixty seconds), every wait
 // taken to its seconds exactly, every other command's own steps at 1/60 s, and after each command what an instrument
 // reads of each vessel against the run at the first length (lab/converge.hpp): the largest difference, in the
-// instruments' resolutions, and where. CHEM_CONVERGE_SHOW=<item> prints that item's every reading in each run.
+// instruments' resolutions, and where. A length of 0: the lab's guided steps (Stage 117). CHEM_CONVERGE_SHOW=<item> prints that item's every reading in each run.
 #include "lab/converge.hpp"
 
 #include <nlohmann/json.hpp>
@@ -60,7 +60,8 @@ int converge(int argc, char **argv) {
 	std::printf("%10s %9s %10s %12s  %s\n", "step s", "steps", "ms", "worst (res)", "where");
 	lab::ConvergeRun first;
 	for (size_t n = 0; n < lengths.size(); ++n) {
-		const auto ticks = std::max<int64_t>(1, static_cast<int64_t>(std::llround(lengths[n] * lab::TICKS_PER_SECOND)));
+		// (Stage 117) a length of 0: the lab's own guided steps
+		const auto ticks = lengths[n] > 0.0 ? std::max<int64_t>(1, static_cast<int64_t>(std::llround(lengths[n] * lab::TICKS_PER_SECOND))) : 0;
 		const lab::ConvergeRun run = lab::converge_play(bench, script, ticks);
 		if (!run.failed.empty()) {
 			std::printf("%10.4g  failed: %s\n", lengths[n], run.failed.c_str());
