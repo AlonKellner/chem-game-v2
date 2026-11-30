@@ -525,8 +525,9 @@ TEST_CASE("syringe ui: an uncapped syringe stood in one bath of charles and then
 	const auto drawn = [&]() {
 		Drawn d;
 		const lab::OpticsScene &s = ui->optics();
-		for (size_t b = 0; b < s.lies.size() / 40; ++b) {
-			const double *lie = &s.lies[b * 40];
+		const size_t block = static_cast<size_t>(lab::optics_layout::SHAPE_BLOCK) * 4; // (Stage 127: the head's own size)
+		for (size_t b = 0; b < s.lies.size() / block; ++b) {
+			const double *lie = &s.lies[b * block];
 			if (lie[10] > 0.0 && lie[11] > 0.0) {
 				d.sizes.emplace_back(lie[10], lie[11]);
 				d.within += lie[39] > 0.5 ? 1 : 0;

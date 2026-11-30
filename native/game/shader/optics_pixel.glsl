@@ -407,7 +407,7 @@ float uncovered(Path q, int c) {
 bool tube_beyond(int s, vec2 at, float margin); // (Stage 96: below, with a path's shape)
 
 bool beyond_outline(int i, vec2 p, float size) {
-	int block = i * 10; // (10: SHAPE_BLOCK)
+	int block = i * 12; // (12: SHAPE_BLOCK)
 	vec4 head = shape_vec(block);
 	int s = int(head.x);
 	if (s < 0) {
@@ -574,9 +574,9 @@ Path path_of(vec2 p, float size) {
 		if (band_range == 1 || hottest >= 500.0) {
 			q.key.w = q.key.w + 0.00137 * kelvin * w;
 		}
-		// (10: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
-		vec4 tags = shape_vec(i * 10 + 7);
-		vec4 changed = shape_vec(i * 10 + 8);
+		// (12: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
+		vec4 tags = shape_vec(i * 12 + 7);
+		vec4 changed = shape_vec(i * 12 + 8);
 		q.shape = vec2(q.shape.x + tags.x * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
 		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
@@ -609,9 +609,9 @@ Path path_of(vec2 p, float size) {
 		// its rows, on a layer further from the eye. The scene's signature of them (where they stand, what they
 		// are and hold) is in the key, so a pixel whose rays reach a body that has changed colour is read again;
 		// and their shapes are in the shape key: a pixel whose rays may go another way is traced again.
-		vec4 behind_changed = shape_vec(q.refractor * 10 + 8);
-		vec4 behind_zone = shape_vec(q.refractor * 10 + 9);
-		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 10 + 7).y);
+		vec4 behind_changed = shape_vec(q.refractor * 12 + 8);
+		vec4 behind_zone = shape_vec(q.refractor * 12 + 9);
+		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 12 + 7).y);
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
@@ -652,7 +652,7 @@ float haze_colour(int body, int start, float y, float nm) {
 // sine; its rectangle upright; the room's up in its frame, whether it holds liquid, the liquid's level; its
 // vortex's depth, half width and half depth, whether it holds sediment; the vortex's middle, the sediment's
 // level, its pile's height; the pile's half width and half depth, its middle.
-const int SHAPE_BLOCK = 10;
+const int SHAPE_BLOCK = 12;
 
 // A split vessel's side at a place p of the screen (Stage 112, GAME_SPEC §6, Side by side): its own band table's last
 // place names its right's set (none: one column, its own), whose last place holds the partition's offset across
@@ -1800,6 +1800,35 @@ int inside_medium(int block, vec3 p) {
 	return 3;
 }
 
+// (Stage 127, GAME_SPEC §12.3: A vessel's liquids, each its own medium) The index (x) and the k (y) of a body's liquid
+// at a place in it: its stratum's there, where its liquid stands in strata (the head's eleventh vec4: how many, and the
+// levels where they meet from the lowest; the twelfth: each one's set of spectra, whose liquid's index row and k row
+// are its own); else the body's own, as given (`block` under nought: what lies in it is not given).
+vec2 liquid_media(int block, vec3 p, float nm, float n_core, float k_core) {
+	if (block < 0) {
+		return vec2(n_core, k_core);
+	}
+	vec4 strata = shape_vec(block + 10);
+	if (strata.x < 1.5) {
+		return vec2(n_core, k_core);
+	}
+	vec4 b3 = shape_vec(block + 3);
+	float level = b3.x * p.x + b3.y * p.y;
+	int j = level > strata.y ? (strata.x > 2.5 && level > strata.z ? (strata.x > 3.5 && level > strata.w ? 3 : 2) : 1) : 0;
+	vec4 sets = shape_vec(block + 11);
+	int start = int(sets[j]) * ROWS_PER_SET * ROW;
+	return vec2(row_at(start + 3 * ROW, nm), row_at(start + LIQUID_K_ROW * ROW, nm));
+}
+
+// a place along a ray within a core's liquid where two of its strata meet (a level `at`), if the liquid is on both
+// sides of it there and it is nearer than `best`
+vec2 inside_between(int block, vec3 o, vec3 u, float t, float which, vec2 best) {
+	if (t > TRACE_NEAR && t < best.x && inside_medium(block, ray_point(o, u, t - TRACE_NUDGE)) == 2 && inside_medium(block, ray_point(o, u, t + TRACE_NUDGE)) == 2) {
+		return vec2(t, which);
+	}
+	return best;
+}
+
 // a place along a ray within a core, if what the ray is in changes there and it is nearer than `best` (x: the
 // nearest so far; y: which surface it is on)
 vec2 inside_nearer(int block, vec3 o, vec3 u, float t, float which, vec2 best) {
@@ -1833,7 +1862,8 @@ vec2 cone_meets(vec3 o, vec3 u, vec2 up, vec2 middle, float across, float deep, 
 }
 
 // The nearest place before `within` where a ray in a core crosses from one thing into another (x; -1: none),
-// and which surface that is (y: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's).
+// and which surface that is (y: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's; Stage 127:
+// 4 to 6 the boundaries between its liquid's strata, from the lowest).
 vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 	if (shape_vec(block).y > 1.5) {
 		return tube_crossing(block, o, u, within);
@@ -1862,6 +1892,16 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 		best = inside_nearer(block, o, u, meets.x, 3.0, best);
 		best = inside_nearer(block, o, u, meets.y, 3.0, best);
 	}
+	vec4 strata = shape_vec(block + 10);
+	if (b3.z > 0.5 && strata.x > 1.5 && abs(rising) > 1.0e-14) {
+		best = inside_between(block, o, u, (strata.y - level) / rising, 4.0, best);
+		if (strata.x > 2.5) {
+			best = inside_between(block, o, u, (strata.z - level) / rising, 5.0, best);
+		}
+		if (strata.x > 3.5) {
+			best = inside_between(block, o, u, (strata.w - level) / rising, 6.0, best);
+		}
+	}
 	return vec2(best.y < -0.5 ? -1.0 : best.x, best.y);
 }
 
@@ -1872,7 +1912,7 @@ vec3 inside_normal(int block, int which, vec3 p) {
 	}
 	vec4 b3 = shape_vec(block + 3);
 	vec2 up = vec2(b3.x, b3.y);
-	if (which < 2) {
+	if (which < 2 || which >= 4) { // (a level surface: the top, the sediment's, a boundary between strata)
 		return vec3(up.x, up.y, 0.0);
 	}
 	vec4 b4 = shape_vec(block + 4);
@@ -2473,7 +2513,7 @@ vec3 piece_normal(int s, int hit, vec3 o) {
 	return piece_back(pat, n);
 }
 
-Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core) {
+Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core, float nm) {
 	Traced r;
 	vec3 o = from;
 	vec3 u = heading;
@@ -2623,12 +2663,15 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				if (dot3(cn, u) > 0.0) {
 					cn = vec3(-cn.x, -cn.y, -cn.z);
 				}
-				float c1 = trace_index(here, n_glass, n_core);
-				float c2 = trace_index(beyond, n_glass, n_core);
+				// (Stage 127: a liquid's index and k are its stratum's, where the ray is and where it goes)
+				vec2 lm1 = here == 2 ? liquid_media(block, ray_point(o, u, -TRACE_NUDGE), nm, n_core, k_core) : vec2(trace_index(here, n_glass, n_core), 0.0);
+				vec2 lm2 = beyond == 2 ? liquid_media(block, ray_point(o, u, TRACE_NUDGE), nm, n_core, k_core) : vec2(trace_index(beyond, n_glass, n_core), 0.0);
+				float c1 = lm1.x;
+				float c2 = lm2.x;
 				float ccos_i = -dot3(cn, u);
-				if (beyond == 2 && k_core > 0.0) {
+				if (beyond == 2 && lm2.y > 0.0) {
 					// onto a metal (Stage 78): turned back by its reflectance, the rest absorbed
-					float cr = metal_reflectance(c1, c2, k_core, ccos_i);
+					float cr = metal_reflectance(c1, c2, lm2.y, ccos_i);
 					r.absorbed = r.absorbed + r.pass * (1.0 - cr);
 					r.pass = r.pass * cr;
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
@@ -2725,12 +2768,14 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 		if (rising) {
 			n = vec3(-n.x, -n.y, -n.z); // against the ray
 		}
-		float n1 = trace_index(here, n_glass, n_core);
-		float n2 = trace_index(there, n_glass, n_core);
+		vec2 m1 = here == 2 ? liquid_media(block, ray_point(o, u, -TRACE_NUDGE), nm, n_core, k_core) : vec2(trace_index(here, n_glass, n_core), 0.0);
+		vec2 m2 = there == 2 ? liquid_media(block, ray_point(o, u, TRACE_NUDGE), nm, n_core, k_core) : vec2(trace_index(there, n_glass, n_core), 0.0);
+		float n1 = m1.x;
+		float n2 = m2.x;
 		float cos_i = -dot3(n, u);
-		if (there == 2 && k_core > 0.0) {
+		if (there == 2 && m2.y > 0.0) {
 			// onto a metal (Stage 78): turned back by its reflectance, the rest absorbed
-			float mr = metal_reflectance(n1, n2, k_core, cos_i);
+			float mr = metal_reflectance(n1, n2, m2.y, cos_i);
 			r.absorbed = r.absorbed + r.pass * (1.0 - mr);
 			r.pass = r.pass * mr;
 			u = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
@@ -2833,7 +2878,7 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 	// the members: their shapes, what lies in them, how deep they stand, their cores, and their frames from the first's
 	int members = root >= 0 ? group_count(root) : 1;
 	if (members == 1) {
-		return as_group(trace_one(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core));
+		return as_group(trace_one(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core, nm));
 	}
 	// (each member's frame, shape and media are read from the scene where they are needed, not held: what the loop holds,
 	// every pixel's pass pays for in its registers)
@@ -3047,12 +3092,15 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				if (dot3(cn, u) > 0.0) {
 					cn = vec3(-cn.x, -cn.y, -cn.z);
 				}
-				float c1 = trace_index(medium, media.x, media.y);
-				float c2 = trace_index(beyond, media.x, media.y);
+				// (Stage 127: a liquid's index and k are its stratum's, where the ray is and where it goes)
+				vec2 lm1 = medium == 2 ? liquid_media(be, ray_point(oe, ue, -TRACE_NUDGE), nm, media.y, k_e) : vec2(trace_index(medium, media.x, media.y), 0.0);
+				vec2 lm2 = beyond == 2 ? liquid_media(be, ray_point(oe, ue, TRACE_NUDGE), nm, media.y, k_e) : vec2(trace_index(beyond, media.x, media.y), 0.0);
+				float c1 = lm1.x;
+				float c2 = lm2.x;
 				float ccos_i = -dot3(cn, u);
-				if (beyond == 2 && k_e > 0.0) {
+				if (beyond == 2 && lm2.y > 0.0) {
 					// onto a metal (Stage 78): turned back by its reflectance, the rest absorbed
-					float cr = metal_reflectance(c1, c2, k_e, ccos_i);
+					float cr = metal_reflectance(c1, c2, lm2.y, ccos_i);
 					r.g_absorbed[e] = r.g_absorbed[e] + r.g_pass[e] * (1.0 - cr);
 					r.g_pass[e] = r.g_pass[e] * cr;
 					u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
@@ -3206,6 +3254,16 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		n = group_way_out(root, z_root, hit_m, n); // (in the first's frame)
 		float n1 = e < 0 ? 1.0 : trace_index(int(here[e]), before_media.x, before_media.y);
 		float n2 = after < 0 ? 1.0 : trace_index(after_medium, after_media.x, after_media.y);
+		// (Stage 127: a liquid's index and k are its stratum's, where the ray is and where it goes, each in its member's
+		// frame)
+		if (e >= 0 && int(here[e]) == 2) {
+			n1 = liquid_media(group_block(root, e, block), ray_point(group_in(root, z_root, e, o), group_way_in(root, z_root, e, u), -TRACE_NUDGE), nm, n1, 0.0).x;
+		}
+		if (after >= 0 && after_medium == 2) {
+			vec2 lm = liquid_media(group_block(root, after, block), ray_point(group_in(root, z_root, after, o), group_way_in(root, z_root, after, u), TRACE_NUDGE), nm, n2, k_after);
+			n2 = lm.x;
+			k_after = lm.y;
+		}
 		float cos_i = -dot3(n, u);
 		if (k_after > 0.0) {
 			// onto a metal (Stage 78): turned back by its reflectance, the rest absorbed
@@ -3272,9 +3330,9 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 // its surfaces passed, its path in the core, how far it went before it met the shape, its route
 Traced trace_shape(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core) {
 #ifdef OPTICS_GROUPS
-	return trace_group(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core, -1, 0.0, 0.0, 0.0);
+	return trace_group(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core, -1, 550.0, 0.0, 0.0);
 #else
-	return trace_one(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core);
+	return trace_one(s, from, heading, n_glass, n_core, block, alpha_glass, alpha_core, k_core, 550.0);
 #endif
 }
 
@@ -3465,7 +3523,7 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	}
 	e.g_met = l.g_met;
 #else
-	Traced l = trace_one(s, o, u, n_glass, prism ? n_glass : n_in, lies ? block : -1, alpha, prism || core == 2 ? alpha : 0.0, k_in);
+	Traced l = trace_one(s, o, u, n_glass, prism ? n_glass : n_in, lies ? block : -1, alpha, prism || core == 2 ? alpha : 0.0, k_in, nm);
 	if (l.meetings == 0) {
 		return e;
 	}
