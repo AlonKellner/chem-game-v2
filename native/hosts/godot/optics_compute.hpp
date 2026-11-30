@@ -74,7 +74,8 @@ private:
 		float view_now[4], view_from[4], room[4]; // (a view's change, Stage 42)
 		int32_t mode;
 		float level; // (Stage 90) the room's light level (1: its full light)
-		int32_t pad4, pad5;
+		int32_t rect; // (Stage 96) which of the frame's rectangles the pass is over (the beams' pass)
+		int32_t pad5;
 	};
 	godot::RID anchor_[4];
 	godot::RID whole_; // what the room showed at 1x, when last seen whole (Stage 42)
@@ -103,6 +104,10 @@ private:
 	float room_level_ = 1.0f;
 	bool groups_ = false; // (Stage 114) whether a body stands in another: the passes compiled with OPTICS_GROUPS
 	std::vector<int32_t> rectangle_groups_; // (Stage 114) each rectangle's: whether its passes run with OPTICS_GROUPS
+	// (Stage 96) the frame's rectangles as the beams' pass reads them (left, top, right, bottom, on the screen), the
+	// first RECTS_MOST of them: a pixel in two is stepped by the first that holds it
+	static constexpr int RECTS_MOST = 1024;
+	godot::RID rects_;
 	godot::RID state_[4];
 	godot::RID shown_;
 	godot::Ref<godot::Texture2DRD> shown_texture_;

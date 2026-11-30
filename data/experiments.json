@@ -387,6 +387,12 @@
 			"scene": "prism"
 		},
 		{
+			"id": "tubes",
+			"title": "Glass tubing",
+			"summary": "Optics alone: a siphon between two beakers, an arch of tubing half full and an S that comes toward the eye, drawn by the light through them. Nothing moves yet: tubing comes to the bench in a later stage.",
+			"scene": "tubes"
+		},
+		{
 			"id": "free_lab",
 			"title": "The lab, free",
 			"summary": "The demo's bench with no steps: everything in Supplies, yours to try.",

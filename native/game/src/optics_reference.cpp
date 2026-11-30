@@ -274,6 +274,16 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 	} else {
 		out.own = trace::cylinder(rr, rt);
 	}
+	// (Stage 96) a tube's section: its shape from its path's stretch (its frame the body's: its box as seen stands on
+	// the rectangle's foot about its middle)
+	const OpticsSection *section = nullptr;
+	for (const OpticsSection &each : shader::current->sections) {
+		section = each.body == body ? &each : section;
+	}
+	if (section != nullptr && !trace::tube(section->path, section->bore, section->wall, out.own, nullptr, section->from, section->to)) {
+		section = nullptr;
+		out.own = trace::cylinder(rr, rt);
+	}
 	// prism: 0 air, 1 glass; a vessel: 0 air, 1 glass, 2 its core (its liquid, where what lies in it is given), 3 the
 	// air over its liquid
 	out.member.index = { 1.0, n_glass, out.prism ? n_glass : n_in, 1.0 };
@@ -319,6 +329,20 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 	// its liquid's k (Stage 78): a metal turns back what comes to it
 	const double k_in = out.liquid && !out.prism ? row_at(start + optics_layout::LIQUID_K_ROW * optics_layout::ROW, nm) : 0.0;
 	out.member.extinction = { 0.0, 0.0, k_in, 0.0 };
+	if (section != nullptr) {
+		// what lies in it, along its path: its slugs, a liquid one with the body's liquid's index and k (one liquid a
+		// section: its item's), another as air
+		trace::Inside &inside = out.inside;
+		inside = trace::Inside{};
+		inside.tube = &out.own;
+		inside.slug_count = static_cast<int>(std::min(section->slugs.size(), static_cast<size_t>(trace::SLUGS_MOST)));
+		const double n_liquid = row_at(start + 3 * optics_layout::ROW, nm);
+		for (int j = 0; j < inside.slug_count; ++j) {
+			const auto &[to, liquid] = section->slugs[static_cast<size_t>(j)];
+			inside.slugs[static_cast<size_t>(j)] = trace::Slug{ to, liquid, liquid ? n_liquid : 1.0, 0.0, liquid ? k_in : 0.0 };
+		}
+		out.member.inside = &out.inside;
+	}
 }
 
 // (Stage 83) a body's depth from its layer's plane, and the body it stands in (-1: none), from the shapes' head
@@ -345,6 +369,18 @@ bool in_complex(int body) {
 int level_of(int body) {
 	const double v = complex_word(body);
 	return v > 0.5 ? static_cast<int>(v - 1.0 + 0.5) / 1024 : 0;
+}
+
+// (Stage 96, the user's rule for a tubing's bridge) a body that is a member of several layers is one vessel: its
+// bit among those a ray has met (0: no such body), from its head (a path-made body's own word)
+int span_bit(int body) {
+	const std::vector<double> &head = shader::current->shapes_exact;
+	const size_t at = static_cast<size_t>(body) * optics_layout::SHAPE_BLOCK * 4;
+	if (head.size() < at + optics_layout::SHAPE_BLOCK * 4 || !(head[at + 1] > 1.5)) {
+		return 0;
+	}
+	const int span = static_cast<int>(head[at + 20] + 0.5);
+	return span >= 1 && span <= 30 ? 1 << (span - 1) : 0;
 }
 
 // A complex (Stage 114): its first and the bodies after it that the head says follow it (four at most)
@@ -378,7 +414,7 @@ struct ExactGroup {
 	bool out = true, solid = false;
 };
 
-ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false) {
+ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone = false, int spans_met = 0) {
 	ExactGroup out;
 	const double gap = shader::scene_vec(3).x;
 	const std::vector<int> bodies = alone ? std::vector<int>{ root } : group_of(root);
@@ -410,6 +446,7 @@ ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone =
 			m.offset = trace::Vec3{ -(m.c * p0.x - m.s * p0.y) / m.scale, -(m.s * p0.x + m.c * p0.y) / m.scale, -p0.z / m.scale };
 		}
 		m.level = level_of(bodies[i]) - level_of(bodies[0]);
+		m.gone = (span_bit(bodies[i]) & spans_met) != 0; // (Stage 96: a bridge met in another layer is not met again)
 		members.push_back(m);
 	}
 	// from well before the group, on the line, in the outermost's frame
@@ -513,7 +550,13 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 	// whether a line can meet a group (Stage 83): glassware, by its box; a body made to no standard (a cylinder with no
 	// end, bounded by its rows alone), where the line crosses its plane within its rows
 	const std::vector<const glass::Vessel *> &made = shader::current->vessels;
-	const auto glassware = [&](int b) { return static_cast<size_t>(b) < made.size() && made[static_cast<size_t>(b)] != nullptr; };
+	// (Stage 96: and a body made from a path, a tube's section: closed at its ends, found by its box as glassware is,
+	// as the pass finds it: the head's mark)
+	const auto glassware = [&](int b) {
+		const std::vector<double> &head = shader::current->shapes_exact;
+		const size_t at = static_cast<size_t>(b) * optics_layout::SHAPE_BLOCK * 4;
+		return (static_cast<size_t>(b) < made.size() && made[static_cast<size_t>(b)] != nullptr) || (head.size() >= at + optics_layout::SHAPE_BLOCK * 4 && head[at + 1] > 1.5);
+	};
 	const auto reaches = [&](int root, const Line &l) {
 		if (glassware(root)) {
 			return ahead(root, l);
@@ -551,10 +594,12 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 	bool through_hand = shader::hand_over(shader::vec2(x, y)); // (its pixel within what is in hand's outline)
 	const auto panel = [&](int body) { return (static_cast<int>(vec_of(body, 3).w) & shader::PANEL_BIT) != 0; };
 	// each body of a complex the ray met, where the line `from` crosses its plane
+	int spans_met = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers
 	const auto put_group = [&](const ExactGroup &g, bool gone, const Line &from) {
 		for (size_t i = 0; i < g.met.size(); ++i) {
 			const Exact &e = g.met[i];
 			const int b = g.bodies[i];
+			spans_met |= span_bit(b);
 			const double zb = z_of(b), cx = from.x + (zb - from.z) * from.ux / from.uz, cy = from.y + (zb - from.z) * from.uy / from.uz;
 			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed });
 		}
@@ -595,7 +640,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 						continue;
 					}
 					Line trial = line;
-					const ExactGroup g = exact_group(k, std::fabs(line.uz) > 1e-6 ? line.y + (zk - line.z) * line.uy / line.uz : line.y, nm, trial);
+					const ExactGroup g = exact_group(k, std::fabs(line.uz) > 1e-6 ? line.y + (zk - line.z) * line.uy / line.uz : line.y, nm, trial, false, spans_met);
 					if (!g.met.empty() && g.met[0].entry > 1e-3 && g.met[0].entry < best) {
 						best = g.met[0].entry;
 						which = k;
@@ -648,6 +693,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 				// (where it met the first of them: as the pass's own puts it)
 				for (size_t i = 0; i < g_best.met.size(); ++i) {
 					const Exact &e = g_best.met[i];
+					spans_met |= span_bit(g_best.bodies[i]);
 					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed });
 				}
 				line = line_best;
@@ -668,7 +714,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 		for (int k = first; k <= last; ++k) {
 			if (bends(k) && !in_complex(k) && !(through_hand && panel(k)) && reaches(k, line)) {
 				Line trial = line;
-				const ExactGroup g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial);
+				const ExactGroup g = exact_group(k, line.y + (z_of(k) - line.z) * line.uy / line.uz, nm, trial, false, spans_met);
 				if (!g.met.empty() && g.met[0].entry < nearest) {
 					nearest = g.met[0].entry;
 					hit = k;
@@ -686,7 +732,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 				through_hand = true; // (after this layer)
 			}
 			if (k == hit) {
-				const ExactGroup g = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, line);
+				const ExactGroup g = exact_group(hit, arrive.y + (z_of(hit) - arrive.z) * arrive.uy / arrive.uz, nm, line, false, spans_met);
 				gone = !g.out || line.uz <= 0.05;
 				put_group(g, gone, arrive);
 				if (gone) {
@@ -1602,18 +1648,37 @@ std::string check_O15(const OpticsScene &scene, OpticsPassageOf single) {
 				high = std::max(high, bounds[1]);
 			}
 		}
-		if (!(reach < 1.0e29) || !(high > low)) {
+		// (Stage 96) a shape made from a path lies any way in its box: the rays over its box (about its frame's axis
+		// across, about the box's middle up and into the depth, half its diagonal each way), and of them those that
+		// meet it in either arithmetic (a tube is a twentieth of its box as seen)
+		const bool pathed = shape[3] < -0.5;
+		double half = 0.0, middle_y = 0.0, middle_z = 0.0;
+		if (pathed) {
+			const double *box = shape + 4 * (1 + static_cast<size_t>(patches) * 6 + 8 + 1);
+			half = box[0];
+			middle_y = box[2];
+			middle_z = box[3];
+		}
+		if (!pathed && (!(reach < 1.0e29) || !(high > low))) {
 			continue; // a shape with no end (a test's cylinder): nothing to lay rays across
 		}
 		// straight in, and aslant as a ray bent by a body in front comes
 		const double headings[3][2] = { { 0.0, 0.0 }, { 0.06, 0.02 }, { -0.03, -0.05 } };
 		for (const auto &h : headings) {
 			const double u[3] = { h[0], h[1], std::sqrt(1.0 - h[0] * h[0] - h[1] * h[1]) };
+			const double beside[3] = { 4.0 * half + 100.0, middle_y, middle_z - (half + 1.0) };
+			const uint32_t past = pathed ? optics_passage(scene, body, beside, u, 1.47, 1.333, false).route : 0u; // (a ray that meets nothing)
 			for (int j = 0; j <= 240; ++j) {
 				for (int i = 0; i <= 120; ++i) {
-					const double from[3] = { -reach * 1.02 + 2.04 * reach * (i + 0.37) / 121.0 - u[0] * (reach + 1.0), low - 0.05 + (high - low + 0.1) * (j + 0.61) / 241.0 - u[1] * (reach + 1.0), -(reach + 1.0) * u[2] };
+					const double across = pathed ? -half * 1.02 + 2.04 * half * (i + 0.37) / 121.0 : -reach * 1.02 + 2.04 * reach * (i + 0.37) / 121.0;
+					const double up = pathed ? middle_y - half * 1.02 + 2.04 * half * (j + 0.61) / 241.0 : low - 0.05 + (high - low + 0.1) * (j + 0.61) / 241.0;
+					const double back = pathed ? half + 1.0 : reach + 1.0;
+					const double from[3] = { across - u[0] * back, up - u[1] * back, (pathed ? middle_z : 0.0) - back * u[2] };
 					const OpticsPassage d = optics_passage(scene, body, from, u, 1.47, 1.333, false);
 					const OpticsPassage s = held(scene, body, from, u, 1.47, 1.333);
+					if (pathed && d.route == past && s.route == past) {
+						continue;
+					}
 					++rays;
 					if (s.route != d.route || s.left != d.left || s.solid != d.solid) {
 						++astray;
