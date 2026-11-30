@@ -473,6 +473,14 @@ if(CHEM_BUILD_TESTS)
     # the result cache's key of the repo's data is its content's: the same edited, staged and committed
     add_test(NAME gate_cache_fingerprint COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_gate_cache.py)
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)
+    # (Stage 119) what a script entry reads, for the result cache (tools/gate_cache.py: a `reads:PATH` label each, repo
+    # paths; a binary of the tree in its command is keyed by its content): unchanged, it is not run again. An entry
+    # with none runs at every gate. Every file it reads must be named, or a stale pass is kept.
+    set_property(TEST pictures_store APPEND PROPERTY LABELS "reads:tools/test_pictures.py" "reads:tools/pictures.py" "reads:data")
+    foreach(t data_sources data_sources_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_sources.py" "reads:data" "reads:docs/DATA_SOURCES.md"
+            "reads:native/tests" "reads:engines/godot/tests")
+    endforeach()
     # (Stage 118) merging main without hand work: the drivers in a scratch repository, and CHANGELOG.md as git's
     # union leaves it (docs/WORKFLOW.md, "Merging main")
     add_test(NAME merge_drivers COMMAND bash ${CHEM_REPO_ROOT}/tools/test_merge_drivers.sh)
@@ -480,6 +488,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME changelog_form_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/lint_changelog.py --self-test)
     # main's full verification, when merges have stopped for ten minutes (the user's rule)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
+    # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
+    add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)
     add_test(NAME impact_keys COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_impact.py)
     # the API file godot-cpp generates its bindings from describes the installed binary

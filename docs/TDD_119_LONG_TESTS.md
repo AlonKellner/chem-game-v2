@@ -57,6 +57,24 @@ What sets a rebuild's wall after a shared header changes is `game/src/lab.cpp`: 
 the same change would take about the next longest file's time (20 to 25 s). That split conflicts with every open
 branch, so it waits for a moment the user chooses (Stage 118's plan, C4).
 
+## Landing kept under five minutes (the user's question, 2026-11-30: why a pre-land takes so long)
+
+- **What it was**: a pre-land on a main that had just moved (Stage 96's `optics_scene.hpp`) took 509 s: the merged
+  tree compiled (118 s, `lab.cpp` the wall), 796 entries ran again (what they reach had changed), under a load of 38
+  (stage-116's `make gates`, stage-89's gate). And this session had chained its own pre-land behind `make gates`,
+  queued behind stage-116's: a wait for nothing.
+- **A pre-land kept current** (`tools/land.py`): one that finds main moved while it ran runs again on the new tip
+  (`LAND_PRE_ROUNDS`, 3); each land starts `land.py refresh` in the background, which makes every other branch's
+  pre-land again on the new main (a branch with a pre-land is waiting for its sign-off), one at a time, at `nice 5`;
+  one pre-land of a branch at a time (a lock), and the records of merged or gone branches forgotten. `refresh_plan`'s
+  choices are a ctest (`land_refresh`). Measured: a stale pre-land made again by the refresh on the same tree, 64 s,
+  62 of them three script entries no cache kept.
+- **Script entries keyed by what they read** (`gate_cache.py`, `reads:PATH` labels): `pictures_store` (40 s),
+  `data_sources_self_test` (28 s) and `data_sources` (3 s), run at every gate before; kept now while their inputs are
+  unchanged.
+- **The stage's close** is the commit gate and the pre-land (CLAUDE.md, `docs/WORKFLOW.md`): `make gates` is optional;
+  every stage's full gate repeated main's verification and loaded the machine for everyone's lands.
+
 ## Phases
 
 | Phase | What | Status |
@@ -64,5 +82,6 @@ branch, so it waits for a moment the user chooses (Stage 118's plan, C4).
 | 1 | `sides.3` profiled; the volume memo, the sorted faced edges | done |
 | 2 | `sides.3` timed; `column.2` profiled; P1's per-cell work once a cell | done |
 | 3 | the build's options measured: datagen's writes, a PCH, one release tree | done (none adopted) |
+| 4 | pre-lands kept current (refresh on each land, again when main moved); script entries keyed by what they read; the stage's close without `make gates` | done |
 
 ## Open
