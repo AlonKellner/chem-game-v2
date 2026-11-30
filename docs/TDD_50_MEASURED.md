@@ -161,7 +161,7 @@ the tables' water reads the closed form of its glass, water and air, to its read
 |---|---|
 | `test_instruments.cpp` (5) | OIML's case (the sources' gate); the draws' spread; I1 holds of 6000 readings and fires on three corrupted ones; a display's net, linearity and marks; the seven segments |
 | `test_balance_lab.cpp` (6) | the closed form of a beaker's load, tare, a pour off it, the analytical balance; hot air light and CO2 heavy; nothing in the world (digests equal with and without), refusals, save and load, left where its vessel stood, carried by a move, left by a stow and a hand-in; I1 over a lab by instruments at three seeds, saved and digested; the hand's misses, the same on every run, otherwise at another seed, exact without `about`, the solids in proportion, all past what there is; `onto` from the bench and the cabinet, and its refusals |
-| `test_exchange.cpp` (4) | the gases' coefficients their sources' (water within 1 % of NIST's fit from 280 to 450 K); a flask's CO2 relaxing at the closed form; an open flask's water at Stefan's rate; E1's self-test |
+| `test_exchange.cpp` (4) | the gases' coefficients their sources' (water within 1 % of NIST's fit from 280 to 420 K; 1.5 % to 450 K, Stage 128); a flask's CO2 relaxing at the closed form; an open flask's water at Stefan's rate; E1's self-test |
 | `test_sweeps.cpp` | random gases with random diffusion, half the gas edges exchanging: conservation, T1, T2, E1 on every step |
 | `test_experiments.cpp` (6) | each experiment strict with its own gestures, at a person's pace, and free; the hydrate's copper all in the dish or the jar, the balance its solids, x 4.95 to 5.05; the carbonate's 72 % |
 

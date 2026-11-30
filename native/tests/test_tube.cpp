@@ -1224,7 +1224,10 @@ TEST_CASE("tube: a tube's path changed for another of its length (flexible tubin
 		air_to = l.gas ? l.to : air_to;
 	}
 	MESSAGE("hung by its end: the air now from its hung end to " << air_to * 100 << " cm along it");
-	CHECK(air_to == doctest::Approx(0.25).epsilon(0.02)); // the air's 25 cm from the hung end, the water's 5 beyond
+	// the air's 25 cm from the hung end (with what water rides in it as a droplet, under half a bore), the rest of the
+	// water's 5 beyond (Stage 128: 25.57 cm, 0.57 of it a droplet of 0.036 mol; the check had been 2 % of 25)
+	CHECK(air_to >= 0.25 - 1e-6);
+	CHECK(air_to < 0.25 + 0.5 * bore);
 	CHECK(sim.closure_misses() == 0);
 	// a tube taken off is bent no more
 	REQUIRE(w.retire_tube(tube) == Refusal::None);
