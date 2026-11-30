@@ -307,3 +307,52 @@ TEST_CASE("reflection: a thing beside a beaker of mercury and one in hand are se
 	CHECK(changed >= 2);
 	MESSAGE("mercury beside a part and under a held one: " << changed << " of " << compared << " pixels show them, the worst " << worst << " on the eye metric");
 }
+
+TEST_CASE("reflection: mercury under water is a level band no light crosses; the water over it bends light as water, not as half a metal (Stage 99)") {
+	// 100 mL of water over 30 mL of mercury in one beaker, each its own layer
+	ItemView item = beaker(130.0, false);
+	const SubstanceView water_part = substance("water", 'l', 100.0 / 18.015, 100.0, 100.0), mercury_part = substance("mercury", 'l', 30.0 * 13.534 / 200.59, 30.0 * 13.534, 30.0);
+	item.contents = { water_part, mercury_part, substance("glass", 's', 0.83, 50.0, 0.0, true) };
+	lab::LayerView upper, lower;
+	upper.liquid_ml = 100.0;
+	upper.celsius = 20.0;
+	// (the water holds its trace of mercury, five parts in a thousand million: atoms apart, no metal to the light)
+	upper.contents = { water_part, substance("mercury", 'l', 3.0e-8, 6.0e-6, 4.4e-7) };
+	lower.liquid_ml = 30.0;
+	lower.celsius = 20.0;
+	lower.contents = { mercury_part };
+	item.layers = { upper, lower };
+	const OpticsScene scene = scene_of(item);
+	const OpticsScene water = scene_of(beaker(130.0, false));
+	namespace layout = lab::optics_layout;
+	for (const int nm : { 420, 550, 680 }) {
+		CAPTURE(nm);
+		const size_t i = static_cast<size_t>(nm - 380);
+		// its liquid: water's index, no extinction (the mean of water and mercury by volume was half a metal's)
+		CHECK(scene.rows[static_cast<size_t>(layout::LIQUID_INDEX_ROW * layout::ROW) + i] == water.rows[static_cast<size_t>(layout::LIQUID_INDEX_ROW * layout::ROW) + i]);
+		CHECK(scene.rows[static_cast<size_t>(layout::LIQUID_K_ROW * layout::ROW) + i] == 0.0f);
+	}
+	const double x = X + W / 2.0;
+	// a ray through the water over the mercury goes through to the wall, as through water alone
+	const double over = row_of(0.5 * (level_cm(30.0) + level_cm(130.0)));
+	const lab::OpticsRay through = lab::optics_ray(scene, x, over, 550.0), plain = lab::optics_ray(water, x, over, 550.0);
+	CHECK(through.lands);
+	CHECK(through.chord[0] == doctest::Approx(plain.chord[0]).scale(0.0).epsilon(1e-6));
+	CHECK(through.pass[0] == doctest::Approx(plain.pass[0]).scale(0.0).epsilon(1e-3));
+	CHECK(through.pass[0] > 0.5);
+	// what shows through the mercury's band is dark (no light crosses it), in the pass and in the truth; through the
+	// water over it, the wall as through water alone
+	const int px = static_cast<int>(x), in_mercury = static_cast<int>(row_of(0.5 * level_cm(30.0))), in_water = static_cast<int>(over);
+	double band[3], band_truth[3], clear[3], clear_plain[3];
+	lab::optics_truth(scene, px, in_mercury, band);
+	lab::optics_area_truth(scene, px, in_mercury, 6, band_truth);
+	lab::optics_truth(scene, px, in_water, clear);
+	lab::optics_truth(water, px, in_water, clear_plain);
+	MESSAGE("through the mercury's band: " << band[0] << ", " << band[1] << ", " << band[2] << "; through the water over it: " << clear[0] << ", " << clear[1] << ", " << clear[2]);
+	CHECK(band[1] < 0.05 * clear[1]);
+	CHECK(band_truth[1] < 0.05 * clear[1]);
+	CHECK(eye(clear, clear_plain) < lab::EYE_VISIBLE);
+	// mercury alone in a beaker is still the mirror (Stage 78)
+	const OpticsScene alone = scene_of(beaker(150.0, true));
+	CHECK(alone.rows[static_cast<size_t>(layout::LIQUID_K_ROW * layout::ROW) + 170] > 4.0f);
+}

@@ -148,7 +148,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 		out.facts.insert(out.facts.begin(), "in the trash: it signals nothing");
 		return out;
 	}
-	if (i < 0 || !holds_matter(m.items[static_cast<size_t>(i)])) {
+	if (i < 0 || (!holds_matter(m.items[static_cast<size_t>(i)]) && !m.items[static_cast<size_t>(i)].spirit.on)) { // (Stage 124: a spirit burner's zone)
 		return out;
 	}
 	out.found = true;
@@ -337,6 +337,20 @@ std::string Lab::report() const {
 			}
 			j["valve"] = item.valve;
 			j["under"] = item.under >= 0 ? json(m.items[static_cast<size_t>(item.under)].id) : json(nullptr);
+			if (item.spirit.on) { // (Stage 124) a spirit burner: its flame and what its bottle holds
+				const ItemView v = m.item_view(item, false, false);
+				j["spirit"] = true;
+				j["lit"] = v.lit;
+				j["capped"] = v.capped;
+				j["celsius"] = v.celsius;
+				double fuel = 0.0;
+				for (const SubstanceView &r : v.contents) {
+					fuel += r.species == "ethanol" ? r.g : 0.0;
+				}
+				j["fuel_g"] = fuel;
+				items.push_back(j);
+				continue;
+			}
 			j["given_j"] = 0.0 - m.world().energy(item.cell).joule();
 			items.push_back(j);
 			continue;
@@ -540,6 +554,11 @@ std::string Lab::digest() const {
 		hash.update(item.lamp.data(), item.lamp.size()); // (Stage 85) a lamp's gas (a burner's: none)
 		if (item.oven) {
 			hash.update("oven", 4);
+		}
+		if (item.spirit.on) { // (Stage 124) a spirit burner: its match, its cap (a lab with none digests as before)
+			hash.update("spirit", 6);
+			hash.update_i64(item.spirit.struck);
+			hash.update_u64(item.spirit.capped ? 1u : 0u);
 		}
 		for (const auto &[el, mol] : item.flame_load) {
 			hash.update(el.data(), el.size());

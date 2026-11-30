@@ -68,7 +68,7 @@ their 17,526 s of quiet cost; the longest chosen `ui.9`.
 | 1 | main's verification in the gates' queue | done |
 | 2 | the cover: each entry's lines in the map, the selection, `--cover` in the verification | done |
 | 3 | short tests for what only the long plays ran (two areas) | done |
-| 4 | the first verification with a cover map at a current commit, timed; short tests for the rest | after the land |
+| 4 | the first verification with the cover, timed (7449df1: 1,486 s; TDD 126); no entry bounds the run after Stage 117, so no more short tests | done (Stage 126) |
 
 ## Sign-off
 

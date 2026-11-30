@@ -85,6 +85,11 @@ paragraph: a line break inside one reads as a space.
   NRTL among a cell's liquids in a liquid's activity (`Mix::liquid_*`, `nrtl()` in `complete()`; `CellMixtures::liquid_*`).
   `sim.hpp`: `gas_rate`, `gas_extent` (exact in the first ordered reactant over a step).
   `invariants.hpp`: L1 (a liquid's activity is x gamma by NRTL, worked out apart), L2 (Gibbs and Duhem).
+  Stage 99: liquids of their own, and liquids that do not mix. `species.hpp`: a liquid's own compressibility, surface tension and whether it holds what is dissolved (`LiquidDef`, `SpeciesDef::dissolves`).
+  `thermo.hpp`: `compressibility(table, liquid, T)`, `liquid_tension`, `cell_liquid_tension`; a sealed cell's and a pressed layer's liquids each giving by its own (`Sealed::at`, `Pressed::at`: sums over the liquids, one liquid's Stage 88's to the bit);
+  the hull (`thermo.cpp`: `nrtl_at`, `flash`: Michelsen's shares and successive substitution; `nrtl()` gives each species the activity it has in the liquids the cell stands as); `liquids_of` (those liquids, each species' share in each); molality per the liquids that dissolve (`Mix::solvent`, `CellMixtures::solvent`).
+  `strata.cpp`: alikeness counts liquids (`contrast`), a boundary between two layers whose liquids together would be two (`apart`), a layer of two liquids parted, each liquid species crossing between layers down its activity (`liquids_cross`); `tube.cpp`: a gas under a pascal stays with its liquid when a slug parts.
+  `invariants.hpp`: L1 for the hull (Michelsen's stability test, worked out apart from the model).
 
 ## `native/datagen/`
 
@@ -258,6 +263,9 @@ paragraph: a line break inside one reads as a space.
   Stage 108: a stopper with a bore (`bore_mm`, `bore_length_mm`: the mouth open, its gas exchange through the bore in series), a stoppered vessel moved with its stopper (`Lab::Impl::joined`), one vessel standing in another wherever its profile fits;
   each liquid's own in the walls' film (`walls::into_water`'s `liquid`), filtration's viscosity, the floor's bed and a pour's volume;
   the experiments `mixtures` and `dumas`.
+  Stage 124: the spirit burner (`lab_spirit.cpp`: its zone, wick's top and bottle, `Item::Spirit`; `set_spirits` each step: Spalding's feed, the match, its light, Sibulkin's heat to what stands over it;
+  `light`, `snuff`; weighed as a vessel; `flame::wick_kg_s`, `flame::to_floor_w_k`; a lit one holds the step to 1/60 s, `hand_longest`), a burner's `lit` condition,
+  what stands on an instrument picked before it (`item_at`); the experiment `combustion`.
 
 ## `native/capi/`
 
@@ -292,6 +300,7 @@ paragraph: a line break inside one reads as a space.
   an entry a bench and its tutorial, or a scene of the optics alone: the prism).
   
   Stage 108: `liquids.json`, each liquid's own (water's moved there from `solutions.json`) and the NRTL pairs (`tools/liquids_data.py` writes it, `tools/nrtl_fit.py` fits the pairs and the vapours).
+  Stage 99: mercury and dodecane in `liquids.json`, each liquid's `compressibility`, `tension` and `dissolves`, the pairs that split by their solubilities (`tools/nrtl_fit.py`: `VAPOURS`, `SPLITS`, `hull_over`); the bench and tutorial `oil_and_water`.
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).

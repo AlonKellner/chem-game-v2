@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.117.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.124.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -741,6 +741,9 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   with less gas a liquid with a bubble (no plug is shorter than half its bore: it bridges the bore or it does not);
   the slugs are packed from the row's second cell, each end's cell kept free; a slug that holds a gas (or a void)
   and a liquid parts into two, the gas at its higher end. Solids ride in their slug. One parting a tube a step.
+  (Stage 99) A gas that would stand under a pascal alone in that room is nothing, here as to the closure: it stays
+  with its liquid, whose own equilibrium takes it back, and the room is parted off a void (mercury's vapour at 25 C
+  is a quarter of a pascal: Torricelli's void over a barometer's mercury is a true one here).
 - **A liquid's highest point under what it can stand** (the pressure its fast equilibria would make gas of it at:
   each one that makes one gas of what is not gas, that gas's pressure at equilibrium, `P_atm e^(A/νRT)`; nought
   with none). Where that point is its end against a gas or a void standing lower, a bore's length of the liquid is
@@ -920,6 +923,30 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     base the other's lowest cell. Its rings lose to the room only by what of them stands over the other's brim;
   - the other holds where it stands (it cannot be moved, stowed or poured from) while one stands in it; saved and
     loaded, the edges are the world's, found again.
+
+- **Layers of liquids that do not mix** (Stage 99; `docs/TDD_99_LIQUIDS.md`; the user's word above, "water and oil to
+  not mix permanently"). Whether two liquids mix is §10's hull, and a column gives it a place:
+  - **Alikeness counts the liquids.** How much two layers differ adds the sum of the differences of their liquid
+    species' shares of the liquid's mass, in the unit a dissolved species' has (a thousandth). Ethanol poured gently
+    on water is a layer of its own until it has diffused or been mixed in.
+  - **A boundary.** Two neighbouring layers whose liquids, taken together, would be two liquids (the flash of
+    their sum) meet at a boundary. They never merge as alike. A stirrer's and a stream's work exchange nothing
+    across it: each liquid is stirred in itself, and they stand apart through a stir. Where the lower is the
+    lighter they overturn as any two layers do: they become one cell, which parts.
+  - **Parting.** A layer holding two liquids parts: the lighter stays, the denser goes into a layer of its own
+    under it, the layers under that a place down (where a layer is spare; until one is, the cell holds both, at the
+    hull's activities). What is dissolved goes with the liquid that dissolves it. Solids sink or float by density as
+    before (Stage 71): copper sinks through water and floats on mercury.
+  - **Crossing.** Each liquid species crosses between two layers down its activity: in a step, `D A / dz · C ·
+    (a_upper − a_lower) / max(γ_upper, γ_lower) · dt`, C the layers' mean molar concentration of liquid, D
+    Stokes and Einstein's for a sphere of its molar volume in the two layers' mean viscosity, and no further than
+    half the way to equal. Between layers that mix this is Fick's law on mole fractions; across a boundary the
+    liquid on the other side fills to its saturation and no further (water in dodecane: six parts in ten thousand).
+    Dissolved species do not cross a boundary (their partition between two liquids, iodine's extraction, is Open).
+  - **In a tube** slugs of liquids that do not mix are unlike, and stay slugs, in the order they came; a liquid
+    that falls through a gas in a wide bore (Stage 98) does so by its own viscosity and surface tension. A heavier
+    liquid falling through a lighter one there is Open (with the columns of mercury, Stage 102: it needs the two
+    liquids' interfacial tension).
 
 **Side by side** (Stage 112; `chem/sim.hpp`, `src/strata.cpp`; `docs/TDD_112_SIDES.md`; asked for by the user,
 2026-11-28: "If this introduces any horizontal asymmetry in some vessels, make sure to simulate them as two connected
@@ -1114,14 +1141,21 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   air's oxygen stand for ever (`e^(−Ea/RT)` some 1e-22), in a flame they burn as fast as they meet, and a flame keeps
   itself hot by what it burns. Its heat is the species table's: the heat of combustion is the products' formation
   less the fuel's, nothing entered.
-- **Burning in a flame** *(PLANNED: the stage after 108, the spirit burner; the user's split)*: a flame is a small gas cell of its own over a wick, joined
-  to the room's air. The wick feeds it liquid fuel at Spalding's burning rate (`ṁ ∝ (k/c_p) ln(1 + B)`, B the fuel's
-  mass transfer number), the room feeds it air for the fuel's oxygen at the stoichiometric surface a diffusion flame
-  burns at; the fuel's vapour and the air burn there by the gas law, the flame's temperature the energy's own. What
-  stands over it takes heat across an impinging flame's boundary layer (Sibulkin's stagnation-point law over the area
-  it covers); its hot products leave into the room's air, which gains their carbon dioxide and water; a share of its
-  heat leaves as radiation. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a
-  spirit burner under a flask.
+- **Burning in a flame** (Stage 124: the spirit burner, `native/game/src/lab_spirit.cpp`): a flame burns in a zone of
+  its own, a rigid cell of its gases open to the room's air (100 mL: the flame and the hot gas about it). Its bottle
+  drains into its wick's top at Spalding's burning rate, `ṁ = 4π r (k/c_p) ln(1 + B)` (B the fuel's mass transfer
+  number, Kanury's 3.25 for ethanol; k/c_p calibrated to ethanol's measured droplet burning constant, 0.81 mm²/s), while
+  it is lit: its zone above the fuel's autoignition temperature (363 °C), or a match at it. The zone's heat boils the
+  fuel at the wick's top, a cell whose only gas path is into the zone: the zone takes vapour, never a liquid. The zone
+  draws the room's air by diffusion (`exchange`, enough that air never limits it) and burns the vapour by the gas law;
+  its temperature is the energy's own. Its plume carries heat into the room's air as the air it entrains would, at
+  air's heat capacity (calibrated: its zone alone, radiating nothing, stands at ethanol's adiabatic flame temperature,
+  2196 K; the table's constant heat capacities would burn a stoichiometric mixture at 2840 K). A share of the heat its
+  burning released over the step before leaves as radiation, to the room (0.22, methanol's measured radiant fraction).
+  What stands over it takes heat across the flame's laminar boundary layer, Sibulkin's stagnation-point law (`h =
+  0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`, U the buoyant speed over the gap) over a disc of the flame's diameter's
+  radius. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a
+  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second).
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -1481,8 +1515,54 @@ Kell 1975, the others a cubic fitted to their reference equations of state), vis
 conduction (`data/liquids.json`; water's moved there from `solutions.json` unchanged). Its volume grows from 25 C by its
 own density (each liquid a group of its own in a cell's expanding volume, the solutes with water's); a cell's liquid's
 viscosity is Grunberg and Nissan's ideal mean (ln mu = sum x_i ln mu_i) and its rows the mean of its liquids' by
-volume; a liquid with no entry (mercury, until Stage 99), and every solute, grows and flows as water does. Every liquid
-gives to pressure as water does until Stage 99. Water alone computes as it did before, to the bit.
+volume; a liquid with no entry, and every solute, grows and flows as water does. Water alone computes as it did
+before, to the bit.
+
+**Each liquid's own, the rest (Stage 99; `docs/TDD_99_LIQUIDS.md`; of the plan the user approved on 2026-11-28).**
+- **Mercury and dodecane** have entries of their own. Mercury's density is Holman and ten Seldam's (1994): Cook's
+  13545.854 kg/m³ at 20 C and Beattie's expansion as Ambrose refitted it, from −20 to 300 C; its viscosity,
+  conduction and heat capacity its reference tables'; its vapour a species (`mercury_vapour`) whose rows are fitted
+  to Huber, Laesecke and Friend's (2006) vapour pressure, 0.26 Pa at 25 C: an open beaker of mercury loses a few
+  micrograms an hour, and does not boil under 357 C. Dodecane (the hydrocarbon oil) by its reference equations of
+  state and transport, its vapour fitted to its vapour pressure as Stage 108's.
+- **Compressibility.** Each liquid has its own isothermal compressibility by temperature at one atmosphere
+  (`compressibility`, Kell's form: water's Kell's; ethanol's, acetone's, cyclohexane's and dodecane's a cubic fitted
+  to their reference equations of state; mercury's Holman and ten Seldam's). The potential of "Liquids that give"
+  (§6) is a sum over a cell's liquids, `G = G0(T) + V_s p + Σ_g V_g(T) (p − κ_g(T) p² / 2)`, the solutes' volumes in
+  water's group: its volume, its energy, its entropy and each species' potential follow from that one function as
+  they did from Stage 88's. Mercury gives a twelfth of what water does; the organic liquids two and a half times.
+- **Surface tension.** Each liquid has its own against its vapour (`tension`: `σ = Σ a_i (1 − T / T_c)^n_i`, Mulero,
+  Cachadiña and Parra's 2012 correlations; mercury's its measured line). A cell's liquid's is the mean of its
+  liquids' by volume (a limit stated: a little ethanol lowers water's far more than its share). It is read by a long
+  bubble's rise in a tube (§6) and by boiling's bubbles (§11).
+
+**Liquids that do not mix (Stage 99; approved by the user on 2026-11-30: whether two liquids mix is the activity
+model's, fitted to measured mutual solubilities, not a table of pairs that never mix).** A pair that `splits` has NRTL
+parameters as any pair (fitted to its two measured solubilities), and they are used. A cell's liquids stand on the
+lower convex hull of their Gibbs energy of mixing: where one liquid of the cell's composition would be unstable, the
+cell holds two liquids (or three) in equilibrium, every species at one activity in all of them.
+- **The flash.** With one candidate liquid for each of the cell's liquids that split from one another, each begun
+  nearly pure: the liquids' shares `β_j ≥ 0` minimise Michelsen's `Q(β) = Σ_j β_j − Σ_i z_i ln E_i`, `E_i = Σ_j β_j /
+  γ_i^j` (convex; Newton's steps), their compositions are `x_i^j = z_i / (E_i γ_i^j)`, and the γ are worked out again
+  at them, until nothing changes. A candidate left with no share is not there; two that come to one composition are
+  one. One liquid left: plain NRTL at the cell's composition.
+- **The activity.** `ln a_i = ln(x_i^j γ_i^j)` in any liquid j that is there: the cell's `ln γ_i` is that less `ln
+  z_i`, so everything that reads an activity reads the hull's. The entropy is still `−R Σ n ln a`, the energy the
+  species table's (Euler's theorem on the hull: it is one Gibbs function, and Gibbs and Duhem hold across the gap).
+  A cell holding water and cyclohexane therefore stands at both vapour pressures at once (their heteroazeotrope: it
+  boils at 69.4 C, under either's boiling point), each dissolved in the other to its measured trace, whether or not
+  layers hold the two apart; no liquid's activity is over 1.
+- **What is dissolved is dissolved in the liquids that dissolve it.** A liquid may say it holds no solutes
+  (`dissolves: false`: mercury, cyclohexane, dodecane). Molality is per 55.51 mol of the cell's liquids that do; the
+  solvent's share of the solution's excess (`−φ n_particles / n_solvent`) is theirs alone. A cell with no such liquid
+  cannot hold a dissolved species (it is undefined there, as with no liquid at all). With every liquid dissolving,
+  it is Stage 108's to the bit.
+- **Each pair** (`liquids.json` `pairs`): water and cyclohexane, water and dodecane, mercury and each other liquid
+  split, each fitted to its measured mutual solubilities (a solubility never measured, water's and the organic
+  liquids' in mercury, is a design value: a part in 10⁹). α is 0.2, and 0.1 with mercury: at 0.2 so small a
+  solubility needs τ of 20, where NRTL's Gibbs energy has a third liquid, half and half, under the two that are
+  there (L1 found it). Dodecane mixes with cyclohexane ideally, and with ethanol and acetone too (Open: they mix
+  fully at 25 C, but far from ideally).
 
 **A stopper with a bore (Stage 108).** A stopper may have a hole through it (`bore_mm`, `bore_length_mm`): on a mouth
 it leaves the mouth open, gas leaving or entering it as the cell needs, and the vessel's gas exchanged with the room's
@@ -1495,8 +1575,8 @@ n_liquid + ln γ_i`, `ln γ_i` by Renon and Prausnitz's NRTL over the liquids' m
 each pair the table lists (`liquids.json` `pairs`), `τ_ab`, `τ_ba` and `α`, held at every temperature, so `G^E/RT` is a
 function of composition alone: the excess is entropic, the energy the species table's, the entropy `−R Σ n ln(x γ)`
 (a heat of mixing is Open, as Pitzer's heat of dilution). A pair not listed mixes ideally. A pair that separates where
-it meets (`splits`: water and cyclohexane) mixes ideally until layers of liquids hold the two apart (Stage 99): one
-liquid holding both would stand at activities far above 1. Each pair is fitted to measured isobaric vapour-liquid
+it meets (`splits`: water and cyclohexane) is "Liquids that do not mix", above (Stage 99; until then it mixed ideally:
+one liquid holding both would stand at activities far above 1). Each pair is fitted to measured isobaric vapour-liquid
 equilibria with the game's own vapour pressures; the vapours' rows are calibrated to measured vapour pressures (the
 game holds heat capacities constant, and its vapour is an ideal gas). Molality is still per 55.51 mol of the cell's
 liquid, and water's ionisation reads water's activity without its NRTL share: a salt in a mixed solvent (experiment
@@ -2902,7 +2982,9 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
 - **Read** (`LabView::tubings`, the report): each tubing's path, its ends (the vessel, the height, or the room),
   its layer, and its slugs in order from its first end: where each ends along the path, whether it is a liquid,
   its volume, temperature and pressure, and its contents as a vessel's layer's (the picture's colour). A vessel's
-  `tubes` is a quantity: how many ends of tubing are in it (a tutorial's check).
+  `tubes` is a quantity: how many ends of tubing are in it (a tutorial's check). (Stage 99) So is `liquids`: how many
+  liquids that do not mix stand in a vessel, one over another (its layers from the top, one more for each that meets
+  the liquid over it at a boundary, §6).
 - **On the screen**: a button in the parts' drawer, "glass tubing" (a bench's `setup` may lay one by command).
   Clicked, the next clicks on the bench are its points, on the lattice of half squares (in a vessel's hollow, at
   the height clicked); a point not level with or over the last is reached by two runs at a right angle, upward
@@ -3051,12 +3133,14 @@ input to them, and a session script is a list of them.
 | `empty_trash` | — | (Stage 38) everything in the trash leaves it for good, as the oldest does past its capacity: an item out of the world with all it holds (Stage 61: its cells retired, the ledger counting it), a part scrapped with what joined it. Refused when it is empty |
 | `heat` | `burner`, `vessel` | puts the burner under the vessel, from the bench or straight from the cabinet (its valve as it is) |
 | `unheat` | `burner` | takes it away, to stand beside the vessel |
-| `valve` | `burner`, `to` (0 to 1) | sets the flame: the conductance to the vessel is `to` × the burner's |
+| `valve` | `burner`, `to` (0 to 1) | sets the flame: the conductance to the vessel is `to` × the burner's. Refused for a spirit burner |
+| `light` | `burner` | (Stage 124) a match struck at a spirit burner's wick: its cap off, `match_w` into its zone from the mains for `match_s` (data/flame.json), lifting it past its fuel's autoignition. Refused for any other burner |
+| `snuff` | `burner` | (Stage 124) a spirit burner's cap put on: its wick fed nothing more, its flame goes out |
 | `flame_test` | `burner`, `from` | (Stage 82, §12.5) a loop's drop of `from`'s liquid in the burner's flame: each shown element's atoms in the drop join the flame's load, fading in 3 s (Stage 85: every metal of its positive ions held, those with lines coloured; a burner's `flame_umol` reads them). Refused for a burner not lit, a lamp or an oven, and a vessel with no liquid |
 | `stir` | `vessel`, `on` | stirring: the vessel's mixing is 3 while on (§7) |
 | `pour` | `from`, `to`, `ml` or `all`; `about` | moves liquid, with what is dissolved in it in proportion, and its enthalpy; with `about` (Stage 50), the hand's amount (Readings) |
 | `tip` | `from`, `to`, `species`, `g` or `all`; `about` | moves a solid, with its particles in proportion; with no `species` (Stage 50), the solids in proportion to their masses; with `about`, the hand's amount |
-| `weigh` | `balance`, `vessel`, `onto` | (Stage 50) puts the balance under the vessel where the vessel stands, from the bench or straight from the cabinet; with `onto`, sets the vessel on the balance where the balance stands (its foot on the balance's, centred), from the bench or the cabinet, as `place` moves it. Refused under a vessel with a burner or a balance under it, and over anything the vessel would stand on |
+| `weigh` | `balance`, `vessel`, `onto` | (Stage 50) puts the balance under the vessel where the vessel stands, from the bench or straight from the cabinet; with `onto`, sets the vessel on the balance where the balance stands (its foot on the balance's, centred), from the bench or the cabinet, as `place` moves it. Refused under a vessel with a burner or a balance under it, and over anything the vessel would stand on. (Stage 124) A spirit burner is weighed as a vessel is, its bottle's fuel and its glass; a weighed one goes under nothing until it is off the balance |
 | `unweigh` | `balance` | (Stage 50) takes it away, to stand beside the vessel |
 | `tare` | `balance` | (Stage 50) its tare becomes its load's conventional mass now (0 with nothing on it). Saved; not digested |
 | `probe` | `viewer`, `on`, `at` | (Stage 42) fixes a viewer's probe: `on` an item or a part (its id; the viewer itself too: it reads its own screen, a frame late), at `at` [u, v] of it in its own frame (0 to 1 across and down its rectangle upright; 0.5, 0.5 without); with `at` alone, on the room at that point (in squares from the bench's top-left corner); with neither, back in its holder. Refused for a viewer off the bench, or on what is in the trash or is not there. It goes back to its holder when what it is on leaves the lab (a part scrapped, the trash emptied) or the viewer leaves the bench. Saved; not digested: it acts on nothing in the world |
@@ -3132,6 +3216,13 @@ input to them, and a session script is a list of them.
 - **A balloon bursts** when its contents pass its capacity: it comes off the vessel it is on
   (whose mouth opens to the room), its gas is the room's, and it cannot be used again. The report
   lists it among the lab's events.
+- **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
+  `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
+  cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it
+  (`light`), its cap puts it out (`snuff`). Its view: `lit`, `capped`, `striking`, its contents its bottle's and its
+  wick's, its `celsius` its zone's. On the screen a glass lamp, its fuel's level seen in it, its wick and its flame (a
+  cone of its zone's temperature, blue with a little yellow at its tip); in its readout "light" and "cap". What stands
+  on an instrument (a burner on a balance's pan) is picked before the instrument where they overlap.
 - **Sealing, and what gives way** (Stage 28; asked for by the user, 2026-11-22). A vessel sealed has
   its own pressure (§6), in its report and its readout.
   - **A rubber stopper** (`attach {item: stopper, to}`, a bench item of kind `stopper`) seals a neck
@@ -3344,6 +3435,8 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry an item onto a slot of the outbox | `submit` to that slot (§13.5) |
 | carry something off what it is on, or a burner from under a vessel | `detach` or `unheat`, then whatever the putting down means |
 | drag the slider beside a burner | `valve` |
+| click a spirit burner's "light" or "cap" (Stage 124) | `light`, `snuff` |
+| carry a spirit burner onto a balance; a vessel onto a spirit burner (Stage 124) | `weigh` (`onto`); `heat` |
 | click a vessel's stir button | `stir` |
 | click a bottle's cap button, upright (Stage 28) | `cap` 0 (screwed on: sealed) or 1 (off) |
 | drag a selection along the bench | `move` |
@@ -4139,6 +4232,13 @@ stand on.
       conical flask under a stopper with a capillary through it, in 800 mL of boiling water in a 1000 mL beaker; the
       flask at the vapour's temperature, cooled to 22 C and weighed: M = m R T / (P V), 45 g/mol for acetone, low by the
       share of the flask its vapour still holds at the weighing (Dumas's correction, which the report explains).
+    - `oil_and_water` (Stage 99): 30 g of dodecane, then 135 g of mercury, poured into 80 g of blue copper sulfate
+      solution: the oil over the solution over the mercury, by their densities (0.75, 1.03 and 13.5 g/mL); stirred,
+      still layers; the copper all in the water. The report asks where each lies and how many liquids stand there.
+    - `combustion` (experiment 25; Stage 124): a spirit burner of ethanol weighed, heating 100 g of water in a 250 mL
+      conical flask 20 K warmer, capped and weighed again: some 1.6 g burned, -239 kJ/mol, 17 % of the table's 1367
+      (the heat of burning to liquid water): the rest goes up past the flask in the hot gases, a fifth as its light,
+      a little into the glass, some unburned; its report asks where.
   - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial.
 - **To come** *(PLANNED)*, each needing the simulation to grow first (`docs/EXPERIMENTS_ROADMAP.md`):
   the rest of acids, bases and pH (weak acids, indicators, a burette); the rest of precipitation and gas (a sodium carbonate, a cloudy suspension); boiling, bubbling and agitation (bubbles from a heated floor's film, collapsing in a cooler bulk); freezing and
@@ -4313,7 +4413,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure, within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them | 1e-9 of the law, a quantum of energy | 89 |
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward | exact (half a quantum a crossing) | 94 |
-| L1 | A liquid among liquids is at its NRTL activity (Stage 108; `chem/invariants.hpp`): in a cell of liquids with nothing dissolved, each liquid's activity is its mole fraction times its NRTL γ, the table's pairs worked out apart from the model's sums (a pair that splits, or none, ideal). It fires on a γ left out of a liquid's activity | 1e-9 relative | 108 |
+| L1 | A liquid among liquids is at its NRTL activity, or its hull's (Stage 108; Stage 99; `chem/invariants.hpp`): in a cell of liquids with nothing dissolved, each liquid's activity is its mole fraction times its NRTL γ, the table's pairs worked out apart from the model's sums (none: ideal), where the cell is one liquid; where it stands as two or more (its own composition's Gibbs energy over the plane its activities make), no liquid lies under that plane (Michelsen's stability test, by successive substitution from each of its liquids nearly pure: Σ W ≤ 1), the plane touches two of them, and no activity is over 1. It fires on a γ left out of a liquid's activity, and on NRTL's own activities for a mixture in the gap (water and cyclohexane held as one liquid). It found the first fit of the pairs with mercury wrong: NRTL's third liquid | 1e-9 relative; 1e-7 in Σ W | 108, 99 |
 | L2 | Gibbs and Duhem (Stage 108; `chem/invariants.hpp`): between two compositions of a liquid mixture a step δ apart, Σ x_i d ln γ_i is nought to 10 δ²: every γ is a derivative of one excess Gibbs energy. It fires on Margules' two unequal constants | 10 δ² | 108 |
 | Q1 | A solution's conductivity lies between nought and Kohlrausch's limit (Stage 65; `chem/invariants.hpp`): no less than nought and no more than the sum of its ions' limiting conductivities, what no atmosphere lowers; nought in a cell with no ion (water's own ions are always there with water). It fires on a reading past the limit, below nought, and one in a cell with no ion | exact | 65 |
 | N1 | Electroneutrality (Stage 63; `chem/invariants.hpp`): no step changes a cell's charge. What moves between cells moves as neutral matter and every transform is balanced in charge, so a cell built neutral stays so. It fires on a lone ion carried from one cell to another, though the world's charge is constant | exact | 63 |
@@ -4480,6 +4580,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 | Simplification | Size of the error |
 |---|---|
+| Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer stirs each liquid in itself and makes no drops of one in the other; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; a stirred beaker of oil and water shows two clear layers, never a cloudy emulsion; mercury over water in a wide tube would not fall through it (Stage 102) |
+| The picture of liquids that do not mix (Stage 99): a vessel's liquid bends light by one index, its liquids' mean by volume, its layers differing by colour alone; a liquid metal lying under another liquid is left out of that mean and drawn as a level band no light crosses (its own extinction, 4πk/λ), not as a mirror | No line shows between a clear oil and clear water; mercury under water is a dark band, as it was drawn before Stage 78, not a mirror of the room (alone in its vessel it is the mirror). Each layer its own index, and so the mirror under water: Stage 127 (the user, at Stage 99's sign-off: "on a later stage, but soon"; `docs/TDD_99_LIQUIDS.md`, Open) |
 | Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to | The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose |
 | Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |

@@ -16,7 +16,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes";
+			what == "flame_umol" || what == "tubes" || what == "liquids";
 }
 
 bool is_gas(const std::string &species) {
@@ -234,6 +234,41 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "locked") { // (Stage 79) its plunger's lock: 1 on, 0 off
 		return v->syringe ? std::optional<double>(v->plunger_locked ? 1.0 : 0.0) : std::nullopt;
 	}
+	if (q.what == "liquids") { // (Stage 99) how many liquids that do not mix stand in it, one over another
+		const chem::SpeciesTable &table = chem::builtin_species();
+		const auto add = [&](chem::CellState &state, const std::vector<SubstanceView> &contents) {
+			state.amount.resize(static_cast<size_t>(table.species_count()), 0);
+			for (const SubstanceView &s : contents) {
+				const chem::SpeciesId id = s.wall || s.phase != 'l' ? chem::SpeciesId{ -1 } : table.find(s.species);
+				if (id.index >= 0) {
+					state.amount[static_cast<size_t>(id.index)] += std::llround(s.mol / chem::MOL_PER_QUANTUM);
+				}
+			}
+		};
+		if (v->layers.size() < 2) {
+			chem::CellState all;
+			add(all, v->contents);
+			return static_cast<double>(chem::liquids_of(table, all).count);
+		}
+		// its layers from the top: one more for each that meets the liquid over it at a boundary (GAME_SPEC §6)
+		double count = 0.0;
+		const LayerView *over = nullptr;
+		for (const LayerView &layer : v->layers) {
+			if (!(layer.liquid_ml > 0.0)) {
+				continue;
+			}
+			chem::CellState both;
+			add(both, layer.contents);
+			if (over == nullptr) {
+				count = static_cast<double>(std::max(chem::liquids_of(table, both).count, 1));
+			} else {
+				add(both, over->contents);
+				count += chem::liquids_of(table, both).count > 1 ? 1.0 : 0.0;
+			}
+			over = &layer;
+		}
+		return count;
+	}
 	if (q.what == "tubes") { // (Stage 97) how many ends of glass tubing are in it
 		const int index = static_cast<int>(v - view.items.data());
 		double ends = 0.0;
@@ -332,7 +367,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 
 QuantityKind kind_of(const Quantity &q) {
 	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
-			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes") {
+			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids") {
 		return QuantityKind::Other;
 	}
 	return fixed(q.what) ? QuantityKind::Vessel : QuantityKind::Material;
@@ -427,7 +462,7 @@ std::string unit(const Quantity &q) {
 	if (q.what == "hand_n") {
 		return "N";
 	}
-	if (q.what == "locked" || q.what == "tubes") {
+	if (q.what == "locked" || q.what == "tubes" || q.what == "liquids") {
 		return "";
 	}
 	if (q.what == "bubbles_cm") {
@@ -473,6 +508,8 @@ std::string label(const LabView &, const Quantity &q) {
 		what = "plunger's lock";
 	} else if (q.what == "tubes") {
 		what = "tubing ends";
+	} else if (q.what == "liquids") {
+		what = "liquids, one over another";
 	} else if (q.what == "tap") {
 		what = "tap";
 	} else if (q.what == "flame_umol") {
@@ -537,7 +574,7 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "locked") {
 		return value > 0.5 ? std::string("locked") : std::string("free");
 	}
-	if (q.what == "tubes") {
+	if (q.what == "tubes" || q.what == "liquids") {
 		return fmt("%.0f", value);
 	}
 	if (q.what == "ph") {
@@ -858,7 +895,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
 		return false;
 	}
-	if ((c.submitted && v.submitted != *c.submitted) || (c.stirred && v.stirred != *c.stirred) || (c.divided && (v.divider_mm > 0.0) != *c.divided) || (c.burst && v.burst != *c.burst) || (c.slot && v.slot != *c.slot)) {
+	if ((c.submitted && v.submitted != *c.submitted) || (c.stirred && v.stirred != *c.stirred) || (c.divided && (v.divider_mm > 0.0) != *c.divided) || (c.lit && v.lit != *c.lit) || (c.burst && v.burst != *c.burst) || (c.slot && v.slot != *c.slot)) {
 		return false;
 	}
 	if ((c.valve_at_least && !(v.valve >= *c.valve_at_least)) || (c.valve_at_most && !(v.valve <= *c.valve_at_most))) {

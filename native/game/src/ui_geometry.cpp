@@ -31,6 +31,9 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	} else if (v.kind == "burner" && !v.lamp.empty()) {
 		w = 56; // (Stage 85) a discharge lamp: its base, and its tube over it, within its own rectangle
 		h = 26 + 64;
+	} else if (v.kind == "burner" && v.spirit) {
+		w = 40; // (Stage 124) a spirit burner: its glass bottle and its collar; its wick and flame over it
+		h = 34;
 	} else if (v.kind == "burner") {
 		w = 56;
 		h = 26;
@@ -139,8 +142,8 @@ auto Ui::Impl::probe_home_rect(int index, Rect &r) const -> bool {
 auto Ui::Impl::flame_at(float x, float y) const -> int {
 	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (v.kind == "burner" && v.valve > 0.0 && v.place == "bench" && visible(i)) {
-			Rect f = flame_rect(drawn(i), v.valve);
+		if (v.kind == "burner" && (v.valve > 0.0 || v.lit) && v.place == "bench" && visible(i)) {
+			Rect f = v.spirit ? spirit_flame_rect(drawn(i)) : flame_rect(drawn(i), v.valve); // (Stage 124: a spirit burner's)
 			f.x -= 4;
 			f.w += 8;
 			if (f.has(x, y)) {

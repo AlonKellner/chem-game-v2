@@ -332,6 +332,13 @@
 			"tutorial": "tutorials/dumas.json"
 		},
 		{
+			"id": "oil_and_water",
+			"title": "Liquids that do not mix",
+			"summary": "An oil, then mercury, poured into a blue solution: three liquids that do not mix stand as layers by their densities, each dissolved in the others to a trace, and stay layers through a stir.",
+			"bench": "benches/oil_and_water.json",
+			"tutorial": "tutorials/oil_and_water.json"
+		},
+		{
 			"id": "gravimetric",
 			"title": "Chloride by weight",
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",
@@ -440,6 +447,13 @@
 			"summary": "Copper from copper nitrate through blue hydroxide, black oxide in hot base and blue sulfate, and back to the metal by magnesium, filtered and weighed: the percent recovered. A guess first.",
 			"bench": "benches/copper_cycle.json",
 			"tutorial": "tutorials/copper_cycle.json"
+		},
+		{
+			"id": "combustion",
+			"title": "The heat of burning ethanol",
+			"summary": "A spirit burner of ethanol weighed, then heating 100 g of water 20 degrees, and weighed again: the heat the water took over the moles burned, against the table's 1367 kJ/mol, and where the rest went.",
+			"bench": "benches/combustion.json",
+			"tutorial": "tutorials/combustion.json"
 		}
 	]
 }

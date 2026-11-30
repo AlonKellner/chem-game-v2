@@ -384,7 +384,13 @@ def land(args):
     if not args.no_refresh:
         start_refresh(primary, exclude=b)
     if not args.no_push and git("remote", check=False).stdout.strip():
-        r = git("push", "-q", "origin", "main", b, cwd=primary, check=False)
+        # (Stage 126) a push the remote refuses once is tried again (2026-11-30: "remote rejected main -> main
+        # (failed)", then a plain retry went through)
+        for attempt in range(3):
+            r = git("push", "-q", "origin", "main", b, cwd=primary, check=False)
+            if r.returncode == 0:
+                break
+            time.sleep(2 * (attempt + 1))
         print("land: pushed main and " + b if r.returncode == 0 else f"land: push failed: {r.stderr.strip()}")
     print(f"land: the worktree can go: git worktree remove {trees.get(b, ROOT)} "
           f"(and {s.get('scratch', '')}); tools/worktrees.py prune lists every merged one")

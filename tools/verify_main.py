@@ -31,6 +31,7 @@ commit, what failed, the log), a banner every make and gate prints, and a notifi
 it on a branch and lands the fix; the next verification clears it. Verification is for catching what is subtle at
 some point, not for being up to date.
 """
+import hashlib
 import json
 import os
 import re
@@ -167,7 +168,9 @@ def verify(sha):
         # entries that ran, or every one after the uncached run)
         ran = None if uncached else ran_in(open(log, errors="replace").read())
         if rc == 0 and time.time() - t0 < TIME_LIMIT and ran != []:
-            regex = [] if ran is None else [f"IMPACT_RE=^({'|'.join(re.escape(n) for n in ran)})$"]
+            # (Stage 126) and every entry whose map is old though its pass came from the cache: else the cover cannot
+            # hold it until it runs again (2026-11-30: 278 such after a run stopped before its map)
+            regex = [] if ran is None else [f"IMPACT_RE=^({'|'.join(re.escape(n) for n in ran)})$", "IMPACT_STALE=1"]
             m = subprocess.Popen(["nice", "-n", "10", "make", "-s", "impact-map"] + regex, cwd=tree, env=env, stdout=f,
                                  stderr=subprocess.STDOUT, start_new_session=True)
             try:
@@ -202,12 +205,28 @@ def decide(now, last_merge_at, main_tip, verified):
     return ("wait", min(POLL, QUIET - quiet_for + 1))
 
 
+def own_code(me):
+    try:
+        with open(me, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return None
+
+
 def daemon():
     if daemon_pid() and daemon_pid() != os.getpid():
         return 0
     write("daemon.json", {"pid": os.getpid(), "started": int(time.time())})
     idle_since = time.time()
+    me = os.path.abspath(__file__)
+    code = own_code(me)
     while True:
+        # (Stage 126) a land that changed this file is this daemon's next verification's: it runs itself again (the
+        # same process, so the same pid), not the code it was started with (2026-11-30: Stage 123's cover landed and
+        # the daemon started at Stage 122's land went on without it)
+        if own_code(me) != code:
+            print(f"verify: {me} changed; the daemon runs it again", flush=True)
+            os.execv(sys.executable, [sys.executable, "-I", me, "daemon"])
         last = read("last_merge.json", {})
         main_tip = git("rev-parse", "main", cwd=primary())
         what, seconds = decide(time.time(), last.get("at"), main_tip, read("status.json", {}).get("sha"))

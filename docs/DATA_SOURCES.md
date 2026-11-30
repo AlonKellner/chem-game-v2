@@ -1562,7 +1562,8 @@ A liquid metal for the renderer's sake (the user's request, 2026-11-27: "an expe
 liquid mercury ... to see the coloration and reflection of the metallic look"). Read 2026-11-27.
 
 - **Its weight**: CIAAW's abridged 200.59. **Its thermodynamics**: NIST-JANAF's Hg-001 at 298.15 K, Cp 27.978 and S°
-  76.028 J/mol·K, ΔfH° nought. **Its density**: the CRC Handbook's 13.534 g/cm³ at 25 C (PubChem).
+  76.028 J/mol·K, ΔfH° nought. **Its density**: the CRC Handbook's 13.534 g/cm³ at 25 C (PubChem) until Stage 99, which
+  gave it Holman and ten Seldam's 13.53359 and its own expansion ("Mercury, a liquid of its own (Stage 99)").
 - **Its look**: until Stage 78 there was no metal in the renderer, and mercury was given an absorption that made it
   opaque (10,000 L/mol/cm, calibrated). From Stage 78 it is its measured complex index (below): a mirror.
 
@@ -2166,3 +2167,188 @@ acetone Chang et al. 2024 (UCF CREOL; 21.6 C, 543 to 1970 nm; n² − 1 = 0.8144
 543 nm verified); cyclohexane Kozma, Krok and Riedle 2005 (J. Opt. Soc. Am. B 22, 1479; 22 C, 230 to 641 nm, as
 refractiveindex.info transcribes it, checked against the values Chang et al. quote). Held at 589 nm to the CRC
 Handbook's n_D at 20 C, 1.3611, 1.3588 and 1.42662, within 0.0015. In the long-wave each is water's (Open).
+
+## Mercury, a liquid of its own (Stage 99)
+
+Mercury as a liquid with its own properties and a vapour (GAME_SPEC §10, Each liquid's own, the rest). Read 2026-11-30;
+the tables and every derivation are in `tools/liquids_data.py` (the liquid's rows) and `tools/nrtl_fit.py` (the vapour).
+
+**Density (measured).** Holman and ten Seldam 1994 (J. Phys. Chem. Ref. Data 23, 807: "A Critical Evaluation of the
+Thermophysical Properties of Mercury"). Their Eq. 6, ρ = ρ(273.15 K) / (1 + ᾱ (T − 273.15)); Eq. 8, Beattie and others'
+secant expansion as Ambrose (1990) refitted it, on ITS-90, 253 to 573 K: ᾱ = 182.3887·10⁻⁶ − 1.01689·10⁻⁸ T + 2.2231·10⁻¹¹
+T² + 1.5558·10⁻¹⁴ T³ per kelvin, T in K; Eq. 7, Cook's (1961) 13545.854 kg/m³ at 293.150 K (standard deviation 0.003); so
+their Eq. 9, 13595.08 kg/m³ at 0 C. Their own Table 7: 13533.59 at 25 C, 13472.52 at 50 C. Errors within 0.02 kg/m³ from
+0 to 50 C, growing beyond. Used: a polynomial of the fifth degree in t fitted to Eqs. 6 to 9 from −20 to 300 C (within
+a part in 10⁷ of them); the species' density at 25 C their Table 7's 13.53359 g/cm³ (it was the CRC Handbook's 13.534).
+Confidence: high.
+
+**Compressibility (measured).** The same paper's Eq. 59, 293 to 323 K: κ_T = 2.7018·10⁻⁵ + 41.909·10⁻⁹ T + 7.52·10⁻¹² T² per
+MPa (0.5 %); its Tables 11 and 12: 3.995, 4.018 and 4.135 ·10⁻⁵ per MPa at 20, 25 and 50 C. Beyond its range it is held
+to its value and slope at the end, as water's: at 100 C within 1 % of Coppens, Beyer and Ballou's fit as the paper
+recalculates it (its Eq. 57, 303 to 472 K: 3.0077·10⁻⁵ + 23.599·10⁻⁹ T + 37.090·10⁻¹² T²). Confidence: high in its range.
+
+**The vapour (calibrated to a measured vapour pressure).** Huber, Laesecke and Friend 2006, "The Vapor Pressure of
+Mercury" (NISTIR 6643; Ind. Eng. Chem. Res. 45, 7351), Eq. 4 and Table 3: ln(p / p_c) = (T_c / T) Σ a_i τ^e_i, τ = 1 − T
+/ T_c, T_c 1764 K, p_c 167 MPa, a = −4.57618368, −1.40726277, 2.36263541, −31.0889985, 58.0183959, −27.6304546 with e
+= 1, 1.89, 2, 8, 8.5, 9; uncertainty 1 % from 273 to 400 K. The report gives 629.7705 K as the equation's normal boiling
+point; evaluated here it gives 101325 Pa there, and 0.0270, 0.1713, 0.2613, 1.771, 37.21, 2307 and 32965 Pa at 0, 20, 25,
+50, 100, 200 and 300 C. The vapour's hf, s0 and cp are fitted by least squares in ln p from 0 C to the boiling point,
+the liquid's rows (NIST-JANAF's) held: 61.372 kJ/mol, 174.989 and 21.597 J/mol K (measured, NIST-JANAF's Hg(g): 61.380,
+174.970, 20.786; CODATA 61.38 ± 0.04, 174.971). Within 0.15 % of the equation everywhere; boiling at 629.84 K.
+Confidence: high.
+
+**Viscosity (measured).** Assael, Armyra, Brillo, Stankus, Wu and Wakeham 2012 (J. Phys. Chem. Ref. Data 41, 033101), Eq.
+2 with Table 5's constants: log₁₀(η / mPa s) = −0.2561 + 132.29 / T, 234 to 600 K, 2.1 % (2σ); its Table 3: 1.531, 1.324,
+1.187, 1.091, 1.020 and 0.965 mPa s at 300 to 550 K. Rows from the equation at −20 to 300 C. Confidence: high.
+
+**Conduction and heat capacity (measured).** Thermal conductivity: Ho, Powell and Liley 1972 (J. Phys. Chem. Ref. Data
+1, 279, p. 364), the liquid's recommended values, ±5 %: 7.82, 8.30, 9.47, 10.7 and 11.7 W/m K at 273.2, 298.2, 373.2,
+473.2 and 573.2 K. Cp(l): NIST-JANAF's Hg(cr,l), 28.351, 27.978, 27.639, 27.414, 27.175 and 27.139 J/mol K at 250,
+298.15, 350, 400, 500 and 600 K. The rows for convection and conduction are derived from these as Stage 108's.
+
+**Surface tension (measured).** Jasper 1972 (J. Phys. Chem. Ref. Data 1, 841, Table 60, p. 921): γ = 490.6 − 0.2049 t
+mN/m, t in C, ±2.0 (486.5 at 20 C, 485.5 at 25 C, 470.1 at 100 C, 449.6 at 200 C; from Roberts 1964, Kemball 1946 and
+Bosworth 1938). Entered as one term a (1 − T / T_c) with a 0.5465684 N/m and T_c 2667.489 K, which is that line (its
+"T_c" where the line reaches nought, not mercury's critical temperature). Confidence: high.
+
+**Its vapour in air (measured).** Lugg 1968's 0.1423 ± 0.0003 cm²/s at 25 C and 1 atm, read as Koster van Groos's
+dissertation (University of California, Berkeley, 2011, Table 5.3) prints it; Clément and others 2022 (Phys. Rev. A 106,
+062815) measured 125(5) cm²/s at 1 mbar and 293 K, 0.123 at 1 atm: the measurements span 0.12 to 0.14. The exponent
+1.81 is a secondary reading (Massman 1999's, which was not read). Confidence: medium.
+
+## Dodecane (Stage 99)
+
+n-Dodecane, the plan's hydrocarbon oil, a liquid and its vapour. Read 2026-11-30.
+
+**Thermochemistry (measured).** NIST WebBook (C112403): the liquid's ΔfH° −352.1 ± 1.4 kJ/mol (Prosen and Rossini 1945),
+S° 490.66 and Cp 375.93 J/mol K (Finke, Gross, Waddington and Huffman 1954, J. Am. Chem. Soc. 76, 333; seventeen later
+Cp values 370.7 to 376.9). Its density at 25 C, 0.74573 g/cm³, its equation of state's (below).
+
+**The vapour (calibrated to a measured vapour pressure).** Its hf, s0 and cp fitted by least squares in ln p to Lemmon
+and Huber 2004's saturation pressures (Energy Fuels 18, 960; by CoolProp 8.1.0) at sixteen temperatures from 0 to 216 C,
+the liquid's held: −290.815 kJ/mol, 624.422 and 294.146 J/mol K (measured: ΔfH° gas −290.9 ± 1.4, S° 622.50). Over 216
+K a constant heat capacity holds the pressure within 1.6 % (17.9 Pa at 25 C) and the boiling point 0.7 K high, 490.15 K
+against the measured 489.41 (Mair and Streiff 1940); within 3 % of NIST WebBook's Antoine row over its own range
+(Willingham, Taylor, Pignocco and Rossini 1945: A 4.10549, B 1625.928, C −92.839, 399.53 to 490.49 K). Confidence:
+medium-high.
+
+**Density, compressibility, viscosity, conduction (measured correlations).** Lemmon and Huber 2004's equation of state at
+0.101325 MPa (density 749.437 and 745.731 kg/m³ at 20 and 25 C; κ_T 9.95·10⁻¹⁰ per Pa at 25 C; Cp(l) 376.83 J/mol K at
+25 C) and Huber, Laesecke and Perkins 2004's viscosity and thermal conductivity (Energy Fuels 18, 968: 1.359 mPa s and
+0.1353 W/m K at 25 C), each by CoolProp 8.1.0 at sixteen temperatures from 0 to 216 C. Density and compressibility are
+polynomials of the fifth degree in t fitted to them (within 0.0005 % and 0.15 %).
+
+**Its index (measured; the dispersion calibrated).** n_D 1.42174 at 20 C and 1.41955 at 25 C (Mears, Stanley, Compere
+and Howard 1963, J. Res. NBS 67A, 475, Table 2; the CRC Handbook's 1.4216). Yahya and Saghir 2015 (J. Chem. Eng. Data 60,
+2329; NIST's ThermoML transcription; a 98 % sample, U 0.0007) at 293.15 K: 1.43105, 1.42506, 1.42171, 1.42031 and 1.41993
+at 436.1, 513.9, 589.3, 633.2 and 657.2 nm. One Sellmeier term fitted to those five (1 / (n² − 1) linear in 1 / λ²): n²
+− 1 = 0.991722 λ² / (λ² − 0.0101386 µm²), within 0.00023 of each.
+
+**Its vapour in air (measured).** Tang, Shiraiwa, Pöschl, Cox and Kalberer 2015 (Atmos. Chem. Phys. 15, 5585), Table 1:
+(37 ± 4) Torr cm²/s at 298 K, 0.049 cm²/s at 1 atm; from Cummings and Ubbelohde's 1953 measurement at 399 K by Fuller's
+exponent, 1.75. Confidence: medium.
+
+**For the bench's notes**: its flash point 74 C, its autoignition 203 C (NFPA 2010, as PubChem's HSDB prints it).
+
+## Each liquid's compressibility and surface tension (Stage 99)
+
+**Compressibility (measured equations of state).** Each liquid's isothermal compressibility at 0.101325 MPa from its
+reference equation of state by CoolProp 8.1.0, a cubic in t fitted to it over the density's range: ethanol (Schroeder,
+Penoncello and Schroeder 2014) 9.865·10⁻¹⁰, 1.1644·10⁻⁹ and 1.7435·10⁻⁹ per Pa at 0, 25 and 78 C, within 0.07 %; acetone
+(Lemmon and Span 2006) 1.0373·10⁻⁹, 1.3002·10⁻⁹ and 1.7727·10⁻⁹ at 0, 25 and 56 C, within 0.03 %; cyclohexane (Zhou and
+others 2014) 9.719·10⁻¹⁰, 1.1279·10⁻⁹ and 1.8579·10⁻⁹ at 6.71, 25 and 80 C, within 0.03 %. Water's is Kell's (Stage 88);
+mercury's and dodecane's are above. Confidence: high (each an equation of state fitted to measured densities and
+sound speeds; no independent table was read against them).
+
+**Surface tension (measured correlations).** Mulero, Cachadiña and Parra 2012 (J. Phys. Chem. Ref. Data 41, 043105:
+"Recommended Correlations for the Surface Tension of Common Fluids"), σ = Σ a_i (1 − T / T_c)^n_i, read as CoolProp 8.1.0
+holds them: ethanol T_c 513.9 K, a 0.05 N/m, n 0.952 (22.37 mN/m at 20 C); acetone 508.1, 0.0633, 1.16 (23.34); cyclohexane
+553.64, 0.06485, 1.263 (25.02); dodecane 658.1, 0.0154 and 0.048, 4.18 and 1.17 (25.39). Water's stays the IAPWS's (Stage
+98). A cell's liquid's is the mean of its liquids' by volume: a limit, stated (a little ethanol lowers water's far more
+than its share).
+
+## Liquids that do not mix (Stage 99)
+
+Each pair that splits has NRTL parameters that give its two measured solubilities at 25 C: the two liquids'
+compositions at which each species has one activity in both (`tools/nrtl_fit.py`, `SPLITS`; Newton's steps on the two
+equalities). They are held at every temperature (as every pair's), so the solubilities do not change with it. α is
+0.2 (water and cyclohexane's, Stage 108), and 0.1 for the pairs with mercury: at 0.2, solubilities of a part in 10⁹
+need τ of 20, at which NRTL's Gibbs energy has a third liquid, half and half, lying under the two that are there
+(found by the invariant L1 on the first fit); the tool checks each pair for none (`hull_over`).
+
+- **Water and dodecane**: Shaw, Maczynski and others 2006 (IUPAC-NIST Solubility Data Series 81, part 10; J. Phys. Chem.
+  Ref. Data 35, 153, p. 197): dodecane in water x 4.0·10⁻¹⁰ (tentative; Sutton and Calder 1974), water in dodecane x
+  6.1·10⁻⁴ (tentative; Schatzberg 1963), at 298.2 K. τ 19.9194 and 7.0666.
+- **Mercury and water**: mercury in water (3.01 ± 0.12)·10⁻⁷ mol/kg, x (5.42 ± 0.22)·10⁻⁹ at 298.15 K (Clever 1987, IUPAC
+  Solubility Data Series 29; Clever, Johnson and Derrick 1985, J. Phys. Chem. Ref. Data 14, 631: 3.03·10⁻⁷). Water in
+  mercury has not been measured ("it is assumed that the solubility of water in mercury is negligible", SDS-29, p. 9):
+  a part in 10⁹ here, a design value, as every liquid's in mercury below. τ 17.4918 and 15.9911.
+- **Mercury and cyclohexane**: mercury in cyclohexane x 12.8·10⁻⁷ at 298.15 K (SDS-29, Table 1, tentative; its printed
+  mole-fraction equation has a sign wrong, the table and the concentration equation agree). τ 17.0484 and 10.4693.
+- **Mercury and dodecane**: not measured at 25 C. SDS-29's one equation for mercury in the normal alkanes from pentane
+  to decane, 9.48·10⁻⁶ mol/kg at 298.15 K, which its evaluator says "can be used with caution to predict the solubility
+  in other normal hydrocarbons": x 1.6·10⁻⁶ at dodecane's molar mass (decane's own: 13.2·10⁻⁷). Calibrated. τ 17.0456 and
+  10.2458.
+- **Mercury and ethanol**: not measured (SDS-29: only methanol, x 11.4·10⁻⁸, and 2-propanol, 20.4·10⁻⁸, among the
+  alcohols): x 1.5·10⁻⁷, between the two. Calibrated. τ 17.1512 and 12.6264.
+- **Mercury and acetone**: Gallup 2018 (Fluid Phase Equilib. 477, 58; NIST's ThermoML transcription): a mass ratio of
+  5.2·10⁻⁷ at 293.15 K, x 1.5·10⁻⁷ (±27 %). τ 17.1512 and 12.6264.
+- **Dodecane with ethanol, with acetone, with cyclohexane**: not listed, so ideal. With ethanol and with acetone it
+  mixes fully at 25 C but far from ideally (upper critical points at 285.64 K, Dürr, Mirzaev and Kaatze 2000, and at
+  286.2 K, Messow and others 1977 as Hevia and others 2017 quote it); the vapour-liquid data read for a fit were of low
+  confidence. Open (TDD 99).
+
+## The spirit burner (Stage 124)
+
+`data/flame.json`'s `spirit`; the burner in `native/game/src/lab_spirit.cpp`, its laws in `native/game/src/flame.cpp`;
+gates in `native/tests/game/test_spirit.cpp`. No measured burning rate of a school spirit burner and no measured heat
+flux from a lamp's flame onto a flask were found: the rate is the droplet's law over the wick's radius, the heat to the
+flask the laminar stagnation point's law, and the experiment's share of the table's heat of combustion the physics' own.
+
+**Spalding's transfer number of ethanol (measured).** B = 3.25 (3.79 with the liquid's sensible heat left out): A. M.
+Kanury, *Introduction to Combustion Phenomena* (Gordon and Breach, 1977), as V. S. Arpaci and A. Selamet print his table
+(Combust. Flame 86 (1991) 203, doi 10.1016/0010-2180(91)90100-P; read from the page images): at 20 C, Y_O2 0.232, c_p
+0.31 cal/g C. Recomputed from standard properties it comes out some 9 % lower; Kanury's is used. The burning rate of a
+wick of radius r, Spalding's (1953), m = 4 pi r (k/c_p) ln(1 + B); the wick's radius, 3 mm, a design value.
+
+**The film's k/c_p (calibrated).** 5.52e-5 kg/m s: what makes Spalding's burning constant, K = 8 (k/c_p) ln(1 + B) /
+rho_l, ethanol's measured 0.81 mm²/s (rho_l 789 kg/m³ at 20 C). K as NPTEL course 101104014, lecture 32, tabulates it
+(0.81 measured, 0.93 calculated; its source not named, most likely Godsave 1953, Fourth Symposium (International) on
+Combustion, 818, doi 10.1016/S0082-0784(53)80107-4, not read). Confidence: the constant second-hand. Held by `measured: a
+spirit burner's film is ethanol's: its burning constant ... is the measured 0.81 mm^2/s`.
+
+**Ethanol's autoignition temperature (measured).** 363 C: the laboratory chemical safety summary of ethanol (Prudent
+Practices in the Laboratory, as Stanford EHS serves it), the value the Engineering ToolBox's and ABB's tables give too.
+A burner's flame is lit while its zone stands above it. Held by `measured: a spirit burner is lit while its zone stands
+above ethanol's autoignition, 363 C, and radiates 0.22 of what it burns`.
+
+**Its radiant fraction (calibrated).** 0.22: methanol's pool flame's, 0.22 +- 0.02 (NIST Technical Note 2083), none
+read for ethanol's; an alcohol's flame burns blue and nearly sootless, and ethanol's small laminar flame is taken to
+radiate as methanol's. What radiates each step is that share of the heat its burning released over the step before.
+Held by the same test, to 2 %.
+
+**Sibulkin's laminar stagnation point (measured, read second-hand).** h = 0.763 (beta rho mu)^0.5 Pr^-0.6 c_p, beta =
+U / d: M. Sibulkin, "Heat transfer near the forward stagnation point of a body of revolution", J. Aeronaut. Sci. 19
+(1952) 570 (citation not confirmed), as M. J. Remie's thesis gives it (Heat transfer of oxy-fuel flames to glass, TU
+Eindhoven 2007, doi 10.6100/IR617047, section 1.3.1), with air's properties at the film's temperature (the game's own,
+`walls::air_at`). U the buoyant speed over the gap, (2 g gap dT / T)^0.5; over a disc of the flame's diameter's radius
+(12 mm, 25 mm under the floor: design). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
+heat to what stands over it`. Turbulence raises it 1.2 to 1.8 times in a natural gas flame (Horsley, in Remie); the
+plume's spread past the stagnation disc is left out (TDD 124, Open).
+
+**Ethanol's adiabatic flame temperature (computed).** 2196 K: liquid ethanol at 298 K in air, stoichiometric, at
+equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe and Gordon, NASA/TP-2002-211556; the
+vapour 2237 K, as the Engineering ToolBox's 2238 K; 2355 K without dissociation). Measured flame fronts of small
+ethanol flames stand at 1270 to 1340 K (Gan et al. 2016, Adv. Mech. Eng. 8, doi 10.1177/1687814015624846; not read).
+
+**The air its plume entrains (calibrated).** 0.000916 mol/s, at air's heat capacity the table's: what holds a burner's
+zone alone, radiating nothing, at 2196 K. The table's heat capacities are held constant (GAME_SPEC §4.1): a stoichiometric
+mixture of its own would burn at some 2840 K, so the zone is held to the measured flame's heat by the air it draws.
+Held by `spirit burner: calibrated, its flame alone and radiating nothing stands at ethanol's adiabatic flame
+temperature, 2196 K` (2195.2 K).
+
+**Design.** Its zone, 100 mL (the flame and the hot gas about it: its time some half a second, which a step of 1/60 s
+resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the wick takes); the air its zone draws by
+diffusion, an area over a length of 1 m (enough that air never limits it: the flame moves 1.5 % from 0.5 to 2 m); its
+bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
+share).
