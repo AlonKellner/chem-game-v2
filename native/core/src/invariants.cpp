@@ -1229,22 +1229,30 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			continue; // (Stage 61: a frozen cell's state stands as it was; no process holds it to its equilibria)
 		}
 		const CellState &cell = trace.after.cells[c];
-		// (Stage 119) the cell's mixtures, its thermal state and its gas worked out once for all its equilibria, not
-		// once each (the same functions of the same state: half a long column's checks had gone to them)
-		const CellMixtures mixtures = cell_mixtures(table, cell);
+		// (Stage 119) the cell's thermal state and its gas worked out once for all its equilibria, not once each (the same
+		// functions of the same state); (Stage 113) its mixtures made once and only for an equilibrium that can go: what is
+		// asked first of each is whether it can go at all (a check of every cell against every fast equilibrium made them
+		// for each, 3 ms of a frame's step on a bench of solutions and test tubes)
+		std::optional<CellMixtures> mixtures;
 		std::optional<Thermal> thermal;
 		double gas = -1.0;
 		for (const Reaction &reaction : equilibria) {
-			if (reaction.table() != &table || stands(table, mixtures, reaction.terms())) {
-				continue; // (Stage 63) past the activity model's range, an equilibrium among dissolved species stands
+			if (reaction.table() != &table) {
+				continue;
 			}
 			if (feasible_extent(cell, reaction.terms(), true) <= 0 && feasible_extent(cell, reaction.terms(), false) <= 0) {
 				continue; // it can go neither way, whatever its affinity (below): no probe for it (Stage 68)
 			}
+			if (!mixtures) {
+				mixtures = cell_mixtures(table, cell);
+			}
+			if (stands(table, *mixtures, reaction.terms())) {
+				continue; // (Stage 63) past the activity model's range, an equilibrium among dissolved species stands
+			}
 			if (!thermal) {
 				thermal = thermal_state(table, cell, meta_of(trace, c));
 			}
-			const AffinityProbe probe(table, cell, reaction.terms(), *thermal, meta_of(trace, c), mixtures);
+			const AffinityProbe probe(table, cell, reaction.terms(), *thermal, meta_of(trace, c), *mixtures);
 			double a = 0.0;
 			if (!probe.at(0.0, a) || a == 0.0 || a != a) {
 				continue;
@@ -1256,7 +1264,7 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			}
 			// (Stage 85) no further than the activity model's range (thermo.hpp, within_range): held at its edge, within
 			// the slack of it, the equilibrium has gone as far as it may
-			const int64_t most = within_range(table, mixtures, reaction.terms(), forward, feasible);
+			const int64_t most = within_range(table, *mixtures, reaction.terms(), forward, feasible);
 			if (most < feasible && most <= slack) {
 				continue;
 			}

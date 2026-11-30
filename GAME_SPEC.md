@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.117.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.125.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -68,9 +68,9 @@ solution, then recover pure water and grow copper sulfate crystals.
     of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
     it, misjudges what flows in over a long step). The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
-    most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later), or
-    a rated reaction asked more than twice what its cell held (a precipitate nucleating from a solute the equilibria
-    refill: its rate is a step's, measured at 1/60 s; `docs/TDD_117_GUIDED_STEPS.md`, Open);
+    most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
+    (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
+    the equilibria refill), shortened by what it took against what it asked;
   - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
   - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
   - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of
@@ -1141,14 +1141,21 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   air's oxygen stand for ever (`e^(−Ea/RT)` some 1e-22), in a flame they burn as fast as they meet, and a flame keeps
   itself hot by what it burns. Its heat is the species table's: the heat of combustion is the products' formation
   less the fuel's, nothing entered.
-- **Burning in a flame** *(PLANNED: the stage after 108, the spirit burner; the user's split)*: a flame is a small gas cell of its own over a wick, joined
-  to the room's air. The wick feeds it liquid fuel at Spalding's burning rate (`ṁ ∝ (k/c_p) ln(1 + B)`, B the fuel's
-  mass transfer number), the room feeds it air for the fuel's oxygen at the stoichiometric surface a diffusion flame
-  burns at; the fuel's vapour and the air burn there by the gas law, the flame's temperature the energy's own. What
-  stands over it takes heat across an impinging flame's boundary layer (Sibulkin's stagnation-point law over the area
-  it covers); its hot products leave into the room's air, which gains their carbon dioxide and water; a share of its
-  heat leaves as radiation. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a
-  spirit burner under a flask.
+- **Burning in a flame** (Stage 124: the spirit burner, `native/game/src/lab_spirit.cpp`): a flame burns in a zone of
+  its own, a rigid cell of its gases open to the room's air (100 mL: the flame and the hot gas about it). Its bottle
+  drains into its wick's top at Spalding's burning rate, `ṁ = 4π r (k/c_p) ln(1 + B)` (B the fuel's mass transfer
+  number, Kanury's 3.25 for ethanol; k/c_p calibrated to ethanol's measured droplet burning constant, 0.81 mm²/s), while
+  it is lit: its zone above the fuel's autoignition temperature (363 °C), or a match at it. The zone's heat boils the
+  fuel at the wick's top, a cell whose only gas path is into the zone: the zone takes vapour, never a liquid. The zone
+  draws the room's air by diffusion (`exchange`, enough that air never limits it) and burns the vapour by the gas law;
+  its temperature is the energy's own. Its plume carries heat into the room's air as the air it entrains would, at
+  air's heat capacity (calibrated: its zone alone, radiating nothing, stands at ethanol's adiabatic flame temperature,
+  2196 K; the table's constant heat capacities would burn a stoichiometric mixture at 2840 K). A share of the heat its
+  burning released over the step before leaves as radiation, to the room (0.22, methanol's measured radiant fraction).
+  What stands over it takes heat across the flame's laminar boundary layer, Sibulkin's stagnation-point law (`h =
+  0.763 (βρμ)^½ Pr^−0.6 c_p`, `β = U / d`, U the buoyant speed over the gap) over a disc of the flame's diameter's
+  radius. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a spirit burner under a
+  flask. While one is lit, a step is at most 1/60 s (§3; its zone's gases turn over in half a second).
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -1264,11 +1271,16 @@ crystals. The count is state, saved with the rest, but not a conserved quantity:
 - a solid made from a solid keeps its grains (the oxide from the malachite);
 - **nucleation** adds particles where the surface law makes a solid from a supersaturated
   solution: `k_n · (kg of solvent) · (S − 1)^p` per second, `S = e^(A/RT)` the supersaturation.
-  Each nucleus begins as one quantum of the solid (a crystal of about 6 µm);
+  (Stage 125, `docs/TDD_125_NUCLEUS.md`) A nucleus is a count: its own mass is far under a quantum (a critical
+  nucleus holds tens to thousands of formula units, a quantum some 6e11), so nuclei add particles and nothing else,
+  but where the solid is absent: its first nuclei bring its first quantum, the least the world holds of it. They grow
+  by the surface law, the solid's whole amount shared among them. (Until Stage 125 each nucleus was a quantum of the
+  solid, a crystal of about 6 µm: a burst of them asked more than a solution held, and a precipitate growing through
+  a solute the equilibria refill went as many quanta a step as there were steps);
 - **secondary nucleation** (Stage 66, `docs/TDD_66_SEEDS.md`): where the solid grows and the cell is stirred, the
   crystals there breed, fragments the turning chips off them growing as crystals of their own:
   `k_s · ε · (kg of the crystals) · (S − 1)^b` more a second, ε the stirring's dissipation per kg of the liquid
-  (§6, Stage 49), each fragment one quantum. A seed in a still solution only grows; stirred, it sets a solution's
+  (§6, Stage 49), each fragment a count as a nucleus is (Stage 125). A seed in a still solution only grows; stirred, it sets a solution's
   excess out in minutes, in a shower of small crystals, and a cooled liquor's first crystal is followed by a crash.
   Calibrated (`docs/DATA_SOURCES.md`, Seeds): linear in ε and in the crystals' mass, b the measured nucleation order;
 - the mean size is derived: the solid's volume shared equally among its particles, as spheres.
@@ -3156,12 +3168,14 @@ input to them, and a session script is a list of them.
 | `empty_trash` | — | (Stage 38) everything in the trash leaves it for good, as the oldest does past its capacity: an item out of the world with all it holds (Stage 61: its cells retired, the ledger counting it), a part scrapped with what joined it. Refused when it is empty |
 | `heat` | `burner`, `vessel` | puts the burner under the vessel, from the bench or straight from the cabinet (its valve as it is) |
 | `unheat` | `burner` | takes it away, to stand beside the vessel |
-| `valve` | `burner`, `to` (0 to 1) | sets the flame: the conductance to the vessel is `to` × the burner's |
+| `valve` | `burner`, `to` (0 to 1) | sets the flame: the conductance to the vessel is `to` × the burner's. Refused for a spirit burner |
+| `light` | `burner` | (Stage 124) a match struck at a spirit burner's wick: its cap off, `match_w` into its zone from the mains for `match_s` (data/flame.json), lifting it past its fuel's autoignition. Refused for any other burner |
+| `snuff` | `burner` | (Stage 124) a spirit burner's cap put on: its wick fed nothing more, its flame goes out |
 | `flame_test` | `burner`, `from` | (Stage 82, §12.5) a loop's drop of `from`'s liquid in the burner's flame: each shown element's atoms in the drop join the flame's load, fading in 3 s (Stage 85: every metal of its positive ions held, those with lines coloured; a burner's `flame_umol` reads them). Refused for a burner not lit, a lamp or an oven, and a vessel with no liquid |
 | `stir` | `vessel`, `on` | stirring: the vessel's mixing is 3 while on (§7) |
 | `pour` | `from`, `to`, `ml` or `all`; `about` | moves liquid, with what is dissolved in it in proportion, and its enthalpy; with `about` (Stage 50), the hand's amount (Readings) |
 | `tip` | `from`, `to`, `species`, `g` or `all`; `about` | moves a solid, with its particles in proportion; with no `species` (Stage 50), the solids in proportion to their masses; with `about`, the hand's amount |
-| `weigh` | `balance`, `vessel`, `onto` | (Stage 50) puts the balance under the vessel where the vessel stands, from the bench or straight from the cabinet; with `onto`, sets the vessel on the balance where the balance stands (its foot on the balance's, centred), from the bench or the cabinet, as `place` moves it. Refused under a vessel with a burner or a balance under it, and over anything the vessel would stand on |
+| `weigh` | `balance`, `vessel`, `onto` | (Stage 50) puts the balance under the vessel where the vessel stands, from the bench or straight from the cabinet; with `onto`, sets the vessel on the balance where the balance stands (its foot on the balance's, centred), from the bench or the cabinet, as `place` moves it. Refused under a vessel with a burner or a balance under it, and over anything the vessel would stand on. (Stage 124) A spirit burner is weighed as a vessel is, its bottle's fuel and its glass; a weighed one goes under nothing until it is off the balance |
 | `unweigh` | `balance` | (Stage 50) takes it away, to stand beside the vessel |
 | `tare` | `balance` | (Stage 50) its tare becomes its load's conventional mass now (0 with nothing on it). Saved; not digested |
 | `probe` | `viewer`, `on`, `at` | (Stage 42) fixes a viewer's probe: `on` an item or a part (its id; the viewer itself too: it reads its own screen, a frame late), at `at` [u, v] of it in its own frame (0 to 1 across and down its rectangle upright; 0.5, 0.5 without); with `at` alone, on the room at that point (in squares from the bench's top-left corner); with neither, back in its holder. Refused for a viewer off the bench, or on what is in the trash or is not there. It goes back to its holder when what it is on leaves the lab (a part scrapped, the trash emptied) or the viewer leaves the bench. Saved; not digested: it acts on nothing in the world |
@@ -3237,6 +3251,13 @@ input to them, and a session script is a list of them.
 - **A balloon bursts** when its contents pass its capacity: it comes off the vessel it is on
   (whose mouth opens to the room), its gas is the room's, and it cannot be used again. The report
   lists it among the lab's events.
+- **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
+  `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
+  cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it
+  (`light`), its cap puts it out (`snuff`). Its view: `lit`, `capped`, `striking`, its contents its bottle's and its
+  wick's, its `celsius` its zone's. On the screen a glass lamp, its fuel's level seen in it, its wick and its flame (a
+  cone of its zone's temperature, blue with a little yellow at its tip); in its readout "light" and "cap". What stands
+  on an instrument (a burner on a balance's pan) is picked before the instrument where they overlap.
 - **Sealing, and what gives way** (Stage 28; asked for by the user, 2026-11-22). A vessel sealed has
   its own pressure (§6), in its report and its readout.
   - **A rubber stopper** (`attach {item: stopper, to}`, a bench item of kind `stopper`) seals a neck
@@ -3449,6 +3470,8 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry an item onto a slot of the outbox | `submit` to that slot (§13.5) |
 | carry something off what it is on, or a burner from under a vessel | `detach` or `unheat`, then whatever the putting down means |
 | drag the slider beside a burner | `valve` |
+| click a spirit burner's "light" or "cap" (Stage 124) | `light`, `snuff` |
+| carry a spirit burner onto a balance; a vessel onto a spirit burner (Stage 124) | `weigh` (`onto`); `heat` |
 | click a vessel's stir button | `stir` |
 | click a bottle's cap button, upright (Stage 28) | `cap` 0 (screwed on: sealed) or 1 (off) |
 | drag a selection along the bench | `move` |
@@ -4247,6 +4270,10 @@ stand on.
     - `oil_and_water` (Stage 99): 30 g of dodecane, then 135 g of mercury, poured into 80 g of blue copper sulfate
       solution: the oil over the solution over the mercury, by their densities (0.75, 1.03 and 13.5 g/mL); stirred,
       still layers; the copper all in the water. The report asks where each lies and how many liquids stand there.
+    - `combustion` (experiment 25; Stage 124): a spirit burner of ethanol weighed, heating 100 g of water in a 250 mL
+      conical flask 20 K warmer, capped and weighed again: some 1.6 g burned, -239 kJ/mol, 17 % of the table's 1367
+      (the heat of burning to liquid water): the rest goes up past the flask in the hot gases, a fifth as its light,
+      a little into the glass, some unburned; its report asks where.
   - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial.
 - **To come** *(PLANNED)*, each needing the simulation to grow first (`docs/EXPERIMENTS_ROADMAP.md`):
   the rest of acids, bases and pH (weak acids, indicators, a burette); the rest of precipitation and gas (a sodium carbonate, a cloudy suspension); boiling, bubbling and agitation (bubbles from a heated floor's film, collapsing in a cooler bulk); freezing and
@@ -4503,6 +4530,12 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 - 120 frames a second at 1920×1080 on the machine it is measured on (the user's decision, Stage 33): a frame
   of 8.3 ms, of it the lab's steps no more than their budget (3 ms; Stage 36, §13.1). Until Stage 33: 60.
+- **A checked step within the budget** (Stage 113, `docs/TDD_113_CHECKED_STEP.md`): the screen checks every invariant
+  on a frame's first step (Stage 36), so that step's check is paid every frame; a check that costs the whole budget
+  holds the clock to a step a frame, slower than real time at every speed (the user's report: Le Chatelier's bench,
+  3.4 ms a checked step). P1 asks of each fast equilibrium first whether it can go at all, and makes a cell's mixtures
+  once, for those that can (held by `test_checked.cpp`: a checked step at most eight unchecked ones; Le Chatelier's
+  bench 0.7 ms checked, 0.17 unchecked).
 - Simulation: one step under 5 µs for the demo's world, so 600× acceleration costs under 3 ms per
   frame. Measured by `chem_tool study` (Stage 2: 0.27 µs for one cell and a reservoir; Stage 3:
   0.43 µs for one cell, two reservoirs and the reaction table; Stage 4: 0.67 µs for a flask, a

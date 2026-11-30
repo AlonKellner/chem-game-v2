@@ -194,6 +194,12 @@ json Lab::Impl::save() const {
 		if (item.oven) {
 			list.back()["oven"] = true;
 		}
+		if (item.spirit.on) { // (Stage 124) a spirit burner: its cells, its edges, its glass, its match, its cap
+			const Item::Spirit &sp = item.spirit;
+			list.back()["spirit"] = { { "fuel", sp.fuel.index }, { "wick", sp.wick.index }, { "air", sp.air.index }, { "plume", sp.plume.index }, { "radiates", sp.radiates.index },
+				{ "match", sp.match.index }, { "feed", sp.feed.index }, { "glass_g", bits(sp.glass_g) }, { "radiant_fraction", bits(sp.radiant_fraction) }, { "struck", sp.struck },
+				{ "capped", sp.capped } };
+		}
 		if (!item.flame_load.empty()) { // (Stage 82) a flame with nothing in it saves as before
 			json load = json::array();
 			for (const auto &[el, mol] : item.flame_load) {
@@ -667,6 +673,24 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 				why = "the save holds a number that is not one";
 				return nullptr;
 			}
+			if (j.contains("spirit")) { // (Stage 124)
+				const json &sp = j.at("spirit");
+				Item::Spirit &x = item.spirit;
+				x.on = true;
+				x.fuel = CellId{ sp.at("fuel").get<int32_t>() };
+				x.wick = CellId{ sp.at("wick").get<int32_t>() };
+				x.air = EdgeId{ sp.at("air").get<int32_t>() };
+				x.plume = EdgeId{ sp.at("plume").get<int32_t>() };
+				x.radiates = EdgeId{ sp.at("radiates").get<int32_t>() };
+				x.match = EdgeId{ sp.at("match").get<int32_t>() };
+				x.feed = EdgeId{ sp.at("feed").get<int32_t>() };
+				x.struck = sp.at("struck").get<int64_t>();
+				x.capped = sp.at("capped").get<bool>();
+				if (!from_bits(sp.at("glass_g"), x.glass_g) || !from_bits(sp.at("radiant_fraction"), x.radiant_fraction)) {
+					why = "the save holds a number that is not one";
+					return nullptr;
+				}
+			}
 			item.oven = j.value("oven", false); // (Stage 85)
 			if (j.contains("lamp")) { // (Stage 85)
 				item.lamp = j.at("lamp").is_string() ? j.at("lamp").get<std::string>() : std::string();
@@ -764,7 +788,11 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 	for (const Item &item : impl->items) {
 		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
 				item.under < item_count && item.on < item_count && item.holds < item_count && item.drains_to < item_count;
-		if (!refs) {
+		const Item::Spirit &sp = item.spirit; // (Stage 124)
+		const bool spirit = !sp.on ||
+				(sp.fuel.index >= 0 && sp.fuel.index < cells && sp.wick.index >= 0 && sp.wick.index < cells && sp.air.index >= 0 && sp.air.index < edge_count && sp.plume.index >= 0 &&
+						sp.plume.index < edge_count && sp.radiates.index >= 0 && sp.radiates.index < edge_count && sp.match.index < edge_count && sp.feed.index >= 0 && sp.feed.index < edge_count);
+		if (!refs || !spirit) {
 			why = "the save's items point outside the world";
 			return nullptr;
 		}

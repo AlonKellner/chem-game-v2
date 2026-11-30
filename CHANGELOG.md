@@ -18,6 +18,47 @@
 - Found and mended: a vessel of two liquids (oil over water, since Stage 99) was never read to the end, its liquid
   grainy: its mean index moved by a float's last digit every dozen frames as the volumes drifted, and every pixel
   began again each time. Each liquid's share of a mean index is now taken to a thousandth.
+## 0.125.1 (Stage 113)
+
+- §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench
+  slower than real time, its speeds doing nothing): the frame's first step, which the screen checks, cost 3.4 ms of
+  the host's 3 ms budget, so no frame ran a second. P1 (every cell at its fast equilibria) made each cell's mixtures
+  for every fast equilibrium of the tables before asking whether it could go at all: now it asks that first, and
+  makes them once a cell. Its verdicts are as they were. A checked step of the bench 0.7 ms, about ten steps a frame.
+
+## 0.125.0 (Stage 125)
+
+- §9 (Stage 125, `docs/TDD_125_NUCLEUS.md`; Stage 117's Open, the user's "proceed"): **a nucleus is a count**, its
+  own mass far under a quantum: nuclei add particles, and only a solid's first ones bring its first quantum. Each had
+  been a whole quantum of the solid, so a burst of them asked more than a solution held, and copper oxide growing from
+  base went as the inverse of the step. Its growth now converges as the step shortens (black at two minutes: 0.70,
+  0.73, 0.73 at 1/120, 1/240, 1/480 s); calibrated again there, 1.35e9 mol/m²/s per mol/kg (3e9 at 1/60 s before).
+  The seeds bred by stirring alike (`chem_tool study seed`: 1.57 g of 1.94 at 20 min, as before).
+- §3: where a rated reaction asked more than twice what its cell held, the guide shortens the step by what it took
+  against what it asked (Stage 117 held it to 1/60 s, too coarse for the blackening's ramp): the copper cycle in
+  guided steps within 1.6 resolutions of its run at 1/240 s.
+
+## 0.124.0 (2026-11-30, Stage 124; the user's split of Stage 108: the spirit burner a stage of its own; signed off by the user: "Approved, land and proceed")
+
+- §7, §13 (Stage 124, `docs/TDD_124_SPIRIT_BURNER.md`; `docs/CURRICULUM.md`, experiment 25): **the spirit burner**. A
+  burner of ethanol whose flame burns in a zone of its own: its bottle feeds its wick at Spalding's rate (Kanury's B,
+  the film calibrated to ethanol's measured droplet burning constant, 0.81 mm²/s) while it is lit (its zone above
+  ethanol's autoignition, 363 C); the fuel boils at the wick's top into the zone, which draws the room's air by
+  diffusion and burns it by the gas law. Its plume carries heat into the room's air (calibrated: alone and radiating
+  nothing it stands at ethanol's adiabatic flame temperature, 2196 K), 0.22 of what it burns radiates (methanol's
+  measured radiant fraction), and what stands over it takes Sibulkin's laminar stagnation-point heat. A match lights
+  it, its cap puts it out; a balance weighs it. A lit one holds the step to 1/60 s.
+- §13: a burner's `lit` condition; what stands on a balance is picked before the balance.
+- §13.7: the experiment `combustion` (a spirit burner weighed, heating 100 g of water 20 K, weighed again: -239 kJ/mol,
+  17 % of the table's 1367; the rest up past the flask in the hot gases, a fifth as its light).
+
+## Stage 126 (2026-11-30; GAME_SPEC stays 0.117.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_126_VERIFY_UPKEEP.md`: **main's verification keeps its own code and its maps current**: its daemon runs
+  itself again when a land changed its code (it had gone on without Stage 123's cover); after a verification every
+  entry whose map is old is mapped again, not only those that ran; a land's refused push is tried again. Measured:
+  with the cover, 7449df1's verification took 1,486 s (6,465 s for c5a8b0d's a day before, 10,554 s uncached).
+
 ## 0.117.2 (2026-11-30, Stage 99; signed off by the user: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon")
 
 - §10 (Stage 99, `docs/TDD_99_LIQUIDS.md`; the plan's "liquids of their own, and liquids that do not mix"): **mercury

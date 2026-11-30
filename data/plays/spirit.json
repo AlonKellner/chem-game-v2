@@ -1,0 +1,19 @@
+{"format": "chem-play/1", "note": "Stage 124: the spirit burner in the experiment combustion: on the balance, a flask of water over it, lit, burning, capped; pictures (LAB_SHOTS).", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:combustion", "button": "click"},
+	{"frames": 60, "mark": "settled", "shot": "spirit-bench"},
+	{"do": {"do": "weigh", "balance": "scale", "vessel": "lamp", "onto": true}},
+	{"frames": 60, "mark": "settled", "shot": "spirit-weighed"},
+	{"do": {"do": "unweigh", "balance": "scale"}},
+	{"do": {"do": "place", "item": "lamp", "at": [10, 13]}},
+	{"do": {"do": "heat", "burner": "lamp", "vessel": "flask"}},
+	{"do": {"do": "light", "burner": "lamp"}},
+	{"do": {"do": "wait", "seconds": 5}},
+	{"frames": 60, "mark": "flame", "shot": "spirit-lit"},
+	{"frames": 30, "mark": "flame"},
+	{"do": {"do": "wait", "seconds": 60}},
+	{"frames": 60, "mark": "flame", "shot": "spirit-burning"},
+	{"do": {"do": "snuff", "burner": "lamp"}},
+	{"do": {"do": "wait", "seconds": 5}},
+	{"frames": 60, "mark": "settled", "shot": "spirit-capped"}
+]}
