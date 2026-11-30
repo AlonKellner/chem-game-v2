@@ -7,6 +7,11 @@
   shape made from its path, what lies in it along it (slugs, each its own medium, flat interfaces across the bore),
   found by where it is in three dimensions and on the screen. §18: O30 (closed forms), O31 (a path's shape is
   closed). Not yet built.
+- §12.3 (Stage 96): **the host's passes over the rectangles in runs of one pipeline** (every rectangle's corners,
+  then every rectangle's pixels; a pixel in two rectangles the first's by where it is): a barrier or a change of
+  pipeline between two dispatches cost 1.2 ms each on the GPU measured, 2.4 ms a rectangle a frame. The tubes' scene
+  (49 rectangles) 26 ms a frame while it settles for 148, the settled picture the same byte for byte; a bench's play
+  as it was.
 ## Stage 118 (2026-11-29; GAME_SPEC stays 0.115.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
 
 - `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in

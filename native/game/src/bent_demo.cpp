@@ -82,14 +82,16 @@ BentDemo::BentDemo() : beaker_a_(beaker("higher", 170.0)), beaker_b_(beaker("low
 	bodies_.push_back(OpticsBody{ &beaker_b_, left_b, foot_b - bh, bw, bh });
 	// The siphon, as the user ruled tubing with a layer of its own (2026-11-29): from a centimetre over the higher
 	// beaker's inside floor, a centimetre and a half right of its axis, up to a centimetre and a half over its rim (the
-	// vessel's tube, cut at the rim); toward the eye by two layers' gap (the bridge); up, across and down in the tubing
-	// layer, in front of the beakers (the rest); away from the eye again over the lower beaker (its bridge) and down to
-	// a centimetre over its floor (its tube).
+	// vessel's tube, cut at the rim); toward the eye by two layers' gap as it goes on up (the bridge: slanted, so that
+	// it is seen as a stretch of tube; one straight toward the eye is seen along its bore, 8 cm of the solution deep, a
+	// dark spot); across and down in the tubing layer, in front of the beakers (the rest); away from the eye again as
+	// it comes down over the lower beaker (its bridge) and down to a centimetre over its floor (its tube).
 	const double gap_px = 120.0; // (the room's: OpticsRoom::gap_px)
 	const double rim = tall - floor - 1.0; // a beaker's rim over the tube's foot in it, cm
-	const double over = rim + 1.5, top = over + 4.0, across = 16.0 - 3.0, fall = 7.0, forward = 2.0 * gap_px / ppc;
-	const chem::Point3 corners[8] = { { 0, 0, 0 }, { 0, 0, over / 100.0 }, { 0, -forward / 100.0, over / 100.0 }, { 0, -forward / 100.0, top / 100.0 },
-		{ across / 100.0, -forward / 100.0, top / 100.0 }, { across / 100.0, -forward / 100.0, (over - fall) / 100.0 }, { across / 100.0, 0, (over - fall) / 100.0 }, { across / 100.0, 0, -fall / 100.0 } };
+	const double slant = 6.0; // a bridge's rise as it crosses, cm
+	const double over = rim + 1.5, top = over + slant, across = 16.0 - 3.0, fall = 7.0, forward = 2.0 * gap_px / ppc;
+	const chem::Point3 corners[7] = { { 0, 0, 0 }, { 0, 0, over / 100.0 }, { 0, -forward / 100.0, top / 100.0 },
+		{ across / 100.0, -forward / 100.0, top / 100.0 }, { across / 100.0, -forward / 100.0, (over - fall + slant) / 100.0 }, { across / 100.0, 0, (over - fall) / 100.0 }, { across / 100.0, 0, -fall / 100.0 } };
 	siphon_.path = chem::bent_path(corners, 0.015);
 	siphon_.bore = BORE;
 	siphon_.wall = WALL;
@@ -106,7 +108,7 @@ BentDemo::BentDemo() : beaker_a_(beaker("higher", 170.0)), beaker_b_(beaker("low
 	}
 	const double length = siphon_.path.length();
 	const double in_a = (rim - 0.3) / 100.0, in_b = length - (rim - 0.3) / 100.0;
-	const double reached = turns.size() >= 12 ? turns[3] : in_a, leaves = turns.size() >= 12 ? turns[8] : in_b; // after the second turn; before the fifth
+	const double reached = turns.size() >= 10 ? turns[3] : in_a, leaves = turns.size() >= 10 ? turns[6] : in_b; // after the second turn; before the fourth
 	OpticsBody section;
 	section.item = &glass_wet_;
 	section.x = left_a + bw / 2 + static_cast<float>(1.5 * ppc);

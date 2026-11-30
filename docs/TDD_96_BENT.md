@@ -224,7 +224,7 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 | 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); complexes, rectangles and the grid by footprints (done: step 6, on Stage 114); slugs as bands with their own colours (step 4) | Steps 1 to 3, 5 and 6 done |
 | 96.4 | The pass: a body alone made from a path (pieces, the sweep, the balls, slugs' interfaces: done, O9 on four scenes); a section in a complex (`trace_group`: done, O9 on a tube standing in a beaker); the cover test (`beyond_outline` for a path's shape, `tube_beyond`: done, with O16); the build chosen by rectangle (with the GPU, 96.6) | Done but the build's choice |
 | 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
-| 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: the scene at the frame's floor, settling and settled; ten tubes | Drawn and timed; ten tubes to do |
+| 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: the scene 26 ms a frame while it settles and 51 with every history started again, after the host's passes were put in runs of one pipeline (148 and 209 before: see Found); ten tubes | Drawn and timed; ten tubes to do |
 | 96.7 | §20's rows, CHANGELOG, CLAUDE.md, `make gates`, the user's eye and sign-off | |
 
 ## What it gives so far
@@ -302,11 +302,14 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   with the solution, air and a drop, an S in depth; on the CPU the pass's rays the truth's over each (O9). Looked at
   (`build/screenshots/tubing-1-settled.png`): the tube in each beaker inside it, the solution cyan in the bore and
   the glass clear where it holds air, the drop at the arch's far end, the S.
-- **Its cost on the GPU**: 6.9 ms a frame while it settles and settled, every history started again likewise (the
-  frame's floor; three runs), whole or a part at a time; the cost play on the same build 7.6 ms settled, 13 with
-  every history started again (the changed pass costs ordinary scenes nothing). The first run after the pass changed
-  showed 118 ms a frame for half a minute: the GPU compiling the complexes' build of the tracing passes for the first
-  time, not the tubes (a renderer change's first launch: Stage 114's three minutes).
+- **Its cost on the GPU** (2026-11-30; corrected: see Found, "The 6.9 ms was no measurement"): the scene with its
+  slanted bridges, 49 rectangles, **25.7 ms a frame while it settles** (240 frames), 9.4 over the next 120, **51
+  with every history started again**; the beakers alone 11.9 and 19.5. Before the host's passes were put in runs of
+  one pipeline (Found): 148 ms a frame while it settled, 209 at a restart. The bench's cost play on the same build:
+  7.1 ms settled, 12.5 with every history started again (as before the change: 7.6 and 13). On the CPU
+  (`bent scene: cost`, printed where `LAB_RAY_STATS` is set) a tube's ray costs 1.1 to 2.1 times a beaker's (1.75 to
+  3.4 us against 1.6: its patches are tori and swept quadrics), a pixel 26 rays as a beaker's, the pass's frames in
+  single precision what they are in double: nothing of the tubes' own is dear.
 - **The line across the tube at each beaker's rim is the beaker's lip**, not the cut between two sections: on the
   rows of the cut the pass's settled pixels and the truth's own rays agree (0.42 of the room's white against 0.42,
   where the tube over and under it shows 0.60), with a second band five rows under it: the beaker's rim seen through
@@ -318,8 +321,16 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   traced without a member already met (`trace_spans` in the pass, one condition in the group tracer's members' loop
   and one in the walk's candidates': no second place a body is traced; `Member::gone` in the truth). The tubes' scene's
   siphon now has the three kinds: each beaker's tube (of its complex), a bridge from each (toward the eye by two
-  layers' gap: members of layers 0, 1 and 2), the rest in the tubing layer in front of the beakers; its arch, which
-  crosses nothing, in the placed layer. Thirteen bodies; each bridge one vessel in three layers at one place, with
+  layers' gap as it goes on up, 6 cm: members of layers 0, 1 and 2), the rest in the tubing layer in front of the
+  beakers; its arch, which crosses nothing, in the placed layer. **A bridge is laid aslant** (this session's choice
+  for the scene, 2026-11-30, for the user's eye; Stage 97 lays the bench's): one straight toward the eye is seen along
+  its bore, 8.5 cm of the solution deep, a dark spot on the tube (so the first picture with bridges showed
+  it, 2026-11-29); aslant it is a stretch of tube a little deeper in colour. Where a bridge's turn meets the rest (the tube
+  going off in depth) the solution is seen along the turn, a dark mark some pixels wide at each side: the truth's too
+  (the pass's settled pixels against 64 of the truth's rays each over both turns, run once: 390 and 428 pixels, none
+  and one visibly off, the darkest 0.24 and 0.17 of the room's white against the truth's 0.24 and 0.17, where the
+  tube shows 0.6; the gate's case holds a pixel in thirty-six of them, a third of those against 36 rays each: the
+  truth's colour of a pixel is a ray for every wavelength of every one of its rays). Thirteen bodies; each bridge one vessel in three layers at one place, with
   its beaker's complex in the placed layer and with the rest in the tubing layer, listed once; a ray straight in at
   a bridge's foot over the rim meets it once, in the tubing layer, in the pass and in the truth (with the rule
   taken away, in every layer); O9 over both beakers, the rest, the arch and the S.
@@ -332,6 +343,31 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   five places off its axis, chord and turning to 1e-9.
 
 ## Found
+
+- **A barrier or a change of pipeline between two dispatches costs 1.2 ms on the GPU** (M3 Pro, Metal, Godot 4.7),
+  whatever the dispatches cover, and the host ran each rectangle's corners and then its pixels, a barrier before each:
+  **2.4 ms a rectangle a frame** while anything in it had work. A bench's few vessels hid it; a tube is a rectangle a
+  footprint (the arch 11, the S 16). Measured a part of the scene at a time: the beakers alone 16 ms a frame while
+  settling, the arch 40.6 as its 11 footprints and 20.1 as one rectangle of its whole box (the same pixels traced),
+  the S 57.8 and 21.0; with the barriers taken out and the order kept, the same 82 ms for the two; with every
+  rectangle's corners first and then every rectangle's pixels, 15.7; that order with a barrier before each dispatch,
+  148 again for the whole scene. **The host's order now** (`OpticsCompute::run`): the screen's pass, every
+  rectangle's corners, every rectangle's pixels, the meter, the exposure, a barrier only between kinds. What made
+  the old order needed is gone: a corner is traced for what stands at its place (whichever rectangle's pass comes to
+  it: `corner_step` asks nothing of the rectangle), and a pixel in two rectangles is stepped by the first that holds
+  it, decided by where it is (the rectangles in a buffer of the passes, `rect_buffer`; the beams' pass is told which
+  it is over) and no longer by which pass came to it first: no pass reads what another of its kind wrote. The
+  settled picture is the old order's, byte for byte. (Past 1024 rectangles: a barrier before each further one, and
+  the pixel's stamp, as before.)
+- **The 6.9 ms was no measurement** (this document said the tubes' scene ran at the frame's floor, and that the
+  118 ms of its first run was the GPU compiling). 6.9 ms is what the play's frames take where no pass runs on the
+  GPU (a headless run shows it for every mark); the windowed runs that showed it for the scene's marks, and no more
+  for a restart, were not tracing (two of them with `timeout waiting for fence` from the driver, on a machine at a
+  load of 33; a window that is not drawn is the likeliest). The 118 ms was the scene's cost. Told from now on by a
+  restart's ten frames: a run in which they cost what a settled frame does has measured nothing.
+- **The first launch after the pass's source changes compiles the complexes' build for some minutes** (twice a run
+  was stopped by its time limit, 100 and 150 s, with nothing printed; the next ran in 13 s): a time-limited run
+  that prints nothing after a shader change is run again before it is read.
 
 - **The truth found a tube's complex only through its first body's own rows**: its walk took a body with no
   glassware for an endless cylinder bounded by its rows (a pour's stream), the pass a path-made body for one found by
@@ -360,6 +396,11 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 
 ## Open (as the design stands)
 
+- The tubes' scene settles at 26 ms a frame (60 a second is 16.7): of it 12 the two beakers', the rest the
+  tubes' pixels and the runs of the four tracing pipelines. A bench with ten tubes is to be measured
+  (500 rectangles: the beams' pass asks each pixel with work which earlier rectangle holds it, a loop over them).
+- The truth builds every body of the scene for each ray (6 ms a ray in the tubes' scene of thirteen): the tests
+  that hold settled pixels to it sample one pixel in nine there.
 - A bridge's box in depth: a complex is found by its members' rectangles on the screen and a depth of half their
   larger side about their plane, and a bridge reaches two layers' gap toward the eye of its plane. A ray straight in
   finds it; one bent far by what stands in front of it may pass its box by. To give a path-made body its own box in

@@ -2423,6 +2423,10 @@ drawn on the layer nearer the eye, in front of the other's glass and liquid.
   (a complex of one body: the group's tracer no code of the pass, and no pixel pays its registers); the host runs the
   first only over the rectangles whose rays may reach a complex of more than one body (`cg_optics.rectangle_groups`).
   A body is traced in one place of the walk (the GPU's compiler writes every call out where it is made).
+  (Stage 96) The host runs the passes in runs of one pipeline: every rectangle's corners, then every rectangle's
+  pixels, a barrier only between the two (a barrier or a change of pipeline between two dispatches costs 1.2 ms on
+  the machine measured, and a tube is a rectangle a footprint). No pass reads what another of its kind wrote: a
+  corner is traced for what stands at its place, and a pixel in two rectangles is the first's by where it is.
 - Held by `O9` (the pass's rays the truth's) on a test tube of copper sulfate solution standing in a beaker of water
   seen through the beaker, a tube standing above its bath's liquid and two cylinders crossing at different depths;
   by `O15` and `O16` on the same; by `O29`, a closed form; and (Stage 114) the plain build's walk held ray by ray to
@@ -2503,7 +2507,9 @@ what it holds lies along it.
     comes to any of those layers may meet it there, with that layer's complex where it lies over one. It is one
     vessel: a ray that has met it in one layer does not meet it again in another.
   - Laid by the bench (Stage 97: which tubings need a layer, which may share one, where each bridge goes); drawn and
-    traced here.
+    traced here. A bridge is laid aslant, going on along the tube as it crosses in depth (the tubes' scene's: 6 cm
+    along for two layers' gap): one straight toward the eye is seen along its bore, a dark spot of the solution's
+    whole depth.
 - **A pixel's history** (`O12`): a tube's shape tag takes its path, bore and wall, never its slugs; its content tag
   its interfaces and which slugs are liquid. Where an interface has moved, the rows that stand again are those of
   the stretch of the path between where it was and where it is, the tube's width about it: a front rising in an

@@ -13,6 +13,7 @@
 #include <doctest/doctest.h>
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <numbers>
 #include <random>
@@ -1237,4 +1238,119 @@ TEST_CASE("bent scene: the tubes' scene: a siphon as the user ruled tubing with 
 	}
 	const lab::OpticsRay unruled = lab::optics_ray(thrice, stub_x, stub_y, 550.0);
 	CHECK(unruled.bent > pass.bent);
+}
+
+// Where a bridge meets the rest (a turn seen aslant, the tube going off in depth), the solution is seen along the turn:
+// a dark mark at each side of the tube. It is the truth's.
+TEST_CASE("bent scene: the tubes' scene: where a bridge meets the rest, a turn seen aslant, the pass's settled pixels are what the truth's own rays bring, the dark of the solution seen along the turn with them (Stage 96)") {
+	using namespace lab::optics_layout;
+	lab::BentDemo demo;
+	const lab::OpticsScene &scene = demo.optics();
+	const lab::OpticsBody &given_rest = demo.bodies()[4];
+	const lab::OpticsSection *rest = nullptr;
+	for (const lab::OpticsSection &section : scene.sections) {
+		if (section.path == given_rest.tubing->path && section.from == doctest::Approx(given_rest.tubing_from)) {
+			rest = &section;
+		}
+	}
+	REQUIRE(rest != nullptr);
+	const float *rest_rect = &scene.table[static_cast<size_t>(HEADER_VECS + rest->body * BODY_VECS + RECT) * 4];
+	const int corners[2][2] = { { static_cast<int>(rest_rect[0]) - 8, static_cast<int>(rest_rect[1]) - 6 }, { static_cast<int>(rest_rect[0] + rest_rect[2]) - 40, static_cast<int>(rest_rect[1] + rest_rect[3]) - 28 } };
+	for (const int *corner : corners) {
+		// (a pixel in thirty-six)
+		const int step = 6, w = 8, h = 10;
+		lab::OpticsFrames settled(corner[0], corner[1], w, h, 16.0, step);
+		int frames = 0;
+		for (; frames < 600 && (frames < 8 || settled.asked() > 0.0); ++frames) {
+			settled.frame(scene);
+		}
+		double worst = 0.0, sum = 0.0, darkest[2] = { 1e30, 1e30 };
+		int compared = 0, visible = 0;
+		for (int row = 0; row < h; ++row) {
+			for (int col = 0; col < w; ++col) {
+				const int x = corner[0] + col * step, y = corner[1] + row * step;
+				if (lab::optics_cover(scene, x, y) <= 0.0) {
+					continue;
+				}
+				double shown[3], by_rays[3];
+				settled.colour(scene, x, y, shown);
+				darkest[0] = std::min(darkest[0], shown[0] + shown[1] + shown[2]);
+				if ((row + col) % 3 != 0) {
+					continue; // (the truth's colour of a pixel is a ray for every wavelength of every one of its rays: a third of them)
+				}
+				lab::optics_area_truth(scene, x, y, 6, by_rays);
+				const double e = eye_apart(shown, by_rays);
+				visible += e > lab::EYE_VISIBLE ? 1 : 0;
+				worst = std::max(worst, e);
+				sum += e;
+				darkest[1] = std::min(darkest[1], by_rays[0] + by_rays[1] + by_rays[2]);
+				++compared;
+			}
+		}
+		MESSAGE(compared << " pixels where a bridge meets the rest, settled in " << frames << " frames, against 36 rays each: " << visible << " visibly off, the worst " << worst << ", the mean " << sum / std::max(compared, 1) << "; the darkest of them all " << darkest[0] / 3.0 << " (the truth's " << darkest[1] / 3.0 << ")");
+		CHECK(compared > 10);
+		CHECK(visible * 10 <= compared); // (its edges' grazing rays: one in ten at most)
+		CHECK(sum / std::max(compared, 1) < 2.0);
+		CHECK(darkest[0] / 3.0 < 0.45); // (the dark is there to be compared: the tube elsewhere shows 0.6 of the room's white)
+	}
+}
+
+// What a frame of the tubes' scene costs, counted where no GPU runs (as test_cost.cpp's, over data/plays/cost.json):
+// over each body's rectangle on the screen, the rays a pixel follows, what each tries, and the time the pass's own
+// tracer takes on the CPU.
+TEST_CASE("bent scene: cost: a ray's work over the tubes' scene, body by body (counts and times, printed where LAB_RAY_STATS is set) (Stage 96)") {
+	if (std::getenv("LAB_RAY_STATS") == nullptr) {
+		return;
+	}
+	using namespace lab::optics_layout;
+	lab::BentDemo demo;
+	const lab::OpticsScene &scene = demo.optics();
+	// the tracing passes' rectangles (a frame's pixels on the GPU): what they come to
+	double area = 0.0, grouped = 0.0;
+	for (size_t k = 0; k < scene.rectangle_bodies.size(); ++k) {
+		const float *r = &scene.rectangles[k * 4];
+		const bool group = k < scene.rectangle_groups.size() && scene.rectangle_groups[k] != 0;
+		area += static_cast<double>(r[2] - r[0]) * (r[3] - r[1]);
+		grouped += group ? static_cast<double>(r[2] - r[0]) * (r[3] - r[1]) : 0.0;
+	}
+	std::printf("%zu rectangles, %.0f thousand pixels, %.0f thousand of them a complex's\n", scene.rectangle_bodies.size(), area / 1000.0, grouped / 1000.0);
+	const int bodies = static_cast<int>(scene.table[0]);
+	for (int b = 0; b < bodies; ++b) {
+		bool listed = false;
+		for (const int body : scene.rectangle_bodies) {
+			listed = listed || body == b;
+		}
+		if (!listed) {
+			continue; // (a bridge's copy in another layer: no body of the screen's)
+		}
+		const float *rect = &scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
+		int64_t work[9], pixels = 0;
+		lab::optics_work(work, true);
+		const auto start = std::chrono::steady_clock::now();
+		for (int y = static_cast<int>(rect[1]); y < static_cast<int>(rect[1] + rect[3]); y += 2) {
+			for (int x = static_cast<int>(rect[0]); x < static_cast<int>(rect[0] + rect[2]); x += 2) {
+				pixels += lab::optics_rays_for(scene, x, y) > 0 ? 1 : 0;
+			}
+		}
+		const double us = static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count());
+		lab::optics_work(work, true);
+		const double rays = static_cast<double>(std::max<int64_t>(work[0], 1)), read = static_cast<double>(std::max<int64_t>(pixels, 1));
+		std::printf("body %2d (%4.0f x %4.0f): %6lld pixels read by rays, %5.1f rays each, %6.1f us a pixel, %5.2f us a ray; a ray tries %.2f bodies, searches %.2f meetings, tries %.1f quadrics and %.1f tori, solves %.2f; past eight meetings %.2f%%, to the last allowed %.2f%%\n",
+				b, rect[2], rect[3], static_cast<long long>(pixels), rays / read, us / read, us / rays, static_cast<double>(work[1]) / rays, static_cast<double>(work[2]) / rays, static_cast<double>(work[3]) / rays, static_cast<double>(work[4]) / rays,
+				static_cast<double>(work[5]) / rays, 100.0 * static_cast<double>(work[7]) / rays, 100.0 * static_cast<double>(work[8]) / rays);
+		// the pass's own frames over it, in double and as the GPU's arithmetic has them: the first (every history
+		// starting) and the eight after it
+		for (const bool single : { false, true }) {
+			lab::OpticsFrames frames(static_cast<int>(rect[0]), static_cast<int>(rect[1]), static_cast<int>(rect[2]) / 2, static_cast<int>(rect[3]) / 2, 16.0, 2, single);
+			double ms[2] = { 0.0, 0.0 };
+			int64_t followed[2] = { 0, 0 };
+			for (int f = 0; f < 9; ++f) {
+				const auto from = std::chrono::steady_clock::now();
+				frames.frame(scene);
+				ms[f == 0 ? 0 : 1] += static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - from).count()) / 1000.0;
+				followed[f == 0 ? 0 : 1] += frames.rays();
+			}
+			std::printf("        frames in %s: the first %7.1f ms (%lld rays), each of the next eight %7.1f ms (%lld rays)\n", single ? "single" : "double", ms[0], static_cast<long long>(followed[0]), ms[1] / 8.0, static_cast<long long>(followed[1] / 8));
+		}
+	}
 }
