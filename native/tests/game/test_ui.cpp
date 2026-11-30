@@ -490,24 +490,29 @@ TEST_CASE("ui: a refusal is shown, and nothing changes (Stage 9)") {
 	CHECK(p.ui->message().empty());
 }
 
-TEST_CASE("ui: the clock: pause, speeds, and one checked step in every frame (Stage 9)") {
+TEST_CASE("ui: the clock: pause, speeds, and one checked step in every frame (Stage 9; Stage 117: guided steps)") {
 	Player p;
+	const int64_t T = lab::STEP_TICKS;
 	CHECK(p.ui->speed() == 1.0);
 	p.ui->frame(0.5);
-	CHECK(p.ui->lab().step() == 30);
+	CHECK(p.ui->lab().ticks() == 30 * T);
+	CHECK(p.ui->lab().step() >= 30); // at 1x no step is longer than 1/60 s
 	p.click("pause");
 	CHECK(p.ui->paused());
 	p.ui->frame(0.5);
-	CHECK(p.ui->lab().step() == 30);
+	CHECK(p.ui->lab().ticks() == 30 * T);
 	p.click("speed:600"); // choosing a speed also resumes
 	CHECK_FALSE(p.ui->paused());
-	p.ui->frame(1.0 / 60.0);
-	CHECK(p.ui->lab().step() == 630);
-	p.ui->frame(10.0); // a long frame is capped at twenty simulated seconds
-	CHECK(p.ui->lab().step() == 1830);
+	p.ui->frame(1.0 / 60.0); // ten seconds of the clock, in whole steps of at most ten seconds
+	CHECK(p.ui->lab().ticks() >= 630 * T);
+	CHECK(p.ui->lab().ticks() < 1230 * T);
+	const int64_t steps = p.ui->lab().step();
+	p.ui->frame(10.0); // a long frame is capped at 1200 steps (and owes no more than a frame's worth)
+	CHECK(p.ui->lab().step() - steps <= 1200);
 	p.click("check");
+	const int64_t ticks = p.ui->lab().ticks();
 	p.ui->frame(1.0 / 60.0); // every step checked
-	CHECK(p.ui->lab().step() == 2430);
+	CHECK(p.ui->lab().ticks() > ticks);
 	CHECK_FALSE(p.ui->lab().failed());
 	p.click("reset");
 	CHECK(p.ui->lab().step() == 0);
@@ -922,7 +927,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	}
 	p.click("edit:nudge:-1");
 	p.click("edit:set");
-	CHECK(p.item("timer1").part.preset == 89 * 60);
+	CHECK(p.item("timer1").part.preset == 89 * 60 * lab::STEP_TICKS);
 	// an alarm, and a wire into it; a wire onto a timer asks which of its inputs
 	p.drag("drawer:alarm", "square:3,1");
 	CHECK(kinds() == V{ "monitor1", "timer1", "alarm1" });

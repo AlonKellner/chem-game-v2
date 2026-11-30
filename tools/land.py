@@ -1,0 +1,537 @@
+#!/usr/bin/env python3
+"""Landing a stage (Stage 118, docs/WORKFLOW.md, "Landing"): from the user's sign-off to main in minutes.
+
+  land.py check              # what merging main in would leave: conflicts, goldens to re-record (nothing changed)
+  land.py pre                # main merged into a scratch copy of the branch and its fast tier run (in the background,
+                             #   while the user tests): .claude/worktrees/<worktree>.land
+  land.py land [--no-push]   # at the sign-off: the pre-land's merge if main has not moved since (else made again),
+                             #   the stage's version, then main; the full verification follows (tools/verify_main.py)
+  land.py status             # the pre-land's state
+  land.py refresh            # (Stage 119; make land starts it) every other branch's pre-land made again on main's new
+                             #   tip, one at a time, so a sign-off after another stage landed still lands in seconds
+  land.py results < RUN      # a session's measured results from its printed run (bench/sessions/NAME.results.txt)
+
+The fast tier is what a land passes (the user's rule, 2026-11-29): the commit gate on the merged tree (`LEVEL=commit
+./gates.sh`, its result cache rerunning only what the merge changed). The long tier and the sanitizers' full run are
+the verification's, on main, after (tools/verify_main.py: a failure is made plain, not reverted).
+
+The stage's entry in CHANGELOG.md is headed `## Unreleased (DATE, Stage N; ...)` on its branch; landing gives it its
+version (0.N.0 when N is past main's, else main's next patch: a stage numbered below one already landed) and writes
+GAME_SPEC.md's Version line. An entry headed `## Stage N (...; GAME_SPEC stays ...)` changes no version.
+A stage lands only with its sign-off: a commit `Stage N: signed off by the user` on the branch.
+
+(Stage 119) A pre-land is kept current: one that finds main moved while it ran merges the new main and runs again
+(PRE_ROUNDS times at most), and each land starts `refresh` in the background, which makes every other branch's pre-land
+again on the new main (a branch with a pre-land is waiting for its sign-off): the pre-land a land reuses is always on
+main's tip, and a land stays at seconds when another stage landed meanwhile (2026-11-30: a pre-land on a main that had
+just moved took 509 s, the merged tree compiled and 796 entries run again under a load of 38).
+"""
+import argparse
+import fcntl
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def cache_dir():
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    d = os.path.join(base, "chem-game-v2", "land")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def git(*args, cwd=ROOT, check=True, env=None):
+    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, env=env)
+    if check and r.returncode != 0:
+        raise SystemExit(f"land: git {' '.join(args)}: {r.stderr.strip() or r.stdout.strip()}")
+    return r
+
+
+def out(*args, cwd=ROOT):
+    return git(*args, cwd=cwd).stdout.strip()
+
+
+def branch():
+    b = out("rev-parse", "--abbrev-ref", "HEAD")
+    if b in ("HEAD", "main"):
+        raise SystemExit("land: run from a stage's branch (not main, not a detached head)")
+    return b
+
+
+def stage_of(b):
+    m = re.search(r"(\d+)", b)
+    return int(m.group(1)) if m else None
+
+
+def worktrees():
+    """{branch: path} of every worktree with a branch checked out; and the main checkout's path."""
+    text = out("worktree", "list", "--porcelain")
+    trees, path, primary = {}, None, None
+    for line in text.splitlines():
+        if line.startswith("worktree "):
+            path = line[9:]
+            primary = primary or path
+        elif line.startswith("branch refs/heads/"):
+            trees[line[18:]] = path
+    return trees, primary
+
+
+def state_path(b):
+    return os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".json")
+
+
+def load_state(b):
+    try:
+        return json.load(open(state_path(b)))
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(b, s):
+    tmp = state_path(b) + f".{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(s, f, indent=1, sort_keys=True)
+    os.replace(tmp, state_path(b))
+
+
+def attrs(cwd=ROOT):
+    """Where a merge reads its attributes: the branch's own .gitattributes when it has one, else main's (a branch from
+    before the drivers merging main for the first time); [] when neither has any."""
+    if git("cat-file", "-e", "HEAD:.gitattributes", cwd=cwd, check=False).returncode == 0:
+        return []
+    if git("cat-file", "-e", "main:.gitattributes", cwd=cwd, check=False).returncode == 0:
+        return ["--attr-source=main"]
+    return []
+
+
+def check(args):
+    """What merging main in would leave, by git's merge-tree with the repository's drivers and main's attributes."""
+    mark = os.path.join(cache_dir(), f"check_marks.{os.getpid()}")
+    env = dict(os.environ, CHEM_GOLDEN_MARK=mark)
+    behind = out("rev-list", "--count", "HEAD..main")
+    r = git(*attrs(), "merge-tree", "--write-tree", "--name-only", "--no-messages", "main", "HEAD",
+            check=False, env=env)
+    lines = r.stdout.split("\n")
+    conflicted = [l for l in lines[1:] if l.strip()] if r.returncode == 1 else []
+    goldens = open(mark).read().split() if os.path.exists(mark) else []
+    if os.path.exists(mark):
+        os.unlink(mark)
+    # (the scene file's size assert: two stages that each grew the scene both edit its number, and git keeps one side's
+    # silently; the merged build fails to compile, which is right, and here it is named first)
+    both = set(out("diff", "--name-only", f"{out('merge-base', 'HEAD', 'main')}..main").split()) & set(
+        out("diff", "--name-only", f"{out('merge-base', 'HEAD', 'main')}..HEAD").split())
+    hints = []
+    if any(f.endswith("optics_scene.hpp") for f in both):
+        hints.append("both sides changed lab/optics_scene.hpp: tests/support/scene_file.hpp's static_assert on the "
+                     "scene's size holds one side's number; set it to the merged size")
+    print(f"land check: {behind} commits on main to merge; "
+          + (f"{len(conflicted)} files would conflict: {', '.join(conflicted)}" if conflicted else "no conflict")
+          + (f"; goldens to re-record on the merged build: {', '.join(goldens)}" if goldens else ""))
+    for h in hints:
+        print(f"   {h}")
+    return 1 if conflicted else 0
+
+
+PRE_ROUNDS = int(os.environ.get("LAND_PRE_ROUNDS", "3"))
+# (Stage 120) what a pre-land merges: main (LAND_MAIN another ref only to measure a land on a main that moved)
+MAIN = os.environ.get("LAND_MAIN", "main")
+
+
+def pre(args, rounds=None):
+    """Main merged into a scratch copy of the branch, and the fast tier on it; again if main moved meanwhile."""
+    rounds = PRE_ROUNDS if rounds is None else rounds
+    rc = pre_once(args)
+    while rc == 0 and rounds > 1 and load_state(branch()).get("main_tip") != out("rev-parse", MAIN):
+        rounds -= 1
+        print("land pre: main moved while it ran: again on main's new tip")
+        rc = pre_once(argparse.Namespace(**{**vars(args), "force": False}))
+    return rc
+
+
+SIGN_OFF_ONLY = re.compile(r"^(CHANGELOG\.md|docs/TDD_\d+_[\w-]+\.md)$")
+
+
+def gated(tip):
+    """(Stage 121) Did the branch's own gate pass at TIP, or at a commit before it that TIP changes only in the stage's
+    CHANGELOG entry and TDD doc (a sign-off)? gates.sh writes the commit of each pass on a clean tree to
+    <git dir>/gate_passed."""
+    try:
+        passed = open(os.path.join(out("rev-parse", "--path-format=absolute", "--git-dir"), "gate_passed")).read().split()[0]
+    except (OSError, IndexError):
+        return False
+    if passed == tip:
+        return True
+    if git("merge-base", "--is-ancestor", passed, tip, check=False).returncode != 0:
+        return False
+    changed = out("diff", "--name-only", passed, tip).split()
+    return bool(changed) and all(SIGN_OFF_ONLY.match(f) for f in changed)
+
+
+def pid_alive(pid):
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def pre_once(args):
+    b = branch()
+    # (Stage 119) one pre-land of a branch at a time (a refresh's and the agent's, or a land's, share the scratch copy):
+    # a later one waits for the running one's lock, then finds its result current, or runs
+    lock = open(state_path(b) + ".lock", "w")
+    if not try_lock(lock):
+        print(f"land pre: waiting for the pre-land running for {b} (pid {load_state(b).get('pid')})", flush=True)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", MAIN)
+    s = load_state(b)
+    if s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok" and not args.force:
+        print(f"land pre: done already for {tip[:9]} on main's {main_tip[:9]}: {s.get('merge_commit', '')[:9]}")
+        return 0
+    trees, primary = worktrees()
+    here = trees.get(b, ROOT)
+    scratch = here.rstrip("/") + ".land"
+    save_state(b, {"branch_tip": tip, "main_tip": main_tip, "result": "running", "started": int(time.time()),
+                   "scratch": scratch, "pid": os.getpid()})
+    if not os.path.isdir(scratch):
+        git("worktree", "add", "--detach", scratch, tip)
+    else:
+        git("reset", "--hard", "-q", cwd=scratch)
+        git("clean", "-fdq", "-e", "native/build*", "-e", "engines/godot/bin", "-e", "engines/godot/.godot", cwd=scratch)
+        git("checkout", "--detach", "-q", tip, cwd=scratch)
+    # (Stage 121) nothing to merge, and the branch's own gate passed at its tip (or at a commit the tip changes only by
+    # the sign-off's CHANGELOG and TDD lines): that gate is the pre-land's, not run again
+    if out("rev-list", "--count", f"HEAD..{MAIN}") == "0" and gated(tip):
+        save_state(b, {**load_state(b), "merge_commit": tip, "result": "ok", "gate_s": 0, "log": "the branch's own gate",
+                       "ended": int(time.time())})
+        print(f"land pre: ok on {tip[:9]}: main has not moved, and the branch's own gate passed there")
+        return 0
+    subprocess.run(["tools/setup_git.sh"], cwd=scratch, check=True)
+    merge_commit = tip
+    if out("rev-list", "--count", f"HEAD..{MAIN}") != "0":
+        n = stage_of(b)
+        landed = [m for m in re.findall(r"Merge Stage (\d+)", out("log", "--format=%s", "--merges", "--first-parent",
+                                                                   f"{out('merge-base', 'HEAD', MAIN)}..{MAIN}"))]
+        msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
+        r = git(*attrs(scratch), "merge", "--no-ff", "--no-edit", "-m", msg, MAIN, cwd=scratch, check=False)
+        if r.returncode != 0:
+            files = out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
+            git("merge", "--abort", cwd=scratch, check=False)
+            save_state(b, {**load_state(b), "result": "conflict", "conflicts": files, "ended": int(time.time())})
+            print(f"land pre: merging main conflicts in {', '.join(files)}: merge main in by hand (the drivers do the "
+                  "bookkeeping), then make pre-land again")
+            return 1
+        mark = os.path.join(out("rev-parse", "--path-format=absolute", "--git-dir", cwd=scratch), "golden_rerecord")
+        if os.path.exists(mark) and os.path.getsize(mark) > 0:
+            goldens = open(mark).read().split()
+            moved = rerecord(scratch, tip, approved=args.approved)
+            if moved:
+                save_state(b, {**load_state(b), "result": "goldens", "goldens": goldens, "moved": moved[:40],
+                               "ended": int(time.time())})
+                print(f"land pre: the merged build's results differ from both sides' ({len(moved)} lines), so its "
+                      "records are not taken on their own; what moved:")
+                for line in moved[:20]:
+                    print(f"   {line}")
+                print("   with the user's approval of what moved: make pre-land APPROVED=1")
+                return 1
+            open(mark, "w").close()
+            git("add", "bench/sessions", cwd=scratch)
+            git("commit", "-q", "-m", f"Stage {stage_of(b)}: the sessions re-recorded on the merged build (every "
+                "measured result main's or the branch's)", cwd=scratch)
+        merge_commit = out("rev-parse", "HEAD", cwd=scratch)
+    # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
+    # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
+    # (Stage 119: a refresh, which nobody waits on yet, runs a little below a land: LAND_NICE)
+    # (Stage 120) and within a budget: the cheapest of what the merge changed, as fit GATE_TEST_BUDGET_S (30) seconds of the
+    # machine; the rest main's verification runs after the land (the user's goal: a land well under five minutes
+    # end to end, under one where it can be, though both sides changed what most entries reach)
+    env = dict(os.environ, LEVEL="commit", GATE_QUEUE="0", GATE_NICE=os.environ.get("LAND_NICE", "0"),
+               GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"), GATE_TEST_BUDGET_S=os.environ.get("GATE_TEST_BUDGET_S", "30"))
+    env.pop("GATE_QUEUE_HELD", None)
+    t0 = time.time()
+    log = os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".gate.log")
+    with open(log, "w") as f:
+        rc = subprocess.run(["./gates.sh"], cwd=scratch, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
+    result = "ok" if rc == 0 else "fail"
+    save_state(b, {**load_state(b), "merge_commit": merge_commit, "result": result, "gate_s": int(time.time() - t0),
+                   "log": log, "ended": int(time.time())})
+    print(f"land pre: {result} in {int(time.time() - t0)} s on {merge_commit[:9]} (log {log})")
+    return 0 if rc == 0 else 1
+
+
+ZERO_ROW = re.compile(r"^\s+\w+\s+0 ->\s+0 quanta of atoms$")
+
+
+def results_of(text):
+    """A session's measured results as `chem_tool run` and `bench` print them: from 'measured after' on, without the
+    rows of elements nought before and after (they grow with the table, not with what happened) or the timing."""
+    lines = text.splitlines()
+    at = next((i for i, l in enumerate(lines) if l.startswith("measured after")), None)
+    if at is None:
+        return None
+    return [l.rstrip() for l in lines[at:] if l.strip() and not ZERO_ROW.match(l) and not l.startswith("recorded ")
+            and not re.search(r"(us|ms|instructions) a step|wall|seconds of the clock", l)]
+
+
+def rerecord(scratch, branch_tip, approved=False):
+    """The sessions played on the merged build (unchecked: its state is the same, D1; the gates' demo_record checks
+    every step), their records re-made, and each measured result held to main's and the branch's (their
+    bench/sessions/<name>.results.txt): [] when every line is one side's (or the user approved), else what moved."""
+    build = subprocess.run(["make", "-s", "core"], cwd=scratch, capture_output=True, text=True)
+    if build.returncode != 0:
+        return [f"the merged build failed: {build.stderr.strip()[-400:]}"]
+    moved = []
+    sessions = sorted(glob.glob(os.path.join(scratch, "data", "sessions", "*.json")))
+
+    def play(session):
+        name = os.path.splitext(os.path.basename(session))[0]
+        record = os.path.join(scratch, "bench", "sessions", f"{name}.jsonl")
+        return subprocess.run([os.path.join(scratch, "native", "build-core", "chem_tool"), "bench", session, "--record",
+                               record], cwd=scratch, capture_output=True, text=True)
+    # (Stage 120) the sessions side by side: each is one core's
+    with ThreadPoolExecutor(max_workers=max(1, len(sessions))) as pool:
+        played = list(pool.map(play, sessions))
+    for session, r in zip(sessions, played):
+        name = os.path.splitext(os.path.basename(session))[0]
+        if r.returncode != 0:
+            return [f"{name}: the session failed on the merged build: {(r.stderr or r.stdout).strip()[-400:]}"]
+        merged = results_of(r.stdout) or []
+        open(os.path.join(scratch, "bench", "sessions", f"{name}.results.txt"), "w").write("\n".join(merged) + "\n")
+        sides = []
+        for rev in (MAIN, branch_tip):
+            text = git("show", f"{rev}:bench/sessions/{name}.results.txt", cwd=scratch, check=False)
+            sides.append(text.stdout.splitlines() if text.returncode == 0 else None)
+        if None in sides or any(len(side) != len(merged) for side in sides):
+            moved.append(f"{name}: no results of both sides to hold it to (or of other lengths)")
+            continue
+        for i, line in enumerate(merged):
+            if line != sides[0][i] and line != sides[1][i]:
+                moved.append(f"{name}: {line.strip()}   (main: {sides[0][i].strip()}; branch: {sides[1][i].strip()})")
+    return [] if approved else moved
+
+
+def next_version(spec_text, n):
+    m = re.search(r"^Version (\d+)\.(\d+)\.(\d+)", spec_text, re.M)
+    major, minor, patch = (int(x) for x in m.groups())
+    return f"{major}.{n}.0" if n > minor else f"{major}.{minor}.{patch + 1}"
+
+
+def land(args):
+    b = branch()
+    n = stage_of(b)
+    trees, primary = worktrees()
+    if git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        raise SystemExit("land: the branch's tree has changes not committed")
+    if not re.search(rf"^Stage {n}: signed off by the user", out("log", "--format=%s", "main..HEAD"), re.M):
+        raise SystemExit(f"land: no sign-off on the branch (a commit 'Stage {n}: signed off by the user ...'): "
+                         "no stage is complete without the user's")
+    lock = open(os.path.join(cache_dir(), "landing.lock"), "w")
+    print("land: waiting for any other land to finish") if not try_lock(lock) else None
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    t0 = time.time()
+    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", "main")
+    s = load_state(b)
+    if not (s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok"):
+        print(f"land: the pre-land is for {str(s.get('branch_tip'))[:9]} on main's {str(s.get('main_tip'))[:9]} "
+              f"({s.get('result', 'none')}); made now")
+        if pre(argparse.Namespace(force=False, approved=args.approved)) != 0:
+            return 1
+        s = load_state(b)
+        main_tip = s["main_tip"]  # (Stage 119: made again if main moved meanwhile)
+    if s["merge_commit"] != tip:
+        git("merge", "--ff-only", "-q", s["merge_commit"])
+    # the stage's version
+    changelog = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
+    spec_path = os.path.join(ROOT, "GAME_SPEC.md")
+    spec = open(spec_path, encoding="utf-8").read()
+    heading = re.search(rf"^## Unreleased \((.*Stage {n}\b.*)\)$", changelog, re.M)
+    version = None
+    if heading:
+        version = next_version(open(os.path.join(primary, "GAME_SPEC.md"), encoding="utf-8").read(), n)
+        changelog = changelog[:heading.start()] + f"## {version} ({heading.group(1)})" + changelog[heading.end():]
+        spec = re.sub(r"^Version \d+\.\d+\.\d+", f"Version {version}", spec, count=1, flags=re.M)
+        open(os.path.join(ROOT, "CHANGELOG.md"), "w", encoding="utf-8").write(changelog)
+        open(spec_path, "w", encoding="utf-8").write(spec)
+        lint = subprocess.run([sys.executable, "-I", "tools/lint_changelog.py"], cwd=ROOT)
+        if lint.returncode != 0:
+            raise SystemExit("land: CHANGELOG.md after the version: see above")
+        git("commit", "-q", "-am", f"Stage {n}: GAME_SPEC {version}")
+    # main: merged in its own checkout (a session's uncommitted work there is kept, or git refuses and says why)
+    if out("rev-parse", "--abbrev-ref", "HEAD", cwd=primary) != "main":
+        raise SystemExit(f"land: {primary} is not on main")
+    if out("rev-parse", "HEAD", cwd=primary) != main_tip:
+        raise SystemExit("land: main moved while landing; make land again")
+    summary = summary_of(changelog, n)
+    msg = f"Merge Stage {n}: {summary}" + (f" (GAME_SPEC {version})" if version else "")
+    r = git("merge", "--no-ff", "-q", "-m", msg, b, cwd=primary, check=False)
+    if r.returncode != 0:
+        raise SystemExit(f"land: merging into main: {r.stderr.strip() or r.stdout.strip()}")
+    landed = out("rev-parse", "HEAD", cwd=primary)
+    print(f"land: Stage {n} on main at {landed[:9]} in {int(time.time() - t0)} s" + (f" (GAME_SPEC {version})" if version else ""))
+    # the verification of main follows, when merges have stopped for a while (tools/verify_main.py)
+    # (from the main checkout, which stays: a stage's worktree goes once it has landed)
+    subprocess.run([sys.executable, "-I", os.path.join(primary, "tools", "verify_main.py"), "merged", landed],
+                   cwd=primary, check=False)
+    # (Stage 119) every other branch's pre-land made again on the new main, in the background
+    if not args.no_refresh:
+        start_refresh(primary, exclude=b)
+    if not args.no_push and git("remote", check=False).stdout.strip():
+        # (Stage 126) a push the remote refuses once is tried again (2026-11-30: "remote rejected main -> main
+        # (failed)", then a plain retry went through)
+        for attempt in range(3):
+            r = git("push", "-q", "origin", "main", b, cwd=primary, check=False)
+            if r.returncode == 0:
+                break
+            time.sleep(2 * (attempt + 1))
+        print("land: pushed main and " + b if r.returncode == 0 else f"land: push failed: {r.stderr.strip()}")
+    print(f"land: the worktree can go: git worktree remove {trees.get(b, ROOT)} "
+          f"(and {s.get('scratch', '')}); tools/worktrees.py prune lists every merged one")
+    return 0
+
+
+def start_refresh(primary, exclude=None):
+    log = open(os.path.join(cache_dir(), "refresh.log"), "a")
+    subprocess.Popen([sys.executable, "-I", os.path.join(primary, "tools", "land.py"), "refresh"]
+                     + (["--exclude", exclude] if exclude else []), cwd=primary, stdout=log, stderr=subprocess.STDOUT,
+                     stdin=subprocess.DEVNULL, start_new_session=True)
+    print("land: the other branches' pre-lands made again on the new main, in the background "
+          f"({os.path.join(cache_dir(), 'refresh.log')})")
+
+
+def forget_state(f):
+    for g in (f, f[:-5] + ".gate.log", f + ".lock"):
+        try:
+            os.unlink(g)
+        except OSError:
+            pass
+
+
+def refresh_plan(states, main_tip, exists, merged, alive):
+    """(Stage 119) Which pre-lands to make again on main's tip, and which records to forget: STATES {branch: its
+    record}; EXISTS(branch) its worktree is there; MERGED(branch) its tip is in main; ALIVE(pid). A record whose
+    branch is gone or merged is forgotten; one running is left to itself (it runs again if main moved: PRE_ROUNDS);
+    one on main's tip already is current; a conflict is made again too (main may have resolved it)."""
+    again, forget = [], []
+    for b, s in sorted(states.items()):
+        if not exists(b) or merged(b):
+            forget.append(b)
+        elif s.get("result") == "running" and alive(s.get("pid")):
+            continue
+        elif s.get("main_tip") != main_tip:
+            again.append(b)
+    return again, forget
+
+
+def refresh(args):
+    """Every other branch's pre-land made again on main's tip, one at a time (a land's after it, in the background).
+    One refresh at a time on the machine: a later one waits, then finds main's newest tip."""
+    lock = open(os.path.join(cache_dir(), "refresh.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    trees, _ = worktrees()
+
+    def merged(b):
+        return git("merge-base", "--is-ancestor", b, "main", check=False).returncode == 0
+
+    states = {}
+    for f in glob.glob(os.path.join(cache_dir(), "*.json")):
+        try:
+            s = json.load(open(f))
+        except (OSError, ValueError):
+            continue
+        b = next((t for t in trees if state_path(t) == f), None)
+        if b is None:  # (no worktree: forgotten once its branch is merged or gone, or after a week)
+            name = os.path.basename(f)[:-5]
+            known = git("rev-parse", "-q", "--verify", f"refs/heads/{name}", check=False).returncode == 0
+            if not known or merged(name) or time.time() - os.path.getmtime(f) > 7 * 24 * 3600:
+                forget_state(f)
+            continue
+        if b != args.exclude:
+            states[b] = s
+
+    main_tip = out("rev-parse", "main")
+    again, forget = refresh_plan(states, main_tip, lambda b: os.path.isdir(trees.get(b, "")), merged, pid_alive)
+    for b in forget:
+        forget_state(state_path(b))
+    for b in again:
+        tree = trees[b]
+        script = os.path.join(tree, "tools", "land.py")
+        if not os.path.exists(script):
+            continue
+        print(f"{time.strftime('%m-%d %H:%M:%S')} refresh: {b} on main's {main_tip[:9]}", flush=True)
+        env = dict(os.environ, LAND_NICE=os.environ.get("LAND_NICE", "5"))
+        r = subprocess.run([sys.executable, "-I", script, "pre"], cwd=tree, env=env, capture_output=True, text=True)
+        print((r.stdout + r.stderr).strip(), flush=True)
+    return 0
+
+
+def self_test(args):
+    """refresh_plan's choices."""
+    states = {"a": {"main_tip": "m1", "result": "ok"}, "b": {"main_tip": "m2", "result": "ok"},
+              "c": {"main_tip": "m1", "result": "running", "pid": 1}, "d": {"main_tip": "m1", "result": "running", "pid": 2},
+              "e": {"main_tip": "m1", "result": "conflict"}, "f": {"main_tip": "m1"}, "g": {"main_tip": "m1"}}
+    again, forget = refresh_plan(states, "m2", lambda b: b != "f", lambda b: b == "g", lambda pid: pid == 1)
+    assert again == ["a", "d", "e"], again  # stale ones, a dead run's, a conflict's; not b (current), not c (running)
+    assert forget == ["f", "g"], forget     # f's worktree gone, g merged
+    assert refresh_plan({}, "m", lambda b: True, lambda b: False, lambda p: False) == ([], [])
+    # (Stage 121) what a sign-off may change and still find its gate's pass
+    assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
+    assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")
+    print("land: self-test ok")
+    return 0
+
+
+def try_lock(f):
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(f, fcntl.LOCK_UN)
+        return True
+    except OSError:
+        return False
+
+
+def summary_of(changelog, n):
+    """The stage's first bullet, as plain text, cut at a word near 400 characters (the merge commit's subject)."""
+    m = re.search(rf"^## [^\n]*Stage {n}\b[^\n]*\n+- (.*?)(?=\n- |\n## |\Z)", changelog, re.M | re.S)
+    text = re.sub(r"[*`]", "", re.sub(r"\s+", " ", m.group(1))).strip() if m else f"Stage {n}"
+    text = re.sub(r"^§[\d.]+ \([^)]*\)[:;,]? ", "", text)
+    return text if len(text) <= 400 else text[:400].rsplit(" ", 1)[0] + " ..."
+
+
+def status(args):
+    b = branch()
+    s = load_state(b)
+    print(json.dumps(s, indent=1, sort_keys=True) if s else f"land: no pre-land for {b}")
+    return 0
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("command", choices=["check", "pre", "land", "status", "results", "refresh", "self-test"])
+    p.add_argument("--no-push", action="store_true")
+    p.add_argument("--no-refresh", action="store_true", help="land: leave the other branches' pre-lands as they are")
+    p.add_argument("--exclude", help="refresh: a branch to leave (the one just landed)")
+    p.add_argument("--force", action="store_true", help="pre: again, even if done for this branch and main")
+    p.add_argument("--approved", action="store_true", default=os.environ.get("APPROVED") == "1",
+                   help="pre: the merged build's records taken though its results moved (the user approved)")
+    args = p.parse_args(argv)
+    if args.command == "results":  # (make sessions: a session's printed run on stdin, its results on stdout)
+        lines = results_of(sys.stdin.read())
+        if lines is None:
+            print("land results: no 'measured after' in the session's output", file=sys.stderr)
+            return 1
+        print("\n".join(lines))
+        return 0
+    return {"check": check, "pre": pre, "land": land, "status": status, "refresh": refresh,
+            "self-test": self_test}[args.command](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

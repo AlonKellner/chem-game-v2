@@ -1,0 +1,99 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: the demo's three stages by fixed times: malachite decomposed, the oxide dissolved stirred and warmed, water boiled through a condenser, the crystals left to grow",
+	"bench": "../benches/demo.json",
+	"script": [
+		{
+			"do": "heat",
+			"burner": "burner",
+			"vessel": "flask"
+		},
+		{
+			"do": "tip",
+			"species": "malachite",
+			"from": "jar",
+			"to": "flask",
+			"all": true
+		},
+		{
+			"do": "attach",
+			"item": "balloon",
+			"to": "flask"
+		},
+		{
+			"do": "valve",
+			"burner": "burner",
+			"to": 1
+		},
+		{
+			"do": "wait",
+			"seconds": 300
+		},
+		{
+			"do": "valve",
+			"burner": "burner",
+			"to": 0
+		},
+		{
+			"do": "wait",
+			"seconds": 300
+		},
+		{
+			"do": "detach",
+			"item": "balloon"
+		},
+		{
+			"do": "pour",
+			"from": "acid",
+			"to": "flask",
+			"ml": 50
+		},
+		{
+			"do": "stir",
+			"vessel": "flask",
+			"on": true
+		},
+		{
+			"do": "valve",
+			"burner": "burner",
+			"to": 0.2
+		},
+		{
+			"do": "wait",
+			"seconds": 600
+		},
+		{
+			"do": "stir",
+			"vessel": "flask",
+			"on": false
+		},
+		{
+			"do": "attach",
+			"item": "condenser",
+			"to": "flask"
+		},
+		{
+			"do": "under",
+			"item": "beaker",
+			"of": "condenser"
+		},
+		{
+			"do": "valve",
+			"burner": "burner",
+			"to": 1
+		},
+		{
+			"do": "wait",
+			"seconds": 600
+		},
+		{
+			"do": "valve",
+			"burner": "burner",
+			"to": 0
+		},
+		{
+			"do": "wait",
+			"seconds": 1800
+		}
+	]
+}

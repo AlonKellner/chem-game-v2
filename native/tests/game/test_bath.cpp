@@ -218,7 +218,7 @@ TEST_CASE("bath: on the screen, a tube carried over a beaker stands in it by the
 	REQUIRE(t >= 0);
 	REQUIRE(b >= 0);
 	using namespace lab::optics_layout;
-	CHECK(scene.shapes_exact[static_cast<size_t>(t * SHAPE_BLOCK * 4 + WITHIN_LIE)] == b + 1.0);
+	CHECK(scene.shapes_exact[static_cast<size_t>(t * SHAPE_BLOCK * 4 + WITHIN_LIE)] == 1.0 + b + 1024.0); // (Stage 114: of the beaker's complex, standing one deep)
 	CHECK(scene.table[static_cast<size_t>(HEADER_VECS + t * BODY_VECS + REFRACT) * 4 + 1] == scene.table[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 1]);
 	CHECK(t == b + 1); // (a group's bodies together)
 }

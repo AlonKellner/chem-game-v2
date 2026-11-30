@@ -8,6 +8,10 @@
 #include <string_view>
 #include <vector>
 
+namespace chem {
+struct CellState;
+} // namespace chem
+
 namespace lab::walls {
 
 // a ring of a vessel's wall, or its floor (the first): heights over the base, cm; its glass, cm^3; the inside and
@@ -46,7 +50,8 @@ Air air_at(double kelvin);
 // a vertical wall's heat transfer coefficient, W/m^2 K, over a height (m) wetted by water at one temperature
 // against the wall at another (properties at the film's), and the same into air; at least the conduction limit
 // (Nu's own constant) where they are alike
-double into_water(double height_m, double wall_k, double fluid_k);
+// (Stage 108: `liquid`, the cell it wets: its own liquid's properties, each liquid by its own; none: water's)
+double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid = nullptr);
 double into_air(double height_m, double wall_k, double fluid_k);
 
 // The Nusselt number of a horizontal plate whose boundary layer is unstable (a floor heated from below, a base
@@ -78,5 +83,13 @@ double radiation(double emittance, double wall_k, double room_k);
 // 10) gives it; a solid no more conductive than its fluid conducts as the fluid
 inline constexpr double BROKEN = 1.40;
 double bed_conductivity(double fluid, double solid, double porosity, double shape = BROKEN);
+
+// (Stage 112) A porous divider between a split vessel's sides (data/walls.json: a slab of sintered glass beads, its
+// porosity and formation factor Bolève et al. 2007's for glass-bead packs, its thickness the apparatus's)
+struct Divider {
+	double thickness_m = 0.0, porosity = 0.0, formation = 1.0;
+};
+const Divider &divider();
+inline constexpr double SPHERES = 1.25; // (Zehner and Schlünder's shape constant for spheres, as Kandula gives it)
 
 } // namespace lab::walls

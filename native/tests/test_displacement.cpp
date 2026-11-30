@@ -314,7 +314,7 @@ namespace {
 
 // 35 g of water holding 0.77 g of fresh copper hydroxide (7.9 mmol, its 0.3 um grains) and `base` mol of excess
 // sodium hydroxide, held at `celsius`: the share of the copper that is oxide after `seconds`
-double blackened(double base, double celsius, double seconds) {
+double blackened(double base, double celsius, double seconds, double step = STEP_SECONDS) {
 	using namespace builtin;
 	World::Builder b(builtin_species());
 	const CellId cell = b.add_cell("beaker");
@@ -332,10 +332,12 @@ double blackened(double base, double celsius, double seconds) {
 	auto world = build_settled(b, builtin_reactions(), &why);
 	REQUIRE_MESSAGE(world.has_value(), why);
 	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	sim.set_step_seconds(step); // (Stage 125: at any step's length)
 	StepTrace trace;
-	for (int step = 1; step <= static_cast<int>(seconds / STEP_SECONDS); ++step) {
+	const auto steps = static_cast<int>(seconds / step + 0.5);
+	for (int k = 1; k <= steps; ++k) {
 		sim.step(trace);
-		if (step % 3600 == 0) {
+		if (k % 3600 == 0) {
 			const Violations v = check_all(builtin_species(), trace, sim.equilibria());
 			REQUIRE_MESSAGE(v.empty(), v.front());
 		}
@@ -359,9 +361,14 @@ TEST_CASE("measured: copper's hydroxo complexes are MINTEQ's; copper hydroxide t
 	const double hot = blackened(0.004, 90.0, 300.0), water_only = blackened(0.0, 90.0, 300.0), cold = blackened(0.004, 20.0, 300.0);
 	MESSAGE("oxide after 5 min: in 0.11 M base at 90 C " << hot << ", in water at 90 C " << water_only << ", in base at 20 C " << cold);
 	CHECK(hot > 0.95);
-	const double two = blackened(0.004, 90.0, 120.0);
+	// (Stage 125) a nucleus a count: the blackening converges as the step shortens (a stiff ramp, from a few per cent to
+	// nearly all in under a minute: steps of 1/60 s lag it, so the guide shortens them where its growth takes all its
+	// solute holds); calibrated where it has converged, at 1/240 s
+	const double two = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 4.0), finer = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 8.0);
+	MESSAGE("black at two minutes: " << two << " at 1/240 s, " << finer << " at 1/480 s, " << blackened(0.004, 90.0, 120.0, STEP_SECONDS / 2.0) << " at 1/120 s");
 	CHECK(two > 0.5); // half black in under two minutes
 	CHECK(two < 0.9);
+	CHECK(std::fabs(two - finer) < 0.05);
 	CHECK(water_only < 0.05);
 	CHECK(cold < 0.05);
 }

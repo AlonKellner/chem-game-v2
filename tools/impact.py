@@ -1,0 +1,441 @@
+#!/usr/bin/env python3
+"""What each ctest entry reaches (Stage 118, docs/WORKFLOW.md, "The result cache"): the result cache's key of an entry
+by the files it reached, not by its whole binary, so a gate reruns an entry only where something it reached changed.
+After a merge of main, that is the entries reaching what both sides changed.
+
+  impact.py map BUILD_COV [--jobs N] [--regex RE] [--stale]   # (--stale: and every entry whose map is old) the coverage tree's entries run, each one's reach into the map
+  impact.py show ENTRY                              # an entry's reach as the map holds it
+
+The map (~/Library/Caches/chem-game-v2/impact.json, every worktree's; IMPACT_FILE over it): for each entry, the
+sources with a line it executed (clang's source-based coverage, `llvm-cov export`), the repository's files
+it opened (data/, bench/, docs/, ...) (tests/support/trace_reads.c), and its test file's content when it was mapped. The key (key_of, read by
+tools/gate_cache.py) hashes, for each source reached, its content and every header its object was compiled from
+(the release tree's `ninja -t deps`) and its compile command; every generated source (the embedded tables, which
+are read as data, not run as code); each data file read; and the entry's arguments and environment. An entry whose
+test file has changed since it was mapped (its cases may have moved: an entry is its case's place in the file), or
+that has no map, is keyed by its binary as before. Main's verification (tools/verify_main.py) maps everything again.
+"""
+import glob
+import hashlib
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VERSION = "impact-1"
+
+
+def map_file():
+    if os.environ.get("IMPACT_FILE"):
+        return os.environ["IMPACT_FILE"]
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    return os.path.join(base, "chem-game-v2", "impact.json")
+
+
+def load(path=None):
+    try:
+        return json.load(open(path or map_file()))
+    except (OSError, ValueError):
+        return {}
+
+
+def save(update, path=None):
+    import fcntl
+    path = path or map_file()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        m = load(path)
+        m.update(update)
+        tmp = f"{path}.{os.getpid()}.tmp"
+        with open(tmp, "w") as f:
+            json.dump(m, f, sort_keys=True)
+        os.replace(tmp, path)
+
+
+_sha = {}
+
+
+def sha_file(path):
+    if path not in _sha:
+        try:
+            with open(path, "rb") as f:
+                _sha[path] = hashlib.sha256(f.read()).hexdigest()
+        except OSError:
+            _sha[path] = "missing"
+    return _sha[path]
+
+
+def test_file_of(args):
+    """An entry's test source, from its --source-file=*stem.cpp: native/tests/(game/)stem.cpp."""
+    for a in args:
+        m = re.match(r"--source-file=\*?(.+\.cpp)$", a)
+        if m:
+            for d in ("native/tests", "native/tests/game"):
+                p = os.path.join(ROOT, d, m.group(1))
+                if os.path.exists(p):
+                    return os.path.relpath(p, ROOT)
+    return None
+
+
+def rel(path):
+    """A path as the map keeps it: the repo's relative, a build tree's generated as gen:NAME, else None."""
+    path = os.path.realpath(path)
+    root = os.path.realpath(ROOT)
+    if "/generated/" in path:
+        return "gen:" + path.split("/generated/", 1)[1]
+    if path.startswith(root + os.sep):
+        r = os.path.relpath(path, root)
+        return None if r.startswith(("native/build", "native/extern")) else r
+    return None
+
+
+# ------------------------------------------------------------------------------------------------ the cover
+# (Stage 123) What the sanitizers run. A sanitizer finds a bad access where the code that makes it runs; a long play
+# runs the same step ten thousand times, and its later steps run nothing new. So main's verification runs, under the
+# sanitizers, the cheapest of the entries to run that between them run every line and branch of the game's code (not
+# the tests' own) that all of them run; the others' every line is run there by one chosen. A line is known by its
+# text and its neighbours' (and which of the same it is in its file), not by its number: a map made at an earlier
+# commit still names the same lines after code above them moved. The week's uncached run runs every entry.
+
+COVER_VERSION = "cover-1"
+PRODUCT = re.compile(r"^native/(core|game|capi|datagen|hosts/headless)/")
+
+
+def cover_file():
+    return os.path.join(os.path.dirname(map_file()), "cover.json")
+
+
+_line_keys = {}
+
+
+def line_keys(path):
+    """A source's lines' keys (by number, from 1): its path, the line's text and its neighbours', which of the same."""
+    if path not in _line_keys:
+        try:
+            lines = [l.strip() for l in open(os.path.join(ROOT, path), errors="replace").read().split("\n")]
+        except OSError:
+            lines = []
+        seen, keys = {}, [0]
+        for i, l in enumerate(lines):
+            ctx = (lines[i - 1] if i else "", l, lines[i + 1] if i + 1 < len(lines) else "")
+            n = seen.get(ctx, 0)
+            seen[ctx] = n + 1
+            keys.append(hashlib.blake2b(json.dumps([path, ctx, n]).encode(), digest_size=8).digest())
+        _line_keys[path] = keys
+    return _line_keys[path]
+
+
+def item(key, *more):
+    return int.from_bytes(hashlib.blake2b(key + json.dumps(more).encode(), digest_size=4).digest(), "little")
+
+
+def items_of_lcov(text):
+    """The lines run (DA, a count over 0) and the branches taken (BRDA) of the game's code, from llvm-cov's lcov."""
+    out, keys, path = set(), None, None
+    for line in text.splitlines():
+        if line.startswith("SF:"):
+            path = rel(line[3:])
+            keys = line_keys(path) if path and PRODUCT.match(path) else None
+        elif keys is None:
+            continue
+        elif line.startswith("DA:"):
+            no, count = line[3:].split(",")[:2]
+            if count != "0" and int(no) < len(keys):
+                out.add(item(keys[int(no)]))
+        elif line.startswith("BRDA:"):
+            no, block, branch, taken = line[5:].split(",")[:4]
+            if taken not in ("-", "0") and int(no) < len(keys):
+                out.add(item(keys[int(no)], block, branch))
+    return out
+
+
+def encode_items(items):
+    import array
+    import base64
+    import zlib
+    xs, prev, deltas = sorted(items), 0, array.array("I")
+    for x in xs:
+        deltas.append(x - prev)
+        prev = x
+    return base64.b64encode(zlib.compress(deltas.tobytes(), 6)).decode()
+
+
+def decode_items(text):
+    import array
+    import base64
+    import itertools
+    import zlib
+    deltas = array.array("I")
+    deltas.frombytes(zlib.decompress(base64.b64decode(text)))
+    return set(itertools.accumulate(deltas))
+
+
+def cover_of(entry, cover):
+    """An entry's lines and branches as the cover map holds them, or None: none, an old one, or its test file changed."""
+    c = cover.get(entry)
+    if not c or c.get("version") != COVER_VERSION:
+        return None
+    m = load_cached().get(entry) or {}
+    if m.get("test_file") and sha_file(os.path.join(ROOT, m["test_file"])) != c.get("test_sha"):
+        return None
+    return decode_items(c["items"])
+
+
+_map = None
+
+
+def load_cached():
+    global _map
+    if _map is None:
+        _map = load()
+    return _map
+
+
+def cover_select(pool, items, cost_of, done=frozenset()):
+    """Of POOL (entries, each with ITEMS[name], a set), the cheapest by COST_OF that between them hold every item any
+    of them holds that DONE does not (DONE: what entries that passed at their current inputs ran). Greedy by items
+    gained a second, lazily (a gain only falls), then each chosen dropped, the dearest first, whose every item another
+    chosen holds. In POOL's order."""
+    import heapq
+    from collections import Counter
+    left = set().union(*(items[n] for n in pool)) - done if pool else set()
+    heap = [(-len(items[n] & left) / max(cost_of(n), 0.05), n) for n in pool]
+    heapq.heapify(heap)
+    chosen = []
+    while left and heap:
+        _, n = heapq.heappop(heap)
+        gain = len(items[n] & left) / max(cost_of(n), 0.05)
+        if gain <= 0:
+            continue
+        if heap and -heap[0][0] > gain + 1e-12:
+            heapq.heappush(heap, (-gain, n))  # (stale: back with its gain now)
+            continue
+        chosen.append(n)
+        left -= items[n]
+    held = Counter(x for n in chosen for x in items[n] - done)
+    for n in sorted(chosen, key=lambda n: (-cost_of(n), n)):
+        mine = items[n] - done
+        if all(held[x] > 1 for x in mine):
+            chosen.remove(n)
+            held.subtract(mine)
+    keep = set(chosen)
+    return [n for n in pool if n in keep]
+
+
+# ------------------------------------------------------------------------------------------------ the map
+
+
+def stale(name, args, impact, cover):
+    """(Stage 126) An entry whose map is missing, of another version, or made before its test file last changed (its
+    reach, or its lines, may have moved): mapped again though it did not run (its pass came from the cache)."""
+    m, c = impact.get(name), cover.get(name)
+    test_file = test_file_of(args)
+    now = sha_file(os.path.join(ROOT, test_file)) if test_file else None
+    return (not m or m.get("version") != VERSION or m.get("test_sha") != now or not c
+            or c.get("version") != COVER_VERSION or c.get("test_sha") != now)
+
+
+def map_tree(build, jobs, regex, also_stale=False):
+    """The coverage tree's entries run (tools/cov_launcher.sh: a profile and a read log each), then each one's reach."""
+    build = os.path.abspath(build)
+    out_dir = os.path.join(build, "Testing", "impact")
+    listing = json.loads(subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1"], check=True,
+                                        capture_output=True, text=True).stdout)
+    impact_now, cover_now = (load(), load(cover_file())) if also_stale else ({}, {})
+
+    def own(t):
+        """An entry's binary of the tree (its launcher left out) and its arguments, or None: not a binary (a script)."""
+        cmd = t.get("command") or []
+        cmd = cmd[1:] if cmd and cmd[0].endswith("cov_launcher.sh") else cmd
+        return cmd if cmd and os.path.abspath(cmd[0]).startswith(build + os.sep) else None
+    tests = [t for t in listing["tests"] if not regex or re.search(regex, t["name"])
+             or (also_stale and own(t) and stale(t["name"], own(t)[1:], impact_now, cover_now))]
+    for t in tests:  # (a fresh profile for each: an earlier run's would add to it)
+        for f in glob.glob(os.path.join(out_dir, t["name"], "*")):
+            os.unlink(f)
+    env = dict(os.environ, CHEM_COV_DIR=out_dir, CHEM_TRACE_READS_LIB=os.path.join(build, "libtrace_reads.dylib"),
+               LAB_CHECK="1")
+    names = "^(" + "|".join(re.escape(t["name"]) for t in tests) + ")$"
+    t0 = time.time()
+    subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs), "-R", names, "--output-on-failure"], env=env)
+    print(f"impact: {len(tests)} entries run under coverage in {int(time.time() - t0)} s", flush=True)
+    profdata = subprocess.run(["xcrun", "-f", "llvm-profdata"], capture_output=True, text=True).stdout.strip() or "llvm-profdata"
+    llvm_cov = subprocess.run(["xcrun", "-f", "llvm-cov"], capture_output=True, text=True).stdout.strip() or "llvm-cov"
+    objects = sorted(set(glob.glob(os.path.join(build, "*.dylib")) + glob.glob(os.path.join(build, "**", "*.dylib"), recursive=True)))
+    objects = [o for o in objects if not o.endswith("libtrace_reads.dylib")]
+    def one(t):
+        """An entry's reach from its profiles and its read log, or None."""
+        name, cmd = t["name"], t.get("command") or []
+        if cmd and cmd[0].endswith("cov_launcher.sh"):
+            cmd = cmd[1:]  # (the launcher, then the entry's own command)
+        d = os.path.join(out_dir, name)
+        raws = glob.glob(os.path.join(d, "*.profraw"))
+        if not cmd or not raws or not os.path.isfile(cmd[0]):
+            return None  # (not a binary of the tree, or no profile: keyed as before)
+        merged = os.path.join(d, "merged.profdata")
+        if subprocess.run([profdata, "merge", "-sparse", "-o", merged] + raws, capture_output=True).returncode != 0:
+            return None
+        binaries = [cmd[0]] + [b for b in (os.path.join(build, "chem_tool"),) if os.path.isfile(b) and b != cmd[0]]
+        args = [binaries[0]] + sum((["-object", b] for b in binaries[1:] + objects), [])
+        r = subprocess.run([llvm_cov, "export", "-summary-only", "-instr-profile", merged] + args,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            return None
+        # (Stage 123) the lines and branches of the game's code it ran, for which entries the sanitizers run
+        lc = subprocess.run([llvm_cov, "export", "-format=lcov", "-instr-profile", merged] + args,
+                            capture_output=True, text=True)
+        cover = encode_items(items_of_lcov(lc.stdout)) if lc.returncode == 0 else None
+        sources = set()
+        for datum in json.loads(r.stdout).get("data", []):
+            for f in datum.get("files", []):
+                if f.get("summary", {}).get("lines", {}).get("covered", 0) > 0:
+                    p = rel(f["filename"])
+                    if p:
+                        sources.add(p)
+        data = set()
+        try:
+            for line in open(os.path.join(d, "reads.txt")):
+                p = rel(line.strip())
+                if p and not p.startswith("gen:") and os.path.isfile(os.path.join(ROOT, p)):
+                    data.add(p)
+        except OSError:
+            pass
+        test_file = test_file_of(cmd[1:])
+        test_sha = sha_file(os.path.join(ROOT, test_file)) if test_file else None
+        return name, {"sources": sorted(sources), "data": sorted(data), "test_file": test_file,
+                      "test_sha": test_sha, "version": VERSION, "at": int(time.time())}, (
+            {"items": cover, "test_sha": test_sha, "version": COVER_VERSION} if cover is not None else None)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        mapped = [r for r in pool.map(one, tests) if r]
+    update = {n: m for n, m, _ in mapped}
+    save(update)
+    save({n: c for n, _, c in mapped if c is not None}, cover_file())
+    print(f"impact: {len(update)} entries mapped into {map_file()}", flush=True)
+    return 0
+
+
+# ------------------------------------------------------------------------------------------------ the key
+
+
+class Deps:
+    """The release tree's dependencies: each source's headers (ninja -t deps), its compile command
+    (compile_commands.json), and its generated sources."""
+
+    def __init__(self, build):
+        self.build = os.path.abspath(build)
+        self.root = os.path.realpath(ROOT)
+        self.lines = {}
+        self.of = {}
+        self.command = {}
+        r = subprocess.run(["ninja", "-C", self.build, "-t", "deps"], capture_output=True, text=True)
+        native = os.path.join(ROOT, "native")
+        current = None
+        for line in r.stdout.splitlines():
+            if line and not line.startswith(" "):
+                # an object, CMakeFiles/<target>.dir/<path>.o: its source <path> in native/ or in the tree (generated);
+                # a source two targets compile has both objects' headers (the union: never fewer)
+                current = None
+                m = re.match(r"CMakeFiles/[^/]+\.dir/(.+)\.o: ", line)
+                if m:
+                    for base in (native, self.build):
+                        src = rel(os.path.join(base, m.group(1)))
+                        if src and os.path.exists(os.path.join(base, m.group(1))):
+                            current = self.of.setdefault(src, [])
+                            break
+            elif line.strip() and current is not None:
+                current.append(line.strip())
+        try:
+            for c in json.load(open(os.path.join(self.build, "compile_commands.json"))):
+                src = rel(c["file"])
+                if src:
+                    # (the command without the worktree's own paths: every worktree's is the same, as the build cache's)
+                    self.command[src] = c.get("command", " ".join(c.get("arguments", []))).replace(ROOT, "<root>")
+        except (OSError, ValueError):
+            pass
+        self.compiler = ""
+        try:
+            for line in open(os.path.join(self.build, "CMakeCache.txt")):
+                if line.startswith(("CMAKE_CXX_COMPILER:", "CMAKE_BUILD_TYPE:", "CMAKE_CXX_FLAGS")):
+                    self.compiler += line.strip() + "\n"
+            self.compiler += subprocess.run(["c++", "--version"], capture_output=True, text=True).stdout
+        except OSError:
+            pass
+        self.generated = sorted(glob.glob(os.path.join(self.build, "generated", "**", "*.*"), recursive=True))
+
+    def path_of(self, dep):
+        return dep if os.path.isabs(dep) else os.path.normpath(os.path.join(self.build, dep))
+
+    def closure(self, src):
+        """A source's content and its headers', and its compile command."""
+        h = hashlib.sha256()
+        deps = self.of.get(src)
+        if deps is None:
+            h.update(sha_file(os.path.join(ROOT, src) if not src.startswith("gen:") else
+                              os.path.join(self.build, "generated", src[4:])).encode())
+        else:
+            for line in sorted(self.line_of(d) for d in deps):
+                h.update(line.encode())
+        h.update(self.command.get(src, "").encode())
+        return h.hexdigest()
+
+    def line_of(self, dep):
+        """A header's line in a closure: by its path in the repository (the same key in every worktree) and its
+        content; the toolchain's own by name (they change with the compiler, whose version the key holds)."""
+        if dep not in self.lines:
+            path = self.path_of(dep)
+            real = os.path.realpath(path)
+            inside = real.startswith(self.root + os.sep)
+            r = rel(path) or (os.path.relpath(real, self.root) if inside else real)
+            self.lines[dep] = f"{r}:{sha_file(path) if inside else ''}\n"
+        return self.lines[dep]
+
+
+def key_of(entry, impact, deps, args, environment, env):
+    """An entry's key by its reach, or None: no map, an old map, or its test file changed since it was mapped."""
+    m = impact.get(entry)
+    if not m or m.get("version") != VERSION:
+        return None
+    if m.get("test_file") and sha_file(os.path.join(ROOT, m["test_file"])) != m.get("test_sha"):
+        return None
+    h = hashlib.sha256()
+    h.update(json.dumps([VERSION, args, environment, env, deps.compiler]).encode())
+    for src in m["sources"]:
+        h.update(f"S {src} {deps.closure(src)}\n".encode())
+    for g in deps.generated:
+        h.update(f"G {os.path.relpath(g, deps.build)} {sha_file(g)}\n".encode())
+    for d in m["data"]:
+        h.update(f"D {d} {sha_file(os.path.join(ROOT, d))}\n".encode())
+    return h.hexdigest()
+
+
+def main(argv):
+    if not argv or argv[0] not in ("map", "show"):
+        print(__doc__)
+        return 2
+    if argv[0] == "show":
+        print(json.dumps(load().get(argv[1]), indent=1))
+        return 0
+    build, jobs, regex, also_stale = argv[1], os.cpu_count() or 4, "", False
+    rest = argv[2:]
+    while rest:
+        if rest[0] == "--jobs":
+            jobs, rest = int(rest[1]), rest[2:]
+        elif rest[0] == "--regex":
+            regex, rest = rest[1], rest[2:]
+        elif rest[0] == "--stale":
+            also_stale, rest = True, rest[1:]
+        else:
+            print(f"unknown option {rest[0]}")
+            return 2
+    return map_tree(build, jobs, regex, also_stale)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

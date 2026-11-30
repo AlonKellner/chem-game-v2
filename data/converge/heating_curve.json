@@ -1,0 +1,26 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: ice melting in the room; ice cubes in water in a foam cup",
+	"bench": "../benches/heating_curve.json",
+	"script": [
+		{
+			"do": "tip",
+			"species": "ice",
+			"from": "cubes",
+			"to": "cup",
+			"all": true
+		},
+		{
+			"do": "wait",
+			"seconds": 120
+		},
+		{
+			"do": "wait",
+			"seconds": 600
+		},
+		{
+			"do": "wait",
+			"seconds": 1800
+		}
+	]
+}

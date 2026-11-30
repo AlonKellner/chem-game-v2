@@ -1,9 +1,11 @@
 #pragma once
 
+#include "chem/path.hpp"
 #include "lab/glassware.hpp"
 
 #include <array>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 // The truth's tracer (GAME_SPEC §12.3, Stage 20). Rays are traced on the CPU, in float64, through bodies
@@ -35,11 +37,48 @@ struct Patch {
 	bool torus = false;
 	double major = 0.0, cy = 0.0, minor = 0.0, t_lo = 0.0, t_hi = 0.0;
 	int below = 0, above = 0; // the medium where f < 0, and where f > 0
+	// (Stage 96) the piece whose frame it is read in (-1: the shape's own), and a bound about that frame's y: from its
+	// x toward its z by `sweep` radians (0: all the way round)
+	int piece = -1;
+	double sweep = 0.0;
+};
+
+// (Stage 96, GAME_SPEC §12.3, Bent cylinders) A piece of a shape: a frame of its own for some of its patches, a turn
+// in space and a place, no scale: a place p of the shape's frame is r (p - o) in the piece's (r's rows the piece's
+// x, y and z in the shape's frame). In its own frame a patch is what it was: a quadric with no cross terms, a ring
+// of a torus about the frame's y. A tube's piece is a run (its y along it, from its start) or an arc (its origin the
+// arc's centre, its y the arc's axis, its x toward the arc's start: the path goes from x toward z through `sweep`),
+// `from` and `length` along the path, cm; an end's cap has no length. The ball holds it (the pass's cull).
+struct Piece {
+	double r[3][3]{ { 1.0, 0.0, 0.0 }, { 0.0, 1.0, 0.0 }, { 0.0, 0.0, 1.0 } };
+	Vec3 o;
+	double from = 0.0, length = 0.0;
+	double major = 0.0, sweep = 0.0; // an arc's radius (cm; 0: a run) and its angle
+	Vec3 centre;
+	double radius = 0.0;
 };
 
 struct Shape {
 	std::vector<Patch> patches;
+	// (Stage 96) a shape made from a path: its pieces, its bore's and its glass's radius and its length along the path
+	// (cm), its box in its own frame, and where the path's own origin lies in that frame
+	std::vector<Piece> pieces;
+	double bore = 0.0, outer = 0.0, length = 0.0;
+	double from = 0.0; // where along the path it begins, cm (a section of a tube: its pieces' places are the path's own)
+	Vec3 box_lo, box_hi, datum;
 };
+inline constexpr int PIECES_MOST = 64;
+
+// (Stage 96) What lies in a tube lies along it: its slugs, each from the one before to `to` (cm along the path), a
+// liquid or not, with its own index, absorption (per cm) and k at the wavelength traced. A ray in a tube's core is in
+// the slug that holds its place: medium SLUG + its number.
+struct Slug {
+	double to = 0.0;
+	bool liquid = false;
+	double index = 1.0, absorb = 0.0, extinction = 0.0;
+};
+inline constexpr int SLUGS_MOST = 16;
+inline constexpr int SLUG = 8;
 
 // What lies in a body's core (GAME_SPEC §12.3, Stage 30; lab/contents.hpp makes it), in the body's frame: its
 // liquid under a level of the room, less a vortex's cone hanging from that surface; its sediment under another
@@ -55,6 +94,12 @@ struct Inside {
 	bool solid = false;
 	double solid_level = 0.0;
 	double pile = 0.0, pile_across = 0.0, pile_deep = 0.0, pile_x = 0.0, pile_y = 0.0; // its height; 0: none
+	// (Stage 96) a tube's: its shape (for the place along its path) and its slugs in order, the last to the path's
+	// end; between two an interface flat across the bore (in a run a plane, in an arc a half-plane through its axis),
+	// met as a liquid's surface is. With these, none of the above.
+	const Shape *tube = nullptr;
+	int slug_count = 0;
+	std::array<Slug, SLUGS_MOST> slugs{};
 };
 inline constexpr int CORE_AIR = 3;
 
@@ -67,11 +112,16 @@ struct Landing {
 	// away: pass + absorbed + turned = 1 (O22)
 	double absorbed = 0.0, turned = 0.0;
 	std::array<double, MAX_MEDIA> chord{}; // its path in each medium, cm
+	// (Stage 96) and in each slug of a tube (also counted in `chord`: a liquid's as the core's, a gas's as the air's)
+	std::array<double, SLUGS_MOST> slug{};
 	uint32_t route = 0; // the surfaces it crossed and where it was turned back: the same for rays that go the same way
 	int meetings = 0;
 	// crossings of a surface with the same medium on both sides, not grazing: none in a shape whose
 	// surfaces name their media consistently (a test of a shape, Stage 24)
 	int mismatched = 0;
+	// (Stage 96) surfaces met from a medium they do not bound (the side the ray came from is not what it was in): none
+	// in a shape that is closed (O31)
+	int astray = 0;
 	// where it last was and which way it went on (cm, the body's frame): a ray carried on beyond (Stage 24);
 	// whether it left the body (not still inside after every meeting allowed)
 	Vec3 at, toward;
@@ -99,6 +149,9 @@ struct Member {
 	std::array<double, MAX_MEDIA> index{ 1.0, 1.0, 1.0, 1.0 }, absorb{}, extinction{};
 	const Inside *inside = nullptr;
 	int level = 0;
+	double top = 1.0e300; // (Stage 114) its rim's height in its frame: a ray in its core over it has left by its mouth
+	// (Stage 96) not there for this ray: a bridge it has met in another layer (the same vessel: met once)
+	bool gone = false;
 };
 inline constexpr int GROUP_MOST = 4;
 // What becomes of one ray in a group: each member's own share (what its surfaces passed and turned away, what it took
@@ -108,6 +161,7 @@ inline constexpr int GROUP_MOST = 4;
 // indices; what of an outer one lies within an inner one is not met there.
 struct GroupLanding {
 	std::array<double, GROUP_MOST> pass{ 1.0, 1.0, 1.0, 1.0 }, absorbed{}, turned{}, chord{};
+	std::array<std::array<double, SLUGS_MOST>, GROUP_MOST> slug{}; // (Stage 96) a tube member's chord in each of its slugs
 	std::array<uint32_t, GROUP_MOST> route{};
 	std::array<int, GROUP_MOST> meetings{};
 	std::array<int, GROUP_MOST> order{ -1, -1, -1, -1 }; // the members it met, the first first
@@ -145,5 +199,39 @@ Shape ball(double radius);
 Shape revolved(const glass::Vessel &vessel);
 // The same, made once for each vessel and kept.
 const Shape &revolved_of(const glass::Vessel &vessel);
+// (Stage 96, GAME_SPEC §12.3, Bent cylinders) A tube's glass from its path (metres: x across, y away from the eye, z
+// up), its bore and its wall (metres): a run a piece with an outer and an inner cylinder, an arc a piece with an
+// outer and an inner ring of a torus over its sweep, no surface between two pieces; at each end a flat ring of glass
+// and a disc across the bore (its mouth). In the shape's frame (cm: x across, y up, z away) the path's box as seen
+// stands on y = 0 about x = 0, its depth as the path's own (`datum`: where the path's origin lies). False, with why,
+// for no path, a corner with no fillet or one tighter than the glass's outer radius (glass does not fold), or more
+// than PIECES_MOST pieces.
+// A section of it (the user, 2026-11-29: the part of a tube that is in a vessel is drawn with that vessel, the rest
+// by itself): the stretch of the path from `from` to `to` (metres along it; `to` under nought: its end), cut flat
+// across at each end as a tube's own ends are. Its pieces keep their places along the whole path (what lies in it is
+// given along the path, whichever section shows it).
+bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why = nullptr, double from = 0.0, double to = -1.0);
+// The length along a tube's path (cm) of a place within its bore (the shape's frame); false outside it.
+bool place_along(const Shape &tube, const Vec3 &p, double &s);
+// (Stage 96) A tube as seen by rays straight in (along z): whether it is over a place (x, y) of its frame, within
+// `slack` cm: the place within its glass's radius of a piece's centre-line as seen (a run's a segment, an arc's a
+// chain of chords). No ray straight in at a place it is not over meets it.
+bool tube_over(const Shape &tube, double x, double y, double slack = 0.0);
+// And rectangles of its frame that hold all it is over, close about it: one a run that lies along x or y as seen,
+// else one a stretch of about `step` cm of its centre-line (a run aslant, an arc), each `slack` wider all round.
+struct Footprint {
+	double x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0;
+};
+std::vector<Footprint> tube_footprints(const Shape &tube, double step = 1.0, double slack = 0.0);
 
 } // namespace lab::trace
+
+namespace lab {
+
+// O31 (GAME_SPEC §18, Stage 96): a path's shape is closed. Along rays through it (from every side, bent by real
+// indices) no surface is met from a medium it does not bound and none with one medium on both sides; and what
+// straight rays across its box go through of its core comes to the bore's section times the path's length, of its
+// glass to the wall's section times it (within three standard errors of the count). "" where it holds.
+std::string check_O31(const trace::Shape &tube, int rays = 6000, uint64_t seed = 96);
+
+} // namespace lab

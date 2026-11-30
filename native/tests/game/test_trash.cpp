@@ -326,7 +326,7 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 	};
 	auto l = made(), twin = made();
 	lab::LabView v = l->view();
-	CHECK(item(v, "timer1").part.left == 60); // a second of its two gone
+	CHECK(item(v, "timer1").part.left == 60 * lab::STEP_TICKS); // a second of its two gone
 	CHECK(item(v, "monitor1").part.out);
 	CHECK(item(v, "flask").stirred); // by the monitor's rig
 	REQUIRE(v.wires.size() == 2);
@@ -341,8 +341,8 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 	CHECK(v.rigs.empty());
 	CHECK(item(v, "timer1").place == "trash");
 	CHECK(item(v, "timer1").col == 0); // its square
-	CHECK(item(v, "timer1").part.preset == 120);
-	CHECK(item(v, "timer1").part.left == 60);
+	CHECK(item(v, "timer1").part.preset == 120 * lab::STEP_TICKS);
+	CHECK(item(v, "timer1").part.left == 60 * lab::STEP_TICKS);
 	CHECK(item(v, "monitor1").part.watching);
 	CHECK(item(v, "monitor1").part.quantity.item == "flask");
 	CHECK(item(v, "monitor1").part.quantity.what == "celsius");
@@ -363,7 +363,7 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 	v = l->view();
 	CHECK(twin->view().ringing == Names{ "alarm1" });
 	CHECK(v.ringing.empty());
-	CHECK(item(v, "timer1").part.left == 60);
+	CHECK(item(v, "timer1").part.left == 60 * lab::STEP_TICKS);
 	CHECK_FALSE(item(v, "timer1").part.out);
 	CHECK_FALSE(item(v, "monitor1").part.out);
 	CHECK_FALSE(l->failed()); // G1 to G4 hold of what is left
@@ -398,8 +398,8 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 	CHECK(item(v, "timer1").place == "bench");
 	CHECK(item(v, "timer1").col == 0);
 	CHECK(item(v, "timer1").row == 0);
-	CHECK(item(v, "timer1").part.preset == 120);
-	CHECK(item(v, "timer1").part.left == 60);
+	CHECK(item(v, "timer1").part.preset == 120 * lab::STEP_TICKS);
+	CHECK(item(v, "timer1").part.left == 60 * lab::STEP_TICKS);
 	CHECK(item(v, "monitor1").col == 2);
 	CHECK(item(v, "monitor1").part.watching);
 	CHECK(item(v, "monitor1").part.comparison.a == 10.0);
@@ -410,7 +410,7 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 	// and they work again: the timer goes on from where it was, and wired as it was, the alarm rings
 	CHECK(says(refused(*l, R"({"do": "wire", "from": "timer1", "to": "alarm1"})"), "already"));
 	must(*l, R"({"do": "wait", "seconds": 0.5})");
-	CHECK(item(l->view(), "timer1").part.left == 30);
+	CHECK(item(l->view(), "timer1").part.left == 30 * lab::STEP_TICKS);
 	CHECK(item(l->view(), "monitor1").part.out);
 	CHECK(l->view().ringing.empty());
 	must(*l, R"({"do": "wait", "seconds": 0.6})");
@@ -435,7 +435,7 @@ TEST_CASE("trash: a part whose square is taken stays in the trash, with the reas
 	CHECK(v.trash.empty());
 	CHECK(item(v, "timer1").place == "bench");
 	CHECK(item(v, "timer1").col == 6);
-	CHECK(item(v, "timer1").part.preset == 7 * 60);
+	CHECK(item(v, "timer1").part.preset == 7 * 60 * lab::STEP_TICKS);
 	must(*l, R"({"do": "wire", "from": "timer1", "to": "alarm1"})");
 	must(*l, R"({"do": "wait", "seconds": 0.1})");
 	CHECK_FALSE(l->failed());
@@ -466,7 +466,7 @@ TEST_CASE("trash: a circuit goes in and comes back with the parts in it, the wir
 	CHECK(says(refused(*l, R"({"do": "part", "kind": "timer", "at": [0, 0], "in": "circuit1"})"), "\"circuit1\" is in the trash"));
 	must(*l, R"({"do": "wait", "seconds": 3})");
 	CHECK(l->view().ringing.empty());
-	CHECK(item(l->view(), "timer1").part.left == 90);
+	CHECK(item(l->view(), "timer1").part.left == 90 * lab::STEP_TICKS);
 
 	must(*l, R"({"do": "restore"})");
 	v = l->view();
@@ -477,7 +477,7 @@ TEST_CASE("trash: a circuit goes in and comes back with the parts in it, the wir
 	CHECK(item(v, "circuit1").part.inner_w == circuit.part.inner_w);
 	CHECK(item(v, "timer1").place == "circuit");
 	CHECK(item(v, "timer1").part.in == "circuit1");
-	CHECK(item(v, "timer1").part.preset == 120);
+	CHECK(item(v, "timer1").part.preset == 120 * lab::STEP_TICKS);
 	CHECK(item(v, "monitor1").part.in == "circuit1");
 	CHECK(item(v, "monitor1").col == 2); // as they lay in it
 	CHECK(item(v, "monitor1").row == 1);
@@ -489,7 +489,7 @@ TEST_CASE("trash: a circuit goes in and comes back with the parts in it, the wir
 	CHECK(v.rigs[1].control == "reset");
 	must(*l, R"({"do": "wait", "seconds": 2})");
 	CHECK_FALSE(l->failed());
-	CHECK(item(l->view(), "timer1").part.left == 0);
+	CHECK(item(l->view(), "timer1").part.left == 0 * lab::STEP_TICKS);
 	must(*l, R"({"do": "uncircuit", "circuit": "circuit1"})");
 	CHECK(item(l->view(), "timer1").place == "bench");
 
@@ -549,7 +549,7 @@ TEST_CASE("trash: it holds 64 elements; one more and the oldest leaves for good,
 	CHECK(says(refused(*l, R"({"do": "restore", "item": "timer1"})"), "\"timer1\" is not in the trash"));
 	CHECK(v.items.size() == start.items.size() + 64);
 	must(*l, R"({"do": "restore", "item": "timer2"})");
-	CHECK(item(l->view(), "timer2").part.preset == 2 * 60);
+	CHECK(item(l->view(), "timer2").part.preset == 2 * 60 * lab::STEP_TICKS);
 	must(*l, R"({"do": "wait", "seconds": 0.5})");
 	CHECK(l->view().conserved);
 	CHECK_FALSE(l->failed());

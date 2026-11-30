@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""Main's full verification (Stage 118, docs/WORKFLOW.md, "Landing"; the user's rule, 2026-11-29): a land passes the
+fast tier only; everything (the long tier, the sanitizers, every sample: `LEVEL=full ./gates.sh`) runs on main after,
+when merges have stopped for a while, like a nightly; every entry run (the cache off), then the map of what each
+entry reaches made again (`make impact-map`, tools/impact.py).
+
+  verify_main.py merged SHA     # (make land) a merge to main: noted, and the verifier started if it is not running
+  verify_main.py status         # the last verification, and what waits
+  verify_main.py banner         # one line when the last verification failed (every make prints it), else nothing
+  verify_main.py daemon         # (started by `merged`) the loop below
+
+The loop (one daemon on the machine, a pid file):
+- a verification starts QUIET (600) seconds after the last merge to main;
+- a merge while one runs neither stops it nor starts another;
+- when one ends, the next starts at once if main has been quiet for QUIET seconds and moved since what was verified,
+  else once QUIET seconds have passed since the last merge;
+- it idles out after a day with nothing to verify (the next merge starts it again).
+It verifies in a worktree of its own (.claude/worktrees/verify-main, detached at the commit) and (Stage 123) takes a
+ticket in the gates' queue like `make gates`, at the gates' priority (nice 10): beside another full gate, each took twice
+as long. What changed is minutes (Stage 122), so a branch's `make gates` seldom waits long behind it.
+
+(Stage 122) What changed, not everything again: the result cache at the full level (an entry whose inputs, by what it
+reaches, passed a full verification is not run again: the same inputs give the same result), then the map of what each
+entry reaches made again for the entries that ran (their reach may have moved). Once a week (VERIFY_UNCACHED_DAYS, 7)
+everything runs, the cache off, and the whole map is made again: what a cache or a map could miss (a test that is not
+deterministic, a reach the map lost) is caught there. 2026-11-30: uncached, on a third of the cores at nice 15, under
+the day's load of 50 to 60, a verification had done 9 of 2,384 entries in two hours.
+
+A failure is not reverted: it is made plain, the status file (~/Library/Caches/chem-game-v2/verify/status.json: the
+commit, what failed, the log), a banner every make and gate prints, and a notification. An agent that sees it fixes
+it on a branch and lands the fix; the next verification clears it. Verification is for catching what is subtle at
+some point, not for being up to date.
+"""
+import hashlib
+import json
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+QUIET = int(os.environ.get("VERIFY_QUIET_S", "600"))
+IDLE_OUT = int(os.environ.get("VERIFY_IDLE_OUT_S", str(24 * 3600)))
+TIME_LIMIT = int(os.environ.get("VERIFY_TIME_LIMIT_S", str(4 * 3600)))
+POLL = int(os.environ.get("VERIFY_POLL_S", "30"))
+UNCACHED_DAYS = float(os.environ.get("VERIFY_UNCACHED_DAYS", "7"))
+
+
+def vdir():
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    d = os.environ.get("VERIFY_DIR") or os.path.join(base, "chem-game-v2", "verify")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def path(name):
+    return os.path.join(vdir(), name)
+
+
+def read(name, default=None):
+    try:
+        return json.load(open(path(name)))
+    except (OSError, ValueError):
+        return default
+
+
+def write(name, value):
+    tmp = path(name) + f".{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(value, f, indent=1, sort_keys=True)
+    os.replace(tmp, path(name))
+
+
+def git(*args, cwd=ROOT):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True).stdout.strip()
+
+
+def primary():
+    """The main checkout (the first worktree), where main is."""
+    for line in git("worktree", "list", "--porcelain").splitlines():
+        if line.startswith("worktree "):
+            return line[9:]
+    return ROOT
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except (OSError, TypeError):
+        return False
+
+
+def daemon_pid():
+    p = read("daemon.json", {})
+    return p.get("pid") if alive(p.get("pid")) else None
+
+
+def merged(sha):
+    write("last_merge.json", {"sha": sha, "at": int(time.time())})
+    if daemon_pid():
+        print(f"verify: noted the merge {sha[:9]}; the verifier runs when merges have stopped for {QUIET // 60} min")
+        return 0
+    log = open(path("daemon.log"), "a")
+    subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "daemon"], cwd=ROOT, stdout=log,
+                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    print(f"verify: the verifier started; main is verified {QUIET // 60} min after the last merge")
+    return 0
+
+
+def failures_of(log_text):
+    out = re.findall(r"^\s*\d+ - (\S+) \(Failed\)", log_text, re.M)
+    out += [f"gate {g}" for g in re.findall(r"^(\w+)\s+\d+\s+FAIL$", log_text, re.M)]
+    return sorted(set(out))
+
+
+def ran_in(log_text):
+    """(Stage 122) The release run's entries that ran, from the gates' log directory a verification's log names."""
+    m = re.findall(r"logs: (\S+?)\)", log_text)
+    try:
+        text = open(os.path.join(m[-1], "ctest.log"), errors="replace").read() if m else ""
+    except OSError:
+        return None
+    return sorted(set(re.findall(r"Test +#\d+: (\S+) \.", text)))
+
+
+def notify(text):
+    if sys.platform == "darwin":
+        subprocess.run(["osascript", "-e", f'display notification "{text}" with title "chem-game-v2: main"'],
+                       capture_output=True)
+
+
+def verify(sha):
+    """LEVEL=full ./gates.sh at SHA in the verifier's own worktree, a ticket in the gates' queue (Stage 123)."""
+    tree = os.path.join(primary(), ".claude", "worktrees", "verify-main")
+    if not os.path.isdir(tree):
+        subprocess.run(["git", "worktree", "add", "--detach", tree, sha], cwd=primary(), capture_output=True)
+    subprocess.run(["git", "checkout", "-q", "--detach", "--force", sha], cwd=tree, capture_output=True)
+    write("running.json", {"sha": sha, "started": int(time.time()), "pid": os.getpid()})
+    log = path("verify.log")
+    t0 = time.time()
+    # (Stage 122) what changed since a full verification passed it (the cache at the full level); every entry once a
+    # week (the cache off). At the gates' priority, on every core: a third of them at nice 15 under the day's load ran
+    # 9 entries in two hours (2026-11-30)
+    uncached = time.time() - read("uncached.json", {}).get("at", 0) > UNCACHED_DAYS * 86400
+    # (Stage 123) in the gates' queue (tools/gate_queue.sh, which nices it): beside a branch's `make gates` each took
+    # twice as long (2026-11-30: two sanitizer runs on a load of 35)
+    # (Stage 123) under the sanitizers, the cheapest entries that run every line the others run (the cover); the
+    # week's uncached run, every entry
+    env = dict(os.environ, LEVEL="full", GATE_CACHE="0" if uncached else "1", GATE_ASAN_COVER="0" if uncached else "1")
+    for k in ("GATE_QUEUE", "GATE_QUEUE_HELD"):
+        env.pop(k, None)
+    with open(log, "w") as f:
+        print(f"verify: {sha[:9]}, " + ("every entry (the week's uncached run)" if uncached else "what changed since a "
+              "full verification passed it"), file=f, flush=True)
+        p = subprocess.Popen(["./gates.sh"], cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT,
+                             start_new_session=True)
+        try:
+            rc = p.wait(timeout=TIME_LIMIT)
+        except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGTERM)
+            p.wait()
+            rc = -1
+        # (then what each entry reaches, mapped again on main: the result cache's keys, tools/impact.py; Stage 122: the
+        # entries that ran, or every one after the uncached run)
+        ran = None if uncached else ran_in(open(log, errors="replace").read())
+        if rc == 0 and time.time() - t0 < TIME_LIMIT and ran != []:
+            # (Stage 126) and every entry whose map is old though its pass came from the cache: else the cover cannot
+            # hold it until it runs again (2026-11-30: 278 such after a run stopped before its map)
+            regex = [] if ran is None else [f"IMPACT_RE=^({'|'.join(re.escape(n) for n in ran)})$", "IMPACT_STALE=1"]
+            m = subprocess.Popen(["nice", "-n", "10", "make", "-s", "impact-map"] + regex, cwd=tree, env=env, stdout=f,
+                                 stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                m.wait(timeout=max(60, TIME_LIMIT - (time.time() - t0)))
+            except subprocess.TimeoutExpired:
+                os.killpg(m.pid, signal.SIGTERM)
+                m.wait()
+    text = open(log, errors="replace").read()
+    failed = failures_of(text) if rc != 0 else []
+    result = {"sha": sha, "result": "ok" if rc == 0 else ("timeout" if rc == -1 else "FAIL"), "failed": failed,
+              "log": log, "ended": int(time.time()), "wall_s": int(time.time() - t0)}
+    write("status.json", result)
+    if uncached and rc == 0:
+        write("uncached.json", {"sha": sha, "at": int(time.time())})
+    try:
+        os.unlink(path("running.json"))
+    except OSError:
+        pass
+    if rc != 0:
+        notify(f"main's verification failed at {sha[:9]}: {', '.join(failed[:3]) or result['result']}")
+    return result
+
+
+def decide(now, last_merge_at, main_tip, verified):
+    """What the loop does, between verifications (one runs at a time, so a merge during one waits for it to end):
+    ("verify", 0) now, or ("wait", seconds): main verified already, or merged less than QUIET seconds ago."""
+    if not main_tip or main_tip == verified:
+        return ("wait", POLL)
+    quiet_for = now - (last_merge_at or 0)
+    if quiet_for >= QUIET:
+        return ("verify", 0)
+    return ("wait", min(POLL, QUIET - quiet_for + 1))
+
+
+def own_code(me):
+    try:
+        with open(me, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return None
+
+
+def daemon():
+    if daemon_pid() and daemon_pid() != os.getpid():
+        return 0
+    write("daemon.json", {"pid": os.getpid(), "started": int(time.time())})
+    idle_since = time.time()
+    me = os.path.abspath(__file__)
+    code = own_code(me)
+    while True:
+        # (Stage 126) a land that changed this file is this daemon's next verification's: it runs itself again (the
+        # same process, so the same pid), not the code it was started with (2026-11-30: Stage 123's cover landed and
+        # the daemon started at Stage 122's land went on without it)
+        if own_code(me) != code:
+            print(f"verify: {me} changed; the daemon runs it again", flush=True)
+            os.execv(sys.executable, [sys.executable, "-I", me, "daemon"])
+        last = read("last_merge.json", {})
+        main_tip = git("rev-parse", "main", cwd=primary())
+        what, seconds = decide(time.time(), last.get("at"), main_tip, read("status.json", {}).get("sha"))
+        if what == "verify":
+            verify(main_tip)
+            idle_since = time.time()
+            continue
+        if time.time() - idle_since > IDLE_OUT:
+            return 0
+        time.sleep(seconds)
+
+
+def self_test():
+    """The user's rule, decided: 10 minutes after the last merge; at once after a verification if quiet and moved."""
+    q = QUIET
+    assert decide(1000, 1000 - q + 5, "b", "a")[0] == "wait"             # merged 595 s ago: waits
+    assert decide(1000, 1000 - q, "b", "a") == ("verify", 0)             # 600 s quiet, moved: verifies
+    assert decide(1000, 1000 - 2 * q, "a", "a")[0] == "wait"             # quiet, but main verified as it is: waits
+    assert decide(1000, None, "b", None) == ("verify", 0)                # never verified, no merge noted: verifies
+    w = decide(1000, 1000 - 100, "b", "a")                               # merged 100 s ago: waits at most a poll
+    assert w[0] == "wait" and 0 < w[1] <= POLL
+    # (Stage 122) the entries a verification ran, from its gates' log directory
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "ctest.log"), "w").write("  1/3 Test  #12: chem_tests.a.1 ......   Passed    1.0 sec\n"
+                                                     "  2/3 Test #400: lab_tests.b.2 .......   Passed    2.0 sec\n")
+        assert ran_in(f"total 9 ok   (wall; LEVEL=full, logs: {d})\n") == ["chem_tests.a.1", "lab_tests.b.2"]
+        assert ran_in("no logs named") == []
+    print("verify_main: self-test ok")
+    return 0
+
+
+def status():
+    done, running, last = read("status.json"), read("running.json"), read("last_merge.json", {})
+    if done:
+        print(f"verify: main at {done['sha'][:9]}: {done['result']}" + (f" ({', '.join(done['failed'])})" if done.get("failed") else "")
+              + f", {time.strftime('%m-%d %H:%M', time.localtime(done['ended']))}, {done['wall_s']} s; log {done['log']}")
+    else:
+        print("verify: nothing verified yet")
+    if running and alive(running.get("pid")):
+        print(f"verify: verifying {running['sha'][:9]} since {time.strftime('%H:%M', time.localtime(running['started']))}")
+    if last.get("at"):
+        wait = max(0, QUIET - (time.time() - last["at"]))
+        print(f"verify: last merge {last['sha'][:9]} at {time.strftime('%m-%d %H:%M', time.localtime(last['at']))}"
+              + (f"; the next verification in {int(wait // 60)} min at the earliest" if wait else ""))
+    print("verify: the verifier " + ("is running" if daemon_pid() else "is not running (make land starts it)"))
+    return 0
+
+
+def banner():
+    done = read("status.json")
+    if done and done.get("result") != "ok":
+        print(f"!! main's verification failed at {done['sha'][:9]} ({', '.join(done.get('failed', [])[:4]) or done['result']}):"
+              f" fix it on a branch and land the fix (log {done['log']}; tools/verify_main.py status)", file=sys.stderr)
+    return 0
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    cmd = argv[0]
+    if cmd == "merged" and len(argv) > 1:
+        return merged(argv[1])
+    if cmd == "daemon":
+        return daemon()
+    if cmd == "status":
+        return status()
+    if cmd == "banner":
+        return banner()
+    if cmd == "--self-test":
+        return self_test()
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

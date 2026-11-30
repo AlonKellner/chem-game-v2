@@ -1,0 +1,39 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: the red solution poured into tubes, iron and thiocyanate added",
+	"bench": "../benches/lechatelier.json",
+	"script": [
+		{
+			"do": "pour",
+			"from": "red",
+			"to": "tube_iron",
+			"ml": 5
+		},
+		{
+			"do": "pour",
+			"from": "iron",
+			"to": "tube_iron",
+			"ml": 1
+		},
+		{
+			"do": "pour",
+			"from": "red",
+			"to": "tube_scn",
+			"ml": 5
+		},
+		{
+			"do": "pour",
+			"from": "scn",
+			"to": "tube_scn",
+			"ml": 1
+		},
+		{
+			"do": "wait",
+			"seconds": 30
+		},
+		{
+			"do": "wait",
+			"seconds": 300
+		}
+	]
+}

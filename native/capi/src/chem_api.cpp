@@ -229,6 +229,10 @@ int64_t cg_lab_step(const cg_lab *lab) {
 	return lab != nullptr ? lab->lab->step() : 0;
 }
 
+int64_t cg_lab_ticks(const cg_lab *lab) {
+	return lab != nullptr ? lab->lab->ticks() : 0;
+}
+
 const char *cg_lab_report(cg_lab *lab) {
 	if (lab == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_report: null lab");
@@ -404,6 +408,8 @@ void fill_optics(const lab::OpticsScene &scene, cg_optics *out) {
 	out->room[3] = room.y + room.h;
 	out->relay_pool = scene.relay_pool;
 	out->room_level = static_cast<float>(scene.lights_level); // (Stage 90) the room's lights the scene was made at
+	out->groups = scene.groups ? 1 : 0; // (Stage 114)
+	out->rectangle_groups = scene.rectangle_groups.size() * 4 == scene.rectangles.size() && !scene.rectangle_groups.empty() ? scene.rectangle_groups.data() : nullptr;
 	out->vec_count = static_cast<int32_t>(scene.table.size() / 4);
 	out->table = scene.table.data();
 	out->revision = scene.revision;
@@ -584,7 +590,7 @@ cg_status cg_ui_signals(cg_ui *ui, cg_signals *out) {
 			p.row = v.row;
 			p.out = v.part.out ? 1 : 0;
 			p.ringing = v.part.ringing ? 1 : 0;
-			p.left_s = v.kind == "timer" ? static_cast<double>(v.part.left) / 60.0 : 0.0;
+			p.left_s = v.kind == "timer" ? lab::seconds_of_ticks(v.part.left) : 0.0;
 			ui->parts.push_back(p);
 		}
 	}

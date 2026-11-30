@@ -1,0 +1,31 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: magnesium into acid, the gas into a syringe",
+	"bench": "../benches/hydrogen_volume.json",
+	"script": [
+		{
+			"do": "tip",
+			"species": "magnesium",
+			"from": "jar",
+			"to": "flask",
+			"all": true
+		},
+		{
+			"do": "attach",
+			"item": "s",
+			"to": "flask"
+		},
+		{
+			"do": "wait",
+			"seconds": 30
+		},
+		{
+			"do": "wait",
+			"seconds": 300
+		},
+		{
+			"do": "wait",
+			"seconds": 900
+		}
+	]
+}

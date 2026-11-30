@@ -112,17 +112,35 @@ double conduit_drive(const Conduit &conduit, double rate, double viscosity, bool
 	return sum;
 }
 
-double conduit_rate(const Conduit &conduit, double drive, double viscosity, bool back) {
-	if (conduit.count <= 0 || !(drive > 0.0) || !(viscosity > 0.0) || drive - drive != 0.0) {
+namespace {
+
+// The root of takes(rate) = drive for a law rising with the rate, from `hi`, a rate no lower than the root (where
+// the law's least drop at a rate already takes the drive): down by quarters to a bracket, then regula falsi
+// (Illinois'). From below: never more than the law passes.
+template <class Takes>
+double rising_root(const Takes &takes, double drive, double hi);
+
+} // namespace
+
+double conduit_rate(const Conduit &conduit, double drive, double viscosity, bool back, double give) {
+	if (conduit.count <= 0 || !(drive > 0.0) || !(viscosity > 0.0) || drive - drive != 0.0 || !(give >= 0.0)) {
 		return 0.0;
 	}
+	const auto takes = [&](double rate) { return conduit_drive(conduit, rate, viscosity, back) + give * rate; };
 	// no more than Poiseuille's through every piece (the law's least drop at a rate: 32 m L mu / (A D^2) a piece)
 	double poiseuille = 0.0;
 	for (int i = 0; i < conduit.count; ++i) {
 		const Piece &p = conduit.pieces[static_cast<size_t>(i)];
 		poiseuille += 32.0 * p.length * viscosity / (area(p) * p.bore * p.bore);
 	}
-	double hi = drive / poiseuille, f_hi = conduit_drive(conduit, hi, viscosity, back) - drive;
+	return rising_root(takes, drive, drive / (poiseuille + give));
+}
+
+namespace {
+
+template <class Takes>
+double rising_root(const Takes &takes, double drive, double hi) {
+	double f_hi = takes(hi) - drive;
 	if (!(f_hi > 0.0)) {
 		return hi;
 	}
@@ -131,7 +149,7 @@ double conduit_rate(const Conduit &conduit, double drive, double viscosity, bool
 		hi = lo;
 		f_hi = f_lo;
 		lo *= 0.25;
-		f_lo = conduit_drive(conduit, lo, viscosity, back) - drive;
+		f_lo = takes(lo) - drive;
 	}
 	if (f_lo > 0.0) {
 		return 0.0;
@@ -143,7 +161,7 @@ double conduit_rate(const Conduit &conduit, double drive, double viscosity, bool
 		if (!(middle > lo && middle < hi)) {
 			middle = 0.5 * (lo + hi);
 		}
-		const double f = conduit_drive(conduit, middle, viscosity, back) - drive;
+		const double f = takes(middle) - drive;
 		if (f == 0.0) {
 			return middle;
 		}
@@ -162,11 +180,134 @@ double conduit_rate(const Conduit &conduit, double drive, double viscosity, bool
 	return lo; // (from below: never more than the law passes)
 }
 
-double liquid_rate(const Conduit &conduit, double from, double to, double density, double viscosity, bool back) {
+// the bore's section, and Poiseuille's slope of a stretch: rho dP per kg/s, 32 L mu / (A D^2)
+double section(double bore) {
+	return 0.25 * PI * bore * bore;
+}
+
+double least_slope(const Stretch &s, double viscosity) {
+	return 32.0 * (s.to - s.from) * viscosity / (section(s.bore) * s.bore * s.bore);
+}
+
+// what holds a flow at no length: the inlet's contraction and the outlet's head, in heads
+double ends_heads(const Stretch &s) {
+	return (s.from > 0.0 ? 0.0 : builtin_flow().contraction) + (s.out ? 1.0 : 0.0);
+}
+
+bool good(const Stretch &s) {
+	return s.bore > 0.0 && s.from >= 0.0 && s.to >= s.from && s.to - s.to == 0.0;
+}
+
+} // namespace
+
+double dean_ratio(double dean) {
+	const FlowLaw &law = builtin_flow();
+	if (!(dean > law.dean_onset)) {
+		return 1.0;
+	}
+	// 1 / C = 1 - (1 - (11.6 / De)^0.45)^(1 / 0.45)
+	const double inner = 1.0 - pow(law.dean_onset / dean, law.dean_power);
+	return 1.0 / (1.0 - pow(inner, 1.0 / law.dean_power));
+}
+
+double curved_friction(double reynolds, double curvature) {
+	const FlowLaw &law = builtin_flow();
+	const double straight = friction_factor(reynolds);
+	if (!(reynolds > 0.0) || !(curvature > 0.0)) {
+		return straight;
+	}
+	const double laminar = law.laminar * law.laminar / reynolds * dean_ratio(reynolds * std::sqrt(curvature));
+	// turbulent: Ito's ratio on the straight pipe's turbulent friction alone (Churchill's without its laminar term:
+	// nothing below the transition, so a slow flow is never read as turbulent)
+	const double x = reynolds * curvature * curvature;
+	double turbulent = 0.0;
+	if (x > law.curved_onset && reynolds >= 100.0) {
+		const int n = static_cast<int>(law.power);
+		const double sum = power(law.log * log(1.0 / pow(law.smooth / reynolds, law.smooth_power)), n) + power(law.transition / reynolds, n);
+		const double fall = pow(x, -law.curved_power);
+		turbulent = law.laminar * pow(1.0 / (sum * std::sqrt(sum)), 1.0 / law.join) * std::max((law.curved + law.curved_slope * fall) / (law.curved_straight * fall), 1.0);
+	}
+	return std::max(straight, std::max(laminar, turbulent));
+}
+
+double turn_heads(double bore, double radius, double length, double reynolds) {
+	if (!(bore > 0.0) || !(radius > 0.0) || !(length > 0.0) || !(reynolds > 0.0)) {
+		return 0.0;
+	}
+	return std::max(curved_friction(reynolds, 0.5 * bore / radius) - friction_factor(reynolds), 0.0) * length / bore;
+}
+
+double tube_heads(double bore, double distance, double reynolds) {
+	const FlowLaw &law = builtin_flow();
+	if (!(bore > 0.0) || !(reynolds > 0.0) || !(distance >= 0.0)) {
+		return 0.0;
+	}
+	const double slender = distance / bore;
+	const double poiseuille = law.laminar * law.laminar / reynolds;
+	const double attached = entrance_excess(slender / reynolds);
+	const double separated = law.contraction + std::max(friction_factor(reynolds) - poiseuille, 0.0) * slender;
+	return poiseuille * slender + joined(attached, separated, law.join);
+}
+
+double stretch_drive(const Stretch &s, double rate, double viscosity) {
+	if (!good(s) || !(rate > 0.0) || !(viscosity > 0.0)) {
+		return 0.0;
+	}
+	const double a = section(s.bore), head = rate * rate / (2.0 * a * a);
+	const double reynolds = rate * s.bore / (a * viscosity);
+	double heads = std::max(tube_heads(s.bore, s.to, reynolds) - (s.from > 0.0 ? tube_heads(s.bore, s.from, reynolds) : 0.0), 0.0);
+	for (const Turn &t : s.turns) {
+		heads += turn_heads(s.bore, t.radius, t.length, reynolds);
+	}
+	return head * (heads + (s.out ? 1.0 : 0.0));
+}
+
+double stretch_rate(const Stretch &s, double drive, double viscosity, double give) {
+	if (!good(s) || !(drive > 0.0) || !(viscosity > 0.0) || drive - drive != 0.0 || !(give >= 0.0)) {
+		return 0.0;
+	}
+	const auto takes = [&](double rate) { return stretch_drive(s, rate, viscosity) + give * rate; };
+	const double slope = least_slope(s, viscosity) + give;
+	if (slope > 0.0) {
+		return rising_root(takes, drive, drive / slope);
+	}
+	// no length and no give: its ends alone hold it, m^2 k / (2 A^2) = drive
+	const double k = ends_heads(s);
+	return k > 0.0 ? rising_root(takes, drive, 1.000001 * section(s.bore) * std::sqrt(2.0 * drive / k)) : 0.0;
+}
+
+double stretch_gas_rate(const Stretch &s, double from, double to, double kelvin, double molar_mass, double gamma, double viscosity) {
+	if (!(from > to) || !(to >= 0.0) || !(kelvin > 0.0) || !(molar_mass > 0.0) || !(gamma > 1.0) || !good(s)) {
+		return 0.0;
+	}
+	const double rate = stretch_rate(s, molar_mass * (from * from - to * to) / (2.0 * GAS_CONSTANT * kelvin), viscosity);
+	const double choked = section(s.bore) * from * std::sqrt(gamma * molar_mass / (GAS_CONSTANT * kelvin)) * pow(2.0 / (gamma + 1.0), (gamma + 1.0) / (2.0 * (gamma - 1.0)));
+	return rate > 0.0 ? std::min(rate, choked) : 0.0;
+}
+
+double interface_rate(const Stretch &a, double density_a, double viscosity_a, const Stretch &b, double density_b, double viscosity_b, double drive, double give) {
+	if (!good(a) || !good(b) || !(drive > 0.0) || drive - drive != 0.0 || !(give >= 0.0) || !(density_a > 0.0) || !(density_b > 0.0) || !(viscosity_a > 0.0) ||
+			!(viscosity_b > 0.0)) {
+		return 0.0;
+	}
+	const auto takes = [&](double q) {
+		return stretch_drive(a, density_a * q, viscosity_a) / density_a + stretch_drive(b, density_b * q, viscosity_b) / density_b + give * q;
+	};
+	// (Poiseuille's through both: Pa per m^3/s)
+	const double slope = least_slope(a, viscosity_a) + least_slope(b, viscosity_b) + give;
+	if (slope > 0.0) {
+		return rising_root(takes, drive, drive / slope);
+	}
+	// no length and no give: the ends alone hold it, (rho_a k_a / (2 A_a^2) + rho_b k_b / (2 A_b^2)) q^2 = drive
+	const double k = ends_heads(a) * density_a / (2.0 * section(a.bore) * section(a.bore)) + ends_heads(b) * density_b / (2.0 * section(b.bore) * section(b.bore));
+	return k > 0.0 ? rising_root(takes, drive, 1.000001 * std::sqrt(drive / k)) : 0.0;
+}
+
+double liquid_rate(const Conduit &conduit, double from, double to, double density, double viscosity, bool back, double give) {
 	if (!(from > to) || !(density > 0.0)) {
 		return 0.0;
 	}
-	return conduit_rate(conduit, density * (from - to), viscosity, back);
+	return conduit_rate(conduit, density * (from - to), viscosity, back, give);
 }
 
 double gas_rate(const Conduit &conduit, double from, double to, double kelvin, double molar_mass, double gamma, double viscosity, bool back) {
@@ -180,6 +321,72 @@ double gas_rate(const Conduit &conduit, double from, double to, double kelvin, d
 	}
 	const double choked = narrowest * from * std::sqrt(gamma * molar_mass / (GAS_CONSTANT * kelvin)) * pow(2.0 / (gamma + 1.0), (gamma + 1.0) / (2.0 * (gamma - 1.0)));
 	return std::min(rate, choked);
+}
+
+// (Stage 98, GAME_SPEC §6, Tubes: the lighter passing the heavier)
+double surface_tension(double kelvin) {
+	const std::array<double, 4> &t = builtin_flow().tension; // B, b, mu, Tc
+	const double tau = 1.0 - kelvin / t[3];
+	return tau > 0.0 ? t[0] * pow(tau, t[2]) * (1.0 + t[1] * tau) : 0.0;
+}
+
+double bubble_froude(double eotvos, double reynolds) {
+	if (!(eotvos > 0.0) || !(reynolds > 0.0)) {
+		return 0.0;
+	}
+	const std::array<double, 13> &v = builtin_flow().viana;
+	const auto logistic = [](double x, double a, double b, double c, double g) { return a / pow(1.0 + pow(x / b, c), g); };
+	const double a = logistic(eotvos, v[0], v[1], v[2], v[3]), b = logistic(eotvos, v[4], v[5], v[6], v[7]), c = logistic(eotvos, v[8], v[9], v[10], v[11]);
+	return logistic(reynolds, a, b, c, v[12] / c);
+}
+
+namespace {
+
+constexpr double BUBBLE_PI = 3.14159265358979323846;
+
+// the tube's angle from level, degrees, by its rise's sine
+double bubble_degrees(double sine) {
+	const double s = std::clamp(std::fabs(sine), 0.0, 1.0);
+	return atan2(s, std::sqrt(1.0 - s * s)) * 180.0 / BUBBLE_PI;
+}
+
+} // namespace
+
+double bubble_least(double sine) {
+	const FlowLaw &law = builtin_flow();
+	const double alpha = bubble_degrees(sine), off = (alpha - law.marcotte[1]) * BUBBLE_PI / 180.0;
+	// (of the radius; the Eotvos number is the diameter's: four times it). Upright it is Bretherton's own
+	const double aslant = law.marcotte[0] * (1.0 + law.marcotte[2] * off * off + law.marcotte[3] * off * off * off * off);
+	return 4.0 * (alpha >= 90.0 - 1e-9 ? law.bubble_least : aslant);
+}
+
+double bubble_rise(double bore, double sine, double density, double lighter, double viscosity, double tension) {
+	if (!(bore > 0.0) || !(density > lighter) || !(lighter >= 0.0) || !(viscosity > 0.0) || !(tension > 0.0) || !(std::fabs(sine) > 0.0)) {
+		return 0.0;
+	}
+	const FlowLaw &law = builtin_flow();
+	const double g = 9.80665;
+	const double eotvos = g * density * bore * bore / tension, least = bubble_least(sine);
+	if (!(eotvos > least)) {
+		return 0.0; // (surface tension holds it)
+	}
+	const double x = (eotvos - least) / law.bubble_fade, fade = 1.0 - exp(-x * x);
+	const double reynolds = std::sqrt(bore * bore * bore * g * (density - lighter) * density) / viscosity;
+	// Zukoski's part for the angle: his curve between its points, in w = Fr sqrt 2
+	const double alpha = bubble_degrees(sine);
+	const std::array<double, 20> &curve = law.zukoski;
+	double part = curve[1];
+	for (size_t k = 0; k + 3 < curve.size(); k += 2) {
+		if (alpha >= curve[k]) {
+			const double share = std::clamp((alpha - curve[k]) / (curve[k + 2] - curve[k]), 0.0, 1.0);
+			part = curve[k + 1] + share * (curve[k + 3] - curve[k + 1]);
+		}
+	}
+	double froude = bubble_froude(eotvos, reynolds) + part / std::sqrt(2.0);
+	if (alpha < law.zukoski_from) {
+		froude *= alpha / law.zukoski_from; // (toward level: a closed tube, nothing drives it)
+	}
+	return froude > 0.0 ? fade * froude * std::sqrt(g * bore * (density - lighter) / density) : 0.0;
 }
 
 } // namespace chem

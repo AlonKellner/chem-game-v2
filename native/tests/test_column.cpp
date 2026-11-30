@@ -537,3 +537,190 @@ TEST_CASE("column: a column that narrows takes its layers' heights and its inter
 	CHECK(expected < 0.4); // (the neck's)
 	CHECK(ratio / expected == doctest::Approx(1.0).epsilon(0.01));
 }
+
+// ---- Stage 99 (GAME_SPEC §6, Layers of liquids that do not mix)
+
+namespace {
+
+// the cells of the column that hold a liquid, from the top down, the top first
+std::vector<CellId> wet(const Bench &b) {
+	std::vector<CellId> out;
+	std::vector<CellId> all = column(b);
+	all.insert(all.begin(), b.top);
+	for (const CellId c : all) {
+		const CellState &s = b.sim->world().snapshot_cell(c);
+		for (size_t k = 0; k < s.amount.size(); ++k) {
+			const SpeciesDef &d = builtin_species().species(SpeciesId{ static_cast<int32_t>(k) });
+			if (s.amount[k] > 0 && d.phase == Phase::Liquid && !d.wall) {
+				out.push_back(c);
+				break;
+			}
+		}
+	}
+	return out;
+}
+
+// the room's air made moist: water's vapour at `humidity` of its saturation at 20 C (2339 Pa), so that a layer's
+// water stays where the liquids put it (a dry room's air draws it out through the oil)
+void moist(World::Builder &w, const Bench &at, double humidity = 1.0) {
+	const double y = humidity * 2339.0 / 101325.0;
+	w.set_amount(at.air, builtin::steam, amount_of(12.6 * y / (1.0 - y)));
+}
+
+// what part of the liquid's moles in a cell is this species
+double share(const Bench &b, CellId c, SpeciesId s) {
+	double total = 0.0;
+	const CellState &state = b.sim->world().snapshot_cell(c);
+	for (size_t k = 0; k < state.amount.size(); ++k) {
+		const SpeciesDef &d = builtin_species().species(SpeciesId{ static_cast<int32_t>(k) });
+		total += state.amount[k] > 0 && d.phase == Phase::Liquid && !d.wall ? static_cast<double>(state.amount[k]) : 0.0;
+	}
+	return total > 0.0 ? static_cast<double>(state.amount[static_cast<size_t>(s.index)]) / total : 0.0;
+}
+
+} // namespace
+
+TEST_CASE("column: dodecane and water in one cell part into two layers, the oil over the water, each holding its trace of the other; every invariant held (Stage 99)") {
+	Bench b = beaker([](World::Builder &w, Bench &at) {
+		water(w, at.top, 50.0, 293.15);
+		w.set_amount(at.top, builtin::dodecane, amount_of(30.0 / 170.335));
+		moist(w, at);
+	});
+	run(b, 30);
+	const std::vector<CellId> cells = wet(b);
+	REQUIRE(cells.size() == 2);
+	CHECK(cells[0] == b.top);
+	CHECK(share(b, cells[0], builtin::dodecane) > 0.999);
+	CHECK(share(b, cells[1], builtin::water) > 0.999999);
+	// the oil took its water with it: at its saturation, six parts in ten thousand (IUPAC-NIST SDS 81)
+	CHECK(share(b, cells[0], builtin::water) == doctest::Approx(6.1e-4).scale(0.0).epsilon(0.03));
+	CHECK(share(b, cells[1], builtin::dodecane) == doctest::Approx(4.0e-10).scale(0.0).epsilon(0.05));
+	CHECK(density(b, cells[0]) < density(b, cells[1]));
+	// the two layers hold all of both, but for what the air over them took (dodecane's vapour: 18 Pa)
+	CHECK(mol(b, cells[0], builtin::water) + mol(b, cells[1], builtin::water) == doctest::Approx(50.0 / 18.015).scale(0.0).epsilon(1e-4));
+	CHECK(mol(b, cells[0], builtin::dodecane) + mol(b, cells[1], builtin::dodecane) == doctest::Approx(30.0 / 170.335).scale(0.0).epsilon(1e-4));
+	// and they stay so
+	run(b, 600);
+	CHECK(wet(b).size() == 2);
+	CHECK(share(b, b.top, builtin::dodecane) > 0.999);
+}
+
+TEST_CASE("column: water put over dodecane goes under it; mercury, water and dodecane in one cell stand as three layers by their densities; stirred hard, they stay three (Stage 99)") {
+	// the denser over the lighter
+	Bench wrong = beaker([](World::Builder &w, Bench &at) {
+		water(w, at.top, 50.0, 293.15);
+		w.set_amount(at.layers[0], builtin::dodecane, amount_of(30.0 / 170.335)).set_temperature(at.layers[0], 293.15);
+	});
+	run(wrong, 60);
+	{
+		const std::vector<CellId> cells = wet(wrong);
+		REQUIRE(cells.size() == 2);
+		CHECK(share(wrong, cells[0], builtin::dodecane) > 0.999);
+		CHECK(share(wrong, cells[1], builtin::water) > 0.999999);
+	}
+	// three liquids in one cell
+	Bench three = beaker([](World::Builder &w, Bench &at) {
+		water(w, at.top, 40.0, 293.15);
+		w.set_amount(at.top, builtin::dodecane, amount_of(20.0 / 170.335)).set_amount(at.top, builtin::mercury, amount_of(200.0 / 200.59));
+	});
+	run(three, 60);
+	const auto ordered = [&]() {
+		const std::vector<CellId> cells = wet(three);
+		REQUIRE(cells.size() == 3);
+		CHECK(share(three, cells[0], builtin::dodecane) > 0.999);
+		CHECK(share(three, cells[1], builtin::water) > 0.999999);
+		CHECK(share(three, cells[2], builtin::mercury) > 0.99999999);
+		CHECK(density(three, cells[0]) < density(three, cells[1]));
+		CHECK(density(three, cells[1]) < density(three, cells[2]));
+	};
+	ordered();
+	// a stirrer's full turning for ten seconds: each liquid stirred in itself
+	REQUIRE(three.sim->world().set_stirring(three.top, 0.01) == Refusal::None);
+	run(three, 600);
+	ordered();
+	REQUIRE(three.sim->world().set_stirring(three.top, 0.0) == Refusal::None);
+	run(three, 60);
+	ordered();
+	// (all the mercury but its traces in the water and the oil, and what of those the air took)
+	CHECK(mol(three, wet(three)[2], builtin::mercury) == doctest::Approx(200.0 / 200.59).scale(0.0).epsilon(1e-5));
+}
+
+TEST_CASE("column: dodecane over salt water holds water at its saturation and no more, the water takes up dodecane at the rate the crossing's law gives, the salt stays in the water; copper sinks through water to float on mercury (Stage 99)") {
+	// a gram of dry dodecane on 50 g of water with salt in it
+	Bench b = beaker([](World::Builder &w, Bench &at) {
+		w.set_amount(at.top, builtin::dodecane, amount_of(1.0 / 170.335)).set_temperature(at.top, 293.15);
+		water(w, at.layers[0], 50.0, 293.15);
+		w.set_amount(at.layers[0], builtin::sodium_ion, amount_of(0.05)).set_amount(at.layers[0], builtin::chloride_ion, amount_of(0.05));
+		moist(w, at, 0.9966); // (the air as moist as this brine's water makes it)
+	});
+	const double oil = 1.0 / 170.335;
+	run(b, 600);
+	b.sim->set_step_seconds(5.0);
+	run(b, 2000); // near three hours
+	const double late = mol(b, b.top, builtin::water) / (oil + mol(b, b.top, builtin::water));
+	// the brine's water is at an activity a little under 1 (0.1 mol/kg of salt: 0.9966): the oil's water with it (by the
+	// air over it too, which is as moist)
+	CHECK(late == doctest::Approx(6.1e-4 * 0.9966).scale(0.0).epsilon(0.02));
+	// dodecane into the water, which no air touches: D A / dz C x_sat a second while the water holds next to none of it,
+	// D Stokes and Einstein's for a sphere of dodecane's molar volume in the two layers' mean viscosity
+	{
+		const SpeciesTable &table = builtin_species();
+		const double seconds = 10.0 + 2000.0 * 5.0, kelvin_ = 293.15, area = PI * RADIUS * RADIUS;
+		const CellState &up = b.sim->world().snapshot_cell(b.top), &low = b.sim->world().snapshot_cell(b.layers[0]);
+		const double v_up = cell_liquid_volume(table, up, kelvin_, true), v_low = cell_liquid_volume(table, low, kelvin_, true);
+		const double dz = 0.5 * (v_up + v_low) / area; // between the two layers' middles, in a cylinder
+		const double n_up = oil + mol(b, b.top, builtin::water), n_low = mol(b, b.layers[0], builtin::water);
+		const double conc = 0.5 * (n_up / v_up + n_low / v_low);
+		const double eta = 0.5 * (cell_liquid_viscosity(table, up, kelvin_) + cell_liquid_viscosity(table, low, kelvin_));
+		const double radius = std::cbrt(3.0 * table.species(builtin::dodecane).molar_volume / (4.0 * PI * 6.02214076e23));
+		const double diffuses = 1.380649e-23 * kelvin_ / (6.0 * PI * eta * radius);
+		const double law = diffuses * area / dz * conc * 4.0e-10 * seconds; // mol (IUPAC-NIST SDS 81: x 4.0e-10 at saturation)
+		const double crossed = mol(b, b.layers[0], builtin::dodecane);
+		MESSAGE("water in the dodecane: x " << late << "; dodecane in the water after " << seconds << " s: " << crossed << " mol, the law's " << law << " (saturated: " << 4.0e-10 * n_low << ")");
+		CHECK(crossed == doctest::Approx(law).scale(0.0).epsilon(0.1));
+		CHECK(crossed < 0.1 * 4.0e-10 * n_low);
+	}
+	CHECK(dissolved(b, b.top, "Na") == 0.0);
+	CHECK(dissolved(b, b.layers[0], "Na") == doctest::Approx(0.05).scale(0.0).epsilon(1e-9));
+	CHECK(wet(b).size() == 2);
+	// copper in water over mercury: through the water, onto the mercury
+	Bench metal = beaker([](World::Builder &w, Bench &at) {
+		water(w, at.top, 40.0, 293.15);
+		w.set_amount(at.top, builtin::copper, amount_of(0.05));
+		w.set_amount(at.layers[0], builtin::mercury, amount_of(200.0 / 200.59)).set_temperature(at.layers[0], 293.15);
+	});
+	run(metal, 120);
+	const std::vector<CellId> cells = wet(metal);
+	REQUIRE(cells.size() == 2);
+	CHECK(share(metal, cells[1], builtin::mercury) > 0.99999999);
+	// (it floats on the mercury: in the water over it, not in the mercury)
+	CHECK(mol(metal, cells[0], builtin::copper) == doctest::Approx(0.05).scale(0.0).epsilon(1e-9));
+	CHECK(mol(metal, cells[1], builtin::copper) == 0.0);
+}
+
+TEST_CASE("column: ethanol laid on water is a layer of its own, which the two liquids' crossing blurs and a stir makes one (Stage 99)") {
+	Bench b = beaker([](World::Builder &w, Bench &at) {
+		w.set_amount(at.top, builtin::ethanol, amount_of(20.0 / 46.068)).set_temperature(at.top, 293.15);
+		water(w, at.layers[0], 60.0, 293.15);
+	});
+	run(b, 120);
+	CHECK(wet(b).size() >= 2); // not one at once, as it was before Stage 99
+	CHECK(share(b, b.top, builtin::ethanol) > 0.9);
+	// some of each has crossed
+	CHECK(mol(b, b.top, builtin::water) > 0.0);
+	CHECK(mol(b, lowest(b), builtin::ethanol) >= 0.0);
+	const double ethanol_low = [&]() {
+		double n = 0.0;
+		for (const CellId c : column(b)) {
+			n += mol(b, c, builtin::ethanol);
+		}
+		return n;
+	}();
+	CHECK(ethanol_low > 0.0);
+	// stirred: one liquid
+	REQUIRE(b.sim->world().set_stirring(b.top, 0.01) == Refusal::None);
+	run(b, 1200);
+	CHECK(wet(b).size() == 1);
+	// (less what the room's air took of the two in half a minute, the ethanol more)
+	CHECK(share(b, b.top, builtin::ethanol) == doctest::Approx((20.0 / 46.068) / (20.0 / 46.068 + 60.0 / 18.015)).scale(0.0).epsilon(2e-3));
+}

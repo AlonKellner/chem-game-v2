@@ -1,0 +1,11 @@
+{
+	"format": "chem-bench/2",
+	"note": "A siphon (GAME_SPEC §6 Tubes, §13 Glass tubing, §13.7; Stage 97; asked for by the user, 2026-11-28: \"situations like siphoning will work as expected\"). Two 250 mL beakers, one standing two squares (6.8 cm) higher with 150 mL of a blue copper sulfate solution, the other empty, and a 100 mL gas syringe. Glass tubing laid from a centimetre over the higher beaker's floor, over both rims, to a centimetre over the lower one's floor does not run by itself: its air is in the way. The syringe on the lower beaker's mouth, pulled, draws the air out and the solution over the top; the beaker open again, the solution's own weight keeps it running, about 4 mL a second through 4 mm of bore, until the higher beaker is down to the tubing's end and air breaks it.",
+	"grid": [28, 15],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "high", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [8, 6], "label": "copper sulfate solution", "contents": {"water": {"g": 150}, "copper_sulfate_aq": {"mol": 0.03}}},
+		{"id": "low", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [14, 8], "label": "empty"},
+		{"id": "s", "kind": "vessel", "glassware": "gas_syringe", "volume_ml": 100, "wall": "glass", "wall_g": 60, "plunger_ml": 5, "at": [20, 6], "label": "syringe"}
+	]
+}

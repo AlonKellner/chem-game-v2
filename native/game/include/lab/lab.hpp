@@ -2,6 +2,7 @@
 
 #include "lab/signals.hpp"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -98,6 +99,9 @@ struct ItemView {
 	std::vector<std::pair<std::string, double>> flame_load; // (Stage 82) a burner: the metals in its flame (symbol, mol)
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power
 	bool oven = false; // (Stage 85) a drying oven: a burner with no flame, at 110 C
+	// (Stage 124) a spirit burner: its flame lit (its zone above its fuel's autoignition, its cap off), its cap on, a match
+	// burning at its wick; its contents its bottle's and its wick's; `celsius` its flame's zone's
+	bool spirit = false, lit = false, capped = false, striking = false;
 	double celsius = 0.0;
 	// its liquid's pH (GAME_SPEC §9, Stage 43): -log10 a(H+); none without a liquid
 	std::optional<double> ph;
@@ -138,6 +142,16 @@ struct ItemView {
 	// a vessel's column while it is layered (Stage 47), from the top down (its own cell's liquid first); empty while
 	// it is mixed. `contents` and the rest are the whole column's.
 	std::vector<LayerView> layers;
+	// (Stage 112, GAME_SPEC §6, Side by side) a vessel split into a left and a right column: the left's share of the
+	// cross-section (0: one column); `layers` then its left's and `layers_right` its right's, each from its top's
+	// surface film (over both) down
+	double split = 0.0;
+	double divider_mm = 0.0; // a porous divider between them, its thickness (0: none)
+	// the gradient across their boundary: its profile's scale, 2 sqrt(D age) (its error function's argument's unit;
+	// 0: none, a sharp step), and the share of the difference across it that falls in the left's liquid and in the
+	// right's (each a half with no divider; the rest across the divider's slab)
+	double across_mm = 0.0, across_left = 0.5, across_right = 0.5;
+	std::vector<LayerView> layers_right;
 	// its wall's temperatures (Stage 53), °C: its floor first, then its rings up to its brim; empty for a vessel whose
 	// wall is in its own cell (one made as no glassware)
 	std::vector<double> wall_c;
@@ -180,6 +194,7 @@ struct ItemView {
 struct Notice {
 	enum Level : int32_t { Detail = 0, Event = 1, Warning = 2, Danger = 3 };
 	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 115) when, on the clock
 	Level level = Detail;
 	std::string item; // what it is about; "" for the lab itself
 	std::string says;
@@ -215,6 +230,7 @@ struct Goal {
 // label; `instrument` when an instrument read it (by instruments), not the truth.
 struct NoteEntry {
 	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 115) when, on the clock
 	std::string label;
 	Quantity quantity;
 	double value = 0.0;
@@ -222,7 +238,8 @@ struct NoteEntry {
 	bool instrument = false;
 	bool operator==(const NoteEntry &) const = default;
 };
-// A logger: a quantity recorded every `every_s` seconds, next at step `next`
+// A logger: a quantity recorded every `every_s` seconds, next once the clock reaches `next` ticks (Stage 115; a step
+// before)
 struct NoteLogger {
 	std::string label;
 	Quantity quantity;
@@ -231,8 +248,38 @@ struct NoteLogger {
 	bool operator==(const NoteLogger &) const = default;
 };
 
+// (Stage 97, GAME_SPEC §13, Glass tubing) A tubing laid on the bench: its path's points (cm in the bench's plane: x
+// from its left edge, z up from its lowest row's foot), its glass, each end (the vessel it is in, an index into the
+// items, and its height over that vessel's floor; -1: open to the room; `rim_cm`: how far along the path from that
+// end it leaves the vessel's mouth), its layer of the picture (0: the placed layer; 2 to 5: a tubing layer), and
+// what lies in it: its slugs in order from its first end.
+struct TubingView {
+	struct End {
+		int item = -1;
+		double port_cm = 0.0, rim_cm = 0.0;
+	};
+	struct Slug {
+		double to_cm = 0.0; // where it ends along the path
+		bool liquid = false; // a liquid fills most of it
+		double ml = 0.0, celsius = 0.0, kpa = 0.0;
+		LayerView holds; // as a vessel's layer: its liquid, its solids, what it holds (no gas)
+	};
+	std::string id;
+	std::vector<std::array<double, 2>> path;
+	double bore_mm = 0.0, wall_mm = 0.0, bend_mm = 0.0, length_cm = 0.0;
+	End a, b;
+	int layer = 0;
+	// (Stage 98) flexible tubing between two syringes' nozzles (indices into the items; none: -1): it hangs between
+	// them by its length, and its ends are in no vessel
+	bool flexible = false;
+	int from = -1, to = -1;
+	double liquid_ml = 0.0;
+	std::vector<Slug> slugs;
+};
+
 struct LabView {
 	int64_t step = 0;
+	int64_t ticks = 0; // (Stage 115) the clock
 	int cols = 0, rows = 0; // the bench's grid, in squares
 	bool conserved = true; // every total is what it was at the start
 	double mass_g = 0.0;
@@ -250,6 +297,7 @@ struct LabView {
 	// world, as it is when taken out (place "supplies"), in the bench's order; and how many copies each has had
 	std::vector<ItemView> supplies;
 	std::vector<int> copies;
+	std::vector<TubingView> tubings; // (Stage 97) the glass tubing laid, in the order laid
 	// the trash's elements, oldest first, as indices into `items`: the last is the newest, what `restore` brings
 	// back; a circuit is one element, with what it holds
 	std::vector<int> trash;
@@ -316,9 +364,36 @@ public:
 	// failed on the way: failed() is then true and the lab takes no more.
 	bool command(std::string_view command_json, std::string &why);
 
-	// Advances whole steps of 1/60 s; with `stop_on_ring`, it stops at the end
+	// Advances whole steps, each of the step's length (1/60 s as opened); with `stop_on_ring`, it stops at the end
 	// of a step in which an alarm started ringing (§13.3).
 	bool advance(int64_t steps, std::string &why, bool stop_on_ring = false);
+	// (Stage 117, GAME_SPEC §3, The step's length) The clock on by `ticks`, in steps the lab chooses: each the shortest
+	// of the guide's (what the last step changed), `longest` (a slowed clock's share of 1/60 s, a frame's span), the
+	// next event's (a timer's zero, a logger's moment, a PWM edge) and a hand's (1/60 s while one pours). The last step
+	// is cut to end at `ticks` exactly, or with `whole`, taken whole (the screen's frames: so the steps are the same
+	// however the frames fall, D1). With `stop_on_ring`, ended by a step in which an alarm started ringing; at most
+	// `most_steps` steps. `done`: the ticks run.
+	struct RunOptions {
+		bool stop_on_ring = false;
+		int64_t longest = INT64_MAX;
+		bool whole = false;
+		int64_t most_steps = INT64_MAX;
+	};
+	bool run(int64_t ticks, std::string &why, const RunOptions &options, int64_t *done = nullptr);
+	bool run(int64_t ticks, std::string &why) { return run(ticks, why, RunOptions{}); }
+	// the guide's next step, in ticks (1/60 s as opened and after a command)
+	int64_t guide() const;
+	// the guide's limits (GAME_SPEC §3: a step's change of a temperature, K; of the heat a phase change hid, K, or a
+	// share of the difference driving its heat, the larger; of an amount, a share): as built, 0.5, 0.03, 0.02 and
+	// 0.01; `chem_tool converge`'s calibration and M4's self-test set others. Not state.
+	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01);
+	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
+	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
+	// none; what is timed (a wait, a timer, a logger) is timed by the clock.
+	void set_step_ticks(int64_t ticks);
+	int64_t step_ticks() const;
+	// the clock: the lab's time since it began, in ticks
+	int64_t ticks() const;
 
 	// The whole lab as text ("chem-save/1"): every amount, energy and particle
 	// count, the connections, the processes' carried remainders, where

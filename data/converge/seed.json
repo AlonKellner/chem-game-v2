@@ -1,0 +1,38 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: a seed in a supersaturated solution, still and stirred",
+	"bench": "../benches/seed.json",
+	"script": [
+		{
+			"do": "tip",
+			"species": "copper_sulfate_pentahydrate",
+			"from": "seed1",
+			"to": "still",
+			"all": true
+		},
+		{
+			"do": "tip",
+			"species": "copper_sulfate_pentahydrate",
+			"from": "seed2",
+			"to": "stirred",
+			"all": true
+		},
+		{
+			"do": "stir",
+			"vessel": "stirred",
+			"on": true
+		},
+		{
+			"do": "wait",
+			"seconds": 120
+		},
+		{
+			"do": "wait",
+			"seconds": 600
+		},
+		{
+			"do": "wait",
+			"seconds": 1800
+		}
+	]
+}

@@ -36,7 +36,7 @@ Part timer(const char *id, int64_t steps) {
 	Part p;
 	p.id = id;
 	p.kind = PartKind::Timer;
-	p.preset = p.left = steps;
+	p.preset = p.left = steps * lab::STEP_TICKS; // (Stage 115: in ticks)
 	return p;
 }
 
@@ -81,7 +81,7 @@ struct Board {
 		for (int64_t i = 0; i < steps; ++i) {
 			++step;
 			const std::vector<Part> before = parts;
-			const lab::SignalStep s = lab::evaluate(parts, wires, rigs, [this](const Quantity &) { return std::optional<double>(value); }, step);
+			const lab::SignalStep s = lab::evaluate(parts, wires, rigs, [this](const Quantity &) { return std::optional<double>(value); }, step, lab::STEP_TICKS);
 			REQUIRE(lab::check_G2(parts, wires, before).empty());
 			for (const lab::RigAction &a : s.actions) {
 				acted.push_back(a);
@@ -136,15 +136,15 @@ TEST_CASE("signals: a timer counts down a step at a time and stays on at zero un
 	Board b;
 	b.parts = { timer("t", 3) };
 	b.run(2);
-	CHECK(of(b.parts, "t").left == 1);
+	CHECK(of(b.parts, "t").left == 1 * lab::STEP_TICKS);
 	CHECK_FALSE(b.out("t"));
 	b.run();
-	CHECK(of(b.parts, "t").left == 0);
+	CHECK(of(b.parts, "t").left == 0 * lab::STEP_TICKS);
 	CHECK(b.out("t"));
 	b.run(100);
 	CHECK(b.out("t")); // latched
 	lab::reset(b.parts[0]);
-	CHECK(of(b.parts, "t").left == 3);
+	CHECK(of(b.parts, "t").left == 3 * lab::STEP_TICKS);
 	CHECK_FALSE(b.out("t"));
 	b.run(3);
 	CHECK(b.out("t"));
@@ -393,7 +393,7 @@ TEST_CASE("signals: parts are made from the drawer, wired, set and scrapped, and
 	CHECK(refused(*l, R"({"do": "set", "part": "egg", "seconds": 0})").find("seconds") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "set", "part": "alarm1", "seconds": 3})").find("nothing to set") != std::string::npos);
 	must(*l, R"({"do": "set", "part": "egg", "seconds": 180})");
-	CHECK(item(l->view(), "egg").part.preset == 180 * 60);
+	CHECK(item(l->view(), "egg").part.preset == 180 * 60 * lab::STEP_TICKS);
 	must(*l, R"({"do": "move", "items": ["monitor1", "alarm1", "egg", "burner"], "by": [1, 0]})"); // with equipment, together
 	CHECK(item(l->view(), "egg").col == 3);
 	CHECK(item(l->view(), "burner").col == 21);
@@ -473,7 +473,7 @@ TEST_CASE("signals: a lab with signals saves and loads, and goes on digest for d
 	CHECK_FALSE(w->command(R"({"do": "wait_until", "rings": "alarm1", "timeout": 1})", why));
 	CHECK(why.find("did not ring") != std::string::npos);
 	must(*w, R"({"do": "wait_until", "rings": "alarm1", "timeout": 10})");
-	CHECK(w->step() == 121); // the timer at zero after 120 steps, the alarm reads it one step later
+	CHECK(w->ticks() == 121 * lab::STEP_TICKS); // (Stage 117) the timer at zero at its 2 s, a step's end; the alarm reads it a step of 1/60 s later
 }
 
 TEST_CASE("signals: G1 and G2 fire on a corrupted state (Stage 13)") {

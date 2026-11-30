@@ -44,10 +44,14 @@ layout(set = 0, binding = 19, rgba32f) uniform restrict readonly image2D anchor_
 layout(set = 0, binding = 20, rgba8) uniform restrict readonly image2D anchor_seen;
 layout(set = 0, binding = 21, rgba8) uniform restrict readonly image2D whole_seen;
 layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } relay_buffer;
-layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int pad4; int pad5; } params;
+layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int pad5; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
 // its target; and the meter's 16 x 9 blocks' summed light (a 256th of the room's white a unit)
 layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; } exposure_buffer;
+// (Stage 96) the frame's rectangles of pixels read by their own rays, in the order of their passes: left, top, right,
+// bottom (on the screen)
+layout(set = 0, binding = 24, std430) restrict readonly buffer RectBuffer { ivec4 v[]; } rect_buffer;
+const int RECTS_MOST = 1024;
 float display_exposure() { return exposure_buffer.shown_e; }
 vec4 scene_vec(int i) { return scene_buffer.v[i]; }
 float row_value(int i) { return row_buffer.v[i]; }
@@ -257,6 +261,14 @@ void main() {
 	if (s.aux.w == float(params.stamp)) {
 		return;
 	}
+	// (Stage 96) which is the first is where the pixel is, not which pass came to it: the rectangles' passes then
+	// read nothing of one another's, and run with no barrier between them (a tube is a rectangle a footprint: tens)
+	for (int k = 0; k < params.rect && k < RECTS_MOST; k++) {
+		ivec4 r = rect_buffer.v[k];
+		if (at.x >= r.x && at.x < r.z && at.y >= r.y && at.y < r.w) {
+			return;
+		}
+	}
 #endif
 	s.hist = imageLoad(hist_image, at);
 	s.prox = imageLoad(prox_image, at);
@@ -309,8 +321,14 @@ void OpticsCompute::release() {
 		return;
 	}
 	shown_texture_.unref();
-	for (const godot::RID &rid : { uniforms_[0], uniforms_[1], uniforms_[2], uniforms_[3], uniforms_[4], uniforms_[5], pipeline_[0], pipeline_[1], pipeline_[2], pipeline_[3], pipeline_[4], pipeline_[5], shader_[0], shader_[1], shader_[2], shader_[3],
-				 shader_[4], shader_[5], corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, state_[0],
+	for (int pass = 0; pass < PASSES; ++pass) {
+		for (const godot::RID &rid : { uniforms_[pass], pipeline_[pass], shader_[pass] }) {
+			if (rid.is_valid()) {
+				rd_->free_rid(rid);
+			}
+		}
+	}
+	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, state_[0],
 				 state_[1], state_[2], state_[3], shown_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
@@ -355,7 +373,9 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 		source->set_stage_source(RenderingDevice::SHADER_STAGE_COMPUTE,
 				godot::String(WRAPPER_HEAD) + godot::String(TRACE_HEAD) +
 						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
+										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == CORNERS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n"
+										: pass == CORNERS_GROUPS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == RESAMPLE ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_RESAMPLE_PASS 1\n"
 										: pass == METER	   ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_METER_PASS 1\n"
 										: pass == EXPOSE   ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_EXPOSE_PASS 1\n"
@@ -368,7 +388,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 			release();
 			return false;
 		}
-		shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
+		shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
 		if (!shader_[pass].is_valid()) {
 			why = "the optical pass's shader was not created";
 			release();
@@ -476,8 +496,31 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		exposure_ = rd_->storage_buffer_create(static_cast<uint32_t>(start.size()), start);
 	}
 	room_level_ = optics.room_level > 0.0f ? optics.room_level : 1.0f; // (Stage 90) the room's lights, for the exposure's bounds
+	groups_ = optics.groups != 0; // (Stage 114)
 	// where the passes over the pixels read by their own rays run
 	rectangles_.assign(optics.rectangles, optics.rectangles + (optics.rectangles != nullptr && optics.rectangle_count > 0 ? 4 * optics.rectangle_count : 0));
+	rectangle_groups_.assign(static_cast<size_t>(optics.rectangle_count > 0 ? optics.rectangle_count : 0), 0);
+	if (optics.rectangle_groups != nullptr) {
+		rectangle_groups_.assign(optics.rectangle_groups, optics.rectangle_groups + optics.rectangle_count);
+	}
+	{
+		// (Stage 96) the rectangles as the beams' pass asks whose a pixel is: clipped as its dispatches are
+		godot::PackedByteArray clipped;
+		clipped.resize(RECTS_MOST * 16);
+		clipped.fill(0);
+		int32_t *to = reinterpret_cast<int32_t *>(clipped.ptrw());
+		for (size_t i = 0; i + 3 < rectangles_.size() && i / 4 < static_cast<size_t>(RECTS_MOST); i += 4) {
+			to[i] = std::max(0, static_cast<int32_t>(rectangles_[i]));
+			to[i + 1] = std::max(0, static_cast<int32_t>(rectangles_[i + 1]));
+			to[i + 2] = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2]));
+			to[i + 3] = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
+		}
+		if (!rects_.is_valid()) {
+			rects_ = rd_->storage_buffer_create(static_cast<uint32_t>(clipped.size()), clipped);
+		} else {
+			rd_->buffer_update(rects_, 0, static_cast<uint32_t>(clipped.size()), clipped);
+		}
+	}
 	if (!corners_.is_valid()) {
 		// the lattice of pixel corners (Stage 33), over the whole screen: nothing traced at first
 		const uint32_t bytes = 1921u * 1081u * 4u * 16u;
@@ -564,6 +607,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 15, kept_);
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 22, relay_);
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 23, exposure_); // (Stage 90)
+		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 24, rects_); // (Stage 96)
 		for (int pass = 0; pass < PASSES; ++pass) {
 			if (uniforms_[pass].is_valid()) {
 				rd_->free_rid(uniforms_[pass]);
@@ -611,8 +655,8 @@ void OpticsCompute::run(double budget, bool again) {
 	const float dt = again || last_frame_s_ < 0.0 ? 0.0f : static_cast<float>(std::clamp(now_s - last_frame_s_, 0.0, 0.1));
 	last_frame_s_ = now_s;
 	const int64_t list = rd_->compute_list_begin();
-	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1) {
-		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, 0, 0 };
+	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0 };
 		godot::PackedByteArray push;
 		push.resize(sizeof params);
 		std::memcpy(push.ptrw(), &params, sizeof params);
@@ -629,16 +673,32 @@ void OpticsCompute::run(double budget, bool again) {
 	// could do (measured, Stage 21: with the other readings in it, a settled pass 0.58 ms and a restarting one 2.15;
 	// without, nothing and 1.56)
 	pass_over(SCREEN, 0, 0, WIDTH, HEIGHT);
-	// then, over each rectangle where pixels can be read by their own rays: the corners of its pixels first (Stage
-	// 33), then the pixels (Stage 29)
-	for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
-		const int32_t left = std::max(0, static_cast<int32_t>(rectangles_[i])), top = std::max(0, static_cast<int32_t>(rectangles_[i + 1]));
-		const int32_t right = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
-		if (right > left && bottom > top) {
-			rd_->compute_list_add_barrier(list);
-			pass_over(CORNERS, left, top, right + 1, bottom + 1);
-			rd_->compute_list_add_barrier(list);
-			pass_over(BEAMS, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1);
+	// then, over the rectangles where pixels can be read by their own rays: the corners of their pixels first (Stage
+	// 33), then the pixels (Stage 29).
+	// (Stage 96) Every rectangle's corners, then every rectangle's pixels, with a barrier between the two alone. A
+	// corner is traced for what stands at its place, whichever rectangle's pass comes to it, and a pixel in two
+	// rectangles is the first's by where it is (the passes' rect_buffer): no pass reads what another of its kind
+	// wrote. Measured on the machine (M3 Pro, Metal): a barrier, or a change of pipeline, between two dispatches
+	// costs 1.2 ms whatever they cover, so a rectangle cost 2.4 ms a frame in the order corners, pixels, corners,
+	// pixels; the tubes' scene (49 rectangles, a tube's one a footprint) 148 ms a frame while it settled, and 31 so.
+	// (The scene lists the rectangles of a complex first, so each kind of pass is two runs of one pipeline at most.)
+	for (int phase = 0; phase < 2; ++phase) {
+		rd_->compute_list_add_barrier(list);
+		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
+			const int32_t left = std::max(0, static_cast<int32_t>(rectangles_[i])), top = std::max(0, static_cast<int32_t>(rectangles_[i + 1]));
+			const int32_t right = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
+			if (right <= left || bottom <= top) {
+				continue;
+			}
+			const bool grouped = groups_ && i / 4 < rectangle_groups_.size() && rectangle_groups_[i / 4] != 0; // (Stage 114)
+			if (phase == 0) {
+				pass_over(grouped ? CORNERS_GROUPS : CORNERS, left, top, right + 1, bottom + 1);
+			} else {
+				if (i / 4 >= static_cast<size_t>(RECTS_MOST)) {
+					rd_->compute_list_add_barrier(list); // (past the buffer's rectangles: by the pixel's stamp, as before)
+				}
+				pass_over(grouped ? BEAMS_GROUPS : BEAMS, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1, static_cast<int32_t>(i / 4));
+			}
 		}
 	}
 	// (Stage 90) the meter over the whole screen, then the exposure's step, for the next frame's pixels

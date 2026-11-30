@@ -1,0 +1,417 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 108; docs/CURRICULUM.md, experiment 29) on data/benches/dumas.json: a volatile unknown's molar mass by Dumas's method.",
+	"title": "Experiment: a vapour's molar mass (Dumas)",
+	"bench": "../benches/dumas.json",
+	"report": [
+		{
+			"label": "the unknown's molar mass",
+			"unit": "g/mol",
+			"truth": "(58.08 * unknown.acetone.mol + 84.16 * unknown.cyclohexane.mol) / (unknown.acetone.mol + unknown.cyclohexane.mol)",
+			"tolerance": 0.25,
+			"relative": true,
+			"why": "M = m R T / (P V): m what the flask gained, T the vapour's (in K), P the room's 101 325 Pa, V the flask's 351 mL under its stopper. Acetone 58.08, cyclohexane 84.16. What you find is low: cooled to the room's temperature some of the unknown stays vapour in the flask (acetone's vapour pressure is a quarter of an atmosphere at 20 C, cyclohexane's an eighth), keeping out the air that was there when the flask was weighed empty. Add the mass of that air, p_vap V M_air / (R T), and M comes out right: Dumas's correction."
+		},
+		{
+			"label": "the unknown is",
+			"single": true,
+			"choices": [
+				{
+					"label": "acetone, C3H6O",
+					"truth": "unknown.acetone.mol"
+				},
+				{
+					"label": "cyclohexane, C6H12",
+					"truth": "unknown.cyclohexane.mol"
+				}
+			],
+			"why": "Its molar mass: 58 for acetone, 84 for cyclohexane."
+		}
+	],
+	"steps": [
+		{
+			"part": "Weighing",
+			"title": "The stopper on the dry tube",
+			"text": "Drag the stopper onto the dry flask. A capillary runs through it: the vapour will push the air out through it, and air can hardly diffuse back in.",
+			"checks": [
+				{
+					"text": "the stopper on the flask",
+					"when": {
+						"item": "stopper",
+						"on": "flask"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:stopper",
+						"item:flask"
+					]
+				}
+			]
+		},
+		{
+			"title": "The flask on the balance",
+			"text": "Drag the flask, stopper and all, onto the analytical balance. Right-click the balance and record what it reads.",
+			"checks": [
+				{
+					"text": "the flask on the balance",
+					"when": {
+						"item": "scale",
+						"under": "flask"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "Back to the bench",
+			"text": "Drag the flask back to the bench, and pull its stopper out.",
+			"checks": [
+				{
+					"text": "the flask on the bench",
+					"when": {
+						"item": "flask",
+						"place": "bench"
+					}
+				},
+				{
+					"text": "its stopper out",
+					"when": {
+						"item": "stopper",
+						"place": "bench"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask",
+						"square:13,7"
+					]
+				},
+				{
+					"drag": [
+						"item:stopper",
+						"square:20,13"
+					]
+				}
+			]
+		},
+		{
+			"title": "A little of the unknown",
+			"text": "Drag the unknown onto the flask, type 5 and click \"pour\": about 5 mL, more than its vapour needs; what is left over boils away.",
+			"checks": [
+				{
+					"text": "some of the unknown in the flask",
+					"when": {
+						"quantity": {
+							"item": "flask",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 2.0
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:unknown",
+						"item:flask"
+					]
+				},
+				{
+					"type": "3"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The stopper back on",
+			"text": "Put the stopper back on the flask.",
+			"checks": [
+				{
+					"text": "the stopper on the flask",
+					"when": {
+						"item": "stopper",
+						"on": "flask"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:stopper",
+						"item:flask"
+					]
+				}
+			]
+		},
+		{
+			"part": "Into vapour",
+			"title": "The burner under the bath",
+			"text": "Drag the burner under the water bath and open its valve about half way.",
+			"checks": [
+				{
+					"text": "the burner under the bath",
+					"when": {
+						"item": "burner",
+						"under": "bath"
+					}
+				},
+				{
+					"text": "its valve about half open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"valve_at_least": 0.3
+							},
+							{
+								"item": "burner",
+								"valve_at_most": 0.7
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burner",
+						"item:bath"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0.5"
+				}
+			]
+		},
+		{
+			"title": "Stand the flask in the bath",
+			"text": "Drag the flask onto the bath and choose \"stand\".",
+			"checks": [
+				{
+					"text": "the flask stands in the bath",
+					"when": {
+						"item": "flask",
+						"place": "in"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask",
+						"item:bath"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "Speed up time",
+			"text": "Speed the clock up ten times.",
+			"checks": [
+				{
+					"text": "time runs at least 10 times faster",
+					"when": {
+						"speed_at_least": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "Until the liquid has gone",
+			"text": "The bath comes to the boil; the unknown boils away through the capillary, its vapour pushing the air out before it.",
+			"checks": [
+				{
+					"text": "the bath boiling",
+					"wait": true,
+					"when": {
+						"item": "bath",
+						"above_c": 99
+					}
+				},
+				{
+					"text": "no liquid left in the flask",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "flask",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 0.0005
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "At the bath's temperature",
+			"text": "The liquid boiled away at its own boiling point; leave the flask in the boiling bath until it and its vapour are at the bath's temperature. The vapour expands as it warms, and what no longer fits leaves by the capillary.",
+			"checks": [
+				{
+					"text": "the flask at the bath's temperature",
+					"wait": true,
+					"when": {
+						"item": "flask",
+						"above_c": 98
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "The vapour's temperature",
+			"text": "Right-click the flask and record its temperature: its vapour's, the boiling bath's.",
+			"checks": [
+				{
+					"text": "the flask's temperature recorded",
+					"when": {
+						"item": "flask",
+						"recorded": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "item:flask"
+				},
+				{
+					"click": "record:flask:celsius"
+				}
+			]
+		},
+		{
+			"part": "Weighing again",
+			"title": "Out of the bath",
+			"text": "Drag the flask out of the bath onto the bench, and close the burner's valve.",
+			"checks": [
+				{
+					"text": "the flask on the bench",
+					"when": {
+						"item": "flask",
+						"place": "bench"
+					}
+				},
+				{
+					"text": "the burner off",
+					"when": {
+						"item": "burner",
+						"valve_at_most": 0
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:flask",
+						"square:13,7"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				}
+			]
+		},
+		{
+			"title": "Cooled",
+			"text": "As it cools its vapour condenses on its glass, and air takes its place through the capillary. Wait for it to come within two degrees of the room's 20 C: the warmer it is, the more of the unknown stays vapour, keeping out air.",
+			"checks": [
+				{
+					"text": "the flask below 22 C",
+					"wait": true,
+					"when": {
+						"item": "flask",
+						"below_c": 22
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "Weigh it again",
+			"text": "Drag the flask onto the balance and record what it reads. What it gained is the vapour that filled it.",
+			"checks": [
+				{
+					"text": "the flask on the balance",
+					"when": {
+						"item": "scale",
+						"under": "flask"
+					}
+				},
+				{
+					"text": "its mass recorded again",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:flask",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		}
+	]
+}

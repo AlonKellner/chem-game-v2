@@ -1,0 +1,1410 @@
+// The ui's own declarations, shared by its translation units (Stage 121: ui.cpp split by area; GAME_SPEC §13):
+// the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
+#pragma once
+
+#include "lab/ui.hpp"
+
+#include "lab/flame.hpp"
+#include "lab/lamps.hpp"
+#include "lab/contents.hpp"
+#include "lab/glassware.hpp"
+#include "lab/instruments.hpp"
+#include "lab/notebook.hpp"
+#include "lab/spectro.hpp"
+
+#include "chem/builtin_ids.hpp"
+#include "lab/calculator.hpp"
+#include "lab/planner.hpp"
+#include "lab/search.hpp"
+#include "lab/conditions.hpp"
+#include "lab/bent_demo.hpp"
+#include "lab/prism_demo.hpp"
+#include "lab/renderer_key.hpp"
+#include "lab/spectrometer.hpp"
+#include "lab/thermal.hpp"
+#include "lab/tubing.hpp"
+#include "lab/view.hpp"
+
+#include "chem/optics.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <chrono>
+#include <array>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <deque>
+#include <cstring>
+#include <future>
+#include <map>
+#include <set>
+#include <utility>
+
+namespace lab {
+
+using json = nlohmann::json;
+
+inline namespace ui_impl {
+
+struct Rect {
+	float x = 0, y = 0, w = 0, h = 0;
+	bool has(float px, float py) const { return px >= x && px < x + w && py >= y && py < y + h; }
+	float cx() const { return x + w / 2; }
+	float cy() const { return y + h / 2; }
+};
+
+// the screen's fixed parts
+constexpr Rect CABINET{ 0, 64, 240, 1016 };
+constexpr Rect TRASH{ 10, 934, 220, 136 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
+constexpr Rect BENCH{ 260, 120, 1120, 600 };
+constexpr Rect OUTBOX{ 260, 760, 640, 300 };
+constexpr Rect DRAWER{ 920, 760, 460, 300 }; // the drawer of signal parts (§13.3), beside the outbox
+constexpr Rect EDITOR{ 440, 76, 720, 340 }; // a part's settings, or a rig's, being written
+constexpr Rect READOUT{ 1400, 64, 520, 1016 };
+constexpr Rect PANEL{ 600, 250, 440, 340 }; // the pour menu (Stage 27: and upside down, with a cap)
+constexpr Rect TUTOR{ 1400, 64, 520, 502 }; // a tutorial's card, above the readout (§13.2)
+constexpr Rect ROOM{ 0, 64, 1390, 1016 }; // the lit wall behind the cabinet, the bench and the outbox
+// The clock's speed (Stage 115, GAME_SPEC §13.1; the user's request: a millionth to a million times, an exponential
+// slider): a place u on its track from 0 to 1 is 10^(12 u - 6) times real time, to two figures, or one of the stops
+// within a few pixels of it (each power of ten, 60x and 600x)
+constexpr double SPEED_LEAST = 1e-6, SPEED_MOST = 1e6;
+constexpr double SPEED_STOPS[] = { 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10, 60, 100, 600, 1e3, 1e4, 1e5, 1e6 };
+constexpr Rect SPEED_TRACK{ 380, 14, 312, 36 };
+constexpr float SPEED_INSET = 8; // the track's ends, within its rectangle by the thumb's half-width
+inline double speed_place(double speed) {
+	return (std::log10(std::clamp(speed, SPEED_LEAST, SPEED_MOST)) + 6.0) / 12.0;
+}
+inline float speed_x(double speed) {
+	return SPEED_TRACK.x + SPEED_INSET + (SPEED_TRACK.w - 2 * SPEED_INSET) * static_cast<float>(speed_place(speed));
+}
+inline double speed_at(float x) {
+	const double w = SPEED_TRACK.w - 2 * SPEED_INSET;
+	const double u = std::clamp((static_cast<double>(x) - SPEED_TRACK.x - SPEED_INSET) / w, 0.0, 1.0);
+	for (const double stop : SPEED_STOPS) {
+		if (std::fabs(speed_place(stop) - u) * w <= 4.0) {
+			return stop;
+		}
+	}
+	const double s = std::pow(10.0, 12.0 * u - 6.0);
+	const double unit = std::pow(10.0, std::floor(std::log10(s)) - 1.0); // two figures
+	return std::clamp(std::round(s / unit) * unit, SPEED_LEAST, SPEED_MOST);
+}
+inline std::string speed_text(double speed) {
+	char buffer[32];
+	const double over = speed >= 1.0 ? speed : 1.0 / speed; // a slowing: 1/1000x
+	std::snprintf(buffer, sizeof buffer, over >= 1e4 ? "%s%.0fkx" : "%s%.0fx", speed >= 1.0 ? "" : "1/", over >= 1e4 ? over / 1e3 : over);
+	return buffer;
+}
+
+constexpr uint32_t BACKGROUND = 0x2a2a2aff, GRID = 0x444444ff, GLASS = 0xffffffcc, INK = 0xe6e6e6ff, DIM = 0x9a9a9aff, PANEL_FILL = 0x383838ff, BUTTON = 0x505050ff,
+				   BUTTON_ON = 0x3c7a4eff, WARN = 0xe0a040ff, GUIDE = 0xffc83cff, GOOD = 0x78c88cff, BAD = 0xf05a5aff,
+				   SENSE = 0x8fd6a4ff; // a sensing line in hand, and its highlight while the part reads (§13.3, Stage 26)
+constexpr float SENSE_DASH = 10.0f; // a sensing line's dash and gap, together: it is dashed, unlike a wire or a rig
+// on the lit wall: what is in the glass is seen by the light that comes through it (§12)
+constexpr uint32_t WALL = 0xdededeff, WALL_GRID = 0xc4c4c4ff, WALL_INK = 0x505050ff;
+constexpr double WALL_RADIANCE = 0.7305, DARK_RADIANCE = 0.0232; // the linear values of WALL and BACKGROUND
+
+inline uint32_t rgba(int r, int g, int b, int a = 255) {
+	return static_cast<uint32_t>(r) << 24 | static_cast<uint32_t>(g) << 16 | static_cast<uint32_t>(b) << 8 | static_cast<uint32_t>(a);
+}
+
+
+inline std::string text_of(const char *format, double a = 0, double b = 0) {
+	char buffer[160];
+	std::snprintf(buffer, sizeof buffer, format, a, b);
+	return buffer;
+}
+
+// (Stage 87) a solution law's orders as the reference lists them: ", order 1 in CV+, 1 in OH-; catalysed by I-"
+inline std::string orders_of(const chem::SpeciesTable &table, const chem::Reaction &r) {
+	const chem::Kinetics &k = r.kinetics();
+	std::string says, catalysts;
+	for (int32_t o = 0; o < k.order_count; ++o) {
+		const chem::RateOrder &order = k.orders[static_cast<size_t>(o)];
+		const std::string name = chem::written(table.species(order.species).formula);
+		says += text_of(o == 0 ? ", order %.2g in " : ", %.2g in ", order.order) + name;
+		bool in_it = false;
+		for (const chem::Term &t : r.terms()) {
+			in_it = in_it || t.species == order.species;
+		}
+		catalysts += in_it ? std::string() : (catalysts.empty() ? "" : ", ") + name;
+	}
+	return catalysts.empty() ? says : says + "; catalysed by " + catalysts;
+}
+
+// words wrapped at about `width` characters
+inline std::vector<std::string> wrapped(const std::string &s, size_t width) {
+	std::vector<std::string> lines;
+	std::string line;
+	size_t at = 0;
+	while (at < s.size()) {
+		size_t end = s.find(' ', at);
+		end = end == std::string::npos ? s.size() : end;
+		const std::string word = s.substr(at, end - at);
+		if (!line.empty() && line.size() + 1 + word.size() > width) {
+			lines.push_back(line);
+			line.clear();
+		}
+		line += (line.empty() ? "" : " ") + word;
+		at = end + 1;
+	}
+	if (!line.empty()) {
+		lines.push_back(line);
+	}
+	return lines;
+}
+
+// "00:05:00.000" (§13.3): hours, minutes, seconds and milliseconds
+inline std::string clock_text(double seconds) {
+	const auto ms = static_cast<int64_t>(std::floor(std::max(0.0, seconds) * 1000.0 + 0.5));
+	char buffer[48];
+	std::snprintf(buffer, sizeof buffer, "%02lld:%02lld:%02lld.%03lld", static_cast<long long>(ms / 3600000), static_cast<long long>(ms / 60000 % 60), static_cast<long long>(ms / 1000 % 60),
+			static_cast<long long>(ms % 1000));
+	return buffer;
+}
+
+// (Stage 115) the top bar's clock: "MM:SS.s" (as before) for the first hour, then hours, then days, then years; slowed, a
+// digit more for each tenfold slowing below a tenth, to a tick's
+inline std::string clock_shown(double seconds, double speed) {
+	seconds = std::max(0.0, seconds);
+	if (seconds < 3600.0) {
+		const int digits = speed < 0.1 ? std::clamp(static_cast<int>(std::ceil(-std::log10(speed))), 1, 8) : 1;
+		const double minutes = std::floor(seconds / 60.0);
+		char buffer[48];
+		std::snprintf(buffer, sizeof buffer, "%02.0f:%0*.*f", minutes, digits + 3, digits, seconds - 60.0 * minutes);
+		return buffer;
+	}
+	if (seconds < 86400.0) {
+		return text_of("%.0fh ", std::floor(seconds / 3600.0)) + text_of("%02.0f:", std::floor(std::fmod(seconds, 3600.0) / 60.0)) + text_of("%02.0f", std::floor(std::fmod(seconds, 60.0)));
+	}
+	if (seconds < 365.25 * 86400.0) {
+		return text_of("%.0fd ", std::floor(seconds / 86400.0)) + text_of("%02.0fh", std::floor(std::fmod(seconds, 86400.0) / 3600.0));
+	}
+	return text_of("%.4g years", seconds / (365.25 * 86400.0));
+}
+
+// "1:30", "00:01:30.000", "90", "90.5": seconds; false for anything else
+inline bool seconds_of(const std::string &text, double &seconds) {
+	if (text.empty()) {
+		return false;
+	}
+	double total = 0.0;
+	size_t at = 0;
+	int parts = 0;
+	while (true) {
+		const size_t colon = text.find(':', at);
+		const std::string piece = text.substr(at, colon == std::string::npos ? std::string::npos : colon - at);
+		char *end = nullptr;
+		const double v = std::strtod(piece.c_str(), &end);
+		if (piece.empty() || end == nullptr || *end != '\0' || !(v >= 0.0) || !std::isfinite(v) || ++parts > 3 || (parts > 1 && v >= 60.0)) {
+			return false;
+		}
+		total = total * 60.0 + v;
+		if (colon == std::string::npos) {
+			break;
+		}
+		at = colon + 1;
+	}
+	seconds = total;
+	return true;
+}
+
+// the part editor (§13.3): what is being written, until it is set
+struct Draft {
+	enum Edit { None, Monitor, Timer, Rig, Choose, Notice, Writer, Goal, Controller } edit = None;
+	int level = 2; // a notice part's, or a writer's
+	std::string says; // a writer's words, as typed; a notice part's text it hears for (Stage 28)
+	int writes = 0; // a writer's: on turning on, off, or on either change (Stage 28)
+	std::string part; // the part being set, or a rig's source
+	Quantity quantity; // a monitor's: the item it senses, and what it reads (what and measure "" until chosen)
+	int kind = -1; // a monitor's: the kind of quantity chosen (lab::QuantityKind), -1 none yet (§13.3, Stage 26)
+	int speed = 1; // a controller's: gentle, normal, fast; its target is text[0]
+	Comparison::Op op = Comparison::Below;
+	std::array<std::string, 2> text; // a monitor's values, as typed
+	std::string preset; // a timer's, as typed
+	std::string item, control; // a rig's: what it acts on; Choose: the timer a wire was dropped on
+	bool change = false;
+	std::array<std::optional<double>, 3> setting; // on, off, change; none: leave as it is
+	std::array<std::string, 3> percent; // a valve's settings, as typed
+	// a goal's (§13.5): its slot, its name (in `says`), its terms and their values as typed
+	int slot = 0;
+	bool existing = false; // the player's goal there, being changed
+	std::vector<GoalTerm> terms;
+	std::array<std::string, 3> values;
+};
+constexpr Comparison::Op GOAL_OPS[] = { Comparison::AtLeast, Comparison::AtMost, Comparison::Above, Comparison::Below };
+constexpr const char *SPECIES_MEASURES[] = { "g", "purity", "count", "size" };
+
+constexpr const char *DRAWN[] = { "timer", "monitor", "alarm", "notice", "writer", "controller" };
+
+// what a part's face is made of, by its kind (data/optics/media.json: surfaces; Stage 22): each kind its own
+// colour, so a part is known by how it looks, not by text written over the pass
+inline const char *face_of(const std::string &kind) {
+	if (kind == "timer" || kind == "monitor" || kind == "alarm" || kind == "notice" || kind == "writer" || kind == "controller") {
+		static const std::string names[] = { "timer_face", "monitor_face", "alarm_face", "notice_face", "writer_face", "controller_face" };
+		const int k = kind == "timer" ? 0 : kind == "monitor" ? 1 : kind == "alarm" ? 2 : kind == "notice" ? 3 : kind == "writer" ? 4 : 5;
+		return names[k].c_str();
+	}
+	return kind == "circuit" ? "circuit_face" : "part_face";
+}
+
+// a surface's colour in the room's light, for the drawer's swatches (the screen's own drawing of what the pass shows)
+inline uint32_t surface_colour(const char *name) {
+	const chem::optics::Spectrum *r = chem::optics::surface(name);
+	if (r == nullptr) {
+		return 0x808080ff;
+	}
+	double x = 0.0, y = 0.0, z = 0.0, white = 0.0;
+	for (size_t i = 0; i < r->size(); ++i) {
+		const double light = chem::optics::d65()[i];
+		x += chem::optics::xbar()[i] * light * (*r)[i];
+		y += chem::optics::ybar()[i] * light * (*r)[i];
+		z += chem::optics::zbar()[i] * light * (*r)[i];
+		white += chem::optics::ybar()[i] * light;
+	}
+	x /= white;
+	y /= white;
+	z /= white;
+	const double lin[3] = { 3.2404542 * x - 1.5371385 * y - 0.4985314 * z, -0.9692660 * x + 1.8760108 * y + 0.0415560 * z, 0.0556434 * x - 0.2040259 * y + 1.0572252 * z };
+	uint32_t out = 0xff;
+	for (int c = 0; c < 3; ++c) {
+		const double v = std::min(std::max(lin[c], 0.0), 1.0), e = v <= 0.0031308 ? 12.92 * v : 1.055 * std::pow(v, 1.0 / 2.4) - 0.055;
+		out |= static_cast<uint32_t>(std::lround(e * 255.0)) << (24 - 8 * c);
+	}
+	return out;
+}
+constexpr int DRAWN_KINDS = 6; // what the drawer holds
+constexpr const char *SPEEDS_NAMED[] = { "gentle", "normal", "fast" }; // a controller's (§13.3, Stage 26)
+constexpr Rect NOTICES{ 1400, 64, 520, 700 }; // the notices, over the readout (§13.4)
+constexpr Rect DEBUG{ 1400, 64, 520, 1016 }; // the debug panel, over the readout (§13.6)
+constexpr Rect NOTEBOOK{ 860, 64, 530, 1010 }; // the notebook (Stage 54), over the bench's right: beside the readout and a report
+constexpr Comparison::Op OPS[] = { Comparison::Above, Comparison::Below, Comparison::AtLeast, Comparison::AtMost, Comparison::Reaches, Comparison::Between, Comparison::Outside };
+constexpr const char *OP_KEYS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
+constexpr const char *SIDES[] = { "on", "off", "change" };
+
+inline bool is_part_kind(const std::string &kind) {
+	PartKind k = PartKind::Timer;
+	return part_kind_of(kind, k);
+}
+
+} // namespace
+
+struct Ui::Impl {
+	std::unique_ptr<Lab> lab;
+	std::string bench; // to open it again
+	LabView view;
+	DrawList list;
+	OpticsScene scene;
+	std::string message;
+	double speed = 1.0;
+	bool paused = false;
+	bool check_every_step = false;
+	double owed = 0.0; // (Stage 117) the clock's ticks not yet run (below 0: a whole step's overrun), at `owed_speed`
+	double owed_speed = 1.0;
+	bool speed_drag = false; // (Stage 115) the speed's slider, held
+	// the frame's budget for the lab's steps (Stage 36): 0, none
+	double budget_ms = 0.0;
+	std::function<double()> clock_ms = [] { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); };
+	double achieved = 0.0; // the clock's speed kept to, over the last frames
+	// The spectral viewers (GAME_SPEC §13.1, Stage 42): whose probe is in hand (-1: none), and whether a click took
+	// it (the next press lets it go) or a press holds it (its release does); each viewer's probe and the picture on
+	// its screen; the scene the probes read (the pass's own, without their heads and cables), and when it was made
+	int probing = -1;
+	bool probe_in_hand = false;
+	// the view of the room (Stage 42), and how what is painted now is placed: 0 the screen's own (the top bar, the
+	// readout, the panels), 1 the room's paint (the wall, the grid: placed and sized by the view, as the room is),
+	// 2 over the room (labels and highlights: placed by the view, drawn at their own size)
+	View vw = view_whole(VIEW_ROOM);
+	View composed_at = view_whole(VIEW_ROOM); // the view the scene was last made at
+	double view_changed_ms = -1.0e30;
+	bool view_moving() const { return clock_ms() - view_changed_ms < Ui::VIEW_QUIET_MS; }
+	void set_view(const View &v);
+	int room_paint = 0;
+	static constexpr ViewRoom VIEW_ROOM{ ROOM.x, ROOM.y, ROOM.w, ROOM.h };
+	bool zoomed() const { return vw != view_whole(VIEW_ROOM); }
+	float sx(float x) const { return screen_x(vw, VIEW_ROOM, x); }
+	float sy(float y) const { return screen_y(vw, VIEW_ROOM, y); }
+	Rect on_screen(const Rect &r) const { return Rect{ sx(r.x), sy(r.y), r.w * vw.scale, r.h * vw.scale }; }
+	// whether a point of the screen is the room's (laid out by the view) or a panel's over it
+	bool room_at(float x, float y) const;
+	// whether a name of the screen (Ui::locate) is of the room: what stands in it and its places, not a panel's
+	bool room_name(std::string_view what) const;
+	struct ViewerState {
+		Spectrometer probe;
+		Picture picture;
+		bool plotted = false;
+	};
+	std::map<std::string, ViewerState> viewers;
+	std::map<std::string, Picture> balances; // each balance's display as it last showed (Stage 50)
+	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)
+	std::map<std::string, std::array<double, 401>> flame_glows; // (Stage 82) each lit burner's metals' light, by its id
+	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes
+	// a thermal camera's (Stage 48): its search, what it last read, the span it shows, what its screen is given
+	struct CameraState {
+		ThermalSearch search;
+		ThermalFrame searched;
+		bool searching = false;
+		ThermalReading last;
+		double hottest_c = 0.0, coldest_c = 0.0, centre_c = 0.0;
+		ThermalSpan span;
+		ThermalOverlay overlay;
+		OpticsRelay relay;
+	};
+	std::map<std::string, CameraState> cameras;
+	mutable std::deque<OpticsRelay> relays_at_view; // (its relay at the view: the scene points at these)
+	static constexpr int CAMERA_READS = 600; // a frame's reads of the scene for a camera's search
+	// a camera's frame in hand (Stage 48): which camera's, and where on it the pointer took it
+	int framing = -1;
+	bool frame_in_hand = false;
+	float frame_dx = 0.0f, frame_dy = 0.0f;
+	OpticsScene reading;
+	double reading_ms = -1.0e30;
+	static constexpr double PROBE_BUDGET_MS = 2.0; // a frame's time for the probes' rays, all of them
+	static constexpr int64_t PROBE_RAYS_MOST = 16384; // and at most these (a frame's on a clock that does not move)
+	static constexpr double READING_EVERY_MS = 100.0; // the scene they read, made again at most this often while they rest
+	// the pointer
+	float px = 0, py = 0;
+	bool down = false;
+	int drag = -1; // the item in hand
+	std::vector<ItemView> streams; // the pours' streams, this frame's (Stage 27): bodies of the pass, each a column of its liquid
+	// (Stage 97) the glass tubing's, this frame's: each one's glass with what lies in it, and its path for the optics
+	std::vector<ItemView> tubing_glass;
+	std::vector<OpticsTube> tubing_tubes;
+	float grab_x = 0, grab_y = 0; // where in it it was taken
+	int anchor_c = 0, anchor_r = 0; // the square of its footprint under the pointer
+	float press_x = 0, press_y = 0; // where the button went down
+	int mods = 0; // Ui::Mod: the keys held with the pointer
+	// the selection (§13.1): what was chosen, in order; `selected` is the last of it
+	std::vector<int> group;
+	bool marquee = false; // a rectangle being drawn from (press_x, press_y)
+	bool moved = false;
+	// carried (§13.1, Stage 27; asked for by the user, 2026-11-22): a click picks an item up, and it follows the
+	// pointer, no button held; the next click puts it down, or, over a vessel it can pour into, pours while held
+	bool carrying = false;
+	bool putting_down = false; // a press while carrying: its release puts it down
+	// A press over a vessel: a pour by hand (Stage 27; Stage 31). What is in hand goes from the hand to where its
+	// lip is over the other's mouth, and turns about its lip while the button is held; let go, it turns back
+	// upright and comes back to the hand. `tilt`: its share of the full tilt; `eased`: how far from the hand
+	// (0) to the pouring place (1); `pour_side`: the lip it pours from, the one nearer the other's axis.
+	bool pouring = false;
+	int pour_over = -1, pour_side = 1;
+	double tilt = 0.0, eased = 0.0;
+	static constexpr double TILT_SECONDS = 2.5; // from upright to the full tilt, while the button is held
+	static constexpr double UNTILT_SECONDS = 0.6; // and back upright, let go
+	static constexpr double EASE_SECONDS = 0.25; // from the hand to the pouring place, and back
+	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
+	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
+	static constexpr double STREAM_PI = 3.14159265358979323846;
+	int valve_drag = -1; // the burner whose valve is being turned
+	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,
+	// the hand pulls the plunger toward the pointer), and how far the handle's middle stood from the pointer when held
+	int plunging = -1;
+	float plunge_dy = 0.0f;
+	bool slider_drag = false;
+	// the cabinet (Stage 48): its first row on the screen, and whether its scroll bar is held
+	int cabinet_from = 0;
+	// (Stage 61) Supplies (the cabinet's place on the screen) and Storage (the outbox): where the supplies begin among
+	// the screen's items (after the lab's own: each one the cabinet shows, as a copy of it is when taken out); Storage's
+	// first slot on the screen and whether its bar is held; the two searches, and which of them is typed into (0 none,
+	// 1 Supplies, 2 Storage)
+	int supply_base = 0;
+	// (Stage 61) a copy just taken out of Supplies by a press, in hand: the lab before it was taken, and whether it was
+	// put somewhere it stays (a square, equipment, Storage)
+	std::string fresh_copy, fresh_undo;
+	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
+	// key, and its picture as it comes); whether one was captured since the host last took them; one to capture,
+	// alone in the cabinet's first box (capture_one)
+	std::map<std::string, Picture> pictures;
+	std::string capturing_key;
+	std::future<Picture> capturing;
+	bool pictures_new = false;
+	std::string capture_only;
+	int storage_from = 0;
+	bool storage_scrolling = false;
+	std::string supplies_query, storage_query;
+	int search_focus = 0;
+	bool cabinet_scrolling = false;
+	int hover = -1;
+	// the pour panel
+	bool panel = false;
+	int from = -1, to = -1;
+	double pour_fraction = 1.0;
+	std::string amount; // the pour menu's amount as typed (Stage 50): mL of its liquid, or g of its solid when it has none
+	// a tutorial (§13.2), and real time for its pointer's pulse
+	std::unique_ptr<Tutorial> tutorial;
+	std::string tutorial_json; // to open it again with another experiment's bench, and to know the experiment shown
+	bool strict = true; // the card's switch (Stage 41): strict refuses what the step does not ask for; free only points
+	// the experiments (§13.7, Stage 41): the catalogue, the one shown (-1: none of it), the list open
+	struct Experiment {
+		std::string id, title, summary, bench, tutorial; // bench and tutorial as JSON ("" for no tutorial)
+		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
+		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
+	};
+	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
+	std::vector<Experiment> catalogue;
+	int shown_k = -1; // (the experiment shown)
+	bool menu = false;
+	// (Stage 78) the list's search: its query, the catalogue's entries it leaves (in order), the first of them on the
+	// screen, whether the list's bar is held, and a trackpad's pan not yet a whole row
+	std::string menu_query;
+	std::vector<int> menu_shown;
+	int menu_from = 0;
+	bool menu_scrolling = false;
+	float menu_pan = 0.0f;
+	double clock = 0.0;
+	int selected = -1; // the last item chosen
+	// signals (§13.3): the part editor, a part being made or wired, what rang
+	Draft draft;
+	int focus = -1; // the field typed into: 0, 1 a monitor's values; 2 a timer's preset; 3, 4, 5 a valve's setting on, off, on a change; 6 a writer's words, a goal's name; 10 + r a goal's term's value
+	int pick_row = -1; // the goal's term whose quantity is being picked
+	bool fresh = false; // the next key replaces the focused field
+	bool resume = false; // the clock was playing when the editor opened
+	int making = -1; // a part's kind, taken out of the drawer
+	bool making_carried = false; // and in hand, no button held (Stage 34): the next press puts it down
+	int wiring = -1; // the part whose port a wire is drawn from
+	int sensing = -1; // the part whose sensing port a sensing line is drawn from (§13.3, Stage 26)
+	int draining = -1; // the condenser whose outlet a line is drawn from, to the vessel it runs into (Stage 34)
+	std::vector<std::string> rung, chain; // the alarms that rang, and the parts that set them off, until the clock plays
+	std::string opened; // the circuit whose inside is shown (§13.3), "" for none
+	// notices (§13.4): the levels shown (the others silenced, still kept), and the panel
+	std::array<bool, 4> hear{ false, true, true, true };
+	bool notices_open = false;
+	// the notebook's panel (Stage 54): open; what its plot shows (x: a label, or "" for the time; y: a label), each axis's
+	// transform, the fitted line
+	bool notebook_open = false;
+	// the report (Stage 54): what the student typed for each item, the field typed into, and each item as checked
+	struct ReportCheck {
+		bool done = false, within = false;
+		double truth = 0.0, yours = 0.0;
+		std::string why;
+		std::vector<bool> held; // (Stage 85) a choice item's: which of its choices hold
+	};
+	std::vector<std::string> answers;
+	// (Stage 55) the report's predictions: what is typed for each before the run, and what was made (kept as typed)
+	std::vector<std::string> guesses;
+	std::set<std::string> done; // (Stage 55) the experiments completed: progress, the host's to keep
+	std::vector<std::optional<double>> predictions;
+	int guess_focus = -1;
+	int report_focus = -1;
+	std::vector<ReportCheck> report_checks;
+	std::string plot_x, plot_y;
+	AxisTransform plot_tx = AxisTransform::Plain, plot_ty = AxisTransform::Plain;
+	bool plot_fit = true;
+	// (Stage 55) the notebook's write row: a label and a number the student writes, and which field is typed in
+	std::string note_label, note_value;
+	int note_focus = 0; // 0 none, 1 the label, 2 the value
+	bool note_fresh = false; // a field just clicked: what is typed next replaces it (Stage 56)
+	// (Stage 58) the panel's tabs: the notebook, the calculator, the reference
+	int notebook_tab = 0;
+	// the calculator: what it works out, the reaction chosen, what is typed in each field, which field is typed in
+	int calc_kind = 0, calc_reaction = 0, calc_focus = -1;
+	bool calc_fresh = false;
+	std::array<std::string, 8> calc_fields{};
+	// the reference: its page; the model's solubility, worked out once it is shown
+	int reference_page = 0;
+	std::vector<std::pair<double, double>> solubility_rows; // C, mol/kg
+	// (Stage 60) the planner: its target's fields, its route (each step's reaction and its yield's field), what is typed in
+	std::string plan_target, plan_grams, plan_purity = "99";
+	std::vector<int> plan_reactions;
+	std::vector<std::string> plan_yields;
+	std::string plan_focus;
+	bool plan_fresh = false;
+	// the debug panel (§13.6): open, its first line shown, and a save for the host to write
+	bool debug_open = false;
+	bool infrared = false; // the debug infrared view (Stage 46): the whole pass in the long-wave range
+	int debug_from = 0;
+	std::string exported;
+
+	uint64_t viewed = 0; // the lab's stamp its view was taken at (Stage 68)
+	LabView lab_view; // the lab's own view at that stamp
+	void refresh();
+	// the open circuit's buttons, and "create circuit" in the drawer
+	bool circuit_press(float x, float y);
+
+	// ---- notices (§13.4): the newest heard in the top bar; the panel, with a switch for each level
+	static Rect notices_button() { return Rect{ 1790, 14, 120, 36 }; }
+	static Rect notices_close() { return Rect{ NOTICES.x + NOTICES.w - 106, NOTICES.y + 12, 90, 30 }; }
+	static Rect hear_rect(int k) { return Rect{ NOTICES.x + 20 + static_cast<float>(k) * 122, NOTICES.y + 56, 114, 30 }; }
+	static uint32_t level_colour(lab::Notice::Level level) {
+		return level == lab::Notice::Danger ? BAD : level == lab::Notice::Warning ? WARN : level == lab::Notice::Event ? INK : DIM;
+	}
+	// a press on the notices: the button, the panel's switches; true when it took the press
+	bool notices_press(float x, float y);
+	std::string when(int64_t ticks) const { // (Stage 115: by the clock)
+		return clock_shown(seconds_of_ticks(ticks), speed);
+	}
+	void paint_notices();
+
+	// ---- the notebook (GAME_SPEC §13.1, Stage 54): its button, its panel's table, plot and logger
+	static Rect notebook_button() { return Rect{ 1006, 14, 104, 36 }; } // after reset, before the clock (Stage 55: not over it)
+	static constexpr const char *TABS[] = { "tab:notebook", "tab:calculator", "tab:reference", "tab:planner" };
+	static constexpr const char *PAGES[] = { "elements", "species", "reactions", "solubility" };
+	static constexpr const char *KINDS[] = { "mass", "moles", "solution", "dilution", "reaction" };
+	static Rect notebook_rect(const std::string &what);
+	static Rect plot_area() { return Rect{ NOTEBOOK.x + 60, NOTEBOOK.y + 370, NOTEBOOK.w - 90, 330 }; }
+	// the notebook's columns: its labels, in the order first written
+	std::vector<std::string> note_labels() const;
+	bool note_celsius(const std::string &label) const;
+	// the plot's points: y's entries against the time, or against x's entry of the same moment, each transformed
+	std::vector<std::pair<double, double>> plot_points() const;
+	bool notebook_press(float x, float y);
+	// (Stage 55) the write row's number into the notebook under its label; the label stays for the next
+	void write_note();
+	// ---- the supplies' pictures (Stage 61): what is drawn of a supply, as a key (FNV-1a: the same on every build of
+	// the same source, so a picture built ahead is found again), and what it is rendered by (Stage 86: the renderer's
+	// files, RENDERER_KEY; what bodies a view composes here is "pictures", the key's version); a box's pixels read from
+	// a scene; one captured alone
+	OpticsRoom room_was, room_drawn; // (the wall behind glass, and as it is painted)
+	bool capture_ahead = false; // (a host's: supplies with no picture captured apart, one at a time)
+	static std::string picture_key(const ItemView &s);
+	// the wall's grey where no body is (as the room's shapes draw it)
+	static double wall_at(const OpticsRoom &room, double x, double y);
+	static Picture capture_box(const OpticsScene &scene, const OpticsRoom &room, Rect box);
+	// a supply alone in the cabinet's first box, composed; its picture captured now (wait), or apart
+	void capture_one(const std::string &supply, bool wait);
+	// at a frame: a picture captured apart taken in; the next supply with none, begun
+	void follow_pictures();
+	// ---- the searches (Stage 61): a field over Supplies and one over Storage
+	static Rect search_rect(int which) { return which == 1 ? Rect{ CABINET.x + 104, CABINET.y + 6, 126, 26 } : Rect{ OUTBOX.x + OUTBOX.w - 230, OUTBOX.y + 5, 222, 26 }; }
+	bool search_press(float x, float y);
+	bool type_search(Ui::Key key, uint32_t codepoint);
+	void paint_search(int which);
+	bool type_note(Ui::Key key, uint32_t codepoint);
+	// ---- the calculator (GAME_SPEC §13.1, Stage 58): what it works out, its fields, what follows
+	struct CalcField {
+		std::string label;
+		bool formula = false;
+	};
+	std::vector<CalcField> calc_fields_of() const;
+	const chem::Reaction &calc_reaction_def() const {
+		const auto all = chem::builtin_reactions();
+		return all[static_cast<size_t>(std::clamp(calc_reaction, 0, static_cast<int>(all.size()) - 1))];
+	}
+	std::optional<double> calc_number(int k) const;
+	struct CalcResult {
+		bool ok = false;
+		std::vector<std::string> lines;
+		double main = 0.0;
+		std::string label, unit;
+	};
+	CalcResult calc_result() const;
+	void calc_press(float x, float y);
+	bool type_calc(Ui::Key key, uint32_t codepoint);
+	void paint_calculator();
+	// ---- the reference (GAME_SPEC §13.1, Stage 58): the simulation's own tables
+	void paint_reference();
+	// ---- the planner (GAME_SPEC §13.1, Stage 60): a target, the route back to it, what each step needs, the goal
+	chem::SpeciesId plan_species() const;
+	// what step k is asked to make: the target, or the first reactant of the step before that some reaction makes
+	chem::SpeciesId plan_asked(size_t k) const;
+	std::vector<plan::Step> plan_route() const;
+	plan::Plan plan_now() const;
+	void plan_press(float x, float y);
+	bool type_plan(Ui::Key key, uint32_t codepoint);
+	void paint_planner();
+	void paint_notebook();
+	// ---- the report (GAME_SPEC §13.2, Stage 54): once a tutorial is complete, under its card in place of the readout
+	bool report_active() const { return tutorial && tutorial->view().state == TutorialView::Complete && !tutorial->report().empty(); }
+	void clear_report();
+	// ---- predictions (GAME_SPEC §13.2, Stage 55): the report's items marked `predict`, typed and made before the run's
+	// end, in place of the readout while any is still to make; kept as made, shown beside the result
+	std::vector<int> predicted_items() const;
+	int predictions_made() const;
+	bool predicting() const { return running() && predictions_made() < static_cast<int>(predicted_items().size()); }
+	// shown in place of the readout while nothing is selected: an item chosen shows its own readout and controls
+	bool predict_shown() const { return predicting() && selected < 0; }
+	static Rect guess_field(int n) { return Rect{ READOUT.x + 300, TUTOR.y + TUTOR.h + 100 + static_cast<float>(n) * 70, 150, 30 }; }
+	Rect guess_make() const { return Rect{ READOUT.x + 16, TUTOR.y + TUTOR.h + 100 + static_cast<float>(predicted_items().size()) * 70, 120, 34 }; }
+	void make_predictions();
+	bool predict_press(float x, float y);
+	bool type_predict(Ui::Key key, uint32_t codepoint);
+	void paint_predict();
+	static Rect report_field(int k) { return Rect{ READOUT.x + 300, TUTOR.y + TUTOR.h + 70 + static_cast<float>(k) * 96, 150, 30 }; }
+	Rect report_check() const { return Rect{ READOUT.x + 16, TUTOR.y + TUTOR.h + 70 + static_cast<float>(tutorial->report().size()) * 96, 120, 34 }; }
+	// (Stage 85) a choice's chip, under its item's label: in rows across the readout, each as wide as its label
+	Rect report_chip(int k, int i) const;
+	// the chips picked of a choice item, as '1' and '0' in its answer
+	bool picked(size_t k, size_t i) const { return k < answers.size() && i < answers[k].size() && answers[k][i] == '1'; }
+	void check_report();
+	bool report_press(float x, float y);
+	bool type_report(Ui::Key key, uint32_t codepoint);
+	void paint_report();
+
+	// the readout's "+": a reading of the chosen item into the notebook (Stage 54)
+	std::vector<std::pair<std::string, Rect>> record_buttons() const;
+	static std::string record_name(const std::string &what) {
+		return what == "celsius" ? "+ T" : what == "ph" ? "+ pH" : what == "us_cm" ? "+ uS/cm" : what == "reads_g" ? "+ mass" : what == "kpa" ? "+ kPa" : what == "absorbance" ? "+ A" : "+ mL";
+	}
+
+	// ---- the debug panel (§13.6): the selected item from the inside
+	static Rect debug_button() { return Rect{ 1670, 14, 110, 36 }; }
+	// (Stage 90) the room's lights: a click dims them a step, from the last back to full
+	static Rect lights_button() { return Rect{ 1550, 14, 110, 36 }; }
+	static constexpr double LIGHT_LEVELS[] = { 1.0, 0.3, 0.1, 0.03, 0.01 };
+	double room_level = 1.0;
+	// step, export, up, down, close; and (Stage 46) the infrared view's switch, beside the panel's title
+	static Rect debug_rect(int k) { return k == 5 ? Rect{ DEBUG.x + 390, DEBUG.y + 12, 110, 30 } : Rect{ DEBUG.x + 20 + static_cast<float>(k) * 98, DEBUG.y + 56, 90, 30 }; }
+	static constexpr const char *DEBUG_BUTTONS[] = { "step", "export", "up", "down", "close", "infrared" };
+	static constexpr int DEBUG_BUTTON_COUNT = 6;
+	bool debug_press(float x, float y);
+	// exactly one step, the clock paused; under a tutorial only while it lets the clock run
+	void step_once();
+	// the panel's lines: text, colour, size
+	struct Line {
+		std::string text;
+		uint32_t colour;
+		float size;
+		float indent;
+	};
+	std::vector<Line> debug_lines() const;
+	void paint_debug();
+
+	// what a tutorial's checks read of the screen
+	TutorialScreen screen_now() const;
+	void follow();
+	// (Stage 55) the next lesson: the first in the catalogue's order with a tutorial, not yet done
+	int next_lesson() const;
+	void play();
+
+	// a lab opened in place of the one open (reset, another experiment): the screen as it opens
+	void begin(std::unique_ptr<Lab> again);
+	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
+	static Rect menu_button() { return Rect{ 10, 14, 240, 36 }; }
+	// (Stage 78) one column of rows under a search field, as many on the screen as fit, scrolled a whole row at a
+	// time (the wheel or a trackpad's two fingers anywhere while it is open, or its bar held), as Supplies' cabinet is;
+	// a row the search leaves, or out of sight, is not drawn and takes no press
+	static constexpr float MENU_ROW = 84, MENU_TOP = 120; // (the rows' first, under the panel's top)
+	static constexpr int MENU_ROWS = 10; // on the screen at once
+	static Rect menu_rect() { return Rect{ 460, 64, 1000, MENU_TOP + MENU_ROW * MENU_ROWS + 8 }; }
+	static Rect menu_field() { return Rect{ menu_rect().x + 16, menu_rect().y + 72, menu_rect().w - 32, 36 }; }
+	// the entries the query leaves, in the catalogue's order; the first shown again
+	void menu_filter();
+	int menu_most_from() const { return std::max(static_cast<int>(menu_shown.size()) - MENU_ROWS, 0); }
+	void menu_scroll(int rows) { menu_from = std::clamp(menu_from + rows, 0, menu_most_from()); }
+	// opened, the list is the whole catalogue with what is shown in sight; closed, its query is let go
+	void set_menu(bool open);
+	// the j-th row the search leaves (none where it is scrolled out of sight)
+	std::optional<Rect> menu_row(int j) const;
+	// its scroll bar (none while every row left is on the screen): the track, and the thumb on it
+	static Rect menu_track() { return Rect{ menu_rect().x + menu_rect().w - 20, menu_rect().y + MENU_TOP, 8, MENU_ROW * MENU_ROWS - 8 }; }
+	Rect menu_thumb() const;
+	// the bar held at y: the row whose share of the track y is at
+	void menu_scroll_to(float y) {
+		const Rect t = menu_track();
+		menu_from = static_cast<int>(std::lround(std::clamp((y - t.y) / std::fmax(t.h, 1.0f), 0.0f, 1.0f) * static_cast<float>(menu_most_from())));
+	}
+	// a trackpad's two fingers (a pan of dy pixels): the rows move with them, a whole row at a time
+	void menu_panned(float dy);
+	// a key while the list is open: its field's (text, backspace), enter opens the first row left, escape clears the
+	// query or, with none, closes the list
+	bool type_menu(Ui::Key key, uint32_t codepoint);
+	// opens the k-th experiment: its bench, its tutorial (or none); the screen's mode stays
+	bool open_experiment(int k, std::string &why);
+	// the entry that is the bench and the tutorial open now, -1 for none
+	int shown_now() const;
+	// a press on the experiments: the button, the list (which takes every press while it is open)
+	bool menu_press(float x, float y);
+	void paint_menu();
+	// ---- the tutorial's switch (Stage 41): on its card, while there is one
+	bool strict_shown() const { return tutorial != nullptr && !notices_open && !debug_open; }
+	static Rect strict_rect() { return Rect{ TUTOR.x + TUTOR.w - 168, TUTOR.y + 10, 150, 28 }; }
+
+	// ---- a running tutorial allows only its step's gestures (§13.2), while it is strict (Stage 41)
+	bool running() const { return tutorial && tutorial->view().state == TutorialView::Running; }
+	bool guided() const { return running() && strict; }
+	// its clock stands while the step asks for a gesture; free, the clock is the player's
+	// (Stage 79: not while a hand works a physical control, a plunger's handle: what it does takes the lab's time)
+	bool held() const { return guided() && !tutorial->waiting() && plunging < 0; }
+	bool asks_click(const std::string &what) const;
+	bool asks_drag(int index) const;
+	// refused, with what the step asks for instead
+	bool not_now() {
+		const TutorialView &t = tutorial->view();
+		message = tutorial->waiting() ? "Not now: wait for the lab (" + t.title + ")" : "Not now. The tutorial asks: " + t.text;
+		return false;
+	}
+	bool allowed_click(const std::string &what) { return !guided() || asks_click(what) || not_now(); }
+	// The editor's command, as the step's last gesture: tried on a copy of the
+	// lab first, and refused if the step's checks would not then hold (§13.2):
+	// a tutorial cannot be left with a part or a rig set wrong.
+	bool guided_commit(const json &command);
+	// what a step's typed gesture allows: text that is still the start of what it asks to type
+	bool allowed_text(const std::string &text);
+	// a drop where the step's drag goes: onto its item, into a free square, the outbox or the cabinet
+	bool guided_drop(int index, int target, float x, float y);
+
+	// the bench's squares (§13): 40 px on a bench of 28 x 15
+	float square() const { return std::fmin(BENCH.w / static_cast<float>(view.cols), BENCH.h / static_cast<float>(view.rows)); }
+	Rect square_rect(int col, int row) const { return Rect{ BENCH.x + static_cast<float>(col) * square(), BENCH.y + static_cast<float>(row) * square(), square(), square() }; }
+	// an item's footprint on the bench
+	Rect foot(const ItemView &v) const { return Rect{ BENCH.x + static_cast<float>(v.col) * square(), BENCH.y + static_cast<float>(v.row) * square(), static_cast<float>(v.w) * square(), static_cast<float>(v.h) * square() }; }
+	static constexpr float STAND = 34; // a vessel's foot above its footprint's floor; with a burner under it, 34 + 94
+	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
+	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
+	static constexpr float GLASS_PX_PER_CM = 11.75f;
+	// a balance (Stage 50): its case, the pan on it, and its display in the case's front; a vessel on it stands on the pan
+	static constexpr float BALANCE_W = 150, BALANCE_H = 44, BALANCE_PAN = 8;
+	static Rect balance_case(const Rect &r) { return Rect{ r.x, r.y + BALANCE_PAN, r.w, r.h - BALANCE_PAN }; }
+	static Rect balance_pan(const Rect &r) { return Rect{ r.x + r.w * 0.12f, r.y, r.w * 0.76f, BALANCE_PAN }; }
+	static Rect balance_display(const Rect &r) { return Rect{ r.x + r.w * 0.42f, r.y + BALANCE_PAN + 8, r.w * 0.52f, (r.h - BALANCE_PAN) * 0.5f }; }
+	// a spectrophotometer (Stage 55): its case, the well its cuvette stands in, its absorbance's display and its
+	// wavelength's on either side of the well
+	static constexpr float SPECTRO_W = 190, SPECTRO_H = 64, SPECTRO_WELL = 10;
+	static Rect spectro_case(const Rect &r) { return Rect{ r.x, r.y + SPECTRO_WELL, r.w, r.h - SPECTRO_WELL }; }
+	static Rect spectro_well(const Rect &r) { return Rect{ r.cx() - 0.09f * r.w, r.y, 0.18f * r.w, SPECTRO_WELL * r.w / SPECTRO_W }; }
+	static Rect spectro_display(const Rect &r) { return Rect{ r.x + 0.06f * r.w, r.y + 0.36f * r.h, 0.34f * r.w, 0.34f * r.h }; }
+	static Rect spectro_nm_display(const Rect &r) { return Rect{ r.x + 0.64f * r.w, r.y + 0.36f * r.h, 0.28f * r.w, 0.34f * r.h }; }
+	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into
+	// the square of an item's footprint its body's centre is on, as it would stand on the bench
+	void body_square(int index, int &c, int &r) const;
+
+	// how large an item is drawn
+	void size_of(const ItemView &v, float &w, float &h) const;
+
+	// ---- the spectral viewer (GAME_SPEC §13.1, Stage 42)
+	// its parts within its drawn rectangle (smaller in the cabinet, as all of it is): its case, the screen in it, the
+	// probe's holder beside it; where the cable leaves the case, and where the probe's disc rests in the holder
+	static constexpr float VIEWER_W = 272, VIEWER_H = 150;
+	static Rect viewer_case(const Rect &r) {
+		const float s = r.w / VIEWER_W;
+		return Rect{ r.x, r.y, 232 * s, r.h };
+	}
+	static Rect viewer_screen(const Rect &r) {
+		const float s = r.w / VIEWER_W;
+		return Rect{ r.x + 12 * s, r.y + 12 * s, 208 * s, 116 * s };
+	}
+	static Rect viewer_holder(const Rect &r) {
+		const float s = r.w / VIEWER_W;
+		return Rect{ r.x + 240 * s, r.y + 26 * s, 26 * s, 96 * s };
+	}
+	static void viewer_port(const Rect &r, float &x, float &y) {
+		const float s = r.w / VIEWER_W;
+		x = r.x + 232 * s;
+		y = r.y + 136 * s;
+	}
+	static void viewer_rest(const Rect &r, float &x, float &y) {
+		const float s = r.w / VIEWER_W;
+		x = r.x + 253 * s;
+		y = r.y + 44 * s;
+	}
+	// A place of an item in its own frame (0 to 1 across and down its rectangle, upright) on the screen, as it is
+	// drawn now: upside down with it, turned with it; and the way back
+	void place_on(int index, double u, double v, float &x, float &y) const;
+	void frame_of(int index, float x, float y, double &u, double &v) const;
+	// Where a viewer's probe reads (the middle of its disc): in hand, where the pointer is; fixed on an item or a
+	// part that is on the screen, at its place of it; on the room, there; else resting in its holder (false)
+	bool probe_point(int index, float &x, float &y) const;
+	// what takes the probe up: its disc and its handle
+	bool probe_grab(int index, float x, float y) const;
+	// the readout's button that puts the probe back in its holder, while its viewer is selected on the bench
+	bool probe_home_rect(int index, Rect &r) const;
+	// a lit burner's flame over its body `r`: from a short one, barely open, to a tall one, wide open
+	static Rect flame_rect(const Rect &r, double valve) {
+		const float flame = static_cast<float>(12.0 + 30.0 * valve);
+		return Rect{ r.cx() - 12, r.y - flame, 24, flame };
+	}
+	// (Stage 124) a spirit burner's flame over its wick, and its cap over its collar
+	static Rect spirit_flame_rect(const Rect &r) {
+		return Rect{ r.cx() - 7, r.y - 38, 14, 34 };
+	}
+	static Rect spirit_cap_rect(const Rect &r) {
+		return Rect{ r.cx() - 9, r.y - 12, 18, 13 };
+	}
+	// (Stage 90) the burner whose lit flame is at (x, y), or -1
+	int flame_at(float x, float y) const;
+	// letting go of a probe: on its own screen it reads that (a frame late); on the rest of its viewer it goes home;
+	// on an item or a part it is fixed there, at that place of it (Stage 90: on a lit burner's flame, on the burner, at
+	// that place over it); on the room, there; anywhere else, home
+	void drop_probing(int index, float x, float y);
+
+	// ---- a thermal camera (GAME_SPEC §13.1, Stage 48)
+	// its case, and its screen in it (smaller in the cabinet, as all of it is); its sensor's frame is the screen's size
+	static constexpr float CAMERA_W = 190, CAMERA_H = 150;
+	static Rect camera_screen(const Rect &r) {
+		const float s = r.w / CAMERA_W;
+		return Rect{ r.x + 19 * s, r.y + 10 * s, 152 * s, 114 * s };
+	}
+	// the bit its bodies are hidden from its own rays by: one a camera
+	uint32_t camera_bit(int index) const;
+	// its frame: in hand, where the pointer has it; fixed on the room, there; else over its own screen
+	Rect camera_frame(int index) const;
+	// what takes the frame up: its handle, a tab over its top right corner
+	Rect frame_handle(int index) const {
+		const Rect f = camera_frame(index);
+		return Rect{ f.x + f.w - 18, f.y - 12, 18, 12 };
+	}
+	// (Stage 79) a syringe's plunger on the screen: its face's height with `ml` on its scale, and its handle there (a
+	// thin bar over the plunger's rod, across the barrel); none for one not upright in the room, or in hand
+	float plunger_face(const Rect &r, const glass::Vessel &g, double ml) const {
+		const float px_cm = r.h / static_cast<float>(g.height);
+		return r.y + r.h - static_cast<float>(g.plunger_least + ml / g.plunger_area()) * px_cm;
+	}
+	Rect handle_of(const Rect &r, const glass::Vessel &g, double ml) const {
+		const float px_cm = r.h / static_cast<float>(g.height), w = static_cast<float>(g.handle) * px_cm;
+		const float top = plunger_face(r, g, ml) - static_cast<float>(g.plunger_length) * px_cm;
+		return Rect{ r.cx() - w / 2, top - HANDLE_H, w, HANDLE_H };
+	}
+	static constexpr float HANDLE_H = 7.0f;
+	bool plunger_handle(int index, double ml, Rect &h) const;
+	// what its scale reads with its handle's middle at height y of the screen
+	double plunger_ml_at(int index, float y) const;
+	bool plunger_grab(int index, float x, float y) const {
+		Rect h;
+		return plunger_handle(index, view.items[static_cast<size_t>(index)].plunger_ml, h) && Rect{ h.x - 4, h.y - 6, h.w + 8, h.h + 12 }.has(x, y);
+	}
+	void plunge(float y);
+	bool frame_grab(int index, float x, float y) const;
+	// letting go of a frame: more than half over its own screen, home (see-through); else fixed on the room there
+	void drop_frame(int index, float x, float y);
+	// Its controls in the readout, while it is selected on the bench (Stage 48): each a button, its name (locate's
+	// "readout:camera:<name>"), what it says, the command it sends, whether it is on
+	struct CameraButton {
+		Rect r;
+		std::string name, label;
+		json command;
+		bool on = false;
+	};
+	std::vector<CameraButton> camera_buttons(int index) const;
+
+	// what its screen is given: its frame, how it reads, the span it shows, the palette, what it shows over its picture
+	void camera_relay(int index);
+	// a frame's step of its search over the reading scene (the room laid out), and what it found: its temperatures and the
+	// span it shows them over
+	void camera_read(int index);
+
+	// ---- the cabinet (Stage 48): every item in a square box of one size, two to a row, its name under it; as many rows
+	// as fit over the trash on the screen, scrolled a whole row at a time (by the wheel over it, or its bar)
+	static constexpr float CAB_BOX = 100, CAB_ROW = 124, CAB_TOP = 96, CAB_BOTTOM = TRASH.y - 8, CAB_BAR_X = CABINET.x + CABINET.w - 12;
+	static int cabinet_shown_rows() { return static_cast<int>((CAB_BOTTOM - CAB_TOP) / CAB_ROW); }
+	int cabinet_rows() const;
+	int cabinet_most_from() const { return std::max(cabinet_rows() - cabinet_shown_rows(), 0); }
+	void cabinet_scroll(int rows) { cabinet_from = std::clamp(cabinet_from + rows, 0, cabinet_most_from()); }
+	// the box of the k-th item in the cabinet (none where its row is scrolled out of sight)
+	std::optional<Rect> cabinet_box(int k) const;
+	// its scroll bar (none while every row is on the screen): the track, and the thumb on it
+	Rect cabinet_track() const { return Rect{ CAB_BAR_X, CAB_TOP, 8, static_cast<float>(cabinet_shown_rows()) * CAB_ROW - 24 }; }
+	Rect cabinet_thumb() const;
+	// the bar held at y: the row whose share of the track y is at
+	void cabinet_scroll_to(float y) {
+		const Rect t = cabinet_track();
+		cabinet_from = static_cast<int>(std::lround(std::clamp((y - t.y) / std::fmax(t.h, 1.0f), 0.0f, 1.0f) * static_cast<float>(cabinet_most_from())));
+	}
+	static float outbox_scale(float w, float h) { return std::fmin(1.0f, std::fmin((100.0f - 12.0f) / w, 106.0f / h)); }
+
+	// its slot among the items of a place, in order
+	int slot(int index, const char *place) const;
+
+	// where an item is drawn (not counting a drag)
+	Rect rect(int index) const;
+
+	// a vessel's mouth across, in pixels as it is drawn (its glassware's inside at the mouth, or a third of it)
+	float mouth_px(int index) const;
+
+	// the item under a point, the topmost; not the tray, not `except`; with
+	// `on_bench`, only what stands on the bench (what can be joined or poured into)
+	int item_at(float x, float y, int except = -1, bool on_bench = false) const;
+	int item_at(float x, float y, int except, bool on_bench, bool in_front) const;
+
+	// An item's controls are not on the bench (GAME_SPEC §13.1, Stage 22): they are in the readout's column, under
+	// the selected item's name, for the item that is selected. Where the readout's rows begin:
+	float readout_top() const { return tutorial ? TUTOR.y + TUTOR.h + 30 : READOUT.y + 30; }
+	// a burner's valve: a slider, shut at its left and open at its right, while it is on the bench or under a vessel
+	// a vessel with an outlet at its foot (Stage 52: a burette, a pipette), and one with a mark it is filled to
+	static const glass::Vessel *glass_of(const ItemView &v) { return v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr; }
+	static bool has_outlet(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->outlet; }
+	static bool has_mark(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->mark; }
+	// a filter funnel drained, its residue on its paper (Stage 59): carried onto a vessel, it is scraped into it, not
+	// stood on it
+	static bool residue_only(const ItemView &v) { return glass_of(v) != nullptr && glass_of(v)->paper_herzberg_s > 0.0 && v.solid_ml > 0.0 && !(v.liquid_ml > 0.1); } // (a drained paper holds a drop or two)
+	// a burner's valve, or a vessel's cap set upside down over another (Stage 27): one slider, shut to open; and a
+	// burette's stopcock (Stage 52)
+	bool valve_rect(int index, Rect &r) const;
+	// a spectrophotometer's wavelength on its slider (Stage 55): 0 its range's first nanometre, 1 its last
+	static double nm_share(double nm) { return (nm - spectro::model().first_nm) / (spectro::model().last_nm - spectro::model().first_nm); }
+	static double nm_at(double share) { return std::round(spectro::model().first_nm + share * (spectro::model().last_nm - spectro::model().first_nm)); }
+	// its buttons under the slider: blank, and a nanometre down or up
+	std::vector<std::pair<std::string, Rect>> spectro_buttons(int index) const;
+
+	// a vessel's stirring button, while it stands on the bench with liquid in it
+	bool stir_rect(int index, Rect &r) const;
+
+	// (Stage 112) a porous divider set down a vessel's middle or lifted, while it is selected on the bench holding liquid
+	bool divider_rect(int index, Rect &r) const;
+
+	// a balance's tare (Stage 50), while it is selected on the bench or under a vessel
+	bool tare_rect(int index, Rect &r) const;
+	// (Stage 124) a spirit burner's buttons while it is selected: a match struck at its wick, its cap put on
+	bool spirit_rects(int index, Rect &light, Rect &snuff) const;
+
+	// an upright bottle's screw cap, on or off, while it is selected on the bench (Stage 28)
+	bool screw_rect(int index, Rect &r) const;
+	// (Stage 79) a syringe's plunger lock, while it is in the room
+	bool lock_rect(int index, Rect &r) const;
+
+	static Rect speed_rect() { return SPEED_TRACK; }
+	// (Stage 115; the user's choice) a hand at work on the bench (a pour by hand, a plunger's handle) at real time at
+	// most: what it does happens as fast as a hand does it
+	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0; }
+	double clock_speed() const { return hand_working() ? std::min(speed, 1.0) : speed; }
+	void set_speed(float x) {
+		speed = speed_at(x);
+	}
+	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
+	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
+	static Rect reset_rect() { return Rect{ 916, 14, 80, 36 }; } // (Stage 55: narrower, for the notebook's button)
+	static Rect view_rect() { return Rect{ 1440, 14, 150, 36 }; } // while zoomed: back to all of the room (Stage 42)
+	static Rect empty_rect() { return Rect{ TRASH.x + TRASH.w - 70, TRASH.y + 4, 64, 24 }; } // the trash's "empty" (Stage 38)
+	static Rect pour_slider() { return Rect{ PANEL.x + 30, PANEL.y + 84, PANEL.w - 60, 18 }; }
+	static Rect pour_button() { return Rect{ PANEL.x + 30, PANEL.y + 118, 180, 36 }; }
+	// the same amount as a trickle (Stage 47): laid on the liquid there as a layer of its own, not stirred in
+	static Rect gentle_button() { return Rect{ PANEL.x + 230, PANEL.y + 118, 180, 36 }; }
+	static Rect cancel_button() { return Rect{ PANEL.x + PANEL.w - 126, PANEL.y + PANEL.h - 50, 96, 36 }; }
+	// upside down over it, with a cap: a placed pour (Stage 27)
+	static Rect invert_button() { return Rect{ PANEL.x + 30, PANEL.y + PANEL.h - 50, 240, 36 }; }
+	// into a volumetric flask: up to its mark (Stage 52), beside the pours
+	static Rect mark_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 168, 120, 34 }; }
+	// (Stage 71) stood in it, upright on its floor: a tube in a bath, under the mark's place
+	static Rect stand_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 210, 120, 34 }; }
+	// (Stage 79) a syringe over a vessel: its nozzle on the vessel's mouth, or tubed to another syringe's nozzle
+	static Rect join_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 250, 120, 34 }; }
+	bool could_join() const;
+	// a vessel that could stand in the other: glassware both, the other the larger
+	bool could_stand() const;
+	// the solids of the vessel being emptied, each with its button; by instruments (Stage 50) one button for them all,
+	// "solid", which names none of them
+	std::vector<std::pair<std::string, Rect>> tip_buttons() const;
+	// the amount typed (Stage 50): its field, top right of the menu; what it is of (mL of the liquid, else g of the solid)
+	static Rect amount_field() { return Rect{ PANEL.x + PANEL.w - 160, PANEL.y + 14, 130, 34 }; }
+	bool amount_in_ml() const { return from >= 0 && view.items[static_cast<size_t>(from)].liquid_ml > 0.0; }
+	std::optional<double> typed() const {
+		char *end = nullptr;
+		const double v = std::strtod(amount.c_str(), &end);
+		return !amount.empty() && end != nullptr && *end == '\0' && v > 0.0 && std::isfinite(v) ? std::optional<double>(v) : std::nullopt;
+	}
+	// a key while the pour menu is open: digits and a point type its amount, Backspace takes one back, Enter pours what
+	// is typed (or tips it, from a vessel with no liquid), Escape closes it
+	void type_amount(Ui::Key key, uint32_t codepoint);
+
+	bool act(const json &command);
+
+	const std::string &id(int index) const { return view.items[static_cast<size_t>(index)].id; }
+	// (Stage 61) a fresh copy's carry over: put where it stays (on the bench, on or under equipment, handed in to
+	// Storage's slot it was dropped on), it is kept; still in Storage otherwise (put nowhere, back over Supplies, a
+	// drop refused), the lab is loaded back as it was before it was taken
+	bool fresh_dropped_in_storage = false;
+	void settle_fresh();
+	// (Stage 61) the name a supply's box is known by in the pass, apart from its first copy's
+	std::map<std::string, std::string> supply_names;
+	const char *supply_name(const std::string &id);
+	// the lab's items and parts by id, and the one made since (Stage 61: what the screen lists after them, Supplies,
+	// is not the lab's: the newest is found by its id, not as the last)
+	std::vector<std::string> ids_now() const;
+	int newest(const std::vector<std::string> &before) const;
+
+	// ------------------------------------------------------------- the selection (§13.1)
+
+	bool chosen(int index) const { return std::find(group.begin(), group.end(), index) != group.end(); }
+	void choose_only(int index);
+	void toggle(int index);
+	// a selection of several, the item in hand among them, being carried
+	bool carrying_group() const { return drag >= 0 && (moved || carrying) && group.size() > 1 && chosen(drag); }
+	bool carrying_group_of(int index) const { return group.size() > 1 && chosen(index); }
+	// whether a carried item is put down on its own place: there it is left as it was, chosen (Stage 27)
+	bool own_place(int index, float x, float y) const;
+	Rect marquee_rect() const { return Rect{ std::fmin(press_x, px), std::fmin(press_y, py), std::fabs(px - press_x), std::fabs(py - press_y) }; }
+	// what a rectangle drawn on the bench takes: everything on the bench it touches
+	void take_marquee();
+	// ---- circuits (§13.3): the open one's panel, and where a part in a closed one is shown
+	int opened_index() const { return opened.empty() ? -1 : item_index(opened); }
+	Rect circuit_panel() const;
+	Rect circuit_grid() const;
+	Rect circuit_close() const { const Rect p = circuit_panel(); return Rect{ p.x + p.w - 106, p.y + 12, 90, 30 }; }
+	Rect circuit_up() const { const Rect p = circuit_panel(); return Rect{ p.x + p.w - 206, p.y + 12, 90, 30 }; }
+	// what was last put in the trash (Stage 34): the one thing of the trash that is on the screen; -1: none
+	int trash_top() const { return view.trash.empty() ? -1 : view.trash.back(); }
+	bool hidden(int index) const {
+		const ItemView &v = view.items[static_cast<size_t>(index)];
+		return (v.place == "trash" && index != trash_top()) || (v.place == "cabinet" && !cabinet_box(slot(index, "cabinet"))); // (scrolled out of sight: Stage 48)
+	}
+	bool visible(int index) const;
+	// what shows a part: itself, or the circuit around it that is on the screen; -1 for none
+	int shown_as(int index) const;
+	// whether a circuit holds a part, at any depth
+	bool holds(const std::string &circuit, const std::string &part_id) const;
+	// a circuit's lamp: something in it signals out of it
+	bool circuit_out(const std::string &circuit) const;
+	// the signal parts of the selection that stand on the bench: what "create circuit" takes
+	std::vector<std::string> circuit_parts() const;
+	static Rect create_circuit_rect() { return Rect{ DRAWER.x + 20, DRAWER.y + 180, 300, 30 }; } // under the parts
+	// the square of the open circuit's grid under a point; false outside it
+	bool inner_square(float x, float y, int &col, int &row) const;
+
+	// where an item is drawn now: in hand, or carried with the selection
+	// a vessel's pouring lip and tip in its own rectangle, upright: from its left edge and from its top, pixels
+	bool lip_in(int index, int side, float &lip_x, float &lip_y, float &tip_x, float &tip_y) const;
+	// the lip a vessel in a pouring position pours from: the one nearer the axis of what it pours into
+	int side_of(int index) const;
+	// How a vessel pouring by hand is turned (Stage 31): about its pouring tip, a place of the screen, by an angle
+	// clockwise as seen. False for what is not turned.
+	bool turned(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y) const;
+	Rect drawn(int index) const;
+	// letting go of a selection of several, carried by one of them
+	void drop_group(int index, float x, float y);
+
+	// what letting go of an item at a point does
+	// a vessel a carried one pours into: a vessel made as glassware, not a condenser, not itself
+	bool pours_into(int carried, int target) const;
+	// what is in hand is set back on its place, as it was
+	void put_back();
+	void stop_pouring();
+	void drop(int index, float x, float y);
+
+	// ---- glass tubing (GAME_SPEC §13, Glass tubing; Stage 97): laid by clicks, taken off by a click on it and one on
+	// its button. The bench's plane in centimetres (x from its left edge, z up from its lowest row's foot, where a
+	// vessel in that row stands) and the layout's pixels.
+	bool laying = false;
+	double laying_bore = 0.0; // (Stage 98) the bore of the one being laid, cm (0: the stock's)
+	std::vector<tubing::Point> laying_points;
+	std::string tubing_chosen;
+	Rect tubing_menu{};
+	static Rect tubing_button() { return Rect{ DRAWER.x + 330, DRAWER.y + 180, 116, 30 }; }
+	float bench_px_x(double cm) const { return BENCH.x + static_cast<float>(cm) * GLASS_PX_PER_CM; }
+	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - STAND - static_cast<float>(cm) * GLASS_PX_PER_CM; }
+	double bench_cm_x(float at) const { return static_cast<double>(at - BENCH.x) / GLASS_PX_PER_CM; }
+	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - STAND - at) / GLASS_PX_PER_CM; }
+	// the vessel on the bench whose hollow holds a place (-1: none), and that vessel's brim's height
+	int vessel_holding(double x, double z, double *brim = nullptr) const;
+	// a point of the screen as a point of a tubing: on the lattice of half squares; in a vessel, at the height it is
+	tubing::Point laying_point(float x, float y) const;
+	std::string free_tubing_name() const;
+	void lay_end(bool lay);
+	void lay_press(float x, float y);
+	// the laid tubing under a point of the screen ("": none): within a few pixels of its centre-line
+	std::string tubing_at(float x, float y) const;
+	// a press that is the tubing's: while one is laid, every press; its button in the drawer; a chosen one's "take off"
+	bool tubing_press(float x, float y);
+	bool type_tubing(Ui::Key key);
+	// over the room: the tubing being laid (its points so far and the run to the pointer), a chosen one's button
+	void paint_tubing();
+
+	void press(float x, float y);
+
+	// ------------------------------------------------------------- signals (§13.3)
+
+	bool is_part(int index) const { return index >= 0 && index < static_cast<int>(view.items.size()) && is_part_kind(view.items[static_cast<size_t>(index)].kind); }
+	int item_index(const std::string &name) const;
+	// "M1" for monitor1: what a part's square has room for
+	static std::string short_name(const ItemView &v);
+
+	static Rect drawer_rect(int k) { return Rect{ DRAWER.x + 14 + static_cast<float>(k) * 72, DRAWER.y + 46, 68, 110 }; }
+	// a part's output, on its right side; an alarm has none
+	bool port_rect(int index, Rect &r) const;
+	// a monitor's sensing port, at its foot (§13.3, Stage 26)
+	// A condenser's outlet (Stage 34): its end, where the line to the vessel it runs into is drawn from and where
+	// it is taken hold of, as a part's port is.
+	bool outlet_rect(int index, Rect &r) const;
+	bool sense_rect(int index, Rect &r) const;
+	// where a sensing line meets what it senses: the side of its body nearer the part, low, where a vessel is
+	// widest
+	void sensed_point(int part, int item, float &x, float &y) const;
+	// where a wire comes into a part, and where a rig acts on a control
+	void in_point(int index, float &x, float &y) const {
+		const Rect body = drawn(index);
+		x = body.x;
+		y = body.cy();
+	}
+	void control_point(const std::string &item_id, const std::string &control, float &x, float &y) const;
+
+	// ---- the outbox's slots and their goals (§13.5)
+	// ---- Storage (Stage 61: the outbox, as many slots as it needs): at least six, always one free after the last that
+	// holds anything or has a goal; those its search leaves, six on the screen at a time, scrolled a slot at a time
+	static constexpr int SHOWN_SLOTS = 6;
+	static constexpr uint32_t PANEL_BIT = 1u << 23; // (Stage 61: the pixel source's PANEL_BIT)
+	int storage_count() const;
+	std::vector<int> shown_slots() const;
+	int storage_most_from() const { return std::max(static_cast<int>(shown_slots().size()) - SHOWN_SLOTS, 0); }
+	void storage_scroll(int slots) { storage_from = std::clamp(storage_from + slots, 0, storage_most_from()); }
+	// a slot's box, where it is shown (off the screen while scrolled out of sight, or left by the search)
+	Rect slot_rect(int k) const;
+	// its scroll bar (none while every slot shown is on the screen), under the slots
+	Rect storage_track() const { return Rect{ OUTBOX.x + 8, OUTBOX.y + OUTBOX.h - 10, SHOWN_SLOTS * 104.0f - 4, 6 }; }
+	Rect storage_thumb() const;
+	void storage_scroll_to(float x) {
+		const Rect t = storage_track();
+		storage_from = static_cast<int>(std::lround(std::clamp((x - t.x) / std::fmax(t.w, 1.0f), 0.0f, 1.0f) * static_cast<float>(storage_most_from())));
+	}
+	int slot_at(float x, float y) const;
+	Rect goal_button(int k) const { return Rect{ slot_rect(k).x + 20, slot_rect(k).y + 4, 58, 22 }; }
+	const Goal *goal_of(int k) const;
+	// the first free slot, without a goal first: where a drop on "outbox" goes, as a submit with none
+	int free_slot() const;
+	bool goal_press(float x, float y);
+	static GoalTerm default_term() { return GoalTerm{ Quantity{ "", "water", "g" }, Comparison{ Comparison::AtLeast, 1.0, 0.0 } }; }
+	// a quantity's name alone, without its unit: "CuSO4(aq)", "temperature"
+	static std::string what_name(const std::string &what);
+	static std::string term_name(const GoalTerm &t) {
+		const std::string full = label(LabView{}, t.quantity);
+		return full.substr(full.find(": ") + 2);
+	}
+	void edit_goal(int k);
+	Rect goal_name_field() const { return Rect{ EDITOR.x + 20, EDITOR.y + 60, 680, 30 }; }
+	float term_y(int r) const { return EDITOR.y + 104 + static_cast<float>(r) * 38; }
+	Rect term_what(int r) const { return Rect{ EDITOR.x + 20, term_y(r), 250, 30 }; }
+	Rect term_measure(int r) const { return Rect{ EDITOR.x + 280, term_y(r), 90, 30 }; }
+	Rect term_compare(int r) const { return Rect{ EDITOR.x + 380, term_y(r), 110, 30 }; }
+	Rect term_value(int r) const { return Rect{ EDITOR.x + 500, term_y(r), 130, 30 }; }
+	Rect term_remove(int r) const { return Rect{ EDITOR.x + 640, term_y(r), 60, 30 }; }
+	Rect term_add() const { return Rect{ EDITOR.x + 20, term_y(static_cast<int>(draft.terms.size())), 140, 30 }; }
+	Rect goal_remove() const { return Rect{ EDITOR.x + EDITOR.w - 250, EDITOR.y + 12, 124, 32 }; }
+	Rect goal_pick(int i) const { return Rect{ EDITOR.x + 20, term_y(pick_row) + 32 + static_cast<float>(i) * 26, 250, 24 }; }
+	bool goal_species(int r) const {
+		const std::string &w = draft.terms[static_cast<size_t>(r)].quantity.what;
+		return !(w == "celsius" || w == "liquid_ml" || w == "gas_ml" || w == "ph" || w == "us_cm");
+	}
+	void goal_edit_press(float x, float y);
+	// the goal's command, from the draft; false with the reason when a value is not a number
+	bool goal_command(json &c);
+
+	// a controller's state, in a word: unset, untuned, or its level
+	static std::string controller_state(const Part &p) { return !p.watching ? "unset" : !p.tuned ? (p.trying ? "trying" : "untuned") : text_of("%.0f%%", 100.0 * p.level); }
+
+	// ---- the part editor: geometry
+	Rect edit_cancel() const { return Rect{ EDITOR.x + EDITOR.w - 116, EDITOR.y + 12, 96, 32 }; }
+	Rect edit_done() const { return Rect{ EDITOR.x + 20, EDITOR.y + EDITOR.h - 52, 140, 36 }; }
+	// a monitor's: what it watches, its quantity, the comparison, the values
+	std::vector<int> watchable() const;
+	Rect edit_item(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k % 8) * 86, EDITOR.y + 60 + static_cast<float>(k / 8) * 34, 82, 30 }; } // eight a row
+	// what a notice part can hear about, or a writer write about: the equipment, then the writers (§13.4)
+	// what a notice part can hear about, or a writer write about: the equipment, the writers, the goals (§13.4, §13.5)
+	std::vector<std::string> about_list() const;
+	Rect says_field() const { return Rect{ EDITOR.x + 20, EDITOR.y + 174, 680, 30 }; }
+	// a notice part's seconds; a writer's choice of what of its input writes (Stage 28)
+	Rect hold_field() const { return Rect{ EDITOR.x + 140, EDITOR.y + 214, 110, 30 }; }
+	Rect writes_rect(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 150, EDITOR.y + 214, 144, 30 }; }
+	// a monitor's, guided (§13.3, Stage 26): the kind, then a choice of that kind (a material, or the vessel's
+	// quantity), a material's measure, then the comparison and its values
+	const ItemView &sensed() const {
+		static const ItemView none;
+		const int i = item_index(draft.quantity.item);
+		return i >= 0 ? view.items[static_cast<size_t>(i)] : none;
+	}
+	std::vector<QuantityKind> kinds_now() const { return kinds_of(sensed()); }
+	Rect kind_rect(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 156, EDITOR.y + 56, 150, 30 }; }
+	std::vector<std::string> choices_now() const {
+		return draft.kind < 0 ? std::vector<std::string>{} : quantities_of_kind(sensed(), static_cast<QuantityKind>(draft.kind));
+	}
+	int choice_rows() const {
+		const int n = static_cast<int>(choices_now().size());
+		return draft.kind < 0 ? 0 : std::max(1, (n + 5) / 6);
+	}
+	Rect choice_at(int i) const { return Rect{ EDITOR.x + 20 + static_cast<float>(i % 6) * 116, EDITOR.y + 94 + static_cast<float>(i / 6) * 34, 112, 30 }; }
+	bool material() const { return draft.kind == static_cast<int>(QuantityKind::Material); }
+	std::vector<std::string> measures_now() const {
+		return material() && !draft.quantity.what.empty() ? measures_of(sensed(), draft.quantity.what) : std::vector<std::string>{};
+	}
+	Rect measure_at(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 116, EDITOR.y + 94 + static_cast<float>(choice_rows()) * 34, 112, 30 }; }
+	bool quantity_chosen() const { return !draft.quantity.what.empty() && !draft.quantity.measure.empty(); }
+	float lower_y() const { return EDITOR.y + 100 + static_cast<float>(choice_rows()) * 34 + (measures_now().empty() ? 0.0f : 34.0f); }
+	Rect edit_compare(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 96, lower_y(), 92, 28 }; }
+	Rect pace_rect(int k) const { return Rect{ EDITOR.x + 90 + static_cast<float>(k) * 120, lower_y(), 114, 28 }; } // a controller's speed
+	bool sensing_edit() const { return draft.edit == Draft::Monitor || draft.edit == Draft::Controller; }
+	int value_fields() const { return draft.edit == Draft::Monitor && two_values(draft.op) ? 2 : 1; }
+	Rect edit_field(int f) const { return Rect{ EDITOR.x + 20 + static_cast<float>(f) * 180, lower_y() + 36, 140, 30 }; }
+	Rect edit_nudge(int k) const { // k in -3..-1, 1..3
+		const int at = k < 0 ? k + 3 : k + 2;
+		return Rect{ EDITOR.x + 356 + static_cast<float>(at) * 58, lower_y() + 36, 54, 30 };
+	}
+	static std::string measure_name(const std::string &m) {
+		return m == "g" ? "mass" : m == "mol" ? "amount" : m == "count" ? "particles" : m == "size" ? "size" : "purity";
+	}
+	void choose_kind(QuantityKind k);
+	void choose_quantity(const std::string &what);
+	// a timer's preset
+	Rect preset_field() const { return Rect{ EDITOR.x + 20, EDITOR.y + 108, 200, 30 }; }
+	Rect preset_nudge(int k) const { // k in -3..-1, 1..3: a minute, ten seconds, a second
+		const int at = k < 0 ? k + 3 : k + 2;
+		return Rect{ EDITOR.x + 240 + static_cast<float>(at) * 64, EDITOR.y + 108, 60, 30 };
+	}
+	// a notice part's: the level it hears from, and what about ("any" first)
+	Rect level_rect(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 110, EDITOR.y + 134, 104, 30 }; }
+	// a rig's: its form, then a row for each setting
+	Rect form_button(int f) const { return Rect{ EDITOR.x + 20 + static_cast<float>(f) * 170, EDITOR.y + 60, 160, 30 }; }
+	std::vector<int> sides() const { return draft.change ? std::vector<int>{ 2 } : std::vector<int>{ 0, 1 }; }
+	float side_y(int side) const { return EDITOR.y + 108 + static_cast<float>(draft.change ? 0 : side) * 62; }
+	std::vector<std::pair<std::string, std::optional<double>>> choices() const;
+	Rect choice_rect(int side, int k) const { return Rect{ EDITOR.x + 150 + static_cast<float>(k) * 100, side_y(side), 92, 30 }; }
+	Rect percent_field(int side) const { return Rect{ EDITOR.x + 250, side_y(side), 100, 30 }; }
+	Rect percent_nudge(int side, int k) const { // k in -2, -1, 1, 2: ten and one per cent
+		const int at = k < 0 ? k + 2 : k + 1;
+		return Rect{ EDITOR.x + 380 + static_cast<float>(at) * 60, side_y(side), 56, 30 };
+	}
+	// a wire dropped on a timer: into its input, or onto its reset
+	Rect choose_rect(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 240, EDITOR.y + 80, 230, 36 }; }
+
+	// a value as the editor writes it: plain, to the quantity's last shown digit
+	static std::string plain(const Quantity &q, double v);
+	double now(const Quantity &q) const {
+		const std::optional<double> v = measure(view, q);
+		return v ? *v : 0.0;
+	}
+	void set_quantity(const Quantity &q) {
+		draft.quantity = q;
+		draft.text = { plain(q, now(q)), plain(q, now(q)) };
+	}
+
+	// ---- opening and closing it
+	void open_edit(const Draft &d);
+	void close_edit();
+	void edit_part(int index);
+	void edit_rig(const std::string &source, const std::string &item_id, const std::string &control);
+
+	// ---- setting it: the editor's lab command
+	void commit();
+
+	// a valve's typed per cent, read into its setting
+	void read_percent(int side);
+
+	void edit_press(float x, float y);
+
+	// ---- the drawer, the ports, the readout's buttons
+	// the buttons the readout shows for the part selected: (name, where)
+	std::vector<std::pair<std::string, Rect>> part_buttons() const;
+	bool part_press(float x, float y);
+	// a drag from the drawer, or from a part's port, begins
+	bool begin_signal_drag(float x, float y);
+	bool asks_drag_from(const std::string &what) const;
+	// where the step's drag from `what` goes, if this drop is it
+	bool guided_signal_drop(const std::string &what, int target, float x, float y);
+	// a part let go on the bench, out of the drawer: made there, and its settings opened
+	void drop_making(int kind, float x, float y);
+	// a sensing line let go: onto a vessel, a balloon or a burner, which the part then senses, and its settings open
+	void drop_sensing(int source, float x, float y);
+	// An outlet's line let go (Stage 34): on a vessel, the outlet runs into it (taken first from what it ran into);
+	// on nothing, the line comes off.
+	void drop_draining(int source, float x, float y);
+	// a wire let go: into a part's input, or a rig onto a control
+	void drop_wiring(int source, float x, float y);
+
+	void type(Ui::Key key, uint32_t codepoint);
+
+	// a writer's words: any character, in UTF-8, up to MAX_SAYS bytes
+	void type_words(Ui::Key key, uint32_t codepoint);
+
+	// ---- an alarm rang: the clock stops, and what set it off is shown
+	void ring();
+
+	void slide(float x);
+
+	void turn(float x);
+
+	// ------------------------------------------------------------- painting
+
+	// (each placed by the view where it is the room's: room_paint; Stage 42)
+	float pw(float width) const { return room_paint == 1 ? width * vw.scale : width; }
+	void rect_fill(const Rect &r, uint32_t color) {
+		const Rect s = room_paint != 0 ? on_screen(r) : r;
+		list.commands.push_back(DrawCommand{ DrawCommand::Rect, color, 1, 0, 0, s.x, s.y, s.w, s.h });
+	}
+	// (Stage 61) a picture over a rectangle, as the screen paints it: no part of the room (the pass never sees it)
+	void image(const Rect &r, const Picture &p);
+	void outline(const Rect &r, uint32_t color, float width = 2) {
+		const Rect s = room_paint != 0 ? on_screen(r) : r;
+		list.commands.push_back(DrawCommand{ DrawCommand::Outline, color, pw(width), 0, 0, s.x, s.y, s.w, s.h });
+	}
+	void line(float x1, float y1, float x2, float y2, uint32_t color, float width = 2);
+	void circle(float x, float y, float r, uint32_t color);
+	void polygon(std::initializer_list<float> xy, uint32_t color);
+	void text(float x, float y, const std::string &s, uint32_t color = INK, float size = 18);
+	void button(const Rect &r, const std::string &label, bool on = false, float size = 18) {
+		rect_fill(r, on ? BUTTON_ON : BUTTON);
+		text(r.x + (size < 18 ? 6 : 10), r.y + r.h / 2 + size / 3, label, INK, size);
+	}
+
+	// a signal part (§13.3): its name, its state, a lamp lit while it signals, its port
+	void paint_part(int index, const Rect &r);
+
+	// the open circuit: its grid, and what is in it
+	void paint_circuit();
+
+	// where a link leaves a part: its port; a part in a closed circuit, the circuit's right side
+	bool out_point(int index, float &x, float &y) const;
+
+	// a sensing line's two ends: from the part's sensing port to what it senses, both on the bench
+	bool sensing_ends(int part, float &x0, float &y0, float &x1, float &y1) const;
+	// whether an item is on the bench (not in the cabinet, a circuit or the outbox)
+	bool on_bench(int index) const { return index >= 0 && view.items[static_cast<size_t>(index)].place == "bench"; }
+	// a rig's two ends on the screen: from its part's port to the control it works
+	bool rig_ends(const Rig &r, float &x0, float &y0, float &x1, float &y1) const;
+
+	// The wires between parts, and the rigs onto controls. On the bench they are bodies of the pass, and what is
+	// drawn here is a highlight along one while its source signals (Stage 22); in an open circuit's panel, the
+	// panel's drawing.
+	void paint_signals();
+
+	// the outbox's slots: each one's goal, its terms now, a lamp lit while it is met (§13.5)
+	void paint_slots();
+
+	void paint_drawer();
+
+	void paint_item(int index, Rect r);
+
+	void paint();
+
+	// what is painted over the room (its names, highlights, the signals' lines), placed by the view
+	void paint_room_overlays();
+
+	// (Stage 115) the speed's slider: its track, a mark at each power of ten (1x brighter), the thumb, and the speed;
+	// while a hand works, the speed it keeps to (1x at most)
+	void paint_speed();
+
+	// the screen's own: the clock, an open circuit, the tutorial, the readout, the drawer, the panels
+	void paint_screen_own();
+
+	bool locate(std::string_view what, float &x, float &y) const;
+
+	// the signals' names on the screen (Ui::locate): the drawer, ports, the editor, the readout's buttons
+	bool signal_rect(std::string_view what, Rect &out) const;
+
+	// ------------------------------------------------------------- the tutorial (§13.2)
+
+	// the card: the step, what to do and why, its checks; or the result
+	void paint_tutorial();
+
+	// where a named thing is drawn: an item's body, a cell, a button; a small box around a point otherwise
+	bool box(std::string_view what, Rect &r) const;
+
+	// the pointer at what the step asks for: the last of its gestures that is on the screen now
+	// Whether the part editor already shows what a step's gesture does (§13.2): a
+	// choice chosen, a field holding the text the next gesture types. "set" is
+	// never done: it is what the step ends with.
+	bool done_in_editor(const std::vector<TutorialGesture> &gestures, size_t i) const;
+
+	void paint_guide();
+
+	// the bodies the optical pass shows, as the screen places them: in painting order
+	void compose();
+
+	// The bodies at the view (Stage 42): placed and sized by it, their depths with them; every one of them, those past
+	// the room's part of the screen too (Stage 46: the scene is the whole room at any view)
+	std::vector<OpticsBody> at_view(const std::vector<OpticsBody> &bodies) const;
+	// the passes that trace rays run over the room's part of the screen alone
+	void clip_rectangles();
+
+
+	// The viewers' probes read (GAME_SPEC §12: the spectrum probe; Stage 42): the scene as the pass has it, but for
+	// the probes' own heads and cables, made again whenever a probe has moved and at most every READING_EVERY_MS
+	// while they rest; each probe's disc where it is now, read for a frame's share of PROBE_BUDGET_MS; and each
+	// screen's picture plotted from what its probe has read (shown at the next frame: on its own screen, a probe
+	// reads the frame before)
+	void read_probes(const std::vector<OpticsBody> &bodies, size_t probes_from, size_t probes_to, const OpticsRoom &room);
+
+	void paint_readout();
+
+	void paint_editor();
+
+	void paint_panel();
+};
+
+} // namespace lab

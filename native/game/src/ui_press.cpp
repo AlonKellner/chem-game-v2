@@ -1,0 +1,578 @@
+// drop, press (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::drop(int index, float x, float y) -> void {
+	const ItemView v = view.items[static_cast<size_t>(index)];
+	const int target = item_at(x, y, index, true);
+	// first it comes off what it is joined to
+	const bool was_on = v.place == "on", was_under = v.place == "under";
+	if (target >= 0 && (target == v.on || target == v.under || (!v.stands_in.empty() && view.items[static_cast<size_t>(target)].id == v.stands_in))) {
+		return; // put back where it was (Stage 71: in the vessel it stands in)
+	}
+	if (!guided_drop(index, target, x, y)) {
+		return; // back where it was
+	}
+	if (index >= supply_base) {
+		// (Stage 61) a supply: a copy of it is taken out, and it is that copy that lands; back over Supplies or into the
+		// trash, nothing is taken
+		if (CABINET.has(x, y) || TRASH.has(x, y)) {
+			return;
+		}
+		if (BENCH.has(x, y) && target < 0) {
+			const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+			const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+			if (act({ { "do", "take" }, { "supply", v.id }, { "at", { col, row } } })) {
+				choose_only(item_index(lab->last_taken()));
+			}
+			return;
+		}
+		// onto equipment: its copy taken out and dropped there; refused there, the lab as it was before, that copy too
+		const std::string before = lab->save();
+		if (!act({ { "do", "take" }, { "supply", v.id } })) {
+			return;
+		}
+		const std::string copy = lab->last_taken();
+		const int made = item_index(copy);
+		message.clear();
+		if (made >= 0 && made < supply_base) {
+			drop(made, x, y);
+		}
+		const int now = item_index(copy);
+		if (!message.empty() && (now < 0 || view.items[static_cast<size_t>(now)].place == "outbox")) {
+			const std::string refused = message;
+			std::string no;
+			if (std::unique_ptr<Lab> was = Lab::load(before, no)) {
+				lab = std::move(was);
+				refresh();
+			}
+			message = refused;
+		}
+		return;
+	}
+	if (is_part_kind(v.kind)) {
+		// a signal part: along the bench or within its open circuit, or back to the drawer
+		int inner_col = 0, inner_row = 0;
+		if (TRASH.has(x, y)) {
+			if (v.place != "trash") {
+				act({ { "do", "trash" }, { "item", v.id } }); // (Stage 34: kept, with its settings, to be taken up again)
+			}
+			choose_only(-1);
+		} else if (CABINET.has(x, y) || DRAWER.has(x, y)) {
+			act({ { "do", "stow" }, { "item", v.id } });
+			choose_only(-1);
+		} else if (v.place == "circuit") {
+			if (inner_square(x, y, inner_col, inner_row)) {
+				act({ { "do", "place" }, { "item", v.id }, { "at", { inner_col, inner_row } } });
+			} else {
+				message = "a part in a circuit stays in it: \"give back\" the circuit to take its parts out";
+			}
+		} else if (!opened.empty() && circuit_panel().has(x, y)) {
+			message = "a part goes into a circuit when the circuit is made: select it with the others, and \"create circuit\"";
+		} else if (BENCH.has(x, y) && target < 0) {
+			const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, view.cols - 1);
+			const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, view.rows - 1);
+			act({ { "do", "place" }, { "item", v.id }, { "at", { col, row } } });
+		} else if (target >= 0 || OUTBOX.has(x, y)) {
+			message = "a part stands on a free square of the bench: wire it from its port, on its right";
+		}
+		return;
+	}
+	if (was_on && !act({ { "do", "detach" }, { "item", v.id } })) {
+		return;
+	}
+	if (was_under && !act(v.kind == "balance"		   ? json{ { "do", "unweigh" }, { "balance", v.id } }
+						  : v.kind == "spectrophotometer" ? json{ { "do", "remove" }, { "spectrophotometer", v.id } }
+														  : json{ { "do", "unheat" }, { "burner", v.id } })) {
+		return;
+	}
+	if (target >= 0) {
+		const ItemView t = view.items[static_cast<size_t>(target)];
+		if (v.kind == "burner") {
+			if (t.kind == "vessel") {
+				act({ { "do", "heat" }, { "burner", v.id }, { "vessel", t.id } });
+			} else if (t.kind == "balance" && v.spirit && t.place == "bench") {
+				act({ { "do", "weigh" }, { "balance", t.id }, { "vessel", v.id }, { "onto", true } }); // (Stage 124) on its pan
+			}
+		} else if (v.kind == "balance") {
+			if (t.kind == "vessel") { // under the vessel, where it stands (Stage 50)
+				act({ { "do", "weigh" }, { "balance", v.id }, { "vessel", t.id } });
+			}
+		} else if (v.kind == "spectrophotometer") {
+			if (t.kind == "vessel") { // under a cuvette, where it stands (Stage 55)
+				act({ { "do", "insert" }, { "spectrophotometer", v.id }, { "cuvette", t.id } });
+			}
+		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
+			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
+			// the vessel, its tip in the mouth, and drains into it. (Stage 85) Empty is no more than its tolerance: what
+			// stays in a drained tip, a few hundredths of a microlitre, is not a pipette to drain again
+			const glass::Vessel *made = v.glassware == "pipette" ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+			if (made != nullptr && !(v.condensed_ml > made->tolerance_ml)) {
+				act({ { "do", "fill" }, { "item", v.id }, { "from", t.id } });
+			} else {
+				act({ { "do", "attach" }, { "item", v.id }, { "to", t.id } });
+			}
+		} else if (t.kind == "balance" && v.kind == "vessel" && t.place == "bench") {
+			act({ { "do", "weigh" }, { "balance", t.id }, { "vessel", v.id }, { "onto", true } }); // set on its pan (Stage 50)
+		} else if (t.kind == "spectrophotometer" && v.kind == "vessel" && t.place == "bench") {
+			act({ { "do", "insert" }, { "spectrophotometer", t.id }, { "cuvette", v.id }, { "onto", true } }); // into its well (Stage 55)
+		} else if (t.kind == "burner" && t.oven && v.kind == "vessel") {
+			// (Stage 85) a vessel onto a drying oven: into it, warmed at its temperature
+			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id } });
+		} else if (t.kind == "burner" && t.spirit && v.kind == "vessel") {
+			// (Stage 124) a vessel onto a spirit burner: over it, on a gauze on a tripod
+			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id } });
+		} else if (t.kind == "burner" && !t.lamp.empty()) {
+			message = "\"" + t.id + "\" is a lamp: it takes nothing";
+		} else if (t.kind == "burner" && v.kind == "vessel" && v.liquid_ml > 0.0) {
+			// (Stage 82) a vessel of a solution onto a burner: a loop dipped in it, held in the flame (a lit one's)
+			act({ { "do", "flame_test" }, { "burner", t.id }, { "from", v.id } });
+		} else if (t.kind != "vessel") {
+			message = "\"" + t.id + "\" takes nothing";
+		} else if (v.kind == "balloon" || v.kind == "stopper" || v.condenser) {
+			act({ { "do", "attach" }, { "item", v.id }, { "to", t.id } });
+		} else if (t.condenser) {
+			// (Stage 34: an outlet is led to a vessel by a line drawn from it, as a part's port is wired)
+			message = "drag a line from \"" + t.id + "\"'s outlet to the vessel it runs into";
+		} else {
+			// a vessel over a vessel: ask what to pour or tip
+			panel = true;
+			from = index;
+			to = target;
+			pour_fraction = v.liquid_ml > 50.0 ? 50.0 / v.liquid_ml : 1.0;
+			amount.clear();
+		}
+		return;
+	}
+	if (OUTBOX.has(x, y)) {
+		json c = { { "do", "submit" }, { "item", v.id } };
+		if (slot_at(x, y) > 0) {
+			c["slot"] = slot_at(x, y);
+		}
+		fresh_dropped_in_storage = act(c) && v.id == fresh_copy; // (Stage 61: a fresh copy set in Storage stays there)
+		return;
+	}
+	if (TRASH.has(x, y)) {
+		if (view.items[static_cast<size_t>(index)].place != "trash") {
+			act({ { "do", "trash" }, { "item", v.id } });
+			choose_only(-1);
+		}
+		return;
+	}
+	if (CABINET.has(x, y)) {
+		const std::string &stood = view.items[static_cast<size_t>(index)].place;
+		if (stood == "bench" || stood == "trash") {
+			act({ { "do", "stow" }, { "item", v.id } });
+		}
+		return;
+	}
+	if (BENCH.has(x, y)) {
+		// the square under the pointer takes the square of the footprint it was held by, the whole of it on the bench
+		const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+		const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+		act({ { "do", "place" }, { "item", v.id }, { "at", { col, row } } });
+	}
+}
+
+auto Ui::Impl::press(float x, float y) -> void {
+	if (framing >= 0 && frame_in_hand) {
+		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
+		return;
+	}
+	if (search_press(x, y)) {
+		return; // a search's field, to type into (Stage 61)
+	}
+	if (cabinet_most_from() > 0 && Rect{ CAB_BAR_X - 6, CAB_TOP, 20, cabinet_track().h }.has(x, y) && drag < 0) {
+		cabinet_scrolling = true; // the cabinet's bar, held (Stage 48)
+		cabinet_scroll_to(y);
+		return;
+	}
+	if (storage_most_from() > 0 && Rect{ storage_track().x, storage_track().y - 6, storage_track().w, 18 }.has(x, y) && drag < 0) {
+		storage_scrolling = true; // Storage's bar, held (Stage 61)
+		storage_scroll_to(x);
+		return;
+	}
+	if (probing >= 0 && probe_in_hand) {
+		drop_probing(probing, x, y); // a probe in hand (Stage 42): this press is where it goes
+		return;
+	}
+	if (making >= 0 && making_carried) {
+		return; // a part in hand (Stage 34): this press is where it goes, at its release
+	}
+	if (menu_press(x, y)) {
+		return; // the experiments are the player's, like the clock (Stage 41)
+	}
+	if (draft.edit == Draft::None && !panel && tubing_press(x, y)) {
+		return; // glass tubing (Stage 97): being laid, its button, a chosen one's
+	}
+	if (draft.edit != Draft::None) {
+		// the clock stays the player's while a part is set, and so does the tutorial's switch
+		if (!pause_rect().has(x, y) && !speed_rect().has(x, y) &&
+				!(strict_shown() && strict_rect().has(x, y))) {
+			edit_press(x, y);
+			return;
+		}
+	}
+	if (notices_press(x, y) || debug_press(x, y) || notebook_press(x, y) || predict_press(x, y) || report_press(x, y)) {
+		return; // the notices and the debug panel are the player's, like the clock, under a tutorial too
+	}
+	if (strict_shown() && strict_rect().has(x, y)) {
+		strict = !strict; // the player's at any time (Stage 41): strict again holds the player to this step at once
+		message.clear();
+		return;
+	}
+	if (!panel && draft.edit == Draft::None && circuit_press(x, y)) {
+		return;
+	}
+	if (!panel && draft.edit == Draft::None && goal_press(x, y)) {
+		return;
+	}
+	if (!panel && draft.edit == Draft::None && (part_press(x, y) || begin_signal_drag(x, y))) {
+		return;
+	}
+	if (panel) {
+		if (pour_slider().has(x, y) && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
+			if (guided() && !asks_click("panel:pour") && !asks_click("panel:slider@")) {
+				not_now();
+				return;
+			}
+			slider_drag = true;
+			slide(x);
+			return;
+		}
+		const bool gently = gentle_button().has(x, y);
+		if ((pour_button().has(x, y) || gently) && view.items[static_cast<size_t>(from)].liquid_ml > 0.0) {
+			if (!allowed_click(gently ? "panel:gentle" : "panel:pour")) {
+				return;
+			}
+			const std::optional<double> asked = typed();
+			const double ml = asked ? *asked : view.items[static_cast<size_t>(from)].liquid_ml * pour_fraction;
+			json command = { { "do", "pour" }, { "from", id(from) }, { "to", id(to) } };
+			if (pour_fraction >= 1.0 && !asked) {
+				command["all"] = true;
+			} else {
+				command["ml"] = ml;
+			}
+			if (view.instruments) {
+				command["about"] = true; // a hand's pour (Stage 50)
+			}
+			if (gently) {
+				command["gentle"] = true;
+			}
+			if (act(command)) {
+				panel = false;
+				put_back(); // the menu acted for the vessel in hand: it is set back on its place (Stage 27)
+			}
+			return;
+		}
+		for (const auto &[species, r] : tip_buttons()) {
+			if (r.has(x, y)) {
+				if (!allowed_click("panel:tip:" + species)) {
+					return;
+				}
+				// all of it, or the grams typed (Stage 50; from a vessel with no liquid); by instruments the solids, by hand
+				json command = { { "do", "tip" }, { "from", id(from) }, { "to", id(to) } };
+				if (species != "solid" || !view.instruments) {
+					command["species"] = species;
+				}
+				if (const std::optional<double> g = typed(); g && !amount_in_ml()) {
+					command["g"] = *g;
+				} else {
+					command["all"] = true;
+				}
+				if (view.instruments) {
+					command["about"] = true;
+				}
+				if (act(command)) {
+					panel = false;
+					put_back();
+				}
+				return;
+			}
+		}
+		if (mark_button().has(x, y) && has_mark(view.items[static_cast<size_t>(to)]) && !has_mark(view.items[static_cast<size_t>(from)])) {
+			// (Stage 52) a volumetric flask made up to its mark from what is over it
+			if (allowed_click("panel:mark") && act({ { "do", "fill" }, { "item", id(to) }, { "from", id(from) } })) {
+				panel = false;
+				put_back();
+			}
+			return;
+		}
+		if (could_stand() && stand_button().has(x, y)) {
+			if (allowed_click("panel:stand") && act({ { "do", "stand" }, { "item", id(from) }, { "in", id(to) } })) {
+				panel = false;
+				put_back(); // it stands in the other now
+			}
+			return;
+		}
+		if (could_join() && join_button().has(x, y)) {
+			const bool tube = view.items[static_cast<size_t>(to)].syringe;
+			if (allowed_click(tube ? "panel:tube" : "panel:attach") &&
+					act(tube ? json{ { "do", "tube" }, { "item", id(from) }, { "to", id(to) } } : json{ { "do", "attach" }, { "item", id(from) }, { "to", id(to) } })) {
+				panel = false;
+				put_back(); // on the other's mouth, or back where it was with its tube
+			}
+			return;
+		}
+		if (invert_button().has(x, y) && (!guided() || asks_click("panel:invert"))) {
+			if (allowed_click("panel:invert") && act({ { "do", "invert" }, { "item", id(from) }, { "over", id(to) } })) {
+				panel = false;
+				put_back(); // it stands upside down over the other now: its cap is in the readout, shut
+				choose_only(from);
+			}
+			return;
+		}
+		if (cancel_button().has(x, y) || !PANEL.has(x, y)) {
+			panel = false; // still in hand
+		}
+		return;
+	}
+	if (!view.trash.empty() && empty_rect().has(x, y) && !guided()) {
+		act({ { "do", "empty_trash" } });
+		choose_only(-1);
+		return;
+	}
+	if (zoomed() && view_rect().has(x, y)) {
+		set_view(view_whole(VIEW_ROOM)); // the player's at any time, like the clock (Stage 42)
+		return;
+	}
+	if (pause_rect().has(x, y)) {
+		if (paused) {
+			play();
+		} else {
+			paused = true;
+		}
+		return;
+	}
+	if (speed_rect().has(x, y)) {
+		speed_drag = true;
+		set_speed(x);
+		play();
+		return;
+	}
+	if (check_rect().has(x, y)) {
+		check_every_step = !check_every_step;
+		return;
+	}
+	if (reset_rect().has(x, y)) {
+		std::string why;
+		std::unique_ptr<Lab> again = Lab::open(bench, why);
+		if (again) {
+			begin(std::move(again));
+			if (tutorial) {
+				tutorial->restart();
+				clear_report(); // (Stage 54: a report anew)
+			}
+		}
+		return;
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		Rect r;
+		if (valve_rect(i, r)) {
+			Rect wide = r;
+			wide.x -= 8;
+			wide.w += 16;
+			wide.y -= 6;
+			wide.h += 12;
+			if (wide.has(x, y)) {
+				const std::string &kind = view.items[static_cast<size_t>(i)].kind;
+				if (!allowed_click((kind == "burner" ? "valve:" : kind == "spectrophotometer" ? "nm:" : "cap:") + id(i) + "@")) {
+					return;
+				}
+				valve_drag = i;
+				turn(x);
+				return;
+			}
+		}
+		for (const CameraButton &b : camera_buttons(i)) {
+			if (b.r.has(x, y)) {
+				if (allowed_click("readout:camera:" + b.name)) {
+					act(b.command); // a thermal camera's control (Stage 48)
+				}
+				return;
+			}
+		}
+		if (probe_home_rect(i, r) && r.has(x, y)) {
+			if (!allowed_click("readout:probe:holder")) {
+				return;
+			}
+			act({ { "do", "probe" }, { "viewer", id(i) } });
+			return;
+		}
+		if (divider_rect(i, r) && r.has(x, y)) {
+			if (!allowed_click("divider:" + id(i))) {
+				return;
+			}
+			act({ { "do", "divider" }, { "vessel", id(i) }, { "on", !(view.items[static_cast<size_t>(i)].divider_mm > 0.0) } });
+			return;
+		}
+		if (stir_rect(i, r) && r.has(x, y)) {
+			if (!allowed_click("stir:" + id(i))) {
+				return;
+			}
+			act({ { "do", "stir" }, { "vessel", id(i) }, { "on", !view.items[static_cast<size_t>(i)].stirred } });
+			return;
+		}
+		for (const auto &[name, b] : spectro_buttons(i)) {
+			if (b.has(x, y)) {
+				// (Stage 55) its blank, or a nanometre down or up; (Stage 56) its holder on or off, 5 C down or up
+				const ItemView &sv = view.items[static_cast<size_t>(i)];
+				const bool holding = name == "holder" || name == "h-" || name == "h+";
+				const std::string named = name == "blank" ? "blank:" + id(i) : holding ? "cell:" + id(i) + (name == "holder" ? "" : name == "h-" ? ":-" : ":+") : "nm:" + id(i) + ":" + name;
+				if (allowed_click(named)) {
+					if (holding) {
+						const double now = sv.holder_c ? *sv.holder_c : 25.0;
+						const json c = name == "holder" ? (sv.holder_c ? json(nullptr) : json(25.0)) : json(std::clamp(now + (name == "h+" ? 5.0 : -5.0), spectro::model().holder_least_c, spectro::model().holder_most_c));
+						act({ { "do", "holder" }, { "spectrophotometer", id(i) }, { "celsius", c } });
+					} else {
+						const double nm = sv.nm + (name == "+" ? 1.0 : -1.0);
+						act(name == "blank" ? json{ { "do", "blank" }, { "spectrophotometer", id(i) } } : json{ { "do", "tune" }, { "spectrophotometer", id(i) }, { "nm", nm } });
+					}
+				}
+				return;
+			}
+		}
+		if (Rect light, snuff; spirit_rects(i, light, snuff) && (light.has(x, y) || snuff.has(x, y))) {
+			const bool lights = light.has(x, y); // (Stage 124) a spirit burner's match, its cap
+			if (allowed_click((lights ? "light:" : "snuff:") + id(i))) {
+				act({ { "do", lights ? "light" : "snuff" }, { "burner", id(i) } });
+			}
+			return;
+		}
+		if (tare_rect(i, r) && r.has(x, y)) {
+			if (allowed_click("tare:" + id(i))) {
+				act({ { "do", "tare" }, { "balance", id(i) } }); // (Stage 50)
+			}
+			return;
+		}
+		if (screw_rect(i, r) && r.has(x, y)) {
+			if (!allowed_click("screw:" + id(i))) {
+				return;
+			}
+			act({ { "do", "cap" }, { "item", id(i) }, { "to", view.items[static_cast<size_t>(i)].screwed ? 1.0 : 0.0 } });
+			return;
+		}
+		if (lock_rect(i, r) && r.has(x, y)) {
+			if (!allowed_click("lock:" + id(i))) {
+				return;
+			}
+			act({ { "do", "plunger" }, { "item", id(i) }, { "lock", !view.items[static_cast<size_t>(i)].plunger_locked } });
+			return;
+		}
+	}
+	for (const auto &[what, r] : record_buttons()) {
+		if (r.has(x, y) && !carrying) {
+			if (allowed_click("record:" + id(selected) + ":" + what)) {
+				act({ { "do", "record" }, { "item", id(selected) }, { "what", what } }); // into the notebook (Stage 54)
+			}
+			return;
+		}
+	}
+	if (carrying && drag >= 0) {
+		// a press while carrying (Stage 27): over a vessel it pours into, a held pour, or with the right button
+		// the full menu; anywhere else its release puts it down
+		if (pouring) {
+			return; // let go and pressed again before it was back in the hand: it tilts again
+		}
+		const int target = item_at(x, y, drag, true);
+		// (Stage 71) over its own place in the vessel it stands in: put down there, not poured into it
+		const ItemView &held = view.items[static_cast<size_t>(drag)];
+		const bool own = target >= 0 && !held.stands_in.empty() && view.items[static_cast<size_t>(target)].id == held.stands_in && own_place(drag, x, y);
+		if (!own && pours_into(drag, target)) {
+			if (mods & Ui::ModRight) {
+				if (guided() && !guided_drop(drag, target, x, y)) {
+					return;
+				}
+				panel = true;
+				from = drag;
+				to = target;
+				pour_fraction = view.items[static_cast<size_t>(drag)].liquid_ml > 50.0 ? 50.0 / view.items[static_cast<size_t>(drag)].liquid_ml : 1.0;
+				amount.clear();
+				return;
+			}
+			if (guided()) {
+				not_now(); // a tutorial pours by the menu, an amount
+				return;
+			}
+			const float mine = drawn(drag).cx(), its = rect(target).cx();
+			if (act({ { "do", "hold" }, { "item", id(drag) }, { "over", id(target) } })) {
+				pouring = true;
+				pour_over = target;
+				pour_side = its < mine ? -1 : 1;
+				tilt = eased = 0.0;
+			}
+			return;
+		}
+		if (!(mods & Ui::ModRight)) {
+			putting_down = true;
+		}
+		return;
+	}
+	if (mods & Ui::ModRight) {
+		// the right button on an item chooses it, not picking it up: its controls in the readout (Stage 27; asked
+		// for by the user, 2026-11-22)
+		const int chose = item_at(x, y);
+		if (chose >= 0) {
+			choose_only(chose); // as a click chose it before: it changes nothing in the lab, under a tutorial too
+		}
+		return;
+	}
+	int hit = item_at(x, y);
+	if (hit < 0 && !opened.empty() && circuit_panel().has(x, y)) {
+		return; // the open circuit's panel: no rectangle across it
+	}
+	std::optional<Rect> held_by; // (Stage 61) what was pressed, when it is not what is held: a supply's box
+	if (hit >= supply_base && !(mods & Ui::ModAny)) {
+		// (Stage 61) a supply pressed: its copy taken out at once, a real item in hand at its full size, simulated and
+		// drawn by the pass; put nowhere, back over Supplies or refused where it is dropped, the lab is as it was
+		held_by = rect(hit);
+		const std::string before = lab->save();
+		if (!act({ { "do", "take" }, { "supply", id(hit) } })) {
+			return;
+		}
+		fresh_copy = lab->last_taken();
+		fresh_undo = before;
+		hit = item_index(fresh_copy);
+		if (hit < 0) {
+			return;
+		}
+	}
+	if (hit < 0 && BENCH.has(x, y) && !guided()) {
+		if (const std::string on = tubing_at(x, y); !on.empty()) { // (Stage 97) a laid tubing: chosen, its button beside it
+			tubing_chosen = on;
+			tubing_menu = Rect{ x + 10, y - 30, 84, 24 };
+			return;
+		}
+	}
+	if (hit < 0 && BENCH.has(x, y)) {
+		marquee = true; // a rectangle, or, let go where it began, a click on nothing
+		return;
+	}
+	if (hit < 0 && (CABINET.has(x, y) || OUTBOX.has(x, y)) && !(mods & Ui::ModAny)) {
+		choose_only(-1); // a click on nothing lets go of the selection
+	}
+	if (hit >= 0) { // (Stage 61: what is in Storage is taken up as anything off the bench is)
+		// a press takes it in hand; a release without moving it selects it (§13.3),
+		// and a drop the tutorial does not ask for is refused when it is let go
+		const Rect r = held_by ? *held_by : rect(hit); // (held where it was pressed: a supply's box, its copy's size)
+		drag = hit;
+		grab_x = x - r.x;
+		grab_y = y - r.y;
+		if (held_by) {
+			const Rect own = rect(hit); // (drawn() scales the hold from the copy's rectangle to its full size)
+			grab_x *= own.w / std::fmax(r.w, 1.0f);
+			grab_y *= own.h / std::fmax(r.h, 1.0f);
+		}
+		moved = false;
+		const ItemView &v = view.items[static_cast<size_t>(hit)];
+		if (v.place == "bench") { // held by the square under the pointer
+			anchor_c = std::clamp(static_cast<int>((x - BENCH.x) / square()) - v.col, 0, v.w - 1);
+			anchor_r = std::clamp(static_cast<int>((y - BENCH.y) / square()) - v.row, 0, v.h - 1);
+		} else { // held by its body, which lands under the pointer
+			body_square(hit, anchor_c, anchor_r);
+		}
+	}
+}
+
+} // namespace lab

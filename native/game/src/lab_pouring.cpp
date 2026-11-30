@@ -1,0 +1,470 @@
+// amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "lab_impl.hpp"
+
+namespace lab {
+
+auto Lab::Impl::liquid_m3(const CellState &state, double kelvin) const -> double {
+	double volume = 0.0;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && def.phase == Phase::Liquid && !def.wall) {
+			volume += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+		}
+	}
+	return volume != 0.0 ? chem::cell_liquid_volume(table(), state, kelvin, false) : 0.0; // (Stage 108: each liquid by its own)
+}
+
+auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why) -> bool {
+	Item &x = items[static_cast<size_t>(thing)];
+	const Item &t = items[static_cast<size_t>(over)];
+	if (thing == over) {
+		why = "a vessel is not poured into itself";
+		return false;
+	}
+	if (x.kind != Kind::Vessel || t.kind != Kind::Vessel || glass::find(x.glassware, x.nominal_ml) == nullptr) {
+		why = "a vessel made as glassware pours, into a vessel";
+		return false;
+	}
+	// (from the bench, or straight from Storage, as a burner or a balloon is used: Stage 61)
+	if (!on_bench(t, why)) {
+		return false;
+	}
+	if (x.holds >= 0 || x.drains_to >= 0) {
+		why = "\"" + x.id + "\" has \"" + items[static_cast<size_t>(x.holds >= 0 ? x.holds : x.drains_to)].id + "\" on it or under it: take it away first";
+		return false;
+	}
+	if (has_standing(thing) || x.stands_in >= 0) { // (Stage 71) a bath with a tube in it, or a tube in a bath
+		why = "\"" + x.id + "\" " + (x.stands_in >= 0 ? "stands in \"" + items[static_cast<size_t>(x.stands_in)].id + "\": take it out first" : "has a vessel standing in it: take that out first");
+		return false;
+	}
+	for (const Item &b : items) {
+		if (inverted && (b.kind == Kind::Burner || stands_under(b.kind)) && b.under == thing) { // a held pour lifts it a moment; upside down it would stand there
+			why = "\"" + x.id + "\" stands over \"" + b.id + "\": take it away first";
+			return false;
+		}
+	}
+	if (t.pours_into == thing) {
+		why = "\"" + t.id + "\" is pouring into \"" + x.id + "\"";
+		return false;
+	}
+	if (sealed(t) || (sealed(x) && !x.screwed)) { // nothing pours in or out of what is sealed (Stage 28)
+		why = "\"" + (sealed(t) ? t.id : x.id) + "\" is sealed: open it first";
+		return false;
+	}
+	if (!end_pour(static_cast<size_t>(thing), why) || !boundary(why)) {
+		return false;
+	}
+	if (x.screwed) { // a capped bottle tipped over another: its cap off first (upside down, the cap is the orifice)
+		world().connect(x.cell, air, PHASES_GAS, &x.mouth);
+		x.screwed = false;
+	}
+	EdgeId edge;
+	if (world().connect_drain(x.cell, t.cell, &edge) != Refusal::None) {
+		why = "\"" + x.id + "\" cannot pour into \"" + t.id + "\"";
+		return false;
+	}
+	world().set_drain(edge, 0.0, false);
+	x.pours_into = over;
+	x.pour = edge;
+	x.inverted = inverted;
+	x.tilt = x.cap = 0.0;
+	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
+	return true;
+}
+
+auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
+	Item &x = items[u];
+	if (x.pours_into < 0) {
+		return true;
+	}
+	if (!boundary(why)) {
+		return false;
+	}
+	world().disconnect(x.pour);
+	x.pours_into = -1;
+	x.landed = 0;
+	x.pour = EdgeId{};
+	x.inverted = false;
+	x.tilt = x.cap = 0.0;
+	forget(x.id, "cap");
+	return true;
+}
+
+auto Lab::Impl::end_pours(int thing, std::string &why) -> bool {
+	for (size_t u = 0; u < items.size(); ++u) {
+		if (items[u].pours_into >= 0 && (static_cast<int>(u) == thing || items[u].pours_into == thing) && !end_pour(u, why)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+auto Lab::Impl::solid_m3(const CellState &state) const -> double {
+	double volume = 0.0;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (state.amount[s] > 0 && def.phase == Phase::Solid && !def.wall) {
+			volume += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+		}
+	}
+	return volume;
+}
+
+auto Lab::Impl::liquid_g(const CellState &state) const -> double {
+	double g = 0.0;
+	for (size_t s = 0; s < state.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		const SpeciesDef &def = table().species(id);
+		if (state.amount[s] > 0 && !def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
+			g += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(table().molar_mass_ug(id)) * 1e-6;
+		}
+	}
+	return g;
+}
+
+auto Lab::Impl::lying_in(const Item &x, double &mixture, double &sediment) const -> void {
+	const Fill held = fill(x);
+	const double condensed = held.defined ? held.condensed * 1e6 : 0.0, solid = solid_m3(x) * 1e6;
+	sediment = (1.0 - x.suspended) * solid;
+	mixture = liquid_m3(x) > 0.0 ? std::max(condensed - sediment, 0.0) : 0.0;
+}
+
+auto Lab::Impl::swirl_of(const Item &x) const -> contents::Swirl {
+	const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+	if (g == nullptr || !(x.swirl > 0.0)) {
+		return contents::Swirl{};
+	}
+	double mixture = 0.0, sediment = 0.0;
+	lying_in(x, mixture, sediment);
+	return contents::swirl(*g, turn_of(x), mixture, sediment, liquid_g(x), x.swirl);
+}
+
+auto Lab::Impl::vortex(const Item &x) const -> double {
+	if (!(x.swirl > 0.0)) {
+		return 0.0;
+	}
+	if (!(x.share_energy > 0.0) || std::fabs(x.swirl - x.share_energy) > 1e-2 * x.share_energy || x.swirl_for != x.share_for || !(std::fabs(x.suspended - x.share_held_up) <= 1e-3)) {
+		x.share = swirl_of(x).share;
+		x.share_energy = x.swirl;
+		x.share_for = x.swirl_for;
+		x.share_held_up = x.suspended;
+	}
+	return x.share < 1.0 ? std::min(1.0, x.share * std::cbrt(x.swirl / x.share_energy)) : 1.0;
+}
+
+auto Lab::Impl::set_stirring() -> void {
+	const double keeps = std::exp(-sim->step_seconds() / SWIRL_SECONDS); // (Stage 115: over the step's own length)
+	for (Item &x : items) {
+		// (most vessels, most steps: not stirred, at rest, nothing to do)
+		const bool working = x.stirs.index >= 0 && world().edges()[static_cast<size_t>(x.stirs.index)].power != 0.0;
+		if (x.kind != Kind::Vessel || (!x.stirred && !working && !(x.swirl > 0.0) && !(x.suspended > 0.0))) {
+			continue;
+		}
+		const bool turning = x.stirred && liquid_m3(x) > 0.0;
+		if (x.stirs.index >= 0 && turning != working) {
+			world().set_power(x.stirs, turning ? STIR_WATTS : 0.0);
+		}
+		if (!turning && !(x.swirl > 0.0) && !(x.suspended > 0.0)) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		const Fill held = fill(x);
+		const double condensed = held.defined ? held.condensed * 1e6 : 0.0;
+		const double solid = solid_m3(x) * 1e6, liquid = liquid_m3(x) * 1e6;
+		if (!(liquid > 0.0)) {
+			x.swirl = 0.0;
+			x.suspended = 0.0;
+			world().set_stirring(x.cell, 0.0);
+			continue;
+		}
+		// what the liquid can hold, and what its solids take: worked out when it holds something else (within
+		// a part in a thousand), and when it is tilted
+		// (a signature of the three: each part in two hundred of its volume, each fiftieth of its solids, each
+		// thousandth of a radian is another)
+		const double holds = 1.0 + std::floor(200.0 * std::log(std::max(condensed, 1e-9))) + 1e4 * std::floor(50.0 * std::log(std::max(solid, 1e-9))) + 1e9 * std::floor(1000.0 * turn_of(x));
+		if (holds != x.swirl_for) {
+			x.swirl_for = holds;
+			const double mass = liquid_g(x), density = mass / std::max(condensed - solid, 1e-9); // g/cm^3
+			double depth = 0.0; // cm, of liquid under the surface's middle
+			if (g != nullptr) {
+				const contents::Swirl most = contents::swirl(*g, turn_of(x), std::max(condensed - solid, 0.0), 0.0, mass, 0.0);
+				x.swirl_most = most.most;
+				depth = most.depth;
+			} else {
+				depth = std::cbrt(condensed); // a vessel made to no shape: as deep as it is wide
+				x.swirl_most = mass * 1e-3 * GRAVITY * depth * 1e-2 / 3.0;
+			}
+			// its solids: the power that holds them up (their weight in the liquid times the speed they fall at),
+			// and how fast they settle through the liquid's depth
+			x.swirl_lifts = 0.0;
+			x.settles = 0.0;
+			const CellState &state = world().snapshot_cell(x.cell);
+			double fall = 0.0, weight = 0.0; // m/s, by each solid's volume
+			for (size_t s = 0; s < state.amount.size(); ++s) {
+				const SpeciesId id{ static_cast<int32_t>(s) };
+				const SpeciesDef &def = table().species(id);
+				if (state.amount[s] <= 0 || def.wall || def.phase != Phase::Solid || !(def.molar_volume > 0.0)) {
+					continue;
+				}
+				const double volume = static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume; // m^3
+				const double heavier = std::max(static_cast<double>(table().molar_mass_ug(id)) * 1e-9 / def.molar_volume - density * 1e3, 0.0); // kg/m^3
+				const double grain = particle_diameter(table(), state, id); // m
+				const double falls = heavier * GRAVITY * grain * grain / (18.0 * WATER_VISCOSITY); // m/s (Stokes)
+				x.swirl_lifts += heavier * GRAVITY * volume * falls;
+				fall += volume * falls;
+				weight += volume;
+			}
+			x.settles = weight > 0.0 && depth > 0.0 ? (fall / weight) / (depth * 1e-2) : 0.0;
+		}
+		x.swirl = std::min(x.swirl * keeps + (turning ? STIR_WATTS * SWIRL_SECONDS * (1.0 - keeps) : 0.0), x.swirl_most);
+		if (x.swirl < 1e-9) {
+			x.swirl = 0.0;
+		}
+		// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49)
+		world().set_stirring(x.cell, x.swirl / SWIRL_SECONDS);
+		if (!(solid > 0.0)) {
+			x.suspended = 0.0;
+			continue;
+		}
+		const double gives = x.swirl / SWIRL_SECONDS; // W: what the turning dissipates
+		const double holds_up = x.swirl_lifts > 0.0 ? std::min(1.0, gives / x.swirl_lifts) : (x.swirl > 0.0 ? 1.0 : 0.0);
+		if (holds_up > x.suspended) {
+			x.suspended += (holds_up - x.suspended) * (1.0 - keeps); // stirred up as fast as the liquid turns
+			if (holds_up - x.suspended < 1e-3) {
+				x.suspended = holds_up; // (the last thousandth: there at once)
+			}
+		} else {
+			x.suspended = std::max(holds_up, x.suspended - x.settles * sim->step_seconds());
+		}
+		if (x.suspended < 1e-6) {
+			x.suspended = 0.0; // (the last of a haze: nothing to see, and the sediment is whole again)
+		}
+	}
+}
+
+auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
+	ByHand p;
+	p.turn = x.tilt * contents::full_tilt(g, 1);
+	const Fill held = fill(x);
+	if (!held.defined) {
+		return p;
+	}
+	const double condensed = held.condensed * 1e6, solid = solid_m3(x) * 1e6, share = suspended(x);
+	const double sediment = (1.0 - share) * solid, mixture = std::max(condensed - sediment, 0.0);
+	if (!(sediment > 0.0) && !(x.swirl > 0.0)) {
+		// liquid alone, at rest: from the vessel's table at this turn (Stage 33; contents::plain_pour), so that a
+		// step's cost is a lookup and a frame's does not grow with the clock's speed
+		const contents::PlainPour plain = contents::plain_pour(g, p.turn, mixture, 1);
+		p.head_cm = mixture > 0.0 ? plain.head : 0.0;
+		if (plain.head > 0.0 && mixture > 0.0) {
+			const double over = std::max(mixture - plain.lip_holds, 0.0);
+			p.runs_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), over / sim->step_seconds());
+			p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6;
+			p.carried = share;
+		}
+		return p;
+	}
+	// How the contents lie is worked out for the liquid to the nearest 256th of the vessel's capacity, the
+	// sediment to the nearest 1024th and the vortex to the nearest 256th of its share (Stage 36): between, the
+	// liquid's surface stands over it by what is more over the surface's area, and what is more of either runs.
+	// A step's cost is then most often a lookup while a pour runs, and the answer is what the contents are,
+	// whatever came before.
+	// (the last sixteenth of the vessel's capacity of liquid, and of a sixteenth of that of sediment, exactly:
+	// where little is left the anchor would be as much again as what lies there)
+	const double unit = g.capacity() / 256.0;
+	const double near_mixture = mixture < 16.0 * unit ? mixture : std::round(mixture / unit) * unit;
+	const double near_sediment = sediment < 4.0 * unit ? sediment : std::round(sediment / (unit / 4.0)) * (unit / 4.0);
+	const double near_vortex = x.swirl > 0.0 ? std::round(256.0 * vortex(x)) / 256.0 : 0.0;
+	const contents::Lying l = contents::lying(g, p.turn, near_mixture, near_sediment, near_vortex, 1);
+	const double more = l.liquid && l.surface_area > 0.0 ? (mixture - near_mixture) / l.surface_area : 0.0; // cm, up
+	const double head = l.head + more;
+	p.head_cm = l.liquid ? head : 0.0;
+	const double lip_holds = contents::below(g, p.turn, l.lip_level), brim = std::fabs(l.lip_x);
+	if (l.liquid && head > 0.0 && mixture > 0.0) {
+		const double over = std::max(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0);
+		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
+		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6; // (the drain's rate is of the liquid itself)
+		p.carried = share;
+	}
+	if (l.solid && l.solid_head > 0.0) {
+		const double over = std::max(contents::below(g, p.turn, l.solid_level) - lip_holds + (sediment - near_sediment) / contents::PACKING, 0.0);
+		p.solids = contents::PACKING * std::min(contents::over_brim(brim, p.turn, l.solid_head), over / sim->step_seconds()) * 1e-6;
+	}
+	return p;
+}
+
+auto Lab::Impl::may_run_over(const Item &x, const glass::Vessel &g) const -> bool {
+	if (x.swirl > 0.0) {
+		return true;
+	}
+	const Fill held = fill(x); // (the whole vessel: a layered one's column, Stage 47)
+	if (!held.defined) {
+		return false; // (as by_hand: nothing runs)
+	}
+	struct Held {
+		const glass::Vessel *vessel = nullptr;
+		double turn = 0.0, holds = 0.0;
+	};
+	thread_local Held last;
+	const double turn = x.tilt * contents::full_tilt(g, 1);
+	if (last.vessel != &g || last.turn != turn) {
+		last = Held{ &g, turn, contents::held_at(g, turn, 1) };
+	}
+	return held.condensed * 1e6 >= last.holds * (1.0 - 1.0e-9);
+}
+
+auto Lab::Impl::set_pours() -> void {
+	// what lands as a layer moves after every drain's rate is set (a drain's rate is set
+	// before the step's first transfer)
+	std::vector<int> lay;
+	for (Item &x : items) {
+		if (x.pours_into < 0) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml);
+		double rate = 0.0, solids = 0.0, solids_rate = 0.0;
+		if (g != nullptr && !x.inverted && x.pour_left_m3 >= 0.0) {
+			rate = x.tilt * g->pour_ml_s * 1e-6; // a script's pour: an amount at the vessel's rate, decanted
+		} else if (g != nullptr && !x.inverted && !may_run_over(x, *g)) {
+			rate = 0.0; // (nothing stands over its lip: what by_hand would say, without the search)
+		} else if (g != nullptr && !x.inverted) {
+			const ByHand p = by_hand(x, *g);
+			rate = p.liquid;
+			solids = p.carried;
+			solids_rate = p.solids;
+		} else if (g != nullptr) {
+			const Fill held = fill(x);
+			const double head_m = held.defined ? g->head_inverted(held.condensed * 1e6) / 100.0 : 0.0;
+			const double bore_m = g->cap_bore / 100.0;
+			rate = x.cap * ORIFICE_CD * (PI * bore_m * bore_m / 4.0) * std::sqrt(2.0 * GRAVITY * head_m);
+			solids = 1.0; // upside down, what rests lies on the cap
+		}
+		const double nominal = rate; // (what it pours at, not its last step's remainder)
+		if (x.pour_left_m3 >= 0.0) {
+			rate = std::min(rate, x.pour_left_m3 / sim->step_seconds()); // a scripted pour's last step: exactly what is left
+		}
+		// what it pours lands as a layer of its own on the liquid there (Stage 47; Stage 51: every pour, its stream
+		// then mixing in what it entrains, §6)
+		(void)nominal;
+		if (rate > 0.0 && x.landed == 0) {
+			lay.push_back(x.pours_into);
+			x.landed = 1;
+		}
+		world().set_drain(x.pour, rate, solids, solids_rate);
+	}
+	for (const int t : lay) {
+		push_surface(items[static_cast<size_t>(t)]);
+	}
+	set_landings();
+}
+
+auto Lab::Impl::set_landings() -> void {
+	const auto fall = [&](const Item &t) {
+		const glass::Vessel *g = glass::find(t.glassware, t.nominal_ml);
+		if (g == nullptr) {
+			return 0.0;
+		}
+		const Fill held = fill(t);
+		const double level = held.defined ? std::max(shape_of(g).level(held.condensed * 1e6), g->floor) : g->floor; // (Stage 53: its table)
+		return std::sqrt(2.0 * GRAVITY * (std::max(g->height - level, 0.0) / 100.0 + LIP_GAP));
+	};
+	std::vector<double> speed(items.size(), 0.0);
+	for (const Item &x : items) {
+		if (x.kind != Kind::Vessel) {
+			continue;
+		}
+		if (x.pours_into >= 0) {
+			speed[static_cast<size_t>(x.pours_into)] = std::max(speed[static_cast<size_t>(x.pours_into)], x.gentle ? 0.0 : fall(items[static_cast<size_t>(x.pours_into)]));
+		}
+		if (x.drains_to >= 0) {
+			speed[static_cast<size_t>(x.drains_to)] = std::max(speed[static_cast<size_t>(x.drains_to)], fall(items[static_cast<size_t>(x.drains_to)]));
+		}
+	}
+	for (size_t i = 0; i < items.size(); ++i) {
+		if (items[i].kind == Kind::Vessel && world().meta(items[i].cell).landing != speed[i]) {
+			world().set_landing(items[i].cell, speed[i]);
+		}
+	}
+}
+
+auto Lab::Impl::column_edge(CellId lower, CellId upper) const -> EdgeId {
+	const std::span<const Edge> edges = world().edges();
+	for (size_t i = 0; i < edges.size(); ++i) {
+		if (edges[i].open && edges[i].column && edges[i].a == lower && edges[i].b == upper) {
+			return EdgeId{ static_cast<int32_t>(i) };
+		}
+	}
+	return EdgeId{};
+}
+
+auto Lab::Impl::push_surface(Item &t) -> void {
+	if (!(world().meta(t.cell).column_volume > 0.0) || !(liquid_m3(t.cell) > 0.0) || split_share(t) > 0.0) {
+		return; // (Stage 112: what lands on a split vessel is shared out into its sides by the step)
+	}
+	std::vector<CellId> layers = layers_of(t);
+	if (layers.empty() || layered_cell(layers.back())) {
+		// no spare layer: the column grows a block (Stage 47: as many as it needs, a few at a time)
+		CellId bottom = layers.empty() ? t.cell : layers.back();
+		for (int k = 0; k < COLUMN_BLOCK; ++k) {
+			bottom = world().add_layer_under(bottom);
+		}
+		layers = layers_of(t);
+	}
+	const size_t n = layers.size();
+	const auto all_of = [&](CellId from, CellId to, EdgeId edge) {
+		const CellState &c = world().snapshot_cell(from);
+		std::vector<SpeciesAmount> amounts;
+		for (size_t s = 0; s < c.amount.size(); ++s) {
+			if (c.amount[s] != 0) {
+				amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ c.amount[s] } });
+			}
+		}
+		if (!amounts.empty()) {
+			const Refusal refused = world().transfer(edge, from, amounts, Energy{ c.energy });
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		}
+		(void)to;
+	};
+	for (size_t k = n - 1; k >= 1; --k) {
+		if (layered_cell(layers[k - 1])) {
+			all_of(layers[k - 1], layers[k], column_edge(layers[k], layers[k - 1]));
+		}
+	}
+	const CellState &top = world().snapshot_cell(t.cell);
+	std::vector<SpeciesAmount> down;
+	for (size_t s = 0; s < top.amount.size(); ++s) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (top.amount[s] > 0 && !def.wall && def.phase != Phase::Gas) {
+			down.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ top.amount[s] } });
+		}
+	}
+	const Refusal refused = world().transfer(column_edge(layers[0], t.cell), t.cell, down, enthalpy_carried(table(), down, kelvin(t.cell)));
+	CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+	mid_step = true; // (moved before the step: a trace begun after it cannot start where the last one ended)
+}
+
+auto Lab::Impl::fade_flames() -> void {
+	const double keep = std::exp(-sim->step_seconds() / flame::fade_s());
+	for (Item &item : items) {
+		for (auto &[el, mol] : item.flame_load) {
+			mol *= keep;
+		}
+		std::erase_if(item.flame_load, [](const auto &e) { return !(e.second > 1e-12); });
+	}
+}
+
+auto Lab::Impl::follow_thermometers() -> void {
+	if (!instruments) {
+		return;
+	}
+	const double tau = instruments::thermometer().time_constant_s;
+	for (Item &x : items) {
+		if (x.kind != Kind::Vessel || x.burst) {
+			continue;
+		}
+		const double t = kelvin(x);
+		x.read_kelvin = std::isnan(x.read_kelvin) ? t : instruments::lagged(x.read_kelvin, t, sim->step_seconds(), tau);
+	}
+}
+
+} // namespace lab

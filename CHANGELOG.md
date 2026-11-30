@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## 0.93.1 (2026-11-29, Stage 113; not yet signed off)
+## Unreleased (Stage 113)
 
 - §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench
   slower than real time, its speeds doing nothing): the frame's first step, which the screen checks, cost 3.4 ms of
@@ -8,6 +8,289 @@
   for every fast equilibrium of the tables before asking whether it could go at all: now it asks that first, and
   makes them once a cell. Its verdicts are as they were. A checked step of the bench 0.7 ms, about ten steps a frame.
 
+## 0.125.0 (Stage 125)
+
+- §9 (Stage 125, `docs/TDD_125_NUCLEUS.md`; Stage 117's Open, the user's "proceed"): **a nucleus is a count**, its
+  own mass far under a quantum: nuclei add particles, and only a solid's first ones bring its first quantum. Each had
+  been a whole quantum of the solid, so a burst of them asked more than a solution held, and copper oxide growing from
+  base went as the inverse of the step. Its growth now converges as the step shortens (black at two minutes: 0.70,
+  0.73, 0.73 at 1/120, 1/240, 1/480 s); calibrated again there, 1.35e9 mol/m²/s per mol/kg (3e9 at 1/60 s before).
+  The seeds bred by stirring alike (`chem_tool study seed`: 1.57 g of 1.94 at 20 min, as before).
+- §3: where a rated reaction asked more than twice what its cell held, the guide shortens the step by what it took
+  against what it asked (Stage 117 held it to 1/60 s, too coarse for the blackening's ramp): the copper cycle in
+  guided steps within 1.6 resolutions of its run at 1/240 s.
+
+## 0.124.0 (2026-11-30, Stage 124; the user's split of Stage 108: the spirit burner a stage of its own; signed off by the user: "Approved, land and proceed")
+
+- §7, §13 (Stage 124, `docs/TDD_124_SPIRIT_BURNER.md`; `docs/CURRICULUM.md`, experiment 25): **the spirit burner**. A
+  burner of ethanol whose flame burns in a zone of its own: its bottle feeds its wick at Spalding's rate (Kanury's B,
+  the film calibrated to ethanol's measured droplet burning constant, 0.81 mm²/s) while it is lit (its zone above
+  ethanol's autoignition, 363 C); the fuel boils at the wick's top into the zone, which draws the room's air by
+  diffusion and burns it by the gas law. Its plume carries heat into the room's air (calibrated: alone and radiating
+  nothing it stands at ethanol's adiabatic flame temperature, 2196 K), 0.22 of what it burns radiates (methanol's
+  measured radiant fraction), and what stands over it takes Sibulkin's laminar stagnation-point heat. A match lights
+  it, its cap puts it out; a balance weighs it. A lit one holds the step to 1/60 s.
+- §13: a burner's `lit` condition; what stands on a balance is picked before the balance.
+- §13.7: the experiment `combustion` (a spirit burner weighed, heating 100 g of water 20 K, weighed again: -239 kJ/mol,
+  17 % of the table's 1367; the rest up past the flask in the hot gases, a fifth as its light).
+
+## Stage 126 (2026-11-30; GAME_SPEC stays 0.117.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_126_VERIFY_UPKEEP.md`: **main's verification keeps its own code and its maps current**: its daemon runs
+  itself again when a land changed its code (it had gone on without Stage 123's cover); after a verification every
+  entry whose map is old is mapped again, not only those that ran; a land's refused push is tried again. Measured:
+  with the cover, 7449df1's verification took 1,486 s (6,465 s for c5a8b0d's a day before, 10,554 s uncached).
+
+## 0.117.2 (2026-11-30, Stage 99; signed off by the user: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon")
+
+- §10 (Stage 99, `docs/TDD_99_LIQUIDS.md`; the plan's "liquids of their own, and liquids that do not mix"): **mercury
+  and dodecane are liquids of their own**, each with its measured density by temperature, viscosity and conduction,
+  and a vapour (mercury's a quarter of a pascal at 25 C; it boils at 357 C). **Each liquid has its own
+  compressibility and surface tension**: a sealed vessel's liquids give each by its own (mercury a twelfth of
+  water's; brim-full and warmed it rises 45 bar a kelvin). Each number held to its source.
+- §10, **Liquids that do not mix** (the user: "Approved, proceed"): whether two liquids mix is the activity model's,
+  fitted to their measured solubilities in each other. A cell holding water and an oil stands as two liquids in
+  equilibrium: each at its own vapour pressure (water and cyclohexane boil together at 69.4 C, as measured), each
+  dissolved in the other to its measured trace. What is dissolved is dissolved in the liquids that dissolve it:
+  salt water over mercury has the molality it has without the mercury.
+- §6, **Layers of liquids that do not mix**: in a vessel they stand as layers by their densities (dodecane over
+  water over mercury), part when poured together, stay apart through a stir, and each takes up the other to its
+  saturation at a rate of its own. Ethanol laid on water is a layer until it has diffused or been stirred in. A
+  column of one liquid is as it was.
+- §13.7: the experiment **Liquids that do not mix** (`oil_and_water`); tutorials can ask how many liquids stand in a
+  vessel (`liquids`).
+- §12, §20: a vessel's liquid still bends light by one index (its liquids' mean); mercury lying under another liquid
+  is left out of it and drawn as a level dark band, not yet a mirror under water (alone it is the mirror). The
+  user, at the sign-off: the mirror under water in a later stage, soon: Stage 127, each layer its own index.
+- §18: L1 holds a cell's liquids to their hull, worked out apart from the model.
+- Found and mended: mercury's vapour in a barometer's void had no temperature (a gas under a pascal now stays with
+  its liquid in a tube); the first fit of the pairs with mercury gave the model a third liquid that is not there.
+- Found, not mended here: the test framework's approximate comparison checks next to nothing on numbers far under
+  1; this stage's tests compare relatively, some twenty older ones do not (TDD 99, Open).
+## 0.117.1 (2026-11-30, Stage 98; signed off by the user: "Approved, merge and proceed. Let's keep the 12 mm tubing")
+
+- §6, Tubes (Stage 98, `docs/TDD_98_PATHS.md`; the plan's "wide bores"): **the lighter passing the heavier**. In
+  a bore wide enough a liquid over a gas falls through it and the gas rises as a long bubble, at the measured
+  speed (Viana et al.'s correlation; none under Bretherton's bore, 5.0 mm for water; Zukoski's part for a tube
+  aslant; water's surface tension IAPWS's): each held to its source. In the bench's 4 mm tubing nothing changes.
+- §13, Glass tubing: a tubing's bore a choice (`tubing {bore_mm}`), and the screen's wide one, 12 mm.
+- §13, **Flexible tubing** (the user: "Real tube"): the tube between two syringes' nozzles is a real one, 30 cm
+  that hang between them, hung again as a syringe moves, off by itself where it no longer reaches; what it holds
+  runs out onto the bench when it is taken off. Two syringes of water on it have its air between them.
+- Found and mended: a tube taken off left a void that held nothing, and the gas beside it paid for its room (the
+  world's entropy fell: T2); a saved slug of water under pressure did not load.
+- Not in this stage (the user: "Own stage later"): a condenser's coil.
+## 0.117.0 (Stage 117)
+## Stage 123 (2026-11-30; GAME_SPEC stays 0.116.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_123_SANITIZER_COVER.md`: **the sanitizers run the cheapest entries that run every line**: in main's
+  verification, of the entries to run under ASan and UBSan, the cheapest that between them run every line and branch of
+  the game's code the rest run (`tools/impact.py`'s cover: each entry's lines, by their text, in the coverage map), 36 %
+  of the sanitizers' cost after each of the last thirteen stages' changes; every entry once a week. The verification
+  takes a ticket in the gates' queue. Short tests for what only the long plays ran (a tutorial's wire check and its
+  results; a hot solid's glow and a balloon's condensed pool).
+
+## 0.116.2 (2026-11-30, Stage 108; the user's choices: NRTL on measured pairs, burning as a reacting gas, the spirit burner a stage of its own)
+
+- §8, §10 (Stage 108, `docs/TDD_108_LIQUIDS.md`; `docs/CURRICULUM.md`, step I): **other liquids**. Ethanol, acetone and
+  cyclohexane, each a liquid (NIST's rows) and its vapour (calibrated to NIST's Antoine rows: every boiling point within
+  0.04 K). **Each liquid's own** density, viscosity and rows for convection (`data/liquids.json`; water's moved there,
+  unchanged to the bit). **Liquids that mix** by NRTL, each pair fitted to measured isobaric vapour-liquid equilibria:
+  ethanol and water's azeotrope at 351.30 K and x 0.887 (Lai et al.: 351.32 K, 0.891); water and cyclohexane, which
+  separate, mix ideally until layers of liquids hold them apart (Stage 99). Each liquid's measured refractive index.
+- §7: **a rated law among gases** (Westbrook and Dryer's global form) and **ethanol's combustion** at their rate: it
+  stands at a room's temperature, burns out in a step in a flame. (The spirit burner that burns it is the next stage.)
+- §13: a stopper with a bore (Dumas's flask's capillary: its vessel's mouth open, its air hardly diffusing back); a
+  stoppered vessel moved, weighed and stood in another with its stopper; one vessel standing alone in another wherever
+  its profile fits (a conical flask in a 1000 mL beaker, ISO 3819's new size).
+- §13.7: the experiments `mixtures` (ethanol and two mixtures with water boiled in a water bath: 78.1, 81.5 and 86.7 C,
+  measured 78.3, 81.8, 86.6, Raoult's 78.3, 92.0, 97.4) and `dumas` (a volatile unknown's molar mass, acetone or
+  cyclohexane, by a stoppered flask in a boiling bath).
+- §18: L1, L2.
+## Stage 122 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_122_VERIFY_CHANGED.md`: **main's verification runs what changed**: the result cache at the full level (an
+  entry whose inputs passed a full verification is not run again), the map made again for the entries that ran; once a
+  week every entry, the cache off, and the whole map; at the gates' priority on every core (it had done 9 of 2,384
+  entries in two hours, uncached on a third of the cores at nice 15 under the day's load).
+
+## Stage 121 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- §3 (Stage 117, `docs/TDD_117_GUIDED_STEPS.md`; the user's request, 2026-11-29: a fast clock bound by what happens,
+  not by its speed): **the step's length chosen by what is happening**: each step the shortest of the guide's (what
+  the last step changed: a cell's temperature 0.5 K where its matter changed, an amount 2 % (a vessel's layers as one,
+  a drain's every-step liquid not counted), the heat a phase change hid, the larger of 0.03 K and 0.01 of what drives
+  it; scaled to 0.8 of the limit, twice at most, a quarter at least, 1/240 s to a day; 1/60 s again after a command,
+  a signal's change, or a reaction that asked more than twice what its cell held), the next event's (a timer's zero,
+  a notice part's hold's end, a PWM edge, a logger's moment), a hand's (1/60 s while one pours) and the span's (a
+  frame's at its speed, a wait's, a `wait_until`'s threshold). `Lab::run` (whole steps for the frames: D1); the guide
+  is state (saved, digested). The demo's session in 28,425 steps (820,772 at 1/60 s), the pressure session in 1,893
+  (115,426); an hour at rest in 88. Every converge scenario within an instrument's resolution of its run at 1/120 s,
+  or the model's spread.
+- §18 M4: a session in guided steps reads as at 1/120 s; the gate's guided `converge` cases; it fires on a guide a
+  hundredfold.
+- Times by the clock where they were by the steps: `chem_tool run`'s notices and commands (`cg_lab_ticks`), a control
+  setting's moment in the readout. A tubing taken off with gas beside the liquid in a span: the gas left given the
+  room's work on its grown void (T3). The copper cycle's hydrochloric acid check 45 mL (it had a millilitre's margin);
+  the activity series' five tubes above 4 mL of a hand's 5 (a hand misses by a tenth).
+
+## 0.116.0 (Stage 116)
+
+- §3, §5 (Stage 116, `docs/TDD_116_ANY_STEP.md`; the user's contract, refined 2026-11-29: each scenario held to its own
+  small-step limit, within the larger of an instrument's resolution and the model's spread there): **every process
+  consistent at any step's length**, measured by `chem_tool converge` (a session at steps of each length, what
+  instruments read of each vessel after each command, against the shortest's) and held by the gate's `converge` cases.
+- §5: **heat conduction as a network** solved over the step (closed form to two cells, backward Euler over the step
+  and its halves extrapolated to 64, each solve free of differences of large terms; edge by edge past that, or where
+  a solution would pass its extremes or make less entropy than nothing); a strong edge's heat from its cells' balances.
+  Was edge by edge: a flask between a flame and the room came out 250 K colder at steps of 10 s. The step +29 %.
+- §18 T1 (the user's approval): a conduction's heat by the maximum principle (`LedgerEntry::conducted`); UX6's sweep
+  within a quantum an edge over a cell's heat capacity.
+- §3: **what is under a quantum of a flow carried** (`Simulation::carry_over`: a gas at a mouth, a solute across a
+  layer); an expulsion's rounding up credited to the next step's share (a quantum of every gas a step had left a
+  cuvette: pure water's conductivity 0.73 to 0.90 uS/cm across steps of 1/120 to 1/10 s, now within 0.006 of a
+  resolution).
+- §6: a column grows to 32 layers at most; a tube's top evaporates a bore's length a sixtieth of a second, the step's
+  share of it; the closure's halves no shorter than an eighth of the step nor of a sixtieth of a second (the tubing
+  session's notes). `make screenshots`: its drags hover before they press, as a hand does (a press over a vessel with
+  one carried poured by hand, and since Stage 115 kept the clock at 1x).
+
+## 0.115.1 (2026-11-30, Stage 96; signed off by the user: "Approved, merge and proceed")
+
+- §12.3 (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"): **bent cylinders**. A
+  patch in a frame of its own (a shape's pieces), a torus's ring swept about its own axis, a tube's shape made from
+  its path or a stretch of it, what lies in it along it (slugs, flat interfaces across the bore), in the truth's
+  tracer, the scene and the pass; a tube found by where it is as seen (its footprints the passes' rectangles and
+  the grid's squares). §18: O30 (closed forms), O31 (a path's shape is closed); O9, O15 and O16 on tubes.
+- §12.3, "Tubing layers" (the user's rules, 2026-11-29): the part of a tube in a vessel is of that vessel's complex;
+  a tubing that crosses something has a layer of its own nearer the eye; **a bridge** between the two is a member
+  of every layer it goes through and met by a ray once. The tubes' scene (the experiments' "Glass tubing", optics
+  alone): a siphon in the three kinds of section, its bridges aslant, an arch, an S in depth.
+- §12.3, §18 O15 (Stage 96): **a torus met by a ray along its axis** (a tube's turn lying in the screen's plane) is
+  solved from where the ray is level with the tube's circle: in single precision one ray in twelve through such a
+  turn had lost surfaces (a white arc along the turn on the GPU). O15 now lays its rays over a path's shape too.
+- §12.3 (Stage 96): **each slug of a tube its own liquid's colour**: a band of the body along the path, as a
+  layered vessel's layer up it; the tubes' scene's arch a drop of a chromate solution.
+- §12.3 (Stage 96): **the host's passes over the rectangles in runs of one pipeline** (every rectangle's corners,
+  then every rectangle's pixels; a pixel in two rectangles the first's by where it is): a barrier or a change of
+  pipeline between two dispatches cost 1.2 ms each on the GPU measured, 2.4 ms a rectangle a frame. The tubes' scene
+  (49 rectangles) 26 ms a frame while it settles for 148, the settled picture the same byte for byte; a bench's play
+  as it was.
+## Stage 118 (2026-11-29; GAME_SPEC stays 0.115.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed")
+
+- `docs/WORKFLOW.md` "Merging main" and "Landing" (Stage 118, `docs/TDD_118_LANDING.md`; the user's goal: a land in
+  well under 5 minutes): **merging main without hand work**: CHANGELOG.md by git's union (a branch's entry headed
+  `## Unreleased`, its version given at landing; ctest `changelog_form`), GAME_SPEC's Version line written only by
+  landing, the data's JSON by value (`tools/merge_tables.py`: main's additions first, the formatting kept; on the last
+  30 stages' merges as the hand resolution 51 times in 51), a session's record kept and marked for re-recording on the
+  merged build (`tools/merge_golden.sh`), CLAUDE.md a map and `docs/ARCHITECTURE.md` a clause a line, no table's count
+  in a test; ctest `merge_drivers`.
+- **`make pre-land` and `make land`** (`tools/land.py`): main merged into a scratch copy and its fast tier run while
+  the user tests; at the sign-off, main in seconds when nothing has moved. **Main's full verification**
+  (`tools/verify_main.py`) ten minutes after merges stop, never restarted by one, a failure made plain, not reverted
+  (ctest `verify_main_rule`).
+- **The gates' queue**: only the full gates queue; a commit gate, `make quick` and `make check` run at once (the
+  fast tier: no entry over 10 s at its quietest, each case's costs by its file and title); the gates niced below the
+  user's; each entry's
+  quietest recent run kept (`costs/<tree>.history.json`); every gate's run in a shared history
+  (`tools/gate_report.py`); `make quick` at the gate's sampling, so their passes are each other's.
+## 0.115.0 (2026-11-29, Stage 115; signed off by the user: "LGTM, approved, merge and proceed")
+
+- §3, §13.1 (Stage 115, `docs/TDD_115_CLOCK.md`; the user's request, 2026-11-29: 600x truly, a ceiling of 1,000,000x or
+  more; the first of three stages): **the clock**: the lab's time in ticks of 1/60 µs, each step adding its own length;
+  a step of 1/60 s at 1x and faster, the speed's share of it slower (a tick at a millionth); what is timed (a wait, a
+  timer, a notice part's hold, a controller's integral, PWM and its time at a limit, a logger, the detectors' quarter
+  second, each moment written) timed by the clock, every lab process over its step's own length. Saves and digests as
+  before where the clock is the steps': the goldens unchanged.
+- §13.1 (the user's choice: "Up to 1,000,000x, and also slowdown up to 1,000,000x ... as an exponential slider"): **the
+  speed's slider**, a millionth to a million times real time, to two figures, stops at each power of ten, 60x and
+  600x (`speed:<n>`); the top bar's time by the clock, to the speed's digits, then hours, days, years. **A hand at work
+  keeps the clock at 1x at most** (a pour by hand, a plunger's handle: the user's choice), the speed chosen kept.
+
+## 0.114.0 (2026-11-29, Stage 114; signed off by the user: "114 approved, merge and proceed")
+
+- §12.3 (Stage 114, `docs/TDD_114_PASS_COST.md`; Stage 83's ten-tube measurement, owed to the tubing session: Le
+  Chatelier's bench 52.8 ms a frame settled against 28.8 before Stage 83): **a ray's walk by the user's rules**: from
+  the eye in, each layer once, at most one **vessel complex** in each (the glassware of one layer standing in one
+  another or overlapping, the user's choice, four bodies at most, traced at once); heading away, the layers behind;
+  turned back, the layers in front alone; nothing meets another thing of its own layer (a mirror shows the layers in
+  front of it, not its neighbours: the user's choice); then the room's faces. A body's pixels follow the other layers
+  sharing its rows and its complex (a steaming bath had kept every pixel of its rows from settling). For tubing: each
+  tubing complex on a layer of its own in front of the placed one, its first section joining its vessel's complex.
+- §12.3: the tracing passes compiled twice, with a complex's tracer and without, the first run only over the
+  rectangles whose rays may reach a complex of more than one body (`cg_optics.rectangle_groups`); the plain build's
+  walk held ray by ray to the reference's (`optics_ray_plain`, `test_walks.cpp`). Le Chatelier's bench 9.9 ms a frame
+  settled (before 83: 8.9, Stage 83: about 39); three tubes stood in its bath 46 to 47 ms (before 83: 27.2, Stage 83:
+  52.8).
+
+## 0.112.0 (2026-11-29, Stage 112, merged after Stage 95; signed off by the user: "Approved, merge and proceed")
+
+- §6 (Stage 112, `docs/TDD_112_SIDES.md`; the user's request, 2026-11-28, and choices: split where an asymmetry arises,
+  this mechanism first): **side by side**: a vessel's liquid as a left and a right column under its one top, each at its
+  share of the cross-section, each with its own layers; split between steps (refused when sealed), joined once alike
+  unless held; the top's surface film over both; along side edges between every two of their layers: one level, a
+  **lock exchange** (Rotunno, Klemp, Bryan and Muraki 2011's constant state, 0.4746 √(g′H) at half the depth; then by height, below), a
+  stirred vessel's turbulence, Fick's and Nernst and Planck's law and conduction across their overlap.
+- §6 (the user's request, 2026-11-29, to see a gradient across and one down at once): **a porous divider** between a
+  split vessel's sides, holding them apart, what is dissolved crossing its slab at D over its formation factor (3.4,
+  Bolève et al. 2007's glass-bead packs), heat at its bed's conductivity; the lab's `divider` command and button, a
+  bench's `divider`, a tutorial's `divided`; the experiment `divider` (green over blue beside water; lifted, the blue
+  runs under the water).
+- §6 (the user's test: lifted, the sides' layers stood at different heights): **the exchange by height**, each height's
+  pressure difference driving its flow (no net flow), calibrated to Rotunno et al.'s flux at the lock, what runs across
+  landing at the height its density belongs at; the sides one again once alike by height. (A change of a layer's share
+  is a change of the world's topology: a stale column once boiled a joined vessel's top.)
+- §6, §12 (the user's proposal: a gradient between two cells represented, not resolved by more cells; chosen: across
+  first, a profile everywhere): **the gradient across as a profile**: each side edge keeps its gradient's age; what is
+  dissolved crosses as two uniform media meeting do, Δc √(D/π)(√(age + dt) − √age), until the profile outgrows the
+  two sides' middles; drawn by the error-function profile, the water by a divider tinted, fading from it. (Adaptive
+  columns across, built and set aside: branch stage-112-columns-wip.)
+- §18: L1 over each side; **L2**, a split vessel's sides.
+- §12: each side's bands, picked in the vessel's frame in the pass and the truth; O1 over the right's table.
+- §13: a vessel's view `split` and `layers_right`; the walls by side; saved, loaded and digested only when present;
+  a bench's `sides`; the experiment `sides`.
+
+## 0.95.0 (2026-11-29, Stage 95, merged after Stage 94; signed off by the user: "Both seem to work. Approved, merge and proceed")
+
+- §6 (Stage 95, `docs/TDD_95_TUBES.md`; the user: "Tubing should be a vessel"): **a tube is a vessel**, in the
+  core. A path in space (straight runs and arcs); its contents slugs along it, each a sealed cell with its own
+  pressure in the closure; an interface between two moved by their pressures, each one's friction over its half
+  and the weight of each half over its rise; ends at vessels' ports; a liquid parting where its own weight takes
+  it under what it can stand (a barometer's void by no rule of its own). V4.
+- §3: the core's own sine, cosine and arctangent (a path's arcs).
+- A turn's loss: a curved pipe's friction over a straight one's (White 1929, laminar; Ito 1959, turbulent; held to
+  White's table and to Keulegan and Beij's 1937 measurements).
+- What it gives: Boyle's pressure for a bubble behind a slug; a manometer's `ρ g Δh`; a full tube as Stage 89's
+  conduit; a siphon that runs, does not start empty, and breaks; a front crossing a tube in its law's time; water
+  10.040 m over its dish under its own vapour, mercury 763.44 mm under a void.
+- The closure under hands that jerk: Newton judged by the length of all its residuals; the plungers' moves taken on
+  by degrees where the whole of them does not close; Newton again after the nodes' own sweeps; a slug closed to a
+  share of its tube; a droplet riding in a gas leaves beside it. Random hands on two syringes joined by a tube: no
+  solve left short.
+
+## 0.94.0 (2026-11-29, Stage 94, merged after Stage 83; signed off by the user: "Both seem to work. Approved, merge and proceed")
+
+- §6 (Stage 94, `docs/TDD_94_HEADS.md`; the first stage of the plan the user approved on 2026-11-28: tubing as a
+  vessel, then physical measuring devices): **heights and heads**. A cell has a height over the bench's datum and a
+  conduit's port a height over its vessel's floor (Stage 79's "foot" and "top" were the two ends of it); what stands
+  at a port is what the column holds at that height (a heel stays under it); a port's pressure is its vessel's and
+  the weight of the liquid over it; a crossing is driven by the two ports' pressures less the weight of what
+  crosses over the rise between them, and is met with what it does to the levels it runs between, so it never passes
+  level at any step's length. Vessels open to the room joined by a conduit run by their heads.
+- **Gravity's work** on what falls or is lifted crosses from a reservoir of work the world makes with its first
+  conduit (a world with none is as it was): without it a column filling a closed flask would lower the world's
+  entropy.
+- §18: **Z1**, what a cell takes from gravity is its crossings' weights. F1 asks the law with the drive and the give
+  a crossing was met with.
+- The lab: a square has a side (34.04 mm, what the screen's scale made it); every vessel's height from where it
+  stands; a syringe stood in a vessel (`stand`) has its nozzle in the vessel's liquid: pulled, it draws it up.
+- What it gives: two open vessels level to 0.4 μm; a 1 m column fills a closed flask to `P_atm + ρ g Δh`; a syringe
+  over a beaker draws its water, its air under the room's by what it holds up; two joined syringes of water at
+  different heights run down.
+- No golden record moved (no session has a conduit).
+- Found in the user's playtest: an uncapped syringe stood in a bath of `charles` was drawn, with the bath, as a
+  condenser (gravity's reservoir taken for a coolant by the lab's view). Mended, and held by a test of that sequence on
+  the screen.
 ## 0.93.0 (2026-11-29, Stage 83, merged after Stage 92; signed off by the user: "Approved, merge and proceed")
 
 - §12.3 (Stage 83, `docs/TDD_83_NEXT_BODY.md`; the user's request at Stage 71, handed from chem-game-v2-8d's tubing plan

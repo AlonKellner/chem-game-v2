@@ -96,6 +96,39 @@ struct PairDef {
 	double alpha1 = 2.0, alpha2 = 12.0;
 };
 
+// (Stage 108) The liquids a table knows apart from water (GAME_SPEC §10, Each liquid's own): water is liquid 0 (its
+// density, compressibility, viscosity and rows are the solution model's own); a liquid with no entry, and every solute,
+// is water's. MAX_LIQUIDS bounds them, water included.
+inline constexpr int MAX_LIQUIDS = 8;
+struct LiquidDef {
+	int32_t species = -1; // the liquid species' index
+	// its density at 1 atm in Kell's form, (n0 + n1 t + ... + n5 t^5) / (1 + b t) kg/m^3, t in C, from `low` to `high` C,
+	// beyond them its value and slope at the end
+	std::array<double, 6> density{};
+	double density_b = 0.0, density_low = 0.0, density_high = 0.0;
+	std::vector<ViscosityPoint> viscosity; // by rising temperature
+	std::vector<SolventPoint> solvent; // its rows for convection and conduction, by rising temperature
+	// (Stage 99) its isothermal compressibility at 1 atm in Kell's form, 1/Pa, as the solvent's (SolutionDef); all zero:
+	// it gives as water does
+	std::array<double, 6> compressibility{};
+	double compressibility_b = 0.0, compressibility_low = 0.0, compressibility_high = 0.0;
+	// (Stage 99) its surface tension against its vapour, N/m: sum of a_i (1 - T / tc)^n_i (Mulero, Cachadina and Parra
+	// 2012's form), nought past tc; tc 0: water's (chem/conduit.hpp)
+	double tension_tc = 0.0;
+	std::array<double, 3> tension_a{}, tension_n{};
+	// (Stage 99) false: it holds nothing dissolved (mercury, an oil): molality is per the liquids that do
+	bool dissolves = true;
+};
+// (Stage 108) Two liquids' NRTL parameters (GAME_SPEC §10): ln gamma of each in the other from tau_ab, tau_ba and alpha,
+// held at every temperature (G^E / RT a function of composition alone: the excess is entropic). `splits`: the pair
+// separates into two liquids where it meets (water and cyclohexane): until layers of liquids hold it, a cell holding
+// both mixes them ideally (GAME_SPEC §10, Open).
+struct LiquidPairDef {
+	int32_t a = -1, b = -1; // species indices
+	double tau_ab = 0.0, tau_ba = 0.0, alpha = 0.3;
+	bool splits = false;
+};
+
 // The electrolyte model of a table (GAME_SPEC §10): the Debye-Hückel term and
 // the pairs, at 25 C, used at every temperature.
 struct SolutionDef {
@@ -125,6 +158,10 @@ struct SolutionDef {
 	// cell's liquids do not give: GAME_SPEC §6, Liquids that give)
 	std::array<double, 6> compressibility{};
 	double compressibility_b = 0.0, compressibility_low = 0.0, compressibility_high = 0.0;
+	// (Stage 108) the liquids after water (data/liquids.json), liquid 1 the first; and the pairs of liquids that mix
+	// otherwise than ideally (NRTL)
+	std::vector<LiquidDef> liquids;
+	std::vector<LiquidPairDef> liquid_pairs;
 };
 
 struct SpeciesDef {
@@ -171,6 +208,12 @@ struct SpeciesDef {
 	// None: a master of its own (H+, Na+, CO3 2-, acetate). A retired unit's is its ions'. What `formula_units`
 	// reads matter by.
 	std::array<BasisCount, MAX_BASIS> basis{};
+	// (Stage 108) a liquid: which of the table's liquids it is (0: water's, or none of its own); a solute: 0 (it grows
+	// with water). Set by the table from its solution model, never entered.
+	int32_t liquid = 0;
+	// (Stage 99) a liquid: whether it holds what is dissolved (its LiquidDef's; water and a liquid with no entry do).
+	// Set by the table, never entered.
+	bool dissolves = true;
 };
 
 struct SpeciesId {
@@ -219,13 +262,20 @@ struct Term {
 // over `orders`, which may name any dissolved species: a reactant, a product, or one in none of its terms, a catalyst
 // (it changes the rate and never the equilibrium, which is the reaction's own). `in` is its first reactant with an
 // order, in which a step is exact (the others held over it).
+//
+// Gas (Stage 108, GAME_SPEC §7): a reaction among a cell's gases, Westbrook and Dryer's global form,
+//
+//   rate = prefactor * e^(-activation / RT) * prod_j C_j^order_j * V * affinity factor   [mol/s]
+//
+// over `orders` (gases), C_j each one's concentration in mol/cm^3 and V the cell's gas volume in cm^3 (the prefactor in
+// their cm, mol and s); exact in `in`, its first ordered reactant, as Solution is.
 struct RateOrder {
 	SpeciesId species;
 	double order = 0.0;
 };
 inline constexpr int32_t MAX_ORDERS = 4;
 struct Kinetics {
-	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution };
+	enum class Law : uint8_t { None, FirstOrder, Equilibrium, Surface, Solution, Gas };
 	Law law = Law::None;
 	SpeciesId in;
 	double prefactor = 0.0; // FirstOrder: 1/s. Surface: mol/m^2/s

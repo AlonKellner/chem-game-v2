@@ -25,6 +25,7 @@ struct Data {
 	int least = 4, most = 24;
 	std::vector<std::pair<double, Air>> air; // by kelvin
 	std::vector<std::pair<std::string, std::vector<std::pair<double, double>>>> emittance; // by wall, by kelvin
+	Divider divider;
 };
 
 const Data &data() {
@@ -38,6 +39,8 @@ const Data &data() {
 		for (const nlohmann::json &row : j.at("air")) {
 			d.air.emplace_back(row.at("kelvin").get<double>(), Air{ row.at("k").get<double>(), row.at("nu").get<double>(), row.at("alpha").get<double>(), row.at("pr").get<double>() });
 		}
+		const nlohmann::json &dv = j.at("divider");
+		d.divider = Divider{ dv.at("thickness_mm").get<double>() * 1e-3, dv.at("porosity").get<double>(), dv.at("formation_factor").get<double>() };
 		for (const auto &[wall, rows] : j.at("emittance").items()) {
 			std::vector<std::pair<double, double>> table;
 			for (const nlohmann::json &row : rows) {
@@ -68,6 +71,10 @@ Integrals integrate(const glass::Vessel &v, double from, double to) {
 }
 
 } // namespace
+
+const Divider &divider() {
+	return data().divider;
+}
 
 std::vector<Ring> rings_of(const glass::Vessel &v) {
 	const Data &d = data();
@@ -141,11 +148,12 @@ Air air_at(double kelvin) {
 	return Air{ a.k + (b.k - a.k) * f, a.nu + (b.nu - a.nu) * f, a.alpha + (b.alpha - a.alpha) * f, a.pr + (b.pr - a.pr) * f };
 }
 
-double into_water(double height_m, double wall_k, double fluid_k) {
+double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid) {
 	if (!(height_m > 0.0)) {
 		return 0.0;
 	}
-	const chem::SolventPoint w = chem::solvent_at(chem::builtin_species(), 0.5 * (wall_k + fluid_k));
+	const chem::SolventPoint w = liquid != nullptr ? chem::cell_liquid_at(chem::builtin_species(), *liquid, 0.5 * (wall_k + fluid_k))
+												  : chem::solvent_at(chem::builtin_species(), 0.5 * (wall_k + fluid_k));
 	if (!(w.k > 0.0) || !(w.nu > 0.0) || !(w.alpha > 0.0)) {
 		return 0.0;
 	}

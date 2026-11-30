@@ -1,6 +1,7 @@
 #pragma once
 
 #include "chem/optics.hpp"
+#include "chem/path.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 
@@ -131,6 +132,8 @@ inline constexpr int WALL_ROWS = 1080, WALL_COLUMNS = 1920;
 inline constexpr int WALL_ROW_BASE = 2, WALL_COLUMN_BASE = WALL_ROW_BASE + WALL_ROWS + 1, WALL_BREAK_BASE = WALL_COLUMN_BASE + WALL_COLUMNS;
 // A shape's outline (Stage 33), after its patches: how far from its axis it reaches in each of this many bands
 // of its height (its head says between which heights: z and w).
+// (Stage 96) a piece of a path's shape in the shapes' buffer: vec4s (optics_shapes lays them out)
+inline constexpr int PIECE_VECS = 5;
 inline constexpr int OUTLINE_BANDS = 32;
 // The rays' budget (Stage 33): the points a frame gives, over the whole screen, to the pixels read by their own
 // rays, whose points are rays (a correction each, or one in four where a beam's rays go one way). Asks above it
@@ -166,6 +169,16 @@ inline constexpr int RELAY_RECORD = 4;
 inline constexpr double SCREEN_FILL_X = 0.8, SCREEN_FILL_Y = 0.9;
 } // namespace optics_layout
 
+// (Stage 96) A tube's section as the scene keeps it, for the truth and the shapes: the body it is, its path, bore and
+// wall, the stretch, and the slugs of the whole tube (each to a length along the path, cm, drawn to a sixty-fourth of
+// a pixel; a liquid or not).
+struct OpticsSection {
+	int body = -1;
+	chem::Path path;
+	double bore = 0.0, wall = 0.0, from = 0.0, to = 0.0; // metres
+	std::vector<std::pair<double, bool>> slugs;
+};
+
 struct OpticsScene {
 	// (Stage 90) the display's exposure it is shown at: what the screen multiplies its light by before the gamut (1: as
 	// the room is at its full light; the host meters and adapts it, a test sets it)
@@ -197,6 +210,9 @@ struct OpticsScene {
 	// beams out by them, one rectangle after another (Stage 33).
 	std::vector<float> rectangles;
 	std::vector<int> rectangle_bodies; // which body each rectangle is
+	// (Stage 114) whether a rectangle's rays may reach a complex of more than one body (the passes there run compiled with
+	// OPTICS_GROUPS; such rectangles come first, so that a pixel in two is stepped by the first: Stage 33)
+	std::vector<int32_t> rectangle_groups;
 	// each body's glassware, if it is made as one (GAME_SPEC §12.3, Stage 24): its whole shape, which the truth
 	// traces (null: a cylinder, a prism, a ball, a thing of the lab)
 	std::vector<const glass::Vessel *> vessels;
@@ -221,6 +237,11 @@ struct OpticsScene {
 	std::vector<float> image_weights;
 	// how many records the sensor displays' pixels have in the pool (Stage 46: RELAY_RECORD vec4s each)
 	int relay_pool = 0;
+	// (Stage 114) whether any body stands in another: a group, traced at once (a host runs its tracing passes compiled
+	// with OPTICS_GROUPS only while one is)
+	bool groups = false;
+	// (Stage 96) the bodies that are sections of tubes
+	std::vector<OpticsSection> sections;
 };
 
 // A sensor display's settings (GAME_SPEC §12.4, Stage 46): a thermal camera's screen shows, at each of its pixels, the
@@ -244,6 +265,22 @@ struct OpticsRelay {
 };
 
 // One vessel or balloon as the screen places it.
+// (Stage 96, GAME_SPEC §12.3, Bent cylinders) A tube for the optics: its path (metres: x across, y away from the eye,
+// z up), its bore and its wall (metres), and what lies in it along it: its slugs in order, each from the one before
+// to `to` (metres along the path), a liquid or not (none given: its section's item's liquid all along, or nothing).
+struct OpticsTube {
+	chem::Path path;
+	double bore = 0.0, wall = 0.0;
+	struct Slug {
+		double to = 0.0;
+		bool liquid = false;
+		// which of its item's layers it holds (ItemView::layers: a liquid of its own, its colour a band's along the
+		// path, as a layered vessel's layer's up it); -1: the item's liquid as a whole
+		int layer = -1;
+	};
+	std::vector<Slug> slugs;
+};
+
 struct OpticsBody {
 	const ItemView *item = nullptr;
 	float x = 0, y = 0, w = 0, h = 0; // its rectangle, in pixels
@@ -308,7 +345,23 @@ struct OpticsBody {
 	const std::vector<std::pair<double, double>> *glow_spikes = nullptr;
 	// (Stage 85) a Cone as wide at every height: a discharge lamp's tube of glowing gas
 	bool tube = false;
+	// (Stage 96) A section of a tube (the user, 2026-11-29: the part of a tube that is in a vessel is drawn with that
+	// vessel, the rest by itself): the stretch of `tubing`'s path from `tubing_from` to `tubing_to` (metres along it;
+	// under nought: its end), cut flat across. Its item is its glass (its wall) and its liquid (its index and colour).
+	// (x, y) is where the path's own origin stands on the screen; its rectangle is found: its box as seen, at the
+	// room's scale. Its depth places the path's y = 0.
+	const OpticsTube *tubing = nullptr;
+	double tubing_from = 0.0, tubing_to = -1.0;
+	// (Stage 96, GAME_SPEC §12.3, Tubing layers; the user, 2026-11-29) A bridge: a tube's section that goes across in
+	// depth from one layer's plane to another's is a member of every layer from `layer` to `layer_to` (-1: its one
+	// layer). The scene holds it once in each of them, at the same place in the room (its depth is from `layer`'s
+	// plane); it is one vessel: a ray that has met it in one layer does not meet it again in another. (`span` and
+	// `echo` are optics_compose's own, on the copies it makes: which vessel, and a copy the screen does not list.)
+	int layer_to = -1;
+	int span = 0;
+	bool echo = false;
 };
+
 inline constexpr int OPTICS_LAYERS = 6;
 inline constexpr double PRISM_SIDE_CM = 5.0;
 
@@ -333,6 +386,9 @@ struct OpticsRoom {
 	// (20 cm at a 250 mL vessel's scale), and each layer's plane a gap nearer the eye than the one behind it
 	double wall_px = 284.0;
 	double gap_px = 120.0;
+	// (Stage 97) the scale a tube's path is drawn at, pixels a centimetre at the view (the bench's glassware's own);
+	// 0: the wall's, 20 cm behind (the tubes' scene's)
+	double px_per_cm = 0.0;
 	double front = 0.3; // the radiance of the room in front of the bench, which glass reflects
 	// (Stage 78) the room's faces ruled as the wall is: their white, their lines' radiance, a line's width and their
 	// pitch (pixels at the view); a pitch of 0: plain, each face its mean (`beyond`)
@@ -504,6 +560,9 @@ struct OpticsRay {
 int optics_body(const OpticsScene &scene, const std::string &id);
 // by the pass's own tracer (native/game/shader/optics_pixel.glsl, in float64), and by the truth's
 OpticsRay optics_ray(const OpticsScene &scene, double x, double y, double nm);
+// (Stage 114) the same ray by the walk the GPU runs where no body stands in another (the per-pixel source compiled
+// without OPTICS_GROUPS, in float64): on such a scene, value for value the reference's
+OpticsRay optics_ray_plain(const OpticsScene &scene, double x, double y, double nm);
 // the same in one of the ways a ray goes on from a grating (0: straight on; 1, 2: its orders +1 and -1; 3, 4: +3 and -3)
 OpticsRay optics_ray_way(const OpticsScene &scene, double x, double y, double nm, int way);
 OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double nm);

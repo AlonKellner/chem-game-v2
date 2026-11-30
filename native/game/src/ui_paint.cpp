@@ -1,0 +1,1097 @@
+// painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::paint_part(int index, const Rect &r) -> void {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const Part &p = v.part;
+	bool ringing = v.kind == "alarm" && p.ringing;
+	if (v.place == "bench") {
+		// its face (its kind's colour), its lamp, its port, a timer's strip are bodies of the pass (Stage 22):
+		// nothing is written on it. While it is chosen its name and what it is set to are a label above it;
+		// a highlight round it while it (or an alarm in it) rings
+		if (v.kind == "circuit") {
+			for (const ItemView &o : view.items) {
+				ringing = ringing || (o.kind == "alarm" && o.part.ringing && holds(v.id, o.id));
+			}
+		}
+		if (chosen(index) && index != drag) {
+			std::string says = v.id;
+			if (v.kind == "timer") {
+				const auto seconds = static_cast<int64_t>(std::ceil(seconds_of_ticks(p.left)));
+				says += "  " + text_of("%.0f:", static_cast<double>(seconds / 60)) + text_of("%02.0f", static_cast<double>(seconds % 60));
+			} else if (v.kind == "monitor") {
+				says += p.watching ? "  " + std::string(op_name(p.comparison.op)) : "  unset";
+			} else if (v.kind == "controller") {
+				says += "  " + controller_state(p);
+			} else if (v.kind == "notice" || v.kind == "writer") {
+				says += "  " + std::string(level_name(static_cast<lab::Notice::Level>(p.notice_level)));
+			}
+			text(r.x, r.y - 8, says, WALL_INK, 14);
+		}
+		if (ringing) {
+			outline(Rect{ r.x - 3, r.y - 3, r.w + 6, r.h + 6 }, WARN, 2.0f);
+		}
+		return;
+	}
+	if (v.kind == "circuit") {
+		int held = 0;
+		for (const ItemView &o : view.items) {
+			held += o.part.in == v.id ? 1 : 0;
+			ringing = ringing || (o.kind == "alarm" && o.part.ringing && holds(v.id, o.id));
+		}
+		const bool lit = circuit_out(v.id);
+		rect_fill(r, ringing ? rgba(110, 70, 30) : rgba(40, 60, 80));
+		outline(r, lit ? GOOD : WALL_INK, lit ? 2.0f : 1.0f);
+		outline(Rect{ r.x + 2, r.y + 2, r.w - 4, r.h - 4 }, rgba(90, 110, 140), 1);
+		text(r.x + 4, r.y + 15, short_name(v), INK, 13);
+		text(r.x + 3, r.y + r.h - 4, text_of("%.0f in", held), DIM, 10);
+		circle(r.x + r.w - 8, r.y + 8, 4, ringing ? WARN : lit ? GOOD : BUTTON);
+		return;
+	}
+	rect_fill(r, ringing ? rgba(110, 70, 30) : PANEL_FILL);
+	outline(r, p.out ? GOOD : WALL_INK, p.out ? 2.0f : 1.0f);
+	text(r.x + 4, r.y + 15, short_name(v), INK, 13);
+	if (v.kind == "timer") {
+		const auto seconds = static_cast<int64_t>(std::ceil(seconds_of_ticks(p.left)));
+		text(r.x + 3, r.y + r.h - 4, text_of("%.0f:", static_cast<double>(seconds / 60)) + text_of("%02.0f", static_cast<double>(seconds % 60)), DIM, 10);
+	} else if (v.kind == "monitor") {
+		text(r.x + 3, r.y + r.h - 4, p.watching ? op_name(p.comparison.op) : "unset", DIM, 9);
+	} else if (v.kind == "controller") {
+		text(r.x + 3, r.y + r.h - 4, controller_state(p), DIM, 9);
+	} else if (v.kind == "notice" || v.kind == "writer") {
+		text(r.x + 3, r.y + r.h - 4, level_name(static_cast<lab::Notice::Level>(p.notice_level)), DIM, 9);
+	}
+	circle(r.x + r.w - 8, r.y + 8, 4, ringing ? WARN : p.out ? GOOD : BUTTON);
+	Rect port;
+	if (port_rect(index, port)) {
+		circle(port.cx(), port.cy(), 5, p.out ? GOOD : WALL_INK);
+	}
+	if (sense_rect(index, port)) {
+		circle(port.cx(), port.cy(), 4, p.watching ? SENSE : WALL_INK);
+	}
+}
+
+auto Ui::Impl::paint_circuit() -> void {
+	const Rect p = circuit_panel(), g = circuit_grid();
+	rect_fill(p, rgba(52, 56, 62));
+	outline(p, GLASS, 1);
+	const ItemView &k = view.items[static_cast<size_t>(opened_index())];
+	text(p.x + 20, p.y + 36, "inside " + k.id + (k.part.in.empty() ? "" : ", in " + k.part.in), INK, 20);
+	text(p.x + 20, p.y + 58, "move parts in it; wire them in and out", DIM, 13);
+	button(circuit_close(), "close");
+	if (!k.part.in.empty()) {
+		button(circuit_up(), "up");
+	}
+	for (int c = 0; c <= k.part.inner_w; ++c) {
+		line(g.x + static_cast<float>(c) * 40, g.y, g.x + static_cast<float>(c) * 40, g.y + g.h, GRID, 1);
+	}
+	for (int r = 0; r <= k.part.inner_h; ++r) {
+		line(g.x, g.y + static_cast<float>(r) * 40, g.x + g.w, g.y + static_cast<float>(r) * 40, GRID, 1);
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		if (i != drag && view.items[static_cast<size_t>(i)].place == "circuit" && visible(i)) {
+			paint_item(i, drawn(i));
+		}
+	}
+}
+
+auto Ui::Impl::out_point(int index, float &x, float &y) const -> bool {
+	const int shown = shown_as(index);
+	if (shown < 0) {
+		return false;
+	}
+	Rect r;
+	if (shown == index && port_rect(index, r)) {
+		x = r.cx();
+		y = r.cy();
+		return true;
+	}
+	r = drawn(shown);
+	x = r.x + r.w;
+	y = r.cy();
+	return true;
+}
+
+auto Ui::Impl::sensing_ends(int part, float &x0, float &y0, float &x1, float &y1) const -> bool {
+	Rect port;
+	if (!is_part(part) || !on_bench(part) || !sense_rect(part, port)) {
+		return false;
+	}
+	const int item = item_index(view.items[static_cast<size_t>(part)].part.quantity.item);
+	if (item < 0 || !on_bench(item) || is_part(item)) {
+		return false;
+	}
+	x0 = port.cx();
+	y0 = port.cy();
+	sensed_point(part, item, x1, y1);
+	return true;
+}
+
+auto Ui::Impl::rig_ends(const Rig &r, float &x0, float &y0, float &x1, float &y1) const -> bool {
+	const int a = item_index(r.from);
+	if (a < 0 || !out_point(a, x0, y0)) {
+		return false;
+	}
+	const int target = item_index(r.item);
+	if (target >= 0 && is_part(target) && shown_as(target) != target) { // a timer's reset, in a closed circuit
+		if (shown_as(target) == shown_as(a)) {
+			return false;
+		}
+		in_point(shown_as(target), x1, y1);
+	} else {
+		control_point(r.item, r.control, x1, y1);
+	}
+	return true;
+}
+
+auto Ui::Impl::paint_signals() -> void {
+	const double pulse = 0.5 + 0.5 * std::sin(clock * 5.0);
+	const uint32_t alarm_colour = (WARN & 0xffffff00u) | static_cast<uint32_t>(140.0 + 115.0 * pulse);
+	const auto on = [&](const std::string &part) {
+		const int i = item_index(part);
+		return i >= 0 && view.items[static_cast<size_t>(i)].part.out;
+	};
+	const auto in_chain = [&](const std::string &part) { return std::find(chain.begin(), chain.end(), part) != chain.end(); };
+	for (const Wire &w : view.wires) {
+		const int a = item_index(w.from), b = shown_as(item_index(w.to));
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		if (a < 0 || b < 0 || shown_as(a) == b || !out_point(a, x0, y0)) {
+			continue; // inside one closed circuit: not on the screen
+		}
+		in_point(b, x1, y1);
+		const bool lit = in_chain(w.from), standing = on_bench(shown_as(a)) && on_bench(b);
+		if (!standing || lit || on(w.from)) {
+			line(x0, y0, x1, y1, lit ? alarm_colour : on(w.from) ? GOOD : WALL_INK, lit ? 3.0f : standing ? 1.0f : 2.0f);
+		}
+	}
+	for (const Rig &r : view.rigs) {
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		if (!rig_ends(r, x0, y0, x1, y1)) {
+			continue;
+		}
+		const bool standing = on_bench(shown_as(item_index(r.from)));
+		if (!standing) {
+			line(x0, y0, x1, y1, on(r.from) ? rgba(90, 140, 230) : rgba(110, 130, 160, 200), 2);
+			circle(x1, y1, 4, rgba(90, 140, 230));
+		} else if (on(r.from)) {
+			line(x0, y0, x1, y1, rgba(90, 140, 230), 1); // a highlight: it is working its control
+		}
+	}
+	// a wire in hand, and a part out of the drawer
+	Rect port;
+	if (wiring >= 0 && port_rect(wiring, port)) {
+		line(port.cx(), port.cy(), px, py, GUIDE, 2);
+	}
+	if (sensing >= 0 && sense_rect(sensing, port)) {
+		line(port.cx(), port.cy(), px, py, SENSE, 2);
+	}
+	if (draining >= 0 && outlet_rect(draining, port)) {
+		line(port.cx(), port.cy(), px, py, rgba(70, 120, 190, 230), 2);
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+		if (view.items[static_cast<size_t>(i)].part.watching && sensing_ends(i, x0, y0, x1, y1)) {
+			line(x0, y0, x1, y1, (SENSE & 0xffffff00u) | 0x70u, 1); // a highlight: it is reading
+		}
+	}
+	if (making >= 0) {
+		const Rect ghost{ px - 18, py - 18, 36, 36 };
+		rect_fill(ghost, PANEL_FILL);
+		outline(ghost, GUIDE, 2);
+		text(ghost.x + 4, ghost.y + 15, std::string(1, static_cast<char>(DRAWN[making][0] - 'a' + 'A')), INK, 13);
+	}
+	// what set an alarm off, pulsing, until the clock plays
+	for (const std::string &part : chain) {
+		const int i = item_index(part);
+		if (i < 0 || shown_as(i) < 0) {
+			continue;
+		}
+		const Rect r = drawn(shown_as(i));
+		outline(Rect{ r.x - 6, r.y - 6, r.w + 12, r.h + 12 }, alarm_colour, 3);
+		const Part &x = view.items[static_cast<size_t>(i)].part;
+		const int watched = x.kind == PartKind::Monitor ? item_index(x.quantity.item) : -1;
+		if (watched >= 0) {
+			const Rect w = drawn(watched);
+			outline(Rect{ w.x - 10, w.y - 10, w.w + 20, w.h + 20 }, alarm_colour, 4);
+		}
+	}
+	for (const std::string &alarm : rung) {
+		const int i = shown_as(item_index(alarm));
+		if (i >= 0) {
+			const Rect r = drawn(i);
+			outline(Rect{ r.x - 8, r.y - 8, r.w + 16, r.h + 16 }, alarm_colour, 4);
+		}
+	}
+}
+
+auto Ui::Impl::paint_slots() -> void {
+	for (const int k : shown_slots()) {
+		const Rect r = slot_rect(k);
+		const Goal *g = goal_of(k);
+		std::string held; // what is handed in there
+		for (const ItemView &v : view.items) {
+			held = v.place == "outbox" && v.slot == k ? v.id : held;
+		}
+		// its state at a glance: a green band and border while met; amber while what is there falls short
+		const bool met = g != nullptr && g->met, short_of = g != nullptr && !g->met && !held.empty();
+		if (met || short_of) {
+			rect_fill(Rect{ r.x + 1, r.y + 1, r.w - 2, 26 }, met ? rgba(46, 125, 70) : rgba(150, 105, 30));
+		}
+		outline(r, met ? GOOD : short_of ? WARN : WALL_GRID, met || short_of ? 3.0f : 1.0f);
+		text(r.x + 6, r.y + 19, std::to_string(k), met || short_of ? INK : WALL_INK, 15);
+		if (g == nullptr || !g->game) {
+			button(goal_button(k), g == nullptr ? "+ goal" : "edit", false, 12);
+		} else {
+			text(r.x + 22, r.y + 19, "game", met || short_of ? INK : WALL_INK, 11);
+		}
+		if (g == nullptr) {
+			continue;
+		}
+		circle(r.x + r.w - 10, r.y + 14, 5, g->met ? GOOD : BUTTON);
+		text(r.x + 6, r.y + 44, met ? "met" : short_of ? "not met" : "open", met ? rgba(30, 110, 55) : short_of ? rgba(150, 90, 10) : WALL_INK, 13); // dark: on the lit wall
+		float y = r.y + 60;
+		for (const std::string &line : wrapped(g->name, 15)) {
+			text(r.x + 6, y, line, WALL_INK, 12);
+			y += 14;
+		}
+		for (const GoalTerm &t : g->terms) {
+			y += 4;
+			for (const std::string &line : wrapped(term_name(t), 17)) {
+				text(r.x + 6, y, line, WALL_INK, 10);
+				y += 12;
+			}
+			std::string says = std::string(op_name(t.comparison.op)) + " " + shown(t.quantity, t.comparison.a);
+			text(r.x + 6, y, says, WALL_INK, 10);
+			y += 12;
+			if (!held.empty()) {
+				const std::optional<double> now = measure(view, Quantity{ held, t.quantity.what, t.quantity.measure });
+				const bool ok = now && meets(t.comparison, *now, std::nullopt);
+				text(r.x + 6, y, "now " + (now ? shown(t.quantity, *now) : std::string("-")), ok ? GOOD : WARN, 10);
+				y += 12;
+			}
+		}
+	}
+}
+
+auto Ui::Impl::paint_drawer() -> void {
+	rect_fill(DRAWER, PANEL_FILL);
+	outline(DRAWER, GRID, 1);
+	text(DRAWER.x + 14, DRAWER.y + 26, "parts: press one, then where it goes", INK, 17);
+	static const char *const SAYS[][2] = { { "counts", "down" }, { "watches", "a value" }, { "stops", "the clock" }, { "hears", "notices" }, { "writes", "a notice" },
+		{ "holds", "a value" } };
+	for (int k = 0; k < DRAWN_KINDS; ++k) {
+		const Rect r = drawer_rect(k);
+		rect_fill(r, BUTTON);
+		outline(r, GRID, 1);
+		rect_fill(Rect{ r.x + r.w - 20, r.y + 32, 14, 14 }, surface_colour(face_of(DRAWN[k]))); // how one looks on the bench
+		text(r.x + 6, r.y + 22, DRAWN[k], INK, 13);
+		text(r.x + 6, r.y + 54, std::string(1, static_cast<char>(DRAWN[k][0] - 'a' + 'A')), DIM, 22);
+		text(r.x + 6, r.y + 80, SAYS[k][0], DIM, 12);
+		text(r.x + 6, r.y + 96, SAYS[k][1], DIM, 12);
+	}
+	if (!circuit_parts().empty()) {
+		const Rect c = create_circuit_rect();
+		rect_fill(c, rgba(40, 60, 80));
+		outline(c, GRID, 1);
+		const size_t n = circuit_parts().size();
+		text(c.x + 8, c.y + 21, text_of(n == 1 ? "create circuit of %.0f part" : "create circuit of %.0f parts", static_cast<double>(n)), INK, 16);
+	}
+	// (Stage 97) laid by clicks on the bench; (Stage 98) while one is laid, its bore: pressed again, the wide one
+	button(tubing_button(), !laying ? std::string("glass tubing") : text_of("tubing %.0f mm", 10.0 * (laying_bore > 0.0 ? laying_bore : glass::glass_tubing().bore)), laying, 15);
+	text(DRAWER.x + 14, DRAWER.y + 234, "wire a part from its port, on its right: into another", DIM, 13);
+	text(DRAWER.x + 14, DRAWER.y + 254, "part, or onto a vessel, a burner or a timer to rig its", DIM, 13);
+	text(DRAWER.x + 14, DRAWER.y + 274, "stirring, its valve or its reset", DIM, 13);
+}
+
+auto Ui::Impl::paint_item(int index, Rect r) -> void {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (is_part_kind(v.kind)) {
+		paint_part(index, r);
+		return;
+	}
+	if (v.kind == "burner") {
+		// its body and its flame are the pass's (Stage 22)
+	} else if (v.kind == "balloon") {
+		// all of it is the optical pass's: rubber, and what condensed inside
+	} else {
+		// All of it is the optical pass's (§12): its glass, what is in it, its liquid's surface, a condenser's
+		// outlet. No outline is drawn over the pass (Stage 21): a line the screen draws is not bent by what is
+		// held before it.
+	}
+	const std::string label = v.kind == "burner" || v.kind == "viewer" || v.kind == "thermal" ? v.id : v.id + text_of("  %.0f C", v.celsius);
+	if (index == drag) {
+		return;
+	}
+	// on the bench a name is a label the screen writes over the pass: only for what is chosen (Stage 22). The
+	// cabinet and the outbox are the screen's own panels, and name what they hold
+	if ((v.place == "on" || v.place == "under" || v.place == "bench" || v.place == "in") && !chosen(index)) {
+		return;
+	}
+	if (v.place == "in") { // (Stage 71) standing in a vessel: beside its top
+		text(r.x + r.w + 6, r.y + 16, label, WALL_INK, 14);
+	} else if (v.place == "on") {
+		text(r.x, r.y - 8, label, WALL_INK, 15);
+	} else if (v.place == "under") {
+		const Rect c = rect(index);
+		text(c.x, c.y + c.h + 18, label, WALL_INK, 14);
+	} else if (v.place == "bench" && v.inverted && v.pours_into >= 0) {
+		text(r.x + r.w + 6, r.y + 16, label, WALL_INK, 14); // upside down over another: beside it, where it is (Stage 27)
+	} else if (v.place == "bench") {
+		const Rect c = foot(v);
+		text(c.x + 2, c.y + c.h - 10, label, WALL_INK, 14);
+	} else if (v.place == "cabinet") {
+		const std::optional<Rect> box = cabinet_box(slot(index, "cabinet"));
+		if (box) {
+			text(box->x + 2, box->y + box->h + 16, label, WALL_INK, 13); // under its box (Stage 48)
+		}
+	} else {
+		text(r.x, r.y + r.h + 18, label, WALL_INK, 15);
+	}
+}
+
+auto Ui::Impl::paint() -> void {
+	list.commands.clear();
+	list.points.clear();
+	list.text.clear();
+	list.images.clear();
+	list.above = 0;
+	room_paint = 0;
+	rect_fill(Rect{ 0, 0, 1920, 1080 }, BACKGROUND);
+	room_paint = 1; // the room's paint, as the view lays it out (Stage 42)
+	rect_fill(ROOM, WALL);
+	// the bench and its grid
+	// (each line a pixel's strip, on the pixel that a line a pixel wide on its whole coordinate is painted on: so
+	// the room seen closer is the same ruling larger, not one moved by half a pixel; Stage 42)
+	const float sq = square();
+	const auto ruled = [&](float x0, float y0, float x1, float y1) { rect_fill(Rect{ x0 - 1, y0 - 1, std::max(x1 - x0, 0.0f) + 1, std::max(y1 - y0, 0.0f) + 1 }, WALL_GRID); };
+	for (int c = 0; c <= view.cols; ++c) {
+		ruled(BENCH.x + static_cast<float>(c) * sq, BENCH.y, BENCH.x + static_cast<float>(c) * sq, BENCH.y + static_cast<float>(view.rows) * sq);
+	}
+	for (int r = 0; r <= view.rows; ++r) {
+		ruled(BENCH.x, BENCH.y + static_cast<float>(r) * sq, BENCH.x + static_cast<float>(view.cols) * sq, BENCH.y + static_cast<float>(r) * sq);
+	}
+	// (Stage 61) the supplies' pictures, under the pass: the screen's own, never in the way of a ray (what is held
+	// over them is drawn by the pass, over them, seeing the room's wall)
+	for (int i = supply_base; i < static_cast<int>(view.items.size()); ++i) {
+		const auto pic = pictures.find(picture_key(view.items[static_cast<size_t>(i)]));
+		const std::optional<Rect> box = pic != pictures.end() && capture_only.empty() ? cabinet_box(slot(i, "cabinet")) : std::nullopt;
+		if (box) {
+			image(*box, pic->second);
+		}
+	}
+	// ---- the optical pass goes here: what is in the vessels and the balloons
+	list.above = static_cast<int32_t>(list.commands.size());
+	room_paint = 2; // over the room: its names and highlights, placed by the view
+	// (Stage 61) the panels' outlines over it: the panels are the screen's, no part of the wall seen through glass
+	for (const Rect &box : { CABINET, OUTBOX }) {
+		ruled(box.x, box.y, box.x + box.w, box.y);
+		ruled(box.x, box.y + box.h, box.x + box.w, box.y + box.h);
+		ruled(box.x, box.y, box.x, box.y + box.h);
+		ruled(box.x + box.w, box.y, box.x + box.w, box.y + box.h);
+	}
+	text(CABINET.x + 16, CABINET.y + 24, "supplies", WALL_INK); // (Stage 61: never runs out)
+	paint_search(1);
+	if (cabinet_most_from() > 0) {
+		// its scroll bar (Stage 48): where its rows on the screen are among all of them
+		rect_fill(cabinet_track(), WALL_GRID);
+		rect_fill(cabinet_thumb(), cabinet_scrolling ? INK : WALL_INK);
+	}
+	// the trash (Stage 34): what was put away last stands in it, and may be taken up again
+	outline(TRASH, WALL_GRID, 1);
+	text(TRASH.x + 8, TRASH.y + 20, view.trash.empty() ? std::string("trash") : text_of("trash (%.0f)", static_cast<double>(view.trash.size())), WALL_INK);
+	if (!view.trash.empty()) {
+		button(empty_rect(), "empty", false, 13);
+	}
+	if (view.trash.empty()) {
+		text(TRASH.x + 8, TRASH.y + 44, "Backspace puts what is chosen here;", WALL_INK, 12);
+		text(TRASH.x + 8, TRASH.y + 60, "Ctrl+Z brings the last back", WALL_INK, 12);
+	}
+	text(OUTBOX.x + 16, OUTBOX.y + 26, "storage: set aside, or handed in to a goal", WALL_INK); // (Stage 61: the outbox)
+	paint_search(2);
+	paint_slots();
+	if (storage_most_from() > 0) {
+		rect_fill(storage_track(), WALL_GRID);
+		rect_fill(storage_thumb(), storage_scrolling ? INK : WALL_INK);
+	}
+	paint_room_overlays();
+	room_paint = 0;
+	if (zoomed()) {
+		// the room seen closer: what of it lies past its own part of the screen is not shown (Stage 42)
+		rect_fill(Rect{ 0, 0, 1920, ROOM.y }, BACKGROUND);
+		rect_fill(Rect{ ROOM.x + ROOM.w, ROOM.y, 1920 - ROOM.x - ROOM.w, 1080 - ROOM.y }, BACKGROUND);
+		rect_fill(DRAWER, BACKGROUND);
+	}
+	paint_screen_own();
+}
+
+auto Ui::Impl::paint_room_overlays() -> void {
+	// the items, those in hand last
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		if (view.items[static_cast<size_t>(i)].kind == "tray" || i == drag || view.items[static_cast<size_t>(i)].place == "circuit" || hidden(i)) {
+			continue;
+		}
+		paint_item(i, drawn(i));
+		// what stands under a condenser's outlet is joined to it by a drip (Stage 59: a condenser's alone; a burette, a
+		// pipette or a funnel delivers from its tip, in the mouth under it)
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.drains_to >= 0 && v.condenser) {
+			const Rect a = rect(i), b = rect(v.drains_to);
+			line(a.x + a.w + 26, a.y + a.h + 14, b.cx(), b.y, rgba(70, 120, 190, 200), 1);
+		}
+	}
+	if (drag >= 0) {
+		paint_item(drag, drawn(drag));
+	}
+	for (const int i : group) {
+		if (i != drag && visible(i)) {
+			const Rect r = drawn(i);
+			outline(Rect{ r.x - 6, r.y - 6, r.w + 12, r.h + 12 }, WALL_INK, i == selected ? 2.0f : 1.0f);
+		}
+	}
+	if (marquee && down) {
+		outline(marquee_rect(), WALL_INK, 1);
+	}
+	paint_tubing(); // (Stage 97)
+	paint_signals();
+}
+
+auto Ui::Impl::paint_speed() -> void {
+	const Rect r = speed_rect();
+	const float mid = r.cy();
+	rect_fill(Rect{ r.x, mid - 3, r.w, 6 }, BUTTON);
+	for (int k = -6; k <= 6; ++k) {
+		const float at = speed_x(std::pow(10.0, k));
+		rect_fill(Rect{ at - 1, mid - (k == 0 ? 9.0f : 6.0f), 2, k == 0 ? 18.0f : 12.0f }, k == 0 ? INK : DIM);
+	}
+	const float at = speed_x(speed);
+	rect_fill(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, paused ? DIM : BUTTON_ON);
+	outline(Rect{ at - 6, r.y + 2, 12, r.h - 4 }, INK, 1);
+	const std::string shown = speed_text(speed) + (hand_working() && speed > 1.0 ? "  (hand: 1x)" : "");
+	text(r.x, r.y + r.h + 14, shown, paused ? DIM : INK, 14);
+}
+
+auto Ui::Impl::paint_screen_own() -> void {
+	button(pause_rect(), paused ? "play" : "pause", paused);
+	paint_speed();
+	button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
+	button(reset_rect(), "reset");
+	if (zoomed()) {
+		button(view_rect(), text_of("%.1fx: whole", vw.scale), false, 15); // back to all of the room (Stage 42)
+	}
+	text(1120, 40, clock_shown(seconds_of_ticks(view.ticks), speed), INK, 22);
+	// where the frame's budget holds the clock back (Stage 36): the speed it keeps
+	if (budget_ms > 0.0 && !paused && achieved < 0.9 * clock_speed()) {
+		text(1220, 40, "keeping " + speed_text(achieved), WALL_INK, 14);
+	}
+	if (!opened.empty()) {
+		paint_circuit();
+	}
+	if (tutorial) {
+		paint_tutorial();
+	}
+	paint_readout();
+	paint_drawer();
+	paint_notices();
+	paint_notebook();
+	paint_debug();
+	if (panel) {
+		paint_panel();
+	}
+	if (draft.edit != Draft::None) {
+		paint_editor();
+	}
+	paint_menu();
+	if (tutorial && !menu) {
+		paint_guide();
+	}
+}
+
+auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
+	const auto number = [](std::string_view t) { return std::atoi(std::string(t).c_str()); };
+	const auto after = [&](std::string_view prefix, std::string_view &rest) {
+		if (what.substr(0, prefix.size()) != prefix) {
+			return false;
+		}
+		rest = what.substr(prefix.size());
+		return true;
+	};
+	const auto found = [&](const Rect &r) {
+		out = r;
+		return true;
+	};
+	std::string_view rest;
+	if (after("drawer:", rest)) {
+		for (int k = 0; k < DRAWN_KINDS; ++k) {
+			if (rest == DRAWN[k]) {
+				return found(drawer_rect(k));
+			}
+		}
+		return false;
+	}
+	if (after("port:", rest)) {
+		Rect r;
+		return port_rect(item_index(std::string(rest)), r) && found(r);
+	}
+	if (after("sense:", rest)) {
+		Rect r;
+		return sense_rect(item_index(std::string(rest)), r) && found(r);
+	}
+	if (after("outlet:", rest)) {
+		Rect r;
+		return outlet_rect(item_index(std::string(rest)), r) && found(r);
+	}
+	if (what.substr(0, 5) == "part:") {
+		for (const auto &[name, r] : part_buttons()) {
+			if (name == what) {
+				return found(r);
+			}
+		}
+		return false;
+	}
+	if (after("choose:", rest)) {
+		return draft.edit == Draft::Choose && (rest == "wire" || rest == "reset") && found(choose_rect(rest == "wire" ? 0 : 1));
+	}
+	if (after("slot:", rest)) {
+		const int k = number(rest);
+		return k >= 1 && k <= storage_count() && found(slot_rect(k));
+	}
+	if (after("tubing-point:", rest)) { // (Stage 97) a place of the bench's plane, cm: "x,z"
+		const size_t comma = rest.find(',');
+		if (comma == std::string_view::npos) {
+			return false;
+		}
+		const double cx = std::atof(std::string(rest.substr(0, comma)).c_str()), cz = std::atof(std::string(rest.substr(comma + 1)).c_str());
+		return found(Rect{ bench_px_x(cx) - 1, bench_px_y(cz) - 1, 2, 2 });
+	}
+	if (after("tubing:", rest)) { // its button; a laid one, at the middle of its stretch between vessels; a chosen one's "take off"
+		if (rest == "new") {
+			return found(tubing_button());
+		}
+		const size_t colon = rest.find(':');
+		const std::string_view name = rest.substr(0, colon);
+		if (colon != std::string_view::npos) {
+			return rest.substr(colon + 1) == "off" && tubing_chosen == name && found(tubing_menu);
+		}
+		for (const TubingView &t : view.tubings) {
+			if (t.id != name) {
+				continue;
+			}
+			std::vector<tubing::Point> points;
+			for (const std::array<double, 2> &p : t.path) {
+				points.push_back(tubing::Point{ p[0], p[1] });
+			}
+			const chem::Path path = tubing::plane_path(points, 0.1 * t.bend_mm);
+			const double begins = t.a.item >= 0 ? t.a.rim_cm : 0.0, ends = t.length_cm - (t.b.item >= 0 ? t.b.rim_cm : 0.0);
+			const chem::Point3 at = path.point(0.005 * (begins + ends));
+			return path.good() && found(Rect{ bench_px_x(at.x * 100.0) - 1, bench_px_y(at.z * 100.0) - 1, 2, 2 });
+		}
+		return false;
+	}
+	if (after("goal:", rest)) {
+		const int k = number(rest);
+		const Goal *g = k >= 1 && k <= storage_count() ? goal_of(k) : nullptr;
+		return k >= 1 && k <= storage_count() && draft.edit == Draft::None && (g == nullptr || !g->game) && found(goal_button(k));
+	}
+	if (draft.edit == Draft::Goal && after("edit:", rest)) {
+		if (pick_row >= 0) {
+			const std::vector<std::string> all = goal_quantities();
+			for (int i = 0; rest.substr(0, 5) == "pick:" && i < static_cast<int>(all.size()); ++i) {
+				if (rest.substr(5) == all[static_cast<size_t>(i)]) {
+					return found(goal_pick(i));
+				}
+			}
+			return false;
+		}
+		if (rest == "name") {
+			return found(goal_name_field());
+		}
+		if (rest == "remove") {
+			return draft.existing && found(goal_remove());
+		}
+		if (rest == "set") {
+			return found(edit_done());
+		}
+		if (rest == "cancel") {
+			return found(edit_cancel());
+		}
+		if (rest == "term:add") {
+			return draft.terms.size() < 3 && found(term_add());
+		}
+		if (rest.substr(0, 5) == "term:") {
+			const std::string_view more = rest.substr(5);
+			const int r = number(more);
+			const size_t colon = more.find(':');
+			if (r < 0 || r >= static_cast<int>(draft.terms.size()) || colon == std::string_view::npos) {
+				return false;
+			}
+			const std::string_view field_name = more.substr(colon + 1);
+			return field_name == "what"		? found(term_what(r))
+					: field_name == "measure" ? goal_species(r) && found(term_measure(r))
+					: field_name == "compare" ? found(term_compare(r))
+					: field_name == "value"	? found(term_value(r))
+					: field_name == "remove"	? draft.terms.size() > 1 && found(term_remove(r))
+											: false;
+		}
+		return false;
+	}
+	if (!after("edit:", rest) || draft.edit == Draft::None || draft.edit == Draft::Choose) {
+		return false;
+	}
+	if (rest == "cancel") {
+		return found(edit_cancel());
+	}
+	if (rest == "set") {
+		return found(edit_done());
+	}
+	std::string_view more;
+	const auto sub = [&](std::string_view prefix) {
+		if (rest.substr(0, prefix.size()) != prefix) {
+			return false;
+		}
+		more = rest.substr(prefix.size());
+		return true;
+	};
+	if (draft.edit == Draft::Notice || draft.edit == Draft::Writer) {
+		if ((draft.edit == Draft::Writer && rest == "says") || (draft.edit == Draft::Notice && rest == "contains")) {
+			return found(says_field());
+		}
+		if (draft.edit == Draft::Notice && rest == "seconds") {
+			return found(hold_field());
+		}
+		for (int k = 0; draft.edit == Draft::Writer && sub("writes:") && k < 3; ++k) {
+			if (more == lab::writes_name(k)) {
+				return found(writes_rect(k));
+			}
+		}
+		for (int k = 0; sub("level:") && k < 4; ++k) {
+			if (more == level_name(static_cast<lab::Notice::Level>(k))) {
+				return found(level_rect(k));
+			}
+		}
+		if (sub("item:")) {
+			if (more == (draft.edit == Draft::Writer ? "itself" : "any")) {
+				return found(edit_item(0));
+			}
+			const std::vector<std::string> items = about_list();
+			for (int k = 0; k < static_cast<int>(items.size()); ++k) {
+				if (items[static_cast<size_t>(k)] == more) {
+					return found(edit_item(k + 1));
+				}
+			}
+		}
+		return false;
+	}
+	if (sensing_edit()) {
+		if (sub("kind:")) {
+			const std::vector<QuantityKind> kinds = kinds_now();
+			for (int k = 0; k < static_cast<int>(kinds.size()); ++k) {
+				if (more == kind_name(kinds[static_cast<size_t>(k)])) {
+					return found(kind_rect(k));
+				}
+			}
+			return false;
+		}
+		if (sub(material() ? "material:" : "quantity:")) {
+			const std::vector<std::string> choices = choices_now();
+			for (int i = 0; i < static_cast<int>(choices.size()); ++i) {
+				if (more == choices[static_cast<size_t>(i)]) {
+					return found(choice_at(i));
+				}
+			}
+			return false;
+		}
+		if (sub("measure:")) {
+			const std::vector<std::string> measures = measures_now();
+			for (int k = 0; k < static_cast<int>(measures.size()); ++k) {
+				if (more == measures[static_cast<size_t>(k)]) {
+					return found(measure_at(k));
+				}
+			}
+			return false;
+		}
+		if (!quantity_chosen()) {
+			return false;
+		}
+		if (sub("speed:")) {
+			for (int k = 0; draft.edit == Draft::Controller && k < 3; ++k) {
+				if (more == SPEEDS_NAMED[k]) {
+					return found(pace_rect(k));
+				}
+			}
+			return false;
+		}
+		if (sub("compare:")) {
+			for (int k = 0; draft.edit == Draft::Monitor && k < 7; ++k) {
+				if (more == OP_KEYS[k]) {
+					return found(edit_compare(k));
+				}
+			}
+			return false;
+		}
+		if (sub("value:")) {
+			const int f = number(more);
+			return f >= 0 && f < value_fields() && found(edit_field(f));
+		}
+		if (sub("nudge:")) {
+			const int k = number(more);
+			return k != 0 && k >= -3 && k <= 3 && found(edit_nudge(k));
+		}
+		return false;
+	}
+	if (draft.edit == Draft::Timer) {
+		if (rest == "value") {
+			return found(preset_field());
+		}
+		if (sub("nudge:")) {
+			const int k = number(more);
+			return k != 0 && k >= -3 && k <= 3 && found(preset_nudge(k));
+		}
+		return false;
+	}
+	// a rig: edit:form:<onoff|change>, edit:<on|off|change>:<stir|stop|reset|leave|value|nudge:k>
+	if (rest == "form:onoff" || rest == "form:change") {
+		return found(form_button(rest == "form:change" ? 1 : 0));
+	}
+	const size_t colon = rest.find(':');
+	if (colon == std::string_view::npos) {
+		return false;
+	}
+	int side = -1;
+	for (int k = 0; k < 3; ++k) {
+		side = rest.substr(0, colon) == SIDES[k] ? k : side;
+	}
+	const std::vector<int> open_sides = sides();
+	if (side < 0 || std::find(open_sides.begin(), open_sides.end(), side) == open_sides.end()) {
+		return false;
+	}
+	const std::string_view choice = rest.substr(colon + 1);
+	const auto options = choices();
+	for (int k = 0; k < static_cast<int>(options.size()); ++k) {
+		if (choice == options[static_cast<size_t>(k)].first) {
+			return found(choice_rect(side, k));
+		}
+	}
+	if (draft.control == "valve" && choice == "value") {
+		return found(percent_field(side));
+	}
+	if (draft.control == "valve" && choice.substr(0, 6) == "nudge:") {
+		const int k = number(choice.substr(6));
+		return (k == -2 || k == -1 || k == 1 || k == 2) && found(percent_nudge(side, k));
+	}
+	return false;
+}
+
+auto Ui::Impl::paint_tutorial() -> void {
+	const TutorialView &t = tutorial->view();
+	rect_fill(TUTOR, PANEL_FILL);
+	outline(TUTOR, GRID, 1);
+	const float x = TUTOR.x + 18, right = TUTOR.x + TUTOR.w - 18;
+	button(strict_rect(), strict ? "strict: on" : "strict: off (free)", strict, 15);
+	float y = TUTOR.y + 56;
+	const auto lines = [&](const std::string &s, size_t width, uint32_t color, float size, float gap) {
+		for (const std::string &l : wrapped(s, width)) {
+			text(x, y, l, color, size);
+			y += size + gap;
+		}
+	};
+	text(x, y, t.part, DIM, 15);
+	const int shown_step = t.step < t.steps ? t.step + 1 : t.steps;
+	text(right - 110, y, text_of("step %.0f of %.0f", shown_step, t.steps), DIM, 15);
+	text(x, TUTOR.y + 30, strict ? "Only what the step asks is taken" : "Free: anything is taken; the outline points", DIM, 13);
+	y += 12;
+	const float bar = right - x;
+	rect_fill(Rect{ x, y, bar, 6 }, BUTTON);
+	rect_fill(Rect{ x, y, bar * static_cast<float>(t.step) / static_cast<float>(t.steps > 0 ? t.steps : 1), 6 }, t.state == TutorialView::Failed ? BAD : GOOD);
+	y += 40;
+	if (t.state == TutorialView::Failed) {
+		text(x, y, "This run cannot be completed", BAD, 22);
+		y += 36;
+		lines(t.failure, 44, INK, 17, 8);
+		return;
+	}
+	if (t.state == TutorialView::Complete) {
+		text(x, y, "Tutorial complete", GOOD, 24);
+		y += 36;
+		lines("Everything was made and handed in. What was measured:", 50, INK, 16, 7);
+		y += 4;
+		for (const std::string &r : t.results) {
+			lines(r, 54, DIM, 15, 6);
+		}
+		y += 10;
+	} else {
+		lines(t.title, 40, INK, 22, 10);
+		lines(t.text, 46, INK, 17, 7);
+		if (!t.why.empty()) {
+			y += 4;
+			lines(t.why, 54, DIM, 15, 6);
+		}
+		y += 4;
+		text(x, y + 14,
+				!strict ? (paused ? "Free: the clock is yours, and paused." : "Free: the clock is yours.")
+				: !tutorial->waiting() ? "The clock waits for you."
+				: paused ? "The clock is paused: press play, or a speed."
+				: "The clock runs: 60x or 600x hurries it.",
+				WARN, 15);
+		y += 38;
+	}
+	for (const TutorialCheck &c : t.checks) {
+		const Rect tick{ x, y - 13, 14, 14 };
+		if (c.done) {
+			rect_fill(tick, GOOD);
+		} else {
+			outline(tick, INK, 1);
+		}
+		std::string label = c.text;
+		if (!c.done && !c.now.empty()) {
+			label += "  (now " + c.now + ")";
+		}
+		for (const std::string &l : wrapped(label, 52)) {
+			text(x + 24, y, l, c.done ? GOOD : INK, 16);
+			y += 22;
+		}
+	}
+	if (t.state == TutorialView::Complete) {
+		y += 8;
+		text(x, y, "Reset (at the top) plays it again.", DIM, 15);
+	}
+}
+
+auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
+	float x = 0, y = 0;
+	if (!locate(what, x, y)) {
+		return false;
+	}
+	Rect t;
+	if (signal_rect(what, t)) {
+		r = Rect{ t.x - 4, t.y - 4, t.w + 8, t.h + 8 };
+		return true;
+	}
+	if (what.substr(0, 5) == "item:") {
+		for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+			if (view.items[static_cast<size_t>(i)].id == what.substr(5)) {
+				const Rect body = rect(i);
+				r = Rect{ body.x - 8, body.y - 8, body.w + 16, body.h + 16 };
+				return true;
+			}
+		}
+	}
+	if (what == "cabinet") {
+		r = Rect{ CABINET.x, CABINET.y, CABINET.w, TRASH.y - CABINET.y - 8 }; // (over the trash)
+		return true;
+	}
+	if (what == "search:supplies" || what == "search:storage") { // (Stage 61)
+		r = search_rect(what == "search:supplies" ? 1 : 2);
+		return true;
+	}
+	if (what == "trash") {
+		r = TRASH;
+		return true;
+	}
+	if (what == "outbox") {
+		r = OUTBOX;
+		return true;
+	}
+	if (what.substr(0, 7) == "square:") {
+		r = square_rect(static_cast<int>((x - BENCH.x) / square()), static_cast<int>((y - BENCH.y) / square()));
+		return true;
+	}
+	if (what.substr(0, 6) != "valve:" && what.substr(0, 13) != "panel:slider@" && what.find('@') == std::string::npos) {
+		std::vector<Rect> buttons{ pause_rect(), check_rect(), reset_rect(), notebook_button() };
+		// (Stage 54, 55) the notebook's, the readout's "+", a spectrophotometer's, a prediction's and the report's
+		if (notebook_open) {
+			for (const char *n : { "close", "erase", "x", "tx", "y", "ty", "fit", "log:1", "log:5", "log:30", "unlog", "write:label", "write:value", "write" }) {
+				buttons.push_back(notebook_rect(n));
+			}
+			// (Stage 58) its tabs, the calculator's kinds, arrows, note and fields, the reference's pages
+			for (const char *n : TABS) {
+				buttons.push_back(notebook_rect(n));
+			}
+			for (const char *n : KINDS) {
+				buttons.push_back(notebook_rect(std::string("calc:") + n));
+			}
+			for (const char *n : PAGES) {
+				buttons.push_back(notebook_rect(std::string("ref:") + n));
+			}
+			for (const char *n : { "plan:target", "plan:grams", "plan:purity", "plan:add", "plan:remove", "plan:goal" }) {
+				buttons.push_back(notebook_rect(n));
+			}
+			for (size_t k = 0; k < plan_reactions.size(); ++k) {
+				for (const char *n : { "plan:prev:", "plan:next:", "plan:yield:" }) {
+					buttons.push_back(notebook_rect(n + std::to_string(k)));
+				}
+			}
+			for (const char *n : { "calc:prev", "calc:next", "calc:note" }) {
+				buttons.push_back(notebook_rect(n));
+			}
+			for (int k = 0; k < 8; ++k) {
+				buttons.push_back(notebook_rect("calc:field:" + std::to_string(k)));
+			}
+		}
+		for (const auto &[w, b] : record_buttons()) {
+			buttons.push_back(b);
+		}
+		if (predict_shown()) {
+			for (size_t n = 0; n < predicted_items().size(); ++n) {
+				buttons.push_back(guess_field(static_cast<int>(n)));
+			}
+			buttons.push_back(guess_make());
+		}
+		if (report_active()) {
+			for (size_t k = 0; k < tutorial->report().size(); ++k) {
+				if (tutorial->report()[k].choices.empty()) {
+					buttons.push_back(report_field(static_cast<int>(k)));
+				}
+				for (size_t i = 0; i < tutorial->report()[k].choices.size(); ++i) {
+					buttons.push_back(report_chip(static_cast<int>(k), static_cast<int>(i))); // (Stage 85)
+				}
+			}
+			buttons.push_back(report_check());
+		}
+		buttons.push_back(speed_rect());
+		if (panel) {
+			buttons.push_back(pour_button());
+			buttons.push_back(gentle_button());
+			buttons.push_back(cancel_button());
+			if (could_stand()) {
+				buttons.push_back(stand_button()); // (Stage 71)
+			}
+			if (could_join()) {
+				buttons.push_back(join_button()); // (Stage 79)
+			}
+			for (const auto &[species, b] : tip_buttons()) {
+				buttons.push_back(b);
+			}
+		}
+		for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+			Rect b;
+			if (stir_rect(i, b)) {
+				buttons.push_back(b);
+			}
+			if (screw_rect(i, b)) {
+				buttons.push_back(b);
+			}
+			if (lock_rect(i, b)) {
+				buttons.push_back(b);
+			}
+			for (const auto &[n, sb] : spectro_buttons(i)) {
+				buttons.push_back(sb);
+			}
+		}
+		for (const Rect &b : buttons) {
+			if (b.has(x, y)) {
+				r = Rect{ b.x - 4, b.y - 4, b.w + 8, b.h + 8 };
+				return true;
+			}
+		}
+	}
+	r = Rect{ x - 20, y - 14, 40, 28 };
+	return true;
+}
+
+auto Ui::Impl::done_in_editor(const std::vector<TutorialGesture> &gestures, size_t i) const -> bool {
+	const std::string &w = gestures[i].what;
+	const std::string *typed = i + 1 < gestures.size() && !gestures[i + 1].type.empty() ? &gestures[i + 1].type : nullptr;
+	const auto after = [&](const std::string &prefix, std::string &rest) {
+		if (w.rfind(prefix, 0) != 0) {
+			return false;
+		}
+		rest = w.substr(prefix.size());
+		return true;
+	};
+	std::string rest;
+	if (sensing_edit()) {
+		if (after("edit:speed:", rest)) {
+			return draft.speed >= 0 && draft.speed < 3 && rest == SPEEDS_NAMED[draft.speed];
+		}
+		if (after("edit:kind:", rest)) {
+			return draft.kind >= 0 && rest == kind_name(static_cast<QuantityKind>(draft.kind));
+		}
+		if (after("edit:material:", rest) || after("edit:quantity:", rest)) {
+			return draft.quantity.what == rest;
+		}
+		if (after("edit:measure:", rest)) {
+			return draft.quantity.measure == rest;
+		}
+		if (after("edit:compare:", rest)) {
+			for (int k = 0; k < 7; ++k) {
+				if (rest == OP_KEYS[k]) {
+					return draft.op == OPS[k];
+				}
+			}
+			return false;
+		}
+		if (after("edit:value:", rest)) {
+			return typed != nullptr && draft.text[static_cast<size_t>(rest == "1" ? 1 : 0)] == *typed;
+		}
+	}
+	if (draft.edit == Draft::Timer && w == "edit:value") {
+		return typed != nullptr && draft.preset == *typed;
+	}
+	if (draft.edit == Draft::Rig) {
+		if (w == "edit:form:onoff" || w == "edit:form:change") {
+			return draft.change == (w == "edit:form:change");
+		}
+		for (int side = 0; side < 3; ++side) {
+			if (!after(std::string("edit:") + SIDES[side] + ":", rest)) {
+				continue;
+			}
+			const std::optional<double> &now_set = draft.setting[static_cast<size_t>(side)];
+			if (rest == "value") {
+				char *end = nullptr;
+				const double v = typed != nullptr ? std::strtod(typed->c_str(), &end) : -1.0;
+				return typed != nullptr && draft.percent[static_cast<size_t>(side)] == *typed && now_set && std::fabs(*now_set - v / 100.0) < 1e-12;
+			}
+			for (const auto &[name, value] : choices()) {
+				if (rest == name) {
+					return now_set == value;
+				}
+			}
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::paint_guide() -> void {
+	const std::vector<TutorialGesture> &gestures = tutorial->gestures();
+	const double pulse = 0.5 + 0.5 * std::sin(clock * 5.0);
+	const uint32_t colour = (GUIDE & 0xffffff00u) | static_cast<uint32_t>(140.0 + 115.0 * pulse);
+	// in the part editor: the first of the step's gestures it does not show done yet
+	if (draft.edit != Draft::None) {
+		for (size_t i = 0; i < gestures.size(); ++i) {
+			Rect a;
+			if (gestures[i].type.empty() && !gestures[i].drag && gestures[i].what.rfind("edit:", 0) == 0 && !done_in_editor(gestures, i) && box(gestures[i].what, a)) {
+				outline(a, colour, 3);
+				return;
+			}
+		}
+	}
+	for (auto g = gestures.rbegin(); g != gestures.rend(); ++g) {
+		Rect a, b;
+		if (!box(g->what, a) || (g->drag && !box(g->to, b))) {
+			continue;
+		}
+		// where the view shows them (Stage 42)
+		a = room_name(g->what) ? on_screen(a) : a;
+		b = g->drag && room_name(g->to) ? on_screen(b) : b;
+		if (drag >= 0 && g->drag) {
+			outline(b, colour, 3); // the item is in hand: only where it goes
+			return;
+		}
+		outline(a, colour, 3);
+		if (g->drag) {
+			outline(b, colour, 3);
+			const float x0 = a.cx(), y0 = a.cy(), x1 = b.cx(), y1 = b.cy();
+			const float dx = x1 - x0, dy = y1 - y0, length = std::sqrt(dx * dx + dy * dy);
+			if (length > 30) {
+				const float ux = dx / length, uy = dy / length, tip_x = x1 - ux * 10, tip_y = y1 - uy * 10;
+				line(x0, y0, tip_x - ux * 16, tip_y - uy * 16, colour, 4);
+				polygon({ tip_x, tip_y, tip_x - ux * 22 - uy * 11, tip_y - uy * 22 + ux * 11, tip_x - ux * 22 + uy * 11, tip_y - uy * 22 - ux * 11 }, colour);
+			}
+		}
+		return;
+	}
+}
+
+} // namespace lab

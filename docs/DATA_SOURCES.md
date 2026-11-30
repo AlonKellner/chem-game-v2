@@ -496,7 +496,7 @@ solubility, activities and affinity (GAME_SPEC §7).
 | CuO dissolving in sulfuric acid | at the surface, half order in the acid's molality; transport in series | 1.1417e8 mol/m²/s, Ea 69 kJ/mol | 2.5e-7 mol/cm²/min (4.17e-5 mol/m²/s) in 0.2 M acid at 25 °C, a rotating disk (Nicol and Akilan, *Hydrometallurgy* 178, 7, 2018, Table 4, citing Majima et al., *Metall. Trans. B* 11, 209, 1980); half order in H⁺ for H₂SO₄, surface controlled, independent of agitation (Majima's abstract). k(25 °C) = 4.17e-5 / 0.2^½ = 9.317e-5; Ea the middle of the abstract's 52–86 kJ/mol across four acids (which is sulfuric acid's is not said). Oracle: 4.17e-5 at Majima's conditions, twice it at four times the acid, stirring under 1% faster for 10 µm grains | **low**: second-hand, the table's time unit doubtful (its malachite entry is five times another of Nicol's), and the order is in H⁺'s activity there, the acid's concentration here |
 | Pentahydrate growing and dissolving | at the surface, transport in series | 3.105e8 mol/m²/s, Ea 58.79 kJ/mol | Tanimoto, Kobayashi and Fujita, *Kagaku Kogaku* 27, 424 (1963): the surface step N = kr (C − C_s), kr = 0.030, 0.063, 0.120 m/h at 20, 30, 40 °C (Table 1), in series with mass transfer (Eqs. 3, 4, 13). Fit: k_s = kr ΔC / f(A) at 1% over the model's saturation at each temperature (0.01027, 0.02349, 0.04789 mol/m²/s), then Arrhenius through the three (within 2.2%). Oracle: kr ΔC at each, within 3% | high for 20–40 °C; used at every temperature |
 | Pentahydrate nucleating | with the above | 0.3269 per kg of water per second × (S − 1)^3.109, S = e^(A/RT) | Sheng, PhD thesis, Leeds (2012), Table 5.2: induction times 6,120–7,200 s at S = 1.080 (26 °C), 10,600–20,000 s at 1.058 (27 °C), 68,000–84,000 s at 1.036 (28 °C), a litre saturated at 30 °C. Fit: each as one nucleus in 0.98 kg of water over the geometric mean time; S converted to the model's activity ratio at Sheng's concentration (the model's own S there is 1.0787, 1.0585, 1.0387). Least squares through the three (within 12%) | **medium, a lower bound**: a nucleus must grow before it is seen, so the true rate is higher; extrapolated far past S = 1.09. Lyall et al. (2004) give a metastable zone of 3–4 °C at 0.2–0.55 °C/min and an order near 1.7; Tanimoto et al. (1962) first nucleation near 3.5 wt% over saturation |
-| Seeds (Stage 66): the crystals bred by stirring (secondary nucleation) | with the above, where the crystals grow and the cell is stirred | 2e10 per second per (W/kg of the stirring) per kg of the crystals × (S − 1)^1.7; each fragment one quantum of the solid | Searched and not found measured in an open source: Ishii and Fujita, *Chem. Eng. J.* 21, 255 (1981), primary and secondary rate constants against the impeller's Reynolds number, and Garside and Davey, *Chem. Eng. Commun.* 4, 393 (1980), are paywalled; Tanimoto et al. (1962), seeded cooling at 140–780 rpm, is a scan whose abstract gives only a correlation of the sudden crystallization's point. The form is the textbook one, B = k ε M_T σ^b (Garside and Davey: the rate linear in the stirrer's dissipation; the crystals' mass to the first power, the usual exponent); b = 1.7, the nucleation order Lyall et al. (*Ind. Eng. Chem. Res.* 43, 4947, 2004, abstract) measured for the pentahydrate cooled while stirred. k set so the lab's stirrer (0.01 W in 100 g of water, 0.08 W/kg) has a 10 mg seed set out a solution 5 % over saturation at 25 °C half in about a quarter of an hour and all of it within half an hour (`chem_tool study seed`: 1.57 g of 1.94 at 20 min, 2.2 million crystals of 90 µm at 40), against a single seed's growth alone, 35 mg in two hours. Check: Justel, Camacho, Taboada and Roberts (*J. Cryst. Growth*, 2019, Table 1): 95–98 % of a stirred, cooled crop of the pentahydrate under 100 µm | **calibrated**: a design target; the time a seeded solution takes is the stage's lesson, its order the measured one. Unstirred, none are bred (a seed hung in a still solution grows alone, as a grown crystal does) |
+| Seeds (Stage 66): the crystals bred by stirring (secondary nucleation) | with the above, where the crystals grow and the cell is stirred | 2e10 per second per (W/kg of the stirring) per kg of the crystals × (S − 1)^1.7; each fragment a count (Stage 125; until then a quantum of the solid: `chem_tool study seed` alike, 1.57 g of 1.94 at 20 min) | Searched and not found measured in an open source: Ishii and Fujita, *Chem. Eng. J.* 21, 255 (1981), primary and secondary rate constants against the impeller's Reynolds number, and Garside and Davey, *Chem. Eng. Commun.* 4, 393 (1980), are paywalled; Tanimoto et al. (1962), seeded cooling at 140–780 rpm, is a scan whose abstract gives only a correlation of the sudden crystallization's point. The form is the textbook one, B = k ε M_T σ^b (Garside and Davey: the rate linear in the stirrer's dissipation; the crystals' mass to the first power, the usual exponent); b = 1.7, the nucleation order Lyall et al. (*Ind. Eng. Chem. Res.* 43, 4947, 2004, abstract) measured for the pentahydrate cooled while stirred. k set so the lab's stirrer (0.01 W in 100 g of water, 0.08 W/kg) has a 10 mg seed set out a solution 5 % over saturation at 25 °C half in about a quarter of an hour and all of it within half an hour (`chem_tool study seed`: 1.57 g of 1.94 at 20 min, 2.2 million crystals of 90 µm at 40), against a single seed's growth alone, 35 mg in two hours. Check: Justel, Camacho, Taboada and Roberts (*J. Cryst. Growth*, 2019, Table 1): 95–98 % of a stirred, cooled crop of the pentahydrate under 100 µm | **calibrated**: a design target; the time a seeded solution takes is the stage's lesson, its order the measured one. Unstirred, none are bred (a seed hung in a still solution grows alone, as a grown crystal does) |
 | The trihydrate, monohydrate and anhydrous salt growing, dissolving and nucleating | surface, with nucleation | the pentahydrate's | no source gives them apart | **calibrated**: assumed equal |
 | The hydrates losing water, 5 → 3, 3 → 1, 1 → 0 | first order | Ea 71.26, 112.12, 165.23 kJ/mol; prefactors 1.926e8, 1.1198e13, 2.4291e14 /s | Ea: Cheng et al., *J. Therm. Anal. Calorim.* 135, 2697 (2019), abstract (n-th order, Ozawa and nonlinear regression; n 0.09, 0.18, 0.90). Each prefactor puts the step's first-order peak, k = β Ea / (R Tp²), at its DTG peak at 10 °C/min: 363.14, 393.39, 529.08 K (Yu Yuye, *Asian J. Chem.* 19, 2023, 2007, Table 2, 5–10 mg in flowing nitrogen). Cheng's own log₁₀ A (8.40, 13.23, 15.09) are within a factor of 1.3, 1.5 and 5.1 of these | medium |
 
@@ -708,7 +708,7 @@ standard's capacity rule by `capacity: the standards' own volumes`, and each row
 
 | Kind | Standard | Row used | Rules used |
 |---|---|---|---|
-| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2) | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
+| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2); (Stage 108) 1000 mL: 105 across, at most 148 high, least wall 1.3 mm (ISO 3819:2015's table as Wikipedia's "Beaker (glassware)" reproduces it), taken 145 high as DURAN's 1000 mL low-form beaker to ISO 3819 is sold (105 x 145 mm) | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
 | Conical flask | ISO 1773:1997, *Laboratory glassware — Narrow-necked boiling flasks*, Table 1 | 250 mL: the body's outside diameter at its widest 85 ± 2, the neck's outside diameter 34 ± 1.5, overall height 145 ± 3, least wall 0.9 mm | §3.2: the nominal capacity is the series value nearest to but not above the real volume to the base of the neck (the series 25, 50, 100, 250, 500 …); §3.4.2: the neck's top "suitably reinforced"; §3.5.2: the neck 1 to 1.25 times its outside diameter long; §3.5.3: the radius where base meets side 15 to 20 % of the greatest outside diameter |
 | Screw-neck bottle | ISO 4796-1:2016, *Laboratory glassware — Bottles — Part 1: Screw-neck bottles*, Table 1 | 500 mL: total height 176, height to shoulder 110, outside diameter 86 (all "approx."), least wall 1.5 mm, inside neck diameter at least 27 mm | §3.2: the nominal capacity is what a bottle of average wall holds filled to the turn of the shoulder; §3.3: to the base of the neck about 15 % more; §5.2.2: a radius at the base, the side cylindrical (25 mL to 2 L); §5.2.3: a radius at the shoulder; §5.2.4: the upper portion conical, met by the neck in as small a radius as manufacture allows; §5.2.6: the neck finished with a strengthening lip. A 500 mL bottle's thread is GL 45 (DURAN's catalogue, dwk.com, 500 mL GL 45, 86 mm across) |
 
@@ -1156,6 +1156,69 @@ The tests: `measured: a smooth pipe's turbulent friction is the Princeton Superp
 Zagarola and Smits's fit of it (Stage 89)`; `measured: a short sharp-edged tube's discharge is Lichtarowicz, Duggins
 and Markland's, within 0.03 of their correlation of the measurements (Stage 89)`.
 
+
+## A turn in a tube (Stage 95)
+
+What a turn of a tube adds to a straight tube's friction (GAME_SPEC §6, Tubes): `data/flow.json`, `white` and `ito`,
+read 2026-11-28. The Dean number everywhere here is `De = Re sqrt(a/R)`, `a` the bore's radius and `R` the
+centre-line's radius of the turn (Dean's own parameter is `2 De²`; some pages use `Re sqrt(d/R)`, √2 larger).
+
+**White 1929, laminar flow in a curved pipe**: C. M. White, "Streamline flow through curved pipes", *Proc. R. Soc.
+A* **123** (792) (1929) 645–663, doi:10.1098/rspa.1929.0089; the paper itself, read in full from the Internet
+Archive's copy. A curved pipe's resistance over a straight one's at the same flow,
+`1/C = 1 − (1 − (11.6/De)^0.45)^(1/0.45)`, "for values of κ greater than 11.6 and up to at least 2000. Below
+κ = 11.6, C = 1". His coils: `d/D` = 1/15.15 (1.032 cm, oil and water), 1/50 (0.630 cm, water), 1/2050 (0.298 cm,
+water), and Grindley and Gibson's 1/112 (air). His table of "typical values of C, taken from the curve" of the
+measurements (p. 663):
+
+| De | 11.6 | 13 | 17 | 20 | 25 | 40 | 60 | 100 | 200 | 400 | 600 | 1000 | 2000 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| C | 1 | 1.014 | 1.028 | 1.045 | 1.079 | 1.189 | 1.309 | 1.503 | 1.897 | 2.48 | 2.85 | 3.61 | 4.93 |
+
+(the third decimals are printed small; the one at 100 is the least legible). His formula lies within −1.3 % and
++3.8 % of his table (the most at De 600); Keulegan and Beij 1937 report their own fully developed laminar data 1 to
+2 % under White's. Gate: `measured: laminar flow in a curved pipe takes White's measured friction, within 4 % of his
+table`. Confidence: high for `a/R` up to 1/15, his widest; a laboratory tube's turn is tighter (`a/R` 0.05 to 0.25),
+where Manlapaz and Churchill's 1980 finite-curvature factor (read second hand) suggests 4 to 8 % more: not taken.
+
+**Ito 1959, turbulent flow in a curved pipe**: H. Ito, "Friction factors for turbulent flow in curved pipes", *J.
+Basic Eng.* **81** (2) (1959) 123–132, doi:10.1115/1.4008390. **The paper was not reached** (behind a wall). Read
+as two others quote it: Crawford, Cunningham and Spence, *Proc. IMechE E* **221** (2) (2007) 77–88,
+doi:10.1243/0954408JPME84 ("within ±1 % of his experimental data"; its Eq. 2 prints the exponent as +0.25, a
+misprint), and Robbie's 1987 Glasgow MSc thesis, which gives Fanning's form `0.076 x^−0.25 + 0.00725` with the
+range: Darcy's `f_c sqrt(R/a) = 0.029 + 0.304 x^−0.25`, `x = Re (a/R)²`, for `0.034 < x < 300`, a straight pipe's
+below; his straight pipe is Blasius's `0.316 Re^−0.25`, which the form meets at `x = 0.034`. The game takes the
+ratio to his own straight pipe, `(0.029 + 0.304 x^−0.25) / (0.316 x^−0.25)`, never under 1, times its own straight
+friction (Churchill's), and uses it past `x = 300` too (his other form, `x^0.05` for `x > 6`, is within 1 % of it
+from 6 to 300 and 5 % under it at 1250). Because the paper was not read, the form is held to measurements that are
+not his:
+
+**Keulegan and Beij 1937, the measurements**: G. H. Keulegan and K. H. Beij, "Pressure losses for fluid flow in
+curved pipes", *J. Res. NBS* **18** (1937) 89–114 (RP965), doi:10.6028/jres.018.049; the paper itself, read in
+full. Table 5: water in a smooth brass tube of 0.95 cm bent to ten radii, the mean of `(f_c − f_s)/f_s` over Re
+40 000 to 60 000:
+
+| a/R × 10⁴ | 2.04 | 4.45 | 8.07 | 12.8 | 18.2 | 24.2 | 36.3 | 45.3 | 57.2 | 69.7 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| rise | 0.010 | 0.006 | 0.011 | 0.010 | 0.017 | 0.028 | 0.042 | 0.058 | 0.057 | 0.073 |
+
+Ito's ratio at Re 50 000 gives 0.077 at 69.7 and 0.045 at 36.3. Gate: `measured: turbulent flow in a curved pipe
+takes Keulegan and Beij's measured rise over a straight pipe's, within 0.012 of each`. Confidence: medium (the
+formula second hand, the check at `a/R` under 0.007; a laboratory turn is far tighter, and rarely turbulent).
+
+**How they are put together** (the game's, GAME_SPEC §6): a curved pipe's friction is the most of the straight
+pipe's, the laminar `64/Re` by White's ratio, and the straight pipe's turbulent friction by Ito's ratio (Churchill's
+without its laminar term: nothing below the transition, so a slow flow is never read as turbulent). The most of
+three has no step; the laminar and the turbulent cross near Re 7500, 10 500 and 15 200 for `a/R` 0.05, 0.1 and
+0.25 (with Ito's own straight pipe; near his critical `2e4 (a/R)^0.32`). A turn adds that friction's excess over
+the straight pipe's along its arc. **Not measured for a
+short turn**: both sources are long coils, fully developed. Keulegan and Beij's own laminar development length,
+extrapolated to `R/D = 5`, is 6.4 bores against a quarter turn's 7.85: the flow in a laboratory turn is not fully
+developed (the estimate too high inside it) and what it loses in the straight after it is left out (too low
+overall); the two partly cancel. A laminar quarter turn's excess is taken as known to a factor of 1.5. Handbook
+fittings' constants (Hooper's 2-K, Darby's 3-K: `K₁` about 800) are commercial elbows', several times a smooth
+bend's, and are not used. A sharp corner (a mitre) has no primary laminar data found: a tube's turns have a radius.
+
 ## Ions as species (Stage 63)
 
 Dissolved matter as its ions (GAME_SPEC §9, §10): hydrogen, hydroxide, copper, sulfate, bisulfate, sodium, nickel
@@ -1499,7 +1562,8 @@ A liquid metal for the renderer's sake (the user's request, 2026-11-27: "an expe
 liquid mercury ... to see the coloration and reflection of the metallic look"). Read 2026-11-27.
 
 - **Its weight**: CIAAW's abridged 200.59. **Its thermodynamics**: NIST-JANAF's Hg-001 at 298.15 K, Cp 27.978 and S°
-  76.028 J/mol·K, ΔfH° nought. **Its density**: the CRC Handbook's 13.534 g/cm³ at 25 C (PubChem).
+  76.028 J/mol·K, ΔfH° nought. **Its density**: the CRC Handbook's 13.534 g/cm³ at 25 C (PubChem) until Stage 99, which
+  gave it Holman and ten Seldam's 13.53359 and its own expansion ("Mercury, a liquid of its own (Stage 99)").
 - **Its look**: until Stage 78 there was no metal in the renderer, and mercury was given an absorption that made it
   opaque (10,000 L/mol/cm, calibrated). From Stage 78 it is its measured complex index (below): a mirror.
 
@@ -1909,7 +1973,9 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
   complexes are written that way: Open). Cu(OH)₂ (s) 8.674 and tenorite (CuO) 7.644 beside them (lines 10959, 10963).
 - **The base route** (Cudennec and Lecerf 2003, Solid State Sci. 5, 1471, the abstract: the hydroxide dissolves as
   Cu(OH)₄²⁻ and the oxide precipitates from it, "very fast" in base; no rate found): black copper oxide grows from
-  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 3e9 mol/m²/s per mol/kg, Ea 60 kJ/mol, all
+  Cu(OH)₄²⁻ by the surface law, nucleating at 1e12 /kg/s per (S − 1), 1.35e9 mol/m²/s per mol/kg (Stage 125: a nucleus
+  a count, calibrated again where the blackening has converged, at 1/240 s: 0.73 black at two minutes; it was 3e9,
+  calibrated at 1/60 s, each nucleus a quantum), Ea 60 kJ/mol, all
   **calibrated** to a class's copper cycle (the user's choice): half black within two minutes at 90 C in 0.1 M excess
   base, all of it in five; in water at 90 C (Fukuda's dry route alone, Stage 44) 4 % in five minutes; in base at 20 C
   none.
@@ -1927,3 +1993,362 @@ gives 0.264 cm/min at 0.1 mol/kg against his 0.20 (+32 %), still liquid alone 0.
 - **Long wave**: emissivity 1 − R at 10 µm from each metal's long-wave n + k: copper 0.0082 (Ordal et al. 1985), silver
   0.0082 (Yang et al. 2015), iron 0.0335 (Ordal et al. 1988), magnesium 0.0376 (Hagemann et al. 1975), zinc 0.0242
   (Motulevich and Shubin 1969): polished metal.
+
+## Side by side (Stage 112)
+
+A vessel's liquid as a left and a right column, and what crosses between them (`docs/TDD_112_SIDES.md`; GAME_SPEC §6,
+Side by side). Read 2026-11-28. Gates (`native/tests/test_sides.cpp`): `measured: copper sulfate beside water runs under
+it as a lock exchange's current...`, `measured: a porous divider holds two solutions side by side...`.
+
+| Quantity | Value | Source | Use | Confidence |
+|---|---|---|---|---|
+| A Boussinesq lock exchange's flow at the lock | each layer half the depth, the lower at u_c ≈ 0.4746 √(g′H) (velocities scaled by √(g′H), §2: "h = h̃/H and u = ũ/√g′H"); §3: "There is a unique crossing point at h_c = 0.5, where u+(h_c) = u−(h_c) = u_c ≈ 0.4746. These are values for a 'zone of constant state'" | Rotunno, Klemp, Bryan and Muraki 2011, *J. Fluid Mech.* 675, 1–26 (doi 10.1017/jfm.2010.648), read from the authors' PDF | the exchange by height's coefficient c = 0.4746 · 3 / √2 (`LOCK_FRONT`, `src/strata.cpp`): two even halves carry 0.4746 √(g′H) · H/2 a metre of the partition, as at the source's lock | high for the theory (the two-layer shallow-water solution with Benjamin's dissipative front conditions, KRS's numerical solution in the Boussinesq limit); their Navier–Stokes runs at r = 1, Re = 10⁴ bear out the dissipative solution (the left front's middle density contour near the predicted h_L = 0.6527) rather than the dissipation-free front Shin, Dalziel and Linden 2004 argue for (front at half the depth, 0.5 √(g′H)): the two differ by 5 % |
+
+| A porous divider's formation factor (a solution's conductivity over its own saturated with it; D_eff = D / F by Nernst and Einstein for ions in a matrix that does not conduct) | F = 3.4 ± 0.2 at porosity 0.40 (§4.4: "the value measured by [Bolève et al. 2007] (3.4±0.2) for glass beads"; §4.2: "The measured porosity of the packs was reported to be ϕ = 0.40 irrespective of the size of the glass beads", beads of 56 to 3000 µm) | Bolève, Crespy, Revil, Janod and Mattiuzzo 2007, *J. Geophys. Res.* 112, B08204, as Thanh, Jougnot, Do and Nghia 2019, *Geophys. J. Int.* 219, 866–876 (arXiv 1908.10601) give it | `data/walls.json`'s `divider`: what is dissolved crosses the slab at D / F, in series with the liquid on either side; its conductivity Zehner and Schlünder's bed (Stage 53) of glass spheres (C = 1.25) at that porosity in water | medium: a secondary source's reading of the measurement, and a bead pack's (loose, F independent of bead size) taken for a sintered frit's (sintering narrows the necks: a frit's F would be higher) |
+
+Not measured, the model's (design): a divider's slab is 3 mm thick (a sintered glass disc's). A split at a share of a round cross-section is a chord whose offset is the disc
+segment's (closed form, `split_offset`, gated against acos(−u) + u √(1 − u²) = π share); the distance between the two
+sides' middles is half the cross-section over the partition's length (a half-disc's centroids are 8r/3π = 0.85 r
+apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN`); the top's surface film is at most
+2.5e-4 m thick and a tenth of the liquid (`FILM`, `FILM_SHARE`: the column's thinnest layer, Stage 47); no move across
+takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
+scaling, its coefficient taken as 1).
+
+## A long bubble's rise in a tube (Stage 98)
+
+How fast the lighter passes the heavier within a bore (GAME_SPEC §6, Tubes): `data/flow.json`, `viana`,
+`bretherton`, `marcotte`, `bubble_fade`, `zukoski` and `tension`, read 2026-11-30. `Fr = U / sqrt(g D)`,
+`Eo = g ρ D² / σ` (the diameter's; Bretherton's `ρ g r² / σ` is a quarter of it), `R = sqrt(D³ g (ρ − ρ_gas) ρ) / μ`.
+What was read, in full, is in `docs/TDD_98_PATHS.md`.
+
+**Viana et al. 2003, the rise speed upright**: F. Viana, R. Pardo, R. Yánez, J. L. Trallero and D. D. Joseph,
+"Universal correlation for the rise velocity of long gas bubbles in round pipes", *J. Fluid Mech.* **494** (2003)
+379–398, doi:10.1017/S0022112003006165; the paper and its data appendix read in full (the explicit form checked
+against Funada et al. 2005's eq. 1.3). `Fr = L[R; A, B, C, G]`, `L[x; A, B, C, G] = A / (1 + (x/B)^C)^G`,
+`A = L[Eo; 0.34, 14.793, −3.06, 0.58]`, `B = L[Eo; 31.08, 29.868, −1.96, −0.49]`,
+`C = L[Eo; −1.45, 24.867, −9.93, −0.094]`, `G = −1.0295 / C`. Fitted to 262 experiments (R from 0.014 to 36 500,
+Eo to 2107): "almost all" within 20 %, most within 10 %; stated for Eo over 6. Gate: `measured: a long bubble's rise up a tube is Viana's correlation, White and Beardmore's and Zukoski's measured speeds within their scatter, and none under Bretherton's bore`:
+eleven values of the equation to 2e-4; White and Beardmore 1962's water (their figure 1, through Viana's table A2:
+ten tubes from 6.1 to 42 mm) within 10 %; Zukoski's table 1 (water and ethanol in 6.95 and 10.55 mm); Dumitrescu's
+and Davies and Taylor's water through Viana's table A1. Confidence: high over Eo 9; between 5 and 8 mm of water
+the sets differ by up to half again at one bore.
+
+**Bretherton 1961 and Marcotte et al. 2024, where a bubble does not rise**: F. P. Bretherton, "The motion of long
+bubbles in tubes", *J. Fluid Mech.* **10** (1961) 166–188, doi:10.1017/S0022112061000160 (its abstract): a bubble
+in a vertical tube sealed at one end "will not rise at all if ρ g r² / σ < 0.842" (Eo 3.37: air in water at 20 °C,
+a bore of 5.00 mm; Hattori's 3.36 and White and Beardmore's "under 4" beside it). A. Marcotte, P. G. Ledda,
+V. Buriasco, P. Dené, F. Gallaire and L. Keiser (2024), arXiv:2404.17934, eq. 3.11 (read): aslant, the least is
+`0.54 [1 + 0.5 (π/180)² (α − 48)² + (π/180)⁴ (α − 48)⁴]`, `α` degrees from level. Seen in Zukoski's 5.08 mm tube
+of water (it stood upright and level, and moved between about 20° and 80°). Confidence: high upright; aslant, one
+group's experiments in silicone oil and its fit.
+
+**Between the least bore and Viana's range**: calibrated. Viana's equation does not come to nought at the least
+bore (0.050 at Eo 5.09 where White and Beardmore measured 0.0157); it is multiplied by
+`1 − exp(−((Eo − Eo_least) / 2.7)²)`, the 2.7 fitted to their four water points under Eo 8 (within 7 % of each).
+Zukoski's 6.95 mm tube of water rose half again as fast as theirs at that bore: within 40 % of it.
+
+**Zukoski 1966, a tube aslant**: E. E. Zukoski, "Influence of viscosity, surface tension, and inclination angle on
+motion of long bubbles in closed tubes", *J. Fluid Mech.* **25** (1966) 821–837 (read in full). His eq. 6: the
+speed at an angle is the upright one and a part by the angle alone, stated for `σ / (ρ g a²)` from 0.1 to 0.8
+and over 15° from level; the part is his figure 9's curve, read by eye to 0.01 in `w = U / sqrt(g a)`: 7° −0.02,
+12° 0.02, 20° 0.053, 30° 0.094, 45° 0.107, 60° 0.087, 70° 0.048, 75° 0.026, 80° 0.007, 90° 0. Under 15° the game
+brings the whole to nought at level in proportion (a closed tube: nothing drives it; his level speeds are of a
+tube draining at an open end). Gate: his figure 5's 10.6 and 13.6 mm tubes of water at 45° within 12 %.
+Confidence: medium (a curve read by eye; beyond his range, a 21.6 mm tube at 45° is 11 % faster than this gives,
+a 54.9 mm one 27 %).
+
+**Water's surface tension**: IAPWS, *Revised Release on Surface Tension of Ordinary Water Substance* (Moscow, June
+2014; the 1994 formulation), https://iapws.org/relguide/Surf-H2O-2014.pdf, read: `σ = B τ^μ (1 + b τ)`,
+`τ = 1 − T/Tc`, `B = 235.8 mN/m`, `b = −0.625`, `μ = 1.256`, `Tc = 647.096 K`, from the triple point to the
+critical point. Gate: `measured: water's surface tension is the IAPWS release's, within 0.01 mN/m of its table` (its table 1 at ten temperatures).
+It is every liquid's until each has its own (Stage 99). Confidence: high.
+
+## Other liquids (Stage 108)
+
+Ethanol, acetone and cyclohexane, each a liquid and its vapour (GAME_SPEC §8, §10). Read 2026-11-28; the measured
+tables and every derivation are in `tools/liquids_data.py` (the liquids' rows) and `tools/nrtl_fit.py` (the vapours'
+calibration and the pairs).
+
+**The liquids' thermochemistry (measured).** NIST WebBook's condensed-phase rows at 298.15 K and the TRC compilations
+behind them: ethanol ΔfH° −277.0 ± 0.3 kJ/mol (Chao and Rossini 1965, J. Chem. Eng. Data 10, 374), S° 160.1 and Cp
+112.25 J/mol K (Wilhoit, Chao and Hall 1985, J. Phys. Chem. Ref. Data 14, 1, Table 16); acetone −249.4 ± 0.63 (Wiberg,
+Crocker and Morgan 1991, J. Am. Chem. Soc. 113, 3447), S° 199.8 and Cp 126.6 (Wilhoit et al. 1985, Table 82);
+cyclohexane −156.2 ± 0.79 (Prosen, Johnson and Rossini 1946, J. Res. NBS 37, 51), S° 204.35 (Ruehrwein and Huffman
+1943) and Cp 156.2 (NIST's 35 values, 155.9 to 156.4). Densities at 25 C from each one's reference equation of state
+(below): 0.78513, 0.78470 and 0.77397 g/cm3.
+
+**The vapours (calibrated to measured vapour pressures).** The game holds each heat capacity constant (GAME_SPEC §4.1),
+so a vapour pressure derived from the measured gas rows (NIST, Chao et al. 1986 J. Phys. Chem. Ref. Data 15, 1369,
+Dorofeeva et al. 1986) misses the measured one: ethanol boils 1.7 K high, acetone 3.7 K low (+18 % at 25 C with the
+calorimetric gas entropy, +45 % with the statistical 297.62, which Chao et al.'s own third-law value 294.96 contradicts),
+cyclohexane +4.5 % at 25 C. Each vapour's hf, s0 and cp are fitted by least squares in ln p, the liquid's held, to NIST
+WebBook's Antoine rows over their own ranges to the boiling point: ethanol Kretschmer and Wiebe 1949 (J. Am. Chem. Soc.
+71, 1793; A 5.37229, B 1670.409, C −40.191, 273 to 351.7 K), acetone Ambrose, Sprake and Townsend 1974 (J. Chem.
+Thermodyn. 6, 693; 4.42448, 1312.253, −32.445, 259.16 to 330 K), cyclohexane Willingham, Taylor, Pignocco and Rossini 1945
+(J. Res. NBS 35, 219; 3.96988, 1203.526, −50.287, 293.06 to 354.73 K). Fitted: ethanol vapour −234.249 kJ/mol, 282.36,
+71.46 J/mol K (measured −234.7, 280.64, 65.20); acetone −217.743, 296.13, 99.37 (−218.5, 294.96, 75.02); cyclohexane
+−122.925, 299.00, 119.01 (−123.1, 298.78, 105.34). Each pressure within 0.17 % of its row, each boiling point within
+0.04 K (351.49, 329.44, 353.91 K against 351.45, 329.42, 353.89). The heat of vaporisation they imply at the boiling
+point is 4 to 6 % above the calorimetric one (ethanol 40.6 against 38.7 kJ/mol, Counsell, Fenwick and Lees 1970): the
+game's vapour is an ideal gas, and a real one near its boiling point is a few per cent from it (its Clapeyron slope);
+the pressures, what boiling, a mixture's vapour and Dumas's method read, are the ones held. The liquid's heat of
+combustion (the spirit burner's) is the liquid's own and does not depend on the vapour's rows.
+
+**Densities (calibrated to measured equations of state).** A cubic in t fitted by least squares to each reference
+equation of state's density at 1 atm, its range the table's: ethanol Schroeder, Penoncello and Schroeder 2014 (J. Phys.
+Chem. Ref. Data 43, 043102; its densities by CoolProp 8.1.0, which reproduces those Sotiriadou et al. 2023 print from
+REFPROP, 800.61, 783.54, 766.01 and 747.63 kg/m3 at 280 to 340 K), 0 to 78 C, within 0.0014 %; acetone Lemmon and Span
+2006 (J. Chem. Eng. Data 51, 785), 0 to 56 C, within 0.0004 %; cyclohexane Zhou, Liu, Penoncello and Lemmon 2014 (J.
+Phys. Chem. Ref. Data 43, 043105; NIST WebBook's isobar), 6.71 to 80.71 C, within 0.0008 %. Every liquid of its own
+grows by its own density from 25 C (GAME_SPEC §10, Each liquid's own); its compressibility is water's until Stage 99.
+
+**Viscosities (measured).** Ethanol: Sotiriadou, Ntonti, Velliadou, Antoniadis, Assael and Huber 2023 (Int. J.
+Thermophys. 44, 31; its erratum 44, 46), the 0.1 MPa correlation, Eq. 13, valid 159 to 351.57 K within 2.3 %; acetone:
+Sotiriadou et al. 2025's reference correlation at Lemmon and Span's densities; cyclohexane: Tariq, Jusoh, Riesco and
+Vesovic 2014 (J. Phys. Chem. Ref. Data 43, 033101) by NIST WebBook's isobar. A mixture's: Grunberg and Nissan's ideal
+mean, ln mu = sum x_i ln mu_i (no interaction term: Open).
+
+**Thermal conductivities (measured).** Ethanol: Assael, Sykioti, Huber and Perkins 2013 (J. Phys. Chem. Ref. Data 42,
+023102), the 0.101 MPa line, Eq. 13, 242.73 − 0.2545 T mW/m K, 275 to 340 K within 2.5 %; acetone: Sotiriadou et al.
+2025's correlation (lambda0 + delta at Lemmon and Span's densities); cyclohexane: Koutian, Assael, Huber and Perkins
+2017 (J. Phys. Chem. Ref. Data 46, 013102) by NIST WebBook's isobar. Each liquid's rows for convection and conduction
+(water's columns): rho the fit, cp each one's measured Cp(l) table (Wilhoit et al. 1985; Zhou et al.'s EOS for
+cyclohexane) over its molar mass, nu = mu / rho, alpha = k / (rho cp), Pr = nu / alpha, beta from the fit's slope.
+
+**The vapours in air (measured).** Tang, Shiraiwa, Pöschl, Cox and Kalberer 2015 (Atmos. Chem. Phys. 15, 5585), their
+evaluated means at 298 K and 1 atm: ethanol 0.129 ± 0.009 cm2/s (Lugg 1968's 0.118 among them), acetone 0.107 ± 0.007,
+cyclohexane 0.083 ± 0.005 (in N2 or O2: no measurement in air read). The exponent 1.75: Nagata and Hasegawa 1970 (J.
+Chem. Eng. Japan 3, 143), acetone's and cyclohexane's in N2 at 343 to 403 K (0.140 cm2/s at 343.1 K and 0.124 at 363.2
+K); ethanol's taken the same.
+
+### Liquids that mix (Stage 108)
+
+NRTL (Renon and Prausnitz 1968): ln gamma of each liquid among the cell's liquids from each pair's tau_ab, tau_ba and
+alpha, held at every temperature (G^E / RT a function of composition alone: the excess entropic, so the energy is the
+species table's and the entropy −R sum n ln(x gamma); a heat of mixing is Open, as Pitzer's heat of dilution). Each pair
+fitted by `tools/nrtl_fit.py` to measured isobaric T-x-y with the game's own vapour pressures (its bubble temperature
+and vapour at each measured x, least squares in T / 1 K and y / 0.01), the measured points read from NIST/TRC's ThermoML
+Archive (data.nist.gov, doi 10.18434/mds2-2422), the papers' own numbers, or the Dortmund Data Bank's free pages:
+
+- ethanol + water: Kamihama, Matsuda, Kurihara, Tochigi and Oba 2012 (J. Chem. Eng. Data 57, 339), 21 points at
+  101.3 kPa: tau_ab 0.1133, tau_ba 1.6817, alpha 0.4027; T rms 0.09 K, y rms 0.0015; the azeotrope at x 0.887 and
+  351.30 K, where Lai, Lin and Tu 2014 (J. Chem. Thermodyn. 68, 13) measured 351.32 K and x 0.891.
+- acetone + water: Reinders and de Minjer 1947 (Recl. Trav. Chim. Pays-Bas 66, 573), 13 points at 101.33 kPa (to x
+  0.736: the weakest set): 0.5392, 1.5128, 0.2302; T rms 1.0 K, y rms 0.020.
+- acetone + ethanol: Ku and Tu 2005 (Fluid Phase Equilib. 231, 99), 19 points at 101.32 kPa: 0.0738, 0.5250, 0.3 (the
+  free fit's alpha, 0.05, no better); T rms 0.42 K, y rms 0.007.
+- ethanol + cyclohexane: Li et al. 2018 (Fluid Phase Equilib. 476, 103) from x 0.03 and Zhao et al. 2006 (J. Chem.
+  Eng. Data 51, 1755) at 101.3 kPa, held stable (one liquid at every share: the free fit split by 2e-5 near x 0.25):
+  1.4040, 2.3067, 0.4583; Zhao's T rms 0.81 K; the azeotrope at x 0.445 and 337.64 K (Li's minimum 337.65 K at x
+  0.4345). The two sets differ by 2.7 K at x 0.02; an alcohol in an alkane, its gamma held at every temperature, is
+  NRTL's hardest case (Open).
+- acetone + cyclohexane: Mejia, Segura, Cartes and Calvo 2008 (Fluid Phase Equilib. 270, 75), 20 points at 94 kPa:
+  0.9632, 1.0293, 0.4125; T rms 0.16 K, y rms 0.0024; the azeotrope at x 0.757 and 324.47 K (theirs near 0.74, 324.28 K).
+- water + cyclohexane, which do not mix: the mutual solubilities at 298 K, IUPAC Solubility Data Series vol. 37
+  (Hefter, the critical evaluation: x 1.2e-5 of cyclohexane in water, 3.7e-4 of water in cyclohexane, "very
+  tentative"), at alpha 0.2: 9.5609, 6.5071. Their heteroazeotrope at 101.3 kPa, 342.55 K and y 0.701 (Verhoeye 1968, J.
+  Chem. Eng. Data 13, 462; Li 2017), is the vapour pressures' own: 342.55 K and 0.702. One liquid holding both would
+  stand at activities to 254, so until layers of liquids (Stage 99) a cell holding both mixes them ideally.
+
+### Burning (Stage 108)
+
+**Ethanol's combustion, one step (measured, read second-hand).** Westbrook and Dryer 1981, "Simplified reaction
+mechanisms for the oxidation of hydrocarbon fuels in flames" (Combust. Sci. Technol. 27, 31; doi
+10.1080/00102208108946970), their global rate for ethanol: A 1.5e12, Ea 30.0 kcal/mol (125.52 kJ/mol), orders 0.15 in
+the fuel and 1.6 in O2, in cm, mol and s (A in (mol/cm3)^-0.75 /s), fitted to laminar flame speeds and the rich and
+lean flammability limits. The paper itself was not read: the row is as a later paper prints it, citing them
+(arXiv:2307.16145, Table 1). Held by the law written out by hand at 1800 K; at 293 K it gives some 6e-16 mol/s in a
+mixture of a few mmol of vapour in half a mole of air, a quantum or two an hour.
+
+**Refractive indices (measured).** Each liquid's visible dispersion, a liquid's index the volume mean of its liquids'
+(Stage 78): ethanol Kedenburg, Vieweg, Gissibl and Giessen 2012 (Opt. Mater. Express 2, 1588; Abbe refractometer, 20 C,
+0.50 to 1.60 µm; their Sellmeier A1 0.83189, B1 0.00930 µm², A2 −0.15582, B2 −49.452 µm², below 500 nm extrapolated);
+acetone Chang et al. 2024 (UCF CREOL; 21.6 C, 543 to 1970 nm; n² − 1 = 0.8144 λ² / (λ² − 108²), λ in nm; nothing below
+543 nm verified); cyclohexane Kozma, Krok and Riedle 2005 (J. Opt. Soc. Am. B 22, 1479; 22 C, 230 to 641 nm, as
+refractiveindex.info transcribes it, checked against the values Chang et al. quote). Held at 589 nm to the CRC
+Handbook's n_D at 20 C, 1.3611, 1.3588 and 1.42662, within 0.0015. In the long-wave each is water's (Open).
+
+## Mercury, a liquid of its own (Stage 99)
+
+Mercury as a liquid with its own properties and a vapour (GAME_SPEC §10, Each liquid's own, the rest). Read 2026-11-30;
+the tables and every derivation are in `tools/liquids_data.py` (the liquid's rows) and `tools/nrtl_fit.py` (the vapour).
+
+**Density (measured).** Holman and ten Seldam 1994 (J. Phys. Chem. Ref. Data 23, 807: "A Critical Evaluation of the
+Thermophysical Properties of Mercury"). Their Eq. 6, ρ = ρ(273.15 K) / (1 + ᾱ (T − 273.15)); Eq. 8, Beattie and others'
+secant expansion as Ambrose (1990) refitted it, on ITS-90, 253 to 573 K: ᾱ = 182.3887·10⁻⁶ − 1.01689·10⁻⁸ T + 2.2231·10⁻¹¹
+T² + 1.5558·10⁻¹⁴ T³ per kelvin, T in K; Eq. 7, Cook's (1961) 13545.854 kg/m³ at 293.150 K (standard deviation 0.003); so
+their Eq. 9, 13595.08 kg/m³ at 0 C. Their own Table 7: 13533.59 at 25 C, 13472.52 at 50 C. Errors within 0.02 kg/m³ from
+0 to 50 C, growing beyond. Used: a polynomial of the fifth degree in t fitted to Eqs. 6 to 9 from −20 to 300 C (within
+a part in 10⁷ of them); the species' density at 25 C their Table 7's 13.53359 g/cm³ (it was the CRC Handbook's 13.534).
+Confidence: high.
+
+**Compressibility (measured).** The same paper's Eq. 59, 293 to 323 K: κ_T = 2.7018·10⁻⁵ + 41.909·10⁻⁹ T + 7.52·10⁻¹² T² per
+MPa (0.5 %); its Tables 11 and 12: 3.995, 4.018 and 4.135 ·10⁻⁵ per MPa at 20, 25 and 50 C. Beyond its range it is held
+to its value and slope at the end, as water's: at 100 C within 1 % of Coppens, Beyer and Ballou's fit as the paper
+recalculates it (its Eq. 57, 303 to 472 K: 3.0077·10⁻⁵ + 23.599·10⁻⁹ T + 37.090·10⁻¹² T²). Confidence: high in its range.
+
+**The vapour (calibrated to a measured vapour pressure).** Huber, Laesecke and Friend 2006, "The Vapor Pressure of
+Mercury" (NISTIR 6643; Ind. Eng. Chem. Res. 45, 7351), Eq. 4 and Table 3: ln(p / p_c) = (T_c / T) Σ a_i τ^e_i, τ = 1 − T
+/ T_c, T_c 1764 K, p_c 167 MPa, a = −4.57618368, −1.40726277, 2.36263541, −31.0889985, 58.0183959, −27.6304546 with e
+= 1, 1.89, 2, 8, 8.5, 9; uncertainty 1 % from 273 to 400 K. The report gives 629.7705 K as the equation's normal boiling
+point; evaluated here it gives 101325 Pa there, and 0.0270, 0.1713, 0.2613, 1.771, 37.21, 2307 and 32965 Pa at 0, 20, 25,
+50, 100, 200 and 300 C. The vapour's hf, s0 and cp are fitted by least squares in ln p from 0 C to the boiling point,
+the liquid's rows (NIST-JANAF's) held: 61.372 kJ/mol, 174.989 and 21.597 J/mol K (measured, NIST-JANAF's Hg(g): 61.380,
+174.970, 20.786; CODATA 61.38 ± 0.04, 174.971). Within 0.15 % of the equation everywhere; boiling at 629.84 K.
+Confidence: high.
+
+**Viscosity (measured).** Assael, Armyra, Brillo, Stankus, Wu and Wakeham 2012 (J. Phys. Chem. Ref. Data 41, 033101), Eq.
+2 with Table 5's constants: log₁₀(η / mPa s) = −0.2561 + 132.29 / T, 234 to 600 K, 2.1 % (2σ); its Table 3: 1.531, 1.324,
+1.187, 1.091, 1.020 and 0.965 mPa s at 300 to 550 K. Rows from the equation at −20 to 300 C. Confidence: high.
+
+**Conduction and heat capacity (measured).** Thermal conductivity: Ho, Powell and Liley 1972 (J. Phys. Chem. Ref. Data
+1, 279, p. 364), the liquid's recommended values, ±5 %: 7.82, 8.30, 9.47, 10.7 and 11.7 W/m K at 273.2, 298.2, 373.2,
+473.2 and 573.2 K. Cp(l): NIST-JANAF's Hg(cr,l), 28.351, 27.978, 27.639, 27.414, 27.175 and 27.139 J/mol K at 250,
+298.15, 350, 400, 500 and 600 K. The rows for convection and conduction are derived from these as Stage 108's.
+
+**Surface tension (measured).** Jasper 1972 (J. Phys. Chem. Ref. Data 1, 841, Table 60, p. 921): γ = 490.6 − 0.2049 t
+mN/m, t in C, ±2.0 (486.5 at 20 C, 485.5 at 25 C, 470.1 at 100 C, 449.6 at 200 C; from Roberts 1964, Kemball 1946 and
+Bosworth 1938). Entered as one term a (1 − T / T_c) with a 0.5465684 N/m and T_c 2667.489 K, which is that line (its
+"T_c" where the line reaches nought, not mercury's critical temperature). Confidence: high.
+
+**Its vapour in air (measured).** Lugg 1968's 0.1423 ± 0.0003 cm²/s at 25 C and 1 atm, read as Koster van Groos's
+dissertation (University of California, Berkeley, 2011, Table 5.3) prints it; Clément and others 2022 (Phys. Rev. A 106,
+062815) measured 125(5) cm²/s at 1 mbar and 293 K, 0.123 at 1 atm: the measurements span 0.12 to 0.14. The exponent
+1.81 is a secondary reading (Massman 1999's, which was not read). Confidence: medium.
+
+## Dodecane (Stage 99)
+
+n-Dodecane, the plan's hydrocarbon oil, a liquid and its vapour. Read 2026-11-30.
+
+**Thermochemistry (measured).** NIST WebBook (C112403): the liquid's ΔfH° −352.1 ± 1.4 kJ/mol (Prosen and Rossini 1945),
+S° 490.66 and Cp 375.93 J/mol K (Finke, Gross, Waddington and Huffman 1954, J. Am. Chem. Soc. 76, 333; seventeen later
+Cp values 370.7 to 376.9). Its density at 25 C, 0.74573 g/cm³, its equation of state's (below).
+
+**The vapour (calibrated to a measured vapour pressure).** Its hf, s0 and cp fitted by least squares in ln p to Lemmon
+and Huber 2004's saturation pressures (Energy Fuels 18, 960; by CoolProp 8.1.0) at sixteen temperatures from 0 to 216 C,
+the liquid's held: −290.815 kJ/mol, 624.422 and 294.146 J/mol K (measured: ΔfH° gas −290.9 ± 1.4, S° 622.50). Over 216
+K a constant heat capacity holds the pressure within 1.6 % (17.9 Pa at 25 C) and the boiling point 0.7 K high, 490.15 K
+against the measured 489.41 (Mair and Streiff 1940); within 3 % of NIST WebBook's Antoine row over its own range
+(Willingham, Taylor, Pignocco and Rossini 1945: A 4.10549, B 1625.928, C −92.839, 399.53 to 490.49 K). Confidence:
+medium-high.
+
+**Density, compressibility, viscosity, conduction (measured correlations).** Lemmon and Huber 2004's equation of state at
+0.101325 MPa (density 749.437 and 745.731 kg/m³ at 20 and 25 C; κ_T 9.95·10⁻¹⁰ per Pa at 25 C; Cp(l) 376.83 J/mol K at
+25 C) and Huber, Laesecke and Perkins 2004's viscosity and thermal conductivity (Energy Fuels 18, 968: 1.359 mPa s and
+0.1353 W/m K at 25 C), each by CoolProp 8.1.0 at sixteen temperatures from 0 to 216 C. Density and compressibility are
+polynomials of the fifth degree in t fitted to them (within 0.0005 % and 0.15 %).
+
+**Its index (measured; the dispersion calibrated).** n_D 1.42174 at 20 C and 1.41955 at 25 C (Mears, Stanley, Compere
+and Howard 1963, J. Res. NBS 67A, 475, Table 2; the CRC Handbook's 1.4216). Yahya and Saghir 2015 (J. Chem. Eng. Data 60,
+2329; NIST's ThermoML transcription; a 98 % sample, U 0.0007) at 293.15 K: 1.43105, 1.42506, 1.42171, 1.42031 and 1.41993
+at 436.1, 513.9, 589.3, 633.2 and 657.2 nm. One Sellmeier term fitted to those five (1 / (n² − 1) linear in 1 / λ²): n²
+− 1 = 0.991722 λ² / (λ² − 0.0101386 µm²), within 0.00023 of each.
+
+**Its vapour in air (measured).** Tang, Shiraiwa, Pöschl, Cox and Kalberer 2015 (Atmos. Chem. Phys. 15, 5585), Table 1:
+(37 ± 4) Torr cm²/s at 298 K, 0.049 cm²/s at 1 atm; from Cummings and Ubbelohde's 1953 measurement at 399 K by Fuller's
+exponent, 1.75. Confidence: medium.
+
+**For the bench's notes**: its flash point 74 C, its autoignition 203 C (NFPA 2010, as PubChem's HSDB prints it).
+
+## Each liquid's compressibility and surface tension (Stage 99)
+
+**Compressibility (measured equations of state).** Each liquid's isothermal compressibility at 0.101325 MPa from its
+reference equation of state by CoolProp 8.1.0, a cubic in t fitted to it over the density's range: ethanol (Schroeder,
+Penoncello and Schroeder 2014) 9.865·10⁻¹⁰, 1.1644·10⁻⁹ and 1.7435·10⁻⁹ per Pa at 0, 25 and 78 C, within 0.07 %; acetone
+(Lemmon and Span 2006) 1.0373·10⁻⁹, 1.3002·10⁻⁹ and 1.7727·10⁻⁹ at 0, 25 and 56 C, within 0.03 %; cyclohexane (Zhou and
+others 2014) 9.719·10⁻¹⁰, 1.1279·10⁻⁹ and 1.8579·10⁻⁹ at 6.71, 25 and 80 C, within 0.03 %. Water's is Kell's (Stage 88);
+mercury's and dodecane's are above. Confidence: high (each an equation of state fitted to measured densities and
+sound speeds; no independent table was read against them).
+
+**Surface tension (measured correlations).** Mulero, Cachadiña and Parra 2012 (J. Phys. Chem. Ref. Data 41, 043105:
+"Recommended Correlations for the Surface Tension of Common Fluids"), σ = Σ a_i (1 − T / T_c)^n_i, read as CoolProp 8.1.0
+holds them: ethanol T_c 513.9 K, a 0.05 N/m, n 0.952 (22.37 mN/m at 20 C); acetone 508.1, 0.0633, 1.16 (23.34); cyclohexane
+553.64, 0.06485, 1.263 (25.02); dodecane 658.1, 0.0154 and 0.048, 4.18 and 1.17 (25.39). Water's stays the IAPWS's (Stage
+98). A cell's liquid's is the mean of its liquids' by volume: a limit, stated (a little ethanol lowers water's far more
+than its share).
+
+## Liquids that do not mix (Stage 99)
+
+Each pair that splits has NRTL parameters that give its two measured solubilities at 25 C: the two liquids'
+compositions at which each species has one activity in both (`tools/nrtl_fit.py`, `SPLITS`; Newton's steps on the two
+equalities). They are held at every temperature (as every pair's), so the solubilities do not change with it. α is
+0.2 (water and cyclohexane's, Stage 108), and 0.1 for the pairs with mercury: at 0.2, solubilities of a part in 10⁹
+need τ of 20, at which NRTL's Gibbs energy has a third liquid, half and half, lying under the two that are there
+(found by the invariant L1 on the first fit); the tool checks each pair for none (`hull_over`).
+
+- **Water and dodecane**: Shaw, Maczynski and others 2006 (IUPAC-NIST Solubility Data Series 81, part 10; J. Phys. Chem.
+  Ref. Data 35, 153, p. 197): dodecane in water x 4.0·10⁻¹⁰ (tentative; Sutton and Calder 1974), water in dodecane x
+  6.1·10⁻⁴ (tentative; Schatzberg 1963), at 298.2 K. τ 19.9194 and 7.0666.
+- **Mercury and water**: mercury in water (3.01 ± 0.12)·10⁻⁷ mol/kg, x (5.42 ± 0.22)·10⁻⁹ at 298.15 K (Clever 1987, IUPAC
+  Solubility Data Series 29; Clever, Johnson and Derrick 1985, J. Phys. Chem. Ref. Data 14, 631: 3.03·10⁻⁷). Water in
+  mercury has not been measured ("it is assumed that the solubility of water in mercury is negligible", SDS-29, p. 9):
+  a part in 10⁹ here, a design value, as every liquid's in mercury below. τ 17.4918 and 15.9911.
+- **Mercury and cyclohexane**: mercury in cyclohexane x 12.8·10⁻⁷ at 298.15 K (SDS-29, Table 1, tentative; its printed
+  mole-fraction equation has a sign wrong, the table and the concentration equation agree). τ 17.0484 and 10.4693.
+- **Mercury and dodecane**: not measured at 25 C. SDS-29's one equation for mercury in the normal alkanes from pentane
+  to decane, 9.48·10⁻⁶ mol/kg at 298.15 K, which its evaluator says "can be used with caution to predict the solubility
+  in other normal hydrocarbons": x 1.6·10⁻⁶ at dodecane's molar mass (decane's own: 13.2·10⁻⁷). Calibrated. τ 17.0456 and
+  10.2458.
+- **Mercury and ethanol**: not measured (SDS-29: only methanol, x 11.4·10⁻⁸, and 2-propanol, 20.4·10⁻⁸, among the
+  alcohols): x 1.5·10⁻⁷, between the two. Calibrated. τ 17.1512 and 12.6264.
+- **Mercury and acetone**: Gallup 2018 (Fluid Phase Equilib. 477, 58; NIST's ThermoML transcription): a mass ratio of
+  5.2·10⁻⁷ at 293.15 K, x 1.5·10⁻⁷ (±27 %). τ 17.1512 and 12.6264.
+- **Dodecane with ethanol, with acetone, with cyclohexane**: not listed, so ideal. With ethanol and with acetone it
+  mixes fully at 25 C but far from ideally (upper critical points at 285.64 K, Dürr, Mirzaev and Kaatze 2000, and at
+  286.2 K, Messow and others 1977 as Hevia and others 2017 quote it); the vapour-liquid data read for a fit were of low
+  confidence. Open (TDD 99).
+
+## The spirit burner (Stage 124)
+
+`data/flame.json`'s `spirit`; the burner in `native/game/src/lab_spirit.cpp`, its laws in `native/game/src/flame.cpp`;
+gates in `native/tests/game/test_spirit.cpp`. No measured burning rate of a school spirit burner and no measured heat
+flux from a lamp's flame onto a flask were found: the rate is the droplet's law over the wick's radius, the heat to the
+flask the laminar stagnation point's law, and the experiment's share of the table's heat of combustion the physics' own.
+
+**Spalding's transfer number of ethanol (measured).** B = 3.25 (3.79 with the liquid's sensible heat left out): A. M.
+Kanury, *Introduction to Combustion Phenomena* (Gordon and Breach, 1977), as V. S. Arpaci and A. Selamet print his table
+(Combust. Flame 86 (1991) 203, doi 10.1016/0010-2180(91)90100-P; read from the page images): at 20 C, Y_O2 0.232, c_p
+0.31 cal/g C. Recomputed from standard properties it comes out some 9 % lower; Kanury's is used. The burning rate of a
+wick of radius r, Spalding's (1953), m = 4 pi r (k/c_p) ln(1 + B); the wick's radius, 3 mm, a design value.
+
+**The film's k/c_p (calibrated).** 5.52e-5 kg/m s: what makes Spalding's burning constant, K = 8 (k/c_p) ln(1 + B) /
+rho_l, ethanol's measured 0.81 mm²/s (rho_l 789 kg/m³ at 20 C). K as NPTEL course 101104014, lecture 32, tabulates it
+(0.81 measured, 0.93 calculated; its source not named, most likely Godsave 1953, Fourth Symposium (International) on
+Combustion, 818, doi 10.1016/S0082-0784(53)80107-4, not read). Confidence: the constant second-hand. Held by `measured: a
+spirit burner's film is ethanol's: its burning constant ... is the measured 0.81 mm^2/s`.
+
+**Ethanol's autoignition temperature (measured).** 363 C: the laboratory chemical safety summary of ethanol (Prudent
+Practices in the Laboratory, as Stanford EHS serves it), the value the Engineering ToolBox's and ABB's tables give too.
+A burner's flame is lit while its zone stands above it. Held by `measured: a spirit burner is lit while its zone stands
+above ethanol's autoignition, 363 C, and radiates 0.22 of what it burns`.
+
+**Its radiant fraction (calibrated).** 0.22: methanol's pool flame's, 0.22 +- 0.02 (NIST Technical Note 2083), none
+read for ethanol's; an alcohol's flame burns blue and nearly sootless, and ethanol's small laminar flame is taken to
+radiate as methanol's. What radiates each step is that share of the heat its burning released over the step before.
+Held by the same test, to 2 %.
+
+**Sibulkin's laminar stagnation point (measured, read second-hand).** h = 0.763 (beta rho mu)^0.5 Pr^-0.6 c_p, beta =
+U / d: M. Sibulkin, "Heat transfer near the forward stagnation point of a body of revolution", J. Aeronaut. Sci. 19
+(1952) 570 (citation not confirmed), as M. J. Remie's thesis gives it (Heat transfer of oxy-fuel flames to glass, TU
+Eindhoven 2007, doi 10.6100/IR617047, section 1.3.1), with air's properties at the film's temperature (the game's own,
+`walls::air_at`). U the buoyant speed over the gap, (2 g gap dT / T)^0.5; over a disc of the flame's diameter's radius
+(12 mm, 25 mm under the floor: design). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
+heat to what stands over it`. Turbulence raises it 1.2 to 1.8 times in a natural gas flame (Horsley, in Remie); the
+plume's spread past the stagnation disc is left out (TDD 124, Open).
+
+**Ethanol's adiabatic flame temperature (computed).** 2196 K: liquid ethanol at 298 K in air, stoichiometric, at
+equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe and Gordon, NASA/TP-2002-211556; the
+vapour 2237 K, as the Engineering ToolBox's 2238 K; 2355 K without dissociation). Measured flame fronts of small
+ethanol flames stand at 1270 to 1340 K (Gan et al. 2016, Adv. Mech. Eng. 8, doi 10.1177/1687814015624846; not read).
+
+**The air its plume entrains (calibrated).** 0.000916 mol/s, at air's heat capacity the table's: what holds a burner's
+zone alone, radiating nothing, at 2196 K. The table's heat capacities are held constant (GAME_SPEC §4.1): a stoichiometric
+mixture of its own would burn at some 2840 K, so the zone is held to the measured flame's heat by the air it draws.
+Held by `spirit burner: calibrated, its flame alone and radiating nothing stands at ethanol's adiabatic flame
+temperature, 2196 K` (2195.2 K).
+
+**Design.** Its zone, 100 mL (the flame and the hot gas about it: its time some half a second, which a step of 1/60 s
+resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the wick takes); the air its zone draws by
+diffusion, an area over a length of 1 m (enough that air never limits it: the flame moves 1.5 % from 0.5 to 2 m); its
+bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
+share).

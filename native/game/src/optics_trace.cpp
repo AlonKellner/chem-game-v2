@@ -5,10 +5,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <numbers>
+#include <random>
 
 namespace lab::trace {
 
@@ -22,8 +24,26 @@ Vec3 along(const Vec3 &o, const Vec3 &u, double t) {
 	return Vec3{ o.x + t * u.x, o.y + t * u.y, o.z + t * u.z };
 }
 
+// (Stage 96) a place and a way of a shape's frame in a piece's, and a piece's way back in the shape's
+Vec3 into(const Piece &k, const Vec3 &p) {
+	const Vec3 d{ p.x - k.o.x, p.y - k.o.y, p.z - k.o.z };
+	return Vec3{ k.r[0][0] * d.x + k.r[0][1] * d.y + k.r[0][2] * d.z, k.r[1][0] * d.x + k.r[1][1] * d.y + k.r[1][2] * d.z, k.r[2][0] * d.x + k.r[2][1] * d.y + k.r[2][2] * d.z };
+}
+Vec3 turned_in(const Piece &k, const Vec3 &v) {
+	return Vec3{ k.r[0][0] * v.x + k.r[0][1] * v.y + k.r[0][2] * v.z, k.r[1][0] * v.x + k.r[1][1] * v.y + k.r[1][2] * v.z, k.r[2][0] * v.x + k.r[2][1] * v.y + k.r[2][2] * v.z };
+}
+Vec3 turned_back(const Piece &k, const Vec3 &v) {
+	return Vec3{ k.r[0][0] * v.x + k.r[1][0] * v.y + k.r[2][0] * v.z, k.r[0][1] * v.x + k.r[1][1] * v.y + k.r[2][1] * v.z, k.r[0][2] * v.x + k.r[1][2] * v.y + k.r[2][2] * v.z };
+}
+
 bool within(const Patch &p, const Vec3 &at) {
 	constexpr double SLACK = 1.0e-9;
+	if (p.sweep > 0.0) { // (Stage 96) about its frame's y, from x toward z
+		const double around = std::atan2(at.z, at.x);
+		if (around < -SLACK || around > p.sweep + SLACK) {
+			return false;
+		}
+	}
 	if (!(at.x >= p.lo.x - SLACK && at.x <= p.hi.x + SLACK && at.y >= p.lo.y - SLACK && at.y <= p.hi.y + SLACK && at.z >= p.lo.z - SLACK && at.z <= p.hi.z + SLACK)) {
 		return false;
 	}
@@ -126,13 +146,148 @@ double torus_hit(const Patch &p, const Vec3 &o, const Vec3 &u, double after) {
 	return -1.0;
 }
 
+// a patch's nearest crossing after `after` along a ray in the patch's own frame, within its bounds (-1: none)
+double patch_hit(const Patch &p, const Vec3 &o, const Vec3 &u, double after) {
+	if (p.torus) {
+		return torus_hit(p, o, u, after);
+	}
+	// f(o + t u) = A t^2 + B t + C
+	const double a = p.a.x * u.x * u.x + p.a.y * u.y * u.y + p.a.z * u.z * u.z;
+	const double b = 2.0 * (p.a.x * o.x * u.x + p.a.y * o.y * u.y + p.a.z * o.z * u.z) + dot(p.l, u);
+	const double c = p.a.x * o.x * o.x + p.a.y * o.y * o.y + p.a.z * o.z * o.z + dot(p.l, o) + p.c;
+	double roots[2];
+	int count = 0;
+	if (std::fabs(a) < 1.0e-14) {
+		if (std::fabs(b) > 1.0e-14) {
+			roots[count++] = -c / b;
+		}
+	} else {
+		const double disc = b * b - 4.0 * a * c;
+		if (disc >= 0.0) {
+			// the stable pair: no cancellation in the smaller root
+			const double q = -0.5 * (b + (b < 0.0 ? -1.0 : 1.0) * std::sqrt(disc));
+			roots[count++] = q / a;
+			if (q != 0.0) {
+				roots[count++] = c / q;
+			}
+		}
+	}
+	double nearest = 1.0e300;
+	for (int k = 0; k < count; ++k) {
+		if (roots[k] > after && roots[k] < nearest && within(p, along(o, u, roots[k]))) {
+			nearest = roots[k];
+		}
+	}
+	return nearest < 1.0e299 ? nearest : -1.0;
+}
+
+// The nearest patch of a shape that a ray of the shape's frame meets after `after`, nearer than `best` (in lengths
+// of the ray over `scale`): the patch, and `best` then how far; -1: none. (Stage 96) A patch of a piece is met in
+// the piece's frame: a turn and a place, so how far along the ray is the same in every frame.
+int shape_hit(const Shape &shape, const Vec3 &o, const Vec3 &u, double after, double scale, double &best) {
+	int hit = -1, in = -1;
+	Vec3 op = o, up = u;
+	for (size_t i = 0; i < shape.patches.size(); ++i) {
+		const Patch &p = shape.patches[i];
+		if (p.piece != in) {
+			in = p.piece;
+			const bool own = in < 0 || in >= static_cast<int>(shape.pieces.size());
+			op = own ? o : into(shape.pieces[static_cast<size_t>(in)], o);
+			up = own ? u : turned_in(shape.pieces[static_cast<size_t>(in)], u);
+		}
+		const double t = patch_hit(p, op, up, after);
+		if (t > after && t / scale < best) {
+			best = t / scale;
+			hit = static_cast<int>(i);
+		}
+	}
+	return hit;
+}
+
+// a patch's normal at a place of its shape's frame, in that frame (not a unit): the gradient of its f
+Vec3 patch_normal(const Shape &shape, const Patch &p, const Vec3 &at) {
+	const bool own = p.piece < 0 || p.piece >= static_cast<int>(shape.pieces.size());
+	const Vec3 q = own ? at : into(shape.pieces[static_cast<size_t>(p.piece)], at);
+	Vec3 n{ 2.0 * p.a.x * q.x + p.l.x, 2.0 * p.a.y * q.y + p.l.y, 2.0 * p.a.z * q.z + p.l.z };
+	if (p.torus) {
+		const double rho = std::sqrt(q.x * q.x + q.z * q.z);
+		const double k = rho > 0.0 ? 2.0 * (rho - p.major) / rho : 0.0;
+		n = Vec3{ k * q.x, 2.0 * (q.y - p.cy), k * q.z };
+	}
+	return own ? n : turned_back(shape.pieces[static_cast<size_t>(p.piece)], n);
+}
+
 } // namespace
 
 namespace {
 
 // what is at a place in a core: its liquid (CORE), the air over it (CORE_AIR), or its sediment (4)
 constexpr int SEDIMENT = 4;
+// (Stage 96) the places along a ray where what it is in may change: a vessel's six, a tube's interfaces
+constexpr int INSIDE_MOST = 16;
+bool in_core(int medium) {
+	return medium == CORE || medium == CORE_AIR || medium >= SLUG;
+}
+const Slug *slug_of(const Inside *in, int medium) {
+	return in != nullptr && medium >= SLUG && medium - SLUG < in->slug_count ? &in->slugs[static_cast<size_t>(medium - SLUG)] : nullptr;
+}
+// the piece of a tube that holds a length along its path (the first of two that meet there)
+const Piece *piece_at(const Shape &tube, double s) {
+	for (const Piece &k : tube.pieces) {
+		if (k.length > 0.0 && s >= k.from && s <= k.from + k.length) {
+			return &k;
+		}
+	}
+	return nullptr;
+}
+// a tube's interfaces a ray may cross: each the plane across its piece at its length, where the ray meets it
+// within the bore (the same plane cuts other pieces too: not there)
+int tube_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[INSIDE_MOST], int which[INSIDE_MOST]) {
+	int count = 0;
+	const Shape &tube = *in.tube;
+	const double reach = (tube.bore + 1.0e-6) * (tube.bore + 1.0e-6);
+	for (int j = 0; j + 1 < in.slug_count && count < INSIDE_MOST; ++j) {
+		const double s = in.slugs[static_cast<size_t>(j)].to;
+		const Piece *k = piece_at(tube, s);
+		if (k == nullptr) {
+			continue;
+		}
+		const Vec3 q = into(*k, o), v = turned_in(*k, u);
+		double at = 0.0;
+		bool met = false;
+		if (k->major > 0.0) {
+			const double a = (s - k->from) / k->major, cs = std::cos(a), sn = std::sin(a);
+			const double falls = -sn * v.x + cs * v.z;
+			if (std::fabs(falls) > 1.0e-14) {
+				at = -(-sn * q.x + cs * q.z) / falls;
+				const Vec3 p = along(q, v, at);
+				const double rho = p.x * cs + p.z * sn; // out from the axis, in the half-plane
+				met = rho > 0.0 && (rho - k->major) * (rho - k->major) + p.y * p.y <= reach;
+			}
+		} else if (std::fabs(v.y) > 1.0e-14) {
+			at = (s - k->from - q.y) / v.y;
+			const Vec3 p = along(q, v, at);
+			met = p.x * p.x + p.z * p.z <= reach;
+		}
+		if (met) {
+			t[count] = at;
+			which[count++] = INSIDE_MOST + j;
+		}
+	}
+	return count;
+}
 int medium_at(const Inside &in, const Vec3 &p) {
+	if (in.tube != nullptr) { // (Stage 96) the slug that holds the place
+		double s = 0.0;
+		if (in.slug_count <= 0 || !place_along(*in.tube, p, s)) {
+			return CORE_AIR;
+		}
+		int j = 0;
+		while (j + 1 < in.slug_count && s >= in.slugs[static_cast<size_t>(j)].to) {
+			++j;
+		}
+		return SLUG + j;
+	}
 	const double level = in.up_x * p.x + in.up_y * p.y;
 	// (how far across from a cone's middle, along the level's line: the room's up turned a quarter round)
 	const auto in_cone = [&](double x, double y, double across, double deep, double narrowing) {
@@ -154,7 +309,10 @@ int medium_at(const Inside &in, const Vec3 &p) {
 
 // the surfaces within a core that a ray from o along u may cross (up to six places along it), and at one of
 // them the surface's normal: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's
-int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[6], int which[6]) {
+int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[INSIDE_MOST], int which[INSIDE_MOST]) {
+	if (in.tube != nullptr) {
+		return tube_crossings(in, o, u, t, which);
+	}
 	int count = 0;
 	const double level = in.up_x * o.x + in.up_y * o.y, rising = in.up_x * u.x + in.up_y * u.y;
 	if (in.liquid && std::fabs(rising) > 1.0e-14) {
@@ -200,6 +358,15 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[6]
 }
 
 Vec3 inside_normal(const Inside &in, int which, const Vec3 &p) {
+	if (in.tube != nullptr && which >= INSIDE_MOST) { // (Stage 96) across the bore: along a run, about an arc
+		const double s = in.slugs[static_cast<size_t>(which - INSIDE_MOST)].to;
+		const Piece *k = piece_at(*in.tube, s);
+		if (k == nullptr) {
+			return Vec3{ 0.0, 1.0, 0.0 };
+		}
+		const double a = k->major > 0.0 ? (s - k->from) / k->major : 0.0;
+		return turned_back(*k, k->major > 0.0 ? Vec3{ -std::sin(a), 0.0, std::cos(a) } : Vec3{ 0.0, 1.0, 0.0 });
+	}
 	if (which < 2) {
 		return Vec3{ in.up_x, in.up_y, 0.0 };
 	}
@@ -217,11 +384,18 @@ Vec3 inside_normal(const Inside &in, int which, const Vec3 &p) {
 Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<double, MAX_MEDIA> &index, const Inside *inside, const std::array<double, MAX_MEDIA> *absorb,
 		const std::array<double, MAX_MEDIA> *extinction) {
 	// a metal's k (Stage 78): nought for a clear medium
-	const auto k_of = [&](int medium) { return extinction != nullptr && medium >= 0 && medium < MAX_MEDIA ? (*extinction)[static_cast<size_t>(medium)] : 0.0; };
+	const auto k_of = [&](int medium) {
+		const Slug *s = slug_of(inside, medium); // (Stage 96: a tube's slug has its own)
+		return s != nullptr ? s->extinction : extinction != nullptr && medium >= 0 && medium < MAX_MEDIA ? (*extinction)[static_cast<size_t>(medium)] : 0.0;
+	};
+	const auto index_of = [&](int medium) {
+		const Slug *s = slug_of(inside, medium);
+		return s != nullptr ? s->index : index[static_cast<size_t>(medium)];
+	};
 	// at a metal (Stage 78): turned back by its complex Fresnel reflectance (Born and Wolf), the rest absorbed in its skin
 	const auto mirror = [&](Landing &out, Vec3 &dir, const Vec3 &n, double n1, int there, uint32_t mark) {
 		const double cos_i = -dot(n, dir);
-		const double r = chem::optics::fresnel_reflectance(n1, 0.0, index[static_cast<size_t>(there)], k_of(there), cos_i);
+		const double r = chem::optics::fresnel_reflectance(n1, 0.0, index_of(there), k_of(there), cos_i);
 		out.absorbed += out.pass * (1.0 - r);
 		out.pass *= r;
 		dir = Vec3{ dir.x + 2.0 * cos_i * n.x, dir.y + 2.0 * cos_i * n.y, dir.z + 2.0 * cos_i * n.z };
@@ -229,10 +403,23 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 	};
 	// what a medium takes in over a stretch of the way (Stage 46)
 	const auto take = [&](Landing &out, int medium, double cm) {
-		if (absorb != nullptr && medium >= 0 && medium < MAX_MEDIA) {
+		if (const Slug *s = slug_of(inside, medium)) {
+			const double kept = std::exp(-s->absorb * cm);
+			out.absorbed += out.pass * (1.0 - kept);
+			out.pass *= kept;
+		} else if (absorb != nullptr && medium >= 0 && medium < MAX_MEDIA) {
 			const double kept = std::exp(-(*absorb)[static_cast<size_t>(medium)] * cm);
 			out.absorbed += out.pass * (1.0 - kept);
 			out.pass *= kept;
+		}
+	};
+	// its way in a medium (a tube's slug: its own, and the core's or the air's as it is a liquid or not)
+	const auto walked = [&](Landing &out, int medium, double cm) {
+		if (const Slug *s = slug_of(inside, medium)) {
+			out.chord[static_cast<size_t>(s->liquid ? CORE : CORE_AIR)] += cm;
+			out.slug[static_cast<size_t>(medium - SLUG)] += cm;
+		} else {
+			out.chord[static_cast<size_t>(medium)] += cm;
 		}
 	};
 	Landing out;
@@ -243,49 +430,11 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 	constexpr double NUDGE = 1.0e-7; // how far to each side of a surface within the core the medium is asked
 	for (; out.meetings < MOST;) {
 		double best = 1.0e300;
-		int hit = -1;
-		for (size_t i = 0; i < shape.patches.size(); ++i) {
-			const Patch &p = shape.patches[i];
-			if (p.torus) {
-				const double t = torus_hit(p, o, u, NEAR);
-				if (t > NEAR && t < best) {
-					best = t;
-					hit = static_cast<int>(i);
-				}
-				continue;
-			}
-			// f(o + t u) = A t^2 + B t + C
-			const double a = p.a.x * u.x * u.x + p.a.y * u.y * u.y + p.a.z * u.z * u.z;
-			const double b = 2.0 * (p.a.x * o.x * u.x + p.a.y * o.y * u.y + p.a.z * o.z * u.z) + dot(p.l, u);
-			const double c = p.a.x * o.x * o.x + p.a.y * o.y * o.y + p.a.z * o.z * o.z + dot(p.l, o) + p.c;
-			double roots[2];
-			int count = 0;
-			if (std::fabs(a) < 1.0e-14) {
-				if (std::fabs(b) > 1.0e-14) {
-					roots[count++] = -c / b;
-				}
-			} else {
-				const double disc = b * b - 4.0 * a * c;
-				if (disc >= 0.0) {
-					// the stable pair: no cancellation in the smaller root
-					const double q = -0.5 * (b + (b < 0.0 ? -1.0 : 1.0) * std::sqrt(disc));
-					roots[count++] = q / a;
-					if (q != 0.0) {
-						roots[count++] = c / q;
-					}
-				}
-			}
-			for (int k = 0; k < count; ++k) {
-				if (roots[k] > NEAR && roots[k] < best && within(p, along(o, u, roots[k]))) {
-					best = roots[k];
-					hit = static_cast<int>(i);
-				}
-			}
-		}
-		if (inside != nullptr && (here == CORE || here == CORE_AIR)) {
+		const int hit = shape_hit(shape, o, u, NEAR, 1.0, best);
+		if (inside != nullptr && in_core(here)) {
 			// within the core (Stage 30): the nearest place before the glass where what the ray is in changes
-			double places[6];
-			int kinds[6];
+			double places[INSIDE_MOST];
+			int kinds[INSIDE_MOST];
 			const int count = inside_crossings(*inside, o, u, places, kinds);
 			double nearest = best;
 			int which = -1;
@@ -296,7 +445,7 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 				}
 			}
 			if (which >= 0) {
-				out.chord[static_cast<size_t>(here)] += nearest;
+				walked(out, here, nearest);
 				take(out, here, nearest);
 				o = along(o, u, nearest);
 				++out.meetings;
@@ -315,7 +464,7 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 				if (dot(n, u) > 0.0) {
 					n = Vec3{ -n.x, -n.y, -n.z };
 				}
-				const double n1 = index[static_cast<size_t>(here)], n2 = index[static_cast<size_t>(there)];
+				const double n1 = index_of(here), n2 = index_of(there);
 				if (k_of(there) > 0.0) {
 					mirror(out, u, n, n1, there, static_cast<uint32_t>(2 * (100 + which)) + 600u);
 					continue;
@@ -344,17 +493,12 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 			break;
 		}
 		const Patch &p = shape.patches[static_cast<size_t>(hit)];
-		out.chord[static_cast<size_t>(here)] += best;
+		walked(out, here, best);
 		take(out, here, best);
 		o = along(o, u, best);
 		++out.meetings;
 		// the surface's normal, and which medium is beyond it
-		Vec3 n{ 2.0 * p.a.x * o.x + p.l.x, 2.0 * p.a.y * o.y + p.l.y, 2.0 * p.a.z * o.z + p.l.z };
-		if (p.torus) {
-			const double rho = std::sqrt(o.x * o.x + o.z * o.z);
-			const double k = rho > 0.0 ? 2.0 * (rho - p.major) / rho : 0.0;
-			n = Vec3{ k * o.x, 2.0 * (o.y - p.cy), k * o.z };
-		}
+		Vec3 n = patch_normal(shape, p, o);
 		const double length = std::sqrt(dot(n, n));
 		if (!(length > 0.0)) {
 			continue;
@@ -362,10 +506,12 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 		n = Vec3{ n.x / length, n.y / length, n.z / length };
 		const bool rising = dot(n, u) > 0.0; // from f < 0 to f > 0
 		int there = rising ? p.above : p.below;
-		if (there == (here == CORE_AIR ? CORE : here)) {
+		if (there == (in_core(here) ? CORE : here)) {
 			out.mismatched += std::fabs(dot(n, u)) > 1.0e-6 ? 1 : 0;
 			continue; // grazing, or a surface between two parts of one medium
 		}
+		// (Stage 96) the side it came from is what it was in, in a shape that is closed
+		out.astray += (rising ? p.below : p.above) != (in_core(here) ? CORE : here) && std::fabs(dot(n, u)) > 1.0e-6 ? 1 : 0;
 		if (inside != nullptr && there == CORE) {
 			// into the core (Stage 30): its liquid, the air over it, or the sediment lying against the glass
 			there = medium_at(*inside, along(o, u, NUDGE));
@@ -378,7 +524,7 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 		if (rising) {
 			n = Vec3{ -n.x, -n.y, -n.z }; // against the ray
 		}
-		const double n1 = index[static_cast<size_t>(here)], n2 = index[static_cast<size_t>(there)];
+		const double n1 = index_of(here), n2 = index_of(there);
 		if (k_of(there) > 0.0) {
 			mirror(out, u, n, n1, there, static_cast<uint32_t>(2 * (hit + 1)) + 600u);
 			continue;
@@ -460,8 +606,30 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 		}
 		return e;
 	};
-	const auto index_of = [&](int m, int medium) { return m < 0 || medium == 0 ? 1.0 : members[static_cast<size_t>(m)].index[static_cast<size_t>(medium)]; };
-	const auto k_of = [&](int m, int medium) { return m < 0 || medium <= 0 || medium >= MAX_MEDIA ? 0.0 : members[static_cast<size_t>(m)].extinction[static_cast<size_t>(medium)]; };
+	// (Stage 96: a tube member's slug has its own index, k and absorption)
+	const auto slug_in = [&](int m, int medium) { return m < 0 ? nullptr : slug_of(members[static_cast<size_t>(m)].inside, medium); };
+	const auto index_of = [&](int m, int medium) {
+		const Slug *s = slug_in(m, medium);
+		return s != nullptr ? s->index : m < 0 || medium == 0 ? 1.0 : members[static_cast<size_t>(m)].index[static_cast<size_t>(medium)];
+	};
+	const auto k_of = [&](int m, int medium) {
+		const Slug *s = slug_in(m, medium);
+		return s != nullptr ? s->extinction : m < 0 || medium <= 0 || medium >= MAX_MEDIA ? 0.0 : members[static_cast<size_t>(m)].extinction[static_cast<size_t>(medium)];
+	};
+	// what a member's medium takes in over a stretch of the ray's way in it, and its liquid's chord
+	const auto goes = [&](int m, int medium, double cm) {
+		const size_t me = static_cast<size_t>(m);
+		const Slug *s = slug_in(m, medium);
+		if (s != nullptr) {
+			out.slug[me][static_cast<size_t>(medium - SLUG)] += cm;
+		}
+		if (s != nullptr ? s->liquid : medium == CORE) {
+			out.chord[me] += cm;
+		}
+		const double kept = std::exp(-(s != nullptr ? s->absorb : members[me].absorb[static_cast<size_t>(medium)]) * cm);
+		out.absorbed[me] += out.pass[me] * (1.0 - kept);
+		out.pass[me] *= kept;
+	};
 	const auto note = [&](int m) {
 		if (out.meetings[static_cast<size_t>(m)]++ == 0) {
 			out.order[static_cast<size_t>(out.met++)] = m;
@@ -473,60 +641,36 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 	bool ended = false; // in a sediment, or turned back too often
 	bool any = false;
 	for (; meetings < MOST && !ended;) {
+		// (Stage 114) a member whose core it is in, but over whose rim it now is, it has left by its open mouth (no surface
+		// says so): it is in that one no more (in a complex of more than one body: one alone is traced as it always was)
+		for (int m = 0; count > 1 && m < count; ++m) {
+			if ((here[static_cast<size_t>(m)] == CORE || here[static_cast<size_t>(m)] == CORE_AIR) && place_in(m, o).y > members[static_cast<size_t>(m)].top) {
+				here[static_cast<size_t>(m)] = 0;
+			}
+		}
 		const int e = owner();
 		// the nearest surface of any member (the group's cm), and which
 		double best = 1.0e300;
 		int hit_m = -1, hit = -1;
 		for (int m = 0; m < count; ++m) {
 			const Member &b = members[static_cast<size_t>(m)];
+			if (b.gone) {
+				continue; // (Stage 96: a bridge the ray has met in another layer)
+			}
 			const Vec3 om = place_in(m, o), um = way_in(m, u);
-			for (size_t i = 0; i < b.shape->patches.size(); ++i) {
-				const Patch &p = b.shape->patches[i];
-				double t = -1.0;
-				if (p.torus) {
-					t = torus_hit(p, om, um, NEAR);
-				} else {
-					const double a = p.a.x * um.x * um.x + p.a.y * um.y * um.y + p.a.z * um.z * um.z;
-					const double bb = 2.0 * (p.a.x * om.x * um.x + p.a.y * om.y * um.y + p.a.z * om.z * um.z) + dot(p.l, um);
-					const double c = p.a.x * om.x * om.x + p.a.y * om.y * om.y + p.a.z * om.z * om.z + dot(p.l, om) + p.c;
-					double roots[2];
-					int n = 0;
-					if (std::fabs(a) < 1.0e-14) {
-						if (std::fabs(bb) > 1.0e-14) {
-							roots[n++] = -c / bb;
-						}
-					} else {
-						const double disc = bb * bb - 4.0 * a * c;
-						if (disc >= 0.0) {
-							const double q = -0.5 * (bb + (bb < 0.0 ? -1.0 : 1.0) * std::sqrt(disc));
-							roots[n++] = q / a;
-							if (q != 0.0) {
-								roots[n++] = c / q;
-							}
-						}
-					}
-					double nearest = 1.0e300;
-					for (int k = 0; k < n; ++k) {
-						if (roots[k] > NEAR && roots[k] < nearest && within(p, along(om, um, roots[k]))) {
-							nearest = roots[k];
-						}
-					}
-					t = nearest < 1.0e299 ? nearest : -1.0;
-				}
-				if (t > NEAR && t / b.scale < best) {
-					best = t / b.scale;
-					hit_m = m;
-					hit = static_cast<int>(i);
-				}
+			const int met = shape_hit(*b.shape, om, um, NEAR, b.scale, best);
+			if (met >= 0) {
+				hit_m = m;
+				hit = met;
 			}
 		}
 		// within the innermost member's core: the nearest place before that where what the ray is in changes
 		const int ee = e >= 0 ? e : 0;
 		const Member &own = members[static_cast<size_t>(ee)];
-		if (e >= 0 && own.inside != nullptr && (here[static_cast<size_t>(e)] == CORE || here[static_cast<size_t>(e)] == CORE_AIR)) {
+		if (e >= 0 && own.inside != nullptr && in_core(here[static_cast<size_t>(e)])) {
 			const Vec3 oe = place_in(e, o), ue = way_in(e, u);
-			double places[6];
-			int kinds[6];
+			double places[INSIDE_MOST];
+			int kinds[INSIDE_MOST];
 			const int crossings = inside_crossings(*own.inside, oe, ue, places, kinds);
 			double nearest = best * own.scale;
 			int which = -1;
@@ -539,12 +683,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 			if (which >= 0) {
 				const size_t me = static_cast<size_t>(e);
 				const int medium = here[me];
-				if (medium == CORE) {
-					out.chord[me] += nearest;
-				}
-				const double kept = std::exp(-own.absorb[static_cast<size_t>(medium)] * nearest);
-				out.absorbed[me] += out.pass[me] * (1.0 - kept);
-				out.pass[me] *= kept;
+				goes(e, medium, nearest);
 				o = along(o, u, nearest / own.scale);
 				++meetings;
 				note(e);
@@ -601,15 +740,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 		}
 		// on to the surface: what the medium it is in takes in on the way (the innermost member's)
 		if (e >= 0) {
-			const size_t me = static_cast<size_t>(e);
-			const int medium = here[me];
-			const double cm = best * own.scale;
-			if (medium == CORE) {
-				out.chord[me] += cm;
-			}
-			const double kept = std::exp(-own.absorb[static_cast<size_t>(medium)] * cm);
-			out.absorbed[me] += out.pass[me] * (1.0 - kept);
-			out.pass[me] *= kept;
+			goes(e, here[static_cast<size_t>(e)], best * own.scale);
 		} else if (!any) {
 			out.first += best;
 		}
@@ -619,12 +750,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 		const Member &b = members[static_cast<size_t>(hit_m)];
 		const Patch &p = b.shape->patches[static_cast<size_t>(hit)];
 		const Vec3 om = place_in(hit_m, o), um = way_in(hit_m, u);
-		Vec3 n{ 2.0 * p.a.x * om.x + p.l.x, 2.0 * p.a.y * om.y + p.l.y, 2.0 * p.a.z * om.z + p.l.z };
-		if (p.torus) {
-			const double rho = std::sqrt(om.x * om.x + om.z * om.z);
-			const double k = rho > 0.0 ? 2.0 * (rho - p.major) / rho : 0.0;
-			n = Vec3{ k * om.x, 2.0 * (om.y - p.cy), k * om.z };
-		}
+		Vec3 n = patch_normal(*b.shape, p, om);
 		const double length = std::sqrt(dot(n, n));
 		if (!(length > 0.0)) {
 			continue;
@@ -633,7 +759,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 		const bool rising = dot(n, um) > 0.0; // from f < 0 to f > 0
 		const size_t mj = static_cast<size_t>(hit_m);
 		int there = rising ? p.above : p.below;
-		if (there == (here[mj] == CORE_AIR ? CORE : here[mj])) {
+		if (there == (in_core(here[mj]) ? CORE : here[mj])) {
 			out.mismatched += std::fabs(dot(n, um)) > 1.0e-6 ? 1 : 0;
 			continue; // grazing, or a surface between two parts of one medium
 		}
@@ -669,7 +795,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 			if (next >= 0) {
 				const Member &out_one = members[static_cast<size_t>(next)];
 				int medium = here[static_cast<size_t>(next)];
-				if (out_one.inside != nullptr && (medium == CORE || medium == CORE_AIR)) {
+				if (out_one.inside != nullptr && in_core(medium)) {
 					medium = medium_at(*out_one.inside, along(place_in(next, o), way_in(next, u), NUDGE));
 					if (medium == SEDIMENT) {
 						here[mj] = 0;
@@ -790,6 +916,304 @@ Shape ball(double radius) {
 	return s;
 }
 
+bool place_along(const Shape &tube, const Vec3 &p, double &s) {
+	constexpr double SLACK = 1.0e-6;
+	const double reach = (tube.bore + SLACK) * (tube.bore + SLACK);
+	for (const Piece &k : tube.pieces) {
+		if (!(k.length > 0.0)) {
+			continue;
+		}
+		const Vec3 q = into(k, p);
+		if (k.major > 0.0) {
+			const double rho = std::sqrt(q.x * q.x + q.z * q.z), a = std::atan2(q.z, q.x);
+			if (a >= -SLACK / k.major && a <= k.sweep + SLACK / k.major && (rho - k.major) * (rho - k.major) + q.y * q.y <= reach) {
+				s = k.from + k.major * std::clamp(a, 0.0, k.sweep);
+				return true;
+			}
+		} else if (q.y >= -SLACK && q.y <= k.length + SLACK && q.x * q.x + q.z * q.z <= reach) {
+			s = k.from + std::clamp(q.y, 0.0, k.length);
+			return true;
+		}
+	}
+	return false;
+}
+
+namespace {
+
+// a piece's centre-line as seen from the front: its points in the shape's frame, in order (a run's two ends; an
+// arc's every `stride` radians and its end), and how far a chord of it stands off the arc
+void centre_line(const Piece &k, double stride, std::vector<Vec3> &points, double &sag) {
+	points.clear();
+	sag = 0.0;
+	if (!(k.length > 0.0)) {
+		points.push_back(k.o);
+		return;
+	}
+	if (k.major > 0.0) {
+		const int chords = std::max(1, static_cast<int>(std::ceil(k.sweep / stride)));
+		const double each = k.sweep / chords;
+		sag = k.major * (1.0 - std::cos(0.5 * each));
+		for (int i = 0; i <= chords; ++i) {
+			const Vec3 own = turned_back(k, Vec3{ k.major * std::cos(each * i), 0.0, k.major * std::sin(each * i) });
+			points.push_back(Vec3{ k.o.x + own.x, k.o.y + own.y, k.o.z + own.z });
+		}
+		return;
+	}
+	const Vec3 own = turned_back(k, Vec3{ 0.0, k.length, 0.0 });
+	points.push_back(k.o);
+	points.push_back(Vec3{ k.o.x + own.x, k.o.y + own.y, k.o.z + own.z });
+}
+
+} // namespace
+
+bool tube_over(const Shape &tube, double x, double y, double slack) {
+	std::vector<Vec3> line;
+	for (const Piece &k : tube.pieces) {
+		if (!(k.length > 0.0)) {
+			continue;
+		}
+		// (its ball first: most pieces are nowhere near)
+		const double reach = k.radius + slack, bx = x - k.centre.x, by = y - k.centre.y;
+		if (bx * bx + by * by > reach * reach) {
+			continue;
+		}
+		double sag = 0.0;
+		centre_line(k, 0.2, line, sag);
+		const double within = tube.outer + slack + sag;
+		for (size_t i = 0; i + 1 < line.size(); ++i) {
+			const double ax = line[i].x, ay = line[i].y, dx = line[i + 1].x - ax, dy = line[i + 1].y - ay;
+			const double l2 = dx * dx + dy * dy;
+			const double t = l2 > 0.0 ? std::clamp(((x - ax) * dx + (y - ay) * dy) / l2, 0.0, 1.0) : 0.0;
+			const double px = x - (ax + t * dx), py = y - (ay + t * dy);
+			if (px * px + py * py <= within * within) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+std::vector<Footprint> tube_footprints(const Shape &tube, double step, double slack) {
+	std::vector<Footprint> out;
+	std::vector<Vec3> line;
+	const auto add = [&](const Vec3 &a, const Vec3 &b, double more) {
+		const double r = tube.outer + slack + more;
+		out.push_back(Footprint{ std::min(a.x, b.x) - r, std::min(a.y, b.y) - r, std::max(a.x, b.x) + r, std::max(a.y, b.y) + r });
+	};
+	for (const Piece &k : tube.pieces) {
+		if (!(k.length > 0.0)) {
+			continue;
+		}
+		double sag = 0.0;
+		// an arc by chords of about `step` (never fewer than its eighth of a turn each); a run by its ends
+		centre_line(k, k.major > 0.0 ? std::min(step / k.major, 0.25 * std::numbers::pi) : 1.0, line, sag);
+		if (k.major > 0.0) {
+			for (size_t i = 0; i + 1 < line.size(); ++i) {
+				add(line[i], line[i + 1], sag);
+			}
+			continue;
+		}
+		const Vec3 a = line[0], b = line[1];
+		const double dx = std::fabs(b.x - a.x), dy = std::fabs(b.y - a.y);
+		// along x or y as seen (or end on): one rectangle; aslant: a rectangle a stretch of about `step`
+		const int parts = std::min(dx, dy) <= tube.outer ? 1 : std::max(1, static_cast<int>(std::ceil(std::hypot(dx, dy) / step)));
+		for (int i = 0; i < parts; ++i) {
+			const double t0 = static_cast<double>(i) / parts, t1 = static_cast<double>(i + 1) / parts;
+			add(Vec3{ a.x + t0 * (b.x - a.x), a.y + t0 * (b.y - a.y), 0.0 }, Vec3{ a.x + t1 * (b.x - a.x), a.y + t1 * (b.y - a.y), 0.0 }, 0.0);
+		}
+	}
+	return out;
+}
+
+bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why, double begins, double ends) {
+	const auto fail = [&](const char *what) {
+		if (why != nullptr) {
+			*why = what;
+		}
+		out = Shape{};
+		return false;
+	};
+	out = Shape{};
+	if (!path.good() || !(bore > 0.0) || !(wall > 0.0)) {
+		return fail("a tube is a path, a bore and a wall");
+	}
+	ends = ends < 0.0 ? path.length() : std::min(ends, path.length());
+	begins = std::max(begins, 0.0);
+	if (!(ends - begins > 1.0e-9)) {
+		return fail("a section of a tube has a length");
+	}
+	const double r_i = 50.0 * bore, r_o = r_i + 100.0 * wall; // cm
+	// the path's metres (x across, y away, z up) in the shape's centimetres (x across, y up, z away)
+	const auto place = [](const chem::Point3 &p) { return Vec3{ 100.0 * p.x, 100.0 * p.z, 100.0 * p.y }; };
+	const auto way = [](const chem::Point3 &v) { return Vec3{ v.x, v.z, v.y }; };
+	const auto cross = [](const Vec3 &a, const Vec3 &b) { return Vec3{ a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x }; };
+	const auto unit = [](const Vec3 &v) {
+		const double l = std::sqrt(dot(v, v));
+		return Vec3{ v.x / l, v.y / l, v.z / l };
+	};
+	const auto frame = [](Piece &k, const Vec3 &x, const Vec3 &y, const Vec3 &z) {
+		const Vec3 rows[3] = { x, y, z };
+		for (int i = 0; i < 3; ++i) {
+			k.r[i][0] = rows[i].x;
+			k.r[i][1] = rows[i].y;
+			k.r[i][2] = rows[i].z;
+		}
+	};
+	// a frame whose y is along a way: any two units across it
+	const auto along_y = [&](Piece &k, const Vec3 &y) {
+		const Vec3 e = std::fabs(y.x) < 0.9 ? Vec3{ 1.0, 0.0, 0.0 } : Vec3{ 0.0, 1.0, 0.0 };
+		const double d = dot(e, y);
+		const Vec3 x = unit(Vec3{ e.x - d * y.x, e.y - d * y.y, e.z - d * y.z });
+		frame(k, x, y, cross(x, y));
+	};
+	Vec3 lo{ 1.0e300, 1.0e300, 1.0e300 }, hi{ -1.0e300, -1.0e300, -1.0e300 };
+	const auto holds = [&](const Vec3 &p) {
+		lo = Vec3{ std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z) };
+		hi = Vec3{ std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z) };
+	};
+	const auto shell = [&](double radius, double length, int below, int above) {
+		Patch p;
+		p.a = Vec3{ 1.0, 0.0, 1.0 };
+		p.c = -radius * radius;
+		p.lo.y = 0.0;
+		p.hi.y = length;
+		p.below = below;
+		p.above = above;
+		p.piece = static_cast<int>(out.pieces.size());
+		out.patches.push_back(p);
+	};
+	const auto ring = [&](double major, double minor, double sweep, int below, int above) {
+		Patch p;
+		p.torus = true;
+		p.major = major;
+		p.minor = minor;
+		p.t_lo = -std::numbers::pi;
+		p.t_hi = std::numbers::pi;
+		p.rho_lo = major - minor;
+		p.rho_hi = major + minor;
+		p.lo.y = -minor;
+		p.hi.y = minor;
+		p.sweep = sweep;
+		p.below = below;
+		p.above = above;
+		p.piece = static_cast<int>(out.pieces.size());
+		out.patches.push_back(p);
+	};
+	// an end: a flat ring of glass and a disc across the bore, in a frame at the end whose y is the path's way there;
+	// `before` is what lies where its y is under nought (outside at the start, the tube at the end)
+	const auto cap = [&](const Vec3 &at, const Vec3 &toward, double s, bool start) {
+		Piece k;
+		k.o = at;
+		along_y(k, toward);
+		k.from = s;
+		k.centre = at;
+		k.radius = r_o;
+		for (int part = 0; part < 2; ++part) {
+			Patch p;
+			p.l = Vec3{ 0.0, 1.0, 0.0 };
+			p.rho_lo = part == 0 ? r_i : 0.0;
+			p.rho_hi = part == 0 ? r_o : r_i;
+			const int inside = part == 0 ? GLASS : CORE;
+			p.below = start ? 0 : inside;
+			p.above = start ? inside : 0;
+			p.piece = static_cast<int>(out.pieces.size());
+			out.patches.push_back(p);
+		}
+		out.pieces.push_back(k);
+	};
+	cap(place(path.point(begins)), way(path.tangent(begins)), 100.0 * begins, true);
+	for (const chem::PathPiece &whole : path.pieces()) {
+		if (!(whole.length > 0.0)) {
+			if (whole.angle != 0.0 && whole.start > begins && whole.start < ends) {
+				return fail("a corner with no fillet: glass does not fold");
+			}
+			continue;
+		}
+		// the part of the piece within the stretch: a run from further along it, an arc from further round it
+		const double first = std::max(whole.start, begins), last = std::min(whole.start + whole.length, ends);
+		if (!(last - first > 1.0e-12)) {
+			continue;
+		}
+		chem::PathPiece piece = whole;
+		piece.start = first;
+		piece.length = last - first;
+		if (whole.radius > 0.0) {
+			const double a = (first - whole.start) / whole.radius, c = std::cos(a), s = std::sin(a);
+			// (from its centre: the start is at -inward; round by a, toward the way it goes)
+			const chem::Point3 centre{ whole.from.x + whole.radius * whole.inward.x, whole.from.y + whole.radius * whole.inward.y, whole.from.z + whole.radius * whole.inward.z };
+			piece.inward = chem::Point3{ c * whole.inward.x - s * whole.along.x, c * whole.inward.y - s * whole.along.y, c * whole.inward.z - s * whole.along.z };
+			piece.along = chem::Point3{ s * whole.inward.x + c * whole.along.x, s * whole.inward.y + c * whole.along.y, s * whole.inward.z + c * whole.along.z };
+			piece.from = chem::Point3{ centre.x - whole.radius * piece.inward.x, centre.y - whole.radius * piece.inward.y, centre.z - whole.radius * piece.inward.z };
+			piece.angle = (last - first) / whole.radius;
+		} else {
+			const double d = first - whole.start;
+			piece.from = chem::Point3{ whole.from.x + d * whole.along.x, whole.from.y + d * whole.along.y, whole.from.z + d * whole.along.z };
+		}
+		if (out.pieces.size() + 2 > static_cast<size_t>(PIECES_MOST)) {
+			return fail("more pieces than a shape holds: two tubes joined");
+		}
+		Piece k;
+		k.from = 100.0 * piece.start;
+		k.length = 100.0 * piece.length;
+		const Vec3 from = place(piece.from), toward = way(piece.along);
+		if (piece.radius > 0.0) {
+			k.major = 100.0 * piece.radius;
+			k.sweep = piece.angle;
+			if (!(k.major > r_o * (1.0 + 1.0e-9))) {
+				return fail("a fillet tighter than the glass's outer radius: glass does not fold");
+			}
+			const Vec3 in = way(piece.inward);
+			k.o = Vec3{ from.x + k.major * in.x, from.y + k.major * in.y, from.z + k.major * in.z };
+			const Vec3 x{ -in.x, -in.y, -in.z };
+			frame(k, x, cross(toward, x), toward);
+			k.centre = k.o;
+			k.radius = k.major + r_o;
+			ring(k.major, r_o, k.sweep, GLASS, 0);
+			ring(k.major, r_i, k.sweep, CORE, GLASS);
+			// its box: its ends, and where it stands furthest along each axis within its sweep
+			const Vec3 axes[3] = { Vec3{ 1.0, 0.0, 0.0 }, Vec3{ 0.0, 1.0, 0.0 }, Vec3{ 0.0, 0.0, 1.0 } };
+			const auto on = [&](double a) { return Vec3{ k.o.x + k.major * (std::cos(a) * x.x + std::sin(a) * toward.x), k.o.y + k.major * (std::cos(a) * x.y + std::sin(a) * toward.y), k.o.z + k.major * (std::cos(a) * x.z + std::sin(a) * toward.z) }; };
+			holds(on(0.0));
+			holds(on(k.sweep));
+			for (const Vec3 &axis : axes) {
+				for (int turn = 0; turn < 2; ++turn) {
+					double a = std::atan2(dot(toward, axis), dot(x, axis)) + turn * std::numbers::pi;
+					a = a < 0.0 ? a + 2.0 * std::numbers::pi : a;
+					if (a <= k.sweep) {
+						holds(on(a));
+					}
+				}
+			}
+		} else {
+			k.o = from;
+			along_y(k, toward);
+			const Vec3 end{ from.x + k.length * toward.x, from.y + k.length * toward.y, from.z + k.length * toward.z };
+			k.centre = Vec3{ 0.5 * (from.x + end.x), 0.5 * (from.y + end.y), 0.5 * (from.z + end.z) };
+			k.radius = std::hypot(0.5 * k.length, r_o);
+			shell(r_o, k.length, GLASS, 0);
+			shell(r_i, k.length, CORE, GLASS);
+			holds(from);
+			holds(end);
+		}
+		out.pieces.push_back(k);
+	}
+	cap(place(path.point(ends)), way(path.tangent(ends)), 100.0 * ends, false);
+	// the frame's origin under the middle of the box as seen; the depth is the path's own
+	const Vec3 origin{ 0.5 * (lo.x + hi.x), lo.y - r_o, 0.0 };
+	for (Piece &k : out.pieces) {
+		k.o = Vec3{ k.o.x - origin.x, k.o.y - origin.y, k.o.z - origin.z };
+		k.centre = Vec3{ k.centre.x - origin.x, k.centre.y - origin.y, k.centre.z - origin.z };
+	}
+	out.bore = r_i;
+	out.outer = r_o;
+	out.from = 100.0 * begins;
+	out.length = 100.0 * (ends - begins);
+	out.box_lo = Vec3{ lo.x - r_o - origin.x, lo.y - r_o - origin.y, lo.z - r_o };
+	out.box_hi = Vec3{ hi.x + r_o - origin.x, hi.y + r_o - origin.y, hi.z + r_o };
+	out.datum = Vec3{ -origin.x, -origin.y, 0.0 };
+	return true;
+}
+
 Shape revolved(const glass::Vessel &vessel) {
 	Shape s;
 	// a piece of a chain whose left side (as it runs) is `left` and right side `right`
@@ -883,3 +1307,100 @@ const Shape &revolved_of(const glass::Vessel &vessel) {
 }
 
 } // namespace lab::trace
+
+namespace lab {
+
+std::string check_O31(const trace::Shape &tube, int rays, uint64_t seed) {
+	using trace::Vec3;
+	if (tube.pieces.empty() || !(tube.bore > 0.0) || !(tube.outer > tube.bore)) {
+		return "O31: no tube's shape";
+	}
+	std::mt19937_64 rng(seed);
+	std::uniform_real_distribution<double> uniform(0.0, 1.0);
+	const Vec3 lo = tube.box_lo, hi = tube.box_hi;
+	const double pi = std::numbers::pi;
+	// what straight rays across the box go through (every index 1: nothing bends), along each of the three axes in
+	// turn: the mean chord times the face's area is the volume
+	const std::array<double, trace::MAX_MEDIA> clear{ 1.0, 1.0, 1.0, 1.0 };
+	double core = 0.0, core2 = 0.0, glass = 0.0, glass2 = 0.0;
+	int counted = 0;
+	const double size[3] = { hi.x - lo.x, hi.y - lo.y, hi.z - lo.z };
+	const double whole = size[0] * size[1] * size[2];
+	for (int k = 0; k < rays; ++k) {
+		const int axis = k % 3, a = (axis + 1) % 3, b = (axis + 2) % 3;
+		double at[3] = { 0.0, 0.0, 0.0 }, to[3] = { 0.0, 0.0, 0.0 };
+		const double low[3] = { lo.x, lo.y, lo.z };
+		at[axis] = low[axis] - 1.0;
+		at[a] = low[a] + size[a] * uniform(rng);
+		at[b] = low[b] + size[b] * uniform(rng);
+		to[axis] = 1.0;
+		const Vec3 o{ at[0], at[1], at[2] }, u{ to[0], to[1], to[2] };
+		// (a straight ray crosses a tube of a few pieces at most four times: sixteen meetings, all a trace follows)
+		const trace::Landing l = trace::trace(tube, o, u, 1.0e9, clear);
+		if (l.mismatched != 0 || l.astray != 0) {
+			char text[200];
+			std::snprintf(text, sizeof text, "O31: a straight ray from (%.6g, %.6g, %.6g) along axis %d meets %d surfaces from the wrong side and %d with one medium on both", o.x, o.y, o.z, axis, l.astray, l.mismatched);
+			return text;
+		}
+		const double in_core = l.chord[trace::CORE] + l.chord[trace::CORE_AIR], in_glass = l.chord[trace::GLASS];
+		// each ray stands for the box's volume over the count: a chord over the box's length along its axis
+		const double share_core = in_core / size[axis], share_glass = in_glass / size[axis];
+		core += share_core;
+		core2 += share_core * share_core;
+		glass += share_glass;
+		glass2 += share_glass * share_glass;
+		++counted;
+	}
+	const double n = static_cast<double>(counted);
+	const auto held = [&](double sum, double squares, double truth, const char *what) -> std::string {
+		const double mean = sum / n, sigma = std::sqrt(std::max(squares / n - mean * mean, 0.0) / n);
+		const double volume = whole * mean, error = whole * sigma;
+		if (!(std::fabs(volume - truth) <= 3.0 * error + 1.0e-9 * truth)) {
+			char text[200];
+			std::snprintf(text, sizeof text, "O31: the tube's %s is %.6g cm^3 by its rays, %.6g by its section and length (three standard errors: %.3g)", what, volume, truth, 3.0 * error);
+			return text;
+		}
+		return "";
+	};
+	if (const std::string bad = held(core, core2, pi * tube.bore * tube.bore * tube.length, "inside"); !bad.empty()) {
+		return bad;
+	}
+	if (const std::string bad = held(glass, glass2, pi * (tube.outer * tube.outer - tube.bore * tube.bore) * tube.length, "glass"); !bad.empty()) {
+		return bad;
+	}
+	// and bent by real indices, from every side, each ray aimed at the tube itself (a place of its centre-line taken
+	// evenly along it, and a point within its glass's radius of that): no surface from the wrong side
+	const std::array<double, trace::MAX_MEDIA> index{ 1.0, 1.47, 1.33, 1.0 };
+	const Vec3 middle{ 0.5 * (lo.x + hi.x), 0.5 * (lo.y + hi.y), 0.5 * (lo.z + hi.z) };
+	const double far = 0.5 * std::sqrt(size[0] * size[0] + size[1] * size[1] + size[2] * size[2]) + 1.0;
+	for (int k = 0; k < rays; ++k) {
+		const double s = tube.from + tube.length * uniform(rng);
+		Vec3 aim = middle;
+		for (const trace::Piece &piece : tube.pieces) {
+			if (piece.length > 0.0 && s >= piece.from && s <= piece.from + piece.length) {
+				const double a = piece.major > 0.0 ? (s - piece.from) / piece.major : 0.0;
+				const Vec3 own = piece.major > 0.0 ? Vec3{ piece.major * std::cos(a), 0.0, piece.major * std::sin(a) } : Vec3{ 0.0, s - piece.from, 0.0 };
+				const Vec3 turned = trace::turned_back(piece, own);
+				aim = Vec3{ piece.o.x + turned.x, piece.o.y + turned.y, piece.o.z + turned.z };
+				break;
+			}
+		}
+		aim = Vec3{ aim.x + tube.outer * (2.0 * uniform(rng) - 1.0), aim.y + tube.outer * (2.0 * uniform(rng) - 1.0), aim.z + tube.outer * (2.0 * uniform(rng) - 1.0) };
+		// from a point of a ball round the box
+		const double z = 2.0 * uniform(rng) - 1.0, turn = 2.0 * pi * uniform(rng), r = std::sqrt(1.0 - z * z);
+		const Vec3 o{ middle.x + far * r * std::cos(turn), middle.y + far * r * std::sin(turn), middle.z + far * z };
+		Vec3 u{ aim.x - o.x, aim.y - o.y, aim.z - o.z };
+		const double l = std::sqrt(u.x * u.x + u.y * u.y + u.z * u.z);
+		u = Vec3{ u.x / l, u.y / l, u.z / l };
+		const trace::Landing landed = trace::trace(tube, o, u, 1.0e9, index);
+		if (landed.mismatched != 0 || landed.astray != 0) {
+			char text[240];
+			std::snprintf(text, sizeof text, "O31: a ray from (%.6g, %.6g, %.6g) toward (%.6g, %.6g, %.6g) meets %d surfaces from the wrong side and %d with one medium on both", o.x, o.y, o.z, aim.x, aim.y, aim.z,
+					landed.astray, landed.mismatched);
+			return text;
+		}
+	}
+	return "";
+}
+
+} // namespace lab

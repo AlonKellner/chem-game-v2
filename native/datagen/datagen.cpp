@@ -398,6 +398,14 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	}
 	if (std::filesystem::exists(data / "solutions.json")) {
 		const json solutions_json = load(data / "solutions.json", "chem-solutions/1");
+		// (Stage 108) each liquid's own properties: water's first (its tables Stages 47, 65, 67 and 88's), then the others
+		const std::string liquids_file = (data / "liquids.json").string();
+		const json liquids_json = std::filesystem::exists(data / "liquids.json") ? load(data / "liquids.json", "chem-liquids/1") : json{ { "liquids", json::array() } };
+		const json no_water = json::object();
+		const json &water_json = !liquids_json.at("liquids").empty() ? liquids_json.at("liquids")[0] : no_water;
+		if (!water_json.empty() && water_json.at("id").get<std::string>() != "water") {
+			fail(liquids_file, "the first liquid is water: what a liquid with no entry of its own, and every solute, is");
+		}
 		solution.a_phi = solutions_json.at("a_phi").get<double>();
 		solution.b = solutions_json.at("b").get<double>();
 		// each ion's diffusion coefficient at 25 C, and the solvent's viscosity (GAME_SPEC §7)
@@ -418,36 +426,48 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				}
 			}
 		}
-		if (solutions_json.contains("solvent")) {
-			for (const json &v : solutions_json.at("solvent")) {
+		// a liquid's rows, its density in Kell's form and its viscosity (water's: Stages 47, 67 and 65's)
+		const auto rows_of = [&](const json &liquid, std::vector<chem::SolventPoint> &out) {
+			for (const json &v : liquid.at("solvent")) {
 				const chem::SolventPoint point{ v.at("celsius").get<double>() + 273.15, v.at("rho").get<double>(), v.at("cp").get<double>(), v.at("k").get<double>(),
 					v.at("alpha").get<double>(), v.at("nu").get<double>(), v.at("pr").get<double>(), v.at("beta").get<double>() };
-				if (!(point.rho > 0.0 && point.k > 0.0 && point.nu > 0.0) || (!solution.solvent.empty() && !(point.kelvin > solution.solvent.back().kelvin))) {
-					fail(solutions_file, "the solvent's rows are by rising temperature, each density, conductivity and viscosity positive");
+				if (!(point.rho > 0.0 && point.k > 0.0 && point.nu > 0.0) || (!out.empty() && !(point.kelvin > out.back().kelvin))) {
+					fail(liquids_file, "a liquid's rows are by rising temperature, each density, conductivity and viscosity positive");
 				}
-				solution.solvent.push_back(point);
+				out.push_back(point);
 			}
-		}
-		// the solvent's density by temperature (Stage 67)
-		if (solutions_json.contains("density")) {
-			const json &d = solutions_json.at("density");
+		};
+		const auto density_of = [&](const json &liquid, std::array<double, 6> &numerator, double &b, double &low, double &high) {
+			const json &d = liquid.at("density");
 			const json &n = d.at("numerator");
-			if (n.size() != solution.density.size() || d.at("celsius").size() != 2) {
-				fail(solutions_file, "the solvent's density is six numerator coefficients, b, and its range in C");
+			if (n.size() != numerator.size() || d.at("celsius").size() != 2) {
+				fail(liquids_file, "a liquid's density is six numerator coefficients, b, and its range in C");
 			}
 			for (size_t i = 0; i < n.size(); ++i) {
-				solution.density[i] = n[i].get<double>();
+				numerator[i] = n[i].get<double>();
 			}
-			solution.density_b = d.at("b").get<double>();
-			solution.density_low = d.at("celsius")[0].get<double>();
-			solution.density_high = d.at("celsius")[1].get<double>();
+			b = d.at("b").get<double>();
+			low = d.at("celsius")[0].get<double>();
+			high = d.at("celsius")[1].get<double>();
+		};
+		const auto viscosity_of = [&](const json &liquid, std::vector<chem::ViscosityPoint> &out) {
+			for (const json &v : liquid.at("viscosity")) {
+				out.push_back(chem::ViscosityPoint{ v.at("celsius").get<double>() + 273.15, v.at("mpa_s").get<double>() / 1000.0 });
+			}
+		};
+		if (water_json.contains("solvent")) {
+			rows_of(water_json, solution.solvent);
+		}
+		// the solvent's density by temperature (Stage 67)
+		if (water_json.contains("density")) {
+			density_of(water_json, solution.density, solution.density_b, solution.density_low, solution.density_high);
 		}
 		// the solvent's compressibility by temperature (Stage 88): printed in 1/kPa, kept in 1/Pa
-		if (solutions_json.contains("compressibility")) {
-			const json &d = solutions_json.at("compressibility");
+		if (water_json.contains("compressibility")) {
+			const json &d = water_json.at("compressibility");
 			const json &n = d.at("numerator_per_kpa");
 			if (n.size() != solution.compressibility.size() || d.at("celsius").size() != 2) {
-				fail(solutions_file, "the solvent's compressibility is six numerator coefficients, b, and its range in C");
+				fail(liquids_file, "the solvent's compressibility is six numerator coefficients, b, and its range in C");
 			}
 			for (size_t i = 0; i < n.size(); ++i) {
 				solution.compressibility[i] = n[i].get<double>() * 1e-3;
@@ -456,9 +476,70 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			solution.compressibility_low = d.at("celsius")[0].get<double>();
 			solution.compressibility_high = d.at("celsius")[1].get<double>();
 		}
-		if (solutions_json.contains("viscosity")) {
-			for (const json &v : solutions_json.at("viscosity")) {
-				solution.viscosity.push_back(chem::ViscosityPoint{ v.at("celsius").get<double>() + 273.15, v.at("mpa_s").get<double>() / 1000.0 });
+		if (water_json.contains("viscosity")) {
+			viscosity_of(water_json, solution.viscosity);
+		}
+		// (Stage 108) the other liquids, each its own density, viscosity and rows (no compressibility of its own yet: every
+		// liquid gives as water does), and the pairs of liquids that mix otherwise than ideally
+		const auto liquid_index = [&](const std::string &name) {
+			for (size_t i = 0; i < species.size(); ++i) {
+				if (species[i].id == name) {
+					if (species[i].phase->cpp != std::string("Phase::Liquid")) {
+						fail(liquids_file, name + " is not a liquid species");
+					}
+					return static_cast<int32_t>(i);
+				}
+			}
+			fail(liquids_file, "no species " + name);
+			return -1;
+		};
+		const json &all_liquids = liquids_json.at("liquids");
+		for (size_t g = 1; g < all_liquids.size(); ++g) {
+			const json &l = all_liquids[g];
+			chem::LiquidDef def;
+			def.species = liquid_index(l.at("id").get<std::string>());
+			// (Stage 99) its own compressibility (printed in 1/kPa as water's), surface tension and whether it dissolves
+			if (l.contains("compressibility")) {
+				const json &d = l.at("compressibility");
+				const json &n = d.at("numerator_per_kpa");
+				if (n.size() != def.compressibility.size() || d.at("celsius").size() != 2) {
+					fail(liquids_file, "a liquid's compressibility is six numerator coefficients, b, and its range in C");
+				}
+				for (size_t i = 0; i < n.size(); ++i) {
+					def.compressibility[i] = n[i].get<double>() * 1e-3;
+				}
+				def.compressibility_b = d.at("b").get<double>();
+				def.compressibility_low = d.at("celsius")[0].get<double>();
+				def.compressibility_high = d.at("celsius")[1].get<double>();
+			}
+			if (l.contains("tension")) {
+				const json &t = l.at("tension");
+				const json &terms = t.at("terms");
+				if (terms.empty() || terms.size() > def.tension_a.size()) {
+					fail(liquids_file, "a liquid's surface tension is one to three terms [a N/m, n] of (1 - T / tc_k)^n");
+				}
+				def.tension_tc = t.at("tc_k").get<double>();
+				for (size_t i = 0; i < terms.size(); ++i) {
+					def.tension_a[i] = terms[i].at(0).get<double>();
+					def.tension_n[i] = terms[i].at(1).get<double>();
+				}
+			}
+			def.dissolves = l.value("dissolves", true);
+			density_of(l, def.density, def.density_b, def.density_low, def.density_high);
+			viscosity_of(l, def.viscosity);
+			rows_of(l, def.solvent);
+			solution.liquids.push_back(std::move(def));
+		}
+		if (liquids_json.contains("pairs")) {
+			for (const json &p : liquids_json.at("pairs")) {
+				chem::LiquidPairDef pair;
+				pair.a = liquid_index(p.at("a").get<std::string>());
+				pair.b = liquid_index(p.at("b").get<std::string>());
+				pair.tau_ab = p.at("tau_ab").get<double>();
+				pair.tau_ba = p.at("tau_ba").get<double>();
+				pair.alpha = p.at("alpha").get<double>();
+				pair.splits = p.value("splits", false);
+				solution.liquid_pairs.push_back(pair);
 			}
 		}
 		// (Stage 65) Walden's exponents: `default` for every ion (a neutral solute keeps Stokes and Einstein's 1), or an
@@ -607,8 +688,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 					}
 					row.kinetics.dissolves_by_transport = true;
 				}
-			} else if (law == "solution") { // (Stage 87) its rate in dissolved species' molalities, each to its order
-				row.kinetics.law = chem::Kinetics::Law::Solution;
+			} else if (law == "solution" || law == "gas") { // (Stage 87) its rate in dissolved species' molalities, each to its order; (Stage 108) a gas law's in gases' concentrations
+				row.kinetics.law = law == "gas" ? chem::Kinetics::Law::Gas : chem::Kinetics::Law::Solution;
 				row.kinetics.prefactor = k.at("prefactor").get<double>();
 				row.kinetics.activation = k.at("activation_kj").get<double>() * 1000.0;
 				const json &orders = k.at("orders");
@@ -800,6 +881,43 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	std::snprintf(ion_size, sizeof ion_size, "constexpr double ION_SIZE = %.17g;\n", solution.ion_size);
 	cpp << "};\n" << model << density_text << compressibility_text << ion_size << "constexpr size_t ION_COUNT = " << ions.size() << ", PAIR_COUNT = " << solution.pairs.size() << ", VISCOSITY_COUNT = " << solution.viscosity.size() << ", SOLVENT_COUNT = " << solution.solvent.size()
 		<< ", DIELECTRIC_COUNT = " << solution.dielectric.size() << ", GAS_VISCOSITY_COUNT = " << solution.gas_viscosity.size() << ";\n";
+	// (Stage 108) the liquids after water and the pairs of liquids
+	cpp << "\nstd::vector<LiquidDef> builtin_liquids() {\n\tstd::vector<LiquidDef> out;\n";
+	for (const chem::LiquidDef &l : solution.liquids) {
+		char head[400];
+		std::snprintf(head, sizeof head, "\t{\n\t\tLiquidDef l;\n\t\tl.species = %d;\n\t\tl.density = { %.17g, %.17g, %.17g, %.17g, %.17g, %.17g };\n", l.species, l.density[0],
+				l.density[1], l.density[2], l.density[3], l.density[4], l.density[5]);
+		cpp << head;
+		char range[160];
+		std::snprintf(range, sizeof range, "\t\tl.density_b = %.17g;\n\t\tl.density_low = %.17g;\n\t\tl.density_high = %.17g;\n", l.density_b, l.density_low, l.density_high);
+		char more[700]; // (Stage 99)
+		std::snprintf(more, sizeof more,
+				"\t\tl.compressibility = { %.17g, %.17g, %.17g, %.17g, %.17g, %.17g };\n\t\tl.compressibility_b = %.17g;\n\t\tl.compressibility_low = %.17g;\n"
+				"\t\tl.compressibility_high = %.17g;\n\t\tl.tension_tc = %.17g;\n\t\tl.tension_a = { %.17g, %.17g, %.17g };\n\t\tl.tension_n = { %.17g, %.17g, %.17g };\n\t\tl.dissolves = %s;\n",
+				l.compressibility[0], l.compressibility[1], l.compressibility[2], l.compressibility[3], l.compressibility[4], l.compressibility[5], l.compressibility_b,
+				l.compressibility_low, l.compressibility_high, l.tension_tc, l.tension_a[0], l.tension_a[1], l.tension_a[2], l.tension_n[0], l.tension_n[1], l.tension_n[2],
+				l.dissolves ? "true" : "false");
+		cpp << range << more << "\t\tl.viscosity = {\n";
+		for (const chem::ViscosityPoint &v : l.viscosity) {
+			char point[80];
+			std::snprintf(point, sizeof point, "\t\t\t{ %.17g, %.17g },\n", v.kelvin, v.pascal_seconds);
+			cpp << point;
+		}
+		cpp << "\t\t};\n\t\tl.solvent = {\n";
+		for (const chem::SolventPoint &v : l.solvent) {
+			char point[300];
+			std::snprintf(point, sizeof point, "\t\t\t{ %.17g, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g, %.17g },\n", v.kelvin, v.rho, v.cp, v.k, v.alpha, v.nu, v.pr, v.beta);
+			cpp << point;
+		}
+		cpp << "\t\t};\n\t\tout.push_back(std::move(l));\n\t}\n";
+	}
+	cpp << "\treturn out;\n}\n\nstd::vector<LiquidPairDef> builtin_liquid_pairs() {\n\treturn {\n";
+	for (const chem::LiquidPairDef &p : solution.liquid_pairs) {
+		char pair[200];
+		std::snprintf(pair, sizeof pair, "\t\tLiquidPairDef{ %d, %d, %.17g, %.17g, %.17g, %s },\n", p.a, p.b, p.tau_ab, p.tau_ba, p.alpha, p.splits ? "true" : "false");
+		cpp << pair;
+	}
+	cpp << "\t};\n}\n";
 	cpp << "\nconstexpr ReactionDef REACTIONS[] = {\n";
 	for (const ReactionRow &row : reactions) {
 		cpp << "\t{ " << quoted(row.id) << ", { { ";
@@ -812,6 +930,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 						: row.kinetics.law == chem::Kinetics::Law::Equilibrium ? "Kinetics::Law::Equilibrium"
 						: row.kinetics.law == chem::Kinetics::Law::Surface	   ? "Kinetics::Law::Surface"
 						: row.kinetics.law == chem::Kinetics::Law::Solution	   ? "Kinetics::Law::Solution"
+						: row.kinetics.law == chem::Kinetics::Law::Gas		   ? "Kinetics::Law::Gas"
 																			   : "Kinetics::Law::None",
 				row.kinetics.in.index, row.kinetics.prefactor, row.kinetics.activation, row.kinetics.driver.index, row.kinetics.nucleation,
 				row.kinetics.nucleation_order, row.kinetics.driver_order, row.kinetics.dissolves_by_transport ? "true" : "false", row.kinetics.secondary,
@@ -841,7 +960,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		<< "\t\t\t\tstd::vector<SolventPoint>(SOLVENT, SOLVENT + SOLVENT_COUNT), DENSITY, DENSITY_B, DENSITY_LOW, DENSITY_HIGH,\n"
 		<< "\t\t\t\tstd::vector<DielectricPoint>(DIELECTRIC, DIELECTRIC + DIELECTRIC_COUNT), ION_SIZE,\n"
 		<< "\t\t\t\tstd::vector<ViscosityPoint>(GAS_VISCOSITY, GAS_VISCOSITY + GAS_VISCOSITY_COUNT), COMPRESSIBILITY, COMPRESSIBILITY_B,\n"
-		<< "\t\t\t\tCOMPRESSIBILITY_LOW, COMPRESSIBILITY_HIGH };\n"
+		<< "\t\t\t\tCOMPRESSIBILITY_LOW, COMPRESSIBILITY_HIGH, builtin_liquids(), builtin_liquid_pairs() };\n"
 		<< "\t\tstd::optional<SpeciesTable> made = SpeciesTable::make(std::vector<ElementDef>(std::begin(ELEMENTS), std::end(ELEMENTS)),\n"
 		<< "\t\t\t\tstd::vector<SpeciesDef>(std::begin(SPECIES), std::end(SPECIES)), &why, std::move(solution));\n"
 		<< "\t\tif (!made) {\n\t\t\tbroken(why);\n\t\t}\n"
@@ -1458,7 +1577,10 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 			const json &c = f.at("churchill"), &h = f.at("shah");
 			const double numbers[] = { c.at("laminar").get<double>(), c.at("join").get<double>(), c.at("log").get<double>(), c.at("smooth").get<double>(),
 				c.at("smooth_power").get<double>(), c.at("transition").get<double>(), c.at("power").get<double>(), h.at("entrance").get<double>(),
-				h.at("excess").get<double>(), h.at("developed").get<double>(), h.at("c").get<double>(), f.at("contraction").at("loss").get<double>() };
+				h.at("excess").get<double>(), h.at("developed").get<double>(), h.at("c").get<double>(), f.at("contraction").at("loss").get<double>(),
+				// (Stage 95) a curved pipe's friction over a straight one's: White's laminar, Ito's turbulent
+				f.at("white").at("onset").get<double>(), f.at("white").at("power").get<double>(), f.at("ito").at("constant").get<double>(),
+				f.at("ito").at("slope").get<double>(), f.at("ito").at("power").get<double>(), f.at("ito").at("onset").get<double>(), f.at("ito").at("straight").get<double>() };
 			for (const double v : numbers) {
 				if (!(v > 0.0) || v - v != 0.0) {
 					fail(flow_file, "every number of the flow law is above 0");
@@ -1471,6 +1593,52 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				char text[40];
 				std::snprintf(text, sizeof text, "%s%.17g", i > 0 ? ", " : " ", numbers[i]);
 				flow << text;
+			}
+			// (Stage 98) a long bubble's rise: Viana's thirteen, the least that moves upright and aslant, the fit's width,
+			// Zukoski's angle and curve, water's surface tension (some below 0: each as its source has it)
+			{
+				std::vector<double> more;
+				const json &v = f.at("viana");
+				for (const char *key : { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m" }) {
+					more.push_back(v.at(key).get<double>());
+				}
+				more.push_back(f.at("bretherton").at("least").get<double>());
+				for (const char *key : { "least", "angle", "square", "fourth" }) {
+					more.push_back(f.at("marcotte").at(key).get<double>());
+				}
+				more.push_back(f.at("bubble_fade").at("width").get<double>());
+				more.push_back(f.at("zukoski").at("from_degrees").get<double>());
+				const json &curve = f.at("zukoski").at("curve");
+				if (!curve.is_array() || curve.size() != 10) {
+					fail(flow_file, "Zukoski's curve is ten pairs of degrees and w");
+				}
+				double before = 0.0;
+				for (const json &pair : curve) {
+					if (!pair.is_array() || pair.size() != 2 || !(pair.at(0).get<double>() > before)) {
+						fail(flow_file, "Zukoski's curve rises in its degrees");
+					}
+					before = pair.at(0).get<double>();
+					more.push_back(before);
+					more.push_back(pair.at(1).get<double>());
+				}
+				for (const char *key : { "b_n_m", "b", "mu", "tc" }) {
+					more.push_back(f.at("tension").at(key).get<double>());
+				}
+				// (as the struct holds them: an array in its own braces, a number by itself)
+				const int groups[] = { 13, -1, 4, -1, -1, 20, 4 };
+				size_t at = 0;
+				for (const int group : groups) {
+					flow << (group > 0 ? ", { { " : ", ");
+					for (int k = 0; k < (group > 0 ? group : 1); ++k, ++at) {
+						if (more[at] - more[at] != 0.0) {
+							fail(flow_file, "every number of the flow law is finite");
+						}
+						char text[40];
+						std::snprintf(text, sizeof text, "%s%.17g", k > 0 ? ", " : "", more[at]);
+						flow << text;
+					}
+					flow << (group > 0 ? " } }" : "");
+				}
 			}
 			flow << " ";
 		}

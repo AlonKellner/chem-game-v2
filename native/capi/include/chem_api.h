@@ -111,6 +111,8 @@ CG_API cg_status cg_lab_advance(cg_lab *lab, int64_t steps);
 CG_API void cg_lab_set_checking(cg_lab *lab, int32_t on);
 
 CG_API int64_t cg_lab_step(const cg_lab *lab);
+/* (Stage 117) the lab's clock: its time since it began, in ticks of 1/60 us (its steps are of any length) */
+CG_API int64_t cg_lab_ticks(const cg_lab *lab);
 
 /* What is where, measured: JSON. Borrowed until the next call on this lab. */
 CG_API const char *cg_lab_report(cg_lab *lab);
@@ -260,6 +262,13 @@ typedef struct cg_optics {
 	int32_t relay_pool;
 	/* Stage 90: the room's lights, a share of their full light: the display's exposure opens no wider than 8 times it */
 	float room_level;
+	/* Stage 114: whether any body stands in another (a group, traced at once): a host whose pass traces its rays
+	 * live compiles the passes that trace twice, with OPTICS_GROUPS defined and without, and runs the first only
+	 * while this is 1 (a group's tracer costs every pixel its registers) */
+	int32_t groups;
+	/* Stage 114: for each rectangle of `rectangles`, 1 where its rays may reach such a group (those come first): only there
+	 * need the passes compiled with OPTICS_GROUPS run */
+	const int32_t *rectangle_groups;
 } cg_optics;
 
 /* A host whose pass traces its rays live keeps each pixel's beams between frames

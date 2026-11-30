@@ -1,0 +1,649 @@
+// the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "ui_impl.hpp"
+
+namespace lab {
+
+auto Ui::Impl::cabinet_rows() const -> int {
+	int n = 0;
+	for (const ItemView &v : view.items) {
+		n += v.place == "cabinet" && v.kind != "tray" ? 1 : 0;
+	}
+	return (n + 1) / 2;
+}
+
+auto Ui::Impl::cabinet_box(int k) const -> std::optional<Rect> {
+	const int row = k / 2 - std::clamp(cabinet_from, 0, cabinet_most_from());
+	if (row < 0 || row >= cabinet_shown_rows()) {
+		return std::nullopt;
+	}
+	return Rect{ CABINET.x + 10 + static_cast<float>(k % 2) * (CAB_BOX + 8), CAB_TOP + static_cast<float>(row) * CAB_ROW, CAB_BOX, CAB_BOX };
+}
+
+auto Ui::Impl::cabinet_thumb() const -> Rect {
+	const Rect t = cabinet_track();
+	const float share = static_cast<float>(cabinet_shown_rows()) / static_cast<float>(std::max(cabinet_rows(), 1));
+	const float h = std::fmax(t.h * std::fmin(share, 1.0f), 24.0f);
+	const float at = cabinet_most_from() > 0 ? static_cast<float>(std::clamp(cabinet_from, 0, cabinet_most_from())) / static_cast<float>(cabinet_most_from()) : 0.0f;
+	return Rect{ t.x, t.y + (t.h - h) * at, t.w, h };
+}
+
+auto Ui::Impl::slot(int index, const char *place) const -> int {
+	int n = 0;
+	for (int i = 0; i < index; ++i) {
+		if (view.items[static_cast<size_t>(i)].place == place && view.items[static_cast<size_t>(i)].kind != "tray") {
+			++n;
+		}
+	}
+	return n;
+}
+
+auto Ui::Impl::rect(int index) const -> Rect {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	float w = 0, h = 0;
+	size_of(v, w, h);
+	if (v.place == "trash") {
+		// in the trash's box, the last put there (the others are not on the screen), as small as fits it
+		if (index != trash_top()) {
+			return Rect{ -10000, -10000, 0, 0 };
+		}
+		if (is_part_kind(v.kind)) {
+			return Rect{ TRASH.cx() - 20, TRASH.y + TRASH.h - 56, 40, 40 };
+		}
+		const float scale = std::fmin(1.0f, std::fmin(200.0f / w, (TRASH.h - 44.0f) / h));
+		return Rect{ TRASH.cx() - w * scale / 2, TRASH.y + TRASH.h - 12 - h * scale, w * scale, h * scale };
+	}
+	if (v.place == "cabinet") {
+		// in its box, as large as fits it, standing on the box's floor (Stage 48)
+		const std::optional<Rect> box = cabinet_box(slot(index, "cabinet"));
+		if (!box) {
+			return Rect{ -10000, -10000, 0, 0 };
+		}
+		const float scale = std::fmin(1.0f, std::fmin((CAB_BOX - 8.0f) / w, (CAB_BOX - 8.0f) / h));
+		return Rect{ box->cx() - w * scale / 2, box->y + box->h - 4 - h * scale, w * scale, h * scale };
+	}
+	if (v.place == "outbox") { // in its slot, below the goal (§13.5)
+		const Rect box = slot_rect(std::max(1, v.slot));
+		const Rect room{ box.x + 6, box.y + box.h - 128, box.w - 12, 106 }; // its name under it, in the slot
+		const float scale = outbox_scale(w, h);
+		return Rect{ room.cx() - w * scale / 2, room.y + room.h - h * scale, w * scale, h * scale };
+	}
+	if (v.place == "on" && v.on >= 0 && v.kind == "stopper") {
+		// in the neck (Stage 28): as wide as the mouth and a little more, half in it
+		const Rect holder = rect(v.on);
+		const float mouth = mouth_px(v.on) + 4;
+		return Rect{ holder.cx() - mouth / 2, holder.y - h * 0.5f, mouth, h };
+	}
+	if (v.place == "on" && v.on >= 0) {
+		const Rect holder = rect(v.on);
+		return Rect{ holder.cx() - w / 2, holder.y - h - 4, w, h };
+	}
+	if (v.place == "in" && !v.stands_in.empty()) {
+		// (Stage 71) standing in another vessel, upright on its inside floor: the first a little left of its middle,
+		// the second right of it, a third at it (its middle free to drop another on while two stand there)
+		int before = 0;
+		for (int k = 0; k < index; ++k) {
+			before += view.items[static_cast<size_t>(k)].stands_in == v.stands_in ? 1 : 0;
+		}
+		for (size_t k = 0; k < view.items.size(); ++k) {
+			if (view.items[k].id == v.stands_in) {
+				const Rect outer = rect(static_cast<int>(k));
+				const ItemView &o = view.items[k];
+				const glass::Vessel *g = o.glassware.empty() ? nullptr : glass::find(o.glassware, o.nominal_ml);
+				const float floor_px = g != nullptr ? static_cast<float>(g->floor / g->height) * outer.h : 0.0f;
+				const float share = before == 0 ? 0.28f : before == 1 ? 0.72f : 0.5f;
+				return Rect{ outer.x + outer.w * share - w / 2, outer.y + outer.h - floor_px - h, w, h };
+			}
+		}
+	}
+	if (v.inverted && v.pours_into >= 0) {
+		// upside down over what it pours into, its mouth a little above that one's (Stage 27), held by a stand
+		const Rect below = rect(v.pours_into);
+		return Rect{ below.cx() - w / 2, below.y - INVERTED_GAP - h, w, h };
+	}
+	if (v.place == "under" && v.under >= 0) {
+		const Rect vessel = rect(v.under);
+		if (v.kind == "balance" || v.kind == "spectrophotometer") { // the vessel stands on its pan (Stage 50), in its well (Stage 55)
+			return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h, w, h };
+		}
+		return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h + 64, w, h };
+	}
+	if (v.place == "circuit") { // in the open circuit's panel, or not on the screen
+		if (v.part.in != opened || opened.empty()) {
+			return Rect{ -10000, -10000, 0, 0 };
+		}
+		const Rect g = circuit_grid();
+		return Rect{ g.x + static_cast<float>(v.col) * 40 + 3, g.y + static_cast<float>(v.row) * 40 + 3, 34, 34 };
+	}
+	if (is_part_kind(v.kind)) {
+		const Rect f = foot(v);
+		return Rect{ f.x + 3, f.y + 3, f.w - 6, f.h - 6 }; // a part fills its square
+	}
+	// on the bench: standing on its footprint's floor, raised when a burner is under it
+	const Rect c = foot(v);
+	float lift = STAND;
+	for (const ItemView &other : view.items) {
+		if (other.kind == "burner" && other.under == index) {
+			lift = 34 + 94; // the burner, and its flame, under it
+		}
+		if (other.kind == "balance" && other.under == index) {
+			lift = STAND + BALANCE_H; // on a balance's pan (Stage 50)
+		}
+		if (other.kind == "spectrophotometer" && other.under == index) {
+			lift = STAND + SPECTRO_H; // in a spectrophotometer's well (Stage 55)
+		}
+	}
+	return Rect{ c.cx() - w / 2, c.y + c.h - lift - h, w, h };
+}
+
+auto Ui::Impl::mouth_px(int index) const -> float {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	float w = 0, h = 0;
+	size_of(v, w, h);
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	return g != nullptr ? static_cast<float>(w * g->mouth() / g->widest()) : w / 3.0f;
+}
+
+auto Ui::Impl::item_at(float x, float y, int except, bool on_bench) const -> int {
+	// (Stage 79) what stands in another vessel first: it is drawn in front of it, whatever their order
+	for (const bool in_front : { true, false }) {
+		const int at = item_at(x, y, except, on_bench, in_front);
+		if (at >= 0) {
+			return at;
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_front) const -> int {
+	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+		const std::string &place = view.items[static_cast<size_t>(i)].place;
+		if (i == except || view.items[static_cast<size_t>(i)].kind == "tray" || (on_bench && place != "bench" && place != "on" && place != "under" && place != "in" && place != "circuit") ||
+				!visible(i) || (place == "in") != in_front) {
+			continue;
+		}
+		if (!opened.empty() && view.items[static_cast<size_t>(i)].place != "circuit" && circuit_panel().has(x, y)) {
+			continue; // behind the open circuit's panel
+		}
+		Rect r = rect(i);
+		r.x -= 6;
+		r.y -= 6;
+		r.w += 12;
+		r.h += 12;
+		if (r.has(x, y)) {
+			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
+			// balance's rectangle, is the burner
+			const ItemView &v = view.items[static_cast<size_t>(i)];
+			if ((v.kind == "balance" || v.kind == "spectrophotometer") && v.under >= 0 && v.under != except && visible(v.under)) {
+				Rect o = rect(v.under);
+				o.x -= 6;
+				o.y -= 6;
+				o.w += 12;
+				o.h += 12;
+				if (o.has(x, y)) {
+					return v.under;
+				}
+			}
+			return i;
+		}
+	}
+	return -1;
+}
+
+auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && v.glassware == "burette"));
+	if (index != selected || v.spirit || (v.kind != "burner" && v.kind != "spectrophotometer" && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 90, readout_top() + 96, 300, 18 };
+	return true;
+}
+
+auto Ui::Impl::spectro_buttons(int index) const -> std::vector<std::pair<std::string, Rect>> {
+	std::vector<std::pair<std::string, Rect>> out;
+	Rect slider;
+	if (view.items[static_cast<size_t>(index)].kind != "spectrophotometer" || !valve_rect(index, slider)) {
+		return out;
+	}
+	const float y0 = slider.y + 32;
+	out.emplace_back("blank", Rect{ READOUT.x + 16, y0, 90, 30 });
+	out.emplace_back("-", Rect{ READOUT.x + 116, y0, 44, 30 });
+	out.emplace_back("+", Rect{ READOUT.x + 166, y0, 44, 30 });
+	// (Stage 56) its cell holder: on or off, 5 C down or up
+	out.emplace_back("holder", Rect{ READOUT.x + 230, y0, 110, 30 });
+	out.emplace_back("h-", Rect{ READOUT.x + 350, y0, 44, 30 });
+	out.emplace_back("h+", Rect{ READOUT.x + 400, y0, 44, 30 });
+	return out;
+}
+
+auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || v.kind != "vessel" || v.place != "bench" || !(v.liquid_ml > 0.0) || draft.edit != Draft::None) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
+	return true;
+}
+
+auto Ui::Impl::divider_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	Rect stir;
+	if (!stir_rect(index, stir) || v.glassware.empty() || v.syringe || v.sealed) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
+	return true;
+}
+
+auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || v.kind != "balance" || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
+	return true;
+}
+
+auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
+		return false;
+	}
+	light = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
+	snuff = Rect{ READOUT.x + 116, readout_top() + 90, 90, 30 };
+	return true;
+}
+
+auto Ui::Impl::screw_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
+	const bool nozzle = g != nullptr && g->syringe && v.on < 0 && v.tube < 0 && (v.place == "bench" || v.place == "in"); // (Stage 79) a syringe's nozzle cap
+	if (index != selected || g == nullptr || !(g->screw_cap || nozzle) || v.burst || v.pours_into >= 0 || v.holds >= 0 || (v.place != "bench" && !nozzle) || draft.edit != Draft::None) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 116, readout_top() + 90, 140, 30 };
+	return true;
+}
+
+auto Ui::Impl::lock_rect(int index, Rect &r) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || !v.syringe || (v.place != "bench" && v.place != "on" && v.place != "in") || draft.edit != Draft::None) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
+	return true;
+}
+
+auto Ui::Impl::could_join() const -> bool {
+	if (!panel || from < 0 || to < 0) {
+		return false;
+	}
+	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
+	return a.syringe && b.kind == "vessel" && !a.screwed && a.tube < 0 && a.on < 0 && (b.syringe ? b.tube < 0 && b.on < 0 && !b.screwed : b.holds < 0);
+}
+
+auto Ui::Impl::could_stand() const -> bool {
+	if (!panel || from < 0 || to < 0) {
+		return false;
+	}
+	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
+	return a.kind == "vessel" && b.kind == "vessel" && !a.glassware.empty() && !b.glassware.empty() && b.nominal_ml > a.nominal_ml;
+}
+
+auto Ui::Impl::tip_buttons() const -> std::vector<std::pair<std::string, Rect>> {
+	std::vector<std::pair<std::string, Rect>> out;
+	if (!panel || from < 0) {
+		return out;
+	}
+	for (const SubstanceView &s : view.items[static_cast<size_t>(from)].contents) {
+		if (s.phase == 's' && !s.wall && out.size() < 3) {
+			out.emplace_back(view.instruments ? "solid" : s.species, Rect{ PANEL.x + 30, PANEL.y + 168 + static_cast<float>(out.size()) * 40, 260, 34 });
+			if (view.instruments) {
+				break;
+			}
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::type_amount(Ui::Key key, uint32_t codepoint) -> void {
+	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || (codepoint == '.' && amount.find('.') == std::string::npos)) && amount.size() < 9 &&
+			allowed_text(amount + static_cast<char>(codepoint))) {
+		amount += static_cast<char>(codepoint);
+		if (const std::optional<double> v = typed(); v && amount_in_ml()) {
+			pour_fraction = std::clamp(*v / view.items[static_cast<size_t>(from)].liquid_ml, 0.02, 1.0);
+		}
+	} else if (key == Ui::KeyBackspace && !amount.empty()) {
+		amount.pop_back();
+	} else if (key == Ui::KeyEscape) {
+		panel = false; // still in hand
+	} else if (key == Ui::KeyEnter && typed()) {
+		if (amount_in_ml()) {
+			press(pour_button().cx(), pour_button().cy());
+		} else if (const auto tips = tip_buttons(); !tips.empty()) {
+			press(tips.front().second.cx(), tips.front().second.cy());
+		}
+	}
+}
+
+auto Ui::Impl::act(const json &command) -> bool {
+	std::string why;
+	const bool ok = lab->command(command.dump(), why);
+	message = ok ? std::string() : why;
+	refresh();
+	return ok;
+}
+
+auto Ui::Impl::settle_fresh() -> void {
+	if (fresh_copy.empty()) {
+		return;
+	}
+	const int at = item_index(fresh_copy);
+	if (at >= 0 && at == drag) {
+		return; // still in hand
+	}
+	const std::string &place = at >= 0 ? view.items[static_cast<size_t>(at)].place : std::string();
+	const bool stays = place == "bench" || place == "on" || place == "under" || place == "in" || (place == "outbox" && fresh_dropped_in_storage);
+	if (!stays) {
+		const std::string refused = message;
+		std::string no;
+		if (std::unique_ptr<Lab> was = Lab::load(fresh_undo, no)) {
+			lab = std::move(was);
+			drag = -1;
+			carrying = false;
+			refresh();
+			choose_only(-1);
+		}
+		message = refused;
+	}
+	fresh_copy.clear();
+	fresh_undo.clear();
+	fresh_dropped_in_storage = false;
+}
+
+auto Ui::Impl::supply_name(const std::string &id) -> const char * {
+	std::string &name = supply_names[id];
+	if (name.empty()) {
+		name = "supply:" + id;
+	}
+	return name.c_str();
+}
+
+auto Ui::Impl::ids_now() const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	for (int i = 0; i < supply_base; ++i) {
+		out.push_back(view.items[static_cast<size_t>(i)].id);
+	}
+	return out;
+}
+
+auto Ui::Impl::newest(const std::vector<std::string> &before) const -> int {
+	for (int i = 0; i < supply_base; ++i) {
+		if (std::find(before.begin(), before.end(), view.items[static_cast<size_t>(i)].id) == before.end()) {
+			return i;
+		}
+	}
+	return supply_base - 1;
+}
+
+auto Ui::Impl::choose_only(int index) -> void {
+	group.clear();
+	if (index >= 0) {
+		group.push_back(index);
+	}
+	selected = index;
+}
+
+auto Ui::Impl::toggle(int index) -> void {
+	const auto at = std::find(group.begin(), group.end(), index);
+	if (at != group.end()) {
+		group.erase(at);
+	} else {
+		group.push_back(index);
+	}
+	selected = group.empty() ? -1 : group.back();
+}
+
+auto Ui::Impl::own_place(int index, float x, float y) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (v.place != "bench") {
+		return rect(index).has(x, y);
+	}
+	const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+	const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+	return BENCH.has(x, y) && col == v.col && row == v.row;
+}
+
+auto Ui::Impl::take_marquee() -> void {
+	const Rect m = marquee_rect();
+	if (!(mods & Ui::ModAny)) {
+		choose_only(-1);
+	}
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (v.place != "bench" || v.kind == "tray" || v.col < 0 || chosen(i)) {
+			continue;
+		}
+		const Rect f = foot(v);
+		if (f.x < m.x + m.w && m.x < f.x + f.w && f.y < m.y + m.h && m.y < f.y + f.h) {
+			group.push_back(i);
+			selected = i;
+		}
+	}
+}
+
+auto Ui::Impl::circuit_panel() const -> Rect {
+	const int k = opened_index();
+	const Part &c = view.items[static_cast<size_t>(k < 0 ? 0 : k)].part;
+	const float w = static_cast<float>(std::max(c.inner_w, 8)) * 40 + 40, h = static_cast<float>(std::max(c.inner_h, 4)) * 40 + 100;
+	if (w <= OUTBOX.w && h <= OUTBOX.h) {
+		return Rect{ OUTBOX.x, OUTBOX.y, w, h }; // over the outbox: the bench stays in sight, to wire out to
+	}
+	return Rect{ std::clamp(BENCH.cx() - w / 2, BENCH.x, BENCH.x + BENCH.w - w), BENCH.y + BENCH.h - h, w, h };
+}
+
+auto Ui::Impl::circuit_grid() const -> Rect {
+	const Rect p = circuit_panel();
+	const int k = opened_index();
+	const Part &c = view.items[static_cast<size_t>(k < 0 ? 0 : k)].part;
+	return Rect{ p.x + 20, p.y + 70, static_cast<float>(c.inner_w) * 40, static_cast<float>(c.inner_h) * 40 };
+}
+
+auto Ui::Impl::visible(int index) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (v.place == "trash") {
+		return index == trash_top();
+	}
+	return v.place != "circuit" || (!opened.empty() && v.part.in == opened);
+}
+
+auto Ui::Impl::shown_as(int index) const -> int {
+	while (index >= 0 && !visible(index)) {
+		index = item_index(view.items[static_cast<size_t>(index)].part.in);
+	}
+	return index;
+}
+
+auto Ui::Impl::holds(const std::string &circuit, const std::string &part_id) const -> bool {
+	for (int i = item_index(part_id); i >= 0;) {
+		const std::string &in = view.items[static_cast<size_t>(i)].part.in;
+		if (in == circuit) {
+			return true;
+		}
+		i = in.empty() ? -1 : item_index(in);
+	}
+	return false;
+}
+
+auto Ui::Impl::circuit_out(const std::string &circuit) const -> bool {
+	const auto lit = [&](const std::string &source) {
+		const int i = item_index(source);
+		return i >= 0 && holds(circuit, source) && view.items[static_cast<size_t>(i)].part.out;
+	};
+	for (const Wire &w : view.wires) {
+		if (lit(w.from) && !holds(circuit, w.to)) {
+			return true;
+		}
+	}
+	for (const Rig &r : view.rigs) {
+		if (lit(r.from) && !holds(circuit, r.item)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+auto Ui::Impl::circuit_parts() const -> std::vector<std::string> {
+	std::vector<std::string> out;
+	for (const int i : group) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		if (is_part_kind(v.kind) && v.place == "bench") {
+			out.push_back(v.id);
+		}
+	}
+	return out;
+}
+
+auto Ui::Impl::inner_square(float x, float y, int &col, int &row) const -> bool {
+	const Rect g = circuit_grid();
+	if (opened.empty() || !g.has(x, y)) {
+		return false;
+	}
+	col = static_cast<int>((x - g.x) / 40);
+	row = static_cast<int>((y - g.y) / 40);
+	return true;
+}
+
+auto Ui::Impl::lip_in(int index, int side, float &lip_x, float &lip_y, float &tip_x, float &tip_y) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	if (g == nullptr) {
+		return false;
+	}
+	float w = 0, h = 0;
+	size_of(v, w, h);
+	const double px_per_cm = w / (2.0 * g->widest());
+	const contents::Lip lip = contents::lip_of(*g, side);
+	lip_x = static_cast<float>(w / 2.0 + lip.lip_x * px_per_cm);
+	lip_y = static_cast<float>(h - lip.lip_y * px_per_cm);
+	tip_x = static_cast<float>(w / 2.0 + lip.tip_x * px_per_cm);
+	tip_y = static_cast<float>(h - lip.tip_y * px_per_cm);
+	return true;
+}
+
+auto Ui::Impl::side_of(int index) const -> int {
+	if (index == drag && pouring) {
+		return pour_side;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	return v.pours_into >= 0 && rect(v.pours_into).cx() < rect(index).cx() ? -1 : 1;
+}
+
+auto Ui::Impl::turned(int index, const Rect &r, float &angle, float &pivot_x, float &pivot_y) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	float lx = 0, ly = 0, tx = 0, ty = 0;
+	if (v.pours_into < 0 || v.inverted || !(v.turn > 0.0) || !lip_in(index, side_of(index), lx, ly, tx, ty)) {
+		return false;
+	}
+	angle = static_cast<float>(side_of(index) * v.turn);
+	pivot_x = r.x + tx;
+	pivot_y = r.y + ty;
+	return true;
+}
+
+auto Ui::Impl::drawn(int index) const -> Rect {
+	Rect r = rect(index);
+	if (index == drag) {
+		const ItemView &v = view.items[static_cast<size_t>(index)];
+		if (v.place == "cabinet" || v.place == "outbox" || v.place == "trash") {
+			// (Stage 61) taken up from off the bench: in hand at its full size, held at the same share of it
+			float w = 0, h = 0;
+			size_of(v, w, h);
+			const float sx = r.w > 0.0f ? w / r.w : 1.0f, sy = r.h > 0.0f ? h / r.h : 1.0f;
+			r = Rect{ px - grab_x * sx, py - grab_y * sy, w, h };
+			return r;
+		}
+		r.x = px - grab_x;
+		r.y = py - grab_y;
+		float lx = 0, ly = 0, tx = 0, ty = 0;
+		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
+			// to where its tip is over the middle of the other's mouth, a little above it
+			const Rect over = rect(pour_over);
+			const float e = static_cast<float>(eased * eased * (3.0 - 2.0 * eased));
+			r.x += (over.cx() - tx - r.x) * e;
+			r.y += (over.y - LIP_GAP - ty - r.y) * e;
+		}
+	} else if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
+		r.x += px - press_x;
+		r.y += py - press_y;
+	}
+	return r;
+}
+
+auto Ui::Impl::drop_group(int index, float x, float y) -> void {
+	if (guided()) {
+		not_now(); // a tutorial asks for one item at a time
+		return;
+	}
+	std::vector<int> standing;
+	for (const int i : group) {
+		if (view.items[static_cast<size_t>(i)].place == "bench") {
+			standing.push_back(i);
+		}
+	}
+	if (TRASH.has(x, y)) {
+		for (const int i : std::vector<int>(standing)) {
+			act({ { "do", "trash" }, { "item", id(i) } });
+		}
+		choose_only(-1);
+		return;
+	}
+	if (CABINET.has(x, y)) {
+		for (const int i : standing) {
+			act({ { "do", "stow" }, { "item", id(i) } });
+		}
+		return;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (!BENCH.has(x, y) || v.place != "bench") {
+		message = "A selection moves along the bench together, or back to the cabinet; one item at a time goes anywhere else";
+		return;
+	}
+	const int col = std::clamp(static_cast<int>((x - BENCH.x) / square()) - anchor_c, 0, std::max(0, view.cols - v.w));
+	const int row = std::clamp(static_cast<int>((y - BENCH.y) / square()) - anchor_r, 0, std::max(0, view.rows - v.h));
+	json names = json::array();
+	for (const int i : standing) {
+		names.push_back(id(i));
+	}
+	if (col != v.col || row != v.row) {
+		act({ { "do", "move" }, { "items", names }, { "by", { col - v.col, row - v.row } } });
+	}
+}
+
+auto Ui::Impl::pours_into(int carried, int target) const -> bool {
+	if (carried < 0 || target < 0 || carried == target) {
+		return false;
+	}
+	const ItemView &a = view.items[static_cast<size_t>(carried)], &b = view.items[static_cast<size_t>(target)];
+	// (a burette or a pipette delivers by its tip: Stage 52; a drained funnel's residue is scraped out: Stage 59)
+	return a.kind == "vessel" && !a.glassware.empty() && (!has_outlet(a) || residue_only(a)) && b.kind == "vessel" && !b.condenser && b.place == "bench";
+}
+
+auto Ui::Impl::put_back() -> void {
+	stop_pouring();
+	carrying = false;
+	putting_down = false;
+	drag = -1;
+}
+
+auto Ui::Impl::stop_pouring() -> void {
+	if (!pouring) {
+		return;
+	}
+	pouring = false;
+	pour_over = -1;
+	tilt = eased = 0.0;
+	act({ { "do", "unpour" }, { "item", id(drag) } });
+}
+
+} // namespace lab
