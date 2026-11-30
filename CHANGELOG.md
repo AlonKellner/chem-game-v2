@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 124; the user's split of Stage 108: the spirit burner a stage of its own; signed off by the user: "Approved, land and proceed")
+## 0.124.0 (2026-11-30, Stage 124; the user's split of Stage 108: the spirit burner a stage of its own; signed off by the user: "Approved, land and proceed")
 
 - §7, §13 (Stage 124, `docs/TDD_124_SPIRIT_BURNER.md`; `docs/CURRICULUM.md`, experiment 25): **the spirit burner**. A
   burner of ethanol whose flame burns in a zone of its own: its bottle feeds its wick at Spalding's rate (Kanury's B,
