@@ -3,6 +3,7 @@
 // plume and its light carry heat away and a vessel over it takes Sibulkin's. Every lit step checked (every invariant).
 #include "lab/flame.hpp"
 #include "lab/lab.hpp"
+#include "lab/walls.hpp"
 
 #include <doctest/doctest.h>
 
@@ -146,4 +147,62 @@ TEST_CASE("spirit burner: under a flask of water, it warms the water by Sibulkin
 	MESSAGE("burned " << burned << " g, the water " << warmed << " K warmer: " << 100.0 * took_j / heat_j << " % of its heat; its flame " << item(*l, "lamp").celsius << " C");
 	CHECK(warmed > 1.0);
 	CHECK(took_j < heat_j);
+}
+
+TEST_CASE("measured: a spirit burner's film is ethanol's: its burning constant, 8 (k/cp) ln(1 + B) / rho, with Kanury's B 3.25 is the measured 0.81 mm^2/s (Stage 124)") {
+	// (K for ethanol's drop: 0.81 mm^2/s measured, NPTEL 101104014 lecture 32, after Godsave 1953; B Kanury's, in Arpaci and
+	// Selamet 1991; liquid ethanol at 20 C, 789 kg/m^3)
+	const lab::flame::Spirit &s = lab::flame::spirit();
+	CHECK(s.b_number == doctest::Approx(3.25));
+	const double k = 8.0 * s.film_k_over_cp * std::log(1.0 + s.b_number) / 789.0;
+	MESSAGE("K " << k * 1e6 << " mm^2/s");
+	CHECK(k * 1e6 == doctest::Approx(0.81).epsilon(0.005));
+}
+
+TEST_CASE("measured: a spirit burner is lit while its zone stands above ethanol's autoignition, 363 C, and radiates 0.22 of what it burns (Stage 124)") {
+	// (363 C: Prudent Practices' laboratory chemical safety summary of ethanol; 0.22 +- 0.02, methanol's pool flame's
+	// radiant fraction, NIST TN 2083, none read for ethanol's)
+	CHECK(lab::flame::spirit().autoignition == doctest::Approx(363.0 + 273.15));
+	CHECK(lab::flame::spirit().radiant_fraction == doctest::Approx(0.22));
+	auto l = open(bench());
+	must(*l, R"({"do": "light", "burner": "lamp"})");
+	run(*l, 2.0); // (the match's second over)
+	for (int k = 0; k < 20; ++k) {
+		run(*l, 1.0);
+		const lab::ItemView v = item(*l, "lamp");
+		CHECK(v.lit == (v.celsius > 363.0));
+	}
+	const lab::ItemDebug d = l->debug("lamp");
+	double radiated = 0.0, burned = 0.0;
+	for (const lab::FlowDebug &f : d.flows) {
+		radiated -= f.with == "room" && f.process == "heat" ? f.watts : 0.0;
+	}
+	for (const lab::ReactionDebug &r : d.reactions) {
+		burned += r.id == "ethanol_combustion" ? r.rate_mol_s : 0.0;
+	}
+	// the vapour's heat of combustion to steam, the table's: 2 CO2 (-393.51), 3 H2O(g) (-241.826), the vapour -234.249 kJ/mol
+	const double released = burned * (2.0 * 393.51 + 3.0 * 241.826 - 234.249) * 1e3;
+	MESSAGE("it radiates " << radiated << " W of the " << released << " W it releases");
+	CHECK(radiated / released == doctest::Approx(0.22).epsilon(0.02));
+	must(*l, R"({"do": "snuff", "burner": "lamp"})");
+	for (int k = 0; k < 10; ++k) {
+		run(*l, 1.0);
+		CHECK(!item(*l, "lamp").lit);
+	}
+}
+
+TEST_CASE("measured: Sibulkin's laminar stagnation point, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, is a spirit burner's heat to what stands over it (Stage 124)") {
+	// (Remie, TU Eindhoven thesis 2007, section 1.3.1: Sibulkin 1952's form; air's properties at the film's temperature,
+	// the game's own; the buoyant speed over the gap)
+	const lab::flame::Spirit &s = lab::flame::spirit();
+	CHECK(s.sibulkin == doctest::Approx(0.763));
+	const double flame = 1700.0, floor = 330.0;
+	const double film = 0.5 * (flame + floor), rho = 101325.0 * 0.028964 / (8.314462618 * film);
+	const lab::walls::Air a = lab::walls::air_at(film);
+	const double u = std::sqrt(2.0 * 9.80665 * s.gap * (flame - 293.15) / 293.15), beta = u / s.flame_diameter;
+	const double h = 0.763 * std::sqrt(beta * rho * rho * a.nu) * std::pow(a.pr, -0.6) * a.k / (rho * a.alpha);
+	const double expected = h * 3.14159265358979323846 * s.flame_diameter * s.flame_diameter;
+	MESSAGE("h " << h << " W/m^2 K; " << expected << " W/K");
+	CHECK(lab::flame::to_floor_w_k(s, flame, floor) == doctest::Approx(expected).epsilon(1e-12));
+	CHECK(lab::flame::to_floor_w_k(s, floor, floor) == 0.0);
 }

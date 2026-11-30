@@ -148,7 +148,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 		out.facts.insert(out.facts.begin(), "in the trash: it signals nothing");
 		return out;
 	}
-	if (i < 0 || !holds_matter(m.items[static_cast<size_t>(i)])) {
+	if (i < 0 || (!holds_matter(m.items[static_cast<size_t>(i)]) && !m.items[static_cast<size_t>(i)].spirit.on)) { // (Stage 124: a spirit burner's zone)
 		return out;
 	}
 	out.found = true;
