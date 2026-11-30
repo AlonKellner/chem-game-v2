@@ -304,7 +304,7 @@ double gas_extent(const SpeciesTable &table, const CellState &cell, const Kineti
 	return (c - after) / static_cast<double>(nu) * per;
 }
 
-SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta) {
+SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure) {
 	SurfaceSteps steps;
 	const Kinetics &kinetics = reaction.kinetics();
 	if (kinetics.law != Kinetics::Law::Surface || !(temperature > 0.0) || a == 0.0 || a != a) {
@@ -313,8 +313,17 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	const double rt = GAS_CONSTANT * temperature;
 	const bool forward = a > 0.0;
 	const double drive = forward ? a / rt : -a / rt; // |A| / RT
-	// at the surface: k(T) m_driver^q |f|
-	const double driver = table.has(kinetics.driver) ? molality(table, cell, kinetics.driver) : 1.0; // its concentration (GAME_SPEC §7)
+	// at the surface: k(T) m_driver^q |f|; (Stage 111) a gas driver's its partial pressure over the standard's
+	const bool gas_driver = table.has(kinetics.driver) && table.species(kinetics.driver).phase == Phase::Gas;
+	double gas_share = 0.0; // a gas driver's mole fraction of the cell's gas
+	if (gas_driver) {
+		double gas = 0.0;
+		for (size_t s = 0; s < cell.amount.size(); ++s) {
+			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
+		}
+		gas_share = gas > 0.0 ? static_cast<double>(cell.amount[static_cast<size_t>(kinetics.driver.index)]) / gas : 0.0;
+	}
+	const double driver = !table.has(kinetics.driver) ? 1.0 : gas_driver ? gas_share * pressure / P_STANDARD : molality(table, cell, kinetics.driver); // its concentration (GAME_SPEC §7)
 	steps.surface = kinetics.prefactor * exp(-kinetics.activation / rt) * (kinetics.driver_order == 1.0 ? driver : pow(driver, kinetics.driver_order)) * (1.0 - exp(-drive));
 	// (Stage 57) a crystal dissolving into its solution: its surface gives its ions up a thousand times as fast as it
 	// builds them in (a detachment, no lattice to make), so transport sets the pace; the surface's factor still takes
@@ -347,6 +356,22 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	const double d = particle_diameter(table, cell, kinetics.in);
 	if (!(d > 0.0)) {
 		return steps; // no particles yet (they nucleate)
+	}
+	if (gas_driver) {
+		// (Stage 111) a gas carried to the grains through the gas round them, by diffusion (Sh 2: a sphere in still gas),
+		// from its concentration in the cell's gas to nought at a surface that takes it as it comes (a solid burning in
+		// air: its equilibrium pressure of the gas is nothing beside the air's), per its coefficient; the way it goes the
+		// affinity's alone (a reaction run back gives the gas off as fast as its surface lets it)
+		const double dg = gas_diffusion(table, kinetics.driver, temperature);
+		const int32_t nu_driver = reaction.nu(kinetics.driver);
+		if (!(dg > 0.0) || nu_driver == 0 || !(forward == (nu_driver < 0))) {
+			return steps;
+		}
+		const double c = gas_share * pressure / rt; // mol/m^3
+		steps.transport = 2.0 * dg / d * c / static_cast<double>(nu_driver < 0 ? -nu_driver : nu_driver);
+		steps.transported = true;
+		steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
+		return steps;
 	}
 	if (!table.has(carried)) {
 		// (Stage 71) nothing dissolved to carry: a pure substance changing phase at its surface, limited by the heat its
@@ -567,7 +592,8 @@ void Simulation::react() {
 				// mol/m^2/s of the solid: at its surface and by transport, in series (GAME_SPEC §7), as they are at the step's start
 				// W/kg of its liquid: a stirrer's, and (Stage 92) the bubbles' the cell's reactions gave off last step
 				const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + bubbling_[c];
-				const double flux = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell)).both * per;
+				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : P_ATMOSPHERE; // (Stage 111: a gas driver's)
+				const double flux = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure).both * per;
 				// N equal spheres of n mol: area = (36 pi)^(1/3) N^(1/3) (n v)^(2/3), so
 				// dn/dt = -+ g n^(2/3) and n^(1/3) moves linearly: exact over the step
 				const double g = 4.835975862049409 * cbrt(static_cast<double>(state.particles[in])) * cbrt(solid.molar_volume * solid.molar_volume) * flux;

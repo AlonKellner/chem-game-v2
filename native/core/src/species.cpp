@@ -424,14 +424,14 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 		for (const Term &t : terms) {
 			const SpeciesDef &def = table.species(t.species);
 			names_solid = names_solid || (t.species == kinetics.in && def.phase == Phase::Solid && def.molar_volume > 0.0);
-			driver_ok = driver_ok || (t.species == kinetics.driver && t.nu < 0 && def.phase == Phase::Aqueous);
+			driver_ok = driver_ok || (t.species == kinetics.driver && t.nu < 0 && (def.phase == Phase::Aqueous || def.phase == Phase::Gas)); // (Stage 111: or a gas)
 		}
 		if (!names_solid) {
 			set_why(why, "reaction " + name + ": the solid at whose surface it happens is not one of its solids with a molar volume");
 			return std::nullopt;
 		}
 		if (!driver_ok) {
-			set_why(why, "reaction " + name + ": the driver of its rate is not one of its dissolved reactants");
+			set_why(why, "reaction " + name + ": the driver of its rate is not one of its dissolved or gaseous reactants");
 			return std::nullopt;
 		}
 		for (const double v : { kinetics.prefactor, kinetics.activation, kinetics.nucleation, kinetics.nucleation_order, kinetics.secondary, kinetics.secondary_order, kinetics.nucleation_barrier }) {

@@ -76,7 +76,10 @@ double split_chord(double area, double share);
 // (Stage 71) A surface reaction that carries no dissolved species (a pure liquid freezing, a solid melting) is
 // limited instead by the heat its change gives out or takes in, carried between its surface and the liquid:
 // Nu k / d (T - T_eq) / |dH| per m^2, T - T_eq = A T / dH, Nu as Sano's with Pr for Sc (2 at rest).
-SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta = nullptr);
+// (Stage 111) a gas driver's activity is its partial pressure over the standard's, at the cell's `pressure`, Pa; its
+// transport the gas's diffusion to the grains
+SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta = nullptr,
+		double pressure = P_ATMOSPHERE);
 // (Stage 87, GAME_SPEC §7) A solution law's rate, mol per kg of the cell's solvent per second, without its affinity
 // factor: k(T) prod_j m_j^order_j times their activity factor (`rate_activity`, Brønsted and Bjerrum's), the molalities as
 // `molality` reads them; 0 with no liquid.
