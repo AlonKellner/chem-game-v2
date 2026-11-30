@@ -1,0 +1,25 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: persulfate into iodide with thiosulfate: the clock runs",
+	"bench": "../benches/iodine_clock.json",
+	"script": [
+		{
+			"do": "pour",
+			"from": "t1",
+			"to": "c1",
+			"all": true
+		},
+		{
+			"do": "wait",
+			"seconds": 10
+		},
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "wait",
+			"seconds": 300
+		}
+	]
+}

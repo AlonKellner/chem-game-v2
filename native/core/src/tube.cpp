@@ -377,9 +377,10 @@ void Simulation::tend_tube(int index) {
 			if (over.is == Is::Gas || over.is == Is::Void) {
 				// its top is its end against a gas or a void: at that one's pressure. Under what the liquid can stand, a
 				// bore's length of the liquid goes in with it: one cell, whose fast equilibrium makes the gas the liquid's
-				// own vapour (a liquid evaporates into what lies over it); it is parted again the step after
+				// own vapour (a liquid evaporates into what lies over it); it is parted again the step after. (Stage 116) A
+				// bore's length each sixtieth of a second: the step's share of it, so a short step evaporates no faster
 				if (over.pressure < stands && other == static_cast<size_t>(static_cast<int>(k) + beside)) {
-					send(k, other, tube.bore / length);
+					send(k, other, std::min(1.0, tube.bore * (step_seconds_ / STEP_SECONDS) / length));
 					return;
 				}
 				continue;

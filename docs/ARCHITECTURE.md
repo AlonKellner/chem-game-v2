@@ -69,6 +69,8 @@ paragraph: a line break inside one reads as a space.
   `sideways`: one level, a lock exchange at Rotunno et al.'s rate, stirring, diffusion and conduction across;
   the lab's `chains_of`, a view's `split` and `layers_right`, a bench's `sides`;
   each side's bands in the optics (`side_rows`).
+  Stage 116 (GAME_SPEC §3, §5): heat conduction as a network solved over the step (`conduct_heat`: closed form to two cells, backward Euler over the step and its halves extrapolated to 64, by elimination in the network's own terms; edge by edge past that, or where a solution would pass its extremes or make less entropy), a strong edge's heat from its cells' balances, `LedgerEntry::conducted` and T1's maximum principle;
+  what is under a quantum of a flow carried (`Simulation::carry_over`, `carried`, keyed by `carry_key`: process, edge, species; an expulsion's rounding credited); a column to `MOST_LAYERS` (32).
   `invariants.hpp`: the invariant kernel (`check_C1`…`check_C8`, `check_T1`…`check_T3`, `check_S1`, `check_V1`…`check_V3`, `check_P1`, `check_X1`, `check_X2`, `check_E1`, `check_N1` (Stage 63: electroneutrality), `check_Q1` (Stage 65: a conductivity within Kohlrausch's limit), `check_W1` (Stage 79: a piston's work its hand's alone), `check_F1` (Stage 89: a crossing down the pressures it was solved at, within its conduit's law, carrying its enthalpy), `check_Z1` (Stage 94: gravity's work the weight's fall), `check_V4` (Stage 95: a tube's slugs fill it), `check_L2` (Stage 112: a split vessel's two sides), `check_all`, `Totals`).
   No engine, no C-library transcendentals (ctest `core_no_libm`).
 
@@ -118,10 +120,14 @@ paragraph: a line break inside one reads as a space.
   `colour.hpp`: CIE L\*a\*b\*, CIEDE2000, the eye metric fitted to the user's marks (`eye_difference`, visible above 8), OKLCh gamut mapping, what the screen shows, sRGB, and the fixed bands' measured error.
   `optics_trace.hpp` (GAME_SPEC §12.3): the truth's tracer (bodies as surface patches, 3D rays, float64, on the CPU;
   written apart from the pass's own, which is in the per-pixel source).
+  Stage 96 (Bent cylinders): a shape's pieces, each a frame of its own for some of its patches (`Piece`), a torus's ring swept about its own axis (`Patch::sweep`), a tube's shape from its path or a stretch of it (`trace::tube`), what lies in it along it (`Inside::slugs`, `place_along`), a tube as seen (`tube_over`, `tube_footprints`), `check_O31` (a path's shape is closed), a group's member not there for a ray (`Member::gone`: a bridge met in another layer);
   `optics_scene.hpp`: the renderer's scene from live state (`optics_compose`: bodies, spectra at 1 nm, lines, the room light's energy table, each body's shape as surfaces with how it lies and what lies in it, the wall as a table of exact integrals;
   a screen, a slab that emits its image through three primaries (Stage 42: the images' buffer, `check_O17`;
   `optics_point`, one ray's light at a point, and `check_O18`, the view a similarity);
   `OpticsBody::layer`: what is held stands a gap nearer the eye, in one world of the screen's pixels;
+  Stage 96: a tube's section is a body (`OpticsTube`, `OpticsBody::tubing` with its stretch; `OpticsScene::sections`), its shape with its pieces and its slugs in the shapes' buffer, its tags by its path and its slugs, its footprints the tracing passes' rectangles and the grid's squares; a bridge, a member of every layer it goes through and met by a ray once (`OpticsBody::layer_to`; GAME_SPEC §12.3, Tubing layers);
+  Stage 96: a tube's slug its own liquid's colour (`OpticsTube::Slug::layer`: a band of the body along the path, read by `tube_along` in the per-pixel source); a torus met by a ray along its axis solved from where the ray is level with its tube's circle;
+  `bent_demo.hpp` (Stage 96): the tubes' scene, optics alone, beside the prism's (`OpticsDemo`): a siphon in the three kinds of section, an arch, an S in depth;
   Stage 46: every row a long-wave segment after the visible rows, two lights, each body's temperature (Kirchhoff in every shading, glass absorbing in both tracers), the grid on the room's own squares at any view (no body left out), bodies hidden from a sensor's rays, a sensor's display (`OpticsBody::Sensor`, `OpticsRelay`: the long-wave light at its frame, a record a pixel in a pool, `check_O21` to `check_O25`, `optics_relay_truth`), the debug infrared view (`Ui::set_infrared`);
   Stage 78: a liquid metal (mercury) a mirror in both tracers, its k a row of each set (`LIQUID_K_ROW`), and the room's faces ruled as the wall is, a ray put at its place on a face (`FACE_X`, `FACE_Y`;
   the header's ninth vector);
@@ -200,6 +206,8 @@ paragraph: a line break inside one reads as a space.
   On the GPU a pass costs what its shader could do, done or not, so the host compiles the source four times: the pass over the whole screen without the tracing (`OPTICS_SCREEN_PASS`), over the rectangles of the bodies that bend a pass for the corners pixels share (`OPTICS_CORNER_PASS`) and one for the pixels' beams (`OPTICS_BEAM_PASS`), and (Stage 42) a view's change (`OPTICS_RESAMPLE_PASS`: while the view moves the pixels carried from the settled ones, at rest each pixel's state carried once;
   the reference's `OpticsFrames::resample`, `O20`).
 
+- (Stage 116) `converge.hpp`: a session at steps of a length (`converge_play`: every wait to its seconds exactly), what instruments read of each vessel after each command (`converge_readings`), two runs compared in the resolutions (`converge_compare`); `chem_tool converge` and the gate's `converge` cases.
+
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -209,6 +217,7 @@ paragraph: a line break inside one reads as a space.
 - `chem_tool`: the game without an engine: `version`, `tables` (the built-in species and reactions), `run SESSION [--record|--check FILE]` (a session script through the C API, every invariant checked, the measured results and the lab's warnings printed), `bench SESSION` (the same unchecked, timed), `capture PICTURES BENCH...` (Stage 61: the supplies' pictures built ahead;
   Stage 93: `--keys BENCH...`, `--only SUPPLY OUT BENCH`), `study <name>` (a stage's physics alone against its closed form, on the core directly: `cooling`, `decomposition`, `balloon`, `distillation`, `dissolution`, `crystals`, `solution_heat`, `neutralisation`, `precipitation`, `seed` (Stage 66), `conductivity` (Stage 65), `precipitates` (Stage 76), `flow` (Stage 89: a conduit's law against what it is held to, and two syringes on a tube);
   `tubes` (Stage 95: a turn's law against White's and Keulegan and Beij's measurements, a siphon against its law, a column of water and one of mercury closed at their tops);
+  `bent` (Stage 96: tubes by the truth's tracer alone, pictures to `$BENT_OUT` or `build/screenshots`, and a tube seen across against Bouguer's law);
   `spectrum`, the band-count measurement;
   `tilt` and `vortex`, what lies in a vessel against its closed forms;
   `speed`, the screen's frame on the CPU at 1x, 60x and 600x and under a budget, scene by scene).
@@ -218,6 +227,7 @@ paragraph: a line break inside one reads as a space.
 - The Godot host: `ChemLab`, a `Node2D` that reads the bench, forwards the mouse, calls a frame and paints: the draw list's first part, the optical pass (a compute shader over the screen and two over the rectangles `cg_optics` names, the corners' and the beams', `optics_compute.cpp`: the per-pixel source with its state in four float images and each pixel's kept beam on the GPU, fed `cg_ui_optics`, shown by a child `TextureRect`), the list's second part (`cg_ui_*`);
   the wheel, a pinch, two fingers and the middle button for the room's view, and pictures a play asks for (`LAB_SHOTS`;
   Stage 42).
+  Stage 96: the passes over the rectangles in runs of one pipeline (every rectangle's corners, then every rectangle's pixels; a pixel in two rectangles the first's by where it is, the rectangles in a buffer of the passes): a barrier or a change of pipeline between two dispatches costs 1.2 ms on the machine measured.
   No game logic.
 
 ## `engines/godot/`

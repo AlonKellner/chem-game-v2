@@ -63,7 +63,7 @@ inline constexpr uint64_t MAGIC = 0x3265637332656863ull; // "chem2sce2" (Stage 6
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 496, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 520, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -110,6 +110,21 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.image_weights);
 	put(out, s.relay_pool);
 	put(out, s.groups); // (Stage 114)
+	// (Stage 96) its tubes' sections: each its body, its bore, wall and stretch, its path's vertices, its slugs
+	put(out, static_cast<uint64_t>(s.sections.size()));
+	for (const lab::OpticsSection &section : s.sections) {
+		put(out, section.body);
+		put(out, section.bore);
+		put(out, section.wall);
+		put(out, section.from);
+		put(out, section.to);
+		put(out, section.path.vertices());
+		put(out, static_cast<uint64_t>(section.slugs.size()));
+		for (const auto &[to, liquid] : section.slugs) {
+			put(out, to);
+			put(out, static_cast<uint8_t>(liquid ? 1 : 0));
+		}
+	}
 	return out;
 }
 
@@ -166,6 +181,30 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.image_weights);
 	r.get(s.relay_pool);
 	r.get(s.groups); // (Stage 114)
+	uint64_t sections = 0;
+	r.get(sections);
+	s.sections.clear();
+	for (uint64_t k = 0; r.ok && k < sections; ++k) {
+		lab::OpticsSection section;
+		std::vector<chem::PathVertex> vertices;
+		uint64_t slugs = 0;
+		r.get(section.body);
+		r.get(section.bore);
+		r.get(section.wall);
+		r.get(section.from);
+		r.get(section.to);
+		r.get(vertices);
+		r.get(slugs);
+		for (uint64_t j = 0; r.ok && j < slugs; ++j) {
+			double to = 0.0;
+			uint8_t liquid = 0;
+			r.get(to);
+			r.get(liquid);
+			section.slugs.emplace_back(to, liquid != 0);
+		}
+		section.path = chem::Path(vertices);
+		s.sections.push_back(std::move(section));
+	}
 	return r.ok && r.at == in.size();
 }
 

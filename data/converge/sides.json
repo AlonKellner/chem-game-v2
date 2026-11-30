@@ -1,0 +1,19 @@
+{
+	"format": "chem-session/1",
+	"note": "Stage 116: a split vessel and a layered one left to exchange and diffuse",
+	"bench": "../benches/sides.json",
+	"script": [
+		{
+			"do": "wait",
+			"seconds": 60
+		},
+		{
+			"do": "wait",
+			"seconds": 600
+		},
+		{
+			"do": "wait",
+			"seconds": 1800
+		}
+	]
+}
