@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 96; awaiting the user's sign-off)
+## Unreleased (2026-11-30, Stage 96; signed off by the user: "Approved, merge and proceed")
 
 - §12.3 (Stage 96, `docs/TDD_96_BENT.md`; the user: "Rendering bent cylinders as tubes"): **bent cylinders**. A
   patch in a frame of its own (a shape's pieces), a torus's ring swept about its own axis, a tube's shape made from
