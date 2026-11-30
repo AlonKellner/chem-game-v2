@@ -46,7 +46,7 @@ to measured mutual solubilities, not from a table of pairs that never mix.
 | 99.3 | The hull: two liquids in a cell, the solutes' solvent; the invariant L1 | Done |
 | 99.4 | A column's layers of liquids that do not mix: alikeness, boundaries, parting, crossing | Done |
 | 99.5 | The lab: the quantity `liquids`, the picture, the experiment `oil_and_water` (strict, free, at a person's pace) | Done |
-| 99.6 | Documents, the commit gate and the pre-land, the user's sign-off | |
+| 99.6 | Documents, the commit gate and the pre-land, the user's sign-off (2026-11-30: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon") | Done |
 
 ## Measured
 
@@ -87,12 +87,30 @@ to measured mutual solubilities, not from a table of pairs that never mix.
 
 ## Open
 
-- **Each layer's own index in the picture, and mercury a mirror under water.** A vessel's liquid bends light by
-  one index, the mean of its liquids' by volume (`optics_scene.cpp`); its layers differ in colour by height, not in
-  index: oil over water shows no line between them but by colour, and mercury under water is a dark band, not a
-  mirror of the room. Tried and dropped: mercury as the solids' bed (it lies as a powder's heap: `contents.cpp`'s
-  sediment is a pile at its angle of repose, half of it pores). A layer as a body of its own with its own index
-  is a stage of the renderer's.
+- **Each layer's own index in the picture, and mercury a mirror under water** (the user, at the sign-off: to be
+  documented, and the mirror built "on a later stage, but soon": **Stage 127**, the next of this plan's, before
+  Stage 100). What is drawn now, and why:
+  - A vessel's liquid bends light by one index, the mean of its liquids' by volume (`optics_scene.cpp`, where a
+    body's liquid row is made); its layers differ by height in what they absorb (the band sets), not in index. So
+    oil over water shows no line between them but by colour.
+  - Mercury's index is a metal's (n about 1.9, k about 5 in the visible: Stage 78's reflectance is its Fresnel
+    term at the surface a ray meets). Taken into the mean with water's, it made the whole liquid a grey half-metal
+    whose surface turned every ray back: the beaker was black from its brim down, the blue solution with it.
+  - So a liquid metal lying under another liquid (`metal_under_liquid`: a body with two layers or more, a liquid
+    of a complex index, another liquid over it) is left out of the mean, and its own layer's band takes its
+    extinction, 4πk/λ (`add_metal`; only where it is a thousandth of the layer or more: the 10⁻⁹ of it that
+    dissolves in the oil greyed the oil): a level band no light crosses, dark, with nothing mirrored in it. That is
+    how mercury was drawn before Stage 78. Alone in its vessel it is still Stage 78's mirror
+    (`test_reflection.cpp`: "mercury under water ...").
+  - What a real beaker shows and this one does not: the mercury's top a mirror seen through the water (the room
+    and the vessel's own wall in it, tinted by the solution over it), its sides a mirror through the glass, the
+    curve of its top (mercury does not wet glass); and a bright line where clear oil meets clear water, by the
+    step in index (1.42 to 1.33).
+  - Tried and dropped: mercury as the solids' bed (it lies as a powder's heap: `contents.cpp`'s sediment is a pile
+    at its angle of repose, half of it pores).
+  - What Stage 127 is to do: each layer of a body's liquid a medium of its own in both tracers and the truth (its
+    own index, complex for a metal, and its own absorption), the boundary between two a level surface that bends
+    and turns back by Fresnel's law as the liquid's top does; then the mean and `add_metal` go.
 - **Older tests' loose comparisons** (above): every `Approx` on a small number should be relative; a pass over
   `native/tests` would show what then fails.
 - **Dodecane with ethanol and with acetone** mixes ideally here. They mix fully at 25 C but far from ideally (upper

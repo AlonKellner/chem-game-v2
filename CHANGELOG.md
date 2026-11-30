@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-01, Stage 99; awaiting the user's sign-off)
+## Unreleased (2026-11-30, Stage 99; signed off by the user: "Approved, merge and proceed. Please document the mercury thing and implement the mirror version on a later stage, but soon")
 
 - §10 (Stage 99, `docs/TDD_99_LIQUIDS.md`; the plan's "liquids of their own, and liquids that do not mix"): **mercury
   and dodecane are liquids of their own**, each with its measured density by temperature, viscosity and conduction,
@@ -19,7 +19,8 @@
 - §13.7: the experiment **Liquids that do not mix** (`oil_and_water`); tutorials can ask how many liquids stand in a
   vessel (`liquids`).
 - §12, §20: a vessel's liquid still bends light by one index (its liquids' mean); mercury lying under another liquid
-  is left out of it and drawn as a level dark band, not yet a mirror under water (alone it is the mirror).
+  is left out of it and drawn as a level dark band, not yet a mirror under water (alone it is the mirror). The
+  user, at the sign-off: the mirror under water in a later stage, soon: Stage 127, each layer its own index.
 - §18: L1 holds a cell's liquids to their hull, worked out apart from the model.
 - Found and mended: mercury's vapour in a barometer's void had no temperature (a gas under a pascal now stays with
   its liquid in a tube); the first fit of the pairs with mercury gave the model a third liquid that is not there.
