@@ -32,6 +32,9 @@ namespace {
 // how much two layers differ, in units of what is worth a layer of its own: a kelvin, or a thousandth of the
 // solution's mass in what is dissolved, summed over its species (GAME_SPEC §6: design values)
 constexpr double SPLIT_ABOVE = 1.0, MERGE_BELOW = 0.1;
+// (Stage 116) the most layers a column (a side) grows to: its resolution, whatever the step (at steps of a tenth of a
+// second a split vessel's sides, splitting a layer a step faster than alike ones merged, grew without end)
+constexpr size_t MOST_LAYERS = 32;
 constexpr double KELVIN_UNIT = 1.0, FRACTION_UNIT = 1e-3;
 constexpr double OVERTURN_BELOW = 1e-9; // the lower lighter by more than this share overturns
 constexpr double TRACE_SHARE = 1e-3; // (Stage 63) an ion carrying less of a layer's conductance than this is a trace
@@ -279,6 +282,9 @@ void Simulation::grow_columns() {
 		const size_t n = col.cells.size();
 		if (n > 1 && empty(world_.snapshot_cell(col.cells[n - 1]))) {
 			continue; // a spare one there
+		}
+		if (n >= MOST_LAYERS) {
+			continue; // (Stage 116) as finely as a column is resolved: a steep step waits for a layer to come free
 		}
 		if (col.share < 1.0) {
 			grow.push_back(col.cells[n - 1]); // (Stage 112: a side always keeps one, for what runs under it)
