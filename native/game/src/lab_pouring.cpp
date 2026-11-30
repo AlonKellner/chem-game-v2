@@ -11,7 +11,7 @@ auto Lab::Impl::liquid_m3(const CellState &state, double kelvin) const -> double
 			volume += static_cast<double>(state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 		}
 	}
-	return volume != 0.0 ? volume * expansion(table(), kelvin) : 0.0;
+	return volume != 0.0 ? chem::cell_liquid_volume(table(), state, kelvin, false) : 0.0; // (Stage 108: each liquid by its own)
 }
 
 auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why) -> bool {

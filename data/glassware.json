@@ -12,7 +12,8 @@
 			"standard": "ISO 3819",
 			"sizes": [
 				{"ml": 50, "diameter_mm": 42, "height_mm": 60, "wall_mm": 0.8, "corner": 0.10, "marks_ml": 10},
-				{"ml": 250, "diameter_mm": 70, "height_mm": 95, "wall_mm": 1.1, "corner": 0.175, "marks_ml": 25}
+				{"ml": 250, "diameter_mm": 70, "height_mm": 95, "wall_mm": 1.1, "corner": 0.175, "marks_ml": 25},
+				{"ml": 1000, "diameter_mm": 105, "height_mm": 145, "wall_mm": 1.3, "corner": 0.175, "marks_ml": 100}
 			],
 			"brim": 0.10,
 			"flare_rise": 2.3,

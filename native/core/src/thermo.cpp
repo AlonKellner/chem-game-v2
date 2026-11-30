@@ -18,7 +18,8 @@ namespace {
 // volume is unknown.
 struct Volumes {
 	bool defined = false;
-	double fixed = 0.0, expanding = 0.0;
+	double fixed = 0.0;
+	Expanding expanding; // (Stage 108: each liquid's own, the solutes' with water's)
 };
 
 Volumes volumes_of(const SpeciesTable &table, const CellState &cell) {
@@ -33,13 +34,13 @@ Volumes volumes_of(const SpeciesTable &table, const CellState &cell) {
 		}
 		const double v = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
 		if (def.phase == Phase::Aqueous) { // its apparent molar volume, if it has one (GAME_SPEC §10)
-			out.expanding += v;
+			out.expanding.by[0] += v;
 			continue;
 		}
 		if (!(def.molar_volume > 0.0)) {
 			return out;
 		}
-		(def.phase == Phase::Liquid ? out.expanding : out.fixed) += v;
+		(def.phase == Phase::Liquid ? out.expanding.by[static_cast<size_t>(def.liquid)] : out.fixed) += v;
 	}
 	out.defined = true;
 	return out;
@@ -76,10 +77,30 @@ bool is_pressed(const CellMeta *meta) {
 //   its entropy's part S0(T) + the gas's - V_l' (p - k p^2 / 2) + V_l k' p^2 / 2.
 // With no liquid that gives (none, or a table without a compressibility) it is Stage 67's: P = n_gas R T / A, none
 // where its solids and liquids leave no room.
+// What a cell's liquids are at T, each grown by its own (Stage 108): V_l, dV_l/dT, d2V_l/dT2, m^3 (one liquid: Stage 67's
+// expanding e(T) and its derivatives, to the bit)
+struct Grown {
+	double liquid = 0.0, grows = 0.0, bends = 0.0;
+};
+Grown grown(const SpeciesTable &table, const Expanding &x, double temperature) {
+	Grown out;
+	for (size_t k = 0; k < x.by.size(); ++k) {
+		if (x.by[k] != 0.0) {
+			double de = 0.0, dde = 0.0;
+			const double e = expansion(table, static_cast<int32_t>(k), temperature, &de, &dde);
+			out.liquid += x.by[k] * e;
+			out.grows += x.by[k] * de;
+			out.bends += x.by[k] * dde;
+		}
+	}
+	return out;
+}
+
 struct Sealed {
 	double formation = 0.0, capacity = 0.0; // J, J/K: sum of n_i Hf_i, of n_i Cp_i
 	double gas = 0.0; // mol
-	double volume = 0.0, fixed = 0.0, expanding = 0.0; // m^3
+	double volume = 0.0, fixed = 0.0; // m^3
+	Expanding expanding; // m^3 at 25 C, each liquid's
 
 	struct State {
 		double temperature = 0.0, energy = 0.0, slope = 0.0; // K, J, dE/dT (J/K)
@@ -92,10 +113,10 @@ struct Sealed {
 		if (!(temperature > 0.0)) {
 			return false;
 		}
-		double de = 0.0, dde = 0.0, dk = 0.0, ddk = 0.0;
-		const double e = expansion(table, temperature, &de, &dde);
-		const double k = expanding > 0.0 ? compressibility(table, temperature, &dk, &ddk) : 0.0;
-		const double liquid = expanding * e, grows = expanding * de, bends = expanding * dde; // V_l, dV_l/dT, d2V_l/dT2
+		double dk = 0.0, ddk = 0.0;
+		const Grown g = grown(table, expanding, temperature);
+		const double k = expanding.total() > 0.0 ? compressibility(table, temperature, &dk, &ddk) : 0.0;
+		const double liquid = g.liquid, grows = g.grows, bends = g.bends; // V_l, dV_l/dT, d2V_l/dT2
 		const double a = volume - fixed - liquid, b = liquid * k, n = gas * GAS_CONSTANT * temperature;
 		if (b > 0.0) {
 			// B P^2 + (A - B P_atm) P - n R T = 0: its root that is not negative, in the form that loses no digits
@@ -128,7 +149,7 @@ struct Sealed {
 		if (!(cv > 0.0)) {
 			return false;
 		}
-		double t = guess > 0.0 ? guess : (energy - P_ATMOSPHERE * (volume - fixed - expanding) - formation + capacity * T0) / cv;
+		double t = guess > 0.0 ? guess : (energy - P_ATMOSPHERE * (volume - fixed - expanding.total()) - formation + capacity * T0) / cv;
 		if (!(t > 0.0) || !at(table, t, out)) {
 			t = T0;
 			if (!at(table, t, out)) {
@@ -188,7 +209,8 @@ struct Sealed {
 struct Pressed {
 	double formation = 0.0, capacity = 0.0; // J, J/K
 	double gas = 0.0; // mol
-	double fixed = 0.0, expanding = 0.0; // m^3
+	double fixed = 0.0; // m^3
+	Expanding expanding; // m^3 at 25 C, each liquid's
 	double over = 0.0; // Pa
 
 	struct State {
@@ -197,14 +219,24 @@ struct Pressed {
 	};
 
 	void at(const SpeciesTable &table, double temperature, State &out) const {
-		double de = 0.0, dde = 0.0, dk = 0.0, ddk = 0.0;
-		const double e = expansion(table, temperature, &de, &dde);
-		const double k = expanding != 0.0 ? compressibility(table, temperature, &dk, &ddk) : 0.0;
+		double dk = 0.0, ddk = 0.0;
+		const double k = expanding.total() != 0.0 ? compressibility(table, temperature, &dk, &ddk) : 0.0;
 		const double half = 0.5 * over * over, q = over - k * half;
+		// (Stage 108) each liquid by its own expansion, the terms as Stage 88 wrote them for one
+		double held = 0.0, bends = 0.0, takes = 0.0;
+		for (size_t g = 0; g < expanding.by.size(); ++g) {
+			if (expanding.by[g] != 0.0) {
+				double de = 0.0, dde = 0.0;
+				const double e = expansion(table, static_cast<int32_t>(g), temperature, &de, &dde);
+				held += expanding.by[g] * (e * q - temperature * (de * q - e * dk * half));
+				bends += expanding.by[g] * temperature * (-dde * q + 2.0 * de * dk * half + e * ddk * half);
+				takes += expanding.by[g] * e * (1.0 - k * over);
+			}
+		}
 		out.temperature = temperature;
-		out.enthalpy = formation + capacity * (temperature - T0) + fixed * over + expanding * (e * q - temperature * (de * q - e * dk * half));
-		out.slope = capacity + expanding * temperature * (-dde * q + 2.0 * de * dk * half + e * ddk * half);
-		out.volume = fixed + expanding * e * (1.0 - k * over) + gas * GAS_CONSTANT * temperature / (P_ATMOSPHERE + over);
+		out.enthalpy = formation + capacity * (temperature - T0) + fixed * over + held;
+		out.slope = capacity + bends;
+		out.volume = fixed + takes + gas * GAS_CONSTANT * temperature / (P_ATMOSPHERE + over);
 	}
 
 	// the temperature at which it holds `enthalpy` J at its pressure, by Newton's steps from the room's-pressure one
@@ -507,7 +539,86 @@ struct Mix {
 	std::array<double, MAX_PARTICLES> ln_gamma;
 	double solvent_excess = 0.0; // the excess part of ln a of the solvent
 	double pressure_ratio = P_ATMOSPHERE / P_STANDARD; // the cell's pressure over the standard's (Stage 28: a sealed cell's own)
+	// (Stage 108) each liquid species it holds (MAX_LIQUIDS at most: what more there are mixes ideally), its quanta, and
+	// its ln gamma among them by NRTL (GAME_SPEC §10), set by complete() where two or more mix otherwise than ideally
+	int liquid_kinds = 0;
+	bool mixes = false; // some ln gamma is set
+	std::array<const SpeciesDef *, MAX_LIQUIDS> liquid_def{};
+	std::array<int32_t, MAX_LIQUIDS> liquid_species{};
+	std::array<double, MAX_LIQUIDS> liquid_amount{}, liquid_ln_gamma{};
+	void add_liquid(const SpeciesDef &def, int32_t species, double quanta) {
+		if (liquid_kinds < MAX_LIQUIDS) {
+			liquid_def[static_cast<size_t>(liquid_kinds)] = &def;
+			liquid_species[static_cast<size_t>(liquid_kinds)] = species;
+			liquid_amount[static_cast<size_t>(liquid_kinds)] = quanta;
+			++liquid_kinds;
+		}
+	}
 };
+
+// (Stage 108, GAME_SPEC §10) NRTL among a mixture's liquids: for each i, with G_ji = exp(-alpha_ji tau_ji) (G_ii = 1,
+// tau_ii = 0) over the liquids' mole fractions x (solutes not counted),
+//   ln gamma_i = sum_j x_j tau_ji G_ji / sum_k x_k G_ki + sum_j (x_j G_ij / sum_k x_k G_kj) (tau_ij - sum_m x_m tau_mj G_mj / sum_k x_k G_kj)
+// a pair the table does not list, or one that `splits` (until layers of liquids hold it apart), with tau 0: ideal
+void nrtl(const SpeciesTable &table, Mix &mix) {
+	const int n = mix.liquid_kinds;
+	const std::vector<LiquidPairDef> &pairs = table.solution().liquid_pairs;
+	if (n < 2 || pairs.empty()) {
+		return;
+	}
+	std::array<std::array<double, MAX_LIQUIDS>, MAX_LIQUIDS> tau{}, g{};
+	bool any = false;
+	for (int i = 0; i < n; ++i) {
+		for (int j = 0; j < n; ++j) {
+			g[static_cast<size_t>(i)][static_cast<size_t>(j)] = 1.0;
+			if (i == j) {
+				continue;
+			}
+			const int32_t a = mix.liquid_species[static_cast<size_t>(i)], b = mix.liquid_species[static_cast<size_t>(j)];
+			for (const LiquidPairDef &p : pairs) {
+				if (p.splits || !((p.a == a && p.b == b) || (p.a == b && p.b == a))) {
+					continue;
+				}
+				const double t = p.a == a ? p.tau_ab : p.tau_ba; // tau_ij: i's own, of i among j
+				tau[static_cast<size_t>(i)][static_cast<size_t>(j)] = t;
+				g[static_cast<size_t>(i)][static_cast<size_t>(j)] = exp(-p.alpha * t);
+				any = true;
+			}
+		}
+	}
+	if (!any) {
+		return;
+	}
+	double total = 0.0;
+	for (int i = 0; i < n; ++i) {
+		total += mix.liquid_amount[static_cast<size_t>(i)];
+	}
+	if (!(total > 0.0)) {
+		return;
+	}
+	std::array<double, MAX_LIQUIDS> x{}, num{}, den{}; // num_j = sum_k x_k tau_kj G_kj, den_j = sum_k x_k G_kj
+	for (int i = 0; i < n; ++i) {
+		x[static_cast<size_t>(i)] = mix.liquid_amount[static_cast<size_t>(i)] / total;
+	}
+	for (int j = 0; j < n; ++j) {
+		for (int k = 0; k < n; ++k) {
+			const double w = x[static_cast<size_t>(k)] * g[static_cast<size_t>(k)][static_cast<size_t>(j)];
+			num[static_cast<size_t>(j)] += w * tau[static_cast<size_t>(k)][static_cast<size_t>(j)];
+			den[static_cast<size_t>(j)] += w;
+		}
+	}
+	for (int i = 0; i < n; ++i) {
+		double ln = den[static_cast<size_t>(i)] > 0.0 ? num[static_cast<size_t>(i)] / den[static_cast<size_t>(i)] : 0.0;
+		for (int j = 0; j < n; ++j) {
+			if (den[static_cast<size_t>(j)] > 0.0) {
+				ln += x[static_cast<size_t>(j)] * g[static_cast<size_t>(i)][static_cast<size_t>(j)] / den[static_cast<size_t>(j)] *
+						(tau[static_cast<size_t>(i)][static_cast<size_t>(j)] - num[static_cast<size_t>(j)] / den[static_cast<size_t>(j)]);
+			}
+		}
+		mix.liquid_ln_gamma[static_cast<size_t>(i)] = ln;
+	}
+	mix.mixes = true;
+}
 
 // g(x) = 2 (1 - (1 + x) e^-x) / x^2 and h(x) = e^-x - g(x), by their series
 // where they cancel (GAME_SPEC §10)
@@ -629,6 +740,9 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullpt
 	if (mix.liquid > 0.0 && mix.dissolved > 0.0) {
 		excess_of(table.solution(), mix, subset);
 	}
+	if (mix.liquid_kinds >= 2) {
+		nrtl(table, mix); // (Stage 108) liquids that mix otherwise than ideally
+	}
 }
 
 // The cell's mixtures; with `excess`, the solution's excess too (GAME_SPEC §10)
@@ -647,6 +761,7 @@ Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true)
 			mix.gas += quanta;
 		} else if (def.phase == Phase::Liquid) {
 			mix.liquid += quanta;
+			mix.add_liquid(def, static_cast<int32_t>(s), quanta); // (Stage 108)
 		} else if (def.phase == Phase::Aqueous) {
 			add_particles(def, quanta, mix);
 		}
@@ -691,6 +806,14 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 				return Presence::Absent; // it would mix into the liquid that is there
 			}
 			ln = (quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0) - mix.dissolved / mix.liquid + mix.solvent_excess;
+			if (mix.mixes) { // (Stage 108) its NRTL ln gamma among the liquids
+				for (int k = 0; k < mix.liquid_kinds; ++k) {
+					if (mix.liquid_def[static_cast<size_t>(k)] == &def) {
+						ln += mix.liquid_ln_gamma[static_cast<size_t>(k)];
+						break;
+					}
+				}
+			}
 			return Presence::Present;
 		case Phase::Aqueous:
 			if (!(mix.liquid > 0.0)) {
@@ -721,7 +844,7 @@ Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperatur
 	if (!volumes.defined) {
 		return out;
 	}
-	out.condensed = volumes.fixed + volumes.expanding * (volumes.expanding != 0.0 ? expansion(table, temperature) : 1.0);
+	out.condensed = volumes.fixed + grown(table, volumes.expanding, temperature).liquid; // (Stage 108: each liquid by its own)
 	if (is_sealed(meta)) {
 		// (Stage 88) at its own pressure: its liquids squeezed by it, its gas in the room they leave; with no pressure
 		// (nothing in it gives, and no room), as at the room's: its gas's room is then nought or less
@@ -735,7 +858,7 @@ Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperatur
 		}
 	} else if (is_pressed(meta)) {
 		// (Stage 88) a sealed vessel's layer, at its vessel's pressure: its liquids squeezed by it, its gas's volume there
-		const double k = volumes.expanding != 0.0 ? compressibility(table, temperature) : 0.0;
+		const double k = volumes.expanding.total() != 0.0 ? compressibility(table, temperature) : 0.0;
 		double pressure = P_ATMOSPHERE + meta->over;
 		layer_pressure(table, Pressed{ 0.0, 0.0, gas_mol(table, cell), volumes.fixed, volumes.expanding, 0.0 }, Cushion(*meta), temperature, pressure);
 		out.condensed -= (out.condensed - volumes.fixed) * k * (pressure - P_ATMOSPHERE);
@@ -763,19 +886,17 @@ void rational(const std::array<double, 6> &numerator, double b, double t, double
 	curve = (ddn - 2.0 * slope * b) / d;
 }
 
-void kell(const SolutionDef &s, double t, double &rho, double &slope, double &curve) {
-	rational(s.density, s.density_b, t, rho, slope, curve);
-}
-
 } // namespace
 
-double solvent_density(const SpeciesTable &table, double temperature, double *slope, double *curve) {
-	const SolutionDef &s = table.solution();
+namespace {
+
+// a density in Kell's form at T (Stage 67; Stage 108: any liquid's), and its derivatives
+double kell_density(const std::array<double, 6> &numerator, double b, double low, double high, double temperature, double *slope, double *curve) {
 	double rho = 0.0, d = 0.0, dd = 0.0;
-	if (s.density[0] != 0.0 || s.density_b != 0.0) {
+	if (numerator[0] != 0.0 || b != 0.0) {
 		const double t = temperature - 273.15;
-		const double end = t < s.density_low ? s.density_low : t > s.density_high ? s.density_high : t;
-		kell(s, end, rho, d, dd);
+		const double end = t < low ? low : t > high ? high : t;
+		rational(numerator, b, end, rho, d, dd);
 		if (end != t) { // beyond its range: its value and slope at the end
 			rho += d * (t - end);
 			dd = 0.0;
@@ -788,6 +909,26 @@ double solvent_density(const SpeciesTable &table, double temperature, double *sl
 		*curve = dd;
 	}
 	return rho;
+}
+
+// (Stage 108) liquid g of the table: 0 water's, else the solution model's liquids[g - 1]; null where it has none
+const LiquidDef *liquid_def(const SpeciesTable &table, int32_t liquid) {
+	const std::vector<LiquidDef> &all = table.solution().liquids;
+	return liquid > 0 && static_cast<size_t>(liquid) <= all.size() ? &all[static_cast<size_t>(liquid - 1)] : nullptr;
+}
+
+} // namespace
+
+double solvent_density(const SpeciesTable &table, double temperature, double *slope, double *curve) {
+	const SolutionDef &s = table.solution();
+	return kell_density(s.density, s.density_b, s.density_low, s.density_high, temperature, slope, curve);
+}
+
+double liquid_density_at(const SpeciesTable &table, int32_t liquid, double temperature, double *slope, double *curve) {
+	if (const LiquidDef *l = liquid_def(table, liquid)) {
+		return kell_density(l->density, l->density_b, l->density_low, l->density_high, temperature, slope, curve);
+	}
+	return solvent_density(table, temperature, slope, curve);
 }
 
 double compressibility(const SpeciesTable &table, double temperature, double *slope, double *curve) {
@@ -817,8 +958,12 @@ double compressibility(const SpeciesTable &table, double temperature, double *sl
 }
 
 double expansion(const SpeciesTable &table, double temperature, double *slope, double *curve) {
+	return expansion(table, 0, temperature, slope, curve);
+}
+
+double expansion(const SpeciesTable &table, int32_t liquid, double temperature, double *slope, double *curve) {
 	double d = 0.0, dd = 0.0;
-	const double rho = solvent_density(table, temperature, &d, &dd), at25 = solvent_density(table, T0);
+	const double rho = liquid_density_at(table, liquid, temperature, &d, &dd), at25 = liquid_density_at(table, liquid, T0);
 	const bool known = rho > 0.0 && at25 > 0.0;
 	if (slope != nullptr) {
 		*slope = known ? -at25 * d / (rho * rho) : 0.0;
@@ -830,7 +975,7 @@ double expansion(const SpeciesTable &table, double temperature, double *slope, d
 }
 
 double molar_volume_at(const SpeciesTable &table, const SpeciesDef &def, double temperature) {
-	return def.phase == Phase::Liquid || def.phase == Phase::Aqueous ? def.molar_volume * expansion(table, temperature) : def.molar_volume;
+	return def.phase == Phase::Liquid || def.phase == Phase::Aqueous ? def.molar_volume * expansion(table, def.phase == Phase::Liquid ? def.liquid : 0, temperature) : def.molar_volume;
 }
 
 bool energy_at(const SpeciesTable &table, const CellState &cell, const CellMeta *meta, double temperature, double &joule) {
@@ -923,12 +1068,144 @@ double solvent_viscosity(const SpeciesTable &table, double temperature) {
 	return viscosity_at(table.solution().viscosity, temperature);
 }
 
+double liquid_viscosity(const SpeciesTable &table, int32_t liquid, double temperature) {
+	const LiquidDef *l = liquid_def(table, liquid);
+	return l != nullptr ? viscosity_at(l->viscosity, temperature) : solvent_viscosity(table, temperature);
+}
+
 double gas_viscosity(const SpeciesTable &table, double temperature) {
 	return viscosity_at(table.solution().gas_viscosity, temperature);
 }
 
+namespace {
+
+SolventPoint rows_at(const std::vector<SolventPoint> &rows, double temperature);
+
+} // namespace
+
 SolventPoint solvent_at(const SpeciesTable &table, double temperature) {
-	const std::vector<SolventPoint> &rows = table.solution().solvent;
+	return rows_at(table.solution().solvent, temperature);
+}
+
+SolventPoint liquid_at(const SpeciesTable &table, int32_t liquid, double temperature) {
+	const LiquidDef *l = liquid_def(table, liquid);
+	return l != nullptr ? rows_at(l->solvent, temperature) : solvent_at(table, temperature);
+}
+
+namespace {
+
+// (Stage 108) each liquid group's share of a cell's liquid: its moles, and its volume at 25 C (m^3), solutes in water's
+struct Groups {
+	std::array<double, MAX_LIQUIDS> mol{}, volume{};
+	int count = 0, only = -1; // how many groups hold any liquid, and the one where it is one
+};
+
+Groups groups_of(const SpeciesTable &table, const CellState &cell, bool solutes) {
+	Groups g;
+	for (size_t s = 0; s < cell.amount.size(); ++s) {
+		if (cell.amount[s] <= 0) {
+			continue;
+		}
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall || (def.phase != Phase::Liquid && !(solutes && def.phase == Phase::Aqueous))) {
+			continue;
+		}
+		const int32_t k = def.phase == Phase::Liquid ? def.liquid : 0;
+		const double n = static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM;
+		g.mol[static_cast<size_t>(k)] += def.phase == Phase::Liquid ? n : 0.0;
+		g.volume[static_cast<size_t>(k)] += n * def.molar_volume;
+	}
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		if (g.mol[static_cast<size_t>(k)] > 0.0) {
+			++g.count;
+			g.only = k;
+		}
+	}
+	return g;
+}
+
+} // namespace
+
+namespace {
+
+double viscosity_of(const SpeciesTable &table, const Groups &g, double temperature) {
+	if (g.count <= 1) {
+		return g.count == 1 ? liquid_viscosity(table, g.only, temperature) : 0.0;
+	}
+	double total = 0.0, ln = 0.0;
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		total += g.mol[static_cast<size_t>(k)];
+	}
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		if (g.mol[static_cast<size_t>(k)] > 0.0) {
+			ln += g.mol[static_cast<size_t>(k)] / total * log(liquid_viscosity(table, k, temperature));
+		}
+	}
+	return exp(ln);
+}
+
+} // namespace
+
+double cell_liquid_viscosity(const SpeciesTable &table, const CellState &cell, double temperature) {
+	return viscosity_of(table, groups_of(table, cell, false), temperature);
+}
+
+double liquid_viscosity_of(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature) {
+	Groups g;
+	for (const SpeciesAmount &a : amounts) {
+		const SpeciesDef &def = table.species(a.species);
+		if (a.amount.quanta > 0 && def.phase == Phase::Liquid && !def.wall) {
+			g.mol[static_cast<size_t>(def.liquid)] += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM;
+		}
+	}
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		if (g.mol[static_cast<size_t>(k)] > 0.0) {
+			++g.count;
+			g.only = k;
+		}
+	}
+	return viscosity_of(table, g, temperature);
+}
+
+SolventPoint cell_liquid_at(const SpeciesTable &table, const CellState &cell, double temperature) {
+	const Groups g = groups_of(table, cell, false);
+	if (g.count <= 1) {
+		return liquid_at(table, g.count == 1 ? g.only : 0, temperature);
+	}
+	double total = 0.0;
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		total += g.volume[static_cast<size_t>(k)];
+	}
+	SolventPoint out{ temperature };
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		const double w = total > 0.0 ? g.volume[static_cast<size_t>(k)] / total : 0.0;
+		if (w > 0.0) {
+			const SolventPoint p = liquid_at(table, k, temperature);
+			out.rho += w * p.rho;
+			out.cp += w * p.cp;
+			out.k += w * p.k;
+			out.alpha += w * p.alpha;
+			out.nu += w * p.nu;
+			out.pr += w * p.pr;
+			out.beta += w * p.beta;
+		}
+	}
+	return out;
+}
+
+double cell_liquid_volume(const SpeciesTable &table, const CellState &cell, double temperature, bool solutes) {
+	const Groups g = groups_of(table, cell, solutes);
+	double volume = 0.0;
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		const double v = g.volume[static_cast<size_t>(k)];
+		volume += v != 0.0 ? v * expansion(table, k, temperature) : 0.0;
+	}
+	return volume;
+}
+
+namespace {
+
+SolventPoint rows_at(const std::vector<SolventPoint> &rows, double temperature) {
 	if (rows.empty()) {
 		return SolventPoint{};
 	}
@@ -948,6 +1225,8 @@ SolventPoint solvent_at(const SpeciesTable &table, double temperature) {
 	return SolventPoint{ temperature, mix(a.rho, b.rho), mix(a.cp, b.cp), mix(a.k, b.k), mix(a.alpha, b.alpha), mix(a.nu, b.nu), mix(a.pr, b.pr), mix(a.beta, b.beta) };
 }
 
+} // namespace
+
 bool liquid_density(const SpeciesTable &table, const CellState &cell, double temperature, double &density) {
 	double grams = 0.0, volume = 0.0, liquid = 0.0; // g, m^3 at 25 C, quanta of liquid
 	for (size_t s = 0; s < cell.amount.size(); ++s) {
@@ -964,7 +1243,7 @@ bool liquid_density(const SpeciesTable &table, const CellState &cell, double tem
 	if (!(liquid > 0.0) || !(volume > 0.0)) {
 		return false;
 	}
-	density = grams * 1e-3 / (volume * expansion(table, temperature));
+	density = grams * 1e-3 / cell_liquid_volume(table, cell, temperature, true); // (Stage 108: each liquid grown by its own)
 	return true;
 }
 
@@ -1296,6 +1575,9 @@ CellMixtures cell_mixtures(const SpeciesTable &table, const CellState &cell) {
 		}
 	}
 	out.ionic = out.liquid > 0.0 ? ionic : 0.0;
+	out.liquid_kinds = mix.liquid_kinds; // (Stage 108)
+	out.liquid_species = mix.liquid_species;
+	out.liquid_amount = mix.liquid_amount;
 	return out;
 }
 
@@ -1463,12 +1745,12 @@ Content content_of(const SpeciesTable &table, std::span<const SpeciesAmount> amo
 		if (def.phase == Phase::Gas) {
 			out.gas += mol;
 		} else if (def.phase == Phase::Aqueous) {
-			out.expanding += mol * def.molar_volume;
+			out.expanding.by[0] += mol * def.molar_volume;
 		} else {
 			if (!(def.molar_volume > 0.0)) {
 				out.known = false;
 			}
-			(def.phase == Phase::Liquid ? out.expanding : out.fixed) += mol * def.molar_volume;
+			(def.phase == Phase::Liquid ? out.expanding.by[static_cast<size_t>(def.liquid)] : out.fixed) += mol * def.molar_volume;
 		}
 	}
 	return out;
@@ -1499,7 +1781,8 @@ AtPressure at_pressure(const SpeciesTable &table, const Content &content, double
 }
 
 double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature, double pressure) {
-	double fixed = 0.0, expanding = 0.0, gas = 0.0; // m^3 (the table's), mol
+	double fixed = 0.0, gas = 0.0; // m^3 (the table's), mol
+	Expanding expanding;
 	for (const SpeciesAmount &a : amounts) {
 		const SpeciesDef &def = table.species(a.species);
 		if (def.wall) {
@@ -1509,12 +1792,17 @@ double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amoun
 		if (def.phase == Phase::Gas) {
 			gas += mol;
 		} else {
-			(def.phase == Phase::Solid ? fixed : expanding) += mol * def.molar_volume;
+			(def.phase == Phase::Solid ? fixed : expanding.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) += mol * def.molar_volume;
 		}
 	}
 	double volume = fixed;
-	if (expanding != 0.0) {
-		volume += expanding * expansion(table, temperature) * (1.0 - compressibility(table, temperature) * (pressure - P_ATMOSPHERE));
+	if (expanding.total() != 0.0) {
+		const double squeezed = 1.0 - compressibility(table, temperature) * (pressure - P_ATMOSPHERE);
+		double takes = 0.0;
+		for (size_t g = 0; g < expanding.by.size(); ++g) {
+			takes += expanding.by[g] != 0.0 ? expanding.by[g] * expansion(table, static_cast<int32_t>(g), temperature) * squeezed : 0.0;
+		}
+		volume += takes;
 	}
 	if (gas > 0.0 && pressure > 0.0) {
 		volume += gas * GAS_CONSTANT * temperature / pressure;
@@ -1546,19 +1834,29 @@ double enthalpy_over(const SpeciesTable &table, std::span<const SpeciesAmount> a
 	if (over == 0.0) {
 		return 0.0;
 	}
-	double fixed = 0.0, expanding = 0.0; // m^3, the table's (at 25 C)
+	double fixed = 0.0; // m^3, the table's (at 25 C)
+	Expanding expanding;
 	for (const SpeciesAmount &a : amounts) {
 		const SpeciesDef &def = table.species(a.species);
 		if (def.wall || def.phase == Phase::Gas) {
 			continue;
 		}
-		(def.phase == Phase::Solid ? fixed : expanding) += static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * def.molar_volume;
+		(def.phase == Phase::Solid ? fixed : expanding.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) +=
+				static_cast<double>(a.amount.quanta) * MOL_PER_QUANTUM * def.molar_volume;
 	}
 	double joule = fixed * over;
-	if (expanding != 0.0) {
-		double grows = 0.0, dk = 0.0;
-		const double e = expansion(table, temperature, &grows), k = compressibility(table, temperature, &dk), half = 0.5 * over * over, q = over - k * half;
-		joule += expanding * (e * q - temperature * (grows * q - e * dk * half));
+	if (expanding.total() != 0.0) {
+		double dk = 0.0;
+		const double k = compressibility(table, temperature, &dk), half = 0.5 * over * over, q = over - k * half;
+		double held = 0.0;
+		for (size_t g = 0; g < expanding.by.size(); ++g) {
+			if (expanding.by[g] != 0.0) {
+				double grows = 0.0;
+				const double e = expansion(table, static_cast<int32_t>(g), temperature, &grows);
+				held += expanding.by[g] * (e * q - temperature * (grows * q - e * dk * half));
+			}
+		}
+		joule += held;
 	}
 	return joule;
 }
@@ -1586,9 +1884,18 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 	}
 	const double over = over_room(meta, mix.pressure_ratio);
 	if (over != 0.0) { // - V_l' (p - k p^2 / 2) + V_l k' p^2 / 2: its liquids at a pressure off the room's (Stages 67 and 88)
-		double grows = 0.0, dk = 0.0;
-		const double e = expansion(table, temperature, &grows), k = compressibility(table, temperature, &dk), expanding = volumes_of(table, cell).expanding;
-		total -= expanding * (grows * (over - 0.5 * k * over * over) - e * dk * 0.5 * over * over);
+		double dk = 0.0;
+		const double k = compressibility(table, temperature, &dk);
+		const Expanding expanding = volumes_of(table, cell).expanding;
+		double held = 0.0;
+		for (size_t g = 0; g < expanding.by.size(); ++g) { // (Stage 108: each liquid by its own expansion)
+			if (expanding.by[g] != 0.0) {
+				double grows = 0.0;
+				const double e = expansion(table, static_cast<int32_t>(g), temperature, &grows);
+				held += expanding.by[g] * (grows * (over - 0.5 * k * over * over) - e * dk * 0.5 * over * over);
+			}
+		}
+		total -= held;
 	}
 	return total;
 }
@@ -1701,7 +2008,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 		capacity_step_ += part.nu * def.cp * MOL_PER_QUANTUM;
 		formation_step_ += part.nu * def.hf * MOL_PER_QUANTUM;
 		if (def.phase != Phase::Gas && !def.wall) { // what it makes takes room from the gas (Stage 28), growing with temperature or not (Stage 67)
-			(def.phase == Phase::Solid ? fixed_step_ : expanding_step_) += part.nu * def.molar_volume * MOL_PER_QUANTUM;
+			(def.phase == Phase::Solid ? fixed_step_ : expanding_step_.by[def.phase == Phase::Liquid ? static_cast<size_t>(def.liquid) : 0]) += part.nu * def.molar_volume * MOL_PER_QUANTUM;
 		}
 		if (def.phase == Phase::Gas) {
 			gas_step_ += part.nu;
@@ -1719,6 +2026,26 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	// the amounts (mix_of's without the excess, given: Stage 75): at() works out the excess at each extent
 	gas_ = mix.gas;
 	liquid_ = mix.liquid;
+	// (Stage 108) its liquid species: the cell's, and those the reaction makes or uses, each with its step
+	liquid_kinds_ = mix.liquid_kinds;
+	liquid_species_ = mix.liquid_species;
+	liquid_amount_ = mix.liquid_amount;
+	for (size_t i = 0; i < count_; ++i) {
+		if (parts_[i].def->phase != Phase::Liquid || parts_[i].def->wall) {
+			continue;
+		}
+		const int32_t index = static_cast<int32_t>(parts_[i].def - table.all_species().data());
+		int k = 0;
+		while (k < liquid_kinds_ && liquid_species_[static_cast<size_t>(k)] != index) {
+			++k;
+		}
+		if (k == liquid_kinds_ && liquid_kinds_ < MAX_LIQUIDS) {
+			liquid_species_[static_cast<size_t>(liquid_kinds_++)] = index;
+		}
+		if (k < liquid_kinds_) {
+			liquid_amount_step_[static_cast<size_t>(k)] += parts_[i].nu;
+		}
+	}
 	const SolutionDef &solution = table.solution();
 	// (Stage 64) the particles the cell has or the reaction makes or uses, and the pairs among them: at() reads no other.
 	// (Stage 81) the cell's from its mixtures' list, the reaction's beside them, merged in ascending order: not a pass
@@ -1802,7 +2129,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 		// at fixed E (Sealed): what the extent makes, at the temperature that holds E with it
 		const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
 		const Sealed model{ formation_ + extent * formation_step_, cp_ + extent * capacity_step_, gas > 0.0 ? gas : 0.0, volume_, fixed_ + extent * fixed_step_,
-			expanding_ + extent * expanding_step_ };
+			expanding_.plus(expanding_step_, extent) };
 		Sealed::State state;
 		if (!(extent == 0.0 ? model.at(*table_, temperature_, state) : model.solve(*table_, energy_, temperature_, state)) || !(state.temperature > 0.0)) {
 			return false;
@@ -1817,7 +2144,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 		if (extent != 0.0) {
 			const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
 			const Pressed model{ formation_ + extent * formation_step_, cp_ + extent * capacity_step_, gas > 0.0 ? gas : 0.0, fixed_ + extent * fixed_step_,
-				expanding_ + extent * expanding_step_, over_ };
+				expanding_.plus(expanding_step_, extent), over_ };
 			CellMeta meta;
 			meta.over = over_;
 			meta.volume = volume_;
@@ -1845,6 +2172,12 @@ bool AffinityProbe::at(double extent, double &a) const {
 	Mix mix(ions_.data(), ion_count_);
 	mix.gas = clamp(gas_ + extent * gas_step_);
 	mix.liquid = clamp(liquid_ + extent * liquid_step_);
+	if (liquid_kinds_ >= 2) { // (Stage 108) its liquids at this extent, for NRTL
+		for (int k = 0; k < liquid_kinds_; ++k) {
+			const int32_t s = liquid_species_[static_cast<size_t>(k)];
+			mix.add_liquid(table_->species(SpeciesId{ s }), s, clamp(liquid_amount_[static_cast<size_t>(k)] + extent * liquid_amount_step_[static_cast<size_t>(k)]));
+		}
+	}
 	for (size_t k = 0; k < ion_count_; ++k) {
 		const size_t j = ions_[k];
 		mix.particles[j] = clamp(particles_[j] + extent * particles_step_[j]);
@@ -1857,6 +2190,10 @@ bool AffinityProbe::at(double extent, double &a) const {
 		full.gas = mix.gas;
 		full.liquid = mix.liquid;
 		full.dissolved = mix.dissolved;
+		full.liquid_kinds = mix.liquid_kinds; // (Stage 108)
+		full.liquid_def = mix.liquid_def;
+		full.liquid_species = mix.liquid_species;
+		full.liquid_amount = mix.liquid_amount;
 		for (size_t k = 0; k < ion_count_; ++k) {
 			full.particles[ions_[k]] = mix.particles[ions_[k]];
 		}
