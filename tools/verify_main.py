@@ -168,7 +168,9 @@ def verify(sha):
         # entries that ran, or every one after the uncached run)
         ran = None if uncached else ran_in(open(log, errors="replace").read())
         if rc == 0 and time.time() - t0 < TIME_LIMIT and ran != []:
-            regex = [] if ran is None else [f"IMPACT_RE=^({'|'.join(re.escape(n) for n in ran)})$"]
+            # (Stage 126) and every entry whose map is old though its pass came from the cache: else the cover cannot
+            # hold it until it runs again (2026-11-30: 278 such after a run stopped before its map)
+            regex = [] if ran is None else [f"IMPACT_RE=^({'|'.join(re.escape(n) for n in ran)})$", "IMPACT_STALE=1"]
             m = subprocess.Popen(["nice", "-n", "10", "make", "-s", "impact-map"] + regex, cwd=tree, env=env, stdout=f,
                                  stderr=subprocess.STDOUT, start_new_session=True)
             try:
