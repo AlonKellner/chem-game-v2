@@ -2970,7 +2970,9 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
 - **Read** (`LabView::tubings`, the report): each tubing's path, its ends (the vessel, the height, or the room),
   its layer, and its slugs in order from its first end: where each ends along the path, whether it is a liquid,
   its volume, temperature and pressure, and its contents as a vessel's layer's (the picture's colour). A vessel's
-  `tubes` is a quantity: how many ends of tubing are in it (a tutorial's check).
+  `tubes` is a quantity: how many ends of tubing are in it (a tutorial's check). (Stage 99) So is `liquids`: how many
+  liquids that do not mix stand in a vessel, one over another (its layers from the top, one more for each that meets
+  the liquid over it at a boundary, §6).
 - **On the screen**: a button in the parts' drawer, "glass tubing" (a bench's `setup` may lay one by command).
   Clicked, the next clicks on the bench are its points, on the lattice of half squares (in a vessel's hollow, at
   the height clicked); a point not level with or over the last is reached by two runs at a right angle, upward
@@ -4207,6 +4209,9 @@ stand on.
       conical flask under a stopper with a capillary through it, in 800 mL of boiling water in a 1000 mL beaker; the
       flask at the vapour's temperature, cooled to 22 C and weighed: M = m R T / (P V), 45 g/mol for acetone, low by the
       share of the flask its vapour still holds at the weighing (Dumas's correction, which the report explains).
+    - `oil_and_water` (Stage 99): 30 g of dodecane, then 135 g of mercury, poured into 80 g of blue copper sulfate
+      solution: the oil over the solution over the mercury, by their densities (0.75, 1.03 and 13.5 g/mL); stirred,
+      still layers; the copper all in the water. The report asks where each lies and how many liquids stand there.
   - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial.
 - **To come** *(PLANNED)*, each needing the simulation to grow first (`docs/EXPERIMENTS_ROADMAP.md`):
   the rest of acids, bases and pH (weak acids, indicators, a burette); the rest of precipitation and gas (a sodium carbonate, a cloudy suspension); boiling, bubbling and agitation (bubbles from a heated floor's film, collapsing in a cooler bulk); freezing and
@@ -4548,6 +4553,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 | Simplification | Size of the error |
 |---|---|
+| Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer stirs each liquid in itself and makes no drops of one in the other; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; a stirred beaker of oil and water shows two clear layers, never a cloudy emulsion; mercury over water in a wide tube would not fall through it (Stage 102) |
+| The picture of liquids that do not mix (Stage 99): a vessel's liquid bends light by one index, its liquids' mean by volume, its layers differing by colour alone; a liquid metal lying under another liquid is left out of that mean and drawn as a level band no light crosses (its own extinction, 4πk/λ), not as a mirror | No line shows between a clear oil and clear water; mercury under water is a dark band, as it was drawn before Stage 78, not a mirror of the room (alone in its vessel it is the mirror) |
 | Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to | The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose |
 | Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
