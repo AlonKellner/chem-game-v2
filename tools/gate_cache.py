@@ -454,16 +454,16 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0):
         quiet = costs_for("build-core")
         cost_of = lambda n: quiet.get(n, UNMEASURED_S)
         try:
-            load = os.getloadavg()[0]
+            load1 = os.getloadavg()[0]
         except OSError:
-            load = 0.0
+            load1 = 0.0
         ncpu = os.cpu_count() or jobs
-        share = min(1.0, ncpu / load) if load > ncpu else 1.0
+        share = min(1.0, ncpu / load1) if load1 > ncpu else 1.0
         run, deferred = budget_select(run, cost_of, budget, jobs, share)
         if deferred:
             heavy = sorted(deferred, key=lambda n: -cost_of(n))[:6]
             print(f"gate_cache: within the land's budget of {budget:g} s on {jobs} cores ({share:.0%} of them free of "
-                  f"the machine's other work, a load of {load:.0f}): {len(run)} run "
+                  f"the machine's other work, a load of {load1:.0f}): {len(run)} run "
                   f"({sum(map(cost_of, run)):.0f} s of their quiet cost), {len(deferred)} left to main's verification "
                   f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
                   + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
