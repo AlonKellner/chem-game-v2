@@ -15,8 +15,9 @@ The loop (one daemon on the machine, a pid file):
 - when one ends, the next starts at once if main has been quiet for QUIET seconds and moved since what was verified,
   else once QUIET seconds have passed since the last merge;
 - it idles out after a day with nothing to verify (the next merge starts it again).
-It verifies in a worktree of its own (.claude/worktrees/verify-main, detached at the commit), takes no ticket in the
-gates' queue (it would hold every other gate for its hour) and runs at the gates' priority (nice 10).
+It verifies in a worktree of its own (.claude/worktrees/verify-main, detached at the commit) and (Stage 123) takes a
+ticket in the gates' queue like `make gates`, at the gates' priority (nice 10): beside another full gate, each took twice
+as long. What changed is minutes (Stage 122), so a branch's `make gates` seldom waits long behind it.
 
 (Stage 122) What changed, not everything again: the result cache at the full level (an entry whose inputs, by what it
 reaches, passed a full verification is not run again: the same inputs give the same result), then the map of what each
@@ -132,7 +133,7 @@ def notify(text):
 
 
 def verify(sha):
-    """LEVEL=full ./gates.sh at SHA in the verifier's own worktree, below the gates, out of their queue."""
+    """LEVEL=full ./gates.sh at SHA in the verifier's own worktree, a ticket in the gates' queue (Stage 123)."""
     tree = os.path.join(primary(), ".claude", "worktrees", "verify-main")
     if not os.path.isdir(tree):
         subprocess.run(["git", "worktree", "add", "--detach", tree, sha], cwd=primary(), capture_output=True)
@@ -144,12 +145,15 @@ def verify(sha):
     # week (the cache off). At the gates' priority, on every core: a third of them at nice 15 under the day's load ran
     # 9 entries in two hours (2026-11-30)
     uncached = time.time() - read("uncached.json", {}).get("at", 0) > UNCACHED_DAYS * 86400
-    env = dict(os.environ, LEVEL="full", GATE_QUEUE="0", GATE_CACHE="0" if uncached else "1")
-    env.pop("GATE_QUEUE_HELD", None)
+    # (Stage 123) in the gates' queue (tools/gate_queue.sh, which nices it): beside a branch's `make gates` each took
+    # twice as long (2026-11-30: two sanitizer runs on a load of 35)
+    env = dict(os.environ, LEVEL="full", GATE_CACHE="0" if uncached else "1")
+    for k in ("GATE_QUEUE", "GATE_QUEUE_HELD"):
+        env.pop(k, None)
     with open(log, "w") as f:
         print(f"verify: {sha[:9]}, " + ("every entry (the week's uncached run)" if uncached else "what changed since a "
               "full verification passed it"), file=f, flush=True)
-        p = subprocess.Popen(["nice", "-n", "10", "./gates.sh"], cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT,
+        p = subprocess.Popen(["./gates.sh"], cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT,
                              start_new_session=True)
         try:
             rc = p.wait(timeout=TIME_LIMIT)
