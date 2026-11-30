@@ -197,7 +197,8 @@ public:
 	// what a step may change, each cell's temperature GUIDE_KELVIN (where its matter changed too: heat alone is the
 	// network's, solved over the step) and each species' amount GUIDE_SHARE of the larger of
 	// it before and after (an amount under GUIDE_FLOOR of the cell's matter, or under GUIDE_QUANTA, held to that
-	// instead); and what the heat conducted into a cell and the work done on it would have made of its temperature
+	// instead; a column's layers, each side's if split, as one: what moves among them is the column's own solve); and
+	// what the heat conducted into a cell and the work done on it would have made of its temperature
 	// against what it became, GUIDE_HIDDEN_KELVIN (a cell at a phase change keeps its temperature while the heat solve,
 	// blind to it, misjudges what flows in over a long step). `changed()`: the largest such share of the last step (1 at a limit; 0 where nothing changed), and in
 	// which cell and species (-1: its temperature). Not state: the lab keeps the next step's length.
@@ -238,6 +239,8 @@ private:
 	std::vector<double> guide_heat_; // (each cell's conducted heat and work this step, J)
 	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
 	std::vector<char> guide_drained_; // (and whether a drain takes all its liquid each step)
+	std::vector<int32_t> guide_group_; // (and the column whose layers it is among, -1 none)
+	std::vector<int64_t> guide_sums_; // (each such column's layers' amounts, before and after)
 	std::vector<Short> held_;
 	Change changed_;
 

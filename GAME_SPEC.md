@@ -60,16 +60,26 @@ solution, then recover pure water and grow copper sulfate crystals.
   is bound by what happens, not by its speed. The lab runs the clock on by a span (a frame's at its speed, a wait's
   seconds) in steps, each the shortest of:
   - **the guide's**: each step measures what it changed against what a step may change (`Simulation::changed`): a
-    cell's temperature 0.5 K; a species' amount 2 % of the larger of it before and after (an amount under a millionth
-    of the cell's matter, or under 1000 quanta, held to that instead); and the heat a phase change or a reaction hid,
-    what the heat conducted in and the work done would have made of the cell's temperature against what it became,
-    0.03 K (a cell at a phase change keeps its temperature while the heat solve, blind to it, misjudges what flows in
-    over a long step). The next step is the last's, scaled to bring the largest of these to 0.8 of its limit: twice
-    at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the most;
+    cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5); a
+    species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
+    under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
+    drain's every-step liquid not counted); and the heat a phase change or a reaction hid, what the heat conducted in
+    and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K and 0.01
+    of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
+    it, misjudges what flows in over a long step). The next step is the last's, scaled to bring the largest of these to
+    0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
+    most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later), or
+    a rated reaction asked more than twice what its cell held (a precipitate nucleating from a solute the equilibria
+    refill: its rate is a step's, measured at 1/60 s; `docs/TDD_117_GUIDED_STEPS.md`, Open);
   - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
   - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
   - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of
-    a wait.
+    a wait, a `wait_until`'s threshold where the last step's rate would cross it; a slowed clock's step (set below
+    1/60 s).
+
+  A step that would leave less than 1/240 s before its limit stretches to it (a sliver's flows read as nothing). The
+  screen's frames take whole steps, so a run in frames is the run straight through (D1), what one overran owed back at
+  its speed.
 
   The guide's next step is state (a save holds it, the digest takes it, both as before at 1/60 s); a command that
   changes the lab (its digest) takes it back to 1/60 s. A bench at rest doubles its step each step, to its next

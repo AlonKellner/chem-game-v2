@@ -58,6 +58,20 @@ happens, not by its speed, and the goldens are re-recorded once (with the user's
   equilibria within the step (in rounds) was tried: it only converges to an instant conversion.
 - **Signals a step later.** A signal reads its inputs as the step before left them, so after a timer's zero an alarm
   rang a whole guided step late: a change of any signal part's output takes the guide to 1/60 s.
+- **A column's layers are one.** A split vessel's thin layers swap a trace solute among themselves a large share a
+  step at any length (282,835 steps, slower than at 1/120 s). Their amounts are summed for the guide, each column's
+  (each side's) apart and its top apart: what moves among them is the column's own solve, which Stage 116 showed
+  converged at long steps (420 steps, within a resolution). Summed across both sides it hid the sides' joining (8.5
+  resolutions).
+- **Slivers.** A step cut to a span's end or an event left a few ticks over; a step that short moved no quantum of
+  water from a boiling flask, and the flask read as not boiling. A step stretches to its limit when less than 1/240 s
+  would be left, and a threshold's cut is no shorter.
+- **A tubing taken off with gas in a span** (Stage 97's, found by guided steps that left a trace of steam in the
+  siphon): the liquid went with its enthalpy and left the gas what remained, but a sealed span's energy holds the
+  room's pressure over its void, which grew by the liquid's volume: the gas held no energy a gas can (T3). It is
+  given the room's work on its grown void from the mains.
+- **Times by the clock.** `chem_tool run` printed a notice's and a command's moment as its step over 60, and the
+  readout a control's: by the clock now (`cg_lab_ticks`, `ControlSetting::ticks`).
 - **D1 and the frames.** A frame's span cutting its last step made the steps depend on where the frames fell: the
   frames take whole guided steps (`RunOptions::whole`), what one overran owed back at its speed, so a run in frames
   is the run straight through, digest for digest.
@@ -72,10 +86,10 @@ happens, not by its speed, and the goldens are re-recorded once (with the user's
 |---|---|---|
 | 117.1 | The guide in the core; `Lab::run`, events, the hand; waits guided; the guide saved and digested | done |
 | 117.2 | The screen's frame in guided runs | done |
-| 117.3 | The limits calibrated on every converge scenario (`chem_tool converge SESSION 1/120 0`) | |
-| 117.4 | Tests: guided runs, events, a command, D2; the gate's guided `converge` cases; M4 and its self-test | |
+| 117.3 | The limits calibrated on every converge scenario (`chem_tool converge SESSION 1/120 0`) | done |
+| 117.4 | Tests: guided runs, events, a command, D2; the gate's guided `converge` cases; M4 and its self-test | done |
 | 117.5 | The lab tests and sessions under guided waits; the goldens re-recorded with the user's approval | |
-| 117.6 | Spec, CHANGELOG, ARCHITECTURE; `make gates` | |
+| 117.6 | Spec, CHANGELOG, ARCHITECTURE; the commit gate and `make pre-land` | |
 
 ## Open
 

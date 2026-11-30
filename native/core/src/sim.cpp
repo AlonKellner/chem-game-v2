@@ -2649,15 +2649,45 @@ void Simulation::guide_after() {
 			}
 		}
 	}
+	// a column's layers (each side's, if split) are one to the amounts: they discretise its gradients, and what moves
+	// among them is the column's own solve, at any step (Stage 116); its top (its gas) and the sides apart
+	const SpeciesTable &table = world_.species();
+	guide_group_.assign(cells, -1);
+	std::vector<int32_t> tops;
+	for (const Column &col : columns_) {
+		const auto group = static_cast<int32_t>(tops.size());
+		tops.push_back(col.cells.size() > 1 ? col.cells[1].index : col.top.index);
+		for (size_t k = 1; k < col.cells.size(); ++k) { // (its layers: [0] is its top, its gas)
+			if (static_cast<size_t>(col.cells[k].index) < cells) {
+				guide_group_[static_cast<size_t>(col.cells[k].index)] = group;
+			}
+		}
+	}
+	const size_t species = static_cast<size_t>(table.species_count());
+	guide_sums_.assign(tops.size() * species * 2, 0); // before, after
+	std::vector<char> group_changed(tops.size(), 0);
+	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
 	for (size_t c = 0; c < cells; ++c) {
 		GuideCell &g = guide_cells_[c];
 		const CellId id{ static_cast<int32_t>(c) };
-		if (g.reservoir || world_.meta(id).reservoir || world_.revision(id) == g.revision) {
+		const int32_t group = guide_group_[c];
+		const bool same = world_.revision(id) == g.revision;
+		if (group >= 0 && !g.reservoir && !world_.meta(id).reservoir) {
+			const std::vector<int64_t> &now = same ? g.amount : world_.snapshot_cell(id).amount;
+			for (size_t s = 0; s < std::min({ now.size(), g.amount.size(), species }); ++s) {
+				if (counted(c, s)) {
+					guide_sums_[(static_cast<size_t>(group) * species + s) * 2] += g.amount[s];
+					guide_sums_[(static_cast<size_t>(group) * species + s) * 2 + 1] += now[s];
+				}
+			}
+			group_changed[static_cast<size_t>(group)] = group_changed[static_cast<size_t>(group)] != 0 || !same;
+		}
+		if (g.reservoir || world_.meta(id).reservoir || same) {
 			continue;
 		}
-		const auto note = [&](double share, int32_t species) {
+		const auto note = [&](double share, int32_t sp) {
 			if (share > changed_.share) {
-				changed_ = Change{ share, static_cast<int32_t>(c), species };
+				changed_ = Change{ share, static_cast<int32_t>(c), sp };
 			}
 		};
 		const Thermal &t = kept_thermal(id);
@@ -2676,16 +2706,17 @@ void Simulation::guide_after() {
 		}
 		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
 		const size_t n = std::min(now.size(), g.amount.size());
-		int64_t total = 0;
-		for (size_t s = 0; s < n; ++s) {
-			total += std::max(now[s], g.amount[s]);
-		}
-		const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
-		const SpeciesTable &table = world_.species();
-		for (size_t s = 0; s < n; ++s) {
-			if (now[s] != g.amount[s] && !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid)) {
-				const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
-				note(d / (SHARE * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+		if (group < 0) {
+			int64_t total = 0;
+			for (size_t s = 0; s < n; ++s) {
+				total += std::max(now[s], g.amount[s]);
+			}
+			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+			for (size_t s = 0; s < n; ++s) {
+				if (now[s] != g.amount[s] && counted(c, s)) {
+					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
+					note(d / (SHARE * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+				}
 			}
 		}
 		// as it ends, the next step's start: measured again only where a command changes it
@@ -2693,6 +2724,27 @@ void Simulation::guide_after() {
 		g.kelvin = t.defined ? t.temperature : 0.0;
 		g.capacity = t.defined ? t.heat_capacity : 0.0;
 		g.amount = now;
+	}
+	// each vessel of layers as a whole
+	for (size_t group = 0; group < tops.size(); ++group) {
+		if (group_changed[group] == 0) {
+			continue;
+		}
+		const int64_t *sums = &guide_sums_[group * species * 2];
+		int64_t total = 0;
+		for (size_t s = 0; s < species; ++s) {
+			total += std::max(sums[s * 2], sums[s * 2 + 1]);
+		}
+		const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+		for (size_t s = 0; s < species; ++s) {
+			const int64_t was = sums[s * 2], is = sums[s * 2 + 1];
+			if (was != is) {
+				const double share = std::fabs(static_cast<double>(is - was)) / (SHARE * std::max(floor, static_cast<double>(std::max(was, is))));
+				if (share > changed_.share) {
+					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
+				}
+			}
+		}
 	}
 }
 
