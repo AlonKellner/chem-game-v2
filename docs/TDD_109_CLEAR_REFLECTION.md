@@ -35,7 +35,7 @@ boundaries are clear interfaces as the liquid's top is.
 | Phase | Topic | Status |
 |---|---|---|
 | 109.1 | Spec; the scenes that show it (a rim against the bench, a beaker of water before the room's faces) | |
-| 109.2 | The truth: `trace::Branching` in the CPU tracers; `exact_through` summing branches | built; its cost open |
+| 109.2 | The truth: `trace::Branching` in the CPU tracers; `exact_through` summing branches, each from where it split | done |
 | 109.3 | The pass (after Stage 127): a correction's branch by its seed; `O27` | |
 | 109.4 | The kept beam's mirrored reading | |
 | 109.5 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | |
@@ -49,6 +49,10 @@ boundaries are clear interfaces as the liquid's top is.
   the first attempt met: a ray traced once per branch, each clear surface a branch at a weight over a thousandth,
   so a pixel through a vessel of glass and liquid costs ten to thirty rays (`layers.4` over 30 minutes, from 75 s).
 
-## Open
+- **Branches from where they split** (the user's choice, 2026-11-30, of three: from the surface, the first reflection
+  alone, or two truths): `trace_group` keeps each clear surface's turned-back branch as a fork (where it is, which way,
+  each member's medium and shares so far, its weight) and follows it once the branch before it ends; `exact_ray`
+  keeps the walk as it stood at the layer where a group split, and goes on from there with each branch. A pixel's
+  truth is the sum of every ray so traced. `optics.11.8`: 82 s (65–80 s before Stage 109; 207 s retraced from the eye).
 
-- The truth's cost (109.2): to be made cheap enough for the tests that hold many pixels to it, before the pass's side.
+## Open
