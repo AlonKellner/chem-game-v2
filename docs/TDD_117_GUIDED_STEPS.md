@@ -1,0 +1,52 @@
+# TDD 117: The step's length chosen by what is happening (Stage 117)
+
+## The request
+
+The last of three stages toward the user's speeds (2026-11-29: 600x truly, a ceiling of 1,000,000x or more, slowed to
+a millionth; the contract "converged": what an instrument reads at long steps is what it reads at short ones, within
+its resolution, conserved quantities exact). Stage 115 gave the lab a clock in ticks and steps of any length; Stage
+116 made every process consistent at any length; this stage chooses the length, so that a fast clock is bound by what
+happens, not by its speed, and the goldens are re-recorded once (with the user's approval).
+
+## The design (GAME_SPEC §3, The step's length)
+
+- **The guide** (`Simulation::set_guiding`, `changed`): each step measures what it changed against what a step may:
+  each cell's temperature (0.5 K), each species' amount (2 % of the larger of it before and after; an amount under a
+  millionth of the cell's matter, or under 1000 quanta, held to that instead), and the heat a phase change or a
+  reaction hid (what the heat conducted in and the work done would have made of the cell's temperature, against what
+  it became: 0.03 K). Every process acts through `transfer` and `transform`, so what a cell became is every process's
+  doing: no process has a limit of its own to keep.
+- **The next step** (the lab's `guide`): the last's, scaled to bring the largest share to 0.8 of its limit: twice at
+  most, a quarter at least; a step cut short (by an event, a span's end) grows it no more; 1/240 s the least (the
+  contract's short steps), a day the most. State: a save holds it, the digest takes it (both as before at 1/60 s). A
+  command that changes the lab (its digest) takes it back to 1/60 s.
+- **Each step** (`Lab::run`): the shortest of the guide's, the next event's (a timer's zero, a notice part's hold's
+  end, a controller's PWM edge, a logger's moment), a hand's (1/60 s while one pours) and the span's (a frame's span
+  at its speed, what is left of a wait). A wait, a `wait_until`, the screen's frame: in guided steps. `Lab::advance`
+  keeps whole steps of a set length (the tests', `chem_tool converge`'s fixed lengths).
+- **The screen** (`ui.cpp`): the frame's span at its speed, in guided steps no longer than a frame's span (1/60 s at
+  1x; slowed, the speed's share); under the host's budget, pieces of as many of the guide's steps as the time left
+  holds; what is left owed, a frame's worth at most.
+
+## What was found
+
+- **The heat a phase change hides.** A first guide (temperatures and amounts alone) took the freezing bath (salt on
+  ice) in steps of 20 to 40 s at the end, each within its limits, and left 1.2 g more ice than at 1/120 s (123
+  resolutions): over a long step the heat solve, blind to the melting, warms the bath and so lets less heat in; the
+  melting takes the bath back to its freezing point, so its temperature shows nothing. The heat conducted in over the
+  cell's capacity, against its temperature's change, is what the phase change hid; held to 0.03 K, 0.8 resolutions
+  in 2,120 steps (151,201 at 1/120 s). A limit on the conducted heat alone did as well, but held a flask warming over
+  a burner to steps of hundredths of a second.
+
+## Phases
+
+| Phase | Topic | Status |
+|---|---|---|
+| 117.1 | The guide in the core; `Lab::run`, events, the hand; waits guided; the guide saved and digested | done |
+| 117.2 | The screen's frame in guided runs | done |
+| 117.3 | The limits calibrated on every converge scenario (`chem_tool converge SESSION 1/120 0`) | |
+| 117.4 | Tests: guided runs, events, a command, D2; the gate's guided `converge` cases; M4 and its self-test | |
+| 117.5 | The lab tests and sessions under guided waits; the goldens re-recorded with the user's approval | |
+| 117.6 | Spec, CHANGELOG, ARCHITECTURE; `make gates` | |
+
+## Open

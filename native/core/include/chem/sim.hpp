@@ -203,7 +203,13 @@ public:
 		double share = 0.0;
 		int32_t cell = -1, species = -1;
 	};
+	struct GuideLimits {
+		double kelvin = GUIDE_KELVIN, hidden = GUIDE_HIDDEN_KELVIN, share = GUIDE_SHARE;
+	};
 	void set_guiding(bool on) { guiding_ = on; }
+	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
+	void set_guide_limits(const GuideLimits &limits) { guide_limits_ = limits; }
+	const GuideLimits &guide_limits() const { return guide_limits_; }
 	bool guiding() const { return guiding_; }
 	const Change &changed() const { return changed_; }
 
@@ -217,6 +223,7 @@ private:
 	void guide_before();
 	void guide_after();
 	bool guiding_ = false;
+	GuideLimits guide_limits_;
 	std::vector<GuideCell> guide_cells_;
 	std::vector<double> guide_heat_; // (each cell's conducted heat and work this step, J)
 	Change changed_;

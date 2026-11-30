@@ -2605,15 +2605,8 @@ void Simulation::guide_before() {
 }
 
 // what the step changed, as a share of what a step may (GUIDE_*): the largest, and where
-namespace {
-double guide_env(const char *name, double fallback) { // (calibration, temporary)
-	const char *v = std::getenv(name);
-	return v != nullptr ? std::atof(v) : fallback;
-}
-} // namespace
-
 void Simulation::guide_after() {
-	static const double KELVIN = guide_env("CHEM_GUIDE_K", GUIDE_KELVIN), HEAT_KELVIN = guide_env("CHEM_GUIDE_HEAT_K", GUIDE_HIDDEN_KELVIN), SHARE = guide_env("CHEM_GUIDE_SHARE", GUIDE_SHARE);
+	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
 	// the heat conducted into each cell and the work done on it, each by itself (J)
@@ -2654,7 +2647,7 @@ void Simulation::guide_after() {
 			// what the heat conducted in and the work done would have made of its temperature, against what it became:
 			// the rest went into a phase change or a reaction
 			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1]) / g.capacity;
-			note(std::fabs(made - (t.temperature - g.kelvin)) / HEAT_KELVIN, -2);
+			note(std::fabs(made - (t.temperature - g.kelvin)) / HIDDEN, -2);
 		}
 		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
 		const size_t n = std::min(now.size(), g.amount.size());

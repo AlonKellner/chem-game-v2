@@ -7797,6 +7797,10 @@ int64_t Lab::guide() const {
 	return impl_->guide;
 }
 
+void Lab::set_guide_limits(double kelvin, double hidden, double share) {
+	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share });
+}
+
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 	impl_->stamp = next_stamp();
 	if (impl_->broken) {
