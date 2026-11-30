@@ -10,7 +10,9 @@ The plan the user approved on 2026-11-28 (tubing as a vessel) left three things 
 - **Flexible tubing** as a hanging chain between two ports, hung again as its items move, replacing Stage 79's
   `tube` between two syringes (an edge with a conduit and no volume, drawn as eight flat bars).
 - **A helix**: a Graham condenser's coil, the tube inside a jacket that is itself a vessel.
-- Inertia in a tube (a manometer that swings), "if wanted": not planned here; asked of the user at the close.
+- Inertia in a tube (a manometer that swings), "if wanted": not built. The user left it to this session's
+  judgement (2026-11-30: "Make a decision about inertia, use your judgement"); the decision and its reasons are
+  under Open.
 
 ## Phases
 
@@ -21,7 +23,7 @@ The plan the user approved on 2026-11-28 (tubing as a vessel) left three things 
 | 98.3 | The lab: a tubing's bore a choice (`tubing {bore_mm}`: its glass by the stock's proportions, `glass::tubing_of`), the widest laid tubing's outside for what lies over what; the screen's button pressed again: 12 mm. `test_tubing.cpp`: a 12 mm siphon started by a syringe's pull fills (a hand pulls faster than its bubble rises), runs out in under 4 s to the higher beaker's heel, and breaks with each leg's water its own beaker's; the picture's path with 24 mm bends; laid wide by clicks | Done; no experiment of its own (Open) |
 | 98.4 | Flexible tubing (the user, 2026-11-30: "Real tube"): `World::bend_tube` (a tube's path changed for another of its length), `tubing::hanging` (a V, a loop, along the floor), the lab's hose between two syringes' nozzles (`lay_hose`, `take_hose`, `follow_hoses`: hung again as a syringe moves, off by itself past its reach); in the view (`TubingView::flexible`), the save and the digest; no flat bars where there is one. `test_tubing.cpp`, `test_syringe_lab.cpp` (two tests rewritten for what a hose of air between two syringes of water does: Found) | Done |
 | 98.5 | A helix: a condenser's coil in its jacket | Not in this stage (the user, 2026-11-30: "Own stage later": it changes the demo's condenser and its golden records) |
-| 98.6 | §20's rows, CHANGELOG, `docs/ARCHITECTURE.md`, the gates, the user's eye and sign-off | |
+| 98.6 | §20's row, CHANGELOG, `docs/ARCHITECTURE.md`; the commit gate with every entry of its tier (2026-11-30), the hoses' picture on the GPU, the pre-land; the user's eye and sign-off | Done; signed off by the user (2026-11-30): "Approved, merge and proceed. Let's keep the 12 mm tubing" |
 
 ## Wide bores: what was read (2026-11-30)
 
@@ -125,6 +127,15 @@ Moreiras et al. 2014, Lizarraga-Garcia et al. 2017, Weber et al. 1986.
 
 ## Open
 
+- **Inertia: decided against, for now.** What it would show: a U-tube that swings before it settles (water in
+  30 cm of 4 mm tubing: a period of 0.8 s, all but damped out in one swing; mercury, or a 12 mm bore: many
+  swings), a siphon that takes a moment to come up to speed, water hammer. What it would cost: a state of motion
+  for every slug in the closure's solve, and its kinetic energy an account of the ledger of its own (a column at
+  0.3 m/s holds 2e-4 J, a thousand times what T2 lets pass), in the code the adaptive steps (Stages 116, 117) are
+  reworking now. Every reading the planned instruments give is taken at rest, where the model is right without
+  it, and in the bench's narrow tubing of water the motion is nearly dead-beat anyway. The place to take it up is
+  with columns of mercury (Stage 102), where a manometer that does not swing would look wrong.
+- The screen's 12 mm tubing stays (the user, 2026-11-30: "Let's keep the 12 mm tubing").
 - No experiment shows a bubble rising by itself: nothing on the bench puts air under water in a tubing but a
   siphon breaking (a tubing cannot be filled by hand, nor closed at an end). A wide siphon's break shows it in
   passing.
