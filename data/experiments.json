@@ -241,6 +241,13 @@
 			"tutorial": "tutorials/syringes.json"
 		},
 		{
+			"id": "siphon",
+			"title": "A siphon",
+			"summary": "Glass tubing laid from a beaker of blue solution over into a lower, empty one. It does not run by itself; a syringe draws its air out, and then the solution's own weight keeps it running until the higher beaker is down to the tubing's end.",
+			"bench": "benches/siphon.json",
+			"tutorial": "tutorials/siphon.json"
+		},
+		{
 			"id": "boyle",
 			"title": "Boyle's law",
 			"summary": "A sealed syringe of air pushed in and locked at 80 and 60 mL, its pressure read at each: pressure times volume stands. A guess first.",

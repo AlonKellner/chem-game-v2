@@ -9,6 +9,8 @@
 
 #include <doctest/doctest.h>
 
+#include "pupil.hpp"
+
 #include <cmath>
 #include <memory>
 #include <string>
@@ -623,4 +625,42 @@ TEST_CASE("tubing ui: laid by clicks at a person's pace: its button, a click in 
 	CHECK(l.view().tubings.empty());
 	CHECK_FALSE(ui->locate("tubing:tubing:off", x, y));
 	CHECK(l.view().conserved);
+}
+
+namespace {
+
+void siphon_done(pupil::Pupil &p) {
+	REQUIRE(p.tutorial().state == TutorialView::Complete);
+	CHECK(p.ui->lab().view().conserved);
+	CHECK(p.drawn("Tutorial complete"));
+	for (const std::string &r : p.tutorial().results) {
+		MESSAGE(r);
+	}
+	// laid by its clicks from the one beaker to the other; the higher one down to its heel, the rest in the lower
+	const LabView v = p.ui->lab().view();
+	REQUIRE(v.tubings.size() == 1);
+	CHECK(v.tubings[0].a.item == index_of(v, "high"));
+	CHECK(v.tubings[0].b.item == index_of(v, "low"));
+	CHECK(p.item("high").liquid_ml < 40.0);
+	CHECK(p.item("low").liquid_ml > 100.0);
+}
+
+} // namespace
+
+TEST_CASE("experiment siphon: followed with its own gestures, strict: the tubing laid by clicks, its air drawn out by the syringe on the lower beaker, it runs on by itself to the tubing's end (Stage 97)") {
+	pupil::Pupil p("data/benches/siphon.json", "data/tutorials/siphon.json");
+	CHECK(pupil::follow_through(p, 1800) > 3);
+	siphon_done(p);
+}
+
+TEST_CASE("experiment siphon: played as a person plays it, strict, it completes (Stage 97)") {
+	pupil::Pupil p("data/benches/siphon.json", "data/tutorials/siphon.json");
+	pupil::play_as_person(p, 1800);
+	siphon_done(p);
+}
+
+TEST_CASE("experiment siphon: followed with its own gestures, free, it completes (Stage 97)") {
+	pupil::Pupil p("data/benches/siphon.json", "data/tutorials/siphon.json", false);
+	pupil::follow_through(p, 1800);
+	siphon_done(p);
 }

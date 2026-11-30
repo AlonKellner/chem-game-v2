@@ -42,7 +42,7 @@ what is left.
 | 97.3 | The lab: `tubing`, `untube {tubing}`; ends that follow the bench; the view and the report; save, load, digest; a siphon by commands (`test_tubing.cpp`: started empty it stands; started by suction on the lower beaker it runs at 4 mL/s to the higher one's heel, 31.50 mL of 31.50; two on a level come level to the microlitre; saved and loaded as it runs, digest for digest) | Done |
 | 97.4 | The scene: sections, layers and bridges from the lab's tubings (`Ui::compose`), at the glassware's scale (`OpticsRoom::px_per_cm`); the pass's rays the truth's over each beaker and the stretch between, in the placed layer, with bridges, and with water in it (O9, `test_tubing.cpp`) | Done |
 | 97.5 | The screen: "glass tubing" in the parts' drawer, laid by clicks, taken back, given up, taken off; `Ui::locate`; a person-paced test | Done |
-| 97.6 | The `siphon` experiment, its tutorial; the pass's cost on its bench | |
+| 97.6 | The `siphon` experiment, its bench and tutorial; followed strict, played at a person's pace, followed free (`test_tubing.cpp`: 36 mL left in the higher beaker, 108 mL over, every total unchanged); a vessel's `tubes`, a quantity for its check; a spill's notice | Done (the pass's cost on its bench: to measure on the GPU) |
 | 97.7 | §20's rows, CHANGELOG, `docs/ARCHITECTURE.md`, `make gates`, the user's eye and sign-off | |
 
 ## Found

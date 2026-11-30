@@ -2746,7 +2746,7 @@ a tube hangs between two nozzles. Its gas faces its glass to its plunger's face,
 bench may set itself out by commands before anyone acts (`setup`). A vessel standing in another is hit before it, and
 moves from one into another.
 
-**Glass tubing** *(PLANNED, Stage 97 until its phases close; `docs/TDD_97_TUBING.md`; the user, 2026-11-28: "Tubing
+**Glass tubing** *(Stage 97; `docs/TDD_97_TUBING.md`; the user, 2026-11-28: "Tubing
 should be a vessel, with layers and all the related simulated expectations from any other vessel", of any path, moved
 by the pressures at its ends, siphons working; its picture by the user's rules of 2026-11-29, §12.3, "Tubing
 layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), drawn as bent cylinders (§12.3).
@@ -2766,7 +2766,8 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
 - **Ends follow the bench.** After any command that moves, places or takes away a vessel, each end is looked at
   again: a vessel taken from under an end leaves it open to the room; one put where an end comes down through its
   mouth takes it. The tubing itself stays where it was laid (held as by a clamp). What runs out of an end open to
-  the room is spilled: it lies in the room's air cell, and a notice says so.
+  the room is spilled: it lies in the room's air cell, and a notice says so (when it begins, and each time it has
+  doubled).
 - **Through what closes a mouth.** A stopper, or a syringe on the mouth, stays tight about a tubing that passes it
   (bored for it): what a vessel is sealed by is as it was. So a flask stoppered with a tube through its stopper
   gives its gas only by the tube; a syringe on a vessel beside a tube draws through the tube.
@@ -2791,7 +2792,8 @@ layers")*. Rigid glass tubing laid on the bench: the core's tube (§6, Tubes), d
   or in a spectrophotometer's well, that much higher.
 - **Read** (`LabView::tubings`, the report): each tubing's path, its ends (the vessel, the height, or the room),
   its layer, and its slugs in order from its first end: where each ends along the path, whether it is a liquid,
-  its volume, temperature and pressure, and its contents as a vessel's layer's (the picture's colour).
+  its volume, temperature and pressure, and its contents as a vessel's layer's (the picture's colour). A vessel's
+  `tubes` is a quantity: how many ends of tubing are in it (a tutorial's check).
 - **On the screen**: a button in the parts' drawer, "glass tubing" (a bench's `setup` may lay one by command).
   Clicked, the next clicks on the bench are its points, on the lattice of half squares (in a vessel's hollow, at
   the height clicked); a point not level with or over the last is reached by two runs at a right angle, upward
@@ -3931,6 +3933,11 @@ stand on.
     vessel) and logged: the water supercools to −9.7 °C, jumps back to 0 °C and holds while it freezes; the solution
     jumps back to about −2 °C and falls as its ice concentrates it. A guess first; its report: the solution's
     freezing point, and the cryoscopic constant from it (1.71 against an ideal 1.86).
+  - Stage 97's, with glass tubing (`docs/TDD_97_TUBING.md`):
+    - `siphon` (asked for by the user: "situations like siphoning will work as expected"): tubing laid by clicks
+      from a beaker of 150 mL of copper sulfate solution over into an empty one two squares lower. It stands; a
+      syringe on the lower beaker's mouth draws its air out and the solution over; the syringe taken off, it runs on
+      at about 4 mL a second until the higher beaker is down to the tubing's end (36 mL left, 108 mL over).
   - Stage 79's, with the gas syringe (`docs/TDD_79_SYRINGE.md`):
     - `syringes` (asked for by the user): a sealed syringe of water (pushed at a hand's most it gives 0.09 mL, its
       bubble's), one of air (pushed to 35 mL, let go it springs back to 59 of 60), two of water joined by a tube (one
@@ -4327,6 +4334,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 | Simplification | Size of the error |
 |---|---|
+| Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy in the ledger | About 0.2 J per pour |

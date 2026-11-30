@@ -3579,6 +3579,9 @@ struct Lab::Impl {
 		if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
 			return false;
 		}
+		if (!tubings.empty()) {
+			notice_spills();
+		}
 		follow_thermometers();
 		fade_flames(); // (Stage 82)
 		follow_loggers();
@@ -4836,6 +4839,18 @@ struct Lab::Impl {
 		stood = std::move(now_stood);
 		layer_tubings(stand);
 		return true;
+	}
+	// What runs out of an end open to the room lies in the room's air cell: told of when it begins, and each time it
+	// has doubled
+	double spilled_ml = 0.0;
+	void notice_spills() {
+		const double ml = liquid_m3(world().snapshot_cell(air), kelvin(air)) * 1e6;
+		if (ml > 0.5 && ml > 2.0 * spilled_ml) {
+			note(Notice::Warning, "", text_of("%.0f mL has run out of an open end of the glass tubing onto the bench", ml));
+			spilled_ml = ml;
+		} else if (ml < 0.5 * spilled_ml) {
+			spilled_ml = ml; // (it dries)
+		}
 	}
 	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, std::string &why) {
 		const glass::GlassTubing &stock = glass::glass_tubing();
@@ -9744,6 +9759,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 		for (const tubing::Standing &s : impl->standing()) {
 			impl->stood.push_back(Impl::Stood{ s.item, s.x, s.base });
 		}
+		impl->spilled_ml = impl->liquid_m3(impl->world().snapshot_cell(impl->air), impl->kelvin(impl->air)) * 1e6; // (told of already)
 	}
 	for (size_t c = 0; c < saved.at("cells").size(); ++c) { // (Stage 79) the pistons
 		const json &cell = saved.at("cells").at(c);

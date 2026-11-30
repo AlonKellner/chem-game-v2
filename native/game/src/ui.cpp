@@ -3989,7 +3989,6 @@ struct Ui::Impl {
 	}
 	void lay_end(bool lay) {
 		laying = false;
-		message.clear();
 		if (lay && laying_points.size() >= 2) {
 			json path = json::array();
 			for (const tubing::Point &p : laying_points) {
@@ -4062,7 +4061,6 @@ struct Ui::Impl {
 				laying = true;
 				laying_points.clear();
 				tubing_chosen.clear();
-				message = "Glass tubing: click where it starts, where it turns, and its end twice (Enter lays it, Escape gives it up)";
 			}
 			return true;
 		}
@@ -4094,6 +4092,10 @@ struct Ui::Impl {
 	// over the room: the tubing being laid (its points so far and the run to the pointer), a chosen one's button
 	void paint_tubing() {
 		const uint32_t ink = rgba(40, 110, 150, 220);
+		if (laying) { // what the clicks do, while one is laid
+			text(BENCH.x + 10, BENCH.y + 22, "glass tubing: click where it starts, where it turns, and its end twice", WALL_INK, 15);
+			text(BENCH.x + 10, BENCH.y + 42, "Enter lays it, Backspace takes a point back, Escape gives it up", WALL_INK, 13);
+		}
 		for (size_t k = 0; k + 1 < laying_points.size(); ++k) {
 			line(bench_px_x(laying_points[k].x), bench_px_y(laying_points[k].z), bench_px_x(laying_points[k + 1].x), bench_px_y(laying_points[k + 1].z), ink, 3);
 		}
