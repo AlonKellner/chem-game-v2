@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -221,8 +222,11 @@ def pre_once(args):
     # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
     # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
     # (Stage 119: a refresh, which nobody waits on yet, runs a little below a land: LAND_NICE)
+    # (Stage 120) and within a budget: the cheapest of what the merge changed, as fit GATE_LAND_BUDGET_S (30) seconds of the
+    # machine; the rest main's verification runs after the land (the user's goal: a land well under five minutes
+    # end to end, under one where it can be, though both sides changed what most entries reach)
     env = dict(os.environ, LEVEL="commit", GATE_QUEUE="0", GATE_NICE=os.environ.get("LAND_NICE", "0"),
-               GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"))
+               GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"), GATE_LAND_BUDGET_S=os.environ.get("GATE_LAND_BUDGET_S", "30"))
     env.pop("GATE_QUEUE_HELD", None)
     t0 = time.time()
     log = os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".gate.log")
@@ -257,11 +261,18 @@ def rerecord(scratch, branch_tip, approved=False):
     if build.returncode != 0:
         return [f"the merged build failed: {build.stderr.strip()[-400:]}"]
     moved = []
-    for session in sorted(glob.glob(os.path.join(scratch, "data", "sessions", "*.json"))):
+    sessions = sorted(glob.glob(os.path.join(scratch, "data", "sessions", "*.json")))
+
+    def play(session):
         name = os.path.splitext(os.path.basename(session))[0]
         record = os.path.join(scratch, "bench", "sessions", f"{name}.jsonl")
-        r = subprocess.run([os.path.join(scratch, "native", "build-core", "chem_tool"), "bench", session, "--record",
-                            record], cwd=scratch, capture_output=True, text=True)
+        return subprocess.run([os.path.join(scratch, "native", "build-core", "chem_tool"), "bench", session, "--record",
+                               record], cwd=scratch, capture_output=True, text=True)
+    # (Stage 120) the sessions side by side: each is one core's
+    with ThreadPoolExecutor(max_workers=max(1, len(sessions))) as pool:
+        played = list(pool.map(play, sessions))
+    for session, r in zip(sessions, played):
+        name = os.path.splitext(os.path.basename(session))[0]
         if r.returncode != 0:
             return [f"{name}: the session failed on the merged build: {(r.stderr or r.stdout).strip()[-400:]}"]
         merged = results_of(r.stdout) or []

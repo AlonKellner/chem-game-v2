@@ -150,8 +150,10 @@ if [ "$LEVEL" = commit ] && [ -z "${GATE_FAST_S+set}" ]; then
 	GATE_FAST_S=10
 fi
 [ "${GATE_FAST_S:-0}" = 0 ] && GATE_FAST_S=
+# (Stage 120) GATE_LAND_BUDGET_S=s, a land's (tools/land.py): of what is to run, the cheapest first as fit s seconds of the
+# machine; the rest main's verification's
 gate_bg ctest env LAB_SPARSE="$GATE_SPARSE" python3 -I tools/gate_cache.py ctest native/build-core \
-	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S}
+	${GATE_FAST_S:+--limit build-core:$GATE_FAST_S} ${GATE_LAND_BUDGET_S:+--budget $GATE_LAND_BUDGET_S}
 if [ -z "${SKIP_GODOT:-}" ]; then
 	gate_bg godot godot_gate
 fi
