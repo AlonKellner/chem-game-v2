@@ -478,5 +478,8 @@
 			"Ba": 4.3,
 			"Cu": 0.5
 		}
-	}
+	},
+	"spirit": {"note": "(Stage 108) a spirit burner's flame (GAME_SPEC §7, Burning in a flame): its wick fed at Spalding's burning rate, m = 4 pi r (k/cp) ln(1 + B), r the wick's; its zone a small gas cell of its own, fed air by diffusion from the room (air_exchange_m: area over length), burning the fuel's vapour by the gas law, lit while it stands above the fuel's autoignition temperature; a share of what it burns radiated away; a vessel over it heated by Sibulkin's laminar stagnation-point law, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, U the buoyant speed over the gap (2 g gap dT / T)^0.5, over a disc of the flame's diameter's radius; air's properties at the film's temperature",
+		"b_number": 3.25, "film_k_over_cp_kg_m_s": 5.52e-5, "wick_radius_mm": 3.0, "autoignition_c": 363, "radiant_fraction": 0.22,
+		"flame_ml": 2.0, "air_exchange_m": 0.002, "gap_mm": 25, "flame_diameter_mm": 12, "sibulkin": 0.763, "match_w": 5.0, "match_s": 1.0}
 }
