@@ -36,8 +36,8 @@ boundaries are clear interfaces as the liquid's top is.
 |---|---|---|
 | 109.1 | Spec; the scenes that show it (a rim against the bench, a beaker of water before the room's faces) | |
 | 109.2 | The truth: `trace::Branching` in the CPU tracers; `exact_through` summing branches, each from where it split | done |
-| 109.3 | The pass (after Stage 127): a correction's branch by its seed; `O27` | |
-| 109.4 | The kept beam's mirrored reading | the tracers' record and `mirror_room` built; the beam's record next |
+| 109.3 | The pass (after Stage 127): a correction's branch by its seed; `O27` | done |
+| 109.4 | The kept beam's mirrored reading | done (the first clear surface's) |
 | 109.5 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | |
 
 ## Found so far
@@ -60,5 +60,15 @@ boundaries are clear interfaces as the liquid's top is.
   share, where it was turned back and which way (`Traced.m_*`); `trace_body` puts it on the screen and reads the room
   along it (`mirror_room`: the wall, a ruled face, far off, as a landing is put, read at a point). What the later
   surfaces turn away stays the room's mean; the corrections' branches bring the rest over the frames.
+
+- **The beam's mirror, kept**: each ray's bodies carry their mirror's share and its light times its share (`RayMet`,
+  `met_mirror`); the beam keeps them at its four nodes beside its passes (`KEPT_VECS` 26 to 30), and `body_does` shows
+  the room read along the mirror for that share and the room's mean for the rest of what the surfaces turned away.
+- **A correction's branch** (`ray_seed`, `ray_events`, `branch_draw`: a hash of the seed and the count of clear
+  surfaces met): at each clear surface a correction's ray is turned back where its draw falls under R, all its light
+  followed either way; its seed its place in the pixel and its wavelength. The search for where a group is met (one
+  call site, Stage 83) starts each candidate from the count before it and goes on with the met one's, as the truth
+  traces that one alone. `O27` holds on a beaker of water (every seeded ray the truth's, the draws fair) and fires on a
+  draw against 1 - R; at a rim 36 of 64 seeded rays go another way than the beam's.
 
 ## Open
