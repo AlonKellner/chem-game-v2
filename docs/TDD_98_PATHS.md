@@ -1,0 +1,113 @@
+# TDD 98: Paths of any shape, and wide bores (Stage 98)
+
+## The request
+
+The plan the user approved on 2026-11-28 (tubing as a vessel) left three things for "Stage 98, any time after
+97", and the user chose it as the next stage on 2026-11-30 (Stage 99's liquids wait on another session's Stage 108):
+
+- **Wide bores**, where the lighter passes the heavier within the bore (Stages 95 and 97 hold plug flow: right
+  for water and air in bores under about 5 mm).
+- **Flexible tubing** as a hanging chain between two ports, hung again as its items move, replacing Stage 79's
+  `tube` between two syringes (an edge with a conduit and no volume, drawn as eight flat bars).
+- **A helix**: a Graham condenser's coil, the tube inside a jacket that is itself a vessel.
+- Inertia in a tube (a manometer that swings), "if wanted": not planned here; asked of the user at the close.
+
+## Phases
+
+| Phase | What | State |
+|---|---|---|
+| 98.1 | This document; GAME_SPEC §6 (Tubes: the lighter passing the heavier), `docs/DATA_SOURCES.md` rows | |
+| 98.2 | The core: a long bubble's rise past a liquid in a bore (`chem/conduit.hpp`: the drift's law; `src/tube.cpp`: the liquid over a lighter slug falls through it at that rate), gravity's work for it (Z1); held to its sources (`test_measured.cpp`) | |
+| 98.3 | The lab: a tubing's bore a choice (`tubing {bore_mm}`), the bubble seen rising in a wide tube; an experiment | |
+| 98.4 | Flexible tubing: a hanging path between two ports, hung again as its items move; Stage 79's `tube` made of it | |
+| 98.5 | A helix: a coil's path, a condenser's coil in its jacket | |
+| 98.6 | §20's rows, CHANGELOG, `docs/ARCHITECTURE.md`, the gates, the user's eye and sign-off | |
+
+## Wide bores: what was read (2026-11-30)
+
+Symbols: `U` the bubble's rise speed, `D` the bore, `Fr = U / sqrt(g D)`, `Eo = g ρ_l D² / σ` (the diameter's;
+Bretherton's `ρ g r² / σ` is a quarter of it), `R = sqrt(D³ g (ρ_l − ρ_g) ρ_l) / μ`.
+
+**The rise speed in a vertical tube** (Viana, Pardo, Yánez, Trallero and Joseph 2003, J. Fluid Mech. 494, 379–398,
+doi:10.1017/S0022112003006165, eq. 23 with eq. 18; read in full with its data appendix; the explicit form as
+Funada et al. 2005 print it, Int. J. Multiphase Flow 31, eq. 1.3):
+
+    A = 0.34 / (1 + 3805 / Eo^3.06)^0.58
+    B = 31.08 (1 + 778.76 / Eo^1.96)^0.49
+    C = -1.45 (1 + 7.22e13 / Eo^9.93)^0.094
+    G = -1.0295 / C
+    Fr = A / (1 + (R / B)^C)^G
+
+Fitted to 262 experiments (R from 0.014 to 36 500, Eo to 2107), "almost all" within 20 % and most within 10 %;
+stated for Eo over 6 (the 19 points under it left out for their scatter). Its limits: Fr = 0.34 for R over 200 and
+Eo over 40 (Dumitrescu's 0.351 and Davies and Taylor's 0.328 beside it). Values from it, to hold the code to:
+
+| Eo | R | Fr |
+|---|---|---|
+| 6 | 10 | 0.004121 |
+| 6 | 1000 | 0.066143 |
+| 10 | 1 | 0.001357 |
+| 10 | 100 | 0.121715 |
+| 10 | 10000 | 0.145626 |
+| 20 | 50 | 0.178952 |
+| 40 | 10 | 0.074866 |
+| 40 | 200 | 0.310870 |
+| 100 | 1 | 0.009390 |
+| 100 | 10000 | 0.339373 |
+| 1000 | 100000 | 0.339998 |
+
+**Where a bubble does not rise at all** (Bretherton 1961, J. Fluid Mech. 10, 166–188, its abstract: none where
+`ρ g r² / σ < 0.842`, with no contact angle; so Eo under 3.37; Hattori's 3.36 and White and Beardmore's "under 4"
+beside it, through Viana). For air in water at 20 °C: a bore of 5.00 mm. Seen: Zukoski's 5.08 mm tube of water
+stands when upright; Lamstaes and Eggers (2017, J. Stat. Phys. 167) see none at a radius of 1.9 mm and a steady
+rise at 2.9 mm. The correlation above does not come to nought there (0.024 at Eo 3.37; 0.050 at 5.09 where White
+and Beardmore measured 0.0157): between 3.37 and about 7 it needs its own treatment.
+
+**Measured, water** (White and Beardmore 1962, Chem. Eng. Sci. 17, 351–361, as Viana's appendix table A2 gives
+their figure 1: R, Eo, Fr): (1693, 5.086, 0.01565), (1892, 5.895, 0.03755), (2154, 7.01, 0.07368), (2316, 7.722,
+0.08937), (2608, 9.044, 0.1167), (3970, 15.84, 0.2346), (7177, 34.88, 0.3171), (11060, 62.11, 0.3295), (16840,
+108.8, 0.3357), (30100, 236, 0.3438). Zukoski's table 1 (1966, J. Fluid Mech. 25, 821–837; exact): water in 6.95 mm,
+22.2 mm/s (Fr 0.0849); water in 10.55 mm, 79.6 mm/s (0.2475); ethanol in 6.95 mm, 66.5 mm/s (0.2546); ethanol in
+10.55 mm, 104.6 mm/s (0.3253). Others through Viana's table A1: water in 9.9 mm 63.16 mm/s (Dumitrescu), 12.3 mm
+99.8 mm/s (Davies and Taylor), 20 mm 148.5 mm/s (Dumitrescu). Between 5 and 8 mm of water the sets differ by up
+to half again at one Eo (the speed is steep in the bore there).
+
+**Aslant** (Zukoski 1966, eq. 6, stated for Eo 5 to 40 and over 15° from level): the speed at an angle is the
+upright one and a part that depends on the angle alone, in his units `w = U / sqrt((Δρ/ρ) g a)` (`Fr = w / √2`),
+given as a curve (his figure 9; read by eye, ±0.01): at 7° −0.02, 12° +0.02, 20° 0.053, 30° 0.094, 45° 0.107, 60°
+0.087, 70° 0.048, 75° 0.026, 80° 0.007, 90° 0. A tube that holds its bubble upright lets it go aslant: his 5.08 mm
+tube of water stood upright and level and moved between about 20° and 80°; Marcotte et al. (2024, arXiv:2404.17934,
+eq. 3.11) give the least `ρ g r² / σ` that moves as `0.54 [1 + 0.5 (π/180)² (α − 48)² + (π/180)⁴ (α − 48)⁴]`,
+`α` in degrees from level (0.842 upright, 0.54 near 48°). **Level, in a closed tube, nothing moves** (no drive;
+Zukoski's level speeds are of a tube draining at an open end). For large tubes Bendiksen (1984, Int. J.
+Multiphase Flow 10, 467–483; his 1983 report read) adds a level part and an upright part, `0.54 cos θ + 0.35 sin θ`
+with Benjamin's level value; it is wrong where surface tension matters (for a 10.6 mm tube of water at 45° it gives
+0.63 where Zukoski measured 0.32).
+
+Not verified (read only in later papers that print them inconsistently, not used): Jeyachandra et al. 2012,
+Moreiras et al. 2014, Lizarraga-Garcia et al. 2017, Weber et al. 1986.
+
+## Wide bores: the design
+
+- **The law** (`chem/conduit.hpp`, pure): `bubble_rise(bore, slope, ρ_l, ρ_g, μ, σ)`, m/s along the tube.
+  Upright it is Viana's `Fr(Eo, R)`, and aslant Zukoski's part is added, both times a factor that brings it to
+  nought at the least Eo that moves at that slope (Bretherton's 3.37 upright, Marcotte's aslant):
+  `1 − exp(−((Eo − Eo_c) / 2.7)²)`, the 2.7 fitted to White and Beardmore's four water points under Eo 8 (a
+  calibration, in `data/sources.json`). Under 15° from level the whole falls in proportion to nought at level.
+  With the lighter fluid's density for `ρ_g` it is the law for one liquid passing another too.
+- **In a tube** (`src/tube.cpp`, each step before it settles): at an interface where the lighter slug lies under
+  the heavier along the path's rise, a volume `U A dt` of the heavier falls through the lighter (its film down
+  the wall): it is moved into the lighter slug's cell, and the step's own parting (Stage 95) puts it under the
+  lighter as a slug of its own, or with the alike slug that lies there. No more in a step than the heavier slug
+  holds, or than would bring the two past each other. Gravity gives what falls its fall, from the heavier slug's
+  middle to the lighter's lower end, as heat where it lands (Z1's row).
+- **What it leaves alone**: bores where `Eo ≤ Eo_c` (the game's 4 mm tubing with water: 2.2): to the bit as before.
+
+## Found
+
+## Open
+
+- Surface tension is water's for every liquid until Stage 99 (mercury's, ethanol's: each liquid its own).
+- A bubble's own shape (its nose, the film about it) is not drawn: the picture is slugs with flat interfaces.
+- Level runs of a wide bore: the lighter does not spread over the heavier (no stratified flow in a tube).
+- Zukoski's part for the angle is read by eye from his figure, and stated for Eo 5 to 40.
