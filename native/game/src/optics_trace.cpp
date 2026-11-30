@@ -302,13 +302,22 @@ int medium_at(const Inside &in, const Vec3 &p) {
 	}
 	if (in.liquid && level <= in.liquid_level &&
 			!(in.vortex > 0.0 && in.liquid_level - level <= in.vortex && in_cone(in.vortex_x, in.vortex_y, in.vortex_across, in.vortex_deep, 1.0 - (in.liquid_level - level) / in.vortex))) {
+		if (in.slug_count >= 2) { // (Stage 127) its strata: the one that holds the place
+			const int strata = std::min(in.slug_count, STRATA_MOST);
+			int j = 0;
+			while (j + 1 < strata && level > in.slugs[static_cast<size_t>(j)].to) {
+				++j;
+			}
+			return SLUG + j;
+		}
 		return CORE;
 	}
 	return CORE_AIR;
 }
 
 // the surfaces within a core that a ray from o along u may cross (up to six places along it), and at one of
-// them the surface's normal: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's
+// them the surface's normal: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's; (Stage 127)
+// 4 and on the boundaries between its strata, from the lowest
 int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[INSIDE_MOST], int which[INSIDE_MOST]) {
 	if (in.tube != nullptr) {
 		return tube_crossings(in, o, u, t, which);
@@ -322,6 +331,10 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 	if (in.solid && std::fabs(rising) > 1.0e-14) {
 		t[count] = (in.solid_level - level) / rising;
 		which[count++] = 1;
+	}
+	for (int j = 0; in.liquid && j + 1 < std::min(in.slug_count, STRATA_MOST) && std::fabs(rising) > 1.0e-14; ++j) {
+		t[count] = (in.slugs[static_cast<size_t>(j)].to - level) / rising;
+		which[count++] = 4 + j;
 	}
 	const auto cone = [&](int kind, double x, double y, double across, double deep, double h0, double h1) {
 		if (!(across > 0.0) || !(deep > 0.0)) {
@@ -367,7 +380,7 @@ Vec3 inside_normal(const Inside &in, int which, const Vec3 &p) {
 		const double a = k->major > 0.0 ? (s - k->from) / k->major : 0.0;
 		return turned_back(*k, k->major > 0.0 ? Vec3{ -std::sin(a), 0.0, std::cos(a) } : Vec3{ 0.0, 1.0, 0.0 });
 	}
-	if (which < 2) {
+	if (which < 2 || which >= 4) { // (a level surface: the top, the sediment's, a boundary between strata)
 		return Vec3{ in.up_x, in.up_y, 0.0 };
 	}
 	const bool vortex = which == 2;

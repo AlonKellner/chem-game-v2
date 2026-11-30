@@ -1,6 +1,7 @@
 // Liquids that do not mix, in the lab (GAME_SPEC §6, §10, §13.7, Stage 99): the experiment oil_and_water (an oil, then
 // mercury, poured into a blue solution: three layers by their densities, which stay layers through a stir), played
 // through the screen with its own gestures, strict and free and at a person's pace, its report held.
+#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -110,4 +111,56 @@ TEST_CASE("experiment oil_and_water: followed with its own gestures, free, it co
 	auto again = lab::Lab::load(saved, why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(again->digest() == p.ui->lab().digest());
+}
+
+TEST_CASE("experiment oil_and_water: the beaker of three liquids is drawn in three strata, where its column's layers meet at boundaries; left to stand, its picture's shape stands (its indices do not move with the last digits of its liquids' volumes), so its pixels are read to the end (Stage 127)") {
+	namespace layout = lab::optics_layout;
+	Pupil p("data/benches/oil_and_water.json", "data/tutorials/oil_and_water.json");
+	pupil::follow_through(p, 600);
+	completed(p);
+	for (int f = 0; f < 1200; ++f) {
+		p.ui->frame(1.0 / 60.0);
+	}
+	// its layers that hold liquid: two of them meet the liquid under them at a boundary (the oil's, the solution's last)
+	const lab::ItemView beaker = item(p, "blue");
+	int wet = 0, boundaries = 0;
+	for (const lab::LayerView &layer : beaker.layers) {
+		wet += layer.liquid_ml > 0.5 ? 1 : 0;
+		boundaries += layer.liquid_ml > 0.5 && layer.apart ? 1 : 0;
+	}
+	CHECK(wet >= 3);
+	CHECK(boundaries == 2);
+	// its body in the scene: three strata, mercury's the lowest (a metal's k), the others clear
+	const size_t block = static_cast<size_t>(layout::SHAPE_BLOCK) * 4;
+	int body = -1;
+	{
+		const lab::OpticsScene &s = p.ui->optics();
+		for (size_t b = 0; b < s.lies.size() / block; ++b) {
+			body = s.lies[b * block + layout::STRATA_LIE] > 1.5 ? static_cast<int>(b) : body;
+		}
+		REQUIRE(body >= 0);
+		const double *lie = &s.lies[static_cast<size_t>(body) * block];
+		REQUIRE(lie[layout::STRATA_LIE] == 3.0);
+		CHECK(lie[layout::STRATA_LIE + 1] < lie[layout::STRATA_LIE + 2]);
+		CHECK(lie[layout::STRATA_LIE + 2] < lie[15]);
+		const auto k_of = [&](int j) { return s.rows[(static_cast<size_t>(lie[layout::STRATA_SETS + j]) * layout::ROWS_PER_SET + layout::LIQUID_K_ROW) * layout::ROW + 170]; };
+		CHECK(k_of(0) > 4.0f);
+		CHECK(k_of(1) == 0.0f);
+		CHECK(k_of(2) == 0.0f);
+	}
+	// left to stand ten seconds: its shape tag stands (what its pixels' histories follow: a change begins every one of
+	// them again), and what lies in it changes seldom (a level drawn to a sixty-fourth of a pixel)
+	int shapes = 0, contents = 0;
+	double shape_was = 0.0, content_was = 0.0;
+	for (int f = 0; f < 600; ++f) {
+		p.ui->frame(1.0 / 60.0);
+		const double *lie = &p.ui->optics().lies[static_cast<size_t>(body) * block];
+		shapes += f > 0 && lie[28] != shape_was ? 1 : 0;
+		contents += f > 0 && lie[30] != content_was ? 1 : 0;
+		shape_was = lie[28];
+		content_was = lie[30];
+	}
+	CHECK(shapes == 0);
+	CHECK(contents <= 6);
+	MESSAGE("the three liquids left to stand 600 frames: the shape's tag changed " << shapes << " times, the contents' " << contents);
 }

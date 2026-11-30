@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.127.0 (2026-11-30, Stage 127; signed off by the user: "Approved, merge and proceed")
+
+- §12.3, **A vessel's liquids, each its own medium** (Stage 127, `docs/TDD_127_STRATA.md`; the user, at Stage 99's
+  sign-off: "Please document the mercury thing and implement the mirror version on a later stage, but soon"): where
+  a vessel's layers meet at a boundary of liquids that do not mix, each is a **stratum** with its own index (complex
+  for a metal), and the boundary a level surface that bends light and turns it back by the two liquids' indices.
+  **Mercury under water is a mirror**, seen through the glass at its own height and from the liquid over it (turned
+  back by the reflectance from that liquid: 0.73 from water head on, 0.78 from air); oil over water bend each by its
+  own index. Until now the liquid bent by one mean index and mercury under another liquid was a dark band.
+- §18: **O32**, the closed forms at a boundary (Snell and Fresnel between two strata, a stratum's own lens by
+  Bouguer's law, the mirror's reflectance from the liquid over it), in the truth's tracer and the pass's.
+- §13 (the lab's view): a layer says whether it meets the liquid under it at a boundary (the column's own test); the
+  quantity `liquids` counts by it.
+- §20: what is still simplified in the picture of liquids that do not mix (layers that mix are one medium whatever
+  their gradient; one chord's colour; a flat boundary; four strata a vessel).
+- Found and mended: a vessel of two liquids (oil over water, since Stage 99) was never read to the end, its liquid
+  grainy: its mean index moved by a float's last digit every dozen frames as the volumes drifted, and every pixel
+  began again each time. Each liquid's share of a mean index is now taken to a thousandth.
 ## 0.125.1 (Stage 113)
 
 - §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench

@@ -305,6 +305,16 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.pile_deep = block[25];
 		inside.pile_x = block[26];
 		inside.pile_y = block[27];
+		// (Stage 127) its liquid's strata, from the bottom: each to the boundary over it (the last to the liquid's top),
+		// with its own index and k at this wavelength (its set's rows)
+		inside.tube = nullptr;
+		inside.slug_count = std::min(static_cast<int>(block[optics_layout::STRATA_LIE]), trace::STRATA_MOST);
+		inside.slug_count = inside.slug_count < 2 ? 0 : inside.slug_count;
+		for (int j = 0; j < inside.slug_count; ++j) {
+			const int its = static_cast<int>(block[optics_layout::STRATA_SETS + j]) * optics_layout::ROWS_PER_SET * optics_layout::ROW;
+			inside.slugs[static_cast<size_t>(j)] = trace::Slug{ j + 1 < inside.slug_count ? block[optics_layout::STRATA_LIE + 1 + j] : block[15], true, row_at(its + optics_layout::LIQUID_INDEX_ROW * optics_layout::ROW, nm), 0.0,
+				row_at(its + optics_layout::LIQUID_K_ROW * optics_layout::ROW, nm) };
+		}
 		out.member.inside = &out.inside;
 	}
 	// the body's frame: turned (Stage 30; upside down is half a turn), the line is turned back about the pivot first, and
