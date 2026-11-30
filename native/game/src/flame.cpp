@@ -1,5 +1,6 @@
 // A flame's light from what is in it (GAME_SPEC §12, Stage 82).
 #include "lab/flame.hpp"
+#include "lab/walls.hpp"
 
 #include "lab/flame_data.hpp"
 
@@ -24,6 +25,7 @@ struct Data {
 	std::map<std::string, double> ground_g, band_light;
 	std::map<std::string, std::string> band_of;
 	double per_mol = 0.0, band_fwhm = 4.0, fade = 3.0, drop = 0.02;
+	Spirit spirit;
 };
 
 const Data &data() {
@@ -54,6 +56,26 @@ const Data &data() {
 		o.band_fwhm = m.at("band_fwhm_nm").get<double>();
 		o.fade = m.at("fade_s").get<double>();
 		o.drop = m.at("drop_ml").get<double>();
+		if (j.contains("spirit")) { // (Stage 124)
+			const nlohmann::json &s = j.at("spirit");
+			o.spirit.b_number = s.at("b_number").get<double>();
+			o.spirit.film_k_over_cp = s.at("film_k_over_cp_kg_m_s").get<double>();
+			o.spirit.wick_radius = s.at("wick_radius_mm").get<double>() * 1e-3;
+			o.spirit.autoignition = s.at("autoignition_c").get<double>() + 273.15;
+			o.spirit.radiant_fraction = s.at("radiant_fraction").get<double>();
+			o.spirit.zone_volume = s.at("zone_ml").get<double>() * 1e-6;
+			o.spirit.wick_volume = s.at("wick_ml").get<double>() * 1e-6;
+			o.spirit.wick_w_k = s.at("wick_w_k").get<double>();
+			o.spirit.plume_mol_s = s.at("plume_mol_s").get<double>();
+			o.spirit.air_exchange = s.at("air_exchange_m").get<double>();
+			o.spirit.bottle_volume = s.at("bottle_ml").get<double>() * 1e-6;
+			o.spirit.glass_g = s.at("glass_g").get<double>();
+			o.spirit.gap = s.at("gap_mm").get<double>() * 1e-3;
+			o.spirit.flame_diameter = s.at("flame_diameter_mm").get<double>() * 1e-3;
+			o.spirit.sibulkin = s.at("sibulkin").get<double>();
+			o.spirit.match_w = s.at("match_w").get<double>();
+			o.spirit.match_s = s.at("match_s").get<double>();
+		}
 		return o;
 	}();
 	return d;
@@ -214,6 +236,28 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 		out.emplace_back(r.from, r.to);
 	}
 	return out;
+}
+
+const Spirit &spirit() {
+	return data().spirit;
+}
+
+double wick_kg_s(const Spirit &s) {
+	return 4.0 * 3.14159265358979323846 * s.wick_radius * s.film_k_over_cp * std::log(1.0 + s.b_number);
+}
+
+double to_floor_w_k(const Spirit &s, double flame_k, double floor_k) {
+	if (!(flame_k > floor_k) || !(s.flame_diameter > 0.0)) {
+		return 0.0;
+	}
+	constexpr double ROOM_K = 293.15, G = 9.80665, AIR_KG_MOL = 0.028964, R = 8.314462618, P = 101325.0;
+	const double film = 0.5 * (flame_k + floor_k);
+	const walls::Air a = walls::air_at(film);
+	const double rho = P * AIR_KG_MOL / (R * film), mu = rho * a.nu, cp = a.k / (rho * a.alpha);
+	const double speed = std::sqrt(2.0 * G * s.gap * (flame_k - ROOM_K) / ROOM_K);
+	const double beta = speed / s.flame_diameter;
+	const double h = s.sibulkin * std::sqrt(beta * rho * mu) * std::pow(a.pr, -0.6) * cp;
+	return h * 3.14159265358979323846 * s.flame_diameter * s.flame_diameter;
 }
 
 } // namespace lab::flame

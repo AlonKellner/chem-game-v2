@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.124.0 (2026-11-30, Stage 124; the user's split of Stage 108: the spirit burner a stage of its own; signed off by the user: "Approved, land and proceed")
+
+- §7, §13 (Stage 124, `docs/TDD_124_SPIRIT_BURNER.md`; `docs/CURRICULUM.md`, experiment 25): **the spirit burner**. A
+  burner of ethanol whose flame burns in a zone of its own: its bottle feeds its wick at Spalding's rate (Kanury's B,
+  the film calibrated to ethanol's measured droplet burning constant, 0.81 mm²/s) while it is lit (its zone above
+  ethanol's autoignition, 363 C); the fuel boils at the wick's top into the zone, which draws the room's air by
+  diffusion and burns it by the gas law. Its plume carries heat into the room's air (calibrated: alone and radiating
+  nothing it stands at ethanol's adiabatic flame temperature, 2196 K), 0.22 of what it burns radiates (methanol's
+  measured radiant fraction), and what stands over it takes Sibulkin's laminar stagnation-point heat. A match lights
+  it, its cap puts it out; a balance weighs it. A lit one holds the step to 1/60 s.
+- §13: a burner's `lit` condition; what stands on a balance is picked before the balance.
+- §13.7: the experiment `combustion` (a spirit burner weighed, heating 100 g of water 20 K, weighed again: -239 kJ/mol,
+  17 % of the table's 1367; the rest up past the flask in the hot gases, a fifth as its light).
+
 ## Stage 126 (2026-11-30; GAME_SPEC stays 0.117.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_126_VERIFY_UPKEEP.md`: **main's verification keeps its own code and its maps current**: its daemon runs

@@ -377,6 +377,20 @@ auto Ui::Impl::paint_readout() -> void {
 			}
 			const spectro::Model &model = spectro::model();
 			row(text_of("%.0f to ", model.first_nm) + text_of("%.0f nm,", model.last_nm) + text_of(" band %.0f nm,", model.band_nm) + text_of(" stray light %g%%", 100.0 * model.stray), DIM, 14);
+		} else if (v.kind == "burner" && v.spirit) {
+			// (Stage 124) a spirit burner: a match, its cap; its flame, what its bottle holds
+			Rect light, snuff;
+			if (spirit_rects(showing, light, snuff)) {
+				button(light, "light", v.striking, 15);
+				button(snuff, "cap", v.capped, 15);
+				y += 42;
+			}
+			double fuel = 0.0;
+			for (const SubstanceView &s : v.contents) {
+				fuel += s.species == "ethanol" ? s.g : 0.0;
+			}
+			row(v.lit ? text_of("lit: its flame %.0f C", v.celsius) : v.capped ? std::string("capped") : std::string("out: strike a match to light it"));
+			row(text_of("ethanol %.1f g in its bottle", fuel), DIM, 15);
 		} else if (v.kind == "burner") {
 			row(text_of("flame %.0f C, valve %.0f%%", v.celsius, 100.0 * v.valve));
 		} else if (v.kind == "stopper") {

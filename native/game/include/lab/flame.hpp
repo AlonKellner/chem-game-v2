@@ -36,4 +36,26 @@ std::vector<std::pair<double, double>> spikes(const std::vector<std::pair<std::s
 double fade_s();
 double drop_ml();
 
+// (Stage 124) A spirit burner's flame (GAME_SPEC §7, Burning in a flame; §13, The spirit burner; data/flame.json's
+// "spirit")
+struct Spirit {
+	double b_number = 0.0; // Spalding's mass transfer number of its fuel (ethanol's)
+	double film_k_over_cp = 0.0; // its flame's film, kg/m s: what the burning rate goes with
+	double wick_radius = 0.0, gap = 0.0, flame_diameter = 0.0; // m
+	// its cells' volumes, m^3: the zone its flame burns in, its wick's top, its bottle; the zone's air by diffusion (area
+	// over length, m); the wick's top's conductance from the zone, W/K; the air its plume entrains, mol/s; its glass, g
+	double zone_volume = 0.0, wick_volume = 0.0, bottle_volume = 0.0, air_exchange = 0.0, wick_w_k = 0.0, plume_mol_s = 0.0, glass_g = 0.0;
+	double autoignition = 0.0; // K: it burns while its zone stands above this
+	double radiant_fraction = 0.0; // of what it burns, radiated away
+	double sibulkin = 0.0; // the laminar stagnation point's constant
+	double match_w = 0.0, match_s = 0.0; // a match: its power into the zone, and for how long
+};
+const Spirit &spirit();
+// its wick's burning rate, kg/s: Spalding's, 4 pi r (k/cp) ln(1 + B)
+double wick_kg_s(const Spirit &s);
+// the conductance from its zone at `flame_k` to the floor of what stands over it at `floor_k`, W/K: Sibulkin's
+// stagnation-point law over a disc of the flame's diameter's radius, the buoyant speed over the gap, air's properties
+// at the film's temperature
+double to_floor_w_k(const Spirit &s, double flame_k, double floor_k);
+
 } // namespace lab::flame

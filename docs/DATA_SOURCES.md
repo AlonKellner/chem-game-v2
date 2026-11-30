@@ -2295,3 +2295,58 @@ need τ of 20, at which NRTL's Gibbs energy has a third liquid, half and half, l
   mixes fully at 25 C but far from ideally (upper critical points at 285.64 K, Dürr, Mirzaev and Kaatze 2000, and at
   286.2 K, Messow and others 1977 as Hevia and others 2017 quote it); the vapour-liquid data read for a fit were of low
   confidence. Open (TDD 99).
+
+## The spirit burner (Stage 124)
+
+`data/flame.json`'s `spirit`; the burner in `native/game/src/lab_spirit.cpp`, its laws in `native/game/src/flame.cpp`;
+gates in `native/tests/game/test_spirit.cpp`. No measured burning rate of a school spirit burner and no measured heat
+flux from a lamp's flame onto a flask were found: the rate is the droplet's law over the wick's radius, the heat to the
+flask the laminar stagnation point's law, and the experiment's share of the table's heat of combustion the physics' own.
+
+**Spalding's transfer number of ethanol (measured).** B = 3.25 (3.79 with the liquid's sensible heat left out): A. M.
+Kanury, *Introduction to Combustion Phenomena* (Gordon and Breach, 1977), as V. S. Arpaci and A. Selamet print his table
+(Combust. Flame 86 (1991) 203, doi 10.1016/0010-2180(91)90100-P; read from the page images): at 20 C, Y_O2 0.232, c_p
+0.31 cal/g C. Recomputed from standard properties it comes out some 9 % lower; Kanury's is used. The burning rate of a
+wick of radius r, Spalding's (1953), m = 4 pi r (k/c_p) ln(1 + B); the wick's radius, 3 mm, a design value.
+
+**The film's k/c_p (calibrated).** 5.52e-5 kg/m s: what makes Spalding's burning constant, K = 8 (k/c_p) ln(1 + B) /
+rho_l, ethanol's measured 0.81 mm²/s (rho_l 789 kg/m³ at 20 C). K as NPTEL course 101104014, lecture 32, tabulates it
+(0.81 measured, 0.93 calculated; its source not named, most likely Godsave 1953, Fourth Symposium (International) on
+Combustion, 818, doi 10.1016/S0082-0784(53)80107-4, not read). Confidence: the constant second-hand. Held by `measured: a
+spirit burner's film is ethanol's: its burning constant ... is the measured 0.81 mm^2/s`.
+
+**Ethanol's autoignition temperature (measured).** 363 C: the laboratory chemical safety summary of ethanol (Prudent
+Practices in the Laboratory, as Stanford EHS serves it), the value the Engineering ToolBox's and ABB's tables give too.
+A burner's flame is lit while its zone stands above it. Held by `measured: a spirit burner is lit while its zone stands
+above ethanol's autoignition, 363 C, and radiates 0.22 of what it burns`.
+
+**Its radiant fraction (calibrated).** 0.22: methanol's pool flame's, 0.22 +- 0.02 (NIST Technical Note 2083), none
+read for ethanol's; an alcohol's flame burns blue and nearly sootless, and ethanol's small laminar flame is taken to
+radiate as methanol's. What radiates each step is that share of the heat its burning released over the step before.
+Held by the same test, to 2 %.
+
+**Sibulkin's laminar stagnation point (measured, read second-hand).** h = 0.763 (beta rho mu)^0.5 Pr^-0.6 c_p, beta =
+U / d: M. Sibulkin, "Heat transfer near the forward stagnation point of a body of revolution", J. Aeronaut. Sci. 19
+(1952) 570 (citation not confirmed), as M. J. Remie's thesis gives it (Heat transfer of oxy-fuel flames to glass, TU
+Eindhoven 2007, doi 10.6100/IR617047, section 1.3.1), with air's properties at the film's temperature (the game's own,
+`walls::air_at`). U the buoyant speed over the gap, (2 g gap dT / T)^0.5; over a disc of the flame's diameter's radius
+(12 mm, 25 mm under the floor: design). Held by `measured: Sibulkin's laminar stagnation point ... is a spirit burner's
+heat to what stands over it`. Turbulence raises it 1.2 to 1.8 times in a natural gas flame (Horsley, in Remie); the
+plume's spread past the stagnation disc is left out (TDD 124, Open).
+
+**Ethanol's adiabatic flame temperature (computed).** 2196 K: liquid ethanol at 298 K in air, stoichiometric, at
+equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe and Gordon, NASA/TP-2002-211556; the
+vapour 2237 K, as the Engineering ToolBox's 2238 K; 2355 K without dissociation). Measured flame fronts of small
+ethanol flames stand at 1270 to 1340 K (Gan et al. 2016, Adv. Mech. Eng. 8, doi 10.1177/1687814015624846; not read).
+
+**The air its plume entrains (calibrated).** 0.000916 mol/s, at air's heat capacity the table's: what holds a burner's
+zone alone, radiating nothing, at 2196 K. The table's heat capacities are held constant (GAME_SPEC §4.1): a stoichiometric
+mixture of its own would burn at some 2840 K, so the zone is held to the measured flame's heat by the air it draws.
+Held by `spirit burner: calibrated, its flame alone and radiating nothing stands at ethanol's adiabatic flame
+temperature, 2196 K` (2195.2 K).
+
+**Design.** Its zone, 100 mL (the flame and the hot gas about it: its time some half a second, which a step of 1/60 s
+resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the wick takes); the air its zone draws by
+diffusion, an area over a length of 1 m (enough that air never limits it: the flame moves 1.5 % from 0.5 to 2 m); its
+bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
+share).

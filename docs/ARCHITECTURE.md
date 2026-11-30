@@ -262,6 +262,9 @@ paragraph: a line break inside one reads as a space.
   Stage 108: a stopper with a bore (`bore_mm`, `bore_length_mm`: the mouth open, its gas exchange through the bore in series), a stoppered vessel moved with its stopper (`Lab::Impl::joined`), one vessel standing in another wherever its profile fits;
   each liquid's own in the walls' film (`walls::into_water`'s `liquid`), filtration's viscosity, the floor's bed and a pour's volume;
   the experiments `mixtures` and `dumas`.
+  Stage 124: the spirit burner (`lab_spirit.cpp`: its zone, wick's top and bottle, `Item::Spirit`; `set_spirits` each step: Spalding's feed, the match, its light, Sibulkin's heat to what stands over it;
+  `light`, `snuff`; weighed as a vessel; `flame::wick_kg_s`, `flame::to_floor_w_k`; a lit one holds the step to 1/60 s, `hand_longest`), a burner's `lit` condition,
+  what stands on an instrument picked before it (`item_at`); the experiment `combustion`.
 
 ## `native/capi/`
 
