@@ -34,5 +34,33 @@
 		"power": 0.25,
 		"onset": 0.034,
 		"straight": 0.316
+	},
+	"viana": {
+		"note": "(Stage 98) Viana, Pardo, Yanez, Trallero and Joseph 2003, the rise of a long gas bubble through a liquid at rest in a round vertical tube: Fr = U / sqrt(g D) = L[R; A, B, C, G], L[x; A, B, C, G] = A / (1 + (x/B)^C)^G, A = L[Eo; a, b, c, d], B = L[Eo; e, f, g, h], C = L[Eo; i, j, k, l], G = m / C; Eo = g rho D^2 / sigma, R = sqrt(D^3 g (rho - rho_gas) rho) / mu",
+		"a": 0.34, "b": 14.793, "c": -3.06, "d": 0.58,
+		"e": 31.08, "f": 29.868, "g": -1.96, "h": -0.49,
+		"i": -1.45, "j": 24.867, "k": -9.93, "l": -0.094,
+		"m": -1.0295
+	},
+	"bretherton": {
+		"note": "(Stage 98) Bretherton 1961: a long bubble in a vertical tube sealed at one end does not rise at all where rho g r^2 / sigma is under 0.842 (r the bore's radius, no contact angle): an Eotvos number of the diameter of 3.37",
+		"least": 0.842
+	},
+	"marcotte": {
+		"note": "(Stage 98) Marcotte, Ledda, Buriasco, Dene, Gallaire and Keiser 2024: the least rho g r^2 / sigma at which a long bubble moves in a tube at alpha degrees from level, least (1 + square (pi/180)^2 (alpha - angle)^2 + fourth (pi/180)^4 (alpha - angle)^4): Bretherton's 0.842 upright, 0.54 near 48 degrees",
+		"least": 0.54, "angle": 48, "square": 0.5, "fourth": 1
+	},
+	"bubble_fade": {
+		"note": "(Stage 98) between the least Eotvos number that moves and Viana's range (Eo over 6), the rise is Viana's times 1 - exp(-((Eo - Eo_least) / width)^2): the width fitted to White and Beardmore 1962's four water points under Eo 8",
+		"width": 2.7
+	},
+	"zukoski": {
+		"note": "(Stage 98) Zukoski 1966: in a tube aslant, the rise is the upright one and a part by the angle alone (his eq. 6, stated for sigma / (rho g a^2) from 0.1 to 0.8 and over 15 degrees from level), in his units w = U / sqrt(g a), a the radius (Fr = w / sqrt 2): his figure 9's curve, read by eye to 0.01, as pairs of degrees from level and w; under from_degrees the whole falls in proportion to none at level (a closed tube)",
+		"from_degrees": 15,
+		"curve": [[7, -0.02], [12, 0.02], [20, 0.053], [30, 0.094], [45, 0.107], [60, 0.087], [70, 0.048], [75, 0.026], [80, 0.007], [90, 0]]
+	},
+	"tension": {
+		"note": "(Stage 98) water's surface tension against its vapour, IAPWS 2014 (the 1994 release's formulation): sigma = B tau^mu (1 + b tau), tau = 1 - T / Tc; N/m, K",
+		"b_n_m": 0.2358, "b": -0.625, "mu": 1.256, "tc": 647.096
 	}
 }

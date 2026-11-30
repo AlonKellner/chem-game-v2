@@ -573,6 +573,36 @@
 			"measured": "Ito 1959 (J. Basic Eng. 81, 123), turbulent flow in a smooth curved pipe, as Crawford, Cunningham and Spence 2007 and Robbie 1987 quote it (the paper not reached); held to Keulegan and Beij 1937's measured rise over a straight pipe's (J. Res. NBS 18, 89, Table 5, read in full)",
 			"doc": ["A turn in a tube (Stage 95)", "Ito 1959, turbulent flow in a curved pipe"],
 			"tests": ["measured: turbulent flow in a curved pipe takes Keulegan and Beij's measured rise over a straight pipe's, within 0.012 of each"]
+		},
+		{
+			"data": ["flow.json/viana/*"],
+			"measured": "Viana, Pardo, Yanez, Trallero and Joseph 2003 (J. Fluid Mech. 494, 379), the rise of a long gas bubble through a liquid at rest in a round vertical tube, fitted to 262 experiments; the paper and its data appendix read in full; held to values of its own equation and to White and Beardmore 1962's and Zukoski 1966's measured speeds",
+			"doc": ["A long bubble's rise in a tube (Stage 98)", "Viana et al. 2003, the rise speed upright"],
+			"tests": ["measured: a long bubble's rise up a tube is Viana's correlation, White and Beardmore's and Zukoski's measured speeds within their scatter, and none under Bretherton's bore"]
+		},
+		{
+			"data": ["flow.json/bretherton/*", "flow.json/marcotte/*"],
+			"measured": "Bretherton 1961 (J. Fluid Mech. 10, 166; its abstract): no rise in a vertical tube where rho g r^2 / sigma is under 0.842; Marcotte et al. 2024 (arXiv:2404.17934, eq. 3.11; read): the least that moves in a tube aslant; both seen in Zukoski 1966's 5.08 mm tube of water, which stood upright and moved aslant",
+			"doc": ["A long bubble's rise in a tube (Stage 98)", "Bretherton 1961 and Marcotte et al. 2024, where a bubble does not rise"],
+			"tests": ["measured: a long bubble's rise up a tube is Viana's correlation, White and Beardmore's and Zukoski's measured speeds within their scatter, and none under Bretherton's bore"]
+		},
+		{
+			"data": ["flow.json/bubble_fade/*"],
+			"calibrated": "the width of the fit that brings Viana's correlation (stated for Eo over 6) to nought at the least Eotvos number that moves: 2.7, fitted to White and Beardmore 1962's four water points under Eo 8 (within 7 % of each); Zukoski's 6.95 mm tube of water rose half again as fast (within 40 %)",
+			"doc": ["A long bubble's rise in a tube (Stage 98)", "Between the least bore and Viana's range"],
+			"tests": ["measured: a long bubble's rise up a tube is Viana's correlation, White and Beardmore's and Zukoski's measured speeds within their scatter, and none under Bretherton's bore"]
+		},
+		{
+			"data": ["flow.json/zukoski/**"],
+			"measured": "Zukoski 1966 (J. Fluid Mech. 25, 821; read in full), eq. 6: in a tube aslant the rise is the upright one and a part by the angle alone, his figure 9's curve read by eye to 0.01; held to his figure 5's 10.6 and 13.6 mm tubes of water at 45 degrees (within 12 %)",
+			"doc": ["A long bubble's rise in a tube (Stage 98)", "Zukoski 1966, a tube aslant"],
+			"tests": ["measured: a long bubble's rise up a tube is Viana's correlation, White and Beardmore's and Zukoski's measured speeds within their scatter, and none under Bretherton's bore"]
+		},
+		{
+			"data": ["flow.json/tension/*"],
+			"measured": "IAPWS, Revised Release on Surface Tension of Ordinary Water Substance (Moscow, 2014; the 1994 formulation): the interpolating equation and its constants, read from the release; held to its own table",
+			"doc": ["A long bubble's rise in a tube (Stage 98)", "Water's surface tension"],
+			"tests": ["measured: water's surface tension is the IAPWS release's, within 0.01 mN/m of its table"]
 		}
 	]
 }

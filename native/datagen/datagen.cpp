@@ -1475,6 +1475,52 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				std::snprintf(text, sizeof text, "%s%.17g", i > 0 ? ", " : " ", numbers[i]);
 				flow << text;
 			}
+			// (Stage 98) a long bubble's rise: Viana's thirteen, the least that moves upright and aslant, the fit's width,
+			// Zukoski's angle and curve, water's surface tension (some below 0: each as its source has it)
+			{
+				std::vector<double> more;
+				const json &v = f.at("viana");
+				for (const char *key : { "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m" }) {
+					more.push_back(v.at(key).get<double>());
+				}
+				more.push_back(f.at("bretherton").at("least").get<double>());
+				for (const char *key : { "least", "angle", "square", "fourth" }) {
+					more.push_back(f.at("marcotte").at(key).get<double>());
+				}
+				more.push_back(f.at("bubble_fade").at("width").get<double>());
+				more.push_back(f.at("zukoski").at("from_degrees").get<double>());
+				const json &curve = f.at("zukoski").at("curve");
+				if (!curve.is_array() || curve.size() != 10) {
+					fail(flow_file, "Zukoski's curve is ten pairs of degrees and w");
+				}
+				double before = 0.0;
+				for (const json &pair : curve) {
+					if (!pair.is_array() || pair.size() != 2 || !(pair.at(0).get<double>() > before)) {
+						fail(flow_file, "Zukoski's curve rises in its degrees");
+					}
+					before = pair.at(0).get<double>();
+					more.push_back(before);
+					more.push_back(pair.at(1).get<double>());
+				}
+				for (const char *key : { "b_n_m", "b", "mu", "tc" }) {
+					more.push_back(f.at("tension").at(key).get<double>());
+				}
+				// (as the struct holds them: an array in its own braces, a number by itself)
+				const int groups[] = { 13, -1, 4, -1, -1, 20, 4 };
+				size_t at = 0;
+				for (const int group : groups) {
+					flow << (group > 0 ? ", { { " : ", ");
+					for (int k = 0; k < (group > 0 ? group : 1); ++k, ++at) {
+						if (more[at] - more[at] != 0.0) {
+							fail(flow_file, "every number of the flow law is finite");
+						}
+						char text[40];
+						std::snprintf(text, sizeof text, "%s%.17g", k > 0 ? ", " : "", more[at]);
+						flow << text;
+					}
+					flow << (group > 0 ? " } }" : "");
+				}
+			}
 			flow << " ";
 		}
 		flow << "};\n\treturn law;\n}\n\n} // namespace chem\n";
