@@ -68,9 +68,9 @@ solution, then recover pure water and grow copper sulfate crystals.
     of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
     it, misjudges what flows in over a long step). The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
-    most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later), or
-    a rated reaction asked more than twice what its cell held (a precipitate nucleating from a solute the equilibria
-    refill: its rate is a step's, measured at 1/60 s; `docs/TDD_117_GUIDED_STEPS.md`, Open);
+    most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
+    (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
+    the equilibria refill), shortened by what it took against what it asked;
   - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
   - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
   - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of
@@ -1221,11 +1221,16 @@ crystals. The count is state, saved with the rest, but not a conserved quantity:
 - a solid made from a solid keeps its grains (the oxide from the malachite);
 - **nucleation** adds particles where the surface law makes a solid from a supersaturated
   solution: `k_n · (kg of solvent) · (S − 1)^p` per second, `S = e^(A/RT)` the supersaturation.
-  Each nucleus begins as one quantum of the solid (a crystal of about 6 µm);
+  (Stage 125, `docs/TDD_125_NUCLEUS.md`) A nucleus is a count: its own mass is far under a quantum (a critical
+  nucleus holds tens to thousands of formula units, a quantum some 6e11), so nuclei add particles and nothing else,
+  but where the solid is absent: its first nuclei bring its first quantum, the least the world holds of it. They grow
+  by the surface law, the solid's whole amount shared among them. (Until Stage 125 each nucleus was a quantum of the
+  solid, a crystal of about 6 µm: a burst of them asked more than a solution held, and a precipitate growing through
+  a solute the equilibria refill went as many quanta a step as there were steps);
 - **secondary nucleation** (Stage 66, `docs/TDD_66_SEEDS.md`): where the solid grows and the cell is stirred, the
   crystals there breed, fragments the turning chips off them growing as crystals of their own:
   `k_s · ε · (kg of the crystals) · (S − 1)^b` more a second, ε the stirring's dissipation per kg of the liquid
-  (§6, Stage 49), each fragment one quantum. A seed in a still solution only grows; stirred, it sets a solution's
+  (§6, Stage 49), each fragment a count as a nucleus is (Stage 125). A seed in a still solution only grows; stirred, it sets a solution's
   excess out in minutes, in a shower of small crystals, and a cooled liquor's first crystal is followed by a crash.
   Calibrated (`docs/DATA_SOURCES.md`, Seeds): linear in ε and in the crystals' mass, b the measured nucleation order;
 - the mean size is derived: the solid's volume shared equally among its particles, as spheres.

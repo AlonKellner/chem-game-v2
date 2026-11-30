@@ -291,12 +291,12 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 		if (signals_out() != signalled) {
 			guide = std::min(guide, STEP_TICKS); // a signal changed: what reads it does so a step later, at a person's pace
 		}
-		// a rated reaction whose rate asked more than twice what its cell held (a precipitate nucleating from a solute
-		// the fast equilibria refill each step): its rate is a step's, at the 1/60 s it was measured at
-		// (docs/TDD_117_GUIDED_STEPS.md, Open)
+		// (Stage 125) a rated reaction whose rate asked more than its cell held (a precipitate growing from a solute the
+		// fast equilibria refill each step): the step was too long for it, by what it took against what it asked
 		for (const Simulation::Short &x : sim->held()) {
 			if (x.used_up && x.asked > 2 * x.took) {
-				guide = std::min(guide, STEP_TICKS);
+				const double share = static_cast<double>(x.took) / static_cast<double>(x.asked);
+				guide = std::min(guide, std::max(GUIDE_LEAST, static_cast<int64_t>(static_cast<double>(h) * share / GUIDE_AIM)));
 			}
 		}
 		static const bool trace = std::getenv("CHEM_GUIDE_TRACE") != nullptr; // (debug)

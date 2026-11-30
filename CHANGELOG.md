@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (Stage 125)
+
+- §9 (Stage 125, `docs/TDD_125_NUCLEUS.md`; Stage 117's Open, the user's "proceed"): **a nucleus is a count**, its
+  own mass far under a quantum: nuclei add particles, and only a solid's first ones bring its first quantum. Each had
+  been a whole quantum of the solid, so a burst of them asked more than a solution held, and copper oxide growing from
+  base went as the inverse of the step. Its growth now converges as the step shortens (black at two minutes: 0.70,
+  0.73, 0.73 at 1/120, 1/240, 1/480 s); calibrated again there, 1.35e9 mol/m²/s per mol/kg (3e9 at 1/60 s before).
+  The seeds bred by stirring alike (`chem_tool study seed`: 1.57 g of 1.94 at 20 min, as before).
+- §3: where a rated reaction asked more than twice what its cell held, the guide shortens the step by what it took
+  against what it asked (Stage 117 held it to 1/60 s, too coarse for the blackening's ramp): the copper cycle in
+  guided steps within 1.6 resolutions of its run at 1/240 s.
+
 ## 0.117.0 (Stage 117)
 ## Stage 123 (2026-11-30; GAME_SPEC stays 0.116.2: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
