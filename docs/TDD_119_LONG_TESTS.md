@@ -84,4 +84,8 @@ branch, so it waits for a moment the user chooses (Stage 118's plan, C4).
 | 3 | the build's options measured: datagen's writes, a PCH, one release tree | done (none adopted) |
 | 4 | pre-lands kept current (refresh on each land, again when main moved); script entries keyed by what they read; the stage's close without `make gates` | done |
 
+## Sign-off
+
+Signed off by the user, 2026-11-30: "Approved, merge and proceed to the next stage".
+
 ## Open

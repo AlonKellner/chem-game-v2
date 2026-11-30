@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-29, Stage 119; GAME_SPEC stays 0.115.0: no behaviour of the game changes)
+## Stage 119 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed to the next stage")
 
 - `docs/TDD_119_LONG_TESTS.md` (Stage 118's follow-up): **the core's long tests made cheaper, every result the
   same**: a column's layers' volumes and densities kept by each cell's revision (`Simulation::column_m3`,
