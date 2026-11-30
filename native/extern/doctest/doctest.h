@@ -3986,7 +3986,7 @@ String toString(long long unsigned in) { return toStreamLit(in); }
 
 Approx::Approx(double value)
         : m_epsilon(static_cast<double>(std::numeric_limits<float>::epsilon()) * 100)
-        , m_scale(1.0)
+        , m_scale(0.0) // chem-game-v2 (Stage 128): relative by default; .scale(s) adds an absolute margin of epsilon * s
         , m_value(value) {}
 
 Approx Approx::operator()(double value) const {
