@@ -48,7 +48,7 @@ of the mean and drew its layer by its extinction, `4πk/λ`: a level dark band, 
 | 127.1 | Spec (§12.3, O32); the layer's `apart` from the column; the truth's tracer | Done |
 | 127.2 | The scene's strata, the reference, the pass's tracer; O32, O9, O15 on three liquids, upright and tipped | Done |
 | 127.3 | The picture on the GPU (the experiment `oil_and_water`); the shares to a thousandth; the pass's cost | Done |
-| 127.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
+| 127.4 | Documents, the commit gate and the pre-land, the user's sign-off (2026-11-30: "Approved, merge and proceed") | Done |
 
 ## Measured
 

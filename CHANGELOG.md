@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 127; awaiting the user's sign-off)
+## Unreleased (2026-11-30, Stage 127; signed off by the user: "Approved, merge and proceed")
 
 - §12.3, **A vessel's liquids, each its own medium** (Stage 127, `docs/TDD_127_STRATA.md`; the user, at Stage 99's
   sign-off: "Please document the mercury thing and implement the mirror version on a later stage, but soon"): where
