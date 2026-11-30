@@ -238,6 +238,8 @@ struct Item {
 	// (Stage 108) a stopper with a hole through it, mm: its bore and its length; 0: it seals. A bored one leaves its
 	// vessel's mouth open, its gas exchanged with the room's air through the bore (Dumas's flask's capillary)
 	double bore_mm = 0.0, bore_length_mm = 0.0;
+	// (Stage 111) a lid (a crucible's): it rests on a mouth up to this across, mm, rather than sealing a neck; 0: a stopper
+	double lid_mm = 0.0;
 	bool screwed = false;
 	// a viewer (Stage 42): where its probe is fixed (ItemView: probe_on, probe_room, probe_u, probe_v)
 	std::string probe_on;

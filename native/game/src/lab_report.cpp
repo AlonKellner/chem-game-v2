@@ -613,6 +613,10 @@ std::string Lab::digest() const {
 		if (e.power != 0.0) { // a stirrer's work (Stage 32)
 			hash.update_double(e.power);
 		}
+		if (e.convection > 0.0) { // (Stage 111) by buoyancy: a lab with none digests as before
+			hash.update("convection", 10);
+			hash.update_double(e.convection);
+		}
 		if (e.exchange > 0.0) { // gas exchanged at a mouth (Stage 50)
 			hash.update_double(e.exchange);
 		}

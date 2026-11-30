@@ -14,5 +14,5 @@
 	"hand": 0.10,
 	"hand_force_n": 79.8,
 	"hand_speed_m_s": 0.3,
-	"walls_g_cm3": {"glass": 2.23, "latex": 0.92, "polystyrene_foam": 0.05}
+	"walls_g_cm3": {"glass": 2.23, "latex": 0.92, "polystyrene_foam": 0.05, "porcelain": 2.40}
 }

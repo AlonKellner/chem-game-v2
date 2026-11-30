@@ -1646,13 +1646,14 @@ void Simulation::overflow() {
 // gas crosses from where its mole fraction is the higher, at 1 atm, D c G (x_a - x_b) mol/s, D its diffusion in air
 // at the two cells' mean temperature, c the gas's molar density there, G the edge's area over length; over the step,
 // the exact relaxation of the two cells' fractions toward each other (never past equal), with its own enthalpy.
+// (Stage 111) And by buoyancy, Q c (x_a - x_b) mol/s, Q the edge's convection (m^3/s each way): every gas alike.
 void Simulation::exchange_gases() {
 	exchanged_.clear();
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
 	for (size_t i = 0; i < edges.size(); ++i) {
 		const Edge e = edges[i];
-		if (!e.open || e.column || !(e.exchange > 0.0) || (e.phases & PHASES_GAS) == 0 || world_.meta(e.a).reservoir || world_.meta(e.b).reservoir) {
+		if (!e.open || e.column || !(e.exchange > 0.0 || e.convection > 0.0) || (e.phases & PHASES_GAS) == 0 || world_.meta(e.a).reservoir || world_.meta(e.b).reservoir) {
 			continue;
 		}
 		const CellState a = world_.snapshot_cell(e.a), b = world_.snapshot_cell(e.b);
@@ -1676,12 +1677,13 @@ void Simulation::exchange_gases() {
 				continue; // (Stage 75: before its diffusion, a power, is worked out)
 			}
 			const SpeciesId id{ static_cast<int32_t>(s) };
-			const double d = gas_diffusion(table, id, t);
-			if (!(d > 0.0)) {
+			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
+			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c * e.convection; // mol/s per unit of fraction
+			if (!(rate > 0.0)) {
 				continue;
 			}
 			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
-			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-d * c * e.exchange * inverse * step_seconds_));
+			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
 			const int64_t have = down ? a.amount[s] : b.amount[s];
 			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate

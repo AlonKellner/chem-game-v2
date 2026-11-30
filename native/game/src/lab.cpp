@@ -283,6 +283,11 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			item.hold_n = item.kind == Kind::Stopper ? number(j, "hold_n", 30.0) : 0.0;
 			item.bore_mm = item.kind == Kind::Stopper ? number(j, "bore_mm", 0.0) : 0.0; // (Stage 108)
 			item.bore_length_mm = item.kind == Kind::Stopper ? number(j, "bore_length_mm", 30.0) : 0.0;
+			item.lid_mm = item.kind == Kind::Stopper ? number(j, "lid_mm", 0.0) : 0.0; // (Stage 111)
+			if (!(item.lid_mm >= 0.0)) {
+				why = "item \"" + item.id + "\": a lid's width is not negative";
+				return nullptr;
+			}
 			if (!(item.bore_mm >= 0.0) || (item.bore_mm > 0.0 && !(item.bore_length_mm > 0.0))) {
 				why = "item \"" + item.id + "\": a stopper's bore and its length are not negative, a bore's length over nought";
 				return nullptr;
