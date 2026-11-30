@@ -57,12 +57,12 @@ double neck_base(const Vessel &v, double r) {
 } // namespace
 
 TEST_CASE("glassware: every kind's rows are its standard's (Stage 24)") {
-	// ISO 3819 Table: 50 mL 42 x 60 mm, 0.8 mm; 250 mL 70 x 95, 1.1 mm. ISO 1773 Table 1: 250 mL 85, neck 34,
+	// ISO 3819 Table: 50 mL 42 x 60 mm, 0.8 mm; 250 mL 70 x 95, 1.1 mm; (Stage 108) 1000 mL 105 x 145, 1.3 mm. ISO 1773 Table 1: 250 mL 85, neck 34,
 	// 145 mm, 0.9 mm. ISO 4796-1 Table 1: 500 mL 86 across, 110 to the shoulder, 176 high, 1.5 mm
 	const struct {
 		const char *kind;
 		double ml, diameter, height, wall;
-	} rows[] = { { "beaker", 50, 4.2, 6.0, 0.08 }, { "beaker", 250, 7.0, 9.5, 0.11 }, { "conical_flask", 250, 8.5, 14.5, 0.09 }, { "bottle", 500, 8.6, 17.6, 0.15 } };
+	} rows[] = { { "beaker", 50, 4.2, 6.0, 0.08 }, { "beaker", 250, 7.0, 9.5, 0.11 }, { "beaker", 1000, 10.5, 14.5, 0.13 }, { "conical_flask", 250, 8.5, 14.5, 0.09 }, { "bottle", 500, 8.6, 17.6, 0.15 } };
 	for (const auto &row : rows) {
 		CAPTURE(row.kind);
 		CAPTURE(row.ml);

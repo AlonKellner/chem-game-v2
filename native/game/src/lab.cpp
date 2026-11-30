@@ -234,6 +234,12 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			item.label = j.value("label", ""); // what it is called on its glass (Stage 50)
 			item.kind = kind == "vessel" ? Kind::Vessel : kind == "stopper" ? Kind::Stopper : Kind::Bag;
 			item.hold_n = item.kind == Kind::Stopper ? number(j, "hold_n", 30.0) : 0.0;
+			item.bore_mm = item.kind == Kind::Stopper ? number(j, "bore_mm", 0.0) : 0.0; // (Stage 108)
+			item.bore_length_mm = item.kind == Kind::Stopper ? number(j, "bore_length_mm", 30.0) : 0.0;
+			if (!(item.bore_mm >= 0.0) || (item.bore_mm > 0.0 && !(item.bore_length_mm > 0.0))) {
+				why = "item \"" + item.id + "\": a stopper's bore and its length are not negative, a bore's length over nought";
+				return nullptr;
+			}
 			item.capacity = item.kind == Kind::Bag ? number(j, "capacity_ml", 3000.0) * 1e-6 : 0.0;
 			double volume = item.kind == Kind::Vessel ? j.at("volume_ml").get<double>() * 1e-6 : 0.0;
 			item.nominal_ml = item.kind == Kind::Vessel ? j.at("volume_ml").get<double>() : 0.0;

@@ -115,7 +115,10 @@ repository.
   every entry, in `.claude/worktrees/verify-main`, niced and out of the queue. It starts ten minutes after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
   been quiet ten minutes and moved, else ten minutes after the last merge. Like a nightly: it catches what is subtle
-  at some point, not at once. A failure is not reverted: its status (`~/Library/Caches/chem-game-v2/verify/`), a
+  at some point, not at once. (Stage 122) It runs what changed: the result cache at the full level (an entry whose
+  inputs passed a full verification is not run again), then the map made again for the entries that ran; once a week
+  (`VERIFY_UNCACHED_DAYS`, 7) every entry with the cache off and the whole map; at the gates' priority (nice 10) on
+  every core. A failure is not reverted: its status (`~/Library/Caches/chem-game-v2/verify/`), a
   notification, and a banner every make prints, `!! main's verification failed at ...`. An agent that sees it fixes
   it on a branch and lands the fix.
 

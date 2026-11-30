@@ -708,7 +708,7 @@ standard's capacity rule by `capacity: the standards' own volumes`, and each row
 
 | Kind | Standard | Row used | Rules used |
 |---|---|---|---|
-| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2) | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
+| Low-form beaker | ISO 3819:1985, *Laboratory glassware — Beakers*, Table "Basic dimensions" (the same figures, heights within 2 mm, in ISO 3819:2015's table as reproduced by Wikipedia's "Beaker (glassware)", citing DIN EN ISO 3819:2015-12) | 50 mL: outside diameter 42, overall height 60, least wall 0.8 mm; 250 mL: 70, 95, 1.1 mm (tolerances ±5 %, §8.2); (Stage 108) 1000 mL: 105 across, at most 148 high, least wall 1.3 mm (ISO 3819:2015's table as Wikipedia's "Beaker (glassware)" reproduces it), taken 145 high as DURAN's 1000 mL low-form beaker to ISO 3819 is sold (105 x 145 mm) | §5: the overflow capacity exceeds the nominal by 10 %, or the nominal level is at least 10 mm under the overflow, whichever is the greater; §7.2: the side "slightly flared near the brim in a smooth and regular curve", the brim's diameter "of the order of 5 to 15 % greater than the diameter of the body", its edge "finished in a plane parallel with that of the base"; §8.3: an external radius at the junction of base and side of 15 to 20 % of the external diameter from 250 mL, at least 5 % below |
 | Conical flask | ISO 1773:1997, *Laboratory glassware — Narrow-necked boiling flasks*, Table 1 | 250 mL: the body's outside diameter at its widest 85 ± 2, the neck's outside diameter 34 ± 1.5, overall height 145 ± 3, least wall 0.9 mm | §3.2: the nominal capacity is the series value nearest to but not above the real volume to the base of the neck (the series 25, 50, 100, 250, 500 …); §3.4.2: the neck's top "suitably reinforced"; §3.5.2: the neck 1 to 1.25 times its outside diameter long; §3.5.3: the radius where base meets side 15 to 20 % of the greatest outside diameter |
 | Screw-neck bottle | ISO 4796-1:2016, *Laboratory glassware — Bottles — Part 1: Screw-neck bottles*, Table 1 | 500 mL: total height 176, height to shoulder 110, outside diameter 86 (all "approx."), least wall 1.5 mm, inside neck diameter at least 27 mm | §3.2: the nominal capacity is what a bottle of average wall holds filled to the turn of the shoulder; §3.3: to the base of the neck about 15 % more; §5.2.2: a radius at the base, the side cylindrical (25 mL to 2 L); §5.2.3: a radius at the shoulder; §5.2.4: the upper portion conical, met by the neck in as small a radius as manufacture allows; §5.2.6: the neck finished with a strengthening lip. A 500 mL bottle's thread is GL 45 (DURAN's catalogue, dwk.com, 500 mL GL 45, 86 mm across) |
 
@@ -2011,3 +2011,107 @@ apart, this 0.79 r); the surfaces stand at one level within 1 µm (`LEVEL_WITHIN
 takes more than half a layer (`ACROSS_AT_MOST`); a stirred vessel's turbulence crosses at u = (ε w)^⅓ (Kolmogorov's
 scaling, its coefficient taken as 1).
 
+## Other liquids (Stage 108)
+
+Ethanol, acetone and cyclohexane, each a liquid and its vapour (GAME_SPEC §8, §10). Read 2026-11-28; the measured
+tables and every derivation are in `tools/liquids_data.py` (the liquids' rows) and `tools/nrtl_fit.py` (the vapours'
+calibration and the pairs).
+
+**The liquids' thermochemistry (measured).** NIST WebBook's condensed-phase rows at 298.15 K and the TRC compilations
+behind them: ethanol ΔfH° −277.0 ± 0.3 kJ/mol (Chao and Rossini 1965, J. Chem. Eng. Data 10, 374), S° 160.1 and Cp
+112.25 J/mol K (Wilhoit, Chao and Hall 1985, J. Phys. Chem. Ref. Data 14, 1, Table 16); acetone −249.4 ± 0.63 (Wiberg,
+Crocker and Morgan 1991, J. Am. Chem. Soc. 113, 3447), S° 199.8 and Cp 126.6 (Wilhoit et al. 1985, Table 82);
+cyclohexane −156.2 ± 0.79 (Prosen, Johnson and Rossini 1946, J. Res. NBS 37, 51), S° 204.35 (Ruehrwein and Huffman
+1943) and Cp 156.2 (NIST's 35 values, 155.9 to 156.4). Densities at 25 C from each one's reference equation of state
+(below): 0.78513, 0.78470 and 0.77397 g/cm3.
+
+**The vapours (calibrated to measured vapour pressures).** The game holds each heat capacity constant (GAME_SPEC §4.1),
+so a vapour pressure derived from the measured gas rows (NIST, Chao et al. 1986 J. Phys. Chem. Ref. Data 15, 1369,
+Dorofeeva et al. 1986) misses the measured one: ethanol boils 1.7 K high, acetone 3.7 K low (+18 % at 25 C with the
+calorimetric gas entropy, +45 % with the statistical 297.62, which Chao et al.'s own third-law value 294.96 contradicts),
+cyclohexane +4.5 % at 25 C. Each vapour's hf, s0 and cp are fitted by least squares in ln p, the liquid's held, to NIST
+WebBook's Antoine rows over their own ranges to the boiling point: ethanol Kretschmer and Wiebe 1949 (J. Am. Chem. Soc.
+71, 1793; A 5.37229, B 1670.409, C −40.191, 273 to 351.7 K), acetone Ambrose, Sprake and Townsend 1974 (J. Chem.
+Thermodyn. 6, 693; 4.42448, 1312.253, −32.445, 259.16 to 330 K), cyclohexane Willingham, Taylor, Pignocco and Rossini 1945
+(J. Res. NBS 35, 219; 3.96988, 1203.526, −50.287, 293.06 to 354.73 K). Fitted: ethanol vapour −234.249 kJ/mol, 282.36,
+71.46 J/mol K (measured −234.7, 280.64, 65.20); acetone −217.743, 296.13, 99.37 (−218.5, 294.96, 75.02); cyclohexane
+−122.925, 299.00, 119.01 (−123.1, 298.78, 105.34). Each pressure within 0.17 % of its row, each boiling point within
+0.04 K (351.49, 329.44, 353.91 K against 351.45, 329.42, 353.89). The heat of vaporisation they imply at the boiling
+point is 4 to 6 % above the calorimetric one (ethanol 40.6 against 38.7 kJ/mol, Counsell, Fenwick and Lees 1970): the
+game's vapour is an ideal gas, and a real one near its boiling point is a few per cent from it (its Clapeyron slope);
+the pressures, what boiling, a mixture's vapour and Dumas's method read, are the ones held. The liquid's heat of
+combustion (the spirit burner's) is the liquid's own and does not depend on the vapour's rows.
+
+**Densities (calibrated to measured equations of state).** A cubic in t fitted by least squares to each reference
+equation of state's density at 1 atm, its range the table's: ethanol Schroeder, Penoncello and Schroeder 2014 (J. Phys.
+Chem. Ref. Data 43, 043102; its densities by CoolProp 8.1.0, which reproduces those Sotiriadou et al. 2023 print from
+REFPROP, 800.61, 783.54, 766.01 and 747.63 kg/m3 at 280 to 340 K), 0 to 78 C, within 0.0014 %; acetone Lemmon and Span
+2006 (J. Chem. Eng. Data 51, 785), 0 to 56 C, within 0.0004 %; cyclohexane Zhou, Liu, Penoncello and Lemmon 2014 (J.
+Phys. Chem. Ref. Data 43, 043105; NIST WebBook's isobar), 6.71 to 80.71 C, within 0.0008 %. Every liquid of its own
+grows by its own density from 25 C (GAME_SPEC §10, Each liquid's own); its compressibility is water's until Stage 99.
+
+**Viscosities (measured).** Ethanol: Sotiriadou, Ntonti, Velliadou, Antoniadis, Assael and Huber 2023 (Int. J.
+Thermophys. 44, 31; its erratum 44, 46), the 0.1 MPa correlation, Eq. 13, valid 159 to 351.57 K within 2.3 %; acetone:
+Sotiriadou et al. 2025's reference correlation at Lemmon and Span's densities; cyclohexane: Tariq, Jusoh, Riesco and
+Vesovic 2014 (J. Phys. Chem. Ref. Data 43, 033101) by NIST WebBook's isobar. A mixture's: Grunberg and Nissan's ideal
+mean, ln mu = sum x_i ln mu_i (no interaction term: Open).
+
+**Thermal conductivities (measured).** Ethanol: Assael, Sykioti, Huber and Perkins 2013 (J. Phys. Chem. Ref. Data 42,
+023102), the 0.101 MPa line, Eq. 13, 242.73 − 0.2545 T mW/m K, 275 to 340 K within 2.5 %; acetone: Sotiriadou et al.
+2025's correlation (lambda0 + delta at Lemmon and Span's densities); cyclohexane: Koutian, Assael, Huber and Perkins
+2017 (J. Phys. Chem. Ref. Data 46, 013102) by NIST WebBook's isobar. Each liquid's rows for convection and conduction
+(water's columns): rho the fit, cp each one's measured Cp(l) table (Wilhoit et al. 1985; Zhou et al.'s EOS for
+cyclohexane) over its molar mass, nu = mu / rho, alpha = k / (rho cp), Pr = nu / alpha, beta from the fit's slope.
+
+**The vapours in air (measured).** Tang, Shiraiwa, Pöschl, Cox and Kalberer 2015 (Atmos. Chem. Phys. 15, 5585), their
+evaluated means at 298 K and 1 atm: ethanol 0.129 ± 0.009 cm2/s (Lugg 1968's 0.118 among them), acetone 0.107 ± 0.007,
+cyclohexane 0.083 ± 0.005 (in N2 or O2: no measurement in air read). The exponent 1.75: Nagata and Hasegawa 1970 (J.
+Chem. Eng. Japan 3, 143), acetone's and cyclohexane's in N2 at 343 to 403 K (0.140 cm2/s at 343.1 K and 0.124 at 363.2
+K); ethanol's taken the same.
+
+### Liquids that mix (Stage 108)
+
+NRTL (Renon and Prausnitz 1968): ln gamma of each liquid among the cell's liquids from each pair's tau_ab, tau_ba and
+alpha, held at every temperature (G^E / RT a function of composition alone: the excess entropic, so the energy is the
+species table's and the entropy −R sum n ln(x gamma); a heat of mixing is Open, as Pitzer's heat of dilution). Each pair
+fitted by `tools/nrtl_fit.py` to measured isobaric T-x-y with the game's own vapour pressures (its bubble temperature
+and vapour at each measured x, least squares in T / 1 K and y / 0.01), the measured points read from NIST/TRC's ThermoML
+Archive (data.nist.gov, doi 10.18434/mds2-2422), the papers' own numbers, or the Dortmund Data Bank's free pages:
+
+- ethanol + water: Kamihama, Matsuda, Kurihara, Tochigi and Oba 2012 (J. Chem. Eng. Data 57, 339), 21 points at
+  101.3 kPa: tau_ab 0.1133, tau_ba 1.6817, alpha 0.4027; T rms 0.09 K, y rms 0.0015; the azeotrope at x 0.887 and
+  351.30 K, where Lai, Lin and Tu 2014 (J. Chem. Thermodyn. 68, 13) measured 351.32 K and x 0.891.
+- acetone + water: Reinders and de Minjer 1947 (Recl. Trav. Chim. Pays-Bas 66, 573), 13 points at 101.33 kPa (to x
+  0.736: the weakest set): 0.5392, 1.5128, 0.2302; T rms 1.0 K, y rms 0.020.
+- acetone + ethanol: Ku and Tu 2005 (Fluid Phase Equilib. 231, 99), 19 points at 101.32 kPa: 0.0738, 0.5250, 0.3 (the
+  free fit's alpha, 0.05, no better); T rms 0.42 K, y rms 0.007.
+- ethanol + cyclohexane: Li et al. 2018 (Fluid Phase Equilib. 476, 103) from x 0.03 and Zhao et al. 2006 (J. Chem.
+  Eng. Data 51, 1755) at 101.3 kPa, held stable (one liquid at every share: the free fit split by 2e-5 near x 0.25):
+  1.4040, 2.3067, 0.4583; Zhao's T rms 0.81 K; the azeotrope at x 0.445 and 337.64 K (Li's minimum 337.65 K at x
+  0.4345). The two sets differ by 2.7 K at x 0.02; an alcohol in an alkane, its gamma held at every temperature, is
+  NRTL's hardest case (Open).
+- acetone + cyclohexane: Mejia, Segura, Cartes and Calvo 2008 (Fluid Phase Equilib. 270, 75), 20 points at 94 kPa:
+  0.9632, 1.0293, 0.4125; T rms 0.16 K, y rms 0.0024; the azeotrope at x 0.757 and 324.47 K (theirs near 0.74, 324.28 K).
+- water + cyclohexane, which do not mix: the mutual solubilities at 298 K, IUPAC Solubility Data Series vol. 37
+  (Hefter, the critical evaluation: x 1.2e-5 of cyclohexane in water, 3.7e-4 of water in cyclohexane, "very
+  tentative"), at alpha 0.2: 9.5609, 6.5071. Their heteroazeotrope at 101.3 kPa, 342.55 K and y 0.701 (Verhoeye 1968, J.
+  Chem. Eng. Data 13, 462; Li 2017), is the vapour pressures' own: 342.55 K and 0.702. One liquid holding both would
+  stand at activities to 254, so until layers of liquids (Stage 99) a cell holding both mixes them ideally.
+
+### Burning (Stage 108)
+
+**Ethanol's combustion, one step (measured, read second-hand).** Westbrook and Dryer 1981, "Simplified reaction
+mechanisms for the oxidation of hydrocarbon fuels in flames" (Combust. Sci. Technol. 27, 31; doi
+10.1080/00102208108946970), their global rate for ethanol: A 1.5e12, Ea 30.0 kcal/mol (125.52 kJ/mol), orders 0.15 in
+the fuel and 1.6 in O2, in cm, mol and s (A in (mol/cm3)^-0.75 /s), fitted to laminar flame speeds and the rich and
+lean flammability limits. The paper itself was not read: the row is as a later paper prints it, citing them
+(arXiv:2307.16145, Table 1). Held by the law written out by hand at 1800 K; at 293 K it gives some 6e-16 mol/s in a
+mixture of a few mmol of vapour in half a mole of air, a quantum or two an hour.
+
+**Refractive indices (measured).** Each liquid's visible dispersion, a liquid's index the volume mean of its liquids'
+(Stage 78): ethanol Kedenburg, Vieweg, Gissibl and Giessen 2012 (Opt. Mater. Express 2, 1588; Abbe refractometer, 20 C,
+0.50 to 1.60 µm; their Sellmeier A1 0.83189, B1 0.00930 µm², A2 −0.15582, B2 −49.452 µm², below 500 nm extrapolated);
+acetone Chang et al. 2024 (UCF CREOL; 21.6 C, 543 to 1970 nm; n² − 1 = 0.8144 λ² / (λ² − 108²), λ in nm; nothing below
+543 nm verified); cyclohexane Kozma, Krok and Riedle 2005 (J. Opt. Soc. Am. B 22, 1479; 22 C, 230 to 641 nm, as
+refractiveindex.info transcribes it, checked against the values Chang et al. quote). Held at 589 nm to the CRC
+Handbook's n_D at 20 C, 1.3611, 1.3588 and 1.42662, within 0.0015. In the long-wave each is water's (Open).

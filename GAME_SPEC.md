@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.116.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.116.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1090,6 +1090,22 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   - Per kg of solvent, so twice the solution goes the same way, molality for molality (M2).
   - While a species with an order is absent its rate is nought, and nothing is probed.
   - Inhibitors (a negative order) are not taken: such a rate grows without bound as its species runs out.
+- **Gas law** (`"law": "gas"`, Stage 108): a reaction among a cell's gases, in moles of the reaction per second,
+  `r = A e^(−Ea/RT) · Π C_j^{n_j} · V · f(A)`, `C_j` each ordered gas's concentration in mol/cm³ (y_j P / RT), `V` the
+  cell's gas volume in cm³: Westbrook and Dryer's one-step global form (1981), what they fitted to flames' speeds and
+  limits. Over a step it is exact in its first ordered reactant as the solution law is, the others held; the limiter
+  and the affinity's sign as every rated law. Burning is this law: at a room's temperature ethanol's vapour and the
+  air's oxygen stand for ever (`e^(−Ea/RT)` some 1e-22), in a flame they burn as fast as they meet, and a flame keeps
+  itself hot by what it burns. Its heat is the species table's: the heat of combustion is the products' formation
+  less the fuel's, nothing entered.
+- **Burning in a flame** *(PLANNED: the stage after 108, the spirit burner; the user's split)*: a flame is a small gas cell of its own over a wick, joined
+  to the room's air. The wick feeds it liquid fuel at Spalding's burning rate (`ṁ ∝ (k/c_p) ln(1 + B)`, B the fuel's
+  mass transfer number), the room feeds it air for the fuel's oxygen at the stoichiometric surface a diffusion flame
+  burns at; the fuel's vapour and the air burn there by the gas law, the flame's temperature the energy's own. What
+  stands over it takes heat across an impinging flame's boundary layer (Sibulkin's stagnation-point law over the area
+  it covers); its hot products leave into the room's air, which gains their carbon dioxide and water; a share of its
+  heat leaves as radiation. What a vessel over it gets is a result: the rest goes with the gases, as it goes from a
+  spirit burner under a flask.
 - A reaction runs in a cell only where every species it names has thermodynamic data.
 
 **Demo subset:** malachite decomposition `Cu2CO3(OH)2(s) → 2 CuO(s) + CO2(g) + H2O(g)`, first
@@ -1438,6 +1454,32 @@ is part of `μ`, so conservation and the second law are untouched.
   conductivity (Filippov).
 - **Surface tension** (Macleod-Sugden), **osmotic pressure**, **dielectric constant**.
 - **Real gases:** virial or cubic equation of state.
+
+**Each liquid's own (Stage 108).** A liquid species may have its own density by temperature (Kell's form: water's
+Kell 1975, the others a cubic fitted to their reference equations of state), viscosity and rows for convection and
+conduction (`data/liquids.json`; water's moved there from `solutions.json` unchanged). Its volume grows from 25 C by its
+own density (each liquid a group of its own in a cell's expanding volume, the solutes with water's); a cell's liquid's
+viscosity is Grunberg and Nissan's ideal mean (ln mu = sum x_i ln mu_i) and its rows the mean of its liquids' by
+volume; a liquid with no entry (mercury, until Stage 99), and every solute, grows and flows as water does. Every liquid
+gives to pressure as water does until Stage 99. Water alone computes as it did before, to the bit.
+
+**A stopper with a bore (Stage 108).** A stopper may have a hole through it (`bore_mm`, `bore_length_mm`): on a mouth
+it leaves the mouth open, gas leaving or entering it as the cell needs, and the vessel's gas exchanged with the room's
+air by diffusion through the bore, π r² / L in series with the vessel's own mouth (§6, Stage 50). A stopper moves with
+its vessel (a stoppered flask is carried, weighed, stood in a bath); one vessel stands alone in another wherever its
+outside is within the other's inside at every height.
+
+**Liquids that mix (Stage 108): NRTL.** A liquid's activity among the cell's liquids is `ln a = ln x_i − φ n_particles /
+n_liquid + ln γ_i`, `ln γ_i` by Renon and Prausnitz's NRTL over the liquids' mole fractions (solutes not counted): for
+each pair the table lists (`liquids.json` `pairs`), `τ_ab`, `τ_ba` and `α`, held at every temperature, so `G^E/RT` is a
+function of composition alone: the excess is entropic, the energy the species table's, the entropy `−R Σ n ln(x γ)`
+(a heat of mixing is Open, as Pitzer's heat of dilution). A pair not listed mixes ideally. A pair that separates where
+it meets (`splits`: water and cyclohexane) mixes ideally until layers of liquids hold the two apart (Stage 99): one
+liquid holding both would stand at activities far above 1. Each pair is fitted to measured isobaric vapour-liquid
+equilibria with the game's own vapour pressures; the vapours' rows are calibrated to measured vapour pressures (the
+game holds heat capacities constant, and its vapour is an ideal gas). Molality is still per 55.51 mol of the cell's
+liquid, and water's ionisation reads water's activity without its NRTL share: a salt in a mixed solvent (experiment
+51) is the follow-up's (Open).
 
 **Electrolytes (Pitzer).** The solution's excess Gibbs energy, per kilogram of water `w`:
 
@@ -4041,6 +4083,13 @@ stand on.
       viewer), two unknowns drawn by the seed, and a mole of sodium's photons, 203 kJ. The flame's load is checked
       element by element (`flame_umol` with an element for its measure); a tutorial reads the room's lights
       (`lights_at_most`, `lights_at_least`); the viewer's probe dropped in a lit flame rests on its burner.
+    - `mixtures` (C9; Stage 108): ethanol and two mixtures with water (50 and 20 % by mass) boiled in a water bath, each
+      read off its plateau: 78.1, 81.5 and 86.7 C against Kamihama et al.'s 78.3, 81.8 and 86.6 and Raoult's 78.3, 92.0
+      and 97.4; the first vapour richer in ethanol than its liquid.
+    - `dumas` (experiment 29; Stage 108): a volatile unknown (acetone or cyclohexane, by the seed) boiled away in a 250 mL
+      conical flask under a stopper with a capillary through it, in 800 mL of boiling water in a 1000 mL beaker; the
+      flask at the vapour's temperature, cooled to 22 C and weighed: M = m R T / (P V), 45 g/mol for acetone, low by the
+      share of the flask its vapour still holds at the weighing (Dumas's correction, which the report explains).
   - `demo`, the demo's tutorial (§13.2), and `free_lab`, its bench with no tutorial.
 - **To come** *(PLANNED)*, each needing the simulation to grow first (`docs/EXPERIMENTS_ROADMAP.md`):
   the rest of acids, bases and pH (weak acids, indicators, a burette); the rest of precipitation and gas (a sodium carbonate, a cloudy suspension); boiling, bubbling and agitation (bubbles from a heated floor's film, collapsing in a cooler bulk); freezing and
@@ -4215,6 +4264,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure, within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them | 1e-9 of the law, a quantum of energy | 89 |
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges | exact (half a quantum a crossing) | 94 |
+| L1 | A liquid among liquids is at its NRTL activity (Stage 108; `chem/invariants.hpp`): in a cell of liquids with nothing dissolved, each liquid's activity is its mole fraction times its NRTL γ, the table's pairs worked out apart from the model's sums (a pair that splits, or none, ideal). It fires on a γ left out of a liquid's activity | 1e-9 relative | 108 |
+| L2 | Gibbs and Duhem (Stage 108; `chem/invariants.hpp`): between two compositions of a liquid mixture a step δ apart, Σ x_i d ln γ_i is nought to 10 δ²: every γ is a derivative of one excess Gibbs energy. It fires on Margules' two unequal constants | 10 δ² | 108 |
 | Q1 | A solution's conductivity lies between nought and Kohlrausch's limit (Stage 65; `chem/invariants.hpp`): no less than nought and no more than the sum of its ions' limiting conductivities, what no atmosphere lowers; nought in a cell with no ion (water's own ions are always there with water). It fires on a reading past the limit, below nought, and one in a cell with no ion | exact | 65 |
 | N1 | Electroneutrality (Stage 63; `chem/invariants.hpp`): no step changes a cell's charge. What moves between cells moves as neutral matter and every transform is balanced in charge, so a cell built neutral stays so. It fires on a lone ion carried from one cell to another, though the world's charge is constant | exact | 63 |
 | C5 | Ledger closure: the step's primitive calls sum to its state change | exact | 1 |

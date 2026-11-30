@@ -1,0 +1,387 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 108; docs/CURRICULUM.md, C9) on data/benches/mixtures.json: ethanol and two of its mixtures with water boiled in a water bath; their boiling points against Raoult's law.",
+	"title": "Experiment: boiling points of mixtures",
+	"bench": "../benches/mixtures.json",
+	"report": [
+		{
+			"label": "ethanol's boiling point",
+			"unit": "C",
+			"truth": "78.3",
+			"tolerance": 1.0,
+			"why": "NIST: 351.45 K, 78.3 C at one atmosphere."
+		},
+		{
+			"label": "the 50 % mixture's boiling point",
+			"unit": "C",
+			"truth": "81.8",
+			"tolerance": 1.0,
+			"predict": true,
+			"ideal": 92.0,
+			"why": "Measured (Kamihama et al. 2012): 81.8 C at x 0.28. Raoult's ideal mixture would boil at 92.0 C: ethanol and water attract each other less than each attracts its own, so each escapes the mixture more readily than its share alone would let it, and the mixture boils lower."
+		},
+		{
+			"label": "the 20 % mixture's boiling point",
+			"unit": "C",
+			"truth": "86.6",
+			"tolerance": 1.0,
+			"why": "Measured: 86.6 C at x 0.089; Raoult's ideal 97.4 C."
+		},
+		{
+			"label": "the first vapour off the 20 % mixture is",
+			"single": true,
+			"choices": [
+				{
+					"label": "richer in ethanol than the liquid",
+					"truth": "1"
+				},
+				{
+					"label": "the same as the liquid",
+					"truth": "0"
+				},
+				{
+					"label": "richer in water than the liquid",
+					"truth": "0"
+				}
+			],
+			"why": "About 53 % ethanol by mole over a liquid of 9 %: why distilling a mixture makes it stronger, as far as the azeotrope (95.6 % by mass at 78.15 C), whose vapour is its liquid."
+		},
+		{
+			"label": "against Raoult's ideal mixtures, real ethanol and water mixtures boil",
+			"single": true,
+			"choices": [
+				{
+					"label": "lower",
+					"truth": "1"
+				},
+				{
+					"label": "the same",
+					"truth": "0"
+				},
+				{
+					"label": "higher",
+					"truth": "0"
+				}
+			],
+			"why": "A positive deviation from Raoult's law: each liquid's activity is above its mole fraction (its activity coefficient over 1), so the vapour pressure is higher and the mixture boils lower."
+		}
+	],
+	"steps": [
+		{
+			"title": "Your guess",
+			"text": "An ideal mixture boils between its two liquids' boiling points, nearer the one there is more of (Raoult's law): half ethanol by mass would boil near 92 C. Guess the 50 % mixture's boiling point.",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "90"
+				},
+				{
+					"click": "predict:make"
+				}
+			],
+			"part": "Heating"
+		},
+		{
+			"title": "The burner under the bath",
+			"text": "Drag the burner under the water bath.",
+			"checks": [
+				{
+					"text": "the burner is under the bath",
+					"when": {
+						"item": "burner",
+						"under": "bath"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burner",
+						"item:bath"
+					]
+				}
+			]
+		},
+		{
+			"title": "A steady flame",
+			"text": "Right-click the burner and open its valve about half way.",
+			"checks": [
+				{
+					"text": "the valve about half open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"valve_at_least": 0.3
+							},
+							{
+								"item": "burner",
+								"valve_at_most": 0.7
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0.5"
+				}
+			]
+		},
+		{
+			"title": "Stand the ethanol in the bath",
+			"text": "Drag the tube of ethanol onto the bath and choose \"stand\". A hot water bath heats it gently and evenly, with no flame near the ethanol.",
+			"checks": [
+				{
+					"text": "the ethanol stands in the bath",
+					"when": {
+						"item": "ethanol",
+						"place": "in"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:ethanol",
+						"item:bath"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "Stand the 50 % mixture in it",
+			"text": "Stand the 50 % mixture in the bath too.",
+			"checks": [
+				{
+					"text": "the 50 % mixture stands in the bath",
+					"when": {
+						"item": "half",
+						"place": "in"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:half",
+						"item:bath"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "And the 20 % mixture",
+			"text": "Stand the 20 % mixture in the bath as well.",
+			"checks": [
+				{
+					"text": "the 20 % mixture stands in the bath",
+					"when": {
+						"item": "fifth",
+						"place": "in"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:fifth",
+						"item:bath"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "Log the ethanol's temperature",
+			"text": "Right-click the tube of ethanol and record its temperature, logged every 5 s.",
+			"checks": [
+				{
+					"text": "the ethanol's temperature logged",
+					"when": {
+						"item": "ethanol",
+						"logging": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:ethanol"
+				},
+				{
+					"click": "record:ethanol:celsius"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:5"
+				}
+			]
+		},
+		{
+			"title": "Log the 50 % mixture's",
+			"text": "Log the 50 % mixture's temperature the same way.",
+			"checks": [
+				{
+					"text": "the 50 % mixture's temperature logged",
+					"when": {
+						"item": "half",
+						"logging": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:half"
+				},
+				{
+					"click": "record:half:celsius"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:5"
+				}
+			]
+		},
+		{
+			"title": "Log the 20 % mixture's",
+			"text": "And the 20 % mixture's.",
+			"checks": [
+				{
+					"text": "the 20 % mixture's temperature logged",
+					"when": {
+						"item": "fifth",
+						"logging": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:fifth"
+				},
+				{
+					"click": "record:fifth:celsius"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:log:5"
+				}
+			]
+		},
+		{
+			"title": "Speed up time",
+			"text": "Speed the clock up ten times.",
+			"checks": [
+				{
+					"text": "time runs at least 10 times faster",
+					"when": {
+						"speed_at_least": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "The ethanol boils",
+			"text": "Watch the notebook's plot: the ethanol warms, then holds at its boiling point while it boils away, well below the bath's 100 C.",
+			"checks": [
+				{
+					"text": "some of the ethanol boiled away",
+					"when": {
+						"item": "ethanol",
+						"species": "ethanol",
+						"below_g": 7.0
+					},
+					"wait": true
+				}
+			],
+			"play": [],
+			"part": "Boiling"
+		},
+		{
+			"title": "The mixtures boil",
+			"text": "Each mixture holds at its own boiling point, between ethanol's and water's. As ethanol leaves faster than water, each slowly creeps up.",
+			"checks": [
+				{
+					"text": "some of the 50 % mixture's ethanol boiled away",
+					"when": {
+						"item": "half",
+						"species": "ethanol",
+						"below_g": 3.5
+					},
+					"wait": true
+				},
+				{
+					"text": "some of the 20 % mixture's ethanol boiled away",
+					"when": {
+						"item": "fifth",
+						"species": "ethanol",
+						"below_g": 1.4
+					},
+					"wait": true
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "The burner off",
+			"text": "Close the burner's valve. Read each tube's boiling point from the notebook's plot: where it first held still.",
+			"checks": [
+				{
+					"text": "the burner is off",
+					"when": {
+						"item": "burner",
+						"valve_at_most": 0
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				}
+			]
+		}
+	]
+}

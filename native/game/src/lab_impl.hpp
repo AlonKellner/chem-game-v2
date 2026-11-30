@@ -221,6 +221,9 @@ struct Item {
 	// pressure (GAME_SPEC §13, Stage 28): a stopper's hold (the force its friction holds it in a neck by, N); an
 	// upright bottle's screw cap on, sealing it
 	double hold_n = 0.0;
+	// (Stage 108) a stopper with a hole through it, mm: its bore and its length; 0: it seals. A bored one leaves its
+	// vessel's mouth open, its gas exchanged with the room's air through the bore (Dumas's flask's capillary)
+	double bore_mm = 0.0, bore_length_mm = 0.0;
 	bool screwed = false;
 	// a viewer (Stage 42): where its probe is fixed (ItemView: probe_on, probe_room, probe_u, probe_v)
 	std::string probe_on;
@@ -465,6 +468,10 @@ inline std::string named(const SpeciesTable &table, SpeciesId s) {
 } // namespace
 
 struct Lab::Impl {
+	// (Stage 108) whether what is on a vessel's mouth joins it to something: a stopper in its mouth moves with it (a
+	// stoppered flask is carried), what else is on it (a balloon, a syringe, tubing) holds it where it is
+	bool joined(const Item &x) const { return x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind != Kind::Stopper; }
+
 	std::optional<Simulation> sim;
 	std::vector<Item> items;
 	// Supplies (GAME_SPEC §13, Stage 61): what the bench gives without a square. Each is a template in a world of its

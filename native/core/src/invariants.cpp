@@ -1,8 +1,10 @@
 #include "chem/invariants.hpp"
 
+#include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
 #include <optional>
+#include <cmath>
 #include <cstdio>
 #include <string>
 #include <cstdlib>
@@ -368,6 +370,93 @@ Violations check_Q1(const SpeciesTable &table, const CellState &cell, double kap
 		out.push_back(buffer);
 	} else if (!ions && kappa != 0.0) {
 		std::snprintf(buffer, sizeof buffer, "Q1: a conductivity of %g S/m in a cell with no ion", kappa);
+		out.push_back(buffer);
+	}
+	return out;
+}
+
+Violations check_L1(const SpeciesTable &table, const CellState &cell, const std::function<double(SpeciesId)> &activity) {
+	Violations out;
+	std::vector<int32_t> liquids;
+	double total = 0.0;
+	for (size_t s = 0; s < cell.amount.size(); ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (cell.amount[s] <= 0 || def.wall) {
+			continue;
+		}
+		if (def.phase == Phase::Aqueous) {
+			return out; // (what is dissolved has its own share: Pitzer's, which L1 does not read)
+		}
+		if (def.phase == Phase::Liquid) {
+			liquids.push_back(static_cast<int32_t>(s));
+			total += static_cast<double>(cell.amount[s]);
+		}
+	}
+	// each pair's tau of i among j, and alpha: the table's, written out apart from the model's sums
+	const auto pair = [&](int32_t i, int32_t j, double &tau, double &alpha) {
+		tau = 0.0;
+		alpha = 0.0;
+		for (const LiquidPairDef &p : table.solution().liquid_pairs) {
+			if (!p.splits && p.a == i && p.b == j) {
+				tau = p.tau_ab;
+				alpha = p.alpha;
+			} else if (!p.splits && p.a == j && p.b == i) {
+				tau = p.tau_ba;
+				alpha = p.alpha;
+			}
+		}
+	};
+	const size_t n = liquids.size();
+	for (size_t i = 0; i < n; ++i) {
+		const double xi = static_cast<double>(cell.amount[static_cast<size_t>(liquids[i])]) / total;
+		// ln gamma_i = C_i / D_i + sum_j x_j G_ij / D_j (tau_ij - C_j / D_j), C_j = sum_k x_k tau_kj G_kj, D_j = sum_k x_k G_kj
+		const auto sums = [&](size_t j, double &c, double &d) {
+			c = 0.0;
+			d = 0.0;
+			for (size_t k = 0; k < n; ++k) {
+				const double xk = static_cast<double>(cell.amount[static_cast<size_t>(liquids[k])]) / total;
+				double tau = 0.0, alpha = 0.0;
+				if (k != j) {
+					pair(liquids[k], liquids[j], tau, alpha);
+				}
+				const double g = exp(-alpha * tau);
+				c += xk * tau * g;
+				d += xk * g;
+			}
+		};
+		double ci = 0.0, di = 0.0;
+		sums(i, ci, di);
+		double ln_gamma = ci / di;
+		for (size_t j = 0; j < n; ++j) {
+			const double xj = static_cast<double>(cell.amount[static_cast<size_t>(liquids[j])]) / total;
+			double tau = 0.0, alpha = 0.0;
+			if (j != i) {
+				pair(liquids[i], liquids[j], tau, alpha);
+			}
+			double cj = 0.0, dj = 0.0;
+			sums(j, cj, dj);
+			ln_gamma += xj * exp(-alpha * tau) / dj * (tau - cj / dj);
+		}
+		const double expected = log(xi) + ln_gamma, got = log(activity(SpeciesId{ liquids[i] }));
+		if (!(std::fabs(got - expected) <= 1e-9 * (1.0 + std::fabs(expected)))) {
+			char buffer[240];
+			std::snprintf(buffer, sizeof buffer, "L1: %s at x %.6g: ln a %.9g, where x gamma by NRTL gives %.9g", std::string(table.species(SpeciesId{ liquids[i] }).id).c_str(), xi,
+					got, expected);
+			out.push_back(buffer);
+		}
+	}
+	return out;
+}
+
+Violations check_L2(std::span<const double> x, std::span<const double> before, std::span<const double> after, double step) {
+	Violations out;
+	double sum = 0.0;
+	for (size_t i = 0; i < x.size() && i < before.size() && i < after.size(); ++i) {
+		sum += x[i] * (after[i] - before[i]);
+	}
+	if (!(std::fabs(sum) <= 10.0 * step * step + 1e-12)) {
+		char buffer[160];
+		std::snprintf(buffer, sizeof buffer, "L2: sum of x d ln gamma is %.3g over a step of %.3g in mole fraction: no one excess Gibbs energy gives it", sum, step);
 		out.push_back(buffer);
 	}
 	return out;

@@ -183,6 +183,10 @@ json Lab::Impl::save() const {
 				{ "wall_mm", bits(item.wall_mm) }, { "floor_mm", bits(item.floor_mm) }, { "glassware", item.glassware }, { "nominal_ml", bits(item.nominal_ml) } });
 		if (item.kind == Kind::Stopper) { // a lab without a stopper or a cap on saves as before (Stage 28)
 			list.back()["hold_n"] = bits(item.hold_n);
+			if (item.bore_mm > 0.0) { // (Stage 108) a stopper with a hole through it
+				list.back()["bore_mm"] = bits(item.bore_mm);
+				list.back()["bore_length_mm"] = bits(item.bore_length_mm);
+			}
 		}
 		if (!item.lamp.empty()) { // (Stage 85)
 			list.back()["lamp"] = item.lamp;
@@ -651,6 +655,10 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 					why = "the save holds a number that is not one";
 					return nullptr;
 				}
+			}
+			if ((j.contains("bore_mm") && !from_bits(j.at("bore_mm"), item.bore_mm)) || (j.contains("bore_length_mm") && !from_bits(j.at("bore_length_mm"), item.bore_length_mm))) {
+				why = "the save holds a number that is not one";
+				return nullptr;
 			}
 			if (j.contains("hold_n") && !from_bits(j.at("hold_n"), item.hold_n)) {
 				why = "the save holds a number that is not one";
