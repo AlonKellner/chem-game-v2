@@ -73,6 +73,10 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 		}
 		return text_of("fast: half of it goes in %.3g s", 0.6931471805599453 * tau);
 	}
+	if (k.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases: how fast, at its temperature
+		const double burns = chem::gas_rate(table, state, k, kelvin, P_ATMOSPHERE) * f;
+		return text_of("among gases, %.3g mol/s", burns) + text_of(" at %.0f C", kelvin - 273.15) + (burns < 1e-12 ? std::string(": too cold to burn") : std::string());
+	}
 	if (k.law == Kinetics::Law::Solution) { // (Stage 87) in solution: what its rate goes with, and what catalyses it
 		std::string says = text_of("in solution, %.3g mol/kg/s: ", chem::solution_rate(table, state, k, kelvin) * f);
 		std::string catalysts;

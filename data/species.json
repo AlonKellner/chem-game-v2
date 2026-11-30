@@ -194,6 +194,12 @@
 		{"id": "hydrogen", "formula": "H2", "phase": "g", "thermo": {"hf_kj": 0, "cp": 28.824, "s0": 130.684}, "air_diffusion": {"cm2_s": 0.779, "exponent": 1.75}},
 		{"id": "copper_nitrate_aq", "retired": true, "formula": "Cu(NO3)2", "phase": "aq", "ions": {"Cu+2": 1, "NO3-1": 2}, "volume_cm3": 58.48, "thermo": {"hf_kj": -336.72, "cp": 368.374, "s0": 221.18}},
 		{"id": "copper_trihydroxo", "formula": "Cu(OH)3-1", "phase": "aq", "ions": {"Cu(OH)3-1": 1}, "basis": {"Cu+2": 1, "H+1": -3}, "volume_cm3": 21.207, "thermo": {"hf_kj": -673.984, "cp": 948.085, "s0": -6.662126}},
-		{"id": "copper_tetrahydroxo", "formula": "Cu(OH)4-2", "phase": "aq", "ions": {"Cu(OH)4-2": 1}, "basis": {"Cu+2": 1, "H+1": -4}, "volume_cm3": 39.276, "thermo": {"hf_kj": -903.978, "cp": 1239.81, "s0": -0.252735}}
+		{"id": "copper_tetrahydroxo", "formula": "Cu(OH)4-2", "phase": "aq", "ions": {"Cu(OH)4-2": 1}, "basis": {"Cu+2": 1, "H+1": -4}, "volume_cm3": 39.276, "thermo": {"hf_kj": -903.978, "cp": 1239.81, "s0": -0.252735}},
+		{"id": "ethanol", "formula": "C2H6O", "phase": "l", "density": 0.78513, "thermo": {"hf_kj": -277.0, "cp": 112.25, "s0": 160.1}},
+		{"id": "ethanol_vapour", "formula": "C2H6O", "phase": "g", "thermo": {"hf_kj": -234.249, "cp": 71.46, "s0": 282.36}, "air_diffusion": {"cm2_s": 0.129, "exponent": 1.75}},
+		{"id": "acetone", "formula": "C3H6O", "phase": "l", "density": 0.78470, "thermo": {"hf_kj": -249.4, "cp": 126.6, "s0": 199.8}},
+		{"id": "acetone_vapour", "formula": "C3H6O", "phase": "g", "thermo": {"hf_kj": -217.743, "cp": 99.37, "s0": 296.13}, "air_diffusion": {"cm2_s": 0.107, "exponent": 1.75}},
+		{"id": "cyclohexane", "formula": "C6H12", "phase": "l", "density": 0.77397, "thermo": {"hf_kj": -156.2, "cp": 156.2, "s0": 204.35}},
+		{"id": "cyclohexane_vapour", "formula": "C6H12", "phase": "g", "thermo": {"hf_kj": -122.925, "cp": 119.01, "s0": 299.00}, "air_diffusion": {"cm2_s": 0.083, "exponent": 1.75}}
 	]
 }
