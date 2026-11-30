@@ -16,7 +16,14 @@ The loop (one daemon on the machine, a pid file):
   else once QUIET seconds have passed since the last merge;
 - it idles out after a day with nothing to verify (the next merge starts it again).
 It verifies in a worktree of its own (.claude/worktrees/verify-main, detached at the commit), takes no ticket in the
-gates' queue (it would hold every other gate for its hour) and runs below them (nice 15).
+gates' queue (it would hold every other gate for its hour) and runs at the gates' priority (nice 10).
+
+(Stage 122) What changed, not everything again: the result cache at the full level (an entry whose inputs, by what it
+reaches, passed a full verification is not run again: the same inputs give the same result), then the map of what each
+entry reaches made again for the entries that ran (their reach may have moved). Once a week (VERIFY_UNCACHED_DAYS, 7)
+everything runs, the cache off, and the whole map is made again: what a cache or a map could miss (a test that is not
+deterministic, a reach the map lost) is caught there. 2026-11-30: uncached, on a third of the cores at nice 15, under
+the day's load of 50 to 60, a verification had done 9 of 2,384 entries in two hours.
 
 A failure is not reverted: it is made plain, the status file (~/Library/Caches/chem-game-v2/verify/status.json: the
 commit, what failed, the log), a banner every make and gate prints, and a notification. An agent that sees it fixes
@@ -36,6 +43,7 @@ QUIET = int(os.environ.get("VERIFY_QUIET_S", "600"))
 IDLE_OUT = int(os.environ.get("VERIFY_IDLE_OUT_S", str(24 * 3600)))
 TIME_LIMIT = int(os.environ.get("VERIFY_TIME_LIMIT_S", str(4 * 3600)))
 POLL = int(os.environ.get("VERIFY_POLL_S", "30"))
+UNCACHED_DAYS = float(os.environ.get("VERIFY_UNCACHED_DAYS", "7"))
 
 
 def vdir():
@@ -107,6 +115,16 @@ def failures_of(log_text):
     return sorted(set(out))
 
 
+def ran_in(log_text):
+    """(Stage 122) The release run's entries that ran, from the gates' log directory a verification's log names."""
+    m = re.findall(r"logs: (\S+?)\)", log_text)
+    try:
+        text = open(os.path.join(m[-1], "ctest.log"), errors="replace").read() if m else ""
+    except OSError:
+        return None
+    return sorted(set(re.findall(r"Test +#\d+: (\S+) \.", text)))
+
+
 def notify(text):
     if sys.platform == "darwin":
         subprocess.run(["osascript", "-e", f'display notification "{text}" with title "chem-game-v2: main"'],
@@ -122,16 +140,16 @@ def verify(sha):
     write("running.json", {"sha": sha, "started": int(time.time()), "pid": os.getpid()})
     log = path("verify.log")
     t0 = time.time()
-    # (every entry run, none taken from the cache: the verification is of main itself)
-    env = dict(os.environ, LEVEL="full", GATE_QUEUE="0", GATE_CACHE="0")
-    # (Stage 119) out of the way as well as below: an entry started only while the machine's load leaves room
-    # (GATE_TEST_LOAD), the sanitizers' run and the builds on a third of the cores (a full run at 12 + 12 jobs made a
-    # load of 64 with two sessions' gates beside it, 2026-11-29); it is not in a hurry
-    ncpu = os.cpu_count() or 4
-    env.update(GATE_TEST_LOAD=str(ncpu), CTEST_JOBS=str(max(2, ncpu // 3)), JOBS=str(max(2, ncpu // 3)))
+    # (Stage 122) what changed since a full verification passed it (the cache at the full level); every entry once a
+    # week (the cache off). At the gates' priority, on every core: a third of them at nice 15 under the day's load ran
+    # 9 entries in two hours (2026-11-30)
+    uncached = time.time() - read("uncached.json", {}).get("at", 0) > UNCACHED_DAYS * 86400
+    env = dict(os.environ, LEVEL="full", GATE_QUEUE="0", GATE_CACHE="0" if uncached else "1")
     env.pop("GATE_QUEUE_HELD", None)
     with open(log, "w") as f:
-        p = subprocess.Popen(["nice", "-n", "15", "./gates.sh"], cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT,
+        print(f"verify: {sha[:9]}, " + ("every entry (the week's uncached run)" if uncached else "what changed since a "
+              "full verification passed it"), file=f, flush=True)
+        p = subprocess.Popen(["nice", "-n", "10", "./gates.sh"], cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT,
                              start_new_session=True)
         try:
             rc = p.wait(timeout=TIME_LIMIT)
@@ -139,9 +157,12 @@ def verify(sha):
             os.killpg(p.pid, signal.SIGTERM)
             p.wait()
             rc = -1
-        # (then what each entry reaches, mapped again on main: the result cache's keys, tools/impact.py)
-        if rc == 0 and time.time() - t0 < TIME_LIMIT:
-            m = subprocess.Popen(["nice", "-n", "15", "make", "-s", "impact-map"], cwd=tree, env=env, stdout=f,
+        # (then what each entry reaches, mapped again on main: the result cache's keys, tools/impact.py; Stage 122: the
+        # entries that ran, or every one after the uncached run)
+        ran = None if uncached else ran_in(open(log, errors="replace").read())
+        if rc == 0 and time.time() - t0 < TIME_LIMIT and ran != []:
+            regex = [] if ran is None else [f"IMPACT_RE=^({'|'.join(re.escape(n) for n in ran)})$"]
+            m = subprocess.Popen(["nice", "-n", "10", "make", "-s", "impact-map"] + regex, cwd=tree, env=env, stdout=f,
                                  stderr=subprocess.STDOUT, start_new_session=True)
             try:
                 m.wait(timeout=max(60, TIME_LIMIT - (time.time() - t0)))
@@ -153,6 +174,8 @@ def verify(sha):
     result = {"sha": sha, "result": "ok" if rc == 0 else ("timeout" if rc == -1 else "FAIL"), "failed": failed,
               "log": log, "ended": int(time.time()), "wall_s": int(time.time() - t0)}
     write("status.json", result)
+    if uncached and rc == 0:
+        write("uncached.json", {"sha": sha, "at": int(time.time())})
     try:
         os.unlink(path("running.json"))
     except OSError:
@@ -200,6 +223,13 @@ def self_test():
     assert decide(1000, None, "b", None) == ("verify", 0)                # never verified, no merge noted: verifies
     w = decide(1000, 1000 - 100, "b", "a")                               # merged 100 s ago: waits at most a poll
     assert w[0] == "wait" and 0 < w[1] <= POLL
+    # (Stage 122) the entries a verification ran, from its gates' log directory
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "ctest.log"), "w").write("  1/3 Test  #12: chem_tests.a.1 ......   Passed    1.0 sec\n"
+                                                     "  2/3 Test #400: lab_tests.b.2 .......   Passed    2.0 sec\n")
+        assert ran_in(f"total 9 ok   (wall; LEVEL=full, logs: {d})\n") == ["chem_tests.a.1", "lab_tests.b.2"]
+        assert ran_in("no logs named") == []
     print("verify_main: self-test ok")
     return 0
 

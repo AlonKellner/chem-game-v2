@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-11-30, Stage 122; GAME_SPEC stays 0.116.1: no behaviour of the game changes)
+
+- `docs/TDD_122_VERIFY_CHANGED.md`: **main's verification runs what changed**: the result cache at the full level (an
+  entry whose inputs passed a full verification is not run again), the map made again for the entries that ran; once a
+  week every entry, the cache off, and the whole map; at the gates' priority on every core (it had done 9 of 2,384
+  entries in two hours, uncached on a third of the cores at nice 15 under the day's load).
+
 ## Stage 121 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_121_UI_SPLIT.md`: **the screen's code in units by area**, as the lab's (Stage 120): `native/game/src/ui.cpp`
