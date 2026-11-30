@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (Stage 116)
+## 0.116.0 (Stage 116)
 
 - §3, §5 (Stage 116, `docs/TDD_116_ANY_STEP.md`; the user's contract, refined 2026-11-29: each scenario held to its own
   small-step limit, within the larger of an instrument's resolution and the model's spread there): **every process
