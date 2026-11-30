@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (Stage 125)
+## 0.125.0 (Stage 125)
 
 - §9 (Stage 125, `docs/TDD_125_NUCLEUS.md`; Stage 117's Open, the user's "proceed"): **a nucleus is a count**, its
   own mass far under a quantum: nuclei add particles, and only a solid's first ones bring its first quantum. Each had
