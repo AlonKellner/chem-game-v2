@@ -1,0 +1,541 @@
+// detection, notices, step_once, pressure, shattering, balloons, probes, balances (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
+#include "lab_impl.hpp"
+
+namespace lab {
+
+auto Lab::Impl::detect(bool quiet) -> void {
+	const SpeciesTable &t = table();
+	const size_t species = static_cast<size_t>(t.species_count()), rated = sim->rated().size();
+	present.resize(items.size() * species, 0);
+	running.resize(items.size() * rated, 0);
+	boiling.resize(items.size(), 0);
+	full.resize(items.size(), 0);
+	pressed.resize(items.size(), 0);
+	flowing.resize(items.size(), 0);
+	water_g.resize(items.size(), 0.0);
+	touched.resize(items.size(), 0);
+	const std::span<const ReactionNote> notes = builtin_reaction_notes();
+	for (size_t i = 0; i < items.size(); ++i) {
+		const Item &x = items[i];
+		if (!holds_matter(x)) {
+			continue;
+		}
+		if (x.kind == Kind::Tray) {
+			// all it holds, its gas too: what condenses or boils in it is no spill (Stage 28: a burst's hot water)
+			double held = 0.0;
+			for (size_t k = 0; k < species; ++k) {
+				const SpeciesDef &def = t.species(SpeciesId{ static_cast<int32_t>(k) });
+				held += !def.wall ? grams(x.cell, SpeciesId{ static_cast<int32_t>(k) }) : 0.0;
+			}
+			if (!quiet && held > tray_g + 0.01) {
+				note(Notice::Warning, "tray", text_of("%.2f g spilled into the tray: a vessel overflowed, or broke", held - tray_g));
+			}
+			tray_g = held;
+			continue;
+		}
+		const bool by_hand = touched[i] != 0;
+		touched[i] = 0;
+		// what is there: a solid, liquid or dissolved species appearing, or used up
+		for (size_t k = 0; k < species; ++k) {
+			const SpeciesId s{ static_cast<int32_t>(k) };
+			const SpeciesDef &def = t.species(s);
+			if (def.wall || def.phase == Phase::Gas || def.retired) {
+				continue; // (Stage 63: a retired formula unit is never held, its ions are)
+			}
+			uint8_t &was = present[i * species + k];
+			const double g = grams(x, s);
+			if (!was && g >= 0.001) {
+				was = 1;
+				if (!quiet && !by_hand) {
+					note(Notice::Event, x.id, named(t, s) + " appeared in " + x.id);
+				}
+			} else if (was && g < 0.0001) {
+				was = 0;
+				if (!quiet && !by_hand) {
+					note(Notice::Event, x.id, named(t, s) + " is used up in " + x.id);
+				}
+			}
+		}
+		// a reaction with a rate law starting or stopping there (moving more than a ten-millionth of a mole a reading, or none)
+		for (size_t r = 0; r < rated; ++r) {
+			const int64_t extent = sim->tally(r, x.cell);
+			const double mol = std::fabs(static_cast<double>(extent)) * MOL_PER_QUANTUM;
+			uint8_t &on = running[i * rated + r];
+			const Reaction &reaction = sim->rated()[r];
+			const ReactionNote *n = nullptr;
+			for (const ReactionNote &candidate : notes) {
+				n = candidate.id == reaction.id() ? &candidate : n;
+			}
+			if (!on && mol >= 1e-7) {
+				on = 1;
+				if (!quiet) {
+					const std::string says = n != nullptr && !n->says.empty() ? std::string(n->says) : std::string(reaction.id()) + " began";
+					note(static_cast<Notice::Level>(n != nullptr ? n->level : 0), x.id, x.id + ": " + says);
+				}
+			} else if (on && mol < 1e-9) {
+				on = 0;
+				if (!quiet) {
+					std::string name(reaction.id());
+					std::replace(name.begin(), name.end(), '_', ' ');
+					note(Notice::Detail, x.id, x.id + ": " + name + " stopped");
+				}
+			}
+		}
+		// boiling, and boiling dry: open, at 99.5 C; sealed (Stage 28), where its gas is nearly all steam, at
+		// whatever temperature its pressure lets it
+		const double kelvin_now = kelvin(x.cell), water = grams(x.cell, builtin::water);
+		double steam_share = 0.0;
+		if (sealed(x)) {
+			double gas = 0.0;
+			for (size_t k = 0; k < species; ++k) {
+				gas += t.species(SpeciesId{ static_cast<int32_t>(k) }).phase == Phase::Gas ? world().amount(x.cell, SpeciesId{ static_cast<int32_t>(k) }).mol() : 0.0;
+			}
+			steam_share = gas > 0.0 ? world().amount(x.cell, builtin::steam).mol() / gas : 0.0;
+		}
+		// sealed, it boils while its water goes to steam under a gas of steam (more than 10 ug a reading: its vapour's
+		// room is small, so heat raises it along its saturation and little goes to steam)
+		const bool going = water < water_g[i] - 1e-5;
+		water_g[i] = water;
+		const bool hot = sealed(x) ? steam_share >= 0.97 && going : kelvin_now >= 273.15 + 99.5;
+		const bool cooled = sealed(x) ? steam_share < 0.95 || !going : kelvin_now < 273.15 + 99.0;
+		if (!boiling[i] && water >= 0.05 && hot) {
+			boiling[i] = 1;
+			if (!quiet) {
+				note(Notice::Event, x.id, x.id + (sealed(x) ? text_of(" boils, sealed, at %.0f C", kelvin_now - 273.15) + text_of(" and %.0f kPa", pressure_pa(x) / 1000.0) : " boils"));
+			}
+		} else if (boiling[i] && (water < 0.05 || cooled)) {
+			boiling[i] = 0;
+			if (!quiet) {
+				if (water < 0.05) {
+					note(Notice::Warning, x.id, x.id + " boiled dry: nothing is left for crystals to grow from");
+				} else {
+					note(Notice::Event, x.id, x.id + " stopped boiling");
+				}
+			}
+		}
+		// a sealed vessel near what gives way (Stage 28): its stopper's hold, or its glass
+		if (x.kind == Kind::Vessel && !x.burst) {
+			const double over = sealed(x) ? pressure_pa(x) - P_ATMOSPHERE : 0.0, limit = gives_way(x);
+			const bool stoppered = x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && stopper_pops(items[static_cast<size_t>(x.holds)], x) <= glass_burst(x);
+			if (!pressed[i] && over >= 0.8 * limit) {
+				pressed[i] = 1;
+				if (!quiet) {
+					note(Notice::Warning, x.id, x.id + text_of(" is at %.0f kPa", (over + P_ATMOSPHERE) / 1000.0) + (stoppered ? ": its stopper pops" : ": its glass bursts")
+									+ text_of(" past %.0f kPa", (limit + P_ATMOSPHERE) / 1000.0));
+				}
+			} else if (pressed[i] && over < 0.7 * limit) {
+				pressed[i] = 0;
+			}
+		}
+		// a pour running, stopping, and its vessel run dry (Stage 28)
+		if (x.kind == Kind::Vessel) {
+			double rate = 0.0;
+			if (x.pours_into >= 0 && x.pour.index >= 0) {
+				rate = world().edges()[static_cast<size_t>(x.pour.index)].rate;
+			}
+			const double left_ml = liquid_m3(x) * 1e6;
+			const bool runs = x.pours_into >= 0 && rate > 0.0 && left_ml > 0.05;
+			const std::string into = x.pours_into >= 0 ? items[static_cast<size_t>(x.pours_into)].id : std::string("it");
+			if (!flowing[i] && runs) {
+				flowing[i] = 1;
+				if (!quiet) {
+					note(Notice::Detail, x.id, x.id + " pours into " + into);
+				}
+			} else if (flowing[i] && !runs) {
+				flowing[i] = 0;
+				if (!quiet) {
+					if (left_ml <= 0.05) {
+						note(Notice::Event, x.id, x.id + " is empty: nothing more pours" + (x.pours_into >= 0 ? " into " + into : std::string()));
+					} else {
+						note(Notice::Detail, x.id, x.id + " stopped pouring");
+					}
+				}
+			}
+		}
+		// a balloon nearly full
+		if (x.kind == Kind::Bag && x.capacity > 0.0 && !x.burst) {
+			const Fill fill = fill_of(t, world().snapshot_cell(x.cell), kelvin_now);
+			const double share = (fill.gas + fill.condensed) / x.capacity;
+			if (!full[i] && share >= 0.8) {
+				full[i] = 1;
+				if (!quiet) {
+					note(Notice::Warning, x.id, x.id + text_of(" is %.0f%% full: past its capacity it bursts", 100.0 * share));
+				}
+			} else if (full[i] && share < 0.7) {
+				full[i] = 0;
+			}
+		}
+	}
+	detect_goals(quiet);
+	sim->clear_tally();
+}
+
+auto Lab::Impl::water_bits() const -> json {
+	json out = json::array();
+	for (const double g : water_g) {
+		out.push_back(bits(g));
+	}
+	return out;
+}
+
+auto Lab::Impl::notices_json(bool exact) const -> json {
+	json list = json::array();
+	for (const Notice &n : notices) {
+		list.push_back({ { "step", n.step }, { "level", level_name(n.level) }, { "item", n.item }, { "says", n.says } });
+		put_ticks(list.back(), n.step, n.ticks);
+	}
+	if (!exact) {
+		return list;
+	}
+	return { { "list", list }, { "read", notices_read }, { "present", present }, { "running", running }, { "boiling", boiling }, { "full", full }, { "touched", touched },
+		{ "tray_g", bits(tray_g) }, { "tally", sim->tally_all() }, { "pressed", pressed }, { "flowing", flowing }, { "water_g", water_bits() } };
+}
+
+auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
+	for (const json &n : j.at("list")) {
+		Notice::Level level = Notice::Detail;
+		if (!level_of(n.at("level").get<std::string>(), level)) {
+			why = "the save holds a notice of no level";
+			return false;
+		}
+		const int64_t step = n.at("step").get<int64_t>();
+		notices.push_back(Notice{ step, ticks_from(n, step), level, n.at("item").get<std::string>(), n.at("says").get<std::string>() });
+	}
+	notices_read = j.at("read").get<size_t>();
+	present = j.at("present").get<std::vector<uint8_t>>();
+	running = j.at("running").get<std::vector<uint8_t>>();
+	boiling = j.at("boiling").get<std::vector<uint8_t>>();
+	full = j.at("full").get<std::vector<uint8_t>>();
+	touched = j.at("touched").get<std::vector<uint8_t>>();
+	pressed = j.value("pressed", std::vector<uint8_t>{});
+	flowing = j.value("flowing", std::vector<uint8_t>{});
+	water_g.clear();
+	for (const json &w : j.value("water_g", json::array())) {
+		double g = 0.0;
+		if (!from_bits(w, g)) {
+			why = "the save holds a number that is not one";
+			return false;
+		}
+		water_g.push_back(g);
+	}
+	if (!from_bits(j.at("tray_g"), tray_g)) {
+		why = "the save holds a number that is not one";
+		return false;
+	}
+	restored_tally = j.at("tally").get<std::vector<int64_t>>();
+	restored_notices = true;
+	return true;
+}
+
+auto Lab::Impl::step_once(std::string &why) -> bool {
+	// A checked step needs its trace to start where the last one ended. After
+	// unchecked steps, with a pour already applied in this one, it cannot:
+	// this step runs unchecked and the next is checked.
+	// (Stage 47: after the pours are set, for a pour that lands as a layer moves the liquid there first)
+	set_heights(); // (Stage 94: where everything stands now)
+	set_stirring();
+	set_holders(); // (Stage 56)
+	follow_columns(); // (Stage 49: before the pours' rates are set, a drain it moves among them)
+	set_pours();
+	set_outlets();
+	set_exchanges();
+	set_walls();
+	set_facings(); // (Stage 71) what stands in another, ring by layer
+	const bool traceable = !(untraced && mid_step);
+	mid_step = false;
+	if (!check || !traceable) {
+		sim->advance();
+		untraced = true;
+	} else {
+		untraced = false;
+		sim->step(step_trace);
+		const StepTrace &trace = step_trace;
+		const Violations violations = check_all(table(), trace, sim->equilibria());
+		if (!violations.empty()) {
+			broken = true;
+			why = "an invariant failed: " + violations[0];
+			note(Notice::Danger, "", why + ": the lab stopped");
+			return false;
+		}
+	}
+	if (!tubings.empty() && !follow_tubings(why)) { // (Stage 97: ends follow the bench; its ledger empty)
+		return false;
+	}
+	if (!tubings.empty()) {
+		notice_spills();
+	}
+	follow_thermometers();
+	fade_flames(); // (Stage 82)
+	follow_loggers();
+	relieve_pressure(); // its ledger empty: a burst takes its edges off (Stage 28)
+	if (!trials.empty()) {
+		run_trials();
+	}
+	// (Stage 115) each time the clock passes a quarter of a lab-second: at steps of 1/60 s, every fifteenth step
+	if (world().ticks() / (READ_EVERY * STEP_TICKS) != (world().ticks() - sim->step_ticks()) / (READ_EVERY * STEP_TICKS)) {
+		detect(false);
+		watch_controllers();
+	}
+	if (!signals_step(why)) {
+		note(Notice::Danger, "", why + ": the lab stopped");
+		return false;
+	}
+	burst_balloons();
+	return true;
+}
+
+auto Lab::Impl::relieve_pressure() -> void {
+	for (size_t i = 0; i < items.size(); ++i) {
+		Item &v = items[i];
+		if (v.kind != Kind::Vessel || v.burst || !sealed(v)) {
+			continue;
+		}
+		const double over = pressure_pa(v) - P_ATMOSPHERE;
+		if (!(over > gives_way(v))) {
+			continue;
+		}
+		const double kpa = (over + P_ATMOSPHERE) / 1000.0;
+		const bool stoppered = v.holds >= 0 && items[static_cast<size_t>(v.holds)].kind == Kind::Stopper;
+		if (stoppered && stopper_pops(items[static_cast<size_t>(v.holds)], v) <= glass_burst(v)) {
+			const int s = v.holds;
+			Item &x = items[static_cast<size_t>(s)];
+			world().connect(v.cell, air, PHASES_GAS, &v.mouth);
+			v.holds = -1;
+			x.on = -1;
+			to_storage(x);
+			x.col = x.row = -1;
+			set_beside(s, v);
+			events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "popped", x.id });
+			note(Notice::Warning, v.id, x.id + " popped out of " + v.id + text_of(" at %.0f kPa", kpa));
+			continue;
+		}
+		shatter(i, kpa);
+	}
+}
+
+auto Lab::Impl::shatter(size_t i, double kpa) -> void {
+	Item &v = items[i];
+	const double kelvin_before = kelvin(v.cell);
+	if (v.holds >= 0) { // what is on its mouth comes off: a stopper, or a condenser sealed with it
+		Item &x = items[static_cast<size_t>(v.holds)];
+		if (x.joint.index >= 0) {
+			world().disconnect(x.joint);
+		}
+		x.on = -1;
+		x.joint = EdgeId{};
+		to_storage(x);
+		x.col = x.row = -1;
+		set_beside(v.holds, v);
+		v.holds = -1;
+	}
+	leave_balances(static_cast<int>(i), v); // a balance under it is left where it stood (Stage 50)
+	for (Item &b : items) { // a burner under it is set beside it
+		if (b.kind == Kind::Burner && b.under == static_cast<int>(i)) {
+			world().disconnect(b.heats);
+			b.under = -1;
+			b.heats = EdgeId{};
+			to_storage(b);
+			b.col = b.row = -1;
+			set_beside(static_cast<int>(&b - items.data()), v);
+		}
+	}
+	std::vector<CellId> own = layers_of(v); // (a drain may leave from its lowest layer: Stage 49)
+	own.push_back(v.cell);
+	const auto edges = world().edges();
+	for (size_t e = 0; e < edges.size(); ++e) { // its drains, in and out
+		if (edges[e].open && edges[e].drain && (std::find(own.begin(), own.end(), edges[e].a) != own.end() || edges[e].b == v.cell)) {
+			world().disconnect(EdgeId{ static_cast<int32_t>(e) });
+		}
+	}
+	for (Item &u : items) {
+		u.drains_to = u.drains_to == static_cast<int>(i) ? -1 : u.drains_to;
+	}
+	v.drains_to = -1;
+	v.screwed = false;
+	if (v.mouth.index < 0) {
+		world().connect(v.cell, air, PHASES_GAS, &v.mouth);
+	}
+	// its contents out: the gas into the room's air, the rest into the tray
+	const CellState cell = world().snapshot_cell(v.cell);
+	std::vector<SpeciesAmount> gas, rest;
+	for (size_t s = 0; s < cell.amount.size(); ++s) {
+		const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (cell.amount[s] > 0 && !def.wall) {
+			(def.phase == Phase::Gas ? gas : rest).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
+		}
+	}
+	const double t = kelvin(v.cell); // opened: read as an expansion against the room
+	// (Stage 53) a vessel whose glass is in its rings is left empty: what goes last takes all the energy left, so
+	// that an empty cell holds none (T3)
+	bool walled = false;
+	for (size_t s = 0; s < cell.amount.size(); ++s) {
+		walled = walled || (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).wall);
+	}
+	const int tray_at = find("tray");
+	EdgeId spill;
+	const bool spills = !rest.empty() && tray_at >= 0 && world().connect(v.cell, items[static_cast<size_t>(tray_at)].cell, HANDLED, &spill) == Refusal::None;
+	if (!gas.empty()) {
+		const Energy e = !walled && !spills ? Energy{ world().snapshot_cell(v.cell).energy } : enthalpy_carried(table(), gas, t);
+		world().transfer(v.mouth, v.cell, gas, e);
+	}
+	if (spills) {
+		const Energy e = !walled ? Energy{ world().snapshot_cell(v.cell).energy } : enthalpy_carried(table(), rest, t);
+		world().transfer(spill, v.cell, rest, e);
+	}
+	mid_step = true;
+	touched.resize(items.size(), 0);
+	touched[i] = 1;
+	v.burst = true;
+	forget_trash(v.id); // burst in the trash (Stage 34), it leaves it: broken, in the cabinet, as any
+	to_storage(v);
+	v.col = v.row = -1;
+	events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "burst", v.id });
+	note(Notice::Danger, v.id, v.id + text_of(" burst at %.0f kPa", kpa) + text_of(" (%.0f C): its contents went into the room and the tray", kelvin_before - 273.15));
+}
+
+auto Lab::Impl::burst_balloons() -> void {
+	for (size_t i = 0; i < items.size(); ++i) {
+		Item &bag = items[i];
+		if (bag.kind != Kind::Bag || bag.burst || !(bag.capacity > 0.0)) {
+			continue;
+		}
+		const CellState &cell = world().snapshot_cell(bag.cell);
+		const double t = kelvin(bag.cell);
+		const Fill fill = fill_of(table(), cell, t);
+		if (!(fill.gas + fill.condensed > bag.capacity)) {
+			continue;
+		}
+		bag.burst = true;
+		events.push_back(Event{ static_cast<int64_t>(world().step()), world().ticks(), "burst", bag.id });
+		note(Notice::Danger, bag.id, bag.id + " burst: it took more gas than it holds, and the gas went into the room");
+		if (bag.on >= 0) {
+			Item &v = items[static_cast<size_t>(bag.on)];
+			world().connect(v.cell, air, PHASES_GAS, &v.mouth);
+			world().disconnect(bag.joint);
+			v.holds = -1;
+			bag.on = -1;
+			bag.joint = EdgeId{};
+			bag.place = Place::Bench;
+			bag.col = v.col;
+			bag.row = v.row;
+		}
+		std::vector<SpeciesAmount> gas;
+		for (size_t s = 0; s < cell.amount.size(); ++s) {
+			if (cell.amount[s] > 0 && table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+				gas.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ cell.amount[s] } });
+			}
+		}
+		EdgeId torn;
+		if (!gas.empty() && world().connect(bag.cell, air, PHASES_GAS, &torn) == Refusal::None) {
+			world().transfer(torn, bag.cell, gas, enthalpy_carried(table(), gas, t));
+			mid_step = true;
+		}
+	}
+}
+
+auto Lab::Impl::standing_in(int col, int row, int w, int h, int except) const -> int {
+	for (size_t i = 0; i < items.size(); ++i) {
+		const Item &o = items[i];
+		if (static_cast<int>(i) == except || o.place != Place::Bench || o.col < 0) {
+			continue;
+		}
+		if (col < o.col + o.w && o.col < col + w && row < o.row + o.h && o.row < row + h) {
+			return static_cast<int>(i);
+		}
+	}
+	for (size_t i = 0; i < parts.size(); ++i) {
+		const Part &o = parts[i];
+		const int index = static_cast<int>(items.size() + i);
+		if (index != except && o.in.empty() && col <= o.col && o.col < col + w && row <= o.row && o.row < row + h) {
+			return index;
+		}
+	}
+	return -1;
+}
+
+auto Lab::Impl::set_beside(int index, const Item &near) -> bool {
+	Item &x = items[static_cast<size_t>(index)];
+	const int foot = near.col >= 0 ? near.row + near.h : rows;
+	const int centre = near.col >= 0 ? near.col : 0;
+	for (int dr = 0; dr <= rows; ++dr) {
+		for (const int row : { foot - x.h - dr, foot - x.h + dr }) {
+			for (int dc = 0; dc <= cols; ++dc) {
+				for (const int col : { centre - dc, centre + dc }) {
+					if (on_grid(col, row, x.w, x.h) && standing_in(col, row, x.w, x.h, index) < 0) {
+						x.place = Place::Bench;
+						x.col = col;
+						x.row = row;
+						return true;
+					}
+				}
+			}
+		}
+	}
+	return false;
+}
+
+auto Lab::Impl::release_probes() -> void {
+	for (Item &v : items) {
+		if (v.kind == Kind::Thermal && v.place != Place::Bench) {
+			v.thermal.frame_room = false; // a camera off the bench: its frame goes back over its screen (Stage 48)
+			continue;
+		}
+		if (v.kind != Kind::Viewer || (v.probe_on.empty() && !v.probe_room)) {
+			continue;
+		}
+		const bool gone = !v.probe_on.empty() && find(v.probe_on) < 0 && find_part(v.probe_on) < 0 && find_binned(v.probe_on) < 0;
+		if (gone || v.place == Place::Cabinet || v.place == Place::Trash || v.place == Place::Outbox) {
+			v.probe_on.clear();
+			v.probe_room = false;
+			v.probe_u = v.probe_v = 0.0;
+		}
+	}
+}
+
+auto Lab::Impl::leave_balances(int thing, const Item &was) -> void {
+	for (size_t i = 0; i < items.size(); ++i) {
+		if (stands_under(items[i].kind) && items[i].under == thing) {
+			items[i].under = -1;
+			to_storage(items[i]);
+			items[i].col = items[i].row = -1;
+			set_beside(static_cast<int>(i), was);
+		}
+	}
+}
+
+auto Lab::Impl::air_density() const -> double {
+	const CellState &a = world().snapshot_cell(air);
+	double mol = 0.0, kg = 0.0;
+	for (size_t s = 0; s < a.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		if (a.amount[s] > 0 && table().species(id).phase == Phase::Gas) {
+			const double n = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM;
+			mol += n;
+			kg += n * static_cast<double>(table().molar_mass_ug(id)) * 1e-9;
+		}
+	}
+	return mol > 0.0 ? P_ATMOSPHERE * (kg / mol) / (GAS_CONSTANT * kelvin(air)) : 0.0;
+}
+
+auto Lab::Impl::load_of(int thing, double &g, double &cm3) const -> void {
+	const Item &x = items[static_cast<size_t>(thing)];
+	for (const SubstanceView &row : item_view(x, false, false).contents) {
+		g += row.g;
+		const double density = row.wall ? instruments::wall_density(row.species) : 0.0;
+		cm3 += row.wall ? (density > 0.0 ? row.g / density : 0.0) : row.ml;
+	}
+	if (x.holds >= 0) {
+		load_of(x.holds, g, cm3);
+	}
+}
+
+auto Lab::Impl::gross_g(const Item &scale) const -> double {
+	if (scale.under < 0 || items[static_cast<size_t>(scale.under)].pours_into >= 0) {
+		return 0.0;
+	}
+	double g = 0.0, cm3 = 0.0;
+	load_of(scale.under, g, cm3);
+	return instruments::conventional_g(g, cm3, air_density());
+}
+
+} // namespace lab

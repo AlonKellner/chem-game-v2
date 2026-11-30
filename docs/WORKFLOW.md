@@ -94,6 +94,12 @@ repository.
   one at a time and a little below a land (`LAND_NICE`, 5); one pre-land of a branch at a time (a lock: a land or an
   agent's `make pre-land` waits for a refresh's, then takes it). So a sign-off after another stage landed still finds
   its pre-land on main's tip (2026-11-30: a pre-land on a main that had just moved, 509 s).
+- **On a budget** (Stage 120; the user's rule, 2026-11-30: a land needs enough confidence that nothing is broken for
+  most cases, not all; the full check ten minutes after a land is for the rest): of the entries the merge changed,
+  the cheapest first, as many as fit `GATE_LAND_BUDGET_S` (30) seconds of the machine's cores by their quietest
+  measured cost; what is left is named (`left to main's verification`) and main's verification runs it with
+  everything else. Where both sides changed what most entries reach (Stage 119 on Stage 116: 787 entries, 250 s
+  under a load of 59), a land runs the 30 s of them that tell the most for their cost.
 - **`make land`**, at the user's sign-off (a commit `Stage N: signed off by the user ...`): if neither the branch nor
   main has moved since the pre-land, the branch is fast-forwarded to its merge and main merges it, in seconds; else
   the pre-land is made again first (after the sign-off commit alone, the result cache runs only what reads it). Then the version (CHANGELOG's heading, GAME_SPEC's line), `Merge Stage N: ...`

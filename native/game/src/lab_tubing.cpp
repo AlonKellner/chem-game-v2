@@ -1,0 +1,333 @@
+// glass tubing laid on the bench (GAME_SPEC §13, Glass tubing; Stage 97): the vessels an end may be in, ends that
+// follow the bench, laid, read and taken off (the lab's units by area: docs/TDD_120_LAB_SPLIT.md)
+#include "lab_impl.hpp"
+
+namespace lab {
+
+auto Lab::Impl::find_tubing(const std::string &id) const -> int {
+	for (size_t k = 0; k < tubings.size(); ++k) {
+		if (tubings[k].id == id && !tubings[k].off) {
+			return static_cast<int>(k);
+		}
+	}
+	return -1;
+}
+
+auto Lab::Impl::standing() const -> std::vector<tubing::Standing> {
+	std::vector<tubing::Standing> out;
+	const double square = glass::square_cm();
+	for (size_t k = 0; k < items.size(); ++k) {
+		const Item &x = items[k];
+		if (x.retired || x.kind != Kind::Vessel || x.place != Place::Bench || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr) {
+			continue;
+		}
+		double lift = 0.0; // (where the screen draws it: over a burner, on a balance's pan, in a spectrophotometer's well)
+		for (const Item &o : items) {
+			if (!o.retired && o.under == static_cast<int>(k)) {
+				lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : o.kind == Kind::Balance ? tubing::ON_BALANCE_CM : o.kind == Kind::Spectro ? tubing::IN_SPECTRO_CM : lift;
+			}
+		}
+		if (const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml); g != nullptr) {
+			out.push_back(tubing::Standing{ static_cast<int>(k), (static_cast<double>(x.col) + 0.5 * static_cast<double>(x.w)) * square, static_cast<double>(rows - (x.row + x.h)) * square + lift, g });
+		}
+	}
+	return out;
+}
+
+auto Lab::Impl::join_end(Tubing &t, bool end_b) -> void {
+	tubing::End &end = end_b ? t.b : t.a;
+	if (end.item >= 0 && world().join_tube(t.tube, end_b, items[static_cast<size_t>(end.item)].cell, std::max(0.0, end.port) * 0.01) == Refusal::None) {
+		return;
+	}
+	end = tubing::End{};
+	world().join_tube(t.tube, end_b, air, PORT_TOP);
+}
+
+auto Lab::Impl::layer_tubings(const std::vector<tubing::Standing> &stand) -> void {
+	std::vector<tubing::Laid> laid;
+	std::vector<size_t> which;
+	for (size_t k = 0; k < tubings.size(); ++k) {
+		if (!tubings[k].off) {
+			laid.push_back(tubing::Laid{ &world().tubes()[static_cast<size_t>(tubings[k].tube)].path, tubings[k].a, tubings[k].b });
+			which.push_back(k);
+		}
+	}
+	const std::vector<int> layers = tubing::layers(laid, stand, glass::glass_tubing().outer());
+	for (size_t k = 0; k < which.size(); ++k) {
+		tubings[which[k]].layer = layers[k] < 0 ? tubing::LAST_LAYER : layers[k];
+	}
+}
+
+auto Lab::Impl::follow_tubings(std::string &why) -> bool {
+	bool any = false;
+	for (const Tubing &t : tubings) {
+		any = any || !t.off;
+	}
+	if (!any) {
+		return true;
+	}
+	const std::vector<tubing::Standing> stand = standing();
+	std::vector<Stood> now_stood;
+	for (const tubing::Standing &s : stand) {
+		now_stood.push_back(Stood{ s.item, s.x, s.base });
+	}
+	if (now_stood == stood) {
+		return true;
+	}
+	for (Tubing &t : tubings) {
+		if (t.off) {
+			continue;
+		}
+		for (const bool end_b : { false, true }) {
+			const tubing::End now = tubing::end_in(world().tubes()[static_cast<size_t>(t.tube)].path, end_b, stand);
+			if (now == (end_b ? t.b : t.a)) {
+				continue;
+			}
+			if (!boundary(why)) {
+				return false;
+			}
+			if (now == (end_b ? t.b : t.a)) {
+				continue; // (the step that made the boundary saw to it)
+			}
+			if (world().part_tube(t.tube, end_b) != Refusal::None) {
+				why = "\"" + t.id + "\" cannot be parted from what its end was in";
+				return false;
+			}
+			(end_b ? t.b : t.a) = now;
+			join_end(t, end_b);
+			read_view.valid = false;
+		}
+	}
+	stood = std::move(now_stood);
+	layer_tubings(stand);
+	return true;
+}
+
+auto Lab::Impl::notice_spills() -> void {
+	const double ml = liquid_m3(world().snapshot_cell(air), kelvin(air)) * 1e6;
+	if (ml > 0.5 && ml > 2.0 * spilled_ml) {
+		note(Notice::Warning, "", text_of("%.0f mL has run out of an open end of the glass tubing onto the bench", ml));
+		spilled_ml = ml;
+	} else if (ml < 0.5 * spilled_ml) {
+		spilled_ml = ml; // (it dries)
+	}
+}
+
+auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> points, std::string &why) -> bool {
+	const glass::GlassTubing &stock = glass::glass_tubing();
+	if (id.empty() || find(id) >= 0 || find_tubing(id) >= 0 || find_supply(id) >= 0) {
+		why = id.empty() ? "a tubing has a name" : "the name \"" + id + "\" is taken";
+		return false;
+	}
+	if (points.size() < 2) {
+		why = "a tubing's path has two points at least";
+		return false;
+	}
+	const double square = glass::square_cm();
+	for (const tubing::Point &p : points) {
+		if (!(p.x >= 0.0 && p.x <= static_cast<double>(cols) * square && p.z >= 0.0 && p.z <= static_cast<double>(rows) * square)) {
+			why = "a tubing lies on the bench";
+			return false;
+		}
+	}
+	const chem::Path path = tubing::plane_path(points, stock.bend);
+	if (!path.good()) {
+		why = text_of("a tubing's runs are long enough for its bends (%.0f mm about each), and do not double back", 10.0 * stock.bend);
+		return false;
+	}
+	if (path.pieces().size() > 48) {
+		why = "a tubing has at most 24 bends";
+		return false;
+	}
+	if (tubing::crosses_itself(path, stock.outer())) {
+		why = "a tubing does not cross or touch itself";
+		return false;
+	}
+	const std::vector<tubing::Standing> stand = standing();
+	Tubing t;
+	t.id = id;
+	t.points = std::move(points);
+	t.a = tubing::end_in(path, false, stand);
+	t.b = tubing::end_in(path, true, stand);
+	std::vector<tubing::Laid> laid;
+	for (const Tubing &other : tubings) {
+		if (other.off) {
+			continue;
+		}
+		laid.push_back(tubing::Laid{ &world().tubes()[static_cast<size_t>(other.tube)].path, other.a, other.b });
+		if (tubing::share_a_place(tubing::Laid{ &path, t.a, t.b }, laid.back(), stock.outer())) {
+			why = "\"" + other.id + "\" is there already, in the same vessel";
+			return false;
+		}
+	}
+	laid.push_back(tubing::Laid{ &path, t.a, t.b });
+	if (tubing::layers(laid, stand, stock.outer()).back() < 0) {
+		why = "four tubings lie over one another there already";
+		return false;
+	}
+	if (!boundary(why)) {
+		return false;
+	}
+	Refusal refused = Refusal::None;
+	t.tube = world().add_tube(id, path, stock.bore * 0.01, 16, &refused);
+	if (t.tube < 0) {
+		why = std::string("the tubing cannot be made: ") + refusal_text(refused);
+		return false;
+	}
+	// full of the room's air, at the room's pressure and temperature, in one slug
+	const Tube tube = world().tubes()[static_cast<size_t>(t.tube)];
+	std::vector<double> spans(tube.cells.size(), 0.0);
+	spans[1] = tube.volume();
+	world().span_tube(t.tube, spans);
+	const CellState &room_air = world().snapshot_cell(air);
+	const double room_kelvin = kelvin(air);
+	double gas = 0.0;
+	for (size_t s = 0; s < room_air.amount.size(); ++s) {
+		gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(room_air.amount[s]) : 0.0;
+	}
+	CellState fill{ std::vector<int64_t>(room_air.amount.size(), 0), 0, std::vector<int64_t>(room_air.amount.size(), 0) };
+	const double quanta = P_ATMOSPHERE * tube.volume() / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
+	for (size_t s = 0; s < room_air.amount.size() && gas > 0.0; ++s) {
+		if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+			fill.amount[s] = std::llround(quanta * static_cast<double>(room_air.amount[s]) / gas);
+		}
+	}
+	double joule = 0.0;
+	if (!energy_at(table(), fill, &world().meta(tube.cells[1]), room_kelvin, joule)) {
+		why = "the tubing's air has no temperature";
+		return false;
+	}
+	fill.energy = std::llround(joule / JOULE_PER_QUANTUM);
+	if (world().supply(tube.cells[1], fill) != Refusal::None) {
+		why = "the tubing's air is refused";
+		return false;
+	}
+	Snapshot in;
+	in.cells.push_back(fill);
+	supplied = plus(supplied, totals(table(), in));
+	join_end(t, false);
+	join_end(t, true);
+	tubings.push_back(std::move(t));
+	stood.clear();
+	for (const tubing::Standing &s : stand) {
+		stood.push_back(Stood{ s.item, s.x, s.base });
+	}
+	layer_tubings(stand);
+	read_view.valid = false;
+	return true;
+}
+
+auto Lab::Impl::tubing_view(const Tubing &t) const -> TubingView {
+	const glass::GlassTubing &stock = glass::glass_tubing();
+	const Tube &tube = world().tubes()[static_cast<size_t>(t.tube)];
+	TubingView v;
+	v.id = t.id;
+	for (const tubing::Point &p : t.points) {
+		v.path.push_back({ p.x, p.z });
+	}
+	v.bore_mm = 10.0 * stock.bore;
+	v.wall_mm = 10.0 * stock.wall;
+	v.bend_mm = 10.0 * stock.bend;
+	v.length_cm = 100.0 * tube.path.length();
+	v.a = TubingView::End{ t.a.item, t.a.port, t.a.rim };
+	v.b = TubingView::End{ t.b.item, t.b.port, t.b.rim };
+	v.layer = t.layer;
+	const double section = tube.section();
+	double at = 0.0;
+	for (const CellId c : tube.cells) {
+		const double volume = world().meta(c).volume;
+		if (!(volume > 0.0)) {
+			continue;
+		}
+		at += volume / section;
+		TubingView::Slug s;
+		s.to_cm = 100.0 * at;
+		s.ml = volume * 1e6;
+		const CellState &state = world().snapshot_cell(c);
+		const bool holds = std::any_of(state.amount.begin(), state.amount.end(), [](int64_t a) { return a != 0; });
+		if (holds) {
+			s.holds = cell_layer(c);
+			s.celsius = s.holds.celsius;
+			s.liquid = s.holds.liquid_ml >= 0.5 * s.ml;
+			const Thermal th = thermal_state(table(), state, &world().meta(c));
+			s.kpa = th.defined ? th.pressure / 1000.0 : 0.0;
+			v.liquid_ml += s.holds.liquid_ml;
+		}
+		v.slugs.push_back(std::move(s));
+	}
+	return v;
+}
+
+auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
+	const int at = find_tubing(id);
+	if (at < 0) {
+		why = "there is no tubing \"" + id + "\"";
+		return false;
+	}
+	if (!boundary(why)) {
+		return false;
+	}
+	Tubing &t = tubings[static_cast<size_t>(at)];
+	const Tube tube = world().tubes()[static_cast<size_t>(t.tube)];
+	for (const bool end_b : { false, true }) {
+		if (world().part_tube(t.tube, end_b) != Refusal::None) {
+			why = "\"" + t.id + "\" cannot be parted from what its end is in";
+			return false;
+		}
+	}
+	const double section = tube.section(), length = tube.path.length();
+	double from = 0.0, spilled = 0.0;
+	for (const CellId c : tube.cells) {
+		const double span = world().meta(c).volume / section, middle = from + 0.5 * span;
+		from += span;
+		const CellState state = world().snapshot_cell(c);
+		std::vector<SpeciesAmount> rest;
+		bool gas = false;
+		for (size_t s = 0; s < state.amount.size(); ++s) {
+			if (state.amount[s] <= 0) {
+				continue;
+			}
+			if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+				gas = true;
+			} else {
+				rest.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ state.amount[s] } });
+			}
+		}
+		if (rest.empty()) {
+			continue;
+		}
+		const tubing::End &end = middle <= 0.5 * length ? t.a : t.b;
+		const double ml = liquid_m3(state, kelvin(c)) * 1e6;
+		const Energy carried = gas ? enthalpy_carried(table(), rest, kelvin(c)) : Energy{ state.energy };
+		bool moved = false;
+		for (const CellId to : { end.item >= 0 ? items[static_cast<size_t>(end.item)].cell : air, air }) {
+			EdgeId edge;
+			if (!moved && world().connect(c, to, HANDLED, &edge) == Refusal::None) {
+				moved = world().transfer(edge, c, rest, carried) == Refusal::None;
+				spilled += moved && to == air ? ml : 0.0;
+				if (moved && !(to == air)) {
+					touched.resize(items.size(), 0);
+					touched[static_cast<size_t>(end.item)] = 1;
+				}
+			}
+		}
+		mid_step = mid_step || moved;
+	}
+	if (!boundary(why)) {
+		return false;
+	}
+	Snapshot out;
+	if (world().retire_tube(t.tube, &out.cells) != Refusal::None) {
+		why = "\"" + t.id + "\" cannot leave the world";
+		return false;
+	}
+	retired = plus(retired, totals(table(), out));
+	if (spilled > 0.0) {
+		note(Notice::Warning, t.id, text_of("%.1f mL ran out of ", spilled) + t.id + " onto the bench");
+	}
+	t.off = true;
+	t.a = t.b = tubing::End{};
+	read_view.valid = false;
+	return true;
+}
+} // namespace lab

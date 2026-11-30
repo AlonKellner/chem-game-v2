@@ -212,6 +212,21 @@ paragraph: a line break inside one reads as a space.
 
 - (Stage 116) `converge.hpp`: a session at steps of a length (`converge_play`: every wait to its seconds exactly), what instruments read of each vessel after each command (`converge_readings`), two runs compared in the resolutions (`converge_compare`); `chem_tool converge` and the gate's `converge` cases.
 
+- (Stage 120) `native/game/src/`: the lab's own code in translation units by area, `lab_impl.hpp` (internal: the
+  helpers in `inline namespace lab_impl`, `struct Lab::Impl` with every member's declaration; a member of more than
+  five lines defined out of the class, `auto Lab::Impl::name(...) -> Ret`, in its area's unit):
+  `lab.cpp`: Lab: opening a bench, the small API (advance, stamps, steps and ticks), the view; build_name, levels;
+  `lab_commands.cpp`: Lab::Impl::run (every command a bench takes), Lab::command;
+  `lab_controls.cpp`: caps, controllers, trials, signals, links;
+  `lab_items.cpp`: supplies, taking, finding, readings, notes, loggers, goals;
+  `lab_pouring.cpp`: amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers;
+  `lab_report.cpp`: Lab::debug, report, last_taken, digest;
+  `lab_save.cpp`: Lab::Impl::save, Lab::save, Lab::load;
+  `lab_step.cpp`: detection, notices, step_once, pressure, shattering, balloons, probes, balances;
+  `lab_trash.cpp`: the trash: binning, freezing, retiring, its JSON;
+  `lab_vessels.cpp`: outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns;
+  `lab_views.cpp`: spectro, holders, item_view, bubbles, pistons, layers, item, move.
+
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).

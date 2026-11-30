@@ -75,4 +75,14 @@ with tempfile.TemporaryDirectory() as root:
     write("bench/c.txt", "c\n")
     check("a file written again with the same content changes nothing", fp() == gone)
 
+# (Stage 120) a land's budget: the cheapest first, as many as fit; none over the budget alone; the order kept
+costs = {"a": 1.0, "b": 50.0, "c": 3.0, "d": 3.0, "e": 9.0}
+chosen, deferred = gate_cache.budget_select(list("abcde"), lambda n: costs.get(n, gate_cache.UNMEASURED_S), 10.0, 1)
+check("the budget: the cheapest that fit 10 s of one core", chosen == ["a", "c", "d"] and deferred == ["b", "e"])
+chosen, deferred = gate_cache.budget_select(list("abcdef"), lambda n: costs.get(n, gate_cache.UNMEASURED_S), 10.0, 4)
+check("the budget on four cores: all but one over the budget alone", chosen == ["a", "c", "d", "e", "f"] and deferred == ["b"])
+chosen, deferred = gate_cache.budget_select(list("abcd"), lambda n: costs.get(n, gate_cache.UNMEASURED_S), 10.0, 4, 0.25)
+check("the budget with a quarter of the cores free: as fit one core's 10 s", chosen == ["a", "c", "d"] and deferred == ["b"])
+check("the budget: nothing to run, nothing chosen", gate_cache.budget_select([], lambda n: 1.0, 10.0, 4) == ([], []))
+
 sys.exit(1 if failed else 0)

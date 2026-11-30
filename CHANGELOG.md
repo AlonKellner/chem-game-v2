@@ -18,6 +18,17 @@
   by the solution's own weight to the tubing's end.
 - §6 (the core): a tube's end parted from a frozen vessel, a tube taken off for good, a saved world's tube made
   again of its own cells and edges.
+## Stage 120 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_120_LAB_SPLIT.md`: **the lab's code in units by area, and a land on a budget** (the user's goal: a land
+  well under five minutes end to end, under one where it can be, when both sides changed what matters).
+  `native/game/src/lab.cpp` (9,390 lines, 92 s to compile: the wall of every rebuild a shared header caused) split
+  into eleven units and an internal header, `lab_impl.hpp`, mechanically from clang's syntax tree (every body as it
+  was; the goldens digest for digest, checked and unchecked). A land's tier runs within a budget
+  (`GATE_LAND_BUDGET_S`, 30 s of the machine): the cheapest of what the merge changed first, the rest main's
+  verification's after the land (the user's rule: enough confidence for most, the full check for the rest). A merge's
+  sessions re-recorded side by side.
+
 ## Stage 119 (2026-11-30; GAME_SPEC stays 0.116.0: no behaviour of the game changes; signed off by the user: "Approved, merge and proceed to the next stage")
 
 - `docs/TDD_119_LONG_TESTS.md` (Stage 118's follow-up): **the core's long tests made cheaper, every result the
