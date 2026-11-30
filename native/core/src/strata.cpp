@@ -112,7 +112,67 @@ double contrast(const SpeciesTable &table, const CellState &a, double ta, const 
 	for (size_t s = 0; s < wa.size(); ++s) {
 		dissolved += std::fabs(wa[s] - wb[s]);
 	}
-	return std::max(out, dissolved / FRACTION_UNIT);
+	// (Stage 99, GAME_SPEC §6, Layers of liquids that do not mix) and its liquids: the sum of the differences of each
+	// liquid species' share of the liquids' own mass (one liquid's is 1 in both: nought, and water over water as before)
+	double liquids = 0.0, mass_a = 0.0, mass_b = 0.0;
+	for (size_t s = 0; s < a.amount.size(); ++s) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (d.phase == Phase::Liquid && !d.wall) {
+			const double g = static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) }));
+			mass_a += a.amount[s] > 0 ? static_cast<double>(a.amount[s]) * g : 0.0;
+			mass_b += b.amount[s] > 0 ? static_cast<double>(b.amount[s]) * g : 0.0;
+		}
+	}
+	if (mass_a > 0.0 && mass_b > 0.0) {
+		for (size_t s = 0; s < a.amount.size(); ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (d.phase == Phase::Liquid && !d.wall && (a.amount[s] > 0 || b.amount[s] > 0)) {
+				const double g = static_cast<double>(table.molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) }));
+				liquids += std::fabs((a.amount[s] > 0 ? static_cast<double>(a.amount[s]) * g : 0.0) / mass_a - (b.amount[s] > 0 ? static_cast<double>(b.amount[s]) * g : 0.0) / mass_b);
+			}
+		}
+	}
+	return std::max(out, (dissolved + liquids) / FRACTION_UNIT);
+}
+
+// (Stage 99) how many liquid species a cell holds, to two
+int liquid_kinds(const SpeciesTable &table, const CellState &c) {
+	int kinds = 0;
+	for (size_t s = 0; s < c.amount.size() && kinds < 2; ++s) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		kinds += c.amount[s] > 0 && d.phase == Phase::Liquid && !d.wall ? 1 : 0;
+	}
+	return kinds;
+}
+
+// (Stage 99) whether a cell's liquid stands as more than one (GAME_SPEC §10: the hull's flash)
+bool two_liquids(const SpeciesTable &table, const CellState &c) {
+	return liquid_kinds(table, c) >= 2 && liquids_of(table, c).count > 1;
+}
+
+// a cell's liquid species alone
+CellState liquids_alone(const SpeciesTable &table, const CellState &c) {
+	CellState out;
+	out.amount.assign(c.amount.size(), 0);
+	for (size_t s = 0; s < c.amount.size(); ++s) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (c.amount[s] > 0 && d.phase == Phase::Liquid && !d.wall) {
+			out.amount[s] = c.amount[s];
+		}
+	}
+	return out;
+}
+
+// (Stage 99) whether two cells' liquids, taken together, would stand as more than one: they meet at a boundary
+bool apart(const SpeciesTable &table, const CellState &a, const CellState &b) {
+	CellState both = liquids_alone(table, a);
+	for (size_t s = 0; s < b.amount.size(); ++s) {
+		const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (b.amount[s] > 0 && d.phase == Phase::Liquid && !d.wall) {
+			both.amount[s] += b.amount[s];
+		}
+	}
+	return two_liquids(table, both);
 }
 
 // A column's heights (Stage 51; the world's since Stage 94, world.hpp: the closure's heads read them too)
@@ -326,11 +386,20 @@ void Simulation::grow_columns() {
 			continue;
 		}
 		const double area = world_.meta(col.top).column_area;
+		// (Stage 99) a cell that holds two liquids wants a layer to part into
+		bool parts = false;
+		for (size_t i = 0; i < n && !parts && area > 0.0; ++i) {
+			parts = two_liquids(table, world_.snapshot_cell(col.cells[i]));
+		}
+		if (parts) {
+			grow.push_back(col.cells[n - 1]);
+			continue;
+		}
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = 0; i + 1 < n && area > 0.0; ++i) {
 			const CellState &u = world_.snapshot_cell(col.cells[i]), &l = world_.snapshot_cell(col.cells[i + 1]);
 			const Thermal tu = thermal_state(table, u, &world_.meta(col.cells[i])), tl = thermal_state(table, l);
-			if (tu.defined && tl.defined && holds(table, u, Phase::Liquid) && holds(table, l, Phase::Liquid) &&
+			if (tu.defined && tl.defined && holds(table, u, Phase::Liquid) && holds(table, l, Phase::Liquid) && !apart(table, u, l) &&
 					contrast(table, u, tu.temperature, l, tl.temperature) > SPLIT_ABOVE &&
 					std::max(at.thick(i), at.thick(i + 1)) > 2.0 * THINNEST) {
 				grow.push_back(col.cells[n - 1]);
@@ -715,8 +784,13 @@ void Simulation::stratify(const Column &col) {
 		}
 	}
 	// layers merge where the lower is the lighter, or where two are alike and no steep step is beside them
+	// (Stage 99) two layers whose liquids together would be two liquids meet at a boundary: no gradient to resolve, and
+	// nothing a stirrer's work exchanges
+	const auto boundary = [&](size_t i) { // between i and i + 1
+		return i + 1 < n && liquid(i) && liquid(i + 1) && apart(table, state(i), state(i + 1));
+	};
 	const auto steep = [&](size_t i) { // between i and i + 1
-		return i + 1 < n && liquid(i) && liquid(i + 1) && contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) > SPLIT_ABOVE;
+		return i + 1 < n && liquid(i) && liquid(i + 1) && contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1)) > SPLIT_ABOVE && !boundary(i);
 	};
 	const size_t first = split ? 1 : 0; // (Stage 112: a split vessel's film merges with neither side's layer)
 	for (int round = 0; round < static_cast<int>(n) * 2; ++round) {
@@ -759,7 +833,7 @@ void Simulation::stratify(const Column &col) {
 			size_t i = n; // the interface: between i and i + 1, both liquid
 			for (size_t k = 0; k + 1 < n; ++k) {
 				const size_t at = from_top ? k : n - 2 - k;
-				if (at >= first && liquid(at) && liquid(at + 1)) {
+				if (at >= first && liquid(at) && liquid(at + 1) && !boundary(at)) { // (Stage 99: each liquid stirred in itself)
 					i = at;
 					break;
 				}
@@ -905,9 +979,149 @@ void Simulation::stratify(const Column &col) {
 	// slow counter-ion and none runs ahead of it. A species moves no further than half the way to equal concentrations
 	// (the ions together, by one factor); each direction's ions made whole by a carrier of the opposite charge that
 	// moves both ways (what moves is neutral matter, `neutral_part`)
+	// (Stage 99, GAME_SPEC §6) A layer that holds two liquids parts: its densest liquid into a layer of its own under
+	// it, the layers under that a place down (where one is spare; one parting a column a step). What is dissolved goes
+	// with the liquid that dissolves it; its solids and its gas stay (they sink, float and rise as ever).
+	if (empty(state(n - 1))) {
+		for (size_t i = first; i + 1 < n; ++i) {
+			if (!liquid(i) || liquid_kinds(table, state(i)) < 2) {
+				continue;
+			}
+			const CellState whole = state(i);
+			const Liquids stands = liquids_of(table, whole);
+			if (stands.count < 2) {
+				continue;
+			}
+			// each liquid's density at the layer's temperature: the densest goes (a liquid of under a quantum is not there
+			// yet: with one alone, nothing parts)
+			int densest = -1, there = 0;
+			double most = 0.0;
+			for (int j = 0; j < stands.count; ++j) {
+				CellState part;
+				part.amount.assign(whole.amount.size(), 0);
+				for (int k = 0; k < stands.kinds; ++k) {
+					const auto s = static_cast<size_t>(stands.species[static_cast<size_t>(k)]);
+					part.amount[s] = std::llround(stands.share[static_cast<size_t>(j)][static_cast<size_t>(k)] * static_cast<double>(whole.amount[s]));
+				}
+				double rho = 0.0;
+				if (liquid_density(table, part, volume_kelvin(i), rho) && rho > 0.0) {
+					++there;
+					if (rho > most) {
+						most = rho;
+						densest = j;
+					}
+				}
+			}
+			if (densest < 0 || there < 2) {
+				continue;
+			}
+			std::vector<SpeciesAmount> amounts;
+			double solvent = 0.0, solvent_there = 0.0; // of the liquids that dissolve: the cell's, and the densest liquid's
+			for (int k = 0; k < stands.kinds; ++k) {
+				const auto s = static_cast<size_t>(stands.species[static_cast<size_t>(k)]);
+				const double share = stands.share[static_cast<size_t>(densest)][static_cast<size_t>(k)];
+				const int64_t q = std::clamp<int64_t>(std::llround(share * static_cast<double>(whole.amount[s])), 0, whole.amount[s]);
+				if (q > 0) {
+					amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+				}
+				if (table.species(SpeciesId{ static_cast<int32_t>(s) }).dissolves) {
+					solvent += static_cast<double>(whole.amount[s]);
+					solvent_there += static_cast<double>(q);
+				}
+			}
+			if (solvent > 0.0 && solvent_there >= 0.5 * solvent) {
+				for (size_t s = 0; s < whole.amount.size(); ++s) {
+					if (whole.amount[s] > 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Aqueous) {
+						amounts.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ whole.amount[s] } });
+					}
+				}
+				neutral_part(table, amounts);
+				std::erase_if(amounts, [](const SpeciesAmount &m) { return m.amount.quanta == 0; });
+			}
+			if (amounts.empty()) {
+				continue;
+			}
+			// every layer under it down a place, then the densest liquid into the place that leaves
+			for (size_t k = n - 1; k > i + 1; --k) {
+				if (!empty(state(k - 1))) {
+					move(k - 1, k, PHASES_ALL, 1.0);
+				}
+			}
+			const Energy energy = carried_from(i, amounts, kelvin(i));
+			const double m3 = moved_m3;
+			const Refusal refused = transfer(col.up[i], col.cells[i], amounts, energy);
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+			moved_with(i, i + 1, m3);
+			break;
+		}
+	}
 	const double area = world_.meta(col.top).column_area;
 	const double dt = step_seconds_;
 	const size_t species_n = static_cast<size_t>(table.species_count());
+	// (Stage 99, GAME_SPEC §6) Each liquid species crosses between two layers down its activity among the liquids alone:
+	// D A / dz C (a_upper - a_lower) / max(gamma_upper, gamma_lower) dt, C the layers' mean molar concentration of liquid,
+	// D Stokes and Einstein's for a sphere of its molar volume in the two layers' mean viscosity; no further than half the
+	// way. Between layers that mix this is Fick's law on mole fractions; across a boundary the other liquid fills to its
+	// saturation. Two layers of one liquid species (water over water) cross nothing of it: as before, to the bit.
+	const auto liquids_cross = [&](size_t i, double vu, double vl, double dz, double across, double t, std::vector<SpeciesAmount> &down, std::vector<SpeciesAmount> &up) {
+		const CellState &u = state(i), &l = state(i + 1);
+		int kinds = 0;
+		for (size_t s = 0; s < species_n; ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			kinds += d.phase == Phase::Liquid && !d.wall && (u.amount[s] > 0 || l.amount[s] > 0) ? 1 : 0;
+		}
+		if (kinds < 2) {
+			return;
+		}
+		const CellState alone_u = liquids_alone(table, u), alone_l = liquids_alone(table, l);
+		double total_u = 0.0, total_l = 0.0; // quanta of liquid
+		for (size_t s = 0; s < species_n; ++s) {
+			total_u += static_cast<double>(alone_u.amount[s]);
+			total_l += static_cast<double>(alone_l.amount[s]);
+		}
+		if (!(total_u > 0.0) || !(total_l > 0.0)) {
+			return;
+		}
+		const double eta = 0.5 * (cell_liquid_viscosity(table, u, t) + cell_liquid_viscosity(table, l, t));
+		const double conc = 0.5 * (total_u / vu + total_l / vl) * MOL_PER_QUANTUM; // mol/m^3
+		const double harmonic = total_u * total_l / (total_u + total_l) * MOL_PER_QUANTUM; // mol
+		// a species' activity among a layer's liquids, and its gamma there (absent: a trace's, its dilute limit)
+		const auto among = [&](const CellState &alone, double total, size_t s, double &a, double &gamma) {
+			if (alone.amount[s] > 0) {
+				a = activity(table, alone, SpeciesId{ static_cast<int32_t>(s) });
+				gamma = a * total / static_cast<double>(alone.amount[s]);
+				return;
+			}
+			CellState trial = alone;
+			trial.amount[s] = std::max<int64_t>(1, std::llround(1e-12 * total));
+			a = 0.0;
+			gamma = activity(table, trial, SpeciesId{ static_cast<int32_t>(s) }) * (total + static_cast<double>(trial.amount[s])) / static_cast<double>(trial.amount[s]);
+		};
+		for (size_t s = 0; s < species_n; ++s) {
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (d.phase != Phase::Liquid || d.wall || (u.amount[s] <= 0 && l.amount[s] <= 0) || !(d.molar_volume > 0.0) || !(eta > 0.0)) {
+				continue;
+			}
+			double au = 0.0, al = 0.0, gu = 1.0, gl = 1.0;
+			among(alone_u, total_u, s, au, gu);
+			among(alone_l, total_l, s, al, gl);
+			const double gamma = std::max(gu, gl);
+			if (!(gamma > 0.0) || au == al) {
+				continue;
+			}
+			constexpr double BOLTZMANN = 1.380649e-23, AVOGADRO = 6.02214076e23, PI = 3.14159265358979323846;
+			const double radius = cbrt(3.0 * d.molar_volume / (4.0 * PI * AVOGADRO)); // (chem/math.hpp's: the core has no libm)
+			const double diffuses = BOLTZMANN * t / (6.0 * PI * eta * radius); // m^2/s
+			double mol = diffuses * across / dz * conc * (au - al) / gamma * dt; // downward
+			const double most = 0.5 * std::fabs(au - al) / gamma * harmonic;
+			mol = std::clamp(mol, -most, most);
+			const int64_t signed_q = carry_over(carry_key(Process::Column, col.up[i].index, static_cast<int32_t>(s)), mol / MOL_PER_QUANTUM);
+			const int64_t q = std::min(signed_q < 0 ? -signed_q : signed_q, (signed_q > 0 ? u : l).amount[s]);
+			if (q > 0) {
+				(signed_q > 0 ? down : up).push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s) }, Amount{ q } });
+			}
+		}
+	};
 	std::vector<double> flux(species_n);
 	std::vector<char> scaled(species_n);
 	std::vector<double> d_of(species_n); // (Stage 75) each species' diffusion at the interface's temperature, once
@@ -926,8 +1140,12 @@ void Simulation::stratify(const Column &col) {
 		}
 		std::vector<SpeciesAmount> down_moves, up_moves;
 		const int32_t interface = col.up[i].index;
-		diffusion_moves(table, state(i), state(i + 1), vu, vl, dz, across, t, dt, flux, scaled, d_of, down_moves, up_moves, -1.0, 0.0,
-				[this, interface](size_t s, double quanta) { return carry_over(carry_key(Process::Column, interface, static_cast<int32_t>(s)), quanta); });
+		// (Stage 99) what is dissolved does not cross a boundary (its partition between two liquids is Open); liquids do
+		if (!boundary(i)) {
+			diffusion_moves(table, state(i), state(i + 1), vu, vl, dz, across, t, dt, flux, scaled, d_of, down_moves, up_moves, -1.0, 0.0,
+					[this, interface](size_t s, double quanta) { return carry_over(carry_key(Process::Column, interface, static_cast<int32_t>(s)), quanta); });
+		}
+		liquids_cross(i, vu, vl, dz, across, t, down_moves, up_moves);
 		if (!down_moves.empty()) {
 			const Energy energy = carried_from(i, down_moves, kelvin(i));
 			const double m3 = moved_m3;
@@ -951,7 +1169,7 @@ void Simulation::stratify(const Column &col) {
 		double steepest = SPLIT_ABOVE;
 		const Levels levels = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = first; i + 1 < n; ++i) {
-			if (liquid(i) && liquid(i + 1)) {
+			if (liquid(i) && liquid(i + 1) && !boundary(i)) {
 				const double c = contrast(table, state(i), kelvin(i), state(i + 1), kelvin(i + 1));
 				const size_t thicker = solution_m3(table, state(i), volume_kelvin(i)) >= solution_m3(table, state(i + 1), volume_kelvin(i + 1)) ? i : i + 1;
 				if (c > steepest && levels.thick(thicker) > 2.0 * THINNEST) {

@@ -943,9 +943,10 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
     half the way to equal. Between layers that mix this is Fick's law on mole fractions; across a boundary the
     liquid on the other side fills to its saturation and no further (water in dodecane: six parts in ten thousand).
     Dissolved species do not cross a boundary (their partition between two liquids, iodine's extraction, is Open).
-  - **In a tube** slugs of liquids that do not mix are unlike, and stay slugs; in a bore wide enough the heavier
-    falls through the lighter as liquid does through gas (Stage 98's law, with the lighter's density and the
-    two liquids' interfacial tension by Antonoff's rule, the difference of their surface tensions).
+  - **In a tube** slugs of liquids that do not mix are unlike, and stay slugs, in the order they came; a liquid
+    that falls through a gas in a wide bore (Stage 98) does so by its own viscosity and surface tension. A heavier
+    liquid falling through a lighter one there is Open (with the columns of mercury, Stage 102: it needs the two
+    liquids' interfacial tension).
 
 **Side by side** (Stage 112; `chem/sim.hpp`, `src/strata.cpp`; `docs/TDD_112_SIDES.md`; asked for by the user,
 2026-11-28: "If this introduces any horizontal asymmetry in some vessels, make sure to simulate them as two connected

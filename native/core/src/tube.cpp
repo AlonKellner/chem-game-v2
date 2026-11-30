@@ -351,7 +351,9 @@ void Simulation::tend_tube(int index) {
 			if (!liquid_density(table, world_.snapshot_cell(tube.cells[upper]), heavy.kelvin, density) || !(density > 0.0)) {
 				continue;
 			}
-			const double speed = bubble_rise(tube.bore, rise, density, 0.0, solvent_viscosity(table, heavy.kelvin), surface_tension(heavy.kelvin));
+			// (Stage 99: the liquid's own viscosity and surface tension; water's as before, to the bit)
+			const CellState &falling = world_.snapshot_cell(tube.cells[upper]);
+			const double speed = bubble_rise(tube.bore, rise, density, 0.0, cell_liquid_viscosity(table, falling, heavy.kelvin), cell_liquid_tension(table, falling, heavy.kelvin));
 			const double falls = std::min(speed * section * step_seconds_, heavy.condensed);
 			if (!(falls > 0.0)) {
 				continue;

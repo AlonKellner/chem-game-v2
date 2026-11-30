@@ -624,11 +624,11 @@ TEST_CASE("give: each liquid gives by its own compressibility: mercury a twelfth
 	for (const Case &c : { Case{ "mercury", builtin::mercury, 4.018e-11 }, Case{ "ethanol", builtin::ethanol, 1.16443e-9 }, Case{ "dodecane", builtin::dodecane, 9.95481e-10 } }) {
 		const int32_t g = table.species(c.liquid).liquid;
 		const double k = compressibility(table, g, kelvin);
-		CHECK(k == doctest::Approx(c.kappa).epsilon(2e-3));
+		CHECK(k == doctest::Approx(c.kappa).scale(0.0).epsilon(2e-3));
 		const World world = vessel_of(100.0, { { c.liquid, 100.0 } }, 0.0, kelvin);
 		const Thermal fits = state(world);
 		REQUIRE(fits.defined);
-		CHECK(fits.pressure == doctest::Approx(P_ATMOSPHERE).epsilon(1e-4));
+		CHECK(fits.pressure == doctest::Approx(P_ATMOSPHERE).scale(0.0).epsilon(1e-4));
 		// a millionth less room at its energy: 1e-6 over its compressibility at its entropy, the isothermal one over
 		// Cp / Cv = 1 / (1 - T alpha^2 V / (k Cp)), the model's own
 		double grows = 0.0;
@@ -636,10 +636,10 @@ TEST_CASE("give: each liquid gives by its own compressibility: mercury a twelfth
 		const SpeciesDef &def = table.species(c.liquid);
 		const double cp = 100.0 * ML / molar_volume_at(table, def, kelvin) * def.cp; // J/K at its pressure (the cell's own is at its volume)
 		const double ratio = 1.0 / (1.0 - kelvin * alpha * alpha * 100.0 * ML / (k * cp));
-		CHECK(cp / fits.heat_capacity == doctest::Approx(ratio).epsilon(1e-3));
+		CHECK(cp / fits.heat_capacity == doctest::Approx(ratio).scale(0.0).epsilon(1e-3));
 		const Thermal squeezed = state(world, 100.0 * (1.0 - 1e-6));
 		REQUIRE(squeezed.defined);
-		CHECK(squeezed.pressure - fits.pressure == doctest::Approx(1e-6 / k * ratio).epsilon(2e-3));
+		CHECK(squeezed.pressure - fits.pressure == doctest::Approx(1e-6 / k * ratio).scale(0.0).epsilon(2e-3));
 		// warmed a kelvin at its volume: alpha / kappa
 		const CellMeta meta = world.meta(CellId{ 0 });
 		CellState warm = world.snapshot_cell(CellId{ 0 });
@@ -650,12 +650,12 @@ TEST_CASE("give: each liquid gives by its own compressibility: mercury a twelfth
 		REQUIRE(ok);
 		const Thermal warmed = thermal_state(table, warm, &meta);
 		REQUIRE(warmed.defined);
-		CHECK(warmed.temperature == doctest::Approx(kelvin + 1.0).epsilon(1e-9));
+		CHECK(warmed.temperature == doctest::Approx(kelvin + 1.0).scale(0.0).epsilon(1e-9));
 		MESSAGE(std::string(c.name) << ": " << k << " 1/Pa; a kelvin at its volume: " << (warmed.pressure - fits.pressure) / 1e5 << " bar (alpha / kappa " << alpha / k / 1e5 << "); Cp / Cv " << ratio);
-		CHECK(warmed.pressure - fits.pressure == doctest::Approx(alpha / k).epsilon(0.03));
+		CHECK(warmed.pressure - fits.pressure == doctest::Approx(alpha / k).scale(0.0).epsilon(0.03));
 		if (c.liquid == builtin::mercury) {
-			CHECK(alpha / k / 1e5 == doctest::Approx(45.1).epsilon(0.01));
-			CHECK(k / compressibility(table, kelvin) == doctest::Approx(1.0 / 11.3).epsilon(0.02));
+			CHECK(alpha / k / 1e5 == doctest::Approx(45.1).scale(0.0).epsilon(0.01));
+			CHECK(k / compressibility(table, kelvin) == doctest::Approx(1.0 / 11.3).scale(0.0).epsilon(0.02));
 		}
 	}
 }
@@ -697,9 +697,9 @@ TEST_CASE("give: a sealed cell of several liquids is one potential's: dE = T dS 
 		};
 		const double dj = 5.0;
 		const CellState up = with_energy(dj), down = with_energy(-dj);
-		CHECK((entropy_of(up, meta) - entropy_of(down, meta)) * t.temperature / (2.0 * dj) == doctest::Approx(1.0).epsilon(1e-6));
+		CHECK((entropy_of(up, meta) - entropy_of(down, meta)) * t.temperature / (2.0 * dj) == doctest::Approx(1.0).scale(0.0).epsilon(1e-6));
 		const double dt = thermal_state(table, up, &meta).temperature - thermal_state(table, down, &meta).temperature;
-		CHECK(2.0 * dj / dt == doctest::Approx(t.heat_capacity).epsilon(1e-5));
+		CHECK(2.0 * dj / dt == doctest::Approx(t.heat_capacity).scale(0.0).epsilon(1e-5));
 		const double dv = meta.volume * 1e-7;
 		CellMeta wider = meta, tighter = meta;
 		wider.volume += dv;
