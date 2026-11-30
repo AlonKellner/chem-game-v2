@@ -66,7 +66,35 @@ tubes, the iodine clock, a split vessel, hydrogen into a syringe, the syringes.
 | 116.1 | `chem_tool converge`, the scenarios, the first map | done |
 | 116.2 | Heat conduction as a network; T1 by the maximum principle; the sweep's extremes | done |
 | 116.3 | What is under a quantum carried; an expulsion's rounding credited | done |
-| 116.4 | Boiling and condensing through the condenser at long steps | |
-| 116.5 | The plungers' and the closure's pressures (the closure's floor a time: the tubing session's note) | |
-| 116.6 | A tube's evaporating top as a rate (the tubing session's note) | |
-| 116.7 | The convergence check over the scenarios as a gate test; spec, CHANGELOG, goldens re-recorded with the user's approval, `make gates` | |
+| 116.4 | A split vessel's column capped at 32 layers a side (it grew without end at steps of 0.1 s) | done |
+| 116.5 | The closure's halving floor a time, a tube's evaporating top a rate (the tubing session's notes) | done |
+| 116.6 | `lab/converge` shared by the tool and the gate's test (the iodine clock, a flask heated, copper oxide in acid) | done |
+| 116.7 | Spec, CHANGELOG, goldens re-recorded with the user's approval (2026-11-30), `make gates` | done |
+
+## The map at the close
+
+Each scenario's largest difference from its run at 1/120 s, in resolutions (the model's spread at 1/60 s in brackets
+where it is over one):
+
+| Scenario | 1/60 s | 0.1 s | 1 s | 10 s |
+|---|---|---|---|---|
+| demo | 0.21 | 2.2 | 59 | 536 |
+| heating_curve (spread 20) | 20 | 21 | 19 | 3.2 |
+| solution_heat | 0.003 | 0.016 | 0.06 | 1.1 |
+| rate | 0.00004 | 0.0005 | 0.005 | 0.05 |
+| seed | 0.0003 | 0.004 | 0.06 | 0.73 |
+| freezing_point | 0.07 | 0.75 | 2.3 | 64 |
+| lechatelier | 0.003 | 0.017 | 0.19 | 1.8 |
+| iodine_clock | 0.003 | 0.006 | 0.06 | 0.75 |
+| sides | 0.75 | 8.5 | 0.72 | 0.55 |
+| hydrogen_volume | 0.003 | 0.02 | 0.38 | 26 |
+| syringes | 0.013 | 0.82 | 6.0 | 8.1 |
+
+## Open
+
+- **The coupling errors at long steps** (Stage 117): the demo's distillation from 1 s (the condenser's latent heat
+  against its conduction), the freezing bath and the hydrogen flask at 10 s, the syringes' pressures from 1 s: each
+  where a state changes fast within a step. Stage 117's controller shortens the step there.
+- **The split vessel at 0.1 s**: 8.5 resolutions (the sides' join a little later; it agrees at 1 s and 10 s). Not
+  found.
+- **The step's cost** +29 % against main's (the network's solve).
