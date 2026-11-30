@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 123; GAME_SPEC stays 0.116.1: no behaviour of the game changes)
+## Unreleased (2026-11-30, Stage 123; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_123_SANITIZER_COVER.md`: **the sanitizers run the cheapest entries that run every line**: in main's
   verification, of the entries to run under ASan and UBSan, the cheapest that between them run every line and branch of

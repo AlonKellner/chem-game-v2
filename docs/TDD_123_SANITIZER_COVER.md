@@ -69,3 +69,7 @@ their 17,526 s of quiet cost; the longest chosen `ui.9`.
 | 2 | the cover: each entry's lines in the map, the selection, `--cover` in the verification | done |
 | 3 | short tests for what only the long plays ran (two areas) | done |
 | 4 | the first verification with a cover map at a current commit, timed; short tests for the rest | after the land |
+
+## Sign-off
+
+Signed off by the user, 2026-11-30: "Approved, land and proceed".
