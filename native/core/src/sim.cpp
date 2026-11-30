@@ -540,6 +540,7 @@ void Simulation::react() {
 			int64_t whole = total > -9.0e18 && total < 9.0e18 ? static_cast<int64_t>(total) : 0; // toward zero
 			remainder = total - static_cast<double>(whole);
 			int64_t size = (forward ? whole : -whole) + born;
+			const int64_t asked = size;
 			if (size > most) {
 				size = most;
 				remainder = 0.0;
@@ -548,6 +549,9 @@ void Simulation::react() {
 			if (reached < size) {
 				size = reached;
 				remainder = 0.0;
+			}
+			if (size < asked && guiding_) { // (Stage 117) held short of what its rate asked, by what the cell holds or its affinity's end
+				held_.push_back(Short{ static_cast<int32_t>(c), static_cast<int32_t>(r), asked, size, asked > most });
 			}
 			if (size == 0) {
 				continue;
@@ -2576,6 +2580,7 @@ void Simulation::begin_step() {
 	process_ = Process::Reaction;
 	configure_columns();
 	configure_tubes(); // (Stage 95)
+	held_.clear();
 	if (guiding_) {
 		guide_before();
 	}
@@ -2612,8 +2617,14 @@ void Simulation::guide_after() {
 	// the heat conducted into each cell and the work done on it, each by itself (J); its conductance, W/K
 	guide_heat_.assign(cells * 2, 0.0);
 	guide_conductance_.assign(cells, 0.0);
+	guide_drained_.assign(cells, 0);
 	const std::span<const Edge> edges = world_.edges();
 	for (const Edge &e : edges) {
+		// a cell whose drain takes all its liquid each step (a condenser's outlet): what liquid it holds as a step
+		// ends is that step's flow, not what it keeps, so its amount is no change of its state
+		if (e.open && e.drain && e.rate < 0.0 && static_cast<size_t>(e.a.index) < cells) {
+			guide_drained_[static_cast<size_t>(e.a.index)] = 1;
+		}
 		if (e.open && e.conductance > 0.0) {
 			for (const CellId end : { e.a, e.b }) {
 				if (static_cast<size_t>(end.index) < cells) {
@@ -2670,8 +2681,9 @@ void Simulation::guide_after() {
 			total += std::max(now[s], g.amount[s]);
 		}
 		const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+		const SpeciesTable &table = world_.species();
 		for (size_t s = 0; s < n; ++s) {
-			if (now[s] != g.amount[s]) {
+			if (now[s] != g.amount[s] && !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid)) {
 				const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 				note(d / (SHARE * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
 			}

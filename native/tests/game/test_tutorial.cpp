@@ -204,8 +204,10 @@ TEST_CASE("tutorial: only the step's own gestures are taken, and nothing else ch
 	p.click("speed:600"); // the clock is always the player's
 	CHECK(p.tutorial().step == 7);
 	CHECK(p.ui->tutorial()->waiting());
+	const int64_t at_ticks = p.ui->lab().ticks();
 	p.ui->frame(1.0 / 60.0);
-	CHECK(p.ui->lab().step() == at + 600);
+	CHECK(p.ui->lab().ticks() - at_ticks >= 600 * lab::STEP_TICKS); // (Stage 117) ten seconds of the clock, in whole guided steps
+	CHECK(p.ui->lab().step() > at);
 	CHECK(p.drawn("The clock runs"));
 	// while the lab is waited on, nothing but the clock
 	before = p.ui->lab().digest();

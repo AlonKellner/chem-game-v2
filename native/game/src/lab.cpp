@@ -3625,6 +3625,14 @@ struct Lab::Impl {
 		}
 		return std::max<int64_t>(1, most);
 	}
+	// each signal part's output and ring
+	std::vector<char> signals_out() const {
+		std::vector<char> out(parts.size());
+		for (size_t k = 0; k < parts.size(); ++k) {
+			out[k] = static_cast<char>((parts[k].out ? 1 : 0) | (parts[k].ringing ? 2 : 0) | (parts[k].pulse ? 4 : 0));
+		}
+		return out;
+	}
 	// the longest a step may be while a hand is at work (a pour by hand): 1/60 s, a person's pace
 	int64_t hand_longest() const {
 		for (const Item &x : items) {
@@ -3637,16 +3645,34 @@ struct Lab::Impl {
 	// One step the guide chooses, of at most `longest` ticks (what is left of a wait, a frame's span): the shortest of
 	// the guide's, that, the next event's and a hand's; `h`, its length
 	bool guided_step(int64_t longest, std::string &why, int64_t &h) {
-		h = std::max<int64_t>(1, std::min({ guide, longest, until_event(), hand_longest() }));
+		// (a slowed clock's step, set below 1/60 s: the longest; at 1/60 s, 1x and faster, none but the span's)
+		const int64_t slowed = sim->step_ticks() < STEP_TICKS ? sim->step_ticks() : std::numeric_limits<int64_t>::max();
+		h = std::max<int64_t>(1, std::min({ guide, longest, slowed, until_event(), hand_longest() }));
 		const int64_t was = sim->step_ticks();
+		const std::vector<char> signalled = signals_out();
 		sim->set_step_ticks(h);
 		const bool ok = step_once(why);
 		sim->set_step_ticks(was);
 		if (ok) {
 			follow_guide(h);
+			if (signals_out() != signalled) {
+				guide = std::min(guide, STEP_TICKS); // a signal changed: what reads it does so a step later, at a person's pace
+			}
+			// a rated reaction whose rate asked more than twice what its cell held (a precipitate nucleating from a solute
+			// the fast equilibria refill each step): its rate is a step's, at the 1/60 s it was measured at
+			// (docs/TDD_117_GUIDED_STEPS.md, Open)
+			for (const Simulation::Short &x : sim->held()) {
+				if (x.used_up && x.asked > 2 * x.took) {
+					guide = std::min(guide, STEP_TICKS);
+				}
+			}
 			static const bool trace = std::getenv("CHEM_GUIDE_TRACE") != nullptr; // (debug)
 			if (trace) {
 				const Simulation::Change &c = sim->changed();
+				for (const Simulation::Short &x : sim->held()) {
+					std::fprintf(stderr, "held %s in %s %s: %lld of %lld\n", std::string(sim->rated()[static_cast<size_t>(x.reaction)].id()).c_str(), world().cell_name(CellId{ x.cell }).c_str(),
+							x.used_up ? "used_up" : "reach", static_cast<long long>(x.took), static_cast<long long>(x.asked));
+				}
 				std::fprintf(stderr, "t %.4f h %.4f share %.3f cell %d (%s) species %s -> %.4f\n", seconds_of_ticks(world().ticks()), seconds_of_ticks(h), c.share, c.cell,
 						c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : "hidden", seconds_of_ticks(guide));
 			}
@@ -3666,17 +3692,16 @@ struct Lab::Impl {
 		}
 		guide = std::clamp(guide, GUIDE_LEAST, GUIDE_MOST);
 	}
-	// the clock on by `ticks` exactly in guided steps of at most `longest`; with `stop_on_ring`, ended by a step in
-	// which an alarm started ringing. `done`: the ticks run
-	bool run_for(int64_t ticks, int64_t longest, std::string &why, bool stop_on_ring, int64_t &done) {
+	// the clock on by `ticks` in guided steps (Lab::run)
+	bool run_for(int64_t ticks, const Lab::RunOptions &o, std::string &why, int64_t &done) {
 		done = 0;
-		while (done < ticks) {
+		for (int64_t steps = 0; done < ticks && steps < o.most_steps; ++steps) {
 			int64_t h = 0;
-			if (!guided_step(std::min(longest, ticks - done), why, h)) {
+			if (!guided_step(o.whole ? o.longest : std::min(o.longest, ticks - done), why, h)) {
 				return false;
 			}
 			done += h;
-			if (stop_on_ring && rang) {
+			if (o.stop_on_ring && rang) {
 				break;
 			}
 		}
@@ -5389,7 +5414,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 	if (what == "wait") {
 		// (Stage 117) its seconds to the tick, in guided steps
 		int64_t done = 0;
-		return run_for(ticks_of(number(c, "seconds", 0.0)), std::numeric_limits<int64_t>::max(), why, false, done);
+		return run_for(ticks_of(number(c, "seconds", 0.0)), Lab::RunOptions{}, why, done);
 	}
 	if (what == "wait_until" && c.contains("rings")) {
 		// until an alarm rings (§13.3)
@@ -7781,14 +7806,16 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 	return ran;
 }
 
-bool Lab::run(int64_t ticks, std::string &why, bool stop_on_ring, int64_t longest, int64_t *done) {
+bool Lab::run(int64_t ticks, std::string &why, const RunOptions &options, int64_t *done) {
 	impl_->stamp = next_stamp();
 	int64_t ran = 0;
 	bool ok = false;
 	if (impl_->broken) {
 		why = "an invariant failed earlier: the lab takes no more commands";
 	} else {
-		ok = impl_->run_for(ticks, longest > 0 ? longest : 1, why, stop_on_ring, ran);
+		RunOptions o = options;
+		o.longest = std::max<int64_t>(1, o.longest);
+		ok = impl_->run_for(ticks, o, why, ran);
 	}
 	if (done != nullptr) {
 		*done = ran;

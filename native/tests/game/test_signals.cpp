@@ -473,7 +473,7 @@ TEST_CASE("signals: a lab with signals saves and loads, and goes on digest for d
 	CHECK_FALSE(w->command(R"({"do": "wait_until", "rings": "alarm1", "timeout": 1})", why));
 	CHECK(why.find("did not ring") != std::string::npos);
 	must(*w, R"({"do": "wait_until", "rings": "alarm1", "timeout": 10})");
-	CHECK(w->step() == 121); // the timer at zero after 120 steps, the alarm reads it one step later
+	CHECK(w->ticks() == 121 * lab::STEP_TICKS); // (Stage 117) the timer at zero at its 2 s, a step's end; the alarm reads it a step of 1/60 s later
 }
 
 TEST_CASE("signals: G1 and G2 fire on a corrupted state (Stage 13)") {

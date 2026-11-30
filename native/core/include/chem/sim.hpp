@@ -33,7 +33,7 @@ inline constexpr int COLUMN_BLOCK = 4;
 // instrument's resolution of its run at short steps, docs/TDD_117_GUIDED_STEPS.md)
 inline constexpr double GUIDE_KELVIN = 0.5;
 inline constexpr double GUIDE_HIDDEN_KELVIN = 0.03;
-inline constexpr double GUIDE_HIDDEN_SHARE = 0.003;
+inline constexpr double GUIDE_HIDDEN_SHARE = 0.01;
 inline constexpr double GUIDE_SHARE = 0.02;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
 inline constexpr int64_t GUIDE_QUANTA = 1000;
@@ -214,6 +214,14 @@ public:
 	const GuideLimits &guide_limits() const { return guide_limits_; }
 	bool guiding() const { return guiding_; }
 	const Change &changed() const { return changed_; }
+	// the rated reactions the last step held short of what their rates asked (by what the cell held, or where their
+	// affinity ended): the cell, the reaction (its place among `rated()`), what it asked and what it took. Not state.
+	struct Short {
+		int32_t cell = -1, reaction = -1;
+		int64_t asked = 0, took = 0;
+		bool used_up = false; // by what the cell held (a reactant used up), not where its affinity ended
+	};
+	const std::vector<Short> &held() const { return held_; }
 
 private:
 	struct GuideCell {
@@ -229,6 +237,8 @@ private:
 	std::vector<GuideCell> guide_cells_;
 	std::vector<double> guide_heat_; // (each cell's conducted heat and work this step, J)
 	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
+	std::vector<char> guide_drained_; // (and whether a drain takes all its liquid each step)
+	std::vector<Short> held_;
 	Change changed_;
 
 public:

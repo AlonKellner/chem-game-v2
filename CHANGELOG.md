@@ -4,15 +4,14 @@
 
 - §3 (Stage 117, `docs/TDD_117_GUIDED_STEPS.md`; the user's request, 2026-11-29: a fast clock bound by what happens,
   not by its speed): **the step's length chosen by what is happening**: each step the shortest of the guide's (what
-  the last step changed of each cell's temperature, 0.5 K, and amounts, 2 %, and the heat a phase change hid, 0.03 K,
-  scaled to 0.8 of the limit: twice at most, a quarter at least; 1/240 s to a day), the next event's (a timer's zero,
+  the last step changed of each cell's temperature, 0.5 K, and amounts, 2 %, and the heat a phase change hid, the larger of 0.03 K and 0.01 of the difference driving its heat; a temperature only
+  where the cell's matter changed; a drain's every-step liquid not counted), scaled to 0.8 of the limit: twice at most, a quarter at least; 1/240 s to a day), the next event's (a timer's zero,
   a notice part's hold's end, a PWM edge, a logger's moment), a hand's (1/60 s while one pours) and the span's (a
   frame's at its speed, a wait's). `Lab::run`; a wait in guided steps; the guide is state (saved, digested), 1/60 s
   again after a command that changes the lab.
 - §18 M4: a session in guided steps reads as at 1/120 s, every converge scenario within an instrument's resolution
   (or the model's own spread); the gate's guided `converge` cases; it fires on a guide a hundredfold.
 
-## Unreleased (Stage 116)
 ## 0.116.0 (Stage 116)
 
 - §3, §5 (Stage 116, `docs/TDD_116_ANY_STEP.md`; the user's contract, refined 2026-11-29: each scenario held to its own
