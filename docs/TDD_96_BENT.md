@@ -223,7 +223,7 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
 | 96.2 | The truth: pieces and a sweep in `trace::trace` and `trace_group`; `trace::tube` from a path; slugs in `Inside` (`medium_at`, `inside_crossings`); O30 and O31 on the truth, each with its corruption | Done |
 | 96.3 | The scene, in six steps (above): a section a body of the scene, its shape with its pieces in the shapes' buffer, `scene_file`, the reference's `build` (done: steps 1 to 3); tags and zones (done: step 5); complexes, rectangles and the grid by footprints (done: step 6, on Stage 114); slugs as bands with their own colours (done: step 4) | Done |
 | 96.4 | The pass: a body alone made from a path (pieces, the sweep, the balls, slugs' interfaces: done, O9 on four scenes); a section in a complex (`trace_group`: done, O9 on a tube standing in a beaker); the cover test (`beyond_outline` for a path's shape, `tube_beyond`: done, with O16); the build chosen by rectangle (with the GPU, 96.6) | Done but the build's choice |
-| 96.5 | O9, O15 (its grid by pieces, not upright), O16 and O30 on the pass; a front moving (O12: the rows that stand again) | |
+| 96.5 | O9 and O16 on the pass (done, with 96.4); O15 over a path's shape (done: the rays over its box that meet it; it found the torus's fault in single precision, see Found); a slug's liquid changed under settled pixels (done, with step 4); a front moving (the tags' and zones' case); O30's closed forms on the pass's own tracer | Done but O30 on the pass |
 | 96.6 | The GPU: the tubes' scene (an optics-only scene among the experiments, `lab/bent_demo.hpp`; `data/plays/tubing.json`): drawn (2026-11-29); `make screenshots` (O4 on the demo: none visible); the pass's cost: the scene 26 ms a frame while it settles and 51 with every history started again, after the host's passes were put in runs of one pipeline (148 and 209 before: see Found); ten tubes | Drawn and timed; ten tubes to do |
 | 96.7 | §20's rows, CHANGELOG, CLAUDE.md, `make gates`, the user's eye and sign-off | |
 
@@ -354,6 +354,18 @@ footprints) and `bends_in` (a tube's section is let in), once 114 is on main.
   five places off its axis, chord and turning to 1e-9.
 
 ## Found
+
+- **A turn lying in the screen's plane lost surfaces in single precision** (O15, once it was laid over a path's shape:
+  of the 2262 rays straight in that meet an arch, 193 went another way than in double, all in its two turns; aslant,
+  64 and 79 of 2267): a thin white arc along each such turn on the GPU, where rays lost the liquid's chord (the
+  truth's picture has none; O16 on the CPU's single precision had not shown it: the worst 4.7, visible from 8). The
+  pass's `torus_meet` took the quartic from where the ray is nearest the torus's axis, so that its roots lie near
+  the origin; a turn in the screen's plane has the eye's own axis, and a ray along the axis is nearest it nowhere:
+  in double the case was caught as exactly along (`a < 1e-18`), in single precision a piece's frame leaves such a
+  ray a hundred-millionth across the axis, and "nearest the axis" a hundred million centimetres off. Now a ray that
+  goes more along the axis than across it (`a < 0.5`) is taken from where it is level with the tube's circle (its
+  stretches within the patch's rings counted from there too): no ray of the arch astray, at any of the three
+  headings; the arcs gone from the GPU's picture. A vessel's rays (across its axis) are solved as they were.
 
 - **A barrier or a change of pipeline between two dispatches costs 1.2 ms on the GPU** (M3 Pro, Metal, Godot 4.7),
   whatever the dispatches cover, and the host ran each rectangle's corners and then its pixels, a barrier before each:

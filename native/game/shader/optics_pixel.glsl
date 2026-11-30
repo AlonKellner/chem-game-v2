@@ -2015,7 +2015,11 @@ vec4 quartic_roots(float A, float B, float C, float D) {
 
 // A torus patch's nearest crossing after `after` and before `before`, within its bounds (Stage 33). Along the
 // ray the torus is a quartic in the distance along it, taken from where the ray is nearest the axis (its roots
-// lie about there: no cancellation from a far origin). Its roots in closed form; each that may lie in a span
+// lie about there: no cancellation from a far origin); or (Stage 96), for a ray that goes more along the axis than
+// across it, from where it is level with the tube's circle (a tube's turn lying in the screen's plane has the eye's
+// own axis: the place nearest the axis is then far off, at the limit nowhere, and in single precision a piece's
+// frame leaves a ray straight along the axis a hundred-millionth across it: some hundred million centimetres off).
+// Its roots in closed form; each that may lie in a span
 // of the ray within the patch's rings and heights is then made exact by three of Newton's steps on the
 // distance to the torus itself (the distance from the circle its tube is about, less the tube's radius: far
 // better kept in single precision than the quartic), and is a crossing if that distance is then nothing.
@@ -2030,6 +2034,14 @@ float torus_meet(int at, vec3 o, vec3 u, float after, float before) {
 	float a = u.x * u.x + u.z * u.z;
 	float b = 2.0 * (o.x * u.x + o.z * u.z);
 	float c = o.x * o.x + o.z * o.z;
+	bool along = a < 0.5 && abs(u.y) > 1.0e-18;
+	float level = along ? (ring.y - o.y) / u.y : 0.0;
+	if (along) {
+		// (its stretches within the rings too, counted from there)
+		vec3 pl = ray_point(o, u, level);
+		b = 2.0 * (pl.x * u.x + pl.z * u.z);
+		c = pl.x * pl.x + pl.z * pl.z;
+	}
 	vec4 span = vec4(1.0, 0.0, 1.0, 0.0); // two stretches of the ray, each empty
 	if (a < 1.0e-18) {
 		if (!(c < r0 * r0 || c > r1 * r1)) {
@@ -2047,6 +2059,9 @@ float torus_meet(int at, vec3 o, vec3 u, float after, float before) {
 				span = vec4((-b - s1) / (2.0 * a), (-b - s0) / (2.0 * a), (-b + s0) / (2.0 * a), (-b + s1) / (2.0 * a));
 			}
 		}
+	}
+	if (along) {
+		span = vec4(span.x + level, span.y + level, span.z + level, span.w + level);
 	}
 	float y0 = -1.0e30;
 	float y1 = 1.0e30;
@@ -2069,7 +2084,7 @@ float torus_meet(int at, vec3 o, vec3 u, float after, float before) {
 	OPTICS_WORK_HOOK(4);
 #endif
 	// from where the ray is nearest the axis (straight along the axis: from level with the tube's circle)
-	float tc = a > 1.0e-18 ? -0.5 * b / a : (abs(u.y) > 1.0e-18 ? (ring.y - o.y) / u.y : 0.0);
+	float tc = along ? level : (a > 1.0e-18 ? -0.5 * b / a : 0.0);
 	vec3 pc = ray_point(o, u, tc);
 	float dy = pc.y - ring.y;
 	float m2 = ring.x * ring.x;

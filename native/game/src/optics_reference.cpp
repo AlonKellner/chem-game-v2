@@ -1648,18 +1648,37 @@ std::string check_O15(const OpticsScene &scene, OpticsPassageOf single) {
 				high = std::max(high, bounds[1]);
 			}
 		}
-		if (!(reach < 1.0e29) || !(high > low)) {
+		// (Stage 96) a shape made from a path lies any way in its box: the rays over its box (about its frame's axis
+		// across, about the box's middle up and into the depth, half its diagonal each way), and of them those that
+		// meet it in either arithmetic (a tube is a twentieth of its box as seen)
+		const bool pathed = shape[3] < -0.5;
+		double half = 0.0, middle_y = 0.0, middle_z = 0.0;
+		if (pathed) {
+			const double *box = shape + 4 * (1 + static_cast<size_t>(patches) * 6 + 8 + 1);
+			half = box[0];
+			middle_y = box[2];
+			middle_z = box[3];
+		}
+		if (!pathed && (!(reach < 1.0e29) || !(high > low))) {
 			continue; // a shape with no end (a test's cylinder): nothing to lay rays across
 		}
 		// straight in, and aslant as a ray bent by a body in front comes
 		const double headings[3][2] = { { 0.0, 0.0 }, { 0.06, 0.02 }, { -0.03, -0.05 } };
 		for (const auto &h : headings) {
 			const double u[3] = { h[0], h[1], std::sqrt(1.0 - h[0] * h[0] - h[1] * h[1]) };
+			const double beside[3] = { 4.0 * half + 100.0, middle_y, middle_z - (half + 1.0) };
+			const uint32_t past = pathed ? optics_passage(scene, body, beside, u, 1.47, 1.333, false).route : 0u; // (a ray that meets nothing)
 			for (int j = 0; j <= 240; ++j) {
 				for (int i = 0; i <= 120; ++i) {
-					const double from[3] = { -reach * 1.02 + 2.04 * reach * (i + 0.37) / 121.0 - u[0] * (reach + 1.0), low - 0.05 + (high - low + 0.1) * (j + 0.61) / 241.0 - u[1] * (reach + 1.0), -(reach + 1.0) * u[2] };
+					const double across = pathed ? -half * 1.02 + 2.04 * half * (i + 0.37) / 121.0 : -reach * 1.02 + 2.04 * reach * (i + 0.37) / 121.0;
+					const double up = pathed ? middle_y - half * 1.02 + 2.04 * half * (j + 0.61) / 241.0 : low - 0.05 + (high - low + 0.1) * (j + 0.61) / 241.0;
+					const double back = pathed ? half + 1.0 : reach + 1.0;
+					const double from[3] = { across - u[0] * back, up - u[1] * back, (pathed ? middle_z : 0.0) - back * u[2] };
 					const OpticsPassage d = optics_passage(scene, body, from, u, 1.47, 1.333, false);
 					const OpticsPassage s = held(scene, body, from, u, 1.47, 1.333);
+					if (pathed && d.route == past && s.route == past) {
+						continue;
+					}
 					++rays;
 					if (s.route != d.route || s.left != d.left || s.solid != d.solid) {
 						++astray;

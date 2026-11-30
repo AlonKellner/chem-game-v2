@@ -1412,6 +1412,39 @@ TEST_CASE("bent scene: each slug of a tube its own liquid's colour: a slug's pix
 	CHECK(eye_apart(shown, was) > 1.5 * lab::EYE_VISIBLE);
 }
 
+namespace {
+
+// a tracer that is not the pass's in single precision: the pass's in double, begun a hundredth of a centimetre aside
+lab::OpticsPassage aside(const lab::OpticsScene &scene, int body, const double from[3], const double heading[3], double n_glass, double n_core) {
+	const double moved[3] = { from[0] + 0.01, from[1] + 0.01, from[2] };
+	return lab::optics_passage(scene, body, moved, heading, n_glass, n_core, false);
+}
+
+} // namespace
+
+TEST_CASE("bent scene: the pass's rays through a tube in single precision are its rays in double (O15): rays over each tube's box, straight in and aslant, those that meet it; an arch with the solution, air and a drop, an S in depth; it fires on a tracer begun a hundredth of a centimetre aside (Stage 96)") {
+	const ItemView glass = glass_of_tube(true);
+	lab::OpticsTube arch;
+	const chem::Point3 legs[4] = { { 0, 0, 0 }, { 0, 0, 0.10 }, { 0.08, 0, 0.10 }, { 0.08, 0, 0.02 } };
+	arch.path = chem::bent_path(legs, 0.02);
+	arch.bore = BORE;
+	arch.wall = WALL;
+	arch.slugs = { { 0.45 * arch.path.length(), true }, { 0.88 * arch.path.length(), false }, { arch.path.length(), true } };
+	lab::OpticsTube wave;
+	const chem::Point3 bends[5] = { { 0, 0, 0 }, { 0, 0, 0.04 }, { 0.04, -0.03, 0.065 }, { 0.08, 0.02, 0.09 }, { 0.08, 0.02, 0.13 } };
+	wave.path = chem::bent_path(bends, 0.015);
+	wave.bore = BORE;
+	wave.wall = WALL;
+	wave.slugs = { { wave.path.length(), true } };
+	for (const lab::OpticsTube *tube : { &arch, &wave }) {
+		const lab::OpticsScene scene = tube_scene(*tube, glass);
+		REQUIRE(scene.sections.size() == 1);
+		const std::string held = lab::check_O15(scene);
+		CHECK_MESSAGE(held == "", held);
+		CHECK(lab::check_O15(scene, aside) != "");
+	}
+}
+
 // What a frame of the tubes' scene costs, counted where no GPU runs (as test_cost.cpp's, over data/plays/cost.json):
 // over each body's rectangle on the screen, the rays a pixel follows, what each tries, and the time the pass's own
 // tracer takes on the CPU.
