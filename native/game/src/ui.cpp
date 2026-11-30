@@ -13,6 +13,7 @@
 #include "lab/planner.hpp"
 #include "lab/search.hpp"
 #include "lab/conditions.hpp"
+#include "lab/bent_demo.hpp"
 #include "lab/prism_demo.hpp"
 #include "lab/renderer_key.hpp"
 #include "lab/spectrometer.hpp"
@@ -462,7 +463,7 @@ struct Ui::Impl {
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
 	};
-	std::unique_ptr<PrismDemo> shown_scene; // the scene shown in place of the lab, if one is
+	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	int shown_k = -1; // (the experiment shown)
 	bool menu = false;
@@ -2384,7 +2385,11 @@ struct Ui::Impl {
 		const Experiment &e = catalogue[static_cast<size_t>(k)];
 		if (!e.scene.empty()) {
 			// a scene of the optics alone (Stage 47): shown in place of the lab, which waits where it was
-			shown_scene = std::make_unique<PrismDemo>();
+			if (e.scene == "tubes") { // (Stage 96: glass tubing by the pass alone)
+				shown_scene = std::make_unique<BentDemo>();
+			} else {
+				shown_scene = std::make_unique<PrismDemo>();
+			}
 			shown_k = k;
 			set_menu(false);
 			return true;
@@ -8728,9 +8733,9 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 			return true;
 		};
 		if (e.contains("scene")) {
-			// a scene of the optics alone (Stage 47): the prism and the grating
-			if (!e["scene"].is_string() || e["scene"].get<std::string>() != "prism" || e.contains("bench") || e.contains("tutorial")) {
-				why = "experiment " + x.id + ": a scene is \"prism\", with no bench and no tutorial";
+			// a scene of the optics alone (Stage 47): the prism and the grating; (Stage 96) glass tubing
+			if (!e["scene"].is_string() || (e["scene"].get<std::string>() != "prism" && e["scene"].get<std::string>() != "tubes") || e.contains("bench") || e.contains("tutorial")) {
+				why = "experiment " + x.id + ": a scene is \"prism\" or \"tubes\", with no bench and no tutorial";
 				return false;
 			}
 			x.scene = e["scene"].get<std::string>();
