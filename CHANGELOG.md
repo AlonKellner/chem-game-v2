@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (Stage 113)
+## 0.125.1 (Stage 113)
 
 - §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench
   slower than real time, its speeds doing nothing): the frame's first step, which the screen checks, cost 3.4 ms of
