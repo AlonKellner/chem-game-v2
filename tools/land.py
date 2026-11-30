@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -140,13 +141,15 @@ def check(args):
 
 
 PRE_ROUNDS = int(os.environ.get("LAND_PRE_ROUNDS", "3"))
+# (Stage 120) what a pre-land merges: main (LAND_MAIN another ref only to measure a land on a main that moved)
+MAIN = os.environ.get("LAND_MAIN", "main")
 
 
 def pre(args, rounds=None):
     """Main merged into a scratch copy of the branch, and the fast tier on it; again if main moved meanwhile."""
     rounds = PRE_ROUNDS if rounds is None else rounds
     rc = pre_once(args)
-    while rc == 0 and rounds > 1 and load_state(branch()).get("main_tip") != out("rev-parse", "main"):
+    while rc == 0 and rounds > 1 and load_state(branch()).get("main_tip") != out("rev-parse", MAIN):
         rounds -= 1
         print("land pre: main moved while it ran: again on main's new tip")
         rc = pre_once(argparse.Namespace(**{**vars(args), "force": False}))
@@ -169,7 +172,7 @@ def pre_once(args):
     if not try_lock(lock):
         print(f"land pre: waiting for the pre-land running for {b} (pid {load_state(b).get('pid')})", flush=True)
     fcntl.flock(lock, fcntl.LOCK_EX)
-    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", "main")
+    tip, main_tip = out("rev-parse", "HEAD"), out("rev-parse", MAIN)
     s = load_state(b)
     if s.get("branch_tip") == tip and s.get("main_tip") == main_tip and s.get("result") == "ok" and not args.force:
         print(f"land pre: done already for {tip[:9]} on main's {main_tip[:9]}: {s.get('merge_commit', '')[:9]}")
@@ -187,12 +190,12 @@ def pre_once(args):
         git("checkout", "--detach", "-q", tip, cwd=scratch)
     subprocess.run(["tools/setup_git.sh"], cwd=scratch, check=True)
     merge_commit = tip
-    if out("rev-list", "--count", "HEAD..main") != "0":
+    if out("rev-list", "--count", f"HEAD..{MAIN}") != "0":
         n = stage_of(b)
         landed = [m for m in re.findall(r"Merge Stage (\d+)", out("log", "--format=%s", "--merges", "--first-parent",
-                                                                   f"{out('merge-base', 'HEAD', 'main')}..main"))]
+                                                                   f"{out('merge-base', 'HEAD', MAIN)}..{MAIN}"))]
         msg = f"Stage {n}: main merged" + (f" (Stages {', '.join(landed)})" if landed else "")
-        r = git(*attrs(scratch), "merge", "--no-ff", "--no-edit", "-m", msg, "main", cwd=scratch, check=False)
+        r = git(*attrs(scratch), "merge", "--no-ff", "--no-edit", "-m", msg, MAIN, cwd=scratch, check=False)
         if r.returncode != 0:
             files = out("diff", "--name-only", "--diff-filter=U", cwd=scratch).split()
             git("merge", "--abort", cwd=scratch, check=False)
@@ -221,8 +224,11 @@ def pre_once(args):
     # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
     # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
     # (Stage 119: a refresh, which nobody waits on yet, runs a little below a land: LAND_NICE)
+    # (Stage 120) and within a budget: the cheapest of what the merge changed, as fit GATE_LAND_BUDGET_S (30) seconds of the
+    # machine; the rest main's verification runs after the land (the user's goal: a land well under five minutes
+    # end to end, under one where it can be, though both sides changed what most entries reach)
     env = dict(os.environ, LEVEL="commit", GATE_QUEUE="0", GATE_NICE=os.environ.get("LAND_NICE", "0"),
-               GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"))
+               GATE_FAST_S=os.environ.get("GATE_FAST_S", "10"), GATE_LAND_BUDGET_S=os.environ.get("GATE_LAND_BUDGET_S", "30"))
     env.pop("GATE_QUEUE_HELD", None)
     t0 = time.time()
     log = os.path.join(cache_dir(), re.sub(r"[^\w.-]", "_", b) + ".gate.log")
@@ -257,17 +263,24 @@ def rerecord(scratch, branch_tip, approved=False):
     if build.returncode != 0:
         return [f"the merged build failed: {build.stderr.strip()[-400:]}"]
     moved = []
-    for session in sorted(glob.glob(os.path.join(scratch, "data", "sessions", "*.json"))):
+    sessions = sorted(glob.glob(os.path.join(scratch, "data", "sessions", "*.json")))
+
+    def play(session):
         name = os.path.splitext(os.path.basename(session))[0]
         record = os.path.join(scratch, "bench", "sessions", f"{name}.jsonl")
-        r = subprocess.run([os.path.join(scratch, "native", "build-core", "chem_tool"), "bench", session, "--record",
-                            record], cwd=scratch, capture_output=True, text=True)
+        return subprocess.run([os.path.join(scratch, "native", "build-core", "chem_tool"), "bench", session, "--record",
+                               record], cwd=scratch, capture_output=True, text=True)
+    # (Stage 120) the sessions side by side: each is one core's
+    with ThreadPoolExecutor(max_workers=max(1, len(sessions))) as pool:
+        played = list(pool.map(play, sessions))
+    for session, r in zip(sessions, played):
+        name = os.path.splitext(os.path.basename(session))[0]
         if r.returncode != 0:
             return [f"{name}: the session failed on the merged build: {(r.stderr or r.stdout).strip()[-400:]}"]
         merged = results_of(r.stdout) or []
         open(os.path.join(scratch, "bench", "sessions", f"{name}.results.txt"), "w").write("\n".join(merged) + "\n")
         sides = []
-        for rev in ("main", branch_tip):
+        for rev in (MAIN, branch_tip):
             text = git("show", f"{rev}:bench/sessions/{name}.results.txt", cwd=scratch, check=False)
             sides.append(text.stdout.splitlines() if text.returncode == 0 else None)
         if None in sides or any(len(side) != len(merged) for side in sides):

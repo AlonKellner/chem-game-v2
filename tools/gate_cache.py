@@ -18,7 +18,9 @@ One cache for every worktree (Stage 68): GATE_CACHE_FILE, by default
 ~/Library/Caches/chem-game-v2/gate_cache.json (XDG_CACHE_HOME elsewhere), read and
 written under a lock, so gates in several worktrees share what passed.
 
-  gate_cache.py ctest BUILD_DIR [--jobs N] [--regex RE] [--no-cache] [--limit COSTS:SECONDS ...]
+  gate_cache.py ctest BUILD_DIR [--jobs N] [--regex RE] [--no-cache] [--limit COSTS:SECONDS ...] [--budget S]
+      (--budget, Stage 120: a land's: of what is to run, the cheapest first as fit S seconds of N cores; the rest
+      left to main's verification)
       ctest in BUILD_DIR, skipping the entries that passed with the same key.
       An entry is cacheable when its command is a binary of BUILD_DIR. Its key
       covers that binary and the shared libraries it links from BUILD_DIR, its
@@ -336,7 +338,25 @@ def costs_of(path):
     return out
 
 
-def ctest(build, jobs, regex, use_cache, limits=()):
+UNMEASURED_S = 5.0  # an entry no run has measured: a guess at its cost
+
+
+def budget_select(run, cost_of, budget_s, jobs, share=1.0):
+    """(Stage 120) A land's budget: of the entries to RUN, the cheapest first (by their quietest measured seconds,
+    COST_OF), as many as fit BUDGET_S seconds of the machine's JOBS cores, of which SHARE is the land's (the load of
+    the machine's other work: 2026-11-30, a load of 36 stretched a land's 30 s to 81); none whose own cost is over
+    the budget. Returns (chosen, deferred), each in RUN's order; what is deferred, main's verification runs."""
+    capacity, used, chosen = budget_s * jobs * share, 0.0, set()
+    for name in sorted(run, key=lambda n: (cost_of(n), n)):
+        c = cost_of(name)
+        if c > budget_s or used + c > capacity:
+            continue
+        used += c
+        chosen.add(name)
+    return [n for n in run if n in chosen], [n for n in run if n not in chosen]
+
+
+def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
     # (ctest's CTestCostData.txt, a tree's); one no FILE has measured runs
@@ -428,6 +448,25 @@ def ctest(build, jobs, regex, use_cache, limits=()):
           + (f"; {len(left)} left to the full gates, each over its limit ("
              + ", ".join(f"{most:g} s in {f if os.path.sep not in f else os.path.basename(os.path.dirname(os.path.dirname(os.path.dirname(f))))}" for f, most in limits) + ")"
              if left else ""), flush=True)
+    # (Stage 120) a land's budget (GATE_BUDGET_S, tools/land.py): what fits, the cheapest first; the rest is main's
+    # verification's, after the land (the user's rule: the fast tier, then verify, a failure fixed forward)
+    if budget > 0 and run:
+        quiet = costs_for("build-core")
+        cost_of = lambda n: quiet.get(n, UNMEASURED_S)
+        try:
+            load1 = os.getloadavg()[0]
+        except OSError:
+            load1 = 0.0
+        ncpu = os.cpu_count() or jobs
+        share = min(1.0, ncpu / load1) if load1 > ncpu else 1.0
+        run, deferred = budget_select(run, cost_of, budget, jobs, share)
+        if deferred:
+            heavy = sorted(deferred, key=lambda n: -cost_of(n))[:6]
+            print(f"gate_cache: within the land's budget of {budget:g} s on {jobs} cores ({share:.0%} of them free of "
+                  f"the machine's other work, a load of {load1:.0f}): {len(run)} run "
+                  f"({sum(map(cost_of, run)):.0f} s of their quiet cost), {len(deferred)} left to main's verification "
+                  f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
+                  + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
     status = 0
     if run:
         junit = os.path.join(build, "Testing", "gate_cache_junit.xml")
@@ -578,7 +617,7 @@ def main(argv):
         return 0
     if argv[0] == "ctest" and len(argv) >= 2:
         jobs, regex, args = os.cpu_count() or 4, None, argv[2:]
-        limits = []
+        limits, budget = [], 0.0
         while args:
             if args[0] == "--jobs":
                 jobs, args = int(args[1]), args[2:]
@@ -590,10 +629,12 @@ def main(argv):
                 f, _, most = args[1].rpartition(":")
                 limits.append((f, float(most)))
                 args = args[2:]
+            elif args[0] == "--budget":
+                budget, args = float(args[1]), args[2:]
             else:
                 print(f"unknown option {args[0]}")
                 return 2
-        return ctest(argv[1], jobs, regex, use_cache, limits)
+        return ctest(argv[1], jobs, regex, use_cache, limits, budget)
     if argv[0] == "stepcost" and len(argv) == 3:
         return stepcost(argv[1], argv[2], use_cache)
     if argv[0] == "step" and "--" in argv and len(argv) >= 4 and argv[2] == "--inputs":
