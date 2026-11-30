@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-11-30, Stage 123; GAME_SPEC stays 0.116.1: no behaviour of the game changes)
+
+- `docs/TDD_123_SANITIZER_COVER.md`: **the sanitizers run the cheapest entries that run every line**: in main's
+  verification, of the entries to run under ASan and UBSan, the cheapest that between them run every line and branch of
+  the game's code the rest run (`tools/impact.py`'s cover: each entry's lines, by their text, in the coverage map), 36 %
+  of the sanitizers' cost after each of the last thirteen stages' changes; every entry once a week. The verification
+  takes a ticket in the gates' queue. Short tests for what only the long plays ran (a tutorial's wire check and its
+  results; a hot solid's glow and a balloon's condensed pool).
+
 ## Stage 122 (2026-11-30; GAME_SPEC stays 0.116.1: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_122_VERIFY_CHANGED.md`: **main's verification runs what changed**: the result cache at the full level (an

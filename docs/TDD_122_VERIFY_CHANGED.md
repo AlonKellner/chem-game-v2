@@ -26,7 +26,7 @@ projects'; and it ran every entry with the cache off, those nothing had changed 
 | Phase | What | Status |
 |---|---|---|
 | 1 | the cache at the full level, the map for what ran, weekly uncached, nice 10 | done |
-| 2 | the stale run restarted on main; a cached verification timed | in progress |
+| 2 | the stale run restarted on main; a cached verification timed (c5a8b0d: passed in 6,465 s against the uncached 10,554; every release entry ran, 554 of 1,199 under the sanitizers; the rest, Stage 123) | done |
 
 ## Sign-off
 
