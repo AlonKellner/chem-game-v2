@@ -1724,6 +1724,69 @@ void Simulation::exchange_gases() {
 	}
 }
 
+// (Stage 101, GAME_SPEC §13, A bell jar) Each pump sweeps its volume a second of its a's gas at a's pressure, less
+// what leaks back past it at its least pressure, (P_a - P_least) S dt / R T_a moles of a's gas at its composition,
+// into b, carrying their enthalpy at a's temperature (the gas left behind cools, as a gas let out of a vessel does);
+// its work from the reservoir of work, the isothermal compression from the pressure a is left at to b's over its
+// efficiency, n R T ln(P_b / P_left) / e, heat in b. So the world's entropy does not fall (T2), even at e = 1.
+void Simulation::pump_gases() {
+	const SpeciesTable &table = world_.species();
+	const std::span<const Edge> edges = world_.edges();
+	for (size_t i = 0; i < edges.size(); ++i) {
+		const Edge e = edges[i];
+		if (!e.open || !e.pumps || !(e.pump > 0.0) || e.pump_work < 0) {
+			continue;
+		}
+		const Thermal ta = thermal(e.a), tb = thermal(e.b); // (copies: a's is derived again once its sweep is gone)
+		if (!ta.defined || !tb.defined || !(ta.temperature > 0.0) || !(ta.pressure > e.pump_least)) {
+			continue;
+		}
+		const CellState a = world_.snapshot_cell(e.a);
+		double gas = 0.0;
+		for (size_t s = 0; s < a.amount.size(); ++s) {
+			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(a.amount[s]) : 0.0;
+		}
+		if (!(gas > 0.0)) {
+			continue;
+		}
+		// (at most half its gas in a step: a step far longer than the jar's time to empty is no displacement)
+		const double share = std::min((ta.pressure - e.pump_least) * e.pump * step_seconds_ / (GAS_CONSTANT * ta.temperature) / (gas * MOL_PER_QUANTUM), 0.5);
+		std::vector<SpeciesAmount> moved;
+		double mol = 0.0;
+		for (size_t s = 0; s < a.amount.size(); ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			if (a.amount[s] <= 0 || table.species(id).phase != Phase::Gas) {
+				continue;
+			}
+			const int64_t q = std::min(carry_over(carry_key(Process::Work, static_cast<int32_t>(i), static_cast<int32_t>(s)), static_cast<double>(a.amount[s]) * share), a.amount[s]);
+			if (q > 0) {
+				moved.push_back(SpeciesAmount{ id, Amount{ q } });
+				mol += static_cast<double>(q) * MOL_PER_QUANTUM;
+			}
+		}
+		if (moved.empty()) {
+			continue;
+		}
+		const double kelvin = ta.temperature;
+		const Energy carried = enthalpy_carried(table, moved, kelvin);
+		Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, e.a, moved, carried);
+		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		// Its compression is from the pressure the jar is left at, not the one it began the step at: the jar's pressure
+		// falls through the step, and what it lets out last is drawn from there. Reckoned from the step's start, a step's
+		// sweep came up to b's pressure from a's falling one with no work paid for the difference (at P_a = P_b, none at
+		// all), and the world's entropy fell by about n R (P_a - P_left) / 2 P_a. From P_left it is paid at least.
+		const Thermal &after = thermal(e.a);
+		const double left_pa = after.defined && after.pressure > 0.0 && after.pressure < ta.pressure ? after.pressure : ta.pressure;
+		const double up = tb.pressure > left_pa ? mol * GAS_CONSTANT * kelvin * chem::log(tb.pressure / left_pa) / e.pump_efficiency : 0.0;
+		const int64_t work = std::llround(up / JOULE_PER_QUANTUM);
+		if (work > 0) {
+			refused = transfer(EdgeId{ e.pump_work }, edges[static_cast<size_t>(e.pump_work)].a, {}, Energy{ work });
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		}
+		pumped_.push_back(Pumped{ EdgeId{ static_cast<int32_t>(i) }, e.a, e.b, ta.pressure, left_pa, tb.pressure, kelvin, mol, carried.quanta, work });
+	}
+}
+
 // The fast equilibria of one cell (GAME_SPEC §8): each reaction of the
 // equilibrium law, in order, taken to the last quantum before its affinity
 // would change sign, or to the end of what the cell holds (dry-out, total
@@ -2694,6 +2757,7 @@ void Simulation::begin_step() {
 	landed_kg_.assign(cells, 0.0);
 	crossed_.clear();
 	slid_.clear();
+	pumped_.clear(); // (Stage 101)
 	fell_.clear();
 	process_ = Process::Reaction;
 	configure_columns();
@@ -2931,6 +2995,7 @@ void Simulation::advance() {
 		conduct_heat();
 		process_ = Process::Work;
 		do_work();
+		pump_gases(); // (Stage 101)
 		process_ = Process::Drain;
 		drain_liquids();
 		process_ = Process::Exchange;
@@ -2990,6 +3055,7 @@ void Simulation::step(StepTrace &trace) {
 		conduct_heat();
 		process_ = Process::Work;
 		do_work();
+		pump_gases(); // (Stage 101)
 		process_ = Process::Drain;
 		drain_liquids();
 		process_ = Process::Exchange;
@@ -3016,6 +3082,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.crossed = crossed_;
 		trace.slid = slid_;
 		trace.fell = fell_;
+		trace.pumped = pumped_; // (Stage 101)
 		trace.seconds = step_seconds_;
 	}
 	if (checking_) {

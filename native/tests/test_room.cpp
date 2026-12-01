@@ -230,3 +230,128 @@ TEST_CASE("room: at 70 kPa a syringe of air sealed at one atmosphere, its plunge
 	CHECK(std::fabs(pv - MOUNTAIN) <= held * (1.0 + 1e-6));
 	CHECK(v / ML == doctest::Approx(P_ATMOSPHERE * 40.0 / MOUNTAIN).epsilon(0.02));
 }
+
+namespace {
+
+// A jar of `litres` of air at 25 C, held at the room's temperature by its glass (a strong edge to the room), a vacuum
+// pump on it sweeping `sweep` m^3/s into the room's air down to `least` Pa; and, if asked, an open beaker of `water` g
+// of water at `celsius` in it (open to the jar's air)
+struct Jar {
+	Simulation sim;
+	CellId jar, air, beaker;
+	EdgeId pump, work;
+};
+
+Jar jar_of(double litres, double sweep, double least, double water = 0.0, double celsius = 25.0) {
+	World::Builder b(builtin_species());
+	const CellId mains = b.add_reservoir("mains", WORK_KELVIN);
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = b.add_cell("air");
+	add_air(b, air, 1000.0);
+	b.set_temperature(air, T0);
+	b.add_edge(air, room, PHASES_NONE, 1000.0);
+	const CellId jar = b.add_rigid_cell("jar", litres * 1e-3);
+	add_air(b, jar, P_ATMOSPHERE * litres * 1e-3 / (GAS_CONSTANT * T0));
+	b.set_temperature(jar, T0);
+	b.add_edge(jar, room, PHASES_NONE, 5.0);
+	CellId beaker;
+	if (water > 0.0) {
+		beaker = b.add_rigid_cell("beaker", 250 * ML);
+		const double liquid = water / 18.015, kelvin = celsius + 273.15;
+		b.set_amount(beaker, builtin::water, mol(liquid));
+		add_air(b, beaker, P_ATMOSPHERE * (250 * ML - liquid * 18.07 * ML) / (GAS_CONSTANT * kelvin));
+		b.set_temperature(beaker, kelvin);
+		b.add_edge(beaker, jar, PHASES_GAS);
+		b.add_edge(beaker, jar, PHASES_NONE, 0.02); // (its glass to the jar's air)
+	}
+	const EdgeId pump = b.add_edge(jar, air, PHASES_NONE, 0.0), work = b.add_edge(mains, air, PHASES_NONE, 0.0);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Jar out{ Simulation(std::move(*built), shipped()), jar, air, beaker, pump, work };
+	REQUIRE(out.sim.world().set_pump(pump, sweep, least, 0.5, work) == Refusal::None);
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("pump: a vacuum pump sweeping 0.5 L/s from a 3 L jar of air held at 25 C draws it down as a displacement pump does, P = P_least + (P_0 - P_least) e^(-S t / V); its work is the mains', the compression over its efficiency, heat in the room's air; every invariant on every step, U1 among them (Stage 101)") {
+	constexpr double S = 0.5e-3, V = 3e-3, LEAST = 200.0;
+	Jar j = jar_of(3.0, S, LEAST);
+	CHECK(j.sim.world().meta(j.jar).sealed); // (a pump's edge is no gas path)
+	const double p0 = state(j.sim.world(), j.jar).pressure;
+	double work = 0.0;
+	for (int i = 0; i < 60 * 10; ++i) {
+		j.sim.set_checking(false);
+		const StepTrace trace = j.sim.step();
+		const Violations v = check_all(j.sim.world().species(), trace, j.sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+		for (const Pumped &x : trace.pumped) {
+			work += static_cast<double>(x.work) * JOULE_PER_QUANTUM;
+		}
+	}
+	const double p = state(j.sim.world(), j.jar).pressure, told = LEAST + (p0 - LEAST) * std::exp(-S * 10.0 / V);
+	// (its gas let out cools as it goes, and is warmed back by the glass; the law is the isothermal one)
+	MESSAGE("after 10 s the jar at " << p << " Pa; the displacement law " << told << " Pa; the pump's work " << work << " J");
+	CHECK(p == doctest::Approx(told).epsilon(0.02));
+	// what it did: the gas's isothermal compression from the jar's pressure to the room's over its efficiency, a half
+	const double n = (p0 - p) * V / (GAS_CONSTANT * T0);
+	CHECK(work > n * GAS_CONSTANT * T0 * std::log(P_ATMOSPHERE / p0) / 0.5);
+	CHECK(work < n * GAS_CONSTANT * T0 * std::log(P_ATMOSPHERE / p) / 0.5);
+	// switched off, its gas (cooled by its letting out) is warmed back to the room's by the glass, and then it holds
+	REQUIRE(j.sim.world().set_pump(j.pump, 0.0, LEAST, 0.5, j.work) == Refusal::None);
+	run(j.sim, 600);
+	const double warmed = state(j.sim.world(), j.jar).pressure;
+	CHECK(warmed > p);
+	CHECK(warmed < p * 1.02);
+	run(j.sim, 600);
+	CHECK(state(j.sim.world(), j.jar).pressure == doctest::Approx(warmed).epsilon(1e-5));
+}
+
+TEST_CASE("pump: an open beaker of water at 60 C in the jar, the jar pumped down, boils when the jar comes to its steam's pressure, 20 kPa, cooling as it boils: the jar then stands at the water's own steam pressure (Stage 101)") {
+	Jar j = jar_of(3.0, 0.5e-3, 200.0, 50.0, 60.0);
+	CHECK(j.sim.world().meta(j.beaker).sealed); // (open to the jar alone, sealed with it)
+	run(j.sim, 60 * 40);
+	double kelvin = 0.0;
+	REQUIRE(j.sim.world().temperature(j.beaker, kelvin));
+	const double p = state(j.sim.world(), j.jar).pressure, saturated = table_saturation(kelvin);
+	MESSAGE("after 40 s the water at " << kelvin - 273.15 << " C (it began at 60), the jar at " << p << " Pa, the water's steam " << saturated << " Pa");
+	CHECK(kelvin < 333.15 - 2.0); // it cooled, boiling
+	CHECK(p == doctest::Approx(saturated).epsilon(0.1)); // the pump draws its steam as fast as it boils: near its saturation
+}
+
+TEST_CASE("invariant U1: what a pump moved is its giver's gas within its sweep, carrying its enthalpy, its work the compression over its efficiency; it fires on a trace corrupted in each (Stage 101)") {
+	Jar j = jar_of(3.0, 0.5e-3, 200.0);
+	j.sim.set_checking(false);
+	const StepTrace trace = j.sim.step();
+	REQUIRE(trace.pumped.size() == 1);
+	{
+		const Violations clean = check_U1(j.sim.world().species(), trace);
+		CHECK_MESSAGE(clean.empty(), (clean.empty() ? std::string() : clean[0]));
+	}
+	{
+		StepTrace bad = trace;
+		bad.pumped[0].work += 10;
+		CHECK_FALSE(check_U1(j.sim.world().species(), bad).empty());
+	}
+	{
+		StepTrace bad = trace;
+		bad.pumped[0].from_pa = 300.0; // (it said the jar stood at 300 Pa: it moved far more than that sweeps)
+		CHECK_FALSE(check_U1(j.sim.world().species(), bad).empty());
+	}
+	{
+		StepTrace bad = trace;
+		bad.pumped[0].left_pa = bad.pumped[0].from_pa * 1.01; // (its sweep raised the jar's pressure)
+		CHECK_FALSE(check_U1(j.sim.world().species(), bad).empty());
+	}
+	{
+		StepTrace bad = trace;
+		bad.pumped[0].carried += 5;
+		CHECK_FALSE(check_U1(j.sim.world().species(), bad).empty());
+	}
+	{
+		StepTrace bad = trace;
+		bad.pumped.clear(); // (it moved what it did not report)
+		CHECK_FALSE(check_U1(j.sim.world().species(), bad).empty());
+	}
+}

@@ -322,6 +322,7 @@ private:
 	bool evaluate(closure::Closing &group, bool record) const;
 	void drain_liquids();
 	void exchange_gases(); // (Stage 50) each gas down its mole fraction along an edge that exchanges it
+	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
 	void overflow();
 	void settle();
 	void build_tree();
@@ -419,6 +420,7 @@ private:
 	Process process_ = Process::Reaction; // what the primitives are applied for now
 	std::vector<uint8_t> starved_;
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
+	std::vector<Pumped> pumped_; // (Stage 101)
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)

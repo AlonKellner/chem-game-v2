@@ -43,7 +43,38 @@ only while the reference is the open pressure: the first two cannot be parted. S
 
 ### The bell jar and its pump (the lab, and a process of the core)
 
-(Phase 101.3: to be written as it is built.)
+**The pump, a process of the core** (`Simulation::pump_gases`, after the work of a step):
+
+- A pump is an edge from the vessel it empties (a) to where it blows (b), made one by `World::set_pump(edge, sweep,
+  least, efficiency, work)`: its sweep (m^3/s), the least pressure it draws to, its isothermal efficiency, and an
+  edge from a reservoir of work (the mains) to b. Its edge takes no phase (it is no gas path: the vessel stays
+  sealed) and only it moves gas along it.
+- Each step it moves `(P_a - P_least) S dt / R T_a` moles of a's gas at a's composition (a displacement pump: its sweep
+  at the inlet's pressure, less what leaks back past it; at most half a's gas a step), its quanta carried over
+  between steps, carrying their enthalpy at a's temperature (what stays expands and cools, as a gas let out does).
+- **Its work** is the isothermal compression from the pressure a is left at to b's, over its efficiency, `n R T ln(P_b
+  / P_left) / e`, from the mains, heat in b. From the pressure a began the step at (the first trial), a step's sweep
+  came up to b's pressure from a's falling one unpaid: at `P_a = P_b` the first step's work was none and the world's
+  entropy fell by `n R (P_a - P_left) / 2 P_a` (5.5e-6 J/K: worked by hand to 2e-3 before the fix). From `P_left` it
+  is paid at least, at any efficiency.
+- **Invariant U1** (GAME_SPEC §18): a pump moved its giver's gas alone, within its sweep at the pressure it found, left
+  it at no more than that, carried its gas's enthalpy at the giver's temperature, did the work its compression over
+  its efficiency is, and the ledger along its two edges is what it reported; nothing else moved along its edge. T1
+  does not hold a pump's edge to "over-full".
+
+**The bell jar in the lab** (`data/glassware.json` `bell_jar`):
+
+- A tubulated bell jar on its ground plate: a vessel of the glassware (its profile a bottle's: a straight wall, a dome
+  to a short neck), filled with the room's air, given no open mouth. Its neck's stopper holds a **stopcock**, its
+  `cap` control (the screen's slider, as a burette's stopcock is): open, a conduit of its bore from the jar to the
+  room's air (no gas path: the jar a node of the closure, the air coming in as fast as its bore lets it); shut, none.
+- Its plate's port is the **vacuum pump**'s inlet, a control of its own (`pump`: on or off), blowing into the room's
+  air; its work from the mains. Its sweep, its least pressure and its efficiency are the jar's data (design).
+- **What stands in it** (`stand`, Stage 71) stands in its air: an open vessel's mouth is joined to the jar's cell, not
+  the room's air, so it is sealed with the jar, its gas the jar's. Taken out, its mouth opens to the room again. A
+  jar is lifted (to stand a thing in it or take one out) only at the room's pressure, as the air holds a pumped jar
+  down on its plate; a vessel under it is reached by nothing else (no pouring, no burner).
+- **Its gauge**: the jar's pressure, read as a sealed vessel's (the readout's kPa).
 
 ## Phases
 

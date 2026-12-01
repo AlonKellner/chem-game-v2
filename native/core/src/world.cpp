@@ -69,7 +69,7 @@ std::vector<CellId> sealed_cells(std::span<const CellMeta> meta, std::span<const
 	const auto gas_path = [&](const Edge &e) {
 		// (a column's edge is no gas path: Stage 47)
 		// (nor one with a conduit: it holds back what crosses, each end at its own pressure: Stage 89)
-		return e.open && (e.phases & PHASES_GAS) != 0 && !e.column && e.conduit.count == 0 && static_cast<size_t>(e.a.index) < n && static_cast<size_t>(e.b.index) < n &&
+		return e.open && (e.phases & PHASES_GAS) != 0 && !e.column && !e.pumps && e.conduit.count == 0 && static_cast<size_t>(e.a.index) < n && static_cast<size_t>(e.b.index) < n &&
 				e.a.index >= 0 && e.b.index >= 0;
 	};
 	for (const Edge &e : edges) {
@@ -854,8 +854,8 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 		if (table_->species(item.species).wall) {
 			return Refusal::Wall;
 		}
-		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0) {
-			return Refusal::PhaseNotAllowed;
+		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas)) {
+			return Refusal::PhaseNotAllowed; // (Stage 101: a pump's edge passes the gas it pumps)
 		}
 		bool merged = false;
 		for (SpeciesAmount &m : moved) {
@@ -1666,6 +1666,35 @@ Refusal World::set_conductance(EdgeId edge, double conductance) {
 		return Refusal::BadValue;
 	}
 	edges_[static_cast<size_t>(edge.index)].conductance = conductance;
+	return Refusal::None;
+}
+
+Refusal World::set_pump(EdgeId edge, double sweep, double least, double efficiency, EdgeId work) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	const auto known = [&](EdgeId e) { return e.index >= 0 && static_cast<size_t>(e.index) < edges_.size() && edges_[static_cast<size_t>(e.index)].open; };
+	if (!known(edge) || !known(work)) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	const Edge &w = edges_[static_cast<size_t>(work.index)];
+	if (!(sweep >= 0.0 && sweep < 1.0) || !(least >= 0.0 && least < 1.0e5) || !(efficiency > 0.0 && efficiency <= 1.0) || e.column || e.tube >= 0 || e.conduit.count != 0 || e.exchange > 0.0 ||
+			e.drain || e.side || !(meta_[static_cast<size_t>(w.a.index)].reservoir && meta_[static_cast<size_t>(w.a.index)].reservoir_temperature >= WORK_KELVIN) || w.b != e.b) {
+		return Refusal::BadValue;
+	}
+	if (e.phases != PHASES_NONE) {
+		return Refusal::BadValue; // (what crosses it is the pump's alone: an edge of no phase, which nothing else moves along)
+	}
+	const bool was = e.pumps;
+	e.pumps = true;
+	e.pump = sweep;
+	e.pump_least = least;
+	e.pump_efficiency = efficiency;
+	e.pump_work = work.index;
+	if (!was) {
+		refresh_sealed(); // (no gas path now)
+	}
 	return Refusal::None;
 }
 

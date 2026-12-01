@@ -112,6 +112,14 @@ struct Edge {
 	// one of its ends to a vessel's cell (`b`; `port_b` the port's height over that vessel's floor). No gas path (it
 	// carries a conduit of its bore for that: what crosses is the tube's law's, not that conduit's). -1: none.
 	int32_t tube = -1;
+	// (Stage 101, GAME_SPEC §13, A bell jar) A pump's (`pumps`): it sweeps `pump` m^3 a second of `a`'s gas at `a`'s
+	// pressure into `b` (0: off), down to `pump_least` Pa, where what leaks back past its vanes is what it sweeps; its
+	// work is the reservoir's along `pump_work` (an edge from a reservoir of work to `b`): the gas's isothermal
+	// compression from `a`'s pressure to `b`'s over `pump_efficiency`, heat in `b`. An edge of no phase: what the pump moves
+	// alone crosses it (gas), and it is no gas path (what is pumped is sealed from what it is pumped into).
+	bool pumps = false;
+	double pump = 0.0, pump_least = 0.0, pump_efficiency = 1.0;
+	int32_t pump_work = -1;
 };
 
 // (Stage 94) A column's heights (Stage 51): the height over its floor under which its inside holds a volume, and its
@@ -298,6 +306,16 @@ struct LedgerEntry {
 	double volume = 0.0, over = 0.0, cushion = 0.0; // Resize: the cell's volume (m^3), its pressure over the room's (Pa) and its cushion (m^3) from here on
 };
 
+// (Stage 101) What a pump moved in a step, as the simulation reckoned it: along `edge` from `from` (at `from_pa`, `kelvin`;
+// left at `left_pa` once its sweep was gone) to `to` (at `to_pa`), the moles of gas it moved, the energy they carried
+// and its work (quanta, along the pump's work edge to `to`)
+struct Pumped {
+	EdgeId edge;
+	CellId from, to;
+	double from_pa = 0.0, left_pa = 0.0, to_pa = 0.0, kelvin = 0.0, mol = 0.0;
+	int64_t carried = 0, work = 0;
+};
+
 // One gas's exchange along an edge in a step (Stage 50), as the simulation reckoned it: from the cell where its mole
 // fraction was the higher, the two fractions and the two cells' gas (mol) before it moved, and what moved (quanta).
 struct Exchanged {
@@ -390,6 +408,7 @@ struct StepTrace {
 	std::vector<Tube> tubes; // (Stage 95) the world's tubes during the step, for V4
 	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
+	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
 };
 
 // Why a call changed nothing.
@@ -621,6 +640,10 @@ public:
 	// (a starved one: the partial vacuum would come from nowhere).
 	Refusal disconnect(EdgeId edge);
 	Refusal set_conductance(EdgeId edge, double conductance);
+	// (Stage 101) an edge a pump's (no gas path: refused on a column's, a tube's, a conduit's, an exchange's, a drain's):
+	// its sweep (m^3/s from a, 0: off), its least pressure (Pa), its efficiency (0 to 1], and its work's edge (from a
+	// reservoir of work to its b)
+	Refusal set_pump(EdgeId edge, double sweep, double least, double efficiency, EdgeId work);
 	// the work done along an edge, W, from its a to its b (Stage 32); between steps
 	Refusal set_power(EdgeId edge, double power);
 	// an edge's gas exchange by diffusion, m (Stage 50: area over length; 0: none); between steps
