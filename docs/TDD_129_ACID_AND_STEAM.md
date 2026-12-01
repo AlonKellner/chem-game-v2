@@ -33,6 +33,9 @@ The two sessions' records move; what they measure barely does (`tools/land.py re
 - the pressure session: every result as before; its digest moves from its second command (the room's evaporation);
 - the demo: 43,444 adaptive steps for 43,659; the pentahydrate 10.057797 g for 10.057796; the submitted beaker's water
   26.693218 g for 26.690999 (2.2 mg less evaporated over 3.8 hours at 19.5 °C); nothing else.
+- re-recorded with the user's approval; again on main's Stage 111 (its exchange order-independent), against main's
+  record the same: the beaker's water 26.674920 g for 26.672781 (+2.1 mg), the air's N₂ and O₂ in the sixth digit,
+  the simulated end a second later, the pentahydrate as main's; the burner's 2196 K held at 0.000898 mol/s.
 
 ## Phases
 
@@ -42,9 +45,8 @@ The two sessions' records move; what they measure barely does (`tools/land.py re
 | 2 | `settled` at its temperature; the acid's claim stated as it holds | done |
 | 3 | the oxide's and malachite's laws fitted again | done |
 | 4 | steam in NIST's form; the burner's plume calibrated again | done |
-| 5 | goldens: the evidence, the user's approval, re-recorded | waiting |
+| 5 | goldens: the evidence, the user's approval, re-recorded (and on Stage 111) | done |
 
 ## Open
 
-- Whichever of Stage 111 and this lands second reruns `spirit burner: calibrated ... 2196 K` (Stage 111 changes how
-  an exchange's fractions are taken) and nudges `plume_mol_s` if it moved.
+- None. (Stage 111 landed first; on it the burner's calibration held: 2196.03 K at 0.000898 mol/s.)

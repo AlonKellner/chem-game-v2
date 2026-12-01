@@ -11,8 +11,8 @@
 - §6: **a gas's diffusion in air takes NIST TN 2279's form**, `D298 (T/298.15)^n exp(−B (1/T − 1/298.15))`: steam's
   1.620 and 84.181 K (a power alone, 1.87, was 1.35 % off at 450 K and far more in a flame). The spirit burner's
   plume calibrated again to its 2196 K (0.000898 mol/s).
-- Goldens re-recorded: the pressure session's results unchanged; the demo's pentahydrate +1 µg, its beaker's water
-  +2.2 mg (less evaporated).
+- Goldens re-recorded (the user's approval): the pressure session's results unchanged; the demo's beaker's water
+  +2.1 mg (less evaporated), its air's nitrogen and oxygen in the sixth digit, its pentahydrate as before.
 
 ## 0.127.2 (2026-11-30, Stage 111; the user's choices: experiments 9 and 21, the nitride where the oxygen runs out, buoyant exchange at dry vessels; signed off by the user: "Approved, land and proceed")
 
