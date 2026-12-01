@@ -334,6 +334,21 @@ equipment that needs them (Stage 8).
 
 ## 6. Pressure, gas and liquid transfer
 
+**The room's pressure** *(Stage 101; `docs/TDD_101_PRESSURE_AROUND.md`; of the plan the user approved on 2026-11-28,
+"the pressure around", and their decision that a laboratory's pressure is set by where it is, not on command)*. A
+world has one room pressure, `P_room`, fixed for its life (a bench's `room.kpa`; 101.325 kPa unless it says). It is
+everything this spec calls the room's pressure or `P_atm`: the pressure every open cell stands at, the reference of a
+sealed cell's energy (`E = U + P_room V`) and of a pressed layer's and a void's, the push on a plunger's back, an
+open end of a conduit or a tube. So a room at another pressure is a room like any other: an open beaker of water
+boils where its steam's pressure is `P_room` (at 70 kPa, a laboratory 3 km up, at 90 °C by the model's own steam
+table), a gas in an open vessel takes `P_room`'s volume, a syringe's plunger is pushed by it. A liquid's density and
+compressibility are taken as its room's (they are measured at one atmosphere: at 70 kPa water's volume is 1.4e-5 too
+large, §20). What stays at one standard atmosphere: a gas's diffusivity's reference (with its molar density there:
+their product is the pressure's alone), the air's properties, and a gas's activity's standard (`P_STANDARD`, §4.6).
+With `P_room` at 101.325 kPa every state is as before, to the bit (the gate:
+every golden record unchanged). Each cell carries its world's room pressure (`CellMeta::room`); what a function of a
+state is given no cell's record of reads one atmosphere, the open cell of a room at one atmosphere.
+
 **Full design**
 
 - **Pressure modes.** An *isobaric* cell (open to the room, or bounded by a slack membrane) stores
@@ -3182,6 +3197,28 @@ thermometers. It reads what its own mercury does.
 - **Not yet**: one of dyed alcohol (no dye is a species yet); a maximum thermometer's constriction; a Beckmann's
   reservoir; its divisions drawn.
 
+**A bell jar** *(Stage 101; `docs/TDD_101_PRESSURE_AROUND.md`; the user, 2026-11-28: a pressure and vacuum chamber,
+"that's the way these kinds of experiments would have happened in real life, where you can't change the pressure of
+a room on command")*. A glass bell jar on a ground plate (`bell_jar`): a rigid vessel of the room's air that other
+vessels stand in (`stand {item, in}`, as in a bath, on its plate). What stands in it is open to its air, not to the
+room's: its mouth's gas path is to the jar's cell. With its stopcock shut the jar and what is open in it are sealed
+together (§6, Sealed cells: one pressure, gas running between them until they are equal), so each is at the jar's
+pressure, boils where its steam's pressure is the jar's, and its gas takes the jar's pressure's volume.
+- **Its stopcock** on its port: a conduit to the room's air (§6, Flow between vessels), opened and shut by hand
+  (`valve`): opened, the room's air runs in, or the jar's out, until they are at one pressure.
+- **A vacuum pump** (`vacuum_pump`) joined to its port by its hose: switched on, it sweeps a volume a second from
+  the jar at the jar's pressure and gives it to the room (a displacement pump), down to its least pressure, where
+  what leaks back past its vanes is what it sweeps. Its work is the mains', at an efficiency: what it gives the gas
+  over what the gas leaving at the jar's pressure and entering at the room's needs (`n R T ln(P_room / P_jar)`)
+  is heat in the room's air, so the world's entropy never falls (T2). Switched off, it holds what it has drawn
+  (its valve shuts).
+- **A gauge** on the jar reads its pressure (by instruments, its resolution and its error).
+- **What it shows**: water at 25 °C in an open beaker in it, the jar pumped down, boils at 3.2 kPa (its steam's
+  pressure: the table's); warm water at 60 °C at 20 kPa; a sealed syringe of air in it grows as Boyle says (its
+  plunger free); air let back in, all returns.
+- **Not yet**: a balloon in a jar (a balloon is held at the room's pressure: §20); a jar pressed over the room's
+  pressure (a pump that pushes); a jar's own glass bursting under a vacuum (it holds a whole atmosphere).
+
 **A filter funnel** (Stage 59, `docs/TDD_59_FILTERING.md`): `filter_funnel`, a 60° cone 75 mm across on a stem
 (ISO 4798's form) with a Whatman grade 1 paper folded in quarters; an outlet vessel with no stopcock, `attach`ed on a
 mouth it runs into it as it stands. Its paper drains by Darcy's law, every patch of the wetted cone in proportion to the
@@ -4767,6 +4804,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A fine tube's picture (Stage 100): a bore under a pixel across (0.5 mm is 0.6 of one) is drawn as the truth has it once its liquid stands; while its thread's end moves, every pixel across it is traced again at each frame (its rays part, so its record holds for no change of what lies in the tube) and shows its fixed estimate alone, which has neither the glass's shade nor the thread (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open) | A thread of water in a 0.5 mm tube is not seen while it climbs or runs out (five seconds after its beaker is taken away), and is there again when it stands; its readout says where it is throughout |
 | A thermometer of mercury in glass (Stage 100): its glass's expansion is one number, the mean from 20 to 300 °C, the same at every temperature; the stem's bore does not grow; the stem's glass holds no heat of its own (the bulb's does); it has no chamber at its top; its divisions are not drawn | Its even scale reads 49.84 at 50 °C, the mercury's own bend, where a real one's error there is by its glass's bend as well; 0.03 °C at mid-scale for the bore; its thread answers a change about its stem in a twentieth of a second, where a real stem takes a minute |
 | A thermometer's picture (Stage 100): a metal in a tube is not drawn as one (a tube's slugs are media that light crosses: the thread of mercury is not seen, in the truth as in the pass), and a vessel whose liquid is a metal, standing in another vessel's liquid, is not traced (a test tube of mercury in a beaker of water is not seen either: the truth and the pass alike); both are Stage 102's, whose columns of mercury need them (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open) | A mercury thermometer shows its glass and, on the bench, its bulb; its thread is read from its readout, not seen; stood in a bath its bulb is not seen |
+| The room's pressure (Stage 101): one for a world, fixed for its life; a liquid's density and compressibility are taken as its room's (measured at one atmosphere); the air's properties (a wall's convection, a flame's) stay at one atmosphere; a balloon and the tray are held at the room's pressure wherever they are (in a bell jar too) | A barometer reads one pressure all day; water at 70 kPa is 1.4e-5 too large; a wall loses heat to thinner air as to air at sea level; a balloon in a pumped jar does not swell |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy in the ledger | About 0.2 J per pour |

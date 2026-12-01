@@ -102,6 +102,7 @@ struct Sealed {
 	double gas = 0.0; // mol
 	double volume = 0.0, fixed = 0.0; // m^3
 	Expanding expanding; // m^3 at 25 C, each liquid's
+	double room = P_ATMOSPHERE; // Pa (Stage 101: its world's room pressure, what its energy is reckoned from)
 
 	struct State {
 		double temperature = 0.0, energy = 0.0, slope = 0.0; // K, J, dE/dT (J/K)
@@ -138,7 +139,7 @@ struct Sealed {
 		const double a = volume - fixed - liquid, n = gas * GAS_CONSTANT * temperature;
 		if (b > 0.0) {
 			// B P^2 + (A - B P_atm) P - n R T = 0: its root that is not negative, in the form that loses no digits
-			const double c = a - b * P_ATMOSPHERE, root = std::sqrt(c * c + 4.0 * b * n);
+			const double c = a - b * room, root = std::sqrt(c * c + 4.0 * b * n);
 			out.pressure = c > 0.0 ? 2.0 * n / (c + root) : (root - c) / (2.0 * b);
 		} else {
 			if (!(a > 0.0)) {
@@ -146,7 +147,7 @@ struct Sealed {
 			}
 			out.pressure = n / a;
 		}
-		const double p = out.pressure - P_ATMOSPHERE, half = 0.5 * p * p;
+		const double p = out.pressure - room, half = 0.5 * p * p;
 		out.free = std::max(a + b * p, 0.0);
 		// the sums over its liquids, q_g = p - k_g p^2 / 2 what liquid g's potential rises by, per volume
 		double grown_at = 0.0, held = 0.0, stiffens = 0.0, a1 = 0.0, a2 = 0.0, a3 = 0.0, a4 = 0.0, b1 = 0.0, b2 = 0.0;
@@ -168,9 +169,9 @@ struct Sealed {
 		// dV_g/dT at its pressure, and dP/dT at its volume: P' (V_g + P B) = n_gas R - P dV_g/dT
 		const double room_grows = -grown_at, stiff = out.free + out.pressure * b;
 		const double rises = stiff > 0.0 ? (gas * GAS_CONSTANT - out.pressure * room_grows) / stiff : 0.0;
-		out.energy = formation + capacity * (temperature - T0) - n + P_ATMOSPHERE * out.free + b * half - held + stiffens;
-		const double at_pressure = capacity - gas * GAS_CONSTANT + P_ATMOSPHERE * room_grows + a1 - a2 - a3 + a4;
-		const double at_temperature = P_ATMOSPHERE * b + b * p - b1 + b2;
+		out.energy = formation + capacity * (temperature - T0) - n + room * out.free + b * half - held + stiffens;
+		const double at_pressure = capacity - gas * GAS_CONSTANT + room * room_grows + a1 - a2 - a3 + a4;
+		const double at_temperature = room * b + b * p - b1 + b2;
 		out.slope = at_pressure + at_temperature * rises;
 		return true;
 	}
@@ -183,7 +184,7 @@ struct Sealed {
 		if (!(cv > 0.0)) {
 			return false;
 		}
-		double t = guess > 0.0 ? guess : (energy - P_ATMOSPHERE * (volume - fixed - expanding.total()) - formation + capacity * T0) / cv;
+		double t = guess > 0.0 ? guess : (energy - room * (volume - fixed - expanding.total()) - formation + capacity * T0) / cv;
 		if (!(t > 0.0) || !at(table, t, out)) {
 			t = T0;
 			if (!at(table, t, out)) {
@@ -246,6 +247,7 @@ struct Pressed {
 	double fixed = 0.0; // m^3
 	Expanding expanding; // m^3 at 25 C, each liquid's
 	double over = 0.0; // Pa
+	double room = P_ATMOSPHERE; // Pa (Stage 101: its world's room pressure, what `over` is over)
 
 	struct State {
 		double temperature = 0.0, enthalpy = 0.0, slope = 0.0; // K, J, dH/dT at its pressure (J/K)
@@ -271,12 +273,12 @@ struct Pressed {
 		out.temperature = temperature;
 		out.enthalpy = formation + capacity * (temperature - T0) + fixed * over + held;
 		out.slope = capacity + bends;
-		out.volume = fixed + takes + gas * GAS_CONSTANT * temperature / (P_ATMOSPHERE + over);
+		out.volume = fixed + takes + gas * GAS_CONSTANT * temperature / (room + over);
 	}
 
 	// the temperature at which it holds `enthalpy` J at its pressure, by Newton's steps from the room's-pressure one
 	bool solve(const SpeciesTable &table, double enthalpy, double guess, State &out) const {
-		if (!(capacity > 0.0) || !(P_ATMOSPHERE + over > 0.0)) {
+		if (!(capacity > 0.0) || !(room + over > 0.0)) {
 			return false;
 		}
 		double t = guess > 0.0 ? guess : T0 + (enthalpy - formation) / capacity;
@@ -310,15 +312,15 @@ struct Pressed {
 constexpr double CUSHION_POWER = 5.0 / 3.0;
 
 struct Cushion {
-	double p0 = P_ATMOSPHERE, taken = 0.0, cushion = 0.0; // Pa, m^3, m^3
+	double p0 = P_ATMOSPHERE, taken = 0.0, cushion = 0.0, room = P_ATMOSPHERE; // Pa, m^3, m^3, Pa
 
-	explicit Cushion(const CellMeta &meta) : p0(P_ATMOSPHERE + meta.over), taken(meta.volume), cushion(meta.cushion) {}
+	explicit Cushion(const CellMeta &meta) : p0(meta.room + meta.over), taken(meta.volume), cushion(meta.cushion), room(meta.room) {}
 	bool none() const { return !(cushion > 0.0); }
 	// what it has grown by where it stands at `pressure`, and the work it has done on its vessel getting there, over the
 	// room's (J: E = U + P_atm V)
 	double grown(double pressure) const { return cushion * (1.0 - pow(p0 / pressure, 1.0 / CUSHION_POWER)); }
 	double work(double pressure) const {
-		return p0 * cushion / (CUSHION_POWER - 1.0) * (pow(pressure / p0, (CUSHION_POWER - 1.0) / CUSHION_POWER) - 1.0) - P_ATMOSPHERE * grown(pressure);
+		return p0 * cushion / (CUSHION_POWER - 1.0) * (pow(pressure / p0, (CUSHION_POWER - 1.0) / CUSHION_POWER) - 1.0) - room * grown(pressure);
 	}
 };
 
@@ -394,12 +396,14 @@ bool pressure_root(Gap &&gap, double start, double &pressure) {
 // pressure's times its volume. `model.over` is not read.
 bool layer_state(const SpeciesTable &table, Pressed model, const Cushion &c, double energy, double guess, Pressed::State &out, double &pressure) {
 	if (c.none()) {
-		model.over = c.p0 - P_ATMOSPHERE;
+		model.over = c.p0 - c.room;
+		model.room = c.room;
 		pressure = c.p0;
 		return model.solve(table, energy + model.over * c.taken, guess, out);
 	}
+	model.room = c.room;
 	const auto gap = [&](double p) {
-		model.over = p - P_ATMOSPHERE;
+		model.over = p - c.room;
 		const double grown = c.grown(p);
 		if (!model.solve(table, energy - c.work(p) + model.over * (c.taken + grown), guess, out)) {
 			return std::numeric_limits<double>::quiet_NaN();
@@ -420,8 +424,9 @@ bool layer_pressure(const SpeciesTable &table, Pressed model, const Cushion &c, 
 		return true;
 	}
 	Pressed::State at;
+	model.room = c.room;
 	const auto gap = [&](double p) {
-		model.over = p - P_ATMOSPHERE;
+		model.over = p - c.room;
 		model.at(table, temperature, at);
 		return at.volume - c.taken - c.grown(p);
 	};
@@ -476,7 +481,7 @@ Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const Ce
 		if (!volumes.defined) {
 			return out;
 		}
-		const Sealed model{ formation, capacity, gas_mol(table, cell), meta->volume, volumes.fixed, volumes.expanding };
+		const Sealed model{ formation, capacity, gas_mol(table, cell), meta->volume, volumes.fixed, volumes.expanding, meta->room };
 		Sealed::State at;
 		if (!model.solve(table, static_cast<double>(cell.energy) * JOULE_PER_QUANTUM, 0.0, at)) {
 			return out; // no room for its gas, or no temperature that holds its energy: no pressure (V3)
@@ -494,7 +499,7 @@ Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const Ce
 		if (!volumes.defined) {
 			return out;
 		}
-		const Pressed model{ formation, capacity, gas_mol(table, cell), volumes.fixed, volumes.expanding, meta->over };
+		const Pressed model{ formation, capacity, gas_mol(table, cell), volumes.fixed, volumes.expanding, meta->over, meta->room };
 		Pressed::State at;
 		double pressure = 0.0;
 		if (!layer_state(table, model, Cushion(*meta), static_cast<double>(cell.energy) * JOULE_PER_QUANTUM, 0.0, at, pressure)) {
@@ -509,6 +514,7 @@ Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const Ce
 	}
 	out.defined = true;
 	out.heat_capacity = capacity;
+	out.pressure = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101: open, at its room's)
 	out.temperature = T0 + (static_cast<double>(cell.energy) * JOULE_PER_QUANTUM - formation) / capacity;
 	return out;
 }
@@ -1239,7 +1245,7 @@ Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperatur
 	if (is_sealed(meta)) {
 		// (Stage 88) at its own pressure: its liquids squeezed by it, its gas in the room they leave; with no pressure
 		// (nothing in it gives, and no room), as at the room's: its gas's room is then nought or less
-		const Sealed model{ 0.0, 0.0, gas_mol(table, cell), meta->volume, volumes.fixed, volumes.expanding };
+		const Sealed model{ 0.0, 0.0, gas_mol(table, cell), meta->volume, volumes.fixed, volumes.expanding, meta->room };
 		double pressure = 0.0, free = 0.0;
 		if (model.pressure_at(table, temperature, pressure, free)) {
 			out.gas = free;
@@ -1249,7 +1255,7 @@ Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperatur
 		}
 	} else if (is_pressed(meta)) {
 		// (Stage 88) a sealed vessel's layer, at its vessel's pressure: its liquids squeezed by it, its gas's volume there
-		double pressure = P_ATMOSPHERE + meta->over;
+		double pressure = meta->room + meta->over;
 		layer_pressure(table, Pressed{ 0.0, 0.0, gas_mol(table, cell), volumes.fixed, volumes.expanding, 0.0 }, Cushion(*meta), temperature, pressure);
 		// (Stage 99) each liquid squeezed by its own compressibility; one liquid's as Stage 88 wrote it
 		int kinds = 0, only = 0;
@@ -1261,7 +1267,7 @@ Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperatur
 		}
 		if (kinds <= 1) {
 			const double k = volumes.expanding.total() != 0.0 ? compressibility(table, static_cast<int32_t>(only), temperature) : 0.0;
-			out.condensed -= (out.condensed - volumes.fixed) * k * (pressure - P_ATMOSPHERE);
+			out.condensed -= (out.condensed - volumes.fixed) * k * (pressure - meta->room);
 		} else {
 			double squeezed = 0.0;
 			for (size_t g = 0; g < volumes.expanding.by.size(); ++g) {
@@ -1269,11 +1275,11 @@ Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperatur
 					squeezed += volumes.expanding.by[g] * expansion(table, static_cast<int32_t>(g), temperature) * compressibility(table, static_cast<int32_t>(g), temperature);
 				}
 			}
-			out.condensed -= squeezed * (pressure - P_ATMOSPHERE);
+			out.condensed -= squeezed * (pressure - meta->room);
 		}
 		out.gas = gas_mol(table, cell) * GAS_CONSTANT * temperature / pressure;
 	} else {
-		out.gas = gas_mol(table, cell) * GAS_CONSTANT * temperature / P_ATMOSPHERE;
+		out.gas = gas_mol(table, cell) * GAS_CONSTANT * temperature / (meta != nullptr ? meta->room : P_ATMOSPHERE); // (Stage 101: at its room's)
 	}
 	out.defined = true;
 	return out;
@@ -1411,14 +1417,14 @@ bool energy_at(const SpeciesTable &table, const CellState &cell, const CellMeta 
 		// (Stage 88) its energy E = U + P_atm V: its enthalpy at its pressure less that pressure's times its volume there
 		const Volumes volumes = volumes_of(table, cell);
 		const MatterSums sums = matter_sums(table, cell);
-		Pressed model{ sums.formation, sums.capacity, gas_mol(table, cell), volumes.fixed, volumes.expanding, meta->over };
+		Pressed model{ sums.formation, sums.capacity, gas_mol(table, cell), volumes.fixed, volumes.expanding, meta->over, meta->room };
 		const Cushion c(*meta);
 		double pressure = c.p0;
 		if (!volumes.defined || !layer_pressure(table, model, c, temperature, pressure)) {
 			return false;
 		}
 		Pressed::State at;
-		model.over = pressure - P_ATMOSPHERE;
+		model.over = pressure - meta->room;
 		model.at(table, temperature, at);
 		joule = at.enthalpy - model.over * at.volume + (c.none() ? 0.0 : c.work(pressure)); // (and the work it did growing there)
 		return true;
@@ -1433,7 +1439,7 @@ bool energy_at(const SpeciesTable &table, const CellState &cell, const CellMeta 
 		formation += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.hf;
 		capacity += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * def.cp;
 	}
-	const Sealed model{ formation, capacity, gas_mol(table, cell), meta->volume, volumes.fixed, volumes.expanding };
+	const Sealed model{ formation, capacity, gas_mol(table, cell), meta->volume, volumes.fixed, volumes.expanding, meta->room };
 	Sealed::State at;
 	if (!volumes.defined || !model.at(table, temperature, at)) {
 		return false;
@@ -1452,7 +1458,9 @@ double gas_excess(const SpeciesTable &table, const CellMeta &meta, const CellSta
 		defined = true;
 		return 0.0; // full by definition: its pressure follows
 	}
-	const Fill fill = fill_of(table, cell, thermal.temperature);
+	CellMeta open; // (Stage 101: as an open cell, at its room's)
+	open.room = meta.room;
+	const Fill fill = fill_of(table, cell, thermal.temperature, &open);
 	if (!fill.defined) {
 		return 0.0;
 	}
@@ -1831,7 +1839,7 @@ double sealed_ratio(const SpeciesTable &table, const CellState &cell, const Cell
 	if (!volumes.defined) {
 		return INFINITE;
 	}
-	const Sealed model{ 0.0, 0.0, gas * MOL_PER_QUANTUM, meta.volume, volumes.fixed, volumes.expanding };
+	const Sealed model{ 0.0, 0.0, gas * MOL_PER_QUANTUM, meta.volume, volumes.fixed, volumes.expanding, meta.room };
 	double pressure = 0.0, free = 0.0;
 	if (!model.pressure_at(table, temperature, pressure, free) || (gas > 0.0 && !(free > 0.0))) {
 		return INFINITE;
@@ -1842,7 +1850,7 @@ double sealed_ratio(const SpeciesTable &table, const CellState &cell, const Cell
 // a sealed cell's pressure off the room's, Pa (0 open, or with no pressure): what its condensed species' potentials
 // rise by (Stages 67 and 88)
 double over_room(const CellMeta *meta, double ratio) {
-	return (is_sealed(meta) || is_pressed(meta)) && ratio < INFINITE ? ratio * P_STANDARD - P_ATMOSPHERE : 0.0;
+	return (is_sealed(meta) || is_pressed(meta)) && ratio < INFINITE ? ratio * P_STANDARD - meta->room : 0.0;
 }
 
 // what a pressure `over` the room's adds to a condensed species' chemical potential, J/mol (Stage 88): a liquid's or a
@@ -1866,6 +1874,8 @@ double activity(const SpeciesTable &table, const CellState &cell, SpeciesId spec
 		mix.pressure_ratio = thermal_state(table, cell, meta).pressure / P_STANDARD;
 	} else if (is_pressed(meta)) {
 		mix.pressure_ratio = thermal_state(table, cell, meta).pressure / P_STANDARD;
+	} else if (meta != nullptr) {
+		mix.pressure_ratio = meta->room / P_STANDARD; // (Stage 101: open, at its room's)
 	}
 	const Presence presence = log_activity(table.species(species), static_cast<double>(cell.amount[static_cast<size_t>(species.index)]), mix, ln);
 	return presence == Presence::Present ? exp(ln) : 0.0;
@@ -2174,7 +2184,7 @@ double molality(const SpeciesTable &table, const CellState &cell, SpeciesId spec
 	return mix.solvent > 0.0 ? static_cast<double>(cell.amount[static_cast<size_t>(species.index)]) / mix.solvent * SOLVENT_MOL_PER_UNIT : 0.0;
 }
 
-AtPressure at_pressure(const SpeciesTable &table, const CellState &cell, double energy, double volume, double pressure) {
+AtPressure at_pressure(const SpeciesTable &table, const CellState &cell, double energy, double volume, double pressure, double room) {
 	AtPressure out;
 	const MatterSums sums = matter_sums(table, cell);
 	const Volumes volumes = volumes_of(table, cell);
@@ -2185,9 +2195,9 @@ AtPressure at_pressure(const SpeciesTable &table, const CellState &cell, double 
 		out.defined = std::all_of(cell.amount.begin(), cell.amount.end(), [](int64_t a) { return a == 0; });
 		return out;
 	}
-	const Pressed model{ sums.formation, sums.capacity, gas_mol(table, cell), volumes.fixed, volumes.expanding, pressure - P_ATMOSPHERE };
+	const Pressed model{ sums.formation, sums.capacity, gas_mol(table, cell), volumes.fixed, volumes.expanding, pressure - room, room };
 	Pressed::State state;
-	if (!model.solve(table, energy + (pressure - P_ATMOSPHERE) * volume, 0.0, state)) {
+	if (!model.solve(table, energy + (pressure - room) * volume, 0.0, state)) {
 		return out;
 	}
 	out.defined = true;
@@ -2240,19 +2250,19 @@ Content content_of(const SpeciesTable &table, std::span<const SpeciesAmount> amo
 	return out;
 }
 
-Held held_at(const SpeciesTable &table, const Content &content, double temperature, double pressure) {
-	const Pressed model{ content.formation, content.capacity, content.gas, content.fixed, content.expanding, pressure - P_ATMOSPHERE };
+Held held_at(const SpeciesTable &table, const Content &content, double temperature, double pressure, double room) {
+	const Pressed model{ content.formation, content.capacity, content.gas, content.fixed, content.expanding, pressure - room, room };
 	Pressed::State state;
 	model.at(table, temperature, state);
 	return Held{ state.enthalpy, state.volume };
 }
 
-AtPressure at_pressure(const SpeciesTable &table, const Content &content, double enthalpy, double pressure, double guess) {
+AtPressure at_pressure(const SpeciesTable &table, const Content &content, double enthalpy, double pressure, double guess, double room) {
 	AtPressure out;
 	if (!content.known || !(pressure > 0.0) || !(content.capacity > 0.0)) {
 		return out;
 	}
-	const Pressed model{ content.formation, content.capacity, content.gas, content.fixed, content.expanding, pressure - P_ATMOSPHERE };
+	const Pressed model{ content.formation, content.capacity, content.gas, content.fixed, content.expanding, pressure - room, room };
 	Pressed::State state;
 	if (!model.solve(table, enthalpy, guess, state)) {
 		return out;
@@ -2264,7 +2274,7 @@ AtPressure at_pressure(const SpeciesTable &table, const Content &content, double
 	return out;
 }
 
-double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature, double pressure) {
+double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature, double pressure, double room) {
 	double fixed = 0.0, gas = 0.0; // m^3 (the table's), mol
 	Expanding expanding;
 	for (const SpeciesAmount &a : amounts) {
@@ -2284,7 +2294,7 @@ double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amoun
 		double takes = 0.0;
 		for (size_t g = 0; g < expanding.by.size(); ++g) {
 			if (expanding.by[g] != 0.0) { // (Stage 99: squeezed by its own compressibility)
-				const double squeezed = 1.0 - compressibility(table, static_cast<int32_t>(g), temperature) * (pressure - P_ATMOSPHERE);
+				const double squeezed = 1.0 - compressibility(table, static_cast<int32_t>(g), temperature) * (pressure - room);
 				takes += expanding.by[g] * expansion(table, static_cast<int32_t>(g), temperature) * squeezed;
 			}
 		}
@@ -2354,6 +2364,8 @@ double entropy(const SpeciesTable &table, const CellState &cell, double temperat
 		mix.pressure_ratio = sealed_ratio(table, cell, *meta, temperature, mix.gas);
 	} else if (is_pressed(meta)) {
 		mix.pressure_ratio = pressed_ratio(table, cell, *meta, temperature); // (Stage 88: a sealed vessel's layer, at its pressure)
+	} else if (meta != nullptr) {
+		mix.pressure_ratio = meta->room / P_STANDARD; // (Stage 101: open, at its room's)
 	}
 	double total = 0.0;
 	for (size_t s = 0; s < cell.amount.size(); ++s) {
@@ -2437,6 +2449,8 @@ Mix mix_at(const SpeciesTable &table, const CellState &cell, double temperature,
 		mix.pressure_ratio = sealed_ratio(table, cell, *meta, temperature, mix.gas);
 	} else if (is_pressed(meta)) {
 		mix.pressure_ratio = pressed_ratio(table, cell, *meta, temperature); // (Stage 88: a sealed vessel's layer, at its pressure)
+	} else if (meta != nullptr) {
+		mix.pressure_ratio = meta->room / P_STANDARD; // (Stage 101: open, at its room's)
 	}
 	return mix;
 }
@@ -2584,6 +2598,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 	capacity_ = thermal.heat_capacity;
 	sealed_ = thermal.sealed && is_sealed(meta);
 	pressed_ = is_pressed(meta);
+	room_ = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101)
 	if (pressed_) {
 		over_ = meta->over;
 		cushion_ = meta->cushion;
@@ -2612,20 +2627,20 @@ bool AffinityProbe::at(double extent, double &a) const {
 	// at fixed enthalpy, what the reaction takes as formation enthalpy it takes
 	// from the heat: C (T - T0) falls by extent * formation_step
 	double temperature = temperature_;
-	double ratio = P_ATMOSPHERE / P_STANDARD;
+	double ratio = room_ / P_STANDARD;
 	double over = 0.0; // Pa: a sealed cell's pressure off the room's
 	if (sealed_) {
 		// at fixed E (Sealed): what the extent makes, at the temperature that holds E with it
 		const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
 		const Sealed model{ formation_ + extent * formation_step_, cp_ + extent * capacity_step_, gas > 0.0 ? gas : 0.0, volume_, fixed_ + extent * fixed_step_,
-			expanding_.plus(expanding_step_, extent) };
+			expanding_.plus(expanding_step_, extent), room_ };
 		Sealed::State state;
 		if (!(extent == 0.0 ? model.at(*table_, temperature_, state) : model.solve(*table_, energy_, temperature_, state)) || !(state.temperature > 0.0)) {
 			return false;
 		}
 		temperature = state.temperature;
 		ratio = state.pressure / P_STANDARD;
-		over = state.pressure - P_ATMOSPHERE;
+		over = state.pressure - room_;
 	} else if (pressed_) {
 		// (Stage 88) a sealed vessel's layer: its energy stands, and what the extent makes stands against its cushion,
 		// at the pressure and the temperature that hold it
@@ -2633,8 +2648,9 @@ bool AffinityProbe::at(double extent, double &a) const {
 		if (extent != 0.0) {
 			const double gas = gas_mol_ + extent * gas_step_ * MOL_PER_QUANTUM;
 			const Pressed model{ formation_ + extent * formation_step_, cp_ + extent * capacity_step_, gas > 0.0 ? gas : 0.0, fixed_ + extent * fixed_step_,
-				expanding_.plus(expanding_step_, extent), over_ };
+				expanding_.plus(expanding_step_, extent), over_, room_ };
 			CellMeta meta;
+			meta.room = room_;
 			meta.over = over_;
 			meta.volume = volume_;
 			meta.cushion = cushion_;
@@ -2645,7 +2661,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 			temperature = state.temperature;
 		}
 		ratio = pressure / P_STANDARD;
-		over = pressure - P_ATMOSPHERE;
+		over = pressure - room_;
 	} else if (extent != 0.0) {
 		const double capacity = capacity_ + extent * capacity_step_;
 		if (!(capacity > 0.0)) {

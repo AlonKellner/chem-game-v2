@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-01, Stage 101; awaiting the user's sign-off)
+
+- §6, **the room's pressure** (Stage 101, `docs/TDD_101_PRESSURE_AROUND.md`): a world's own, fixed for its life; at
+  one atmosphere every state as before, to the bit.
+- §13, **a bell jar** with a stopcock and a vacuum pump: what stands in it is open to its air.
+
 ## 0.127.1 (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")
 
 - §6, Tubes, **a liquid's end pulls** (Stage 100, `docs/TDD_100_LIQUID_IN_GLASS.md`; the plan's "a capillary's

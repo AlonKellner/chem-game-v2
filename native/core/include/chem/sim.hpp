@@ -116,7 +116,7 @@ struct PistonMove {
 
 // (Stage 79, 89) A plunger's whole move in a step of `dt` with its space at `pressure` as the step ends, from the
 // volume it began at: at the speed its forces give, between its stops; and the hand's force with it.
-PistonMove piston_move(const Piston &p, double volume, double pressure, double dt);
+PistonMove piston_move(const Piston &p, double volume, double pressure, double dt, double room = P_ATMOSPHERE); // (Stage 101: `room`, what pushes on its back)
 
 namespace closure {
 struct Closing; // (src/closure.cpp: a group of joined vessels as it is being closed)

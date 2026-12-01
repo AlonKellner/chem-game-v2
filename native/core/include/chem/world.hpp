@@ -157,7 +157,14 @@ struct Piston {
 	bool operator==(const Piston &) const = default;
 };
 
+// Pa: one standard atmosphere (GAME_SPEC §6): a room's pressure unless its world says another, and what the data
+// that are measured at a pressure are measured at (a gas's diffusivity, the air's properties)
+inline constexpr double P_ATMOSPHERE = 101325.0;
+
 struct CellMeta {
+	// (Stage 101, GAME_SPEC §6, The room's pressure) its world's room pressure, Pa: what an open cell stands at and what
+	// a sealed cell's energy is reckoned from (E = U + P_room V). Set by the world for every cell.
+	double room = P_ATMOSPHERE;
 	bool reservoir = false;
 	double reservoir_temperature = 0.0; // K
 	bool rigid = false;
@@ -454,6 +461,9 @@ public:
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
 		Builder &set_surface(CellId cell); // (Stage 100) a reservoir marked the surface's (a saved world's)
+		// (Stage 101, GAME_SPEC §6, The room's pressure) the world's room pressure, Pa (refused at build unless from 1 kPa
+		// to 1 MPa); one atmosphere unless set
+		Builder &set_room_pressure(double pascal);
 		// (Stage 98) a rigid cell that is a saved tube's (adopt_tube makes the tube of it again): its volume is its span
 		// as it was saved, none where it holds nothing, and a slug of liquid under pressure in less than it takes
 		// unpressed: not asked to be above nought, nor that its liquids fit
@@ -512,6 +522,7 @@ public:
 		std::vector<Set> amounts_;
 		std::vector<SetEnergy> energies_;
 		std::vector<int32_t> slugs_; // (Stage 98)
+		double room_ = P_ATMOSPHERE; // (Stage 101)
 	};
 
 	const SpeciesTable &species() const { return *table_; }
@@ -521,6 +532,10 @@ public:
 	Energy energy(CellId cell) const;
 	int64_t particles(CellId cell, SpeciesId species) const;
 	const CellMeta &meta(CellId cell) const { return meta_[static_cast<size_t>(cell.index)]; }
+	// (Stage 101) its room's pressure, Pa; and the record of a cell open to its room (what a function of a state is given
+	// for "as an open cell")
+	double room_pressure() const { return open_.room; }
+	const CellMeta &open_meta() const { return open_; }
 	// true when the world has temperatures (a reservoir, or a temperature set when built)
 	bool thermal() const { return thermal_; }
 	// The cell's temperature in K: a reservoir's fixed one, else derived from
@@ -719,6 +734,7 @@ private:
 	const SpeciesTable *table_ = nullptr;
 	std::vector<std::string> names_;
 	std::vector<CellMeta> meta_;
+	CellMeta open_; // (Stage 101) a cell open to its room: its room pressure
 	bool thermal_ = false;
 	std::vector<CellState> cells_;
 	std::vector<uint64_t> revision_; // (Stage 75) each cell's: touch() on every write of its state or meta

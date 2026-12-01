@@ -171,6 +171,7 @@ struct Closing {
 	std::vector<Face> faces;
 	double seconds = 0.0, until = 0.0; // the span closed, and the time since the step began as it ends
 	double load = 1.0; // the share of each plunger's move taken on (a solve by degrees: close_pressures)
+	double room = P_ATMOSPHERE; // Pa (Stage 101): its world's room pressure
 	bool last = false; // the span is not to be halved further: what share of its plungers' moves closes is what they move
 };
 
@@ -361,9 +362,9 @@ bool Simulation::close_vessels() {
 namespace closure {
 
 // the part's state at the node's pressure, holding what it holds with what came in
-static bool size_part(const SpeciesTable &table, Node &node, size_t i) {
+static bool size_part(const SpeciesTable &table, Node &node, size_t i, double room) {
 	Part &part = node.parts[i];
-	const double over = node.pressure - P_ATMOSPHERE;
+	const double over = node.pressure - room;
 	Content content = part.content;
 	double enthalpy = part.energy + over * part.volume;
 	if (i == 0) {
@@ -375,7 +376,7 @@ static bool size_part(const SpeciesTable &table, Node &node, size_t i) {
 	if (none(content)) {
 		return true; // nothing in it: no room taken at any pressure
 	}
-	const AtPressure at = at_pressure(table, content, enthalpy, node.pressure, part.kelvin);
+	const AtPressure at = at_pressure(table, content, enthalpy, node.pressure, part.kelvin, room);
 	if (!at.defined) {
 		return false;
 	}
@@ -694,7 +695,7 @@ static void carry(const SpeciesTable &table, Closing &g, Crossing &x) {
 		x.kelvin = part.is_sized ? part.t : part.kelvin; // (a giver not yet sized, in a ring of crossings: as it began)
 		Content leaves;
 		leaves.add(x.liquid ? part.liquid : part.gas, x.share);
-		const Held held = held_at(table, leaves, x.kelvin, x.at_pa);
+		const Held held = held_at(table, leaves, x.kelvin, x.at_pa, g.room);
 		to.in.add(leaves);
 		to.in_enthalpy += held.enthalpy + x.mass * GRAVITY * x.fall;
 		x.carried = true;
@@ -706,7 +707,7 @@ static void leave(const SpeciesTable &table, Closing &g, const Crossing &x) {
 	Part &part = g.nodes[static_cast<size_t>(x.from)].parts[static_cast<size_t>(x.part)];
 	Content leaves;
 	leaves.add(x.liquid ? part.liquid : part.gas, x.share);
-	part.sized -= held_at(table, leaves, x.kelvin, x.at_pa).volume;
+	part.sized -= held_at(table, leaves, x.kelvin, x.at_pa, g.room).volume;
 }
 
 // (Stage 95) An interface's move at the pressures set: toward the slug whose side stands the lower, its weight
@@ -800,7 +801,7 @@ bool Simulation::evaluate(Closing &g, bool) const {
 		b.pushed -= f.moved;
 		// (Stage 100: b's side of the interface stands the pull over a's: what b is given over what a gave is the
 		// surface's work)
-		const double work = (f.star - P_ATMOSPHERE) * f.moved;
+		const double work = (f.star - g.room) * f.moved;
 		a.given += -work - (f.head_a + f.give_a * f.moved) * f.moved;
 		b.given += work + f.pull * f.moved - (f.head_b + f.give_b * f.moved) * f.moved;
 	}
@@ -837,12 +838,12 @@ bool Simulation::evaluate(Closing &g, bool) const {
 			node.grown = node.pushed;
 			node.work = node.given;
 			if (node.piston) {
-				node.mv = piston_move(node.p, node.start, node.pressure, node.reckoned);
+				node.mv = piston_move(node.p, node.start, node.pressure, node.reckoned, g.room);
 				node.grown += g.load * (node.mv.dv - node.moved_before);
 				node.work += g.load * (node.mv.force * node.mv.dv / node.p.area - node.worked_before);
 			}
 			for (size_t k = 0; k < node.parts.size(); ++k) {
-				if (!size_part(table, node, k)) {
+				if (!size_part(table, node, k, g.room)) {
 					return false;
 				}
 				node.parts[k].is_sized = true;
@@ -984,16 +985,16 @@ bool Simulation::settle_ghost(Closing &g, size_t i) const {
 			const Part &part = vessel.parts[static_cast<size_t>(x.part)];
 			Content leaves;
 			leaves.add(x.liquid ? part.liquid : part.gas, x.share);
-			enthalpy += held_at(table, leaves, part.kelvin, x.at_pa).enthalpy + x.mass * GRAVITY * x.fall;
+			enthalpy += held_at(table, leaves, part.kelvin, x.at_pa, g.room).enthalpy + x.mass * GRAVITY * x.fall;
 			in.add(leaves);
 		}
 		slide(g, face, g.seconds);
 		const bool first = face.a == static_cast<int>(i);
-		const double pushed = first ? face.moved : -face.moved, work = (face.star - P_ATMOSPHERE) * face.moved;
+		const double pushed = first ? face.moved : -face.moved, work = (face.star - g.room) * face.moved;
 		const double given = first ? -work - (face.head_a + face.give_a * face.moved) * face.moved : work + face.pull * face.moved - (face.head_b + face.give_b * face.moved) * face.moved;
 		double need = 0.0;
 		if (!none(in)) {
-			const AtPressure state = at_pressure(table, in, enthalpy + given + (pressure - P_ATMOSPHERE) * pushed, pressure, vessel.parts[0].kelvin);
+			const AtPressure state = at_pressure(table, in, enthalpy + given + (pressure - g.room) * pushed, pressure, vessel.parts[0].kelvin, g.room);
 			if (!state.defined) {
 				return false;
 			}
@@ -1414,6 +1415,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
 	Closing g;
+	g.room = world_.room_pressure(); // (Stage 101)
 	g.seconds = seconds > 0.0 ? seconds : step_seconds_;
 	g.until = until > 0.0 ? until : step_seconds_;
 	// (Stage 116) its halves no shorter than an eighth of the step, nor than an eighth of a sixtieth of a second: a long
@@ -1437,6 +1439,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 	};
 	const auto add = [&](CellId top, bool fixed) {
 		Node node;
+		node.pressure = world_.room_pressure(); // (Stage 101: an end, at the room's)
 		node.top = top;
 		node.fixed = fixed;
 		const CellMeta &m = world_.meta(top);
@@ -1500,10 +1503,10 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				part.liquid_amounts.clear();
 				part.liquid_kg = 0.0;
 			}
-			const double pressure = fixed || !t.defined || !(t.pressure > LEAST) ? P_ATMOSPHERE : t.pressure;
+			const double pressure = fixed || !t.defined || !(t.pressure > LEAST) ? g.room : t.pressure;
 			if (part.liquid_kg > 0.0) {
 				part.liquid = content_of(table, part.liquid_amounts);
-				const double m3 = held_at(table, part.liquid, part.kelvin, pressure).volume;
+				const double m3 = held_at(table, part.liquid, part.kelvin, pressure, g.room).volume;
 				part.liquid_density = m3 > 0.0 ? part.liquid_kg / m3 : 0.0;
 				part.liquid_viscosity = liquid_viscosity_of(table, part.liquid_amounts, part.kelvin); // (Stage 108: its own liquid's)
 				part.liquid_wets = cell_liquid_wetting(table, x, part.kelvin);
@@ -1523,14 +1526,14 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		node.weighed = world_.gravity_edge(top).index >= 0;
 		node.shaped = m.column_volume > 0.0 && (m.column_area > 0.0 || m.column_shape.size() >= 2);
 		if (node.shaped) {
-			const double pressure = fixed || !thermal(top).defined || !(thermal(top).pressure > LEAST) ? P_ATMOSPHERE : thermal(top).pressure;
+			const double pressure = fixed || !thermal(top).defined || !(thermal(top).pressure > LEAST) ? g.room : thermal(top).pressure;
 			double below = 0.0;
 			if (!node.split) {
 				for (size_t k = node.parts.size(); k-- > 0;) {
 					Part &part = node.parts[k];
 					Content condensed = part.content;
 					condensed.gas = 0.0;
-					const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, part.kelvin, pressure).volume;
+					const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, part.kelvin, pressure, g.room).volume;
 					part.bottom = column_height(m, below);
 					part.top = column_height(m, below + m3);
 					below += m3;
@@ -1543,7 +1546,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 					Part &part = node.parts[k];
 					Content condensed = part.content;
 					condensed.gas = 0.0;
-					const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, part.kelvin, pressure).volume;
+					const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, part.kelvin, pressure, g.room).volume;
 					double &under = side_below[chain[k] == 1 ? 1 : 0];
 					part.bottom = column_height(m, under / part.share);
 					part.top = column_height(m, (under + m3) / part.share);
@@ -1553,7 +1556,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				Part &film = node.parts[0];
 				Content condensed = film.content;
 				condensed.gas = 0.0;
-				const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, film.kelvin, pressure).volume;
+				const double m3 = none(condensed) ? 0.0 : held_at(table, condensed, film.kelvin, pressure, g.room).volume;
 				film.bottom = column_height(m, below);
 				film.top = column_height(m, below + m3);
 			}
@@ -2037,11 +2040,11 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			continue;
 		}
 		const Content leaves = content_of(table, amounts);
-		const Held held = held_at(table, leaves, x.kelvin, x.at_pa);
+		const Held held = held_at(table, leaves, x.kelvin, x.at_pa, g.room);
 		const Energy carried{ std::llround(held.enthalpy / JOULE_PER_QUANTUM) };
 		bool ok = true;
 		if (x.part > 0) {
-			const double over = world_.meta(part.id).pressed ? x.at_pa - P_ATMOSPHERE : 0.0;
+			const double over = world_.meta(part.id).pressed ? x.at_pa - g.room : 0.0;
 			const Energy lifted{ std::llround((held.enthalpy - over * held.volume) / JOULE_PER_QUANTUM) };
 			for (int k = x.part; k > 0 && ok; k = from.over[static_cast<size_t>(k)]) { // (up its own side: Stage 112)
 				const Refusal refused = transfer(from.up[static_cast<size_t>(k) - 1], from.parts[static_cast<size_t>(k)].id, amounts, lifted);
@@ -2168,7 +2171,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		row.viscosity_a = f.viscosity[0];
 		row.density_b = f.density[1];
 		row.viscosity_b = f.viscosity[1];
-		row.work = std::llround((f.star - P_ATMOSPHERE) * f.moved / JOULE_PER_QUANTUM);
+		row.work = std::llround((f.star - g.room) * f.moved / JOULE_PER_QUANTUM);
 		// (Stage 100) the surface's work, to the slug `b`: the pull over the volume moved
 		row.surface = std::llround(f.pull * f.moved / JOULE_PER_QUANTUM);
 		// (Stage 100) Next to a void the work is what leaves the void holding what its span and its pressure give it, E =
@@ -2181,7 +2184,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			const Node &empty = second ? b : a;
 			if (is_void(empty)) {
 				const double span = std::max(empty.whole + empty.grown + undone[static_cast<size_t>(second ? f.b : f.a)], 0.0);
-				const int64_t owed = std::llround((P_ATMOSPHERE - empty.pressure) * span / JOULE_PER_QUANTUM) - world_.snapshot_cell(empty.top).energy;
+				const int64_t owed = std::llround((g.room - empty.pressure) * span / JOULE_PER_QUANTUM) - world_.snapshot_cell(empty.top).energy;
 				row.work = second ? owed - row.surface : -owed;
 				break;
 			}

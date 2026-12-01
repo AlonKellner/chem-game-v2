@@ -1,0 +1,232 @@
+// (Stage 101, GAME_SPEC §6, The room's pressure) A world's room pressure: what every open cell stands at and what a
+// sealed cell's energy is reckoned from. At 70 kPa (a laboratory 3 km up): an open flask boils at the steam table's
+// temperature for 70 kPa, an open vessel's air takes that pressure's volume, a flask sealed there stands at it, a free
+// plunger on air sealed at one atmosphere goes out as Boyle says. Every invariant on every step.
+#include "chem/builtin_ids.hpp"
+#include "chem/invariants.hpp"
+#include "chem/sim.hpp"
+#include "chem/thermo.hpp"
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <string>
+#include <vector>
+
+using namespace chem;
+
+namespace {
+
+constexpr double ML = 1e-6, MOUNTAIN = 70000.0; // m^3, Pa
+
+Amount mol(double n) {
+	bool ok = false;
+	const Amount a = amount_from_mol(n, ok);
+	REQUIRE(ok);
+	return a;
+}
+
+std::vector<Reaction> shipped() {
+	return std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end());
+}
+
+void run(Simulation &sim, int steps) {
+	sim.set_checking(false);
+	for (int i = 0; i < steps; ++i) {
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(sim.world().species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+	}
+}
+
+double temperature(const World &world, CellId cell) {
+	double kelvin = 0.0;
+	REQUIRE(world.temperature(cell, kelvin));
+	return kelvin;
+}
+
+Thermal state(const World &world, CellId cell) {
+	const Thermal t = thermal_state(world.species(), world.snapshot_cell(cell), &world.meta(cell));
+	REQUIRE(t.defined);
+	return t;
+}
+
+double gas_mol(const World &world, CellId cell) {
+	double n = 0.0;
+	for (int s = 0; s < world.species().species_count(); ++s) {
+		n += world.species().species(SpeciesId{ s }).phase == Phase::Gas ? world.amount(cell, SpeciesId{ s }).mol() : 0.0;
+	}
+	return n;
+}
+
+void add_air(World::Builder &b, CellId cell, double n) {
+	b.set_amount(cell, builtin::nitrogen, mol(0.79 * n)).set_amount(cell, builtin::oxygen, mol(0.21 * n));
+}
+
+// the steam table's saturation pressure (the species table's: liquid and vapour at one potential), Pa, and the
+// temperature where it is a pressure
+double table_saturation(double t) {
+	const SpeciesDef &water = builtin_species().species(builtin::water), &steam = builtin_species().species(builtin::steam);
+	const double dh = (steam.hf - water.hf) + (steam.cp - water.cp) * (t - T0);
+	const double ds = (steam.s0 - water.s0) + (steam.cp - water.cp) * std::log(t / T0);
+	return P_STANDARD * std::exp(-(dh - t * ds) / (GAS_CONSTANT * t));
+}
+double boils_at(double pascal) {
+	double lo = 280.0, hi = 450.0;
+	for (int i = 0; i < 100; ++i) {
+		const double middle = 0.5 * (lo + hi);
+		(table_saturation(middle) < pascal ? lo : hi) = middle;
+	}
+	return lo;
+}
+
+} // namespace
+
+TEST_CASE("room: a world's room pressure is one atmosphere unless its builder says another, from 1 kPa to 1 MPa; every cell carries it, and a cell made later too (Stage 101)") {
+	{
+		World::Builder b(builtin_species());
+		b.add_cell("air");
+		std::string why;
+		auto w = b.build(&why);
+		REQUIRE(w.has_value());
+		CHECK(w->room_pressure() == P_ATMOSPHERE);
+		CHECK(w->meta(CellId{ 0 }).room == P_ATMOSPHERE);
+	}
+	{
+		World::Builder b(builtin_species());
+		b.add_cell("air");
+		b.add_rigid_cell("flask", 250 * ML);
+		b.set_room_pressure(MOUNTAIN);
+		std::string why;
+		auto w = b.build(&why);
+		REQUIRE(w.has_value());
+		CHECK(w->room_pressure() == MOUNTAIN);
+		CHECK(w->meta(CellId{ 1 }).room == MOUNTAIN);
+		CellMeta m;
+		m.rigid = true;
+		m.volume = 1e-4;
+		const CellId later = w->add_cell("later", m);
+		REQUIRE(later.index >= 0);
+		CHECK(w->meta(later).room == MOUNTAIN);
+	}
+	for (const double wrong : { 500.0, 2.0e6 }) {
+		World::Builder b(builtin_species());
+		b.add_cell("air");
+		b.set_room_pressure(wrong);
+		std::string why;
+		CHECK_FALSE(b.build(&why).has_value());
+		CHECK(why.find("1 kPa") != std::string::npos);
+	}
+}
+
+TEST_CASE("room: at 70 kPa an open flask of water over a flame boils at the steam table's temperature for 70 kPa, 90 C, and every joule in makes vapour (Stage 101)") {
+	World::Builder b(builtin_species());
+	b.set_room_pressure(MOUNTAIN);
+	const CellId flask = b.add_rigid_cell("flask", 250 * ML);
+	const CellId air = b.add_cell("air");
+	const CellId flame = b.add_reservoir("flame", 2200.0);
+	const CellId room = b.add_reservoir("room", 293.15);
+	b.add_edge(flask, air, PHASES_GAS);
+	b.add_edge(flask, flame, PHASES_NONE, 0.2);
+	b.add_edge(air, room, PHASES_NONE, 1000.0);
+	const double liquid = 100.0 / 18.015;
+	b.set_amount(flask, builtin::water, mol(liquid)).set_amount(flask, builtin::glass, mol(100.0 / 60.083));
+	add_air(b, flask, MOUNTAIN * (250 * ML - liquid * 18.07 * ML) / (GAS_CONSTANT * 293.15));
+	b.set_temperature(flask, 293.15);
+	add_air(b, air, 1000.0);
+	b.set_temperature(air, 293.15);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), shipped());
+	const double boils = boils_at(MOUNTAIN);
+	MESSAGE("the table boils water at " << boils - 273.15 << " C at 70 kPa, " << boils_at(P_ATMOSPHERE) - 273.15 << " C at one atmosphere");
+	CHECK(boils - 273.15 == doctest::Approx(89.9).epsilon(5e-3)); // (the steam tables': 89.95 C; the table's within half a kelvin)
+	int steps = 0;
+	while (temperature(sim.world(), flask) < boils - 1e-6 && steps < 60 * 600) {
+		run(sim, 1);
+		++steps;
+	}
+	CHECK(steps < 60 * 300);
+	run(sim, 60 * 60); // a minute: its air flushed out
+	const double before = sim.world().amount(flask, builtin::water).mol();
+	for (int i = 0; i < 60 * 30; ++i) { // half a minute of boiling
+		run(sim, 1);
+		CHECK(std::fabs(temperature(sim.world(), flask) - boils) < 1e-5);
+	}
+	CHECK(sim.world().amount(flask, builtin::water).mol() < before); // it boils away
+	CHECK(state(sim.world(), flask).pressure == MOUNTAIN);
+}
+
+TEST_CASE("room: at 70 kPa an open vessel's air takes that pressure's volume: a litre of air at one atmosphere let open gives the room what it holds over 70 kPa's; sealed there it stands at 70 kPa, and heated sealed it rises as a gas does (Stage 101)") {
+	World::Builder b(builtin_species());
+	b.set_room_pressure(MOUNTAIN);
+	const CellId box = b.add_rigid_cell("box", 1000 * ML);
+	const CellId air = b.add_cell("air");
+	const CellId room = b.add_reservoir("room", T0);
+	const EdgeId mouth = b.add_edge(box, air, PHASES_GAS);
+	b.add_edge(air, room, PHASES_NONE, 1000.0);
+	b.add_edge(box, room, PHASES_NONE, 5.0);
+	add_air(b, box, P_ATMOSPHERE * 1000 * ML / (GAS_CONSTANT * T0)); // (filled at one atmosphere)
+	b.set_temperature(box, T0);
+	add_air(b, air, 1000.0);
+	b.set_temperature(air, T0);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), shipped());
+	run(sim, 120);
+	const double n = gas_mol(sim.world(), box), told = MOUNTAIN * 1000 * ML / (GAS_CONSTANT * temperature(sim.world(), box));
+	MESSAGE("open at 70 kPa it holds " << n << " mol of air; P V / R T " << told);
+	CHECK(n == doctest::Approx(told).epsilon(1e-6));
+	// sealed: at 70 kPa; warmed by 30 K, as a gas at a volume
+	REQUIRE(sim.world().disconnect(mouth) == Refusal::None);
+	run(sim, 10);
+	const double sealed_at = state(sim.world(), box).pressure, t0 = temperature(sim.world(), box);
+	CHECK(sealed_at == doctest::Approx(MOUNTAIN).epsilon(1e-6));
+	const CellId hot = sim.world().add_cell("hot", [] {
+		CellMeta m;
+		m.reservoir = true;
+		m.reservoir_temperature = T0 + 30.0;
+		return m;
+	}());
+	REQUIRE(hot.index >= 0);
+	EdgeId heats;
+	REQUIRE(sim.world().connect(box, hot, PHASES_NONE, &heats, 50.0) == Refusal::None);
+	run(sim, 60 * 60);
+	const double t1 = temperature(sim.world(), box), p1 = state(sim.world(), box).pressure;
+	MESSAGE("sealed at " << sealed_at << " Pa and " << t0 << " K; at " << t1 << " K it stands at " << p1 << " Pa");
+	CHECK(p1 == doctest::Approx(sealed_at * t1 / t0).epsilon(1e-5));
+}
+
+TEST_CASE("room: at 70 kPa a syringe of air sealed at one atmosphere, its plunger free, goes out until its air stands at 70 kPa (as far as its friction lets it): Boyle's, the room on its plunger's back (Stage 101)") {
+	constexpr double AREA = 100.0 * ML / 0.12, FRICTION = 1.0;
+	World::Builder b(builtin_species());
+	b.set_room_pressure(MOUNTAIN);
+	const CellId mains = b.add_reservoir("mains", WORK_KELVIN);
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId cell = b.add_rigid_cell("syringe", 40 * ML);
+	add_air(b, cell, P_ATMOSPHERE * 40 * ML / (GAS_CONSTANT * T0));
+	b.set_temperature(cell, T0);
+	b.add_edge(cell, room, PHASES_NONE, 5.0);
+	const EdgeId work = b.add_edge(mains, cell, PHASES_NONE, 0.0);
+	std::string why;
+	auto built = b.build(&why);
+	REQUIRE_MESSAGE(built.has_value(), why);
+	Simulation sim(std::move(*built), shipped());
+	Piston p;
+	p.area = AREA;
+	p.friction = FRICTION;
+	p.drag = 70.0;
+	p.least = 0.5 * ML;
+	p.most = 100.0 * ML;
+	p.hand_most = 79.8;
+	p.work = work;
+	REQUIRE(sim.world().set_piston(cell, p) == Refusal::None);
+	run(sim, 60 * 30);
+	const double v = sim.world().piston_volume(cell), held = FRICTION / AREA; // Pa its friction holds it within
+	const double pv = state(sim.world(), cell).pressure;
+	MESSAGE("its plunger at " << v / ML << " mL, its air at " << pv << " Pa; Boyle's " << P_ATMOSPHERE * 40 / MOUNTAIN << " mL");
+	CHECK(std::fabs(pv - MOUNTAIN) <= held * (1.0 + 1e-6));
+	CHECK(v / ML == doctest::Approx(P_ATMOSPHERE * 40.0 / MOUNTAIN).epsilon(0.02));
+}

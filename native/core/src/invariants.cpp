@@ -1002,7 +1002,7 @@ Violations check_T3(const SpeciesTable &table, const StepTrace &trace) {
 			// (Stage 95: but a tube's void, a span with nothing in it: a sealed cell's energy is U + P_atm V, so it holds what
 			// the room's pressure gives its span, less what a pressure of its own, never below nought, takes: E = (P_atm - P) V)
 			if (trace.meta[c].tube >= 0 && trace.meta[c].volume > 0.0) {
-				const double most = P_ATMOSPHERE * trace.meta[c].volume / JOULE_PER_QUANTUM, slack = 2.0 + 1e-9 * most;
+				const double most = trace.meta[c].room * trace.meta[c].volume / JOULE_PER_QUANTUM, slack = 2.0 + 1e-9 * most;
 				if (static_cast<double>(cell.energy) < -slack || static_cast<double>(cell.energy) > most + slack) {
 					out.push_back(text("T3: step %lld: a tube's void, cell %lld, holds %lld quanta of energy, not what the room's pressure gives its span", static_cast<long long>(trace.step),
 							static_cast<long long>(c), static_cast<long long>(cell.energy)));
@@ -1092,14 +1092,16 @@ Violations check_V1(const SpeciesTable &table, const StepTrace &trace) {
 		if (!thermal.defined || !(thermal.temperature > 0.0)) {
 			continue; // T3 reports it
 		}
-		const Fill fill = fill_of(table, trace.after.cells[c], thermal.temperature);
+		CellMeta open; // (Stage 101: as an open cell, of its room)
+		open.room = meta.room;
+		const Fill fill = fill_of(table, trace.after.cells[c], thermal.temperature, &open);
 		if (!fill.defined) {
 			out.push_back(text("V1: step %lld: rigid cell %lld holds a condensed species whose molar volume is unknown", static_cast<long long>(trace.step),
 					static_cast<long long>(c)));
 			continue;
 		}
 		const double excess = fill.gas + fill.condensed - meta.volume;
-		const double tolerance = static_cast<double>(table.species_count() + 1) * MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / P_ATMOSPHERE + 1e-9 * meta.volume;
+		const double tolerance = static_cast<double>(table.species_count() + 1) * MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / meta.room + 1e-9 * meta.volume;
 		const bool starved = c < trace.starved.size() && trace.starved[c] != 0;
 		if (excess > tolerance || (excess < -tolerance && !starved)) {
 			char buffer[200];
@@ -1628,7 +1630,7 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 			if (std::fabs(kg - x.kg) > 1e-12 * x.kg + 1e-21) {
 				say("F1: step %lld: crossing %lld says %.9g kg, its entry moves %.9g", row, x.kg, kg);
 			}
-			const double carried = held_at(table, content_of(table, entry.delta), x.kelvin, x.at_pa).enthalpy / JOULE_PER_QUANTUM;
+			const double carried = held_at(table, content_of(table, entry.delta), x.kelvin, x.at_pa, trace.meta.empty() ? P_ATMOSPHERE : trace.meta.front().room).enthalpy / JOULE_PER_QUANTUM; // (Stage 101: over its room's)
 			if (std::fabs(carried - static_cast<double>(entry.energy.quanta)) > 0.5 + 1e-12 * std::fabs(carried)) {
 				say("F1: step %lld: crossing %lld carries %.12g quanta, its amounts' enthalpy at the giver's state %.12g", row, static_cast<double>(entry.energy.quanta), carried);
 			}

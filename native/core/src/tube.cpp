@@ -96,11 +96,11 @@ double Simulation::boil_pressure(CellId cell, double kelvin) const {
 		CellState trial = state;
 		trial.amount[static_cast<size_t>(gas.index)] += 1000000; // (its only gas, at the room's pressure)
 		bool defined = false;
-		const double a = affinity(table, trial, r.terms(), kelvin, defined, nullptr);
+		const double a = affinity(table, trial, r.terms(), kelvin, defined, &world_.open_meta());
 		if (!defined || a - a != 0.0) {
 			continue;
 		}
-		sum += P_ATMOSPHERE * exp(a / (static_cast<double>(nu) * GAS_CONSTANT * kelvin));
+		sum += world_.room_pressure() * exp(a / (static_cast<double>(nu) * GAS_CONSTANT * kelvin)); // (Stage 101: the affinity's, of a cell open to the room)
 	}
 	return sum;
 }
@@ -246,7 +246,7 @@ void Simulation::tend_tube(int index) {
 			out.is = Is::Gas;
 			return out;
 		}
-		out.condensed = held_at(table, content_of(table, amounts_of(table, state, 1)), out.kelvin, out.pressure).volume;
+		out.condensed = held_at(table, content_of(table, amounts_of(table, state, 1)), out.kelvin, out.pressure, world_.room_pressure()).volume;
 		out.free = span(k) - out.condensed;
 		// (a droplet in a gas rides in it; so does a bubble, or a void's worth of it, in a liquid)
 		out.is = out.condensed < trace && kinds.gas ? Is::Gas : out.free > trace ? Is::Mixed : Is::Liquid;
@@ -406,9 +406,10 @@ void Simulation::tend_tube(int index) {
 				condensed = amounts_of(table, state, 2);
 				gas.clear();
 			}
-			double gas_joule = (P_ATMOSPHERE - is.pressure) * is.free; // a void's: E = (P_atm - P) V
+			double gas_joule = (world_.room_pressure() - is.pressure) * is.free; // a void's: E = (P_room - P) V
 			if (!gas.empty()) {
 				CellMeta alone;
+				alone.room = world_.room_pressure();
 				alone.rigid = true;
 				alone.sealed = true;
 				alone.volume = is.free;

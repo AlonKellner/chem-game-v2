@@ -402,7 +402,7 @@ void Simulation::grow_columns() {
 		const Levels at = levels_of(world_, col.top, col.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, col.share);
 		for (size_t i = 0; i + 1 < n && area > 0.0; ++i) {
 			const CellState &u = world_.snapshot_cell(col.cells[i]), &l = world_.snapshot_cell(col.cells[i + 1]);
-			const Thermal tu = thermal_state(table, u, &world_.meta(col.cells[i])), tl = thermal_state(table, l);
+			const Thermal tu = thermal_state(table, u, &world_.meta(col.cells[i])), tl = thermal_state(table, l, &world_.open_meta());
 			if (tu.defined && tl.defined && holds(table, u, Phase::Liquid) && holds(table, l, Phase::Liquid) && !apart(table, u, l) &&
 					contrast(table, u, tu.temperature, l, tl.temperature) > SPLIT_ABOVE &&
 					std::max(at.thick(i), at.thick(i + 1)) > 2.0 * THINNEST) {
@@ -676,8 +676,8 @@ void Simulation::stratify(const Column &col) {
 		Energy energy = enthalpy_carried(table, amounts, at_kelvin);
 		moved_m3 = 0.0;
 		if (pressed) {
-			const double pressure = thermal(col.cells[from]).pressure, over = pressure - P_ATMOSPHERE; // (its top's own; a layer's where it stands)
-			moved_m3 = volume_at(table, amounts, at_kelvin, pressure);
+			const double pressure = thermal(col.cells[from]).pressure, over = pressure - world_.room_pressure(); // (its top's own; a layer's where it stands)
+			moved_m3 = volume_at(table, amounts, at_kelvin, pressure, world_.room_pressure());
 			energy.quanta += std::llround((enthalpy_over(table, amounts, at_kelvin, over) - over * moved_m3) / JOULE_PER_QUANTUM);
 		}
 		return energy;
@@ -1205,7 +1205,7 @@ void Simulation::stratify(const Column &col) {
 	const CellMeta &top = world_.meta(col.top);
 	double below = 0.0;
 	for (size_t i = 1; i < n; ++i) {
-		const Fill f = fill_of(table, state(i), volume_kelvin(i));
+		const Fill f = fill_of(table, state(i), volume_kelvin(i), &world_.open_meta());
 		below += f.defined ? f.condensed : 0.0;
 	}
 	const double size = top.column_volume - below;
@@ -1330,7 +1330,7 @@ bool Simulation::size_vessel(const Column &col) {
 			if (!part.holds) {
 				continue;
 			}
-			const AtPressure at = at_pressure(table, world_.snapshot_cell(col.cells[i]), part.energy, part.volume, pressure);
+			const AtPressure at = at_pressure(table, world_.snapshot_cell(col.cells[i]), part.energy, part.volume, pressure, world_.room_pressure());
 			if (!at.defined) {
 				return -1.0;
 			}
@@ -1341,7 +1341,7 @@ bool Simulation::size_vessel(const Column &col) {
 		return sum;
 	};
 	const Thermal &now = thermal(col.top);
-	double lo = now.defined && now.pressure > LEAST ? now.pressure : P_ATMOSPHERE, hi = lo;
+	double lo = now.defined && now.pressure > LEAST ? now.pressure : world_.room_pressure(), hi = lo;
 	double at_lo = takes(lo), at_hi = at_lo;
 	if (at_lo < 0.0) {
 		return false;
@@ -1404,7 +1404,7 @@ bool Simulation::size_vessel(const Column &col) {
 		return false;
 	}
 	// each layer's energy moved by the work it gave as it grew and takes coming to the pressure; the top's the rest
-	const double over = pressure - P_ATMOSPHERE;
+	const double over = pressure - world_.room_pressure();
 	std::vector<int64_t> moves(n, 0);
 	double layers = 0.0;
 	for (size_t i = 1; i < n; ++i) {
@@ -2182,7 +2182,7 @@ void Simulation::sideways() {
 		double below = 0.0;
 		for (const Column *c : side) {
 			for (size_t i = 1; i < c->cells.size(); ++i) {
-				const Fill f = fill_of(table, world_.snapshot_cell(c->cells[i]), column_kelvin(c->cells[i]));
+				const Fill f = fill_of(table, world_.snapshot_cell(c->cells[i]), column_kelvin(c->cells[i]), &world_.open_meta());
 				below += f.defined ? f.condensed : 0.0;
 			}
 		}

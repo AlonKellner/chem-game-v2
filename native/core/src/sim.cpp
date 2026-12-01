@@ -554,7 +554,7 @@ void Simulation::react() {
 			if (kinetics.law == Kinetics::Law::Solution) {
 				wanted = solution_extent(table, state, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_);
 			} else if (kinetics.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases, at its pressure
-				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : P_ATMOSPHERE;
+				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : world_.room_pressure();
 				wanted = gas_extent(table, state, kinetics, -reaction.nu(kinetics.in), probe.temperature(), pressure, factor, forward, step_seconds_);
 			} else if (!surface) {
 				const double rate = kinetics.prefactor * exp(-kinetics.activation / rt);
@@ -708,7 +708,7 @@ void Simulation::react() {
 			}
 			double kelvin = 0.0;
 			if (liquid_kg > 0.0 && area > 0.0 && temperature(cell, kelvin)) {
-				const double flux = gas_made * GAS_CONSTANT * kelvin / P_ATMOSPHERE / step_seconds_; // m^3/s
+				const double flux = gas_made * GAS_CONSTANT * kelvin / world_.room_pressure() / step_seconds_; // m^3/s (at the room's)
 				bubbles[c] = 9.80665 * flux / area; // (standard gravity)
 			}
 		}
@@ -1324,8 +1324,8 @@ void Simulation::do_work() {
 // back and the gas's on its face, friction and drag are heat in the cell; F dx = (P_atm - P) dV + (c v + f)|dx| >= the
 // reversible work, with P the pressure after (T2). A sealed vessel's is found with its pressure, by the closure
 // (src/closure.cpp, in settling); an open one's is the room's, below.
-PistonMove piston_move(const Piston &p, double volume, double pressure, double dt) {
-	const double push = (pressure - P_ATMOSPHERE) * p.area; // the gas's and the room's, outward
+PistonMove piston_move(const Piston &p, double volume, double pressure, double dt, double room) {
+	const double push = (pressure - room) * p.area; // the gas's and the room's, outward
 	const auto speed = [&](double hand) { // m/s outward, by the forces with a hand's
 		const double net = hand + push, over = std::fabs(net) - p.friction;
 		return over > 0.0 ? std::copysign(over / p.drag, net) : 0.0;
@@ -1377,7 +1377,7 @@ void Simulation::move_open_pistons() {
 		}
 		const Piston &p = m.piston;
 		const double volume = world_.piston_volume(cell);
-		const PistonMove mv = piston_move(p, volume, P_ATMOSPHERE, step_seconds_);
+		const PistonMove mv = piston_move(p, volume, world_.room_pressure(), step_seconds_, world_.room_pressure());
 		const int64_t whole = std::llround(mv.force * mv.dv / p.area / JOULE_PER_QUANTUM);
 		if (whole != 0) {
 			const Edge &e = world_.edges()[static_cast<size_t>(p.work.index)];
@@ -1387,7 +1387,7 @@ void Simulation::move_open_pistons() {
 				continue;
 			}
 		}
-		const Refusal moved = world_.move_piston(cell, volume + mv.dv, mv.force, P_ATMOSPHERE, static_cast<double>(whole) * JOULE_PER_QUANTUM);
+		const Refusal moved = world_.move_piston(cell, volume + mv.dv, mv.force, world_.room_pressure(), static_cast<double>(whole) * JOULE_PER_QUANTUM);
 		CHEM_ASSERT(moved == Refusal::None, refusal_text(moved));
 		thermal_valid_[c] = 0; // (its volume moved: derived again)
 	}
@@ -1407,7 +1407,7 @@ void Simulation::drain_liquids() {
 			continue;
 		}
 		const CellState &upper = world_.snapshot_cell(edge.a);
-		const Thermal thermal = thermal_state(table, upper);
+		const Thermal thermal = thermal_state(table, upper, &world_.open_meta());
 		if (!thermal.defined) {
 			continue;
 		}
@@ -1439,7 +1439,7 @@ void Simulation::drain_liquids() {
 		const CellMeta &below = world_.meta(edge.b);
 		if (below.rigid && world_.spill().index < 0) { // with nowhere to spill, the rest stays above
 			const Thermal &at = this->thermal(edge.b);
-			const Fill fill = fill_of(table, world_.snapshot_cell(edge.b), at.defined ? at.temperature : T0);
+			const Fill fill = fill_of(table, world_.snapshot_cell(edge.b), at.defined ? at.temperature : T0, &world_.open_meta());
 			// the room below at its own temperature; what runs in, at the upper's (Stage 67: a share of its volume there)
 			const double room = fill.defined ? below.volume - fill.condensed : 0.0;
 			if (runs > 0.0) {
@@ -1502,7 +1502,7 @@ void Simulation::overflow() {
 	// excess, and left its vessel under-full); what it took, m^3
 	const auto spill_from = [&](CellId cell, double excess, double kelvin) {
 		const CellState &state = world_.snapshot_cell(cell);
-		const Fill fill = fill_of(table, state, kelvin);
+		const Fill fill = fill_of(table, state, kelvin, &world_.open_meta());
 		double liquid = 0.0, solids = 0.0; // m^3
 		for (size_t s = 0; s < state.amount.size(); ++s) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
@@ -1552,7 +1552,7 @@ void Simulation::overflow() {
 		}
 		const Thermal &at = thermal(cell);
 		const double kelvin = at.defined ? at.temperature : T0; // its liquids grown to its temperature (Stage 67)
-		const Fill fill = fill_of(table, world_.snapshot_cell(cell), kelvin);
+		const Fill fill = fill_of(table, world_.snapshot_cell(cell), kelvin, &world_.open_meta());
 		if (fill.defined && fill.condensed > meta.volume) {
 			// (Stage 65) to a ten-billionth under its volume: a solution's solutes carried out leave its temperature a
 			// hundred-millionth of a kelvin other, and its liquid grown by it, past its volume by a part in 1e12
@@ -1584,11 +1584,11 @@ void Simulation::overflow() {
 		};
 		double held = 0.0;
 		for (const CellId c : col.cells) {
-			const Fill f = fill_of(table, world_.snapshot_cell(c), kelvin_of(c));
+			const Fill f = fill_of(table, world_.snapshot_cell(c), kelvin_of(c), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
 		for (size_t i = 1; other != nullptr && i < other->cells.size(); ++i) {
-			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]));
+			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
 		double excess = held - top.column_volume;
@@ -1648,7 +1648,7 @@ void Simulation::overflow() {
 		double below = 0.0;
 		for (const Column *c : { &col, other }) {
 			for (size_t i = 1; c != nullptr && i < c->cells.size(); ++i) {
-				const Fill f = fill_of(table, world_.snapshot_cell(c->cells[i]), kelvin_of(c->cells[i]));
+				const Fill f = fill_of(table, world_.snapshot_cell(c->cells[i]), kelvin_of(c->cells[i]), &world_.open_meta());
 				below += f.defined ? f.condensed : 0.0;
 			}
 		}
@@ -1694,6 +1694,7 @@ void Simulation::exchange_gases() {
 		if (!(t > 0.0)) {
 			continue;
 		}
+		// (the gas's molar density at one atmosphere, as its diffusivity is: their product is the pressure's alone)
 		const double c = P_ATMOSPHERE / (GAS_CONSTANT * t), inverse = 1.0 / na + 1.0 / nb;
 		for (size_t s = 0; s < a.amount.size(); ++s) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
@@ -2120,7 +2121,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	if (!thermal.defined || !(thermal.temperature > 0.0)) {
 		return false;
 	}
-	const Fill fill = fill_of(table, state, thermal.temperature);
+	const Fill fill = fill_of(table, state, thermal.temperature, &world_.open_meta());
 	if (!fill.defined) {
 		return false;
 	}
@@ -2157,7 +2158,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 		}
 		return false;
 	}
-	if (!may_draw || !(-excess > MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / P_ATMOSPHERE)) {
+	if (!may_draw || !(-excess > MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / world_.room_pressure())) {
 		return false; // full, to within what one quantum of gas would fill
 	}
 	const CellState &source = world_.snapshot_cell(up);
@@ -2184,8 +2185,8 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	// the heat capacities weigh the two temperatures. Exactly full when
 	//   (gas + x) (C T + x c Ts) R / P = free (C + x c),
 	// a quadratic in x with one positive root (the cell is under-full).
-	const double gas = fill.gas * P_ATMOSPHERE / (GAS_CONSTANT * thermal.temperature);
-	const double g = GAS_CONSTANT / P_ATMOSPHERE;
+	const double gas = fill.gas * world_.room_pressure() / (GAS_CONSTANT * thermal.temperature);
+	const double g = GAS_CONSTANT / world_.room_pressure();
 	const double ct = thermal.heat_capacity * thermal.temperature;
 	const double cts = capacity * source_thermal.temperature;
 	const double qa = g * cts;
