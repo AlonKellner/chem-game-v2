@@ -31,7 +31,7 @@
 				{
 					"drag": [
 						"item:spec",
-						"square:3,13"
+						"square:17,28"
 					]
 				}
 			]
@@ -139,7 +139,7 @@
 				{
 					"drag": [
 						"item:c0",
-						"square:9,12"
+						"square:23,27"
 					]
 				},
 				{
@@ -208,7 +208,7 @@
 				{
 					"drag": [
 						"item:m1",
-						"square:11,12"
+						"square:25,27"
 					]
 				},
 				{
@@ -271,7 +271,7 @@
 				{
 					"drag": [
 						"item:m2",
-						"square:13,12"
+						"square:27,27"
 					]
 				},
 				{
@@ -334,7 +334,7 @@
 				{
 					"drag": [
 						"item:m3",
-						"square:15,12"
+						"square:29,27"
 					]
 				},
 				{

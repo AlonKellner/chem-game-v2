@@ -123,7 +123,7 @@
 				{
 					"drag": [
 						"item:lid",
-						"square:16,13"
+						"square:30,28"
 					]
 				}
 			]
@@ -213,7 +213,7 @@
 				{
 					"drag": [
 						"item:crucible",
-						"square:12,7"
+						"square:26,22"
 					]
 				},
 				{
@@ -278,7 +278,7 @@
 				{
 					"drag": [
 						"item:lid",
-						"square:16,13"
+						"square:30,28"
 					]
 				}
 			]
@@ -376,7 +376,7 @@
 				{
 					"drag": [
 						"item:burner",
-						"square:6,10"
+						"square:20,25"
 					]
 				}
 			]
@@ -412,7 +412,7 @@
 				{
 					"drag": [
 						"item:lid",
-						"square:16,13"
+						"square:30,28"
 					]
 				},
 				{
@@ -535,7 +535,7 @@
 				{
 					"drag": [
 						"item:burner",
-						"square:6,10"
+						"square:20,25"
 					]
 				}
 			]

@@ -2,7 +2,7 @@
 	"format": "chem-bench/2",
 	"note": "Torricelli's tube (GAME_SPEC §13, Columns of mercury; §13.7; Stage 102): a bell jar on its plate, a dish of mercury standing in it (a 50 mL beaker of 400 g), and a glass tube of a 5 mm bore, closed at its top, full of mercury, laid down through the jar's neck with its foot in the dish; beside it the jar's vacuum gauge, a closed U of mercury, its open end in the jar. In the room the tube's column falls to stand 760.7 mm over the dish (the room's pressure over the weight of mercury at 20 C, less its depression in the bore), Torricelli's void over it; pumped down, the jar's air no longer holds it up, and it falls, the gauge's mercury coming off its closed end under 10 kPa; the air let back in, it climbs back.",
 	"grid": [
-		28,
+		75,
 		40
 	],
 	"room": {
@@ -18,7 +18,7 @@
 			"glassware": "bell_jar",
 			"wall_g": 900,
 			"at": [
-				6,
+				29,
 				32
 			]
 		},
@@ -30,7 +30,7 @@
 			"glassware": "beaker",
 			"wall_g": 25,
 			"at": [
-				16,
+				39,
 				34
 			],
 			"contents": {
@@ -53,19 +53,19 @@
 			"bore_mm": 5,
 			"path": [
 				[
-					25.191,
+					103.489,
 					2.189
 				],
 				[
-					25.191,
+					103.489,
 					12.189
 				],
 				[
-					28.486,
+					106.784,
 					18.189
 				],
 				[
-					28.486,
+					106.784,
 					102.189
 				]
 			],
@@ -86,27 +86,27 @@
 			"bore_mm": 5,
 			"path": [
 				[
-					29.386,
+					107.684,
 					20.0
 				],
 				[
-					29.386,
+					107.684,
 					30.0
 				],
 				[
-					40.0,
+					118.298,
 					30.0
 				],
 				[
-					40.0,
+					118.298,
 					3.0
 				],
 				[
-					46.0,
+					124.298,
 					3.0
 				],
 				[
-					46.0,
+					124.298,
 					18.0
 				]
 			],

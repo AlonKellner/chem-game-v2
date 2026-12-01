@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "Syringes (GAME_SPEC §6 Pistons, §13.7, Stage 79; asked for by the user, 2026-11-27): four setups of 100 mL glass gas syringes, each plunger a piston a hand holds with at most 79.8 N. A sealed syringe of water (50 mL, a bubble of 0.1 mL): pushed, it hardly moves, the liquid does not give. A sealed syringe of 60 mL of air: pushed, the air gives; let go, it springs back to about where it was, short by what friction holds. Two syringes of 40 mL of water joined nozzle to nozzle by a tube: one pushed, its water runs into the other, which moves out as far. Two of 50 mL of air joined: one pushed, the other moves out, a little short or past, as the air between gives and friction holds.",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -18,10 +15,7 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"plunger_ml": 50,
-			"at": [
-				2,
-				6
-			],
+			"at": [16, 21],
 			"capped": true,
 			"contents": {
 				"water": {
@@ -38,10 +32,7 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"plunger_ml": 60,
-			"at": [
-				6,
-				6
-			],
+			"at": [20, 21],
 			"capped": true,
 			"label": "sealed: air"
 		},
@@ -53,10 +44,7 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"plunger_ml": 40,
-			"at": [
-				10,
-				6
-			],
+			"at": [24, 21],
 			"contents": {
 				"water": {
 					"g": 40.3
@@ -72,10 +60,7 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"plunger_ml": 40,
-			"at": [
-				13,
-				6
-			],
+			"at": [27, 21],
 			"contents": {
 				"water": {
 					"g": 40.3
@@ -91,10 +76,7 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"plunger_ml": 50,
-			"at": [
-				18,
-				6
-			],
+			"at": [32, 21],
 			"label": "joined: air"
 		},
 		{
@@ -105,10 +87,7 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"plunger_ml": 50,
-			"at": [
-				21,
-				6
-			],
+			"at": [35, 21],
 			"label": "joined: air"
 		}
 	],

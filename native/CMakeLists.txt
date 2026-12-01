@@ -473,6 +473,13 @@ if(CHEM_BUILD_TESTS)
     # the result cache's key of the repo's data is its content's: the same edited, staged and committed
     add_test(NAME gate_cache_fingerprint COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_gate_cache.py)
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)
+    # (Stage 134) every bench the screen's shape, 30 rows at least unless it says why (GAME_SPEC §13, A taller bench)
+    add_test(NAME bench_shape COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_bench_shape.py)
+    add_test(NAME bench_shape_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_bench_shape.py --self-test)
+    foreach(t bench_shape bench_shape_self_test)
+        set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_bench_shape.py" "reads:data/benches")
+    endforeach()
     # (Stage 119) what a script entry reads, for the result cache (tools/gate_cache.py: a `reads:PATH` label each, repo
     # paths; a binary of the tree in its command is keyed by its content): unchanged, it is not run again. An entry
     # with none runs at every gate. Every file it reads must be named, or a stale pass is kept.

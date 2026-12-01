@@ -80,7 +80,7 @@
 				{"text": "made up to its mark", "when": {"quantity": {"item": "buffer", "what": "mark_off_ml"}, "compare": "between", "values": [-0.05, 0.05]}},
 				{"text": "stirred", "when": {"item": "buffer", "stirred": true}}
 			],
-			"play": [{"drag": ["item:pipette", "square:1,0"]}, {"drag": ["item:water", "item:buffer"]}, {"click": "panel:mark"}, {"click": "item:buffer"}, {"click": "stir:buffer"}, {"click": "speed:60"}]
+			"play": [{"drag": ["item:pipette", "square:15,15"]}, {"drag": ["item:water", "item:buffer"]}, {"click": "panel:mark"}, {"click": "item:buffer"}, {"click": "stir:buffer"}, {"click": "speed:60"}]
 		},
 		{
 			"title": "Until it is dissolved",

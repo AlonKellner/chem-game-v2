@@ -52,7 +52,7 @@
 			"checks": [
 				{"text": "the indicator in the flask", "when": {"item": "flask", "species": "phenolphthalein_dianion", "above_g": 0.00003}}
 			],
-			"play": [{"drag": ["item:pipette", "square:26,3"]}, {"drag": ["item:phenolphthalein", "item:flask"]}, {"type": "0.15"}, {"click": "panel:pour"}]
+			"play": [{"drag": ["item:pipette", "square:40,18"]}, {"drag": ["item:phenolphthalein", "item:flask"]}, {"type": "0.15"}, {"click": "panel:pour"}]
 		},
 		{
 			"title": "Fill the burette",

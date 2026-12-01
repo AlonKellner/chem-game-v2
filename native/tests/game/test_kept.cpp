@@ -194,7 +194,7 @@ TEST_CASE("kept: O12 fires where a beam is kept for what has since moved; a chan
 	}
 	int64_t held = 0;
 	REQUIRE(lab::check_O12(kept, scene, STEP / 2, STEP / 2, 1920, 1080, STEP, &held) == "");
-	REQUIRE(held > 500);
+	REQUIRE(held > 250); // (the bench's glass at a quarter of its old area on the screen, at its half scale: Stage 134)
 
 	SUBCASE("a liquid's level moved under the same shape tags: the kept beams are no longer the beams") {
 		lab::OpticsScene moved = scene;
@@ -221,8 +221,9 @@ TEST_CASE("kept: O12 fires where a beam is kept for what has since moved; a chan
 		CHECK(kept.read() == afresh.read());
 		CHECK(kept.read() > 500);
 		// with none kept each pixel traced its beam again, twenty rays and one; kept, only the frame's corrections
-		// (but for the few whose spectrum is read in more stretches than a record holds)
-		CHECK(afresh.rays() - kept.rays() >= 20 * kept.read());
+		// (but for the few whose spectrum is read in more stretches than a record holds: more of them at the bench's
+		// half scale, where more of the glass is its edges, Stage 134: 18.4 rays a pixel saved, 20 before)
+		CHECK(afresh.rays() - kept.rays() >= 18 * kept.read());
 		CHECK(kept.rays() <= 17 * kept.read());
 		CHECK(lab::check_O12(kept, dyed, STEP / 2, STEP / 2, 1920, 1080, STEP) == "");
 	}

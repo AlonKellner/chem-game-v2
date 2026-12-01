@@ -206,13 +206,13 @@
 				{
 					"drag": [
 						"item:funnel_a",
-						"square:9,3"
+						"square:23,18"
 					]
 				},
 				{
 					"drag": [
 						"item:funnel_b",
-						"square:13,3"
+						"square:27,18"
 					]
 				}
 			]
@@ -332,7 +332,7 @@
 				{
 					"drag": [
 						"item:pipette",
-						"square:7,5"
+						"square:21,20"
 					]
 				}
 			]
@@ -606,7 +606,7 @@
 				{
 					"drag": [
 						"item:burette",
-						"square:24,0"
+						"square:38,15"
 					]
 				},
 				{

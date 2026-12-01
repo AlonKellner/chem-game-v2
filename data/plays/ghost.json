@@ -9,7 +9,7 @@
 	{"button": "down", "frames": 1},
 	{"frames": 300, "mark": "pouring"},
 	{"button": "up", "frames": 120, "mark": "back upright"},
-	{"to": "square:8,9", "frames": 40, "button": "click"},
+	{"to": "square:22,24", "frames": 40, "button": "click"},
 	{"frames": 60, "mark": "poured", "shot": "ghost-1-poured"},
 	{"do": {"do": "stir", "vessel": "bath", "on": true}, "frames": 20},
 	{"frames": 300, "mark": "stirring", "shot": "ghost-2-stirred"},

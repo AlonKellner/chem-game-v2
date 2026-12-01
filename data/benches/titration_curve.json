@@ -3,10 +3,7 @@
 	"note": "A titration's curve (GAME_SPEC §13, Stage 54; docs/CURRICULUM.md, experiment 13): the titration's bench, its acid an unknown (0.0125 to 0.0175 mol of sulfuric acid in 300 g of water, drawn by the seed). Read by instruments: the flask's pH and the burette's reading logged each second as the base runs in slowly, plotted, the end point read from the curve.",
 	"readings": "instruments",
 	"seed": 61,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -19,10 +16,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 60,
-			"at": [
-				1,
-				2
-			],
+			"at": [15, 17],
 			"label": "50 mL burette"
 		},
 		{
@@ -32,10 +26,7 @@
 			"volume_ml": 25,
 			"wall": "glass",
 			"wall_g": 20,
-			"at": [
-				4,
-				3
-			],
+			"at": [18, 18],
 			"label": "25 mL pipette"
 		},
 		{
@@ -45,10 +36,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 100,
-			"at": [
-				8,
-				8
-			],
+			"at": [22, 23],
 			"label": "titration flask"
 		},
 		{
@@ -58,10 +46,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				14,
-				7
-			],
+			"at": [28, 22],
 			"label": "sodium hydroxide, 0.100 M",
 			"contents": {
 				"water": {
@@ -79,10 +64,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				19,
-				7
-			],
+			"at": [33, 22],
 			"label": "sulfuric acid, unknown",
 			"contents": {
 				"water": {

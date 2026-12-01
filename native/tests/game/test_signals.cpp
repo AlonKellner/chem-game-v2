@@ -373,8 +373,8 @@ TEST_CASE("signals: parts are made from the drawer, wired, set and scrapped, and
 	must(*l, R"({"do": "part", "kind": "alarm", "at": [1, 0]})");
 	must(*l, R"({"do": "part", "kind": "timer", "at": [2, 0], "id": "egg"})");
 	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [0, 0]})").find("\"monitor1\" stands there") != std::string::npos);
-	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [9, 9]})").find("\"flask\" stands there") != std::string::npos);
-	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [28, 0]})").find("off the bench") != std::string::npos);
+	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [23, 24]})").find("\"flask\" stands there") != std::string::npos);
+	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [56, 0]})").find("off the bench") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "part", "kind": "kettle", "at": [5, 0]})").find("timer, monitor, alarm, notice or writer") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "part", "kind": "timer", "at": [5, 0], "id": "flask"})").find("taken") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "place", "item": "flask", "at": [0, 0]})").find("monitor1") != std::string::npos);
@@ -396,8 +396,8 @@ TEST_CASE("signals: parts are made from the drawer, wired, set and scrapped, and
 	CHECK(item(l->view(), "egg").part.preset == 180 * 60 * lab::STEP_TICKS);
 	must(*l, R"({"do": "move", "items": ["monitor1", "alarm1", "egg", "burner"], "by": [1, 0]})"); // with equipment, together
 	CHECK(item(l->view(), "egg").col == 3);
-	CHECK(item(l->view(), "burner").col == 21);
-	must(*l, R"({"do": "place", "item": "egg", "at": [27, 0]})");
+	CHECK(item(l->view(), "burner").col == 35);
+	must(*l, R"({"do": "place", "item": "egg", "at": [55, 0]})");
 	must(*l, R"({"do": "rig", "from": "monitor1", "item": "egg", "control": "reset", "on": true})");
 	// scrapped: its wires and rigs go with it, and so does a rig to its reset
 	must(*l, R"({"do": "scrap", "part": "monitor1"})");

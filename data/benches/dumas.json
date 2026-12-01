@@ -2,10 +2,7 @@
 	"format": "chem-bench/2",
 	"note": "A volatile liquid's molar mass by Dumas's method (GAME_SPEC §13.7, Stage 108; docs/CURRICULUM.md, experiment 29): a dry 250 mL conical flask weighed with a stopper that has a capillary through it (1 mm across, 30 mm long: its vapour pushes the air out through it, and air hardly diffuses back in), a little of an unknown (acetone or cyclohexane, drawn by the seed) in it, stood in a boiling water bath of 800 mL in a 1000 mL beaker, most of it under the water until the liquid has gone, its vapour filling the flask at the bath's temperature and the room's pressure, driving the air out; taken out, cooled, its vapour condensed, weighed again. M = m R T / (P V): acetone 58.08 g/mol (about 0.5 g at 100 C), cyclohexane 84.16 (about 0.7 g).",
 	"seed": 108,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -18,10 +15,7 @@
 			"volume_ml": 1000,
 			"wall": "glass",
 			"wall_g": 350,
-			"at": [
-				8,
-				7
-			],
+			"at": [22, 22],
 			"label": "a water bath, 800 mL",
 			"contents": {
 				"water": {
@@ -42,10 +36,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 110,
-			"at": [
-				13,
-				7
-			],
+			"at": [27, 22],
 			"label": "a dry 250 mL conical flask: 351 mL under its stopper"
 		},
 		{
@@ -55,10 +46,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				17,
-				7
-			],
+			"at": [31, 22],
 			"label": "an unknown volatile liquid",
 			"one_of": [
 				{
@@ -77,18 +65,12 @@
 			"id": "scale",
 			"kind": "balance",
 			"model": "analytical",
-			"at": [
-				24,
-				12
-			]
+			"at": [38, 27]
 		},
 		{
 			"id": "stopper",
 			"kind": "stopper",
-			"at": [
-				20,
-				13
-			],
+			"at": [34, 28],
 			"bore_mm": 1.0,
 			"bore_length_mm": 30,
 			"label": "a stopper with a capillary through it, 1 mm across",

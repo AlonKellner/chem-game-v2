@@ -32,7 +32,7 @@
 			"text": "Pick up the dish and click a free square of the bench to set it down. The balance stays where it is.",
 			"why": "A balance is never heated: the dish goes to the burner, and back to the balance once it is cold.",
 			"checks": [{"text": "the dish off the balance", "when": {"all": [{"item": "dish", "place": "bench"}, {"not": {"item": "scale", "under": "dish"}}]}}],
-			"play": [{"drag": ["item:dish", "square:20,13"]}]
+			"play": [{"drag": ["item:dish", "square:34,28"]}]
 		},
 		{
 			"title": "A burner under it",

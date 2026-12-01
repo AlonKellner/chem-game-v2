@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "The pressure session's bench (GAME_SPEC §6, §13, Stage 28): the lab's flask, bottle, stopper and burner as data/benches/lab.json has them, water in the flask and the bottle.",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -17,7 +14,7 @@
 			"wall": "glass",
 			"glassware": "conical_flask",
 			"wall_g": 100,
-			"at": [2, 6],
+			"at": [16, 21],
 			"contents": {
 				"water": {
 					"g": 100
@@ -31,7 +28,7 @@
 			"wall": "glass",
 			"glassware": "bottle",
 			"wall_g": 250,
-			"at": [12, 6],
+			"at": [26, 21],
 			"contents": {
 				"water": {
 					"g": 200

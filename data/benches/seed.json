@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "Supersaturation and a seed (GAME_SPEC §9, §13.7, Stage 66; docs/CURRICULUM.md, experiment 35): two beakers of the same clear copper sulfate solution, 0.0656 mol in 50 g of water (1.31 mol/kg, 1.06 times the model's solubility at the room's 20 C, 1.2375 mol/kg: saturated near 23 C and cooled undisturbed), and two jars each of one blue crystal of the pentahydrate, 10 mg. Left alone the solutions stay clear for days (Sheng's primary nucleation). A seed in the still beaker only grows; in the stirred one the stirrer chips fragments off it, each a crystal of its own, and the excess, about 1 g, comes out in minutes (chem_tool study seed; docs/DATA_SOURCES.md, Seeds).",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -17,10 +14,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 80,
-			"at": [
-				8,
-				7
-			],
+			"at": [22, 22],
 			"label": "copper sulfate solution, 1.31 mol/kg",
 			"contents": {
 				"water": {
@@ -38,10 +32,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 80,
-			"at": [
-				18,
-				7
-			],
+			"at": [32, 22],
 			"label": "copper sulfate solution, 1.31 mol/kg",
 			"contents": {
 				"water": {
@@ -59,10 +50,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 30,
-			"at": [
-				4,
-				8
-			],
+			"at": [18, 23],
 			"label": "a seed: one blue crystal, 10 mg",
 			"contents": {
 				"copper_sulfate_pentahydrate": {
@@ -78,10 +66,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 30,
-			"at": [
-				14,
-				8
-			],
+			"at": [28, 23],
 			"label": "a seed: one blue crystal, 10 mg",
 			"contents": {
 				"copper_sulfate_pentahydrate": {

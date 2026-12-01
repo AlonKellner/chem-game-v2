@@ -102,11 +102,11 @@ struct Hand {
 };
 
 void set_up(Hand &h) {
-	h.must(R"({"do":"place","item":"acid","at":[8,5]})");
-	h.must(R"({"do":"place","item":"flask","at":[13,5]})");
-	h.must(R"({"do":"place","item":"burner","at":[18,9]})");
+	h.must(R"({"do":"place","item":"acid","at":[22, 20]})");
+	h.must(R"({"do":"place","item":"flask","at":[27, 20]})");
+	h.must(R"({"do":"place","item":"burner","at":[32, 24]})");
 	h.must(R"({"do":"valve","burner":"burner","to":0.7})");
-	h.must(R"({"do":"part","kind":"monitor","id":"mon","at":[3,2]})");
+	h.must(R"({"do":"part","kind":"monitor","id":"mon","at":[17, 17]})");
 	h.frame();
 }
 
@@ -222,7 +222,7 @@ TEST_CASE("view: zoomed, a person's gestures are the same commands: the flask ca
 		CAPTURE(zoom);
 		Hand h;
 		set_up(h);
-		h.must(R"({"do":"place","item":"viewer","at":[19,1]})");
+		h.must(R"({"do":"place","item":"viewer","at":[33, 16]})");
 		h.frame();
 		float ax = 0, ay = 0;
 		h.point("item:flask", ax, ay);
@@ -232,7 +232,7 @@ TEST_CASE("view: zoomed, a person's gestures are the same commands: the flask ca
 		h.move_to("item:flask");
 		h.pause(1.0);
 		h.click();
-		h.move_to("square:16,10");
+		h.move_to("square:30,25");
 		h.pause(1.0);
 		h.click();
 		CHECK(h.item("flask").col != 13); // it moved
@@ -261,7 +261,7 @@ TEST_CASE("view: zoomed, a person's gestures are the same commands: the flask ca
 TEST_CASE("view: what the probe reads does not change with the view (Stage 42)") {
 	Hand h;
 	set_up(h);
-	h.must(R"({"do":"place","item":"viewer","at":[19,1]})");
+	h.must(R"({"do":"place","item":"viewer","at":[33, 16]})");
 	h.must(R"({"do":"probe","viewer":"viewer","on":"acid","at":[0.5,0.8]})");
 	h.pause(0.5);
 	const lab::Spectrometer *p = h.ui->probe("viewer");
@@ -320,13 +320,13 @@ TEST_CASE("view: O20, a zoom resamples, then settles once: a tenth closer, most 
 	double now_ms = 0.0;
 	h.ui->set_clock([&] { return now_ms; });
 	set_up(h);
-	h.must(R"({"do":"part","kind":"timer","id":"clock","at":[5,2]})");
-	h.must(R"({"do":"part","kind":"alarm","id":"bell","at":[4,3]})");
+	h.must(R"({"do":"part","kind":"timer","id":"clock","at":[19, 17]})");
+	h.must(R"({"do":"part","kind":"alarm","id":"bell","at":[18, 18]})");
 	h.must(R"({"do":"wire","from":"clock","to":"bell"})");
 	h.frame();
 	float ax = 0, ay = 0;
 	h.point("item:clock", ax, ay);
-	h.ui->zoom(ax, ay, 1.6f);
+	h.ui->zoom(ax, ay, 3.2f); // (Stage 134: 1.6 at the old scale; the bench at half of it, its parts seen as they were)
 	CHECK(h.ui->view_moving());
 	now_ms += 200.0; // at rest
 	CHECK(!h.ui->view_moving());
@@ -413,7 +413,9 @@ TEST_CASE("view: O20, a zoom resamples, then settles once: a tenth closer, most 
 							   << "); visibly off the settled picture after three frames " << off_carried << " (fresh: " << off_early << ") of " << compared << "; settled, " << apart << " apart (the whole key: " << apart_keyed << ")");
 	REQUIRE(bodies > 4000 / (step * step));
 	CHECK(kept >= 0.9 * bodies);
-	CHECK(flat_carried <= 0.25 * flat_fresh);
+	// (Stage 134: the wall's ruling is a layout pixel wide in every square, so twice as thick against the half-scale
+	// squares, and seen at 3.2x it has twice the edges a zoom reads again: 0.284 of a fresh start here, 0.233 before)
+	CHECK(flat_carried <= 0.30 * flat_fresh);
 	CHECK(off_carried <= std::max(off_early, compared / 200));
 	CHECK(apart <= compared / 200);
 	CHECK(apart_keyed > compared / 200); // (O20's self-test)

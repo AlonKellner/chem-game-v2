@@ -220,7 +220,7 @@ auto Ui::Impl::plunger_ml_at(int index, float y) const -> double {
 	const glass::Vessel *g = glass_of(v);
 	const Rect r = drawn(index);
 	const float px_cm = r.h / static_cast<float>(g->height);
-	const float face = y + HANDLE_H / 2 + static_cast<float>(g->plunger_length) * px_cm;
+	const float face = y + 0.5f * HANDLE_H * px_cm / GLASS_PX_PER_CM + static_cast<float>(g->plunger_length) * px_cm; // (the handle at the bench's scale, as handle_of draws it)
 	const double cm = (r.y + r.h - face) / px_cm;
 	return std::clamp((cm - g->plunger_least) * g->plunger_area(), 0.0, g->nominal_ml);
 }

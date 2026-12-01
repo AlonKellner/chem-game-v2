@@ -187,8 +187,8 @@ TEST_CASE("lab: a refused command says why and changes nothing (Stage 7)") {
 		{ R"({"do": "unheat", "burner": "burner"})", "not under anything" },
 		{ R"({"do": "wait_until", "item": "flask", "below_g": 1})", "needs a \"species\"" },
 		{ R"({"do": "wait_until", "item": "flask", "species": "water", "above_g": 1, "timeout": 0.5})", "timeout" },
-		{ R"({"do": "place", "item": "flask", "at": [3, 5]})", "stands there" }, // over the acid's footprint
-		{ R"({"do": "place", "item": "flask", "at": [40, 1]})", "off the bench" },
+		{ R"({"do": "place", "item": "flask", "at": [17, 20]})", "stands there" }, // over the acid's footprint
+		{ R"({"do": "place", "item": "flask", "at": [60, 1]})", "off the bench" },
 		{ R"({"do": "place", "item": "flask"})", "[column, row]" },
 		{ R"({"do": "place", "item": "tray", "at": [0, 0]})", "cannot be moved" },
 		{ R"({"do": "pour", "from": "acid", "to": "tray", "ml": 5})", "not a vessel" },
@@ -632,7 +632,7 @@ TEST_CASE("lab: a vessel full to the last bit expels nothing T1 would not, by th
 }
 
 TEST_CASE("lab: several items move along the bench together, all of them or none (Stage 13)") {
-	auto lab = demo_bench(); // jar [0, 9], acid [2, 8], balloon [5, 10], flask [9, 8], condenser [12, 10], beaker [14, 8], waste [17, 8], burner [20, 12]
+	auto lab = demo_bench(); // jar [14, 24], acid [16, 23], balloon [19, 25], flask [23, 23], condenser [26, 25], beaker [28, 23], waste [31, 23], burner [34, 27]
 	const std::string before = lab->digest();
 	std::string why;
 	const auto at = [&](const char *id) {
@@ -646,23 +646,23 @@ TEST_CASE("lab: several items move along the bench together, all of them or none
 	};
 	// into one another's old squares is fine: they move as one
 	REQUIRE_MESSAGE(run(*lab, R"({"do": "move", "items": ["beaker", "waste"], "by": [2, -3]})", &why), why); // the beaker onto the waste's old squares
-	CHECK(at("beaker") == std::make_pair(16, 5));
-	CHECK(at("waste") == std::make_pair(19, 5));
+	CHECK(at("beaker") == std::make_pair(30, 20));
+	CHECK(at("waste") == std::make_pair(33, 20));
 	CHECK(run(*lab, R"({"do": "move", "items": ["beaker", "waste"], "by": [0, 0]})", &why)); // standing still is a move
 	// one of them would land on something left behind: neither moves
 	CHECK_FALSE(run(*lab, R"({"do": "move", "items": ["jar", "acid"], "by": [1, 0]})", &why));
 	CHECK(why.find("\"balloon\" stands where \"acid\" would go") != std::string::npos);
-	CHECK(at("jar") == std::make_pair(0, 9));
-	CHECK_FALSE(run(*lab, R"({"do": "move", "items": ["jar", "acid"], "by": [-1, 0]})", &why)); // the jar off the grid
+	CHECK(at("jar") == std::make_pair(14, 24));
+	CHECK_FALSE(run(*lab, R"({"do": "move", "items": ["jar", "acid"], "by": [-15, 0]})", &why)); // the jar off the grid
 	CHECK(why.find("off the bench") != std::string::npos);
-	CHECK(at("acid") == std::make_pair(2, 8));
+	CHECK(at("acid") == std::make_pair(16, 23));
 	CHECK_FALSE(run(*lab, R"({"do": "move", "items": ["jar", "jar"], "by": [0, -1]})", &why));
 	CHECK(why.find("twice") != std::string::npos);
 	CHECK_FALSE(run(*lab, R"({"do": "move", "items": ["jar", "kettle"], "by": [0, -1]})", &why));
 	CHECK_FALSE(run(*lab, R"({"do": "move", "items": ["jar"]})", &why));
 	REQUIRE(run(*lab, R"({"do": "move", "items": ["jar", "acid", "balloon"], "by": [0, -1]})", &why));
-	CHECK(at("jar") == std::make_pair(0, 8));
-	CHECK(at("balloon") == std::make_pair(5, 9));
+	CHECK(at("jar") == std::make_pair(14, 23));
+	CHECK(at("balloon") == std::make_pair(19, 24));
 	// where things stand is not the world: moving them changed nothing physical
 	CHECK(lab->digest() == before);
 	REQUIRE(run(*lab, R"({"do": "heat", "burner": "burner", "vessel": "flask"})"));
@@ -671,7 +671,7 @@ TEST_CASE("lab: several items move along the bench together, all of them or none
 }
 
 TEST_CASE("lab: a drain comes off when either of its vessels is moved away, stowed or handed in (Stage 15)") {
-	// demo bench: condenser [12, 10] (2 x 5), beaker [14, 8], waste [17, 8]
+	// demo bench: condenser [26, 25] (2 x 5), beaker [28, 23], waste [31, 23]
 	std::string why;
 	const auto drains = [](lab::Lab &l) {
 		int open = 0;

@@ -108,13 +108,13 @@
 				{
 					"drag": [
 						"item:flask",
-						"square:13,7"
+						"square:27,22"
 					]
 				},
 				{
 					"drag": [
 						"item:stopper",
-						"square:20,13"
+						"square:34,28"
 					]
 				}
 			]
@@ -345,7 +345,7 @@
 				{
 					"drag": [
 						"item:flask",
-						"square:13,7"
+						"square:27,22"
 					]
 				},
 				{

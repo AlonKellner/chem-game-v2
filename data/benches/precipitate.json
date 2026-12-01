@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "The precipitate's bench (GAME_SPEC §9, §13.7, Stage 44): a beaker of copper sulfate solution (0.01 mol in 50 g of water, 0.2 mol/kg), a bottle of 1 M sodium hydroxide (0.25 mol in 250 g of water) and one of 1 M sulfuric acid (0.25 mol in 240.5 g), the demo's; a burner in the cabinet. 20 mL of the base brings all the copper out as 0.98 g of copper hydroxide (chem_tool study precipitation).",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -25,10 +22,7 @@
 					"mol": 0.25
 				}
 			},
-			"at": [
-				2,
-				7
-			]
+			"at": [16, 22]
 		},
 		{
 			"id": "acid",
@@ -45,10 +39,7 @@
 					"mol": 0.25
 				}
 			},
-			"at": [
-				6,
-				7
-			]
+			"at": [20, 22]
 		},
 		{
 			"id": "beaker",
@@ -57,10 +48,7 @@
 			"wall": "glass",
 			"glassware": "beaker",
 			"wall_g": 80,
-			"at": [
-				12,
-				7
-			],
+			"at": [26, 22],
 			"contents": {
 				"water": {
 					"g": 50.0

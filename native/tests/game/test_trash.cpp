@@ -99,8 +99,8 @@ TEST_CASE("trash: a vessel with liquid goes in and comes back to its square, the
 	must(*l, R"({"do": "trash", "item": "acid"})");
 	lab::LabView v = l->view();
 	CHECK(item(v, "acid").place == "trash");
-	CHECK(item(v, "acid").col == 2); // the square it goes back to
-	CHECK(item(v, "acid").row == 8);
+	CHECK(item(v, "acid").col == 16); // the square it goes back to
+	CHECK(item(v, "acid").row == 23);
 	CHECK(trashed(v) == Names{ "acid" });
 	CHECK(v.conserved);
 	CHECK(v.mass_g == start.mass_g);
@@ -117,8 +117,8 @@ TEST_CASE("trash: a vessel with liquid goes in and comes back to its square, the
 		CHECK_MESSAGE(says(refused(*l, c), "\"acid\" is in the trash: restore it first"), c);
 	}
 	// its square is free for another
-	must(*l, R"({"do": "place", "item": "jar", "at": [2, 8]})");
-	must(*l, R"({"do": "place", "item": "jar", "at": [0, 9]})");
+	must(*l, R"({"do": "place", "item": "jar", "at": [16, 23]})");
+	must(*l, R"({"do": "place", "item": "jar", "at": [14, 24]})");
 
 	const lab::ItemView went_in = item(l->view(), "acid");
 	must(*l, R"({"do": "wait", "seconds": 2})");
@@ -134,8 +134,8 @@ TEST_CASE("trash: a vessel with liquid goes in and comes back to its square, the
 	must(*l, R"({"do": "restore"})");
 	v = l->view();
 	CHECK(item(v, "acid").place == "bench");
-	CHECK(item(v, "acid").col == 2);
-	CHECK(item(v, "acid").row == 8);
+	CHECK(item(v, "acid").col == 16);
+	CHECK(item(v, "acid").row == 23);
 	CHECK(v.trash.empty());
 	CHECK(v.conserved);
 	// (Stage 61: restored exactly as it went in, not as if it had stayed on the bench; then it runs with the rest)
@@ -228,7 +228,7 @@ TEST_CASE("trash: what is joined to something is refused as stowing it is, with 
 	// a drain comes off, as when it is stowed; a burner and a balloon go in as vessels do
 	must(*l, R"({"do": "under", "item": "beaker", "of": "condenser"})");
 	CHECK(item(l->view(), "condenser").drains_to >= 0);
-	must(*l, R"({"do": "part", "kind": "monitor", "at": [0, 0]})");
+	must(*l, R"({"do": "part", "kind": "monitor", "at": [14, 15]})");
 	must(*l, R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 10})");
 	must(*l, R"({"do": "rig", "from": "monitor1", "item": "burner", "control": "valve", "on": 0})");
 	const lab::LabView before = l->view();
@@ -271,7 +271,7 @@ TEST_CASE("trash: restored to a square that is taken, an item goes to storage; o
 	lab::LabView v = l->view();
 	CHECK(trashed(v) == Names{ "beaker", "jar", "condenser" });
 	CHECK(item(v, "jar").col == -1); // no square: storage
-	must(*l, R"({"do": "place", "item": "waste", "at": [15, 8]})"); // over the beaker's footprint
+	must(*l, R"({"do": "place", "item": "waste", "at": [29, 23]})"); // over the beaker's footprint
 	must(*l, R"({"do": "restore", "item": "beaker"})"); // not the newest
 	v = l->view();
 	CHECK(item(v, "beaker").place == "outbox"); // (Stage 61: what went to the cabinet goes to storage, the outbox)
@@ -282,24 +282,24 @@ TEST_CASE("trash: restored to a square that is taken, an item goes to storage; o
 	CHECK(item(l->view(), "jar").place == "outbox"); // (Stage 61: back to storage, where it was)
 	must(*l, R"({"do": "restore"})");
 	CHECK(item(l->view(), "condenser").place == "bench");
-	CHECK(item(l->view(), "condenser").col == 12);
+	CHECK(item(l->view(), "condenser").col == 26);
 	CHECK(l->view().trash.empty());
 	CHECK(l->view().conserved);
-	must(*l, R"({"do": "place", "item": "beaker", "at": [22, 0]})"); // from storage, as from the cabinet before
+	must(*l, R"({"do": "place", "item": "beaker", "at": [36, 15]})"); // from storage, as from the cabinet before
 }
 
 TEST_CASE("trash: an item is carried out of the trash onto a free square, or stowed from it (Stage 34)") {
 	auto l = bench();
 	must(*l, R"({"do": "trash", "item": "beaker"})");
 	must(*l, R"({"do": "trash", "item": "waste"})");
-	CHECK(says(refused(*l, R"({"do": "place", "item": "beaker", "at": [9, 8]})"), "\"flask\" stands there"));
-	CHECK(says(refused(*l, R"({"do": "place", "item": "beaker", "at": [27, 0]})"), "off the bench"));
+	CHECK(says(refused(*l, R"({"do": "place", "item": "beaker", "at": [23, 23]})"), "\"flask\" stands there"));
+	CHECK(says(refused(*l, R"({"do": "place", "item": "beaker", "at": [55, 15]})"), "off the bench"));
 	CHECK(trashed(l->view()) == Names{ "beaker", "waste" });
-	must(*l, R"({"do": "place", "item": "beaker", "at": [22, 0]})");
+	must(*l, R"({"do": "place", "item": "beaker", "at": [36, 15]})");
 	lab::LabView v = l->view();
 	CHECK(item(v, "beaker").place == "bench");
-	CHECK(item(v, "beaker").col == 22);
-	CHECK(item(v, "beaker").row == 0);
+	CHECK(item(v, "beaker").col == 36);
+	CHECK(item(v, "beaker").row == 15);
 	CHECK(trashed(v) == Names{ "waste" });
 	must(*l, R"({"do": "stow", "item": "waste"})");
 	v = l->view();
@@ -313,12 +313,12 @@ TEST_CASE("trash: an item is carried out of the trash onto a free square, or sto
 TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, and comes back with its wires and rigs (Stage 34, 38)") {
 	const auto made = [] {
 		auto l = bench();
-		for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "alarm", "at": [1, 0]})",
-					 R"({"do": "wire", "from": "timer1", "to": "alarm1"})", R"({"do": "part", "kind": "monitor", "at": [2, 0]})",
+		for (const char *c : { R"({"do": "part", "kind": "timer", "at": [14, 15]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "alarm", "at": [15, 15]})",
+					 R"({"do": "wire", "from": "timer1", "to": "alarm1"})", R"({"do": "part", "kind": "monitor", "at": [16, 15]})",
 					 R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 10})",
 					 R"({"do": "rig", "from": "monitor1", "item": "flask", "control": "stir", "on": true})", R"({"do": "rig", "from": "monitor1", "item": "timer1", "control": "reset", "off": true})",
-					 R"({"do": "part", "kind": "writer", "at": [3, 0]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the flask is warm", "writes": "change"})",
-					 R"({"do": "wire", "from": "monitor1", "to": "writer1"})", R"({"do": "part", "kind": "controller", "at": [4, 0]})",
+					 R"({"do": "part", "kind": "writer", "at": [17, 15]})", R"({"do": "set", "part": "writer1", "level": "warning", "says": "the flask is warm", "writes": "change"})",
+					 R"({"do": "wire", "from": "monitor1", "to": "writer1"})", R"({"do": "part", "kind": "controller", "at": [18, 15]})",
 					 R"({"do": "set", "part": "controller1", "item": "flask", "what": "celsius", "target": 50, "speed": "fast"})", R"({"do": "wait", "seconds": 1})" }) {
 			must(*l, c);
 		}
@@ -340,7 +340,7 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 	CHECK(v.wires.empty()); // to the alarm and the writer, outside them: off the lab, kept in the trash with them
 	CHECK(v.rigs.empty());
 	CHECK(item(v, "timer1").place == "trash");
-	CHECK(item(v, "timer1").col == 0); // its square
+	CHECK(item(v, "timer1").col == 14); // its square
 	CHECK(item(v, "timer1").part.preset == 120 * lab::STEP_TICKS);
 	CHECK(item(v, "timer1").part.left == 60 * lab::STEP_TICKS);
 	CHECK(item(v, "monitor1").part.watching);
@@ -376,7 +376,7 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 				 R"({"do": "sense", "part": "monitor1", "item": "beaker"})" }) {
 		CHECK_MESSAGE(says(refused(*l, c), "is in the trash: restore it first"), c);
 	}
-	CHECK(says(refused(*l, R"({"do": "part", "kind": "timer", "at": [9, 0], "id": "timer1"})"), "\"timer1\" is taken"));
+	CHECK(says(refused(*l, R"({"do": "part", "kind": "timer", "at": [23, 15], "id": "timer1"})"), "\"timer1\" is taken"));
 	CHECK(says(refused(*l, R"({"do": "trash", "item": "timer1"})"), "already in the trash"));
 
 	// back on their squares, set as they were, joined as they were (Stage 38: until then, to nothing)
@@ -396,11 +396,11 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 	CHECK(joined(v.wires) == joined(twin->view().wires)); // (in the order they came back)
 	CHECK(v.rigs.size() == 2);
 	CHECK(item(v, "timer1").place == "bench");
-	CHECK(item(v, "timer1").col == 0);
-	CHECK(item(v, "timer1").row == 0);
+	CHECK(item(v, "timer1").col == 14);
+	CHECK(item(v, "timer1").row == 15);
 	CHECK(item(v, "timer1").part.preset == 120 * lab::STEP_TICKS);
 	CHECK(item(v, "timer1").part.left == 60 * lab::STEP_TICKS);
-	CHECK(item(v, "monitor1").col == 2);
+	CHECK(item(v, "monitor1").col == 16);
 	CHECK(item(v, "monitor1").part.watching);
 	CHECK(item(v, "monitor1").part.comparison.a == 10.0);
 	CHECK(item(v, "writer1").part.says == "the flask is warm");
@@ -420,21 +420,21 @@ TEST_CASE("trash: a part keeps its settings, signals nothing while it is there, 
 
 TEST_CASE("trash: a part whose square is taken stays in the trash, with the reason, and is carried out by hand (Stage 34)") {
 	auto l = bench();
-	must(*l, R"({"do": "part", "kind": "timer", "at": [0, 0]})");
+	must(*l, R"({"do": "part", "kind": "timer", "at": [14, 15]})");
 	must(*l, R"({"do": "set", "part": "timer1", "seconds": 7})");
 	must(*l, R"({"do": "trash", "item": "timer1"})");
-	must(*l, R"({"do": "part", "kind": "alarm", "at": [0, 0]})");
+	must(*l, R"({"do": "part", "kind": "alarm", "at": [14, 15]})");
 	const std::string why = refused(*l, R"({"do": "restore"})");
 	CHECK(says(why, "\"timer1\" cannot go back where it was: \"alarm1\" stands there"));
 	CHECK(says(why, "It stays in the trash: place it on a free square"));
 	CHECK(trashed(l->view()) == Names{ "timer1" });
-	CHECK(says(refused(*l, R"({"do": "place", "item": "timer1", "at": [0, 0]})"), "\"alarm1\" stands there"));
-	CHECK(says(refused(*l, R"({"do": "place", "item": "timer1", "at": [9, 9]})"), "\"flask\" stands there"));
-	must(*l, R"({"do": "place", "item": "timer1", "at": [6, 0]})");
+	CHECK(says(refused(*l, R"({"do": "place", "item": "timer1", "at": [14, 15]})"), "\"alarm1\" stands there"));
+	CHECK(says(refused(*l, R"({"do": "place", "item": "timer1", "at": [23, 24]})"), "\"flask\" stands there"));
+	must(*l, R"({"do": "place", "item": "timer1", "at": [20, 15]})");
 	const lab::LabView v = l->view();
 	CHECK(v.trash.empty());
 	CHECK(item(v, "timer1").place == "bench");
-	CHECK(item(v, "timer1").col == 6);
+	CHECK(item(v, "timer1").col == 20);
 	CHECK(item(v, "timer1").part.preset == 7 * 60 * lab::STEP_TICKS);
 	must(*l, R"({"do": "wire", "from": "timer1", "to": "alarm1"})");
 	must(*l, R"({"do": "wait", "seconds": 0.1})");
@@ -443,8 +443,8 @@ TEST_CASE("trash: a part whose square is taken stays in the trash, with the reas
 
 TEST_CASE("trash: a circuit goes in and comes back with the parts in it, the wires among them and those to what was outside (Stage 34, 38)") {
 	auto l = bench();
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [3, 1]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "monitor", "at": [5, 2]})",
-				 R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 30})", R"({"do": "part", "kind": "alarm", "at": [6, 3]})",
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [17, 16]})", R"({"do": "set", "part": "timer1", "seconds": 2})", R"({"do": "part", "kind": "monitor", "at": [19, 17]})",
+				 R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 30})", R"({"do": "part", "kind": "alarm", "at": [20, 18]})",
 				 R"({"do": "wire", "from": "timer1", "to": "monitor1"})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})",
 				 R"({"do": "rig", "from": "monitor1", "item": "burner", "control": "valve", "on": 0.1})", R"({"do": "rig", "from": "monitor1", "item": "timer1", "control": "reset", "on": true})",
 				 R"({"do": "circuit", "parts": ["timer1", "monitor1"]})", R"({"do": "wait", "seconds": 0.5})" }) {
@@ -461,9 +461,9 @@ TEST_CASE("trash: a circuit goes in and comes back with the parts in it, the wir
 	CHECK(v.wires.empty()); // the one inside and the one to the alarm: off the lab, kept with it
 	CHECK(v.rigs.empty());
 	CHECK(says(refused(*l, R"({"do": "restore", "item": "timer1"})"), "\"timer1\" is in \"circuit1\", in the trash: restore that"));
-	CHECK(says(refused(*l, R"({"do": "place", "item": "monitor1", "at": [0, 0]})"), "\"monitor1\" is in \"circuit1\", in the trash: restore that"));
+	CHECK(says(refused(*l, R"({"do": "place", "item": "monitor1", "at": [14, 15]})"), "\"monitor1\" is in \"circuit1\", in the trash: restore that"));
 	CHECK(says(refused(*l, R"({"do": "uncircuit", "circuit": "circuit1"})"), "\"circuit1\" is in the trash"));
-	CHECK(says(refused(*l, R"({"do": "part", "kind": "timer", "at": [0, 0], "in": "circuit1"})"), "\"circuit1\" is in the trash"));
+	CHECK(says(refused(*l, R"({"do": "part", "kind": "timer", "at": [14, 15], "in": "circuit1"})"), "\"circuit1\" is in the trash"));
 	must(*l, R"({"do": "wait", "seconds": 3})");
 	CHECK(l->view().ringing.empty());
 	CHECK(item(l->view(), "timer1").part.left == 90 * lab::STEP_TICKS);
@@ -502,7 +502,7 @@ TEST_CASE("trash: a circuit goes in and comes back with the parts in it, the wir
 	must(*l, R"({"do": "trash", "item": "monitor1"})");
 	must(*l, R"({"do": "scrap", "part": "circuit2"})");
 	CHECK(says(refused(*l, R"({"do": "restore"})"), "\"monitor1\" cannot go back where it was: there is no circuit \"circuit2\""));
-	must(*l, R"({"do": "place", "item": "monitor1", "at": [0, 0]})");
+	must(*l, R"({"do": "place", "item": "monitor1", "at": [14, 15]})");
 	CHECK(item(l->view(), "monitor1").place == "bench");
 	CHECK(item(l->view(), "monitor1").part.in.empty());
 	CHECK(l->view().trash.empty());
@@ -514,7 +514,7 @@ TEST_CASE("trash: it holds 64 elements; one more and the oldest leaves for good,
 	const lab::LabView start = l->view();
 	must(*l, R"({"do": "trash", "item": "jar"})"); // the oldest
 	const auto another = [&](int n) {
-		must(*l, R"({"do": "part", "kind": "timer", "at": [0, 0]})");
+		must(*l, R"({"do": "part", "kind": "timer", "at": [14, 15]})");
 		must(*l, R"({"do": "set", "part": "timer)" + std::to_string(n) + R"(", "seconds": )" + std::to_string(n) + "}");
 		must(*l, R"({"do": "trash", "item": "timer)" + std::to_string(n) + "\"}");
 	};
@@ -558,7 +558,7 @@ TEST_CASE("trash: it holds 64 elements; one more and the oldest leaves for good,
 TEST_CASE("trash: emptied, everything in it leaves for good: an item out of the world with all it holds, a part scrapped with what joined it (Stage 38, 61)") {
 	auto l = bench();
 	CHECK(says(refused(*l, R"({"do": "empty_trash"})"), "the trash is empty"));
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [0, 0]})", R"({"do": "part", "kind": "alarm", "at": [1, 0]})", R"({"do": "wire", "from": "timer1", "to": "alarm1"})",
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [14, 15]})", R"({"do": "part", "kind": "alarm", "at": [15, 15]})", R"({"do": "wire", "from": "timer1", "to": "alarm1"})",
 				 R"({"do": "trash", "item": "jar"})", R"({"do": "trash", "item": "timer1"})" }) {
 		must(*l, c);
 	}
@@ -575,7 +575,7 @@ TEST_CASE("trash: emptied, everything in it leaves for good: an item out of the 
 	CHECK_FALSE(there(v, "timer1")); // gone: its name free again, its wire to the alarm with it
 	CHECK(v.wires.empty());
 	CHECK(noticed(v, "the trash was emptied: 2 things")); // (the count once read 0)
-	must(*l, R"({"do": "part", "kind": "timer", "at": [0, 0], "id": "timer1"})");
+	must(*l, R"({"do": "part", "kind": "timer", "at": [14, 15], "id": "timer1"})");
 	CHECK(there(l->view(), "timer1"));
 	CHECK(v.conserved);
 	CHECK_FALSE(l->failed());
@@ -584,9 +584,9 @@ TEST_CASE("trash: emptied, everything in it leaves for good: an item out of the 
 TEST_CASE("trash: a lab with things in the trash saves and loads, and goes on digest for digest (Stage 34)") {
 	auto l = bench();
 	for (const char *c : { R"({"do": "pour", "from": "acid", "to": "flask", "ml": 60})", R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "valve", "burner": "burner", "to": 1})",
-				 R"({"do": "wait", "seconds": 5})", R"({"do": "unheat", "burner": "burner"})", R"({"do": "part", "kind": "timer", "at": [3, 1]})", R"({"do": "set", "part": "timer1", "seconds": 4})",
-				 R"({"do": "part", "kind": "monitor", "at": [5, 2]})", R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 21})",
-				 R"({"do": "part", "kind": "alarm", "at": [6, 3]})", R"({"do": "part", "kind": "writer", "at": [7, 3]})", R"({"do": "set", "part": "writer1", "level": "event", "says": "warm"})",
+				 R"({"do": "wait", "seconds": 5})", R"({"do": "unheat", "burner": "burner"})", R"({"do": "part", "kind": "timer", "at": [17, 16]})", R"({"do": "set", "part": "timer1", "seconds": 4})",
+				 R"({"do": "part", "kind": "monitor", "at": [19, 17]})", R"({"do": "set", "part": "monitor1", "item": "flask", "what": "celsius", "compare": "above", "value": 21})",
+				 R"({"do": "part", "kind": "alarm", "at": [20, 18]})", R"({"do": "part", "kind": "writer", "at": [21, 18]})", R"({"do": "set", "part": "writer1", "level": "event", "says": "warm"})",
 				 R"({"do": "wire", "from": "timer1", "to": "monitor1"})", R"({"do": "wire", "from": "monitor1", "to": "alarm1"})",
 				 R"({"do": "rig", "from": "monitor1", "item": "timer1", "control": "reset", "change": true})", R"({"do": "circuit", "parts": ["timer1", "monitor1"]})",
 				 R"({"do": "wait", "seconds": 1})", R"({"do": "trash", "item": "flask"})", R"({"do": "trash", "item": "circuit1"})", R"({"do": "stow", "item": "jar"})",
@@ -631,7 +631,7 @@ TEST_CASE("trash: a lab with things in the trash saves and loads, and goes on di
 	}
 	CHECK(again->digest() == l->digest());
 	CHECK(item(again->view(), "flask").place == "bench");
-	CHECK(item(again->view(), "flask").col == 9);
+	CHECK(item(again->view(), "flask").col == 23);
 	CHECK(item(again->view(), "timer1").part.in == "circuit1");
 	CHECK(again->view().wires == l->view().wires);
 	CHECK(again->view().rigs == l->view().rigs);
@@ -648,8 +648,8 @@ TEST_CASE("trash: a lab whose trash is empty digests and saves as one that never
 	auto l = bench(), twin = bench();
 	const std::string fresh = l->save();
 	CHECK_FALSE(says(fresh, "\"trash\""));
-	must(*l, R"({"do": "part", "kind": "timer", "at": [0, 0]})");
-	must(*twin, R"({"do": "part", "kind": "timer", "at": [0, 0]})");
+	must(*l, R"({"do": "part", "kind": "timer", "at": [14, 15]})");
+	must(*twin, R"({"do": "part", "kind": "timer", "at": [14, 15]})");
 	must(*l, R"({"do": "trash", "item": "acid"})");
 	CHECK(l->digest() != twin->digest()); // the trash is state while it holds something
 	must(*l, R"({"do": "restore"})");

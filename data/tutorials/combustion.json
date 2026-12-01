@@ -69,7 +69,7 @@
 				{"text": "the burner off the balance", "when": {"item": "scale", "place": "bench"}}
 			],
 			"play": [
-				{"drag": ["item:lamp", "square:10,13"]}
+				{"drag": ["item:lamp", "square:24,28"]}
 			]
 		},
 		{
@@ -156,7 +156,7 @@
 				{"text": "the burner on the bench", "when": {"item": "lamp", "place": "bench"}}
 			],
 			"play": [
-				{"drag": ["item:lamp", "square:10,13"]}
+				{"drag": ["item:lamp", "square:24,28"]}
 			]
 		},
 		{

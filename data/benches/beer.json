@@ -3,10 +3,7 @@
 	"note": "Beer and Lambert (GAME_SPEC §13, Stage 55; docs/CURRICULUM.md, experiment 34): a spectrophotometer, a cuvette of water to blank it, four standards of copper sulfate (0.020 to 0.080 M, each 3.5 mL in its cuvette) and an unknown (0.035 to 0.065 M, drawn by the seed). Read by instruments: each standard's absorbance at 750 nm against its concentration is a line through zero, its slope epsilon times the cuvette's 1 cm; the unknown's absorbance on that line gives its concentration.",
 	"readings": "instruments",
 	"seed": 81,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -24,10 +21,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				9,
-				7
-			],
+			"at": [23, 22],
 			"label": "blank: water",
 			"contents": {
 				"water": {
@@ -42,10 +36,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				11,
-				7
-			],
+			"at": [25, 22],
 			"label": "standard, 0.020 M copper sulfate",
 			"contents": {
 				"water": {
@@ -63,10 +54,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				13,
-				7
-			],
+			"at": [27, 22],
 			"label": "standard, 0.040 M copper sulfate",
 			"contents": {
 				"water": {
@@ -84,10 +72,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				15,
-				7
-			],
+			"at": [29, 22],
 			"label": "standard, 0.060 M copper sulfate",
 			"contents": {
 				"water": {
@@ -105,10 +90,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				17,
-				7
-			],
+			"at": [31, 22],
 			"label": "standard, 0.080 M copper sulfate",
 			"contents": {
 				"water": {
@@ -126,10 +108,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				19,
-				7
-			],
+			"at": [33, 22],
 			"label": "unknown copper sulfate",
 			"contents": {
 				"water": {

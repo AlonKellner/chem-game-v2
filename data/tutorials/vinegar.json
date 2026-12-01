@@ -60,7 +60,7 @@
 			"checks": [
 				{"text": "made up to its mark", "when": {"quantity": {"item": "dilute", "what": "mark_off_ml"}, "compare": "between", "values": [-0.002, 0.002]}}
 			],
-			"play": [{"drag": ["item:pipette", "square:26,3"]}, {"drag": ["item:water", "item:dilute"]}, {"click": "panel:mark"}]
+			"play": [{"drag": ["item:pipette", "square:40,18"]}, {"drag": ["item:water", "item:dilute"]}, {"click": "panel:mark"}]
 		},
 		{
 			"title": "Mixed",
@@ -93,7 +93,7 @@
 			"checks": [
 				{"text": "the pipette off the flask", "when": {"not": {"item": "pipette", "on": "flask"}}}
 			],
-			"play": [{"drag": ["item:pipette", "square:26,3"]}]
+			"play": [{"drag": ["item:pipette", "square:40,18"]}]
 		},
 		{
 			"part": "The burette",

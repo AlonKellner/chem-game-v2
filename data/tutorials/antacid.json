@@ -167,7 +167,7 @@
 				{
 					"drag": [
 						"item:pipette",
-						"square:4,3"
+						"square:18,18"
 					]
 				},
 				{
@@ -216,7 +216,7 @@
 				{
 					"drag": [
 						"item:flask",
-						"square:7,7"
+						"square:21,22"
 					]
 				},
 				{

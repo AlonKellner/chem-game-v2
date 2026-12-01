@@ -52,7 +52,7 @@
 			"text": "Drag a monitor out of the parts drawer, beside the outbox, onto a free square of the bench.",
 			"why": "A monitor reads a quantity for you, all the time.",
 			"checks": [{"text": "a monitor on the bench", "when": {"part": {"kind": "monitor"}}}],
-			"play": [{"drag": ["drawer:monitor", "square:1,1"]}]
+			"play": [{"drag": ["drawer:monitor", "square:15,16"]}]
 		},
 		{
 			"title": "Let it sense the flask",

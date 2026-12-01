@@ -3,10 +3,7 @@
 	"note": "The equilibrium constant of FeSCN2+ by Benesi and Hildebrand's method (GAME_SPEC §13.7, Stage 85; docs/CURRICULUM.md, experiment 43): four mixtures in Below, Connick and Coppel's own medium (0.10 M acid, the ionic strength held at 0.40, by sodium nitrate here where they used perchlorate), each 0.100 mM thiocyanate with iron(III) in ten- to fifty-fold excess (1.00, 2.00, 3.00 and 5.00 mM), 3.5 mL in each cuvette, and a blank of the medium. With iron in excess, [Fe3+] is its own amount, and 1/A = 1/(eps l S) + 1/(eps l K S [Fe]): 1/A against 1/[Fe] is a line, K its intercept over its slope.",
 	"readings": "instruments",
 	"seed": 43,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -24,10 +21,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				9,
-				7
-			],
+			"at": [23, 22],
 			"label": "blank: 0.10 M nitric acid, 0.30 M sodium nitrate",
 			"contents": {
 				"water": {
@@ -48,10 +42,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				11,
-				7
-			],
+			"at": [25, 22],
 			"label": "mixture 1: 0.100 mM thiocyanate, 1 mM iron(III)",
 			"contents": {
 				"water": {
@@ -78,10 +69,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				13,
-				7
-			],
+			"at": [27, 22],
 			"label": "mixture 2: 0.100 mM thiocyanate, 2 mM iron(III)",
 			"contents": {
 				"water": {
@@ -108,10 +96,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				15,
-				7
-			],
+			"at": [29, 22],
 			"label": "mixture 3: 0.100 mM thiocyanate, 3 mM iron(III)",
 			"contents": {
 				"water": {
@@ -138,10 +123,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				17,
-				7
-			],
+			"at": [31, 22],
 			"label": "mixture 4: 0.100 mM thiocyanate, 5 mM iron(III)",
 			"contents": {
 				"water": {

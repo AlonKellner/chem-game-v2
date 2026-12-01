@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "The heat of solution's bench (GAME_SPEC §4.2, §13.7, Stage 41): two beakers of 50 g of water, a jar of 8 g of anhydrous copper sulfate (white) and one of 12.5 g of its pentahydrate (blue), the same 0.050 mol of the salt. Dissolved and stirred, the first warms its water by about 10 K, the second cools its own by about 2 K (chem_tool study solution_heat).",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -17,10 +14,7 @@
 			"wall": "glass",
 			"glassware": "beaker",
 			"wall_g": 80,
-			"at": [
-				8,
-				7
-			],
+			"at": [22, 22],
 			"contents": {
 				"water": {
 					"g": 50
@@ -34,10 +28,7 @@
 			"wall": "glass",
 			"glassware": "beaker",
 			"wall_g": 80,
-			"at": [
-				18,
-				7
-			],
+			"at": [32, 22],
 			"contents": {
 				"water": {
 					"g": 50
@@ -57,10 +48,7 @@
 					"particles": 2000000
 				}
 			},
-			"at": [
-				4,
-				8
-			]
+			"at": [18, 23]
 		},
 		{
 			"id": "hydrate",
@@ -75,10 +63,7 @@
 					"particles": 2000000
 				}
 			},
-			"at": [
-				14,
-				8
-			]
+			"at": [28, 23]
 		}
 	]
 }

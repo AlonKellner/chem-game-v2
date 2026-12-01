@@ -51,40 +51,35 @@ auto Ui::Impl::begin_signal_drag(float x, float y) -> bool {
 			return true;
 		}
 	}
-	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
-		Rect r;
-		if (sense_rect(i, r) && Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }.has(x, y)) {
-			if (guided() && !asks_drag_from("sense:" + id(i))) {
-				not_now();
-				return true;
+	// a sensing port, an outlet, a signal port: their click areas may overlap on a small bench (a part is one
+	// square; Stage 134, the user's "big clicks"), so the press takes the handle whose area's centre is nearest
+	int best = -1, best_kind = 0;
+	float best_d = 0;
+	for (int kind = 0; kind < 3; ++kind) {
+		for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
+			Rect r;
+			const bool has = kind == 0 ? sense_rect(i, r) : kind == 1 ? outlet_rect(i, r) : port_rect(i, r);
+			if (!has || (carrying && i == drag) || !Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }.has(x, y)) { // (not what is in hand)
+				continue;
 			}
-			sensing = i;
-			return true;
+			const float d = (r.cx() - x) * (r.cx() - x) + (r.cy() - y) * (r.cy() - y);
+			if (best < 0 || d < best_d) {
+				best = i;
+				best_kind = kind;
+				best_d = d;
+			}
 		}
 	}
-	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
-		Rect r;
-		if (outlet_rect(i, r) && Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }.has(x, y)) {
-			if (guided() && !asks_drag_from("outlet:" + id(i))) {
-				not_now();
-				return true;
-			}
-			draining = i;
-			return true;
-		}
+	if (best < 0) {
+		return false;
 	}
-	for (int i = static_cast<int>(view.items.size()) - 1; i >= 0; --i) {
-		Rect r;
-		if (port_rect(i, r) && Rect{ r.x - 4, r.y - 4, r.w + 8, r.h + 8 }.has(x, y)) {
-			if (guided() && !asks_drag_from("port:" + id(i))) {
-				not_now();
-				return true;
-			}
-			wiring = i;
-			return true;
-		}
+	static const char *const HANDLE[] = { "sense:", "outlet:", "port:" };
+	if (guided() && !asks_drag_from(HANDLE[best_kind] + id(best))) {
+		not_now();
+		return true;
 	}
-	return false;
+	(best_kind == 0 ? sensing : best_kind == 1 ? draining : wiring) = best;
+	return true;
 }
 
 auto Ui::Impl::asks_drag_from(const std::string &what) const -> bool {

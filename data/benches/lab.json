@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "The interactive bench (GAME_SPEC §17): the demo's equipment, all of it in the cabinet. loss: W/K to the room, for what is not glassware (glassware loses by its own glass's outside: GAME_SPEC §6, Stage 53). wall_g: the wall's mass, which holds heat; glassware: what it is made as (data/glassware.json: its standard's shape, its capacity to the brim, its wall and floor; GAME_SPEC §12.3); without one (the condenser), wall_mm and floor_mm give its wall and floor and it is a cylinder of its volume. A burner's conductance is with its valve fully open. The bench adds its own tray, where what overflows goes. The grid is in squares; each item stands on a footprint of them, by its kind and volume unless it gives a size. goals: the game's, one to an outbox slot (GAME_SPEC §13.5): each term a quantity of what is handed in there, compared.",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000

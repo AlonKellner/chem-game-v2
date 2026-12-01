@@ -179,16 +179,16 @@ void well_formed(const lab::DrawList &list) {
 TEST_CASE("ui: equipment is dragged from the cabinet onto the bench, along it, and back (Stage 9)") {
 	Player p;
 	CHECK(p.supplied("flask")); // (Stage 61: the cabinet is Supplies; dropped, a copy of it lands)
-	p.drag("item:flask", "square:11,12"); // its body lands under the pointer: a 3 x 7 footprint
+	p.drag("item:flask", "square:25,27"); // its body lands under the pointer: a 3 x 7 footprint
 	CHECK(p.item("flask").place == "bench");
-	CHECK(p.item("flask").col == 10);
-	CHECK(p.item("flask").row == 8);
+	CHECK(p.item("flask").col == 24);
+	CHECK(p.item("flask").row == 23);
 	CHECK(p.item("flask").w == 3);
 	CHECK(p.item("flask").h == 7);
-	p.drag("item:flask", "square:19,4"); // held by its body's square, (1, 4) of its footprint
-	CHECK(p.item("flask").col == 18);
-	CHECK(p.item("flask").row == 0);
-	p.drag("item:beaker", "square:17,1"); // a footprint over the flask's
+	p.drag("item:flask", "square:33,19"); // held by its body's square, (1, 4) of its footprint
+	CHECK(p.item("flask").col == 32);
+	CHECK(p.item("flask").row == 15);
+	p.drag("item:beaker", "square:31,16"); // a footprint over the flask's
 	CHECK(p.supplied("beaker")); // (Stage 61: refused, no copy is taken out)
 	CHECK(p.ui->message().find("stands there") != std::string::npos);
 	p.drag("item:beaker", "item:flask"); // onto the flask itself, the right button: the menu, with nothing to pour
@@ -198,14 +198,14 @@ TEST_CASE("ui: equipment is dragged from the cabinet onto the bench, along it, a
 	CHECK_FALSE(p.ui->locate("panel:cancel", x, y)); // closed; the beaker still in hand
 	p.ui->key(lab::Ui::KeyEscape); // put back where it was (Stage 27)
 	CHECK(p.supplied("beaker")); // (Stage 61: back in Supplies, nothing taken)
-	p.drag("item:beaker", "square:23,4");
+	p.drag("item:beaker", "square:37,19");
 	CHECK(p.item("beaker").place == "bench");
 	p.drag("item:beaker", "cabinet");
 	CHECK(p.item("beaker").place == "outbox"); // (Stage 61: carried to Supplies, it goes to storage: nothing goes back to Supplies)
 	CHECK(p.ui->message().empty());
 	// a click without a drag moves nothing
 	p.click("item:flask");
-	CHECK(p.item("flask").col == 18);
+	CHECK(p.item("flask").col == 32);
 	well_formed(p.ui->draw());
 }
 
@@ -215,11 +215,11 @@ TEST_CASE("ui: an item carried by a person is the hand's layer, and what stands 
 	// bends runs on, and the flask's liquid is seen through it. Set down, it stands again.
 	namespace L = lab::optics_layout;
 	Player p;
-	p.drag("item:flask", "square:11,12");
-	p.drag("item:acid", "square:5,12");
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:acid", "square:19,27");
 	std::string why;
 	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "pour", "from": "acid", "to": "flask", "ml": 120})", why), why);
-	p.drag("item:jar", "square:16,12");
+	p.drag("item:jar", "square:30,27");
 	const auto body_of = [&](const lab::OpticsScene &scene, float layer_wanted) {
 		// the scene's bodies carry no names: the jar is the narrowest rectangle that refracts on its layer
 		int found = -1;
@@ -281,10 +281,10 @@ TEST_CASE("ui: an item carried by a person is the hand's layer, and what stands 
 TEST_CASE("ui: everything on the bench that takes space is a body of the optical pass: a burner and its flame, parts, their lamps and ports, wires, rigs (Stage 22)") {
 	namespace L = lab::optics_layout;
 	Player p;
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:burner", "item:flask");
 	std::string why;
-	for (const char *c : { R"({"do": "valve", "burner": "burner", "to": 0.7})", R"({"do": "part", "kind": "monitor", "at": [1, 1]})", R"({"do": "part", "kind": "alarm", "at": [4, 1]})",
+	for (const char *c : { R"({"do": "valve", "burner": "burner", "to": 0.7})", R"({"do": "part", "kind": "monitor", "at": [15, 16]})", R"({"do": "part", "kind": "alarm", "at": [18, 16]})",
 				 R"({"do": "wire", "from": "monitor1", "to": "alarm1"})", R"({"do": "rig", "from": "monitor1", "item": "burner", "control": "valve", "on": 0})" }) {
 		REQUIRE_MESSAGE(p.ui->lab().command(c, why), why);
 	}
@@ -328,12 +328,12 @@ TEST_CASE("ui: nothing of the lab is drawn over the optical pass: on the bench o
 	// to the burner and wired to an alarm. Nothing chosen. What the screen draws over the pass that falls on what
 	// stands on the bench is text, an outline or a line (a highlight), never a fill, a polygon or a circle.
 	Player p;
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:burner", "item:flask");
 	p.drag("item:condenser", "item:flask");
-	p.drag("item:beaker", "square:16,12");
+	p.drag("item:beaker", "square:30,27");
 	std::string why;
-	for (const char *c : { R"({"do": "valve", "burner": "burner", "to": 0.5})", R"({"do": "part", "kind": "monitor", "at": [1, 1]})", R"({"do": "part", "kind": "alarm", "at": [4, 1]})",
+	for (const char *c : { R"({"do": "valve", "burner": "burner", "to": 0.5})", R"({"do": "part", "kind": "monitor", "at": [15, 16]})", R"({"do": "part", "kind": "alarm", "at": [18, 16]})",
 				 R"({"do": "wire", "from": "monitor1", "to": "alarm1"})", R"({"do": "rig", "from": "monitor1", "item": "burner", "control": "valve", "on": 0})" }) {
 		REQUIRE_MESSAGE(p.ui->lab().command(c, why), why);
 	}
@@ -392,7 +392,7 @@ TEST_CASE("ui: nothing of the lab is drawn over the optical pass: on the bench o
 	std::vector<float> faces; // the sets of the faces of a monitor and an alarm
 	for (int b = 0; b < static_cast<int>(scene.table[0]); ++b) {
 		const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
-		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 3.0f && rect[2] > 30.0f && rect[2] < 40.0f && rect[3] > 30.0f && rect[3] < 40.0f) { // (a part's square)
+		if (scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4] == 3.0f && rect[2] > 10.0f && rect[2] < 20.0f && rect[3] > 10.0f && rect[3] < 20.0f) { // (a part's square: 14 px at the bench's scale, Stage 134)
 			faces.push_back(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
 		}
 	}
@@ -404,7 +404,7 @@ TEST_CASE("ui: a timer's time left is a strip of light on it that shrinks as it 
 	namespace L = lab::optics_layout;
 	Player p;
 	std::string why;
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [1, 1]})", R"({"do": "set", "part": "timer1", "seconds": 10})" }) {
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [15, 16]})", R"({"do": "set", "part": "timer1", "seconds": 10})" }) {
 		REQUIRE_MESSAGE(p.ui->lab().command(c, why), why);
 	}
 	const auto lit = [&] {
@@ -415,14 +415,14 @@ TEST_CASE("ui: a timer's time left is a strip of light on it that shrinks as it 
 			const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
 			const int set = static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
 			const float glow = scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::GLOW_ROW) * L::ROW + 150)]; // 530 nm
-			if (rect[3] == 4.0f && glow > 0.5f) {
+			if (rect[3] == 2.0f && glow > 0.5f) { // (Stage 134: 4 px at the old scale)
 				widest = std::max(widest, rect[2]);
 			}
 		}
 		return widest;
 	};
 	const float full = lit();
-	CHECK(full > 20.0f);
+	CHECK(full > 8.0f); // (the part's width less its margins: 9 px at the bench's scale)
 	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "wait", "seconds": 5})", why), why);
 	CHECK(lit() == doctest::Approx(full / 2.0f).epsilon(0.05));
 	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "wait", "seconds": 6})", why), why);
@@ -431,7 +431,7 @@ TEST_CASE("ui: a timer's time left is a strip of light on it that shrinks as it 
 
 TEST_CASE("ui: an item's controls are in the column on the right, for the item chosen; a person opens the valve and stirs at their pace (Stage 22)") {
 	Player p;
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:burner", "item:flask");
 	std::string why;
 	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "pour", "from": "acid", "to": "flask", "ml": 60})", why), why);
@@ -444,7 +444,7 @@ TEST_CASE("ui: an item's controls are in the column on the right, for the item c
 	p.click("item:burner");
 	REQUIRE(p.ui->locate("valve:burner@0", x, y));
 	float bx = 0, by = 0;
-	p.at("square:27,0", bx, by);
+	p.at("square:41,15", bx, by);
 	CHECK(x > bx + 20.0f);
 	CHECK_FALSE(p.ui->locate("stir:flask", x, y));
 	// a person drags it open, a few pixels a frame
@@ -473,7 +473,7 @@ TEST_CASE("ui: an item's controls are in the column on the right, for the item c
 
 TEST_CASE("ui: a refusal is shown, and nothing changes (Stage 9)") {
 	Player p;
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:balloon", "item:flask");
 	CHECK(p.item("balloon").place == "on");
 	const std::string before = p.ui->lab().digest();
@@ -484,9 +484,9 @@ TEST_CASE("ui: a refusal is shown, and nothing changes (Stage 9)") {
 	CHECK(p.ui->message().find("joined") != std::string::npos);
 	CHECK(p.item("flask").place == "bench");
 	CHECK(p.ui->lab().digest() == before);
-	p.drag("item:balloon", "square:3,4"); // off again, set down where it was dropped, held by its body
+	p.drag("item:balloon", "square:17,19"); // off again, set down where it was dropped, held by its body
 	CHECK(p.item("balloon").place == "bench");
-	CHECK(p.item("balloon").col == 1);
+	CHECK(p.item("balloon").col == 15);
 	CHECK(p.ui->message().empty());
 }
 
@@ -522,10 +522,10 @@ TEST_CASE("ui: the clock: pause, speeds, and one checked step in every frame (St
 TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stage 9)") {
 	Player p;
 	// ---- stage 1: gas from malachite
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:burner", "item:flask");
 	CHECK(p.item("burner").place == "under");
-	p.drag("item:jar", "square:4,13");
+	p.drag("item:jar", "square:18,28");
 	p.drag("item:jar", "item:flask");
 	p.click("panel:tip:malachite");
 	CHECK(p.grams("flask", "malachite") == doctest::Approx(5.0).epsilon(1e-9));
@@ -541,7 +541,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.watch([&] { return p.item("flask").celsius < 30.0; }, 1800);
 
 	// ---- stage 2: copper sulfate solution
-	p.drag("item:acid", "square:7,12");
+	p.drag("item:acid", "square:21,27");
 	p.drag("item:acid", "item:flask");
 	p.click("panel:pour"); // the panel opens at 50 mL
 	CHECK(p.item("flask").liquid_ml == doctest::Approx(50.0).epsilon(0.01));
@@ -555,7 +555,7 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 
 	// ---- stage 3: water and crystals
 	p.drag("item:condenser", "item:flask");
-	p.drag("item:beaker", "square:19,12");
+	p.drag("item:beaker", "square:33,27");
 	// (Stage 34) a vessel carried onto the condenser is not led under its outlet: the line is drawn from the outlet
 	p.drag("item:beaker", "item:condenser");
 	CHECK(p.item("condenser").drains_to < 0);
@@ -567,8 +567,8 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 	p.click("valve:burner@0");
 	p.watch([&] { return p.item("flask").celsius < 21.0; }, 7200); // (Stage 53: its glass cools by its own outside)
 	p.wait(7200); // the crystals grow for two hours (Stage 23: measured nucleation and transport)
-	p.drag("item:condenser", "square:23,3");
-	p.drag("item:waste", "square:23,12");
+	p.drag("item:condenser", "square:37,18");
+	p.drag("item:waste", "square:37,27");
 	p.drag("item:flask", "item:waste");
 	p.click("panel:slider@1");
 	p.click("panel:pour");
@@ -609,9 +609,9 @@ TEST_CASE("ui: the three stages of the demo, played with the pointer alone (Stag
 TEST_CASE("ui: items are chosen by a click, a click with a key held, or a rectangle, and the chosen move together (Stage 13)") {
 	Player p;
 	p.click("pause");
-	p.drag("item:flask", "square:11,12"); // [10, 8]
-	p.drag("item:beaker", "square:19,12"); // [18, 8]
-	p.drag("item:jar", "square:4,13"); // [3, 9]
+	p.drag("item:flask", "square:25,27"); // [10, 8]
+	p.drag("item:beaker", "square:33,27"); // [18, 8]
+	p.drag("item:jar", "square:18,28"); // [3, 9]
 	using V = std::vector<std::string>;
 	p.click("item:flask");
 	CHECK(p.ui->selection() == V{ "flask" });
@@ -626,16 +626,19 @@ TEST_CASE("ui: items are chosen by a click, a click with a key held, or a rectan
 	CHECK(p.ui->selection().empty());
 	// a rectangle from an empty square, across the flask's footprint and the beaker's, not the jar's
 	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
-	p.at("square:9,1", x0, y0);
-	p.at("square:19,9", x1, y1);
+	p.at("square:23,16", x0, y0);
+	p.at("square:33,24", x1, y1);
 	p.sweep(x0, y0, x1, y1);
 	CHECK(p.ui->selection() == V{ "flask", "beaker" });
-	p.click("square:1,1"); // a click on nothing lets go
+	p.click("square:15,16"); // a click on nothing lets go
 	CHECK(p.ui->selection().empty());
 	p.sweep(x0, y0, x1, y1);
 	// carried together, a frame at a time: three squares up (picked up by a click on one of them, put down by
 	// another: Stage 27)
-	float bx = 0, by = 0;
+	float bx = 0, by = 0, sq0 = 0, sq1 = 0, sqy = 0;
+	p.at("square:0,0", sq0, sqy);
+	p.at("square:1,0", sq1, sqy);
+	const float sq = sq1 - sq0; // (Stage 134: a square's pixels at the bench's scale)
 	p.at("item:beaker", bx, by);
 	const auto carry = [&](float dx, float dy) {
 		p.ui->pointer(bx, by, true);
@@ -647,17 +650,17 @@ TEST_CASE("ui: items are chosen by a click, a click with a key held, or a rectan
 		p.ui->pointer(bx + dx, by + dy, true);
 		p.ui->pointer(bx + dx, by + dy, false);
 	};
-	carry(0, -120);
-	CHECK(p.item("beaker").col == 18);
-	CHECK(p.item("beaker").row == 5);
-	CHECK(p.item("flask").col == 10);
-	CHECK(p.item("flask").row == 5);
+	carry(0, -3 * sq);
+	CHECK(p.item("beaker").col == 32);
+	CHECK(p.item("beaker").row == 20);
+	CHECK(p.item("flask").col == 24);
+	CHECK(p.item("flask").row == 20);
 	CHECK(p.ui->message().empty());
 	// the flask would land on the jar: neither moves, and the reason is shown
 	p.at("item:beaker", bx, by);
-	carry(-280, 120);
-	CHECK(p.item("beaker").col == 18);
-	CHECK(p.item("flask").col == 10);
+	carry(-7 * sq, 3 * sq);
+	CHECK(p.item("beaker").col == 32);
+	CHECK(p.item("flask").col == 24);
 	CHECK(p.ui->message().find("stands where \"flask\" would go") != std::string::npos);
 	CHECK(p.ui->selection() == V{ "flask", "beaker" }); // still chosen
 	// back to the cabinet together (Stage 61: carried to Supplies, into storage, the outbox)
@@ -673,8 +676,8 @@ TEST_CASE("ui: the trash's box has a button that empties it, while something is 
 	p.click("pause");
 	float x = 0, y = 0;
 	CHECK_FALSE(p.ui->locate("trash:empty", x, y));
-	p.drag("item:beaker", "square:19,12"); // (Stage 61: a copy out of Supplies first; a supply dropped in the trash takes nothing)
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:beaker", "square:33,27"); // (Stage 61: a copy out of Supplies first; a supply dropped in the trash takes nothing)
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:beaker", "trash");
 	p.drag("item:flask", "trash");
 	REQUIRE(p.ui->lab().view().trash.size() == 2);
@@ -698,8 +701,8 @@ TEST_CASE("ui: the trash's box has a button that empties it, while something is 
 TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspace; the last put there stands in it and is taken up again, and the undo key brings it back where it stood (Stage 34)") {
 	Player p;
 	p.click("pause");
-	p.drag("item:flask", "square:11,12");
-	p.drag("item:beaker", "square:19,12");
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:beaker", "square:33,27");
 	const auto in_trash = [&] { return p.ui->lab().view().trash.size(); };
 	float tx = 0, ty = 0, x = 0, y = 0;
 	p.at("trash", tx, ty);
@@ -732,7 +735,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	CHECK(p.ui->locate("item:beaker", x, y));
 	// taken up out of the trash as out of the cabinet, and put down on a free square
 	p.ui->key(lab::Ui::KeyEscape);
-	p.drag("item:beaker", "square:16,12");
+	p.drag("item:beaker", "square:30,27");
 	CHECK(p.item("beaker").place == "bench");
 	CHECK(in_trash() == 0);
 	// in hand, and Backspace: what is carried goes
@@ -746,7 +749,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	p.drag("item:beaker", "cabinet");
 	CHECK(p.item("beaker").place == "outbox");
 	// a part: made, its editor closed, chosen, and Backspace: in the trash with its settings; the undo key brings it back
-	p.drag("drawer:timer", "square:2,2");
+	p.drag("drawer:timer", "square:16,17");
 	p.ui->key(lab::Ui::KeyBackspace); // (its editor is open: this is typed into it, and trashes nothing)
 	CHECK(p.item("timer1").place == "bench");
 	p.ui->key(lab::Ui::KeyEscape);
@@ -762,7 +765,7 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 	p.ui->optics();
 	p.ui->key(lab::Ui::KeyUndo);
 	CHECK(p.item("timer1").place == "bench");
-	CHECK(p.item("timer1").col == 2);
+	CHECK(p.item("timer1").col == 16);
 	// nothing in the trash: the undo key says so
 	p.ui->key(lab::Ui::KeyUndo);
 	CHECK(p.ui->message().find("trash is empty") != std::string::npos);
@@ -771,10 +774,10 @@ TEST_CASE("ui: what is not wanted goes in the trash, carried there or by Backspa
 TEST_CASE("ui: a condenser's outlet is led to a vessel by a line drawn from it, to another by another, and let go on nothing the line comes off (Stage 34)") {
 	Player p;
 	p.click("pause");
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:condenser", "item:flask");
-	p.drag("item:beaker", "square:19,12");
-	p.drag("item:acid", "square:16,12");
+	p.drag("item:beaker", "square:33,27");
+	p.drag("item:acid", "square:30,27");
 	REQUIRE(p.item("condenser").on >= 0);
 	float ox = 0, oy = 0, bx = 0, by = 0;
 	p.at("outlet:condenser", ox, oy);
@@ -795,12 +798,12 @@ TEST_CASE("ui: a condenser's outlet is led to a vessel by a line drawn from it, 
 	p.drag("outlet:condenser", "item:acid");
 	CHECK(into() == "acid");
 	// to a thing that is no vessel: said, and as it was
-	p.drag("item:burner", "square:4,12");
+	p.drag("item:burner", "square:18,27");
 	p.drag("outlet:condenser", "item:burner");
 	CHECK(into() == "acid");
 	CHECK(p.ui->message().find("vessel") != std::string::npos);
 	// let go on nothing: the line comes off
-	p.drag("outlet:condenser", "square:2,3");
+	p.drag("outlet:condenser", "square:16,18");
 	CHECK(into().empty());
 	// a session's command takes it off too, and says when there is nothing to take
 	p.drag("outlet:condenser", "item:beaker");
@@ -823,7 +826,7 @@ TEST_CASE("ui: a part is taken from the drawer with a press and put down with an
 	};
 	float dx = 0, dy = 0, sx = 0, sy = 0;
 	p.at("drawer:timer", dx, dy);
-	p.at("square:2,2", sx, sy);
+	p.at("square:16,17", sx, sy);
 	// a press and its release on the drawer: nothing is made yet, the part is in hand and follows the pointer
 	p.ui->pointer(dx, dy, true);
 	p.ui->pointer(dx, dy, false);
@@ -843,7 +846,7 @@ TEST_CASE("ui: a part is taken from the drawer with a press and put down with an
 	p.ui->pointer(dx, dy, true);
 	p.ui->pointer(dx, dy, false);
 	p.ui->key(lab::Ui::KeyEscape);
-	p.at("square:5,2", sx, sy);
+	p.at("square:19,17", sx, sy);
 	p.ui->pointer(sx, sy, true);
 	p.ui->pointer(sx, sy, false);
 	CHECK(parts() == 1);
@@ -854,7 +857,7 @@ TEST_CASE("ui: a part is taken from the drawer with a press and put down with an
 	p.ui->pointer(dx, dy, false);
 	CHECK(parts() == 1);
 	// and dragged out as before: where the button is let go
-	p.drag("drawer:alarm", "square:5,2");
+	p.drag("drawer:alarm", "square:19,17");
 	CHECK(parts() == 2);
 	well_formed(p.ui->draw());
 }
@@ -862,9 +865,9 @@ TEST_CASE("ui: a part is taken from the drawer with a press and put down with an
 TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the pointer and the keys, and go back (Stage 13)") {
 	Player p;
 	p.click("pause");
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:burner", "item:flask");
-	p.drag("item:jar", "square:4,13");
+	p.drag("item:jar", "square:18,28");
 	using V = std::vector<std::string>;
 	const auto kinds = [&] {
 		V out;
@@ -877,7 +880,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	};
 	float x = 0, y = 0;
 	// a monitor: it senses the flask, and its editor opens; the flask's temperature, between 30 and 40.5 C, typed and nudged
-	p.drag("drawer:monitor", "square:1,1");
+	p.drag("drawer:monitor", "square:15,16");
 	CHECK(kinds() == V{ "monitor1" });
 	CHECK(p.ui->selected() == "monitor1");
 	CHECK(p.ui->message().find("sensing port") != std::string::npos); // it senses nothing yet: how to make it
@@ -920,7 +923,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	CHECK_FALSE(p.ui->locate("edit:set", x, y));
 	CHECK(p.item("monitor1").part.comparison.a == doctest::Approx(30.0)); // unchanged
 	// a timer: typed, as hh:mm:ss.mmm or seconds
-	p.drag("drawer:timer", "square:2,1");
+	p.drag("drawer:timer", "square:17,16");
 	p.click("edit:value");
 	for (const char c : std::string("0:01:30")) {
 		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
@@ -929,7 +932,7 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	p.click("edit:set");
 	CHECK(p.item("timer1").part.preset == 89 * 60 * lab::STEP_TICKS);
 	// an alarm, and a wire into it; a wire onto a timer asks which of its inputs
-	p.drag("drawer:alarm", "square:3,1");
+	p.drag("drawer:alarm", "square:19,16");
 	CHECK(kinds() == V{ "monitor1", "timer1", "alarm1" });
 	CHECK_FALSE(p.ui->locate("edit:set", x, y)); // an alarm has nothing to set
 	p.drag("port:monitor1", "item:alarm1");
@@ -977,8 +980,8 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 	// a part dropped on equipment is refused; dragged along the bench, it moves; to the drawer, it goes
 	p.drag("item:alarm1", "item:jar");
 	CHECK(p.ui->message().find("free square") != std::string::npos);
-	p.drag("item:alarm1", "square:5,1");
-	CHECK(p.item("alarm1").col == 5);
+	p.drag("item:alarm1", "square:21,16");
+	CHECK(p.item("alarm1").col == 21);
 	p.drag("item:timer1", "cabinet");
 	CHECK(kinds() == V{ "monitor1", "alarm1" });
 	CHECK(p.ui->lab().view().rigs.size() == 1); // its reset rig went with it
@@ -987,12 +990,12 @@ TEST_CASE("ui: parts come out of the drawer, are set, wired and rigged with the 
 
 TEST_CASE("ui: a person boiling down at 600x: a monitor closes the valve at 10 g, and an alarm stops the clock and shows why (Stage 13)") {
 	Player p;
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:burner", "item:flask");
-	p.drag("item:acid", "square:7,12");
+	p.drag("item:acid", "square:21,27");
 	p.drag("item:acid", "item:flask");
 	p.click("panel:pour");
-	p.drag("drawer:monitor", "square:1,1");
+	p.drag("drawer:monitor", "square:15,16");
 	p.drag("sense:monitor1", "item:flask");
 	p.click("edit:kind:material");
 	p.click("edit:material:water");
@@ -1006,7 +1009,7 @@ TEST_CASE("ui: a person boiling down at 600x: a monitor closes the valve at 10 g
 	p.click("edit:on:value");
 	p.ui->key(lab::Ui::KeyText, '0');
 	p.click("edit:set");
-	p.drag("drawer:alarm", "square:3,1");
+	p.drag("drawer:alarm", "square:17,16");
 	p.drag("port:monitor1", "item:alarm1");
 	CHECK(p.ui->message().empty());
 	p.click("valve:burner@1");
@@ -1042,22 +1045,22 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 			p.click("edit:cancel");
 		}
 	};
-	make("timer", "square:2,1");
-	make("alarm", "square:4,2");
-	make("monitor", "square:9,1");
+	make("timer", "square:16,16");
+	make("alarm", "square:18,17");
+	make("monitor", "square:23,16");
 	p.drag("port:timer1", "item:alarm1");
 	CHECK(p.ui->locate("circuit:create", x, y)); // the part just made is chosen
 	p.ui->key(lab::Ui::KeyEscape);
 	CHECK_FALSE(p.ui->locate("circuit:create", x, y)); // nothing chosen
 	// a rectangle around the timer and the alarm
-	p.at("square:1,0", x, y);
-	p.at("square:5,3", x1, y1);
+	p.at("square:15,15", x, y);
+	p.at("square:19,18", x1, y1);
 	p.sweep(x, y, x1, y1);
 	CHECK(p.ui->selection() == std::vector<std::string>{ "timer1", "alarm1" });
 	p.click("circuit:create");
 	CHECK(p.ui->message().empty());
 	CHECK(p.ui->selected() == "circuit1");
-	CHECK(p.item("circuit1").col == 2);
+	CHECK(p.item("circuit1").col == 16);
 	CHECK_FALSE(p.ui->locate("item:timer1", x, y)); // inside it, not on the bench
 	CHECK(p.ui->locate("item:circuit1", x, y));
 	// opened: what is in it is on the screen, and worked on there
@@ -1071,7 +1074,7 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 	CHECK_FALSE(p.ui->locate("edit:cancel", x, y)); // it senses nothing: its settings wait for that (Stage 26)
 	p.drag("port:timer1", "item:monitor1"); // a wire out of it, to the bench
 	CHECK(p.ui->lab().view().wires.size() == 2);
-	p.drag("item:alarm1", "square:12,1"); // out of the panel: it stays in
+	p.drag("item:alarm1", "square:26,16"); // out of the panel: it stays in
 	CHECK(p.ui->message().find("stays in it") != std::string::npos);
 	CHECK(p.item("alarm1").part.in == "circuit1");
 	p.click("circuit:close");
@@ -1113,12 +1116,12 @@ TEST_CASE("ui: chosen parts become a circuit, opened to work inside, nested, and
 
 TEST_CASE("ui: a person makes a controller, lets it sense the flask, holds it at 60 C and rigs it to the burner; at 600x the flask is held there (Stage 26)") {
 	Player p;
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.drag("item:burner", "item:flask");
-	p.drag("item:acid", "square:7,12");
+	p.drag("item:acid", "square:21,27");
 	p.drag("item:acid", "item:flask");
 	p.click("panel:pour");
-	p.drag("drawer:controller", "square:1,1");
+	p.drag("drawer:controller", "square:15,16");
 	CHECK(p.ui->message().find("sensing port") != std::string::npos);
 	p.drag("sense:controller1", "item:flask");
 	p.click("edit:kind:vessel");
@@ -1166,8 +1169,8 @@ int body_of(const lab::OpticsScene &scene, const std::string &id) {
 
 TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to where its lip is over the other's mouth and turns about its lip, and pours once its liquid reaches the lip; let go, it turns back and is in the hand again; the right button's menu sets it upside down (Stage 27, Stage 31)") {
 	Player p;
-	p.drag("item:flask", "square:11,8");
-	p.drag("item:acid", "square:4,8");
+	p.drag("item:flask", "square:25,23");
+	p.drag("item:acid", "square:18,23");
 	float ax = 0, ay = 0, fx = 0, fy = 0;
 	p.at("item:acid", ax, ay);
 	p.at("item:flask", fx, fy);
@@ -1243,8 +1246,8 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 
 TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over slowly, holds, lets go as the acid runs, presses again before it is back upright, and lets go for good; the stream is the acid's, from the lip into the flask, while it runs and not after (Stage 31)") {
 	Player p;
-	p.drag("item:flask", "square:11,8");
-	p.drag("item:acid", "square:4,8");
+	p.drag("item:flask", "square:25,23");
+	p.drag("item:acid", "square:18,23");
 	float ax = 0, ay = 0, fx = 0, fy = 0;
 	p.at("item:acid", ax, ay);
 	p.at("item:flask", fx, fy);
@@ -1317,7 +1320,7 @@ TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over
 	frames(30, fx, fy, false);
 	CHECK(p.item("flask").liquid_ml == doctest::Approx(poured).epsilon(1e-3));
 	float home_x = 0, home_y = 0;
-	p.at("square:4,8", home_x, home_y);
+	p.at("square:18,23", home_x, home_y);
 	frames(30, home_x, home_y, false);
 	p.ui->pointer(home_x, home_y, true);
 	p.ui->pointer(home_x, home_y, false);
@@ -1331,8 +1334,8 @@ TEST_CASE("ui: a picture of a pour by hand, by the truth's own rays (written whe
 		return;
 	}
 	Player p;
-	p.drag("item:flask", "square:11,8");
-	p.drag("item:acid", "square:4,8");
+	p.drag("item:flask", "square:25,23");
+	p.drag("item:acid", "square:18,23");
 	float ax = 0, ay = 0, fx = 0, fy = 0;
 	p.at("item:acid", ax, ay);
 	p.at("item:flask", fx, fy);
@@ -1375,8 +1378,8 @@ TEST_CASE("ui: a picture of a pour by hand, by the truth's own rays (written whe
 
 TEST_CASE("ui: a person seals the flask with the stopper, carried onto its neck, and caps the acid bottle from its readout; the stopper is rubber at the flask's mouth, the cap on the bottle's, bodies of the pass (Stage 28)") {
 	Player p;
-	p.drag("item:flask", "square:11,12");
-	p.drag("item:acid", "square:20,12");
+	p.drag("item:flask", "square:25,27");
+	p.drag("item:acid", "square:34,27");
 	p.drag("item:stopper", "item:flask"); // put down on the flask: into its neck
 	REQUIRE(p.item("stopper").place == "on");
 	CHECK(p.item("flask").sealed);
@@ -1403,7 +1406,7 @@ TEST_CASE("ui: a person seals the flask with the stopper, carried onto its neck,
 	p.click("screw:acid"); // off again
 	CHECK_FALSE(p.item("acid").sealed);
 	// pulled out: picked up off the neck and put down on the bench
-	p.drag("item:stopper", "square:2,14");
+	p.drag("item:stopper", "square:16,29");
 	CHECK(p.item("stopper").place == "bench");
 	CHECK_FALSE(p.item("flask").sealed);
 }
@@ -1411,7 +1414,7 @@ TEST_CASE("ui: a person seals the flask with the stopper, carried onto its neck,
 TEST_CASE("ui: the room is a cube whose edge cells are black: a ray comes to the wall, to a black cell along an edge or to a white one, by where it goes; the wall's table has the room's black and white far off; the pass's rays and the truth's go to the same places (Stage 33)") {
 	Player p;
 	p.click("pause");
-	p.drag("item:flask", "square:11,12");
+	p.drag("item:flask", "square:25,27");
 	p.ui->frame(0.0);
 	const lab::OpticsScene &scene = p.ui->optics();
 	namespace L = lab::optics_layout;
@@ -1449,7 +1452,7 @@ TEST_CASE("ui: the room is a cube whose edge cells are black: a ray comes to the
 	float fx = 0, fy = 0;
 	p.at("item:flask", fx, fy);
 	int rays = 0, apart = 0;
-	for (int y = static_cast<int>(fy) - 70; y <= static_cast<int>(fy) + 70; y += 2) {
+	for (int y = static_cast<int>(fy) - 70; y <= static_cast<int>(fy) + 70; ++y) { // (every row: the flask at the bench's half scale, Stage 134)
 		for (int x = static_cast<int>(fx) - 60; x <= static_cast<int>(fx) + 60; ++x) {
 			if (lab::optics_cover(scene, x, y) <= 0.0) {
 				continue;
