@@ -346,7 +346,9 @@ compressibility are taken as its room's (they are measured at one atmosphere: at
 large, §20). What stays at one standard atmosphere: a gas's diffusivity's reference (with its molar density there:
 their product is the pressure's alone), the air's properties, and a gas's activity's standard (`P_STANDARD`, §4.6).
 With `P_room` at 101.325 kPa every state is as before, to the bit (the gate:
-every golden record unchanged). Each cell carries its world's room pressure (`CellMeta::room`); what a function of a
+every golden record unchanged). A bench says where its laboratory is with `room.kpa` (1 to 1000; saved with the
+lab); an open vessel's readout and gauge say its room's pressure. Each cell carries its world's room pressure
+(`CellMeta::room`); what a function of a
 state is given no cell's record of reads one atmosphere, the open cell of a room at one atmosphere.
 
 **Full design**
@@ -4356,6 +4358,10 @@ stand on.
     vessel) and logged: the water supercools to −9.7 °C, jumps back to 0 °C and holds while it freezes; the solution
     jumps back to about −2 °C and falls as its ice concentrates it. A guess first; its report: the solution's
     freezing point, and the cryoscopic constant from it (1.71 against an ideal 1.86).
+  - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
+    - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
+      flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
+      the sea.
   - Stage 100's, with a mercury thermometer (`docs/TDD_100_LIQUID_IN_GLASS.md`):
     - `thermometer` (of the plan the user approved on 2026-11-28): a mercury thermometer read in the room (19.9
       °C), stood in ice water, where its reading falls to its ice mark over a minute, and then in water at 60 °C,

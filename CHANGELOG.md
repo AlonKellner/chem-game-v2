@@ -3,7 +3,8 @@
 ## Unreleased (2026-12-01, Stage 101; awaiting the user's sign-off)
 
 - §6, **the room's pressure** (Stage 101, `docs/TDD_101_PRESSURE_AROUND.md`): a world's own, fixed for its life; at
-  one atmosphere every state as before, to the bit.
+  one atmosphere every state as before, to the bit. A bench says where its laboratory is (`room.kpa`); §13.7: the
+  experiment **`mountain`** ("Boiling up a mountain": water boils at 90 C at 70 kPa).
 - §13, **a bell jar** with a stopcock and a vacuum pump: what stands in it is open to its air.
 
 ## 0.127.1 (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")

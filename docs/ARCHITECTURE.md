@@ -89,6 +89,7 @@ paragraph: a line break inside one reads as a space.
   Stage 127: `sim.hpp`'s `liquids_apart` (two layers' liquids meet at a boundary: the column's own test, for the lab's view).
   Stage 100 (a liquid's end pulls): `species.hpp`'s `LiquidDef::contact_cos` (a liquid's angle of contact with glass), `thermo.hpp`'s `liquid_wetting` and `cell_liquid_wetting`; `world.hpp`: the surface's reservoir of work (`CellMeta::surface`, `surface_cell`, `surface_edge`; made with a world's first tube), `Slid::pull` and `Slid::surface`; `src/closure.cpp`: an interface's pull, a tube's mouth's meniscus, an open end's port at the tube's end, Newton's step turned away from a crossing's turn; `invariants.hpp`: `check_Y1`.
   Stage 101 (the room's pressure): `world.hpp`'s `CellMeta::room`, `World::room_pressure`, `World::open_meta`, `World::Builder::set_room_pressure` (P_ATMOSPHERE moved there: one standard atmosphere); `thermo.hpp`'s `at_pressure`, `held_at`, `volume_at` and `sim.hpp`'s `piston_move` take the room; `src/closure.cpp`'s `Closing::room`.
+  Stage 101 (the room's pressure, the lab): a bench's `room.kpa` (`lab.cpp`), saved as `bench.room_pa` (`lab_save.cpp`); every lab use of the room's pressure the world's; what the lab reads as an open cell given `World::open_meta`.
   `thermo.hpp`: `compressibility(table, liquid, T)`, `liquid_tension`, `cell_liquid_tension`; a sealed cell's and a pressed layer's liquids each giving by its own (`Sealed::at`, `Pressed::at`: sums over the liquids, one liquid's Stage 88's to the bit);
   the hull (`thermo.cpp`: `nrtl_at`, `flash`: Michelsen's shares and successive substitution; `nrtl()` gives each species the activity it has in the liquids the cell stands as); `liquids_of` (those liquids, each species' share in each); molality per the liquids that dissolve (`Mix::solvent`, `CellMixtures::solvent`).
   `strata.cpp`: alikeness counts liquids (`contrast`), a boundary between two layers whose liquids together would be two (`apart`), a layer of two liquids parted, each liquid species crossing between layers down its activity (`liquids_cross`); `tube.cpp`: a gas under a pascal stays with its liquid when a slug parts.
@@ -310,6 +311,7 @@ paragraph: a line break inside one reads as a space.
   Stage 99: mercury and dodecane in `liquids.json`, each liquid's `compressibility`, `tension` and `dissolves`, the pairs that split by their solubilities (`tools/nrtl_fit.py`: `VAPOURS`, `SPLITS`, `hull_over`); the bench and tutorial `oil_and_water`.
   Stage 100: `liquids.json`'s `contact_glass_deg` (a liquid's angle of contact with glass); `glassware.json`'s `glass_tubing.sizes` (`bore_least_mm` 0.5, `offered_mm`); `benches/capillary.json` and `tutorials/capillary.json` (the experiment `capillary`).
   Stage 100: `glassware.json`'s kind `thermometer` (its bulb's size, its stem's `thermometer` block).
+  Stage 101: `benches/mountain.json` and `tutorials/mountain.json` (the experiment `mountain`: a room at 70 kPa).
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).

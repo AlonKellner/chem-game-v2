@@ -115,13 +115,13 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		}
 		// a sealed vessel near what gives way (Stage 28): its stopper's hold, or its glass
 		if (x.kind == Kind::Vessel && !x.burst) {
-			const double over = sealed(x) ? pressure_pa(x) - P_ATMOSPHERE : 0.0, limit = gives_way(x);
+			const double over = sealed(x) ? pressure_pa(x) - world().room_pressure() : 0.0, limit = gives_way(x);
 			const bool stoppered = x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && stopper_pops(items[static_cast<size_t>(x.holds)], x) <= glass_burst(x);
 			if (!pressed[i] && over >= 0.8 * limit) {
 				pressed[i] = 1;
 				if (!quiet) {
-					note(Notice::Warning, x.id, x.id + text_of(" is at %.0f kPa", (over + P_ATMOSPHERE) / 1000.0) + (stoppered ? ": its stopper pops" : ": its glass bursts")
-									+ text_of(" past %.0f kPa", (limit + P_ATMOSPHERE) / 1000.0));
+					note(Notice::Warning, x.id, x.id + text_of(" is at %.0f kPa", (over + world().room_pressure()) / 1000.0) + (stoppered ? ": its stopper pops" : ": its glass bursts")
+									+ text_of(" past %.0f kPa", (limit + world().room_pressure()) / 1000.0));
 				}
 			} else if (pressed[i] && over < 0.7 * limit) {
 				pressed[i] = 0;
@@ -154,7 +154,7 @@ auto Lab::Impl::detect(bool quiet) -> void {
 		}
 		// a balloon nearly full
 		if (x.kind == Kind::Bag && x.capacity > 0.0 && !x.burst) {
-			const Fill fill = fill_of(t, world().snapshot_cell(x.cell), kelvin_now);
+			const Fill fill = fill_of(t, world().snapshot_cell(x.cell), kelvin_now, &world().open_meta());
 			const double share = (fill.gas + fill.condensed) / x.capacity;
 			if (!full[i] && share >= 0.8) {
 				full[i] = 1;
@@ -411,11 +411,11 @@ auto Lab::Impl::relieve_pressure() -> void {
 		if (v.kind != Kind::Vessel || v.burst || !sealed(v)) {
 			continue;
 		}
-		const double over = pressure_pa(v) - P_ATMOSPHERE;
+		const double over = pressure_pa(v) - world().room_pressure();
 		if (!(over > gives_way(v))) {
 			continue;
 		}
-		const double kpa = (over + P_ATMOSPHERE) / 1000.0;
+		const double kpa = (over + world().room_pressure()) / 1000.0;
 		const bool stoppered = v.holds >= 0 && items[static_cast<size_t>(v.holds)].kind == Kind::Stopper;
 		if (stoppered && stopper_pops(items[static_cast<size_t>(v.holds)], v) <= glass_burst(v)) {
 			const int s = v.holds;
@@ -522,7 +522,7 @@ auto Lab::Impl::burst_balloons() -> void {
 		}
 		const CellState &cell = world().snapshot_cell(bag.cell);
 		const double t = kelvin(bag.cell);
-		const Fill fill = fill_of(table(), cell, t);
+		const Fill fill = fill_of(table(), cell, t, &world().open_meta());
 		if (!(fill.gas + fill.condensed > bag.capacity)) {
 			continue;
 		}
@@ -635,7 +635,7 @@ auto Lab::Impl::air_density() const -> double {
 			kg += n * static_cast<double>(table().molar_mass_ug(id)) * 1e-9;
 		}
 	}
-	return mol > 0.0 ? P_ATMOSPHERE * (kg / mol) / (GAS_CONSTANT * kelvin(air)) : 0.0;
+	return mol > 0.0 ? world().room_pressure() * (kg / mol) / (GAS_CONSTANT * kelvin(air)) : 0.0; // (Stage 101: at the room's)
 }
 
 auto Lab::Impl::load_of(int thing, double &g, double &cm3) const -> void {

@@ -159,8 +159,8 @@ ItemDebug Lab::debug(const std::string &id) const {
 	const Thermal thermal = thermal_state(table, state, &meta);
 	// its pressure, and its pour (Stage 28)
 	if (x.kind == Kind::Vessel) {
-		out.facts.push_back(m.sealed(x) ? text_of("sealed: %.1f kPa", thermal.pressure / 1000.0) + text_of(", giving way past %.0f kPa", (m.gives_way(x) + P_ATMOSPHERE) / 1000.0)
-										: text_of("open to the room: %.1f kPa", P_ATMOSPHERE / 1000.0));
+		out.facts.push_back(m.sealed(x) ? text_of("sealed: %.1f kPa", thermal.pressure / 1000.0) + text_of(", giving way past %.0f kPa", (m.gives_way(x) + m.world().room_pressure()) / 1000.0)
+										: text_of("open to the room: %.1f kPa", m.world().room_pressure() / 1000.0));
 		// its liquid's pH, and what sets it (Stage 43)
 		if (double p = 0.0; thermal.defined && chem::ph(table, state, thermal.temperature, p)) {
 			out.facts.push_back(text_of("pH %.2f", p) + text_of(" (Kw %.3g at its temperature)", chem::water_ionisation(table, thermal.temperature)));
@@ -433,7 +433,7 @@ std::string Lab::report() const {
 		const double kelvin = layered ? m.kelvin(item) : m.kelvin(item.cell);
 		j["celsius"] = kelvin - 273.15;
 		const CellState &cell = layered ? column : m.world().snapshot_cell(item.cell);
-		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin);
+		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().open_meta());
 		if (layered) {
 			int used = 1; // its own cell, and each layer that holds something
 			for (const CellId c : m.layers_of(item)) {

@@ -291,7 +291,7 @@ auto Lab::Impl::set_walls() -> void {
 		std::map<int32_t, double> floor_share, wall_share;
 		if (!split) {
 			for (size_t k = column.size(); k-- > 0;) {
-				const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
+				const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]), &world().open_meta());
 				const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 				span[column[k].index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
 				if (cm3 > 0.0 && below == 0.0) {
@@ -309,7 +309,7 @@ auto Lab::Impl::set_walls() -> void {
 				CellId its = x.cell;
 				for (size_t k = chains[side].size(); k-- > 0;) {
 					const CellId c = chains[side][k];
-					const Fill f = fill_of(table(), world().snapshot_cell(c), kelvin(c));
+					const Fill f = fill_of(table(), world().snapshot_cell(c), kelvin(c), &world().open_meta());
 					const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 					span[c.index] = { gridded(shape.level(under / share), WALL_GRID_CM), gridded(shape.level((under + cm3) / share), WALL_GRID_CM) };
 					wall_share[c.index] = side == 0 ? left_arc : 1.0 - left_arc;
@@ -321,7 +321,7 @@ auto Lab::Impl::set_walls() -> void {
 				floor_share[its.index] += share; // (a dry side: the top's, the gas over its floor)
 				below += under;
 			}
-			const Fill f = fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+			const Fill f = fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell), &world().open_meta());
 			const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 			span[x.cell.index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
 			below += cm3;
@@ -534,7 +534,7 @@ auto Lab::Impl::set_facings() -> void {
 		double below = 0.0;
 		CellId lowest = o.cell;
 		for (size_t k = column.size(); k-- > 0;) {
-			const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
+			const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]), &world().open_meta());
 			const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 			span[column[k].index] = { outer.level(below), outer.level(below + cm3) };
 			if (cm3 > 0.0 && below == 0.0) {
@@ -642,7 +642,7 @@ auto Lab::Impl::set_exchanges() -> void {
 		std::vector<CellId> cells = layers_of(x);
 		cells.push_back(x.cell);
 		for (const CellId c : cells) {
-			held += fill_of(table(), world().snapshot_cell(c), kelvin(c)).condensed * 1e6;
+			held += fill_of(table(), world().snapshot_cell(c), kelvin(c), &world().open_meta()).condensed * 1e6;
 		}
 		const double path = g->mouth_path(held); // 1/cm, from its table
 		double exchange = 0.01 / path; // cm to m

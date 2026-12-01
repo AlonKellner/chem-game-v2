@@ -58,6 +58,14 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 	try {
 		const json &room = bench.at("room");
 		const double room_kelvin = room.at("celsius").get<double>() + 273.15;
+		// (Stage 101, GAME_SPEC §6, The room's pressure) where the laboratory is: its room's pressure, fixed (`kpa`; one
+		// atmosphere unless the bench says)
+		const double room_pa = number(room, "kpa", P_ATMOSPHERE / 1000.0) * 1000.0;
+		if (!(room_pa >= 1.0e3 && room_pa <= 1.0e6)) {
+			why = "a room's kpa is from 1 to 1000";
+			return nullptr;
+		}
+		b.set_room_pressure(room_pa);
 		impl->room = b.add_reservoir("room", room_kelvin);
 		impl->air = b.add_cell("air");
 		const double air_mol = number(room, "air_mol", 1000.0);
@@ -199,7 +207,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 					why = "item \"" + item.id + "\": a spirit burner's fuel_g fits its bottle (" + std::to_string(static_cast<int>(0.9 * s.bottle_volume / table.species(builtin::ethanol).molar_volume * static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-6)) + " g at most)";
 					return nullptr;
 				}
-				const auto air_in = [&](double m3) { return P_ATMOSPHERE * m3 / (GAS_CONSTANT * room_kelvin); };
+				const auto air_in = [&](double m3) { return room_pa * m3 / (GAS_CONSTANT * room_kelvin); };
 				item.kind = Kind::Burner;
 				item.spirit.on = true;
 				item.spirit.glass_g = number(j, "glass_g", s.glass_g);
@@ -523,7 +531,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			if (item.kind == Kind::Vessel) {
 				// open to the room: air fills what its contents leave
 				const bool closed = made != nullptr && made->thermometer; // (Stage 100: sealed glass, no air in it, no mouth)
-				const double air = P_ATMOSPHERE * (volume - condensed) / (GAS_CONSTANT * item_kelvin);
+				const double air = room_pa * (volume - condensed) / (GAS_CONSTANT * item_kelvin);
 				if (air > 0.0 && !closed) {
 					air_of(item.cell, air, &own);
 				}

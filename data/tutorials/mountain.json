@@ -1,0 +1,117 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §6, The room's pressure; §13.7; Stage 101) on data/benches/mountain.json: water boiled where the air's pressure is 70 kPa boils at 90 C, where its steam's pressure is the room's.",
+	"title": "Experiment: boiling up a mountain",
+	"bench": "../benches/mountain.json",
+	"report": [
+		{
+			"label": "the water boils at",
+			"unit": "C",
+			"truth": "beaker.celsius",
+			"ideal": 89.95,
+			"tolerance": 1.0,
+			"why": "Water boils where its steam's pressure is the pressure about it: 70 kPa here, which steam reaches at 90 C (the steam tables: 89.95 C)."
+		},
+		{
+			"label": "the same water by the sea, at 101 kPa, would boil",
+			"single": true,
+			"choices": [
+				{
+					"label": "hotter, at 100 C",
+					"truth": "1"
+				},
+				{
+					"label": "at the same temperature",
+					"truth": "0"
+				},
+				{
+					"label": "cooler",
+					"truth": "0"
+				}
+			],
+			"why": "More pressure about it, so its steam must push harder before a bubble can open in it: 101 kPa is steam's pressure at 100 C."
+		}
+	],
+	"steps": [
+		{
+			"part": "Heat",
+			"title": "A laboratory 3 km up",
+			"text": "This laboratory is high on a mountain: the air presses at 70 kPa, not the 101 kPa of the sea's level. Pick up the burner in Supplies, then click the beaker.",
+			"why": "There is less air over a mountain's laboratory than over the sea's, and so less weight of it pressing down.",
+			"checks": [
+				{
+					"text": "the burner is under the beaker",
+					"when": {
+						"item": "burner",
+						"under": "beaker"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burner",
+						"item:beaker"
+					]
+				}
+			]
+		},
+		{
+			"title": "Full flame",
+			"text": "Right-click the burner to choose it, then drag its valve fully open. Click 10x on the clock.",
+			"why": "",
+			"checks": [
+				{
+					"text": "the valve fully open",
+					"when": {
+						"item": "burner",
+						"valve_at_least": 0.9
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@1"
+				},
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"part": "Boil",
+			"title": "It boils",
+			"text": "Watch the water's temperature climb, and then stop climbing: it boils. Record its temperature then.",
+			"why": "Once its steam's pressure is the room's, every joule the flame gives makes steam: the water climbs no further.",
+			"checks": [
+				{
+					"text": "the water boils",
+					"when": {
+						"item": "beaker",
+						"above_c": 89.5
+					},
+					"wait": true
+				},
+				{
+					"text": "its boiling temperature recorded",
+					"when": {
+						"item": "beaker",
+						"recorded": "celsius",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:beaker"
+				},
+				{
+					"click": "record:beaker:celsius"
+				}
+			]
+		}
+	]
+}

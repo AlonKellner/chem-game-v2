@@ -32,6 +32,15 @@ only while the reference is the open pressure: the first two cannot be parted. S
   at the model's own saturation temperature for 70 kPa, a sealed flask opened there is at 70 kPa, every invariant on
   every step under the random hands.
 
+### The room's pressure in the lab (phase 101.2)
+
+- A bench's `room.kpa` (1 to 1000, one atmosphere unless it says) is the world's (`World::Builder::set_room_pressure`);
+  a save keeps it (`bench.room_pa`, only where it is not one atmosphere: a save of a room at one atmosphere as
+  before). The lab's air in a vessel, a tubing's air, a stem's void, the burst and the pop, a sealed vessel's gauge,
+  the balance's air (its buoyancy), the readouts' gas volumes and the debug facts read it. What the lab reads as an
+  open cell is given the world's open record.
+- The experiment `mountain` (`data/benches/mountain.json`, `data/tutorials/mountain.json`).
+
 ### The bell jar and its pump (the lab, and a process of the core)
 
 (Phase 101.3: to be written as it is built.)
@@ -41,7 +50,7 @@ only while the reference is the open pressure: the first two cannot be parted. S
 | Phase | Topic | Status |
 |---|---|---|
 | 101.1 | The core: a world's room pressure, each cell's record, every ambient use of P_ATMOSPHERE; bit-identity at 1 atm; closed forms at 70 kPa | Done |
-| 101.2 | The lab: a bench's `room.kpa`, saved and loaded, readouts and gauges; an experiment of boiling up a mountain | |
+| 101.2 | The lab: a bench's `room.kpa`, saved and loaded, readouts and gauges; an experiment of boiling up a mountain | Done |
 | 101.3 | The bell jar, its stopcock, the vacuum pump (a core process with its work and its entropy), its gauge; experiments | |
 | 101.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
 
@@ -56,6 +65,9 @@ only while the reference is the open pressure: the first two cannot be parted. S
   to 56.9 mL (Boyle's 57.9: its friction holds it 1.2 kPa over); a barometer of mercury stands 525.408 mm (`(P_room -
   its depression) / rho g`: 525.415); hands at random on three syringes of water and air, 2400 steps twice: every
   invariant on every step, no solve nested.
+- In the lab at 70 kPa: a 250 mL beaker of 200 g of water at full flame boils at 90.00 C (its column's mean: the
+  table's 90.27 at its surface), 90.02 C a minute on; saved boiling and loaded, the same digest. The experiment
+  `mountain` completes strict, followed and played as a person; its water boils at 89.7 C as it records.
 ## Found
 
 - **An open cell's fullness was judged at one atmosphere in three places** that gave no cell's record: the expelled

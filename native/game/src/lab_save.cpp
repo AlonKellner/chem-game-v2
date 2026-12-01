@@ -160,6 +160,9 @@ json Lab::Impl::save() const {
 	}
 	bench["air"] = air.index;
 	bench["room"] = room.index;
+	if (world().room_pressure() != P_ATMOSPHERE) { // (Stage 101) a room at another pressure; at one atmosphere, as before
+		bench["room_pa"] = bits(world().room_pressure());
+	}
 	bench["mains"] = mains.index;
 	if (!notebook.empty() || !loggers.empty()) { // (Stage 54) a lab with nothing written down saves as before
 		json pages = json::array(), logging = json::array();
@@ -366,6 +369,14 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			return nullptr;
 		}
 		World::Builder b(table);
+		if (saved.at("bench").contains("room_pa")) { // (Stage 101) its room's pressure
+			double room_pa = 0.0;
+			if (!from_bits(saved.at("bench").at("room_pa"), room_pa)) {
+				why = "the save holds a number that is not one";
+				return nullptr;
+			}
+			b.set_room_pressure(room_pa);
+		}
 		const auto species = static_cast<size_t>(saved_species);
 		for (const json &cell : saved.at("cells")) {
 			double reservoir_temperature = 0.0, volume = 0.0, mixing = 1.0;
