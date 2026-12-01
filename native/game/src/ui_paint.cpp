@@ -975,6 +975,9 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			if (lock_rect(i, b)) {
 				buttons.push_back(b);
 			}
+			if (pump_rect(i, b)) { // (Stage 101)
+				buttons.push_back(b);
+			}
 			for (const auto &[n, sb] : spectro_buttons(i)) {
 				buttons.push_back(sb);
 			}

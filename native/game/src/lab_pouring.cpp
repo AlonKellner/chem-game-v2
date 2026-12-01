@@ -55,7 +55,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		return false;
 	}
 	if (x.screwed) { // a capped bottle tipped over another: its cap off first (upside down, the cap is the orifice)
-		world().connect(x.cell, air, PHASES_GAS, &x.mouth);
+		world().connect(x.cell, gas_around(x), PHASES_GAS, &x.mouth);
 		x.screwed = false;
 	}
 	EdgeId edge;

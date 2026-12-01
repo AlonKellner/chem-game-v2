@@ -1568,7 +1568,7 @@ double decay_of(const lab::LabView &v, const std::string &spec, double least) {
 	std::vector<double> t, ln_a;
 	for (const lab::NoteEntry &e : v.notebook) {
 		if (e.quantity.item == spec && e.quantity.what == "absorbance" && e.value > least) {
-			t.push_back(static_cast<double>(e.step) / 60.0);
+			t.push_back(static_cast<double>(e.ticks) / lab::TICKS_PER_SECOND);
 			ln_a.push_back(std::log(e.value));
 		}
 	}
@@ -1615,7 +1615,7 @@ double initial_rate(const lab::LabView &v, const std::string &syringe) {
 	std::vector<double> t, ml;
 	for (const lab::NoteEntry &e : v.notebook) {
 		if (e.quantity.item == syringe && e.quantity.what == "plunger_ml" && e.value > 0.0) {
-			const double s = static_cast<double>(e.step) / 60.0;
+			const double s = static_cast<double>(e.ticks) / lab::TICKS_PER_SECOND;
 			if (t.empty() || s - t.front() <= 60.0) {
 				t.push_back(s);
 				ml.push_back(e.value);
@@ -1671,7 +1671,7 @@ std::vector<double> clock_times(const lab::LabView &v, const std::string &spec, 
 		if (e.quantity.item != spec || e.quantity.what != "absorbance") {
 			continue;
 		}
-		const double s = static_cast<double>(e.step) / 60.0;
+		const double s = static_cast<double>(e.ticks) / lab::TICKS_PER_SECOND;
 		if (s - last > 2.0) {
 			start = s;
 			turned = false;

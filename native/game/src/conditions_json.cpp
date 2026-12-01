@@ -192,6 +192,10 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "stirred", c.stirred);
 		} else if (key == "lit") { // (Stage 124)
 			ok = flag(v, "lit", c.lit);
+		} else if (key == "capped") { // (Stage 101)
+			ok = flag(v, "capped", c.capped);
+		} else if (key == "pumping") {
+			ok = flag(v, "pumping", c.pumping);
 		} else if (key == "caught_up") { // (Stage 111)
 			ok = flag(v, "caught_up", c.caught_up);
 		} else if (key == "divided") {

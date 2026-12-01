@@ -18,7 +18,7 @@ auto Lab::Impl::standing() const -> std::vector<tubing::Standing> {
 	const double square = glass::square_cm();
 	for (size_t k = 0; k < items.size(); ++k) {
 		const Item &x = items[k];
-		if (x.retired || x.kind != Kind::Vessel || x.place != Place::Bench || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr || thermometer_of(x) != nullptr) { // (Stage 100: nor a thermometer's bulb, which has no mouth)
+		if (x.retired || x.kind != Kind::Vessel || x.place != Place::Bench || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr || thermometer_of(x) != nullptr || chamber_of(x) != nullptr) { // (Stage 100: nor a thermometer's bulb, which has no mouth; Stage 101: nor a bell jar, whose neck holds its stopcock)
 			continue;
 		}
 		double lift = 0.0; // (where the screen draws it: over a burner, on a balance's pan, in a spectrophotometer's well)
@@ -129,7 +129,7 @@ auto Lab::Impl::air_into(int index, std::string &why) -> bool {
 		gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(room_air.amount[s]) : 0.0;
 	}
 	CellState fill{ std::vector<int64_t>(room_air.amount.size(), 0), 0, std::vector<int64_t>(room_air.amount.size(), 0) };
-	const double quanta = P_ATMOSPHERE * tube.volume() / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
+	const double quanta = world().room_pressure() * tube.volume() / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
 	for (size_t s = 0; s < room_air.amount.size() && gas > 0.0; ++s) {
 		if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 			fill.amount[s] = std::llround(quanta * static_cast<double>(room_air.amount[s]) / gas);
@@ -503,7 +503,7 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 		// put in order, paid for work it had never done: the world's entropy fell under hands at random on two syringes
 		// of water and their hose (T2).
 		if (moved && !gas && mains.index >= 0) {
-			const int64_t need = static_cast<int64_t>(std::llround(P_ATMOSPHERE * world().meta(c).volume / JOULE_PER_QUANTUM)) - world().snapshot_cell(c).energy;
+			const int64_t need = static_cast<int64_t>(std::llround(world().room_pressure() * world().meta(c).volume / JOULE_PER_QUANTUM)) - world().snapshot_cell(c).energy;
 			EdgeId work;
 			if (need > 0 && world().connect(mains, c, PHASES_NONE, &work) == Refusal::None) {
 				world().transfer(work, mains, {}, Energy{ need });

@@ -49,7 +49,7 @@ auto Lab::Impl::thread_at(const glass::Vessel &g, double kelvin) const -> double
 	double thread = (mol * molar - bulb_m3(g, kelvin)) / section; // m
 	for (int round = 0; round < 3; ++round) {
 		const double pressure = push + density * 9.80665 * (thread + 0.5 * (g.height - g.floor) * 1e-2);
-		thread = (mol * molar * (1.0 - gives * (pressure - P_ATMOSPHERE)) - bulb_m3(g, kelvin)) / section;
+		thread = (mol * molar * (1.0 - gives * (pressure - world().room_pressure())) - bulb_m3(g, kelvin)) / section;
 	}
 	return 100.0 * thread;
 }
@@ -189,7 +189,7 @@ auto Lab::Impl::lay_stem(int index, bool counted, std::string &why) -> bool {
 		return false;
 	}
 	thread.energy = std::llround(joule / JOULE_PER_QUANTUM);
-	nothing.energy = std::llround(P_ATMOSPHERE * spans[2] / JOULE_PER_QUANTUM); // a void: E = P_atm V
+	nothing.energy = std::llround(world().room_pressure() * spans[2] / JOULE_PER_QUANTUM); // a void: E = P_room V
 	if (world().supply(tube.cells[1], thread) != Refusal::None || world().supply(tube.cells[2], nothing) != Refusal::None ||
 			world().join_tube(t.tube, false, x.cell, (g->height - g->floor) * 1e-2) != Refusal::None) {
 		world().retire_tube(t.tube);
@@ -311,7 +311,7 @@ auto Lab::Impl::set_stems() -> void {
 				const Shape outer = shape_with(x.stands_in, go);
 				double below = 0.0;
 				for (size_t k = column.size(); k-- > 0;) {
-					const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
+					const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]), &world().open_meta());
 					const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 					span[k] = { outer.level(below), outer.level(below + cm3) };
 					below += cm3;

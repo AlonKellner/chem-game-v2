@@ -134,6 +134,9 @@ json Lab::Impl::save() const {
 		if (e.exchange > 0.0) { // (Stage 50)
 			edges.back()["exchange"] = bits(e.exchange);
 		}
+		if (e.pumps) { // (Stage 101) a pump: its sweep, least pressure, efficiency and its work's edge
+			edges.back()["pump"] = { bits(e.pump), bits(e.pump_least), bits(e.pump_efficiency), e.pump_work };
+		}
 		if (e.frozen) { // (Stage 61)
 			edges.back()["frozen"] = true;
 		}
@@ -163,6 +166,9 @@ json Lab::Impl::save() const {
 	}
 	bench["air"] = air.index;
 	bench["room"] = room.index;
+	if (world().room_pressure() != P_ATMOSPHERE) { // (Stage 101) a room at another pressure; at one atmosphere, as before
+		bench["room_pa"] = bits(world().room_pressure());
+	}
 	bench["mains"] = mains.index;
 	if (!notebook.empty() || !loggers.empty()) { // (Stage 54) a lab with nothing written down saves as before
 		json pages = json::array(), logging = json::array();
@@ -240,6 +246,9 @@ json Lab::Impl::save() const {
 		}
 		if (item.stirs.index >= 0) { // (Stage 32)
 			list.back()["stirs"] = item.stirs.index;
+		}
+		if (item.pump.index >= 0) { // (Stage 101) a bell jar's pump
+			list.back()["pump"] = { item.pump.index, item.pump_work.index, item.pumping };
 		}
 		if (item.plunges.index >= 0) { // (Stage 79) a syringe's plunger, and its tube
 			list.back()["plunges"] = item.plunges.index;
@@ -372,6 +381,14 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			return nullptr;
 		}
 		World::Builder b(table);
+		if (saved.at("bench").contains("room_pa")) { // (Stage 101) its room's pressure
+			double room_pa = 0.0;
+			if (!from_bits(saved.at("bench").at("room_pa"), room_pa)) {
+				why = "the save holds a number that is not one";
+				return nullptr;
+			}
+			b.set_room_pressure(room_pa);
+		}
 		const auto species = static_cast<size_t>(saved_species);
 		for (const json &cell : saved.at("cells")) {
 			double reservoir_temperature = 0.0, volume = 0.0, mixing = 1.0;
@@ -521,6 +538,16 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 				why = "the save holds a number that is not one";
 				return nullptr;
 			}
+			if (e.contains("pump")) { // (Stage 101)
+				const json &p = e.at("pump");
+				if (!p.is_array() || p.size() != 4 || !from_bits(p.at(0), edge.pump) || !from_bits(p.at(1), edge.pump_least) || !from_bits(p.at(2), edge.pump_efficiency) ||
+						!p.at(3).is_number_integer() || !(edge.pump >= 0.0) || !(edge.pump_least >= 0.0) || !(edge.pump_efficiency > 0.0 && edge.pump_efficiency <= 1.0) || edge.phases != PHASES_NONE) {
+					why = "the save holds a pump that is none";
+					return nullptr;
+				}
+				edge.pumps = true;
+				edge.pump_work = p.at(3).get<int32_t>();
+			}
 			b.add_edge_as(edge);
 		}
 		b.set_step(saved.at("step").get<uint64_t>());
@@ -594,6 +621,16 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			item.stirred = j.at("stirred").get<bool>();
 			item.stirs = EdgeId{ j.value("stirs", -1) };
 			item.plunges = EdgeId{ j.value("plunges", -1) }; // (Stage 79)
+			if (j.contains("pump")) { // (Stage 101)
+				const json &pj = j.at("pump");
+				if (!pj.is_array() || pj.size() != 3 || !pj.at(0).is_number_integer() || !pj.at(1).is_number_integer() || !pj.at(2).is_boolean()) {
+					why = "the save holds a pump that is none";
+					return nullptr;
+				}
+				item.pump = EdgeId{ pj.at(0).get<int32_t>() };
+				item.pump_work = EdgeId{ pj.at(1).get<int32_t>() };
+				item.pumping = pj.at(2).get<bool>();
+			}
 			if (j.contains("plunger")) {
 				const json &pj = j.at("plunger");
 				if (!pj.is_array() || pj.size() != 4 || !from_bits(pj.at(2), item.hand_m3) || !from_bits(pj.at(3), item.lock_m3)) {
@@ -802,7 +839,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 	const auto edge_count = static_cast<int32_t>(world->edges().size());
 	const auto item_count = static_cast<int>(impl->items.size());
 	for (const Item &item : impl->items) {
-		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
+		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.pump.index < edge_count && item.pump_work.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
 				item.under < item_count && item.on < item_count && item.holds < item_count && item.drains_to < item_count;
 		const Item::Spirit &sp = item.spirit; // (Stage 124)
 		const bool spirit = !sp.on ||

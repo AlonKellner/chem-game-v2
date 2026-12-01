@@ -617,3 +617,49 @@ TEST_CASE("invariant F1: a crossing down the pressures it was solved at, within 
 	// and T1 no longer asks a crossing the replay's pressures; an unmarked one between sealed cells it still does
 	CHECK(check_T1(table, trace).empty());
 }
+
+TEST_CASE("closure: in a room at 70 kPa, hands jerked at random on three syringes in a row, of water and air, sealed at one atmosphere: every invariant on every step, no solve left short (Stage 101)") {
+	for (int k = 0; k < 2; ++k) {
+		uint64_t seed = 0x9E3779B97F4A7C15ull * static_cast<uint64_t>(k + 11);
+		const auto random = [&]() {
+			seed = seed * 6364136223846793005ull + 1442695040888963407ull;
+			return static_cast<double>(seed >> 11) / 9007199254740992.0;
+		};
+		CAPTURE(k);
+		World::Builder b(builtin_species());
+		b.set_room_pressure(70000.0);
+		const CellId mains = b.add_reservoir("mains", WORK_KELVIN);
+		const CellId room = b.add_reservoir("room", T0);
+		const Syringe syringes[3] = { add_vessel(b, mains, room, 20.0, 30.0, 5.0, "one"), add_vessel(b, mains, room, 50.0, 0.0, 5.0, "two"),
+			add_vessel(b, mains, room, 0.0, 40.0, 5.0, "three") };
+		const EdgeId first = b.add_edge(syringes[0].cell, syringes[1].cell, FLUIDS, 0.0), second = b.add_edge(syringes[1].cell, syringes[2].cell, FLUIDS, 0.0);
+		Simulation sim = build(b);
+		REQUIRE(sim.world().set_conduit(first, nozzles_on_a_tube(), 3) == Refusal::None);
+		REQUIRE(sim.world().set_conduit(second, k == 0 ? nozzles_on_a_tube() : nozzle(), k == 0 ? 3 : 2) == Refusal::None);
+		for (const Syringe &s : syringes) {
+			REQUIRE(sim.world().set_piston(s.cell, plunger(s.work)) == Refusal::None);
+		}
+		sim.set_checking(false);
+		int until = 0;
+		for (int i = 0; i < 2400; ++i) {
+			if (i >= until) {
+				until = i + 5 + static_cast<int>(random() * 90.0);
+				for (const Syringe &s : syringes) {
+					const double choice = random();
+					Piston p = plunger(s.work, choice < 0.3 ? 0.0 : 0.6 + random() * 140.0);
+					p.hand_most = random() < 0.3 ? 600.0 : HAND;
+					p.hand_speed = random() < 0.5 ? 0.3 : 0.0;
+					p.most = 150.0 * ML;
+					if (sim.world().piston_volume(s.cell) <= p.most) {
+						REQUIRE(sim.world().set_piston(s.cell, p) == Refusal::None);
+					}
+				}
+			}
+			const StepTrace trace = sim.step();
+			const Violations v = check_all(sim.world().species(), trace, sim.equilibria());
+			REQUIRE_MESSAGE(v.empty(), "step " << i << ": " << v[0]);
+		}
+		MESSAGE(k << ": " << sim.closure_nested() << " of its solves by the nested one");
+		CHECK(sim.closure_misses() == 0);
+	}
+}

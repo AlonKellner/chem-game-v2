@@ -263,6 +263,10 @@ struct Item {
 	EdgeId plunges;
 	int tube = -1;
 	EdgeId tubing;
+	// (Stage 101) a bell jar: its pump's edge (from it to the room's air) and the pump's work's (from the mains to the
+	// air), and whether it runs; its stopcock is its mouth (a conduit to the room's air, open; none, shut: `screwed`)
+	EdgeId pump, pump_work;
+	bool pumping = false;
 	// its plunger: a hand on it (held toward `hand_m3`, its column's whole), or its lock on (holding it at `lock_m3`
 	// with its clamp's force while no hand is on it), or free
 	bool hand = false, locked = false;
@@ -310,11 +314,23 @@ inline Conduit nozzle_alone(const glass::Vessel &g) {
 	c.count = 1;
 	return c;
 }
+inline Conduit stopcock_of(const glass::Vessel &g) { // (Stage 101) a bell jar's stopcock, open
+	Conduit c;
+	c.pieces[0] = Piece{ g.stopcock_bore * 1e-2, g.stopcock_length * 1e-2 };
+	c.count = 1;
+	return c;
+}
 
 // a vessel with an outlet at its foot (Stage 52: a burette, a pipette): its glassware, or null
 inline const glass::Vessel *outlet_of(const Item &x) {
 	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
 	return g != nullptr && g->outlet ? g : nullptr;
+}
+
+// (Stage 101) a bell jar: its glassware, or null
+inline const glass::Vessel *chamber_of(const Item &x) {
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	return g != nullptr && g->chamber ? g : nullptr;
 }
 
 // whether an item holds matter of its own (a burner's cell is its flame, a viewer has none)
@@ -886,10 +902,21 @@ struct Lab::Impl {
 	// bench, its rectangle's foot; standing in a vessel, that vessel's floor; on a vessel's mouth, that vessel's brim.
 	void set_heights();
 	// (Stage 94) A vessel's mouth opened: to the room's air; a syringe's that stands in another vessel, into what that
-	// vessel holds at its floor (its nozzle, a conduit: pulled, it draws the liquid up)
+	// vessel holds at its floor (its nozzle, a conduit: pulled, it draws the liquid up); (Stage 101) a vessel's under a
+	// bell jar, to the jar's air; a bell jar's own, its stopcock (a conduit to the room's air)
 	void open_mouth(Item &x);
 	// (its open nozzle is in a vessel's liquid, not the air)
 	bool dipped(const Item &x) const;
+	// (Stage 101) the air a vessel's mouth opens to: the bell jar's it stands under (through any vessel it stands in),
+	// else the room's
+	CellId gas_around(const Item &x) const;
+	// every open mouth joined to the air it opens to now (a vessel stood under a bell jar, or taken out from under one)
+	void repoint_mouths();
+	// whether a bell jar can be lifted (to stand a thing in it or take one out): only at the room's pressure, as the air
+	// holds a pumped jar down on its plate
+	bool lifts(const Item &jar, std::string &why) const;
+	// its pump on or off
+	bool set_pumping(Item &jar, bool on);
 
 	void leave_bath(int inner);
 	// A vessel's wall as rings (GAME_SPEC §6, Stage 53): each step, the conductance between each ring and each cell of

@@ -210,6 +210,9 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			why = "\"" + name_of(there) + "\" stands there";
 			return false;
 		}
+		if (x.stands_in >= 0 && x.place == Place::In && chamber_of(items[static_cast<size_t>(x.stands_in)]) != nullptr && !lifts(items[static_cast<size_t>(x.stands_in)], why)) {
+			return false; // (Stage 101) from under a bell jar, only once the jar is let up to the room's pressure
+		}
 		if (!take_off_drains(thing, why)) { // moved away from an outlet, or its outlet from what stood under it
 			return false;
 		}
@@ -1195,6 +1198,14 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			why = "\"" + o.id + "\" cannot take a vessel standing in it now";
 			return false;
 		}
+		// (Stage 101) a bell jar is lifted to stand a thing under it, or to take one from under it, at the room's pressure
+		if ((chamber_of(o) != nullptr && !lifts(o, why)) || (moving && chamber_of(items[static_cast<size_t>(i.stands_in)]) != nullptr && !lifts(items[static_cast<size_t>(i.stands_in)], why))) {
+			return false;
+		}
+		if (chamber_of(i) != nullptr) {
+			why = "a bell jar stands on its own plate";
+			return false;
+		}
 		// it fits: its outside within the other's inside at every height they share, and in its floor beside the others
 		for (double y = 0.0; y < gi->height && go->floor + y < go->height; y += 0.1) {
 			if (gi->radius_outside(y) > go->radius_inside(go->floor + y + 1e-6)) {
@@ -1250,7 +1261,11 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			i.mouth = EdgeId{};
 			open_mouth(i);
 		}
-		return reshape_bath(outer, why);
+		if (!reshape_bath(outer, why)) {
+			return false;
+		}
+		repoint_mouths(); // (Stage 101) under a bell jar, its mouth (and what stands in it) opens to the jar's air
+		return true;
 	}
 	if (what == "blank") {
 		// (Stage 55) 100 % T through what stands in its well now, at the wavelength it is set to
@@ -1471,6 +1486,30 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		}
 		if (!set_control(items[static_cast<size_t>(thing)].id, "cap", to, "player")) {
 			why = "\"" + items[static_cast<size_t>(thing)].id + "\" is not at the room's pressure yet: it cannot be capped as it is";
+			return false;
+		}
+		return true;
+	}
+	if (what == "pump") {
+		// (Stage 101, GAME_SPEC §13, A bell jar) its vacuum pump on or off
+		int jar = -1;
+		if (!item(c, "item", Kind::Vessel, jar, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(jar)];
+		if (chamber_of(x) == nullptr) {
+			why = "\"" + x.id + "\" has no pump: a bell jar has, at its plate";
+			return false;
+		}
+		if (!c.contains("on") || !c.at("on").is_boolean()) {
+			why = "a pump is {\"item\", \"on\": true or false}";
+			return false;
+		}
+		if (!on_bench(x, why) || !boundary(why)) {
+			return false;
+		}
+		if (!set_control(x.id, "pump", c.at("on").get<bool>() ? 1.0 : 0.0, "player")) {
+			why = "\"" + x.id + "\"'s pump cannot run as it is";
 			return false;
 		}
 		return true;
@@ -2065,7 +2104,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				return false;
 			}
 			if (world().disconnect(x.mouth) != Refusal::None) {
-				world().connect(v.cell, air, PHASES_GAS, &v.mouth); // (as it was)
+				world().connect(v.cell, gas_around(v), PHASES_GAS, &v.mouth); // (as it was)
 				world().disconnect(joint);
 				why = "\"" + x.id + "\" is not at the room's pressure yet";
 				return false;
@@ -2080,6 +2119,10 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			v.mouth = EdgeId{};
 			leave_balances(thing, was);
 			return true;
+		}
+		if (chamber_of(v) != nullptr) { // (Stage 101)
+			why = "\"" + v.id + "\"'s neck holds its stopcock";
+			return false;
 		}
 		// adjacency (Stage 27): its fitting seals a neck, not a wide mouth; (Stage 111) a lid rests on a mouth up to its width
 		if (const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml); g != nullptr && x.lid_mm > 0.0) {
@@ -2181,7 +2224,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			return true;
 		}
 		EdgeId mouth;
-		world().connect(v.cell, air, PHASES_GAS, &mouth);
+		world().connect(v.cell, gas_around(v), PHASES_GAS, &mouth);
 		if (x.kind != Kind::Stopper && world().disconnect(x.joint) != Refusal::None) {
 			world().disconnect(mouth);
 			why = "that would seal \"" + x.id + "\"";

@@ -12,6 +12,9 @@ auto Lab::Impl::screw_cap(int i) const -> bool {
 	if (g != nullptr && g->syringe) { // (Stage 79) a syringe's nozzle capped, while it is joined to nothing
 		return !x.burst && x.pours_into < 0 && x.on < 0 && x.tube < 0 && x.place != Place::Outbox;
 	}
+	if (g != nullptr && g->chamber) { // (Stage 101) a bell jar's stopcock: shut ("capped") or open
+		return !x.burst && x.place == Place::Bench;
+	}
 	return g != nullptr && g->screw_cap && !x.burst && x.pours_into < 0 && (x.holds < 0 || x.screwed) && x.place != Place::Outbox;
 }
 
@@ -31,6 +34,9 @@ auto Lab::Impl::control_now(const std::string &item_id, const std::string &contr
 	}
 	if (control == "valve" && i >= 0 && items[static_cast<size_t>(i)].kind == Kind::Burner && !items[static_cast<size_t>(i)].spirit.on) {
 		return items[static_cast<size_t>(i)].valve;
+	}
+	if (control == "pump" && i >= 0 && chamber_of(items[static_cast<size_t>(i)]) != nullptr) { // (Stage 101)
+		return items[static_cast<size_t>(i)].pumping ? 1.0 : 0.0;
 	}
 	return std::nullopt;
 }
@@ -355,6 +361,14 @@ auto Lab::Impl::set_control(const std::string &item_id, const std::string &contr
 			x.screwed = shut;
 		}
 		record(item_id, control, shut ? 0.0 : 1.0, by);
+		return true;
+	}
+	if (control == "pump" && chamber_of(x) != nullptr) { // (Stage 101) a bell jar's pump, on or off
+		const bool on = value > 0.5;
+		if (x.place != Place::Bench || !set_pumping(x, on)) {
+			return false;
+		}
+		record(item_id, control, on ? 1.0 : 0.0, by);
 		return true;
 	}
 	if (control == "valve" && x.kind == Kind::Burner && !x.spirit.on) { // (Stage 124: a spirit burner has none)

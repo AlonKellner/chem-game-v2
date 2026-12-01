@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.129.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.129.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -66,7 +66,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     drain's every-step liquid not counted); and the heat a phase change or a reaction hid, what the heat conducted in
     and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K and 0.01
     of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
-    it, misjudges what flows in over a long step). The next step is the last's, scaled to bring the largest of these to
+    it, misjudges what flows in over a long step); (Stage 101) the work done on a sealed rigid cell takes the flow
+    work of the gas transfers took in or let out (not what a reaction made in it), `R T` a mole, and a pump's sweep is
+    matter carried, not work (what comes in is pushed in by the gas behind it; what goes out,
+    by the gas that stays), so a jar pumped down is no hidden heat. The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
@@ -84,6 +87,25 @@ solution, then recover pure water and grow copper sulfate crystals.
   The guide's next step is state (a save holds it, the digest takes it, both as before at 1/60 s); a command that
   changes the lab (its digest) takes it back to 1/60 s. A bench at rest doubles its step each step, to its next
   event. `Lab::advance` still takes whole steps of a set length (the tests', `chem_tool converge`'s fixed lengths).
+
+  **To come: speed across the board (Stage 132; the user, 2026-12-01).** The clock's speed is the guide's steps times
+  what the machine computes in a frame, and in some scenes either holds it near 1x (a bell jar pumped down with water
+  boiling under it ran 20 s in 4077 steps of 4.7 ms each: real time, at any setting; Stage 101 halved its steps). The
+  stage's aim: **10x at least possible in every scene**, the experiments' benches and the sessions alike.
+  - **A survey first**: every bench and session played at 10x and faster, measured headless (the steps a span takes,
+    what limits the guide in each, a step's cost and where it goes, by profile), a table of the weak points, and a
+    gate entry that holds each scene's steps and cost against a budget from then on.
+  - **General**: what every step pays (the fast equilibria after each move: settling's projection, the sealed
+    solves; the lab's per-step work: a bath's displacement, the walls and the facings, the exchanges), computed only
+    where what it depends on changed, or cheaper; what the guide limits by, reviewed against what it guards.
+  - **Particular**: the scenes the survey finds slow, each its own cause and remedy. Known now: the bell jar's (a
+    vessel standing in a bath recomputes the bath's displacement every step, 14 % of its cost; the fast equilibria
+    after each settling, 60 %; steam running through the jar's few millimoles of gas and condensing on its walls holds
+    the guide's species and hidden-heat limits); and a cell that holds almost nothing (a jar's gas pumped down), whose
+    temperature misjudged by tenths of a kelvin reaches nothing else, held to the hidden-heat limit as a flask of
+    water is (a change to the guide's limits is recalibrated against `chem_tool converge`, its cases within an
+    instrument's resolution).
+  - **Held**: every golden record, every converge case, and the invariants on every step, as before.
 - **Derived quantities** are float64, in SI units (K, Pa, m³, kg, mol, J).
 - **Rates** are computed in float64, then converted to whole quanta. The fractional remainder of
   each process is carried in that process's accumulator, which is part of the saved state. (Stage 116) Every flow's:
@@ -333,6 +355,23 @@ boundaries. Temperature-dependent conductances (convection, radiation) are *PLAN
 equipment that needs them (Stage 8).
 
 ## 6. Pressure, gas and liquid transfer
+
+**The room's pressure** *(Stage 101; `docs/TDD_101_PRESSURE_AROUND.md`; of the plan the user approved on 2026-11-28,
+"the pressure around", and their decision that a laboratory's pressure is set by where it is, not on command)*. A
+world has one room pressure, `P_room`, fixed for its life (a bench's `room.kpa`; 101.325 kPa unless it says). It is
+everything this spec calls the room's pressure or `P_atm`: the pressure every open cell stands at, the reference of a
+sealed cell's energy (`E = U + P_room V`) and of a pressed layer's and a void's, the push on a plunger's back, an
+open end of a conduit or a tube. So a room at another pressure is a room like any other: an open beaker of water
+boils where its steam's pressure is `P_room` (at 70 kPa, a laboratory 3 km up, at 90 °C by the model's own steam
+table), a gas in an open vessel takes `P_room`'s volume, a syringe's plunger is pushed by it. A liquid's density and
+compressibility are taken as its room's (they are measured at one atmosphere: at 70 kPa water's volume is 1.4e-5 too
+large, §20). What stays at one standard atmosphere: a gas's diffusivity's reference (with its molar density there:
+their product is the pressure's alone), the air's properties, and a gas's activity's standard (`P_STANDARD`, §4.6).
+With `P_room` at 101.325 kPa every state is as before, to the bit (the gate:
+every golden record unchanged). A bench says where its laboratory is with `room.kpa` (1 to 1000; saved with the
+lab); an open vessel's readout and gauge say its room's pressure. Each cell carries its world's room pressure
+(`CellMeta::room`); what a function of a
+state is given no cell's record of reads one atmosphere, the open cell of a room at one atmosphere.
 
 **Full design**
 
@@ -3207,6 +3246,33 @@ thermometers. It reads what its own mercury does.
 - **Not yet**: one of dyed alcohol (no dye is a species yet); a maximum thermometer's constriction; a Beckmann's
   reservoir; its divisions drawn.
 
+**A bell jar** *(Stage 101; `docs/TDD_101_PRESSURE_AROUND.md`; the user, 2026-11-28: a pressure and vacuum chamber,
+"that's the way these kinds of experiments would have happened in real life, where you can't change the pressure of
+a room on command")*. A glass bell jar on a ground plate (`bell_jar`): a rigid vessel of the room's air that other
+vessels stand in (`stand {item, in}`, as in a bath, on its plate). What stands in it is open to its air, not to the
+room's: its mouth's gas path is to the jar's cell. With its stopcock shut the jar and what is open in it are sealed
+together (§6, Sealed cells: one pressure, gas running between them until they are equal), so each is at the jar's
+pressure, boils where its steam's pressure is the jar's, and its gas takes the jar's pressure's volume.
+- **Its stopcock** in its neck's stopper: a conduit of its bore to the room's air (§6, Flow between vessels; no gas
+  path: the jar a node of the closure), its `cap` control (`cap {item, to}`: the screen's "stopcock" button; open
+  unless a bench says `capped`): open, the room's air runs in, or the jar's out, until they are at one pressure.
+- **A vacuum pump** at its plate's port (`pump {item, on}`, a control): running, it sweeps a volume a second from
+  the jar at the jar's pressure and gives it to the room's air (a displacement pump), down to its least pressure,
+  where what leaks back past its vanes is what it sweeps (`World::set_pump`; invariant U1). Its work is the mains',
+  the isothermal compression from the pressure it leaves the jar at to the room's over its efficiency (`n R T
+  ln(P_room / P_left) / e`), heat in the room's air, so the world's entropy never falls (T2). Stopped, it holds
+  what it has drawn. Its sweep, least pressure and efficiency are the jar's data (design: a small rotary vane
+  pump's, 0.5 L/s to 10 Pa, a quarter).
+- **Lifting it**: to stand a vessel in it, or take one out, the jar is lifted, only at the room's pressure (the air
+  holds a pumped jar down on its plate). A vessel stood in it displaces its air. Nothing reaches what stands in it
+  but the jar's air: it is sealed with the jar (no pouring into it, no attaching to the jar's neck).
+- **Its gauge** is the jar's pressure, as a sealed vessel's readout shows it.
+- **What it shows**: water at 25 °C in an open beaker in it, the jar pumped down, boils at 3.2 kPa (its steam's
+  pressure: the table's); warm water at 60 °C at 20 kPa; a sealed syringe of air in it grows as Boyle says (its
+  plunger free); air let back in, all returns.
+- **Not yet**: a balloon in a jar (a balloon is held at the room's pressure: §20); a jar pressed over the room's
+  pressure (a pump that pushes); a jar's own glass bursting under a vacuum (it holds a whole atmosphere).
+
 **A filter funnel** (Stage 59, `docs/TDD_59_FILTERING.md`): `filter_funnel`, a 60° cone 75 mm across on a stem
 (ISO 4798's form) with a Whatman grade 1 paper folded in quarters; an outlet vessel with no stopcock, `attach`ed on a
 mouth it runs into it as it stands. Its paper drains by Darcy's law, every patch of the wetted cone in proportion to the
@@ -4348,6 +4414,14 @@ stand on.
     vessel) and logged: the water supercools to −9.7 °C, jumps back to 0 °C and holds while it freezes; the solution
     jumps back to about −2 °C and falls as its ice concentrates it. A guess first; its report: the solution's
     freezing point, and the cryoscopic constant from it (1.71 against an ideal 1.86).
+  - Stage 101's, the room's pressure (`docs/TDD_101_PRESSURE_AROUND.md`):
+    - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
+      flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
+      the sea.
+    - `bell_jar` ("Boiling without a flame"): 30 g of water at 40 °C stood under a bell jar, its stopcock shut and
+      its pump running: the water boils with no flame where its steam's pressure is the jar's, and cools as it boils
+      (under 30 °C within a minute). Its report: the water's temperature, the jar's pressure (its steam's), and where
+      the heat that boiled it came from.
   - Stage 100's, with a mercury thermometer (`docs/TDD_100_LIQUID_IN_GLASS.md`):
     - `thermometer` (of the plan the user approved on 2026-11-28): a mercury thermometer read in the room (19.9
       °C), stood in ice water, where its reading falls to its ice mark over a minute, and then in water at 60 °C,
@@ -4621,6 +4695,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them | 1e-9 of the law, a quantum of energy | 89 |
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward | exact (half a quantum a crossing) | 94 |
 | Y1 | The surface's work is a liquid's end's pull over the volume moved (Stage 100; `chem/invariants.hpp`; Young and Laplace): each interface's move in the step's trace was given its pull times the volume moved by the surface's reservoir, to the slug it moved toward, to a quantum; the pull is no more than a liquid's end can have in its tube's bore (`4 σ / D` with the greatest surface tension a liquid has, mercury's, under 0.5 N/m); what each cell took along the surface's edge is what its interfaces' moves come to, and nothing but energy crosses it. With it F1's drive of an interface takes the pull. They fire on a row's surface work changed, on a pull of 4 kPa in a bore of 1 mm, on the surface's entry left out of the ledger, and (F1) on the pull left out of a move it alone drove | exact (half a quantum a move) | 100 |
+| U1 | A pump moves its sweep and pays its compression (Stage 101; `chem/invariants.hpp`): each pump's row in the step's trace moved its giver's gas alone, no more than its sweep at the pressure it found over its least (`(P - P_least) S dt / R T`, a quantum of each gas beside), left its giver at no more than that pressure, carried those amounts' enthalpy at the giver's temperature, and took from the mains the isothermal compression from the pressure it left its giver at to its taker's over its efficiency (`n R T ln(P_b / P_left) / e`, nought where `P_b` is not over it); the ledger along its edge and its work edge is what it reported, and nothing moved along a pump's edge that it did not report. It fires on a row's work changed, on a sweep past its pressure's, on its giver left above what it found, on its enthalpy changed and on a row left out | exact (half a quantum of work) | 101 |
 | L1 | A liquid among liquids is at its NRTL activity, or its hull's (Stage 108; Stage 99; `chem/invariants.hpp`): in a cell of liquids with nothing dissolved, each liquid's activity is its mole fraction times its NRTL γ, the table's pairs worked out apart from the model's sums (none: ideal), where the cell is one liquid; where it stands as two or more (its own composition's Gibbs energy over the plane its activities make), no liquid lies under that plane (Michelsen's stability test, by successive substitution from each of its liquids nearly pure: Σ W ≤ 1), the plane touches two of them, and no activity is over 1. It fires on a γ left out of a liquid's activity, and on NRTL's own activities for a mixture in the gap (water and cyclohexane held as one liquid). It found the first fit of the pairs with mercury wrong: NRTL's third liquid | 1e-9 relative; 1e-7 in Σ W | 108, 99 |
 | L2 | Gibbs and Duhem (Stage 108; `chem/invariants.hpp`): between two compositions of a liquid mixture a step δ apart, Σ x_i d ln γ_i is nought to 10 δ²: every γ is a derivative of one excess Gibbs energy. It fires on Margules' two unequal constants | 10 δ² | 108 |
 | Q1 | A solution's conductivity lies between nought and Kohlrausch's limit (Stage 65; `chem/invariants.hpp`): no less than nought and no more than the sum of its ions' limiting conductivities, what no atmosphere lowers; nought in a cell with no ion (water's own ions are always there with water). It fires on a reading past the limit, below nought, and one in a cell with no ion | exact | 65 |
@@ -4631,7 +4706,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C8 | A transform's change is balanced in every element and in charge | exact | 1 |
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
-| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) | sign-exact | 2–4, 28 |
+| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's) | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before) ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by) | tolerance | 5, 19 |
@@ -4803,6 +4878,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A fine tube's picture (Stage 100): a bore under a pixel across (0.5 mm is 0.6 of one) is drawn as the truth has it once its liquid stands; while its thread's end moves, every pixel across it is traced again at each frame (its rays part, so its record holds for no change of what lies in the tube) and shows its fixed estimate alone, which has neither the glass's shade nor the thread (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open) | A thread of water in a 0.5 mm tube is not seen while it climbs or runs out (five seconds after its beaker is taken away), and is there again when it stands; its readout says where it is throughout |
 | A thermometer of mercury in glass (Stage 100): its glass's expansion is one number, the mean from 20 to 300 °C, the same at every temperature; the stem's bore does not grow; the stem's glass holds no heat of its own (the bulb's does); it has no chamber at its top; its divisions are not drawn | Its even scale reads 49.84 at 50 °C, the mercury's own bend, where a real one's error there is by its glass's bend as well; 0.03 °C at mid-scale for the bore; its thread answers a change about its stem in a twentieth of a second, where a real stem takes a minute |
 | A thermometer's picture (Stage 100): a metal in a tube is not drawn as one (a tube's slugs are media that light crosses: the thread of mercury is not seen, in the truth as in the pass), and a vessel whose liquid is a metal, standing in another vessel's liquid, is not traced (a test tube of mercury in a beaker of water is not seen either: the truth and the pass alike); both are Stage 102's, whose columns of mercury need them (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open) | A mercury thermometer shows its glass and, on the bench, its bulb; its thread is read from its readout, not seen; stood in a bath its bulb is not seen |
+| The room's pressure (Stage 101): one for a world, fixed for its life; a liquid's density and compressibility are taken as its room's (measured at one atmosphere); the air's properties (a wall's convection, a flame's) stay at one atmosphere; a balloon and the tray are held at the room's pressure wherever they are (in a bell jar too) | A barometer reads one pressure all day; water at 70 kPa is 1.4e-5 too large; a wall loses heat to thinner air as to air at sea level; a balloon in a pumped jar does not swell |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy in the ledger | About 0.2 J per pour |

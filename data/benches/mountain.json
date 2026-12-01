@@ -1,0 +1,38 @@
+{
+	"format": "chem-bench/2",
+	"note": "Boiling up a mountain (GAME_SPEC §6, The room's pressure; §13.7; Stage 101): a laboratory about 3 km up, its room at 70 kPa (design: the standard atmosphere's pressure near 3000 m), at 20 C; a 250 mL beaker of 200 g of water and the lab's burner in Supplies (data/benches/boiling.json's). At full flame the water comes to its boil at 90 C, its steam's pressure the room's, and stays there.",
+	"grid": [
+		28,
+		15
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000,
+		"kpa": 70
+	},
+	"items": [
+		{
+			"id": "beaker",
+			"kind": "vessel",
+			"volume_ml": 250,
+			"wall": "glass",
+			"glassware": "beaker",
+			"wall_g": 80,
+			"at": [
+				12,
+				7
+			],
+			"contents": {
+				"water": {
+					"g": 200.0
+				}
+			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25
+		}
+	]
+}
