@@ -292,3 +292,7 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
 - A meniscus's shape (a cap of a sphere whatever the bore), hysteresis of the angle (mercury's sticks), the
   angle's change with temperature, a solute's effect on the tension, the step between two liquids (Stage 102), a
   vessel's own meniscus: GAME_SPEC §20.
+- **Of the plan's Stage 100, not built**: a thermometer of dyed alcohol (no dye is a species); an air thermoscope
+  (a bulb of air and an index of liquid: the tube and the pull are there for it); the constant-volume gas
+  thermometer (with Stage 102's manometer). The thermometer's glass's own bend, its stem's glass's heat, and the
+  solver's deep halving of a long step where the thread comes to the stem's top (the bursting test: 22 s).
