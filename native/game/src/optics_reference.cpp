@@ -1096,8 +1096,14 @@ std::string check_O18(const OpticsScene &whole, const OpticsScene &zoomed, doubl
 			for (const double nm : { 447.0, 553.0, 641.0 }) {
 				// (a ray the view lands past its own screen reads the far wall's mean there, not the wall drawn:
 				// the view's wall is what is on its screen; GAME_SPEC §20)
+				shader::mirror_span = shader::vec4(1.0e30, 1.0e30, -1.0e30, -1.0e30);
 				const OpticsRay ray = optics_ray(zoomed, zx, zy, nm);
 				if (ray.bent > 0 && (!ray.lands || ray.x < 0.0 || ray.y < 0.0 || ray.x >= 1920.0 || ray.y >= 1080.0)) {
+					continue;
+				}
+				// (Stage 109) and where its mirror reads the wall past the view's screen, as a ray it lands there
+				const shader::vec4 m = shader::mirror_span;
+				if (m.x <= m.z && (m.x < 0.0 || m.y < 0.0 || m.z >= 1920.0 || m.w >= 1080.0)) {
 					continue;
 				}
 				const double a = optics_point(whole, x, y, nm), b = optics_point(zoomed, zx, zy, nm);

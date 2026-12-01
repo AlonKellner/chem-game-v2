@@ -3765,6 +3765,9 @@ vec3 room_face(vec3 p, vec3 u, float wall, float side) {
 // (Stage 109) The room's light along a line from p along u (the screen's frame), read at a point where the line comes
 // to it, as a ray's landing is put: the wall, a ruled face, far off to one side; with no room, the wall where the line
 // reaches its plane, else the room in front. What the beam's mirror shows.
+// (where its reads on the wall have landed since it was last cleared: the view's checks leave out a mirror it lands past
+// its own screen, as a ray, GAME_SPEC §20)
+OPTICS_THREAD vec4 mirror_span = vec4(1.0e30, 1.0e30, -1.0e30, -1.0e30);
 float mirror_room(vec3 p, vec3 u) {
 	float wall = scene_vec(2).x;
 	float side = scene_vec(3).z;
@@ -3776,6 +3779,7 @@ float mirror_room(vec3 p, vec3 u) {
 		if (comes.x < 0.5) {
 			x = comes.y;
 			y = comes.z;
+			mirror_span = vec4(min(mirror_span.x, x), min(mirror_span.y, y), max(mirror_span.z, x), max(mirror_span.w, y));
 		} else if (face.x >= 0.0) {
 			x = FACE_X + face.x * FACE_STRIDE + face.y;
 			y = FACE_Y + face.z;
@@ -3785,6 +3789,7 @@ float mirror_room(vec3 p, vec3 u) {
 	} else if (u.z > 0.05) {
 		x = p.x + (wall - p.z) * u.x / u.z;
 		y = p.y + (wall - p.z) * u.y / u.z;
+		mirror_span = vec4(min(mirror_span.x, x), min(mirror_span.y, y), max(mirror_span.z, x), max(mirror_span.w, y));
 	} else {
 		return room_front();
 	}

@@ -254,12 +254,15 @@ TEST_CASE("refraction: glass bends by how thick the vessel is made, not by what 
 TEST_CASE("refraction: the light takes the bent chord through the liquid, at its own wavelength (Stage 11)") {
 	// weak enough that some light gets through six centimetres at 680 nm
 	const OpticsScene salt = scene_of(vessel(0.02, true), room(true)), plain = scene_of(vessel(0.0, true), room(true));
+	// (Stage 109) and one whose liquid lets nothing through at 680 nm: it shows only what its surfaces turn away, the
+	// same in all three (the first one's the room along its mirror, the rest the room's mean)
+	const OpticsScene black = scene_of(vessel(20.0, true), room(true));
 	const double tau_per_cm = chem::optics::spectrum(chem::builtin::copper_sulfate_aq)[300] * 2.302585092994046 * 0.02; // 680 nm, 0.02 mol/L
 	for (const int k : { 0, 20, 35 }) {
 		const lab::OpticsBend b = lab::optics_bend(salt, AXIS + k, LOW, 680.0);
-		// through = pass * wall * T_water * T_salt + (1 - pass) * front: the same in both but T_salt, which is
-		// exp(-tau L) along the chord the ray really crosses
-		const double front = 0.3, reflected = (1.0 - b.pass) * front;
+		// through = pass * wall * T_water * T_salt + what the surfaces turn away: the same in both but T_salt, which is
+		// exp(-tau L) along the chord the ray really crosses; what they turn away is the black liquid's whole light
+		const double reflected = lab::optics_through(black, AXIS + k, LOW, 680.0);
 		const double t_salt = (lab::optics_through(salt, AXIS + k, LOW, 680.0) - reflected) / (lab::optics_through(plain, AXIS + k, LOW, 680.0) - reflected);
 		CHECK(-std::log(t_salt) / tau_per_cm == doctest::Approx(b.chord).epsilon(1e-3)); // the chord, from the pixel's rays
 		// the chord of a ray d from the axis inside water is 2 sqrt(r^2 - (d / n)^2): longer than the straight one
