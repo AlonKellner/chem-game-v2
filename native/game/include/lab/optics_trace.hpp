@@ -4,7 +4,6 @@
 #include "lab/glassware.hpp"
 
 #include <array>
-#include <functional>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -143,20 +142,8 @@ struct Landing {
 // (Stage 78) `extinction`: each medium's k, the imaginary part of its index (none: every medium clear). A ray that
 // comes to a medium with k (a metal) is turned back by its complex Fresnel reflectance and the rest is absorbed within
 // the metal's skin: it never goes in.
-// (Stage 109, GAME_SPEC §12.3) The branches a ray takes at clear surfaces (glass, a liquid's top, a boundary between
-// clear media): R of the light is turned back there and the rest goes through. Given, each clear surface the ray meets
-// (in order, from 0) is an event: `back(event, R)` says whether it is turned back, and its R is kept; the branch then
-// carries R or 1 - R of the light (`weigh`: the truth's sum of every branch) or all of it (a correction's draw,
-// turned back as often as R). Not given, the ray goes through, losing R (Stage 11). Total reflection and a metal are
-// no branch.
-struct Branching {
-	std::function<bool(int event, double r)> back;
-	bool weigh = true;
-	int events = 0;
-	std::array<double, 64> reflectance{};
-};
 Landing trace(const Shape &shape, Vec3 origin, Vec3 direction, double wall, const std::array<double, MAX_MEDIA> &index, const Inside *inside = nullptr,
-		const std::array<double, MAX_MEDIA> *absorb = nullptr, const std::array<double, MAX_MEDIA> *extinction = nullptr, Branching *branching = nullptr);
+		const std::array<double, MAX_MEDIA> *absorb = nullptr, const std::array<double, MAX_MEDIA> *extinction = nullptr);
 // A group of bodies traced at once (GAME_SPEC §12.3, Stage 83): a body and those standing in it, and in them. Each
 // member is its shape in its own frame, and how a place of the group's frame (the outermost's: cm from its axis, y up
 // from its foot) is put in its own: p' = scale R (p - offset), R turning (x, y) by (c, s) to (c x + s y, -s x + c y),
@@ -191,7 +178,7 @@ struct GroupLanding {
 	int solid = -1; // the member in whose sediment it ended
 	int mismatched = 0;
 };
-GroupLanding trace_group(const std::vector<Member> &members, Vec3 origin, Vec3 direction, Branching *branching = nullptr);
+GroupLanding trace_group(const std::vector<Member> &members, Vec3 origin, Vec3 direction);
 
 // The meetings a ray is allowed in one shape (Stage 33). Straight through a vessel is four, through its
 // liquid's surface five, through a vortex and a floor more. Measured over the play (Stage 33): 2% of passages
