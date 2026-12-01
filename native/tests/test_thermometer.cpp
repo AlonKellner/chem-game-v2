@@ -243,11 +243,14 @@ TEST_CASE("thermometer: its glass grows with it, borosilicate's 3.3e-6 /K a leng
 		CHECK(std::fabs(at[k] - t.told(kelvins[k])) < 0.05 * MM);
 		CHECK(t.sim.world().piston_volume(t.bulb) == doctest::Approx(t.bulb_at(kelvins[k])).epsilon(1e-9));
 	}
-	// what the thread shows of the bulb's mercury, a kelvin: its expansion less the glass's three lengths
+	// what the thread shows of the bulb's volume, a kelvin: its mercury's growth (all of it: the stem's 0.2 % with the
+	// bulb's, and filled at the ice point a bulb's worth then, 0.34 % more by 20 C) less the glass's three lengths
 	const double apparent = (at[2] - at[0]) * t.section / (0.62 * ML * 100.0);
 	const double mercurys = (mercury_m3(STEAM) - mercury_m3(ICE)) / (mercury_m3(293.15) * 100.0);
-	MESSAGE("the thread shows " << apparent << " /K of the bulb; mercury's mean expansion from 0 to 100 C " << mercurys << " /K, the glass's " << 3.0 * GLASS);
-	CHECK(apparent == doctest::Approx(mercurys - 3.0 * GLASS).epsilon(5e-3));
+	const double grows = (t.mol_hg * (mercury_m3(STEAM) - mercury_m3(ICE)) - (t.bulb_at(STEAM) - t.bulb_at(ICE))) / (0.62 * ML * 100.0);
+	MESSAGE("the thread shows " << apparent << " /K of the bulb (its mercury and glass: " << grows << "); mercury's mean expansion from 0 to 100 C " << mercurys << " /K, the glass's " << 3.0 * GLASS);
+	CHECK(apparent == doctest::Approx(grows).epsilon(1e-3)); // (the mercury pressed a little the more as it climbs)
+	CHECK(grows == doctest::Approx(1.0057 * mercurys - 3.0 * GLASS).epsilon(1e-3));
 	// the maker's scale: two marks, a hundred even divisions between
 	const double reads = 100.0 * (at[1] - at[0]) / (at[2] - at[0]);
 	const double by_volumes = 100.0 * (t.told(323.15) - t.told(ICE)) / (t.told(STEAM) - t.told(ICE));

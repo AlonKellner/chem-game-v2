@@ -639,7 +639,10 @@ TEST_CASE("tube: a siphon started empty does not run: the water rises in the dee
 	REQUIRE(w.join_tube(tube, false, high, 2 * CM) == Refusal::None);
 	REQUIRE(w.join_tube(tube, true, low, 2 * CM) == Refusal::None);
 	run(sim, 1800);
-	const double high_then = level_of(sim, high, area), low_then = level_of(sim, low, area);
+	// (what each vessel holds of water: its level goes on moving a little as it settles to the room's temperature after
+	// the squeeze, 6e-8 m in 20 s, its water not at all)
+	const auto water_g = [&](CellId c) { return static_cast<double>(w.snapshot_cell(c).amount[static_cast<size_t>(builtin::water.index)]) * MOL_PER_QUANTUM * 18.015268; };
+	const double high_then = water_g(high), low_then = water_g(low);
 	run(sim, 1200);
 	const std::vector<Lies> now = lies(w, tube);
 	// water in the deeper leg, then the air it shut in; and, once that air has cooled from being squeezed, a little of
@@ -655,8 +658,8 @@ TEST_CASE("tube: a siphon started empty does not run: the water rises in the dee
 	MESSAGE("the legs' water at " << left / CM << " and " << right / CM << " cm, the vessels' at " << level_of(sim, high, area) / CM << " and " << level_of(sim, low, area) / CM
 									<< "; the air shut in at " << shut - P_ATMOSPHERE << " Pa over the room");
 	// it stands: nothing runs from one vessel to the other
-	CHECK(level_of(sim, high, area) == doctest::Approx(high_then).epsilon(1e-6));
-	CHECK(level_of(sim, low, area) == doctest::Approx(low_then).epsilon(1e-6));
+	CHECK(water_g(high) == doctest::Approx(high_then).epsilon(1e-7));
+	CHECK(water_g(low) == doctest::Approx(low_then).epsilon(1e-7));
 	CHECK(level_of(sim, high, area) - level_of(sim, low, area) > 15 * CM);
 	// each leg's surface under its own vessel's by what the shut air stands over the room there (in the shallower leg
 	// the surface is at its port, or a little over it): the air's own pressure, at its middle, and under that the
