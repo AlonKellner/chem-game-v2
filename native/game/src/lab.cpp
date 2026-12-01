@@ -750,6 +750,31 @@ LabView Lab::view() const {
 	for (const Impl::Tubing &t : m.tubings) { // (Stage 97) the glass tubing laid
 		if (!t.off) {
 			out.tubings.push_back(m.tubing_view(t));
+			// (Stage 100) how its liquid stands: its length along it, and its end over the liquid around the end that dips
+			TubingView &v = out.tubings.back();
+			double from = 0.0;
+			for (const TubingView::Slug &slug : v.slugs) {
+				v.column_cm += slug.liquid ? slug.to_cm - from : 0.0;
+				from = slug.to_cm;
+			}
+			const chem::Path &path = m.world().tubes()[static_cast<size_t>(t.tube)].path;
+			for (const bool end_b : { false, true }) {
+				const TubingView::End &e = end_b ? v.b : v.a;
+				if (e.item < 0 || static_cast<size_t>(e.item) >= out.items.size() || v.slugs.empty() || v.dips) {
+					continue;
+				}
+				const ItemView &in = out.items[static_cast<size_t>(e.item)];
+				const glass::Vessel *g = glass::find(in.glassware, in.nominal_ml);
+				if (g == nullptr) {
+					continue;
+				}
+				const double surface = g->level(in.condensed_ml + in.displaced_ml) - g->floor; // over its inside's floor, cm
+				const double s_end = end_b ? v.length_cm : 0.0;
+				const TubingView::Slug &first = end_b ? v.slugs.back() : v.slugs.front();
+				const double s_front = !first.liquid ? s_end : end_b ? (v.slugs.size() > 1 ? v.slugs[v.slugs.size() - 2].to_cm : 0.0) : first.to_cm;
+				v.rise_cm = 100.0 * (path.height(s_front * 0.01) - path.height(s_end * 0.01)) + e.port_cm - surface;
+				v.dips = true;
+			}
 		}
 	}
 	for (const Part &p : m.parts) {

@@ -16,7 +16,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes" || what == "liquids";
+			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm";
 }
 
 bool is_gas(const std::string &species) {
@@ -149,6 +149,14 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		for (const Goal &g : view.goals) {
 			if (g.id == q.item) {
 				return g.met ? 1.0 : 0.0;
+			}
+		}
+		return std::nullopt;
+	}
+	if (q.what == "rise_mm" || q.what == "column_mm") { // (Stage 100) a tubing's, by its name: how its liquid stands
+		for (const TubingView &t : view.tubings) {
+			if (t.id == q.item) {
+				return q.what == "column_mm" ? std::optional<double>(10.0 * t.column_cm) : t.dips ? std::optional<double>(10.0 * t.rise_cm) : std::nullopt;
 			}
 		}
 		return std::nullopt;
@@ -367,7 +375,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 
 QuantityKind kind_of(const Quantity &q) {
 	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
-			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids") {
+			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm") {
 		return QuantityKind::Other;
 	}
 	return fixed(q.what) ? QuantityKind::Vessel : QuantityKind::Material;
@@ -465,6 +473,9 @@ std::string unit(const Quantity &q) {
 	if (q.what == "locked" || q.what == "tubes" || q.what == "liquids") {
 		return "";
 	}
+	if (q.what == "rise_mm" || q.what == "column_mm") { // (Stage 100)
+		return "mm";
+	}
 	if (q.what == "bubbles_cm") {
 		return "cm";
 	}
@@ -510,6 +521,10 @@ std::string label(const LabView &, const Quantity &q) {
 		what = "tubing ends";
 	} else if (q.what == "liquids") {
 		what = "liquids, one over another";
+	} else if (q.what == "rise_mm") { // (Stage 100)
+		what = "liquid's end over the liquid around it";
+	} else if (q.what == "column_mm") {
+		what = "length of liquid";
 	} else if (q.what == "tap") {
 		what = "tap";
 	} else if (q.what == "flame_umol") {
@@ -576,6 +591,9 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "tubes" || q.what == "liquids") {
 		return fmt("%.0f", value);
+	}
+	if (q.what == "rise_mm" || q.what == "column_mm") { // (Stage 100)
+		return fmt("%.1f mm", value);
 	}
 	if (q.what == "ph") {
 		return fmt("pH %.2f", value);

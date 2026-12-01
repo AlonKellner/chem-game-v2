@@ -122,6 +122,8 @@ const GlassTubing &glass_tubing();
 // the screen offers, cm.
 GlassTubing tubing_of(double bore);
 double tubing_bore_least();
+// (Stage 100) the bores the screen offers in turn after the stock's, cm (the wide one, then capillary tubing)
+std::vector<double> tubing_bores_offered();
 double tubing_bore_most();
 double tubing_bore_wide();
 // how far over the room's a vessel made as no glassware holds, Pa (data/glassware.json: burst_kpa)

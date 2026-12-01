@@ -475,6 +475,18 @@ auto Ui::Impl::paint_readout() -> void {
 			}
 			}
 		}
+	} else if (const std::string on = !tubing_chosen.empty() ? tubing_chosen : tubing_at(px, py); !on.empty()) {
+		// (Stage 100) a laid tubing, chosen or pointed at: its bore, what lies in it, and how its liquid stands
+		for (const TubingView &t : view.tubings) {
+			if (t.id != on) {
+				continue;
+			}
+			row(t.id + text_of(": glass tubing, bore %g mm", t.bore_mm), INK, 20);
+			row(text_of("%.1f cm long; ", t.length_cm) + (t.column_cm > 0.0 ? text_of("%.1f mm of liquid in it", 10.0 * t.column_cm) : std::string("no liquid in it")), DIM, 15);
+			if (t.dips) {
+				row(t.rise_cm >= 0.0 ? text_of("its liquid stands %.1f mm over the liquid around it", 10.0 * t.rise_cm) : text_of("its liquid stands %.1f mm under the liquid around it", -10.0 * t.rise_cm), DIM, 15);
+			}
+		}
 	} else {
 		row("point at something to read it", DIM);
 	}

@@ -444,7 +444,17 @@ GlassTubing tubing_of(double bore) {
 		return stock;
 	}
 	const auto &sizes = table().at("glass_tubing").at("sizes");
-	return GlassTubing{ bore, std::max(sizes.at("wall_least_mm").get<double>() / 10.0, sizes.at("wall_bores").get<double>() * bore), sizes.at("bend_bores").get<double>() * bore, stock.bridge };
+	const double wall = std::max(sizes.at("wall_least_mm").get<double>() / 10.0, sizes.at("wall_bores").get<double>() * bore);
+	// (Stage 100: capillary tubing, whose wall is thicker than its bore, bends no tighter than its own outer diameter)
+	return GlassTubing{ bore, wall, std::max(sizes.at("bend_bores").get<double>() * bore, bore + 2.0 * wall), stock.bridge };
+}
+
+std::vector<double> tubing_bores_offered() {
+	std::vector<double> out;
+	for (const auto &mm : table().at("glass_tubing").at("sizes").at("offered_mm")) {
+		out.push_back(mm.get<double>() / 10.0);
+	}
+	return out;
 }
 
 double tubing_bore_least() {

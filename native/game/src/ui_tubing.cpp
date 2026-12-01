@@ -115,8 +115,14 @@ auto Ui::Impl::tubing_at(float x, float y) const -> std::string {
 
 auto Ui::Impl::tubing_press(float x, float y) -> bool {
 	if (laying && laying_points.empty() && tubing_button().has(x, y)) {
-		// (Stage 98) its button again before a point is laid: the wide bore, then the stock's
-		laying_bore = laying_bore > 0.0 ? 0.0 : glass::tubing_bore_wide();
+		// (Stage 98) its button again before a point is laid: the wide bore; (Stage 100) then capillary tubing, each bore
+		// in turn, then the stock's again
+		const std::vector<double> offered = glass::tubing_bores_offered();
+		size_t next = 0;
+		for (size_t k = 0; k < offered.size(); ++k) {
+			next = laying_bore > 0.0 && std::fabs(offered[k] - laying_bore) < 1e-9 ? k + 1 : next;
+		}
+		laying_bore = laying_bore > 0.0 && next >= offered.size() ? 0.0 : offered.empty() ? 0.0 : offered[next];
 		return true;
 	}
 	if (laying) {

@@ -1418,6 +1418,64 @@ TEST_CASE("capillary: a tube lifted from the water keeps what its upper end's pu
 	}
 }
 
+TEST_CASE("capillary: a tube of air lying under water, both its mouths in it: the water is drawn in at each until the air stands the pull over the water at its mouths, and there it rests: nothing crosses a mouth, no interface moves, the surface gives no more, and no step is left to the nested solve (Stage 100)") {
+	// (Two syringes of water on a hose of air, in the lab: let out by the gas's pressure with nothing held back, the
+	// water the pull drew in rode out again as a droplet at every step, and Newton, its slopes taken either side of the
+	// mouth's turn, left every span to the nested solve: a second at rest took seven.)
+	const double bore = 4 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, length = 20 * CM, port = 1 * CM, level = 3 * CM;
+	World::Builder b(builtin_species());
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const CellId dish = add_dish(b, room, air, 50.0 * CM2, 10 * CM, level, builtin::water, "dish");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double whole = section * length;
+	const int tube = add_filled(w, straight_path({ 0, 0, port }, { length, 0, port }), bore, 8, { { filling(w.species(), whole, T0, P_ATMOSPHERE), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.05) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, dish, port) == Refusal::None);
+	REQUIRE(w.join_tube(tube, true, dish, port) == Refusal::None);
+	run(sim, 1200);
+	// at rest: the gas over the water at the mouths by the pull (the dish's own pressure, the water's weight over the
+	// port); what was drawn in to press it so lies in it
+	CellId gas;
+	double water = 0.0, longest = 0.0;
+	for (const Lies &l : lies(w, tube)) {
+		if (l.gas && l.to - l.from > longest) { // (the air, with what of the water rides in it)
+			gas = l.cell;
+			longest = l.to - l.from;
+		}
+		water += static_cast<double>(w.snapshot_cell(l.cell).amount[static_cast<size_t>(builtin::water.index)]) * MOL_PER_QUANTUM * water_m3(T0);
+	}
+	REQUIRE(gas.index >= 0);
+	const double density = 0.018015268 / water_m3(T0), pull = 4.0 * surface_tension(T0) / bore;
+	const double at_mouth = pressure_of(w, dish) + density * GRAVITY * (level_of(sim, dish, 50.0 * CM2) - port);
+	MESSAGE("the tube's air " << pressure_of(w, gas) - at_mouth << " Pa over the water at its mouths (the pull: " << pull << "); " << water * 1e9 << " uL of water in the tube");
+	CHECK(pressure_of(w, gas) - at_mouth == doctest::Approx(pull).epsilon(0.02));
+	CHECK(pull == doctest::Approx(72.0).epsilon(0.01));
+	CHECK(water > 0.0);
+	const int64_t surface = w.snapshot_cell(w.surface_cell()).energy;
+	const uint64_t nested = sim.closure_nested();
+	size_t crossed = 0;
+	double slid = 0.0;
+	for (int i = 0; i < 300; ++i) {
+		const StepTrace trace = run(sim, 1);
+		crossed += trace.crossed.size();
+		for (const Slid &row : trace.slid) {
+			slid += std::fabs(row.volume);
+		}
+	}
+	const double gave = static_cast<double>(surface - w.snapshot_cell(w.surface_cell()).energy) * JOULE_PER_QUANTUM;
+	MESSAGE("300 steps at rest: " << crossed << " crossings, " << slid * 1e9 << " uL moved at interfaces, the surface gave " << gave << " J, " << sim.closure_nested() - nested << " nested solves");
+	// (the dish dries into the room's air, a quantum now and then let by; running in and out, three crossings a step)
+	CHECK(crossed <= 6);
+	CHECK(slid < 1e-3 * water);
+	CHECK(std::fabs(gave) < 1e-3 * pull * water);
+	CHECK(sim.closure_nested() == nested);
+	CHECK(sim.closure_misses() == 0);
+}
+
 TEST_CASE("invariant Y1 and F1: an interface's move is given its pull times the volume moved by the surface; they fire on a row's surface work changed, on a pull that no liquid's end has in its bore, on the surface's entry left out, and (F1) on the pull left out of a move it alone drove (Stage 100)") {
 	Dipped d = dipped(builtin::water, T0, 1 * MM, 2 * CM, 3 * CM, 10 * CM);
 	World &w = d.sim.world();

@@ -278,6 +278,12 @@ struct TubingView {
 	int from = -1, to = -1;
 	double liquid_ml = 0.0;
 	std::vector<Slug> slugs;
+	// (Stage 100, GAME_SPEC §6: a liquid's end pulls) how its liquid stands: the length of liquid along it, cm; and,
+	// where an end dips in a vessel (`dips`; its end a before its end b), the height of the far end of the liquid that
+	// reaches from that end over the liquid's surface in the vessel, cm (under nought: under it; no liquid in it at
+	// that end: its end's own height over the surface)
+	double column_cm = 0.0, rise_cm = 0.0;
+	bool dips = false;
 };
 
 struct LabView {

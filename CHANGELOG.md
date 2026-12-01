@@ -9,7 +9,16 @@
   constant), mercury stands lower in a tube than around it (10 mm in a bore of 1 mm; a barometer's reads 2.0 mm low
   in one of 5 mm), a tube lifted from water keeps Jurin's height of it, and a gas leaves a tube into a liquid only
   over the liquid's pull. The work is the surface's, a reservoir of its own.
+  A droplet riding in a tube's gas at a mouth in a liquid is held by the meniscus as the gas is (two syringes of
+  water on a hose of air come to rest, the hose holding what its mouths drew in), and Newton's slopes are mended
+  by the step it tried where that step lowers nothing (a mouth at rest stands on a turn).
 - §18: **Y1**, the surface's work is the pull over the volume moved; F1's drive of an interface takes the pull.
+- §13, Glass tubing: **capillary tubing** (a bore from 0.5 mm; the tubing button offers 12, 2, 1 and 0.5 mm in
+  turn), a tubing's readout and its own quantities (`column_mm`, `rise_mm`). §13.7: the experiment **`capillary`**
+  ("Water in fine tubes"): three tubes in a beaker of dyed water, the rises read (14.8, 29.7, 59.3 mm), the beaker
+  taken away, what each keeps. A tube's end in a vessel is at the height it is drawn at (it was the thickness of
+  the vessel's base too deep, 2.6 mm in a 250 mL beaker; no golden record moved). §20: a fine tube's thread is not
+  drawn while it moves (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open).
 - Found and mended: an end open to the room's air was reckoned at the bench's height (a liquid at an open end over
   the bench was drawn out by a head no tube held: there since Stage 95); the solver's slopes were taken across a
   crossing's turn it could not see (no solve left short in the random hands' test); a slug pushed out to its last

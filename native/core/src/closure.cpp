@@ -546,8 +546,19 @@ static void cross(Closing &g, size_t l, double seconds) {
 	// behind it). It holds a crossing back and never drives one. A liquid that wets the glass leaves into a gas with
 	// nothing held back (a drop forms at the rim), while the gas comes in only over the pull: between the two nothing
 	// moves, and a tube lifted from a liquid keeps what its upper end holds.
+	// A droplet riding in the tube's gas at such a mouth is the meniscus's own liquid, on the gas's side of it: it
+	// leaves as the gas does, over the pull. (Let out by the gas's pressure alone, with nothing held back, it was pushed
+	// out as fast as the pull drew it in: two syringes of water on a hose of air, at rest, kept water running in and
+	// out of each of the hose's mouths, the surface's work paying for it, and no step began closed.)
 	const auto mouth = [&](const Stands &what) {
-		if (!piped || !(link.out.bore > 0.0) || count_b == 0 || stands_b[0].liquid == what.liquid) {
+		if (!piped || !(link.out.bore > 0.0) || count_b == 0) {
+			return 0.0;
+		}
+		const bool outside = stands_b[0].liquid;
+		if (outside && !mostly_liquid(a.parts[0])) {
+			return std::max(4.0 * b.parts[static_cast<size_t>(stands_b[0].part)].liquid_wets / link.out.bore, 0.0);
+		}
+		if (outside == what.liquid) {
 			return 0.0;
 		}
 		const double wets = what.liquid ? -a.parts[0].liquid_wets : b.parts[static_cast<size_t>(stands_b[0].part)].liquid_wets;
@@ -1099,54 +1110,109 @@ int Simulation::close_newton(Closing &g, const std::vector<size_t> &free) const 
 			return -1;
 		}
 		for (size_t r = 0; r < n; ++r) {
-			step[r] = -residual[r];
 			if (held[r]) {
 				for (size_t c = 0; c < n; ++c) {
 					jacobian[r * n + c] = r == c ? 1.0 : 0.0;
 					jacobian[c * n + r] = r == c ? 1.0 : 0.0;
 				}
-				step[r] = 0.0;
 			}
 		}
-		// Gauss's elimination with a pivot by rows
-		bool singular = false;
-		for (size_t k = 0; k < n && !singular; ++k) {
-			size_t pivot = k;
-			for (size_t r = k + 1; r < n; ++r) {
-				if (std::fabs(jacobian[r * n + k]) > std::fabs(jacobian[pivot * n + k])) {
-					pivot = r;
+		// (Stage 100) The slopes are taken a column at a time, each node stepped alone; where what crosses a link turns
+		// right where the pressures stand (a tube's mouth at rest in a liquid that wets it: the liquid creeps in one side
+		// of the turn, the gas leaves the other, a fifth apart in slope), one end's column may be taken one side of the
+		// turn and the other's the other, and the step by them lowers nothing however it is halved. (Two syringes of
+		// water on a hose of air, at rest: the water drawn into the hose's mouths dries into its air, which leaves into a
+		// syringe by the billionth of a litre; every span went to the nested solve, and a second at rest took seven.)
+		// The step just tried says what the slopes are along it: they are mended by it (Broyden's update: the least
+		// change that gives the residuals found where the step landed), and the step is taken again from where it stood,
+		// whole. Only where no mended step lowers anything is the first one halved (a step a thousand times too long,
+		// halved eleven times, lowers the residuals by a thousandth: sixty such iterations closed nothing).
+		std::vector<double> slopes(jacobian), went(n, 0.0), landed(n, 0.0), first(n, 0.0);
+		bool singular = false, better = false;
+		for (int secant = 0; secant < 4 && !better; ++secant) {
+			if (secant > 0) {
+				double along = 0.0;
+				for (size_t r = 0; r < n; ++r) {
+					along += went[r] * went[r];
+				}
+				if (!(along > 0.0)) {
+					break;
+				}
+				for (size_t r = 0; r < n; ++r) {
+					if (held[r]) {
+						continue;
+					}
+					double told = 0.0;
+					for (size_t c = 0; c < n; ++c) {
+						told += slopes[r * n + c] * went[c];
+					}
+					const double off = (landed[r] - residual[r] - told) / along;
+					for (size_t c = 0; c < n; ++c) {
+						slopes[r * n + c] += off * went[c];
+					}
+				}
+				jacobian = slopes;
+			}
+			for (size_t r = 0; r < n; ++r) {
+				step[r] = held[r] ? 0.0 : -residual[r];
+			}
+			// Gauss's elimination with a pivot by rows
+			bool flat = false;
+			for (size_t k = 0; k < n && !flat; ++k) {
+				size_t pivot = k;
+				for (size_t r = k + 1; r < n; ++r) {
+					if (std::fabs(jacobian[r * n + k]) > std::fabs(jacobian[pivot * n + k])) {
+						pivot = r;
+					}
+				}
+				if (!(std::fabs(jacobian[pivot * n + k]) > 0.0)) {
+					flat = true;
+					break;
+				}
+				if (pivot != k) {
+					for (size_t c = 0; c < n; ++c) {
+						std::swap(jacobian[k * n + c], jacobian[pivot * n + c]);
+					}
+					std::swap(step[k], step[pivot]);
+				}
+				for (size_t r = k + 1; r < n; ++r) {
+					const double f = jacobian[r * n + k] / jacobian[k * n + k];
+					for (size_t c = k; c < n; ++c) {
+						jacobian[r * n + c] -= f * jacobian[k * n + c];
+					}
+					step[r] -= f * step[k];
 				}
 			}
-			if (!(std::fabs(jacobian[pivot * n + k]) > 0.0)) {
-				singular = true;
-				break;
+			if (flat) {
+				singular = secant == 0;
+				break; // (no step by these slopes: the first one's halves, if it has any)
 			}
-			if (pivot != k) {
-				for (size_t c = 0; c < n; ++c) {
-					std::swap(jacobian[k * n + c], jacobian[pivot * n + c]);
-				}
-				std::swap(step[k], step[pivot]);
-			}
-			for (size_t r = k + 1; r < n; ++r) {
-				const double f = jacobian[r * n + k] / jacobian[k * n + k];
-				for (size_t c = k; c < n; ++c) {
-					jacobian[r * n + c] -= f * jacobian[k * n + c];
-				}
-				step[r] -= f * step[k];
-			}
-		}
-		bool better = false;
-		if (!singular) {
 			for (size_t k = n; k-- > 0;) {
 				for (size_t c = k + 1; c < n; ++c) {
 					step[k] -= jacobian[k * n + c] * step[c];
 				}
 				step[k] /= jacobian[k * n + k];
 			}
-			double scale = 1.0;
-			for (int halving = 0; halving < 12 && !better; ++halving, scale *= 0.5) {
+			if (secant == 0) {
+				first = step;
+			}
+			for (size_t r = 0; r < n; ++r) {
+				g.nodes[free[r]].pressure = std::clamp(kept[r] + step[r], LEAST, MOST);
+			}
+			if (!evaluate(g, false)) {
+				return -1;
+			}
+			better = length(g) < long_before;
+			for (size_t r = 0; r < n; ++r) {
+				went[r] = g.nodes[free[r]].pressure - kept[r];
+				landed[r] = g.nodes[free[r]].residual;
+			}
+		}
+		if (!better && !singular) {
+			double scale = 0.5;
+			for (int halving = 1; halving < 12 && !better; ++halving, scale *= 0.5) {
 				for (size_t r = 0; r < n; ++r) {
-					g.nodes[free[r]].pressure = std::clamp(kept[r] + scale * step[r], LEAST, MOST);
+					g.nodes[free[r]].pressure = std::clamp(kept[r] + scale * first[r], LEAST, MOST);
 				}
 				if (!evaluate(g, false)) {
 					return -1;

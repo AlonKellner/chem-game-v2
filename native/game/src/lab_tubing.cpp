@@ -286,7 +286,7 @@ auto Lab::Impl::widest_tubing() const -> double {
 
 auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why) -> bool {
 	if (!(bore >= glass::tubing_bore_least() && bore <= glass::tubing_bore_most())) {
-		why = text_of("glass tubing has a bore from %.0f to %.0f mm", 10.0 * glass::tubing_bore_least(), 10.0 * glass::tubing_bore_most());
+		why = text_of("glass tubing has a bore from %g to %g mm", 10.0 * glass::tubing_bore_least(), 10.0 * glass::tubing_bore_most());
 		return false;
 	}
 	const glass::GlassTubing stock = glass::tubing_of(bore);
