@@ -128,6 +128,9 @@ json Lab::Impl::save() const {
 			edges.back()["conduit"] = std::move(pieces);
 			edges.back()["ports"] = { bits(e.port_a), bits(e.port_b) }; // (Stage 94)
 		}
+		if (e.convection > 0.0) { // (Stage 111)
+			edges.back()["convection"] = bits(e.convection);
+		}
 		if (e.exchange > 0.0) { // (Stage 50)
 			edges.back()["exchange"] = bits(e.exchange);
 		}
@@ -195,6 +198,9 @@ json Lab::Impl::save() const {
 			if (item.bore_mm > 0.0) { // (Stage 108) a stopper with a hole through it
 				list.back()["bore_mm"] = bits(item.bore_mm);
 				list.back()["bore_length_mm"] = bits(item.bore_length_mm);
+			}
+			if (item.lid_mm > 0.0) { // (Stage 111) a lid
+				list.back()["lid_mm"] = bits(item.lid_mm);
 			}
 		}
 		if (!item.lamp.empty()) { // (Stage 85)
@@ -499,7 +505,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			}
 			if ((e.contains("rate") && !from_bits(e.at("rate"), edge.rate)) || (e.contains("carried") && !from_bits(e.at("carried"), edge.carried)) ||
 					(e.contains("solids_rate") && !from_bits(e.at("solids_rate"), edge.solids_rate)) || (e.contains("power") && !from_bits(e.at("power"), edge.power)) ||
-					(e.contains("exchange") && !from_bits(e.at("exchange"), edge.exchange))) {
+					(e.contains("exchange") && !from_bits(e.at("exchange"), edge.exchange)) || (e.contains("convection") && !from_bits(e.at("convection"), edge.convection))) {
 				why = "the save holds a number that is not one";
 				return nullptr;
 			}
@@ -711,7 +717,8 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 					return nullptr;
 				}
 			}
-			if ((j.contains("bore_mm") && !from_bits(j.at("bore_mm"), item.bore_mm)) || (j.contains("bore_length_mm") && !from_bits(j.at("bore_length_mm"), item.bore_length_mm))) {
+			if ((j.contains("bore_mm") && !from_bits(j.at("bore_mm"), item.bore_mm)) || (j.contains("bore_length_mm") && !from_bits(j.at("bore_length_mm"), item.bore_length_mm)) ||
+					(j.contains("lid_mm") && !from_bits(j.at("lid_mm"), item.lid_mm))) {
 				why = "the save holds a number that is not one";
 				return nullptr;
 			}

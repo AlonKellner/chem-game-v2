@@ -74,7 +74,8 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 		return text_of("fast: half of it goes in %.3g s", 0.6931471805599453 * tau);
 	}
 	if (k.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases: how fast, at its temperature
-		const double burns = chem::gas_rate(table, state, k, kelvin, P_ATMOSPHERE) * f;
+		const Thermal held = thermal_state(table, state, &world.meta(cell)); // (Stage 101: at its pressure, as the simulation's)
+		const double burns = chem::gas_rate(table, state, k, kelvin, held.defined && held.pressure > 0.0 ? held.pressure : world.room_pressure()) * f;
 		return text_of("among gases, %.3g mol/s", burns) + text_of(" at %.0f C", kelvin - 273.15) + (burns < 1e-12 ? std::string(": too cold to burn") : std::string());
 	}
 	if (k.law == Kinetics::Law::Solution) { // (Stage 87) in solution: what its rate goes with, and what catalyses it
@@ -99,16 +100,26 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	// which of its two steps holds it back (GAME_SPEC §7): the reaction at the surface, or transport to it
 	// (Stage 57: transport by the stirring's own dissipation, Sano's)
 	const double dissipation = chem::dissipation_per_kg(table, state, world.meta(cell).stirring);
-	const SurfaceSteps steps = surface_steps(table, state, reaction, kelvin, a, dissipation, &world.meta(cell));
+	// (Stage 111) a gas driver at the cell's pressure
+	const Thermal held = thermal_state(table, state, &world.meta(cell));
+	const double pressure = held.defined && held.pressure > 0.0 ? held.pressure : world.room_pressure();
+	const SurfaceSteps steps = surface_steps(table, state, reaction, kelvin, a, dissipation, &world.meta(cell), pressure);
 	const bool by_transport = steps.transported && steps.transport < steps.surface;
 	const bool alike = steps.transported && steps.transport < 3.0 * steps.surface && steps.surface < 3.0 * steps.transport;
 	std::string says = alike ? "limited by its surface and by transport to it alike: " : by_transport ? "limited by transport to its surface: " : "limited at its surface: ";
 	says += text_of("%.3g cm2 of ", area * 1e4) + named(table, k.in);
-	if (table.has(k.driver)) {
+	if (table.has(k.driver) && table.species(k.driver).phase == Phase::Gas) { // (Stage 111) its partial pressure
+		double gas = 0.0;
+		for (size_t s = 0; s < state.amount.size(); ++s) {
+			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(state.amount[s]) : 0.0;
+		}
+		const double share = gas > 0.0 ? static_cast<double>(state.amount[static_cast<size_t>(k.driver.index)]) / gas : 0.0;
+		says += text_of(", %.3g kPa of ", share * pressure / 1000.0) + named(table, k.driver);
+	} else if (table.has(k.driver)) {
 		says += text_of(", %.3g mol/kg of ", molality(table, state, k.driver)) + named(table, k.driver);
 	}
 	if (!(dissipation > 0.0) && !(world.meta(cell).mixing > 1.0)) { // (a stirrer just switched on has dissipated nothing yet)
-		const double faster = steps.both > 0.0 ? surface_steps(table, state, reaction, kelvin, a, STIRRED_W_KG, &world.meta(cell)).both / steps.both : 1.0;
+		const double faster = steps.both > 0.0 ? surface_steps(table, state, reaction, kelvin, a, STIRRED_W_KG, &world.meta(cell), pressure).both / steps.both : 1.0;
 		says += faster < 1.05 ? std::string("; stirring would hardly speed it") : text_of("; stirring would make it %.1f times faster", faster);
 	} else {
 		says += "; stirred";
@@ -602,6 +613,10 @@ std::string Lab::digest() const {
 		}
 		if (e.power != 0.0) { // a stirrer's work (Stage 32)
 			hash.update_double(e.power);
+		}
+		if (e.convection > 0.0) { // (Stage 111) by buoyancy: a lab with none digests as before
+			hash.update("convection", 10);
+			hash.update_double(e.convection);
 		}
 		if (e.exchange > 0.0) { // gas exchanged at a mouth (Stage 50)
 			hash.update_double(e.exchange);

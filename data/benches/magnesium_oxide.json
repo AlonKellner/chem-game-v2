@@ -1,0 +1,17 @@
+{
+	"format": "chem-bench/2",
+	"note": "The empirical formula of magnesium oxide (GAME_SPEC §13.7, Stage 111; docs/CURRICULUM.md, experiment 9): a porcelain crucible and its lid weighed, then with 0.25 g of magnesium ribbon (its area as 3900 grains: spheres three times its 0.15 mm thickness, NACA TN 3332's ribbon), heated over a burner on a pipeclay triangle, the lid lifted now and then; the ribbon burns to its oxide (and, where the oxygen runs out, its nitride, which the air burns to oxide while the crucible stays hot); a few drops of water and heating again turn any nitride left to oxide; weighed again. Mg : O from the masses.",
+	"readings": "instruments",
+	"seed": 9,
+	"grid": [28, 15],
+	"room": {"celsius": 20, "air_mol": 1000},
+	"items": [
+		{"id": "crucible", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22, "at": [12, 7], "label": "a porcelain crucible"},
+		{"id": "lid", "kind": "stopper", "lid_mm": 52, "bore_mm": 10, "bore_length_mm": 3, "wall": "porcelain", "wall_g": 8, "hold_n": 0.08, "at": [16, 13], "label": "its lid"},
+		{"id": "ribbon", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [19, 7], "label": "magnesium ribbon, cleaned, about 0.25 g",
+			"contents": {"magnesium": {"g": 0.25, "particles": 3900}}},
+		{"id": "water", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [22, 7], "label": "water", "contents": {"water": {"g": 20}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25},
+		{"id": "scale", "kind": "balance", "model": "analytical", "at": [0, 13]}
+	]
+}

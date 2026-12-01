@@ -784,6 +784,9 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 			why = "a thermometer's stem has a length, a bore within its glass, and an ice point along it";
 			return std::nullopt;
 		}
+	} else if (kind == "crucible") {
+		// (Stage 111) a porcelain crucible, wide form: a cone from its flat base to a plain rim
+		c = { { { 0.0, 0.0 }, 0.0, f }, { { mm("base_mm") / 2.0, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
 	} else if (kind == "test_tube") {
 		// (Stage 71) ISO 4142: a round floor, its corner the tube's own radius, a straight tube to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };

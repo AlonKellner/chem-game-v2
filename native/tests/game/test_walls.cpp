@@ -193,8 +193,9 @@ TEST_CASE("walls: a powder on a flask's floor over a flame takes its heat throug
 	CHECK(v.wall_c.front() > v.wall_c.back());
 }
 
-// the demo's blue solution brought to the boil by its burner at 0.2: the flask's floor stands between its boiling point
-// and its cavities' onset. A floor that went in and out of boiling there pulsed its heat, and the bubbles' haze
+// the demo's blue solution brought to the boil by its burner at 0.25 (Stage 111: at the demo's 0.2 its steam's buoyant
+// exchange at the mouth holds it just under its boil): the flask's floor stands between its boiling point and its
+// cavities' onset. A floor that went in and out of boiling there pulsed its heat, and the bubbles' haze
 // flickered between two pictures from frame to frame (the user's report)
 TEST_CASE("walls: a floor held near its boiling onset boils steadily, its bubbles' haze alike frame to frame (Stage 53)") {
 	std::string why;
@@ -207,7 +208,7 @@ TEST_CASE("walls: a floor held near its boiling onset boils steadily, its bubble
 				 R"({"do": "attach", "item": "balloon", "to": "flask"})", R"({"do": "valve", "burner": "burner", "to": 1})",
 				 R"({"do": "wait_until", "item": "flask", "species": "malachite", "below_g": 0.005, "timeout": 1800})", R"({"do": "detach", "item": "balloon"})",
 				 R"({"do": "valve", "burner": "burner", "to": 0})", R"({"do": "wait_until", "item": "flask", "below_c": 30, "timeout": 1800})",
-				 R"({"do": "pour", "from": "acid", "to": "flask", "ml": 50})", R"({"do": "stir", "vessel": "flask", "on": true})", R"({"do": "valve", "burner": "burner", "to": 0.2})",
+				 R"({"do": "pour", "from": "acid", "to": "flask", "ml": 50})", R"({"do": "stir", "vessel": "flask", "on": true})", R"({"do": "valve", "burner": "burner", "to": 0.25})",
 				 R"({"do": "wait_until", "item": "flask", "species": "copper_oxide", "below_g": 0.001, "timeout": 3600})", R"({"do": "stir", "vessel": "flask", "on": false})" }) {
 		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
 	}

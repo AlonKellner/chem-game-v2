@@ -77,6 +77,19 @@ double emittance(std::string_view wall, double kelvin);
 // transfer factor in a large room its own emittance (eqs. 1.35, 2.31)
 double radiation(double emittance, double wall_k, double room_k);
 
+// (Stage 111) Gas exchanged by buoyancy through a horizontal opening, its lighter gas below (a hot vessel's mouth under
+// the room's air), m^3/s each way: Epstein's (1988) Q = Fr D^2 (g D (rho_above - rho_below) / rho_mean)^1/2, Fr his
+// fit over the opening's depth over its width (0.055 for a thin rim, 0.095 at its peak near L/D 0.6), as Cooper (NIST)
+// and Heiselberg quote it; 0 when the lighter gas is above
+double exchange_fr(double depth_over_width);
+double exchange_flow(double width_m, double depth_m, double rho_below, double rho_above);
+// (Stage 111) What is left of that exchange while a net flow leaves through the opening (boiling's steam driven out):
+// Cooper's combined model (NISTIR 5384; CFAST's ceiling vent, NIST TN 1889v1 Eq. 4.10), the exchange falling linearly
+// with the pressure the net flow takes to nothing at flooding, dP_flood = C_s^2 g drho D^5 / (2 A^2), C_s 0.754 for a
+// round vent: the net flow an orifice's (C_D 0.61) at that pressure, V_flood = C_D C_s (g drho D^5 / rho_below)^1/2;
+// what is left 1 - (V / V_flood)^2, nought at and past it
+double exchange_left(double net_m3_s, double width_m, double rho_below, double rho_above);
+
 // A powder bed's effective thermal conductivity, W/m K: Zehner and Schlünder's (1970) stagnant bed, its grains of
 // conductivity `solid` in a fluid of `fluid` (the gas, or the liquid over them), its porosity `porosity`, its shape
 // constant C (1.25 for spheres, 1.40 for broken grains; B = C ((1 - eps) / eps)^(10/9)), as Kandula (NASA, eqs. 9a-c,

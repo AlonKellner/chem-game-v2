@@ -6,6 +6,7 @@
 #include "chem/thermo.hpp"
 
 #include <algorithm>
+#include <map>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -304,7 +305,10 @@ double gas_extent(const SpeciesTable &table, const CellState &cell, const Kineti
 	return (c - after) / static_cast<double>(nu) * per;
 }
 
-SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta) {
+SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure) {
+	if (!(pressure > 0.0)) {
+		pressure = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101: none given, its room's)
+	}
 	SurfaceSteps steps;
 	const Kinetics &kinetics = reaction.kinetics();
 	if (kinetics.law != Kinetics::Law::Surface || !(temperature > 0.0) || a == 0.0 || a != a) {
@@ -313,8 +317,17 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	const double rt = GAS_CONSTANT * temperature;
 	const bool forward = a > 0.0;
 	const double drive = forward ? a / rt : -a / rt; // |A| / RT
-	// at the surface: k(T) m_driver^q |f|
-	const double driver = table.has(kinetics.driver) ? molality(table, cell, kinetics.driver) : 1.0; // its concentration (GAME_SPEC §7)
+	// at the surface: k(T) m_driver^q |f|; (Stage 111) a gas driver's its partial pressure over the standard's
+	const bool gas_driver = table.has(kinetics.driver) && table.species(kinetics.driver).phase == Phase::Gas;
+	double gas_share = 0.0; // a gas driver's mole fraction of the cell's gas
+	if (gas_driver) {
+		double gas = 0.0;
+		for (size_t s = 0; s < cell.amount.size(); ++s) {
+			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(cell.amount[s]) : 0.0;
+		}
+		gas_share = gas > 0.0 ? static_cast<double>(cell.amount[static_cast<size_t>(kinetics.driver.index)]) / gas : 0.0;
+	}
+	const double driver = !table.has(kinetics.driver) ? 1.0 : gas_driver ? gas_share * pressure / P_STANDARD : molality(table, cell, kinetics.driver); // its concentration (GAME_SPEC §7)
 	steps.surface = kinetics.prefactor * exp(-kinetics.activation / rt) * (kinetics.driver_order == 1.0 ? driver : pow(driver, kinetics.driver_order)) * (1.0 - exp(-drive));
 	// (Stage 57) a crystal dissolving into its solution: its surface gives its ions up a thousand times as fast as it
 	// builds them in (a detachment, no lattice to make), so transport sets the pace; the surface's factor still takes
@@ -347,6 +360,22 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	const double d = particle_diameter(table, cell, kinetics.in);
 	if (!(d > 0.0)) {
 		return steps; // no particles yet (they nucleate)
+	}
+	if (gas_driver) {
+		// (Stage 111) a gas carried to the grains through the gas round them, by diffusion (Sh 2: a sphere in still gas),
+		// from its concentration in the cell's gas to nought at a surface that takes it as it comes (a solid burning in
+		// air: its equilibrium pressure of the gas is nothing beside the air's), per its coefficient; the way it goes the
+		// affinity's alone (a reaction run back gives the gas off as fast as its surface lets it)
+		const double dg = gas_diffusion(table, kinetics.driver, temperature);
+		const int32_t nu_driver = reaction.nu(kinetics.driver);
+		if (!(dg > 0.0) || nu_driver == 0 || !(forward == (nu_driver < 0))) {
+			return steps;
+		}
+		const double c = gas_share * pressure / rt; // mol/m^3
+		steps.transport = 2.0 * dg / d * c / static_cast<double>(nu_driver < 0 ? -nu_driver : nu_driver);
+		steps.transported = true;
+		steps.both = steps.surface > 0.0 && steps.transport > 0.0 ? steps.surface * steps.transport / (steps.surface + steps.transport) : 0.0;
+		return steps;
 	}
 	if (!table.has(carried)) {
 		// (Stage 71) nothing dissolved to carry: a pure substance changing phase at its surface, limited by the heat its
@@ -567,7 +596,8 @@ void Simulation::react() {
 				// mol/m^2/s of the solid: at its surface and by transport, in series (GAME_SPEC §7), as they are at the step's start
 				// W/kg of its liquid: a stirrer's, and (Stage 92) the bubbles' the cell's reactions gave off last step
 				const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + bubbling_[c];
-				const double flux = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell)).both * per;
+				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : world_.room_pressure(); // (Stage 111: a gas driver's)
+				const double flux = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure).both * per;
 				// N equal spheres of n mol: area = (36 pi)^(1/3) N^(1/3) (n v)^(2/3), so
 				// dn/dt = -+ g n^(2/3) and n^(1/3) moves linearly: exact over the step
 				const double g = 4.835975862049409 * cbrt(static_cast<double>(state.particles[in])) * cbrt(solid.molar_volume * solid.molar_volume) * flux;
@@ -1670,16 +1700,34 @@ void Simulation::overflow() {
 // gas crosses from where its mole fraction is the higher, at 1 atm, D c G (x_a - x_b) mol/s, D its diffusion in air
 // at the two cells' mean temperature, c the gas's molar density there, G the edge's area over length; over the step,
 // the exact relaxation of the two cells' fractions toward each other (never past equal), with its own enthalpy.
+// (Stage 111) And by buoyancy, Q c (x_a - x_b) mol/s, Q the edge's convection (m^3/s each way): every gas alike.
 void Simulation::exchange_gases() {
 	exchanged_.clear();
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
+	// (Stage 111) every edge's exchange from the fractions as the process began: two vessels alike on one room's air
+	// exchange alike, whatever their order
+	const auto exchanges = [&](const Edge &e) {
+		return e.open && !e.column && (e.exchange > 0.0 || e.convection > 0.0) && (e.phases & PHASES_GAS) != 0 && !world_.meta(e.a).reservoir && !world_.meta(e.b).reservoir;
+	};
+	std::map<int32_t, CellState> began;
+	std::map<int32_t, double> began_k, began_pa;
+	for (const Edge &e : edges) {
+		if (exchanges(e)) {
+			for (const CellId c : { e.a, e.b }) {
+				if (began.try_emplace(c.index, world_.snapshot_cell(c)).second) {
+					began_k[c.index] = thermal(c).temperature;
+					began_pa[c.index] = thermal(c).pressure > 0.0 ? thermal(c).pressure : world_.room_pressure(); // (Stage 101)
+				}
+			}
+		}
+	}
 	for (size_t i = 0; i < edges.size(); ++i) {
 		const Edge e = edges[i];
-		if (!e.open || e.column || !(e.exchange > 0.0) || (e.phases & PHASES_GAS) == 0 || world_.meta(e.a).reservoir || world_.meta(e.b).reservoir) {
+		if (!exchanges(e)) {
 			continue;
 		}
-		const CellState a = world_.snapshot_cell(e.a), b = world_.snapshot_cell(e.b);
+		const CellState &a = began.at(e.a.index), &b = began.at(e.b.index);
 		double na = 0.0, nb = 0.0;
 		for (size_t s = 0; s < a.amount.size(); ++s) {
 			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
@@ -1690,25 +1738,31 @@ void Simulation::exchange_gases() {
 		if (!(na > 0.0) || !(nb > 0.0)) {
 			continue;
 		}
-		const double ta = thermal(e.a).temperature, tb = thermal(e.b).temperature, t = 0.5 * (ta + tb);
+		const double ta = began_k.at(e.a.index), tb = began_k.at(e.b.index), t = 0.5 * (ta + tb);
 		if (!(t > 0.0)) {
 			continue;
 		}
-		// (the gas's molar density at one atmosphere, as its diffusivity is: their product is the pressure's alone)
+		// (the gas's molar density at one atmosphere, as its diffusivity is: their product is the pressure's alone; Stage
+		// 101: a volume a second by buoyancy carries the moles of the pressure it is at, the two cells' mean as it began)
 		const double c = P_ATMOSPHERE / (GAS_CONSTANT * t), inverse = 1.0 / na + 1.0 / nb;
+		const double c_q = 0.5 * (began_pa.at(e.a.index) + began_pa.at(e.b.index)) / (GAS_CONSTANT * t);
 		for (size_t s = 0; s < a.amount.size(); ++s) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
 				continue; // (Stage 75: before its diffusion, a power, is worked out)
 			}
 			const SpeciesId id{ static_cast<int32_t>(s) };
-			const double d = gas_diffusion(table, id, t);
-			if (!(d > 0.0)) {
+			if (table.species(id).phase != Phase::Gas) {
+				continue; // (Stage 111: only gases cross by exchange, by diffusion or by buoyancy)
+			}
+			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
+			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection; // mol/s per unit of fraction
+			if (!(rate > 0.0)) {
 				continue;
 			}
 			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
-			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-d * c * e.exchange * inverse * step_seconds_));
+			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
-			const int64_t have = down ? a.amount[s] : b.amount[s];
+			const int64_t have = world_.snapshot_cell(down ? e.a : e.b).amount[s]; // (what it holds now: an earlier edge may have taken some)
 			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate
 			const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(i), static_cast<int32_t>(s)), (down ? mol : -mol) / MOL_PER_QUANTUM);
 			const int64_t q = std::min(signed_q < 0 ? -signed_q : signed_q, have);

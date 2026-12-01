@@ -196,6 +196,8 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "capped", c.capped);
 		} else if (key == "pumping") {
 			ok = flag(v, "pumping", c.pumping);
+		} else if (key == "caught_up") { // (Stage 111)
+			ok = flag(v, "caught_up", c.caught_up);
 		} else if (key == "divided") {
 			ok = flag(v, "divided", c.divided);
 		} else if (key == "burst") {
@@ -337,7 +339,7 @@ bool CondReader::cond(const json &j, Cond &c) {
 			return fail("a quantity names no \"item\"");
 		}
 	}
-	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.lit || c.burst || c.valve_at_least || c.valve_at_most || c.above_c || c.below_c ||
+	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.above_c || c.below_c ||
 			c.liquid_above_ml || c.liquid_below_ml || !c.species.empty() || c.holds_only;
 	if (per_item && c.item.empty()) {
 		return fail("a condition on an item names no \"item\"");

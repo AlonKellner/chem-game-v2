@@ -116,6 +116,7 @@ struct Cond {
 	std::optional<bool> divided; // (Stage 112) a porous divider stands in it
 	std::optional<bool> lit; // (Stage 124) a spirit burner: its flame lit (a match struck at it, or its zone burning)
 	std::optional<bool> capped, pumping; // (Stage 101) its cap on (a bell jar's stopcock shut); a bell jar's pump running
+	std::optional<bool> caught_up; // (Stage 111) a vessel's thermometer has caught up with it: within 0.05 K
 	std::optional<double> valve_at_least, valve_at_most, above_c, below_c, liquid_above_ml, liquid_below_ml, above_g, below_g, purity_above, speed_at_least;
 	std::string species;
 	std::optional<std::vector<std::string>> holds_only; // (Stage 63: with water listed, its own ions, H+ and OH-, are water's)

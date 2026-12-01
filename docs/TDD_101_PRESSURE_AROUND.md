@@ -23,7 +23,10 @@ only while the reference is the open pressure: the first two cannot be parted. S
   atmosphere: the open cell of a room at one atmosphere, as before. In the world every call is given its cell's
   record, or, for "as an open cell", the world's open record (`World::open_meta()`).
 - **What stays at one atmosphere**: a gas's diffusivity and its molar density in the open mouth's exchange (their
-  product does not depend on the pressure), the air's properties in a wall's convection and a flame. A liquid's data
+  product does not depend on the pressure), the air's properties in a wall's convection and a flame. Not the
+  buoyant exchange's (Stage 111's, merged in): a volume a second carries the moles of the pressure it is at, the two
+  cells' mean as the exchange began (chem-game-v2-67's point). Stage 111's gas driver at a surface, its report, and
+  the lab's gas density read the room's (or the cell's own). A liquid's data
   are taken as the room's (its volume at 70 kPa is 1.4e-5 too large; §20).
 - **The functions that take a pressure** (`at_pressure`, `held_at`, `volume_at`, `piston_move`) take the room beside
   it (the closure's `Closing::room`; an open end's node stands at it). The probe of an affinity (`AffinityProbe`), a
