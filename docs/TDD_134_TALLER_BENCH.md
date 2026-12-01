@@ -33,12 +33,17 @@ next after Stage 102 landed.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 134.1 | The migration tool, every bench, tutorial and play moved; the lab's default 56 x 30; `bench_shape`; the tests that name squares | |
-| 134.2 | Everything drawn on the bench at its scale | |
-| 134.3 | The sessions re-recorded (with the user's approval), the pictures, `make screenshots` | |
+| 134.1 | The migration tool, every bench, tutorial and play moved; the lab's default 56 x 30; `bench_shape`; the tests that name squares | Done |
+| 134.2 | Everything drawn on the bench at its scale | Done |
+| 134.3 | The sessions (unchanged: no re-recording), the pictures, `make screenshots` | Done |
 | 134.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
 
 ## Measured
+
+- The sessions (the demo's, the pressure's) reproduce their records digest for digest: positions are not physics.
+- The commit gate's fast tier: 378 entries, 590 s summed, 59 s of wall time; none over 10 s.
+- `make screenshots`: the demo played through by the host's script on the 56 x 30 bench; O4 on its pictures, at
+  most 5 visible pixels in about 20,000 in bodies (Open).
 
 ## Found
 
@@ -66,3 +71,13 @@ next after Stage 102 landed.
   to 50 mL set 47.5. Both now at the bench's scale.
 
 ## Open
+
+- **O4 at half scale: a few edge pixels settle short of the truth** (`make screenshots`, 2026-12-01, `LAB_O4_PRINT=1`).
+  At the demo's pictures 1 to 5 pixels in about 20,000 in bodies are visibly off on the eye metric (at most 14). They
+  lie on edges: a flask's foot over the tripod's ring, the stand's rod beside the flask. For each, the CPU's own
+  frames in double and in single precision come to the GPU's picture within a few thousandths. The pass is
+  faithful to its frames: those pixels, which cover several surfaces at the half scale, stop settling before their
+  frames' noise is under what the eye sees. The fix is in the settling (a pixel's history by its own variance, or
+  more frames for a pixel of many surfaces), with Stage 132's work on the pass. One pixel differs otherwise: in the
+  infrared picture (4_infrared, (751, 654), the flame's foot) the GPU shows 0.97 0.34 0 where its frames come to
+  2.46, a value past the picture's range in one tracer and not the other: to be found.

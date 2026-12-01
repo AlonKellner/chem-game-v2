@@ -91,9 +91,9 @@ func _initialize() -> void:
 
 func _play(dir: String) -> void:
 	_click("pause")
-	_drag("item:flask", "square:11,12")
+	_drag("item:flask", "square:25,27")
 	_drag("item:burner", "item:flask")
-	_drag("item:jar", "square:4,13")
+	_drag("item:jar", "square:18,28")
 	_drag("item:jar", "item:flask", true)
 	_click("panel:tip:malachite")
 	_drag("item:balloon", "item:flask")
@@ -112,20 +112,20 @@ func _play(dir: String) -> void:
 	if not _watch(func(): return _of("flask") < 30.0, "the flask to cool"):
 		return
 	_click("pause")
-	_drag("item:acid", "square:7,12")
+	_drag("item:acid", "square:21,27")
 	_drag("item:acid", "item:flask", true)
 	await _shoot(dir, "3_pour_panel") # nothing is clicked while the panel is open: a click outside it closes it
-	_click("panel:pour")
-	_click("stir:flask")
+	_click("panel:pour"); _click("stir:flask")
 	_click("valve:burner@0.2")
 	_click("speed:600")
-	if not _watch(func(): return _of("flask", "copper_oxide") < 0.001, "the oxide to dissolve"):
+	var waiting: int = _lab.tutorial()[1] # (the tutorial's own check, under a microgram, and its step gone on: Stage 134)
+	if not _watch(func(): return _of("flask", "copper_oxide") < 1e-6 and _lab.tutorial()[1] != waiting, "the oxide to dissolve"):
 		return
 	_click("stir:flask")
 	_drag("item:condenser", "item:flask")
-	_drag("item:beaker", "square:19,12")
+	_drag("item:beaker", "square:33,27")
 	_drag("outlet:condenser", "item:beaker") # its outlet led by a line dragged from its end (Stage 34)
-	_drag("drawer:monitor", "square:1,1") # a monitor on the flask's water, rigged to the valve and wired to an alarm (§13.3)
+	_drag("drawer:monitor", "square:15,16") # a monitor on the flask's water, rigged to the valve and wired to an alarm (§13.3)
 	_drag("sense:monitor1", "item:flask") # what it senses (Stage 26): its settings open
 	for what in ["edit:kind:material", "edit:material:water", "edit:measure:g", "edit:compare:below", "edit:value:0"]:
 		_click(what)
@@ -137,7 +137,7 @@ func _play(dir: String) -> void:
 	_click("edit:on:value")
 	_lab.key(0, "0".unicode_at(0))
 	_click("edit:set")
-	_drag("drawer:alarm", "square:3,1")
+	_drag("drawer:alarm", "square:17,16")
 	_drag("port:monitor1", "item:alarm1")
 	_click("valve:burner@1")
 	if not _watch(func(): return _of("flask", "water") < 30.0, "the solution to boil down"):
@@ -170,7 +170,7 @@ func _play(dir: String) -> void:
 	_lab.pointer(from.x, from.y, true)
 	_lab.pointer(from.x, from.y, false) # picked up (Stage 27)
 	for i in 12: # a few moves, as a hand makes
-		_lab.pointer(lerpf(from.x, over.x - 24.0, (i + 1) / 12.0), lerpf(from.y, over.y + 70.0, (i + 1) / 12.0), false)
+		_lab.pointer(lerpf(from.x, over.x - 12.0, (i + 1) / 12.0), lerpf(from.y, over.y + 35.0, (i + 1) / 12.0), false) # (at the bench's half scale: Stage 134)
 	await _shoot(dir, "14_held")
 	_lab.key(3, 0) # put back where it stood (CG_KEY_ESCAPE)
 	# Stage 14: signals and a circuit, on a bench of its own, without the tutorial
@@ -181,9 +181,9 @@ func _play(dir: String) -> void:
 	_view.add_child(_lab)
 	await process_frame
 	_click("pause")
-	_drag("item:flask", "square:11,12")
+	_drag("item:flask", "square:25,27")
 	_drag("item:burner", "item:flask")
-	for made in [["timer", "square:2,1"], ["monitor", "square:4,2"], ["alarm", "square:6,1"]]:
+	for made in [["timer", "square:16,16"], ["monitor", "square:18,17"], ["alarm", "square:20,16"]]:
 		_drag("drawer:" + made[0], made[1])
 		if _lab.locate("edit:cancel") != Vector2(-1, -1):
 			_click("edit:cancel")
@@ -202,7 +202,7 @@ func _play(dir: String) -> void:
 	await _shoot(dir, "9_circuit_open")
 	_click("circuit:close")
 	# Stage 16: a writer, its words being typed (GAME_SPEC §13.4)
-	_drag("drawer:writer", "square:2,4")
+	_drag("drawer:writer", "square:16,19")
 	_click("edit:level:warning")
 	_click("edit:says")
 	for c in "the flask is nearly dry":

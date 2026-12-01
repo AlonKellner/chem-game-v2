@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-01, Stage 134; a taller bench)
+
+- §13, **a taller bench** (Stage 134, `docs/TDD_134_TALLER_BENCH.md`; the user, 2026-12-01: "at least 100 cm in
+  height, preferably more"; "Every bench"; "Specific benches are allowed to be smaller, but it's never the default";
+  "The bench must always have the same width/height ratio which fits the screen"): every bench is 56 x 30 squares
+  (191 x 102 cm), drawn at half the old scale; a bench's columns are its rows times 28/15 (Torricelli's 75 x 40), held
+  by the ctest `bench_shape`. Every bench's items keep their places by its foot and stand in its middle; tutorials,
+  plays and the host's scripts moved with them (`tools/taller_bench.py`). The session records are unchanged, digest
+  for digest.
+- Everything on the bench at its scale: caps, stopcocks, lamps, collars, a part's face, a plunger's handle (drawn and
+  read: dragged to 50 mL it set 47.5), the bench's centimetres (where tubing is laid, a carried thermometer's stem).
+- A signal part stays one square (the user's "One square, big clicks"): a press takes the nearest handle; a handle
+  pressed and let go where it was is a click on the part; what is in hand has no handles.
+- Open: at half scale O4 finds 1 to 5 edge pixels in 20,000 that settle short of the truth (the pass is its frames'
+  to a few thousandths), and an infrared flame pixel past the picture's range.
+
 ## 0.135.0 (Stage 135; main's verification after Stage 109)
 
 - Main's verification after Stage 109 (a0acac392): a viewer in a panel has its probe drawn there too, now the panels'
