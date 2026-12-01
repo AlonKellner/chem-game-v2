@@ -100,6 +100,10 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
 - **The experiment** `thermometer` (`data/benches/thermometer.json`, `data/tutorials/thermometer.json`): read in the
   room; stood in ice water until it reads under 0.5; stood in water at 60 C until it reads over 50; each reading
   recorded.
+- **Its picture** (looked at on the GPU, `build/thermo_play.json`): on the bench its bulb is a small mirror and its
+  stem a rod of glass; stood in a beaker its stem is traced within the beaker as far as its rim and in front of
+  it above (its bend there two of its own outsides: with a fine bore's own 2.3 mm that stretch could not be made
+  of glass 3 mm thick, and was missing). Its thread and, in a bath, its bulb are not drawn: Open.
 - **Not yet**: its stem drawn while it is in Supplies or carried (its bulb alone is), its divisions.
 
 ## Phases
@@ -247,6 +251,16 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
 
 ## Open
 
+- **Mercury is not drawn in a tube, nor a vessel of it within another vessel's liquid** (found in phase 100.5; left
+  to Stage 102, whose columns of mercury need both). Measured on the CPU, the brute-force truth beside the pass:
+  across the thermometer's stem where its thread stands, in water, every pixel is the water's own (0.71 linear; a
+  thread 0.3 mm across that no light crossed would take a third off the pixel it lies in), where across the empty
+  stem above the glass's edges show (0.52 to 0.69). A tube's slugs are media light crosses, each with its liquid's
+  bands (`ui_compose.cpp`: a slug a layer of the tubing's own glass); a metal's index is the body's alone, and a
+  tube's body has none of its own. And the bulb, a vessel of mercury that is a mirror on the bench (0.34 to 0.56
+  against the bench's 0.73), is the water's own colour where it stands in the beaker; so is a test tube of 100 g
+  of mercury stood in a beaker of water (there since Stage 83: no test had one). Both tracers agree, so O4, O9 and
+  O32 hold; it is the scene that has no mirror within a liquid, and no metal among a tube's slugs.
 - **A fine thread is not drawn while it moves** (found in phase 100.3; the user's rule: a deep renderer problem is
   found, written down and left). The 0.5 mm tube standing alone showed neither its thread nor its glass on the GPU,
   7 s after its beaker was taken away. The cause, each link measured on the CPU's single-precision pass

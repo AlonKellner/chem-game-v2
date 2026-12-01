@@ -393,6 +393,10 @@ auto Lab::Impl::tubing_view(const Tubing &t) const -> TubingView {
 		const Item &owner = items[static_cast<size_t>(t.from)];
 		if (const glass::Vessel *g = thermometer_of(owner); g != nullptr) {
 			v.wall_mm = 5.0 * (g->stem_across - g->stem_bore);
+			// (where the picture lifts it over a vessel it stands in front of, it turns no tighter than its thick glass
+			// can: two of its outsides, where a fine bore's own bend, 2.3 mm, was under its glass's radius and that
+			// stretch of it could not be made)
+			v.bend_mm = 20.0 * g->stem_across;
 			const Item *o = owner.place == Place::In && owner.stands_in >= 0 ? &items[static_cast<size_t>(owner.stands_in)] : nullptr;
 			const glass::Vessel *go = o != nullptr && !o->glassware.empty() ? glass::find(o->glassware, o->nominal_ml) : nullptr;
 			if (go != nullptr && go->height - go->floor > g->height) {
