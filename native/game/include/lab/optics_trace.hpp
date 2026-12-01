@@ -177,6 +177,12 @@ struct GroupLanding {
 	bool left = true;
 	int solid = -1; // the member in whose sediment it ended
 	int mismatched = 0;
+	// (Stage 109) the first clear surface it met: its share of what was turned away there, where (the group's frame), the
+	// way it turned back, and whose surface it was (-1: none). What it shows is the room read along that way: the
+	// pass's beam's mirror (GAME_SPEC §12.3), the truth's alike
+	double m_share = 0.0;
+	Vec3 m_at, m_toward;
+	int m_member = -1;
 };
 GroupLanding trace_group(const std::vector<Member> &members, Vec3 origin, Vec3 direction);
 

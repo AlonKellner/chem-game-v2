@@ -311,6 +311,59 @@ TEST_CASE("reflection: a thing beside a beaker of mercury and one in hand are se
 	MESSAGE("mercury beside a part and under a held one: " << changed << " of " << compared << " pixels show them, the worst " << worst << " on the eye metric");
 }
 
+TEST_CASE("reflection: a thing beside a beaker of water and one in hand are seen in its glass's first reflection, as the truth's rays see them (Stage 109)") {
+	// the first clear surface a ray meets turns a share of it back along the mirror: a ray of its own, walked as a ray
+	// mercury turns back is (the layers in front, then the room's faces); so what mercury shows, glass shows, faintly
+	const ItemView item = beaker(150.0, false);
+	const int middle = static_cast<int>(row_of(0.5 * level_cm(150.0)));
+	lab::OpticsBody beside;
+	beside.shape = lab::OpticsBody::Slab;
+	beside.x = X + W + 12.0f;
+	beside.y = 150.0f;
+	beside.w = 60.0f;
+	beside.h = 200.0f;
+	beside.surface = "alarm_face";
+	beside.id = 7;
+	lab::OpticsBody held = beside;
+	held.x = X - 260.0f;
+	held.w = 240.0f;
+	held.y = 100.0f;
+	held.h = 300.0f;
+	held.layer = 1;
+	held.id = 8;
+	const lab::OpticsBody vessel{ &item, X, Y, W, height_px() };
+	OpticsScene alone, with;
+	lab::optics_compose(alone, cube_room(), { vessel });
+	lab::optics_compose(with, cube_room(), { vessel, beside, held });
+	REQUIRE(lab::check_O1(with) == "");
+	CHECK(lab::check_O9(with, static_cast<int>(X) - 2, middle - 20, static_cast<int>(X + W) + 2, middle + 20, sparse() > 1 ? 3 : 1) == "");
+	int changed = 0, compared = 0;
+	double worst = 0.0, most = 0.0;
+	for (int px = static_cast<int>(X) + 1; px < static_cast<int>(X + W) - 1; px += sparse()) {
+		if (lab::optics_cover(with, px, middle) <= 0.0) {
+			continue;
+		}
+		double before[3], after[3], shown[3];
+		lab::optics_area_truth(alone, px, middle, 8, before);
+		lab::optics_area_truth(with, px, middle, 8, after);
+		const double seen = eye(before, after);
+		changed += seen > 1.0 ? 1 : 0;
+		most = std::max(most, seen);
+		lab::OpticsFrames settle(px, middle, 1, 1);
+		for (int f = 0; f < 400; ++f) {
+			settle.frame(with);
+		}
+		settle.colour(with, px, middle, shown);
+		const double e = eye(shown, after);
+		CAPTURE(px);
+		CHECK(e < lab::EYE_VISIBLE);
+		worst = std::max(worst, e);
+		++compared;
+	}
+	CHECK(changed >= 2);
+	MESSAGE("water beside a part and under a held one: " << changed << " of " << compared << " pixels show them (the most " << most << "), the worst " << worst << " on the eye metric");
+}
+
 TEST_CASE("reflection: mercury under water: the water over it bends light as water, not as half a metal (Stage 99); the mercury's band is a mirror, not a dark band (Stage 127)") {
 	// 100 mL of water over 30 mL of mercury in one beaker, each its own layer
 	ItemView item = beaker(130.0, false);

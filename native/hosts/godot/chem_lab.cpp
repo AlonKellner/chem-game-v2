@@ -505,6 +505,12 @@ godot::String ChemLab::optics_why() const {
 	return optics_why_;
 }
 
+void ChemLab::set_step_budget(double ms) {
+	if (ui_ != nullptr) {
+		cg_ui_set_budget(ui_, ms > 0.0 ? ms : 0.0);
+	}
+}
+
 void ChemLab::set_optics_budget(double points) {
 	optics_budget_ = points > 0.0 ? points : 0.0;
 }
@@ -683,6 +689,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_running"), &ChemLab::optics_running);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_why"), &ChemLab::optics_why);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_optics_budget", "points"), &ChemLab::set_optics_budget);
+	godot::ClassDB::bind_method(godot::D_METHOD("set_step_budget", "ms"), &ChemLab::set_step_budget);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_optics_budget"), &ChemLab::get_optics_budget);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::FLOAT, "optics_budget"), "set_optics_budget", "get_optics_budget");
 	godot::ClassDB::bind_method(godot::D_METHOD("set_optics_extra", "passes"), &ChemLab::set_optics_extra);

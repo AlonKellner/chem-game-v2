@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.129.2 (Stage 109)
+
+- §12.3 (Stage 109, `docs/TDD_109_CLEAR_REFLECTION.md`; the user's split at Stage 78, and choice, 2026-12-01: the
+  front reflection now; walked as mercury's, 2026-12-01): **a clear surface's first reflection is a ray of its own**:
+  what the first clear surface a ray meets turns back (the face toward the eye) is walked from it as a ray mercury
+  turns back is (`ray_met`'s second leg, the truth's `exact_ray` from a `MirrorStart`): what is held in front, the
+  layers behind, the room's faces and wall show in glass and clear liquids, where it was the room's mean; the later
+  surfaces' as before. A clear vessel's pixels follow every body of another layer. Both tracers keep that surface's
+  share, place and way; a kept beam keeps the mirror's share and light at its nodes (`KEPT_VECS`, `CG_OPTICS_KEPT_VECS`
+  26 to 30). The reflections behind the first: Open (branch
+  `reflection-branches-2`: a truth summing every branch from where it split, corrections drawing theirs, `O27`).
+
 ## 0.129.1 (2026-12-01, Stage 101; signed off by the user: "Let's land this and proceed")
 
 - §6, **the room's pressure** (Stage 101, `docs/TDD_101_PRESSURE_AROUND.md`): a world's own, fixed for its life; at
