@@ -37,6 +37,9 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	} else if (v.kind == "burner") {
 		w = 56;
 		h = 26;
+	} else if (v.kind == "stopper" && v.lid_mm > 0.0) { // (Stage 111) a crucible's lid
+		w = 44;
+		h = 7;
 	} else if (v.kind == "stopper") { // a rubber bung (Stage 28)
 		w = 24;
 		h = 16;

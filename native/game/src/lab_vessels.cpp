@@ -656,7 +656,60 @@ auto Lab::Impl::set_exchanges() -> void {
 		if (std::fabs(exchange - now) > 1e-3 * exchange) {
 			world().set_exchange(x.mouth, exchange);
 		}
+		// (Stage 111) and by buoyancy: its gas lighter than the room's air rises out of its mouth as the air falls in
+		// (Epstein's exchange through a thin opening of its mouth's width; through a stopper's bore, or a lid's gap, the
+		// smaller of the two). A vessel that holds a liquid keeps to diffusion (the user's choice, 2026-12-01): its gas is
+		// held at its liquid's saturation, a real one's far from it (its evaporation is limited at its surface, which is not
+		// yet rated), and buoyancy would carry that saturated gas away many times faster than water evaporates
+		bool wet = false;
+		for (const CellId c : cells) {
+			const CellState &st = world().snapshot_cell(c);
+			for (size_t k = 0; k < st.amount.size() && !wet; ++k) {
+				const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(k) });
+				wet = st.amount[k] > 0 && def.phase == Phase::Liquid && !def.wall;
+			}
+		}
+		const double inside = wet ? 0.0 : gas_density(x.cell), outside = gas_density(air);
+		double width = 0.02 * g->mouth(), flow = walls::exchange_flow(width, 0.0, inside, outside);
+		if (x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind == Kind::Stopper && items[static_cast<size_t>(x.holds)].bore_mm > 0.0) {
+			const Item &s = items[static_cast<size_t>(x.holds)];
+			const double bore = walls::exchange_flow(1e-3 * s.bore_mm, 1e-3 * s.bore_length_mm, inside, outside);
+			if (bore < flow) {
+				flow = bore;
+				width = 1e-3 * s.bore_mm;
+			}
+		}
+		// what a net outflow through it leaves of that (Cooper's): the gas its last step drove out, by volume
+		if (flow > 0.0 && inside > 0.0) {
+			const StepFlows &flows = sim->flows();
+			const size_t slot = static_cast<size_t>(x.mouth.index) * PROCESSES + static_cast<size_t>(Process::Settle);
+			if (slot < flows.grams.size() && sim->step_seconds() > 0.0) {
+				const Edge &e = world().edges()[static_cast<size_t>(x.mouth.index)];
+				const double out_g = (e.a == x.cell ? 1.0 : -1.0) * flows.grams[slot];
+				flow *= walls::exchange_left(out_g * 1e-3 / sim->step_seconds() / inside, width, inside, outside);
+			}
+		}
+		const double was = world().edges()[static_cast<size_t>(x.mouth.index)].convection;
+		if (std::fabs(flow - was) > 1e-3 * std::max(flow, was)) {
+			world().set_convection(x.mouth, flow);
+		}
 	}
+}
+
+auto Lab::Impl::gas_density(CellId cell) const -> double {
+	const CellState &st = world().snapshot_cell(cell);
+	double n = 0.0, kg = 0.0;
+	for (size_t s = 0; s < st.amount.size(); ++s) {
+		const SpeciesId id{ static_cast<int32_t>(s) };
+		if (st.amount[s] == 0 || table().species(id).phase != Phase::Gas) {
+			continue;
+		}
+		const double mol = static_cast<double>(st.amount[s]) * MOL_PER_QUANTUM;
+		n += mol;
+		kg += mol * static_cast<double>(table().molar_mass_ug(id)) * 1e-9;
+	}
+	const double t = kelvin(cell);
+	return n > 0.0 && t > 0.0 ? P_ATMOSPHERE * (kg / n) / (GAS_CONSTANT * t) : 0.0;
 }
 
 auto Lab::Impl::lowest_cell(const Item &v) const -> CellId {

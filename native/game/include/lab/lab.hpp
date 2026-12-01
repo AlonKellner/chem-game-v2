@@ -98,6 +98,7 @@ struct ItemView {
 	bool sealed = false, screwed = false;
 	double gives_way_kpa = 0.0;
 	double hold_n = 0.0;
+	double lid_mm = 0.0; // (Stage 111) a stopper that is a lid: the widest mouth it rests on, mm
 	double valve = 0.0; // a burner
 	std::vector<std::pair<std::string, double>> flame_load; // (Stage 82) a burner: the metals in its flame (symbol, mol)
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power
@@ -175,6 +176,7 @@ struct ItemView {
 	// offset, to its resolution
 	std::string label;
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
+	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
 	double marks_ml = 0.0;
 	// volumetric glass (Stage 52): its class A tolerance and its scale's divisions, mL; a mark's true volume (a pipette's,

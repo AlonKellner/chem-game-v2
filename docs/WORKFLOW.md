@@ -121,7 +121,7 @@ repository.
   every core. (Stage 123) In the gates' queue, a ticket like `make gates`'s; and under the sanitizers the cover alone
   (`GATE_ASAN_COVER=1`, `gate_cache.py ctest --cover`): of the entries to run, the cheapest that between them run every
   line and branch of the game's code the rest run (each entry's lines, by their text, in `cover.json` beside the impact
-  map, made by `make impact-map`); the week's uncached run runs every entry. (Stage 126) Its daemon runs itself again when a land changed its code, and after each verification the map is made again for every entry whose map is old (`IMPACT_STALE=1`), not only those that ran. A failure is not reverted: its status (`~/Library/Caches/chem-game-v2/verify/`), a
+  map, made by `make impact-map`); the week's uncached run runs every entry. (Stage 126) Its daemon runs itself again when a land changed its code, and after each verification the map is made again for every entry whose map is old (`IMPACT_STALE=1`), not only those that ran. (Stage 131) Its verdict is written as soon as its gates end, the map made after it (`verify_main.py status` says so: `mapping what each entry reaches`; the map's own seconds beside the verdict's). A failure is not reverted: its status (`~/Library/Caches/chem-game-v2/verify/`), a
   notification, and a banner every make prints, `!! main's verification failed at ...`. An agent that sees it fixes
   it on a branch and lands the fix.
 

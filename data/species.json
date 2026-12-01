@@ -6,7 +6,7 @@
 		{"id": "copper_oxide", "formula": "CuO", "phase": "s", "density": 6.315, "thermo": {"hf_kj": -156.06, "cp": 42.246, "s0": 42.59}},
 		{"id": "carbon_dioxide", "formula": "CO2", "phase": "g", "thermo": {"hf_kj": -393.51, "cp": 37.13, "s0": 213.785}, "air_diffusion": {"cm2_s": 0.160, "exponent": 1.75}},
 		{"id": "water", "formula": "H2O", "phase": "l", "density": 0.997048, "thermo": {"hf_kj": -285.83, "cp": 75.375, "s0": 69.95}},
-		{"id": "steam", "formula": "H2O", "phase": "g", "thermo": {"hf_kj": -241.826, "cp": 33.59, "s0": 188.835}, "air_diffusion": {"cm2_s": 0.254, "exponent": 1.87}},
+		{"id": "steam", "formula": "H2O", "phase": "g", "thermo": {"hf_kj": -241.826, "cp": 33.59, "s0": 188.835}, "air_diffusion": {"cm2_s": 0.254, "exponent": 1.620, "inverse_t_k": 84.181}},
 		{"id": "nitrogen", "formula": "N2", "phase": "g", "thermo": {"hf_kj": 0, "cp": 29.124, "s0": 191.609}, "air_diffusion": {"cm2_s": 0.21, "exponent": 1.76}},
 		{"id": "oxygen", "formula": "O2", "phase": "g", "thermo": {"hf_kj": 0, "cp": 29.383, "s0": 205.152}, "air_diffusion": {"cm2_s": 0.21, "exponent": 1.80}},
 		{"id": "sulfuric_acid_aq", "retired": true, "formula": "H2SO4", "phase": "aq", "ions": {"H+1": 2, "SO4-2": 1}, "volume_cm3": 35.7, "thermo": {"hf_kj": -909.27, "cp": -293.8, "s0": 20.1}},
@@ -203,6 +203,11 @@
 		{"id": "cyclohexane_vapour", "formula": "C6H12", "phase": "g", "thermo": {"hf_kj": -122.925, "cp": 119.01, "s0": 299.00}, "air_diffusion": {"cm2_s": 0.083, "exponent": 1.75}},
 		{"id": "mercury_vapour", "formula": "Hg", "phase": "g", "thermo": {"hf_kj": 61.372, "cp": 21.597, "s0": 174.989}, "air_diffusion": {"cm2_s": 0.1423, "exponent": 1.81}},
 		{"id": "dodecane", "formula": "C12H26", "phase": "l", "density": 0.74573, "thermo": {"hf_kj": -352.1, "cp": 375.93, "s0": 490.66}},
-		{"id": "dodecane_vapour", "formula": "C12H26", "phase": "g", "thermo": {"hf_kj": -290.815, "cp": 294.146, "s0": 624.422}, "air_diffusion": {"cm2_s": 0.049, "exponent": 1.75}}
+		{"id": "dodecane_vapour", "formula": "C12H26", "phase": "g", "thermo": {"hf_kj": -290.815, "cp": 294.146, "s0": 624.422}, "air_diffusion": {"cm2_s": 0.049, "exponent": 1.75}},
+		{"id": "magnesium_oxide", "formula": "MgO", "phase": "s", "density": 3.585, "grain_um": 10, "thermo": {"hf_kj": -601.6, "cp": 37.02, "s0": 26.95}},
+		{"id": "magnesium_nitride", "formula": "Mg3N2", "phase": "s", "density": 2.71, "grain_um": 10, "thermo": {"hf_kj": -461.08, "cp": 104.53, "s0": 87.86}},
+		{"id": "aluminium", "formula": "Al", "phase": "s", "density": 2.70, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 24.2, "s0": 28.3}},
+		{"id": "lead", "formula": "Pb", "phase": "s", "density": 11.34, "grain_um": 20, "thermo": {"hf_kj": 0, "cp": 26.65, "s0": 64.8}},
+		{"id": "porcelain", "formula": "Al6Si2O13", "phase": "s", "wall": true, "conductivity": 5.0, "thermo": {"hf_kj": 0, "cp": 404.7, "s0": 0}}
 	]
 }

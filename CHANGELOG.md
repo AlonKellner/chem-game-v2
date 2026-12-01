@@ -12,6 +12,44 @@
   26 to 30). The reflections behind the first: Open (branch
   `reflection-branches-2`: a truth summing every branch from where it split, corrections drawing theirs, `O27`).
 
+## Stage 131 (2026-12-01; GAME_SPEC stays 0.129.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceeed")
+
+- `docs/TDD_131_VERIFY_VERDICT.md` (the user: "shorten the verification"): **main's verification says its verdict as
+  soon as its gates end**, the map of what each entry reaches made after (923 s of a6a1663's 3,148 had come before a
+  failure was said). Measured and not adopted: mapping at every third sample (591 s against 221 s for the 66 entries
+  that sample, the same files for all, but the lines and branches the sanitizers' cover is chosen from fewer in 26),
+  and the release half run in the coverage tree (2.3 to 17 times its cost). The verification is bound by the
+  machine's work: nearly every land reruns nearly every entry.
+
+## 0.129.0 (2026-12-01, Stage 129; the acid at its temperature, steam in NIST's form; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_129_ACID_AND_STEAM.md` (Stage 128's open gaps, the user's "fix the two model gaps"): **the acid's gap with
+  Staples was the test's**: the tests' `settled` took a state to its equilibria insulated, and the bisulfate's own heat
+  cooled 5 mol/kg of the acid 16 K. Settled at 25 °C, Pitzer, Roy and Silvester's model as published keeps to Staples'
+  Table 42 within 1.1 % in γ to 3 mol/kg (3.2 % at 5), φ within 2 % to 5.
+- The copper oxide's and malachite's surface laws, fitted at Stage 63 through the cold acid, fitted again (Majima's
+  order 0.5049, Nicol's 0.6822), each within 1e-4 of its source at its conditions.
+- §6: **a gas's diffusion in air takes NIST TN 2279's form**, `D298 (T/298.15)^n exp(−B (1/T − 1/298.15))`: steam's
+  1.620 and 84.181 K (a power alone, 1.87, was 1.35 % off at 450 K and far more in a flame). The spirit burner's
+  plume calibrated again to its 2196 K (0.000898 mol/s).
+- Goldens re-recorded (the user's approval): the pressure session's results unchanged; the demo's beaker's water
+  +2.1 mg (less evaporated), its air's nitrogen and oxygen in the sixth digit, its pentahydrate as before.
+
+## 0.127.2 (2026-11-30, Stage 111; the user's choices: experiments 9 and 21, the nitride where the oxygen runs out, buoyant exchange at dry vessels; signed off by the user: "Approved, land and proceed")
+
+- §6 (Stage 111, `docs/TDD_111_MAGNESIUM.md`): **buoyant exchange**: a vessel whose gas is lighter than the room's air
+  (hotter, or richer in steam) exchanges it through its mouth by buoyancy as well as by diffusion (Epstein's law for a
+  horizontal opening, `Edge::convection`; cut by a net outflow, Cooper's combined model), where it holds no liquid
+  (a wet vessel's gas held saturated: the user's choice); only gases cross an exchange, every edge's from the
+  fractions as the process began. The demo's and the pressure session's records re-recorded with the user's approval.
+- §7: **a surface law driven by a gas** (its partial pressure; its diffusion to the grains). **Magnesium burned**: its
+  oxidation (Ea 148 kJ/mol, calibrated to Wu et al.'s bulk magnesium at 500 C), its nitride where the oxygen runs out
+  (a calibration), the nitride burning in air, its hydrolysis, the hydroxide's dehydroxylation (Trittschack et al.'s
+  DTG peaks within 2 K). Magnesium oxide and nitride (NIST-JANAF, CODATA); aluminium and lead (CRC, CODATA; lead a new
+  element), their measured optical constants.
+- §13: **a porcelain crucible** and its lid (a stopper resting on a mouth up to its width, with a gap), a pipeclay
+  triangle; a thermometer's `caught_up` condition.
+- §13.7: the experiments `magnesium_oxide` (Mg : O 1.000) and `specific_heat` (aluminium 0.93 J/g K).
 ## 0.127.1 (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")
 
 - §6, Tubes, **a liquid's end pulls** (Stage 100, `docs/TDD_100_LIQUID_IN_GLASS.md`; the plan's "a capillary's

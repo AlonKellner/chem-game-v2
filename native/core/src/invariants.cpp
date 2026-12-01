@@ -1456,7 +1456,7 @@ Violations check_E1(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		const bool known = x.edge.index >= 0 && static_cast<size_t>(x.edge.index) < trace.edges.size();
 		const Edge *e = known ? &trace.edges[static_cast<size_t>(x.edge.index)] : nullptr;
-		const bool joins = e != nullptr && e->open && e->exchange > 0.0 && (e->phases & PHASES_GAS) != 0 &&
+		const bool joins = e != nullptr && e->open && (e->exchange > 0.0 || e->convection > 0.0) && (e->phases & PHASES_GAS) != 0 && // (Stage 111: or by buoyancy)
 				((e->a == x.from && e->b == x.to) || (e->a == x.to && e->b == x.from));
 		const bool gas = x.species.index >= 0 && x.species.index < static_cast<int32_t>(table.species_count()) && table.species(x.species).phase == Phase::Gas;
 		// at most what takes the two fractions to equal, and a quantum besides (the move is a whole number of them)

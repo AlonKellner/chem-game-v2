@@ -1735,7 +1735,9 @@ double gas_diffusion(const SpeciesTable &table, SpeciesId species, double temper
 	if (def.phase != Phase::Gas || !(def.air_diffusion > 0.0) || !(temperature > 0.0)) {
 		return 0.0;
 	}
-	return def.air_diffusion * chem::pow(temperature / 298.15, def.air_exponent);
+	// (Stage 129) NIST TN 2279's form: its reciprocal temperature's term, none but where a gas has one
+	const double inverse = def.air_inverse_t > 0.0 ? chem::exp(-def.air_inverse_t * (1.0 / temperature - 1.0 / 298.15)) : 1.0;
+	return def.air_diffusion * chem::pow(temperature / 298.15, def.air_exponent) * inverse;
 }
 
 double liquid_density(const SpeciesTable &table, const CellState &cell) {

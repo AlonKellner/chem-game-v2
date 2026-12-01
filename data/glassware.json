@@ -160,6 +160,17 @@
 			"burst_kpa": 150
 		},
 		{
+			"name": "crucible",
+			"standard": "a porcelain crucible, wide form, 30 mL (CoorsTek 66136: 50 mm across its top, 31 mm high), glazed inside and out (Stage 111)",
+			"sizes": [
+				{"ml": 30, "diameter_mm": 50, "height_mm": 31, "base_mm": 30, "wall_mm": 2.5, "corner": 0.15}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 10,
+			"cap_bore_mm": 4,
+			"burst_kpa": 150
+		},
+		{
 			"name": "test_tube",
 			"standard": "ISO 4142, a heavy-wall tube (PYREX 1624/12M: 16 x 150 mm, 18 mL, 1.8 mm wall)",
 			"sizes": [

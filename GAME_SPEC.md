@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.127.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.129.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1095,13 +1095,25 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
 - An edge may exchange gas (`Edge::exchange`, `World::set_exchange`): its area over the length it diffuses along,
   m. Each step, after the drains and before the settling (`Process::Exchange`), each gas crosses it from the cell
   where its **mole fraction** is the higher, at `D c G (x_a − x_b)` mol/s: `D` its diffusion in air at the two
-  cells' mean temperature (`gas_diffusion`: `D298 (T / 298.15)^n`, `data/species.json`'s `air_diffusion`,
+  cells' mean temperature (`gas_diffusion`: `D298 (T / 298.15)^n exp(−B (1/T − 1/298.15))`, NIST TN 2279's form, `B` steam's
+  alone, Stage 129; `data/species.json`'s `air_diffusion`,
   `docs/DATA_SOURCES.md`), `c` the gas's molar density at 1 atm there, `G` the edge's. Over the step, the exact
   relaxation of the two cells' fractions toward each other, never past equal, each gas with its own enthalpy.
   Driven by the mole fraction, the same air at two temperatures exchanges nothing.
+- (Stage 111) **And by buoyancy** (`Edge::convection`, `World::set_convection`): a volume `Q` that crosses each way
+  a second, every gas at `Q c (x_a − x_b)` mol/s in the same relaxation (only gases cross an exchange).
 - **A vessel's mouth** (the lab, at each step's boundary): Stefan's tube from what the vessel holds up to its
   brim, `G` the integral of `dz / A(z)` over the inside's cross-section inverted (at least 3 mm under the brim's
-  mouth). A vessel of no standard shape, and one closed by what is on its mouth, exchange nothing.
+  mouth). A vessel of no standard shape, and one closed by what is on its mouth, exchange nothing. (Stage 111) Where
+  its gas is lighter than the room's air (hotter, or richer in steam), Epstein's buoyant exchange through a horizontal
+  opening, `Q = Fr D² (g D Δρ / ρ̄)^½`, `D` its mouth's width, `ρ̄` the two gases' mean density, `Fr` his fit over
+  the opening's depth over its width (0.055 for a thin rim; `lab::walls::exchange_flow`); through a stopper's bore or
+  a lid's gap, the smaller of the mouth's and the bore's; a net outflow through it (boiling's steam) cuts it as
+  Cooper's combined model has it, to nothing at flooding (`lab::walls::exchange_left`). A vessel that holds a liquid
+  keeps to diffusion (the user's choice, 2026-12-01): its gas is held at its liquid's saturation, a real one's far
+  from it, and buoyancy would carry that away many times faster than water evaporates (a liquid's evaporation at its
+  surface is not yet rated: §20). Every edge's exchange is worked out from the fractions as the process began, so two
+  vessels alike exchange alike.
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
   room's temperature); a dish's own carbon dioxide and steam leave it as it stands.
@@ -1173,6 +1185,11 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   - The **driver**, if any, is a dissolved reactant whose molality the surface step goes with
     (the acid, for an oxide dissolving in it). It is its concentration, not its activity: the
     rate counts what reaches the surface (Stage 19; with ideal solutions the two were the same).
+    (Stage 111) Or a gas: its partial pressure over the standard's (oxygen, for a metal burning in air), its
+    transport the gas's diffusion to the grains through the gas round them (`Sh = 2`), from its concentration in the
+    cell's gas to nought at a surface that takes it as it comes. Magnesium burns so (Ea 148 kJ/mol, calibrated to Wu et
+    al.'s bulk magnesium at 500 C); so does its nitride, and nitrogen takes it a thousand times more slowly than oxygen
+    (a calibration: no rate measured), so the nitride forms only where the oxygen has run out.
   - **Mixing** is the cell's stirring: 1 at rest. It multiplies the Sherwood number, and so the
     transport step, and nothing else (Stage 23; until then it multiplied every surface rate).
   - With this area the cube root of the amount moves linearly in time, so the step is exact: a
@@ -1427,8 +1444,8 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   it slowly, first order: Cu(OH)₂(s) → CuO(s) + H₂O(g), Fukuda's measured rate (Ea 127 kJ/mol). Two years at
   25 °C, half an hour under boiling water, seconds dry above 150 °C. The oxide keeps its grains.
 - **A gas from a solid.** Malachite dissolves in sulfuric acid at its surface (Nicol's rate: order 0.65 in the
-  acid, Ea 53.6 kJ/mol; Stage 63: refitted at his conditions in the free hydrogen ions, order 0.6812 and
-  55.4 kJ/mol), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
+  acid, Ea 53.6 kJ/mol; Stage 63: refitted at his conditions in the free hydrogen ions, order 0.6822 and
+  55.4 kJ/mol; Stage 129), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
   3 H₂O(l), written Cu₂CO₃(OH)₂(s) + 2 H₂SO₄(aq) → 2 CuSO₄(aq) + CO₂(g) + 3 H₂O(l).
 - The pH is read only within the activity model's range: past 6 mol/kg left over of an acid or a base (one
   boiled nearly dry), a solution has none.
@@ -3383,6 +3400,10 @@ input to them, and a session script is a list of them.
 - **A balloon bursts** when its contents pass its capacity: it comes off the vessel it is on
   (whose mouth opens to the room), its gas is the room's, and it cannot be used again. The report
   lists it among the lab's events.
+- **A crucible** (Stage 111; glassware `crucible`, 30 mL, a porcelain wall): over a burner it stands in a pipeclay
+  triangle; its **lid** a stopper with `lid_mm`, which rests on any mouth up to its width rather than sealing a neck,
+  with a gap (`bore_mm`, `bore_length_mm`) its air exchanges through. A thermometer's `caught_up` condition: its
+  reading within 0.05 K of what it follows (a tutorial waits on it before a reading).
 - **A spirit burner** (Stage 124; a bench item of kind `spirit_burner`: `fuel_g` of ethanol, 30 g unless stated;
   `glass_g`; `radiant_fraction` to set its own): a burner (it goes under a vessel, on a gauze, as any does) of three
   cells, its flame's zone, its wick's top and its bottle (§7, Burning in a flame). It has no valve: a match lights it
@@ -4414,6 +4435,13 @@ stand on.
     - `oil_and_water` (Stage 99): 30 g of dodecane, then 135 g of mercury, poured into 80 g of blue copper sulfate
       solution: the oil over the solution over the mercury, by their densities (0.75, 1.03 and 13.5 g/mL); stirred,
       still layers; the copper all in the water. The report asks where each lies and how many liquids stand there.
+    - `magnesium_oxide` (experiment 9; Stage 111): 0.25 g of magnesium ribbon burned in a porcelain crucible over a
+      burner, its lid lifted for the flare, heated on until all oxide, a few drops of water and heated again, weighed
+      cold: Mg : O 1.000. Where its oxygen runs out under the lid, a little nitride, which the air burns while the
+      crucible is hot.
+    - `specific_heat` (experiment 21; Stage 111): the foam cup's constant by warm and cold water, then an unknown
+      metal lump (aluminium, iron, copper or lead, by the seed) heated in a boiling bath and dropped in; its c, and
+      Dulong and Petit's name for it (aluminium: 0.93 J/g K against the CRC's 0.897 at 25 C).
     - `combustion` (experiment 25; Stage 124): a spirit burner of ethanol weighed, heating 100 g of water in a 250 mL
       conical flask 20 K warmer, capped and weighed again: some 1.6 g burned, -239 kJ/mol, 17 % of the table's 1367
       (the heat of burning to liquid water): the rest goes up past the flask in the hot gases, a fifth as its light,
@@ -4665,7 +4693,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | G2 | Every part's signal is its own condition while its inputs, as they were at the end of the step before, let it; an alarm sends none | exact | 13 |
 | G3 | A controller's level is within 0 and 1, and 0 while its inputs do not let it or it is untuned; its signal is its level above 0 | exact | 26 |
 | G4 | A control following a controller by PWM is on, over each whole period, for the steps the level at the period's start gives (its share of the period, rounded to a whole step) | exact | 26 |
-| E1 | A gas exchanged at an open mouth moves only down its mole fraction's difference (Stage 50; `chem/invariants.hpp`): along an open edge that exchanges gas and joins the two cells, no further than to equal fractions; every other gas transfer still bulk flow (T1). It fires on a gas moved against its fraction, a move a thousand times what equalises, and an exchange along an edge that does not exchange | exact | 50 |
+| E1 | A gas exchanged at an open mouth moves only down its mole fraction's difference (Stage 50; `chem/invariants.hpp`): along an open edge that exchanges gas (by diffusion or, Stage 111, by buoyancy) and joins the two cells, no further than to equal fractions; every other gas transfer still bulk flow (T1). It fires on a gas moved against its fraction, a move a thousand times what equalises, and an exchange along an edge that does not exchange | exact | 50 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 
@@ -4796,7 +4824,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Activity coefficients are those of 25 °C at every temperature; CuSO₄(aq)'s `Hf`, `S°` and `Cp` are fitted to its solubility | The solubility is within 2.6% of the handbook from 0 to 100 °C in water alone. There is no heat of dilution. The dissolved salt's fitted heat capacity (+212 J/mol·K, where real ions have strongly negative ones) carries the temperature dependence of its activity: the demo's solution holds about 4% too much heat per kelvin |
 | The activity coefficients are extrapolated beyond their data: CuSO₄'s to 1.4 mol/kg, the acid's to 5 | In a solution boiled down past them only the trend is right; the lower hydrates crystallise there. CuSO₄'s C^φ is left out so that the water's activity falls at every strength |
 | Between the acid's and the salt's ions one term alone, copper's with the bisulfate (Stage 63: its β0 calibrated to one old measurement; no θ or ψ) | The acid lowers the salt's solubility to 0.54 of it at 15 °C with 1 mol/kg of acid, as that measurement (Holler and Peffer, on an unclear basis); elsewhere the trend only |
-| Sulfuric acid by Pitzer, Roy and Silvester with its bisulfate at PHREEQC's constant (Stage 63); no vapour of its own | Its stoichiometric activity within 2% of Staples to 5 mol/kg. (Stage 64: its heat capacity NBS's at infinite dilution, −293.8 J/K mol, no longer the pure liquid's; water's ionisation −223.8, pKw from the tables 12.31 at 100 °C against IAPWS's 12.25, its heat capacity held constant) |
+| Sulfuric acid by Pitzer, Roy and Silvester with its bisulfate at PHREEQC's constant (Stage 63); no vapour of its own | Its stoichiometric activity within 1.1% of Staples to 3 mol/kg, 3.2% at 5; its osmotic coefficient within 2% to 5 (Stage 129: at 25 °C). (Stage 64: its heat capacity NBS's at infinite dilution, −293.8 J/K mol, no longer the pure liquid's; water's ionisation −223.8, pKw from the tables 12.31 at 100 °C against IAPWS's 12.25, its heat capacity held constant) |
 | Metals and precipitates (Stage 76): a precipitate forms and dissolves at once (a fast equilibrium), as one form (the fresh precipitate's, not its aged one), its grains of one size; no complex (zincate and aluminate in a strong base, silver's and copper's with ammonia: step E's next stage); silver chloride does not grey in light; FeOH²⁺'s absorption past 390 nm its band's tail, not measured; iron(III) hydroxide's heat capacity Kopp's; the activity model's pairs 25 °C's | Calcite's and gypsum's solubility products within 0.08 of wateq4f's to 50 °C, 0.16 at 80; saturated calcium hydroxide 0.07 low in pH at 50 °C; zinc and aluminium hydroxides do not redissolve in excess base |
 | Conductivity (Stage 65): one ion size for every ion; the per-ion Onsager form exact only for a 1:1 electrolyte's pair; no ion association; no viscosity of the solution itself; Walden's exponent one for all ions but H⁺, from KCl and HCl (OH⁻ and the rest assumed as K⁺ and Cl⁻); a meter reads at the solution's temperature, uncompensated | Within 0.5 % of the measured to 0.1 mol/L; past it HCl reads high (2.5 % at 0.5 mol/L, 8 % at 1) and 1 M KCl low (1.5 % at 25 °C, 6 % at 0 °C); a doubly charged ion's conductivity is less exact |
 | The weak acids' and indicators' activity (Stage 64): neutral solutes ideal (no λ); no Pitzer pair for K⁺ with hydrogen phthalate, for the indicators' ions or NH₄⁺ with acetate; no mixing terms (θ, ψ) | IUPAC's phosphate and carbonate standards within 0.03, KHP's 0.02 low; bromothymol blue's apparent pKa at I = 0.1 within 0.02 of the measured; no salting out of a neutral solute |
@@ -4821,7 +4849,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A reverse reaction's rate is proportional to the same reactant as the forward one | Malachite reforms from CuO, CO₂ and steam only where some malachite is left; fully decomposed, it never does |
 | Processes applied in sequence | A time shift of about one step |
 | No pressure below 1 atm: a rigid cell that cannot draw enough gas is left under-full and flagged | Arises only when a closed flask cools below the temperature at which it was closed with nothing to draw from |
-| Gas moves by bulk flow, and by diffusion only at an open vessel's mouth (Stage 50: Stefan's tube, from what it holds to its brim); none between cells joined otherwise; no convection | A flask and its balloon keep different compositions until gas flows between them; a warm vessel's gas really leaves it by convection far faster than by diffusion, so a hot dish keeps its own gas longer here than in a lab |
+| Gas moves by bulk flow, and at an open vessel's mouth by diffusion (Stage 50: Stefan's tube) and by buoyancy where its gas is lighter than the room's (Stage 111: Epstein's exchange through a thin opening); none between cells joined otherwise | A flask and its balloon keep different compositions until gas flows between them; a vessel's mouth exchanges as a thin opening in a still room, measured for density differences a fifth of a hot crucible's |
 | Air is 79% N₂ and 21% O₂ | Argon (0.9%) and the rest are left out |
 | Steam is an ideal gas with a constant heat capacity | Water boils at 100.44 °C at 1 atm (373.124 K is 99.97 °C); its saturation pressure is within 2% from 25 to 100 °C |
 | Fast phase change has no barrier | No superheating, no supercooling, no fog: vapour condenses the moment it is saturated |

@@ -1,0 +1,533 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 111; docs/CURRICULUM.md, experiment 21) on data/benches/specific_heat.json: a calorimeter's constant, then an unknown metal's specific heat.",
+	"title": "Experiment: a metal's specific heat",
+	"bench": "../benches/specific_heat.json",
+	"report": [
+		{
+			"label": "the metal's mass",
+			"unit": "g",
+			"truth": "cup.aluminium.g + cup.iron.g + cup.copper.g + cup.lead.g",
+			"tolerance": 0.03,
+			"why": "The dish with the lump less the empty dish: weighing by difference, the dish's own mass cancelling."
+		},
+		{
+			"label": "the metal's specific heat",
+			"unit": "J/g K",
+			"truth": "(24.2 * cup.aluminium.mol + 25.1 * cup.iron.mol + 24.435 * cup.copper.mol + 26.65 * cup.lead.mol) / (cup.aluminium.g + cup.iron.g + cup.copper.g + cup.lead.g)",
+			"tolerance": 0.2,
+			"relative": true,
+			"why": "The heat the lump gave, m c (T_bath - T_final), is what the water and the cup took, (m_w 4.18 + C)(T_final - T_start). The cup's constant C from the first part: the warm water's heat lost is the cold water's and the cup's gained. The thermometer lags the water a few seconds, and the lump carries a little hot water with it in a real lab: the small rise makes every tenth of a degree count."
+		},
+		{
+			"label": "the metal is",
+			"single": true,
+			"choices": [
+				{
+					"label": "aluminium (0.90 J/g K)",
+					"truth": "cup.aluminium.mol"
+				},
+				{
+					"label": "iron (0.45 J/g K)",
+					"truth": "cup.iron.mol"
+				},
+				{
+					"label": "copper (0.385 J/g K)",
+					"truth": "cup.copper.mol"
+				},
+				{
+					"label": "lead (0.13 J/g K)",
+					"truth": "cup.lead.mol"
+				}
+			],
+			"why": "Dulong and Petit: a metal's heat capacity is near 25 J per mole per kelvin, so c times its molar mass is near 25. Aluminium 27 g/mol, iron 56, copper 64, lead 207."
+		}
+	],
+	"steps": [
+		{
+			"part": "The cup's constant",
+			"title": "50 mL of cold water",
+			"text": "Pick up the water, right-click the cylinder, type 50 and click \"pour\".",
+			"checks": [
+				{
+					"text": "water in the cylinder",
+					"when": {
+						"quantity": {
+							"item": "cylinder",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 40
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:cold",
+						"item:cylinder"
+					]
+				},
+				{
+					"type": "50"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Into the cup",
+			"text": "Pick up the cylinder, right-click the cup, drag the slider to the end and click \"pour\". Right-click the cup and record its temperature.",
+			"checks": [
+				{
+					"text": "the cold water in the cup",
+					"when": {
+						"item": "cup",
+						"species": "water",
+						"above_g": 40
+					}
+				},
+				{
+					"text": "its temperature recorded",
+					"when": {
+						"item": "cup",
+						"recorded": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:cylinder",
+						"item:cup"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"click": "item:cup"
+				},
+				{
+					"click": "record:cup:celsius"
+				}
+			]
+		},
+		{
+			"title": "50 mL of warm water",
+			"text": "Pick up the warm water, right-click the cylinder, type 50 and click \"pour\".",
+			"checks": [
+				{
+					"text": "warm water in the cylinder",
+					"when": {
+						"quantity": {
+							"item": "cylinder",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 40
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:warm",
+						"item:cylinder"
+					]
+				},
+				{
+					"type": "50"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "The warm water settling",
+			"text": "Wait until the thermometer has caught up with the warm water in the cylinder.",
+			"checks": [
+				{
+					"text": "the thermometer caught up",
+					"wait": true,
+					"when": {
+						"item": "cylinder",
+						"caught_up": true
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "The warm water's temperature",
+			"text": "The warm water cools a little on the cylinder's glass: wait until the thermometer has caught up, then right-click the cylinder and record its temperature, just before you pour it.",
+			"checks": [
+				{
+					"text": "the warm water's temperature recorded",
+					"when": {
+						"item": "cylinder",
+						"recorded": "celsius"
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:cylinder"
+				},
+				{
+					"click": "record:cylinder:celsius"
+				}
+			]
+		},
+		{
+			"title": "Mixed in the cup",
+			"text": "Pour it all into the cup, then right-click the cup and click \"stir\".",
+			"checks": [
+				{
+					"text": "the warm water in the cup, stirred",
+					"when": {
+						"all": [
+							{
+								"item": "cup",
+								"species": "water",
+								"above_g": 90
+							},
+							{
+								"item": "cup",
+								"stirred": true
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:cylinder",
+						"item:cup"
+					]
+				},
+				{
+					"click": "panel:slider@1"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"click": "item:cup"
+				},
+				{
+					"click": "stir:cup"
+				}
+			]
+		},
+		{
+			"title": "The thermometer catching up",
+			"text": "The thermometer follows the water a few seconds behind: wait until it has caught up.",
+			"checks": [
+				{
+					"text": "the thermometer caught up",
+					"wait": true,
+					"when": {
+						"item": "cup",
+						"caught_up": true
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "The mixture's temperature",
+			"text": "Right-click the cup and record its temperature.",
+			"checks": [
+				{
+					"text": "its temperature recorded again",
+					"when": {
+						"item": "cup",
+						"recorded": "celsius",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:cup"
+				},
+				{
+					"click": "record:cup:celsius"
+				}
+			]
+		},
+		{
+			"part": "The metal",
+			"title": "The lump weighed",
+			"text": "Drag the dish with the lump onto the balance and record what it reads.",
+			"checks": [
+				{
+					"text": "the dish on the balance",
+					"when": {
+						"item": "scale",
+						"under": "dish"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "Into the bath",
+			"text": "Drag the dish onto the water bath and tip the lump in. Record what the balance reads for the empty dish: the lump's mass is the difference.",
+			"checks": [
+				{
+					"text": "the lump in the bath",
+					"when": {
+						"quantity": {
+							"item": "dish",
+							"what": "solid_ml"
+						},
+						"compare": "below",
+						"value": 0.001
+					}
+				},
+				{
+					"text": "the empty dish weighed",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:bath"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				},
+				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "The bath on the burner",
+			"text": "Drag the burner under the water bath and open its valve fully.",
+			"checks": [
+				{
+					"text": "the burner under the bath, open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"under": "bath"
+							},
+							{
+								"item": "burner",
+								"valve_at_least": 0.9
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:burner",
+						"item:bath"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@1"
+				}
+			]
+		},
+		{
+			"title": "Speed up time",
+			"text": "Speed the clock up ten times.",
+			"checks": [
+				{
+					"text": "time runs at least 10 times faster",
+					"when": {
+						"speed_at_least": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "Boiling",
+			"text": "Wait until the bath boils: the lump in it comes to its temperature.",
+			"checks": [
+				{
+					"text": "the bath boiling",
+					"wait": true,
+					"when": {
+						"item": "bath",
+						"above_c": 99.5
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "The bath's temperature",
+			"text": "Slow the clock to its own pace. Right-click the bath and record its temperature: the lump's. Right-click the cup and record its water's temperature now.",
+			"checks": [
+				{
+					"text": "the bath's temperature recorded",
+					"when": {
+						"item": "bath",
+						"recorded": "celsius"
+					}
+				},
+				{
+					"text": "the cup's recorded a third time",
+					"when": {
+						"item": "cup",
+						"recorded": "celsius",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"click": "item:bath"
+				},
+				{
+					"click": "record:bath:celsius"
+				},
+				{
+					"click": "item:cup"
+				},
+				{
+					"click": "record:cup:celsius"
+				}
+			]
+		},
+		{
+			"title": "The lump into the cup",
+			"text": "Drag the bath onto the cup and tip the lump in, quickly, then put the bath's burner out (close its valve).",
+			"checks": [
+				{
+					"text": "the lump in the cup",
+					"when": {
+						"quantity": {
+							"item": "cup",
+							"what": "solid_ml"
+						},
+						"compare": "above",
+						"value": 0.5
+					}
+				},
+				{
+					"text": "the burner's valve closed",
+					"when": {
+						"item": "burner",
+						"valve_at_most": 0.0
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:bath",
+						"item:cup"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				}
+			]
+		},
+		{
+			"title": "The lump's heat in the water",
+			"text": "Wait until the thermometer has caught up with the water.",
+			"checks": [
+				{
+					"text": "the thermometer caught up",
+					"wait": true,
+					"when": {
+						"item": "cup",
+						"caught_up": true
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "The highest temperature",
+			"text": "The stirrer still turning, right-click the cup and record its highest temperature.",
+			"checks": [
+				{
+					"text": "its temperature recorded a fourth time",
+					"when": {
+						"item": "cup",
+						"recorded": "celsius",
+						"recorded_count": 4
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:cup"
+				},
+				{
+					"click": "record:cup:celsius"
+				}
+			]
+		}
+	]
+}

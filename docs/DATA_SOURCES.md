@@ -946,7 +946,7 @@ coefficient in air at 298.15 K and 1 atm, and its power of the temperature, `D =
 
 | Gas | D298 (cm²/s) | n | Source | Held by |
 |---|---|---|---|---|
-| H₂O | 0.254 | 1.87 | NIST TN 2279 (D. R. Burgess Jr., *Self-Diffusion and Binary-Diffusion Coefficients in Gases*, 2024), Table 1a: H₂O in N₂, 0.254 at 298 K (2–3 %), ln D = −10.324 − 84.181/T + 1.620 ln T over 150–2000 K; n its local power at 298 K. Incropera's Table A.8 gives H₂O–air 0.26 | `measured: gases diffuse in air at NIST's and Incropera's coefficients` (within 1 % of NIST's fit from 280 to 420 K, 1.35 % at 450 K: Stage 128); `exchange: an open flask of water evaporates into dry air at Stefan's rate` |
+| H₂O | 0.254 | 1.620, B 84.181 K (Stage 129; 1.87 before) | NIST TN 2279 (D. R. Burgess Jr., *Self-Diffusion and Binary-Diffusion Coefficients in Gases*, 2024), Table 1a: H₂O in N₂, 0.254 at 298 K (2–3 %), ln D = −10.324 − 84.181/T + 1.620 ln T over 150–2000 K; n its local power at 298 K. Incropera's Table A.8 gives H₂O–air 0.26 | `measured: gases diffuse in air at NIST's and Incropera's coefficients` (Stage 129: NIST's own form, D = D298 (T/298.15)^n exp(-B (1/T - 1/298.15)), its n and B; the table's 0.254 at 298 K kept, 0.58 % over the fit's own 0.2525 at every temperature); `exchange: an open flask of water evaporates into dry air at Stefan's rate` |
 | CO₂ | 0.160 | 1.75 | Incropera, *Fundamentals of Heat and Mass Transfer*, Table A.8, CO₂–air (via Wikipedia's *Mass diffusivity*, after Cussler); n Fuller, Schettler and Giddings' 1.75. **Medium confidence**: NIST TN 2279 lists CO₂–N₂ at 0.224 (1–3 %, its ref. 31) where the handbooks give 0.16–0.17 | the same |
 | O₂ | 0.21 | 1.80 | Incropera Table A.8, O₂–air; n NIST TN 2279's O₂ self-diffusion fit at 298 K | the same |
 | N₂ | 0.21 | 1.76 | calibrated: nitrogen's exchange in air is with its oxygen, O₂–air's coefficient; NIST TN 2279's self-diffusion of N₂ (0.209) and O₂ (0.215) bracket it; n its N₂ fit | — |
@@ -1253,9 +1253,9 @@ model's own SO₄²⁻: ΔfH° −893.162, S° 112.19, Cp° 378.1. Its diffusion
 
 The acid's activity model, from pitzer.dat (Pitzer, Roy and Silvester 1977 with the bisulfate): H⁺–SO₄²⁻
 β0 0.0298, β1 0, Cφ 0.0438; H⁺–HSO₄⁻ β0 0.2065, β1 0.5556; Na⁺–HSO₄⁻ β0 0.0454, β1 0.398. With the bisulfate at its
-equilibrium the acid's stoichiometric osmotic coefficient keeps to Staples's within 2% to 5 mol/kg, its mean activity
-coefficient within 2% to 1 mol/kg and 3.9, 6.6 and 10.5% over at 2, 3 and 5 (Stage 128: the 2% claimed to 5 mol/kg
-had held only by the test's absolute margin) (`solution: the data oracle: copper sulfate and the acid as electrolytes`); 0.1 mol/kg of the acid holds
+equilibrium the acid's stoichiometric osmotic coefficient keeps to Staples's within 2% to 5 mol/kg (1.6% to 3), its
+mean activity coefficient within 1.1% to 3 mol/kg and 3.2% under at 5 (Stage 129: measured at 25 °C; the test had
+settled the acid insulated, cooled by its bisulfate's heat, and Stage 128 had read the gap there as the model's) (`solution: the data oracle: copper sulfate and the acid as electrolytes`); 0.1 mol/kg of the acid holds
 0.073 mol/kg of bisulfate and reads pH 1.02.
 
 **Copper's hydrolysis, from minteq.v4.dat.** Cu+2 + H2O = CuOH+ + H+: log K −7.497, ΔH 35.81 kJ. Over the model's own
@@ -1266,10 +1266,12 @@ pH 4.8 (measured about 4).
 
 **The surface rates in hydrogen ions.** The oxide's and malachite's rates were measured against the acid's
 concentration; their driver is now the free hydrogen ion, so each is fitted again at its source's own conditions
-through the model's settled acid (0.1 mol/kg: 0.1266 mol/kg H⁺ at 25 °C, 0.1186 at 45 °C; 0.2: 0.2453, 0.2307;
-0.8: 0.9742): Majima's half order between 0.2 and 0.8 M becomes 0.5027 in H⁺, his 69 kJ/mol 70.22 with the
-bisulfate's shift with temperature, the prefactor 1.6937e8; Nicol's 0.65 between 0.1 and 0.2 M becomes 0.6812, his
-53.6 kJ/mol 55.372, the prefactor 5.186e7. Each gate holds the model to the source's law in the acid.
+through the model's settled acid, held at the temperature (Stage 129: settled insulated before, the bisulfate's own
+heat had cooled it, 16 K at 5 mol/kg; 0.1 mol/kg: 0.12651 mol/kg H⁺ at 25 °C, 0.11830 at 45 °C; 0.2: 0.24486,
+0.22995; 0.8: 0.96641): Majima's half order between 0.2 and 0.8 M becomes 0.5049 in H⁺ (0.5027 at Stage 63), his
+69 kJ/mol 70.251 with the bisulfate's shift with temperature, the prefactor 1.7211e8; Nicol's 0.65 between 0.1 and
+0.2 M becomes 0.6822 (0.6812), his 6447 K (53.603 kJ/mol) 55.408, the prefactor 5.2755e7. Each gate holds the model
+to the source's law in the acid (within 1e-4 at the sources' conditions).
 
 ## Weak acids and bases (Stage 64)
 
@@ -2342,11 +2344,11 @@ equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe a
 vapour 2237 K, as the Engineering ToolBox's 2238 K; 2355 K without dissociation). Measured flame fronts of small
 ethanol flames stand at 1270 to 1340 K (Gan et al. 2016, Adv. Mech. Eng. 8, doi 10.1177/1687814015624846; not read).
 
-**The air its plume entrains (calibrated).** 0.000916 mol/s, at air's heat capacity the table's: what holds a burner's
+**The air its plume entrains (calibrated).** 0.000898 mol/s (Stage 129; 0.000916 before steam's diffusion took NIST's form, which at 2170 K is 0.78 of the old power's), at air's heat capacity the table's: what holds a burner's
 zone alone, radiating nothing, at 2196 K. The table's heat capacities are held constant (GAME_SPEC §4.1): a stoichiometric
 mixture of its own would burn at some 2840 K, so the zone is held to the measured flame's heat by the air it draws.
 Held by `spirit burner: calibrated, its flame alone and radiating nothing stands at ethanol's adiabatic flame
-temperature, 2196 K` (2195.2 K).
+temperature, 2196 K` (2196.03 K; 2172.6 at the old flow with steam in NIST's form).
 
 **Design.** Its zone, 100 mL (the flame and the hot gas about it: its time some half a second, which a step of 1/60 s
 resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the wick takes); the air its zone draws by
@@ -2411,3 +2413,81 @@ two fixed points has the mercury's bend alone); its conductivity, 1.2 W/(m K), f
 stem. Gate: `thermometer: its glass grows with it ...` (`native/tests/test_thermometer.cpp`): the bulb's volume at
 0, 50 and 100 °C is `V₂₀ (1 + 9.9 × 10⁻⁶ (t − 20))`, and the thread shows the mercury's expansion less that.
 Confidence: high for the mean (a standard's nominal value); the bend between is not modelled.
+
+## Magnesium burned (Stage 111)
+
+Magnesium ribbon burned in a porcelain crucible (experiment 9) and a metal lump's specific heat (experiment 21). Read
+2026-11-30; the fits in `tools/mg_fit.py`'s arithmetic, written out here. Gates in `native/tests/test_magnesium.cpp`
+and `native/tests/game/test_crucible_lab.cpp`.
+
+**Magnesium oxide and nitride (measured).** MgO: CODATA's formation, −601.60 ± 0.30 kJ/mol, and entropy, 26.95 J/mol K
+(Cox, Wagman and Medvedev, *CODATA Key Values for Thermodynamics*, 1989, as the NIST WebBook quotes them); its Cp at
+298.15 K, 37.02 J/mol K, from NIST-JANAF's Shomate fit (Chase 1998, 4th ed.). Mg3N2: NIST-JANAF's, −461.08 kJ/mol, 87.86,
+104.53 (its table last reviewed in 1960). Densities: periclase's X-ray density, 3.585 g/cm³, from Hazen 1976's lattice
+parameter (a = 4.211 Å, Z 4; Am. Mineral. 61, 266, via the AMCSD); the nitride's 2.71 (the CRC Handbook's, as
+Sigma-Aldrich lists it). Held by `measured: magnesium oxide and nitride are NIST-JANAF's and CODATA's, ...`.
+
+**Aluminium and lead (measured).** The CRC Handbook (84th ed., 2003) heat capacities at 25 C, Al 24.20 and Pb 26.65 J/mol K
+(0.8969 and 0.1286 J/g K; lead's sources spread 0.8 %), its densities 2.70 and 11.34 g/cm³; CODATA's entropies, 28.30
+and 64.80 J/mol K. The heat capacities are held constant (GAME_SPEC §4.1): over 25 to 100 C, the range the experiment's
+lump cools through, the Shomate fits' means are 1 to 3 % higher (aluminium 0.9220 J/g K). Held by the same test. Their
+optical constants (measured): aluminium McPeak et al. 2015 (ACS Photonics 2, 326; a point every 5 nm, a template-stripped
+film), lead Mathewson and Myers 1971 (Phys. Scr. 4, 291; an optical measurement at 298 K), as refractiveindex.info gives
+them; Werner et al. 2009's lead (from electron energy loss) would make it as bright as silver, 0.92 at 550 nm, against
+Mathewson and Myers' 0.66. Held by `measured: aluminium and lead reflect their measured n + k by Fresnel`.
+
+**Porcelain.** CoorsTek's *Ceramic Material Properties* chart (2017), its porcelain: 2.40 g/cm³ (ASTM C20), 5.0 W/m K
+(ASTM C408) (measured, the maker's). Its heat capacity (calibrated): none read for porcelain (unsourced tables give 0.6 to
+1.07 J/g K); CoorsTek's mullite's, 950 J/kg K at 100 C (ASTM E1269), taken per mole of mullite, Al6Si2O13. Its emittance
+(calibrated): glazed porcelain's 0.92 at 20 C, as the infrared thermometry tables give it (Mikron, Calex, Fluke, Omega;
+none names a measurement), held at a burner's temperatures. The crucible (measured, a maker's listing): CoorsTek's 66136,
+30 mL, 50 mm across its top, 31 mm high; its base, wall and corner design (none read). Held by `measured: a porcelain
+crucible is CoorsTek's 66136, ...`.
+
+**Magnesium's oxidation (measured, calibrated).** Ea 148 kJ/mol: Nie, Schoenitz and Dreizin 2016 (J. Phys. Chem. C 120,
+974; powder in O2, 350 to 650 C, isoconversional; the abstract and Moser et al.'s summary read). Reported values run
+130 to 234 kJ/mol by sample and method (Moser et al. 2018, MHMT'18 paper CSP 101: synthetic air, 130 and 166; Yuan et al.
+2013: 234 in O2 and N2). The prefactor, 1.018e6 mol/m² s at 1 bar of oxygen, calibrated to Wu et al. 2022 (Corros. Sci.
+195, Table 3; full text read): pure bulk magnesium at 500 C in air gains Δm = 9.43e-3 t^2.06 mg/cm² (t in h), not
+protective, accelerating; the law is linear in time, so its rate is their mean over 22 h, 5.49 mg/cm² of oxygen (held:
+5.47). Held by `measured: magnesium oxidises in air at 500 C as Wu et al.'s bulk magnesium gained, ...`. First order in
+oxygen's partial pressure (design). Its burning is the law's own: heated in a crucible it runs away where its heat
+outruns the crucible's losses, and burns as fast as air reaches it (Coffin, NACA TN 3332, 1954: a ribbon of 0.15 x 3.1
+mm, 7.4 mg/cm, burns in still air at some 0.9 cm/s, a reading of his figure; in open air 82 % of it leaves as smoke).
+
+**Its nitride (calibrated, the user's choice).** No measured rate for a ribbon in air: nitridation's Ea is reported from
+72 to 290 kJ/mol (Yuan et al. 2013), its rate linear below 500 C (Dupré and Streiff 1970); powder oxidised in synthetic
+air gave pure MgO by XRD (Moser et al.); teachers who tested the crucible's product found none (Allman 2012, Chem 13
+News; Jansen 2021, ChemEd X). The user chose (2026-11-30) that it form where the oxygen runs out: oxidation's Ea and a
+thousandth of its prefactor, so in air the oxide wins (0.2 % nitride in an open crucible at 700 C) and only a crucible
+starved of oxygen makes it. Hot nitride burns in air to the oxide (design: oxidation's law; none read), so the nitride
+a flare makes is gone once air returns to the hot crucible. Water turns it to the hydroxide (design: Ea 50 kJ/mol, 10 um
+grains gone in some two minutes at 70 C; Heyns et al. 1998 found it diffusion-controlled, no rate read). Held by
+`crucible: over a burner its lid on, ...`.
+
+**The hydroxide's dehydroxylation (calibrated).** First order, fitted by Kissinger's method to Trittschack, Grobéty and
+Brodard 2014's DTG peaks (Phys. Chem. Minerals 41, 197, Table 2; brucite under N2 at 1, 2, 4, 8, 12, 16, 32 K/min,
+peaks 340.2 to 418.8 C): Ea 145.5 kJ/mol (Butt et al. 1996 measured 146 isothermally; their Friedman analysis 160 to 110),
+A 2.014e9 /s; every peak within 2 K. Held by `measured: magnesium hydroxide's dehydroxylation peaks where Trittschack et
+al.'s DTG did ...`.
+
+**Design.** The ribbon as 3900 grains: spheres three times its 0.15 mm thickness have its area per volume (0.25 g of it,
+some 34 cm, 21 cm²); an oxide's or a nitride's powder of 10 um grains; the crucible's lid a stopper resting on its rim
+with a gap (a 10 mm bore, 3 mm long: its exchange in series), its weight its hold.
+
+## Buoyant exchange (Stage 111)
+
+A vessel whose gas is lighter than the room's air (hotter, or richer in steam) exchanges it through its mouth by
+buoyancy as well as by diffusion (Stage 50: "not modelled: convection"): Epstein 1988 (J. Heat Transfer 110, 885; not
+read, paywalled), as Cooper (NIST, NISTIR 5384, Eqs. 16 and 51) and Heiselberg 2009 (3rd Int. Workshop on Natural
+Ventilation; full text read) quote it: Q = Fr D² (g D Δρ / ρ̄)^½ each way, ρ̄ the two densities' mean (Cooper:
+Δρ/ρ̄ = ΔT/T̄ for one gas), Fr Epstein's whole-range fit over the opening's depth over its width, 0.055 for a thin rim,
+0.095 at its peak near L/D 0.6 (Li 2007, as read). Measured: Heiselberg's full-scale air, Fr about 0.050 at 0.035 ≤ L/D ≤
+0.115; Conover et al. 1995 0.035 to 0.047. Confidence: secondary for the constant; weak at a crucible's density ratio
+(4: every measurement had Δρ/ρ̄ ≤ 0.2) and its Grashof number (some 1e6, under Cooper's 2e7 for the turbulent regime).
+A stopper's bore or a lid's gap: the smaller of the two openings' flows. While a net flow leaves through it (a boiling
+vessel's steam), Cooper's combined model (NISTIR 5384, read in full; CFAST's ceiling vent, NIST TN 1889v1 Eq. 4.10):
+the exchange falls linearly with the pressure the net flow takes, to nothing at flooding, dP_flood = C_s² g Δρ D⁵ /
+(2 A²), C_s 0.754 for a round vent; the net flow an orifice's (the game's C_D 0.61) at that pressure, so what is left is
+1 − (V / V_flood)², V_flood = C_D C_s (g Δρ D⁵ / ρ_below)^½: a flask boiled hard purges its air. Held by `measured: a hot
+vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, ...`.
