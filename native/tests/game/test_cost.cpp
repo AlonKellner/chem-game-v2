@@ -178,8 +178,10 @@ TEST_CASE("cost: through the play no pixel follows more rays in a frame than O13
 	}
 	CHECK(fired);
 	// a frame's rays, over the whole screen: what the marks' frames followed when this was written, and a third more
-	// (354,000, 634,000 and 253,000; Stage 32's, before the pass was made fast: 1.2, 2.35 and 2.0 million)
-	const std::map<std::string, double> most{ { "carry", 480000.0 }, { "pour", 850000.0 }, { "stir", 340000.0 } };
+	// (354,000, 634,000 and 253,000; Stage 32's, before the pass was made fast: 1.2, 2.35 and 2.0 million). (Stage 109,
+	// the user's choice: the carry 543,500, a third more 725,000: a glass vessel's reflection shows what is in hand, so its
+	// pixels are read again while that moves)
+	const std::map<std::string, double> most{ { "carry", 725000.0 }, { "pour", 850000.0 }, { "stir", 340000.0 } };
 	for (const auto &[mark, limit] : most) {
 		const Cost &c = marks[mark];
 		REQUIRE(c.frames > 0);

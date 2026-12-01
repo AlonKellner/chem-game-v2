@@ -264,7 +264,7 @@ auto Ui::Impl::compose() -> void {
 			const size_t first = bodies.size();
 			add(i, drawn(i), carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench");
 			const std::string &place = view.items[static_cast<size_t>(i)].place;
-			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash") && k < bodies.size(); ++k) {
+			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash" || i >= supply_base) && k < bodies.size(); ++k) {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
 			}
 		}
@@ -329,6 +329,7 @@ auto Ui::Impl::compose() -> void {
 		if (v.kind != "viewer" || hidden(i) || !visible(i)) {
 			continue;
 		}
+		const size_t probe_first = bodies.size();
 		float hx = 0, hy = 0, ox = 0, oy = 0;
 		probe_point(i, hx, hy);
 		viewer_port(drawn(i), ox, oy);
@@ -348,6 +349,13 @@ auto Ui::Impl::compose() -> void {
 			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
 			bar(v.id, CABLE[k], ex + (ox - ex) * t0, ey + (oy - ey) * t0 + sag * 4.0f * t0 * (1.0f - t0), ex + (ox - ex) * t1, ey + (oy - ey) * t1 + sag * 4.0f * t1 * (1.0f - t1), 3.0f,
 					"probe_cable", held);
+		}
+		// (a viewer in a panel: its probe with it, the panels' own, Stage 61: what is in hand over them does not see them;
+		// a reflection of what is in hand met them, Stage 109)
+		if (v.place == "cabinet" || v.place == "outbox" || v.place == "trash" || i >= supply_base) {
+			for (size_t k = probe_first; k < bodies.size(); ++k) {
+				bodies[k].hidden |= PANEL_BIT;
+			}
 		}
 	}
 	const size_t after_probes = bodies.size();
