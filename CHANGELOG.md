@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-01, Stage 102; signed off by the user: "Approved, land and proceed")
+## 0.129.3 (2026-12-01, Stage 102; signed off by the user: "Approved, land and proceed")
 
 - §13, **columns of mercury** (Stage 102, `docs/TDD_102_COLUMNS.md`; the user's choices of 2026-12-01: a Torricelli
   barometer and U-tube manometers, open and closed; mercury drawn in a tube and within a liquid; no inertia): glass
