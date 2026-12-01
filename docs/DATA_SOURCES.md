@@ -2491,3 +2491,40 @@ the exchange falls linearly with the pressure the net flow takes, to nothing at 
 (2 A²), C_s 0.754 for a round vent; the net flow an orifice's (the game's C_D 0.61) at that pressure, so what is left is
 1 − (V / V_flood)², V_flood = C_D C_s (g Δρ D⁵ / ρ_below)^½: a flask boiled hard purges its air. Held by `measured: a hot
 vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, ...`.
+
+## Salts in water-ethanol (Stage 130)
+
+A salt in a solvent of water and other liquids: its molality per kg of the liquids that dissolve (each liquid's moles
+weighted by its molar mass over water's), each ion's Born term at the mixture's dielectric constant, z² e² N_A / (8π ε0
+R T r) (1/ε − 1/ε_w) in ln γ (T held at 25 C, as A_phi; Debye-Hückel's A held at water's: scaling it by ε^-3/2
+over-corrected every salt measured), and each liquid's share of it by Gibbs-Duhem (the exact derivative of ε by its
+amount). Pitzer's β are water's, held in the mixture (none read).
+
+- **The mixture's dielectric constant**, 20 C: Mohsen-Nia and Amiri 2013 (J. Chem. Thermodyn. 57, 67; the ThermoML
+  record read, "ethanol + water, Relative permittivity at zero frequency", 293.15 K, 91.3 kPa): x(ethanol) 0, 0.05, 0.1,
+  0.2 ... 0.9, 0.95, 0.98, 1: 79.99, 74.7, 69.4, 59.98, 52.2, 46.1, 41.1, 37.01, 33.5, 30.36, 27.55, 26.28, 25.53,
+  25.02, read straight between its rows; water's 79.99 and ethanol's 25.02 its ends (Malmberg and Maryott 1956 give
+  water 80.10 at 20 C; NBS Circular 514 ethanol 25.07 at 20 C). At other temperatures the same (Åkerlöf 1932, which
+  has them, not read: paywalled). Primary.
+- **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
+  Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
+  water-acetone is gated).
+- **Born radii**: Marcus 1991 (J. Chem. Soc. Faraday Trans. 87, 2995, Table 1, read in full: his radius of each ion in
+  water, Shannon's six-coordinate radii for most cations, thermochemical radii for anions; H3O+ Marcus 2012's;
+  CoCl4 2- Roobottom et al. 1999's as Simoes et al. 2017 quote it). No measured single-ion transfer energies were read
+  (Kalidas, Hefter and Marcus 2000: paywalled). Born with Marcus's radii leaves the chlorides 1.7 to 2.0 under
+  saturation at 90 % ethanol, so the radii of the ions of each salt measured in water-ethanol are fitted to it (each
+  salt's residual; calibrated): Na+ 0.78 Å and K+ 0.70 to Galleguillos et al.'s chlorides, Cu2+ 1.30 and SO4 2- 2.30 to
+  Urrejola et al.'s copper sulfate. An ion of a salt not measured (alum's Al3+, the ammine) has Marcus's radius: Born
+  alone, the model's prediction.
+- **Solubilities, the gates**: Galleguillos, Taboada and Graber 2003 (J. Chem. Eng. Data 48, 405; ThermoML record read:
+  the saturated solutions' ethanol and salt mass fractions on the whole solution) for NaCl and KCl at 25 C to 90 %
+  ethanol, Pinho and Macedo 2005 agreeing for KCl; Urrejola, Sanchez and Hervello 2011 (J. Chem. Eng. Data 56, 2687;
+  ThermoML: mol per kg of the mixed solvent against its salt-free ethanol mass fraction) for copper sulfate's
+  pentahydrate at 25 C to 20 %. Primary. Every point within 0.25 in its saturation index (copper sulfate within 0.1)
+  but NaCl's last, at 88 % ethanol (+0.38): from 80 % it falls 1.5-fold where KCl's falls 4.6-fold, and the same
+  paper's 40 C series reads 0.0020 at 90 % against this 0.0053 at 25 C (a salt more soluble when warm): a doubtful
+  point, held within 0.45. Held by `measured: sodium and potassium chloride saturate water-ethanol at Galleguillos et
+  al.'s solubilities ...`, `measured: copper sulfate's pentahydrate saturates water-ethanol at Urrejola et al.'s
+  solubilities ...` and `measured: the mixture's dielectric constant, read back from a trace ion's Born term, is
+  Mohsen-Nia and Amiri's at their rows`.

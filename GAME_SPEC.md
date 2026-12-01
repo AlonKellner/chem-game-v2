@@ -1664,9 +1664,26 @@ function of composition alone: the excess is entropic, the energy the species ta
 it meets (`splits`: water and cyclohexane) is "Liquids that do not mix", above (Stage 99; until then it mixed ideally:
 one liquid holding both would stand at activities far above 1). Each pair is fitted to measured isobaric vapour-liquid
 equilibria with the game's own vapour pressures; the vapours' rows are calibrated to measured vapour pressures (the
-game holds heat capacities constant, and its vapour is an ideal gas). Molality is still per 55.51 mol of the cell's
-liquid, and water's ionisation reads water's activity without its NRTL share: a salt in a mixed solvent (experiment
-51) is the follow-up's (Open).
+game holds heat capacities constant, and its vapour is an ideal gas). Water's ionisation reads water's activity
+without its NRTL share.
+
+**Salts in mixed solvents (Stage 130; `docs/TDD_130_ALUM_AMMINE.md`; the user's choices of 2026-12-01: Born by the
+mixture's measured dielectric constant, each measured salt's residual in its ions' radii).**
+- Molality is per kilogram of the liquids that dissolve: each liquid's moles weighted by its molar mass over water's
+  (`SpeciesDef::solvent_weight`, water exactly 1, so water alone is unchanged to the bit), the same weight in its
+  activity's `−φ n_particles / n_liquid` term.
+- The mixture's dielectric constant `ε` at 20 C: a pair's measured table where the liquids are water and one other
+  (`liquids.json` `pairs` `dielectric`, ethanol's Mohsen-Nia and Amiri's), read straight between its rows; else the
+  liquids' mole-fraction mean of their own (`dielectric`). Held at every temperature.
+- Each ion's ln γ gains Born's `z² e² N_A / (8π ε0 R T0 r) (1/ε − 1/ε_w)`, `r` its Born radius (`solutions.json`
+  `born`: Marcus's radius in water; the ions of a salt measured in water-ethanol fitted to it), T0 25 C as A_φ.
+  Debye-Hückel's A and Pitzer's β stay water's (scaling A by ε^-3/2 over-corrected every salt measured).
+- Each liquid's activity takes its share of the Born term, `−Σ_j n_j z_j² B/r_j · (∂ε/∂n_k) / ε²`, by the table's
+  exact slope, so the ions' and liquids' activities are one Gibbs energy's derivatives (Gibbs-Duhem held by a test to
+  1e-5 of its terms, and the world's entropy, T2).
+- Gated: NaCl and KCl saturate water-ethanol at Galleguillos et al.'s solubilities to 90 % ethanol, copper sulfate at
+  Urrejola et al.'s to 20 %, within 0.25 in the saturation index (one doubtful point 0.45; `docs/DATA_SOURCES.md`). A
+  salt not measured (alum, the ammine) is Born alone: the model's prediction.
 
 **Electrolytes (Pitzer).** The solution's excess Gibbs energy, per kilogram of water `w`:
 
