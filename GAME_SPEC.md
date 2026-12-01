@@ -3265,6 +3265,37 @@ pressure, boils where its steam's pressure is the jar's, and its gas takes the j
 - **Not yet**: a balloon in a jar (a balloon is held at the room's pressure: §20); a jar pressed over the room's
   pressure (a pump that pushes); a jar's own glass bursting under a vacuum (it holds a whole atmosphere).
 
+**Columns of mercury** *(Stage 102; `docs/TDD_102_COLUMNS.md`; the user, 2026-12-01: a Torricelli barometer and
+U-tube manometers, open and closed; mercury drawn in a tube and within another vessel's liquid; no inertia)*. They
+are glass tubing (above) laid holding a liquid, with an end closed: no instrument of their own, the core's tube
+(§6, Tubes) doing the rest.
+- **A tubing laid holding a liquid**: `tubing {..., fill: [{species, from_cm, to_cm}], closed: ["a", "b"]}`. Each
+  fill a stretch of its path (centimetres along it from its first point, end a) holding that liquid at the room's
+  temperature, supplied as its air is (the rest the room's air at its pressure). A closed end is sealed glass, joined
+  to nothing (as a thermometer's stem's top): where the liquid falls from it, what is over it is a void, the liquid's
+  own vapour (§6, Tubes: Torricelli's).
+- **A Torricelli barometer**: a dish of mercury and a tubing 90 cm tall, closed at its top, full of mercury, its foot
+  under the dish's surface. The column falls to stand the room's pressure over its own weight: 760 mm over the dish
+  at one atmosphere and 0 °C, by mercury's density at its temperature (762.8 mm at 20 °C: lighter, taller), less its capillary
+  depression in its bore. Its reading is its `rise_mm` (above). A square is 3.4 cm whatever the bench, so a
+  barometer's bench has more rows than the lab's 15 (51 cm): drawn smaller, as many as it needs.
+- **Under a bell jar**: the dish stood in the jar, the tubing laid down through the jar's neck (its stopper bored for
+  it, as for its stopcock), its foot in the dish: the column stands the jar's pressure, falls as the jar is pumped
+  down and climbs back as the air is let in. An end in a vessel that stands in another is in the inner vessel (the
+  deepest whose hollow holds it); an end in the jar's own hollow is in the jar's air.
+- **A U-tube manometer**: a U of tubing with a liquid in its bend (mercury, or water for small pressures), one end
+  in a vessel (through its stopper), the other open to the room: its two surfaces stand apart by the vessel's
+  pressure over the room's over `ρ g` (and their ends' pulls, §6, Tubes). **Closed**, as a vacuum gauge: one leg
+  closed and full of mercury, the other's end in the bell jar: the closed leg's mercury stands over the open leg's by
+  the jar's pressure over `ρ g`, and comes off the closed end once the jar is pumped under the weight of that leg
+  (a leg of 15 cm reads under 20 kPa). Its reading, a tubing's own (`conditions.hpp`): `head_mm`, the height of its
+  liquid's surface toward end b over its surface toward end a (none, unless one column of liquid has a surface
+  toward each end).
+- **No inertia**: a column settles without swinging (the user's choice); every reading is taken at rest.
+- **Drawn** (§12.3): mercury among a tube's slugs is a metal, as a vessel's mercury is; and a vessel of mercury
+  standing within another vessel's liquid is a mirror in that liquid.
+- **Not built** (the user's choice): the eudiometer and the pneumatic trough, the McLeod gauge.
+
 **A filter funnel** (Stage 59, `docs/TDD_59_FILTERING.md`): `filter_funnel`, a 60° cone 75 mm across on a stem
 (ISO 4798's form) with a Whatman grade 1 paper folded in quarters; an outlet vessel with no stopcock, `attach`ed on a
 mouth it runs into it as it stands. Its paper drains by Darcy's law, every patch of the wetted cone in proportion to the
