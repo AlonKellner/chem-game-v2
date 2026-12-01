@@ -99,6 +99,11 @@ struct Vessel {
 	// mean linear expansion, /K, and conductivity, W/(m K)
 	bool thermometer = false;
 	double stem_tall = 0.0, stem_across = 0.0, stem_bore = 0.0, ice_mark = 0.0, glass_grows = 0.0, glass_conducts = 0.0;
+	// (Stage 101) a bell jar's: a chamber on its plate, things stood in it in its air; its neck's stopcock (its bore and
+	// its length, cm) to the room's air; its plate's vacuum pump: its sweep (m^3/s), the least pressure it draws to (Pa)
+	// and its isothermal efficiency
+	bool chamber = false;
+	double stopcock_bore = 0.0, stopcock_length = 0.0, pump_sweep = 0.0, pump_least = 0.0, pump_efficiency = 0.0;
 	double plunger_area() const; // the bore's, cm^2
 	double plunger_y(double cm3) const; // its face's height holding cm3 under it (from fully in, the dead volume)
 	static constexpr size_t PATHS = 256; // (Stage 52: a slender pipette's bore changes too fast for 64)

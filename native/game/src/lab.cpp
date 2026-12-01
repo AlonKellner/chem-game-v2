@@ -333,6 +333,9 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 					volume = (made->volume_below(made->plunger_least) + ml) * 1e-6;
 					item.screwed = j.value("capped", false); // its nozzle capped
 				}
+				if (made->chamber) {
+					item.screwed = j.value("capped", false); // (Stage 101) a bell jar's stopcock shut
+				}
 			}
 			item.cell = item.kind == Kind::Vessel ? b.add_rigid_cell(item.id, volume) : b.add_cell(item.id);
 			std::vector<CellId> built; // its column's layers, as many as its bench lists (Stage 47)
@@ -535,7 +538,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 				if (air > 0.0 && !closed) {
 					air_of(item.cell, air, &own);
 				}
-				if (!item.screwed && !closed) { // (Stage 79: a syringe's nozzle capped seals it)
+				if (!item.screwed && !closed && (made == nullptr || !made->chamber)) { // (Stage 79: a syringe's nozzle capped seals it; Stage 101: a bell jar's stopcock, made below)
 					item.mouth = b.add_edge(item.cell, impl->air, PHASES_GAS);
 				}
 			}
@@ -576,6 +579,10 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			if (item.spirit.on) { // (Stage 124) a spirit burner's match
 				item.spirit.match = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
+			if (chamber_of(item) != nullptr) { // (Stage 101) a bell jar's pump, blowing into the room's air, its work the mains'
+				item.pump = b.add_edge(item.cell, impl->air, PHASES_NONE, 0.0);
+				item.pump_work = b.add_edge(impl->mains, impl->air, PHASES_NONE, 0.0);
+			}
 		}
 	} catch (const std::exception &e) {
 		why = std::string("the bench is malformed: ") + e.what();
@@ -599,7 +606,17 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			why = "item \"" + item.id + "\": its plunger cannot stand where it is";
 			return nullptr;
 		}
+		if (chamber_of(item) != nullptr) { // (Stage 101) a bell jar's stopcock (open unless the bench says "capped") and its pump, off
+			if (!item.screwed) {
+				impl->open_mouth(item);
+			}
+			if (!impl->set_pumping(item, false)) {
+				why = "item \"" + item.id + "\": its pump cannot be made";
+				return nullptr;
+			}
+		}
 	}
+	impl->repoint_mouths(); // (Stage 101: what a bench stands under a bell jar opens to its air)
 	// (Stage 100) each thermometer's glass fitted and its stem made (a supply's template is its bulb alone: its stem is
 	// made where it is taken to)
 	for (size_t k = 0; k < impl->items.size(); ++k) {

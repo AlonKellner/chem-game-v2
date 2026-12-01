@@ -619,8 +619,9 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 		bead.a = bead.at(0.0);
 		bead.b = bead.at(1.0);
 		top.push_back(bead);
-	} else if (kind == "bottle") {
-		// ISO 4796-1 §5.2: a radius at the base and at the shoulder, a cone to the neck, a strengthening lip
+	} else if (kind == "bottle" || kind == "bell_jar") {
+		// ISO 4796-1 §5.2: a radius at the base and at the shoulder, a cone to the neck, a strengthening lip; (Stage 101) a
+		// bell jar's the same lines: its wall to a dome, its tubulated neck (its foot its ground plate)
 		const double rn = mm("neck_mm") / 2.0, rin = mm("neck_inside_mm") / 2.0, neck = rn - rin;
 		const double shoulder = mm("shoulder_mm"), base_of_neck = H - mm("neck_height_mm");
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, k->at("corner").get<double>() * v.diameter, t },
@@ -792,6 +793,19 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 	} else {
 		why = "no profile for glassware of kind '" + std::string(kind) + "'";
 		return std::nullopt;
+	}
+	if (k->contains("chamber")) { // (Stage 101) a bell jar: its stopcock, its pump
+		const nlohmann::json &ch = k->at("chamber"), &pump = ch.at("pump");
+		v.chamber = true;
+		v.stopcock_bore = ch.at("stopcock_bore_mm").get<double>() / 10.0;
+		v.stopcock_length = ch.at("stopcock_mm").get<double>() / 10.0;
+		v.pump_sweep = pump.at("sweep_l_s").get<double>() * 1e-3;
+		v.pump_least = pump.at("least_pa").get<double>();
+		v.pump_efficiency = pump.at("efficiency").get<double>();
+		if (!(v.stopcock_bore > 0.0 && v.stopcock_length > 0.0 && v.pump_sweep > 0.0 && v.pump_least > 0.0 && v.pump_efficiency > 0.0 && v.pump_efficiency <= 1.0)) {
+			why = "a chamber's stopcock has a bore and a length, its pump a sweep, a least pressure and an efficiency within 1";
+			return std::nullopt;
+		}
 	}
 	v.outside = rounded(c);
 	for (const Piece &p : top) {

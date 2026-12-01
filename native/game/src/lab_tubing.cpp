@@ -18,7 +18,7 @@ auto Lab::Impl::standing() const -> std::vector<tubing::Standing> {
 	const double square = glass::square_cm();
 	for (size_t k = 0; k < items.size(); ++k) {
 		const Item &x = items[k];
-		if (x.retired || x.kind != Kind::Vessel || x.place != Place::Bench || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr || thermometer_of(x) != nullptr) { // (Stage 100: nor a thermometer's bulb, which has no mouth)
+		if (x.retired || x.kind != Kind::Vessel || x.place != Place::Bench || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr || thermometer_of(x) != nullptr || chamber_of(x) != nullptr) { // (Stage 100: nor a thermometer's bulb, which has no mouth; Stage 101: nor a bell jar, whose neck holds its stopcock)
 			continue;
 		}
 		double lift = 0.0; // (where the screen draws it: over a burner, on a balance's pan, in a spectrophotometer's well)

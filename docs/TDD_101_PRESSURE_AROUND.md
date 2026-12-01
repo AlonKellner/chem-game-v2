@@ -82,7 +82,7 @@ only while the reference is the open pressure: the first two cannot be parted. S
 |---|---|---|
 | 101.1 | The core: a world's room pressure, each cell's record, every ambient use of P_ATMOSPHERE; bit-identity at 1 atm; closed forms at 70 kPa | Done |
 | 101.2 | The lab: a bench's `room.kpa`, saved and loaded, readouts and gauges; an experiment of boiling up a mountain | Done |
-| 101.3 | The bell jar, its stopcock, the vacuum pump (a core process with its work and its entropy), its gauge; experiments | |
+| 101.3 | The bell jar, its stopcock, the vacuum pump (a core process with its work and its entropy), its gauge; experiments | Done |
 | 101.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
 
 ## Measured
@@ -99,9 +99,37 @@ only while the reference is the open pressure: the first two cannot be parted. S
 - In the lab at 70 kPa: a 250 mL beaker of 200 g of water at full flame boils at 90.00 C (its column's mean: the
   table's 90.27 at its surface), 90.02 C a minute on; saved boiling and loaded, the same digest. The experiment
   `mountain` completes strict, followed and played as a person; its water boils at 89.7 C as it records.
+- The pump (`native/tests/test_room.cpp`): a 3 L jar of air held at 25 C, 0.5 L/s to 200 Pa, at 10 s stands at 19 122
+  Pa (the displacement law's 19 300: its gas let out cools by up to 2 K before the glass warms it back), its work 306
+  J, between the isothermal compression's bounds over its efficiency; switched off, warmed back, it holds to 1e-5. Its
+  first step from one atmosphere: the world's entropy rises by 1.6e-5 J/K (it fell by 5.5e-6 with the work reckoned
+  from the step's start). 50 g of water at 60 C in the jar, pumped 40 s: 38.3 C, the jar at 6.66 kPa against its
+  steam's 6.72.
+- The bell jar in the lab (`native/tests/game/test_room_lab.cpp`): its stopcock open, its pump holds it at 99.7 kPa;
+  shut, 2.90 kPa in 20 s; pumped, it is not lifted ("the air holds it down"); let in, 101.325 kPa in 30 s; saved
+  pumping and loaded, the same digest. 30 g of water at 40 C under it, pumped 60 s: 0.90 g boiled away, the water
+  at 23.3 C (16.7 K cooler; its latent heat over its own heat capacity and its glass's: 15.5 K), the jar at 2.839 kPa
+  against its steam's 2.850 (Magnus). The experiment `bell_jar` completes strict, followed and played as a person:
+  recorded at 29.7 C and 4.13 kPa (steam's 4.17).
 ## Found
 
 - **An open cell's fullness was judged at one atmosphere in three places** that gave no cell's record: the expelled
   gas's check (`gas_excess`, T1's "not over-full"), the settling's fill, and F1's enthalpy of a crossing. Each now
   reads the world's room.
+- **A pump's work reckoned from the pressure its jar began the step at** let the world's entropy fall (T2, by `n R
+  dP / 2 P`): reckoned from the pressure it leaves behind.
+- **A vessel's mouth under a bell jar exchanges gas with the jar's air** (Stage 50's exchange, down a mole fraction),
+  both cells sealed: T1 held that move to the pair's pressures. T1 now leaves a move that is one of the step's
+  reported exchanges, matched row by row, to E1; the pair's equalising along the same edge is held to the pressures
+  still.
+- **A vessel stood under a jar displaces the jar's air**: its mouth is joined to the jar once the jar is reshaped, and
+  taken off the room's air first (sealed alone at the room's pressure), so what then crosses runs down the pressures.
+- A tutorial step offers its gestures only while one of its checks that is not waited on is unmet: the jar's step
+  checks its stopcock shut and its pump running (new item conditions `capped`, `pumping`).
 ## Open
+
+- **Water boiling under a pumped jar shows no bubbles.** Its thermodynamics are the model's (it boils away at its
+  steam's pressure, cooling), but the bubbles' model (`bubbles::boil`) boils from a heated floor's superheat, and a
+  vessel standing in another is not given bubbles at all. A flash boil (the bulk superheated over a falling
+  pressure, its vapour made in the liquid) is a model of its own: a later stage.
+- Not yet (GAME_SPEC §13, A bell jar): a balloon in a jar, pressurising, the jar giving way inward.

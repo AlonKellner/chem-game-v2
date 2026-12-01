@@ -163,6 +163,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.slot = item.slot;
 	v.burst = item.burst;
 	v.screwed = item.screwed;
+	v.chamber = chamber_of(item) != nullptr; // (Stage 101)
+	v.pumping = item.pumping;
 	v.hold_n = item.hold_n;
 	if (item.kind == Kind::Vessel) {
 		v.pressure_kpa = m.pressure_pa(item) / 1000.0;

@@ -5,7 +5,13 @@
 - §6, **the room's pressure** (Stage 101, `docs/TDD_101_PRESSURE_AROUND.md`): a world's own, fixed for its life; at
   one atmosphere every state as before, to the bit. A bench says where its laboratory is (`room.kpa`); §13.7: the
   experiment **`mountain`** ("Boiling up a mountain": water boils at 90 C at 70 kPa).
-- §13, **a bell jar** with a stopcock and a vacuum pump: what stands in it is open to its air.
+- §13, **a bell jar** (`bell_jar` glassware) on its plate, with a stopcock in its neck (its cap control: a conduit to
+  the room's air) and a vacuum pump at its plate (`pump`: a displacement pump that draws its sweep at the jar's
+  pressure, its work the compression from the pressure it leaves behind over its efficiency; invariant U1). What
+  stands in it is open to its air, sealed with it; the jar is lifted only at the room's pressure. §13.7: the
+  experiment **`bell_jar`** ("Boiling without a flame": warm water under the pumped jar boils at its steam's
+  pressure and cools as it boils). New item conditions `capped`, `pumping`.
+- T1: a gas exchange between two cells sealed together is left to E1.
 
 ## 0.127.1 (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")
 

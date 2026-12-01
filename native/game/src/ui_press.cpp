@@ -453,6 +453,12 @@ auto Ui::Impl::press(float x, float y) -> void {
 			act({ { "do", "cap" }, { "item", id(i) }, { "to", view.items[static_cast<size_t>(i)].screwed ? 1.0 : 0.0 } });
 			return;
 		}
+		if (pump_rect(i, r) && r.has(x, y)) { // (Stage 101)
+			if (allowed_click("pump:" + id(i))) {
+				act({ { "do", "pump" }, { "item", id(i) }, { "on", !view.items[static_cast<size_t>(i)].pumping } });
+			}
+			return;
+		}
 		if (lock_rect(i, r) && r.has(x, y)) {
 			if (!allowed_click("lock:" + id(i))) {
 				return;

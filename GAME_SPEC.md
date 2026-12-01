@@ -3206,15 +3206,20 @@ vessels stand in (`stand {item, in}`, as in a bath, on its plate). What stands i
 room's: its mouth's gas path is to the jar's cell. With its stopcock shut the jar and what is open in it are sealed
 together (§6, Sealed cells: one pressure, gas running between them until they are equal), so each is at the jar's
 pressure, boils where its steam's pressure is the jar's, and its gas takes the jar's pressure's volume.
-- **Its stopcock** on its port: a conduit to the room's air (§6, Flow between vessels), opened and shut by hand
-  (`valve`): opened, the room's air runs in, or the jar's out, until they are at one pressure.
-- **A vacuum pump** (`vacuum_pump`) joined to its port by its hose: switched on, it sweeps a volume a second from
-  the jar at the jar's pressure and gives it to the room (a displacement pump), down to its least pressure, where
-  what leaks back past its vanes is what it sweeps. Its work is the mains', at an efficiency: what it gives the gas
-  over what the gas leaving at the jar's pressure and entering at the room's needs (`n R T ln(P_room / P_jar)`)
-  is heat in the room's air, so the world's entropy never falls (T2). Switched off, it holds what it has drawn
-  (its valve shuts).
-- **A gauge** on the jar reads its pressure (by instruments, its resolution and its error).
+- **Its stopcock** in its neck's stopper: a conduit of its bore to the room's air (§6, Flow between vessels; no gas
+  path: the jar a node of the closure), its `cap` control (`cap {item, to}`: the screen's "stopcock" button; open
+  unless a bench says `capped`): open, the room's air runs in, or the jar's out, until they are at one pressure.
+- **A vacuum pump** at its plate's port (`pump {item, on}`, a control): running, it sweeps a volume a second from
+  the jar at the jar's pressure and gives it to the room's air (a displacement pump), down to its least pressure,
+  where what leaks back past its vanes is what it sweeps (`World::set_pump`; invariant U1). Its work is the mains',
+  the isothermal compression from the pressure it leaves the jar at to the room's over its efficiency (`n R T
+  ln(P_room / P_left) / e`), heat in the room's air, so the world's entropy never falls (T2). Stopped, it holds
+  what it has drawn. Its sweep, least pressure and efficiency are the jar's data (design: a small rotary vane
+  pump's, 0.5 L/s to 10 Pa, a quarter).
+- **Lifting it**: to stand a vessel in it, or take one out, the jar is lifted, only at the room's pressure (the air
+  holds a pumped jar down on its plate). A vessel stood in it displaces its air. Nothing reaches what stands in it
+  but the jar's air: it is sealed with the jar (no pouring into it, no attaching to the jar's neck).
+- **Its gauge** is the jar's pressure, as a sealed vessel's readout shows it.
 - **What it shows**: water at 25 °C in an open beaker in it, the jar pumped down, boils at 3.2 kPa (its steam's
   pressure: the table's); warm water at 60 °C at 20 kPa; a sealed syringe of air in it grows as Boyle says (its
   plunger free); air let back in, all returns.
@@ -4362,6 +4367,10 @@ stand on.
     - `mountain` ("Boiling up a mountain"): a laboratory about 3 km up, its room at 70 kPa: a beaker of water at full
       flame boils at 90 °C and stays there. Its report: the boiling temperature, and where the same water boils by
       the sea.
+    - `bell_jar` ("Boiling without a flame"): 30 g of water at 40 °C stood under a bell jar, its stopcock shut and
+      its pump running: the water boils with no flame where its steam's pressure is the jar's, and cools as it boils
+      (under 30 °C within a minute). Its report: the water's temperature, the jar's pressure (its steam's), and where
+      the heat that boiled it came from.
   - Stage 100's, with a mercury thermometer (`docs/TDD_100_LIQUID_IN_GLASS.md`):
     - `thermometer` (of the plan the user approved on 2026-11-28): a mercury thermometer read in the room (19.9
       °C), stood in ice water, where its reading falls to its ice mark over a minute, and then in water at 60 °C,
@@ -4639,7 +4648,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C8 | A transform's change is balanced in every element and in charge | exact | 1 |
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
-| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) | sign-exact | 2–4, 28 |
+| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's) | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before) ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by) | tolerance | 5, 19 |

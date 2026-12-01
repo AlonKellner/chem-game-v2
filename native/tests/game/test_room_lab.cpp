@@ -123,3 +123,115 @@ TEST_CASE("experiment mountain: played as a person plays it, strict, it complete
 	pupil::play_as_person(p, 1800);
 	completed(p);
 }
+
+namespace {
+
+const char *JAR = R"({"id": "jar", "kind": "vessel", "volume_ml": 3000, "wall": "glass", "glassware": "bell_jar", "wall_g": 900, "at": [2, 2]})";
+const char *WARM = R"({"id": "beaker", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 25, "at": [14, 7], "celsius": 40, "contents": {"water": {"g": 30.0}}})";
+
+} // namespace
+
+TEST_CASE("bell jar: its stopcock open, its pump cannot draw it down; shut, the pump draws it to a few kPa in 20 s as a displacement pump does; pumped, it is not lifted; let air in, it comes back to the room's; saved pumping and loaded, the same lab; every invariant on every step (Stage 101)") {
+	auto l = open(bench("", std::string(JAR) + ", " + WARM));
+	l->set_checking(true);
+	ItemView jar = item(*l, "jar");
+	CHECK(jar.chamber);
+	CHECK(jar.sealed); // (its stopcock a conduit: the jar a node of the closure, at the room's while it is open)
+	CHECK_FALSE(jar.screwed);
+	ok(*l, R"({"do":"pump","item":"jar","on":true})");
+	ok(*l, R"({"do":"wait","seconds":5})");
+	const double open_kpa = item(*l, "jar").pressure_kpa;
+	MESSAGE("pumped with its stopcock open: " << open_kpa << " kPa");
+	CHECK(open_kpa > 90.0);
+	ok(*l, R"({"do":"cap","item":"jar","to":0})");
+	ok(*l, R"({"do":"wait","seconds":20})");
+	jar = item(*l, "jar");
+	MESSAGE("shut and pumped 20 s: " << jar.pressure_kpa << " kPa");
+	CHECK(jar.pumping);
+	CHECK(jar.pressure_kpa < 10.0);
+	CHECK(jar.pressure_kpa > 0.5);
+	std::string why;
+	CHECK_FALSE(l->command(R"({"do":"stand","item":"beaker","in":"jar"})", why));
+	CHECK(why.find("holds") != std::string::npos);
+	const std::string saved = l->save();
+	auto again = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == l->digest());
+	ok(*l, R"({"do":"wait","seconds":5})");
+	ok(*again, R"({"do":"wait","seconds":5})");
+	CHECK(again->digest() == l->digest());
+	CHECK(item(*again, "jar").pumping);
+	ok(*l, R"({"do":"pump","item":"jar","on":false})");
+	ok(*l, R"({"do":"cap","item":"jar","to":1})");
+	ok(*l, R"({"do":"wait","seconds":30})");
+	MESSAGE("let air in 30 s: " << item(*l, "jar").pressure_kpa << " kPa");
+	CHECK(item(*l, "jar").pressure_kpa == doctest::Approx(101.325).epsilon(1e-3));
+	ok(*l, R"({"do":"stand","item":"beaker","in":"jar"})");
+	CHECK_FALSE(l->failed());
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("bell jar: a beaker of 30 g of water at 40 C stood under it, the jar shut and pumped down, boils away at its steam's pressure, cooling as it boils (a gram of it gone, 17 C cooler: its latent heat its own); let air in and taken out, it is open to the room again (Stage 101)") {
+	auto l = open(bench("", std::string(JAR) + ", " + WARM));
+	l->set_checking(true);
+	ok(*l, R"({"do":"stand","item":"beaker","in":"jar"})");
+	CHECK(item(*l, "beaker").sealed); // (its mouth in the jar's air: sealed with it)
+	ok(*l, R"({"do":"cap","item":"jar","to":0})");
+	ok(*l, R"({"do":"pump","item":"jar","on":true})");
+	const auto water_g = [&] {
+		double g = 0.0;
+		for (const lab::SubstanceView &s : item(*l, "beaker").contents) {
+			g += s.species == "water" && s.phase == 'l' ? s.g : 0.0;
+		}
+		return g;
+	};
+	const double before = water_g();
+	ok(*l, R"({"do":"wait","seconds":60})");
+	const ItemView beaker = item(*l, "beaker"), jar = item(*l, "jar");
+	const double steam_kpa = 0.6112 * std::exp(17.62 * beaker.celsius / (243.12 + beaker.celsius)); // (Magnus, WMO: within 0.5 % from 0 to 50 C)
+	MESSAGE("after 60 s the water at " << beaker.celsius << " C, the jar at " << jar.pressure_kpa << " kPa, the water's steam " << steam_kpa << " kPa");
+	const double gone = before - water_g(), latent = gone * 2420.0 / ((before - gone) * 4.18 + 25.0 * 0.75); // (its glass's 25 g with it)
+	MESSAGE(gone << " g of it boiled away: its latent heat, as its own and its glass's, " << latent << " K");
+	CHECK(gone > 0.5);
+	CHECK(beaker.celsius < 40.0 - 10.0); // (it cools, boiling)
+	CHECK(40.0 - beaker.celsius == doctest::Approx(latent).epsilon(0.25)); // (what warmed it from the jar's glass and air besides)
+	CHECK(jar.pressure_kpa == doctest::Approx(steam_kpa).epsilon(0.25));
+	ok(*l, R"({"do":"pump","item":"jar","on":false})");
+	ok(*l, R"({"do":"cap","item":"jar","to":1})");
+	ok(*l, R"({"do":"wait","seconds":30})");
+	ok(*l, R"({"do":"place","item":"beaker","at":[14, 7]})");
+	CHECK_FALSE(item(*l, "beaker").sealed);
+	CHECK_FALSE(l->failed());
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("experiment bell_jar: followed with its own gestures, strict, it completes: the water boils under the pumped jar and cools; its report holds, read from the screen (Stage 101)") {
+	pupil::Pupil p("data/benches/bell_jar.json", "data/tutorials/bell_jar.json");
+	pupil::follow_through(p, 1800);
+	completed(p);
+	ItemView beaker, jar;
+	for (const ItemView &v : p.ui->lab().view().items) {
+		(v.id == "beaker" ? beaker : v.id == "jar" ? jar : beaker) = v.id == "beaker" || v.id == "jar" ? v : beaker;
+	}
+	MESSAGE("the water at " << beaker.celsius << " C, the jar at " << jar.pressure_kpa << " kPa");
+	CHECK(beaker.celsius < 30.0);
+	CHECK(jar.pressure_kpa < 5.0);
+	char typed[32];
+	p.click("report:0");
+	std::snprintf(typed, sizeof typed, "%.1f", beaker.celsius);
+	p.type(typed);
+	p.click("report:1");
+	std::snprintf(typed, sizeof typed, "%.2f", jar.pressure_kpa);
+	p.type(typed);
+	p.click("report:2:0");
+	p.click("report:check");
+	p.ui->frame(1.0 / 60.0);
+	CHECK(!p.drawn("not quite"));
+	CHECK(!p.drawn("yours is off by"));
+}
+
+TEST_CASE("experiment bell_jar: played as a person plays it, strict, it completes (Stage 101)") {
+	pupil::Pupil p("data/benches/bell_jar.json", "data/tutorials/bell_jar.json");
+	pupil::play_as_person(p, 1800);
+	completed(p);
+}

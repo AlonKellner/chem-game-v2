@@ -266,10 +266,19 @@ auto Ui::Impl::screw_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const glass::Vessel *g = v.kind == "vessel" && !v.glassware.empty() ? glass::find(v.glassware, v.nominal_ml) : nullptr;
 	const bool nozzle = g != nullptr && g->syringe && v.on < 0 && v.tube < 0 && (v.place == "bench" || v.place == "in"); // (Stage 79) a syringe's nozzle cap
-	if (index != selected || g == nullptr || !(g->screw_cap || nozzle) || v.burst || v.pours_into >= 0 || v.holds >= 0 || (v.place != "bench" && !nozzle) || draft.edit != Draft::None) {
+	if (index != selected || g == nullptr || !(g->screw_cap || nozzle || g->chamber) || v.burst || v.pours_into >= 0 || v.holds >= 0 || (v.place != "bench" && !nozzle) || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 116, readout_top() + 90, 140, 30 };
+	return true;
+}
+
+auto Ui::Impl::pump_rect(int index, Rect &r) const -> bool { // (Stage 101) a bell jar's pump, beside its stopcock
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || !v.chamber || v.burst || v.place != "bench" || draft.edit != Draft::None) {
+		return false;
+	}
+	r = Rect{ READOUT.x + 262, readout_top() + 90, 130, 30 };
 	return true;
 }
 

@@ -927,6 +927,9 @@ bool holds(const Cond &c, const CondContext &x) {
 	if ((c.valve_at_least && !(v.valve >= *c.valve_at_least)) || (c.valve_at_most && !(v.valve <= *c.valve_at_most))) {
 		return false;
 	}
+	if ((c.capped && v.screwed != *c.capped) || (c.pumping && v.pumping != *c.pumping)) { // (Stage 101)
+		return false;
+	}
 	if ((c.above_c && !(v.celsius > *c.above_c)) || (c.below_c && !(v.celsius < *c.below_c))) {
 		return false;
 	}

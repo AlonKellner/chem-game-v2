@@ -420,7 +420,7 @@ auto Lab::Impl::relieve_pressure() -> void {
 		if (stoppered && stopper_pops(items[static_cast<size_t>(v.holds)], v) <= glass_burst(v)) {
 			const int s = v.holds;
 			Item &x = items[static_cast<size_t>(s)];
-			world().connect(v.cell, air, PHASES_GAS, &v.mouth);
+			world().connect(v.cell, gas_around(v), PHASES_GAS, &v.mouth);
 			v.holds = -1;
 			x.on = -1;
 			to_storage(x);
@@ -474,7 +474,7 @@ auto Lab::Impl::shatter(size_t i, double kpa) -> void {
 	v.drains_to = -1;
 	v.screwed = false;
 	if (v.mouth.index < 0) {
-		world().connect(v.cell, air, PHASES_GAS, &v.mouth);
+		world().connect(v.cell, gas_around(v), PHASES_GAS, &v.mouth);
 	}
 	// its contents out: the gas into the room's air, the rest into the tray
 	const CellState cell = world().snapshot_cell(v.cell);
@@ -531,7 +531,7 @@ auto Lab::Impl::burst_balloons() -> void {
 		note(Notice::Danger, bag.id, bag.id + " burst: it took more gas than it holds, and the gas went into the room");
 		if (bag.on >= 0) {
 			Item &v = items[static_cast<size_t>(bag.on)];
-			world().connect(v.cell, air, PHASES_GAS, &v.mouth);
+			world().connect(v.cell, gas_around(v), PHASES_GAS, &v.mouth);
 			world().disconnect(bag.joint);
 			v.holds = -1;
 			bag.on = -1;

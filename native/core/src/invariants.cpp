@@ -706,6 +706,23 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 		return out;
 	}
 	Snapshot &replay = replay_of(trace.before);
+	// (Stage 101) one gas's exchange at a mouth, as the step reported it: down its mole fraction, at any pressures (E1's).
+	// A vessel's mouth under a bell jar exchanges with the jar's air, both sealed: each row is matched once, so what else
+	// moves along that edge (the pair's equalising) is held to the pressures still
+	std::vector<char> exchange_used(trace.exchanged.size(), 0);
+	const auto an_exchange = [&](const LedgerEntry &entry) {
+		if (entry.delta.size() != 1) {
+			return false;
+		}
+		for (size_t k = 0; k < trace.exchanged.size(); ++k) {
+			const Exchanged &x = trace.exchanged[k];
+			if (exchange_used[k] == 0 && x.edge == entry.edge && x.from == entry.from && x.to == entry.to && x.species == entry.delta[0].species && x.moved == entry.delta[0].amount.quanta) {
+				exchange_used[k] = 1;
+				return true;
+			}
+		}
+		return false;
+	};
 	// (Stage 88) a sealed vessel's cells as the replay comes to them: each one's volume and pressure over the room's from
 	// its last resize, from the step's start before its first
 	struct Sized {
@@ -892,6 +909,8 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				// (Stage 95: what a crossing at a tube's end carries along the tube's row to or from its end slug: F1's)
 			} else if (entry.edge.index >= 0 && static_cast<size_t>(entry.edge.index) < trace.edges.size() && trace.edges[static_cast<size_t>(entry.edge.index)].pumps) {
 				// (Stage 101: a pump's, up the pressures by its work: U1's)
+			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed && an_exchange(entry)) {
+				// (Stage 101: an exchange between two cells sealed together, down its mole fraction: E1's)
 			} else if (gas_only && trace.meta[from].sealed && trace.meta[to].sealed) {
 				// cells sealed together (Stage 28): from the higher pressure to the lower
 				const Thermal a = thermal_state(table, replay.cells[from], &trace.meta[from]), b = thermal_state(table, replay.cells[to], &trace.meta[to]);
