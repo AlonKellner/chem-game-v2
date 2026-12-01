@@ -2522,26 +2522,6 @@ vec3 piece_normal(int s, int hit, vec3 o) {
 	return piece_back(pat, n);
 }
 
-// (Stage 109, GAME_SPEC §12.3) A reflection is a branch. A ray with a branch seed (a correction's: `ray_seed`, not 0)
-// is turned back at a clear surface where a uniform drawn from its seed and the count of clear surfaces it has met
-// (`ray_events`) falls under the surface's reflectance R, and goes through elsewhere; all its light is followed either
-// way, so the mean of many such rays is R of the light turned back and 1 - R through, as the truth's sum. The seed 0
-// is the beam's own rays' (kept and shared: Stage 33), which take no branch: what their first clear surface turns back
-// shows the room read along the mirror, the rest the room's mean.
-OPTICS_THREAD uint ray_seed = 0u;
-OPTICS_THREAD int ray_events = 0;
-
-// a uniform in [0, 1) from a seed and an event (a hash: the same in both tracers)
-float branch_draw(uint seed, int event) {
-	uint h = seed * 747796405u + uint(event) * 2891336453u + 1u;
-	h = h ^ (h >> 16);
-	h = h * 2246822519u;
-	h = h ^ (h >> 13);
-	h = h * 3266489917u;
-	h = h ^ (h >> 16);
-	return float(h >> 8) / 16777216.0;
-}
-
 Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core, float nm) {
 	Traced r;
 	vec3 o = from;
@@ -2725,28 +2705,13 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 				float ccos_t = sqrt(1.0 - csin2);
 				float crs = (c1 * ccos_i - c2 * ccos_t) / (c1 * ccos_i + c2 * ccos_t);
 				float crp = (c1 * ccos_t - c2 * ccos_i) / (c1 * ccos_t + c2 * ccos_i);
-				if (ray_seed != 0u) {
-					// (Stage 109) a correction's branch, drawn: turned back as often as R, all its light followed
-					bool cback = branch_draw(ray_seed, ray_events) < 0.5 * (crs * crs + crp * crp);
-					ray_events = ray_events + 1;
-					if (cback) {
-						turned = turned + 1;
-						if (turned > TRACE_TURNS) {
-							break;
-						}
-						u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
-						r.route = r.route * uint(31) + uint(2 * (100 + which) + 1);
-						continue;
-					}
-				} else {
-					if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
-						r.m_share = r.pass * 0.5 * (crs * crs + crp * crp);
-						r.m_at = o;
-						r.m_toward = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
-					}
-					r.turned = r.turned + r.pass * 0.5 * (crs * crs + crp * crp);
-					r.pass = r.pass * (1.0 - 0.5 * (crs * crs + crp * crp));
+				if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
+					r.m_share = r.pass * 0.5 * (crs * crs + crp * crp);
+					r.m_at = o;
+					r.m_toward = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
 				}
+				r.turned = r.turned + r.pass * 0.5 * (crs * crs + crp * crp);
+				r.pass = r.pass * (1.0 - 0.5 * (crs * crs + crp * crp));
 				float ck = ceta * ccos_i - ccos_t;
 				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
 				here = beyond;
@@ -2850,28 +2815,13 @@ Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, in
 		float cos_t = sqrt(1.0 - sin2);
 		float rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t);
 		float rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-		if (ray_seed != 0u) {
-			// (Stage 109) a correction's branch, drawn: turned back as often as R, all its light followed
-			bool back_drawn = branch_draw(ray_seed, ray_events) < 0.5 * (rs * rs + rp * rp);
-			ray_events = ray_events + 1;
-			if (back_drawn) {
-				turned = turned + 1;
-				if (turned > TRACE_TURNS) {
-					break;
-				}
-				u = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
-				r.route = r.route * uint(31) + uint(2 * (hit + 1) + 1);
-				continue;
-			}
-		} else {
-			if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
-				r.m_share = r.pass * 0.5 * (rs * rs + rp * rp);
-				r.m_at = o;
-				r.m_toward = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
-			}
-			r.turned = r.turned + r.pass * 0.5 * (rs * rs + rp * rp);
-			r.pass = r.pass * (1.0 - 0.5 * (rs * rs + rp * rp));
+		if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
+			r.m_share = r.pass * 0.5 * (rs * rs + rp * rp);
+			r.m_at = o;
+			r.m_toward = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
 		}
+		r.turned = r.turned + r.pass * 0.5 * (rs * rs + rp * rp);
+		r.pass = r.pass * (1.0 - 0.5 * (rs * rs + rp * rp));
 		float k = eta * cos_i - cos_t;
 		u = vec3(eta * u.x + k * n.x, eta * u.y + k * n.y, eta * u.z + k * n.z);
 		here = there;
@@ -3198,29 +3148,14 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 				float ccos_t = sqrt(1.0 - csin2);
 				float crs = (c1 * ccos_i - c2 * ccos_t) / (c1 * ccos_i + c2 * ccos_t);
 				float crp = (c1 * ccos_t - c2 * ccos_i) / (c1 * ccos_t + c2 * ccos_i);
-				if (ray_seed != 0u) {
-					// (Stage 109) a correction's branch, drawn: turned back as often as R, all its light followed
-					bool cback = branch_draw(ray_seed, ray_events) < 0.5 * (crs * crs + crp * crp);
-					ray_events = ray_events + 1;
-					if (cback) {
-						turned = turned + 1;
-						if (turned > turns) {
-							break;
-						}
-						u = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
-						r = route_mark(r, e, uint(2 * (100 + which) + 1));
-						continue;
-					}
-				} else {
-					if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
-						r.m_share = r.g_pass[e] * 0.5 * (crs * crs + crp * crp);
-						r.m_at = o;
-						r.m_toward = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
-						r.m_member = e;
-					}
-					r.g_turned[e] = r.g_turned[e] + r.g_pass[e] * 0.5 * (crs * crs + crp * crp);
-					r.g_pass[e] = r.g_pass[e] * (1.0 - 0.5 * (crs * crs + crp * crp));
+				if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
+					r.m_share = r.g_pass[e] * 0.5 * (crs * crs + crp * crp);
+					r.m_at = o;
+					r.m_toward = vec3(u.x + 2.0 * ccos_i * cn.x, u.y + 2.0 * ccos_i * cn.y, u.z + 2.0 * ccos_i * cn.z);
+					r.m_member = e;
 				}
+				r.g_turned[e] = r.g_turned[e] + r.g_pass[e] * 0.5 * (crs * crs + crp * crp);
+				r.g_pass[e] = r.g_pass[e] * (1.0 - 0.5 * (crs * crs + crp * crp));
 				float ck = ceta * ccos_i - ccos_t;
 				u = vec3(ceta * u.x + ck * cn.x, ceta * u.y + ck * cn.y, ceta * u.z + ck * cn.z);
 				here[e] = float(beyond);
@@ -3387,29 +3322,14 @@ Traced trace_group(int s, vec3 from, vec3 heading, float n_glass, float n_core, 
 		float cos_t = sqrt(1.0 - sin2);
 		float rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t);
 		float rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-		if (ray_seed != 0u) {
-			// (Stage 109) a correction's branch, drawn: turned back as often as R, all its light followed
-			bool back_drawn = branch_draw(ray_seed, ray_events) < 0.5 * (rs * rs + rp * rp);
-			ray_events = ray_events + 1;
-			if (back_drawn) {
-				turned = turned + 1;
-				if (turned > turns) {
-					break;
-				}
-				u = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
-				r = route_mark(r, hit_m, uint(2 * (hit + 1) + 1));
-				continue;
-			}
-		} else {
-			if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
-				r.m_share = r.g_pass[hit_m] * 0.5 * (rs * rs + rp * rp);
-				r.m_at = o;
-				r.m_toward = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
-				r.m_member = hit_m;
-			}
-			r.g_turned[hit_m] = r.g_turned[hit_m] + r.g_pass[hit_m] * 0.5 * (rs * rs + rp * rp);
-			r.g_pass[hit_m] = r.g_pass[hit_m] * (1.0 - 0.5 * (rs * rs + rp * rp));
+		if (r.m_share == 0.0) { // (Stage 109) the first clear surface: the beam's mirror
+			r.m_share = r.g_pass[hit_m] * 0.5 * (rs * rs + rp * rp);
+			r.m_at = o;
+			r.m_toward = vec3(u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z);
+			r.m_member = hit_m;
 		}
+		r.g_turned[hit_m] = r.g_turned[hit_m] + r.g_pass[hit_m] * 0.5 * (rs * rs + rp * rp);
+		r.g_pass[hit_m] = r.g_pass[hit_m] * (1.0 - 0.5 * (rs * rs + rp * rp));
 		float k = eta * cos_i - cos_t;
 		u = vec3(eta * u.x + k * n.x, eta * u.y + k * n.y, eta * u.z + k * n.z);
 		here[hit_m] = float(there);
@@ -4098,10 +4018,6 @@ RayMet ray_met(vec2 p, float nm) {
 		float best = 1.0e30;
 		BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false);
 		vec2 where_best = vec2(0.0, 0.0);
-		// (Stage 109) a correction's draws: each candidate from the count before the search (where it is met no branch
-		// changes), the walk on with the count of the one met, as the truth traces that one alone
-		int events_before = ray_events;
-		int events_best = ray_events;
 		for (int i = 0; i < MAX_BODIES; i++) {
 			int k = first + i;
 			if (k > hi) {
@@ -4139,20 +4055,17 @@ RayMet ray_met(vec2 p, float nm) {
 #ifdef OPTICS_WORK_HOOK
 			OPTICS_WORK_HOOK(0);
 #endif
-			ray_events = events_before;
 			BodyMet e = trace_body(k, trace_core(k, row), nm, zk, lp, lu, false);
 			if (e.met && (!back || e.entry > 1.0e-3) && e.entry < best) {
 				best = e.entry;
 				which = k;
 				met = e;
-				events_best = ray_events;
 				if (back) {
 					vec3 in_at = ray_point(lp, lu, e.entry);
 					where_best = vec2(in_at.x, in_at.y);
 				}
 			}
 		}
-		ray_events = events_best;
 		if (back) {
 			// the nearest thing of this layer in front, met; then the next layer in front
 			next_up = hi + 1;
@@ -5146,11 +5059,7 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 		ray_way = draw < 0.5261408 ? 0 : (draw < 0.7393774 ? 1 : (draw < 0.9526140 ? 2 : (draw < 0.9763070 ? 3 : 4)));
 	}
 	vec2 p = vec2(q.x - half_size + s.x * q.size, q.y - half_size + s.y * q.size);
-	// (Stage 109) its branches at clear surfaces drawn from its own seed: its place in the pixel and its wavelength
-	ray_seed = ((uint(s.x * 65536.0) * 65536u + uint(s.y * 65536.0)) ^ (uint(nm * 64.0) * 2654435761u)) | 1u;
-	ray_events = 0;
 	RayMet m = ray_met(p, nm);
-	ray_seed = 0u;
 	ray_way = way;
 	vec2 traced = ray_shade(m, nm);
 	float span = max(g_hi - g_lo, 1.0e-9);

@@ -571,15 +571,6 @@ OpticsRay optics_ray_plain(const OpticsScene &scene, double x, double y, double 
 // the same in one of the ways a ray goes on from a grating (0: straight on; 1, 2: its orders +1 and -1; 3, 4: +3 and -3)
 OpticsRay optics_ray_way(const OpticsScene &scene, double x, double y, double nm, int way);
 OpticsRay optics_exact_ray(const OpticsScene &scene, double x, double y, double nm);
-// (Stage 109, O27) a correction's ray, its branches at clear surfaces drawn from `seed` (not 0): by the pass's tracer, and
-// by the truth's with the same draws
-OpticsRay optics_ray_seeded(const OpticsScene &scene, double x, double y, double nm, uint32_t seed);
-OpticsRay optics_exact_ray_seeded(const OpticsScene &scene, double x, double y, double nm, uint32_t seed);
-// (Stage 109) O27: a reflection is a branch, fairly drawn: over 4,096 seeds the draws fall under R as often as R says
-// (within four binomial errors), and for `seeds` seeds at each pixel of the rectangle (every `step`-th) the pass's
-// ray and the truth's with the same draws go the same way and land at the same place. `flip`: the self-test's
-// corruption (the draw compared against 1 - R). "" when it holds, else what failed.
-std::string check_O27(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int seeds, bool flip = false);
 using OpticsRayOf = OpticsRay (*)(const OpticsScene &scene, double x, double y, double nm);
 // O9 (GAME_SPEC §18, Stage 29): the pass's rays are the truth's. At the middle and the corner of every `step`th
 // pixel of [x0, x1) x [y0, y1), at three wavelengths, the pass's tracer and the truth's land their ray at the
