@@ -1,5 +1,7 @@
 // Magnesium burned in a crucible (GAME_SPEC §13, the crucible; §7; Stage 111): a porcelain crucible and its lid over a
 // gas burner, magnesium ribbon in it burning to its oxide where air reaches it and to its nitride where it does not.
+#include "lab/glassware.hpp"
+#include "lab/instruments.hpp"
 #include "lab/lab.hpp"
 #include "lab/walls.hpp"
 #include "lab/notebook.hpp"
@@ -183,4 +185,14 @@ TEST_CASE("experiment magnesium_oxide: followed with its own gestures, free, it 
 	pupil::Pupil p("data/benches/magnesium_oxide.json", "data/tutorials/magnesium_oxide.json", false);
 	pupil::follow_through(p, 3600);
 	completed(p);
+}
+
+TEST_CASE("measured: a porcelain crucible is CoorsTek's 66136, 50 mm across its top and 31 mm high, of their porcelain, 2.40 g/cm^3 and 5.0 W/m K (Stage 111)") {
+	const lab::glass::Vessel *g = lab::glass::find("crucible", 30.0);
+	REQUIRE(g != nullptr);
+	CHECK(g->diameter == doctest::Approx(5.0).epsilon(1e-6)); // cm
+	CHECK(g->height == doctest::Approx(3.1).epsilon(1e-6));
+	MESSAGE("its inside to the brim: " << g->volume_below(g->height) << " mL");
+	CHECK(g->volume_below(g->height) == doctest::Approx(30.0).epsilon(0.15));
+	CHECK(lab::instruments::wall_density("porcelain") == doctest::Approx(2.40));
 }

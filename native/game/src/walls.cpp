@@ -237,6 +237,19 @@ double exchange_flow(double width_m, double depth_m, double rho_below, double rh
 	return exchange_fr(depth_m / width_m) * width_m * width_m * std::sqrt(reduced * width_m);
 }
 
+double exchange_left(double net_m3_s, double width_m, double rho_below, double rho_above) {
+	if (!(net_m3_s > 0.0)) {
+		return 1.0;
+	}
+	if (!(width_m > 0.0) || !(rho_above > rho_below) || !(rho_below > 0.0)) {
+		return 0.0;
+	}
+	constexpr double G = 9.80665, CD = 0.61, CS = 0.754;
+	const double flood = CD * CS * std::sqrt(G * (rho_above - rho_below) * std::pow(width_m, 5.0) / rho_below);
+	const double share = net_m3_s / flood;
+	return share >= 1.0 ? 0.0 : 1.0 - share * share;
+}
+
 double bed_conductivity(double fluid, double solid, double porosity, double shape) {
 	if (!(fluid > 0.0) || !(porosity > 0.0 && porosity < 1.0)) {
 		return 0.0;

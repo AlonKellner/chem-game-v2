@@ -4,6 +4,7 @@
 // energy kept.
 #include "chem/builtin_ids.hpp"
 #include "chem/invariants.hpp"
+#include "chem/optics.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
 #include "chem/world.hpp"
@@ -198,4 +199,43 @@ TEST_CASE("magnesium burned: every element and the energy kept on every step; wa
 		CHECK(left < 0.0001);
 		CHECK(hydroxide > 0.0027);
 	}
+}
+
+TEST_CASE("measured: magnesium oxide and nitride are NIST-JANAF's and CODATA's, aluminium and lead the CRC's specific heats and CODATA's entropies (Stage 111)") {
+	// (MgO: CODATA's formation and entropy, Cp from JANAF's Shomate fit at 298.15 K; Mg3N2: JANAF; Al and Pb: the CRC
+	// Handbook's heat capacity at 25 C, CODATA's entropy; densities the X-ray density of periclase (Hazen 1976's a 4.211 A)
+	// and the CRC's)
+	const SpeciesTable &t = builtin_species();
+	struct Row {
+		SpeciesId id;
+		double hf_kj, s0, cp, density;
+	};
+	const Row rows[] = {
+		{ builtin::magnesium_oxide, -601.6, 26.95, 37.02, 3.585 },
+		{ builtin::magnesium_nitride, -461.08, 87.86, 104.53, 2.71 },
+		{ builtin::aluminium, 0.0, 28.3, 24.2, 2.70 },
+		{ builtin::lead, 0.0, 64.8, 26.65, 11.34 },
+	};
+	for (const Row &r : rows) {
+		const SpeciesDef &d = t.species(r.id);
+		CHECK(d.hf == doctest::Approx(r.hf_kj * 1000.0));
+		CHECK(d.s0 == doctest::Approx(r.s0));
+		CHECK(d.cp == doctest::Approx(r.cp));
+		const double grams_per_mol = static_cast<double>(t.molar_mass_ug(r.id)) * 1e-6;
+		CHECK(grams_per_mol / (d.molar_volume * 1e6) == doctest::Approx(r.density).epsilon(1e-3));
+	}
+	// the heat a lump of each gives between 100 C and 25 C, per gram: what experiment 21 finds, against the CRC's 25 C
+	// values (constant heat capacities: GAME_SPEC §4.1; the mean over 25 to 100 C some 1 to 3 % higher, Open)
+	CHECK(t.species(builtin::aluminium).cp / 26.9815 == doctest::Approx(0.8969).epsilon(1e-3));
+	CHECK(t.species(builtin::lead).cp / 207.2 == doctest::Approx(0.1286).epsilon(1e-3));
+}
+
+TEST_CASE("measured: aluminium and lead reflect their measured n + k by Fresnel: aluminium bright, lead a dull grey (Stage 111)") {
+	// (McPeak et al. 2015's aluminium, 550 nm a measured point: n 0.789405353, k 5.851936501; Mathewson and Myers 1971's
+	// lead, about 0.66 at 550 nm between their points)
+	const auto fresnel = [](double n, double k) { return ((n - 1.0) * (n - 1.0) + k * k) / ((n + 1.0) * (n + 1.0) + k * k); };
+	const auto at = [](SpeciesId s, int nm) { return optics::spectrum(s)[static_cast<size_t>(nm - 380)]; };
+	CHECK(at(builtin::aluminium, 550) == doctest::Approx(fresnel(0.789405353, 5.851936501)).epsilon(1e-6));
+	CHECK(at(builtin::aluminium, 550) == doctest::Approx(0.916).epsilon(0.005));
+	CHECK(at(builtin::lead, 550) == doctest::Approx(0.66).epsilon(0.02));
 }
