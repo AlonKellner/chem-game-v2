@@ -2353,3 +2353,61 @@ resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the
 diffusion, an area over a length of 1 m (enough that air never limits it: the flame moves 1.5 % from 0.5 to 2 m); its
 bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
 share).
+
+## A liquid's end in glass (Stage 100)
+
+GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.
+
+**Mercury's angle of contact with glass (measured).** A. M. Schwartz and A. H. Ellison, "The effect of surface
+contamination on contact angles and surface potentials", NASA CR-54708 (Harris Research Laboratories, contract NAS
+3-7104, 13 January 1966; https://ntrs.nasa.gov/api/citations/19660012439/downloads/19660012439.pdf, a scan: its Table
+XI read from the page's picture). Task 3: "The contact angle of mercury on six different materials was measured as a
+function of temperature over the range 25-150 C ... chemical glass (Corning No. 7740), fused quartz ..."; triple
+distilled mercury, a sessile drop seen through a goniometer, in dry nitrogen, on polished surfaces. Table XI, glass,
+degrees at 25, 50, 75, 100, 125 and 150 C:
+
+| | 25 | 50 | 75 | 100 | 125 | 150 |
+|---|---|---|---|---|---|---|
+| maximum advancing | 147 | 147 | 152 | 156 | 154 | 159 |
+| equilibrium advancing | 133 | 132 | 132 | 136 | 139 | 140 |
+| equilibrium receding | 134 | 130 | 131 | 137 | 137 | 140 |
+| minimum receding | 122 | 112 | 120 | 125 | 126 | 125 |
+
+"the equilibrium advancing and equilibrium receding angles are the same and also just about at the arithmetic mean
+of the maximum advancing and minimum receding angles"; the angle after a drop is added to or taken from falls or
+rises to its equilibrium "usually within 10-30 seconds". **Used**: the equilibrium angle at 25 C, **133.5°** (the
+mean of 133 and 134), `data/liquids.json`'s `contact_glass_deg`, at every temperature. Not modelled: its hysteresis
+(147° advancing, 122° receding) and its rise with temperature (6.5° to 150 C). Corning 7740 is a borosilicate glass
+3.3, the bench's. (Young's 1805 "about 140°" and Batchelor's textbook's 127° lie about it.) Gate: `capillary: a
+liquid's pull along glass ...` (the cosine, -0.6884) and `capillary: mercury stands lower in a glass tube ...`.
+Confidence: good for clean mercury on clean borosilicate glass.
+
+**Water's capillary constant (measured).** T. W. Richards and E. K. Carver, "A critical study of the capillary rise
+method of determining surface tension, with data for water, benzene, toluene, chloroform, carbon tetrachloride,
+ether and dimethyl aniline", J. Am. Chem. Soc. 43 (1921) 827 (https://zenodo.org/record/1509651/files/article.pdf, a
+scan's text): water at 20 C, capillary constant `a²` = **14.877 mm²** ("Our value given above may be accurate to
+within 0.05%"; the earlier Harvard result, corrected by Rayleigh's formula, 14.878), surface tension 72.73 dynes/cm in
+air and 72.75 in vacuo (Harkins and Brown's 72.80, Domke's 72.72, Volkmann's 72.80), density 0.99823. `a² = r (h +
+r / 3)`: the rise of a flat surface holding the meniscus's own liquid is `a² / r`. The method's premise is that the
+liquid wets the clean glass, its angle of contact nought: **water's angle is nought here** (and that of every liquid
+with none given: the alcohols and the oils wet glass; Schwartz and Ellison found absolute ethanol's receding angle
+nought even on contaminated metals). Glass not clean has 25 to 29° (Batchelor); not modelled. Gate: `capillary:
+water climbs a clean glass tube to Jurin's height ...`: at 20 C the model's rise times the tube's radius, 14.86
+mm² (its own `2 σ / (ρ g)` with IAPWS's 72.74 mN/m and g = 9.80665), is the measured 14.877 within 0.2 % (the
+measurement is with the air's weight, 0.12 %, and Cambridge's g, 980.4). Confidence: high for water in a clean
+tube under a capillary length across.
+
+**Borosilicate glass's expansion (a maker's sheet of a standard's value).** SCHOTT, "DURAN Technical Data" (Business
+Segment Tubing, 01/2006; https://psec.uchicago.edu/glass/schott_DURAN_datasheet.pdf, its one page read as a picture):
+"Borosilicate glass 3.3 acc. to ISO 3585"; "Coefficient of mean linear thermal expansion α (20 °C; 300 °C) acc. to
+ISO 7991 ... 3.3 × 10⁻⁶ K⁻¹"; density at 25 °C 2.23 g/cm³; thermal conductivity at 90 °C 1.2 W/(m K). ISO 3585:1991,
+"Borosilicate glass 3.3: Properties" (its foreword and introduction read at standards.iteh.ai: "Where nominal
+properties are given, they relate, unless otherwise specified, to the range of temperatures between 20 °C and 300
+°C"); the value itself is read from SCHOTT's sheet, which names the standard. Read 2026-11-30. **Used**: a
+thermometer's glass (GAME_SPEC §13; a thermometer's alone, the user's decision of 2026-11-28): a length grows 3.3 ×
+10⁻⁶ of itself a kelvin, a volume three times that, 9.9 × 10⁻⁶, reckoned from 20 °C, the same at every temperature
+(the sheet's is a mean over 20 to 300 °C: the glass's own bend is not in it, and a thermometer's scale between its
+two fixed points has the mercury's bend alone); its conductivity, 1.2 W/(m K), for the heat through a thermometer's
+stem. Gate: `thermometer: its glass grows with it ...` (`native/tests/test_thermometer.cpp`): the bulb's volume at
+0, 50 and 100 °C is `V₂₀ (1 + 9.9 × 10⁻⁶ (t − 20))`, and the thread shows the mercury's expansion less that.
+Confidence: high for the mean (a standard's nominal value); the bend between is not modelled.

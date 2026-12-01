@@ -339,6 +339,20 @@
 			"tutorial": "tutorials/oil_and_water.json"
 		},
 		{
+			"id": "capillary",
+			"title": "Water in fine tubes",
+			"summary": "Three glass tubes of 2, 1 and 0.5 mm standing in water: it stands higher the finer the bore, by the pull of its surface along the glass (Jurin's height: 15, 30 and 59 mm). Taken out of the water, each tube keeps that height and lets the rest run out.",
+			"bench": "benches/capillary.json",
+			"tutorial": "tutorials/capillary.json"
+		},
+		{
+			"id": "thermometer",
+			"title": "A mercury thermometer",
+			"summary": "A sealed bulb of mercury with a fine tube over it, read in the room, in ice water and in hot water: it reads its own mercury's temperature, at its ice mark in melting ice, and it takes its time.",
+			"bench": "benches/thermometer.json",
+			"tutorial": "tutorials/thermometer.json"
+		},
+		{
 			"id": "gravimetric",
 			"title": "Chloride by weight",
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",

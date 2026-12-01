@@ -454,11 +454,16 @@ void Simulation::tend_tube(int index) {
 				continue;
 			}
 		}
-		// elsewhere (the top of an arch, a closed end, another liquid): by its own weight from its middle's pressure
-		if (!(is.pressure - density * GRAVITY * (top - z) < stands) || !(is.pressure > limit)) {
+		// elsewhere (the top of an arch, a closed end, another liquid): by its own weight from its middle's pressure.
+		// (Stage 100) In the bore a liquid's end stands its pull under the gas beyond it (or, not wetting the glass, over
+		// it): a span of gas can open in the liquid only where its own pressure is that much under what would make gas
+		// of it. (Without this the column under a barometer's vapour, which stands the pull under that vapour, was split
+		// at its top every step.)
+		const double hold = 4.0 * cell_liquid_wetting(table, state, is.kelvin) / tube.bore;
+		if (!(is.pressure - density * GRAVITY * (top - z) < stands - hold) || !(is.pressure > limit - hold)) {
 			continue; // (it stands; or all of it is under: its own equilibria's)
 		}
-		const double level = z + (is.pressure - limit) / (density * GRAVITY); // over this height it cannot stand
+		const double level = z + (is.pressure - (limit - hold)) / (density * GRAVITY); // over this height it cannot stand
 		// the stretch about its highest point that lies over that height
 		const auto edge_of = [&](double end) {
 			if (tube.path.height(end) > level) {

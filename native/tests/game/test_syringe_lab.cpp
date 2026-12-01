@@ -430,6 +430,11 @@ TEST_CASE("syringe lab: two syringes of water on a hose, one six squares over th
 		ok(*l, R"({"do":"wait","seconds":20})");
 		CHECK(item(*l, "a").plunger_ml == doctest::Approx(50.0).epsilon(2e-3));
 		CHECK(item(*l, "b").plunger_ml == doctest::Approx(50.0).epsilon(2e-3));
+		// (Stage 100) what the hose's mouths drew in of the water lies in it, held by their pull, the same at each (let
+		// out again as fast as it came, the two plungers stood 0.7 uL apart and every step went to the nested solve)
+		CHECK(hose_ml(*l) > 0.005);
+		CHECK(hose_ml(*l) < 0.02);
+		CHECK(item(*l, "a").plunger_ml == doctest::Approx(item(*l, "b").plunger_ml).epsilon(1e-6));
 	}
 	// one high over the other, as far as 30 cm of hose lets them stand: 6 squares of 3.4 cm, 2.0 kPa of water once the
 	// hose is full of it, against 0.7 kPa of friction (0.3 N on each plunger's 8.3 cm2)

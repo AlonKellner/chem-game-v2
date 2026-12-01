@@ -20,6 +20,9 @@ bool CondReader::item(const json &j, const char *key, std::string &out) {
 	for (const ItemView &s : bench.supplies) {
 		supply = supply || s.id == out;
 	}
+	for (const TubingView &t : bench.tubings) { // (Stage 100: a tubing the bench laid, by its name: how its liquid stands)
+		supply = supply || t.id == out;
+	}
 	return item_of(bench, out) != nullptr || supply || fail("the bench has no item \"" + out + "\"");
 }
 

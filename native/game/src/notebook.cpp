@@ -46,6 +46,9 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 	if (q.what == "liquid_ml" || q.what == "condensed_ml") {
 		return v->scale_ml || v->syringe ? std::nullopt : v->read_ml; // (a burette reads its scale, not its liquid; a syringe its plunger)
 	}
+	if (q.what == "reading_c") { // (Stage 100) a mercury thermometer, read to a tenth of a division
+		return v->thermometer ? std::optional<double>(std::round(10.0 * v->reads_c) / 10.0) : std::nullopt;
+	}
 	if (q.what == "plunger_ml") {
 		return v->read_ml; // (Stage 79) a syringe's scale at its plunger
 	}

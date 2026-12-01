@@ -116,6 +116,9 @@ struct LiquidDef {
 	// 2012's form), nought past tc; tc 0: water's (chem/conduit.hpp)
 	double tension_tc = 0.0;
 	std::array<double, 3> tension_a{}, tension_n{};
+	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) the cosine of its angle of contact with glass (1: it wets
+	// it, as water does clean glass; mercury's 133.5 degrees: -0.688)
+	double contact_cos = 1.0;
 	// (Stage 99) false: it holds nothing dissolved (mercury, an oil): molality is per the liquids that do
 	bool dissolves = true;
 };

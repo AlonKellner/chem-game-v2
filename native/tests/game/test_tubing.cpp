@@ -648,9 +648,11 @@ TEST_CASE("tubing ui: laid by clicks at a person's pace: its button, a click in 
 		CHECK(two.tubings[1].b.item == index_of(two, "low"));
 	}
 	ok(l, R"({"do":"untube","tubing":"tubing2"})");
+	// (Stage 100: after the wide one the capillary bores in turn, 2, 1 and 0.5 mm, then the stock's again)
 	click("tubing:new");
-	click("tubing:new");
-	click("tubing:new");
+	for (int again = 0; again < 5; ++again) {
+		click("tubing:new");
+	}
 	click(point(a.x + 1.702, a.z + g.floor + 2.0));
 	click(point(b.x + 1.702, b.z + g.floor + 2.0));
 	click(point(b.x + 1.702, b.z + g.floor + 2.0));
@@ -732,17 +734,18 @@ TEST_CASE("tubing ui: the play a host times (data/plays/siphon.json): the siphon
 	CHECK(p.item("high").liquid_ml < 130.0);
 }
 
-TEST_CASE("tubing lab: a tubing of a bore of its own: 12 mm of bore in its glass by the stock's proportions; refused under 2 mm and over 30; a siphon of it started by a syringe's pull runs out in seconds and breaks with each leg's water its own beaker's (Stage 98)") {
+TEST_CASE("tubing lab: a tubing of a bore of its own: 12 mm of bore in its glass by the stock's proportions; refused under half a millimetre (Stage 100: capillary tubing; under 2 mm until then) and over 30; a siphon of it started by a syringe's pull runs out in seconds and breaks with each leg's water its own beaker's (Stage 98)") {
 	auto l = open(bench_of(beaker_at("high", 4, 6, 150) + ", " + beaker_at("low", 10, 8, 60) +
 						   R"(, {"id": "s", "at": [16, 4], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "gas_syringe", "wall_g": 60, "plunger_ml": 5})"));
 	l->set_checking(true);
 	std::string wide = siphon_command(*l, "wide", "high", "low");
 	wide.insert(wide.size() - 1, R"(,"bore_mm":12)");
 	std::string thin = wide, thick = wide;
-	thin.replace(thin.find("\"bore_mm\":12"), 12, "\"bore_mm\":1");
+	// (Stage 100: capillary tubing is laid down to 0.5 mm of bore)
+	thin.replace(thin.find("\"bore_mm\":12"), 12, "\"bore_mm\":0.3");
 	thick.replace(thick.find("\"bore_mm\":12"), 12, "\"bore_mm\":40");
-	CHECK(refused(*l, thin).find("bore from 2 to 30 mm") != std::string::npos);
-	CHECK(refused(*l, thick).find("bore from 2 to 30 mm") != std::string::npos);
+	CHECK(refused(*l, thin).find("bore from 0.5 to 30 mm") != std::string::npos);
+	CHECK(refused(*l, thick).find("bore from 0.5 to 30 mm") != std::string::npos);
 	ok(*l, wide);
 	const TubingView t = laid(*l, "wide");
 	CHECK(t.bore_mm == doctest::Approx(12.0));

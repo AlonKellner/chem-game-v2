@@ -1607,6 +1607,28 @@ double cell_liquid_tension(const SpeciesTable &table, const CellState &cell, dou
 	return sigma;
 }
 
+double liquid_wetting(const SpeciesTable &table, int32_t liquid, double temperature) {
+	const LiquidDef *l = liquid_def(table, liquid);
+	return liquid_tension(table, liquid, temperature) * (l != nullptr ? l->contact_cos : 1.0);
+}
+
+double cell_liquid_wetting(const SpeciesTable &table, const CellState &cell, double temperature) {
+	const Groups g = groups_of(table, cell, false);
+	if (g.count <= 1) {
+		return g.count == 1 ? liquid_wetting(table, g.only, temperature) : 0.0;
+	}
+	double total = 0.0, pull = 0.0;
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		total += g.mol[static_cast<size_t>(k)] > 0.0 ? g.volume[static_cast<size_t>(k)] : 0.0;
+	}
+	for (int k = 0; k < MAX_LIQUIDS; ++k) {
+		if (g.mol[static_cast<size_t>(k)] > 0.0 && total > 0.0) {
+			pull += g.volume[static_cast<size_t>(k)] / total * liquid_wetting(table, k, temperature);
+		}
+	}
+	return pull;
+}
+
 double cell_liquid_viscosity(const SpeciesTable &table, const CellState &cell, double temperature) {
 	return viscosity_of(table, groups_of(table, cell, false), temperature);
 }
