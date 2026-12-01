@@ -238,7 +238,8 @@ TEST_CASE("layers: light between layers is a spectrum: the standing vessel's liq
 		const int row = 200; // both liquids
 		const lab::OpticsBend b = lab::optics_bend(with, px, row, 680.0);
 		const double front = 0.3, reflected = (1.0 - b.pass) * front;
-		const double t = (lab::optics_through(with, px, row, 680.0) - reflected) / (lab::optics_through(without, px, row, 680.0) - reflected);
+		// (Stage 133: as the screen comes to it, its corrections with it: a later surface's branch comes by them)
+		const double t = (lab::optics_through_corrected(with, px, row, 680.0) - reflected) / (lab::optics_through_corrected(without, px, row, 680.0) - reflected);
 		// the chord through the standing liquid, from the truth's own tracer: what both scenes' truths say was taken
 		const double t_truth = (lab::optics_area_through(with, px, row, 680.0, 16) - reflected) / (lab::optics_area_through(without, px, row, 680.0, 16) - reflected);
 		CAPTURE(px);
@@ -353,7 +354,9 @@ std::string line_kept(float x, int row, bool rims) {
 	lab::OpticsRoom r = room();
 	r.shapes.push_back(lab::OpticsShape{ x, 0.0f, 0.3f, 1000.0f, 0.05 });
 	const OpticsScene lined = scene_of(r, held(), 215, 118);
-	const std::string said = lab::check_O8(lined, plain, row, 198, 292, 550.0);
+	// (Stage 133: the beam's reading against the truth's rays taking the branches it takes; a line seen through the rest
+	// is a far thinner image, brought by the corrections' draws over many frames: O27)
+	const std::string said = lab::check_O8(lined, plain, row, 198, 292, 550.0, nullptr, true);
 	double shown = 0.0, rays = 0.0;
 	if (!rims || said.empty()) {
 		return said;

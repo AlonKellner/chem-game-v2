@@ -449,6 +449,9 @@ void optics_shapes(OpticsScene &scene);
 // What reaches the eye at one wavelength, of the room's light (a factor: the
 // backdrop's radiance times everything in the way); and how much a body covers.
 double optics_through(const OpticsScene &scene, int x, int y, double nm);
+// (Stage 133) the same as the screen comes to it: the beam's reading and the mean of its corrections, a grid of `n` by
+// `n` places over the pixel, each a correction's ray (its later branch drawn) less the beam's own ray there
+double optics_through_corrected(const OpticsScene &scene, int x, int y, double nm, int n = 16);
 // The same over a band of the light's energy, from the share u0 to u1, its point t of the way through
 // (GAME_SPEC §12.2, §12.3): the wall read over the band's sweep, the liquids and the surfaces at its point.
 // And the wavelength at a share of the light's energy.
@@ -484,7 +487,9 @@ std::string check_O7(const OpticsScene &scene, int x0, int y0, int x1, int y1, d
 // row, what a scene with the line shows beyond the same scene without it is what the truth's rays
 // bring (traced exactly; the ends of the line's image found by halving, the light between them summed by
 // Simpson's rule), wherever the line lands. "" when it holds.
-std::string check_O8(const OpticsScene &with_line, const OpticsScene &without, int row, int x0, int x1, double nm, OpticsThrough through = nullptr);
+// (Stage 133: `beam_branches`, the truth's rays taking the branches the pass's beam takes, the rest the room's mean: the
+// beam's own reading held to them; the draws that bring the rest are O27's)
+std::string check_O8(const OpticsScene &with_line, const OpticsScene &without, int row, int x0, int x1, double nm, OpticsThrough through = nullptr, bool beam_branches = false);
 // One ray's light at one wavelength through the point (x, y) of the screen, a factor of the room's light as
 // optics_through (Stage 42: the spectrum probe's sample, GAME_SPEC §12): by the pass's own source, and by the
 // truth's own tracer. And the content key of what a sample `size` across about the point looks through, as a
@@ -494,6 +499,9 @@ double optics_point_truth(const OpticsScene &scene, double x, double y, double n
 // (Stage 133) one correction's ray through the point, its later branch drawn by `seed` (0 to 1): its light, whose mean
 // over seeds is the truth's (O27)
 double optics_point_drawn(const OpticsScene &scene, double x, double y, double nm, double seed);
+// (Stage 133) the truth's ray as the pass's beam takes it: the first surface's mirror and the strongest later branch
+// walked, chosen as the pass chooses; the rest the room's mean (a seed of -1 above: the pass's own)
+double optics_point_truth_beam(const OpticsScene &scene, double x, double y, double nm);
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]);
 // A screen's light (Stage 42; GAME_SPEC §12.1: image weights) over a sample `across` by `up` about (x, y), at a
 // wavelength, as a multiple of the room's light over the whole sample (body: which body of the scene): as the pass

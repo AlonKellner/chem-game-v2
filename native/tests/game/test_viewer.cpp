@@ -123,7 +123,9 @@ TEST_CASE("viewer: a ray at a point is the pass's ray, held to the truth's own (
 	for (double y = 104.2513; y < 290.0; y += 7.7071) {
 		for (double x = 96.5137; x < 375.0; x += 5.3119) {
 			for (const double nm : { 430.0, 551.0, 660.0 }) {
-				const double pass = lab::optics_point(scene, x, y, nm), truth = lab::optics_point_truth(scene, x, y, nm);
+				// (Stage 133: the pass's beam's ray, its strongest later branch walked and the rest the room's, against the truth's
+				// taking the same branches; the draws that bring the rest are held to the truth's every branch by O27)
+				const double pass = lab::optics_point_drawn(scene, x, y, nm, -1.0), truth = lab::optics_point_truth_beam(scene, x, y, nm);
 				++compared;
 				const bool off = std::fabs(pass - truth) > 1e-3 * std::max(1.0, std::fabs(truth));
 				apart += off ? 1 : 0;

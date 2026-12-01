@@ -2530,20 +2530,25 @@ vec3 piece_normal(int s, int hit, vec3 o) {
 	return piece_back(pat, n);
 }
 
-// (Stage 133) a correction's ray draws its later branch (`ray_draw`: its seed, 0 to 1; negative: a beam's ray, which keeps
-// the strongest), each draw from the seed and how many it has made
+// (Stage 133) a correction's ray draws its later branch (`ray_draw`: one number, 0 to 1, drawn for the ray; negative: a
+// beam's ray, which keeps the strongest)
 OPTICS_THREAD float ray_draw = -1.0;
-OPTICS_THREAD int ray_draws = 0;
-float hash01(int x, int y, int frame);
 // whether a branch (or a body's branches: `share` the strongest of them, `whole` all of theirs) is kept over the one kept
 // before (`best`: its share; `total`: all the shares so far, these with them): a beam's ray keeps the strongest; a
-// correction's by chance, whole over total (so each branch is kept in proportion to its share)
+// correction's by chance, whole over total (so each branch is kept in proportion to its share). The one number decides
+// each choice and is stretched back over 0 to 1 by the side it fell on: still even, whatever was chosen before, so a
+// ray's draws are one draw, and rays whose numbers lie evenly draw their branches evenly too.
 bool branch_take(float share, float whole, float total, float best) {
 	if (ray_draw < 0.0) {
 		return share > best;
 	}
-	ray_draws = ray_draws + 1;
-	return hash01(int(ray_draw * 1048576.0), ray_draws, 7919) * total < whole;
+	float chance = total > 0.0 ? clamp(whole / total, 0.0, 1.0) : 0.0;
+	if (ray_draw < chance) {
+		ray_draw = min(ray_draw / max(chance, 1.0e-30), 0.99999994);
+		return true;
+	}
+	ray_draw = min((ray_draw - chance) / max(1.0 - chance, 1.0e-30), 0.99999994);
+	return false;
 }
 
 Traced trace_one(int s, vec3 from, vec3 heading, float n_glass, float n_core, int block, float alpha_glass, float alpha_core, float k_core, float nm, vec4 from_here) {
@@ -4116,6 +4121,12 @@ RayMet ray_met(vec2 p, float nm) {
 	// first, from its state, then on as a reflected ray goes.
 	float b_best = 0.0;
 	float b_total = 0.0;
+	// (each candidate weighed by what the bodies met before its own passed, `a_hat`: a correction's draw is then as near
+	// to each branch's share of the pixel as its passes say, exact where nothing else takes light; what it stands for is
+	// the weighed total over the chosen one's own weight)
+	float a_hat = 1.0;
+	float b_weighed = 0.0;
+	float b_ahat = 1.0;
 	int b_slot = -1;
 	vec3 b_at = vec3(0.0);
 	vec3 b_u = vec3(0.0, 0.0, 1.0);
@@ -4313,9 +4324,11 @@ RayMet ray_met(vec2 p, float nm) {
 									m_hi = hi;
 									mirror.x = own.x;
 								} else if (own.x > 0.0) {
-									b_total = b_total + own.x;
-									if (branch_take(own.x, own.x, b_total, b_best)) {
+									b_total = b_total + own.x * a_hat;
+									if (branch_take(own.x * a_hat, own.x * a_hat, b_total, b_weighed)) {
 										b_best = own.x;
+										b_weighed = own.x * a_hat;
+										b_ahat = a_hat;
 										b_slot = r.count;
 										b_at = met.m_at;
 										b_u = met.m_toward;
@@ -4328,9 +4341,11 @@ RayMet ray_met(vec2 p, float nm) {
 									}
 								}
 								if (later.x > 0.0) {
-									b_total = b_total + later.y;
-									if (branch_take(later.x, later.y, b_total, b_best)) {
+									b_total = b_total + later.y * a_hat;
+									if (branch_take(later.x * a_hat, later.y * a_hat, b_total, b_weighed)) {
 										b_best = later.x;
+										b_weighed = later.x * a_hat;
+										b_ahat = a_hat;
 										b_slot = r.count;
 										b_at = met.s_at;
 										b_u = met.s_toward;
@@ -4348,6 +4363,7 @@ RayMet ray_met(vec2 p, float nm) {
 							}
 							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), mirror);
 							r.count = r.count + 1;
+							a_hat = a_hat * met_pass(met, j);
 						}
 					}
 					lp = met.at;
@@ -4415,9 +4431,11 @@ RayMet ray_met(vec2 p, float nm) {
 									m_hi = hi;
 									mirror.x = own.x;
 								} else if (own.x > 0.0) {
-									b_total = b_total + own.x;
-									if (branch_take(own.x, own.x, b_total, b_best)) {
+									b_total = b_total + own.x * a_hat;
+									if (branch_take(own.x * a_hat, own.x * a_hat, b_total, b_weighed)) {
 										b_best = own.x;
+										b_weighed = own.x * a_hat;
+										b_ahat = a_hat;
 										b_slot = r.count;
 										b_at = met.m_at;
 										b_u = met.m_toward;
@@ -4430,9 +4448,11 @@ RayMet ray_met(vec2 p, float nm) {
 									}
 								}
 								if (later.x > 0.0) {
-									b_total = b_total + later.y;
-									if (branch_take(later.x, later.y, b_total, b_best)) {
+									b_total = b_total + later.y * a_hat;
+									if (branch_take(later.x * a_hat, later.y * a_hat, b_total, b_weighed)) {
 										b_best = later.x;
+										b_weighed = later.x * a_hat;
+										b_ahat = a_hat;
 										b_slot = r.count;
 										b_at = met.s_at;
 										b_u = met.s_toward;
@@ -4451,6 +4471,7 @@ RayMet ray_met(vec2 p, float nm) {
 							// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
 							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), mirror);
 							r.count = r.count + 1;
+							a_hat = a_hat * met_pass(met, j);
 						}
 						if (bent_count == 0) {
 							r.t0 = met_route(met, j);
@@ -4554,7 +4575,7 @@ RayMet ray_met(vec2 p, float nm) {
 			// (Stage 133) its light, by its share, to the body whose surface it was: the first's mirror (leg 1); the later
 			// branch (leg 2: a beam's the strongest, by its share; a correction's drawn, by all the later shares it stands for)
 			int slot = leg == 1 ? m_slot : b_slot;
-			float lit = (leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total)) * light;
+			float lit = (leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12))) * light;
 			main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + lit : main_r.mlit.x, slot == 1 ? main_r.mlit.y + lit : main_r.mlit.y, slot == 2 ? main_r.mlit.z + lit : main_r.mlit.z, slot == 3 ? main_r.mlit.w + lit : main_r.mlit.w);
 			if (leg == 2 && ray_draw < 0.0) {
 				float w = b_best;
@@ -5103,8 +5124,13 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 		if (record > -0.5) {
 			pass = clamp(record < 0.5 ? dot(b.pass0, wp) : dot(b.pass1, wp), 0.0, 1.0);
 			absorbed = clamp(record < 0.5 ? dot(b.absorb0, wp) : dot(b.absorb1, wp), 0.0, 1.0 - pass);
-			// (Stage 109) its mirror: what its first clear surface turned back shows the room read along the mirror
-			mirror = vec2(clamp(record < 0.5 ? dot(b.mshare0, wp) : dot(b.mshare1, wp), 0.0, 1.0 - pass - absorbed), max(record < 0.5 ? dot(b.mlit0, wp) : dot(b.mlit1, wp), 0.0));
+			// (Stage 109) its mirror: what its first clear surface turned back shows the room read along the mirror; (Stage
+			// 133) with a later branch, whose share may jump between nodes where another surface's is the strongest: the cubic
+			// through them may overshoot, and a share cut back to what the surfaces turned away keeps its light in proportion
+			float m_raw = record < 0.5 ? dot(b.mshare0, wp) : dot(b.mshare1, wp);
+			float m_lit = max(record < 0.5 ? dot(b.mlit0, wp) : dot(b.mlit1, wp), 0.0);
+			float m_kept = clamp(m_raw, 0.0, 1.0 - pass - absorbed);
+			mirror = vec2(m_kept, m_raw > 1.0e-12 ? m_lit * m_kept / m_raw : 0.0);
 			depth_cm = sqrt(max(record < 0.5 ? dot(b.chord0, wp) : dot(b.chord1, wp), 0.0));
 		}
 		vec4 met = k == 0 ? b.m0 : (k == 1 ? b.m1 : (k == 2 ? b.m2 : b.m3));
@@ -5392,7 +5418,6 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 	vec2 p = vec2(q.x - half_size + s.x * q.size, q.y - half_size + s.y * q.size);
 	// (Stage 133) its later branch drawn by share, from its place and wavelength
 	ray_draw = fract(0.7548776662466927 * s.x + 0.5698402909980532 * s.y + 0.0137 * nm);
-	ray_draws = 0;
 	RayMet m = ray_met(p, nm);
 	ray_draw = -1.0;
 	ray_way = way;

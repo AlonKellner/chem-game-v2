@@ -233,7 +233,10 @@ real point_light(vec2 p, real nm) {
 	int ways = 1;
 	for (int way = 0; way < ways; ++way) {
 		ray_way = way;
+		// (Stage 133) its later branch drawn, from its place and wavelength: a probe's mean over its samples is the truth's
+		ray_draw = hash01(static_cast<int>(p.x * 4096.0), static_cast<int>(p.y * 4096.0), static_cast<int>(nm * 64.0) + way);
 		const RayMet m = ray_met(p, nm);
+		ray_draw = -1.0;
 		ways = way == 0 ? m.ways : ways;
 		const vec2 t = ray_shade(m, nm);
 		light = light + (ways > 1 ? way_share(way) : 1.0) * (t.x * wall_point(vec2(m.x, m.y)) + t.y);

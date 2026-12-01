@@ -112,13 +112,26 @@ double optics_point(const OpticsScene &scene, double x, double y, double nm) {
 	return shader::point_light(shader::vec2(x, y), nm);
 }
 
+double optics_through_corrected(const OpticsScene &scene, int x, int y, double nm, int n) {
+	if (!shader::ready(scene) || n < 1) {
+		return 0.0;
+	}
+	double corrections = 0.0;
+	for (int j = 0; j < n; ++j) {
+		for (int i = 0; i < n; ++i) {
+			const double px = x + (i + 0.5) / n, py = y + (j + 0.5) / n;
+			corrections += optics_point_drawn(scene, px, py, nm, (j * n + i + 0.5) / (n * n)) - optics_point_drawn(scene, px, py, nm, -1.0);
+		}
+	}
+	return optics_through(scene, x, y, nm) + corrections / (n * n);
+}
+
 double optics_point_drawn(const OpticsScene &scene, double x, double y, double nm, double seed) {
 	if (!shader::ready(scene)) {
 		return 0.0;
 	}
 	const shader::Use use(scene);
 	shader::ray_draw = seed;
-	shader::ray_draws = 0;
 	const shader::RayMet m = shader::ray_met(shader::vec2(x, y), nm);
 	shader::ray_draw = -1.0;
 	const shader::vec2 shade = shader::ray_shade(m, nm);
@@ -223,6 +236,7 @@ struct Branch {
 	int root = -1; // its complex's first body, and whether it was traced alone
 	bool alone = false;
 	bool first = false; // the complex's first clear surface (the ray's mirror, if the complex is the first it met)
+	int order = 0; // which of the complex's clear surfaces it was, in the order the ray crossed them
 };
 
 // What one body does to a ray, traced exactly in three dimensions by the general tracer (vector Snell,
@@ -532,6 +546,7 @@ ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone =
 				b.root = root;
 				b.alone = alone;
 				b.first = j == 0;
+				b.order = static_cast<int>(j);
 				e.branches.push_back(b);
 			}
 		}
@@ -1056,7 +1071,10 @@ double truth_image_glow(const OpticsScene &scene, int body, double px, double py
 // what one ray of the room's light brings at nm, at the point p of the screen (`size` across, for the
 // bodies' outlines): the truth's own tracing through every body, and its own reading of the wall; each body
 // read where the ray met it, gathered from the eye inward
-double exact_through(const shader::vec2 &p, double size, double nm) {
+// (`every`: every branch, the truth; else the pass's beam's own: the first surface's mirror and, of the later branches,
+// the one the beam walks, the strongest by its share times what the bodies met before its own passed, chosen as the pass
+// chooses; the rest the room's mean, as the beam shows them (Stage 133: the corrections bring them, O27))
+double exact_through(const shader::vec2 &p, double size, double nm, bool every = true) {
 	const shader::Path q = shader::path_of(p, size);
 	// beside every body, and behind what bends nothing, the wall itself as the screen has it, over the sample
 	const double half = 0.5 * size;
@@ -1104,6 +1122,51 @@ double exact_through(const shader::vec2 &p, double size, double nm) {
 			const ExactRay mirror = exact_ray(p.x, p.y, nm, way, &ray.mirror);
 			ray.met[static_cast<size_t>(ray.m_index)].m_light = shade(mirror);
 		}
+		if (!every) {
+			// the beam's choice: in the order met, a later complex's first surface, then its strongest later one (the
+			// first of the most, in the order crossed), each weighed by what the bodies met before passed
+			size_t chosen_met = ray.met.size();
+			const Branch *chosen = nullptr;
+			double weighed_best = 0.0, a_hat = 1.0;
+			for (size_t i = 0; i < ray.met.size(); ++i) {
+				const Met &m = ray.met[i];
+				if (!m.bent) {
+					continue;
+				}
+				for (const Branch &b : m.branches) {
+					if (b.first && b.share * a_hat > weighed_best) {
+						weighed_best = b.share * a_hat;
+						chosen = &b;
+						chosen_met = i;
+					}
+				}
+				// its complex's strongest later surface, if it is on this body (the complex's surfaces over all its bodies)
+				const Branch *strongest = nullptr;
+				for (const Met &o : ray.met) {
+					for (const Branch &b : o.branches) {
+						if (!b.first && b.root == (m.branches.empty() ? -2 : m.branches.front().root) && (strongest == nullptr || b.share > strongest->share || (b.share == strongest->share && b.order < strongest->order))) {
+							strongest = &b;
+						}
+					}
+				}
+				for (const Branch &b : m.branches) {
+					if (&b == strongest && b.share * a_hat > weighed_best) {
+						weighed_best = b.share * a_hat;
+						chosen = &b;
+						chosen_met = i;
+					}
+				}
+				a_hat *= m.pass;
+			}
+			for (size_t i = 0; i < ray.met.size(); ++i) {
+				Met &m = ray.met[i];
+				std::vector<Branch> kept;
+				if (i == chosen_met && chosen != nullptr) {
+					kept.push_back(*chosen);
+				}
+				m.branches = kept;
+			}
+		}
 		for (Met &m : ray.met) {
 			// (Stage 133) each later clear surface's branch: out of its complex from its state, then walked; its share
 			// times its light, to the body whose surface it was, with the mirror's
@@ -1149,6 +1212,14 @@ double optics_point_truth(const OpticsScene &scene, double x, double y, double n
 	}
 	const shader::Use use(scene);
 	return exact_through(shader::vec2(x, y), shader::POINT_SIZE, nm);
+}
+
+double optics_point_truth_beam(const OpticsScene &scene, double x, double y, double nm) {
+	if (!shader::ready(scene)) {
+		return 0.0;
+	}
+	const shader::Use use(scene);
+	return exact_through(shader::vec2(x, y), shader::POINT_SIZE, nm, false);
 }
 
 double optics_image_glow(const OpticsScene &scene, int body, double x, double y, double across, double up, double nm) {
@@ -1312,6 +1383,7 @@ std::string check_O7(const OpticsScene &scene, int x0, int y0, int x1, int y1, d
 	OpticsScene even = scene;
 	even.table[0 * 4 + 1] = even.table[0 * 4 + 2] = static_cast<float>(radiance); // the wall, on the bench and off it
 	even.table[2 * 4 + 1] = static_cast<float>(radiance); // the room in front, which the glass reflects
+	even.table[8 * 4 + 3] = 0.0f; // (Stage 133) its faces plain, its far wall's (what a later surface's branch may come to)
 	{
 		// nothing drawn: one radiance everywhere
 		OpticsRoom room;
@@ -1362,7 +1434,7 @@ std::string check_O7(const OpticsScene &scene, int x0, int y0, int x1, int y1, d
 	return "";
 }
 
-std::string check_O8(const OpticsScene &with_line, const OpticsScene &without, int row, int x0, int x1, double nm, OpticsThrough through) {
+std::string check_O8(const OpticsScene &with_line, const OpticsScene &without, int row, int x0, int x1, double nm, OpticsThrough through, bool beam_branches) {
 	if (!shader::ready(with_line) || !shader::ready(without)) {
 		return "O8: a scene is not ready";
 	}
@@ -1381,11 +1453,11 @@ std::string check_O8(const OpticsScene &with_line, const OpticsScene &without, i
 		double with = 0.0, bare = 0.0;
 		{
 			const shader::Use use(with_line);
-			with = exact_through(shader::vec2(x, row + 0.5), 1.0e-6, nm);
+			with = exact_through(shader::vec2(x, row + 0.5), 1.0e-6, nm, !beam_branches);
 		}
 		{
 			const shader::Use use(without);
-			bare = exact_through(shader::vec2(x, row + 0.5), 1.0e-6, nm);
+			bare = exact_through(shader::vec2(x, row + 0.5), 1.0e-6, nm, !beam_branches);
 		}
 		return with - bare;
 	};
