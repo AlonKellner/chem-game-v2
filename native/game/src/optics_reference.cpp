@@ -212,6 +212,9 @@ struct Exact {
 	bool out = true; // it left the body (not still inside after every meeting allowed)
 	uint32_t route = 0; // the surfaces it crossed
 	bool solid = false; // it ended in the body's sediment (Stage 30)
+	// (Stage 109) its mirror: its first clear surface's share of what was turned away, and the room's light read along
+	// the way it turned back (the pass's beam's, alike)
+	double m_share = 0.0, m_light = 0.0;
 };
 
 // A body's frame (Stage 30): cm from its axis, y up from its foot, turned about its pivot (upside down is half a turn;
@@ -480,6 +483,13 @@ ExactGroup exact_group(int root, double row, double nm, Line &line, bool alone =
 		e.route = l.route[m];
 		e.solid = l.solid == static_cast<int>(m);
 		e.meetings = l.meetings[m];
+		if (static_cast<int>(m) == l.m_member && l.m_share > 0.0) {
+			// (Stage 109) its mirror, put on the screen as the line it leaves on is, the room read along it
+			Line mirror;
+			f0.back(l.m_at, l.m_toward, mirror);
+			e.m_share = l.m_share;
+			e.m_light = shader::mirror_room(shader::vec3(mirror.x, mirror.y, mirror.z), shader::vec3(mirror.ux, mirror.uy, mirror.uz));
+		}
 		out.met.push_back(e);
 		out.bodies.push_back(bodies[m]);
 		const double z = built[m].frame.z_axis;
@@ -514,6 +524,7 @@ struct Met {
 	int core = 0;
 	bool solid = false; // it ended in this body's sediment (Stage 30)
 	double absorbed = 0.0; // what its glass took in (Stage 46)
+	double m_share = 0.0, m_light = 0.0; // (Stage 109) its mirror (Exact's)
 };
 struct ExactRay {
 	double x = 0.0, y = 0.0;
@@ -611,7 +622,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 			const int b = g.bodies[i];
 			spans_met |= span_bit(b);
 			const double zb = z_of(b), cx = from.x + (zb - from.z) * from.ux / from.uz, cy = from.y + (zb - from.z) * from.uy / from.uz;
-			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed });
+			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed, e.m_share, e.m_light });
 		}
 	};
 	// (Stage 114, the user's rules) from the eye in, a layer at a time and each layer once: in a layer the complex the line
@@ -704,7 +715,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0) {
 				for (size_t i = 0; i < g_best.met.size(); ++i) {
 					const Exact &e = g_best.met[i];
 					spans_met |= span_bit(g_best.bodies[i]);
-					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed });
+					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed, e.m_share, e.m_light });
 				}
 				line = line_best;
 				// it ended in it, or heads away again (the layers behind were all walked): the room
@@ -974,7 +985,7 @@ double exact_through(const shader::vec2 &p, double size, double nm) {
 				glow = truth_image_glow(*shader::current, m.body, m.cross, m.cross_y, size, size, nm, l.solid); // a screen's: its image's (Stage 42)
 			}
 			const shader::vec2 does = shader::body_does(l, shader::row_at(start + optics_layout::ROW, nm), shader::haze_colour(m.body, start, m.cross_y, nm), glow, shader::row_at(start + 2 * optics_layout::ROW, nm),
-					per_cm * (m.bent ? chord : l.depth_cm + l.glowing), m.pass, m.absorbed, room, shader::vec2(0.0, 0.0), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
+					per_cm * (m.bent ? chord : l.depth_cm + l.glowing), m.pass, m.absorbed, room, shader::vec2(m.m_share, m.m_share * m.m_light), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
 			b += a * does.y;
 			a *= does.x;
 		}

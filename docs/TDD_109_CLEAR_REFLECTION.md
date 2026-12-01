@@ -10,17 +10,20 @@ branch"; §20's row "What a vessel's clear surfaces reflect shows the room in fr
 (115–117), then this. Stage 127 (each liquid layer its own index, the tubing session's) lands first; its strata
 boundaries are clear interfaces as the liquid's top is.
 
-## The design (GAME_SPEC §12.3, agreed at Stage 78's split)
+## The design (GAME_SPEC §12.3; the user's choice, 2026-12-01: the front reflection now)
 
-- **A clear surface's reflection is a branch.** Both shares carry light: R turned back, T through (Fresnel's
-  unpolarised reflectance, the surface's own indices, by wavelength).
-- **The truth sums every branch**, each by its weight, to eight turnings back or a weight under a thousandth.
-- **A correction ray takes one branch**, turned back where a draw from its own seed falls under R (the seed its place
-  in the pixel and its wavelength): over frames a pixel's corrections are R's share turned back, as the truth's sum is
-  (`O27`: the same branches in both tracers for the same draws, and the shares within four binomial errors).
-- **The kept beam keeps no branch** (a beam is a pure function of where it starts, shared and reused: Stage 33) but
-  carries a mirrored reading: what its surfaces turn back, read where the mirror direction meets the room (its ruled
-  faces, the wall, the room in front), in place of the room's mean.
+- **A clear surface's first reflection is traced to the room.** Of what a body's clear surfaces turn away (Fresnel's
+  unpolarised reflectance, its own indices, by wavelength), the first clear surface the ray meets (the face toward the
+  eye, which carries the reflection one sees) shows the room read where its mirror direction comes to it: the wall, a
+  ruled face (Stage 78), far off to one side, as a ray's landing is put, read at a point (`mirror_room`). What the
+  later surfaces turn away shows the room's mean, as before.
+- **The pass and the truth alike.** Both tracers keep the first clear surface's share, place and way (the pass's
+  `Traced.m_*`, the truth's `GroupLanding.m_*`); the pass's beam keeps the mirror's share and its light at its nodes
+  (`KEPT_VECS` 30), so a kept beam shows it from the first frame; `body_does` shows the mirror's light for that share.
+- **Not yet** (Open): the reflections behind the first (light turned back inside the glass and the liquid, a rim's
+  own glints off its back wall) and what a reflection shows of other things in the room. The work on them is kept on
+  branch `reflection-branches-2`: the truth summing every branch from where it split (forks in `trace_group` and
+  `exact_ray`, near the truth's cost before), a correction's branch drawn from its seed, `O27`.
 
 ## What the first attempt found (branch `reflection-branches-wip`, Stage 78, 386 commits behind)
 
@@ -35,10 +38,9 @@ boundaries are clear interfaces as the liquid's top is.
 | Phase | Topic | Status |
 |---|---|---|
 | 109.1 | Spec; the scenes that show it (a rim against the bench, a beaker of water before the room's faces) | |
-| 109.2 | The truth: `trace::Branching` in the CPU tracers; `exact_through` summing branches, each from where it split | done |
-| 109.3 | The pass (after Stage 127): a correction's branch by its seed; `O27` | done |
-| 109.4 | The kept beam's mirrored reading | done (the first clear surface's) |
-| 109.5 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | |
+| 109.2 | The truth's branches summed from where they split; a correction's branch by its seed; `O27` | built, withdrawn to branch `reflection-branches-2` (the user's choice) |
+| 109.3 | The first clear surface's mirror in both tracers and the kept beam | done |
+| 109.4 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | |
 
 ## Found so far
 
