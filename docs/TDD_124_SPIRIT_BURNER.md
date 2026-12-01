@@ -49,7 +49,7 @@ flame is a cell of its own, every flow a process of the step, weighed before and
 
 - It burns at Spalding's rate, 0.1807 g a minute (the gate: 1e-3), its flame steady at 1481 C alone; alone and
   radiating nothing, 2195.2 K (2196).
-- Its light 22.6 % of the 83.3 W it releases (0.22, within 2 %).
+- Its light 22.6 % of the 83.3 W it releases (0.22, within 3 %: Stage 128 made the check relative; the step's splitting carries a little more than 0.22).
 - Weighed before and after a minute, it lost 0.18 g, its bottle 0.1806 g.
 - Under a 250 mL flask of 100 g of water: its zone at 1016 C, the water warming 0.038 K/s (16 W of its 81).
 - `combustion`: 1.62 g burned, the water 20.08 K warmer, -239 kJ/mol, 17.5 % of the table's 1367.

@@ -254,7 +254,10 @@ TEST_CASE("metals: none displaces a more reactive one; zinc put in copper sulfat
 		const double lost = 0.02 - static_cast<double>(w.amount(cell, zinc).quanta) * MOL_PER_QUANTUM;
 		MESSAGE("zinc in copper sulfate, 600 s at rest: " << made << " mol copper");
 		CHECK(made > 1e-7);
-		CHECK(made == doctest::Approx(lost).epsilon(1e-6));
+		// (Stage 128) and a little hydrogen from the solution's acid: two electrons from each zinc, either way
+		const double hydrogen_made = static_cast<double>(w.amount(cell, builtin::hydrogen).quanta) * MOL_PER_QUANTUM;
+		CHECK(made + hydrogen_made == doctest::Approx(lost).epsilon(1e-9));
+		CHECK(hydrogen_made < 1e-3 * made);
 		CHECK(particle_diameter(builtin_species(), w.snapshot_cell(cell), copper) <= 20e-6 * 1.001);
 		CHECK(w.particles(cell, zinc) == 10);
 	});

@@ -15,7 +15,7 @@ TEST_CASE("planner: copper sulfate crystals worked back to malachite, by the oxi
 	const Plan by_oxide = work_back(t, chem::builtin::copper_sulfate_pentahydrate, 5.00,
 			{ { r::pentahydrate_crystallization, 1.0 }, { r::copper_oxide_dissolution, 1.0 }, { r::malachite_decomposition, 1.0 } });
 	REQUIRE_MESSAGE(by_oxide.ok, by_oxide.why);
-	const double n = 5.00 / 249.68;
+	const double n = 5.00 / (static_cast<double>(t.molar_mass_ug(chem::builtin::copper_sulfate_pentahydrate)) * 1e-6); // (249.68 g/mol: the table's own, Stage 128)
 	double malachite = 0.0, acid = 0.0, oxide = 0.0;
 	for (const Need &need : by_oxide.needs) {
 		malachite += need.species.index == chem::builtin::malachite.index ? need.g : 0.0;

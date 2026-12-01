@@ -1,0 +1,82 @@
+{
+	"format": "chem-bench/2",
+	"note": "A liquid's end pulls (GAME_SPEC §6 Tubes, §13.7; Stage 100). A 250 mL beaker of water dyed purple with potassium permanganate (0.02 M: a thread of it a millimetre across is seen) and three glass tubes standing in it, their ends 0.8 cm over its floor: bores of 2, 1 and 0.5 mm. Water wets glass, and the pull of its surface along the glass, 4 sigma / D, lifts it in each until the column's weight is that pull: 14.9, 29.7 and 59.4 mm over the beaker's surface at 20 C (Jurin's height; rise times radius 14.86 mm2, the capillary constant Richards and Carver measured as 14.877). The beaker taken from under them, each tube keeps that height of water and lets the rest run out.",
+	"grid": [
+		28,
+		15
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "water",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 100,
+			"at": [
+				11,
+				7
+			],
+			"label": "water, dyed purple with permanganate",
+			"contents": {
+				"water": {
+					"g": 150
+				},
+				"potassium_permanganate_aq": {
+					"mol": 0.003
+				}
+			}
+		}
+	],
+	"setup": [
+		{
+			"do": "tubing",
+			"id": "t2",
+			"path": [
+				[
+					40.851064,
+					4.4639
+				],
+				[
+					40.851064,
+					17.021277
+				]
+			],
+			"bore_mm": 2
+		},
+		{
+			"do": "tubing",
+			"id": "t1",
+			"path": [
+				[
+					42.553191,
+					4.4639
+				],
+				[
+					42.553191,
+					17.021277
+				]
+			],
+			"bore_mm": 1
+		},
+		{
+			"do": "tubing",
+			"id": "t05",
+			"path": [
+				[
+					44.255319,
+					4.4639
+				],
+				[
+					44.255319,
+					17.021277
+				]
+			],
+			"bore_mm": 0.5
+		}
+	]
+}

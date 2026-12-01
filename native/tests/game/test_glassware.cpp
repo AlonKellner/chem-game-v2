@@ -1,6 +1,7 @@
 // A vessel in its whole shape (GAME_SPEC §12.3, Stage 24): glassware to its standard, one profile.
 #include "lab/glassware.hpp"
 #include "lab/glassware_data.hpp"
+#include "../support/approx.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -118,7 +119,7 @@ TEST_CASE("glassware: a profile is one smooth line, and its wall as thick as its
 		}
 		// the side's wall: the inside's least distance from the outside at half the body's height
 		const double y = 0.4 * v.height;
-		CHECK(gap_to(v.inside, { v.radius_outside(y), y }) == doctest::Approx(v.wall).epsilon(1e-4));
+		CHECK(gap_to(v.inside, { v.radius_outside(y), y }) == testing_support::within(v.wall, 1e-4, 5e-5)); // (the outline at 2000 points a piece: Stage 128)
 		// the floor
 		CHECK(v.inside.front().a.y == doctest::Approx(v.floor).epsilon(1e-12));
 		CHECK(v.inside.front().a.r == 0.0);

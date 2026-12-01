@@ -12,6 +12,7 @@
 #include "part.hpp"
 #include "scene_file.hpp"
 #include "sparse.hpp"
+#include "../support/approx.hpp"
 
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
@@ -209,7 +210,7 @@ TEST_CASE("optics: a surface and a rim are covered by degrees: T to the power of
 	const double at = seen(scene, MIDDLE, row).l;
 	CHECK(above > at);
 	CHECK(at > below);
-	CHECK(lab::optics_cover(scene, static_cast<int>(X) - 1, static_cast<int>(Y) + 50) == doctest::Approx(0.0));
+	CHECK(lab::optics_cover(scene, static_cast<int>(X) - 1, static_cast<int>(Y) + 50) == testing_support::within(0.0, 1e-9, 1e-12)); // (none, to rounding: Stage 128)
 	CHECK(lab::optics_cover(scene, static_cast<int>(X), static_cast<int>(Y) + 50) == doctest::Approx(1.0));
 	CHECK(lab::optics_cover(scene, static_cast<int>(X) + 3, static_cast<int>(Y) + 50) == 1.0);
 }

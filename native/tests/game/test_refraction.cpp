@@ -105,8 +105,10 @@ double settled_through(const OpticsScene &scene, int x, int y, double nm, int po
 } // namespace
 
 TEST_CASE("refraction: the indices of water and of laboratory glass, as measured (Stage 11)") {
-	// water at 20 °C (Daimon and Masumura): the sodium D line's 1.3330
-	CHECK(index_at(chem::builtin::water, 589.3) == doctest::Approx(1.3330).epsilon(2e-4));
+	// water at 20 °C: Daimon and Masumura's formula at the sodium D line, 1.333349; the handbook's 1.3330 is 3.5e-4 below
+	// it (Stage 128: the check had been to the handbook's, held by its absolute margin)
+	CHECK(index_at(chem::builtin::water, 589.3) == doctest::Approx(1.333349).epsilon(1e-6));
+	CHECK(std::fabs(index_at(chem::builtin::water, 589.3) - 1.3330) < 4e-4);
 	CHECK(index_at(chem::builtin::water, 450.0) > index_at(chem::builtin::water, 650.0)); // blue bends more
 	// borosilicate 3.3 (Schott's BOROFLOAT 33 table), fitted at build within 2e-4 of every value
 	const double table[][2] = { { 435.8, 1.48015 }, { 479.9, 1.47676 }, { 546.1, 1.47311 }, { 589.3, 1.47133 }, { 643.8, 1.46953 }, { 656.3, 1.46916 } };

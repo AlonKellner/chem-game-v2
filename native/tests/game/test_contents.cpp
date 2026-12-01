@@ -1,6 +1,7 @@
 // What lies in a vessel, at any turn (GAME_SPEC §13, §12.3, Stage 30): levels, the sediment's flat section and
 // pile, the vortex's cone, the lip; held to closed forms and to its own invariants (H1, H2).
 #include "lab/contents.hpp"
+#include "../support/approx.hpp"
 
 #include <doctest/doctest.h>
 
@@ -67,7 +68,7 @@ TEST_CASE("contents: a cylinder turned holds under a level what its geometry say
 	CHECK(c.half == doctest::Approx(3.0 / std::cos(0.5)).epsilon(1e-4));
 	CHECK(c.area == doctest::Approx(PI * 9.0 / std::cos(0.5)).epsilon(2e-3));
 	CHECK(c.deep() == doctest::Approx(3.0).epsilon(2e-3));
-	CHECK(c.mid_x == doctest::Approx(0.0).epsilon(1e-4));
+	CHECK(c.mid_x == testing_support::within(0.0, 1e-4, 1e-9)); // (zero to rounding: Stage 128)
 	CHECK(c.mid_y == doctest::Approx(4.0).epsilon(1e-4));
 }
 

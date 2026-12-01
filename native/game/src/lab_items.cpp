@@ -176,6 +176,11 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	if (syringe_of(items.back()) != nullptr) { // (Stage 79) its plunger as the template's, its hand's edge the room's
 		fit_piston(items.back());
 	}
+	if (thermometer_of(items.back()) != nullptr) { // (Stage 100) its glass's edge the room's, and its stem made here
+		std::string no;
+		fit_glass(items.back());
+		lay_stem(static_cast<int>(items.size() - 1), true, no);
+	}
 	++sup.copies;
 	last_taken = id;
 	read_view.valid = false;
