@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (Stage 109)
+
+- §12.3 (Stage 109, `docs/TDD_109_CLEAR_REFLECTION.md`; the user's split at Stage 78, and choice, 2026-12-01: the
+  front reflection now): **a clear surface's first reflection shows the room**: what the first clear surface a ray
+  meets turns back (the face toward the eye) is the room read along its mirror direction (`mirror_room`: the wall, a
+  ruled face, far off), where it was the room's mean; the later surfaces' as before. Both tracers keep that surface's
+  share, place and way; a kept beam keeps the mirror's share and light at its nodes (`KEPT_VECS`, `CG_OPTICS_KEPT_VECS`
+  26 to 30). The reflections behind the first and what a reflection shows of other things: Open (branch
+  `reflection-branches-2`: a truth summing every branch from where it split, corrections drawing theirs, `O27`).
+
 ## 0.127.0 (2026-11-30, Stage 127; signed off by the user: "Approved, merge and proceed")
 
 - §12.3, **A vessel's liquids, each its own medium** (Stage 127, `docs/TDD_127_STRATA.md`; the user, at Stage 99's

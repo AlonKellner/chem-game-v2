@@ -269,6 +269,7 @@ paragraph: a line break inside one reads as a space.
   Stage 124: the spirit burner (`lab_spirit.cpp`: its zone, wick's top and bottle, `Item::Spirit`; `set_spirits` each step: Spalding's feed, the match, its light, Sibulkin's heat to what stands over it;
   `light`, `snuff`; weighed as a vessel; `flame::wick_kg_s`, `flame::to_floor_w_k`; a lit one holds the step to 1/60 s, `hand_longest`), a burner's `lit` condition,
   what stands on an instrument picked before it (`item_at`); the experiment `combustion`.
+- (Stage 109) the optics: a clear surface's first reflection, its share, place and way kept by both tracers (`Traced.m_*`, `GroupLanding.m_*`), the room read along it (`mirror_room`), kept at a beam's nodes (`KEPT_VECS` 30) and shown by `body_does`.
 
 ## `native/capi/`
 
