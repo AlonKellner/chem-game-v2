@@ -86,7 +86,7 @@ reading; line numbers drift):
 | 102.1 | Tubing laid holding a liquid, closed ends, ends in nested vessels and in a jar, `head_mm`; save and load | Done |
 | 102.2 | The barometer (the room, the mountain, under the bell jar), the open and the closed manometer; experiments; the scale follows the bench | Done |
 | 102.3 | The picture: mercury among a tube's slugs, a vessel of mercury within a liquid (after Stage 109): probed, drawn (a tube of two liquids left open) | Done |
-| 102.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
+| 102.4 | Documents, the commit gate and the pre-land, the user's sign-off ("Approved, land and proceed", 2026-12-01) | Done |
 
 ## Measured
 
