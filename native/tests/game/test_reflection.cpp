@@ -364,6 +364,56 @@ TEST_CASE("reflection: a thing beside a beaker of water and one in hand are seen
 	MESSAGE("water beside a part and under a held one: " << changed << " of " << compared << " pixels show them (the most " << most << "), the worst " << worst << " on the eye metric");
 }
 
+TEST_CASE("O27: a correction's ray draws its later branch fairly: over many draws its light is the truth's, every branch summed (Stage 133)") {
+	// a beaker of water and one of mercury, each beside a part and under a held one: at points across each (its face, a
+	// rim), the mean of many drawn rays against the truth's ray at that point (the main ray, the first surface's mirror
+	// and every later surface's branch, each walked), within the draws' own spread
+	for (const bool mercury : { false, true }) {
+		const ItemView item = beaker(150.0, mercury);
+		const int middle = static_cast<int>(row_of(0.5 * level_cm(150.0)));
+		lab::OpticsBody beside;
+		beside.shape = lab::OpticsBody::Slab;
+		beside.x = X + W + 12.0f;
+		beside.y = 150.0f;
+		beside.w = 60.0f;
+		beside.h = 200.0f;
+		beside.surface = "alarm_face";
+		beside.id = 7;
+		lab::OpticsBody held = beside;
+		held.x = X - 260.0f;
+		held.w = 240.0f;
+		held.y = 100.0f;
+		held.h = 300.0f;
+		held.layer = 1;
+		held.id = 8;
+		const lab::OpticsBody vessel{ &item, X, Y, W, height_px() };
+		OpticsScene with;
+		lab::optics_compose(with, cube_room(), { vessel, beside, held });
+		int compared = 0;
+		double worst = 0.0;
+		for (const double px : { X + 1.5, X + 4.25, X + 15.5, X + 45.5, X + W - 15.5, X + W - 4.25, X + W - 1.5 }) {
+			for (const double nm : { 450.0, 600.0 }) {
+				const double truth = lab::optics_point_truth(with, px, middle + 0.5, nm);
+				constexpr int DRAWS = 4000;
+				double sum = 0.0, squares = 0.0;
+				for (int i = 0; i < DRAWS; ++i) {
+					const double v = lab::optics_point_drawn(with, px, middle + 0.5, nm, (i + 0.5) / DRAWS);
+					sum += v;
+					squares += v * v;
+				}
+				const double mean = sum / DRAWS, spread = std::sqrt(std::max(squares / DRAWS - mean * mean, 0.0) / DRAWS);
+				CAPTURE(mercury);
+				CAPTURE(px);
+				CAPTURE(nm);
+				CHECK(std::fabs(mean - truth) <= 4.0 * spread + 1.0e-6 * std::max(1.0, truth));
+				worst = std::max(worst, std::fabs(mean - truth) / std::max(spread, 1.0e-12));
+				++compared;
+			}
+		}
+		MESSAGE(std::string(mercury ? "mercury" : "water") << ": " << compared << " points, the worst " << worst << " of the draws' spread from the truth");
+	}
+}
+
 TEST_CASE("reflection: mercury under water: the water over it bends light as water, not as half a metal (Stage 99); the mercury's band is a mirror, not a dark band (Stage 127)") {
 	// 100 mL of water over 30 mL of mercury in one beaker, each its own layer
 	ItemView item = beaker(130.0, false);

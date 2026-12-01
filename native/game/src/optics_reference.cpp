@@ -112,6 +112,19 @@ double optics_point(const OpticsScene &scene, double x, double y, double nm) {
 	return shader::point_light(shader::vec2(x, y), nm);
 }
 
+double optics_point_drawn(const OpticsScene &scene, double x, double y, double nm, double seed) {
+	if (!shader::ready(scene)) {
+		return 0.0;
+	}
+	const shader::Use use(scene);
+	shader::ray_draw = seed;
+	shader::ray_draws = 0;
+	const shader::RayMet m = shader::ray_met(shader::vec2(x, y), nm);
+	shader::ray_draw = -1.0;
+	const shader::vec2 shade = shader::ray_shade(m, nm);
+	return shade.x * shader::wall_point(shader::vec2(m.x, m.y)) + shade.y;
+}
+
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]) {
 	key[0] = key[1] = key[2] = key[3] = 0.0;
 	if (!shader::ready(scene)) {
@@ -1096,7 +1109,7 @@ double exact_through(const shader::vec2 &p, double size, double nm) {
 			// times its light, to the body whose surface it was, with the mirror's
 			double share = m.m_share, lit = m.m_share * m.m_light;
 			for (const Branch &b : m.branches) {
-				MirrorStart start{ b.line, m.first, m.hi, &b };
+				MirrorStart start{ b.line, m.first, m.hi, b.first ? nullptr : &b }; // (a later complex's first surface starts outside it: walked from there)
 				const ExactRay branch = exact_ray(p.x, p.y, nm, way, &start);
 				share += b.share;
 				lit += b.share * shade(branch);
@@ -2344,7 +2357,7 @@ bool optics_ray_shares(const OpticsScene &scene, int body, double x, double y, d
 		out[2] = e.turned;
 		return true;
 	}
-	const shader::BodyMet e = shader::trace_body(body, core, nm, z, shader::vec3(x, y, from_z), shader::vec3(0.0, 0.0, 1.0), true);
+	const shader::BodyMet e = shader::trace_body(body, core, nm, z, shader::vec3(x, y, from_z), shader::vec3(0.0, 0.0, 1.0), true, shader::vec4(-1.0), 0.0);
 	if (!e.met) {
 		return false;
 	}

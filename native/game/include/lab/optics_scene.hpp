@@ -491,6 +491,9 @@ std::string check_O8(const OpticsScene &with_line, const OpticsScene &without, i
 // pixel's history keys it (its bodies, their shapes and contents, the backdrop and the wall's tag).
 double optics_point(const OpticsScene &scene, double x, double y, double nm);
 double optics_point_truth(const OpticsScene &scene, double x, double y, double nm);
+// (Stage 133) one correction's ray through the point, its later branch drawn by `seed` (0 to 1): its light, whose mean
+// over seeds is the truth's (O27)
+double optics_point_drawn(const OpticsScene &scene, double x, double y, double nm, double seed);
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]);
 // A screen's light (Stage 42; GAME_SPEC §12.1: image weights) over a sample `across` by `up` about (x, y), at a
 // wavelength, as a multiple of the room's light over the whole sample (body: which body of the scene): as the pass
