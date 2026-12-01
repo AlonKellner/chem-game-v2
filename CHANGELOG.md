@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (Stage 135; main's verification after Stage 109)
+## 0.135.0 (Stage 135; main's verification after Stage 109)
 
 - Main's verification after Stage 109 (a0acac392): a viewer in a panel has its probe drawn there too, now the panels'
   own (Stage 61: what is in hand over them does not see them; a held flask's reflection met it over Supplies,
