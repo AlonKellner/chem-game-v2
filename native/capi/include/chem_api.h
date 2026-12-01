@@ -275,7 +275,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 26
+#define CG_OPTICS_KEPT_VECS 30
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a
@@ -424,6 +424,11 @@ CG_API const char *cg_ui_report(cg_ui *ui);
  * "panel:cancel", "pause", "speed:600", "check", "reset". 0 when it is not on
  * the screen now. */
 CG_API int32_t cg_ui_locate(cg_ui *ui, const char *what, float *x, float *y);
+
+/* The same, after scrolling it into sight as a hand turns the wheel: a row of
+ * the experiments' list, an item scrolled out of the cabinet's (lab::scroll_to).
+ * 0 when it is nowhere to be scrolled to. */
+CG_API int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y);
 
 #ifdef __cplusplus
 }

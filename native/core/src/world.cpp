@@ -69,7 +69,7 @@ std::vector<CellId> sealed_cells(std::span<const CellMeta> meta, std::span<const
 	const auto gas_path = [&](const Edge &e) {
 		// (a column's edge is no gas path: Stage 47)
 		// (nor one with a conduit: it holds back what crosses, each end at its own pressure: Stage 89)
-		return e.open && (e.phases & PHASES_GAS) != 0 && !e.column && e.conduit.count == 0 && static_cast<size_t>(e.a.index) < n && static_cast<size_t>(e.b.index) < n &&
+		return e.open && (e.phases & PHASES_GAS) != 0 && !e.column && !e.pumps && e.conduit.count == 0 && static_cast<size_t>(e.a.index) < n && static_cast<size_t>(e.b.index) < n &&
 				e.a.index >= 0 && e.b.index >= 0;
 	};
 	for (const Edge &e : edges) {
@@ -224,7 +224,7 @@ World::Builder &World::Builder::set_column(CellId top, double area, double whole
 }
 
 World::Builder &World::Builder::set_layer_pressure(CellId layer, double over, double volume, double cushion) {
-	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && meta_[static_cast<size_t>(layer.index)].layer && volume >= 0.0 && cushion >= 0.0 && P_ATMOSPHERE + over > 0.0) {
+	if (layer.index >= 0 && static_cast<size_t>(layer.index) < meta_.size() && meta_[static_cast<size_t>(layer.index)].layer && volume >= 0.0 && cushion >= 0.0 && room_ + over > 0.0) {
 		meta_[static_cast<size_t>(layer.index)].over = over;
 		meta_[static_cast<size_t>(layer.index)].volume = volume;
 		meta_[static_cast<size_t>(layer.index)].cushion = cushion;
@@ -280,6 +280,11 @@ World::Builder &World::Builder::set_gravity(CellId cell) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size() && meta_[static_cast<size_t>(cell.index)].reservoir) {
 		meta_[static_cast<size_t>(cell.index)].gravity = true;
 	}
+	return *this;
+}
+
+World::Builder &World::Builder::set_room_pressure(double pascal) {
+	room_ = pascal;
 	return *this;
 }
 
@@ -344,10 +349,17 @@ std::optional<World> World::Builder::build(std::string *why) const {
 	const auto cells = static_cast<int32_t>(names_.size());
 	const auto known_cell = [cells](CellId c) { return c.index >= 0 && c.index < cells; };
 
+	if (!(room_ >= 1.0e3 && room_ <= 1.0e6)) {
+		return refuse("a room's pressure is from 1 kPa to 1 MPa");
+	}
 	World world;
 	world.table_ = table_;
 	world.names_ = names_;
 	world.meta_ = meta_;
+	world.open_.room = room_; // (Stage 101) every cell's room
+	for (CellMeta &m : world.meta_) {
+		m.room = room_;
+	}
 	const auto species_count = static_cast<size_t>(table_->species_count());
 	world.cells_.assign(names_.size(), CellState{ std::vector<int64_t>(species_count, 0), 0, std::vector<int64_t>(species_count, 0) });
 	world.revision_.assign(names_.size(), 0);
@@ -494,7 +506,7 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		}
 		// at its temperature (Stage 67: its liquids grown with it), or at 25 C in a world without temperatures
 		const Thermal thermal = world.thermal_ ? thermal_state(*table_, world.cells_[c], &world.meta_[c]) : Thermal{};
-		const Fill fill = fill_of(*table_, world.cells_[c], thermal.defined ? thermal.temperature : T0);
+		const Fill fill = fill_of(*table_, world.cells_[c], thermal.defined ? thermal.temperature : T0, &world.open_);
 		if (!fill.defined) {
 			return refuse("a rigid cell holds a condensed species whose molar volume is unknown");
 		}
@@ -842,8 +854,8 @@ Refusal World::transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount>
 		if (table_->species(item.species).wall) {
 			return Refusal::Wall;
 		}
-		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0) {
-			return Refusal::PhaseNotAllowed;
+		if ((e.phases & phase_bit(table_->species(item.species).phase)) == 0 && !(e.pumps && table_->species(item.species).phase == Phase::Gas)) {
+			return Refusal::PhaseNotAllowed; // (Stage 101: a pump's edge passes the gas it pumps)
 		}
 		bool merged = false;
 		for (SpeciesAmount &m : moved) {
@@ -991,6 +1003,7 @@ CellId World::add_layer_under(CellId lower, Refusal *why) {
 	names_.push_back(names_[static_cast<size_t>(lower.index)] + "+");
 	CellMeta m;
 	m.layer = true;
+	m.room = open_.room;
 	meta_.push_back(m);
 	const CellState none{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
 	cells_.push_back(none);
@@ -1012,7 +1025,7 @@ CellId World::add_layer_under(CellId lower, Refusal *why) {
 			mine.over = up.over;
 		} else {
 			const Thermal t = thermal_state(*table_, cells_[static_cast<size_t>(lower.index)], &up);
-			mine.over = t.defined && t.pressure > 0.0 ? t.pressure - P_ATMOSPHERE : 0.0;
+			mine.over = t.defined && t.pressure > 0.0 ? t.pressure - open_.room : 0.0;
 		}
 		touch(static_cast<size_t>(made.index));
 	}
@@ -1144,6 +1157,7 @@ CellId World::add_cell(const std::string &name, const CellMeta &meta, Refusal *w
 	const auto species = static_cast<size_t>(table_->species_count());
 	names_.push_back(name);
 	meta_.push_back(meta);
+	meta_.back().room = open_.room; // (Stage 101: this world's room)
 	const CellState none{ std::vector<int64_t>(species, 0), 0, std::vector<int64_t>(species, 0) };
 	cells_.push_back(none);
 	revision_.push_back(0);
@@ -1366,6 +1380,7 @@ int World::add_tube(const std::string &name, const Path &path, double bore, int 
 		CellMeta m;
 		m.rigid = true;
 		m.tube = index;
+		m.room = open_.room;
 		meta_.push_back(m);
 		cells_.push_back(none);
 		revision_.push_back(0);
@@ -1654,6 +1669,35 @@ Refusal World::set_conductance(EdgeId edge, double conductance) {
 	return Refusal::None;
 }
 
+Refusal World::set_pump(EdgeId edge, double sweep, double least, double efficiency, EdgeId work) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	const auto known = [&](EdgeId e) { return e.index >= 0 && static_cast<size_t>(e.index) < edges_.size() && edges_[static_cast<size_t>(e.index)].open; };
+	if (!known(edge) || !known(work)) {
+		return Refusal::UnknownEdge;
+	}
+	Edge &e = edges_[static_cast<size_t>(edge.index)];
+	const Edge &w = edges_[static_cast<size_t>(work.index)];
+	if (!(sweep >= 0.0 && sweep < 1.0) || !(least >= 0.0 && least < 1.0e5) || !(efficiency > 0.0 && efficiency <= 1.0) || e.column || e.tube >= 0 || e.conduit.count != 0 || e.exchange > 0.0 ||
+			e.drain || e.side || !(meta_[static_cast<size_t>(w.a.index)].reservoir && meta_[static_cast<size_t>(w.a.index)].reservoir_temperature >= WORK_KELVIN) || w.b != e.b) {
+		return Refusal::BadValue;
+	}
+	if (e.phases != PHASES_NONE) {
+		return Refusal::BadValue; // (what crosses it is the pump's alone: an edge of no phase, which nothing else moves along)
+	}
+	const bool was = e.pumps;
+	e.pumps = true;
+	e.pump = sweep;
+	e.pump_least = least;
+	e.pump_efficiency = efficiency;
+	e.pump_work = work.index;
+	if (!was) {
+		refresh_sealed(); // (no gas path now)
+	}
+	return Refusal::None;
+}
+
 Refusal World::set_power(EdgeId edge, double power) {
 	if (stepping()) {
 		return Refusal::MidStep;
@@ -1893,7 +1937,7 @@ bool World::full_where_sealed(const std::vector<CellMeta> &was) const {
 		const double excess = gas_excess(*table_, was[c], cells_[c], defined);
 		double kelvin = 0.0;
 		temperature(CellId{ static_cast<int32_t>(c) }, kelvin);
-		const double tolerance = static_cast<double>(table_->species_count() + 1) * MOL_PER_QUANTUM * GAS_CONSTANT * kelvin / P_ATMOSPHERE + 1e-9 * meta_[c].volume;
+		const double tolerance = static_cast<double>(table_->species_count() + 1) * MOL_PER_QUANTUM * GAS_CONSTANT * kelvin / open_.room + 1e-9 * meta_[c].volume;
 		if (defined && (excess > tolerance || excess < -tolerance)) {
 			return false;
 		}
@@ -1944,7 +1988,7 @@ Refusal World::press_layer(CellId layer, double over, double volume, double cush
 		return Refusal::UnknownCell;
 	}
 	CellMeta &m = meta_[static_cast<size_t>(layer.index)];
-	if (!m.layer || !m.pressed || !(volume >= 0.0) || !(volume - volume == 0.0) || !(P_ATMOSPHERE + over > 0.0) || !(over - over == 0.0) || !(cushion >= 0.0) || !(cushion - cushion == 0.0)) {
+	if (!m.layer || !m.pressed || !(volume >= 0.0) || !(volume - volume == 0.0) || !(open_.room + over > 0.0) || !(over - over == 0.0) || !(cushion >= 0.0) || !(cushion - cushion == 0.0)) {
 		return Refusal::BadValue;
 	}
 	if (m.over != over || m.volume != volume || m.cushion != cushion) {

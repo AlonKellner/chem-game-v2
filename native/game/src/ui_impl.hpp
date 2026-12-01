@@ -737,6 +737,10 @@ struct Ui::Impl {
 
 	// the bench's squares (§13): 40 px on a bench of 28 x 15
 	float square() const { return std::fmin(BENCH.w / static_cast<float>(view.cols), BENCH.h / static_cast<float>(view.rows)); }
+	// (Stage 102, GAME_SPEC §13: the scale follows the bench) a bench's drawing scale, its square's share of 40 px: 1 on
+	// the lab's bench of 15 rows; everything on the bench drawn at it (its glass at GLASS_PX_PER_CM times it)
+	float px_scale() const { return square() / 40.0f; }
+	float glass_px_per_cm() const { return GLASS_PX_PER_CM * px_scale(); }
 	Rect square_rect(int col, int row) const { return Rect{ BENCH.x + static_cast<float>(col) * square(), BENCH.y + static_cast<float>(row) * square(), square(), square() }; }
 	// an item's footprint on the bench
 	Rect foot(const ItemView &v) const { return Rect{ BENCH.x + static_cast<float>(v.col) * square(), BENCH.y + static_cast<float>(v.row) * square(), static_cast<float>(v.w) * square(), static_cast<float>(v.h) * square() }; }
@@ -942,6 +946,7 @@ struct Ui::Impl {
 	bool screw_rect(int index, Rect &r) const;
 	// (Stage 79) a syringe's plunger lock, while it is in the room
 	bool lock_rect(int index, Rect &r) const;
+	bool pump_rect(int index, Rect &r) const; // (Stage 101) a bell jar's pump
 
 	static Rect speed_rect() { return SPEED_TRACK; }
 	// (Stage 115; the user's choice) a hand at work on the bench (a pour by hand, a plunger's handle) at real time at

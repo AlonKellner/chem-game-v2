@@ -23,7 +23,7 @@ namespace {
 // (Vessel's size where this was written: a member added there is one to write here, then set its size)
 template <size_t N>
 struct VesselSize {
-	static_assert(N == 448, "lab::glass::Vessel has changed: write its new members in shape(), then set its size");
+	static_assert(N == 496, "lab::glass::Vessel has changed: write its new members in shape(), then set its size");
 };
 [[maybe_unused]] constexpr VesselSize<sizeof(Vessel)> vessel_size{};
 
@@ -94,6 +94,12 @@ std::string shape(const Vessel &v) {
 	d("ice_mark", v.ice_mark);
 	d("glass_grows", v.glass_grows);
 	d("glass_conducts", v.glass_conducts);
+	b("chamber", v.chamber); // (Stage 101)
+	d("stopcock_bore", v.stopcock_bore);
+	d("stopcock_length", v.stopcock_length);
+	d("pump_sweep", v.pump_sweep);
+	d("pump_least", v.pump_least);
+	d("pump_efficiency", v.pump_efficiency);
 	o << "\t\tv.paths = {";
 	for (const double x : v.paths) {
 		o << hex(x) << ", ";

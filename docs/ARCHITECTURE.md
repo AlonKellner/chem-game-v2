@@ -93,6 +93,11 @@ paragraph: a line break inside one reads as a space.
   Stage 99: liquids of their own, and liquids that do not mix. `species.hpp`: a liquid's own compressibility, surface tension and whether it holds what is dissolved (`LiquidDef`, `SpeciesDef::dissolves`).
   Stage 127: `sim.hpp`'s `liquids_apart` (two layers' liquids meet at a boundary: the column's own test, for the lab's view).
   Stage 100 (a liquid's end pulls): `species.hpp`'s `LiquidDef::contact_cos` (a liquid's angle of contact with glass), `thermo.hpp`'s `liquid_wetting` and `cell_liquid_wetting`; `world.hpp`: the surface's reservoir of work (`CellMeta::surface`, `surface_cell`, `surface_edge`; made with a world's first tube), `Slid::pull` and `Slid::surface`; `src/closure.cpp`: an interface's pull, a tube's mouth's meniscus, an open end's port at the tube's end, Newton's step turned away from a crossing's turn; `invariants.hpp`: `check_Y1`.
+  Stage 101 (the room's pressure): `world.hpp`'s `CellMeta::room`, `World::room_pressure`, `World::open_meta`, `World::Builder::set_room_pressure` (P_ATMOSPHERE moved there: one standard atmosphere); `thermo.hpp`'s `at_pressure`, `held_at`, `volume_at` and `sim.hpp`'s `piston_move` take the room; `src/closure.cpp`'s `Closing::room`.
+  Stage 101 (the room's pressure, the lab): a bench's `room.kpa` (`lab.cpp`), saved as `bench.room_pa` (`lab_save.cpp`); every lab use of the room's pressure the world's; what the lab reads as an open cell given `World::open_meta`.
+  Stage 101 (the pump): `world.hpp`'s `Edge::pumps` and its fields, `World::set_pump`, `Pumped` and `StepTrace::pumped`; `src/sim.cpp`'s `Simulation::pump_gases` (after the step's work); invariant U1 (`invariants.hpp`); T1 leaves an exchange between cells sealed together to E1.
+  Stage 101 (the bell jar, the lab): `glassware.hpp`'s `Vessel::chamber` and its stopcock's and pump's fields (`glass::make`, `chem_glassgen`); `lab_impl.hpp`'s `chamber_of`, `stopcock_of`, `Item::pump`, `pump_work`, `pumping`; `lab_vessels.cpp`'s `gas_around`, `repoint_mouths`, `lifts`, `set_pumping` (a mouth under a jar opens to the jar's air); the `pump` command and control; the stopcock the `cap` control; `ui_controls.cpp`'s `pump_rect`; `conditions.hpp`'s `capped`, `pumping`.
+  Stage 102 (columns of mercury, the lab): `lab_impl.hpp`'s `TubingFill`, `Tubing::closed_a`/`closed_b`; `lab_tubing.cpp`'s `fill_tubing` (a tubing laid holding a liquid), a closed end joined to nothing, `standing()` with a vessel standing in another and a bell jar; `tubing.cpp`'s `end_in` (the deepest vessel); `TubingView::head_cm` and the quantity `head_mm`; `play.cpp`'s `scroll_to` (the cabinet), `cg_ui_reveal`, `ChemLab.reveal`; `ui_impl.hpp`'s `px_scale`, `glass_px_per_cm` (the scale follows the bench).
   `thermo.hpp`: `compressibility(table, liquid, T)`, `liquid_tension`, `cell_liquid_tension`; a sealed cell's and a pressed layer's liquids each giving by its own (`Sealed::at`, `Pressed::at`: sums over the liquids, one liquid's Stage 88's to the bit);
   the hull (`thermo.cpp`: `nrtl_at`, `flash`: Michelsen's shares and successive substitution; `nrtl()` gives each species the activity it has in the liquids the cell stands as); `liquids_of` (those liquids, each species' share in each); molality per the liquids that dissolve (`Mix::solvent`, `CellMixtures::solvent`).
   `strata.cpp`: alikeness counts liquids (`contrast`), a boundary between two layers whose liquids together would be two (`apart`), a layer of two liquids parted, each liquid species crossing between layers down its activity (`liquids_cross`); `tube.cpp`: a gas under a pascal stays with its liquid when a slug parts.
@@ -282,6 +287,7 @@ paragraph: a line break inside one reads as a space.
   what stands on an instrument picked before it (`item_at`); the experiment `combustion`.
   Stage 130: a drained filter crucible on its suction flask dried by the air its pump draws through it (`Lab::Impl::suction_air`, `cake_keeps_m3`,
   in `set_exchanges`); the experiments `alum` and `ammine`.
+- (Stage 109) the optics: a clear surface's first reflection, its share, place and way kept by both tracers (`Traced.m_*`, `GroupLanding.m_*`), the room read along it (`mirror_room`), kept at a beam's nodes (`KEPT_VECS` 30) and shown by `body_does`.
 
 ## `native/capi/`
 
@@ -319,6 +325,9 @@ paragraph: a line break inside one reads as a space.
   Stage 99: mercury and dodecane in `liquids.json`, each liquid's `compressibility`, `tension` and `dissolves`, the pairs that split by their solubilities (`tools/nrtl_fit.py`: `VAPOURS`, `SPLITS`, `hull_over`); the bench and tutorial `oil_and_water`.
   Stage 100: `liquids.json`'s `contact_glass_deg` (a liquid's angle of contact with glass); `glassware.json`'s `glass_tubing.sizes` (`bore_least_mm` 0.5, `offered_mm`); `benches/capillary.json` and `tutorials/capillary.json` (the experiment `capillary`).
   Stage 100: `glassware.json`'s kind `thermometer` (its bulb's size, its stem's `thermometer` block).
+  Stage 101: `benches/mountain.json` and `tutorials/mountain.json` (the experiment `mountain`: a room at 70 kPa).
+  Stage 101: `glassware.json`'s `bell_jar` (its `chamber`: stopcock and pump); `benches/bell_jar.json` and `tutorials/bell_jar.json` (the experiment `bell_jar`).
+  Stage 102: `benches/torricelli.json`, `benches/manometer.json` and their tutorials (made by `tools/columns_benches.py`).
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).

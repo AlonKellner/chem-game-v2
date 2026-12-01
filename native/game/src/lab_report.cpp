@@ -74,7 +74,8 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 		return text_of("fast: half of it goes in %.3g s", 0.6931471805599453 * tau);
 	}
 	if (k.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases: how fast, at its temperature
-		const double burns = chem::gas_rate(table, state, k, kelvin, P_ATMOSPHERE) * f;
+		const Thermal held = thermal_state(table, state, &world.meta(cell)); // (Stage 101: at its pressure, as the simulation's)
+		const double burns = chem::gas_rate(table, state, k, kelvin, held.defined && held.pressure > 0.0 ? held.pressure : world.room_pressure()) * f;
 		return text_of("among gases, %.3g mol/s", burns) + text_of(" at %.0f C", kelvin - 273.15) + (burns < 1e-12 ? std::string(": too cold to burn") : std::string());
 	}
 	if (k.law == Kinetics::Law::Solution) { // (Stage 87) in solution: what its rate goes with, and what catalyses it
@@ -101,7 +102,7 @@ std::string limit_of(const SpeciesTable &table, const World &world, CellId cell,
 	const double dissipation = chem::dissipation_per_kg(table, state, world.meta(cell).stirring);
 	// (Stage 111) a gas driver at the cell's pressure
 	const Thermal held = thermal_state(table, state, &world.meta(cell));
-	const double pressure = held.defined && held.pressure > 0.0 ? held.pressure : P_ATMOSPHERE;
+	const double pressure = held.defined && held.pressure > 0.0 ? held.pressure : world.room_pressure();
 	const SurfaceSteps steps = surface_steps(table, state, reaction, kelvin, a, dissipation, &world.meta(cell), pressure);
 	const bool by_transport = steps.transported && steps.transport < steps.surface;
 	const bool alike = steps.transported && steps.transport < 3.0 * steps.surface && steps.surface < 3.0 * steps.transport;
@@ -169,8 +170,8 @@ ItemDebug Lab::debug(const std::string &id) const {
 	const Thermal thermal = thermal_state(table, state, &meta);
 	// its pressure, and its pour (Stage 28)
 	if (x.kind == Kind::Vessel) {
-		out.facts.push_back(m.sealed(x) ? text_of("sealed: %.1f kPa", thermal.pressure / 1000.0) + text_of(", giving way past %.0f kPa", (m.gives_way(x) + P_ATMOSPHERE) / 1000.0)
-										: text_of("open to the room: %.1f kPa", P_ATMOSPHERE / 1000.0));
+		out.facts.push_back(m.sealed(x) ? text_of("sealed: %.1f kPa", thermal.pressure / 1000.0) + text_of(", giving way past %.0f kPa", (m.gives_way(x) + m.world().room_pressure()) / 1000.0)
+										: text_of("open to the room: %.1f kPa", m.world().room_pressure() / 1000.0));
 		// its liquid's pH, and what sets it (Stage 43)
 		if (double p = 0.0; thermal.defined && chem::ph(table, state, thermal.temperature, p)) {
 			out.facts.push_back(text_of("pH %.2f", p) + text_of(" (Kw %.3g at its temperature)", chem::water_ionisation(table, thermal.temperature)));
@@ -443,7 +444,7 @@ std::string Lab::report() const {
 		const double kelvin = layered ? m.kelvin(item) : m.kelvin(item.cell);
 		j["celsius"] = kelvin - 273.15;
 		const CellState &cell = layered ? column : m.world().snapshot_cell(item.cell);
-		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin);
+		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().open_meta());
 		if (layered) {
 			int used = 1; // its own cell, and each layer that holds something
 			for (const CellId c : m.layers_of(item)) {

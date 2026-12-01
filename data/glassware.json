@@ -56,6 +56,21 @@
 			"marks_error": 0.10
 		},
 		{
+			"name": "bell_jar",
+			"standard": "a tubulated bell jar of borosilicate glass on a ground plate, with a stopcock in its neck's stopper and a rotary vacuum pump at its plate's port (design, Stage 101: 150 mm across and 250 mm tall with a 4 mm wall, its dome from 170 mm up to a neck 34 mm across; the pump a small single-stage rotary vane pump's, 1.8 m^3/h, drawing to 10 Pa)",
+			"sizes": [
+				{"ml": 3000, "diameter_mm": 150, "shoulder_mm": 170, "height_mm": 250, "wall_mm": 4.0, "neck_mm": 34, "neck_inside_mm": 24, "neck_height_mm": 25}
+			],
+			"corner": 0.02,
+			"shoulder": 0.40,
+			"neck_radius_mm": 5,
+			"floor_per_wall": 2.5,
+			"pour_ml_s": 5,
+			"cap_bore_mm": 4,
+			"burst_kpa": 150,
+			"chamber": {"stopcock_bore_mm": 4, "stopcock_mm": 40, "pump": {"sweep_l_s": 0.5, "least_pa": 10, "efficiency": 0.25}}
+		},
+		{
 			"name": "burette",
 			"standard": "ISO 385",
 			"sizes": [

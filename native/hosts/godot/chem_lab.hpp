@@ -70,6 +70,7 @@ public:
 	void frame(double seconds);
 	// the centre of a named thing on the screen ("item:flask", "cell:3,1", ...), or (-1, -1)
 	godot::Vector2 locate(const godot::String &what) const;
+	godot::Vector2 reveal(const godot::String &what); // (Stage 101: scrolled into sight first, cg_ui_reveal)
 	// the view of the room's scale (Stage 42; 1: all of it)
 	double get_view_scale() const;
 	godot::String report() const;
@@ -89,6 +90,8 @@ public:
 	// The most points a pixel may spend in a frame, on average over the screen (GAME_SPEC §12.2):
 	// the setting that trades accuracy for speed on weaker hardware.
 	void set_optics_budget(double points);
+	// the lab's steps' share of a frame, ms (0: none: a tool's waits, which take no picture)
+	void set_step_budget(double ms);
 	double get_optics_budget() const;
 	// For timing: the pass run this many more times each frame; and every pixel's history started
 	// again before each frame's pass (the worst frame: everything changed at once).

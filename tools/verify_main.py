@@ -164,10 +164,21 @@ def verify(sha):
             os.killpg(p.pid, signal.SIGTERM)
             p.wait()
             rc = -1
+        # (Stage 131) the verdict as soon as the gates end: the map below is the next verification's, and took a
+        # quarter of the wall (923 s of 3,148 at a6a1663) before a failure was said
+        text = open(log, errors="replace").read()
+        failed = failures_of(text) if rc != 0 else []
+        result = {"sha": sha, "result": "ok" if rc == 0 else ("timeout" if rc == -1 else "FAIL"), "failed": failed,
+                  "log": log, "ended": int(time.time()), "wall_s": int(time.time() - t0)}
+        write("status.json", result)
+        if rc != 0:
+            notify(f"main's verification failed at {sha[:9]}: {', '.join(failed[:3]) or result['result']}")
         # (then what each entry reaches, mapped again on main: the result cache's keys, tools/impact.py; Stage 122: the
         # entries that ran, or every one after the uncached run)
-        ran = None if uncached else ran_in(open(log, errors="replace").read())
+        ran = None if uncached else ran_in(text)
         if rc == 0 and time.time() - t0 < TIME_LIMIT and ran != []:
+            write("running.json", {"sha": sha, "started": int(t0), "pid": os.getpid(), "phase": "map"})
+            m0 = time.time()
             # (Stage 126) and every entry whose map is old though its pass came from the cache: else the cover cannot
             # hold it until it runs again (2026-11-30: 278 such after a run stopped before its map)
             regex = [] if ran is None else [f"IMPACT_RE=^({'|'.join(re.escape(n) for n in ran)})$", "IMPACT_STALE=1"]
@@ -178,19 +189,14 @@ def verify(sha):
             except subprocess.TimeoutExpired:
                 os.killpg(m.pid, signal.SIGTERM)
                 m.wait()
-    text = open(log, errors="replace").read()
-    failed = failures_of(text) if rc != 0 else []
-    result = {"sha": sha, "result": "ok" if rc == 0 else ("timeout" if rc == -1 else "FAIL"), "failed": failed,
-              "log": log, "ended": int(time.time()), "wall_s": int(time.time() - t0)}
-    write("status.json", result)
+            result["map_s"] = int(time.time() - m0)
+            write("status.json", result)
     if uncached and rc == 0:
         write("uncached.json", {"sha": sha, "at": int(time.time())})
     try:
         os.unlink(path("running.json"))
     except OSError:
         pass
-    if rc != 0:
-        notify(f"main's verification failed at {sha[:9]}: {', '.join(failed[:3]) or result['result']}")
     return result
 
 
@@ -263,11 +269,13 @@ def status():
     done, running, last = read("status.json"), read("running.json"), read("last_merge.json", {})
     if done:
         print(f"verify: main at {done['sha'][:9]}: {done['result']}" + (f" ({', '.join(done['failed'])})" if done.get("failed") else "")
-              + f", {time.strftime('%m-%d %H:%M', time.localtime(done['ended']))}, {done['wall_s']} s; log {done['log']}")
+              + f", {time.strftime('%m-%d %H:%M', time.localtime(done['ended']))}, {done['wall_s']} s"
+              + (f" (then its map, {done['map_s']} s)" if done.get("map_s") is not None else "") + f"; log {done['log']}")
     else:
         print("verify: nothing verified yet")
     if running and alive(running.get("pid")):
-        print(f"verify: verifying {running['sha'][:9]} since {time.strftime('%H:%M', time.localtime(running['started']))}")
+        print(f"verify: {'mapping what each entry reaches at' if running.get('phase') == 'map' else 'verifying'} "
+              f"{running['sha'][:9]} since {time.strftime('%H:%M', time.localtime(running['started']))}")
     if last.get("at"):
         wait = max(0, QUIET - (time.time() - last["at"]))
         print(f"verify: last merge {last['sha'][:9]} at {time.strftime('%m-%d %H:%M', time.localtime(last['at']))}"

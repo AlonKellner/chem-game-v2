@@ -96,6 +96,8 @@ struct ItemView {
 	// glass's), kPa; a stopper's hold, N
 	double pressure_kpa = 101.325;
 	bool sealed = false, screwed = false;
+	// (Stage 101) a bell jar (its stopcock shut: `screwed`) and its pump running
+	bool chamber = false, pumping = false;
 	double gives_way_kpa = 0.0;
 	double hold_n = 0.0;
 	double lid_mm = 0.0; // (Stage 111) a stopper that is a lid: the widest mouth it rests on, mm
@@ -292,6 +294,10 @@ struct TubingView {
 	// that end: its end's own height over the surface)
 	double column_cm = 0.0, rise_cm = 0.0;
 	bool dips = false;
+	// (Stage 102, a U-tube manometer's reading) where one column of liquid has a surface toward each end (`headed`):
+	// the height of its surface toward end b over its surface toward end a, cm
+	double head_cm = 0.0;
+	bool headed = false;
 };
 
 struct LabView {

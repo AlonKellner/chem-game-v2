@@ -14,6 +14,67 @@
 - The experiments `alum` and `ammine`: made, filtered, washed with ethanol, dried on the suction, weighed: the yield.
 - The demo's and the pressure session's records re-recorded with the user's approval: three new rated reactions moved
   their digests alone.
+## 0.135.0 (Stage 135; main's verification after Stage 109)
+
+- Main's verification after Stage 109 (a0acac392): a viewer in a panel has its probe drawn there too, now the panels'
+  own (Stage 61: what is in hand over them does not see them; a held flask's reflection met it over Supplies,
+  `supplies.13`); a supply drawn by the pass is the panels' own as well. The user's choice: the carry's rays a frame
+  may reach 725,000 (measured 543,500: a glass vessel's reflection shows what is in hand, so its pixels are read again
+  while that moves; `cost.4`), and beams kept by zone save at least 15 % of those traced again (20 %: a change of what
+  lies in a vessel in another layer reads every glass pixel again; `kept.2`).
+
+## 0.129.3 (2026-12-01, Stage 102; signed off by the user: "Approved, land and proceed")
+
+- §13, **columns of mercury** (Stage 102, `docs/TDD_102_COLUMNS.md`; the user's choices of 2026-12-01: a Torricelli
+  barometer and U-tube manometers, open and closed; mercury drawn in a tube and within a liquid; no inertia): glass
+  tubing laid holding a liquid (`tubing {fill, closed}`), its ends in a vessel that stands in another or in a bell
+  jar; a U's reading `head_mm`. §13.7: the experiments **`torricelli`** ("Torricelli's tube": the column stands 760.7
+  mm, falls under a pumped bell jar, climbs back with the air, the jar's closed gauge beside it) and **`manometer`**
+  ("A manometer": an open U of mercury on a warmed flask, 133 Pa a millimetre).
+- §13, **the scale follows the bench** (the user's choice): a bench of more rows is drawn smaller, its glass and its
+  things alike (exactly as before on 15 rows). A bell jar's footprint is its 15 x 25 cm. **Stage 134 documented**
+  (the user's request): every bench at least 100 cm tall, an experiment's own smaller only by its choice.
+- The screen: a group put back on its own place is no move (a tutorial's "not now" no more).
+- Tooling: a script's hand scrolls to an item the cabinet holds out of sight (`lab::scroll_to`, `cg_ui_reveal`,
+  `ChemLab.reveal`; `make screenshots`' clicks find it).
+
+## 0.129.2 (Stage 109)
+
+- §12.3 (Stage 109, `docs/TDD_109_CLEAR_REFLECTION.md`; the user's split at Stage 78, and choice, 2026-12-01: the
+  front reflection now; walked as mercury's, 2026-12-01): **a clear surface's first reflection is a ray of its own**:
+  what the first clear surface a ray meets turns back (the face toward the eye) is walked from it as a ray mercury
+  turns back is (`ray_met`'s second leg, the truth's `exact_ray` from a `MirrorStart`): what is held in front, the
+  layers behind, the room's faces and wall show in glass and clear liquids, where it was the room's mean; the later
+  surfaces' as before. A clear vessel's pixels follow every body of another layer. Both tracers keep that surface's
+  share, place and way; a kept beam keeps the mirror's share and light at its nodes (`KEPT_VECS`, `CG_OPTICS_KEPT_VECS`
+  26 to 30). The reflections behind the first: Open (branch
+  `reflection-branches-2`: a truth summing every branch from where it split, corrections drawing theirs, `O27`).
+
+## 0.129.1 (2026-12-01, Stage 101; signed off by the user: "Let's land this and proceed")
+
+- §6, **the room's pressure** (Stage 101, `docs/TDD_101_PRESSURE_AROUND.md`): a world's own, fixed for its life; at
+  one atmosphere every state as before, to the bit. A bench says where its laboratory is (`room.kpa`); §13.7: the
+  experiment **`mountain`** ("Boiling up a mountain": water boils at 90 C at 70 kPa).
+- §13, **a bell jar** (`bell_jar` glassware) on its plate, with a stopcock in its neck (its cap control: a conduit to
+  the room's air) and a vacuum pump at its plate (`pump`: a displacement pump that draws its sweep at the jar's
+  pressure, its work the compression from the pressure it leaves behind over its efficiency; invariant U1). What
+  stands in it is open to its air, sealed with it; the jar is lifted only at the room's pressure. §13.7: the
+  experiment **`bell_jar`** ("Boiling without a flame": warm water under the pumped jar boils at its steam's
+  pressure and cools as it boils). New item conditions `capped`, `pumping`.
+- T1: a gas exchange between two cells sealed together is left to E1.
+- §3, the guide: the work done on a sealed rigid cell takes the flow work of the gas it took in or let out, so a jar
+  pumped down is no hidden heat (20 s of the bell jar's boiling in 1672 steps, not 4077: it ran at real time at any
+  speed). §3: **Stage 132 documented** (the user's request): every scene at 10x at least, by a survey of all of
+  them and general and particular optimisations.
+- Main's Stage 111 merged: its ambient pressures the room's (the buoyant exchange at the two cells' pressure).
+## Stage 131 (2026-12-01; GAME_SPEC stays 0.129.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceeed")
+
+- `docs/TDD_131_VERIFY_VERDICT.md` (the user: "shorten the verification"): **main's verification says its verdict as
+  soon as its gates end**, the map of what each entry reaches made after (923 s of a6a1663's 3,148 had come before a
+  failure was said). Measured and not adopted: mapping at every third sample (591 s against 221 s for the 66 entries
+  that sample, the same files for all, but the lines and branches the sanitizers' cover is chosen from fewer in 26),
+  and the release half run in the coverage tree (2.3 to 17 times its cost). The verification is bound by the
+  machine's work: nearly every land reruns nearly every entry.
 
 ## 0.129.0 (2026-12-01, Stage 129; the acid at its temperature, steam in NIST's form; signed off by the user: "Approved, land and proceed")
 

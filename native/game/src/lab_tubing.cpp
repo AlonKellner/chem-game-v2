@@ -16,9 +16,33 @@ auto Lab::Impl::find_tubing(const std::string &id) const -> int {
 auto Lab::Impl::standing() const -> std::vector<tubing::Standing> {
 	std::vector<tubing::Standing> out;
 	const double square = glass::square_cm();
+	// (Stage 102) a vessel standing in another: where the screen stands it (the first a little left of the other's
+	// middle, the second right of it, a third at it), on that one's inside floor
+	const auto inner = [&](size_t k) {
+		const Item &x = items[k];
+		const Item &o = items[static_cast<size_t>(x.stands_in)];
+		const glass::Vessel *g = glass::find(o.glassware, o.nominal_ml);
+		int before = 0;
+		for (size_t j = 0; j < k; ++j) {
+			before += items[j].stands_in == x.stands_in && items[j].place == Place::In && !items[j].retired ? 1 : 0;
+		}
+		const double share = before == 0 ? 0.28 : before == 1 ? 0.72 : 0.5;
+		const double base = static_cast<double>(rows - (o.row + o.h)) * square + (g != nullptr ? g->floor : 0.0);
+		return std::pair<double, double>{ (static_cast<double>(o.col) + share * static_cast<double>(o.w)) * square, base };
+	};
 	for (size_t k = 0; k < items.size(); ++k) {
 		const Item &x = items[k];
-		if (x.retired || x.kind != Kind::Vessel || x.place != Place::Bench || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr || thermometer_of(x) != nullptr) { // (Stage 100: nor a thermometer's bulb, which has no mouth)
+		const bool in = x.place == Place::In && x.stands_in >= 0 && items[static_cast<size_t>(x.stands_in)].place == Place::Bench;
+		// (Stage 100: nor a thermometer's bulb, which has no mouth; Stage 102: a bell jar's hollow takes an end, through
+		// its neck's stopper, as any vessel's mouth)
+		if (x.retired || x.kind != Kind::Vessel || (x.place != Place::Bench && !in) || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr || thermometer_of(x) != nullptr) {
+			continue;
+		}
+		if (in) {
+			if (const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml); g != nullptr) {
+				const auto [cx, base] = inner(k);
+				out.push_back(tubing::Standing{ static_cast<int>(k), cx, base, g });
+			}
 			continue;
 		}
 		double lift = 0.0; // (where the screen draws it: over a burner, on a balance's pan, in a spectrophotometer's well)
@@ -36,6 +60,10 @@ auto Lab::Impl::standing() const -> std::vector<tubing::Standing> {
 
 auto Lab::Impl::join_end(Tubing &t, bool end_b) -> void {
 	tubing::End &end = end_b ? t.b : t.a;
+	if (end_b ? t.closed_b : t.closed_a) { // (Stage 102) sealed glass: on nothing, wherever it lies
+		end = tubing::End{};
+		return;
+	}
 	if (end.item >= 0 && world().join_tube(t.tube, end_b, items[static_cast<size_t>(end.item)].cell, std::max(0.0, end.port) * 0.01) == Refusal::None) {
 		return;
 	}
@@ -82,6 +110,9 @@ auto Lab::Impl::follow_tubings(std::string &why) -> bool {
 			continue; // (a flexible one's ends are on its nozzles, wherever it lies)
 		}
 		for (const bool end_b : { false, true }) {
+			if (end_b ? t.closed_b : t.closed_a) {
+				continue; // (Stage 102) a closed end is on nothing, wherever the bench puts vessels
+			}
 			const tubing::End now = tubing::end_in(world().tubes()[static_cast<size_t>(t.tube)].path, end_b, stand);
 			if (now == (end_b ? t.b : t.a)) {
 				continue;
@@ -129,7 +160,7 @@ auto Lab::Impl::air_into(int index, std::string &why) -> bool {
 		gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(room_air.amount[s]) : 0.0;
 	}
 	CellState fill{ std::vector<int64_t>(room_air.amount.size(), 0), 0, std::vector<int64_t>(room_air.amount.size(), 0) };
-	const double quanta = P_ATMOSPHERE * tube.volume() / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
+	const double quanta = world().room_pressure() * tube.volume() / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
 	for (size_t s = 0; s < room_air.amount.size() && gas > 0.0; ++s) {
 		if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
 			fill.amount[s] = std::llround(quanta * static_cast<double>(room_air.amount[s]) / gas);
@@ -147,6 +178,93 @@ auto Lab::Impl::air_into(int index, std::string &why) -> bool {
 	}
 	Snapshot in;
 	in.cells.push_back(fill);
+	supplied = plus(supplied, totals(table(), in));
+	return true;
+}
+
+// (Stage 102, GAME_SPEC §13, Columns of mercury) stretches of it holding a liquid, the rest air: a cell a stretch,
+// in order along the path, each at the room's temperature (a liquid's amount its volume over its molar volume there;
+// the air's the room's pressure's)
+auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::string &why) -> bool {
+	const Tube tube = world().tubes()[static_cast<size_t>(index)];
+	const double length = tube.path.length() * 100.0, section = tube.volume() / tube.path.length(); // cm, m^2
+	std::vector<TubingFill> sorted(fills.begin(), fills.end());
+	std::sort(sorted.begin(), sorted.end(), [](const TubingFill &x, const TubingFill &y) { return x.from_cm < y.from_cm; });
+	struct Stretch {
+		double cm;
+		SpeciesId liquid; // (none: air)
+	};
+	std::vector<Stretch> stretches;
+	double at = 0.0;
+	for (const TubingFill &f : sorted) {
+		if (!table().has(f.species) || table().species(f.species).phase != Phase::Liquid) {
+			why = "a tubing is filled with a liquid";
+			return false;
+		}
+		if (!(f.from_cm >= at - 1e-9 && f.to_cm > f.from_cm && f.from_cm < length)) { // (one past its end ends at it)
+			why = text_of("a tubing's fills lie along it, one after another, from within its %.1f cm", length);
+			return false;
+		}
+		if (f.from_cm > at + 1e-6) {
+			stretches.push_back(Stretch{ f.from_cm - at, SpeciesId{} });
+		}
+		stretches.push_back(Stretch{ std::min(f.to_cm, length) - f.from_cm, f.species });
+		at = std::min(f.to_cm, length);
+	}
+	if (at < length - 1e-6) {
+		stretches.push_back(Stretch{ length - at, SpeciesId{} });
+	}
+	if (stretches.size() + 1 > tube.cells.size()) {
+		why = text_of("a tubing holds at most %d stretches", static_cast<int>(tube.cells.size()) - 1);
+		return false;
+	}
+	std::vector<double> spans(tube.cells.size(), 0.0);
+	for (size_t k = 0; k < stretches.size(); ++k) {
+		spans[k + 1] = stretches[k].cm * 0.01 * section;
+	}
+	// (what rounding left over, to the last: the spans come to the tube's volume)
+	double sum = 0.0;
+	for (const double v : spans) {
+		sum += v;
+	}
+	spans[stretches.size()] += tube.volume() - sum;
+	if (world().span_tube(index, spans) != Refusal::None) {
+		why = "the tubing's stretches are refused";
+		return false;
+	}
+	const CellState &room_air = world().snapshot_cell(air);
+	const double room_kelvin = kelvin(air);
+	double gas = 0.0;
+	for (size_t s = 0; s < room_air.amount.size(); ++s) {
+		gas += table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(room_air.amount[s]) : 0.0;
+	}
+	Snapshot in;
+	for (size_t k = 0; k < stretches.size(); ++k) {
+		const CellId cell = tube.cells[k + 1];
+		CellState fill{ std::vector<int64_t>(room_air.amount.size(), 0), 0, std::vector<int64_t>(room_air.amount.size(), 0) };
+		if (stretches[k].liquid.index >= 0) {
+			const SpeciesDef &def = table().species(stretches[k].liquid);
+			fill.amount[static_cast<size_t>(stretches[k].liquid.index)] = std::llround(spans[k + 1] / molar_volume_at(table(), def, room_kelvin) / MOL_PER_QUANTUM);
+		} else {
+			const double quanta = world().room_pressure() * spans[k + 1] / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
+			for (size_t s = 0; s < room_air.amount.size() && gas > 0.0; ++s) {
+				if (table().species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+					fill.amount[s] = std::llround(quanta * static_cast<double>(room_air.amount[s]) / gas);
+				}
+			}
+		}
+		double joule = 0.0;
+		if (!energy_at(table(), fill, &world().meta(cell), room_kelvin, joule)) {
+			why = "the tubing's filling has no temperature";
+			return false;
+		}
+		fill.energy = std::llround(joule / JOULE_PER_QUANTUM);
+		if (world().supply(cell, fill) != Refusal::None) {
+			why = "the tubing's filling is refused";
+			return false;
+		}
+		in.cells.push_back(fill);
+	}
 	supplied = plus(supplied, totals(table(), in));
 	return true;
 }
@@ -287,7 +405,7 @@ auto Lab::Impl::widest_tubing() const -> double {
 	return widest;
 }
 
-auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why) -> bool {
+auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why, std::span<const TubingFill> fills, bool closed_a, bool closed_b) -> bool {
 	if (!(bore >= glass::tubing_bore_least() && bore <= glass::tubing_bore_most())) {
 		why = text_of("glass tubing has a bore from %g to %g mm", 10.0 * glass::tubing_bore_least(), 10.0 * glass::tubing_bore_most());
 		return false;
@@ -353,9 +471,11 @@ auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> poi
 		why = std::string("the tubing cannot be made: ") + refusal_text(refused);
 		return false;
 	}
-	if (!air_into(t.tube, why)) {
+	if (!(fills.empty() ? air_into(t.tube, why) : fill_tubing(t.tube, fills, why))) {
 		return false;
 	}
+	t.closed_a = closed_a; // (Stage 102) sealed glass: joined to nothing
+	t.closed_b = closed_b;
 	join_end(t, false);
 	join_end(t, true);
 	tubings.push_back(std::move(t));
@@ -503,7 +623,7 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 		// put in order, paid for work it had never done: the world's entropy fell under hands at random on two syringes
 		// of water and their hose (T2).
 		if (moved && !gas && mains.index >= 0) {
-			const int64_t need = static_cast<int64_t>(std::llround(P_ATMOSPHERE * world().meta(c).volume / JOULE_PER_QUANTUM)) - world().snapshot_cell(c).energy;
+			const int64_t need = static_cast<int64_t>(std::llround(world().room_pressure() * world().meta(c).volume / JOULE_PER_QUANTUM)) - world().snapshot_cell(c).energy;
 			EdgeId work;
 			if (need > 0 && world().connect(mains, c, PHASES_NONE, &work) == Refusal::None) {
 				world().transfer(work, mains, {}, Energy{ need });

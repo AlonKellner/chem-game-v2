@@ -29,7 +29,8 @@ namespace lab {
 // §13.7): the wheel turned over the list ("experiments:scroll") a notch at a time, towards its end until the bar stops,
 // then towards its start, until the thing is on the screen. true when it is (at once when it already was); false when
 // the list does not hold it in sight anywhere (closed, or left by its search). Only the screen's own gestures: what a
-// player's hand does to find a row.
+// player's hand does to find a row. (An item scrolled out of the cabinet's sight, "item:<id>": the wheel over the
+// cabinet, "cabinet:scroll", down then up, a notch at a time, no more than the items' count each way.)
 bool scroll_to(Ui &ui, std::string_view what);
 
 class Play {

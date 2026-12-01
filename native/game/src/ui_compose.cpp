@@ -55,6 +55,13 @@ auto Ui::Impl::compose() -> void {
 			const glass::Vessel *made = glass_of(v);
 			if (v.screwed && made != nullptr && made->syringe) { // (Stage 79) a syringe's nozzle capped, at its foot
 				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - 6, r.y + r.h - 4, 12, 9 }, 3.0f, "cap_plastic", nullptr, in_hand);
+			} else if (made != nullptr && made->chamber) {
+				// (Stage 101) a bell jar: the rubber stopper in its neck, its glass stopcock's handle over it (along the bore,
+				// open; across it, shut); at its plate, its pump's lamp, lit while it runs
+				const float mouth = mouth_px(i) + 4;
+				thing(who, "stopper", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 6, mouth, 14 }, 4.0f, "rubber", nullptr, in_hand);
+				thing(who, "stopcock", OpticsBody::Slab, v.screwed ? Rect{ r.cx() - 10, r.y - 13, 20, 5 } : Rect{ r.cx() - 2.5f, r.y - 22, 5, 16 }, 3.0f, "ground_glass", nullptr, in_hand);
+				thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 14, r.y + r.h - 14, 8, 8 }, 4.0f, "lamp_glass", v.pumping ? "lamp_green" : nullptr, in_hand);
 			} else if (v.screwed) { // its screw cap on (Stage 28)
 				const float mouth = mouth_px(i) + 8;
 				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 8, mouth, 12 }, 3.0f, "cap_plastic", nullptr, in_hand);
@@ -257,7 +264,7 @@ auto Ui::Impl::compose() -> void {
 			const size_t first = bodies.size();
 			add(i, drawn(i), carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench");
 			const std::string &place = view.items[static_cast<size_t>(i)].place;
-			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash") && k < bodies.size(); ++k) {
+			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash" || i >= supply_base) && k < bodies.size(); ++k) {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
 			}
 		}
@@ -322,6 +329,7 @@ auto Ui::Impl::compose() -> void {
 		if (v.kind != "viewer" || hidden(i) || !visible(i)) {
 			continue;
 		}
+		const size_t probe_first = bodies.size();
 		float hx = 0, hy = 0, ox = 0, oy = 0;
 		probe_point(i, hx, hy);
 		viewer_port(drawn(i), ox, oy);
@@ -341,6 +349,13 @@ auto Ui::Impl::compose() -> void {
 			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
 			bar(v.id, CABLE[k], ex + (ox - ex) * t0, ey + (oy - ey) * t0 + sag * 4.0f * t0 * (1.0f - t0), ex + (ox - ex) * t1, ey + (oy - ey) * t1 + sag * 4.0f * t1 * (1.0f - t1), 3.0f,
 					"probe_cable", held);
+		}
+		// (a viewer in a panel: its probe with it, the panels' own, Stage 61: what is in hand over them does not see them;
+		// a reflection of what is in hand met them, Stage 109)
+		if (v.place == "cabinet" || v.place == "outbox" || v.place == "trash" || i >= supply_base) {
+			for (size_t k = probe_first; k < bodies.size(); ++k) {
+				bodies[k].hidden |= PANEL_BIT;
+			}
 		}
 	}
 	const size_t after_probes = bodies.size();
@@ -449,7 +464,7 @@ auto Ui::Impl::compose() -> void {
 	tubing_glass.reserve(view.tubings.size());
 	tubing_tubes.reserve(view.tubings.size());
 	for (const TubingView &t : view.tubings) {
-		const double gap_px = OpticsRoom().gap_px, gap_cm = gap_px / GLASS_PX_PER_CM;
+		const double gap_px = OpticsRoom().gap_px, gap_cm = gap_px / glass_px_per_cm(); // (Stage 102: at the bench's scale)
 		tubing::End a{ t.a.item, t.a.port_cm, t.a.rim_cm }, b{ t.b.item, t.b.port_cm, t.b.rim_cm };
 		std::vector<tubing::Point> points;
 		for (const std::array<double, 2> &p : t.path) {
@@ -523,7 +538,7 @@ auto Ui::Impl::compose() -> void {
 		section.item = &tubing_glass.back();
 		section.tubing = &tubing_tubes.back();
 		section.x = BENCH.x; // (where the bench's own origin stands: its left edge, its lowest row's foot)
-		section.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND;
+		section.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
 		const auto stretch = [&](double from, double to, int host) {
 			if (!(to - from > 1e-6)) {
 				return static_cast<OpticsBody *>(nullptr);
@@ -593,7 +608,7 @@ auto Ui::Impl::compose() -> void {
 	room.h = ROOM.h * scale;
 	room.wall_px *= scale;
 	room.gap_px *= scale;
-	room.px_per_cm = GLASS_PX_PER_CM * scale; // (Stage 97: a tubing at the glassware's scale)
+	room.px_per_cm = glass_px_per_cm() * scale; // (Stage 97: a tubing at the glassware's scale; Stage 102: the bench's)
 	room.cube_x = sx(960.0f);
 	room.cube_y = sy(540.0f);
 	room.pixel = scale;

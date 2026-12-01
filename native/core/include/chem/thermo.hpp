@@ -13,7 +13,6 @@ namespace chem {
 
 inline constexpr double T0 = 298.15; // K: the reference temperature of the species table
 inline constexpr double GAS_CONSTANT = 8.314462618; // J/mol/K (CODATA 2018)
-inline constexpr double P_ATMOSPHERE = 101325.0; // Pa: the room's, and every cell's open to it (GAME_SPEC §6)
 inline constexpr double P_STANDARD = 100000.0; // Pa: the species table's standard pressure (1 bar)
 
 // A cell's thermal state. Open (a cell with a gas path to an elastic one, at
@@ -290,6 +289,7 @@ private:
 	// (Stage 88) a sealed vessel's layer, at its vessel's pressure over the room's: its enthalpy there stands
 	bool pressed_ = false;
 	double over_ = 0.0, cushion_ = 0.0, pressure_ = P_ATMOSPHERE; // its pressure as it was sized, its cushion, its pressure now
+	double room_ = P_ATMOSPHERE; // (Stage 101) its room's pressure
 	double energy_ = 0.0, formation_ = 0.0, cp_ = 0.0, gas_mol_ = 0.0, volume_ = 0.0, fixed_ = 0.0;
 	double fixed_step_ = 0.0;
 	Expanding expanding_, expanding_step_; // (Stage 108: each liquid's own)
@@ -373,7 +373,8 @@ struct AtPressure {
 	bool defined = false;
 	double temperature = 0.0, volume = 0.0, gas = 0.0; // K, m^3, and its gas's share of that volume
 };
-AtPressure at_pressure(const SpeciesTable &table, const CellState &cell, double energy, double volume, double pressure);
+// (Stage 101: `room`, its world's room pressure, what the energy and the data are reckoned from)
+AtPressure at_pressure(const SpeciesTable &table, const CellState &cell, double energy, double volume, double pressure, double room = P_ATMOSPHERE);
 // (Stage 89, GAME_SPEC §6, Flow between vessels) What a state at a pressure is made from, each sum linear in the
 // amounts: a cell's content, or a share of it (what crosses a conduit). A wall's material is in its heat capacity and
 // takes no room.
@@ -402,14 +403,14 @@ Content content_of(const SpeciesTable &table, std::span<const SpeciesAmount> amo
 struct Held {
 	double enthalpy = 0.0, volume = 0.0;
 };
-Held held_at(const SpeciesTable &table, const Content &content, double temperature, double pressure);
+Held held_at(const SpeciesTable &table, const Content &content, double temperature, double pressure, double room = P_ATMOSPHERE);
 // The temperature at which a content holds `enthalpy` J at a pressure, and the volume it takes there (`guess`: where to
 // begin, K; 0: from its heat capacity). Not defined without data, with nothing in it, or at no pressure.
-AtPressure at_pressure(const SpeciesTable &table, const Content &content, double enthalpy, double pressure, double guess = 0.0);
+AtPressure at_pressure(const SpeciesTable &table, const Content &content, double enthalpy, double pressure, double guess = 0.0, double room = P_ATMOSPHERE);
 // (Stage 88) The volume these amounts take at a temperature and a pressure, m^3: a solid's the table's, a liquid's or
 // a solute's grown with the temperature and squeezed by the pressure, a gas's n R T / P. What moves between a sealed
 // vessel's cells takes it with it.
-double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature, double pressure);
+double volume_at(const SpeciesTable &table, std::span<const SpeciesAmount> amounts, double temperature, double pressure, double room = P_ATMOSPHERE);
 // (Stage 88) A sealed vessel's layer as it stands against its cushion (CellMeta::cushion): its temperature, its
 // pressure, the volume it takes, and the work it has done on its vessel since the vessel was last sized (J, over the
 // room's: what the vessel's sizing books between it and the top).

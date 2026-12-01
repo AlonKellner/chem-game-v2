@@ -58,6 +58,14 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 	try {
 		const json &room = bench.at("room");
 		const double room_kelvin = room.at("celsius").get<double>() + 273.15;
+		// (Stage 101, GAME_SPEC §6, The room's pressure) where the laboratory is: its room's pressure, fixed (`kpa`; one
+		// atmosphere unless the bench says)
+		const double room_pa = number(room, "kpa", P_ATMOSPHERE / 1000.0) * 1000.0;
+		if (!(room_pa >= 1.0e3 && room_pa <= 1.0e6)) {
+			why = "a room's kpa is from 1 to 1000";
+			return nullptr;
+		}
+		b.set_room_pressure(room_pa);
 		impl->room = b.add_reservoir("room", room_kelvin);
 		impl->air = b.add_cell("air");
 		const double air_mol = number(room, "air_mol", 1000.0);
@@ -199,7 +207,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 					why = "item \"" + item.id + "\": a spirit burner's fuel_g fits its bottle (" + std::to_string(static_cast<int>(0.9 * s.bottle_volume / table.species(builtin::ethanol).molar_volume * static_cast<double>(table.molar_mass_ug(builtin::ethanol)) * 1e-6)) + " g at most)";
 					return nullptr;
 				}
-				const auto air_in = [&](double m3) { return P_ATMOSPHERE * m3 / (GAS_CONSTANT * room_kelvin); };
+				const auto air_in = [&](double m3) { return room_pa * m3 / (GAS_CONSTANT * room_kelvin); };
 				item.kind = Kind::Burner;
 				item.spirit.on = true;
 				item.spirit.glass_g = number(j, "glass_g", s.glass_g);
@@ -329,6 +337,9 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 					}
 					volume = (made->volume_below(made->plunger_least) + ml) * 1e-6;
 					item.screwed = j.value("capped", false); // its nozzle capped
+				}
+				if (made->chamber) {
+					item.screwed = j.value("capped", false); // (Stage 101) a bell jar's stopcock shut
 				}
 			}
 			item.cell = item.kind == Kind::Vessel ? b.add_rigid_cell(item.id, volume) : b.add_cell(item.id);
@@ -528,11 +539,11 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			if (item.kind == Kind::Vessel) {
 				// open to the room: air fills what its contents leave
 				const bool closed = made != nullptr && made->thermometer; // (Stage 100: sealed glass, no air in it, no mouth)
-				const double air = P_ATMOSPHERE * (volume - condensed) / (GAS_CONSTANT * item_kelvin);
+				const double air = room_pa * (volume - condensed) / (GAS_CONSTANT * item_kelvin);
 				if (air > 0.0 && !closed) {
 					air_of(item.cell, air, &own);
 				}
-				if (!item.screwed && !closed) { // (Stage 79: a syringe's nozzle capped seals it)
+				if (!item.screwed && !closed && (made == nullptr || !made->chamber)) { // (Stage 79: a syringe's nozzle capped seals it; Stage 101: a bell jar's stopcock, made below)
 					item.mouth = b.add_edge(item.cell, impl->air, PHASES_GAS);
 				}
 			}
@@ -573,6 +584,10 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			if (item.spirit.on) { // (Stage 124) a spirit burner's match
 				item.spirit.match = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
+			if (chamber_of(item) != nullptr) { // (Stage 101) a bell jar's pump, blowing into the room's air, its work the mains'
+				item.pump = b.add_edge(item.cell, impl->air, PHASES_NONE, 0.0);
+				item.pump_work = b.add_edge(impl->mains, impl->air, PHASES_NONE, 0.0);
+			}
 		}
 	} catch (const std::exception &e) {
 		why = std::string("the bench is malformed: ") + e.what();
@@ -596,7 +611,17 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			why = "item \"" + item.id + "\": its plunger cannot stand where it is";
 			return nullptr;
 		}
+		if (chamber_of(item) != nullptr) { // (Stage 101) a bell jar's stopcock (open unless the bench says "capped") and its pump, off
+			if (!item.screwed) {
+				impl->open_mouth(item);
+			}
+			if (!impl->set_pumping(item, false)) {
+				why = "item \"" + item.id + "\": its pump cannot be made";
+				return nullptr;
+			}
+		}
 	}
+	impl->repoint_mouths(); // (Stage 101: what a bench stands under a bell jar opens to its air)
 	// (Stage 100) each thermometer's glass fitted and its stem made (a supply's template is its bulb alone: its stem is
 	// made where it is taken to)
 	for (size_t k = 0; k < impl->items.size(); ++k) {
@@ -793,6 +818,20 @@ LabView Lab::view() const {
 				from = slug.to_cm;
 			}
 			const chem::Path &path = m.world().tubes()[static_cast<size_t>(t.tube)].path;
+			// (Stage 102) one column of liquid, gas or a void on each side of it: its surfaces' heights apart
+			int first_liquid = -1, last_liquid = -1, runs = 0;
+			for (size_t k = 0; k < v.slugs.size(); ++k) {
+				if (v.slugs[k].liquid) {
+					runs += first_liquid < 0 || last_liquid != static_cast<int>(k) - 1 ? 1 : 0;
+					first_liquid = first_liquid < 0 ? static_cast<int>(k) : first_liquid;
+					last_liquid = static_cast<int>(k);
+				}
+			}
+			if (runs == 1 && first_liquid > 0 && last_liquid + 1 < static_cast<int>(v.slugs.size())) {
+				const double s_a = v.slugs[static_cast<size_t>(first_liquid - 1)].to_cm, s_b = v.slugs[static_cast<size_t>(last_liquid)].to_cm;
+				v.head_cm = 100.0 * (path.height(s_b * 0.01) - path.height(s_a * 0.01));
+				v.headed = true;
+			}
 			for (const bool end_b : { false, true }) {
 				const TubingView::End &e = end_b ? v.b : v.a;
 				if (e.item < 0 || static_cast<size_t>(e.item) >= out.items.size() || v.slugs.empty() || v.dips) {

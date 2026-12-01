@@ -263,6 +263,10 @@ struct Item {
 	EdgeId plunges;
 	int tube = -1;
 	EdgeId tubing;
+	// (Stage 101) a bell jar: its pump's edge (from it to the room's air) and the pump's work's (from the mains to the
+	// air), and whether it runs; its stopcock is its mouth (a conduit to the room's air, open; none, shut: `screwed`)
+	EdgeId pump, pump_work;
+	bool pumping = false;
 	// its plunger: a hand on it (held toward `hand_m3`, its column's whole), or its lock on (holding it at `lock_m3`
 	// with its clamp's force while no hand is on it), or free
 	bool hand = false, locked = false;
@@ -310,11 +314,23 @@ inline Conduit nozzle_alone(const glass::Vessel &g) {
 	c.count = 1;
 	return c;
 }
+inline Conduit stopcock_of(const glass::Vessel &g) { // (Stage 101) a bell jar's stopcock, open
+	Conduit c;
+	c.pieces[0] = Piece{ g.stopcock_bore * 1e-2, g.stopcock_length * 1e-2 };
+	c.count = 1;
+	return c;
+}
 
 // a vessel with an outlet at its foot (Stage 52: a burette, a pipette): its glassware, or null
 inline const glass::Vessel *outlet_of(const Item &x) {
 	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
 	return g != nullptr && g->outlet ? g : nullptr;
+}
+
+// (Stage 101) a bell jar: its glassware, or null
+inline const glass::Vessel *chamber_of(const Item &x) {
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	return g != nullptr && g->chamber ? g : nullptr;
 }
 
 // whether an item holds matter of its own (a burner's cell is its flame, a viewer has none)
@@ -431,6 +447,11 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		w = glassware == "test_tube" || glassware == "thermometer" ? 1 : 2; // (Stage 71) a test tube: one square wide
 		// (Stage 100) a thermometer: its bulb and its stem over it, 22 cm
 		h = glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+		return;
+	}
+	if (kind == "vessel" && glassware == "bell_jar") {
+		w = 5; // (Stage 102) a bell jar on its plate: 15 cm across and 25 cm tall
+		h = 8;
 		return;
 	}
 	if (kind == "viewer") {
@@ -886,10 +907,21 @@ struct Lab::Impl {
 	// bench, its rectangle's foot; standing in a vessel, that vessel's floor; on a vessel's mouth, that vessel's brim.
 	void set_heights();
 	// (Stage 94) A vessel's mouth opened: to the room's air; a syringe's that stands in another vessel, into what that
-	// vessel holds at its floor (its nozzle, a conduit: pulled, it draws the liquid up)
+	// vessel holds at its floor (its nozzle, a conduit: pulled, it draws the liquid up); (Stage 101) a vessel's under a
+	// bell jar, to the jar's air; a bell jar's own, its stopcock (a conduit to the room's air)
 	void open_mouth(Item &x);
 	// (its open nozzle is in a vessel's liquid, not the air)
 	bool dipped(const Item &x) const;
+	// (Stage 101) the air a vessel's mouth opens to: the bell jar's it stands under (through any vessel it stands in),
+	// else the room's
+	CellId gas_around(const Item &x) const;
+	// every open mouth joined to the air it opens to now (a vessel stood under a bell jar, or taken out from under one)
+	void repoint_mouths();
+	// whether a bell jar can be lifted (to stand a thing in it or take one out): only at the room's pressure, as the air
+	// holds a pumped jar down on its plate
+	bool lifts(const Item &jar, std::string &why) const;
+	// its pump on or off
+	bool set_pumping(Item &jar, bool on);
 
 	void leave_bath(int inner);
 	// A vessel's wall as rings (GAME_SPEC §6, Stage 53): each step, the conductance between each ring and each cell of
@@ -1160,8 +1192,14 @@ struct Lab::Impl {
 		int layer = 0;
 		int from = -1, to = -1; // (Stage 98) flexible tubing: the syringes whose nozzles its ends are on
 		bool stem = false; // (Stage 100) a thermometer's stem: `from` its thermometer, its far end closed, on nothing
+		bool closed_a = false, closed_b = false; // (Stage 102) an end of sealed glass: joined to nothing, wherever it lies
 	};
 	std::vector<Tubing> tubings;
+	// (Stage 102) a stretch of a tubing laid holding a liquid: cm along its path from its first point
+	struct TubingFill {
+		SpeciesId species;
+		double from_cm = 0.0, to_cm = 0.0;
+	};
 
 	int find_tubing(const std::string &id) const;
 	// the vessels a tubing's end may be in: of glass, whole, upright on the bench (a syringe's hollow is its plunger's)
@@ -1215,7 +1253,12 @@ struct Lab::Impl {
 	// has doubled
 	double spilled_ml = 0.0;
 	void notice_spills();
-	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why); // (bore: cm)
+	// (bore: cm; Stage 102: stretches of it holding a liquid, ends closed)
+	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why, std::span<const TubingFill> fills = {}, bool closed_a = false,
+			bool closed_b = false);
+	// (Stage 102) its cells spanned and filled: each stretch of a fill that liquid at the room's temperature, the rest the
+	// room's air at its pressure (air_into: all of it air)
+	bool fill_tubing(int index, std::span<const TubingFill> fills, std::string &why);
 	double widest_tubing() const; // (Stage 98) the widest laid tubing's outside, cm (the stock's at least)
 	TubingView tubing_view(const Tubing &t) const;
 	// Taken off: its ends parted; each slug's liquid and solids to the end it is nearer along the path (the vessel

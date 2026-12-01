@@ -1,0 +1,162 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13, A bell jar; §13.7; Stage 101) on data/benches/bell_jar.json: warm water under a bell jar pumped down boils with no flame, where its steam's pressure is the jar's, and cools as it boils: the heat its steam takes is its own.",
+	"title": "Experiment: boiling without a flame",
+	"bench": "../benches/bell_jar.json",
+	"report": [
+		{
+			"label": "the water's temperature",
+			"unit": "C",
+			"truth": "beaker.celsius",
+			"tolerance": 1.0,
+			"why": "It began at 40 C and cools as it boils: read its temperature as you report it."
+		},
+		{
+			"label": "the jar's pressure",
+			"unit": "kPa",
+			"truth": "jar.kpa",
+			"tolerance": 0.5,
+			"why": "With the air pumped away, what is left in the jar is the water's steam, at its steam's pressure at the water's temperature: 4.2 kPa at 30 C, 3.2 kPa at 25 C (the steam tables)."
+		},
+		{
+			"label": "the heat that boiled it came from",
+			"single": true,
+			"choices": [
+				{
+					"label": "the water itself, which cooled",
+					"truth": "1"
+				},
+				{
+					"label": "the pump",
+					"truth": "0"
+				},
+				{
+					"label": "the jar's air",
+					"truth": "0"
+				}
+			],
+			"why": "Every gram of steam takes 2.4 kJ with it. No flame gave it: the water gave it, and cooled, as sweat cools the skin."
+		}
+	],
+	"steps": [
+		{
+			"part": "Jar",
+			"title": "Under the bell jar",
+			"text": "This beaker holds warm water, 40 C. Drag it onto the bell jar, then click Stand: it stands on the jar's plate, in the jar's air.",
+			"why": "A bell jar is the way to change the pressure around something: a room's air cannot be pumped away, a jar's can.",
+			"checks": [
+				{
+					"text": "the beaker stands under the jar",
+					"when": {
+						"item": "beaker",
+						"stands_in": "jar"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"item:jar"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "Pump it down",
+			"text": "Click the jar to choose it. Shut its stopcock (the button beside its gauge), then start its pump. Click 10x on the clock.",
+			"why": "With the stopcock open, air comes in as fast as the pump takes it out.",
+			"checks": [
+				{
+					"text": "its stopcock shut",
+					"when": {
+						"item": "jar",
+						"capped": true
+					}
+				},
+				{
+					"text": "its pump running",
+					"when": {
+						"item": "jar",
+						"pumping": true
+					}
+				},
+				{
+					"text": "the jar pumped under 20 kPa",
+					"when": {
+						"quantity": {
+							"item": "jar",
+							"what": "kpa"
+						},
+						"compare": "below",
+						"value": 20
+					},
+					"wait": true
+				}
+			],
+			"play": [
+				{
+					"click": "item:jar"
+				},
+				{
+					"click": "screw:jar"
+				},
+				{
+					"click": "pump:jar"
+				},
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"part": "Boil",
+			"title": "It boils, and cools",
+			"text": "Watch the water: with no flame under it, it boils away, and its temperature falls. Once it is under 30 C, record its temperature, and the jar's pressure.",
+			"why": "The jar's pressure falls to the water's steam's pressure, and the water boils; its steam takes its heat with it.",
+			"checks": [
+				{
+					"text": "the water under 30 C",
+					"when": {
+						"item": "beaker",
+						"below_c": 30
+					},
+					"wait": true
+				},
+				{
+					"text": "the water's temperature recorded",
+					"when": {
+						"item": "beaker",
+						"recorded": "celsius",
+						"recorded_count": 1
+					}
+				},
+				{
+					"text": "the jar's pressure recorded",
+					"when": {
+						"item": "jar",
+						"recorded": "kpa",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:beaker"
+				},
+				{
+					"click": "record:beaker:celsius"
+				},
+				{
+					"click": "item:jar"
+				},
+				{
+					"click": "record:jar:kpa"
+				}
+			]
+		}
+	]
+}

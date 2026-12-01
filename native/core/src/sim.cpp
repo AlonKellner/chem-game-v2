@@ -306,6 +306,9 @@ double gas_extent(const SpeciesTable &table, const CellState &cell, const Kineti
 }
 
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta, double pressure) {
+	if (!(pressure > 0.0)) {
+		pressure = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101: none given, its room's)
+	}
 	SurfaceSteps steps;
 	const Kinetics &kinetics = reaction.kinetics();
 	if (kinetics.law != Kinetics::Law::Surface || !(temperature > 0.0) || a == 0.0 || a != a) {
@@ -596,7 +599,7 @@ void Simulation::react() {
 			if (kinetics.law == Kinetics::Law::Solution) {
 				wanted = solution_extent(table, state, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_);
 			} else if (kinetics.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases, at its pressure
-				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : P_ATMOSPHERE;
+				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : world_.room_pressure();
 				wanted = gas_extent(table, state, kinetics, -reaction.nu(kinetics.in), probe.temperature(), pressure, factor, forward, step_seconds_);
 			} else if (!surface) {
 				const double rate = kinetics.prefactor * exp(-kinetics.activation / rt);
@@ -609,7 +612,7 @@ void Simulation::react() {
 				// mol/m^2/s of the solid: at its surface and by transport, in series (GAME_SPEC §7), as they are at the step's start
 				// W/kg of its liquid: a stirrer's, and (Stage 92) the bubbles' the cell's reactions gave off last step
 				const double dissipation = dissipation_per_kg(table, state, world_.meta(cell).stirring) + bubbling_[c];
-				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : P_ATMOSPHERE; // (Stage 111: a gas driver's)
+				const double pressure = thermal(cell).pressure > 0.0 ? thermal(cell).pressure : world_.room_pressure(); // (Stage 111: a gas driver's)
 				const double flux = surface_steps(table, state, reaction, probe.temperature(), a, dissipation, &world_.meta(cell), pressure).both * per;
 				// N equal spheres of n mol: area = (36 pi)^(1/3) N^(1/3) (n v)^(2/3), so
 				// dn/dt = -+ g n^(2/3) and n^(1/3) moves linearly: exact over the step
@@ -762,7 +765,7 @@ void Simulation::react() {
 			}
 			double kelvin = 0.0;
 			if (liquid_kg > 0.0 && area > 0.0 && temperature(cell, kelvin)) {
-				const double flux = gas_made * GAS_CONSTANT * kelvin / P_ATMOSPHERE / step_seconds_; // m^3/s
+				const double flux = gas_made * GAS_CONSTANT * kelvin / world_.room_pressure() / step_seconds_; // m^3/s (at the room's)
 				bubbles[c] = 9.80665 * flux / area; // (standard gravity)
 			}
 		}
@@ -1378,8 +1381,8 @@ void Simulation::do_work() {
 // back and the gas's on its face, friction and drag are heat in the cell; F dx = (P_atm - P) dV + (c v + f)|dx| >= the
 // reversible work, with P the pressure after (T2). A sealed vessel's is found with its pressure, by the closure
 // (src/closure.cpp, in settling); an open one's is the room's, below.
-PistonMove piston_move(const Piston &p, double volume, double pressure, double dt) {
-	const double push = (pressure - P_ATMOSPHERE) * p.area; // the gas's and the room's, outward
+PistonMove piston_move(const Piston &p, double volume, double pressure, double dt, double room) {
+	const double push = (pressure - room) * p.area; // the gas's and the room's, outward
 	const auto speed = [&](double hand) { // m/s outward, by the forces with a hand's
 		const double net = hand + push, over = std::fabs(net) - p.friction;
 		return over > 0.0 ? std::copysign(over / p.drag, net) : 0.0;
@@ -1431,7 +1434,7 @@ void Simulation::move_open_pistons() {
 		}
 		const Piston &p = m.piston;
 		const double volume = world_.piston_volume(cell);
-		const PistonMove mv = piston_move(p, volume, P_ATMOSPHERE, step_seconds_);
+		const PistonMove mv = piston_move(p, volume, world_.room_pressure(), step_seconds_, world_.room_pressure());
 		const int64_t whole = std::llround(mv.force * mv.dv / p.area / JOULE_PER_QUANTUM);
 		if (whole != 0) {
 			const Edge &e = world_.edges()[static_cast<size_t>(p.work.index)];
@@ -1441,7 +1444,7 @@ void Simulation::move_open_pistons() {
 				continue;
 			}
 		}
-		const Refusal moved = world_.move_piston(cell, volume + mv.dv, mv.force, P_ATMOSPHERE, static_cast<double>(whole) * JOULE_PER_QUANTUM);
+		const Refusal moved = world_.move_piston(cell, volume + mv.dv, mv.force, world_.room_pressure(), static_cast<double>(whole) * JOULE_PER_QUANTUM);
 		CHEM_ASSERT(moved == Refusal::None, refusal_text(moved));
 		thermal_valid_[c] = 0; // (its volume moved: derived again)
 	}
@@ -1461,7 +1464,7 @@ void Simulation::drain_liquids() {
 			continue;
 		}
 		const CellState &upper = world_.snapshot_cell(edge.a);
-		const Thermal thermal = thermal_state(table, upper);
+		const Thermal thermal = thermal_state(table, upper, &world_.open_meta());
 		if (!thermal.defined) {
 			continue;
 		}
@@ -1493,7 +1496,7 @@ void Simulation::drain_liquids() {
 		const CellMeta &below = world_.meta(edge.b);
 		if (below.rigid && world_.spill().index < 0) { // with nowhere to spill, the rest stays above
 			const Thermal &at = this->thermal(edge.b);
-			const Fill fill = fill_of(table, world_.snapshot_cell(edge.b), at.defined ? at.temperature : T0);
+			const Fill fill = fill_of(table, world_.snapshot_cell(edge.b), at.defined ? at.temperature : T0, &world_.open_meta());
 			// the room below at its own temperature; what runs in, at the upper's (Stage 67: a share of its volume there)
 			const double room = fill.defined ? below.volume - fill.condensed : 0.0;
 			if (runs > 0.0) {
@@ -1556,7 +1559,7 @@ void Simulation::overflow() {
 	// excess, and left its vessel under-full); what it took, m^3
 	const auto spill_from = [&](CellId cell, double excess, double kelvin) {
 		const CellState &state = world_.snapshot_cell(cell);
-		const Fill fill = fill_of(table, state, kelvin);
+		const Fill fill = fill_of(table, state, kelvin, &world_.open_meta());
 		double liquid = 0.0, solids = 0.0; // m^3
 		for (size_t s = 0; s < state.amount.size(); ++s) {
 			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
@@ -1606,7 +1609,7 @@ void Simulation::overflow() {
 		}
 		const Thermal &at = thermal(cell);
 		const double kelvin = at.defined ? at.temperature : T0; // its liquids grown to its temperature (Stage 67)
-		const Fill fill = fill_of(table, world_.snapshot_cell(cell), kelvin);
+		const Fill fill = fill_of(table, world_.snapshot_cell(cell), kelvin, &world_.open_meta());
 		if (fill.defined && fill.condensed > meta.volume) {
 			// (Stage 65) to a ten-billionth under its volume: a solution's solutes carried out leave its temperature a
 			// hundred-millionth of a kelvin other, and its liquid grown by it, past its volume by a part in 1e12
@@ -1638,11 +1641,11 @@ void Simulation::overflow() {
 		};
 		double held = 0.0;
 		for (const CellId c : col.cells) {
-			const Fill f = fill_of(table, world_.snapshot_cell(c), kelvin_of(c));
+			const Fill f = fill_of(table, world_.snapshot_cell(c), kelvin_of(c), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
 		for (size_t i = 1; other != nullptr && i < other->cells.size(); ++i) {
-			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]));
+			const Fill f = fill_of(table, world_.snapshot_cell(other->cells[i]), kelvin_of(other->cells[i]), &world_.open_meta());
 			held += f.defined ? f.condensed : 0.0;
 		}
 		double excess = held - top.column_volume;
@@ -1702,7 +1705,7 @@ void Simulation::overflow() {
 		double below = 0.0;
 		for (const Column *c : { &col, other }) {
 			for (size_t i = 1; c != nullptr && i < c->cells.size(); ++i) {
-				const Fill f = fill_of(table, world_.snapshot_cell(c->cells[i]), kelvin_of(c->cells[i]));
+				const Fill f = fill_of(table, world_.snapshot_cell(c->cells[i]), kelvin_of(c->cells[i]), &world_.open_meta());
 				below += f.defined ? f.condensed : 0.0;
 			}
 		}
@@ -1735,12 +1738,13 @@ void Simulation::exchange_gases() {
 		return e.open && !e.column && (e.exchange > 0.0 || e.convection > 0.0) && (e.phases & PHASES_GAS) != 0 && !world_.meta(e.a).reservoir && !world_.meta(e.b).reservoir;
 	};
 	std::map<int32_t, CellState> began;
-	std::map<int32_t, double> began_k;
+	std::map<int32_t, double> began_k, began_pa;
 	for (const Edge &e : edges) {
 		if (exchanges(e)) {
 			for (const CellId c : { e.a, e.b }) {
 				if (began.try_emplace(c.index, world_.snapshot_cell(c)).second) {
 					began_k[c.index] = thermal(c).temperature;
+					began_pa[c.index] = thermal(c).pressure > 0.0 ? thermal(c).pressure : world_.room_pressure(); // (Stage 101)
 				}
 			}
 		}
@@ -1765,7 +1769,10 @@ void Simulation::exchange_gases() {
 		if (!(t > 0.0)) {
 			continue;
 		}
+		// (the gas's molar density at one atmosphere, as its diffusivity is: their product is the pressure's alone; Stage
+		// 101: a volume a second by buoyancy carries the moles of the pressure it is at, the two cells' mean as it began)
 		const double c = P_ATMOSPHERE / (GAS_CONSTANT * t), inverse = 1.0 / na + 1.0 / nb;
+		const double c_q = 0.5 * (began_pa.at(e.a.index) + began_pa.at(e.b.index)) / (GAS_CONSTANT * t);
 		for (size_t s = 0; s < a.amount.size(); ++s) {
 			if (a.amount[s] == 0 && b.amount[s] == 0) {
 				continue; // (Stage 75: before its diffusion, a power, is worked out)
@@ -1775,7 +1782,7 @@ void Simulation::exchange_gases() {
 				continue; // (Stage 111: only gases cross by exchange, by diffusion or by buoyancy)
 			}
 			const double d = e.exchange > 0.0 ? gas_diffusion(table, id, t) : 0.0;
-			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c * e.convection; // mol/s per unit of fraction
+			const double rate = (d > 0.0 ? d * c * e.exchange : 0.0) + c_q * e.convection; // mol/s per unit of fraction
 			if (!(rate > 0.0)) {
 				continue;
 			}
@@ -1795,6 +1802,69 @@ void Simulation::exchange_gases() {
 			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
 			exchanged_.push_back(Exchanged{ EdgeId{ static_cast<int32_t>(i) }, from, down ? e.b : e.a, id, down ? xa : xb, down ? xb : xa, down ? na : nb, down ? nb : na, q });
 		}
+	}
+}
+
+// (Stage 101, GAME_SPEC §13, A bell jar) Each pump sweeps its volume a second of its a's gas at a's pressure, less
+// what leaks back past it at its least pressure, (P_a - P_least) S dt / R T_a moles of a's gas at its composition,
+// into b, carrying their enthalpy at a's temperature (the gas left behind cools, as a gas let out of a vessel does);
+// its work from the reservoir of work, the isothermal compression from the pressure a is left at to b's over its
+// efficiency, n R T ln(P_b / P_left) / e, heat in b. So the world's entropy does not fall (T2), even at e = 1.
+void Simulation::pump_gases() {
+	const SpeciesTable &table = world_.species();
+	const std::span<const Edge> edges = world_.edges();
+	for (size_t i = 0; i < edges.size(); ++i) {
+		const Edge e = edges[i];
+		if (!e.open || !e.pumps || !(e.pump > 0.0) || e.pump_work < 0) {
+			continue;
+		}
+		const Thermal ta = thermal(e.a), tb = thermal(e.b); // (copies: a's is derived again once its sweep is gone)
+		if (!ta.defined || !tb.defined || !(ta.temperature > 0.0) || !(ta.pressure > e.pump_least)) {
+			continue;
+		}
+		const CellState a = world_.snapshot_cell(e.a);
+		double gas = 0.0;
+		for (size_t s = 0; s < a.amount.size(); ++s) {
+			gas += table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas ? static_cast<double>(a.amount[s]) : 0.0;
+		}
+		if (!(gas > 0.0)) {
+			continue;
+		}
+		// (at most half its gas in a step: a step far longer than the jar's time to empty is no displacement)
+		const double share = std::min((ta.pressure - e.pump_least) * e.pump * step_seconds_ / (GAS_CONSTANT * ta.temperature) / (gas * MOL_PER_QUANTUM), 0.5);
+		std::vector<SpeciesAmount> moved;
+		double mol = 0.0;
+		for (size_t s = 0; s < a.amount.size(); ++s) {
+			const SpeciesId id{ static_cast<int32_t>(s) };
+			if (a.amount[s] <= 0 || table.species(id).phase != Phase::Gas) {
+				continue;
+			}
+			const int64_t q = std::min(carry_over(carry_key(Process::Work, static_cast<int32_t>(i), static_cast<int32_t>(s)), static_cast<double>(a.amount[s]) * share), a.amount[s]);
+			if (q > 0) {
+				moved.push_back(SpeciesAmount{ id, Amount{ q } });
+				mol += static_cast<double>(q) * MOL_PER_QUANTUM;
+			}
+		}
+		if (moved.empty()) {
+			continue;
+		}
+		const double kelvin = ta.temperature;
+		const Energy carried = enthalpy_carried(table, moved, kelvin);
+		Refusal refused = transfer(EdgeId{ static_cast<int32_t>(i) }, e.a, moved, carried);
+		CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		// Its compression is from the pressure the jar is left at, not the one it began the step at: the jar's pressure
+		// falls through the step, and what it lets out last is drawn from there. Reckoned from the step's start, a step's
+		// sweep came up to b's pressure from a's falling one with no work paid for the difference (at P_a = P_b, none at
+		// all), and the world's entropy fell by about n R (P_a - P_left) / 2 P_a. From P_left it is paid at least.
+		const Thermal &after = thermal(e.a);
+		const double left_pa = after.defined && after.pressure > 0.0 && after.pressure < ta.pressure ? after.pressure : ta.pressure;
+		const double up = tb.pressure > left_pa ? mol * GAS_CONSTANT * kelvin * chem::log(tb.pressure / left_pa) / e.pump_efficiency : 0.0;
+		const int64_t work = std::llround(up / JOULE_PER_QUANTUM);
+		if (work > 0) {
+			refused = transfer(EdgeId{ e.pump_work }, edges[static_cast<size_t>(e.pump_work)].a, {}, Energy{ work });
+			CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+		}
+		pumped_.push_back(Pumped{ EdgeId{ static_cast<int32_t>(i) }, e.a, e.b, ta.pressure, left_pa, tb.pressure, kelvin, mol, carried.quanta, work });
 	}
 }
 
@@ -2195,7 +2265,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	if (!thermal.defined || !(thermal.temperature > 0.0)) {
 		return false;
 	}
-	const Fill fill = fill_of(table, state, thermal.temperature);
+	const Fill fill = fill_of(table, state, thermal.temperature, &world_.open_meta());
 	if (!fill.defined) {
 		return false;
 	}
@@ -2232,7 +2302,7 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 		}
 		return false;
 	}
-	if (!may_draw || !(-excess > MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / P_ATMOSPHERE)) {
+	if (!may_draw || !(-excess > MOL_PER_QUANTUM * GAS_CONSTANT * thermal.temperature / world_.room_pressure())) {
 		return false; // full, to within what one quantum of gas would fill
 	}
 	const CellState &source = world_.snapshot_cell(up);
@@ -2259,8 +2329,8 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 	// the heat capacities weigh the two temperatures. Exactly full when
 	//   (gas + x) (C T + x c Ts) R / P = free (C + x c),
 	// a quadratic in x with one positive root (the cell is under-full).
-	const double gas = fill.gas * P_ATMOSPHERE / (GAS_CONSTANT * thermal.temperature);
-	const double g = GAS_CONSTANT / P_ATMOSPHERE;
+	const double gas = fill.gas * world_.room_pressure() / (GAS_CONSTANT * thermal.temperature);
+	const double g = GAS_CONSTANT / world_.room_pressure();
 	const double ct = thermal.heat_capacity * thermal.temperature;
 	const double cts = capacity * source_thermal.temperature;
 	const double qa = g * cts;
@@ -2719,6 +2789,18 @@ Refusal Simulation::transfer(EdgeId edge, CellId from, std::span<const SpeciesAm
 			g += static_cast<double>(x.amount.quanta) * MOL_PER_QUANTUM * static_cast<double>(world_.species().molar_mass_ug(x.species)) * 1e-6;
 		}
 		flows_.grams[at] += static_cast<double>(sign) * g;
+		if (guiding_ && !amounts.empty()) { // (Stage 101) the gas it moved, for the guide's flow work (guide_after)
+			double gas = 0.0;
+			for (const SpeciesAmount &x : amounts) {
+				gas += world_.species().species(x.species).phase == Phase::Gas ? static_cast<double>(x.amount.quanta) * MOL_PER_QUANTUM : 0.0;
+			}
+			const CellId to = from == e.a ? e.b : e.a;
+			const auto f = static_cast<size_t>(from.index), t = static_cast<size_t>(to.index);
+			if (gas > 0.0 && f < guide_gas_in_.size() && t < guide_gas_in_.size()) {
+				guide_gas_in_[f] -= gas;
+				guide_gas_in_[t] += gas;
+			}
+		}
 	}
 	return refused;
 }
@@ -2768,6 +2850,7 @@ void Simulation::begin_step() {
 	landed_kg_.assign(cells, 0.0);
 	crossed_.clear();
 	slid_.clear();
+	pumped_.clear(); // (Stage 101)
 	fell_.clear();
 	process_ = Process::Reaction;
 	configure_columns();
@@ -2782,6 +2865,7 @@ void Simulation::begin_step() {
 void Simulation::guide_before() {
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	guide_cells_.resize(cells);
+	guide_gas_in_.assign(cells, 0.0); // (Stage 101)
 	for (size_t c = 0; c < cells; ++c) {
 		GuideCell &g = guide_cells_[c];
 		const CellId id{ static_cast<int32_t>(c) };
@@ -2839,6 +2923,17 @@ void Simulation::guide_after() {
 			if (b < cells) {
 				guide_heat_[b * 2 + k] += static_cast<double>(q) * JOULE_PER_QUANTUM;
 			}
+		}
+	}
+	// (Stage 101) a pump's sweep is booked as work, but it is matter carried with its enthalpy, as a settling's is:
+	// taken back out (what it does to the gas left behind is its flow work, below)
+	for (const Pumped &x : pumped_) {
+		const auto a = static_cast<size_t>(x.from.index), b = static_cast<size_t>(x.to.index);
+		if (a < cells) {
+			guide_heat_[a * 2 + 1] += static_cast<double>(x.carried) * JOULE_PER_QUANTUM;
+		}
+		if (b < cells) {
+			guide_heat_[b * 2 + 1] -= static_cast<double>(x.carried) * JOULE_PER_QUANTUM;
 		}
 	}
 	// a column's layers (each side's, if split) are one to the amounts: they discretise its gradients, and what moves
@@ -2908,7 +3003,14 @@ void Simulation::guide_after() {
 		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
 			// what the heat conducted in and the work done would have made of its temperature, against what it became:
 			// the rest went into a phase change or a reaction
-			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1]) / g.capacity;
+			// (Stage 101) and in a rigid sealed cell, the flow work of the gas transfers took in or let out (not what a
+			// reaction made in it): what comes in at its temperature is pushed in by the gas behind it (n R T, as n c_v dT =
+			// n R T), and what goes out is pushed by the gas that stays. Unread, a jar pumped down, and the steam it takes
+			// from a beaker boiling in it, were "hidden" heat to the guide, and held its steps to 4 ms: it ran no faster
+			// than real time
+			const CellMeta &meta = world_.meta(id);
+			const double flow = meta.sealed && meta.rigid && c < guide_gas_in_.size() ? guide_gas_in_[c] * GAS_CONSTANT * g.kelvin : 0.0;
+			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1] + flow) / g.capacity;
 			// against the difference that drives its heat (a share of it): the heat misjudged over the step is about
 			// what was hidden over twice that difference
 			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c * 2]) / (guide_conductance_[c] * step_seconds_) : 0.0;
@@ -3005,6 +3107,7 @@ void Simulation::advance() {
 		conduct_heat();
 		process_ = Process::Work;
 		do_work();
+		pump_gases(); // (Stage 101)
 		process_ = Process::Drain;
 		drain_liquids();
 		process_ = Process::Exchange;
@@ -3064,6 +3167,7 @@ void Simulation::step(StepTrace &trace) {
 		conduct_heat();
 		process_ = Process::Work;
 		do_work();
+		pump_gases(); // (Stage 101)
 		process_ = Process::Drain;
 		drain_liquids();
 		process_ = Process::Exchange;
@@ -3090,6 +3194,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.crossed = crossed_;
 		trace.slid = slid_;
 		trace.fell = fell_;
+		trace.pumped = pumped_; // (Stage 101)
 		trace.seconds = step_seconds_;
 	}
 	if (checking_) {

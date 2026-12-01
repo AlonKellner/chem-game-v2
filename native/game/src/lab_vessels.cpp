@@ -160,6 +160,17 @@ auto Lab::Impl::set_heights() -> void {
 }
 
 auto Lab::Impl::open_mouth(Item &x) -> void {
+	if (const glass::Vessel *jar = chamber_of(x); jar != nullptr) { // (Stage 101) its stopcock, open
+		EdgeId cock;
+		if (world().connect(x.cell, air, PHASES_GAS, &cock) == Refusal::None) {
+			if (world().set_conduit(cock, stopcock_of(*jar), 0) == Refusal::None) {
+				x.mouth = cock;
+				return;
+			}
+			world().disconnect(cock);
+		}
+		return;
+	}
 	const glass::Vessel *g = syringe_of(x);
 	if (g != nullptr && x.stands_in >= 0 && x.place == Place::In) {
 		const Item &o = items[static_cast<size_t>(x.stands_in)];
@@ -172,7 +183,65 @@ auto Lab::Impl::open_mouth(Item &x) -> void {
 			world().disconnect(dip);
 		}
 	}
-	world().connect(x.cell, air, PHASES_GAS, &x.mouth);
+	world().connect(x.cell, gas_around(x), PHASES_GAS, &x.mouth);
+}
+
+auto Lab::Impl::gas_around(const Item &x) const -> CellId {
+	for (int k = x.stands_in, hops = 0; k >= 0 && hops < static_cast<int>(items.size()); k = items[static_cast<size_t>(k)].stands_in, ++hops) {
+		if (chamber_of(items[static_cast<size_t>(k)]) != nullptr) {
+			return items[static_cast<size_t>(k)].cell;
+		}
+	}
+	return air;
+}
+
+auto Lab::Impl::repoint_mouths() -> void {
+	for (Item &x : items) {
+		if (x.retired || x.mouth.index < 0 || chamber_of(x) != nullptr) {
+			continue;
+		}
+		const Edge e = world().edges()[static_cast<size_t>(x.mouth.index)];
+		if (!e.open || e.conduit.count > 0 || e.a != x.cell) { // (a syringe's nozzle in a liquid: a conduit, its own)
+			continue;
+		}
+		const CellId to = gas_around(x);
+		if (e.b == to) {
+			continue;
+		}
+		// (its old mouth off first: it is sealed alone at the pressure it stood at, then joined to the air it stands in, which
+		// may be at another: what then crosses goes down the pressures)
+		const CellId was = e.b;
+		if (world().disconnect(x.mouth) != Refusal::None) {
+			continue;
+		}
+		EdgeId moved;
+		if (world().connect(x.cell, to, PHASES_GAS, &moved) != Refusal::None) {
+			world().connect(x.cell, was, PHASES_GAS, &x.mouth);
+			continue;
+		}
+		x.mouth = moved;
+	}
+}
+
+auto Lab::Impl::lifts(const Item &jar, std::string &why) const -> bool {
+	const double p = pressure_pa(jar), around = sim->world().room_pressure();
+	if (std::fabs(p - around) > 0.01 * around) {
+		why = "the air holds \"" + jar.id + "\" down on its plate (" + text_of("%.1f kPa in it", p / 1000.0) + "): let air in first, its stopcock open";
+		return false;
+	}
+	return true;
+}
+
+auto Lab::Impl::set_pumping(Item &jar, bool on) -> bool {
+	const glass::Vessel *g = chamber_of(jar);
+	if (g == nullptr || jar.pump.index < 0 || jar.pump_work.index < 0 || jar.burst) {
+		return false;
+	}
+	if (world().set_pump(jar.pump, on ? g->pump_sweep : 0.0, g->pump_least, g->pump_efficiency, jar.pump_work) != Refusal::None) {
+		return false;
+	}
+	jar.pumping = on;
+	return true;
 }
 
 auto Lab::Impl::dipped(const Item &x) const -> bool {
@@ -205,6 +274,7 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	items[static_cast<size_t>(outer)].walls_were.clear();
 	forget_walls(i);
 	forget_walls(items[static_cast<size_t>(outer)]);
+	repoint_mouths(); // (Stage 101) from under a bell jar, open to the room again
 	std::string ignored;
 	reshape_bath(outer, ignored);
 }
@@ -282,7 +352,7 @@ auto Lab::Impl::set_walls() -> void {
 		std::map<int32_t, double> floor_share, wall_share;
 		if (!split) {
 			for (size_t k = column.size(); k-- > 0;) {
-				const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
+				const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]), &world().open_meta());
 				const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 				span[column[k].index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
 				if (cm3 > 0.0 && below == 0.0) {
@@ -300,7 +370,7 @@ auto Lab::Impl::set_walls() -> void {
 				CellId its = x.cell;
 				for (size_t k = chains[side].size(); k-- > 0;) {
 					const CellId c = chains[side][k];
-					const Fill f = fill_of(table(), world().snapshot_cell(c), kelvin(c));
+					const Fill f = fill_of(table(), world().snapshot_cell(c), kelvin(c), &world().open_meta());
 					const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 					span[c.index] = { gridded(shape.level(under / share), WALL_GRID_CM), gridded(shape.level((under + cm3) / share), WALL_GRID_CM) };
 					wall_share[c.index] = side == 0 ? left_arc : 1.0 - left_arc;
@@ -312,7 +382,7 @@ auto Lab::Impl::set_walls() -> void {
 				floor_share[its.index] += share; // (a dry side: the top's, the gas over its floor)
 				below += under;
 			}
-			const Fill f = fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+			const Fill f = fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell), &world().open_meta());
 			const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 			span[x.cell.index] = { gridded(shape.level(below), WALL_GRID_CM), gridded(shape.level(below + cm3), WALL_GRID_CM) };
 			below += cm3;
@@ -525,7 +595,7 @@ auto Lab::Impl::set_facings() -> void {
 		double below = 0.0;
 		CellId lowest = o.cell;
 		for (size_t k = column.size(); k-- > 0;) {
-			const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]));
+			const Fill f = fill_of(table(), world().snapshot_cell(column[k]), kelvin(column[k]), &world().open_meta());
 			const double cm3 = f.defined ? f.condensed * 1e6 : 0.0;
 			span[column[k].index] = { outer.level(below), outer.level(below + cm3) };
 			if (cm3 > 0.0 && below == 0.0) {
@@ -633,7 +703,7 @@ auto Lab::Impl::set_exchanges() -> void {
 		std::vector<CellId> cells = layers_of(x);
 		cells.push_back(x.cell);
 		for (const CellId c : cells) {
-			held += fill_of(table(), world().snapshot_cell(c), kelvin(c)).condensed * 1e6;
+			held += fill_of(table(), world().snapshot_cell(c), kelvin(c), &world().open_meta()).condensed * 1e6;
 		}
 		const double path = g->mouth_path(held); // 1/cm, from its table
 		double exchange = 0.01 / path; // cm to m
@@ -726,7 +796,7 @@ auto Lab::Impl::gas_density(CellId cell) const -> double {
 		kg += mol * static_cast<double>(table().molar_mass_ug(id)) * 1e-9;
 	}
 	const double t = kelvin(cell);
-	return n > 0.0 && t > 0.0 ? P_ATMOSPHERE * (kg / n) / (GAS_CONSTANT * t) : 0.0;
+	return n > 0.0 && t > 0.0 ? world().room_pressure() * (kg / n) / (GAS_CONSTANT * t) : 0.0; // (Stage 101: at the room's)
 }
 
 auto Lab::Impl::lowest_cell(const Item &v) const -> CellId {
