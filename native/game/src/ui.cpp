@@ -799,6 +799,14 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		y = TRASH.y - 30; // (over the trash, Stage 34)
 		return true;
 	}
+	if (what == "cabinet:scroll") { // (where the wheel scrolls the cabinet's rows: lab::scroll_to)
+		if (m.menu || m.shown_scene) {
+			return false;
+		}
+		x = CABINET.cx();
+		y = CABINET.cy();
+		return true;
+	}
 	if (what == "search:supplies" || what == "search:storage") { // (Stage 61)
 		const Rect r = Impl::search_rect(what == "search:supplies" ? 1 : 2);
 		x = r.cx();

@@ -70,6 +70,7 @@ public:
 	void frame(double seconds);
 	// the centre of a named thing on the screen ("item:flask", "cell:3,1", ...), or (-1, -1)
 	godot::Vector2 locate(const godot::String &what) const;
+	godot::Vector2 reveal(const godot::String &what); // (Stage 101: scrolled into sight first, cg_ui_reveal)
 	// the view of the room's scale (Stage 42; 1: all of it)
 	double get_view_scale() const;
 	godot::String report() const;

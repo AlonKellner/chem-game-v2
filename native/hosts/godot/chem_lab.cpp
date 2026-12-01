@@ -451,6 +451,14 @@ godot::Vector2 ChemLab::locate(const godot::String &what) const {
 	return godot::Vector2(x, y);
 }
 
+godot::Vector2 ChemLab::reveal(const godot::String &what) { // (scrolled into sight first, as a hand turns the wheel)
+	float x = -1.0f, y = -1.0f;
+	if (ui_ == nullptr || cg_ui_reveal(ui_, what.utf8().get_data(), &x, &y) == 0) {
+		return godot::Vector2(-1.0f, -1.0f);
+	}
+	return godot::Vector2(x, y);
+}
+
 godot::String ChemLab::report() const {
 	return ui_ != nullptr ? godot::String::utf8(cg_ui_report(ui_)) : godot::String();
 }
@@ -664,6 +672,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("pointer", "x", "y", "down", "mods"), &ChemLab::pointer, DEFVAL(0));
 	godot::ClassDB::bind_method(godot::D_METHOD("frame", "seconds"), &ChemLab::frame);
 	godot::ClassDB::bind_method(godot::D_METHOD("locate", "what"), &ChemLab::locate);
+	godot::ClassDB::bind_method(godot::D_METHOD("reveal", "what"), &ChemLab::reveal);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_view_scale"), &ChemLab::get_view_scale);
 	godot::ClassDB::bind_method(godot::D_METHOD("report"), &ChemLab::report);
 	godot::ClassDB::bind_method(godot::D_METHOD("message"), &ChemLab::message);
