@@ -4113,6 +4113,7 @@ RayMet ray_met(vec2 p, float nm) {
 	int m_first = 0;
 	int m_hi = 0;
 	float m_w = 0.0; // (its share)
+	bool m_through = false; // (Stage 61: whether it was seen through what is in hand: a reflection of it is too, panels out of its way)
 	// (Stage 133) the ray's later branch (a beam's ray the strongest of every body's it met; a correction's one drawn by
 	// its share): its share (a correction's: all the later shares, which it stands for), the slot of the body whose
 	// surface it was, where it starts and which way (its body's frame; or the screen's, where it starts outside every
@@ -4137,6 +4138,7 @@ RayMet ray_met(vec2 p, float nm) {
 	int b_hi = 0;
 	vec2 b_where = vec2(0.0, 0.0);
 	bool from_fork = false;
+	bool b_through = false;
 	for (int leg = 0; leg < 3; leg++) {
 		if (leg >= 1) {
 			if (leg == 1 ? m_slot < 0 : b_slot < 0) {
@@ -4166,7 +4168,9 @@ RayMet ray_met(vec2 p, float nm) {
 		// (Stage 61) whether the ray is seen through something in hand (its pixel within that thing's outline, or the ray
 		// met it): from there on the panels are not in its way (it sees the room's wall, wherever it goes, as over the
 		// bench)
-		bool through_hand = leg == 0 && hand_over(p); // (Stage 133, the user: a reflected ray's accounting starts afresh)
+		// (a reflected ray's accounting starts afresh, Stage 133, the user; but one seen through what is in hand is a
+		// reflection of it, and the panels stay out of its way, Stage 61)
+		bool through_hand = leg == 0 ? hand_over(p) : (leg == 1 ? m_through : b_through);
 		// turned back toward the eye or sideways: walking the layers in front (the mirror's: from its own layer's, either way)
 		bool back = leg >= 1 && !from_fork && lu.z <= 0.05;
 		bool done = false;
@@ -4322,6 +4326,7 @@ RayMet ray_met(vec2 p, float nm) {
 									m_u = met.m_toward;
 									m_first = first; // (its layer's bodies: the walk goes on in front of it, or behind)
 									m_hi = hi;
+									m_through = through_hand;
 									mirror.x = own.x;
 								} else if (own.x > 0.0) {
 									b_total = b_total + own.x * a_hat;
@@ -4338,6 +4343,7 @@ RayMet ray_met(vec2 p, float nm) {
 										b_row = (abs(lu.z) > 1.0e-6 ? lp.y + (body_z(which) - lp.z) * lu.y / lu.z : lp.y);
 										b_first = first;
 										b_hi = hi;
+										b_through = through_hand;
 									}
 								}
 								if (later.x > 0.0) {
@@ -4355,6 +4361,7 @@ RayMet ray_met(vec2 p, float nm) {
 										b_row = (abs(lu.z) > 1.0e-6 ? lp.y + (body_z(which) - lp.z) * lu.y / lu.z : lp.y);
 										b_first = first;
 										b_hi = hi;
+										b_through = through_hand;
 									}
 								}
 								if (ray_draw >= 0.0) {
@@ -4429,6 +4436,7 @@ RayMet ray_met(vec2 p, float nm) {
 									m_u = met.m_toward;
 									m_first = first; // (its layer's bodies: the walk goes on in front of it, or behind)
 									m_hi = hi;
+									m_through = through_hand;
 									mirror.x = own.x;
 								} else if (own.x > 0.0) {
 									b_total = b_total + own.x * a_hat;
@@ -4445,6 +4453,7 @@ RayMet ray_met(vec2 p, float nm) {
 										b_row = (ap.y + (body_z(hit) - ap.z) * au.y / au.z);
 										b_first = first;
 										b_hi = hi;
+										b_through = through_hand;
 									}
 								}
 								if (later.x > 0.0) {
@@ -4462,6 +4471,7 @@ RayMet ray_met(vec2 p, float nm) {
 										b_row = (ap.y + (body_z(hit) - ap.z) * au.y / au.z);
 										b_first = first;
 										b_hi = hi;
+										b_through = through_hand;
 									}
 								}
 								if (ray_draw >= 0.0) {

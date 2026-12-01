@@ -583,12 +583,14 @@ struct Met {
 	double m_share = 0.0, m_light = 0.0; // (Stage 109) its mirror (Exact's): its share, and its own ray's light
 	std::vector<Branch> branches = {}; // (Stage 133) its later clear surfaces' branches (Exact's)
 	int first = 0, hi = 0; // (Stage 133) its layer's bodies, where a branch's walk goes on from
+	bool through_hand = false; // (and whether it was seen through what is in hand)
 };
 // (Stage 109) where a mirror's own ray starts its walk: the line the first clear surface turned it back along, that
 // body's layer (its bodies first to hi), and the walk's state there
 struct MirrorStart {
 	Line line;
 	int first = 0, hi = 0;
+	bool through_hand = false; // (Stage 61: seen through what is in hand, a reflection of it is too)
 	// (Stage 133) a later surface's branch: its state in the complex it starts in (none: the first surface's mirror,
 	// which starts outside every body)
 	const Branch *branch = nullptr;
@@ -689,7 +691,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 	const auto note_mirror = [&](const Exact &e, int first, int hi) {
 		if (from == nullptr && out.m_index < 0 && e.m_share > 0.0) {
 			out.m_index = static_cast<int>(out.met.size());
-			out.mirror = MirrorStart{ e.m_line, first, hi };
+			out.mirror = MirrorStart{ e.m_line, first, hi, through_hand };
 		}
 	};
 	const auto put_group = [&](const ExactGroup &g, bool gone, const Line &arrive, int first, int hi) {
@@ -699,7 +701,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 			spans_met |= span_bit(b);
 			const double zb = z_of(b), cx = arrive.x + (zb - arrive.z) * arrive.ux / arrive.uz, cy = arrive.y + (zb - arrive.z) * arrive.uy / arrive.uz;
 			note_mirror(e, first, hi);
-			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi });
+			out.met.push_back(Met{ b, cx, cy, true, e.pass, e.chord, e.route + (gone ? 0x80000000u : 0u), core_at(b, cy), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 		}
 	};
 	// (Stage 114, the user's rules) from the eye in, a layer at a time and each layer once: in a layer the complex the line
@@ -714,7 +716,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 		// (Stage 133, the user: after a reflection the accounting starts again: no bridge met, nothing seen through what
 		// is in hand; a layer it passed may be met again, the same body too)
 		line = from->line;
-		through_hand = false;
+		through_hand = from->through_hand;
 		spans_met = 0;
 		last = from->first - 1;
 		next_up = from->hi + 1;
@@ -822,7 +824,7 @@ ExactRay exact_ray(double x, double y, double nm, int way = 0, const MirrorStart
 					const Exact &e = g_best.met[i];
 					spans_met |= span_bit(g_best.bodies[i]);
 					note_mirror(e, first, hi);
-					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi });
+					out.met.push_back(Met{ g_best.bodies[i], where_x, where_y, true, e.pass, e.chord, e.route, core_at(g_best.bodies[i], where_y), e.solid, e.absorbed, from == nullptr ? e.m_share : 0.0, 0.0, from == nullptr ? e.branches : std::vector<Branch>{}, first, hi, through_hand });
 				}
 				line = line_best;
 				// it ended in it, or heads away again (the layers behind were all walked): the room
@@ -1168,7 +1170,7 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			// times its light, to the body whose surface it was, with the mirror's
 			double share = m.m_share, lit = m.m_share * m.m_light;
 			for (const Branch &b : m.branches) {
-				MirrorStart start{ b.line, m.first, m.hi, b.first ? nullptr : &b }; // (a later complex's first surface starts outside it: walked from there)
+				MirrorStart start{ b.line, m.first, m.hi, m.through_hand, b.first ? nullptr : &b }; // (a later complex's first surface starts outside it: walked from there)
 				const ExactRay branch = exact_ray(p.x, p.y, nm, way, &start);
 				share += b.share;
 				lit += b.share * shade(branch);
