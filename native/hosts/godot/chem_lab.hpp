@@ -89,6 +89,8 @@ public:
 	// The most points a pixel may spend in a frame, on average over the screen (GAME_SPEC §12.2):
 	// the setting that trades accuracy for speed on weaker hardware.
 	void set_optics_budget(double points);
+	// the lab's steps' share of a frame, ms (0: none: a tool's waits, which take no picture)
+	void set_step_budget(double ms);
 	double get_optics_budget() const;
 	// For timing: the pass run this many more times each frame; and every pixel's history started
 	// again before each frame's pass (the worst frame: everything changed at once).

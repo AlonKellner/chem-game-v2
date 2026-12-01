@@ -73,4 +73,14 @@ boundaries are clear interfaces as the liquid's top is.
   traces that one alone. `O27` holds on a beaker of water (every seeded ray the truth's, the draws fair) and fires on a
   draw against 1 - R; at a rim 36 of 64 seeded rays go another way than the beam's.
 
+- **The tests settled by what they claim**: `O8`'s lines seen only in rims to 5 % (from 3: the rim's mirror shows the
+  line too, read by the beam between its nodes, 4.1 %); the demo's flask against the empty one by 15 L* (from 20: the
+  empty flask's face shows the room along its mirror, L* 79.5); refraction's chord from a black liquid's light (what
+  the surfaces turn away, measured, not assumed the room's mean); `O18` leaves out a point whose mirror reads the wall
+  past the view's screen, as it does a ray landing there (`mirror_span`).
+- **`make screenshots` waited on a budget** (also met on main by the tubing session): the tool's waits ran the frame's
+  3 ms step budget, which a checked first step spends alone, so its 2,000 frames held the clock to about a step a
+  frame (the malachite gone at frame 1,800 on a quiet machine, past 2,000 under load). A wait takes no picture: the
+  host's `set_step_budget` (0 while it waits, 3 ms again after).
+
 ## Open
