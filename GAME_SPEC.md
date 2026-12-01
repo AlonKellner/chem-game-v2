@@ -2681,9 +2681,17 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   that share's light; the ray's own walk goes on through the surface as before. What the later surfaces turn away
   shows the room's mean. The pass's tracer and the truth's keep that surface's share, place and way alike, and a kept
   beam keeps the mirror's share and its light at its nodes, so it shows from the first frame; a clear vessel's pixels
-  follow every body of another layer (§12.3's history: what its reflection may meet). (Not yet: the reflections behind
-  the first, light turned back inside the glass and the liquid: kept on branch `reflection-branches-2`, a truth summing
-  every branch from where it split and corrections drawing theirs, `O27`.)
+  follow every body of another layer (§12.3's history: what its reflection may meet). (The later surfaces:
+  the next bullet, Stage 133.)
+- **A later clear surface's reflection is a branch, walked once** (Stage 133, `docs/TDD_133_INNER_REFLECTIONS.md`; the
+  user's rules, 2026-12-01: "second walked, rest drawn"; "reflected rays may not be further reflected"). A ray splits
+  only at the clear surfaces its own path crosses: each one's share turned away starts a branch there, along the mirror
+  direction, in the media the ray came from. A branch is the body's own tracer started from that state (which never
+  follows a reflection: what a branch's surfaces would turn away shows the room's mean), so it leaves its body on a
+  fixed path, its glass, liquid and surfaces shaded as any met body's; then it is walked as the first surface's is.
+  The truth sums every branch (linear in the surfaces met). The pass walks the first surface's branch and, as a third
+  leg, the strongest later one (exact from the first frame); a correction's ray draws one later branch by its seed in
+  proportion to its share and stands it for them all, so the corrections bring the rest (`O27`).
 - **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): each face but
   the wall a white plane ruled a line each way every square of the bench, its edge cells black, read exactly (its
   mean is the faces' mean of before, `beyond`). A ray that comes to a face is put at its own place on it.
