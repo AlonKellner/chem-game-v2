@@ -150,9 +150,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				const bool several = m.carrying_group();
 				m.carrying = false;
 				m.drag = -1;
-				if (several) {
+				if (several && !m.own_place(index, x, y)) { // (Stage 102: a group put back on its own place, as one is: no move)
 					m.drop_group(index, x, y);
-				} else if (!m.own_place(index, x, y)) {
+				} else if (!several && !m.own_place(index, x, y)) {
 					m.drop(index, x, y);
 				}
 			}

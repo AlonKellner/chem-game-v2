@@ -26,6 +26,33 @@ two pressures (Stage 95: `rho g dh`), the ends' pulls (Stage 100) included. So t
   liquid has a surface toward each end.
 - A barometer's bench is taller than the lab's (more rows; a square stays 3.4 cm and is drawn smaller).
 
+### The scale follows the bench (the user, 2026-12-01)
+
+Glass was drawn at one fixed scale (11.75 px a centimetre, the user's Stage 71 rule) while a bench of more rows drew
+its squares smaller: on Torricelli's bench of 40 rows the jar was drawn 2.7 times its footprint, and a person's
+click on it was put down off its own place (a tutorial's "not now"). Asked, the user chose **"Scale follows
+bench"**: a bench is drawn at its square's share of 40 px (`Ui::Impl::px_scale`, exactly 1 on the lab's 15 rows),
+its glass at `glass_px_per_cm` (11.75 times it), the other things' own sizes (`size_of`), a vessel's lift over a
+burner or a balance, an inverted vessel's gap, the tubing's and the optics' centimetre (`OpticsRoom::px_per_cm`). The
+smaller fixed sizes drawn on a thing (a cap, a stopcock's handle, a lamp) are not yet scaled: Stage 134's.
+
+Then: "The scale of the bench should be larger, at least 100 cm in height, preferably more"; asked which benches,
+**"Every bench"**; "Perhaps some experiments are allowed different scales, I'll allow it"; "Specific benches are
+allowed to be smaller, but it's never the default". That is **Stage 134** (GAME_SPEC §13: a taller bench), its own
+stage: every bench file, the reference pictures, the person-paced plays.
+
+### The experiments (phase 102.2)
+
+- `torricelli` ("Torricelli's tube", 40 rows): a bell jar, a dish of mercury standing in it, the barometer laid down
+  through its neck with its foot in the dish, and the jar's closed gauge beside it (its open end in the jar): the
+  column falls to 760.7 mm, the jar shut and pumped takes it under 10 cm, the air let back in brings it back.
+- `manometer` ("A manometer", 15 rows): a stoppered flask over the burner (the burner under it first: a burner
+  brought under a vessel lifts it, and a tubing's end laid in it before is left under its floor), an open U of
+  mercury from it, 14 cm in each leg; a fifth of the flame warms the flask's air, and the open leg stands 40 mm
+  over the other, its pressure over the room's (133.3 Pa a millimetre).
+- The benches' paths are worked out from the glassware's sizes by the bench script (the fillets' lengths, the jar's
+  floor, a vessel standing in another at 0.28 of its width).
+
 ### The picture (after Stage 109 lands)
 
 Stage 100 found mercury undrawn in a tube (a slug's medium has a liquid's bands; a metal's index is a body's alone,

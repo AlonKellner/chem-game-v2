@@ -3286,7 +3286,16 @@ are glass tubing (above) laid holding a liquid, with an end closed: no instrumen
   under the dish's surface. The column falls to stand the room's pressure over its own weight: 760 mm over the dish
   at one atmosphere and 0 °C, by mercury's density at its temperature (762.8 mm at 20 °C: lighter, taller), less its capillary
   depression in its bore. Its reading is its `rise_mm` (above). A square is 3.4 cm whatever the bench, so a
-  barometer's bench has more rows than the lab's 15 (51 cm): drawn smaller, as many as it needs.
+  barometer's bench has more rows than the lab's 15 (51 cm): 40 (136 cm).
+- **The scale follows the bench** (the user, 2026-12-01: "Scale follows bench"): a bench is drawn at its square's
+  scale, everything on it alike (glass at 11.75 px a centimetre times the square's share of 40 px, and every other
+  thing's own size so), fixed while the bench is open (the user's Stage 71 rule, its glass at one scale, its real
+  size, holds within it). A bench of 15 rows is drawn as it always was; one of 40, at 15/40 of that.
+- **To come: a taller bench (Stage 134; the user, 2026-12-01: "The scale of the bench should be larger, at least
+  100 cm in height, preferably more"; "Every bench"; "Perhaps some experiments are allowed different scales").**
+  Every bench at least 30 squares (102 cm) tall, drawn smaller by the scale that follows it; an experiment may choose
+  another, smaller only by its own choice ("Specific benches are allowed to be smaller, but it's never the default"). Every bench file's grid and its items' rows, the screen's reference pictures (re-recorded with the user's
+  approval), the supplies' pictures and the person-paced plays move with it.
 - **Under a bell jar**: the dish stood in the jar, the tubing laid down through the jar's neck (its stopper bored for
   it, as for its stopcock), its foot in the dish: the column stands the jar's pressure, falls as the jar is pumped
   down and climbs back as the air is let in. An end in a vessel that stands in another is in the inner vessel (the

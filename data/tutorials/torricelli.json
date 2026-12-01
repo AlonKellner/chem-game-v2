@@ -1,0 +1,150 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13, Columns of mercury; §13.7; Stage 102) on data/benches/torricelli.json: Torricelli's tube stands 760 mm of mercury over its dish, held up by the air pressing on the dish; under a bell jar pumped down it falls, and climbs back when the air is let in.",
+	"title": "Experiment: Torricelli's tube",
+	"bench": "../benches/torricelli.json",
+	"report": [
+		{
+			"label": "the column over the dish, at the room's pressure",
+			"unit": "mm",
+			"truth": "tube.rise_mm",
+			"tolerance": 2.0,
+			"why": "101.3 kPa of air on the dish holds up as much mercury as weighs that over the tube's bore: 762.8 mm at 20 C (mercury a little lighter than at 0 C, where it is 760), less 2 mm that its surface, not wetting the glass, pushes it down in a 5 mm bore."
+		},
+		{
+			"label": "under the pumped jar the column fell, because",
+			"single": true,
+			"choices": [
+				{
+					"label": "the air no longer pressed on the dish to hold it up",
+					"truth": "1"
+				},
+				{
+					"label": "the pump drew it down",
+					"truth": "0"
+				},
+				{
+					"label": "the mercury cooled",
+					"truth": "0"
+				}
+			],
+			"why": "Over the column is a void (Torricelli's: mercury's own vapour, a fifth of a pascal); nothing pulls it up. It is pushed up, by the air on the dish's surface, and stands as high as that push holds: take the air away and it falls."
+		}
+	],
+	"steps": [
+		{
+			"part": "Room",
+			"title": "Torricelli's tube",
+			"text": "This glass tube was filled with mercury, closed at its top, and stood with its open end in a dish of mercury, under a bell jar whose stopcock is open. Watch the mercury fall, and stop.",
+			"why": "Torricelli, 1643: the first vacuum made on purpose, at the top of the tube.",
+			"checks": [
+				{
+					"text": "the column stands under 77 cm",
+					"when": {
+						"quantity": {
+							"item": "tube",
+							"what": "rise_mm"
+						},
+						"compare": "below",
+						"value": 770
+					},
+					"wait": true
+				}
+			],
+			"play": []
+		},
+		{
+			"part": "Jar",
+			"title": "Take the air away",
+			"text": "Click the jar to choose it. Shut its stopcock, then start its pump. Click 10x on the clock, and watch the column, and the jar's gauge beside it: a closed U, its mercury held against its closed end until the jar's pressure is under 10 kPa.",
+			"why": "The jar's air is what presses on the dish now.",
+			"checks": [
+				{
+					"text": "its stopcock shut",
+					"when": {
+						"item": "jar",
+						"capped": true
+					}
+				},
+				{
+					"text": "its pump running",
+					"when": {
+						"item": "jar",
+						"pumping": true
+					}
+				},
+				{
+					"text": "the column under 10 cm",
+					"when": {
+						"quantity": {
+							"item": "tube",
+							"what": "rise_mm"
+						},
+						"compare": "below",
+						"value": 100
+					},
+					"wait": true
+				}
+			],
+			"play": [
+				{
+					"click": "item:jar"
+				},
+				{
+					"click": "screw:jar"
+				},
+				{
+					"click": "pump:jar"
+				},
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"part": "Air",
+			"title": "Let the air back in",
+			"text": "Stop the pump and open the stopcock. Watch the column climb back.",
+			"why": "",
+			"checks": [
+				{
+					"text": "the pump stopped",
+					"when": {
+						"item": "jar",
+						"pumping": false
+					}
+				},
+				{
+					"text": "the stopcock open",
+					"when": {
+						"item": "jar",
+						"capped": false
+					}
+				},
+				{
+					"text": "the column back over 75 cm",
+					"when": {
+						"quantity": {
+							"item": "tube",
+							"what": "rise_mm"
+						},
+						"compare": "above",
+						"value": 750
+					},
+					"wait": true
+				}
+			],
+			"play": [
+				{
+					"click": "item:jar"
+				},
+				{
+					"click": "pump:jar"
+				},
+				{
+					"click": "screw:jar"
+				}
+			]
+		}
+	]
+}
