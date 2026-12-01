@@ -196,10 +196,11 @@ struct SpeciesDef {
 	// A solid: the diameter of its grains as they come out of a solution by a
 	// fast equilibrium (a precipitate, GAME_SPEC §9, Stage 44), m; 0: one lump
 	double grain = 0.0;
-	// A gas: how fast it diffuses through the room's air, m^2/s at 298.15 K and 1 atm, and the exponent of its
-	// temperature (D = D298 (T / 298.15)^n; GAME_SPEC §6, Stage 50: an open vessel's gas exchanged at its mouth);
-	// 0: it does not diffuse
-	double air_diffusion = 0.0, air_exponent = 0.0;
+	// A gas: how fast it diffuses through the room's air, m^2/s at 298.15 K and 1 atm, the exponent of its
+	// temperature and (Stage 129) a reciprocal temperature's term, K (D = D298 (T / 298.15)^n exp(-B (1/T - 1/298.15)):
+	// NIST TN 2279's form, ln D = A - B / T + n ln T; GAME_SPEC §6, Stage 50: an open vessel's gas exchanged at its
+	// mouth); 0: it does not diffuse
+	double air_diffusion = 0.0, air_exponent = 0.0, air_inverse_t = 0.0;
 	// A wall's or a solid's thermal conductivity, W/m K (GAME_SPEC §6, Stage 53: a vessel's glass as rings that
 	// conduct along it; a powder's grains in a bed on a floor); 0: none given
 	double conductivity = 0.0;

@@ -21,7 +21,7 @@ flame is a cell of its own, every flow a process of the step, weighed before and
   0.5 to 2 m). Diffusion alone takes only the products away (nitrogen diffuses in and stays): the zone ran to 5000 K.
   The **plume** carries heat into the room's air as the air it entrains would, `plume_mol_s` at air's heat capacity,
   calibrated so a burner alone, radiating nothing, stands at 2196 K (ethanol's adiabatic flame temperature, Cantera
-  with NASA's data): 2195.2 K at 0.000916 mol/s.
+  with NASA's data): 2195.2 K at 0.000916 mol/s (Stage 129: 2196.03 K at 0.000898, steam's diffusion in NIST's form).
 - **Its light**: 0.22 (methanol's measured radiant fraction) of the heat its burning released the step before, to the
   room's reservoir.
 - **What stands over it**: Sibulkin's laminar stagnation-point law from the zone to the floor of the vessel over it,
