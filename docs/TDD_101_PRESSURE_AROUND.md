@@ -86,7 +86,7 @@ only while the reference is the open pressure: the first two cannot be parted. S
 | 101.1 | The core: a world's room pressure, each cell's record, every ambient use of P_ATMOSPHERE; bit-identity at 1 atm; closed forms at 70 kPa | Done |
 | 101.2 | The lab: a bench's `room.kpa`, saved and loaded, readouts and gauges; an experiment of boiling up a mountain | Done |
 | 101.3 | The bell jar, its stopcock, the vacuum pump (a core process with its work and its entropy), its gauge; experiments | Done |
-| 101.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
+| 101.4 | Documents, the commit gate and the pre-land, the user's sign-off ("Let's land this and proceed", 2026-12-01; Stage 132 documented at their request) | Done |
 
 ## Measured
 
@@ -127,6 +127,17 @@ only while the reference is the open pressure: the first two cannot be parted. S
   still.
 - **A vessel stood under a jar displaces the jar's air**: its mouth is joined to the jar once the jar is reshaped, and
   taken off the room's air first (sealed alone at the room's pressure), so what then crosses runs down the pressures.
+- **The bell jar ran at real time at any speed** (the user, at the playtest): 20 s of it pumped down with water
+  boiling under it took 4077 guided steps of some 5 ms, at 4.7 ms of computing each. The guide read the cooling of
+  the gas a pump leaves behind (its flow work, `n R T`) and the warming of what steam the jar takes in as heat hidden
+  by a phase change, and held every step to its least. Read as work on a sealed rigid cell: 1672 steps (a test holds
+  it under 2000). What is left (steam through the jar's few millimoles of gas, condensing on its walls; a step's
+  cost: settling's equilibria 60 %, the bath's displacement 14 %, the walls 15 %) is Stage 132's (GAME_SPEC §3).
+  Tried and taken back: each transfer telling the guide what its matter's mixing did (1636 steps, at twice a step's
+  cost). The flow work is the gas transfers moved (each transfer tallies it, `guide_gas_in_`), not a cell's change of
+  gas: read from the change, the oxygen a reaction makes in the peroxide's flask counted too, and its steps changed.
+  That showed three experiment tests reading a logged entry's time as its step over 60 (true only at 1/60 s steps):
+  they read its clock (`ticks`) now.
 - A tutorial step offers its gestures only while one of its checks that is not waited on is unmet: the jar's step
   checks its stopcock shut and its pump running (new item conditions `capped`, `pumping`).
 ## Open

@@ -66,7 +66,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     drain's every-step liquid not counted); and the heat a phase change or a reaction hid, what the heat conducted in
     and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K and 0.01
     of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
-    it, misjudges what flows in over a long step). The next step is the last's, scaled to bring the largest of these to
+    it, misjudges what flows in over a long step); (Stage 101) the work done on a sealed rigid cell takes the flow
+    work of the gas transfers took in or let out (not what a reaction made in it), `R T` a mole, and a pump's sweep is
+    matter carried, not work (what comes in is pushed in by the gas behind it; what goes out,
+    by the gas that stays), so a jar pumped down is no hidden heat. The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
@@ -84,6 +87,25 @@ solution, then recover pure water and grow copper sulfate crystals.
   The guide's next step is state (a save holds it, the digest takes it, both as before at 1/60 s); a command that
   changes the lab (its digest) takes it back to 1/60 s. A bench at rest doubles its step each step, to its next
   event. `Lab::advance` still takes whole steps of a set length (the tests', `chem_tool converge`'s fixed lengths).
+
+  **To come: speed across the board (Stage 132; the user, 2026-12-01).** The clock's speed is the guide's steps times
+  what the machine computes in a frame, and in some scenes either holds it near 1x (a bell jar pumped down with water
+  boiling under it ran 20 s in 4077 steps of 4.7 ms each: real time, at any setting; Stage 101 halved its steps). The
+  stage's aim: **10x at least possible in every scene**, the experiments' benches and the sessions alike.
+  - **A survey first**: every bench and session played at 10x and faster, measured headless (the steps a span takes,
+    what limits the guide in each, a step's cost and where it goes, by profile), a table of the weak points, and a
+    gate entry that holds each scene's steps and cost against a budget from then on.
+  - **General**: what every step pays (the fast equilibria after each move: settling's projection, the sealed
+    solves; the lab's per-step work: a bath's displacement, the walls and the facings, the exchanges), computed only
+    where what it depends on changed, or cheaper; what the guide limits by, reviewed against what it guards.
+  - **Particular**: the scenes the survey finds slow, each its own cause and remedy. Known now: the bell jar's (a
+    vessel standing in a bath recomputes the bath's displacement every step, 14 % of its cost; the fast equilibria
+    after each settling, 60 %; steam running through the jar's few millimoles of gas and condensing on its walls holds
+    the guide's species and hidden-heat limits); and a cell that holds almost nothing (a jar's gas pumped down), whose
+    temperature misjudged by tenths of a kelvin reaches nothing else, held to the hidden-heat limit as a flask of
+    water is (a change to the guide's limits is recalibrated against `chem_tool converge`, its cases within an
+    instrument's resolution).
+  - **Held**: every golden record, every converge case, and the invariants on every step, as before.
 - **Derived quantities** are float64, in SI units (K, Pa, m³, kg, mol, J).
 - **Rates** are computed in float64, then converted to whole quanta. The fractional remainder of
   each process is carried in that process's accumulator, which is part of the saved state. (Stage 116) Every flow's:
