@@ -47,7 +47,7 @@ front, and the bench's drawing behind a vessel is seen bent.
 
 ## What it measures
 
-- The indices: water 1.3330 at 589.3 nm; glass within 2e-4 of Schott's six values, Abbe number
+- The indices: water 1.3330 at 589.3 nm (Stage 128: 1.333349, Daimon and Masumura's formula, 3.5e-4 over the handbook); glass within 2e-4 of Schott's six values, Abbe number
   65.4 (Schott: 65.41).
 - **A 6.3 cm vessel of water 20 cm in front of the wall is a lens:** the wall is seen through it at
   −2.166 times near the axis; paraxial optics says 1 − 2D(n − 1)/(nR) = −2.165. Inverted,

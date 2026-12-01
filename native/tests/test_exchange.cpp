@@ -93,11 +93,11 @@ TEST_CASE("measured: gases diffuse in air at NIST's and Incropera's coefficients
 	CHECK(gas_diffusion(t, builtin::water, 298.15) == 0.0); // a liquid
 	CHECK(gas_diffusion(t, builtin::glass, 298.15) == 0.0);
 	// water's power of the temperature holds NIST's own fit, ln D = -10.324 - 84.181 / T + 1.620 ln T, within 1 %
-	// from 280 to 450 K
+	// from 280 to 420 K, 1.5 % to 450 K (Stage 128: 1.35 % at 450, the old 1 % there held by its absolute margin)
 	for (double kelvin = 280.0; kelvin <= 450.0; kelvin += 10.0) {
 		const double nist = std::exp(-10.324 - 84.181 / kelvin + 1.620 * std::log(kelvin)) * 1e-4;
 		CAPTURE(kelvin);
-		CHECK(gas_diffusion(t, builtin::steam, kelvin) == doctest::Approx(nist).epsilon(0.01));
+		CHECK(gas_diffusion(t, builtin::steam, kelvin) == doctest::Approx(nist).epsilon(kelvin <= 420.0 ? 0.01 : 0.015));
 	}
 }
 

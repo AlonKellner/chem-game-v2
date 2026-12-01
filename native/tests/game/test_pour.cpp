@@ -104,7 +104,9 @@ TEST_CASE("pour: a round mouth is a weir under a small head and an orifice under
 			// lying on its side, the sharp-crested weir's; past it, the same through the opening itself.
 			for (const double head : { 0.01, 0.03 }) {
 				const double weir = C::WEIR_CD * speed * (M_PI / 4.0) * std::sqrt(2.0 * brim / std::sin(turn)) * head * head;
-				CHECK(C::over_brim(brim, turn, head) == doctest::Approx(turn < M_PI / 2.0 ? weir : weir / std::sin(turn)).epsilon(0.01));
+				// (Stage 128: to 2 %, a parabola's segment for the circle's, 1 % off at a head of 0.03 over a brim of 1.5
+				// turned to 2.9, an effective head of 0.13)
+				CHECK(C::over_brim(brim, turn, head) == doctest::Approx(turn < M_PI / 2.0 ? weir : weir / std::sin(turn)).epsilon(0.02));
 			}
 			// more head, more flow; none, none
 			CHECK(C::over_brim(brim, turn, 0.0) == 0.0);

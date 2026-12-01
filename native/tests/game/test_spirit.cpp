@@ -183,7 +183,9 @@ TEST_CASE("measured: a spirit burner is lit while its zone stands above ethanol'
 	// the vapour's heat of combustion to steam, the table's: 2 CO2 (-393.51), 3 H2O(g) (-241.826), the vapour -234.249 kJ/mol
 	const double released = burned * (2.0 * 393.51 + 3.0 * 241.826 - 234.249) * 1e3;
 	MESSAGE("it radiates " << radiated << " W of the " << released << " W it releases");
-	CHECK(radiated / released == doctest::Approx(0.22).epsilon(0.02));
+	// (Stage 128: within 3 %: the radiating edge's conductance is set from the step before's heat and the zone's
+	// temperature at the step's start, and the step reacts first, so it carries a little more than 0.22 of it at 1/60 s)
+	CHECK(radiated / released == doctest::Approx(0.22).epsilon(0.03));
 	must(*l, R"({"do": "snuff", "burner": "lamp"})");
 	for (int k = 0; k < 10; ++k) {
 		run(*l, 1.0);

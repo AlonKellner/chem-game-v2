@@ -106,7 +106,8 @@ TEST_CASE("give: a sealed vessel full of water, no gas, has a pressure: the room
 	const Thermal pulled = state(world, 100.0 * (1.0 + 2.0 * k * P_ATMOSPHERE));
 	REQUIRE(pulled.defined);
 	CHECK(pulled.pressure == 0.0);
-	CHECK(pulled.free_volume == doctest::Approx(100.0 * ML * k * P_ATMOSPHERE).epsilon(1e-3));
+	// (Stage 128) its water let out of the room's pressure at its entropy: by its compressibility over Cp / Cv
+	CHECK(pulled.free_volume == doctest::Approx(100.0 * ML * k * P_ATMOSPHERE * (2.0 - 1.0 / ratio)).epsilon(1e-3));
 }
 
 TEST_CASE("give: brim-full water warmed in a sealed vessel rises by its expansion over its compressibility, 4.5 bar a kelvin at 20 C and 10 at 50 C, every invariant held (Stage 88)") {
