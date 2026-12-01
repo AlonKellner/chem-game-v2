@@ -1253,9 +1253,9 @@ model's own SO₄²⁻: ΔfH° −893.162, S° 112.19, Cp° 378.1. Its diffusion
 
 The acid's activity model, from pitzer.dat (Pitzer, Roy and Silvester 1977 with the bisulfate): H⁺–SO₄²⁻
 β0 0.0298, β1 0, Cφ 0.0438; H⁺–HSO₄⁻ β0 0.2065, β1 0.5556; Na⁺–HSO₄⁻ β0 0.0454, β1 0.398. With the bisulfate at its
-equilibrium the acid's stoichiometric osmotic coefficient keeps to Staples's within 2% to 5 mol/kg, its mean activity
-coefficient within 2% to 1 mol/kg and 3.9, 6.6 and 10.5% over at 2, 3 and 5 (Stage 128: the 2% claimed to 5 mol/kg
-had held only by the test's absolute margin) (`solution: the data oracle: copper sulfate and the acid as electrolytes`); 0.1 mol/kg of the acid holds
+equilibrium the acid's stoichiometric osmotic coefficient keeps to Staples's within 2% to 5 mol/kg (1.6% to 3), its
+mean activity coefficient within 1.1% to 3 mol/kg and 3.2% under at 5 (Stage 129: measured at 25 °C; the test had
+settled the acid insulated, cooled by its bisulfate's heat, and Stage 128 had read the gap there as the model's) (`solution: the data oracle: copper sulfate and the acid as electrolytes`); 0.1 mol/kg of the acid holds
 0.073 mol/kg of bisulfate and reads pH 1.02.
 
 **Copper's hydrolysis, from minteq.v4.dat.** Cu+2 + H2O = CuOH+ + H+: log K −7.497, ΔH 35.81 kJ. Over the model's own
@@ -1266,10 +1266,12 @@ pH 4.8 (measured about 4).
 
 **The surface rates in hydrogen ions.** The oxide's and malachite's rates were measured against the acid's
 concentration; their driver is now the free hydrogen ion, so each is fitted again at its source's own conditions
-through the model's settled acid (0.1 mol/kg: 0.1266 mol/kg H⁺ at 25 °C, 0.1186 at 45 °C; 0.2: 0.2453, 0.2307;
-0.8: 0.9742): Majima's half order between 0.2 and 0.8 M becomes 0.5027 in H⁺, his 69 kJ/mol 70.22 with the
-bisulfate's shift with temperature, the prefactor 1.6937e8; Nicol's 0.65 between 0.1 and 0.2 M becomes 0.6812, his
-53.6 kJ/mol 55.372, the prefactor 5.186e7. Each gate holds the model to the source's law in the acid.
+through the model's settled acid, held at the temperature (Stage 129: settled insulated before, the bisulfate's own
+heat had cooled it, 16 K at 5 mol/kg; 0.1 mol/kg: 0.12651 mol/kg H⁺ at 25 °C, 0.11830 at 45 °C; 0.2: 0.24486,
+0.22995; 0.8: 0.96641): Majima's half order between 0.2 and 0.8 M becomes 0.5049 in H⁺ (0.5027 at Stage 63), his
+69 kJ/mol 70.251 with the bisulfate's shift with temperature, the prefactor 1.7211e8; Nicol's 0.65 between 0.1 and
+0.2 M becomes 0.6822 (0.6812), his 6447 K (53.603 kJ/mol) 55.408, the prefactor 5.2755e7. Each gate holds the model
+to the source's law in the acid (within 1e-4 at the sources' conditions).
 
 ## Weak acids and bases (Stage 64)
 

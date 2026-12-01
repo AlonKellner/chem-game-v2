@@ -1358,8 +1358,8 @@ at PHREEQC's measured constant: 0.1 mol/kg of the acid holds 0.073 mol/kg of bis
   it slowly, first order: Cu(OH)₂(s) → CuO(s) + H₂O(g), Fukuda's measured rate (Ea 127 kJ/mol). Two years at
   25 °C, half an hour under boiling water, seconds dry above 150 °C. The oxide keeps its grains.
 - **A gas from a solid.** Malachite dissolves in sulfuric acid at its surface (Nicol's rate: order 0.65 in the
-  acid, Ea 53.6 kJ/mol; Stage 63: refitted at his conditions in the free hydrogen ions, order 0.6812 and
-  55.4 kJ/mol), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
+  acid, Ea 53.6 kJ/mol; Stage 63: refitted at his conditions in the free hydrogen ions, order 0.6822 and
+  55.4 kJ/mol; Stage 129), its carbonate leaving as carbon dioxide: Cu₂CO₃(OH)₂(s) + 4 H⁺(aq) → 2 Cu²⁺(aq) + CO₂(g) +
   3 H₂O(l), written Cu₂CO₃(OH)₂(s) + 2 H₂SO₄(aq) → 2 CuSO₄(aq) + CO₂(g) + 3 H₂O(l).
 - The pH is read only within the activity model's range: past 6 mol/kg left over of an acid or a base (one
   boiled nearly dry), a solution has none.

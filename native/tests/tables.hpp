@@ -9,6 +9,7 @@
 
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -28,10 +29,14 @@ inline std::vector<Reaction> fast_equilibria() {
 }
 
 // A state put by hand taken to its fast equilibria at a temperature (Stage 63: water's ionisation, the bisulfate,
-// copper's hydrolysis): one step of them alone in a cell of its own, every invariant held; its solids' grains as put.
+// copper's hydrolysis): in a cell of its own, every invariant held; its solids' grains as put. (Stage 129) At that
+// temperature: the equilibria's own heat (the bisulfate's, 16 kJ/mol) went into an insulated cell, and they settled
+// where it took them (5 mol/kg of the acid 16 K cold), so a bath holds it there, stepped until the cell is at it.
 inline CellState settled(const CellState &state, double kelvin) {
 	World::Builder b(builtin_species());
 	const CellId cell = b.add_cell("cell");
+	const CellId bath = b.add_reservoir("bath", kelvin);
+	b.add_edge(cell, bath, PHASES_NONE, 1e6);
 	for (size_t s = 0; s < state.amount.size(); ++s) {
 		if (state.amount[s] > 0) {
 			b.set_amount(cell, SpeciesId{ static_cast<int32_t>(s) }, Amount{ state.amount[s] });
@@ -45,9 +50,19 @@ inline CellState settled(const CellState &state, double kelvin) {
 	auto world = b.build(&why);
 	REQUIRE_MESSAGE(world.has_value(), why);
 	Simulation sim(std::move(*world), fast_equilibria());
-	const StepTrace trace = sim.step();
-	const Violations v = check_all(builtin_species(), trace, sim.equilibria());
-	REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+	for (int i = 0; i < 200; ++i) {
+		const StepTrace trace = sim.step();
+		const Violations v = check_all(builtin_species(), trace, sim.equilibria());
+		REQUIRE_MESSAGE(v.empty(), (v.empty() ? std::string() : v.front()));
+		double now = 0.0;
+		REQUIRE(sim.world().temperature(cell, now));
+		if (std::fabs(now - kelvin) < 1e-6) {
+			break;
+		}
+	}
+	double now = 0.0;
+	REQUIRE(sim.world().temperature(cell, now));
+	CHECK(now == doctest::Approx(kelvin).epsilon(1e-8));
 	return sim.world().snapshot_cell(cell);
 }
 
