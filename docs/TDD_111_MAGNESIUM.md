@@ -49,7 +49,7 @@ calorimeter's constant and a metal's specific heat. Reserved at Stage 108's plan
 | 111.3 | The lab: porcelain, the crucible and its lid, the probe | done |
 | 111.4 | The screen: the crucible, its lid, the triangle; pictures | done (pictures with the play) |
 | 111.5 | The experiments `magnesium_oxide` and `specific_heat` (strict, free, at a person's pace) | done |
-| 111.6 | Docs, the commit gate and the pre-land, the user's sign-off | |
+| 111.6 | Docs, the commit gate and the pre-land, the user's sign-off | done |
 
 ## Measured
 
