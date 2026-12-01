@@ -1,6 +1,6 @@
 {
 	"format": "chem-liquids/1",
-	"note": "Each liquid's own properties (GAME_SPEC §10, Stage 108): pairs, two liquids that mix otherwise than ideally (NRTL: ln gamma of each from tau_ab, tau_ba and alpha, held at every temperature; a pair not listed mixes ideally; splits: they separate where they meet). Liquids: its density at 1 atm in Kell's form (t in C; beyond its range, its value and slope at the end), its compressibility (Stage 99: each liquid's own, in Kell's form, 1/kPa), its surface tension against its vapour (Stage 99: tension, the sum of a (1 - T / tc_k)^n over its terms [a N/m, n]; water's is data/flow.json's), whether it holds what is dissolved (Stage 99: dissolves, false for mercury and the oils: molality is per the liquids that do), its viscosity by temperature, and its rows for convection and conduction. Water first: a liquid with no entry, and every solute, grows and flows as water does. Water's rows are Stage 47's, 65's, 67's and 88's, moved here from data/solutions.json unchanged.",
+	"note": "Each liquid's own properties (GAME_SPEC §10, Stage 108): pairs, two liquids that mix otherwise than ideally (NRTL: ln gamma of each from tau_ab, tau_ba and alpha, held at every temperature; a pair not listed mixes ideally; splits: they separate where they meet). Liquids: its density at 1 atm in Kell's form (t in C; beyond its range, its value and slope at the end), its compressibility (Stage 99: each liquid's own, in Kell's form, 1/kPa), its surface tension against its vapour (Stage 99: tension, the sum of a (1 - T / tc_k)^n over its terms [a N/m, n]; water's is data/flow.json's), whether it holds what is dissolved (Stage 99: dissolves, false for mercury and the oils: molality is per the liquids that do), its angle of contact with glass in degrees (Stage 100: contact_glass_deg; none: it wets glass, 0, as water does clean glass), its viscosity by temperature, and its rows for convection and conduction. Water first: a liquid with no entry, and every solute, grows and flows as water does. Water's rows are Stage 47's, 65's, 67's and 88's, moved here from data/solutions.json unchanged.",
 	"liquids": [
 		{
 			"id": "water",
@@ -189,6 +189,7 @@
 			"compressibility": {"source": "a cubic in t fitted to its source's isothermal compressibility at 1 atm (tools/liquids_data.py)", "numerator_per_kpa": [3.902651749e-08, 4.6017176e-11, 7.519999999e-15, 0.0, 0.0, 0.0], "b": 0.0, "celsius": [20, 50]},
 			"tension": {"tc_k": 2667.489, "terms": [[0.5465684, 1.0]]},
 			"dissolves": false,
+			"contact_glass_deg": 133.5,
 			"viscosity": [
 				{"celsius": -20, "mpa_s": 1.847},
 				{"celsius": 0, "mpa_s": 1.6913},

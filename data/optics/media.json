@@ -32,6 +32,8 @@
 		"gypsum": {"kind": "reflect", "base": 0.85, "bands": []},
 		"calcium_hydroxide": {"kind": "reflect", "base": 0.85, "bands": []},
 		"magnesium_hydroxide": {"kind": "reflect", "base": 0.85, "bands": []},
+		"magnesium_oxide": {"kind": "reflect", "base": 0.95, "bands": []},
+		"magnesium_nitride": {"kind": "reflect", "base": 0.3, "bands": [{"centre_nm": 590, "width_nm": 220, "peak": 0.4}]},
 		"zinc_hydroxide": {"kind": "reflect", "base": 0.85, "bands": []},
 		"aluminium_hydroxide": {"kind": "reflect", "base": 0.85, "bands": []},
 		"iron_ii_hydroxide": {"kind": "reflect", "base": 0.72, "bands": [{"centre_nm": 520, "width_nm": 90, "peak": 0.1}]},
@@ -74,6 +76,8 @@
 		"zinc": {"kind": "reflect", "nk": "metal_zinc.csv", "fine": {"below_um": 100, "factor": 0.3}},
 		"iron": {"kind": "reflect", "nk": "metal_iron.csv", "fine": {"below_um": 100, "factor": 0.4}},
 		"magnesium": {"kind": "reflect", "nk": "metal_magnesium.csv", "fine": {"below_um": 100, "factor": 0.4}},
+		"aluminium": {"kind": "reflect", "nk": "metal_aluminium.csv", "fine": {"below_um": 100, "factor": 0.4}},
+		"lead": {"kind": "reflect", "nk": "metal_lead.csv", "fine": {"below_um": 100, "factor": 0.4}},
 		"hydrogen_chromate_ion": {"kind": "absorb", "table": "hydrogen_chromate.csv", "units": "L/mol/cm"},
 		"dichromate_ion": {"kind": "absorb", "bands": [{"centre_cm1": 28571, "fwhm_cm1": 6000, "peak": 3576}, {"centre_cm1": 22727, "fwhm_cm1": 3600, "peak": 250}]},
 		"copper_ammine_1": {"kind": "absorb", "table": "copper_ammine_1.csv", "units": "L/mol/cm"},
@@ -156,6 +160,13 @@
 		"polystyrene_foam": {
 			"kind": "transmit",
 			"base": 0.8,
+			"rise": 0.05,
+			"edge_nm": 450,
+			"edge_width_nm": 40
+		},
+		"porcelain": {
+			"kind": "transmit",
+			"base": 0.35,
 			"rise": 0.05,
 			"edge_nm": 450,
 			"edge_width_nm": 40
@@ -530,11 +541,13 @@
 			"copper_sulfate_trihydrate": 0.9,
 			"copper_sulfate_monohydrate": 0.9,
 			"copper_hydroxide": 0.9,
-			"ice": 0.97, "copper": 0.0082, "silver": 0.0082, "zinc": 0.0242, "iron": 0.0335, "magnesium": 0.0376
+			"ice": 0.97, "copper": 0.0082, "silver": 0.0082, "zinc": 0.0242, "iron": 0.0335, "magnesium": 0.0376,
+			"magnesium_oxide": 0.9, "magnesium_nitride": 0.9, "aluminium": 0.03, "lead": 0.05
 		},
 		"transmittance": {
 			"latex": 0.3,
-			"polystyrene_foam": 0.2
+			"polystyrene_foam": 0.2,
+			"porcelain": 0.0
 		},
 		"flames": {
 			"flame_blue": {

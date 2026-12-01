@@ -1456,7 +1456,7 @@ Violations check_E1(const SpeciesTable &table, const StepTrace &trace) {
 		}
 		const bool known = x.edge.index >= 0 && static_cast<size_t>(x.edge.index) < trace.edges.size();
 		const Edge *e = known ? &trace.edges[static_cast<size_t>(x.edge.index)] : nullptr;
-		const bool joins = e != nullptr && e->open && e->exchange > 0.0 && (e->phases & PHASES_GAS) != 0 &&
+		const bool joins = e != nullptr && e->open && (e->exchange > 0.0 || e->convection > 0.0) && (e->phases & PHASES_GAS) != 0 && // (Stage 111: or by buoyancy)
 				((e->a == x.from && e->b == x.to) || (e->a == x.to && e->b == x.from));
 		const bool gas = x.species.index >= 0 && x.species.index < static_cast<int32_t>(table.species_count()) && table.species(x.species).phase == Phase::Gas;
 		// at most what takes the two fractions to equal, and a quantum besides (the move is a whole number of them)
@@ -1652,7 +1652,7 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 			say("F1: step %lld: interface %lld is between no two cells of one tube (%g, %g)", row, 0.0, 0.0);
 			continue;
 		}
-		const double drive = x.pa - x.pb - x.head_a - x.head_b;
+		const double drive = x.pa - x.pb - x.head_a - x.head_b + x.pull; // (Stage 100: with what a liquid's end pulls)
 		if ((x.volume > 0.0 && !(drive > 0.0)) || (x.volume < 0.0 && !(drive < 0.0))) {
 			say("F1: step %lld: interface %lld moves %.9g m^3 toward its end b against a drive of %.9g Pa", row, x.volume, drive);
 		}
@@ -1668,6 +1668,60 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 						   : give > 0.0 ? push / give : 0.0;
 		if (!(std::fabs(x.volume) <= law * x.seconds * (1.0 + 1e-9))) {
 			say("F1: step %lld: interface %lld moves %.9g m^3, its law %.9g in its span", row, std::fabs(x.volume), law * x.seconds);
+		}
+	}
+	return out;
+}
+
+// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls; §18) Y1: the surface's work. Each interface's move is given
+// its pull times the volume moved by the surface, to the slug it moves toward; the pull is no more than a liquid's
+// end can have in its bore (4 sigma / D, with the greatest surface tension any liquid has: mercury's, under 0.5 N/m);
+// and what each cell took along the surface's edge is what its interfaces' moves come to, no matter with it.
+Violations check_Y1(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	if (trace.meta.size() != trace.after.cells.size()) {
+		return out;
+	}
+	std::vector<int64_t> along(trace.meta.size(), 0), owed(trace.meta.size(), 0);
+	bool any = false;
+	for (const LedgerEntry &entry : trace.ledger) {
+		if (entry.kind != LedgerEntry::Kind::Transfer || !cell_in(trace, entry.from) || !cell_in(trace, entry.to)) {
+			continue;
+		}
+		const auto from = static_cast<size_t>(entry.from.index), to = static_cast<size_t>(entry.to.index);
+		const bool gives = trace.meta[from].reservoir && trace.meta[from].surface, takes = trace.meta[to].reservoir && trace.meta[to].surface;
+		if (!gives && !takes) {
+			continue;
+		}
+		any = true;
+		if (!entry.delta.empty()) {
+			out.push_back(text("Y1: step %lld: matter moves along the surface's edge", static_cast<long long>(trace.step)));
+			continue;
+		}
+		along[gives ? to : from] += gives ? entry.energy.quanta : -entry.energy.quanta;
+	}
+	constexpr double SIGMA_MOST = 0.5; // N/m
+	for (size_t r = 0; r < trace.slid.size(); ++r) {
+		const Slid &x = trace.slid[r];
+		if (!cell_in(trace, x.a) || !cell_in(trace, x.b)) {
+			continue;
+		}
+		const double work = x.pull * x.volume / JOULE_PER_QUANTUM;
+		if (std::fabs(static_cast<double>(x.surface) - work) > 0.5 + 1e-9 * std::fabs(work) && out.size() < MAX_MESSAGES) {
+			out.push_back(words("Y1: step %lld: interface %lld's move is given %.9g quanta by the surface, its pull over the volume moved %.9g", static_cast<long long>(trace.step), static_cast<long long>(r),
+					static_cast<double>(x.surface), work));
+		}
+		if (x.tube >= 0 && static_cast<size_t>(x.tube) < trace.tubes.size() && !(std::fabs(x.pull) <= 4.0 * SIGMA_MOST / trace.tubes[static_cast<size_t>(x.tube)].bore) && out.size() < MAX_MESSAGES) {
+			out.push_back(words("Y1: step %lld: interface %lld's pull is %.9g Pa, more than any liquid's end has in its bore (%.9g)", static_cast<long long>(trace.step), static_cast<long long>(r), x.pull,
+					4.0 * SIGMA_MOST / trace.tubes[static_cast<size_t>(x.tube)].bore));
+		}
+		owed[static_cast<size_t>(x.b.index)] += x.surface;
+		any = any || x.surface != 0;
+	}
+	for (size_t c = 0; any && c < along.size() && out.size() < MAX_MESSAGES; ++c) {
+		if (along[c] != owed[c]) {
+			out.push_back(text("Y1: step %lld: a cell took %lld quanta from the surface, its interfaces' moves come to %lld", static_cast<long long>(trace.step), static_cast<long long>(along[c]),
+					static_cast<long long>(owed[c])));
 		}
 	}
 	return out;
@@ -1802,7 +1856,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

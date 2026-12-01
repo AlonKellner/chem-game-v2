@@ -2355,3 +2355,139 @@ resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the
 diffusion, an area over a length of 1 m (enough that air never limits it: the flame moves 1.5 % from 0.5 to 2 m); its
 bottle 60 mL and its glass 80 g; a match 50 W for a second (a match's kilojoule in some twenty seconds, at its wick's
 share).
+
+## A liquid's end in glass (Stage 100)
+
+GAME_SPEC §6, Tubes ("A liquid's end pulls"). Read 2026-11-30.
+
+**Mercury's angle of contact with glass (measured).** A. M. Schwartz and A. H. Ellison, "The effect of surface
+contamination on contact angles and surface potentials", NASA CR-54708 (Harris Research Laboratories, contract NAS
+3-7104, 13 January 1966; https://ntrs.nasa.gov/api/citations/19660012439/downloads/19660012439.pdf, a scan: its Table
+XI read from the page's picture). Task 3: "The contact angle of mercury on six different materials was measured as a
+function of temperature over the range 25-150 C ... chemical glass (Corning No. 7740), fused quartz ..."; triple
+distilled mercury, a sessile drop seen through a goniometer, in dry nitrogen, on polished surfaces. Table XI, glass,
+degrees at 25, 50, 75, 100, 125 and 150 C:
+
+| | 25 | 50 | 75 | 100 | 125 | 150 |
+|---|---|---|---|---|---|---|
+| maximum advancing | 147 | 147 | 152 | 156 | 154 | 159 |
+| equilibrium advancing | 133 | 132 | 132 | 136 | 139 | 140 |
+| equilibrium receding | 134 | 130 | 131 | 137 | 137 | 140 |
+| minimum receding | 122 | 112 | 120 | 125 | 126 | 125 |
+
+"the equilibrium advancing and equilibrium receding angles are the same and also just about at the arithmetic mean
+of the maximum advancing and minimum receding angles"; the angle after a drop is added to or taken from falls or
+rises to its equilibrium "usually within 10-30 seconds". **Used**: the equilibrium angle at 25 C, **133.5°** (the
+mean of 133 and 134), `data/liquids.json`'s `contact_glass_deg`, at every temperature. Not modelled: its hysteresis
+(147° advancing, 122° receding) and its rise with temperature (6.5° to 150 C). Corning 7740 is a borosilicate glass
+3.3, the bench's. (Young's 1805 "about 140°" and Batchelor's textbook's 127° lie about it.) Gate: `capillary: a
+liquid's pull along glass ...` (the cosine, -0.6884) and `capillary: mercury stands lower in a glass tube ...`.
+Confidence: good for clean mercury on clean borosilicate glass.
+
+**Water's capillary constant (measured).** T. W. Richards and E. K. Carver, "A critical study of the capillary rise
+method of determining surface tension, with data for water, benzene, toluene, chloroform, carbon tetrachloride,
+ether and dimethyl aniline", J. Am. Chem. Soc. 43 (1921) 827 (https://zenodo.org/record/1509651/files/article.pdf, a
+scan's text): water at 20 C, capillary constant `a²` = **14.877 mm²** ("Our value given above may be accurate to
+within 0.05%"; the earlier Harvard result, corrected by Rayleigh's formula, 14.878), surface tension 72.73 dynes/cm in
+air and 72.75 in vacuo (Harkins and Brown's 72.80, Domke's 72.72, Volkmann's 72.80), density 0.99823. `a² = r (h +
+r / 3)`: the rise of a flat surface holding the meniscus's own liquid is `a² / r`. The method's premise is that the
+liquid wets the clean glass, its angle of contact nought: **water's angle is nought here** (and that of every liquid
+with none given: the alcohols and the oils wet glass; Schwartz and Ellison found absolute ethanol's receding angle
+nought even on contaminated metals). Glass not clean has 25 to 29° (Batchelor); not modelled. Gate: `capillary:
+water climbs a clean glass tube to Jurin's height ...`: at 20 C the model's rise times the tube's radius, 14.86
+mm² (its own `2 σ / (ρ g)` with IAPWS's 72.74 mN/m and g = 9.80665), is the measured 14.877 within 0.2 % (the
+measurement is with the air's weight, 0.12 %, and Cambridge's g, 980.4). Confidence: high for water in a clean
+tube under a capillary length across.
+
+**Borosilicate glass's expansion (a maker's sheet of a standard's value).** SCHOTT, "DURAN Technical Data" (Business
+Segment Tubing, 01/2006; https://psec.uchicago.edu/glass/schott_DURAN_datasheet.pdf, its one page read as a picture):
+"Borosilicate glass 3.3 acc. to ISO 3585"; "Coefficient of mean linear thermal expansion α (20 °C; 300 °C) acc. to
+ISO 7991 ... 3.3 × 10⁻⁶ K⁻¹"; density at 25 °C 2.23 g/cm³; thermal conductivity at 90 °C 1.2 W/(m K). ISO 3585:1991,
+"Borosilicate glass 3.3: Properties" (its foreword and introduction read at standards.iteh.ai: "Where nominal
+properties are given, they relate, unless otherwise specified, to the range of temperatures between 20 °C and 300
+°C"); the value itself is read from SCHOTT's sheet, which names the standard. Read 2026-11-30. **Used**: a
+thermometer's glass (GAME_SPEC §13; a thermometer's alone, the user's decision of 2026-11-28): a length grows 3.3 ×
+10⁻⁶ of itself a kelvin, a volume three times that, 9.9 × 10⁻⁶, reckoned from 20 °C, the same at every temperature
+(the sheet's is a mean over 20 to 300 °C: the glass's own bend is not in it, and a thermometer's scale between its
+two fixed points has the mercury's bend alone); its conductivity, 1.2 W/(m K), for the heat through a thermometer's
+stem. Gate: `thermometer: its glass grows with it ...` (`native/tests/test_thermometer.cpp`): the bulb's volume at
+0, 50 and 100 °C is `V₂₀ (1 + 9.9 × 10⁻⁶ (t − 20))`, and the thread shows the mercury's expansion less that.
+Confidence: high for the mean (a standard's nominal value); the bend between is not modelled.
+
+## Magnesium burned (Stage 111)
+
+Magnesium ribbon burned in a porcelain crucible (experiment 9) and a metal lump's specific heat (experiment 21). Read
+2026-11-30; the fits in `tools/mg_fit.py`'s arithmetic, written out here. Gates in `native/tests/test_magnesium.cpp`
+and `native/tests/game/test_crucible_lab.cpp`.
+
+**Magnesium oxide and nitride (measured).** MgO: CODATA's formation, −601.60 ± 0.30 kJ/mol, and entropy, 26.95 J/mol K
+(Cox, Wagman and Medvedev, *CODATA Key Values for Thermodynamics*, 1989, as the NIST WebBook quotes them); its Cp at
+298.15 K, 37.02 J/mol K, from NIST-JANAF's Shomate fit (Chase 1998, 4th ed.). Mg3N2: NIST-JANAF's, −461.08 kJ/mol, 87.86,
+104.53 (its table last reviewed in 1960). Densities: periclase's X-ray density, 3.585 g/cm³, from Hazen 1976's lattice
+parameter (a = 4.211 Å, Z 4; Am. Mineral. 61, 266, via the AMCSD); the nitride's 2.71 (the CRC Handbook's, as
+Sigma-Aldrich lists it). Held by `measured: magnesium oxide and nitride are NIST-JANAF's and CODATA's, ...`.
+
+**Aluminium and lead (measured).** The CRC Handbook (84th ed., 2003) heat capacities at 25 C, Al 24.20 and Pb 26.65 J/mol K
+(0.8969 and 0.1286 J/g K; lead's sources spread 0.8 %), its densities 2.70 and 11.34 g/cm³; CODATA's entropies, 28.30
+and 64.80 J/mol K. The heat capacities are held constant (GAME_SPEC §4.1): over 25 to 100 C, the range the experiment's
+lump cools through, the Shomate fits' means are 1 to 3 % higher (aluminium 0.9220 J/g K). Held by the same test. Their
+optical constants (measured): aluminium McPeak et al. 2015 (ACS Photonics 2, 326; a point every 5 nm, a template-stripped
+film), lead Mathewson and Myers 1971 (Phys. Scr. 4, 291; an optical measurement at 298 K), as refractiveindex.info gives
+them; Werner et al. 2009's lead (from electron energy loss) would make it as bright as silver, 0.92 at 550 nm, against
+Mathewson and Myers' 0.66. Held by `measured: aluminium and lead reflect their measured n + k by Fresnel`.
+
+**Porcelain.** CoorsTek's *Ceramic Material Properties* chart (2017), its porcelain: 2.40 g/cm³ (ASTM C20), 5.0 W/m K
+(ASTM C408) (measured, the maker's). Its heat capacity (calibrated): none read for porcelain (unsourced tables give 0.6 to
+1.07 J/g K); CoorsTek's mullite's, 950 J/kg K at 100 C (ASTM E1269), taken per mole of mullite, Al6Si2O13. Its emittance
+(calibrated): glazed porcelain's 0.92 at 20 C, as the infrared thermometry tables give it (Mikron, Calex, Fluke, Omega;
+none names a measurement), held at a burner's temperatures. The crucible (measured, a maker's listing): CoorsTek's 66136,
+30 mL, 50 mm across its top, 31 mm high; its base, wall and corner design (none read). Held by `measured: a porcelain
+crucible is CoorsTek's 66136, ...`.
+
+**Magnesium's oxidation (measured, calibrated).** Ea 148 kJ/mol: Nie, Schoenitz and Dreizin 2016 (J. Phys. Chem. C 120,
+974; powder in O2, 350 to 650 C, isoconversional; the abstract and Moser et al.'s summary read). Reported values run
+130 to 234 kJ/mol by sample and method (Moser et al. 2018, MHMT'18 paper CSP 101: synthetic air, 130 and 166; Yuan et al.
+2013: 234 in O2 and N2). The prefactor, 1.018e6 mol/m² s at 1 bar of oxygen, calibrated to Wu et al. 2022 (Corros. Sci.
+195, Table 3; full text read): pure bulk magnesium at 500 C in air gains Δm = 9.43e-3 t^2.06 mg/cm² (t in h), not
+protective, accelerating; the law is linear in time, so its rate is their mean over 22 h, 5.49 mg/cm² of oxygen (held:
+5.47). Held by `measured: magnesium oxidises in air at 500 C as Wu et al.'s bulk magnesium gained, ...`. First order in
+oxygen's partial pressure (design). Its burning is the law's own: heated in a crucible it runs away where its heat
+outruns the crucible's losses, and burns as fast as air reaches it (Coffin, NACA TN 3332, 1954: a ribbon of 0.15 x 3.1
+mm, 7.4 mg/cm, burns in still air at some 0.9 cm/s, a reading of his figure; in open air 82 % of it leaves as smoke).
+
+**Its nitride (calibrated, the user's choice).** No measured rate for a ribbon in air: nitridation's Ea is reported from
+72 to 290 kJ/mol (Yuan et al. 2013), its rate linear below 500 C (Dupré and Streiff 1970); powder oxidised in synthetic
+air gave pure MgO by XRD (Moser et al.); teachers who tested the crucible's product found none (Allman 2012, Chem 13
+News; Jansen 2021, ChemEd X). The user chose (2026-11-30) that it form where the oxygen runs out: oxidation's Ea and a
+thousandth of its prefactor, so in air the oxide wins (0.2 % nitride in an open crucible at 700 C) and only a crucible
+starved of oxygen makes it. Hot nitride burns in air to the oxide (design: oxidation's law; none read), so the nitride
+a flare makes is gone once air returns to the hot crucible. Water turns it to the hydroxide (design: Ea 50 kJ/mol, 10 um
+grains gone in some two minutes at 70 C; Heyns et al. 1998 found it diffusion-controlled, no rate read). Held by
+`crucible: over a burner its lid on, ...`.
+
+**The hydroxide's dehydroxylation (calibrated).** First order, fitted by Kissinger's method to Trittschack, Grobéty and
+Brodard 2014's DTG peaks (Phys. Chem. Minerals 41, 197, Table 2; brucite under N2 at 1, 2, 4, 8, 12, 16, 32 K/min,
+peaks 340.2 to 418.8 C): Ea 145.5 kJ/mol (Butt et al. 1996 measured 146 isothermally; their Friedman analysis 160 to 110),
+A 2.014e9 /s; every peak within 2 K. Held by `measured: magnesium hydroxide's dehydroxylation peaks where Trittschack et
+al.'s DTG did ...`.
+
+**Design.** The ribbon as 3900 grains: spheres three times its 0.15 mm thickness have its area per volume (0.25 g of it,
+some 34 cm, 21 cm²); an oxide's or a nitride's powder of 10 um grains; the crucible's lid a stopper resting on its rim
+with a gap (a 10 mm bore, 3 mm long: its exchange in series), its weight its hold.
+
+## Buoyant exchange (Stage 111)
+
+A vessel whose gas is lighter than the room's air (hotter, or richer in steam) exchanges it through its mouth by
+buoyancy as well as by diffusion (Stage 50: "not modelled: convection"): Epstein 1988 (J. Heat Transfer 110, 885; not
+read, paywalled), as Cooper (NIST, NISTIR 5384, Eqs. 16 and 51) and Heiselberg 2009 (3rd Int. Workshop on Natural
+Ventilation; full text read) quote it: Q = Fr D² (g D Δρ / ρ̄)^½ each way, ρ̄ the two densities' mean (Cooper:
+Δρ/ρ̄ = ΔT/T̄ for one gas), Fr Epstein's whole-range fit over the opening's depth over its width, 0.055 for a thin rim,
+0.095 at its peak near L/D 0.6 (Li 2007, as read). Measured: Heiselberg's full-scale air, Fr about 0.050 at 0.035 ≤ L/D ≤
+0.115; Conover et al. 1995 0.035 to 0.047. Confidence: secondary for the constant; weak at a crucible's density ratio
+(4: every measurement had Δρ/ρ̄ ≤ 0.2) and its Grashof number (some 1e6, under Cooper's 2e7 for the turbulent regime).
+A stopper's bore or a lid's gap: the smaller of the two openings' flows. While a net flow leaves through it (a boiling
+vessel's steam), Cooper's combined model (NISTIR 5384, read in full; CFAST's ceiling vent, NIST TN 1889v1 Eq. 4.10):
+the exchange falls linearly with the pressure the net flow takes, to nothing at flooding, dP_flood = C_s² g Δρ D⁵ /
+(2 A²), C_s 0.754 for a round vent; the net flow an orifice's (the game's C_D 0.61) at that pressure, so what is left is
+1 − (V / V_flood)², V_flood = C_D C_s (g Δρ D⁵ / ρ_below)^½: a flask boiled hard purges its air. Held by `measured: a hot
+vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, ...`.

@@ -1,0 +1,202 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13, A thermometer of mercury in glass; §13.7; Stage 100) on data/benches/thermometer.json: a mercury thermometer read in the room, in ice water and in hot water. It reads its own mercury: at its ice mark in the ice water, and only after its bulb has come to what it stands in.",
+	"title": "Experiment: a mercury thermometer",
+	"bench": "../benches/thermometer.json",
+	"report": [
+		{
+			"label": "in the ice water it comes to read",
+			"unit": "C",
+			"truth": "0.0",
+			"ideal": 0.0,
+			"tolerance": 0.6,
+			"why": "Its scale was made there: its maker stood it in melting ice and marked where the thread ended, then in steam, and divided the stem evenly between the two marks."
+		},
+		{
+			"label": "moved from the ice water into the hot water, its reading",
+			"single": true,
+			"choices": [
+				{
+					"label": "climbs over some seconds",
+					"truth": "1"
+				},
+				{
+					"label": "jumps to the water's temperature at once",
+					"truth": "0"
+				},
+				{
+					"label": "stays where it was",
+					"truth": "0"
+				}
+			],
+			"why": "The water warms the bulb's glass, the glass its mercury: three quarters of a gram of glass and eight of mercury take the heat of some seconds through that little surface."
+		},
+		{
+			"label": "what a mercury thermometer reads is the temperature of",
+			"single": true,
+			"choices": [
+				{
+					"label": "its own mercury",
+					"truth": "1"
+				},
+				{
+					"label": "the liquid about its bulb",
+					"truth": "0"
+				},
+				{
+					"label": "the room",
+					"truth": "0"
+				}
+			],
+			"why": "The thread stands where the mercury's own volume puts it. It tells of the liquid about it only once its bulb has come to that liquid's temperature, and of a small sample only what the sample is after warming the thermometer."
+		}
+	],
+	"steps": [
+		{
+			"part": "In the room",
+			"title": "A mercury thermometer",
+			"text": "The thermometer on the bench is a sealed bulb of mercury with a fine tube over it. Click it: the readout says what its thread reads on its scale. Record its reading.",
+			"why": "Warm mercury takes more room than cold, seven times as much more as its glass does. What does not fit in the bulb stands in the stem.",
+			"checks": [
+				{
+					"text": "its reading in the room recorded",
+					"when": {
+						"item": "thermo",
+						"recorded": "reading_c",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:thermo"
+				},
+				{
+					"click": "record:thermo:reading_c"
+				}
+			]
+		},
+		{
+			"part": "Ice",
+			"title": "Into the ice water",
+			"text": "Pick up the thermometer, then right-click the beaker of ice water. In the menu, click \"stand it in\".",
+			"why": "Its bulb goes to the beaker's floor; its stem stands up out of the water.",
+			"checks": [
+				{
+					"text": "the thermometer in the ice water",
+					"when": {
+						"item": "thermo",
+						"stands_in": "cold"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:thermo",
+						"item:cold"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "Wait for it",
+			"text": "Watch its reading fall, fast at first and then slowly. When it has stopped, record it.",
+			"why": "Heat leaves the bulb as fast as the bulb is warmer than the water: less and less.",
+			"checks": [
+				{
+					"text": "it reads the ice point",
+					"when": {
+						"quantity": {
+							"item": "thermo",
+							"what": "reading_c"
+						},
+						"compare": "below",
+						"value": 0.5
+					},
+					"wait": true
+				},
+				{
+					"text": "its reading in the ice water recorded",
+					"when": {
+						"item": "thermo",
+						"recorded": "reading_c",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:thermo"
+				},
+				{
+					"click": "record:thermo:reading_c"
+				}
+			]
+		},
+		{
+			"part": "Hot",
+			"title": "Into the hot water",
+			"text": "Now stand it in the hot water the same way, and watch its reading as it goes.",
+			"why": "",
+			"checks": [
+				{
+					"text": "the thermometer in the hot water",
+					"when": {
+						"item": "thermo",
+						"stands_in": "hot"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:thermo",
+						"item:hot"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "And read it",
+			"text": "When its reading has stopped climbing, record it, and compare it with what the beaker's own readout says of the water.",
+			"why": "The two agree within a few tenths of a degree: the mercury's own bend between its two marks, and the part of its thread that stands out of the water, in the room's air.",
+			"checks": [
+				{
+					"text": "it has come to the hot water",
+					"when": {
+						"quantity": {
+							"item": "thermo",
+							"what": "reading_c"
+						},
+						"compare": "above",
+						"value": 50
+					},
+					"wait": true
+				},
+				{
+					"text": "its reading in the hot water recorded",
+					"when": {
+						"item": "thermo",
+						"recorded": "reading_c",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:thermo"
+				},
+				{
+					"click": "record:thermo:reading_c"
+				}
+			]
+		}
+	]
+}

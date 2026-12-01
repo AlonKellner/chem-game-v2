@@ -15,8 +15,8 @@ namespace {
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
-			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes" || what == "liquids";
+			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
+			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm";
 }
 
 bool is_gas(const std::string &species) {
@@ -153,6 +153,14 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return std::nullopt;
 	}
+	if (q.what == "rise_mm" || q.what == "column_mm") { // (Stage 100) a tubing's, by its name: how its liquid stands
+		for (const TubingView &t : view.tubings) {
+			if (t.id == q.item) {
+				return q.what == "column_mm" ? std::optional<double>(10.0 * t.column_cm) : t.dips ? std::optional<double>(10.0 * t.rise_cm) : std::nullopt;
+			}
+		}
+		return std::nullopt;
+	}
 	const ItemView *v = item_of(view, q.item);
 	if (v == nullptr) {
 		return std::nullopt;
@@ -224,6 +232,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	}
 	if (q.what == "scale_ml") { // (Stage 52) a burette's reading from its zero line
 		return v->scale_ml;
+	}
+	if (q.what == "reading_c") { // (Stage 100) a mercury thermometer's own reading: its thread on its scale
+		return v->thermometer ? std::optional<double>(v->reads_c) : std::nullopt;
 	}
 	if (q.what == "plunger_ml") { // (Stage 79) a syringe's scale at its plunger
 		return v->syringe ? std::optional<double>(v->plunger_ml) : std::nullopt;
@@ -353,6 +364,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		if (item.syringe) {
 			out.push_back(Quantity{ item.id, "plunger_ml", "g" }); // Stage 79
 		}
+		if (item.thermometer) {
+			out.push_back(Quantity{ item.id, "reading_c", "g" }); // Stage 100
+		}
 	}
 	if (item.kind == "balloon") {
 		out.push_back(Quantity{ item.id, "fill", "g" });
@@ -367,7 +381,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 
 QuantityKind kind_of(const Quantity &q) {
 	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
-			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids") {
+			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm") {
 		return QuantityKind::Other;
 	}
 	return fixed(q.what) ? QuantityKind::Vessel : QuantityKind::Material;
@@ -405,7 +419,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		}
 	}
 	if (kind == QuantityKind::Vessel) { // in the editor's order: the temperature, what it holds, then by phase
-		static const char *const ORDER[] = { "celsius", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" };
+		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" };
 		std::vector<std::string> ordered;
 		for (const char *w : ORDER) {
 			if (std::find(out.begin(), out.end(), w) != out.end()) {
@@ -432,7 +446,7 @@ const char *kind_name(QuantityKind kind) {
 }
 
 std::string unit(const Quantity &q) {
-	if (q.what == "celsius") {
+	if (q.what == "celsius" || q.what == "reading_c") {
 		return "C";
 	}
 	if (q.what == "valve" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
@@ -464,6 +478,9 @@ std::string unit(const Quantity &q) {
 	}
 	if (q.what == "locked" || q.what == "tubes" || q.what == "liquids") {
 		return "";
+	}
+	if (q.what == "rise_mm" || q.what == "column_mm") { // (Stage 100)
+		return "mm";
 	}
 	if (q.what == "bubbles_cm") {
 		return "cm";
@@ -500,6 +517,8 @@ std::string label(const LabView &, const Quantity &q) {
 		what = "solids held up";
 	} else if (q.what == "scale_ml") {
 		what = "burette reading";
+	} else if (q.what == "reading_c") {
+		what = "its reading";
 	} else if (q.what == "plunger_ml") {
 		what = "plunger";
 	} else if (q.what == "hand_n") {
@@ -510,6 +529,10 @@ std::string label(const LabView &, const Quantity &q) {
 		what = "tubing ends";
 	} else if (q.what == "liquids") {
 		what = "liquids, one over another";
+	} else if (q.what == "rise_mm") { // (Stage 100)
+		what = "liquid's end over the liquid around it";
+	} else if (q.what == "column_mm") {
+		what = "length of liquid";
 	} else if (q.what == "tap") {
 		what = "tap";
 	} else if (q.what == "flame_umol") {
@@ -541,7 +564,7 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "met") {
 		return value > 0.5 ? "met" : "not met";
 	}
-	if (q.what == "celsius" || q.what == "valve" || q.what == "fill") {
+	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "fill") {
 		return fmt("%.1f ", value) + unit(q);
 	}
 	if (q.measure == "purity") {
@@ -576,6 +599,9 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "tubes" || q.what == "liquids") {
 		return fmt("%.0f", value);
+	}
+	if (q.what == "rise_mm" || q.what == "column_mm") { // (Stage 100)
+		return fmt("%.1f mm", value);
 	}
 	if (q.what == "ph") {
 		return fmt("pH %.2f", value);
@@ -895,7 +921,7 @@ bool holds(const Cond &c, const CondContext &x) {
 		(c.drains_to && id_at(x.view, v.drains_to) != *c.drains_to) || (c.stands_in && v.stands_in != *c.stands_in) || (c.probe_on && v.probe_on != *c.probe_on)) {
 		return false;
 	}
-	if ((c.submitted && v.submitted != *c.submitted) || (c.stirred && v.stirred != *c.stirred) || (c.divided && (v.divider_mm > 0.0) != *c.divided) || (c.lit && v.lit != *c.lit) || (c.burst && v.burst != *c.burst) || (c.slot && v.slot != *c.slot)) {
+	if ((c.submitted && v.submitted != *c.submitted) || (c.stirred && v.stirred != *c.stirred) || (c.divided && (v.divider_mm > 0.0) != *c.divided) || (c.lit && v.lit != *c.lit) || (c.caught_up && (std::fabs(v.read_lag_k) < 0.05) != *c.caught_up) || (c.burst && v.burst != *c.burst) || (c.slot && v.slot != *c.slot)) {
 		return false;
 	}
 	if ((c.valve_at_least && !(v.valve >= *c.valve_at_least)) || (c.valve_at_most && !(v.valve <= *c.valve_at_most))) {

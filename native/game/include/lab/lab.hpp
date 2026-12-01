@@ -98,6 +98,7 @@ struct ItemView {
 	bool sealed = false, screwed = false;
 	double gives_way_kpa = 0.0;
 	double hold_n = 0.0;
+	double lid_mm = 0.0; // (Stage 111) a stopper that is a lid: the widest mouth it rests on, mm
 	double valve = 0.0; // a burner
 	std::vector<std::pair<std::string, double>> flame_load; // (Stage 82) a burner: the metals in its flame (symbol, mol)
 	std::string lamp; // (Stage 85) a discharge lamp's gas: a burner that heats nothing, its valve its power
@@ -127,6 +128,10 @@ struct ItemView {
 	bool plunger_hand = false, plunger_locked = false; // a hand on it; its lock on (it holds where the hand leaves it)
 	double plunger_ml = 0.0, plunger_most_ml = 0.0, plunger_target_ml = 0.0, plunger_force_n = 0.0;
 	int tube = -1;
+	// (Stage 100) a thermometer of mercury in glass: what it reads on its scale, C (its thread's end between its two
+	// marks: the truth of where the thread stands), and its thread's end, cm up its stem
+	bool thermometer = false;
+	double reads_c = 0.0, thread_cm = 0.0;
 	double volume_ml = 0.0; // a vessel's own
 	double capacity_ml = 0.0; // a balloon's
 	double wall_mm = 0.0; // a vessel's wall, how thick: what is seen through it bends by it (§12.3)
@@ -171,6 +176,7 @@ struct ItemView {
 	// offset, to its resolution
 	std::string label;
 	std::optional<double> read_c, read_ph, read_ml, read_kpa; // (read_kpa: its gauge, Stage 54)
+	double read_lag_k = 0.0; // (Stage 111) how far its thermometer still lags what it follows, K (by the truth: none)
 	std::optional<double> read_us_cm; // its conductivity meter's (Stage 65)
 	double marks_ml = 0.0;
 	// volumetric glass (Stage 52): its class A tolerance and its scale's divisions, mL; a mark's true volume (a pipette's,
@@ -276,8 +282,16 @@ struct TubingView {
 	// them by its length, and its ends are in no vessel
 	bool flexible = false;
 	int from = -1, to = -1;
+	// (Stage 100) a thermometer's stem (`from`: its thermometer): no tubing to take off or to read by itself
+	bool stem = false;
 	double liquid_ml = 0.0;
 	std::vector<Slug> slugs;
+	// (Stage 100, GAME_SPEC §6: a liquid's end pulls) how its liquid stands: the length of liquid along it, cm; and,
+	// where an end dips in a vessel (`dips`; its end a before its end b), the height of the far end of the liquid that
+	// reaches from that end over the liquid's surface in the vessel, cm (under nought: under it; no liquid in it at
+	// that end: its end's own height over the surface)
+	double column_cm = 0.0, rise_cm = 0.0;
+	bool dips = false;
 };
 
 struct LabView {

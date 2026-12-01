@@ -1,0 +1,16 @@
+{"format": "chem-play/1", "note": "Stage 111: magnesium burned in a crucible in the experiment magnesium_oxide: the crucible and its lid, the ribbon in, over the burner on a pipeclay triangle, the lid lifted for the flare; pictures (LAB_SHOTS).", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:magnesium_oxide", "button": "click"},
+	{"frames": 60, "mark": "settled", "shot": "crucible-bench"},
+	{"do": {"do": "tip", "from": "ribbon", "to": "crucible", "all": true}},
+	{"do": {"do": "attach", "item": "lid", "to": "crucible"}},
+	{"do": {"do": "heat", "burner": "burner", "vessel": "crucible"}},
+	{"do": {"do": "valve", "burner": "burner", "to": 1.0}},
+	{"do": {"do": "wait", "seconds": 90}},
+	{"frames": 60, "mark": "settled", "shot": "crucible-lid-on"},
+	{"do": {"do": "detach", "item": "lid"}},
+	{"do": {"do": "wait", "seconds": 3}},
+	{"frames": 60, "mark": "settled", "shot": "crucible-flare"},
+	{"do": {"do": "wait", "seconds": 300}},
+	{"frames": 60, "mark": "settled", "shot": "crucible-oxide"}
+]}

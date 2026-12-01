@@ -1,0 +1,137 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13.7, Stage 100) on data/benches/capillary.json: water stands higher in a glass tube the finer its bore; taken out of the water, a tube keeps what its end's pull holds.",
+	"title": "Experiment: water in fine tubes",
+	"bench": "../benches/capillary.json",
+	"report": [
+		{
+			"label": "water kept in the 2 mm tube",
+			"unit": "mm",
+			"truth": "t2.column_mm",
+			"tolerance": 1.0,
+			"why": "The height it stood over the beaker's water: where the water wets the glass, its surface pulls it up along the wall with 4 sigma / D, 144 Pa in a bore of 2 mm, and 14.9 mm of water weigh that."
+		},
+		{
+			"label": "water kept in the 1 mm tube",
+			"unit": "mm",
+			"truth": "t1.column_mm",
+			"tolerance": 1.5,
+			"why": "Half the bore, twice the pull for each part of the water's cross-section: 29.7 mm."
+		},
+		{
+			"label": "water kept in the 0.5 mm tube",
+			"unit": "mm",
+			"truth": "t05.column_mm",
+			"tolerance": 2.5,
+			"why": "59.4 mm: Jurin's law, the height times the bore is one number for a liquid in glass (for water at 20 C the height times the radius is 14.9 mm2)."
+		},
+		{
+			"label": "halve a tube's bore, and its water stands",
+			"single": true,
+			"choices": [
+				{
+					"label": "twice as high",
+					"truth": "1"
+				},
+				{
+					"label": "as high as before",
+					"truth": "0"
+				},
+				{
+					"label": "half as high",
+					"truth": "0"
+				}
+			],
+			"why": "The pull is along the line where the water's surface meets the glass, the bore's circumference; the weight is the column's, by the bore's area. Their ratio goes as one over the bore."
+		},
+		{
+			"label": "taken out of the water, a tube",
+			"single": true,
+			"choices": [
+				{
+					"label": "keeps the height it had over the water",
+					"truth": "1"
+				},
+				{
+					"label": "keeps all that was in it",
+					"truth": "0"
+				},
+				{
+					"label": "runs empty",
+					"truth": "0"
+				}
+			],
+			"why": "The surface at its upper end still pulls as hard; what hung under the beaker's surface is more than that pull holds, and runs out. No air comes in at its mouth: a bubble would have the same surface to make."
+		}
+	],
+	"steps": [
+		{
+			"part": "Three tubes",
+			"title": "Water in fine tubes",
+			"text": "Three glass tubes stand in the purple water, with bores of 2, 1 and 0.5 mm: in each a thread of it has climbed over the water around it. Point at each tube and read how high. Write the three heights down: you will be asked for them.",
+			"why": "Water wets clean glass. Its surface meets the wall all round the bore and pulls up along it; the finer the bore, the less water there is to lift for each millimetre of that line.",
+			"checks": [
+				{
+					"text": "the water has climbed the finest tube",
+					"when": {
+						"quantity": {
+							"item": "t05",
+							"what": "rise_mm"
+						},
+						"compare": "above",
+						"value": 55
+					},
+					"wait": true
+				}
+			],
+			"play": []
+		},
+		{
+			"part": "Out of the water",
+			"title": "Take the beaker away",
+			"text": "Drag the beaker out from under the tubes and put it down further along the bench. The tubes stay where they are, held from above.",
+			"why": "With its mouth in the air a tube has only its own water's weight to carry.",
+			"checks": [
+				{
+					"text": "the beaker is out from under the tubes",
+					"when": {
+						"quantity": {
+							"item": "water",
+							"what": "tubes"
+						},
+						"compare": "below",
+						"value": 0.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:water",
+						"square:18,7"
+					]
+				}
+			]
+		},
+		{
+			"title": "What each keeps",
+			"text": "Each tube lets water run out of its mouth, and then holds the rest. The finest takes the longest, some seconds: a bore half as wide lets a sixteenth of the water through. Point at each and read the length of liquid in it.",
+			"why": "What a tube keeps is the height its water stood over the beaker's: that much the pull of its upper surface carries, in the water or out of it.",
+			"checks": [
+				{
+					"text": "the finest tube has let its water run down to what it holds",
+					"when": {
+						"quantity": {
+							"item": "t05",
+							"what": "column_mm"
+						},
+						"compare": "below",
+						"value": 60.5
+					},
+					"wait": true
+				}
+			],
+			"play": []
+		}
+	]
+}

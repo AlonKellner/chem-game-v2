@@ -149,6 +149,9 @@ LIQUIDS["mercury"] = {
     "compressibility_degree": 2,
     "tension": {"tc_k": round(273.15 + 490.6 / 0.2049, 3), "terms": [[round((490.6 + 0.2049 * 273.15) * 1e-3, 7), 1.0]]},
     "dissolves": False,
+    # (Stage 100) on borosilicate glass (Corning 7740) at 25 C, the equilibrium angle (advancing 133, receding 134):
+    # Schwartz and Ellison, NASA CR-54708 (1966), Table XI
+    "contact_glass_deg": 133.5,
 }
 
 
@@ -255,6 +258,8 @@ def build(name, d):
         entry["tension"] = d["tension"]
     if not d.get("dissolves", True):
         entry["dissolves"] = False
+    if "contact_glass_deg" in d:  # (Stage 100) its angle of contact with glass (none: it wets it, 0)
+        entry["contact_glass_deg"] = d["contact_glass_deg"]
     entry["viscosity"] = [{"celsius": t, "mpa_s": v} for t, v in d["viscosity"]]
     entry["solvent"] = rows
     return entry, worst
@@ -317,7 +322,7 @@ def main():
                     "beyond its range, its value and slope at the end), its compressibility (Stage 99: each liquid's own, "
                     "in Kell's form, 1/kPa), its surface tension against its vapour (Stage 99: tension, the sum of a (1 - T / "
                     "tc_k)^n over its terms [a N/m, n]; water's is data/flow.json's), whether it holds what is dissolved "
-                    "(Stage 99: dissolves, false for mercury and the oils: molality is per the liquids that do), its viscosity "
+                    "(Stage 99: dissolves, false for mercury and the oils: molality is per the liquids that do), its angle of contact with glass in degrees (Stage 100: contact_glass_deg; none: it wets glass, 0, as water does clean glass), its viscosity "
                     "by temperature, and its rows for convection and conduction. Water first: a liquid with no entry, and "
                     "every solute, grows and flows as water does. "
                     "Water's rows are Stage 47's, 65's, 67's and 88's, moved here from data/solutions.json unchanged.",

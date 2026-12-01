@@ -1394,6 +1394,10 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		if (!item(c, "vessel", Kind::Vessel, at, why)) {
 			return false;
 		}
+		if (thermometer_of(items[static_cast<size_t>(at)]) != nullptr) { // (Stage 100)
+			why = "\"" + items[static_cast<size_t>(at)].id + "\" is sealed glass: nothing stirs it";
+			return false;
+		}
 		const bool on = c.value("on", true);
 		if (!on_bench(items[static_cast<size_t>(at)], why) || !boundary(why)) {
 			return false;
@@ -1878,7 +1882,12 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		return lay_tubing(c.at("id").get<std::string>(), std::move(points), c.contains("bore_mm") ? c.at("bore_mm").get<double>() / 10.0 : glass::glass_tubing().bore, why);
 	}
 	if (what == "untube" && c.contains("tubing")) {
-		return take_tubing(c.at("tubing").get<std::string>(), why);
+		const std::string id = c.at("tubing").get<std::string>();
+		if (const int at = find_tubing(id); at >= 0 && tubings[static_cast<size_t>(at)].stem) { // (Stage 100)
+			why = "\"" + id + "\" is a thermometer's stem: it is sealed to its bulb";
+			return false;
+		}
+		return take_tubing(id, why);
 	}
 	if (what == "tube" || what == "untube") {
 		// (Stage 79) two syringes' nozzles joined by a tube: one space, gas and liquid both passing; taken off, each
@@ -1957,6 +1966,11 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		y.tube = thing;
 		x.tubing = y.tubing = EdgeId{};
 		return true;
+	}
+	if (what == "attach" && c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0 &&
+			thermometer_of(items[static_cast<size_t>(find(c.at("item").get<std::string>()))]) != nullptr) { // (Stage 100)
+		why = "\"" + c.at("item").get<std::string>() + "\" has no mouth to put on another: it stands in a vessel";
+		return false;
 	}
 	if (what == "attach") {
 		int thing = -1, to = -1;
@@ -2067,8 +2081,13 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			leave_balances(thing, was);
 			return true;
 		}
-		// adjacency (Stage 27): its fitting seals a neck, not a wide mouth
-		if (const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml); g != nullptr && 2.0 * g->mouth() > glass::seals()) {
+		// adjacency (Stage 27): its fitting seals a neck, not a wide mouth; (Stage 111) a lid rests on a mouth up to its width
+		if (const glass::Vessel *g = glass::find(v.glassware, v.nominal_ml); g != nullptr && x.lid_mm > 0.0) {
+			if (20.0 * g->mouth() > x.lid_mm) {
+				why = "\"" + x.id + "\" does not cover \"" + v.id + "\"'s " + text_of("%.0f mm mouth", 20.0 * g->mouth()) + text_of(": it covers a mouth up to %.0f mm", x.lid_mm);
+				return false;
+			}
+		} else if (g != nullptr && 2.0 * g->mouth() > glass::seals()) {
 			why = "\"" + x.id + "\" does not seal \"" + v.id + "\"'s " + text_of("%.0f mm mouth", 20.0 * g->mouth()) + text_of(": it fits a neck up to %.0f mm", 10.0 * glass::seals());
 			return false;
 		}

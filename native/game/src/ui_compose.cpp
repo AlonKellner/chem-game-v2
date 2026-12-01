@@ -39,8 +39,8 @@ auto Ui::Impl::compose() -> void {
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const std::string who = i >= supply_base ? std::string(supply_name(v.id)) : v.id; // (Stage 61: a supply's box apart from its first copy)
-		if (v.kind == "stopper") { // rubber (Stage 28), opaque, lit by the room
-			thing(who, "body", OpticsBody::Slab, r, 4.0f, "rubber", nullptr, in_hand);
+		if (v.kind == "stopper") { // rubber (Stage 28), opaque, lit by the room; (Stage 111) a lid, white porcelain
+			thing(who, "body", OpticsBody::Slab, r, v.lid_mm > 0.0 ? 2.0f : 4.0f, v.lid_mm > 0.0 ? "ground_glass" : "rubber", nullptr, in_hand);
 		} else if (v.kind == "vessel" || v.kind == "balloon") {
 			OpticsBody body{ &v, r.x, r.y, r.w, r.h };
 			body.layer = in_hand ? 1 : 0; // (Stage 83: standing in a vessel, in it: on its layer, linked below)
@@ -292,10 +292,12 @@ auto Ui::Impl::compose() -> void {
 		if (v.kind != "burner" || v.under < 0 || i == drag || !on_bench(v.under)) {
 			continue;
 		}
-		// a vessel over a burner stands on a wire gauze over a tripod
+		// a vessel over a burner stands on a wire gauze over a tripod; (Stage 111) a crucible in a pipeclay triangle, its
+		// white clay across its sides a third of the way up, in the flame
 		const Rect pot = drawn(v.under), flame = drawn(i);
-		const float gauze = pot.y + pot.h, ground = flame.y + flame.h;
-		thing(v.id, "gauze", OpticsBody::Slab, Rect{ pot.x - 8, gauze, pot.w + 16, 3 }, 1.0f, "burner_metal", nullptr, false);
+		const bool crucible = view.items[static_cast<size_t>(v.under)].glassware == "crucible";
+		const float gauze = crucible ? pot.y + pot.h * 0.67f : pot.y + pot.h, ground = flame.y + flame.h;
+		thing(v.id, crucible ? "triangle" : "gauze", OpticsBody::Slab, Rect{ pot.x - 8, gauze, pot.w + 16, 3 }, 1.0f, crucible ? "ground_glass" : "burner_metal", nullptr, false);
 		bar(v.id, "leg left", pot.x - 4, gauze + 2, pot.x - 14, ground, 3.0f, "burner_metal", false);
 		bar(v.id, "leg right", pot.x + pot.w + 4, gauze + 2, pot.x + pot.w + 14, ground, 3.0f, "burner_metal", false);
 	}
@@ -448,12 +450,32 @@ auto Ui::Impl::compose() -> void {
 	tubing_tubes.reserve(view.tubings.size());
 	for (const TubingView &t : view.tubings) {
 		const double gap_px = OpticsRoom().gap_px, gap_cm = gap_px / GLASS_PX_PER_CM;
-		const tubing::End a{ t.a.item, t.a.port_cm, t.a.rim_cm }, b{ t.b.item, t.b.port_cm, t.b.rim_cm };
+		tubing::End a{ t.a.item, t.a.port_cm, t.a.rim_cm }, b{ t.b.item, t.b.port_cm, t.b.rim_cm };
 		std::vector<tubing::Point> points;
 		for (const std::array<double, 2> &p : t.path) {
 			points.push_back(tubing::Point{ p[0], p[1] });
 		}
-		const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, static_cast<double>(t.layer) * gap_cm, glass::glass_tubing().bridge * static_cast<double>(t.layer));
+		int layer = t.layer, carried = -1;
+		if (t.stem && t.from >= 0 && t.from < static_cast<int>(view.items.size())) {
+			// (Stage 100) a thermometer's stem is of its glass: in hand it is carried with its bulb (the lab lays it where
+			// the bulb is put down), from where the bulb is drawn, in no vessel, on the hand's layer; put away, with it
+			const int owner = t.from;
+			const std::string &place = view.items[static_cast<size_t>(owner)].place;
+			const bool held = (owner == drag && (moved || carrying)) || (carrying_group() && chosen(owner) && place == "bench");
+			if (hidden(owner) || (!held && place != "bench" && place != "in")) {
+				continue;
+			}
+			if (held) {
+				const Rect r = drawn(owner);
+				const double x = bench_cm_x(r.cx()), z = bench_cm_z(r.y), along = t.length_cm;
+				points = { tubing::Point{ x, z }, tubing::Point{ x, z + along } };
+				a = tubing::End{};
+				b = tubing::End{};
+				layer = 0;
+				carried = vessel_body[static_cast<size_t>(owner)] >= 0 ? bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(owner)])].layer : 1;
+			}
+		}
+		const tubing::Pictured p = tubing::pictured(points, 0.1 * t.bend_mm, a, b, static_cast<double>(layer) * gap_cm, glass::glass_tubing().bridge * static_cast<double>(layer));
 		if (!p.path.good()) {
 			continue;
 		}
@@ -509,6 +531,9 @@ auto Ui::Impl::compose() -> void {
 			OpticsBody s = section;
 			s.tubing_from = from;
 			s.tubing_to = to;
+			if (carried >= 0) {
+				s.layer = carried; // (a carried thermometer's stem: with its bulb)
+			}
 			// in a vessel that stands on the bench: of its complex (one in hand is carried away from it)
 			if (host >= 0 && host < static_cast<int>(vessel_body.size()) && vessel_body[static_cast<size_t>(host)] >= 0 && bodies[static_cast<size_t>(vessel_body[static_cast<size_t>(host)])].layer == 0) {
 				s.within = vessel_body[static_cast<size_t>(host)];
@@ -516,18 +541,18 @@ auto Ui::Impl::compose() -> void {
 			bodies.push_back(s);
 			return &bodies.back();
 		};
-		stretch(0.0, p.cuts[0], t.a.item);
+		stretch(0.0, p.cuts[0], a.item);
 		if (OpticsBody *bridge = stretch(p.cuts[0], p.cuts[1], -1)) {
-			bridge->layer_to = t.layer;
+			bridge->layer_to = layer;
 		}
-		if (OpticsBody *rest = stretch(p.cuts[1], p.cuts[2], -1)) {
-			rest->layer = t.layer;
-			rest->depth = static_cast<float>(static_cast<double>(t.layer) * gap_px);
+		if (OpticsBody *rest = stretch(p.cuts[1], p.cuts[2], -1); rest != nullptr && carried < 0) {
+			rest->layer = layer;
+			rest->depth = static_cast<float>(static_cast<double>(layer) * gap_px);
 		}
 		if (OpticsBody *bridge = stretch(p.cuts[2], p.cuts[3], -1)) {
-			bridge->layer_to = t.layer;
+			bridge->layer_to = layer;
 		}
-		stretch(p.cuts[3], p.path.length(), t.b.item);
+		stretch(p.cuts[3], p.path.length(), b.item);
 	}
 	// the wires and the rigs between things on the bench
 	for (const Wire &w : view.wires) {

@@ -527,6 +527,12 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				}
 			}
 			def.dissolves = l.value("dissolves", true);
+			// (Stage 100) its angle of contact with glass, degrees (none: it wets it)
+			const double contact = l.value("contact_glass_deg", 0.0);
+			if (!(contact >= 0.0) || !(contact <= 180.0)) {
+				fail(liquids_file, "a liquid's angle of contact with glass is from 0 to 180 degrees");
+			}
+			def.contact_cos = std::cos(contact * 3.14159265358979323846 / 180.0);
 			density_of(l, def.density, def.density_b, def.density_low, def.density_high);
 			viscosity_of(l, def.viscosity);
 			rows_of(l, def.solvent);
@@ -895,10 +901,10 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		char more[700]; // (Stage 99)
 		std::snprintf(more, sizeof more,
 				"\t\tl.compressibility = { %.17g, %.17g, %.17g, %.17g, %.17g, %.17g };\n\t\tl.compressibility_b = %.17g;\n\t\tl.compressibility_low = %.17g;\n"
-				"\t\tl.compressibility_high = %.17g;\n\t\tl.tension_tc = %.17g;\n\t\tl.tension_a = { %.17g, %.17g, %.17g };\n\t\tl.tension_n = { %.17g, %.17g, %.17g };\n\t\tl.dissolves = %s;\n",
+				"\t\tl.compressibility_high = %.17g;\n\t\tl.tension_tc = %.17g;\n\t\tl.tension_a = { %.17g, %.17g, %.17g };\n\t\tl.tension_n = { %.17g, %.17g, %.17g };\n\t\tl.dissolves = %s;\n\t\tl.contact_cos = %.17g;\n",
 				l.compressibility[0], l.compressibility[1], l.compressibility[2], l.compressibility[3], l.compressibility[4], l.compressibility[5], l.compressibility_b,
 				l.compressibility_low, l.compressibility_high, l.tension_tc, l.tension_a[0], l.tension_a[1], l.tension_a[2], l.tension_n[0], l.tension_n[1], l.tension_n[2],
-				l.dissolves ? "true" : "false");
+				l.dissolves ? "true" : "false", l.contact_cos);
 		cpp << range << more << "\t\tl.viscosity = {\n";
 		for (const chem::ViscosityPoint &v : l.viscosity) {
 			char point[80];

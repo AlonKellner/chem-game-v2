@@ -164,10 +164,18 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.burst = item.burst;
 	v.screwed = item.screwed;
 	v.hold_n = item.hold_n;
+	v.lid_mm = item.lid_mm; // (Stage 111)
 	if (item.kind == Kind::Vessel) {
 		v.pressure_kpa = m.pressure_pa(item) / 1000.0;
 		v.sealed = m.sealed(item);
 		v.gives_way_kpa = (m.gives_way(item) + P_ATMOSPHERE) / 1000.0;
+	}
+	if (thermometer_of(item) != nullptr) { // (Stage 100)
+		if (const std::optional<double> reads = m.reads_c(item); reads) {
+			v.thermometer = true;
+			v.reads_c = *reads;
+			v.thread_cm = m.thread_cm(item).value_or(0.0);
+		}
 	}
 	if (const glass::Vessel *g = syringe_of(item); g != nullptr && item.cell.index >= 0) {
 		// (Stage 79) its plunger: where it stands on its scale, held toward where or free, the hand's force
@@ -342,6 +350,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			const instruments::Meter t = instruments::thermometer(), ph = instruments::ph_meter();
 			const double reads_c = m.instruments && !std::isnan(item.read_kelvin) ? item.read_kelvin - 273.15 : v.celsius; // (its lag, Stage 52)
 			v.read_c = instruments::rounded(reads_c + t.accuracy * instruments::share(m.seed, item.id + ":thermometer"), t.resolution);
+			v.read_lag_k = reads_c - v.celsius; // (Stage 111)
 			if (v.ph) {
 				v.read_ph = instruments::rounded(*v.ph + ph.accuracy * instruments::share(m.seed, item.id + ":ph"), ph.resolution);
 			}

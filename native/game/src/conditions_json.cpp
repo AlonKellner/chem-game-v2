@@ -20,6 +20,9 @@ bool CondReader::item(const json &j, const char *key, std::string &out) {
 	for (const ItemView &s : bench.supplies) {
 		supply = supply || s.id == out;
 	}
+	for (const TubingView &t : bench.tubings) { // (Stage 100: a tubing the bench laid, by its name: how its liquid stands)
+		supply = supply || t.id == out;
+	}
 	return item_of(bench, out) != nullptr || supply || fail("the bench has no item \"" + out + "\"");
 }
 
@@ -189,6 +192,8 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "stirred", c.stirred);
 		} else if (key == "lit") { // (Stage 124)
 			ok = flag(v, "lit", c.lit);
+		} else if (key == "caught_up") { // (Stage 111)
+			ok = flag(v, "caught_up", c.caught_up);
 		} else if (key == "divided") {
 			ok = flag(v, "divided", c.divided);
 		} else if (key == "burst") {
@@ -330,7 +335,7 @@ bool CondReader::cond(const json &j, Cond &c) {
 			return fail("a quantity names no \"item\"");
 		}
 	}
-	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.lit || c.burst || c.valve_at_least || c.valve_at_most || c.above_c || c.below_c ||
+	const bool per_item = c.place || c.on || c.under || c.drains_to || c.stands_in || c.submitted || c.slot || c.stirred || c.lit || c.caught_up || c.burst || c.valve_at_least || c.valve_at_most || c.above_c || c.below_c ||
 			c.liquid_above_ml || c.liquid_below_ml || !c.species.empty() || c.holds_only;
 	if (per_item && c.item.empty()) {
 		return fail("a condition on an item names no \"item\"");

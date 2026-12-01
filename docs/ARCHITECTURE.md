@@ -83,10 +83,13 @@ paragraph: a line break inside one reads as a space.
   `thermo.hpp`: each liquid's own (`liquid_density_at`, `expansion(table, liquid, T)`, `liquid_viscosity`, `liquid_at`) and a cell's mixture's (`cell_liquid_viscosity`, Grunberg and Nissan; `cell_liquid_at`; `cell_liquid_volume`; `liquid_viscosity_of` amounts);
   a cell's expanding volume one group per liquid (`Expanding`: Sealed, Pressed, Content, `AffinityProbe`; water alone to the bit);
   NRTL among a cell's liquids in a liquid's activity (`Mix::liquid_*`, `nrtl()` in `complete()`; `CellMixtures::liquid_*`).
+  Stage 111: the surface law's gas driver (`surface_steps`' pressure: its partial pressure, its diffusion to the grains); an edge's buoyant exchange (`Edge::convection`,
+  `World::set_convection`, in `exchange_gases`; E1 admits it).
   `sim.hpp`: `gas_rate`, `gas_extent` (exact in the first ordered reactant over a step).
   `invariants.hpp`: L1 (a liquid's activity is x gamma by NRTL, worked out apart), L2 (Gibbs and Duhem).
   Stage 99: liquids of their own, and liquids that do not mix. `species.hpp`: a liquid's own compressibility, surface tension and whether it holds what is dissolved (`LiquidDef`, `SpeciesDef::dissolves`).
   Stage 127: `sim.hpp`'s `liquids_apart` (two layers' liquids meet at a boundary: the column's own test, for the lab's view).
+  Stage 100 (a liquid's end pulls): `species.hpp`'s `LiquidDef::contact_cos` (a liquid's angle of contact with glass), `thermo.hpp`'s `liquid_wetting` and `cell_liquid_wetting`; `world.hpp`: the surface's reservoir of work (`CellMeta::surface`, `surface_cell`, `surface_edge`; made with a world's first tube), `Slid::pull` and `Slid::surface`; `src/closure.cpp`: an interface's pull, a tube's mouth's meniscus, an open end's port at the tube's end, Newton's step turned away from a crossing's turn; `invariants.hpp`: `check_Y1`.
   `thermo.hpp`: `compressibility(table, liquid, T)`, `liquid_tension`, `cell_liquid_tension`; a sealed cell's and a pressed layer's liquids each giving by its own (`Sealed::at`, `Pressed::at`: sums over the liquids, one liquid's Stage 88's to the bit);
   the hull (`thermo.cpp`: `nrtl_at`, `flash`: Michelsen's shares and successive substitution; `nrtl()` gives each species the activity it has in the liquids the cell stands as); `liquids_of` (those liquids, each species' share in each); molality per the liquids that dissolve (`Mix::solvent`, `CellMixtures::solvent`).
   `strata.cpp`: alikeness counts liquids (`contrast`), a boundary between two layers whose liquids together would be two (`apart`), a layer of two liquids parted, each liquid species crossing between layers down its activity (`liquids_cross`); `tube.cpp`: a gas under a pascal stays with its liquid when a slug parts.
@@ -148,6 +151,8 @@ paragraph: a line break inside one reads as a space.
   Stage 96: a tube's slug its own liquid's colour (`OpticsTube::Slug::layer`: a band of the body along the path, read by `tube_along` in the per-pixel source); a torus met by a ray along its axis solved from where the ray is level with its tube's circle;
   Stage 127 (A vessel's liquids, each its own medium): `LayerView::apart` (`lab.hpp`: a layer meets the liquid under it at a boundary); the scene's strata in the shapes' head (`SHAPE_BLOCK` 12: `STRATA_LIE`, `STRATA_SETS`), each one's index and k in its lowest band's set, in the body's tags; the per-pixel source's `liquid_media` and `inside_between`; `check` O32 in `test_reflection.cpp`;
   Stage 98: `tubing.hpp`: how flexible tubing hangs (`hanging`); the lab's hose between two syringes (`lab_tubing.cpp`: `lay_hose`, `take_hose`, `follow_hoses`), a tubing's bore a choice (`glass::tubing_of`), the screen's 12 mm (`ui_tubing.cpp`);
+  Stage 100 (capillary tubing): `glassware.hpp`'s `tubing_bores_offered` (a bore from 0.5 mm; a bend no tighter than the tube's outer diameter); `lab.hpp`'s `TubingView::column_cm`, `rise_cm` and `dips`; a tubing's own quantities `column_mm` and `rise_mm` (`conditions.cpp`; a tubing's id an item to a condition: `conditions_json.cpp`); a vessel's height for a tube's end its inside floor's (`lab_vessels.cpp`: `set_heights`); a tubing's readout (`ui_readout.cpp`) and its button's bores in turn (`ui_tubing.cpp`); `tubing.cpp`'s `pictured`: a vessel's stretch at most half the tubing only where both ends are in vessels.
+  Stage 100 (a thermometer of mercury in glass): `glassware.hpp`'s `Vessel::thermometer` and its stem's numbers (`stem_tall`, `stem_across`, `stem_bore`, `ice_mark`, `glass_grows`, `glass_conducts`); `src/lab_thermometer.cpp`: `thermometer_of`, the stem laid and followed (`lay_stem`, `stem_points`, `follow_stems`; `Tubing::stem`), the glass fitted and the stem's heat set each step (`fit_glass`, `set_stems`), the scale and the reading (`thread_at`, `marks_of`, `thread_cm`, `reads_c`); `ItemView::thermometer`, `reads_c`, `thread_cm` and `TubingView::stem` (`lab.hpp`); the quantity `reading_c` (`conditions.cpp`, `notebook.cpp`).
   `tubing.hpp` (Stage 97, GAME_SPEC §13, Glass tubing): where a tubing laid on the bench lies, pure: the core's path from its points, the vessel an end is in (`end_in`), a path crossing itself, the tubing layers (`layers`), the picture's path with its bridges and its cuts (`pictured`);
   Stage 97: `lab.hpp`: `TubingView`, `LabView::tubings`; the lab's `tubing` and `untube {tubing}`, ends that follow the bench, a tubing in the report, the save and the digest; `glassware.hpp`: `glass_tubing()`; `conditions`: a vessel's `tubes`;
   Stage 97: `ui`: glass tubing's sections among the scene's bodies (`compose`), laid by clicks from the parts' drawer (`tubing_press`, `lay_press`), `tubing:*` and `tubing-point:*` located; `optics_scene.hpp`: `OpticsRoom::px_per_cm` (a tube's scale), a vessel's tube of its vessel's complex alone;
@@ -266,6 +271,9 @@ paragraph: a line break inside one reads as a space.
   Stage 108: a stopper with a bore (`bore_mm`, `bore_length_mm`: the mouth open, its gas exchange through the bore in series), a stoppered vessel moved with its stopper (`Lab::Impl::joined`), one vessel standing in another wherever its profile fits;
   each liquid's own in the walls' film (`walls::into_water`'s `liquid`), filtration's viscosity, the floor's bed and a pour's volume;
   the experiments `mixtures` and `dumas`.
+  Stage 111: a porcelain crucible (`glassware.cpp`'s `crucible`) and its lid (a stopper's `lid_mm`), a pipeclay triangle (`ui_compose.cpp`);
+  each vessel's mouth's buoyant exchange (`set_exchanges`, `walls::exchange_flow`: Epstein's), `gas_density`; a thermometer's `caught_up` condition;
+  the experiments `magnesium_oxide` and `specific_heat`.
   Stage 124: the spirit burner (`lab_spirit.cpp`: its zone, wick's top and bottle, `Item::Spirit`; `set_spirits` each step: Spalding's feed, the match, its light, Sibulkin's heat to what stands over it;
   `light`, `snuff`; weighed as a vessel; `flame::wick_kg_s`, `flame::to_floor_w_k`; a lit one holds the step to 1/60 s, `hand_longest`), a burner's `lit` condition,
   what stands on an instrument picked before it (`item_at`); the experiment `combustion`.
@@ -304,6 +312,8 @@ paragraph: a line break inside one reads as a space.
   
   Stage 108: `liquids.json`, each liquid's own (water's moved there from `solutions.json`) and the NRTL pairs (`tools/liquids_data.py` writes it, `tools/nrtl_fit.py` fits the pairs and the vapours).
   Stage 99: mercury and dodecane in `liquids.json`, each liquid's `compressibility`, `tension` and `dissolves`, the pairs that split by their solubilities (`tools/nrtl_fit.py`: `VAPOURS`, `SPLITS`, `hull_over`); the bench and tutorial `oil_and_water`.
+  Stage 100: `liquids.json`'s `contact_glass_deg` (a liquid's angle of contact with glass); `glassware.json`'s `glass_tubing.sizes` (`bore_least_mm` 0.5, `offered_mm`); `benches/capillary.json` and `tutorials/capillary.json` (the experiment `capillary`).
+  Stage 100: `glassware.json`'s kind `thermometer` (its bulb's size, its stem's `thermometer` block).
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).
