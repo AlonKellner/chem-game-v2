@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-01, Stage 101; signed off by the user: "Let's land this and proceed")
+## 0.129.1 (2026-12-01, Stage 101; signed off by the user: "Let's land this and proceed")
 
 - §6, **the room's pressure** (Stage 101, `docs/TDD_101_PRESSURE_AROUND.md`): a world's own, fixed for its life; at
   one atmosphere every state as before, to the bit. A bench says where its laboratory is (`room.kpa`); §13.7: the
