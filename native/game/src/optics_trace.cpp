@@ -627,7 +627,7 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 	return out;
 }
 
-GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, Branching *branching, std::vector<GroupLanding> *branches) {
+GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, Branching *branching) {
 	GroupLanding out;
 	const int count = std::min(static_cast<int>(members.size()), GROUP_MOST);
 	// a place and a way of the group's frame in a member's, and a member's way back in the group's
@@ -689,36 +689,6 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, Bra
 	int meetings = 0, turned = 0;
 	bool ended = false; // in a sediment, or turned back too often
 	bool any = false;
-	// (Stage 109) the turned-back branches still to follow (`branches`): each where it split, and its weight
-	struct Fork {
-		Vec3 o, u;
-		std::array<int, GROUP_MOST> here;
-		GroupLanding out;
-		int meetings, turned;
-		bool ended, any;
-		double weight;
-		int depth;
-	};
-	std::vector<Fork> pending;
-	double weight = 1.0;
-	int depth = 0;
-	// at a clear surface of reflectance r in member m, its normal against the ray `against`: the turned-back branch kept
-	// for later (when it weighs enough), this one on through by 1 - r
-	const auto fork = [&](size_t m, double r, const Vec3 &against, double cos_i, uint32_t code) {
-		if (weight * r >= FORK_LEAST && depth < FORKS_DEEPEST) {
-			Fork f{ o, Vec3{ u.x + 2.0 * cos_i * against.x, u.y + 2.0 * cos_i * against.y, u.z + 2.0 * cos_i * against.z }, here, out, meetings, turned + 1, turned + 1 > TURNS, any, weight * r, depth + 1 };
-			f.out.turned[m] += f.out.pass[m] * (1.0 - r);
-			f.out.pass[m] *= r;
-			f.out.route[m] = f.out.route[m] * 31u + code;
-			pending.push_back(f);
-		}
-		out.turned[m] += out.pass[m] * r;
-		out.pass[m] *= 1.0 - r;
-		weight *= 1.0 - r;
-	};
-	GroupLanding straight;
-	bool have_straight = false;
-	for (;;) {
 	for (; meetings < MOST && !ended;) {
 		// (Stage 114) a member whose core it is in, but over whose rim it now is, it has left by its open mouth (no surface
 		// says so): it is in that one no more (in a complex of more than one body: one alone is traced as it always was)
@@ -805,9 +775,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, Bra
 				}
 				const double cos_t = std::sqrt(1.0 - sin2);
 				const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-				if (branches != nullptr) {
-					fork(me, 0.5 * (rs * rs + rp * rp), n, cos_i, static_cast<uint32_t>(2 * (100 + which) + 1));
-				} else if (clear_surface(branching, 0.5 * (rs * rs + rp * rp), out.pass[me], out.turned[me])) { // (Stage 109) its turned-back branch
+				if (clear_surface(branching, 0.5 * (rs * rs + rp * rp), out.pass[me], out.turned[me])) { // (Stage 109) its turned-back branch
 					if (++turned > TURNS) {
 						ended = true;
 						break;
@@ -924,9 +892,7 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, Bra
 		}
 		const double cos_t = std::sqrt(1.0 - sin2);
 		const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-		if (branches != nullptr) {
-			fork(mj, 0.5 * (rs * rs + rp * rp), nu, cos_i, static_cast<uint32_t>(2 * (hit + 1) + 1));
-		} else if (clear_surface(branching, 0.5 * (rs * rs + rp * rp), out.pass[mj], out.turned[mj])) { // (Stage 109) its turned-back branch
+		if (clear_surface(branching, 0.5 * (rs * rs + rp * rp), out.pass[mj], out.turned[mj])) { // (Stage 109) its turned-back branch
 			if (++turned > TURNS) {
 				ended = true;
 				break;
@@ -944,47 +910,23 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, Bra
 	out.toward = u;
 	if (out.solid >= 0) {
 		out.left = false; // it ended in a sediment: it reaches no wall
-	} else {
-		bool inside = false;
-		for (int m = 0; m < count; ++m) {
-			inside = inside || here[static_cast<size_t>(m)] != 0;
+		return out;
+	}
+	bool inside = false;
+	for (int m = 0; m < count; ++m) {
+		inside = inside || here[static_cast<size_t>(m)] != 0;
+	}
+	if (out.met > 0) {
+		uint32_t &route = out.route[static_cast<size_t>(out.order[0])];
+		if (inside) {
+			// still inside, turned back once too often or after every meeting allowed: on straight from where it is
+			route = route * 31u + 7u;
 		}
-		if (out.met > 0) {
-			uint32_t &route = out.route[static_cast<size_t>(out.order[0])];
-			if (inside) {
-				// still inside, turned back once too often or after every meeting allowed: on straight from where it is
-				route = route * 31u + 7u;
-			}
-			if (!(u.z > 0.05)) {
-				route = route * 31u + 5u; // it leaves sideways or back toward the eye
-			}
+		if (!(u.z > 0.05)) {
+			route = route * 31u + 5u; // it leaves sideways or back toward the eye
 		}
 	}
-	if (!have_straight) {
-		straight = out;
-		have_straight = true;
-	}
-	if (branches == nullptr) {
-		return straight;
-	}
-	branches->push_back(out);
-	if (pending.empty()) {
-		return straight;
-	}
-	// (Stage 109) the next branch, from where it split
-	const Fork f = pending.back();
-	pending.pop_back();
-	o = f.o;
-	u = f.u;
-	here = f.here;
-	out = f.out;
-	meetings = f.meetings;
-	turned = f.turned;
-	ended = f.ended;
-	any = f.any;
-	weight = f.weight;
-	depth = f.depth;
-	}
+	return out;
 }
 
 Shape cylinder(double outer, double glass) {

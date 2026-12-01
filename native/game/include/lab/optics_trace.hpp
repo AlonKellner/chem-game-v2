@@ -191,13 +191,7 @@ struct GroupLanding {
 	int solid = -1; // the member in whose sediment it ended
 	int mismatched = 0;
 };
-// (Stage 109) `branches`: every branch of the ray at its clear surfaces, traced on from where each split (the truth's
-// sum), each landing its own weight in its pass (R where turned back, 1 - R where through); a branch under a
-// thousandth, or turned back more than eight times, is not followed. The landing returned is the first (straight
-// through every clear surface).
-inline constexpr double FORK_LEAST = 1.0e-3;
-inline constexpr int FORKS_DEEPEST = 8;
-GroupLanding trace_group(const std::vector<Member> &members, Vec3 origin, Vec3 direction, Branching *branching = nullptr, std::vector<GroupLanding> *branches = nullptr);
+GroupLanding trace_group(const std::vector<Member> &members, Vec3 origin, Vec3 direction, Branching *branching = nullptr);
 
 // The meetings a ray is allowed in one shape (Stage 33). Straight through a vessel is four, through its
 // liquid's surface five, through a vortex and a floor more. Measured over the play (Stage 33): 2% of passages
