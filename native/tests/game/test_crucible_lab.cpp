@@ -123,6 +123,14 @@ TEST_CASE("measured: a hot vessel's mouth exchanges its gas by buoyancy at Epste
 	const double expected = 0.055 * 1.128 * 1.128 * std::sqrt(9.80665 * 1.128 * 15.3 / (293.15 + 7.65));
 	CHECK(q == doctest::Approx(expected).epsilon(1e-6));
 	CHECK(lab::walls::exchange_flow(1.128, 0.0, above, below) == 0.0); // (its lighter gas above: none)
+	// Cooper's combined flow (NISTIR 5384; CFAST, NIST TN 1889v1 Eq. 4.10): the exchange falls linearly with the
+	// pressure a net outflow takes, to nothing at dP_flood = C_s^2 g drho D^5 / (2 A^2), C_s 0.754; an orifice's flow
+	// (C_D 0.61) at that pressure floods it
+	const double d = 0.03, flood = 0.61 * 0.754 * std::sqrt(9.80665 * (above - below) * std::pow(d, 5.0) / below);
+	CHECK(lab::walls::exchange_left(0.0, d, below, above) == 1.0);
+	CHECK(lab::walls::exchange_left(0.5 * flood, d, below, above) == doctest::Approx(0.75));
+	CHECK(lab::walls::exchange_left(flood, d, below, above) == 0.0);
+	CHECK(lab::walls::exchange_left(2.0 * flood, d, below, above) == 0.0);
 }
 
 namespace {

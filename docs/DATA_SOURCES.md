@@ -2422,5 +2422,9 @@ Ventilation; full text read) quote it: Q = Fr D² (g D Δρ / ρ̄)^½ each way,
 0.095 at its peak near L/D 0.6 (Li 2007, as read). Measured: Heiselberg's full-scale air, Fr about 0.050 at 0.035 ≤ L/D ≤
 0.115; Conover et al. 1995 0.035 to 0.047. Confidence: secondary for the constant; weak at a crucible's density ratio
 (4: every measurement had Δρ/ρ̄ ≤ 0.2) and its Grashof number (some 1e6, under Cooper's 2e7 for the turbulent regime).
-A stopper's bore or a lid's gap: the smaller of the two openings' flows. Held by `measured: a hot vessel's mouth exchanges
-its gas by buoyancy at Epstein's Froude number, ...`.
+A stopper's bore or a lid's gap: the smaller of the two openings' flows. While a net flow leaves through it (a boiling
+vessel's steam), Cooper's combined model (NISTIR 5384, read in full; CFAST's ceiling vent, NIST TN 1889v1 Eq. 4.10):
+the exchange falls linearly with the pressure the net flow takes, to nothing at flooding, dP_flood = C_s² g Δρ D⁵ /
+(2 A²), C_s 0.754 for a round vent; the net flow an orifice's (the game's C_D 0.61) at that pressure, so what is left is
+1 − (V / V_flood)², V_flood = C_D C_s (g Δρ D⁵ / ρ_below)^½: a flask boiled hard purges its air. Held by `measured: a hot
+vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, ...`.
