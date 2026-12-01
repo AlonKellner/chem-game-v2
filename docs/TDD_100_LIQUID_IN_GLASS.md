@@ -31,9 +31,15 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
   away from the turn (its taker's pressure down, its giver's up).
 - **A droplet at a mouth.** Where the tube's end slug is a gas and a liquid stands outside, the meniscus is
   between that gas and that liquid: the gas, and any droplet riding in it, leave over the outside liquid's pull.
-- **Newton at a turn.** Where the whole step lowers nothing, the slopes are mended by what the step found
-  (Broyden's update: `slopes += (found - told) went^T / went^2`) and the step is taken again whole, three times at
-  most; then the first step's halves, as before.
+- **Newton at a turn.** Where the whole step lowers the residuals to no less than a quarter, the slopes are mended
+  by what the step found (Broyden's update: `slopes += (found - told) went^T / went^2`) and the step is taken again
+  whole, three times at most; the best landing is gone on from; where none lowers anything, the first step's
+  halves, as before.
+- **Where a solve begins.** A node brim-full of liquid with no gas begins where it would rest against a neighbour
+  that gives, not at its state's own pressure (`close_group`, before the solve: the nodes that give are placed, then
+  outward across interfaces by their rest and across links at the neighbour's pressure).
+- **A void's energy.** An interface's work next to a void is `(P_atm - P) V` of the void's new span less what it
+  holds (less the surface's work where the void is the slug the surface gives to).
 - **A slug shorter than half its bore** rides in its neighbour as soon as a step is applied (Stage 95 left that to
   the next step's ordering).
 - **An end open to the room** has its port where the tube ends (`Link::mouth_z`), not at the room's air's own
@@ -58,7 +64,18 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
 
 ### The thermometer
 
-(Phases 100.4 on: to be written as they are built.)
+- **In the core** (phase 100.4, `native/tests/test_thermometer.cpp`): a bulb, a rigid sealed cell brim-full of
+  mercury; a stem, a tube joined to it at its foot and closed at its top, the mercury's thread in its first span and
+  a void over it. Nothing of it is a rule for thermometers: the bulb's mercury, warmed, presses into the stem
+  through the tube's mouth, and the thread's end is where the mercury's volume over the bulb's puts it.
+- **Its glass** is a plunger of the bulb's cell held at `V_20 (1 + 3 a (T - 20 C))`, `a` borosilicate's 3.3e-6 /K
+  (`docs/DATA_SOURCES.md`), set each step from the bulb's temperature; its work is the mains', as a hand's. The
+  stem's bore stays as it is.
+- **Its heat**: the bulb's through its wall; each stretch of the thread through the stem's glass, a thick cylinder,
+  `2 pi k L / ln(r_o / r_i)`, set each step by the stretch's length (a stretch's time constant is then 0.05 s
+  whatever its length).
+
+(The lab's thermometer, phases 100.4 and 100.5: to be written as it is built.)
 
 ## Phases
 
@@ -94,6 +111,17 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
   begun on the standing scene, 0.69 0.43 0.61 and 0.68 0.42 0.58; the same pass run through the beaker's leaving,
   5 s after (the thread still creeping) 0.72 0.72 0.72, 15 s after (standing) 0.69 0.42 0.58. On the GPU the same:
   nothing 2 s after, the thread 22 s after.
+- A thermometer in the core (a bulb of 0.62 mL, a bore of 0.3 mm): its thread's end 20.03, 100.01 and 180.47 mm
+  up the stem in ice, at 50 C and in steam (the mercury's volume over the bulb's: 20.00, 99.98, 180.44; the 0.03 mm
+  is the mercury at a tenth of the room's pressure), 1.60 mm a kelvin. With its glass growing: 20.03, 95.65 and
+  171.75 mm, the thread showing 1.730e-4 /K of the bulb (mercury's mean 1.818e-4 less the glass's 9.9e-6, on the
+  bulb and its thread). Its scale, the two points divided evenly, reads 49.84 C at 50 C (by the volumes: 49.84):
+  mercury's expansion bends upward and this glass's does not (a real one's glass bends too, and its scale's error
+  there is by both). From ice into a bath at 50 C through 1 W/K: 63.5 % of the way after its mercury's 1.176 J/K
+  over that, 1.18 s, its thread 63.8 %.
+- The solver on that thermometer (4200 steps through the three baths): 2654 solves left short and 133 s as Stage
+  100's first commit had it; 91 and 20 s with the slopes mended where a step lowers nothing; 8 and 3 s with each
+  stiff node begun at its rest; none and 2 s with the slopes mended wherever a step lowers too little.
 
 ## Found
 
@@ -131,6 +159,19 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
   The core's test: a tube of air under water, both mouths in it, rests with water in it, its air the pull (71.98
   Pa; 71.97) over the water at its mouths, no interface moving and no nested solve in 300 steps (without the
   droplet's rule it holds no water). The random hands' seven setups: 57 solves by the nested one, none left short.
+- **A void's energy ran away from its span** (the thermometer's first run in the core: T3 at its ninth step). An
+  interface's work was its own move's, rounded to the quantum; a thread in a bore of 0.3 mm creeps by less than
+  half a quantum's worth a step, so the void over it gave nothing while its span shrank. (And one that grew so would
+  have been left under its span's energy: at a pressure of its own that nothing put there.) The work next to a void
+  is now counted from what the void holds. The mercury barometer showed the other half of it: there the surface
+  gives the void its pull's work as well (53516 quanta of 20282862 in a step), which is taken off.
+- **A sealed slug of mercury overshot its bath by an eighth** (T1, in that test, with a conductance of 0.05 W/K on
+  a slug half a millimetre long): a brim-full liquid warms at its volume while heat is conducted (its energy's
+  slope there, an eighth under mercury's at its pressure) and takes its room afterwards. With a stretch's
+  conductance by its own length, as the glass about it gives, a step warms it by a quarter of the difference and
+  nothing passes its bath. Left as it is; the lab sets a stretch's conductance by its length.
+- **Newton began megapascals from the answer** (above, "Where a solve begins"; 2654 solves left short).
+- **Newton went to and fro across a mouth** (above, "Newton at a turn": 212 Pa up, 119 down, each landing "better").
 - **Every tube's end in a vessel was 2.6 mm too deep** (there since Stage 97; phase 100.3). A vessel's height was
   its foot's on the bench, while a port's height is reckoned over the vessel's inside floor: an end drawn 9 mm
   over a 250 mL beaker's inside floor was joined 9 mm over its foot, the base's 2.6 mm under where it was drawn,

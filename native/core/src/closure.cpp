@@ -1127,9 +1127,14 @@ int Simulation::close_newton(Closing &g, const std::vector<size_t> &free) const 
 		// change that gives the residuals found where the step landed), and the step is taken again from where it stood,
 		// whole. Only where no mended step lowers anything is the first one halved (a step a thousand times too long,
 		// halved eleven times, lowers the residuals by a thousandth: sixty such iterations closed nothing).
-		std::vector<double> slopes(jacobian), went(n, 0.0), landed(n, 0.0), first(n, 0.0);
-		bool singular = false, better = false;
-		for (int secant = 0; secant < 4 && !better; ++secant) {
+		// And the same where the whole step lowers the residuals to no less than a quarter: what crosses a mouth goes as
+		// the root of its drive, far steeper over a pascal than where it stands, and Newton went to and fro across the
+		// answer, each landing a little shorter than the last and so "better" (a thermometer's bulb pressing its mercury
+		// into its stem: 212 Pa up, 119 down, and again). The best landing of them is where it goes on from.
+		std::vector<double> slopes(jacobian), went(n, 0.0), landed(n, 0.0), first(n, 0.0), best(n, 0.0);
+		bool singular = false, better = false, enough = false;
+		double shortest = long_before;
+		for (int secant = 0; secant < 4 && !enough; ++secant) {
 			if (secant > 0) {
 				double along = 0.0;
 				for (size_t r = 0; r < n; ++r) {
@@ -1202,13 +1207,30 @@ int Simulation::close_newton(Closing &g, const std::vector<size_t> &free) const 
 			if (!evaluate(g, false)) {
 				return -1;
 			}
-			better = length(g) < long_before;
+			const double now = length(g);
 			for (size_t r = 0; r < n; ++r) {
 				went[r] = g.nodes[free[r]].pressure - kept[r];
 				landed[r] = g.nodes[free[r]].residual;
 			}
+			if (now < shortest) {
+				shortest = now;
+				better = true;
+				for (size_t r = 0; r < n; ++r) {
+					best[r] = g.nodes[free[r]].pressure;
+				}
+			}
+			enough = now <= 0.25 * long_before;
 		}
-		if (!better && !singular) {
+		if (better) {
+			bool there = true; // (the last landing may not be the best)
+			for (size_t r = 0; r < n; ++r) {
+				there = there && g.nodes[free[r]].pressure == best[r];
+				g.nodes[free[r]].pressure = best[r];
+			}
+			if (!there && !evaluate(g, false)) {
+				return -1;
+			}
+		} else if (!singular) {
 			double scale = 0.5;
 			for (int halving = 1; halving < 12 && !better; ++halving, scale *= 0.5) {
 				for (size_t r = 0; r < n; ++r) {
@@ -1807,6 +1829,56 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			}
 		}
 	}
+	// (Stage 100) Where a solve begins. A node's pressure begins as its state's. But a vessel or a slug brim-full of
+	// liquid, with no gas in it, warmed a little at the span it had, stands megapascals from where it will (mercury 4.5
+	// MPa a kelvin, water 0.6): far out where the flows are turbulent, a step back by the slopes there overshoots to
+	// nothing, and the node is taken for a void and held. (A thermometer's bulb and the slugs of its thread, warming
+	// in a bath: 2654 solves left short in 4200 steps.) Such a node begins instead where it would rest against a
+	// neighbour that gives (one with a gas in it or room to spare, or an end at the room's pressure): across an
+	// interface by its rest, P_a - head_a = P_b + head_b - pull; across a tube's end or a conduit at its neighbour's
+	// own pressure; those that give first, then outward from them. With no such neighbour it begins as before.
+	{
+		std::vector<char> placed(g.nodes.size(), 0);
+		for (size_t i = 0; i < g.nodes.size(); ++i) {
+			const Node &node = g.nodes[i];
+			double gas = 0.0;
+			for (const Part &part : node.parts) {
+				gas += part.gas_kg;
+			}
+			placed[i] = node.fixed || gas > 0.0 || !(node.pressure > LEAST) ? 1 : 0; // (it gives)
+		}
+		const auto ghost = [&](int n) { return g.nodes[static_cast<size_t>(n)].ghost; };
+		for (bool went = true; went;) {
+			went = false;
+			for (const Face &f : g.faces) {
+				if (ghost(f.a) || ghost(f.b)) {
+					continue;
+				}
+				Node &a = g.nodes[static_cast<size_t>(f.a)], &b = g.nodes[static_cast<size_t>(f.b)];
+				char &has_a = placed[static_cast<size_t>(f.a)], &has_b = placed[static_cast<size_t>(f.b)];
+				if (has_a && !has_b) {
+					b.pressure = std::clamp(a.pressure - f.head_a - f.head_b + f.pull, LEAST, MOST);
+					has_b = 1;
+					went = true;
+				} else if (has_b && !has_a) {
+					a.pressure = std::clamp(b.pressure + f.head_b + f.head_a - f.pull, LEAST, MOST);
+					has_a = 1;
+					went = true;
+				}
+			}
+			for (const Link &link : g.links) {
+				if (link.a < 0 || link.b < 0 || ghost(link.a) || ghost(link.b)) {
+					continue;
+				}
+				char &has_a = placed[static_cast<size_t>(link.a)], &has_b = placed[static_cast<size_t>(link.b)];
+				if (has_a != has_b) {
+					(has_a ? g.nodes[static_cast<size_t>(link.b)] : g.nodes[static_cast<size_t>(link.a)]).pressure = (has_a ? g.nodes[static_cast<size_t>(link.a)] : g.nodes[static_cast<size_t>(link.b)]).pressure;
+					has_a = has_b = 1;
+					went = true;
+				}
+			}
+		}
+	}
 	// (Stage 95) A span taken in its two halves in turn: each with the slugs there are as it begins (one born at a
 	// tube's end in the first is a node of the second) and each tube put in order before it (what was born a trace
 	// rides in its neighbour); a plunger moving in each from where it stands. Down to an eighth of the step.
@@ -2010,6 +2082,16 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		if ((fa.ghost && none(fa.in)) || (fb.ghost && none(fb.in))) {
 			undone[static_cast<size_t>(f.a)] -= f.moved;
 			undone[static_cast<size_t>(f.b)] += f.moved;
+		}
+	}
+	// (Stage 100) a void: a slug's span with nothing in it, as it stands in the world now
+	const auto is_void = [&](const Node &node) {
+		const CellState &state = world_.snapshot_cell(node.top);
+		return node.slug && !node.ghost && std::all_of(state.amount.begin(), state.amount.end(), [](int64_t a) { return a == 0; });
+	};
+	for (const Face &f : g.faces) {
+		const Node &fa = g.nodes[static_cast<size_t>(f.a)], &fb = g.nodes[static_cast<size_t>(f.b)];
+		if ((fa.ghost && none(fa.in)) || (fb.ghost && none(fb.in))) {
 			continue;
 		}
 		if (f.moved == 0.0) {
@@ -2041,6 +2123,23 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 		row.density_b = f.density[1];
 		row.viscosity_b = f.viscosity[1];
 		row.work = std::llround((f.star - P_ATMOSPHERE) * f.moved / JOULE_PER_QUANTUM);
+		// (Stage 100) the surface's work, to the slug `b`: the pull over the volume moved
+		row.surface = std::llround(f.pull * f.moved / JOULE_PER_QUANTUM);
+		// (Stage 100) Next to a void the work is what leaves the void holding what its span and its pressure give it, E =
+		// (P_atm - P) V, to the quantum: the same work, counted from what the void holds and not from the move (with
+		// what the surface gives it, where it is the slug the surface gives to). (A thermometer's thread in a bore of 0.3
+		// mm creeps a tenth of a micrometre a step, a move worth less than half a quantum: rounded by itself it was no
+		// work at all, step after step, while the void's span went on shrinking: T3 at its ninth step; and a void left
+		// its quanta as its span grew would have stood at a pressure of its own that nothing had put there.)
+		for (const bool second : { false, true }) {
+			const Node &empty = second ? b : a;
+			if (is_void(empty)) {
+				const double span = std::max(empty.whole + empty.grown + undone[static_cast<size_t>(second ? f.b : f.a)], 0.0);
+				const int64_t owed = std::llround((P_ATMOSPHERE - empty.pressure) * span / JOULE_PER_QUANTUM) - world_.snapshot_cell(empty.top).energy;
+				row.work = second ? owed - row.surface : -owed;
+				break;
+			}
+		}
 		if (row.work != 0) {
 			for (size_t k = pipe.slugs[f.slug].cell; k < pipe.slugs[f.slug + 1].cell; ++k) {
 				const Refusal refused = work(tube.runs[k], tube.cells[k], Energy{ row.work });
@@ -2056,8 +2155,6 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				CHEM_ASSERT(weighed == Refusal::None, refusal_text(weighed));
 			}
 		}
-		// (Stage 100) the surface's work, to the slug the interface moves toward: the pull over the volume moved
-		row.surface = std::llround(f.pull * f.moved / JOULE_PER_QUANTUM);
 		if (row.surface != 0) {
 			const EdgeId surface = world_.surface_edge(b.top);
 			const Refusal wetted = surface.index >= 0 ? transfer(surface, world_.surface_cell(), {}, Energy{ row.surface }) : Refusal::UnknownEdge;

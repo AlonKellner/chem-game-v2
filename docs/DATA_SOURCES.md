@@ -2395,3 +2395,18 @@ water climbs a clean glass tube to Jurin's height ...`: at 20 C the model's rise
 mm² (its own `2 σ / (ρ g)` with IAPWS's 72.74 mN/m and g = 9.80665), is the measured 14.877 within 0.2 % (the
 measurement is with the air's weight, 0.12 %, and Cambridge's g, 980.4). Confidence: high for water in a clean
 tube under a capillary length across.
+
+**Borosilicate glass's expansion (a maker's sheet of a standard's value).** SCHOTT, "DURAN Technical Data" (Business
+Segment Tubing, 01/2006; https://psec.uchicago.edu/glass/schott_DURAN_datasheet.pdf, its one page read as a picture):
+"Borosilicate glass 3.3 acc. to ISO 3585"; "Coefficient of mean linear thermal expansion α (20 °C; 300 °C) acc. to
+ISO 7991 ... 3.3 × 10⁻⁶ K⁻¹"; density at 25 °C 2.23 g/cm³; thermal conductivity at 90 °C 1.2 W/(m K). ISO 3585:1991,
+"Borosilicate glass 3.3: Properties" (its foreword and introduction read at standards.iteh.ai: "Where nominal
+properties are given, they relate, unless otherwise specified, to the range of temperatures between 20 °C and 300
+°C"); the value itself is read from SCHOTT's sheet, which names the standard. Read 2026-11-30. **Used**: a
+thermometer's glass (GAME_SPEC §13; a thermometer's alone, the user's decision of 2026-11-28): a length grows 3.3 ×
+10⁻⁶ of itself a kelvin, a volume three times that, 9.9 × 10⁻⁶, reckoned from 20 °C, the same at every temperature
+(the sheet's is a mean over 20 to 300 °C: the glass's own bend is not in it, and a thermometer's scale between its
+two fixed points has the mercury's bend alone); its conductivity, 1.2 W/(m K), for the heat through a thermometer's
+stem. Gate: `thermometer: its glass grows with it ...` (`native/tests/test_thermometer.cpp`): the bulb's volume at
+0, 50 and 100 °C is `V₂₀ (1 + 9.9 × 10⁻⁶ (t − 20))`, and the thread shows the mercury's expansion less that.
+Confidence: high for the mean (a standard's nominal value); the bend between is not modelled.

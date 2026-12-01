@@ -11,7 +11,10 @@
   over the liquid's pull. The work is the surface's, a reservoir of its own.
   A droplet riding in a tube's gas at a mouth in a liquid is held by the meniscus as the gas is (two syringes of
   water on a hose of air come to rest, the hose holding what its mouths drew in), and Newton's slopes are mended
-  by the step it tried where that step lowers nothing (a mouth at rest stands on a turn).
+  by the step it tried where that step lowers too little (a mouth at rest stands on a turn). A solve begins each
+  node that is brim-full of liquid where it would rest against a neighbour that gives, and a void's energy is its
+  span's to the quantum: a sealed bulb of mercury with a closed capillary over it is a thermometer in the core
+  (its thread 1.60 mm a kelvin, where the mercury's volume over the bulb's puts it; no solve left short).
 - §18: **Y1**, the surface's work is the pull over the volume moved; F1's drive of an interface takes the pull.
 - §13, Glass tubing: **capillary tubing** (a bore from 0.5 mm; the tubing button offers 12, 2, 1 and 0.5 mm in
   turn), a tubing's readout and its own quantities (`column_mm`, `rise_mm`). §13.7: the experiment **`capillary`**

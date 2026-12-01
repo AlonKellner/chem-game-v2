@@ -828,9 +828,20 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   - **The solver at a mouth's turn.** A mouth at rest stands where what crosses it turns: the liquid creeps in one
     side, the gas leaves the other, their slopes a fifth apart. Newton's slopes are taken a node at a time, so one
     end's may be from one side of the turn and the other's from the other, and the step by them lowers nothing
-    however it is halved. The step tried says what the slopes are along it: where the whole step lowers nothing,
-    the slopes are mended by it (Broyden's update) and the step taken again whole, three times at most, before the
-    first one is halved.
+    however it is halved. The step tried says what the slopes are along it: where the whole step lowers the
+    residuals to no less than a quarter (what crosses a mouth goes as the root of its drive, far steeper over a
+    pascal than where it stands: Newton went to and fro across the answer), the slopes are mended by it (Broyden's
+    update) and the step taken again whole, three times at most; the best landing is gone on from, and only where
+    none lowers anything is the first step halved.
+  - **Where a solve begins.** A node's pressure begins as its state's. A vessel or a slug brim-full of liquid, with
+    no gas in it, warmed a little at the span it had, stands megapascals from where it will (mercury 4.5 MPa a
+    kelvin, water 0.6): it begins instead where it would rest against a neighbour that gives (one with a gas in it
+    or room to spare, an end at the room's pressure), across an interface by its rest, across a tube's end or a
+    conduit at the neighbour's own pressure, those that give first and outward from them.
+  - **A void's energy is its span's, to the quantum.** A span with nothing in it holds `(P_atm - P) V`. An
+    interface's work next to one is what leaves it holding that (with what the surface gives it), counted from what
+    it holds and not from the move: a thread creeping in a fine bore moves by less than half a quantum's worth a
+    step, and work rounded by itself was none, step after step.
   - **A liquid stands under a meniscus.** Its highest point is under what it can stand (above) where its own
     pressure is its pull under what would make gas of it: a span of gas can open in the bore only against the same
     step. (Without this the column under a barometer's vapour, which stands the pull under that vapour, was split
