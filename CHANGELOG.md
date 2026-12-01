@@ -1,6 +1,5 @@
 # GAME_SPEC version history
 
-
 ## Unreleased (Stage 133)
 
 - §12.3 (Stage 133, `docs/TDD_133_INNER_REFLECTIONS.md`; the user's rules, 2026-12-01): **a later clear surface's
@@ -8,6 +7,7 @@
   is not reflected again); each branch is the body's tracer started from its surface, then walked. The truth sums
   every branch; the pass walks the strongest later one as `ray_met`'s third leg, and the corrections draw the rest
   (`O27`).
+
 ## 0.129.2 (Stage 109)
 
 - §12.3 (Stage 109, `docs/TDD_109_CLEAR_REFLECTION.md`; the user's split at Stage 78, and choice, 2026-12-01: the
