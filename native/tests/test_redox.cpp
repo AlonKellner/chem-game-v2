@@ -7,6 +7,7 @@
 #include "chem/optics.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
+#include "support/approx.hpp"
 
 #include <doctest/doctest.h>
 
@@ -248,7 +249,7 @@ TEST_CASE("redox: permanganate takes five iron(II) each, to the end point and no
 		const double iodine = mol_of(*world, cell, iodine_aq) + mol_of(*world, cell, triiodide_ion);
 		MESSAGE(s << " mol thiosulfate: iodine " << iodine << ", triiodide's share " << mol_of(*world, cell, triiodide_ion) / std::max(iodine, 1e-30));
 		if (s < 0.002) {
-			CHECK(iodine == doctest::Approx(0.001 - s / 2.0).epsilon(1e-6));
+			CHECK(iodine == testing_support::within(0.001 - s / 2.0, 1e-6, 10.0 * MOL_PER_QUANTUM)); // (two species of whole quanta, and the thiosulfate's remainder at equilibrium: Stage 128)
 			// at 0.1 M iodide, 698 x 0.1: nearly all of it triiodide
 			CHECK(mol_of(*world, cell, triiodide_ion) / iodine == doctest::Approx(69.8 / 70.8).epsilon(0.02));
 		} else {

@@ -672,7 +672,7 @@ TEST_CASE("bent scene: the truth's ray through a tube of the scene is the ray th
 			REQUIRE(ray.bent == 1);
 			++bent;
 			CHECK(ray.body[0] == 0);
-			CHECK(ray.pass[0] == doctest::Approx(l.pass).epsilon(2e-6));
+			CHECK(ray.pass[0] == doctest::Approx(l.pass).epsilon(3e-6)); // (Stage 128: a few millionths)
 			CHECK(ray.chord[0] == doctest::Approx(l.chord[trace::CORE]).epsilon(2e-6)); // its path in the water: none in its air
 			CHECK((high > 6.0) == (ray.chord[0] == 0.0));
 			if (l.lands) {

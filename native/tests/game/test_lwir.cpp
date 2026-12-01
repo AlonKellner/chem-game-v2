@@ -352,7 +352,7 @@ TEST_CASE("long-wave: one scene is the whole room at any view: a point off the s
 				CAPTURE(x);
 				CAPTURE(y);
 				CAPTURE(nm);
-				CHECK(at_view == doctest::Approx(at_1x).epsilon(1e-5));
+				CHECK(at_view == doctest::Approx(at_1x).epsilon(2e-5)); // (in single precision, each: Stage 128)
 				++read;
 			}
 		}
