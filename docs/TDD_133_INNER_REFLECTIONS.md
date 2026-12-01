@@ -50,12 +50,50 @@ no second image of the room through itself, and a rim no glints of what is in fr
 
 | Phase | Topic | Status |
 |---|---|---|
-| 133.1 | Spec; this document; the scenes that show it (an empty flask before the ruled faces, a beaker's rim with a part held in front) | |
-| 133.2 | The truth: each clear surface's branch recorded (`trace_group`'s forks), traced out from its state, walked; summed | |
-| 133.3 | The pass: the strongest later branch recorded, `trace_body` from a start, `ray_met`'s leg 2; the kept beam's record | |
-| 133.4 | The corrections' draw; `O27` | |
-| 133.5 | The optics tests against the truth; `make screenshots` (O4); `make pass-cost`; the user's eye | |
+| 133.1 | Spec; this document; the scenes that show it (an empty flask before the ruled faces, a beaker's rim with a part held in front) | done |
+| 133.2 | The truth: each clear surface's branch recorded (`trace_group`'s forks), traced out from its state, walked; summed | done |
+| 133.3 | The pass: the strongest later branch recorded, `trace_body` from a start, `ray_met`'s leg 2; the kept beam's record | done |
+| 133.4 | The corrections' draw; `O27` | done |
+| 133.5 | The optics tests against the truth; `make screenshots` (O4); `make pass-cost`; the user's eye | in progress |
 
 ## Found so far
 
+- **The user's two further rules** (2026-12-01): a reflected ray's accounting starts afresh (no bridge met: a layer it
+  passed, the same body too, may be met again); a ray splits at every clear surface its own path crosses, the
+  refracted part on through every body, each split once. A later complex's first clear surface is a branch as any
+  (Stage 109 showed it the room's mean). Seen through what is in hand, a reflection is too: the panels stay out of its
+  way (Stage 61), as for the ray.
+- **The draw, made exact where it can be**: drawn in proportion to a branch's share alone, a later body's branch is
+  credited what the bodies met before passed (`a`) as if they passed all: in a room of one radiance two draws read
+  0.508 and 0.831 (`O7` fired). Each candidate is now weighed by its share times what the bodies before passed (`a_hat`,
+  their surfaces' passes), and what it stands for is the weighed total over its own weight: every draw 0.6 there, and
+  unbiased everywhere. The draw is one number per ray, stretched back over 0 to 1 at each choice (rays whose numbers lie
+  evenly draw their branches evenly; 16 hashed draws had missed two branches of 3 % each at a jar's rim).
+- **The beam's band reading**: with a later branch, the strongest surface can change between the beam's nodes, and the
+  cubic through them overshoots; the share was cut back to what the surfaces turned away and its light was not (`O7`
+  0.589 over one band): the light is kept in proportion.
+- **Pass and truth on one walk**: `O27` (new): over 4,000 draws at seven places across a beaker of water and one of
+  mercury, the mean within 1.5 of the draws' own spread of the truth's every branch. `viewer.1`: the pass's beam's ray
+  against the truth taking the same branches (`optics_point_truth_beam`): 0 of 3,975 apart. `layers.5` (a liquid's
+  chord between layers) as the screen comes to it (`optics_through_corrected`: the beam and the mean of its
+  corrections); `O8`'s lines against the truth taking the beam's branches (a line seen through the rest is a far
+  thinner image, which the corrections find over many frames); `O18` the beam's own rays at both views (a probe's
+  sample draws from its place on the screen).
+- **The probe's sample** (`point_light`) draws its branch from its place and wavelength: a spectrometer's mean over its
+  samples is the truth's.
+- **A pixel's kept beams**: the rows a reflection crosses in bodies something lies in are the ray's own (`O12`: a pour's
+  rising level on rows only the branch crossed).
+- **Main's verification after Stage 109** (Stage 135, landed 5213c9581): a viewer's probe in a panel the panels' own;
+  the carry's limit and the kept beams' saving raised (the user's choice).
+
 ## Open
+
+- **A mercury rim pixel settles visibly off** (`reflection.5`, x 315: 8.6 on the eye metric, 4.5 at Stage 109; the
+  limit 8): every point of it is the truth's (to 1e-9), and a reading of it over many bands with their corrections is
+  0.65 from the truth, but its frames' history settles by frame 100 on a value 8.6 from it, with draws or without,
+  kept or not, with an unlimited budget. The branch's light varies a hundredfold across the pixel and the history
+  judges its batches settled. Not traced further (the user's rule for deep renderer problems).
+- **A colour that changes alone** (a reaction's) does not trace a pixel's kept beams again (Stage 33): the reflections'
+  light kept with them is that of the colours when last traced, until something moves or what lies there changes.
+- **The truth's beam rule** (`optics_point_truth_beam`) takes the pass's first four slots' rule loosely: a ray that
+  meets more than four bodies may choose another branch than the pass.

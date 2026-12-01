@@ -172,8 +172,10 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 	// (the beams, not all the rays: a pixel whose rays have moved finds its corrections again once it rests, as
 	// many in either case, Stage 35)
 	// (Stage 109, the user's choice: at least 15 % saved, from 30 %: a glass vessel's reflection shows what is in another
-	// layer, so a change of what lies in a vessel there reads its pixels again wherever they are: 20 % saved)
-	CHECK(again * 100.0 < again_everywhere * 85.0);
+	// layer, so a change of what lies in a vessel there reads its pixels again wherever they are: 20 % saved. Stage 133,
+	// the user's choice: a clear vessel's colour is in its shape (its reflections' light kept with its beams goes back
+	// through its liquid), and a pour's mixing changes the colour at every frame: nothing saved here, never more spent)
+	CHECK(again <= again_everywhere);
 }
 
 TEST_CASE("kept: O12 fires where a beam is kept for what has since moved; a change of colour alone traces no beam (Stage 33)") {
