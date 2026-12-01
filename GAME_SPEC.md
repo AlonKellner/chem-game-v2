@@ -1555,7 +1555,9 @@ electrons; its equilibrium is its species' Gibbs energies, as the standard poten
 **Alum and the copper-ammonia salt** (Stage 130; `docs/TDD_130_ALUM_AMMINE.md`; `docs/CURRICULUM.md`, experiment 51).
 - **Aluminium in base**: 2 Al + 2 OH⁻ + 6 H₂O → 2 Al(OH)₄⁻ + 3 H₂, the surface law first order in hydroxide at
   Porciúncula et al.'s rate and activation energy for foil (37.3 kJ/mol); the acid then brings aluminium hydroxide down
-  and takes it up again (Stages 76 and 81's equilibria).
+  and takes it up again (Stages 76 and 81's equilibria, and acid on aluminate directly, Al(OH)₄⁻ + H⁺ → Al(OH)₃ + H₂O:
+  the same balance, its own path; taken through the hydroxide and water's ionisation alone, a pour of acid into hot
+  aluminate left the fast equilibria thousands of rounds from it, each moved by traces).
 - **Potassium alum**, KAl(SO₄)₂·12H₂O (NBS's thermodynamics), crystallising by the surface law at Temmel et al.'s
   growth; its solubility Seidell's from 0 to 90 C through an Al³⁺–SO₄²⁻ Pitzer pair calibrated on it.
 - **Tetraamminecopper(II) sulfate**, [Cu(NH₃)₄]SO₄·H₂O: its entropy calibrated to its one measured solubility (Brauer);

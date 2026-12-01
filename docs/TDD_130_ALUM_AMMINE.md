@@ -30,6 +30,9 @@ deferred until ethanol (Stage 108) and a metal dissolving (Stage 92) existed. Th
 - **The ammine salt:** ΔfH° between NBS's anhydrous salt and its 1.5-hydrate, S° calibrated to Brauer's one solubility,
   Cp a Neumann-Kopp sum; its growth and nucleation the pentahydrate's (design).
 - **Aluminium in base:** the surface law, first order in hydroxide, at Porciúncula et al.'s foil rate and Ea.
+- **Acid on aluminate** its own equilibrium, Al(OH)₄⁻ + H⁺ → Al(OH)₃ + H₂O (no new number: the species' own balance). At
+  1x, acid poured into the hot aluminate (with the Al³⁺–SO₄²⁻ pair) left the hydroxide's precipitation and dissolution,
+  aluminium's hydrolysis and water's ionisation trading traces for over 1,024 rounds a step, and P1 stopped the lab.
 - **A dry crystal stays one:** the surface law gives no dissolution where no dissolving liquid is present; and (§9,
   the activity model's range) a rated reaction, as a fast one since Stage 85, takes no solution past ionic strength 20
   nor strengthens one past it. Before, the dried ammine salt dissolved into the last milligram of its ethanol wash,

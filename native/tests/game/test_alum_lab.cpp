@@ -83,6 +83,23 @@ TEST_CASE("a drained cake on its suction flask dries by the room's air the pump 
 	CHECK(l->view().conserved);
 }
 
+TEST_CASE("acid poured on hot aluminate in portions brings the hydroxide down and takes it up again, every invariant held (Stage 130)") {
+	// (the fast equilibria through traces alone took over 1,024 rounds a step: P1 stopped the lab; acid on aluminate is
+	// its own equilibrium)
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/benches/alum.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	for (const char *c : { R"({"do": "pour", "from": "base", "to": "beaker", "ml": 25})", R"({"do": "stir", "vessel": "beaker", "on": true})", R"({"do": "wait", "seconds": 900})" }) {
+		REQUIRE_MESSAGE(l->command(c, why), c << ": " << why);
+	}
+	for (int k = 0; k < 4; ++k) {
+		REQUIRE_MESSAGE(l->command(R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 4})", why), why);
+		REQUIRE_MESSAGE(l->command(R"({"do": "wait", "seconds": 20})", why), why);
+		REQUIRE(!l->failed());
+	}
+	CHECK(l->view().conserved);
+}
+
 TEST_CASE("experiment alum: followed with its own gestures, strict, the foil makes alum, most of it collected, and the report holds (Stage 130)") {
 	pupil::Pupil p("data/benches/alum.json", "data/tutorials/alum.json");
 	pupil::follow_through(p, 20000);
