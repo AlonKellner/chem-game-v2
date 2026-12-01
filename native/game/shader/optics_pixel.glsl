@@ -4280,6 +4280,7 @@ RayMet ray_met(vec2 p, float nm) {
 						r.count = r.count + 1;
 					}
 				}
+				r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y)); // (the rows it crossed in its body)
 				lp = met.at;
 				lu = met.toward;
 				if (!met.left || met.solid || lu.z <= 0.05) {
@@ -4591,6 +4592,9 @@ RayMet ray_met(vec2 p, float nm) {
 				float w = b_best;
 				main_r.mshare = vec4(slot == 0 ? main_r.mshare.x + w : main_r.mshare.x, slot == 1 ? main_r.mshare.y + w : main_r.mshare.y, slot == 2 ? main_r.mshare.z + w : main_r.mshare.z, slot == 3 ? main_r.mshare.w + w : main_r.mshare.w);
 			}
+			// (Stage 133) the rows its reflection crossed in bodies something lies in are the ray's too: what lies there
+			// changing, its light may (a pixel's kept beams are traced again: O12)
+			main_r.span = vec2(min(main_r.span.x, r.span.x), max(main_r.span.y, r.span.y));
 			r = main_r;
 		}
 	}

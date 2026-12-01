@@ -436,13 +436,6 @@ struct Frames final : OpticsFramesCore {
 		beam_means(q, 0, 0.5, cuts_none(), 0.0, 1.0, false, 0, false); // traced, and kept: nothing read
 		kept_slot = -1;
 		kept_now = nullptr;
-		if (fresh != kept && std::getenv("ZZDBG") != nullptr) { // ZZDBG
-			for (size_t i = 0; i < fresh.size(); ++i) { // ZZDBG
-				if (fresh[i] != kept[i]) { // ZZDBG
-					std::fprintf(stderr, "ZZ kept differs at vec %zu (beam %zu, its vec %zu) comp %zu: %.9g kept %.9g\n", i / 4, i / 4 == 0 ? 0 : (i / 4 - 1) / static_cast<size_t>(KEPT_BEAM), i / 4 == 0 ? 0 : (i / 4 - 1) % static_cast<size_t>(KEPT_BEAM), i % 4, to_double(fresh[i]), to_double(kept[i])); // ZZDBG
-				} // ZZDBG
-			} // ZZDBG
-		} // ZZDBG
 		return fresh == kept;
 	}
 
