@@ -12,9 +12,9 @@ var _failed := false
 func _drag(what: String, to: String, menu := false) -> void: # an item: a click picks it up, a click (right: the menu) puts it down
 	var a := _lab.locate(what)
 	_lab.pointer(a.x, a.y, false); _lab.pointer(a.x, a.y, true) # (over it first, as a hand is: Stage 116, as the tests' Pupil does)
-	_lab.pointer(a.x, a.y, not what.begins_with("item:"))
-	var b := _lab.locate(to)
-	_lab.pointer(b.x, b.y, false, 16 if menu else 0); _lab.pointer(b.x, b.y, true, 16 if menu else 0) # (carried over first: else a press there pours by hand)
+	_lab.pointer(a.x, a.y, not what.begins_with("item:")); var b := _lab.locate(to)
+	if what.begins_with("item:"): _lab.pointer(b.x, b.y, false, 16 if menu else 0) # (an item carried over first: else a press there pours by hand)
+	_lab.pointer(b.x, b.y, true, 16 if menu else 0) # (anything else moved there held: a hover would let it go, and the press be a stray click)
 	_lab.pointer(b.x, b.y, false, 16 if menu else 0)
 
 func _click(what: String) -> void:
@@ -33,12 +33,12 @@ func _of(id: String, species := "") -> float: # an item's grams of a species; wi
 	return 0.0
 
 func _watch(done: Callable, what: String, most: int = 2000) -> bool:
+	_lab.set_step_budget(0.0) # (a wait takes no picture: the lab's steps unbudgeted, at the speed's own pace)
 	for i in most:
 		if done.call():
-			return true
+			_lab.set_step_budget(3.0); return true
 		_lab.frame(1.0 / 60.0)
-	push_error("screenshot.gd: gave up waiting for " + what)
-	return false
+	push_error("screenshot.gd: gave up waiting for " + what); return false
 
 func _shoot(dir: String, name: String) -> void:
 	# the game is paused: the optical pass settles (each pixel's history), in a bounded number of frames (Stage 37:
