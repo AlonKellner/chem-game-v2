@@ -115,7 +115,7 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
 | 100.3 | The lab: fine tubing on the bench, the experiment `capillary` | Done |
 | 100.4 | A thermometer as a vessel: a bulb and a sealed capillary, its glass's expansion, its scale, its reading | Done |
 | 100.5 | Its picture, its place in a vessel, its experiment | Done |
-| 100.6 | Documents, the commit gate and the pre-land, the user's sign-off | |
+| 100.6 | Documents, the commit gate and the pre-land, the user's sign-off ("Approved, land and proceed", 2026-12-01) | Done |
 
 ## Measured
 

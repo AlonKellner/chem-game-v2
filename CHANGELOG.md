@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-01, Stage 100; awaiting the user's sign-off)
+## Unreleased (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")
 
 - §6, Tubes, **a liquid's end pulls** (Stage 100, `docs/TDD_100_LIQUID_IN_GLASS.md`; the plan's "a capillary's
   pull"): where a liquid ends against a gas or a void in a tube, its side of the interface stands `4 σ cos θ / D`
