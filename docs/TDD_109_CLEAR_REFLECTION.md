@@ -46,7 +46,7 @@ boundaries are clear interfaces as the liquid's top is.
 |---|---|---|
 | 109.1 | Spec; the scenes that show it (a rim against the bench, a beaker of water before the room's faces) | |
 | 109.2 | The truth's branches summed from where they split; a correction's branch by its seed; `O27` | built, withdrawn to branch `reflection-branches-2` (the user's choice) |
-| 109.3 | The first clear surface's mirror in both tracers and the kept beam | done |
+| 109.3 | The first clear surface's mirror in both tracers and the kept beam; walked as a mercury mirror's ray (the user, 2026-12-01) | done |
 | 109.4 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | measured; the user's eye to come |
 
 ## Found so far
@@ -101,6 +101,22 @@ boundaries are clear interfaces as the liquid's top is.
   Now walked: `reflection.<n>` "a thing beside a beaker of water and one in hand are seen in its glass's first
   reflection": 21 of 84 pixels across the beaker change (up to 2.2 on the eye metric), the pass settled to the truth's
   rays within 1.93.
+- **Pass and truth on one walk** (found on the way): the truth kept every body's mirror share and gave only the first
+  its light (a later surface's reflection black where the pass shows the room's mean: `layers.5` 5 % apart); and it
+  took the mirror only among its first four met, where its list also holds flat things whose planes the ray crosses
+  outside them (the demo's flask, the fifth: no mirror at all). Now a point's light is the pass's to 1e-9. The mirror's
+  route is not mixed into the ray's: mixed in, a pixel whose mirrors part read its main footprint as parting
+  (a mercury rim 16 on the eye metric, against 3.6 kept apart); the beam reads the mirror at its middle ray and the
+  corrections bring the rest, as a thin line across its footprint.
+- **The optics tests** (302 entries: optics, layers, refraction, reflection, bent, next_body and the rest): all pass;
+  the new `reflection` case (a water beaker with a part beside it and one held) 21 of 84 pixels changed, up to 2.2,
+  the pass settled within 1.93 of the truth.
+- **O4 on the GPU with the mirror walked** (`make screenshots`, after main's Stage 129): 1_set_up 0 visible, 2_decomposing
+  0, 3_pour_panel 3 (the worst 13), 6_monitor_editor 2 (10); 31 s for the windowed run (the first run after the build
+  passed its 240 s limit, the new shader's first compile among it).
+- **The cost with the mirror walked** (`make pass-cost`, one run, windowed): settled 7.09 ms, carried 8.32, poured
+  10.65, at rest 10.21, stirred 16.33, fast 14.59, infrared 9.38 (each within about a millisecond of the run below; a
+  carry pays for every clear vessel's pixels read again while a held thing moves).
 - **The cost on the GPU** (`make pass-cost`, one run, before the mirror was walked, against Stage 127's back-to-back measure of main's): settled
   7.07 ms a frame, carried 7.37, poured 10.10 (9.94 to 10.02), at rest 10.32 (10.17 to 10.23), stirred 15.65 (14.84
   to 15.27), fast 14.35 (14.17 to 14.21), infrared 9.04 (9.01 to 9.16): the mirror's reading costs a few tenths of a
