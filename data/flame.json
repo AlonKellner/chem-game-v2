@@ -481,6 +481,6 @@
 	},
 	"spirit": {"note": "(Stage 124) a spirit burner (GAME_SPEC §7, Burning in a flame; §13, The spirit burner): its bottle drains into its wick's top at Spalding's burning rate, m = 4 pi r (k/cp) ln(1 + B), r the wick's, while its flame is lit (its zone above the fuel's autoignition temperature); the flame's heat boils it there (wick_w_k), its vapour passing into the zone, a cell of the flame's gases open to the room's air, which it draws by diffusion (air_exchange_m: area over length); the vapour burns there by the gas law; the plume carries its heat into the room's air as the air it entrains would, plume_mol_s of it at air's heat capacity; a share of what it burns radiated away; a vessel over it heated by Sibulkin's laminar stagnation-point law, h = 0.763 (beta rho mu)^0.5 Pr^-0.6 cp, beta = U / d, U the buoyant speed over the gap (2 g gap dT / T)^0.5, over a disc of the flame's diameter's radius; air's properties at the film's temperature. A match: its power into the zone for its seconds",
 		"b_number": 3.25, "film_k_over_cp_kg_m_s": 5.52e-5, "wick_radius_mm": 3.0, "autoignition_c": 363, "radiant_fraction": 0.22,
-		"zone_ml": 100.0, "wick_ml": 0.1, "wick_w_k": 0.01, "plume_mol_s": 0.000916, "air_exchange_m": 1.0, "bottle_ml": 60.0, "glass_g": 80.0,
+		"zone_ml": 100.0, "wick_ml": 0.1, "wick_w_k": 0.01, "plume_mol_s": 0.000898, "air_exchange_m": 1.0, "bottle_ml": 60.0, "glass_g": 80.0,
 		"gap_mm": 25, "flame_diameter_mm": 12, "sibulkin": 0.763, "match_w": 50.0, "match_s": 1.0}
 }

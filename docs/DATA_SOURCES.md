@@ -2344,11 +2344,11 @@ equilibrium (Cantera 3.2.0 with NASA Glenn's thermodynamic data, McBride, Zehe a
 vapour 2237 K, as the Engineering ToolBox's 2238 K; 2355 K without dissociation). Measured flame fronts of small
 ethanol flames stand at 1270 to 1340 K (Gan et al. 2016, Adv. Mech. Eng. 8, doi 10.1177/1687814015624846; not read).
 
-**The air its plume entrains (calibrated).** 0.000916 mol/s, at air's heat capacity the table's: what holds a burner's
+**The air its plume entrains (calibrated).** 0.000898 mol/s (Stage 129; 0.000916 before steam's diffusion took NIST's form, which at 2170 K is 0.78 of the old power's), at air's heat capacity the table's: what holds a burner's
 zone alone, radiating nothing, at 2196 K. The table's heat capacities are held constant (GAME_SPEC §4.1): a stoichiometric
 mixture of its own would burn at some 2840 K, so the zone is held to the measured flame's heat by the air it draws.
 Held by `spirit burner: calibrated, its flame alone and radiating nothing stands at ethanol's adiabatic flame
-temperature, 2196 K` (2195.2 K).
+temperature, 2196 K` (2196.03 K; 2172.6 at the old flow with steam in NIST's form).
 
 **Design.** Its zone, 100 mL (the flame and the hot gas about it: its time some half a second, which a step of 1/60 s
 resolves); its wick's top, 0.1 mL, 0.01 W/K from the zone (it boils whatever the wick takes); the air its zone draws by
