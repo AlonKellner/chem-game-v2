@@ -5,6 +5,7 @@
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
 
+#include "lab/optics_scene.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -250,4 +251,60 @@ TEST_CASE("experiment thermometer: followed with its own gestures, free, it comp
 	auto again = lab::Lab::load(saved, why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(again->digest() == p.ui->lab().digest());
+}
+
+TEST_CASE("thermometer ui: picked up and carried by hand, at a person's pace, the whole thermometer goes with the pointer, its stem over its bulb, from the bench and out of a bath; put down, its stem is where it was drawn (Stage 100; the user, 2026-12-01: \"The whole thermometer should be picked up, liquid and glass and everything included\")") {
+	using namespace lab::optics_layout;
+	pupil::Pupil p("data/benches/thermometer.json", "data/tutorials/thermometer.json", false);
+	p.frames(30);
+	// the stem's sections as drawn: their middle across, and their lowest edge, pixels
+	const auto stem = [&](float &x, float &bottom) {
+		const lab::OpticsScene &s = p.ui->optics();
+		REQUIRE_FALSE(s.sections.empty());
+		float left = 1e9f, right = -1e9f;
+		bottom = -1e9f;
+		for (const lab::OpticsSection &sec : s.sections) {
+			const float *r = &s.table[static_cast<size_t>(HEADER_VECS + sec.body * BODY_VECS + RECT) * 4];
+			left = std::min(left, r[0]);
+			right = std::max(right, r[0] + r[2]);
+			bottom = std::max(bottom, r[1] + r[3]);
+		}
+		x = 0.5f * (left + right);
+	};
+	for (const char *from : { "bench", "hot" }) {
+		CAPTURE(from);
+		if (std::string(from) == "hot") {
+			std::string why;
+			REQUIRE_MESSAGE(p.ui->lab().command(R"({"do":"stand","item":"thermo","in":"hot"})", why), why);
+			p.frames(30);
+		}
+		float bx = 0, by = 0, sx = 0, sb = 0;
+		p.at("item:thermo", bx, by);
+		stem(sx, sb);
+		CHECK(std::fabs(sx - bx) < 6.0f); // standing: the stem over its bulb
+		// picked up (a click) by its bulb's middle, and carried 200 px aside (onto clear bench) and 60 up, a frame at a
+		// time: the bulb is held where the pointer is
+		const float to_x = bx + (std::string(from) == "hot" ? 200.0f : -200.0f), to_y = by - 60.0f;
+		p.ui->pointer(bx, by, false);
+		p.ui->pointer(bx, by, true);
+		p.ui->pointer(bx, by, false);
+		p.frames(10);
+		p.move(bx, by, to_x, to_y, false);
+		p.frames(10);
+		float cx = 0, cb = 0;
+		stem(cx, cb);
+		MESSAGE("the bulb in hand at " << to_x << ", " << to_y << "; the stem's middle at " << cx << ", its foot at " << cb << " (it stood at " << sx << ")");
+		CHECK(std::fabs(cx - to_x) < 6.0f); // its stem with it, not where it stood
+		CHECK(cb < to_y); // over the bulb's middle
+		CHECK(cb > to_y - 30.0f); // and on its top
+		// put down on the bench where it is
+		p.ui->pointer(to_x, to_y, true);
+		p.ui->pointer(to_x, to_y, false);
+		p.frames(30);
+		float dx = 0, dy = 0, ex = 0, eb = 0;
+		p.at("item:thermo", dx, dy);
+		stem(ex, eb);
+		CHECK(std::fabs(ex - dx) < 6.0f);
+		CHECK(p.ui->lab().view().conserved);
+	}
 }

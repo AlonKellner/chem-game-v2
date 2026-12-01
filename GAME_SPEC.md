@@ -3174,6 +3174,8 @@ thermometers. It reads what its own mercury does.
   broken, and its stem comes off with what it held. The lab's own thermometer of every vessel (§13, Readings) stays
   as it is, the digital one: a mercury thermometer is beside it, to be read against it. On the screen it is taken
   by its stem as by its bulb, and chosen it says "mercury thermometer: it reads ... C" and where its thread stands.
+  Picked up, all of it is carried: its stem is drawn over its bulb in hand (the user, at Stage 100's look: "The
+  whole thermometer should be picked up, liquid and glass and everything included"), and laid where it is put down.
 - **In the picture** its bulb is a vessel of mercury (a metal: §12.3, a small mirror) and its stem a tubing of
   thick glass. Not yet drawn (§20): its mercury's thread in the stem, and its bulb where it stands in another
   vessel's liquid. Its divisions are not drawn; pointed at, it says what it reads.

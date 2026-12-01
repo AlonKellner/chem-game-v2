@@ -228,6 +228,13 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
   spare now takes what comes into its end slug.)
 - **A save with nothing over the thread was no world to build** ("every cell has a temperature"): a tube's void
   is let be.
+- **Picked up, only its bulb went with the pointer** (the user, at the stage's look, 2026-12-01: "when I pick up
+  the thermometer, only the liquid mercury moves with my cursor, but the tubing around it stays in place until I
+  put the mercury down ... The whole thermometer should be picked up"). The stem was drawn from the lab's tubing,
+  which the lab lays again only where the thermometer is put down; the bulb in hand is the screen's alone. The
+  screen now draws a stem whose thermometer is in hand from where its bulb is drawn, on the hand's layer and in no
+  vessel (`Ui::compose`); test: `thermometer ui: picked up and carried by hand ...` (from the bench and out of a
+  bath, a frame at a time).
 - **For one step it read 124.6 C**: a droplet its vapour left in what is over the thread. The thread is the mercury
   that reaches up from the bulb.
 - **Newton went to and fro across a mouth** (above, "Newton at a turn": 212 Pa up, 119 down, each landing "better").

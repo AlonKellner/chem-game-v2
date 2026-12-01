@@ -19,7 +19,8 @@
   and whose stem is the core's tube, its glass growing with its temperature (a thermometer's alone), its scale made
   at the ice point and the steam point, its reading (`reading_c`) where its own thread stands. `stand` puts it in a
   vessel: it lags, and reads a bath through its own mercury. §13.7: the experiment **`thermometer`** ("A mercury
-  thermometer"): read in the room, in ice water and in hot water. For it the core tells a liquid node's volume to a
+  thermometer"): read in the room, in ice water and in hot water. Picked up, the whole of it is carried (the user's
+  report at the stage's look: its stem had stayed behind). For it the core tells a liquid node's volume to a
   quantum of its liquid, gives all a brim-full vessel holds at any port, takes a tube's cells as one in the step's
   guide, and holds conduction to what leaves each sealed cell within the temperatures its network began with.
 - §18: **Y1**, the surface's work is the pull over the volume moved; F1's drive of an interface takes the pull.
