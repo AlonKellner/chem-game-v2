@@ -40,7 +40,7 @@ boundaries are clear interfaces as the liquid's top is.
 | 109.1 | Spec; the scenes that show it (a rim against the bench, a beaker of water before the room's faces) | |
 | 109.2 | The truth's branches summed from where they split; a correction's branch by its seed; `O27` | built, withdrawn to branch `reflection-branches-2` (the user's choice) |
 | 109.3 | The first clear surface's mirror in both tracers and the kept beam | done |
-| 109.4 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | |
+| 109.4 | The optics tests against the truth; `make screenshots` (O4); the cost (`make pass-cost`); the user's eye | measured; the user's eye to come |
 
 ## Found so far
 
@@ -82,5 +82,16 @@ boundaries are clear interfaces as the liquid's top is.
   3 ms step budget, which a checked first step spends alone, so its 2,000 frames held the clock to about a step a
   frame (the malachite gone at frame 1,800 on a quiet machine, past 2,000 under load). A wait takes no picture: the
   host's `set_step_budget` (0 while it waits, 3 ms again after).
+
+- **O4 on the GPU** (`make screenshots`, the Metal pass against the truth, the settled picture): 1_set_up 0 visible of
+  21,379 pixels in bodies, 2_decomposing 0 of 38,453, 3_pour_panel 3 of 30,842 (the worst 14 on the eye metric),
+  6_monitor_editor 4 of 43,050 (11): within O4's open range (none to twelve a picture). The play stops before
+  4_boiling: its condenser and beaker are in Supplies, which the play's later gestures predate (told to the tubing
+  session, who know the bench's gestures since Stage 97); `screenshot.gd`'s drags hover at their end only for an
+  item now (Stage 116's hover let any other drag go: their finding).
+- **The cost on the GPU** (`make pass-cost`, one run, against Stage 127's back-to-back measure of main's): settled
+  7.07 ms a frame, carried 7.37, poured 10.10 (9.94 to 10.02), at rest 10.32 (10.17 to 10.23), stirred 15.65 (14.84
+  to 15.27), fast 14.35 (14.17 to 14.21), infrared 9.04 (9.01 to 9.16): the mirror's reading costs a few tenths of a
+  millisecond at most.
 
 ## Open
