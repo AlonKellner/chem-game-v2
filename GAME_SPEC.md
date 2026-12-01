@@ -1317,7 +1317,9 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   no further, unless its salt crystallizes first; a funnel's first drop, a milligram drying in an empty beaker's
   air, stays a solution. (Before: its ions were left with a quantum of water, where Pitzer's sums diverge, ln
   gamma near -3.5e5, and its entropy was no function of its state: the next drop diluted it, and the world's
-  entropy fell.)
+  entropy fell.) (Stage 130) A rated reaction is bound the same way: none takes a solution past the edge, and none
+  strengthens one already past it (a dried crystal of the ammine salt dissolved into the last milligram of its wash,
+  its own water of crystallisation keeping the film alive at tens of mol/kg, and lost its ammonia to the air).
 
 **What follows without being written:** water under dry air evaporates until its partial
 pressure is the saturation pressure, and cools doing it. A flask of boiling water sits at the
@@ -1549,6 +1551,18 @@ electrons; its equilibrium is its species' Gibbs energies, as the standard poten
 - **Their look** (§12): each metal's diffuse colour is its normal-incidence reflectance by Fresnel from its measured
   n + k, a deposit's fine grains darker (design); their long-wave emissivity polished metal's. No gloss: a solid is drawn
   diffuse (true metal reflection at a solid's surface is open).
+
+**Alum and the copper-ammonia salt** (Stage 130; `docs/TDD_130_ALUM_AMMINE.md`; `docs/CURRICULUM.md`, experiment 51).
+- **Aluminium in base**: 2 Al + 2 OH⁻ + 6 H₂O → 2 Al(OH)₄⁻ + 3 H₂, the surface law first order in hydroxide at
+  Porciúncula et al.'s rate and activation energy for foil (37.3 kJ/mol); the acid then brings aluminium hydroxide down
+  and takes it up again (Stages 76 and 81's equilibria).
+- **Potassium alum**, KAl(SO₄)₂·12H₂O (NBS's thermodynamics), crystallising by the surface law at Temmel et al.'s
+  growth; its solubility Seidell's from 0 to 90 C through an Al³⁺–SO₄²⁻ Pitzer pair calibrated on it.
+- **Tetraamminecopper(II) sulfate**, [Cu(NH₃)₄]SO₄·H₂O: its entropy calibrated to its one measured solubility (Brauer);
+  ethanol brings it out by Born's term (§10, Salts in mixed solvents), the model's prediction.
+- **A dry crystal stays one** (the surface law): a solid gives its species up into a solution only where a liquid that
+  dissolves is there to hold them; a dry hydrate or ammine does not dissolve into the water of its own crystals (what
+  a dry solid loses, its water or ammonia, is a reaction of its own: none for these two).
 **Demo subset:**
 - CuSO₄ and H₂SO₄ as electrolytes of their ions (§4.6, §10). CuSO₄(aq)'s `Hf`, `S°` and `Cp` are
   fitted to the solubility curve.
@@ -2956,7 +2970,12 @@ drawer). Items:
 - **A filter crucible** (Stage 85, glassware `filter_crucible`): a sintered glass crucible, its flat frit draining by
   Darcy's law under a water pump's suction and its liquid's own head; drained, it keeps its frit's water and its
   cake's pores' (a wet cake, its porosity 0.5), which only drying takes. Bulb pipettes of 5 and 10 mL (ISO 648, Stage
-  85) beside the 25. A pipette empty to its tolerance draws to its mark again.
+  85) beside the 25. A pipette empty to its tolerance draws to its mark again. (Stage 130, the user's choice: "suction
+  draws air") Drained on its flask, the pump draws the room's air through its cake by the frit's own law, Darcy's at the
+  pump's difference, its water's permeability scaled by water's viscosity over air's (some 1.8 L a minute): the air
+  leaves the cake's pores at their liquid's saturation, an exchange through its mouth at that rate, so a cake washed
+  with ethanol dries on the flask in minutes, one wet with water in hours, and cools as it dries. Off its flask, or with
+  liquid still over its frit, none.
 - **viewer** (Stage 42): the spectral viewer, an instrument with no cell and no edge: it holds no
   matter and changes nothing in the world (the world and its digest are the same with it and
   without it). Its screen shows the spectrum its probe reads (§12: the spectrum probe), always:
@@ -4411,6 +4430,9 @@ stand on.
       11.81.
   - Step E (Stage 85, `docs/TDD_85_ANALYSIS.md`; experiment 51, alum and the copper–ammonia salt, moved after steps F
     and I, the user's scope):
+    - `alum` and `ammine` (experiment 51, Stage 130): alum from 0.50 g of aluminium foil, and tetraamminecopper(II)
+      sulfate from 2.50 g of copper sulfate crystals brought out by ethanol; each filtered on a weighed sintered
+      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield.
     - `gravimetric` (experiment 10): an unknown chloride's silver chloride, filtered into a weighed sintered glass
       crucible on a suction flask, washed twice, dried in the oven at 110 C to constant mass (two weighings agree within
       the balance's 0.2 mg) and weighed; 0.10885 M found against 0.10884.

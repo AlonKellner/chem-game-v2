@@ -24,16 +24,7 @@ auto Lab::Impl::set_outlets() -> void {
 			const double over = head_m * 100.0 - g->floor; // cm of liquid over the frit
 			const double bar = g->suction_bar + std::max(over, 0.0) * 0.01 * 0.980665;
 			rate = over > 0.0 ? x.cap * g->frit_ml_min_cm2_bar / 60.0 * g->frit_area * bar * 1e-6 * chem::solvent_viscosity(table(), 293.15) / chem::cell_liquid_viscosity(table(), world().snapshot_cell(x.cell), kelvin_now) : 0.0;
-			double solid_m3 = 0.0;
-			const CellState &held_state = world().snapshot_cell(x.cell);
-			for (size_t s = 0; s < held_state.amount.size(); ++s) {
-				const chem::SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
-				if (def.phase == Phase::Solid && !def.wall && held_state.amount[s] > 0) {
-					solid_m3 += static_cast<double>(held_state.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
-				}
-			}
-			const double keep_m3 = g->holds_ml * 1e-6 + solid_m3 * g->cake_porosity / (1.0 - g->cake_porosity);
-			if (!(liquid_m3(x.cell) > keep_m3)) {
+			if (!(liquid_m3(x.cell) > cake_keeps_m3(x, *g))) {
 				rate = 0.0;
 			}
 		} else if (g->paper_herzberg_s > 0.0) {
@@ -689,11 +680,37 @@ auto Lab::Impl::set_exchanges() -> void {
 				flow *= walls::exchange_left(out_g * 1e-3 / sim->step_seconds() / inside, width, inside, outside);
 			}
 		}
+		// (Stage 130) a drained cake on its suction flask: the pump draws the room's air through it, and the air leaves its
+		// pores at their liquid's saturation (a cake's pores meet it closely, as a vessel's open mouth does not): through
+		// its mouth, room air in and the cake's gas out at that rate
+		if (wet) {
+			flow += suction_air(x, *g);
+		}
 		const double was = world().edges()[static_cast<size_t>(x.mouth.index)].convection;
 		if (std::fabs(flow - was) > 1e-3 * std::max(flow, was)) {
 			world().set_convection(x.mouth, flow);
 		}
 	}
+}
+
+auto Lab::Impl::cake_keeps_m3(const Item &x, const glass::Vessel &g) const -> double {
+	double solid_m3 = 0.0;
+	const CellState &held = world().snapshot_cell(x.cell);
+	for (size_t s = 0; s < held.amount.size(); ++s) {
+		const chem::SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.phase == Phase::Solid && !def.wall && held.amount[s] > 0) {
+			solid_m3 += static_cast<double>(held.amount[s]) * MOL_PER_QUANTUM * def.molar_volume;
+		}
+	}
+	return g.holds_ml * 1e-6 + solid_m3 * g.cake_porosity / (1.0 - g.cake_porosity);
+}
+
+auto Lab::Impl::suction_air(const Item &x, const glass::Vessel &g) const -> double {
+	if (!(g.frit_area > 0.0) || x.drains_to < 0 || x.place != Place::On || liquid_m3(x.cell) > cake_keeps_m3(x, g)) {
+		return 0.0;
+	}
+	const double eta_air = chem::gas_viscosity(table(), kelvin(x.cell)), eta_water = chem::solvent_viscosity(table(), 293.15);
+	return x.cap * g.frit_ml_min_cm2_bar / 60.0 * g.frit_area * g.suction_bar * 1e-6 * eta_water / eta_air;
 }
 
 auto Lab::Impl::gas_density(CellId cell) const -> double {

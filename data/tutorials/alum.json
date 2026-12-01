@@ -1,0 +1,594 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §9, §13.7, Stage 130; docs/CURRICULUM.md, experiment 51) on data/benches/alum.json: potassium alum made from aluminium foil, and its percent yield.",
+	"title": "Experiment: alum from aluminium",
+	"bench": "../benches/alum.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "0.50 g of aluminium can make at most 8.79 g of alum. What share of that do you expect to collect, in per cent?",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "90"
+				},
+				{
+					"click": "predict:make"
+				}
+			]
+		},
+		{
+			"part": "The crucible",
+			"title": "The empty crucible weighed",
+			"text": "Pick up the crucible and click the balance: it stands on the pan. Right-click the balance and click \"+ mass\".",
+			"checks": [
+				{
+					"text": "its mass recorded",
+					"when": {
+						"all": [
+							{
+								"item": "scale",
+								"under": "crucible"
+							},
+							{
+								"item": "scale",
+								"recorded": "reads_g"
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "Off the balance",
+			"text": "Pick up the crucible and put it on the bench.",
+			"checks": [
+				{
+					"text": "off the balance",
+					"when": {
+						"not": {
+							"item": "scale",
+							"under": "crucible"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:14,4"
+					]
+				}
+			]
+		},
+		{
+			"part": "1: Aluminate",
+			"title": "Foil in base",
+			"text": "Pick up the potassium hydroxide, right-click the beaker of foil, type 25 and click \"pour\"; right-click the beaker and stir it.",
+			"checks": [
+				{
+					"text": "25 mL of base in",
+					"when": {
+						"quantity": {
+							"item": "beaker",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 24
+					}
+				},
+				{
+					"text": "the beaker stirred",
+					"when": {
+						"item": "beaker",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:base",
+						"item:beaker"
+					]
+				},
+				{
+					"type": "25"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"click": "item:beaker"
+				},
+				{
+					"click": "stir:beaker"
+				},
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "Until the foil is gone",
+			"text": "It fizzes and warms. Wait for the foil to dissolve.",
+			"checks": [
+				{
+					"text": "the foil dissolved",
+					"wait": true,
+					"when": {
+						"item": "beaker",
+						"species": "aluminium",
+						"below_g": 0.002
+					}
+				}
+			]
+		},
+		{
+			"part": "2: Alum",
+			"title": "Sulfuric acid",
+			"text": "Pick up the sulfuric acid, right-click the beaker, type 16 and click \"pour\".",
+			"checks": [
+				{
+					"text": "the acid in",
+					"when": {
+						"quantity": {
+							"item": "beaker",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 38
+					}
+				},
+				{
+					"text": "the hydroxide dissolved again",
+					"wait": true,
+					"when": {
+						"item": "beaker",
+						"species": "aluminium_hydroxide",
+						"below_g": 0.001
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:acid",
+						"item:beaker"
+					]
+				},
+				{
+					"type": "16"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Into the ice bath",
+			"text": "Pick up the beaker, right-click the ice bath and click \"stand it in\".",
+			"checks": [
+				{
+					"text": "the beaker in the bath",
+					"when": {
+						"item": "beaker",
+						"place": "in"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"item:bath"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "Crystals",
+			"text": "Wait while it cools and the crystals grow.",
+			"checks": [
+				{
+					"text": "under 3 C",
+					"wait": true,
+					"when": {
+						"item": "beaker",
+						"below_c": 3
+					}
+				},
+				{
+					"text": "alum crystals",
+					"wait": true,
+					"when": {
+						"item": "beaker",
+						"species": "potassium_alum",
+						"above_g": 5
+					}
+				}
+			]
+		},
+		{
+			"part": "3: Filtering",
+			"title": "The crucible on the suction flask",
+			"text": "Pick up the crucible and click the flask.",
+			"checks": [
+				{
+					"text": "the crucible on the flask",
+					"when": {
+						"item": "crucible",
+						"on": "flask"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:flask"
+					]
+				}
+			]
+		},
+		{
+			"title": "Out of the bath",
+			"text": "Pick up the beaker and put it on the bench.",
+			"checks": [
+				{
+					"text": "the beaker out of the bath",
+					"when": {
+						"not": {
+							"item": "beaker",
+							"place": "in"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"square:4,4"
+					]
+				}
+			]
+		},
+		{
+			"title": "Pour it through",
+			"text": "Pick up the beaker, right-click the crucible, type 20 and click \"pour\".",
+			"checks": [
+				{
+					"text": "about 20 mL poured",
+					"when": {
+						"item": "beaker",
+						"species": "water",
+						"below_g": 22
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "20"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait for the crucible to drain.",
+			"checks": [
+				{
+					"text": "the crucible drained",
+					"wait": true,
+					"when": {
+						"item": "crucible",
+						"species": "water",
+						"below_g": 2
+					}
+				}
+			]
+		},
+		{
+			"title": "The rest",
+			"text": "Pick up the beaker, right-click the crucible and click \"pour\", then again and click \"tip in\" for the crystals left.",
+			"checks": [
+				{
+					"text": "no alum left in the beaker",
+					"when": {
+						"item": "beaker",
+						"species": "potassium_alum",
+						"below_g": 0.002
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"drag": [
+						"item:beaker",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait until no more runs through: the crystals keep only the liquid in their pores.",
+			"checks": [
+				{
+					"text": "drained",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "crucible",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 10.5
+					}
+				}
+			]
+		},
+		{
+			"title": "Washed",
+			"text": "Pick up the ethanol, right-click the crucible, type 10 and click \"pour\".",
+			"why": "The crystals hold the liquid they grew in, with what stays dissolved in it; ethanol, which dissolves neither salt, washes it out, and dries far faster than water.",
+			"checks": [
+				{
+					"text": "washed once",
+					"when": {
+						"item": "wash",
+						"species": "ethanol",
+						"below_g": 195
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:wash",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait until no more runs through: the crystals keep only the liquid in their pores.",
+			"checks": [
+				{
+					"text": "drained",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "crucible",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 10.5
+					}
+				}
+			]
+		},
+		{
+			"title": "Washed again",
+			"text": "Pick up the ethanol, right-click the crucible, type 10 and click \"pour\".",
+			"checks": [
+				{
+					"text": "washed twice",
+					"when": {
+						"item": "wash",
+						"species": "ethanol",
+						"below_g": 188
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:wash",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait until no more runs through: the crystals keep only the liquid in their pores.",
+			"checks": [
+				{
+					"text": "drained",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "crucible",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 10.5
+					}
+				}
+			]
+		},
+		{
+			"part": "4: Weighing",
+			"title": "Dry on the suction",
+			"text": "Leave the crucible on the suction flask: the pump draws the room's air through the crystals and carries the ethanol off. Wait until they are dry.",
+			"why": "The air leaves the cake's pores at its liquid's vapour pressure: ethanol's, 5.8 kPa at 20 C, is two and a half times water's, which is why the crystals are washed with it. The cake cools as it dries. A little of the liquor's sulfuric acid stays on the crystals, and holds a trace of water that does not dry off: the washes take most of it away.",
+			"checks": [
+				{
+					"text": "dry: the ethanol gone, the water down to what the liquor's acid holds",
+					"wait": true,
+					"when": {
+						"all": [
+							{
+								"item": "crucible",
+								"species": "water",
+								"below_g": 0.1
+							},
+							{
+								"item": "crucible",
+								"species": "ethanol",
+								"below_g": 0.002
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Back to the room's temperature",
+			"text": "Pick up the crucible and put it on the bench; wait until it is at the room's temperature.",
+			"why": "A cold crucible chills the air over the pan; cold air is denser, and the balance reads it.",
+			"checks": [
+				{
+					"text": "off the flask",
+					"when": {
+						"not": {
+							"item": "crucible",
+							"on": "flask"
+						}
+					}
+				},
+				{
+					"text": "at the room's temperature",
+					"wait": true,
+					"when": {
+						"item": "crucible",
+						"above_c": 19.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:14,4"
+					]
+				}
+			]
+		},
+		{
+			"title": "Weighed",
+			"text": "Pick up the crucible and click the balance; right-click the balance and click \"+ mass\".",
+			"checks": [
+				{
+					"text": "its mass recorded",
+					"when": {
+						"all": [
+							{
+								"item": "scale",
+								"under": "crucible"
+							},
+							{
+								"item": "scale",
+								"recorded": "reads_g",
+								"recorded_count": 2
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the alum collected",
+			"unit": "g",
+			"truth": "(crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g)",
+			"tolerance": 0.01,
+			"why": "The crucible with the crystals, less the crucible: the alum, and what the liquor left on it as it dried (the leftover potassium sulfate and acid, some 0.1 g: a third wash would take more of it off)."
+		},
+		{
+			"label": "the percent yield",
+			"unit": "%",
+			"truth": "100 * (crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g) / 8.791",
+			"tolerance": 1.5,
+			"predict": true,
+			"why": "100 x the alum collected / 8.79 g, what 0.50 g of aluminium (18.5 mmol) makes at most (474.39 g/mol)."
+		}
+	]
+}

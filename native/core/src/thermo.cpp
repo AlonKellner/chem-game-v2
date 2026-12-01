@@ -2222,19 +2222,12 @@ bool stands(const SpeciesTable &table, const CellMixtures &mixtures, std::span<c
 	return among_dissolved(table, terms) && ionic_strength(table, mixtures) > MOST_IONIC_STRENGTH;
 }
 
-int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most) {
-	if (most <= 0 || mixtures.ionic > MOST_IONIC_STRENGTH) {
-		return most;
-	}
+namespace {
+
+// what a quantum of extent adds, that way, to the sum of z^2 times each particle's quanta and to the liquid's quanta
+void range_steps(const SpeciesTable &table, std::span<const Term> terms, bool forward, double &d_charges, double &d_liquid) {
 	const std::vector<IonDef> &ions = table.solution().ions;
-	// sum of z^2 times each particle's quanta, and the liquid's quanta: now, and what a quantum of extent adds
-	double charges = 0.0, liquid = mixtures.liquid;
-	for (size_t k = 0; k < mixtures.present_count; ++k) {
-		const size_t j = mixtures.present[k];
-		const double z = static_cast<double>(ions[j].charge);
-		charges += mixtures.particles[j] * z * z;
-	}
-	double d_charges = 0.0, d_liquid = 0.0;
+	d_charges = d_liquid = 0.0;
 	const double way = forward ? 1.0 : -1.0;
 	for (const Term &t : terms) {
 		const SpeciesDef &def = table.species(t.species);
@@ -2253,6 +2246,30 @@ int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, st
 			}
 		}
 	}
+}
+
+} // namespace
+
+bool strengthens(const SpeciesTable &table, std::span<const Term> terms, bool forward) {
+	double d_charges = 0.0, d_liquid = 0.0;
+	range_steps(table, terms, forward, d_charges, d_liquid);
+	return 0.5 * SOLVENT_MOL_PER_UNIT * d_charges - MOST_IONIC_STRENGTH * d_liquid > 0.0;
+}
+
+int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most) {
+	if (most <= 0 || mixtures.ionic > MOST_IONIC_STRENGTH) {
+		return most;
+	}
+	const std::vector<IonDef> &ions = table.solution().ions;
+	// sum of z^2 times each particle's quanta, and the liquid's quanta: now, and what a quantum of extent adds
+	double charges = 0.0, liquid = mixtures.liquid;
+	for (size_t k = 0; k < mixtures.present_count; ++k) {
+		const size_t j = mixtures.present[k];
+		const double z = static_cast<double>(ions[j].charge);
+		charges += mixtures.particles[j] * z * z;
+	}
+	double d_charges = 0.0, d_liquid = 0.0;
+	range_steps(table, terms, forward, d_charges, d_liquid);
 	// 0.5 K (charges + x d_charges) <= MOST (liquid + x d_liquid): x c <= room
 	const double k = 0.5 * SOLVENT_MOL_PER_UNIT, c = k * d_charges - MOST_IONIC_STRENGTH * d_liquid, room = MOST_IONIC_STRENGTH * liquid - k * charges;
 	if (!(c > 0.0)) {
