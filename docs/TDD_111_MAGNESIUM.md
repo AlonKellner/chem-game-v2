@@ -10,6 +10,10 @@ calorimeter's constant and a metal's specific heat. Reserved at Stage 108's plan
   measured; teachers who tested the crucible's product found none).
 - **Buoyant exchange:** a crucible probe showed lifting its lid barely mattered, the mouth exchanging by diffusion alone.
   The user chose a general mechanism: every vessel whose gas is lighter than the room's exchanges it by buoyancy too.
+  On every vessel it broke boiling (a beaker on a full burner stalled at 86 C: a wet vessel's gas is held saturated, a
+  real one's is not, and its mouth carried some 17 times the measured evaporation of hot water); the user chose
+  (2026-12-01) that a vessel holding a liquid keep to diffusion until a liquid's evaporation is rated at its surface.
+- **Goldens:** the demo's and the pressure session's records re-recorded with the user's approval (2026-12-01).
 
 ## The design
 
@@ -22,9 +26,11 @@ calorimeter's constant and a metal's specific heat. Reserved at Stage 108's plan
   - the nitride's hydrolysis to the hydroxide and ammonia (design);
   - the hydroxide's dehydroxylation (Kissinger's fit to Trittschack et al.'s DTG peaks).
 - **Buoyant exchange** (GAME_SPEC §6): `Edge::convection`, a volume each way a second, every gas alike, beside the
-  diffusion in the same relaxation; the lab sets it at each vessel's mouth by Epstein's law (`walls::exchange_flow`),
-  through a stopper's bore or a lid's gap the smaller of the two. Only gases cross an exchange (a convection carried no
-  diffusion coefficient to stop a solid).
+  diffusion in the same relaxation; the lab sets it at each dry vessel's mouth by Epstein's law (`walls::exchange_flow`),
+  through a stopper's bore or a lid's gap the smaller of the two, cut by a net outflow as Cooper's combined model has it
+  (`walls::exchange_left`: a boiling flask purges its air). Only gases cross an exchange (a convection carried no
+  diffusion coefficient to stop a solid). Every edge's exchange from the fractions as the process began (two flasks
+  alike, on one room's air, now exchange alike whatever their order).
 - **The crucible**: porcelain (CoorsTek's density and conductivity; mullite's heat capacity; glazed porcelain's emittance),
   CoorsTek's 66136, a cone from its base; its lid a stopper with `lid_mm` and a gap; a pipeclay triangle on the screen.
 - **What the probe found**: with the lid on, the ribbon burns over some six minutes as air comes through the gap, the
@@ -53,6 +59,8 @@ calorimeter's constant and a metal's specific heat. Reserved at Stage 108's plan
 - `magnesium_oxide`: 0.2498 g of magnesium took 0.1644 g of oxygen, Mg : O 1.000 (weighed cold: weighed at 50 C the
   crucible read 3 mg light, its warm air lighter than the cold it displaces).
 - `specific_heat` (aluminium): the cup's constant 1.5 J/K (its foam's 3.0), c 0.933 J/g K (the CRC's 0.897 at 25 C).
+- The demo: its dry flask cools to 30 C 22.6 s sooner; its crystals 10.057793 g (10.057796), its distillate 26.6728 g
+  (26.6910), in 14,318 guided steps (28,425). The pressure session prints what it printed.
 
 ## Open
 
@@ -63,3 +71,7 @@ calorimeter's constant and a metal's specific heat. Reserved at Stage 108's plan
   0.922 J/g K); the lump's c is the table's 25 C value.
 - **Water carried with a lump**, its heat into the cup: none here.
 - **Buoyant exchange at a crucible's density ratio** (4) is beyond what was measured (Δρ/ρ̄ ≤ 0.2).
+- **A wet vessel's buoyant exchange** waits for a liquid's evaporation rated at its surface (its gas then no longer held
+  at saturation): an open beaker of hot water exchanges by diffusion alone here.
+- **A hot dry vessel's heat by buoyancy**: the exchange moves gases down their fractions, so the same air at two
+  temperatures carries no heat by it (the crucible's air cools by its walls).

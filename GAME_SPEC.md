@@ -1038,7 +1038,12 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   its gas is lighter than the room's air (hotter, or richer in steam), Epstein's buoyant exchange through a horizontal
   opening, `Q = Fr D² (g D Δρ / ρ̄)^½`, `D` its mouth's width, `ρ̄` the two gases' mean density, `Fr` his fit over
   the opening's depth over its width (0.055 for a thin rim; `lab::walls::exchange_flow`); through a stopper's bore or
-  a lid's gap, the smaller of the mouth's and the bore's.
+  a lid's gap, the smaller of the mouth's and the bore's; a net outflow through it (boiling's steam) cuts it as
+  Cooper's combined model has it, to nothing at flooding (`lab::walls::exchange_left`). A vessel that holds a liquid
+  keeps to diffusion (the user's choice, 2026-12-01): its gas is held at its liquid's saturation, a real one's far
+  from it, and buoyancy would carry that away many times faster than water evaporates (a liquid's evaporation at its
+  surface is not yet rated: §20). Every edge's exchange is worked out from the fractions as the process began, so two
+  vessels alike exchange alike.
 - **What follows**: an open beaker of water evaporates into the room's air at Stefan's rate (in the model's 20 °C,
   2.338 kPa of vapour; a 250 mL beaker of water loses a few tenths of a gram an hour, its water a little under the
   room's temperature); a dish's own carbon dioxide and steam leave it as it stands.
@@ -4542,7 +4547,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | G2 | Every part's signal is its own condition while its inputs, as they were at the end of the step before, let it; an alarm sends none | exact | 13 |
 | G3 | A controller's level is within 0 and 1, and 0 while its inputs do not let it or it is untuned; its signal is its level above 0 | exact | 26 |
 | G4 | A control following a controller by PWM is on, over each whole period, for the steps the level at the period's start gives (its share of the period, rounded to a whole step) | exact | 26 |
-| E1 | A gas exchanged at an open mouth moves only down its mole fraction's difference (Stage 50; `chem/invariants.hpp`): along an open edge that exchanges gas and joins the two cells, no further than to equal fractions; every other gas transfer still bulk flow (T1). It fires on a gas moved against its fraction, a move a thousand times what equalises, and an exchange along an edge that does not exchange | exact | 50 |
+| E1 | A gas exchanged at an open mouth moves only down its mole fraction's difference (Stage 50; `chem/invariants.hpp`): along an open edge that exchanges gas (by diffusion or, Stage 111, by buoyancy) and joins the two cells, no further than to equal fractions; every other gas transfer still bulk flow (T1). It fires on a gas moved against its fraction, a move a thousand times what equalises, and an exchange along an edge that does not exchange | exact | 50 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 
