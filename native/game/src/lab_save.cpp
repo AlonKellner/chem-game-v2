@@ -51,6 +51,9 @@ json Lab::Impl::save() const {
 		if (meta.gravity) { // (Stage 94) gravity's reservoir
 			cell["gravity"] = true;
 		}
+		if (meta.surface) { // (Stage 100) the surface's
+			cell["surface"] = true;
+		}
 		cell["reservoir_temperature"] = bits(meta.reservoir_temperature);
 		cell["rigid"] = meta.rigid;
 		cell["volume"] = bits(meta.volume);
@@ -377,6 +380,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			}
 			if (cell.value("gravity", false)) { // (Stage 94)
 				b.set_gravity(id);
+			}
+			if (cell.value("surface", false)) { // (Stage 100)
+				b.set_surface(id);
 			}
 			if (cell.contains("over")) { // (Stage 88) a sealed vessel's layer, at its pressure, having taken its volume
 				double over = 0.0, cushion = 0.0;

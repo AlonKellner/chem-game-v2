@@ -789,6 +789,46 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   bit. *What it gives*: under 40 cm of water in a 12 mm tube closed at both ends, 10 cm of air rises at the law's
   9.5 cm/s, its foot at 19.0 cm after 2 s, at the top after 4.2 s; the water has fallen the air's length and
   gravity has given its `m g h`, 0.045 J; in a 4 mm tube it stands.
+- **A liquid's end pulls** *(Stage 100; `docs/TDD_100_LIQUID_IN_GLASS.md`; of the plan the user approved on
+  2026-11-28: "a capillary's pull: the pressure step across a liquid's end, in the tube's law")*. Where a liquid
+  slug ends against a gas or a void in a tube, the liquid's side of the interface stands under the other's by
+  `4 σ cos θ / D`: Young and Laplace's step for a meniscus that is a cap of a sphere in the bore `D`, `σ` the
+  liquid's surface tension against its vapour (§10) and `θ` its angle of contact with glass, a datum of each liquid
+  (nought where none is given: water wets clean glass, and so do the alcohols and the oils; mercury's 133.5°,
+  measured on borosilicate glass: `docs/DATA_SOURCES.md`). The interface's law takes it with the weights,
+  `P_k − P_k+1 + pull = D_k(v) + D_k+1(v) + ...`, so water climbs a glass tube until its column's weight is the
+  pull (Jurin: `h = 4 σ cos θ / (ρ g D)`; at 20 C its rise times the tube's radius is the 14.877 mm² Richards and
+  Carver measured), and mercury stands lower in a tube than around it. Between two liquids there is no step (their
+  interfacial tension: Stage 102's), nor in a vessel, whose liquid lies level (§11).
+  - **Its work is the surface's.** The side the interface moves toward is given the pull times the volume moved
+    over what the other side gave: what wetting the glass gives a liquid's end, and takes back as the liquid draws
+    off it. It crosses from a reservoir of work, the surface's (one a world, as gravity's: at no temperature, so no
+    heat), along an edge to each of a tube's cells; of it the column's weight takes half to gravity as water rises,
+    and friction leaves the rest as heat in the water. Traced in the interface's row (`pull`, and the quanta the
+    surface gave): F1's drive takes it, and `Y1` holds it.
+  - **At a tube's mouth** a meniscus has to be passed where what leaves the tube and what stands at the port are a
+    liquid and a gas. What comes in is pulled or held by the step as any interface (it begins as a slug of its own
+    at the mouth: water is drawn into a tube of air; mercury goes into one only pushed by more than its step, and
+    into a bore of 0.2 mm not under 5 cm of itself). A gas leaves into a liquid that wets the glass only over the
+    liquid's pull (a bubble's point: under it the liquid comes in instead, never both at once), and a liquid that
+    does not wet the glass leaves only over its own. A liquid that wets it leaves into a gas held back by nothing
+    (a drop forms at the rim), while the gas comes in behind it only over the pull: between the two nothing moves,
+    so a tube lifted from water keeps what its upper end's pull holds, Jurin's height of it, and lets the rest run
+    out. An end open to the room's air (a vessel with no shape, and so no floor to reckon a port from) has its
+    port where the tube ends: until Stage 100 it was reckoned from the bench's datum, and water at an open end 10
+    cm over the bench was drawn out by 10 cm of itself that no tube held.
+  - **A slug left shorter than half its bore rides in its neighbour at once**, as a step is applied, not at the
+    next step's ordering: a slug is closed to a share of its tube's volume and what leaves it is counted in whole
+    quanta, so one pushed out to its last quantum of water, or come in by the quantum under its own pull, had a
+    span a hundredth too small for it and no state at the step's end.
+  - **A liquid stands under a meniscus.** Its highest point is under what it can stand (above) where its own
+    pressure is its pull under what would make gas of it: a span of gas can open in the bore only against the same
+    step. (Without this the column under a barometer's vapour, which stands the pull under that vapour, was split
+    at its top at every step.)
+  - *What it gives*: water 59.44, 29.72 and 14.86 mm over its dish in bores of 0.5, 1 and 2 mm at 20 C (Jurin's
+    to 2·10⁻⁵; rise times radius 14.861 mm², the measured 14.877 less the air's weight); mercury 10.07 mm under its dish's in a bore of 1 mm; of 4 cm of water in
+    a lifted tube of 1 mm, 2.94 cm left; a barometer's mercury in a bore of 5 mm 761.43 mm, the 2.0 mm of its
+    capillary depression under `P_atm / ρ g`, and its water 5.9 mm over where its vapour alone would hold it.
 - **What is left out, by intent**: inertia (a U-tube settles and does not swing); a bubble's own shape and the
   film about it (slugs with flat interfaces); the lighter spreading over the heavier in a level run; air coming in
   at a tube's end against the liquid going out (a bottle's glug); what is dissolved crossing an interface (1e-9 m²/s through a bore: a
@@ -801,7 +841,8 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   stands); hands jerked at random on two syringes joined by a tube leave no solve short; it breaks when the giver's surface passes its port (air follows the water in, the taker's water stands
   in its own leg at its own level); water let into a level tube of air crosses 27 cm in 1.52 s, the law alone 1.49;
   a column of water closed at its top stands 10.040 m over its dish, its own vapour over it at 3160 Pa (IAPWS:
-  3170 at 25 C); mercury 763.44 mm under a void (`P_atm / ρ g` by the table's density: 763.43).
+  3170 at 25 C); mercury 763.44 mm under a void (`P_atm / ρ g` by the table's density: 763.43); each, from Stage
+  100, with its end's pull in its bore of 5 mm: 10.046 m and 761.43 mm.
 
 **Starved cells.** A rigid cell is left under-full, and flagged `starved` in the step's trace,
 when its parent holds less gas than it needs (it draws all there is), or when a fast reaction in
@@ -4448,6 +4489,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | P2 | A sealed vessel is at one pressure (Stage 88; `chem/invariants.hpp`): as a step ends, each of its layers that holds anything stands at its top's pressure, within what the step's last equilibria moved after its last sizing (a hundredth of it, or 200 Pa) | 1 % or 200 Pa | 88 |
 | F1 | A crossing between vessels is the closure's (Stage 89; `chem/invariants.hpp`): each crossing of a conduit in the step's trace runs from the higher of the two pressures it was solved at to the lower, at no more than its conduit's law passes there (recomputed from the conduit's pieces), for no longer than the step, moving the phase that stood at its port and carrying those amounts' enthalpy at the giver's temperature and pressure, to a quantum; and each ledger entry marked a crossing is one of them | 1e-9 of the law, a quantum of energy | 89 |
 | Z1 | Gravity's work is the weight's fall (Stage 94; `chem/invariants.hpp`): what a cell takes along its edge from gravity's reservoir in a step is the sum of what its crossings were given, each its mass times `g` times the fall from its giver's surface to its taker's, to a quantum; and nothing but energy crosses gravity's edges. (Stage 98) And what fell through a lighter slug in a tube's wide bore: its mass times `g` times its fall, never upward; it fires on a row's weight changed and on a fall upward | exact (half a quantum a crossing) | 94 |
+| Y1 | The surface's work is a liquid's end's pull over the volume moved (Stage 100; `chem/invariants.hpp`; Young and Laplace): each interface's move in the step's trace was given its pull times the volume moved by the surface's reservoir, to the slug it moved toward, to a quantum; the pull is no more than a liquid's end can have in its tube's bore (`4 σ / D` with the greatest surface tension a liquid has, mercury's, under 0.5 N/m); what each cell took along the surface's edge is what its interfaces' moves come to, and nothing but energy crosses it. With it F1's drive of an interface takes the pull. They fire on a row's surface work changed, on a pull of 4 kPa in a bore of 1 mm, on the surface's entry left out of the ledger, and (F1) on the pull left out of a move it alone drove | exact (half a quantum a move) | 100 |
 | L1 | A liquid among liquids is at its NRTL activity, or its hull's (Stage 108; Stage 99; `chem/invariants.hpp`): in a cell of liquids with nothing dissolved, each liquid's activity is its mole fraction times its NRTL γ, the table's pairs worked out apart from the model's sums (none: ideal), where the cell is one liquid; where it stands as two or more (its own composition's Gibbs energy over the plane its activities make), no liquid lies under that plane (Michelsen's stability test, by successive substitution from each of its liquids nearly pure: Σ W ≤ 1), the plane touches two of them, and no activity is over 1. It fires on a γ left out of a liquid's activity, and on NRTL's own activities for a mixture in the gap (water and cyclohexane held as one liquid). It found the first fit of the pairs with mercury wrong: NRTL's third liquid | 1e-9 relative; 1e-7 in Σ W | 108, 99 |
 | L2 | Gibbs and Duhem (Stage 108; `chem/invariants.hpp`): between two compositions of a liquid mixture a step δ apart, Σ x_i d ln γ_i is nought to 10 δ²: every γ is a derivative of one excess Gibbs energy. It fires on Margules' two unequal constants | 10 δ² | 108 |
 | Q1 | A solution's conductivity lies between nought and Kohlrausch's limit (Stage 65; `chem/invariants.hpp`): no less than nought and no more than the sum of its ions' limiting conductivities, what no atmosphere lowers; nought in a cell with no ion (water's own ions are always there with water). It fires on a reading past the limit, below nought, and one in a cell with no ion | exact | 65 |
@@ -4626,6 +4668,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium of their mean index, whatever their gradient; a ray's way in the liquid is one chord, coloured by the band where the pixel looks; a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's; two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no line where they meet, and a gradient no mirage; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
 | Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to | The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose |
 | Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
+| A liquid's end in a tube (Stage 100): a meniscus is a cap of a sphere whatever the bore (right under a capillary length across, 2.7 mm for water; in a wider tube it flattens and pulls less); one angle of contact a liquid, its equilibrium one at 25 C, on glass whatever the tube is said to be made of; no hysteresis (mercury's advancing angle is 147° and its receding one 122°: NASA CR-54708); the same angle at every temperature (mercury's rises 6.5° to 150 C); what is dissolved does not change a liquid's tension; no step between two liquids; a vessel's own liquid lies level, with no meniscus at its wall | A wide tube's water stands a little too high (a bore of 12 mm: 2.4 mm, where a flattened meniscus gives about half); a real thread of mercury sticks and jumps as it falls back; soapy water climbs as high as clean; a burette's reading has no meniscus to read the bottom of |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy in the ledger | About 0.2 J per pour |

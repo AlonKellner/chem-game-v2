@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-01, Stage 100; awaiting the user's sign-off)
+
+- §6, Tubes, **a liquid's end pulls** (Stage 100, `docs/TDD_100_LIQUID_IN_GLASS.md`; the plan's "a capillary's
+  pull"): where a liquid ends against a gas or a void in a tube, its side of the interface stands `4 σ cos θ / D`
+  under the other's (Young and Laplace), `θ` its measured angle of contact with glass. Water climbs a glass tube to
+  Jurin's height (59, 30 and 15 mm in bores of 0.5, 1 and 2 mm; its rise times the radius the measured capillary
+  constant), mercury stands lower in a tube than around it (10 mm in a bore of 1 mm; a barometer's reads 2.0 mm low
+  in one of 5 mm), a tube lifted from water keeps Jurin's height of it, and a gas leaves a tube into a liquid only
+  over the liquid's pull. The work is the surface's, a reservoir of its own.
+- §18: **Y1**, the surface's work is the pull over the volume moved; F1's drive of an interface takes the pull.
+- Found and mended: an end open to the room's air was reckoned at the bench's height (a liquid at an open end over
+  the bench was drawn out by a head no tube held: there since Stage 95); the solver's slopes were taken across a
+  crossing's turn it could not see (no solve left short in the random hands' test); a slug pushed out to its last
+  quantum of water had no room for it at the step's end (a slug shorter than half its bore now rides in its
+  neighbour as a step is applied).
 ## 0.127.0 (2026-11-30, Stage 127; signed off by the user: "Approved, merge and proceed")
 
 - §12.3, **A vessel's liquids, each its own medium** (Stage 127, `docs/TDD_127_STRATA.md`; the user, at Stage 99's

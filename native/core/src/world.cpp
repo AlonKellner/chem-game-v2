@@ -283,6 +283,13 @@ World::Builder &World::Builder::set_gravity(CellId cell) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_surface(CellId cell) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size() && meta_[static_cast<size_t>(cell.index)].reservoir) {
+		meta_[static_cast<size_t>(cell.index)].surface = true;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_height(CellId cell, double metres) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size() && metres - metres == 0.0) {
 		meta_[static_cast<size_t>(cell.index)].height = metres;
@@ -1374,6 +1381,7 @@ int World::add_tube(const std::string &name, const Path &path, double bore, int 
 	++topology_version_;
 	for (const CellId c : row) {
 		weigh(c);
+		wet(c);
 	}
 	refresh_sealed();
 	if (why != nullptr) {
@@ -1617,6 +1625,7 @@ int World::adopt_tube(const Path &path, double bore, std::span<const CellId> cel
 	if (!off) {
 		for (const CellId cell : cells) {
 			weigh(cell); // (gravity's edge to each, where the save has none)
+			wet(cell); // (Stage 100: and the surface's)
 		}
 	}
 	refresh_sealed();
@@ -1772,6 +1781,49 @@ void World::weigh(CellId cell) {
 	}
 	if (gravity_edge(cell).index < 0) {
 		connect(gravity, cell, PHASES_NONE);
+	}
+}
+
+CellId World::surface_cell() const {
+	for (size_t c = 0; c < meta_.size(); ++c) {
+		if (meta_[c].reservoir && meta_[c].surface) {
+			return CellId{ static_cast<int32_t>(c) };
+		}
+	}
+	return CellId{};
+}
+
+EdgeId World::surface_edge(CellId cell) const {
+	const CellId surface = surface_cell();
+	if (surface.index < 0) {
+		return EdgeId{};
+	}
+	for (size_t i = 0; i < edges_.size(); ++i) {
+		const Edge &e = edges_[i];
+		if (e.open && ((e.a == surface && e.b == cell) || (e.b == surface && e.a == cell))) {
+			return EdgeId{ static_cast<int32_t>(i) };
+		}
+	}
+	return EdgeId{};
+}
+
+void World::wet(CellId cell) {
+	if (!known(cell) || meta_[static_cast<size_t>(cell.index)].reservoir) {
+		return;
+	}
+	CellId surface = surface_cell();
+	if (surface.index < 0) {
+		CellMeta meta;
+		meta.reservoir = true;
+		meta.reservoir_temperature = WORK_KELVIN;
+		meta.surface = true;
+		surface = add_cell("surface", meta);
+		if (surface.index < 0) {
+			return;
+		}
+	}
+	if (surface_edge(cell).index < 0) {
+		connect(surface, cell, PHASES_NONE);
 	}
 }
 
