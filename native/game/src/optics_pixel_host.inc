@@ -224,7 +224,9 @@ constexpr double POINT_SIZE = 1.0e-3;
 // GAME_SPEC §12), by the pass's own source: where nothing bends it, the bodies as they lie at the point and the
 // wall there; else the ray traced through every body to where it lands, through a grating each of its ways by
 // its share. A factor of the room's light, as optics_through.
-real point_light(vec2 p, real nm) {
+// (Stage 133: `draw`, a correction's number for its later branch, 0 to 1; -1: the beam's own ray, the strongest walked;
+// below -1: one drawn from its place and wavelength, as a probe's sample is, whose mean over samples is the truth's)
+real point_light(vec2 p, real nm, real draw) {
 	const Path q = path_of(p, POINT_SIZE);
 	if (!beamed(q)) {
 		return flat_band(q, 0.0, 0.0, 0.0, nm);
@@ -233,8 +235,7 @@ real point_light(vec2 p, real nm) {
 	int ways = 1;
 	for (int way = 0; way < ways; ++way) {
 		ray_way = way;
-		// (Stage 133) its later branch drawn, from its place and wavelength: a probe's mean over its samples is the truth's
-		ray_draw = hash01(static_cast<int>(p.x * 4096.0), static_cast<int>(p.y * 4096.0), static_cast<int>(nm * 64.0) + way);
+		ray_draw = draw < -1.5 ? hash01(static_cast<int>(p.x * 4096.0), static_cast<int>(p.y * 4096.0), static_cast<int>(nm * 64.0) + way) : draw;
 		const RayMet m = ray_met(p, nm);
 		ray_draw = -1.0;
 		ways = way == 0 ? m.ways : ways;

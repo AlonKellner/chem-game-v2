@@ -109,7 +109,7 @@ double optics_point(const OpticsScene &scene, double x, double y, double nm) {
 		return 0.0;
 	}
 	const shader::Use use(scene);
-	return shader::point_light(shader::vec2(x, y), nm);
+	return shader::point_light(shader::vec2(x, y), nm, -2.0);
 }
 
 double optics_through_corrected(const OpticsScene &scene, int x, int y, double nm, int n) {
@@ -131,11 +131,7 @@ double optics_point_drawn(const OpticsScene &scene, double x, double y, double n
 		return 0.0;
 	}
 	const shader::Use use(scene);
-	shader::ray_draw = seed;
-	const shader::RayMet m = shader::ray_met(shader::vec2(x, y), nm);
-	shader::ray_draw = -1.0;
-	const shader::vec2 shade = shader::ray_shade(m, nm);
-	return shade.x * shader::wall_point(shader::vec2(m.x, m.y)) + shade.y;
+	return shader::point_light(shader::vec2(x, y), nm, seed);
 }
 
 void optics_point_key(const OpticsScene &scene, double x, double y, double size, double key[4]) {
@@ -1305,7 +1301,7 @@ std::string check_O18(const OpticsScene &whole, const OpticsScene &zoomed, doubl
 				if (m.x <= m.z && (m.x < 0.0 || m.y < 0.0 || m.z >= 1920.0 || m.w >= 1080.0)) {
 					continue;
 				}
-				const double a = optics_point(whole, x, y, nm), b = optics_point(zoomed, zx, zy, nm);
+				const double a = optics_point_drawn(whole, x, y, nm, -1.0), b = optics_point_drawn(zoomed, zx, zy, nm, -1.0); // (Stage 133: the beam's own rays: a sample's draw is from its place on the screen, O27's)
 				const double off = std::fabs(a - b) / std::max(1.0, std::fabs(a));
 				++compared;
 				if (off > 2e-3) {
