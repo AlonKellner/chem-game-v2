@@ -1,6 +1,5 @@
 # GAME_SPEC version history
 
-
 ## Unreleased (Stage 109; main's verification)
 
 - Main's verification after Stage 109 (a0acac392): a viewer in a panel has its probe drawn there too, now the panels'
@@ -9,6 +8,7 @@
   may reach 725,000 (measured 543,500: a glass vessel's reflection shows what is in hand, so its pixels are read again
   while that moves; `cost.4`), and beams kept by zone save at least 15 % of those traced again (20 %: a change of what
   lies in a vessel in another layer reads every glass pixel again; `kept.2`).
+
 ## 0.129.3 (2026-12-01, Stage 102; signed off by the user: "Approved, land and proceed")
 
 - §13, **columns of mercury** (Stage 102, `docs/TDD_102_COLUMNS.md`; the user's choices of 2026-12-01: a Torricelli
