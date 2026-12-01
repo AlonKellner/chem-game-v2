@@ -83,6 +83,12 @@ no second image of the room through itself, and a rim no glints of what is in fr
   samples is the truth's.
 - **A pixel's kept beams**: the rows a reflection crosses in bodies something lies in are the ray's own (`O12`: a pour's
   rising level on rows only the branch crossed).
+- **On the GPU** (after main's Stage 135): O4 (`make screenshots`) 1_set_up 0 visible, 2_decomposing 0, 3_pour_panel 3
+  (the worst 13), 6_monitor_editor 2 (13), as Stage 109's. The pass's cost (`make pass-cost`, windowed, one run, against
+  Stage 109's): settled 7.40 ms (7.09), carried 12.79 (8.32), poured 13.72 (10.65), at rest 13.17 (10.21), stirred
+  22.63 (16.33), fast 11.48 (14.59), infrared 9.00 (9.38): 3 to 6 ms more while things move (the third leg, a clear
+  vessel's colour in its shape). The shader's first compile on Metal: about three minutes (the whole first run 257 s;
+  `make pass-cost`'s 150 s and `make screenshots`' 240 s windowed limits pass only with it cached).
 - **Main's verification after Stage 109** (Stage 135, landed 5213c9581): a viewer's probe in a panel the panels' own;
   the carry's limit and the kept beams' saving raised (the user's choice).
 
