@@ -84,8 +84,8 @@ reading; line numbers drift):
 |---|---|---|
 | 102.0 | screenshot.gd finds an item the cabinet holds out of sight (`lab::scroll_to` wheels the cabinet; `cg_ui_reveal`; `ChemLab.reveal`), promised to the renderer session | Done |
 | 102.1 | Tubing laid holding a liquid, closed ends, ends in nested vessels and in a jar, `head_mm`; save and load | Done |
-| 102.2 | The barometer (the room, the mountain, under the bell jar), the open and the closed manometer; experiments | |
-| 102.3 | The picture: mercury among a tube's slugs, a vessel of mercury within a liquid (after Stage 109) | |
+| 102.2 | The barometer (the room, the mountain, under the bell jar), the open and the closed manometer; experiments; the scale follows the bench | Done |
+| 102.3 | The picture: mercury among a tube's slugs, a vessel of mercury within a liquid (after Stage 109): probed, drawn (a tube of two liquids left open) | Done |
 | 102.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
 
 ## Measured
@@ -98,11 +98,29 @@ reading; line numbers drift):
 
 ## Found
 
+- **A vessel of mercury within another's liquid is a mirror now.** Probed (`test_next_body.cpp`'s `bath()`, a test
+  tube of 10 mL of mercury in a beaker of 150 mL of water, 550 nm, on its axis 2.5 cm up): both tracers carry its
+  set's k (4.66) and turn the ray back out of the scene alike (its pass 0.699 from water, 0.652 standing alone, as a
+  metal's reflectance from the denser medium is less); the truth's pixel there is 0.215 (alone 0.214), the water's
+  beside it 0.683. Stage 100's finding (its bulb, and such a tube, the water's own colour) does not hold since Stages
+  127 and 109; what is left of the picture's gap is mercury in a tube.
+- **A tube whose liquid is mercury is drawn as the metal.** Probed on the screen's own scene, by the truth's rays and
+  colours across each section: the manometer's U (15 rows), 0.27 to 0.51 in its mercury against 0.69 in its air; the
+  barometer on Torricelli's 40 rows, 0.50 down its column (two pixels wide) against the glass's 0.70 beside it; the
+  thermometer's stem in the hot beaker, 0.47 to 0.60 at its thread (0.3 mm, under a pixel) against its glass's 0.67 to
+  0.70, and 0.48 and 0.61 within the water against the water's 0.70 (Stage 100 found the water's own colour there). A
+  tube's body takes its largest liquid's contents, and these hold one liquid. So phase 102.3 changed nothing.
 - **A vessel's footprint is no measure of it**: a 50 mL beaker stands on 2 x 6 squares, a bell jar stood on 3 x 7
   (Stage 101's default for anything over 100 mL); the jar's is 5 x 8 now, its 15 x 25 cm.
 
 ## Open
 
+- **A tube holding mercury and another liquid** (water over mercury in a U) is drawn by its largest liquid's medium
+  alone: the scene merges neighbouring liquid slugs and gives a section one index and k (the renderer's map, above,
+  names the seams: a set per slug, a per-slug `liquid_media`, the truth's slug from it). No instrument of this stage
+  holds two liquids.
+- **The smaller fixed sizes drawn on a thing** (a cap, a stopcock's handle, a pump's lamp, a burner's flame) are not
+  yet at the bench's scale: on Torricelli's 40 rows they are drawn at the lab's. Stage 134's, with every bench.
 - **A column of mercury let fall from rest over the air under it stalls the closure.** A U of tubing (5 mm, or 3
   or 4 mm) whose mercury starts all in one upright leg, over the air in its bend and its other leg, both ends open:
   the first step does not end (the core alone: `test_tube.cpp`'s helpers, a path (0, 0.20) (0, 0.40) (0.15, 0.40)
