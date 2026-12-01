@@ -39,3 +39,4 @@ next verification (the next one's keys are read from it).
 | 1 | the verification's work, from the gate history | done |
 | 2 | the verdict before the map | done |
 | 3 | mapping at every third sample measured: not adopted | done |
+| 4 | signed off by the user, 2026-12-01: "Approved, land and proceeed" | done |

@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Stage 131 (2026-12-01; GAME_SPEC stays 0.129.0: no behaviour of the game changes)
+## Stage 131 (2026-12-01; GAME_SPEC stays 0.129.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceeed")
 
 - `docs/TDD_131_VERIFY_VERDICT.md` (the user: "shorten the verification"): **main's verification says its verdict as
   soon as its gates end**, the map of what each entry reaches made after (923 s of a6a1663's 3,148 had come before a
