@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Stage 131 (2026-12-01; GAME_SPEC stays 0.129.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceeed")
+
+- `docs/TDD_131_VERIFY_VERDICT.md` (the user: "shorten the verification"): **main's verification says its verdict as
+  soon as its gates end**, the map of what each entry reaches made after (923 s of a6a1663's 3,148 had come before a
+  failure was said). Measured and not adopted: mapping at every third sample (591 s against 221 s for the 66 entries
+  that sample, the same files for all, but the lines and branches the sanitizers' cover is chosen from fewer in 26),
+  and the release half run in the coverage tree (2.3 to 17 times its cost). The verification is bound by the
+  machine's work: nearly every land reruns nearly every entry.
+
 ## 0.129.0 (2026-12-01, Stage 129; the acid at its temperature, steam in NIST's form; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_129_ACID_AND_STEAM.md` (Stage 128's open gaps, the user's "fix the two model gaps"): **the acid's gap with
