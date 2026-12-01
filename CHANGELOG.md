@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (Stage 109)
+## 0.129.2 (Stage 109)
 
 - §12.3 (Stage 109, `docs/TDD_109_CLEAR_REFLECTION.md`; the user's split at Stage 78, and choice, 2026-12-01: the
   front reflection now; walked as mercury's, 2026-12-01): **a clear surface's first reflection is a ray of its own**:
