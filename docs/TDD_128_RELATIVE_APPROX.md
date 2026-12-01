@@ -61,6 +61,7 @@ TDD 11, TDD 50).
 | 3 | the three measured claims, the user's choice: corrected | done |
 | 4 | the peers' two (tube, spirit) as their owners said | done |
 | 5 | the rules (WORKFLOW), the record | done |
+| 6 | signed off by the user, 2026-12-01: "Approved, land and proceed" | done |
 
 ## Open
 

@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Stage 128 (2026-11-30; GAME_SPEC stays 0.127.0: no behaviour of the game changes)
+## Stage 128 (2026-12-01; GAME_SPEC stays 0.127.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_128_RELATIVE_APPROX.md` (stage-89-98's finding at Stage 99): **the tests' `Approx` is relative**. doctest's
   allowed `epsilon * (1 + |x|)`, nothing on a number far under 1; now `epsilon` times the larger value, a value its own
