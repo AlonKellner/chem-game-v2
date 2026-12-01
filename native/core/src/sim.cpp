@@ -6,6 +6,7 @@
 #include "chem/thermo.hpp"
 
 #include <algorithm>
+#include <map>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -1651,12 +1652,28 @@ void Simulation::exchange_gases() {
 	exchanged_.clear();
 	const SpeciesTable &table = world_.species();
 	const std::span<const Edge> edges = world_.edges();
+	// (Stage 111) every edge's exchange from the fractions as the process began: two vessels alike on one room's air
+	// exchange alike, whatever their order
+	const auto exchanges = [&](const Edge &e) {
+		return e.open && !e.column && (e.exchange > 0.0 || e.convection > 0.0) && (e.phases & PHASES_GAS) != 0 && !world_.meta(e.a).reservoir && !world_.meta(e.b).reservoir;
+	};
+	std::map<int32_t, CellState> began;
+	std::map<int32_t, double> began_k;
+	for (const Edge &e : edges) {
+		if (exchanges(e)) {
+			for (const CellId c : { e.a, e.b }) {
+				if (began.try_emplace(c.index, world_.snapshot_cell(c)).second) {
+					began_k[c.index] = thermal(c).temperature;
+				}
+			}
+		}
+	}
 	for (size_t i = 0; i < edges.size(); ++i) {
 		const Edge e = edges[i];
-		if (!e.open || e.column || !(e.exchange > 0.0 || e.convection > 0.0) || (e.phases & PHASES_GAS) == 0 || world_.meta(e.a).reservoir || world_.meta(e.b).reservoir) {
+		if (!exchanges(e)) {
 			continue;
 		}
-		const CellState a = world_.snapshot_cell(e.a), b = world_.snapshot_cell(e.b);
+		const CellState &a = began.at(e.a.index), &b = began.at(e.b.index);
 		double na = 0.0, nb = 0.0;
 		for (size_t s = 0; s < a.amount.size(); ++s) {
 			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
@@ -1667,7 +1684,7 @@ void Simulation::exchange_gases() {
 		if (!(na > 0.0) || !(nb > 0.0)) {
 			continue;
 		}
-		const double ta = thermal(e.a).temperature, tb = thermal(e.b).temperature, t = 0.5 * (ta + tb);
+		const double ta = began_k.at(e.a.index), tb = began_k.at(e.b.index), t = 0.5 * (ta + tb);
 		if (!(t > 0.0)) {
 			continue;
 		}
@@ -1688,7 +1705,7 @@ void Simulation::exchange_gases() {
 			const double xa = static_cast<double>(a.amount[s]) * MOL_PER_QUANTUM / na, xb = static_cast<double>(b.amount[s]) * MOL_PER_QUANTUM / nb;
 			const double mol = std::fabs(xa - xb) / inverse * (1.0 - chem::exp(-rate * inverse * step_seconds_));
 			const bool down = xa > xb; // from a to b
-			const int64_t have = down ? a.amount[s] : b.amount[s];
+			const int64_t have = world_.snapshot_cell(down ? e.a : e.b).amount[s]; // (what it holds now: an earlier edge may have taken some)
 			// (Stage 116) what is under a quantum carried, signed a to b: a gas crossing a few quanta a step at its rate
 			const int64_t signed_q = carry_over(carry_key(Process::Exchange, static_cast<int32_t>(i), static_cast<int32_t>(s)), (down ? mol : -mol) / MOL_PER_QUANTUM);
 			const int64_t q = std::min(signed_q < 0 ? -signed_q : signed_q, have);

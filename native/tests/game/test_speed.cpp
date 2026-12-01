@@ -55,7 +55,15 @@ TEST_CASE("speed: under a budget a frame runs the steps its time holds and carri
 		const int64_t before = u.lab().step();
 		u.frame(1.0 / 120.0);
 		const int64_t ran = u.lab().step() - before;
-		CHECK(ran >= 1);
+		// (while it is busy: once its malachite has gone the guide's steps grow past a frame's span, and a frame may owe
+		// less than one; Stage 111's buoyant exchange carries its steam off, and it goes within these ten minutes of its clock)
+		double malachite = 0.0;
+		for (const lab::ItemView &v : u.lab().view().items) {
+			for (const lab::SubstanceView &c : v.contents) {
+				malachite += v.id == "flask" && c.species == "malachite" ? c.g : 0.0;
+			}
+		}
+		CHECK((ran >= 1 || malachite < 0.01));
 		CHECK(ran <= 61);
 	}
 	// the same steps, run straight through (whole guided steps of a frame's span at 600x), give the same lab (D1)
