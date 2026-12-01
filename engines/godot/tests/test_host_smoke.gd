@@ -72,6 +72,12 @@ func test_dragging_puts_equipment_on_the_bench_and_together() -> void:
 	_drag("item:condenser", "item:flask")
 	assert_string_contains(_lab.message(), "taken")
 
+func test_reveal_finds_what_is_on_the_screen_and_nothing_that_is_nowhere() -> void:
+	# (Stage 101) locate after scrolling it into sight, as a hand turns the wheel (cg_ui_reveal: screenshot.gd's clicks)
+	assert_eq(_lab.reveal("item:flask"), _lab.locate("item:flask"), "what is in sight, where it is")
+	assert_ne(_lab.reveal("item:flask"), Vector2(-1, -1))
+	assert_eq(_lab.reveal("item:nothing"), Vector2(-1, -1), "what is nowhere: none, and the search ends")
+
 func test_it_opens_with_the_tutorial_and_follows_it() -> void:
 	assert_eq(_lab.tutorial(), PackedInt32Array([-1, 0, 0, 1]), "none when its path is empty; strict as opened")
 	_lab = ChemLab.new()

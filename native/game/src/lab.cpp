@@ -818,6 +818,20 @@ LabView Lab::view() const {
 				from = slug.to_cm;
 			}
 			const chem::Path &path = m.world().tubes()[static_cast<size_t>(t.tube)].path;
+			// (Stage 102) one column of liquid, gas or a void on each side of it: its surfaces' heights apart
+			int first_liquid = -1, last_liquid = -1, runs = 0;
+			for (size_t k = 0; k < v.slugs.size(); ++k) {
+				if (v.slugs[k].liquid) {
+					runs += first_liquid < 0 || last_liquid != static_cast<int>(k) - 1 ? 1 : 0;
+					first_liquid = first_liquid < 0 ? static_cast<int>(k) : first_liquid;
+					last_liquid = static_cast<int>(k);
+				}
+			}
+			if (runs == 1 && first_liquid > 0 && last_liquid + 1 < static_cast<int>(v.slugs.size())) {
+				const double s_a = v.slugs[static_cast<size_t>(first_liquid - 1)].to_cm, s_b = v.slugs[static_cast<size_t>(last_liquid)].to_cm;
+				v.head_cm = 100.0 * (path.height(s_b * 0.01) - path.height(s_a * 0.01));
+				v.headed = true;
+			}
 			for (const bool end_b : { false, true }) {
 				const TubingView::End &e = end_b ? v.b : v.a;
 				if (e.item < 0 || static_cast<size_t>(e.item) >= out.items.size() || v.slugs.empty() || v.dips) {

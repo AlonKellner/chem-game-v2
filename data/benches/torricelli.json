@@ -1,0 +1,125 @@
+{
+	"format": "chem-bench/2",
+	"note": "Torricelli's tube (GAME_SPEC §13, Columns of mercury; §13.7; Stage 102): a bell jar on its plate, a dish of mercury standing in it (a 50 mL beaker of 400 g), and a glass tube of a 5 mm bore, closed at its top, full of mercury, laid down through the jar's neck with its foot in the dish; beside it the jar's vacuum gauge, a closed U of mercury, its open end in the jar. In the room the tube's column falls to stand 760.7 mm over the dish (the room's pressure over the weight of mercury at 20 C, less its depression in the bore), Torricelli's void over it; pumped down, the jar's air no longer holds it up, and it falls, the gauge's mercury coming off its closed end under 10 kPa; the air let back in, it climbs back.",
+	"grid": [
+		28,
+		40
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "jar",
+			"kind": "vessel",
+			"volume_ml": 3000,
+			"wall": "glass",
+			"glassware": "bell_jar",
+			"wall_g": 900,
+			"at": [
+				6,
+				32
+			]
+		},
+		{
+			"id": "dish",
+			"kind": "vessel",
+			"volume_ml": 50,
+			"wall": "glass",
+			"glassware": "beaker",
+			"wall_g": 25,
+			"at": [
+				16,
+				34
+			],
+			"contents": {
+				"mercury": {
+					"g": 400.0
+				}
+			},
+			"label": "mercury"
+		}
+	],
+	"setup": [
+		{
+			"do": "stand",
+			"item": "dish",
+			"in": "jar"
+		},
+		{
+			"do": "tubing",
+			"id": "tube",
+			"bore_mm": 5,
+			"path": [
+				[
+					25.191,
+					2.189
+				],
+				[
+					25.191,
+					12.189
+				],
+				[
+					28.486,
+					18.189
+				],
+				[
+					28.486,
+					102.189
+				]
+			],
+			"fill": [
+				{
+					"species": "mercury",
+					"from_cm": 0,
+					"to_cm": 200
+				}
+			],
+			"closed": [
+				"b"
+			]
+		},
+		{
+			"do": "tubing",
+			"id": "gauge",
+			"bore_mm": 5,
+			"path": [
+				[
+					29.386,
+					20.0
+				],
+				[
+					29.386,
+					30.0
+				],
+				[
+					40.0,
+					30.0
+				],
+				[
+					40.0,
+					3.0
+				],
+				[
+					46.0,
+					3.0
+				],
+				[
+					46.0,
+					18.0
+				]
+			],
+			"fill": [
+				{
+					"species": "mercury",
+					"from_cm": 38.941,
+					"to_cm": 200
+				}
+			],
+			"closed": [
+				"b"
+			]
+		}
+	]
+}

@@ -99,6 +99,9 @@ End end_in(const chem::Path &path, bool end_b, std::span<const Standing> standin
 		return Point{ p.x * 100.0, p.z * 100.0 };
 	};
 	const Point end = at(0.0);
+	// (Stage 102) in the deepest vessel whose hollow holds it: one standing in another stands higher, on its floor
+	End best = none;
+	double best_base = -1e300;
 	for (const Standing &v : standing) {
 		if (v.glass == nullptr) {
 			continue;
@@ -127,11 +130,12 @@ End end_in(const chem::Path &path, bool end_b, std::span<const Standing> standin
 			in = within(p);
 			s = next;
 		}
-		if (in) {
-			return found;
+		if (in && v.base > best_base) {
+			best = found;
+			best_base = v.base;
 		}
 	}
-	return none;
+	return best;
 }
 
 bool crosses_itself(const chem::Path &path, double outer_cm) {

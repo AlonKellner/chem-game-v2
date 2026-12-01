@@ -150,9 +150,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 				const bool several = m.carrying_group();
 				m.carrying = false;
 				m.drag = -1;
-				if (several) {
+				if (several && !m.own_place(index, x, y)) { // (Stage 102: a group put back on its own place, as one is: no move)
 					m.drop_group(index, x, y);
-				} else if (!m.own_place(index, x, y)) {
+				} else if (!several && !m.own_place(index, x, y)) {
 					m.drop(index, x, y);
 				}
 			}
@@ -797,6 +797,14 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	if (what == "cabinet") {
 		x = CABINET.cx();
 		y = TRASH.y - 30; // (over the trash, Stage 34)
+		return true;
+	}
+	if (what == "cabinet:scroll") { // (where the wheel scrolls the cabinet's rows: lab::scroll_to)
+		if (m.menu || m.shown_scene) {
+			return false;
+		}
+		x = CABINET.cx();
+		y = CABINET.cy();
 		return true;
 	}
 	if (what == "search:supplies" || what == "search:storage") { // (Stage 61)

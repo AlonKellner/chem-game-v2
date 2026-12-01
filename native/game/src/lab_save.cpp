@@ -345,6 +345,9 @@ json Lab::Impl::save() const {
 		if (t.stem) { // (Stage 100) a thermometer's stem
 			laid.back()["stem"] = true;
 		}
+		if (t.closed_a || t.closed_b) { // (Stage 102) its ends of sealed glass
+			laid.back()["closed"] = { t.closed_a, t.closed_b };
+		}
 		}
 		bench["tubings"] = std::move(laid);
 	}
@@ -903,6 +906,15 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 						why = "the save's tubing \"" + t.id + "\" is on no syringes";
 						return nullptr;
 					}
+				}
+				if (j.contains("closed")) { // (Stage 102)
+					const json &closed = j.at("closed");
+					if (!closed.is_array() || closed.size() != 2 || !closed.at(0).is_boolean() || !closed.at(1).is_boolean()) {
+						why = "the save's tubing \"" + t.id + "\" has its closed ends wrong";
+						return nullptr;
+					}
+					t.closed_a = closed.at(0).get<bool>();
+					t.closed_b = closed.at(1).get<bool>();
 				}
 				t.layer = j.at("layer").get<int>();
 				t.a.item = j.at("in").at(0).get<int>();

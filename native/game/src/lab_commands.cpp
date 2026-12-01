@@ -1917,8 +1917,44 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		for (const json &p : c.at("path")) {
 			points.push_back(tubing::Point{ p.at(0).get<double>(), p.at(1).get<double>() });
 		}
+		// (Stage 102) stretches of it holding a liquid, {species, from_cm, to_cm}; its ends closed, "a" or "b"
+		std::vector<TubingFill> fills;
+		if (c.contains("fill")) {
+			if (!c.at("fill").is_array()) {
+				why = "a tubing's fill is a list of {\"species\", \"from_cm\", \"to_cm\"}";
+				return false;
+			}
+			for (const json &f : c.at("fill")) {
+				if (!f.is_object() || !f.contains("species") || !f.at("species").is_string() || !f.contains("from_cm") || !f.at("from_cm").is_number() || !f.contains("to_cm") ||
+						!f.at("to_cm").is_number()) {
+					why = "a tubing's fill is a list of {\"species\", \"from_cm\", \"to_cm\"}";
+					return false;
+				}
+				const SpeciesId id = table().find(f.at("species").get<std::string>());
+				if (!table().has(id)) {
+					why = "there is no species \"" + f.at("species").get<std::string>() + "\"";
+					return false;
+				}
+				fills.push_back(TubingFill{ id, f.at("from_cm").get<double>(), f.at("to_cm").get<double>() });
+			}
+		}
+		bool closed_a = false, closed_b = false;
+		if (c.contains("closed")) {
+			if (!c.at("closed").is_array()) {
+				why = "a tubing's closed ends are a list of \"a\" and \"b\"";
+				return false;
+			}
+			for (const json &e : c.at("closed")) {
+				if (!e.is_string() || (e.get<std::string>() != "a" && e.get<std::string>() != "b")) {
+					why = "a tubing's closed ends are a list of \"a\" and \"b\"";
+					return false;
+				}
+				(e.get<std::string>() == "a" ? closed_a : closed_b) = true;
+			}
+		}
 		// (Stage 98) of the stock's bore, or of its own
-		return lay_tubing(c.at("id").get<std::string>(), std::move(points), c.contains("bore_mm") ? c.at("bore_mm").get<double>() / 10.0 : glass::glass_tubing().bore, why);
+		return lay_tubing(c.at("id").get<std::string>(), std::move(points), c.contains("bore_mm") ? c.at("bore_mm").get<double>() / 10.0 : glass::glass_tubing().bore, why, fills,
+				closed_a, closed_b);
 	}
 	if (what == "untube" && c.contains("tubing")) {
 		const std::string id = c.at("tubing").get<std::string>();

@@ -10,6 +10,20 @@ bool scroll_to(Ui &ui, std::string_view what) {
 		return true;
 	}
 	float wx = 0.0f, wy = 0.0f;
+	if (what.substr(0, 5) == "item:" && ui.locate("cabinet:scroll", wx, wy)) {
+		// an item scrolled out of the cabinet's sight: the wheel over the cabinet, a row a notch, down then up, no more
+		// notches than there are items to scroll past each way
+		const int most = static_cast<int>(ui.lab().view().items.size()) + 2;
+		for (const float notch : { 0.8f, 1.25f }) {
+			for (int turned = 0; turned < (notch < 1.0f ? most : 2 * most); ++turned) {
+				ui.zoom(wx, wy, notch);
+				if (ui.locate(what, x, y)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 	if (!ui.locate("experiments:scroll", wx, wy)) {
 		return false;
 	}

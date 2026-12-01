@@ -456,7 +456,7 @@ auto Ui::Impl::compose() -> void {
 	tubing_glass.reserve(view.tubings.size());
 	tubing_tubes.reserve(view.tubings.size());
 	for (const TubingView &t : view.tubings) {
-		const double gap_px = OpticsRoom().gap_px, gap_cm = gap_px / GLASS_PX_PER_CM;
+		const double gap_px = OpticsRoom().gap_px, gap_cm = gap_px / glass_px_per_cm(); // (Stage 102: at the bench's scale)
 		tubing::End a{ t.a.item, t.a.port_cm, t.a.rim_cm }, b{ t.b.item, t.b.port_cm, t.b.rim_cm };
 		std::vector<tubing::Point> points;
 		for (const std::array<double, 2> &p : t.path) {
@@ -530,7 +530,7 @@ auto Ui::Impl::compose() -> void {
 		section.item = &tubing_glass.back();
 		section.tubing = &tubing_tubes.back();
 		section.x = BENCH.x; // (where the bench's own origin stands: its left edge, its lowest row's foot)
-		section.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND;
+		section.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
 		const auto stretch = [&](double from, double to, int host) {
 			if (!(to - from > 1e-6)) {
 				return static_cast<OpticsBody *>(nullptr);
@@ -600,7 +600,7 @@ auto Ui::Impl::compose() -> void {
 	room.h = ROOM.h * scale;
 	room.wall_px *= scale;
 	room.gap_px *= scale;
-	room.px_per_cm = GLASS_PX_PER_CM * scale; // (Stage 97: a tubing at the glassware's scale)
+	room.px_per_cm = glass_px_per_cm() * scale; // (Stage 97: a tubing at the glassware's scale; Stage 102: the bench's)
 	room.cube_x = sx(960.0f);
 	room.cube_y = sy(540.0f);
 	room.pixel = scale;

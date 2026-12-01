@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.129.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.129.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3273,6 +3273,47 @@ pressure, boils where its steam's pressure is the jar's, and its gas takes the j
 - **Not yet**: a balloon in a jar (a balloon is held at the room's pressure: §20); a jar pressed over the room's
   pressure (a pump that pushes); a jar's own glass bursting under a vacuum (it holds a whole atmosphere).
 
+**Columns of mercury** *(Stage 102; `docs/TDD_102_COLUMNS.md`; the user, 2026-12-01: a Torricelli barometer and
+U-tube manometers, open and closed; mercury drawn in a tube and within another vessel's liquid; no inertia)*. They
+are glass tubing (above) laid holding a liquid, with an end closed: no instrument of their own, the core's tube
+(§6, Tubes) doing the rest.
+- **A tubing laid holding a liquid**: `tubing {..., fill: [{species, from_cm, to_cm}], closed: ["a", "b"]}`. Each
+  fill a stretch of its path (centimetres along it from its first point, end a; one past its end ends at it)
+  holding that liquid at the room's temperature, supplied as its air is (the rest the room's air at its pressure). A closed end is sealed glass, joined
+  to nothing (as a thermometer's stem's top): where the liquid falls from it, what is over it is a void, the liquid's
+  own vapour (§6, Tubes: Torricelli's).
+- **A Torricelli barometer**: a dish of mercury and a tubing 90 cm tall, closed at its top, full of mercury, its foot
+  under the dish's surface. The column falls to stand the room's pressure over its own weight: 760 mm over the dish
+  at one atmosphere and 0 °C, by mercury's density at its temperature (762.8 mm at 20 °C: lighter, taller), less its capillary
+  depression in its bore. Its reading is its `rise_mm` (above). A square is 3.4 cm whatever the bench, so a
+  barometer's bench has more rows than the lab's 15 (51 cm): 40 (136 cm).
+- **The scale follows the bench** (the user, 2026-12-01: "Scale follows bench"): a bench is drawn at its square's
+  scale, everything on it alike (glass at 11.75 px a centimetre times the square's share of 40 px, and every other
+  thing's own size so), fixed while the bench is open (the user's Stage 71 rule, its glass at one scale, its real
+  size, holds within it). A bench of 15 rows is drawn as it always was; one of 40, at 15/40 of that.
+- **To come: a taller bench (Stage 134; the user, 2026-12-01: "The scale of the bench should be larger, at least
+  100 cm in height, preferably more"; "Every bench"; "Perhaps some experiments are allowed different scales").**
+  Every bench at least 30 squares (102 cm) tall, drawn smaller by the scale that follows it; an experiment may choose
+  another, smaller only by its own choice ("Specific benches are allowed to be smaller, but it's never the default"). Every bench file's grid and its items' rows, the screen's reference pictures (re-recorded with the user's
+  approval), the supplies' pictures and the person-paced plays move with it.
+- **Under a bell jar**: the dish stood in the jar, the tubing laid down through the jar's neck (its stopper bored for
+  it, as for its stopcock), its foot in the dish: the column stands the jar's pressure, falls as the jar is pumped
+  down and climbs back as the air is let in. An end in a vessel that stands in another is in the inner vessel (the
+  deepest whose hollow holds it); an end in the jar's own hollow is in the jar's air.
+- **A U-tube manometer**: a U of tubing with a liquid in its bend (mercury, or water for small pressures), one end
+  in a vessel (through its stopper), the other open to the room: its two surfaces stand apart by the vessel's
+  pressure over the room's over `ρ g` (and their ends' pulls, §6, Tubes). **Closed**, as a vacuum gauge: one leg
+  closed and full of mercury, the other's end in the bell jar: the closed leg's mercury stands over the open leg's by
+  the jar's pressure over `ρ g`, and comes off the closed end once the jar is pumped under the weight of that leg
+  (a leg of 15 cm reads under 20 kPa). Its reading, a tubing's own (`conditions.hpp`): `head_mm`, the height of its
+  liquid's surface toward end b over its surface toward end a (none, unless one column of liquid has a surface
+  toward each end).
+- **No inertia**: a column settles without swinging (the user's choice); every reading is taken at rest.
+- **Drawn** (§12.3): a tube's mercury is a metal, as a vessel's mercury is (a tube's body takes its largest liquid's
+  contents: a tube of mercury and another liquid is drawn by the larger alone, §20); and a vessel of mercury standing
+  within another vessel's liquid is a mirror in that liquid (Stage 102 probed both, as Stages 127 and 109 left them).
+- **Not built** (the user's choice): the eudiometer and the pneumatic trough, the McLeod gauge.
+
 **A filter funnel** (Stage 59, `docs/TDD_59_FILTERING.md`): `filter_funnel`, a 60° cone 75 mm across on a stem
 (ISO 4798's form) with a Whatman grade 1 paper folded in quarters; an outlet vessel with no stopcock, `attach`ed on a
 mouth it runs into it as it stands. Its paper drains by Darcy's law, every patch of the wetted cone in proportion to the
@@ -4879,6 +4920,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A thermometer of mercury in glass (Stage 100): its glass's expansion is one number, the mean from 20 to 300 °C, the same at every temperature; the stem's bore does not grow; the stem's glass holds no heat of its own (the bulb's does); it has no chamber at its top; its divisions are not drawn | Its even scale reads 49.84 at 50 °C, the mercury's own bend, where a real one's error there is by its glass's bend as well; 0.03 °C at mid-scale for the bore; its thread answers a change about its stem in a twentieth of a second, where a real stem takes a minute |
 | A thermometer's picture (Stage 100): a metal in a tube is not drawn as one (a tube's slugs are media that light crosses: the thread of mercury is not seen, in the truth as in the pass), and a vessel whose liquid is a metal, standing in another vessel's liquid, is not traced (a test tube of mercury in a beaker of water is not seen either: the truth and the pass alike); both are Stage 102's, whose columns of mercury need them (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open) | A mercury thermometer shows its glass and, on the bench, its bulb; its thread is read from its readout, not seen; stood in a bath its bulb is not seen |
 | The room's pressure (Stage 101): one for a world, fixed for its life; a liquid's density and compressibility are taken as its room's (measured at one atmosphere); the air's properties (a wall's convection, a flame's) stay at one atmosphere; a balloon and the tray are held at the room's pressure wherever they are (in a bell jar too) | A barometer reads one pressure all day; water at 70 kPa is 1.4e-5 too large; a wall loses heat to thinner air as to air at sea level; a balloon in a pumped jar does not swell |
+| Columns of mercury (Stage 102): a column settles without swinging (no inertia); a tube's picture takes its largest liquid's medium alone; the instruments start in balance | A manometer jolted does not oscillate about its rest; water over mercury in one tube is drawn as one medium; a column let fall from rest over the air under it, all in one upright leg, stalls the solver (docs/TDD_102_COLUMNS.md, Open) |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy in the ledger | About 0.2 J per pour |

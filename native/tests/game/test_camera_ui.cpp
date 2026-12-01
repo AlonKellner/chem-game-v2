@@ -2,6 +2,7 @@
 // sees through its own screen; its frame, taken up by its handle, reads wherever it is carried, the hot mark following
 // what is hot; let go on the room it stays there while the camera moves; on its own screen it goes home; Escape puts it
 // back. Every control in its readout does what it says. And the cabinet scrolls, each item in a box of one size.
+#include "lab/play.hpp"
 #include "lab/thermal.hpp"
 #include "lab/ui.hpp"
 
@@ -281,4 +282,30 @@ TEST_CASE("camera: the cabinet scrolls, a row a notch or by its bar, and every i
 	h.click("item:plug6");
 	h.click("square:5,5");
 	CHECK(h.item("plug6").place == "bench");
+}
+
+TEST_CASE("cabinet: a script's hand scrolls to an item the cabinet holds out of sight, down to it and back up, by the wheel alone (lab::scroll_to, cg_ui_reveal: what screenshot.gd clicks) (Stage 101)") {
+	std::string bench = read("data/benches/lab.json");
+	const std::string camera = "\t\t{\n\t\t\t\"id\": \"camera\",\n\t\t\t\"kind\": \"thermal\"\n\t\t}";
+	const size_t at = bench.find(camera);
+	REQUIRE(at != std::string::npos);
+	std::string more;
+	for (int k = 1; k <= 6; ++k) {
+		more += ",\n\t\t{\"id\": \"plug" + std::to_string(k) + "\", \"kind\": \"stopper\", \"wall\": \"latex\", \"wall_g\": 8, \"hold_n\": 30, \"loss\": 0.1}";
+	}
+	bench.insert(at + camera.size(), more);
+	Hand h(bench);
+	h.pause(0.3);
+	float x = 0, y = 0;
+	REQUIRE(!h.ui->locate("item:plug6", x, y));
+	CHECK(lab::scroll_to(*h.ui, "item:plug6")); // (down to it)
+	CHECK(h.ui->locate("item:plug6", x, y));
+	CHECK(!h.ui->locate("item:flask", x, y));
+	CHECK(lab::scroll_to(*h.ui, "item:flask")); // (and back up)
+	CHECK(h.ui->locate("item:flask", x, y));
+	CHECK(lab::scroll_to(*h.ui, "item:plug6"));
+	h.click("item:plug6");
+	h.click("square:5,5");
+	CHECK(h.item("plug6").place == "bench");
+	CHECK_FALSE(lab::scroll_to(*h.ui, "item:nothing")); // (what is nowhere: bounded, and false)
 }

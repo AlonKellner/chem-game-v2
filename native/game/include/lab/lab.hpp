@@ -294,6 +294,10 @@ struct TubingView {
 	// that end: its end's own height over the surface)
 	double column_cm = 0.0, rise_cm = 0.0;
 	bool dips = false;
+	// (Stage 102, a U-tube manometer's reading) where one column of liquid has a surface toward each end (`headed`):
+	// the height of its surface toward end b over its surface toward end a, cm
+	double head_cm = 0.0;
+	bool headed = false;
 };
 
 struct LabView {
