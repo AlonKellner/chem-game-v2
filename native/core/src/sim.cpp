@@ -2952,7 +2952,20 @@ void Simulation::guide_after() {
 		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
 			// what the heat conducted in and the work done would have made of its temperature, against what it became:
 			// the rest went into a phase change or a reaction
-			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1]) / g.capacity;
+			// (Stage 101) and in a rigid sealed cell, the flow work of the gas it took in or let out: what comes in at its
+			// temperature is pushed in by the gas behind it (n R T, as n c_v dT = n R T), and what goes out is pushed by the
+			// gas that stays. Unread, a jar pumped down, and the steam it takes from a beaker boiling in it, were
+			// "hidden" heat to the guide, and held its steps to 4 ms: it ran no faster than real time
+			double flow = 0.0;
+			if (const CellMeta &meta = world_.meta(id); meta.sealed && meta.rigid) {
+				const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
+				for (size_t s = 0; s < std::min(now.size(), g.amount.size()); ++s) {
+					if (now[s] != g.amount[s] && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
+						flow += static_cast<double>(now[s] - g.amount[s]) * MOL_PER_QUANTUM * GAS_CONSTANT * g.kelvin;
+					}
+				}
+			}
+			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1] + flow) / g.capacity;
 			// against the difference that drives its heat (a share of it): the heat misjudged over the step is about
 			// what was hidden over twice that difference
 			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c * 2]) / (guide_conductance_[c] * step_seconds_) : 0.0;

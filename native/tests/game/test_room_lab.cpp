@@ -205,6 +205,20 @@ TEST_CASE("bell jar: a beaker of 30 g of water at 40 C stood under it, the jar s
 	CHECK(l->view().conserved);
 }
 
+TEST_CASE("bell jar: pumped down with warm water boiling under it, the guide's steps are not held short by the gas it lets out or takes in: 20 s of it in under 2000 steps (4077 when that flow work was hidden heat to the guide) (Stage 101)") {
+	auto l = open(bench("", std::string(JAR) + ", " + WARM));
+	ok(*l, R"({"do":"stand","item":"beaker","in":"jar"})");
+	ok(*l, R"({"do":"cap","item":"jar","to":0})");
+	ok(*l, R"({"do":"pump","item":"jar","on":true})");
+	ok(*l, R"({"do":"wait","seconds":2})");
+	const int64_t before = l->step();
+	ok(*l, R"({"do":"wait","seconds":20})");
+	const int64_t steps = l->step() - before;
+	MESSAGE("20 s pumped in " << steps << " steps; the jar at " << item(*l, "jar").pressure_kpa << " kPa");
+	CHECK(steps < 2000);
+	CHECK_FALSE(l->failed());
+}
+
 TEST_CASE("experiment bell_jar: followed with its own gestures, strict, it completes: the water boils under the pumped jar and cools; its report holds, read from the screen (Stage 101)") {
 	pupil::Pupil p("data/benches/bell_jar.json", "data/tutorials/bell_jar.json");
 	pupil::follow_through(p, 1800);
