@@ -20,9 +20,10 @@ f044acf: the sanitizers, the release half beside them, and the map of what each 
   items, so it would have weakened; the costliest mapped entries (the long plays: experiments, column, ghost, bent,
   controller) do not sample at all. (A few items appeared only in the sparse run: the lines a test reaches are not
   quite the same from run to run.)
-- **The release half in the coverage tree** (TDD 123's idea) is not taken: the coverage tree ran its entries at two to
-  three times the release tree's cost (column.2 985 s), so it would lengthen the release half by more than the map
-  it saves, and the long tier would no longer run in the build that ships.
+- **The release half in the coverage tree** (TDD 123's idea) is not taken: the coverage tree ran its costliest entries
+  at 2.3 to 17 times the release tree's median (column.2 985 s against 371, ghost.1 611 against 264, experiments.21
+  391 against 23; each under the load it ran at), so it would lengthen the release half by more than the map it
+  saves, and the long tier would no longer run in the build that ships.
 
 ## The design
 
