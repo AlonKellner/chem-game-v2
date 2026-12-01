@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-01, Stage 129; the acid at its temperature, steam in NIST's form; signed off by the user: "Approved, land and proceed")
+## 0.129.0 (2026-12-01, Stage 129; the acid at its temperature, steam in NIST's form; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_129_ACID_AND_STEAM.md` (Stage 128's open gaps, the user's "fix the two model gaps"): **the acid's gap with
   Staples was the test's**: the tests' `settled` took a state to its equilibria insulated, and the bisulfate's own heat
