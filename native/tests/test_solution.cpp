@@ -385,11 +385,12 @@ TEST_CASE("solution: the data oracle: copper sulfate and the acid as electrolyte
 	}
 	// K1: the acid against Staples (1981): its osmotic coefficient (from the
 	// water's activity, three particles) and mean activity coefficient
-	// (a = (2m)^2 m gamma^3): its osmotic coefficient within 2% to 5 mol/kg, its mean activity coefficient within 2% to
-	// 1 mol/kg and further above, 3.9, 6.6 and 10.5% over at 2, 3 and 5 (Stage 128: held only by the old absolute margin)
+	// (a = (2m)^2 m gamma^3), at 25 C: its osmotic coefficient within 2% to 5 mol/kg, its mean activity coefficient
+	// within 1.5% to 3 mol/kg and 3.5% at 5 (Stage 129: settled at the temperature; insulated, the bisulfate's own heat had
+	// cooled it, 16 K at 5 mol/kg, and Stage 128 had read 10.5% there)
 	const struct {
 		double m, gamma, phi, gamma_within;
-	} staples[] = { { 0.5, 0.1463, 0.6760, 0.02 }, { 1.0, 0.1247, 0.7255, 0.02 }, { 2.0, 0.1195, 0.8400, 0.04 }, { 3.0, 0.1337, 0.9897, 0.07 }, { 5.0, 0.1973, 1.3090, 0.11 } };
+	} staples[] = { { 0.5, 0.1463, 0.6760, 0.015 }, { 1.0, 0.1247, 0.7255, 0.015 }, { 2.0, 0.1195, 0.8400, 0.015 }, { 3.0, 0.1337, 0.9897, 0.015 }, { 5.0, 0.1973, 1.3090, 0.035 } };
 	for (const auto &row : staples) {
 		CAPTURE(row.m);
 		const CellState cell = testing::settled(solution_of(0.0, row.m), 298.15); // its bisulfate (Stage 63)

@@ -77,7 +77,7 @@ elements, weak acids and bases and indicators (64), then the experiments and con
 |---|---|---|
 | 63.1 | The data: ions' thermodynamics, HSO4-, CuOH+, sulfuric acid's Pitzer model; sources and gates | done (sources and gates: `docs/DATA_SOURCES.md`, Ions as species; copper with the bisulfate calibrated) |
 | 63.2 | The tables: ion species, retired formula units; the loader's and the saves' conversion | done (the builder takes a retired unit as its ions; benches exactly, in quanta) |
-| 63.3 | The reactions in ions; the surface rates fitted again | done (Majima 0.5027, 70.22 kJ; Nicol 0.6812, 55.372 kJ; the hydroxide's dissolving kept) |
+| 63.3 | The reactions in ions; the surface rates fitted again | done (Majima 0.5027, 70.22 kJ; Nicol 0.6812, 55.372 kJ; Stage 129, the acid settled at its temperature: 0.5049, 70.251; 0.6822, 55.408; the hydroxide's dissolving kept) |
 | 63.4 | The solver: the fast equilibria together; electroneutrality; a column's diffusion as electrolytes | done (`solve_together`; N1; Nernst and Planck at no current; `stands`) |
 | 63.5 | pH; the measured gates (acidity, precipitation, solution, measured) | done |
 | 63.6 | The lab, the screen, the benches, tutorials and spectra in ions | done (readings by `formula_units`; written equations; spectra; the readout) |
