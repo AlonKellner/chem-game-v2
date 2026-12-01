@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-11-30, Stage 111; the user's choices: experiments 9 and 21, the nitride where the oxygen runs out, buoyant exchange at dry vessels; signed off by the user: "Approved, land and proceed")
+## 0.127.2 (2026-11-30, Stage 111; the user's choices: experiments 9 and 21, the nitride where the oxygen runs out, buoyant exchange at dry vessels; signed off by the user: "Approved, land and proceed")
 
 - §6 (Stage 111, `docs/TDD_111_MAGNESIUM.md`): **buoyant exchange**: a vessel whose gas is lighter than the room's air
   (hotter, or richer in steam) exchanges it through its mouth by buoyancy as well as by diffusion (Epstein's law for a
