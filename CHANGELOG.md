@@ -7,6 +7,15 @@
   is not reflected again); each branch is the body's tracer started from its surface, then walked. The truth sums
   every branch; the pass walks the strongest later one as `ray_met`'s third leg, and the corrections draw the rest
   (`O27`).
+## 0.135.0 (Stage 135; main's verification after Stage 109)
+
+- Main's verification after Stage 109 (a0acac392): a viewer in a panel has its probe drawn there too, now the panels'
+  own (Stage 61: what is in hand over them does not see them; a held flask's reflection met it over Supplies,
+  `supplies.13`); a supply drawn by the pass is the panels' own as well. The user's choice: the carry's rays a frame
+  may reach 725,000 (measured 543,500: a glass vessel's reflection shows what is in hand, so its pixels are read again
+  while that moves; `cost.4`), and beams kept by zone save at least 15 % of those traced again (20 %: a change of what
+  lies in a vessel in another layer reads every glass pixel again; `kept.2`).
+
 ## 0.129.3 (2026-12-01, Stage 102; signed off by the user: "Approved, land and proceed")
 
 - §13, **columns of mercury** (Stage 102, `docs/TDD_102_COLUMNS.md`; the user's choices of 2026-12-01: a Torricelli
