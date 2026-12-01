@@ -1718,6 +1718,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	}
 	std::vector<std::array<float, 4>> group_rect(static_cast<size_t>(count));
 	std::vector<bool> group_mirror(static_cast<size_t>(count), false);
+	// (Stage 109) and whether it bends rays (a clear surface, whose first reflection is a ray of its own, as a mirror's)
+	std::vector<bool> group_clear(static_cast<size_t>(count), false);
+	const auto bends = [&](int b) {
+		const float shape = t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + FORM) * 4];
+		return t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + REFRACT) * 4 + 3] > 0.5f && (shape < 0.5f || shape > 1.5f) && shape < 2.5f;
+	};
 	for (int b = 0; b < count; ++b) {
 		const float *rect = &t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + RECT) * 4];
 		group_rect[static_cast<size_t>(b)] = { rect[0], rect[1], rect[2], rect[3] };
@@ -1731,11 +1737,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		if (mirror(b)) {
 			group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])] = true;
 		}
+		if (bends(b)) {
+			group_clear[static_cast<size_t>(root[static_cast<size_t>(b)])] = true;
+		}
 	}
 	// Which bodies a body's pixels follow (GAME_SPEC §12.3): those on a layer further from the eye that share its rows, and
 	// (Stage 114) those of its own complex, where they stand and what lies in them. A ray goes on to no other body of its
 	// own layer; one turned back toward the eye meets the layers in front, whose bodies its pixel then does not follow:
-	// it is traced at every read (the per-pixel source's ray_chained). A mirror's follow every body.
+	// it is traced at every read (the per-pixel source's ray_chained). A mirror's follow every body; (Stage 109) a clear
+	// surface's, every body of another layer (its first reflection's ray walks them, in front and behind).
 	const auto reaches = [&](int o, int b, float layer, const float *, const float *other) {
 		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
 		const std::array<float, 4> &rect = group_rect[static_cast<size_t>(root[static_cast<size_t>(b)])];
@@ -1743,6 +1753,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			return false;
 		}
 		return there != layer || root[static_cast<size_t>(o)] == root[static_cast<size_t>(b)];
+	};
+	const auto mirrored = [&](int o, int b, float layer) {
+		const float there = t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + REFRACT) * 4 + 1];
+		return group_clear[static_cast<size_t>(root[static_cast<size_t>(b)])] && there != layer;
 	};
 	const auto every = [&](int b) { return group_mirror[static_cast<size_t>(root[static_cast<size_t>(b)])]; };
 	bool groups = false; // (Stage 114) whether any complex has more than one body
@@ -1771,7 +1785,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		uint64_t h = 1469598103934665603ull;
 		for (int o = 0; o < count; ++o) {
 			const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
-			if (all ? o != b : reaches(o, b, layer, rect, other)) {
+			if (all ? o != b : (reaches(o, b, layer, rect, other) || mirrored(o, b, layer))) {
 				lower = true;
 				h = fnv(other, 4 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 4 * sizeof(float), h);
@@ -1972,7 +1986,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const bool all = every(b);
 			for (int o = 0; o < count; ++o) {
 				const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
-				if (all ? o != b : reaches(o, b, layer, rect, other)) {
+				const bool near = all ? o != b : reaches(o, b, layer, rect, other);
+				if (near || mirrored(o, b, layer)) {
 					if (all) {
 						h = fnv(other, 4 * sizeof(float), h); // (a mirror's: where each stands, not only its shape)
 					}
@@ -1980,6 +1995,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					h = fnv(&shape_tag[static_cast<size_t>(o)], sizeof(float), h);
 					now = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), now);
 					was = fnv(&content_was[static_cast<size_t>(o)], sizeof(float), was);
+					if (!near && zone_lo[static_cast<size_t>(o)] <= zone_hi[static_cast<size_t>(o)]) {
+						low = -1.0e300; // (Stage 109: what a reflection meets changed: on whichever rows it shows)
+						high = 1.0e300;
+					}
 					low = std::min(low, zone_lo[static_cast<size_t>(o)]);
 					high = std::max(high, zone_hi[static_cast<size_t>(o)]);
 				}

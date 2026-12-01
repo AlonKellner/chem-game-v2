@@ -12,11 +12,18 @@ boundaries are clear interfaces as the liquid's top is.
 
 ## The design (GAME_SPEC §12.3; the user's choice, 2026-12-01: the front reflection now)
 
-- **A clear surface's first reflection is traced to the room.** Of what a body's clear surfaces turn away (Fresnel's
-  unpolarised reflectance, its own indices, by wavelength), the first clear surface the ray meets (the face toward the
-  eye, which carries the reflection one sees) shows the room read where its mirror direction comes to it: the wall, a
-  ruled face (Stage 78), far off to one side, as a ray's landing is put, read at a point (`mirror_room`). What the
-  later surfaces turn away shows the room's mean, as before.
+- **A clear surface's first reflection is a ray of its own** (the user, 2026-12-01: "the reflection portion to
+  proceed similar to how the mercury mirror effect did, hopefully with shared code"). Of what a body's clear surfaces
+  turn away (Fresnel's unpolarised reflectance, its own indices, by wavelength), the first clear surface the ray meets
+  (the face toward the eye, which carries the reflection one sees) sends its share along its mirror direction, walked
+  by the same code a ray mercury turns back is: `ray_met` runs its walk twice (the second leg from that surface: the
+  layers in front of its body's when it heads toward the eye or sideways, else the layers behind; then the room), one
+  `trace_body` call site still; the truth's `exact_ray` starts again from a `MirrorStart`. What the second leg brings
+  (`ray_shade`'s a times the wall where it lands, plus b) is the mirror's light. The ray's own walk is as it was.
+  What the later surfaces turn away shows the room's mean, as before.
+- **A clear vessel's history follows the other layers** (`optics_scene.cpp`, the bodies' signatures): its pixels are
+  read again when anything of another layer moves or changes, as a mercury mirror's are when anything does (its
+  reflection may meet them, in front or behind).
 - **The pass and the truth alike.** Both tracers keep the first clear surface's share, place and way (the pass's
   `Traced.m_*`, the truth's `GroupLanding.m_*`); the pass's beam keeps the mirror's share and its light at its nodes
   (`KEPT_VECS` 30), so a kept beam shows it from the first frame; `body_does` shows the mirror's light for that share.
@@ -89,9 +96,21 @@ boundaries are clear interfaces as the liquid's top is.
   4_boiling: its condenser and beaker are in Supplies, which the play's later gestures predate (told to the tubing
   session, who know the bench's gestures since Stage 97); `screenshot.gd`'s drags hover at their end only for an
   item now (Stage 116's hover let any other drag go: their finding).
-- **The cost on the GPU** (`make pass-cost`, one run, against Stage 127's back-to-back measure of main's): settled
+- **What glass showed was the room only** (the user, 2026-12-01: held things showed in mercury, not in glass or other
+  liquids): the first reflection read the room along its mirror (`mirror_room`), skipping the walk mercury's ray takes.
+  Now walked: `reflection.<n>` "a thing beside a beaker of water and one in hand are seen in its glass's first
+  reflection": 21 of 84 pixels across the beaker change (up to 2.2 on the eye metric), the pass settled to the truth's
+  rays within 1.93.
+- **The cost on the GPU** (`make pass-cost`, one run, before the mirror was walked, against Stage 127's back-to-back measure of main's): settled
   7.07 ms a frame, carried 7.37, poured 10.10 (9.94 to 10.02), at rest 10.32 (10.17 to 10.23), stirred 15.65 (14.84
   to 15.27), fast 14.35 (14.17 to 14.21), infrared 9.04 (9.01 to 9.16): the mirror's reading costs a few tenths of a
   millisecond at most.
 
 ## Open
+
+- **The reflections behind the first** (light turned back inside the glass and the liquid, a rim's own glints off its
+  back wall): the room's mean still. The work is kept on branch `reflection-branches-2`: the truth summing every
+  branch from where it split (forks in `trace_group` and `exact_ray`), a correction's branch drawn from its seed,
+  `O27`; its cost on the truth's tests (`layers.4`, `optics.11.8`) is what stopped it.
+- **A first reflection shows no further reflection of its own**: the mirror's ray meets bodies with no mirror of their
+  own (one leg; GLSL has no recursion).

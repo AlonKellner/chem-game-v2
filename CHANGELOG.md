@@ -3,11 +3,13 @@
 ## Unreleased (Stage 109)
 
 - §12.3 (Stage 109, `docs/TDD_109_CLEAR_REFLECTION.md`; the user's split at Stage 78, and choice, 2026-12-01: the
-  front reflection now): **a clear surface's first reflection shows the room**: what the first clear surface a ray
-  meets turns back (the face toward the eye) is the room read along its mirror direction (`mirror_room`: the wall, a
-  ruled face, far off), where it was the room's mean; the later surfaces' as before. Both tracers keep that surface's
+  front reflection now; walked as mercury's, 2026-12-01): **a clear surface's first reflection is a ray of its own**:
+  what the first clear surface a ray meets turns back (the face toward the eye) is walked from it as a ray mercury
+  turns back is (`ray_met`'s second leg, the truth's `exact_ray` from a `MirrorStart`): what is held in front, the
+  layers behind, the room's faces and wall show in glass and clear liquids, where it was the room's mean; the later
+  surfaces' as before. A clear vessel's pixels follow every body of another layer. Both tracers keep that surface's
   share, place and way; a kept beam keeps the mirror's share and light at its nodes (`KEPT_VECS`, `CG_OPTICS_KEPT_VECS`
-  26 to 30). The reflections behind the first and what a reflection shows of other things: Open (branch
+  26 to 30). The reflections behind the first: Open (branch
   `reflection-branches-2`: a truth summing every branch from where it split, corrections drawing theirs, `O27`).
 
 ## 0.127.1 (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")

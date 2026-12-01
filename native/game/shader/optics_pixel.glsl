@@ -354,7 +354,6 @@ Layer layer_at(int i, vec2 p, float across, float up) {
 
 float wall_span(int profile, float a, float b);
 int wall_profile(float y);
-float mirror_room(vec3 p, vec3 u); // (Stage 109)
 
 // whether a layer is an opaque thing of the lab (a slab or a bar) that covers part of its sample, not all
 bool opaque_edge_of(Layer l) {
@@ -3391,10 +3390,12 @@ struct BodyMet {
 	uint route;
 	vec3 at;
 	vec3 toward;
-	// (Stage 109) the beam's mirror: the first clear surface's share of what its surfaces turned away, the room's light
-	// read where it was turned back to, and (in a group) which of the bodies met, in their order, it was
+	// (Stage 109) its mirror: the first clear surface's share of what its surfaces turned away, the line it turned back
+	// along (the screen's frame: a ray of its own, walked as a ray a mercury mirror turns back), and (in a group) which
+	// of the bodies met, in their order, it was
 	float m_share;
-	float m_light;
+	vec3 m_at;
+	vec3 m_toward;
 	int m_slot;
 #ifdef OPTICS_GROUPS
 	// (Stage 83) its group's bodies the ray met, in the order it first met them (their indices; -1 after the last), how
@@ -3438,10 +3439,10 @@ float met_absorbed(BodyMet e, int k) {
 uint met_route(BodyMet e, int k) {
 	return k == 0 ? e.g_r0 : (k == 1 ? e.g_r1 : (k == 2 ? e.g_r2 : e.g_r3));
 }
-// (Stage 109) the beam's mirror of the k-th body met: its share and its light times its share (none but the one whose
-// surface it was)
+// (Stage 109) the mirror's share of the k-th body met (none but the one whose surface it was); its light is the mirror's
+// own ray's, walked after the ray's
 vec2 met_mirror(BodyMet e, int k) {
-	return k == e.m_slot ? vec2(e.m_share, e.m_share * e.m_light) : vec2(0.0, 0.0);
+	return k == e.m_slot ? vec2(e.m_share, 0.0) : vec2(0.0, 0.0);
 }
 #else
 int met_count(BodyMet e) {
@@ -3466,7 +3467,7 @@ uint met_route(BodyMet e, int k) {
 	return e.route;
 }
 vec2 met_mirror(BodyMet e, int k) {
-	return vec2(e.m_share, e.m_share * e.m_light);
+	return vec2(e.m_share, 0.0);
 }
 #endif
 
@@ -3485,7 +3486,8 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 	e.at = lp;
 	e.toward = lu;
 	e.m_share = 0.0;
-	e.m_light = 0.0;
+	e.m_at = lp;
+	e.m_toward = lu;
 	e.m_slot = 0;
 	e.span = vec2(1.0e30, -1.0e30);
 #ifdef OPTICS_GROUPS
@@ -3608,10 +3610,9 @@ BodyMet trace_body(int body, int core, float nm, float z_axis, vec3 lp, vec3 lu,
 		// (Stage 109) the beam's mirror, put on the screen as the ray it leaves on is, and the room read along it
 		vec2 m_p = vec2(axis + l.m_at.x / cm, base - l.m_at.y / cm);
 		vec2 m_u = vec2(l.m_toward.x, -l.m_toward.y);
-		vec3 mp = vec3(pivot.x + (m_p.x - pivot.x) * c - (m_p.y - pivot.y) * sn, pivot.y + (m_p.x - pivot.x) * sn + (m_p.y - pivot.y) * c, z_axis + l.m_at.z / cm);
-		vec3 mu = vec3(m_u.x * c - m_u.y * sn, m_u.x * sn + m_u.y * c, l.m_toward.z);
+		e.m_at = vec3(pivot.x + (m_p.x - pivot.x) * c - (m_p.y - pivot.y) * sn, pivot.y + (m_p.x - pivot.x) * sn + (m_p.y - pivot.y) * c, z_axis + l.m_at.z / cm);
+		e.m_toward = vec3(m_u.x * c - m_u.y * sn, m_u.x * sn + m_u.y * c, l.m_toward.z);
 		e.m_share = l.m_share;
-		e.m_light = mirror_room(mp, mu);
 #ifdef OPTICS_GROUPS
 		e.m_slot = -1;
 		for (int k = 0; k < 4; k++) {
@@ -3762,39 +3763,9 @@ vec3 room_face(vec3 p, vec3 u, float wall, float side) {
 	return vec3(u.y < 0.0 ? 3.0 : 4.0, clamp(h.x - lo.x, 0.0, side), clamp(h.z - lo.z, 0.0, side));
 }
 
-// (Stage 109) The room's light along a line from p along u (the screen's frame), read at a point where the line comes
-// to it, as a ray's landing is put: the wall, a ruled face, far off to one side; with no room, the wall where the line
-// reaches its plane, else the room in front. What the beam's mirror shows.
-// (where its reads on the wall have landed since it was last cleared: the view's checks leave out a mirror it lands past
-// its own screen, as a ray, GAME_SPEC §20)
+// (Stage 109) where the mirrors' own rays have landed on the wall since it was last cleared: the view's checks leave out a
+// mirror it lands past its own screen, as a ray (GAME_SPEC §20)
 OPTICS_THREAD vec4 mirror_span = vec4(1.0e30, 1.0e30, -1.0e30, -1.0e30);
-float mirror_room(vec3 p, vec3 u) {
-	float wall = scene_vec(2).x;
-	float side = scene_vec(3).z;
-	float x = 100000.0;
-	float y = p.y;
-	if (side > 0.0) {
-		vec3 comes = room_exit(p, u, wall, side, scene_vec(3).w);
-		vec3 face = faces_ruled() ? room_face(p, u, wall, side) : vec3(-1.0, 0.0, 0.0);
-		if (comes.x < 0.5) {
-			x = comes.y;
-			y = comes.z;
-			mirror_span = vec4(min(mirror_span.x, x), min(mirror_span.y, y), max(mirror_span.z, x), max(mirror_span.w, y));
-		} else if (face.x >= 0.0) {
-			x = FACE_X + face.x * FACE_STRIDE + face.y;
-			y = FACE_Y + face.z;
-		} else {
-			x = comes.x > 1.5 ? -100000.0 : 100000.0;
-		}
-	} else if (u.z > 0.05) {
-		x = p.x + (wall - p.z) * u.x / u.z;
-		y = p.y + (wall - p.z) * u.y / u.z;
-		mirror_span = vec4(min(mirror_span.x, x), min(mirror_span.y, y), max(mirror_span.z, x), max(mirror_span.w, y));
-	} else {
-		return room_front();
-	}
-	return wall_span(wall_profile(y), x, x);
-}
 
 // (Stage 78) Where a line from p along u enters body k's box, and the place of its picture met there: a flat thing
 // is a box as deep as it is wide about its layer's plane (z_layer), its picture on its front and back as drawn, on its
@@ -3946,6 +3917,9 @@ Traced trace_passage(int body, vec3 from, vec3 heading, float n_glass, float n_c
 }
 #endif
 
+vec2 ray_shade(RayMet m, float nm); // (Stage 109: a mirror's own ray's light)
+float wall_point(vec2 at);
+
 // (Stage 114) whether a ray of the pixel being traced may meet what its pixels' history does not follow (turned back
 // toward the eye where there are layers in front, by a complex that holds no mirror): its beams are then not kept, and
 // are traced at every read (optics_compose's signature follows the layers behind a body and its complex)
@@ -3977,266 +3951,335 @@ RayMet ray_met(vec2 p, float nm) {
 	r.t1 = 0u;
 	r.ways = 1;
 	r.span = vec2(1.0e30, -1.0e30);
-	int bent_count = 0;
-	int spans = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers
 	int count = int(scene_vec(0).x);
 	float wall = scene_vec(2).x;
 	float gap = scene_vec(3).x;
-	vec3 lp = vec3(p.x, p.y, -(scene_vec(3).y + 1.0) * gap - 400.0);
-	vec3 lu = vec3(0.0, 0.0, 1.0);
-	uint h = 2166136261u;
-	bool lands = true;
-	bool cut_off = false; // an order that does not leave a grating: it goes nowhere
-	r.x = p.x;
-	r.y = p.y;
-	// (Stage 61) whether the ray is seen through something in hand (its pixel within that thing's outline, or the ray
-	// met it): from there on the panels are not in its way (it sees the room's wall, wherever it goes, as over the
-	// bench)
-	bool through_hand = hand_over(p);
-	bool back = false; // turned back toward the eye or sideways: walking the layers in front
-	bool done = false;
-	int last = count - 1; // heading away: the last body of the layer it comes to next
-	int next_up = count; // turned back: the first body of the layer in front it comes to next
-	for (int walk = 0; walk < 16; walk++) {
-		if (done || (!back && last < 0) || (back && next_up >= count)) {
-			break;
-		}
-		// the layer: its bodies first..hi
-		int first = back ? next_up : last;
-		float layer = scene_vec(HEADER_VECS + first * BODY_VECS + 5).y;
-		int hi = first;
-		for (int i = 0; i < MAX_BODIES; i++) {
-			if (!back && first > 0 && scene_vec(HEADER_VECS + (first - 1) * BODY_VECS + 5).y == layer) {
-				first = first - 1;
-			} else if (back && hi + 1 < count && scene_vec(HEADER_VECS + (hi + 1) * BODY_VECS + 5).y == layer) {
-				hi = hi + 1;
-			} else {
+	// (Stage 109) the first clear surface the ray met turns a share of it away along the mirror: that share is a ray of
+	// its own, walked (the second leg) as a ray a mercury mirror turns back is, from that surface on, through the same
+	// walk; what it brings is that body's mirror's light. The ray's own walk (the first leg) is as it was.
+	RayMet main_r = r;
+	int m_slot = -1; // the slot of the body whose surface it was, its line, and its layer's bodies
+	vec3 m_p = vec3(0.0);
+	vec3 m_u = vec3(0.0, 0.0, 1.0);
+	int m_first = 0;
+	int m_hi = 0;
+	bool m_through = false;
+	int m_spans = 0;
+	for (int leg = 0; leg < 2; leg++) {
+		if (leg == 1) {
+			if (m_slot < 0) {
 				break;
 			}
+			main_r = r;
+			r.count = 0;
+			r.s0 = vec4(-1.0, 0.0, 1.0, 0.0);
+			r.s1 = r.s0;
+			r.s2 = r.s0;
+			r.s3 = r.s0;
+			r.absorb = vec4(0.0);
+			r.mshare = vec4(0.0);
+			r.mlit = vec4(0.0);
+			r.ways = 1;
 		}
-		float z = -layer * gap;
-		vec3 ap = lp; // (the line as it arrives: what crosses the layer's planes reads where it crosses them)
-		vec3 au = lu;
-		// The search: the layer's complex the line meets first (turned back: or its flat thing, the nearest of all)
-		trace_spans = spans;
-		int which = -1;
-		float best = 1.0e30;
-		BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false);
-		vec2 where_best = vec2(0.0, 0.0);
-		for (int i = 0; i < MAX_BODIES; i++) {
-			int k = first + i;
-			if (k > hi) {
+		int bent_count = 0;
+		int spans = leg == 0 ? 0 : m_spans; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers
+		vec3 lp = leg == 0 ? vec3(p.x, p.y, -(scene_vec(3).y + 1.0) * gap - 400.0) : m_p;
+		vec3 lu = leg == 0 ? vec3(0.0, 0.0, 1.0) : m_u;
+		uint h = 2166136261u;
+		bool lands = true;
+		bool cut_off = false; // an order that does not leave a grating: it goes nowhere
+		r.x = p.x;
+		r.y = p.y;
+		// (Stage 61) whether the ray is seen through something in hand (its pixel within that thing's outline, or the ray
+		// met it): from there on the panels are not in its way (it sees the room's wall, wherever it goes, as over the
+		// bench)
+		bool through_hand = leg == 0 ? hand_over(p) : m_through;
+		// turned back toward the eye or sideways: walking the layers in front (the mirror's: from its own layer's, either way)
+		bool back = leg == 1 && m_u.z <= 0.05;
+		bool done = false;
+		int last = leg == 0 ? count - 1 : m_first - 1; // heading away: the last body of the layer it comes to next
+		int next_up = leg == 0 ? count : m_hi + 1; // turned back: the first body of the layer in front it comes to next
+		if (leg == 1 && !back) {
+			lands = true;
+		} else if (leg == 1) {
+			lands = false;
+			r.x = 100000.0;
+			r.y = lp.y;
+		}
+		for (int walk = 0; walk < 16; walk++) {
+			if (done || (!back && last < 0) || (back && next_up >= count)) {
 				break;
 			}
-			if (in_complex(k) || hidden(k)) {
-				continue; // (a complex is met by its first)
-			}
-			if (spans != 0 && group_count(k) <= 1 && (span_bit(k) & spans) != 0) {
-				continue; // (Stage 96) a bridge it has met in another layer, alone in this one: the same vessel
-			}
-			bool bends = trace_bends(k);
-			float zk = body_z(k);
-			if (back) {
-				if (in_panel(k)) {
-					continue;
-				}
-				if (!bends) {
-					vec3 box = box_meet(k, lp, lu, zk, false);
-					if (box.x > 1.0e-3 && box.x < best && layer_at(k, vec2(box.y, box.z), 1.0e-3, 1.0e-3).cover > 0.5) {
-						best = box.x;
-						which = k;
-						where_best = vec2(box.y, box.z);
-					}
-					continue;
-				}
-				// (glassware by its box; a body made to no standard boxed loosely round it, Stage 78)
-				if (shape_vec(k * SHAPE_BLOCK).y > 0.5 ? !group_ahead(k, lp, lu) : !(box_meet(k, lp, lu, zk, true).x >= 0.0)) {
-					continue;
-				}
-			} else if (!bends || (through_hand && in_panel(k)) || !reaches_group(k, lp, lu)) {
-				continue;
-			}
-			float row = abs(lu.z) > 1.0e-6 ? lp.y + (zk - lp.z) * lu.y / lu.z : lp.y;
-#ifdef OPTICS_WORK_HOOK
-			OPTICS_WORK_HOOK(0);
-#endif
-			BodyMet e = trace_body(k, trace_core(k, row), nm, zk, lp, lu, false);
-			if (e.met && (!back || e.entry > 1.0e-3) && e.entry < best) {
-				best = e.entry;
-				which = k;
-				met = e;
-				if (back) {
-					vec3 in_at = ray_point(lp, lu, e.entry);
-					where_best = vec2(in_at.x, in_at.y);
-				}
-			}
-		}
-		if (back) {
-			// the nearest thing of this layer in front, met; then the next layer in front
-			next_up = hi + 1;
-			if (which < 0) {
-				continue;
-			}
-			bool bends = trace_bends(which);
-			if (bends) {
-				for (int j = 0; j < 4; j++) {
-					if (j >= met_count(met)) {
-						break;
-					}
-					int b = met_body(met, j, which);
-					spans = spans | span_bit(b);
-					bool solid = met_solid(met, b);
-					h = route_mix(h, uint(b * 8 + 6));
-					h = route_mix(h, met_route(met, j));
-					if (r.count < 4) {
-						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), met_mirror(met, j));
-						r.count = r.count + 1;
-					}
-				}
-				lp = met.at;
-				lu = met.toward;
-				// it ended in it, or it heads away again (the layers behind were all walked): the room
-				done = !met.left || met.solid || lu.z > 0.05;
-			} else {
-				h = route_mix(h, uint(which * 8 + 6));
-				h = route_mix(h, 3u);
-				if (r.count < 4) {
-					r = met_put(r, r.count, vec4(float(which), 0.0, 1.0, 0.0), where_best, 0.0, vec2(0.0, 0.0));
-					r.count = r.count + 1;
-				}
-				lp = ray_point(lp, lu, best + 1.0e-3); // (on through what the picture lets pass)
-			}
-			continue;
-		}
-		// heading away: the layer's things from the eye in, the complex met in its place among them
-		int hit = which;
-		if (hit >= 0) {
-			r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y));
-		}
-		for (int i = 0; i < MAX_BODIES; i++) {
-			int k = last - i;
-			if (k < first) {
-				break;
-			}
-			float zk = z + depth_of(k);
-			vec2 at_k = vec2(ap.x + (zk - ap.z) * au.x / au.z, ap.y + (zk - ap.z) * au.y / au.z);
-			if (k == hit) {
-				bool gone = !met.left || met.toward.z <= 0.05;
-				for (int j = 0; j < 4; j++) {
-					if (j >= met_count(met)) {
-						break;
-					}
-					int b = met_body(met, j, hit);
-					spans = spans | span_bit(b);
-					float zb = body_z(b);
-					vec2 wb = vec2(ap.x + (zb - ap.z) * au.x / au.z, ap.y + (zb - ap.z) * au.y / au.z);
-					Layer l = layer_at(b, wb, 1.0e-3, 1.0e-3);
-					bool solid = met_solid(met, b);
-					if (lies_in(b)) {
-						// what lies in it is traced (Stage 30): its sediment is where a ray ends, not a heap drawn over it
-						l.solid = solid ? 1.0 : 0.0;
-						l.depth_cm = 1.0;
-					}
-					through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
-					float rowb = ap.y + (zb - ap.z) * au.y / au.z;
-					h = route_mix(h, uint(b * 8 + 1 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
-					h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u));
-					h = route_mix(h, uint(trace_core(b, rowb)));
-					if (r.count < 4) {
-						// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
-						r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), met_mirror(met, j));
-						r.count = r.count + 1;
-					}
-					if (bent_count == 0) {
-						r.t0 = met_route(met, j);
-					} else if (bent_count == 1) {
-						r.t1 = met_route(met, j);
-					}
-					bent_count = bent_count + 1;
-				}
-				lp = met.at;
-				lu = met.toward;
-				if (gone) {
-					lands = false;
-					r.x = 100000.0; // (one place for every ray that never reaches the wall: it shows the room in front)
-					r.y = lp.y;
-					// turned back toward the eye or sideways (by a mirror, a rim): on to the layers in front
-					back = met.left && !met.solid;
-					done = !back;
-					next_up = hi + 1;
-					// (Stage 114) where there are layers in front (something in hand), what it may meet there its pixels do not
-					// follow, whether it meets it now or not (a mirror's follow every body)
-					// (its pixels follow the layers in front too: optics_compose's signature)
+			// the layer: its bodies first..hi
+			int first = back ? next_up : last;
+			float layer = scene_vec(HEADER_VECS + first * BODY_VECS + 5).y;
+			int hi = first;
+			for (int i = 0; i < MAX_BODIES; i++) {
+				if (!back && first > 0 && scene_vec(HEADER_VECS + (first - 1) * BODY_VECS + 5).y == layer) {
+					first = first - 1;
+				} else if (back && hi + 1 < count && scene_vec(HEADER_VECS + (hi + 1) * BODY_VECS + 5).y == layer) {
+					hi = hi + 1;
+				} else {
 					break;
 				}
-				continue;
 			}
-			vec4 rect = scene_vec(HEADER_VECS + k * BODY_VECS);
-			if (trace_bends(k) || hidden(k) || (through_hand && in_panel(k)) || !(at_k.x >= rect.x - 1.0 && at_k.x <= rect.x + rect.z + 1.0 && at_k.y >= rect.y - 1.0 && at_k.y <= rect.y + rect.w + 1.0)) {
-				continue;
-			}
-			Layer l = layer_at(k, at_k, 1.0e-3, 1.0e-3);
-			if (!(l.cover > 0.5)) {
-				continue; // a thing the ray passes beside
-			}
-			through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
-			// a grating: the ray goes on in its way's order, turned across the ruling; an order whose sine would
-			// pass 1 does not leave the grating
-			bool grating = scene_vec(HEADER_VECS + k * BODY_VECS + 1).x > 5.5;
-			bool ended = false;
-			if (grating) {
-				r.ways = GRATING_WAYS;
-				float across = lu.x + float(way_order(ray_way)) * nm / max(scene_vec(HEADER_VECS + k * BODY_VECS + 2).x, 1.0);
-				float sine2 = across * across + lu.y * lu.y;
-				lp = vec3(at_k.x, at_k.y, zk);
-				ended = sine2 >= 0.9975; // (as a ray that leaves a vessel nearly sideways does not reach the wall)
-				if (!ended) {
-					lu = vec3(across, lu.y, sqrt(1.0 - sine2));
+			float z = -layer * gap;
+			vec3 ap = lp; // (the line as it arrives: what crosses the layer's planes reads where it crosses them)
+			vec3 au = lu;
+			// The search: the layer's complex the line meets first (turned back: or its flat thing, the nearest of all)
+			trace_spans = spans;
+			int which = -1;
+			float best = 1.0e30;
+			BodyMet met = trace_body(-1, 0, nm, z, lp, lu, false);
+			vec2 where_best = vec2(0.0, 0.0);
+			for (int i = 0; i < MAX_BODIES; i++) {
+				int k = first + i;
+				if (k > hi) {
+					break;
+				}
+				if (in_complex(k) || hidden(k)) {
+					continue; // (a complex is met by its first)
+				}
+				if (spans != 0 && group_count(k) <= 1 && (span_bit(k) & spans) != 0) {
+					continue; // (Stage 96) a bridge it has met in another layer, alone in this one: the same vessel
+				}
+				bool bends = trace_bends(k);
+				float zk = body_z(k);
+				if (back) {
+					if (in_panel(k)) {
+						continue;
+					}
+					if (!bends) {
+						vec3 box = box_meet(k, lp, lu, zk, false);
+						if (box.x > 1.0e-3 && box.x < best && layer_at(k, vec2(box.y, box.z), 1.0e-3, 1.0e-3).cover > 0.5) {
+							best = box.x;
+							which = k;
+							where_best = vec2(box.y, box.z);
+						}
+						continue;
+					}
+					// (glassware by its box; a body made to no standard boxed loosely round it, Stage 78)
+					if (shape_vec(k * SHAPE_BLOCK).y > 0.5 ? !group_ahead(k, lp, lu) : !(box_meet(k, lp, lu, zk, true).x >= 0.0)) {
+						continue;
+					}
+				} else if (!bends || (through_hand && in_panel(k)) || !reaches_group(k, lp, lu)) {
+					continue;
+				}
+				float row = abs(lu.z) > 1.0e-6 ? lp.y + (zk - lp.z) * lu.y / lu.z : lp.y;
+	#ifdef OPTICS_WORK_HOOK
+				OPTICS_WORK_HOOK(0);
+	#endif
+				BodyMet e = trace_body(k, trace_core(k, row), nm, zk, lp, lu, false);
+				if (e.met && (!back || e.entry > 1.0e-3) && e.entry < best) {
+					best = e.entry;
+					which = k;
+					met = e;
+					if (back) {
+						vec3 in_at = ray_point(lp, lu, e.entry);
+						where_best = vec2(in_at.x, in_at.y);
+					}
 				}
 			}
-			h = route_mix(h, uint(k * 8 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
-			h = route_mix(h, grating ? uint(ray_way) + (ended ? 64u : 32u) : 0u);
-			h = route_mix(h, uint(0));
-			if (r.count < 4) {
-				// (2: a grating, which passes a share as a body that bends does, and holds no liquid)
-				r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : 0.0, grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0, vec2(0.0, 0.0));
-				r.count = r.count + 1;
+			if (back) {
+				// the nearest thing of this layer in front, met; then the next layer in front
+				next_up = hi + 1;
+				if (which < 0) {
+					continue;
+				}
+				bool bends = trace_bends(which);
+				if (bends) {
+					for (int j = 0; j < 4; j++) {
+						if (j >= met_count(met)) {
+							break;
+						}
+						int b = met_body(met, j, which);
+						spans = spans | span_bit(b);
+						bool solid = met_solid(met, b);
+						h = route_mix(h, uint(b * 8 + 6));
+						h = route_mix(h, met_route(met, j));
+						if (r.count < 4) {
+							vec2 mirror = leg == 0 && m_slot < 0 ? met_mirror(met, j) : vec2(0.0, 0.0);
+							if (mirror.x > 0.0) {
+								m_slot = r.count;
+								m_p = met.m_at;
+								m_u = met.m_toward;
+								m_first = first; // (its layer's bodies: the walk goes on in front of it, or behind)
+								m_hi = hi;
+								m_through = through_hand;
+								m_spans = spans;
+							}
+							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), mirror);
+							r.count = r.count + 1;
+						}
+					}
+					lp = met.at;
+					lu = met.toward;
+					// it ended in it, or it heads away again (the layers behind were all walked): the room
+					done = !met.left || met.solid || lu.z > 0.05;
+				} else {
+					h = route_mix(h, uint(which * 8 + 6));
+					h = route_mix(h, 3u);
+					if (r.count < 4) {
+						r = met_put(r, r.count, vec4(float(which), 0.0, 1.0, 0.0), where_best, 0.0, vec2(0.0, 0.0));
+						r.count = r.count + 1;
+					}
+					lp = ray_point(lp, lu, best + 1.0e-3); // (on through what the picture lets pass)
+				}
+				continue;
 			}
-			if (ended) {
-				lands = false;
-				cut_off = true;
-				done = true;
-				r.x = 100000.0;
+			// heading away: the layer's things from the eye in, the complex met in its place among them
+			int hit = which;
+			if (hit >= 0) {
+				r.span = vec2(min(r.span.x, met.span.x), max(r.span.y, met.span.y));
+			}
+			for (int i = 0; i < MAX_BODIES; i++) {
+				int k = last - i;
+				if (k < first) {
+					break;
+				}
+				float zk = z + depth_of(k);
+				vec2 at_k = vec2(ap.x + (zk - ap.z) * au.x / au.z, ap.y + (zk - ap.z) * au.y / au.z);
+				if (k == hit) {
+					bool gone = !met.left || met.toward.z <= 0.05;
+					for (int j = 0; j < 4; j++) {
+						if (j >= met_count(met)) {
+							break;
+						}
+						int b = met_body(met, j, hit);
+						spans = spans | span_bit(b);
+						float zb = body_z(b);
+						vec2 wb = vec2(ap.x + (zb - ap.z) * au.x / au.z, ap.y + (zb - ap.z) * au.y / au.z);
+						Layer l = layer_at(b, wb, 1.0e-3, 1.0e-3);
+						bool solid = met_solid(met, b);
+						if (lies_in(b)) {
+							// what lies in it is traced (Stage 30): its sediment is where a ray ends, not a heap drawn over it
+							l.solid = solid ? 1.0 : 0.0;
+							l.depth_cm = 1.0;
+						}
+						through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
+						float rowb = ap.y + (zb - ap.z) * au.y / au.z;
+						h = route_mix(h, uint(b * 8 + 1 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
+						h = route_mix(h, met_route(met, j) + (gone ? 2147483648u : 0u));
+						h = route_mix(h, uint(trace_core(b, rowb)));
+						if (r.count < 4) {
+							vec2 mirror = leg == 0 && m_slot < 0 ? met_mirror(met, j) : vec2(0.0, 0.0);
+							if (mirror.x > 0.0) {
+								m_slot = r.count;
+								m_p = met.m_at;
+								m_u = met.m_toward;
+								m_first = first;
+								m_hi = hi;
+								m_through = through_hand;
+								m_spans = spans;
+							}
+							// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
+							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), mirror);
+							r.count = r.count + 1;
+						}
+						if (bent_count == 0) {
+							r.t0 = met_route(met, j);
+						} else if (bent_count == 1) {
+							r.t1 = met_route(met, j);
+						}
+						bent_count = bent_count + 1;
+					}
+					lp = met.at;
+					lu = met.toward;
+					if (gone) {
+						lands = false;
+						r.x = 100000.0; // (one place for every ray that never reaches the wall: it shows the room in front)
+						r.y = lp.y;
+						// turned back toward the eye or sideways (by a mirror, a rim): on to the layers in front
+						back = met.left && !met.solid;
+						done = !back;
+						next_up = hi + 1;
+						// (Stage 114) where there are layers in front (something in hand), what it may meet there its pixels do not
+						// follow, whether it meets it now or not (a mirror's follow every body)
+						// (its pixels follow the layers in front too: optics_compose's signature)
+						break;
+					}
+					continue;
+				}
+				vec4 rect = scene_vec(HEADER_VECS + k * BODY_VECS);
+				if (trace_bends(k) || hidden(k) || (through_hand && in_panel(k)) || !(at_k.x >= rect.x - 1.0 && at_k.x <= rect.x + rect.z + 1.0 && at_k.y >= rect.y - 1.0 && at_k.y <= rect.y + rect.w + 1.0)) {
+					continue;
+				}
+				Layer l = layer_at(k, at_k, 1.0e-3, 1.0e-3);
+				if (!(l.cover > 0.5)) {
+					continue; // a thing the ray passes beside
+				}
+				through_hand = through_hand || layer > 0.5; // (it met what is in hand: Stage 61)
+				// a grating: the ray goes on in its way's order, turned across the ruling; an order whose sine would
+				// pass 1 does not leave the grating
+				bool grating = scene_vec(HEADER_VECS + k * BODY_VECS + 1).x > 5.5;
+				bool ended = false;
+				if (grating) {
+					r.ways = GRATING_WAYS;
+					float across = lu.x + float(way_order(ray_way)) * nm / max(scene_vec(HEADER_VECS + k * BODY_VECS + 2).x, 1.0);
+					float sine2 = across * across + lu.y * lu.y;
+					lp = vec3(at_k.x, at_k.y, zk);
+					ended = sine2 >= 0.9975; // (as a ray that leaves a vessel nearly sideways does not reach the wall)
+					if (!ended) {
+						lu = vec3(across, lu.y, sqrt(1.0 - sine2));
+					}
+				}
+				h = route_mix(h, uint(k * 8 + (l.solid > 0.5 ? 2 : 0) + (l.depth_cm > 0.0 ? 4 : 0)));
+				h = route_mix(h, grating ? uint(ray_way) + (ended ? 64u : 32u) : 0u);
+				h = route_mix(h, uint(0));
+				if (r.count < 4) {
+					// (2: a grating, which passes a share as a body that bends does, and holds no liquid)
+					r = met_put(r, r.count, vec4(float(k), grating ? 2.0 : 0.0, grating ? (ended ? 0.0 : GRATING_PASS) : 1.0, 0.0), at_k, 0.0, vec2(0.0, 0.0));
+					r.count = r.count + 1;
+				}
+				if (ended) {
+					lands = false;
+					cut_off = true;
+					done = true;
+					r.x = 100000.0;
+					r.y = lp.y;
+					break;
+				}
+			}
+			last = first - 1;
+		}
+		float side = scene_vec(3).z;
+		if (side > 0.0 && !cut_off) {
+			// in a room: to whichever face it comes to; the wall where it reaches it, else far off to one side
+			vec3 comes = room_exit(lp, lu, wall, side, scene_vec(3).w);
+			vec3 face = faces_ruled() ? room_face(lp, lu, wall, side) : vec3(-1.0, 0.0, 0.0);
+			if (comes.x < 0.5) {
+				r.x = comes.y;
+				r.y = comes.z;
+			} else if (face.x >= 0.0) {
+				// (Stage 78) a face, ruled, its edge cells with it: where on it
+				r.x = FACE_X + face.x * FACE_STRIDE + face.y;
+				r.y = FACE_Y + face.z;
+				h = route_mix(h, uint(face.x) + 50u);
+			} else {
+				r.x = comes.x > 1.5 ? -100000.0 : 100000.0;
 				r.y = lp.y;
-				break;
+				h = route_mix(h, uint(comes.x) + 40u);
 			}
+		} else if (lands) {
+			r.x = lp.x + (wall - lp.z) * lu.x / lu.z;
+			r.y = lp.y + (wall - lp.z) * lu.y / lu.z;
 		}
-		last = first - 1;
-	}
-	float side = scene_vec(3).z;
-	if (side > 0.0 && !cut_off) {
-		// in a room: to whichever face it comes to; the wall where it reaches it, else far off to one side
-		vec3 comes = room_exit(lp, lu, wall, side, scene_vec(3).w);
-		vec3 face = faces_ruled() ? room_face(lp, lu, wall, side) : vec3(-1.0, 0.0, 0.0);
-		if (comes.x < 0.5) {
-			r.x = comes.y;
-			r.y = comes.z;
-		} else if (face.x >= 0.0) {
-			// (Stage 78) a face, ruled, its edge cells with it: where on it
-			r.x = FACE_X + face.x * FACE_STRIDE + face.y;
-			r.y = FACE_Y + face.z;
-			h = route_mix(h, uint(face.x) + 50u);
-		} else {
-			r.x = comes.x > 1.5 ? -100000.0 : 100000.0;
-			r.y = lp.y;
-			h = route_mix(h, uint(comes.x) + 40u);
+		r.route = h;
+		trace_spans = 0; // (no ray's bridges are another's)
+		if (leg == 1) {
+			// the mirror's ray: its light (as a ray's: what it met times the wall where it lands, and what they put in), to
+			// the body whose surface turned it (not the ray's route: a beam reads it at its middle ray, the corrections bring
+			// the rest, as a thin line across a pixel's footprint)
+			vec2 shade = ray_shade(r, nm);
+			float light = shade.x * wall_point(vec2(r.x, r.y)) + shade.y;
+			if (r.x > -1.0e4 && r.x < 1.0e4 && r.y < 0.5 * FACE_Y) {
+				mirror_span = vec4(min(mirror_span.x, r.x), min(mirror_span.y, r.y), max(mirror_span.z, r.x), max(mirror_span.w, r.y));
+			}
+			float lit = main_r.mshare[m_slot] * light;
+			main_r.mlit = vec4(m_slot == 0 ? lit : main_r.mlit.x, m_slot == 1 ? lit : main_r.mlit.y, m_slot == 2 ? lit : main_r.mlit.z, m_slot == 3 ? lit : main_r.mlit.w);
+			r = main_r;
 		}
-	} else if (lands) {
-		r.x = lp.x + (wall - lp.z) * lu.x / lu.z;
-		r.y = lp.y + (wall - lp.z) * lu.y / lu.z;
 	}
-	r.route = h;
-	trace_spans = 0; // (no ray's bridges are another's)
 	return r;
 }
 
