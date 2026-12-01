@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-01, Stage 129; the acid at its temperature, steam in NIST's form)
+
+- `docs/TDD_129_ACID_AND_STEAM.md` (Stage 128's open gaps, the user's "fix the two model gaps"): **the acid's gap with
+  Staples was the test's**: the tests' `settled` took a state to its equilibria insulated, and the bisulfate's own heat
+  cooled 5 mol/kg of the acid 16 K. Settled at 25 °C, Pitzer, Roy and Silvester's model as published keeps to Staples'
+  Table 42 within 1.1 % in γ to 3 mol/kg (3.2 % at 5), φ within 2 % to 5.
+- The copper oxide's and malachite's surface laws, fitted at Stage 63 through the cold acid, fitted again (Majima's
+  order 0.5049, Nicol's 0.6822), each within 1e-4 of its source at its conditions.
+- §6: **a gas's diffusion in air takes NIST TN 2279's form**, `D298 (T/298.15)^n exp(−B (1/T − 1/298.15))`: steam's
+  1.620 and 84.181 K (a power alone, 1.87, was 1.35 % off at 450 K and far more in a flame). The spirit burner's
+  plume calibrated again to its 2196 K (0.000898 mol/s).
+- Goldens re-recorded: the pressure session's results unchanged; the demo's pentahydrate +1 µg, its beaker's water
+  +2.2 mg (less evaporated).
+
 ## Stage 128 (2026-12-01; GAME_SPEC stays 0.127.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_128_RELATIVE_APPROX.md` (stage-89-98's finding at Stage 99): **the tests' `Approx` is relative**. doctest's
