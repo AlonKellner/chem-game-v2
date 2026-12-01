@@ -3963,8 +3963,6 @@ RayMet ray_met(vec2 p, float nm) {
 	vec3 m_u = vec3(0.0, 0.0, 1.0);
 	int m_first = 0;
 	int m_hi = 0;
-	bool m_through = false;
-	int m_spans = 0;
 	for (int leg = 0; leg < 2; leg++) {
 		if (leg == 1) {
 			if (m_slot < 0) {
@@ -3982,7 +3980,7 @@ RayMet ray_met(vec2 p, float nm) {
 			r.ways = 1;
 		}
 		int bent_count = 0;
-		int spans = leg == 0 ? 0 : m_spans; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers
+		int spans = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers (a reflected ray's: afresh)
 		vec3 lp = leg == 0 ? vec3(p.x, p.y, -(scene_vec(3).y + 1.0) * gap - 400.0) : m_p;
 		vec3 lu = leg == 0 ? vec3(0.0, 0.0, 1.0) : m_u;
 		uint h = 2166136261u;
@@ -3993,7 +3991,7 @@ RayMet ray_met(vec2 p, float nm) {
 		// (Stage 61) whether the ray is seen through something in hand (its pixel within that thing's outline, or the ray
 		// met it): from there on the panels are not in its way (it sees the room's wall, wherever it goes, as over the
 		// bench)
-		bool through_hand = leg == 0 ? hand_over(p) : m_through;
+		bool through_hand = leg == 0 && hand_over(p); // (Stage 133, the user: a reflected ray's accounting starts afresh)
 		// turned back toward the eye or sideways: walking the layers in front (the mirror's: from its own layer's, either way)
 		bool back = leg == 1 && m_u.z <= 0.05;
 		bool done = false;
@@ -4105,9 +4103,7 @@ RayMet ray_met(vec2 p, float nm) {
 								m_u = met.m_toward;
 								m_first = first; // (its layer's bodies: the walk goes on in front of it, or behind)
 								m_hi = hi;
-								m_through = through_hand;
-								m_spans = spans;
-							}
+									}
 							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), where_best, met_absorbed(met, j), mirror);
 							r.count = r.count + 1;
 						}
@@ -4169,9 +4165,7 @@ RayMet ray_met(vec2 p, float nm) {
 								m_u = met.m_toward;
 								m_first = first;
 								m_hi = hi;
-								m_through = through_hand;
-								m_spans = spans;
-							}
+									}
 							// (3: a body that bent it and in whose sediment it ended: lit by the room through the liquid, there and back)
 							r = met_put(r, r.count, vec4(float(b), solid ? 3.0 : 1.0, met_pass(met, j), solid ? 2.0 * met_chord(met, j) : met_chord(met, j)), wb, met_absorbed(met, j), mirror);
 							r.count = r.count + 1;

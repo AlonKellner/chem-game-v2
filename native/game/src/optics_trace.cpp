@@ -591,7 +591,7 @@ Landing trace(const Shape &shape, Vec3 o, Vec3 u, double wall, const std::array<
 	return out;
 }
 
-GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
+GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u, const std::array<int, GROUP_MOST> *from) {
 	GroupLanding out;
 	const int count = std::min(static_cast<int>(members.size()), GROUP_MOST);
 	// a place and a way of the group's frame in a member's, and a member's way back in the group's
@@ -609,6 +609,22 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 		return Vec3{ b.c * v.x - b.s * v.y, b.s * v.x + b.c * v.y, v.z };
 	};
 	std::array<int, GROUP_MOST> here{}; // each member's medium where the ray is (0: outside it)
+	if (from != nullptr) {
+		here = *from; // (Stage 133: a branch, from where it was turned away)
+	}
+	// (Stage 133) a clear surface's branch: what passed to it times its reflectance, turned back along its normal
+	const auto fork = [&](size_t m, double reflectance, const Vec3 &n, double cos_i) {
+		if (from != nullptr) {
+			return;
+		}
+		GroupLanding::Fork f;
+		f.share = out.pass[m] * reflectance;
+		f.at = o;
+		f.toward = Vec3{ u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z };
+		f.here = here;
+		f.member = static_cast<int>(m);
+		out.forks.push_back(f);
+	};
 	// the innermost member the ray is in (-1: none): the deepest standing, the later of two as deep
 	const auto owner = [&]() {
 		int e = -1;
@@ -739,12 +755,13 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 				}
 				const double cos_t = std::sqrt(1.0 - sin2);
 				const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-				if (out.m_member < 0) { // (Stage 109) the first clear surface: the mirror
+				if (out.m_member < 0 && from == nullptr) { // (Stage 109) the first clear surface: the mirror
 					out.m_share = out.pass[me] * 0.5 * (rs * rs + rp * rp);
 					out.m_at = o;
 					out.m_toward = Vec3{ u.x + 2.0 * cos_i * n.x, u.y + 2.0 * cos_i * n.y, u.z + 2.0 * cos_i * n.z };
 					out.m_member = static_cast<int>(me);
 				}
+				fork(me, 0.5 * (rs * rs + rp * rp), n, cos_i);
 				out.turned[me] += out.pass[me] * 0.5 * (rs * rs + rp * rp);
 				out.pass[me] *= 1.0 - 0.5 * (rs * rs + rp * rp);
 				const double k = eta * cos_i - cos_t;
@@ -855,12 +872,13 @@ GroupLanding trace_group(const std::vector<Member> &members, Vec3 o, Vec3 u) {
 		}
 		const double cos_t = std::sqrt(1.0 - sin2);
 		const double rs = (n1 * cos_i - n2 * cos_t) / (n1 * cos_i + n2 * cos_t), rp = (n1 * cos_t - n2 * cos_i) / (n1 * cos_t + n2 * cos_i);
-		if (out.m_member < 0) { // (Stage 109) the first clear surface: the mirror
+		if (out.m_member < 0 && from == nullptr) { // (Stage 109) the first clear surface: the mirror
 			out.m_share = out.pass[mj] * 0.5 * (rs * rs + rp * rp);
 			out.m_at = o;
 			out.m_toward = Vec3{ u.x + 2.0 * cos_i * nu.x, u.y + 2.0 * cos_i * nu.y, u.z + 2.0 * cos_i * nu.z };
 			out.m_member = static_cast<int>(mj);
 		}
+		fork(mj, 0.5 * (rs * rs + rp * rp), nu, cos_i);
 		out.turned[mj] += out.pass[mj] * 0.5 * (rs * rs + rp * rp);
 		out.pass[mj] *= 1.0 - 0.5 * (rs * rs + rp * rp);
 		const double k = eta * cos_i - cos_t;
