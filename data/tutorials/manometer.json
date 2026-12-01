@@ -1,0 +1,112 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §13, Columns of mercury; §13.7; Stage 102) on data/benches/manometer.json: an open U-tube of mercury on a stoppered flask reads the flask's pressure over the room's as the height its mercury stands higher in the open leg, 133.3 Pa a millimetre.",
+	"title": "Experiment: a manometer",
+	"bench": "../benches/manometer.json",
+	"report": [
+		{
+			"label": "the open leg's mercury over the flask's",
+			"unit": "mm",
+			"truth": "u.head_mm",
+			"tolerance": 1.5,
+			"why": "Read the U's two surfaces: the difference in their heights."
+		},
+		{
+			"label": "the flask's pressure over the room's",
+			"unit": "kPa",
+			"truth": "flask.kpa - 101.325",
+			"tolerance": 0.3,
+			"why": "The head times mercury's weight a millimetre, rho g: 13 546 kg/m3 times 9.81 m/s2, 133 Pa a millimetre at 20 C. The flask's air, warmer, presses harder (Amontons: at a volume, its pressure as its absolute temperature)."
+		}
+	],
+	"steps": [
+		{
+			"part": "Flask",
+			"title": "A manometer",
+			"text": "The flask stands over the burner, its valve shut. It is stoppered: its air goes nowhere but into the glass tube through its stopper, a U with mercury in its bend, open at its far end. Its two surfaces stand level: the flask's air is at the room's pressure.",
+			"why": "",
+			"checks": [
+				{
+					"text": "the two surfaces level",
+					"when": {
+						"quantity": {
+							"item": "u",
+							"what": "head_mm"
+						},
+						"compare": "below",
+						"value": 2
+					}
+				}
+			],
+			"play": []
+		},
+		{
+			"part": "Warm",
+			"title": "Gently",
+			"text": "Right-click the burner to choose it, then open its valve a fifth. Click 10x on the clock.",
+			"why": "A little heat: the U's legs hold 14 cm of mercury each.",
+			"checks": [
+				{
+					"text": "the valve a fifth open",
+					"when": {
+						"item": "burner",
+						"valve_at_least": 0.15
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0.2"
+				},
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "The mercury climbs",
+			"text": "Watch the mercury fall in the flask's leg and climb in the open one.",
+			"why": "",
+			"checks": [
+				{
+					"text": "the open leg's mercury 40 mm over the flask's",
+					"when": {
+						"quantity": {
+							"item": "u",
+							"what": "head_mm"
+						},
+						"compare": "above",
+						"value": 40
+					},
+					"wait": true
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "Enough",
+			"text": "Shut the burner's valve.",
+			"why": "",
+			"checks": [
+				{
+					"text": "the valve shut",
+					"when": {
+						"item": "burner",
+						"valve_at_most": 0.0
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				}
+			]
+		}
+	]
+}

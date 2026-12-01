@@ -10,9 +10,9 @@ var _view: SubViewport # the game's own 1920 x 1080, whatever the window is
 var _failed := false
 
 func _drag(what: String, to: String, menu := false) -> void: # an item: a click picks it up, a click (right: the menu) puts it down
-	var a := _lab.locate(what)
+	var a := _lab.reveal(what) # (Stage 101: scrolled into sight first: an item the cabinet holds out of sight)
 	_lab.pointer(a.x, a.y, false); _lab.pointer(a.x, a.y, true) # (over it first, as a hand is: Stage 116, as the tests' Pupil does)
-	_lab.pointer(a.x, a.y, not what.begins_with("item:")); var b := _lab.locate(to)
+	_lab.pointer(a.x, a.y, not what.begins_with("item:")); var b := _lab.reveal(to)
 	if what.begins_with("item:"): _lab.pointer(b.x, b.y, false, 16 if menu else 0) # (an item carried over first: else a press there pours by hand)
 	_lab.pointer(b.x, b.y, true, 16 if menu else 0) # (anything else moved there held: a hover would let it go, and the press be a stray click)
 	_lab.pointer(b.x, b.y, false, 16 if menu else 0)
@@ -20,7 +20,7 @@ func _drag(what: String, to: String, menu := false) -> void: # an item: a click 
 func _click(what: String) -> void:
 	if (what.begins_with("valve:") or what.begins_with("stir:")) and _lab.locate(what) == Vector2(-1, -1):
 		_click("item:" + what.get_slice(":", 1).get_slice("@", 0)) # its controls show for the item chosen
-	var a := _lab.locate(what)
+	var a := _lab.reveal(what) # (Stage 101: scrolled into sight first: an item the cabinet holds out of sight)
 	_lab.pointer(a.x, a.y, true, 16 if what.begins_with("item:") else 0) # an item is chosen by the right button (Stage 27)
 	_lab.pointer(a.x, a.y, false, 16 if what.begins_with("item:") else 0)
 

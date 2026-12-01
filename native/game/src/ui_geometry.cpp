@@ -12,7 +12,7 @@ auto Ui::Impl::body_square(int index, int &c, int &r) const -> void {
 	float w = 0, h = 0;
 	size_of(v, w, h);
 	c = std::clamp(static_cast<int>(static_cast<float>(v.w) * square() / 2 / square()), 0, v.w - 1);
-	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - STAND - h / 2) / square()), 0, v.h - 1);
+	r = std::clamp(static_cast<int>((static_cast<float>(v.h) * square() - STAND * px_scale() - h / 2) / square()), 0, v.h - 1);
 }
 
 auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
@@ -63,6 +63,9 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 		w = static_cast<float>(40.0 + 8.0 * std::cbrt(v.volume_ml));
 		h = w * 1.25f;
 	}
+	// (Stage 102) at the bench's scale (1 on the lab's bench of 15 rows)
+	w *= px_scale();
+	h *= px_scale();
 }
 
 auto Ui::Impl::place_on(int index, double u, double v, float &x, float &y) const -> void {

@@ -98,14 +98,14 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	if (v.inverted && v.pours_into >= 0) {
 		// upside down over what it pours into, its mouth a little above that one's (Stage 27), held by a stand
 		const Rect below = rect(v.pours_into);
-		return Rect{ below.cx() - w / 2, below.y - INVERTED_GAP - h, w, h };
+		return Rect{ below.cx() - w / 2, below.y - INVERTED_GAP * px_scale() - h, w, h };
 	}
 	if (v.place == "under" && v.under >= 0) {
 		const Rect vessel = rect(v.under);
 		if (v.kind == "balance" || v.kind == "spectrophotometer") { // the vessel stands on its pan (Stage 50), in its well (Stage 55)
 			return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h, w, h };
 		}
-		return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h + 64, w, h };
+		return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h + 64 * px_scale(), w, h };
 	}
 	if (v.place == "circuit") { // in the open circuit's panel, or not on the screen
 		if (v.part.in != opened || opened.empty()) {
@@ -120,7 +120,7 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	}
 	// on the bench: standing on its footprint's floor, raised when a burner is under it
 	const Rect c = foot(v);
-	float lift = STAND;
+	float lift = STAND; // (Stage 102: at the bench's scale, below)
 	for (const ItemView &other : view.items) {
 		if (other.kind == "burner" && other.under == index) {
 			lift = 34 + 94; // the burner, and its flame, under it
@@ -132,7 +132,7 @@ auto Ui::Impl::rect(int index) const -> Rect {
 			lift = STAND + SPECTRO_H; // in a spectrophotometer's well (Stage 55)
 		}
 	}
-	return Rect{ c.cx() - w / 2, c.y + c.h - lift - h, w, h };
+	return Rect{ c.cx() - w / 2, c.y + c.h - lift * px_scale() - h, w, h };
 }
 
 auto Ui::Impl::mouth_px(int index) const -> float {
@@ -168,7 +168,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 		// (Stage 100) a thermometer is taken by its stem as by its bulb
 		if (const ItemView &it = view.items[static_cast<size_t>(i)]; it.thermometer && (place == "bench" || place == "in")) {
 			if (const glass::Vessel *g = glass::find(it.glassware, it.nominal_ml); g != nullptr) {
-				const float stem = static_cast<float>(g->stem_tall) * GLASS_PX_PER_CM;
+				const float stem = static_cast<float>(g->stem_tall) * glass_px_per_cm();
 				r.y -= stem;
 				r.h += stem;
 			}

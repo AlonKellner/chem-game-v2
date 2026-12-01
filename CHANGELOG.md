@@ -7,6 +7,20 @@
   is not reflected again); each branch is the body's tracer started from its surface, then walked. The truth sums
   every branch; the pass walks the strongest later one as `ray_met`'s third leg, and the corrections draw the rest
   (`O27`).
+## 0.129.3 (2026-12-01, Stage 102; signed off by the user: "Approved, land and proceed")
+
+- §13, **columns of mercury** (Stage 102, `docs/TDD_102_COLUMNS.md`; the user's choices of 2026-12-01: a Torricelli
+  barometer and U-tube manometers, open and closed; mercury drawn in a tube and within a liquid; no inertia): glass
+  tubing laid holding a liquid (`tubing {fill, closed}`), its ends in a vessel that stands in another or in a bell
+  jar; a U's reading `head_mm`. §13.7: the experiments **`torricelli`** ("Torricelli's tube": the column stands 760.7
+  mm, falls under a pumped bell jar, climbs back with the air, the jar's closed gauge beside it) and **`manometer`**
+  ("A manometer": an open U of mercury on a warmed flask, 133 Pa a millimetre).
+- §13, **the scale follows the bench** (the user's choice): a bench of more rows is drawn smaller, its glass and its
+  things alike (exactly as before on 15 rows). A bell jar's footprint is its 15 x 25 cm. **Stage 134 documented**
+  (the user's request): every bench at least 100 cm tall, an experiment's own smaller only by its choice.
+- The screen: a group put back on its own place is no move (a tutorial's "not now" no more).
+- Tooling: a script's hand scrolls to an item the cabinet holds out of sight (`lab::scroll_to`, `cg_ui_reveal`,
+  `ChemLab.reveal`; `make screenshots`' clicks find it).
 
 ## 0.129.2 (Stage 109)
 

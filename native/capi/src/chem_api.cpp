@@ -787,4 +787,11 @@ int32_t cg_ui_locate(cg_ui *ui, const char *what, float *x, float *y) {
 	return ui->ui->locate(what, *x, *y) ? 1 : 0;
 }
 
+int32_t cg_ui_reveal(cg_ui *ui, const char *what, float *x, float *y) {
+	if (ui == nullptr || what == nullptr || x == nullptr || y == nullptr) {
+		return 0;
+	}
+	return lab::scroll_to(*ui->ui, what) && ui->ui->locate(what, *x, *y) ? 1 : 0;
+}
+
 } // extern "C"
