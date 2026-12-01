@@ -55,6 +55,13 @@ auto Ui::Impl::compose() -> void {
 			const glass::Vessel *made = glass_of(v);
 			if (v.screwed && made != nullptr && made->syringe) { // (Stage 79) a syringe's nozzle capped, at its foot
 				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - 6, r.y + r.h - 4, 12, 9 }, 3.0f, "cap_plastic", nullptr, in_hand);
+			} else if (made != nullptr && made->chamber) {
+				// (Stage 101) a bell jar: the rubber stopper in its neck, its glass stopcock's handle over it (along the bore,
+				// open; across it, shut); at its plate, its pump's lamp, lit while it runs
+				const float mouth = mouth_px(i) + 4;
+				thing(who, "stopper", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 6, mouth, 14 }, 4.0f, "rubber", nullptr, in_hand);
+				thing(who, "stopcock", OpticsBody::Slab, v.screwed ? Rect{ r.cx() - 10, r.y - 13, 20, 5 } : Rect{ r.cx() - 2.5f, r.y - 22, 5, 16 }, 3.0f, "ground_glass", nullptr, in_hand);
+				thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 14, r.y + r.h - 14, 8, 8 }, 4.0f, "lamp_glass", v.pumping ? "lamp_green" : nullptr, in_hand);
 			} else if (v.screwed) { // its screw cap on (Stage 28)
 				const float mouth = mouth_px(i) + 8;
 				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 8, mouth, 12 }, 3.0f, "cap_plastic", nullptr, in_hand);

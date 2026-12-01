@@ -1132,6 +1132,11 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		Rect r;
 		return i >= 0 && m.screw_rect(i, r) && centre(r);
 	}
+	if (after("pump:", rest)) { // (Stage 101)
+		const int i = index_of(rest);
+		Rect r;
+		return i >= 0 && m.pump_rect(i, r) && centre(r);
+	}
 	if (after("light:", rest) || after("snuff:", rest)) { // (Stage 124) a spirit burner's buttons
 		const bool lights = what.substr(0, 6) == "light:";
 		const int i = index_of(rest);

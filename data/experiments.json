@@ -66,6 +66,20 @@
 			"tutorial": "tutorials/boiling.json"
 		},
 		{
+			"id": "mountain",
+			"title": "Boiling up a mountain",
+			"summary": "A laboratory 3 km up, its air at 70 kPa: water boils at 90 C there, where its steam's pressure is the room's.",
+			"bench": "benches/mountain.json",
+			"tutorial": "tutorials/mountain.json"
+		},
+		{
+			"id": "bell_jar",
+			"title": "Boiling without a flame",
+			"summary": "Warm water under a bell jar, the jar pumped down: it boils with no flame, where its steam's pressure is the jar's, and cools as it boils.",
+			"bench": "benches/bell_jar.json",
+			"tutorial": "tutorials/bell_jar.json"
+		},
+		{
 			"id": "hydrate",
 			"title": "The water in blue crystals",
 			"summary": "Measured: a sample of blue copper sulfate crystals weighed into a tared dish on an analytical balance, heated until white and weighed cold: the mass lost is their water, and the moles of each give x in CuSO4.xH2O. A hand takes about what it aims at; the balance says what it was.",

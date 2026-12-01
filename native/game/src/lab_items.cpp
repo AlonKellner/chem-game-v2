@@ -179,6 +179,21 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	if (syringe_of(items.back()) != nullptr) { // (Stage 79) its plunger as the template's, its hand's edge the room's
 		fit_piston(items.back());
 	}
+	if (chamber_of(items.back()) != nullptr) { // (Stage 101) a bell jar: its stopcock a conduit again, its pump's work from the mains
+		Item &jar = items.back();
+		if (jar.mouth.index >= 0 && w.disconnect(jar.mouth) == Refusal::None) {
+			jar.mouth = EdgeId{};
+		}
+		if (!jar.screwed && jar.mouth.index < 0) {
+			open_mouth(jar);
+		}
+		jar.pump = edge_of(jar.pump);
+		jar.pump_work = EdgeId{};
+		if (jar.pump.index >= 0) {
+			w.connect(mains, air, PHASES_NONE, &jar.pump_work, 0.0);
+		}
+		set_pumping(jar, false);
+	}
 	if (thermometer_of(items.back()) != nullptr) { // (Stage 100) its glass's edge the room's, and its stem made here
 		std::string no;
 		fit_glass(items.back());

@@ -1539,3 +1539,36 @@ TEST_CASE("invariant Y1 and F1: an interface's move is given its pull times the 
 		CHECK(v[0].find("F1") != std::string::npos);
 	}
 }
+
+TEST_CASE("tube: in a room at 70 kPa, a tube of mercury closed at its top over a dish of it falls to 525 mm under its void, the room's pressure over its weight, less its capillary depression (Stage 101)") {
+	World::Builder b(builtin_species());
+	b.set_room_pressure(70000.0);
+	const CellId room = b.add_reservoir("room", T0);
+	const CellId air = add_air(b);
+	const double area = 30.0 * CM2;
+	const CellId dish = add_dish(b, room, air, area, 10 * CM, 3 * CM, builtin::mercury, "dish");
+	Simulation sim = build(b);
+	World &w = sim.world();
+	const double bore = 5 * MM, section = 0.25 * 3.14159265358979323846 * bore * bore, tall = 0.70;
+	const Path path = straight_path({ 0, 0, 1 * CM }, { 0, 0, 1 * CM + tall });
+	const double whole = section * tall;
+	const int tube = add_filled(w, path, bore, 8, { { filling_of(w.species(), whole, T0, builtin::mercury), whole } });
+	for (const CellId c : w.tubes()[static_cast<size_t>(tube)].cells) {
+		REQUIRE(w.connect(c, air, PHASES_NONE, nullptr, 0.2) == Refusal::None);
+	}
+	REQUIRE(w.join_tube(tube, false, dish, 1 * CM) == Refusal::None);
+	run(sim, 2400);
+	const double then = lies(w, tube).front().to;
+	run(sim, 600);
+	const std::vector<Lies> now = lies(w, tube);
+	REQUIRE(now.size() == 2);
+	const double density = 0.20059 / molar_volume_at(w.species(), w.species().species(builtin::mercury), T0);
+	const double surface = static_cast<double>(w.snapshot_cell(dish).amount[static_cast<size_t>(builtin::mercury.index)]) * MOL_PER_QUANTUM *
+						   molar_volume_at(w.species(), w.species().species(builtin::mercury), T0) / area;
+	const double stands = path.height(now[0].to) - surface;
+	const double pushed = -4.0 * cell_liquid_wetting(w.species(), w.snapshot_cell(dish), T0) / bore;
+	MESSAGE("the mercury " << stands * 1e3 << " mm over the dish; (P_room - its depression) / (rho g) = " << (70000.0 - pushed) / (density * GRAVITY) * 1e3 << " mm");
+	CHECK(now[0].to == doctest::Approx(then).epsilon(1e-5));
+	CHECK(stands == doctest::Approx((70000.0 - pushed) / (density * GRAVITY)).epsilon(2e-5));
+	CHECK(sim.closure_misses() == 0);
+}

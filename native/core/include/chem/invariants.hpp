@@ -188,6 +188,10 @@ Violations check_Z1(const SpeciesTable &table, const StepTrace &trace);
 // (Stage 100, GAME_SPEC §6: a liquid's end pulls) Y1: an interface's move is given its pull times the volume moved by
 // the surface's reservoir, the pull within what a liquid's end can have in its bore
 Violations check_Y1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 101, GAME_SPEC §13: a bell jar's pump) U1: what a pump moved is its giver's gas, no more than its sweep at the
+// giver's pressure over its least, carrying its enthalpy at the giver's temperature; its work along its work edge is the
+// compression to the taker's pressure over its efficiency; and nothing else moves along a pump's edges
+Violations check_U1(const SpeciesTable &table, const StepTrace &trace);
 
 // Every check, in the order above. A trace of the wrong shape (cell or species
 // counts that disagree) yields one "SHAPE" violation and nothing else.

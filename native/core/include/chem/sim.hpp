@@ -77,9 +77,9 @@ double split_chord(double area, double share);
 // limited instead by the heat its change gives out or takes in, carried between its surface and the liquid:
 // Nu k / d (T - T_eq) / |dH| per m^2, T - T_eq = A T / dH, Nu as Sano's with Pr for Sc (2 at rest).
 // (Stage 111) a gas driver's activity is its partial pressure over the standard's, at the cell's `pressure`, Pa; its
-// transport the gas's diffusion to the grains
+// transport the gas's diffusion to the grains (Stage 101: none given, the room's of its `meta`, else one atmosphere)
 SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, const Reaction &reaction, double temperature, double a, double dissipation, const CellMeta *meta = nullptr,
-		double pressure = P_ATMOSPHERE);
+		double pressure = 0.0);
 // (Stage 87, GAME_SPEC §7) A solution law's rate, mol per kg of the cell's solvent per second, without its affinity
 // factor: k(T) prod_j m_j^order_j times their activity factor (`rate_activity`, Brønsted and Bjerrum's), the molalities as
 // `molality` reads them; 0 with no liquid.
@@ -119,7 +119,7 @@ struct PistonMove {
 
 // (Stage 79, 89) A plunger's whole move in a step of `dt` with its space at `pressure` as the step ends, from the
 // volume it began at: at the speed its forces give, between its stops; and the hand's force with it.
-PistonMove piston_move(const Piston &p, double volume, double pressure, double dt);
+PistonMove piston_move(const Piston &p, double volume, double pressure, double dt, double room = P_ATMOSPHERE); // (Stage 101: `room`, what pushes on its back)
 
 namespace closure {
 struct Closing; // (src/closure.cpp: a group of joined vessels as it is being closed)
@@ -248,6 +248,7 @@ private:
 	std::vector<GuideCell> guide_cells_;
 	std::vector<double> guide_heat_; // (each cell's conducted heat and work this step, J)
 	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
+	std::vector<double> guide_gas_in_; // (Stage 101) the gas transfers moved into each cell this step, net, mol (its flow work)
 	std::vector<char> guide_drained_; // (and whether a drain takes all its liquid each step)
 	std::vector<int32_t> guide_group_; // (and the column whose layers it is among, -1 none)
 	std::vector<int64_t> guide_sums_; // (each such column's layers' amounts, before and after)
@@ -325,6 +326,7 @@ private:
 	bool evaluate(closure::Closing &group, bool record) const;
 	void drain_liquids();
 	void exchange_gases(); // (Stage 50) each gas down its mole fraction along an edge that exchanges it
+	void pump_gases(); // (Stage 101) each pump's sweep of its a's gas into its b, its work the mains'
 	void overflow();
 	void settle();
 	void build_tree();
@@ -422,6 +424,7 @@ private:
 	Process process_ = Process::Reaction; // what the primitives are applied for now
 	std::vector<uint8_t> starved_;
 	std::vector<Exchanged> exchanged_; // the step's (Stage 50)
+	std::vector<Pumped> pumped_; // (Stage 101)
 	std::vector<Crossed> crossed_; // the step's crossings (Stage 89)
 	std::vector<Slid> slid_; // and its interfaces' moves (Stage 95)
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)

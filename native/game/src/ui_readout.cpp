@@ -243,7 +243,10 @@ auto Ui::Impl::paint_readout() -> void {
 			}
 			y += 42;
 		} else if (screw_rect(showing, control)) {
-			button(control, v.screwed ? "cap on" : "cap off", v.screwed, 15);
+			button(control, v.chamber ? (v.screwed ? "stopcock shut" : "stopcock open") : v.screwed ? "cap on" : "cap off", v.screwed, 15);
+			if (Rect pump; pump_rect(showing, pump)) { // (Stage 101) a bell jar's pump
+				button(pump, v.pumping ? "pumping" : "pump", v.pumping, 15);
+			}
 			y += 42;
 		}
 		if (Rect lock; lock_rect(showing, lock)) { // (Stage 79) in the row of its stirring and its cap

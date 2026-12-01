@@ -163,12 +163,14 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.slot = item.slot;
 	v.burst = item.burst;
 	v.screwed = item.screwed;
+	v.chamber = chamber_of(item) != nullptr; // (Stage 101)
+	v.pumping = item.pumping;
 	v.hold_n = item.hold_n;
 	v.lid_mm = item.lid_mm; // (Stage 111)
 	if (item.kind == Kind::Vessel) {
 		v.pressure_kpa = m.pressure_pa(item) / 1000.0;
 		v.sealed = m.sealed(item);
-		v.gives_way_kpa = (m.gives_way(item) + P_ATMOSPHERE) / 1000.0;
+		v.gives_way_kpa = (m.gives_way(item) + m.world().room_pressure()) / 1000.0;
 	}
 	if (thermometer_of(item) != nullptr) { // (Stage 100)
 		if (const std::optional<double> reads = m.reads_c(item); reads) {
@@ -417,7 +419,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			row.phase = PHASE[static_cast<int>(def.phase)];
 			row.mol = static_cast<double>(q) * MOL_PER_QUANTUM;
 			row.g = row.mol * static_cast<double>(table.molar_mass_ug(SpeciesId{ s })) * 1e-6;
-			row.ml = (def.phase == Phase::Gas ? row.mol * GAS_CONSTANT * kelvin / P_ATMOSPHERE : row.mol * molar_volume_at(table, def, kelvin)) * 1e6;
+			row.ml = (def.phase == Phase::Gas ? row.mol * GAS_CONSTANT * kelvin / world().room_pressure() : row.mol * molar_volume_at(table, def, kelvin)) * 1e6;
 			if (def.phase == Phase::Liquid) {
 				v.liquid_ml += row.ml;
 			}
@@ -510,7 +512,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 
 auto Lab::Impl::pressure_pa(const Item &x) const -> double {
 	if (x.kind == Kind::Burner || x.cell.index < 0) {
-		return P_ATMOSPHERE;
+		return world().room_pressure();
 	}
 	const CellMeta &meta = world().meta(x.cell);
 	const Thermal t = thermal_state(table(), world().snapshot_cell(x.cell), &meta);
@@ -519,7 +521,7 @@ auto Lab::Impl::pressure_pa(const Item &x) const -> double {
 	if (meta.piston.area > 0.0 && meta.sealed && meta.piston.pressure > 0.0 && (!t.defined || t.free_volume < meta.volume * 1e-6)) {
 		return meta.piston.pressure;
 	}
-	return t.defined ? t.pressure : P_ATMOSPHERE;
+	return t.defined ? t.pressure : world().room_pressure();
 }
 
 auto Lab::Impl::fit_piston(const Item &x) -> bool {
@@ -763,7 +765,7 @@ auto Lab::Impl::kelvin(const Item &x) const -> double {
 	if (!layered(x)) {
 		return kelvin(x.cell);
 	}
-	const Thermal t = thermal_state(table(), whole(x));
+	const Thermal t = thermal_state(table(), whole(x), &world().open_meta());
 	return t.defined ? t.temperature : kelvin(x.cell);
 }
 
@@ -773,7 +775,7 @@ auto Lab::Impl::fill(const Item &x) const -> Fill {
 	}
 	Fill f = fill_of(table(), world().snapshot_cell(x.cell), kelvin(x.cell), &world().meta(x.cell));
 	for (const CellId c : layers_of(x)) {
-		const Fill l = fill_of(table(), world().snapshot_cell(c), kelvin(c));
+		const Fill l = fill_of(table(), world().snapshot_cell(c), kelvin(c), &world().open_meta());
 		f.condensed += l.defined ? l.condensed : 0.0;
 	}
 	return f;
@@ -819,7 +821,7 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 				adds += a.amount.mol() * molar_volume_at(table(), def, volume_kelvin(to.cell)); // at its temperature (Stage 67)
 			}
 		}
-		const Fill fill = fill_of(table(), world().snapshot_cell(to.cell), volume_kelvin(to.cell));
+		const Fill fill = fill_of(table(), world().snapshot_cell(to.cell), volume_kelvin(to.cell), &world().open_meta());
 		if (!fill.defined || fill.condensed + adds > meta.volume) {
 			why = "that does not fit in \"" + to.id + "\"";
 			return false;

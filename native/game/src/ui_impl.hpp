@@ -942,6 +942,7 @@ struct Ui::Impl {
 	bool screw_rect(int index, Rect &r) const;
 	// (Stage 79) a syringe's plunger lock, while it is in the room
 	bool lock_rect(int index, Rect &r) const;
+	bool pump_rect(int index, Rect &r) const; // (Stage 101) a bell jar's pump
 
 	static Rect speed_rect() { return SPEED_TRACK; }
 	// (Stage 115; the user's choice) a hand at work on the bench (a pour by hand, a plunger's handle) at real time at

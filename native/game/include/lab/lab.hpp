@@ -96,6 +96,8 @@ struct ItemView {
 	// glass's), kPa; a stopper's hold, N
 	double pressure_kpa = 101.325;
 	bool sealed = false, screwed = false;
+	// (Stage 101) a bell jar (its stopcock shut: `screwed`) and its pump running
+	bool chamber = false, pumping = false;
 	double gives_way_kpa = 0.0;
 	double hold_n = 0.0;
 	double lid_mm = 0.0; // (Stage 111) a stopper that is a lid: the widest mouth it rests on, mm

@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.129.1 (2026-12-01, Stage 101; signed off by the user: "Let's land this and proceed")
+
+- §6, **the room's pressure** (Stage 101, `docs/TDD_101_PRESSURE_AROUND.md`): a world's own, fixed for its life; at
+  one atmosphere every state as before, to the bit. A bench says where its laboratory is (`room.kpa`); §13.7: the
+  experiment **`mountain`** ("Boiling up a mountain": water boils at 90 C at 70 kPa).
+- §13, **a bell jar** (`bell_jar` glassware) on its plate, with a stopcock in its neck (its cap control: a conduit to
+  the room's air) and a vacuum pump at its plate (`pump`: a displacement pump that draws its sweep at the jar's
+  pressure, its work the compression from the pressure it leaves behind over its efficiency; invariant U1). What
+  stands in it is open to its air, sealed with it; the jar is lifted only at the room's pressure. §13.7: the
+  experiment **`bell_jar`** ("Boiling without a flame": warm water under the pumped jar boils at its steam's
+  pressure and cools as it boils). New item conditions `capped`, `pumping`.
+- T1: a gas exchange between two cells sealed together is left to E1.
+- §3, the guide: the work done on a sealed rigid cell takes the flow work of the gas it took in or let out, so a jar
+  pumped down is no hidden heat (20 s of the bell jar's boiling in 1672 steps, not 4077: it ran at real time at any
+  speed). §3: **Stage 132 documented** (the user's request): every scene at 10x at least, by a survey of all of
+  them and general and particular optimisations.
+- Main's Stage 111 merged: its ambient pressures the room's (the buoyant exchange at the two cells' pressure).
 ## Stage 131 (2026-12-01; GAME_SPEC stays 0.129.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceeed")
 
 - `docs/TDD_131_VERIFY_VERDICT.md` (the user: "shorten the verification"): **main's verification says its verdict as
