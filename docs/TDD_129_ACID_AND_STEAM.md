@@ -46,6 +46,7 @@ The two sessions' records move; what they measure barely does (`tools/land.py re
 | 3 | the oxide's and malachite's laws fitted again | done |
 | 4 | steam in NIST's form; the burner's plume calibrated again | done |
 | 5 | goldens: the evidence, the user's approval, re-recorded (and on Stage 111) | done |
+| 6 | signed off by the user, 2026-12-01: "Approved, land and proceed" | done |
 
 ## Open
 
