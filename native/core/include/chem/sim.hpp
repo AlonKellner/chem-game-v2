@@ -248,6 +248,7 @@ private:
 	std::vector<GuideCell> guide_cells_;
 	std::vector<double> guide_heat_; // (each cell's conducted heat and work this step, J)
 	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
+	std::vector<double> guide_gas_in_; // (Stage 101) the gas transfers moved into each cell this step, net, mol (its flow work)
 	std::vector<char> guide_drained_; // (and whether a drain takes all its liquid each step)
 	std::vector<int32_t> guide_group_; // (and the column whose layers it is among, -1 none)
 	std::vector<int64_t> guide_sums_; // (each such column's layers' amounts, before and after)

@@ -2762,6 +2762,18 @@ Refusal Simulation::transfer(EdgeId edge, CellId from, std::span<const SpeciesAm
 			g += static_cast<double>(x.amount.quanta) * MOL_PER_QUANTUM * static_cast<double>(world_.species().molar_mass_ug(x.species)) * 1e-6;
 		}
 		flows_.grams[at] += static_cast<double>(sign) * g;
+		if (guiding_ && !amounts.empty()) { // (Stage 101) the gas it moved, for the guide's flow work (guide_after)
+			double gas = 0.0;
+			for (const SpeciesAmount &x : amounts) {
+				gas += world_.species().species(x.species).phase == Phase::Gas ? static_cast<double>(x.amount.quanta) * MOL_PER_QUANTUM : 0.0;
+			}
+			const CellId to = from == e.a ? e.b : e.a;
+			const auto f = static_cast<size_t>(from.index), t = static_cast<size_t>(to.index);
+			if (gas > 0.0 && f < guide_gas_in_.size() && t < guide_gas_in_.size()) {
+				guide_gas_in_[f] -= gas;
+				guide_gas_in_[t] += gas;
+			}
+		}
 	}
 	return refused;
 }
@@ -2826,6 +2838,7 @@ void Simulation::begin_step() {
 void Simulation::guide_before() {
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	guide_cells_.resize(cells);
+	guide_gas_in_.assign(cells, 0.0); // (Stage 101)
 	for (size_t c = 0; c < cells; ++c) {
 		GuideCell &g = guide_cells_[c];
 		const CellId id{ static_cast<int32_t>(c) };
@@ -2883,6 +2896,17 @@ void Simulation::guide_after() {
 			if (b < cells) {
 				guide_heat_[b * 2 + k] += static_cast<double>(q) * JOULE_PER_QUANTUM;
 			}
+		}
+	}
+	// (Stage 101) a pump's sweep is booked as work, but it is matter carried with its enthalpy, as a settling's is:
+	// taken back out (what it does to the gas left behind is its flow work, below)
+	for (const Pumped &x : pumped_) {
+		const auto a = static_cast<size_t>(x.from.index), b = static_cast<size_t>(x.to.index);
+		if (a < cells) {
+			guide_heat_[a * 2 + 1] += static_cast<double>(x.carried) * JOULE_PER_QUANTUM;
+		}
+		if (b < cells) {
+			guide_heat_[b * 2 + 1] -= static_cast<double>(x.carried) * JOULE_PER_QUANTUM;
 		}
 	}
 	// a column's layers (each side's, if split) are one to the amounts: they discretise its gradients, and what moves
@@ -2952,19 +2976,13 @@ void Simulation::guide_after() {
 		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
 			// what the heat conducted in and the work done would have made of its temperature, against what it became:
 			// the rest went into a phase change or a reaction
-			// (Stage 101) and in a rigid sealed cell, the flow work of the gas it took in or let out: what comes in at its
-			// temperature is pushed in by the gas behind it (n R T, as n c_v dT = n R T), and what goes out is pushed by the
-			// gas that stays. Unread, a jar pumped down, and the steam it takes from a beaker boiling in it, were
-			// "hidden" heat to the guide, and held its steps to 4 ms: it ran no faster than real time
-			double flow = 0.0;
-			if (const CellMeta &meta = world_.meta(id); meta.sealed && meta.rigid) {
-				const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
-				for (size_t s = 0; s < std::min(now.size(), g.amount.size()); ++s) {
-					if (now[s] != g.amount[s] && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
-						flow += static_cast<double>(now[s] - g.amount[s]) * MOL_PER_QUANTUM * GAS_CONSTANT * g.kelvin;
-					}
-				}
-			}
+			// (Stage 101) and in a rigid sealed cell, the flow work of the gas transfers took in or let out (not what a
+			// reaction made in it): what comes in at its temperature is pushed in by the gas behind it (n R T, as n c_v dT =
+			// n R T), and what goes out is pushed by the gas that stays. Unread, a jar pumped down, and the steam it takes
+			// from a beaker boiling in it, were "hidden" heat to the guide, and held its steps to 4 ms: it ran no faster
+			// than real time
+			const CellMeta &meta = world_.meta(id);
+			const double flow = meta.sealed && meta.rigid && c < guide_gas_in_.size() ? guide_gas_in_[c] * GAS_CONSTANT * g.kelvin : 0.0;
 			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1] + flow) / g.capacity;
 			// against the difference that drives its heat (a share of it): the heat misjudged over the step is about
 			// what was hidden over twice that difference
