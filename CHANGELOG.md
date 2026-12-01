@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## 0.127.2 (2026-11-30, Stage 111; the user's choices: experiments 9 and 21, the nitride where the oxygen runs out, buoyant exchange at dry vessels; signed off by the user: "Approved, land and proceed")
+
+- §6 (Stage 111, `docs/TDD_111_MAGNESIUM.md`): **buoyant exchange**: a vessel whose gas is lighter than the room's air
+  (hotter, or richer in steam) exchanges it through its mouth by buoyancy as well as by diffusion (Epstein's law for a
+  horizontal opening, `Edge::convection`; cut by a net outflow, Cooper's combined model), where it holds no liquid
+  (a wet vessel's gas held saturated: the user's choice); only gases cross an exchange, every edge's from the
+  fractions as the process began. The demo's and the pressure session's records re-recorded with the user's approval.
+- §7: **a surface law driven by a gas** (its partial pressure; its diffusion to the grains). **Magnesium burned**: its
+  oxidation (Ea 148 kJ/mol, calibrated to Wu et al.'s bulk magnesium at 500 C), its nitride where the oxygen runs out
+  (a calibration), the nitride burning in air, its hydrolysis, the hydroxide's dehydroxylation (Trittschack et al.'s
+  DTG peaks within 2 K). Magnesium oxide and nitride (NIST-JANAF, CODATA); aluminium and lead (CRC, CODATA; lead a new
+  element), their measured optical constants.
+- §13: **a porcelain crucible** and its lid (a stopper resting on a mouth up to its width, with a gap), a pipeclay
+  triangle; a thermometer's `caught_up` condition.
+- §13.7: the experiments `magnesium_oxide` (Mg : O 1.000) and `specific_heat` (aluminium 0.93 J/g K).
 ## 0.127.1 (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")
 
 - §6, Tubes, **a liquid's end pulls** (Stage 100, `docs/TDD_100_LIQUID_IN_GLASS.md`; the plan's "a capillary's

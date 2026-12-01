@@ -1,0 +1,206 @@
+// Magnesium burned in a crucible (GAME_SPEC §13, the crucible; §7; Stage 111): a porcelain crucible and its lid over a
+// gas burner, magnesium ribbon in it burning to its oxide where air reaches it and to its nitride where it does not.
+#include "lab/glassware.hpp"
+#include "lab/instruments.hpp"
+#include "lab/lab.hpp"
+#include "lab/walls.hpp"
+#include "lab/notebook.hpp"
+#include "lab/ui.hpp"
+
+#include <doctest/doctest.h>
+
+#include "pupil.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+namespace {
+
+// a crucible of 0.25 g of magnesium ribbon (its area as 3900 grains: spheres of three times its 0.15 mm), its lid, a
+// burner, a balance
+std::string bench() {
+	return R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000},
+		"items": [
+			{"id": "crucible", "kind": "vessel", "glassware": "crucible", "volume_ml": 30, "wall": "porcelain", "wall_g": 22, "at": [12, 7],
+				"contents": {"magnesium": {"g": 0.25, "particles": 3900}}},
+			{"id": "lid", "kind": "stopper", "lid_mm": 52, "bore_mm": 10, "bore_length_mm": 3, "wall": "porcelain", "wall_g": 8, "hold_n": 0.08, "at": [18, 13]},
+			{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25},
+			{"id": "scale", "kind": "balance", "model": "top_loading", "at": [1, 12]}
+		]})";
+}
+
+std::unique_ptr<lab::Lab> open(const std::string &text) {
+	std::string why;
+	auto made = lab::Lab::open(text, why);
+	REQUIRE_MESSAGE(made != nullptr, why);
+	return made;
+}
+
+void must(lab::Lab &l, const std::string &command) {
+	std::string why;
+	REQUIRE_MESSAGE(l.command(command, why), command << ": " << why);
+}
+
+void run(lab::Lab &l, double seconds) {
+	std::string why;
+	REQUIRE_MESSAGE(l.advance(static_cast<int64_t>(std::llround(seconds * 60.0)), why), why);
+	REQUIRE(!l.failed());
+}
+
+lab::ItemView item(const lab::Lab &l, const std::string &id) {
+	for (const lab::ItemView &i : l.view().items) {
+		if (i.id == id) {
+			return i;
+		}
+	}
+	FAIL("no item " << id);
+	return lab::ItemView{};
+}
+
+double mol_in(const lab::ItemView &v, const char *species) {
+	double m = 0.0;
+	for (const lab::SubstanceView &s : v.contents) {
+		m += s.species == species ? s.mol : 0.0;
+	}
+	return m;
+}
+
+void report(const lab::Lab &l, const char *when) {
+	const lab::ItemView c = item(l, "crucible");
+	std::printf("%-26s %7.1f C (floor %7.1f C)  Mg %.5f  MgO %.5f  Mg3N2 %.6f  O2 %.2e mol\n", when, c.celsius, c.wall_c.empty() ? 0.0 : c.wall_c[0], mol_in(c, "magnesium"), mol_in(c, "magnesium_oxide"),
+			mol_in(c, "magnesium_nitride"), mol_in(c, "oxygen"));
+}
+
+} // namespace
+
+TEST_CASE("crucible: over a burner its lid on, the ribbon burns as air comes through the lid's gap; lifted, it flares; the nitride it makes where the oxygen runs out burns to oxide while the crucible is hot (Stage 111)") {
+	const auto burn = [](bool lift, double &flare_mg, double &most_nitride) {
+		auto l = open(bench());
+		must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
+		must(*l, R"({"do": "heat", "burner": "burner", "vessel": "crucible"})");
+		must(*l, R"({"do": "valve", "burner": "burner", "to": 1.0})");
+		run(*l, 120.0);
+		if (lift) {
+			const double before = mol_in(item(*l, "crucible"), "magnesium");
+			must(*l, R"({"do": "detach", "item": "lid"})");
+			run(*l, 10.0);
+			flare_mg = (before - mol_in(item(*l, "crucible"), "magnesium")) * 24.305e3;
+			must(*l, R"({"do": "attach", "item": "lid", "to": "crucible"})");
+		}
+		for (int k = 0; k < 60; ++k) {
+			run(*l, 10.0);
+			most_nitride = std::max(most_nitride, mol_in(item(*l, "crucible"), "magnesium_nitride"));
+		}
+		report(*l, lift ? "lifted, after ten minutes" : "shut, after ten minutes");
+		return item(*l, "crucible");
+	};
+	double flare = 0.0, nitride_shut = 0.0, nitride_lifted = 0.0;
+	const lab::ItemView shut = burn(false, flare, nitride_shut);
+	const lab::ItemView lifted = burn(true, flare, nitride_lifted);
+	MESSAGE("lifted for ten seconds, " << flare << " mg of magnesium burned; the most nitride: shut " << nitride_shut << " mol, lifted " << nitride_lifted << " mol");
+	CHECK(flare > 50.0); // (a flare: what the gap lets burn in a minute, in seconds)
+	for (const lab::ItemView *c : { &shut, &lifted }) {
+		CHECK(mol_in(*c, "magnesium") < 1e-6);
+		CHECK(mol_in(*c, "magnesium_nitride") < 1e-6);
+		CHECK(mol_in(*c, "magnesium_oxide") == doctest::Approx(0.25 / 24.305).epsilon(1e-3));
+	}
+	CHECK(nitride_lifted > 0.0); // (some nitride where the flare used the oxygen up)
+}
+
+TEST_CASE("measured: a hot vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, 0.055 for a thin opening; Heiselberg measured 0.050 in air at full scale (Stage 111)") {
+	// (Epstein 1988, as Cooper, NISTIR 5384, Eqs. 16 and 51, and Heiselberg 2009 quote it: Q = Fr D^2 (g D drho / rho_mean)^1/2;
+	// Heiselberg 2009, full-scale air, 0.035 <= L/D <= 0.115: Fr about 0.050)
+	CHECK(lab::walls::exchange_fr(0.0) == doctest::Approx(0.055).epsilon(1e-3));
+	CHECK(lab::walls::exchange_fr(0.6) == doctest::Approx(0.095).epsilon(0.02)); // (its peak, as Heiselberg and Li read it)
+	CHECK(lab::walls::exchange_fr(0.1) == doctest::Approx(0.050).epsilon(0.17)); // (Heiselberg's air, within its spread)
+	// a 1.128 m opening (a 1 m square's), 15.3 K over 293.15 K: Q = Fr D^2 (g D dT / T_mean)^1/2
+	const double below = 101325.0 * 0.028964 / (8.314462618 * (293.15 + 15.3)), above = 101325.0 * 0.028964 / (8.314462618 * 293.15);
+	const double q = lab::walls::exchange_flow(1.128, 0.0, below, above);
+	const double expected = 0.055 * 1.128 * 1.128 * std::sqrt(9.80665 * 1.128 * 15.3 / (293.15 + 7.65));
+	CHECK(q == doctest::Approx(expected).epsilon(1e-6));
+	CHECK(lab::walls::exchange_flow(1.128, 0.0, above, below) == 0.0); // (its lighter gas above: none)
+	// Cooper's combined flow (NISTIR 5384; CFAST, NIST TN 1889v1 Eq. 4.10): the exchange falls linearly with the
+	// pressure a net outflow takes, to nothing at dP_flood = C_s^2 g drho D^5 / (2 A^2), C_s 0.754; an orifice's flow
+	// (C_D 0.61) at that pressure floods it
+	const double d = 0.03, flood = 0.61 * 0.754 * std::sqrt(9.80665 * (above - below) * std::pow(d, 5.0) / below);
+	CHECK(lab::walls::exchange_left(0.0, d, below, above) == 1.0);
+	CHECK(lab::walls::exchange_left(0.5 * flood, d, below, above) == doctest::Approx(0.75));
+	CHECK(lab::walls::exchange_left(flood, d, below, above) == 0.0);
+	CHECK(lab::walls::exchange_left(2.0 * flood, d, below, above) == 0.0);
+}
+
+namespace {
+
+void completed(pupil::Pupil &p) {
+	REQUIRE(p.tutorial().state == lab::TutorialView::Complete);
+	CHECK(p.ui->lab().view().conserved);
+	CHECK(p.drawn("Tutorial complete"));
+	for (const std::string &r : p.tutorial().results) {
+		MESSAGE(r);
+	}
+}
+
+void type_report(pupil::Pupil &p, const std::vector<double> &typed) {
+	for (size_t k = 0; k < typed.size(); ++k) {
+		if (!p.ui->tutorial()->report()[k].choices.empty()) {
+			continue;
+		}
+		p.click("report:" + std::to_string(k));
+		for (int b = 0; b < 20; ++b) {
+			p.ui->key(lab::Ui::KeyBackspace);
+		}
+		char number[32];
+		std::snprintf(number, sizeof number, "%.6g", typed[k]);
+		p.type(number);
+	}
+}
+
+} // namespace
+
+TEST_CASE("experiment magnesium_oxide: followed with its own gestures, strict, the crucible's gain gives Mg : O one to one, and the report holds (Stage 111)") {
+	pupil::Pupil p("data/benches/magnesium_oxide.json", "data/tutorials/magnesium_oxide.json");
+	pupil::follow_through(p, 3600);
+	completed(p);
+	std::vector<double> grams;
+	for (const lab::NoteEntry &e : p.ui->lab().view().notebook) {
+		if (e.quantity.what == "reads_g") {
+			grams.push_back(e.value);
+		}
+	}
+	REQUIRE(grams.size() >= 3);
+	const double mg = grams[1] - grams[0], o = grams[2] - grams[1], ratio = (mg / 24.305) / (o / 15.999);
+	MESSAGE("magnesium " << mg << " g, oxygen " << o << " g: Mg : O " << ratio);
+	CHECK(ratio == doctest::Approx(1.0).epsilon(0.05));
+	type_report(p, { mg, o, ratio });
+	p.click("report:3:0"); // MgO
+	p.click("report:check");
+	p.ui->frame(1.0 / 60.0);
+	CHECK(!p.drawn("not quite"));
+	CHECK(!p.drawn("yours is off by"));
+}
+
+TEST_CASE("experiment magnesium_oxide: played as a person plays it, strict, it completes (Stage 111)") {
+	pupil::Pupil p("data/benches/magnesium_oxide.json", "data/tutorials/magnesium_oxide.json");
+	pupil::play_as_person(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("experiment magnesium_oxide: followed with its own gestures, free, it completes (Stage 111)") {
+	pupil::Pupil p("data/benches/magnesium_oxide.json", "data/tutorials/magnesium_oxide.json", false);
+	pupil::follow_through(p, 3600);
+	completed(p);
+}
+
+TEST_CASE("measured: a porcelain crucible is CoorsTek's 66136, 50 mm across its top and 31 mm high, of their porcelain, 2.40 g/cm^3 and 5.0 W/m K (Stage 111)") {
+	const lab::glass::Vessel *g = lab::glass::find("crucible", 30.0);
+	REQUIRE(g != nullptr);
+	CHECK(g->diameter == doctest::Approx(5.0).epsilon(1e-6)); // cm
+	CHECK(g->height == doctest::Approx(3.1).epsilon(1e-6));
+	MESSAGE("its inside to the brim: " << g->volume_below(g->height) << " mL");
+	CHECK(g->volume_below(g->height) == doctest::Approx(30.0).epsilon(0.15));
+	CHECK(lab::instruments::wall_density("porcelain") == doctest::Approx(2.40));
+}

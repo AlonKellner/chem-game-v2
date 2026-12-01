@@ -1682,6 +1682,20 @@ Refusal World::set_exchange(EdgeId edge, double exchange) {
 	return Refusal::None;
 }
 
+Refusal World::set_convection(EdgeId edge, double convection) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (edge.index < 0 || static_cast<size_t>(edge.index) >= edges_.size() || !edges_[static_cast<size_t>(edge.index)].open) {
+		return Refusal::UnknownEdge;
+	}
+	if (!(convection >= 0.0) || convection > 1.0e3) {
+		return Refusal::BadValue;
+	}
+	edges_[static_cast<size_t>(edge.index)].convection = convection;
+	return Refusal::None;
+}
+
 Refusal World::set_conduit(EdgeId edge, const Conduit &conduit, uint8_t foot) {
 	if (stepping()) {
 		return Refusal::MidStep;

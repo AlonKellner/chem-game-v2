@@ -83,6 +83,8 @@ paragraph: a line break inside one reads as a space.
   `thermo.hpp`: each liquid's own (`liquid_density_at`, `expansion(table, liquid, T)`, `liquid_viscosity`, `liquid_at`) and a cell's mixture's (`cell_liquid_viscosity`, Grunberg and Nissan; `cell_liquid_at`; `cell_liquid_volume`; `liquid_viscosity_of` amounts);
   a cell's expanding volume one group per liquid (`Expanding`: Sealed, Pressed, Content, `AffinityProbe`; water alone to the bit);
   NRTL among a cell's liquids in a liquid's activity (`Mix::liquid_*`, `nrtl()` in `complete()`; `CellMixtures::liquid_*`).
+  Stage 111: the surface law's gas driver (`surface_steps`' pressure: its partial pressure, its diffusion to the grains); an edge's buoyant exchange (`Edge::convection`,
+  `World::set_convection`, in `exchange_gases`; E1 admits it).
   `sim.hpp`: `gas_rate`, `gas_extent` (exact in the first ordered reactant over a step).
   `invariants.hpp`: L1 (a liquid's activity is x gamma by NRTL, worked out apart), L2 (Gibbs and Duhem).
   Stage 99: liquids of their own, and liquids that do not mix. `species.hpp`: a liquid's own compressibility, surface tension and whether it holds what is dissolved (`LiquidDef`, `SpeciesDef::dissolves`).
@@ -269,6 +271,9 @@ paragraph: a line break inside one reads as a space.
   Stage 108: a stopper with a bore (`bore_mm`, `bore_length_mm`: the mouth open, its gas exchange through the bore in series), a stoppered vessel moved with its stopper (`Lab::Impl::joined`), one vessel standing in another wherever its profile fits;
   each liquid's own in the walls' film (`walls::into_water`'s `liquid`), filtration's viscosity, the floor's bed and a pour's volume;
   the experiments `mixtures` and `dumas`.
+  Stage 111: a porcelain crucible (`glassware.cpp`'s `crucible`) and its lid (a stopper's `lid_mm`), a pipeclay triangle (`ui_compose.cpp`);
+  each vessel's mouth's buoyant exchange (`set_exchanges`, `walls::exchange_flow`: Epstein's), `gas_density`; a thermometer's `caught_up` condition;
+  the experiments `magnesium_oxide` and `specific_heat`.
   Stage 124: the spirit burner (`lab_spirit.cpp`: its zone, wick's top and bottle, `Item::Spirit`; `set_spirits` each step: Spalding's feed, the match, its light, Sibulkin's heat to what stands over it;
   `light`, `snuff`; weighed as a vessel; `flame::wick_kg_s`, `flame::to_floor_w_k`; a lit one holds the step to 1/60 s, `hand_longest`), a burner's `lit` condition,
   what stands on an instrument picked before it (`item_at`); the experiment `combustion`.

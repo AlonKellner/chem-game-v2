@@ -68,10 +68,10 @@ auto Ui::Impl::rect(int index) const -> Rect {
 		return Rect{ room.cx() - w * scale / 2, room.y + room.h - h * scale, w * scale, h * scale };
 	}
 	if (v.place == "on" && v.on >= 0 && v.kind == "stopper") {
-		// in the neck (Stage 28): as wide as the mouth and a little more, half in it
+		// in the neck (Stage 28): as wide as the mouth and a little more, half in it; (Stage 111) a lid on the rim, over it
 		const Rect holder = rect(v.on);
-		const float mouth = mouth_px(v.on) + 4;
-		return Rect{ holder.cx() - mouth / 2, holder.y - h * 0.5f, mouth, h };
+		const float mouth = mouth_px(v.on) + (v.lid_mm > 0.0 ? 10.0f : 4.0f);
+		return Rect{ holder.cx() - mouth / 2, holder.y - (v.lid_mm > 0.0 ? h - 2.0f : h * 0.5f), mouth, h };
 	}
 	if (v.place == "on" && v.on >= 0) {
 		const Rect holder = rect(v.on);

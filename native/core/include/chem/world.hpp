@@ -89,6 +89,9 @@ struct Edge {
 	// the length it diffuses along, m (the integral of dz / A(z) inverted); 0: none. Each gas crosses down its
 	// mole fraction's difference at its own diffusion in air.
 	double exchange = 0.0;
+	// (Stage 111, GAME_SPEC §6) Gas exchanged by buoyancy: the volume a second that crosses each way (m^3/s, at the two
+	// cells' mean temperature; a hot vessel's mouth to the room's air), in the same relaxation as the diffusion's; 0: none
+	double convection = 0.0;
 	// (Stage 89, GAME_SPEC §6, Flow between vessels) What holds back what crosses it: round pieces in series from a to b
 	// (chem/conduit.hpp: a nozzle, a tube, a nozzle), its law from their geometry. With one, each end keeps its own
 	// pressure and it is no gas path (a vessel open to the room only through it is sealed from the room); with none,
@@ -610,6 +613,8 @@ public:
 	Refusal set_power(EdgeId edge, double power);
 	// an edge's gas exchange by diffusion, m (Stage 50: area over length; 0: none); between steps
 	Refusal set_exchange(EdgeId edge, double exchange);
+	// (Stage 111) an edge's gas exchange by buoyancy, m^3/s each way (0: none); between steps
+	Refusal set_convection(EdgeId edge, double convection);
 	// (Stage 89) an edge's conduit (Edge::conduit; none: a count of 0) and where it meets each end's vessel
 	// (Edge::foot), between steps; refused for a piece of no bore or no length (BadValue), and where it would seal a
 	// rigid cell that is not full at the room's pressure (WouldSeal, as `disconnect`)

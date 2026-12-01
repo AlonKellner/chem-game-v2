@@ -238,6 +238,8 @@ struct Item {
 	// (Stage 108) a stopper with a hole through it, mm: its bore and its length; 0: it seals. A bored one leaves its
 	// vessel's mouth open, its gas exchanged with the room's air through the bore (Dumas's flask's capillary)
 	double bore_mm = 0.0, bore_length_mm = 0.0;
+	// (Stage 111) a lid (a crucible's): it rests on a mouth up to this across, mm, rather than sealing a neck; 0: a stopper
+	double lid_mm = 0.0;
 	bool screwed = false;
 	// a viewer (Stage 42): where its probe is fixed (ItemView: probe_on, probe_room, probe_u, probe_v)
 	std::string probe_on;
@@ -914,6 +916,8 @@ struct Lab::Impl {
 	// mouth's edge passes each gas as a tube from what the vessel holds up to its brim would (Stefan's), the area over
 	// the length inverted from the integral of dz / A(z). Set at a step boundary, again only when it has changed.
 	void set_exchanges();
+	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
+	double gas_density(CellId cell) const;
 	// (Stage 124, GAME_SPEC §13, The spirit burner) each spirit burner's flows for the step: its wick's feed while lit,
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)
