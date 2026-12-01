@@ -7,6 +7,7 @@
   is not reflected again); each branch is the body's tracer started from its surface, then walked. The truth sums
   every branch; the pass walks the strongest later one as `ray_met`'s third leg, and the corrections draw the rest
   (`O27`).
+
 ## 0.135.0 (Stage 135; main's verification after Stage 109)
 
 - Main's verification after Stage 109 (a0acac392): a viewer in a panel has its probe drawn there too, now the panels'
