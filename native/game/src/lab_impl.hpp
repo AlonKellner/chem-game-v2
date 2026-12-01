@@ -449,6 +449,11 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		h = glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
+	if (kind == "vessel" && glassware == "bell_jar") {
+		w = 5; // (Stage 102) a bell jar on its plate: 15 cm across and 25 cm tall
+		h = 8;
+		return;
+	}
 	if (kind == "viewer") {
 		w = 7; // the spectral viewer (Stage 42): its screen, and its probe's holder beside it
 		h = 4;
@@ -1179,8 +1184,14 @@ struct Lab::Impl {
 		int layer = 0;
 		int from = -1, to = -1; // (Stage 98) flexible tubing: the syringes whose nozzles its ends are on
 		bool stem = false; // (Stage 100) a thermometer's stem: `from` its thermometer, its far end closed, on nothing
+		bool closed_a = false, closed_b = false; // (Stage 102) an end of sealed glass: joined to nothing, wherever it lies
 	};
 	std::vector<Tubing> tubings;
+	// (Stage 102) a stretch of a tubing laid holding a liquid: cm along its path from its first point
+	struct TubingFill {
+		SpeciesId species;
+		double from_cm = 0.0, to_cm = 0.0;
+	};
 
 	int find_tubing(const std::string &id) const;
 	// the vessels a tubing's end may be in: of glass, whole, upright on the bench (a syringe's hollow is its plunger's)
@@ -1234,7 +1245,12 @@ struct Lab::Impl {
 	// has doubled
 	double spilled_ml = 0.0;
 	void notice_spills();
-	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why); // (bore: cm)
+	// (bore: cm; Stage 102: stretches of it holding a liquid, ends closed)
+	bool lay_tubing(const std::string &id, std::vector<tubing::Point> points, double bore, std::string &why, std::span<const TubingFill> fills = {}, bool closed_a = false,
+			bool closed_b = false);
+	// (Stage 102) its cells spanned and filled: each stretch of a fill that liquid at the room's temperature, the rest the
+	// room's air at its pressure (air_into: all of it air)
+	bool fill_tubing(int index, std::span<const TubingFill> fills, std::string &why);
 	double widest_tubing() const; // (Stage 98) the widest laid tubing's outside, cm (the stock's at least)
 	TubingView tubing_view(const Tubing &t) const;
 	// Taken off: its ends parted; each slug's liquid and solids to the end it is nearer along the path (the vessel

@@ -3278,8 +3278,8 @@ U-tube manometers, open and closed; mercury drawn in a tube and within another v
 are glass tubing (above) laid holding a liquid, with an end closed: no instrument of their own, the core's tube
 (§6, Tubes) doing the rest.
 - **A tubing laid holding a liquid**: `tubing {..., fill: [{species, from_cm, to_cm}], closed: ["a", "b"]}`. Each
-  fill a stretch of its path (centimetres along it from its first point, end a) holding that liquid at the room's
-  temperature, supplied as its air is (the rest the room's air at its pressure). A closed end is sealed glass, joined
+  fill a stretch of its path (centimetres along it from its first point, end a; one past its end ends at it)
+  holding that liquid at the room's temperature, supplied as its air is (the rest the room's air at its pressure). A closed end is sealed glass, joined
   to nothing (as a thermometer's stem's top): where the liquid falls from it, what is over it is a void, the liquid's
   own vapour (§6, Tubes: Torricelli's).
 - **A Torricelli barometer**: a dish of mercury and a tubing 90 cm tall, closed at its top, full of mercury, its foot

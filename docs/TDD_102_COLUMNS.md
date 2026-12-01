@@ -30,20 +30,61 @@ two pressures (Stage 95: `rho g dh`), the ends' pulls (Stage 100) included. So t
 
 Stage 100 found mercury undrawn in a tube (a slug's medium has a liquid's bands; a metal's index is a body's alone,
 and a tube's body has none) and as a vessel standing in another vessel's liquid (drawn the outer liquid's colour).
-To be designed from the renderer's map (phase 102.3), keeping O4, O9, O15, O16, O32.
+To be designed from the renderer's map (phase 102.3), keeping O4, O9, O15, O16, O32. The map (2026-12-01, by
+reading; line numbers drift):
+
+- A metal is a property of a spectra set (its index and k rows, `LIQUID_INDEX_ROW`, `LIQUID_K_ROW`), a body's own
+  set its liquids' mean by volume; a metal under another liquid is left out of the mean (`metal_under_liquid`) and
+  is a stratum's set (Stage 127: `lie[STRATA_LIE..]`, `lie[STRATA_SETS..]`). `mirror(b)` reads the body's set's k.
+  The pass reads a medium's n and k by `liquid_media` (strata head, else the body's core); the truth's
+  `trace::Slug` carries n and k each (`optics_trace.hpp`), `k_of` slug first.
+- **In a tube**, a metal slug is lost at four places: `ui_compose.cpp`'s tube item takes the largest liquid slug's
+  contents alone (one n, k for the body); `optics_scene.cpp` keeps a section's slugs as `(to, liquid)` and merges
+  neighbouring liquid slugs (water then mercury: one slug, no surface); a slug's band set has no n or k; the
+  shader's `tube_medium` gives 2 or 3 only and `liquid_media` falls back to the body's core (a tube has no strata
+  head); the truth gives every liquid slug the body's n and k. Seams: slugs merged by liquid, not by "liquid"; a
+  set per slug with its n and k rows (the slug's vec4 has two free slots); a per-slug `liquid_media` beside
+  `tube_medium`; the truth's slug from that set.
+- **A vessel of mercury within another's liquid**: grouped (`within`, one complex by level), and both tracers carry
+  the inner member's k into its core (`member_k`, `k_of`); no line was found where it is lost. To be probed with a
+  ray through `test_next_body.cpp`'s `bath()` with a test tube of mercury (candidates: the inner's level `lie`
+  for a displaced or brim-full liquid, `core_at` with the root's row, the route taken).
+- No test has mercury in a tube, nor a mercury vessel standing in another.
 
 ## Phases
 
 | Phase | Topic | Status |
 |---|---|---|
 | 102.0 | screenshot.gd finds an item the cabinet holds out of sight (`lab::scroll_to` wheels the cabinet; `cg_ui_reveal`; `ChemLab.reveal`), promised to the renderer session | Done |
-| 102.1 | Tubing laid holding a liquid, closed ends, ends in nested vessels and in a jar, `head_mm`; save and load | |
+| 102.1 | Tubing laid holding a liquid, closed ends, ends in nested vessels and in a jar, `head_mm`; save and load | Done |
 | 102.2 | The barometer (the room, the mountain, under the bell jar), the open and the closed manometer; experiments | |
 | 102.3 | The picture: mercury among a tube's slugs, a vessel of mercury within a liquid (after Stage 109) | |
 | 102.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
 
 ## Measured
 
+- Phase 102.1 (`native/tests/game/test_columns_lab.cpp`, a room at 20 C, a 5 mm bore): the barometer stands 760.740
+  mm over its dish (its closed form by the model's density and wetting, 760.746); at 70 kPa 524.928 (524.935); under
+  the bell jar pumped to 2.746 kPa, 18.646 mm (18.653), and 760.836 with the air let back in (760.740 before); the
+  open manometer on the jar at 84.67 kPa, a head of -125.342 mm (-125.342); the closed gauge at 2.989 kPa, 22.492
+  mm (22.499). Saved and loaded, the same digest.
+
 ## Found
 
+- **A vessel's footprint is no measure of it**: a 50 mL beaker stands on 2 x 6 squares, a bell jar stood on 3 x 7
+  (Stage 101's default for anything over 100 mL); the jar's is 5 x 8 now, its 15 x 25 cm.
+
 ## Open
+
+- **A column of mercury let fall from rest over the air under it stalls the closure.** A U of tubing (5 mm, or 3
+  or 4 mm) whose mercury starts all in one upright leg, over the air in its bend and its other leg, both ends open:
+  the first step does not end (the core alone: `test_tube.cpp`'s helpers, a path (0, 0.20) (0, 0.40) (0.15, 0.40)
+  (0.15, 0.02) (0.21, 0.02) (0.21, 0.40) m with 1 cm bends, mercury from 0.80 to 1.10 m along it). Started
+  straddling the bend (from 0.77 m) it settles, after three halved spans and two misses in its first step; from
+  0.75 m at once. A sample: `close_group` halved to its eighth, each half's `close_pressures` in `close_nested`
+  (three nodes, gas, mercury, gas: each node's root-finding inside the one before, two hundred a level), each
+  evaluation an interface's rate root-found again (`interface_rate`, `stretch_drive`, `curved_friction`). Not
+  found: why that solve does not close. A budget of evaluations a solve (50 000, three times any test's) only made
+  the step minutes long (each evaluation slow, each half a solve of its own): taken back. The instruments start in
+  balance (the barometer has no air under its mercury; a U's mercury in its bend), and the bell jar's gauge is the
+  closed one: an open manometer on a jar pumped far down would draw its mercury over its top into this state.
