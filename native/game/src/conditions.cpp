@@ -15,7 +15,7 @@ namespace {
 bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
-			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "hand_n" || what == "locked" ||
+			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
 			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm";
 }
 
@@ -233,6 +233,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "scale_ml") { // (Stage 52) a burette's reading from its zero line
 		return v->scale_ml;
 	}
+	if (q.what == "reading_c") { // (Stage 100) a mercury thermometer's own reading: its thread on its scale
+		return v->thermometer ? std::optional<double>(v->reads_c) : std::nullopt;
+	}
 	if (q.what == "plunger_ml") { // (Stage 79) a syringe's scale at its plunger
 		return v->syringe ? std::optional<double>(v->plunger_ml) : std::nullopt;
 	}
@@ -361,6 +364,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		if (item.syringe) {
 			out.push_back(Quantity{ item.id, "plunger_ml", "g" }); // Stage 79
 		}
+		if (item.thermometer) {
+			out.push_back(Quantity{ item.id, "reading_c", "g" }); // Stage 100
+		}
 	}
 	if (item.kind == "balloon") {
 		out.push_back(Quantity{ item.id, "fill", "g" });
@@ -413,7 +419,7 @@ std::vector<std::string> quantities_of_kind(const ItemView &item, QuantityKind k
 		}
 	}
 	if (kind == QuantityKind::Vessel) { // in the editor's order: the temperature, what it holds, then by phase
-		static const char *const ORDER[] = { "celsius", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" };
+		static const char *const ORDER[] = { "celsius", "reading_c", "kpa", "plunger_ml", "ph", "us_cm", "bubbles_cm", "scale_ml", "mark_off_ml", "mass_g", "liquid_ml", "solid_ml", "condensed_ml", "gas_ml" };
 		std::vector<std::string> ordered;
 		for (const char *w : ORDER) {
 			if (std::find(out.begin(), out.end(), w) != out.end()) {
@@ -440,7 +446,7 @@ const char *kind_name(QuantityKind kind) {
 }
 
 std::string unit(const Quantity &q) {
-	if (q.what == "celsius") {
+	if (q.what == "celsius" || q.what == "reading_c") {
 		return "C";
 	}
 	if (q.what == "valve" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
@@ -511,6 +517,8 @@ std::string label(const LabView &, const Quantity &q) {
 		what = "solids held up";
 	} else if (q.what == "scale_ml") {
 		what = "burette reading";
+	} else if (q.what == "reading_c") {
+		what = "its reading";
 	} else if (q.what == "plunger_ml") {
 		what = "plunger";
 	} else if (q.what == "hand_n") {
@@ -556,7 +564,7 @@ std::string shown(const Quantity &q, double value) {
 	if (q.what == "met") {
 		return value > 0.5 ? "met" : "not met";
 	}
-	if (q.what == "celsius" || q.what == "valve" || q.what == "fill") {
+	if (q.what == "celsius" || q.what == "reading_c" || q.what == "valve" || q.what == "fill") {
 		return fmt("%.1f ", value) + unit(q);
 	}
 	if (q.measure == "purity") {

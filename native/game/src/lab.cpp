@@ -307,6 +307,14 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 					return nullptr;
 				}
 				volume = made->capacity() * 1e-6;
+				if (made->thermometer) {
+					// (Stage 100) a thermometer: its bulb as its glass is at its temperature, and brim-full of mercury
+					if (j.contains("contents") || j.contains("layers") || j.contains("sides") || j.contains("one_of")) {
+						why = "item \"" + item.id + "\": a thermometer comes filled";
+						return nullptr;
+					}
+					volume = impl->bulb_m3(*made, item_kelvin);
+				}
 				if (made->syringe) {
 					// (Stage 79) a gas syringe: its column up to its plunger, which stands as the bench says (mL on its scale)
 					const double ml = number(j, "plunger_ml", 0.0);
@@ -324,7 +332,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			if (made) {
 				// its column: no layer until it is layered (they are made as it needs them); its cross-section its floor's
 				const double r = made->radius_inside(made->floor + 1e-3) * 1e-2;
-				b.set_column(item.cell, 3.14159265358979323846 * r * r, made->syringe ? volume : 0.0);
+				b.set_column(item.cell, 3.14159265358979323846 * r * r, made->syringe || made->thermometer ? volume : 0.0);
 				// its shape (Stage 51): the inside's volume at heights over its floor, to its brim (a conical flask
 				// narrows as it rises)
 				constexpr int POINTS = 64;
@@ -428,6 +436,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			double condensed = 0.0;
 			// what it holds; or, layered (Stage 47), what each layer holds from the top down, the first its own cell's
 			std::vector<std::pair<CellId, const json *>> holds;
+			json filled; // (Stage 100: what a thermometer comes filled with)
 			if (j.contains("layers")) {
 				if (j.contains("contents") || !j.at("layers").is_array() || j.at("layers").empty() || j.at("layers").size() > built.size() + 1) {
 					why = "item \"" + item.id + "\": its layers are a list of what each holds, from the top down (a vessel of a standard shape), and no contents beside";
@@ -447,6 +456,11 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 				for (size_t k = 0; k < sided_right.size(); ++k) {
 					holds.push_back({ sided_right[k], &j.at("sides").at("right")[k] });
 				}
+			} else if (made != nullptr && made->thermometer) {
+				// (a part in a thousand million under its brim: a rigid cell is made with what fits in it, and a quantum
+				// more does not; its stem's thread makes up what its filling asks)
+				filled = json{ { "mercury", { { "mol", (1.0 - 1e-9) * volume / molar_volume_at(table, table.species(builtin::mercury), item_kelvin) } } } };
+				holds.push_back({ item.cell, &filled });
 			} else if (j.contains("contents")) {
 				if (j.contains("one_of")) {
 					why = "item \"" + item.id + "\": its contents, or one of a list (an unknown), not both";
@@ -508,11 +522,12 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			}
 			if (item.kind == Kind::Vessel) {
 				// open to the room: air fills what its contents leave
+				const bool closed = made != nullptr && made->thermometer; // (Stage 100: sealed glass, no air in it, no mouth)
 				const double air = P_ATMOSPHERE * (volume - condensed) / (GAS_CONSTANT * item_kelvin);
-				if (air > 0.0) {
+				if (air > 0.0 && !closed) {
 					air_of(item.cell, air, &own);
 				}
-				if (!item.screwed) { // (Stage 79: a syringe's nozzle capped seals it)
+				if (!item.screwed && !closed) { // (Stage 79: a syringe's nozzle capped seals it)
 					item.mouth = b.add_edge(item.cell, impl->air, PHASES_GAS);
 				}
 			}
@@ -547,7 +562,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			if (item.kind == Kind::Vessel) {
 				item.stirs = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
-			if (syringe_of(item) != nullptr) { // (Stage 79) its plunger's hand's work
+			if (syringe_of(item) != nullptr || thermometer_of(item) != nullptr) { // (Stage 79) its plunger's hand's work; (Stage 100) a thermometer's glass's
 				item.plunges = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
 			if (item.spirit.on) { // (Stage 124) a spirit burner's match
@@ -577,6 +592,17 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 			return nullptr;
 		}
 	}
+	// (Stage 100) each thermometer's glass fitted and its stem made (a supply's template is its bulb alone: its stem is
+	// made where it is taken to)
+	for (size_t k = 0; k < impl->items.size(); ++k) {
+		if (thermometer_of(impl->items[k]) == nullptr) {
+			continue;
+		}
+		if (!impl->fit_glass(impl->items[k]) || (!bench.value("template", false) && !impl->lay_stem(static_cast<int>(k), false, why))) {
+			why = why.empty() ? "item \"" + impl->items[k].id + "\": its glass cannot be fitted" : why;
+			return nullptr;
+		}
+	}
 	impl->genesis = totals(table, impl->world().snapshot());
 	// each supply's template (Stage 61): a bench of it alone, in the same room, built as the bench would build it
 	for (Impl::Supply &s : impl->supplies) {
@@ -590,6 +616,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 		}
 		json entry = s.spec;
 		entry["at"] = { 0, 0 };
+		alone["template"] = true; // (Stage 100)
 		if (squares) {
 			alone["grid"] = { 60, 40 };
 		}
@@ -750,6 +777,9 @@ LabView Lab::view() const {
 	for (const Impl::Tubing &t : m.tubings) { // (Stage 97) the glass tubing laid
 		if (!t.off) {
 			out.tubings.push_back(m.tubing_view(t));
+			if (t.stem) {
+				continue; // (a thermometer's stem: what it shows is its thermometer's reading)
+			}
 			// (Stage 100) how its liquid stands: its length along it, and its end over the liquid around the end that dips
 			TubingView &v = out.tubings.back();
 			double from = 0.0;

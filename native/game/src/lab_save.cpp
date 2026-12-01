@@ -327,6 +327,9 @@ json Lab::Impl::save() const {
 			}
 			laid.push_back({ { "id", t.id }, { "path", points }, { "bend", bits(bend) }, { "bore", bits(tube.bore) }, { "cells", row }, { "runs", runs }, { "ends", { tube.end_a.index, tube.end_b.index } },
 				{ "off", t.off }, { "layer", t.layer }, { "flex", { t.from, t.to } }, { "in", { t.a.item, t.b.item } }, { "ports", { bits(t.a.port), bits(t.b.port) } }, { "rims", { bits(t.a.rim), bits(t.b.rim) } } });
+		if (t.stem) { // (Stage 100) a thermometer's stem
+			laid.back()["stem"] = true;
+		}
 		}
 		bench["tubings"] = std::move(laid);
 	}
@@ -851,7 +854,8 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 				if (j.contains("flex")) { // (Stage 98) flexible tubing: the syringes its ends are on
 					t.from = j.at("flex").at(0).get<int>();
 					t.to = j.at("flex").at(1).get<int>();
-					if (t.from >= item_count || t.to >= item_count || (t.from < 0) != (t.to < 0)) {
+					t.stem = j.value("stem", false); // (Stage 100) a thermometer's stem: on its thermometer alone
+					if (t.from >= item_count || t.to >= item_count || (t.stem ? t.from < 0 || t.to >= 0 : (t.from < 0) != (t.to < 0))) {
 						why = "the save's tubing \"" + t.id + "\" is on no syringes";
 						return nullptr;
 					}

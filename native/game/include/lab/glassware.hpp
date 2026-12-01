@@ -94,6 +94,11 @@ struct Vessel {
 	bool syringe = false;
 	double nozzle_bore = 0.0, nozzle_length = 0.0; // (Stage 79) its nozzle's bore and length, cm
 	double plunger_least = 0.0, plunger_most = 0.0, plunger_friction = 0.0, plunger_drag = 0.0, plunger_length = 0.0, handle = 0.0, clamp = 0.0;
+	// (Stage 100) a thermometer's: its bulb is the vessel; over it a stem (its length and its outside across, cm) with
+	// a fine bore (cm), closed at its top; where its liquid's thread ends at the ice point, cm up the stem; its glass's
+	// mean linear expansion, /K, and conductivity, W/(m K)
+	bool thermometer = false;
+	double stem_tall = 0.0, stem_across = 0.0, stem_bore = 0.0, ice_mark = 0.0, glass_grows = 0.0, glass_conducts = 0.0;
 	double plunger_area() const; // the bore's, cm^2
 	double plunger_y(double cm3) const; // its face's height holding cm3 under it (from fully in, the dead volume)
 	static constexpr size_t PATHS = 256; // (Stage 52: a slender pipette's bore changes too fast for 64)

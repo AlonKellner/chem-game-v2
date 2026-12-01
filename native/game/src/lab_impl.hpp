@@ -265,6 +265,11 @@ struct Item {
 	// with its clamp's force while no hand is on it), or free
 	bool hand = false, locked = false;
 	double hand_m3 = 0.0, lock_m3 = 0.0;
+	// (Stage 100) a thermometer: its glass's work is along `plunges` too (a plunger of its bulb, held where the glass's
+	// temperature puts it); each of its stem's cells (`ring`: its place in the tube's row) to what is about it, an edge
+	// each, set each step; found again from the world's edges in a lab loaded (`stem_found`)
+	std::vector<Contact> stem_faces;
+	bool stem_found = false;
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
@@ -277,6 +282,12 @@ inline bool stands_under(Kind k) {
 inline const glass::Vessel *syringe_of(const Item &x) {
 	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
 	return g != nullptr && g->syringe ? g : nullptr;
+}
+
+// (Stage 100) a thermometer of mercury in glass: its glassware, or null
+inline const glass::Vessel *thermometer_of(const Item &x) {
+	const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+	return g != nullptr && g->thermometer ? g : nullptr;
 }
 
 // (Stage 89) a syringe's nozzle and the tubing as a conduit's pieces (glassware's cm to the core's m)
@@ -414,9 +425,10 @@ inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount
 // stand over a burner. A bench may give its own ("size").
 inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
 	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
-	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube")) {
-		w = glassware == "test_tube" ? 1 : 2; // (Stage 71) a test tube: one square wide
-		h = glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "test_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
+	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer")) {
+		w = glassware == "test_tube" || glassware == "thermometer" ? 1 : 2; // (Stage 71) a test tube: one square wide
+		// (Stage 100) a thermometer: its bulb and its stem over it, 22 cm
+		h = glassware == "burette" ? 12 : glassware == "pipette" ? 11 : glassware == "thermometer" ? 7 : glassware == "test_tube" ? 6 : volume_ml > 50.0 ? 8 : 6;
 		return;
 	}
 	if (kind == "viewer") {
@@ -1135,6 +1147,7 @@ struct Lab::Impl {
 		bool off = false; // taken off
 		int layer = 0;
 		int from = -1, to = -1; // (Stage 98) flexible tubing: the syringes whose nozzles its ends are on
+		bool stem = false; // (Stage 100) a thermometer's stem: `from` its thermometer, its far end closed, on nothing
 	};
 	std::vector<Tubing> tubings;
 
@@ -1165,6 +1178,27 @@ struct Lab::Impl {
 	bool take_hose(int at, std::string &why);
 	bool follow_hoses(std::string &why);
 	bool air_into(int tube, std::string &why); // a tube made, full of the room's air in one slug
+	// (Stage 100, GAME_SPEC §13, A thermometer of mercury in glass; lab_thermometer.cpp) its bulb's volume with its
+	// glass at a temperature; its stem among the tubings (-1: none); where its stem lies; the stem made and filled; its
+	// glass fitted (each step); every stem's heat (each step); stems following their thermometers; what a thermometer
+	// of a glass is filled with, where its thread ends with all of it at a temperature, and its scale's two marks, cm
+	// up the stem; its thread's end now, and what it reads on its scale
+	struct Marks {
+		double ice = 0.0, steam = 0.0;
+	};
+	double bulb_m3(const glass::Vessel &g, double kelvin) const;
+	int stem_of(int item) const;
+	std::vector<tubing::Point> stem_points(int item) const;
+	bool lay_stem(int item, bool counted, std::string &why);
+	bool fit_glass(const Item &x);
+	void set_stems();
+	bool follow_stems(std::string &why);
+	bool stems_busy = false; // (a broken thermometer's stem is being taken off: its spill's step does not come back for it)
+	double thermometer_mol(const glass::Vessel &g) const;
+	double thread_at(const glass::Vessel &g, double kelvin) const;
+	Marks marks_of(const glass::Vessel &g) const;
+	std::optional<double> thread_cm(const Item &x) const;
+	std::optional<double> reads_c(const Item &x) const;
 	// What runs out of an end open to the room lies in the room's air cell: told of when it begins, and each time it
 	// has doubled
 	double spilled_ml = 0.0;

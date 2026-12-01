@@ -35,9 +35,18 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
   by what the step found (Broyden's update: `slopes += (found - told) went^T / went^2`) and the step is taken again
   whole, three times at most; the best landing is gone on from; where none lowers anything, the first step's
   halves, as before.
-- **Where a solve begins.** A node brim-full of liquid with no gas begins where it would rest against a neighbour
-  that gives, not at its state's own pressure (`close_group`, before the solve: the nodes that give are placed, then
-  outward across interfaces by their rest and across links at the neighbour's pressure).
+- **Where a solve begins.** A node of liquid with no gas begins where it would rest against a neighbour that gives
+  (a gas, a span with nothing in it, an open end), not at its state's own pressure (`close_group`, before the
+  solve: the nodes that give are placed, then outward across interfaces by their rest and across links at the
+  neighbour's pressure). A liquid with room to spare is not one that gives: cooled, it stands at nothing, where no
+  slope says anything.
+- **A liquid node's tolerance** has a quantum of its liquid's volume in it; **a brim-full vessel gives all it holds
+  at any port**; **a new slug at a tube's end needs three cells to spare** (`close_group`, `cross`).
+- **The step's guide takes a tube's cells as one** (`Simulation::guide_after`: as a column's layers), and
+  **conduction runs a network only as far as leaves every sealed cell, by its own state, within the temperatures
+  the network began with** (`Simulation::conduct_heat`).
+- **A world is built with a tube's void in it** (`World::Builder::build`: a span with nothing in it has no
+  temperature and holds its span's energy).
 - **A void's energy.** An interface's work next to a void is `(P_atm - P) V` of the void's new span less what it
   holds (less the surface's work where the void is the slug the surface gives to).
 - **A slug shorter than half its bore** rides in its neighbour as soon as a step is applied (Stage 95 left that to
@@ -75,7 +84,23 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
   `2 pi k L / ln(r_o / r_i)`, set each step by the stretch's length (a stretch's time constant is then 0.05 s
   whatever its length).
 
-(The lab's thermometer, phases 100.4 and 100.5: to be written as it is built.)
+- **In the lab** (phase 100.4; `native/game/src/lab_thermometer.cpp`, `native/tests/game/test_thermometer_lab.cpp`):
+  glassware `thermometer` (a bulb's profile with no mouth given it, and its stem's numbers); an item whose cell is
+  the bulb (rigid, sealed, a column with a plunger as a syringe's is, brim-full of mercury at the bench's
+  temperature) and whose stem is a tubing it owns (`Tubing::stem`, `from` the item: laid by `lay_stem` after the
+  world is built, or where a supply is taken to; it follows its item as a hose follows its syringes, `follow_stems`).
+  Each step `set_stems` fits the glass (`fit_glass`: the plunger's target from the bulb's rings' temperature) and
+  sets each stretch's conductance to what is about it at its height (the edges made as they are needed, found
+  again from the world's in a lab loaded). Its scale's marks are `thread_at` at the two points (its filling's
+  volume over the bulb's, at the pressure the mercury stands at), kept for the kind; `reading_c` is its thread's
+  end between them, the thread being the mercury that reaches up from the bulb.
+- **Its guards and its screen** (phase 100.5): `untube`, `stir` and `attach` refuse it; `standing()` leaves its bulb
+  out; a broken or retired one's stem is taken off at the next boundary (`follow_stems`); the pointer takes it by
+  its stem (`Ui::item_at`), its readout says what it reads, its stem is no tubing to the screen (`tubing_at`).
+- **The experiment** `thermometer` (`data/benches/thermometer.json`, `data/tutorials/thermometer.json`): read in the
+  room; stood in ice water until it reads under 0.5; stood in water at 60 C until it reads over 50; each reading
+  recorded.
+- **Not yet**: its stem drawn while it is in Supplies or carried (its bulb alone is), its divisions.
 
 ## Phases
 
@@ -84,8 +109,8 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
 | 100.1 | Data: mercury's angle of contact with glass, water's capillary constant; sources and gates | Done |
 | 100.2 | The pull in the interface's law, the surface's reservoir, a tube's mouth, Y1; the older tubes' closed forms | Done |
 | 100.3 | The lab: fine tubing on the bench, the experiment `capillary` | Done |
-| 100.4 | A thermometer as a vessel: a bulb and a sealed capillary, its glass's expansion, its scale, its reading | |
-| 100.5 | Its picture, its place in a vessel, its experiment | |
+| 100.4 | A thermometer as a vessel: a bulb and a sealed capillary, its glass's expansion, its scale, its reading | Done |
+| 100.5 | Its picture, its place in a vessel, its experiment | Done |
 | 100.6 | Documents, the commit gate and the pre-land, the user's sign-off | |
 
 ## Measured
@@ -122,6 +147,16 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
 - The solver on that thermometer (4200 steps through the three baths): 2654 solves left short and 133 s as Stage
   100's first commit had it; 91 and 20 s with the slopes mended where a step lowers nothing; 8 and 3 s with each
   stiff node begun at its rest; none and 2 s with the slopes mended wherever a step lowers too little.
+- The thermometer in the lab (its bulb 0.590 mL): on the bench at 25 C it reads 24.89 C, its thread 55.98 mm up
+  its stem (20 mm at the ice point and 1.444 mm a degree), its bulb at 11.9 kPa. Stood in still water at 5 C it
+  reads 5.99 after five minutes (the water about its bulb 6.02, the vessel's mean 6.20); moved to water at 60 C,
+  42.2 after 5 s and 55.81 after two minutes (its bulb 56.03: its scale's bend and its stem in the air); out on the
+  bench, 51.1 after a minute and 35.2 after five. Saved in a bath and loaded: the same lab, and it goes on the
+  same.
+- The lab's cost with it. Its three tests (some 4700 s of the lab's time): 538 s of wall as first built; 127 with
+  a cooled liquid no longer taken for a node that gives; 2 now. The first minute of its cooling on the bench, out
+  of water at 60 C: 7816 steps and 30.9 s of wall; 8032 and 6.7 s with a liquid node told to a quantum; 56 steps
+  and 0.02 s with a tube's cells one to the step's guide.
 
 ## Found
 
@@ -170,7 +205,27 @@ liquid in glass": a thermometer that is a vessel, a capillary's pull).
   slope there, an eighth under mercury's at its pressure) and takes its room afterwards. With a stretch's
   conductance by its own length, as the glass about it gives, a step warms it by a quarter of the difference and
   nothing passes its bath. Left as it is; the lab sets a stretch's conductance by its length.
-- **Newton began megapascals from the answer** (above, "Where a solve begins"; 2654 solves left short).
+- **Newton began megapascals from the answer** (above, "Where a solve begins"; 2654 solves left short). And,
+  cooling, at nothing: a liquid cooled at its span has room to spare, its state's pressure the least there is, and
+  the first rule took it for a node that gives (every third solve left to the nested one in the lab's bath).
+- **A stem's slug was held to a seventh of a quantum of mercury** (2e-18 m³ of tolerance; above): Newton stood at
+  seven tolerances, the residuals no smoother, in every span of a cooling thread.
+- **A minute's cooling took 8000 steps.** The step's guide measures each cell's change of amount and temperature;
+  a tube's slugs lie now in one cell of its row and now in the next, and a thread drawing back was at every step
+  a slug that had lost a large share of itself. A tube's cells are one to the guide now, as a column's layers are.
+- **With longer steps a stretch of the thread passed its bath by 0.004 K** (T1): a sealed slug warms at its volume
+  while heat is conducted, and its energy bends there. Conduction now holds each network to what leaves its
+  sealed cells, by their own states, within the temperatures it began with.
+- **The bulb burst on its way from cold water to hot.** Its stem is sealed on at its top, and out of a vessel only
+  what lies over a port's height left in a step: a sliver, for a brim-full bulb, so that warmed fast its mercury
+  stood at 1.4 MPa with its mouth all but shut, and at the next step past the 2 MPa its glass holds. A vessel
+  brim-full of liquid gives all it holds at any port. (Beside it: a new slug a step at the stem's mouth, the bulb's
+  cold mercury coming to a stem already at the bath's temperature; a tube's row with fewer than three cells to
+  spare now takes what comes into its end slug.)
+- **A save with nothing over the thread was no world to build** ("every cell has a temperature"): a tube's void
+  is let be.
+- **For one step it read 124.6 C**: a droplet its vapour left in what is over the thread. The thread is the mercury
+  that reaches up from the bulb.
 - **Newton went to and fro across a mouth** (above, "Newton at a turn": 212 Pa up, 119 down, each landing "better").
 - **Every tube's end in a vessel was 2.6 mm too deep** (there since Stage 97; phase 100.3). A vessel's height was
   its foot's on the bench, while a port's height is reckoned over the vessel's inside floor: an end drawn 9 mm

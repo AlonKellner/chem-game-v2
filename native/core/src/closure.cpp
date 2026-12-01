@@ -603,6 +603,10 @@ static void cross(Closing &g, size_t l, double seconds) {
 	// its own law over the whole span (held behind the droplet, by a liquid's slow law, the gas stood still for the
 	// first half pascal of any push: a flat stretch in the slug's residual just where it closes)
 	const bool rides = link.pipe >= 0 && from_a && !mostly_liquid(a.parts[0]);
+	bool brimful = !from.fixed && !from.slug; // (Stage 100) a vessel with no gas in it: below
+	for (const Part &part : from.parts) {
+		brimful = brimful && !(part.gas_kg > 0.0);
+	}
 	for (size_t k = 0; k < count && left > 0.0; ++k) {
 		Part &part = from.parts[static_cast<size_t>(stands[k].part)];
 		const bool liquid = stands[k].liquid;
@@ -633,7 +637,11 @@ static void cross(Closing &g, size_t l, double seconds) {
 		}
 		double &there = liquid ? part.liquid_left : part.gas_left;
 		const double whole = liquid ? part.liquid_kg : part.gas_kg;
-		const double most = std::max(there - (1.0 - stands[k].most) * whole, 0.0); // (what of it lies over the port)
+		// (what of it lies over the port. (Stage 100) Out of a vessel brim-full of liquid, with no gas in it, all of it:
+		// nothing is there to take its place under the port's height, and what leaves is what its own growth presses
+		// out. A thermometer's bulb, its stem sealed on at its top, could give in a step only the sliver over that
+		// height: warmed fast, it stood at megapascals with its mouth all but shut, and burst.)
+		const double most = brimful ? there : std::max(there - (1.0 - stands[k].most) * whole, 0.0);
 		const bool beside = rides && liquid;
 		const double mass = std::min(most, rate * (beside ? seconds : left));
 		if (!(mass > 0.0)) {
@@ -1713,7 +1721,14 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			// (an end slug that holds nothing, a void, takes what comes: there is nothing in it to be unlike, and nothing
 			// between it and a ghost to say how fast the interface would move)
 			const bool nothing = !(has.liquid_kg > 1e-9 * has.liquid_density * has.volume) && !(has.gas.gas * GAS_CONSTANT * has.kelvin > LEAST * has.volume);
-			ghost[end_b ? 1 : 0] = !nothing && (stands[0].liquid ? !mostly_liquid(has) || slugs_unlike(table, world_.snapshot_cell(gives.id), gives.kelvin, world_.snapshot_cell(has.id), has.kelvin)
+			// (Stage 100) A liquid coming to a liquid it is only unlike (the same bore's worth of liquid, warmer or
+			// stronger: no interface to speak of) begins a slug of its own while the tube has cells to spare: with its row
+			// all but full it joins the end slug, mixing with it. (A thermometer brought from cold water to hot: its stem's
+			// thread at the bath's temperature in a twentieth of a second, its bulb's mercury coming in forty kelvin colder,
+			// a new slug a step; the row's eight cells taken, nothing more came in, and the bulb, pressed, burst.)
+			const auto spans = static_cast<size_t>(std::count_if(tube.cells.begin(), tube.cells.end(), [&](CellId c) { return world_.meta(c).volume > 0.0; }));
+			const bool room = spans + 3 <= tube.cells.size();
+			ghost[end_b ? 1 : 0] = !nothing && (stands[0].liquid ? !mostly_liquid(has) || (room && slugs_unlike(table, world_.snapshot_cell(gives.id), gives.kelvin, world_.snapshot_cell(has.id), has.kelvin))
 															   : mostly_liquid(has));
 			if (ghost[end_b ? 1 : 0] && stands[0].liquid) {
 				ghost_liquid[end_b ? 1 : 0] = true;
@@ -1829,23 +1844,27 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 			}
 		}
 	}
-	// (Stage 100) Where a solve begins. A node's pressure begins as its state's. But a vessel or a slug brim-full of
-	// liquid, with no gas in it, warmed a little at the span it had, stands megapascals from where it will (mercury 4.5
-	// MPa a kelvin, water 0.6): far out where the flows are turbulent, a step back by the slopes there overshoots to
-	// nothing, and the node is taken for a void and held. (A thermometer's bulb and the slugs of its thread, warming
-	// in a bath: 2654 solves left short in 4200 steps.) Such a node begins instead where it would rest against a
-	// neighbour that gives (one with a gas in it or room to spare, or an end at the room's pressure): across an
-	// interface by its rest, P_a - head_a = P_b + head_b - pull; across a tube's end or a conduit at its neighbour's
-	// own pressure; those that give first, then outward from them. With no such neighbour it begins as before.
+	// (Stage 100) Where a solve begins. A node's pressure begins as its state's. But a vessel or a slug of liquid with
+	// no gas in it, warmed a little at the span it had, stands megapascals from where it will (mercury 4.5 MPa a
+	// kelvin, water 0.6): far out where the flows are turbulent, a step back by the slopes there overshoots to
+	// nothing, and the node is taken for a void and held. Cooled a little, it has room to spare and stands at
+	// nothing, where no slope says anything. (A thermometer's bulb and the slugs of its thread, warming in a bath:
+	// 2654 solves left short in 4200 steps; cooling in one, every third.) Such a node begins instead where it would
+	// rest against a neighbour that gives (one with a gas in it, a span with nothing in it, or an end at the room's
+	// pressure): across an interface by its rest, P_a - head_a = P_b + head_b - pull; across a tube's end or a conduit
+	// at its neighbour's own pressure; those that give first, then outward from them. With no such neighbour it begins
+	// as before.
 	{
 		std::vector<char> placed(g.nodes.size(), 0);
 		for (size_t i = 0; i < g.nodes.size(); ++i) {
 			const Node &node = g.nodes[i];
 			double gas = 0.0;
+			bool nothing = true;
 			for (const Part &part : node.parts) {
 				gas += part.gas_kg;
+				nothing = nothing && none(part.content);
 			}
-			placed[i] = node.fixed || gas > 0.0 || !(node.pressure > LEAST) ? 1 : 0; // (it gives)
+			placed[i] = node.fixed || gas > 0.0 || nothing ? 1 : 0; // (it gives)
 		}
 		const auto ghost = [&](int n) { return g.nodes[static_cast<size_t>(n)].ghost; };
 		for (bool went = true; went;) {
@@ -1878,6 +1897,33 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 				}
 			}
 		}
+	}
+	// (Stage 100) And how finely a liquid node's volume is told: no finer than a quantum of the liquid it holds, which
+	// is what a step applied moves (amounts are whole). A slug of a fine tube was held to a fraction of that (a
+	// thermometer's stem, 14 mm^3: 2e-18 m^3, where a quantum of mercury is 1.5e-17): Newton stood a few tolerances
+	// off, the residuals no smoother than that, and every span went on to the nested solve and to shorter steps (a
+	// minute's cooling: 7816 steps). (A gas's quantum is a thousand times the larger, and a node that holds a gas
+	// gives: it is held as it was, so that a tube's slugs fill it as finely as V4 asks and a mouth at rest lets
+	// nothing by.)
+	for (Node &node : g.nodes) {
+		if (node.fixed || node.ghost || node.parts.empty()) {
+			continue;
+		}
+		const CellState &state = world_.snapshot_cell(node.top);
+		const double kelvin = node.parts[0].kelvin;
+		double grain = 0.0;
+		bool gas = false;
+		for (size_t s = 0; s < state.amount.size() && kelvin > 0.0; ++s) {
+			if (state.amount[s] <= 0) {
+				continue;
+			}
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			gas = gas || def.phase == Phase::Gas;
+			if (def.phase == Phase::Liquid) {
+				grain = std::max(grain, MOL_PER_QUANTUM * molar_volume_at(table, def, kelvin));
+			}
+		}
+		node.slack += gas ? 0.0 : grain;
 	}
 	// (Stage 95) A span taken in its two halves in turn: each with the slugs there are as it begins (one born at a
 	// tube's end in the first is a node of the second) and each tube put in order before it (what was born a trace

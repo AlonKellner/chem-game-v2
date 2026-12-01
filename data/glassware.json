@@ -182,6 +182,31 @@
 			"burst_kpa": 300,
 			"syringe": true,
 			"plunger": {"friction_n": 0.3, "drag_n_s_m": 20, "length_mm": 135, "handle_mm": 45, "clamp_n": 300}
+		},
+		{
+			"name": "thermometer",
+			"standard": "a mercury-in-glass thermometer of borosilicate glass (design, Stage 100: a bulb 8 mm across and 17 mm tall with a wall of half a millimetre, 0.6 mL of mercury; a stem 6 mm across and 200 mm long with a bore of 0.3 mm, closed at its top; filled so that its thread ends 20 mm up the stem at the ice point)",
+			"sizes": [
+				{
+					"ml": 0.6,
+					"diameter_mm": 8,
+					"height_mm": 17,
+					"wall_mm": 0.5,
+					"corner": 0.5
+				}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 1,
+			"cap_bore_mm": 1,
+			"burst_kpa": 2000,
+			"thermometer": {
+				"stem_mm": 200,
+				"stem_diameter_mm": 6,
+				"bore_mm": 0.3,
+				"ice_mm": 20,
+				"expansion_per_k": 3.3e-06,
+				"conductivity_w_m_k": 1.2
+			}
 		}
 	]
 }

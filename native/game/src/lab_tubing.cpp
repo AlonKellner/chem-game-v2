@@ -18,7 +18,7 @@ auto Lab::Impl::standing() const -> std::vector<tubing::Standing> {
 	const double square = glass::square_cm();
 	for (size_t k = 0; k < items.size(); ++k) {
 		const Item &x = items[k];
-		if (x.retired || x.kind != Kind::Vessel || x.place != Place::Bench || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr) {
+		if (x.retired || x.kind != Kind::Vessel || x.place != Place::Bench || x.burst || x.inverted || x.cell.index < 0 || x.glassware.empty() || syringe_of(x) != nullptr || thermometer_of(x) != nullptr) { // (Stage 100: nor a thermometer's bulb, which has no mouth)
 			continue;
 		}
 		double lift = 0.0; // (where the screen draws it: over a burner, on a balance's pan, in a spectrophotometer's well)
@@ -210,7 +210,7 @@ auto Lab::Impl::lay_hose(int from, int to, std::string &why) -> bool {
 
 auto Lab::Impl::hose_of(int item) const -> int {
 	for (size_t k = 0; k < tubings.size(); ++k) {
-		if (!tubings[k].off && tubings[k].from >= 0 && (tubings[k].from == item || tubings[k].to == item)) {
+		if (!tubings[k].off && !tubings[k].stem && tubings[k].from >= 0 && (tubings[k].from == item || tubings[k].to == item)) {
 			return static_cast<int>(k);
 		}
 	}
@@ -240,9 +240,12 @@ auto Lab::Impl::take_hose(int at, std::string &why) -> bool {
 }
 
 auto Lab::Impl::follow_hoses(std::string &why) -> bool {
+	if (!follow_stems(why)) { // (Stage 100) a thermometer's stem, where its bulb stands
+		return false;
+	}
 	bool hung = false;
 	for (size_t k = 0; k < tubings.size(); ++k) {
-		if (tubings[k].off || tubings[k].from < 0) {
+		if (tubings[k].off || tubings[k].from < 0 || tubings[k].stem) {
 			continue;
 		}
 		const std::vector<tubing::Point> now = hose_points(tubings[k].from, tubings[k].to);
@@ -380,9 +383,23 @@ auto Lab::Impl::tubing_view(const Tubing &t) const -> TubingView {
 	v.a = TubingView::End{ t.a.item, t.a.port, t.a.rim };
 	v.b = TubingView::End{ t.b.item, t.b.port, t.b.rim };
 	v.layer = t.layer;
-	v.flexible = t.from >= 0;
+	v.flexible = t.from >= 0 && !t.stem;
 	v.from = t.from;
 	v.to = t.to;
+	if (t.stem) {
+		// (Stage 100) a thermometer's stem: its own thick glass about its bore; its foot, where its thermometer stands in
+		// a vessel, in that vessel (the picture's: traced within it as far as its rim)
+		v.stem = true;
+		const Item &owner = items[static_cast<size_t>(t.from)];
+		if (const glass::Vessel *g = thermometer_of(owner); g != nullptr) {
+			v.wall_mm = 5.0 * (g->stem_across - g->stem_bore);
+			const Item *o = owner.place == Place::In && owner.stands_in >= 0 ? &items[static_cast<size_t>(owner.stands_in)] : nullptr;
+			const glass::Vessel *go = o != nullptr && !o->glassware.empty() ? glass::find(o->glassware, o->nominal_ml) : nullptr;
+			if (go != nullptr && go->height - go->floor > g->height) {
+				v.a = TubingView::End{ owner.stands_in, g->height, go->height - go->floor - g->height };
+			}
+		}
+	}
 	const double section = tube.section();
 	double at = 0.0;
 	for (const CellId c : tube.cells) {

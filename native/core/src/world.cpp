@@ -462,6 +462,11 @@ std::optional<World> World::Builder::build(std::string *why) const {
 			if (none && cell.energy == 0) {
 				continue; // an empty cell (Stage 47: a column's layer while it is mixed) has no temperature, and holds no energy
 			}
+			// (Stage 100) nor has a tube's void, a span with nothing in it, which holds what the room's pressure gives its
+			// span (T3 holds it to that): a thermometer saved with nothing over its thread is a world to build again
+			if (none && std::find(slugs_.begin(), slugs_.end(), static_cast<int32_t>(c)) != slugs_.end() && meta_[c].rigid && meta_[c].volume > 0.0) {
+				continue;
+			}
 			if (!meta_[c].reservoir && !thermal_state(*table_, cell, &world.meta_[c]).defined) {
 				return refuse("in a world with temperatures every cell has one (a species without thermodynamic data, or no heat capacity)");
 			}

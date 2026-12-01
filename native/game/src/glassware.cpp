@@ -767,6 +767,22 @@ std::optional<Vessel> make(std::string_view kind, double nominal_ml, std::string
 		v.plunger_length = plunger.at("length_mm").get<double>() / 10.0;
 		v.handle = plunger.at("handle_mm").get<double>() / 10.0;
 		v.clamp = plunger.at("clamp_n").get<double>();
+	} else if (kind == "thermometer") {
+		// (Stage 100) its bulb: a round floor and a straight wall to where the stem is sealed on (the lab gives it no
+		// mouth); its stem and what it is made to
+		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };
+		const nlohmann::json &stem = k->at("thermometer");
+		v.thermometer = true;
+		v.stem_tall = stem.at("stem_mm").get<double>() / 10.0;
+		v.stem_across = stem.at("stem_diameter_mm").get<double>() / 10.0;
+		v.stem_bore = stem.at("bore_mm").get<double>() / 10.0;
+		v.ice_mark = stem.at("ice_mm").get<double>() / 10.0;
+		v.glass_grows = stem.at("expansion_per_k").get<double>();
+		v.glass_conducts = stem.at("conductivity_w_m_k").get<double>();
+		if (!(v.stem_tall > 0.0 && v.stem_bore > 0.0 && v.stem_across > v.stem_bore && v.ice_mark > 0.0 && v.ice_mark < v.stem_tall && v.glass_grows >= 0.0 && v.glass_conducts > 0.0)) {
+			why = "a thermometer's stem has a length, a bore within its glass, and an ice point along it";
+			return std::nullopt;
+		}
 	} else if (kind == "test_tube") {
 		// (Stage 71) ISO 4142: a round floor, its corner the tube's own radius, a straight tube to a plain rim
 		c = { { { 0.0, 0.0 }, 0.0, f }, { { R, 0.0 }, row->at("corner").get<double>() * v.diameter, t }, { { R, H }, 0.0, t } };

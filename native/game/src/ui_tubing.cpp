@@ -98,6 +98,9 @@ auto Ui::Impl::lay_press(float x, float y) -> void {
 
 auto Ui::Impl::tubing_at(float x, float y) const -> std::string {
 	for (const TubingView &t : view.tubings) {
+		if (t.stem) {
+			continue; // (Stage 100) a thermometer's stem is its thermometer's: pointed at, that is what is chosen
+		}
 		std::vector<tubing::Point> points;
 		for (const std::array<double, 2> &p : t.path) {
 			points.push_back(tubing::Point{ p[0], p[1] });

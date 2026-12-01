@@ -15,6 +15,13 @@
   node that is brim-full of liquid where it would rest against a neighbour that gives, and a void's energy is its
   span's to the quantum: a sealed bulb of mercury with a closed capillary over it is a thermometer in the core
   (its thread 1.60 mm a kelvin, where the mercury's volume over the bulb's puts it; no solve left short).
+- §13: **a thermometer of mercury in glass** (`thermometer`): an item whose bulb is a sealed vessel of mercury
+  and whose stem is the core's tube, its glass growing with its temperature (a thermometer's alone), its scale made
+  at the ice point and the steam point, its reading (`reading_c`) where its own thread stands. `stand` puts it in a
+  vessel: it lags, and reads a bath through its own mercury. §13.7: the experiment **`thermometer`** ("A mercury
+  thermometer"): read in the room, in ice water and in hot water. For it the core tells a liquid node's volume to a
+  quantum of its liquid, gives all a brim-full vessel holds at any port, takes a tube's cells as one in the step's
+  guide, and holds conduction to what leaves each sealed cell within the temperatures its network began with.
 - §18: **Y1**, the surface's work is the pull over the volume moved; F1's drive of an interface takes the pull.
 - §13, Glass tubing: **capillary tubing** (a bore from 0.5 mm; the tubing button offers 12, 2, 1 and 0.5 mm in
   turn), a tubing's readout and its own quantities (`column_mm`, `rise_mm`). §13.7: the experiment **`capillary`**
