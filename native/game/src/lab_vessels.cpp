@@ -127,13 +127,29 @@ auto Lab::Impl::reshape_bath(int outer, std::string &why) -> bool {
 auto Lab::Impl::set_heights() -> void {
 	const double square = glass::square_cm() * 0.01;
 	std::vector<double> height(items.size(), 0.0);
+	// (Stage 100) A vessel's height is its inside's floor's: where its liquid stands from, and what a tubing's end in it
+	// is reckoned over (tubing::end_in: over the inside's floor, the vessel where the screen draws it). Until Stage 100
+	// it was its outside's base: the glass of its floor (2.6 mm of a 250 mL beaker's) was left out, and a tube's water
+	// stood that much under where its port's heads put it against the tube's own heights (a capillary's rise read 2.6
+	// mm short; a siphon between a beaker and a flask levelled them the difference of their floors apart).
+	const std::vector<tubing::Standing> standings = standing();
+	const auto floor_of = [&](size_t k) {
+		const Item &x = items[k];
+		const glass::Vessel *g = x.kind == Kind::Vessel && !x.glassware.empty() && syringe_of(x) == nullptr ? glass::find(x.glassware, x.nominal_ml) : nullptr;
+		return g != nullptr ? g->floor * 0.01 : 0.0;
+	};
 	for (int pass = 0; pass < 3; ++pass) { // (what stands in or on another, after it)
 		for (size_t k = 0; k < items.size(); ++k) {
 			const Item &x = items[k];
 			if (x.place == Place::Bench) {
-				height[k] = static_cast<double>(rows - (x.row + x.h)) * square;
+				height[k] = static_cast<double>(rows - (x.row + x.h)) * square + floor_of(k);
+				for (const tubing::Standing &s : standings) { // (drawn lifted: over a burner, on a balance's pan)
+					if (s.item == static_cast<int>(k)) {
+						height[k] = s.base * 0.01 + floor_of(k);
+					}
+				}
 			} else if (x.place == Place::In && x.stands_in >= 0) {
-				height[k] = height[static_cast<size_t>(x.stands_in)];
+				height[k] = height[static_cast<size_t>(x.stands_in)] + floor_of(k); // (its base on the outer one's inside's floor)
 			} else if (x.place == Place::On && x.on >= 0) {
 				const Item &under = items[static_cast<size_t>(x.on)];
 				const glass::Vessel *g = under.glassware.empty() ? nullptr : glass::find(under.glassware, under.nominal_ml);

@@ -776,6 +776,7 @@ void Simulation::conduct_heat() {
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	std::vector<int32_t> node(cells, -2); // -2 unseen, -1 a reservoir or no temperature, else its index
 	std::vector<double> c, t0;
+	std::vector<int32_t> cell_of; // each node's cell
 	std::vector<double> fixed_t(cells, 0.0);
 	std::vector<char> fixed(cells, 0);
 	const auto see = [&](CellId id) {
@@ -796,6 +797,7 @@ void Simulation::conduct_heat() {
 		n = static_cast<int32_t>(c.size());
 		c.push_back(st.heat_capacity);
 		t0.push_back(st.temperature);
+		cell_of.push_back(id.index);
 		return n;
 	};
 	struct Link {
@@ -1107,6 +1109,49 @@ void Simulation::conduct_heat() {
 						share = std::min(share, std::fabs(d) > left ? std::max(0.0, left) / std::fabs(d) : 1.0);
 						d = 0.0;
 					}
+				}
+			}
+			// (Stage 100) A sealed cell brim-full of liquid warms at its volume while heat is conducted, and there its
+			// energy is no straight line in its temperature (its liquid pressed as it warms: mercury 4.5 MPa a kelvin).
+			// Over a step long against its time constant the network's solution, by the heat capacity it had as the step
+			// began, left a stretch of a thermometer's thread 0.004 K past the bath it was coming to (T1). The network
+			// runs as far as leaves every sealed cell, by its own state, within the extremes the network began with.
+			{
+				double lo = 1e300, hi = -1e300;
+				for (const size_t k : ls) {
+					const Link &l = links[k];
+					const double ta = l.a >= 0 ? t0[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? t0[static_cast<size_t>(l.b)] : l.tb;
+					lo = std::min({ lo, ta, tb });
+					hi = std::max({ hi, ta, tb });
+				}
+				for (const size_t u : nodes_of[root_k]) {
+					const CellId id{ cell_of[u] };
+					if (!thermal(id).sealed) {
+						continue;
+					}
+					double gain = 0.0; // J into it over the step
+					for (const size_t k : ls) {
+						const Link &l = links[k];
+						gain += l.b == static_cast<int32_t>(u) ? heat[l.edge] : l.a == static_cast<int32_t>(u) ? -heat[l.edge] : 0.0;
+					}
+					if (gain == 0.0) {
+						continue;
+					}
+					const auto within = [&](double of) {
+						CellState state = world_.snapshot_cell(id);
+						state.energy += std::llround(of * gain / JOULE_PER_QUANTUM);
+						const Thermal ends = thermal_state(world_.species(), state, &world_.meta(id));
+						return ends.defined && ends.temperature >= lo && ends.temperature <= hi;
+					};
+					if (within(share)) {
+						continue;
+					}
+					double least = 0.0, most = share;
+					for (int halving = 0; halving < 30; ++halving) {
+						const double mid = 0.5 * (least + most);
+						(within(mid) ? least : most) = mid;
+					}
+					share = least;
 				}
 			}
 			if (share < 1.0) {
@@ -2783,6 +2828,24 @@ void Simulation::guide_after() {
 			}
 		}
 	}
+	// (Stage 100) And a tube's cells are one: its slugs lie now in this cell of its row and now in that, and what
+	// moves among them is the tube's own solve (the closure's, over any span). Cell by cell, a thermometer's thread
+	// drawing back into its bulb was at every step a slug that had lost a large share of itself, and a cell whose
+	// temperature was another slug's: a minute of its cooling took 8000 steps of a 240th of a second.
+	std::vector<char> tubed(cells, 0);
+	for (const Tube &tube : world_.tubes()) {
+		if (tube.off || tube.cells.empty()) {
+			continue;
+		}
+		const auto group = static_cast<int32_t>(tops.size());
+		tops.push_back(tube.cells.front().index);
+		for (const CellId c : tube.cells) {
+			if (static_cast<size_t>(c.index) < cells) {
+				guide_group_[static_cast<size_t>(c.index)] = group;
+				tubed[static_cast<size_t>(c.index)] = 1;
+			}
+		}
+	}
 	const size_t species = static_cast<size_t>(table.species_count());
 	guide_sums_.assign(tops.size() * species * 2, 0); // before, after
 	std::vector<char> group_changed(tops.size(), 0);
@@ -2812,10 +2875,10 @@ void Simulation::guide_after() {
 		};
 		const Thermal &t = kept_thermal(id);
 		// its temperature only where its matter changed: heat alone is the network's, solved over the step (§5)
-		if (t.defined && g.kelvin > 0.0 && world_.snapshot_cell(id).amount != g.amount) {
+		if (t.defined && g.kelvin > 0.0 && world_.snapshot_cell(id).amount != g.amount && tubed[c] == 0) {
 			note(std::fabs(t.temperature - g.kelvin) / KELVIN, -1);
 		}
-		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0) {
+		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
 			// what the heat conducted in and the work done would have made of its temperature, against what it became:
 			// the rest went into a phase change or a reaction
 			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1]) / g.capacity;

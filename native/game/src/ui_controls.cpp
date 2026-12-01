@@ -165,6 +165,14 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			continue; // behind the open circuit's panel
 		}
 		Rect r = rect(i);
+		// (Stage 100) a thermometer is taken by its stem as by its bulb
+		if (const ItemView &it = view.items[static_cast<size_t>(i)]; it.thermometer && (place == "bench" || place == "in")) {
+			if (const glass::Vessel *g = glass::find(it.glassware, it.nominal_ml); g != nullptr) {
+				const float stem = static_cast<float>(g->stem_tall) * GLASS_PX_PER_CM;
+				r.y -= stem;
+				r.h += stem;
+			}
+		}
 		r.x -= 6;
 		r.y -= 6;
 		r.w += 12;
@@ -218,7 +226,7 @@ auto Ui::Impl::spectro_buttons(int index) const -> std::vector<std::pair<std::st
 
 auto Ui::Impl::stir_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	if (index != selected || v.kind != "vessel" || v.place != "bench" || !(v.liquid_ml > 0.0) || draft.edit != Draft::None) {
+	if (index != selected || v.kind != "vessel" || v.place != "bench" || !(v.liquid_ml > 0.0) || draft.edit != Draft::None || v.glassware == "thermometer") { // (Stage 100: sealed glass)
 		return false;
 	}
 	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };

@@ -170,6 +170,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		v.sealed = m.sealed(item);
 		v.gives_way_kpa = (m.gives_way(item) + P_ATMOSPHERE) / 1000.0;
 	}
+	if (thermometer_of(item) != nullptr) { // (Stage 100)
+		if (const std::optional<double> reads = m.reads_c(item); reads) {
+			v.thermometer = true;
+			v.reads_c = *reads;
+			v.thread_cm = m.thread_cm(item).value_or(0.0);
+		}
+	}
 	if (const glass::Vessel *g = syringe_of(item); g != nullptr && item.cell.index >= 0) {
 		// (Stage 79) its plunger: where it stands on its scale, held toward where or free, the hand's force
 		const Piston &p = m.world().meta(item.cell).piston;

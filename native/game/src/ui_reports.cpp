@@ -314,6 +314,9 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 		if (v.us_cm) {
 			whats.emplace_back("us_cm"); // (Stage 65)
 		}
+		if (v.thermometer) {
+			whats.emplace_back("reading_c"); // (Stage 100)
+		}
 		if (v.syringe) {
 			whats.emplace_back("plunger_ml"); // (Stage 79)
 		} else if (v.scale_ml) {

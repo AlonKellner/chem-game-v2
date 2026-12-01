@@ -217,6 +217,10 @@ struct CellMeta {
 	// so what crosses to it is no heat): what a liquid gives up falling from one vessel's surface to another's, and
 	// takes pushed up, crosses its edges (Z1).
 	bool gravity = false;
+	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) The reservoir of the surface's work (one a world, made with
+	// its first tube; at WORK_KELVIN): what wetting the glass gives a liquid's end as it moves along a tube, and takes
+	// back as the liquid draws off it, crosses its edges (Y1).
+	bool surface = false;
 	// (Stage 79, GAME_SPEC §6) A piston: a syringe's plunger, moving the cell's volume (a column's whole) by the forces
 	// on it, each step (Simulation::move_pistons). None while its area is 0.
 	Piston piston;
@@ -337,6 +341,11 @@ struct Slid {
 	Stretch stretch_a, stretch_b;
 	double density_a = 0.0, viscosity_a = 0.0, density_b = 0.0, viscosity_b = 0.0;
 	int64_t work = 0, weight_a = 0, weight_b = 0;
+	// (Stage 100) what a liquid's end adds to the drive toward b, Pa (Young and Laplace's step, 4 sigma cos(theta) / D:
+	// a's side of the interface stands that much under b's at rest; under nought toward a), and the work the surface
+	// gave b for the move, quanta: the step times the volume moved (Y1)
+	double pull = 0.0;
+	int64_t surface = 0;
 };
 
 // (Stage 98, GAME_SPEC §6, Tubes: the lighter passing the heavier) What fell through a lighter slug under it in a
@@ -447,6 +456,7 @@ public:
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
+		Builder &set_surface(CellId cell); // (Stage 100) a reservoir marked the surface's (a saved world's)
 		// (Stage 98) a rigid cell that is a saved tube's (adopt_tube makes the tube of it again): its volume is its span
 		// as it was saved, none where it holds nothing, and a slug of liquid under pressure in less than it takes
 		// unpressed: not asked to be above nought, nor that its liquids fit
@@ -644,6 +654,9 @@ public:
 	// (Stage 94) gravity's reservoir (none: an invalid id) and its edge to a cell (none: an invalid id)
 	CellId gravity_cell() const;
 	EdgeId gravity_edge(CellId cell) const;
+	// (Stage 100) the surface's reservoir and its edge to a tube's cell, as gravity's
+	CellId surface_cell() const;
+	EdgeId surface_edge(CellId cell) const;
 	// (Stage 89) the last transfer was a crossing the closure solved (LedgerEntry::crossing)
 	void mark_crossing();
 	// (Stage 116) the last transfer was a conduction's heat (LedgerEntry::conducted)
@@ -706,6 +719,7 @@ private:
 	void refresh_sealed(); // each rigid cell's `sealed` from the edges (V3)
 	bool full_where_sealed(const std::vector<CellMeta> &was) const; // (a cell newly sealed is full at the room's pressure)
 	void weigh(CellId cell); // (Stage 94) gravity's reservoir made if there is none, and its edge to the cell
+	void wet(CellId cell); // (Stage 100) the surface's, the same
 
 	const SpeciesTable *table_ = nullptr;
 	std::vector<std::string> names_;

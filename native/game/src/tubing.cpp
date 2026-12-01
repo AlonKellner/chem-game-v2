@@ -240,7 +240,12 @@ Pictured pictured(std::span<const Point> points, double bend_cm, const End &a, c
 		}
 		out.path = chem::bent_path(at, bend_cm * 0.01);
 		out.along = { { 0.0, 0.0 }, { plane.length(), plane.length() } };
-		const double first = a.item >= 0 ? std::min(a.rim + OVER_RIM, 0.5 * length) : 0.0, last = b.item >= 0 ? std::max(first, length - std::min(b.rim + OVER_RIM, 0.5 * length)) : length;
+		// (Stage 100) each vessel's stretch no more than half the tubing where both ends are in vessels; with one end
+		// free, all it needs: a tube standing in a beaker, more than half of it inside, was cut in two inside the beaker,
+		// and three such tubes were six bodies about one vessel, more than a complex holds (the lower halves were not
+		// drawn)
+		const double most_a = b.item >= 0 ? 0.5 * length : length, most_b = a.item >= 0 ? 0.5 * length : length;
+		const double first = a.item >= 0 ? std::min(a.rim + OVER_RIM, most_a) : 0.0, last = b.item >= 0 ? std::max(first, length - std::min(b.rim + OVER_RIM, most_b)) : length;
 		out.cuts[0] = out.cuts[1] = first * 0.01;
 		out.cuts[2] = out.cuts[3] = last * 0.01;
 	};

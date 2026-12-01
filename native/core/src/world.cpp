@@ -283,6 +283,13 @@ World::Builder &World::Builder::set_gravity(CellId cell) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_surface(CellId cell) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size() && meta_[static_cast<size_t>(cell.index)].reservoir) {
+		meta_[static_cast<size_t>(cell.index)].surface = true;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_height(CellId cell, double metres) {
 	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size() && metres - metres == 0.0) {
 		meta_[static_cast<size_t>(cell.index)].height = metres;
@@ -454,6 +461,11 @@ std::optional<World> World::Builder::build(std::string *why) const {
 			const bool none = std::all_of(cell.amount.begin(), cell.amount.end(), [](int64_t a) { return a == 0; });
 			if (none && cell.energy == 0) {
 				continue; // an empty cell (Stage 47: a column's layer while it is mixed) has no temperature, and holds no energy
+			}
+			// (Stage 100) nor has a tube's void, a span with nothing in it, which holds what the room's pressure gives its
+			// span (T3 holds it to that): a thermometer saved with nothing over its thread is a world to build again
+			if (none && std::find(slugs_.begin(), slugs_.end(), static_cast<int32_t>(c)) != slugs_.end() && meta_[c].rigid && meta_[c].volume > 0.0) {
+				continue;
 			}
 			if (!meta_[c].reservoir && !thermal_state(*table_, cell, &world.meta_[c]).defined) {
 				return refuse("in a world with temperatures every cell has one (a species without thermodynamic data, or no heat capacity)");
@@ -1374,6 +1386,7 @@ int World::add_tube(const std::string &name, const Path &path, double bore, int 
 	++topology_version_;
 	for (const CellId c : row) {
 		weigh(c);
+		wet(c);
 	}
 	refresh_sealed();
 	if (why != nullptr) {
@@ -1617,6 +1630,7 @@ int World::adopt_tube(const Path &path, double bore, std::span<const CellId> cel
 	if (!off) {
 		for (const CellId cell : cells) {
 			weigh(cell); // (gravity's edge to each, where the save has none)
+			wet(cell); // (Stage 100: and the surface's)
 		}
 	}
 	refresh_sealed();
@@ -1786,6 +1800,49 @@ void World::weigh(CellId cell) {
 	}
 	if (gravity_edge(cell).index < 0) {
 		connect(gravity, cell, PHASES_NONE);
+	}
+}
+
+CellId World::surface_cell() const {
+	for (size_t c = 0; c < meta_.size(); ++c) {
+		if (meta_[c].reservoir && meta_[c].surface) {
+			return CellId{ static_cast<int32_t>(c) };
+		}
+	}
+	return CellId{};
+}
+
+EdgeId World::surface_edge(CellId cell) const {
+	const CellId surface = surface_cell();
+	if (surface.index < 0) {
+		return EdgeId{};
+	}
+	for (size_t i = 0; i < edges_.size(); ++i) {
+		const Edge &e = edges_[i];
+		if (e.open && ((e.a == surface && e.b == cell) || (e.b == surface && e.a == cell))) {
+			return EdgeId{ static_cast<int32_t>(i) };
+		}
+	}
+	return EdgeId{};
+}
+
+void World::wet(CellId cell) {
+	if (!known(cell) || meta_[static_cast<size_t>(cell.index)].reservoir) {
+		return;
+	}
+	CellId surface = surface_cell();
+	if (surface.index < 0) {
+		CellMeta meta;
+		meta.reservoir = true;
+		meta.reservoir_temperature = WORK_KELVIN;
+		meta.surface = true;
+		surface = add_cell("surface", meta);
+		if (surface.index < 0) {
+			return;
+		}
+	}
+	if (surface_edge(cell).index < 0) {
+		connect(surface, cell, PHASES_NONE);
 	}
 }
 

@@ -396,6 +396,22 @@ auto Ui::Impl::paint_readout() -> void {
 		} else if (v.kind == "stopper") {
 			row(v.on >= 0 ? "in the neck of " + view.items[static_cast<size_t>(v.on)].id + ": pull it out by picking it up" : "put it on a narrow neck to seal it", DIM, 15);
 			row(text_of("holds %.0f N", v.hold_n), DIM, 15);
+		} else if (v.kind == "vessel" && v.glassware == "thermometer") {
+			// (Stage 100) a mercury thermometer: what its own thread reads on its scale
+			if (!v.label.empty()) {
+				row("\"" + v.label + "\"", INK, 16);
+			}
+			if (v.burst) {
+				row("broken: its glass burst", WARN, 15);
+			} else if (v.thermometer) {
+				row(text_of("mercury thermometer: it reads %.1f C", v.reads_c), INK, 16);
+				row(text_of("its thread %.1f mm up its stem", 10.0 * v.thread_cm), DIM, 15);
+				if (!view.instruments) {
+					row(text_of("its bulb %.2f C", v.celsius), DIM, 15);
+				}
+			} else {
+				row("mercury thermometer", INK, 16);
+			}
 		} else {
 			// by instruments (Stage 50): its label and its instruments' readings, not what it holds
 			const bool measured = view.instruments && v.kind == "vessel";
@@ -473,6 +489,18 @@ auto Ui::Impl::paint_readout() -> void {
 				}
 				row(line, DIM, 15);
 			}
+			}
+		}
+	} else if (const std::string on = !tubing_chosen.empty() ? tubing_chosen : tubing_at(px, py); !on.empty()) {
+		// (Stage 100) a laid tubing, chosen or pointed at: its bore, what lies in it, and how its liquid stands
+		for (const TubingView &t : view.tubings) {
+			if (t.id != on) {
+				continue;
+			}
+			row(t.id + text_of(": glass tubing, bore %g mm", t.bore_mm), INK, 20);
+			row(text_of("%.1f cm long; ", t.length_cm) + (t.column_cm > 0.0 ? text_of("%.1f mm of liquid in it", 10.0 * t.column_cm) : std::string("no liquid in it")), DIM, 15);
+			if (t.dips) {
+				row(t.rise_cm >= 0.0 ? text_of("its liquid stands %.1f mm over the liquid around it", 10.0 * t.rise_cm) : text_of("its liquid stands %.1f mm under the liquid around it", -10.0 * t.rise_cm), DIM, 15);
 			}
 		}
 	} else {

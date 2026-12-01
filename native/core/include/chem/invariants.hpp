@@ -185,6 +185,9 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace);
 // its crossings were given, each its mass times g times its fall from the giver's surface to the taker's (to a
 // quantum), and nothing but energy crosses gravity's edges
 Violations check_Z1(const SpeciesTable &table, const StepTrace &trace);
+// (Stage 100, GAME_SPEC §6: a liquid's end pulls) Y1: an interface's move is given its pull times the volume moved by
+// the surface's reservoir, the pull within what a liquid's end can have in its bore
+Violations check_Y1(const SpeciesTable &table, const StepTrace &trace);
 
 // Every check, in the order above. A trace of the wrong shape (cell or species
 // counts that disagree) yields one "SHAPE" violation and nothing else.

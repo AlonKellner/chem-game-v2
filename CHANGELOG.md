@@ -15,6 +15,41 @@
 - §13: **a porcelain crucible** and its lid (a stopper resting on a mouth up to its width, with a gap), a pipeclay
   triangle; a thermometer's `caught_up` condition.
 - §13.7: the experiments `magnesium_oxide` (Mg : O 1.000) and `specific_heat` (aluminium 0.93 J/g K).
+## 0.127.1 (2026-12-01, Stage 100; signed off by the user: "Approved, land and proceed")
+
+- §6, Tubes, **a liquid's end pulls** (Stage 100, `docs/TDD_100_LIQUID_IN_GLASS.md`; the plan's "a capillary's
+  pull"): where a liquid ends against a gas or a void in a tube, its side of the interface stands `4 σ cos θ / D`
+  under the other's (Young and Laplace), `θ` its measured angle of contact with glass. Water climbs a glass tube to
+  Jurin's height (59, 30 and 15 mm in bores of 0.5, 1 and 2 mm; its rise times the radius the measured capillary
+  constant), mercury stands lower in a tube than around it (10 mm in a bore of 1 mm; a barometer's reads 2.0 mm low
+  in one of 5 mm), a tube lifted from water keeps Jurin's height of it, and a gas leaves a tube into a liquid only
+  over the liquid's pull. The work is the surface's, a reservoir of its own.
+  A droplet riding in a tube's gas at a mouth in a liquid is held by the meniscus as the gas is (two syringes of
+  water on a hose of air come to rest, the hose holding what its mouths drew in), and Newton's slopes are mended
+  by the step it tried where that step lowers too little (a mouth at rest stands on a turn). A solve begins each
+  node that is brim-full of liquid where it would rest against a neighbour that gives, and a void's energy is its
+  span's to the quantum: a sealed bulb of mercury with a closed capillary over it is a thermometer in the core
+  (its thread 1.60 mm a kelvin, where the mercury's volume over the bulb's puts it; no solve left short).
+- §13: **a thermometer of mercury in glass** (`thermometer`): an item whose bulb is a sealed vessel of mercury
+  and whose stem is the core's tube, its glass growing with its temperature (a thermometer's alone), its scale made
+  at the ice point and the steam point, its reading (`reading_c`) where its own thread stands. `stand` puts it in a
+  vessel: it lags, and reads a bath through its own mercury. §13.7: the experiment **`thermometer`** ("A mercury
+  thermometer"): read in the room, in ice water and in hot water. Picked up, the whole of it is carried (the user's
+  report at the stage's look: its stem had stayed behind). For it the core tells a liquid node's volume to a
+  quantum of its liquid, gives all a brim-full vessel holds at any port, takes a tube's cells as one in the step's
+  guide, and holds conduction to what leaves each sealed cell within the temperatures its network began with.
+- §18: **Y1**, the surface's work is the pull over the volume moved; F1's drive of an interface takes the pull.
+- §13, Glass tubing: **capillary tubing** (a bore from 0.5 mm; the tubing button offers 12, 2, 1 and 0.5 mm in
+  turn), a tubing's readout and its own quantities (`column_mm`, `rise_mm`). §13.7: the experiment **`capillary`**
+  ("Water in fine tubes"): three tubes in a beaker of dyed water, the rises read (14.8, 29.7, 59.3 mm), the beaker
+  taken away, what each keeps. A tube's end in a vessel is at the height it is drawn at (it was the thickness of
+  the vessel's base too deep, 2.6 mm in a 250 mL beaker; no golden record moved). §20: a fine tube's thread is not
+  drawn while it moves (`docs/TDD_100_LIQUID_IN_GLASS.md`, Open).
+- Found and mended: an end open to the room's air was reckoned at the bench's height (a liquid at an open end over
+  the bench was drawn out by a head no tube held: there since Stage 95); the solver's slopes were taken across a
+  crossing's turn it could not see (no solve left short in the random hands' test); a slug pushed out to its last
+  quantum of water had no room for it at the step's end (a slug shorter than half its bore now rides in its
+  neighbour as a step is applied).
 ## Stage 128 (2026-12-01; GAME_SPEC stays 0.127.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_128_RELATIVE_APPROX.md` (stage-89-98's finding at Stage 99): **the tests' `Approx` is relative**. doctest's
