@@ -100,8 +100,14 @@ struct Inside {
 	const Shape *tube = nullptr;
 	int slug_count = 0;
 	std::array<Slug, SLUGS_MOST> slugs{};
+	// (Stage 127, GAME_SPEC §12.3, A vessel's liquids, each its own medium) With no tube and two slugs or more
+	// (STRATA_MOST at most), they are its liquid's strata from the bottom: each from the one under it to a level of the
+	// room (`to`, cm along up as liquid_level; the last to the liquid's own top), a liquid with its own index and k. A
+	// ray in the liquid is in the stratum that holds its place (medium SLUG + its number); between two a level surface,
+	// met as the liquid's top is. The vortex, the sediment and its pile are as above.
 };
 inline constexpr int CORE_AIR = 3;
+inline constexpr int STRATA_MOST = 4;
 
 // What becomes of one ray.
 struct Landing {

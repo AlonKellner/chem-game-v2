@@ -217,6 +217,10 @@ Levels levels_of(const World &world, CellId top_cell, const std::vector<CellId> 
 
 } // namespace
 
+bool liquids_apart(const SpeciesTable &table, const CellState &a, const CellState &b) {
+	return apart(table, a, b);
+}
+
 double Simulation::column_m3(CellId cell, double kelvin) {
 	const auto c = static_cast<size_t>(cell.index);
 	if (volume_memo_.size() <= c) {

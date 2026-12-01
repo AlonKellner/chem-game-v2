@@ -576,7 +576,7 @@ void Simulation::react() {
 			const double rt = GAS_CONSTANT * probe.temperature();
 			const double factor = 1.0 - exp(forward ? -a / rt : a / rt); // |f|
 			double wanted = 0.0; // quanta of extent, in the direction of the affinity
-			int64_t born = 0; // new particles, each one quantum of the solid
+			int64_t born = 0; // new particles: (Stage 125) a count, their own mass nought to a quantum
 			if (kinetics.law == Kinetics::Law::Solution) {
 				wanted = solution_extent(table, state, kinetics, -reaction.nu(kinetics.in), rt, factor, forward, step_seconds_);
 			} else if (kinetics.law == Kinetics::Law::Gas) { // (Stage 108) among the cell's gases, at its pressure
@@ -632,7 +632,10 @@ void Simulation::react() {
 			const double total = (forward ? wanted : -wanted) + remainder;
 			int64_t whole = total > -9.0e18 && total < 9.0e18 ? static_cast<int64_t>(total) : 0; // toward zero
 			remainder = total - static_cast<double>(whole);
-			int64_t size = (forward ? whole : -whole) + born;
+			// (Stage 125) a nucleus is a count, its own mass far under a quantum: where the solid is absent its first
+			// nuclei bring its first quantum (the world holds no particles of a solid it has none of)
+			const int64_t first = born > 0 && have == 0 ? 1 : 0;
+			int64_t size = (forward ? whole : -whole) + first;
 			const int64_t asked = size;
 			if (size > most) {
 				size = most;
@@ -647,6 +650,9 @@ void Simulation::react() {
 				held_.push_back(Short{ static_cast<int32_t>(c), static_cast<int32_t>(r), asked, size, asked > most });
 			}
 			if (size == 0) {
+				if (surface && born > 0 && have > 0) { // (Stage 125) nuclei alone: more particles of what is there
+					world_.set_particles(cell, kinetics.in, state.particles[in] + born);
+				}
 				continue;
 			}
 			// Particles (the world keeps a solid that appears as one lump): the
@@ -667,9 +673,8 @@ void Simulation::react() {
 				}
 			}
 			if (surface) {
-				const int64_t nuclei = born < size ? born : size;
-				if (nuclei > 0 && state.amount[in] > 0) {
-					world_.set_particles(cell, kinetics.in, grains + nuclei);
+				if (born > 0 && state.amount[in] > 0) {
+					world_.set_particles(cell, kinetics.in, grains + born);
 				}
 				// (Stage 71) a solid with a grain grows as a mush of crystals no larger than it (ice's dendrites in a
 				// supercooled liquid): what it grows into is its grains

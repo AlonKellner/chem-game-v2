@@ -77,7 +77,11 @@ TEST_CASE("vortex: a turning liquid's energy is its weight on a unit of surface 
 				CHECK(mass * 1e-3 * G / surface * displaced == doctest::Approx(energy).epsilon(1e-4));
 				// its proportions are the space's: as deep in the liquid's depth as it is wide in the surface
 				CHECK(l.vortex.height / l.depth == doctest::Approx(s.share).epsilon(1e-6));
-				CHECK(s.share == doctest::Approx(std::cbrt(part)).epsilon(0.05));
+				// its share solves s = cbrt(3 E / (W depth(s))), the liquid's depth under its own vortex (Stage 36: a smaller
+				// vortex lifts the surface less, so a shallower depth than the full one): more than the cube root of its part
+				// of the most. (Stage 128: the check had been of the cube root alone, held by its absolute margin.)
+				CHECK(s.share == doctest::Approx(std::cbrt(3.0 * energy / (mass * 1e-3 * G * l.depth * 1e-2))).epsilon(1e-6));
+				CHECK(s.share > std::cbrt(part));
 				CHECK(C::check_H1(*g, l, liquid, 0.0) == "");
 				CHECK(C::check_H2(l) == "");
 			}
@@ -109,7 +113,11 @@ TEST_CASE("vortex: stirred, a liquid's turning grows as dE/dt = P - E / tau to w
 	REQUIRE(l->advance(60 * 20, why));
 	const lab::ItemView steady = item(*l, "beaker");
 	CHECK(steady.swirl_j == doctest::Approx(kept_up).epsilon(1e-6));
-	CHECK(steady.vortex == doctest::Approx(std::cbrt(kept_up / steady.swirl_most_j)).epsilon(0.05));
+	// (Stage 128) the share the vessel's geometry gives that energy (the fixed point above), more than the cube root
+	const lab::glass::Vessel *g = lab::glass::find("beaker", 250.0);
+	REQUIRE(g != nullptr);
+	CHECK(steady.vortex > std::cbrt(kept_up / steady.swirl_most_j));
+	CHECK(steady.vortex == doctest::Approx(lab::contents::swirl(*g, 0.0, 200.0 / 0.99820, 0.0, 200.0, kept_up).share).epsilon(1e-3));
 	CHECK(steady.vortex > 0.3);
 	CHECK(steady.vortex < 1.0);
 	MESSAGE("200 mL of water stirred: " << steady.swirl_j * 1000.0 << " mJ of " << steady.swirl_most_j * 1000.0 << " at most, a vortex " << steady.vortex * 100.0 << "% of the largest that fits");
@@ -146,10 +154,13 @@ TEST_CASE("vortex: the stirrer's work is in the ledger: the mains give it, and i
 	const lab::ItemDebug d = l->debug("beaker");
 	REQUIRE(d.found);
 	const double warmer = item(*l, "beaker").celsius - item(*l, "other").celsius - before;
-	// (its loss to the room, 0.5 W/K, takes back a part of it: over ten minutes of a time constant of half an hour)
-	const double tau = d.heat_capacity / 0.5, expected = STIR_WATTS / 0.5 * (1.0 - std::exp(-seconds / tau));
-	MESSAGE("ten minutes of stirring: " << warmer * 1000.0 << " mK warmer than the beaker beside it (" << STIR_WATTS * seconds << " J into " << d.heat_capacity << " J/K: " << expected * 1000.0 << " mK with what it loses to the room)");
-	CHECK(warmer == doctest::Approx(expected).epsilon(0.05));
+	// at most all the work, none lost; at least what a loss to the room of 0.5 W/K would leave of it, over ten minutes of
+	// a time constant of half an hour (Stage 128: the two evaporate and stand below the room, and the difference in their
+	// losses is about 0.36 W/K; the check had been to 0.5 W/K's alone, within an absolute 50 mK)
+	const double all = STIR_WATTS * seconds / d.heat_capacity, tau = d.heat_capacity / 0.5, kept = STIR_WATTS / 0.5 * (1.0 - std::exp(-seconds / tau));
+	MESSAGE("ten minutes of stirring: " << warmer * 1000.0 << " mK warmer than the beaker beside it (" << STIR_WATTS * seconds << " J into " << d.heat_capacity << " J/K: " << all * 1000.0 << " mK, " << kept * 1000.0 << " with a loss of 0.5 W/K)");
+	CHECK(warmer < all);
+	CHECK(warmer > kept);
 	// the debug panel shows the flow: work, from the mains
 	bool shown = false;
 	for (const lab::FlowDebug &f : d.flows) {

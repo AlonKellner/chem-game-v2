@@ -189,7 +189,7 @@ TEST_CASE("spectro screen: its cell holder's switch and 5 C steps (Stage 56)") {
 
 TEST_CASE("spectro lab: grains held up in a stirred cuvette dim the beam; settled, they leave it (Stage 56)") {
 	// a large grain takes twice its cross-section out of the beam: 10^4 grains of 40 um a cm^3, 0.109 a cm
-	CHECK(lab::spectro::turbidity(1e4, 40e-4) == doctest::Approx(2.0 * 3.14159265 * 0.25 * 16e-6 * 1e4 / std::log(10.0)).epsilon(1e-9));
+	CHECK(lab::spectro::turbidity(1e4, 40e-4) == doctest::Approx(2.0 * M_PI * 0.25 * 16e-6 * 1e4 / std::log(10.0)).epsilon(1e-9));
 	auto l = open(R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "spec", "kind": "spectrophotometer", "nm": 750, "at": [2, 12]},
 		{"id": "c", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [9, 7], "contents": {"water": {"g": 3.5}}},

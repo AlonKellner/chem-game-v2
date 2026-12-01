@@ -9,6 +9,7 @@
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
+#include "support/approx.hpp"
 
 #include <doctest/doctest.h>
 
@@ -238,7 +239,7 @@ TEST_CASE("sides: the partition at a share of a round cross-section, its offset 
 		CHECK((std::acos(-u) + u * std::sqrt(1.0 - u * u)) / PI == doctest::Approx(share).epsilon(1e-9));
 		CHECK(split_chord(AREA, share) == doctest::Approx(2.0 * RADIUS * std::sqrt(1.0 - u * u)).epsilon(1e-9));
 	}
-	CHECK(split_offset(0.5) == doctest::Approx(0.0).epsilon(1e-12));
+	CHECK(split_offset(0.5) == testing_support::within(0.0, 1e-12, 1e-15)); // (to rounding: Stage 128)
 	CHECK(split_chord(AREA, 0.5) == doctest::Approx(2.0 * RADIUS).epsilon(1e-9));
 	CHECK(split_offset(0.3) == doctest::Approx(-split_offset(0.7)).epsilon(1e-12));
 }

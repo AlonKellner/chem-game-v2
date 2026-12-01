@@ -99,6 +99,9 @@ double gas_extent(const SpeciesTable &table, const CellState &cell, const Kineti
 // (as a layer is split)
 bool slugs_alike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
 bool slugs_unlike(const SpeciesTable &table, const CellState &a, double kelvin_a, const CellState &b, double kelvin_b);
+// (Stage 127) whether two layers' liquids meet at a boundary (GAME_SPEC §6, Layers of liquids that do not mix: taken
+// together they would stand as more than one liquid), as the column holds them apart
+bool liquids_apart(const SpeciesTable &table, const CellState &a, const CellState &b);
 
 // the kinetics give a barrier, e^(-B / ln^2 S); `ln_s` = A / RT, 0 where it is not supersaturated
 double primary_nucleation(const Kinetics &kinetics, double ln_s);

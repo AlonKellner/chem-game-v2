@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.124.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.127.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -68,9 +68,9 @@ solution, then recover pure water and grow copper sulfate crystals.
     of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
     it, misjudges what flows in over a long step). The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
-    most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later), or
-    a rated reaction asked more than twice what its cell held (a precipitate nucleating from a solute the equilibria
-    refill: its rate is a step's, measured at 1/60 s; `docs/TDD_117_GUIDED_STEPS.md`, Open);
+    most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
+    (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
+    the equilibria refill), shortened by what it took against what it asked;
   - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
   - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
   - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of
@@ -1282,11 +1282,16 @@ crystals. The count is state, saved with the rest, but not a conserved quantity:
 - a solid made from a solid keeps its grains (the oxide from the malachite);
 - **nucleation** adds particles where the surface law makes a solid from a supersaturated
   solution: `k_n · (kg of solvent) · (S − 1)^p` per second, `S = e^(A/RT)` the supersaturation.
-  Each nucleus begins as one quantum of the solid (a crystal of about 6 µm);
+  (Stage 125, `docs/TDD_125_NUCLEUS.md`) A nucleus is a count: its own mass is far under a quantum (a critical
+  nucleus holds tens to thousands of formula units, a quantum some 6e11), so nuclei add particles and nothing else,
+  but where the solid is absent: its first nuclei bring its first quantum, the least the world holds of it. They grow
+  by the surface law, the solid's whole amount shared among them. (Until Stage 125 each nucleus was a quantum of the
+  solid, a crystal of about 6 µm: a burst of them asked more than a solution held, and a precipitate growing through
+  a solute the equilibria refill went as many quanta a step as there were steps);
 - **secondary nucleation** (Stage 66, `docs/TDD_66_SEEDS.md`): where the solid grows and the cell is stirred, the
   crystals there breed, fragments the turning chips off them growing as crystals of their own:
   `k_s · ε · (kg of the crystals) · (S − 1)^b` more a second, ε the stirring's dissipation per kg of the liquid
-  (§6, Stage 49), each fragment one quantum. A seed in a still solution only grows; stirred, it sets a solution's
+  (§6, Stage 49), each fragment a count as a nucleus is (Stage 125). A seed in a still solution only grows; stirred, it sets a solution's
   excess out in minutes, in a shower of small crystals, and a cooled liquor's first crystal is followed by a crash.
   Calibrated (`docs/DATA_SOURCES.md`, Seeds): linear in ε and in the crystals' mass, b the measured nucleation order;
 - the mean size is derived: the solid's volume shared equally among its particles, as spheres.
@@ -2719,6 +2724,41 @@ what it holds lies along it.
   is closed) in the truth's tracer and the pass's; by `O9`, `O15` and `O16` on a straight tube, a quarter turn, an S
   in depth and a tube half full with its front moving; and the pass's cost on a bench of ten tubes
   (`make pass-cost`).
+
+**A vessel's liquids, each its own medium** (Stage 127, `docs/TDD_127_STRATA.md`; the user, at Stage 99's sign-off:
+"Please document the mercury thing and implement the mirror version on a later stage, but soon"). Until Stage 127 a
+vessel's liquid bent light by one index, the mean of its liquids' by volume, whatever its layers: oil over water
+bent as one liquid between the two, and mercury under water, left out of the mean, was a dark band (§20, Stage 99).
+- **Strata.** A vessel's layers (§6) that mix with the one under them are one liquid to a ray; where two layers meet
+  at a boundary of liquids that do not mix (§6, Layers of liquids that do not mix: the layer's `apart`), a new
+  **stratum** begins. A stratum is a medium of its own: its index is its own liquids' mean by volume (as a
+  vessel's one liquid's was), complex where it is a metal; each liquid's share of a mean, a stratum's or a
+  vessel's one liquid's, is taken to a thousandth (with the shares as they came the mean moved by a float's last
+  digit every dozen frames as the volumes drifted, and every pixel of the vessel began again each time: a beaker of
+  oil over water was never read to the end). What a liquid holds of another dissolved (under a
+  thousandth of the stratum's volume: dodecane's two parts in a million of mercury) is atoms apart and is not
+  weighed. A stratum that is half a liquid metal or more is the metal (its other liquids not weighed); one that
+  holds less of it (two liquids in one layer, before they part) is its clear liquids, the metal taking light by its
+  extinction as a band does (Stage 99's reading, kept for that moment alone).
+- **A boundary is a level surface** in the room, at any turn, as the liquid's top is (the level that holds the
+  strata under it, §11): a ray that comes to it bends by the two strata's indices and loses what Fresnel turns
+  away, or is turned back whole past the critical angle; onto a metal stratum it is turned back by the complex
+  Fresnel reflectance **from the liquid it is in** (water against mercury turns back 0.73 head on at 589 nm, air
+  against it 0.78), the rest absorbed in the metal's skin. The wall's glass meets the stratum that touches it
+  there: glass against mercury is a mirror too, seen through the glass at the mercury's own height.
+- **Where a ray is in the liquid, it is in the stratum that holds that place** (by its level, as it is in the
+  liquid or the air over it by the surface's). The vortex and the sediment are as they were: a vortex hangs from
+  the top, the sediment lies on the floor in the lowest stratum's place.
+- **What is taken on the way** is as before: a ray's chord in the liquid is its way in every clear stratum, and the
+  pixel shows the band at the place it looks (§12.2, Stage 47; §20). A ray never goes into a metal.
+- **Four strata a vessel at most** (the pass's registers): a fifth and those over it are of the fourth. A split
+  vessel's strata (§6, Side by side) are its left side's. A tube's slugs are as Stage 96 left them (one index a
+  tube in the pass; Stage 102's to give).
+- **A pixel's history** (`O12`): the strata's indices are of the body's shape tag (as its liquid's index is), their
+  boundaries' levels of its content tag; where a boundary has moved, the rows between where it was and where it is
+  stand again, with those any ray can reach from there (as for the top: Stage 33).
+- Held by `O32` (closed forms at a boundary, in the truth's tracer and the pass's), and by `O9`, `O15` and `O16` on
+  a beaker of oil over water over mercury, upright and tipped.
 
 ### 12.4 The long-wave range (Stage 46)
 
@@ -4492,6 +4532,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O29 | A ray goes through what stands in a body (Stage 83): straight along a diameter of a test tube of copper sulfate solution standing at the axis of a beaker of water, a ray passes the product of the eight surfaces' normal Fresnel transmittances by each pair of media there (air and glass, glass and water, water and glass, glass and solution, and back), each body its own four, and the tube's solution and the beaker's water each take their own chord, the inner diameter of each less what stands in it, in the pass's tracer and in the truth's. It fires on a body standing in another traced with air around it, and on a chord of the outer one's liquid counted inside the inner one | 1e-6 (pass), 1e-7 of a chord (a body's rectangle is the scene's in single precision) | 83 |
 | O30 | A bent cylinder's closed forms (Stage 96), in the truth's tracer and the pass's. (a) A piece's frame: a ray through a straight tube lying along any direction in space is the same ray, turned with it, through the tube upright: where it leaves, what it passes, its chords. (b) A tube seen across: a ray in the plane across a straight tube of water, a distance b from its axis, keeps `n r sin i = b` at each of its four circles (Bouguer), so it is turned through twice the sum of `asin(b / (n_out r)) - asin(b / (n_in r))` over the outer and the inner circle, and along a diameter it passes the four normal Fresnel transmittances and the water's absorption over the bore. (c) A turn: a ray in the plane of an arc through its centre meets the four surfaces of its crossing head on (the same product), and so does a ray along the arc's axis through the bore's middle; a ray past the arc's sweep meets nothing. (d) An interface: along a straight tube's axis from air into water a ray passes `1 - ((n - 1) / (n + 1))^2` there, and a ray aslant in the bore leaves the interface at Snell's angle. It fires on a normal left in the piece's frame, on a ring of a torus read about the shape's axis and not its own, and on an interface read with the wall's glass on one side | 1e-9 (truth), 1e-6 (pass) | 96 |
 | O31 | A path's shape is closed (Stage 96; `trace::tube`). Along any ray through a tube made from any path (random runs and fillets, in space), no surface is met from a medium it does not bound, and none with one medium on both its sides (rays bent by real indices, from every side, each aimed at a place taken evenly along the tube's centre-line); and what straight rays across its box go through of its inside comes to the bore's section times the path's length, of its glass to the wall's section times it (Pappus). It fires on a piece turned a degree off its neighbour's tangent (a gap between them), on an arc swept short, and on a bore that is not its surfaces' | exact (the media), three standard errors of the rays' mean (the volumes) | 96 |
+| O32 | A vessel's strata, each its own medium (Stage 127), in the truth's tracer and the pass's. (a) A boundary bends: a ray going down a beaker of dodecane over water, aslant, leaves the boundary at Snell's angle by the two liquids' indices and has passed what Fresnel leaves by them. (b) A stratum's own lens: a ray across the beaker a distance b from its axis keeps `n r sin i = b` (Bouguer) with the index of the stratum at its height, so its chord in the liquid is `2 sqrt(r² - (b / n)²)`, another over the boundary than under it. (c) A mirror under a liquid: a ray going down through water onto mercury under it is turned back with `((n1 - n2)² + k²) / ((n1 + n2)² + k²)` head on, n1 water's, its chord in the water twice its depth; and a ray across the beaker at the mercury's height is turned back at the glass by glass against mercury, its chord in the liquid nought. It fires on strata read with their mean index (the layers not said to stand apart); the reflectance it holds both tracers to is 0.05 under the one from air | 1e-9 (truth), 1e-5 (pass) | 127 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid; the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
@@ -4511,6 +4552,12 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 - 120 frames a second at 1920×1080 on the machine it is measured on (the user's decision, Stage 33): a frame
   of 8.3 ms, of it the lab's steps no more than their budget (3 ms; Stage 36, §13.1). Until Stage 33: 60.
+- **A checked step within the budget** (Stage 113, `docs/TDD_113_CHECKED_STEP.md`): the screen checks every invariant
+  on a frame's first step (Stage 36), so that step's check is paid every frame; a check that costs the whole budget
+  holds the clock to a step a frame, slower than real time at every speed (the user's report: Le Chatelier's bench,
+  3.4 ms a checked step). P1 asks of each fast equilibrium first whether it can go at all, and makes a cell's mixtures
+  once, for those that can (held by `test_checked.cpp`: a checked step at most eight unchecked ones; Le Chatelier's
+  bench 0.7 ms checked, 0.17 unchecked).
 - Simulation: one step under 5 µs for the demo's world, so 600× acceleration costs under 3 ms per
   frame. Measured by `chem_tool study` (Stage 2: 0.27 µs for one cell and a reservoir; Stage 3:
   0.43 µs for one cell, two reservoirs and the reaction table; Stage 4: 0.67 µs for a flask, a
@@ -4598,7 +4645,7 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | Simplification | Size of the error |
 |---|---|
 | Liquids that do not mix (Stage 99): τ held at every temperature, so a pair's solubilities are its 25 C ones; a salt does not change what one liquid dissolves of another (the flash reads the liquids alone); what is dissolved does not cross a boundary; a stirrer stirs each liquid in itself and makes no drops of one in the other; in a tube such liquids stay in the order they came; dodecane mixes ideally with ethanol and with acetone; a cell's surface tension is its liquids' mean by volume | Water dissolves as much oil hot as cold; iodine cannot be extracted from water into an oil; a stirred beaker of oil and water shows two clear layers, never a cloudy emulsion; mercury over water in a wide tube would not fall through it (Stage 102) |
-| The picture of liquids that do not mix (Stage 99): a vessel's liquid bends light by one index, its liquids' mean by volume, its layers differing by colour alone; a liquid metal lying under another liquid is left out of that mean and drawn as a level band no light crosses (its own extinction, 4πk/λ), not as a mirror | No line shows between a clear oil and clear water; mercury under water is a dark band, as it was drawn before Stage 78, not a mirror of the room (alone in its vessel it is the mirror). Each layer its own index, and so the mirror under water: Stage 127 (the user, at Stage 99's sign-off: "on a later stage, but soon"; `docs/TDD_99_LIQUIDS.md`, Open) |
+| The picture of liquids that do not mix (Stage 99; Stage 127: each stratum its own index, mercury under water a mirror, §12.3): layers that mix are one medium of their mean index, whatever their gradient; a ray's way in the liquid is one chord, coloured by the band where the pixel looks; a boundary is flat, with no meniscus; four strata a vessel at most, a split vessel's its left side's; two liquids in one layer before they part bend by the clear ones' mean, a metal among them taking light by its extinction (4πk/λ); a tube's liquids bend by one index | Ethanol laid on water shows no line where they meet, and a gradient no mirage; a ray that goes down from clear oil into a blue solution and back shows the oil's colour for all its way; mercury's top under water is level, not domed, and wets the glass; a fifth liquid would bend as the fourth; for a step or two after mercury is poured into water the liquid is dark all through; water against mercury in one tube meet with no interface to a ray (Stage 102) |
 | Flexible tubing (Stage 98): drawn as glass tubing is (silicone's index is 1.41 for glass's 1.47); a nozzle's own bore (2 mm over 1 cm) is not in its law; it hangs as two straight legs and a bend, or along the floor, not as a chain's curve; it does not stretch, and comes off where it would have to | The hose a little brighter-edged than silicone; a syringe's water into its hose a little too easily; its shape a V where a chain's is a curve; a syringe moved 30 cm off loses its hose |
 | Glass tubing on the bench (Stage 97): the core's tube keeps the path as laid in the bench's plane, whatever layer the picture draws it in; a tubing is held where it was laid, as by a clamp; what closes a mouth is tight about a tubing whatever it is; a tubing's glass takes and gives no heat; what runs out of an open end lies in the room's air cell | A bridge's slant is in the picture's length, not the tube's (the drawn tube up to half again as long as the tube that flows); a slug keeps its temperature but for what it gives along the tube; a spill wets nothing and dries into the room's air |
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |

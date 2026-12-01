@@ -13,6 +13,59 @@
 - §13: **a porcelain crucible** and its lid (a stopper resting on a mouth up to its width, with a gap), a pipeclay
   triangle; a thermometer's `caught_up` condition.
 - §13.7: the experiments `magnesium_oxide` (Mg : O 1.000) and `specific_heat` (aluminium 0.93 J/g K).
+## Stage 128 (2026-12-01; GAME_SPEC stays 0.127.0: no behaviour of the game changes; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_128_RELATIVE_APPROX.md` (stage-89-98's finding at Stage 99): **the tests' `Approx` is relative**. doctest's
+  allowed `epsilon * (1 + |x|)`, nothing on a number far under 1; now `epsilon` times the larger value, a value its own
+  Approx at no tolerance, and a failing check prints both doubles exactly (three marked lines of the vendored
+  `doctest.h`, held by `test_approx.cpp`). An absolute margin is named: `testing_support::within`. The rules:
+  `docs/WORKFLOW.md`, "Comparing numbers".
+- The 31 checks it failed (28 entries), each sorted: a drain's copper read as `copper_sulfate_aq`, none since Stage 63
+  (now its ions, and conserved); a vortex's share against the first-order cube root, not Stage 36's fixed point; water's
+  volume at 25 °C, not the cell's temperature; a liquid let out at its isothermal, not adiabatic, give; zinc's hydrogen
+  left out; a stirrer's heat against a loss the model does not have; constants rounded in the tests; zero, quanta and
+  single precision named. The peers' two as their owners said (a droplet riding in a hung tube's air; the spirit lamp's
+  light within 3 %).
+- Three claims against measured sources corrected (the user's choice; no model or data changed): the acid's mean
+  activity to Staples within 2 % to 1 mol/kg (10.5 % at 5), steam's diffusion within 1 % of NIST's fit to 420 K
+  (1.35 % at 450), water's index Daimon and Masumura's 1.333349 (the handbook's 1.3330 3.5e-4 below).
+## 0.127.0 (2026-11-30, Stage 127; signed off by the user: "Approved, merge and proceed")
+
+- §12.3, **A vessel's liquids, each its own medium** (Stage 127, `docs/TDD_127_STRATA.md`; the user, at Stage 99's
+  sign-off: "Please document the mercury thing and implement the mirror version on a later stage, but soon"): where
+  a vessel's layers meet at a boundary of liquids that do not mix, each is a **stratum** with its own index (complex
+  for a metal), and the boundary a level surface that bends light and turns it back by the two liquids' indices.
+  **Mercury under water is a mirror**, seen through the glass at its own height and from the liquid over it (turned
+  back by the reflectance from that liquid: 0.73 from water head on, 0.78 from air); oil over water bend each by its
+  own index. Until now the liquid bent by one mean index and mercury under another liquid was a dark band.
+- §18: **O32**, the closed forms at a boundary (Snell and Fresnel between two strata, a stratum's own lens by
+  Bouguer's law, the mirror's reflectance from the liquid over it), in the truth's tracer and the pass's.
+- §13 (the lab's view): a layer says whether it meets the liquid under it at a boundary (the column's own test); the
+  quantity `liquids` counts by it.
+- §20: what is still simplified in the picture of liquids that do not mix (layers that mix are one medium whatever
+  their gradient; one chord's colour; a flat boundary; four strata a vessel).
+- Found and mended: a vessel of two liquids (oil over water, since Stage 99) was never read to the end, its liquid
+  grainy: its mean index moved by a float's last digit every dozen frames as the volumes drifted, and every pixel
+  began again each time. Each liquid's share of a mean index is now taken to a thousandth.
+## 0.125.1 (Stage 113)
+
+- §19 (Stage 113, `docs/TDD_113_CHECKED_STEP.md`; the user's report during Stage 83's playtest: Le Chatelier's bench
+  slower than real time, its speeds doing nothing): the frame's first step, which the screen checks, cost 3.4 ms of
+  the host's 3 ms budget, so no frame ran a second. P1 (every cell at its fast equilibria) made each cell's mixtures
+  for every fast equilibrium of the tables before asking whether it could go at all: now it asks that first, and
+  makes them once a cell. Its verdicts are as they were. A checked step of the bench 0.7 ms, about ten steps a frame.
+
+## 0.125.0 (Stage 125)
+
+- §9 (Stage 125, `docs/TDD_125_NUCLEUS.md`; Stage 117's Open, the user's "proceed"): **a nucleus is a count**, its
+  own mass far under a quantum: nuclei add particles, and only a solid's first ones bring its first quantum. Each had
+  been a whole quantum of the solid, so a burst of them asked more than a solution held, and copper oxide growing from
+  base went as the inverse of the step. Its growth now converges as the step shortens (black at two minutes: 0.70,
+  0.73, 0.73 at 1/120, 1/240, 1/480 s); calibrated again there, 1.35e9 mol/m²/s per mol/kg (3e9 at 1/60 s before).
+  The seeds bred by stirring alike (`chem_tool study seed`: 1.57 g of 1.94 at 20 min, as before).
+- §3: where a rated reaction asked more than twice what its cell held, the guide shortens the step by what it took
+  against what it asked (Stage 117 held it to 1/60 s, too coarse for the blackening's ramp): the copper cycle in
+  guided steps within 1.6 resolutions of its run at 1/240 s.
 
 ## 0.124.0 (2026-11-30, Stage 124; the user's split of Stage 108: the spirit burner a stage of its own; signed off by the user: "Approved, land and proceed")
 

@@ -711,17 +711,36 @@ auto Lab::Impl::layers_into(const Item &x, ItemView &v) const -> void {
 			v.across_right = v.across_left;
 		}
 	}
+	// (Stage 127) each side's cells beside its layers: which meet the liquid under them at a boundary
+	std::vector<CellId> cells{ x.cell }, cells_right;
 	v.layers.push_back(one(x.cell));
 	if (v.split > 0.0) {
 		v.layers_right.push_back(v.layers.back()); // (its surface film, over both sides)
+		cells_right.push_back(x.cell);
 	}
 	for (size_t k = 0; k < chains.size(); ++k) {
 		for (const CellId c : chains[k]) {
 			if (layered_cell(c)) {
-				(v.split > 0.0 && k == 1 ? v.layers_right : v.layers).push_back(one(c));
+				const bool right = v.split > 0.0 && k == 1;
+				(right ? v.layers_right : v.layers).push_back(one(c));
+				(right ? cells_right : cells).push_back(c);
 			}
 		}
 	}
+	const auto mark = [&](std::vector<LayerView> &side, const std::vector<CellId> &its) {
+		int over = -1; // the last layer that holds liquid
+		for (size_t k = 0; k < side.size(); ++k) {
+			if (!(side[k].liquid_ml > 0.0)) {
+				continue;
+			}
+			if (over >= 0) {
+				side[static_cast<size_t>(over)].apart = chem::liquids_apart(table(), world().snapshot_cell(its[static_cast<size_t>(over)]), world().snapshot_cell(its[k]));
+			}
+			over = static_cast<int>(k);
+		}
+	};
+	mark(v.layers, cells);
+	mark(v.layers_right, cells_right);
 }
 
 auto Lab::Impl::layered_cell(CellId c) const -> bool {

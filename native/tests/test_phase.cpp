@@ -272,11 +272,16 @@ TEST_CASE("phase: a drain with a rate runs at most its rate's volume a step, its
 	const double rate = 6e-6; // 6 mL a second: 0.1 mL a step
 	REQUIRE(sim.world().set_drain(drain, rate, false) == Refusal::None);
 	sim.step();
-	// its share of the liquid: the rate's volume of the 36 mL; its solute in the same share (the water that ran
-	// partly evaporates into the dry gas below; what is dissolved does not)
-	const double share_of_liquid = rate * STEP_SECONDS / (2.0 * water().molar_volume);
-	CHECK(sim.world().amount(lower, builtin::copper_sulfate_aq).mol() == doctest::Approx(0.01 * share_of_liquid).epsilon(2e-2));
-	CHECK(sim.world().amount(upper, builtin::water).mol() == doctest::Approx(2.0 * (1.0 - share_of_liquid)).epsilon(1e-4));
+	// its share of the liquid: the rate's volume of the 36 mL at 20 C; its solute in the same share (the water that ran
+	// partly evaporates into the dry gas below, and a little above into its own; what is dissolved does not). The
+	// solute is its ions (Stage 63): the copper, free and as its hydroxide ion. (Stage 128: the check had read the
+	// formula unit, none since Stage 63, and passed by its absolute margin.)
+	const double share_of_liquid = rate * STEP_SECONDS / (2.0 * molar_volume_at(builtin_species(), water(), 293.15));
+	const auto copper = [&](CellId c) { return sim.world().amount(c, builtin::copper_ion).mol() + sim.world().amount(c, builtin::copper_hydroxide_ion).mol(); };
+	CHECK(copper(lower) == doctest::Approx(0.01 * share_of_liquid).epsilon(1e-3));
+	CHECK(copper(lower) + copper(upper) == doctest::Approx(0.01).epsilon(1e-9));
+	const double upper_water = sim.world().amount(upper, builtin::water).mol() + sim.world().amount(upper, builtin::steam).mol();
+	CHECK(upper_water == doctest::Approx(2.0 * (1.0 - share_of_liquid)).epsilon(1e-5));
 	CHECK(sim.world().amount(lower, builtin::malachite).mol() == 0.0);
 	// passing solids: the same share of them
 	REQUIRE(sim.world().set_drain(drain, rate, true) == Refusal::None);
@@ -311,8 +316,8 @@ TEST_CASE("phase: a drain carries a share of the solids with its liquid, and sol
 	REQUIRE(sim.world().set_drain(drain, rate, 0.25) == Refusal::None);
 	double water_before = sim.world().amount(upper, builtin::water).mol(), solid_before = sim.world().amount(upper, builtin::malachite).mol();
 	sim.step();
-	const double share = rate * STEP_SECONDS / (water_before * water().molar_volume);
-	CHECK(sim.world().amount(lower, builtin::malachite).mol() == doctest::Approx(0.25 * share * solid_before).epsilon(1e-6));
+	const double share = rate * STEP_SECONDS / (water_before * molar_volume_at(builtin_species(), water(), 293.15)); // (Stage 128: at 20 C)
+	CHECK(sim.world().amount(lower, builtin::malachite).mol() == doctest::Approx(0.25 * share * solid_before).epsilon(1e-4));
 	// sediment by itself: its rate's volume a step, whatever the liquid does (here none runs)
 	const double solids_rate = 3e-7; // 0.3 mL of malachite a second
 	REQUIRE(sim.world().set_drain(drain, 0.0, 0.0, solids_rate) == Refusal::None);
@@ -368,7 +373,8 @@ TEST_CASE("phase: a drain fills a rigid cell and no further (Stage 5)") {
 	for (int i = 0; i < 10; ++i) {
 		sim.step();
 	}
-	const double held = sim.world().amount(lower, builtin::water).mol() * water().molar_volume;
+	const double held = sim.world().amount(lower, builtin::water).mol() * molar_volume_at(builtin_species(), water(), temperature(sim.world(), lower)); // (Stage 128: at its temperature)
+	MESSAGE("held " << held * 1e6 << " mL at " << temperature(sim.world(), lower) - 273.15 << " C");
 	CHECK(held == doctest::Approx(20e-6).epsilon(1e-6));
 	CHECK(sim.world().amount(upper, builtin::water).mol() > 0.8); // the rest stayed above
 	CHECK(temperature(sim.world(), lower) > 293.15); // warm water came down
