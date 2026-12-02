@@ -63,7 +63,7 @@ inline constexpr uint64_t MAGIC = 0x3265637332656863ull; // "chem2sce2" (Stage 6
 // (lab::OpticsScene's size where this was written: a member added there changes it, and this asks for it here)
 template <size_t N>
 struct SceneSize {
-	static_assert(N == 520, "lab::OpticsScene has changed: write and read its new members here, then set its size");
+	static_assert(N == 592, "lab::OpticsScene has changed: write and read its new members here, then set its size");
 };
 inline constexpr SceneSize<sizeof(lab::OpticsScene)> scene_size{};
 
@@ -104,6 +104,12 @@ inline std::string write(const lab::OpticsScene &s) {
 	put(out, s.shapes_revision);
 	put(out, s.shapes_exact);
 	put(out, s.lies);
+	put(out, s.colour_ids); // (Stage 137)
+	put(out, s.colour_tags);
+	put(out, static_cast<uint64_t>(s.colour_rows.size()));
+	for (const std::vector<float> &rows : s.colour_rows) {
+		put(out, rows);
+	}
 	put(out, s.images);
 	put(out, s.images_revision);
 	put(out, s.images_key);
@@ -175,6 +181,16 @@ inline bool read(const std::string &in, lab::OpticsScene &s) {
 	r.get(s.shapes_revision);
 	r.get(s.shapes_exact);
 	r.get(s.lies);
+	r.get(s.colour_ids); // (Stage 137)
+	r.get(s.colour_tags);
+	{
+		uint64_t n = 0;
+		r.get(n);
+		s.colour_rows.assign(static_cast<size_t>(r.ok ? n : 0), std::vector<float>());
+		for (std::vector<float> &rows : s.colour_rows) {
+			r.get(rows);
+		}
+	}
 	r.get(s.images);
 	r.get(s.images_revision);
 	r.get(s.images_key);
