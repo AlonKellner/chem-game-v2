@@ -2491,3 +2491,76 @@ the exchange falls linearly with the pressure the net flow takes, to nothing at 
 (2 A²), C_s 0.754 for a round vent; the net flow an orifice's (the game's C_D 0.61) at that pressure, so what is left is
 1 − (V / V_flood)², V_flood = C_D C_s (g Δρ D⁵ / ρ_below)^½: a flask boiled hard purges its air. Held by `measured: a hot
 vessel's mouth exchanges its gas by buoyancy at Epstein's Froude number, ...`.
+
+## Salts in water-ethanol (Stage 130)
+
+A salt in a solvent of water and other liquids: its molality per kg of the liquids that dissolve (each liquid's moles
+weighted by its molar mass over water's), each ion's Born term at the mixture's dielectric constant, z² e² N_A / (8π ε0
+R T r) (1/ε − 1/ε_w) in ln γ (T held at 25 C, as A_phi; Debye-Hückel's A held at water's: scaling it by ε^-3/2
+over-corrected every salt measured), and each liquid's share of it by Gibbs-Duhem (the exact derivative of ε by its
+amount). Pitzer's β are water's, held in the mixture (none read).
+
+- **The mixture's dielectric constant**, 20 C: Mohsen-Nia and Amiri 2013 (J. Chem. Thermodyn. 57, 67; the ThermoML
+  record read, "ethanol + water, Relative permittivity at zero frequency", 293.15 K, 91.3 kPa): x(ethanol) 0, 0.05, 0.1,
+  0.2 ... 0.9, 0.95, 0.98, 1: 79.99, 74.7, 69.4, 59.98, 52.2, 46.1, 41.1, 37.01, 33.5, 30.36, 27.55, 26.28, 25.53,
+  25.02, read straight between its rows; water's 79.99 and ethanol's 25.02 its ends (Malmberg and Maryott 1956 give
+  water 80.10 at 20 C; NBS Circular 514 ethanol 25.07 at 20 C). At other temperatures the same (Åkerlöf 1932, which
+  has them, not read: paywalled). Primary.
+- **Acetone's**: 20.7 at 25 C, Engineering ToolBox's table (a secondary compilation; the CRC Handbook's not read).
+  Weak. A mixture without a measured pair table takes its liquids' mole-fraction mean (a model choice; no salt in
+  water-acetone is gated).
+- **Born radii**: Marcus 1991 (J. Chem. Soc. Faraday Trans. 87, 2995, Table 1, read in full: his radius of each ion in
+  water, Shannon's six-coordinate radii for most cations, thermochemical radii for anions; H3O+ Marcus 2012's;
+  CoCl4 2- Roobottom et al. 1999's as Simoes et al. 2017 quote it). No measured single-ion transfer energies were read
+  (Kalidas, Hefter and Marcus 2000: paywalled). Born with Marcus's radii leaves the chlorides 1.7 to 2.0 under
+  saturation at 90 % ethanol, so the radii of the ions of each salt measured in water-ethanol are fitted to it (each
+  salt's residual; calibrated): Na+ 0.78 Å and K+ 0.70 to Galleguillos et al.'s chlorides, Cu2+ 1.30 and SO4 2- 2.30 to
+  Urrejola et al.'s copper sulfate. An ion of a salt not measured (alum's Al3+, the ammine) has Marcus's radius: Born
+  alone, the model's prediction.
+- **Solubilities, the gates**: Galleguillos, Taboada and Graber 2003 (J. Chem. Eng. Data 48, 405; ThermoML record read:
+  the saturated solutions' ethanol and salt mass fractions on the whole solution) for NaCl and KCl at 25 C to 90 %
+  ethanol, Pinho and Macedo 2005 agreeing for KCl; Urrejola, Sanchez and Hervello 2011 (J. Chem. Eng. Data 56, 2687;
+  ThermoML: mol per kg of the mixed solvent against its salt-free ethanol mass fraction) for copper sulfate's
+  pentahydrate at 25 C to 20 %. Primary. Every point within 0.25 in its saturation index (copper sulfate within 0.1)
+  but NaCl's last, at 88 % ethanol (+0.38): from 80 % it falls 1.5-fold where KCl's falls 4.6-fold, and the same
+  paper's 40 C series reads 0.0020 at 90 % against this 0.0053 at 25 C (a salt more soluble when warm): a doubtful
+  point, held within 0.45. Held by `measured: sodium and potassium chloride saturate water-ethanol at Galleguillos et
+  al.'s solubilities ...`, `measured: copper sulfate's pentahydrate saturates water-ethanol at Urrejola et al.'s
+  solubilities ...` and `measured: the mixture's dielectric constant, read back from a trace ion's Born term, is
+  Mohsen-Nia and Amiri's at their rows`.
+
+## Alum and the copper-ammonia salt (Stage 130)
+
+- **Potassium alum**, KAl(SO₄)₂·12H₂O(cr): NBS 1982 (Wagman et al., J. Phys. Chem. Ref. Data 11, Suppl. 2, Table 100,
+  p. 2-344, read from the page image): ΔfH° −6061.8 kJ/mol, S° 687.4, Cp 651.03 J/(mol K). Density 1.751 g/cm³ from
+  its cubic cell (COD 2102035, Nyburg et al. 2000: a = 12.164 Å, Z = 4, 296 K; Temmel et al. use 1750). Primary.
+- **Its solubility**: Seidell 1919, p. 30 (Mulder, Locke, Berkeley and Marino's curve; Linke 1958 p. 222 the same):
+  3.0, 4.0, 5.9, 7.23, 8.39, 11.70, 17.00, 24.75, 40.0, 71.0, 109.0 g of KAl(SO₄)₂ in 100 g of water at 0, 10, 20,
+  25, 30, 40, 50, 60, 70, 80, 90 C. No Al³⁺–SO₄²⁻ Pitzer pair was read (Pitzer and Mayorga 1973 list no 3:2 salt;
+  Reardon 1988 not reached), so the pair is **calibrated** on this curve with NBS's thermodynamics: β0 0.2949, β1
+  9.631, Cφ −0.0452 (2:2's α 1.4 and 12, β2 nought), every point within 0.09 in the saturation index from 0 to 90 C.
+- **Its growth**: Temmel, Eicke, Lorenz and Seidel-Morgenstern (MPI Magdeburg preprint of their Cryst. Growth Des.
+  paper, Table 4, online microscopy): G = 1.7e-6 m/s (S − 1)^1.04, S = c/c*, runs to 5 % over saturation, the
+  temperature's effect negligible. A face moves at G/2: the surface step's prefactor **calibrated** to 2.359e-3
+  mol/(m² s), Ea nought, so the model at 1, 2 and 5 % over its own saturation is Temmel's within 7 %. Secondary (a
+  preprint). Its nucleation the pentahydrate's (design: none read).
+- **Tetraamminecopper(II) sulfate monohydrate**, [Cu(NH₃)₄]SO₄·H₂O: not in NBS 1982, which has the anhydrous salt
+  (−1263.6 kJ/mol) and a 1.5-hydrate (−1698.3), ΔfH° alone (Table 36, p. 2-157). ΔfH° −1553.4 **derived**, the
+  monohydrate between them; Cp 274.24 a Neumann-Kopp sum (design: CuSO₄·H₂O's 134 and four of ammonia gas's 35.06);
+  S° 398.28 **calibrated** to its one measured solubility, 18.5 g in 100 g of water at 21.5 C (Brauer 1965, Handbook of
+  Preparative Inorganic Chemistry, 2nd ed., vol. 2, p. 1021). Density 1.787 g/cm³ from its cell (COD 2310816, Mazzi
+  1955). Weak: one point; its fall in ethanol is Born's prediction (the complex at the default radius, 3 Å), not
+  measured. Its growth and nucleation the pentahydrate's (design).
+- **Aluminium in base**, 2 Al + 2 OH⁻ + 6 H₂O → 2 Al(OH)₄⁻ + 3 H₂: Porciúncula, Marcilio, Tessaro and Gerchmann 2012
+  (Braz. J. Chem. Eng. 29, 337, read in full): first order in the hydroxide; foil (0.02 mm, 35 mg, 13 cm²) in 2 M KOH
+  about 5 mL of hydrogen a minute at 295 K (Fig. 7, read off the figure): 1.77e-3 mol of aluminium a m² a second, so
+  the prefactor 1716.9 (moles of the reaction a m² a second per mol/kg of hydroxide; weak, a figure's peak, unstirred);
+  Ea 37.272 kJ/mol (Table 9, foil, 2 M KOH; plates 0.5 to 1 mm 57 to 68).
+- **Drying on the suction** takes no new number: the frit's Stage 85 permeability to water (3 mL/min/cm²/bar, the
+  order a maker gives) and pump (0.85 bar), scaled by water's viscosity over air's (Stage 79's table): some 1.8 L of air
+  a minute through a 30 mL crucible's frit (an order of magnitude; a real cake's resistance and its residual liquid are
+  not modelled).
+- Held by `measured: potassium alum saturates water at Seidell's solubilities from 0 to 90 C`, `measured: potassium
+  alum grows at Temmel et al.'s rate at their supersaturations, 25 C`, `measured: tetraamminecopper(II) sulfate
+  saturates water at Brauer's 18.5 g in 100 g at 21.5 C` and `measured: aluminium foil dissolves in 2 M potassium
+  hydroxide at Porciúncula et al.'s rate and activation energy`.

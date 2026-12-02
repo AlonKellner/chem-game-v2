@@ -498,6 +498,20 @@
 			"tutorial": "tutorials/magnesium_oxide.json"
 		},
 		{
+			"id": "alum",
+			"title": "Alum from aluminium",
+			"summary": "Aluminium foil dissolved in potassium hydroxide, hydrogen off; sulfuric acid, which brings down aluminium hydroxide and takes it up again; alum crystals out in an ice bath, filtered, washed with ethanol, dried on the suction and weighed: the percent yield. A guess first.",
+			"bench": "benches/alum.json",
+			"tutorial": "tutorials/alum.json"
+		},
+		{
+			"id": "ammine",
+			"title": "The copper-ammonia salt",
+			"summary": "Copper sulfate crystals dissolved in ammonia, deep blue; ethanol, which the salt does not dissolve in, brings out tetraamminecopper(II) sulfate; cooled, filtered, washed with ethanol, dried on the suction and weighed: the percent yield. A guess first.",
+			"bench": "benches/ammine.json",
+			"tutorial": "tutorials/ammine.json"
+		},
+		{
 			"id": "specific_heat",
 			"title": "A metal's specific heat",
 			"summary": "A foam cup's constant by warm and cold water, then an unknown metal lump heated in a boiling bath and dropped in: its specific heat, and Dulong and Petit name the metal.",

@@ -950,6 +950,14 @@ struct Lab::Impl {
 	void set_exchanges();
 	// (Stage 111) a cell's gas's density at the room's pressure, kg/m^3 (0: no gas)
 	double gas_density(CellId cell) const;
+	// (Stage 85) what a filter crucible's frit and cake keep of their liquid, drained, m^3: its frit's own and its cake's
+	// pores full (the cake's solids' volume at its porosity)
+	double cake_keeps_m3(const Item &x, const glass::Vessel &g) const;
+	// (Stage 130, GAME_SPEC §13, Filtering) the room's air a suction flask's pump draws through a filter crucible's frit
+	// once its cake has drained (no liquid over the frit: its pores' liquid alone), m^3/s: Darcy's law through the frit
+	// at the pump's difference, its water's permeability scaled by water's viscosity over air's; 0 while liquid stands
+	// over the frit, or off its flask
+	double suction_air(const Item &x, const glass::Vessel &g) const;
 	// (Stage 124, GAME_SPEC §13, The spirit burner) each spirit burner's flows for the step: its wick's feed while lit,
 	// its match's power, its light's conductance (its radiant fraction of what it burns), the vessel over it's by
 	// Sibulkin's law; whether one is lit (its zone above its fuel's autoignition, its cap off, or a match at it)

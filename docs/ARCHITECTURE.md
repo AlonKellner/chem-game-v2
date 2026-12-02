@@ -87,6 +87,9 @@ paragraph: a line break inside one reads as a space.
   `World::set_convection`, in `exchange_gases`; E1 admits it).
   `sim.hpp`: `gas_rate`, `gas_extent` (exact in the first ordered reactant over a step).
   `invariants.hpp`: L1 (a liquid's activity is x gamma by NRTL, worked out apart), L2 (Gibbs and Duhem).
+  Stage 130: salts in mixed solvents. `species.hpp`: `SpeciesDef::solvent_weight` (molality per kg of the liquids), `IonDef::born_radius`,
+  `LiquidDef::dielectric`, `LiquidPairDef::dielectric` (a pair's measured table), `SolutionDef::water_dielectric`; `thermo.cpp`: `mixture_dielectric`
+  (and its exact slopes), `born()` in `complete()` (each ion's Born term, each liquid's share); `sim.cpp`'s `surface_steps`: a solid dissolves only into a liquid that is there.
   Stage 99: liquids of their own, and liquids that do not mix. `species.hpp`: a liquid's own compressibility, surface tension and whether it holds what is dissolved (`LiquidDef`, `SpeciesDef::dissolves`).
   Stage 127: `sim.hpp`'s `liquids_apart` (two layers' liquids meet at a boundary: the column's own test, for the lab's view).
   Stage 100 (a liquid's end pulls): `species.hpp`'s `LiquidDef::contact_cos` (a liquid's angle of contact with glass), `thermo.hpp`'s `liquid_wetting` and `cell_liquid_wetting`; `world.hpp`: the surface's reservoir of work (`CellMeta::surface`, `surface_cell`, `surface_edge`; made with a world's first tube), `Slid::pull` and `Slid::surface`; `src/closure.cpp`: an interface's pull, a tube's mouth's meniscus, an open end's port at the tube's end, Newton's step turned away from a crossing's turn; `invariants.hpp`: `check_Y1`.
@@ -283,6 +286,8 @@ paragraph: a line break inside one reads as a space.
   Stage 124: the spirit burner (`lab_spirit.cpp`: its zone, wick's top and bottle, `Item::Spirit`; `set_spirits` each step: Spalding's feed, the match, its light, Sibulkin's heat to what stands over it;
   `light`, `snuff`; weighed as a vessel; `flame::wick_kg_s`, `flame::to_floor_w_k`; a lit one holds the step to 1/60 s, `hand_longest`), a burner's `lit` condition,
   what stands on an instrument picked before it (`item_at`); the experiment `combustion`.
+  Stage 130: a drained filter crucible on its suction flask dried by the air its pump draws through it (`Lab::Impl::suction_air`, `cake_keeps_m3`,
+  in `set_exchanges`); the experiments `alum` and `ammine`.
 - (Stage 109) the optics: a clear surface's first reflection, its share, place and way kept by both tracers (`Traced.m_*`, `GroupLanding.m_*`), the room read along it (`mirror_room`), kept at a beam's nodes (`KEPT_VECS` 30) and shown by `body_does`.
 
 ## `native/capi/`

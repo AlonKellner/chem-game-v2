@@ -16,6 +16,20 @@
 - Open: at half scale O4 finds 1 to 5 edge pixels in 20,000 that settle short of the truth (the pass is its frames'
   to a few thousandths), and an infrared flame pixel past the picture's range.
 
+## 0.135.1 (2026-12-01, Stage 130; alum, the copper-ammonia salt, salts in water-ethanol)
+
+- `docs/TDD_130_ALUM_AMMINE.md` (curriculum experiment 51): **salts in water-ethanol**: molality per kilogram of the
+  liquids (a water-only cell unchanged to the bit), each ion's Born term at the mixture's measured dielectric constant
+  (Mohsen-Nia and Amiri), each liquid's share of it by Gibbs-Duhem; Marcus's radii, the measured salts' ions fitted.
+  NaCl and KCl saturate water-ethanol at Galleguillos et al.'s solubilities to 90 % ethanol, copper sulfate at
+  Urrejola et al.'s to 20 %.
+- **Alum** (NBS; its Al³⁺–SO₄²⁻ pair calibrated on Seidell's curve, 0 to 90 C; Temmel et al.'s growth), **the
+  tetraamminecopper(II) sulfate salt** (Brauer's solubility), **aluminium in base** (Porciúncula et al.'s rate and Ea).
+- §9: a dry crystal stays one: the surface law dissolves a solid only into a liquid that is there.
+- §13: a drained filter crucible on its suction flask is dried by the room's air its pump draws through the cake.
+- The experiments `alum` and `ammine`: made, filtered, washed with ethanol, dried on the suction, weighed: the yield.
+- The demo's and the pressure session's records re-recorded with the user's approval: three new rated reactions moved
+  their digests alone.
 ## 0.135.0 (Stage 135; main's verification after Stage 109)
 
 - Main's verification after Stage 109 (a0acac392): a viewer in a panel has its probe drawn there too, now the panels'

@@ -274,6 +274,7 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 	}
 	for (SpeciesDef &s : species) {
 		s.liquid = 0; // (derived here, never entered: a table made from another's species sets it again)
+		s.solvent_weight = 1.0;
 	}
 	for (size_t g = 0; g < solution.liquids.size(); ++g) {
 		const LiquidDef &l = solution.liquids[g];
@@ -309,6 +310,8 @@ std::optional<SpeciesTable> SpeciesTable::make(std::vector<ElementDef> elements,
 		}
 		species[static_cast<size_t>(l.species)].liquid = static_cast<int32_t>(g + 1);
 		species[static_cast<size_t>(l.species)].dissolves = l.dissolves;
+		// (Stage 130) its weight in a solution's solvent: its molar mass over water's (the molality's 18.015 g/mol)
+		species[static_cast<size_t>(l.species)].solvent_weight = static_cast<double>(table.molar_mass_[static_cast<size_t>(l.species)]) * 1e-6 / 18.015;
 	}
 	for (const LiquidPairDef &p : solution.liquid_pairs) {
 		const auto liquid = [&](int32_t s) { return s >= 0 && static_cast<size_t>(s) < species.size() && species[static_cast<size_t>(s)].phase == Phase::Liquid; };
