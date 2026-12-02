@@ -13,6 +13,33 @@
   bench zoomed close 102 ms, 9.8 at 75,000); a CPU floor of 6.9 ms a settled frame. `docs/CURRICULUM.md`'s status
   and `docs/EXPERIMENTS_ROADMAP.md`'s stale headings point to it.
 
+## 0.137.3 (Stage 136)
+
+- `docs/TDD_136_PASS_COST.md` (the user's choice after Stage 133: the pass's cost and its first compile): the beams'
+  passes compile in 50 and 93 s where they took 125 and 230 (the whole first compile about 2.5 minutes from about 6):
+  the beam's half-way ray traced by its nodes' call; the ray's walk told whether its light is asked (`lit`: a beam's
+  corners, the corners' pass and the search for where a way changes walk no reflections); a beam kept or traced read
+  by one reading. The host times each pass's compile (`LAB_COMPILE_TIMES`; `LAB_COMPILE_COLD=n` a source the device's
+  cache has not). Every picture as before. Open: a stirred frame 21.4 ms where no reflections take 12.4.
+## 0.137.2 (2026-12-02, Stage 132; speed across the board, the survey and the guide; signed off by the user: "Approved, land and proceed to the next costly steps optimization")
+
+- §3, **speed across the board, its first part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-01: "make x10
+  at least possible in all of them"): a scene can run at 10x where its steps run ten of the lab's seconds in 0.36 s of
+  the CPU (a host's 3 ms of a 120 Hz frame). `chem_tool pace` follows an experiment through its tutorial with the
+  pupil's own gestures (`lab::perform`, moved into the game layer) and samples copies of the lab; `tools/pace_survey.py`
+  tables every experiment. First survey: 33 of 68 under 10x.
+- The guide (the user's approval, 2026-12-02): a small cell's hidden heat is held to what 0.1 J makes of its
+  temperature (a syringe's air, a crucible's last film held the clock at 1/240 s); Stage 125's shortening only where a
+  reaction took something (the demo converges in 20,893 guided steps, 187,576 before). The demo session re-recorded
+  with the approval (its crystals 10.057972 g, 10.057793 before). 24 of 68 under 10x.
+- The closure's halvings budgeted: at most 32 in a step, and the step after a miss an eighth as long (one thermometer
+  step was halved 2,047 times, 128 s). `solve_together` by each reaction's own terms, bit for bit.
+- A save made after a vessel is stood in a full bath, before the next step, loads (it was refused). `chem_tool
+  converge` reads "1/120" as a fraction (it read 1 s). The conductivity titration's line past its end point from 1.15
+  times it.
+- Continues on its branch: the costly steps (ammine's activity model, the thermometer's tube friction), the solids
+  converted through a refilled solute, the titrations' end points; the gate entry of each scene's pace.
+
 ## 0.137.1 (2026-12-01, Stage 134; a taller bench; signed off by the user: "Approved, land and proceed")
 
 - §13, **a taller bench** (Stage 134, `docs/TDD_134_TALLER_BENCH.md`; the user, 2026-12-01: "at least 100 cm in

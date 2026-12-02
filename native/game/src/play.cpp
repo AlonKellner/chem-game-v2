@@ -1,8 +1,112 @@
 #include "lab/play.hpp"
 
+#include "lab/glassware.hpp"
+
 #include <nlohmann/json.hpp>
 
 namespace lab {
+
+namespace {
+
+const ItemView *item_of(const LabView &v, const std::string &id) {
+	for (const ItemView &x : v.items) {
+		if (x.id == id) {
+			return &x;
+		}
+	}
+	return nullptr;
+}
+
+} // namespace
+
+bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to) {
+	if (to.rfind("item:", 0) != 0) {
+		return false;
+	}
+	const LabView v = ui.lab().view();
+	const ItemView *a = item_of(v, id), *b = item_of(v, to.substr(5));
+	const glass::Vessel *g = a != nullptr && !a->glassware.empty() ? glass::find(a->glassware, a->nominal_ml) : nullptr;
+	const bool residue = g != nullptr && g->paper_herzberg_s > 0.0 && a->solid_ml > 0.0 && !(a->liquid_ml > 0.1); // (Stage 59: a funnel's residue, scraped)
+	return a != nullptr && b != nullptr && a->kind == "vessel" && g != nullptr && (!g->outlet || residue) && b->kind == "vessel" && !b->condenser && b->place == "bench"; // (an outlet's: a drop, Stage 52)
+}
+
+bool tap(Ui &ui, const std::string &what, std::string &missed) {
+	float x = 0, y = 0;
+	if ((what.rfind("valve:", 0) == 0 || what.rfind("stir:", 0) == 0) && !ui.locate(what, x, y)) {
+		// an item's controls are shown for the item chosen (Stage 22): it is chosen first
+		const std::string item = what.substr(what.find(':') + 1);
+		if (!tap(ui, "item:" + item.substr(0, item.find('@')), missed)) {
+			return false;
+		}
+	}
+	if (what.rfind("experiment:", 0) == 0) {
+		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78)
+	}
+	if (!ui.locate(what, x, y)) {
+		missed = what;
+		return false;
+	}
+	const int mods = what.rfind("item:", 0) == 0 ? Ui::ModRight : 0; // an item is chosen by the right button (Stage 27)
+	ui.pointer(x, y, false, mods);
+	ui.pointer(x, y, true, mods);
+	ui.pointer(x, y, false, mods);
+	return true;
+}
+
+bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed) {
+	float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+	if (!ui.locate(what, x0, y0)) {
+		missed = what;
+		return false;
+	}
+	if (what.rfind("item:", 0) == 0) {
+		ui.pointer(x0, y0, false);
+		ui.pointer(x0, y0, true);
+		ui.pointer(x0, y0, false);
+		if (!ui.locate(to, x1, y1)) {
+			missed = to;
+			return false;
+		}
+		const int mods = carried_onto_vessel(ui, what.substr(5), to) ? Ui::ModRight : 0;
+		ui.pointer(x1, y1, false, mods);
+		ui.pointer(x1, y1, true, mods);
+		ui.pointer(x1, y1, false, mods);
+		return true;
+	}
+	if (!ui.locate(to, x1, y1)) {
+		missed = to;
+		return false;
+	}
+	ui.pointer(x0, y0, false);
+	ui.pointer(x0, y0, true);
+	if (what.rfind("plunger:", 0) == 0) {
+		// (Stage 79) a physical control: what the hand does with it takes the lab's time, so the hand moves it over a
+		// second and holds it there half a second more
+		for (int k = 1; k <= 60; ++k) {
+			ui.pointer(x0 + (x1 - x0) * static_cast<float>(k) / 60.0f, y0 + (y1 - y0) * static_cast<float>(k) / 60.0f, true);
+			ui.frame(1.0 / 60.0);
+		}
+		for (int k = 0; k < 30; ++k) {
+			ui.frame(1.0 / 60.0);
+		}
+		ui.pointer(x1, y1, false);
+		return true;
+	}
+	ui.pointer((x0 + x1) / 2, (y0 + y1) / 2, true);
+	ui.pointer(x1, y1, true);
+	ui.pointer(x1, y1, false);
+	return true;
+}
+
+bool perform(Ui &ui, const TutorialGesture &g, std::string &missed) {
+	if (!g.type.empty()) {
+		for (const char c : g.type) {
+			ui.key(Ui::KeyText, static_cast<uint32_t>(c));
+		}
+		return true;
+	}
+	return g.drag ? drag(ui, g.what, g.to, missed) : tap(ui, g.what, missed);
+}
 
 bool scroll_to(Ui &ui, std::string_view what) {
 	float x = 0.0f, y = 0.0f;

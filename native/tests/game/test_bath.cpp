@@ -154,6 +154,24 @@ TEST_CASE("bath: saved and loaded with a tube standing in it, the lab goes on ex
 	CHECK(item(*copy, "tube").stands_in == "beaker");
 }
 
+TEST_CASE("bath: a brim-full beaker saved the moment a tube is stood in it, before a step spills what it pushes over the brim, loads and goes on exactly as it would (Stage 132)") {
+	// (the survey, chem_tool pace, found dumas's flask stood in its bath, saved before the next step, refused on load)
+	const lab::glass::Vessel *b = lab::glass::find("beaker", 250.0);
+	REQUIRE(b != nullptr);
+	auto l = open(bench(b->capacity() * 0.997 - 1.0));
+	const double before = grams(item(*l, "beaker"), "water");
+	ok(*l, R"({"do": "stand", "item": "tube", "in": "beaker"})");
+	std::string why;
+	auto copy = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(copy != nullptr, why);
+	CHECK(copy->digest() == l->digest());
+	ok(*l, R"({"do": "wait", "seconds": 2})");
+	ok(*copy, R"({"do": "wait", "seconds": 2})");
+	CHECK(copy->digest() == l->digest());
+	CHECK(before - grams(item(*copy, "beaker"), "water") > 0.8 * item(*copy, "beaker").displaced_ml); // (spilled, as the original did)
+	CHECK_FALSE(copy->failed());
+}
+
 TEST_CASE("measured: ice's long-wave emissivity is Warren and Brandt's n + ik's over 8 to 14 um (Stage 71)") {
 	// data/optics/ice_lwir.csv, Warren and Brandt (2008)'s rows: the normal emissivity 1 - R averaged over the band
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/data/optics/ice_lwir.csv");

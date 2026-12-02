@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -51,7 +52,9 @@ int converge(int argc, char **argv) {
 	}
 	std::vector<double> lengths;
 	for (int k = 1; k < argc; ++k) {
-		lengths.push_back(std::atof(argv[k]));
+		// (Stage 132) a length as a number or a fraction ("1/120": atof alone read it as 1 s)
+		const char *slash = std::strchr(argv[k], '/');
+		lengths.push_back(slash != nullptr ? std::atof(argv[k]) / std::atof(slash + 1) : std::atof(argv[k]));
 	}
 	if (lengths.empty()) {
 		lengths = { 1.0 / 60.0, 0.1, 1.0, 10.0, 60.0 };
@@ -69,7 +72,8 @@ int converge(int argc, char **argv) {
 			return v != nullptr ? std::atof(v) : fallback;
 		};
 		const lab::ConvergeRun run = lab::converge_play(bench, script, ticks, [&](lab::Lab &l) {
-			l.set_guide_limits(env("CHEM_GUIDE_K", 0.5), env("CHEM_GUIDE_HIDDEN_K", 0.03), env("CHEM_GUIDE_SHARE", 0.02), env("CHEM_GUIDE_HIDDEN_SHARE", 0.01));
+			l.set_guide_limits(env("CHEM_GUIDE_K", 0.5), env("CHEM_GUIDE_HIDDEN_K", 0.03), env("CHEM_GUIDE_SHARE", 0.02), env("CHEM_GUIDE_HIDDEN_SHARE", 0.01),
+					env("CHEM_GUIDE_HIDDEN_J", -1.0)); // (Stage 132)
 		});
 		if (!run.failed.empty()) {
 			std::printf("%10.4g  failed: %s\n", lengths[n], run.failed.c_str());
