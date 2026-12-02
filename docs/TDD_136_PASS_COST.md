@@ -68,4 +68,18 @@ compiler writes every call out where it is made: each call of `ray_met` is a who
   beams 50.4 s and with groups 93.2 s, against 108.8 and 216.9; the whole first compile about 2.5 minutes, from about
   6. The frames' cost the same (after Stage 134's benches at half scale: settled 7.20 ms, carried 7.11, stirred 20.73).
 
+- **Where a frame's cost now is** (after Stage 134's benches at half scale; windowed, back to back): with every
+  reflection walked, settled 7.08 ms, carried 7.20, poured 10.13, at rest 10.39, stirred 21.37, fast 10.83, infrared
+  9.25; with no reflection walked at all, settled 7.08, carried 7.13, poured 10.18, at rest 10.19, stirred 12.36, fast
+  10.90, infrared 9.22. Only stirring costs more: the first surface's mirror about 1 ms of it (13.36 with that alone),
+  the later branch about 8, and of those about 7.5 the corrections' (13.40 with no correction walking its branch).
+  While a vortex turns, a stirred liquid's pixels take their corrections at every frame, each walking its drawn branch:
+  traced again from inside the swirling liquid, then walked.
+- **Tried and withdrawn** (not committed): the beam's middle ray walking its branch at its first and last nodes only,
+  the two between read between them (stirred 20.87 ms: the beam's own branches were not the cost); and a correction
+  walking its branch a quarter of the time, its mirror's light standing for the branch's otherwise (unbiased, exact in a
+  room of one radiance): 16 of the optics tests that hold a pixel to the truth in a set number of frames failed (the
+  demo's flask b* 1.93 from its truth, against 1; a held vessel's 214 pixels a mean of 1.60 on the eye metric, against
+  1.5): four times the branch's noise is more than those frames average away.
+
 ## Open
