@@ -1741,6 +1741,28 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			group_clear[static_cast<size_t>(root[static_cast<size_t>(b)])] = true;
 		}
 	}
+	// (Stage 133, the user's choice) each body's colour: its rows of light (what it lets through, takes in, glows, hazes), and
+	// its strata's. A pixel's kept beams carry its reflections' light, which a colour changing alone changes: a clear
+	// vessel's own colour is in its shape (its later branch goes back through its liquid), and the colour of what its
+	// reflections may meet, in another layer, in what its pixels follow. (Every fourth wavelength: a colour changes
+	// smoothly across the spectrum.)
+	std::vector<float> colour_tag(static_cast<size_t>(count), 0.0f);
+	for (int b = 0; b < count; ++b) {
+		const double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
+		uint64_t h = 1469598103934665603ull;
+		const auto rows_of = [&](size_t its) {
+			if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
+				for (size_t i = its * ROWS_PER_SET * ROW; i < (its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW); i += 4) {
+					h = fnv(&rows[i], sizeof(float), h);
+				}
+			}
+		};
+		rows_of(static_cast<size_t>(t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + SET) * 4]));
+		for (int j = 0; lie[2] > 0.5 && j < static_cast<int>(lie[STRATA_LIE]) && j < trace::STRATA_MOST; ++j) {
+			rows_of(static_cast<size_t>(lie[STRATA_SETS + j]));
+		}
+		colour_tag[static_cast<size_t>(b)] = tag(h);
+	}
 	// Which bodies a body's pixels follow (GAME_SPEC §12.3): those on a layer further from the eye that share its rows, and
 	// (Stage 114) those of its own complex, where they stand and what lies in them. A ray goes on to no other body of its
 	// own layer; one turned back toward the eye meets the layers in front, whose bodies its pixel then does not follow:
@@ -1787,6 +1809,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const float *other = &t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + RECT) * 4];
 			if (all ? o != b : (reaches(o, b, layer, rect, other) || mirrored(o, b, layer))) {
 				lower = true;
+				if (mirrored(o, b, layer)) {
+					h = fnv(&colour_tag[static_cast<size_t>(o)], sizeof(float), h); // (Stage 133: what its reflections may meet)
+				}
 				h = fnv(other, 4 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + FORM) * 4], 4 * sizeof(float), h);
 				h = fnv(&t[static_cast<size_t>(HEADER_VECS + o * BODY_VECS + IDS) * 4], 2 * sizeof(float), h);
@@ -1855,6 +1880,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const double is[2] = { to, liquid ? 1.0 : 0.0 };
 					lying = fnv(is, sizeof is, lying);
 				}
+			}
+			if (bends(b)) {
+				h = fnv(&colour_tag[static_cast<size_t>(b)], sizeof(float), h); // (Stage 133: its later branch's light, through it)
 			}
 			shape_tag[static_cast<size_t>(b)] = tag(h);
 			// (Stage 65: and its liquid's surface row, FORM z, which says where a ray is in its liquid's core; it
@@ -1993,6 +2021,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 					lower = true;
 					h = fnv(&shape_tag[static_cast<size_t>(o)], sizeof(float), h);
+					if (mirrored(o, b, layer)) {
+						h = fnv(&colour_tag[static_cast<size_t>(o)], sizeof(float), h); // (Stage 133: what its reflections may meet)
+					}
 					now = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), now);
 					was = fnv(&content_was[static_cast<size_t>(o)], sizeof(float), was);
 					if (!near && zone_lo[static_cast<size_t>(o)] <= zone_hi[static_cast<size_t>(o)]) {

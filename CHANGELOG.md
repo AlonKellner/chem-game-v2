@@ -13,11 +13,22 @@
   read: dragged to 50 mL it set 47.5), the bench's centimetres (where tubing is laid, a carried thermometer's stem).
 - A signal part stays one square (the user's "One square, big clicks"): a press takes the nearest handle; a handle
   pressed and let go where it was is a click on the part; what is in hand has no handles.
-- The user's choice (2026-12-02): beams kept by zone save at least 10 % of those traced again (12.3 % on the half-scale
-  bench, where Stage 135 held 15 %). A grab's margin about an item is at the bench's scale (a part's stays 6 px).
+- Beams kept by zone: 12.3 % saved on the half-scale bench (the user's floor of 10 %, 2026-12-02; Stage 133's "never
+  more spent" stands). A grab's margin about an item is at the bench's scale (a part's stays 6 px).
   Stage 130's benches (alum, ammine) moved too; `tools/taller_bench.py` moves only what is not yet at the shape.
 - Open: at half scale O4 finds 1 to 5 edge pixels in 20,000 that settle short of the truth (the pass is its frames'
   to a few thousandths), and an infrared flame pixel past the picture's range.
+## 0.135.2 (Stage 133)
+
+- §12.3 (Stage 133, `docs/TDD_133_INNER_REFLECTIONS.md`; the user's rules, 2026-12-01): **a later clear surface's
+  reflection is a branch, walked once**: a ray splits only at the clear surfaces its own path crosses (a reflected ray
+  is not reflected again); each branch is the body's tracer started from its surface, then walked. The truth sums
+  every branch; the pass walks the strongest later one as `ray_met`'s third leg, and the corrections draw the rest
+  (`O27`), each branch weighed by what the bodies before it passed, one number a ray. A clear vessel's colour is in its
+  shape, and what its reflections may meet in another layer in what its pixels follow (the user's choice: a pixel's
+  kept beams carry its reflections' light). The GPU's frame 3 to 6 ms more while things move; its first compile about
+  three minutes (`make pass-cost` and `make screenshots` windowed to 600 s). Open: a mercury rim pixel settles 8.6 off
+  (`reflection.5` allows one, none past 12).
 
 ## 0.135.1 (2026-12-01, Stage 130; alum, the copper-ammonia salt, salts in water-ethanol)
 

@@ -69,7 +69,8 @@ next after Stage 102 landed.
   a record holds.
 - **Beams kept by zone while a bottle pours and a flask is stirred** (`kept.2`) save 12.3 % of those traced again at
   the half scale (30,233 against 34,463), where Stage 135 held them to 15 %: the user's choice (2026-12-02), a floor
-  of 10 %. Held beams over the screen and the pixels a test samples moved with the glass's area as above (`kept.1`,
+  of 10 %; Stage 133, landed before, holds it to no more spent (a clear vessel's colour in its shape: a pour's mixing
+  reads its pixels again), which stands. Held beams over the screen and the pixels a test samples moved with the glass's area as above (`kept.1`,
   the upside-down bottle's `pour.9`); the divider's tint profile (1.2 mm, a pixel at half scale) is held in pixels on
   a bench of its own at 28 x 15 (`sides_optics.3`). A grab's margin about an item is at the bench's scale (6 px at 15
   rows; a part's a fixed 6): fixed, the margin of a test tube standing in a bath took the bath's middle, and a second
