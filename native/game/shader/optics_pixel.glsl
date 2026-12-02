@@ -4081,7 +4081,10 @@ OPTICS_THREAD bool ray_chained = false;
 // turned it, the nearest thing of each (a complex by its surfaces, a flat thing as a box as deep as it is wide), each
 // once, while it comes on toward the eye. Then the room's faces. Nothing meets another thing of its own layer. A body is
 // traced in one place of it (the GPU's compiler writes every call out where it is made).
-RayMet ray_met(vec2 p, float nm) {
+// (Stage 136: `lit`, whether what it brings is asked, its reflections' light with it; else only where it lands, its
+// route and the rows it passes, and its reflections are not walked: a ray of a beam's corner, or one that finds where a
+// way changes. A call that says so as a constant is written out by the GPU's compiler without them.)
+RayMet ray_met(vec2 p, float nm, bool lit) {
 #ifdef OPTICS_RAY_HOOK
 	OPTICS_RAY_HOOK();
 #endif
@@ -4141,8 +4144,8 @@ RayMet ray_met(vec2 p, float nm) {
 	bool b_through = false;
 	for (int leg = 0; leg < 3; leg++) {
 		if (leg >= 1) {
-			if (leg == 1 ? m_slot < 0 : b_slot < 0) {
-				break; // (no first clear surface: none later either)
+			if (!lit || (leg == 1 ? m_slot < 0 : b_slot < 0)) {
+				break; // (no first clear surface: none later either; or its light not asked)
 			}
 			main_r = r;
 			r.count = 0;
@@ -4586,8 +4589,8 @@ RayMet ray_met(vec2 p, float nm) {
 			// (Stage 133) its light, by its share, to the body whose surface it was: the first's mirror (leg 1); the later
 			// branch (leg 2: a beam's the strongest, by its share; a correction's drawn, by all the later shares it stands for)
 			int slot = leg == 1 ? m_slot : b_slot;
-			float lit = (leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12))) * light;
-			main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + lit : main_r.mlit.x, slot == 1 ? main_r.mlit.y + lit : main_r.mlit.y, slot == 2 ? main_r.mlit.z + lit : main_r.mlit.z, slot == 3 ? main_r.mlit.w + lit : main_r.mlit.w);
+			float brought = (leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12))) * light;
+			main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + brought : main_r.mlit.x, slot == 1 ? main_r.mlit.y + brought : main_r.mlit.y, slot == 2 ? main_r.mlit.z + brought : main_r.mlit.z, slot == 3 ? main_r.mlit.w + brought : main_r.mlit.w);
 			if (leg == 2 && ray_draw < 0.0) {
 				float w = b_best;
 				main_r.mshare = vec4(slot == 0 ? main_r.mshare.x + w : main_r.mshare.x, slot == 1 ? main_r.mshare.y + w : main_r.mshare.y, slot == 2 ? main_r.mshare.z + w : main_r.mshare.z, slot == 3 ? main_r.mshare.w + w : main_r.mshare.w);
@@ -4783,7 +4786,7 @@ void corner_step(vec2 corner) {
 		int way = ray_way;
 		ray_way = 0;
 		for (int w = 0; w < 4; w++) {
-			RayMet m = ray_met(corner, place_nm(float(w) / 3.0));
+			RayMet m = ray_met(corner, place_nm(float(w) / 3.0), false);
 			xs[w] = m.x;
 			ys[w] = m.y;
 			span = vec2(min(span.x, m.span.x), max(span.y, m.span.y));
@@ -4982,7 +4985,7 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				m.y = corner_vec(at + 1)[w];
 				m.route = same || w == 0 ? first : first ^ 1u; // (at a later node it goes another way: which, no one asks)
 			} else {
-				m = ray_met(p, place_nm(mix(g_lo, g_hi, w == 4 ? 1.0 / 6.0 : float(w) / 3.0)));
+				m = ray_met(p, place_nm(mix(g_lo, g_hi, w == 4 ? 1.0 / 6.0 : float(w) / 3.0)), j == 0 && w != 4); // (the middle ray's light is the beam's)
 			}
 			if (w == 4) {
 				b.px = m.x;
@@ -5432,7 +5435,7 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 	vec2 p = vec2(q.x - half_size + s.x * q.size, q.y - half_size + s.y * q.size);
 	// (Stage 133) its later branch drawn by share, from its place and wavelength
 	ray_draw = fract(0.7548776662466927 * s.x + 0.5698402909980532 * s.y + 0.0137 * nm);
-	RayMet m = ray_met(p, nm);
+	RayMet m = ray_met(p, nm, true);
 	ray_draw = -1.0;
 	ray_way = way;
 	vec2 traced = ray_shade(m, nm);
@@ -5538,7 +5541,7 @@ vec2 beam_cut(vec2 pa, float ga, vec2 pb, float gb) {
 	for (int it = 0; it < 12; it++) {
 		// the two ends first, then the halvings
 		float mid = it == 0 ? 0.0 : (it == 1 ? 1.0 : 0.5 * (lo + hi));
-		uint here = ray_met(vec2(mix(pa.x, pb.x, mid), mix(pa.y, pb.y, mid)), place_nm(mix(ga, gb, mid))).route;
+		uint here = ray_met(vec2(mix(pa.x, pb.x, mid), mix(pa.y, pb.y, mid)), place_nm(mix(ga, gb, mid)), false).route;
 		if (it == 0) {
 			route = here;
 		} else if (it == 1) {
@@ -6811,7 +6814,7 @@ float relay_point(vec2 f, float nm) {
 		return 1.0;
 	}
 	if (q.refractor >= 0 || q.ways) {
-		RayMet m = ray_met(f, nm);
+		RayMet m = ray_met(f, nm, true);
 		vec2 t = ray_shade(m, nm);
 		return t.x + t.y; // (the wall is the room's black body: 1)
 	}
