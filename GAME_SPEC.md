@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.135.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.135.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1356,7 +1356,9 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   no further, unless its salt crystallizes first; a funnel's first drop, a milligram drying in an empty beaker's
   air, stays a solution. (Before: its ions were left with a quantum of water, where Pitzer's sums diverge, ln
   gamma near -3.5e5, and its entropy was no function of its state: the next drop diluted it, and the world's
-  entropy fell.)
+  entropy fell.) (Stage 130) A rated reaction is bound the same way: none takes a solution past the edge, and none
+  strengthens one already past it (a dried crystal of the ammine salt dissolved into the last milligram of its wash,
+  its own water of crystallisation keeping the film alive at tens of mol/kg, and lost its ammonia to the air).
 
 **What follows without being written:** water under dry air evaporates until its partial
 pressure is the saturation pressure, and cools doing it. A flask of boiling water sits at the
@@ -1588,6 +1590,20 @@ electrons; its equilibrium is its species' Gibbs energies, as the standard poten
 - **Their look** (§12): each metal's diffuse colour is its normal-incidence reflectance by Fresnel from its measured
   n + k, a deposit's fine grains darker (design); their long-wave emissivity polished metal's. No gloss: a solid is drawn
   diffuse (true metal reflection at a solid's surface is open).
+
+**Alum and the copper-ammonia salt** (Stage 130; `docs/TDD_130_ALUM_AMMINE.md`; `docs/CURRICULUM.md`, experiment 51).
+- **Aluminium in base**: 2 Al + 2 OH⁻ + 6 H₂O → 2 Al(OH)₄⁻ + 3 H₂, the surface law first order in hydroxide at
+  Porciúncula et al.'s rate and activation energy for foil (37.3 kJ/mol); the acid then brings aluminium hydroxide down
+  and takes it up again (Stages 76 and 81's equilibria, and acid on aluminate directly, Al(OH)₄⁻ + H⁺ → Al(OH)₃ + H₂O:
+  the same balance, its own path; taken through the hydroxide and water's ionisation alone, a pour of acid into hot
+  aluminate left the fast equilibria thousands of rounds from it, each moved by traces).
+- **Potassium alum**, KAl(SO₄)₂·12H₂O (NBS's thermodynamics), crystallising by the surface law at Temmel et al.'s
+  growth; its solubility Seidell's from 0 to 90 C through an Al³⁺–SO₄²⁻ Pitzer pair calibrated on it.
+- **Tetraamminecopper(II) sulfate**, [Cu(NH₃)₄]SO₄·H₂O: its entropy calibrated to its one measured solubility (Brauer);
+  ethanol brings it out by Born's term (§10, Salts in mixed solvents), the model's prediction.
+- **A dry crystal stays one** (the surface law): a solid gives its species up into a solution only where a liquid that
+  dissolves is there to hold them; a dry hydrate or ammine does not dissolve into the water of its own crystals (what
+  a dry solid loses, its water or ammonia, is a reaction of its own: none for these two).
 **Demo subset:**
 - CuSO₄ and H₂SO₄ as electrolytes of their ions (§4.6, §10). CuSO₄(aq)'s `Hf`, `S°` and `Cp` are
   fitted to the solubility curve.
@@ -1703,9 +1719,26 @@ function of composition alone: the excess is entropic, the energy the species ta
 it meets (`splits`: water and cyclohexane) is "Liquids that do not mix", above (Stage 99; until then it mixed ideally:
 one liquid holding both would stand at activities far above 1). Each pair is fitted to measured isobaric vapour-liquid
 equilibria with the game's own vapour pressures; the vapours' rows are calibrated to measured vapour pressures (the
-game holds heat capacities constant, and its vapour is an ideal gas). Molality is still per 55.51 mol of the cell's
-liquid, and water's ionisation reads water's activity without its NRTL share: a salt in a mixed solvent (experiment
-51) is the follow-up's (Open).
+game holds heat capacities constant, and its vapour is an ideal gas). Water's ionisation reads water's activity
+without its NRTL share.
+
+**Salts in mixed solvents (Stage 130; `docs/TDD_130_ALUM_AMMINE.md`; the user's choices of 2026-12-01: Born by the
+mixture's measured dielectric constant, each measured salt's residual in its ions' radii).**
+- Molality is per kilogram of the liquids that dissolve: each liquid's moles weighted by its molar mass over water's
+  (`SpeciesDef::solvent_weight`, water exactly 1, so water alone is unchanged to the bit), the same weight in its
+  activity's `−φ n_particles / n_liquid` term.
+- The mixture's dielectric constant `ε` at 20 C: a pair's measured table where the liquids are water and one other
+  (`liquids.json` `pairs` `dielectric`, ethanol's Mohsen-Nia and Amiri's), read straight between its rows; else the
+  liquids' mole-fraction mean of their own (`dielectric`). Held at every temperature.
+- Each ion's ln γ gains Born's `z² e² N_A / (8π ε0 R T0 r) (1/ε − 1/ε_w)`, `r` its Born radius (`solutions.json`
+  `born`: Marcus's radius in water; the ions of a salt measured in water-ethanol fitted to it), T0 25 C as A_φ.
+  Debye-Hückel's A and Pitzer's β stay water's (scaling A by ε^-3/2 over-corrected every salt measured).
+- Each liquid's activity takes its share of the Born term, `−Σ_j n_j z_j² B/r_j · (∂ε/∂n_k) / ε²`, by the table's
+  exact slope, so the ions' and liquids' activities are one Gibbs energy's derivatives (Gibbs-Duhem held by a test to
+  1e-5 of its terms, and the world's entropy, T2).
+- Gated: NaCl and KCl saturate water-ethanol at Galleguillos et al.'s solubilities to 90 % ethanol, copper sulfate at
+  Urrejola et al.'s to 20 %, within 0.25 in the saturation index (one doubtful point 0.45; `docs/DATA_SOURCES.md`). A
+  salt not measured (alum, the ammine) is Born alone: the model's prediction.
 
 **Electrolytes (Pitzer).** The solution's excess Gibbs energy, per kilogram of water `w`:
 
@@ -2994,7 +3027,12 @@ drawer). Items:
 - **A filter crucible** (Stage 85, glassware `filter_crucible`): a sintered glass crucible, its flat frit draining by
   Darcy's law under a water pump's suction and its liquid's own head; drained, it keeps its frit's water and its
   cake's pores' (a wet cake, its porosity 0.5), which only drying takes. Bulb pipettes of 5 and 10 mL (ISO 648, Stage
-  85) beside the 25. A pipette empty to its tolerance draws to its mark again.
+  85) beside the 25. A pipette empty to its tolerance draws to its mark again. (Stage 130, the user's choice: "suction
+  draws air") Drained on its flask, the pump draws the room's air through its cake by the frit's own law, Darcy's at the
+  pump's difference, its water's permeability scaled by water's viscosity over air's (some 1.8 L a minute): the air
+  leaves the cake's pores at their liquid's saturation, an exchange through its mouth at that rate, so a cake washed
+  with ethanol dries on the flask in minutes, one wet with water in hours, and cools as it dries. Off its flask, or with
+  liquid still over its frit, none.
 - **viewer** (Stage 42): the spectral viewer, an instrument with no cell and no edge: it holds no
   matter and changes nothing in the world (the world and its digest are the same with it and
   without it). Its screen shows the spectrum its probe reads (§12: the spectrum probe), always:
@@ -4525,6 +4563,9 @@ stand on.
       11.81.
   - Step E (Stage 85, `docs/TDD_85_ANALYSIS.md`; experiment 51, alum and the copper–ammonia salt, moved after steps F
     and I, the user's scope):
+    - `alum` and `ammine` (experiment 51, Stage 130): alum from 0.50 g of aluminium foil, and tetraamminecopper(II)
+      sulfate from 2.50 g of copper sulfate crystals brought out by ethanol; each filtered on a weighed sintered
+      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield.
     - `gravimetric` (experiment 10): an unknown chloride's silver chloride, filtered into a weighed sintered glass
       crucible on a suction flask, washed twice, dried in the oven at 110 C to constant mass (two weighings agree within
       the balance's 0.2 mg) and weighed; 0.10885 M found against 0.10884.

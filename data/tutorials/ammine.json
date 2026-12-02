@@ -1,0 +1,613 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §9, §10, §13.7, Stage 130; docs/CURRICULUM.md, experiment 51) on data/benches/ammine.json: tetraamminecopper(II) sulfate brought out of its solution by ethanol, and its percent yield.",
+	"title": "Experiment: the copper-ammonia salt",
+	"bench": "../benches/ammine.json",
+	"steps": [
+		{
+			"part": "Predict",
+			"title": "Your guess",
+			"text": "2.50 g of copper sulfate crystals can make at most 2.46 g of the deep blue ammine salt. What share of that do you expect to collect, in per cent?",
+			"checks": [
+				{
+					"text": "a prediction made",
+					"when": {
+						"predicted": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "predict:0"
+				},
+				{
+					"type": "85"
+				},
+				{
+					"click": "predict:make"
+				}
+			]
+		},
+		{
+			"part": "The crucible",
+			"title": "The empty crucible weighed",
+			"text": "Pick up the crucible and click the balance: it stands on the pan. Right-click the balance and click \"+ mass\".",
+			"checks": [
+				{
+					"text": "its mass recorded",
+					"when": {
+						"all": [
+							{
+								"item": "scale",
+								"under": "crucible"
+							},
+							{
+								"item": "scale",
+								"recorded": "reads_g"
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "Off the balance",
+			"text": "Pick up the crucible and put it on the bench.",
+			"checks": [
+				{
+					"text": "off the balance",
+					"when": {
+						"not": {
+							"item": "scale",
+							"under": "crucible"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:14,4"
+					]
+				}
+			]
+		},
+		{
+			"part": "1: In ammonia",
+			"title": "Ammonia",
+			"text": "Pick up the ammonia, right-click the beaker of crystals, type 10 and click \"pour\".",
+			"checks": [
+				{
+					"text": "10 mL of ammonia in",
+					"when": {
+						"quantity": {
+							"item": "beaker",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 9
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:ammonia",
+						"item:beaker"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Water",
+			"text": "Pick up the water, right-click the beaker, type 10 and click \"pour\"; right-click the beaker and stir it.",
+			"checks": [
+				{
+					"text": "10 mL of water in",
+					"when": {
+						"quantity": {
+							"item": "beaker",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 19
+					}
+				},
+				{
+					"text": "the beaker stirred",
+					"when": {
+						"item": "beaker",
+						"stirred": true
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:water",
+						"item:beaker"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"click": "item:beaker"
+				},
+				{
+					"click": "stir:beaker"
+				},
+				{
+					"click": "speed:10"
+				}
+			]
+		},
+		{
+			"title": "Deep blue",
+			"text": "Wait for the crystals to dissolve.",
+			"checks": [
+				{
+					"text": "the crystals dissolved",
+					"wait": true,
+					"when": {
+						"item": "beaker",
+						"species": "copper_sulfate_pentahydrate",
+						"below_g": 0.002
+					}
+				}
+			]
+		},
+		{
+			"part": "2: Ethanol",
+			"title": "Ethanol",
+			"text": "Pick up the ethanol, right-click the beaker, type 20 and click \"pour\".",
+			"checks": [
+				{
+					"text": "20 mL of ethanol in",
+					"when": {
+						"item": "ethanol",
+						"species": "ethanol",
+						"below_g": 185
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:ethanol",
+						"item:beaker"
+					]
+				},
+				{
+					"type": "20"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Into the ice bath",
+			"text": "Pick up the beaker, right-click the ice bath and click \"stand it in\".",
+			"checks": [
+				{
+					"text": "the beaker in the bath",
+					"when": {
+						"item": "beaker",
+						"place": "in"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"item:bath"
+					]
+				},
+				{
+					"click": "panel:stand"
+				}
+			]
+		},
+		{
+			"title": "Crystals",
+			"text": "Wait while it cools and the crystals grow.",
+			"checks": [
+				{
+					"text": "under 3 C",
+					"wait": true,
+					"when": {
+						"item": "beaker",
+						"below_c": 3
+					}
+				},
+				{
+					"text": "blue crystals",
+					"wait": true,
+					"when": {
+						"item": "beaker",
+						"species": "tetraamminecopper_sulfate",
+						"above_g": 1.5
+					}
+				}
+			]
+		},
+		{
+			"part": "3: Filtering",
+			"title": "The crucible on the suction flask",
+			"text": "Pick up the crucible and click the flask.",
+			"checks": [
+				{
+					"text": "the crucible on the flask",
+					"when": {
+						"item": "crucible",
+						"on": "flask"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:flask"
+					]
+				}
+			]
+		},
+		{
+			"title": "Out of the bath",
+			"text": "Pick up the beaker and put it on the bench.",
+			"checks": [
+				{
+					"text": "the beaker out of the bath",
+					"when": {
+						"not": {
+							"item": "beaker",
+							"place": "in"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"square:4,4"
+					]
+				}
+			]
+		},
+		{
+			"title": "Pour it through",
+			"text": "Pick up the beaker, right-click the crucible, type 20 and click \"pour\".",
+			"checks": [
+				{
+					"text": "about 20 mL poured",
+					"when": {
+						"item": "beaker",
+						"species": "water",
+						"below_g": 10
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "20"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait for the crucible to drain.",
+			"checks": [
+				{
+					"text": "drained",
+					"wait": true,
+					"when": {
+						"item": "crucible",
+						"species": "water",
+						"below_g": 6
+					}
+				}
+			]
+		},
+		{
+			"title": "The rest",
+			"text": "Pick up the beaker, right-click the crucible and click \"pour\", then again and click \"tip in\" for the crystals left.",
+			"checks": [
+				{
+					"text": "no crystals left in the beaker",
+					"when": {
+						"item": "beaker",
+						"species": "tetraamminecopper_sulfate",
+						"below_g": 0.002
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:beaker",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"drag": [
+						"item:beaker",
+						"item:crucible"
+					]
+				},
+				{
+					"click": "panel:tip:solid"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait until no more runs through: the crystals keep only the liquid in their pores.",
+			"checks": [
+				{
+					"text": "drained",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "crucible",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 3.8
+					}
+				}
+			]
+		},
+		{
+			"title": "Washed",
+			"text": "Pick up the ethanol, right-click the crucible, type 10 and click \"pour\".",
+			"why": "The crystals hold the liquid they grew in, with what stays dissolved in it; ethanol, which dissolves neither salt, washes it out, and dries far faster than water.",
+			"checks": [
+				{
+					"text": "washed once",
+					"when": {
+						"item": "ethanol",
+						"species": "ethanol",
+						"below_g": 179
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:ethanol",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait until no more runs through: the crystals keep only the liquid in their pores.",
+			"checks": [
+				{
+					"text": "drained",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "crucible",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 3.8
+					}
+				}
+			]
+		},
+		{
+			"title": "Washed again",
+			"text": "Pick up the ethanol, right-click the crucible, type 10 and click \"pour\".",
+			"checks": [
+				{
+					"text": "washed twice",
+					"when": {
+						"item": "ethanol",
+						"species": "ethanol",
+						"below_g": 171
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:ethanol",
+						"item:crucible"
+					]
+				},
+				{
+					"type": "10"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"title": "Until it has run through",
+			"text": "Wait until no more runs through: the crystals keep only the liquid in their pores.",
+			"checks": [
+				{
+					"text": "drained",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "crucible",
+							"what": "condensed_ml"
+						},
+						"compare": "below",
+						"value": 3.8
+					}
+				}
+			]
+		},
+		{
+			"part": "4: Weighing",
+			"title": "Dry on the suction",
+			"text": "Leave the crucible on the suction flask: the pump draws the room's air through the crystals and carries the ethanol off. Wait until they are dry.",
+			"why": "The air leaves the cake's pores at its liquid's vapour pressure: ethanol's, 5.8 kPa at 20 C, is two and a half times water's, which is why the crystals are washed with it. The cake cools as it dries.",
+			"checks": [
+				{
+					"text": "dry",
+					"wait": true,
+					"when": {
+						"all": [
+							{
+								"item": "crucible",
+								"species": "water",
+								"below_g": 0.001
+							},
+							{
+								"item": "crucible",
+								"species": "ethanol",
+								"below_g": 0.001
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Back to the room's temperature",
+			"text": "Pick up the crucible and put it on the bench; wait until it is at the room's temperature.",
+			"why": "A cold crucible chills the air over the pan; cold air is denser, and the balance reads it.",
+			"checks": [
+				{
+					"text": "off the flask",
+					"when": {
+						"not": {
+							"item": "crucible",
+							"on": "flask"
+						}
+					}
+				},
+				{
+					"text": "at the room's temperature",
+					"wait": true,
+					"when": {
+						"item": "crucible",
+						"above_c": 19.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:14,4"
+					]
+				}
+			]
+		},
+		{
+			"title": "Weighed",
+			"text": "Pick up the crucible and click the balance; right-click the balance and click \"+ mass\".",
+			"checks": [
+				{
+					"text": "its mass recorded",
+					"when": {
+						"all": [
+							{
+								"item": "scale",
+								"under": "crucible"
+							},
+							{
+								"item": "scale",
+								"recorded": "reads_g",
+								"recorded_count": 2
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:crucible",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		}
+	],
+	"report": [
+		{
+			"label": "the salt collected",
+			"unit": "g",
+			"truth": "(crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g)",
+			"tolerance": 0.005,
+			"why": "The crucible with the crystals, less the crucible: the salt, and whatever the liquor left on it as it dried."
+		},
+		{
+			"label": "the percent yield",
+			"unit": "%",
+			"truth": "100 * (crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g) / 2.4605",
+			"tolerance": 1.5,
+			"predict": true,
+			"why": "100 x the salt collected / 2.46 g, what 2.50 g of CuSO4.5H2O (10.0 mmol) makes at most (245.74 g/mol)."
+		}
+	]
+}

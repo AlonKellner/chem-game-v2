@@ -410,6 +410,28 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		}
 		solution.a_phi = solutions_json.at("a_phi").get<double>();
 		solution.b = solutions_json.at("b").get<double>();
+		solution.water_dielectric = water_json.empty() ? 0.0 : water_json.value("dielectric", 0.0); // (Stage 130)
+		// (Stage 130) each ion's Born radius: its own, or the default; plus the offset (Angstrom in the data, m here)
+		if (solutions_json.contains("born")) {
+			const json &born = solutions_json.at("born");
+			// (Latimer, Pitzer and Slansky's form: a cation's and an anion's offsets apart)
+			const double cation_offset = born.value("cation_offset_a", 0.0), anion_offset = born.value("anion_offset_a", 0.0), fallback = born.at("default_a").get<double>();
+			for (chem::IonDef &ion : solution.ions) {
+				const std::string name(ion.name);
+				const double offset = ion.charge > 0 ? cation_offset : anion_offset;
+				const double r = born.at("radii_a").contains(name) ? born.at("radii_a").at(name).get<double>() : fallback;
+				if (!(r + offset > 0.0)) {
+					fail(solutions_file, "ion " + name + "'s Born radius and the offset come to nothing");
+				}
+				ion.born_radius = (r + offset) * 1e-10;
+			}
+			for (const auto &[name, value] : born.at("radii_a").items()) {
+				const bool known = std::any_of(solution.ions.begin(), solution.ions.end(), [&](const chem::IonDef &ion) { return ion.name == name; });
+				if (!known && name != "note") {
+					fail(solutions_file, "a Born radius names ion " + name + ", which no species is made of");
+				}
+			}
+		}
 		// each ion's diffusion coefficient at 25 C, and the solvent's viscosity (GAME_SPEC §7)
 		if (solutions_json.contains("diffusion")) {
 			for (const auto &[name, value] : solutions_json.at("diffusion").items()) {
@@ -527,6 +549,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				}
 			}
 			def.dissolves = l.value("dissolves", true);
+			def.dielectric = l.value("dielectric", 0.0); // (Stage 130)
 			// (Stage 100) its angle of contact with glass, degrees (none: it wets it)
 			const double contact = l.value("contact_glass_deg", 0.0);
 			if (!(contact >= 0.0) || !(contact <= 180.0)) {
@@ -547,6 +570,16 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				pair.tau_ba = p.at("tau_ba").get<double>();
 				pair.alpha = p.at("alpha").get<double>();
 				pair.splits = p.value("splits", false);
+				if (p.contains("dielectric")) { // (Stage 130) [a's mole fraction, epsilon] by rising fraction
+					for (const json &row : p.at("dielectric")) {
+						pair.dielectric.emplace_back(row.at(0).get<double>(), row.at(1).get<double>());
+					}
+					for (size_t i = 1; i < pair.dielectric.size(); ++i) {
+						if (!(pair.dielectric[i].first > pair.dielectric[i - 1].first) || !(pair.dielectric[i].second > 0.0)) {
+							fail(liquids_file, "a pair's dielectric constants are by rising mole fraction, each positive");
+						}
+					}
+				}
 				solution.liquid_pairs.push_back(pair);
 			}
 		}
@@ -821,11 +854,11 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	cpp << "};\n\n// the solution model (GAME_SPEC §10): data/solutions.json\nconstexpr IonDef IONS[] = {\n";
 	for (const chem::IonDef &ion : solution.ions) {
 		char diffusion[80];
-		std::snprintf(diffusion, sizeof diffusion, "%.17g, %.17g", ion.diffusion, ion.walden);
+		std::snprintf(diffusion, sizeof diffusion, "%.17g, %.17g, %.17g", ion.diffusion, ion.walden, ion.born_radius);
 		cpp << "\t{ " << quoted(std::string(ion.name)) << ", " << ion.charge << ", " << diffusion << " },\n";
 	}
 	if (ions.empty()) {
-		cpp << "\t{ \"none\", 0, 0.0, 1.0 },\n";
+		cpp << "\t{ \"none\", 0, 0.0, 1.0, 0.0 },\n";
 	}
 	cpp << "};\n\nconstexpr DielectricPoint DIELECTRIC[] = {\n";
 	for (const chem::DielectricPoint &d : solution.dielectric) {
@@ -885,8 +918,8 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	char model[240];
 	std::snprintf(model, sizeof model, "constexpr double A_PHI = %.17g, DEBYE_B = %.17g, IONISATION_H = %.17g, IONISATION_G = %.17g, IONISATION_CP = %.17g;\n", solution.a_phi,
 			solution.b, solution.ionisation_h, solution.ionisation_g, solution.ionisation_cp);
-	char ion_size[80];
-	std::snprintf(ion_size, sizeof ion_size, "constexpr double ION_SIZE = %.17g;\n", solution.ion_size);
+	char ion_size[160];
+	std::snprintf(ion_size, sizeof ion_size, "constexpr double ION_SIZE = %.17g, WATER_DIELECTRIC = %.17g;\n", solution.ion_size, solution.water_dielectric);
 	cpp << "};\n" << model << density_text << compressibility_text << ion_size << "constexpr size_t ION_COUNT = " << ions.size() << ", PAIR_COUNT = " << solution.pairs.size() << ", VISCOSITY_COUNT = " << solution.viscosity.size() << ", SOLVENT_COUNT = " << solution.solvent.size()
 		<< ", DIELECTRIC_COUNT = " << solution.dielectric.size() << ", GAS_VISCOSITY_COUNT = " << solution.gas_viscosity.size() << ";\n";
 	// (Stage 108) the liquids after water and the pairs of liquids
@@ -901,10 +934,10 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		char more[700]; // (Stage 99)
 		std::snprintf(more, sizeof more,
 				"\t\tl.compressibility = { %.17g, %.17g, %.17g, %.17g, %.17g, %.17g };\n\t\tl.compressibility_b = %.17g;\n\t\tl.compressibility_low = %.17g;\n"
-				"\t\tl.compressibility_high = %.17g;\n\t\tl.tension_tc = %.17g;\n\t\tl.tension_a = { %.17g, %.17g, %.17g };\n\t\tl.tension_n = { %.17g, %.17g, %.17g };\n\t\tl.dissolves = %s;\n\t\tl.contact_cos = %.17g;\n",
+				"\t\tl.compressibility_high = %.17g;\n\t\tl.tension_tc = %.17g;\n\t\tl.tension_a = { %.17g, %.17g, %.17g };\n\t\tl.tension_n = { %.17g, %.17g, %.17g };\n\t\tl.dissolves = %s;\n\t\tl.contact_cos = %.17g;\n\t\tl.dielectric = %.17g;\n",
 				l.compressibility[0], l.compressibility[1], l.compressibility[2], l.compressibility[3], l.compressibility[4], l.compressibility[5], l.compressibility_b,
 				l.compressibility_low, l.compressibility_high, l.tension_tc, l.tension_a[0], l.tension_a[1], l.tension_a[2], l.tension_n[0], l.tension_n[1], l.tension_n[2],
-				l.dissolves ? "true" : "false", l.contact_cos);
+				l.dissolves ? "true" : "false", l.contact_cos, l.dielectric);
 		cpp << range << more << "\t\tl.viscosity = {\n";
 		for (const chem::ViscosityPoint &v : l.viscosity) {
 			char point[80];
@@ -922,8 +955,14 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	cpp << "\treturn out;\n}\n\nstd::vector<LiquidPairDef> builtin_liquid_pairs() {\n\treturn {\n";
 	for (const chem::LiquidPairDef &p : solution.liquid_pairs) {
 		char pair[200];
-		std::snprintf(pair, sizeof pair, "\t\tLiquidPairDef{ %d, %d, %.17g, %.17g, %.17g, %s },\n", p.a, p.b, p.tau_ab, p.tau_ba, p.alpha, p.splits ? "true" : "false");
+		std::snprintf(pair, sizeof pair, "\t\tLiquidPairDef{ %d, %d, %.17g, %.17g, %.17g, %s, {", p.a, p.b, p.tau_ab, p.tau_ba, p.alpha, p.splits ? "true" : "false");
 		cpp << pair;
+		for (const auto &[x, e] : p.dielectric) { // (Stage 130)
+			char row[64];
+			std::snprintf(row, sizeof row, " { %.17g, %.17g },", x, e);
+			cpp << row;
+		}
+		cpp << " } },\n";
 	}
 	cpp << "\t};\n}\n";
 	cpp << "\nconstexpr ReactionDef REACTIONS[] = {\n";
@@ -969,6 +1008,7 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		<< "\t\t\t\tstd::vector<DielectricPoint>(DIELECTRIC, DIELECTRIC + DIELECTRIC_COUNT), ION_SIZE,\n"
 		<< "\t\t\t\tstd::vector<ViscosityPoint>(GAS_VISCOSITY, GAS_VISCOSITY + GAS_VISCOSITY_COUNT), COMPRESSIBILITY, COMPRESSIBILITY_B,\n"
 		<< "\t\t\t\tCOMPRESSIBILITY_LOW, COMPRESSIBILITY_HIGH, builtin_liquids(), builtin_liquid_pairs() };\n"
+		<< "\t\tsolution.water_dielectric = WATER_DIELECTRIC; // (Stage 130)\n"
 		<< "\t\tstd::optional<SpeciesTable> made = SpeciesTable::make(std::vector<ElementDef>(std::begin(ELEMENTS), std::end(ELEMENTS)),\n"
 		<< "\t\t\t\tstd::vector<SpeciesDef>(std::begin(SPECIES), std::end(SPECIES)), &why, std::move(solution));\n"
 		<< "\t\tif (!made) {\n\t\t\tbroken(why);\n\t\t}\n"

@@ -65,6 +65,9 @@ struct IonDef {
 	// (Stage 65) Walden's rule with an exponent of its own: D goes as T / viscosity^walden from 25 C (1: Stokes and
 	// Einstein; H+'s protons hop, Grotthuss, and follow the viscosity less)
 	double walden = 1.0;
+	// (Stage 130) its Born radius, m: what its charge's field holds in a solvent of another dielectric constant than
+	// water's (its radius in water, data/solutions.json's `born`); 0: the table's default
+	double born_radius = 0.0;
 };
 
 // The solvent's dielectric constant at one temperature (Stage 65, GAME_SPEC §10: what sets the ions' atmosphere in
@@ -121,6 +124,8 @@ struct LiquidDef {
 	double contact_cos = 1.0;
 	// (Stage 99) false: it holds nothing dissolved (mercury, an oil): molality is per the liquids that do
 	bool dissolves = true;
+	// (Stage 130) its static dielectric constant at 20 C; 0: none known (it is left out of a mixture's)
+	double dielectric = 0.0;
 };
 // (Stage 108) Two liquids' NRTL parameters (GAME_SPEC §10): ln gamma of each in the other from tau_ab, tau_ba and alpha,
 // held at every temperature (G^E / RT a function of composition alone: the excess is entropic). `splits`: the pair
@@ -130,6 +135,9 @@ struct LiquidPairDef {
 	int32_t a = -1, b = -1; // species indices
 	double tau_ab = 0.0, tau_ba = 0.0, alpha = 0.3;
 	bool splits = false;
+	// (Stage 130) the pair's measured dielectric constant at 20 C against a's mole fraction among the two, by rising
+	// fraction (0 to 1); empty: none (a mixture's is its liquids' mole-fraction mean)
+	std::vector<std::pair<double, double>> dielectric{};
 };
 
 // The electrolyte model of a table (GAME_SPEC §10): the Debye-Hückel term and
@@ -165,6 +173,9 @@ struct SolutionDef {
 	// otherwise than ideally (NRTL)
 	std::vector<LiquidDef> liquids;
 	std::vector<LiquidPairDef> liquid_pairs;
+	// (Stage 130, GAME_SPEC §10, Salts in mixed solvents) water's static dielectric constant at 20 C (a mixture's
+	// against it: the Born term and Debye-Hückel's A in a solvent of other liquids); 0: none (salts are as in water)
+	double water_dielectric = 0.0;
 };
 
 struct SpeciesDef {
@@ -218,6 +229,10 @@ struct SpeciesDef {
 	// (Stage 99) a liquid: whether it holds what is dissolved (its LiquidDef's; water and a liquid with no entry do).
 	// Set by the table, never entered.
 	bool dissolves = true;
+	// (Stage 130) a liquid that dissolves: its molar mass over water's 18.015 g/mol, what a mole of it counts in a
+	// solution's solvent (molality per kg of the liquids, not per mole: ethanol's 2.557); water's exactly 1. Set by the
+	// table, never entered.
+	double solvent_weight = 1.0;
 };
 
 struct SpeciesId {

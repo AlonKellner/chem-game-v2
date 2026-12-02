@@ -4,6 +4,7 @@
 	"liquids": [
 		{
 			"id": "water",
+			"dielectric": 79.99,
 			"note": "viscosity: water's at 0.5 MPa (the liquid to 150 C), mPa s, by rising temperature, read between points in its logarithm, held beyond the ends. solvent: saturated liquid water's properties by temperature (Lienhard, A Heat Transfer Textbook 6.00, Table A.3: rho kg/m3, cp J/kg K, k W/m K, alpha and nu m2/s, Pr, beta 1/K), read between rows, held beyond the ends: its density, for what floats on what (a column's layers, GAME_SPEC §6), its conduction, and boiling's bubbles (§11).",
 			"density": {"note": "the solvent's density at 1 atm (Stage 67: what a liquid's and a solute's volume grow by with temperature), kg/m^3: (a0 + a1 t + ... + a5 t^5) / (1 + b t), t in C, its range in C; beyond it, its value and slope at the end", "source": "Kell, J. Chem. Eng. Data 20 (1975) 97, eq. 16: air-free water, 0 to 150 C", "numerator": [999.83952, 16.945176, -0.0079870401, -4.6170461e-05, 1.0556302e-07, -2.8054253e-10], "b": 0.01687985, "celsius": [0, 150]},
 			"compressibility": {"note": "the solvent's isothermal compressibility at 1 atm (Stage 88: what a sealed cell's liquids give to its pressure, GAME_SPEC §6), 1/kPa as the source prints it: (a0 + a1 t + ... + a5 t^5) / (1 + b t), t in C, its range in C; beyond it, its value and slope at the end", "source": "Kell, J. Chem. Eng. Data 20 (1975) 97, as Jones and Harris reprint it (J. Res. NIST 97 (1992) 335, eq. 2): air-free water, 0 to 100 C", "numerator_per_kpa": [5.088496e-07, 6.163813e-09, 1.459187e-11, 2.008438e-13, -5.847727e-16, 4.10411e-18], "b": 0.01967348, "celsius": [0, 100]},
@@ -46,6 +47,7 @@
 		},
 		{
 			"id": "ethanol",
+			"dielectric": 25.02,
 			"density": {"source": "a cubic in t fitted to the reference equation of state's densities at 1 atm (tools/liquids_data.py)", "numerator": [806.4159692, -0.8489219339, 0.0001185911708, -8.609638859e-06, 0.0, 0.0], "b": 0.0, "celsius": [0, 78]},
 			"compressibility": {"source": "a cubic in t fitted to its source's isothermal compressibility at 1 atm (tools/liquids_data.py)", "numerator_per_kpa": [9.860067064e-07, 6.709569421e-09, 7.141648224e-12, 4.002971756e-13, 0.0, 0.0], "b": 0.0, "celsius": [0, 78]},
 			"tension": {"tc_k": 513.9, "terms": [[0.05, 0.952]]},
@@ -78,6 +80,7 @@
 		},
 		{
 			"id": "acetone",
+			"dielectric": 20.7,
 			"density": {"source": "a cubic in t fitted to the reference equation of state's densities at 1 atm (tools/liquids_data.py)", "numerator": [812.1797652, -1.083313467, -0.0005097823166, -4.972486177e-06, 0.0, 0.0], "b": 0.0, "celsius": [0, 56]},
 			"compressibility": {"source": "a cubic in t fitted to its source's isothermal compressibility at 1 atm (tools/liquids_data.py)", "numerator_per_kpa": [1.037127481e-06, 9.146100184e-09, 4.177792755e-11, 5.249017378e-13, 0.0, 0.0], "b": 0.0, "celsius": [0, 56]},
 			"tension": {"tc_k": 508.1, "terms": [[0.0633, 1.16]]},
@@ -221,7 +224,7 @@
 		}
 	],
 	"pairs": [
-		{"id": "ethanol_water", "a": "ethanol", "b": "water", "tau_ab": 0.1133, "tau_ba": 1.6817, "alpha": 0.4027, "source": "Kamihama et al. 2012 at 101.3 kPa (21 points): T rms 0.09 K, y rms 0.0015; azeotrope x 0.887 at 351.30 K"},
+		{"id": "ethanol_water", "a": "ethanol", "b": "water", "tau_ab": 0.1133, "tau_ba": 1.6817, "alpha": 0.4027, "dielectric": [[0, 79.99], [0.05, 74.7], [0.1, 69.4], [0.2, 59.98], [0.3, 52.2], [0.4, 46.1], [0.5, 41.1], [0.6, 37.01], [0.7, 33.5], [0.8, 30.36], [0.9, 27.55], [0.95, 26.28], [0.98, 25.53], [1, 25.02]], "source": "Kamihama et al. 2012 at 101.3 kPa (21 points): T rms 0.09 K, y rms 0.0015; azeotrope x 0.887 at 351.30 K"},
 		{"id": "acetone_water", "a": "acetone", "b": "water", "tau_ab": 0.5392, "tau_ba": 1.5128, "alpha": 0.2302, "source": "Reinders and de Minjer 1947 at 101.33 kPa (13 points, x to 0.736): T rms 1.0 K, y rms 0.020"},
 		{"id": "acetone_ethanol", "a": "acetone", "b": "ethanol", "tau_ab": 0.0738, "tau_ba": 0.525, "alpha": 0.3, "source": "Ku and Tu 2005 at 101.32 kPa (19 points): T rms 0.42 K, y rms 0.007"},
 		{"id": "ethanol_cyclohexane", "a": "ethanol", "b": "cyclohexane", "tau_ab": 1.404, "tau_ba": 2.3067, "alpha": 0.4583, "source": "Li et al. 2018 (x >= 0.03) and Zhao et al. 2006 at 101.3 kPa, held stable (one liquid at every share): Zhao's T rms 0.81 K; azeotrope x 0.445 at 337.64 K"},
