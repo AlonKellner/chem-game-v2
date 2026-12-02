@@ -33,6 +33,18 @@ namespace lab {
 // cabinet, "cabinet:scroll", down then up, a notch at a time, no more than the items' count each way.)
 bool scroll_to(Ui &ui, std::string_view what);
 
+// (Stage 132) A tutorial's gestures as a hand makes them at once (what the tests' pupil does, and `chem_tool study
+// pace`): a click on a named thing (an item's with the right button, which chooses it; an item's valve or stirring
+// with the item chosen first; a row of the experiments' list scrolled to), a drag (an item carried: a click to take it
+// up, one to put it down, onto a vessel with the right button; a plunger's handle moved over a second and held half
+// a second more, the clock running; anything else pressed, moved and let go), or text typed. false, with `missed` the
+// name, when a thing it names is not on the screen.
+bool tap(Ui &ui, const std::string &what, std::string &missed);
+bool drag(Ui &ui, const std::string &what, const std::string &to, std::string &missed);
+bool perform(Ui &ui, const TutorialGesture &gesture, std::string &missed);
+// whether an item carried onto `to` is poured or tipped into it (the right button: the menu), not put down beside it
+bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to);
+
 class Play {
 public:
 	static bool read(std::string_view json, Play &out, std::string &why);

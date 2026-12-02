@@ -406,10 +406,19 @@ public:
 	bool run(int64_t ticks, std::string &why) { return run(ticks, why, RunOptions{}); }
 	// the guide's next step, in ticks (1/60 s as opened and after a command)
 	int64_t guide() const;
+	// (Stage 132) what the last step changed most against what a step may (GAME_SPEC §3), as "<cell> <what>": what is a
+	// species' id, "T" (a temperature) or "hidden" (hidden heat); "" where nothing changed. The share (1 at a limit) in
+	// `share`. Not state.
+	std::string guide_reason(double *share = nullptr) const;
+	// (Stage 132) how often the pressures' closure took a span in two halves, since the lab was opened or loaded (the
+	// core's own count; a step takes no more than chem::Simulation's budget). Not state.
+	uint64_t closure_halvings() const;
 	// the guide's limits (GAME_SPEC §3: a step's change of a temperature, K; of the heat a phase change hid, K, or a
 	// share of the difference driving its heat, the larger; of an amount, a share): as built, 0.5, 0.03, 0.02 and
 	// 0.01; `chem_tool converge`'s calibration and M4's self-test set others. Not state.
-	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01);
+	// (Stage 132) `hidden_joules`: the hidden heat a cell may misplace in a step, whatever its size (as built:
+	// chem::GUIDE_HIDDEN_JOULES)
+	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.

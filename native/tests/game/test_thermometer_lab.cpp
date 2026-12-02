@@ -117,6 +117,23 @@ TEST_CASE("thermometer lab: stood in a beaker of water at 5 C and then in one at
 	CHECK_FALSE(l->failed());
 }
 
+TEST_CASE("thermometer lab: stood in cold water and then in hot, its closure takes a few dozen halvings, not thousands: none of its steps halves its spans past its budget (Stage 132)") {
+	// (the 0.1 J floor on hidden heat let this run's steps grow; one of 3.15 s, at 438 s, closed at no span length and
+	// was halved to 1/480 s everywhere: 2,047 halvings and two minutes)
+	// (the commands of the case above, which reach it)
+	auto l = open(bench(std::string(THERMOMETER) + ", " + beaker("cold", 8, 5.0) + ", " + beaker("hot", 14, 60.0)));
+	ok(*l, R"({"do":"stand","item":"thermo","in":"cold"})");
+	ok(*l, R"({"do":"wait","seconds":2})");
+	ok(*l, R"({"do":"wait","seconds":300})");
+	ok(*l, R"({"do":"stand","item":"thermo","in":"hot"})");
+	ok(*l, R"({"do":"wait","seconds":120})");
+	ok(*l, R"({"do":"place","item":"thermo","at":[2,2]})");
+	ok(*l, R"({"do":"wait","seconds":60})");
+	MESSAGE("the closure's halvings in all " << l->closure_halvings());
+	CHECK(l->closure_halvings() < 600);
+	CHECK_FALSE(l->failed());
+}
+
 TEST_CASE("thermometer lab: saved in a bath and loaded, the same lab, and it goes on the same (Stage 100)") {
 	auto l = open(bench(std::string(THERMOMETER) + ", " + beaker("hot", 14, 60.0)));
 	ok(*l, R"({"do":"stand","item":"thermo","in":"hot"})");

@@ -515,7 +515,11 @@ std::optional<World> World::Builder::build(std::string *why) const {
 		if (!fill.defined) {
 			return refuse("a rigid cell holds a condensed species whose molar volume is unknown");
 		}
-		if (fill.condensed > meta_[c].volume) {
+		// (Stage 132) a saved world's open one may hold more than fits where the world has somewhere to spill it: its next
+		// step's overflow spills the excess (a vessel stood in a full bath, saved before that step: it goes on as it
+		// would). A new world's hold what fits.
+		const bool spills = saved_ && spill_.index >= 0 && !meta_[c].sealed && !meta_[c].frozen;
+		if (fill.condensed > meta_[c].volume && !spills) {
 			return refuse("a rigid cell's solids and liquids do not fit in it");
 		}
 	}

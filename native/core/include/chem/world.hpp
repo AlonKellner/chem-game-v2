@@ -559,6 +559,13 @@ public:
 		// Where what overflows goes (GAME_SPEC §6): an elastic cell. With one,
 		// a rigid cell that holds more liquid than fits spills the excess into it.
 		Builder &set_spill(CellId cell);
+		// (Stage 132) a saved world, mid-run: an open rigid cell may hold more than fits where there is a spill (a
+		// vessel stood in a full bath between the command and the step whose overflow spills the excess). A new
+		// world's cells hold what fits.
+		Builder &set_saved() {
+			saved_ = true;
+			return *this;
+		}
 		Builder &set_mixing(CellId cell, double mixing);
 		// a cell frozen, or retired (Stage 61: a save's)
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
@@ -620,6 +627,7 @@ public:
 		std::vector<SetTemperature> temperatures_;
 		std::vector<Set> particles_; // amount: the count
 		CellId spill_;
+		bool saved_ = false;
 		uint64_t step_ = 0;
 		int64_t ticks_ = -1;
 		std::vector<Edge> edges_;

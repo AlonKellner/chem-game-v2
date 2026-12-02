@@ -4081,7 +4081,10 @@ OPTICS_THREAD bool ray_chained = false;
 // turned it, the nearest thing of each (a complex by its surfaces, a flat thing as a box as deep as it is wide), each
 // once, while it comes on toward the eye. Then the room's faces. Nothing meets another thing of its own layer. A body is
 // traced in one place of it (the GPU's compiler writes every call out where it is made).
-RayMet ray_met(vec2 p, float nm) {
+// (Stage 136: `lit`, whether what it brings is asked, its reflections' light with it; else only where it lands, its
+// route and the rows it passes, and its reflections are not walked: a ray of a beam's corner, or one that finds where a
+// way changes. A call that says so as a constant is written out by the GPU's compiler without them.)
+RayMet ray_met(vec2 p, float nm, bool lit) {
 #ifdef OPTICS_RAY_HOOK
 	OPTICS_RAY_HOOK();
 #endif
@@ -4141,8 +4144,8 @@ RayMet ray_met(vec2 p, float nm) {
 	bool b_through = false;
 	for (int leg = 0; leg < 3; leg++) {
 		if (leg >= 1) {
-			if (leg == 1 ? m_slot < 0 : b_slot < 0) {
-				break; // (no first clear surface: none later either)
+			if (!lit || (leg == 1 ? m_slot < 0 : b_slot < 0)) {
+				break; // (no first clear surface: none later either; or its light not asked)
 			}
 			main_r = r;
 			r.count = 0;
@@ -4586,8 +4589,8 @@ RayMet ray_met(vec2 p, float nm) {
 			// (Stage 133) its light, by its share, to the body whose surface it was: the first's mirror (leg 1); the later
 			// branch (leg 2: a beam's the strongest, by its share; a correction's drawn, by all the later shares it stands for)
 			int slot = leg == 1 ? m_slot : b_slot;
-			float lit = (leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12))) * light;
-			main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + lit : main_r.mlit.x, slot == 1 ? main_r.mlit.y + lit : main_r.mlit.y, slot == 2 ? main_r.mlit.z + lit : main_r.mlit.z, slot == 3 ? main_r.mlit.w + lit : main_r.mlit.w);
+			float brought = (leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12))) * light;
+			main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + brought : main_r.mlit.x, slot == 1 ? main_r.mlit.y + brought : main_r.mlit.y, slot == 2 ? main_r.mlit.z + brought : main_r.mlit.z, slot == 3 ? main_r.mlit.w + brought : main_r.mlit.w);
 			if (leg == 2 && ray_draw < 0.0) {
 				float w = b_best;
 				main_r.mshare = vec4(slot == 0 ? main_r.mshare.x + w : main_r.mshare.x, slot == 1 ? main_r.mshare.y + w : main_r.mshare.y, slot == 2 ? main_r.mshare.z + w : main_r.mshare.z, slot == 3 ? main_r.mshare.w + w : main_r.mshare.w);
@@ -4783,7 +4786,7 @@ void corner_step(vec2 corner) {
 		int way = ray_way;
 		ray_way = 0;
 		for (int w = 0; w < 4; w++) {
-			RayMet m = ray_met(corner, place_nm(float(w) / 3.0));
+			RayMet m = ray_met(corner, place_nm(float(w) / 3.0), false);
 			xs[w] = m.x;
 			ys[w] = m.y;
 			span = vec2(min(span.x, m.span.x), max(span.y, m.span.y));
@@ -4944,18 +4947,11 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 			if ((kind == 2 && w != only) || (w == 4 && !(between && j == 0))) {
 				continue;
 			}
-			if (w == 4) {
-				// the middle ray between its nodes: a sixth of the way along, where a cubic through the four is
-				// furthest from what it is drawn through
-				RayMet half_way = ray_met(pc, place_nm(mix(g_lo, g_hi, 1.0 / 6.0)));
-				b.px = half_way.x;
-				b.py = half_way.y;
-				b.pr = half_way.route;
-				b.span = vec2(min(b.span.x, half_way.span.x), max(b.span.y, half_way.span.y));
-				continue;
-			}
+			// (w 4: the middle ray between its nodes, a sixth of the way along, where a cubic through the four is furthest
+			// from what it is drawn through; traced by the same call as the nodes' rays, Stage 136: the GPU's compiler
+			// writes every call out where it is made)
 			vec2 p = j == 0 ? pc : (j == 1 ? p0 : (j == 2 ? p1 : (j == 3 ? p2 : p3)));
-			if (kind != 0) {
+			if (kind != 0 && w != 4) {
 				// the side's own corners at this node, and its middle the mean of them
 				vec2 c0 = p0;
 				vec2 c1 = p1;
@@ -4977,7 +4973,7 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				p = j == 0 ? vec2(0.25 * (c0.x + c1.x + c2.x + c3.x), 0.25 * (c0.y + c1.y + c2.y + c3.y)) : (j == 1 ? c0 : (j == 2 ? c1 : (j == 3 ? c2 : c3)));
 			}
 			RayMet m;
-			if (latticed && j > 0) {
+			if (latticed && j > 0 && w != 4) {
 				int at = corner_at(p);
 				vec4 kept_route = corner_vec(at + 2);
 				bool same = kept_route.y >= 65536.0;
@@ -4989,7 +4985,14 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				m.y = corner_vec(at + 1)[w];
 				m.route = same || w == 0 ? first : first ^ 1u; // (at a later node it goes another way: which, no one asks)
 			} else {
-				m = ray_met(p, place_nm(mix(g_lo, g_hi, float(w) / 3.0)));
+				m = ray_met(p, place_nm(mix(g_lo, g_hi, w == 4 ? 1.0 / 6.0 : float(w) / 3.0)), j == 0 && w != 4); // (the middle ray's light is the beam's)
+			}
+			if (w == 4) {
+				b.px = m.x;
+				b.py = m.y;
+				b.pr = m.route;
+				b.span = vec2(min(b.span.x, m.span.x), max(b.span.y, m.span.y));
+				continue;
 			}
 			b.span = vec2(min(b.span.x, m.span.x), max(b.span.y, m.span.y));
 			bool head = j == 0 && (kind == 2 || w == 0);
@@ -5432,7 +5435,7 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 	vec2 p = vec2(q.x - half_size + s.x * q.size, q.y - half_size + s.y * q.size);
 	// (Stage 133) its later branch drawn by share, from its place and wavelength
 	ray_draw = fract(0.7548776662466927 * s.x + 0.5698402909980532 * s.y + 0.0137 * nm);
-	RayMet m = ray_met(p, nm);
+	RayMet m = ray_met(p, nm, true);
 	ray_draw = -1.0;
 	ray_way = way;
 	vec2 traced = ray_shade(m, nm);
@@ -5538,7 +5541,7 @@ vec2 beam_cut(vec2 pa, float ga, vec2 pb, float gb) {
 	for (int it = 0; it < 12; it++) {
 		// the two ends first, then the halvings
 		float mid = it == 0 ? 0.0 : (it == 1 ? 1.0 : 0.5 * (lo + hi));
-		uint here = ray_met(vec2(mix(pa.x, pb.x, mid), mix(pa.y, pb.y, mid)), place_nm(mix(ga, gb, mid))).route;
+		uint here = ray_met(vec2(mix(pa.x, pb.x, mid), mix(pa.y, pb.y, mid)), place_nm(mix(ga, gb, mid)), false).route;
 		if (it == 0) {
 			route = here;
 		} else if (it == 1) {
@@ -6018,6 +6021,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	float pixel = floor(q.x) + 1920.0 * floor(q.y);
 	int kept = 0;
 	bool fits = true;
+	int reading = -1; // (Stage 136: how many kept beams are read, where they are; -1: traced)
 	if (keeping) {
 		vec4 head = kept_vec(kept_slot);
 		bool held = head.x == q.shape.x && head.y == q.shape.y && head.z == pixel && head.w > 0.5;
@@ -6065,89 +6069,94 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			n = 0;
 		}
 		if (held && kept_read) {
-			for (int i = 0; i < KEPT_MOST; i++) {
-				if (i >= int(head.w)) {
-					break;
-				}
-				int at = kept_slot + 1 + i * KEPT_BEAM;
-				vec4 stretch = kept_vec(at);
-				Beam b = kept_beam(at);
-				if (n > 0) {
-					sum = sum + beam_read(b, stretch.x, stretch.y, stretch.x, stretch.y, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * stretch.z;
-				}
-				if (fixed_too) {
-					fan_quad = true;
-					pair.fixed_estimate = pair.fixed_estimate + beam_read(b, stretch.x, stretch.y, stretch.x, stretch.y, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, q, 0) * stretch.z;
-					fan_quad = false;
-				}
-			}
-			pair.moving = sum;
-			return pair;
+			// its beams as they were kept, read by the loop below (Stage 136: one reading of a beam, kept or traced,
+			// where there were two: the GPU's compiler writes every call out where it is made, a correction's walk in it)
+			reading = int(head.w);
 		}
 		// traced now, its rays having moved: its first corrections wait a frame (unless its beams were found
 		// not to fit a record: such a pixel is traced at every read, and cannot tell its rays' moving from its
 		// colour's changing)
-		if (fixed_too && !held && !(head.z == pixel && head.w < -0.5)) {
+		if (reading < 0 && fixed_too && !held && !(head.z == pixel && head.w < -0.5)) {
 			beam_deferred = true;
 			n = 0;
 		}
 	}
 	for (int trial = 0; trial < 256; trial++) {
-		if (finished) {
+		if (reading >= 0 ? trial >= reading : finished) {
 			break;
 		}
-		ray_way = way;
-		Beam b = beam_trace(0, 0, p0, p1, p2, p3, vec2(q.x, q.y), vec4(0.0), vec4(1.0), g_lo, g_hi, 0, true);
-		if (way == 0 && g_lo <= 0.0) {
-			ways = b.ways;
-		}
-		// (a stretch is halved only for a beam whose rays go one way: there a better stand-in makes the
-		// corrections small. Where they part, no stretch is short enough, and halving would cost a pixel on a
-		// rim hundreds of rays for nothing: the corrections bring what the beam lacks.)
-		vec4 between_weights = thirds_weights(1.0 / 6.0);
-		float sweep = max(abs(b.cx.w - b.cx.x), abs(b.cy.w - b.cy.x));
-		// (the stand-in is held to the sweep's tolerance on the wall, and to a 500th of how far its landing sweeps
-		// along the stretch: a slit's image misplaced by a pixel is a correction as bright as the slit, and a
-		// picture that takes seconds to lose its grain)
-		bool missed = BEAM_BETWEEN > 0.0 && (b.pr != b.c0 || max(abs(dot(b.cx, between_weights) - b.px), abs(dot(b.cy, between_weights) - b.py)) > BEAM_BETWEEN * max(b.reach, 1.0) + 0.002 * sweep);
-		if (g_hi - g_lo > 1.0 / 64.0 && b.one && missed) {
-			g_hi = mix(g_lo, g_hi, 0.5);
+		Beam b;
+		float read_lo = g_lo;
+		float read_hi = g_hi;
+		float read_share = 1.0;
+		bool read_it = true;
+		if (reading >= 0) {
+			int at = kept_slot + 1 + trial * KEPT_BEAM;
+			vec4 stretch = kept_vec(at);
+			b = kept_beam(at);
+			read_lo = stretch.x;
+			read_hi = stretch.y;
+			read_share = stretch.z;
 		} else {
-#ifdef OPTICS_STRETCH_HOOK
-			if (b.one) {
-				OPTICS_STRETCH_HOOK(g_lo, g_hi);
+			ray_way = way;
+			b = beam_trace(0, 0, p0, p1, p2, p3, vec2(q.x, q.y), vec4(0.0), vec4(1.0), g_lo, g_hi, 0, true);
+			if (way == 0 && g_lo <= 0.0) {
+				ways = b.ways;
 			}
-#endif
-			if (!b.one) {
-				// its rays part: the beam is its middle ray alone (the corrections bring the rest)
-				b.x0 = b.cx;
-				b.y0 = b.cy;
-				b.x1 = b.cx;
-				b.y1 = b.cy;
-				b.x2 = b.cx;
-				b.y2 = b.cy;
-				b.x3 = b.cx;
-				b.y3 = b.cy;
-				b.form = 2;
-				b.bend = 0.0;
-			}
-			float share_of_way = ways > 1 ? way_share(way) : 1.0;
-			if (keeping) {
-				if (kept < KEPT_MOST) {
-					keep_beam(kept_slot + 1 + kept * KEPT_BEAM, b, g_lo, g_hi, share_of_way, q.content.x);
-					kept = kept + 1;
-				} else {
-					fits = false;
+			// (a stretch is halved only for a beam whose rays go one way: there a better stand-in makes the
+			// corrections small. Where they part, no stretch is short enough, and halving would cost a pixel on a
+			// rim hundreds of rays for nothing: the corrections bring what the beam lacks.)
+			vec4 between_weights = thirds_weights(1.0 / 6.0);
+			float sweep = max(abs(b.cx.w - b.cx.x), abs(b.cy.w - b.cy.x));
+			// (the stand-in is held to the sweep's tolerance on the wall, and to a 500th of how far its landing sweeps
+			// along the stretch: a slit's image misplaced by a pixel is a correction as bright as the slit, and a
+			// picture that takes seconds to lose its grain)
+			bool missed = BEAM_BETWEEN > 0.0 && (b.pr != b.c0 || max(abs(dot(b.cx, between_weights) - b.px), abs(dot(b.cy, between_weights) - b.py)) > BEAM_BETWEEN * max(b.reach, 1.0) + 0.002 * sweep);
+			if (g_hi - g_lo > 1.0 / 64.0 && b.one && missed) {
+				g_hi = mix(g_lo, g_hi, 0.5);
+				read_it = false;
+			} else {
+	#ifdef OPTICS_STRETCH_HOOK
+				if (b.one) {
+					OPTICS_STRETCH_HOOK(g_lo, g_hi);
 				}
+	#endif
+				if (!b.one) {
+					// its rays part: the beam is its middle ray alone (the corrections bring the rest)
+					b.x0 = b.cx;
+					b.y0 = b.cy;
+					b.x1 = b.cx;
+					b.y1 = b.cy;
+					b.x2 = b.cx;
+					b.y2 = b.cy;
+					b.x3 = b.cx;
+					b.y3 = b.cy;
+					b.form = 2;
+					b.bend = 0.0;
+				}
+				float share_of_way = ways > 1 ? way_share(way) : 1.0;
+				if (keeping) {
+					if (kept < KEPT_MOST) {
+						keep_beam(kept_slot + 1 + kept * KEPT_BEAM, b, g_lo, g_hi, share_of_way, q.content.x);
+						kept = kept + 1;
+					} else {
+						fits = false;
+					}
+				}
+				read_share = share_of_way;
 			}
+		}
+		if (read_it) {
 			if (n > 0) {
-				sum = sum + beam_read(b, g_lo, g_hi, g_lo, g_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * share_of_way;
+				sum = sum + beam_read(b, read_lo, read_hi, read_lo, read_hi, n, offset, cuts, u_first, u_last, single, 0.0, q, rays) * read_share;
 			}
 			if (fixed_too) {
 				fan_quad = true;
-				pair.fixed_estimate = pair.fixed_estimate + beam_read(b, g_lo, g_hi, g_lo, g_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, q, 0) * share_of_way;
+				pair.fixed_estimate = pair.fixed_estimate + beam_read(b, read_lo, read_hi, read_lo, read_hi, PROXY_POINTS, 0.5, cuts, 0.0, 1.0, false, 0.0, q, 0) * read_share;
 				fan_quad = false;
 			}
+		}
+		if (read_it && reading < 0) {
 			if (g_hi >= 1.0) {
 				// the spectrum is read in this way: the next way, or all is read
 				way = way + 1;
@@ -6163,6 +6172,10 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				}
 			}
 		}
+	}
+	if (reading >= 0) {
+		pair.moving = sum; // (its kept beams read: nothing traced, nothing kept anew)
+		return pair;
 	}
 	ray_way = 0;
 	if (keeping) {
@@ -6811,7 +6824,7 @@ float relay_point(vec2 f, float nm) {
 		return 1.0;
 	}
 	if (q.refractor >= 0 || q.ways) {
-		RayMet m = ray_met(f, nm);
+		RayMet m = ray_met(f, nm, true);
 		vec2 t = ray_shade(m, nm);
 		return t.x + t.y; // (the wall is the room's black body: 1)
 	}

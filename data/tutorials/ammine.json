@@ -311,7 +311,7 @@
 					"when": {
 						"item": "beaker",
 						"species": "water",
-						"below_g": 10
+						"below_g": 12
 					}
 				}
 			],
@@ -328,7 +328,8 @@
 				{
 					"click": "panel:pour"
 				}
-			]
+			],
+			"why": "A hand's pour is about what was aimed at, a tenth either way: what is left in the beaker is poured next."
 		},
 		{
 			"title": "Until it has run through",
@@ -591,23 +592,669 @@
 					"click": "record:scale:reads_g"
 				}
 			]
+		},
+		{
+			"part": "5: Its copper",
+			"title": "Off the balance",
+			"text": "Pick up the crucible and put it on the bench.",
+			"checks": [
+				{
+					"text": "off the balance",
+					"when": {
+						"not": {
+							"item": "scale",
+							"under": "crucible"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:28,19"
+					]
+				}
+			]
+		},
+		{
+			"title": "The volumetric flask, tared",
+			"text": "Pick up the volumetric flask and click the balance; right-click the balance and click \"tare\".",
+			"checks": [
+				{
+					"text": "the flask tared on the balance",
+					"when": {
+						"all": [
+							{
+								"item": "scale",
+								"under": "vol"
+							},
+							{
+								"quantity": {
+									"item": "scale",
+									"what": "reads_g"
+								},
+								"compare": "between",
+								"values": [
+									-0.0002,
+									0.0002
+								]
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:vol",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "tare:scale"
+				}
+			]
+		},
+		{
+			"title": "About 0.3 g of your salt",
+			"text": "Pick up the crucible, right-click the flask, type 0.3 and click \"tip 0.3 g of the solid\". Right-click the balance and click \"+ mass\".",
+			"why": "[Cu(NH3)4]SO4.H2O is 245.75 g a mole, 25.86 % of it copper: 0.3 g holds about 1.2 mmol of copper, 0.012 M in 100 mL.",
+			"checks": [
+				{
+					"text": "the salt in the flask",
+					"when": {
+						"item": "vol",
+						"species": "tetraamminecopper_sulfate",
+						"above_g": 0.2
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:vol"
+					]
+				},
+				{
+					"type": "0.3"
+				},
+				{
+					"click": "panel:tip:solid"
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "Dissolved in ammonia",
+			"text": "Pick up the flask and put it on the bench. Pick up the 1 M ammonia, right-click the flask, type 50 and click \"pour\"; right-click the flask, click \"stir\" and click 60x on the clock.",
+			"why": "In water alone the complex gives up some of its ammonia and pale blue copper hydroxide comes down; in ammonia it stays the deep blue tetrammine, all of its copper in one form.",
+			"checks": [
+				{
+					"text": "ammonia in the flask, stirred",
+					"when": {
+						"all": [
+							{
+								"item": "vol",
+								"species": "water",
+								"above_g": 30
+							},
+							{
+								"item": "vol",
+								"stirred": true
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:vol",
+						"square:46,28"
+					]
+				},
+				{
+					"drag": [
+						"item:dilute",
+						"item:vol"
+					]
+				},
+				{
+					"type": "50"
+				},
+				{
+					"click": "panel:pour"
+				},
+				{
+					"click": "item:vol"
+				},
+				{
+					"click": "stir:vol"
+				},
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Until it is dissolved",
+			"text": "Watch the crystals go into the ammonia.",
+			"checks": [
+				{
+					"text": "no crystals left",
+					"wait": true,
+					"when": {
+						"item": "vol",
+						"species": "tetraamminecopper_sulfate",
+						"below_g": 0.0005
+					}
+				}
+			]
+		},
+		{
+			"title": "To the mark",
+			"text": "Pick up the 1 M ammonia, right-click the flask and click \"to the mark\".",
+			"why": "The flask now holds 100.0 mL of a solution of all the copper you weighed: its concentration is the copper's moles over 0.1000 L.",
+			"checks": [
+				{
+					"text": "made up to its mark",
+					"when": {
+						"quantity": {
+							"item": "vol",
+							"what": "mark_off_ml"
+						},
+						"compare": "between",
+						"values": [
+							-0.002,
+							0.002
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:dilute",
+						"item:vol"
+					]
+				},
+				{
+					"click": "panel:mark"
+				}
+			]
+		},
+		{
+			"title": "A cuvette of it",
+			"text": "Pick up the flask, right-click the empty cuvette, type 3.5 and click \"pour\".",
+			"checks": [
+				{
+					"text": "the cuvette filled",
+					"when": {
+						"quantity": {
+							"item": "sample",
+							"what": "condensed_ml"
+						},
+						"compare": "above",
+						"value": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:vol",
+						"item:sample"
+					]
+				},
+				{
+					"type": "3.5"
+				},
+				{
+					"click": "panel:pour"
+				}
+			]
+		},
+		{
+			"part": "6: Its absorbance",
+			"title": "The spectrophotometer",
+			"text": "Pick up the spectrophotometer in Supplies and set it on the bench. Right-click it and drag its wavelength to 600 nm.",
+			"why": "The tetrammine absorbs most at 600 nm (Bjerrum: 51.6 L/(mol cm)): its deep blue is the light it leaves.",
+			"checks": [
+				{
+					"text": "the spectrophotometer on the bench",
+					"when": {
+						"item": "spec",
+						"place": "bench"
+					}
+				},
+				{
+					"text": "set to 600 nm",
+					"when": {
+						"quantity": {
+							"item": "spec",
+							"what": "nm"
+						},
+						"compare": "between",
+						"values": [
+							599.5,
+							600.5
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:spec",
+						"square:32,28"
+					]
+				},
+				{
+					"click": "item:spec"
+				},
+				{
+					"click": "nm:spec@600"
+				}
+			]
+		},
+		{
+			"title": "The blank",
+			"text": "Pick up the cuvette of 1 M ammonia and click the spectrophotometer; right-click the spectrophotometer and click \"blank\".",
+			"why": "The blank is the solution with no copper: what the ammonia and the cuvette take is set as zero.",
+			"checks": [
+				{
+					"text": "the blank in its well",
+					"when": {
+						"item": "spec",
+						"under": "c0"
+					}
+				},
+				{
+					"text": "it reads 0.000",
+					"when": {
+						"quantity": {
+							"item": "spec",
+							"what": "absorbance"
+						},
+						"compare": "between",
+						"values": [
+							-0.0005,
+							0.0005
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:c0",
+						"item:spec"
+					]
+				},
+				{
+					"click": "item:spec"
+				},
+				{
+					"click": "blank:spec"
+				}
+			]
+		},
+		{
+			"title": "The 0.0050 M standard",
+			"text": "Take the blank out and set it back on the bench; put the 0.0050 M standard in the well. Open the notebook and write its concentration: the label \"c\" and the number 0.0050, then \"write\". Close the notebook, right-click the spectrophotometer and click \"+ A\".",
+			"checks": [
+				{
+					"text": "the 0.0050 M standard in its well",
+					"when": {
+						"item": "spec",
+						"under": "s1"
+					}
+				},
+				{
+					"text": "c = 0.0050 written",
+					"when": {
+						"noted": "c",
+						"noted_value": 0.005
+					}
+				},
+				{
+					"text": "its absorbance recorded",
+					"when": {
+						"item": "spec",
+						"recorded": "absorbance",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:c0",
+						"square:3,28"
+					]
+				},
+				{
+					"drag": [
+						"item:s1",
+						"item:spec"
+					]
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:write:label"
+				},
+				{
+					"type": "c"
+				},
+				{
+					"click": "notebook:write:value"
+				},
+				{
+					"type": "0.0050"
+				},
+				{
+					"click": "notebook:write"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:spec"
+				},
+				{
+					"click": "record:spec:absorbance"
+				}
+			],
+			"part": "7: The line",
+			"why": "Copper sulfate in 1 M ammonia is the same tetrammine: its standards make the line the sample is read on."
+		},
+		{
+			"title": "The 0.0100 M standard",
+			"text": "Take the last standard out and set it back on the bench; put the 0.0100 M standard in the well. Open the notebook and write its concentration: the number 0.0100, then \"write\". Close the notebook, right-click the spectrophotometer and click \"+ A\".",
+			"checks": [
+				{
+					"text": "the 0.0100 M standard in its well",
+					"when": {
+						"item": "spec",
+						"under": "s2"
+					}
+				},
+				{
+					"text": "c = 0.0100 written",
+					"when": {
+						"noted": "c",
+						"noted_value": 0.01
+					}
+				},
+				{
+					"text": "its absorbance recorded",
+					"when": {
+						"item": "spec",
+						"recorded": "absorbance",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:s1",
+						"square:5,28"
+					]
+				},
+				{
+					"drag": [
+						"item:s2",
+						"item:spec"
+					]
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:write:value"
+				},
+				{
+					"type": "0.0100"
+				},
+				{
+					"click": "notebook:write"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:spec"
+				},
+				{
+					"click": "record:spec:absorbance"
+				}
+			]
+		},
+		{
+			"title": "The 0.0150 M standard",
+			"text": "Take the last standard out and set it back on the bench; put the 0.0150 M standard in the well. Open the notebook and write its concentration: the number 0.0150, then \"write\". Close the notebook, right-click the spectrophotometer and click \"+ A\".",
+			"checks": [
+				{
+					"text": "the 0.0150 M standard in its well",
+					"when": {
+						"item": "spec",
+						"under": "s3"
+					}
+				},
+				{
+					"text": "c = 0.0150 written",
+					"when": {
+						"noted": "c",
+						"noted_value": 0.015
+					}
+				},
+				{
+					"text": "its absorbance recorded",
+					"when": {
+						"item": "spec",
+						"recorded": "absorbance",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:s2",
+						"square:7,28"
+					]
+				},
+				{
+					"drag": [
+						"item:s3",
+						"item:spec"
+					]
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:write:value"
+				},
+				{
+					"type": "0.0150"
+				},
+				{
+					"click": "notebook:write"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:spec"
+				},
+				{
+					"click": "record:spec:absorbance"
+				}
+			]
+		},
+		{
+			"title": "The 0.0200 M standard",
+			"text": "Take the last standard out and set it back on the bench; put the 0.0200 M standard in the well. Open the notebook and write its concentration: the number 0.0200, then \"write\". Close the notebook, right-click the spectrophotometer and click \"+ A\".",
+			"checks": [
+				{
+					"text": "the 0.0200 M standard in its well",
+					"when": {
+						"item": "spec",
+						"under": "s4"
+					}
+				},
+				{
+					"text": "c = 0.0200 written",
+					"when": {
+						"noted": "c",
+						"noted_value": 0.02
+					}
+				},
+				{
+					"text": "its absorbance recorded",
+					"when": {
+						"item": "spec",
+						"recorded": "absorbance",
+						"recorded_count": 4
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:s3",
+						"square:9,28"
+					]
+				},
+				{
+					"drag": [
+						"item:s4",
+						"item:spec"
+					]
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "notebook:write:value"
+				},
+				{
+					"type": "0.0200"
+				},
+				{
+					"click": "notebook:write"
+				},
+				{
+					"click": "notebook"
+				},
+				{
+					"click": "item:spec"
+				},
+				{
+					"click": "record:spec:absorbance"
+				}
+			]
+		},
+		{
+			"title": "Your sample",
+			"text": "Take the last standard out, put your sample's cuvette in the well, right-click the spectrophotometer and click \"+ A\".",
+			"why": "c = (A - intercept) / slope, from the standards' line: the copper's moles are c x 0.1000 L, its mass 63.546 g a mole.",
+			"checks": [
+				{
+					"text": "the sample in its well",
+					"when": {
+						"item": "spec",
+						"under": "sample"
+					}
+				},
+				{
+					"text": "its absorbance recorded",
+					"when": {
+						"item": "spec",
+						"recorded": "absorbance",
+						"recorded_count": 5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:s4",
+						"square:11,28"
+					]
+				},
+				{
+					"drag": [
+						"item:sample",
+						"item:spec"
+					]
+				},
+				{
+					"click": "item:spec"
+				},
+				{
+					"click": "record:spec:absorbance"
+				}
+			]
 		}
 	],
 	"report": [
 		{
 			"label": "the salt collected",
 			"unit": "g",
-			"truth": "(crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g)",
+			"truth": "(crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g + 245.745 * (vol.copper_sulfate_aq.mol + sample.copper_sulfate_aq.mol))",
 			"tolerance": 0.005,
-			"why": "The crucible with the crystals, less the crucible: the salt, and whatever the liquor left on it as it dried."
+			"why": "The crucible with the crystals, less the crucible: the salt, and whatever the liquor left on it as it dried. The salt later tipped into the flask is part of it."
 		},
 		{
 			"label": "the percent yield",
 			"unit": "%",
-			"truth": "100 * (crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g) / 2.4605",
+			"truth": "100 * (crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g + 245.745 * (vol.copper_sulfate_aq.mol + sample.copper_sulfate_aq.mol)) / 2.4605",
 			"tolerance": 1.5,
 			"predict": true,
 			"why": "100 x the salt collected / 2.46 g, what 2.50 g of CuSO4.5H2O (10.0 mmol) makes at most (245.74 g/mol)."
+		},
+		{
+			"label": "the copper's concentration in the flask",
+			"unit": "mol/L",
+			"truth": "10 * (vol.copper_sulfate_aq.mol + sample.copper_sulfate_aq.mol)",
+			"tolerance": 0.03,
+			"relative": true,
+			"why": "c = (A - intercept) / slope, from the line through the standards. The flask held 100.0 mL: its copper's moles over 0.1000 L."
+		},
+		{
+			"label": "copper in your salt, by mass",
+			"unit": "%",
+			"truth": "25.86",
+			"ideal": 25.86,
+			"tolerance": 0.03,
+			"relative": true,
+			"why": "100 x (c x 0.1000 L x 63.546 g/mol) / the salt in the flask. Pure [Cu(NH3)4]SO4.H2O is 25.86 % copper; a salt that had lost ammonia, or kept copper sulfate from its liquor, reads high."
 		}
 	]
 }

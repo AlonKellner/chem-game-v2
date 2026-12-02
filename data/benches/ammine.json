@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "Tetraamminecopper(II) sulfate (GAME_SPEC §9, §10, §13.7, Stage 130; docs/CURRICULUM.md, experiment 51): 2.50 g of copper sulfate pentahydrate dissolved in 6 M ammonia and water, deep blue; ethanol added, which the salt does not dissolve in, brings out [Cu(NH3)4]SO4.H2O; cooled in an ice bath, filtered into a weighed sintered glass crucible on a suction flask, washed with ethanol, dried by the air the suction draws through it and weighed: the percent yield.",
+	"note": "Tetraamminecopper(II) sulfate (GAME_SPEC §9, §10, §13.7, Stage 130; docs/CURRICULUM.md, experiment 51): 2.50 g of copper sulfate pentahydrate dissolved in 6 M ammonia and water, deep blue; ethanol added, which the salt does not dissolve in, brings out [Cu(NH3)4]SO4.H2O; cooled in an ice bath, filtered into a weighed sintered glass crucible on a suction flask, washed with ethanol, dried by the air the suction draws through it and weighed: the percent yield; then its copper (Stage 138): about 0.3 g of it made up to 100 mL in 1 M ammonia and read at 600 nm on a spectrophotometer against four tetrammine standards in the same ammonia: its copper by mass.",
 	"readings": "instruments",
 	"seed": 131,
 	"grid": [56, 30],
@@ -118,6 +118,151 @@
 					"g": 200
 				}
 			}
+		},
+		{
+			"id": "dilute",
+			"kind": "vessel",
+			"glassware": "bottle",
+			"volume_ml": 500,
+			"wall": "glass",
+			"wall_g": 300,
+			"at": [42, 22],
+			"label": "ammonia, 1 M",
+			"contents": {
+				"water": {
+					"g": 300
+				},
+				"ammonia_aq": {
+					"mol": 0.3
+				}
+			}
+		},
+		{
+			"id": "vol",
+			"kind": "vessel",
+			"glassware": "volumetric_flask",
+			"volume_ml": 100,
+			"wall": "glass",
+			"wall_g": 60,
+			"at": [45, 21],
+			"label": "100 mL volumetric flask"
+		},
+		{
+			"id": "c0",
+			"kind": "vessel",
+			"glassware": "cuvette",
+			"volume_ml": 5,
+			"wall": "glass",
+			"wall_g": 4,
+			"at": [2, 23],
+			"label": "blank: 1 M ammonia",
+			"contents": {
+				"water": {
+					"g": 3.407
+				},
+				"ammonia_aq": {
+					"mol": 0.0035
+				}
+			}
+		},
+		{
+			"id": "s1",
+			"kind": "vessel",
+			"glassware": "cuvette",
+			"volume_ml": 5,
+			"wall": "glass",
+			"wall_g": 4,
+			"at": [4, 23],
+			"label": "standard, 0.0050 M copper in 1 M ammonia",
+			"contents": {
+				"water": {
+					"g": 3.407
+				},
+				"ammonia_aq": {
+					"mol": 0.0035
+				},
+				"copper_sulfate_aq": {
+					"mol": 1.75e-05
+				}
+			}
+		},
+		{
+			"id": "s2",
+			"kind": "vessel",
+			"glassware": "cuvette",
+			"volume_ml": 5,
+			"wall": "glass",
+			"wall_g": 4,
+			"at": [6, 23],
+			"label": "standard, 0.0100 M copper in 1 M ammonia",
+			"contents": {
+				"water": {
+					"g": 3.407
+				},
+				"ammonia_aq": {
+					"mol": 0.0035
+				},
+				"copper_sulfate_aq": {
+					"mol": 3.5e-05
+				}
+			}
+		},
+		{
+			"id": "s3",
+			"kind": "vessel",
+			"glassware": "cuvette",
+			"volume_ml": 5,
+			"wall": "glass",
+			"wall_g": 4,
+			"at": [8, 23],
+			"label": "standard, 0.0150 M copper in 1 M ammonia",
+			"contents": {
+				"water": {
+					"g": 3.407
+				},
+				"ammonia_aq": {
+					"mol": 0.0035
+				},
+				"copper_sulfate_aq": {
+					"mol": 5.25e-05
+				}
+			}
+		},
+		{
+			"id": "s4",
+			"kind": "vessel",
+			"glassware": "cuvette",
+			"volume_ml": 5,
+			"wall": "glass",
+			"wall_g": 4,
+			"at": [10, 23],
+			"label": "standard, 0.0200 M copper in 1 M ammonia",
+			"contents": {
+				"water": {
+					"g": 3.407
+				},
+				"ammonia_aq": {
+					"mol": 0.0035
+				},
+				"copper_sulfate_aq": {
+					"mol": 7e-05
+				}
+			}
+		},
+		{
+			"id": "sample",
+			"kind": "vessel",
+			"glassware": "cuvette",
+			"volume_ml": 5,
+			"wall": "glass",
+			"wall_g": 4,
+			"at": [12, 23],
+			"label": "empty"
+		},
+		{
+			"id": "spec",
+			"kind": "spectrophotometer",
+			"nm": 500
 		}
 	]
 }

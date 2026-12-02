@@ -2604,3 +2604,33 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   Wilke, Eisenberg and Tobias's free convection, about the 5/4 power of the concentration`, `measured: zinc sulfate's
   mean activity coefficient is the CRC's, through Pitzer and Mayorga's parameters` and `measured: a Daniell cell of 1
   mol/kg sulfates reads Buckbee, Surdzial and Metz's 1.0913 V at 25 C, within its junction's 10 mV`.
+
+## Alum's water (Stage 138)
+
+Heating a student's alum drives its water of crystallisation off (curriculum experiment 51's analysis): twelve waters a
+formula, 45.57 % of the 12-hydrate's mass (474.39 g/mol; burnt alum 258.21).
+- **Burnt alum and the 3-hydrate**: NBS 1982 (Wagman et al.), Table 100, p. 2-344, read on the scanned page:
+  KAl(SO₄)₂(cr) ΔfH° −2470.2 kJ/mol, ΔfG° −2240.0, S° 204.6, Cp 192.97 J/(mol K); KAl(SO₄)₂·3H₂O(cr) −3381.1, −2974.5,
+  314 (no Cp). The 3-hydrate's Cp **design**: burnt alum's and three twelfths of the 12-hydrate's excess (307.49).
+  Burnt alum's density 2.67 g/cm³ measured by **Vegard and Maurstad 1928** (Skr. Nor. Vidensk.-Akad. Oslo; COD 1011235;
+  its cell gives 2.77, steklite's X-ray cell, Murashko et al. 2012); the 3-hydrate's 2.226 **design**, its molar volume
+  burnt alum's and three twelfths of the waters' (none read).
+- **The dehydration's steps**: **Sun et al. 2019** (Molecules 24, 363, read in full; 8–12 mg in alumina, 30 to 400 C
+  at 10 C/min, nitrogen 100 mL/min): "loses nine crystal waters at 93.5~200 °C … exceeds 250 °C, the remaining three
+  crystal waters are lost and the final weight loss is 44.01 %" (theory 45.53 %). The NBS species make it 12 → 3 → 0,
+  as the calorimetric melting does (the 12-hydrate to the 3-hydrate and its solution at 85.84 C, Grønvold and Meisingset
+  1982, as DeKock 1986, USBM IC 9081, quotes them).
+- **Their kinetics**: **Dai, Ling and Wang 2012** (Adv. Mater. Res. 418–420, 282; its abstract alone was reached):
+  Kissinger on TG and DSC, three steps, 95.9 kJ/mol and 1.95e10 min⁻¹, 128.8 and 3.67e12, 159.6 and 1.92e13; their
+  temperatures and conditions not given. Each step first order. The 3-hydrate's three waters take the last step as
+  published, 159.6 kJ/mol and 3.2e11 s⁻¹: at 10 C/min nine waters are lost at 250 C and all twelve at 400 C, Sun's
+  picture. The first step's Ea is Dai's; its prefactor **calibrated** to Sun's curve: per minute, as the abstract
+  writes it, the model loses 5.4 waters by 200 C (Sun nine); read per second, 1.95e10 s⁻¹, it loses 0.25 by 93.5 C,
+  8.2 by 150 C and 9.0 by 200 C. Weak: an abstract's numbers and one curve; Galwey, Spinicci and Guarini 1981 (Proc. R.
+  Soc. A 378, 477; abstract) measured an interface advancing at 108 kJ/mol in vacuum, between Dai's first two.
+- **Not modelled**: the 12-hydrate's melting in its own water (85.84 C; DSC 90.85 C, Sun) and the froth it makes;
+  burnt alum's sulfur trioxide, which thermogravimetry sees from 600 C (Nofal et al. 2019, Chem. Eng. Trans. 74, 559,
+  read in full; by NBS's data the equilibrium pressure is 1e-4 bar near 505 C, derived); burnt alum and the 3-hydrate
+  taken up again by water (no rate read).
+- Held by `measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as
+  Sun et al. measured` and `measured: burnt alum and alum's trihydrate have NBS's Gibbs energies of formation at 25 C`.

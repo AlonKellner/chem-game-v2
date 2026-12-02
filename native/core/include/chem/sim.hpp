@@ -34,6 +34,7 @@ inline constexpr int COLUMN_BLOCK = 4;
 inline constexpr double GUIDE_KELVIN = 0.5;
 inline constexpr double GUIDE_HIDDEN_KELVIN = 0.03;
 inline constexpr double GUIDE_HIDDEN_SHARE = 0.01;
+inline constexpr double GUIDE_HIDDEN_JOULES = 0.1; // (Stage 132: calibrated by chem_tool converge, docs/TDD_132_SPEED.md)
 inline constexpr double GUIDE_SHARE = 0.02;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
 inline constexpr int64_t GUIDE_QUANTA = 1000;
@@ -222,6 +223,10 @@ public:
 	};
 	struct GuideLimits {
 		double kelvin = GUIDE_KELVIN, hidden = GUIDE_HIDDEN_KELVIN, share = GUIDE_SHARE, hidden_share = GUIDE_HIDDEN_SHARE;
+		// (Stage 132) the hidden heat a cell may misplace in a step, J, whatever its size: a cell that holds almost nothing
+		// (a syringe's gas, a crucible's last film of water) misjudged by tenths of a kelvin moves no more heat than a
+		// flask of water misjudged by hundredths. 0: none (as built until calibrated)
+		double hidden_joules = GUIDE_HIDDEN_JOULES;
 	};
 	void set_guiding(bool on) { guiding_ = on; }
 	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
@@ -448,6 +453,9 @@ private:
 	std::vector<Fell> fell_; // and what fell through a lighter slug in a wide bore (Stage 98)
 	mutable uint64_t closure_misses_ = 0, closure_nested_ = 0, closure_loaded_ = 0;
 	uint64_t closure_halved_ = 0;
+	// (Stage 132) the halvings a step's closure may take (closure.cpp, close_group), and the count as the step began
+	static constexpr uint64_t HALVINGS_MOST = 32;
+	uint64_t halved_at_step_ = 0;
 	bool timeless_ = false; // settling with no time passing (`equilibrate`): the closure stands
 	mutable std::vector<Thermal> thermal_; // per cell, while thermal_valid_ (or its key holds: Stage 72)
 	std::vector<uint8_t> thermal_valid_;

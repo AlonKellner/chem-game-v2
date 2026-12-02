@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.137.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.138.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -64,16 +64,19 @@ solution, then recover pure water and grow copper sulfate crystals.
     species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
     under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
     drain's every-step liquid not counted); and the heat a phase change or a reaction hid, what the heat conducted in
-    and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K and 0.01
-    of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
-    it, misjudges what flows in over a long step); (Stage 101) the work done on a sealed rigid cell takes the flow
+    and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K, 0.01
+    of the difference driving its heat, and (Stage 132) what 0.1 J makes of the cell's temperature (a cell that holds
+    almost nothing, a syringe's air or a crucible's last film, misjudged by tenths of a kelvin moves no more heat than a
+    flask of water by hundredths; the user's approval, 2026-12-02) (a cell at a phase change keeps its temperature while
+    the heat solve, blind to it, misjudges what flows in over a long step); (Stage 101) the work done on a sealed rigid cell takes the flow
     work of the gas transfers took in or let out (not what a reaction made in it), `R T` a mole, and a pump's sweep is
     matter carried, not work (what comes in is pushed in by the gas behind it; what goes out,
     by the gas that stays), so a jar pumped down is no hidden heat. The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
-    the equilibria refill), shortened by what it took against what it asked;
+    the equilibria refill), shortened by what it took against what it asked (Stage 132: where it took something; one
+    that took nothing had nothing of a reactant, which no shorter step gives it);
   - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
   - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
   - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of
@@ -821,7 +824,10 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   closed over its two halves in turn, so the rest has its time (else a tube could pass no more than it holds in a
   step). And where the solve for a group's pressures finds none (hands that jerk, a port run dry: a residual flat
   or broken where it stands), the same: the group's step is closed over its two halves in turn, each tube put in order between, a plunger moving in each from where it stands
-  at that half's own force; down to an eighth of the step. Before that, where Newton's slope says nothing, each
+  at that half's own force; down to an eighth of the step (and of 1/60 s), and (Stage 132) no more than 32 halvings in
+  a step: a guided step of seconds whose spans closed at no length was halved everywhere to 1/480 s (2,047 halvings,
+  two minutes for one step of a thermometer's mercury); a step whose closure missed has the guide take the next an
+  eighth as long. Before that, where Newton's slope says nothing, each
   node's own solve in turn (the worst first) and Newton again from there; and where a hand has jerked, the
   plungers' moves taken on by degrees, each stage from the one before (with none of the move the old pressures all
   but close it). Newton's steps are judged by the length of all the residuals, not the largest. In a span that is
@@ -1621,7 +1627,12 @@ electrons; its equilibrium is its species' Gibbs energies, as the standard poten
   ethanol brings it out by Born's term (§10, Salts in mixed solvents), the model's prediction.
 - **A dry crystal stays one** (the surface law): a solid gives its species up into a solution only where a liquid that
   dissolves is there to hold them; a dry hydrate or ammine does not dissolve into the water of its own crystals (what
-  a dry solid loses, its water or ammonia, is a reaction of its own: none for these two).
+  a dry solid loses, its water or ammonia, is a reaction of its own: alum's since Stage 138, none for the ammine).
+- **Alum's water** (Stage 138; `docs/TDD_138_ALUM_AMMINE_ANALYSES.md`): heated, KAl(SO₄)₂·12H₂O gives nine waters up as
+  steam and is the 3-hydrate (NBS's), which past some 250 C gives the last three and is burnt alum, KAl(SO₄)₂; each step
+  first order in its solid as the copper sulfate hydrates' are, at Dai et al.'s activation energies, the first's
+  prefactor calibrated to Sun et al.'s thermogravimetry (nine waters lost by 200 C at 10 C/min). Not modelled: its
+  melting in its own water (85.84 C), burnt alum's sulfur trioxide (from some 600 C), water taken back.
 
 **Cells and circuits** (Stage 110; `docs/TDD_110_CELLS.md`; `docs/CURRICULUM.md`, step H: C6, T9, experiment 48;
 Stages 139 and 140 add electrolysis and a battery). A current is matter changing at two metals and ions moving
@@ -3181,6 +3192,9 @@ integer (0 without one). By instruments:
 - **The hand**: a pour or a tip with `about` moves the amount asked times `1 + 0.10 u`, `u` the hash of the
   seed, the step and the two vessels, and at most what there is. The screen sends `about` by instruments: a
   typed amount is what is aimed at, and what was taken is known by weighing it.
+  A typed amount is in mL where what is in hand holds a liquid, in grams of its solids where it holds solids and
+  its liquid is less than they are in volume: a damp powder or a drained filter cake is tipped by mass (Stage 138;
+  before, a cake's last trace of its wash made it mL and the tip took all of it).
 - With `seed` or `about` set the seed is digested (the hand's draws depend on it); a bench without them
   digests as before.
 - **A thermometer's lag** (Stage 52): by instruments a vessel's thermometer follows it as a first-order instrument,
@@ -4689,7 +4703,10 @@ stand on.
     and I, the user's scope):
     - `alum` and `ammine` (experiment 51, Stage 130): alum from 0.50 g of aluminium foil, and tetraamminecopper(II)
       sulfate from 2.50 g of copper sulfate crystals brought out by ethanol; each filtered on a weighed sintered
-      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield.
+      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield. Then each analysed
+      (Stage 138): about 1 g of the alum heated in a porcelain crucible to burnt alum and weighed (x in
+      KAl(SO₄)₂·xH₂O); about 0.3 g of the ammine made up to 100 mL in 1 M ammonia and read at 600 nm against four
+      tetrammine standards (its copper by mass, 25.86 % pure).
     - `gravimetric` (experiment 10): an unknown chloride's silver chloride, filtered into a weighed sintered glass
       crucible on a suction flask, washed twice, dried in the oven at 110 C to constant mass (two weighings agree within
       the balance's 0.2 mg) and weighed; 0.10885 M found against 0.10884.
