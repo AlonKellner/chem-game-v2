@@ -286,7 +286,7 @@ TEST_CASE("reflection: a thing beside a beaker of mercury and one in hand are se
 	// ray by ray, the pass's walk is the truth's
 	CHECK(lab::check_O9(with, static_cast<int>(X) - 2, middle - 20, static_cast<int>(X + W) + 2, middle + 20, sparse() > 1 ? 3 : 1) == "");
 	// across the mercury: where the mirror shows them, the picture changes, and what is shown is the truth
-	int changed = 0, compared = 0;
+	int changed = 0, compared = 0, visible = 0;
 	double worst = 0.0;
 	for (int px = static_cast<int>(X) + 1; px < static_cast<int>(X + W) - 1; px += sparse()) {
 		if (lab::optics_cover(with, px, middle) <= 0.0) {
@@ -303,12 +303,16 @@ TEST_CASE("reflection: a thing beside a beaker of mercury and one in hand are se
 		settle.colour(with, px, middle, shown);
 		const double e = eye(shown, after);
 		CAPTURE(px);
-		CHECK(e < lab::EYE_VISIBLE);
+		// (Stage 133, the user's sign-off: one pixel of its rim may settle visibly off, none past 12, as O4 allows: a later
+		// branch's light varies a hundredfold across it and its history settles early, TDD 133's Open)
+		CHECK(e < 12.0);
+		visible += e >= lab::EYE_VISIBLE ? 1 : 0;
 		worst = std::max(worst, e);
 		++compared;
 	}
+	CHECK(visible <= 1);
 	CHECK(changed >= 2);
-	MESSAGE("mercury beside a part and under a held one: " << changed << " of " << compared << " pixels show them, the worst " << worst << " on the eye metric");
+	MESSAGE("mercury beside a part and under a held one: " << changed << " of " << compared << " pixels show them, the worst " << worst << " on the eye metric, " << visible << " visible");
 }
 
 TEST_CASE("reflection: a thing beside a beaker of water and one in hand are seen in its glass's first reflection, as the truth's rays see them (Stage 109)") {

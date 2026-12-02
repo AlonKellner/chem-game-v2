@@ -6,7 +6,11 @@
   reflection is a branch, walked once**: a ray splits only at the clear surfaces its own path crosses (a reflected ray
   is not reflected again); each branch is the body's tracer started from its surface, then walked. The truth sums
   every branch; the pass walks the strongest later one as `ray_met`'s third leg, and the corrections draw the rest
-  (`O27`).
+  (`O27`), each branch weighed by what the bodies before it passed, one number a ray. A clear vessel's colour is in its
+  shape, and what its reflections may meet in another layer in what its pixels follow (the user's choice: a pixel's
+  kept beams carry its reflections' light). The GPU's frame 3 to 6 ms more while things move; its first compile about
+  three minutes (`make pass-cost` and `make screenshots` windowed to 600 s). Open: a mercury rim pixel settles 8.6 off
+  (`reflection.5` allows one, none past 12).
 
 ## 0.135.0 (Stage 135; main's verification after Stage 109)
 

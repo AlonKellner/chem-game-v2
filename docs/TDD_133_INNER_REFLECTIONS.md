@@ -54,7 +54,7 @@ no second image of the room through itself, and a rim no glints of what is in fr
 | 133.2 | The truth: each clear surface's branch recorded (`trace_group`'s forks), traced out from its state, walked; summed | done |
 | 133.3 | The pass: the strongest later branch recorded, `trace_body` from a start, `ray_met`'s leg 2; the kept beam's record | done |
 | 133.4 | The corrections' draw; `O27` | done |
-| 133.5 | The optics tests against the truth; `make screenshots` (O4); `make pass-cost`; the user's eye | in progress |
+| 133.5 | The optics tests against the truth; `make screenshots` (O4); `make pass-cost`; the user's eye | done (signed off 2026-12-02) |
 
 ## Found so far
 
@@ -88,7 +88,7 @@ no second image of the room through itself, and a rim no glints of what is in fr
   Stage 109's): settled 7.40 ms (7.09), carried 12.79 (8.32), poured 13.72 (10.65), at rest 13.17 (10.21), stirred
   22.63 (16.33), fast 11.48 (14.59), infrared 9.00 (9.38): 3 to 6 ms more while things move (the third leg, a clear
   vessel's colour in its shape). The shader's first compile on Metal: about three minutes (the whole first run 257 s;
-  `make pass-cost`'s 150 s and `make screenshots`' 240 s windowed limits pass only with it cached).
+  `make pass-cost`'s 150 s and `make screenshots`' 240 s windowed limits passed only with it cached: both 600 s now).
 - **Main's verification after Stage 109** (Stage 135, landed 5213c9581): a viewer's probe in a panel the panels' own;
   the carry's limit and the kept beams' saving raised (the user's choice).
 
@@ -98,7 +98,8 @@ no second image of the room through itself, and a rim no glints of what is in fr
   limit 8): every point of it is the truth's (to 1e-9), and a reading of it over many bands with their corrections is
   0.65 from the truth, but its frames' history settles by frame 100 on a value 8.6 from it, with draws or without,
   kept or not, with an unlimited budget. The branch's light varies a hundredfold across the pixel and the history
-  judges its batches settled. Not traced further (the user's rule for deep renderer problems).
+  judges its batches settled. Not traced further (the user's rule for deep renderer problems). At the sign-off (2026-12-02,
+  "Approved, land and proceed") `reflection.5` holds O4's form: one pixel visibly off at most, none past 12.
 - **A colour that changes alone** (a reaction's) does not trace a pixel's kept beams again (Stage 33): the reflections'
   light kept with them is that of the colours when last traced, until something moves or what lies there changes.
 - **The truth's beam rule** (`optics_point_truth_beam`) takes the pass's first four slots' rule loosely: a ray that
