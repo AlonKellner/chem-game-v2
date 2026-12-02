@@ -1,0 +1,178 @@
+# Roadmap
+
+**Stage:** 141 (2026-12-02).
+
+The proposed stages that meet `REQUIREMENTS.md`, grouped into tracks.
+
+- **Each line is a candidate stage.** A stage number is given only when the stage is taken, and confirmed with the
+  peer sessions, as the stage workflow says (`CLAUDE.md`).
+- **Labels are stable:** T-GPU-2 and so on. A stage that takes one names it, so this file can mark it done.
+- **Sizes are rough:**
+  - S: a bench or a data stage, days of work;
+  - M: one core or screen mechanism;
+  - L: a kernel change, or several mechanisms.
+- **Nothing here is approved.** The user approves each stage's scope when it is taken.
+
+## 1. Milestones
+
+| Milestone | What it means | Tracks it needs |
+|---|---|---|
+| **M1: the first year complete** | Every canon experiment and the additions the user keeps, played in three modes | T-Y1, Stages 110/139/140 (chem-game-v2-8d), T-ORG-1, T-ORG-4 and T-ORG-5 (for 53) |
+| **M2: ready for a professor** | Authoring, exports and replay, grading with per-student unknowns, the knobs and theory view, GPU tiers that reach any student machine, the tools | T-ED, T-EXP, T-KNOB, T-GPU-1 to T-GPU-3, T-TOOL-1 and T-TOOL-2, T-TEACH-1 to T-TEACH-4 and T-TEACH-6 |
+| **M3: analytical and physical** | The year-2 analytical and year-3 physical courses' common labs | T-AP |
+| **M4: organic, biochemistry, polymers** | The year-2 organic and year-3 biochemistry and polymer courses' common labs | T-ORG |
+
+M1 and M2 can run side by side: their tracks barely touch.
+
+## 2. Tracks
+
+### T-Y1: the first year (`EXPERIMENTS_FIRST_YEAR.md`)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-Y1-1 | Bench-only, batch A: 1 (density, glassware), 10 (sulfate by BaSO₄), 24 (hydration's heat in `solution_heat`, and Hess by MgO), 32 (boiling-point elevation), 45 (ΔS in `solubility`) | S | — (T-TOOL-1 improves 1) | R-Y1-1, R-Y1-2 |
+| T-Y1-2 | Bench-only, batch B: Job's method, a metal unknown, the hand warmer, nucleation and soda, Henry's law against pressure | S | — | R-Y1-2 |
+| T-Y1-3 | **The membrane:** osmosis, reverse osmosis, dialysis; sucrose as a neutral solute | M | — | R-Y1-2 |
+| T-Y1-4 | Graham's law: HCl gas, diffusion along a tube, a Knudsen conductance | M | — | R-Y1-1 (31) |
+| T-Y1-5 | Scattering by fine particles: the vanishing cross (41), a cloud by expansion | M (renderer) | the renderer session | R-Y1-1 (41), R-Y1-2 |
+| T-Y1-6 | Chemistry data: the groups (Br₂, Cl₂, the alkaline earths), KClO₃ with MnO₂ | S–M | — | R-Y1-2 |
+| T-Y1-7 | A Co(III) complex: synthesis, isomers, spectrum, aquation | M | — | R-Y1-2, R-Y2-INORG |
+| T-Y1-8 | Vanadium's oxidation states; ion exchange | M | — | R-Y1-2 |
+| T-Y1-9 | Alum's and the ammine salt's analyses (51) | S | — | R-Y1-1 |
+| T-Y1-10 | On Stages 110/139/140: an ISE, a fuel cell, corrosion | M | Stage 110 | R-Y1-2 |
+
+48 and 49 are **in progress**, as Stages 110, 139 and 140 (chem-game-v2-8d). 53 comes with T-ORG-4 and T-ORG-5.
+
+### T-GPU: the quality knob (`GPU_QUALITY.md`)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-GPU-1 | **OFF:** probes and instruments decoupled from `compose()`; a flat painter over the body list; instrument screens drawn flat; the no-compute paths start at OFF | M | — | R-GPU-2, R-GPU-3, R-TEACH-7 |
+| T-GPU-2 | **Tiers at 1080p:** one quality block read by the GPU and the truth; the ray budget as a setter; the LEAN variant; LOW to ULTRA; deferred inner reflections while moving; calibration and a governor; O4 per tier | L | T-GPU-1 | R-GPU-1, R-GPU-5, R-GPU-6 |
+| T-GPU-3 | Render scale: the 1080p constants re-plumbed through the view transform; a spatial upscaler | M | T-GPU-2 | R-GPU-1, R-GPU-4 |
+| T-GPU-4 | The re-key throttle: Le Chatelier's steaming bath below HIGH | M | T-GPU-2 | R-GPU-5 |
+| T-GPU-5 | The CPU frame: the 6.9 ms settled floor and the 10 ms pour | M | a profile; coordinate with Stage 132 (stage-89-98) | R-GPU-5 |
+| T-GPU-6 | MAX calibrated on a 4090 or 5090-class GPU | S | T-GPU-3; hardware | R-GPU-4 |
+
+### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-KNOB-1 | Process knobs: `CellMeta::knobs`, the lab's resolver, memos keyed, the K0 invariant, bench keys and the `knob` command, isolation tests, the sampled sweep | L | — | R-KNOB-1, R-KNOB-2, R-KNOB-3 |
+| T-KNOB-2 | Model knobs: variant tables, refusal rules (open-only, build-only), study aids answering in the lab's model | M | T-KNOB-1 | R-KNOB-1, R-KNOB-2 |
+| T-KNOB-3 | The shadow lab: mirroring, lockstep by the clock, the identity test; attribution of each reason's share | M | T-KNOB-2 | R-KNOB-5, R-KNOB-6 |
+| T-KNOB-4 | The theory panel: presets, the area brush, shadow values in readouts, a second curve in plots | M | T-KNOB-3 | R-KNOB-4, R-KNOB-5 |
+
+### T-ED: the editor (`EDITOR.md`)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage** | M | — | R-ED-4 |
+| T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call) | M | T-ED-1 | R-ED-1, R-ED-5 |
+| T-ED-3 | Sealed mode and per-student seeds | M | — | R-ED-7, R-TEACH-1 |
+| T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |
+| T-ED-5 | Packs: `chem-pack/1`, `user://packs/`, migrations | M | T-ED-2 | R-ED-6 |
+| T-ED-6 | Reaction subsets per bench; then fictional reagents and pack reactions | M | T-ORG-1 | R-ED-3 |
+
+### T-EXP: exports and replay (`EXPORTS_AND_REPLAY.md`)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls | S–M | — | R-EXP-1, R-EXP-4 |
+| T-EXP-2 | `chem-screen/1`: the screen-only work saved (answers, predictions, plots) | S | — | R-EXP-4, R-TEACH-2 |
+| T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay` | M | — | R-EXP-2 |
+| T-EXP-4 | The screen layer and the visual replay with seeking | M | T-EXP-2, T-EXP-3 | R-EXP-3 |
+| T-EXP-5 | The lab-report document and the submission bundle (the offline LMS route) | M | T-EXP-1, T-EXP-3 | R-EXP-4, R-EXP-6 |
+| T-EXP-6 | `lab::analytics` and the instructor mode | M | T-EXP-3 | R-EXP-5, R-TEACH-3 |
+| T-EXP-7 | The LTI 1.3 service: AGS, Deep Linking, verification by replay; optional xAPI | L (outside the game) | T-EXP-5 | R-EXP-6 |
+
+### T-TOOL: tools without lessons (`TEACHING.md` §2)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-TOOL-1 | Repeatability noise per reading (**the goldens move: the user's approval**); statistics in the notebook (mean, SD, CI, Grubbs and Q, t-tests), gated on NIST StRD | M | — | R-TOOL-1, R-Y2-AN |
+| T-TOOL-2 | Uncertainty propagation in the calculator; fits with errors, weighted fits and error bars; significant figures | M | T-TOOL-1 | R-TOOL-1 |
+| T-TOOL-3 | The micro-view lens (§15) | L | — | R-TOOL-2 |
+| T-TOOL-4 | Structure tools (models, VSEPR) and identification (§16) | M | T-ORG-1 | R-TOOL-3 |
+| — | Lessons on these concepts | — | **deferred by the user** | R-TOOL-4 |
+
+### T-TEACH: teaching (`TEACHING.md`)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-TEACH-1 | Two-way grading (consistency and accuracy), the significant-figures check, attempts kept, a post-lab item set | M | T-EXP-2, T-TOOL-2 | R-TEACH-2, R-TEACH-11 |
+| T-TEACH-2 | The lecture mode | M | T-KNOB-3 for side by side | R-TEACH-4 |
+| T-TEACH-3 | The generated trust page, with a ctest | S–M | — (richer after T-KNOB-3) | R-TEACH-8 |
+| T-TEACH-4 | Accessibility: colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | L | — | R-TEACH-5 |
+| T-TEACH-5 | Localisation: native string tables, decimal commas, generated names; Spanish | L | — | R-TEACH-6 |
+| T-TEACH-6 | Deployment: installers and signing; the no-compute paths tested; a web build at OFF | M | T-GPU-1 | R-TEACH-7 |
+| T-TEACH-7 | Groups: a shared seed and a shared or merged notebook; each experiment's expected time | S–M | T-EXP-1 | R-TEACH-9, R-TEACH-10 |
+
+### T-AP: analytical, physical, inorganic (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md`)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| — | Statistics: this is T-TOOL-1 | | | R-Y2-AN |
+| T-AP-1 | Instrument-only spectra: UV mode, high-resolution visible, FTIR (HITRAN); HCl/DCl, I₂, AAS, fluorescence | L | the user's answer on instrument-only spectra | R-Y3-PHYS, R-Y3-INSTR |
+| T-AP-2 | The plate chain: column and TLC of dyes, then GC, then HPLC | L | — | R-Y2-AN, R-Y3-INSTR, R-Y1-2 |
+| T-AP-3 | Small physical-chemistry terms, each its own stage with a gate: excess volume, viscosity mixing, Butler, Langmuir, measured dye spectra (particle in a box) | S each | — | R-Y3-PHYS |
+| T-AP-4 | Electroanalysis on Stages 110/139/140: ISE, CV, coulometry, Karl Fischer | M | Stage 110 | R-Y2-AN, R-Y3-INSTR |
+| T-AP-5 | The pressure vessel: a gas cylinder, a bomb calorimeter, a Schlenk line | M | — | R-Y3-PHYS, R-Y2-INORG |
+| T-AP-6 | Inorganic data: the nickel series and crystal fields, a Gouy balance | M | — | R-Y2-INORG |
+
+### T-ORG: organic, biochemistry, polymers (`UPPER_YEARS_ORGANIC_BIO_POLYMER.md`)
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-ORG-1 | **Species identity:** ids in equations, structure plus phase uniqueness, `smiles` and its parser in datagen | M | — | unblocks R-Y2-ORG, R-Y3-BIO, R-Y3-POLY, R-ED-3, R-TOOL-3 |
+| T-ORG-2 | Aqueous organic kinetics on existing laws: saponification, chromic acid, t-BuCl (Y modifier) | S–M | — (T-ORG-1 for isomers) | R-Y2-ORG |
+| T-ORG-3 | Biochemistry I: Michaelis–Menten, Goldberg buffers, alkaline phosphatase, catalase, a polarimeter, sucrose inversion | M | T-ORG-1 | R-Y3-BIO |
+| T-ORG-4 | The organic liquid phase: the liquid-mixture law, more liquid slots, UNIFAC, Cp(T); esterification, aspirin; boron | L | T-ORG-1 | R-Y2-ORG, R-Y1-1 (53) |
+| T-ORG-5 | Separation: partition across layers, extraction, recrystallisation, melting-point block, fractional and steam distillation, TLC and column as bands | L | T-ORG-4 | R-Y2-ORG, R-Y1-1 (53) |
+| T-ORG-6 | Identification: FTIR, NMR, MS and UV-Vis as instruments | L | T-ORG-1, T-AP-1 | R-Y2-ORG, R-Y3-INSTR |
+| T-ORG-7 | Polymers: repeat units and moments, the nylon rope, PS and PMMA, viscometry, slime's chemistry, Tg | L | T-ORG-4 | R-Y3-POLY |
+| — | Deferred: nitration, SDS-PAGE, Bradford, amylase, DNA extraction, gel mechanics | | | |
+
+## 3. Dependencies that set the order
+
+- **T-GPU-1 comes early.** It is the only route to machines without compute (the web, Chromebooks, old PCs:
+  R-TEACH-7). It also fixes today's blank bench on a machine without Vulkan or D3D12, and lets the probes run
+  headless.
+- **T-ORG-1 unblocks the most.** Organic, biochemistry, polymers, fictional reagents in packs (T-ED-6) and structure
+  tools (T-TOOL-4) all wait on it. It changes no runtime behaviour.
+- **T-TOOL-1 moves the goldens.** Repeatability noise is a behaviour change. It needs the user's approval with
+  evidence, and the analytical course rests on it.
+- **T-ED-1 makes everything after it safer.** Strict loaders catch typos in every later bench, including T-Y1's.
+- **Stage 110 (in progress) gates** T-Y1-10 and T-AP-4.
+- **T-KNOB-3 feeds** the lecture mode's side by side, the trust page's measured reasons, and the report's
+  attribution.
+
+## 4. A suggested first sequence
+
+1. **Small and independent**, so they can start at once and in parallel:
+   - T-Y1-1;
+   - T-EXP-1;
+   - T-ED-1;
+   - T-GPU-1.
+2. **Then:**
+   - T-TOOL-1, with its golden approval;
+   - T-EXP-2 and T-EXP-3;
+   - T-ED-2 and T-ED-3;
+   - T-GPU-2;
+   - T-ORG-1;
+   - T-KNOB-1.
+3. **Then** the rest of M1 and M2, track by track, as sessions are free.
+
+## 5. Sharing the work between sessions
+
+The tracks touch different layers, so they suit separate sessions:
+
+| Layer | Tracks |
+|---|---|
+| Renderer and host | T-GPU, T-Y1-5 |
+| Core | T-KNOB-1 and T-KNOB-2, T-ORG-1 and T-ORG-4, T-Y1-3 and T-Y1-4, T-AP-2 |
+| Lab and screen | T-ED, T-EXP, T-TEACH |
+| Data stages | T-Y1-6 to T-Y1-9, T-AP-3, T-AP-6, T-ORG-2 |
+
+Each stage takes its number and confirms it with the peers when it starts. Electrochemistry (110, 139, 140) and
+simulation speed (132) are already held by other sessions.
