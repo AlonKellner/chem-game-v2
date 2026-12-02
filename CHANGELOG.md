@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+
+## Unreleased (Stage 137; main's verification after Stage 133)
+
+- Main's verification after Stage 133 (26e5fe126, `immiscible_lab.4`, found by the tubing session): a body's colour tag
+  is made again only once its rows of light have moved visibly since it was last made (a hundredth of each, and a
+  ten-thousandth of what light there is), each body's tag and rows kept by its id from frame to frame
+  (`OpticsScene::colour_*`). A liquid cooling by thousandths of a degree moved its rows' last digits at every step,
+  and its vessel's pixels were read again at every step (Stage 133 hashed the rows exactly).
 ## 0.135.2 (Stage 133)
 
 - §12.3 (Stage 133, `docs/TDD_133_INNER_REFLECTIONS.md`; the user's rules, 2026-12-01): **a later clear surface's
