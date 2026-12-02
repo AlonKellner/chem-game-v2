@@ -43,10 +43,21 @@ compiler writes every call out where it is made: each call of `ray_met` is a who
 | Phase | Topic | Status |
 |---|---|---|
 | 136.1 | The compile measured pass by pass (`LAB_COMPILE_TIMES`, `LAB_COMPILE_COLD`) | done |
-| 136.2 | The beam's half-way ray traced by its nodes' call | |
+| 136.2 | The beam's half-way ray traced by its nodes' call | done |
 | 136.3 | The beams' pass's other calls of the walk | |
 | 136.4 | The frame's cost, pass by pass, after Stage 134 | |
 
 ## Found so far
+
+- **The half-way ray by its nodes' call** (6ab6458): one copy of the walk fewer in the beams' passes; on a quiet
+  machine, back to back, the beams 102.7 s and with groups 190.4 s (from 125.3 and 230.3 under the first measure's
+  load; the pictures and every optics test unchanged).
+- **One call of the pixel's reading for the estimate and the batch, withdrawn** (9d5c73c, reverted): `step_pixel`'s
+  two calls of `beam_means` (the estimate where what it looks through changed; the frame's batch) as two phases round
+  one call: the beams 155.7 s and with groups 266.6 s, against 102.7 and 190.4 back to back. Two calls whose
+  arguments are constants (`fixed_too`, `rays`) are cut down by the compiler each to what they do; one call with them
+  as variables keeps every path. What a call costs Metal is the paths it keeps, not the times it is written out.
+  Measures taken under another session's gates (a load of 40 on 12 cores) were half again as long: a compile is
+  measured on a quiet machine (`build/compare_compile.sh`, waiting for a load under 5), two versions back to back.
 
 ## Open
