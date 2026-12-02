@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-02, Stage 132; speed across the board, the survey and the guide; signed off by the user: "Approved, land and proceed to the next costly steps optimization")
+## 0.137.2 (2026-12-02, Stage 132; speed across the board, the survey and the guide; signed off by the user: "Approved, land and proceed to the next costly steps optimization")
 
 - §3, **speed across the board, its first part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-01: "make x10
   at least possible in all of them"): a scene can run at 10x where its steps run ten of the lab's seconds in 0.36 s of
