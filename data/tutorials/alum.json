@@ -572,23 +572,314 @@
 					"click": "record:scale:reads_g"
 				}
 			]
+		},
+		{
+			"part": "5: Its water",
+			"title": "Off the balance",
+			"text": "Pick up the filter crucible and put it on the bench.",
+			"checks": [
+				{
+					"text": "off the balance",
+					"when": {
+						"not": {
+							"item": "scale",
+							"under": "crucible"
+						}
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"square:28,19"
+					]
+				}
+			]
+		},
+		{
+			"title": "The porcelain crucible, tared",
+			"text": "Pick up the porcelain crucible and click the balance; right-click the balance and click \"tare\".",
+			"why": "Tared, the balance reads only what goes into the crucible.",
+			"checks": [
+				{
+					"text": "the crucible tared on the balance",
+					"when": {
+						"all": [
+							{
+								"item": "scale",
+								"under": "dish"
+							},
+							{
+								"quantity": {
+									"item": "scale",
+									"what": "reads_g"
+								},
+								"compare": "between",
+								"values": [
+									-0.0002,
+									0.0002
+								]
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "tare:scale"
+				}
+			]
+		},
+		{
+			"title": "About 1 g of your alum",
+			"text": "Pick up the filter crucible, right-click the porcelain crucible, type 1 and click \"tip 1 g of the solid\". Right-click the balance and click \"+ mass\".",
+			"why": "Potassium alum, KAl(SO4)2.12H2O, is 474.39 g a mole, 45.6 % of it water: about 0.46 g of water in 1 g.",
+			"checks": [
+				{
+					"text": "alum in the crucible",
+					"when": {
+						"item": "dish",
+						"species": "potassium_alum",
+						"above_g": 0.8
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 3
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:crucible",
+						"item:dish"
+					]
+				},
+				{
+					"type": "1"
+				},
+				{
+					"click": "panel:tip:solid"
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
+			"title": "Over the burner",
+			"text": "Pick up the porcelain crucible and put it on the bench, then pick up the burner in Supplies and click the crucible. Right-click the burner and drag its valve fully open; click 60x on the clock.",
+			"why": "Warmed, alum gives up nine of its waters as steam (most between 100 and 200 C) and is left as a 3-hydrate; past some 250 C the last three go, and white burnt alum is left. Real crystals melt in their own water near 90 C and froth: a crucible is heated gently first.",
+			"checks": [
+				{
+					"text": "the burner under the crucible, open",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"under": "dish"
+							},
+							{
+								"item": "burner",
+								"valve_at_least": 0.9
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:dish",
+						"square:45,27"
+					]
+				},
+				{
+					"drag": [
+						"item:burner",
+						"item:dish"
+					]
+				},
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@1"
+				},
+				{
+					"click": "speed:60"
+				}
+			]
+		},
+		{
+			"title": "Until its water is gone",
+			"text": "Watch the crucible: the crystals give up their water as steam and a white powder is left.",
+			"checks": [
+				{
+					"text": "burnt alum left",
+					"wait": true,
+					"when": {
+						"all": [
+							{
+								"item": "dish",
+								"species": "potassium_alum",
+								"below_g": 0.0005
+							},
+							{
+								"item": "dish",
+								"species": "alum_trihydrate",
+								"below_g": 0.0005
+							}
+						]
+					}
+				}
+			]
+		},
+		{
+			"title": "Flame off, burner away",
+			"text": "Right-click the burner, drag its valve shut, then pick the burner up and put it on the bench.",
+			"checks": [
+				{
+					"text": "the burner closed and away",
+					"when": {
+						"all": [
+							{
+								"item": "burner",
+								"valve_at_most": 0.0
+							},
+							{
+								"not": {
+									"item": "burner",
+									"under": "dish"
+								}
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:burner"
+				},
+				{
+					"click": "valve:burner@0"
+				},
+				{
+					"drag": [
+						"item:burner",
+						"square:50,28"
+					]
+				}
+			]
+		},
+		{
+			"title": "Cold again",
+			"text": "Wait until the crucible is at the room's temperature.",
+			"why": "Burnt alum takes water back from the air, slowly: weigh it once it is cold.",
+			"checks": [
+				{
+					"text": "at the room's temperature",
+					"wait": true,
+					"when": {
+						"item": "dish",
+						"below_c": 22
+					}
+				}
+			]
+		},
+		{
+			"title": "Weighed",
+			"text": "Pick up the crucible and click the balance: it still has the empty crucible's tare. Right-click the balance and click \"+ mass\".",
+			"checks": [
+				{
+					"text": "its mass recorded",
+					"when": {
+						"all": [
+							{
+								"item": "scale",
+								"under": "dish"
+							},
+							{
+								"item": "scale",
+								"recorded": "reads_g",
+								"recorded_count": 4
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "speed:1"
+				},
+				{
+					"drag": [
+						"item:dish",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
 		}
 	],
 	"report": [
 		{
 			"label": "the alum collected",
 			"unit": "g",
-			"truth": "(crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g)",
+			"truth": "(crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g + 474.3915 * (dish.potassium_alum.mol + dish.alum_trihydrate.mol + dish.burnt_alum.mol))",
 			"tolerance": 0.01,
-			"why": "The crucible with the crystals, less the crucible: the alum, and what the liquor left on it as it dried (the leftover potassium sulfate and acid, some 0.1 g: a third wash would take more of it off)."
+			"why": "The crucible with the crystals, less the crucible: the alum, and what the liquor left on it as it dried (the leftover potassium sulfate and acid, some 0.1 g: a third wash would take more of it off). The alum later heated is part of it."
 		},
 		{
 			"label": "the percent yield",
 			"unit": "%",
-			"truth": "100 * (crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g) / 8.791",
+			"truth": "100 * (crucible.mass_g - crucible.nitrogen.g - crucible.oxygen.g - crucible.carbon_dioxide.g - crucible.steam.g - crucible.ethanol_vapour.g - crucible.ammonia.g + 474.3915 * (dish.potassium_alum.mol + dish.alum_trihydrate.mol + dish.burnt_alum.mol)) / 8.791",
 			"tolerance": 1.5,
 			"predict": true,
 			"why": "100 x the alum collected / 8.79 g, what 0.50 g of aluminium (18.5 mmol) makes at most (474.39 g/mol)."
+		},
+		{
+			"label": "the alum heated",
+			"unit": "g",
+			"truth": "474.3915 * (dish.potassium_alum.mol + dish.alum_trihydrate.mol + dish.burnt_alum.mol)",
+			"tolerance": 0.01,
+			"why": "What the balance read once the alum was tipped into the tared crucible."
+		},
+		{
+			"label": "the water it gave off",
+			"unit": "g",
+			"truth": "18.015 * (9 * dish.alum_trihydrate.mol + 12 * dish.burnt_alum.mol)",
+			"tolerance": 0.006,
+			"why": "The alum heated less the burnt alum left."
+		},
+		{
+			"label": "waters a formula, x in KAl(SO4)2.xH2O",
+			"unit": "",
+			"truth": "(9 * dish.alum_trihydrate.mol + 12 * dish.burnt_alum.mol) / (dish.potassium_alum.mol + dish.alum_trihydrate.mol + dish.burnt_alum.mol)",
+			"tolerance": 0.3,
+			"why": "(the water / 18.015) / (the burnt alum / 258.21): moles of water over moles of KAl(SO4)2. Alum is the 12-hydrate; what the liquor left on the crystals moves it a little."
 		}
 	]
 }

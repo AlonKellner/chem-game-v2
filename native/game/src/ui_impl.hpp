@@ -988,7 +988,15 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, Rect>> tip_buttons() const;
 	// the amount typed (Stage 50): its field, top right of the menu; what it is of (mL of the liquid, else g of the solid)
 	static Rect amount_field() { return Rect{ PANEL.x + PANEL.w - 160, PANEL.y + 14, 130, 34 }; }
-	bool amount_in_ml() const { return from >= 0 && view.items[static_cast<size_t>(from)].liquid_ml > 0.0; }
+	// a typed amount is mL where what is in hand holds a liquid; grams where it holds solids that its liquid does not
+	// outweigh in volume: a damp powder or a drained filter cake is tipped by its mass, not poured (Stage 138)
+	bool amount_in_ml() const {
+		if (from < 0) {
+			return false;
+		}
+		const ItemView &v = view.items[static_cast<size_t>(from)];
+		return v.liquid_ml > 0.0 && !(v.solid_ml > 0.0 && v.liquid_ml < v.solid_ml);
+	}
 	std::optional<double> typed() const {
 		char *end = nullptr;
 		const double v = std::strtod(amount.c_str(), &end);

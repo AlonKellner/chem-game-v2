@@ -157,6 +157,9 @@ struct Pupil {
 	double grams(const std::string &id, const std::string &species) {
 		return lab::grams(item(id), species); // (Stage 63: a retired salt as its ions make it)
 	}
+	double mol(const std::string &id, const std::string &species) {
+		return lab::mol_of(item(id).contents, species); // (Stage 138; a retired salt as its ions make it)
+	}
 	// the step's checks not yet holding, with what they wait on
 	std::string open_checks() const {
 		std::string out;

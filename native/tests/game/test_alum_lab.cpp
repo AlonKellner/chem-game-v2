@@ -100,18 +100,26 @@ TEST_CASE("acid poured on hot aluminate in portions brings the hydroxide down an
 	CHECK(l->view().conserved);
 }
 
-TEST_CASE("experiment alum: followed with its own gestures, strict, the foil makes alum, most of it collected, and the report holds (Stage 130)") {
+TEST_CASE("experiment alum: followed with its own gestures, strict, the foil makes alum, most of it collected, its water driven off, and the report holds (Stage 130, Stage 138)") {
 	pupil::Pupil p("data/benches/alum.json", "data/tutorials/alum.json");
 	pupil::follow_through(p, 20000);
 	completed(p);
+	// the balance: the empty crucible, the crucible with the alum; then (tared on the porcelain crucible) the alum
+	// tipped into it, and the burnt alum left
 	const std::vector<double> grams = readings(p);
-	REQUIRE(grams.size() >= 2);
-	const double alum = grams.back() - grams.front();
-	MESSAGE("alum collected: " << alum << " g (the crucible holds " << p.grams("crucible", "potassium_alum") << " g), " << 100.0 * alum / 8.791 << " % of 8.791 g");
-	CHECK(p.grams("crucible", "potassium_alum") > 0.8 * 8.791);
-	CHECK(alum > p.grams("crucible", "potassium_alum") - 0.01); // dry: the balance weighs the alum, and the liquor's salts dried on it
-	CHECK(alum < p.grams("crucible", "potassium_alum") + 0.15);
-	type_report(p, { alum, 100.0 * alum / 8.791 });
+	REQUIRE(grams.size() == 4);
+	const double alum = grams[1] - grams[0], heated = grams[2], burnt = grams[3], water = heated - burnt;
+	const double held = p.grams("crucible", "potassium_alum") + 474.3915 * (p.mol("dish", "alum_trihydrate") + p.mol("dish", "burnt_alum"));
+	MESSAGE("alum collected: " << alum << " g (the crystals " << held << " g), " << 100.0 * alum / 8.791 << " % of 8.791 g");
+	CHECK(held > 0.8 * 8.791);
+	CHECK(alum > held - 0.01); // dry: the balance weighs the alum, and the liquor's salts dried on it
+	CHECK(alum < held + 0.15);
+	const double x = (water / 18.015) / (burnt / 258.2067);
+	MESSAGE("heated " << heated << " g, burnt alum " << burnt << " g, water " << water << " g: x = " << x << " (the dish's burnt alum " << p.grams("dish", "burnt_alum") << " g)");
+	CHECK(p.grams("dish", "potassium_alum") + p.grams("dish", "alum_trihydrate") < 0.001);
+	CHECK(std::abs(heated - 1.0) < 0.1); // the grams typed, from a drained cake (Stage 138: a damp powder is tipped by mass)
+	CHECK(std::abs(x - 12.0) < 0.3);
+	type_report(p, { alum, 100.0 * alum / 8.791, heated, water, x });
 }
 
 TEST_CASE("experiment alum: played as a person plays it, strict, it completes (Stage 130)") {
@@ -126,18 +134,39 @@ TEST_CASE("experiment alum: followed with its own gestures, free, it completes (
 	completed(p);
 }
 
-TEST_CASE("experiment ammine: followed with its own gestures, strict, ethanol brings the salt out, most of it collected, and the report holds (Stage 130)") {
+TEST_CASE("experiment ammine: followed with its own gestures, strict, ethanol brings the salt out, most of it collected, its copper read by absorbance, and the report holds (Stage 130, Stage 138)") {
 	pupil::Pupil p("data/benches/ammine.json", "data/tutorials/ammine.json");
 	pupil::follow_through(p, 20000);
 	completed(p);
+	// the balance: the empty crucible, the crucible with the salt, then (tared on the flask) the salt tipped into it
 	const std::vector<double> grams = readings(p);
-	REQUIRE(grams.size() >= 2);
-	const double salt = grams.back() - grams.front();
-	MESSAGE("the ammine salt collected: " << salt << " g (the crucible holds " << p.grams("crucible", "tetraamminecopper_sulfate") << " g), " << 100.0 * salt / 2.4605 << " % of 2.4605 g");
-	CHECK(p.grams("crucible", "tetraamminecopper_sulfate") > 0.8 * 2.4605);
-	CHECK(salt > p.grams("crucible", "tetraamminecopper_sulfate") - 0.005);
-	CHECK(salt < p.grams("crucible", "tetraamminecopper_sulfate") + 0.05);
-	type_report(p, { salt, 100.0 * salt / 2.4605 });
+	REQUIRE(grams.size() == 3);
+	const double salt = grams[1] - grams[0], sample = grams[2];
+	const double held = p.grams("crucible", "tetraamminecopper_sulfate") + 245.745 * (p.mol("vol", "copper_sulfate_aq") + p.mol("sample", "copper_sulfate_aq"));
+	MESSAGE("the ammine salt collected: " << salt << " g (the salt " << held << " g), " << 100.0 * salt / 2.4605 << " % of 2.4605 g");
+	CHECK(held > 0.8 * 2.4605);
+	CHECK(salt > held - 0.005);
+	CHECK(salt < held + 0.05);
+	// the standards' line, the notebook's c against its absorbances; the sample read on it
+	std::vector<double> c, a;
+	for (const lab::NoteEntry &e : p.ui->lab().view().notebook) {
+		if (e.label == "c") {
+			c.push_back(e.value);
+		} else if (e.quantity.what == "absorbance") {
+			a.push_back(e.value);
+		}
+	}
+	REQUIRE(c.size() == 4);
+	REQUIRE(a.size() == 5);
+	const lab::LineFit line = lab::fit_line(c, std::vector<double>(a.begin(), a.begin() + 4));
+	REQUIRE(line.ok);
+	const double conc = (a[4] - line.intercept) / line.slope, copper = 100.0 * conc * 0.1 * 63.546 / sample;
+	MESSAGE("the line: slope " << line.slope << " L/mol (Bjerrum 51.6), intercept " << line.intercept << ", r2 " << line.r2 << "; the sample's A " << a[4] << ": " << conc << " M, " << copper << " % copper (25.86)");
+	CHECK(std::abs(sample - 0.3) < 0.05); // the grams typed, from a drained cake
+	CHECK(std::abs(line.slope / 51.6 - 1.0) < 0.02); // Bjerrum's tetrammine at 600 nm, the standards at their labels
+	CHECK(line.r2 > 0.999);
+	CHECK(std::abs(copper / 25.86 - 1.0) < 0.03);
+	type_report(p, { salt, 100.0 * salt / 2.4605, conc, copper });
 }
 
 TEST_CASE("experiment ammine: played as a person plays it, strict, it completes (Stage 130)") {
@@ -151,3 +180,4 @@ TEST_CASE("experiment ammine: followed with its own gestures, free, it completes
 	pupil::follow_through(p, 20000);
 	completed(p);
 }
+

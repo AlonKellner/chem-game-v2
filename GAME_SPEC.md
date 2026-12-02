@@ -1603,7 +1603,12 @@ electrons; its equilibrium is its species' Gibbs energies, as the standard poten
   ethanol brings it out by Born's term (§10, Salts in mixed solvents), the model's prediction.
 - **A dry crystal stays one** (the surface law): a solid gives its species up into a solution only where a liquid that
   dissolves is there to hold them; a dry hydrate or ammine does not dissolve into the water of its own crystals (what
-  a dry solid loses, its water or ammonia, is a reaction of its own: none for these two).
+  a dry solid loses, its water or ammonia, is a reaction of its own: alum's since Stage 138, none for the ammine).
+- **Alum's water** (Stage 138; `docs/TDD_138_ALUM_AMMINE_ANALYSES.md`): heated, KAl(SO₄)₂·12H₂O gives nine waters up as
+  steam and is the 3-hydrate (NBS's), which past some 250 C gives the last three and is burnt alum, KAl(SO₄)₂; each step
+  first order in its solid as the copper sulfate hydrates' are, at Dai et al.'s activation energies, the first's
+  prefactor calibrated to Sun et al.'s thermogravimetry (nine waters lost by 200 C at 10 C/min). Not modelled: its
+  melting in its own water (85.84 C), burnt alum's sulfur trioxide (from some 600 C), water taken back.
 **Demo subset:**
 - CuSO₄ and H₂SO₄ as electrolytes of their ions (§4.6, §10). CuSO₄(aq)'s `Hf`, `S°` and `Cp` are
   fitted to the solubility curve.
@@ -3095,6 +3100,9 @@ integer (0 without one). By instruments:
 - **The hand**: a pour or a tip with `about` moves the amount asked times `1 + 0.10 u`, `u` the hash of the
   seed, the step and the two vessels, and at most what there is. The screen sends `about` by instruments: a
   typed amount is what is aimed at, and what was taken is known by weighing it.
+  A typed amount is in mL where what is in hand holds a liquid, in grams of its solids where it holds solids and
+  its liquid is less than they are in volume: a damp powder or a drained filter cake is tipped by mass (Stage 138;
+  before, a cake's last trace of its wash made it mL and the tip took all of it).
 - With `seed` or `about` set the seed is digested (the hand's draws depend on it); a bench without them
   digests as before.
 - **A thermometer's lag** (Stage 52): by instruments a vessel's thermometer follows it as a first-order instrument,
@@ -4574,7 +4582,10 @@ stand on.
     and I, the user's scope):
     - `alum` and `ammine` (experiment 51, Stage 130): alum from 0.50 g of aluminium foil, and tetraamminecopper(II)
       sulfate from 2.50 g of copper sulfate crystals brought out by ethanol; each filtered on a weighed sintered
-      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield.
+      crucible, washed twice with ethanol, dried on the suction and weighed: the percent yield. Then each analysed
+      (Stage 138): about 1 g of the alum heated in a porcelain crucible to burnt alum and weighed (x in
+      KAl(SO₄)₂·xH₂O); about 0.3 g of the ammine made up to 100 mL in 1 M ammonia and read at 600 nm against four
+      tetrammine standards (its copper by mass, 25.86 % pure).
     - `gravimetric` (experiment 10): an unknown chloride's silver chloride, filtered into a weighed sintered glass
       crucible on a suction flask, washed twice, dried in the oven at 110 C to constant mass (two weighings agree within
       the balance's 0.2 mg) and weighed; 0.10885 M found against 0.10884.
