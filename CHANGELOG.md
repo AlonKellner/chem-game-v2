@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (Stage 137; main's verification after Stage 133)
+## 0.137.0 (Stage 137; main's verification after Stage 133)
 
 - Main's verification after Stage 133 (26e5fe126, `immiscible_lab.4`, found by the tubing session): a body's colour tag
   is made again only once its rows of light have moved visibly since it was last made (a hundredth of each, and a
