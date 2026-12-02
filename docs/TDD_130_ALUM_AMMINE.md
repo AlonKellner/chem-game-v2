@@ -51,7 +51,7 @@ deferred until ethanol (Stage 108) and a metal dissolving (Stage 92) existed. Th
 | 130.3 | Alum, the ammine salt, aluminium in base; their gates | done |
 | 130.4 | The lab: suction drying; a dry crystal stays one | done |
 | 130.5 | The experiments `alum` and `ammine` (strict, free, at a person's pace) | done |
-| 130.6 | Docs, the commit gate and the pre-land, the user's sign-off | |
+| 130.6 | Docs, the commit gate and the pre-land, the user's sign-off | done (2026-12-02) |
 
 ## Measured
 
@@ -80,4 +80,4 @@ deferred until ethanol (Stage 108) and a metal dissolving (Stage 92) existed. Th
 - **A step from far off equilibrium in a low-ammonia water-ethanol solution** can leave ammonium's equilibrium a few
   thousand quanta short on its first step (P1), settled on the next; a class preparation's excess ammonia never meets it.
 - **Alum's water of crystallisation by heating** (the plan's analysis): no measured dehydration kinetics read; the
-  ammine's copper by absorbance likewise left for a later stage.
+  ammine's copper by absorbance likewise: both a later stage (the user's choice at sign-off, 2026-12-02).
