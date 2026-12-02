@@ -829,7 +829,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			why = "the save holds a number that is not one";
 			return nullptr;
 		}
-		world = b.build(&why);
+		world = b.set_saved().build(&why); // (Stage 132: a world mid-run)
 	} catch (const std::exception &e) {
 		why = std::string("the save is malformed: ") + e.what();
 		return nullptr;

@@ -1383,7 +1383,8 @@ TEST_CASE("experiment conductivity: followed with its own gestures, strict, stro
 		if (ml < 0.7 * bottom) {
 			x1.push_back(ml);
 			y1.push_back(y);
-		} else if (ml > 1.3 * bottom) {
+		} else if (ml > 1.15 * bottom) { // (Stage 132: from 1.3, where a burette filled by hand a little higher, by the step its
+			// pour was drawn at, ended the run at 22 mL with no reading past it; the rising arm is a line from just past the bottom)
 			x2.push_back(ml);
 			y2.push_back(y);
 		}

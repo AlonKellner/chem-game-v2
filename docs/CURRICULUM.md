@@ -23,6 +23,10 @@ This file is what a stage reads to choose its experiments. The property areas of
 
 ## Where the lab stands (GAME_SPEC 0.45.0)
 
+> **Stale since Stage 141 (2026-12-02).** This section describes the lab as it was at GAME_SPEC 0.45.0. The present,
+> experiment by experiment, is `docs/roadmap/EXPERIMENTS_FIRST_YEAR.md`; the requirements and the stages to come are
+> `docs/roadmap/README.md`.
+
 - **Chemistry.** 8 elements (H C N O Si S Cu Na; the build's cap is 16, `MAX_ELEMENTS` in
   `native/core/include/chem/species.hpp`), 18 species and 15 reactions around copper, sulfuric acid and
   sodium hydroxide. Water is the only liquid. Two rate laws, first-order and surface; every reaction
@@ -223,6 +227,9 @@ Recommendations, each settled in its stage's spec:
 - **H**: a wire as an edge that carries charge, so a cell's potential is an affinity and needs no new law.
 
 ## Appendix: years two and three (a sketch)
+
+> Superseded in depth by `docs/roadmap/UPPER_YEARS_ORGANIC_BIO_POLYMER.md` and
+> `docs/roadmap/UPPER_YEARS_ANALYTICAL_PHYSICAL.md` (Stage 141).
 
 - **Third-year physical chemistry is the nearest**, since the engine is built on activities and
   conservation: activity coefficients from cells' potentials, partial molar volumes, a binary mixture's
