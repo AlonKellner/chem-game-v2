@@ -37,7 +37,7 @@ experiment 51 ("Alum; a copper–ammonia complex; its analysis"): the user asked
 | 138.1 | Data: the dehydration's kinetics and NBS's species; sources and their gates | done |
 | 138.2 | `alum`: its water by heating (a porcelain crucible, the burner), the report | done |
 | 138.3 | `ammine`: its copper by absorbance (1 M ammonia, a volumetric flask, the standards), the report | done |
-| 138.4 | Docs, the commit gate and the pre-land, the user's sign-off | |
+| 138.4 | Docs, the commit gate and the pre-land, the user's sign-off | done (2026-12-02) |
 
 ## Measured
 
