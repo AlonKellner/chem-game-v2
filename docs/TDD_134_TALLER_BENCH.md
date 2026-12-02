@@ -36,7 +36,7 @@ next after Stage 102 landed.
 | 134.1 | The migration tool, every bench, tutorial and play moved; the lab's default 56 x 30; `bench_shape`; the tests that name squares | Done |
 | 134.2 | Everything drawn on the bench at its scale | Done |
 | 134.3 | The sessions (unchanged: no re-recording), the pictures, `make screenshots` | Done |
-| 134.4 | Documents, the commit gate and the pre-land, the user's sign-off | |
+| 134.4 | Documents, the commit gate and the pre-land, the user's sign-off (2026-12-02: "Approved, land and proceed") | Done |
 
 ## Measured
 
