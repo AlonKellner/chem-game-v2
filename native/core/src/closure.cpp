@@ -878,6 +878,17 @@ bool Simulation::evaluate(Closing &g, bool) const {
 
 namespace closure {
 
+// (Stage 132) A bracket's next reach, from the last (`went`, from a residual `before` to `after`, both short of the
+// root on the same side, rising toward it): a quarter past where the secant through them meets the root, and at least
+// half again the last (four times it where they tell nothing). A ghost's pressure moved kilopascals between rounds,
+// and four-fold reaches from a millionth of it took ten tries to reach it.
+static double further(double reach, double went, double before, double after) {
+	if (after < 0.0 && after > before && went > 0.0) {
+		return std::max(1.25 * -after * went / (after - before), 1.5 * reach);
+	}
+	return 4.0 * reach;
+}
+
 // The root of a node's residual in its own pressure, `at(pressure, residual)` giving the residual there (false: no
 // model): rising with the pressure, so a bracket from where it stands, then regula falsi (Illinois'), which no kink
 // troubles (a plunger at the edge of its friction, a port run dry). With room to spare at the least pressure it
@@ -898,13 +909,13 @@ static bool root_of(Node &node, const At &at) {
 			lo = hi;
 			f_lo = f_hi;
 			hi = std::min(hi + reach, MOST);
-			reach *= 4.0;
 			if (!at(hi, f_hi)) {
 				return false;
 			}
+			reach = further(reach, hi - lo, f_lo, f_hi);
 		}
-		if (f_hi < 0.0) {
-			return true; // (no pressure holds it: the most)
+		if (f_hi < 0.0 || std::fabs(f_hi) <= node.tolerance) {
+			return true; // (no pressure holds it: the most; or (Stage 132) the reach that bracketed it closed it, where it stands)
 		}
 	} else {
 		double reach = 1e-6 * hi;
@@ -912,13 +923,13 @@ static bool root_of(Node &node, const At &at) {
 			hi = lo;
 			f_hi = f_lo;
 			lo = std::max(lo - reach, LEAST);
-			reach *= 4.0;
 			if (!at(lo, f_lo)) {
 				return false;
 			}
+			reach = further(reach, hi - lo, -f_hi, -f_lo);
 		}
-		if (f_lo > 0.0) {
-			return true; // (room to spare at the least pressure: a void)
+		if (f_lo > 0.0 || std::fabs(f_lo) <= node.tolerance) {
+			return true; // (room to spare at the least pressure: a void; or closed where the reach stood)
 		}
 	}
 	int side = 0;
