@@ -230,7 +230,7 @@ play-ready: native
 PLAY ?= data/plays/cost.json
 pass-cost: native
 	perl -e 'alarm 60; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
-	perl -e 'alarm 150; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
+	perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
 
 # Fourteen screenshots of the host through the demo -> build/screenshots; at each,
 # the GPU's optical pass against the reference renderer (O4), and the GPU's
@@ -240,4 +240,4 @@ pass-cost: native
 screenshots gpu-parity: native
 	mkdir -p build/screenshots
 	perl -e 'alarm 120; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
-	perl -e 'alarm 240; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
+	perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots

@@ -183,8 +183,21 @@ struct GroupLanding {
 	double m_share = 0.0;
 	Vec3 m_at, m_toward;
 	int m_member = -1;
+	// (Stage 133) every clear surface its own path crossed, the first first: a branch of what was turned away there (its
+	// share, where, which way, the media each member held it in on the side it came from, and whose surface). A branch
+	// is this tracer started from its state (`from` below), which follows no reflection: a reflected ray is not
+	// reflected again (the user's rule)
+	struct Fork {
+		double share = 0.0;
+		Vec3 at, toward;
+		std::array<int, GROUP_MOST> here{};
+		int member = -1;
+	};
+	std::vector<Fork> forks;
 };
-GroupLanding trace_group(const std::vector<Member> &members, Vec3 origin, Vec3 direction);
+// a ray through a complex from `origin` along `direction` (the first member's frame); `from`: a branch's start, the media
+// each member holds it in there (it then keeps no branches of its own)
+GroupLanding trace_group(const std::vector<Member> &members, Vec3 origin, Vec3 direction, const std::array<int, GROUP_MOST> *from = nullptr);
 
 // The meetings a ray is allowed in one shape (Stage 33). Straight through a vessel is four, through its
 // liquid's surface five, through a vortex and a floor more. Measured over the play (Stage 33): 2% of passages

@@ -286,7 +286,7 @@ TEST_CASE("reflection: a thing beside a beaker of mercury and one in hand are se
 	// ray by ray, the pass's walk is the truth's
 	CHECK(lab::check_O9(with, static_cast<int>(X) - 2, middle - 20, static_cast<int>(X + W) + 2, middle + 20, sparse() > 1 ? 3 : 1) == "");
 	// across the mercury: where the mirror shows them, the picture changes, and what is shown is the truth
-	int changed = 0, compared = 0;
+	int changed = 0, compared = 0, visible = 0;
 	double worst = 0.0;
 	for (int px = static_cast<int>(X) + 1; px < static_cast<int>(X + W) - 1; px += sparse()) {
 		if (lab::optics_cover(with, px, middle) <= 0.0) {
@@ -303,12 +303,16 @@ TEST_CASE("reflection: a thing beside a beaker of mercury and one in hand are se
 		settle.colour(with, px, middle, shown);
 		const double e = eye(shown, after);
 		CAPTURE(px);
-		CHECK(e < lab::EYE_VISIBLE);
+		// (Stage 133, the user's sign-off: one pixel of its rim may settle visibly off, none past 12, as O4 allows: a later
+		// branch's light varies a hundredfold across it and its history settles early, TDD 133's Open)
+		CHECK(e < 12.0);
+		visible += e >= lab::EYE_VISIBLE ? 1 : 0;
 		worst = std::max(worst, e);
 		++compared;
 	}
+	CHECK(visible <= 1);
 	CHECK(changed >= 2);
-	MESSAGE("mercury beside a part and under a held one: " << changed << " of " << compared << " pixels show them, the worst " << worst << " on the eye metric");
+	MESSAGE("mercury beside a part and under a held one: " << changed << " of " << compared << " pixels show them, the worst " << worst << " on the eye metric, " << visible << " visible");
 }
 
 TEST_CASE("reflection: a thing beside a beaker of water and one in hand are seen in its glass's first reflection, as the truth's rays see them (Stage 109)") {
@@ -362,6 +366,56 @@ TEST_CASE("reflection: a thing beside a beaker of water and one in hand are seen
 	}
 	CHECK(changed >= 2);
 	MESSAGE("water beside a part and under a held one: " << changed << " of " << compared << " pixels show them (the most " << most << "), the worst " << worst << " on the eye metric");
+}
+
+TEST_CASE("O27: a correction's ray draws its later branch fairly: over many draws its light is the truth's, every branch summed (Stage 133)") {
+	// a beaker of water and one of mercury, each beside a part and under a held one: at points across each (its face, a
+	// rim), the mean of many drawn rays against the truth's ray at that point (the main ray, the first surface's mirror
+	// and every later surface's branch, each walked), within the draws' own spread
+	for (const bool mercury : { false, true }) {
+		const ItemView item = beaker(150.0, mercury);
+		const int middle = static_cast<int>(row_of(0.5 * level_cm(150.0)));
+		lab::OpticsBody beside;
+		beside.shape = lab::OpticsBody::Slab;
+		beside.x = X + W + 12.0f;
+		beside.y = 150.0f;
+		beside.w = 60.0f;
+		beside.h = 200.0f;
+		beside.surface = "alarm_face";
+		beside.id = 7;
+		lab::OpticsBody held = beside;
+		held.x = X - 260.0f;
+		held.w = 240.0f;
+		held.y = 100.0f;
+		held.h = 300.0f;
+		held.layer = 1;
+		held.id = 8;
+		const lab::OpticsBody vessel{ &item, X, Y, W, height_px() };
+		OpticsScene with;
+		lab::optics_compose(with, cube_room(), { vessel, beside, held });
+		int compared = 0;
+		double worst = 0.0;
+		for (const double px : { X + 1.5, X + 4.25, X + 15.5, X + 45.5, X + W - 15.5, X + W - 4.25, X + W - 1.5 }) {
+			for (const double nm : { 450.0, 600.0 }) {
+				const double truth = lab::optics_point_truth(with, px, middle + 0.5, nm);
+				constexpr int DRAWS = 4000;
+				double sum = 0.0, squares = 0.0;
+				for (int i = 0; i < DRAWS; ++i) {
+					const double v = lab::optics_point_drawn(with, px, middle + 0.5, nm, (i + 0.5) / DRAWS);
+					sum += v;
+					squares += v * v;
+				}
+				const double mean = sum / DRAWS, spread = std::sqrt(std::max(squares / DRAWS - mean * mean, 0.0) / DRAWS);
+				CAPTURE(mercury);
+				CAPTURE(px);
+				CAPTURE(nm);
+				CHECK(std::fabs(mean - truth) <= 4.0 * spread + 1.0e-6 * std::max(1.0, truth));
+				worst = std::max(worst, std::fabs(mean - truth) / std::max(spread, 1.0e-12));
+				++compared;
+			}
+		}
+		MESSAGE(std::string(mercury ? "mercury" : "water") << ": " << compared << " points, the worst " << worst << " of the draws' spread from the truth");
+	}
 }
 
 TEST_CASE("reflection: mercury under water: the water over it bends light as water, not as half a metal (Stage 99); the mercury's band is a mirror, not a dark band (Stage 127)") {
