@@ -1,7 +1,7 @@
 # GAME_SPEC version history
 
 
-## Unreleased (Stage 136)
+## 0.137.3 (Stage 136)
 
 - `docs/TDD_136_PASS_COST.md` (the user's choice after Stage 133: the pass's cost and its first compile): the beams'
   passes compile in 50 and 93 s where they took 125 and 230 (the whole first compile about 2.5 minutes from about 6):
