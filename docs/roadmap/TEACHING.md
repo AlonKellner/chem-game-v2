@@ -81,8 +81,15 @@ offered as their own format.
 
 **The precondition: readings must vary.** Today each instrument has a fixed seeded offset and no repeatability
 noise, so a repeated reading is identical (`research/R3_analytical_physical.md`, statistics section). Statistics need
-a per-reading noise drawn deterministically from the seed and the reading's index. That changes readings, so the
-goldens move and need the user's approval. ROADMAP orders it first in the tools track.
+a per-reading noise drawn deterministically from the seed and the reading's index.
+- **The user approved it, 2026-12-02**, "as long as we also add a randomness seed which makes CPU sessions fully
+  deterministic (or at least optionally fully deterministic)" (R-SEED-1).
+- **The design:**
+  - Noise is drawn from (seed, the reading's key, its index), as the hand's miss already is (`instruments::share`).
+  - A file may fix the seed, which gives the same session on every machine.
+  - Or a session starts from a fresh seed, which is then saved, digested and written in the journal's header. Its
+    replay is still exact.
+- **The goldens move once,** re-recorded with their evidence. ROADMAP orders this first in the tools track (T-TOOL-1).
 
 **Gates.** NIST's Statistical Reference Datasets are certified answers for the fits; for example, Norris's slope is
 1.00211681802045. They become measured gate tests for the notebook's statistics, by the repo's rule for fetched data.
@@ -127,8 +134,13 @@ goldens move and need the user's approval. ROADMAP orders it first in the tools 
   tutorial's `why` as the key. The LMS's own rubric holds the hand-graded part.
 - **Pre- and post-lab.** `predict` items are a pre-lab already. A short post-lab set ("what would change if…") uses
   the same report machinery.
-- **Sealed mode** keeps the truth out of the student's client (`EDITOR.md` §2.7). Grading runs where the truth is:
-  the instructor's tool, or the LTI service (`EXPORTS_AND_REPLAY.md` §5).
+- **Limits declared by the assignment's file** keep the answer out of an honest student's view (`EDITOR.md` §2.7).
+  The user's design: one sandbox build, limits only from files, and anyone can author them. **Integrity does not
+  rest on hiding:**
+  - each student has their own seed;
+  - the answer must agree with the student's own readings;
+  - the grade comes from a replay on the instructor's side (`chem_tool grade`, or the LTI service:
+    `EXPORTS_AND_REPLAY.md` §5).
 
 ## 4. Analytics (R-TEACH-3)
 
@@ -265,10 +277,9 @@ student activity ("find the simplification"). Its sections:
 
 ## 11. Open: questions for the user
 
-1. Should the editor and the instructor mode ship in the student build (sealed by default) or in an instructor
-   build?
-2. Should statistics wait on repeatability noise? It moves the goldens. Or should they start on the readings as they
-   are?
+1. ~~Student or instructor build?~~ **Answered 2026-12-02:** one sandbox build; limits only from files; a teacher mode
+   in the settings only if teacher features would clutter the student's screen (`EDITOR.md` §2.7).
+2. ~~Statistics and repeatability noise?~~ **Answered 2026-12-02:** noise, with a determinism seed (§2.1).
 3. Should the web route be OFF only, or should the fragment-shader port of the pass be planned?
 4. Is it acceptable that a colour-blind filter is offered only as a labelled host post-filter?
 5. Which language comes first, if any, before the tools and the editor?

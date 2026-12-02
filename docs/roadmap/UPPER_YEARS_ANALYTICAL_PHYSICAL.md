@@ -55,7 +55,8 @@ The engine already holds several year-3 experiments:
 
   The tool list is in `TEACHING.md` §2.1.
 - **Gates:** NIST's Statistical Reference Datasets (for example, Norris's slope, 1.00211681802045).
-- **Noise changes readings, so the goldens move.** That needs the user's approval.
+- **Noise changes readings, so the goldens move.** The user approved it on 2026-12-02, with a seed that keeps every CPU
+  session fully deterministic, at least optionally (R-SEED-1). Re-recorded goldens still come with their evidence.
 
 ### 2.2 The membrane: osmosis, reverse osmosis, dialysis (R-Y1-2, the user's example)
 
@@ -203,6 +204,7 @@ The 8–14 µm range stays the thermal camera's. This is the same instrument-onl
    - flame-AAS characteristic concentrations;
    - Kováts indices.
 2. **Questions for the user:**
-   - Should repeatability noise come first? It moves every golden that holds an instrument reading.
-   - Are instrument-only spectra acceptable (UV, high-resolution, FTIR)?
+   - ~~Repeatability noise?~~ **Answered 2026-12-02:** yes, with a seed that keeps sessions fully deterministic, at least
+     optionally (R-SEED-1).
+   - ~~Instrument-only spectra?~~ **Answered 2026-12-02: yes.**
    - Is a rigid membrane acceptable as a declared simplification, or should a dialysis bag stretch?

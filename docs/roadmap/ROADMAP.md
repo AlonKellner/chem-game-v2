@@ -69,7 +69,7 @@ M1 and M2 can run side by side: their tracks barely touch.
 |---|---|---|---|---|
 | T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage** | M | — | R-ED-4 |
 | T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call) | M | T-ED-1 | R-ED-1, R-ED-5 |
-| T-ED-3 | Sealed mode and per-student seeds | M | — | R-ED-7, R-TEACH-1 |
+| T-ED-3 | File-declared limits (`"limits"`, applied while the file is open), per-student seeds; a teacher mode only if needed | M | T-ED-1 | R-ED-7, R-ED-8, R-TEACH-1 |
 | T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |
 | T-ED-5 | Packs: `chem-pack/1`, `user://packs/`, migrations | M | T-ED-2 | R-ED-6 |
 | T-ED-6 | Reaction subsets per bench; then fictional reagents and pack reactions | M | T-ORG-1 | R-ED-3 |
@@ -90,7 +90,7 @@ M1 and M2 can run side by side: their tracks barely touch.
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-TOOL-1 | Repeatability noise per reading (**the goldens move: the user's approval**); statistics in the notebook (mean, SD, CI, Grubbs and Q, t-tests), gated on NIST StRD | M | — | R-TOOL-1, R-Y2-AN |
+| T-TOOL-1 | The seed that makes sessions fully deterministic (and an optional fresh seed, recorded); repeatability noise per reading drawn from it (**approved by the user 2026-12-02**; the goldens move, re-recorded with the evidence); statistics in the notebook (mean, SD, CI, Grubbs and Q, t-tests), gated on NIST StRD | M | — | R-SEED-1, R-TOOL-1, R-Y2-AN |
 | T-TOOL-2 | Uncertainty propagation in the calculator; fits with errors, weighted fits and error bars; significant figures | M | T-TOOL-1 | R-TOOL-1 |
 | T-TOOL-3 | The micro-view lens (§15) | L | — | R-TOOL-2 |
 | T-TOOL-4 | Structure tools (models, VSEPR) and identification (§16) | M | T-ORG-1 | R-TOOL-3 |
@@ -108,12 +108,18 @@ M1 and M2 can run side by side: their tracks barely touch.
 | T-TEACH-6 | Deployment: installers and signing; the no-compute paths tested; a web build at OFF | M | T-GPU-1 | R-TEACH-7 |
 | T-TEACH-7 | Groups: a shared seed and a shared or merged notebook; each experiment's expected time | S–M | T-EXP-1 | R-TEACH-9, R-TEACH-10 |
 
+### T-LIC: licence
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-LIC-1 | The code's and the data's licences chosen (the user's call); a `licence` field on every `data/sources.json` entry, checked by `data_sources`; each source's terms recorded; restricted datasets only as an optional download the game reads if present | S | — | R-LIC-1 |
+
 ### T-AP: analytical, physical, inorganic (`UPPER_YEARS_ANALYTICAL_PHYSICAL.md`)
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
 | — | Statistics: this is T-TOOL-1 | | | R-Y2-AN |
-| T-AP-1 | Instrument-only spectra: UV mode, high-resolution visible, FTIR (HITRAN); HCl/DCl, I₂, AAS, fluorescence | L | the user's answer on instrument-only spectra | R-Y3-PHYS, R-Y3-INSTR |
+| T-AP-1 | Instrument-only spectra (approved by the user 2026-12-02): UV mode, high-resolution visible, FTIR (HITRAN); HCl/DCl, I₂, AAS, fluorescence | L | — | R-Y3-PHYS, R-Y3-INSTR |
 | T-AP-2 | The plate chain: column and TLC of dyes, then GC, then HPLC | L | — | R-Y2-AN, R-Y3-INSTR, R-Y1-2 |
 | T-AP-3 | Small physical-chemistry terms, each its own stage with a gate: excess volume, viscosity mixing, Butler, Langmuir, measured dye spectra (particle in a box) | S each | — | R-Y3-PHYS |
 | T-AP-4 | Electroanalysis on Stages 110/139/140: ISE, CV, coulometry, Karl Fischer | M | Stage 110 | R-Y2-AN, R-Y3-INSTR |
@@ -140,8 +146,9 @@ M1 and M2 can run side by side: their tracks barely touch.
   headless.
 - **T-ORG-1 unblocks the most.** Organic, biochemistry, polymers, fictional reagents in packs (T-ED-6) and structure
   tools (T-TOOL-4) all wait on it. It changes no runtime behaviour.
-- **T-TOOL-1 moves the goldens.** Repeatability noise is a behaviour change. It needs the user's approval with
-  evidence, and the analytical course rests on it.
+- **T-TOOL-1 moves the goldens.** Repeatability noise is approved in principle (2026-12-02), with the seed that keeps
+  sessions deterministic; the re-recorded goldens still come with their evidence. The analytical course rests on it.
+- **T-LIC-1 comes before** any dataset with restrictive terms is used (T-ORG-6's spectra, T-ORG-4's thermodynamics).
 - **T-ED-1 makes everything after it safer.** Strict loaders catch typos in every later bench, including T-Y1's.
 - **Stage 110 (in progress) gates** T-Y1-10 and T-AP-4.
 - **T-KNOB-3 feeds** the lecture mode's side by side, the trust page's measured reasons, and the report's

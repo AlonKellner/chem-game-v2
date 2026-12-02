@@ -20,13 +20,25 @@ The user's choices for how it was made:
 - **The set is `docs/roadmap/`:**
   - `README.md` is the entry point: the user's points mapped to requirement ids, a status table, the findings, and
     every open question.
-  - `REQUIREMENTS.md` holds 50 requirements with stable ids.
+  - `REQUIREMENTS.md` holds 53 requirements with stable ids (50, and 3 from the user's answers).
   - `ROADMAP.md` holds the tracks, stages, milestones and dependencies.
   - Eight design and gap documents.
   - `research/R1`–`R8`, the research notes as gathered, each headed as such.
 - **Pointers.** `docs/CURRICULUM.md`'s status section (stale since 0.45.0) and its appendix, and
   `docs/EXPERIMENTS_ROADMAP.md`'s head and its stale 8d heading, point to the set. `CLAUDE.md`'s Key References name
   it.
+
+## The user's answers (2026-12-02, after reading the set)
+
+- **Open source for now**, open to suggestions if that blocks critical data. The suggestion: licences for code and
+  data, a `licence` per source, and restricted libraries only as optional downloads (R-LIC-1, T-LIC-1).
+- **Per-reading noise is fine** with a seed that makes CPU sessions fully deterministic, at least optionally
+  (R-SEED-1, in T-TOOL-1).
+- **Instrument-only spectra: yes** (T-AP-1, T-ORG-6).
+- **One sandbox build.** Limits come only from the files that declare them, and the editor lets anyone author them. A
+  teacher mode lives in the settings, only if teacher features would clutter the student's screen (R-ED-8;
+  `EDITOR.md` §2.7). The sealed-mode design became limits declared by files, with integrity from per-student seeds,
+  consistency grading and replay.
 
 ## Phases
 

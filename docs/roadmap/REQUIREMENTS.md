@@ -19,6 +19,15 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 - **U2:** the answer of 2026-12-02 that U1 endorsed ("The rest of your ideas were good, so include them"). Its
   ideas: authoring, per-student unknowns and grading, LMS, replay, theory against reality, a lecture mode, a trust
   page, data export, deployment and accessibility, timetable fit, group work, a molecular view.
+- **U3:** the user's answers, 2026-12-02, after reading the set:
+  - "The goal is for this game to be open source for now, but if that proves bad for the purpose of using some critical
+    data - I'm open to suggestions".
+  - Per-reading noise is fine "as long as we also add a randomness seed which makes CPU sessions fully deterministic
+    (or at least optionally fully deterministic)".
+  - Instrument-only spectra: "Yes".
+  - The game is a sandbox: limits only from files that specify them, which the editor lets anyone author, with a
+    teacher mode in settings only if teacher features would clutter the student's screen (quoted in `EDITOR.md`
+    §2.7).
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -53,7 +62,8 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 | R-ED-4 | No C++ for content; every format validated against a schema that cannot drift from its loader | U2 | The descriptor tables, strict keys, `chem_tool schema`, and the drift ctests | Unmet. Unknown keys and wrong types are silently ignored in benches and commands |
 | R-ED-5 | Authored content is verified automatically | derived | `chem_tool verify` plays three modes and the unknowns' sweep, and records a golden | Partial. The test harness (`pupil.hpp`) does this for built-in experiments only |
 | R-ED-6 | Content is shared as versioned packs that survive format changes | U2 | `chem-pack/1`, namespaced ids, migrations | Unmet |
-| R-ED-7 | Hidden truth cannot leak to a student | U2 | Sealed mode closes the five leaks | Unmet. The five leaks are listed in `EDITOR.md` §2.7 |
+| R-ED-7 | A file can keep the truth from view while it is played; integrity does not rest on hiding | U2, U3 | File-declared limits cover the five places truth shows; grading uses per-student seeds, consistency and replay | Unmet. The five places are listed in `EDITOR.md` §2.7 |
+| R-ED-8 | One sandbox build, unlimited by default; limits only from the files that declare them; anyone can author limits in the editor; a teacher mode only as a setting, and only if teacher features would clutter the student's screen | U3 | `"limits"` in the formats' descriptor tables, applied while the file is open, authored in the inspector | Unmet |
 
 ## Exports and replay (`EXPORTS_AND_REPLAY.md`)
 
@@ -75,7 +85,7 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 | R-TOOL-3 | Tools for structure and identification (models and VSEPR, §16 identification) | U1 | After the species identity change | Unmet |
 | R-TOOL-4 | **Later:** lessons on these concepts, in the progression or in their own format | U1 ("might come as a later stage") | Recorded; not planned now | Deferred by the user |
 
-Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1).
+Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOOL-1's repeatability noise is approved (U3) under R-SEED-1.
 
 ## Experiments
 
@@ -95,7 +105,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1).
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-TEACH-1 | Per-student unknowns; copying defeated | U2 | Seeds from course, assignment and student; sealed mode; consistency grading | Partial. One seed per bench |
+| R-TEACH-1 | Per-student unknowns; copying defeated | U2 | Seeds from course, assignment and student; consistency grading; grading by replay (not by hiding: R-ED-8) | Partial. One seed per bench |
 | R-TEACH-2 | Reports graded automatically, two ways (consistency and accuracy), with a switchable significant-figures check; answers and attempts kept | U2 | `TEACHING.md` §3 | Partial. One tolerance against one truth; answers not saved |
 | R-TEACH-3 | Analytics (see R-EXP-5) | U2 | R-EXP-5 | Unmet |
 | R-TEACH-4 | A lecture and demo mode | U2 | `TEACHING.md` §5's eight features | Partial. The speed range exists |
@@ -107,8 +117,10 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1).
 | R-TEACH-10 | Group work: a shared seed and notebook | U2 | `TEACHING.md` §10 | Unmet |
 | R-TEACH-11 | Pre- and post-lab items | U2 | `predict` as pre-lab (exists); a post-lab item set | Partial |
 
-## Housekeeping
+## Cross-cutting and housekeeping
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
 | R-DOC-1 | The curriculum documents state the present | derived | CURRICULUM.md's status and EXPERIMENTS_ROADMAP's stale headings point here, and say they are stale | Partial: the pointers are in Stage 141. Closed at the user's sign-off; a rewrite of CURRICULUM.md's status section is not done (it still says 8 elements) |
+| R-SEED-1 | A seed makes every CPU session fully deterministic, at least optionally, including each reading's repeatability noise. The seed is in the save, the digest and the journal | U3 | Noise drawn from (seed, the reading's key, its index); a session started with a given seed replays to the same digest; a session may start from a fresh seed, which is then recorded | Partial. The bench `seed` exists and is saved and digested (`lab.cpp:111`, `lab_report.cpp:561`); no noise and no fresh-seed mode |
+| R-LIC-1 | The game is open source; every datum's licence permits it, or the datum is kept out of the repo | U3 | A licence chosen for the code and the data; a `licence` field on every `data/sources.json` entry, checked by ctest `data_sources`; restricted data only as an optional download | Unmet. No licence file; `sources.json` records sources, not terms |

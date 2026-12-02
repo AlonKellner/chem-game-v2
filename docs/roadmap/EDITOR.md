@@ -1,6 +1,6 @@
 # The editor: authoring experiments without C++
 
-**Requirements:** R-ED-1 to R-ED-7 (`REQUIREMENTS.md`).
+**Requirements:** R-ED-1 to R-ED-8 (`REQUIREMENTS.md`).
 **Status:** design. Nothing here is built.
 **Stage:** 141 (2026-12-02).
 **Research** (every loader's keys, draft JSON Schemas, comparable products): `research/R6_editor.md`.
@@ -55,6 +55,8 @@ differs:
   - The GDScript budget is at 300 of 300 lines (`engines/godot/tools/*.gd`, ctest `gdscript_budget`).
   - A plugin escapes the budget only because `addons/` is excluded (`tools/check_gdscript_budget.py:15-17`). That is
     a loophole, not a permission.
+- **One build for everyone** (the user, 2026-12-02; §2.7). The editor ships in it; a teacher mode in the settings
+  appears only if teacher features would clutter the student's screen.
 - **A separate tool comes later**, as a validator beside the editor (`chem_tool verify`, `chem_tool schema`), never
   as the editor.
 
@@ -156,30 +158,61 @@ Rules:
 - **Built-in species and reaction ids become a public API:** deprecated with aliases, never removed.
 - **A pack's hash is recorded with progress**, so a changed pack does not inherit "done".
 
-### 2.7 Closing the hidden-truth leak (sealed mode)
+### 2.7 Limitations a file declares (the user's design, 2026-12-02)
 
-**Leaks found.** Five, with their causes:
+The user, 2026-12-02:
+> "The game is a sandbox, where some things may be loaded from a file, but student builds shouldn't be limited in
+> general, only on specific files which specify a limitiation for the game engine to apply. The sandbox editor should
+> even allow the player to introduce the limitations, that's how professors should create the files they hand to
+> students, and the students in turn can do the same if they know how. The most I'll allow is a teacher mode for the
+> game/editor, which may be enabled in settings, but that's only if the teacher features will clutter the student
+> experience."
+
+So the design has four parts:
+- **One build, a sandbox, unlimited by default.** There is no separate student or instructor build. Everything
+  (debug panel, exports, the editor, the truth) is available unless the file in play says otherwise.
+- **Limitations are data in a file.** A bench, tutorial, experiment or pack may declare `"limits": {...}`, and the
+  engine applies them while that file is open and no longer. The limits are:
+  - `debug: false`: no debug panel and no truth export;
+  - `readings: "instruments"`: this exists today;
+  - `instruments: {"ph": false, ...}`: an instrument or readout withheld;
+  - `card_values: false`: a tutorial card shows no live value for a hidden quantity;
+  - `sensing: "instruments"`: parts and monitors sense only what an instrument could;
+  - `report_truth: "after_check" | "never"`;
+  - `knobs: "fixed"`: the feature knobs are locked as the file sets them;
+  - `speed_most`;
+  - `supplies`: the cabinet limited to the file's list.
+
+  The same descriptor table that validates the formats (§2.3) lists them, so each has a schema, a doc line and an
+  editor field.
+- **The editor authors limitations like anything else.** A professor makes an assignment by building the bench,
+  recording the tutorial, and ticking limits in the inspector. A student who knows how can do the same, and can also
+  open the file and untick them. That is accepted.
+- **A teacher mode, only if needed.** It is a setting that shows teacher-facing features: grading a folder of
+  submissions, class analytics, the per-student seed generator. It exists only if those features would clutter the
+  student's screen. It locks nothing.
+
+**What the limits do and do not protect.** Because any player can edit a file, limits guard an honest student's
+experience: they keep the answer out of view while the student works. They are not security. **Integrity comes from
+three things that do not depend on hiding:**
+1. **A seed per student.** It is derived from the course, the assignment and the student, so no two students share
+   an unknown or the same instrument offsets.
+2. **Consistency grading.** The answer must follow from the student's own recorded readings (`TEACHING.md` §3).
+   Copied numbers fail it.
+3. **Verification by replay.** The instructor's side (`chem_tool grade`, or the LTI service) reopens the bench with
+   the student's seed and replays the journal (`EXPORTS_AND_REPLAY.md` §2). A grade comes from the replayed state,
+   not from a report the student could edit. A student who strips the limits from a file still has to produce a
+   journal that replays to their answer.
+
+**The five places truth shows today.** Each becomes one of the limits above:
 1. The debug panel is always available (`ui_reports.cpp:459-461`), and its export hands out the whole `chem-save/1`.
 2. `cg_lab_report`, `cg_ui_report` and `cg_lab_save` return the truth (`chem_api.h:118,419,126`).
 3. A tutorial card shows the live value it waits on ("now 1.509 g", `conditions.cpp:987`).
 4. Monitors, parts and the part editor read the truth. This is a known gap since Stage 50 (GAME_SPEC.md:5062).
-5. The bench file itself: `one_of` and ranges come from one seed, so the answer is computable offline.
+5. The bench file itself: `one_of` and ranges come from one seed, so the answer is computable offline. The seed per
+   student and grading by replay answer this one; hiding cannot.
 
-**A bench or pack flag `"sealed": true`:**
-- hides debug and export;
-- reads a card's "now" through the instruments, or hides it;
-- limits what parts and monitors can sense to instrument quantities;
-- redacts the C API's reports and saves.
-
-**A seed per student**, derived from the course, the assignment and the student, so no two students share an
-unknown.
-
-**Grading happens where the truth is.** `chem_tool grade <pack> <seed> <answers>` runs on the instructor's side. The
-pack does not need to ship the answer (`TEACHING.md` §3).
-
-**Assignment toggles**, as the other products offer: bench keys that disable instruments or readouts
-(`"instruments": {"ph": false}`), which extends `readings`. ChemCollective's are documented at
-[modifying activities](https://chemcollective.org/teachers/modifyingactivities).
+A file's limits are recorded in the journal's header, so an instructor sees what the student played under.
 
 ### 2.8 Species and reactions without a rebuild (later)
 
@@ -206,7 +239,7 @@ pack does not need to ship the answer (`TEACHING.md` §3).
 2. **`Lab::bench()`**, round-trip tested.
 3. **`chem_tool verify`**: the harness moved into `native/game`, the unknowns' sweep and the golden record, exposed
    in the C API.
-4. **Sealed mode and per-student seeds.** Shared with `TEACHING.md` §3.
+4. **File-declared limits and per-student seeds** (§2.7). Shared with `TEACHING.md` §3.
 5. **The author mode:** the palette, the inspector, the tutorial recorder and the text panels. Tested by `Ui::locate`
    and a person-paced play in `data/plays/`.
 6. **Packs:** `chem-pack/1`, `user://packs/`, versions and migrations.
@@ -215,7 +248,7 @@ pack does not need to ship the answer (`TEACHING.md` §3).
 ## 4. Open
 
 - **Questions for the user:**
-  - Should the editor ship in the student build, or only in an instructor build? Sealed mode makes the student build
-    safe either way.
+  - *Answered 2026-12-02:* one sandbox build; limits only from the files that declare them; the editor authors them;
+    a teacher mode only as a setting, and only if teacher features would clutter the student's screen (§2.7).
   - Is "authored, not verified" an acceptable state for pack physics, or should packs be limited to built-in species?
 - Who hosts packs? A zip is enough at first.

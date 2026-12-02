@@ -140,7 +140,7 @@ the save and digest effect.
 | W1 | `piston.losses` | process | frictionless and slow (reversible) | anytime | vessel |
 | W2 | `pump.efficiency` | process | an ideal pump | anytime | item |
 | W3 | `safety.burst` | process | unbreakable glass | anytime | vessel |
-| I1 | `readings` (a–f: error, resolution, lag, glass tolerance, wavelength, a hand's miss) | observation | the truth | anytime | world → per instrument |
+| I1 | `readings` (a–g: error, resolution, lag, glass tolerance, wavelength, a hand's miss, and repeatability noise once T-TOOL-1 adds it) | observation | the truth | anytime | world → per instrument |
 
 **Deliberately not knobs.** Each is stated in the panel as a standing assumption:
 - Arrhenius (K7): "k at 25 °C everywhere" is no physical limit.

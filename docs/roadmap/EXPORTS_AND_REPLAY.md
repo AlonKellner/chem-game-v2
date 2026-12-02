@@ -84,7 +84,9 @@ One JSONL stream, compressed as a whole, with three layers:
 
 **The header** names:
 - the build, the data hash, the architecture and the host;
-- the bench or save it starts from;
+- the bench or save it starts from, with its **seed** (R-SEED-1: a fresh seed is recorded here, so a session with
+  per-reading noise still replays exactly);
+- the limits the file declared (`EDITOR.md` §2.7);
 - the experiment, the tutorial's hash and the mode;
 - the consent scope;
 - an LMS-issued pseudonym, or nothing.
@@ -125,7 +127,7 @@ journal doubles as crash recovery.
 | Report | `chem-report/1` JSON, CSV, Markdown | Per item: prediction, answer, truth, ideal, tolerance, within, and when checked. The truth and ideal are hidden in a student's export until checked, or as the instructor sets |
 | Lab report | Markdown, then single-file HTML with inline SVG | Aim, equipment (with each instrument's resolution), **a procedure generated from the journal** ("14:02 poured 25.0 mL of HCl into the flask"), data, plots, calculations, results, and warnings |
 | Spectrum | CSV | The probe's 401 bins: nm, mean, rays, sd, sem and the shown curve, with its aim and whether it has settled. The spectrophotometer exports what the student measured; a full scan is an instrument feature of its own |
-| Snapshot | `chem-save/1`, `Lab::report()` JSON, and per-item composition CSV | Offered on the screen, not only in the debug panel. Sealed mode redacts it (`EDITOR.md` §2.7) |
+| Snapshot | `chem-save/1`, `Lab::report()` JSON, and per-item composition CSV | Offered on the screen, not only in the debug panel. Withheld while a file declares `debug: false` (`EDITOR.md` §2.7) |
 | Submission | `chem-submission/1` zip | The journal, its checkpoints, the report, notebook CSVs, SVGs, and a manifest with hashes |
 
 CSV is written as RFC 4180, UTF-8 with a BOM (so "°C" survives Excel), with a dot as the decimal separator. Values

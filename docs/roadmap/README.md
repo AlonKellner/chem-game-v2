@@ -19,7 +19,7 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` | Analytical, physical and inorganic labs: statistics, the membrane, spectral instruments, chromatography |
 | `GPU_QUALITY.md` | The GPU knob from OFF to MAX, with the M3 Pro's measured costs |
 | `FEATURE_KNOBS.md` | Every phenomenon on, off or alone; theory against reality; the shadow lab |
-| `EDITOR.md` | The in-game editor, validated formats, verification of authored work, packs, sealed mode |
+| `EDITOR.md` | The in-game editor, validated formats, verification of authored work, packs, limits a file declares |
 | `EXPORTS_AND_REPLAY.md` | Data exports, the exact activity journal and its replay, the instructor's view, the LMS, privacy |
 | `TEACHING.md` | Tools without lessons, assessment, lecture mode, accessibility, localisation, deployment, the trust page |
 | `research/R1`–`R8` | The research notes behind each document, with sources, kept as gathered (not reviewed line by line) |
@@ -30,7 +30,8 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 |---|---|---|
 | A GPU knob, from OFF (placeholders; probes still work on the CPU) up to the most the strongest reasonable GPU can render, with the default keeping the frame rate on the M3 Pro | R-GPU-1 to R-GPU-6 | `GPU_QUALITY.md` |
 | Feature knobs, all on by default, each runnable in isolation, some per vessel or screen area, for theory against reality and side-by-side runs | R-KNOB-1 to R-KNOB-6 | `FEATURE_KNOBS.md` |
-| "An editor is a very strong idea and is a strict requirement" | R-ED-1 to R-ED-7 | `EDITOR.md` |
+| "An editor is a very strong idea and is a strict requirement"; then one sandbox build with limits only from files (the answers) | R-ED-1 to R-ED-8 | `EDITOR.md` |
+| The answers: open source for now; per-reading noise with a determinism seed; instrument-only spectra approved | R-LIC-1, R-SEED-1 | `REQUIREMENTS.md`, `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §5, `TEACHING.md` §2.1 |
 | Tools to apply lessons such as error analysis, not lessons yet; lessons may come later | R-TOOL-1 to R-TOOL-4 | `TEACHING.md` §2 |
 | The missing first-year experiments, and other reasonable ones such as reverse osmosis | R-Y1-1, R-Y1-2 | `EXPERIMENTS_FIRST_YEAR.md` |
 | The second and third years' blind spots: organic, biochemistry, polymers | R-Y2-ORG, R-Y3-BIO, R-Y3-POLY | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` |
@@ -44,13 +45,13 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 |---|---|---|---|
 | GPU knob (6) | — | — | all six. **Measured: stirring 20.8 ms against 8.3 ms on the M3 Pro** |
 | Feature knobs (6) | — | — | all six |
-| Editor (7) | — | R-ED-3, R-ED-5 | five |
+| Editor (8) | — | R-ED-3, R-ED-5 | six |
 | Exports and replay (6) | — | — | all six |
 | Tools (4) | — | R-TOOL-1 | R-TOOL-2, R-TOOL-3; R-TOOL-4 deferred by the user |
 | First year (2) | — | R-Y1-1: 43 of 54 shipped, 3 partial, 3 in progress (Stages 110/139/140, 138), 5 missing | R-Y1-2 |
 | Upper years (7) | — | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS | R-Y2-ORG, R-Y3-INSTR, R-Y3-BIO, R-Y3-POLY |
 | Teaching (11) | — | R-TEACH-1, R-TEACH-2, R-TEACH-4, R-TEACH-8, R-TEACH-9, R-TEACH-11 | five |
-| Housekeeping | — | R-DOC-1 (pointers in this stage; closed at sign-off) | — |
+| Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers in this stage; closed at sign-off), R-SEED-1 (the bench seed exists) | R-LIC-1 |
 
 ## What the findings changed
 
@@ -75,6 +76,8 @@ These are the facts that shape the designs, found while writing the set:
 
 ## Open questions for the user
 
+Four were answered by the user on 2026-12-02 (8, 17, 24, 25), and are marked so. The rest stay open.
+
 Gathered from the documents. Each is repeated, with its context, in the document named.
 
 **GPU (`GPU_QUALITY.md` §7)**
@@ -89,7 +92,9 @@ Gathered from the documents. Each is repeated, with its context, in the document
 7. Are presets fixed, or may an authored bench define its own?
 
 **Editor (`EDITOR.md` §4)**
-8. Should the editor ship in the student build (sealed by default) or in an instructor build?
+8. ~~Should the editor ship in the student build?~~ **Answered:** one sandbox build, unlimited by default; limits come
+   only from the files that declare them, authored in the editor by anyone; a teacher mode in the settings only if teacher
+   features would clutter the student's screen (`EDITOR.md` §2.7).
 9. Is "authored, not verified" acceptable for a pack's physics, or should packs keep to built-in species?
 
 **Exports (`EXPORTS_AND_REPLAY.md` §8)**
@@ -102,7 +107,8 @@ Gathered from the documents. Each is repeated, with its context, in the document
 16. Is the clock rewind on a supply copy's rollback intended?
 
 **Teaching (`TEACHING.md` §11)**
-17. Should statistics wait for repeatability noise (the goldens move)?
+17. ~~Should statistics wait for repeatability noise?~~ **Answered:** per-reading noise is fine, as long as a seed makes
+    the CPU simulation fully deterministic, at least optionally (R-SEED-1; `TEACHING.md` §2.1).
 18. Should the web route be OFF only, or should the pass be ported to a fragment shader?
 19. Is a colour-blind filter acceptable only as a labelled post-filter?
 20. Which language comes first, if any, before the tools and the editor?
@@ -113,8 +119,9 @@ Gathered from the documents. Each is repeated, with its context, in the document
 23. Which of the additions to keep (radioactivity is proposed out of scope)?
 
 **Upper years**
-24. Is the game commercial or closed-source? This decides which spectral and thermodynamic databases may be used.
-25. Are instrument-only spectra (UV, mid-IR, high-resolution) acceptable under "everything physical is spectral"?
+24. ~~Commercial or closed-source?~~ **Answered:** open source for now; the user is open to suggestions if that blocks
+    critical data. The suggestion is in R-LIC-1 and `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §5.
+25. ~~Instrument-only spectra?~~ **Answered: yes.** UV, mid-IR and high-resolution spectra shown on instruments only.
 26. Are estimated thermodynamics allowed, under an `estimated` class?
 27. For gels: chemistry and flow only, or a mechanics stage?
 28. Is a rigid membrane acceptable as a declared simplification?
