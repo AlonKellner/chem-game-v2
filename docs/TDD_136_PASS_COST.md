@@ -91,4 +91,5 @@ compiler writes every call out where it is made: each call of `ray_met` is a who
 
 - **Stirring**: 21.4 ms a frame where the pass with no reflections takes 12.4: a stirred liquid's corrections walk
   their drawn branches at every frame. Walking a correction's branch less often costs the pictures their settling (above);
-  what is left is to make the branch's walk itself cheaper (traced again from inside a vortex), or to accept it.
+  what is left is to make the branch's walk itself cheaper (traced again from inside a vortex), or to accept it. The user
+  accepted the cost for now at the sign-off (2026-12-02).
