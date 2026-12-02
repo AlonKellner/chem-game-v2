@@ -6589,146 +6589,130 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	beam_deferred = false;
 	beam_held = false;
 	beam_one_way = false;
-	float want = 0.0;
-	bool changed = s.key.x != q.key.x || s.key.y != q.key.y || s.key.z != q.key.z || s.key.w != q.key.w;
-	int n = 0;
-	// (Stage 136) Where what it looks through changed, the fixed estimate and that frame's batch; else the frame's
-	// batch: the two share one call of the pixel's reading. The GPU's compiler writes every call out where it is made,
-	// and a pixel's reading is many walks of its rays: two calls were twice its compile.
-	for (int phase = 0; phase < 2; phase++) {
-		bool calls = phase == 0 ? changed : (n > 0 && !both);
-		bool by_beams = false;
-		vec3 got = vec3(0.0);
-		vec3 got_fixed = vec3(0.0);
-		if (calls) {
-			if (phase == 1) {
-				corrections_taken = 0;
-			}
+	if (s.key.x != q.key.x || s.key.y != q.key.y || s.key.z != q.key.z || s.key.w != q.key.w) {
+		vec3 now = vec3(0.0);
 #if defined(OPTICS_BEAM_PASS)
-			by_beams = true; // (the pass over the pixels read by their own rays reads nothing else)
-#elif !defined(OPTICS_SCREEN_PASS)
-			by_beams = beamed(q);
+		BeamPair pair = beam_means(q, LEAST_BATCH, moving_point, cuts, 0.0, 1.0, false, 1, true);
+		now = to_linear_srgb(pair.fixed_estimate);
+		early = to_linear_srgb(pair.moving);
+		both = true;
+#else
+#ifndef OPTICS_SCREEN_PASS
+		if (beamed(q)) {
+			BeamPair pair = beam_means(q, LEAST_BATCH, moving_point, cuts, 0.0, 1.0, false, 1, true);
+			now = to_linear_srgb(pair.fixed_estimate);
+			early = to_linear_srgb(pair.moving);
+			both = true;
+		}
 #endif
-			if (by_beams) {
-				// (the estimate: a pixel read by its own rays traces its beam once for both, the frame's batch then the least
-				// whatever is asked; the batch: read by its own rays, the fixed estimate the eight bands at their middles alone)
-				BeamPair pair = beam_means(q, phase == 0 ? LEAST_BATCH : n, moving_point, cuts, 0.0, 1.0, false, phase == 0 || !(n == PROXY_POINTS && moving_point == 0.5) ? 1 : 0, phase == 0);
-				got_fixed = to_linear_srgb(pair.fixed_estimate);
-				got = to_linear_srgb(pair.moving);
-			} else {
-				got = batch(q, phase == 0 ? PROXY_POINTS : n, phase == 0 ? 0.5 : moving_point, cuts);
+		if (!both) {
+			now = batch(q, PROXY_POINTS, 0.5, cuts);
+		}
+#endif
+		spent = spent + float(PROXY_POINTS + cuts.count);
+		bool keep = false;
+		bool plain = false;
+		// Its rays go as they went, all of them one way, and what its batches found beyond the estimate is less
+		// than an eye sees (Stage 33): a pixel that is its estimate. A change of colour leaves it so: what it
+		// found is carried on in proportion to the light there is now, and it keeps its points. So a liquid that
+		// changes colour at every step (a reaction) starts again only the histories of pixels whose rays part (a
+		// rim shows more of the wall as its liquid darkens: that is found again), not every pixel of its vessel.
+		plain = beam_held && beam_one_way && points >= SETTLED_POINTS && apart(prox, prox + d) < 1.0;
+		// (Stage 77) A pixel read by its own rays whose beam was traced again, its rays having moved (what lies in its
+		// vessel changed on rows they pass: a pile's surface sweeping slowly across it), starts again: what its
+		// corrections found was found along the rays it had, and kept by the drift rule (a small change of its
+		// estimate, a frame at a time) they stood over its new estimate, its history settled, and nothing asked
+		// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
+		bool rays_moved = both && !beam_held;
+		if (s.key.z == q.key.z && points > 0.0) {
+			float moved = apart(prox, now);
+			drift = drift + moved;
+			keep = (drift <= DRIFT_MOST && !rays_moved) || plain;
+			if (keep && plain) {
+				float was = 0.2126 * prox.x + 0.7152 * prox.y + 0.0722 * prox.z;
+				float is = 0.2126 * now.x + 0.7152 * now.y + 0.0722 * now.z;
+				d = d * (was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0);
+				drift = min(drift, DRIFT_MOST);
+			} else if (keep) {
+				points = points * pow(0.5, moved);
+				frames = min(frames, SETTLED_FRAMES);
 			}
 		}
-		if (phase == 0) {
-			if (changed) {
-				vec3 now = by_beams ? got_fixed : got;
-				if (by_beams) {
-					early = got;
-					both = true;
-				}
-				spent = spent + float(PROXY_POINTS + cuts.count);
-				bool keep = false;
-				bool plain = false;
-				// Its rays go as they went, all of them one way, and what its batches found beyond the estimate is less
-				// than an eye sees (Stage 33): a pixel that is its estimate. A change of colour leaves it so: what it
-				// found is carried on in proportion to the light there is now, and it keeps its points. So a liquid that
-				// changes colour at every step (a reaction) starts again only the histories of pixels whose rays part (a
-				// rim shows more of the wall as its liquid darkens: that is found again), not every pixel of its vessel.
-				plain = beam_held && beam_one_way && points >= SETTLED_POINTS && apart(prox, prox + d) < 1.0;
-				// (Stage 77) A pixel read by its own rays whose beam was traced again, its rays having moved (what lies in its
-				// vessel changed on rows they pass: a pile's surface sweeping slowly across it), starts again: what its
-				// corrections found was found along the rays it had, and kept by the drift rule (a small change of its
-				// estimate, a frame at a time) they stood over its new estimate, its history settled, and nothing asked
-				// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
-				bool rays_moved = both && !beam_held;
-				if (s.key.z == q.key.z && points > 0.0) {
-					float moved = apart(prox, now);
-					drift = drift + moved;
-					keep = (drift <= DRIFT_MOST && !rays_moved) || plain;
-					if (keep && plain) {
-						float was = 0.2126 * prox.x + 0.7152 * prox.y + 0.0722 * prox.z;
-						float is = 0.2126 * now.x + 0.7152 * now.y + 0.0722 * now.z;
-						d = d * (was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0);
-						drift = min(drift, DRIFT_MOST);
-					} else if (keep) {
-						points = points * pow(0.5, moved);
-						frames = min(frames, SETTLED_FRAMES);
-					}
-				}
-				if (!keep) {
-					d = vec3(0.0);
-					points = 0.0;
-					drift = 0.0;
-					noise = 0.0;
-					frames = 0.0;
-				}
-				prox = now;
-			}
-		// points by need
-		want = 0.0;
-		if (points < 1.0 || frames < SETTLED_FRAMES) {
-			want = max(FRESH_POINTS - points, 2.0);
-		} else {
-			want = max(max(noise / (TARGET * TARGET) - points, SETTLED_POINTS - points), 0.0);
+		if (!keep) {
+			d = vec3(0.0);
+			points = 0.0;
+			drift = 0.0;
+			noise = 0.0;
+			frames = 0.0;
 		}
-		want = min(want, MOST_POINTS);
-		// a batch is never under LEAST_BATCH points, so what is asked is what it costs: a whole batch, or (for
-		// less than a point) the chance of one; under a budget, a batch is drawn with the chance that keeps the
-		// points spent to the points the budget allows
-		float ask = want < 1.0 ? want * float(LEAST_BATCH) : max(want, float(LEAST_BATCH));
-		// A pixel whose rays all go one way is nearly its estimate already; one whose rays part (a rim, a surface) is
-		// not what it should be until its corrections come. Under a budget those have theirs first (Stage 33): the
-		// first asks an eighth of what it wants, until its batches show a need. With asks to spare each has what it asks.
-		if (kept_slot >= 0) {
-			vec4 record = kept_vec(kept_slot);
-			float kind = kept_vec(kept_slot + 1).w;
-			// (not one whose batches have shown that it is not: a thin bright line across it, which its beam's
-			// footprint misplaces a little, is found by its corrections alone, and it asks as a rim does)
-			bool in_need = points >= 2.0 * float(LEAST_BATCH) && noise / (TARGET * TARGET) > points;
-			if (record.w > 0.5 && record.z == floor(q.x) + 1920.0 * floor(q.y) && kind - (kind > 7.5 ? 8.0 : 0.0) > 3.5 && !in_need) {
-				ask = ask * 0.125;
-			}
+		prox = now;
+	}
+	// points by need
+	float want = 0.0;
+	if (points < 1.0 || frames < SETTLED_FRAMES) {
+		want = max(FRESH_POINTS - points, 2.0);
+	} else {
+		want = max(max(noise / (TARGET * TARGET) - points, SETTLED_POINTS - points), 0.0);
+	}
+	want = min(want, MOST_POINTS);
+	// a batch is never under LEAST_BATCH points, so what is asked is what it costs: a whole batch, or (for
+	// less than a point) the chance of one; under a budget, a batch is drawn with the chance that keeps the
+	// points spent to the points the budget allows
+	float ask = want < 1.0 ? want * float(LEAST_BATCH) : max(want, float(LEAST_BATCH));
+	// A pixel whose rays all go one way is nearly its estimate already; one whose rays part (a rim, a surface) is
+	// not what it should be until its corrections come. Under a budget those have theirs first (Stage 33): the
+	// first asks an eighth of what it wants, until its batches show a need. With asks to spare each has what it asks.
+	if (kept_slot >= 0) {
+		vec4 record = kept_vec(kept_slot);
+		float kind = kept_vec(kept_slot + 1).w;
+		// (not one whose batches have shown that it is not: a thin bright line across it, which its beam's
+		// footprint misplaces a little, is found by its corrections alone, and it asks as a rim does)
+		bool in_need = points >= 2.0 * float(LEAST_BATCH) && noise / (TARGET * TARGET) > points;
+		if (record.w > 0.5 && record.z == floor(q.x) + 1920.0 * floor(q.y) && kind - (kind > 7.5 ? 8.0 : 0.0) > 3.5 && !in_need) {
+			ask = ask * 0.125;
 		}
-		float scaled = ask * scale;
-		float chance = hash01(int(p.x), int(p.y), frame);
-		// Whether it has a batch this frame, where the budget gives fewer than one to each: by its tile of the screen
-		// (BATCH_TILE), not by itself. On the GPU pixels run in groups, each waiting for the one with most to do: batches
-		// scattered pixel by pixel leave every group waiting, and a budget that halves the batches halves nothing.
-		// Tile by tile, a group has batches or has none, and a frame costs what its budget allows (Stage 33). Each
-		// pixel still has its batch as often.
-		float turn = hash01(int(p.x) / BATCH_TILE_X + 7919, int(p.y) / BATCH_TILE_Y + 104729, frame);
-		n = scaled >= float(LEAST_BATCH) ? int(floor(scaled + chance)) : (turn < scaled / float(LEAST_BATCH) ? LEAST_BATCH : 0);
-		want = ask;
-		kept_whole = beam_held;
-		if (both && kept_whole) {
-			both = false; // its beam was kept: the batch, if it needs one, is read from the record
+	}
+	float scaled = ask * scale;
+	float chance = hash01(int(p.x), int(p.y), frame);
+	// Whether it has a batch this frame, where the budget gives fewer than one to each: by its tile of the screen
+	// (BATCH_TILE), not by itself. On the GPU pixels run in groups, each waiting for the one with most to do: batches
+	// scattered pixel by pixel leave every group waiting, and a budget that halves the batches halves nothing.
+	// Tile by tile, a group has batches or has none, and a frame costs what its budget allows (Stage 33). Each
+	// pixel still has its batch as often.
+	float turn = hash01(int(p.x) / BATCH_TILE_X + 7919, int(p.y) / BATCH_TILE_Y + 104729, frame);
+	int n = scaled >= float(LEAST_BATCH) ? int(floor(scaled + chance)) : (turn < scaled / float(LEAST_BATCH) ? LEAST_BATCH : 0);
+	want = ask;
+	kept_whole = beam_held;
+	if (both && kept_whole) {
+		both = false; // its beam was kept: the batch, if it needs one, is read from the record
+	}
+	if (both) {
+		// (a pixel whose rays have just moved is its beam's reading alone this frame: beam_means, Stage 33)
+		n = LEAST_BATCH;
+		if (beam_deferred) {
+			n = 0;
 		}
-		if (both) {
-			// (a pixel whose rays have just moved is its beam's reading alone this frame: beam_means, Stage 33)
-			n = LEAST_BATCH;
-			if (beam_deferred) {
-				n = 0;
-			}
+	}
+	if (n > 0) {
+		vec3 est = early;
+		if (!both) {
+			corrections_taken = 0;
+			est = batch(q, n, moving_point, cuts);
 		}
-			continue;
+		spent = spent + float(n + cuts.count);
+		// what the batch adds to the history: its bands, or, read by its own rays, the corrections it took
+		float took = float(n);
+		if (corrections_taken > 0) {
+			took = float(corrections_taken);
 		}
-		if (n > 0) {
-			vec3 est = both ? early : got;
-			spent = spent + float(n + cuts.count);
-			// what the batch adds to the history: its bands, or, read by its own rays, the corrections it took
-			float took = float(n);
-			if (corrections_taken > 0) {
-				took = float(corrections_taken);
-			}
-			if (points >= 1.0) {
-				float dev = apart(prox + d, est);
-				float trial = dev * dev / (1.0 / took + 1.0 / points);
-				noise = frames >= 1.0 ? noise + (trial - noise) / min(frames + 1.0, 16.0) : trial;
-			}
-			d = (d * points + (est - prox) * took) / (points + took);
-			points = min(points + took, 4096.0);
-			frames = min(frames + 1.0, 256.0);
+		if (points >= 1.0) {
+			float dev = apart(prox + d, est);
+			float trial = dev * dev / (1.0 / took + 1.0 / points);
+			noise = frames >= 1.0 ? noise + (trial - noise) / min(frames + 1.0, 16.0) : trial;
 		}
+		d = (d * points + (est - prox) * took) / (points + took);
+		points = min(points + took, 4096.0);
+		frames = min(frames + 1.0, 256.0);
 	}
 	PixelState next;
 	next.hist = vec4(d.x, d.y, d.z, points);
