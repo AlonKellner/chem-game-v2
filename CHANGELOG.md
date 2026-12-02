@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (Stage 133)
+## 0.135.2 (Stage 133)
 
 - §12.3 (Stage 133, `docs/TDD_133_INNER_REFLECTIONS.md`; the user's rules, 2026-12-01): **a later clear surface's
   reflection is a branch, walked once**: a ray splits only at the clear surfaces its own path crosses (a reflected ray
