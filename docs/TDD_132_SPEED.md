@@ -37,8 +37,8 @@ survey says which.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 132.1 | `lab::perform` (the pupil's gestures in the game layer), `Lab::guide_reason`, `chem_tool study pace`, `tools/pace_survey.py`; the table | |
-| 132.2 | General remedies (what every step pays), measured | |
+| 132.1 | `lab::perform` (the pupil's gestures in the game layer), `Lab::guide_reason`, `chem_tool pace`, `tools/pace_survey.py`; the table | Done (landed first, 2026-12-02) |
+| 132.2 | General remedies (what every step pays), measured | The guide's two changes, the closure's budget, `solve_together` landed first (2026-12-02); the costly steps go on |
 | 132.3 | Particular remedies (the scenes the table finds under 27.8: the bell jar first), measured | |
 | 132.4 | The gate entry (`data/pace.json`'s floors), documents, the commit gate and the pre-land, the user's sign-off | |
 
@@ -133,3 +133,7 @@ its crystals 10.057972 g, 10.057793 before; its water 26.675609 g, 26.674920).
   one is refused as before): its next step spills exactly as the original's. A new bench still holds what fits. Test: `bath: a brim-full beaker saved the moment a tube is stood in it ... (Stage 132)`.
 
 ## Open
+
+- **Landed in two parts** (the user, 2026-12-02: "Approved, land and proceed to the next costly steps optimization"):
+  the survey, the guide's two changes and the closure's budget first; the costly steps, the particular remedies and
+  the gate entry go on on the branch.
