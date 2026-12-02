@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-01, Stage 130; alum, the copper-ammonia salt, salts in water-ethanol)
+## 0.135.1 (2026-12-01, Stage 130; alum, the copper-ammonia salt, salts in water-ethanol)
 
 - `docs/TDD_130_ALUM_AMMINE.md` (curriculum experiment 51): **salts in water-ethanol**: molality per kilogram of the
   liquids (a water-only cell unchanged to the bit), each ion's Born term at the mixture's measured dielectric constant
