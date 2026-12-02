@@ -75,6 +75,10 @@ next after Stage 102 landed.
   a bench of its own at 28 x 15 (`sides_optics.3`). A grab's margin about an item is at the bench's scale (6 px at 15
   rows; a part's a fixed 6): fixed, the margin of a test tube standing in a bath took the bath's middle, and a second
   tube was dropped onto the first (`freezing_point`).
+- With Stage 133 merged: the demo's flask read at a pixel's middle against its area (`optics.11`) differs by 1.6 b*
+  (held under 1.0 before): a pixel spans twice the glass at half scale, and a later reflection is walked within it;
+  held under 2.0. `immiscible_lab.4` fails on main itself (Stage 133's colour tag: a layer cooling by thousandths of a
+  degree changes its shape's tag), left to Stage 133's author.
 - The full run (every entry, the long tier too): entries over a minute were Stage 130's `alum_lab` (up to 490 s), and
   `controller.4`, `experiments.20`–`22`, `walls.4`, `ghost.1` (90 to 181 s, every entry side by side).
 - **The plunger's handle** was drawn at the bench's scale but read at the old one (`plunger_ml_at`): a handle dragged
