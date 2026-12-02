@@ -60,4 +60,12 @@ compiler writes every call out where it is made: each call of `ray_met` is a who
   Measures taken under another session's gates (a load of 40 on 12 cores) were half again as long: a compile is
   measured on a quiet machine (`build/compare_compile.sh`, waiting for a load under 5), two versions back to back.
 
+- **Whether a ray's light is asked** (`ray_met`'s `lit`; a1a…): a beam's corner and half-way rays, the corners' pass
+  and the search for where a way changes walk no reflections (the last two as constants): the beams 114.8 s and with
+  groups 171.8 s, against 116.6 and 206.4 back to back (both under a load near 40; the frames' cost the same).
+- **One reading of a beam, kept or traced** (`beam_means`: its kept beams read by the tracing's loop, so the
+  corrections' walk, which `beam_read` holds, is written out once where twice): on a quiet machine, back to back, the
+  beams 50.4 s and with groups 93.2 s, against 108.8 and 216.9; the whole first compile about 2.5 minutes, from about
+  6. The frames' cost the same (after Stage 134's benches at half scale: settled 7.20 ms, carried 7.11, stirred 20.73).
+
 ## Open
