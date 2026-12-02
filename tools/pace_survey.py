@@ -1,0 +1,65 @@
+"""Stage 132 (docs/TDD_132_SPEED.md): every experiment's pace, side by side. Each experiment with a bench and a
+tutorial is played through by `chem_tool pace` (its own gestures, a sample of ten of the lab's seconds at the 10x
+step at each step's start and every minute of a wait); the table says each one's worst sample: the lab's seconds a
+second of the CPU, the speed a host's step budget then allows (3 ms of a 120 Hz display's 8.3), where, and what held
+its steps.
+
+    python3 tools/pace_survey.py [--jobs N] [--out FILE] [ID ...]     (from the repository's root)
+
+10x is possible where the speed is 10 or more.
+"""
+import argparse
+import concurrent.futures
+import json
+import os
+import subprocess
+import sys
+import time
+
+TOOL = 'native/build-core/chem_tool'
+
+
+def survey(experiment, limit_s):
+	started = time.time()
+	try:
+		done = subprocess.run(['nice', '-n', '5', TOOL, 'pace', experiment], capture_output=True, text=True, timeout=limit_s)
+	except subprocess.TimeoutExpired:
+		return {'id': experiment, 'ended': 'over %d s' % limit_s, 'samples': 0, 'wall': limit_s}
+	lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
+	row = json.loads(lines[-1]) if lines else {'id': experiment, 'ended': (done.stderr.strip() or 'no result')[:200], 'samples': 0}
+	row['wall'] = time.time() - started
+	return row
+
+
+def main():
+	parser = argparse.ArgumentParser()
+	parser.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2))
+	parser.add_argument('--out', default='build/pace_survey.json')
+	parser.add_argument('--limit', type=int, default=1800, help='the most seconds an experiment may take')
+	parser.add_argument('ids', nargs='*')
+	args = parser.parse_args()
+	experiments = [e['id'] for e in json.load(open('data/experiments.json'))['experiments'] if e.get('bench') and e.get('tutorial')]
+	if args.ids:
+		experiments = [e for e in experiments if e in args.ids]
+	rows = []
+	with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+		for row in pool.map(lambda e: survey(e, args.limit), experiments):
+			rows.append(row)
+			print('%-22s %s' % (row['id'], 'speed %.1fx' % row['worst_speed'] if 'worst_speed' in row else row.get('ended')), flush=True)
+	os.makedirs(os.path.dirname(args.out), exist_ok=True)
+	json.dump(rows, open(args.out, 'w'), indent=1)
+	rows.sort(key=lambda r: r.get('worst_speed', -1.0))
+	print('\n| experiment | worst speed | lab s / CPU s | mean | samples | where | what held its steps | ended |')
+	print('|---|---|---|---|---|---|---|---|')
+	for r in rows:
+		if 'worst' in r:
+			print('| %s | %.1fx | %.1f | %.1f | %d | %s | %s | %s |' % (r['id'], r['worst_speed'], r['worst'], r['mean'], r['samples'], r['at'], r['reasons'], r['ended']))
+		else:
+			print('| %s | | | | 0 | | | %s |' % (r['id'], r['ended']))
+	slow = [r['id'] for r in rows if r.get('worst_speed', 0.0) < 10.0]
+	print('\n%d experiments, %d under 10x: %s' % (len(rows), len(slow), ', '.join(slow)))
+	return 0
+
+
+if __name__ == '__main__':
+	sys.exit(main())

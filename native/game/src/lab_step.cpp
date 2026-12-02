@@ -287,17 +287,26 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 	const int64_t was = sim->step_ticks();
 	const std::vector<char> signalled = signals_out();
 	sim->set_step_ticks(h);
+	const uint64_t missed = sim->closure_misses();
 	const bool ok = step_once(why);
 	sim->set_step_ticks(was);
 	if (ok) {
 		follow_guide(h);
+		// (Stage 132) a step whose closure missed (its spans closed at no length its budget of halvings reached) was too
+		// long for it: the next an eighth as long
+		if (sim->closure_misses() > missed) {
+			guide = std::min(guide, std::max(GUIDE_LEAST, h / 8));
+		}
 		if (signals_out() != signalled) {
 			guide = std::min(guide, STEP_TICKS); // a signal changed: what reads it does so a step later, at a person's pace
 		}
 		// (Stage 125) a rated reaction whose rate asked more than its cell held (a precipitate growing from a solute the
 		// fast equilibria refill each step): the step was too long for it, by what it took against what it asked
+		// (Stage 132) and only where it took something: one that took nothing had nothing of a reactant, which no shorter
+		// step gives it (the demo's anhydrous salt, asking from a solution that holds none of it, held 140,000 steps of
+		// its boiling down to 1/240 s)
 		for (const Simulation::Short &x : sim->held()) {
-			if (x.used_up && x.asked > 2 * x.took) {
+			if (x.used_up && x.took > 0 && x.asked > 2 * x.took) {
 				const double share = static_cast<double>(x.took) / static_cast<double>(x.asked);
 				guide = std::min(guide, std::max(GUIDE_LEAST, static_cast<int64_t>(static_cast<double>(h) * share / GUIDE_AIM)));
 			}

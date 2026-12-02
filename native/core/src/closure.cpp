@@ -1420,7 +1420,7 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 	g.until = until > 0.0 ? until : step_seconds_;
 	// (Stage 116) its halves no shorter than an eighth of the step, nor than an eighth of a sixtieth of a second: a long
 	// step is halved as finely as a game's step was, in time
-	g.last = !(g.seconds > std::min(step_seconds_, STEP_SECONDS) / 8.0 * (1.0 + 1e-9));
+	g.last = !(g.seconds > std::min(step_seconds_, STEP_SECONDS) / 8.0 * (1.0 + 1e-9)) || closure_halved_ - halved_at_step_ >= HALVINGS_MOST; // (Stage 132: its budget)
 	const auto column_of = [&](CellId top) -> const Column * {
 		for (const Column &col : columns_) {
 			if (col.top == top) {
@@ -1931,7 +1931,11 @@ bool Simulation::close_group(const std::vector<CellId> &tops, const std::vector<
 	// (Stage 95) A span taken in its two halves in turn: each with the slugs there are as it begins (one born at a
 	// tube's end in the first is a node of the second) and each tube put in order before it (what was born a trace
 	// rides in its neighbour); a plunger moving in each from where it stands. Down to an eighth of the step.
-	const bool may_halve = g.seconds > std::min(step_seconds_, STEP_SECONDS) / 8.0 * (1.0 + 1e-9); // (Stage 116: as g.last)
+	// (Stage 132) and no more than HALVINGS_MOST halvings in a step: a guided step of seconds whose spans close at no
+	// length was halved to an eighth of 1/60 s everywhere, 2,047 halvings and 2,048 misses (a thermometer's mercury:
+	// two minutes for one step); a rescue where one part of a span is hard halves as finely as before. A step that missed
+	// has the guide take the next shorter (Lab's guide).
+	const bool may_halve = !g.last; // (Stage 116: as g.last)
 	const auto halves = [&]() {
 		++closure_halved_;
 		const double half = 0.5 * g.seconds;
