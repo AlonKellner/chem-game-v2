@@ -1,0 +1,126 @@
+# Requirements
+
+**Stage:** 141 (2026-12-02).
+
+Every requirement the roadmap set plans, each with:
+- **a stable id**, which stages cite in their TDD documents;
+- **its source**;
+- **what meets it**;
+- **today's status:** met, partial or unmet, against main at e4a9352 (GAME_SPEC 0.137.1);
+- **the document that plans it.**
+
+A requirement is closed only by the user's sign-off on the stage that meets it, and its row is then updated.
+
+## Sources
+
+- **U1:** the user, 2026-12-02. They asked for the document set, and named the GPU knob, the feature knobs, the
+  editor ("a strict requirement"), tools without lessons, the missing and additional experiments (reverse osmosis),
+  the upper years' blind spots, extensive exports and replays, and "the rest of your ideas".
+- **U2:** the answer of 2026-12-02 that U1 endorsed ("The rest of your ideas were good, so include them"). Its
+  ideas: authoring, per-student unknowns and grading, LMS, replay, theory against reality, a lecture mode, a trust
+  page, data export, deployment and accessibility, timetable fit, group work, a molecular view.
+- **U3:** the user's answers, 2026-12-02, after reading the set:
+  - "The goal is for this game to be open source for now, but if that proves bad for the purpose of using some critical
+    data - I'm open to suggestions".
+  - Per-reading noise is fine "as long as we also add a randomness seed which makes CPU sessions fully deterministic
+    (or at least optionally fully deterministic)".
+  - Instrument-only spectra: "Yes".
+  - The game is a sandbox: limits only from files that specify them, which the editor lets anyone author, with a
+    teacher mode in settings only if teacher features would clutter the student's screen (quoted in `EDITOR.md`
+    §2.7).
+- **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
+
+## GPU quality (`GPU_QUALITY.md`)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-GPU-1 | A quality knob with OFF and several steps of increasing cost | U1 | A player setting OFF, LOW, MEDIUM, HIGH, ULTRA, MAX (and Automatic) changes the pass's cost monotonically, measured per tier | Unmet. One runtime dial (`optics_budget`, no measurable effect) and one environment variable (`LAB_RAY_POINTS`) |
+| R-GPU-2 | OFF: the GPU does basically nothing; placeholders are drawn | U1 | No RenderingDevice work; vessels and instruments drawn flat by the CPU | Unmet. With no pass, nothing draws the vessels (`optics_compute.cpp:357`) |
+| R-GPU-3 | At OFF the spectral probe and every instrument work on the CPU, efficiently | U1 | Every probe and instrument reading at OFF equals its reading at HIGH, within the probe's existing CPU budget | Unmet. The spectral probe and the thermal camera read only inside `compose()`, which only the pass calls (`chem_lab.cpp:317`); every instrument's screen is a GPU body (`ui_compose.cpp:121-169`) |
+| R-GPU-4 | MAX renders as much as possible within the frame rate on the strongest GPU a player will reasonably find | U1 | MAX defined on an RTX 4090/5090-class GPU, held by the governor at the display's refresh | Unmet |
+| R-GPU-5 | The default keeps the frame rate on the user's M3 Pro | U1 | `cost.json`'s marks within 8.3 ms on the M3 Pro, measured | **Unmet. Measured 2026-12-02: stirring 20.8 ms, pouring 10.4 ms, settled 6.9 ms (a CPU floor)** |
+| R-GPU-6 | Each tier is measured and accepted (O4 against its own truth; the eye) | derived | §5 of the document passes per tier | Unmet |
+
+## Feature knobs (`FEATURE_KNOBS.md`)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-KNOB-1 | Every simulated phenomenon is a knob, all on by default; a lab with every knob on is unchanged | U1 | The catalogue's knobs exist; every golden unchanged | Unmet. Only `frozen`, `held` and `readings` exist |
+| R-KNOB-2 | Any phenomenon can be simulated in isolation | U1 | Each knob's isolation test passes, and the invariants hold under the sampled combinations | Unmet |
+| R-KNOB-3 | Some knobs are set per vessel | U1 | Process knobs on an item's cells | Unmet |
+| R-KNOB-4 | Some knobs are set per area on screen | U1 | Areas of bench squares resolve knobs per item; a model knob in an area is a shadow lab | Unmet |
+| R-KNOB-5 | A theory-against-reality view | U1, U2 | A shadow lab under a preset, its readings beside the real ones; each reason's share measured in the report | Unmet. The report's `ideal` and `why` are typed by hand |
+| R-KNOB-6 | Side-by-side runs | U1, U2 | Two labs in lockstep by the clock, identical when no knob differs | Unmet. Controller trials are the precedent |
+
+## The editor (`EDITOR.md`): a strict requirement
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-ED-1 | An in-game editor for benches (arrange, then save) | U1, U2 | `Lab::bench()` round-trips; the author mode saves a `chem-bench/2` | Unmet. Benches are hand-written JSON |
+| R-ED-2 | Tutorials and lessons authored by recording a played run, with checks, reports and results edited in panels | U1, U2 | A recorded tutorial plays to its end in three modes | Unmet |
+| R-ED-3 | Unknowns, seeds, quotas and reports are authored | U2 | The inspector edits ranges, `one_of`, seeds and goals, and previews a student's draw | Partial. The formats exist (seed, ranges, `one_of`, goals); no editor |
+| R-ED-4 | No C++ for content; every format validated against a schema that cannot drift from its loader | U2 | The descriptor tables, strict keys, `chem_tool schema`, and the drift ctests | Unmet. Unknown keys and wrong types are silently ignored in benches and commands |
+| R-ED-5 | Authored content is verified automatically | derived | `chem_tool verify` plays three modes and the unknowns' sweep, and records a golden | Partial. The test harness (`pupil.hpp`) does this for built-in experiments only |
+| R-ED-6 | Content is shared as versioned packs that survive format changes | U2 | `chem-pack/1`, namespaced ids, migrations | Unmet |
+| R-ED-7 | A file can keep the truth from view while it is played; integrity does not rest on hiding | U2, U3 | File-declared limits cover the five places truth shows; grading uses per-student seeds, consistency and replay | Unmet. The five places are listed in `EDITOR.md` §2.7 |
+| R-ED-8 | One sandbox build, unlimited by default; limits only from the files that declare them; anyone can author limits in the editor; a teacher mode only as a setting, and only if teacher features would clutter the student's screen | U3 | `"limits"` in the formats' descriptor tables, applied while the file is open, authored in the inspector | Unmet |
+
+## Exports and replay (`EXPORTS_AND_REPLAY.md`)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-EXP-1 | Exports of the bench's collected data: notebook CSV and JSON with uncertainty, plots as SVG, spectra as CSV, snapshots | U1, U2 | Each export through the C API, written by the host | Unmet. No export; the notebook leaves only inside a whole save, with no C API call of its own |
+| R-EXP-2 | A record of the student's activity that replays exactly | U1, U2 | `chem-journal/1`; D5 holds; the gate replays a recorded play | Unmet. Sessions are scripts; screen play is not recorded |
+| R-EXP-3 | A visual replay with seeking | U1, U2 | `Ui::open_replay`, checkpoints, `chem-screen/1` | Unmet |
+| R-EXP-4 | The report and a lab-report document exported | U2 | `chem-report/1`; Markdown and HTML with the procedure generated from the journal | Unmet. Answers are not even saved |
+| R-EXP-5 | Analytics for the instructor, from replays | U2 | `lab::analytics` and the instructor mode | Unmet |
+| R-EXP-6 | Grades in the LMS | U2 | The offline submission bundle; then LTI 1.3 AGS and Deep Linking through a service that verifies by replay | Unmet |
+
+## Tools for what is taught without a bench (`TEACHING.md` §2)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-TOOL-1 | Error-analysis tools: significant figures, % error, statistics, CI, propagation, fits with errors, outliers, t-tests | U1 | `TEACHING.md` §2.1's table, gated on NIST StRD; readings vary by repeatability noise | Partial. An unweighted `fit_line` with R²; no noise |
+| R-TOOL-2 | A molecular-level view (the micro-view lens, §15) | U1, U2 | Built per `TEACHING.md` §2.2 (prediction first, its omissions listed) | Unmet (specified only) |
+| R-TOOL-3 | Tools for structure and identification (models and VSEPR, §16 identification) | U1 | After the species identity change | Unmet |
+| R-TOOL-4 | **Later:** lessons on these concepts, in the progression or in their own format | U1 ("might come as a later stage") | Recorded; not planned now | Deferred by the user |
+
+Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOOL-1's repeatability noise is approved (U3) under R-SEED-1.
+
+## Experiments
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 43 shipped, 3 partial, 3 in progress, 5 missing** (`EXPERIMENTS_FIRST_YEAR.md` §1) |
+| R-Y1-2 | Other reasonable experiments, reverse osmosis among them | U1 | `EXPERIMENTS_FIRST_YEAR.md` §2's list shipped, or cut by the user | Unmet |
+| R-Y2-ORG | Second-year organic labs | U1, U2 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §4 | Unmet. Isomers cannot exist |
+| R-Y2-AN | Second-year analytical labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.1–2.4 | Partial. Titrations, EDTA and Beer exist; no statistics or chromatography |
+| R-Y2-INORG | Inorganic labs | U2 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.7 | Partial. Complexes and colours exist (Stages 81, 130) |
+| R-Y3-PHYS | Physical chemistry labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.5–2.6 | Partial. Azeotrope, Kohlrausch, surface tension, Clausius–Clapeyron and Balmer exist |
+| R-Y3-INSTR | Instrumental analysis | U1 | Spectral instruments, chromatography, electroanalysis | Unmet |
+| R-Y3-BIO | Biochemistry labs | U1 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §3–4 | Unmet |
+| R-Y3-POLY | Polymer labs | U1 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §3–4 | Unmet. Molar mass is capped near 1074 g/mol |
+
+## Teaching (`TEACHING.md`)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-TEACH-1 | Per-student unknowns; copying defeated | U2 | Seeds from course, assignment and student; consistency grading; grading by replay (not by hiding: R-ED-8) | Partial. One seed per bench |
+| R-TEACH-2 | Reports graded automatically, two ways (consistency and accuracy), with a switchable significant-figures check; answers and attempts kept | U2 | `TEACHING.md` §3 | Partial. One tolerance against one truth; answers not saved |
+| R-TEACH-3 | Analytics (see R-EXP-5) | U2 | R-EXP-5 | Unmet |
+| R-TEACH-4 | A lecture and demo mode | U2 | `TEACHING.md` §5's eight features | Partial. The speed range exists |
+| R-TEACH-5 | Accessibility: colour never the only sign; click twins for drags; a screen-reader tree; keyboard play | U2 | `TEACHING.md` §6, tested at a person's pace | Unmet |
+| R-TEACH-6 | Localisation, with decimal commas and generated names | U2 | `TEACHING.md` §7, Spanish first | Unmet |
+| R-TEACH-7 | Deployment to students' machines, including those without compute | U2 | OFF on every path; installers; a web build at OFF | Unmet. A machine without Vulkan or D3D12 shows a blank bench |
+| R-TEACH-8 | A trust page per experiment, generated | U2 | `TEACHING.md` §9; a ctest that every experiment has one | Partial. The data exists (§20, DATA_SOURCES, `why`) |
+| R-TEACH-9 | Timetable fit: each experiment's expected time stated, parts resumable | U2 | Times measured by the person-paced tests | Partial. Save and load exist |
+| R-TEACH-10 | Group work: a shared seed and notebook | U2 | `TEACHING.md` §10 | Unmet |
+| R-TEACH-11 | Pre- and post-lab items | U2 | `predict` as pre-lab (exists); a post-lab item set | Partial |
+
+## Cross-cutting and housekeeping
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-DOC-1 | The curriculum documents state the present | derived | CURRICULUM.md's status and EXPERIMENTS_ROADMAP's stale headings point here, and say they are stale | Partial: the pointers landed with Stage 141 (signed off 2026-12-02); a rewrite of CURRICULUM.md's status section is not done (it still says 8 elements) |
+| R-SEED-1 | A seed makes every CPU session fully deterministic, at least optionally, including each reading's repeatability noise. The seed is in the save, the digest and the journal | U3 | Noise drawn from (seed, the reading's key, its index); a session started with a given seed replays to the same digest; a session may start from a fresh seed, which is then recorded | Partial. The bench `seed` exists and is saved and digested (`lab.cpp:111`, `lab_report.cpp:561`); no noise and no fresh-seed mode |
+| R-LIC-1 | The game is open source; every datum's licence permits it, or the datum is kept out of the repo | U3 | A licence chosen for the code and the data; a `licence` field on every `data/sources.json` entry, checked by ctest `data_sources`; restricted data only as an optional download | Unmet. No licence file; `sources.json` records sources, not terms |

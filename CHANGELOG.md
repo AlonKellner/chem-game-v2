@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Stage 141 (2026-12-02; GAME_SPEC stays 0.137.2: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/` (`docs/TDD_141_ROADMAP.md`; the user, 2026-12-02: "plan the creation of an in depth document,
+  summarizing and deep diving into missing elements and requirements not yet met, as well as the future roadmap"):
+  what the game still lacks for the first year, the second and third years and a professor; the user's requirements
+  with stable ids (`REQUIREMENTS.md`, 53, with the user's answers of the same day: open source, per-reading noise under
+  a determinism seed, instrument-only spectra, one sandbox build whose limits come only from files; the GPU knob, feature knobs, the editor, exports and replay, tools without
+  lessons, the experiments, teaching); proposed stages by track and four milestones (`ROADMAP.md`); a design per
+  area; eight research notes. Measured for it on the M3 Pro: the screen pass's budget (2 to 64 points a pixel)
+  changes no frame; the beams' ray budget does (stirring 20.8 ms at 300,000 rays, 7.9 ms at 37,500; Le Chatelier's
+  bench zoomed close 102 ms, 9.8 at 75,000); a CPU floor of 6.9 ms a settled frame. `docs/CURRICULUM.md`'s status
+  and `docs/EXPERIMENTS_ROADMAP.md`'s stale headings point to it.
 
 ## 0.137.3 (Stage 136)
 

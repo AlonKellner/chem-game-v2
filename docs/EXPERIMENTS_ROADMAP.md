@@ -8,6 +8,8 @@ crucial for beginner level chemistry. This is not the step for actual levels whi
 learn chemical principles and theory, but it is supposed to explore all of the features which would be
 required for step by step chemical principles lessons."
 
+> Stage 141 (2026-12-02): where every area stands now, and what comes after it, is `docs/roadmap/README.md`.
+
 Stage 41 (`docs/TDD_41_EXPERIMENTS.md`) built the frame: strict and free tutorials, the catalogue and
 its list on the screen (GAME_SPEC §13.7), results that read any quantity's start, least and most, and
 three experiments on what the simulation already does (pressure, heat of solution, rate). This file is
@@ -392,7 +394,7 @@ wall; the existing `loss` calibration, split by area. Each value gets a gate tes
 
 **Invariants:** the rings' glass sums to the vessel's `wall_g`; T1 to T3 as for any cell.
 
-### 8d. Supplies, Storage and Trash (PLANNED: Stage 61)
+### 8d. Supplies, Storage and Trash (built: Stage 61, `docs/TDD_61_SUPPLIES.md`)
 
 The user, 2026-11-25 (after Stage 53's step cost): "We should have the following: 1. Supplies - things which are not
 simulated at all, just like parts, once you take them out, they join the room simulation 2. Storage - things which
