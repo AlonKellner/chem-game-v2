@@ -64,16 +64,19 @@ solution, then recover pure water and grow copper sulfate crystals.
     species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
     under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
     drain's every-step liquid not counted); and the heat a phase change or a reaction hid, what the heat conducted in
-    and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K and 0.01
-    of the difference driving its heat (a cell at a phase change keeps its temperature while the heat solve, blind to
-    it, misjudges what flows in over a long step); (Stage 101) the work done on a sealed rigid cell takes the flow
+    and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K, 0.01
+    of the difference driving its heat, and (Stage 132) what 0.1 J makes of the cell's temperature (a cell that holds
+    almost nothing, a syringe's air or a crucible's last film, misjudged by tenths of a kelvin moves no more heat than a
+    flask of water by hundredths; the user's approval, 2026-12-02) (a cell at a phase change keeps its temperature while
+    the heat solve, blind to it, misjudges what flows in over a long step); (Stage 101) the work done on a sealed rigid cell takes the flow
     work of the gas transfers took in or let out (not what a reaction made in it), `R T` a mole, and a pump's sweep is
     matter carried, not work (what comes in is pushed in by the gas behind it; what goes out,
     by the gas that stays), so a jar pumped down is no hidden heat. The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
-    the equilibria refill), shortened by what it took against what it asked;
+    the equilibria refill), shortened by what it took against what it asked (Stage 132: where it took something; one
+    that took nothing had nothing of a reactant, which no shorter step gives it);
   - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
   - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
   - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of
@@ -803,7 +806,10 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   closed over its two halves in turn, so the rest has its time (else a tube could pass no more than it holds in a
   step). And where the solve for a group's pressures finds none (hands that jerk, a port run dry: a residual flat
   or broken where it stands), the same: the group's step is closed over its two halves in turn, each tube put in order between, a plunger moving in each from where it stands
-  at that half's own force; down to an eighth of the step. Before that, where Newton's slope says nothing, each
+  at that half's own force; down to an eighth of the step (and of 1/60 s), and (Stage 132) no more than 32 halvings in
+  a step: a guided step of seconds whose spans closed at no length was halved everywhere to 1/480 s (2,047 halvings,
+  two minutes for one step of a thermometer's mercury); a step whose closure missed has the guide take the next an
+  eighth as long. Before that, where Newton's slope says nothing, each
   node's own solve in turn (the worst first) and Newton again from there; and where a hand has jerked, the
   plungers' moves taken on by degrees, each stage from the one before (with none of the move the old pressures all
   but close it). Newton's steps are judged by the length of all the residuals, not the largest. In a span that is

@@ -78,7 +78,51 @@ heat (a syringe's, a crucible's, a wick's) or by a solid the equilibria refill),
 9 ms, the syringes' 6.6, the mixtures' 7.3). At 10x, ten of the lab's seconds have 0.36 s of the CPU: 60 steps at the
 cap may cost 6 ms each. ammine's survey took longer than its 1800 s (measured alone: below).
 
+**The guide's two changes** (132.3, for the user's approval: they move the demo session's record), each case of
+`data/converge` guided against its run at 1/120 s (the largest difference after any command, in instruments'
+resolutions; the steps):
+
+| case | before | steps before | with both | steps |
+|---|---|---|---|---|
+| demo | 0.632 | 187,576 | 0.664 | 20,893 |
+| heating_curve | 7.43 | 1,792 | 8.01 | 1,793 |
+| hydrogen_volume | 0.0385 | 15,037 | 0.338 | 1,975 |
+| syringes | 2.05 | 113 | 2.05 | 97 |
+| freezing_point, iodine_clock, lechatelier, rate, seed, sides, solution_heat | as before | as before | as before | as before |
+
+(`syringes` at 2.05 and the demo's 187,576 steps against Stage 117's 0.04 and 53,538: both before this stage's
+changes, see Found.) The survey with both: **24 of 68 under 10x** (33 before): precipitate 0.5x to 2.4x, copper_cycle
+1.0 to 2.6, peroxide 1.1 to 4.4, the siphon, gravimetric, molar volume, hydrogen volume, syringes, titration and
+standardise past 10x. The demo session: its record moves from command 8 (the same in 14,224 steps, 14,313 before;
+its crystals 10.057972 g, 10.057793 before; its water 26.675609 g, 26.674920).
+
 ## Found
+
+- **The demo's guided steps grew 3.5 times since Stage 117** (187,576 against 53,538): 140,000 of them in its boiling
+  down held to 1/240 s by Stage 125's rule (a rated reaction that asked more than twice what it took shortens the step
+  by took/asked), where the anhydrous salt's crystallisation asked from a solution that held none of a reactant and
+  took nothing: took/asked is 0, so the guide went to its least, at every step, though no shorter step gives it
+  anything. The rule now holds only where the reaction took something (its growth from a solute the equilibria
+  refill, Stage 125's case, as before): 20,893 steps, 0.664 resolutions.
+- **A small cell's hidden heat**: the hidden-heat limit, 0.03 K (or a share of what drives the heat), held cells that
+  hold almost nothing (a syringe's air at 0.08 J/K, a crucible's last film) to 1/240 s, where a misjudged few
+  millijoules reach nothing else. The limit is now also what 0.1 J makes of the cell's temperature
+  (`GUIDE_HIDDEN_JOULES`; a cell under 3.3 J/K only): at 0.1 J every converge case as before but hydrogen_volume
+  (0.338, within a resolution); 1 J and 5 J gained little more (the siphon 24.5x, 26.8x, 28.6x).
+- **A closure that closes at no span length, under a long guided step** (found by the 0.1 J floor, which changed a
+  thermometer's run: `thermometer_lab.2` took 112 s, 1.4 before): one step of 3.15 s, at 438 s, missed at every span
+  and was halved, as Stage 116 halves a long step, to 1/480 s everywhere: 2,047 halvings, 2,048 misses, 128 s for the
+  step (Stage 102's Open, a closure that stalls, is likely the same). Now a step takes no more than 32 halvings (a rescue
+  where one part of a span is hard halves as finely as before), and a step whose closure missed has the guide take the
+  next an eighth as long: that step 1.4 s, the test 2.2 s; the sessions unchanged. Test: `thermometer lab: stood in
+  cold water and then in hot, its closure takes a few dozen halvings ... (Stage 132)` (32 in all; 2,047 in one step
+  before).
+- **The conductivity titration's line through the readings past its end point** began at 1.3 times the end point:
+  with the burette filled by hand a little higher (the pour drawn by the step it is made at), the run's end at 22 mL
+  left no reading past it. From 1.15 times (where the readings already rise as a line): crossing at 11.70 mL, the truth
+  11.81.
+- **`chem_tool converge`'s lengths**: "1/120" was read as 1 s (atof); fractions are now read.
+- **The syringes case at 2.05 resolutions** (Stage 117: 0.04), before this stage's changes: Open.
 
 - **A save made after a vessel is stood in a full bath, before the next step, did not load** ("a rigid cell's solids and
   liquids do not fit in it": the survey's dumas, its flask in its bath, the tutorial's clock held after the stand). The

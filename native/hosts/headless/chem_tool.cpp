@@ -43,7 +43,7 @@ int usage() {
 						 "  study vortex          a turning liquid's vortex against its energy, E = (M g / A) V\n"
 						 "  study frames          the renderer's false positives and negatives, with and without band cuts\n"
 						 "  study speed           what a frame of the screen costs the CPU at 1x, 60x and 600x, scene by scene\n"
-						 "  pace EXPERIMENT [-v]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n");
+						 "  pace EXPERIMENT [-v] [--to N]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n");
 	return 2;
 }
 

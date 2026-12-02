@@ -2057,6 +2057,19 @@ bool Simulation::solve_together(CellId cell) {
 	active.fill(true);
 	std::array<size_t, MOST> on{}; // the active ones, in the system's order
 	std::array<std::array<double, MOST + 1>, MOST> m{};
+	std::vector<double> changes(x.size()); // (Stage 132) each species' change in an iteration
+	std::vector<char> gone(x.size());
+	// (Stage 132) each reaction's coefficient of each species of another's terms, once: what the slopes ask at every
+	// iteration for every pair
+	std::array<std::array<std::array<int32_t, MAX_TERMS>, MOST>, MOST> nu_of{};
+	for (size_t r = 0; r < k; ++r) {
+		const std::span<const Term> its = equilibria_[which[r]].terms();
+		for (size_t q = 0; q < k; ++q) {
+			for (size_t u = 0; u < its.size(); ++u) {
+				nu_of[r][q][u] = equilibria_[which[q]].nu(its[u].species);
+			}
+		}
+	}
 	bool settled = false;
 	for (int iteration = 0; iteration < 32; ++iteration) {
 		size_t n = 0;
@@ -2093,12 +2106,14 @@ bool Simulation::solve_together(CellId cell) {
 			for (size_t j = 0; j < n; ++j) {
 				const Reaction &rj = equilibria_[which[on[j]]];
 				double sum = 0.0, gas_i = 0.0, gas_j = 0.0;
-				for (const Term &tr : ri.terms()) {
+				const std::span<const Term> terms_i = ri.terms();
+				for (size_t u = 0; u < terms_i.size(); ++u) {
+					const Term &tr = terms_i[u];
 					const Phase phase = table.species(tr.species).phase;
 					if (phase != Phase::Aqueous && phase != Phase::Gas) {
 						continue;
 					}
-					sum += static_cast<double>(tr.nu) * static_cast<double>(rj.nu(tr.species)) / x[static_cast<size_t>(tr.species.index)];
+					sum += static_cast<double>(tr.nu) * static_cast<double>(nu_of[on[i]][on[j]][u]) / x[static_cast<size_t>(tr.species.index)];
 					gas_i += phase == Phase::Gas ? static_cast<double>(tr.nu) : 0.0;
 				}
 				for (const Term &tr : rj.terms()) {
@@ -2155,14 +2170,16 @@ bool Simulation::solve_together(CellId cell) {
 			step[on[c]] = v / m[c][c];
 		}
 		// damped: nothing dissolved below a tenth of what it holds; a solid may be used up exactly, and its reaction
-		// then leaves the system
-		const auto change_of = [&](size_t s) {
-			double change = 0.0;
-			for (size_t i = 0; i < n; ++i) {
-				change += static_cast<double>(equilibria_[which[on[i]]].nu(SpeciesId{ static_cast<int32_t>(s) })) * step[on[i]];
+		// then leaves the system. (Stage 132) Each species' change, from the reactions' own terms in their order: what
+		// a sum over every reaction gave, to the bit (the terms a species is not in added nothing), at the cost of the
+		// terms alone, not of every species times every reaction
+		changes.assign(x.size(), 0.0);
+		for (size_t i = 0; i < n; ++i) {
+			for (const Term &term : equilibria_[which[on[i]]].terms()) {
+				changes[static_cast<size_t>(term.species.index)] += static_cast<double>(term.nu) * step[on[i]];
 			}
-			return change;
-		};
+		}
+		const auto change_of = [&](size_t s) { return changes[s]; };
 		double lambda = 1.0;
 		size_t used_up = x.size();
 		for (size_t s = 0; s < x.size(); ++s) {
@@ -2192,15 +2209,15 @@ bool Simulation::solve_together(CellId cell) {
 		}
 		// a solid used up, or a dissolved species down to a few quanta (the limit of its rounding): its reactions leave
 		// the system, reach()'s alone
+		// ((Stage 132) by each reaction's own terms: the same reactions leave as by every species' every reaction)
 		for (size_t q = 0; q < x.size(); ++q) {
 			const Phase phase = table.species(SpeciesId{ static_cast<int32_t>(q) }).phase;
-			const bool gone = q == used_up || (x[q] < static_cast<double>(FEW_QUANTA) && x[q] < 0.5 * static_cast<double>(state.amount[q]) &&
+			gone[q] = q == used_up || (x[q] < static_cast<double>(FEW_QUANTA) && x[q] < 0.5 * static_cast<double>(state.amount[q]) &&
 					(phase == Phase::Aqueous || phase == Phase::Gas));
-			if (!gone) {
-				continue;
-			}
-			for (size_t i = 0; i < n; ++i) {
-				if (equilibria_[which[on[i]]].nu(SpeciesId{ static_cast<int32_t>(q) }) != 0) {
+		}
+		for (size_t i = 0; i < n; ++i) {
+			for (const Term &term : equilibria_[which[on[i]]].terms()) {
+				if (gone[static_cast<size_t>(term.species.index)] && term.nu != 0) {
 					active[on[i]] = false;
 				}
 			}
@@ -2837,6 +2854,7 @@ int64_t Simulation::tally(size_t reaction, CellId cell) const {
 // what was derived before the step may be stale: a host may have changed the world between steps
 void Simulation::begin_step() {
 	in_step_ = false;
+	halved_at_step_ = closure_halved_; // (Stage 132: the step's budget of halvings)
 	grow_columns(); // (Stage 47: before anything is sized by the cells)
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	thermal_.resize(cells);
@@ -3014,7 +3032,8 @@ void Simulation::guide_after() {
 			// against the difference that drives its heat (a share of it): the heat misjudged over the step is about
 			// what was hidden over twice that difference
 			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c * 2]) / (guide_conductance_[c] * step_seconds_) : 0.0;
-			note(std::fabs(made - (t.temperature - g.kelvin)) / std::max(HIDDEN, guide_limits_.hidden_share * drive), -2);
+			// (Stage 132) or what a few joules make of its temperature, however small it is
+			note(std::fabs(made - (t.temperature - g.kelvin)) / std::max({ HIDDEN, guide_limits_.hidden_share * drive, guide_limits_.hidden_joules / g.capacity }), -2);
 		}
 		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
 		const size_t n = std::min(now.size(), g.amount.size());

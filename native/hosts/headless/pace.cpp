@@ -5,6 +5,7 @@
 // step's cap (1/6 s), timed. A sample's capacity is the lab's seconds a second of the CPU; 10x is possible where it is
 // 27.8 or more (a host's 3 ms of steps in a 120 Hz display's 8.3: 0.36 s of the CPU a second). The last line is the
 // experiment's worst sample, as JSON, for tools/pace_survey.py.
+#include "chem/sim.hpp"
 #include "lab/lab.hpp"
 #include "lab/play.hpp"
 #include "lab/tutorial.hpp"
@@ -14,6 +15,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <map>
@@ -67,6 +69,9 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why) {
 		s.at += " (its save did not load: " + why + ")";
 		return s;
 	}
+	if (const char *joules = std::getenv("CHEM_GUIDE_HIDDEN_J")) { // (for calibration, as chem_tool converge takes it)
+		copy->set_guide_limits(chem::GUIDE_KELVIN, chem::GUIDE_HIDDEN_KELVIN, chem::GUIDE_SHARE, chem::GUIDE_HIDDEN_SHARE, std::atof(joules));
+	}
 	const int64_t want = static_cast<int64_t>(SAMPLE_S * lab::TICKS_PER_SECOND), cap = static_cast<int64_t>(SPEED * static_cast<double>(lab::STEP_TICKS));
 	lab::Lab::RunOptions o;
 	o.longest = cap;
@@ -115,7 +120,14 @@ int pace(int argc, char **argv) {
 		return 2;
 	}
 	const std::string id = argv[0];
-	const bool verbose = argc > 1 && std::strcmp(argv[1], "-v") == 0;
+	bool verbose = false;
+	int last = 1 << 30; // (--to N: no further than the tutorial's step N, to measure a scene up to where it is slow)
+	for (int i = 1; i < argc; ++i) {
+		verbose = verbose || std::strcmp(argv[i], "-v") == 0;
+		if (std::strcmp(argv[i], "--to") == 0 && i + 1 < argc) {
+			last = std::atoi(argv[++i]);
+		}
+	}
 	const nlohmann::json experiments = nlohmann::json::parse(read_file("data/experiments.json"));
 	std::string bench, tutorial;
 	for (const nlohmann::json &e : experiments.at("experiments")) {
@@ -148,6 +160,10 @@ int pace(int argc, char **argv) {
 	std::string ended = "complete";
 	while (ui->tutorial()->view().state == lab::TutorialView::Running && ui->tutorial()->view().step < steps) {
 		const int step = ui->tutorial()->view().step;
+		if (step >= last) {
+			ended = "complete"; // (as far as asked)
+			break;
+		}
 		const std::string title = ui->tutorial()->view().title;
 		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(ui->tutorial()->gestures())) {
 			std::string missed;
@@ -191,7 +207,7 @@ int pace(int argc, char **argv) {
 			break;
 		}
 	}
-	if (ended == "complete" && ui->tutorial()->view().state != lab::TutorialView::Complete) {
+	if (ended == "complete" && ui->tutorial()->view().state != lab::TutorialView::Complete && ui->tutorial()->view().step < last) {
 		ended = "the tutorial " + std::string(ui->tutorial()->view().state == lab::TutorialView::Failed ? "failed: " + ui->tutorial()->view().failure : "did not end");
 	}
 	if (samples.empty()) {

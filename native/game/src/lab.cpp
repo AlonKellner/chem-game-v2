@@ -727,6 +727,10 @@ int64_t Lab::guide() const {
 	return impl_->guide;
 }
 
+uint64_t Lab::closure_halvings() const {
+	return impl_->sim->closure_halved();
+}
+
 std::string Lab::guide_reason(double *share) const {
 	const chem::Simulation::Change &c = impl_->sim->changed();
 	if (share != nullptr) {
@@ -739,8 +743,8 @@ std::string Lab::guide_reason(double *share) const {
 	return impl_->world().cell_name(chem::CellId{ c.cell }) + " " + what;
 }
 
-void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share) {
-	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share });
+void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share, double hidden_joules) {
+	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share, hidden_joules >= 0.0 ? hidden_joules : chem::GUIDE_HIDDEN_JOULES });
 }
 
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
