@@ -1,5 +1,7 @@
 #include "chem/invariants.hpp"
 
+#include "chem/circuit.hpp"
+
 #include "chem/math.hpp"
 #include "chem/thermo.hpp"
 
@@ -1988,6 +1990,510 @@ Violations check_W1(const SpeciesTable &, const StepTrace &trace) {
 	return out;
 }
 
+// ---- (Stage 110) a circuit's checks, J1 to J4 (GAME_SPEC §18, §9 "Cells and circuits")
+
+namespace {
+
+// the step's circuit: its record and its ledger entry (none where it moved nothing); `count` the entries
+struct CircuitStep {
+	const Conducted *record = nullptr;
+	const LedgerEntry *entry = nullptr;
+	size_t index = 0, entries = 0;
+};
+CircuitStep circuit_step(const StepTrace &trace) {
+	CircuitStep out;
+	out.record = trace.conducted.empty() ? nullptr : &trace.conducted.front();
+	for (size_t i = 0; i < trace.ledger.size(); ++i) {
+		if (trace.ledger[i].kind == LedgerEntry::Kind::Conduct) {
+			if (out.entries++ == 0) {
+				out.entry = &trace.ledger[i];
+				out.index = i;
+			}
+		}
+	}
+	return out;
+}
+
+// the state the circuit was solved at: the step's start with every entry before its own applied
+const Snapshot &state_at(const SpeciesTable &table, const StepTrace &trace, size_t stop) {
+	Snapshot &replay = replay_of(trace.before);
+	for (size_t i = 0; i < stop && i < trace.ledger.size(); ++i) {
+		const LedgerEntry &entry = trace.ledger[i];
+		if (entry.kind == LedgerEntry::Kind::Resize || !cell_in(trace, entry.from) || (entry.kind == LedgerEntry::Kind::Transfer && !cell_in(trace, entry.to))) {
+			continue;
+		}
+		if (entry.kind == LedgerEntry::Kind::Conduct) {
+			apply_conduct(table, trace, entry, replay);
+			continue;
+		}
+		CellState &from = replay.cells[static_cast<size_t>(entry.from.index)];
+		for (const SpeciesAmount &d : entry.delta) {
+			if (!table.has(d.species)) {
+				continue;
+			}
+			const auto x = static_cast<size_t>(d.species.index);
+			if (entry.kind == LedgerEntry::Kind::Transfer) {
+				CellState &to = replay.cells[static_cast<size_t>(entry.to.index)];
+				from.amount[x] = wrap_add(from.amount[x], -d.amount.quanta);
+				to.amount[x] = wrap_add(to.amount[x], d.amount.quanta);
+			} else {
+				from.amount[x] = wrap_add(from.amount[x], d.amount.quanta);
+			}
+		}
+		if (entry.kind == LedgerEntry::Kind::Transfer) {
+			replay.cells[static_cast<size_t>(entry.from.index)].energy = wrap_add(replay.cells[static_cast<size_t>(entry.from.index)].energy, -entry.energy.quanta);
+			replay.cells[static_cast<size_t>(entry.to.index)].energy = wrap_add(replay.cells[static_cast<size_t>(entry.to.index)].energy, entry.energy.quanta);
+		}
+	}
+	return replay;
+}
+
+bool near(double a, double b, double relative, double absolute) {
+	const double d = a - b;
+	return (d < 0.0 ? -d : d) <= absolute + relative * ((a < 0.0 ? -a : a) + (b < 0.0 ? -b : b));
+}
+
+std::string circuit_text(const char *check, const StepTrace &trace, const std::string &what) {
+	return std::string(check) + ": step " + std::to_string(trace.step) + ": " + what;
+}
+
+bool half_of(int32_t half, const HalfReaction *&out) {
+	const auto halves = builtin_half_reactions();
+	if (half < 0 || static_cast<size_t>(half) >= halves.size()) {
+		return false;
+	}
+	out = &halves[static_cast<size_t>(half)];
+	return true;
+}
+
+} // namespace
+
+Violations check_J1(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	const CircuitStep c = circuit_step(trace);
+	if (c.record == nullptr) {
+		return out; // (a conduct called with no circuit: the primitive's own checks, C5 and C8)
+	}
+	const Conducted &r = *c.record;
+	const auto say = [&](const std::string &what) {
+		if (out.size() < MAX_MESSAGES) {
+			out.push_back(circuit_text("J1", trace, what));
+		}
+	};
+	if (c.entries > 1) {
+		say("one circuit made more than one ledger entry");
+	}
+	if (c.entry == nullptr) {
+		for (const Conducted::Interface &i : r.interfaces) {
+			if (i.electrons != 0) {
+				say("an interface's record moved electrons the ledger does not have");
+			}
+		}
+		for (const Conducted::Segment &g : r.segments) {
+			if (g.charge != 0) {
+				say("a segment's record carried a charge the ledger does not have");
+			}
+		}
+		return out;
+	}
+	const LedgerEntry &e = *c.entry;
+	int64_t electrons = 0;
+	std::vector<int64_t> charge(trace.after.cells.size(), 0);
+	for (const Leg &leg : e.legs) {
+		if (!cell_in(trace, leg.a) || !cell_in(trace, leg.b) || leg.edge.index < 0 || static_cast<size_t>(leg.edge.index) >= trace.edges.size()) {
+			say("a leg names a cell or an edge the world does not have");
+			continue;
+		}
+		const Edge &edge = trace.edges[static_cast<size_t>(leg.edge.index)];
+		if (!edge.open || !((edge.a == leg.a && edge.b == leg.b) || (edge.a == leg.b && edge.b == leg.a))) {
+			say("a leg runs along an edge that does not join its two cells");
+		}
+		const auto ion_charge = [&](const SpeciesAmount &m) {
+			return table.has(m.species) ? wrap_mul(m.amount.quanta, table.species(m.species).charge) : 0;
+		};
+		if (leg.kind == Leg::Kind::Electrode) {
+			bool contact = false;
+			int64_t taken = 0;
+			for (const Conducted::Interface &i : r.interfaces) {
+				if (i.edge == leg.edge) {
+					contact = true;
+					taken += i.electrons;
+				}
+			}
+			if (!contact) {
+				say("a half-reaction runs along an edge that is none of its circuit's contacts");
+			} else if (taken != leg.electrons) {
+				say("a half-reaction's electrons are not its interfaces' record");
+			}
+			std::array<int64_t, MAX_ELEMENTS> atoms{};
+			int64_t q = 0;
+			for (const auto *side : { &leg.metal, &leg.liquid }) {
+				for (const SpeciesAmount &m : *side) {
+					if (!table.has(m.species)) {
+						continue;
+					}
+					for (size_t x = 0; x < atoms.size(); ++x) {
+						atoms[x] = wrap_add(atoms[x], wrap_mul(m.amount.quanta, table.species(m.species).atoms[x]));
+					}
+					q = wrap_add(q, ion_charge(m));
+				}
+			}
+			bool balanced = wrap_add(q, leg.electrons) == 0;
+			for (const int64_t a : atoms) {
+				balanced = balanced && a == 0;
+			}
+			if (!balanced) {
+				say("a half-reaction is not balanced in every element, its charge its electrons'");
+			}
+			electrons = wrap_add(electrons, leg.electrons);
+			for (const SpeciesAmount &m : leg.liquid) {
+				charge[static_cast<size_t>(leg.b.index)] = wrap_add(charge[static_cast<size_t>(leg.b.index)], ion_charge(m));
+			}
+		} else if (leg.kind == Leg::Kind::Migration) {
+			int64_t carried = 0;
+			for (const SpeciesAmount &m : leg.liquid) {
+				carried = wrap_add(carried, ion_charge(m));
+				charge[static_cast<size_t>(leg.a.index)] = wrap_add(charge[static_cast<size_t>(leg.a.index)], -ion_charge(m));
+				charge[static_cast<size_t>(leg.b.index)] = wrap_add(charge[static_cast<size_t>(leg.b.index)], ion_charge(m));
+			}
+			(void)carried;
+			bool segment = false;
+			for (const Conducted::Segment &g : r.segments) {
+				segment = segment || g.edge == leg.edge;
+			}
+			if (!segment) {
+				say("ions migrate along an edge that is none of its circuit's segments");
+			}
+		}
+	}
+	if (electrons != 0) {
+		say(text("the electrons do not cancel over the circuit (%lld quanta left)", electrons));
+	}
+	for (size_t k = 0; k < charge.size(); ++k) {
+		if (charge[k] != 0) {
+			say(text("cell %lld is left charged by the circuit (%lld quanta)", static_cast<long long>(k), charge[k]));
+		}
+	}
+	// each segment's record is its migrating ions' charge (from its a to its b)
+	for (const Conducted::Segment &g : r.segments) {
+		int64_t moved = 0;
+		for (const Leg &leg : e.legs) {
+			if (leg.kind != Leg::Kind::Migration || leg.edge != g.edge) {
+				continue;
+			}
+			for (const SpeciesAmount &m : leg.liquid) {
+				const int64_t q = table.has(m.species) ? wrap_mul(m.amount.quanta, table.species(m.species).charge) : 0;
+				moved = wrap_add(moved, leg.a == g.a ? q : -q);
+			}
+		}
+		if (moved != g.charge) {
+			say(text("a segment's ions carry %lld quanta of charge, its record %lld", moved, g.charge));
+		}
+	}
+	return out;
+}
+
+Violations check_J2(const SpeciesTable &, const StepTrace &trace) {
+	Violations out;
+	const CircuitStep c = circuit_step(trace);
+	if (c.record == nullptr) {
+		return out;
+	}
+	const Conducted &r = *c.record;
+	const auto say = [&](const std::string &what) {
+		if (out.size() < MAX_MESSAGES) {
+			out.push_back(circuit_text("J2", trace, what));
+		}
+	};
+	for (const Conducted::Interface &i : r.interfaces) {
+		if (i.amps * i.eta < -1e-15) {
+			say("an interface runs against its overpotential");
+		}
+		if (i.electrons != 0 && (i.electrons > 0) == (i.amps > 0.0)) {
+			say("an interface's half-reaction ran the other way to its current");
+		}
+	}
+	for (const Conducted::Segment &g : r.segments) {
+		if (g.amps * (g.drop - g.emf) < -1e-15) {
+			say("a segment's current runs up its potential's fall");
+		}
+		// (a charge less than two quanta's worth of the step's current is a rounding's)
+		const double quanta = g.amps * trace.seconds / (FARADAY * MOL_PER_QUANTUM);
+		if (g.charge != 0 && (quanta > 2.0 || quanta < -2.0) && (g.charge > 0) != (quanta > 0.0)) {
+			say("a segment's ions carried charge against its current");
+		}
+	}
+	if (r.loads < 0.0) {
+		say("the circuit's loads gave energy");
+	}
+	return out;
+}
+
+Violations check_J3(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	const CircuitStep c = circuit_step(trace);
+	if (c.record == nullptr) {
+		return out;
+	}
+	const Conducted &r = *c.record;
+	const auto say = [&](const std::string &what) {
+		if (out.size() < MAX_MESSAGES) {
+			out.push_back(circuit_text("J3", trace, what));
+		}
+	};
+	for (const Conducted::Interface &i : r.interfaces) {
+		const double law = interface_current(i.i0, i.alpha_c, i.limit, i.kelvin, i.eta) * i.area;
+		if (!(i.kelvin > 0.0) || !near(i.amps, law, 1e-6, 1e-12)) {
+			say("an interface's current is not its law's at its overpotential");
+		}
+	}
+	for (const Conducted::Segment &g : r.segments) {
+		if (!(g.ohms > 0.0) || !near(g.amps, (g.drop - g.emf) / g.ohms, 1e-6, 1e-12)) {
+			say("a segment's current is not its potential's fall less its diffusion potential over its resistance");
+		}
+	}
+	// every liquid cell passes on what its interfaces give it
+	std::vector<CellId> cells;
+	for (const Conducted::Interface &i : r.interfaces) {
+		cells.push_back(i.liquid);
+	}
+	for (const Conducted::Segment &g : r.segments) {
+		cells.push_back(g.a);
+		cells.push_back(g.b);
+	}
+	for (size_t k = 0; k < cells.size(); ++k) {
+		bool first = true;
+		for (size_t j = 0; j < k; ++j) {
+			first = first && cells[j] != cells[k];
+		}
+		if (!first) {
+			continue;
+		}
+		double in = 0.0, scale = 0.0;
+		for (const Conducted::Interface &i : r.interfaces) {
+			if (i.liquid == cells[k]) {
+				in += i.amps;
+				scale += i.amps < 0.0 ? -i.amps : i.amps;
+			}
+		}
+		for (const Conducted::Segment &g : r.segments) {
+			const double a = g.amps < 0.0 ? -g.amps : g.amps;
+			in += g.a == cells[k] ? -g.amps : g.b == cells[k] ? g.amps : 0.0;
+			scale += g.a == cells[k] || g.b == cells[k] ? a : 0.0;
+		}
+		if (!near(in, 0.0, 0.0, 1e-9 + 1e-6 * scale)) {
+			say(text("liquid cell %lld does not pass on the current its interfaces give it", cells[k].index));
+		}
+	}
+	// each ion's share of a segment's charge is its transport number in the cell it leaves (the state it was solved at)
+	if (c.entry == nullptr) {
+		return out;
+	}
+	const Snapshot &state = state_at(table, trace, c.index);
+	const auto species_of_ion = [&](size_t j) -> SpeciesId {
+		for (int x = 0; x < table.species_count(); ++x) {
+			const SpeciesDef &d = table.species(SpeciesId{ x });
+			if (d.phase == Phase::Aqueous && !d.retired && d.ions[0].ion == static_cast<int32_t>(j) && d.ions[0].count == 1 && d.ions[1].count <= 0) {
+				return SpeciesId{ x };
+			}
+		}
+		return SpeciesId{};
+	};
+	for (const Conducted::Segment &g : r.segments) {
+		if (g.charge == 0) {
+			continue;
+		}
+		const CellId down_from = g.charge > 0 ? g.a : g.b, down_to = g.charge > 0 ? g.b : g.a;
+		// (each ion's transport number its share of the limiting terms, c lambda0: §10)
+		std::array<double, MAX_PARTICLES> terms{}, terms_from{}, terms_to{};
+		double k_from = 0.0, k_to = 0.0, kappa_from = 0.0, kappa_to = 0.0;
+		if (!temperature_of(table, trace, state, static_cast<size_t>(down_from.index), k_from) || !temperature_of(table, trace, state, static_cast<size_t>(down_to.index), k_to) ||
+				!ion_terms(table, state.cells[static_cast<size_t>(down_from.index)], k_from, terms, &kappa_from, &terms_from) ||
+				!ion_terms(table, state.cells[static_cast<size_t>(down_to.index)], k_to, terms, &kappa_to, &terms_to)) {
+			continue;
+		}
+		struct Share {
+			SpeciesId species;
+			bool cation;
+			int64_t z;
+			double t;
+			int64_t holds;
+		};
+		std::vector<Share> shares;
+		double total = 0.0;
+		for (size_t j = 0; j < table.solution().ions.size(); ++j) {
+			const int64_t z = table.solution().ions[j].charge;
+			const SpeciesId sp = species_of_ion(j);
+			if (z == 0 || sp.index < 0) {
+				continue;
+			}
+			const bool cation = z > 0;
+			const double term = cation ? terms_from[j] / kappa_from : terms_to[j] / kappa_to;
+			if (!(term > 0.0)) {
+				continue;
+			}
+			const CellId giver = cation ? down_from : down_to;
+			shares.push_back(Share{ sp, cation, z < 0 ? -z : z, term, state.cells[static_cast<size_t>(giver.index)].amount[static_cast<size_t>(sp.index)] });
+			total += term;
+		}
+		const double q = static_cast<double>(g.charge < 0 ? -g.charge : g.charge);
+		for (const Share &sh : shares) {
+			int64_t moved = 0;
+			for (const Leg &leg : c.entry->legs) {
+				if (leg.kind != Leg::Kind::Migration || leg.edge != g.edge || leg.a != (sh.cation ? down_from : down_to)) {
+					continue;
+				}
+				for (const SpeciesAmount &m : leg.liquid) {
+					moved += m.species == sh.species ? m.amount.quanta : 0;
+				}
+			}
+			const double target = sh.t / total * q / static_cast<double>(sh.z);
+			// within a whole ion of its share, unless the ion ran short (half of what its cell held) and others closed it
+			const bool short_of = moved >= sh.holds / 2;
+			if (!short_of && (static_cast<double>(moved) < target - 1.0 - 1e-9 * target || static_cast<double>(moved) > target + 1.0 + 1e-9 * target)) {
+				say(std::string("an ion's share of a segment's charge is not its transport number's: ") + std::string(table.species(sh.species).id) +
+						text(" moved %lld quanta, its share %lld", moved, static_cast<long long>(target)));
+			}
+		}
+	}
+	return out;
+}
+
+Violations check_J4(const SpeciesTable &table, const StepTrace &trace) {
+	Violations out;
+	const CircuitStep c = circuit_step(trace);
+	if (c.record == nullptr || c.entry == nullptr) {
+		return out;
+	}
+	const Conducted &r = *c.record;
+	const LedgerEntry &e = *c.entry;
+	const Snapshot &state = state_at(table, trace, c.index);
+	const auto say = [&](const std::string &what) {
+		if (out.size() < MAX_MESSAGES) {
+			out.push_back(circuit_text("J4", trace, what));
+		}
+	};
+	const double dt = trace.seconds;
+	// each cell's energy from the legs, and the enthalpy of what it gained and lost at its own temperature
+	const size_t n = trace.after.cells.size();
+	std::vector<double> got(n, 0.0), enthalpy(n, 0.0);
+	std::vector<uint8_t> touched(n, 0);
+	const auto h_of = [&](SpeciesId s, size_t cell) {
+		double kelvin = T0;
+		if (!temperature_of(table, trace, state, cell, kelvin)) {
+			kelvin = T0;
+		}
+		const SpeciesDef &d = table.species(s);
+		return d.hf + d.cp * (kelvin - T0);
+	};
+	for (const Leg &leg : e.legs) {
+		if (!cell_in(trace, leg.a) || !cell_in(trace, leg.b)) {
+			continue;
+		}
+		const auto a = static_cast<size_t>(leg.a.index), b = static_cast<size_t>(leg.b.index);
+		got[a] -= leg.energy.joule();
+		got[b] += leg.energy.joule();
+		touched[a] = touched[b] = 1;
+		const auto put = [&](size_t cell, const SpeciesAmount &m, double sign) {
+			if (table.has(m.species)) {
+				enthalpy[cell] += sign * static_cast<double>(m.amount.quanta) * MOL_PER_QUANTUM * h_of(m.species, cell);
+			}
+		};
+		if (leg.kind == Leg::Kind::Electrode) {
+			for (const SpeciesAmount &m : leg.metal) {
+				put(a, m, 1.0);
+			}
+			for (const SpeciesAmount &m : leg.liquid) {
+				put(b, m, 1.0);
+			}
+		} else if (leg.kind == Leg::Kind::Migration) {
+			for (const SpeciesAmount &m : leg.liquid) {
+				put(a, m, -1.0);
+				put(b, m, 1.0);
+			}
+		}
+	}
+	// each liquid cell's heat: its interfaces' eta Q and reversible heat, its contacts' I^2 R, half of each of its
+	// segments' drop times current
+	std::vector<double> heat(n, 0.0);
+	std::vector<uint8_t> liquid(n, 0);
+	double reversible = 0.0; // the step's sum of A (xi as applied less xi as solved): what rounding to whole quanta moved
+	double scale = std::abs(r.loads);
+	for (size_t k = 0; k < r.interfaces.size(); ++k) {
+		const Conducted::Interface &i = r.interfaces[k];
+		const HalfReaction *half = nullptr;
+		if (!half_of(i.half, half) || !cell_in(trace, i.liquid)) {
+			say("an interface names a half-reaction or a cell the world does not have");
+			continue;
+		}
+		const auto l = static_cast<size_t>(i.liquid.index);
+		liquid[l] = 1;
+		const double nf = static_cast<double>(half->electrons()) * FARADAY;
+		const double mol = static_cast<double>(i.electrons) / static_cast<double>(half->electrons()) * MOL_PER_QUANTUM;
+		double h_e = 0.0;
+		electron_gibbs(table, i.kelvin, &h_e);
+		double dh = -static_cast<double>(half->electrons()) * h_e;
+		for (const Term &t : half->terms()) {
+			const SpeciesDef &d = table.species(t.species);
+			dh += static_cast<double>(t.nu) * (d.hf + d.cp * (i.kelvin - T0));
+		}
+		const double a_red = i.e_eq * nf;
+		heat[l] += std::abs(i.eta * i.amps) * dt + (-a_red - dh) * mol;
+		reversible += a_red * (mol - (-i.amps * dt / nf));
+		scale += std::abs(a_red * mol) + std::abs(dh * mol) + std::abs(i.eta * i.amps * dt);
+		// its contact's I^2 R: the contact's current is its couples' together, its access once
+		bool first = true;
+		double contact = 0.0;
+		for (size_t j = 0; j < r.interfaces.size(); ++j) {
+			if (r.interfaces[j].edge == i.edge) {
+				first = first && j >= k;
+				contact += r.interfaces[j].amps;
+			}
+		}
+		if (first) {
+			heat[l] += contact * contact * i.ohms * dt;
+		}
+	}
+	for (const Conducted::Segment &g : r.segments) {
+		if (!cell_in(trace, g.a) || !cell_in(trace, g.b)) {
+			continue;
+		}
+		const double joules = g.amps * g.drop * dt;
+		heat[static_cast<size_t>(g.a.index)] += 0.5 * joules;
+		heat[static_cast<size_t>(g.b.index)] += 0.5 * joules;
+		liquid[static_cast<size_t>(g.a.index)] = liquid[static_cast<size_t>(g.b.index)] = 1;
+		scale += std::abs(joules);
+	}
+	// every cell of the circuit but the room: its energy is its enthalpy's change and its heat, to its rounding
+	double room = 0.0, cells_enthalpy = 0.0, heats = 0.0;
+	for (size_t k = 0; k < n; ++k) {
+		if (!touched[k] && !liquid[k]) {
+			continue;
+		}
+		if (trace.meta[k].reservoir) {
+			room += got[k];
+			continue;
+		}
+		cells_enthalpy += enthalpy[k];
+		heats += heat[k];
+		if (!near(got[k], enthalpy[k] + heat[k], 1e-9, JOULE_PER_QUANTUM)) {
+			char buffer[200];
+			std::snprintf(buffer, sizeof buffer, "cell %zu took %.9g J, its enthalpy's change and its heat %.9g J", k, got[k], enthalpy[k] + heat[k]);
+			say(buffer);
+		}
+	}
+	// the room takes the loads' V Q, less what the rounding to whole quanta moved: by Tellegen's theorem the rest balances
+	(void)cells_enthalpy;
+	(void)heats;
+	const double expect = r.loads + reversible;
+	if (!near(room, expect, 1e-6, JOULE_PER_QUANTUM * static_cast<double>(n + 1) + 1e-9 * scale)) {
+		char buffer[200];
+		std::snprintf(buffer, sizeof buffer, "the room took %.9g J, the loads' V Q and the rounding's %.9g J", room, expect);
+		say(buffer);
+	}
+	return out;
+}
+
 Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria) {
 	if (!well_formed(table, trace)) {
 		return Violations{ text("SHAPE: step %lld: the trace's cell or species counts disagree", static_cast<long long>(trace.step)) };
@@ -2003,7 +2509,7 @@ Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::spa
 			out.insert(out.end(), v.begin(), v.end());
 		}
 	}
-	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1 }) {
+	for (const auto check : { check_C5, check_C6, check_C7, check_C8, check_T1, check_T2, check_T3, check_X1, check_X2, check_S1, check_V1, check_V3, check_V4, check_L1, check_L2, check_E1, check_N1, check_W1, check_W2, check_P2, check_F1, check_Z1, check_Y1, check_U1, check_J1, check_J2, check_J3, check_J4 }) {
 		Violations v = check(table, trace);
 		out.insert(out.end(), v.begin(), v.end());
 	}

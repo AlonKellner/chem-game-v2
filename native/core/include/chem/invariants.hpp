@@ -196,6 +196,17 @@ Violations check_U1(const SpeciesTable &table, const StepTrace &trace);
 // Every check, in the order above. A trace of the wrong shape (cell or species
 // counts that disagree) yields one "SHAPE" violation and nothing else.
 // `equilibria`: the reactions of the equilibrium law the simulation runs (P1).
+// (Stage 110) A circuit (GAME_SPEC §9, §18). J1, whole: its ledger entry's legs are its record's, each half-reaction
+// balanced with its electrons, the electrons cancelling, no cell left charged, each segment's ions its charge.
+Violations check_J1(const SpeciesTable &table, const StepTrace &trace);
+// J2, downhill: each interface runs with its overpotential, each segment with its fall, the loads take energy.
+Violations check_J2(const SpeciesTable &table, const StepTrace &trace);
+// J3, to the law: each interface's current its law's, each segment's Ohm's with its diffusion potential, every liquid
+// cell passing its current on, each ion's share of a segment's charge its transport number's.
+Violations check_J3(const SpeciesTable &table, const StepTrace &trace);
+// J4, energy: each cell's energy its enthalpy's change and its heat (eta Q, the reversible heat, its I^2 R share); the
+// room the loads' V Q.
+Violations check_J4(const SpeciesTable &table, const StepTrace &trace);
 Violations check_all(const SpeciesTable &table, const StepTrace &trace, std::span<const Reaction> equilibria = {});
 
 } // namespace chem

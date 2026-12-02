@@ -2564,3 +2564,43 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   alum grows at Temmel et al.'s rate at their supersaturations, 25 C`, `measured: tetraamminecopper(II) sulfate
   saturates water at Brauer's 18.5 g in 100 g at 21.5 C` and `measured: aluminium foil dissolves in 2 M potassium
   hydroxide at Porciúncula et al.'s rate and activation energy`.
+
+## Cells and circuits (Stage 110)
+
+- **Exchange currents** (`data/electrodes.json`): Tanaka and Tamamushi 1964, "Kinetic parameters of electrode
+  reactions" (Electrochim. Acta 9, 963), a compilation read from its scanned pages. Cu in 1 M CuSO₄ (p. 974) and Zn in
+  1 M ZnSO₄ (p. 983), room temperature: log i₀ = −4.7 A/cm² (0.2 A/m²), the transfer coefficient 0.5 (β for zinc),
+  both Parsons' (Handbook of Electrochemical Constants, 1959; their ref. 73). The order in the metal ion, 0.5, is their
+  eq. (12), i₀ = nF·k_s·C_O^β·C_R^α with α + β = 1: for a metal, i₀ ∝ c(Mᶻ⁺)^(1−α_c). **Low confidence**, and in
+  conflict: Mattsson and Bockris 1959 (Trans. Faraday Soc. 55, 1586, quoted by Paunovic, Schlesinger and Snyder,
+  Modern Electroplating, 5th ed., p. 5) give 3.7 mA/cm² for copper in 0.15 N CuSO₄ with 1 N H₂SO₄, some 700 times
+  Parsons' at that strength; Hurlen (Acta Chem. Scand. 1961, 1962, the same compilation) faster still for both metals
+  in acid. Parsons' are the only values read at the Daniell cell's own solutions (neutral 1 M sulfates) and are used;
+  what they decide is the cell's polarisation under load (at 28 A/m² some 0.25 V an electrode), not its open-circuit
+  voltage. Stage 139's plating bath (acid sulfate) is Mattsson and Bockris' medium: revisit there.
+- **Free convection at a vertical electrode**: Wilke, Eisenberg and Tobias 1953 (J. Electrochem. Soc. 100, 513), as
+  Fenech and Tobias 1959 quote it (UCRL-3586 Rev., p. 3, read): Nu = 0.66 (Sc·Gr)^¼ for the limiting current over a
+  vertical electrode in laminar free convection, "obtained by correlating results of hundreds of measurements" (some
+  400: copper deposited on plane vertical cathodes from 0.01 to 0.7 molal CuSO₄ with 1.4 to 1.6 molal H₂SO₄, 0.25 to 3
+  in. high, 0.4 to 108 mA/cm²); Ostrach's boundary-layer integration gives 0.67 for Sc > 100. The local current goes
+  as the fourth root of the distance from the leading edge and about the 5/4 power of the bulk concentration. The
+  model takes Gr from the solution's density over the water's (the surface at the limit nearly bare of the salt: an
+  unsupported binary electrolyte, both its ions leaving the film), and the reacting ion's own D, with no migration
+  factor (Hsueh and Newman 1970, UCRL-19102: in unsupported copper sulfate migration raises the limit up to about
+  twice; §20). Medium confidence.
+- **Zinc sulfate's Pitzer pair**: Pitzer and Mayorga 1974, "Thermodynamics of electrolytes. III. 2-2 electrolytes"
+  (J. Solution Chem. 3, 539), LBL-2282 preprint Table I, read: β⁽⁰⁾ 0.1949, β⁽¹⁾ 2.883, β⁽²⁾ −32.81, C^φ 0.0290 (α₁
+  1.4, α₂ 12), fitted from 0.005 to 3.5 mol/kg, σ 0.004. Held to the CRC's mean activity coefficients as the Tsinghua
+  table reproduces them (as nickel sulfate's, Stage 47): 0.150, 0.104, 0.063, 0.044 at 0.1, 0.2, 0.5, 1.0 mol/kg.
+  Their own parameters (computed apart from the game: 0.160, 0.112, 0.068, 0.047) run 6 to 8 % above these; the gate
+  holds the model within 8 %. Copper sulfate's pair runs within 3 % of its own (0.147 and 0.042 at 0.1 and 1).
+  Without it the Daniell cell read 14 mV over its two salts' activities.
+- **A Daniell cell's voltage**: Buckbee, Surdzial and Metz 1969, "Temperature dependence of E° for the Daniell cell"
+  (Proc. Indiana Acad. Sci. 79, 123), primary, read: Zn | ZnSO₄ (1 m) || CuSO₄ (1 M) | Cu, a saturated KCl paper
+  bridge, strips 10 × 1 × 0.1 cm, a 10 MΩ potentiometric voltmeter: E = 1.1028 − 0.641e−3 t + 0.72e−5 t² V (t in °C,
+  s.d. 1.36 mV), 1.0913 V at 25 °C. The authors put their ~9 mV below the thermodynamic 1.100 V on the liquid junction.
+- Held by `measured: zinc and copper in their 1 M sulfates exchange Parsons' current, log i0 = -4.7 A/cm2, by Butler
+  and Volmer's law with a transfer coefficient of one half`, `measured: the limiting current at a vertical rod is
+  Wilke, Eisenberg and Tobias's free convection, about the 5/4 power of the concentration`, `measured: zinc sulfate's
+  mean activity coefficient is the CRC's, through Pitzer and Mayorga's parameters` and `measured: a Daniell cell of 1
+  mol/kg sulfates reads Buckbee, Surdzial and Metz's 1.0913 V at 25 C, within its junction's 10 mV`.

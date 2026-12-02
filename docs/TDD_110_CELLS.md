@@ -24,9 +24,9 @@ GAME_SPEC: §4.3 (three primitives), §9 "Cells and circuits", §6 Tubes (what i
 
 | Phase | Topic | Status |
 |---|---|---|
-| 110.1 | Spec; the sources read and their rows verified (`docs/DATA_SOURCES.md`, `data/sources.json`) | Spec drafted; data in progress |
-| 110.2 | The primitive: half-reactions (`data/electrodes.json`, `HalfReaction`, datagen's refusals), `World::conduct`, the ledger's `Conduct`, C5, C8, T1's replay | In progress |
-| 110.3 | The circuit: `chem/circuit.hpp`, transport numbers (`ion_terms`), electrode cells and contacts, `Simulation::conduct()`, the split and hold, J1 to J4 | |
+| 110.1 | Spec; the sources read and their rows verified (`docs/DATA_SOURCES.md`, `data/sources.json`) | Kinetics, convection, ZnSO₄'s pair and the Daniell EMF gated; transport numbers, the bridge's gel, the meter open |
+| 110.2 | The primitive: half-reactions (`data/electrodes.json`, `HalfReaction`, datagen's refusals), `World::conduct`, the ledger's `Conduct`, C5, C8, T1's replay | Done |
+| 110.3 | The circuit: `chem/circuit.hpp`, transport numbers (`ion_terms`), electrode cells and contacts, `Simulation::conduct()`, the split and hold, J1 to J4 | The solve, J1 to J4; the split and hold, save and digest to come |
 | 110.4 | Tubes carry what is dissolved; a gel | |
 | 110.5 | The lab: electrodes, leads, the multimeter, the bridge; readings; save, load, digest; the screen | |
 | 110.6 | The drawing: rods, leads, the meter, the bridge | |
@@ -59,6 +59,35 @@ untouched (no migration, half of one, an electrode's electrons wrong, electrons 
 nowhere, a leg along an edge that does not join its cells, more metal than the rod holds, a gas migrating, an energy
 leg carrying an ion); C5, C8 and N1 each firing on a corrupted trace.
 
+## 110.3 The circuit
+
+- **The solve** (`src/circuit.cpp`, `Simulation::conduct()`, after `react()` and before the heat, in `step` and
+  `advance`): nodes for the terminals, each liquid cell and each contact's surface; an interface per contact and couple
+  (Butler and Volmer, its cathodic part capped by its limiting current, `interface_current`), a contact's access
+  `ln(r_far/r)/(2πκh)`, a segment per side or column edge between liquid cells (`dx/(κA)` with a divider's slab, and
+  Henderson's diffusion potential), the leads and the meter as resistors. Newton on the node potentials, each step's
+  move held to 4RT/F, halved while the residual grows.
+- **An electrode's potential on the hydrogen scale**: its half-reaction's affinity with its electrons as half a hydrogen
+  molecule less a hydrogen ion (`electron_gibbs`): −T·65.3 J/mol an electron at 25 C. Leaving them out put both
+  electrodes 0.20 V high (their difference right).
+- **Whole quanta**: each interface's extent carried over by its edge and couple; each liquid's electrons balanced by
+  whole extents; a spanning tree's segments by what each node must pass, the others carried; each ion's share by the
+  largest remainder. An interface that would take over half of what its liquid holds stops the circuit for the step.
+- **Transport numbers** from the limiting terms (`ion_terms`' `limiting`): Stage 65's corrected terms leave a 1 mol/kg
+  2:2 salt's cations none (λ = λ°(1 − b₁z²x) − ½b₂z²x below nought at an ionic strength of 4), so sulfate alone carried
+  the current. The conductivity itself is unchanged.
+- **Energy**: each cell the enthalpy of what it gained and lost at its own temperature; each liquid its interfaces' ηQ
+  and reversible heat (−A − ΔH of the half as run), its contacts' I²R, half of each segment's drop × current (I²R and
+  the junction's emf·I); the loads to the room, the room the balance, along a tree of edges from the room.
+- **J1 to J4** (`invariants.cpp`): J1 the legs whole and as recorded; J2 each interface and segment downhill; J3 each
+  current its law's, every liquid cell passing on its current, each ion within a whole one of its share; J4 each
+  cell's energy its enthalpy's change and its heat, the room the loads' V Q and what rounding to whole quanta moved
+  (`Σ A (ξ applied − ξ solved)`, by Tellegen's theorem). Eleven corruptions, each fired
+  (`invariants: J1 to J4 hold over a loaded Daniell cell ...`).
+
+Gates (`native/tests/test_circuit.cpp`): the voltmeter at 1.100 V; under 10 Ω zinc lost and copper gained mole for
+mole; the measured rows below.
+
 ## Data (110.1)
 
 Sources found by an earlier session (2026-11-28, kept in this session's scratchpad `src110/`) and being verified:
@@ -68,3 +97,7 @@ Mattsson and Bockris 1959 (3.7 mA/cm² in 0.15 N CuSO₄ and 1 N H₂SO₄, a se
 on copper and zinc, Stage 139), NBS Circular 52 (copper plating's efficiency, Stage 139).
 
 ## Open
+
+- **Transport numbers not yet gated.** The model's are the ions' shares of their limiting terms (§10, §20). No
+  measured table was read: Longsworth 1932 and 1935 (J. Am. Chem. Soc. 54, 2741; 57, 1185) are behind the publisher's
+  wall, the OSTI report found (Spedding's, 1952) is on rare earths. KCl's t+ at infinite dilution 0.491, KNO₃'s 0.507.

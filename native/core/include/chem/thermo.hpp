@@ -215,7 +215,8 @@ bool conductivity(const SpeciesTable &table, const CellState &cell, double tempe
 // (Stage 110) Each ion's share of it, S/m: `terms[j]` is particle j's c_j lambda_j (none for a neutral one), so the
 // conductivity is their sum in order, the same to the bit, and an ion's transport number its term over that sum
 // (GAME_SPEC §10). false as conductivity's.
-bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit = nullptr);
+bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit = nullptr,
+		std::array<double, MAX_PARTICLES> *limiting = nullptr);
 // The solvent's dielectric constant at T (Stage 65), read between the table's rows, held beyond its ends; 0: none.
 double solvent_dielectric(const SpeciesTable &table, double temperature);
 // Debye, Hückel and Onsager's constants for a 1:1 electrolyte at T (Stage 65): B1 (relaxation, (L/mol)^1/2), B2

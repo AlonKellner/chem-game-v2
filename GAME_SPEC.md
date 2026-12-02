@@ -1632,7 +1632,9 @@ no cell is ever charged.
   as its reduction with `n` electrons, Zn²⁺ + 2 e⁻ → Zn(s), Cu²⁺ + 2 e⁻ → Cu(s); the solid on the metal's side, the rest
   in the liquid it touches. No electron is a species: a half-reaction's electrons are the charge it sends through the
   metal.
-- **Its equilibrium potential** is its affinity's: `E_eq = −A / nF`, A the half-reaction's affinity from the tables'
+- **Its equilibrium potential** is its affinity's: `E_eq = A / nF`, A the affinity of the half-reaction's species as a
+  reduction, its electrons on the hydrogen scale (an electron is half a hydrogen molecule less a hydrogen ion, each at
+  its standard state and the cell's temperature: −T·65.3 J/mol at 25 C, hydrogen's entropy), from the tables'
   Gibbs energies and the cells' activities (the solid's in the electrode's cell, the rest in the liquid's, each at its
   own temperature), on the hydrogen scale as the tables are (ΔfG(H⁺) = 0). A cell's voltage at no current is the
   difference of its two halves', a Daniell cell's 1.10 V at unit activities, and Nernst's law, 29.6 mV for a tenfold
@@ -1664,14 +1666,16 @@ no cell is ever charged.
 - **A segment** has a resistance `Σ dx / (κ A)` over its two halves (κ §10's conductivity of each cell; across a split
   vessel's sides the chord's area over the overlap and the distance between the sides' middles, a divider's slab
   `L F / κ` beside, as Stage 112's diffusion across; a tube's run along its bore) and a **diffusion potential**, the
-  zero-current field §9's diffusion already takes (Nernst and Planck's): `−(1/F) Σ (t_i / z_i) Δμ_i`. So a junction's
-  potential is not a special case: a salt bridge's comes from its ions as a split vessel's does.
+  zero-current field between its two cells' solutions, Henderson's: `φ_b − φ_a = (RT/F) [Σ (L_b − L_a)/z] / [Σ (L_b −
+  L_a)] · ln(Σ L_a / Σ L_b)`, L an ion's limiting term `c λ°` (finite where an ion is in one cell only; for one salt at
+  two strengths, Planck's `−(RT/F) Σ (t_i / z_i) Δln c_i`). The segment's current is `(φ_a − φ_b − emf) / R`, its emf the
+  fall the junction holds at no current. So a junction's potential is not a special case: a salt bridge's comes from
+  its ions as a split vessel's does.
 - **One rule for the current through any solution** (the user, 2026-11-28): each segment's charge is carried by every
-  ion there by its **transport number** `t_i = c_i λ_i / κ` (§10's ionic terms, the conductivity's own), cations
+  ion there by its **transport number** `t_i = c_i λ°_i / Σ c λ°` (§10: its share of the limiting terms), cations
   toward the cathode, anions toward the anode, each from the cell it leaves; so the liquid at the anode gains the
   metal's ions and loses its anions to the bridge, every cell staying neutral. In whole quanta: each loop's charge a
-  multiple of the circuit's electrons, each ion's share by largest remainder, each remainder carried to the next step
-  (dropped when the current turns).
+  multiple of the circuit's electrons, each ion's share by largest remainder (within a whole ion of its share: J3).
 - **Energy**: each cell's change is the enthalpy of what it gained and lost at its own temperature, plus where the
   current loses energy: η Q at each interface and its half-reaction's reversible heat (−T ΔS of the half-reaction,
   by the tables' ion entropies) into the liquid it touches, I² R dt of each segment shared by its two halves'
@@ -1856,10 +1860,11 @@ ions, no state of its own: `κ = Σ c_i λ_i` over its ions, `c_i` per litre of 
   0.12 mol/L; HCl within 0.5 % of Hamer and DeWane's to 0.1 mol/L, its limiting conductance within 1 % from 5 to
   45 °C; the KCl standards within 1 % at 0, 18 and 25 °C to 0.1 demal; acetic acid within 2 % of MacInnes and
   Shedlovsky's. Invariant Q1.
-- **Transport numbers** *(Stage 110)*: each ion's share of a solution's conductance, `t_i = c_i λ_i / κ`, the
-  conductivity's own terms (`ion_terms`, of which `conductivity` is the sum, the same to the bit); a current's charge
-  across a segment is carried by each ion by its share in the cell it leaves (§9, "Cells and circuits"). Held to
-  measured cation transport numbers (Hittorf's or the moving boundary's) at their sources' concentrations.
+- **Transport numbers** *(Stage 110)*: each ion's share of a solution's limiting conductance, `t_i = c_i λ°_i / Σ c
+  λ°` (`ion_terms` gives each ion's term and its limiting term; `conductivity` is the sum of the first, the same to the
+  bit); a current's charge across a segment is carried by each ion by its share in the cell it leaves (§9, "Cells and
+  circuits"; §20). To be held to measured cation transport numbers (Hittorf's or the moving boundary's): none read
+  yet (TDD 110, Open).
 - **A room's carbon dioxide** (Stage 65; asked for by the user, 2026-11-27: "on by default, ... specific experiments ...
   may explicitly turn it off"): 420 ppm of its air, today's atmosphere's, which every vessel's air takes at the
   bench's opening; a bench's room may name another `co2_ppm`, 0 for none. Water open to it reads 0.8 µS/cm, as
@@ -5186,7 +5191,10 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A foam cup (Stage 52) loses heat at one calibrated conductance, with no lid to lift; its light a flat translucent white | Its loss is of the right order (a double cup with a lid loses about 24 C in 40 minutes); a real cup's foam scatters white and lets little through |
 | The hand (Stage 50) misses a typed amount by a share uniform within ±10 %, whatever it pours or scoops, and never spills | A practised hand pours closer, and a scoop of a coarse solid misses by more |
 | A circuit is quasi-static (Stage 110): its potentials balance at each step's start and hold over the step; no electrical double layer charges, no wire or cell has an inductance or a capacitance | A double layer charges in micro- to milliseconds, a lab step is 1/240 s at least: a reading after a switch is the step's, not the microseconds' |
-| How a cell's reversible heat divides between its two electrodes (Stage 110): each half-reaction's −T ΔS from the tables' ion entropies (S°(H⁺) = 0), an electron's entropy nought; an ion's transported entropy (thermal diffusion) not reckoned | The cell's whole reversible heat is exact; a single electrode's Peltier heat is not measurable, so its share is a convention (some tens of millikelvin a coulomb in a beaker) |
+| How a cell's reversible heat divides between its two electrodes (Stage 110): each half-reaction's −T ΔS from the tables' ion entropies (S°(H⁺) = 0), an electron on the hydrogen scale (half a hydrogen molecule less a hydrogen ion: 65.3 J/(K mol)); an ion's transported entropy (thermal diffusion) not reckoned | The cell's whole reversible heat is exact; a single electrode's Peltier heat is not measurable, so its share is a convention (some tens of millikelvin a coulomb in a beaker) |
+| A segment's diffusion potential (Stage 110) is Henderson's: over its ions' concentrations, not their activities, with a linear mixing between its two solutions; a liquid's ions in a layer are uniform (no diffusion layer at an electrode but its limiting current's) | A single ion's activity is not measurable (its convention, MacInnes', is a choice); a junction's potential is some millivolts (Buckbee et al.'s KCl bridge: −0.4 mV; zinc sulfate against copper sulfate 0.2 mV), and its activity term a fraction of that |
+| An ion's transport number (Stage 110) is its share of the limiting terms, `c λ°` (Kohlrausch's), not of the conductivity's corrected ones; the conductivity itself is §10's | Stage 65's corrections for the ion atmosphere hold to some 0.1 mol/L; beyond, in a strong 2:2 salt (1 mol/kg zinc sulfate, ionic strength 4), they would leave the cations no share. At infinite dilution KCl's t+ is 0.491, KNO3's 0.507, CuSO4's 0.40: measured ones at 0.01 to 0.1 mol/L differ by some 0.01 |
+| An electrode's limiting current (Stage 110) is Wilke, Eisenberg and Tobias's free convection with the reacting ion's own diffusion coefficient and the solution's density against its solvent's: no migration factor | In an unsupported salt (copper sulfate alone) migration raises the limit up to about twice (Hsueh and Newman 1970); a galvanic cell runs far below its limit, plating with acid has the support the correlation was measured in |
 | A salt bridge is one slug of gel (Stage 110, the user's choice): what crosses at one end mixes through its whole length at once | A real bridge's ions take weeks to cross 10 cm (L²/D); a beaker's ions reach the other only after the bridge has taken up a share of them comparable to their trace: below a reading's last digit over a lab's hours |
 | An electrode is a rod (Stage 110, the user's choice), a uniform surface over its immersed height in each layer: no edge effects, no roughness, no deposit's own area | A strip's edges and a rough deposit carry more current where the field crowds; the cell's total and its EMF are unchanged |
 | A metal in a solution of a more noble metal's ions both cements by its grains' surface law (§7) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110) | A zinc rod in copper sulfate corrodes by the first alone while no circuit joins it; joined, the circuit's current adds the second |

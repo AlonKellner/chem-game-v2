@@ -221,6 +221,12 @@ bool liquids_apart(const SpeciesTable &table, const CellState &a, const CellStat
 	return apart(table, a, b);
 }
 
+void Simulation::column_spans(const Column &column, std::vector<double> &bottom, std::vector<double> &top) {
+	const Levels at = levels_of(world_, column.top, column.cells, [this](CellId c) { return column_kelvin(c); }, [this](CellId c, double t) { return column_m3(c, t); }, column.share);
+	bottom = at.bottom;
+	top = at.top;
+}
+
 double Simulation::column_m3(CellId cell, double kelvin) {
 	const auto c = static_cast<size_t>(cell.index);
 	if (volume_memo_.size() <= c) {

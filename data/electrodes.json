@@ -2,7 +2,45 @@
 	"format": "chem-electrodes/1",
 	"note": "Stage 110 (GAME_SPEC §9, Cells and circuits): the couples at an electrode, each written as its reduction with its electrons; the solid is the metal's side. Embedded by chem_datagen through HalfReaction::make: a half-reaction that does not balance in its elements, or whose charge is not its electrons', fails the build. The kinetics of each couple on each material (exchange currents, transfer coefficients) come with their sources.",
 	"halves": [
-		{"id": "zinc", "equation": "Zn+2(aq) + 2 e- -> Zn(s)"},
-		{"id": "copper", "equation": "Cu+2(aq) + 2 e- -> Cu(s)"}
-	]
+		{
+			"id": "zinc",
+			"equation": "Zn+2(aq) + 2 e- -> Zn(s)"
+		},
+		{
+			"id": "copper",
+			"equation": "Cu+2(aq) + 2 e- -> Cu(s)"
+		}
+	],
+	"materials": [
+		{
+			"id": "zinc",
+			"metal": "Zn(s)",
+			"couples": [
+				{
+					"half": "zinc",
+					"i0_a_m2": 0.2,
+					"molal": 1.0,
+					"alpha_c": 0.5,
+					"order": 0.5
+				}
+			]
+		},
+		{
+			"id": "copper",
+			"metal": "Cu(s)",
+			"couples": [
+				{
+					"half": "copper",
+					"i0_a_m2": 0.2,
+					"molal": 1.0,
+					"alpha_c": 0.5,
+					"order": 0.5
+				}
+			]
+		}
+	],
+	"convection": {
+		"a": 0.66,
+		"power": 0.25
+	}
 }

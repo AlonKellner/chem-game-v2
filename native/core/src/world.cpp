@@ -1,4 +1,5 @@
 #include "chem/world.hpp"
+#include "chem/circuit.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -1669,6 +1670,40 @@ Refusal World::resize_slug(CellId cell, double volume) {
 }
 
 // (Stage 98, GAME_SPEC §13, Flexible tubing)
+Refusal World::set_circuit(Circuit circuit) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	const auto good = [](double v) { return v > 0.0 && v - v == 0.0; };
+	if (circuit.terminals < static_cast<int32_t>(circuit.electrodes.size())) {
+		return Refusal::BadValue;
+	}
+	for (const Circuit::Electrode &e : circuit.electrodes) {
+		if (!known(e.cell)) {
+			return Refusal::UnknownCell;
+		}
+		if (meta_[static_cast<size_t>(e.cell.index)].reservoir) {
+			return Refusal::Reservoir;
+		}
+		if (e.top.index >= 0 && !known(e.top)) {
+			return Refusal::UnknownCell;
+		}
+		if (e.material < 0 || static_cast<size_t>(e.material) >= builtin_materials().size() || !good(e.radius) || !good(e.length) || !(e.foot >= 0.0) || e.side > 1) {
+			return Refusal::BadValue;
+		}
+	}
+	for (const Circuit::Element &x : circuit.elements) {
+		if (x.a < 0 || x.b < 0 || x.a >= circuit.terminals || x.b >= circuit.terminals || x.a == x.b || !(x.ohms >= 0.0) || !(x.ohms - x.ohms == 0.0)) {
+			return Refusal::BadValue;
+		}
+	}
+	if (!circuit.electrodes.empty() && (!known(circuit.room) || !meta_[static_cast<size_t>(circuit.room.index)].reservoir)) {
+		return Refusal::Reservoir;
+	}
+	circuit_ = std::move(circuit);
+	return Refusal::None;
+}
+
 Refusal World::bend_tube(int tube, const Path &path) {
 	if (stepping()) {
 		return Refusal::MidStep;
