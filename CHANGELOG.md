@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Stage 141 (2026-12-02; GAME_SPEC stays 0.137.1: documents only, no behaviour of the game changes)
+## Stage 141 (2026-12-02; GAME_SPEC stays 0.137.2: documents only, no behaviour of the game changes)
 
 - `docs/roadmap/` (`docs/TDD_141_ROADMAP.md`; the user, 2026-12-02: "plan the creation of an in depth document,
   summarizing and deep diving into missing elements and requirements not yet met, as well as the future roadmap"):

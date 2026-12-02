@@ -51,7 +51,7 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 | First year (2) | — | R-Y1-1: 43 of 54 shipped, 3 partial, 3 in progress (Stages 110/139/140, 138), 5 missing | R-Y1-2 |
 | Upper years (7) | — | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS | R-Y2-ORG, R-Y3-INSTR, R-Y3-BIO, R-Y3-POLY |
 | Teaching (11) | — | R-TEACH-1, R-TEACH-2, R-TEACH-4, R-TEACH-8, R-TEACH-9, R-TEACH-11 | five |
-| Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers in this stage; closed at sign-off), R-SEED-1 (the bench seed exists) | R-LIC-1 |
+| Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers landed with Stage 141; the status rewrite is not done), R-SEED-1 (the bench seed exists) | R-LIC-1 |
 
 ## What the findings changed
 

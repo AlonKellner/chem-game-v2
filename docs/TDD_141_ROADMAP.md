@@ -16,7 +16,7 @@ The user's choices for how it was made:
 
 ## Design
 
-- **No code changes.** Documents only, so GAME_SPEC's version stays 0.137.1 and no golden moves.
+- **No code changes.** Documents only, so GAME_SPEC's version stays as main has it (0.137.2 at the land; the audit read e4a9352, 0.137.1) and no golden moves.
 - **The set is `docs/roadmap/`:**
   - `README.md` is the entry point: the user's points mapped to requirement ids, a status table, the findings, and
     every open question.
@@ -47,7 +47,7 @@ The user's choices for how it was made:
 | 141.1 | Research: curricula, organic and bio and polymer, analytical and physical, GPU, knobs, editor, exports, teaching (eight agents; several ran out of web search near the end and marked their claims) | Done |
 | 141.2 | Measurements on the M3 Pro: the screen budget and the ray budget swept on `cost.json` and `tubes.json` | Done |
 | 141.3 | The documents, the pointers, a review of the set against the code | Done |
-| 141.4 | The commit gate, the pre-land, the user's review | |
+| 141.4 | The commit gate, the pre-land, the user's review | Done: signed off 2026-12-02 ("Approved, land and proceed") |
 
 ## Measured
 
