@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+
+## Unreleased (Stage 136)
+
+- `docs/TDD_136_PASS_COST.md` (the user's choice after Stage 133: the pass's cost and its first compile): the beams'
+  passes compile in 50 and 93 s where they took 125 and 230 (the whole first compile about 2.5 minutes from about 6):
+  the beam's half-way ray traced by its nodes' call; the ray's walk told whether its light is asked (`lit`: a beam's
+  corners, the corners' pass and the search for where a way changes walk no reflections); a beam kept or traced read
+  by one reading. The host times each pass's compile (`LAB_COMPILE_TIMES`; `LAB_COMPILE_COLD=n` a source the device's
+  cache has not). Every picture as before. Open: a stirred frame 21.4 ms where no reflections take 12.4.
+
 ## 0.137.1 (2026-12-01, Stage 134; a taller bench; signed off by the user: "Approved, land and proceed")
 
 - §13, **a taller bench** (Stage 134, `docs/TDD_134_TALLER_BENCH.md`; the user, 2026-12-01: "at least 100 cm in

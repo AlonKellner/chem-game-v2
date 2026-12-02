@@ -44,8 +44,8 @@ compiler writes every call out where it is made: each call of `ray_met` is a who
 |---|---|---|
 | 136.1 | The compile measured pass by pass (`LAB_COMPILE_TIMES`, `LAB_COMPILE_COLD`) | done |
 | 136.2 | The beam's half-way ray traced by its nodes' call | done |
-| 136.3 | The beams' pass's other calls of the walk | |
-| 136.4 | The frame's cost, pass by pass, after Stage 134 | |
+| 136.3 | The beams' pass's other calls of the walk (`lit`; one reading of a beam) | done |
+| 136.4 | The frame's cost, pass by pass, after Stage 134 | measured: only stirring above the pass with no reflections (Open) |
 
 ## Found so far
 
@@ -82,4 +82,13 @@ compiler writes every call out where it is made: each call of `ray_met` is a who
   demo's flask b* 1.93 from its truth, against 1; a held vessel's 214 pixels a mean of 1.60 on the eye metric, against
   1.5): four times the branch's noise is more than those frames average away.
 
+- **O4 on the GPU** (`make screenshots`, after Stage 134: its play now runs to its end): visible pixels per picture
+  1_set_up 0, 2_decomposing 0, 3_pour_panel 8, 6_monitor_editor 3, 4_boiling 4, 4_infrared 1, 5_crystals 4,
+  10_notices 4, 13_debug 4, 14_held 6, 7_chosen 1, the rest 0 (the worst 14, the infrared flame's foot Stage 134 found):
+  within O4's open range, as Stage 134's half scale left it.
+
 ## Open
+
+- **Stirring**: 21.4 ms a frame where the pass with no reflections takes 12.4: a stirred liquid's corrections walk
+  their drawn branches at every frame. Walking a correction's branch less often costs the pictures their settling (above);
+  what is left is to make the branch's walk itself cheaper (traced again from inside a vortex), or to accept it.
