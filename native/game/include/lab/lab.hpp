@@ -406,6 +406,10 @@ public:
 	bool run(int64_t ticks, std::string &why) { return run(ticks, why, RunOptions{}); }
 	// the guide's next step, in ticks (1/60 s as opened and after a command)
 	int64_t guide() const;
+	// (Stage 132) what the last step changed most against what a step may (GAME_SPEC §3), as "<cell> <what>": what is a
+	// species' id, "T" (a temperature) or "hidden" (hidden heat); "" where nothing changed. The share (1 at a limit) in
+	// `share`. Not state.
+	std::string guide_reason(double *share = nullptr) const;
 	// the guide's limits (GAME_SPEC §3: a step's change of a temperature, K; of the heat a phase change hid, K, or a
 	// share of the difference driving its heat, the larger; of an amount, a share): as built, 0.5, 0.03, 0.02 and
 	// 0.01; `chem_tool converge`'s calibration and M4's self-test set others. Not state.
