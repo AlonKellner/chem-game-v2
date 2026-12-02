@@ -1,0 +1,221 @@
+# The editor: authoring experiments without C++
+
+**Requirements:** R-ED-1 to R-ED-7 (`REQUIREMENTS.md`).
+**Status:** design. Nothing here is built.
+**Stage:** 141 (2026-12-02).
+**Research** (every loader's keys, draft JSON Schemas, comparable products): `research/R6_editor.md`.
+
+The user, 2026-12-02: "An editor is a very strong idea and is a strict requirement".
+
+The earlier answer it endorsed: a bench editor, a tutorial editor, and documented, validated JSON, so a professor can
+build their own experiments, unknowns and quotas to fit a syllabus.
+
+## 1. What an experiment is made of today
+
+An experiment is three files:
+- **a bench**, `chem-bench/2`, loaded by `Lab::open` (`native/game/src/lab.cpp:29-707`). Its keys are `format`,
+  `note`, `readings`, `seed`, `grid`, `room`, `items`, `goals` and `setup`;
+- **a tutorial**, `chem-tutorial/1`, loaded by `Tutorial::open` (`tutorial.cpp:340-509`). It has steps with checks,
+  plays, a report and results;
+- **a catalogue entry** in `data/experiments.json`.
+
+On top of these:
+- **Supply pictures**, captured by `chem_tool capture`.
+- **A `data/sources.json` entry** for every number. Benches and tutorials are `design`, by 17 glob entries.
+- **Tests by convention**, in `native/tests/game/test_experiments*.cpp`. 63 experiments are played in all three
+  modes, and 4 in two.
+
+**How strict the loaders are.** Every loader is hand-written over nlohmann::json 3.11.3, and their strictness
+differs:
+- **Unknown keys rejected:** conditions, checks, steps, the part and rig patterns, and play steps.
+- **Unknown keys ignored:** the bench (top level and items), the tutorial's top level, report items, catalogue
+  entries and all 66 lab commands.
+- **Wrong types ignored:** an optional number of the wrong type silently takes its default
+  (`number()`, `lab_impl.hpp:421`). `"loss": "0.3"` gives 0.5 with no error.
+
+**There is no JSON Schema.** The formats are described in prose in GAME_SPEC §13.
+
+**What needs C++ today:**
+- the 66 commands and about 45 condition keys;
+- the report's expression language;
+- the 11 item kinds and their physics;
+- glassware shapes and lamp gases (data, but compiled);
+- species, reactions, solution data, liquids and spectra, compiled by `chem_datagen` with a `static_assert` proof of
+  balance.
+
+## 2. Decisions
+
+### 2.1 A native editor, drawn by the game's own screen
+
+- **The editor lives inside the game.** It is an author mode drawn by `Ui`, like the part, goal and notebook editors
+  (`ui_editor.cpp`, `ui_notebook.cpp`), and tested through `Ui::locate` and person-paced plays like every screen
+  feature.
+- **A Godot editor plugin is out.**
+  - The host is thin by rule.
+  - The GDScript budget is at 300 of 300 lines (`engines/godot/tools/*.gd`, ctest `gdscript_budget`).
+  - A plugin escapes the budget only because `addons/` is excluded (`tools/check_gdscript_budget.py:15-17`). That is
+    a loophole, not a permission.
+- **A separate tool comes later**, as a validator beside the editor (`chem_tool verify`, `chem_tool schema`), never
+  as the editor.
+
+### 2.2 Author by doing, not by typing JSON
+
+- **A bench is authored by arranging it.**
+  - An author mode starts from an empty bench, or from any experiment's.
+  - It offers the whole cabinet (every glassware and species) as a supply palette.
+  - The author arranges it with the player's own gestures.
+  - The missing primitive is `Lab::bench()`: the lab as it stands, written back as `chem-bench/2`. That is `items`,
+    plus `setup` commands for what has no item key (tubing, stands, attachments).
+  - It is round-trip tested: `open(bench(lab))` digests as the lab at step 0.
+  - This is Beyond Labz's "save state" model
+    ([source](https://beyondlabz.freshdesk.com/support/solutions/articles/63000017187)).
+- **A tutorial is authored by recording it.**
+  - The author plays the experiment once, and each gesture becomes a step's `play`. The screen already knows each
+    gesture's locate name.
+  - The editor proposes a check per step from the state after it.
+  - Recording closes a gap the loaders leave: a tutorial's gesture targets are not validated against `Ui::locate`
+    names when it opens.
+- **None of the comparable products asks instructors to write step-by-step checks of the lab's state.** These are
+  ChemCollective, Beyond Labz, Labster, PhET and Model ChemLab (`research/R6_editor.md` §5). It is this game's
+  hardest authoring surface, and recording is what makes it practical.
+- **An item inspector** edits:
+  - contents, ranges `[lo, hi]`, `one_of`, label and temperature;
+  - `readings` and the seed.
+
+  A "roll another seed" button shows what a student would get, through the instruments and not the truth.
+- **Text panels** edit the text, why, checks, fails, report and results. Their fields come from the descriptor table
+  (§2.3), with labels, units and ranges.
+
+### 2.3 One description per format: loader, schema and editor cannot drift
+
+- **The table.** `lab/schema.hpp` holds `struct Key { name, type, required, lo, hi, unit, doc, kinds }`, one table
+  per format, per item kind, per command and per condition key. It is used three ways:
+  1. **Strictness:** a generic `check_keys(json, table)` at the top of each loader rejects unknown and wrong-typed
+     keys. This fixes the silent fallback and the ignored command typos.
+  2. **Schema:** `chem_tool schema <format>` emits JSON Schema 2020-12, with enums filled from the compiled tables.
+  3. **The editor's fields:** label, unit and nudge range, as the part editor's `scales()` does (`conditions.hpp:44`).
+- **Drift tests (ctest):**
+  - The emitted schema equals a checked-in `data/schema/*.json`, so a change is a format change and needs approval,
+    like the goldens.
+  - Every file under `data/` validates against it.
+  - **A loader cannot read an undeclared key:** a recording accessor wraps the json in tests and is diffed against
+    the table.
+- **Why not a reflection library.** reflect-cpp and glaze would mean rewriting every loader and splitting parsing from
+  building, plus a new dependency. The repo's precedent for "one source, two consumers" is `chem_datagen` and
+  `optics_pixel.glsl`.
+
+### 2.4 Every authored experiment is verified by playing it
+
+`chem_tool verify <pack>` generalises the test harness `native/tests/support/pupil.hpp`, moved into
+`native/game` as `lab/verify.hpp`. It is also a C API call, so the editor's "test" button runs it:
+1. **Static.** The schema, then `Lab::open`, `Tutorial::open` and the catalogue's own checks.
+2. **Lint.**
+   - Every gesture target resolves at its step.
+   - Every named item, species and goal exists.
+   - Every vessel has a label under `readings: instruments`.
+   - Every report truth evaluates at the end.
+   - Warning: a tolerance tighter than the instruments' resolution can support.
+   - Error: a check that reads a hidden quantity.
+3. **Played to its end in three modes:** strict, at a person's pace, and free. The invariants are checked, and the
+   run fails on a step that never passes, a standing clock, a refused gesture or `conserved` false.
+4. **Across the unknowns.**
+   - Every `one_of` entry, and every range at its low end, middle and high end, played strict.
+   - The report's truth must lie within tolerance of an answer computed from **instrument readings**: the reference
+     student's answer.
+   - This is what makes an unknown assignment trustworthy. The repo does it by hand today for `qualitative`
+     (`test_experiments_e.cpp:218`).
+5. **A golden record.** The strict run's digests are kept with the pack. A game update re-verifies installed packs
+   and flags those whose outcome moved, as `make sessions-check` does for the built-in sessions.
+
+### 2.5 Sources for authored content
+
+- **Benches and tutorials are design by nature.** A pack carries its own `sources.json`, and the validator requires
+  at least one `design` reason per file.
+- **Physical data in a pack** (a fictional species, a pack reaction's kinetics) is `design` ("a fictional reagent")
+  or `measured` with a citation. The game shows it with a badge: authored, not verified, or cited by the author.
+- **A pack never overrides a built-in number.** That keeps every measured gate test (`native/tests/test_measured.cpp`)
+  true under every pack.
+- **Promotion into the repo** goes through the normal stage workflow, with real sources and test cases.
+
+### 2.6 Packs
+
+`chem-pack/1` is a folder or a zip:
+- `pack.json`: id, version x.y.z, title, author, license, the game version it needs, and the format generations;
+- `experiments.json`, `benches/` and `tutorials/`;
+- `sources.json`;
+- `verify/`, the golden record.
+
+Rules:
+- Ids are namespaced (`pack:id`), so progress and content cannot collide.
+- Packs are read from `user://packs/`; the host stays a file reader.
+- **Migrations.** Every format bump comes with a pure migration function and a fixture test of an old file. Behaviour
+  changes that keep the format (Stage 134 re-laid every bench at 56 × 30 using `tools/taller_bench.py`) ship as
+  declared migrations, so packs outside the repo follow them too. This is Factorio's model
+  ([mod structure](https://lua-api.factorio.com/latest/auxiliary/mod-structure.html),
+  [migrations](https://lua-api.factorio.com/latest/auxiliary/migrations.html)).
+- **Built-in species and reaction ids become a public API:** deprecated with aliases, never removed.
+- **A pack's hash is recorded with progress**, so a changed pack does not inherit "done".
+
+### 2.7 Closing the hidden-truth leak (sealed mode)
+
+**Leaks found.** Five, with their causes:
+1. The debug panel is always available (`ui_reports.cpp:459-461`), and its export hands out the whole `chem-save/1`.
+2. `cg_lab_report`, `cg_ui_report` and `cg_lab_save` return the truth (`chem_api.h:118,419,126`).
+3. A tutorial card shows the live value it waits on ("now 1.509 g", `conditions.cpp:987`).
+4. Monitors, parts and the part editor read the truth. This is a known gap since Stage 50 (GAME_SPEC.md:5062).
+5. The bench file itself: `one_of` and ranges come from one seed, so the answer is computable offline.
+
+**A bench or pack flag `"sealed": true`:**
+- hides debug and export;
+- reads a card's "now" through the instruments, or hides it;
+- limits what parts and monitors can sense to instrument quantities;
+- redacts the C API's reports and saves.
+
+**A seed per student**, derived from the course, the assignment and the student, so no two students share an
+unknown.
+
+**Grading happens where the truth is.** `chem_tool grade <pack> <seed> <answers>` runs on the instructor's side. The
+pack does not need to ship the answer (`TEACHING.md` §3).
+
+**Assignment toggles**, as the other products offer: bench keys that disable instruments or readouts
+(`"instruments": {"ph": false}`), which extends `readings`. ChemCollective's are documented at
+[modifying activities](https://chemcollective.org/teachers/modifyingactivities).
+
+### 2.8 Species and reactions without a rebuild (later)
+
+- **What already works.** It is safe in principle: `Reaction::make` refuses an unbalanced reaction at run time, so the
+  build's `static_assert` is a second proof, not the only one. A `Simulation` already takes its own reaction list
+  (`sim.hpp:133`).
+- **What blocks it:**
+  - Ids are `string_view`s into static storage.
+  - `builtin_species()` is a global singleton read everywhere.
+  - A save stores a species count and assumes the table only grows at its end.
+  - Spectra, solution data and liquid data are compiled per species, and the spectra are part of `RENDERER_KEY`.
+- **The order:**
+  1. Per-bench reaction subsets: disabling reactions is cheap and needs no new identity.
+  2. Fictional reagents ("unknown acid X", a custom pKa and spectrum), appended, keyed by id in saves, and marked
+     design. This is ChemCollective's most-used authoring feature.
+  3. Pack reactions over existing and pack species.
+- This shares its first step with the organic track's species identity by id (`UPPER_YEARS_ORGANIC_BIO_POLYMER.md`
+  §2). Do it once, for both.
+
+## 3. Order of work
+
+1. **The descriptor table:** strict keys, `chem_tool schema` and the drift ctests. No screen work, but every later
+   step is safer.
+2. **`Lab::bench()`**, round-trip tested.
+3. **`chem_tool verify`**: the harness moved into `native/game`, the unknowns' sweep and the golden record, exposed
+   in the C API.
+4. **Sealed mode and per-student seeds.** Shared with `TEACHING.md` §3.
+5. **The author mode:** the palette, the inspector, the tutorial recorder and the text panels. Tested by `Ui::locate`
+   and a person-paced play in `data/plays/`.
+6. **Packs:** `chem-pack/1`, `user://packs/`, versions and migrations.
+7. **Later:** reaction subsets, then fictional species and reactions (§2.8).
+
+## 4. Open
+
+- **Questions for the user:**
+  - Should the editor ship in the student build, or only in an instructor build? Sealed mode makes the student build
+    safe either way.
+  - Is "authored, not verified" an acceptable state for pack physics, or should packs be limited to built-in species?
+- Who hosts packs? A zip is enough at first.
