@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-02, Stage 138; alum's water and the ammine's copper; signed off by the user: "Approved, land")
+## 0.138.0 (2026-12-02, Stage 138; alum's water and the ammine's copper; signed off by the user: "Approved, land")
 
 - §9 and §13, **Stage 130's analyses** (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`; curriculum experiment 51; the user's
   "Later stage" at Stage 130's sign-off): `alum` goes on to heat about 1 g of its alum in a porcelain crucible over the
