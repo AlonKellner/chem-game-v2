@@ -92,7 +92,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 		}
 	}
 	CHECK(frames > 100 / sparse());
-	CHECK(held_most > 500); // (a check that held nothing checked nothing)
+	CHECK(held_most > 250); // (a check that held nothing checked nothing; the glass at a quarter of its old area at the bench's half scale, Stage 134)
 	CHECK(differing == 0);
 	// (while things move, a pixel's beams are traced again at every frame, kept or not: what keeping saves there
 	// is the pixels still settling beside what moves)
@@ -173,7 +173,8 @@ TEST_CASE("kept: while a bottle pours into a flask and a flask is stirred, frame
 	// many in either case, Stage 35)
 	// (Stage 109, the user's choice: at least 15 % saved, from 30 %: a glass vessel's reflection shows what is in another
 	// layer, so a change of what lies in a vessel there reads its pixels again wherever they are: 20 % saved)
-	CHECK(again * 100.0 < again_everywhere * 85.0);
+	// (Stage 134, the user's choice: at least 10 %: on the default bench at half scale 12.3 % is saved)
+	CHECK(again * 100.0 < again_everywhere * 90.0);
 }
 
 TEST_CASE("kept: O12 fires where a beam is kept for what has since moved; a change of colour alone traces no beam (Stage 33)") {

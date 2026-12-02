@@ -114,7 +114,7 @@ def main(dry):
 		text = open(path).read()
 		chosen = re.findall(r'"experiment:([a-z_0-9]+)"', text)
 		bench = experiments.get(chosen[0]) if chosen else None
-		dc, dr = shifts.get(bench, (14, 15)) if bench else (14, 15)
+		dc, dr = shifts.get(bench or 'lab.json', (0, 0)) # (the lab's opening bench, by its own shift: run again, nothing moves twice)
 		new = moved_points(moved_at(moved_squares(text, dc, dr), dc, dr), dc)
 		json.loads(new)
 		if new != text:

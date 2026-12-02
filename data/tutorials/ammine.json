@@ -82,7 +82,7 @@
 				{
 					"drag": [
 						"item:crucible",
-						"square:14,4"
+						"square:28,19"
 					]
 				}
 			]
@@ -297,7 +297,7 @@
 				{
 					"drag": [
 						"item:beaker",
-						"square:4,4"
+						"square:18,19"
 					]
 				}
 			]
@@ -548,7 +548,7 @@
 				{
 					"drag": [
 						"item:crucible",
-						"square:14,4"
+						"square:28,19"
 					]
 				}
 			]

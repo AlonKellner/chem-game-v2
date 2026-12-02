@@ -12,7 +12,7 @@
 	{"do": {"do": "wait", "seconds": 1000}},
 	{"frames": 60, "mark": "settled", "shot": "alum-crystals"},
 	{"do": {"do": "attach", "item": "crucible", "to": "flask"}},
-	{"do": {"do": "place", "item": "beaker", "at": [3, 7]}},
+	{"do": {"do": "place", "item": "beaker", "at": [17, 22]}},
 	{"do": {"do": "pour", "from": "beaker", "to": "crucible", "ml": 20}},
 	{"do": {"do": "wait", "seconds": 60}},
 	{"do": {"do": "tip", "from": "beaker", "to": "crucible", "all": true}},

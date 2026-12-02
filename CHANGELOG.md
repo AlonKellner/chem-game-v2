@@ -13,6 +13,9 @@
   read: dragged to 50 mL it set 47.5), the bench's centimetres (where tubing is laid, a carried thermometer's stem).
 - A signal part stays one square (the user's "One square, big clicks"): a press takes the nearest handle; a handle
   pressed and let go where it was is a click on the part; what is in hand has no handles.
+- The user's choice (2026-12-02): beams kept by zone save at least 10 % of those traced again (12.3 % on the half-scale
+  bench, where Stage 135 held 15 %). A grab's margin about an item is at the bench's scale (a part's stays 6 px).
+  Stage 130's benches (alum, ammine) moved too; `tools/taller_bench.py` moves only what is not yet at the shape.
 - Open: at half scale O4 finds 1 to 5 edge pixels in 20,000 that settle short of the truth (the pass is its frames'
   to a few thousandths), and an infrared flame pixel past the picture's range.
 

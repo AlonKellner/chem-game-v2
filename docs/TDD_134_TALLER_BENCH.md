@@ -67,6 +67,15 @@ next after Stage 102 landed.
   twice as densely (the next body's bath, the room's cube through a flask). A kept beam saves 18.4 rays a pixel in a
   change of colour where it saved 20: more of the glass is its edges, whose spectra are read in more stretches than
   a record holds.
+- **Beams kept by zone while a bottle pours and a flask is stirred** (`kept.2`) save 12.3 % of those traced again at
+  the half scale (30,233 against 34,463), where Stage 135 held them to 15 %: the user's choice (2026-12-02), a floor
+  of 10 %. Held beams over the screen and the pixels a test samples moved with the glass's area as above (`kept.1`,
+  the upside-down bottle's `pour.9`); the divider's tint profile (1.2 mm, a pixel at half scale) is held in pixels on
+  a bench of its own at 28 x 15 (`sides_optics.3`). A grab's margin about an item is at the bench's scale (6 px at 15
+  rows; a part's a fixed 6): fixed, the margin of a test tube standing in a bath took the bath's middle, and a second
+  tube was dropped onto the first (`freezing_point`).
+- The full run (every entry, the long tier too): entries over a minute were Stage 130's `alum_lab` (up to 490 s), and
+  `controller.4`, `experiments.20`–`22`, `walls.4`, `ghost.1` (90 to 181 s, every entry side by side).
 - **The plunger's handle** was drawn at the bench's scale but read at the old one (`plunger_ml_at`): a handle dragged
   to 50 mL set 47.5. Both now at the bench's scale.
 
@@ -78,6 +87,6 @@ next after Stage 102 landed.
   frames in double and in single precision come to the GPU's picture within a few thousandths. The pass is
   faithful to its frames: those pixels, which cover several surfaces at the half scale, stop settling before their
   frames' noise is under what the eye sees. The fix is in the settling (a pixel's history by its own variance, or
-  more frames for a pixel of many surfaces), with Stage 132's work on the pass. One pixel differs otherwise: in the
+  more frames for a pixel of many surfaces): a renderer stage's (Stage 132 is the simulation's speed, not the pass's). One pixel differs otherwise: in the
   infrared picture (4_infrared, (751, 654), the flame's foot) the GPU shows 0.97 0.34 0 where its frames come to
   2.46, a value past the picture's range in one tracer and not the other: to be found.

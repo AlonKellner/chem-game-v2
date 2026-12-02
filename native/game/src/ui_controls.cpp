@@ -173,20 +173,24 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 				r.h += stem;
 			}
 		}
-		r.x -= 6;
-		r.y -= 6;
-		r.w += 12;
-		r.h += 12;
+		// a margin about it, at the bench's scale as it is drawn (Stage 134: 6 px at 15 rows; what stands in a vessel is
+		// tested first, and a fixed margin about a test tube in a bath took the bath's middle); a part's a fixed 6 px
+		// (one square, big clicks)
+		const float m = is_part_kind(view.items[static_cast<size_t>(i)].kind) ? 6.0f : 6.0f * px_scale();
+		r.x -= m;
+		r.y -= m;
+		r.w += 2 * m;
+		r.h += 2 * m;
 		if (r.has(x, y)) {
 			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
 			// balance's rectangle, is the burner
 			const ItemView &v = view.items[static_cast<size_t>(i)];
 			if ((v.kind == "balance" || v.kind == "spectrophotometer") && v.under >= 0 && v.under != except && visible(v.under)) {
 				Rect o = rect(v.under);
-				o.x -= 6;
-				o.y -= 6;
-				o.w += 12;
-				o.h += 12;
+				o.x -= m;
+				o.y -= m;
+				o.w += 2 * m;
+				o.h += 2 * m;
 				if (o.has(x, y)) {
 					return v.under;
 				}
