@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "Side by side (GAME_SPEC §6, §13.7, Stage 112): a 250 mL beaker set out split down its middle, blue copper sulfate solution (1.4 mol/kg, 1.22 g/cm3) on its left and water on its right, 80 g of water on each side, nothing holding them apart. The blue runs under the water as a gravity current (a lock exchange's, half the depth at 0.47 sqrt(g' H)) and the water over it, so that within a second the difference across is one over and under, which then diffuses; heat and what is dissolved cross between what stands side by side. Beside it, the same beaker unsplit for comparison: the blue under the water from the start.",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -17,10 +14,7 @@
 			"wall": "glass",
 			"glassware": "beaker",
 			"wall_g": 80,
-			"at": [
-				11,
-				7
-			],
+			"at": [25, 22],
 			"sides": {
 				"share": 0.5,
 				"left": [
@@ -49,10 +43,7 @@
 			"wall": "glass",
 			"glassware": "beaker",
 			"wall_g": 80,
-			"at": [
-				16,
-				7
-			],
+			"at": [30, 22],
 			"layers": [
 				{
 					"water": {

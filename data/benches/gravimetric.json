@@ -3,10 +3,7 @@
 	"note": "Gravimetric chloride (GAME_SPEC §13.7, Stage 85; docs/CURRICULUM.md, experiment 10): 25.00 mL of an unknown chloride solution (0.10 to 0.14 M, drawn by the seed), silver chloride brought out by silver nitrate in excess, filtered into a weighed sintered glass crucible on a suction flask, washed, dried in an oven at 110 C to constant mass and weighed: [Cl-] = m(AgCl) / 143.32 g/mol / 25.00 mL. The crucible keeps its cake wet until it is dried.",
 	"readings": "instruments",
 	"seed": 10,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -16,10 +13,7 @@
 			"id": "scale",
 			"kind": "balance",
 			"model": "analytical",
-			"at": [
-				22,
-				12
-			]
+			"at": [36, 27]
 		},
 		{
 			"id": "sample",
@@ -28,10 +22,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				0,
-				7
-			],
+			"at": [14, 22],
 			"label": "a chloride solution, unknown",
 			"contents": {
 				"water": {
@@ -52,10 +43,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 80,
-			"at": [
-				3,
-				7
-			],
+			"at": [17, 22],
 			"label": "precipitation beaker"
 		},
 		{
@@ -65,10 +53,7 @@
 			"volume_ml": 25,
 			"wall": "glass",
 			"wall_g": 20,
-			"at": [
-				6,
-				0
-			],
+			"at": [20, 15],
 			"label": "25 mL pipette"
 		},
 		{
@@ -78,10 +63,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				8,
-				7
-			],
+			"at": [22, 22],
 			"label": "silver nitrate, 0.1 M, in 0.1 M nitric acid",
 			"contents": {
 				"water": {
@@ -102,10 +84,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				11,
-				7
-			],
+			"at": [25, 22],
 			"label": "wash water",
 			"contents": {
 				"water": {
@@ -120,10 +99,7 @@
 			"volume_ml": 30,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				14,
-				1
-			],
+			"at": [28, 16],
 			"label": "filter crucible, P16, dried"
 		},
 		{
@@ -133,10 +109,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 100,
-			"at": [
-				14,
-				8
-			],
+			"at": [28, 23],
 			"label": "suction flask"
 		},
 		{
@@ -144,10 +117,7 @@
 			"kind": "oven",
 			"celsius": 110,
 			"conductance": 0.3,
-			"at": [
-				18,
-				9
-			],
+			"at": [32, 24],
 			"label": "drying oven, 110 C"
 		}
 	]

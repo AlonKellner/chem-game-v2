@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "A thermometer of mercury in glass (GAME_SPEC §13, A thermometer of mercury in glass; §13.7; Stage 100; of the plan the user approved on 2026-11-28): a mercury thermometer on the bench at 20 C, a 250 mL beaker of ice water (60 g of crushed ice in 160 g of water) and one of 220 g of water at 60 C. It reads where its own mercury's thread stands on a scale made at the ice point and the steam point: stood in the ice water it comes to its ice mark over a minute, in the hot water to the water's temperature, and on the way it lags.",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -17,10 +14,7 @@
 			"volume_ml": 0.6,
 			"wall": "glass",
 			"wall_g": 0.5,
-			"at": [
-				6,
-				3
-			],
+			"at": [20, 18],
 			"label": "a mercury thermometer"
 		},
 		{
@@ -31,10 +25,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"celsius": 0,
-			"at": [
-				12,
-				8
-			],
+			"at": [26, 23],
 			"label": "ice water",
 			"contents": {
 				"ice": {
@@ -54,10 +45,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"celsius": 60,
-			"at": [
-				18,
-				8
-			],
+			"at": [32, 23],
 			"label": "hot water",
 			"contents": {
 				"water": {

@@ -3,10 +3,7 @@
 	"note": "Crystal violet fading in base (GAME_SPEC §7, §13, Stage 87; docs/CURRICULUM.md, experiments 37 and 39): two spectrophotometers at 590 nm, their holders at 25 C; a cuvette of water to blank them; two cuvettes of 3.0 mL of 12 uM crystal violet; two test tubes of 1.0 mL, one of 0.12 M sodium hydroxide, one of 0.06 M sodium hydroxide with 0.06 M sodium chloride (so that both runs stand at the same ionic strength, 0.03 mol/kg, and the salt effect slows them alike). Each tube poured into its cuvette: the dye 9 uM (absorbance about 0.84), the hydroxide 0.030 or 0.015 M, a thousand times the dye, so its violet fades as a first-order decay, ln A falling linearly in time at k' = k2 [OH-]. Read by instruments.",
 	"readings": "instruments",
 	"seed": 87,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -16,19 +13,13 @@
 			"id": "spec1",
 			"kind": "spectrophotometer",
 			"nm": 590,
-			"at": [
-				2,
-				12
-			]
+			"at": [16, 27]
 		},
 		{
 			"id": "spec2",
 			"kind": "spectrophotometer",
 			"nm": 590,
-			"at": [
-				9,
-				12
-			]
+			"at": [23, 27]
 		},
 		{
 			"id": "c0",
@@ -37,10 +28,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				16,
-				8
-			],
+			"at": [30, 23],
 			"label": "water, the blank",
 			"contents": {
 				"water": {
@@ -55,10 +43,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				18,
-				8
-			],
+			"at": [32, 23],
 			"label": "12 uM crystal violet",
 			"contents": {
 				"water": {
@@ -76,10 +61,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				20,
-				8
-			],
+			"at": [34, 23],
 			"label": "12 uM crystal violet",
 			"contents": {
 				"water": {
@@ -97,10 +79,7 @@
 			"volume_ml": 18,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				23,
-				8
-			],
+			"at": [37, 23],
 			"label": "0.12 M sodium hydroxide",
 			"contents": {
 				"water": {
@@ -118,10 +97,7 @@
 			"volume_ml": 18,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				25,
-				8
-			],
+			"at": [39, 23],
 			"label": "0.06 M sodium hydroxide, 0.06 M sodium chloride",
 			"contents": {
 				"water": {

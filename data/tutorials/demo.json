@@ -10,7 +10,7 @@
 			"text": "Click the flask in Supplies on the left to pick it up, then click a square of the bench to put it down.",
 			"why": "Everything happens in this 250 mL flask: first the gas, then the solution, then the crystals.",
 			"checks": [{"text": "the flask stands on the bench", "when": {"item": "flask", "place": "bench"}}],
-			"play": [{"drag": ["item:flask", "square:11,12"]}]
+			"play": [{"drag": ["item:flask", "square:25,27"]}]
 		},
 		{
 			"title": "A burner under the flask",
@@ -24,7 +24,7 @@
 			"text": "Pick up the jar in Supplies, then click a free square of the bench.",
 			"why": "The jar holds 5 g of malachite, a green copper carbonate mineral, as a powder.",
 			"checks": [{"text": "the jar stands on the bench", "when": {"item": "jar", "place": "bench"}}],
-			"play": [{"drag": ["item:jar", "square:4,13"]}]
+			"play": [{"drag": ["item:jar", "square:18,28"]}]
 		},
 		{
 			"title": "Tip the malachite into the flask",
@@ -83,7 +83,7 @@
 			"text": "Pick up the acid in Supplies, then click a free square of the bench.",
 			"why": "It is about 250 mL of 1 M sulfuric acid, H2SO4 in water.",
 			"checks": [{"text": "the acid stands on the bench", "when": {"item": "acid", "place": "bench"}}],
-			"play": [{"drag": ["item:acid", "square:7,12"]}]
+			"play": [{"drag": ["item:acid", "square:21,27"]}]
 		},
 		{
 			"title": "Pour the acid onto the oxide",
@@ -137,7 +137,7 @@
 			"title": "A beaker for the water",
 			"text": "Pick up the beaker in Supplies, then click a free square of the bench.",
 			"checks": [{"text": "the beaker stands on the bench", "when": {"item": "beaker", "place": "bench"}}],
-			"play": [{"drag": ["item:beaker", "square:19,12"]}]
+			"play": [{"drag": ["item:beaker", "square:33,27"]}]
 		},
 		{
 			"title": "Under the outlet",
@@ -151,7 +151,7 @@
 			"text": "Drag a monitor out of the parts drawer, beside the outbox, onto a free square of the bench.",
 			"why": "Boiling down is the step to watch: too far, and the crystals have nothing to grow from. A monitor watches a value for you while the clock runs fast.",
 			"checks": [{"text": "a monitor on the bench", "when": {"part": {"kind": "monitor"}}}],
-			"play": [{"drag": ["drawer:monitor", "square:1,1"]}]
+			"play": [{"drag": ["drawer:monitor", "square:15,16"]}]
 		},
 		{
 			"title": "Let it sense the flask",
@@ -193,7 +193,7 @@
 			"text": "Drag an alarm out of the parts drawer onto a free square.",
 			"why": "An alarm stops the clock when its input turns on, and shows you what set it off.",
 			"checks": [{"text": "an alarm on the bench", "when": {"part": {"kind": "alarm"}}}],
-			"play": [{"drag": ["drawer:alarm", "square:3,1"]}]
+			"play": [{"drag": ["drawer:alarm", "square:17,16"]}]
 		},
 		{
 			"title": "Wire the monitor to it",
@@ -237,13 +237,13 @@
 			"title": "Take the condenser off",
 			"text": "Pick up the condenser off the flask, then click a free square of the bench. Moved away, its outlet no longer drips into the beaker.",
 			"checks": [{"text": "the condenser is off the flask", "when": {"not": {"item": "condenser", "place": "on"}}}],
-			"play": [{"drag": ["item:condenser", "square:23,3"]}]
+			"play": [{"drag": ["item:condenser", "square:37,18"]}]
 		},
 		{
 			"title": "A beaker for the liquor",
 			"text": "Pick up the waste beaker in Supplies, then click a free square of the bench.",
 			"checks": [{"text": "the waste beaker stands on the bench", "when": {"item": "waste", "place": "bench"}}],
-			"play": [{"drag": ["item:waste", "square:23,12"]}]
+			"play": [{"drag": ["item:waste", "square:37,27"]}]
 		},
 		{
 			"title": "Pour off the liquor",

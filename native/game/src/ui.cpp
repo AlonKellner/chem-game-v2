@@ -128,6 +128,24 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 			m.making = -1;
 			m.making_carried = false;
 			m.drop_making(kind, x, y);
+		} else if ((m.wiring >= 0 || m.sensing >= 0 || m.draining >= 0) && std::fabs(x - m.press_x) <= 4 && std::fabs(y - m.press_y) <= 4 &&
+				m.item_at(x, y, -1, true) >= 0 && !m.guided()) {
+			// a handle pressed and let go where it was (Stage 134): a click on the item under it, as a part's click
+			// areas cover most of it on a small bench; only a drag draws a line from a handle
+			m.wiring = m.sensing = m.draining = -1;
+			m.grab(m.item_at(x, y, -1, true), x, y);
+			if (mods & ModRight) {
+				m.choose_only(m.drag); // the right button chooses it, not picking it up (Stage 27)
+				m.drag = -1;
+			} else if (mods & ModAny) {
+				m.toggle(m.drag);
+				m.drag = -1;
+			} else {
+				if (!m.chosen(m.drag) || !m.carrying_group_of(m.drag)) {
+					m.choose_only(m.drag);
+				}
+				m.carrying = true;
+			}
 		} else if (m.wiring >= 0) {
 			const int from = m.wiring;
 			m.wiring = -1;

@@ -10,7 +10,7 @@
 			"text": "Drag a monitor out of the parts drawer, beside the outbox, onto a free square. Drag from its sensing port, the dot at its foot, onto the left beaker. Click \"vessel\", then \"temperature\".",
 			"why": "Each beaker holds 50 g of water at the room's 20 C. A monitor reads its temperature for you, all the time.",
 			"checks": [{"text": "a monitor reads the left beaker's temperature", "when": {"editor": {"editing": "monitor", "item": "warm", "what": "celsius"}}}],
-			"play": [{"drag": ["drawer:monitor", "square:1,1"]}, {"drag": ["sense:monitor1", "item:warm"]}, {"click": "edit:kind:vessel"}, {"click": "edit:quantity:celsius"}]
+			"play": [{"drag": ["drawer:monitor", "square:15,16"]}, {"drag": ["sense:monitor1", "item:warm"]}, {"click": "edit:kind:vessel"}, {"click": "edit:quantity:celsius"}]
 		},
 		{
 			"title": "Above 25 C",
@@ -23,7 +23,7 @@
 			"title": "A monitor on the right beaker",
 			"text": "The same for the right beaker: a monitor from the drawer onto a free square, its sensing port onto the right beaker, \"vessel\", \"temperature\".",
 			"checks": [{"text": "a monitor reads the right beaker's temperature", "when": {"editor": {"editing": "monitor", "item": "cool", "what": "celsius"}}}],
-			"play": [{"drag": ["drawer:monitor", "square:5,1"]}, {"drag": ["sense:monitor2", "item:cool"]}, {"click": "edit:kind:vessel"}, {"click": "edit:quantity:celsius"}]
+			"play": [{"drag": ["drawer:monitor", "square:19,16"]}, {"drag": ["sense:monitor2", "item:cool"]}, {"click": "edit:kind:vessel"}, {"click": "edit:quantity:celsius"}]
 		},
 		{
 			"title": "Below 19 C",

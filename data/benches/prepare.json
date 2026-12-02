@@ -3,10 +3,7 @@
 	"note": "A solution planned with the calculator (GAME_SPEC §13, Stage 58; docs/CURRICULUM.md, experiment 2 with S2): an analytical balance, a 100 mL volumetric flask, blue crystals and water. Read by instruments: the mass for 100 mL of 0.0500 M worked out, about that much weighed into the tared flask, dissolved and made up to the mark; the moles weighed worked out from the balance's reading, and the concentration made from them.",
 	"readings": "instruments",
 	"seed": 111,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -16,10 +13,7 @@
 			"id": "scale",
 			"kind": "balance",
 			"model": "analytical",
-			"at": [
-				1,
-				13
-			]
+			"at": [15, 28]
 		},
 		{
 			"id": "flask",
@@ -28,10 +22,7 @@
 			"volume_ml": 100,
 			"wall": "glass",
 			"wall_g": 60,
-			"at": [
-				7,
-				6
-			],
+			"at": [21, 21],
 			"label": "100 mL volumetric flask"
 		},
 		{
@@ -41,10 +32,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				16,
-				8
-			],
+			"at": [30, 23],
 			"label": "copper sulfate, blue crystals",
 			"contents": {
 				"copper_sulfate_pentahydrate": {
@@ -60,10 +48,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				20,
-				7
-			],
+			"at": [34, 22],
 			"label": "water",
 			"contents": {
 				"water": {

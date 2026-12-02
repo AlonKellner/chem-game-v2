@@ -3,10 +3,7 @@
 	"note": "Potassium alum from aluminium foil (GAME_SPEC §9, §13.7, Stage 130; docs/CURRICULUM.md, experiment 51): 0.50 g of aluminium foil dissolved in 1.5 M potassium hydroxide (hydrogen off), sulfuric acid added (aluminium hydroxide comes down and dissolves again), cooled in an ice bath, the crystals filtered into a weighed sintered glass crucible on a suction flask, washed with ethanol, dried by the air the suction draws through it and weighed: the percent yield of KAl(SO4)2.12H2O.",
 	"readings": "instruments",
 	"seed": 130,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -16,10 +13,7 @@
 			"id": "scale",
 			"kind": "balance",
 			"model": "analytical",
-			"at": [
-				21,
-				12
-			]
+			"at": [35, 27]
 		},
 		{
 			"id": "base",
@@ -28,10 +22,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				0,
-				7
-			],
+			"at": [14, 22],
 			"label": "potassium hydroxide, 1.5 M",
 			"contents": {
 				"water": {
@@ -49,10 +40,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 80,
-			"at": [
-				3,
-				7
-			],
+			"at": [17, 22],
 			"label": "aluminium foil, 0.50 g, in small pieces",
 			"contents": {
 				"aluminium": {
@@ -68,10 +56,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				6,
-				7
-			],
+			"at": [20, 22],
 			"label": "sulfuric acid, 3 M",
 			"contents": {
 				"water": {
@@ -90,10 +75,7 @@
 			"wall": "glass",
 			"wall_g": 250,
 			"celsius": 0,
-			"at": [
-				9,
-				7
-			],
+			"at": [23, 22],
 			"label": "an ice bath: crushed ice and its meltwater",
 			"contents": {
 				"ice": {
@@ -112,10 +94,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				25,
-				7
-			],
+			"at": [39, 22],
 			"label": "ethanol",
 			"contents": {
 				"ethanol": {
@@ -130,10 +109,7 @@
 			"volume_ml": 30,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				13,
-				1
-			],
+			"at": [27, 16],
 			"label": "filter crucible, P16, dried"
 		},
 		{
@@ -143,10 +119,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 100,
-			"at": [
-				13,
-				8
-			],
+			"at": [27, 23],
 			"label": "suction flask"
 		}
 	]

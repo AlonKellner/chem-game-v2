@@ -116,9 +116,9 @@ struct Hand {
 
 // a bench with the viewer out and a flask of the blue solution on it, the probe in its holder
 void set_up(Hand &h) {
-	h.must(R"({"do":"place","item":"viewer","at":[17,1]})");
-	h.must(R"({"do":"place","item":"flask","at":[6,6]})");
-	h.must(R"({"do":"place","item":"acid","at":[11,6]})");
+	h.must(R"({"do":"place","item":"viewer","at":[31, 16]})");
+	h.must(R"({"do":"place","item":"flask","at":[20, 21]})");
+	h.must(R"({"do":"place","item":"acid","at":[25, 21]})");
 	h.pause(0.5);
 }
 
@@ -181,7 +181,7 @@ TEST_CASE("viewer: the probe carried reads where it is, frame by frame, and stay
 	h.pause(1.0);
 	h.press();
 	float bx = 0, by = 0;
-	h.point("square:3,12", bx, by);
+	h.point("square:17,27", bx, by);
 	h.move_to(bx, by, 40);
 	h.release();
 	v = h.item("viewer");
@@ -245,13 +245,14 @@ TEST_CASE("viewer: the reading is the light there: the wall's light, and a blue 
 		CHECK(h.probe().mean()[static_cast<size_t>(k)] == doctest::Approx(wall).epsilon(0.03));
 	}
 	// over a burner's flame, wide open: the wall's light and the flame's own, its peak the CH band's
-	h.must(R"({"do":"place","item":"burner","at":[3,10]})");
+	h.must(R"({"do":"place","item":"burner","at":[17, 25]})");
 	h.must(R"({"do":"valve","burner":"burner","to":1.0})");
 	h.frame();
 	float fx = 0, fy = 0;
 	h.point("item:burner", fx, fy);
-	// (the flame stands on the burner's top, 42 px tall wide open: the probe low in it, where it is widest)
-	h.must(std::string(R"({"do":"probe","viewer":"viewer","at":[)") + std::to_string((fx - 260.0f) / 40.0f) + "," + std::to_string((fy - 13.0f - 8.0f - 120.0f) / 40.0f) + "]}");
+	// (the flame stands on the burner's top, 21 px tall wide open: the probe low in it, where it is widest; squares of
+	// 20 px, everything at the bench's half scale, Stage 134)
+	h.must(std::string(R"({"do":"probe","viewer":"viewer","at":[)") + std::to_string((fx - 260.0f) / 20.0f) + "," + std::to_string((fy - 0.5f * (13.0f + 8.0f) - 120.0f) / 20.0f) + "]}");
 	h.frame();
 	h.read_for(64);
 	const std::array<double, lab::SPECTRUM_NM> flame = h.probe().curve();

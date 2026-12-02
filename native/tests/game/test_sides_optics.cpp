@@ -113,7 +113,14 @@ TEST_CASE("sides: on the screen the divider bench shows both gradients at once: 
 
 TEST_CASE("sides: on the screen what diffuses through a divider tints the water beside it, fading away from it as its error-function profile; the pass's own the truth's (Stage 112)") {
 	std::string why;
-	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/divider.json"), why);
+	// (the divider's bench at 28 x 15, drawn at the scale the profile was measured in pixels at: its 1.2 mm is 1.4 px
+	// there, and under one at the default bench's half scale, where its tint is a pixel wide; Stage 134)
+	std::string bench = read("data/benches/divider.json");
+	for (const auto &[from, to] : { std::pair{ R"("grid": [56, 30])", R"("grid": [28, 15])" }, std::pair{ R"("at": [27, 22])", R"("at": [13, 7])" } }) {
+		REQUIRE(bench.find(from) != std::string::npos);
+		bench.replace(bench.find(from), std::string(from).size(), to);
+	}
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(bench, why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	REQUIRE_MESSAGE(ui->lab().advance(60 * 600, why), why); // ten minutes
 	ui->frame(0.0);

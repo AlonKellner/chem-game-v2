@@ -2,8 +2,8 @@
 	"format": "chem-bench/2",
 	"note": "A manometer (GAME_SPEC §13, Columns of mercury; §13.7; Stage 102): a 250 mL conical flask of air over the lab's burner (its valve shut), stoppered, a U of glass tubing of a 5 mm bore from inside it out through its stopper, 14 cm of mercury in each leg of the U, the far end open to the room. Warmed, the flask's air presses harder, and the mercury stands higher in the open leg than in the flask's by its pressure over the room's: 133.3 Pa a millimetre (mercury's weight at 20 C).",
 	"grid": [
-		28,
-		15
+		56,
+		30
 	],
 	"room": {
 		"celsius": 20,
@@ -18,16 +18,16 @@
 			"glassware": "conical_flask",
 			"wall_g": 110,
 			"at": [
-				6,
-				8
+				20,
+				23
 			]
 		},
 		{
 			"id": "stopper",
 			"kind": "stopper",
 			"at": [
-				20,
-				13
+				34,
+				28
 			],
 			"wall": "latex",
 			"wall_g": 8,
@@ -40,8 +40,8 @@
 			"celsius": 1927,
 			"conductance": 0.25,
 			"at": [
-				20,
-				9
+				34,
+				24
 			]
 		}
 	],
@@ -57,35 +57,35 @@
 			"bore_mm": 5,
 			"path": [
 				[
-					25.532,
+					73.191,
 					14.0
 				],
 				[
-					25.532,
+					73.191,
 					44.0
 				],
 				[
-					44.0,
+					91.66,
 					44.0
 				],
 				[
-					44.0,
+					91.66,
 					3.0
 				],
 				[
-					50.0,
+					97.66,
 					3.0
 				],
 				[
-					50.0,
+					97.66,
 					44.0
 				]
 			],
 			"fill": [
 				{
 					"species": "mercury",
-					"from_cm": 74.18,
-					"to_cm": 108.18
+					"from_cm": 74.181,
+					"to_cm": 108.181
 				}
 			]
 		},

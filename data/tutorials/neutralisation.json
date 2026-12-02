@@ -10,7 +10,7 @@
 			"text": "Drag a monitor out of the parts drawer onto a free square. Drag from its sensing port onto the beaker. Click \"vessel\", then \"pH\".",
 			"why": "The beaker holds 25 mL of 1 M sulfuric acid: 0.05 mol of hydrogen ions. The bottle holds 1 M sodium hydroxide, a base: each NaOH gives a hydroxide ion, OH-.",
 			"checks": [{"text": "a monitor reads the beaker's pH", "when": {"editor": {"editing": "monitor", "item": "beaker", "what": "ph"}}}],
-			"play": [{"drag": ["drawer:monitor", "square:1,1"]}, {"drag": ["sense:monitor1", "item:beaker"]}, {"click": "edit:kind:vessel"}, {"click": "edit:quantity:ph"}]
+			"play": [{"drag": ["drawer:monitor", "square:15,16"]}, {"drag": ["sense:monitor1", "item:beaker"]}, {"click": "edit:kind:vessel"}, {"click": "edit:quantity:ph"}]
 		},
 		{
 			"title": "Above pH 7",

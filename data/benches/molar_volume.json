@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "A gas's molar volume (GAME_SPEC §6 Pistons, §13.7, Stage 79; docs/CURRICULUM.md, experiment 28): a 250 mL conical flask of 20 mL of 1 M sulfuric acid (0.02 mol in 19.2 g of water), a jar of 0.50 g of malachite (2.26 mmol, its carbonate 2.26 mmol of carbon dioxide), and a 100 mL glass gas syringe, empty, its plunger free. The malachite tipped in, the syringe put on the flask's mouth at once: the carbon dioxide pushes its plunger out, at the room's pressure, by about 55 mL at 20 C (a little of it dissolves in the acid): its volume over its moles, about 24 L/mol.",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -17,10 +14,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 100,
-			"at": [
-				12,
-				7
-			],
+			"at": [26, 22],
 			"label": "20 mL of 1 M sulfuric acid",
 			"contents": {
 				"water": {
@@ -38,10 +32,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				6,
-				8
-			],
+			"at": [20, 23],
 			"label": "0.50 g of malachite",
 			"contents": {
 				"malachite": {
@@ -58,10 +49,7 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"plunger_ml": 0,
-			"at": [
-				20,
-				6
-			],
+			"at": [34, 21],
 			"label": "a gas syringe, empty"
 		}
 	]

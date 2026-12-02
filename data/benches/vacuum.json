@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "The vacuum experiment's bench (GAME_SPEC §6, §13.7, Stage 41): a flask of 100 g of water on the bench, a stopper and a burner in the cabinet, as data/benches/pressure.json has them.",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -17,10 +14,7 @@
 			"wall": "glass",
 			"glassware": "conical_flask",
 			"wall_g": 100,
-			"at": [
-				11,
-				6
-			],
+			"at": [25, 21],
 			"contents": {
 				"water": {
 					"g": 100

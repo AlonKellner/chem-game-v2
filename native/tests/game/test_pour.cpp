@@ -359,7 +359,7 @@ TEST_CASE("pour: a vessel set upside down is drawn upside down over what it pour
 	int compared = 0, visible = 0;
 	for (const float f : { 0.12f, 0.3f, 0.5f, 0.7f, 0.9f }) { // down the bottle: its base, now at the top; its shoulder; its acid; its neck
 		const int y = static_cast<int>(rect[1] + f * rect[3]);
-		for (int x = static_cast<int>(rect[0]) + 1; x < static_cast<int>(rect[0] + rect[2]); x += 3 * sparse()) { // (Stage 68: every sparse()-th)
+		for (int x = static_cast<int>(rect[0]) + 1; x < static_cast<int>(rect[0] + rect[2]); x += (3 * sparse() + 1) / 2) { // (Stage 68: every sparse()-th; Stage 134: twice as dense, the bottle half as wide)
 			if (lab::optics_cover(scene, x, y) <= 0.0) {
 				continue;
 			}

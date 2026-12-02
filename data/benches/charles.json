@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "Charles's law and absolute zero (GAME_SPEC §6 Pistons, §13.7, Stage 79; docs/CURRICULUM.md, experiment 27; asked for by the user, 2026-11-27: a cool bath and a hot bath, the syringe submerged in one or the other, its air expanding or contracting, the plunger moving): a capped glass gas syringe of 30 mL of air at 20 C, its plunger free; a 250 mL beaker of ice water at 0 C (60 g of crushed ice in 160 g of water) and one of 220 g of water at 80 C. Stood in either, its air takes the bath's temperature through its glass and its plunger follows: V/T stands, and the line through the two points reaches nothing near -273 C.",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -18,10 +15,7 @@
 			"wall": "glass",
 			"wall_g": 60,
 			"plunger_ml": 30,
-			"at": [
-				6,
-				6
-			],
+			"at": [20, 21],
 			"capped": true,
 			"label": "30 mL of air, capped"
 		},
@@ -33,10 +27,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"celsius": 0,
-			"at": [
-				12,
-				8
-			],
+			"at": [26, 23],
 			"label": "ice water",
 			"contents": {
 				"ice": {
@@ -56,10 +47,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"celsius": 80,
-			"at": [
-				18,
-				8
-			],
+			"at": [32, 23],
 			"label": "hot water",
 			"contents": {
 				"water": {
