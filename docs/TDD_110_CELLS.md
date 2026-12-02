@@ -1,0 +1,70 @@
+# TDD 110: Cells and circuits (Stage 110)
+
+## The request
+
+Curriculum step H (`docs/CURRICULUM.md`: C6, T9; experiments 48 and 49). Approved first on 2026-11-28 (the user's
+choices then: full kinetics and resistance, Butler–Volmer with measured exchange currents capped by transport, plus
+I·R from Stage 65's conductivity; one rule for the current through any solution, every ionic path carrying it by its
+ions' transport numbers; electrodes split their beaker and hold it, for which Stage 112 was built first). Taken up
+again on 2026-12-02. The user: "Let's do electrochemistry. Let's include electrolysis in that, and an electrochemical
+battery. This should use the horizontal side by side cells feature, to allow the horizontal exchange of ions. Also,
+if there's an experiment which could visually show the horizontal difference due to an electrochemical process - add
+it to be a part of the stage."
+
+The user's choices (2026-12-02):
+- **three stages**, each signed off before the next: 110 the circuit, electrodes, leads, a voltmeter, a salt bridge
+  and the galvanic cell (experiment 48); 139 electrolysis (a power supply, copper plating and Faraday's constant,
+  experiment 49, and potassium iodide with phenolphthalein on graphite in one split beaker, the visible one); 140 a
+  battery (porous-pot Daniell cells in series lighting a red LED, then a discharge through a resistor);
+- **the salt bridge** an inverted U of potassium nitrate in agar gel, on the core's tubes, **one slug** (§20);
+- **electrodes are rods**.
+
+GAME_SPEC: §4.3 (three primitives), §9 "Cells and circuits", §6 Tubes (what is dissolved crosses; a gel), §10
+(transport numbers), §13 (electrodes, leads, a multimeter, a salt bridge), §18 (J1 to J4), §20.
+
+| Phase | Topic | Status |
+|---|---|---|
+| 110.1 | Spec; the sources read and their rows verified (`docs/DATA_SOURCES.md`, `data/sources.json`) | Spec drafted; data in progress |
+| 110.2 | The primitive: half-reactions (`data/electrodes.json`, `HalfReaction`, datagen's refusals), `World::conduct`, the ledger's `Conduct`, C5, C8, T1's replay | In progress |
+| 110.3 | The circuit: `chem/circuit.hpp`, transport numbers (`ion_terms`), electrode cells and contacts, `Simulation::conduct()`, the split and hold, J1 to J4 | |
+| 110.4 | Tubes carry what is dissolved; a gel | |
+| 110.5 | The lab: electrodes, leads, the multimeter, the bridge; readings; save, load, digest; the screen | |
+| 110.6 | The drawing: rods, leads, the meter, the bridge | |
+| 110.7 | The experiment `galvanic_cell` | |
+| 110.8 | Docs, the commit gate, the pre-land; the user's sign-off | |
+
+## 110.2 The primitive
+
+- **Half-reactions** (`data/electrodes.json`, `chem-electrodes/1`): each couple written as its reduction with its
+  electrons, `"Zn+2(aq) + 2 e- -> Zn(s)"`; `chem_datagen` counts the electrons from the equation (none given out: a
+  half-reaction is written as its reduction) and builds each through `HalfReaction::make` (species.hpp), which refuses
+  one that does not balance in its elements with its charge its electrons' (`balanced_half`, also the generated
+  table's `static_assert`), one with no solid, one naming a gas, a formula unit or a wall. ctest
+  `datagen_refuses_half_unbalanced` (`Cu+2(aq) + e- -> Cu(s)`) and `datagen_refuses_half_electrons_given`.
+  `chem::builtin_half_reactions()`, `chem::builtin::half::zinc`, `::copper`.
+- **`World::conduct(legs)`**: legs of three kinds (`Leg`, world.hpp): an electrode's half-reaction (its solids'
+  changes in the electrode's cell, the rest in the liquid's, and the electrons it took in), ions migrating between two
+  liquid cells, energy along an edge. Validated whole before anything changes: each leg along an open edge between its
+  two cells; an electrode leg balanced in every element with its species' charge minus its electrons
+  (`Refusal::Unbalanced`); a migration of dissolved species only, none negative; electrons cancelling over the legs
+  (`Unbalanced`); every cell's charge unchanged (`Refusal::Charged`); nothing below nought, no matter into a
+  reservoir, nothing overflowing. One ledger entry, `LedgerEntry::Kind::Conduct`, holding the legs.
+- **The checks**: C5 replays the legs (`apply_conduct`, invariants.cpp); C8 judges a circuit's half-reactions all
+  together (balanced in every element and in charge: the electrons one electrode gives the other takes); T1's replay
+  applies them and leaves their direction to J2; N1 is as it was (every cell ends the entry neutral).
+
+Gates (`native/tests/test_conduct.cpp`): a Daniell-like circuit of a toy metal applied, every cell's amounts and
+energy as the legs say, one entry, every invariant silent; nine corruptions refused with the state and the ledger
+untouched (no migration, half of one, an electrode's electrons wrong, electrons that do not cancel, an atom from
+nowhere, a leg along an edge that does not join its cells, more metal than the rod holds, a gas migrating, an energy
+leg carrying an ion); C5, C8 and N1 each firing on a corrupted trace.
+
+## Data (110.1)
+
+Sources found by an earlier session (2026-11-28, kept in this session's scratchpad `src110/`) and being verified:
+Tanaka and Tamamushi 1964's compilation (Parsons 1959: Cu and Zn in their 1 M sulfates, log i₀ = −4.7 A/cm², α ½),
+Mattsson and Bockris 1959 (3.7 mA/cm² in 0.15 N CuSO₄ and 1 N H₂SO₄, a secondary quote), Buckbee, Surdzial and Metz
+1969 (a Daniell cell, 1.0913 V at 25 C, ZnSO₄ 1 m || CuSO₄ 1 M, a KCl paper bridge), Kita and Kurisu 1973 (hydrogen
+on copper and zinc, Stage 139), NBS Circular 52 (copper plating's efficiency, Stage 139).
+
+## Open

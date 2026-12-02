@@ -548,12 +548,56 @@ Violations check_L2(std::span<const double> x, std::span<const double> before, s
 	return out;
 }
 
+// (Stage 110) a circuit's legs applied to a replay, each cell's changes as World::conduct made them; false where a leg
+// names a cell, an edge or a species the world does not have (C5 says so)
+static bool apply_conduct(const SpeciesTable &table, const StepTrace &trace, const LedgerEntry &entry, Snapshot &replay) {
+	bool known = true;
+	for (const Leg &leg : entry.legs) {
+		if (!cell_in(trace, leg.a) || !cell_in(trace, leg.b)) {
+			known = false;
+			continue;
+		}
+		CellState &a = replay.cells[static_cast<size_t>(leg.a.index)];
+		CellState &b = replay.cells[static_cast<size_t>(leg.b.index)];
+		const auto move = [&](CellState &cell, const SpeciesAmount &m, int64_t sign) {
+			if (!table.has(m.species)) {
+				known = false;
+				return;
+			}
+			const auto s = static_cast<size_t>(m.species.index);
+			cell.amount[s] = wrap_add(cell.amount[s], sign * m.amount.quanta);
+		};
+		if (leg.kind == Leg::Kind::Electrode) {
+			for (const SpeciesAmount &m : leg.metal) {
+				move(a, m, 1);
+			}
+			for (const SpeciesAmount &m : leg.liquid) {
+				move(b, m, 1);
+			}
+		} else if (leg.kind == Leg::Kind::Migration) {
+			for (const SpeciesAmount &m : leg.liquid) {
+				move(a, m, -1);
+				move(b, m, 1);
+			}
+		}
+		a.energy = wrap_add(a.energy, -leg.energy.quanta);
+		b.energy = wrap_add(b.energy, leg.energy.quanta);
+	}
+	return known;
+}
+
 Violations check_C5(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	Snapshot &replay = replay_of(trace.before);
 	const auto species = static_cast<size_t>(table.species_count());
 	for (size_t i = 0; i < trace.ledger.size(); ++i) {
 		const LedgerEntry &entry = trace.ledger[i];
+		if (entry.kind == LedgerEntry::Kind::Conduct) {
+			if (!apply_conduct(table, trace, entry, replay) && out.size() < MAX_MESSAGES) {
+				out.push_back(text("C5: step %lld: circuit %lld names a cell or a species the world does not have", static_cast<long long>(trace.step), static_cast<long long>(i)));
+			}
+			continue;
+		}
 		const bool transfer = entry.kind == LedgerEntry::Kind::Transfer;
 		if (!cell_in(trace, entry.from) || (transfer && !cell_in(trace, entry.to))) {
 			if (out.size() < MAX_MESSAGES) {
@@ -658,13 +702,21 @@ Violations check_C8(const SpeciesTable &table, const StepTrace &trace) {
 	Violations out;
 	for (size_t i = 0; i < trace.ledger.size() && out.size() < MAX_MESSAGES; ++i) {
 		const LedgerEntry &entry = trace.ledger[i];
-		if (entry.kind != LedgerEntry::Kind::Transform) {
+		if (entry.kind != LedgerEntry::Kind::Transform && entry.kind != LedgerEntry::Kind::Conduct) {
 			continue;
 		}
 		std::array<int64_t, MAX_ELEMENTS> atoms{};
 		int64_t charge = 0;
 		bool known = true;
-		for (const SpeciesAmount &d : entry.delta) {
+		// (Stage 110) a circuit's half-reactions all together: the electrons one gives the other takes
+		std::vector<SpeciesAmount> changed;
+		for (const Leg &leg : entry.legs) {
+			if (leg.kind == Leg::Kind::Electrode) {
+				changed.insert(changed.end(), leg.metal.begin(), leg.metal.end());
+				changed.insert(changed.end(), leg.liquid.begin(), leg.liquid.end());
+			}
+		}
+		for (const SpeciesAmount &d : entry.kind == LedgerEntry::Kind::Conduct ? std::span<const SpeciesAmount>(changed) : std::span<const SpeciesAmount>(entry.delta)) {
 			if (!table.has(d.species)) {
 				known = false;
 				break;
@@ -680,7 +732,9 @@ Violations check_C8(const SpeciesTable &table, const StepTrace &trace) {
 			zero = zero && a == 0;
 		}
 		if (!zero) {
-			out.push_back(text("C8: step %lld: transform %lld is not balanced in every element and in charge", static_cast<long long>(trace.step), static_cast<long long>(i)));
+			out.push_back(text(entry.kind == LedgerEntry::Kind::Conduct ? "C8: step %lld: circuit %lld's half-reactions are not balanced in every element and in charge" :
+																		   "C8: step %lld: transform %lld is not balanced in every element and in charge",
+					static_cast<long long>(trace.step), static_cast<long long>(i)));
 		}
 	}
 	return out;
@@ -781,6 +835,10 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 	};
 	for (size_t i = 0; i < trace.ledger.size(); ++i) {
 		const LedgerEntry &entry = trace.ledger[i];
+		if (entry.kind == LedgerEntry::Kind::Conduct) {
+			apply_conduct(table, trace, entry, replay); // (Stage 110) its direction is J2's
+			continue;
+		}
 		const bool transfer = entry.kind == LedgerEntry::Kind::Transfer;
 		if (!cell_in(trace, entry.from) || (transfer && !cell_in(trace, entry.to))) {
 			continue; // C5 reports it

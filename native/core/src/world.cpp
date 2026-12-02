@@ -38,6 +38,10 @@ const char *refusal_text(Refusal r) {
 			return "an edge joins two different cells";
 		case Refusal::Reservoir:
 			return "a reservoir holds energy, never matter";
+		case Refusal::Unbalanced:
+			return "a half-reaction not balanced with its electrons, or electrons that do not cancel";
+		case Refusal::Charged:
+			return "a circuit's legs would leave a cell charged";
 		case Refusal::BadValue:
 			return "the value must be finite and not negative";
 		case Refusal::Wall:
@@ -961,6 +965,179 @@ Refusal World::transform(CellId cell, const Reaction &reaction, int64_t extent) 
 		tend_particles(state, d.species);
 	}
 	ledger_.push_back(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(delta), Energy{}, extent });
+	return Refusal::None;
+}
+
+Refusal World::conduct(std::span<const Leg> legs) {
+	if (legs.empty()) {
+		return Refusal::None;
+	}
+	// every cell's change over all the legs, validated before anything changes
+	struct Change {
+		size_t cell;
+		std::vector<int64_t> amount; // by species, signed
+		int64_t energy = 0;
+		int64_t charge = 0;
+	};
+	std::vector<Change> changes;
+	const auto species = static_cast<size_t>(table_->species_count());
+	const auto change_of = [&](CellId c) -> Change & {
+		const auto i = static_cast<size_t>(c.index);
+		for (Change &ch : changes) {
+			if (ch.cell == i) {
+				return ch;
+			}
+		}
+		changes.push_back(Change{ i, std::vector<int64_t>(species, 0), 0, 0 });
+		return changes.back();
+	};
+	int64_t electrons = 0;
+	bool overflow = false;
+	const auto add = [&](int64_t &to, int64_t by) {
+		overflow = overflow || add_overflows(to, by);
+		if (!overflow) {
+			to += by;
+		}
+	};
+	for (const Leg &leg : legs) {
+		if (leg.edge.index < 0 || static_cast<size_t>(leg.edge.index) >= edges_.size() || !edges_[static_cast<size_t>(leg.edge.index)].open) {
+			return Refusal::UnknownEdge;
+		}
+		const Edge &e = edges_[static_cast<size_t>(leg.edge.index)];
+		if (!known(leg.a) || !known(leg.b)) {
+			return Refusal::UnknownCell;
+		}
+		if (!((leg.a == e.a && leg.b == e.b) || (leg.a == e.b && leg.b == e.a))) {
+			return Refusal::NotOnEdge;
+		}
+		const bool reservoir = meta_[static_cast<size_t>(leg.a.index)].reservoir || meta_[static_cast<size_t>(leg.b.index)].reservoir;
+		if (leg.energy.quanta == std::numeric_limits<int64_t>::min()) {
+			return Refusal::Overflow;
+		}
+		if (leg.kind == Leg::Kind::Energy) {
+			if (!leg.metal.empty() || !leg.liquid.empty() || leg.electrons != 0) {
+				return Refusal::BadValue;
+			}
+		} else if (reservoir && (!leg.metal.empty() || !leg.liquid.empty())) {
+			return Refusal::Reservoir;
+		}
+		std::array<int64_t, MAX_ELEMENTS> atoms{};
+		int64_t charge = 0;
+		const auto count = [&](const SpeciesAmount &m, int64_t sign) -> Refusal {
+			if (!table_->has(m.species)) {
+				return Refusal::UnknownSpecies;
+			}
+			const SpeciesDef &def = table_->species(m.species);
+			if (def.wall) {
+				return Refusal::Wall;
+			}
+			if (mul_overflows(def.charge, m.amount.quanta)) {
+				return Refusal::Overflow;
+			}
+			for (size_t k = 0; k < atoms.size(); ++k) {
+				if (mul_overflows(def.atoms[k], m.amount.quanta)) {
+					return Refusal::Overflow;
+				}
+				add(atoms[k], sign * def.atoms[k] * m.amount.quanta);
+			}
+			add(charge, sign * def.charge * m.amount.quanta);
+			return Refusal::None;
+		};
+		if (leg.kind == Leg::Kind::Electrode) {
+			for (const SpeciesAmount &m : leg.metal) {
+				if (const Refusal r = count(m, 1); r != Refusal::None) {
+					return r;
+				}
+				add(change_of(leg.a).amount[static_cast<size_t>(m.species.index)], m.amount.quanta);
+			}
+			for (const SpeciesAmount &m : leg.liquid) {
+				if (const Refusal r = count(m, 1); r != Refusal::None) {
+					return r;
+				}
+				add(change_of(leg.b).amount[static_cast<size_t>(m.species.index)], m.amount.quanta);
+			}
+			// balanced in every element, its species' charge the electrons it took in (a reduction: Ox + n e- -> Red)
+			bool balanced = charge == -leg.electrons && leg.electrons != 0;
+			for (const int64_t v : atoms) {
+				balanced = balanced && v == 0;
+			}
+			if (!balanced) {
+				return Refusal::Unbalanced;
+			}
+			add(electrons, leg.electrons);
+			add(change_of(leg.b).charge, charge); // the liquid takes the ions' charge; the metal's solids none
+		} else if (leg.kind == Leg::Kind::Migration) {
+			if (!leg.metal.empty() || leg.electrons != 0) {
+				return Refusal::BadValue;
+			}
+			for (const SpeciesAmount &m : leg.liquid) {
+				if (m.amount.quanta < 0) {
+					return Refusal::NegativeAmount;
+				}
+				if (table_->has(m.species) && table_->species(m.species).phase != Phase::Aqueous) {
+					return Refusal::PhaseNotAllowed;
+				}
+				if (const Refusal r = count(m, 1); r != Refusal::None) {
+					return r;
+				}
+				add(change_of(leg.a).amount[static_cast<size_t>(m.species.index)], -m.amount.quanta);
+				add(change_of(leg.b).amount[static_cast<size_t>(m.species.index)], m.amount.quanta);
+			}
+			add(change_of(leg.a).charge, -charge);
+			add(change_of(leg.b).charge, charge);
+		}
+		add(change_of(leg.a).energy, -leg.energy.quanta);
+		add(change_of(leg.b).energy, leg.energy.quanta);
+		if (overflow) {
+			return Refusal::Overflow;
+		}
+	}
+	// the electrons one electrode gives the other takes; no cell is left charged
+	if (electrons != 0) {
+		return Refusal::Unbalanced;
+	}
+	for (const Change &ch : changes) {
+		if (ch.charge != 0) {
+			return Refusal::Charged;
+		}
+	}
+	for (const Change &ch : changes) {
+		const CellState &state = cells_[ch.cell];
+		for (size_t s = 0; s < species; ++s) {
+			if (ch.amount[s] == 0) {
+				continue;
+			}
+			if (add_overflows(state.amount[s], ch.amount[s])) {
+				return Refusal::Overflow;
+			}
+			if (state.amount[s] + ch.amount[s] < 0) {
+				return Refusal::Insufficient;
+			}
+		}
+		if (add_overflows(state.energy, ch.energy)) {
+			return Refusal::Overflow;
+		}
+	}
+	// apply
+	for (const Change &ch : changes) {
+		CellState &state = cells_[ch.cell];
+		const bool matter = std::any_of(ch.amount.begin(), ch.amount.end(), [](int64_t v) { return v != 0; });
+		if (matter) {
+			touch(ch.cell);
+		} else if (ch.energy != 0) {
+			touch_energy(ch.cell);
+		}
+		for (size_t s = 0; s < species; ++s) {
+			if (ch.amount[s] != 0) {
+				state.amount[s] += ch.amount[s];
+				tend_particles(state, SpeciesId{ static_cast<int32_t>(s) });
+			}
+		}
+		state.energy += ch.energy;
+	}
+	LedgerEntry entry{ LedgerEntry::Kind::Conduct, EdgeId{}, CellId{}, CellId{}, {}, Energy{}, 0 };
+	entry.legs.assign(legs.begin(), legs.end());
+	ledger_.push_back(std::move(entry));
 	return Refusal::None;
 }
 

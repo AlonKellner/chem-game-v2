@@ -818,6 +818,55 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		reactions.push_back(row);
 	}
 
+	// (Stage 110) the couples at an electrode (data/electrodes.json): each written as its reduction with its electrons
+	// ("Zn+2(aq) + 2 e- -> Zn(s)"), built through HalfReaction::make, so one that does not balance in its elements, or
+	// whose charge is not its electrons', fails the build
+	struct HalfRow {
+		std::string id;
+		std::vector<chem::Term> terms;
+		int32_t electrons = 0;
+	};
+	std::vector<HalfRow> halves;
+	if (std::filesystem::exists(data / "electrodes.json")) {
+		const std::string electrodes_file = (data / "electrodes.json").string();
+		const json electrodes_json = load(data / "electrodes.json", "chem-electrodes/1");
+		for (const json &h : electrodes_json.at("halves")) {
+			HalfRow row;
+			row.id = h.at("id").get<std::string>();
+			if (!is_identifier(row.id)) {
+				fail(electrodes_file, "half-reaction id \"" + row.id + "\" is not a lower-case identifier");
+			}
+			for (const HalfRow &other : halves) {
+				if (other.id == row.id) {
+					fail(electrodes_file, "half-reaction " + row.id + " is listed twice");
+				}
+			}
+			const std::string equation = h.at("equation").get<std::string>();
+			std::vector<chemdata::EquationTerm> terms;
+			if (!chemdata::parse_equation(equation, terms, why)) {
+				fail(electrodes_file, "half-reaction " + row.id + ": \"" + equation + "\": " + why);
+			}
+			for (const chemdata::EquationTerm &t : terms) {
+				if (t.species == "e-") {
+					if (t.nu > 0) {
+						fail(electrodes_file, "half-reaction " + row.id + ": \"" + equation + "\": a half-reaction is written as its reduction, its electrons taken in");
+					}
+					row.electrons += -t.nu;
+					continue;
+				}
+				const auto found = by_key.find(t.species);
+				if (found == by_key.end()) {
+					fail(electrodes_file, "half-reaction " + row.id + ": species " + t.species + " is not in species.json");
+				}
+				row.terms.push_back(chem::Term{ chem::SpeciesId{ found->second }, t.nu });
+			}
+			if (!chem::HalfReaction::make(*table, row.id, row.terms, row.electrons, &why)) {
+				fail(electrodes_file, "\"" + equation + "\": " + why);
+			}
+			halves.push_back(row);
+		}
+	}
+
 	// ---- write
 	std::filesystem::create_directories(out / "include" / "chem");
 	std::ostringstream cpp;
@@ -1042,7 +1091,19 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	for (size_t k = 0; k < reactions.size(); ++k) {
 		cpp << "std::span<const Term>(W" << k << ", " << reactions[k].written.size() << "), ";
 	}
-	cpp << "};\n\treturn reaction < " << reactions.size() << " ? ALL[reaction] : std::span<const Term>();\n}\n\n"
+	cpp << "};\n\treturn reaction < " << reactions.size() << " ? ALL[reaction] : std::span<const Term>();\n}\n\n";
+	// (Stage 110) the half-reactions, made again through HalfReaction::make when the core loads them
+	cpp << "std::span<const HalfReaction> builtin_half_reactions() {\n\tstatic const std::vector<HalfReaction> halves = [] {\n\t\tstd::vector<HalfReaction> made;\n";
+	for (const HalfRow &row : halves) {
+		cpp << "\t\t{\n\t\t\tstatic constexpr Term T[] = { ";
+		for (const chem::Term &t : row.terms) {
+			cpp << "{ SpeciesId{ " << t.species.index << " }, " << t.nu << " }, ";
+		}
+		cpp << "};\n\t\t\tstatic_assert(balanced_half(SPECIES, T, " << row.electrons << "), \"data/electrodes.json: a half-reaction does not balance\");\n"
+			<< "\t\t\tstd::string why;\n\t\t\tstd::optional<HalfReaction> h = HalfReaction::make(builtin_species(), " << quoted(row.id) << ", T, " << row.electrons
+			<< ", &why);\n\t\t\tif (!h) {\n\t\t\t\tbroken(why);\n\t\t\t}\n\t\t\tmade.push_back(*h);\n\t\t}\n";
+	}
+	cpp << "\t\treturn made;\n\t}();\n\treturn halves;\n}\n\n"
 		<< "} // namespace chem\n";
 
 	std::ostringstream hpp;
@@ -1057,7 +1118,11 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	for (size_t i = 0; i < reactions.size(); ++i) {
 		hpp << "inline constexpr int " << reactions[i].id << " = " << i << ";\n";
 	}
-	hpp << "inline constexpr int COUNT = " << reactions.size() << ";\n} // namespace reaction\n\n} // namespace chem::builtin\n";
+	hpp << "inline constexpr int COUNT = " << reactions.size() << ";\n} // namespace reaction\n\nnamespace half {\n";
+	for (size_t i = 0; i < halves.size(); ++i) {
+		hpp << "inline constexpr int " << halves[i].id << " = " << i << ";\n";
+	}
+	hpp << "inline constexpr int COUNT = " << halves.size() << ";\n} // namespace half\n\n} // namespace chem::builtin\n";
 
 	// ---- light: the observer, the illuminant, and what each species does to it
 	const auto column_of = [&](const char *file, size_t column) {

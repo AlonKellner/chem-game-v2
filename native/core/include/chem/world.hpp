@@ -278,6 +278,29 @@ struct Tube {
 struct SpeciesAmount {
 	SpeciesId species;
 	Amount amount;
+	bool operator==(const SpeciesAmount &) const = default;
+};
+
+// (Stage 110, GAME_SPEC §4.3, §9 "Cells and circuits") One leg of a circuit's step (World::conduct). Alone a leg may
+// carry charge from one cell to another; a whole circuit's legs leave every cell's charge as it was.
+struct Leg {
+	enum class Kind : uint8_t {
+		// a half-reaction at an electrode: `metal` the changes in `a` (the electrode's cell: its solids), `liquid` the
+		// changes in `b` (the liquid it touches), signed; `electrons` the electrons it took in through the metal (n
+		// times its extent as a reduction; negative as it runs as an oxidation, giving them)
+		Electrode,
+		// ions moving from `a` to `b` (`metal` empty, `liquid` the amounts, each > 0)
+		Migration,
+		// energy alone from `a` to `b` (a reservoir's among them: the mains' work, the room's heat)
+		Energy,
+	};
+	Kind kind = Kind::Energy;
+	EdgeId edge;
+	CellId a, b;
+	std::vector<SpeciesAmount> metal = {}, liquid = {};
+	int64_t electrons = 0;
+	Energy energy; // every kind: the energy that went with it from `a` to `b` (signed)
+	bool operator==(const Leg &) const = default;
 };
 
 // One call of a primitive, as it was applied (GAME_SPEC §4.3: the ledger).
@@ -285,7 +308,8 @@ struct LedgerEntry {
 	// (Stage 88) Resize: a sealed vessel's cell `from` given a volume and a pressure over the room's, as the vessel was
 	// sized (World::press_layer, World::resize_column_top): no matter and no energy, but what its state is read with from
 	// there on (T1's replay)
-	enum class Kind : uint8_t { Transfer, Transform, Resize };
+	// (Stage 110) Conduct: one circuit's step, its legs (World::conduct); `edge`, `from`, `to` and `delta` unused
+	enum class Kind : uint8_t { Transfer, Transform, Resize, Conduct };
 	Kind kind = Kind::Transfer;
 	EdgeId edge; // Transfer
 	CellId from; // Transfer: the cell that gave; Transform: the cell
@@ -307,6 +331,7 @@ struct LedgerEntry {
 	// small to see); T1's
 	bool conducted = false;
 	double volume = 0.0, over = 0.0, cushion = 0.0; // Resize: the cell's volume (m^3), its pressure over the room's (Pa) and its cushion (m^3) from here on
+	std::vector<Leg> legs = {}; // (Stage 110) Conduct: the circuit's legs as applied
 };
 
 // (Stage 101) What a pump moved in a step, as the simulation reckoned it: along `edge` from `from` (at `from_pa`, `kelvin`;
@@ -432,6 +457,8 @@ enum class Refusal : int32_t {
 	BadValue, // a number that is negative or not finite, or a particle count for what is not a solid
 	Wall, // a vessel's own material does not move
 	WouldSeal, // a rigid cell would be sealed while not full at the room's pressure (a starved one)
+	Unbalanced, // (Stage 110) an electrode's leg not balanced in its elements or its electrons, or electrons that do not cancel
+	Charged, // (Stage 110) a circuit's legs that would leave a cell charged
 };
 const char *refusal_text(Refusal r);
 
@@ -604,6 +631,14 @@ public:
 	// backwards. Refused, with the state untouched, unless the cell holds what
 	// is consumed and nothing overflows.
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
+
+	// Primitive 3 (Stage 110, GAME_SPEC §4.3). One circuit's current over a step, applied at once: its legs. Refused,
+	// with the state untouched, unless each leg runs along an open edge between its two cells (an electrode's between
+	// its electrode's cell and its liquid's), each electrode leg is balanced in every element with the charge of its
+	// electrons, each migration moves only dissolved species and nothing negative, the electrons cancel over the
+	// legs, every cell's charge is the same after the legs as before, no cell is left holding less than nought,
+	// matter neither enters nor leaves a reservoir, and nothing overflows. One ledger entry of kind Conduct.
+	Refusal conduct(std::span<const Leg> legs);
 
 	// The topology changes between steps only (GAME_SPEC §4.5, step 1), except
 	// that an edge may be added at any time: a step's trace holds the edges as
