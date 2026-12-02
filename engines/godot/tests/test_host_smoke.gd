@@ -63,7 +63,7 @@ func test_it_opens_the_bench_with_everything_in_supplies() -> void:
 	assert_eq(_lab.message(), "")
 
 func test_dragging_puts_equipment_on_the_bench_and_together() -> void:
-	_drag("item:flask", "square:11,12")
+	_drag("item:flask", "square:25,27")
 	assert_eq(_item("flask")["place"], "bench")
 	_drag("item:burner", "item:flask")
 	assert_eq(_item("burner")["under"], "flask")
@@ -94,9 +94,9 @@ func test_it_opens_with_the_tutorial_and_follows_it() -> void:
 	assert_gt(t[2], 20)
 	_lab.frame(1.0)
 	assert_eq(int(JSON.parse_string(_lab.report())["step"]), 0, "the clock waits while it asks for a gesture")
-	_drag("item:burner", "square:11,12")
+	_drag("item:burner", "square:25,27")
 	assert_string_contains(_lab.message(), "Not now", "anything but the step's gesture is refused")
-	_drag("item:flask", "square:11,12")
+	_drag("item:flask", "square:25,27")
 	assert_eq(_lab.tutorial()[1], 1, "the flask on the bench passes the first step")
 
 func test_it_lists_the_experiments_and_a_free_tutorial_takes_any_gesture() -> void:
@@ -108,7 +108,7 @@ func test_it_lists_the_experiments_and_a_free_tutorial_takes_any_gesture() -> vo
 	assert_eq(_lab.experiment(), "demo", "the demo, as opened, is the catalogue's first")
 	_lab.set_strict(false)
 	assert_eq(_lab.tutorial()[3], 0, "free")
-	_drag("item:burner", "square:19,12")
+	_drag("item:burner", "square:33,27")
 	assert_eq(_lab.message(), "", "free: a gesture the step does not ask for is taken")
 	assert_eq(_item("burner")["place"], "bench")
 	assert_true(_lab.choose("vacuum"), "an experiment opened by its id")
@@ -125,7 +125,7 @@ func _click(what: String) -> void:
 	_lab.pointer(a.x, a.y, false)
 
 func test_a_timer_typed_in_rings_an_alarm_and_pauses_the_clock() -> void:
-	_drag("drawer:timer", "square:1,1")
+	_drag("drawer:timer", "square:15,16")
 	_click("edit:value")
 	# the engine's own key events reach the editor's field
 	for c in "3":
@@ -138,7 +138,7 @@ func test_a_timer_typed_in_rings_an_alarm_and_pauses_the_clock() -> void:
 	enter.keycode = KEY_ENTER
 	get_viewport().push_input(enter, true)
 	await wait_process_frames(2)
-	_drag("drawer:alarm", "square:3,1")
+	_drag("drawer:alarm", "square:17,16")
 	_drag("port:timer1", "item:alarm1")
 	assert_eq(_lab.signals().size(), 2, "a timer and an alarm")
 	assert_false(_lab.paused(), "the clock plays on once the timer is set")
@@ -181,7 +181,7 @@ func test_the_engines_mouse_reaches_the_screen() -> void:
 
 func test_the_wheel_a_pinch_and_a_key_reach_the_rooms_view() -> void:
 	# (Stage 42: the wheel zooms the room about the pointer, a pinch too; Home sees it whole again)
-	var at := _lab.locate("square:10,6")
+	var at := _lab.locate("square:24,21")
 	var wheel := InputEventMouseButton.new()
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
@@ -232,10 +232,10 @@ func test_the_debug_panels_export_is_written_to_user_saves() -> void:
 
 func test_a_thermal_camera_its_frame_carried_and_the_cabinet_scrolled_by_the_wheel() -> void:
 	# (Stage 48) taken from Supplies (Stage 61); its frame's handle dragged onto the room: fixed there
-	_drag("item:camera", "square:16,2")
+	_drag("item:camera", "square:30,17")
 	assert_eq(_item("camera")["place"], "bench")
 	assert_eq(_item("camera")["frame"], "home", "its frame over its own screen at first")
-	_drag("frame:camera", "square:4,8")
+	_drag("frame:camera", "square:18,23")
 	assert_true(_item("camera")["frame"] is Dictionary, "its frame on the room")
 	# the wheel over Supplies scrolls them: the room's view stays as it was
 	var wheel := InputEventMouseButton.new()

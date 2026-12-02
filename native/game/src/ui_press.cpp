@@ -561,23 +561,27 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (hit >= 0) { // (Stage 61: what is in Storage is taken up as anything off the bench is)
 		// a press takes it in hand; a release without moving it selects it (§13.3),
 		// and a drop the tutorial does not ask for is refused when it is let go
-		const Rect r = held_by ? *held_by : rect(hit); // (held where it was pressed: a supply's box, its copy's size)
-		drag = hit;
-		grab_x = x - r.x;
-		grab_y = y - r.y;
-		if (held_by) {
-			const Rect own = rect(hit); // (drawn() scales the hold from the copy's rectangle to its full size)
-			grab_x *= own.w / std::fmax(r.w, 1.0f);
-			grab_y *= own.h / std::fmax(r.h, 1.0f);
-		}
-		moved = false;
-		const ItemView &v = view.items[static_cast<size_t>(hit)];
-		if (v.place == "bench") { // held by the square under the pointer
-			anchor_c = std::clamp(static_cast<int>((x - BENCH.x) / square()) - v.col, 0, v.w - 1);
-			anchor_r = std::clamp(static_cast<int>((y - BENCH.y) / square()) - v.row, 0, v.h - 1);
-		} else { // held by its body, which lands under the pointer
-			body_square(hit, anchor_c, anchor_r);
-		}
+		grab(hit, x, y, held_by);
+	}
+}
+
+auto Ui::Impl::grab(int hit, float x, float y, std::optional<Rect> held_by) -> void {
+	const Rect r = held_by ? *held_by : rect(hit); // (held where it was pressed: a supply's box, its copy's size)
+	drag = hit;
+	grab_x = x - r.x;
+	grab_y = y - r.y;
+	if (held_by) {
+		const Rect own = rect(hit); // (drawn() scales the hold from the copy's rectangle to its full size)
+		grab_x *= own.w / std::fmax(r.w, 1.0f);
+		grab_y *= own.h / std::fmax(r.h, 1.0f);
+	}
+	moved = false;
+	const ItemView &v = view.items[static_cast<size_t>(hit)];
+	if (v.place == "bench") { // held by the square under the pointer
+		anchor_c = std::clamp(static_cast<int>((x - BENCH.x) / square()) - v.col, 0, v.w - 1);
+		anchor_r = std::clamp(static_cast<int>((y - BENCH.y) / square()) - v.row, 0, v.h - 1);
+	} else { // held by its body, which lands under the pointer
+		body_square(hit, anchor_c, anchor_r);
 	}
 }
 

@@ -33,7 +33,7 @@ TEST_CASE("wall pixels: every pixel of the wall is one colour the host paints th
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "flask", "at": [10, 6]})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "flask", "at": [24, 21]})", why), why);
 	ui->frame(0.0);
 	const lab::DrawList &list = ui->draw();
 	const lab::OpticsScene &scene = ui->optics();
@@ -71,7 +71,7 @@ TEST_CASE("wall pixels: the renderer's picture is the whole room; around a vesse
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	ui->frame(0.0);
 	const lab::OpticsScene empty = ui->optics(); // the bench with nothing on it
-	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "flask", "at": [10, 6]})", why), why);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "place", "item": "flask", "at": [24, 21]})", why), why);
 	ui->frame(0.0);
 	const lab::OpticsScene &scene = ui->optics();
 	float cx = 0, cy = 0;
@@ -107,8 +107,8 @@ TEST_CASE("wall pixels: signal parts side by side are each seen whole, a sensing
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	for (const char *c : { R"({"do": "part", "kind": "monitor", "at": [2, 2]})", R"({"do": "part", "kind": "monitor", "at": [3, 2]})", R"({"do": "part", "kind": "timer", "at": [2, 3]})",
-				 R"({"do": "part", "kind": "alarm", "at": [4, 2]})", R"({"do": "part", "kind": "monitor", "at": [3, 3]})", R"({"do": "place", "item": "flask", "at": [10, 6]})",
+	for (const char *c : { R"({"do": "part", "kind": "monitor", "at": [16, 17]})", R"({"do": "part", "kind": "monitor", "at": [17, 17]})", R"({"do": "part", "kind": "timer", "at": [16, 18]})",
+				 R"({"do": "part", "kind": "alarm", "at": [18, 17]})", R"({"do": "part", "kind": "monitor", "at": [17, 18]})", R"({"do": "place", "item": "flask", "at": [24, 21]})",
 				 R"({"do": "sense", "part": "monitor2", "item": "flask"})" }) {
 		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
 	}
@@ -118,8 +118,8 @@ TEST_CASE("wall pixels: signal parts side by side are each seen whole, a sensing
 	for (const char *part : { "monitor1", "monitor2", "timer1", "alarm1", "monitor3" }) {
 		float x = 0, y = 0;
 		REQUIRE(ui->locate(std::string("item:") + part, x, y));
-		for (const float dx : { -10.0f, 0.0f, 10.0f }) {
-			for (const float dy : { -10.0f, 10.0f }) {
+		for (const float dx : { -5.0f, 0.0f, 5.0f }) { // (Stage 134: a part fills its square, 20 px at the bench's scale)
+			for (const float dy : { -5.0f, 5.0f }) {
 				CAPTURE(part);
 				CAPTURE(dx);
 				CAPTURE(dy);
@@ -140,9 +140,9 @@ TEST_CASE("wall pixels: through a held vessel every part behind it is seen: two 
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	// two rows of three parts: six faces, with their lamps and ports, behind the flask's width and height
-	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [6, 6]})", R"({"do": "part", "kind": "monitor", "at": [7, 6]})", R"({"do": "part", "kind": "alarm", "at": [8, 6]})",
-				 R"({"do": "part", "kind": "notice", "at": [6, 7]})", R"({"do": "part", "kind": "writer", "at": [7, 7]})", R"({"do": "part", "kind": "controller", "at": [8, 7]})",
-				 R"({"do": "place", "item": "flask", "at": [16, 8]})", R"({"do": "sense", "part": "monitor1", "item": "flask"})", R"({"do": "place", "item": "acid", "at": [22, 8]})" }) {
+	for (const char *c : { R"({"do": "part", "kind": "timer", "at": [20, 21]})", R"({"do": "part", "kind": "monitor", "at": [21, 21]})", R"({"do": "part", "kind": "alarm", "at": [22, 21]})",
+				 R"({"do": "part", "kind": "notice", "at": [20, 22]})", R"({"do": "part", "kind": "writer", "at": [21, 22]})", R"({"do": "part", "kind": "controller", "at": [22, 22]})",
+				 R"({"do": "place", "item": "flask", "at": [30, 23]})", R"({"do": "sense", "part": "monitor1", "item": "flask"})", R"({"do": "place", "item": "acid", "at": [36, 23]})" }) {
 		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
 	}
 	ui->frame(0.0);
@@ -164,7 +164,7 @@ TEST_CASE("wall pixels: through a held vessel every part behind it is seen: two 
 		float x = 0, y = 0;
 		REQUIRE(ui->locate(std::string("item:") + part, x, y));
 		double rgb[3];
-		lab::optics_truth(scene, static_cast<int>(x) - 6, static_cast<int>(y) + 6, rgb); // its face, clear of its lamp and ports
+		lab::optics_truth(scene, static_cast<int>(x) - 3, static_cast<int>(y) - 2, rgb); // its face, clear of its lamp, its ports and a timer's strip (Stage 134: a 20 px square)
 		CAPTURE(std::string(part));
 		CHECK(rgb[1] < 0.4); // a dark face, not the lit wall (0.73)
 	}
@@ -174,7 +174,7 @@ TEST_CASE("wall pixels: a suspension stirred up in a conical flask is in the fla
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	for (const char *c : { R"({"do": "place", "item": "flask", "at": [10, 6]})", R"({"do": "place", "item": "jar", "at": [4, 6]})", R"({"do": "place", "item": "acid", "at": [16, 6]})",
+	for (const char *c : { R"({"do": "place", "item": "flask", "at": [24, 21]})", R"({"do": "place", "item": "jar", "at": [18, 21]})", R"({"do": "place", "item": "acid", "at": [30, 21]})",
 				 R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", R"({"do": "pour", "from": "acid", "to": "flask", "all": true})",
 				 R"({"do": "stir", "vessel": "flask", "on": true})" }) {
 		REQUIRE_MESSAGE(ui->lab().command(c, why), c << ": " << why);
@@ -185,8 +185,8 @@ TEST_CASE("wall pixels: a suspension stirred up in a conical flask is in the fla
 	// the same bench with no flask: what is behind it
 	std::unique_ptr<lab::Ui> bare = lab::Ui::open(read_file("data/benches/lab.json"), why);
 	REQUIRE(bare != nullptr);
-	REQUIRE(bare->lab().command(R"({"do": "place", "item": "jar", "at": [4, 6]})", why));
-	REQUIRE(bare->lab().command(R"({"do": "place", "item": "acid", "at": [16, 6]})", why));
+	REQUIRE(bare->lab().command(R"({"do": "place", "item": "jar", "at": [18, 21]})", why));
+	REQUIRE(bare->lab().command(R"({"do": "place", "item": "acid", "at": [30, 21]})", why));
 	bare->frame(0.0);
 	const lab::OpticsScene &behind = bare->optics();
 	namespace L = lab::optics_layout;

@@ -750,13 +750,17 @@ struct Ui::Impl {
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
 	// a balance (Stage 50): its case, the pan on it, and its display in the case's front; a vessel on it stands on the pan
 	static constexpr float BALANCE_W = 150, BALANCE_H = 44, BALANCE_PAN = 8;
-	static Rect balance_case(const Rect &r) { return Rect{ r.x, r.y + BALANCE_PAN, r.w, r.h - BALANCE_PAN }; }
-	static Rect balance_pan(const Rect &r) { return Rect{ r.x + r.w * 0.12f, r.y, r.w * 0.76f, BALANCE_PAN }; }
-	static Rect balance_display(const Rect &r) { return Rect{ r.x + r.w * 0.42f, r.y + BALANCE_PAN + 8, r.w * 0.52f, (r.h - BALANCE_PAN) * 0.5f }; }
+	// (Stage 134: its parts as shares of its drawn width, so at the bench's scale)
+	static Rect balance_case(const Rect &r) { const float pan = BALANCE_PAN * r.w / BALANCE_W; return Rect{ r.x, r.y + pan, r.w, r.h - pan }; }
+	static Rect balance_pan(const Rect &r) { return Rect{ r.x + r.w * 0.12f, r.y, r.w * 0.76f, BALANCE_PAN * r.w / BALANCE_W }; }
+	static Rect balance_display(const Rect &r) {
+		const float k = r.w / BALANCE_W;
+		return Rect{ r.x + r.w * 0.42f, r.y + (BALANCE_PAN + 8) * k, r.w * 0.52f, (r.h - BALANCE_PAN * k) * 0.5f };
+	}
 	// a spectrophotometer (Stage 55): its case, the well its cuvette stands in, its absorbance's display and its
 	// wavelength's on either side of the well
 	static constexpr float SPECTRO_W = 190, SPECTRO_H = 64, SPECTRO_WELL = 10;
-	static Rect spectro_case(const Rect &r) { return Rect{ r.x, r.y + SPECTRO_WELL, r.w, r.h - SPECTRO_WELL }; }
+	static Rect spectro_case(const Rect &r) { const float well = SPECTRO_WELL * r.w / SPECTRO_W; return Rect{ r.x, r.y + well, r.w, r.h - well }; }
 	static Rect spectro_well(const Rect &r) { return Rect{ r.cx() - 0.09f * r.w, r.y, 0.18f * r.w, SPECTRO_WELL * r.w / SPECTRO_W }; }
 	static Rect spectro_display(const Rect &r) { return Rect{ r.x + 0.06f * r.w, r.y + 0.36f * r.h, 0.34f * r.w, 0.34f * r.h }; }
 	static Rect spectro_nm_display(const Rect &r) { return Rect{ r.x + 0.64f * r.w, r.y + 0.36f * r.h, 0.28f * r.w, 0.34f * r.h }; }
@@ -805,16 +809,18 @@ struct Ui::Impl {
 	// the readout's button that puts the probe back in its holder, while its viewer is selected on the bench
 	bool probe_home_rect(int index, Rect &r) const;
 	// a lit burner's flame over its body `r`: from a short one, barely open, to a tall one, wide open
-	static Rect flame_rect(const Rect &r, double valve) {
-		const float flame = static_cast<float>(12.0 + 30.0 * valve);
-		return Rect{ r.cx() - 12, r.y - flame, 24, flame };
+	static Rect flame_rect(const Rect &r, double valve) { // (Stage 134: as shares of the burner's drawn width, 56 px at 1x)
+		const float k = r.w / 56.0f, flame = static_cast<float>(12.0 + 30.0 * valve) * k;
+		return Rect{ r.cx() - 12 * k, r.y - flame, 24 * k, flame };
 	}
 	// (Stage 124) a spirit burner's flame over its wick, and its cap over its collar
-	static Rect spirit_flame_rect(const Rect &r) {
-		return Rect{ r.cx() - 7, r.y - 38, 14, 34 };
+	static Rect spirit_flame_rect(const Rect &r) { // (Stage 134: as shares of its drawn width, 40 px at 1x)
+		const float k = r.w / 40.0f;
+		return Rect{ r.cx() - 7 * k, r.y - 38 * k, 14 * k, 34 * k };
 	}
 	static Rect spirit_cap_rect(const Rect &r) {
-		return Rect{ r.cx() - 9, r.y - 12, 18, 13 };
+		const float k = r.w / 40.0f;
+		return Rect{ r.cx() - 9 * k, r.y - 12 * k, 18 * k, 13 * k };
 	}
 	// (Stage 90) the burner whose lit flame is at (x, y), or -1
 	int flame_at(float x, float y) const;
@@ -847,8 +853,8 @@ struct Ui::Impl {
 	}
 	Rect handle_of(const Rect &r, const glass::Vessel &g, double ml) const {
 		const float px_cm = r.h / static_cast<float>(g.height), w = static_cast<float>(g.handle) * px_cm;
-		const float top = plunger_face(r, g, ml) - static_cast<float>(g.plunger_length) * px_cm;
-		return Rect{ r.cx() - w / 2, top - HANDLE_H, w, HANDLE_H };
+		const float top = plunger_face(r, g, ml) - static_cast<float>(g.plunger_length) * px_cm, h = HANDLE_H * px_cm / GLASS_PX_PER_CM; // (Stage 134: at the bench's scale)
+		return Rect{ r.cx() - w / 2, top - h, w, h };
 	}
 	static constexpr float HANDLE_H = 7.0f;
 	bool plunger_handle(int index, double ml, Rect &h) const;
@@ -1075,10 +1081,11 @@ struct Ui::Impl {
 	std::string tubing_chosen;
 	Rect tubing_menu{};
 	static Rect tubing_button() { return Rect{ DRAWER.x + 330, DRAWER.y + 180, 116, 30 }; }
-	float bench_px_x(double cm) const { return BENCH.x + static_cast<float>(cm) * GLASS_PX_PER_CM; }
-	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - STAND - static_cast<float>(cm) * GLASS_PX_PER_CM; }
-	double bench_cm_x(float at) const { return static_cast<double>(at - BENCH.x) / GLASS_PX_PER_CM; }
-	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - STAND - at) / GLASS_PX_PER_CM; }
+	// (Stage 134: at the bench's scale, as everything drawn on it)
+	float bench_px_x(double cm) const { return BENCH.x + static_cast<float>(cm) * glass_px_per_cm(); }
+	float bench_px_y(double cm) const { return BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - static_cast<float>(cm) * glass_px_per_cm(); }
+	double bench_cm_x(float at) const { return static_cast<double>(at - BENCH.x) / glass_px_per_cm(); }
+	double bench_cm_z(float at) const { return static_cast<double>(BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale() - at) / glass_px_per_cm(); }
 	// the vessel on the bench whose hollow holds a place (-1: none), and that vessel's brim's height
 	int vessel_holding(double x, double z, double *brim = nullptr) const;
 	// a point of the screen as a point of a tubing: on the lattice of half squares; in a vessel, at the height it is
@@ -1095,6 +1102,8 @@ struct Ui::Impl {
 	void paint_tubing();
 
 	void press(float x, float y);
+	// an item taken in hand where it was pressed: its hold, its anchor square (a supply's box held_by, Stage 61)
+	void grab(int hit, float x, float y, std::optional<Rect> held_by = std::nullopt);
 
 	// ------------------------------------------------------------- signals (§13.3)
 

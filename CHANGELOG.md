@@ -1,5 +1,31 @@
 # GAME_SPEC version history
 
+## 0.137.1 (2026-12-01, Stage 134; a taller bench; signed off by the user: "Approved, land and proceed")
+
+- §13, **a taller bench** (Stage 134, `docs/TDD_134_TALLER_BENCH.md`; the user, 2026-12-01: "at least 100 cm in
+  height, preferably more"; "Every bench"; "Specific benches are allowed to be smaller, but it's never the default";
+  "The bench must always have the same width/height ratio which fits the screen"): every bench is 56 x 30 squares
+  (191 x 102 cm), drawn at half the old scale; a bench's columns are its rows times 28/15 (Torricelli's 75 x 40), held
+  by the ctest `bench_shape`. Every bench's items keep their places by its foot and stand in its middle; tutorials,
+  plays and the host's scripts moved with them (`tools/taller_bench.py`). The session records are unchanged, digest
+  for digest.
+- Everything on the bench at its scale: caps, stopcocks, lamps, collars, a part's face, a plunger's handle (drawn and
+  read: dragged to 50 mL it set 47.5), the bench's centimetres (where tubing is laid, a carried thermometer's stem).
+- A signal part stays one square (the user's "One square, big clicks"): a press takes the nearest handle; a handle
+  pressed and let go where it was is a click on the part; what is in hand has no handles.
+- Beams kept by zone: 12.3 % saved on the half-scale bench (the user's floor of 10 %, 2026-12-02; Stage 133's "never
+  more spent" stands). A grab's margin about an item is at the bench's scale (a part's stays 6 px).
+  Stage 130's benches (alum, ammine) moved too; `tools/taller_bench.py` moves only what is not yet at the shape.
+- Open: at half scale O4 finds 1 to 5 edge pixels in 20,000 that settle short of the truth (the pass is its frames'
+  to a few thousandths), and an infrared flame pixel past the picture's range.
+## 0.137.0 (Stage 137; main's verification after Stage 133)
+
+- Main's verification after Stage 133 (26e5fe126, `immiscible_lab.4`, found by the tubing session): a body's colour tag
+  is made again only once its rows of light have moved visibly since it was last made (a hundredth of each, and a
+  ten-thousandth of what light there is), each body's tag and rows kept by its id from frame to frame
+  (`OpticsScene::colour_*`). A liquid cooling by thousandths of a degree moved its rows' last digits at every step,
+  and its vessel's pixels were read again at every step (Stage 133 hashed the rows exactly).
+
 ## 0.135.2 (Stage 133)
 
 - §12.3 (Stage 133, `docs/TDD_133_INNER_REFLECTIONS.md`; the user's rules, 2026-12-01): **a later clear surface's

@@ -3,10 +3,7 @@
 	"note": "Tetraamminecopper(II) sulfate (GAME_SPEC §9, §10, §13.7, Stage 130; docs/CURRICULUM.md, experiment 51): 2.50 g of copper sulfate pentahydrate dissolved in 6 M ammonia and water, deep blue; ethanol added, which the salt does not dissolve in, brings out [Cu(NH3)4]SO4.H2O; cooled in an ice bath, filtered into a weighed sintered glass crucible on a suction flask, washed with ethanol, dried by the air the suction draws through it and weighed: the percent yield.",
 	"readings": "instruments",
 	"seed": 131,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -16,10 +13,7 @@
 			"id": "scale",
 			"kind": "balance",
 			"model": "analytical",
-			"at": [
-				21,
-				12
-			]
+			"at": [35, 27]
 		},
 		{
 			"id": "ammonia",
@@ -28,10 +22,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				0,
-				7
-			],
+			"at": [14, 22],
 			"label": "ammonia, 6 M",
 			"contents": {
 				"water": {
@@ -49,10 +40,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 80,
-			"at": [
-				3,
-				7
-			],
+			"at": [17, 22],
 			"label": "copper sulfate crystals, 2.50 g",
 			"contents": {
 				"copper_sulfate_pentahydrate": {
@@ -68,10 +56,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				6,
-				7
-			],
+			"at": [20, 22],
 			"label": "water",
 			"contents": {
 				"water": {
@@ -87,10 +72,7 @@
 			"wall": "glass",
 			"wall_g": 250,
 			"celsius": 0,
-			"at": [
-				9,
-				7
-			],
+			"at": [23, 22],
 			"label": "an ice bath: crushed ice and its meltwater",
 			"contents": {
 				"ice": {
@@ -109,10 +91,7 @@
 			"volume_ml": 30,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				13,
-				1
-			],
+			"at": [27, 16],
 			"label": "filter crucible, P16, dried"
 		},
 		{
@@ -122,10 +101,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 100,
-			"at": [
-				13,
-				8
-			],
+			"at": [27, 23],
 			"label": "suction flask"
 		},
 		{
@@ -135,10 +111,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				25,
-				7
-			],
+			"at": [39, 22],
 			"label": "ethanol",
 			"contents": {
 				"ethanol": {

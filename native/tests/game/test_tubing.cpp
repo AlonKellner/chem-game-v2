@@ -90,8 +90,8 @@ std::string beaker_at(const std::string &id, int col, int row, double water_g) {
 		   std::to_string(water_g) + "}}}";
 }
 
-std::string bench_of(const std::string &items) {
-	return R"({"format": "chem-bench/2", "room": {"celsius": 25, "air_mol": 1000}, "items": [)" + items + "]}";
+std::string bench_of(const std::string &items, const std::string &grid = "") {
+	return R"({"format": "chem-bench/2", "room": {"celsius": 25, "air_mol": 1000}, )" + (grid.empty() ? std::string() : "\"grid\": " + grid + ", ") + R"("items": [)" + items + "]}";
 }
 
 // where a vessel stands, in the bench's centimetres: its axis and its base
@@ -461,8 +461,13 @@ TEST_CASE("tubing lab: two beakers on one level joined by a tubing full of water
 TEST_CASE("tubing ui: a laid tubing is in the scene in its sections: in the placed layer, each vessel's tube of that vessel's complex and the stretch between by itself; crossed by another, a bridge from each rim through every layer to its own, the rest there; what lies in it drawn; the pass's rays the truth's (O9) (Stage 97)") {
 	using namespace lab::optics_layout;
 	std::string why;
+	// (a bench of 28 x 15, drawn at the scale O9's allowance of grazing rays was set at: at the default bench's half
+	// scale the free stretch, 3 px across, is nearly all rim, and 2.2 % of its rays graze, each within a thousandth of a
+	// pixel of the truth's, over the allowance's one in fifty; Stage 134, docs/TDD_134_TALLER_BENCH.md)
 	auto ui = Ui::open(bench_of(beaker_at("high", 4, 6, 150) + ", " + beaker_at("low", 10, 8, 60) +
-								R"(, {"id": "s", "at": [16, 4], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "gas_syringe", "wall_g": 60, "plunger_ml": 5})"), why);
+										R"(, {"id": "s", "at": [16, 4], "kind": "vessel", "volume_ml": 100, "wall": "glass", "glassware": "gas_syringe", "wall_g": 60, "plunger_ml": 5})",
+								"[28, 15]"),
+					   why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
 	Lab &l = ui->lab();
 	ok(l, siphon_command(l, "siphon", "high", "low"));

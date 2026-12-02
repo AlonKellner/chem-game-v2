@@ -24,7 +24,7 @@
 			"title": "Off the balance, a burner under it",
 			"text": "Pick up the dish and click a free square of the bench. Then pick up the burner in Supplies and click the dish.",
 			"checks": [{"text": "the burner under the dish", "when": {"item": "burner", "under": "dish"}}],
-			"play": [{"drag": ["item:dish", "square:20,13"]}, {"drag": ["item:burner", "item:dish"]}]
+			"play": [{"drag": ["item:dish", "square:34,28"]}, {"drag": ["item:burner", "item:dish"]}]
 		},
 		{
 			"title": "Full flame",

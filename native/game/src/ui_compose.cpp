@@ -38,9 +38,14 @@ auto Ui::Impl::compose() -> void {
 	};
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
+		// (Stage 134) what is drawn on it at its own scale: the bench's, and the share of its size it is drawn at (in
+		// the cabinet's box, as small as fits it; 1 on the bench)
+		float sized_w = 0.0f, sized_h = 0.0f;
+		size_of(v, sized_w, sized_h);
+		const float fit = !is_part_kind(v.kind) && sized_h > 0.0f ? r.h / sized_h : 1.0f, ks = fit * px_scale();
 		const std::string who = i >= supply_base ? std::string(supply_name(v.id)) : v.id; // (Stage 61: a supply's box apart from its first copy)
 		if (v.kind == "stopper") { // rubber (Stage 28), opaque, lit by the room; (Stage 111) a lid, white porcelain
-			thing(who, "body", OpticsBody::Slab, r, v.lid_mm > 0.0 ? 2.0f : 4.0f, v.lid_mm > 0.0 ? "ground_glass" : "rubber", nullptr, in_hand);
+			thing(who, "body", OpticsBody::Slab, r, (v.lid_mm > 0.0 ? 2.0f : 4.0f) * ks, v.lid_mm > 0.0 ? "ground_glass" : "rubber", nullptr, in_hand);
 		} else if (v.kind == "vessel" || v.kind == "balloon") {
 			OpticsBody body{ &v, r.x, r.y, r.w, r.h };
 			body.layer = in_hand ? 1 : 0; // (Stage 83: standing in a vessel, in it: on its layer, linked below)
@@ -54,17 +59,17 @@ auto Ui::Impl::compose() -> void {
 			bodies.push_back(body);
 			const glass::Vessel *made = glass_of(v);
 			if (v.screwed && made != nullptr && made->syringe) { // (Stage 79) a syringe's nozzle capped, at its foot
-				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - 6, r.y + r.h - 4, 12, 9 }, 3.0f, "cap_plastic", nullptr, in_hand);
+				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - 6 * ks, r.y + r.h - 4 * ks, 12 * ks, 9 * ks }, 3.0f * ks, "cap_plastic", nullptr, in_hand);
 			} else if (made != nullptr && made->chamber) {
 				// (Stage 101) a bell jar: the rubber stopper in its neck, its glass stopcock's handle over it (along the bore,
 				// open; across it, shut); at its plate, its pump's lamp, lit while it runs
-				const float mouth = mouth_px(i) + 4;
-				thing(who, "stopper", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 6, mouth, 14 }, 4.0f, "rubber", nullptr, in_hand);
-				thing(who, "stopcock", OpticsBody::Slab, v.screwed ? Rect{ r.cx() - 10, r.y - 13, 20, 5 } : Rect{ r.cx() - 2.5f, r.y - 22, 5, 16 }, 3.0f, "ground_glass", nullptr, in_hand);
-				thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 14, r.y + r.h - 14, 8, 8 }, 4.0f, "lamp_glass", v.pumping ? "lamp_green" : nullptr, in_hand);
+				const float mouth = mouth_px(i) * fit + 4 * ks;
+				thing(who, "stopper", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 6 * ks, mouth, 14 * ks }, 4.0f * ks, "rubber", nullptr, in_hand);
+				thing(who, "stopcock", OpticsBody::Slab, v.screwed ? Rect{ r.cx() - 10 * ks, r.y - 13 * ks, 20 * ks, 5 * ks } : Rect{ r.cx() - 2.5f * ks, r.y - 22 * ks, 5 * ks, 16 * ks }, 3.0f * ks, "ground_glass", nullptr, in_hand);
+				thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 14 * ks, r.y + r.h - 14 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "lamp_glass", v.pumping ? "lamp_green" : nullptr, in_hand);
 			} else if (v.screwed) { // its screw cap on (Stage 28)
-				const float mouth = mouth_px(i) + 8;
-				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 8, mouth, 12 }, 3.0f, "cap_plastic", nullptr, in_hand);
+				const float mouth = mouth_px(i) * fit + 8 * ks;
+				thing(who, "cap", OpticsBody::Slab, Rect{ r.cx() - mouth / 2, r.y - 8 * ks, mouth, 12 * ks }, 3.0f * ks, "cap_plastic", nullptr, in_hand);
 			}
 			if (made != nullptr && made->syringe && !body.flipped && body.angle == 0.0f) {
 				// (Stage 79) its plunger: a rod of ground glass in its bore from the gas's top up out of the barrel, its
@@ -72,22 +77,22 @@ auto Ui::Impl::compose() -> void {
 				const float px_cm = r.h / static_cast<float>(made->height);
 				const float face = plunger_face(r, *made, v.plunger_ml), bore = static_cast<float>(0.5 * made->diameter - made->wall) * 2.0f * px_cm;
 				const Rect handle = handle_of(r, *made, v.plunger_ml);
-				thing(who, "plunger", OpticsBody::Slab, Rect{ r.cx() - bore / 2 + 0.5f, handle.y + handle.h, bore - 1.0f, face - handle.y - handle.h }, 3.0f, "ground_glass", nullptr, in_hand);
-				thing(who, "handle", OpticsBody::Slab, handle, 3.0f, "ground_glass", nullptr, in_hand);
+				thing(who, "plunger", OpticsBody::Slab, Rect{ r.cx() - bore / 2 + 0.5f, handle.y + handle.h, bore - 1.0f, face - handle.y - handle.h }, 3.0f * ks, "ground_glass", nullptr, in_hand);
+				thing(who, "handle", OpticsBody::Slab, handle, 3.0f * ks, "ground_glass", nullptr, in_hand);
 			}
 			if (v.condenser) {
-				bar(who, "outlet", r.x + r.w, r.y + r.h - 10, r.x + r.w + 26, r.y + r.h + 14, 2.0f, "outlet_glass", in_hand);
+				bar(who, "outlet", r.x + r.w, r.y + r.h - 10 * ks, r.x + r.w + 26 * ks, r.y + r.h + 14 * ks, 2.0f * ks, "outlet_glass", in_hand);
 			}
 			if (const glass::Vessel *g = glass_of(v); g != nullptr && (g->outlet || g->mark) && !body.flipped && body.angle == 0.0f) {
 				// (Stage 52) a burette's stopcock, a key across it; a mark etched round its neck, at its true volume
 				const float px_cm = r.h / static_cast<float>(g->height);
 				if (v.glassware == "burette") {
 					const float y = r.y + r.h - static_cast<float>(0.1 + 0.075 * g->height) * px_cm;
-					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 2.5f * r.w, y - 3.0f, 5.0f * r.w, 6.0f }, 2.0f, "cap_plastic", nullptr, in_hand);
+					thing(who, "stopcock", OpticsBody::Slab, Rect{ r.cx() - 2.5f * r.w, y - 3.0f * ks, 5.0f * r.w, 6.0f * ks }, 2.0f * ks, "cap_plastic", nullptr, in_hand);
 				}
 				if (g->mark && v.mark_ml) {
-					const float y = r.y + r.h - static_cast<float>(g->level(*v.mark_ml)) * px_cm, half = static_cast<float>(g->radius_inside(g->level(*v.mark_ml))) * px_cm + 2.0f;
-					bar(who, "mark", r.cx() - half, y, r.cx() + half, y, 1.0f, "lcd_black", in_hand);
+					const float y = r.y + r.h - static_cast<float>(g->level(*v.mark_ml)) * px_cm, half = static_cast<float>(g->radius_inside(g->level(*v.mark_ml))) * px_cm + 2.0f * ks;
+					bar(who, "mark", r.cx() - half, y, r.cx() + half, y, 1.0f * ks, "lcd_black", in_hand);
 				}
 			}
 		} else if (v.kind == "thermal") {
@@ -162,14 +167,14 @@ auto Ui::Impl::compose() -> void {
 			}
 		} else if (v.kind == "burner" && v.oven) {
 			// (Stage 85) a drying oven: its box, no flame (what stands in it is drawn over it)
-			thing(who, "body", OpticsBody::Slab, r, 3.0f, "burner_metal", nullptr, in_hand);
+			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
 		} else if (v.kind == "burner" && !v.lamp.empty()) {
 			// (Stage 85) a discharge lamp: its base, and over it (as a burner's flame) its tube of glowing gas, its lines at
 			// its power
-			const float base = 26.0f;
-			thing(who, "body", OpticsBody::Slab, Rect{ r.x, r.y + r.h - base, r.w, base }, 3.0f, "burner_metal", nullptr, in_hand);
+			const float base = 26.0f * ks;
+			thing(who, "body", OpticsBody::Slab, Rect{ r.x, r.y + r.h - base, r.w, base }, 3.0f * ks, "burner_metal", nullptr, in_hand);
 			if (v.valve > 0.0) {
-				const float wide = 10.0f;
+				const float wide = 10.0f * ks;
 				const size_t k = thing(who, "tube", OpticsBody::Cone, Rect{ r.cx() - wide * 0.5f, r.y, wide, r.h - base }, 0.0f, nullptr, nullptr, in_hand);
 				bodies[k].tube = true;
 				bodies[k].kelvin = 0.0; // (its gas no hotter than the room's for the long-wave: a discharge, not a flame)
@@ -183,17 +188,17 @@ auto Ui::Impl::compose() -> void {
 		} else if (v.kind == "burner" && v.spirit) {
 			// (Stage 124) a spirit burner: its glass bottle, the level of its fuel in it, its metal collar, its wick or its
 			// cap; lit, its flame over the wick, blue with a little yellow at its tip, at its zone's temperature
-			const float collar = 6.0f, inside = r.h - collar - 4.0f;
-			thing(who, "body", OpticsBody::Slab, Rect{ r.x, r.y + collar, r.w, r.h - collar }, 8.0f, "ground_glass", nullptr, in_hand);
+			const float collar = 6.0f * ks, inside = r.h - collar - 4.0f * ks;
+			thing(who, "body", OpticsBody::Slab, Rect{ r.x, r.y + collar, r.w, r.h - collar }, 8.0f * ks, "ground_glass", nullptr, in_hand);
 			const float level = inside * static_cast<float>(std::clamp(v.liquid_ml / (flame::spirit().bottle_volume * 1e6), 0.0, 1.0));
 			if (level >= 1.0f) {
-				thing(who, "fuel", OpticsBody::Slab, Rect{ r.x + 3, r.y + r.h - 2 - level, r.w - 6, level }, 5.0f, "outlet_glass", nullptr, in_hand);
+				thing(who, "fuel", OpticsBody::Slab, Rect{ r.x + 3 * ks, r.y + r.h - 2 * ks - level, r.w - 6 * ks, level }, 5.0f * ks, "outlet_glass", nullptr, in_hand);
 			}
-			thing(who, "collar", OpticsBody::Slab, Rect{ r.cx() - 8, r.y, 16, collar + 1 }, 1.0f, "burner_metal", nullptr, in_hand);
+			thing(who, "collar", OpticsBody::Slab, Rect{ r.cx() - 8 * ks, r.y, 16 * ks, collar + 1 * ks }, 1.0f * ks, "burner_metal", nullptr, in_hand);
 			if (v.capped) {
-				thing(who, "cap", OpticsBody::Slab, spirit_cap_rect(r), 3.0f, "burner_metal", nullptr, in_hand);
+				thing(who, "cap", OpticsBody::Slab, spirit_cap_rect(r), 3.0f * ks, "burner_metal", nullptr, in_hand);
 			} else {
-				bar(who, "wick", r.cx(), r.y + 1, r.cx(), r.y - 4, 3.0f, "probe_head", in_hand);
+				bar(who, "wick", r.cx(), r.y + 1 * ks, r.cx(), r.y - 4 * ks, 3.0f * ks, "probe_head", in_hand);
 			}
 			if (v.lit) {
 				const size_t k = thing(who, "flame", OpticsBody::Cone, spirit_flame_rect(r), 0.0f, nullptr, "flame_sooty", in_hand);
@@ -202,7 +207,7 @@ auto Ui::Impl::compose() -> void {
 				bodies[k].kelvin = v.celsius + 273.15;
 			}
 		} else if (v.kind == "burner") {
-			thing(who, "body", OpticsBody::Slab, r, 3.0f, "burner_metal", nullptr, in_hand);
+			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
 			if (v.valve > 0.0) {
 				// its flame: from a sooty yellow, barely open, to a blue, wide open
 				const size_t k = thing(who, "flame", OpticsBody::Cone, flame_rect(r, v.valve), 0.0f, nullptr, "flame_sooty", in_hand);
@@ -233,23 +238,23 @@ auto Ui::Impl::compose() -> void {
 					ringing = ringing || (o.kind == "alarm" && o.part.ringing && holds(v.id, o.id));
 				}
 			}
-			thing(who, "face", OpticsBody::Slab, r, 4.0f, face_of(v.kind), nullptr, in_hand);
+			thing(who, "face", OpticsBody::Slab, r, 4.0f * ks, face_of(v.kind), nullptr, in_hand);
 			if (v.kind == "timer") {
 				// its time left: a strip of light along its foot, as long as the share of its time that is left
-				const Rect strip{ r.x + 5, r.y + r.h - 9, r.w - 10, 4 };
-				thing(who, "strip", OpticsBody::Slab, strip, 2.0f, "lamp_glass", nullptr, in_hand);
+				const Rect strip{ r.x + 5 * ks, r.y + r.h - 9 * ks, r.w - 10 * ks, 4 * ks };
+				thing(who, "strip", OpticsBody::Slab, strip, 2.0f * ks, "lamp_glass", nullptr, in_hand);
 				const double left = v.part.preset > 0 ? static_cast<double>(v.part.left) / static_cast<double>(v.part.preset) : 0.0;
 				if (left > 0.0) {
-					thing(who, "time", OpticsBody::Slab, Rect{ strip.x, strip.y, strip.w * static_cast<float>(std::min(left, 1.0)), strip.h }, 2.0f, "lamp_glass", "lamp_green", in_hand);
+					thing(who, "time", OpticsBody::Slab, Rect{ strip.x, strip.y, strip.w * static_cast<float>(std::min(left, 1.0)), strip.h }, 2.0f * ks, "lamp_glass", "lamp_green", in_hand);
 				}
 			}
-			thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 12, r.y + 4, 8, 8 }, 4.0f, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
+			thing(who, "lamp", OpticsBody::Slab, Rect{ r.x + r.w - 12 * ks, r.y + 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "lamp_glass", ringing ? "lamp_amber" : lit ? "lamp_green" : nullptr, in_hand);
 			Rect port;
 			if (port_rect(i, port)) {
-				thing(who, "port", OpticsBody::Slab, Rect{ port.cx() - 5, port.cy() - 5, 10, 10 }, 5.0f, "wire", nullptr, in_hand);
+				thing(who, "port", OpticsBody::Slab, Rect{ port.cx() - 5 * ks, port.cy() - 5 * ks, 10 * ks, 10 * ks }, 5.0f * ks, "wire", nullptr, in_hand);
 			}
 			if (sense_rect(i, port)) {
-				thing(who, "sense port", OpticsBody::Slab, Rect{ port.cx() - 4, port.cy() - 4, 8, 8 }, 4.0f, "sense", nullptr, in_hand);
+				thing(who, "sense port", OpticsBody::Slab, Rect{ port.cx() - 4 * ks, port.cy() - 4 * ks, 8 * ks, 8 * ks }, 4.0f * ks, "sense", nullptr, in_hand);
 			}
 		}
 	};
@@ -577,7 +582,7 @@ auto Ui::Impl::compose() -> void {
 			continue;
 		}
 		in_point(b, x1, y1);
-		bar(w.from + ">" + w.to, "wire", x0, y0, x1, y1, 2.0f, "wire", false);
+		bar(w.from + ">" + w.to, "wire", x0, y0, x1, y1, 2.0f * px_scale(), "wire", false); // (Stage 134: at the bench's scale)
 	}
 	for (const Rig &r : view.rigs) {
 		const int a = item_index(r.from);
@@ -594,7 +599,7 @@ auto Ui::Impl::compose() -> void {
 		if (!sensing_ends(i, x0, y0, x1, y1)) {
 			continue;
 		}
-		bar(id(i) + ">sense", "sense", x0, y0, x1, y1, 2.0f, "sense", false);
+		bar(id(i) + ">sense", "sense", x0, y0, x1, y1, 2.0f * px_scale(), "sense", false);
 		bodies.back().dash = SENSE_DASH; // one body, dashed by the pass, not a body a dash
 	}
 	// what is drawn on the wall behind them (GAME_SPEC §12.3): the draw list's first part, as flat greys

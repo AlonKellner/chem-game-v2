@@ -2,10 +2,7 @@
 	"format": "chem-bench/2",
 	"note": "Flames (GAME_SPEC §12, §13.7, Stage 90; docs/CURRICULUM.md, experiments 12 and C14): a lab burner (1927 C), the spectral viewer, and seven salts at 0.1 M for flame tests: sodium's and lithium's and potassium's atomic lines, calcium's, strontium's, barium's and copper's monohydroxides' bands (data/flame.json: NIST's lines, the bands' measured shapes); a mixture of sodium and potassium chlorides, whose yellow hides potassium from the eye but not from the viewer; two unknowns, each one of the seven drawn by the seed.",
 	"seed": 90,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -14,20 +11,14 @@
 		{
 			"id": "viewer",
 			"kind": "viewer",
-			"at": [
-				1,
-				1
-			]
+			"at": [15, 16]
 		},
 		{
 			"id": "burner",
 			"kind": "burner",
 			"celsius": 1927,
 			"conductance": 0.25,
-			"at": [
-				23,
-				12
-			]
+			"at": [37, 27]
 		},
 		{
 			"id": "sodium",
@@ -36,10 +27,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				0,
-				9
-			],
+			"at": [14, 24],
 			"label": "sodium chloride, 0.1 M",
 			"contents": {
 				"water": {
@@ -57,10 +45,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				3,
-				9
-			],
+			"at": [17, 24],
 			"label": "lithium chloride, 0.1 M",
 			"contents": {
 				"water": {
@@ -78,10 +63,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				6,
-				9
-			],
+			"at": [20, 24],
 			"label": "potassium chloride, 0.1 M",
 			"contents": {
 				"water": {
@@ -99,10 +81,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				9,
-				9
-			],
+			"at": [23, 24],
 			"label": "calcium chloride, 0.1 M",
 			"contents": {
 				"water": {
@@ -120,10 +99,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				12,
-				9
-			],
+			"at": [26, 24],
 			"label": "strontium chloride, 0.1 M",
 			"contents": {
 				"water": {
@@ -141,10 +117,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				15,
-				9
-			],
+			"at": [29, 24],
 			"label": "barium chloride, 0.1 M",
 			"contents": {
 				"water": {
@@ -162,10 +135,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				18,
-				9
-			],
+			"at": [32, 24],
 			"label": "copper(II) sulfate, 0.1 M",
 			"contents": {
 				"water": {
@@ -183,10 +153,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				11,
-				2
-			],
+			"at": [25, 17],
 			"label": "sodium and potassium chlorides, 0.1 M each",
 			"contents": {
 				"water": {
@@ -207,10 +174,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				15,
-				2
-			],
+			"at": [29, 17],
 			"label": "unknown X: one of the seven salts, 0.1 M",
 			"one_of": [
 				{
@@ -278,10 +242,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				19,
-				2
-			],
+			"at": [33, 17],
 			"label": "unknown Y: one of the seven salts, 0.1 M",
 			"one_of": [
 				{

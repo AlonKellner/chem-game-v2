@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "The complexes' colours side by side (Stage 81): copper's tetrammine beside copper sulfate, iron(III) thiocyanate, cobalt chloride pink and in strong hydrochloric acid blue, chromate and dichromate, Eriochrome Black T blue at pH 10 and wine red with magnesium. A look at the colours, no tutorial.",
-	"grid": [
-		30,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -17,10 +14,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				2,
-				7
-			],
+			"at": [15, 22],
 			"label": "copper sulfate in ammonia",
 			"contents": {
 				"water": {
@@ -41,10 +35,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				5,
-				7
-			],
+			"at": [18, 22],
 			"label": "copper sulfate",
 			"contents": {
 				"water": {
@@ -62,10 +53,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				8,
-				7
-			],
+			"at": [21, 22],
 			"label": "iron(III) and thiocyanate",
 			"contents": {
 				"water": {
@@ -89,10 +77,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				11,
-				7
-			],
+			"at": [24, 22],
 			"label": "cobalt chloride",
 			"contents": {
 				"water": {
@@ -110,10 +95,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				14,
-				7
-			],
+			"at": [27, 22],
 			"label": "cobalt chloride in strong hydrochloric acid",
 			"contents": {
 				"water": {
@@ -134,10 +116,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				17,
-				7
-			],
+			"at": [30, 22],
 			"label": "potassium chromate",
 			"contents": {
 				"water": {
@@ -155,10 +134,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				20,
-				7
-			],
+			"at": [33, 22],
 			"label": "potassium dichromate",
 			"contents": {
 				"water": {
@@ -176,10 +152,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				23,
-				7
-			],
+			"at": [36, 22],
 			"label": "Eriochrome Black T, pH 10",
 			"contents": {
 				"water": {
@@ -203,10 +176,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				26,
-				7
-			],
+			"at": [39, 22],
 			"label": "Eriochrome Black T with magnesium, pH 10",
 			"contents": {
 				"water": {

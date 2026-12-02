@@ -3,10 +3,7 @@
 	"note": "Rates by absorbance (GAME_SPEC §13, Stage 56; docs/CURRICULUM.md, experiment 36): the spectrophotometer at 750 nm with its cell holder, four cuvettes of sulfuric acid (1 M three times, 0.5 M once, 3.5 mL each) and four portions of 50 mg of copper oxide. Read by instruments: each portion tipped into a cuvette held at its temperature and stirred; the time its copper takes to read 0.050 is inversely as the rate. ln t against 1/T gives the activation energy (69 kJ/mol); 0.5 M against 1 M at 35 C, the order in the acid (0.5).",
 	"readings": "instruments",
 	"seed": 91,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -16,10 +13,7 @@
 			"id": "spec",
 			"kind": "spectrophotometer",
 			"nm": 750,
-			"at": [
-				2,
-				12
-			]
+			"at": [16, 27]
 		},
 		{
 			"id": "a25",
@@ -28,10 +22,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				9,
-				7
-			],
+			"at": [23, 22],
 			"label": "1 M sulfuric acid",
 			"contents": {
 				"water": {
@@ -49,10 +40,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				11,
-				7
-			],
+			"at": [25, 22],
 			"label": "1 M sulfuric acid",
 			"contents": {
 				"water": {
@@ -70,10 +58,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				13,
-				7
-			],
+			"at": [27, 22],
 			"label": "1 M sulfuric acid",
 			"contents": {
 				"water": {
@@ -91,10 +76,7 @@
 			"volume_ml": 5,
 			"wall": "glass",
 			"wall_g": 4,
-			"at": [
-				15,
-				7
-			],
+			"at": [29, 22],
 			"label": "0.5 M sulfuric acid",
 			"contents": {
 				"water": {
@@ -112,10 +94,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 30,
-			"at": [
-				18,
-				7
-			],
+			"at": [32, 22],
 			"label": "50 mg copper oxide",
 			"contents": {
 				"copper_oxide": {
@@ -131,10 +110,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 30,
-			"at": [
-				20,
-				7
-			],
+			"at": [34, 22],
 			"label": "50 mg copper oxide",
 			"contents": {
 				"copper_oxide": {
@@ -150,10 +126,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 30,
-			"at": [
-				22,
-				7
-			],
+			"at": [36, 22],
 			"label": "50 mg copper oxide",
 			"contents": {
 				"copper_oxide": {
@@ -169,10 +142,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 30,
-			"at": [
-				24,
-				7
-			],
+			"at": [38, 22],
 			"label": "50 mg copper oxide",
 			"contents": {
 				"copper_oxide": {

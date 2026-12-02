@@ -1747,13 +1747,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// reflections may meet, in another layer, in what its pixels follow. (Every fourth wavelength: a colour changes
 	// smoothly across the spectrum.)
 	std::vector<float> colour_tag(static_cast<size_t>(count), 0.0f);
+	std::vector<float> colour_ids(static_cast<size_t>(count), 0.0f);
+	std::vector<std::vector<float>> colour_rows(static_cast<size_t>(count));
 	for (int b = 0; b < count; ++b) {
 		const double *lie = &lies[static_cast<size_t>(b) * SHAPE_BLOCK * 4];
-		uint64_t h = 1469598103934665603ull;
+		std::vector<float> &now = colour_rows[static_cast<size_t>(b)];
 		const auto rows_of = [&](size_t its) {
 			if ((its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW) <= rows.size()) {
 				for (size_t i = its * ROWS_PER_SET * ROW; i < (its + 1) * static_cast<size_t>(ROWS_PER_SET * ROW); i += 4) {
-					h = fnv(&rows[i], sizeof(float), h);
+					now.push_back(rows[i]);
 				}
 			}
 		};
@@ -1761,8 +1763,33 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 		for (int j = 0; lie[2] > 0.5 && j < static_cast<int>(lie[STRATA_LIE]) && j < trace::STRATA_MOST; ++j) {
 			rows_of(static_cast<size_t>(lie[STRATA_SETS + j]));
 		}
-		colour_tag[static_cast<size_t>(b)] = tag(h);
+		// (Stage 137) as it was last tagged, where its rows have not moved visibly since: a hundredth of each, and a
+		// ten-thousandth of what light there is (the reflections it changes are a few hundredths of a pixel's light)
+		const float id = t[static_cast<size_t>(HEADER_VECS + b * BODY_VECS + IDS) * 4];
+		colour_ids[static_cast<size_t>(b)] = id;
+		bool kept = false;
+		for (size_t o = 0; o < scene.colour_ids.size() && !kept; ++o) {
+			if (scene.colour_ids[o] != id || scene.colour_rows[o].size() != now.size()) {
+				continue;
+			}
+			bool same = true;
+			for (size_t i = 0; i < now.size() && same; ++i) {
+				const float was = scene.colour_rows[o][i];
+				same = std::fabs(now[i] - was) <= 0.01f * std::fabs(was) + 1.0e-4f;
+			}
+			if (same) {
+				colour_tag[static_cast<size_t>(b)] = scene.colour_tags[o];
+				now = scene.colour_rows[o]; // (what it is held to stays the rows it was tagged with: a slow drift adds up)
+				kept = true;
+			}
+		}
+		if (!kept) {
+			colour_tag[static_cast<size_t>(b)] = tag(fnv(now.data(), now.size() * sizeof(float)));
+		}
 	}
+	scene.colour_ids = colour_ids;
+	scene.colour_tags = colour_tag;
+	scene.colour_rows = colour_rows;
 	// Which bodies a body's pixels follow (GAME_SPEC §12.3): those on a layer further from the eye that share its rows, and
 	// (Stage 114) those of its own complex, where they stand and what lies in them. A ray goes on to no other body of its
 	// own layer; one turned back toward the eye meets the layers in front, whose bodies its pixel then does not follow:

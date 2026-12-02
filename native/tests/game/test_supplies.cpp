@@ -73,7 +73,7 @@ TEST_CASE("supplies: what a bench gives without a square is a supply, no part of
 TEST_CASE("supplies: a copy taken out joins the world at the room's temperature; another is a new item; the world conserves across its boundary (C9, Stage 61)") {
 	auto l = bench();
 	l->set_checking(true);
-	must(*l, R"({"do": "take", "supply": "beaker", "at": [10, 4]})");
+	must(*l, R"({"do": "take", "supply": "beaker", "at": [24, 19]})");
 	CHECK(l->last_taken() == "beaker");
 	must(*l, R"({"do": "take", "supply": "beaker"})");
 	CHECK(l->last_taken() == "beaker2");
@@ -97,7 +97,7 @@ TEST_CASE("supplies: a copy taken out joins the world at the room's temperature;
 TEST_CASE("supplies: a command naming a supply none of whose copies is out takes one out first, to where it puts it (Stage 61)") {
 	auto l = bench();
 	l->set_checking(true);
-	must(*l, R"({"do": "place", "item": "flask", "at": [10, 4]})"); // (the cabinet's place, as before)
+	must(*l, R"({"do": "place", "item": "flask", "at": [24, 19]})"); // (the cabinet's place, as before)
 	must(*l, R"({"do": "heat", "burner": "burner", "vessel": "flask"})");
 	must(*l, R"({"do": "attach", "item": "balloon", "to": "flask"})");
 	const lab::LabView v = l->view();
@@ -123,7 +123,7 @@ TEST_CASE("storage: an item put aside is in Storage, still simulated, and comes 
 	CHECK(find(l->view(), "flask")->place == "outbox");
 	REQUIRE_MESSAGE(l->advance(60 * 300, why), why);
 	CHECK(find(l->view(), "flask")->celsius < hot - 5.0); // (it cools there)
-	must(*l, R"({"do": "place", "item": "flask", "at": [9, 8]})");
+	must(*l, R"({"do": "place", "item": "flask", "at": [23, 23]})");
 	CHECK(find(l->view(), "flask")->place == "bench");
 }
 
@@ -153,7 +153,7 @@ TEST_CASE("trash: an item in it is frozen as it went in, restored exactly as it 
 TEST_CASE("trash: emptied, its items leave the world (the ledger counts them: C9) and their ids are not given again (Stage 61)") {
 	auto l = bench();
 	l->set_checking(true);
-	must(*l, R"({"do": "take", "supply": "beaker", "at": [10, 4]})");
+	must(*l, R"({"do": "take", "supply": "beaker", "at": [24, 19]})");
 	must(*l, R"({"do": "trash", "item": "beaker"})");
 	const double mass = l->view().mass_g;
 	must(*l, R"({"do": "empty_trash"})");
@@ -162,7 +162,7 @@ TEST_CASE("trash: emptied, its items leave the world (the ledger counts them: C9
 	CHECK(v.mass_g < mass - 50.0); // (the beaker's glass is gone)
 	CHECK(find(v, "beaker")->place == "retired");
 	std::string why;
-	const bool placed = l->command(R"({"do": "place", "item": "beaker", "at": [10, 4]})", why); // (a new copy, not what left)
+	const bool placed = l->command(R"({"do": "place", "item": "beaker", "at": [24, 19]})", why); // (a new copy, not what left)
 	CHECK((!placed || l->last_taken() != "beaker"));
 	must(*l, R"({"do": "take", "supply": "beaker"})");
 	CHECK(l->last_taken() != "beaker");
@@ -173,8 +173,8 @@ TEST_CASE("trash: emptied, its items leave the world (the ledger counts them: C9
 TEST_CASE("supplies: a lab with copies out, one frozen in the trash and one emptied out of the world, saved and loaded, goes on exactly (Stage 61)") {
 	auto first = bench();
 	first->set_checking(true);
-	must(*first, R"({"do": "take", "supply": "beaker", "at": [10, 4]})");
-	must(*first, R"({"do": "take", "supply": "flask", "at": [16, 4]})");
+	must(*first, R"({"do": "take", "supply": "beaker", "at": [24, 19]})");
+	must(*first, R"({"do": "take", "supply": "flask", "at": [30, 19]})");
 	must(*first, R"({"do": "take", "supply": "beaker"})");
 	must(*first, R"({"do": "trash", "item": "beaker2"})");
 	must(*first, R"({"do": "empty_trash"})");
@@ -380,7 +380,7 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	ui->frame(1.0 / 60.0);
 	float x = 0, y = 0, sx = 0, sy = 0;
 	REQUIRE(ui->locate("item:flask", x, y));
-	REQUIRE(ui->locate("square:12,6", sx, sy));
+	REQUIRE(ui->locate("square:26,21", sx, sy));
 	// pressed: a copy, in the world, in hand
 	const std::string start = ui->lab().digest(); // (the lab as it is at the press: the clock runs between frames)
 	ui->pointer(x, y, true);
@@ -420,7 +420,7 @@ TEST_CASE("supplies: a supply pressed is its copy in hand at its full size, simu
 	}
 	CHECK(placed);
 	CHECK(body_width(*ui, "flask") == doctest::Approx(in_hand).epsilon(0.02));
-	CHECK(in_hand > 60.0f); // (its box is 100 px: in hand it is the size it stands on the bench)
+	CHECK(in_hand > 45.0f); // (in hand it is the size it stands on the bench: 85 mm at the bench's scale, 50 px since Stage 134)
 	// a second copy pressed and put back over Supplies: nothing more was taken
 	const std::string placed_digest = ui->lab().digest();
 	float cx = 0, cy = 0;
@@ -470,7 +470,7 @@ TEST_CASE("supplies: what is held over Supplies sees the room's wall through it,
 	std::string why;
 	auto ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	REQUIRE(ui->lab().command(R"({"do": "take", "supply": "flask", "at": [12, 6]})", why));
+	REQUIRE(ui->lab().command(R"({"do": "take", "supply": "flask", "at": [26, 21]})", why));
 	ui->frame(1.0 / 60.0);
 	const auto held_over_first_box = [&](const std::string &query) {
 		type(*ui, "search:supplies", query); // (the first box shows what the search leaves)
@@ -526,7 +526,7 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 		std::string why;
 		auto ui = lab::Ui::open(bench, why);
 		REQUIRE_MESSAGE(ui != nullptr, why);
-		REQUIRE(ui->lab().command(R"({"do": "take", "supply": "flask", "at": [20, 1]})", why));
+		REQUIRE(ui->lab().command(R"({"do": "take", "supply": "flask", "at": [34, 16]})", why));
 		ui->frame(1.0 / 60.0);
 		float fx = 0, fy = 0;
 		REQUIRE(ui->locate("item:flask", fx, fy));
@@ -555,9 +555,9 @@ TEST_CASE("supplies: a flask held over Supplies sees through its glass exactly w
 			}
 		}
 		MESSAGE("at " << y << ": " << differ << " of " << over_boxes.size() / 5 << " differ, the most " << worst << " at " << where.str());
-		// (a pixel at its mouth's edge reaches past the glass beside the opening, and sees what is there: under an
-		// 8-bit step, and a few of thousands)
-		CHECK(worst < 3.0 / 255.0);
+		// (a pixel at its mouth's edge reaches past the glass beside the opening, and sees what is there: under two
+		// 8-bit steps (Stage 134: at the bench's half scale a pixel spans twice the glass there), and a few of thousands)
+		CHECK(worst < 5.0 / 255.0);
 		CHECK(differ * 200 < over_boxes.size() / 5);
 	}
 }

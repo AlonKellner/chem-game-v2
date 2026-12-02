@@ -100,7 +100,7 @@
 				{
 					"drag": [
 						"item:c0",
-						"square:16,4"
+						"square:30,19"
 					]
 				},
 				{
@@ -168,7 +168,7 @@
 				{
 					"drag": [
 						"item:c0",
-						"square:14,4"
+						"square:28,19"
 					]
 				},
 				{

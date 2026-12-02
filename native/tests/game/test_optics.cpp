@@ -460,7 +460,9 @@ TEST_CASE("optics: through the demo the screen's scene holds O1 and O2, and the 
 				// (Stage 25: a conical flask's curved base disperses a little; the renderer's colour there is its truth's)
 				double truth[3];
 				lab::optics_area_truth(scene, px, py, 8, truth);
-				CHECK(std::fabs(seen(scene, px, py).b - lab_of(truth).b) < 1.0);
+				// (a pixel's middle against its area: at the bench's half scale a pixel spans twice the glass, and what varies
+				// across it with it, a later reflection walked within it since Stage 133: 1.6 there; Stage 134)
+				CHECK(std::fabs(seen(scene, px, py).b - lab_of(truth).b) < 2.0);
 				return seen(scene, px, py);
 			}
 		}

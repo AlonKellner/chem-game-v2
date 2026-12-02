@@ -3,10 +3,7 @@
 	"note": "Separating a mixture (GAME_SPEC §13, Stage 59; docs/CURRICULUM.md, experiment 3): 2.000 g of copper sulfate pentahydrate mixed with an unknown mass of copper oxide (0.6 to 1.4 g, drawn by the seed). Read by instruments: water dissolves the sulfate and not the oxide; filtered, the oxide stays on the paper, is scraped into a tared dish and weighed.",
 	"readings": "instruments",
 	"seed": 121,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -16,10 +13,7 @@
 			"id": "scale",
 			"kind": "balance",
 			"model": "analytical",
-			"at": [
-				1,
-				13
-			]
+			"at": [15, 28]
 		},
 		{
 			"id": "mix",
@@ -28,10 +22,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 80,
-			"at": [
-				6,
-				7
-			],
+			"at": [20, 22],
 			"label": "a mixture: 2.000 g of blue crystals and some black powder",
 			"contents": {
 				"copper_sulfate_pentahydrate": {
@@ -54,10 +45,7 @@
 			"volume_ml": 100,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				11,
-				2
-			],
+			"at": [25, 17],
 			"label": "filter funnel, grade 1 paper"
 		},
 		{
@@ -67,10 +55,7 @@
 			"volume_ml": 250,
 			"wall": "glass",
 			"wall_g": 100,
-			"at": [
-				14,
-				7
-			],
+			"at": [28, 22],
 			"label": "filtrate"
 		},
 		{
@@ -80,10 +65,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 30,
-			"at": [
-				19,
-				7
-			],
+			"at": [33, 22],
 			"label": "weighing dish"
 		},
 		{
@@ -93,10 +75,7 @@
 			"volume_ml": 500,
 			"wall": "glass",
 			"wall_g": 300,
-			"at": [
-				23,
-				7
-			],
+			"at": [37, 22],
 			"label": "water",
 			"contents": {
 				"water": {

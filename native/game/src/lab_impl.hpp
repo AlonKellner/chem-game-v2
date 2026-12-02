@@ -553,7 +553,7 @@ struct Lab::Impl {
 	// command puts it: Stage 61), so a bench's commands name what its cabinet held as they did
 	int find_or_take(const std::string &id, std::string &why);
 	std::vector<Event> events;
-	int cols = 28, rows = 15; // the bench's grid, in squares
+	int cols = 56, rows = 30; // the bench's grid, in squares (Stage 134: 191 x 102 cm unless a bench says)
 	// readings (GAME_SPEC §13, Stage 50): by instruments, or the truth; the seed the instruments' offsets and a hand's
 	// misses are drawn from
 	bool instruments = false;

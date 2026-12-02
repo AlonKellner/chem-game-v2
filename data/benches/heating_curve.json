@@ -1,10 +1,7 @@
 {
 	"format": "chem-bench/2",
 	"note": "A heating curve and ice's heat of fusion (GAME_SPEC §8, §13.7, Stage 71; docs/CURRICULUM.md, experiment 26): a 250 mL beaker of 100 g of crushed ice from the freezer at -10 C and the lab's burner; a foam cup of 100 g of water at 40 C and a jar of 20 g of ice at 0 C, in two cubes. Heated and stirred, the ice warms to 0 C, holds there while it melts, the water warms to 100 C and holds there while it boils: the plateaus. The cubes into the warm water: what its fall in temperature gives up melts them and warms their water, the heat of fusion (IAPWS: 6.01 kJ/mol, 334 J/g).",
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -18,10 +15,7 @@
 			"wall": "glass",
 			"wall_g": 80,
 			"celsius": -10,
-			"at": [
-				12,
-				7
-			],
+			"at": [26, 22],
 			"label": "crushed ice, from the freezer",
 			"contents": {
 				"ice": {
@@ -45,10 +39,7 @@
 			"wall_g": 2.6,
 			"loss": 0.12,
 			"celsius": 40,
-			"at": [
-				20,
-				8
-			],
+			"at": [34, 23],
 			"label": "foam cup of warm water, with a lid and a thermometer",
 			"contents": {
 				"water": {
@@ -64,10 +55,7 @@
 			"wall": "glass",
 			"wall_g": 30,
 			"celsius": 0,
-			"at": [
-				25,
-				8
-			],
+			"at": [39, 23],
 			"label": "two ice cubes, 20 g",
 			"contents": {
 				"ice": {

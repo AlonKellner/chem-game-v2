@@ -2,10 +2,7 @@
 	"format": "chem-bench/2",
 	"note": "Qualitative analysis (GAME_SPEC §13.7, Stage 85; docs/CURRICULUM.md, experiment 12): an unknown, one of twelve salts drawn by the seed (sodium, lithium, calcium, barium, copper(II) or iron(III); chloride, sulfate, carbonate or nitrate), each 0.1 M. Its anion by acidified silver nitrate (white silver chloride), acidified barium chloride (white barium sulfate) and acid (carbonate's carbon dioxide); its cation by sodium hydroxide (blue copper(II) hydroxide, brown iron(III) hydroxide) and a flame test (sodium's yellow, lithium's crimson, calcium's orange-red, barium's green). A nitrate answers none of the anion's tests.",
 	"seed": 12,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -18,10 +15,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				0,
-				8
-			],
+			"at": [14, 23],
 			"label": "unknown A: one salt, 0.1 M",
 			"one_of": [
 				{
@@ -129,10 +123,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				3,
-				8
-			],
+			"at": [17, 23],
 			"label": "silver nitrate, 0.1 M, in 1 M nitric acid",
 			"contents": {
 				"water": {
@@ -153,10 +144,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				6,
-				8
-			],
+			"at": [20, 23],
 			"label": "barium chloride, 0.1 M, in 1 M hydrochloric acid",
 			"contents": {
 				"water": {
@@ -177,10 +165,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				9,
-				8
-			],
+			"at": [23, 23],
 			"label": "hydrochloric acid, 2 M",
 			"contents": {
 				"water": {
@@ -198,10 +183,7 @@
 			"volume_ml": 50,
 			"wall": "glass",
 			"wall_g": 40,
-			"at": [
-				12,
-				8
-			],
+			"at": [26, 23],
 			"label": "sodium hydroxide, 1 M",
 			"contents": {
 				"water": {
@@ -219,10 +201,7 @@
 			"volume_ml": 18,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				0,
-				0
-			],
+			"at": [14, 15],
 			"label": "1: silver nitrate"
 		},
 		{
@@ -232,10 +211,7 @@
 			"volume_ml": 18,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				2,
-				0
-			],
+			"at": [16, 15],
 			"label": "2: barium chloride"
 		},
 		{
@@ -245,10 +221,7 @@
 			"volume_ml": 18,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				4,
-				0
-			],
+			"at": [18, 15],
 			"label": "3: acid"
 		},
 		{
@@ -258,10 +231,7 @@
 			"volume_ml": 18,
 			"wall": "glass",
 			"wall_g": 25,
-			"at": [
-				6,
-				0
-			],
+			"at": [20, 15],
 			"label": "4: sodium hydroxide"
 		},
 		{
@@ -269,10 +239,7 @@
 			"kind": "burner",
 			"celsius": 1927,
 			"conductance": 0.25,
-			"at": [
-				18,
-				9
-			]
+			"at": [32, 24]
 		}
 	]
 }

@@ -100,7 +100,7 @@
 				{
 					"drag": [
 						"item:c0",
-						"square:16,4"
+						"square:30,19"
 					]
 				},
 				{
@@ -169,7 +169,7 @@
 				{
 					"drag": [
 						"item:c0",
-						"square:14,4"
+						"square:28,19"
 					]
 				},
 				{
@@ -490,13 +490,13 @@
 				{
 					"drag": [
 						"item:c1",
-						"square:12,4"
+						"square:26,19"
 					]
 				},
 				{
 					"drag": [
 						"item:c2",
-						"square:10,4"
+						"square:24,19"
 					]
 				},
 				{

@@ -3,10 +3,7 @@
 	"note": "Water's vapour pressure (GAME_SPEC §13, Stage 54; docs/CURRICULUM.md, experiment 30): the vacuum's flask of 100 g of water, its burner and stopper. Read by instruments: boiled until its air is gone, stoppered, its temperature and pressure logged every 5 s as it cools; ln p against 1/T is Clausius and Clapeyron's line, its slope -dH/R.",
 	"readings": "instruments",
 	"seed": 71,
-	"grid": [
-		28,
-		15
-	],
+	"grid": [56, 30],
 	"room": {
 		"celsius": 20,
 		"air_mol": 1000
@@ -19,10 +16,7 @@
 			"wall": "glass",
 			"glassware": "conical_flask",
 			"wall_g": 100,
-			"at": [
-				11,
-				6
-			],
+			"at": [25, 21],
 			"contents": {
 				"water": {
 					"g": 100
