@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-01, Stage 134; a taller bench; signed off by the user: "Approved, land and proceed")
+## 0.137.1 (2026-12-01, Stage 134; a taller bench; signed off by the user: "Approved, land and proceed")
 
 - §13, **a taller bench** (Stage 134, `docs/TDD_134_TALLER_BENCH.md`; the user, 2026-12-01: "at least 100 cm in
   height, preferably more"; "Every bench"; "Specific benches are allowed to be smaller, but it's never the default";
