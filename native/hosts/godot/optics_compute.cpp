@@ -11,6 +11,7 @@
 #include <godot_cpp/variant/typed_array.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <chrono>
 #include <cstring>
@@ -103,6 +104,11 @@ layout(local_size_x = OPTICS_GROUP_X, local_size_y = OPTICS_GROUP_Y, local_size_
 // luminance summed over its group in shared memory and added once into its block's sum (16 x 9 blocks of 120 x 120)
 shared float meter_sum[OPTICS_GROUP_X * OPTICS_GROUP_Y];
 void main() {
+#ifdef OPTICS_COLD_PROBE
+	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
+		return;
+	}
+#endif
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy);
 	uint me = gl_LocalInvocationIndex;
 	float y = 0.0;
@@ -137,6 +143,11 @@ void main() {
 // The exposure's step (Stage 90): the brightest block's mean light, the target it and the room's level ask, a step
 // toward it; the pixels shown again where it has moved by more than half a per cent; the sums cleared for the next frame
 void main() {
+#ifdef OPTICS_COLD_PROBE
+	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
+		return;
+	}
+#endif
 	float brightest = 0.0;
 	for (int k = 0; k < METER_X * METER_Y; ++k) {
 		brightest = max(brightest, float(exposure_buffer.sums[k]) / (256.0 * 14400.0));
@@ -159,6 +170,11 @@ void main() {
 // A view's change (Stage 42): what each pixel shows, carried from the anchor's pixels to the view now (mode 0, while
 // the view moves); and at rest (mode 1), its state too, its content key's shape parts no longer its
 void main() {
+#ifdef OPTICS_COLD_PROBE
+	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
+		return;
+	}
+#endif
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top);
 	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x >= 1920 || at.y >= 1080) {
 		return;
@@ -192,6 +208,11 @@ void main() {
 // The corners' pass (Stage 33): one invocation a corner of the lattice, over a rectangle's corners (its pixels'
 // and one more across and down), before the pixels' passes read them.
 void main() {
+#ifdef OPTICS_COLD_PROBE
+	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
+		return;
+	}
+#endif
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top);
 	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x > 1920 || at.y > 1080) {
 		return;
@@ -200,6 +221,11 @@ void main() {
 }
 #else
 void main() {
+#ifdef OPTICS_COLD_PROBE
+	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
+		return;
+	}
+#endif
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top);
 	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x >= 1920 || at.y >= 1080) {
 		return;
@@ -366,12 +392,19 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 	if (const char *asked = std::getenv("LAB_RAY_POINTS")) {
 		ray_points_ = static_cast<float>(std::atof(asked));
 	}
+	// (Stage 136) LAB_COMPILE_TIMES: each pass's compile, its parts (to SPIR-V; the device's own; the pipeline) and its
+	// SPIR-V's size
+	const bool timed = std::getenv("LAB_COMPILE_TIMES") != nullptr;
+	const auto clock_s = [] { return static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) * 1e-6; };
 	for (int pass = 0; pass < PASSES; ++pass) {
+		const double t0 = clock_s();
 		godot::Ref<godot::RDShaderSource> source;
 		source.instantiate();
 		source->set_language(RenderingDevice::SHADER_LANGUAGE_GLSL);
 		source->set_stage_source(RenderingDevice::SHADER_STAGE_COMPUTE,
 				godot::String(WRAPPER_HEAD) + godot::String(TRACE_HEAD) +
+						// (Stage 136) LAB_COMPILE_COLD=n: a test no invocation passes, n in it, so the device's cache has not this source
+						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
 						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
 										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == CORNERS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n"
@@ -381,8 +414,10 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 										: pass == EXPOSE   ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_EXPOSE_PASS 1\n"
 														   : "#define OPTICS_SCREEN_PASS 1\n") +
 						"#define OPTICS_GROUP_X " + godot::String::num_int64(pass == METER ? 8 : pass == EXPOSE ? 1 : GROUP_X) + "\n#define OPTICS_GROUP_Y " +
-						godot::String::num_int64(pass == METER ? 8 : pass == EXPOSE ? 1 : GROUP_Y) + "\n" + pixel_source + godot::String(WRAPPER_TAIL));
+						godot::String::num_int64(pass == METER ? 8 : pass == EXPOSE ? 1 : GROUP_Y) + "\n" + pixel_source + godot::String(WRAPPER_TAIL) +
+						godot::String());
 		const godot::Ref<godot::RDShaderSPIRV> spirv = rd->shader_compile_spirv_from_source(source);
+		const double t1 = clock_s();
 		if (spirv.is_null() || !spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE).is_empty()) {
 			why = "the optical pass does not compile: " + (spirv.is_null() ? godot::String("no SPIR-V") : spirv->get_stage_compile_error(RenderingDevice::SHADER_STAGE_COMPUTE));
 			release();
@@ -394,7 +429,13 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 			release();
 			return false;
 		}
+		const double t2 = clock_s();
 		pipeline_[pass] = rd_->compute_pipeline_create(shader_[pass]);
+		if (timed) {
+			std::printf("compile pass %d: to SPIR-V %.1f s, the device's %.1f s, the pipeline %.1f s; SPIR-V %lld bytes\n", pass, t1 - t0, t2 - t1, clock_s() - t2,
+					static_cast<long long>(spirv->get_stage_bytecode(RenderingDevice::SHADER_STAGE_COMPUTE).size()));
+			std::fflush(stdout);
+		}
 	}
 	for (godot::RID &s : state_) {
 		s = image(RenderingDevice::DATA_FORMAT_R32G32B32A32_SFLOAT);

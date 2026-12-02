@@ -1,0 +1,52 @@
+# TDD 136: The optical pass's cost on the GPU, and its first compile (Stage 136)
+
+## The request
+
+The user's choice after Stage 133 (2026-12-02, "Pass cost and compile"): Stages 109 and 133 made the pass's frame
+3 to 6 ms dearer while things move (`make pass-cost`, windowed, against Stage 109's: carried 12.79 ms from 8.32, poured
+13.72 from 10.65, at rest 13.17 from 10.21, stirred 22.63 from 16.33), and its first compile on Metal took minutes
+(`make pass-cost` and `make screenshots` windowed to 600 s at Stage 133). Win them back, keeping every picture the
+same: the pass is held to the truth as before (O4, O9, O27 and the optics tests unchanged).
+
+Peers: stage-89-98's Stage 132 is the simulation's speed only (nothing in the pass); its Stage 134 (benches 56 x 30
+at half scale) lands first and moves every pass cost: the baselines below are taken again after it.
+
+## What the first compile costs (measured, LAB_COMPILE_TIMES and LAB_COMPILE_COLD)
+
+The host (`native/hosts/godot/optics_compute.cpp`) compiles the one per-pixel source eight times, a pass each. With
+`LAB_COMPILE_TIMES` it prints each pass's time to SPIR-V, the device's shader, and the pipeline, and its SPIR-V's
+size; `LAB_COMPILE_COLD=n` puts a test no invocation passes into each `main`, so the device's cache has not the
+source (nothing shared is cleared). Main at 26e5fe126 (after Stage 133), an M3 Pro, Metal:
+
+| Pass | SPIR-V | The pipeline, cold | Warm |
+|---|---|---|---|
+| the screen | 529 KB | 7.0 s | 0.1 s |
+| the beams | 674 KB | 125.3 s | 0.4 s |
+| the corners | 421 KB | 1.7 s | 0.1 s |
+| a view's change, the meter, the exposure | 105, 29, 11 KB | 0.4 s | 0 |
+| the beams, with groups | 771 KB | 230.3 s | 0.5 s |
+| the corners, with groups | 518 KB | 4.5 s | 0.1 s |
+
+Metal's compile is the pipeline's, and it grows far faster than the source: the corners' pass, one call of the ray's
+walk (`ray_met`), 1.7 s; the beams' pass, the walk called in five places (the beam's nodes, the ray half way between
+them, a correction's, where a beam's way changes, a sensor's point) and the beam's own reading, 125 s. The GPU's
+compiler writes every call out where it is made: each call of `ray_met` is a whole walk, its tracers and its legs.
+
+## The design
+
+- **One call of the walk where there were several**: calls in one loop share one call (the place and the wavelength
+  chosen first, the result read after).
+- **Then the frame's cost**, measured pass by pass.
+
+## Phases
+
+| Phase | Topic | Status |
+|---|---|---|
+| 136.1 | The compile measured pass by pass (`LAB_COMPILE_TIMES`, `LAB_COMPILE_COLD`) | done |
+| 136.2 | The beam's half-way ray traced by its nodes' call | |
+| 136.3 | The beams' pass's other calls of the walk | |
+| 136.4 | The frame's cost, pass by pass, after Stage 134 | |
+
+## Found so far
+
+## Open

@@ -4944,18 +4944,11 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 			if ((kind == 2 && w != only) || (w == 4 && !(between && j == 0))) {
 				continue;
 			}
-			if (w == 4) {
-				// the middle ray between its nodes: a sixth of the way along, where a cubic through the four is
-				// furthest from what it is drawn through
-				RayMet half_way = ray_met(pc, place_nm(mix(g_lo, g_hi, 1.0 / 6.0)));
-				b.px = half_way.x;
-				b.py = half_way.y;
-				b.pr = half_way.route;
-				b.span = vec2(min(b.span.x, half_way.span.x), max(b.span.y, half_way.span.y));
-				continue;
-			}
+			// (w 4: the middle ray between its nodes, a sixth of the way along, where a cubic through the four is furthest
+			// from what it is drawn through; traced by the same call as the nodes' rays, Stage 136: the GPU's compiler
+			// writes every call out where it is made)
 			vec2 p = j == 0 ? pc : (j == 1 ? p0 : (j == 2 ? p1 : (j == 3 ? p2 : p3)));
-			if (kind != 0) {
+			if (kind != 0 && w != 4) {
 				// the side's own corners at this node, and its middle the mean of them
 				vec2 c0 = p0;
 				vec2 c1 = p1;
@@ -4977,7 +4970,7 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				p = j == 0 ? vec2(0.25 * (c0.x + c1.x + c2.x + c3.x), 0.25 * (c0.y + c1.y + c2.y + c3.y)) : (j == 1 ? c0 : (j == 2 ? c1 : (j == 3 ? c2 : c3)));
 			}
 			RayMet m;
-			if (latticed && j > 0) {
+			if (latticed && j > 0 && w != 4) {
 				int at = corner_at(p);
 				vec4 kept_route = corner_vec(at + 2);
 				bool same = kept_route.y >= 65536.0;
@@ -4989,7 +4982,14 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 				m.y = corner_vec(at + 1)[w];
 				m.route = same || w == 0 ? first : first ^ 1u; // (at a later node it goes another way: which, no one asks)
 			} else {
-				m = ray_met(p, place_nm(mix(g_lo, g_hi, float(w) / 3.0)));
+				m = ray_met(p, place_nm(mix(g_lo, g_hi, w == 4 ? 1.0 / 6.0 : float(w) / 3.0)));
+			}
+			if (w == 4) {
+				b.px = m.x;
+				b.py = m.y;
+				b.pr = m.route;
+				b.span = vec2(min(b.span.x, m.span.x), max(b.span.y, m.span.y));
+				continue;
 			}
 			b.span = vec2(min(b.span.x, m.span.x), max(b.span.y, m.span.y));
 			bool head = j == 0 && (kind == 2 || w == 0);
