@@ -999,7 +999,7 @@ struct Subset {
 	size_t pair_count = 0;
 };
 
-void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset = nullptr) {
+void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset, double a_phi) {
 	const size_t n = subset ? subset->ion_count : model.ions.size();
 	const auto ion = [&](size_t k) { return subset ? static_cast<size_t>(subset->ions[k]) : k; };
 	std::array<double, MAX_PARTICLES> m; // (Stage 64: the table's own particles only are set and read)
@@ -1016,8 +1016,8 @@ void excess_of(const SolutionDef &model, Mix &mix, const Subset *subset = nullpt
 	}
 	const double s = std::sqrt(ionic);
 	const double lnp = log(1.0 + model.b * s);
-	double f = -model.a_phi * 4.0 * ionic / model.b * lnp;
-	const double f_ionic = -model.a_phi * (4.0 / model.b * lnp + 2.0 * s / (1.0 + model.b * s)); // df/dI
+	double f = -a_phi * 4.0 * ionic / model.b * lnp;
+	const double f_ionic = -a_phi * (4.0 / model.b * lnp + 2.0 * s / (1.0 + model.b * s)); // df/dI
 	std::array<double, MAX_PARTICLES> d;
 	for (size_t k = 0; k < n; ++k) {
 		d[ion(k)] = 0.0;
@@ -1088,13 +1088,138 @@ void add_particles(const SpeciesDef &def, double quanta, Mix &mix) {
 	}
 }
 
+// (Stage 130, GAME_SPEC §10, Salts in mixed solvents) Born's constant, e^2 N_A / (8 pi eps0 R T) at 25 C, m: an ion of
+// charge z and radius r gains z^2 BORN / r (1 / eps - 1 / eps_water) in ln gamma in a solvent of dielectric constant eps
+// (at 25 C at every temperature, as A_phi)
+constexpr double BORN = 1.602176634e-19 * 1.602176634e-19 * 6.02214076e23 / (8.0 * 3.14159265358979323846 * 8.8541878128e-12 * 8.314462618 * 298.15);
+
+// (Stage 130) the dielectric constant at 20 C of a mixture's liquids that dissolve: a pair's measured table where it is
+// water and one other liquid with one (read straight between its points); else their mole-fraction mean (each one's
+// own; a liquid with none left out); and its derivative by each of the mixture's liquids' amount, per quantum (`slopes`,
+// indexed as its liquids; exact: what each liquid's share of Born's term is)
+double mixture_dielectric(const SpeciesTable &table, const Mix &mix, std::array<double, MAX_LIQUIDS> *slopes = nullptr) {
+	const SolutionDef &model = table.solution();
+	double total = 0.0, weighted = 0.0, water = 0.0, other = 0.0;
+	int count = 0, other_k = -1, water_k = -1;
+	std::array<double, MAX_LIQUIDS> own{};
+	std::array<bool, MAX_LIQUIDS> in{};
+	for (int k = 0; k < mix.liquid_kinds; ++k) {
+		const SpeciesDef &def = *mix.liquid_def[static_cast<size_t>(k)];
+		if (!def.dissolves) {
+			continue;
+		}
+		const double n = mix.liquid_amount[static_cast<size_t>(k)];
+		const double e = def.liquid == 0 ? model.water_dielectric : model.liquids[static_cast<size_t>(def.liquid - 1)].dielectric;
+		if (!(n > 0.0) || !(e > 0.0)) {
+			continue;
+		}
+		own[static_cast<size_t>(k)] = e;
+		in[static_cast<size_t>(k)] = true;
+		total += n;
+		weighted += n * e;
+		++count;
+		if (def.liquid == 0) {
+			water += n;
+			water_k = k;
+		} else {
+			other += n;
+			other_k = k;
+		}
+	}
+	if (slopes != nullptr) {
+		slopes->fill(0.0);
+	}
+	if (!(total > 0.0)) {
+		return model.water_dielectric;
+	}
+	if (count == 2 && water > 0.0 && other_k >= 0) {
+		const int32_t o = mix.liquid_species[static_cast<size_t>(other_k)];
+		for (const LiquidPairDef &p : model.liquid_pairs) {
+			const bool a_other = p.a == o && table.species(SpeciesId{ p.b }).liquid == 0, b_other = p.b == o && table.species(SpeciesId{ p.a }).liquid == 0;
+			if ((!a_other && !b_other) || p.dielectric.size() < 2) {
+				continue;
+			}
+			const double x = (a_other ? other : water) / total; // the pair's a's fraction
+			const auto &t = p.dielectric;
+			size_t i = 1;
+			while (i + 1 < t.size() && x > t[i].first) {
+				++i;
+			}
+			const double slope = (t[i].second - t[i - 1].second) / (t[i].first - t[i - 1].first);
+			const double e = x <= t.front().first ? t.front().second : x >= t.back().first ? t.back().second : t[i - 1].second + (x - t[i - 1].first) * slope;
+			if (slopes != nullptr && x > t.front().first && x < t.back().first) {
+				const int a_k = a_other ? other_k : water_k, b_k = a_other ? water_k : other_k;
+				(*slopes)[static_cast<size_t>(a_k)] = slope * (1.0 - x) / total; // d x / d n_a = (1 - x) / N
+				(*slopes)[static_cast<size_t>(b_k)] = -slope * x / total;
+			}
+			return e;
+		}
+	}
+	const double e = weighted / total;
+	if (slopes != nullptr) {
+		for (int k = 0; k < mix.liquid_kinds; ++k) {
+			if (in[static_cast<size_t>(k)]) {
+				(*slopes)[static_cast<size_t>(k)] = (own[static_cast<size_t>(k)] - e) / total;
+			}
+		}
+	}
+	return e;
+}
+
+// (Stage 130) whether a mixture's salts are in a solvent of other liquids than water: one that dissolves, of its own
+bool mixed_solvent(const SpeciesTable &table, const Mix &mix) {
+	if (!(table.solution().water_dielectric > 0.0)) {
+		return false;
+	}
+	for (int k = 0; k < mix.liquid_kinds; ++k) {
+		const SpeciesDef &def = *mix.liquid_def[static_cast<size_t>(k)];
+		if (def.dissolves && def.liquid != 0 && mix.liquid_amount[static_cast<size_t>(k)] > 0.0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// (Stage 130) Born's term in each ion's ln gamma at the mixture's dielectric constant, and each liquid's share of it as
+// the mixture's dielectric constant moves with it (Gibbs-Duhem: d(sum n_j B_j) / d n_k, by its derivative)
+void born(const SpeciesTable &table, Mix &mix, const Subset *subset, double eps) {
+	const SolutionDef &model = table.solution();
+	const double ew = model.water_dielectric;
+	const size_t n = subset ? subset->ion_count : model.ions.size();
+	double charged = 0.0; // the particles' sum of z^2 / r, quanta / m
+	for (size_t k = 0; k < n; ++k) {
+		const size_t j = subset ? static_cast<size_t>(subset->ions[k]) : k;
+		const double z = static_cast<double>(model.ions[j].charge), r = model.ions[j].born_radius;
+		if (z == 0.0 || !(r > 0.0)) {
+			continue;
+		}
+		mix.ln_gamma[j] += BORN * z * z / r * (1.0 / eps - 1.0 / ew);
+		charged += mix.particles[j] * z * z / r;
+	}
+	std::array<double, MAX_LIQUIDS> slopes{};
+	mixture_dielectric(table, mix, &slopes);
+	for (int k = 0; k < mix.liquid_kinds; ++k) { // d(1 / eps) / d n_k = -(d eps / d n_k) / eps^2
+		mix.liquid_ln_gamma[static_cast<size_t>(k)] -= BORN * charged * slopes[static_cast<size_t>(k)] / (eps * eps);
+	}
+	mix.mixes = true;
+}
+
 // the excess, once the mixture's amounts are known
 void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullptr) {
+	// (Stage 130) salts in a solvent of other liquids: Born's term at the mixture's dielectric constant (Debye-Hückel's A
+	// held at water's: scaled with the mixture's, its long-range term over-corrects what water's Pitzer pairs hold at a
+	// saturated salt's molality, docs/DATA_SOURCES.md)
+	const bool mixed = mix.solvent > 0.0 && mix.dissolved > 0.0 && mixed_solvent(table, mix);
+	const double eps = mixed ? mixture_dielectric(table, mix) : 0.0;
 	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
-		excess_of(table.solution(), mix, subset);
+		const SolutionDef &model = table.solution();
+		excess_of(model, mix, subset, model.a_phi);
 	}
 	if (mix.liquid_kinds >= 2) {
 		nrtl(table, mix); // (Stage 108) liquids that mix otherwise than ideally
+	}
+	if (mixed) {
+		born(table, mix, subset, eps);
 	}
 }
 
@@ -1115,7 +1240,7 @@ Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true)
 		} else if (def.phase == Phase::Liquid) {
 			mix.liquid += quanta;
 			if (def.dissolves) {
-				mix.solvent += quanta;
+				mix.solvent += quanta * def.solvent_weight; // (Stage 130: per kg of the liquids; water's weight 1)
 			}
 			mix.add_liquid(def, static_cast<int32_t>(s), quanta); // (Stage 108)
 		} else if (def.phase == Phase::Aqueous) {
@@ -1201,8 +1326,10 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 				return Presence::Absent; // it would mix into the liquid that is there
 			}
 			// (Stage 99) the solvent's share of the solution's excess is the dissolving liquids' alone
-			ln = def.dissolves && mix.solvent > 0.0 ? (quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0) - mix.dissolved / mix.solvent + mix.solvent_excess
-													: quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0;
+			// (Stage 130) its share of the solutes' dilution and the excess by its weight in the solvent (water's 1)
+			ln = def.dissolves && mix.solvent > 0.0
+					? (quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0) - def.solvent_weight * (mix.dissolved / mix.solvent) + def.solvent_weight * mix.solvent_excess
+					: quanta < mix.liquid ? log(quanta / mix.liquid) : 0.0;
 			if (mix.mixes) { // (Stage 108) its NRTL ln gamma among the liquids
 				for (int k = 0; k < mix.liquid_kinds; ++k) {
 					if (mix.liquid_def[static_cast<size_t>(k)] == &def) {
@@ -2105,19 +2232,12 @@ bool stands(const SpeciesTable &table, const CellMixtures &mixtures, std::span<c
 	return among_dissolved(table, terms) && ionic_strength(table, mixtures) > MOST_IONIC_STRENGTH;
 }
 
-int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most) {
-	if (most <= 0 || mixtures.ionic > MOST_IONIC_STRENGTH) {
-		return most;
-	}
+namespace {
+
+// what a quantum of extent adds, that way, to the sum of z^2 times each particle's quanta and to the liquid's quanta
+void range_steps(const SpeciesTable &table, std::span<const Term> terms, bool forward, double &d_charges, double &d_liquid) {
 	const std::vector<IonDef> &ions = table.solution().ions;
-	// sum of z^2 times each particle's quanta, and the liquid's quanta: now, and what a quantum of extent adds
-	double charges = 0.0, liquid = mixtures.liquid;
-	for (size_t k = 0; k < mixtures.present_count; ++k) {
-		const size_t j = mixtures.present[k];
-		const double z = static_cast<double>(ions[j].charge);
-		charges += mixtures.particles[j] * z * z;
-	}
-	double d_charges = 0.0, d_liquid = 0.0;
+	d_charges = d_liquid = 0.0;
 	const double way = forward ? 1.0 : -1.0;
 	for (const Term &t : terms) {
 		const SpeciesDef &def = table.species(t.species);
@@ -2136,6 +2256,30 @@ int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, st
 			}
 		}
 	}
+}
+
+} // namespace
+
+bool strengthens(const SpeciesTable &table, std::span<const Term> terms, bool forward) {
+	double d_charges = 0.0, d_liquid = 0.0;
+	range_steps(table, terms, forward, d_charges, d_liquid);
+	return 0.5 * SOLVENT_MOL_PER_UNIT * d_charges - MOST_IONIC_STRENGTH * d_liquid > 0.0;
+}
+
+int64_t within_range(const SpeciesTable &table, const CellMixtures &mixtures, std::span<const Term> terms, bool forward, int64_t most) {
+	if (most <= 0 || mixtures.ionic > MOST_IONIC_STRENGTH) {
+		return most;
+	}
+	const std::vector<IonDef> &ions = table.solution().ions;
+	// sum of z^2 times each particle's quanta, and the liquid's quanta: now, and what a quantum of extent adds
+	double charges = 0.0, liquid = mixtures.liquid;
+	for (size_t k = 0; k < mixtures.present_count; ++k) {
+		const size_t j = mixtures.present[k];
+		const double z = static_cast<double>(ions[j].charge);
+		charges += mixtures.particles[j] * z * z;
+	}
+	double d_charges = 0.0, d_liquid = 0.0;
+	range_steps(table, terms, forward, d_charges, d_liquid);
 	// 0.5 K (charges + x d_charges) <= MOST (liquid + x d_liquid): x c <= room
 	const double k = 0.5 * SOLVENT_MOL_PER_UNIT, c = k * d_charges - MOST_IONIC_STRENGTH * d_liquid, room = MOST_IONIC_STRENGTH * liquid - k * charges;
 	if (!(c > 0.0)) {
@@ -2516,7 +2660,7 @@ AffinityProbe::AffinityProbe(const SpeciesTable &table, const CellState &cell, s
 		} else if (def.phase == Phase::Liquid) {
 			liquid_step_ += part.nu;
 			if (def.dissolves) {
-				solvent_step_ += part.nu;
+				solvent_step_ += part.nu * def.solvent_weight; // (Stage 130)
 			}
 		} else if (def.phase == Phase::Aqueous) {
 			for (const IonCount &ion : def.ions) {
@@ -2680,7 +2824,7 @@ bool AffinityProbe::at(double extent, double &a) const {
 	mix.gas = clamp(gas_ + extent * gas_step_);
 	mix.liquid = clamp(liquid_ + extent * liquid_step_);
 	mix.solvent = clamp(solvent_ + extent * solvent_step_);
-	if (liquid_kinds_ >= 2) { // (Stage 108) its liquids at this extent, for NRTL
+	if (liquid_kinds_ >= 1) { // (Stage 108) its liquids at this extent, for NRTL; (Stage 130) and Born's mixed solvent
 		for (int k = 0; k < liquid_kinds_; ++k) {
 			const int32_t s = liquid_species_[static_cast<size_t>(k)];
 			mix.add_liquid(table_->species(SpeciesId{ s }), s, clamp(liquid_amount_[static_cast<size_t>(k)] + extent * liquid_amount_step_[static_cast<size_t>(k)]));

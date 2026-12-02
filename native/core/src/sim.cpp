@@ -317,6 +317,22 @@ SurfaceSteps surface_steps(const SpeciesTable &table, const CellState &cell, con
 	const double rt = GAS_CONSTANT * temperature;
 	const bool forward = a > 0.0;
 	const double drive = forward ? a / rt : -a / rt; // |A| / RT
+	// (Stage 130) a solid gives its species up into a solution only where there is a liquid to hold them: a dry crystal
+	// stays one (its affinity to dissolve, with none of its ions about, is boundless, and it would dissolve into the water
+	// of its own crystals; what a dry solid loses, its water or its ammonia, is a reaction of its own)
+	if (table.has(kinetics.in) && forward == (reaction.nu(kinetics.in) < 0)) {
+		bool makes_dissolved = false, solvent = false;
+		for (const Term &t : reaction.terms()) {
+			makes_dissolved = makes_dissolved || ((t.nu > 0) == forward && t.nu != 0 && table.species(t.species).phase == Phase::Aqueous);
+		}
+		for (size_t s = 0; makes_dissolved && s < cell.amount.size() && !solvent; ++s) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			solvent = cell.amount[s] > 0 && def.phase == Phase::Liquid && def.dissolves && !def.wall;
+		}
+		if (makes_dissolved && !solvent) {
+			return steps;
+		}
+	}
 	// at the surface: k(T) m_driver^q |f|; (Stage 111) a gas driver's its partial pressure over the standard's
 	const bool gas_driver = table.has(kinetics.driver) && table.species(kinetics.driver).phase == Phase::Gas;
 	double gas_share = 0.0; // a gas driver's mole fraction of the cell's gas
@@ -643,6 +659,17 @@ void Simulation::react() {
 			if (size > most) {
 				size = most;
 				remainder = 0.0;
+			}
+			// (Stage 130) a rated reaction, as a fast one (Stage 85), carries no solution past the activity model's range: a
+			// crystal dissolving into the last trace of a liquid went on into its own water of crystallisation, the
+			// solution tens of mol/kg, where the activities are no function of anything
+			if (size > 0) {
+				const int64_t ranged = mixtures(cell).ionic > MOST_IONIC_STRENGTH ? (strengthens(table, reaction.terms(), forward) ? 0 : size)
+																				  : within_range(table, mixtures(cell), reaction.terms(), forward, size);
+				if (ranged < size) {
+					size = ranged;
+					remainder = 0.0;
+				}
 			}
 			const int64_t reached = reach(probe, forward, size);
 			if (reached < size) {
