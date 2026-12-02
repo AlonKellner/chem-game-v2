@@ -47,10 +47,10 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 | Editor (7) | — | R-ED-3, R-ED-5 | five |
 | Exports and replay (6) | — | — | all six |
 | Tools (4) | — | R-TOOL-1 | R-TOOL-2, R-TOOL-3; R-TOOL-4 deferred by the user |
-| First year (2) | — | R-Y1-1: 43 of 54 shipped, 4 partial, 2 in progress (Stages 110/139/140), 5 missing | R-Y1-2 |
+| First year (2) | — | R-Y1-1: 43 of 54 shipped, 3 partial, 3 in progress (Stages 110/139/140, 138), 5 missing | R-Y1-2 |
 | Upper years (7) | — | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS | R-Y2-ORG, R-Y3-INSTR, R-Y3-BIO, R-Y3-POLY |
 | Teaching (11) | — | R-TEACH-1, R-TEACH-2, R-TEACH-4, R-TEACH-8, R-TEACH-9, R-TEACH-11 | five |
-| Housekeeping | R-DOC-1 (by this stage) | — | — |
+| Housekeeping | — | R-DOC-1 (pointers in this stage; closed at sign-off) | — |
 
 ## What the findings changed
 
@@ -60,7 +60,7 @@ These are the facts that shape the designs, found while writing the set:
    - A CPU floor of 6.9 ms holds whatever the GPU does.
    - Pouring costs about 10 ms of CPU.
    - The default the user asked for needs both a governed ray budget and a cheaper CPU frame (`GPU_QUALITY.md` §1.3).
-2. **The probes and instruments run only when the GPU pass does.** So OFF, and every machine without compute (the
+2. **The spectral probe and the thermal camera read only when the GPU pass runs** (the other instruments are computed by the lab, but their screens are drawn only by the pass). So OFF, and every machine without compute (the
    web, Chromebooks, old PCs), starts with decoupling them (T-GPU-1).
 3. **Model knobs (activity models, expansion) cannot differ between vessels of one lab.** The entropy check would
    fire on an honest pour. Theory against reality for a model is a second, "shadow" lab (`FEATURE_KNOBS.md` §3).

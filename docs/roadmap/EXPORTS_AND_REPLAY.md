@@ -20,7 +20,7 @@ The ideas it endorsed:
 | | Today | Where |
 |---|---|---|
 | Notebook | `NoteEntry{step, ticks, label, Quantity, value, unit, instrument}` and loggers; the last 2000 are kept, and a drop is silent | `lab.hpp:242-260`; `lab_impl.hpp:92` |
-| Notebook export | **None.** The notebook is in `LabView` (`lab.hpp:335`) and in the save (`lab_save.cpp:172-184`), but in no report and in no C API call | |
+| Notebook export | **None.** The notebook is in `LabView` (`lab.hpp:335`) and leaves only inside a whole save (`lab_save.cpp:172-184`, through `cg_lab_save` and `cg_ui_take_export`); no report and no C API call of its own carry it | |
 | Screen-only work | Report answers, predictions, report checks, plot axes and fit, calculator fields, planner route. **Never saved** | `ui_impl.hpp:474-513` |
 | Saves | `chem-save/1`, bit-exact (D2); the debug panel's "export" writes one | `lab_save.cpp`; `cg_ui_take_export` |
 | Digest | SHA-256 of the state. It **leaves out where things stand** | `lab_report.cpp:552`; GAME_SPEC.md:3612-3615 |
@@ -138,7 +138,7 @@ API gains borrowed-view exports and the journal's calls:
 - the journal and replay: `cg_ui_journal_start`, `cg_ui_journal_take`, `cg_ui_journal_stop`, `cg_replay_open`,
   `cg_replay_seek`, `cg_replay_verify`, `cg_ui_open_replay`.
 
-Godot writes to `user://exports/…` within the GDScript budget.
+The Godot host writes them to `user://exports/…` in C++, as `ChemLab::keep_export` already writes a save (`chem_lab.cpp:406-427`): the GDScript budget is at 300 of 300 lines.
 
 ## 4. What the instructor sees
 

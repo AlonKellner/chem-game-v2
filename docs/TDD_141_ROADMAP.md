@@ -55,7 +55,7 @@ scratch, not in the repo. The tables are in `docs/roadmap/GPU_QUALITY.md` §1.3.
 - **The GPU's per-pixel budget, the only runtime dial the host exposes, does not bind on today's benches.** The ray
   budget, set only by an environment variable, is the motion dial.
 - **The user's M3 Pro misses 8.3 ms** while stirring (20.8 ms) and pouring (10.4 ms) at today's settings.
-- **The probes and instruments run only inside the GPU pass's compose.** With no pass, they stop.
+- **The spectral probe and the thermal camera read only inside the GPU pass's compose**, and every instrument's screen is a GPU body. With no pass, the probe and camera stop and no screen is drawn.
 - **Model knobs cannot differ between vessels of one lab:** T2 would fire on an honest pour.
 - **The engine cannot hold isomers:** species are keyed by formula and phase.
 - **Repeated instrument readings are identical:** a seeded offset, no repeatability noise.

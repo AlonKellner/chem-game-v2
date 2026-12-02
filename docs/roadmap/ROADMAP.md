@@ -38,10 +38,10 @@ M1 and M2 can run side by side: their tracks barely touch.
 | T-Y1-6 | Chemistry data: the groups (Br₂, Cl₂, the alkaline earths), KClO₃ with MnO₂ | S–M | — | R-Y1-2 |
 | T-Y1-7 | A Co(III) complex: synthesis, isomers, spectrum, aquation | M | — | R-Y1-2, R-Y2-INORG |
 | T-Y1-8 | Vanadium's oxidation states; ion exchange | M | — | R-Y1-2 |
-| T-Y1-9 | Alum's and the ammine salt's analyses (51) | S | — | R-Y1-1 |
+| T-Y1-9 | Alum's and the ammine salt's analyses (51): **in progress as Stage 138** (chem-game-v2-67) | S | — | R-Y1-1 |
 | T-Y1-10 | On Stages 110/139/140: an ISE, a fuel cell, corrosion | M | Stage 110 | R-Y1-2 |
 
-48 and 49 are **in progress**, as Stages 110, 139 and 140 (chem-game-v2-8d). 53 comes with T-ORG-4 and T-ORG-5.
+48 and 49 are **in progress**, as Stages 110, 139 and 140 (chem-game-v2-8d); 51's analyses as Stage 138 (chem-game-v2-67). 53 comes with T-ORG-4 and T-ORG-5.
 
 ### T-GPU: the quality knob (`GPU_QUALITY.md`)
 
@@ -51,7 +51,7 @@ M1 and M2 can run side by side: their tracks barely touch.
 | T-GPU-2 | **Tiers at 1080p:** one quality block read by the GPU and the truth; the ray budget as a setter; the LEAN variant; LOW to ULTRA; deferred inner reflections while moving; calibration and a governor; O4 per tier | L | T-GPU-1 | R-GPU-1, R-GPU-5, R-GPU-6 |
 | T-GPU-3 | Render scale: the 1080p constants re-plumbed through the view transform; a spatial upscaler | M | T-GPU-2 | R-GPU-1, R-GPU-4 |
 | T-GPU-4 | The re-key throttle: Le Chatelier's steaming bath below HIGH | M | T-GPU-2 | R-GPU-5 |
-| T-GPU-5 | The CPU frame: the 6.9 ms settled floor and the 10 ms pour | M | a profile; coordinate with Stage 132 (stage-89-98) | R-GPU-5 |
+| T-GPU-5 | The CPU frame: the 6.9 ms settled floor and the 10 ms pour | M | a profile; coordinate with Stage 132 (the stage-89-98 session, branch `stage-132`) | R-GPU-5 |
 | T-GPU-6 | MAX calibrated on a 4090 or 5090-class GPU | S | T-GPU-3; hardware | R-GPU-4 |
 
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)

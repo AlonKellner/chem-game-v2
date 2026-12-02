@@ -296,7 +296,7 @@ governor (§4) moves the continuous dials inside them.
 | The tier against the full truth | Reported, not gated: covered, % visible, worst, mean (`LAB_O4_PRINT=1`) |
 | In motion (`chem_tool study frames` with the tier's block) | Visible pixel-frames and persistent runs within the tier's stated bound |
 | The eye | The user's blind palette and scene test on HIGH, and a side-by-side for LOW and OFF (memory: judge colour by eye) |
-| OFF | Every probe and instrument reading equals its reading under HIGH to the bit (the readings are CPU, and §3.1 makes them independent of the pass) |
+| OFF | Every instrument reading the lab computes (balance, thermometer, pH, conductivity, the spectrophotometer) equals its reading under HIGH to the bit: none depends on the pass. The spectral probe and the thermal camera's readings, which read rays under a wall-clock share (`ui_readout.cpp:99`), settle to the same values within their stated noise (the probe's standard error per band) |
 
 **Hardware.** The tiers are only as good as the machines they are calibrated on:
 - the user's M3 Pro defines HIGH;
@@ -350,8 +350,9 @@ So MAX targets the 4090/5090 class, the median player sits at HIGH, and a real s
   - The simulation-speed work of Stage 132 (another session's) may already reach part of it.
 - **The quality cost of fewer rays while moving.** Not measured. §5's motion study per tier answers it, and the user's
   eye decides.
-- **Stirring regressed.** It cost 15.65 ms at Stage 109 and 20.8 ms now. Stage 133's inner reflections explain 3–6 ms;
-  the rest is unexplained.
+- **Stirring's cost rose with Stage 133.** It cost 15.65 ms at Stage 109 and 20.8 ms now; TDD_133's own run measured
+  16.33 to 22.63 ms (`docs/TDD_133_INNER_REFLECTIONS.md:88-89`). The inner reflections explain it, and HIGH's
+  deferral while moving (§3.2) is the fix.
 - **Questions for the user:**
   1. Should HIGH's deferral of inner reflections while a pixel moves count as a change of picture? The settled picture
      is the same; the first frames after motion lack the inner reflections.

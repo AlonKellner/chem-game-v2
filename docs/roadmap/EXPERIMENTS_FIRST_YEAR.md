@@ -45,7 +45,7 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 21 | A calorimeter's constant; a metal's specific heat | Shipped | `calorimeter`, `specific_heat` |
 | 22 | Enthalpy of neutralisation | Shipped | `calorimeter` (heat of dilution not modelled: §20) |
 | 23 | Enthalpy of solution | Shipped | `solution_heat` |
-| 24 | Hess's law: CuSO₄'s hydration | **Partial** | `solution_heat` dissolves both salts, but its report does not ask for the heat of hydration. Needs a report step, or a Hess experiment (see §2: MgO) |
+| 24 | Hess's law: CuSO₄'s hydration | **Partial** | `solution_heat` dissolves both salts, but has no report (only results and a goal), so nothing asks for the heat of hydration. Needs a report, or a Hess experiment (see §2: MgO) |
 | 25 | Enthalpy of combustion | Shipped | `combustion` (Stage 124) |
 | 26 | A heating curve; ice's heat of fusion | Shipped | `heating_curve` |
 | 27 | Boyle, Charles, Gay-Lussac; absolute zero | Shipped | `boyle`, `charles`, `syringes`, `vacuum` |
@@ -72,15 +72,15 @@ status section still describes GAME_SPEC 0.45.0. It also lists the experiments t
 | 48 | Galvanic cells; Nernst; a concentration cell | **In progress** | Stage 110 (chem-game-v2-8d): `conduct`, Butler–Volmer, the bridge |
 | 49 | Electrolysis; Faraday's constant | **In progress** | Stages 110 and 139 (chem-game-v2-8d); a battery in 140 |
 | 50 | Crystals to a quota | Shipped | `quota` |
-| 51 | Alum; the copper–ammonia salt; their analysis | **Partial** | `alum`, `ammine` (Stage 130). Their analyses are a later stage (`docs/TDD_130_ALUM_AMMINE.md`) |
+| 51 | Alum; the copper–ammonia salt; their analysis | **In progress** | `alum`, `ammine` (Stage 130) ship the preparations; their analyses (alum's water by heating, the ammine's copper by absorbance) are Stage 138, chem-game-v2-67's |
 | 52 | Water's hardness by EDTA | Shipped | `hardness` |
 | 53 | Aspirin, an ester or a soap | **Missing** | Step J: a solute shared between liquids, a separating funnel, reflux, a melting-point block, and the first organic reactions. Blocked by species identity (`UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §2) |
 | 54 | Atomic spectra | Shipped | `spectra`, `flames` |
 
 **Tally:**
 - 43 shipped;
-- 4 partial (10, 24, 45, 51);
-- 2 in progress (48, 49);
+- 3 partial (10, 24, 45);
+- 3 in progress (48, 49, 51);
 - 5 missing (1, 31, 32, 41, 53).
 
 **The canon's curriculum steps:**

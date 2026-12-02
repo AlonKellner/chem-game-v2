@@ -13,7 +13,7 @@ The user, 2026-12-02:
 The theory-against-reality view comes from an earlier answer in the same conversation: switch off the
 non-idealities (activity coefficients, heat lost to the room, the glass's heat capacity) and show the textbook's
 result beside the real one. It is curriculum principle 2 made measurable: every report names each reason the
-student's number differs from the textbook's (`docs/CURRICULUM.md:48-49`).
+student's number differs from the textbook's (`docs/CURRICULUM.md`, Principles, 2).
 
 ## 1. What exists today
 
@@ -82,7 +82,7 @@ not be reused.
 - A salt solution's excess entropy under Pitzer (γ < 1, S^E > 0) is not the ideal's. So matter poured from a Pitzer
   vessel into an ideal one would lower the summed entropy on an honest step, and T2 would fire.
 - So theory-against-reality for a model is **two labs**, not two vessels. An "area" with a model knob is a second
-  lab, a **shadow lab**, drawn in that area (§6).
+  lab, a **shadow lab**, shown in that area (§6: readouts and plots first; drawing it is an open question, §10).
 
 **What makes model knobs cheap.**
 - The data model already reads zero as "none":
@@ -166,8 +166,11 @@ the save and digest effect.
 - **Model knobs:**
   - `chem::Models` and a cached `model_table(base, models)`. The world holds the table and swaps it between steps,
     touching every cell (the revision rule, `world.cpp:2033-2045`). The `Simulation` rebuilds its lists.
-  - Every lab call site that names `builtin_species()` or `builtin_reactions()` reads the lab's table instead:
-    `lab.cpp:49,601`, `lab_save.cpp:374,860`, `lab_report.cpp:277`, `conditions.cpp`, `calculator.cpp:83`. The
+  - Every lab call site that names `builtin_species()` or `builtin_reactions()` reads the lab's table instead. There
+    are 49 across 12 files: among them `lab.cpp`, `lab_save.cpp`, `lab_report.cpp`, `conditions.cpp`,
+    `conditions_json.cpp`, `calculator.cpp`, `planner.cpp`, `search.cpp` and `ui_aids.cpp`. Those that read water's
+    and steam's own properties (`bubbles.cpp`, `walls.cpp`) or the optics' tables (`optics_scene.cpp`) keep the
+    builtin. The
     calculator and the planner then answer in the lab's model, so the "ideal" they give is the theory lab's.
 - **Process knobs:**
   - `CellMeta::knobs`, a `uint32_t` of "off" bits. 0 is everything on, so every existing world is unchanged.

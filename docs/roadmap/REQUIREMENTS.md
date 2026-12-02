@@ -27,7 +27,7 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 |---|---|---|---|---|
 | R-GPU-1 | A quality knob with OFF and several steps of increasing cost | U1 | A player setting OFF, LOW, MEDIUM, HIGH, ULTRA, MAX (and Automatic) changes the pass's cost monotonically, measured per tier | Unmet. One runtime dial (`optics_budget`, no measurable effect) and one environment variable (`LAB_RAY_POINTS`) |
 | R-GPU-2 | OFF: the GPU does basically nothing; placeholders are drawn | U1 | No RenderingDevice work; vessels and instruments drawn flat by the CPU | Unmet. With no pass, nothing draws the vessels (`optics_compute.cpp:357`) |
-| R-GPU-3 | At OFF the spectral probe and every instrument work on the CPU, efficiently | U1 | Every probe and instrument reading at OFF equals its reading at HIGH, within the probe's existing CPU budget | Unmet. Probes run only inside `compose()`, which only the pass calls (`chem_lab.cpp:317`) |
+| R-GPU-3 | At OFF the spectral probe and every instrument work on the CPU, efficiently | U1 | Every probe and instrument reading at OFF equals its reading at HIGH, within the probe's existing CPU budget | Unmet. The spectral probe and the thermal camera read only inside `compose()`, which only the pass calls (`chem_lab.cpp:317`); every instrument's screen is a GPU body (`ui_compose.cpp:121-169`) |
 | R-GPU-4 | MAX renders as much as possible within the frame rate on the strongest GPU a player will reasonably find | U1 | MAX defined on an RTX 4090/5090-class GPU, held by the governor at the display's refresh | Unmet |
 | R-GPU-5 | The default keeps the frame rate on the user's M3 Pro | U1 | `cost.json`'s marks within 8.3 ms on the M3 Pro, measured | **Unmet. Measured 2026-12-02: stirring 20.8 ms, pouring 10.4 ms, settled 6.9 ms (a CPU floor)** |
 | R-GPU-6 | Each tier is measured and accepted (O4 against its own truth; the eye) | derived | §5 of the document passes per tier | Unmet |
@@ -59,7 +59,7 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-EXP-1 | Exports of the bench's collected data: notebook CSV and JSON with uncertainty, plots as SVG, spectra as CSV, snapshots | U1, U2 | Each export through the C API, written by the host | Unmet. No export, and no notebook in the C API |
+| R-EXP-1 | Exports of the bench's collected data: notebook CSV and JSON with uncertainty, plots as SVG, spectra as CSV, snapshots | U1, U2 | Each export through the C API, written by the host | Unmet. No export; the notebook leaves only inside a whole save, with no C API call of its own |
 | R-EXP-2 | A record of the student's activity that replays exactly | U1, U2 | `chem-journal/1`; D5 holds; the gate replays a recorded play | Unmet. Sessions are scripts; screen play is not recorded |
 | R-EXP-3 | A visual replay with seeking | U1, U2 | `Ui::open_replay`, checkpoints, `chem-screen/1` | Unmet |
 | R-EXP-4 | The report and a lab-report document exported | U2 | `chem-report/1`; Markdown and HTML with the procedure generated from the journal | Unmet. Answers are not even saved |
@@ -81,7 +81,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1).
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 43 shipped, 4 partial, 2 in progress, 5 missing** (`EXPERIMENTS_FIRST_YEAR.md` §1) |
+| R-Y1-1 | Every first-year canon experiment | U1, C | The 54 shipped, each played in three modes | **Partial: 43 shipped, 3 partial, 3 in progress, 5 missing** (`EXPERIMENTS_FIRST_YEAR.md` §1) |
 | R-Y1-2 | Other reasonable experiments, reverse osmosis among them | U1 | `EXPERIMENTS_FIRST_YEAR.md` §2's list shipped, or cut by the user | Unmet |
 | R-Y2-ORG | Second-year organic labs | U1, U2 | `UPPER_YEARS_ORGANIC_BIO_POLYMER.md` §4 | Unmet. Isomers cannot exist |
 | R-Y2-AN | Second-year analytical labs | U1 | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` §2.1–2.4 | Partial. Titrations, EDTA and Beer exist; no statistics or chromatography |
@@ -111,4 +111,4 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1).
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-DOC-1 | The curriculum documents state the present | derived | CURRICULUM.md's status and EXPERIMENTS_ROADMAP's stale headings refreshed, pointing here | Met by Stage 141 |
+| R-DOC-1 | The curriculum documents state the present | derived | CURRICULUM.md's status and EXPERIMENTS_ROADMAP's stale headings point here, and say they are stale | Partial: the pointers are in Stage 141. Closed at the user's sign-off; a rewrite of CURRICULUM.md's status section is not done (it still says 8 elements) |
