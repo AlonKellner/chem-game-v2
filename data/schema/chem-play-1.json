@@ -1312,7 +1312,7 @@
               "const": "stand"
             },
             "item": {
-              "description": "(Stage 71) the vessel stood in another",
+              "description": "(Stage 71) the vessel stood in another; (Stage 110) or an electrode",
               "type": "string"
             },
             "in": {
@@ -1324,6 +1324,80 @@
             "do",
             "item",
             "in"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lead",
+          "properties": {
+            "do": {
+              "const": "lead"
+            },
+            "a": {
+              "description": "(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)",
+              "type": "string"
+            },
+            "b": {
+              "description": "the other end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lead",
+          "properties": {
+            "do": {
+              "const": "unlead"
+            },
+            "a": {
+              "description": "(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)",
+              "type": "string"
+            },
+            "b": {
+              "description": "the other end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "bridge",
+          "properties": {
+            "do": {
+              "const": "bridge"
+            },
+            "item": {
+              "description": "(Stage 110) the salt bridge's id, a tubing of its own",
+              "type": "string"
+            },
+            "from": {
+              "description": "the vessel it starts in",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel it ends in",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "from",
+            "to"
           ],
           "additionalProperties": false
         },
@@ -1627,6 +1701,10 @@
             "bore_mm": {
               "description": "(Stage 98) its bore [mm]",
               "type": "number"
+            },
+            "gel": {
+              "description": "(Stage 110) its liquid set in a gel: it does not flow",
+              "type": "boolean"
             }
           },
           "required": [
@@ -1874,6 +1952,10 @@
         "to_cm": {
           "description": "where it ends [cm]",
           "type": "number"
+        },
+        "molal": {
+          "description": "(Stage 110) what is dissolved in it, mol/kg by species",
+          "$ref": "#/$defs/molalities"
         }
       },
       "required": [
@@ -1882,6 +1964,14 @@
         "to_cm"
       ],
       "additionalProperties": false
+    },
+    "molalities": {
+      "type": "object",
+      "description": "mol/kg of the liquid, by species",
+      "properties": {},
+      "additionalProperties": {
+        "type": "number"
+      }
     },
     "goal_s_term": {
       "type": "object",

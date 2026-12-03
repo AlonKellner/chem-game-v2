@@ -843,6 +843,83 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "an electrode",
+          "properties": {
+            "kind": {
+              "const": "electrode"
+            },
+            "id": {
+              "description": "its name, unique among the items, supplies and goals",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "material": {
+              "description": "(Stage 110) its metal, one of data/electrodes.json's",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "material"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a multimeter",
+          "properties": {
+            "kind": {
+              "const": "multimeter"
+            },
+            "id": {
+              "description": "its name, unique among the items, supplies and goals",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -2265,7 +2342,7 @@
               "const": "stand"
             },
             "item": {
-              "description": "(Stage 71) the vessel stood in another",
+              "description": "(Stage 71) the vessel stood in another; (Stage 110) or an electrode",
               "type": "string"
             },
             "in": {
@@ -2277,6 +2354,80 @@
             "do",
             "item",
             "in"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lead",
+          "properties": {
+            "do": {
+              "const": "lead"
+            },
+            "a": {
+              "description": "(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)",
+              "type": "string"
+            },
+            "b": {
+              "description": "the other end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "lead",
+          "properties": {
+            "do": {
+              "const": "unlead"
+            },
+            "a": {
+              "description": "(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)",
+              "type": "string"
+            },
+            "b": {
+              "description": "the other end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "a",
+            "b"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "bridge",
+          "properties": {
+            "do": {
+              "const": "bridge"
+            },
+            "item": {
+              "description": "(Stage 110) the salt bridge's id, a tubing of its own",
+              "type": "string"
+            },
+            "from": {
+              "description": "the vessel it starts in",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel it ends in",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "from",
+            "to"
           ],
           "additionalProperties": false
         },
@@ -2580,6 +2731,10 @@
             "bore_mm": {
               "description": "(Stage 98) its bore [mm]",
               "type": "number"
+            },
+            "gel": {
+              "description": "(Stage 110) its liquid set in a gel: it does not flow",
+              "type": "boolean"
             }
           },
           "required": [
@@ -2827,6 +2982,10 @@
         "to_cm": {
           "description": "where it ends [cm]",
           "type": "number"
+        },
+        "molal": {
+          "description": "(Stage 110) what is dissolved in it, mol/kg by species",
+          "$ref": "#/$defs/molalities"
         }
       },
       "required": [
@@ -2835,6 +2994,14 @@
         "to_cm"
       ],
       "additionalProperties": false
+    },
+    "molalities": {
+      "type": "object",
+      "description": "mol/kg of the liquid, by species",
+      "properties": {},
+      "additionalProperties": {
+        "type": "number"
+      }
     },
     "tutorial": {
       "type": "object",

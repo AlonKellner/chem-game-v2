@@ -160,6 +160,8 @@ const Object &item() {
 	static const Object thermal{ .name = "a thermal camera" };
 	static const Object balance{ .name = "a balance", .keys = { K("model", STRING).d("a model of data/instruments.json") } };
 	static const Object spectro{ .name = "a spectrophotometer", .keys = { K("nm", NUMBER).u("nm").d("(Stage 55) its wavelength at the start") } };
+	static const Object electrode{ .name = "an electrode", .keys = { K("material", STRING).req().d("(Stage 110) its metal, one of data/electrodes.json's") } };
+	static const Object multimeter{ .name = "a multimeter" };
 	static const Object o{ .name = "an item",
 		.keys = {
 			K("id", STRING).req().d("its name, unique among the items, supplies and goals"),
@@ -179,6 +181,8 @@ const Object &item() {
 			{ "thermal", &thermal },
 			{ "balance", &balance },
 			{ "spectrophotometer", &spectro },
+			{ "electrode", &electrode },
+			{ "multimeter", &multimeter },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -245,12 +249,18 @@ const Object &bench() {
 
 // ---- commands (Lab::command, lab_commands.cpp) --------------------------------------------------------------------
 
+const Object &molal() {
+	static const Object o{ .name = "molalities", .free = NUMBER, .doc = "mol/kg of the liquid, by species" };
+	return o;
+}
+
 const Object &fill() {
 	static const Object o{ .name = "a tubing's liquid",
 		.keys = {
 			K("species", STRING).req().d("the liquid's species"),
 			K("from_cm", NUMBER).req().u("cm").d("where it starts along the tubing"),
 			K("to_cm", NUMBER).req().u("cm").d("where it ends"),
+			K("molal", OBJECT).of_(molal()).d("(Stage 110) what is dissolved in it, mol/kg by species"),
 		} };
 	return o;
 }
@@ -458,8 +468,19 @@ const Object &command() {
 	static const Object undrain{ .name = "undrain", .keys = { K("of", STRING).req().d("the vessel with the outlet") } };
 	static const Object stand{ .name = "stand",
 		.keys = {
-			K("item", STRING).req().d("(Stage 71) the vessel stood in another"),
+			K("item", STRING).req().d("(Stage 71) the vessel stood in another; (Stage 110) or an electrode"),
 			K("in", STRING).req().d("the vessel it stands in"),
+		} };
+	static const Object lead{ .name = "lead",
+		.keys = {
+			K("a", STRING).req().d("(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)"),
+			K("b", STRING).req().d("the other end"),
+		} };
+	static const Object bridge{ .name = "bridge",
+		.keys = {
+			K("item", STRING).req().d("(Stage 110) the salt bridge's id, a tubing of its own"),
+			K("from", STRING).req().d("the vessel it starts in"),
+			K("to", STRING).req().d("the vessel it ends in"),
 		} };
 	static const Object attach{ .name = "attach",
 		.keys = {
@@ -515,6 +536,7 @@ const Object &command() {
 			K("fill", ARRAY).el(OBJECT).of_(fill()).d("(Stage 102) the stretches a liquid fills"),
 			K("closed", ARRAY).el(STRING).words({ "a", "b" }).d("(Stage 102) its closed ends"),
 			K("bore_mm", NUMBER).u("mm").d("(Stage 98) its bore"),
+			K("gel", BOOL).d("(Stage 110) its liquid set in a gel: it does not flow"),
 		} };
 	static const Object note{ .name = "note",
 		.keys = {
@@ -609,6 +631,9 @@ const Object &command() {
 			{ "under", &under },
 			{ "undrain", &undrain },
 			{ "stand", &stand },
+			{ "lead", &lead },
+			{ "unlead", &lead },
+			{ "bridge", &bridge },
 			{ "attach", &attach },
 			{ "detach", &detach },
 			{ "probe", &probe },

@@ -64,6 +64,10 @@ validated against a schema that cannot drift from its loader"). Taken after the 
 - **A key that is an object or a string** (an experiment's `bench` and `tutorial`: inline, or a file's path) was
   printed as a `$ref` beside its types. In 2020-12 that holds a string to the object's keys too. It is now an
   `anyOf` of the reference and the other types.
+- **Stage 110 landed first** (main at 8639b013e): its electrode and multimeter items, its `lead`, `unlead` and
+  `bridge` commands, a tubing's `gel` and a tubing liquid's `molal` were added to the tables at the land. The
+  galvanic bench's electrodes and meter carried `label`s that no loader reads (the loader returns before them, as
+  for the lamps): removed. A stage that adds a key adds it to `schema_tables.cpp` and runs `make schema`.
 - **Messages the check now gives first.** Nine tests named the loaders' own wording for a refusal that the check now
   catches before them: an unknown command, a valve over 1, a missing square, a part's kind, a notice's level, a
   tutorial's place or comparison, a thermal camera's frame, a goal's slot. They now read the check's message, which

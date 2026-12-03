@@ -41,21 +41,18 @@
 			"id": "zinc",
 			"kind": "electrode",
 			"material": "zinc",
-			"at": [16, 20],
-			"label": "a zinc rod"
+			"at": [16, 20]
 		},
 		{
 			"id": "copper",
 			"kind": "electrode",
 			"material": "copper",
-			"at": [17, 20],
-			"label": "a copper rod"
+			"at": [17, 20]
 		},
 		{
 			"id": "meter",
 			"kind": "multimeter",
-			"at": [40, 20],
-			"label": "a multimeter, DC volts"
+			"at": [40, 20]
 		}
 	]
 }
