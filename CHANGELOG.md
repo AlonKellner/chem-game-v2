@@ -14,6 +14,25 @@
   enthalpy carried from where it left, the electrons' enthalpy at 25 C, ions placed by transport number alone, a trace
   couple held to half its reactant alone.
 
+## 0.150.2 (2026-12-03, Stage 132, part 2; speed across the board, the costly steps and the pace floors; signed off by the user: "Approved, land")
+
+- §3, **speed across the board, its second part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-02: "proceed
+  to the next costly steps optimization"; 2026-12-03: "Gate entry and close"). The thermometer 2.7x to 8x (about 24x
+  alone with a node's pressure found from its last slope, the user's choice): a tube's rate roots kept by every bit of
+  their arguments, a stretch's friction once, Churchill's join by squaring, the brackets by the law's proportion and by
+  the secant; a vessel's shape less what stands in it kept. A tube at rest in water lets a quantum by at its mouths now
+  and then, under its closure's tolerance (`capillary: a tube of air lying under water` counts those apart).
+- §8, **the joint solve's combinations**: which reaction is the others' combination is told on the slopes scaled by
+  their diagonal (a trace's slope, its amount's inverse, made a plentiful species' reaction look like one: alum's
+  aluminium hydroxide), and one left out comes back once those it combined leave (copper hydroxide's dissolving as its
+  ammine, once free copper ion is a trace: two hundred rounds of the fast equilibria a step). Ammine's salt crystallising
+  in ethanol 0.6x to about 6x. NRTL's pair weights kept; a mixed solvent's dielectric constant once a probe.
+- **The pace floors**: each experiment's guided steps (the run's own, the same on every machine) held to their record,
+  a tenth over at most, and its worst sample's CPU to half of it (`tools/check_pace.py`, `data/pace.json`, a ctest
+  `pace_<id>` each). The survey: 22 of 68 under 10x, most held by the guide's least step; what is left is the redesign's
+  (`docs/roadmap/REDESIGN.md`).
+- Ammine's "about 20 mL poured" through a hand's tenth (Stage 138's 12 g on main). The sessions unchanged, digest for
+  digest.
 ## 0.150.1 (2026-12-03, Stage 139; electrolysis's core: a supply, kinetics by measured paths, gases at an electrode, rods splitting a beaker; signed off by the user: "Approved, land and proceed")
 
 - §6, §9 and §20, **electrolysis's core** (`docs/TDD_139_ELECTROLYSIS.md`; the user, 2026-12-02: the second of three
@@ -160,7 +179,7 @@
   corners, the corners' pass and the search for where a way changes walk no reflections); a beam kept or traced read
   by one reading. The host times each pass's compile (`LAB_COMPILE_TIMES`; `LAB_COMPILE_COLD=n` a source the device's
   cache has not). Every picture as before. Open: a stirred frame 21.4 ms where no reflections take 12.4.
-## 0.137.2 (2026-12-02, Stage 132; speed across the board, the survey and the guide; signed off by the user: "Approved, land and proceed to the next costly steps optimization")
+## 0.137.2 (2026-12-02, Stage 132, part 1; speed across the board, the survey and the guide; signed off by the user: "Approved, land and proceed to the next costly steps optimization")
 
 - §3, **speed across the board, its first part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-01: "make x10
   at least possible in all of them"): a scene can run at 10x where its steps run ten of the lab's seconds in 0.36 s of

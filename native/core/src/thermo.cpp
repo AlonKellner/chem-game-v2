@@ -905,6 +905,25 @@ Flash flash(int n, const Matrix &tau, const Matrix &g, const std::array<std::arr
 	return out;
 }
 
+// (Stage 132) a pair's G, exp(-alpha tau), kept by its two numbers: every activity of a mixture of liquids asked it again
+double pair_weight(double alpha, double tau) {
+	struct Kept {
+		double alpha = 0.0, tau = 0.0, g = 0.0;
+		bool set = false;
+	};
+	thread_local std::array<Kept, 8> kept{};
+	thread_local size_t next = 0;
+	for (const Kept &k : kept) {
+		if (k.set && k.alpha == alpha && k.tau == tau) {
+			return k.g;
+		}
+	}
+	const double g = exp(-alpha * tau);
+	kept[next] = Kept{ alpha, tau, g, true };
+	next = (next + 1) % kept.size();
+	return g;
+}
+
 // the table's pairs among a mixture's liquids: tau, G, and which split; false where none is listed among them
 bool pairs_of(const SpeciesTable &table, const Mix &mix, Matrix &tau, Matrix &g, std::array<std::array<bool, MAX_LIQUIDS>, MAX_LIQUIDS> &splits, bool &any_splits) {
 	const int n = mix.liquid_kinds;
@@ -924,7 +943,7 @@ bool pairs_of(const SpeciesTable &table, const Mix &mix, Matrix &tau, Matrix &g,
 				}
 				const double t = p.a == a ? p.tau_ab : p.tau_ba; // tau_ij: i's own, of i among j
 				tau[static_cast<size_t>(i)][static_cast<size_t>(j)] = t;
-				g[static_cast<size_t>(i)][static_cast<size_t>(j)] = exp(-p.alpha * t);
+				g[static_cast<size_t>(i)][static_cast<size_t>(j)] = pair_weight(p.alpha, t);
 				any = true;
 				if (p.splits && mix.liquid_amount[static_cast<size_t>(i)] > 0.0 && mix.liquid_amount[static_cast<size_t>(j)] > 0.0) {
 					splits[static_cast<size_t>(i)][static_cast<size_t>(j)] = true;
@@ -1182,7 +1201,7 @@ bool mixed_solvent(const SpeciesTable &table, const Mix &mix) {
 
 // (Stage 130) Born's term in each ion's ln gamma at the mixture's dielectric constant, and each liquid's share of it as
 // the mixture's dielectric constant moves with it (Gibbs-Duhem: d(sum n_j B_j) / d n_k, by its derivative)
-void born(const SpeciesTable &table, Mix &mix, const Subset *subset, double eps) {
+void born(const SpeciesTable &table, Mix &mix, const Subset *subset, double eps, const std::array<double, MAX_LIQUIDS> &slopes) {
 	const SolutionDef &model = table.solution();
 	const double ew = model.water_dielectric;
 	const size_t n = subset ? subset->ion_count : model.ions.size();
@@ -1196,8 +1215,6 @@ void born(const SpeciesTable &table, Mix &mix, const Subset *subset, double eps)
 		mix.ln_gamma[j] += BORN * z * z / r * (1.0 / eps - 1.0 / ew);
 		charged += mix.particles[j] * z * z / r;
 	}
-	std::array<double, MAX_LIQUIDS> slopes{};
-	mixture_dielectric(table, mix, &slopes);
 	for (int k = 0; k < mix.liquid_kinds; ++k) { // d(1 / eps) / d n_k = -(d eps / d n_k) / eps^2
 		mix.liquid_ln_gamma[static_cast<size_t>(k)] -= BORN * charged * slopes[static_cast<size_t>(k)] / (eps * eps);
 	}
@@ -1210,7 +1227,8 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullpt
 	// held at water's: scaled with the mixture's, its long-range term over-corrects what water's Pitzer pairs hold at a
 	// saturated salt's molality, docs/DATA_SOURCES.md)
 	const bool mixed = mix.solvent > 0.0 && mix.dissolved > 0.0 && mixed_solvent(table, mix);
-	const double eps = mixed ? mixture_dielectric(table, mix) : 0.0;
+	std::array<double, MAX_LIQUIDS> slopes{}; // (Stage 132: its slopes with it, not asked twice)
+	const double eps = mixed ? mixture_dielectric(table, mix, &slopes) : 0.0;
 	if (mix.solvent > 0.0 && mix.dissolved > 0.0) {
 		const SolutionDef &model = table.solution();
 		excess_of(model, mix, subset, model.a_phi);
@@ -1219,7 +1237,7 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullpt
 		nrtl(table, mix); // (Stage 108) liquids that mix otherwise than ideally
 	}
 	if (mixed) {
-		born(table, mix, subset, eps);
+		born(table, mix, subset, eps, slopes);
 	}
 }
 
