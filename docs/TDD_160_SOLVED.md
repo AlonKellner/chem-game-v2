@@ -183,6 +183,10 @@ The median experiment: 1.06 of main's speed at the 10x cap, 1.03 at the 100x cap
 Seven other experiments' worst ten seconds take a step or two more or fewer (divider, buffer, quota,
 carbonate_curve, siphon), or other steps (crystal_violet 221 to 283, bell_jar 784 to 732).
 
+`data/pace.json` is made again: each experiment's steps (the same in every survey of this build), and for its
+CPU's floor the slowest of three surveys (one quiet survey's figures failed `pace_separate` and
+`pace_solution_heat` under the gate's load, at 0.47 of the record where the check asks 0.5).
+
 A step's cost in instructions, unchecked (`LAB_CHECK=0 chem_tool bench`): the demo 3,083,000 (main 2,886,000:
 7 % more); the pressure session 1,924,000 (main 1,939,000: 1 % fewer).
 
