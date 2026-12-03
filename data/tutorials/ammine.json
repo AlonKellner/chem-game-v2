@@ -311,7 +311,7 @@
 					"when": {
 						"item": "beaker",
 						"species": "water",
-						"below_g": 10
+						"below_g": 11.5
 					}
 				}
 			],

@@ -1350,7 +1350,10 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   dissolved amount falls below a tenth of what it held, and a solid may be used up (its reaction then leaves
   the system), as may a dissolved species down to a few quanta, at the limit of its rounding. A reaction found
   dependent on the others leaves too (the hydroxide's dissolving in acid is its precipitation and water's
-  ionisation together). The joint extents are rounded and applied, each only while it runs down its own
+  ionisation together). (Stage 132) Which is dependent is told on the slopes scaled by their diagonal, so a trace's
+  slope, its amount's inverse, does not make a plentiful species' reaction look like the others' combination; and one
+  that left as a combination comes back once one of those it combined leaves (copper hydroxide's dissolving as its
+  ammine, once free copper ion is a trace). The joint extents are rounded and applied, each only while it runs down its own
   affinity (T1); the next round's own projections finish each to its quantum (P1 unchanged).
 - **The activity model's range** (Stage 63). Past an ionic strength of 20 mol/kg (a 2:2 salt at 5 mol/kg, a 1:1
   at 20; Pitzer's fits hold to about 6 mol/kg of a salt) a fast equilibrium among dissolved species alone

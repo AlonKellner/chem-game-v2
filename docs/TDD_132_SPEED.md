@@ -96,6 +96,14 @@ changes, see Found.) The survey with both: **24 of 68 under 10x** (33 before): p
 standardise past 10x. The demo session: its record moves from command 8 (the same in 14,224 steps, 14,313 before;
 its crystals 10.057972 g, 10.057793 before; its water 26.675609 g, 26.674920).
 
+**The costly steps** (after the first land; `chem_tool pace`, the worst sample's speed, the machine shared with other
+sessions' gates, so a few tenths either way):
+
+| scene | before | after | what |
+|---|---|---|---|
+| thermometer | 2.7x | 8.0x | a vessel's shape less what stands in it kept (asked three times a step: a fifth of it); a tube's rate roots kept by every bit of their arguments (a Jacobian's column asks every crossing away from its node again exactly: a third of them); a stretch's friction factor once for its two ends; Churchill's join by squaring and its root by its series where the smaller is under 0.38 of the larger; a root's bracket from the law's proportion; a node's bracket by the secant (a ghost's pressure moved kilopascals between rounds, and four-fold reaches from a millionth of it took ten tries) |
+| ammine (steps 7 to 9, its salt crystallising in ethanol) | 0.6x | 5.7x to 7.8x | the joint solve: a reaction left out as a combination taken back when those it combined leave, and which is one told on the scaled slopes (below); NRTL's pair weights kept; the mixed solvent's dielectric constant once a probe, not twice; the joint solve's loops over its reactions' species alone |
+
 ## Found
 
 - **The demo's guided steps grew 3.5 times since Stage 117** (187,576 against 53,538): 140,000 of them in its boiling
@@ -131,6 +139,32 @@ its crystals 10.057972 g, 10.057793 before; its water 26.675609 g, 26.674920).
   load refused it (D2: a save loads and goes on exactly). Now a saved world's build (`World::Builder::set_saved`, the
   save's loader alone) accepts an open rigid cell over-full where the world has somewhere to spill (a sealed or frozen
   one is refused as before): its next step spills exactly as the original's. A new bench still holds what fits. Test: `bath: a brim-full beaker saved the moment a tube is stood in it ... (Stage 132)`.
+
+- **Copper hydroxide and its ammine traded with ammonia's protonation for two hundred rounds** (ammine, its salt
+  crystallising from ethanol; 805,630 rounds of the fast equilibria in its first nine steps): the joint solve leaves
+  out a reaction that is the others' combination (copper hydroxide dissolving as its ammine: its precipitation reversed
+  and the ammines' formations); free copper ion was a trace, so those others left the system as well, and nothing in it
+  held the solid. Each round the solid's own reach moved it and the joint moved ammonia's protonation back, a tenth
+  closer each round. Now a reaction left out as a combination is taken back once one of the reactions it was a
+  combination of leaves (203,766 rounds).
+- **And a reaction taken for a combination that was not one** (found by the first: alum, acid on hot aluminate, P1 after
+  1,024 rounds): what counted as no pivot was measured against the whole system's largest slope. A trace's slope is
+  its amount's inverse, 1e12 times a plentiful species', so a row of plentiful species stood under a millionth of a
+  millionth of it: aluminium hydroxide's three reactions were left out in turn, the last (aluminate's protonation) no
+  combination of what was left, nothing held the solid, and bisulfate traded with it round after round. Now which
+  reaction is a combination is told on the slopes scaled by their diagonal (each entry then at most 1 in size), the
+  solve itself as before (where both tests agree, the same to the bit; the sessions unchanged). Measured against its
+  own row alone, the test missed true combinations once a large row had been subtracted from a small one (copper's
+  complexes: neutralisation 25,809 J/mol from its balance).
+- **Ammine's "about 20 mL poured" asked for 20.4 mL or more**: its beaker held 40.93 mL with 19.95 g of water, and its
+  check was the beaker's water under 10 g; a hand's pour misses by up to a tenth, drawn by the step it is made at, and
+  the steps before it changed (the joint solve above): 19.63 mL poured, 10.38 g left. The check is now under 11.5 g
+  (17.4 mL or more).
+- **A ghost's first reach by its last slope** (tried, not kept): the thermometer at 24x, but a tube lying at rest in
+  water then let a quantum cross at its mouths now and then (2e-8 Pa of drive, inside the closure's tolerance of about
+  seven quanta's volume), and `capillary: a tube of air lying under water` holds no more than 6 crossings in 300 steps
+  (0 before, 9 to 62 with it, by where in its tolerance the root landed). For the user: the test's bound, or the
+  start.
 
 ## Open
 
