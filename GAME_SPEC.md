@@ -1397,6 +1397,17 @@ condensate drips to the beaker.
 activity is in it from Stage 19 (Pitzer's excess, §10). Stage 71: ice, melting and freezing as a kinetic phase
 change. Evaporation from a still surface and sublimation remain *PLANNED*.
 
+**Components** (Stage 150, `docs/TDD_150_COMPONENTS.md`; `chem/components.hpp`). What a set of reactions conserves
+is found from their stoichiometry alone, in whole numbers (`components_of`): how many of the reactions are
+independent and which (one left out is a combination of those before it); the sums of species' amounts that no
+extent of any of them changes (a cell's **components**: as many as the species they name less the independent
+reactions); and the reactions' invariant factors (Smith's normal form). Where every factor is 1, whole extents of
+the reactions reach every whole-number change of the species that keeps the components, so an equilibrium found in
+real numbers rounds to whole extents with nothing left over. The table's fast reactions are held to that (`components:
+the table's fast reactions`): today 91 of them over 107 species, 72 independent, 35 components. A cell at its fast
+equilibria is known by its components and its energy; nothing reads them in the step yet (the redesign's T-CORE-5
+and T-CORE-6, `docs/roadmap/REDESIGN.md`).
+
 ## 9. Solutions and crystallization
 
 **Full design**

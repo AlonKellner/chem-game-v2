@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 150; components: what a set of reactions conserves, found in whole numbers)
+
+- `docs/TDD_150_COMPONENTS.md` (GAME_SPEC §8, Components; the redesign's T-CORE-4, its first part; R-CORE-1):
+  `chem/components.hpp`'s `components_of` gives, for a set of reactions, the independent ones, the sums of species'
+  amounts that none of them changes (a cell's components) and the reactions' invariant factors, by whole-number
+  elimination with an overflow refused. The table's fast reactions are held to what the coming solve of a cell's
+  equilibrium rests on: 91 of them over 107 species, 72 independent, 35 components, every factor 1, so a solution in
+  real numbers rounds to whole extents. Nothing in the step reads it yet: no behaviour changes, no record moves.
+
 ## 0.147.0 (2026-12-03, Stage 147; records in two kinds: a session's digests for what is the same to the bit, its readings for what an instrument could tell; signed off by the user: "Approved, land 146 and 147 and proceed")
 
 - `docs/TDD_147_RECORDS.md` (GAME_SPEC §13, A record's readings; §18 D4; the redesign's T-DEV-1 and R-DEV-1; the
