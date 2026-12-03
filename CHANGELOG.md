@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 159; an electrode's plume of bubbles)
+
+- §12, **an electrode's plume** (`docs/TDD_159_PLUME.md`; the user's follow-ups, 2026-12-03): the hydrogen a cathode
+  makes rises in a column about its rod, not through the whole liquid: a body's ninth vec holds a vessel's plume (its
+  extinction, its axis, its radius, its foot), and every read of the bubbles adds its chord through the column in
+  closed form, the CPU's truth and the GPU's alike. Faint as drawn (a haze of 1 − g); glints Open (the user: "Land it,
+  glints Open").
+
 ## 0.157.1 (2026-12-03, Stage 155; electrochemistry's follow-ups: a divider for the iodide, the battery's discharge, 0.3 A; signed off by the user: "Approved, land and proceed")
 
 - §4, §9, §13 and §18, **electrochemistry's follow-ups** (`docs/TDD_155_ELECTROCHEMISTRY_FOLLOWUPS.md`; the user,
