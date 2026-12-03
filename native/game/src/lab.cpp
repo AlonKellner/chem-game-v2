@@ -715,6 +715,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false); // the lab checks, and reports through its own status
 	impl->sim->set_solving(solve_asked()); // (Stage 158)
+	scale_guide(*impl->sim); // (Stage 161)
 	for (Item &item : impl->items) {
 		if (syringe_of(item) != nullptr && !impl->fit_piston(item)) { // (Stage 79) its plunger free
 			why = "item \"" + item.id + "\": its plunger cannot stand where it is";
@@ -878,8 +879,9 @@ std::string Lab::guide_reason(double *share) const {
 	return impl_->world().cell_name(chem::CellId{ c.cell }) + " " + what;
 }
 
-void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share, double hidden_joules) {
-	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share, hidden_joules >= 0.0 ? hidden_joules : chem::GUIDE_HIDDEN_JOULES });
+void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share, double hidden_joules, double apart) {
+	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share, hidden_joules >= 0.0 ? hidden_joules : chem::GUIDE_HIDDEN_JOULES,
+			apart >= 0.0 ? apart : chem::GUIDE_APART });
 }
 
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {

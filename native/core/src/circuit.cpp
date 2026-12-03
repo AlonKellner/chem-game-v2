@@ -1147,6 +1147,13 @@ void Simulation::conduct() {
 		abandon();
 		return;
 	}
+	for (const Leg &leg : legs) { // (Stage 161: the guide's: a rate read these cells)
+		for (const CellId end : { leg.a, leg.b }) {
+			if (end.index >= 0 && static_cast<size_t>(end.index) < guide_conducted_.size() && leg.kind != Leg::Kind::Energy) {
+				guide_conducted_[static_cast<size_t>(end.index)] = 1;
+			}
+		}
+	}
 	conducted_.push_back(std::move(record));
 }
 

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.163.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.163.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -63,15 +63,22 @@ solution, then recover pure water and grow copper sulfate crystals.
     cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5); a
     species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
     under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
-    drain's every-step liquid not counted); and the heat a phase change or a reaction hid, what the heat conducted in
-    and the work done would have made of the cell's temperature against what it became, the larger of 0.03 K, 0.01
+    drain's every-step liquid not counted) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is
+    condensed in a cell that took liquid from an outlet or an overflow in the step and no rate read it: no rated
+    reaction with a rate in it, no circuit's step, nothing given by an outlet, not sealed, nothing the closure
+    moved. The 2 % is there because a rate is taken as the cell stood when the step began; what a burette lets
+    into a flask comes at a rate the burette's level sets, and the flask's equilibria are its balance as the step
+    ends, at any step. Held to 2 %, a flask's sodium, growing from none, held a titration to a fiftieth of what had
+    run in at every step); and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
+    cell in the step, the rated ones', the settling's and a solve's, times its enthalpy; it was what the heat
+    conducted in and the work done would have made of the cell's temperature against what it became, which in a
+    cell that takes matter is the stream's own heat and no phase change), the larger of 0.03 K, 0.01
     of the difference driving its heat, and (Stage 132) what 0.1 J makes of the cell's temperature (a cell that holds
     almost nothing, a syringe's air or a crucible's last film, misjudged by tenths of a kelvin moves no more heat than a
     flask of water by hundredths; the user's approval, 2026-12-02) (a cell at a phase change keeps its temperature while
-    the heat solve, blind to it, misjudges what flows in over a long step); (Stage 101) the work done on a sealed rigid cell takes the flow
-    work of the gas transfers took in or let out (not what a reaction made in it), `R T` a mole, and a pump's sweep is
-    matter carried, not work (what comes in is pushed in by the gas behind it; what goes out,
-    by the gas that stays), so a jar pumped down is no hidden heat. The next step is the last's, scaled to bring the largest of these to
+    the heat solve, blind to it, misjudges what flows in over a long step) (the Stage 101 terms that kept a jar
+    pumped down from reading as hidden heat, a sealed cell's flow work and a pump's sweep, went with the measure
+    they corrected, Stage 161). The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
@@ -1505,6 +1512,16 @@ The solve's answer is made a state, and a step can take it:
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
   has left. A full round that moves nothing by a tenth of a quantum is rest.
+**A cell's speciation** (Stage 161, `docs/TDD_161_READ.md`; T-CORE-6's third part). The state is whole amounts;
+what reads a species of a few quanta wants a real number. `Simulation::speciation` gives a cell's species in real
+numbers: the solve's answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an
+answer found), else its whole amounts. A pure function of the state and the cell's standing, and no state itself.
+A vessel's pH and its conductivity are read of it (`chem::ph`, `chem::conductivity` of real amounts: the same
+mixture, the same sums): a condenser's film of 4 mg of water holds six quanta of hydrogen ions and six of
+bicarbonate, and read of whole amounts its conductivity moved by a sixth with one of them, 0.70 to 0.90 µS/cm from
+one stepping of the same distillation to another; read of its speciation it is 0.847, and 0.849 at steps a tenth as
+long. Not yet read of it: an indicator's colour, an electrode, a rated reaction's drivers.
+
 **The switch on** (Stage 160, `docs/TDD_160_SOLVED.md`; T-CORE-6's second part). A lab's open cells are settled
 by their solve. What it moved in what is measured is in that document, reading by reading; P1 holds as it did, with
 a floor under it (§18): an affinity under a part in 1e10 of RT is none, the solve's own nearness.

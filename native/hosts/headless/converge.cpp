@@ -73,7 +73,7 @@ int converge(int argc, char **argv) {
 		};
 		const lab::ConvergeRun run = lab::converge_play(bench, script, ticks, [&](lab::Lab &l) {
 			l.set_guide_limits(env("CHEM_GUIDE_K", 0.5), env("CHEM_GUIDE_HIDDEN_K", 0.03), env("CHEM_GUIDE_SHARE", 0.02), env("CHEM_GUIDE_HIDDEN_SHARE", 0.01),
-					env("CHEM_GUIDE_HIDDEN_J", -1.0)); // (Stage 132)
+					env("CHEM_GUIDE_HIDDEN_J", -1.0), env("CHEM_GUIDE_APART", -1.0)); // (Stage 132; Stage 161)
 		});
 		if (!run.failed.empty()) {
 			std::printf("%10.4g  failed: %s\n", lengths[n], run.failed.c_str());

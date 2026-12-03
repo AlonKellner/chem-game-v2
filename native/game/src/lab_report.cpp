@@ -173,7 +173,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 		out.facts.push_back(m.sealed(x) ? text_of("sealed: %.1f kPa", thermal.pressure / 1000.0) + text_of(", giving way past %.0f kPa", (m.gives_way(x) + m.world().room_pressure()) / 1000.0)
 										: text_of("open to the room: %.1f kPa", m.world().room_pressure() / 1000.0));
 		// its liquid's pH, and what sets it (Stage 43)
-		if (double p = 0.0; thermal.defined && chem::ph(table, state, thermal.temperature, p)) {
+		if (double p = 0.0; thermal.defined && chem::ph(table, m.sim->speciation(state, meta), thermal.temperature, p)) { // (Stage 161: of its cell's speciation)
 			out.facts.push_back(text_of("pH %.2f", p) + text_of(" (Kw %.3g at its temperature)", chem::water_ionisation(table, thermal.temperature)));
 		}
 		// its column (Stage 47): each layer, from the top
@@ -521,11 +521,14 @@ std::string Lab::report() const {
 			}
 			j["layers"] = used;
 		}
-		if (double p = 0.0; item.kind == Kind::Vessel && chem::ph(table, cell, kelvin, p)) {
-			j["ph"] = p; // Stage 43
-		}
-		if (double kappa = 0.0; item.kind == Kind::Vessel && chem::conductivity(table, cell, kelvin, kappa)) {
-			j["us_cm"] = kappa * 1e4; // Stage 65
+		if (item.kind == Kind::Vessel) { // (Stage 161: of its speciation)
+			const std::vector<double> &real = m.speciation(item, cell);
+			if (double p = 0.0; chem::ph(table, real, kelvin, p)) {
+				j["ph"] = p; // Stage 43
+			}
+			if (double kappa = 0.0; chem::conductivity(table, real, kelvin, kappa)) {
+				j["us_cm"] = kappa * 1e4; // Stage 65
+			}
 		}
 		j["gas_ml"] = fill.gas * 1e6;
 		j["condensed_ml"] = fill.condensed * 1e6;

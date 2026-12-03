@@ -902,6 +902,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false);
 	impl->sim->set_solving(solve_asked()); // (Stage 158)
+	scale_guide(*impl->sim); // (Stage 161)
 	impl->sim->restore_remainders(std::move(heat), std::move(reaction), std::move(nucleation), std::move(work));
 	if (saved.at("remainders").contains("carried")) { // (Stage 116)
 		std::map<uint64_t, double> carried;
