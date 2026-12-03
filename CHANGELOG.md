@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 143; formats declared once: every authored file checked strictly, its JSON Schema printed)
+## Unreleased (2026-12-03, Stage 143; formats declared once: every authored file checked strictly, its JSON Schema printed; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_143_FORMATS.md` (GAME_SPEC §13.8; the roadmap's T-ED-1, R-ED-4): every format the game reads (a bench, a
   tutorial, the experiments' catalogue, a play, a session, a command) declared once in `lab/schema.hpp`'s tables. A

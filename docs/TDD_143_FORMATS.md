@@ -45,7 +45,7 @@ validated against a schema that cannot drift from its loader"). Taken after the 
 | 143.2 | `lab::schema`: the check and its messages; the six tables | Done |
 | 143.3 | The loaders check first (`Lab::open` and `Lab::build`, `Lab::command`, tutorial, play, catalogue, `chem_tool run`); the data's unread keys removed | Done |
 | 143.4 | `chem_tool schema`, `make schema`, `data/schema/`; the drift tests | Done |
-| 143.5 | Documents, the commit gate and the pre-land, the user's sign-off | In progress |
+| 143.5 | Documents, the commit gate and the pre-land, the user's sign-off (2026-12-03: "Approved, land and proceed") | Done |
 
 ## Measured
 
