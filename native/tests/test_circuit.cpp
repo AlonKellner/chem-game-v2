@@ -139,6 +139,17 @@ double meter_volts(const Cell &c) {
 	return v[3] - v[2];
 }
 
+// (Stage 139) the interface of a metal's own couple (its rod carries others: hydrogen's)
+const Conducted::Interface &metal_couple(const Conducted &k, const std::string &half) {
+	for (const Conducted::Interface &i : k.interfaces) {
+		if (builtin_half_reactions()[static_cast<size_t>(i.half)].id() == half) {
+			return i;
+		}
+	}
+	FAIL("no couple " << half);
+	return k.interfaces.front();
+}
+
 double held_mol(const Cell &c, CellId cell, SpeciesId s) {
 	return static_cast<double>(c.sim->world().snapshot_cell(cell).amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM;
 }
@@ -209,10 +220,9 @@ TEST_CASE("measured: a Daniell cell of 1 mol/kg sulfates reads Buckbee, Surdzial
 	// each half on the hydrogen scale: E0 (Zn -0.762, Cu 0.340, from the tables' ions) and Nernst's term in the model's
 	// own activity, 1 mol/kg at gamma about 0.044
 	const Conducted &k = c.sim->conducted()[0];
-	REQUIRE(k.interfaces.size() == 2);
 	const double nernst = GAS_CONSTANT * KELVIN / (2.0 * FARADAY) * std::log(0.044);
-	CHECK(std::abs(k.interfaces[0].e_eq - (-0.762 + nernst)) < 0.005);
-	CHECK(std::abs(k.interfaces[1].e_eq - (0.340 + nernst)) < 0.005);
+	CHECK(std::abs(metal_couple(k, "zinc").e_eq - (-0.762 + nernst)) < 0.005);
+	CHECK(std::abs(metal_couple(k, "copper").e_eq - (0.340 + nernst)) < 0.005);
 }
 
 TEST_CASE("measured: zinc and copper in their 1 M sulfates exchange Parsons' current, log i0 = -4.7 A/cm2, by Butler and Volmer's law with a transfer coefficient of one half (Stage 110)") {
@@ -223,14 +233,16 @@ TEST_CASE("measured: zinc and copper in their 1 M sulfates exchange Parsons' cur
 		REQUIRE(c.sim->set_circuit(wired(c, 10.0)) == Refusal::None);
 		run(c, 3);
 		const Conducted &k = c.sim->conducted()[0];
-		REQUIRE(k.interfaces.size() == 2);
-		for (const Conducted::Interface &i : k.interfaces) {
-			INFO(molal << " mol/kg, interface " << i.electrode << ": i0 " << i.i0 << " A/m2, eta " << i.eta << " V, " << i.amps << " A");
-			CHECK(i.i0 == doctest::Approx(0.2 * std::sqrt(molal)).epsilon(0.01));
-			// the current is Butler and Volmer's at alpha one half, its cathodic part capped by the ion's transport (the
-			// limit): i0 (e^(f eta / 2) - e^(-f eta / 2)) / (1 + i0 / i_L e^(-f eta / 2))
+		for (const char *metal : { "zinc", "copper" }) {
+			const Conducted::Interface &i = metal_couple(k, metal);
+			INFO(molal << " mol/kg, " << metal << ": i0 " << i.i0 << " A/m2, eta " << i.eta << " V, " << i.amps << " A");
+			// (Stage 139: copper's the sum of Parsons' path and Mattsson and Bockris's in acid, met at Parsons' 1 M; at a
+			// quarter of it its acid path, by the solution's own hydrogen ion, some percent)
+			CHECK(i.i0 == doctest::Approx(0.2 * std::sqrt(molal)).epsilon(molal == 1.0 || std::string(metal) == "zinc" ? 0.02 : 0.15));
+			// the current is Butler and Volmer's, its cathodic part capped by the ion's transport (the limit):
+			// i0 (e^(aa f eta) - e^(-ac f eta)) / (1 + i0 / i_L e^(-ac f eta)) (Stage 139: copper's anodic 1.5)
 			const double f = FARADAY / (GAS_CONSTANT * KELVIN);
-			const double ea = std::exp(0.5 * f * i.eta), ec = std::exp(-0.5 * f * i.eta);
+			const double ea = std::exp(i.alpha_a * f * i.eta), ec = std::exp(-i.alpha_c * f * i.eta);
 			CHECK(i.amps / i.area == doctest::Approx(i.i0 * (ea - ec) / (1.0 + i.i0 / i.limit * ec)).epsilon(0.01));
 		}
 	}
@@ -245,7 +257,7 @@ TEST_CASE("measured: the limiting current at a vertical rod is Wilke, Eisenberg 
 		Cell c = daniell(molal, molal);
 		REQUIRE(c.sim->set_circuit(wired(c, 0.0)) == Refusal::None);
 		run(c, 1);
-		limit[n++] = c.sim->conducted()[0].interfaces[1].limit; // the copper's (a reduction's limit)
+		limit[n++] = metal_couple(c.sim->conducted()[0], "copper").limit; // the copper's (a reduction's limit)
 	}
 	MESSAGE("copper's limit: ", limit[0], " A/m2 at 0.1 mol/kg, ", limit[1], " at 1");
 	CHECK(limit[1] / limit[0] == doctest::Approx(std::pow(10.0, 1.25)).epsilon(0.15));

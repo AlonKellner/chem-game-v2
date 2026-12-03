@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## 0.150.1 (2026-12-03, Stage 139; electrolysis's core: a supply, kinetics by measured paths, gases at an electrode, rods splitting a beaker; signed off by the user: "Approved, land and proceed")
+
+- §6, §9 and §20, **electrolysis's core** (`docs/TDD_139_ELECTROLYSIS.md`; the user, 2026-12-02: the second of three
+  electrochemistry stages; 2026-12-03: its core landed alone, the lab's supply and ammeter, the plumes and the
+  experiments `electroplating` and `iodide_electrolysis` Stage 151's): a **bench supply** in a circuit, its constant
+  voltage and constant current joined smoothly, its work the mains' (J4 holds the mains to it): held at 0.2 A between
+  two copper rods in acid copper sulfate it moves copper from anode to cathode, Q/2F to 0.2 %. An interface's current
+  **capped both ways** by what each uses; a gas a couple makes forms as a bubble of itself at the layer's pressure and
+  rises off, and a couple runs only the way that makes its gas (no gas dissolved, §20). Half-reactions with a gas
+  and without a solid: hydrogen and oxygen from their ions and from water, iodine's, on an inert electrode. A
+  couple's **exchange current the sum of its paths**, each measured in its own solution (the user's choice for copper
+  in acid, "An order in H⁺"): copper exchanges Parsons' 0.2 A/m² in neutral copper sulfate and Mattsson and Bockris's
+  37 A/m² in acid, its anodic transfer coefficient 1.5; hydrogen comes out on copper at Nomura and Kita's (log i₀ = −5.9
+  A/cm², 131 mV a decade) and on graphite at Despić's; **graphite** (JANAF's Cp and S°); copper plated at under 0.01
+  A/cm² is Richards, Collins and Heimrod's coulometer's. **Two rods stood in one beaker split it** at its middle and
+  hold its sides, each rod on its side by its order (zinc and copper in a split beaker of copper sulfate read 1.37 V);
+  one lifted out lets them go. A tube's end in a split vessel passes its ions into its own side. Fixed: the circuit
+  walked a side edge between two liquid cells twice (a doubled segment where it was first found from its higher cell).
 ## 0.150.0 (2026-12-03, Stage 150; components: what a set of reactions conserves, found in whole numbers; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_150_COMPONENTS.md` (GAME_SPEC §8, Components; the redesign's T-CORE-4, its first part; R-CORE-1):

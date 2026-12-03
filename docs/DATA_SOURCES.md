@@ -2577,7 +2577,7 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   Parsons' at that strength; Hurlen (Acta Chem. Scand. 1961, 1962, the same compilation) faster still for both metals
   in acid. Parsons' are the only values read at the Daniell cell's own solutions (neutral 1 M sulfates) and are used;
   what they decide is the cell's polarisation under load (at 28 A/m² some 0.25 V an electrode), not its open-circuit
-  voltage. Stage 139's plating bath (acid sulfate) is Mattsson and Bockris' medium: revisit there.
+  voltage. Stage 139 joins the two as paths ("Electrolysis (Stage 139)").
 - **Free convection at a vertical electrode**: Wilke, Eisenberg and Tobias 1953 (J. Electrochem. Soc. 100, 513), as
   Fenech and Tobias 1959 quote it (UCRL-3586 Rev., p. 3, read): Nu = 0.66 (Sc·Gr)^¼ for the limiting current over a
   vertical electrode in laminar free convection, "obtained by correlating results of hundreds of measurements" (some
@@ -2614,6 +2614,69 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   mean activity coefficient is the CRC's, through Pitzer and Mayorga's parameters` and `measured: a Daniell cell of 1
   mol/kg sulfates reads Buckbee, Surdzial and Metz's 1.0913 V at 25 C, within its junction's 10 mV` and `measured: the
   multimeter reads a Daniell cell within Fluke's stated accuracy, to its last digit`.
+
+
+## Electrolysis (Stage 139)
+
+- **Copper's exchange current, two paths** (`data/electrodes.json`, `copper` on copper; the user's choice of
+  2026-12-03, "An order in H⁺"). A couple's exchange current is the sum of its paths, each measured in its own
+  solution:
+  - **Parsons' path**: 1 M CuSO₄, neutral (Tanaka and Tamamushi 1964, as Stage 110 reads it), 0.2 A/m², order 0.5 in
+    Cu²⁺.
+  - **Mattsson and Bockris's path**: 1959 (Trans. Faraday Soc. 55, 1586). Its i₀ of 3.7 mA/cm² is in 0.15 N CuSO₄
+    (0.075 M) + 1 N H₂SO₄ at 25 °C, read in Paunovic, Schlesinger and Snyder, Modern Electroplating, 5th ed., Ch. 1,
+    Example 1.3. The primary was not read: the RSC's page is closed.
+    - Its mechanism: Cu²⁺ + e⁻ → Cu⁺ slow, then Cu⁺ + e⁻ → Cu fast. Slopes about 40 mV anodic and 120 mV cathodic: α_c
+      0.5 and α_a 1.5.
+    - Its order in Cu²⁺: 0.75 (1 − β/2), as Newman and Thomas-Alyea's review takes it. Werner, Zeng and Free 2018 (Univ.
+      Kentucky, read) use α_c 0.545, α_a 1.455.
+    - Its order in H⁺: one (the user's choice), referred to the model's own hydrogen ion in Mattsson and Bockris's bath,
+      0.568 mol/kg.
+  - **Calibrated so their sum meets each source at its own solution.** In neutral 1 M CuSO₄ the model's hydrogen ion
+    (some 4×10⁻⁵ mol/kg, the copper ion's hydrolysis) gives the acid path 0.033 A/m², so Parsons' path is set to 0.167.
+    The sum is 0.1998 A/m² there and 37.03 A/m² in the acid bath.
+  - Medium confidence. Deng et al. 2013 (arXiv:1310.5719) measured 3.9 A/m² in neutral 0.5 M CuSO₄, some 20 times
+    Parsons'. Neutral exchange currents vary as the surface does.
+- **Hydrogen on copper** (`hydrogen` and `water_hydrogen` on copper): Nomura and Kita 1967, "Hydrogen evolution
+  reaction on copper" (J. Res. Inst. Catalysis Hokkaido Univ. 15, 35, read from Hokkaido's repository).
+  - Measured on electrodeposited and electropolished copper at room temperature, by galvanostatic pulses. Electrolytes:
+    0.11 to 4.9 N H₂SO₄, 1 N Na₂SO₄ and 7.5 to 15 N NaClO₄.
+  - Values: log i₀ = −5.9 ± 0.5 (A/cm²), that is 0.0126 A/m²; Tafel slope 131 ± 11 mV a decade (α_c 0.45), straight
+    from 10⁻⁴ to about 1 A/cm².
+  - They found no correlation with the acid's concentration or the electrolyte: order nought in H⁺. The same path
+    stands for water's reduction (their neutral sulfate).
+  - High confidence. Pentland, Bockris and Sheldon 1957 give 1.45×10⁻⁷ A/cm² in 0.1 N HCl, some ten times lower.
+- **Hydrogen on graphite** (`hydrogen` on graphite): Despić, Dražić, Savić-Maglić and Atanasoski 1972 (Croat. Chem.
+  Acta 44, 79, read).
+  - Measured on pyrolytic graphite in Na₂SO₄ + H₂SO₄ at ionic strength 2, pH 1.1 to 2. Tafel slope 2RT/F (α_c 0.5);
+    order one in H⁺.
+  - i₀ from 0.2×10⁻⁸ A/cm² (basal plane) to 2.5×10⁻⁸ (edge). A rod's mixed faces are taken as 1×10⁻⁸ A/cm² (10⁻⁴ A/m²)
+    at pH 1.5 (0.0316 mol/kg).
+  - Medium confidence. Schweiss, Pritzl and Meiser 2016 (J. Electrochem. Soc. 163, A2089) put carbons in acid at
+    10⁻⁸ to 10⁻⁹ A/cm², 140 to 180 mV a decade.
+- **Water's reduction on graphite** (`water_hydrogen` on graphite): **design**.
+  - Despić saw a pH-independent wave at higher pH but gave no exchange current. Their acid's 10⁻⁴ A/m² at order nought
+    is taken, low confidence.
+  - What it decides is the overpotential at the iodide experiment's cathode, where the supply's voltage covers it.
+- **Iodide and triiodide on graphite** (`iodine` on graphite): **design**, low confidence.
+  - No measurement could be read; the primaries are closed: Dané, Janssen and Hoogland 1968, Electrochim. Acta 13, 507
+    (platinum); Newson and Riddiford 1961, J. Electrochem. Soc. 108, 699.
+  - Glassy carbon's peak separation of 80 mV in pH 4.8 acetate suggests k⁰ of about 10⁻² cm/s. Hence i₀ = 2F·k⁰·c at
+    0.5 mol/kg of each, about 9650 A/m², order one half in each.
+  - The experiment is limited by the iodide reaching the rod, not by this.
+- **Oxygen on graphite**: not modelled. The anode oxidises iodide (0.54 V) long before water (1.23 V less 0.06 a pH
+  unit, with some 0.45 V over it on graphite: Wu et al. 2017, Appl. Surf. Sci. 396, 1146, low confidence).
+- **Graphite** (`species.json`): NIST-JANAF table C-002, C(ref), read: Cp 8.517 and S° 5.740 J/(mol K) at 298.15 K,
+  ΔfH° 0. Density 2.26 g/cm³, the crystal's (a 2.46 Å, c 6.71 Å). A rod's polycrystalline graphite is 1.7 to 1.9, not
+  read.
+- **The copper coulometer**: Richards, Collins and Heimrod 1899, "The electrochemical equivalents of copper and silver"
+  (Proc. Am. Acad. Arts Sci. 35, 123, read at archive.org).
+  - The bath: 100 g/L CuSO₄·5H₂O, acidified, about 200 mL a cell. Copper plates of 25 to 50 cm² at about 0.12 A, under
+    0.01 A/cm².
+  - The deposit against theory, by its apparent atomic weight against 63.604: −0.21 % (large plates, cupric, 20 °C) to
+    +0.02 % (cuprous-saturated, 60 °C).
+  - The gate holds the model's deposit within that band at their current density. The model plates Faraday's to a
+    millionth: its hydrogen takes nothing there, and its cuprous chemistry is not modelled.
 
 ## Alum's water (Stage 138)
 

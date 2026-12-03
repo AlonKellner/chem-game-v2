@@ -827,9 +827,15 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 		int32_t electrons = 0;
 	};
 	std::vector<HalfRow> halves;
+	struct PathRow {
+		double i0 = 0.0, molal = 0.0, order = 0.0;
+		int32_t with = -1;
+		double with_molal = 1.0, with_order = 0.0;
+	};
 	struct CoupleRow {
 		int32_t half = -1;
-		double i0 = 0.0, molal = 0.0, alpha_c = 0.0, order = 0.0;
+		double alpha_c = 0.0, alpha_a = 0.0;
+		std::vector<PathRow> paths;
 	};
 	struct MaterialRow {
 		std::string id;
@@ -898,12 +904,39 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 				if (k.half < 0) {
 					fail(electrodes_file, "material " + row.id + ": a couple names a half-reaction there is not");
 				}
-				k.i0 = c.at("i0_a_m2").get<double>();
-				k.molal = c.at("molal").get<double>();
+				// (Stage 139) its transfer coefficients (the anodic 1 - the cathodic, unless its source gives it), and its
+				// exchange current's paths, each measured in its own solution
 				k.alpha_c = c.at("alpha_c").get<double>();
-				k.order = c.at("order").get<double>();
-				if (!(k.i0 > 0.0) || !(k.molal > 0.0) || !(k.alpha_c > 0.0 && k.alpha_c < 1.0) || !(k.order >= 0.0 && k.order <= 2.0) || k.i0 - k.i0 != 0.0 || k.molal - k.molal != 0.0) {
-					fail(electrodes_file, "material " + row.id + ": a couple's exchange current and molality are above nought, its transfer coefficient within (0, 1), its order within [0, 2]");
+				k.alpha_a = c.contains("alpha_a") ? c.at("alpha_a").get<double>() : 1.0 - k.alpha_c;
+				const int32_t n = halves[static_cast<size_t>(k.half)].electrons;
+				if (!(k.alpha_c > 0.0 && k.alpha_c < 1.0) || !(k.alpha_a > 0.0 && k.alpha_a < static_cast<double>(n))) {
+					fail(electrodes_file, "material " + row.id + ": a couple's cathodic transfer coefficient is within (0, 1), its anodic within (0, its electrons)");
+				}
+				for (const json &p : c.at("paths")) {
+					PathRow path;
+					path.i0 = p.at("i0_a_m2").get<double>();
+					path.molal = p.at("molal").get<double>();
+					path.order = p.at("order").get<double>();
+					if (!(path.i0 > 0.0) || !(path.molal > 0.0) || !(path.order >= 0.0 && path.order <= 2.0) || path.i0 - path.i0 != 0.0 || path.molal - path.molal != 0.0) {
+						fail(electrodes_file, "material " + row.id + ": a path's exchange current and molality are above nought, its order within [0, 2]");
+					}
+					if (p.contains("with")) {
+						const json &w = p.at("with");
+						const auto found = by_key.find(w.at("species").get<std::string>());
+						if (found == by_key.end() || species[static_cast<size_t>(found->second)].phase->phase != chem::Phase::Aqueous) {
+							fail(electrodes_file, "material " + row.id + ": a path goes with a dissolved species in species.json");
+						}
+						path.with = found->second;
+						path.with_molal = w.at("molal").get<double>();
+						path.with_order = w.at("order").get<double>();
+						if (!(path.with_molal > 0.0) || !(path.with_order >= 0.0 && path.with_order <= 2.0)) {
+							fail(electrodes_file, "material " + row.id + ": what a path goes with has its molality above nought, its order within [0, 2]");
+						}
+					}
+					k.paths.push_back(path);
+				}
+				if (k.paths.empty()) {
+					fail(electrodes_file, "material " + row.id + ": a couple has a path at least");
 				}
 				row.couples.push_back(k);
 			}
@@ -1157,10 +1190,20 @@ int run(const std::filesystem::path &data, const std::filesystem::path &out) {
 	cpp << "\t\treturn made;\n\t}();\n\treturn halves;\n}\n\n";
 	// (Stage 110) the electrodes' materials and the convection at a vertical electrode
 	for (size_t m = 0; m < materials.size(); ++m) {
+		for (size_t k = 0; k < materials[m].couples.size(); ++k) {
+			cpp << "static constexpr CouplePath PATHS_" << m << "_" << k << "[] = { ";
+			for (const PathRow &p : materials[m].couples[k].paths) {
+				char one[240];
+				std::snprintf(one, sizeof one, "{ %.17g, %.17g, %.17g, SpeciesId{ %d }, %.17g, %.17g }, ", p.i0, p.molal, p.order, p.with, p.with_molal, p.with_order);
+				cpp << one;
+			}
+			cpp << "};\n";
+		}
 		cpp << "static constexpr CoupleKinetics COUPLES_" << m << "[] = { ";
-		for (const CoupleRow &k : materials[m].couples) {
+		for (size_t k = 0; k < materials[m].couples.size(); ++k) {
+			const CoupleRow &c = materials[m].couples[k];
 			char one[200];
-			std::snprintf(one, sizeof one, "{ %d, %.17g, %.17g, %.17g, %.17g }, ", k.half, k.i0, k.molal, k.alpha_c, k.order);
+			std::snprintf(one, sizeof one, "{ %d, %.17g, %.17g, PATHS_%zu_%zu }, ", c.half, c.alpha_c, c.alpha_a, m, k);
 			cpp << one;
 		}
 		cpp << "};\n";

@@ -9,6 +9,26 @@
 		{
 			"id": "copper",
 			"equation": "Cu+2(aq) + 2 e- -> Cu(s)"
+		},
+		{
+			"id": "hydrogen",
+			"equation": "2 H+1(aq) + 2 e- -> H2(g)"
+		},
+		{
+			"id": "water_hydrogen",
+			"equation": "2 H2O(l) + 2 e- -> H2(g) + 2 OH-1(aq)"
+		},
+		{
+			"id": "oxygen",
+			"equation": "O2(g) + 4 H+1(aq) + 4 e- -> 2 H2O(l)"
+		},
+		{
+			"id": "water_oxygen",
+			"equation": "O2(g) + 2 H2O(l) + 4 e- -> 4 OH-1(aq)"
+		},
+		{
+			"id": "iodine",
+			"equation": "I3-1(aq) + 2 e- -> 3 I-1(aq)"
 		}
 	],
 	"materials": [
@@ -18,10 +38,15 @@
 			"couples": [
 				{
 					"half": "zinc",
-					"i0_a_m2": 0.2,
-					"molal": 1.0,
 					"alpha_c": 0.5,
-					"order": 0.5
+					"paths": [
+						{
+							"name": "parsons",
+							"i0_a_m2": 0.2,
+							"molal": 1.0,
+							"order": 0.5
+						}
+					]
 				}
 			]
 		},
@@ -31,10 +56,98 @@
 			"couples": [
 				{
 					"half": "copper",
-					"i0_a_m2": 0.2,
-					"molal": 1.0,
 					"alpha_c": 0.5,
-					"order": 0.5
+					"alpha_a": 1.5,
+					"paths": [
+						{
+							"name": "parsons",
+							"i0_a_m2": 0.167,
+							"molal": 1.0,
+							"order": 0.5
+						},
+						{
+							"name": "mattsson_bockris",
+							"i0_a_m2": 37.0,
+							"molal": 0.075,
+							"order": 0.75,
+							"with": {
+								"species": "H+1(aq)",
+								"molal": 0.568,
+								"order": 1.0
+							}
+						}
+					]
+				},
+				{
+					"half": "hydrogen",
+					"alpha_c": 0.45,
+					"paths": [
+						{
+							"name": "nomura_kita",
+							"i0_a_m2": 0.0126,
+							"molal": 1.0,
+							"order": 0.0
+						}
+					]
+				},
+				{
+					"half": "water_hydrogen",
+					"alpha_c": 0.45,
+					"paths": [
+						{
+							"name": "nomura_kita",
+							"i0_a_m2": 0.0126,
+							"molal": 1.0,
+							"order": 0.0
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "graphite",
+			"metal": "C(s)",
+			"couples": [
+				{
+					"half": "hydrogen",
+					"alpha_c": 0.5,
+					"paths": [
+						{
+							"name": "despic",
+							"i0_a_m2": 0.0001,
+							"molal": 0.0316,
+							"order": 1.0
+						}
+					]
+				},
+				{
+					"half": "water_hydrogen",
+					"alpha_c": 0.5,
+					"paths": [
+						{
+							"name": "despic_in_water",
+							"i0_a_m2": 0.0001,
+							"molal": 1.0,
+							"order": 0.0
+						}
+					]
+				},
+				{
+					"half": "iodine",
+					"alpha_c": 0.5,
+					"paths": [
+						{
+							"name": "estimate",
+							"i0_a_m2": 9650.0,
+							"molal": 0.5,
+							"order": 0.5,
+							"with": {
+								"species": "I-1(aq)",
+								"molal": 0.5,
+								"order": 0.5
+							}
+						}
+					]
 				}
 			]
 		}

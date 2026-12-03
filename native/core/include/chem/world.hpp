@@ -271,6 +271,7 @@ struct Tube {
 	EdgeId end_a, end_b;
 	bool off = false; // (Stage 97) taken off for good: its cells retired, the step passes it by
 	bool gel = false; // (Stage 110, GAME_SPEC §6) a gel fills it: nothing flows along it, what is dissolved crosses it
+	uint8_t side_a = 0, side_b = 0; // (Stage 139) the side of a split vessel each end stands in (0 left, 1 right)
 	double section() const { return 0.25 * 3.14159265358979323846 * bore * bore; } // m^2
 	double volume() const { return section() * path.length(); } // m^3
 	bool operator==(const Tube &) const = default;
@@ -294,16 +295,21 @@ struct Circuit {
 		bool operator==(const Electrode &) const = default;
 	};
 	struct Element {
-		enum class Kind : uint8_t { Lead, Meter, Resistor };
+		// (Stage 139) a supply: `a` its positive terminal, `b` its negative; it holds `volts` across them through its
+		// output's `ohms` while its current is under `amps`, and holds that current past it (a bench supply's constant
+		// voltage and constant current, the corner softened); what it gives is the mains' work
+		enum class Kind : uint8_t { Lead, Meter, Resistor, Supply };
 		Kind kind = Kind::Lead;
 		int32_t a = -1, b = -1; // terminals
 		double ohms = 0.0;
+		double volts = 0.0, amps = 0.0; // a supply's settings
 		bool operator==(const Element &) const = default;
 	};
 	std::vector<Electrode> electrodes;
 	int32_t terminals = 0; // at least electrodes.size()
 	std::vector<Element> elements;
 	CellId room; // the reservoir the loads' heat goes to (and the electrodes' cells' heat edges' other end)
+	CellId mains; // (Stage 139) the reservoir of work its supplies draw on (an edge from it to an electrode's cell)
 	bool empty() const { return electrodes.empty(); }
 	bool operator==(const Circuit &) const = default;
 };
@@ -372,8 +378,9 @@ struct Conducted {
 		CellId metal, liquid;
 		int32_t half = -1;
 		double amps = 0.0; // anodic (an oxidation: the metal giving electrons) positive
-		double eta = 0.0, e_eq = 0.0, i0 = 0.0, limit = 0.0, area = 0.0, ohms = 0.0; // e_eq on the hydrogen scale; i0 and limit (the cathodic limiting current) in A/m^2, area m^2; ohms: its access through the liquid
-		double alpha_c = 0.5, kelvin = 0.0; // its cathodic transfer coefficient, its liquid's temperature
+		double eta = 0.0, e_eq = 0.0, i0 = 0.0, area = 0.0, ohms = 0.0; // e_eq on the hydrogen scale; i0 in A/m^2, area m^2; ohms: its access through the liquid
+		double limit = __builtin_huge_val(), limit_a = __builtin_huge_val(); // its limiting currents, cathodic and anodic, A/m^2 (infinite: none; nought: that way blocked; Stage 139)
+		double alpha_c = 0.5, alpha_a = 0.5, kelvin = 0.0; // its transfer coefficients, cathodic and anodic; its liquid's temperature
 		int64_t electrons = 0; // taken in as applied (a reduction positive)
 	};
 	struct Segment {
@@ -386,6 +393,8 @@ struct Conducted {
 	std::vector<Segment> segments;
 	std::vector<double> volts; // each terminal's potential, V (one of each connected part at nought)
 	double loads = 0.0; // J: what the leads and the meters took over the step (to the room)
+	double supplied = 0.0; // (Stage 139) J: what the supplies gave the circuit over the step (the mains' work)
+	CellId mains; // the reservoir that gave it
 	int64_t room = 0; // quanta the room took: the balance
 };
 
@@ -774,6 +783,8 @@ public:
 	Refusal resize_slug(CellId cell, double volume);
 	// (Stage 110, GAME_SPEC §6) a tube filled with a gel, or not: between steps
 	Refusal set_tube_gel(int tube, bool gel);
+	// (Stage 139) the sides of split vessels its two ends stand in: between steps (a vessel not split passes them by)
+	Refusal set_tube_sides(int tube, uint8_t side_a, uint8_t side_b);
 	// (Stage 97, GAME_SPEC §13, Glass tubing) Between steps. `part_tube`: a tube's end parted from its vessel whatever
 	// its edge's state (a vessel frozen has closed it; `disconnect` parts only an open one); an end not joined is
 	// parted already. `retire_tube`: a tube taken off for good, its ends parted, its cells retired (what they still

@@ -173,3 +173,44 @@ TEST_CASE("experiment galvanic_cell: followed with its own gestures, free, it co
 	pupil::follow_through(p, 600);
 	completed(p);
 }
+
+TEST_CASE("circuit lab: two rods stood in one beaker split it at its middle and hold its sides apart; one lifted out, its sides are let go and run together (Stage 139)") {
+	auto l = open();
+	ok(*l, R"({"do": "stand", "item": "zinc", "in": "copper_beaker"})");
+	CHECK(item(*l, "copper_beaker").split == 0.0); // (one rod: the beaker whole)
+	ok(*l, R"({"do": "stand", "item": "copper", "in": "copper_beaker"})");
+	run(*l, 1.0);
+	CHECK(item(*l, "copper_beaker").split == doctest::Approx(0.5));
+	// the zinc on the left (stood first), the copper on the right: led to the meter, the cell reads across them
+	ok(*l, R"({"do": "lead", "a": "zinc", "b": "meter.com"})");
+	ok(*l, R"({"do": "lead", "a": "copper", "b": "meter.v"})");
+	run(*l, 2.0);
+	REQUIRE(item(*l, "meter").volts);
+	MESSAGE("zinc and copper in one split beaker of copper sulfate: ", *item(*l, "meter").volts, " V");
+	CHECK(*item(*l, "meter").volts > 0.5);
+	// the zinc lifted out: one rod left, the sides let go
+	ok(*l, R"({"do": "place", "item": "zinc", "at": [16, 20]})");
+	CHECK(item(*l, "zinc").stands_in.empty());
+	for (int i = 0; i < 60 && item(*l, "copper_beaker").split > 0.0; ++i) {
+		run(*l, 1.0);
+	}
+	CHECK(item(*l, "copper_beaker").split == 0.0);
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("circuit lab: saved with two rods splitting a beaker, and loaded, the lab is the same to its digest, and goes on alike (Stage 139)") {
+	auto l = open();
+	ok(*l, R"({"do": "stand", "item": "zinc", "in": "copper_beaker"})");
+	ok(*l, R"({"do": "stand", "item": "copper", "in": "copper_beaker"})");
+	ok(*l, R"({"do": "lead", "a": "zinc", "b": "meter.com"})");
+	ok(*l, R"({"do": "lead", "a": "copper", "b": "meter.v"})");
+	run(*l, 1.0);
+	std::string why;
+	auto again = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == l->digest());
+	run(*l, 1.0);
+	run(*again, 1.0);
+	CHECK(again->digest() == l->digest());
+	CHECK(item(*again, "meter").volts == item(*l, "meter").volts);
+}

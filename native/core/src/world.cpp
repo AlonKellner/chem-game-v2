@@ -1700,6 +1700,16 @@ Refusal World::set_circuit(Circuit circuit) {
 		if (x.a < 0 || x.b < 0 || x.a >= circuit.terminals || x.b >= circuit.terminals || x.a == x.b || !(x.ohms >= 0.0) || !(x.ohms - x.ohms == 0.0)) {
 			return Refusal::BadValue;
 		}
+		if (x.kind == Circuit::Element::Kind::Supply) {
+			// (Stage 139) its output's resistance and its current's limit above nought, its voltage at least nought; its
+			// work from a reservoir
+			if (!good(x.ohms) || !good(x.amps) || !(x.volts >= 0.0) || !(x.volts - x.volts == 0.0)) {
+				return Refusal::BadValue;
+			}
+			if (!known(circuit.mains) || !meta_[static_cast<size_t>(circuit.mains.index)].reservoir) {
+				return Refusal::Reservoir;
+			}
+		}
 	}
 	if (!circuit.electrodes.empty() && (!known(circuit.room) || !meta_[static_cast<size_t>(circuit.room.index)].reservoir)) {
 		return Refusal::Reservoir;
@@ -1796,6 +1806,22 @@ Refusal World::set_tube_gel(int tube, bool gel) {
 	}
 	tubes_[static_cast<size_t>(tube)].gel = gel;
 	++topology_version_;
+	return Refusal::None;
+}
+
+Refusal World::set_tube_sides(int tube, uint8_t side_a, uint8_t side_b) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size() || tubes_[static_cast<size_t>(tube)].off || side_a > 1 || side_b > 1) {
+		return Refusal::BadValue;
+	}
+	Tube &t = tubes_[static_cast<size_t>(tube)];
+	if (t.side_a != side_a || t.side_b != side_b) {
+		t.side_a = side_a;
+		t.side_b = side_b;
+		++topology_version_;
+	}
 	return Refusal::None;
 }
 
