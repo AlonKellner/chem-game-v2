@@ -227,8 +227,8 @@ Beside the stage workflow (`CLAUDE.md`):
 
 ## 8. Open
 
-- **Stage 139 is paused at 139.2** (2026-12-03, for this work). Lane B needs its changes to the core on main: either
-  139 goes on to 139.4, or 139.1 and 139.2 land as a piece of the core alone. The user's choice.
+- **Lane B waits for Stage 139.4.** Stage 139 was paused at 139.2 for this work; the user chose on 2026-12-03 that it
+  goes on to 139.4 (rods that split a vessel, ports in a split vessel). Its session says when that is on main.
 - **The 6.9 ms of the CPU's frame is not profiled.** That a view, a draw list and a scene made again each frame
   are its cause is a reading of the code, not a measurement.
 - **T-CORE-3's set of scenes** is not known until its first task: Stage 132's 0.1 J floor moved most hidden-heat

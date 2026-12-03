@@ -59,8 +59,9 @@ to make sure you took everything related to consideration". The plan was approve
   - Stage 132's session: it closes with `closure.cpp`'s `root_of`, a test of a tube at rest, and the pace gate
     entry; `sim.cpp`, `thermo.cpp` and `conduit.cpp` are done from its side. Its three cases of a dependent reaction
     set are tests (`docs/TDD_132_SPEED.md`, Found), kept for the solver's corpus.
-  - The electrochemistry session: Stage 139 is paused at 139.2; 139.3 and 139.4 touch `species.hpp`, `circuit.hpp`,
-    `strata.cpp`, `world.hpp`; Stage 140 adds element kinds after it. It asks for T-LAB-5's component shape before
+  - The electrochemistry session: Stage 139 was paused at 139.2 and goes on to 139.4 by the user's choice of the
+    same day; 139.3 and 139.4 touch `species.hpp`, `circuit.hpp`, `strata.cpp`, `world.hpp`; Stage 140 adds element
+    kinds after it. It asks for T-LAB-5's component shape before
     139.5 (the supply).
   - Stages 143's and 145's session: agrees with both corrections; what is fragile under T-LAB-1 and T-LAB-5 is in
     `REDESIGN.md` §4.
@@ -77,9 +78,8 @@ to make sure you took everything related to consideration". The plan was approve
 
 ## Open
 
-- **Stage 139's pause against lane B.** T-CORE-2 and T-CORE-8 need Stage 139's changes to the core on main. Either
-  Stage 139 goes on to 139.4, or its 139.1 and 139.2 land as a piece of the core alone. The user's choice
-  (`REDESIGN.md` §8).
+- **Lane B waits for Stage 139.4** (`REDESIGN.md` §8): T-CORE-2 and T-CORE-8 need Stage 139's changes to the core on
+  main.
 - **The renderer's session** has not yet said whether one description of the scene risks Metal's compile time, or
   collides with its Stage 142.
 - The rest of what is open is the redesign's own: `REDESIGN.md` §8.

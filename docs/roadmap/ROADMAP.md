@@ -45,7 +45,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-Y1-9 | Alum's and the ammine salt's analyses (51). Stage 138 (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`) | S | — | R-Y1-1 |
 | T-Y1-10 | On Stages 110/139/140: an ISE, a fuel cell, corrosion | M | Stage 110 | R-Y1-2 |
 
-48 landed as Stage 110; 49 is **in progress** as Stage 139 (paused at 139.2 on 2026-12-03, `REDESIGN.md` §8), with Stage 140 after it (chem-game-v2-8d). 51's analyses landed as Stage 138. 53 comes with T-ORG-4 and T-ORG-5.
+48 landed as Stage 110; 49 is **in progress** as Stage 139, with Stage 140 after it (chem-game-v2-8d). 51's analyses landed as Stage 138. 53 comes with T-ORG-4 and T-ORG-5.
 
 ### T-GPU: the quality knob (`GPU_QUALITY.md`)
 
