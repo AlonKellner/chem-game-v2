@@ -104,6 +104,16 @@ sessions' gates, so a few tenths either way):
 | thermometer | 2.7x | 8.0x | a vessel's shape less what stands in it kept (asked three times a step: a fifth of it); a tube's rate roots kept by every bit of their arguments (a Jacobian's column asks every crossing away from its node again exactly: a third of them); a stretch's friction factor once for its two ends; Churchill's join by squaring and its root by its series where the smaller is under 0.38 of the larger; a root's bracket from the law's proportion; a node's bracket by the secant (a ghost's pressure moved kilopascals between rounds, and four-fold reaches from a millionth of it took ten tries) |
 | ammine (steps 7 to 9, its salt crystallising in ethanol) | 0.6x | 5.7x to 7.8x | the joint solve: a reaction left out as a combination taken back when those it combined leave, and which is one told on the scaled slopes (below); NRTL's pair weights kept; the mixed solvent's dielectric constant once a probe, not twice; the joint solve's loops over its reactions' species alone |
 
+**The survey after the costly steps** (2026-12-03, `tools/pace_survey.py --jobs 6`, six side by side, so each a little
+slower than alone: the thermometer 5.6x here, 8.0x alone): **22 of 68 under 10x** (24 before). Precipitate 2.4x to 7.3x
+(the joint solve's two fixes); ammine's worst is now its washing (step 16, 1.3x: copper hydroxide forming in the wash,
+2,364 steps); alum 1.6x (the crucible's hidden heat, 2,400 steps); copper_cycle 1.8x (copper tetrahydroxo, 2,400
+steps); bell_jar 3.2x; activity_series 4.1x; peroxide 5.2x; thermometer, buffer, quota 5.6x to 5.8x; ksp,
+redox_titration, vinegar, carbonate_curve, precipitate, conductivity, demo 6.1x to 7.7x; combustion, antacid,
+standardise, yield, magnesium_oxide, hardness 8.2x to 9.6x. Most of what is left is too many steps (the guide's least,
+1/240 s, held by a solid that grows or goes through a refilled solute, a crucible's or a lamp's hidden heat, an ion at a
+titration's end point), not their cost: the guide's limits, for the user.
+
 ## Found
 
 - **The demo's guided steps grew 3.5 times since Stage 117** (187,576 against 53,538): 140,000 of them in its boiling
