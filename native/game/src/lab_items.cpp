@@ -253,6 +253,7 @@ auto Lab::Impl::reading(const Quantity &q) const -> std::optional<double> {
 	// (Stage 53) a view is built once a step for each item and kind: monitors that read one item at one step read one view
 	const bool bubbling = q.what == "bubbles_cm";
 	if (!read_view.valid || read_view.step != world().step() || read_view.item != i || read_view.bubbling != bubbling) {
+		read_view.view.table = own_table; // (Stage 148)
 		read_view.view.items.clear();
 		read_view.view.items.push_back(item_view(items[static_cast<size_t>(i)], false, bubbling));
 		read_view.valid = true;
@@ -269,7 +270,7 @@ auto Lab::Impl::note_reading(const Quantity &q, bool &instrument) const -> std::
 	if (i < 0) {
 		return std::nullopt;
 	}
-	LabView one;
+	LabView one = named_view();
 	one.instruments = instruments;
 	one.seed = seed;
 	one.items.push_back(item_view(items[static_cast<size_t>(i)], false, q.what == "bubbles_cm"));
@@ -365,7 +366,7 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 	}
 }
 
-auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) -> bool {
+auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const -> bool {
 	if (!j.is_array() || j.empty() || j.size() > 8) {
 		why = "a goal has \"terms\": one to eight of {\"quantity\": {\"what\", \"measure\"}, \"compare\", \"value\" | \"values\"}";
 		return false;
@@ -379,7 +380,7 @@ auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::strin
 		}
 		term.quantity.what = t.at("quantity").at("what").get<std::string>();
 		term.quantity.measure = t.at("quantity").value("measure", std::string("g"));
-		if (term.quantity.what == "met" || !valid(term.quantity, why)) {
+		if (term.quantity.what == "met" || !valid(table(), term.quantity, why)) {
 			why = why.empty() ? "a goal's term is a quantity of what is handed in" : why;
 			return false;
 		}

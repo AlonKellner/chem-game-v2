@@ -10,6 +10,10 @@
 
 namespace lab::instruments {
 
+// (Stage 140, design) an LED at its test current glows as a lamp at its full power, to the eye: the core's light a
+// pixel of path its peak at this multiple of the room's
+constexpr double LED_GLOW = 2.0;
+
 namespace {
 
 using json = nlohmann::json;
@@ -19,6 +23,8 @@ struct Data {
 	Meter thermometer, ph, gauge;
 	ConductivityMeter conductivity; // (Stage 65)
 	Multimeter multimeter; // (Stage 110)
+	Supply supply; // (Stage 151)
+	Led led; // (Stage 140)
 	double lead_ohms = 0.0;
 	double hand = 0.1, reference = 8000.0, hand_force = 79.8, hand_speed = 0.3;
 	std::vector<std::pair<std::string, double>> walls;
@@ -42,6 +48,21 @@ const Data &data() {
 		o.gauge = Meter{ j.at("gauge").at("resolution_kpa").get<double>(), j.at("gauge").at("accuracy_kpa").get<double>() };
 		const json &mm = j.at("multimeter"); // (Stage 110)
 		o.multimeter = Multimeter{ mm.at("input_ohms").get<double>(), mm.at("range_v").get<double>(), mm.at("resolution_v").get<double>(), mm.at("accuracy").get<double>(), mm.at("counts").get<int>() };
+		o.multimeter.range2_v = mm.at("range2_v").get<double>(); // (Stage 151)
+		o.multimeter.resolution2_v = mm.at("resolution2_v").get<double>();
+		o.multimeter.range_a = mm.at("range_a").get<double>();
+		o.multimeter.resolution_a = mm.at("resolution_a").get<double>();
+		o.multimeter.range2_a = mm.at("range2_a").get<double>();
+		o.multimeter.resolution2_a = mm.at("resolution2_a").get<double>();
+		o.multimeter.accuracy_a = mm.at("accuracy_a").get<double>();
+		o.multimeter.counts_a = mm.at("counts_a").get<int>();
+		o.multimeter.burden_ohms = mm.at("burden_ohms").get<double>();
+		const json &ld = j.at("led"); // (Stage 140)
+		o.led = Led{ ld.at("saturation_a").get<double>(), ld.at("ideality").get<double>(), ld.at("series_ohms").get<double>(), ld.at("peak_nm").get<double>(), ld.at("fwhm_nm").get<double>(),
+			ld.at("test_a").get<double>(), ld.at("mcd").get<double>() };
+		const json &ps = j.at("supply"); // (Stage 151)
+		o.supply = Supply{ ps.at("range_v").get<double>(), ps.at("range_a").get<double>(), ps.at("step_v").get<double>(), ps.at("step_a").get<double>(), ps.at("accuracy_v").get<double>(),
+			ps.at("offset_v").get<double>(), ps.at("accuracy_a").get<double>(), ps.at("offset_a").get<double>(), ps.at("output_ohms").get<double>() };
 		const json &lead = j.at("lead");
 		o.lead_ohms = lead.at("copper_ohm_m").get<double>() * lead.at("length_m").get<double>() / (lead.at("section_mm2").get<double>() * 1e-6);
 		o.hand = j.at("hand").get<double>();
@@ -110,8 +131,47 @@ double lead_ohms() {
 }
 
 double volts_reading(const Multimeter &meter, double truth_v, double share) {
-	const double offset = truth_v + (meter.accuracy * std::abs(truth_v) + static_cast<double>(meter.counts) * meter.resolution_v) * share;
-	return rounded(offset, meter.resolution_v);
+	const double step = meter.volts_step(truth_v);
+	const double offset = truth_v + (meter.accuracy * std::abs(truth_v) + static_cast<double>(meter.counts) * step) * share;
+	return rounded(offset, step);
+}
+
+std::optional<double> amps_reading(const Multimeter &meter, double truth_a, double share) {
+	if (!(std::abs(truth_a) <= meter.range2_a)) {
+		return std::nullopt;
+	}
+	const double step = meter.amps_step(truth_a);
+	return rounded(truth_a + (meter.accuracy_a * std::abs(truth_a) + static_cast<double>(meter.counts_a) * step) * share, step);
+}
+
+Supply supply() {
+	return data().supply;
+}
+
+Led led() {
+	return data().led;
+}
+
+std::array<double, 401> led_glow(const Led &led, double amps) {
+	std::array<double, 401> out{};
+	const double scale = LED_GLOW * std::max(amps, 0.0) / led.test_a, sigma = led.fwhm_nm / 2.354820045;
+	for (size_t i = 0; i < out.size(); ++i) {
+		const double d = (380.0 + static_cast<double>(i) - led.peak_nm) / sigma;
+		out[i] = scale * std::exp(-0.5 * d * d);
+	}
+	return out;
+}
+
+double led_amps(const Led &led, double volts, double kelvin) {
+	// V = n Vt ln(I / Is + 1) + I Rs, solved for I by bisection on its junction's drop (it rises in it)
+	const double vt = led.ideality * 8.314462618 * kelvin / 96485.33212;
+	double lo = std::min(0.0, volts), hi = std::max(0.0, volts);
+	for (int k = 0; k < 200; ++k) {
+		const double vj = 0.5 * (lo + hi);
+		const double i = led.saturation_a * std::expm1(vj / vt);
+		(vj + i * led.series_ohms < volts ? lo : hi) = vj;
+	}
+	return led.saturation_a * std::expm1(0.5 * (lo + hi) / vt);
 }
 
 double hand() {

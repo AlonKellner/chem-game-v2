@@ -1,6 +1,7 @@
 // Search in Supplies and in Storage (GAME_SPEC §13.1, Stage 61): lab/search.hpp.
 #include "lab/search.hpp"
 #include "lab/conditions.hpp"
+#include "lab/tables.hpp"
 
 #include "chem/species.hpp"
 
@@ -82,13 +83,13 @@ std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 	// (Stage 63) what its dissolved ions make: a retired formula unit's name and formula (sulfuric acid, copper sulfate);
 	// (Stage 76) of them those that are a share of it, a hundredth of the most it holds of one at least (a sulfate
 	// whose metal gives up a hydrogen ion holds a trace of bisulfate, which is no sulfuric acid)
-	const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::SpeciesTable &table = table_of(v.table); // (Stage 148: the item's lab's)
 	std::vector<std::pair<int, double>> units;
 	double most = 0.0;
 	for (int k = 0; k < table.species_count(); ++k) {
 		const chem::SpeciesDef &d = table.species(chem::SpeciesId{ k });
 		if (d.retired) {
-			const double mol = mol_of(v.contents, std::string(d.id));
+			const double mol = mol_of(v.contents, std::string(d.id), &table);
 			if (mol > 1e-9) {
 				units.emplace_back(k, mol);
 				most = std::max(most, mol);

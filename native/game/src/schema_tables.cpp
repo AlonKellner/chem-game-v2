@@ -162,6 +162,13 @@ const Object &item() {
 	static const Object spectro{ .name = "a spectrophotometer", .keys = { K("nm", NUMBER).u("nm").d("(Stage 55) its wavelength at the start") } };
 	static const Object electrode{ .name = "an electrode", .keys = { K("material", STRING).req().d("(Stage 110) its metal, one of data/electrodes.json's") } };
 	static const Object multimeter{ .name = "a multimeter" };
+	static const Object led{ .name = "an LED" };
+	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
+	static const Object supply{ .name = "a bench supply",
+		.keys = {
+			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
+			K("amps", NUMBER).u("A").d("(Stage 151) its current's limit at the start, above 0 to 3"),
+		} };
 	static const Object o{ .name = "an item",
 		.keys = {
 			K("id", STRING).req().d("its name, unique among the items, supplies and goals"),
@@ -183,6 +190,9 @@ const Object &item() {
 			{ "spectrophotometer", &spectro },
 			{ "electrode", &electrode },
 			{ "multimeter", &multimeter },
+			{ "supply", &supply },
+			{ "led", &led },
+			{ "resistor", &resistor },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -473,8 +483,14 @@ const Object &command() {
 		} };
 	static const Object lead{ .name = "lead",
 		.keys = {
-			K("a", STRING).req().d("(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)"),
+			K("a", STRING).req().d("(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)"),
 			K("b", STRING).req().d("the other end"),
+		} };
+	static const Object supply_set{ .name = "supply",
+		.keys = {
+			K("item", STRING).req().d("(Stage 151) the supply"),
+			K("volts", NUMBER).u("V").d("its voltage, 0 to 30, to 10 mV"),
+			K("amps", NUMBER).u("A").d("its current's limit, 0.001 to 3, to 1 mA"),
 		} };
 	static const Object bridge{ .name = "bridge",
 		.keys = {
@@ -634,6 +650,7 @@ const Object &command() {
 			{ "lead", &lead },
 			{ "unlead", &lead },
 			{ "bridge", &bridge },
+			{ "supply", &supply_set },
 			{ "attach", &attach },
 			{ "detach", &detach },
 			{ "probe", &probe },
@@ -763,6 +780,7 @@ const Object &condition() {
 			K("divided", BOOL).d("(Stage 112) a porous divider stands in it"),
 			K("burst", BOOL).d("it has burst"),
 			K("conserved", BOOL).d("the world's conservation holds"),
+			K("lead", ARRAY).el(STRING).len(2).d("(Stage 140) a lead joins these two terminals"),
 			K("slot", INTEGER).in(1, 6).d("it is in this slot of the outbox"),
 			K("goals_met", BOOL).d("every goal of the bench is met"),
 			K("goal", STRING).d("this goal is met"),
@@ -793,6 +811,7 @@ const Object &condition() {
 			K("predicted", INTEGER).d("(Stage 55) at least this many predictions made"),
 			K("calculated", STRING).d("(Stage 58) the calculator shows a result of this kind"),
 			K("lights_at_most", NUMBER).in(0, 1).d("(Stage 90) the room's lights at most this"),
+			K("step_s", NUMBER).u("s").d("(Stage 151) the step has run this long on the lab's clock"),
 			K("lights_at_least", NUMBER).in(0, 1).d("at least this"),
 			K("editor", OBJECT).of_(editor_pattern()).d("the part editor holds this"),
 		} };

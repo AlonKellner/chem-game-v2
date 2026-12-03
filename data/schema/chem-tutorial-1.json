@@ -236,6 +236,15 @@
           "description": "the world's conservation holds",
           "type": "boolean"
         },
+        "lead": {
+          "description": "(Stage 140) a lead joins these two terminals",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
         "slot": {
           "description": "it is in this slot of the outbox",
           "type": "integer",
@@ -382,6 +391,10 @@
           "type": "number",
           "minimum": 0.0,
           "maximum": 1.0
+        },
+        "step_s": {
+          "description": "(Stage 151) the step has run this long on the lab's clock [s]",
+          "type": "number"
         },
         "lights_at_least": {
           "description": "at least this",

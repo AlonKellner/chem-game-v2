@@ -256,6 +256,34 @@ auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 	return true;
 }
 
+auto Ui::Impl::supply_rects(int index, Rect &volts, Rect &amps) const -> bool {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	if (index != selected || v.kind != "supply" || v.place != "bench" || draft.edit != Draft::None) {
+		return false;
+	}
+	volts = Rect{ READOUT.x + 16, readout_top() + 90, 110, 30 };
+	amps = Rect{ READOUT.x + 136, readout_top() + 90, 110, 30 };
+	return true;
+}
+
+auto Ui::Impl::type_supply(Ui::Key key, uint32_t codepoint) -> bool {
+	// (Stage 151) a number typed while a supply is selected: its voltage or its current, set by a button
+	Rect v, a;
+	if (selected < 0 || selected >= static_cast<int>(view.items.size()) || !supply_rects(selected, v, a) || panel) {
+		return false;
+	}
+	if (key == Ui::KeyText && ((codepoint >= '0' && codepoint <= '9') || (codepoint == '.' && supply_text.find('.') == std::string::npos)) && supply_text.size() < 7 &&
+			allowed_text(supply_text + static_cast<char>(codepoint))) {
+		supply_text += static_cast<char>(codepoint);
+		return true;
+	}
+	if (key == Ui::KeyBackspace && !supply_text.empty()) {
+		supply_text.pop_back();
+		return true;
+	}
+	return key == Ui::KeyText;
+}
+
 auto Ui::Impl::spirit_rects(int index, Rect &light, Rect &snuff) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	if (index != selected || !v.spirit || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
@@ -376,7 +404,7 @@ auto Ui::Impl::settle_fresh() -> void {
 	if (!stays) {
 		const std::string refused = message;
 		std::string no;
-		if (std::unique_ptr<Lab> was = Lab::load(fresh_undo, no)) {
+		if (std::unique_ptr<Lab> was = Lab::load(fresh_undo, no, lab->tables())) { // (Stage 148)
 			lab = std::move(was);
 			drag = -1;
 			carrying = false;

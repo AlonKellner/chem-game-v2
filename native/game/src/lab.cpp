@@ -31,7 +31,32 @@ Lab::Lab(std::unique_ptr<Impl> impl) :
 		impl_(std::move(impl)) {}
 Lab::~Lab() = default;
 
+// (Stage 148, GAME_SPEC §13, A lab's tables) what a lab is opened on, taken: its reactions copied in their order
+auto Lab::Impl::take_tables(const Tables &given, std::string &why) -> bool {
+	if (given.species == nullptr) {
+		why = "a lab is opened on a species table";
+		return false;
+	}
+	for (const Reaction &r : given.reactions) {
+		if (r.table() != given.species) {
+			why = "the reaction \"" + std::string(r.id()) + "\" is of another species table than the lab's";
+			return false;
+		}
+	}
+	own_table = given.species;
+	own_reactions.assign(given.reactions.begin(), given.reactions.end());
+	return true;
+}
+
+Tables Lab::tables() const {
+	return impl_->tables();
+}
+
 std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
+	return open(bench_json, why, builtin_tables());
+}
+
+std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why, const Tables &tables) {
 	// (Stage 143, GAME_SPEC §13.8) an author's bench: of its format, or refused before anything of it is read
 	json bench;
 	try {
@@ -49,10 +74,10 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 		why = "the bench's " + why;
 		return nullptr;
 	}
-	return build(bench_json, why);
+	return build(bench_json, why, tables);
 }
 
-std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
+std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, const Tables &tables) {
 	json bench;
 	try {
 		bench = json::parse(bench_json, nullptr, true, true);
@@ -68,11 +93,14 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 	// chem-bench/1: a grid of cells, every item on one; /2: squares, an item on a footprint of them
 	const bool squares = format == "chem-bench/2";
 	auto impl = std::make_unique<Impl>();
+	if (!impl->take_tables(tables, why)) { // (Stage 148)
+		return nullptr;
+	}
 	if (!squares) {
 		impl->cols = 12;
 		impl->rows = 4;
 	}
-	const SpeciesTable &table = builtin_species();
+	const SpeciesTable &table = impl->table();
 	World::Builder b(table);
 	bool ok = true;
 	const auto amount = [&ok](double mol) {
@@ -300,12 +328,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 				item.material = j.value("material", std::string());
 				const int32_t m = chem::material_of(item.material);
 				if (m < 0) {
-					why = "item \"" + item.id + "\": an electrode's material is one of data/electrodes.json's (zinc, copper)";
+					why = "item \"" + item.id + "\": an electrode's material is one of data/electrodes.json's (zinc, copper, graphite)";
 					return nullptr;
 				}
 				const chem::Circuit::Electrode rod;
 				const SpeciesId metal = chem::builtin_materials()[static_cast<size_t>(m)].metal;
-				const double mol = 3.14159265358979323846 * rod.radius * rod.radius * rod.length / molar_volume_at(builtin_species(), builtin_species().species(metal), room_kelvin);
+				const double mol = 3.14159265358979323846 * rod.radius * rod.radius * rod.length / molar_volume_at(table, table.species(metal), room_kelvin);
 				item.cell = b.add_cell(item.id);
 				b.set_amount(item.cell, metal, amount(mol)).set_temperature(item.cell, room_kelvin);
 				b.add_edge(item.cell, impl->air, PHASES_NONE, ROD_AIR_W_M2K * 2.0 * 3.14159265358979323846 * rod.radius * rod.length);
@@ -314,6 +342,30 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 			}
 			if (kind == "multimeter") {
 				item.kind = Kind::Meter; // (Stage 110) no matter, no cell, no edge
+				impl->items.push_back(item);
+				continue;
+			}
+			if (kind == "led" || kind == "resistor") {
+				// (Stage 140) an LED, a resistor: no matter, no cell; what they take the room's
+				item.kind = kind == "led" ? Kind::Led : Kind::Resistor;
+				item.ohms = kind == "resistor" ? j.value("ohms", 10.0) : 0.0;
+				if (kind == "resistor" && !(item.ohms > 0.0 && item.ohms < 1e9)) {
+					why = "item \"" + item.id + "\": a resistor's \"ohms\" is above nought";
+					return nullptr;
+				}
+				impl->items.push_back(item);
+				continue;
+			}
+			if (kind == "supply") {
+				// (Stage 151) a bench supply: no matter, no cell; its work the mains' (along an edge to each electrode)
+				item.kind = Kind::Supply;
+				const instruments::Supply ps = instruments::supply();
+				item.set_volts = j.value("volts", 0.0);
+				item.set_amps = j.value("amps", 0.1);
+				if (!(item.set_volts >= 0.0 && item.set_volts <= ps.range_v) || !(item.set_amps > 0.0 && item.set_amps <= ps.range_a)) {
+					why = "item \"" + item.id + "\": a supply is set within its range (0 to 30 V, above 0 to 3 A)";
+					return nullptr;
+				}
 				impl->items.push_back(item);
 				continue;
 			}
@@ -329,7 +381,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode or multimeter";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led or resistor";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
@@ -631,6 +683,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 			if (syringe_of(item) != nullptr || thermometer_of(item) != nullptr) { // (Stage 79) its plunger's hand's work; (Stage 100) a thermometer's glass's
 				item.plunges = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
+			if (item.kind == Kind::Electrode) {
+				// (Stage 151) a supply's work, into the rod's metal; and the circuit's heat to the room (its energy's way: no
+				// conduction along it, the rod's heat goes to the air)
+				b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
+				b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
+			}
 			if (item.spirit.on) { // (Stage 124) a spirit burner's match
 				item.spirit.match = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
@@ -648,12 +706,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 		return nullptr;
 	}
 	// (Stage 64) every vessel at its fast equilibria at the temperature the bench states (its acid's bisulfate formed)
-	std::optional<World> world = build_settled(b, builtin_reactions(), &why);
+	std::optional<World> world = build_settled(b, impl->reactions(), &why);
 	if (!world) {
 		why = "the bench cannot be built: " + why;
 		return nullptr;
 	}
-	impl->sim.emplace(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	impl->sim.emplace(std::move(*world), impl->own_reactions); // (a copy: the lab keeps its own, in their order)
 	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false); // the lab checks, and reports through its own status
 	for (Item &item : impl->items) {
@@ -703,7 +761,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 		alone["items"] = json::array({ entry });
 		std::string no;
 		s.alone = alone;
-		s.made = Lab::build(alone.dump(), no);
+		s.made = Lab::build(alone.dump(), no, impl->tables()); // (Stage 148: a supply's lab on the lab's own tables)
 		if (!s.made) {
 			why = "the supply \"" + s.id + "\": " + no;
 			return nullptr;
@@ -724,7 +782,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 			}
 			g.id = j.at("id").get<std::string>();
 			g.name = j.at("name").get<std::string>();
-			if (!Impl::slot_of(j, g.slot, why) || !Impl::terms_from(j.value("terms", json()), g.terms, why)) {
+			if (!Impl::slot_of(j, g.slot, why) || !impl->terms_from(j.value("terms", json()), g.terms, why)) {
 				why = "the bench's goal \"" + g.id + "\": " + why;
 				return nullptr;
 			}
@@ -779,6 +837,32 @@ int64_t Lab::guide() const {
 
 uint64_t Lab::closure_halvings() const {
 	return impl_->sim->closure_halved();
+}
+
+// (Stage 149) a step's cost by its parts: the core's, then the lab's own
+void Lab::set_cost_clock(double (*clock)()) {
+	impl_->cost_clock = clock;
+	impl_->sim->set_cost_clock(clock);
+}
+
+std::vector<std::pair<std::string, double>> Lab::costs() const {
+	std::vector<std::pair<std::string, double>> out;
+	const std::array<double, chem::COSTS> &core = impl_->sim->costs();
+	for (size_t k = 0; k < core.size(); ++k) {
+		out.emplace_back(chem::cost_name(static_cast<chem::Cost>(k)), core[k]);
+	}
+	out.emplace_back("check", impl_->cost_check);
+	out.emplace_back("lab", impl_->cost_lab);
+	return out;
+}
+
+void Lab::clear_costs() {
+	impl_->sim->clear_costs();
+	impl_->cost_lab = impl_->cost_check = 0.0;
+}
+
+void Lab::set_settle_observer(std::function<void(const chem::Settled &)> observer) {
+	impl_->sim->set_settle_observer(std::move(observer));
 }
 
 std::string Lab::guide_reason(double *share) const {
@@ -850,6 +934,7 @@ LabView Lab::view() const {
 	const Impl &m = *impl_;
 	const SpeciesTable &table = m.table();
 	LabView out;
+	out.table = &table; // (Stage 148)
 	out.step = step();
 	out.ticks = m.world().ticks();
 	out.cols = m.cols;
@@ -969,6 +1054,13 @@ LabView Lab::view() const {
 		char when[48];
 		std::snprintf(when, sizeof when, " at %.1f s", seconds_of_ticks(e.ticks));
 		out.events.push_back("the " + e.item + (e.what == "burst" ? " burst" : " " + e.what) + when);
+	}
+	// (Stage 148) every item of the view names the lab's table: a part's and a supply's as an item's own
+	for (ItemView &v : out.items) {
+		v.table = &table;
+	}
+	for (ItemView &v : out.supplies) {
+		v.table = &table;
 	}
 	return out;
 }

@@ -426,6 +426,9 @@ struct OpticsRoom {
 	// whole pass is read in (0 the visible; 1 the long-wave, the debug infrared view)
 	double kelvin = 293.15;
 	int range = 0;
+	// (Stage 148, GAME_SPEC §13, A lab's tables) the species table the bodies' substances are named in: the lab's
+	// (lab/tables.hpp); none: the built-in one. Named for the lookup alone: no part of the scene, of a key or a revision.
+	const chem::SpeciesTable *table = nullptr;
 };
 
 // The room's white, for what glows: a white page in a lit room (GAME_SPEC §12).

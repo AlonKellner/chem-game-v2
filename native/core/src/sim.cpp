@@ -1895,6 +1895,13 @@ bool Simulation::project(CellId cell) {
 		at_rest();
 		return false;
 	}
+	// (Stage 149) the cell as it is met, kept only for an observer; its rounds and whether the joint solve moved it
+	std::optional<CellState> met;
+	if (settle_observer_) {
+		met = state;
+	}
+	int rounds = 0;
+	bool joined = false;
 	// several equilibria that share a species are taken in turn until none
 	// moves; each is probed again only if the cell changed since it was last
 	// probed (Stage 44: one that cannot move, or that moved last, is at rest
@@ -1917,6 +1924,7 @@ bool Simulation::project(CellId cell) {
 	int present_version = -1; // (Stage 81) the version present_ was taken at
 	for (int round = 0; round < 1024; ++round) {
 		bool moved = false;
+		rounds = round + 1;
 		for (size_t e = 0; e < equilibria_.size(); ++e) {
 			const Reaction &reaction = equilibria_[e];
 			if (seen_[e] == version) {
@@ -1989,6 +1997,7 @@ bool Simulation::project(CellId cell) {
 		// are solved together, and the round after finishes each to its quantum
 		if (joint && solve_together(cell)) {
 			++version;
+			joined = true;
 			uint64_t h = 1469598103934665603ull;
 			for (const int64_t q : state.amount) {
 				h = (h ^ static_cast<uint64_t>(q)) * 1099511628211ull;
@@ -2003,6 +2012,8 @@ bool Simulation::project(CellId cell) {
 	}
 	if (!changed) {
 		at_rest();
+	} else if (met && settle_observer_) {
+		settle_observer_(Settled{ cell, &*met, &state, &world_.meta(cell), rounds, joined });
 	}
 	return changed;
 }
@@ -2460,13 +2471,28 @@ bool Simulation::fill(CellId cell, CellId up, EdgeId edge, bool may_draw) {
 // parent does afterwards changes a child, so one sweep leaves every cell at
 // equilibrium and full.
 void Simulation::equilibrate() {
+	cost_begin();
 	begin_step();
 	if (world_.thermal()) {
 		process_ = Process::Settle;
 		timeless_ = true; // (no time passes: no plunger moves, nothing crosses a conduit)
 		settle();
 		timeless_ = false;
+		cost_lap(Cost::Equilibria);
 	}
+}
+
+// (Stage 149) one cell's settling alone: project() behind a public name, after what a step's start makes ready
+bool Simulation::settle_cell(CellId cell) {
+	if (cell.index < 0 || cell.index >= world_.cell_count() || world_.meta(cell).reservoir || !world_.thermal()) {
+		return false;
+	}
+	cost_begin();
+	begin_step();
+	process_ = Process::Settle;
+	const bool moved = project(cell);
+	cost_lap(Cost::Equilibria);
+	return moved;
 }
 
 std::optional<World> build_settled(World::Builder builder, std::span<const Reaction> reactions, std::string *why) {
@@ -2520,7 +2546,9 @@ void Simulation::settle() {
 	// (Stage 89) the closure first: every sealed vessel with a plunger or a conduit at the pressure it is full at as
 	// the step ends, in rounds with its fast equilibria; what it gave an open vessel is that one's to settle, below
 	if (!timeless_) {
+		cost_lap(Cost::Equilibria); // (Stage 149: the tree is the cells')
 		close_vessels();
+		cost_lap(Cost::Closure);
 	}
 	settle_cells();
 	// a column's layers (Stage 47), on no gas path: each at its fast equilibria too (a layer that boils makes steam
@@ -2943,7 +2971,9 @@ void Simulation::begin_step() {
 	configure_tubes(); // (Stage 95)
 	held_.clear();
 	if (guiding_) {
+		cost_lap(Cost::Begin); // (Stage 149)
 		guide_before();
+		cost_lap(Cost::Guide);
 	}
 }
 
@@ -3180,44 +3210,69 @@ void Simulation::drop_carried() {
 	carrying_.clear();
 }
 
-void Simulation::advance() {
-	begin_step();
+// (Stage 149) The step's processes, in their order, each from the state the last one left: the one body of step()
+// and advance(), between the step's start and its close. Each part's cost is told where a clock is set (Cost).
+void Simulation::run_processes() {
+	cost_lap(Cost::Begin);
 	if (world_.thermal()) {
 		// (Stage 79) an open vessel's plunger first: every other process this step at its volume. (Stage 89) A sealed
 		// one's moves with its pressure, in settling (the closure)
 		process_ = Process::Work;
 		size_vessels(); // (Stage 88: a sealed vessel at its one pressure: as it was built, or as a command left it)
+		cost_lap(Cost::Size);
 		move_open_pistons();
+		cost_lap(Cost::Pistons);
 		process_ = Process::Reaction;
 		react();
+		cost_lap(Cost::React);
 		conduct(); // (Stage 110) each circuit's current
+		cost_lap(Cost::Circuit);
 		process_ = Process::Heat;
 		conduct_heat();
+		cost_lap(Cost::Heat);
 		process_ = Process::Work;
 		do_work();
+		cost_lap(Cost::Work);
 		pump_gases(); // (Stage 101)
+		cost_lap(Cost::Pump);
 		process_ = Process::Drain;
 		drain_liquids();
+		cost_lap(Cost::Drain);
 		process_ = Process::Exchange;
 		exchange_gases();
+		cost_lap(Cost::Exchange);
 		process_ = Process::Column;
 		stratify();
+		cost_lap(Cost::Stratify);
 		tend_tubes(); // (Stage 95)
+		cost_lap(Cost::Tubes);
 		cross_tubes(); // (Stage 110)
+		cost_lap(Cost::Ports);
 		process_ = Process::Settle;
-		settle();
+		settle(); // (the closure's cost apart, within)
+		cost_lap(Cost::Equilibria);
 		process_ = Process::Overflow;
 		overflow();
+		cost_lap(Cost::Overflow);
 	}
 	drop_carried(); // (Stage 116)
 	if (guiding_) {
+		cost_lap(Cost::Close);
 		guide_after(); // (Stage 117)
+		cost_lap(Cost::Guide);
 	}
+}
+
+void Simulation::advance() {
+	cost_begin();
+	begin_step();
+	run_processes();
 	world_.skip_step();
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112)
 	traced_ = false;
 	in_step_ = false;
+	cost_lap(Cost::Close);
 }
 
 void Simulation::restore_flows(StepFlows flows) {
@@ -3239,42 +3294,13 @@ StepTrace Simulation::step() {
 }
 
 void Simulation::step(StepTrace &trace) {
+	cost_begin();
 	if (!traced_) {
 		world_.rebase(); // steps were skipped: this one's trace starts here
 		traced_ = true;
 	}
 	begin_step();
-	if (world_.thermal()) {
-		// (Stage 79) an open vessel's plunger first: every other process this step at its volume. (Stage 89) A sealed
-		// one's moves with its pressure, in settling (the closure)
-		process_ = Process::Work;
-		size_vessels(); // (Stage 88: a sealed vessel at its one pressure: as it was built, or as a command left it)
-		move_open_pistons();
-		process_ = Process::Reaction;
-		react();
-		conduct(); // (Stage 110) each circuit's current
-		process_ = Process::Heat;
-		conduct_heat();
-		process_ = Process::Work;
-		do_work();
-		pump_gases(); // (Stage 101)
-		process_ = Process::Drain;
-		drain_liquids();
-		process_ = Process::Exchange;
-		exchange_gases();
-		process_ = Process::Column;
-		stratify();
-		tend_tubes(); // (Stage 95)
-		cross_tubes(); // (Stage 110)
-		process_ = Process::Settle;
-		settle();
-		process_ = Process::Overflow;
-		overflow();
-	}
-	drop_carried(); // (Stage 116)
-	if (guiding_) {
-		guide_after(); // (Stage 117)
-	}
+	run_processes();
 	world_.close_step(trace);
 	world_.add_ticks(step_ticks_); // (Stage 115)
 	close_joined(); // (Stage 112: after the trace, whose ledger ran along what it closes)
@@ -3293,6 +3319,15 @@ void Simulation::step(StepTrace &trace) {
 		const Violations violations = check_all(world_.species(), trace, equilibria_);
 		CHEM_ASSERT(violations.empty(), violations.empty() ? "" : violations[0].c_str());
 	}
+	cost_lap(Cost::Close);
+}
+
+// (Stage 149) a part's name, as a host prints it
+const char *cost_name(Cost part) {
+	static constexpr std::array<const char *, COSTS> NAMES = { "begin", "guide", "size", "pistons", "react", "circuit", "heat", "work", "pump", "drain", "exchange", "stratify",
+		"tubes", "ports", "closure", "equilibria", "overflow", "close" };
+	const auto at = static_cast<size_t>(part);
+	return at < NAMES.size() ? NAMES[at] : "";
 }
 
 } // namespace chem

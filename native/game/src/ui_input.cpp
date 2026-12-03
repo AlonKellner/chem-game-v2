@@ -240,6 +240,9 @@ auto Ui::Impl::type(Ui::Key key, uint32_t codepoint) -> void {
 		type_amount(key, codepoint); // the pour menu's amount (Stage 50)
 		return;
 	}
+	if (draft.edit == Draft::None && type_supply(key, codepoint)) {
+		return; // (Stage 151) a supply's voltage or current
+	}
 	if (draft.edit == Draft::None && (key == Ui::KeyBackspace || key == Ui::KeyUndo)) {
 		// Nothing being typed (Stage 34): Backspace puts what is in hand, or what is chosen, in the trash; the
 		// undo key brings back what was last put there. A tutorial's step asks for neither.

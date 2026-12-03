@@ -4,17 +4,30 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
+
+namespace chem {
+struct Settled; // (chem/sim.hpp, Stage 149: one settling of a cell)
+}
 
 // The engine-free lab layer (GAME_SPEC §13): a bench of equipment over one
 // closed world, driven by commands. Everything a player can do is a command;
 // a session is a list of them. The lab does no file access: a host hands it
 // the bench as text.
+namespace chem {
+class SpeciesTable;
+} // namespace chem
+
 namespace lab {
+
+// (Stage 148) what a lab is opened on: lab/tables.hpp
+struct Tables;
 
 // "chem-game-v2 <GAME_SPEC version>"
 std::string build_name();
@@ -191,7 +204,10 @@ struct ItemView {
 	double readability_g = 0.0, capacity_g = 0.0, linearity_g = 0.0;
 	double gross_g = 0.0, tare_g = 0.0;
 	std::optional<double> display_g;
-	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off)
+	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off); (Stage 151) a supply's
+	std::optional<double> amps; // (Stage 151) a multimeter's display on its mA input, A (none: not on it); a supply's
+	double set_volts = 0.0, set_amps = 0.0; // (Stage 151) a supply's settings
+	double ohms = 0.0; // (Stage 140) a resistor's
 	std::string material; // (Stage 110) an electrode's
 	// a spectrophotometer (Stage 55): the wavelength set, nm; whether it has a blank and the wavelength it was taken at;
 	// what it reads (none without a blank, or past its range: `overload`)
@@ -200,6 +216,9 @@ struct ItemView {
 	std::optional<double> absorbance;
 	std::optional<double> holder_c; // its cell holder's set temperature, C (Stage 56); none: off
 	bool overload = false;
+	// (Stage 148) the species table of the lab that made it (lab/tables.hpp); none: made by hand, read by the built-in
+	// one. Not state: no save, digest or export holds it.
+	const chem::SpeciesTable *table = nullptr;
 };
 
 // What the lab says happened (GAME_SPEC §13.4), at a level the player may
@@ -338,6 +357,8 @@ struct LabView {
 	std::vector<Goal> goals; // §13.5: in the order they were made, the bench's first
 	std::vector<NoteEntry> notebook; // (Stage 54) oldest first
 	std::vector<NoteLogger> loggers;
+	// (Stage 148) its lab's species table, as an ItemView's
+	const chem::SpeciesTable *table = nullptr;
 };
 
 // The debug panel (GAME_SPEC §13.6): what an item holds, its flows in the
@@ -384,6 +405,12 @@ public:
 	// GAME_SPEC §13.8) Checked against its format first: a key it does not
 	// declare, or of the wrong type, is refused, named.
 	static std::unique_ptr<Lab> open(std::string_view bench_json, std::string &why);
+	// (Stage 148, GAME_SPEC §13, A lab's tables) on tables given (lab/tables.hpp): the species table is the caller's to
+	// keep alive, the reactions are copied. The built-in ones without. Refused: no species table, or a reaction of
+	// another table.
+	static std::unique_ptr<Lab> open(std::string_view bench_json, std::string &why, const Tables &tables);
+	// the lab's own: its species table, and its reactions in the order it was given them (while the lab lives)
+	Tables tables() const;
 	~Lab();
 
 	// One command, a JSON object with a "do" (GAME_SPEC §13 lists them).
@@ -416,6 +443,19 @@ public:
 	// species' id, "T" (a temperature) or "hidden" (hidden heat); "" where nothing changed. The share (1 at a limit) in
 	// `share`. Not state.
 	std::string guide_reason(double *share = nullptr) const;
+	// (Stage 149, GAME_SPEC §3, Speed across the board) Where a step's cost goes. With a clock set (a host's own: its
+	// thread's CPU seconds, or what it counts; null, as opened: nothing is measured), `costs` gives what each part of
+	// the lab's steps since took, by name, summed until `clear_costs`: the core's parts in the order they run
+	// (chem::cost_name: its processes, its settling as "closure" and "equilibria", "guide", "begin", "close"), then
+	// "check" (every invariant on a checked step's trace) and "lab" (the lab's own passes around the core's step: where
+	// everything stands, the pours, the walls, the thermometers, the loggers, the notices). Not state.
+	void set_cost_clock(double (*clock)());
+	std::vector<std::pair<std::string, double>> costs() const;
+	void clear_costs();
+	// (Stage 149) an observer of every settling that moved a cell of this lab (chem::Simulation::set_settle_observer:
+	// the cell as the step's fast equilibria met it and left it), for a corpus (`chem_tool pace --corpus`). Not
+	// state: a copy, a save and a lab loaded from one have none.
+	void set_settle_observer(std::function<void(const chem::Settled &)> observer);
 	// (Stage 132) how often the pressures' closure took a span in two halves, since the lab was opened or loaded (the
 	// core's own count; a step takes no more than chem::Simulation's budget). Not state.
 	uint64_t closure_halvings() const;
@@ -439,6 +479,8 @@ public:
 	// would have: the same digests, step for step (GAME_SPEC §18: D2).
 	std::string save() const;
 	static std::unique_ptr<Lab> load(std::string_view save_json, std::string &why);
+	// (Stage 148) on tables given, as `open`: a copy of a lab is loaded on the lab's own (`tables()`)
+	static std::unique_ptr<Lab> load(std::string_view save_json, std::string &why, const Tables &tables);
 
 	// Every invariant on every step (GAME_SPEC §18). On by default.
 	void set_checking(bool on);
@@ -468,7 +510,7 @@ private:
 	struct Impl;
 	explicit Lab(std::unique_ptr<Impl> impl);
 	// (Stage 143) a bench built as `open` builds it, unchecked: a supply's own bench, the game's (and an older save's)
-	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why);
+	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why, const Tables &tables);
 	std::unique_ptr<Impl> impl_;
 };
 

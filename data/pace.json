@@ -29,6 +29,12 @@
 			"samples": 74,
 			"worst": 26.8
 		},
+		"battery": {
+			"all_steps": 195,
+			"most_steps": 66,
+			"samples": 3,
+			"worst": 173.9
+		},
 		"beer": {
 			"all_steps": 630,
 			"most_steps": 63,
@@ -137,6 +143,12 @@
 			"samples": 63,
 			"worst": 47.1
 		},
+		"electroplating": {
+			"all_steps": 1067,
+			"most_steps": 67,
+			"samples": 17,
+			"worst": 220.2
+		},
 		"fizz": {
 			"all_steps": 1284,
 			"most_steps": 469,
@@ -190,6 +202,12 @@
 			"most_steps": 545,
 			"samples": 65,
 			"worst": 52.0
+		},
+		"iodide_electrolysis": {
+			"all_steps": 637,
+			"most_steps": 286,
+			"samples": 3,
+			"worst": 75.9
 		},
 		"iodine_clock": {
 			"all_steps": 1684,

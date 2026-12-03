@@ -7,6 +7,49 @@
   a temporary destroyed at the end of its statement, and read it on the next line. The test now keeps the set, and the
   test's `named` refuses a temporary set when compiled (its overload for one is deleted). All eight export tests pass
   under ASan. The game's code is unchanged.
+## 0.151.3 (2026-12-03, Stage 140; a battery of Daniell cells lights a red LED; signed off by the user: "Approved, land and proceed")
+
+- §9, §13 and §20, **a battery** (`docs/TDD_140_BATTERY.md`; the third of the user's three electrochemistry stages): a
+  **diode** in a circuit, Shockley's junction behind its series resistance (an inner node between them), its V I the
+  room's; a **red LED**, a Kingbright WP7113ID (its forward curve within 20 mV from 1 to 20 mA, an ideality of 3; 627 nm,
+  45 nm wide; its light as a lamp's glow by its current), and a **resistor** in the lab; a lead from a rod's clip; a
+  tutorial's `lead` condition. The experiment **`battery`**: Daniell cells in porous pots, one leaves the LED dark
+  (0.9 µA), two in series light it (1.7 mA).
+
+## 0.151.2 (2026-12-03, Stage 149; the settlings' corpus and a step's cost by process; signed off by the user: "Approved, land 149 and proceed")
+
+- §3, **the settlings' corpus and a step's cost by process** (Stage 149, `docs/TDD_149_CORPUS.md`; the redesign's
+  T-CORE-1, toward R-CORE-1, `docs/roadmap/REDESIGN.md`). No behaviour changes: every digest stands. `chem_tool pace
+  --corpus` keeps the settlings a play makes, each cell as the step's fast equilibria met it and left it with all that
+  makes the cell again alone; `tools/corpus.py` plays every experiment and session so and writes the sample checked
+  in (`native/tests/data/corpus/settled.jsonl`), and ctest makes each line's cell again alone and holds its settling
+  to the line, to the quantum (`Simulation::settle_cell`, `set_settle_observer`): what the equilibrium solver to come
+  is held to. A pace sample tells where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`,
+  on a host's clock; `tools/pace_survey.py`'s new column). `step()` and `advance()` share one body.
+## 0.151.1 (2026-12-03, Stage 148; the lab holds its tables: every species and reaction the lab layer looks up, it looks up in the lab's own; signed off by the user: "Approved, land 148 and proceed")
+
+- `docs/TDD_148_TABLES.md` (GAME_SPEC §13, A lab's tables; the redesign's T-LAB-0, toward R-LAB-1): a lab is opened
+  on a species table and a reaction list (`lab/tables.hpp`: `lab::Tables`; `Lab::open`, `Lab::load` and `Ui::open`
+  take them, the built-in ones by default) and keeps its own copy of the reactions (`Lab::tables()`). The 52 places
+  of `native/game` that named the core's built-in tables read the lab's: a view names its lab's table
+  (`LabView::table`, `ItemView::table`), as do a floor's bubbles and the optical pass's room; `valid`,
+  `goal_quantities`, `plan::makers` and `plan::work_back` are given theirs. A supply's lab, a controller's trial, a
+  refused command's rollback and the screen's copies are on the lab's tables. `native/game/src/tables.cpp` alone
+  names the built-in tables (ctest `game_tables`). No behaviour moves: both sessions reproduce their records digest
+  for digest, and a lab on a copy of the tables plays the pressure session to the same digests.
+## 0.151.0 (2026-12-03, Stage 151; electrolysis's lab and experiments: a bench supply, an ammeter, plating and iodide; signed off by the user: "Approved, land and proceed")
+
+- §9, §13 and §20, **electrolysis in the lab** (`docs/TDD_151_ELECTROLYSIS_EXPERIMENTS.md`; Stage 139's lab half, the
+  user's choice of 2026-12-03; curriculum experiment 49): a **bench supply** (a Korad KA3003: set to 10 mV and 1 mA,
+  its output and read-back within its stated accuracy, its work the mains') and the **multimeter's mA input** (from now
+  a Fluke 177: 60 mA and 400 mA ranges, ±(1.0 % + 3), a 2 Ω burden); leads from jack to jack; a rod weighed on a
+  balance. The experiment **`electroplating`**: the cathode weighed, ten minutes at 0.2 A in acid copper sulfate, weighed
+  again: 39.8 mg, Faraday's 39.82. The experiment **`iodide_electrolysis`**: two graphite rods in potassium iodide with
+  phenolphthalein at 6 V, the cathode's side pink and the anode's yellow-brown within 20 s, hydrogen bubbling up;
+  graphite drawn at its measured reflectance. A tutorial may wait on its step's time (`step_s`). The circuit with
+  several couples on a rod and thin layers: J1 per contact, a Newton step's floor, every interface's heat, an ion's
+  enthalpy carried from where it left, the electrons' enthalpy at 25 C, ions placed by transport number alone, a trace
+  couple held to half its reactant alone.
 
 ## 0.150.2 (2026-12-03, Stage 132, part 2; speed across the board, the costly steps and the pace floors; signed off by the user: "Approved, land")
 

@@ -1,0 +1,43 @@
+{
+	"format": "chem-bench/2",
+	"note": "The corpus's made scene (Stage 149, docs/TDD_149_CORPUS.md): a bottle of copper sulfate solution under dodecane, to be capped and heated. No experiment's and no session's play has a sealed vessel's layer that settles (the pressed standing); this one's layers do.",
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 20,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "bottle",
+			"kind": "vessel",
+			"volume_ml": 500,
+			"wall": "glass",
+			"glassware": "bottle",
+			"wall_g": 250,
+			"at": [
+				26,
+				21
+			],
+			"contents": {
+				"water": {
+					"g": 200
+				},
+				"copper_sulfate_aq": {
+					"mol": 0.04
+				},
+				"dodecane": {
+					"g": 60
+				}
+			}
+		},
+		{
+			"id": "burner",
+			"kind": "burner",
+			"celsius": 1927,
+			"conductance": 0.25
+		}
+	]
+}

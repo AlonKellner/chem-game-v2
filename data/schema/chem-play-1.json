@@ -1335,7 +1335,7 @@
               "const": "lead"
             },
             "a": {
-              "description": "(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)",
+              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)",
               "type": "string"
             },
             "b": {
@@ -1358,7 +1358,7 @@
               "const": "unlead"
             },
             "a": {
-              "description": "(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)",
+              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)",
               "type": "string"
             },
             "b": {
@@ -1398,6 +1398,32 @@
             "item",
             "from",
             "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "supply",
+          "properties": {
+            "do": {
+              "const": "supply"
+            },
+            "item": {
+              "description": "(Stage 151) the supply",
+              "type": "string"
+            },
+            "volts": {
+              "description": "its voltage, 0 to 30, to 10 mV [V]",
+              "type": "number"
+            },
+            "amps": {
+              "description": "its current's limit, 0.001 to 3, to 1 mA [A]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "do",
+            "item"
           ],
           "additionalProperties": false
         },

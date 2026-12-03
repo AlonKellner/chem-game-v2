@@ -273,10 +273,8 @@ ItemDebug Lab::debug(const std::string &id) const {
 		}
 	}
 	// each reaction that names a species it holds
-	const std::span<const ReactionNote> notes = builtin_reaction_notes();
-	const std::span<const Reaction> all = builtin_reactions();
-	for (size_t r = 0; r < all.size(); ++r) {
-		const Reaction &reaction = all[r];
+	// (Stage 148) the lab's own, in their order; what the game says of each found by its id (lab/tables.hpp)
+	for (const Reaction &reaction : m.reactions()) {
 		bool names = false;
 		for (const Term &t : reaction.terms()) {
 			names = names || state.amount[static_cast<size_t>(t.species.index)] > 0;
@@ -287,7 +285,8 @@ ItemDebug Lab::debug(const std::string &id) const {
 		ReactionDebug d;
 		d.id = std::string(reaction.id());
 		d.equation = equation_of(table, reaction);
-		d.explain = r < notes.size() ? std::string(notes[r].explain) : std::string();
+		const ReactionNote *said = reaction_note(reaction);
+		d.explain = said != nullptr ? std::string(said->explain) : std::string();
 		// the last step's extent: the simulation's rated reactions, then its equilibria
 		size_t at = SIZE_MAX;
 		for (size_t k = 0; k < m.sim->rated().size(); ++k) {
@@ -376,6 +375,45 @@ std::string Lab::report() const {
 			const std::optional<double> truth = m.meter_volts(item), shown = m.meter_reading(item);
 			j["volts"] = truth ? json(*truth) : json(nullptr);
 			j["display_v"] = shown ? json(*shown) : json(nullptr);
+			const std::optional<double> amps = m.meter_amps(item), shown_a = m.meter_amps_reading(item); // (Stage 151)
+			j["amps"] = amps ? json(*amps) : json(nullptr);
+			j["display_a"] = shown_a ? json(*shown_a) : json(nullptr);
+			items.push_back(j);
+			continue;
+		}
+		if (item.kind == Kind::Led || item.kind == Kind::Resistor) {
+			// (Stage 140) an LED or a resistor: where it stands, the current through it
+			j["kind"] = item.kind == Kind::Led ? "led" : "resistor";
+			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
+			if (item.place == Place::Bench) {
+				j["at"] = { item.col, item.row };
+			}
+			const std::optional<double> amps = m.element_amps(item);
+			j["amps"] = amps ? json(*amps) : json(nullptr);
+			if (item.kind == Kind::Resistor) {
+				j["ohms"] = item.ohms;
+			}
+			items.push_back(j);
+			continue;
+		}
+		if (item.kind == Kind::Supply) {
+			// (Stage 151) a supply: its settings, its output as it is, what it reads back
+			j["kind"] = "supply";
+			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
+			if (item.place == Place::Bench) {
+				j["at"] = { item.col, item.row };
+			}
+			double out_v = 0.0, limit = 0.0, now_v = 0.0, now_a = 0.0, read_v = 0.0, read_a = 0.0;
+			m.supply_output(item, out_v, limit);
+			m.supply_now(item, now_v, now_a);
+			m.supply_reading(item, read_v, read_a);
+			j["set_volts"] = item.set_volts;
+			j["set_amps"] = item.set_amps;
+			j["volts"] = now_v;
+			j["amps"] = now_a;
+			j["display_v"] = read_v;
+			j["display_a"] = read_a;
+			j["constant_current"] = now_a >= 0.99 * limit; // (its current at its limit: its CC lamp)
 			items.push_back(j);
 			continue;
 		}

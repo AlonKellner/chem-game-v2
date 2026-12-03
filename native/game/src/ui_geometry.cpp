@@ -25,6 +25,15 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	} else if (v.kind == "multimeter") { // (Stage 110) its case, its display, its two jacks
 		w = METER_W;
 		h = METER_H;
+	} else if (v.kind == "led") { // (Stage 140) its lens on its legs
+		w = LED_W;
+		h = LED_H;
+	} else if (v.kind == "resistor") { // (Stage 140) its body between its ends
+		w = RESISTOR_W;
+		h = RESISTOR_H;
+	} else if (v.kind == "supply") { // (Stage 151) its case, its two displays, its two terminals
+		w = SUPPLY_W;
+		h = SUPPLY_H;
 	} else if (v.kind == "balance") { // its case, its pan and its display (Stage 50)
 		w = BALANCE_W;
 		h = BALANCE_H;

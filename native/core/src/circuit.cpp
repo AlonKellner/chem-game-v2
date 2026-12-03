@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <set>
 #include <numeric>
@@ -27,13 +29,16 @@ constexpr double ROD_FILM = 300.0;
 // the solve's tolerance on each node's currents, A, and its most rounds
 constexpr double CURRENT_TOLERANCE = 1e-12;
 constexpr int NEWTON_ROUNDS = 100;
+// (Stage 151) the Newton step's floor of conductance on each node, S: its direction only (the residual is the law's)
+constexpr double NEWTON_FLOOR = 1e-9;
 
 struct Branch {
-	enum class Kind : uint8_t { Resistor, Interface, Supply };
+	enum class Kind : uint8_t { Resistor, Interface, Supply, Diode };
 	Kind kind = Kind::Resistor;
 	size_t p = 0, q = 0; // current from p to q
 	double ohms = 0.0, emf = 0.0; // a resistor: (V_p - V_q - emf) / ohms
 	double volts = 0.0, amps = 0.0; // a supply, p its positive: -amps tanh((volts - (V_p - V_q)) / (ohms amps))
+	double saturation = 0.0, thermal_v = 0.0; // (Stage 140) a diode's junction, p its anode: saturation (e^((V_p - V_q) / thermal_v) - 1)
 	// an interface, p its metal's node, q its surface's: its anodic current at eta = V_p - V_q - e_eq
 	double e_eq = 0.0, i0 = 0.0, area = 0.0, alpha_c = 0.5, alpha_a = 0.5, limit_c = NO_LIMIT, limit_a = NO_LIMIT, kelvin = 298.15;
 	size_t interface = 0; // Conducted::interfaces' index
@@ -51,6 +56,13 @@ double branch_current(const Branch &b, const std::vector<double> &v, double &slo
 	if (b.kind == Branch::Kind::Resistor) {
 		slope = 1.0 / b.ohms;
 		return (dv - b.emf) / b.ohms;
+	}
+	if (b.kind == Branch::Kind::Diode) {
+		// (Stage 140) Shockley's junction; past 60 thermal voltages its last slope on (a current no cell gives)
+		const double x = dv / b.thermal_v, top = 60.0;
+		const double e = exp(std::min(x, top));
+		slope = b.saturation * e / b.thermal_v;
+		return b.saturation * (e - 1.0) + (x > top ? slope * (dv - top * b.thermal_v) : 0.0);
 	}
 	if (b.kind == Branch::Kind::Supply) {
 		// (Stage 139) its constant voltage through its output's resistance, its current held under its limit: the two
@@ -545,8 +557,30 @@ void Simulation::conduct() {
 		record.segments.push_back(rec);
 		branches.push_back(b);
 	}
-	// the leads and the meters
+	const double room_kelvin = circuit.room.index >= 0 && world_.meta(circuit.room).reservoir ? world_.meta(circuit.room).reservoir_temperature : T0;
+	// the leads and the meters (Stage 139: the supplies; Stage 140: a diode as its junction and its series resistance, an
+	// inner node between them)
 	for (const Circuit::Element &x : circuit.elements) {
+		if (x.kind == Circuit::Element::Kind::Diode) {
+			const size_t junction = nodes++;
+			kelvin_of.push_back(T0);
+			Branch r;
+			r.kind = Branch::Kind::Resistor;
+			r.p = static_cast<size_t>(x.a);
+			r.q = junction;
+			r.ohms = std::max(x.ohms, 1e-6);
+			r.load = true;
+			branches.push_back(r);
+			Branch d;
+			d.kind = Branch::Kind::Diode;
+			d.p = junction;
+			d.q = static_cast<size_t>(x.b);
+			d.saturation = x.saturation;
+			d.thermal_v = x.ideality * GAS_CONSTANT * room_kelvin / FARADAY; // (at the room's temperature)
+			d.load = true;
+			branches.push_back(d);
+			continue;
+		}
 		Branch b;
 		b.kind = x.kind == Circuit::Element::Kind::Supply ? Branch::Kind::Supply : Branch::Kind::Resistor;
 		b.p = static_cast<size_t>(x.a);
@@ -625,6 +659,11 @@ void Simulation::conduct() {
 					}
 				}
 			}
+			// (Stage 151) a node no branch gives a slope at (every couple at it blocked that way, a supply at its current's
+			// limit) has a singular row: a little conductance on the diagonal sets its step; the residual is the law's own
+			for (size_t u = 0; u < unknowns; ++u) {
+				jac[u * unknowns + u] += NEWTON_FLOOR;
+			}
 			step = f;
 			if (!solve_dense(jac, step, unknowns)) {
 				break;
@@ -679,6 +718,22 @@ void Simulation::conduct() {
 		const double quanta = -amps[k] * dt / (FARADAY * static_cast<double>(n) * MOL_PER_QUANTUM);
 		extent[b.interface] = carry_over(carry_key(CIRCUIT, rec.edge.index, rec.half), quanta);
 	}
+	// no interface takes more than half of what its liquid holds of what it uses, nor of its metal (Stage 151: that
+	// interface alone held to it, before the electrons are balanced: a trace couple, hydrogen's in a neutral solution,
+	// stopped every other's)
+	for (size_t i = 0; i < record.interfaces.size(); ++i) {
+		const HalfReaction &half = halves[static_cast<size_t>(record.interfaces[i].half)];
+		for (const Term &t : half.terms()) {
+			const bool metal = half.on_metal(t);
+			const CellState &cell = world_.snapshot_cell(metal ? record.interfaces[i].metal : record.interfaces[i].liquid);
+			const int64_t per = -static_cast<int64_t>(t.nu) * (extent[i] > 0 ? 1 : -1); // what one extent takes of it (>0: taken)
+			const int64_t holds = cell.amount[static_cast<size_t>(t.species.index)];
+			if (per > 0 && per * std::abs(extent[i]) > holds / 2) {
+				const int64_t most = holds / 2 / per;
+				extent[i] = extent[i] > 0 ? most : -most;
+			}
+		}
+	}
 	UnionFind pools(liquid.size());
 	for (const auto &[edge, ends] : paths) {
 		pools.join(liquid_node.at(ends.first.index) - terminals, liquid_node.at(ends.second.index) - terminals);
@@ -717,19 +772,6 @@ void Simulation::conduct() {
 						extent[i] = 0; // (no whole extents close it this step: none runs)
 					}
 				}
-			}
-		}
-	}
-	// no interface takes more than half of what its liquid holds of what it uses, nor of its metal
-	for (size_t i = 0; i < record.interfaces.size(); ++i) {
-		const HalfReaction &half = halves[static_cast<size_t>(record.interfaces[i].half)];
-		for (const Term &t : half.terms()) {
-			const bool metal = half.on_metal(t);
-			const CellState &cell = world_.snapshot_cell(metal ? record.interfaces[i].metal : record.interfaces[i].liquid);
-			const int64_t used = -static_cast<int64_t>(t.nu) * extent[i]; // what it takes of the species (>0: taken)
-			const int64_t holds = cell.amount[static_cast<size_t>(t.species.index)];
-			if (used > 0 && used > holds / 2) {
-				extent.assign(extent.size(), 0); // (a step past half of a reactant: none this step; the guide shortens it)
 			}
 		}
 	}
@@ -792,6 +834,16 @@ void Simulation::conduct() {
 			}
 		}
 	}
+	std::vector<double> heat(liquid.size(), 0.0); // J, each liquid cell's: its interfaces' and its share of its segments'
+	// (Stage 151) an ion carries its enthalpy from the cell it leaves: the cell it enters gains its enthalpy there less
+	// its enthalpy here, as heat (each cell's enthalpy reckoned at its own temperature)
+	const auto carried = [&](size_t from, size_t to, const std::vector<SpeciesAmount> &moved) {
+		const double ka = kelvin_of[terminals + from], kb = kelvin_of[terminals + to];
+		for (const SpeciesAmount &m : moved) {
+			const SpeciesDef &d = table.species(m.species);
+			heat[to] += static_cast<double>(m.amount.quanta) * MOL_PER_QUANTUM * d.cp * (ka - kb);
+		}
+	};
 	// each segment's charge by its ions: cations down it, anions up it, each by its transport number in the cell it leaves,
 	// in whole quanta of their charges (the largest remainders, a monovalent ion closing an odd one)
 	std::vector<Leg> legs;
@@ -847,9 +899,11 @@ void Simulation::conduct() {
 			break;
 		}
 		int64_t placed = 0;
+		// (Stage 151) by its transport number alone: what a thin layer between two others gives on is made up by what it
+		// takes in at once (a whole circuit's legs are one entry; World::conduct refuses any cell left short)
 		for (Share &sh : shares) {
 			sh.target = sh.target / total * static_cast<double>(q) / static_cast<double>(sh.z);
-			sh.whole = std::min(static_cast<int64_t>(std::floor(sh.target)), sh.holds / 2);
+			sh.whole = sh.holds > 0 ? static_cast<int64_t>(std::floor(sh.target)) : 0;
 			placed += sh.whole * sh.z;
 		}
 		// what is left, by the largest remainders, each ion as far as it holds
@@ -863,7 +917,7 @@ void Simulation::conduct() {
 			for (const size_t k : order) {
 				Share &sh = shares[k];
 				const int64_t room = (q - placed) / sh.z;
-				const int64_t can = std::min(room, sh.holds / 2 - sh.whole);
+				const int64_t can = sh.holds > 0 ? room : 0;
 				if (can > 0) {
 					const int64_t one = round == 0 ? std::min<int64_t>(can, 1) : can;
 					sh.whole += one;
@@ -878,6 +932,7 @@ void Simulation::conduct() {
 			feasible = false;
 			break;
 		}
+
 		std::vector<SpeciesAmount> down, up;
 		for (const Share &sh : shares) {
 			if (sh.whole > 0) {
@@ -887,9 +942,11 @@ void Simulation::conduct() {
 			}
 		}
 		if (!down.empty()) {
+			carried(kd, ku, down);
 			legs.push_back(Leg{ Leg::Kind::Migration, seg.edge, down_from, down_to, {}, std::move(down), 0, Energy{} });
 		}
 		if (!up.empty()) {
+			carried(ku, kd, up);
 			legs.push_back(Leg{ Leg::Kind::Migration, seg.edge, down_to, down_from, {}, std::move(up), 0, Energy{} });
 		}
 	}
@@ -908,16 +965,30 @@ void Simulation::conduct() {
 		return;
 	}
 	// the electrodes' half-reactions
-	std::vector<double> heat(liquid.size(), 0.0); // J, each liquid cell's: its interfaces' and its share of its segments'
 	for (size_t i = 0; i < record.interfaces.size(); ++i) {
 		Conducted::Interface &rec = record.interfaces[i];
 		const HalfReaction &half = halves[static_cast<size_t>(rec.half)];
 		rec.electrons = extent[i] * half.electrons();
+		const size_t kl = liquid_node.at(rec.liquid.index) - terminals;
+		{
+			// its heats: eta Q (Stage 151: a current under a quantum's this step loses it too, its matter carried), and its
+			// reversible heat (-A - dH of the half as it ran: G less H)
+			const double mol = static_cast<double>(extent[i]) * MOL_PER_QUANTUM;
+			const double kelvin = kelvin_of[liquid_node.at(rec.liquid.index)];
+			// (its electrons' enthalpy on the hydrogen scale at 25 C, nought: Stage 151, the electrons cancel over the circuit
+			// only at one temperature; its entropy is in its affinity)
+			double dh = 0.0;
+			for (const Term &t : half.terms()) {
+				const SpeciesDef &d = table.species(t.species);
+				dh += static_cast<double>(t.nu) * (d.hf + d.cp * (kelvin - T0));
+			}
+			const double a_red = rec.e_eq * static_cast<double>(half.electrons()) * FARADAY; // its affinity as a reduction
+			heat[kl] += std::abs(rec.eta * rec.amps) * dt + (-a_red - dh) * mol;
+		}
 		if (extent[i] == 0) {
 			continue;
 		}
 		std::vector<SpeciesAmount> metal, liq;
-		const size_t kl = liquid_node.at(rec.liquid.index) - terminals;
 		for (const Term &t : half.terms()) {
 			const int64_t d = static_cast<int64_t>(t.nu) * extent[i];
 			if (half.on_metal(t)) {
@@ -929,18 +1000,6 @@ void Simulation::conduct() {
 			}
 		}
 		legs.push_back(Leg{ Leg::Kind::Electrode, rec.edge, rec.metal, rec.liquid, std::move(metal), std::move(liq), rec.electrons, Energy{} });
-		// its heats: eta Q, and its reversible heat (-A - dH of the half as it ran: G less H)
-		const double mol = static_cast<double>(extent[i]) * MOL_PER_QUANTUM;
-		const double kelvin = kelvin_of[liquid_node.at(rec.liquid.index)];
-		double h_e = 0.0;
-		electron_gibbs(table, kelvin, &h_e);
-		double dh = -static_cast<double>(half.electrons()) * h_e; // (its electrons', on the hydrogen scale)
-		for (const Term &t : half.terms()) {
-			const SpeciesDef &d = table.species(t.species);
-			dh += static_cast<double>(t.nu) * (d.hf + d.cp * (kelvin - T0));
-		}
-		const double a_red = rec.e_eq * static_cast<double>(half.electrons()) * FARADAY; // its affinity as a reduction
-		heat[kl] += std::abs(rec.eta * rec.amps) * dt + (-a_red - dh) * mol;
 	}
 	// the segments' and accesses' heat, what the field gave them (their drop times their current: I^2 R, and a segment's
 	// diffusion potential's share, emf I), shared by their halves; the leads' and meters' to the room
@@ -949,6 +1008,10 @@ void Simulation::conduct() {
 		const Branch &b = branches[k];
 		if (b.kind == Branch::Kind::Supply) {
 			supplied -= amps[k] * (v[b.p] - v[b.q]) * dt; // (Stage 139) what it gave: its current out of its positive
+			continue;
+		}
+		if (b.kind == Branch::Kind::Diode) {
+			loads += amps[k] * (v[b.p] - v[b.q]) * dt; // (Stage 140) its junction's V I: its light and its heat, the room's
 			continue;
 		}
 		if (b.kind != Branch::Kind::Resistor) {
