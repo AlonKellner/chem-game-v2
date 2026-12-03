@@ -56,6 +56,12 @@ auto Ui::Impl::compose() -> void {
 				body.side = side_of(i);
 			}
 			body.vortex = static_cast<float>(v.vortex); // a stirred liquid's (Stage 32)
+			if (v.plume_extinction > 0.0 && !v.plume_rod.empty()) { // (Stage 159) its plume about the rod that makes it
+				const int rod = item_index(v.plume_rod);
+				if (rod >= 0 && rod < supply_base) {
+					body.plume_x = rect(rod).cx();
+				}
+			}
 			bodies.push_back(body);
 			const glass::Vessel *made = glass_of(v);
 			if (v.screwed && made != nullptr && made->syringe) { // (Stage 79) a syringe's nozzle capped, at its foot

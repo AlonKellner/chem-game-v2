@@ -1087,7 +1087,7 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			shader::Layer l = shader::layer_at(m.body, shader::vec2(m.cross, m.cross_y), size, size);
 			double chord = m.chord;
 			if (m.bent) {
-				l.haze = shader::haze_along(m.body, m.chord, m.cross_y); // along its own path through the liquid (Stage 26)
+				l.haze = shader::haze_along(m.body, m.chord, m.cross, m.cross_y); // along its own path through the liquid (Stage 26)
 				if (shader::lies_in(m.body)) {
 					// what lies in it is traced (Stage 30): its sediment is where the ray ended, lit by the room
 					// through the liquid there and back
@@ -1101,7 +1101,7 @@ double exact_through(const shader::vec2 &p, double size, double nm, bool every =
 			if (glow < 0.0) {
 				glow = truth_image_glow(*shader::current, m.body, m.cross, m.cross_y, size, size, nm, l.solid); // a screen's: its image's (Stage 42)
 			}
-			const shader::vec2 does = shader::body_does(l, shader::row_at(start + optics_layout::ROW, nm), shader::haze_colour(m.body, start, m.cross_y, nm), glow, shader::row_at(start + 2 * optics_layout::ROW, nm),
+			const shader::vec2 does = shader::body_does(l, shader::row_at(start + optics_layout::ROW, nm), shader::haze_colour(m.body, start, m.cross, m.cross_y, m.chord, nm), glow, shader::row_at(start + 2 * optics_layout::ROW, nm),
 					per_cm * (m.bent ? chord : l.depth_cm + l.glowing), m.pass, m.absorbed, room, shader::vec2(m.m_share, m.m_share * m.m_light), shader::heat_of(m.body, start, shader::vec2(m.cross, m.cross_y), nm));
 			b += a * does.y;
 			a *= does.x;
