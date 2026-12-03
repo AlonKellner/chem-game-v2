@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 153; main's verification after Stage 145)
+
+- Main's verification after Stage 145 (45b6f409a, and at 897955940): `gate asan` found a heap use after free in
+  `lab_tests.export.8`, Stage 145's person-paced export test. It kept a pointer into the set `Ui::exports()` returned,
+  a temporary destroyed at the end of its statement, and read it on the next line. The test now keeps the set, and the
+  test's `named` refuses a temporary set when compiled (its overload for one is deleted). All eight export tests pass
+  under ASan. The game's code is unchanged.
+
 ## 0.150.2 (2026-12-03, Stage 132, part 2; speed across the board, the costly steps and the pace floors; signed off by the user: "Approved, land")
 
 - §3, **speed across the board, its second part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-02: "proceed
