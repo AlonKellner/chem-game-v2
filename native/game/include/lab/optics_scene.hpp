@@ -599,6 +599,31 @@ using OpticsRayOf = OpticsRay (*)(const OpticsScene &scene, double x, double y, 
 // same place and meet the same bodies with the same passing and the same chords; rays the two send different
 // ways (a ray that grazes a surface) are few. "" when it holds.
 std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray = nullptr);
+
+// (Stage 167, T-REN-3's Phase 0: docs/TDD_167_RECOLOUR.md) What a pixel that bends light would lose if it kept its
+// correction rays' geometry (each ray's RayMet) as a few rays of a bin's mean geometry, coloured anew for a spectrum,
+// in place of their light. Over every `step`th pixel of the screen that bends light (no grating), `bands` bands of
+// equal energy with `per_band` rays each, traced in `geometry`; then, for each scene of `colours` (its rows, lights
+// and table read, the rays kept), the eye metric (as shown) between each ray coloured anew and each variant of
+// RecolourStudy::names. A study: nothing in the pass reads it.
+struct RecolourVariant {
+	int pixels = 0;
+	double mean = 0.0, p99 = 0.0, worst = 0.0; // the eye metric between the variant and each ray coloured anew
+	int over_1 = 0, over_2 = 0, visible = 0; // pixels apart by more than 1, 2 and EYE_VISIBLE
+	double floats = 0.0; // what a pixel would keep, floats (kept variants; 0 else)
+	double worst_x = 0.0, worst_y = 0.0;
+};
+struct RecolourStudy {
+	std::vector<std::string> names; // the variants
+	int pixels = 0, gratings = 0; // bending pixels studied; and those left out (a grating's ways)
+	int64_t rays = 0, chained = 0; // rays traced; of them, those that reached a neighbour (ray_chained)
+	double routes = 0.0; // routes a pixel's rays take, a mean
+	std::array<int, 9> routes_of{}; // pixels by their routes: 1 to 8, then more
+	double mirror_share = 0.0; // the share of the bending pixels' light that is their mirrors' (mlit), under the geometry
+	double chord_spread = 0.0; // the summed chord's standard deviation within a route, over its mean, a mean over routes
+	std::vector<std::vector<RecolourVariant>> colours; // [colour][variant]
+};
+RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vector<const OpticsScene *> &colours, int step, int bands, int per_band);
 // The stretches of the spectrum a pixel is read in (places: 0 at 380 nm, 1 at 780 nm; a pair a stretch), as its
 // reading cut and halved it; and as it would be if stretches were never halved (O10's own test).
 std::vector<double> optics_stretches(const OpticsScene &scene, int x, int y);
