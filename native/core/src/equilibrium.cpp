@@ -1304,6 +1304,57 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			}
 			whole = tried;
 		}
+		// (Stage 162) The edge again, by the measure that judges it. The solve stands at the range's edge as near as its
+		// numbers come (a part in 1e13 of an amount), and rounding to the range's side gains a fraction of a quantum
+		// of each species: a flask of copper sulfate boiled down stood 0.004 of a quantum of water past the edge,
+		// where nothing holds a cell and P1 asks the whole of the evaporation of it. So the whole state's ionic
+		// strength is read as P1 and the step read it (cell_mixtures), and while it is past the most, the species
+		// that takes the measure down furthest goes one quantum further that way.
+		if (solve.bounded) {
+			const auto past = [&](const std::vector<int64_t> &to) {
+				CellState made = from;
+				for (size_t r = 0; r < n; ++r) {
+					made.amount[plan.at[r]] = to[r];
+				}
+				return cell_mixtures(table, made).ionic > MOST_IONIC_STRENGTH;
+			};
+			for (int pass = 0; pass < 16 && past(whole); ++pass) {
+				size_t best = n;
+				int64_t way = 0;
+				double most = 0.0;
+				for (size_t r = 0; r < n; ++r) {
+					if (leading[r] || !(solved[r] > 0.0)) {
+						continue;
+					}
+					double weight = plan.range[r];
+					for (size_t j = 0; j < c; ++j) {
+						weight -= static_cast<double>(cm[j][r]) / static_cast<double>(divisor[j]) * plan.range[leads[j]];
+					}
+					const int64_t d = weight > 0.0 ? -1 : 1;
+					if (weight == 0.0 || whole[r] + d < 0 || !(std::fabs(weight) > most)) {
+						continue;
+					}
+					std::vector<int64_t> tried = whole;
+					tried[r] += d;
+					std::string unused;
+					if (keep_sums(tried, unused)) {
+						most = std::fabs(weight);
+						best = r;
+						way = d;
+					}
+				}
+				if (best == n) {
+					break;
+				}
+				whole[best] += way;
+				std::string unused;
+				keep_sums(whole, unused);
+			}
+			if (past(whole)) {
+				why = "the whole state stands past the activity model's range";
+				return false;
+			}
+		}
 		for (size_t r = 0; r < n; ++r) {
 			amounts[plan.at[r]] = whole[r];
 			own[plan.at[r]] = leading[r];

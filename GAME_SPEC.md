@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.160.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.162.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1469,7 +1469,9 @@ The solve's answer is made a state, and a step can take it:
   whole numbers over a divisor, and where the others' rounding leaves a sum that does not divide, the species of
   it nearest its own amount the other way is rounded that way. So every component is kept to the quantum and the
   energy is the cell's. A cell held at the edge of the activity model's range is rounded to the range's side of
-  the edge. A dissolved species needs a liquid (X2), and the last of a solvent, of activity nought, never leaves:
+  the edge, and (Stage 162) held within it by the measure the step reads: the solve stands at the edge to a part
+  in 1e13, so where the whole state's ionic strength is still past the most, the species that lowers it most goes
+  a quantum further. A dissolved species needs a liquid (X2), and the last of a solvent, of activity nought, never leaves:
   where the cell would hold a dissolved species and no liquid that dissolves, the liquid keeps a quantum.
 - **In two tiers.** Rounding a species moves the others' activities by a part in their mixture's amount. That is
   nothing to a species that answers by its own amount; but a mixture's main species (a liquid that is nearly all

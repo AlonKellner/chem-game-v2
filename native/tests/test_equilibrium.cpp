@@ -354,7 +354,7 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/corpus/settled.jsonl");
 	REQUIRE(static_cast<bool>(in));
 	int open = 0, solved = 0, moved = 0, rest = 0, kept = 0, near = 0, exact = 0;
-	int same = 0, stays = 0;
+	int same = 0, stays = 0, edged = 0;
 	std::string first_moving;
 	EquilibriumSolver one(fast);
 	double least = 1.0, farthest = 0.0;
@@ -415,6 +415,12 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 		CHECK_MESSAGE(keeps, line.at("experiment").get<std::string>() << " " << line.at("at").dump());
 		if (s.moved) {
 			++moved;
+			// (Stage 162) a cell held at the activity model's range is left within it, by the measure the step and P1
+			// read (cell_mixtures): never a hair past the edge, where nothing would hold it
+			if (s.solve.bounded) {
+				++edged;
+				CHECK_MESSAGE(ionic_strength(table, s.after) <= MOST_IONIC_STRENGTH, line.at("experiment").get<std::string>() << " " << line.at("at").dump());
+			}
 			// the state taken is at rest: settled again it does not move
 			{
 				const Settling again = one.settle(table, s.after, &meta);
@@ -473,6 +479,7 @@ TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep e
 	CHECK(stays >= moved - 3);
 	CHECK(exact == moved);
 	MESSAGE("one solver kept " << one.plans() << " plans for the " << open << " cells");
+	MESSAGE(edged << " of the moved held at the activity model's range, each left within it");
 	// (the others: where the second tier solved a mixture's main species again, against the minor ones made whole)
 	CHECK(near >= moved - 60);
 }
@@ -619,4 +626,41 @@ TEST_CASE("equilibrium: steps whose open cells are settled by the solve keep eve
 		}
 		MESSAGE(std::string(c.name) << ": " << settlings << " settlings by the solve in 3 steps; from the step's own settling the furthest is " << what << ", by " << worst << " quanta");
 	}
+}
+
+TEST_CASE("equilibrium: a flask of copper sulfate boiled down to the activity model's range is settled within it, not a hair past its edge (Stage 162)") {
+	// main's verification after Stage 160 (chem_tests.solution.14, the build that stops at an invariant): the solve
+	// stands at the range's edge to a part in 1e13, and its whole state stood 0.004 of a quantum of water past it,
+	// where nothing holds a cell (within_range) and P1 asks the whole evaporation of it. The cell as it stood there.
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	World::Builder b(table);
+	const CellId flask = b.add_rigid_cell("flask", 250e-6);
+	b.set_amount(flask, water, Amount{ 501699037222 }).set_amount(flask, steam, Amount{ 7555233403 }).set_amount(flask, glass, Amount{ 1664364296057 });
+	b.set_amount(flask, hydrogen_ion, Amount{ 5247165 }).set_amount(flask, hydroxide_ion, Amount{ 13 }).set_amount(flask, copper_ion, Amount{ 45183889598 });
+	b.set_amount(flask, sulfate_ion, Amount{ 45189136750 }).set_amount(flask, hydrogen_sulfate_ion, Amount{ 10863250 });
+	b.set_amount(flask, copper_hydroxide_ion, Amount{ 16110402 });
+	b.set_temperature(flask, 387.6678);
+	std::string why;
+	std::optional<World> world = b.build(&why);
+	REQUIRE_MESSAGE(world, why);
+	// a little heat at a time, as the flame gave it: each cell on the way is settled within the range
+	EquilibriumSolver solver(fast_reactions());
+	CellState cell = world->snapshot_cell(flask);
+	const CellMeta meta = world->meta(flask);
+	int held = 0;
+	for (int k = 0; k < 400; ++k) {
+		cell.energy += 20000000; // 0.02 J
+		const Settling s = solver.settle(table, cell, &meta);
+		if (!s.solved) {
+			continue; // (left to the step's own settling)
+		}
+		held += s.solve.bounded;
+		if (s.moved) {
+			cell = s.after;
+		}
+		CAPTURE(k);
+		REQUIRE(ionic_strength(table, cell) <= MOST_IONIC_STRENGTH);
+	}
+	CHECK(held > 300); // (it stands at the edge all the way)
 }
