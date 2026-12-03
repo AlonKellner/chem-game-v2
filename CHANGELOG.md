@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 167; re-colouring from stored geometry: its study)
+## 0.167.0 (2026-12-03, Stage 167; re-colouring from stored geometry: its study)
 
 - `docs/TDD_167_RECOLOUR.md` (GAME_SPEC §12.2; the roadmap's T-REN-3, its Phase 0; R-GPU-5). **No behaviour
   changes: no digest, no record, no golden moves; nothing in the pass reads what is added.** A study of whether a
