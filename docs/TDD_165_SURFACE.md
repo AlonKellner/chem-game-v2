@@ -23,7 +23,7 @@ had listed the shape as planned since 2026-11-20.
 | 165.3 | The picture: the shapes' head grown to 15 vec4s (`SURFACE_LIE`); the truth's tracer and the pass's meet the edge (a core's surfaces 7 and 8); `ItemView` carries the liquid's length and angles | done |
 | 165.4 | Tests in the picture: the scene carries a meniscus; O9 through it (the pass's rays are the truth's); the rows it stands in change | done |
 | 165.5 | The GPU: its picture against the truth (O4), the pass in single precision (O15, O16), its cost (`make pass-cost`, against the commit before the pass changed, turn about) | done |
-| 165.6 | Docs, the commit gate and the pre-land; the user's look at it | open |
+| 165.6 | Docs, the commit gate and the pre-land; the user's look at it | done (2026-12-03: "Approved, land 165 and proceed") |
 
 ## What it does
 
@@ -81,14 +81,15 @@ had listed the shape as planned since 2026-11-20.
 ## Open
 
 - **Stirring's cost**: 3.4 ms a frame more (above), on the mark that was already the pass's worst (TDD 136: 21 ms,
-  accepted for now). The user's choice at the stage's test: take it, or hold the stage for it. What is left to try:
+  accepted for now). Put to the user at the stage's test (take it, or hold the stage for it), who landed the stage
+  with it, 2026-12-03. What is left to try:
   the edge's place found in closed form or by a few steps of false position where it is halved 26 times; the
   meniscus's wedge given fewer meetings; the tracer asking what a ray is in once a crossing, not twice a candidate
   (which would cheapen every vessel). Stage 167 (T-REN-3, another session's) changes what a stirred frame traces.
 - **The simulation reads the level surface.** A pool wets less floor and shows less surface than the film the
   simulation heats and evaporates. Following the pool there (the wetted floor of `lab_vessels.cpp`, the surface a
   liquid evaporates from) is a change of behaviour for a few millilitres in a wide vessel: the records would judge
-  it. The user's choice.
+  it. Put to the user at the stage's test as a stage of its own; not answered there, so it stays open.
 - **The tray is not drawn.** The user's "liquid on the tray will pool at the tray center" asks for a tray that is
   seen; where it stands and how a vessel stands in it is T-LIQ-4's question (the spill's way down a wall), put to
   the user there.
