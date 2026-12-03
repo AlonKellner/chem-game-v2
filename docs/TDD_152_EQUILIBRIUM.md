@@ -248,9 +248,9 @@ the two, in quanta, and the temperatures:
 
 | Cell | Reactions live (independent), components | Rounds | Largest difference | Temperature, solve against settling |
 |---|---|---|---|---|
-| Water under air | 2 (2), 2 | 78 | 0.29 quanta | 298.0751151850 K, 298.0751151851 |
-| Carbon dioxide over water | 5 (5), 3 | 109 | 0.88 | 298.1700996016, 298.1700996015 |
-| Ammonia over water, at 45 °C | 4 (4), 3 | 115 | 0.51 | 318.2669484815, 318.2669484815 |
+| Water under air | 2 (2), 2 | 5 | 0.29 quanta | 298.0751151850 K, 298.0751151851 |
+| Carbon dioxide over water | 5 (5), 3 | 12 | 0.88 | 298.1700996016, 298.1700996015 |
+| Ammonia over water, at 45 °C | 4 (4), 3 | 13 | 0.51 | 318.2669484815, 318.2669484815 |
 | Sulfuric acid met by sodium hydroxide | 3 (3), 3 | 21 | 1.20 | 300.0015897087, 300.0015897086 |
 | Copper sulfate met by a base (the hydroxide comes down from nought) | 9 (7), 4 | 29 | 1.04 | 298.6625808812, 298.6625808813 |
 
@@ -258,8 +258,11 @@ the two, in quanta, and the temperatures:
   reacting matter.
 - The amounts are of the order of 1e13 quanta: the two agree to a part in 1e13, with the activity models as they
   are (the solve reads the step's own, `detail::activities`).
-- **The rounds are many** where a species starts from nought (a seed of 1e-9 quanta grows by at most a factor a
-  round). From a settled state they will be few; the growth of a trace is to be made faster.
+- **From the cell as the settling left it** the solve is at rest in 2 or 3 rounds and moves no amount by more than
+  1.2 quanta: what a step will mostly ask of it.
+- **The rounds from far off** (21 where an acid meets a base, 29 where the hydroxide comes down) are a species' fall
+  by 26 powers of e at no more than 2 a round. A sum that is a trace (what is dissolved, where nothing was) grows as
+  a trace may: before that rule the first three cells took 78, 109 and 115 rounds.
 
 **Found on the way:** with the conserved sums as Stage 150 gives them, two balances that both hold the solvent are
 the same row to the last digit, and a round's system has no answer. The sums are put, each round, in the basis of
@@ -270,7 +273,8 @@ the species there is most of (`in_basis`: each of them in one sum alone).
 - **A mixture that is not there yet** (a gas where the cell holds none: a layer that boils; a liquid where it is dry)
   is left out of what can react: the solve then answers another question than the settling. The next thing.
 - **The bound on ionic strength** (`within_range`, `stands`) is not in the solve.
-- **Its speed is not looked at**: the basis is found again every round, and a seed grows slowly.
+- **Its speed is not looked at**: the basis is found again every round, and a species that falls far takes a round for
+  every two powers of e.
 
 - **Which of §1.9's points the solver keeps and which it ends** is decided where it is put in the step (T-CORE-6),
   each with its readings: the two ionisation constants (4) and the joint solve's temperature (5) end by

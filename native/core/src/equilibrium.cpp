@@ -390,7 +390,15 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 		// each species' step, and how much of it to take
 		double take = 1.0, most = 0.0;
 		for (size_t s = 0; s < SUMS; ++s) {
-			most = std::max(most, 5.0 * std::fabs(x[c + s]));
+			if (total[s] > MAJOR * matter) {
+				most = std::max(most, 5.0 * std::fabs(x[c + s]));
+			} else if (x[c + s] > 0.0 && total[s] > 0.0) {
+				// a mixture's sum that is a trace (what is dissolved, where nothing was) may grow as a trace may
+				const double room = log(1e-4 * matter / total[s]);
+				if (x[c + s] > room) {
+					take = std::min(take, room > 0.0 ? room / x[c + s] : 1e-3);
+				}
+			}
 		}
 		bool gone = false;
 		for (size_t r = 0; r < reacting; ++r) {

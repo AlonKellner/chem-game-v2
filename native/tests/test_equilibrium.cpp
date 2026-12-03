@@ -135,5 +135,16 @@ TEST_CASE("equilibrium: an open cell's solve agrees with the step's settling: wa
 		CHECK(x.solved.affinity < 1e-9);
 		CHECK(x.solved.imbalance < 1e-12);
 		CHECK(x.solved.temperature == doctest::Approx(x.settled_kelvin).epsilon(1e-9));
+		CHECK(worst < 2.0); // (within the quanta the settling's whole extents leave)
+		// from the cell as the settling left it, the solve is where it stands: a few rounds, nothing moved by two quanta
+		const Equilibrium again = equilibrium_open(builtin_species(), fast_reactions(), x.settled);
+		REQUIRE_MESSAGE(again.converged, again.why);
+		double moved = 0.0;
+		for (size_t s = 0; s < again.quanta.size(); ++s) {
+			moved = std::max(moved, std::fabs(again.quanta[s] - static_cast<double>(x.settled.amount[s])));
+		}
+		MESSAGE(c.name << ", from the settled cell: " << again.rounds << " rounds, the most moved " << moved << " quanta");
+		CHECK(moved < 2.0);
+		CHECK(again.rounds <= 8);
 	}
 }
