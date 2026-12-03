@@ -54,16 +54,10 @@
 			}
 		},
 		"battery": {
-			"all_steps": 195,
+			"all_steps": 1069,
 			"most_steps": 66,
-			"samples": 3,
-			"worst": 199.0,
-			"x100": {
-				"all_steps": 109,
-				"most_steps": 37,
-				"samples": 3,
-				"worst": 482.5
-			}
+			"samples": 17,
+			"worst": 207.7
 		},
 		"beer": {
 			"all_steps": 630,
@@ -402,16 +396,10 @@
 			}
 		},
 		"iodide_electrolysis": {
-			"all_steps": 637,
-			"most_steps": 286,
-			"samples": 3,
-			"worst": 63.9,
-			"x100": {
-				"all_steps": 590,
-				"most_steps": 286,
-				"samples": 3,
-				"worst": 67.7
-			}
+			"all_steps": 765,
+			"most_steps": 287,
+			"samples": 5,
+			"worst": 99.7
 		},
 		"iodine_clock": {
 			"all_steps": 1684,
