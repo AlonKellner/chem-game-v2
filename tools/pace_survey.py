@@ -2,7 +2,9 @@
 tutorial is played through by `chem_tool pace` (its own gestures, a sample of ten of the lab's seconds at the 10x
 step at each step's start and every minute of a wait); the table says each one's worst sample: the lab's seconds a
 second of the CPU, the speed a host's step budget then allows (3 ms of a 120 Hz display's 8.3), where, and what held
-its steps.
+its steps; and (Stage 149) where that sample's cost went: the two largest of the step's parts (the core's processes,
+its settling as "closure" and "equilibria", "check": the invariants on a checked step, "lab": the lab's own passes),
+each with its share of the sample's CPU.
 
     python3 tools/pace_survey.py [--jobs N] [--out FILE] [ID ...]     (from the repository's root)
 
@@ -31,6 +33,12 @@ def survey(experiment, limit_s):
 	return row
 
 
+def top_costs(row, most=2):
+	"""(Stage 149) the largest parts of the worst sample's cost, as "equilibria 41%, closure 20%" ('' from an older tool)."""
+	parts = sorted(row.get('cost', {}).items(), key=lambda p: (-p[1], p[0]))[:most]
+	return ', '.join('%s %.0f%%' % (name, 100.0 * share) for name, share in parts)
+
+
 def main():
 	parser = argparse.ArgumentParser()
 	parser.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) // 2))
@@ -49,13 +57,13 @@ def main():
 	os.makedirs(os.path.dirname(args.out), exist_ok=True)
 	json.dump(rows, open(args.out, 'w'), indent=1)
 	rows.sort(key=lambda r: r.get('worst_speed', -1.0))
-	print('\n| experiment | worst speed | lab s / CPU s | mean | samples | where | what held its steps | ended |')
-	print('|---|---|---|---|---|---|---|---|')
+	print('\n| experiment | worst speed | lab s / CPU s | mean | samples | where | what held its steps | where its cost goes | ended |')
+	print('|---|---|---|---|---|---|---|---|---|')
 	for r in rows:
 		if 'worst' in r:
-			print('| %s | %.1fx | %.1f | %.1f | %d | %s | %s | %s |' % (r['id'], r['worst_speed'], r['worst'], r['mean'], r['samples'], r['at'], r['reasons'], r['ended']))
+			print('| %s | %.1fx | %.1f | %.1f | %d | %s | %s | %s | %s |' % (r['id'], r['worst_speed'], r['worst'], r['mean'], r['samples'], r['at'], r['reasons'], top_costs(r), r['ended']))
 		else:
-			print('| %s | | | | 0 | | | %s |' % (r['id'], r['ended']))
+			print('| %s | | | | 0 | | | | %s |' % (r['id'], r['ended']))
 	slow = [r['id'] for r in rows if r.get('worst_speed', 0.0) < 10.0]
 	print('\n%d experiments, %d under 10x: %s' % (len(rows), len(slow), ', '.join(slow)))
 	return 0

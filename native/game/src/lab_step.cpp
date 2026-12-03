@@ -360,6 +360,9 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	// unchecked steps, with a pour already applied in this one, it cannot:
 	// this step runs unchecked and the next is checked.
 	// (Stage 47: after the pours are set, for a pour that lands as a layer moves the liquid there first)
+	// (Stage 149) the lab's own passes timed around the core's step, where a host set a clock (Lab::costs)
+	const auto now = [&] { return cost_clock != nullptr ? cost_clock() : 0.0; };
+	const double began = now();
 	set_circuit(); // (Stage 110) the electrodes and leads as they stand (Stage 139: first, before anything moves)
 	set_heights(); // (Stage 94: where everything stands now)
 	set_stirring();
@@ -374,14 +377,19 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;
+	const double before = now();
+	double after = before, checked = before;
 	if (!check || !traceable) {
 		sim->advance();
 		untraced = true;
+		after = checked = now();
 	} else {
 		untraced = false;
 		sim->step(step_trace);
+		after = now();
 		const StepTrace &trace = step_trace;
 		const Violations violations = check_all(table(), trace, sim->equilibria());
+		checked = now();
 		if (!violations.empty()) {
 			broken = true;
 			why = "an invariant failed: " + violations[0];
@@ -412,6 +420,8 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		return false;
 	}
 	burst_balloons();
+	cost_check += checked - after;
+	cost_lab += (before - began) + (now() - checked);
 	return true;
 }
 

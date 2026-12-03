@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.151.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.151.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -116,6 +116,17 @@ solution, then recover pure water and grow copper sulfate crystals.
     loosely, half. Where Stage 132 left it: 47 of 69 experiments at 10x or more; the rest held by the guide's least step
     (a titration's end point, a solid grown through a refilled solute, a small hot cell's hidden heat), the redesign's
     (`docs/roadmap/REDESIGN.md`).
+  - **Where a step's cost goes, and the settlings' corpus** (Stage 149, `docs/TDD_149_CORPUS.md`). A sample tells
+    where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`, a host's clock): each of the
+    step's processes, its settling as the closure and the cells' equilibria, the guide's measuring, the step's start
+    and its close, and around them the invariants on a checked step and the lab's own passes; each part's share of
+    the sample's CPU, the two largest in the survey's table. And `chem_tool pace --corpus` keeps the settlings a play
+    makes: each cell as the step's fast equilibria met it and left it, with all that makes the cell again alone (its
+    amounts, its energy, its particles, how it stood), by the cell's standing and the species it held. A sample of
+    every experiment's and session's is checked in (`native/tests/data/corpus/`, made by `tools/corpus.py`; a scene
+    made for it beside them, a sealed vessel's layers, which no play has), and ctest makes each line's cell again
+    alone and holds its settling to what was left, to the quantum: what the equilibrium solver to come is held to. Neither is state: no save, digest or trace holds a clock or an observer, and the step is the
+    same with them and without.
 - **Derived quantities** are float64, in SI units (K, Pa, m³, kg, mol, J).
 - **Rates** are computed in float64, then converted to whole quanta. The fractional remainder of
   each process is carried in that process's accumulator, which is part of the saved state. (Stage 116) Every flow's:
