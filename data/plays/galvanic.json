@@ -1,0 +1,13 @@
+{"format": "chem-play/1", "note": "Stage 110: the galvanic cell, its rods stood, its leads clipped and its bridge laid; pictures (LAB_SHOTS) and the pass's cost.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:galvanic_cell", "button": "click"},
+	{"frames": 90, "mark": "settled", "shot": "galvanic-bench"},
+	{"frames": 10, "mark": "settled"},
+	{"do": {"do": "stand", "item": "zinc", "in": "zinc_beaker"}},
+	{"do": {"do": "stand", "item": "copper", "in": "copper_beaker"}},
+	{"do": {"do": "lead", "a": "zinc", "b": "meter.com"}},
+	{"do": {"do": "lead", "a": "copper", "b": "meter.v"}},
+	{"do": {"do": "bridge", "item": "bridge", "from": "zinc_beaker", "to": "copper_beaker"}},
+	{"frames": 120, "mark": "cell", "shot": "galvanic-cell"},
+	{"frames": 10, "mark": "cell"}
+]}

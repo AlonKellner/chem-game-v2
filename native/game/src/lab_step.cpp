@@ -371,6 +371,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_walls();
 	set_facings(); // (Stage 71) what stands in another, ring by layer
 	set_stems(); // (Stage 100) a thermometer's glass at its temperature, its stem's thread to what is about it
+	set_circuit(); // (Stage 110) the electrodes and leads as they stand
 	const bool traceable = !(untraced && mid_step);
 	mid_step = false;
 	if (!check || !traceable) {

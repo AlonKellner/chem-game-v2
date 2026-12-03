@@ -104,11 +104,11 @@ json Lab::Impl::save() const {
 		if (e.column) { // (Stage 47)
 			edges.back()["column"] = true;
 		}
-		if (e.side) { // (Stage 112) and its gradient's age
+		if (e.side) { // (Stage 112)
 			edges.back()["side"] = true;
-			if (e.age > 0.0) {
-				edges.back()["age"] = bits(e.age);
-			}
+		}
+		if (e.age > 0.0) { // its gradient's age (Stage 112: a side's; Stage 110: a tube's run's or a port's)
+			edges.back()["age"] = bits(e.age);
 		}
 		if (e.rate >= 0.0) {
 			edges.back()["rate"] = bits(e.rate);
@@ -266,6 +266,9 @@ json Lab::Impl::save() const {
 		if (item.kind == Kind::Balance) { // (Stage 50)
 			list.back()["balance"] = { { "model", item.model }, { "tare", bits(item.tare) } };
 		}
+		if (item.kind == Kind::Electrode) { // (Stage 110)
+			list.back()["material"] = item.material;
+		}
 		if (item.kind == Kind::Spectro) { // (Stage 55)
 			list.back()["spectro"] = { bits(item.nm), bits(item.blank), bits(item.blank_nm) };
 			if (std::isfinite(item.holder_c)) { // (Stage 56)
@@ -342,6 +345,9 @@ json Lab::Impl::save() const {
 			}
 			laid.push_back({ { "id", t.id }, { "path", points }, { "bend", bits(bend) }, { "bore", bits(tube.bore) }, { "cells", row }, { "runs", runs }, { "ends", { tube.end_a.index, tube.end_b.index } },
 				{ "off", t.off }, { "layer", t.layer }, { "flex", { t.from, t.to } }, { "in", { t.a.item, t.b.item } }, { "ports", { bits(t.a.port), bits(t.b.port) } }, { "rims", { bits(t.a.rim), bits(t.b.rim) } } });
+		if (tube.gel) { // (Stage 110) a gel's: a salt bridge
+			laid.back()["gel"] = true;
+		}
 		if (t.stem) { // (Stage 100) a thermometer's stem
 			laid.back()["stem"] = true;
 		}
@@ -350,6 +356,13 @@ json Lab::Impl::save() const {
 		}
 		}
 		bench["tubings"] = std::move(laid);
+	}
+	if (!leads.empty()) { // (Stage 110) the leads: a lab with none saves as before
+		json list_l = json::array();
+		for (const Lead &l : leads) {
+			list_l.push_back({ l.a, l.b });
+		}
+		bench["leads"] = std::move(list_l);
 	}
 	out["bench"] = bench;
 	return out;
@@ -589,7 +602,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			Item item;
 			item.id = j.at("id").get<std::string>();
 			const int kind = j.at("kind").get<int>(), place = j.at("place").get<int>();
-			if (kind < 0 || kind > static_cast<int>(Kind::Spectro) || place < 0 || place > static_cast<int>(Place::In)) {
+			if (kind < 0 || kind > static_cast<int>(Kind::Meter) || place < 0 || place > static_cast<int>(Place::In)) {
 				why = "the save names a kind of item or a place that there is not";
 				return nullptr;
 			}
@@ -672,6 +685,13 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			if (j.contains("stopcock") && !from_bits(j.at("stopcock"), item.cap)) { // (Stage 52)
 				why = "the save holds a number that is not one";
 				return nullptr;
+			}
+			if (j.contains("material")) { // (Stage 110) an electrode's
+				item.material = j.at("material").get<std::string>();
+				if (item.kind != Kind::Electrode || chem::material_of(item.material) < 0) {
+					why = "the save names an electrode's material that there is not";
+					return nullptr;
+				}
 			}
 			if (j.contains("balance")) { // (Stage 50)
 				item.model = j.at("balance").at("model").get<std::string>();
@@ -842,7 +862,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 	const auto edge_count = static_cast<int32_t>(world->edges().size());
 	const auto item_count = static_cast<int>(impl->items.size());
 	for (const Item &item : impl->items) {
-		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.pump.index < edge_count && item.pump_work.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
+		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.pump.index < edge_count && item.pump_work.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
 				item.under < item_count && item.on < item_count && item.holds < item_count && item.drains_to < item_count;
 		const Item::Spirit &sp = item.spirit; // (Stage 124)
 		const bool spirit = !sp.on ||
@@ -872,6 +892,16 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			carried[c.at(0).get<uint64_t>()] = rest;
 		}
 		impl->sim->restore_carried(std::move(carried));
+	}
+	if (saved.at("bench").contains("leads")) { // (Stage 110)
+		try {
+			for (const json &l : saved.at("bench").at("leads")) {
+				impl->leads.push_back(Impl::Lead{ l.at(0).get<std::string>(), l.at(1).get<std::string>() });
+			}
+		} catch (const std::exception &e) {
+			why = std::string("the save's leads are malformed: ") + e.what();
+			return nullptr;
+		}
 	}
 	if (saved.at("bench").contains("tubings")) { // (Stage 97) glass tubing: each tube made again of its cells and edges
 		try {
@@ -926,6 +956,10 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 				}
 				if (t.tube < 0) {
 					why = "the save's tubing \"" + t.id + "\" is not one";
+					return nullptr;
+				}
+				if (j.value("gel", false) && impl->world().set_tube_gel(t.tube, true) != Refusal::None) { // (Stage 110)
+					why = "the save's tubing \"" + t.id + "\" cannot hold a gel";
 					return nullptr;
 				}
 				impl->tubings.push_back(std::move(t));

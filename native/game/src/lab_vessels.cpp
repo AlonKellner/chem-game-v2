@@ -69,6 +69,12 @@ auto Lab::Impl::displaced_cm3(int outer, double y) const -> double {
 		if (g != nullptr && inner != nullptr && y > g->floor) {
 			v += inner->outside_below(std::min(y, g->height) - g->floor);
 		}
+		// (Stage 110) an electrode's rod, from its foot (the core's size, m)
+		if (g != nullptr && i.kind == Kind::Electrode && i.stands_in == outer && !i.retired) {
+			const chem::Circuit::Electrode rod;
+			const double in = std::min(std::min(y, g->height) - g->floor - rod.foot * 100.0, rod.length * 100.0);
+			v += in > 0.0 ? 3.14159265358979323846 * rod.radius * rod.radius * 1e4 * in : 0.0;
+		}
 	}
 	return v;
 }

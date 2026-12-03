@@ -1,5 +1,31 @@
 # GAME_SPEC version history
 
+## 0.138.1 (2026-12-03, Stage 110; cells and circuits: a galvanic cell; signed off by the user: "Approved, land and proceed")
+
+- §4.3, §9 **Cells and circuits** (`docs/TDD_110_CELLS.md`; curriculum experiment 48; the user, 2026-12-02: "Let's
+  do electrochemistry", in three stages, this the first): a **third primitive**, `conduct`, a circuit's legs at once
+  (each electrode's half-reaction, the ions migrating between liquid cells, energy), every cell neutral over the
+  whole, its ledger entry replayed by C5, C8 and T1. Half-reactions in `data/electrodes.json`, refused unbalanced by
+  `chem_datagen`. **The circuit** (`Simulation::conduct`, after the reactions): Butler and Volmer at each rod in each
+  layer (Parsons' exchange currents, log i0 = -4.7 A/cm2 in 1 M sulfates, Tanaka and Tamamushi 1964), the cathodic
+  part capped by Wilke, Eisenberg and Tobias's free-convection limit; each electrode's potential its half-reaction's
+  affinity over nF on the hydrogen scale; the liquid's resistance from §10's conductivity and the geometry, each
+  segment's Henderson diffusion potential, the current carried across by each ion's transport number (its share of
+  the limiting terms); Newton on the node potentials; whole quanta by carries and a spanning tree; each cell's heat
+  (eta Q, the reversible heat, its share of drop x current), the room the balance. Invariants **J1 to J4** (whole,
+  downhill, to its law, energy) with eleven corrupted-trace self-tests. Zinc sulfate's Pitzer pair (Pitzer and
+  Mayorga 1974). A Daniell cell of 1 mol/kg sulfates reads 1.100 V (Buckbee, Surdzial and Metz's 1.0913 V, lower by
+  their junction).
+- §6 **Tubes carry what is dissolved**: across a tube's ends under a liquid and along its runs between liquid slugs,
+  by the column's diffusion law and a circuit's current; **a gel** fills a tube that takes no part in the closure (F1:
+  no crossing along one). A **salt bridge** of potassium nitrate in a gel, some 1 kOhm.
+- §13 **Electrodes, leads, a multimeter and a salt bridge**: kinds `electrode` and `multimeter`; `stand` (a rod into a
+  vessel), `lead`, `unlead`, `bridge`; the multimeter's `volts` (Fluke 115: 10 MOhm, 0.5 % + 2 counts) in the view,
+  the report, the checks and the notebook; on the screen a rod dropped into a vessel, a jack then a rod's top for a
+  lead, a beaker's menu's "salt bridge"; drawn as rods of their metals' look, sagging leads, the meter's case and
+  display. The experiment **galvanic_cell**: nothing until the bridge is laid, then 1.10 V, the copper positive.
+- Fixed on the way: every edge's gradient's age saved (a side's alone before); a multimeter's view reads no cell.
+
 ## 0.138.0 (2026-12-02, Stage 138; alum's water and the ammine's copper; signed off by the user: "Approved, land")
 
 - §9 and §13, **Stage 130's analyses** (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`; curriculum experiment 51; the user's

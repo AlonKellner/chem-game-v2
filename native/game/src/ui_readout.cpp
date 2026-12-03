@@ -348,6 +348,21 @@ auto Ui::Impl::paint_readout() -> void {
 					}
 				}
 			}
+		} else if (v.kind == "multimeter") {
+			// (Stage 110) what it reads, and what its leads are clipped to
+			row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of("reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+			for (const char *end : { "com", "v" }) {
+				std::string led;
+				for (const auto &[a, b] : view.leads) {
+					led = a == v.id + "." + end ? b : b == v.id + "." + end ? a : led;
+				}
+				row(std::string(end) + (led.empty() ? ": click it, then an electrode, to clip a lead" : ": led to " + led), DIM, 15);
+			}
+			const instruments::Multimeter m = instruments::multimeter();
+			row(text_of("DC volts to %g V,", m.resolution_v) + text_of(" within %g %%", 100.0 * m.accuracy) + text_of(" + %d counts", m.counts), DIM, 14);
+		} else if (v.kind == "electrode") {
+			// (Stage 110) a rod of its metal, where it stands
+			row(v.material + " rod" + (v.stands_in.empty() ? ": drag it into a vessel to stand it there" : " standing in " + v.stands_in), INK, 16);
 		} else if (v.kind == "balance") {
 			// a balance (Stage 50): its tare, what it reads, what is on it, what it states of itself
 			Rect tare;
@@ -736,6 +751,9 @@ auto Ui::Impl::paint_panel() -> void {
 	}
 	if (could_stand()) {
 		button(stand_button(), "stand it in");
+	}
+	if (could_bridge()) {
+		button(bridge_button(), "salt bridge"); // (Stage 110)
 	}
 	if (could_join()) {
 		button(join_button(), view.items[static_cast<size_t>(to)].syringe ? "tube to it" : "on its mouth");
