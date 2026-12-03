@@ -707,6 +707,7 @@ public:
 	int64_t read() const { return read_; }
 	int64_t rays() const { return rays_; }
 	int64_t most_rays() const { return most_rays_; }
+	int64_t corrections() const { return corrections_; } // (Stage 167) of the rays, the corrections' (beam_correction)
 	// A view's change (Stage 42; GAME_SPEC §12.3): every pixel's state carried from `anchor`'s, made at the view
 	// `from`, to this one's at the view `now` (each (scale, x, y): a point l of the layout at l * scale + (x, y) on the
 	// screen), as the GPU's pass carries it when the view comes to rest; `full_key`: each given the scene's whole
@@ -729,7 +730,7 @@ private:
 	bool keeping_ = true;
 	bool sharing_ = true;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
-	int64_t read_ = 0, rays_ = 0, most_rays_ = 0;
+	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0;
 	double budget_;
 	int frame_ = 0;
 	double asked_ = 0.0, points_ = 0.0;

@@ -7,6 +7,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -36,8 +37,9 @@ std::vector<lab::OpticsScene> scenes_of(const std::string &play_text, const std:
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
-	// the experiments' catalogue, as a host opens it (a play chooses its bench from it)
-	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	// the experiments' catalogue, as a host opens it, where the play chooses its bench from it
+	if (play_text.find("menu:experiments") != std::string::npos)
+		REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(play_text, play, why), why);
 	std::vector<lab::OpticsScene> out(takes.size());
@@ -57,6 +59,9 @@ std::vector<lab::OpticsScene> scenes_of(const std::string &play_text, const std:
 				out[t] = ui->optics();
 				got[t] = true;
 			}
+		}
+		if (std::find(got.begin(), got.end(), false) == got.end()) {
+			break; // (every scene asked for taken: the rest of the play is not needed)
 		}
 	}
 	for (size_t t = 0; t < takes.size(); ++t) {
@@ -107,7 +112,7 @@ std::string cost_play(int stir_frames) {
 } // namespace
 
 TEST_CASE("recolour: each ray its own bin is each ray coloured anew, under its own colours and others (Stage 167)") {
-	const std::vector<lab::OpticsScene> scenes = scenes_of(read("data/plays/cost.json"), { { "rest", 60 } });
+	const std::vector<lab::OpticsScene> scenes = scenes_of(read("data/plays/cost.json"), { { "settled", 1 } });
 	const lab::OpticsScene dark = darker(scenes[0], 8.0);
 	const lab::RecolourStudy s = lab::optics_recolour_study(scenes[0], { &scenes[0], &dark }, 24, 4, 4);
 	REQUIRE(s.pixels > 0);
@@ -128,7 +133,7 @@ TEST_CASE("recolour: the study, printed where LAB_RECOLOUR_STUDY is set (Stage 1
 		return;
 	}
 	const int step = std::getenv("LAB_RECOLOUR_STEP") != nullptr ? std::atoi(std::getenv("LAB_RECOLOUR_STEP")) : 8;
-	const int bands = 16, per_band = 8;
+	const int bands = 16, per_band = std::getenv("LAB_RECOLOUR_PER_BAND") != nullptr ? std::atoi(std::getenv("LAB_RECOLOUR_PER_BAND")) : 8;
 	{
 		// the cost play's flask, stirred 20 s: its vortex at its size from about 10 s, its malachite dissolving
 		const std::vector<lab::OpticsScene> s = scenes_of(cost_play(2400), { { "stir", 1440 }, { "stir", 1500 }, { "stir", 1800 }, { "stir", 2400 }, { "fast", 360 } });
@@ -154,4 +159,82 @@ TEST_CASE("recolour: the study, printed where LAB_RECOLOUR_STUDY is set (Stage 1
 		const lab::OpticsScene four = darker(s[0], 4.0), sixteen = darker(s[0], 16.0);
 		print("the titration", lab::optics_recolour_study(s[0], { &s[0], &four, &sixteen }, step, bands, per_band), { "itself", "liquids x4", "liquids x16" }, s[0]);
 	}
+}
+
+namespace {
+
+// Frame by frame through a play: whether the scene's geometry moved (a body's shape tag, or the bodies), or only its
+// colours (a body's colour tag or content tags, or the rows), and what the pass's frames (in single precision, every
+// eighth pixel, as test_cost's) spent: the pixels read, their rays, of them the corrections', the beams traced, the
+// histories started again. By the play's marks.
+struct MarkCount {
+	int frames = 0, geometry = 0, colour = 0;
+	int64_t read = 0, rays = 0, corrections = 0, restarted = 0;
+	double beams = 0.0;
+};
+void frames_of(const char *what, const std::string &play_text) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(play_text, play, why), why);
+	const int step = 8;
+	lab::OpticsFrames frames(step / 2, step / 2, 1920 / step, 1080 / step, 16.0, step, true);
+	std::vector<std::pair<std::string, MarkCount>> marks;
+	lab::OpticsScene last;
+	const size_t block = static_cast<size_t>(lab::optics_layout::SHAPE_BLOCK) * 4, body = static_cast<size_t>(lab::optics_layout::BODY_VECS) * 4;
+	for (int i = 0; i < 20000 && play.next(*ui); ++i) {
+		ui->frame(1.0 / 120.0);
+		const lab::OpticsScene &scene = ui->optics();
+		frames.frame(scene);
+		const std::string mark = play.mark().empty() ? "(between)" : play.mark();
+		if (marks.empty() || marks.back().first != mark) {
+			marks.emplace_back(mark, MarkCount{});
+		}
+		MarkCount &c = marks.back().second;
+		++c.frames;
+		bool geometry = last.table.empty() || last.table[0] != scene.table[0] || last.shapes.size() != scene.shapes.size();
+		bool colour = false;
+		const int bodies = static_cast<int>(scene.table[0]);
+		for (int b = 0; !geometry && b < bodies; ++b) {
+			const size_t t = static_cast<size_t>(b) * block + 7 * 4;
+			geometry = geometry || (t + 3 < scene.shapes.size() && scene.shapes[t] != last.shapes[t]);
+			colour = colour || (t + 3 < scene.shapes.size() && (scene.shapes[t + 2] != last.shapes[t + 2] || scene.shapes[t + 3] != last.shapes[t + 3]));
+			const size_t ids = static_cast<size_t>(lab::optics_layout::HEADER_VECS) * 4 + static_cast<size_t>(b) * body + 4 * 4;
+			colour = colour || scene.table[ids + 1] != last.table[ids + 1];
+		}
+		colour = !geometry && (colour || scene.rows != last.rows);
+		c.geometry += geometry ? 1 : 0;
+		c.colour += colour ? 1 : 0;
+		c.read += frames.read();
+		c.rays += frames.rays();
+		c.corrections += frames.corrections();
+		c.beams += frames.beams_traced();
+		for (int y = step / 2; y < 1080; y += step) {
+			for (int x = step / 2; x < 1920; x += step) {
+				c.restarted += frames.restarted(x, y) ? 1 : 0;
+			}
+		}
+		last = scene;
+	}
+	std::printf("\n== %s, frame by frame (the screen's every %dth pixel; counts a frame, scaled to the whole screen)\n", what, step);
+	std::printf("   %-12s %6s %9s %8s %10s %10s %12s %8s %10s\n", "mark", "frames", "geometry", "colour", "read", "rays", "corrections", "beams", "restarted");
+	for (const auto &[mark, c] : marks) {
+		const double n = std::max(c.frames, 1), s = static_cast<double>(step) * step;
+		std::printf("   %-12s %6d %9d %8d %10.0f %10.0f %12.0f %8.0f %10.0f\n", mark.c_str(), c.frames, c.geometry, c.colour, static_cast<double>(c.read) * s / n, static_cast<double>(c.rays) * s / n, static_cast<double>(c.corrections) * s / n, c.beams * s / n,
+				static_cast<double>(c.restarted) * s / n);
+	}
+	std::fflush(stdout);
+}
+
+} // namespace
+
+TEST_CASE("recolour: what changes frame by frame and what the pass spends on it, printed where LAB_RECOLOUR_FRAMES is set (Stage 167)") {
+	if (std::getenv("LAB_RECOLOUR_FRAMES") == nullptr) {
+		return;
+	}
+	frames_of("the cost play, its stir 20 s", cost_play(2400));
+	frames_of("Le Chatelier's tubes", read("data/plays/tubes.json"));
+	frames_of("the titration", read("data/plays/volumetric.json"));
 }

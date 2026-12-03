@@ -2119,6 +2119,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	read_ = f.read;
 	rays_ = f.rays;
 	most_rays_ = f.most_rays;
+	corrections_ = f.corrections;
 	++frame_;
 }
 

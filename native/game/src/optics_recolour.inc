@@ -195,6 +195,9 @@ inline bool study_trace(int x, int y, int bands, int per_band, std::vector<Study
 			r.m = ray_met(p, nm, true);
 			chained += ray_chained ? 1 : 0;
 			ray_draw = -1.0;
+			if (const char *no = std::getenv("LAB_RECOLOUR_NO_MIRROR"); no != nullptr && std::string(no) == "1") {
+				r.m.mlit = vec4(0.0); // (the mirrors' light, which a ray keeps as light at its own wavelength, left out of every side)
+			}
 			r.nm = nm;
 			r.g = map_place(nm);
 			r.wall = wall_point(vec2(r.m.x, r.m.y));
@@ -226,6 +229,7 @@ inline const std::vector<StudyVariant> &study_variants() {
 		{ "routes at 2 nodes", 4, 2, 1 },
 		{ "routes at 4 nodes", 4, 4, 1 },
 		{ "routes at 8 nodes", 4, 8, 1 },
+		{ "routes at 16 nodes", 4, 16, 1 },
 		{ "routes at 4 nodes, 4 points a band", 4, 4, 4 },
 	};
 	return v;
