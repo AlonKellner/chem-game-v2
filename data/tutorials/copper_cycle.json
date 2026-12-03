@@ -168,11 +168,11 @@
 					"text": "the acid in",
 					"when": {
 						"quantity": {
-							"item": "beaker",
+							"item": "acid",
 							"what": "condensed_ml"
 						},
-						"compare": "above",
-						"value": 40
+						"compare": "below",
+						"value": 92
 					}
 				},
 				{
@@ -245,11 +245,11 @@
 					"text": "the hydrochloric acid in",
 					"when": {
 						"quantity": {
-							"item": "beaker",
+							"item": "hcl",
 							"what": "condensed_ml"
 						},
-						"compare": "above",
-						"value": 45
+						"compare": "below",
+						"value": 95
 					}
 				},
 				{

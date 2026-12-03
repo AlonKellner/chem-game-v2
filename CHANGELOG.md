@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 144; main's verification after Stage 138)
+
+- Main's verification after Stage 138 (0b9f44c13): the copper cycle played free (`experiments.135`) waited out its
+  step 6. Free, its beaker boils while the oxide forms (34.7 mL to 28.8 mL at 100.9 C), so after the 11 mL of acid it
+  held 39.0 mL, under the step's "the acid in" at 40 mL in the beaker. "The acid in" now reads the acid's bottle
+  (100.5 mL, under 92 mL once about 8 mL are out), and step 8's "the hydrochloric acid in" its bottle (103.1 mL,
+  under 95 mL): what was poured, not what the heat left.
+
 ## 0.138.1 (2026-12-03, Stage 110; cells and circuits: a galvanic cell; signed off by the user: "Approved, land and proceed")
 
 - §4.3, §9 **Cells and circuits** (`docs/TDD_110_CELLS.md`; curriculum experiment 48; the user, 2026-12-02: "Let's
