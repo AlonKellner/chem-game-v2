@@ -14,7 +14,7 @@ refactor session's core lane to branch from (agreed 2026-12-03).
 | 140.2 | Data: a red LED, the Kingbright WP7113ID (its forward curve, spectrum, intensity), gated at its datasheet's points | done |
 | 140.3 | Lab: kinds `led` and `resistor` (terminals, the circuit, readings, report, save, conditions, schema); the screen (their jacks, the LED's lens and glowing core, the resistor's body); a lead from a rod's clip; a tutorial's `lead` | done |
 | 140.4 | The experiment `battery`: one cell dark, two in series lit; strict, as a person, free; its pace recorded; pictures | done |
-| 140.5 | Docs, the commit gate and the pre-land, the user's sign-off | docs done; awaiting the user |
+| 140.5 | Docs, the commit gate and the pre-land, the user's sign-off | done (2026-12-03) |
 
 ## Measured
 
