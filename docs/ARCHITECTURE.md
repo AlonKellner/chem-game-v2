@@ -192,6 +192,7 @@ paragraph: a line break inside one reads as a space.
   and the same source in single precision on the CPU (`src/optics_single.cpp`: every sum a float's, the GPU's tolerances;
   `src/optics_pixel_host.inc` is what each arithmetic wraps the source in, `src/optics_frames.hpp` the frames behind `OpticsFrames`, which takes `single`): `check_O15` (a ray), `check_O16` (a pixel's settled colour;
   Stage 35).
+  Stage 167 (T-REN-3's Phase 0, `docs/TDD_167_RECOLOUR.md`): `src/optics_recolour.inc`, included by the reference after the source, `optics_recolour_study` (what a pixel that bends light would lose keeping its correction rays' geometry, by route at nodes of the spectrum, and colouring it anew; nothing in the pass reads it); `OpticsFrames::corrections` (of a frame's rays, the corrections').
   `play.hpp`: a play, gestures as data a frame at a time (`data/plays/`), what `make pass-cost` times and the tests count (Stage 42: a step may set the bench out, turn the wheel, and ask the host for a picture).
   `spectrometer.hpp` (Stage 42): the spectral viewer's probe, pure: a disc's light at every nanometre, rays through points uniform over it, coarse first, settling to the disc's integral (`check_O19`);
   its screen's picture (an RGB8 image: a column a nanometre, the rainbow of each wavelength as the game shows a spike of it).

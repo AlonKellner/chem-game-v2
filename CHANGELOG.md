@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 167; re-colouring from stored geometry: its study)
+
+- `docs/TDD_167_RECOLOUR.md` (GAME_SPEC §12.2; the roadmap's T-REN-3, its Phase 0; R-GPU-5). **No behaviour
+  changes: no digest, no record, no golden moves; nothing in the pass reads what is added.** A study of whether a
+  pixel that bends light could keep its correction rays' geometry in place of their light, and colour it anew when
+  only a spectrum changes (`optics_recolour_study`, `src/optics_recolour.inc`; `test_recolour.cpp`, printed with
+  `LAB_RECOLOUR_STUDY`), and of what changes frame by frame and what the pass spends on it (`LAB_RECOLOUR_FRAMES`;
+  `OpticsFrames::corrections`). Found: a pixel's rays kept as each route's mean geometry at eight nodes of the
+  spectrum and coloured anew come within 1 of the eye metric of each ray coloured anew (2 with every liquid sixteen
+  times as dark), where not colouring them anew is up to 51 apart; the stir's and the steaming bath's frames change
+  only a colour in about half of them, and 83 to 90 % of their rays are corrections.
+
 ## 0.166.0 (2026-12-03, Stage 166; a gas held by who reads it: a draining pipette's air, a syringe's steam)
 
 - `docs/TDD_166_GAS_SHARE.md` (GAME_SPEC §3 The step's length; the redesign's T-CORE-4, the guide's part, its
