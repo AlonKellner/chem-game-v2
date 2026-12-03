@@ -30,10 +30,10 @@
 			"worst": 49.0
 		},
 		"battery": {
-			"all_steps": 195,
+			"all_steps": 1069,
 			"most_steps": 66,
-			"samples": 3,
-			"worst": 173.9
+			"samples": 17,
+			"worst": 126.3
 		},
 		"beer": {
 			"all_steps": 630,
@@ -204,10 +204,10 @@
 			"worst": 94.4
 		},
 		"iodide_electrolysis": {
-			"all_steps": 637,
-			"most_steps": 286,
-			"samples": 3,
-			"worst": 59.1
+			"all_steps": 765,
+			"most_steps": 287,
+			"samples": 5,
+			"worst": 64.5
 		},
 		"iodine_clock": {
 			"all_steps": 1684,
