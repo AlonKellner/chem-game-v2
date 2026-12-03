@@ -234,7 +234,7 @@ joint solve takes them today. A phase is there or not by the sign of its saturat
 |---|---|---|
 | 152.1 | The model as coded, read and written down (Part 1) | Done |
 | 152.2 | The solver's design (Part 2) | Done |
-| 152.3 | The open cell | Begun: it agrees with the settling within about a quantum on five cells (Measured); a mixture that is not there yet, the ionic strength's bound and its speed are left |
+| 152.3 | The open cell | Done but for the ionic strength's bound and its speed: it agrees with the settling within three quanta on ten cells, mixtures that form among them (Measured) |
 | 152.4 | The sealed cell, the pressed layer, the open rigid cell | |
 | 152.5 | The slopes; the corpus and the properties held | |
 | 152.6 | The commit gate, the pre-land, the user's sign-off | |
@@ -264,14 +264,36 @@ the two, in quanta, and the temperatures:
   by 26 powers of e at no more than 2 a round. A sum that is a trace (what is dissolved, where nothing was) grows as
   a trace may: before that rule the first three cells took 78, 109 and 115 rounds.
 
-**Found on the way:** with the conserved sums as Stage 150 gives them, two balances that both hold the solvent are
+**A mixture that is not there** (`equilibrium: a mixture that is not there forms where it would`): its species are
+carried dormant, as a solid that is not there is, and join when it would form: a liquid in a dry cell where one would
+stand pure past its saturation, a gas in a cell that holds none where the gases that could be there would together
+press harder than the cell's pressure.
+
+| Cell | Rounds | Largest difference | Temperature, solve against settling |
+|---|---|---|---|
+| Water alone at 380 K: 1.2 % of it boils | 23 | 1.38 quanta | 373.5855103529 K, 373.5855103529 |
+| Water alone at 350 K: none does | 4 | 0.51 | 349.9999952667, 349.9999952668 |
+| Steam in nitrogen from 330 K: 3.7 % comes down as water | 22 | 2.84 | 354.5733608240, 354.5733608226 |
+| Steam in nitrogen at 400 K: none does | 1 | 0 | 400, 400 |
+| Steam and carbon dioxide from 320 K: water comes down and takes some of the gas, as carbonic acid and its ions | 30 | 0.64 | 361.9887591038, 361.9887591040 |
+
+**Found on the way:**
+- a component none of whose species takes part yet (the charge, where nothing is dissolved) has no balance to
+  write: its row is its potential set to nought, no one's yet;
+- a liquid that forms starts at a quantum, and what dissolves in it at a billionth of one, so that it starts dilute;
+- a trace falls by thirty powers of e in a round at most.
+
+With the conserved sums as Stage 150 gives them, two balances that both hold the solvent are
 the same row to the last digit, and a round's system has no answer. The sums are put, each round, in the basis of
 the species there is most of (`in_basis`: each of them in one sum alone).
 
 ## Open
 
-- **A mixture that is not there yet** (a gas where the cell holds none: a layer that boils; a liquid where it is dry)
-  is left out of what can react: the solve then answers another question than the settling. The next thing.
+- **Several gases forming together.** The solve lets a gas form where the gases that could be there would together
+  reach the cell's pressure; the settling tries each reaction alone, so two gases that only together reach it (steam
+  and carbon dioxide out of a warm solution) form in the solve and not in the settling. A difference to show when the
+  solve is put in the step (T-CORE-6); no test holds it yet.
+- **A mixture that goes** (a liquid boiled dry, the last of a gas) is not taken out: its species stay as traces.
 - **The bound on ionic strength** (`within_range`, `stands`) is not in the solve.
 - **Its speed is not looked at**: the basis is found again every round, and a species that falls far takes a round for
   every two powers of e.

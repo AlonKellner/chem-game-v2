@@ -31,8 +31,9 @@ struct Equilibrium {
 
 // An open cell's (GAME_SPEC §6: at its room's pressure, its energy its enthalpy): the amounts of greatest entropy
 // that keep its enthalpy and what its fast reactions conserve. `fast`: the reactions of the equilibrium law.
-// Of what the step's settling knows it leaves out, for now (TDD 152, Open): a mixture that is not there yet (a gas
-// where the cell holds none, a liquid where it is dry), and the bound on ionic strength.
+// A mixture that is not there forms where it would: a liquid in a dry cell, pure, past its saturation; a gas in a cell
+// that holds none where the gases that could be there would together press harder than the cell's pressure. Left
+// out for now (TDD 152, Open): the bound on ionic strength.
 Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure = P_ATMOSPHERE);
 
 } // namespace chem

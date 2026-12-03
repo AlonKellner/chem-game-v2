@@ -148,3 +148,48 @@ TEST_CASE("equilibrium: an open cell's solve agrees with the step's settling: wa
 		CHECK(again.rounds <= 8);
 	}
 }
+
+TEST_CASE("equilibrium: a mixture that is not there forms where it would, as the settling has it: water alone boils past its boiling point and not under it; steam past its saturation comes down as water (Stage 152)") {
+	using namespace builtin;
+	struct Case {
+		const char *name;
+		std::function<void(World::Builder &, CellId)> fill;
+		double kelvin;
+		SpeciesId what; // what would form
+		bool forms;
+	};
+	const std::vector<Case> cases = {
+		{ "water alone at 380 K: some of it boils", [](World::Builder &b, CellId c) { b.set_amount(c, water, mol(5.0)); }, 380.0, steam, true },
+		{ "water alone at 350 K: none does", [](World::Builder &b, CellId c) { b.set_amount(c, water, mol(5.0)); }, 350.0, steam, false },
+		{ "steam in nitrogen at 330 K: water comes down", [](World::Builder &b, CellId c) {
+			 b.set_amount(c, steam, mol(1.0));
+			 b.set_amount(c, nitrogen, mol(1.0));
+		 }, 330.0, water, true },
+		{ "steam in nitrogen at 400 K: none does", [](World::Builder &b, CellId c) {
+			 b.set_amount(c, steam, mol(1.0));
+			 b.set_amount(c, nitrogen, mol(1.0));
+		 }, 400.0, water, false },
+		{ "steam and carbon dioxide at 320 K: water comes down and takes some of the gas", [](World::Builder &b, CellId c) {
+			 b.set_amount(c, steam, mol(1.0));
+			 b.set_amount(c, carbon_dioxide, mol(0.5));
+		 }, 320.0, water, true },
+	};
+	for (const Case &c : cases) {
+		CAPTURE(c.name);
+		const Both x = both(c.fill, c.kelvin);
+		REQUIRE_MESSAGE(x.solved.converged, x.solved.why);
+		double worst = 0.0;
+		const std::string table = compare(x, worst);
+		MESSAGE(c.name << ": " << x.solved.rounds << " rounds, T " << x.solved.temperature << " K against " << x.settled_kelvin << ", the largest difference " << worst
+						<< " quanta\n"
+						<< table);
+		CHECK(x.solved.affinity < 1e-9);
+		CHECK(x.solved.imbalance < 1e-12);
+		CHECK(x.solved.temperature == doctest::Approx(x.settled_kelvin).epsilon(1e-9));
+		CHECK(worst < 4.0); // (a part in 1e12 of what moved: the settling stops a quantum short of each reaction's balance)
+		// (and it did form, or did not, in both)
+		const auto what = static_cast<size_t>(c.what.index);
+		CHECK((x.settled.amount[what] > 0) == c.forms);
+		CHECK((x.solved.quanta[what] > 0.5) == c.forms);
+	}
+}

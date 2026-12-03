@@ -179,9 +179,11 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 			solvent = solvent || (def.phase == Phase::Liquid && def.dissolves);
 		}
 	}
-	const auto can_be = [&](const SpeciesDef &def) {
-		return def.has_thermo && !def.wall &&
-				(def.phase == Phase::Solid || (def.phase == Phase::Gas && gas) || (def.phase == Phase::Liquid && liquid) || (def.phase == Phase::Aqueous && solvent));
+	const auto can_be = [&](const SpeciesDef &def) { return def.has_thermo && !def.wall; };
+	// whether a species' mixture is there (a solid is its own): one whose mixture is not is dormant, as a solid that
+	// is not there is, until its mixture forms
+	const auto mixture_there = [&](const SpeciesDef &def) {
+		return def.phase == Phase::Solid || (def.phase == Phase::Gas && gas) || (def.phase == Phase::Liquid && liquid) || (def.phase == Phase::Aqueous && solvent);
 	};
 	std::vector<char> lives(fast.size(), 0);
 	for (bool more = true; more;) {
@@ -248,8 +250,11 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 		start[r] = out.quanta[at[r]] * MOL_PER_QUANTUM;
 		if (solid[r]) {
 			active[r] = out.quanta[at[r]] > 0.0;
-		} else if (!(out.quanta[at[r]] > 0.0)) {
-			out.quanta[at[r]] = SEED;
+		} else {
+			active[r] = mixture_there(*def[r]);
+			if (active[r] && !(out.quanta[at[r]] > 0.0)) {
+				out.quanta[at[r]] = SEED;
+			}
 		}
 	}
 
@@ -293,6 +298,9 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 				}
 				continue;
 			}
+			if (!active[r]) {
+				continue; // (its mixture is not there: its standard part alone, for whether it would form)
+			}
 			if (presence[at[r]] != detail::Presence::Present) {
 				out.why = "no activity for " + std::string(d.id);
 				return out;
@@ -333,25 +341,36 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 		};
 		for (size_t j = 0; j < c; ++j) { // each component's balance
 			double held = 0.0;
+			bool any = false;
 			for (size_t r = 0; r < reacting; ++r) {
 				const auto cjr = cm[j][r];
 				if (cjr == 0.0) {
 					continue;
 				}
 				held += cjr * m[r];
+				if (!active[r]) {
+					continue;
+				}
+				any = true;
 				if (!solid[r]) {
 					spread(j, r, cjr);
-				} else if (active[r]) {
+				} else {
 					a[j * n + column[r]] += cjr;
 				}
 			}
 			x[j] += balance[j] - held;
+			if (!any) {
+				// none of its species takes part (its mixture is not there): its potential is no one's yet
+				std::fill(a.begin() + static_cast<std::ptrdiff_t>(j * n), a.begin() + static_cast<std::ptrdiff_t>((j + 1) * n), 0.0);
+				a[j * n + j] = 1.0;
+				x[j] = 0.0;
+			}
 		}
 		for (size_t s = 0; s < SUMS; ++s) { // each mixture's sum's change is its species'
 			const size_t row = c + s;
 			bool any = false;
 			for (size_t r = 0; r < reacting; ++r) {
-				if (!solid[r] && w[r][s] != 0.0) {
+				if (!solid[r] && active[r] && w[r][s] != 0.0) {
 					spread(row, r, w[r][s]);
 					any = true;
 				}
@@ -375,9 +394,12 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 			}
 		}
 		for (size_t r = 0; r < reacting; ++r) { // the enthalpy is kept
+			if (!active[r]) {
+				continue;
+			}
 			if (!solid[r]) {
 				spread(last, r, h[r]);
-			} else if (active[r]) {
+			} else {
 				a[last * n + column[r]] += h[r];
 			}
 		}
@@ -412,6 +434,10 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 						take = std::min(take, m[r] / -step[r]);
 					}
 				}
+				continue;
+			}
+			if (!active[r]) {
+				step[r] = 0.0;
 				continue;
 			}
 			double d = -g[r] + theta[r] * tau;
@@ -450,8 +476,9 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 						moved = 1.0;
 					}
 				}
-			} else {
-				out.quanta[at[r]] *= exp(take * step[r]);
+			} else if (active[r]) {
+				// (a trace falls by thirty powers of e in a round at most: it stays an amount)
+				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
 				if (m[r] > MAJOR * matter) {
 					moved = std::max(moved, std::fabs(step[r]));
 				} else {
@@ -481,6 +508,62 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 			active[forms] = 1;
 			continue;
 		}
+		// a liquid where the cell is dry: one would form pure, at activity 1 (the furthest past its saturation); what
+		// dissolves in it can then be there
+		if (!liquid) {
+			forms = reacting;
+			furthest = 1e-9;
+			for (size_t r = 0; r < reacting; ++r) {
+				if (def[r]->phase == Phase::Liquid) {
+					double past = -g[r];
+					for (size_t j = 0; j < c; ++j) {
+						past += x[j] * cm[j][r];
+					}
+					if (past > furthest) {
+						furthest = past;
+						forms = r;
+					}
+				}
+			}
+			if (forms < reacting) {
+				liquid = true;
+				solvent = def[forms]->dissolves;
+				for (size_t r = 0; r < reacting; ++r) {
+					if (!solid[r] && !active[r] && mixture_there(*def[r])) {
+						active[r] = 1;
+						// (the liquid that forms a quantum, so that what dissolves in it starts dilute)
+						out.quanta[at[r]] = r == forms ? 1.0 : SEED;
+					}
+				}
+				continue;
+			}
+		}
+		// a gas where the cell holds none: it forms where the gases that could be there would together press harder
+		// than the cell's pressure, each at its share
+		if (!gas) {
+			const double ln_ratio = log(room_pressure / P_STANDARD);
+			double together = 0.0;
+			for (size_t r = 0; r < reacting; ++r) {
+				if (def[r]->phase == Phase::Gas) {
+					double past = -g[r] - ln_ratio;
+					for (size_t j = 0; j < c; ++j) {
+						past += x[j] * cm[j][r];
+					}
+					step[r] = past < 700.0 ? exp(past) : exp(700.0); // (its share of the pressure, were it there)
+					together += step[r];
+				}
+			}
+			if (together > 1.0 + 1e-9) {
+				gas = true;
+				for (size_t r = 0; r < reacting; ++r) {
+					if (def[r]->phase == Phase::Gas) {
+						active[r] = 1;
+						out.quanta[at[r]] = std::max(SEED, 1e-3 * step[r] / together);
+					}
+				}
+				continue;
+			}
+		}
 		out.converged = true;
 		// what is left: each reaction's affinity over RT where its solids are there, each component's imbalance
 		for (const Reaction &reaction : live) {
@@ -488,7 +571,7 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 			bool whole = true;
 			for (const Term &t : reaction.terms()) {
 				const auto r = static_cast<size_t>(std::lower_bound(comp.species.begin(), comp.species.end(), t.species, [](SpeciesId p, SpeciesId q) { return p.index < q.index; }) - comp.species.begin());
-				whole = whole && (!solid[r] || active[r]);
+				whole = whole && active[r];
 				sum += static_cast<double>(t.nu) * g[r];
 			}
 			if (whole) {
