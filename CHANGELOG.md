@@ -12,6 +12,21 @@
   sessions`), its table in its TDD; one that moves a reading beyond its resolution brings the table to the user
   first (`APPROVED=1`). A merge's re-record holds the merged build's readings to main's and the branch's the same
   way. New: `cg_lab_readings`; ctest `session_record`. Both sessions' digests are unchanged.
+## Stage 146 (2026-12-03; GAME_SPEC stays 0.145.0: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/REDESIGN.md` (`docs/TDD_146_REDESIGN.md`; the user, 2026-12-02: "refactor and optimize this repo in a
+  way which will make it more sustainable and scalable for its long term ambitious goals"; approved 2026-12-03): the
+  redesign, planned. Its conception: the game's model is rate-controlled constrained equilibrium, built directly.
+  One equation of state for a cell (a solve in its components' potentials, about ten unknowns for 91 reactions,
+  rounded to whole extents and taken only where the cell's entropy rises; traces read from a `speciation` view);
+  rates integrated with the fast equilibria answering inside the step; heat, the flow closure and the circuit as
+  three solves on shared typed links, islands and one sparse factor; a lab of declared parts; one description of the
+  scene. What every stage keeps: the three primitives, the same bits across architectures and thread counts, what
+  each process moved, a lab with every knob on unchanged, a reading as (state, seed, key, index) make it, ids as an
+  interface. The roadmap gains the tracks T-DEV, T-CORE, T-LAB and T-REN and the requirements R-CORE-1 to R-CORE-3,
+  R-LAB-1 and R-DEV-1; each kernel-touching row names the redesign stage it stands on (the user's rule). Corrected in
+  the set: the build has forbidden fused multiply-adds since Stage 0 (`native/cmake/fp.cmake`), so the README's
+  question 11 is closed; a journal's `run` record holds the clock's ticks, not a count of steps.
 
 ## 0.145.0 (2026-12-03, Stage 145; exports: the notebook, its plot, the report and each spectrum as files; signed off by the user: "Approved, land and then stop for now")
 
