@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 152; an open cell's fast equilibrium as one solve, held to the step's settling and to the corpus)
+
+- `docs/TDD_152_EQUILIBRIUM.md` (GAME_SPEC §8, A cell's equilibrium as one solve; the redesign's T-CORE-5, its
+  open cell; R-CORE-1): `chem/equilibrium.hpp`'s `equilibrium_open` finds an open cell's fast equilibrium in the
+  potentials of what its reactions conserve, with the step's own activities (`detail::activities`), solids and
+  mixtures joining where they would form, the ionic strength within the model's range. On cells made by hand it
+  agrees with the step's settling within three quanta of every species (evaporation, carbon dioxide and ammonia
+  over water, an acid and a base, a hydroxide coming down, water boiling from none, steam coming down). Of the
+  corpus's 1,429 open cells it solves 1,420 in 7.4 rounds a cell; 943 are within two quanta of what the settling
+  left, and where they differ the solve's state has the more entropy at the same matter and energy (395 cells,
+  never less beyond rounding): the settling leaves a cell short of its balance where the way between two species
+  passes through one of a quantum (183,171 quanta of a copper hydroxo ion standing in a strong base). The document
+  also writes down the fast equilibria's model as the code has it, and eleven places where it is not of one mind.
+  Nothing in the step reads the solve: no behaviour changes, no record moves.
+
 ## Stage 156 (2026-12-03; GAME_SPEC stays 0.154.0: documents only, no behaviour of the game changes)
 
 - `docs/roadmap/` (the user, 2026-12-03: "With your refactor, I expect to reach x100 for all experiments"; then
