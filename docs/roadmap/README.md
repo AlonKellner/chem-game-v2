@@ -45,7 +45,7 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 |---|---|---|---|
 | GPU knob (6) | — | — | all six. **Measured: stirring 20.8 ms against 8.3 ms on the M3 Pro** |
 | Feature knobs (6) | — | — | all six |
-| Editor (8) | — | R-ED-3, R-ED-5 | six |
+| Editor (8) | — | R-ED-3, R-ED-4 (strict formats, Stage 143), R-ED-5 | five |
 | Exports and replay (6) | — | — | all six |
 | Tools (4) | — | R-TOOL-1 | R-TOOL-2, R-TOOL-3; R-TOOL-4 deferred by the user |
 | First year (2) | — | R-Y1-1: 43 of 54 shipped, 3 partial, 3 in progress (Stages 110/139/140, 138), 5 missing | R-Y1-2 |

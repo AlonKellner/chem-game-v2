@@ -171,10 +171,10 @@ TEST_CASE("lab: a refused command says why and changes nothing (Stage 7)") {
 	} refused[] = {
 		{ "nonsense", "not JSON" },
 		{ R"({"go": "heat"})", "\"do\"" },
-		{ R"({"do": "dance"})", "no command" },
+		{ R"({"do": "dance"})", "\"dance\" is not one of a command's" },
 		{ R"({"do": "heat", "burner": "flask", "vessel": "flask"})", "not a burner" },
 		{ R"({"do": "heat", "burner": "burner", "vessel": "kettle"})", "no \"kettle\"" },
-		{ R"({"do": "valve", "burner": "burner", "to": 2})", "between 0 and 1" },
+		{ R"({"do": "valve", "burner": "burner", "to": 2})", "to: 2 is outside 0 to 1" },
 		{ R"({"do": "pour", "from": "flask", "to": "beaker", "all": true})", "holds no liquid" },
 		{ R"({"do": "pour", "from": "acid", "to": "flask", "ml": 900})", "does not hold that much" },
 		{ R"({"do": "pour", "from": "acid", "to": "acid", "all": true})", "itself" },
@@ -189,13 +189,13 @@ TEST_CASE("lab: a refused command says why and changes nothing (Stage 7)") {
 		{ R"({"do": "wait_until", "item": "flask", "species": "water", "above_g": 1, "timeout": 0.5})", "timeout" },
 		{ R"({"do": "place", "item": "flask", "at": [17, 20]})", "stands there" }, // over the acid's footprint
 		{ R"({"do": "place", "item": "flask", "at": [60, 1]})", "off the bench" },
-		{ R"({"do": "place", "item": "flask"})", "[column, row]" },
+		{ R"({"do": "place", "item": "flask"})", "at: required in place" },
 		{ R"({"do": "place", "item": "tray", "at": [0, 0]})", "cannot be moved" },
 		{ R"({"do": "pour", "from": "acid", "to": "tray", "ml": 5})", "not a vessel" },
 	};
 	for (const auto &r : refused) {
-		CAPTURE(r.command);
 		CHECK_FALSE(run(*lab, r.command, &why));
+		INFO(std::string(r.command) << ": " << why);
 		CHECK(why.find(r.reason) != std::string::npos);
 		CHECK_FALSE(lab->failed());
 	}

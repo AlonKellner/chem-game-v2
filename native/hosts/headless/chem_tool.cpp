@@ -12,6 +12,7 @@ int run_session(int argc, char **argv, bool bench); // run.cpp
 int converge(int argc, char **argv); // converge.cpp (Stage 116)
 int run_capture(int argc, char **argv); // capture.cpp (Stage 61)
 int pace(int argc, char **argv); // pace.cpp (Stage 132)
+int schema(int argc, char **argv); // schema.cpp (Stage 143)
 
 namespace {
 
@@ -43,7 +44,10 @@ int usage() {
 						 "  study vortex          a turning liquid's vortex against its energy, E = (M g / A) V\n"
 						 "  study frames          the renderer's false positives and negatives, with and without band cuts\n"
 						 "  study speed           what a frame of the screen costs the CPU at 1x, 60x and 600x, scene by scene\n"
-						 "  pace EXPERIMENT [-v] [--to N]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n");
+						 "  pace EXPERIMENT [-v] [--to N]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n"
+						 "  schema [FORMAT]       the formats an author writes; one as JSON Schema 2020-12 (Stage 143)\n"
+						 "  schema --write DIR    every format's JSON Schema, into DIR (data/schema)\n"
+						 "  schema --check FORMAT FILE...  files checked against their format, each refusal named\n");
 	return 2;
 }
 
@@ -68,6 +72,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "pace") == 0) {
 		return pace(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "schema") == 0) {
+		return schema(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3) {
 		return run_study(argv[2]);

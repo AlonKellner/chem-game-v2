@@ -122,7 +122,7 @@ TEST_CASE("notices: what the signals did, and a notice part that hears warnings 
 	CHECK(count(*l, Notice::Detail, "timer1 set the valve of burner to 50%") == 1);
 	CHECK(l->view().ringing.empty()); // details are below a warning
 	CHECK_FALSE(l->command(R"({"do": "set", "part": "notice1", "level": "loud"})", why));
-	CHECK(why.find("detail, event, warning or danger") != std::string::npos);
+	CHECK(why.find("\"loud\" is not one of \"detail\", \"event\", \"warning\", \"danger\"") != std::string::npos);
 	CHECK_FALSE(l->command(R"({"do": "set", "part": "notice1", "level": "event", "item": "kettle"})", why));
 	// a notice part that hears events about the flask: the malachite, tipped in and heated, breaking down
 	must(*l, R"({"do": "set", "part": "notice1", "level": "event", "item": "flask"})");

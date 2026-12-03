@@ -4,6 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "lab/schema.hpp"
 #include "lab/work.hpp"
 
 #include <chrono>
@@ -124,8 +125,13 @@ int run_session(int argc, char **argv, bool bench) {
 		std::fprintf(stderr, "chem_tool: %s is not JSON: %s\n", session_path.c_str(), e.what());
 		return 2;
 	}
-	if (session.value("format", "") != "chem-session/1" || !session.contains("script")) {
+	if (!session.is_object() || !session.contains("format") || session.at("format") != "chem-session/1" || !session.contains("script")) {
 		std::fprintf(stderr, "chem_tool: %s is not a \"chem-session/1\"\n", session_path.c_str());
+		return 2;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format: every key known, of its type, its commands' too
+	if (std::string why; !lab::schema::check(text, "chem-session/1", why)) {
+		std::fprintf(stderr, "chem_tool: %s: %s\n", session_path.c_str(), why.c_str());
 		return 2;
 	}
 	std::string bench_text;

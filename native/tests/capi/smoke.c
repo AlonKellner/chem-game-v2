@@ -77,7 +77,7 @@ int main(void) {
 		fprintf(stderr, "the lab did not run: %s\n", cg_last_error());
 		return 1;
 	}
-	if (cg_lab_command(lab, "{\"do\": \"dance\"}") != CG_ERR_REFUSED || strstr(cg_last_error(), "no command") == NULL) {
+	if (cg_lab_command(lab, "{\"do\": \"dance\"}") != CG_ERR_REFUSED || strstr(cg_last_error(), "is not one of a command's") == NULL) {
 		fprintf(stderr, "an unknown command was not refused\n");
 		return 1;
 	}

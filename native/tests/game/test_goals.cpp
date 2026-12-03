@@ -144,7 +144,7 @@ TEST_CASE("goals: the player's goals are made, changed and taken off; the game's
 	CHECK(goal(l->view(), 5)->id == "goal2"); // never used again
 	CHECK(refused(*l, R"({"do": "ungoal", "slot": 6})").find("no goal") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "goal", "slot": 7, "name": "x", "terms": )" + term + "}").find("1 to 6") != std::string::npos);
-	CHECK(refused(*l, R"({"do": "goal", "slot": 6, "terms": )" + term + "}").find("\"name\"") != std::string::npos);
+	CHECK(refused(*l, R"({"do": "goal", "slot": 6, "terms": )" + term + "}").find("name: required") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "goal", "slot": 6, "name": "x", "terms": []})").find("\"terms\"") != std::string::npos);
 	CHECK_FALSE(refused(*l, R"({"do": "goal", "slot": 6, "name": "x", "terms": [{"quantity": {"what": "water"}, "compare": "reaches", "value": 1}]})").empty());
 	CHECK(refused(*l, R"({"do": "goal", "slot": 6, "name": "x", "terms": [{"quantity": {"what": "kettle"}, "compare": "above", "value": 1}]})").find("kettle") != std::string::npos);
@@ -156,7 +156,7 @@ TEST_CASE("goals: the player's goals are made, changed and taken off; the game's
 	nlohmann::json bad = nlohmann::json::parse(warm_bench(true));
 	bad["goals"][0]["slot"] = 0;
 	CHECK(lab::Lab::open(bad.dump(), why) == nullptr);
-	CHECK(why.find("warm") != std::string::npos);
+	CHECK(why.find("goals[0].slot: 0 is outside 1 to 6") != std::string::npos);
 }
 
 TEST_CASE("goals: handing in to a slot: one item to a slot; with no slot, the free ones without a goal first; a full outbox refuses (Stage 17)") {

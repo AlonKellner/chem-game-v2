@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 143; formats declared once: every authored file checked strictly, its JSON Schema printed)
+
+- `docs/TDD_143_FORMATS.md` (GAME_SPEC §13.8; the roadmap's T-ED-1, R-ED-4): every format the game reads (a bench, a
+  tutorial, the experiments' catalogue, a play, a session, a command) declared once in `lab/schema.hpp`'s tables. A
+  file is checked whole before it is read: an unknown key is refused with the nearest declared one, and so are a
+  wrong type, a value out of range or not of its words, a list of the wrong length and a missing key, each named where
+  (`items[3].parts[0].kind`). `chem_tool schema` prints JSON Schema 2020-12 from the same tables (`make schema` into
+  `data/schema/`). ctest holds every authored file to its format, the printed schemas to the tables, and every
+  declared key to a loader that reads it. Saves still load. The oven's and four lamps' unread `label`s are removed.
+
 ## Stage 141 (2026-12-02; GAME_SPEC stays 0.137.2: documents only, no behaviour of the game changes)
 
 - `docs/roadmap/` (`docs/TDD_141_ROADMAP.md`; the user, 2026-12-02: "plan the creation of an in depth document,

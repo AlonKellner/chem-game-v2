@@ -1,5 +1,6 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "schema_check.hpp"
 
 namespace lab {
 
@@ -513,9 +514,14 @@ bool Ui::strict() const {
 bool Ui::experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
 	Impl &m = *impl_;
 	const json doc = json::parse(catalogue_json, nullptr, false);
-	if (doc.is_discarded() || !doc.is_object() || doc.value("format", "") != "chem-experiments/1" || !doc.contains("experiments") || !doc["experiments"].is_array() ||
-			doc["experiments"].empty()) {
+	if (doc.is_discarded() || !doc.is_object() || !doc.contains("format") || doc.at("format") != "chem-experiments/1" || !doc.contains("experiments") ||
+			!doc["experiments"].is_array() || doc["experiments"].empty()) {
 		why = "experiments: not a chem-experiments/1 catalogue with a list of experiments";
+		return false;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format, or refused before anything of it is read
+	if (!schema::check(doc, *schema::table("chem-experiments/1"), why)) {
+		why = "experiments: " + why;
 		return false;
 	}
 	std::vector<Impl::Experiment> out;

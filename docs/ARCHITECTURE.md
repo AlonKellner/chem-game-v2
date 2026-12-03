@@ -291,6 +291,7 @@ paragraph: a line break inside one reads as a space.
   Stage 130: a drained filter crucible on its suction flask dried by the air its pump draws through it (`Lab::Impl::suction_air`, `cake_keeps_m3`,
   in `set_exchanges`); the experiments `alum` and `ammine`.
 - (Stage 109) the optics: a clear surface's first reflection, its share, place and way kept by both tracers (`Traced.m_*`, `GroupLanding.m_*`), the room read along it (`mirror_room`), kept at a beam's nodes (`KEPT_VECS` 30) and shown by `body_does`.
+- (Stage 143) `schema.hpp`: the formats, declared once (GAME_SPEC §13.8): `lab::schema::Key` and `Object` (a key's types, required, unit, range, words, what it holds; an object's variants by a key, its free names), one table per format in `schema_tables.cpp` (`chem-bench/2` (and `/1`), `chem-tutorial/1`, `chem-experiments/1`, `chem-play/1`, `chem-session/1`, `command`), `check` (an unknown key, a wrong type, a value out of range or not of its words, a missing key, named where, with the nearest key), `json_schema` (JSON Schema 2020-12 from the same tables); `Lab::open`, `Lab::command`, the tutorial's, the play's and the catalogue's readers check before they read (`Lab::build` unchecked: a save's supplies).
 
 ## `native/capi/`
 
@@ -306,6 +307,7 @@ paragraph: a line break inside one reads as a space.
   `tilt` and `vortex`, what lies in a vessel against its closed forms;
   `speed`, the screen's frame on the CPU at 1x, 60x and 600x and under a budget, scene by scene).
   Stage 132: `pace EXPERIMENT [-v] [--to N]` (an experiment through its tutorial, sampled: a copy of the lab run ten seconds at the 10x step's cap, timed by the thread's CPU; its worst capacity as JSON), `tools/pace_survey.py` (every experiment side by side, the table); `converge` reads a length as a fraction.
+  Stage 143: `schema [FORMAT | --write DIR | --check FORMAT FILE...]` (the formats' JSON Schemas, `make schema` into `data/schema/`; a file checked against its format); `run` checks its session first.
 
 ## `native/hosts/godot/`
 
@@ -333,6 +335,7 @@ paragraph: a line break inside one reads as a space.
   Stage 101: `glassware.json`'s `bell_jar` (its `chamber`: stopcock and pump); `benches/bell_jar.json` and `tutorials/bell_jar.json` (the experiment `bell_jar`).
   Stage 102: `benches/torricelli.json`, `benches/manometer.json` and their tutorials (made by `tools/columns_benches.py`).
   Stage 134: every bench 56 x 30 (or its rows times 28/15), its items, tutorials and plays moved once by `tools/taller_bench.py` (`engines/godot`'s screenshot and smoke scripts likewise); ctest `bench_shape` (`tools/check_bench_shape.py`, and its self-test).
+  Stage 143: `schema/`, each format's JSON Schema as `chem_tool schema` prints it (`make schema`; lab_tests holds the files to the tables).
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).

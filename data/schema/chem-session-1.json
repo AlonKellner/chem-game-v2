@@ -1,0 +1,2162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-session/1",
+  "$ref": "#/$defs/session",
+  "$defs": {
+    "session": {
+      "type": "object",
+      "description": "chem-session/1: a bench and the commands run on it",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-session/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "bench": {
+          "description": "its bench's path, from the session's file",
+          "type": "string"
+        },
+        "script": {
+          "description": "its commands, in order",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/session_s_command"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "bench",
+        "script"
+      ],
+      "additionalProperties": false
+    },
+    "session_s_command": {
+      "type": "object",
+      "description": "a session's command",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "wait",
+          "properties": {
+            "do": {
+              "const": "wait"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "seconds": {
+              "description": "the lab's seconds run [s]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "wait_until",
+          "properties": {
+            "do": {
+              "const": "wait_until"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "rings": {
+              "description": "an alarm whose ringing ends the wait (this form when given)",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel watched (the other form)",
+              "type": "string"
+            },
+            "species": {
+              "description": "the species whose mass is watched",
+              "type": "string"
+            },
+            "below_g": {
+              "description": "until the species' mass falls below this [g]",
+              "type": "number"
+            },
+            "above_g": {
+              "description": "until it rises above this [g]",
+              "type": "number"
+            },
+            "below_c": {
+              "description": "until the vessel is colder than this [C]",
+              "type": "number"
+            },
+            "above_c": {
+              "description": "until it is hotter than this [C]",
+              "type": "number"
+            },
+            "timeout": {
+              "description": "the most it waits [s]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "take",
+          "properties": {
+            "do": {
+              "const": "take"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "supply": {
+              "description": "the supply a copy of which is taken",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row]; none: into Storage",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "do",
+            "supply"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "place",
+          "properties": {
+            "do": {
+              "const": "place"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "an item, a supply or a signal part",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] of its top left",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "move",
+          "properties": {
+            "do": {
+              "const": "move"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "items": {
+              "description": "what moves together",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "by": {
+              "description": "by [columns, rows]",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "do",
+            "items",
+            "by"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "stow",
+          "properties": {
+            "do": {
+              "const": "stow"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "to Storage",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "trash",
+          "properties": {
+            "do": {
+              "const": "trash"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "into the trash",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "empty_trash",
+          "properties": {
+            "do": {
+              "const": "empty_trash"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "restore",
+          "properties": {
+            "do": {
+              "const": "restore"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "out of the trash (none: the newest)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "part",
+          "properties": {
+            "do": {
+              "const": "part"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "kind": {
+              "description": "(§13.3) the signal part's kind",
+              "type": "string",
+              "enum": [
+                "timer",
+                "monitor",
+                "alarm",
+                "notice",
+                "writer",
+                "controller"
+              ]
+            },
+            "at": {
+              "description": "its square [column, row]",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "in": {
+              "description": "the circuit it is made in",
+              "type": "string"
+            },
+            "id": {
+              "description": "its name (none: its kind and a number)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "kind",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "scrap",
+          "properties": {
+            "do": {
+              "const": "scrap"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "part": {
+              "description": "the signal part removed",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "part"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "sense",
+          "properties": {
+            "do": {
+              "const": "sense"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "part": {
+              "description": "a monitor or controller",
+              "type": "string"
+            },
+            "item": {
+              "description": "the item it senses",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "part",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unsense",
+          "properties": {
+            "do": {
+              "const": "unsense"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "part": {
+              "description": "a monitor or controller",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "part"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "set",
+          "properties": {
+            "do": {
+              "const": "set"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "part": {
+              "description": "the part set: which keys apply is by its kind",
+              "type": "string"
+            },
+            "seconds": {
+              "description": "a timer's preset; a notice's time [s]",
+              "type": "number"
+            },
+            "level": {
+              "description": "a notice's or a writer's level",
+              "type": "string",
+              "enum": [
+                "detail",
+                "event",
+                "warning",
+                "danger"
+              ]
+            },
+            "item": {
+              "description": "what a notice or writer hears of; what a monitor or controller reads",
+              "type": "string"
+            },
+            "contains": {
+              "description": "words a notice must contain",
+              "type": "string"
+            },
+            "says": {
+              "description": "a writer's words",
+              "type": "string"
+            },
+            "writes": {
+              "description": "when a writer writes",
+              "type": "string",
+              "enum": [
+                "on",
+                "off",
+                "change"
+              ]
+            },
+            "what": {
+              "description": "the quantity a monitor or controller reads",
+              "type": "string"
+            },
+            "measure": {
+              "description": "how a species is measured",
+              "type": "string"
+            },
+            "target": {
+              "description": "what a controller holds the quantity at",
+              "type": "number"
+            },
+            "speed": {
+              "description": "a controller's tuning",
+              "type": "string",
+              "enum": [
+                "gentle",
+                "normal",
+                "fast"
+              ]
+            },
+            "compare": {
+              "description": "a monitor's comparison",
+              "type": "string",
+              "enum": [
+                "above",
+                "below",
+                "at_least",
+                "at_most",
+                "reaches",
+                "between",
+                "outside"
+              ]
+            },
+            "value": {
+              "description": "a monitor's value",
+              "type": "number"
+            },
+            "values": {
+              "description": "a monitor's [low, high]",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "do",
+            "part"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "wire",
+          "properties": {
+            "do": {
+              "const": "wire"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "from": {
+              "description": "the part it starts at",
+              "type": "string"
+            },
+            "to": {
+              "description": "the part it ends at",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unwire",
+          "properties": {
+            "do": {
+              "const": "unwire"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "from": {
+              "description": "the part it starts at",
+              "type": "string"
+            },
+            "to": {
+              "description": "the part it ends at",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "rig",
+          "properties": {
+            "do": {
+              "const": "rig"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "from": {
+              "description": "the part whose signal drives it",
+              "type": "string"
+            },
+            "item": {
+              "description": "the item (a timer, for reset) whose control it drives",
+              "type": "string"
+            },
+            "control": {
+              "description": "the control",
+              "type": "string",
+              "enum": [
+                "valve",
+                "stir",
+                "cap",
+                "pump",
+                "reset"
+              ]
+            },
+            "on": {
+              "description": "its setting at the signal's on (null: as it is)"
+            },
+            "off": {
+              "description": "its setting at the signal's off"
+            },
+            "change": {
+              "description": "its setting at either change"
+            }
+          },
+          "required": [
+            "do",
+            "from",
+            "item",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unrig",
+          "properties": {
+            "do": {
+              "const": "unrig"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "from": {
+              "description": "the rig's part",
+              "type": "string"
+            },
+            "item": {
+              "description": "the rig's item",
+              "type": "string"
+            },
+            "control": {
+              "description": "the rig's control",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "from",
+            "item",
+            "control"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "circuit",
+          "properties": {
+            "do": {
+              "const": "circuit"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "parts": {
+              "description": "the parts it holds",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "id": {
+              "description": "its name (none: circuit and a number)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "parts"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "uncircuit",
+          "properties": {
+            "do": {
+              "const": "uncircuit"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "circuit": {
+              "description": "the circuit opened",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "circuit"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "reset",
+          "properties": {
+            "do": {
+              "const": "reset"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "timer": {
+              "description": "the timer reset",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "timer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "ack",
+          "properties": {
+            "do": {
+              "const": "ack"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "alarm": {
+              "description": "the alarm answered (none: every ringing one)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "heat",
+          "properties": {
+            "do": {
+              "const": "heat"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "burner": {
+              "description": "a burner, spirit burner or oven",
+              "type": "string"
+            },
+            "vessel": {
+              "description": "the vessel over it",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "burner",
+            "vessel"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unheat",
+          "properties": {
+            "do": {
+              "const": "unheat"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "burner": {
+              "description": "the burner taken away",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "burner"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "weigh",
+          "properties": {
+            "do": {
+              "const": "weigh"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "balance": {
+              "description": "the balance",
+              "type": "string"
+            },
+            "vessel": {
+              "description": "what it weighs",
+              "type": "string"
+            },
+            "onto": {
+              "description": "the vessel set on the balance where it stands",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "balance",
+            "vessel"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "insert",
+          "properties": {
+            "do": {
+              "const": "insert"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "spectrophotometer": {
+              "description": "the spectrophotometer",
+              "type": "string"
+            },
+            "cuvette": {
+              "description": "the cuvette in its well",
+              "type": "string"
+            },
+            "onto": {
+              "description": "the cuvette set into the well from where it is",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "spectrophotometer",
+            "cuvette"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unweigh",
+          "properties": {
+            "do": {
+              "const": "unweigh"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "balance": {
+              "description": "the balance",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "balance"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "remove",
+          "properties": {
+            "do": {
+              "const": "remove"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "spectrophotometer": {
+              "description": "the spectrophotometer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "spectrophotometer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "tune",
+          "properties": {
+            "do": {
+              "const": "tune"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "spectrophotometer": {
+              "description": "the spectrophotometer",
+              "type": "string"
+            },
+            "nm": {
+              "description": "its wavelength (its range: data/instruments.json) [nm]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "do",
+            "spectrophotometer",
+            "nm"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "holder",
+          "properties": {
+            "do": {
+              "const": "holder"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "spectrophotometer": {
+              "description": "the spectrophotometer",
+              "type": "string"
+            },
+            "celsius": {
+              "description": "its cell holder's temperature (null: off) [C]",
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "do",
+            "spectrophotometer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "blank",
+          "properties": {
+            "do": {
+              "const": "blank"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "spectrophotometer": {
+              "description": "the spectrophotometer",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "spectrophotometer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "tare",
+          "properties": {
+            "do": {
+              "const": "tare"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "balance": {
+              "description": "the balance",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "balance"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "flame_test",
+          "properties": {
+            "do": {
+              "const": "flame_test"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "burner": {
+              "description": "(Stage 82) a lit gas burner",
+              "type": "string"
+            },
+            "from": {
+              "description": "the vessel the loop is dipped in",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "burner",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "valve",
+          "properties": {
+            "do": {
+              "const": "valve"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "burner": {
+              "description": "a gas burner",
+              "type": "string"
+            },
+            "to": {
+              "description": "its opening",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            }
+          },
+          "required": [
+            "do",
+            "burner",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "light",
+          "properties": {
+            "do": {
+              "const": "light"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "burner": {
+              "description": "(Stage 124) a spirit burner",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "burner"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "snuff",
+          "properties": {
+            "do": {
+              "const": "snuff"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "burner": {
+              "description": "a spirit burner",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "burner"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "stir",
+          "properties": {
+            "do": {
+              "const": "stir"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "vessel": {
+              "description": "the vessel",
+              "type": "string"
+            },
+            "on": {
+              "description": "stirring on or off",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "vessel"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "divider",
+          "properties": {
+            "do": {
+              "const": "divider"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "vessel": {
+              "description": "(Stage 112) the vessel",
+              "type": "string"
+            },
+            "on": {
+              "description": "set down or lifted",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "vessel"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "hold",
+          "properties": {
+            "do": {
+              "const": "hold"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel held to pour",
+              "type": "string"
+            },
+            "over": {
+              "description": "the vessel it is held over",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "over"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "invert",
+          "properties": {
+            "do": {
+              "const": "invert"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel upside down, its cap shut",
+              "type": "string"
+            },
+            "over": {
+              "description": "the vessel it is held over",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "over"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unpour",
+          "properties": {
+            "do": {
+              "const": "unpour"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel set upright",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "cap",
+          "properties": {
+            "do": {
+              "const": "cap"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel",
+              "type": "string"
+            },
+            "to": {
+              "description": "its cap's opening (0: shut)",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "pump",
+          "properties": {
+            "do": {
+              "const": "pump"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 101) a bell jar",
+              "type": "string"
+            },
+            "on": {
+              "description": "its pump on or off",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "pour",
+          "properties": {
+            "do": {
+              "const": "pour"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "from": {
+              "description": "the vessel poured",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel poured into (none: the one it is held over)",
+              "type": "string"
+            },
+            "rate": {
+              "description": "a held pour's tilt (this form when given)",
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "ml": {
+              "description": "how much [mL]",
+              "type": "number"
+            },
+            "all": {
+              "description": "all its liquid",
+              "type": "boolean"
+            },
+            "about": {
+              "description": "by hand: about that much, missed by the seed",
+              "type": "boolean"
+            },
+            "gentle": {
+              "description": "(Stage 47) down the wall, laid as a layer of its own",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "tip",
+          "properties": {
+            "do": {
+              "const": "tip"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "from": {
+              "description": "(Stage 50) the vessel tipped",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel tipped into",
+              "type": "string"
+            },
+            "species": {
+              "description": "one solid (none: every solid by its share)",
+              "type": "string"
+            },
+            "g": {
+              "description": "how much [g]",
+              "type": "number"
+            },
+            "all": {
+              "description": "all of it",
+              "type": "boolean"
+            },
+            "about": {
+              "description": "by hand: about that much, missed by the seed",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "fill",
+          "properties": {
+            "do": {
+              "const": "fill"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 52) a vessel with a mark",
+              "type": "string"
+            },
+            "from": {
+              "description": "the vessel it is filled from",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "from"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "under",
+          "properties": {
+            "do": {
+              "const": "under"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "the vessel set under an outlet",
+              "type": "string"
+            },
+            "of": {
+              "description": "the vessel with the outlet",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "of"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "undrain",
+          "properties": {
+            "do": {
+              "const": "undrain"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "of": {
+              "description": "the vessel with the outlet",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "of"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "stand",
+          "properties": {
+            "do": {
+              "const": "stand"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 71) the vessel stood in another",
+              "type": "string"
+            },
+            "in": {
+              "description": "the vessel it stands in",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "in"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "attach",
+          "properties": {
+            "do": {
+              "const": "attach"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "what goes on a mouth",
+              "type": "string"
+            },
+            "to": {
+              "description": "the vessel whose mouth",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "detach",
+          "properties": {
+            "do": {
+              "const": "detach"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "what comes off a mouth",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "probe",
+          "properties": {
+            "do": {
+              "const": "probe"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "viewer": {
+              "description": "(Stage 42) a spectral viewer",
+              "type": "string"
+            },
+            "at": {
+              "description": "with on: across and down it (0 to 1); alone: the room's squares",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "on": {
+              "description": "the item or part it rests on",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "viewer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "frame",
+          "properties": {
+            "do": {
+              "const": "frame"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 48) a thermal camera",
+              "type": "string"
+            },
+            "home": {
+              "description": "over its own screen again",
+              "type": "boolean"
+            },
+            "room": {
+              "description": "its top left on the room, in squares",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "thermal",
+          "properties": {
+            "do": {
+              "const": "thermal"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 48) a thermal camera",
+              "type": "string"
+            },
+            "palette": {
+              "description": "its palette",
+              "type": "string",
+              "enum": [
+                "ironbow",
+                "white_hot",
+                "black_hot",
+                "rainbow",
+                "arctic"
+              ]
+            },
+            "emissivity": {
+              "description": "the emissivity it assumes",
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 1.0
+            },
+            "level_c": {
+              "description": "its span's level [C]",
+              "type": "number",
+              "minimum": -50.0,
+              "maximum": 2000.0
+            },
+            "span_c": {
+              "description": "its span [C]",
+              "type": "number",
+              "minimum": 1.0,
+              "maximum": 2000.0
+            },
+            "gain": {
+              "description": "its gain",
+              "type": "string",
+              "enum": [
+                "auto",
+                "high",
+                "low"
+              ]
+            },
+            "range": {
+              "description": "its span found, or locked",
+              "type": "string",
+              "enum": [
+                "auto",
+                "lock"
+              ]
+            },
+            "reflected_c": {
+              "description": "the temperature it takes reflected (room: the room's) [C]",
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -50.0,
+                  "maximum": 500.0
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "room"
+                  ]
+                }
+              ]
+            },
+            "markers": {
+              "description": "its hottest and coldest marked",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "plunger",
+          "properties": {
+            "do": {
+              "const": "plunger"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 79) a gas syringe",
+              "type": "string"
+            },
+            "ml": {
+              "description": "its plunger held at this on its scale [mL]",
+              "type": "number"
+            },
+            "free": {
+              "description": "let go",
+              "type": "boolean"
+            },
+            "lock": {
+              "description": "its lock on or off",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "tube",
+          "properties": {
+            "do": {
+              "const": "tube"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "a gas syringe",
+              "type": "string"
+            },
+            "to": {
+              "description": "the gas syringe its hose joins",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "untube",
+          "properties": {
+            "do": {
+              "const": "untube"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "tubing": {
+              "description": "a tubing taken up",
+              "type": "string"
+            },
+            "item": {
+              "description": "a syringe whose hose comes off",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "tubing",
+          "properties": {
+            "do": {
+              "const": "tubing"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "id": {
+              "description": "(Stage 97) its name",
+              "type": "string"
+            },
+            "path": {
+              "description": "its centre line's points [x, z], cm in the bench's plane",
+              "type": "array",
+              "items": {
+                "type": "array"
+              }
+            },
+            "fill": {
+              "description": "(Stage 102) the stretches a liquid fills",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/tubing_s_liquid"
+              }
+            },
+            "closed": {
+              "description": "(Stage 102) its closed ends",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "a",
+                  "b"
+                ]
+              }
+            },
+            "bore_mm": {
+              "description": "(Stage 98) its bore [mm]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "do",
+            "id",
+            "path"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "note",
+          "properties": {
+            "do": {
+              "const": "note"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "label": {
+              "description": "(Stage 55) its label",
+              "type": "string"
+            },
+            "value": {
+              "description": "the number",
+              "type": "number"
+            },
+            "unit": {
+              "description": "its unit",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "label",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "record",
+          "properties": {
+            "do": {
+              "const": "record"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 54) the item read",
+              "type": "string"
+            },
+            "what": {
+              "description": "the quantity",
+              "type": "string"
+            },
+            "measure": {
+              "description": "how a species is measured",
+              "type": "string"
+            },
+            "label": {
+              "description": "the entry's label",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "what"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "log",
+          "properties": {
+            "do": {
+              "const": "log"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "(Stage 54) the item read",
+              "type": "string"
+            },
+            "what": {
+              "description": "the quantity",
+              "type": "string"
+            },
+            "measure": {
+              "description": "how a species is measured",
+              "type": "string"
+            },
+            "label": {
+              "description": "the logger's label",
+              "type": "string"
+            },
+            "every": {
+              "description": "how often [s]",
+              "type": "number",
+              "minimum": 1.0,
+              "maximum": 3600.0
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "what",
+            "every"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "unlog",
+          "properties": {
+            "do": {
+              "const": "unlog"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "the item read",
+              "type": "string"
+            },
+            "what": {
+              "description": "the quantity",
+              "type": "string"
+            },
+            "measure": {
+              "description": "how a species is measured",
+              "type": "string"
+            },
+            "label": {
+              "description": "the logger's label",
+              "type": "string"
+            }
+          },
+          "required": [
+            "do",
+            "item",
+            "what"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "erase",
+          "properties": {
+            "do": {
+              "const": "erase"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "entry": {
+              "description": "the entry erased (none: all)",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "do"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "goal",
+          "properties": {
+            "do": {
+              "const": "goal"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "slot": {
+              "description": "(§13.5) its slot of the outbox",
+              "type": "integer",
+              "minimum": 1.0,
+              "maximum": 6.0
+            },
+            "name": {
+              "description": "what it is called",
+              "type": "string"
+            },
+            "terms": {
+              "description": "one to eight terms",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/goal_s_term"
+              }
+            }
+          },
+          "required": [
+            "do",
+            "slot",
+            "name",
+            "terms"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "ungoal",
+          "properties": {
+            "do": {
+              "const": "ungoal"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "slot": {
+              "description": "its slot",
+              "type": "integer",
+              "minimum": 1.0,
+              "maximum": 6.0
+            }
+          },
+          "required": [
+            "do",
+            "slot"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "submit",
+          "properties": {
+            "do": {
+              "const": "submit"
+            },
+            "note": {
+              "description": "printed before it runs",
+              "type": "string"
+            },
+            "item": {
+              "description": "what is handed in",
+              "type": "string"
+            },
+            "slot": {
+              "description": "the slot (none: the first free one)",
+              "type": "integer",
+              "minimum": 1.0,
+              "maximum": 6.0
+            }
+          },
+          "required": [
+            "do",
+            "item"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "tubing_s_liquid": {
+      "type": "object",
+      "description": "a tubing's liquid",
+      "properties": {
+        "species": {
+          "description": "the liquid's species",
+          "type": "string"
+        },
+        "from_cm": {
+          "description": "where it starts along the tubing [cm]",
+          "type": "number"
+        },
+        "to_cm": {
+          "description": "where it ends [cm]",
+          "type": "number"
+        }
+      },
+      "required": [
+        "species",
+        "from_cm",
+        "to_cm"
+      ],
+      "additionalProperties": false
+    },
+    "goal_s_term": {
+      "type": "object",
+      "description": "a goal's term",
+      "properties": {
+        "quantity": {
+          "description": "what is handed in, measured how",
+          "$ref": "#/$defs/goal_s_quantity"
+        },
+        "compare": {
+          "description": "how it compares (a goal refuses reaches)",
+          "type": "string",
+          "enum": [
+            "above",
+            "below",
+            "at_least",
+            "at_most",
+            "reaches",
+            "between",
+            "outside"
+          ]
+        },
+        "value": {
+          "description": "the bound (one-value comparisons)",
+          "type": "number"
+        },
+        "values": {
+          "description": "[low, high] (between, outside)",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "quantity",
+        "compare"
+      ],
+      "additionalProperties": false
+    },
+    "goal_s_quantity": {
+      "type": "object",
+      "description": "a goal's quantity",
+      "properties": {
+        "what": {
+          "description": "the quantity, or a species",
+          "type": "string"
+        },
+        "measure": {
+          "description": "how a species is measured (g, mol, ml, count, size, purity)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "what"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

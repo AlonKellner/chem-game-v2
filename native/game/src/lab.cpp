@@ -1,5 +1,6 @@
 // Lab: opening a bench, the small API (advance, stamps, steps and ticks), the view; build_name, levels (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "schema_check.hpp"
 
 namespace lab {
 
@@ -27,6 +28,27 @@ Lab::Lab(std::unique_ptr<Impl> impl) :
 Lab::~Lab() = default;
 
 std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
+	// (Stage 143, GAME_SPEC §13.8) an author's bench: of its format, or refused before anything of it is read
+	json bench;
+	try {
+		bench = json::parse(bench_json, nullptr, true, true);
+	} catch (const std::exception &e) {
+		why = std::string("the bench is not JSON: ") + e.what();
+		return nullptr;
+	}
+	const json format = bench.is_object() && bench.contains("format") ? bench.at("format") : json();
+	if (format != "chem-bench/1" && format != "chem-bench/2") {
+		why = "the bench's \"format\" is not \"chem-bench/2\" (or \"chem-bench/1\")";
+		return nullptr;
+	}
+	if (!schema::check(bench, *schema::table("chem-bench/2"), why)) {
+		why = "the bench's " + why;
+		return nullptr;
+	}
+	return build(bench_json, why);
+}
+
+std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 	json bench;
 	try {
 		bench = json::parse(bench_json, nullptr, true, true);
@@ -653,7 +675,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 		alone["items"] = json::array({ entry });
 		std::string no;
 		s.alone = alone;
-		s.made = Lab::open(alone.dump(), no);
+		s.made = Lab::build(alone.dump(), no);
 		if (!s.made) {
 			why = "the supply \"" + s.id + "\": " + no;
 			return nullptr;
