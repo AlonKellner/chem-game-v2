@@ -126,7 +126,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // a balance (Stage 50): an instrument under a vessel, as a burner is, with no cell and no edge
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply };
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
 enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In }; // (Stage 71) In: standing in another vessel
 
@@ -280,6 +280,7 @@ struct Item {
 	bool stem_found = false;
 	// (Stage 110) an electrode's material (chem::builtin_materials()'s id)
 	std::string material;
+	double set_volts = 0.0, set_amps = 0.0; // (Stage 151) a supply's settings: its voltage and its current's limit
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
@@ -391,7 +392,7 @@ inline bool from_bits(const json &j, double &v) {
 	return true;
 }
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -473,6 +474,9 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 	} else if (kind == "multimeter") {
 		w = 3; // (Stage 110) a handheld multimeter: its case and its display
 		h = 4;
+	} else if (kind == "supply") {
+		w = 4; // (Stage 151) a bench supply: its case, its two displays, its two terminals
+		h = 3;
 	} else if (kind == "spectrophotometer") {
 		w = 5; // a spectrophotometer (Stage 55): its well and its displays
 		h = 3;
@@ -1297,6 +1301,14 @@ struct Lab::Impl {
 	bool circuit_command(const std::string &what, const json &c, std::string &why); // stand (an electrode), lead, unlead, bridge
 	std::optional<double> meter_volts(const Item &meter) const; // the truth across its terminals (none: open)
 	std::optional<double> meter_reading(const Item &meter) const; // what it shows
+	// (Stage 151) a multimeter's current through its mA input (its leads on com and a), the truth and what it shows
+	std::optional<double> meter_amps(const Item &meter) const;
+	std::optional<double> meter_amps_reading(const Item &meter) const;
+	// (Stage 151) a supply's output as it is (its settings within its accuracy), and its voltage and current as the step
+	// left them (open: its voltage, nought); what its displays read back
+	void supply_output(const Item &supply, double &volts, double &amps) const;
+	void supply_now(const Item &supply, double &volts, double &amps) const;
+	void supply_reading(const Item &supply, double &volts, double &amps) const;
 	double rod_mol(const std::string &material) const; // a rod's metal
 };
 

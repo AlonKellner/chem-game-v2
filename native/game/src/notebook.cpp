@@ -59,7 +59,7 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 	if (q.what == "scale_ml") {
 		return v->read_ml;
 	}
-	if (q.what == "reads_g" || q.what == "volts") {
+	if (q.what == "reads_g" || q.what == "volts" || q.what == "amps") {
 		return measure(view, q); // a balance's display is an instrument's already (Stage 110: a multimeter's)
 	}
 	if (q.what == "kpa" && v->kind == "vessel") {
@@ -106,10 +106,22 @@ std::optional<Stated> stated(const LabView &view, const Quantity &q, double read
 		const instruments::Meter m = instruments::gauge();
 		return Stated{ "pressure gauge", m.accuracy, m.resolution };
 	}
+	if ((q.what == "volts" || q.what == "amps") && v->kind == "supply") {
+		// (Stage 151) a supply's read-back: within a share of it and an offset, to its step
+		const instruments::Supply p = instruments::supply();
+		const bool volts = q.what == "volts";
+		const double step = volts ? p.step_v : p.step_a, offset = volts ? p.offset_v : p.offset_a;
+		return Stated{ "supply", of_truth(volts ? p.accuracy_v : p.accuracy_a, step, offset) + offset, step };
+	}
 	if (q.what == "volts") {
 		const instruments::Multimeter m = instruments::multimeter();
 		const double counts = static_cast<double>(m.counts) * m.resolution_v;
 		return Stated{ "multimeter", of_truth(m.accuracy, m.resolution_v, counts) + counts, m.resolution_v };
+	}
+	if (q.what == "amps") { // (Stage 151) its mA input, on its 400 mA range
+		const instruments::Multimeter m = instruments::multimeter();
+		const double counts = static_cast<double>(m.counts_a) * m.resolution2_a;
+		return Stated{ "multimeter", of_truth(m.accuracy_a, m.resolution2_a, counts) + counts, m.resolution2_a };
 	}
 	if (q.what == "reads_g") {
 		// a balance: its linearity in proportion to the load less the tare, at most its linearity (OIML D 28)

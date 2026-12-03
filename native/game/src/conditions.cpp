@@ -16,7 +16,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts";
+			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps";
 }
 
 bool is_gas(const std::string &species) {
@@ -190,8 +190,10 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return q.what == "nm" ? std::optional<double>(v->nm) : q.what == "absorbance" ? v->absorbance : q.what == "holder" ? v->holder_c : std::nullopt; // (holder: Stage 56)
 	}
-	if (q.what == "volts" || v->kind == "multimeter" || v->kind == "electrode") { // (Stage 110) a multimeter's display: none with a lead off
-		return v->kind == "multimeter" && q.what == "volts" ? v->volts : std::nullopt;
+	if (q.what == "volts" || q.what == "amps" || v->kind == "multimeter" || v->kind == "electrode" || v->kind == "supply") {
+		// (Stage 110) a multimeter's display: none with a lead off; (Stage 151) its mA input's, a supply's two
+		const bool reads = v->kind == "multimeter" || v->kind == "supply";
+		return !reads ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
 	}
 	if (q.what == "reads_g" || v->kind == "balance") { // a balance's display (Stage 50): none while it is off
 		return v->kind == "balance" && q.what == "reads_g" && !v->overload ? v->display_g : std::nullopt;
@@ -337,8 +339,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		out.push_back(Quantity{ item.id, "valve", "g" });
 		return out;
 	}
-	if (item.kind == "multimeter") { // (Stage 110) what it reads
+	if (item.kind == "multimeter" || item.kind == "supply") { // (Stage 110) what it reads; (Stage 151) its mA input's, a supply's
 		out.push_back(Quantity{ item.id, "volts", "g" });
+		out.push_back(Quantity{ item.id, "amps", "g" });
 		return out;
 	}
 	if (item.kind == "electrode") {
@@ -602,6 +605,9 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "volts") { // (Stage 110) to a multimeter's last digit
 		return fmt("%.3f V", value);
+	}
+	if (q.what == "amps") { // (Stage 151) in mA, to its 60 mA range's last digit
+		return fmt("%.2f mA", 1000.0 * value);
 	}
 	if (q.what == "reads_g") { // to an analytical balance's 0.1 mg (Stage 50)
 		return fmt("%.4f g", value);

@@ -300,7 +300,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 				item.material = j.value("material", std::string());
 				const int32_t m = chem::material_of(item.material);
 				if (m < 0) {
-					why = "item \"" + item.id + "\": an electrode's material is one of data/electrodes.json's (zinc, copper)";
+					why = "item \"" + item.id + "\": an electrode's material is one of data/electrodes.json's (zinc, copper, graphite)";
 					return nullptr;
 				}
 				const chem::Circuit::Electrode rod;
@@ -317,6 +317,19 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 				impl->items.push_back(item);
 				continue;
 			}
+			if (kind == "supply") {
+				// (Stage 151) a bench supply: no matter, no cell; its work the mains' (along an edge to each electrode)
+				item.kind = Kind::Supply;
+				const instruments::Supply ps = instruments::supply();
+				item.set_volts = j.value("volts", 0.0);
+				item.set_amps = j.value("amps", 0.1);
+				if (!(item.set_volts >= 0.0 && item.set_volts <= ps.range_v) || !(item.set_amps > 0.0 && item.set_amps <= ps.range_a)) {
+					why = "item \"" + item.id + "\": a supply is set within its range (0 to 30 V, above 0 to 3 A)";
+					return nullptr;
+				}
+				impl->items.push_back(item);
+				continue;
+			}
 			if (kind == "spectrophotometer") {
 				// a spectrophotometer (Stage 55): no matter, no cell, no edge; set at a wavelength, not yet blanked
 				item.kind = Kind::Spectro;
@@ -329,7 +342,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode or multimeter";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter or supply";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {
@@ -630,6 +643,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why) {
 			}
 			if (syringe_of(item) != nullptr || thermometer_of(item) != nullptr) { // (Stage 79) its plunger's hand's work; (Stage 100) a thermometer's glass's
 				item.plunges = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
+			}
+			if (item.kind == Kind::Electrode) {
+				// (Stage 151) a supply's work, into the rod's metal; and the circuit's heat to the room (its energy's way: no
+				// conduction along it, the rod's heat goes to the air)
+				b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
+				b.add_edge(item.cell, impl->room, PHASES_NONE, 0.0);
 			}
 			if (item.spirit.on) { // (Stage 124) a spirit burner's match
 				item.spirit.match = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
