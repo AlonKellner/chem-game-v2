@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 149; the settlings' corpus and a step's cost by process; signed off by the user: "Approved, land 149 and proceed")
+## 0.151.2 (2026-12-03, Stage 149; the settlings' corpus and a step's cost by process; signed off by the user: "Approved, land 149 and proceed")
 
 - §3, **the settlings' corpus and a step's cost by process** (Stage 149, `docs/TDD_149_CORPUS.md`; the redesign's
   T-CORE-1, toward R-CORE-1, `docs/roadmap/REDESIGN.md`). No behaviour changes: every digest stands. `chem_tool pace
