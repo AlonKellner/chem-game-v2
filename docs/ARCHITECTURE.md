@@ -290,6 +290,8 @@ paragraph: a line break inside one reads as a space.
   what stands on an instrument picked before it (`item_at`); the experiment `combustion`.
   Stage 130: a drained filter crucible on its suction flask dried by the air its pump draws through it (`Lab::Impl::suction_air`, `cake_keeps_m3`,
   in `set_exchanges`); the experiments `alum` and `ammine`.
+  Stage 138: their analyses, no new code: `alum`'s water by heating (the NBS 3-hydrate and burnt alum, two first-order dehydrations),
+  `ammine`'s copper by absorbance against tetrammine standards; the tests' `Pupil::mol`.
 - (Stage 109) the optics: a clear surface's first reflection, its share, place and way kept by both tracers (`Traced.m_*`, `GroupLanding.m_*`), the room read along it (`mirror_room`), kept at a beam's nodes (`KEPT_VECS` 30) and shown by `body_does`.
 - (Stage 143) `schema.hpp`: the formats, declared once (GAME_SPEC §13.8): `lab::schema::Key` and `Object` (a key's types, required, unit, range, words, what it holds; an object's variants by a key, its free names), one table per format in `schema_tables.cpp` (`chem-bench/2` (and `/1`), `chem-tutorial/1`, `chem-experiments/1`, `chem-play/1`, `chem-session/1`, `command`), `check` (an unknown key, a wrong type, a value out of range or not of its words, a missing key, named where, with the nearest key), `json_schema` (JSON Schema 2020-12 from the same tables); `Lab::open`, `Lab::command`, the tutorial's, the play's and the catalogue's readers check before they read (`Lab::build` unchecked: a save's supplies).
 

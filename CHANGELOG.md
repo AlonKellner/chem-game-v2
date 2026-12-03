@@ -10,6 +10,23 @@
   `data/schema/`). ctest holds every authored file to its format, the printed schemas to the tables, and every
   declared key to a loader that reads it. Saves still load. The oven's and four lamps' unread `label`s are removed.
 
+## 0.138.0 (2026-12-02, Stage 138; alum's water and the ammine's copper; signed off by the user: "Approved, land")
+
+- §9 and §13, **Stage 130's analyses** (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`; curriculum experiment 51; the user's
+  "Later stage" at Stage 130's sign-off): `alum` goes on to heat about 1 g of its alum in a porcelain crucible over the
+  burner until burnt alum is left, weighed: the water given off and x in KAl(SO₄)₂·xH₂O; `ammine` goes on to make
+  about 0.3 g of its salt up to 100 mL in 1 M ammonia and read it at 600 nm against four tetrammine standards in the
+  same ammonia: the copper's concentration and the salt's copper by mass. Each report's truth from what the vessels
+  hold; the yields' truths add the portion tipped out back.
+- **Alum's water** (§9): KAl(SO₄)₂·12H₂O → KAl(SO₄)₂·3H₂O + 9 H₂O(g) → KAl(SO₄)₂ + 3 H₂O(g), NBS's 3-hydrate and
+  burnt alum (Table 100), each step first order in its solid: Dai, Ling and Wang 2012's activation energies (95.9 and
+  159.6 kJ/mol; the last step's prefactor as published), the first's prefactor calibrated to Sun et al. 2019's
+  thermogravimetry (nine waters lost by 200 C at 10 C/min, the last three past 250 C), held by `measured: potassium alum
+  heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as Sun et al. measured` and
+  `measured: burnt alum and alum's trihydrate have NBS's Gibbs energies of formation at 25 C`.
+- §13.7, **a damp powder is tipped by mass**: the screen's typed amount is grams where what is in hand holds solids
+  and its liquid is less than they are in volume (before, a drained cake's last trace of its wash made it mL, and a
+  tip of "1 g" took the whole cake).
 ## Stage 141 (2026-12-02; GAME_SPEC stays 0.137.2: documents only, no behaviour of the game changes)
 
 - `docs/roadmap/` (`docs/TDD_141_ROADMAP.md`; the user, 2026-12-02: "plan the creation of an in depth document,
