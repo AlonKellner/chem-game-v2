@@ -381,6 +381,13 @@
 			"tutorial": "tutorials/thermometer.json"
 		},
 		{
+			"id": "galvanic_cell",
+			"title": "A galvanic cell",
+			"summary": "A zinc rod in zinc sulfate and a copper rod in copper sulfate, read by a multimeter: nothing until a salt bridge of potassium nitrate in agar joins the two solutions, then 1.10 V, the copper positive. Its two halves' potentials' difference.",
+			"bench": "benches/galvanic_cell.json",
+			"tutorial": "tutorials/galvanic_cell.json"
+		},
+		{
 			"id": "gravimetric",
 			"title": "Chloride by weight",
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",

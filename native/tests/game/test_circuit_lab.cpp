@@ -136,3 +136,40 @@ TEST_CASE("circuit lab: saved with its rods stood, its leads and its bridge, and
 	CHECK(again->digest() == l->digest());
 	CHECK(item(*again, "meter").volts == item(*l, "meter").volts);
 }
+
+// ---- the experiment galvanic_cell (data/tutorials/galvanic_cell.json), played through the screen
+
+namespace {
+
+void completed(pupil::Pupil &p) {
+	REQUIRE(p.tutorial().state == lab::TutorialView::Complete);
+	CHECK(p.ui->lab().view().conserved);
+	CHECK(p.drawn("Tutorial complete"));
+	for (const std::string &r : p.tutorial().results) {
+		MESSAGE(r);
+	}
+}
+
+} // namespace
+
+TEST_CASE("experiment galvanic_cell: followed with its own gestures, strict, the meter reads nothing until the bridge is laid, then 1.10 V (Stage 110)") {
+	pupil::Pupil p("data/benches/galvanic_cell.json", "data/tutorials/galvanic_cell.json");
+	CHECK(pupil::follow_through(p, 600) > 3);
+	completed(p);
+	REQUIRE(p.item("meter").volts);
+	CHECK(*p.item("meter").volts == doctest::Approx(1.10).epsilon(0.01));
+	CHECK(p.item("zinc").stands_in == "zinc_beaker");
+	CHECK(p.item("copper").stands_in == "copper_beaker");
+}
+
+TEST_CASE("experiment galvanic_cell: played as a person plays it, strict, it completes (Stage 110)") {
+	pupil::Pupil p("data/benches/galvanic_cell.json", "data/tutorials/galvanic_cell.json");
+	pupil::play_as_person(p, 600);
+	completed(p);
+}
+
+TEST_CASE("experiment galvanic_cell: followed with its own gestures, free, it completes (Stage 110)") {
+	pupil::Pupil p("data/benches/galvanic_cell.json", "data/tutorials/galvanic_cell.json", false);
+	pupil::follow_through(p, 600);
+	completed(p);
+}

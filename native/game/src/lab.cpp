@@ -848,6 +848,9 @@ LabView Lab::view() const {
 		out.supplies.push_back(std::move(v));
 		out.copies.push_back(s.copies);
 	}
+	for (const Lab::Impl::Lead &l : m.leads) { // (Stage 110)
+		out.leads.push_back({ l.a, l.b });
+	}
 	for (const Impl::Tubing &t : m.tubings) { // (Stage 97) the glass tubing laid
 		if (!t.off) {
 			out.tubings.push_back(m.tubing_view(t));

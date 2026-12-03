@@ -2604,6 +2604,10 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   within a year of calibration at 18 to 28 °C; input impedance above 10 MΩ (nominal, < 100 pF; the family's sheet,
   none read for the 115 alone). Its lead: copper at 1.68e-8 Ω m (the CRC Handbook's, 20 °C), a metre of 0.5 mm² wire
   (design), some 0.03 Ω.
+- **The rods and leads as drawn** (`data/optics/media.json`'s surfaces, calibrated): each rod's metal's reflectance at
+  normal incidence from its n and k (zinc 0.86, flat; copper 0.58 at 450 nm rising to 0.97 at 650), two thirds of it,
+  a round rod in the room's diffuse light: zinc a grey of 0.56, copper 0.36 with a band at 640 nm. A rod is drawn as a
+  surface, not yet traced as a metal inside the liquid it stands in (TDD 110, Open).
 - Held by `measured: zinc and copper in their 1 M sulfates exchange Parsons' current, log i0 = -4.7 A/cm2, by Butler
   and Volmer's law with a transfer coefficient of one half`, `measured: the limiting current at a vertical rod is
   Wilke, Eisenberg and Tobias's free convection, about the 5/4 power of the concentration`, `measured: zinc sulfate's

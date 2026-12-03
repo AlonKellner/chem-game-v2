@@ -258,7 +258,7 @@ inline void play_as_person(Pupil &p, double wait_s) {
 		const std::string title = p.tutorial().title;
 		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(p.ui->tutorial()->gestures())) {
 			p.person(g);
-			INFO("step " << step + 1 << ": " << title);
+			INFO("step " << step + 1 << ": " << title << " (" << std::string(g.drag ? "drag " : "click ") << g.what << (g.drag ? " to " + g.to : std::string()) << ")");
 			REQUIRE_MESSAGE(!p.ui->lab().failed(), "step " << step + 1 << " (" << title << "): " << p.ui->message());
 			CHECK_MESSAGE(p.ui->message().empty(), p.ui->message());
 			if (p.tutorial().state != TutorialView::Running) {

@@ -323,6 +323,7 @@ struct LabView {
 	std::vector<ItemView> supplies;
 	std::vector<int> copies;
 	std::vector<TubingView> tubings; // (Stage 97) the glass tubing laid, in the order laid
+	std::vector<std::pair<std::string, std::string>> leads; // (Stage 110) each lead's two terminals (an electrode's id, "meter.com")
 	// the trash's elements, oldest first, as indices into `items`: the last is the newest, what `restore` brings
 	// back; a circuit is one element, with what it holds
 	std::vector<int> trash;

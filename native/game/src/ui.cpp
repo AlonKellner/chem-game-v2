@@ -811,6 +811,25 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		rest = what.substr(prefix.size());
 		return true;
 	};
+	if (what.rfind("clip:", 0) == 0) { // (Stage 110) where a lead clips onto an electrode: its rod's top
+		const int at = m.item_index(std::string(what.substr(5)));
+		if (at < 0 || m.view.items[static_cast<size_t>(at)].kind != "electrode") {
+			return false;
+		}
+		const Rect r = m.rect(at);
+		x = r.cx();
+		y = r.y + 0.06f * r.h;
+		return true;
+	}
+	if (what.rfind("jack:", 0) == 0) { // (Stage 110) a multimeter's jack: "jack:meter.com"
+		const std::string name(what.substr(5));
+		const size_t dot = name.rfind('.');
+		const int at = dot == std::string::npos ? -1 : m.item_index(name.substr(0, dot));
+		if (at < 0) {
+			return false;
+		}
+		return centre(Impl::meter_jack(m.rect(at), name.substr(dot + 1) == "v"));
+	}
 	std::string_view rest;
 	if (what == "cabinet") {
 		x = CABINET.cx();
@@ -1255,6 +1274,9 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	}
 	if (what == "panel:tube" || what == "panel:attach") { // (Stage 79)
 		return m.could_join() && (m.view.items[static_cast<size_t>(m.to)].syringe == (what == "panel:tube")) && centre(Impl::join_button());
+	}
+	if (what == "panel:bridge") { // (Stage 110)
+		return m.could_bridge() && centre(Impl::bridge_button());
 	}
 	if (what == "panel:stand") { // (Stage 71)
 		return m.could_stand() && centre(Impl::stand_button());

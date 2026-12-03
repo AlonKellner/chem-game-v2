@@ -136,6 +136,29 @@ auto Ui::Impl::compose() -> void {
 			bodies[k].image_h = shows.h;
 			bodies[k].image_hash = shows.hash;
 			thing(who, "holder", OpticsBody::Slab, viewer_holder(r), 4.0f * s, "burner_metal", nullptr, in_hand);
+		} else if (v.kind == "electrode") {
+			// (Stage 110) a rod of its metal, upright
+			bar(who, "rod", r.cx(), r.y, r.cx(), r.y + r.h, r.w, v.material == "zinc" ? "zinc_rod" : "copper_rod", in_hand);
+		} else if (v.kind == "multimeter") {
+			// (Stage 110) its case, its display showing its reading (dashes with a lead off; dark off the bench), its jacks
+			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
+			Picture &shows = meters[v.id];
+			char says[32] = "";
+			if (v.place == "bench") {
+				if (v.volts) {
+					std::snprintf(says, sizeof says, "%.3f", *v.volts);
+				} else {
+					std::snprintf(says, sizeof says, "-.---");
+				}
+			}
+			instruments::plot_display(says, shows);
+			const size_t k = thing(who, "display", OpticsBody::Screen, meter_display(r), 1.0f * ks, "lcd_black", nullptr, in_hand);
+			bodies[k].image = shows.rgb.data();
+			bodies[k].image_w = shows.w;
+			bodies[k].image_h = shows.h;
+			bodies[k].image_hash = shows.hash;
+			thing(who, "com", OpticsBody::Slab, meter_jack(r, false), 2.0f * ks, "lead_black", nullptr, in_hand);
+			thing(who, "v", OpticsBody::Slab, meter_jack(r, true), 2.0f * ks, "lead_red", nullptr, in_hand);
 		} else if (v.kind == "balance") {
 			// a balance (Stage 50): its case, its pan of steel, its display showing its reading (dark off the bench)
 			const float s = r.w / BALANCE_W;
@@ -361,6 +384,25 @@ auto Ui::Impl::compose() -> void {
 			for (size_t k = probe_first; k < bodies.size(); ++k) {
 				bodies[k].hidden |= PANEL_BIT;
 			}
+		}
+	}
+	// (Stage 110) the leads: each from its multimeter's jack, sagging, to the top of its electrode's rod; red from a v
+	for (const auto &[a, b] : view.leads) {
+		const std::string &jack = a.find('.') != std::string::npos ? a : b, &rod = jack == a ? b : a;
+		const size_t dot = jack.rfind('.');
+		const int meter = item_index(jack.substr(0, dot)), at = item_index(rod);
+		if (meter < 0 || at < 0 || meter >= supply_base || at >= supply_base) {
+			continue;
+		}
+		const bool red = jack.substr(dot + 1) == "v";
+		const Rect j = meter_jack(drawn(meter), red), e = drawn(at);
+		const float ox = j.cx(), oy = j.cy(), ex = e.cx(), ey = e.y + 0.02f * e.h;
+		const float sag = 20.0f + 0.2f * std::hypot(ox - ex, oy - ey);
+		static const char *const LEAD[] = { "lead 0", "lead 1", "lead 2", "lead 3", "lead 4", "lead 5" };
+		for (int k = 0; k < 6; ++k) {
+			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
+			bar(rod + ":" + jack, LEAD[k], ex + (ox - ex) * t0, ey + (oy - ey) * t0 + sag * 4.0f * t0 * (1.0f - t0), ex + (ox - ex) * t1, ey + (oy - ey) * t1 + sag * 4.0f * t1 * (1.0f - t1),
+					3.0f * px_scale(), red ? "lead_red" : "lead_black", false);
 		}
 	}
 	const size_t after_probes = bodies.size();

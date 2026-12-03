@@ -239,8 +239,8 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			v.absorbance = spectro::reading(spectro::model(), m.spectro_signal(item), item.blank);
 			v.overload = !v.absorbance;
 		}
-	} else if (item.kind == Kind::Viewer || item.kind == Kind::Thermal) {
-		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // it stands in the room's air
+	} else if (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter) {
+		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // it stands in the room's air (Stage 110: a multimeter, no cell)
 	} else if (item.kind != Kind::Burner) {
 		// a layered vessel (Stage 47) reads as a whole: its column's contents, at the temperature they come to
 		const bool layered = item.kind == Kind::Vessel && m.layered(item);

@@ -311,6 +311,14 @@ auto Ui::Impl::could_stand() const -> bool {
 	return a.kind == "vessel" && b.kind == "vessel" && !a.glassware.empty() && !b.glassware.empty() && b.nominal_ml > a.nominal_ml;
 }
 
+auto Ui::Impl::could_bridge() const -> bool {
+	if (!panel || from < 0 || to < 0) {
+		return false;
+	}
+	const ItemView &a = view.items[static_cast<size_t>(from)], &b = view.items[static_cast<size_t>(to)];
+	return a.kind == "vessel" && b.kind == "vessel" && !a.glassware.empty() && !b.glassware.empty() && a.liquid_ml > 0.0 && b.liquid_ml > 0.0 && a.place == "bench" && b.place == "bench";
+}
+
 auto Ui::Impl::tip_buttons() const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	if (!panel || from < 0) {
