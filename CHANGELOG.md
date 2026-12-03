@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Stage 156 (2026-12-03; GAME_SPEC stays 0.154.0: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/` (the user, 2026-12-03: "With your refactor, I expect to reach x100 for all experiments"; then
+  "Approved, make those plan changes and proceed"): the redesign's speed requirement, R-CORE-1, is 100x in every
+  experiment while no hand is at work, where it was 10x. Where the experiments stand against it, from
+  `data/pace.json` after Stage 154: 10 of 71 at 100x or more in their worst ten seconds, 22 at 30 to 100x, 33 at 10
+  to 30x, 6 under 10x. Three stages are added to `REDESIGN.md` and `ROADMAP.md`: T-CORE-14, the lab's steps on a
+  thread of their own (a whole core in place of 3 ms of a frame, the same steps); T-CORE-15, a step of higher order
+  with its own error estimate in place of the guide's calibrated limits (the user's decision at its stage);
+  T-DEV-4, the pace survey's samples also at the 100x step's cap. What is least sure of reaching it is written down
+  (`REDESIGN.md` §8: the flame's scenes, the bell jar, the ammine salt).
+
 ## 0.154.0 (2026-12-03, Stage 154; a pace sample checks as the screen does; signed off by the user: "Approved, land")
 
 - §3, **the pace floors measured as a player's frames run** (Stage 154, `docs/TDD_154_PACE_CHECKS.md`; found by the
