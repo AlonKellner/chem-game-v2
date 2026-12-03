@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 155; electrochemistry's follow-ups: a divider for the iodide, the battery's discharge, 0.3 A)
+## Unreleased (2026-12-03, Stage 155; electrochemistry's follow-ups: a divider for the iodide, the battery's discharge, 0.3 A; signed off by the user: "Approved, land and proceed")
 
 - §4, §9, §13 and §18, **electrochemistry's follow-ups** (`docs/TDD_155_ELECTROCHEMISTRY_FOLLOWUPS.md`; the user,
   2026-12-03): `iodide_electrolysis` lays a **porous divider** between its rods, its two colours apart for minutes (the

@@ -12,7 +12,7 @@ The user, 2026-12-03, after Stage 140 landed: "Electrochemistry follow-ups": the
 | 155.1 | The iodide split behind a porous divider: the experiment's step lays one between the rods; its colours stay apart for minutes (the pink 126×, the triiodide 44×) | done |
 | 155.2 | The battery discharged through a 10 Ω resistor and the multimeter for ten minutes, the zinc weighed before and after (30 mA, 18 C, 6.2 mg, Faraday's) | done |
 | 155.3 | 0.3 A through potassium iodide (TDD 151 Open): heat conduction, the circuit's solve, J2 and J3 at thin layers | done |
-| 155.4 | Docs, the commit gate and the pre-land, the user's sign-off | docs done; awaiting the user |
+| 155.4 | Docs, the commit gate and the pre-land, the user's sign-off | done (2026-12-03) |
 
 ## 155.3: what 0.3 A through potassium iodide found
 
