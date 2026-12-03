@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 157; the pace at the target's step)
+## Unreleased (2026-12-03, Stage 157; the pace at the target's step; signed off by the user: "Approved, land")
 
 - §3, **the pace floors at 100x's step too** (Stage 157, `docs/TDD_157_PACE_100X.md`; the roadmap's T-DEV-4; the user,
   2026-12-03: R-CORE-1 is 100x in every experiment while no hand is at work, and "Take it"): at each point a second

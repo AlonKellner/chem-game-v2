@@ -29,7 +29,7 @@ changes no behaviour of the game: every digest, and every pace record's 10x figu
 | Phase | Topic | Status |
 |---|---|---|
 | 157.1 | `sample` at a speed's cap; `x100` in the JSON; `check_pace.py` and `pace_survey.py`; self-tests | Done |
-| 157.2 | The survey at both caps, `data/pace.json`'s `x100`, the documents; the gate, the pre-land, the user's sign-off | The survey and the record done |
+| 157.2 | The survey at both caps, `data/pace.json`'s `x100`, the documents; the gate, the pre-land, the user's sign-off | Done (signed off: "Approved, land") |
 
 ## Measured
 
