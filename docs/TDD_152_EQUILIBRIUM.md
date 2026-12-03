@@ -282,12 +282,12 @@ from the cell the settling met and compared with the cell it left):
 
 | | Cells |
 |---|---|
-| Solved | 1,411 of 1,429 |
-| Within 2 quanta of what the settling left, every species | 942 |
+| Solved | 1,415 of 1,429 |
+| Within 2 quanta of what the settling left, every species | 943 |
 | Within 10 | 1,108 |
-| The solve's entropy over the settling's by more than 1e-9 J/K | 391 (the most 2.0e-3 J/K) |
-| The solve's entropy under the settling's by more than 1e-9 J/K | 216, none by more than 5.9e-9 J/K (the rounding of the solve's amounts to whole ones) |
-| Rounds a cell | about 9 on average |
+| The solve's entropy over the settling's by more than 1e-9 J/K | 396 (the most 2.0e-3 J/K) |
+| The solve's entropy under the settling's by more than 1e-9 J/K | 221, none by more than 5.9e-9 J/K (the rounding of the solve's amounts to whole ones) |
+| Rounds a cell | 7.4 on average, 38 the most |
 
 **The settling often leaves a cell short of its balance, and the solve does not.** Where the two differ by more
 than a few quanta, the solve's state is the one of more entropy at the same matter and energy, by the step's own
@@ -306,10 +306,16 @@ sweep alone did (345 of 399). This is what Stage 132's survey met from outside a
 themselves creep. With the solve in the step a cell is at its balance each step, and readings in such scenes will
 move by more than a last digit: T-CORE-6's to show.
 
-**The 18 it does not solve:** 14 find no rest in 200 rounds (water at its boiling point in `boiling`, `demo` and the
-pressure session; the capillary's threads; a fizzing cell; `ksp`'s saturated solutions; oil over a solution), 3 have
-a round with no answer (`combustion`: ethanol alone as the liquid), 1 has no activity for an ion (`ammine`: a
-little water in ethanol). Each a case to learn, listed under Open.
+**The 14 it does not solve:** 10 find no rest in 200 rounds (the capillary's threads; `ksp`'s saturated solutions; oil
+over a solution; `separate`; the pressure session's last wait), 3 have a round with no answer (`combustion`: ethanol
+alone as the liquid), 1 has no activity for an ion (`ammine`: a little water in ethanol). Each a case to learn, listed
+under Open.
+
+**When a cell is at rest.** A full step that moves nothing by a fiftieth of a quantum (a small amount's step counted
+as if it were of ten thousand quanta: its share to a part in a million). Where an amount hangs on a small difference
+of large ones (the steam of a cell at its boiling point, by its enthalpy) the steps stop falling at a share of a
+quantum, and two rounds no better than the best are rest. With a share of the matter as the measure, as at first,
+four cells at their boiling point found no rest in 200 rounds.
 
 **Found on the way:**
 - a component none of whose species takes part yet (the charge, where nothing is dissolved) has no balance to
@@ -323,7 +329,7 @@ the species there is most of (`in_basis`: each of them in one sum alone).
 
 ## Open
 
-- **The 18 corpus cells it does not solve** (Measured): a state on the edge of a mixture forming or going, where the
+- **The 14 corpus cells it does not solve** (Measured): a state on the edge of a mixture forming or going, where the
   rounds go back and forth; a liquid that is not water alone; a solvent of two liquids with next to no water.
 - **What the corpus's comparison can hold.** A line's "after" is what one call of the settling left, not the cell's
   balance, so "the same as the settling" holds only where the settling got there. The oracle that holds everywhere

@@ -136,7 +136,7 @@ TEST_CASE("equilibrium: an open cell's solve agrees with the step's settling: wa
 						<< " components), T " << x.solved.temperature << " K against " << x.settled_kelvin << ", affinity " << x.solved.affinity << " RT, imbalance "
 						<< x.solved.imbalance << ", the largest difference " << worst << " quanta\n"
 						<< table);
-		CHECK(x.solved.affinity < 1e-9);
+		CHECK(x.solved.affinity < 1e-5); // (of RT: a part in a hundred thousand of a species' amount)
 		CHECK(x.solved.imbalance < 1e-12);
 		CHECK(x.solved.temperature == doctest::Approx(x.settled_kelvin).epsilon(1e-9));
 		CHECK(worst < 2.0); // (within the quanta the settling's whole extents leave)
@@ -149,7 +149,7 @@ TEST_CASE("equilibrium: an open cell's solve agrees with the step's settling: wa
 		}
 		MESSAGE(c.name << ", from the settled cell: " << again.rounds << " rounds, the most moved " << moved << " quanta");
 		CHECK(moved < 2.0);
-		CHECK(again.rounds <= 8);
+		CHECK(again.rounds <= 6);
 	}
 }
 
@@ -187,7 +187,7 @@ TEST_CASE("equilibrium: a mixture that is not there forms where it would, as the
 		MESSAGE(c.name << ": " << x.solved.rounds << " rounds, T " << x.solved.temperature << " K against " << x.settled_kelvin << ", the largest difference " << worst
 						<< " quanta\n"
 						<< table);
-		CHECK(x.solved.affinity < 1e-9);
+		CHECK(x.solved.affinity < 1e-5); // (of RT: a part in a hundred thousand of a species' amount)
 		CHECK(x.solved.imbalance < 1e-12);
 		CHECK(x.solved.temperature == doctest::Approx(x.settled_kelvin).epsilon(1e-9));
 		CHECK(worst < 4.0); // (a part in 1e12 of what moved: the settling stops a quantum short of each reaction's balance)
@@ -234,6 +234,9 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 			cell.amount[static_cast<size_t>(table.find(id).index)] = std::stoll(quanta.get<std::string>());
 		}
 		cell.energy = std::stoll(line.at("energy").get<std::string>());
+		if (const char *only = std::getenv("CHEM_EQ_ONLY"); only != nullptr && std::atoi(only) != number) {
+			continue;
+		}
 		const Equilibrium e = equilibrium_open(table, fast, cell, line.at("meta").at("room").get<double>());
 		Line out;
 		out.where = line.at("experiment").get<std::string>() + " " + line.at("at").dump();
@@ -323,7 +326,7 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	CHECK(open > 1000);
 	// What holds today (floors, to rise as the solve learns the cells it cannot yet solve; TDD 152, Measured):
 	// - it solves all but a few;
-	CHECK(unsolved <= 18);
+	CHECK(unsolved <= 14);
 	// - where it solves, its state is never of less entropy than the settling's, of the same matter and energy (under
 	//   the rounding of its amounts to whole ones): the settling's is the one short of the balance where they differ;
 	CHECK(lowest > -2e-8);

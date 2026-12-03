@@ -20,6 +20,8 @@
 #include <cmath>
 #include <array>
 #include <cstddef>
+#include <cstdio>
+#include <cstdlib>
 #include <string>
 
 namespace chem {
@@ -264,6 +266,9 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 	std::vector<double> a, x;
 	std::vector<size_t> column(reacting, 0);
 	std::vector<std::vector<double>> cm;
+	double best = INFINITY;
+	int stale = 0;
+	const bool trace = std::getenv("CHEM_EQ_TRACE") != nullptr; // (a look at the rounds, while the solve is made)
 	for (out.rounds = 1; out.rounds <= ROUNDS; ++out.rounds) {
 		if (!temperature(kelvin, capacity)) {
 			out.why = "the cell has no temperature";
@@ -464,30 +469,54 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 		if (most > 2.0) {
 			take = std::min(take, 2.0 / most);
 		}
-		double moved = 0.0, traces = 0.0;
+		// how far the round moved anything, in quanta (a small amount's step as if it were of ten thousand quanta:
+		// what counts of it is its share, to a part in a million)
+		double moved = 0.0;
 		for (size_t r = 0; r < reacting; ++r) {
 			if (solid[r]) {
 				if (active[r]) {
 					const double now = m[r] + take * step[r];
-					moved = std::max(moved, std::fabs(step[r]) / (matter > 0.0 ? matter : 1.0));
+					moved = std::max(moved, std::fabs(step[r]) / MOL_PER_QUANTUM);
 					out.quanta[at[r]] = now > 0.0 ? now / MOL_PER_QUANTUM : 0.0;
 					if (!(now > 0.0) && step[r] < 0.0) {
 						active[r] = 0; // used up
-						moved = 1.0;
+						moved = INFINITY;
 					}
 				}
 			} else if (active[r]) {
+				moved = std::max(moved, std::fabs(step[r]) * std::max(out.quanta[at[r]], 1e4));
 				// (a trace falls by thirty powers of e in a round at most: it stays an amount)
 				out.quanta[at[r]] *= exp(std::max(take * step[r], -30.0));
-				if (m[r] > MAJOR * matter) {
-					moved = std::max(moved, std::fabs(step[r]));
-				} else {
-					traces = std::max(traces, std::fabs(step[r]));
+			}
+		}
+		if (trace) {
+			size_t there = 0;
+			for (size_t r = 0; r < reacting; ++r) {
+				there += solid[r] && active[r];
+			}
+			std::fprintf(stderr, "round %3d: T %.9f take %.3e moved %.3e quanta, best %.3e gas %d liquid %d solids %zu matter %.6e tau %.3e\n", out.rounds, kelvin, take, moved, best, gas, liquid,
+					there, matter, tau);
+			if (out.rounds % 20 == 0 || out.rounds <= 3) {
+				for (size_t r = 0; r < reacting; ++r) {
+					if (active[r]) {
+						std::fprintf(stderr, "    %-26s m %.6e step %+.3e\n", std::string(def[r]->id).c_str(), m[r], step[r]);
+					}
 				}
 			}
 		}
-		if (take < 1.0 || moved > 1e-11 || traces > 1e-7) {
+		// At rest: a full step that moved nothing by a fiftieth of a quantum. Or as near as the numbers come: where
+		// an amount hangs on a small difference of large ones (the steam of a cell at its boiling point, by its
+		// enthalpy), the steps stop falling at a share of a quantum and two rounds no better than the best are rest.
+		if (take < 1.0) {
+			stale = 0;
 			continue;
+		}
+		if (moved > 0.02) {
+			stale = moved < 2.0 && moved > 0.5 * best ? stale + 1 : 0;
+			best = std::min(best, moved);
+			if (stale < 2) {
+				continue;
+			}
 		}
 		// at rest: a solid that is not there and would form joins, the one furthest past its saturation
 		size_t forms = reacting;
@@ -506,6 +535,8 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 		}
 		if (forms < reacting) {
 			active[forms] = 1;
+			best = INFINITY;
+			stale = 0;
 			continue;
 		}
 		// a liquid where the cell is dry: one would form pure, at activity 1 (the furthest past its saturation); what
