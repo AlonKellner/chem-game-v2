@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 164; the lab's steps on a thread of their own)
+## 0.164.0 (2026-12-03, Stage 164; the lab's steps on a thread of their own)
 
 - `docs/TDD_164_STEPPER.md` (GAME_SPEC §13.1 The steps on a thread of their own, §19; the redesign's T-CORE-14;
   R-CORE-1). **No behaviour of the lab changes: no digest, no record, no golden moves.** Where a host asks
