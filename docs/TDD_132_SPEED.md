@@ -38,9 +38,9 @@ survey says which.
 | Phase | Topic | Status |
 |---|---|---|
 | 132.1 | `lab::perform` (the pupil's gestures in the game layer), `Lab::guide_reason`, `chem_tool pace`, `tools/pace_survey.py`; the table | Done (landed first, 2026-12-02) |
-| 132.2 | General remedies (what every step pays), measured | The guide's two changes, the closure's budget, `solve_together` landed first (2026-12-02); the costly steps go on |
-| 132.3 | Particular remedies (the scenes the table finds under 27.8: the bell jar first), measured | |
-| 132.4 | The gate entry (`data/pace.json`'s floors), documents, the commit gate and the pre-land, the user's sign-off | |
+| 132.2 | General remedies (what every step pays), measured | Done: the guide's two changes, the closure's budget, `solve_together` (landed first, 2026-12-02); a tube's roots kept, a vessel's shape kept, the joint solve's combinations |
+| 132.3 | Particular remedies (the scenes the table finds under 27.8: the bell jar first), measured | The thermometer and ammine (the costly steps); the rest by the redesign (the user, 2026-12-02 and 2026-12-03: docs/roadmap/REDESIGN.md's T-CORE tracks) |
+| 132.4 | The gate entry (`data/pace.json`'s floors), documents, the commit gate and the pre-land, the user's sign-off | `tools/check_pace.py`, a `pace_<id>` entry each (the user, 2026-12-03: "Gate entry and close") |
 
 ## Measured
 
@@ -114,6 +114,11 @@ standardise, yield, magnesium_oxide, hardness 8.2x to 9.6x. Most of what is left
 1/240 s, held by a solid that grows or goes through a refilled solute, a crucible's or a lamp's hidden heat, an ion at a
 titration's end point), not their cost: the guide's limits, for the user.
 
+**The record** (2026-12-03, after the slope start and main merged: 69 experiments, **22 under 10x**, the machine shared
+with main's sanitizer run): `build/pace_survey5.json`, recorded as `data/pace.json` by `tools/check_pace.py --record`.
+Its floors: each experiment's guided steps (all its samples', and the most in one) no more than a tenth over, its worst
+sample's CPU no less than half the record's (or of 27.8); a ctest `pace_<id>` each (ammine's the longest, 7 minutes).
+
 ## Found
 
 - **The demo's guided steps grew 3.5 times since Stage 117** (187,576 against 53,538): 140,000 of them in its boiling
@@ -168,16 +173,30 @@ titration's end point), not their cost: the guide's limits, for the user.
   complexes: neutralisation 25,809 J/mol from its balance).
 - **Ammine's "about 20 mL poured" asked for 20.4 mL or more**: its beaker held 40.93 mL with 19.95 g of water, and its
   check was the beaker's water under 10 g; a hand's pour misses by up to a tenth, drawn by the step it is made at, and
-  the steps before it changed (the joint solve above): 19.63 mL poured, 10.38 g left. The check is now under 11.5 g
+  the steps before it changed (the joint solve above): 19.63 mL poured, 10.38 g left. Stage 138 on main had made it
+  under 12 g meanwhile (taken at the merge); this stage had 11.5 g
   (17.4 mL or more).
-- **A ghost's first reach by its last slope** (tried, not kept): the thermometer at 24x, but a tube lying at rest in
-  water then let a quantum cross at its mouths now and then (2e-8 Pa of drive, inside the closure's tolerance of about
-  seven quanta's volume), and `capillary: a tube of air lying under water` holds no more than 6 crossings in 300 steps
-  (0 before, 9 to 62 with it, by where in its tolerance the root landed). For the user: the test's bound, or the
-  start.
+- **A ghost's first reach by its last slope** (kept, the user's choice, 2026-12-03: "Allow quanta"): the thermometer
+  about 24x alone (16x beside the main's sanitizer run). A tube lying at rest in water then lets a quantum cross at its
+  mouths now and then (2e-8 Pa of drive, inside the closure's tolerance of about seven quanta's volume): `capillary: a
+  tube of air lying under water` counts the crossings under the tolerance's volume apart (0 before; 4 of them now,
+  2.2e-13 kg in all, held under a millionth of the tube's water) and holds the rest to 6 as before (5).
+- **Main's verification after the first land** (`lab_tests.experiments.135`, copper_cycle followed free, waited at
+  37.44 mL of 40): the acid's check read the beaker's volume, which its boiling to black moves with the guide's steps.
+  Fixed the same way here and in Stage 144 (by chem-game-v2-8d: the bottle poured from); Stage 144's landed first and
+  is taken at the merge.
 
 ## Open
 
 - **Landed in two parts** (the user, 2026-12-02: "Approved, land and proceed to the next costly steps optimization"):
-  the survey, the guide's two changes and the closure's budget first; the costly steps, the particular remedies and
-  the gate entry go on on the branch.
+  the survey, the guide's two changes and the closure's budget first (0.137.2, "part 1"); the costly steps and the
+  pace floors second ("part 2": `tools/lint_changelog.py` takes a stage's parts, each named).
+- **What is left under 10x is the redesign's** (the user, 2026-12-02 and 2026-12-03, `docs/roadmap/REDESIGN.md`): too
+  many steps, not their cost. Titration end points (the guide watching components, T-CORE-4); the refilled solute's
+  group, ammine's wash, alum, copper_cycle, precipitate, quota (rated kinetics with the equilibria inside the step,
+  T-CORE-7; one equilibrium solve a cell, T-CORE-5/6); the crucible's, the lamp's, the bell jar's and the condenser's
+  hidden heat (heat sources and heat in enthalpy form, T-CORE-3/9). Each is measured on this stage's table, and held by
+  its floors.
+- **Where the fast equilibria's code is not of one mind** (two molalities; the joint solve at a temperature where the
+  settling holds an energy; the range's liquid unweighted): `docs/TDD_152_EQUILIBRIUM.md` §1.9, the redesign's.
+- **The syringes converge case at 2.05 resolutions** (Stage 117: 0.04), from before this stage.

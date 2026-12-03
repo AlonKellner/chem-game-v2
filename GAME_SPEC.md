@@ -91,7 +91,7 @@ solution, then recover pure water and grow copper sulfate crystals.
   changes the lab (its digest) takes it back to 1/60 s. A bench at rest doubles its step each step, to its next
   event. `Lab::advance` still takes whole steps of a set length (the tests', `chem_tool converge`'s fixed lengths).
 
-  **To come: speed across the board (Stage 132; the user, 2026-12-01).** The clock's speed is the guide's steps times
+  **Speed across the board (Stage 132; the user, 2026-12-01; `docs/TDD_132_SPEED.md`).** The clock's speed is the guide's steps times
   what the machine computes in a frame, and in some scenes either holds it near 1x (a bell jar pumped down with water
   boiling under it ran 20 s in 4077 steps of 4.7 ms each: real time, at any setting; Stage 101 halved its steps). The
   stage's aim: **10x at least possible in every scene**, the experiments' benches and the sessions alike.
@@ -109,6 +109,13 @@ solution, then recover pure water and grow copper sulfate crystals.
     water is (a change to the guide's limits is recalibrated against `chem_tool converge`, its cases within an
     instrument's resolution).
   - **Held**: every golden record, every converge case, and the invariants on every step, as before.
+  - **The floors** (Stage 132): a scene can run at 10x where its steps run ten of the lab's seconds in 0.36 s of the
+    CPU (a host's 3 ms of a 120 Hz frame). Each experiment's pace (`chem_tool pace`: its tutorial followed with the
+    pupil's gestures, sampled ten of the lab's seconds at a time at the 10x step's cap) is held to its record
+    (`data/pace.json`): the guide's steps, the run's own and the same on every machine, a tenth over at most; the CPU's,
+    loosely, half. Where Stage 132 left it: 47 of 69 experiments at 10x or more; the rest held by the guide's least step
+    (a titration's end point, a solid grown through a refilled solute, a small hot cell's hidden heat), the redesign's
+    (`docs/roadmap/REDESIGN.md`).
 - **Derived quantities** are float64, in SI units (K, Pa, m³, kg, mol, J).
 - **Rates** are computed in float64, then converted to whole quanta. The fractional remainder of
   each process is carried in that process's accumulator, which is part of the saved state. (Stage 116) Every flow's:
