@@ -5,6 +5,9 @@
 #include "chem/thermo.hpp"
 
 #include <algorithm>
+#include <array>
+#include <bit>
+#include <cstdint>
 #include <cmath>
 #include <limits>
 
@@ -35,7 +38,18 @@ double joined(double a, double b, double n) {
 		return 0.0;
 	}
 	const double ratio = low / high;
-	return ratio < 1e-3 ? high : high * pow(1.0 + pow(ratio, n), 1.0 / n);
+	if (ratio < 1e-3) {
+		return high;
+	}
+	// (Stage 132) a whole exponent (Churchill's 12) by squaring: a third of a tube's closure went to its pow
+	const int whole = static_cast<int>(n);
+	const double u = static_cast<double>(whole) == n && whole > 0 ? power(ratio, whole) : pow(ratio, n);
+	if (u < 1e-5) {
+		// (1 + u)^(1/n) by its series to u^3 (the next term under 1e-21 here)
+		const double k = 1.0 / n;
+		return high * (1.0 + u * k * (1.0 + u * (k - 1.0) / 2.0 * (1.0 + u * (k - 2.0) / 3.0)));
+	}
+	return high * pow(1.0 + u, 1.0 / n);
 }
 
 } // namespace
@@ -145,6 +159,25 @@ double rising_root(const Takes &takes, double drive, double hi) {
 		return hi;
 	}
 	double lo = hi, f_lo = f_hi;
+	// (Stage 132) where the law takes at least in proportion to the rate (its drop a rate rising with the rate, as
+	// Poiseuille's, an entrance's and a turbulent friction's do), the rate the drive would be at that proportion is
+	// under the root: tried first, kept only if it is (else down by quarters as before)
+	const double below = hi * drive / (f_hi + drive);
+	if (below > 0.0 && below < hi) {
+		const double f = takes(below) - drive;
+		if (f == 0.0) {
+			return below;
+		}
+		if (f > 0.0) {
+			hi = below;
+			f_hi = f;
+			lo = below;
+			f_lo = f;
+		} else {
+			lo = below;
+			f_lo = f;
+		}
+	}
 	for (int i = 0; i < 400 && f_lo > 0.0; ++i) {
 		hi = lo;
 		f_hi = f_lo;
@@ -237,7 +270,10 @@ double turn_heads(double bore, double radius, double length, double reynolds) {
 	return std::max(curved_friction(reynolds, 0.5 * bore / radius) - friction_factor(reynolds), 0.0) * length / bore;
 }
 
-double tube_heads(double bore, double distance, double reynolds) {
+namespace {
+
+// tube_heads with the friction factor at its Reynolds number given (Stage 132: a stretch's two ends share it)
+double heads_with(double bore, double distance, double reynolds, double friction) {
 	const FlowLaw &law = builtin_flow();
 	if (!(bore > 0.0) || !(reynolds > 0.0) || !(distance >= 0.0)) {
 		return 0.0;
@@ -245,8 +281,14 @@ double tube_heads(double bore, double distance, double reynolds) {
 	const double slender = distance / bore;
 	const double poiseuille = law.laminar * law.laminar / reynolds;
 	const double attached = entrance_excess(slender / reynolds);
-	const double separated = law.contraction + std::max(friction_factor(reynolds) - poiseuille, 0.0) * slender;
+	const double separated = law.contraction + std::max(friction - poiseuille, 0.0) * slender;
 	return poiseuille * slender + joined(attached, separated, law.join);
+}
+
+} // namespace
+
+double tube_heads(double bore, double distance, double reynolds) {
+	return reynolds > 0.0 ? heads_with(bore, distance, reynolds, friction_factor(reynolds)) : 0.0;
 }
 
 double stretch_drive(const Stretch &s, double rate, double viscosity) {
@@ -255,14 +297,15 @@ double stretch_drive(const Stretch &s, double rate, double viscosity) {
 	}
 	const double a = section(s.bore), head = rate * rate / (2.0 * a * a);
 	const double reynolds = rate * s.bore / (a * viscosity);
-	double heads = std::max(tube_heads(s.bore, s.to, reynolds) - (s.from > 0.0 ? tube_heads(s.bore, s.from, reynolds) : 0.0), 0.0);
+	const double friction = friction_factor(reynolds);
+	double heads = std::max(heads_with(s.bore, s.to, reynolds, friction) - (s.from > 0.0 ? heads_with(s.bore, s.from, reynolds, friction) : 0.0), 0.0);
 	for (const Turn &t : s.turns) {
 		heads += turn_heads(s.bore, t.radius, t.length, reynolds);
 	}
 	return head * (heads + (s.out ? 1.0 : 0.0));
 }
 
-double stretch_rate(const Stretch &s, double drive, double viscosity, double give) {
+static double stretch_rate_solved(const Stretch &s, double drive, double viscosity, double give) {
 	if (!good(s) || !(drive > 0.0) || !(viscosity > 0.0) || drive - drive != 0.0 || !(give >= 0.0)) {
 		return 0.0;
 	}
@@ -285,7 +328,7 @@ double stretch_gas_rate(const Stretch &s, double from, double to, double kelvin,
 	return rate > 0.0 ? std::min(rate, choked) : 0.0;
 }
 
-double interface_rate(const Stretch &a, double density_a, double viscosity_a, const Stretch &b, double density_b, double viscosity_b, double drive, double give) {
+static double interface_rate_solved(const Stretch &a, double density_a, double viscosity_a, const Stretch &b, double density_b, double viscosity_b, double drive, double give) {
 	if (!good(a) || !good(b) || !(drive > 0.0) || drive - drive != 0.0 || !(give >= 0.0) || !(density_a > 0.0) || !(density_b > 0.0) || !(viscosity_a > 0.0) ||
 			!(viscosity_b > 0.0)) {
 		return 0.0;
@@ -301,6 +344,89 @@ double interface_rate(const Stretch &a, double density_a, double viscosity_a, co
 	// no length and no give: the ends alone hold it, (rho_a k_a / (2 A_a^2) + rho_b k_b / (2 A_b^2)) q^2 = drive
 	const double k = ends_heads(a) * density_a / (2.0 * section(a.bore) * section(a.bore)) + ends_heads(b) * density_b / (2.0 * section(b.bore) * section(b.bore));
 	return k > 0.0 ? rising_root(takes, drive, 1.000001 * std::sqrt(drive / k)) : 0.0;
+}
+
+// (Stage 132) The roots above, kept: a closure's Newton takes its slopes a node at a time, and every crossing and
+// interface away from that node is asked again exactly as it was (a thermometer's: a third of its rate roots). A
+// root is a pure function of its arguments, so one kept by every bit of them is the one it would find again: a small
+// table on each thread, a slot by the arguments' hash, overwritten as it goes.
+namespace {
+
+struct RootKey {
+	static constexpr size_t WORDS = 48;
+	std::array<uint64_t, WORDS> w{};
+	size_t n = 0;
+	bool ok = true;
+	void add(double x) {
+		if (n < WORDS) {
+			w[n++] = std::bit_cast<uint64_t>(x);
+		} else {
+			ok = false;
+		}
+	}
+	void add(const Stretch &s) {
+		add(s.bore);
+		add(s.from);
+		add(s.to);
+		add(s.out ? 1.0 : 0.0);
+		add(static_cast<double>(s.turns.size()));
+		for (const Turn &t : s.turns) {
+			add(t.radius);
+			add(t.length);
+		}
+	}
+};
+
+template <class Solve>
+double kept_root(const RootKey &key, const Solve &solve) {
+	if (!key.ok) {
+		return solve();
+	}
+	struct Slot {
+		RootKey key;
+		double value = 0.0;
+	};
+	static constexpr size_t SLOTS = 64;
+	thread_local std::array<Slot, SLOTS> slots;
+	uint64_t hash = 1469598103934665603ull;
+	for (size_t i = 0; i < key.n; ++i) {
+		hash = (hash ^ key.w[i]) * 1099511628211ull;
+		hash ^= hash >> 29;
+	}
+	Slot &slot = slots[hash % SLOTS];
+	if (slot.key.n == key.n && std::equal(key.w.begin(), key.w.begin() + static_cast<std::ptrdiff_t>(key.n), slot.key.w.begin())) {
+		return slot.value;
+	}
+	const double value = solve();
+	slot.key = key;
+	slot.value = value;
+	return value;
+}
+
+} // namespace
+
+double stretch_rate(const Stretch &s, double drive, double viscosity, double give) {
+	RootKey key;
+	key.add(0.0); // (which root)
+	key.add(s);
+	key.add(drive);
+	key.add(viscosity);
+	key.add(give);
+	return kept_root(key, [&] { return stretch_rate_solved(s, drive, viscosity, give); });
+}
+
+double interface_rate(const Stretch &a, double density_a, double viscosity_a, const Stretch &b, double density_b, double viscosity_b, double drive, double give) {
+	RootKey key;
+	key.add(1.0);
+	key.add(a);
+	key.add(density_a);
+	key.add(viscosity_a);
+	key.add(b);
+	key.add(density_b);
+	key.add(viscosity_b);
+	key.add(drive);
+	key.add(give);
+	return kept_root(key, [&] { return interface_rate_solved(a, density_a, viscosity_a, b, density_b, viscosity_b, drive, give); });
 }
 
 double liquid_rate(const Conduit &conduit, double from, double to, double density, double viscosity, bool back, double give) {

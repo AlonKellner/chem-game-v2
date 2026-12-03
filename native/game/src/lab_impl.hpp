@@ -1158,6 +1158,9 @@ struct Lab::Impl {
 	mutable uint64_t above_version = 0;
 	mutable size_t above_edges = 0;
 	mutable std::vector<std::vector<int32_t>> below_of; // each cell's lowers along the open column edges
+	// (Stage 132) each vessel's shape less what stands in it, kept by the glass it is and the glass of what stands in it
+	// (the walls, the facings and the stems asked it three times a step: a fifth of a thermometer's step)
+	mutable std::map<int, std::pair<std::vector<const glass::Vessel *>, Shape>> shaped_with;
 	// (Stage 112) each column under a vessel's cell, from the top down: one, or a split vessel's left and right
 	std::vector<std::vector<CellId>> chains_of(const Item &x) const;
 	// every layer under it, each column's from the top down, the left's first

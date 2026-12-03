@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.150.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.150.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -91,7 +91,7 @@ solution, then recover pure water and grow copper sulfate crystals.
   changes the lab (its digest) takes it back to 1/60 s. A bench at rest doubles its step each step, to its next
   event. `Lab::advance` still takes whole steps of a set length (the tests', `chem_tool converge`'s fixed lengths).
 
-  **To come: speed across the board (Stage 132; the user, 2026-12-01).** The clock's speed is the guide's steps times
+  **Speed across the board (Stage 132; the user, 2026-12-01; `docs/TDD_132_SPEED.md`).** The clock's speed is the guide's steps times
   what the machine computes in a frame, and in some scenes either holds it near 1x (a bell jar pumped down with water
   boiling under it ran 20 s in 4077 steps of 4.7 ms each: real time, at any setting; Stage 101 halved its steps). The
   stage's aim: **10x at least possible in every scene**, the experiments' benches and the sessions alike.
@@ -109,6 +109,13 @@ solution, then recover pure water and grow copper sulfate crystals.
     water is (a change to the guide's limits is recalibrated against `chem_tool converge`, its cases within an
     instrument's resolution).
   - **Held**: every golden record, every converge case, and the invariants on every step, as before.
+  - **The floors** (Stage 132): a scene can run at 10x where its steps run ten of the lab's seconds in 0.36 s of the
+    CPU (a host's 3 ms of a 120 Hz frame). Each experiment's pace (`chem_tool pace`: its tutorial followed with the
+    pupil's gestures, sampled ten of the lab's seconds at a time at the 10x step's cap) is held to its record
+    (`data/pace.json`): the guide's steps, the run's own and the same on every machine, a tenth over at most; the CPU's,
+    loosely, half. Where Stage 132 left it: 47 of 69 experiments at 10x or more; the rest held by the guide's least step
+    (a titration's end point, a solid grown through a refilled solute, a small hot cell's hidden heat), the redesign's
+    (`docs/roadmap/REDESIGN.md`).
 - **Derived quantities** are float64, in SI units (K, Pa, m³, kg, mol, J).
 - **Rates** are computed in float64, then converted to whole quanta. The fractional remainder of
   each process is carried in that process's accumulator, which is part of the saved state. (Stage 116) Every flow's:
@@ -1370,7 +1377,10 @@ effect and catalysts. Stage 91: persulfate oxidising iodide (the iodine clock).
   dissolved amount falls below a tenth of what it held, and a solid may be used up (its reaction then leaves
   the system), as may a dissolved species down to a few quanta, at the limit of its rounding. A reaction found
   dependent on the others leaves too (the hydroxide's dissolving in acid is its precipitation and water's
-  ionisation together). The joint extents are rounded and applied, each only while it runs down its own
+  ionisation together). (Stage 132) Which is dependent is told on the slopes scaled by their diagonal, so a trace's
+  slope, its amount's inverse, does not make a plentiful species' reaction look like the others' combination; and one
+  that left as a combination comes back once one of those it combined leaves (copper hydroxide's dissolving as its
+  ammine, once free copper ion is a trace). The joint extents are rounded and applied, each only while it runs down its own
   affinity (T1); the next round's own projections finish each to its quantum (P1 unchanged).
 - **The activity model's range** (Stage 63). Past an ionic strength of 20 mol/kg (a 2:2 salt at 5 mol/kg, a 1:1
   at 20; Pitzer's fits hold to about 6 mol/kg of a salt) a fast equilibrium among dissolved species alone
