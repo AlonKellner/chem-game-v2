@@ -1,5 +1,12 @@
 # GAME_SPEC version history
 
+## 0.153.0 (2026-12-03, Stage 153; main's verification after Stage 145; signed off by the user: "Approved, land")
+
+- Main's verification after Stage 145 (45b6f409a, and at 897955940): `gate asan` found a heap use after free in
+  `lab_tests.export.8`, Stage 145's person-paced export test. It kept a pointer into the set `Ui::exports()` returned,
+  a temporary destroyed at the end of its statement, and read it on the next line. The test now keeps the set, and the
+  test's `named` refuses a temporary set when compiled (its overload for one is deleted). All eight export tests pass
+  under ASan. The game's code is unchanged.
 ## 0.151.3 (2026-12-03, Stage 140; a battery of Daniell cells lights a red LED; signed off by the user: "Approved, land and proceed")
 
 - §9, §13 and §20, **a battery** (`docs/TDD_140_BATTERY.md`; the third of the user's three electrochemistry stages): a
