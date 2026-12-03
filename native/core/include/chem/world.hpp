@@ -271,6 +271,7 @@ struct Tube {
 	EdgeId end_a, end_b;
 	bool off = false; // (Stage 97) taken off for good: its cells retired, the step passes it by
 	bool gel = false; // (Stage 110, GAME_SPEC §6) a gel fills it: nothing flows along it, what is dissolved crosses it
+	uint8_t side_a = 0, side_b = 0; // (Stage 139) the side of a split vessel each end stands in (0 left, 1 right)
 	double section() const { return 0.25 * 3.14159265358979323846 * bore * bore; } // m^2
 	double volume() const { return section() * path.length(); } // m^3
 	bool operator==(const Tube &) const = default;
@@ -782,6 +783,8 @@ public:
 	Refusal resize_slug(CellId cell, double volume);
 	// (Stage 110, GAME_SPEC §6) a tube filled with a gel, or not: between steps
 	Refusal set_tube_gel(int tube, bool gel);
+	// (Stage 139) the sides of split vessels its two ends stand in: between steps (a vessel not split passes them by)
+	Refusal set_tube_sides(int tube, uint8_t side_a, uint8_t side_b);
 	// (Stage 97, GAME_SPEC §13, Glass tubing) Between steps. `part_tube`: a tube's end parted from its vessel whatever
 	// its edge's state (a vessel frozen has closed it; `disconnect` parts only an open one); an end not joined is
 	// parted already. `retire_tube`: a tube taken off for good, its ends parted, its cells retired (what they still

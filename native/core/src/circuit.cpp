@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <set>
 #include <numeric>
 #include <vector>
 
@@ -260,6 +261,7 @@ void Simulation::conduct() {
 	std::vector<std::pair<EdgeId, std::pair<CellId, CellId>>> paths;
 	{
 		const auto &edges = world_.edges();
+		std::set<int32_t> walked;
 		for (size_t k = 0; k < liquid.size(); ++k) { // (liquid grows as it is walked)
 			const CellId at = liquid[k];
 			for (size_t x = 0; x < edges.size(); ++x) {
@@ -275,12 +277,10 @@ void Simulation::conduct() {
 				if (!e.side && !column && port_of(EdgeId{ static_cast<int32_t>(x) }) == nullptr && !run_of(e)) {
 					continue;
 				}
-				if (liquid_node.find(other.index) == liquid_node.end() || other.index > at.index) {
-					const bool seen = liquid_node.find(other.index) != liquid_node.end();
+				// each edge once (Stage 139: one found first from its higher cell was walked again from its lower)
+				if (walked.insert(static_cast<int32_t>(x)).second) {
 					node_of(other);
-					if (!seen || other.index > at.index) {
-						paths.push_back({ EdgeId{ static_cast<int32_t>(x) }, { at, other } });
-					}
+					paths.push_back({ EdgeId{ static_cast<int32_t>(x) }, { at, other } });
 				}
 			}
 		}

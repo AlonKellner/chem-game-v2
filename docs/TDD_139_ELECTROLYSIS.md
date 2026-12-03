@@ -26,7 +26,7 @@ The full plan is the session plan, "Stage 139". Its "Shared design" sections app
 | 139.1 | The supply element (CV with a CC limit, softened by tanh), its work from the mains; limiting currents both ways (a limit of nought blocks that way, `NO_LIMIT` none); a gas probed as a bubble at its layer's pressure; J4 checks the mains | done (5dd1522) |
 | 139.2 | Half-reactions with gases and without a solid (`hydrogen`, `water_hydrogen`, `oxygen`, `water_oxygen`, `iodine`); the half-reaction refusals of a gas and of no solid lifted | done |
 | 139.3 | Couples' kinetics by paths (the user's choice below), `alpha_a` per couple; graphite (species, material); the couples on copper and graphite, gated at their sources (graphite's n and k with its drawing, 139.6) | done |
-| 139.4 | Two rods split and hold their vessel (fixed halves); a tube's port in a split vessel | |
+| 139.4 | Two rods standing in one vessel split it at its middle and hold it (each rod its side by its order, as the screen stands them; one lifted out lets it go); a tube's end in a split vessel joins its side's layers (`Tube::side_a`, `side_b`, set by the lab from the end's x); the circuit's liquid paths each edge once (a side edge was walked twice: Stage 110's); the lab's circuit set first in a step and at the command, never mid-step | done |
 | 139.5 | Lab: Kind `Supply` (volts and amps as controls), the meter's mA jack (Fluke 177: about 2 Ω burden), `Cond` "amps", weighing a rod | |
 | 139.6 | Drawing: bubble plumes at a rod's x (closed-form chord, beside `bubbles_at`), the sides' colours | |
 | 139.7 | The experiments `electroplating` and `iodide_electrolysis`: strict, as a person, free | |

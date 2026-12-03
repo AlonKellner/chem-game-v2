@@ -1809,6 +1809,22 @@ Refusal World::set_tube_gel(int tube, bool gel) {
 	return Refusal::None;
 }
 
+Refusal World::set_tube_sides(int tube, uint8_t side_a, uint8_t side_b) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size() || tubes_[static_cast<size_t>(tube)].off || side_a > 1 || side_b > 1) {
+		return Refusal::BadValue;
+	}
+	Tube &t = tubes_[static_cast<size_t>(tube)];
+	if (t.side_a != side_a || t.side_b != side_b) {
+		t.side_a = side_a;
+		t.side_b = side_b;
+		++topology_version_;
+	}
+	return Refusal::None;
+}
+
 int World::adopt_tube(const Path &path, double bore, std::span<const CellId> cells, std::span<const EdgeId> runs, std::span<const double> spans, EdgeId end_a, EdgeId end_b, bool off, Refusal *why) {
 	const auto refuse = [&](Refusal r) {
 		if (why != nullptr) {

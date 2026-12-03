@@ -2267,8 +2267,9 @@ void Simulation::touch_ports() {
 				continue;
 			}
 			const CellId vessel = e.a == (end_b ? tube.cells.back() : tube.cells.front()) ? e.b : e.a;
+			const uint8_t side = end_b ? tube.side_b : tube.side_a; // (Stage 139: in a split vessel, its side's layers)
 			for (const Column &col : columns_) {
-				if (!(col.top == vessel) || col.share < 1.0) {
+				if (!(col.top == vessel) || (col.share < 1.0 && col.side != side)) {
 					continue;
 				}
 				for (const Wet &wet : wet_spans(col)) {

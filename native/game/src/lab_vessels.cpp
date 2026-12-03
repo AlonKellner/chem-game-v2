@@ -283,6 +283,9 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	repoint_mouths(); // (Stage 101) from under a bell jar, open to the room again
 	std::string ignored;
 	reshape_bath(outer, ignored);
+	if (i.kind == Kind::Electrode) {
+		split_for_rods(outer); // (Stage 139) a rod fewer: its sides let go
+	}
 }
 
 auto Lab::Impl::set_walls() -> void {
