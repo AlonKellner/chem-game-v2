@@ -196,7 +196,7 @@ OpticsBend optics_bend(const OpticsScene &scene, int x, int y, double nm) {
 		return OpticsBend{ q.x, 1.0, 0.0 };
 	}
 	// its own ray, traced (Stage 29)
-	const shader::RayMet m = shader::ray_met(shader::vec2(q.x, q.y), nm);
+	const shader::RayMet m = shader::ray_met(shader::vec2(q.x, q.y), nm, true);
 	OpticsBend traced{ m.x, 1.0, 0.0 };
 	bool first = true;
 	for (int k = 0; k < m.count; ++k) {
@@ -1543,7 +1543,7 @@ OpticsRay optics_ray_way(const OpticsScene &scene, double x, double y, double nm
 	}
 	const shader::Use use(scene);
 	shader::ray_way = way;
-	const shader::RayMet m = shader::ray_met(shader::vec2(x, y), nm);
+	const shader::RayMet m = shader::ray_met(shader::vec2(x, y), nm, true);
 	shader::ray_way = 0;
 	out.ways = m.ways;
 	out.x = m.x;
@@ -1727,7 +1727,7 @@ std::string check_O10(const OpticsScene &scene, int x0, int y0, int x1, int y1, 
 				shader::RayMet node[4];
 				bool one = true;
 				for (int w = 0; w < 4; ++w) {
-					node[w] = shader::ray_met(p, shader::place_nm(g_lo + (g_hi - g_lo) * w / 3.0));
+					node[w] = shader::ray_met(p, shader::place_nm(g_lo + (g_hi - g_lo) * w / 3.0), true);
 					one = one && node[w].route == node[0].route;
 				}
 				if (!one || node[0].count == 0) {
@@ -1747,7 +1747,7 @@ std::string check_O10(const OpticsScene &scene, int x0, int y0, int x1, int y1, 
 				};
 				for (const double g : { 1.0 / 6.0, 0.5, 5.0 / 6.0 }) {
 					const double nm = shader::place_nm(g_lo + (g_hi - g_lo) * g);
-					const shader::RayMet traced = shader::ray_met(p, nm);
+					const shader::RayMet traced = shader::ray_met(p, nm, true);
 					++probes;
 					if (traced.route != node[0].route) {
 						++astray;
@@ -1758,8 +1758,8 @@ std::string check_O10(const OpticsScene &scene, int x0, int y0, int x1, int y1, 
 					// (on the wall, the sweep's tolerance times how fast the landing moves across the pixel)
 					double slope = 1.0;
 					{
-						const shader::RayMet l = shader::ray_met(shader::vec2(p.x - 0.5, p.y), nm), rr = shader::ray_met(shader::vec2(p.x + 0.5, p.y), nm), u = shader::ray_met(shader::vec2(p.x, p.y - 0.5), nm),
-											 d = shader::ray_met(shader::vec2(p.x, p.y + 0.5), nm);
+						const shader::RayMet l = shader::ray_met(shader::vec2(p.x - 0.5, p.y), nm, true), rr = shader::ray_met(shader::vec2(p.x + 0.5, p.y), nm, true), u = shader::ray_met(shader::vec2(p.x, p.y - 0.5), nm, true),
+											 d = shader::ray_met(shader::vec2(p.x, p.y + 0.5), nm, true);
 						if (l.route == traced.route && rr.route == traced.route) {
 							slope = std::max({ slope, std::fabs(rr.x - l.x), std::fabs(rr.y - l.y) });
 						}
@@ -2453,7 +2453,7 @@ double optics_lwir_signal(const OpticsScene &scene, double x, double y, double s
 		if (q.layers == 0) {
 			sum += 1.0;
 		} else if (q.refractor >= 0 || q.ways) {
-			const shader::RayMet m = shader::ray_met(p, nm);
+			const shader::RayMet m = shader::ray_met(p, nm, true);
 			const shader::vec2 t = shader::ray_shade(m, nm);
 			sum += t.x + t.y;
 		} else {

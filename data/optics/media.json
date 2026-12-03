@@ -37,6 +37,8 @@
 		"zinc_hydroxide": {"kind": "reflect", "base": 0.85, "bands": []},
 		"aluminium_hydroxide": {"kind": "reflect", "base": 0.85, "bands": []},
 		"potassium_alum": {"kind": "reflect", "base": 0.85, "bands": []},
+		"alum_trihydrate": {"kind": "reflect", "base": 0.85, "bands": []},
+		"burnt_alum": {"kind": "reflect", "base": 0.85, "bands": []},
 		"tetraamminecopper_sulfate": {"kind": "reflect", "base": 0.04, "bands": [{"centre_nm": 445, "width_nm": 60, "peak": 0.45}]},
 		"iron_ii_hydroxide": {"kind": "reflect", "base": 0.72, "bands": [{"centre_nm": 520, "width_nm": 90, "peak": 0.1}]},
 		"iron_iii_hydroxide": {"kind": "reflect", "base": 0.03, "bands": [{"centre_nm": 730, "width_nm": 130, "peak": 0.4}]},

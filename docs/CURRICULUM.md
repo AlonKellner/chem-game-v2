@@ -23,6 +23,10 @@ This file is what a stage reads to choose its experiments. The property areas of
 
 ## Where the lab stands (GAME_SPEC 0.45.0)
 
+> **Stale since Stage 141 (2026-12-02).** This section describes the lab as it was at GAME_SPEC 0.45.0. The present,
+> experiment by experiment, is `docs/roadmap/EXPERIMENTS_FIRST_YEAR.md`; the requirements and the stages to come are
+> `docs/roadmap/README.md`.
+
 - **Chemistry.** 8 elements (H C N O Si S Cu Na; the build's cap is 16, `MAX_ELEMENTS` in
   `native/core/include/chem/species.hpp`), 18 species and 15 reactions around copper, sulfuric acid and
   sodium hydroxide. Water is the only liquid. Two rate laws, first-order and surface; every reaction
@@ -190,7 +194,7 @@ Each step is a stage of its own, numbered when it is taken, by `docs/WORKFLOW.md
 | C | **The calculator, the planner, the reference** (Stages 58 to 60, 62) | S2 S3 S4; filtering (T6) | 2 (by calculation: Stage 58), 3 (Stage 59), 8 (Stage 60), 50 (Stage 62) |
 | C2 | **Seeds** (Stage 66) | C16 | 35 |
 | D | **Acids, bases and buffers** (area 1; Stages 63 to 65) | C2; the cap of C1 and a first pack (Cl, K, acetate, ammonia, carbonate, phosphate); C12; heat of dilution (C11) | 14 to 20 (Stage 65; heat of dilution left to a later stage) |
-| E | **Salts, precipitates and complexes** (area 2; Stages 76, 81, 82, 85) | C1 C3 C14; the rest of T6 (a filter crucible, a drying oven; no rack) | 10, 12, 42, 43, 44, 52, 54 (Stage 85); 51 after steps F and I (a metal dissolving, ethanol): Stage 130 (alum and the ammine salt, their yields; salts in water-ethanol by Born) |
+| E | **Salts, precipitates and complexes** (area 2; Stages 76, 81, 82, 85) | C1 C3 C14; the rest of T6 (a filter crucible, a drying oven; no rack) | 10, 12, 42, 43, 44, 52, 54 (Stage 85); 51 after steps F and I (a metal dissolving, ethanol): Stage 130 (alum and the ammine salt, their yields; salts in water-ethanol by Born); their analyses Stage 138 (alum's water by heating, the ammine's copper by absorbance) |
 | F | **Solution kinetics and redox** | C4 C5 | 11, 37, 38 to 41, 46, 47 |
 | G | **Gases** (areas 5, 6) | C7; T8 | 27, 28, 31 |
 | H | **Electrochemistry** | C6; T9 | 48, 49 |
@@ -223,6 +227,9 @@ Recommendations, each settled in its stage's spec:
 - **H**: a wire as an edge that carries charge, so a cell's potential is an affinity and needs no new law.
 
 ## Appendix: years two and three (a sketch)
+
+> Superseded in depth by `docs/roadmap/UPPER_YEARS_ORGANIC_BIO_POLYMER.md` and
+> `docs/roadmap/UPPER_YEARS_ANALYTICAL_PHYSICAL.md` (Stage 141).
 
 - **Third-year physical chemistry is the nearest**, since the engine is built on activities and
   conservation: activity coefficients from cells' potentials, partial molar volumes, a binary mixture's

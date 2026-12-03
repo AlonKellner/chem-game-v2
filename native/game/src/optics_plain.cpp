@@ -112,7 +112,7 @@ OpticsRay optics_ray_plain(const OpticsScene &scene, double x, double y, double 
 	}
 	const shader_plain::Use use(scene);
 	shader_plain::ray_way = way;
-	const shader_plain::RayMet m = shader_plain::ray_met(shader_plain::vec2(x, y), nm);
+	const shader_plain::RayMet m = shader_plain::ray_met(shader_plain::vec2(x, y), nm, true);
 	shader_plain::ray_way = 0;
 	out.ways = m.ways;
 	out.x = m.x;

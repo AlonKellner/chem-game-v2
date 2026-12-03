@@ -236,7 +236,7 @@ real point_light(vec2 p, real nm, real draw) {
 	for (int way = 0; way < ways; ++way) {
 		ray_way = way;
 		ray_draw = draw < -1.5 ? hash01(static_cast<int>(p.x * 4096.0), static_cast<int>(p.y * 4096.0), static_cast<int>(nm * 64.0) + way) : draw;
-		const RayMet m = ray_met(p, nm);
+		const RayMet m = ray_met(p, nm, true);
 		ray_draw = -1.0;
 		ways = way == 0 ? m.ways : ways;
 		const vec2 t = ray_shade(m, nm);

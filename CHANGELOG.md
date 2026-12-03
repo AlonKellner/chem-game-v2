@@ -1,5 +1,43 @@
 # GAME_SPEC version history
 
+## 0.138.0 (2026-12-02, Stage 138; alum's water and the ammine's copper; signed off by the user: "Approved, land")
+
+- §9 and §13, **Stage 130's analyses** (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`; curriculum experiment 51; the user's
+  "Later stage" at Stage 130's sign-off): `alum` goes on to heat about 1 g of its alum in a porcelain crucible over the
+  burner until burnt alum is left, weighed: the water given off and x in KAl(SO₄)₂·xH₂O; `ammine` goes on to make
+  about 0.3 g of its salt up to 100 mL in 1 M ammonia and read it at 600 nm against four tetrammine standards in the
+  same ammonia: the copper's concentration and the salt's copper by mass. Each report's truth from what the vessels
+  hold; the yields' truths add the portion tipped out back.
+- **Alum's water** (§9): KAl(SO₄)₂·12H₂O → KAl(SO₄)₂·3H₂O + 9 H₂O(g) → KAl(SO₄)₂ + 3 H₂O(g), NBS's 3-hydrate and
+  burnt alum (Table 100), each step first order in its solid: Dai, Ling and Wang 2012's activation energies (95.9 and
+  159.6 kJ/mol; the last step's prefactor as published), the first's prefactor calibrated to Sun et al. 2019's
+  thermogravimetry (nine waters lost by 200 C at 10 C/min, the last three past 250 C), held by `measured: potassium alum
+  heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as Sun et al. measured` and
+  `measured: burnt alum and alum's trihydrate have NBS's Gibbs energies of formation at 25 C`.
+- §13.7, **a damp powder is tipped by mass**: the screen's typed amount is grams where what is in hand holds solids
+  and its liquid is less than they are in volume (before, a drained cake's last trace of its wash made it mL, and a
+  tip of "1 g" took the whole cake).
+## Stage 141 (2026-12-02; GAME_SPEC stays 0.137.2: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/` (`docs/TDD_141_ROADMAP.md`; the user, 2026-12-02: "plan the creation of an in depth document,
+  summarizing and deep diving into missing elements and requirements not yet met, as well as the future roadmap"):
+  what the game still lacks for the first year, the second and third years and a professor; the user's requirements
+  with stable ids (`REQUIREMENTS.md`, 53, with the user's answers of the same day: open source, per-reading noise under
+  a determinism seed, instrument-only spectra, one sandbox build whose limits come only from files; the GPU knob, feature knobs, the editor, exports and replay, tools without
+  lessons, the experiments, teaching); proposed stages by track and four milestones (`ROADMAP.md`); a design per
+  area; eight research notes. Measured for it on the M3 Pro: the screen pass's budget (2 to 64 points a pixel)
+  changes no frame; the beams' ray budget does (stirring 20.8 ms at 300,000 rays, 7.9 ms at 37,500; Le Chatelier's
+  bench zoomed close 102 ms, 9.8 at 75,000); a CPU floor of 6.9 ms a settled frame. `docs/CURRICULUM.md`'s status
+  and `docs/EXPERIMENTS_ROADMAP.md`'s stale headings point to it.
+
+## 0.137.3 (Stage 136)
+
+- `docs/TDD_136_PASS_COST.md` (the user's choice after Stage 133: the pass's cost and its first compile): the beams'
+  passes compile in 50 and 93 s where they took 125 and 230 (the whole first compile about 2.5 minutes from about 6):
+  the beam's half-way ray traced by its nodes' call; the ray's walk told whether its light is asked (`lit`: a beam's
+  corners, the corners' pass and the search for where a way changes walk no reflections); a beam kept or traced read
+  by one reading. The host times each pass's compile (`LAB_COMPILE_TIMES`; `LAB_COMPILE_COLD=n` a source the device's
+  cache has not). Every picture as before. Open: a stirred frame 21.4 ms where no reflections take 12.4.
 ## 0.137.2 (2026-12-02, Stage 132; speed across the board, the survey and the guide; signed off by the user: "Approved, land and proceed to the next costly steps optimization")
 
 - §3, **speed across the board, its first part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-01: "make x10

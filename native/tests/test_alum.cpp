@@ -5,6 +5,7 @@
 #include "chem/builtin_ids.hpp"
 #include "chem/sim.hpp"
 #include "chem/thermo.hpp"
+#include "chem/world.hpp"
 
 #include <doctest/doctest.h>
 
@@ -158,4 +159,79 @@ TEST_CASE("a crystal beside the last milligram of a liquid dissolves no further 
 	MESSAGE("the salt: " << half << " g at 30 s, " << left << " g at a minute, of 1");
 	CHECK(left > 0.995); // the film's few milligrams, at its edge
 	CHECK(half - left < 1e-5); // and no further
+}
+
+TEST_CASE("measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as Sun et al. measured (Stage 138)") {
+	// Sun et al. 2019 (Molecules 24, 363; 8-12 mg in alumina, 30 to 400 C at 10 C/min, nitrogen): "loses nine crystal
+	// waters at 93.5~200 C ... exceeds 250 C, the remaining three crystal waters are lost and the final weight loss is
+	// 44.01 %" (11.6 waters of 12). The shipped laws, first order each (Dai, Ling and Wang 2012's Kissinger steps; the
+	// first's prefactor calibrated to this curve), integrated along the ramp
+	using namespace builtin;
+	const Kinetics &first = builtin_reactions()[reaction::alum_dehydration].kinetics(), &last = builtin_reactions()[reaction::alum_trihydrate_dehydration].kinetics();
+	REQUIRE(first.law == Kinetics::Law::FirstOrder);
+	REQUIRE(last.law == Kinetics::Law::FirstOrder);
+	CHECK(first.activation == doctest::Approx(95.9e3));
+	CHECK(last.activation == doctest::Approx(159.6e3));
+	double twelve = 1.0, three = 0.0, kelvin = 303.15;
+	const double dt = 0.05, rise = 10.0 / 60.0;
+	const auto lost = [&] { return 9.0 * (1.0 - twelve) + 3.0 * (1.0 - twelve - three); };
+	double at_onset = -1.0, at_200 = -1.0, at_250 = -1.0;
+	while (kelvin < 673.15) {
+		const double a = twelve * (1.0 - std::exp(-first.prefactor * std::exp(-first.activation / (GAS_CONSTANT * kelvin)) * dt));
+		const double b = three * (1.0 - std::exp(-last.prefactor * std::exp(-last.activation / (GAS_CONSTANT * kelvin)) * dt));
+		twelve -= a;
+		three += a - b;
+		kelvin += rise * dt;
+		const double c = kelvin - 273.15;
+		at_onset = c >= 93.5 && at_onset < 0.0 ? lost() : at_onset;
+		at_200 = c >= 200.0 && at_200 < 0.0 ? lost() : at_200;
+		at_250 = c >= 250.0 && at_250 < 0.0 ? lost() : at_250;
+	}
+	MESSAGE("waters lost at 93.5 C " << at_onset << ", 200 C " << at_200 << ", 250 C " << at_250 << ", 400 C " << lost());
+	CHECK(at_onset < 0.5);
+	CHECK(at_200 > 8.5);
+	CHECK(at_250 < 9.5);
+	CHECK(lost() > 11.6);
+	// the engine runs the law: 10 mg in nitrogen held at 100 C for ten minutes, the 12-hydrate left as the law has it,
+	// alum and its products kept
+	World::Builder w(builtin_species());
+	const CellId pan = w.add_cell("pan");
+	const CellId furnace = w.add_reservoir("furnace", 373.15);
+	w.add_edge(pan, furnace, PHASES_NONE, 1e6);
+	const double n0 = 0.010 / 474.3915;
+	w.set_amount(pan, potassium_alum, Amount{ quanta(n0) }).set_amount(pan, glass, Amount{ quanta(100.0) });
+	w.set_amount(pan, nitrogen, Amount{ quanta(1.0) }).set_temperature(pan, 373.15);
+	std::string why;
+	auto world = w.build(&why);
+	REQUIRE_MESSAGE(world.has_value(), why);
+	const int64_t start = world->snapshot_cell(pan).amount[static_cast<size_t>(potassium_alum.index)];
+	Simulation sim(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	sim.set_step_seconds(1.0);
+	for (int i = 0; i < 600; ++i) {
+		sim.step();
+	}
+	const auto mol = [&](SpeciesId s) { return static_cast<double>(sim.world().snapshot_cell(pan).amount[static_cast<size_t>(s.index)]) * MOL_PER_QUANTUM; };
+	const double k = first.prefactor * std::exp(-first.activation / (GAS_CONSTANT * 373.15));
+	MESSAGE("at 100 C after ten minutes: " << mol(potassium_alum) / n0 << " of the 12-hydrate left (the law " << std::exp(-k * 600.0) << "), " << mol(alum_trihydrate) / n0 << " trihydrate, " << mol(burnt_alum) / n0 << " burnt");
+	CHECK(mol(potassium_alum) / n0 == doctest::Approx(std::exp(-k * 600.0)).epsilon(1e-3));
+	const auto quanta_of = [&](SpeciesId s) { return sim.world().snapshot_cell(pan).amount[static_cast<size_t>(s.index)]; };
+	CHECK(quanta_of(potassium_alum) + quanta_of(alum_trihydrate) + quanta_of(burnt_alum) == start);
+}
+
+TEST_CASE("measured: burnt alum and alum's trihydrate have NBS's Gibbs energies of formation at 25 C (Stage 138)") {
+	// NBS 1982, Table 100 p. 2-344: KAl(SO4)2 -2240.0 kJ/mol, KAl(SO4)2.3H2O -2974.5 (its S0 printed to 314, so within
+	// 0.5); the elements' entropies NBS's (K 64.18, Al 28.33, S rhombic 31.80, O2 205.138, H2 130.684 J/(mol K))
+	using namespace builtin;
+	const double elements = 64.18 + 28.33 + 2.0 * 31.80 + 4.0 * 205.138;
+	const struct {
+		SpeciesId s;
+		double waters, nbs_kj;
+	} rows[] = { { burnt_alum, 0.0, -2240.0 }, { alum_trihydrate, 3.0, -2974.5 }, { potassium_alum, 12.0, -5141.0 } };
+	for (const auto &row : rows) {
+		const SpeciesDef &d = builtin_species().species(row.s);
+		REQUIRE(d.has_thermo);
+		const double g = (d.hf - 298.15 * (d.s0 - elements - row.waters * (130.684 + 0.5 * 205.138))) / 1000.0;
+		MESSAGE(d.formula << ": " << g << " kJ/mol (NBS " << row.nbs_kj << ")");
+		CHECK(std::abs(g - row.nbs_kj) < 0.5);
+	}
 }
