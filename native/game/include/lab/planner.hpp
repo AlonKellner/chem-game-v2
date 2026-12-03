@@ -2,6 +2,7 @@
 
 #include "chem/species.hpp"
 
+#include <span>
 #include <string>
 #include <vector>
 
@@ -13,7 +14,7 @@
 namespace lab::plan {
 
 struct Step {
-	int reaction = -1; // into chem::builtin_reactions()
+	int reaction = -1; // into the reactions the planner is given (Stage 148: the lab's, Lab::tables())
 	double yield = 1.0; // a share, (0, 1]
 };
 
@@ -33,11 +34,12 @@ struct Plan {
 	std::vector<Need> needs; // every reactant of every step, in the route's order
 };
 
-// The route from `target` back. A step's reaction must make what it is asked for: the target, or a reactant of the
-// step before it (the first such reactant that reaction makes).
-Plan work_back(const chem::SpeciesTable &table, chem::SpeciesId target, double target_g, const std::vector<Step> &route);
+// The route from `target` back, among `reactions` (Stage 148: the lab's own; a step's reaction an index into them). A
+// step's reaction must make what it is asked for: the target, or a reactant of the step before it (the first such
+// reactant that reaction makes).
+Plan work_back(const chem::SpeciesTable &table, std::span<const chem::Reaction> reactions, chem::SpeciesId target, double target_g, const std::vector<Step> &route);
 
-// The reactions that make a species (the planner's choices for a step)
-std::vector<int> makers(chem::SpeciesId species);
+// The reactions among `reactions` that make a species (the planner's choices for a step), as indices into them
+std::vector<int> makers(std::span<const chem::Reaction> reactions, chem::SpeciesId species);
 
 } // namespace lab::plan

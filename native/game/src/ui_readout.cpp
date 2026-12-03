@@ -351,15 +351,37 @@ auto Ui::Impl::paint_readout() -> void {
 		} else if (v.kind == "multimeter") {
 			// (Stage 110) what it reads, and what its leads are clipped to
 			row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of("reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
-			for (const char *end : { "com", "v" }) {
+			if (v.amps) {
+				row(text_of("on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
+			}
+			for (const char *end : { "com", "v", "a" }) {
 				std::string led;
 				for (const auto &[a, b] : view.leads) {
 					led = a == v.id + "." + end ? b : b == v.id + "." + end ? a : led;
 				}
-				row(std::string(end) + (led.empty() ? ": click it, then an electrode, to clip a lead" : ": led to " + led), DIM, 15);
+				row(std::string(end == std::string("a") ? "mA" : end) + (led.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + led), DIM, 15);
 			}
 			const instruments::Multimeter m = instruments::multimeter();
 			row(text_of("DC volts to %g V,", m.resolution_v) + text_of(" within %g %%", 100.0 * m.accuracy) + text_of(" + %d counts", m.counts), DIM, 14);
+			row(text_of("DC mA to %g mA,", 1000.0 * m.resolution_a) + text_of(" within %g %%", 100.0 * m.accuracy_a) + text_of(" + %d counts", m.counts_a), DIM, 14);
+		} else if (v.kind == "supply") {
+			// (Stage 151) a bench supply: what it is set to, what it reads back, its two buttons and what is typed
+			Rect volts, amps;
+			if (supply_rects(showing, volts, amps)) {
+				button(volts, "set volts", false, 15);
+				button(amps, "set amps", false, 15);
+				y += 42;
+				row(supply_text.empty() ? "type a number, then set volts or set amps" : "typed: " + supply_text, supply_text.empty() ? DIM : INK, 15);
+			}
+			row(v.place != "bench" ? "off: put it on the bench" : text_of("reads %.2f V, ", v.volts ? *v.volts : 0.0) + text_of("%.3f A", v.amps ? *v.amps : 0.0), INK, 18);
+			row(text_of("set to %.2f V, ", v.set_volts) + text_of("its current held under %.3f A", v.set_amps), DIM, 15);
+			for (const char *end : { "pos", "neg" }) {
+				std::string led;
+				for (const auto &[a, b] : view.leads) {
+					led = a == v.id + "." + end ? b : b == v.id + "." + end ? a : led;
+				}
+				row(std::string(end == std::string("pos") ? "+" : "-") + (led.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + led), DIM, 15);
+			}
 		} else if (v.kind == "electrode") {
 			// (Stage 110) a rod of its metal, where it stands
 			row(v.material + " rod" + (v.stands_in.empty() ? ": drag it into a vessel to stand it there" : " standing in " + v.stands_in), INK, 16);
@@ -636,7 +658,7 @@ auto Ui::Impl::paint_editor() -> void {
 		}
 		text(EDITOR.x + 20, EDITOR.y + 232, "Met while what is handed in to the slot meets every term.", DIM, 14);
 		if (pick_row >= 0) {
-			const std::vector<std::string> all = goal_quantities();
+			const std::vector<std::string> all = goal_quantities(lab_table());
 			for (int i = 0; i < static_cast<int>(all.size()); ++i) {
 				const Rect e = goal_pick(i);
 				rect_fill(e, rgba(20, 20, 20));

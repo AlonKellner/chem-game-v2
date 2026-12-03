@@ -86,7 +86,7 @@ auto Ui::Impl::calc_fields_of() const -> std::vector<CalcField> {
 	default: {
 		std::vector<CalcField> out;
 		const chem::Reaction &r = calc_reaction_def();
-		const chem::SpeciesTable &table = chem::builtin_species();
+		const chem::SpeciesTable &table = lab_table();
 		std::string product;
 		for (const chem::Term &t : calc::written_terms(r)) {
 			out.push_back({ chem::written(table.species(t.species).formula) + (t.nu < 0 ? " in (g)" : " made (g)"), false });
@@ -107,7 +107,7 @@ auto Ui::Impl::calc_number(int k) const -> std::optional<double> {
 
 auto Ui::Impl::calc_result() const -> CalcResult {
 	CalcResult out;
-	const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::SpeciesTable &table = lab_table();
 	const auto formula = [&](int k, calc::MolarMass &mm) {
 		mm = calc::molar_mass(table, calc_fields[static_cast<size_t>(k)]);
 		if (!mm.ok) {
@@ -212,8 +212,8 @@ auto Ui::Impl::calc_press(float x, float y) -> void {
 			return;
 		}
 	}
-	const int reactions = static_cast<int>(chem::builtin_reactions().size());
-	if (calc_kind == 4 && (notebook_rect("calc:prev").has(x, y) || notebook_rect("calc:next").has(x, y))) {
+	const int reactions = static_cast<int>(lab_reactions().size());
+	if (calc_kind == 4 && reactions > 0 && (notebook_rect("calc:prev").has(x, y) || notebook_rect("calc:next").has(x, y))) {
 		calc_reaction = (calc_reaction + (notebook_rect("calc:next").has(x, y) ? 1 : reactions - 1)) % reactions;
 		calc_fields = {};
 		calc_focus = -1;
@@ -269,7 +269,7 @@ auto Ui::Impl::paint_calculator() -> void {
 	for (int k = 0; k < 5; ++k) {
 		button(notebook_rect(std::string("calc:") + KINDS[k]), NAMES[k], calc_kind == k, 13);
 	}
-	const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::SpeciesTable &table = lab_table();
 	if (calc_kind == 4) {
 		button(notebook_rect("calc:prev"), "<", false, 15);
 		button(notebook_rect("calc:next"), ">", false, 15);
@@ -300,7 +300,7 @@ auto Ui::Impl::paint_reference() -> void {
 	for (int k = 0; k < 4; ++k) {
 		button(notebook_rect(std::string("ref:") + PAGES[k]), NAMES[k], reference_page == k, 13);
 	}
-	const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::SpeciesTable &table = lab_table();
 	const float x0 = NOTEBOOK.x + 20, y0 = NOTEBOOK.y + 110;
 	if (reference_page == 0) {
 		// the periodic table's first four periods; the elements the tables hold, with their weights
@@ -348,7 +348,7 @@ auto Ui::Impl::paint_reference() -> void {
 		}
 	} else if (reference_page == 2) {
 		float y = y0;
-		for (const chem::Reaction &r : chem::builtin_reactions()) {
+		for (const chem::Reaction &r : lab_reactions()) {
 			y += 22;
 			text(x0, y, calc::equation(table, r), INK, 13);
 			y += 18;
@@ -364,9 +364,18 @@ auto Ui::Impl::paint_reference() -> void {
 	} else {
 		// the model's own solubility: copper sulfate under its pentahydrate, at each ten degrees
 		if (solubility_rows.empty()) {
-			const chem::Reaction &r = chem::builtin_reactions()[static_cast<size_t>(chem::builtin::reaction::pentahydrate_crystallization)];
-			for (int c = 0; c <= 90; c += 10) {
-				solubility_rows.emplace_back(c, calc::solubility(table, r, chem::builtin::copper_sulfate_aq, c + 273.15));
+			// (Stage 148) the lab's own crystallization, found by its id; a lab without it has no such page to show
+			for (const chem::Reaction &r : lab_reactions()) {
+				if (r.id() != "pentahydrate_crystallization") {
+					continue;
+				}
+				for (int c = 0; c <= 90; c += 10) {
+					solubility_rows.emplace_back(c, calc::solubility(table, r, chem::builtin::copper_sulfate_aq, c + 273.15));
+				}
+				break;
+			}
+			if (solubility_rows.empty()) {
+				return;
 			}
 		}
 		float y = y0 + 20;
@@ -385,7 +394,7 @@ auto Ui::Impl::paint_reference() -> void {
 }
 
 auto Ui::Impl::plan_species() const -> chem::SpeciesId {
-	const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::SpeciesTable &table = lab_table();
 	chem::SpeciesId best{};
 	int rank = 9;
 	for (int s = 0; s < table.species_count(); ++s) {
@@ -406,14 +415,14 @@ auto Ui::Impl::plan_asked(size_t k) const -> chem::SpeciesId {
 	if (k == 0) {
 		return plan_species();
 	}
-	const auto all = chem::builtin_reactions();
-	const chem::SpeciesTable &table = chem::builtin_species();
+	const auto all = lab_reactions();
+	const chem::SpeciesTable &table = lab_table();
 	if (k > plan_reactions.size() || plan_reactions[k - 1] < 0) {
 		return {};
 	}
 	for (const chem::Term &t : calc::written_terms(all[static_cast<size_t>(plan_reactions[k - 1])])) {
 		const chem::SpeciesDef &d = table.species(t.species);
-		if (t.nu < 0 && std::string(d.formula) != "H2O" && !plan::makers(t.species).empty()) {
+		if (t.nu < 0 && std::string(d.formula) != "H2O" && !plan::makers(lab_reactions(), t.species).empty()) {
 			return t.species;
 		}
 	}
@@ -444,7 +453,7 @@ auto Ui::Impl::plan_now() const -> plan::Plan {
 		p.why = "type how many grams of it";
 		return p;
 	}
-	return plan::work_back(chem::builtin_species(), target, g, plan_route());
+	return plan::work_back(lab_table(), lab_reactions(), target, g, plan_route());
 }
 
 auto Ui::Impl::plan_press(float x, float y) -> void {
@@ -466,7 +475,7 @@ auto Ui::Impl::plan_press(float x, float y) -> void {
 		const bool prev = notebook_rect("plan:prev:" + n).has(x, y), next = notebook_rect("plan:next:" + n).has(x, y);
 		if (prev || next) {
 			// another reaction making what this step is asked for; the steps after it follow from it, so they go
-			const std::vector<int> choices = plan::makers(plan_asked(k));
+			const std::vector<int> choices = plan::makers(lab_reactions(), plan_asked(k));
 			if (!choices.empty()) {
 				const auto at = std::find(choices.begin(), choices.end(), plan_reactions[k]);
 				const int i = at == choices.end() ? 0 : static_cast<int>(at - choices.begin());
@@ -479,7 +488,7 @@ auto Ui::Impl::plan_press(float x, float y) -> void {
 		}
 	}
 	if (notebook_rect("plan:add").has(x, y) && plan_reactions.size() < 4) {
-		const std::vector<int> choices = plan::makers(plan_asked(plan_reactions.size()));
+		const std::vector<int> choices = plan::makers(lab_reactions(), plan_asked(plan_reactions.size()));
 		if (!choices.empty()) {
 			plan_reactions.push_back(choices.front());
 			plan_yields.emplace_back("100");
@@ -507,7 +516,7 @@ auto Ui::Impl::plan_press(float x, float y) -> void {
 			message = "every slot of the outbox has a goal: take one off first";
 			return;
 		}
-		const std::string id(chem::builtin_species().species(plan_species()).id);
+		const std::string id(lab_table().species(plan_species()).id);
 		json terms = json::array({ { { "quantity", { { "what", id }, { "measure", "g" } } }, { "compare", "at_least" }, { "value", std::strtod(plan_grams.c_str(), nullptr) } } });
 		if (end != nullptr && *end == '\0' && purity > 0.0) {
 			terms.push_back({ { "quantity", { { "what", id }, { "measure", "purity" } } }, { "compare", "at_least" }, { "value", purity } });
@@ -540,7 +549,7 @@ auto Ui::Impl::type_plan(Ui::Key key, uint32_t codepoint) -> bool {
 			*f += static_cast<char>(codepoint);
 		}
 		if (formula && plan_reactions.empty()) {
-			const std::vector<int> choices = plan::makers(plan_species());
+			const std::vector<int> choices = plan::makers(lab_reactions(), plan_species());
 			if (!choices.empty()) { // its first step offered at once
 				plan_reactions.push_back(choices.front());
 				plan_yields.emplace_back("100");
@@ -548,7 +557,7 @@ auto Ui::Impl::type_plan(Ui::Key key, uint32_t codepoint) -> bool {
 		} else if (formula) {
 			plan_reactions.clear(); // another target: its route anew
 			plan_yields.clear();
-			const std::vector<int> choices = plan::makers(plan_species());
+			const std::vector<int> choices = plan::makers(lab_reactions(), plan_species());
 			if (!choices.empty()) {
 				plan_reactions.push_back(choices.front());
 				plan_yields.emplace_back("100");
@@ -563,7 +572,7 @@ auto Ui::Impl::type_plan(Ui::Key key, uint32_t codepoint) -> bool {
 }
 
 auto Ui::Impl::paint_planner() -> void {
-	const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::SpeciesTable &table = lab_table();
 	const auto field = [&](const std::string &name, const std::string &value) {
 		const Rect f = notebook_rect(name);
 		rect_fill(f, rgba(24, 24, 24));
@@ -577,7 +586,7 @@ auto Ui::Impl::paint_planner() -> void {
 	text(NOTEBOOK.x + 384, NOTEBOOK.y + 121, "g", DIM, 14);
 	field("plan:purity", plan_purity);
 	text(NOTEBOOK.x + 494, NOTEBOOK.y + 121, "%", DIM, 14);
-	const auto all = chem::builtin_reactions();
+	const auto all = lab_reactions();
 	for (size_t k = 0; k < plan_reactions.size(); ++k) {
 		const std::string n = std::to_string(k);
 		const float row = NOTEBOOK.y + 150 + static_cast<float>(k) * 66;

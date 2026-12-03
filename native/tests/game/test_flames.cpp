@@ -3,6 +3,7 @@
 // gestures, strict and free, at once and at a person's pace, and its report checked.
 #include "lab/conditions.hpp"
 #include "lab/notebook.hpp"
+#include "lab/tables.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
 
@@ -159,11 +160,11 @@ TEST_CASE("flames: a flame's load is measured whole or one element's, a tutorial
 	lab::Quantity q;
 	q.item = "burner";
 	q.what = "flame_umol";
-	CHECK(lab::valid(q, why));
+	CHECK(lab::valid(*lab::builtin_tables().species, q, why));
 	q.measure = "Na";
-	CHECK(lab::valid(q, why));
+	CHECK(lab::valid(*lab::builtin_tables().species, q, why));
 	q.measure = "Xx";
-	CHECK(!lab::valid(q, why));
+	CHECK(!lab::valid(*lab::builtin_tables().species, q, why));
 	CHECK(why.find("symbol") != std::string::npos);
 	Pupil p("data/benches/flames.json", "data/tutorials/flames.json", false);
 	// the lights: a check of 10 % or less holds only once they are down that far

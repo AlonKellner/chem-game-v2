@@ -1,5 +1,30 @@
 # GAME_SPEC version history
 
+## 0.151.1 (2026-12-03, Stage 148; the lab holds its tables: every species and reaction the lab layer looks up, it looks up in the lab's own; signed off by the user: "Approved, land 148 and proceed")
+
+- `docs/TDD_148_TABLES.md` (GAME_SPEC §13, A lab's tables; the redesign's T-LAB-0, toward R-LAB-1): a lab is opened
+  on a species table and a reaction list (`lab/tables.hpp`: `lab::Tables`; `Lab::open`, `Lab::load` and `Ui::open`
+  take them, the built-in ones by default) and keeps its own copy of the reactions (`Lab::tables()`). The 52 places
+  of `native/game` that named the core's built-in tables read the lab's: a view names its lab's table
+  (`LabView::table`, `ItemView::table`), as do a floor's bubbles and the optical pass's room; `valid`,
+  `goal_quantities`, `plan::makers` and `plan::work_back` are given theirs. A supply's lab, a controller's trial, a
+  refused command's rollback and the screen's copies are on the lab's tables. `native/game/src/tables.cpp` alone
+  names the built-in tables (ctest `game_tables`). No behaviour moves: both sessions reproduce their records digest
+  for digest, and a lab on a copy of the tables plays the pressure session to the same digests.
+## 0.151.0 (2026-12-03, Stage 151; electrolysis's lab and experiments: a bench supply, an ammeter, plating and iodide; signed off by the user: "Approved, land and proceed")
+
+- §9, §13 and §20, **electrolysis in the lab** (`docs/TDD_151_ELECTROLYSIS_EXPERIMENTS.md`; Stage 139's lab half, the
+  user's choice of 2026-12-03; curriculum experiment 49): a **bench supply** (a Korad KA3003: set to 10 mV and 1 mA,
+  its output and read-back within its stated accuracy, its work the mains') and the **multimeter's mA input** (from now
+  a Fluke 177: 60 mA and 400 mA ranges, ±(1.0 % + 3), a 2 Ω burden); leads from jack to jack; a rod weighed on a
+  balance. The experiment **`electroplating`**: the cathode weighed, ten minutes at 0.2 A in acid copper sulfate, weighed
+  again: 39.8 mg, Faraday's 39.82. The experiment **`iodide_electrolysis`**: two graphite rods in potassium iodide with
+  phenolphthalein at 6 V, the cathode's side pink and the anode's yellow-brown within 20 s, hydrogen bubbling up;
+  graphite drawn at its measured reflectance. A tutorial may wait on its step's time (`step_s`). The circuit with
+  several couples on a rod and thin layers: J1 per contact, a Newton step's floor, every interface's heat, an ion's
+  enthalpy carried from where it left, the electrons' enthalpy at 25 C, ions placed by transport number alone, a trace
+  couple held to half its reactant alone.
+
 ## 0.150.2 (2026-12-03, Stage 132, part 2; speed across the board, the costly steps and the pace floors; signed off by the user: "Approved, land")
 
 - §3, **speed across the board, its second part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-02: "proceed

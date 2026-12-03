@@ -1,6 +1,7 @@
 #include "conditions_json.hpp"
 
 #include "chem/species.hpp"
+#include "lab/tables.hpp"
 
 namespace lab {
 
@@ -43,7 +44,8 @@ bool CondReader::flag(const json &j, const char *key, std::optional<bool> &out) 
 }
 
 bool CondReader::species(const std::string &name) {
-	return chem::builtin_species().has(chem::builtin_species().find(name)) || fail("no species \"" + name + "\"");
+	const chem::SpeciesTable &table = table_of(bench.table); // (Stage 148: the bench's lab's)
+	return table.has(table.find(name)) || fail("no species \"" + name + "\"");
 }
 
 bool CondReader::part_pattern(const json &j, PartPattern &p) {
@@ -270,7 +272,7 @@ bool CondReader::cond(const json &j, Cond &c) {
 					ok = ok && ((k == "what" || k == "measure" || k == "item") || fail("a quantity has no key \"" + k + "\""));
 				}
 				std::string why_not;
-				ok = ok && (valid(q, why_not) || fail(why_not));
+				ok = ok && (valid(table_of(bench.table), q, why_not) || fail(why_not));
 				c.quantity = q;
 			}
 		} else if (key == "compare") {

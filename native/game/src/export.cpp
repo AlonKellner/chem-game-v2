@@ -2,6 +2,7 @@
 #include "lab/export.hpp"
 #include "lab/conditions.hpp"
 #include "lab/signals.hpp"
+#include "lab/tables.hpp"
 
 #include "chem/species.hpp"
 
@@ -29,9 +30,9 @@ std::optional<Stated> stated_of(const LabView &view, const NoteEntry &e) {
 	return e.instrument && !e.quantity.item.empty() ? stated(view, e.quantity, e.value) : std::optional<Stated>{};
 }
 
-// a species' quantity has a measure (g, mol, count...); another's ("celsius") none
-std::string measure_of(const Quantity &q) {
-	const chem::SpeciesTable &table = chem::builtin_species();
+// a species' quantity has a measure (g, mol, count...); another's ("celsius") none (Stage 148: a species of the view's table)
+std::string measure_of(const LabView &view, const Quantity &q) {
+	const chem::SpeciesTable &table = table_of(view.table);
 	return table.has(table.find(q.what)) ? q.measure : std::string();
 }
 
@@ -131,7 +132,7 @@ std::string notebook_json(const LabView &view) {
 		if (!e.quantity.item.empty()) {
 			o["item"] = e.quantity.item;
 			o["quantity"] = e.quantity.what;
-			if (const std::string m = measure_of(e.quantity); !m.empty()) {
+			if (const std::string m = measure_of(view, e.quantity); !m.empty()) {
 				o["measure"] = m;
 			}
 		}
@@ -153,7 +154,7 @@ std::string notebook_json(const LabView &view) {
 	ordered loggers = ordered::array();
 	for (const NoteLogger &l : view.loggers) {
 		ordered o{ { "label", l.label }, { "item", l.quantity.item }, { "quantity", l.quantity.what } };
-		if (const std::string m = measure_of(l.quantity); !m.empty()) {
+		if (const std::string m = measure_of(view, l.quantity); !m.empty()) {
 			o["measure"] = m;
 		}
 		o["every_s"] = l.every_s;
@@ -171,7 +172,7 @@ std::string notebook_csv(const LabView &view) {
 		const std::optional<Stated> s = stated_of(view, e);
 		const bool truth = !e.quantity.item.empty() && !e.instrument;
 		out += line({ std::to_string(i), std::to_string(e.step), number(seconds_of_ticks(e.ticks)), e.label, e.quantity.item, e.quantity.item.empty() ? "" : e.quantity.what,
-				e.quantity.item.empty() ? "" : measure_of(e.quantity), number(e.value), e.quantity.item.empty() ? number(e.value) : shown(e.quantity, e.value), e.unit, source_of(e),
+				e.quantity.item.empty() ? "" : measure_of(view, e.quantity), number(e.value), e.quantity.item.empty() ? number(e.value) : shown(e.quantity, e.value), e.unit, source_of(e),
 				s ? s->instrument : truth ? "exact (the model)" : "", s ? number(s->error) : "", s ? number(s->resolution) : "", s ? number(s->uncertainty()) : "" });
 	}
 	return out;
