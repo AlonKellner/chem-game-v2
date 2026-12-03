@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 155; electrochemistry's follow-ups: a divider for the iodide, the battery's discharge, 0.3 A)
+
+- §4, §9, §13 and §18, **electrochemistry's follow-ups** (`docs/TDD_155_ELECTROCHEMISTRY_FOLLOWUPS.md`; the user,
+  2026-12-03): `iodide_electrolysis` lays a **porous divider** between its rods, its two colours apart for minutes (the
+  pink 126 times on the cathode's side); `battery` goes on to a **discharge** through 10 Ω and the multimeter for ten
+  minutes, the first zinc weighed before and after (30 mA, 18 C, 6.2 mg, Faraday's). **0.3 A through potassium iodide**
+  holds every invariant: heat conduction holds back a network that would leave any cell past its extremes by its own
+  state (Stage 100's guard for every cell, within T1's slack: the demo and the sessions unchanged); the circuit's solve
+  finished within 10⁻¹⁰ of its largest current, a stalled one taken within 10⁻⁸; a segment's remainders a unit at a
+  time; J2's rounding the interfaces' electrons together, J3's a divalent ion's odd unit. A bubble plume at the rod:
+  Open, a renderer stage of its own.
+
 ## 0.153.0 (2026-12-03, Stage 153; main's verification after Stage 145; signed off by the user: "Approved, land")
 
 - Main's verification after Stage 145 (45b6f409a, and at 897955940): `gate asan` found a heap use after free in
