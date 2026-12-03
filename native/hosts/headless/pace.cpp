@@ -216,8 +216,11 @@ int pace(int argc, char **argv) {
 	}
 	const auto worst = std::min_element(samples.begin(), samples.end(), [](const Sample &a, const Sample &b) { return a.capacity < b.capacity; });
 	double cpu = 0.0;
+	int64_t most_steps = 0, all_steps = 0; // (the steps are the run's own, the same on any machine: what the gate holds)
 	for (const Sample &s : samples) {
 		cpu += s.cpu_s;
+		most_steps = std::max<int64_t>(most_steps, s.steps);
+		all_steps += s.steps;
 	}
 	const double mean = SAMPLE_S * static_cast<double>(samples.size()) / std::max(cpu, 1e-9);
 	nlohmann::json out;
@@ -227,6 +230,8 @@ int pace(int argc, char **argv) {
 	out["worst_speed"] = worst->capacity * BUDGET_SHARE;
 	out["at"] = worst->at;
 	out["steps"] = worst->steps;
+	out["most_steps"] = most_steps;
+	out["all_steps"] = all_steps;
 	out["reasons"] = top_reasons(*worst, 3);
 	out["mean"] = mean;
 	out["ended"] = ended;

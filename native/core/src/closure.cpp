@@ -68,6 +68,7 @@ struct Node {
 	// begins a slug of its own: its pressure is the tube's end's; `slack`, what its residual may be, m^3
 	bool slug = false, ghost = false;
 	double pushed = 0.0, given = 0.0, slack = 0.0;
+	double slope = 0.0; // (Stage 132) its residual's rise a pascal, by its last root's last two tries (0: none yet)
 	int inlet = -1, face = -1; // a ghost's: its link to its vessel, and the interface behind it
 	// (Stage 94) its heights, m: its floor over the bench's datum; with a shape (a column's), its liquid's surface and
 	// its brim over its floor and its cross-section at the surface, m^2. With none it has no heights and no head.
@@ -878,13 +879,44 @@ bool Simulation::evaluate(Closing &g, bool) const {
 
 namespace closure {
 
+// (Stage 132) A bracket's next reach, from the last (`went`, from a residual `before` to `after`, both short of the
+// root on the same side, rising toward it): a quarter past where the secant through them meets the root, and at least
+// half again the last (four times it where they tell nothing). A ghost's pressure moved kilopascals between rounds,
+// and four-fold reaches from a millionth of it took ten tries to reach it.
+static double further(double reach, double went, double before, double after) {
+	if (after < 0.0 && after > before && went > 0.0) {
+		return std::max(1.25 * -after * went / (after - before), 1.5 * reach);
+	}
+	return 4.0 * reach;
+}
+
 // The root of a node's residual in its own pressure, `at(pressure, residual)` giving the residual there (false: no
 // model): rising with the pressure, so a bracket from where it stands, then regula falsi (Illinois'), which no kink
 // troubles (a plunger at the edge of its friction, a port run dry). With room to spare at the least pressure it
 // stands there: a void. false where a state has no model.
 template <typename At>
-static bool root_of(Node &node, const At &at) {
+static bool root_of(Node &node, const At &solved_at) {
+	// (Stage 132) each try kept, the last two telling its slope, for the next root's first reach
+	double tried = 0.0, tried_f = 0.0, last = 0.0, last_f = 0.0;
+	int tries = 0;
+	const auto at = [&](double pressure, double &residual) {
+		if (!solved_at(pressure, residual)) {
+			return false;
+		}
+		tried = last;
+		tried_f = last_f;
+		last = pressure;
+		last_f = residual;
+		if (++tries > 1 && last != tried) {
+			const double slope = (last_f - tried_f) / (last - tried);
+			if (slope > 0.0 && slope < std::numeric_limits<double>::infinity()) {
+				node.slope = slope;
+			}
+		}
+		return true;
+	};
 	double lo = std::clamp(node.pressure, LEAST, MOST), hi = lo, f_lo = 0.0, f_hi = 0.0;
+	const double known = node.slope;
 	if (!at(lo, f_lo)) {
 		return false;
 	}
@@ -892,33 +924,38 @@ static bool root_of(Node &node, const At &at) {
 	if (std::fabs(f_lo) <= node.tolerance) {
 		return true;
 	}
+	// (Stage 132) the first reach: a quarter past where its last slope puts the root (a millionth of its pressure with
+	// none, as before: a ghost's pressure, moved by a billionth in a Jacobian's column, was bracketed a thousand times
+	// too wide, and the regula falsi took a dozen tries to narrow it; the user's choice, 2026-12-03, over a tube at rest
+	// letting a quantum by now and then, inside its closure's tolerance)
+	const double first = known > 0.0 ? std::clamp(1.25 * std::fabs(f_lo) / known, 1e-15 * lo, 1e-6 * lo) : 1e-6 * lo;
 	if (f_lo < 0.0) { // its contents need more room than it has here: a higher pressure
-		double reach = 1e-6 * lo;
+		double reach = first;
 		while (f_hi < 0.0 && hi < MOST) {
 			lo = hi;
 			f_lo = f_hi;
 			hi = std::min(hi + reach, MOST);
-			reach *= 4.0;
 			if (!at(hi, f_hi)) {
 				return false;
 			}
+			reach = further(reach, hi - lo, f_lo, f_hi);
 		}
-		if (f_hi < 0.0) {
-			return true; // (no pressure holds it: the most)
+		if (f_hi < 0.0 || std::fabs(f_hi) <= node.tolerance) {
+			return true; // (no pressure holds it: the most; or (Stage 132) the reach that bracketed it closed it, where it stands)
 		}
 	} else {
-		double reach = 1e-6 * hi;
+		double reach = first;
 		while (f_lo > 0.0 && lo > LEAST) {
 			hi = lo;
 			f_hi = f_lo;
 			lo = std::max(lo - reach, LEAST);
-			reach *= 4.0;
 			if (!at(lo, f_lo)) {
 				return false;
 			}
+			reach = further(reach, hi - lo, -f_hi, -f_lo);
 		}
-		if (f_lo > 0.0) {
-			return true; // (room to spare at the least pressure: a void)
+		if (f_lo > 0.0 || std::fabs(f_lo) <= node.tolerance) {
+			return true; // (room to spare at the least pressure: a void; or closed where the reach stood)
 		}
 	}
 	int side = 0;

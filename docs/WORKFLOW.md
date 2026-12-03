@@ -226,6 +226,10 @@ them. The compiler's version is in the key (`/usr/bin/c++` is a shim).
   person's gestures keep their frames.
 - **The budget** (Stage 68): the summary names every release entry over `GATE_BUDGET_S` (60 s). A new long one
   takes one of the ways here: a fixture, parts, `sparse()`, coarse frames where only its end is held.
+  (Stage 132) The `pace_<id>` entries are the exception it names: each follows its experiment's tutorial at the scene's
+  own cost, which is what it holds, so a slow scene's entry is long (alum's six minutes: two thirds of it the drying's
+  own steps, a third its samples). They are the long tier's (the commit gate leaves them once measured; `make gates`
+  and main's verification run them), and shorten as the redesign makes the scenes faster.
 - **The step's cost at every merge gate** (Stage 75): `make gates` plays the demo once unchecked beside ctest
   (`chem_tool bench`, about a minute of one core) and prints its instructions a step, against main's where the branch
   left it: `step cost: N instructions a step (demo), +X % against main's at <sha>`, and a `!!` line past
