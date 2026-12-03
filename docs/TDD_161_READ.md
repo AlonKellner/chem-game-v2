@@ -168,6 +168,9 @@ Sixteen of the 72 experiments take fewer steps in their worst ten seconds; every
 | quota | 756 to 687 | 4433 to 4223 | 17x to 19x | 19x to 20x |
 | syringes | 71 to 65 | 333 to 317 | 25x to 27x | 135x to 155x |
 
+`data/pace.json` is made again from three surveys (Stage 163's rule: each experiment's steps, the same in all
+three, and the slowest of its CPU's figures).
+
 The six that titrate from a burette go from about 290 steps in ten seconds to 164, and what holds them now is the
 hidden heat of their first drops (a dry flask's air taking up water) and a pipette's own level. They are within the
 simulation thread's reach of 100x (T-CORE-14), where they were not.
