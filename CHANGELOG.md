@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 152; an open cell's fast equilibrium as one solve, held to the step's settling and to the corpus; signed off by the user: "Approved, land 152 and proceed")
+## 0.154.1 (2026-12-03, Stage 152; an open cell's fast equilibrium as one solve, held to the step's settling and to the corpus; signed off by the user: "Approved, land 152 and proceed")
 
 - `docs/TDD_152_EQUILIBRIUM.md` (GAME_SPEC §8, A cell's equilibrium as one solve; the redesign's T-CORE-5, its
   open cell; R-CORE-1): `chem/equilibrium.hpp`'s `equilibrium_open` finds an open cell's fast equilibrium in the
