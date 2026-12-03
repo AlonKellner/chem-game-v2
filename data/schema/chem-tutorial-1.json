@@ -1,0 +1,758 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-tutorial/1",
+  "$ref": "#/$defs/tutorial",
+  "$defs": {
+    "tutorial": {
+      "type": "object",
+      "description": "chem-tutorial/1 (GAME_SPEC §13.2)",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-tutorial/1"
+          ]
+        },
+        "note": {
+          "description": "a note for the file's reader, read by nothing",
+          "type": "string"
+        },
+        "bench": {
+          "description": "the bench it is played on, for the file's reader (the catalogue pairs them)",
+          "type": "string"
+        },
+        "title": {
+          "description": "its title",
+          "type": "string"
+        },
+        "steps": {
+          "description": "its steps, in order",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "fails": {
+          "description": "what fails the run when it holds",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
+        "goal": {
+          "description": "what must hold once every step is done",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
+        "report": {
+          "description": "(Stage 54) its report",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/report_s_item"
+          }
+        },
+        "results": {
+          "description": "(Stage 41) the lines shown at its end",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/result"
+          }
+        }
+      },
+      "required": [
+        "format",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "step": {
+      "type": "object",
+      "description": "a step",
+      "properties": {
+        "part": {
+          "description": "its part's heading (kept for the steps after)",
+          "type": "string"
+        },
+        "title": {
+          "description": "its title",
+          "type": "string"
+        },
+        "text": {
+          "description": "what to do",
+          "type": "string"
+        },
+        "why": {
+          "description": "why",
+          "type": "string"
+        },
+        "checks": {
+          "description": "all hold: the next step",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          }
+        },
+        "play": {
+          "description": "(Stage 132) the gestures that do it (none: its checks wait)",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/gesture"
+          }
+        }
+      },
+      "required": [
+        "title",
+        "text",
+        "checks"
+      ],
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "description": "a check",
+      "properties": {
+        "text": {
+          "description": "what the player reads (a fail's: what went wrong)",
+          "type": "string"
+        },
+        "when": {
+          "description": "what holds",
+          "$ref": "#/$defs/condition"
+        },
+        "wait": {
+          "description": "it waits on the lab, not on a gesture",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "text",
+        "when"
+      ],
+      "additionalProperties": false
+    },
+    "condition": {
+      "type": "object",
+      "description": "a condition",
+      "properties": {
+        "item": {
+          "description": "the item its keys test",
+          "type": "string"
+        },
+        "place": {
+          "description": "where the item is",
+          "type": "string",
+          "enum": [
+            "cabinet",
+            "bench",
+            "on",
+            "under",
+            "outbox",
+            "in"
+          ]
+        },
+        "stands_in": {
+          "description": "(Stage 79) the vessel it stands in",
+          "type": "string"
+        },
+        "probe_on": {
+          "description": "(Stage 85) a viewer's probe rests on this",
+          "type": "string"
+        },
+        "on": {
+          "description": "it sits on this",
+          "type": "string"
+        },
+        "under": {
+          "description": "it is under this",
+          "type": "string"
+        },
+        "drains_to": {
+          "description": "it drains to this",
+          "type": "string"
+        },
+        "logging": {
+          "description": "(Stage 54) this quantity of it is logged",
+          "type": "string"
+        },
+        "recorded": {
+          "description": "this quantity of it is recorded",
+          "type": "string"
+        },
+        "noted": {
+          "description": "(Stage 55) a label written in the notebook",
+          "type": "string"
+        },
+        "recorded_count": {
+          "description": "at least this many records",
+          "type": "integer"
+        },
+        "noted_count": {
+          "description": "(Stage 56) at least this many numbers noted",
+          "type": "integer"
+        },
+        "noted_value": {
+          "description": "the number noted",
+          "type": "number"
+        },
+        "submitted": {
+          "description": "it is in the outbox",
+          "type": "boolean"
+        },
+        "stirred": {
+          "description": "it is stirred",
+          "type": "boolean"
+        },
+        "lit": {
+          "description": "(Stage 124) a spirit burner is lit",
+          "type": "boolean"
+        },
+        "capped": {
+          "description": "its cap is on; (Stage 101) a bell jar's stopcock shut",
+          "type": "boolean"
+        },
+        "pumping": {
+          "description": "(Stage 101) a bell jar's pump runs",
+          "type": "boolean"
+        },
+        "caught_up": {
+          "description": "(Stage 111) its thermometer has caught up with it",
+          "type": "boolean"
+        },
+        "divided": {
+          "description": "(Stage 112) a porous divider stands in it",
+          "type": "boolean"
+        },
+        "burst": {
+          "description": "it has burst",
+          "type": "boolean"
+        },
+        "conserved": {
+          "description": "the world's conservation holds",
+          "type": "boolean"
+        },
+        "slot": {
+          "description": "it is in this slot of the outbox",
+          "type": "integer",
+          "minimum": 1.0,
+          "maximum": 6.0
+        },
+        "goals_met": {
+          "description": "every goal of the bench is met",
+          "type": "boolean"
+        },
+        "goal": {
+          "description": "this goal is met",
+          "type": "string"
+        },
+        "broken": {
+          "description": "an invariant failed",
+          "type": "boolean"
+        },
+        "valve_at_least": {
+          "description": "a burner's valve at least this",
+          "type": "number"
+        },
+        "valve_at_most": {
+          "description": "at most this",
+          "type": "number"
+        },
+        "above_c": {
+          "description": "it is hotter than this [C]",
+          "type": "number"
+        },
+        "below_c": {
+          "description": "it is colder than this [C]",
+          "type": "number"
+        },
+        "liquid_above_ml": {
+          "description": "it holds more liquid than this [mL]",
+          "type": "number"
+        },
+        "liquid_below_ml": {
+          "description": "less than this [mL]",
+          "type": "number"
+        },
+        "above_g": {
+          "description": "more than this of the species [g]",
+          "type": "number"
+        },
+        "below_g": {
+          "description": "less than this of it [g]",
+          "type": "number"
+        },
+        "purity_above": {
+          "description": "the species' share above this",
+          "type": "number"
+        },
+        "speed_at_least": {
+          "description": "the screen's speed at least this",
+          "type": "number"
+        },
+        "species": {
+          "description": "the species of above_g, below_g, purity_above",
+          "type": "string"
+        },
+        "holds_only": {
+          "description": "(Stage 63) it holds only these species",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "quantity": {
+          "description": "a quantity compared",
+          "$ref": "#/$defs/condition_s_quantity"
+        },
+        "compare": {
+          "description": "how",
+          "type": "string",
+          "enum": [
+            "above",
+            "below",
+            "at_least",
+            "at_most",
+            "reaches",
+            "between",
+            "outside"
+          ]
+        },
+        "value": {
+          "description": "with what (one-value comparisons)",
+          "type": "number"
+        },
+        "values": {
+          "description": "[low, high] (between, outside)",
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "part": {
+          "description": "(§13.3) a signal part like this is out",
+          "$ref": "#/$defs/part_s_pattern"
+        },
+        "wire": {
+          "description": "a wire like this",
+          "$ref": "#/$defs/wire_s_pattern"
+        },
+        "rig": {
+          "description": "a rig like this",
+          "$ref": "#/$defs/rig_s_pattern"
+        },
+        "all": {
+          "description": "every one holds",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "any": {
+          "description": "one holds",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "not": {
+          "description": "it does not hold",
+          "$ref": "#/$defs/condition"
+        },
+        "selected": {
+          "description": "this item is chosen on the screen",
+          "type": "string"
+        },
+        "predicted": {
+          "description": "(Stage 55) at least this many predictions made",
+          "type": "integer"
+        },
+        "calculated": {
+          "description": "(Stage 58) the calculator shows a result of this kind",
+          "type": "string"
+        },
+        "lights_at_most": {
+          "description": "(Stage 90) the room's lights at most this",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "lights_at_least": {
+          "description": "at least this",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "editor": {
+          "description": "the part editor holds this",
+          "$ref": "#/$defs/part_editor_s_pattern"
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition_s_quantity": {
+      "type": "object",
+      "description": "a condition's quantity",
+      "properties": {
+        "what": {
+          "description": "a quantity, or a species",
+          "type": "string"
+        },
+        "measure": {
+          "description": "how a species is measured (an element, for flame_umol)",
+          "type": "string"
+        },
+        "item": {
+          "description": "the item measured (none: the condition's)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "what"
+      ],
+      "additionalProperties": false
+    },
+    "part_s_pattern": {
+      "type": "object",
+      "description": "a part's pattern",
+      "properties": {
+        "id": {
+          "description": "its name",
+          "type": "string"
+        },
+        "kind": {
+          "description": "its kind",
+          "type": "string"
+        },
+        "what": {
+          "description": "a monitor's quantity",
+          "type": "string"
+        },
+        "measure": {
+          "description": "its measure",
+          "type": "string"
+        },
+        "item": {
+          "description": "its item",
+          "type": "string"
+        },
+        "compare": {
+          "description": "a monitor's comparison",
+          "type": "string",
+          "enum": [
+            "above",
+            "below",
+            "at_least",
+            "at_most",
+            "reaches",
+            "between",
+            "outside"
+          ]
+        },
+        "value_at_least": {
+          "description": "a monitor's value at least this",
+          "type": "number"
+        },
+        "value_at_most": {
+          "description": "at most this",
+          "type": "number"
+        },
+        "watching": {
+          "description": "it watches",
+          "type": "boolean"
+        },
+        "signals": {
+          "description": "(Stage 43) its signal is on",
+          "type": "boolean"
+        },
+        "ringing": {
+          "description": "an alarm rings",
+          "type": "boolean"
+        },
+        "rang": {
+          "description": "an alarm has rung",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "wire_s_pattern": {
+      "type": "object",
+      "description": "a wire's pattern",
+      "properties": {
+        "from": {
+          "description": "the part (a name or a kind) it starts at",
+          "type": "string"
+        },
+        "to": {
+          "description": "the part it ends at",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "rig_s_pattern": {
+      "type": "object",
+      "description": "a rig's pattern",
+      "properties": {
+        "from": {
+          "description": "its part",
+          "type": "string"
+        },
+        "control": {
+          "description": "its control",
+          "type": "string"
+        },
+        "item": {
+          "description": "its item",
+          "type": "string"
+        },
+        "on_at_least": {
+          "description": "its setting at on, at least this",
+          "type": "number"
+        },
+        "on_at_most": {
+          "description": "at most this",
+          "type": "number"
+        },
+        "off_at_least": {
+          "description": "its setting at off, at least this",
+          "type": "number"
+        },
+        "off_at_most": {
+          "description": "at most this",
+          "type": "number"
+        },
+        "on_leaves": {
+          "description": "at on, it leaves the control as it is",
+          "type": "boolean"
+        },
+        "off_leaves": {
+          "description": "at off, it leaves it",
+          "type": "boolean"
+        },
+        "change": {
+          "description": "it acts at either change",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "part_editor_s_pattern": {
+      "type": "object",
+      "description": "the part editor's pattern",
+      "properties": {
+        "editing": {
+          "description": "what it edits (monitor, timer, rig, choose)",
+          "type": "string"
+        },
+        "item": {
+          "description": "the item",
+          "type": "string"
+        },
+        "what": {
+          "description": "the quantity",
+          "type": "string"
+        },
+        "measure": {
+          "description": "its measure",
+          "type": "string"
+        },
+        "control": {
+          "description": "the rig's control",
+          "type": "string"
+        },
+        "compare": {
+          "description": "the comparison",
+          "type": "string",
+          "enum": [
+            "above",
+            "below",
+            "at_least",
+            "at_most",
+            "reaches",
+            "between",
+            "outside"
+          ]
+        },
+        "value_at_least": {
+          "description": "the value typed, at least this",
+          "type": "number"
+        },
+        "value_at_most": {
+          "description": "at most this",
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "gesture": {
+      "type": "object",
+      "description": "a gesture",
+      "properties": {
+        "click": {
+          "description": "a click on a thing on the screen",
+          "type": "string"
+        },
+        "drag": {
+          "description": "[what, where]",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "type": {
+          "description": "text typed",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "report_s_item": {
+      "type": "object",
+      "description": "a number asked (truth, tolerance) or a choice (choices)",
+      "properties": {
+        "label": {
+          "description": "what is asked",
+          "type": "string"
+        },
+        "truth": {
+          "description": "an expression of the lab, the answer (a number's)",
+          "type": "string"
+        },
+        "tolerance": {
+          "description": "how far an answer may be off",
+          "type": "number"
+        },
+        "unit": {
+          "description": "its unit",
+          "type": "string"
+        },
+        "ideal": {
+          "description": "the textbook's value, beside the truth",
+          "type": "number"
+        },
+        "relative": {
+          "description": "the tolerance a share of the truth",
+          "type": "boolean"
+        },
+        "choices": {
+          "description": "(Stage 85) a choice's: two or more",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choice"
+          }
+        },
+        "single": {
+          "description": "one choice only",
+          "type": "boolean"
+        },
+        "why": {
+          "description": "why the truth is what it is",
+          "type": "string"
+        },
+        "predict": {
+          "description": "(Stage 55) asked before the run",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "choice": {
+      "type": "object",
+      "description": "a choice",
+      "properties": {
+        "label": {
+          "description": "its text",
+          "type": "string"
+        },
+        "truth": {
+          "description": "an expression: above 0, the choice holds",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "truth"
+      ],
+      "additionalProperties": false
+    },
+    "result": {
+      "type": "object",
+      "description": "a quantity's (quantity) or a species' (item, species) line",
+      "properties": {
+        "label": {
+          "description": "its label",
+          "type": "string"
+        },
+        "quantity": {
+          "description": "a quantity followed",
+          "$ref": "#/$defs/result_s_quantity"
+        },
+        "item": {
+          "description": "a species' item",
+          "type": "string"
+        },
+        "species": {
+          "description": "the species",
+          "type": "string"
+        },
+        "show": {
+          "description": "which figures",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "start",
+              "least",
+              "most",
+              "now",
+              "g",
+              "purity",
+              "gas_share",
+              "crystals"
+            ]
+          }
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "result_s_quantity": {
+      "type": "object",
+      "description": "a result's quantity",
+      "properties": {
+        "item": {
+          "description": "the item",
+          "type": "string"
+        },
+        "what": {
+          "description": "the quantity, or a species",
+          "type": "string"
+        },
+        "measure": {
+          "description": "how a species is measured",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item",
+        "what"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.138.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.143.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4764,6 +4764,31 @@ stand on.
 
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
+
+### 13.8 Formats, declared once
+
+(Stage 143, `docs/TDD_143_FORMATS.md`; R-ED-4, `docs/roadmap/EDITOR.md` §2.3.) Every format an author writes, and every
+lab command, is described once, in `lab/schema.hpp`: each object's keys, each key's types, whether it is required, its
+range, its unit, its words (a string's values) and a line of what it is. The formats are a bench (`chem-bench/2`, and
+`chem-bench/1`), a tutorial (`chem-tutorial/1`), the experiments' catalogue (`chem-experiments/1`), a play
+(`chem-play/1`), a session (`chem-session/1`) and a command (by its `do`). An object of kinds (a bench's item, by its
+`kind`; a command, by its `do`) is one kind's keys and those every kind shares; an object of names (what a vessel
+holds, by species) is any name, each of one type.
+
+- **Strict.** A document is checked against its description before it is read: a key the description does not hold, a
+  key of the wrong type (`"loss": "0.3"`, which took 0.5 before), a number outside its range, a word not of its words
+  or a required key missing is refused, naming where (`items[3].volum_ml: not a key of a vessel (did you mean
+  "volume_ml"?)`), and nothing of it is read. A whole number written `5.0` is one. A command refused so changes
+  nothing (§13, Refusals).
+- **One description, three readers.** The loaders' check; `chem_tool schema <format>`, the description as JSON Schema
+  2020-12, every object closed to keys it does not declare (`data/schema/<format>.json`, checked in: a change to it is
+  a change of format, approved as a golden is); the editor's fields (T-ED-4), its label, unit and range.
+- **Held** (ctest): the printed schemas equal the checked-in ones; every file under `data/` of an authored format,
+  every command they and the tests' sessions give, passes the check; a key declared is a key some loader reads (its
+  name in the loaders' sources), so the description cannot run ahead of the code.
+- **Not authored, not held:** a save (`chem-save/1`, written and read by the game alone, older ones loaded as they
+  were), progress and pictures (§13.7), and the tables `chem_datagen` compiles (species, reactions: they have their
+  own checks, §3).
 
 ## 14. C API and hosts
 

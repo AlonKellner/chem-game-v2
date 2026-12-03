@@ -1041,7 +1041,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			s.spec = s.alone.at("items").at(0);
 			s.spec.erase("at");
 			std::string no;
-			s.made = Lab::open(s.alone.dump(), no);
+			s.made = Lab::build(s.alone.dump(), no);
 			if (!s.made) {
 				why = "the save's supply \"" + s.id + "\": " + no;
 				return nullptr;

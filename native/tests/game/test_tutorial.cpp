@@ -376,8 +376,8 @@ TEST_CASE("tutorial: one the bench cannot follow is refused, with the reason (St
 	const std::string step = R"("steps": [{"title": "t", "text": "x", "checks": [{"text": "c", "when": )";
 	refused(R"("steps": [])", "no steps");
 	refused(step + R"({"item": "beaker", "place": "bench"}}]}])", "no item \"beaker\"");
-	refused(step + R"({"item": "flask", "colour": "blue"}}]}])", "no key \"colour\"");
-	refused(step + R"({"item": "flask", "place": "shelf"}}]}])", "no place");
+	refused(step + R"({"item": "flask", "colour": "blue"}}]}])", "when.colour: not a key of a condition");
+	refused(step + R"({"item": "flask", "place": "shelf"}}]}])", "when.place: \"shelf\" is not one of");
 	refused(step + R"({"item": "flask", "species": "gold"}}]}])", "no species");
 	refused(step + R"({"item": "flask", "species": "water"}}]}])", "no \"above_g\"");
 	refused(step + R"({"place": "bench"}}]}])", "names no \"item\"");
@@ -443,7 +443,7 @@ TEST_CASE("conditions: purity and a balloon's fill are quantities, and any quant
 		CHECK_MESSAGE(why.find(reason) != std::string::npos, why);
 	};
 	refused(R"({"item": "flask", "quantity": {"what": "water"}, "value": 1})", "a comparison is");
-	refused(R"({"item": "flask", "quantity": {"what": "water"}, "compare": "nearly", "value": 1})", "no comparison");
+	refused(R"({"item": "flask", "quantity": {"what": "water"}, "compare": "nearly", "value": 1})", "when.compare: \"nearly\" is not one of");
 	refused(R"({"item": "flask", "quantity": {"what": "water"}, "compare": "between", "value": 1})", "values");
 	refused(R"({"item": "flask", "quantity": {"what": "water"}, "compare": "between", "values": [3, 1]})", "low end");
 	refused(R"({"item": "flask", "quantity": {"what": "water", "measure": "taste"}, "compare": "above", "value": 1})", "\"purity\"");

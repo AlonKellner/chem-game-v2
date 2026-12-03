@@ -67,7 +67,7 @@ M1 and M2 can run side by side: their tracks barely touch.
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage** | M | — | R-ED-4 |
+| T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage**. Stage 143 (`docs/TDD_143_FORMATS.md`) | M | — | R-ED-4 |
 | T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call) | M | T-ED-1 | R-ED-1, R-ED-5 |
 | T-ED-3 | File-declared limits (`"limits"`, applied while the file is open), per-student seeds; a teacher mode only if needed | M | T-ED-1 | R-ED-7, R-ED-8, R-TEACH-1 |
 | T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |

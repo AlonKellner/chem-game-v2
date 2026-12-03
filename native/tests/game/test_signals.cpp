@@ -375,7 +375,7 @@ TEST_CASE("signals: parts are made from the drawer, wired, set and scrapped, and
 	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [0, 0]})").find("\"monitor1\" stands there") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [23, 24]})").find("\"flask\" stands there") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "part", "kind": "monitor", "at": [56, 0]})").find("off the bench") != std::string::npos);
-	CHECK(refused(*l, R"({"do": "part", "kind": "kettle", "at": [5, 0]})").find("timer, monitor, alarm, notice or writer") != std::string::npos);
+	CHECK(refused(*l, R"({"do": "part", "kind": "kettle", "at": [5, 0]})").find("\"kettle\" is not one of \"timer\", \"monitor\", \"alarm\", \"notice\", \"writer\"") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "part", "kind": "timer", "at": [5, 0], "id": "flask"})").find("taken") != std::string::npos);
 	CHECK(refused(*l, R"({"do": "place", "item": "flask", "at": [0, 0]})").find("monitor1") != std::string::npos);
 	must(*l, R"({"do": "wire", "from": "monitor1", "to": "alarm1"})");
@@ -588,7 +588,7 @@ TEST_CASE("signals: a circuit holds parts as they lie, and gives them back; what
 	CHECK(refused(*kept, R"({"do": "move", "items": ["timer1"], "by": [1, 0]})").find("moves with it") != std::string::npos);
 	CHECK(refused(*kept, R"({"do": "wire", "from": "timer1", "to": "circuit1"})").find("open it") != std::string::npos);
 	CHECK(refused(*kept, R"({"do": "rig", "from": "circuit1", "item": "flask", "control": "stir", "on": true})").find("open it") != std::string::npos);
-	CHECK(refused(*kept, R"({"do": "part", "kind": "circuit", "at": [9, 0]})").find("made of parts") != std::string::npos);
+	CHECK(refused(*kept, R"({"do": "part", "kind": "circuit", "at": [9, 0]})").find("\"circuit\" is not one of") != std::string::npos);
 	CHECK(refused(*kept, R"({"do": "circuit", "parts": ["timer2"]})").find("on the bench") != std::string::npos);
 	// moved as one square; saved and loaded with all it holds
 	must(*kept, R"({"do": "move", "items": ["circuit1"], "by": [0, 3]})");

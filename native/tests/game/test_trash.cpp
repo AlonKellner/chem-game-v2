@@ -154,7 +154,7 @@ TEST_CASE("trash: a vessel with liquid goes in and comes back to its square, the
 	CHECK(says(refused(*l, R"({"do": "restore", "item": "acid"})"), "\"acid\" is not in the trash"));
 	CHECK(says(refused(*l, R"({"do": "restore", "item": "kettle"})"), "\"kettle\" is not in the trash"));
 	CHECK(says(refused(*l, R"({"do": "trash", "item": "kettle"})"), "no such item to trash"));
-	CHECK(says(refused(*l, R"({"do": "trash"})"), "needs \"item\""));
+	CHECK(says(refused(*l, R"({"do": "trash"})"), "item: required in trash"));
 }
 
 TEST_CASE("trash: a hot vessel stands in the trash as it went in, while one in storage cools; out of it, it cools (Stage 34, 61)") {

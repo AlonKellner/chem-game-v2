@@ -1,4 +1,5 @@
 #include "lab/tutorial.hpp"
+#include "schema_check.hpp"
 #include "lab/notebook.hpp"
 
 #include "chem/species.hpp"
@@ -343,8 +344,13 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		why = "the tutorial is not JSON";
 		return nullptr;
 	}
-	if (doc.value("format", "") != "chem-tutorial/1") {
+	if (!doc.contains("format") || doc.at("format") != "chem-tutorial/1") {
 		why = "the tutorial is not \"chem-tutorial/1\"";
+		return nullptr;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format, or refused before anything of it is read
+	if (!schema::check(doc, *schema::table("chem-tutorial/1"), why)) {
+		why = "the tutorial's " + why;
 		return nullptr;
 	}
 	auto impl = std::make_unique<Impl>();

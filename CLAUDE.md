@@ -29,7 +29,8 @@ work in before changing it.
 - `native/datagen/` — `chem_datagen`: the data's JSON embedded in the core at build time, an unbalanced reaction
   refused (ctest `datagen_refuses_*`); generates `chem/builtin_ids.hpp`.
 - `native/game/include/lab/` — the engine-free lab, namespace `lab` (GAME_SPEC §13): `lab.hpp` (`Lab`: a bench
-  driven by JSON commands, reports, a digest, save and load), `ui.hpp` (`Ui`: the screen, every gesture), the
+  driven by JSON commands, reports, a digest, save and load), `schema.hpp` (every format the game reads, declared once:
+  the strict check and its JSON Schema, `chem_tool schema`), `ui.hpp` (`Ui`: the screen, every gesture), the
   optics (`optics_scene.hpp`, `optics_trace.hpp`, `native/game/shader/optics_pixel.glsl`: one per-pixel source for
   the GPU and the CPU), `tutorial.hpp`, `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`),
