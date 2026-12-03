@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 144; main's verification after Stage 138)
+## Unreleased (2026-12-03, Stage 144; main's verification after Stage 138; signed off by the user: "Approved, land")
 
 - Main's verification after Stage 138 (0b9f44c13): the copper cycle played free (`experiments.135`) waited out its
   step 6. Free, its beaker boils while the oxide forms (34.7 mL to 28.8 mL at 100.9 C), so after the 11 mL of acid it
