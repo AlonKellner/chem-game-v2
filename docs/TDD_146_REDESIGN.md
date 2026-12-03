@@ -74,7 +74,7 @@ to make sure you took everything related to consideration". The plan was approve
 | 146.1 | The surveys, the design, its review, the second reading | Done |
 | 146.2 | The peers told; their answers taken in | Done (the renderer's session has not answered yet) |
 | 146.3 | `REDESIGN.md`, the requirements, the tracks, the corrections, this document and the CHANGELOG entry | Done |
-| 146.4 | The commit gate, the pre-land, the user's review | |
+| 146.4 | The commit gate, the pre-land, the user's review | Done: signed off 2026-12-03 ("Approved, land 146 and 147 and proceed") |
 
 ## Open
 
