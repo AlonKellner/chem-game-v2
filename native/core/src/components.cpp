@@ -157,7 +157,7 @@ bool invariant_factors(std::vector<Row> m, std::vector<int64_t> &factors) {
 
 } // namespace
 
-Components components_of(const std::vector<std::vector<int64_t>> &rows) {
+Components components_of(const std::vector<std::vector<int64_t>> &rows, bool factors) {
 	Components out;
 	const size_t columns = rows.empty() ? 0 : rows[0].size();
 	for (const Row &r : rows) {
@@ -231,6 +231,10 @@ Components components_of(const std::vector<std::vector<int64_t>> &rows) {
 		lowest(c);
 		out.conserved.push_back(std::move(c));
 	}
+	if (!factors) {
+		out.ok = true;
+		return out;
+	}
 	if (!invariant_factors(rows, out.factors)) {
 		out.factors.clear();
 		return out;
@@ -240,7 +244,7 @@ Components components_of(const std::vector<std::vector<int64_t>> &rows) {
 	return out;
 }
 
-Components components_of(std::span<const Reaction> reactions) {
+Components components_of(std::span<const Reaction> reactions, bool factors) {
 	std::vector<SpeciesId> species;
 	for (const Reaction &r : reactions) {
 		for (const Term &t : r.terms()) {
@@ -259,7 +263,7 @@ Components components_of(std::span<const Reaction> reactions) {
 		}
 		rows.push_back(std::move(row));
 	}
-	Components out = components_of(rows);
+	Components out = components_of(rows, factors);
 	out.species = std::move(species);
 	return out;
 }

@@ -1425,6 +1425,45 @@ Totals activities(const SpeciesTable &table, std::span<const double> quanta, dou
 	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
 }
 
+Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, std::span<double> ln_activity, std::span<Presence> presence,
+		std::span<const size_t> held, std::span<const size_t> wanted) {
+	Mix mix(table.solution().ions.size());
+	for (const size_t s : held) {
+		const double q = quanta[s];
+		if (!(q > 0.0)) {
+			continue;
+		}
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall) {
+			continue;
+		}
+		if (def.phase == Phase::Gas) {
+			mix.gas += q;
+		} else if (def.phase == Phase::Liquid) {
+			mix.liquid += q;
+			if (def.dissolves) {
+				mix.solvent += q * def.solvent_weight;
+			}
+			mix.add_liquid(def, static_cast<int32_t>(s), q);
+		} else if (def.phase == Phase::Aqueous) {
+			add_particles(def, q, mix);
+		}
+	}
+	mix.pressure_ratio = pressure_ratio;
+	complete(table, mix);
+	for (const size_t s : wanted) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall) {
+			continue;
+		}
+		double ln = 0.0;
+		const chem::Presence p = log_activity(def, quanta[s] > 0.0 ? quanta[s] : 0.0, mix, ln);
+		ln_activity[s] = ln;
+		presence[s] = p == chem::Presence::Present ? Presence::Present : p == chem::Presence::Absent ? Presence::Absent : Presence::Undefined;
+	}
+	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
+}
+
 } // namespace detail
 
 Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {

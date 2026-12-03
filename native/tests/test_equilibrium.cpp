@@ -1,7 +1,9 @@
 // A cell's fast equilibrium as one solve (Stage 152, GAME_SPEC §8; chem/equilibrium.hpp), held to what the step's
 // settling finds of the same cell
 #include "chem/builtin_ids.hpp"
+#include "chem/components.hpp"
 #include "chem/equilibrium.hpp"
+#include "chem/invariants.hpp"
 #include "chem/sim.hpp"
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
@@ -14,6 +16,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -339,4 +342,281 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	CHECK(lowest > -2e-8);
 	// - and where the settling did reach the balance, the two are the same to a quantum or two.
 	CHECK(within2 >= 940);
+}
+
+TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep exactly what the fast reactions conserve, taken only where the entropy rises; on the corpus's open cells (Stage 158)") {
+	using json = nlohmann::json;
+	const SpeciesTable &table = builtin_species();
+	const std::vector<Reaction> fast = fast_reactions();
+	// what every fast reaction conserves, over all of them: the sums a settling may not change
+	const Components all = components_of(fast);
+	REQUIRE(all.ok);
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/corpus/settled.jsonl");
+	REQUIRE(static_cast<bool>(in));
+	int open = 0, solved = 0, moved = 0, rest = 0, kept = 0, near = 0, exact = 0;
+	int same = 0, stays = 0;
+	std::string first_moving;
+	EquilibriumSolver one(fast);
+	double least = 1.0, farthest = 0.0;
+	std::string first_unsolved, first_far;
+	std::map<std::string, int> whys;
+	for (std::string text; std::getline(in, text);) {
+		if (text.empty()) {
+			continue;
+		}
+		const json line = json::parse(text);
+		if (line.at("standing") != "open") {
+			continue;
+		}
+		++open;
+		CellState cell;
+		cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		cell.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		for (const auto &[id, quanta] : line.at("before").items()) {
+			cell.amount[static_cast<size_t>(table.find(id).index)] = std::stoll(quanta.get<std::string>());
+		}
+		for (const auto &[id, n] : line.at("particles_before").items()) {
+			cell.particles[static_cast<size_t>(table.find(id).index)] = n.get<int64_t>();
+		}
+		cell.energy = std::stoll(line.at("energy").get<std::string>());
+		CellMeta meta;
+		meta.room = line.at("meta").at("room").get<double>();
+		const Settling s = settle_open(table, fast, cell, &meta);
+		// one solver for every cell (what a simulation holds) gives what a new one gives, to the bit
+		{
+			const Settling ones = one.settle(table, cell, &meta);
+			same += ones.solved == s.solved && ones.moved == s.moved && ones.after == s.after && ones.solve.quanta == s.solve.quanta && ones.solve.rounds == s.solve.rounds &&
+					ones.extents == s.extents;
+		}
+		if (!s.solved) {
+			++whys[s.why.substr(0, 48)];
+			if (first_unsolved.empty()) {
+				first_unsolved = line.at("experiment").get<std::string>() + " " + line.at("at").dump() + ": " + s.why;
+			}
+			CHECK(s.after == cell); // (left as it stood)
+			continue;
+		}
+		++solved;
+		// every sum the fast reactions conserve is kept, to the quantum, and the energy
+		bool keeps = s.after.energy == cell.energy;
+		for (const auto &sum : all.conserved) {
+			int64_t change = 0;
+			for (size_t k = 0; k < all.species.size(); ++k) {
+				const auto at = static_cast<size_t>(all.species[k].index);
+				change += sum[k] * (s.after.amount[at] - cell.amount[at]);
+			}
+			keeps = keeps && change == 0;
+		}
+		// and what no fast reaction names is not touched; no amount under nought
+		for (size_t k = 0; k < cell.amount.size(); ++k) {
+			keeps = keeps && s.after.amount[k] >= 0;
+		}
+		kept += keeps;
+		CHECK_MESSAGE(keeps, line.at("experiment").get<std::string>() << " " << line.at("at").dump());
+		if (s.moved) {
+			++moved;
+			// the state taken is at rest: settled again it does not move
+			{
+				const Settling again = one.settle(table, s.after, &meta);
+				stays += again.solved && !again.moved;
+				if (!(again.solved && !again.moved) && first_moving.empty()) {
+					first_moving = line.at("experiment").get<std::string>() + " " + line.at("at").dump() + (again.solved ? "" : ": " + again.why);
+				}
+			}
+			// the change told as whole extents of the reactions: they make it, to the quantum
+			{
+				std::vector<int64_t> made(cell.amount.size(), 0);
+				for (const auto &[reaction, extent] : s.extents) {
+					for (const Term &term : fast[reaction].terms()) {
+						made[static_cast<size_t>(term.species.index)] += extent * term.nu;
+					}
+				}
+				bool makes = true;
+				for (size_t k = 0; k < cell.amount.size(); ++k) {
+					makes = makes && made[k] == s.after.amount[k] - cell.amount[k];
+				}
+				CHECK(makes == s.exact);
+				exact += makes;
+			}
+			// (its entropy by the difference of the two states' is not under the cell's, within T2's own tolerance)
+			// (its entropy is not under the cell's: by the two states' difference, as far as that is known, invariant
+			// T1's own tolerance)
+			CHECK_MESSAGE(s.gained >= -(1e-9 + 8e-16 * std::fabs(s.entropy)), line.at("experiment").get<std::string>() << " " << line.at("at").dump());
+			least = std::min(least, s.gained);
+			// as near the solve's amounts as whole numbers that keep the sums come
+			double far = 0.0;
+			for (size_t k = 0; k < cell.amount.size(); ++k) {
+				far = std::max(far, std::fabs(static_cast<double>(s.after.amount[k]) - s.solve.quanta[k]));
+			}
+			near += far <= 4.0;
+			if (far > farthest) {
+				farthest = far;
+				first_far = line.at("experiment").get<std::string>() + " " + line.at("at").dump();
+			}
+		} else {
+			++rest;
+			CHECK(s.after == cell);
+		}
+	}
+	std::string reasons;
+	for (const auto &[why, n] : whys) {
+		reasons += "\n    " + std::to_string(n) + "  " + why;
+	}
+	MESSAGE(open << " open cells: " << solved << " given a whole state (" << moved << " moved, " << rest << " at rest as they stood), " << kept << " of them keeping every conserved sum; "
+				 << near << " of the moved within 4 quanta of the first solve's amounts, the farthest " << farthest << " (" << first_far << "); the least entropy gained " << least
+				 << " J/K; " << exact << " of the moved told exactly as extents of their reactions; " << stays << " of the moved at rest where they were taken to (the first that is not: " << first_moving << "). Not solved: " << (open - solved) << " (the first: " << first_unsolved << ")" << reasons);
+	CHECK(kept == solved);
+	CHECK(solved >= 1414);
+	CHECK(same == open);
+	// (the others: a small species the solve leaves at a half, to the solve's own tenth of a quantum, made whole the
+	// other way from the state taken; settled once more they stay)
+	CHECK(stays >= moved - 3);
+	CHECK(exact == moved);
+	MESSAGE("one solver kept " << one.plans() << " plans for the " << open << " cells");
+	// (the others: where the second tier solved a mixture's main species again, against the minor ones made whole)
+	CHECK(near >= moved - 60);
+}
+
+TEST_CASE("equilibrium: World::settle takes a change that keeps every element and the charge, as one entry of no one reaction, and refuses any other (Stage 158)") {
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	World::Builder b(table);
+	const CellId cell = b.add_cell("cell");
+	b.set_amount(cell, water, Amount{ 1000 }).set_amount(cell, hydrogen_ion, Amount{ 10 }).set_amount(cell, hydroxide_ion, Amount{ 10 });
+	b.set_temperature(cell, 298.15);
+	std::optional<World> world = b.build();
+	REQUIRE(world);
+	const CellState before = world->snapshot_cell(cell);
+	// an ion alone: the charge; water from nothing: the elements; more than there is
+	const SpeciesAmount charged[] = { { hydrogen_ion, Amount{ -1 } } };
+	CHECK(world->settle(cell, charged) == Refusal::Unbalanced);
+	const SpeciesAmount made[] = { { water, Amount{ 1 } } };
+	CHECK(world->settle(cell, made) == Refusal::Unbalanced);
+	const SpeciesAmount much[] = { { hydrogen_ion, Amount{ -11 } }, { hydroxide_ion, Amount{ -11 } }, { water, Amount{ 11 } } };
+	CHECK(world->settle(cell, much) == Refusal::Insufficient);
+	CHECK(world->snapshot_cell(cell) == before);
+	CHECK(world->settle(CellId{ 7 }, much) == Refusal::UnknownCell);
+	// what keeps them is taken: the amounts change, the energy does not
+	const SpeciesAmount neutral[] = { { hydrogen_ion, Amount{ -4 } }, { hydroxide_ion, Amount{ -4 } }, { water, Amount{ 4 } } };
+	REQUIRE(world->settle(cell, neutral) == Refusal::None);
+	const CellState &after = world->snapshot_cell(cell);
+	CHECK(after.amount[static_cast<size_t>(water.index)] == 1004);
+	CHECK(after.amount[static_cast<size_t>(hydrogen_ion.index)] == 6);
+	CHECK(after.energy == before.energy);
+	const StepTrace trace = world->close_step();
+	REQUIRE(trace.ledger.size() == 1);
+	CHECK(trace.ledger[0].kind == LedgerEntry::Kind::Transform);
+	CHECK(trace.ledger[0].extent == 0);
+	CHECK(trace.ledger[0].delta.size() == 3);
+}
+
+TEST_CASE("equilibrium: steps whose open cells are settled by the solve keep every invariant, tell each change as its reactions' extents, and come to the same cell twice (Stage 158)") {
+	using namespace builtin;
+	struct Case {
+		const char *name;
+		std::function<void(World::Builder &, CellId)> fill;
+		double kelvin;
+	};
+	const std::vector<Case> cases = {
+		{ "water under dry air", [](World::Builder &b, CellId c) {
+			 b.set_amount(c, water, mol(5.0));
+			 b.set_amount(c, nitrogen, mol(0.02));
+		 }, 298.15 },
+		{ "carbon dioxide over water", [](World::Builder &b, CellId c) {
+			 b.set_amount(c, water, mol(27.75));
+			 b.set_amount(c, nitrogen, mol(0.02));
+			 b.set_amount(c, carbon_dioxide, mol(0.01));
+		 }, 298.15 },
+		{ "sulfuric acid met by sodium hydroxide", [](World::Builder &b, CellId c) {
+			 b.set_amount(c, water, mol(5.55));
+			 b.set_amount(c, nitrogen, mol(0.01));
+			 b.set_amount(c, hydrogen_ion, mol(0.02));
+			 b.set_amount(c, sulfate_ion, mol(0.01));
+			 b.set_amount(c, sodium_ion, mol(0.015));
+			 b.set_amount(c, hydroxide_ion, mol(0.015));
+		 }, 298.15 },
+		{ "copper sulfate met by a base: the hydroxide comes down", [](World::Builder &b, CellId c) {
+			 b.set_amount(c, water, mol(5.55));
+			 b.set_amount(c, nitrogen, mol(0.01));
+			 b.set_amount(c, copper_ion, mol(0.005));
+			 b.set_amount(c, sulfate_ion, mol(0.005));
+			 b.set_amount(c, sodium_ion, mol(0.008));
+			 b.set_amount(c, hydroxide_ion, mol(0.008));
+		 }, 298.15 },
+		{ "steam past its saturation in dry air: water comes down", [](World::Builder &b, CellId c) {
+			 b.set_amount(c, steam, mol(0.01));
+			 b.set_amount(c, nitrogen, mol(0.02));
+		 }, 298.15 },
+	};
+	const SpeciesTable &table = builtin_species();
+	const std::vector<Reaction> all(builtin_reactions().begin(), builtin_reactions().end());
+	for (const Case &c : cases) {
+		CAPTURE(c.name);
+		const auto play = [&](bool solving, uint64_t &solved, int &settlings, bool &told) {
+			World::Builder b(table);
+			const CellId cell = b.add_cell("cell");
+			c.fill(b, cell);
+			b.set_temperature(cell, c.kelvin);
+			std::string why;
+			std::optional<World> world = b.build(&why);
+			REQUIRE_MESSAGE(world, why);
+			Simulation sim(std::move(*world), all);
+			sim.set_solving(solving);
+			settlings = 0;
+			told = true;
+			for (int step = 0; step < 3; ++step) {
+				const StepTrace trace = sim.step();
+				const Violations v = check_all(table, trace, sim.equilibria());
+				CHECK_MESSAGE(v.empty(), (v.empty() ? std::string() : v[0]));
+				// each settling of the solve's: one entry of no one reaction, its change the sum of the extents told
+				for (const LedgerEntry &entry : trace.ledger) {
+					if (entry.kind != LedgerEntry::Kind::Transform || entry.extent != 0 || entry.delta.empty()) {
+						continue;
+					}
+					++settlings;
+					std::vector<int64_t> made(static_cast<size_t>(table.species_count()), 0);
+					const StepFlows &flows = sim.flows();
+					for (size_t r = 0; r < sim.equilibria().size(); ++r) {
+						const int64_t extent = flows.extent[static_cast<size_t>(entry.from.index) * flows.reactions + (flows.reactions - sim.equilibria().size()) + r];
+						for (const Term &term : sim.equilibria()[r].terms()) {
+							made[static_cast<size_t>(term.species.index)] += extent * term.nu;
+						}
+					}
+					for (const SpeciesAmount &d : entry.delta) {
+						made[static_cast<size_t>(d.species.index)] -= d.amount.quanta;
+					}
+					told = told && std::all_of(made.begin(), made.end(), [](int64_t x) { return x == 0; });
+				}
+			}
+			solved = sim.solved();
+			CHECK(sim.unsolved() == 0);
+			return sim.world().snapshot_cell(CellId{ 0 });
+		};
+		uint64_t solved = 0, none = 0;
+		int settlings = 0, old = 0;
+		bool told = false, unused = false;
+		const CellState on = play(true, solved, settlings, told);
+		CHECK(solved > 0);
+		CHECK(settlings >= 1); // (the first step's: the cell as it was made is not at its balance)
+		CHECK(settlings <= 2); // (and at most the heat's after it: a cell at its balance is not moved again)
+		CHECK(told);
+		// the same again: the same cell, to the quantum
+		uint64_t again = 0;
+		int settlings2 = 0;
+		CHECK(play(true, again, settlings2, unused) == on);
+		// and beside the step's own settling of the same cell
+		const CellState off = play(false, none, old, unused);
+		CHECK(none == 0);
+		CHECK(old == 0);
+		double worst = 0.0;
+		std::string what;
+		for (size_t k = 0; k < on.amount.size(); ++k) {
+			const double d = std::fabs(static_cast<double>(on.amount[k] - off.amount[k]));
+			if (d > worst) {
+				worst = d;
+				what = std::string(table.species(SpeciesId{ static_cast<int32_t>(k) }).id);
+			}
+		}
+		MESSAGE(std::string(c.name) << ": " << settlings << " settlings by the solve in 3 steps; from the step's own settling the furthest is " << what << ", by " << worst << " quanta");
+	}
 }

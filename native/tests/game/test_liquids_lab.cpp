@@ -175,6 +175,22 @@ TEST_CASE("experiment dumas: followed with its own gestures, strict, the tube's 
 		}
 	}
 	MESSAGE("the flask's volume " << flask_m3 * 1e6 << " mL");
+	{
+		// (what the weighing weighed, and when: for a look at what a change to the kernel moves)
+		std::string holds;
+		for (const lab::ItemView &v : p.ui->lab().view().items) {
+			if (v.id == "flask") {
+				for (const lab::SubstanceView &c : v.contents) {
+					if (c.phase == 'g' || c.phase == 'l') {
+						char b[96];
+						std::snprintf(b, sizeof b, " %s(%c) %.5g mol", c.species.c_str(), c.phase, c.mol);
+						holds += b;
+					}
+				}
+			}
+		}
+		MESSAGE("at " << static_cast<double>(p.ui->lab().view().ticks) / 6.0e7 << " s the flask holds" << holds);
+	}
 	const double m = grams.back() - grams.front(), t = bath + 273.15;
 	const double molar = m * 8.314462618 * t / (101325.0 * flask_m3);
 	MESSAGE("the tube gained " << m * 1000.0 << " mg at " << bath << " C: M " << molar << " g/mol");

@@ -714,6 +714,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	impl->sim.emplace(std::move(*world), impl->own_reactions); // (a copy: the lab keeps its own, in their order)
 	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false); // the lab checks, and reports through its own status
+	impl->sim->set_solving(solve_asked()); // (Stage 158)
 	for (Item &item : impl->items) {
 		if (syringe_of(item) != nullptr && !impl->fit_piston(item)) { // (Stage 79) its plunger free
 			why = "item \"" + item.id + "\": its plunger cannot stand where it is";
