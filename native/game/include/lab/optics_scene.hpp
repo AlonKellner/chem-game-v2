@@ -51,7 +51,7 @@ inline constexpr int MAX_BODIES = 256;
 // its corner: 0 the front, 1 and 2 the left and right, 3 and 4 the top and bottom).
 inline constexpr int HEADER_VECS = 9; // (the sixth's w, Stage 61: where the wall behind glass begins in the wall's table)
 inline constexpr double FACE_X = 131072.0, FACE_STRIDE = 65536.0, FACE_Y = 131072.0;
-inline constexpr int BODY_VECS = 8;
+inline constexpr int BODY_VECS = 9; // (Stage 159: its vec4 8, a vessel's bubble plume)
 // The room in squares (GAME_SPEC §12.3, Stage 22; Stage 46: the layout's, at the view, so the whole room is in them
 // at any view, on the screen or off it): each lists the bodies whose rectangles (and a pixel
 // round them) reach into it, in painting order, the nearest the eye last: its count and up to GRID_SLOTS
@@ -66,7 +66,9 @@ inline constexpr int SIZE_VECS = GRID_BASE + GRID_COLS * GRID_ROWS * GRID_VECS;
 // Its vec4 6 (Stage 45; until Stage 35 where a body's refraction map lay): a vessel's boiling's bubbles, its steam
 // bubbles' extinction a centimetre at its floor (times 1 - g: the share their scattering turns back), the height over its floor where they end (cm), the exponent their
 // extinction falls by to there, (1 - z / end)^exponent, and a reaction's gas's extinction a centimetre, the same at
-// every height (GAME_SPEC §11); 0 for any other body.
+// every height (GAME_SPEC §11); 0 for any other body. (Stage 159) Its vec4 8: a vessel's bubble plume from an
+// electrode, its extinction a centimetre (times 1 - g), its axis's x and its radius (pixels), the height over its floor
+// it rises from (cm); 0 for none.
 // Stage 46 (GAME_SPEC §12.4): its temperature (K: what it emits by) is its SET's y, and the rays it is hidden from
 // (bits: a ray of a sensor's that carries one of them passes it by) its GLOW's w.
 // A prism (FORM x = 2): MORE and GLOW x, y hold its three corners (cm from its centre, x across and z away from
@@ -294,6 +296,7 @@ struct OpticsTube {
 struct OpticsBody {
 	const ItemView *item = nullptr;
 	float x = 0, y = 0, w = 0, h = 0; // its rectangle, in pixels
+	float plume_x = 0; // (Stage 159) a vessel's bubble plume: its axis's x (pixels; its item's plume_rod's middle)
 	// a prism (an item of kind "prism", the prism demo): an equilateral triangle of flint glass PRISM_SIDE_CM
 	// on a side, w pixels on a side, turned by `turn` radians about its upright axis; its rectangle is centred
 	// on (x + w / 2) and recomputed as its silhouette

@@ -1332,7 +1332,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// boiling's bubbles (Stage 45): steam's from the floor up to where they end, a reaction's gas's all the way
 			// up; each a haze, white, of their extinction times 1 - g (they scatter mostly forward). Quantised (steps of 3 % in extinction, a twentieth in the exponent, a hundredth
 			// of a millimetre in height), so a pixel keeps its history while a boil stands still (GAME_SPEC §12.2)
-			if (!body.flipped && (v.bubble_extinction > 0.0 || v.gas_extinction > 0.0)) {
+			if (!body.flipped && (v.bubble_extinction > 0.0 || v.gas_extinction > 0.0 || v.plume_extinction > 0.0)) {
 				// what they turn back at each wavelength: their albedo, as the optics has them
 				const chem::optics::Spectrum &albedo = *chem::optics::scatterer("bubbles")->albedo;
 				float *bubble_row = &rows[static_cast<size_t>((set * ROWS_PER_SET + BUBBLE_ROW) * ROW)];
@@ -1345,6 +1345,12 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				put(at + 6, 1, std::round(v.bubbles_end_cm * 1000.0) / 1000.0);
 				put(at + 6, 2, std::round(v.bubble_exponent * 20.0) / 20.0);
 				put(at + 6, 3, steps(v.gas_extinction * back));
+				if (v.plume_extinction > 0.0 && body.plume_x > 0.0f) { // (Stage 159) the plume about its electrode
+					put(at + 8, 0, steps(v.plume_extinction * back));
+					put(at + 8, 1, std::round(body.plume_x * 4.0) / 4.0);
+					put(at + 8, 2, std::round(v.plume_radius_cm / cm_per_px * 100.0) / 100.0);
+					put(at + 8, 3, std::round(v.plume_foot_cm * 1000.0) / 1000.0);
+				}
 			}
 			if (at_rest > 0.0) {
 				// at rest: a heap at its angle of repose, a cone until it reaches the wall

@@ -459,6 +459,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	return v;
 }
 
+// (Stage 159, design) an electrode's plume of bubbles: a column about its rod 8 mm in radius, the width hydrogen's
+// bubbles spread to as they rise from a rod (seen either side of the rod, which stands in front of it)
+constexpr double PLUME_RADIUS_M = 0.008;
+
 auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const -> void {
 	const CellState &cell = world().snapshot_cell(item.cell);
 	if (item.place != Place::Bench || item.inverted || item.pours_into >= 0 || cell.amount[static_cast<size_t>(builtin::water.index)] <= 0) {
@@ -513,23 +517,46 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 			}
 		}
 	}
-	// (Stage 151) and the gas its electrodes made this step in its liquid (hydrogen at a cathode): through the liquid as
-	// a reaction's (a plume at the rod is Open)
+	// (Stage 151) the gas its electrodes made this step in its liquid (hydrogen at a cathode); (Stage 159) a plume about the
+	// rod that makes the most, its bubbles rising through a column about it as a floor's would through the floor's
+	std::vector<double> rod_mol;
+	std::vector<std::string> names;
 	{
 		std::vector<CellId> column = layers_of(item);
 		column.push_back(item.cell);
-		for (const Conducted &c : sim->conducted()) {
-			for (const Conducted::Interface &i : c.interfaces) {
-				if (i.electrons == 0 || std::find(column.begin(), column.end(), i.liquid) == column.end()) {
+		const chem::Circuit c = circuit_now(&names);
+		rod_mol.assign(c.electrodes.size(), 0.0);
+		for (const Conducted &k : sim->conducted()) {
+			for (const Conducted::Interface &i : k.interfaces) {
+				if (i.electrons == 0 || i.electrode >= rod_mol.size() || std::find(column.begin(), column.end(), i.liquid) == column.end()) {
 					continue;
 				}
 				const HalfReaction &half = builtin_half_reactions()[static_cast<size_t>(i.half)];
 				for (const Term &t : half.terms()) {
 					if (table().species(t.species).phase == Phase::Gas) {
-						gas_mol += std::max(static_cast<double>(i.electrons) / static_cast<double>(half.electrons()) * static_cast<double>(t.nu), 0.0) * MOL_PER_QUANTUM;
+						rod_mol[i.electrode] += std::max(static_cast<double>(i.electrons) / static_cast<double>(half.electrons()) * static_cast<double>(t.nu), 0.0) * MOL_PER_QUANTUM;
 					}
 				}
 			}
+		}
+	}
+	const auto most = std::max_element(rod_mol.begin(), rod_mol.end());
+	if (most != rod_mol.end() && *most > 0.0) {
+		const chem::Circuit::Electrode rod;
+		const double radius = PLUME_RADIUS_M;
+		bubbles::Floor p = f;
+		p.floor_m2 = 3.14159265358979323846 * radius * radius;
+		p.perimeter_m = 2.0 * 3.14159265358979323846 * radius;
+		p.depth_m = f.depth_m; // (its gate, and its foot's pressure)
+		p.heat_w = 0.0;
+		p.gas_m3_s = *most * GAS_CONSTANT * kelvin / f.pressure_pa / sim->step_seconds();
+		const bubbles::Bubbles column = bubbles::boil(p);
+		v.plume_extinction = column.gas_extinction * 0.01; // a cm
+		v.plume_radius_cm = radius * 100.0;
+		v.plume_foot_cm = rod.foot * 100.0;
+		v.plume_rod = names[static_cast<size_t>(most - rod_mol.begin())];
+		for (size_t k = 0; k < rod_mol.size(); ++k) {
+			gas_mol += k == static_cast<size_t>(most - rod_mol.begin()) ? 0.0 : rod_mol[k]; // (any other rod's: through the liquid)
 		}
 	}
 	f.gas_m3_s = gas_mol * GAS_CONSTANT * kelvin / f.pressure_pa / sim->step_seconds();

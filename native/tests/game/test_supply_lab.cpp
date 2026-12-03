@@ -249,8 +249,9 @@ TEST_CASE("supply lab: two graphite rods in potassium iodide with phenolphthalei
 	// 112's sides, mixed within minutes)
 	CHECK(side_mol(b, true, "phenolphthalein_dianion") > 3.0 * side_mol(b, false, "phenolphthalein_dianion"));
 	CHECK(side_mol(b, false, "triiodide_ion") > 3.0 * side_mol(b, true, "triiodide_ion"));
-	MESSAGE("bubbles: their extinction ", b.gas_extinction, " a cm");
-	CHECK(b.gas_extinction > 0.0); // (the cathode's hydrogen, bubbling up through the liquid)
+	MESSAGE("the plume: its extinction ", b.plume_extinction, " a cm about ", b.plume_rod, ", ", b.plume_radius_cm, " cm across");
+	CHECK(b.plume_extinction > 0.0); // (Stage 159: the cathode's hydrogen, rising about its rod)
+	CHECK(b.plume_rod == "cathode");
 	CHECK(l->view().conserved);
 }
 
