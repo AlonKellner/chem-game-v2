@@ -104,11 +104,11 @@ json Lab::Impl::save() const {
 		if (e.column) { // (Stage 47)
 			edges.back()["column"] = true;
 		}
-		if (e.side) { // (Stage 112) and its gradient's age
+		if (e.side) { // (Stage 112)
 			edges.back()["side"] = true;
-			if (e.age > 0.0) {
-				edges.back()["age"] = bits(e.age);
-			}
+		}
+		if (e.age > 0.0) { // its gradient's age (Stage 112: a side's; Stage 110: a tube's run's or a port's)
+			edges.back()["age"] = bits(e.age);
 		}
 		if (e.rate >= 0.0) {
 			edges.back()["rate"] = bits(e.rate);
@@ -342,6 +342,9 @@ json Lab::Impl::save() const {
 			}
 			laid.push_back({ { "id", t.id }, { "path", points }, { "bend", bits(bend) }, { "bore", bits(tube.bore) }, { "cells", row }, { "runs", runs }, { "ends", { tube.end_a.index, tube.end_b.index } },
 				{ "off", t.off }, { "layer", t.layer }, { "flex", { t.from, t.to } }, { "in", { t.a.item, t.b.item } }, { "ports", { bits(t.a.port), bits(t.b.port) } }, { "rims", { bits(t.a.rim), bits(t.b.rim) } } });
+		if (tube.gel) { // (Stage 110) a gel's: a salt bridge
+			laid.back()["gel"] = true;
+		}
 		if (t.stem) { // (Stage 100) a thermometer's stem
 			laid.back()["stem"] = true;
 		}
@@ -926,6 +929,10 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 				}
 				if (t.tube < 0) {
 					why = "the save's tubing \"" + t.id + "\" is not one";
+					return nullptr;
+				}
+				if (j.value("gel", false) && impl->world().set_tube_gel(t.tube, true) != Refusal::None) { // (Stage 110)
+					why = "the save's tubing \"" + t.id + "\" cannot hold a gel";
 					return nullptr;
 				}
 				impl->tubings.push_back(std::move(t));

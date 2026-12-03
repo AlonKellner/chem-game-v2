@@ -34,6 +34,7 @@ Amount amount_of(double mol) {
 struct Cell {
 	CellId room, air, top, zinc, copper;
 	std::vector<CellId> left, right;
+	bool swapped = false; // the zinc rod in the copper's side, the copper's in the zinc's
 	std::unique_ptr<Simulation> sim;
 };
 
@@ -51,7 +52,7 @@ std::vector<CellId> chain(World::Builder &b, CellId top, const std::string &name
 
 // a 250 mL beaker split by a porous divider: zinc sulfate on its left, copper sulfate on its right, `molal` each, 100 g
 // of water a side; a zinc rod and a copper rod, each with a heat edge to the room
-Cell daniell(double zinc_molal, double copper_molal) {
+Cell daniell(double zinc_molal, double copper_molal, double kelvin = KELVIN, bool swapped = false) {
 	World::Builder b(builtin_species());
 	Cell out;
 	out.room = b.add_reservoir("room", KELVIN);
@@ -77,15 +78,16 @@ Cell daniell(double zinc_molal, double copper_molal) {
 	b.set_column(out.top, PI * RADIUS * RADIUS);
 	const double water = 100.0 / 18.015;
 	b.set_amount(out.left[0], builtin::water, amount_of(water)).set_amount(out.left[0], builtin::zinc_ion, amount_of(0.1 * zinc_molal));
-	b.set_amount(out.left[0], builtin::sulfate_ion, amount_of(0.1 * zinc_molal)).set_temperature(out.left[0], KELVIN);
+	b.set_amount(out.left[0], builtin::sulfate_ion, amount_of(0.1 * zinc_molal)).set_temperature(out.left[0], kelvin);
 	b.set_amount(out.right[0], builtin::water, amount_of(water)).set_amount(out.right[0], builtin::copper_ion, amount_of(0.1 * copper_molal));
-	b.set_amount(out.right[0], builtin::sulfate_ion, amount_of(0.1 * copper_molal)).set_temperature(out.right[0], KELVIN);
+	b.set_amount(out.right[0], builtin::sulfate_ion, amount_of(0.1 * copper_molal)).set_temperature(out.right[0], kelvin);
 	out.zinc = b.add_cell("zinc rod");
-	b.set_amount(out.zinc, builtin::zinc, amount_of(0.35)).set_temperature(out.zinc, KELVIN);
+	b.set_amount(out.zinc, builtin::zinc, amount_of(0.35)).set_temperature(out.zinc, kelvin);
 	out.copper = b.add_cell("copper rod");
-	b.set_amount(out.copper, builtin::copper, amount_of(0.4)).set_temperature(out.copper, KELVIN);
+	b.set_amount(out.copper, builtin::copper, amount_of(0.4)).set_temperature(out.copper, kelvin);
 	b.add_edge(out.zinc, out.room, PHASES_NONE, 0.01);
 	b.add_edge(out.copper, out.room, PHASES_NONE, 0.01);
+	out.swapped = swapped;
 	std::string why;
 	auto world = b.build(&why);
 	REQUIRE_MESSAGE(world, why);
@@ -98,8 +100,8 @@ Cell daniell(double zinc_molal, double copper_molal) {
 // copper, by two leads), and `load` ohms across them (none: 0)
 Circuit wired(const Cell &c, double load) {
 	Circuit circuit;
-	circuit.electrodes.push_back(Circuit::Electrode{ c.zinc, c.top, 0, material_of("zinc"), 0.003, 0.005, 0.12 });
-	circuit.electrodes.push_back(Circuit::Electrode{ c.copper, c.top, 1, material_of("copper"), 0.003, 0.005, 0.12 });
+	circuit.electrodes.push_back(Circuit::Electrode{ c.zinc, c.top, static_cast<uint8_t>(c.swapped ? 1 : 0), material_of("zinc"), 0.003, 0.005, 0.12 });
+	circuit.electrodes.push_back(Circuit::Electrode{ c.copper, c.top, static_cast<uint8_t>(c.swapped ? 0 : 1), material_of("copper"), 0.003, 0.005, 0.12 });
 	circuit.terminals = 4;
 	circuit.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Lead, 0, 2, 0.017 });
 	circuit.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Lead, 1, 3, 0.017 });
@@ -384,5 +386,27 @@ TEST_CASE("invariants: J1 to J4 hold over a loaded Daniell cell and each fires o
 		StepTrace t = clean;
 		t.conducted[0].loads *= 2.0;
 		CHECK(fires(check_J4(builtin_species(), t), "J4"));
+	}
+}
+
+TEST_CASE("circuit: random Daniell cells, loaded and open, warm and cool, their rods in their own solutions or the other's, hold every invariant every step (Stage 110)") {
+	uint64_t seed = 110;
+	const auto next = [&] {
+		seed = seed * 6364136223846793005ULL + 1442695040888963407ULL;
+		return static_cast<double>(seed >> 11) / 9007199254740992.0;
+	};
+	for (int world = 0; world < 8; ++world) {
+		const double zinc = 0.01 * std::pow(200.0, next()), copper = 0.01 * std::pow(200.0, next()); // 0.01 to 2 mol/kg
+		const double kelvin = 283.15 + 40.0 * next();
+		const bool swapped = next() < 0.25;
+		const double loads[] = { 0.0, 1.0, 10.0, 1000.0 };
+		const double load = loads[static_cast<size_t>(next() * 4.0) % 4];
+		INFO("world " << world << ": zinc sulfate " << zinc << ", copper sulfate " << copper << " mol/kg, " << kelvin << " K, load " << load << (swapped ? ", rods swapped" : ""));
+		Cell c = daniell(zinc, copper, kelvin, swapped);
+		REQUIRE(c.sim->set_circuit(wired(c, load)) == Refusal::None);
+		run(c, 90);
+		const double volts = meter_volts(c);
+		CHECK(std::isfinite(volts));
+		CHECK(std::abs(volts) < 1.3);
 	}
 }

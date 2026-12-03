@@ -1274,7 +1274,7 @@ Refusal World::set_age(EdgeId edge, double age) {
 		return Refusal::UnknownEdge;
 	}
 	Edge &e = edges_[static_cast<size_t>(edge.index)];
-	if (!e.side || !(age >= 0.0) || !(age - age == 0.0)) {
+	if (!(e.side || e.tube >= 0 || e.phases == phase_bit(Phase::Aqueous)) || !(age >= 0.0) || !(age - age == 0.0)) {
 		return Refusal::BadValue;
 	}
 	e.age = age;
@@ -1783,6 +1783,18 @@ Refusal World::retire_tube(int tube, std::vector<CellState> *left) {
 		}
 	}
 	tubes_[static_cast<size_t>(tube)].off = true;
+	++topology_version_;
+	return Refusal::None;
+}
+
+Refusal World::set_tube_gel(int tube, bool gel) {
+	if (stepping()) {
+		return Refusal::MidStep;
+	}
+	if (tube < 0 || static_cast<size_t>(tube) >= tubes_.size() || tubes_[static_cast<size_t>(tube)].off) {
+		return Refusal::BadValue;
+	}
+	tubes_[static_cast<size_t>(tube)].gel = gel;
 	++topology_version_;
 	return Refusal::None;
 }

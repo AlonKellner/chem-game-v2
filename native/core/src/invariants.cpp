@@ -1736,6 +1736,11 @@ Violations check_F1(const SpeciesTable &table, const StepTrace &trace) {
 			say("F1: step %lld: crossing %lld is marked a tube's end's where its edge is none, or not where it is one (%g, %g)", row, 0.0, 0.0);
 			continue;
 		}
+		// (Stage 110) nothing flows along a gel's tube
+		if (e.tube >= 0 && static_cast<size_t>(e.tube) < trace.tubes.size() && trace.tubes[static_cast<size_t>(e.tube)].gel) {
+			say("F1: step %lld: crossing %lld flows along a gel's tube (%g, %g)", row, 0.0, 0.0);
+			continue;
+		}
 		const double push = x.density * (x.drive > 0.0 ? x.drive : x.from_pa - x.to_pa);
 		const double law = x.tube ? (x.liquid ? stretch_rate(x.stretch, push, x.viscosity, x.give) : stretch_gas_rate(x.stretch, x.from_pa, x.to_pa, x.read_kelvin, x.density, x.gamma, x.viscosity))
 						   : x.liquid ? conduit_rate(e.conduit, push, x.viscosity, back, x.give)

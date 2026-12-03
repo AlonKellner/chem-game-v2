@@ -3136,6 +3136,7 @@ void Simulation::advance() {
 		process_ = Process::Column;
 		stratify();
 		tend_tubes(); // (Stage 95)
+		cross_tubes(); // (Stage 110)
 		process_ = Process::Settle;
 		settle();
 		process_ = Process::Overflow;
@@ -3197,6 +3198,7 @@ void Simulation::step(StepTrace &trace) {
 		process_ = Process::Column;
 		stratify();
 		tend_tubes(); // (Stage 95)
+		cross_tubes(); // (Stage 110)
 		process_ = Process::Settle;
 		settle();
 		process_ = Process::Overflow;

@@ -27,7 +27,7 @@ GAME_SPEC: §4.3 (three primitives), §9 "Cells and circuits", §6 Tubes (what i
 | 110.1 | Spec; the sources read and their rows verified (`docs/DATA_SOURCES.md`, `data/sources.json`) | Kinetics, convection, ZnSO₄'s pair and the Daniell EMF gated; transport numbers, the bridge's gel, the meter open |
 | 110.2 | The primitive: half-reactions (`data/electrodes.json`, `HalfReaction`, datagen's refusals), `World::conduct`, the ledger's `Conduct`, C5, C8, T1's replay | Done |
 | 110.3 | The circuit: `chem/circuit.hpp`, transport numbers (`ion_terms`), electrode cells and contacts, `Simulation::conduct()`, the split and hold, J1 to J4 | The solve, J1 to J4; the split and hold, save and digest to come |
-| 110.4 | Tubes carry what is dissolved; a gel | |
+| 110.4 | Tubes carry what is dissolved; a gel | Done: ports and runs (diffusion, a circuit's segments), a gel's tube out of the closure (F1), saved |
 | 110.5 | The lab: electrodes, leads, the multimeter, the bridge; readings; save, load, digest; the screen | |
 | 110.6 | The drawing: rods, leads, the meter, the bridge | |
 | 110.7 | The experiment `galvanic_cell` | |
@@ -97,6 +97,9 @@ Mattsson and Bockris 1959 (3.7 mA/cm² in 0.15 N CuSO₄ and 1 N H₂SO₄, a se
 on copper and zinc, Stage 139), NBS Circular 52 (copper plating's efficiency, Stage 139).
 
 ## Open
+
+- **A tube's port in a split vessel** is passed by (no contact, so no ions cross there and no current): the core does
+  not know which side a port is in. The galvanic cell's bridge joins two whole beakers.
 
 - **Transport numbers not yet gated.** The model's are the ions' shares of their limiting terms (§10, §20). No
   measured table was read: Longsworth 1932 and 1935 (J. Am. Chem. Soc. 54, 2741; 57, 1185) are behind the publisher's

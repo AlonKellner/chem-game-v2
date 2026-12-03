@@ -327,6 +327,17 @@ private:
 	};
 	std::vector<Contact> contacts_; // the step's
 	void touch_layers(); // each standing electrode's contacts with the layers its rod is in
+	// (Stage 110, GAME_SPEC §6) a tube's end under a liquid: its end slug's contact with the layer its port is in, an edge
+	// that lets what is dissolved through alone (no flow: diffusion and a circuit's ions)
+	struct Port {
+		int tube = -1;
+		bool end_b = false;
+		CellId slug, layer;
+		EdgeId edge;
+	};
+	std::vector<Port> ports_; // the step's
+	void touch_ports();
+	void cross_tubes(); // what is dissolved, across each port and along each tube's runs between its liquid slugs
 	std::vector<Conducted> conducted_; // (Stage 110) the step's circuits as they were solved
 	void conduct_heat();
 	void do_work();
@@ -377,6 +388,13 @@ private:
 	std::vector<Sides> sides_;
 	// (Stage 110) a column's layers' liquid, each from its bottom to its top, m over the floor (strata's levels)
 	void column_spans(const Column &column, std::vector<double> &bottom, std::vector<double> &top);
+	// (Stage 110) each cell of a column that holds liquid and the heights it spans over the floor: its layers, or its top
+	// itself where the vessel is not layered (a beaker of one liquid: its liquid in its own cell, to its depth)
+	struct Wet {
+		CellId cell;
+		double bottom = 0.0, top = 0.0;
+	};
+	std::vector<Wet> wet_spans(const Column &col);
 	void find_columns();
 	// (Stage 112) a top's columns' sizing over all its sides, after each side has stratified; the side-by-side
 	// processes of a split vessel (a lateral overturn at a lock exchange's rate, Fick's diffusion across overlapping

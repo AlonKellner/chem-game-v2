@@ -270,6 +270,7 @@ struct Tube {
 	std::vector<EdgeId> runs; // runs[i]: cells[i] to cells[i + 1]
 	EdgeId end_a, end_b;
 	bool off = false; // (Stage 97) taken off for good: its cells retired, the step passes it by
+	bool gel = false; // (Stage 110, GAME_SPEC §6) a gel fills it: nothing flows along it, what is dissolved crosses it
 	double section() const { return 0.25 * 3.14159265358979323846 * bore * bore; } // m^2
 	double volume() const { return section() * path.length(); } // m^3
 	bool operator==(const Tube &) const = default;
@@ -720,7 +721,7 @@ public:
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
-	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology)
+	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the
 	// world); matter and energy brought into an empty cell from outside, its state whole (the ledger counts it:
@@ -771,6 +772,8 @@ public:
 	Refusal span_tube(int tube, std::span<const double> volumes);
 	Refusal join_tube(int tube, bool end_b, CellId vessel, double port, EdgeId *made = nullptr);
 	Refusal resize_slug(CellId cell, double volume);
+	// (Stage 110, GAME_SPEC §6) a tube filled with a gel, or not: between steps
+	Refusal set_tube_gel(int tube, bool gel);
 	// (Stage 97, GAME_SPEC §13, Glass tubing) Between steps. `part_tube`: a tube's end parted from its vessel whatever
 	// its edge's state (a vessel frozen has closed it; `disconnect` parts only an open one); an end not joined is
 	// parted already. `retire_tube`: a tube taken off for good, its ends parted, its cells retired (what they still

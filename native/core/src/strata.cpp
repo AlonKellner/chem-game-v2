@@ -2209,4 +2209,173 @@ bool slugs_unlike(const SpeciesTable &table, const CellState &a, double kelvin_a
 	return contrast(table, a, kelvin_a, b, kelvin_b) > SPLIT_ABOVE;
 }
 
+std::vector<Simulation::Wet> Simulation::wet_spans(const Column &col) {
+	std::vector<Wet> out;
+	const SpeciesTable &table = world_.species();
+	double floor = 0.0; // (the top's own liquid stands on its layers')
+	if (col.cells.size() > 1) {
+		std::vector<double> bottom, top;
+		column_spans(col, bottom, top);
+		for (size_t i = 1; i < col.cells.size(); ++i) {
+			if (column_m3(col.cells[i], thermal(col.cells[i]).temperature) > 0.0 && top[i] > bottom[i]) {
+				out.push_back(Wet{ col.cells[i], bottom[i], top[i] });
+				floor = std::max(floor, top[i]);
+			}
+		}
+	}
+	const CellMeta &m = world_.meta(col.top);
+	const double kelvin = thermal(col.top).temperature;
+	const double area = column_area(m, floor) * col.share;
+	if (area > 0.0 && column_m3(col.top, kelvin) > 0.0) {
+		const Fill f = fill_of(table, world_.snapshot_cell(col.top), kelvin, &m);
+		if (f.defined && f.condensed > 0.0) {
+			out.push_back(Wet{ col.top, floor, floor + f.condensed / area });
+		}
+	}
+	return out;
+}
+
+// (Stage 110, GAME_SPEC §6) each tube's end whose port lies in a layer with liquid, its end slug holding liquid too:
+// an edge between them that lets only what is dissolved through, made once (a vessel split in two sides is passed by:
+// its port's side is not known here)
+void Simulation::touch_ports() {
+	ports_.clear();
+	const SpeciesTable &table = world_.species();
+	const std::span<const Tube> tubes = world_.tubes();
+	if (tubes.empty()) {
+		return;
+	}
+	find_columns();
+	for (size_t t = 0; t < tubes.size(); ++t) {
+		const Tube &tube = tubes[t];
+		if (tube.off || tube.cells.empty()) {
+			continue;
+		}
+		for (const bool end_b : { false, true }) {
+			const EdgeId end = end_b ? tube.end_b : tube.end_a;
+			if (end.index < 0) {
+				continue;
+			}
+			const Edge &e = world_.edges()[static_cast<size_t>(end.index)];
+			// its end slug: the first from that end that holds a span (an end's own cell is kept free, Stage 95)
+			CellId slug;
+			for (size_t k = 0; k < tube.cells.size() && slug.index < 0; ++k) {
+				const CellId c = tube.cells[end_b ? tube.cells.size() - 1 - k : k];
+				slug = world_.meta(c).volume > 0.0 ? c : slug;
+			}
+			if (slug.index < 0 || !e.open || e.frozen || !(e.port_b < PORT_TOP) || !(column_m3(slug, thermal(slug).temperature) > 0.0)) {
+				continue;
+			}
+			const CellId vessel = e.a == (end_b ? tube.cells.back() : tube.cells.front()) ? e.b : e.a;
+			for (const Column &col : columns_) {
+				if (!(col.top == vessel) || col.share < 1.0) {
+					continue;
+				}
+				for (const Wet &wet : wet_spans(col)) {
+					if (!(e.port_b >= wet.bottom && e.port_b < wet.top)) {
+						continue;
+					}
+					const CellId layer = wet.cell;
+					EdgeId edge;
+					const auto &edges = world_.edges();
+					for (size_t k = 0; k < edges.size(); ++k) {
+						const Edge &x = edges[k];
+						if (x.open && x.phases == phase_bit(Phase::Aqueous) && ((x.a == slug && x.b == layer) || (x.b == slug && x.a == layer))) {
+							edge = EdgeId{ static_cast<int32_t>(k) };
+							break;
+						}
+					}
+					if (edge.index < 0 && world_.connect(slug, layer, phase_bit(Phase::Aqueous), &edge) != Refusal::None) {
+						continue;
+					}
+					ports_.push_back(Port{ static_cast<int>(t), end_b, slug, layer, edge });
+				}
+			}
+		}
+	}
+	(void)table;
+}
+
+void Simulation::cross_tubes() {
+	touch_ports();
+	const SpeciesTable &table = world_.species();
+	const std::span<const Tube> tubes = world_.tubes();
+	if (tubes.empty()) {
+		return;
+	}
+	const Process was = process_;
+	process_ = Process::Column;
+	const double dt = step_seconds();
+	const size_t n = static_cast<size_t>(table.species_count());
+	std::vector<double> flux(n), d_of(n);
+	std::vector<char> scaled(n);
+	std::vector<SpeciesAmount> ab, ba;
+	std::vector<EdgeId> crossed;
+	// across `edge` from a to b: each at its liquid's volume, `dz` between their middles through `across`; the edge's
+	// gradient's age
+	const auto cross = [&](EdgeId edge, CellId a, CellId b, double dz, double across) {
+		const double ka = thermal(a).temperature, kb = thermal(b).temperature;
+		const double va = column_m3(a, ka), vb = column_m3(b, kb);
+		if (!(va > 0.0) || !(vb > 0.0) || !(dz > 0.0) || !(across > 0.0)) {
+			return;
+		}
+		const double age = world_.edges()[static_cast<size_t>(edge.index)].age;
+		diffusion_moves(table, world_.snapshot_cell(a), world_.snapshot_cell(b), va, vb, dz, across, 0.5 * (ka + kb), dt, flux, scaled, d_of, ab, ba, age, 0.0,
+				[this, edge](size_t sp, double quanta) { return carry_over(carry_key(Process::Column, edge.index, static_cast<int32_t>(sp)), quanta); });
+		if (!ab.empty()) {
+			const Refusal r = transfer(edge, a, ab, enthalpy_carried(table, ab, ka));
+			CHEM_ASSERT(r == Refusal::None, refusal_text(r));
+		}
+		if (!ba.empty()) {
+			const Refusal r = transfer(edge, b, ba, enthalpy_carried(table, ba, kb));
+			CHEM_ASSERT(r == Refusal::None, refusal_text(r));
+		}
+		crossed.push_back(edge);
+	};
+	// each port: the slug's half its length in the tube, the layer's the mouth's own reach, the bore's radius
+	for (const Port &p : ports_) {
+		const Tube &tube = tubes[static_cast<size_t>(p.tube)];
+		const double section = tube.section(), length = world_.meta(p.slug).volume / section;
+		cross(p.edge, p.slug, p.layer, 0.5 * length + 0.5 * tube.bore, section);
+	}
+	// along each tube's runs between two slugs of liquid, their middles apart
+	for (const Tube &tube : tubes) {
+		if (tube.off) {
+			continue;
+		}
+		const double section = tube.section();
+		for (size_t i = 0; i + 1 < tube.cells.size() && i < tube.runs.size(); ++i) {
+			const CellId a = tube.cells[i], b = tube.cells[i + 1];
+			const Edge &e = world_.edges()[static_cast<size_t>(tube.runs[i].index)];
+			if (!e.open || e.frozen || !(world_.meta(a).volume > 0.0) || !(world_.meta(b).volume > 0.0)) {
+				continue;
+			}
+			cross(tube.runs[i], a, b, 0.5 * (world_.meta(a).volume + world_.meta(b).volume) / section, section);
+		}
+	}
+	// each gradient a step older where its two faced each other with liquid; a port's or a run's that did not, none
+	std::sort(crossed.begin(), crossed.end(), [](EdgeId x, EdgeId y) { return x.index < y.index; });
+	const auto age_of = [&](EdgeId e) {
+		const double was = world_.edges()[static_cast<size_t>(e.index)].age;
+		const double now = std::binary_search(crossed.begin(), crossed.end(), e, [](EdgeId x, EdgeId y) { return x.index < y.index; }) ? std::max(was, 0.0) + dt : 0.0;
+		if (now != was) {
+			const Refusal r = world_.set_age(e, now);
+			CHEM_ASSERT(r == Refusal::None, refusal_text(r));
+		}
+	};
+	for (const Port &p : ports_) {
+		age_of(p.edge);
+	}
+	for (const Tube &tube : tubes) {
+		if (!tube.off) {
+			for (const EdgeId run : tube.runs) {
+				if (run.index >= 0 && world_.edges()[static_cast<size_t>(run.index)].open) {
+					age_of(run);
+				}
+			}
+		}
+	}
+	process_ = was;
+}
+
 } // namespace chem

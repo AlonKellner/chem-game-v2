@@ -161,7 +161,6 @@ double interface_current(double i0, double alpha_c, double limit, double kelvin,
 void Simulation::touch_layers() {
 	contacts_.clear();
 	const Circuit &circuit = world_.circuit();
-	const SpeciesTable &table = world_.species();
 	find_columns();
 	for (size_t e = 0; e < circuit.electrodes.size(); ++e) {
 		const Circuit::Electrode &rod = circuit.electrodes[e];
@@ -172,32 +171,31 @@ void Simulation::touch_layers() {
 			if (!(col.top == rod.top) || (col.share < 1.0 && col.side != rod.side)) {
 				continue;
 			}
-			std::vector<double> bottom, top;
-			column_spans(col, bottom, top);
-			for (size_t i = 1; i < col.cells.size(); ++i) {
-				const double h = std::min(top[i], rod.foot + rod.length) - std::max(bottom[i], rod.foot);
-				if (!(h > 0.0) || !holds_liquid(table, world_.snapshot_cell(col.cells[i]))) {
+			for (const Wet &wet : wet_spans(col)) {
+				const double h = std::min(wet.top, rod.foot + rod.length) - std::max(wet.bottom, rod.foot);
+				if (!(h > 0.0)) {
 					continue;
 				}
+				const CellId layer = wet.cell;
 				// its edge: one that joins the rod's cell to the layer and lets nothing through, made once
 				EdgeId edge;
 				const auto &edges = world_.edges();
 				for (size_t k = 0; k < edges.size(); ++k) {
 					const Edge &x = edges[k];
-					if (x.open && x.phases == PHASES_NONE && !x.side && ((x.a == rod.cell && x.b == col.cells[i]) || (x.b == rod.cell && x.a == col.cells[i]))) {
+					if (x.open && x.phases == PHASES_NONE && !x.side && ((x.a == rod.cell && x.b == layer) || (x.b == rod.cell && x.a == layer))) {
 						edge = EdgeId{ static_cast<int32_t>(k) };
 						break;
 					}
 				}
 				const double conductance = ROD_FILM * 2.0 * 3.14159265358979323846 * rod.radius * h;
 				if (edge.index < 0) {
-					if (world_.connect(rod.cell, col.cells[i], PHASES_NONE, &edge, conductance) != Refusal::None) {
+					if (world_.connect(rod.cell, layer, PHASES_NONE, &edge, conductance) != Refusal::None) {
 						continue;
 					}
 				} else if (world_.edges()[static_cast<size_t>(edge.index)].conductance != conductance) {
 					world_.set_conductance(edge, conductance);
 				}
-				contacts_.push_back(Contact{ e, col.cells[i], edge, h });
+				contacts_.push_back(Contact{ e, layer, edge, h });
 			}
 		}
 	}
@@ -213,6 +211,17 @@ void Simulation::conduct() {
 	if (contacts_.empty()) {
 		return;
 	}
+	touch_ports(); // (a tube's ends under liquid: a salt bridge's)
+	const auto port_of = [&](EdgeId edge) -> const Port * {
+		for (const Port &p : ports_) {
+			if (p.edge == edge) {
+				return &p;
+			}
+		}
+		return nullptr;
+	};
+	// a tube's run between two of its slugs
+	const auto run_of = [&](const Edge &e) { return e.tube >= 0 && world_.meta(e.a).tube == e.tube && world_.meta(e.b).tube == e.tube && world_.meta(e.a).volume > 0.0 && world_.meta(e.b).volume > 0.0; };
 	const SpeciesTable &table = world_.species();
 	const double dt = step_seconds();
 	// ---- the nodes: the terminals, the liquid cells the current can pass through, a surface for each interface
@@ -246,8 +255,8 @@ void Simulation::conduct() {
 					continue;
 				}
 				const bool column = world_.meta(other).layer && world_.meta(at).layer;
-				if (!e.side && !column) {
-					continue; // (Stage 110: tubes' paths, 110.4)
+				if (!e.side && !column && port_of(EdgeId{ static_cast<int32_t>(x) }) == nullptr && !run_of(e)) {
+					continue;
 				}
 				if (liquid_node.find(other.index) == liquid_node.end() || other.index > at.index) {
 					const bool seen = liquid_node.find(other.index) != liquid_node.end();
@@ -377,7 +386,20 @@ void Simulation::conduct() {
 		const Edge &e = world_.edges()[static_cast<size_t>(edge.index)];
 		const size_t pa = liquid_node.at(ends.first.index), pb = liquid_node.at(ends.second.index);
 		double area = 0.0, half_a = 0.0, half_b = 0.0;
-		if (e.side) {
+		if (const Port *port = port_of(edge); port != nullptr) {
+			// a tube's end: its slug's half length along its bore; the layer's the mouth's access, 1 / (4 kappa a) (Newman's,
+			// a disc's into a half-space: pi a / 4 over the bore's section)
+			const Tube &tube = world_.tubes()[static_cast<size_t>(port->tube)];
+			area = tube.section();
+			const double slug_half = 0.5 * world_.meta(port->slug).volume / area, mouth = 3.14159265358979323846 * 0.25 * 0.5 * tube.bore;
+			half_a = ends.first == port->slug ? slug_half : mouth;
+			half_b = ends.first == port->slug ? mouth : slug_half;
+		} else if (run_of(e)) {
+			const Tube &tube = world_.tubes()[static_cast<size_t>(e.tube)];
+			area = tube.section();
+			half_a = 0.5 * world_.meta(ends.first).volume / area;
+			half_b = 0.5 * world_.meta(ends.second).volume / area;
+		} else if (e.side) {
 			// across a split vessel's two sides: the overlap of their heights by the partition's chord, each half the
 			// distance from its side's middle to the partition (half the cross-section over the chord), a divider's slab
 			for (const Sides &sd : sides_) {
