@@ -105,6 +105,15 @@ struct Inside {
 	// room (`to`, cm along up as liquid_level; the last to the liquid's own top), a liquid with its own index and k. A
 	// ray in the liquid is in the stratum that holds its place (medium SLUG + its number); between two a level surface,
 	// met as the liquid's top is. The vortex, the sediment and its pile are as above.
+	//
+	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) Its liquid's surface's shape. `edge` 0: level. 1: over its footprint
+	// (an ellipse on the level about (foot_x, foot_y), `foot_across` along the level's line and `foot_deep` into the
+	// depth) the surface stands over the level by its edge's arc, whose height and width at the line's two ends are
+	// `lo_` and `hi_`, between them around it; beyond the footprint, as at its edge (the liquid reaches the glass).
+	// 2: a pool, the same and the liquid ends at its footprint. A ray meets the surface where it is, and bends there.
+	int edge = 0;
+	double foot_x = 0.0, foot_y = 0.0, foot_across = 0.0, foot_deep = 0.0;
+	double lo_height = 0.0, lo_width = 0.0, hi_height = 0.0, hi_width = 0.0;
 };
 inline constexpr int CORE_AIR = 3;
 inline constexpr int STRATA_MOST = 4;
