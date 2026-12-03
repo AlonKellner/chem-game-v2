@@ -17,7 +17,7 @@ The supply is built as the electrode and the meter were; the refactor's T-LAB-5 
 | 151.2 | The screen: jacks as a list an instrument draws (the meter's com, mA and v; the supply's + and -), leads from jack to jack, the supply's displays and typed settings | done |
 | 151.3 | `electroplating`: bench, tutorial, a tutorial's `step_s`, a supply's settings as quantities; strict, as a person, free | done |
 | 151.4 | `iodide_electrolysis`: graphite rods, the circuit with several couples on a rod and thin layers (below), graphite drawn, an electrode's gas as bubbles; strict, as a person, free | done |
-| 151.5 | Docs, the commit gate and the pre-land, the user's sign-off | docs done; awaiting the user |
+| 151.5 | Docs, the commit gate and the pre-land, the user's sign-off | done (2026-12-03) |
 
 ## What the iodide experiment found in the circuit (Stage 110's, fixed here)
 
