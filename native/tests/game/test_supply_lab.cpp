@@ -335,24 +335,30 @@ TEST_CASE("battery lab: one Daniell cell leaves a red LED dark; two in series li
 	CHECK(l->view().conserved);
 }
 
-TEST_CASE("experiment battery: followed with its own gestures, strict, one cell leaves the LED dark and two light it (Stage 140)") {
+TEST_CASE("experiment battery: followed with its own gestures, strict, one cell leaves the LED dark and two light it; discharged, the zinc weighs less (Stage 140)") {
 	pupil::Pupil p("data/benches/battery.json", "data/tutorials/battery.json");
-	CHECK(pupil::follow_through(p, 600) > 10);
+	CHECK(pupil::follow_through(p, 900) > 10);
 	completed(p);
-	REQUIRE(p.item("led").amps);
-	MESSAGE("the LED lit at ", 1000.0 * *p.item("led").amps, " mA");
-	CHECK(*p.item("led").amps > 2e-4);
+	// (Stage 155) the zinc back on the balance after ten minutes through 10 ohm: some 6 mg lighter than its 30-odd g
+	CHECK(p.item("scale").under >= 0);
+	REQUIRE(p.item("scale").display_g);
+	MESSAGE("zinc1 weighs ", *p.item("scale").display_g, " g after the discharge");
+	pupil::Pupil fresh("data/benches/battery.json", "data/tutorials/battery.json");
+	const double lost = fresh.grams("zinc1", "zinc") - p.grams("zinc1", "zinc");
+	MESSAGE("it lost ", 1000.0 * lost, " mg");
+	CHECK(lost > 0.004);
+	CHECK(lost < 0.009);
 }
 
 TEST_CASE("experiment battery: played as a person plays it, strict, it completes (Stage 140)") {
 	pupil::Pupil p("data/benches/battery.json", "data/tutorials/battery.json");
-	pupil::play_as_person(p, 600);
+	pupil::play_as_person(p, 900);
 	completed(p);
 }
 
 TEST_CASE("experiment battery: followed with its own gestures, free, it completes (Stage 140)") {
 	pupil::Pupil p("data/benches/battery.json", "data/tutorials/battery.json", false);
-	pupil::follow_through(p, 600);
+	pupil::follow_through(p, 900);
 	completed(p);
 }
 
@@ -375,5 +381,30 @@ TEST_CASE("supply lab: potassium iodide split by a current behind a porous divid
 		CHECK(pink > 10.0);
 		CHECK(brown > 10.0);
 	}
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("battery lab: two Daniell cells discharged through 10 ohm for ten minutes: the first zinc loses Q M / 2F, weighed (Stage 155)") {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/benches/battery.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	const double before = grams(*l, "zinc1");
+	for (const char *c : { R"({"do": "stand", "item": "zinc1", "in": "pot1"})", R"({"do": "stand", "item": "copper1", "in": "pot1"})", R"({"do": "stand", "item": "zinc2", "in": "pot2"})",
+				 R"({"do": "stand", "item": "copper2", "in": "pot2"})", R"({"do": "lead", "a": "copper1", "b": "zinc2"})", R"({"do": "lead", "a": "r.a", "b": "copper2"})",
+				 R"({"do": "lead", "a": "r.b", "b": "meter.a"})", R"({"do": "lead", "a": "meter.com", "b": "zinc1"})" }) {
+		ok(*l, c);
+	}
+	double coulombs = 0.0;
+	for (int k = 0; k < 60; ++k) {
+		run(*l, 10.0);
+		coulombs += 10.0 * *item(*l, "r").amps;
+	}
+	const double shown = *item(*l, "meter").amps;
+	ok(*l, R"({"do": "unlead", "a": "meter.com", "b": "zinc1"})");
+	ok(*l, R"({"do": "place", "item": "zinc1", "at": [6, 20]})");
+	const double lost = before - grams(*l, "zinc1");
+	const double faraday = coulombs * 65.38 / (2.0 * 96485.332);
+	MESSAGE("through 10 ohm: the meter reads ", 1000.0 * shown, " mA at the end; ", coulombs, " C; the zinc lost ", 1000.0 * lost, " mg, Faraday's ", 1000.0 * faraday, " mg");
+	CHECK(lost == doctest::Approx(faraday).epsilon(0.05));
 	CHECK(l->view().conserved);
 }

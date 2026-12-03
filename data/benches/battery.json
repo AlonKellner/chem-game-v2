@@ -1,6 +1,6 @@
 {
 	"format": "chem-bench/2",
-	"note": "A battery of Daniell cells (GAME_SPEC §9 Cells and circuits, §13; Stage 140): two 250 mL beakers, each split by a porous divider, zinc sulfate and a zinc rod on its left, copper sulfate and a copper rod on its right (1 mol/kg each, 100 g of water a side), and a red LED (a Kingbright WP7113ID). One cell's 1.1 V leaves the LED dark; two in series, copper of one to zinc of the next, light it.",
+	"note": "A battery of Daniell cells (GAME_SPEC §9 Cells and circuits, §13; Stage 140): two 250 mL beakers, each split by a porous divider, zinc sulfate and a zinc rod on its left, copper sulfate and a copper rod on its right (1 mol/kg each, 100 g of water a side), and a red LED (a Kingbright WP7113ID). One cell's 1.1 V leaves the LED dark; two in series, copper of one to zinc of the next, light it. Then a discharge: a 10 ohm resistor and a multimeter in series for ten minutes, the first zinc weighed before and after (Stage 155).",
 	"readings": "instruments",
 	"seed": 51,
 	"grid": [
@@ -128,6 +128,32 @@
 			"at": [
 				44,
 				22
+			]
+		},
+		{
+			"id": "r",
+			"kind": "resistor",
+			"ohms": 10,
+			"at": [
+				38,
+				24
+			]
+		},
+		{
+			"id": "meter",
+			"kind": "multimeter",
+			"at": [
+				46,
+				20
+			]
+		},
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "analytical",
+			"at": [
+				4,
+				28
 			]
 		}
 	]
