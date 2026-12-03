@@ -2685,6 +2685,21 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   - Range: 0 to 30 V and 0 to 3 A, set and read back to 10 mV and 1 mA.
   - Setup accuracy: ±(0.5 % + 20 mV) and ±(0.5 % + 5 mA), at 25 °C after 20 minutes' warming.
   - Load regulation at most 0.01 % + 2 mV: its output's resistance about 1 mΩ (calibrated from it).
+- **A red LED, the Kingbright WP7113ID** (Stage 140): its datasheet (DSAF0012 Rev V.14A, 2026, kingbrightusa.com,
+  read; Rev V.13A of 2020 alike within 5 mV):
+  - At 10 mA and 25 °C: Vf 1.9 V typical (2.3 V most); peak 627 nm, dominant 617 nm, 45 nm wide at half height;
+    luminous intensity 40 mcd typical (CIE127-2007), 30° viewing angle. Its intensity is a straight line in its current,
+    2.0 at 20 mA.
+  - Its forward curve (p. 3), digitised (±5 mV, ±0.05 mA): 1.60 V at 0.5 mA, 1.64 at 1, 1.70 at 2, 1.803 at 5, 1.903 at
+    10, 1.952 at 15, 2.00 at 20.
+  - No Shockley parameters given. Fitted by least squares from 1 to 20 mA with an ideality of 3: 5.6×10⁻¹³ A and 7.0 Ω,
+    9 mV rms, 16 mV at most (calibrated). A free fit drifts to an ideality of 4 or 5, trading against the resistance;
+    an ideality of 2 misses by 30 mV. Under 1 mA every fit is an extrapolation (0.1 mA: 1.47 to 1.55 V).
+  - Its light: the spectrum a peak at 627 nm of 45 nm drawn by its current over its test current's, as a lamp's glow
+    (its brightness against the room's: design, judged by eye).
+- **A Daniell cell's resistance inside**: the 1911 Encyclopaedia Britannica, "Telegraph" (Wikisource, read): the Post
+  Office's porous-pot Daniell cell, 1.07 V and 3 Ω. A beaker's cell with a porous divider, as the model's, is some
+  hundreds of ohms: its divider's slab and its liquid's paths (§9), not read against a measurement.
 - **The copper coulometer**: Richards, Collins and Heimrod 1899, "The electrochemical equivalents of copper and silver"
   (Proc. Am. Acad. Arts Sci. 35, 123, read at archive.org).
   - The bath: 100 g/L CuSO₄·5H₂O, acidified, about 200 mL a cell. Copper plates of 25 to 50 cm² at about 0.12 A, under

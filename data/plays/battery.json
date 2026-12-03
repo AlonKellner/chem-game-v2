@@ -1,0 +1,15 @@
+{"format": "chem-play/1", "note": "Stage 140: the battery: two porous-pot Daniell cells in series light a red LED; pictures (LAB_SHOTS) and the pass's cost.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:battery", "button": "click"},
+	{"to": "tutorial:strict", "button": "click"},
+	{"frames": 90, "mark": "settled", "shot": "battery-bench"},
+	{"do": {"do": "stand", "item": "zinc1", "in": "pot1"}},
+	{"do": {"do": "stand", "item": "copper1", "in": "pot1"}},
+	{"do": {"do": "stand", "item": "zinc2", "in": "pot2"}},
+	{"do": {"do": "stand", "item": "copper2", "in": "pot2"}},
+	{"do": {"do": "lead", "a": "copper1", "b": "zinc2"}},
+	{"do": {"do": "lead", "a": "led.anode", "b": "copper2"}},
+	{"do": {"do": "lead", "a": "led.cathode", "b": "zinc1"}},
+	{"frames": 120, "mark": "lit", "shot": "battery-lit"},
+	{"frames": 10, "mark": "lit"}
+]}

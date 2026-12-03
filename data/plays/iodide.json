@@ -1,0 +1,13 @@
+{"format": "chem-play/1", "note": "Stage 151: potassium iodide split by a current between graphite rods; pictures (LAB_SHOTS) and the pass's cost.", "steps": [
+	{"to": "menu:experiments", "button": "click"},
+	{"to": "experiment:iodide_electrolysis", "button": "click"},
+	{"to": "tutorial:strict", "button": "click"},
+	{"frames": 90, "mark": "settled", "shot": "iodide-bench"},
+	{"do": {"do": "stand", "item": "anode", "in": "beaker"}},
+	{"do": {"do": "stand", "item": "cathode", "in": "beaker"}},
+	{"do": {"do": "lead", "a": "psu.pos", "b": "anode"}},
+	{"do": {"do": "lead", "a": "psu.neg", "b": "cathode"}},
+	{"do": {"do": "supply", "item": "psu", "volts": 6}},
+	{"frames": 240, "mark": "running", "shot": "iodide-running"},
+	{"frames": 10, "mark": "running"}
+]}

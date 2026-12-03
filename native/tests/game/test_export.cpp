@@ -160,6 +160,8 @@ const File *named(const std::vector<File> &files, const std::string &name) {
 	}
 	return nullptr;
 }
+// (Stage 153) a pointer into a set that dies with the statement: refused when it is compiled
+const File *named(std::vector<File> &&files, const std::string &name) = delete;
 
 } // namespace
 
@@ -296,7 +298,8 @@ TEST_CASE("exports: played as a person, the notebook's export gives the notebook
 		g.what = what;
 		p.person(g);
 	};
-	const File *before = named(p.ui->exports(), "report.json");
+	const std::vector<File> unchecked = p.ui->exports(); // (kept: `named` points into it; Stage 153)
+	const File *before = named(unchecked, "report.json");
 	REQUIRE(before != nullptr);
 	CHECK(before->text.find("\"truth\"") == std::string::npos); // not yet checked
 	gesture("report:0");

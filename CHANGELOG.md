@@ -1,5 +1,40 @@
 # GAME_SPEC version history
 
+## Stage 156 (2026-12-03; GAME_SPEC stays 0.154.0: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/` (the user, 2026-12-03: "With your refactor, I expect to reach x100 for all experiments"; then
+  "Approved, make those plan changes and proceed"): the redesign's speed requirement, R-CORE-1, is 100x in every
+  experiment while no hand is at work, where it was 10x. Where the experiments stand against it, from
+  `data/pace.json` after Stage 154: 10 of 71 at 100x or more in their worst ten seconds, 22 at 30 to 100x, 33 at 10
+  to 30x, 6 under 10x. Three stages are added to `REDESIGN.md` and `ROADMAP.md`: T-CORE-14, the lab's steps on a
+  thread of their own (a whole core in place of 3 ms of a frame, the same steps); T-CORE-15, a step of higher order
+  with its own error estimate in place of the guide's calibrated limits (the user's decision at its stage);
+  T-DEV-4, the pace survey's samples also at the 100x step's cap. What is least sure of reaching it is written down
+  (`REDESIGN.md` §8: the flame's scenes, the bell jar, the ammine salt).
+
+## 0.154.0 (2026-12-03, Stage 154; a pace sample checks as the screen does; signed off by the user: "Approved, land")
+
+- §3, **the pace floors measured as a player's frames run** (Stage 154, `docs/TDD_154_PACE_CHECKS.md`; found by the
+  refactor session's Stage 149; the user, 2026-12-03: "Mirror the screen"): a sample checks the first step of each
+  frame against every invariant (a frame at 10x spans the cap), as `Ui::frame` does, not every step. The steps are the
+  same, step for step; `data/pace.json`'s CPU recorded again. 6 of 71 experiments under 10x (22 of 69 before): ammine,
+  alum, bell_jar, copper_cycle, activity_series, peroxide.
+## 0.153.0 (2026-12-03, Stage 153; main's verification after Stage 145; signed off by the user: "Approved, land")
+
+- Main's verification after Stage 145 (45b6f409a, and at 897955940): `gate asan` found a heap use after free in
+  `lab_tests.export.8`, Stage 145's person-paced export test. It kept a pointer into the set `Ui::exports()` returned,
+  a temporary destroyed at the end of its statement, and read it on the next line. The test now keeps the set, and the
+  test's `named` refuses a temporary set when compiled (its overload for one is deleted). All eight export tests pass
+  under ASan. The game's code is unchanged.
+## 0.151.3 (2026-12-03, Stage 140; a battery of Daniell cells lights a red LED; signed off by the user: "Approved, land and proceed")
+
+- §9, §13 and §20, **a battery** (`docs/TDD_140_BATTERY.md`; the third of the user's three electrochemistry stages): a
+  **diode** in a circuit, Shockley's junction behind its series resistance (an inner node between them), its V I the
+  room's; a **red LED**, a Kingbright WP7113ID (its forward curve within 20 mV from 1 to 20 mA, an ideality of 3; 627 nm,
+  45 nm wide; its light as a lamp's glow by its current), and a **resistor** in the lab; a lead from a rod's clip; a
+  tutorial's `lead` condition. The experiment **`battery`**: Daniell cells in porous pots, one leaves the LED dark
+  (0.9 µA), two in series light it (1.7 mA).
+
 ## 0.151.2 (2026-12-03, Stage 149; the settlings' corpus and a step's cost by process; signed off by the user: "Approved, land 149 and proceed")
 
 - §3, **the settlings' corpus and a step's cost by process** (Stage 149, `docs/TDD_149_CORPUS.md`; the redesign's

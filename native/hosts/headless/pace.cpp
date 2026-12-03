@@ -218,9 +218,16 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why) {
 	o.longest = cap;
 	o.whole = true;
 	o.most_steps = 1;
-	int64_t done = 0;
+	int64_t done = 0, frame = 0;
 	while (done < want) {
 		int64_t ran = 0;
+		// (Stage 154) checked as the screen checks: the first step of each frame against every invariant, the rest not
+		// (ui.cpp's frame; a frame at 10x spans the cap). The steps are the same either way: a check changes nothing.
+		const bool first = done >= frame;
+		while (frame <= done) {
+			frame += cap;
+		}
+		copy->set_checking(first);
 		const double t0 = thread_cpu_s();
 		if (!copy->run(want - done, why, o, &ran)) {
 			s.at += " (its run stopped: " + why + ")";
