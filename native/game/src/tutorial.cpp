@@ -100,10 +100,22 @@ double gas_share(const ItemView &v, const std::string &species) {
 // ------------------------------------------------------------- reading
 
 struct Reader : CondReader {
-	explicit Reader(const LabView &b) :
+	// `began`: when the step being followed began, on the lab's clock (ticks; below nought: not yet followed)
+	explicit Reader(const LabView &b, std::shared_ptr<int64_t> began) :
 			CondReader{ b, {}, {} } {
 		// the screen's part editor, which only a tutorial reads (§13.3)
-		extra_key = [](const std::string &key, const json &value, Cond &c, CondReader &r, bool &ok) {
+		extra_key = [began](const std::string &key, const json &value, Cond &c, CondReader &r, bool &ok) {
+			if (key == "step_s") {
+				// (Stage 151) the step has run this long on the lab's clock: a plating's ten minutes, Q = I t
+				ok = value.is_number() && value.get<double>() >= 0.0;
+				if (!ok) {
+					r.why = "\"step_s\" is how many seconds of the lab's clock the step has run, at least 0";
+					return true;
+				}
+				const auto ticks = static_cast<int64_t>(value.get<double>() * static_cast<double>(TICKS_PER_SECOND));
+				c.extra.push_back([ticks, began](const CondContext &x) { return *began >= 0 && x.view.ticks - *began >= ticks; });
+				return true;
+			}
 			if (key == "predicted") {
 				// (Stage 55) at least that many of the report's predictions made, on the screen
 				ok = value.is_number_integer() && value.get<int>() >= 1;
@@ -254,6 +266,7 @@ struct Tutorial::Impl {
 	std::vector<TutorialReport> report; // (Stage 54)
 	TutorialView view;
 	std::vector<TutorialGesture> no_gestures;
+	std::shared_ptr<int64_t> began = std::make_shared<int64_t>(-1); // (Stage 151) when the step being followed began
 
 	void show_checks(const std::vector<Check> &list, const CondContext &x) {
 		view.checks.clear();
@@ -354,7 +367,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 		return nullptr;
 	}
 	auto impl = std::make_unique<Impl>();
-	Reader r(bench);
+	Reader r(bench, impl->began);
 	impl->title = doc.value("title", "Tutorial");
 	const json steps = doc.value("steps", json::array());
 	if (!steps.is_array() || steps.empty()) {
@@ -535,6 +548,9 @@ void Tutorial::follow(const LabView &lv, const TutorialScreen &screen) {
 		return;
 	}
 	m.track(lv);
+	if (*m.began < 0) {
+		*m.began = lv.ticks; // (Stage 151) the first step begins as it is first followed
+	}
 	for (const Check &f : m.fails) {
 		if (holds(f.when, x)) {
 			m.view.state = TutorialView::Failed;
@@ -553,6 +569,7 @@ void Tutorial::follow(const LabView &lv, const TutorialScreen &screen) {
 			break;
 		}
 		++m.view.step;
+		*m.began = lv.ticks;
 	}
 	m.fill(x);
 	if (m.view.step == count) {
@@ -576,6 +593,7 @@ void Tutorial::restart() {
 	}
 	impl_->view.state = TutorialView::Running;
 	impl_->view.step = 0;
+	*impl_->began = -1;
 	impl_->view.failure.clear();
 	impl_->view.results.clear();
 }

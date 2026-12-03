@@ -16,7 +16,7 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts";
+			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps";
 }
 
 bool is_gas(const std::string &species) {
@@ -190,8 +190,13 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return q.what == "nm" ? std::optional<double>(v->nm) : q.what == "absorbance" ? v->absorbance : q.what == "holder" ? v->holder_c : std::nullopt; // (holder: Stage 56)
 	}
-	if (q.what == "volts" || v->kind == "multimeter" || v->kind == "electrode") { // (Stage 110) a multimeter's display: none with a lead off
-		return v->kind == "multimeter" && q.what == "volts" ? v->volts : std::nullopt;
+	if (q.what == "set_volts" || q.what == "set_amps") { // (Stage 151) what a supply is set to
+		return v->kind != "supply" ? std::nullopt : std::optional<double>(q.what == "set_volts" ? v->set_volts : v->set_amps);
+	}
+	if (q.what == "volts" || q.what == "amps" || v->kind == "multimeter" || v->kind == "electrode" || v->kind == "supply") {
+		// (Stage 110) a multimeter's display: none with a lead off; (Stage 151) its mA input's, a supply's two
+		const bool reads = v->kind == "multimeter" || v->kind == "supply";
+		return !reads ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
 	}
 	if (q.what == "reads_g" || v->kind == "balance") { // a balance's display (Stage 50): none while it is off
 		return v->kind == "balance" && q.what == "reads_g" && !v->overload ? v->display_g : std::nullopt;
@@ -337,8 +342,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		out.push_back(Quantity{ item.id, "valve", "g" });
 		return out;
 	}
-	if (item.kind == "multimeter") { // (Stage 110) what it reads
+	if (item.kind == "multimeter" || item.kind == "supply") { // (Stage 110) what it reads; (Stage 151) its mA input's, a supply's
 		out.push_back(Quantity{ item.id, "volts", "g" });
+		out.push_back(Quantity{ item.id, "amps", "g" });
 		return out;
 	}
 	if (item.kind == "electrode") {
@@ -394,7 +400,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 
 QuantityKind kind_of(const Quantity &q) {
 	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
-			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts") {
+			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts" || q.what == "amps" || q.what == "set_volts" || q.what == "set_amps") {
 		return QuantityKind::Other;
 	}
 	return fixed(q.what) ? QuantityKind::Vessel : QuantityKind::Material;
@@ -462,8 +468,11 @@ std::string unit(const Quantity &q) {
 	if (q.what == "celsius" || q.what == "reading_c") {
 		return "C";
 	}
-	if (q.what == "volts") { // (Stage 110)
+	if (q.what == "volts" || q.what == "set_volts") { // (Stage 110; Stage 151 a supply's setting)
 		return "V";
+	}
+	if (q.what == "amps" || q.what == "set_amps") { // (Stage 151)
+		return "A";
 	}
 	if (q.what == "valve" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
 		return "%";
@@ -525,6 +534,12 @@ std::string label(const LabView &, const Quantity &q) {
 		what = "reading";
 	} else if (q.what == "volts") {
 		what = "voltage";
+	} else if (q.what == "amps") {
+		what = "current"; // (Stage 151)
+	} else if (q.what == "set_volts") {
+		what = "voltage set";
+	} else if (q.what == "set_amps") {
+		what = "current's limit";
 	} else if (q.what == "absorbance") {
 		what = "absorbance";
 	} else if (q.what == "nm") {
@@ -602,6 +617,15 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "volts") { // (Stage 110) to a multimeter's last digit
 		return fmt("%.3f V", value);
+	}
+	if (q.what == "amps") { // (Stage 151) in mA, to its 60 mA range's last digit
+		return fmt("%.2f mA", 1000.0 * value);
+	}
+	if (q.what == "set_volts") { // (Stage 151) a supply's settings, to their steps
+		return fmt("set to %.2f V", value);
+	}
+	if (q.what == "set_amps") {
+		return fmt("set to %.3f A", value);
 	}
 	if (q.what == "reads_g") { // to an analytical balance's 0.1 mg (Stage 50)
 		return fmt("%.4f g", value);

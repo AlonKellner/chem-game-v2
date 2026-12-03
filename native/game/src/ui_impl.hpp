@@ -763,6 +763,39 @@ struct Ui::Impl {
 	static constexpr float ROD_W = 7, ROD_H = 141, METER_W = 94, METER_H = 176;
 	static Rect meter_display(const Rect &r) { return Rect{ r.x + 0.1f * r.w, r.y + 0.08f * r.h, 0.8f * r.w, 0.24f * r.h }; }
 	static Rect meter_jack(const Rect &r, bool v) { return Rect{ r.x + (v ? 0.62f : 0.22f) * r.w, r.y + 0.78f * r.h, 0.16f * r.w, 0.16f * r.w }; }
+	// (Stage 151) a bench supply (20 by 15 cm): its volts' display and its amps' over its two terminals, its positive (red)
+	// and its negative (black)
+	static constexpr float SUPPLY_W = 188, SUPPLY_H = 141;
+	static Rect supply_display(const Rect &r, bool amps) { return Rect{ r.x + (amps ? 0.52f : 0.08f) * r.w, r.y + 0.12f * r.h, 0.40f * r.w, 0.30f * r.h }; }
+	// (Stage 151) an instrument's jacks, as drawn on it: its name (a lead's terminal is the item's id and it: "meter.com"),
+	// where, and whether it is red. A multimeter's com, its mA input and its v; a supply's pos and neg
+	struct Jack {
+		const char *name;
+		Rect r;
+		bool red;
+	};
+	static std::vector<Jack> jacks_of(const std::string &kind, const Rect &r) {
+		if (kind == "multimeter") {
+			return { { "com", meter_jack(r, false), false }, { "a", Rect{ r.x + 0.42f * r.w, r.y + 0.78f * r.h, 0.16f * r.w, 0.16f * r.w }, true }, { "v", meter_jack(r, true), true } };
+		}
+		if (kind == "supply") {
+			const float d = 0.10f * r.w;
+			return { { "pos", Rect{ r.x + 0.60f * r.w, r.y + 0.66f * r.h, d, d }, true }, { "neg", Rect{ r.x + 0.78f * r.w, r.y + 0.66f * r.h, d, d }, false } };
+		}
+		return {};
+	}
+	static bool jack_at(const std::string &kind, const Rect &r, std::string_view name, Jack &out) {
+		for (const Jack &j : jacks_of(kind, r)) {
+			if (name == j.name) {
+				out = j;
+				return true;
+			}
+		}
+		return false;
+	}
+	std::string supply_text; // (Stage 151) what is typed for a supply's voltage or current
+	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
+	bool type_supply(Ui::Key key, uint32_t codepoint);
 	// (Stage 134: its parts as shares of its drawn width, so at the bench's scale)
 	static Rect balance_case(const Rect &r) { const float pan = BALANCE_PAN * r.w / BALANCE_W; return Rect{ r.x, r.y + pan, r.w, r.h - pan }; }
 	static Rect balance_pan(const Rect &r) { return Rect{ r.x + r.w * 0.12f, r.y, r.w * 0.76f, BALANCE_PAN * r.w / BALANCE_W }; }
