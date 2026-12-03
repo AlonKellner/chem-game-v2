@@ -1361,6 +1361,14 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			if (!probe.at(0.0, a) || a == 0.0 || a != a) {
 				continue;
 			}
+			// (Stage 160) an affinity under a part in 1e10 of RT is none. The step's own settling stops at this probe's
+			// own change of sign, so the two never differed; a cell settled by its solve is at its balance as near as
+			// the solve's numbers come, a part in 1e13 of an amount: a dozen quanta of 1e14. The floor is under the
+			// slack below (`slack` quanta) for every reaction with a species of fewer than 2e12 quanta: it is felt
+			// only where all of a reaction's species are more.
+			if (std::fabs(a) <= 1e-10 * GAS_CONSTANT * thermal->temperature) {
+				continue;
+			}
 			const bool forward = a > 0.0;
 			const int64_t feasible = feasible_extent(cell, reaction.terms(), forward);
 			if (feasible <= 0) {

@@ -426,10 +426,10 @@ if(CHEM_BUILD_TESTS)
     # the pressure session (Stage 28) against its golden record, through the C API, every invariant checked (Stage
     # 68: until then only `make sessions-check` played it)
     add_test(NAME pressure_session COMMAND chem_tool run ../../data/sessions/pressure.json --quiet --check ../../bench/sessions/pressure.jsonl)
-    # (Stage 158) and with its open cells settled by the solve (LAB_SOLVE=1: Simulation::set_solving, off as a lab
-    # opens), every invariant checked at every step: the path a later stage turns on is kept working
-    add_test(NAME pressure_session_solved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
-    set_property(TEST pressure_session_solved PROPERTY ENVIRONMENT "LAB_SOLVE=1")
+    # (Stage 158, Stage 160) and with its open cells settled by the step's own settling alone (LAB_SOLVE=0: the lab's
+    # solve off), every invariant checked at every step: the way that stays for what the solve leaves is kept working
+    add_test(NAME pressure_session_unsolved COMMAND chem_tool run ../../data/sessions/pressure.json --quiet)
+    set_property(TEST pressure_session_unsolved PROPERTY ENVIRONMENT "LAB_SOLVE=0")
     add_test(NAME chem_tool_study_cooling COMMAND chem_tool study cooling)
     add_test(NAME chem_tool_study_decomposition COMMAND chem_tool study decomposition)
     add_test(NAME chem_tool_study_balloon COMMAND chem_tool study balloon)

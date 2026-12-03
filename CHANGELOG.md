@@ -1,5 +1,25 @@
 # GAME_SPEC version history
 
+## 0.160.0 (2026-12-03, Stage 160; the solve in the step: a lab's open cells settled by it, and a floor's contact with a film)
+
+- `docs/TDD_160_SOLVED.md` (GAME_SPEC §6 a vessel's walls, §8 A cell settled by its solve, §18 P1; the redesign's
+  T-CORE-6, its second part; R-CORE-1). **Behaviour changes; the sessions' records are made again.** (1) A lab's
+  open cells are settled by their solve (`Simulation`'s solving on as it is made; `LAB_SOLVE=0` for the step's own
+  settling alone, which stays for sealed cells, pressed layers and what the solve has no answer for). (2) A floor
+  is the liquid's by how much of it the liquid covers (all of it from a micron's depth), where it was the liquid's
+  from the liquid's first quantum: a flask of vapour cooling to its dew point took 68 times the heat from its floor
+  at the first quanta of dew and blew out 3 % of its vapour (Dumas, with the solve on; with it off a stray quantum
+  of liquid had hidden the rule, and coupled every dry flask's gas to its floor as a liquid is). (3) The whole
+  state's sums are each kept by their largest species, a divisor a sum, so no small species is made by difference
+  from a large one; a solvent's last quantum stays under what is dissolved in it (X2); the solve gives up at 64
+  rounds or sixteen that crawl. (4) P1 has a floor: an affinity under 1e-10 RT is none. Moved: the demo's distillate
+  (pH 6.56 to 5.84, 0.23 to 0.83 µS/cm: by the floor's rule, the solve on or off), every other reading of both
+  sessions within half an instrument's resolution; of 1,518 test entries only the records' own; one expectation
+  (copper in excess base: 0.17 % stays as its hydroxo complexes). The pace: the median experiment 1.06 of main's
+  speed; precipitate 16x to 69x, mixtures 21x to 80x, copper_cycle 5.0x to 10.1x, ammine 1.0x to 2.3x; dumas,
+  combustion and the demo a tenth to a quarter slower. At the 100x step's cap 26 of 72 experiments reach 100x
+  (23 on main); the document lists the other 46 against the stage that answers each.
+
 ## 0.159.0 (2026-12-03, Stage 159; an electrode's plume of bubbles; signed off by the user: "Land it, glints Open")
 
 - §12, **an electrode's plume** (`docs/TDD_159_PLUME.md`; the user's follow-ups, 2026-12-03): the hydrogen a cathode

@@ -139,6 +139,7 @@ std::string settles(const json &line) {
 	}
 	Simulation sim(std::move(*made.world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
 	sim.set_checking(false);
+	sim.set_solving(false); // (Stage 160: the corpus is the step's own settling's, kept as the solve's oracle)
 	int told = 0, rounds = 0;
 	bool joint = false;
 	std::string met;

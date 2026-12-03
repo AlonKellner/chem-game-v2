@@ -38,7 +38,8 @@ def play(tool, experiment, limit_s, to):
 		command += ['--to', str(to)]
 	row = {'id': experiment, 'to': to}
 	try:
-		done = subprocess.run(command, capture_output=True, text=True, timeout=limit_s)
+		# (Stage 160) the step's own settling's: the corpus is the solve's oracle, harvested with the solve off
+		done = subprocess.run(command, capture_output=True, text=True, timeout=limit_s, env=dict(os.environ, LAB_SOLVE='0'))
 		lines = [l for l in done.stdout.splitlines() if l.startswith('{')]
 		row['ended'] = json.loads(lines[-1]).get('ended', 'no result') if lines else (done.stderr.strip() or 'no result')[-200:]
 		counted = re.search(r'pace: \S+: (\d+) settlings in (\d+) keys', done.stderr)

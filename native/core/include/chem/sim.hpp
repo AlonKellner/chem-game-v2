@@ -204,7 +204,8 @@ public:
 	// (Stage 158, GAME_SPEC §8: a cell settled by its solve) With solving on, an open cell's fast equilibria are taken
 	// at once: the cell's equilibrium solved (chem/equilibrium.hpp), its answer made whole and taken where the cell
 	// does not stand at it already (World::settle); where the solve gives no answer, and for a sealed cell or a
-	// pressed layer, the step's own settling as before. Off unless set: the step is then what it was, to the bit.
+	// pressed layer, the step's own settling as before. On as a simulation is made (Stage 160); off, the step's own
+	// settling alone (the corpus's, and a look at what the solve moves).
 	void set_solving(bool on) { solving_ = on; }
 	bool solving() const { return solving_; }
 	// how many settlings the solve took since the simulation was made, and how many it left to the step's own
@@ -582,7 +583,7 @@ private:
 	int64_t step_ticks_ = STEP_TICKS;
 	bool traced_ = true; // the last step was step(), not advance()
 	bool checking_;
-	bool solving_ = false; // (Stage 158)
+	bool solving_ = true; // (Stage 158; Stage 160: on)
 	EquilibriumSolver solver_; // of equilibria_ (what it keeps is of no state: chem/equilibrium.hpp)
 	uint64_t solved_ = 0, unsolved_ = 0;
 };

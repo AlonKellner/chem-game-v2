@@ -75,12 +75,13 @@ inline bool checks_allowed() {
 	return allowed;
 }
 
-// (Stage 158) LAB_SOLVE=1: every lab of the process settles its open cells by the solve (Simulation::set_solving): for
-// measuring what that changes, before it is the game's own
+// (Stage 158; Stage 160: on) A lab settles its open cells by the solve (Simulation::set_solving). LAB_SOLVE=0 in the
+// environment turns it off in every lab of the process: the step's own settling alone, for a look at what the solve
+// moves (the corpus is harvested so: tools/corpus.py)
 inline bool solve_asked() {
 	static const bool asked = [] {
 		const char *v = std::getenv("LAB_SOLVE");
-		return v != nullptr && std::strcmp(v, "1") == 0;
+		return v == nullptr || std::strcmp(v, "0") != 0;
 	}();
 	return asked;
 }

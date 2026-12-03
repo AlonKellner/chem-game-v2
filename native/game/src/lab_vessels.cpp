@@ -471,9 +471,20 @@ auto Lab::Impl::set_walls() -> void {
 			if (wall_k > 0.0 && cell_k > 0.0 && span.count(c.cell.index) != 0) {
 				const auto [from, to] = span[c.cell.index];
 				// (Stage 80) what it reads, on the grid; the same as when last worked out, the same conductance
-				double bed_read = 0.0, grain_read = 0.0, activity_read = 0.0, pressure_read = 0.0;
+				double bed_read = 0.0, grain_read = 0.0, activity_read = 0.0, pressure_read = 0.0, liquid_read = 0.0;
 				if (r.floor && on_floor(c.cell)) {
 					const CellState &st = world().snapshot_cell(c.cell);
+					// (Stage 160) how much of the floor the liquid covers: all of it where the liquid would stand over it
+					// as deep as the walls read a level at all (WALL_GRID_CM, a micron), its share of that depth under
+					// it. A cell is of one temperature, so a floor under a film (dew's first quanta) would heat the gas
+					// over it as it heats a pool; a film takes the wall's temperature at once, and from there on the gas
+					// is heated as a dry floor heats it. The floor's contact is the liquid's by this share, and the two
+					// in series by the rest.
+					if (wet) {
+						const double floor_cm2 = r.inside_cm2 * floor_of(c.cell);
+						const double film_cm = floor_cm2 > 0.0 ? liquid_m3(x) * 1e6 / floor_cm2 : 0.0;
+						liquid_read = film_cm >= WALL_GRID_CM ? 1.0 : gridded(film_cm / WALL_GRID_CM, WALL_GRID_ACTIVITY);
+					}
 					double solid_m3 = 0.0, known_m3 = 0.0, k_sum = 0.0;
 					for (size_t s = 0; s < st.amount.size(); ++s) {
 						const SpeciesDef &def = table().species(SpeciesId{ static_cast<int32_t>(s) });
@@ -495,7 +506,7 @@ auto Lab::Impl::set_walls() -> void {
 					}
 				}
 				const std::vector<double> read{ wall_k, cell_k, from, to, surface, wet ? 1.0 : 0.0, on_floor(c.cell) ? 1.0 : 0.0, c.cell == x.cell ? 1.0 : 0.0, bed_read,
-					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell) };
+					grain_read, activity_read, pressure_read, x.floor_nucleating ? 1.0 : 0.0, brim, floor_of(c.cell), wall_of(c.cell), liquid_read };
 				if (read == m.read) {
 					conductance = m.conductance;
 					if (m.decides) {
@@ -510,7 +521,9 @@ auto Lab::Impl::set_walls() -> void {
 					const double bed_cm = bed_read, grain_k = grain_read;
 					if (on_floor(c.cell) && bed_cm > 0.0) {
 						const double film = 0.5 * (wall_k + cell_k);
-						const double fluid = wet ? chem::cell_liquid_at(table(), world().snapshot_cell(c.cell), film).k : walls::air_at(film).k; // (Stage 108: its own liquid's)
+						// (Stage 108: its own liquid's; Stage 160: by the liquid's share of the cell's fluid, the gas's by the rest)
+						const double air_k = walls::air_at(film).k;
+						const double fluid = wet ? air_k + liquid_read * (chem::cell_liquid_at(table(), world().snapshot_cell(c.cell), film).k - air_k) : air_k;
 						const double bed = walls::bed_conductivity(fluid, grain_k, 1.0 - contents::PACKING);
 						conductance = across(area, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
 					} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell)) {
@@ -533,6 +546,12 @@ auto Lab::Impl::set_walls() -> void {
 							q = bubbles::floor_through(f, wall_k - 273.15, resistance);
 						}
 						conductance = std::max(q.heat_w / std::max(wall_k - cell_k, 1e-9), across(area, walls::into_water(f.floor_m2 / std::max(f.perimeter_m, 1e-9), wall_k, cell_k, &world().snapshot_cell(c.cell), &table())));
+						if (liquid_read < 1.0) {
+							// (Stage 160) the rest of the way a film: through it into the gas over it, as a dry floor's
+							const double dry = across(area, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k));
+							const double through = conductance > 0.0 && dry > 0.0 ? conductance * dry / (conductance + dry) : 0.0;
+							conductance = liquid_read * conductance + (1.0 - liquid_read) * through;
+						}
 						m.decides = true;
 						m.nucleating = nucleating;
 					} else if (on_floor(c.cell)) {
