@@ -408,3 +408,17 @@ TEST_CASE("battery lab: two Daniell cells discharged through 10 ohm for ten minu
 	CHECK(lost == doctest::Approx(faraday).epsilon(0.05));
 	CHECK(l->view().conserved);
 }
+
+TEST_CASE("supply lab: potassium iodide split at 0.3 A for three minutes holds every invariant, its thin layers' heat conducted within their networks (Stage 155)") {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/benches/iodide_electrolysis.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	ok(*l, R"({"do": "stand", "item": "anode", "in": "beaker"})");
+	ok(*l, R"({"do": "stand", "item": "cathode", "in": "beaker"})");
+	ok(*l, R"({"do": "lead", "a": "psu.pos", "b": "anode"})");
+	ok(*l, R"({"do": "lead", "a": "psu.neg", "b": "cathode"})");
+	ok(*l, R"({"do": "supply", "item": "psu", "volts": 6, "amps": 0.3})");
+	run(*l, 180.0);
+	MESSAGE("at ", *item(*l, "psu").amps, " A");
+	CHECK(l->view().conserved);
+}

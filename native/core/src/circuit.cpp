@@ -28,6 +28,8 @@ constexpr double GRAVITY = 9.80665;
 constexpr double ROD_FILM = 300.0;
 // the solve's tolerance on each node's currents, A, and its most rounds
 constexpr double CURRENT_TOLERANCE = 1e-12;
+constexpr double CURRENT_SHARE = 1e-10; // (Stage 155) and its share of the largest branch's current
+constexpr double CURRENT_STALLED = 1e-8; // (Stage 155) a stalled solve's taken within this share of it
 constexpr int NEWTON_ROUNDS = 100;
 // (Stage 151) the Newton step's floor of conductance on each node, S: its direction only (the residual is the law's)
 constexpr double NEWTON_FLOOR = 1e-9;
@@ -633,11 +635,15 @@ void Simulation::conduct() {
 		std::vector<double> f, jac, step;
 		double norm = residual(v, f);
 		for (int round = 0; round < NEWTON_ROUNDS && !solved; ++round) {
-			double worst = 0.0;
+			double worst = 0.0, largest = 0.0;
 			for (const double r : f) {
 				worst = std::max(worst, std::abs(r));
 			}
-			if (worst < CURRENT_TOLERANCE) {
+			for (const Branch &b : branches) { // (Stage 155) the tolerance by the currents: rounding's floor at 0.3 A
+				double slope = 0.0;
+				largest = std::max(largest, std::abs(branch_current(b, v, slope)));
+			}
+			if (worst < std::max(CURRENT_TOLERANCE, CURRENT_SHARE * largest)) {
 				solved = true;
 				break;
 			}
@@ -690,6 +696,21 @@ void Simulation::conduct() {
 				scale *= 0.5;
 			}
 		}
+	}
+	if (!solved && unknowns > 0) {
+		// (Stage 155) a solve that stalls (a network of a hundred nodes, its line search at rounding's floor) is taken
+		// where its every node passes on its currents within a hundred-millionth of the largest
+		std::vector<double> g;
+		residual(v, g);
+		double worst = 0.0, largest = 0.0;
+		for (const double r : g) {
+			worst = std::max(worst, std::abs(r));
+		}
+		for (const Branch &b : branches) {
+			double slope = 0.0;
+			largest = std::max(largest, std::abs(branch_current(b, v, slope)));
+		}
+		solved = worst < CURRENT_STALLED * largest;
 	}
 	if (!solved) {
 		conducted_.push_back(std::move(record)); // (no current this step: J3 finds what it can of it)
@@ -913,15 +934,15 @@ void Simulation::conduct() {
 			const double rx = shares[x].target - static_cast<double>(shares[x].whole), ry = shares[y].target - static_cast<double>(shares[y].whole);
 			return rx != ry ? rx > ry : x < y;
 		});
+		// (Stage 155) a whole at a time, first to the ions still within their share (a divalent ion past what is left
+		// leaves its unit to a monovalent one, not to one already given its whole), then to any
 		for (int round = 0; round < 8 && placed < q; ++round) {
 			for (const size_t k : order) {
 				Share &sh = shares[k];
-				const int64_t room = (q - placed) / sh.z;
-				const int64_t can = sh.holds > 0 ? room : 0;
-				if (can > 0) {
-					const int64_t one = round == 0 ? std::min<int64_t>(can, 1) : can;
-					sh.whole += one;
-					placed += one * sh.z;
+				const bool within = static_cast<double>(sh.whole) + 1.0 <= sh.target + 1.0;
+				if (sh.holds > 0 && (q - placed) / sh.z > 0 && (round >= 2 || within)) {
+					++sh.whole;
+					placed += sh.z;
 				}
 				if (placed >= q) {
 					break;
@@ -932,6 +953,7 @@ void Simulation::conduct() {
 			feasible = false;
 			break;
 		}
+
 
 		std::vector<SpeciesAmount> down, up;
 		for (const Share &sh : shares) {
