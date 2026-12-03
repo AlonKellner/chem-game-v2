@@ -1090,6 +1090,10 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				return false;
 			}
 			Item &x = items[static_cast<size_t>(vessel)];
+			if (x.kind == Kind::Electrode && x.place == Place::In) {
+				leave_bath(vessel); // (Stage 151) a rod lifted out of the vessel it stood in, onto the pan
+				x.place = Place::Bench;
+			}
 			if (joined(x) || x.drains_to >= 0 || (x.place != Place::Bench && x.place != Place::Cabinet && x.place != Place::Outbox)) {
 				why = "\"" + x.id + "\" cannot be moved as it is: it is joined to something, or handed in";
 				return false;

@@ -806,6 +806,7 @@ const Object &condition() {
 			K("predicted", INTEGER).d("(Stage 55) at least this many predictions made"),
 			K("calculated", STRING).d("(Stage 58) the calculator shows a result of this kind"),
 			K("lights_at_most", NUMBER).in(0, 1).d("(Stage 90) the room's lights at most this"),
+			K("step_s", NUMBER).u("s").d("(Stage 151) the step has run this long on the lab's clock"),
 			K("lights_at_least", NUMBER).in(0, 1).d("at least this"),
 			K("editor", OBJECT).of_(editor_pattern()).d("the part editor holds this"),
 		} };

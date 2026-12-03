@@ -1,0 +1,84 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §9 Cells and circuits, §13; Stage 151; docs/CURRICULUM.md, experiment 49) on data/benches/electroplating.json: copper plated by a current from acid copper sulfate onto a weighed cathode; Faraday's constant from the charge and the copper plated.",
+	"title": "Experiment: copper plated by a current",
+	"bench": "../benches/electroplating.json",
+	"report": [
+		{"label": "the current the meter read", "unit": "mA", "truth": "200", "tolerance": 10, "why": "The supply holds its current at its limit, 0.200 A: the cell, a few tenths of a volt, asks far less than its 6 V. The meter in series reads the same current, within its own accuracy."},
+		{"label": "the copper plated onto the cathode", "unit": "mg", "truth": "39.8", "tolerance": 3, "why": "Its mass after less its mass before. Ten minutes at 0.200 A is 120 C; each copper ion takes two electrons, so 120 C / (2 x 96485 C/mol) = 0.622 mmol, 39.5 mg."},
+		{"label": "Faraday's constant, from Q M / (2 dm)", "unit": "C/mol", "truth": "96485", "tolerance": 5000, "predict": true, "why": "The charge a mole of electrons carries: the current times the time, Q = I t, over twice the moles of copper plated (two electrons each). The anode lost what the cathode gained: copper went into the solution there as Cu2+ and came out as copper at the cathode."}
+	],
+	"steps": [
+		{
+			"part": "Before",
+			"title": "Weigh the cathode",
+			"text": "Drag the right copper rod (the cathode) onto the balance, then select the balance and record what it reads.",
+			"why": "The copper plated is the cathode's mass after less its mass before: weigh it dry, before it goes in.",
+			"checks": [
+				{"text": "the cathode on the balance", "when": {"item": "scale", "under": "cathode"}},
+				{"text": "its mass recorded", "when": {"item": "scale", "recorded": "reads_g"}}
+			],
+			"play": [{"drag": ["item:cathode", "item:scale"]}, {"click": "item:scale"}, {"click": "record:scale:reads_g"}]
+		},
+		{
+			"part": "The cell",
+			"title": "Both rods into the bath",
+			"text": "Drag the cathode into the beaker, then the anode: each stands on its own side.",
+			"why": "Acid copper sulfate: copper ions to plate, and the acid to carry the current well and keep the copper from coming out as a rough powder.",
+			"checks": [
+				{"text": "the cathode in the bath", "when": {"item": "cathode", "stands_in": "beaker"}},
+				{"text": "the anode in the bath", "when": {"item": "anode", "stands_in": "beaker"}}
+			],
+			"play": [{"drag": ["item:cathode", "item:beaker"]}, {"drag": ["item:anode", "item:beaker"]}]
+		},
+		{
+			"title": "The circuit",
+			"text": "Click the supply's red terminal (+), then the anode's top: a lead clips on. Then its black terminal (-), then the multimeter's black jack (com). Then the multimeter's mA jack, then the cathode's top.",
+			"why": "One loop: from the supply's + into the anode, through the solution to the cathode, through the meter, back to the supply's -. An ammeter goes in series, so every charge that plates the cathode passes through it.",
+			"checks": [
+				{"text": "the meter on its mA input", "when": {"quantity": {"item": "meter", "what": "amps"}, "compare": "above", "value": -1}}
+			],
+			"play": [{"click": "jack:psu.pos"}, {"click": "clip:anode"}, {"click": "jack:psu.neg"}, {"click": "jack:meter.com"}, {"click": "jack:meter.a"}, {"click": "clip:cathode"}]
+		},
+		{
+			"title": "Switch on",
+			"text": "Select the supply, type 6 and click \"set volts\": its current is held at 0.200 A.",
+			"why": "Set to 6 V with its current limited to 0.2 A, the supply gives the cell whatever voltage passes 0.2 A, and no more.",
+			"checks": [
+				{"text": "the supply set to 6 V", "when": {"quantity": {"item": "psu", "what": "set_volts"}, "compare": "above", "value": 5.9}},
+				{"text": "a current flows", "wait": true, "when": {"quantity": {"item": "meter", "what": "amps"}, "compare": "above", "value": 0.15}}
+			],
+			"play": [{"click": "item:psu"}, {"type": "6"}, {"click": "volts:psu"}]
+		},
+		{
+			"title": "Ten minutes",
+			"text": "Select the multimeter and record its current; then let it run ten minutes.",
+			"why": "The charge is the current times the time: at a steady 0.2 A, ten minutes is 120 C.",
+			"checks": [
+				{"text": "the current recorded", "when": {"item": "meter", "recorded": "amps"}},
+				{"text": "ten minutes", "wait": true, "when": {"step_s": 600}}
+			],
+			"play": [{"click": "item:meter"}, {"click": "record:meter:amps"}]
+		},
+		{
+			"title": "Switch off",
+			"text": "Select the supply, type 0 and click \"set volts\".",
+			"checks": [
+				{"text": "the supply set to 0 V", "when": {"quantity": {"item": "psu", "what": "set_volts"}, "compare": "below", "value": 0.01}},
+				{"text": "no current", "wait": true, "when": {"quantity": {"item": "meter", "what": "amps"}, "compare": "below", "value": 0.001}}
+			],
+			"play": [{"click": "item:psu"}, {"type": "0"}, {"click": "volts:psu"}]
+		},
+		{
+			"part": "After",
+			"title": "Weigh it again",
+			"text": "Drag the cathode onto the balance, then select the balance and record what it reads.",
+			"why": "A pink-brown layer of fresh copper on it: what it gained is the copper the charge brought out of the solution.",
+			"checks": [
+				{"text": "the cathode on the balance", "when": {"item": "scale", "under": "cathode"}},
+				{"text": "its mass recorded again", "when": {"item": "scale", "recorded": "reads_g", "recorded_count": 2}}
+			],
+			"play": [{"drag": ["item:cathode", "item:scale"]}, {"click": "item:scale"}, {"click": "record:scale:reads_g"}]
+		}
+	]
+}

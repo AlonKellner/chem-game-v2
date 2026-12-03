@@ -323,6 +323,16 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		if (!boundary(why)) {
 			return false;
 		}
+		for (size_t k = 0; k < items.size(); ++k) {
+			Item &scale = items[k];
+			if (scale.kind == Kind::Balance && scale.under == rod) {
+				// (Stage 151) lifted off a balance's pan: the balance set beside where it stood, as unweighed
+				to_storage(scale);
+				scale.col = scale.row = -1;
+				set_beside(static_cast<int>(k), x);
+				scale.under = -1;
+			}
+		}
 		const int was = x.place == Place::In ? x.stands_in : -1;
 		if (was >= 0) {
 			leave_bath(rod); // (Stage 139: its sides let go there)

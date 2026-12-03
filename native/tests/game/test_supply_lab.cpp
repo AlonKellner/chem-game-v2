@@ -174,3 +174,38 @@ TEST_CASE("supply lab: saved with its supply set and its circuit running, and lo
 	CHECK(item(*again, "meter").amps == item(*l, "meter").amps);
 	CHECK(item(*again, "psu").set_volts == 6.0);
 }
+
+// ---- the experiment electroplating (data/tutorials/electroplating.json), played through the screen
+
+namespace {
+
+void completed(pupil::Pupil &p) {
+	REQUIRE(p.tutorial().state == lab::TutorialView::Complete);
+	CHECK(p.ui->lab().view().conserved);
+	CHECK(p.drawn("Tutorial complete"));
+	for (const std::string &r : p.tutorial().results) {
+		MESSAGE(r);
+	}
+}
+
+} // namespace
+
+TEST_CASE("experiment electroplating: followed with its own gestures, strict, the cathode gains Faraday's copper for the charge (Stage 151)") {
+	pupil::Pupil p("data/benches/electroplating.json", "data/tutorials/electroplating.json");
+	CHECK(pupil::follow_through(p, 1200) > 10);
+	completed(p);
+	CHECK(p.item("cathode").stands_in.empty()); // (on the balance)
+	MESSAGE("the cathode's copper: ", p.grams("cathode", "copper"), " g");
+}
+
+TEST_CASE("experiment electroplating: played as a person plays it, strict, it completes (Stage 151)") {
+	pupil::Pupil p("data/benches/electroplating.json", "data/tutorials/electroplating.json");
+	pupil::play_as_person(p, 1200);
+	completed(p);
+}
+
+TEST_CASE("experiment electroplating: followed with its own gestures, free, it completes (Stage 151)") {
+	pupil::Pupil p("data/benches/electroplating.json", "data/tutorials/electroplating.json", false);
+	pupil::follow_through(p, 1200);
+	completed(p);
+}
