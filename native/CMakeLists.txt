@@ -503,7 +503,10 @@ if(CHEM_BUILD_TESTS)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CHEM_REPO_ROOT}/data/pace.json)
     file(READ ${CHEM_REPO_ROOT}/data/pace.json pace_json)
     string(JSON pace_count LENGTH "${pace_json}" experiments)
-    if(pace_count GREATER 0)
+    # (Stage 157) none in a sanitizer's tree: its CPU is several times the release build's the record was taken on, and
+    # the steps alone are the release tree's to hold (main's verification, 2026-12-03: 24 entries under their floors
+    # there, ammine's 18 minutes)
+    if(pace_count GREATER 0 AND NOT CHEM_SANITIZE)
         math(EXPR pace_last "${pace_count} - 1")
         foreach(i RANGE ${pace_last})
             string(JSON pace_id MEMBER "${pace_json}" experiments ${i})
