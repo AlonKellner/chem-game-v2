@@ -338,6 +338,8 @@ struct Ui::Impl {
 	};
 	std::map<std::string, ViewerState> viewers;
 	std::map<std::string, Picture> balances; // each balance's display as it last showed (Stage 50)
+	std::map<std::string, Picture> meters; // (Stage 110) each multimeter's display
+	std::string lead_from; // (Stage 110) a lead begun at this jack ("meter.com"), to end on an electrode
 	std::map<std::string, Picture> spectro_shows; // each spectrophotometer's two displays, "<id>:a" and "<id>:nm" (Stage 55)
 	std::map<std::string, std::array<double, 401>> flame_glows; // (Stage 82) each lit burner's metals' light, by its id
 	std::map<std::string, std::vector<std::pair<double, double>>> flame_spikes; // (Stage 82) and where it spikes
@@ -750,6 +752,11 @@ struct Ui::Impl {
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
 	// a balance (Stage 50): its case, the pan on it, and its display in the case's front; a vessel on it stands on the pan
 	static constexpr float BALANCE_W = 150, BALANCE_H = 44, BALANCE_PAN = 8;
+	// (Stage 110) an electrode's rod (0.6 by 12 cm) and a multimeter (8 by 15 cm): its display over its two jacks, its com
+	// (black) on the left and its v (red) on the right
+	static constexpr float ROD_W = 7, ROD_H = 141, METER_W = 94, METER_H = 176;
+	static Rect meter_display(const Rect &r) { return Rect{ r.x + 0.1f * r.w, r.y + 0.08f * r.h, 0.8f * r.w, 0.24f * r.h }; }
+	static Rect meter_jack(const Rect &r, bool v) { return Rect{ r.x + (v ? 0.62f : 0.22f) * r.w, r.y + 0.78f * r.h, 0.16f * r.w, 0.16f * r.w }; }
 	// (Stage 134: its parts as shares of its drawn width, so at the bench's scale)
 	static Rect balance_case(const Rect &r) { const float pan = BALANCE_PAN * r.w / BALANCE_W; return Rect{ r.x, r.y + pan, r.w, r.h - pan }; }
 	static Rect balance_pan(const Rect &r) { return Rect{ r.x + r.w * 0.12f, r.y, r.w * 0.76f, BALANCE_PAN * r.w / BALANCE_W }; }
@@ -980,6 +987,11 @@ struct Ui::Impl {
 	static Rect stand_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 210, 120, 34 }; }
 	// (Stage 79) a syringe over a vessel: its nozzle on the vessel's mouth, or tubed to another syringe's nozzle
 	static Rect join_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 250, 120, 34 }; }
+	// (Stage 110) a salt bridge laid from the one into the other: two vessels of liquid
+	static Rect bridge_button() { return Rect{ PANEL.x + PANEL.w - 150, PANEL.y + 290, 120, 34 }; }
+	bool could_bridge() const;
+	// (Stage 110) a press on a multimeter's jack, or on an electrode while a lead is begun: true where it was one
+	bool press_lead(float x, float y);
 	bool could_join() const;
 	// a vessel that could stand in the other: glassware both, the other the larger
 	bool could_stand() const;

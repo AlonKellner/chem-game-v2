@@ -19,6 +19,12 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	if (v.kind == "thermal") { // its case and its screen (Stage 48)
 		w = CAMERA_W;
 		h = CAMERA_H;
+	} else if (v.kind == "electrode") { // (Stage 110) a rod, 6 mm across and 12 cm long
+		w = ROD_W;
+		h = ROD_H;
+	} else if (v.kind == "multimeter") { // (Stage 110) its case, its display, its two jacks
+		w = METER_W;
+		h = METER_H;
 	} else if (v.kind == "balance") { // its case, its pan and its display (Stage 50)
 		w = BALANCE_W;
 		h = BALANCE_H;

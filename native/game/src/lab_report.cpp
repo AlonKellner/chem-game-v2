@@ -366,6 +366,37 @@ std::string Lab::report() const {
 			items.push_back(j);
 			continue;
 		}
+		if (item.kind == Kind::Meter) {
+			// (Stage 110) a multimeter: where it stands, the truth across its terminals, what it shows
+			j["kind"] = "multimeter";
+			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
+			if (item.place == Place::Bench) {
+				j["at"] = { item.col, item.row };
+			}
+			const std::optional<double> truth = m.meter_volts(item), shown = m.meter_reading(item);
+			j["volts"] = truth ? json(*truth) : json(nullptr);
+			j["display_v"] = shown ? json(*shown) : json(nullptr);
+			items.push_back(j);
+			continue;
+		}
+		if (item.kind == Kind::Electrode) {
+			// (Stage 110) an electrode: its metal, where it stands, its metal's grams
+			j["kind"] = "electrode";
+			j["material"] = item.material;
+			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
+			if (item.place == Place::Bench) {
+				j["at"] = { item.col, item.row };
+			}
+			j["in"] = item.place == Place::In && item.stands_in >= 0 ? json(m.items[static_cast<size_t>(item.stands_in)].id) : json(nullptr);
+			double grams = 0.0;
+			const CellState &cell = m.world().snapshot_cell(item.cell);
+			for (size_t s = 0; s < cell.amount.size(); ++s) {
+				grams += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(m.table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-6;
+			}
+			j["metal_g"] = grams;
+			items.push_back(j);
+			continue;
+		}
 		if (item.kind == Kind::Balance) {
 			// a balance (Stage 50): where it stands, what it is under, its load's conventional mass, its tare, its display
 			const ItemView v = m.item_view(item, false, false);
@@ -693,6 +724,10 @@ std::string Lab::digest() const {
 			hash.update_u64(p.held ? 1u : 0u);
 			hash.update_double(p.target);
 		}
+	}
+	for (const Lab::Impl::Lead &l : m.leads) { // (Stage 110) a lab with none digests as before
+		hash.update(l.a.data(), l.a.size());
+		hash.update(l.b.data(), l.b.size());
 	}
 	if (!m.sim->work_remainders().empty()) {
 		hash.update_u64(m.sim->work_remainders().size());

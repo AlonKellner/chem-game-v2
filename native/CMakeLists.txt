@@ -108,7 +108,7 @@ chem_apply_flags(chem_datagen)
 add_custom_command(
     OUTPUT "${CHEM_GEN_DIR}/builtin_tables.cpp" "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GEN_DIR}/builtin_flow.cpp" "${CHEM_GEN_DIR}/include/chem/builtin_ids.hpp"
     COMMAND chem_datagen "${CHEM_DATA_DIR}" "${CHEM_GEN_DIR}"
-    DEPENDS chem_datagen "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json"
+    DEPENDS chem_datagen "${CHEM_DATA_DIR}/elements.json" "${CHEM_DATA_DIR}/species.json" "${CHEM_DATA_DIR}/reactions.json" "${CHEM_DATA_DIR}/solutions.json" "${CHEM_DATA_DIR}/liquids.json" "${CHEM_DATA_DIR}/flow.json" "${CHEM_DATA_DIR}/electrodes.json"
             "${CHEM_DATA_DIR}/optics/media.json" "${CHEM_DATA_DIR}/optics/cie_1931_2deg.csv" "${CHEM_DATA_DIR}/optics/d65.csv"
     COMMENT "Embedding the species and reactions (data/), every reaction balanced")
 
@@ -396,7 +396,9 @@ if(CHEM_BUILD_TESTS)
         "written_not_the_reaction=is not the reaction in formula units"
         "secondary_alone=secondary nucleation has its rate and its order"
         "barrier_with_order=a nucleation barrier takes the place of a nucleation order"
-        "solution_order_not_dissolved=a species its rate goes with is not a dissolved one")
+        "solution_order_not_dissolved=a species its rate goes with is not a dissolved one"
+        "half_unbalanced=does not balance in every element and in charge with its electrons"
+        "half_electrons_given=a half-reaction is written as its reduction")
     foreach(refusal ${DATAGEN_REFUSALS})
         string(FIND "${refusal}" "=" at)
         string(SUBSTRING "${refusal}" 0 ${at} bad)

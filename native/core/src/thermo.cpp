@@ -2109,7 +2109,12 @@ bool onsager_constants(const SpeciesTable &table, double temperature, double &b1
 	return true;
 }
 
-bool conductivity(const SpeciesTable &table, const CellState &cell, double temperature, double &kappa, double *limit) {
+bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit,
+		std::array<double, MAX_PARTICLES> *limiting) {
+	terms.fill(0.0);
+	if (limiting != nullptr) {
+		limiting->fill(0.0);
+	}
 	const SolutionDef &solution = table.solution();
 	double b1 = 0.0, b2 = 0.0, b = 0.0;
 	if (!(solution.ion_size > 0.0) || !onsager_constants(table, temperature, b1, b2, b)) {
@@ -2154,8 +2159,7 @@ bool conductivity(const SpeciesTable &table, const CellState &cell, double tempe
 		}
 	}
 	const double root = std::sqrt(ionic), x = root / (1.0 + b * solution.ion_size * root);
-	constexpr double FARADAY = 96485.33212; // C/mol (CODATA 2018)
-	double sum = 0.0, kohlrausch = 0.0;
+	double kohlrausch = 0.0;
 	for (size_t j = 0; j < solution.ions.size(); ++j) {
 		const double z = static_cast<double>(solution.ions[j].charge);
 		if (z == 0.0) {
@@ -2169,13 +2173,29 @@ bool conductivity(const SpeciesTable &table, const CellState &cell, double tempe
 		// electrolyte's pair, z^2 for an ion of higher charge an approximation)
 		const double lambda0 = z * z * FARADAY * FARADAY * ion_diffusion(table, j, temperature) / (GAS_CONSTANT * temperature);
 		const double lambda = lambda0 * (1.0 - b1 * z * z * x) - 0.5 * b2 * z * z * x;
-		sum += c * (lambda > 0.0 ? lambda : 0.0);
+		terms[j] = c * (lambda > 0.0 ? lambda : 0.0);
 		kohlrausch += c * lambda0;
+		if (limiting != nullptr) {
+			(*limiting)[j] = c * lambda0; // (Stage 110: each ion's share at infinite dilution, its transport number's)
+		}
 	}
-	kappa = sum;
 	if (limit != nullptr) {
 		*limit = kohlrausch;
 	}
+	return true;
+}
+
+bool conductivity(const SpeciesTable &table, const CellState &cell, double temperature, double &kappa, double *limit) {
+	std::array<double, MAX_PARTICLES> terms;
+	if (!ion_terms(table, cell, temperature, terms, limit)) {
+		return false;
+	}
+	// in the ions' order, as it was summed before its terms were kept (the same to the bit)
+	double sum = 0.0;
+	for (size_t j = 0; j < table.solution().ions.size(); ++j) {
+		sum += terms[j];
+	}
+	kappa = sum;
 	return true;
 }
 

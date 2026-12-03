@@ -42,6 +42,17 @@ ConductivityMeter conductivity_meter();
 // resolution of the first range whose top is above it (the last range's past them all); `resolution` the one used
 double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, double share, double *resolution = nullptr);
 Meter gauge(); // a pressure gauge, kPa (Stage 54)
+// (Stage 110) a multimeter on its DC volts: its input resistance (Ohm), its range and last digit (V), its accuracy a
+// share of the reading plus some counts of its last digit; and a test lead's resistance (Ohm)
+struct Multimeter {
+	double input_ohms = 1.0e7, range_v = 6.0, resolution_v = 0.001, accuracy = 0.005;
+	int counts = 2;
+};
+Multimeter multimeter();
+double lead_ohms();
+// what it reads of a truth (V), its offset drawn as `share`: within accuracy x |truth| + counts x resolution, to its
+// last digit
+double volts_reading(const Multimeter &meter, double truth_v, double share);
 double hand(); // how far a hand misses an amount aimed at, a share (0.10)
 double hand_force(); // (Stage 79) the most a hand pushes or pulls a plunger with, N (a thumb's: 79.8)
 double hand_speed(); // (Stage 79) the fastest a hand moves a plunger, m/s

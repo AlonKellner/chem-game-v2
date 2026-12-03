@@ -498,6 +498,66 @@ std::optional<Reaction> Reaction::make(const SpeciesTable &table, std::string_vi
 	return r;
 }
 
+std::optional<HalfReaction> HalfReaction::make(const SpeciesTable &table, std::string_view id, std::span<const Term> terms, int32_t electrons, std::string *why) {
+	const std::string name(id);
+	if (terms.empty() || terms.size() > static_cast<size_t>(MAX_TERMS)) {
+		set_why(why, "half-reaction " + name + " has 1 to " + std::to_string(MAX_TERMS) + " terms");
+		return std::nullopt;
+	}
+	bool solid = false;
+	for (size_t i = 0; i < terms.size(); ++i) {
+		if (!table.has(terms[i].species)) {
+			set_why(why, "half-reaction " + name + " names a species the table does not have");
+			return std::nullopt;
+		}
+		if (terms[i].nu == 0) {
+			set_why(why, "half-reaction " + name + " has a zero stoichiometric number");
+			return std::nullopt;
+		}
+		const SpeciesDef &def = table.species(terms[i].species);
+		if (def.wall) {
+			set_why(why, "half-reaction " + name + " names a wall species: a vessel's material does not react");
+			return std::nullopt;
+		}
+		if (def.retired) {
+			set_why(why, "half-reaction " + name + " names a formula unit: a half-reaction is written in ions");
+			return std::nullopt;
+		}
+		if (def.phase == Phase::Gas) {
+			set_why(why, "half-reaction " + name + " names a gas: an electrode's gas is not yet modelled");
+			return std::nullopt;
+		}
+		solid = solid || def.phase == Phase::Solid;
+		for (size_t j = 0; j < i; ++j) {
+			if (terms[j].species == terms[i].species) {
+				set_why(why, "half-reaction " + name + " names a species twice");
+				return std::nullopt;
+			}
+		}
+	}
+	if (!solid) {
+		set_why(why, "half-reaction " + name + " has no solid: the metal's side of it is a solid");
+		return std::nullopt;
+	}
+	if (electrons < 1 || electrons > 8) {
+		set_why(why, "half-reaction " + name + " takes 1 to 8 electrons");
+		return std::nullopt;
+	}
+	if (!balanced_half(table.all_species(), terms, electrons)) {
+		set_why(why, "half-reaction " + name + " does not balance in every element and in charge with its electrons");
+		return std::nullopt;
+	}
+	HalfReaction h;
+	h.table_ = &table;
+	h.id_ = name;
+	for (size_t i = 0; i < terms.size(); ++i) {
+		h.terms_[i] = terms[i];
+	}
+	h.term_count_ = static_cast<int32_t>(terms.size());
+	h.electrons_ = electrons;
+	return h;
+}
+
 double formula_units(const SpeciesTable &table, std::span<const std::pair<SpeciesId, double>> dissolved, SpeciesId unit) {
 	if (!table.has(unit) || !table.species(unit).retired) {
 		return 0.0;

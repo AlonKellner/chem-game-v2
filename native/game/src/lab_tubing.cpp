@@ -193,6 +193,7 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 	struct Stretch {
 		double cm;
 		SpeciesId liquid; // (none: air)
+		std::vector<std::pair<SpeciesId, double>> molal = {}; // (Stage 110) dissolved in it
 	};
 	std::vector<Stretch> stretches;
 	double at = 0.0;
@@ -208,7 +209,7 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 		if (f.from_cm > at + 1e-6) {
 			stretches.push_back(Stretch{ f.from_cm - at, SpeciesId{} });
 		}
-		stretches.push_back(Stretch{ std::min(f.to_cm, length) - f.from_cm, f.species });
+		stretches.push_back(Stretch{ std::min(f.to_cm, length) - f.from_cm, f.species, f.molal });
 		at = std::min(f.to_cm, length);
 	}
 	if (at < length - 1e-6) {
@@ -245,6 +246,25 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 		if (stretches[k].liquid.index >= 0) {
 			const SpeciesDef &def = table().species(stretches[k].liquid);
 			fill.amount[static_cast<size_t>(stretches[k].liquid.index)] = std::llround(spans[k + 1] / molar_volume_at(table(), def, room_kelvin) / MOL_PER_QUANTUM);
+			if (!stretches[k].molal.empty()) {
+				// (Stage 110) a solution: its liquid and what is dissolved in it scaled together until they fill the span
+				const double kg_per_mol = static_cast<double>(table().molar_mass_ug(stretches[k].liquid)) * 1e-9;
+				double mol = static_cast<double>(fill.amount[static_cast<size_t>(stretches[k].liquid.index)]) * MOL_PER_QUANTUM;
+				for (int round = 0; round < 6; ++round) {
+					std::fill(fill.amount.begin(), fill.amount.end(), 0);
+					std::fill(fill.particles.begin(), fill.particles.end(), 0);
+					fill.amount[static_cast<size_t>(stretches[k].liquid.index)] = std::llround(mol / MOL_PER_QUANTUM);
+					for (const auto &[solute, m] : stretches[k].molal) {
+						put_amount(table(), fill, solute, std::llround(m * mol * kg_per_mol / MOL_PER_QUANTUM)); // (a salt as its ions)
+					}
+					const Fill held = fill_of(table(), fill, room_kelvin);
+					if (!held.defined || !(held.condensed > 0.0)) {
+						why = "the tubing's solution has no volume";
+						return false;
+					}
+					mol *= spans[k + 1] / held.condensed;
+				}
+			}
 		} else {
 			const double quanta = world().room_pressure() * spans[k + 1] / (GAS_CONSTANT * room_kelvin) / MOL_PER_QUANTUM;
 			for (size_t s = 0; s < room_air.amount.size() && gas > 0.0; ++s) {

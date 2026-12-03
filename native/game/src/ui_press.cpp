@@ -89,6 +89,14 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 	}
 	if (target >= 0) {
 		const ItemView t = view.items[static_cast<size_t>(target)];
+		if (v.kind == "electrode") { // (Stage 110) a rod into a vessel: stood in it
+			if (t.kind == "vessel") {
+				act({ { "do", "stand" }, { "item", v.id }, { "in", t.id } });
+			} else {
+				message = "\"" + t.id + "\" takes no electrode";
+			}
+			return;
+		}
 		if (v.kind == "burner") {
 			if (t.kind == "vessel") {
 				act({ { "do", "heat" }, { "burner", v.id }, { "vessel", t.id } });
@@ -179,6 +187,9 @@ auto Ui::Impl::press(float x, float y) -> void {
 	if (framing >= 0 && frame_in_hand) {
 		drop_frame(framing, x, y); // a frame in hand (Stage 48): this press is where it goes
 		return;
+	}
+	if (press_lead(x, y)) {
+		return; // (Stage 110) a multimeter's jack, or the electrode a begun lead ends on
 	}
 	if (search_press(x, y)) {
 		return; // a search's field, to type into (Stage 61)
@@ -294,6 +305,17 @@ auto Ui::Impl::press(float x, float y) -> void {
 		if (mark_button().has(x, y) && has_mark(view.items[static_cast<size_t>(to)]) && !has_mark(view.items[static_cast<size_t>(from)])) {
 			// (Stage 52) a volumetric flask made up to its mark from what is over it
 			if (allowed_click("panel:mark") && act({ { "do", "fill" }, { "item", id(to) }, { "from", id(from) } })) {
+				panel = false;
+				put_back();
+			}
+			return;
+		}
+		if (could_bridge() && bridge_button().has(x, y)) { // (Stage 110) a salt bridge from the one into the other
+			std::string name = "bridge";
+			for (int n = 2; std::any_of(view.tubings.begin(), view.tubings.end(), [&](const TubingView &t) { return t.id == name; }); ++n) {
+				name = "bridge " + std::to_string(n);
+			}
+			if (allowed_click("panel:bridge") && act({ { "do", "bridge" }, { "item", name }, { "from", id(from) }, { "to", id(to) } })) {
 				panel = false;
 				put_back();
 			}

@@ -21,10 +21,11 @@ lines there, and leaves this map alone unless it adds a directory or a header). 
 work in before changing it.
 
 - `native/core/include/chem/` — the simulation kernel, namespace `chem` (GAME_SPEC §3–§12): `quantity.hpp` (integer
-  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, ions), `world.hpp` (cells, edges, `transfer` and
-  `transform`, pistons, conduits, tubes, the ledger), `thermo.hpp` (what state implies), `conduit.hpp` and `path.hpp`
-  (flow and a tube's path), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure),
-  `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`).
+  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, half-reactions, ions), `world.hpp` (cells, edges,
+  `transfer`, `transform` and `conduct`, pistons, conduits, tubes, circuits, the ledger), `thermo.hpp` (what state
+  implies), `conduit.hpp` and `path.hpp` (flow and a tube's path), `circuit.hpp` (electrodes' materials and their
+  kinetics), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure, a circuit's
+  current), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`).
 - `native/datagen/` — `chem_datagen`: the data's JSON embedded in the core at build time, an unbalanced reaction
   refused (ctest `datagen_refuses_*`); generates `chem/builtin_ids.hpp`.
 - `native/game/include/lab/` — the engine-free lab, namespace `lab` (GAME_SPEC §13): `lab.hpp` (`Lab`: a bench
@@ -105,7 +106,7 @@ A land passes the fast tier; main's full verification runs after, once merges st
 
 - C++20, tabs, short comments naming the GAME_SPEC section
 - Conserved quantities are integers (amounts in 1e-12 mol, energy in 1e-9 J); derived quantities are float64 in SI units
-- Cell state changes only through `transfer` and `transform` (GAME_SPEC §4.3)
+- Cell state changes only through `transfer`, `transform` and `conduct` (GAME_SPEC §4.3)
 - Error handling: debug builds assert and abort on an invariant violation; release builds report and continue (`chem/error.hpp`; the C API returns statuses)
 
 ## Key References
