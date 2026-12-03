@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 150; components: what a set of reactions conserves, found in whole numbers; signed off by the user: "Approved, land and proceed")
+## 0.150.0 (2026-12-03, Stage 150; components: what a set of reactions conserves, found in whole numbers; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_150_COMPONENTS.md` (GAME_SPEC §8, Components; the redesign's T-CORE-4, its first part; R-CORE-1):
   `chem/components.hpp`'s `components_of` gives, for a set of reactions, the independent ones, the sums of species'
