@@ -12,7 +12,7 @@ TDD 151's and TDD 155's Open: an electrode's gas bubbled through the whole liqui
 | 159.1 | The lab: a vessel's plume about the rod that makes the most gas (its extinction by the bubbles' own physics over the column's section, its radius 0.8 cm, its foot the rod's) | done |
 | 159.2 | The pass: a body's ninth vec (`BODY_VECS` 9) holds the plume; `bubbles_at` takes the ray's x and its chord through the liquid and adds the plume's chord through the column in closed form, at every read of the bubbles (a layer's haze, a chord's, a scattering's, their colour), the CPU's truth and the GPU's alike | done |
 | 159.3 | Tests: the lab's plume about the cathode; a pixel through it changes, one away from it not at all; O4 on the GPU at its known counts (TDD 136) | done |
-| 159.4 | Docs, the commit gate and the pre-land, the user's sign-off | docs done; awaiting the user |
+| 159.4 | Docs, the commit gate and the pre-land, the user's sign-off | done (2026-12-03) |
 
 ## What it does and what it does not
 
