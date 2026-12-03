@@ -2,6 +2,7 @@
 
 #include "chem/error.hpp"
 #include "chem/species.hpp"
+#include "lab/export.hpp"
 #include "lab/lab.hpp"
 #include "lab/prism_demo.hpp"
 #include "lab/optics_scene.hpp"
@@ -25,6 +26,8 @@ struct cg_ui {
 	std::string text; // the last report handed out
 	std::vector<cg_part> parts; // the last parts handed out, and their strings
 	std::vector<std::string> part_text;
+	std::vector<lab::exports::File> files; // (Stage 145) the last exports handed out, and their views
+	std::vector<cg_export_file> file_views;
 };
 
 // the draw list crosses the boundary as it is
@@ -247,6 +250,26 @@ const char *cg_lab_report(cg_lab *lab) {
 	}
 }
 
+const char *cg_lab_notebook(cg_lab *lab, const char *format) {
+	if (lab == nullptr || format == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_notebook: null lab or format");
+		return nullptr;
+	}
+	const std::string f(format);
+	if (f != "json" && f != "csv" && f != "wide") {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_notebook: a format is json, csv or wide");
+		return nullptr;
+	}
+	try {
+		const lab::LabView view = lab->lab->view();
+		lab->text = f == "json" ? lab::exports::notebook_json(view) : f == "csv" ? lab::exports::notebook_csv(view) : lab::exports::notebook_wide_csv(view);
+		return lab->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
 const char *cg_lab_digest(cg_lab *lab) {
 	if (lab == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_digest: null lab");
@@ -301,7 +324,7 @@ cg_ui *cg_ui_open(const char *bench_json) {
 			fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
 			return nullptr;
 		}
-		return new cg_ui{ std::move(made), {}, false, {}, {}, {} };
+		return new cg_ui{ std::move(made), {}, false, {}, {}, {}, {}, {} };
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());
 		return nullptr;
@@ -756,6 +779,39 @@ cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json) {
 
 const char *cg_ui_message(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->message().c_str() : "";
+}
+
+namespace {
+
+cg_status hand_out(cg_ui *ui, std::vector<lab::exports::File> files, cg_exports *out) {
+	ui->files = std::move(files);
+	ui->file_views.clear();
+	for (const lab::exports::File &f : ui->files) {
+		ui->file_views.push_back(cg_export_file{ f.name.c_str(), f.text.c_str(), static_cast<int64_t>(f.text.size()) });
+	}
+	out->count = static_cast<int32_t>(ui->file_views.size());
+	out->files = ui->file_views.empty() ? nullptr : ui->file_views.data();
+	return CG_OK;
+}
+
+} // namespace
+
+cg_status cg_ui_exports(cg_ui *ui, cg_exports *out) {
+	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_exports: null ui or out, or an out of another size");
+	}
+	try {
+		return hand_out(ui, ui->ui->exports(), out);
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out) {
+	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_take_exports: null ui or out, or an out of another size");
+	}
+	return hand_out(ui, ui->ui->take_exports(), out);
 }
 
 const char *cg_ui_take_export(cg_ui *ui) {

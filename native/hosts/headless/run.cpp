@@ -98,15 +98,18 @@ void print_results(const json &report, const json &start) {
 //          --record FILE   writes one line per command: its index, the step it ended on, the state's digest
 //          --check FILE    compares with a recorded file instead
 //          --quiet         no per-command lines
+//          --export DIR    (Stage 145) the notebook at the end, into DIR: notebook.json, notebook.csv, notebook-wide.csv
 // bench: plays it with the checks off and times it; with --record or --check, the same digests (D1), unchecked (Stage 64).
 int run_session(int argc, char **argv, bool bench) {
-	std::string session_path, record_path, check_path;
+	std::string session_path, record_path, check_path, export_dir;
 	bool quiet = false;
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc) {
 			record_path = argv[++i];
 		} else if (std::strcmp(argv[i], "--check") == 0 && i + 1 < argc) {
 			check_path = argv[++i];
+		} else if (std::strcmp(argv[i], "--export") == 0 && i + 1 < argc) {
+			export_dir = argv[++i];
 		} else if (std::strcmp(argv[i], "--quiet") == 0) {
 			quiet = true;
 		} else {
@@ -182,6 +185,21 @@ int run_session(int argc, char **argv, bool bench) {
 	const json report = json::parse(cg_lab_report(lab));
 	const int64_t steps = cg_lab_step(lab);
 	const double simulated = static_cast<double>(cg_lab_ticks(lab)) / 6.0e7; // (Stage 117: by the clock)
+	if (!export_dir.empty()) {
+		// (Stage 145, GAME_SPEC §13.9) the notebook as it ends, each format a file
+		std::error_code made;
+		std::filesystem::create_directories(export_dir, made);
+		for (const auto &[name, format] : { std::pair<const char *, const char *>{ "notebook.json", "json" }, { "notebook.csv", "csv" }, { "notebook-wide.csv", "wide" } }) {
+			const std::filesystem::path path = std::filesystem::path(export_dir) / name;
+			std::ofstream out(path, std::ios::binary);
+			const char *written = cg_lab_notebook(lab, format);
+			if (!out || written == nullptr || !(out << written)) {
+				std::fprintf(stderr, "chem_tool: cannot write %s\n", path.string().c_str());
+				cg_lab_close(lab);
+				return 2;
+			}
+		}
+	}
 	cg_lab_close(lab);
 
 	if (bench) {

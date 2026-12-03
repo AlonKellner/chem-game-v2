@@ -230,6 +230,26 @@ func test_the_debug_panels_export_is_written_to_user_saves() -> void:
 	assert_eq(saved["format"], "chem-save/1")
 	DirAccess.remove_absolute(path)
 
+func test_the_notebooks_export_is_written_to_a_folder_of_its_own() -> void:
+	# (Stage 145, GAME_SPEC §13.9) the notebook's three files at least, as the game gave them (a byte-order mark first)
+	for what in ["notebook", "notebook:export"]:
+		var at := _lab.locate(what)
+		assert_ne(at, Vector2(-1, -1), what + " is on the screen")
+		_lab.pointer(at.x, at.y, true)
+		_lab.pointer(at.x, at.y, false)
+	_lab.frame(0.0)
+	var folder := _lab.exports_folder()
+	assert_string_starts_with(folder, "user://exports/")
+	for name in ["notebook.json", "notebook.csv", "notebook-wide.csv"]:
+		assert_true(FileAccess.file_exists(folder + "/" + name), name + " written")
+	var csv := FileAccess.get_file_as_bytes(folder + "/notebook.csv")
+	assert_eq(csv.slice(0, 3), PackedByteArray([0xEF, 0xBB, 0xBF]), "UTF-8 with its byte-order mark")
+	var notebook: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder + "/notebook.json"))
+	assert_eq(notebook["format"], "chem-notebook/1")
+	for name in DirAccess.get_files_at(folder):
+		DirAccess.remove_absolute(folder + "/" + name)
+	DirAccess.remove_absolute(folder)
+
 func test_a_thermal_camera_its_frame_carried_and_the_cabinet_scrolled_by_the_wheel() -> void:
 	# (Stage 48) taken from Supplies (Stage 61); its frame's handle dragged onto the room: fixed there
 	_drag("item:camera", "square:30,17")

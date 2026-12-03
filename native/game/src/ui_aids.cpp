@@ -636,6 +636,7 @@ auto Ui::Impl::paint_notebook() -> void {
 		return;
 	}
 	button(notebook_rect("erase"), "erase");
+	button(notebook_rect("export"), "export"); // (Stage 145)
 	if (view.instruments) {
 		text(NOTEBOOK.x + 20, NOTEBOOK.y + 64, "by instruments: what they read", DIM, 13);
 	}

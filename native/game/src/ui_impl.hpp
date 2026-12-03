@@ -518,6 +518,7 @@ struct Ui::Impl {
 	bool infrared = false; // the debug infrared view (Stage 46): the whole pass in the long-wave range
 	int debug_from = 0;
 	std::string exported;
+	std::vector<exports::File> asked_exports; // (Stage 145) the set the notebook's "export" asked for, for the host to write
 
 	uint64_t viewed = 0; // the lab's stamp its view was taken at (Stage 68)
 	LabView lab_view; // the lab's own view at that stamp
@@ -551,6 +552,11 @@ struct Ui::Impl {
 	bool note_celsius(const std::string &label) const;
 	// the plot's points: y's entries against the time, or against x's entry of the same moment, each transformed
 	std::vector<std::pair<double, double>> plot_points() const;
+	// (Stage 145, GAME_SPEC §13.9) every export the bench has now, as named files; the plot and the report as the
+	// panels have them
+	std::vector<exports::File> make_exports() const;
+	exports::Plot plot_export() const;
+	std::vector<exports::ReportRow> report_rows() const;
 	bool notebook_press(float x, float y);
 	// (Stage 55) the write row's number into the notebook under its label; the label stays for the next
 	void write_note();
