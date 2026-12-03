@@ -1,0 +1,247 @@
+# TDD 152: A cell's equilibrium as one solve (Stage 152)
+
+The redesign's T-CORE-5 (`docs/roadmap/REDESIGN.md` §2, §4; R-CORE-1, R-CORE-3): the solver, alone. It finds a
+cell's fast equilibrium as one problem, in what the cell's fast reactions conserve (Stage 150's components), and is
+held to what the step's settling finds today. It is not put in the step: that is T-CORE-6.
+
+This document has two parts: **the model as the code has it** (what the solver must reproduce), read from main at
+70eeefcfd, and **the solver's design**.
+
+## Part 1: the model as coded
+
+Notation: `n_i` in mol (quanta × 1e-12); energy in J (quanta × 1e-9); `T0` = 298.15 K; `R` = 8.314462618;
+`P°` = `P_STANDARD` = 1e5 Pa; `P_room` = `CellMeta::room` (101325 Pa unless the bench says); `S_K` = 1/0.018015 =
+55.5093 mol of water a kg. File and line as at 70eeefcfd.
+
+### 1.1 A species' standard potential
+
+One form for every phase (`thermo.cpp:2886`, `:2594`; the same pieces in `enthalpy_at` `:534` and `entropy` `:2542`):
+
+    mu°_i(T) = hf_i + cp_i (T - T0) - T [s0_i + cp_i ln(T / T0)]
+
+- `hf`, `s0` and a constant `cp` a species (`species.hpp:190-193`). There is no heat capacity that varies.
+- Standard states: a gas at 1 bar; a solute at 1 mol/kg; a liquid and a solid pure.
+- **Under pressure**, in a sealed or pressed cell only (`potential_over`, `thermo.cpp:1987-1995`), with
+  `p = P - P_room`: a solid `+ v_i p`; a liquid or solute `+ v_i(T) (p - kappa_g(T) p^2 / 2)`; a gas and a wall
+  nothing. An open cell's `p` is 0: the condensed data count as at the room's pressure.
+- A wall (glass, latex, foam, porcelain) is in the cell's enthalpy and heat capacity, takes no room, is in no mixture,
+  has entropy `s0 + cp ln(T/T0)` and never reacts.
+
+### 1.2 Activities
+
+`mu_i = mu°_i + R T ln a_i` (+ the pressure term). `log_activity` (`thermo.cpp:1311-1361`) on a `Mix` (`mix_of`,
+`:1227-1254`), whose sums are: `gas` (all gas); `liquid` (every liquid species, unweighted); `solvent` (the liquids
+that dissolve, each times its `solvent_weight` = its molar mass over water's, 1 for water); `particles[j]`;
+`dissolved` (all particles).
+
+| Kind | ln a | Absent or undefined |
+|---|---|---|
+| Gas | `ln((n_i / N_gas) P / P°)`; P the room's (open), the sealed model's, or the layer's | absent where it or the gas is nought |
+| Solid | 0, always, at nought too | never |
+| Liquid | `ln x_i` (`x_i = n_i / N_liquid`; exactly 0 where it is all the liquid), and where it dissolves and there is solvent `- w_i (dissolved / solvent) + w_i solvent_excess`, and `+ liquid_ln_gamma` where the liquids mix non-ideally | no liquid in the cell: 0, or -inf where something is dissolved; other liquid but not this: absent |
+| Aqueous | `sum_j count_j [ln m_j + ln gamma_j]`, `m_j = particles[j] / solvent × S_K` (per kg of the dissolving liquids, weighted) | no solvent: undefined; a particle at nought: absent |
+
+- Every aqueous species that is not retired is one particle, once. Retired formula units are made their ions when set
+  (`world.cpp:325-334`). In practice a species is a particle.
+- `solvent_excess = (F - sum_j m_j ln gamma_j) / S_K` (`thermo.cpp:1076`). So a dissolving liquid's term is
+  `-w_i phi sum(m) / S_K`: the dilution in its linear form, not the logarithm of a mole fraction.
+- **Ionic strength** `I = ½ sum m_j z_j^2`; `Z = sum m_j |z_j|` (`thermo.cpp:1011`).
+- **Pitzer** (`thermo.cpp:978-1077`), `F = G_ex / (w R T)` per kg:
+
+      F = -A_phi (4 I / b) ln(1 + b sqrt(I)) + sum_pairs m_c m_a (2 B_ca + Z C_ca)
+      B_ca = beta0 + beta1 g(alpha1 sqrt(I)) + beta2 g(alpha2 sqrt(I)),   g(x) = 2 [1 - (1 + x) e^-x] / x^2
+      B'   = (beta1 h(alpha1 sqrt(I)) + beta2 h(alpha2 sqrt(I))) / I,     h = e^-x - g
+      C_ca = Cphi / (2 sqrt(z_c |z_a|))
+      ln gamma_j = sum_{pairs with j} m_other (2 B + Z C) + (f' + sum 2 m_c m_a B') z_j^2 / 2 + (sum m_c m_a C) |z_j|
+      f' = -A_phi [(4 / b) ln(1 + b sqrt(I)) + 2 sqrt(I) / (1 + b sqrt(I))]
+
+  `A_phi` = 0.392 and `b` = 1.2 at every temperature. Terms there: beta0, beta1, beta2, Cphi, alpha1, alpha2. Not
+  there: theta, psi, lambda, any neutral with an ion. At `I` = 0 the excess is skipped. `g` and `h` by series under
+  `x` = 1e-3.
+- **NRTL** (`thermo.cpp:603-630`, `:909-974`) over the cell's liquid species (8 at most), `x` over liquids alone,
+  `G_ij = exp(-alpha tau_ij)`, parameters at every temperature, a pair not listed `tau` = 0:
+
+      ln gamma_i = sum_k x_k tau_ki G_ki / sum_k x_k G_ki
+                 + sum_j [x_j G_ij / sum_k x_k G_kj] (tau_ij - sum_m x_m tau_mj G_mj / sum_k x_k G_kj)
+
+- **The flash** (`thermo.cpp:646-906`), only where a listed pair `splits`: Michelsen's Q over the phases' shares;
+  with more than one phase left each liquid's `liquid_ln_gamma_i = ln a_i(the largest phase) - ln z_i`. What is
+  dissolved is in the whole of `solvent`, not a phase.
+- **Born** (`thermo.cpp:1091-1205`), only with a dissolving liquid other than water: an ion's
+  `ln gamma_j += BORN z_j^2 / r_j (1/eps - 1/eps_w)`; a liquid's
+  `liquid_ln_gamma_k -= BORN (sum_j particles_j z_j^2 / r_j) (d eps / d n_k) / eps^2`; `eps` the mixture's at 20 °C.
+- **The one Gibbs function these come from** (inferred from their consistency), an open cell, `S_w = sum w_l n_l`:
+
+      G / RT = sum_i n_i mu°_i / RT + sum_g n_g ln(y_g P / P°) + N_liq sum x ln x + N_liq gE_NRTL(x)
+             + sum_j N_j (ln m_j - 1) + (S_w / S_K) F(m) + G_Born / RT
+
+### 1.3 A reaction's affinity
+
+`A = -sum nu_i mu_i`, J/mol, positive forward (`thermo.cpp:2569-2574`, `:2884-2900`). A made species absent: +inf;
+a consumed one absent: -inf; both: 0; an undefined one: no affinity.
+
+**The probe at an extent re-solves the temperature (and pressure) from the energy** (`AffinityProbe::at`,
+`thermo.cpp:2789-2902`), so the equilibrium the step finds is at the cell's held quantity, not at a temperature:
+
+| Cell | Held | So what is greatest |
+|---|---|---|
+| Open | H at P_room: `T(x) = T0 + [C (T - T0) - x dHf] / (C + x dCp)` | entropy at (H, P) |
+| Sealed | `E = U + P_room V` at V: the `Sealed` model solved | entropy at (E, V) |
+| Pressed, no cushion | `E + over × taken` at P | entropy at (H_P, P) |
+| Pressed, a cushion | the layer's and the cushion's energy together | entropy with an isentropic cushion, gamma 5/3 |
+
+`affinity()` and `affinities()` (`thermo.cpp:2581-2638`) take a temperature given: the joint solve's.
+
+### 1.4 Energy and temperature
+
+- **Open** (`thermo.cpp:515-519`): `E = H = sum n_i [hf_i + cp_i (T - T0)]`, so `T = T0 + (E - sum n hf) / sum n cp`.
+- **Sealed** (`Sealed::at`, `thermo.cpp:113-177`), `V_g = by[g] e_g(T)` a liquid group (solutes with water),
+  `A = V - V_s - sum V_g`, `B = sum V_g kappa_g`:
+  - `P` the root not below nought of `B P^2 + (A - B P_room) P - n_gas R T = 0`; with no `B`, `n_gas R T / A`;
+  - `V_free = max(A + B p, 0)`;
+  - `E = sum n hf + sum n cp (T - T0) - n_gas R T + P_room V_free + sum V_g kappa_g p^2 / 2
+        - T sum V_g' (p - kappa_g p^2 / 2) + T sum V_g kappa_g' p^2 / 2`;
+  - `T` by Newton on `E` (`:182-224`, 64 rounds at most, bracketed).
+- **Pressed** (`Pressed::at`, `thermo.cpp:257-277`; the cushion `:312-325`; `layer_state` `:397-417`):
+  `H(T) = sum n hf + C (T - T0) + V_s over + sum_g by_g [e q - T (e' q - e kappa' over^2 / 2)]`,
+  `q = over - kappa over^2 / 2`; `V(T) = V_s + sum by_g e (1 - kappa over) + n_gas R T / P`; a cushion `c` grows by
+  `c [1 - (p0 / P)^(1/gamma)]` and takes `W(P)`.
+- **Open and rigid** (`fill`, `sim.cpp:2276-2379`): after settling at (H, P_room), gas is let out at the cell's own
+  mix and temperature, or drawn at its parent's (a quadratic for how much), up to eight rounds with the settling
+  (`sim.cpp:2627-2655`); short of gas it is `starved`.
+- **Sealed together** (`equalize`, `sim.cpp:2572-2625`): a bisection on the share of one's gas that goes to the other.
+- **Entropy** as T2 has it (`thermo.cpp:2526-2564`):
+
+      S = sum_{n_i > 0} n_i [s0_i + cp_i ln(T / T0) - R ln a_i] - sum_g by_g [e_g' (p - kappa_g p^2 / 2) - e_g kappa_g' p^2 / 2]
+
+  T2 (`invariants.cpp:1055-1069`): over the cells a step changed, `sum (S_after - S_before) >= -(1e-9 + 4e-16 sum |S|)`.
+
+### 1.5 Volumes
+
+A solid's molar volume is the table's. A liquid's is its 25 °C one times `e(T) = rho(T0) / rho(T)` (Kell's form,
+`thermo.cpp:1418-1454`), a solute's its apparent one (it may be under nought) times water's `e`, each
+`× (1 - kappa p)` under pressure. `fill_of` (`thermo.cpp:1365-1413`): condensed `V_s + sum by_g e_g(T)`; gas
+`n R T / P_room` open.
+
+### 1.6 What gates an equilibrium today
+
+- **`feasible_extent`** (`thermo.cpp:1950-1960`): the least of `amount / |nu|` over what is consumed.
+- **`reach`** (`sim.cpp:57-132`): the largest whole extent whose affinity has not passed nought. A gas or a solute
+  cannot be used up (its affinity goes to -inf); a solid can; a pure liquid with nothing dissolved can.
+- **`stands`** (`thermo.cpp:2235-2253`): a reaction among dissolved species and liquids alone, one dissolved at
+  least, with `I` over 20: frozen in the settling, the joint solve and P1.
+- **`within_range`** (`thermo.cpp:2289-2313`): an extent stops where `I` would pass 20, a linear bound:
+  `room = 20 L - K D`, `c = K dD - 20 dL` a quantum, `K = S_K / 2`, `D = sum z^2 particles`, `L` all liquids.
+- **A solid that appears** from nought gets its grains by its grain size, outside the primitives
+  (`sim.cpp:1958-1977`).
+- **The joint solve** (`sim.cpp:2019-2265`): 16 reactions at most whose every species is there; at the cell's
+  temperature (not its energy); a species leaves at under 64 quanta and half its start; applied reaction by reaction
+  only down its own affinity.
+- **T1** (`invariants.cpp:1000-1023`): every transform in the ledger is down its affinity at the state it met.
+- **P1** (`invariants.cpp:1304-1392`): no fast reaction of a cell can still go by `species_count + 1` quanta.
+
+### 1.7 Water's ionisation, twice
+
+- **The table's**, the reaction `neutralisation` from `species.json`: `dG°` = 79941.4 J/mol, pKw 14.0051 at 25 °C.
+  The state: every affinity, the settling, P1, T1.
+- **`SolutionDef`'s** (`solutions.json:78`, `water_ionisation`, `thermo.cpp:2013-2022`): `g` = 79.885 kJ/mol, pKw
+  13.9952. The readers: `ph()` (`thermo.cpp:2065`), and `ion_terms` and `conductivity` (`:2141-2152`), which the
+  circuit reads (`circuit.cpp:290`). Their water activity leaves out the liquid's weight, its mole fraction and the
+  mixing terms.
+
+### 1.8 What determinism rests on
+
+- `chem::exp`, `chem::log`, `chem::pow`, `chem::cbrt` (the core's own); `std::sqrt` (correctly rounded by IEEE 754).
+- Sums over species ascending; particles ascending; pairs in the table's order.
+- Functions other code reads and that stay as they are: `thermal_state`, `entropy`, `gas_excess` and `fill_of`,
+  `AffinityProbe::at(0)`'s sign (T1), `feasible_extent`, `stands`, `within_range`, `cell_mixtures` (P1).
+
+### 1.9 Where the code is not of one mind
+
+1. **Two molalities.** A solution law's rate takes `amount / (every liquid × 0.018015)` (`sim.cpp:172-183`); the
+   activities take the dissolving liquids, weighted (`thermo.cpp:2348-2351`).
+2. **`within_range`'s liquid** is every liquid, unweighted; `I` and `stands` take `solvent`.
+3. **Gases are at 1 bar, condensed data at the room's pressure**, with no term between. The affinity and the entropy
+   agree in this.
+4. **Two ionisation constants** (§1.7), 0.0099 in pKw apart.
+5. **The joint solve is at a temperature**, the settling at an energy. Its comment says a solid's reactions are the
+   settling's alone; the code takes a solid while it is there. It has no `within_range`.
+6. **GAME_SPEC §8 says sixteen rounds**; the code takes 1024.
+7. `sealed_ratio` gives infinity where gas has no room (`thermo.cpp:1973`); the sealed probe does not ask.
+8. `Sealed` gives where its expanding volume is over nought, `Pressed` where it is not nought; `potential_over`
+   always takes `kappa`.
+9. A gas or solute is never used up; a solid and a pure liquid are.
+10. GAME_SPEC §4.6 writes the liquid's term as `-phi n_particles / n_liquid`; the code's is `w_i dissolved / solvent`.
+11. `fill`'s quadratic keeps the condensed volume at the temperature before.
+
+## Part 2: the solver
+
+### 2.1 The problem
+
+For a cell of amounts `n0` (whole), energy `E` and its standing, among the species its fast reactions can make of
+what it holds: the amounts `n >= 0` and temperature at which the entropy of §1.4 is greatest, with
+
+- **the components kept**: `C n = C n0` (`components_of` the reactions that can go: Stage 150);
+- **the held quantity kept** (§1.3's table);
+- **what gates an equilibrium kept** (§1.6): a reaction that `stands` is no reaction; `I` stays within 20.
+
+At that point every reaction that can go has affinity 0, and a species that is not there could not be made.
+
+### 2.2 The unknowns
+
+In the potentials of the components, not the extents of the reactions:
+
+- `lambda_j`, a potential a component: a species' potential there is `sum_j lambda_j C_ji`. A species of a mixture
+  then has its amount from its activity: a trace costs nothing and is never under nought;
+- the amount of each mixture that is there (the gas; the liquid) and of each solid that is there;
+- the temperature (and for a sealed or pressed cell its pressure, by §1.4's own models).
+
+The residuals: each component's balance; each mixture's closure (its shares sum to one); each solid's saturation;
+the held quantity. Newton on them, the slope the ideal mixture's (`C diag(n) C^T` and its borders, symmetric and
+positive: factored in a fixed order, no pivot chosen), the activity coefficients taken from the last round as the
+joint solve takes them today. A phase is there or not by the sign of its saturation, a decision the spec allows (§3).
+
+### 2.3 What it gives
+
+- the amounts in real numbers, the temperature and the pressure;
+- whether it converged, in how many rounds, and its residuals (a cell it cannot solve is told, never guessed);
+- the slopes other solves want: `dT/dH`, `dV/dP`, each potential's by each component (T-CORE-9, T-CORE-10);
+- deterministic: the same from the same state, with no state of its own kept between calls.
+
+### 2.4 What it is held to
+
+- **The corpus** (T-CORE-1): every scene's cells as the settling left them. Solved from the state before, the
+  solver's amounts agree with the settled whole amounts within the rounding the lattice allows, standing by standing.
+  Stage 132's three cases of a dependent reaction set are among them.
+- **`native/tests/test_measured.cpp`**: the model at each source's conditions, through the solver.
+- **Its properties, over random states**: every reaction that can go at affinity 0 by the code's own
+  `AffinityProbe`; the components and the held quantity kept; the entropy not under the start's; the phase rule.
+- **The same bits** run to run.
+
+### 2.5 Order of work
+
+1. The corpus's harvest (T-CORE-1; after Stage 132 has landed, which holds `pace.cpp`).
+2. The open cell with a gas, a liquid, what is dissolved and solids, ideal first, then with the activity models read
+   through the code's own `Mix`.
+3. The sealed cell, the pressed layer, the open rigid cell's draw.
+4. The slopes.
+
+`thermo.cpp` is not reshaped until Stage 132 has landed (it holds changes there).
+
+## Phases
+
+| Phase | Topic | Status |
+|---|---|---|
+| 152.1 | The model as coded, read and written down (Part 1) | Done |
+| 152.2 | The solver's design (Part 2) | Draft |
+| 152.3 | The open cell | |
+| 152.4 | The sealed cell, the pressed layer, the open rigid cell | |
+| 152.5 | The slopes; the corpus and the properties held | |
+| 152.6 | The commit gate, the pre-land, the user's sign-off | |
+
+## Open
+
+- **Which of §1.9's points the solver keeps and which it ends** is decided where it is put in the step (T-CORE-6),
+  each with its readings: the two ionisation constants (4) and the joint solve's temperature (5) end by
+  construction; the two molalities (1) are a rate's, not the solver's.
+- **The basis the potentials are in**: Stage 150's conserved sums, or a cell's own master species. Not decided.
