@@ -488,7 +488,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 									 : "a monitor watches an item on the bench: there is no \"" + q.item + "\"";
 			return false;
 		}
-		if (!valid(q, why)) {
+		if (!valid(table(), q, why)) {
 			return false;
 		}
 		if (p.kind == PartKind::Controller) {
@@ -2637,7 +2637,7 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 	}
 	if (!ran && takes) {
 		std::string no;
-		if (std::unique_ptr<Lab> was = Lab::load(before, no)) {
+		if (std::unique_ptr<Lab> was = Lab::load(before, no, impl_->tables())) { // (Stage 148: on its own tables)
 			const bool checking = impl_->check;
 			impl_ = std::move(was->impl_);
 			impl_->check = checking;

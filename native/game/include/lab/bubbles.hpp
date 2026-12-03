@@ -10,6 +10,13 @@
 #include <string>
 #include <string_view>
 
+namespace chem {
+class SpeciesTable;
+} // namespace chem
+
+// (Stage 148, GAME_SPEC §13, A lab's tables) Water's and steam's rows are read in the species table a caller names:
+// a floor's (Floor::table) or the trailing `table` of a function, the lab's own from the lab; none: the built-in one
+// (lab/tables.hpp).
 namespace lab::bubbles {
 
 // saturated liquid water at a temperature (Lienhard, Table A.3: the core's solvent, chem::solvent_at), read between
@@ -23,7 +30,7 @@ struct Water {
 	double pr = 0.0;
 	double beta = 0.0; // 1/K
 };
-Water water_at(double celsius);
+Water water_at(double celsius, const chem::SpeciesTable *table = nullptr);
 
 // bubbles in water as the optics has them (data/optics/media.json's scatterers: GAME_SPEC §12): their extinction
 // efficiency, and their asymmetry parameter g (what they scatter goes mostly forward, so the haze they make of the
@@ -45,7 +52,7 @@ const Surface &surface(std::string_view name);
 // natural convection from a floor heated from below into the liquid over it (walls::unstable_plate: Lienhard eqs.
 // 8.37a-b below Ra = 1e7, Raithby and Hollands; eq. 8.35 above), the length A / P (Lloyd and Moran): W/m^2 K, the
 // properties at the film's mean temperature. 0 where the floor is no warmer.
-double convection(double floor_m2, double perimeter_m, double floor_c, double bulk_c);
+double convection(double floor_m2, double perimeter_m, double floor_c, double bulk_c, const chem::SpeciesTable *table = nullptr);
 
 // nucleate boiling's heat flux at a wall superheat (Rohsenow, Lienhard eq. 9.4), W/m^2; the liquid's properties
 // at its saturation, sigma N/m, h_fg J/kg, rho_v kg/m^3
@@ -77,6 +84,7 @@ struct Floor {
 	// nucleating floor boils from its boiling point, not from the onset (boiling's hysteresis: a cavity that has
 	// nucleated keeps its vapour)
 	bool nucleating = false;
+	const chem::SpeciesTable *table = nullptr; // (Stage 148) its lab's species table; none: the built-in one
 };
 
 // The heat a floor at a temperature passes into the liquid over it, W (Stage 53: a vessel's floor ring against its
@@ -115,8 +123,8 @@ struct Bubbles {
 
 // The table's own saturation of water: its vapour pressure at a temperature, Pa, and the temperature at which a
 // solution of that activity boils under a pressure, K
-double saturation_pressure(double kelvin);
-double boiling_point(double pressure_pa, double water_activity);
+double saturation_pressure(double kelvin, const chem::SpeciesTable *table = nullptr);
+double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table = nullptr);
 
 Bubbles boil(const Floor &floor);
 

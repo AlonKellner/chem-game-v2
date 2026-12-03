@@ -53,7 +53,7 @@ auto Lab::Impl::record(const std::string &item_id, const std::string &control, d
 
 auto Lab::Impl::part_facts(const Part &p) const -> std::vector<std::string> {
 	std::vector<std::string> out;
-	const LabView none;
+	const LabView none = named_view();
 	const auto value = [&](const std::optional<double> &v) { return v ? shown(p.quantity, *v) : std::string("nothing"); };
 	switch (p.kind) {
 		case PartKind::Timer:
@@ -208,7 +208,7 @@ auto Lab::Impl::tune(int at, bool again) -> void {
 	tried.part = p.id;
 	tried.again = again;
 	for (std::unique_ptr<Lab> &copy : tried.copies) {
-		copy = saved.empty() ? nullptr : Lab::load(saved, why);
+		copy = saved.empty() ? nullptr : Lab::load(saved, why, tables()); // (Stage 148: a trial on the lab's own tables)
 	}
 	const auto untuned = [&](const std::string &reason) {
 		untune();
@@ -289,7 +289,7 @@ auto Lab::Impl::trial_ended(int at, const Trial &tried) -> void {
 	if (!fit_process(tried.t, tried.r, m)) {
 		retune(p, false);
 		p.gain = p.tau = p.theta = 0.0;
-		note(Notice::Warning, p.id, p.id + " is not tuned: nothing it controls moves " + label(LabView{}, p.quantity));
+		note(Notice::Warning, p.id, p.id + " is not tuned: nothing it controls moves " + label_of(p.quantity));
 		return;
 	}
 	const double span = m.integrating ? tried.t.back() : m.tau;
@@ -421,7 +421,7 @@ auto Lab::Impl::signals_step(std::string &why) -> bool {
 			p.pinned_said = false;
 		} else if (p.pinned >= 60 * 60 * STEP_TICKS && !p.pinned_said && !trial) {
 			p.pinned_said = true;
-			note(Notice::Warning, p.id, p.id + " cannot hold " + label(LabView{}, p.quantity) + text_of(" at %.4g", p.target) + ": what it controls is " + (all_on ? "full on" : "off") +
+			note(Notice::Warning, p.id, p.id + " cannot hold " + label_of(p.quantity) + text_of(" at %.4g", p.target) + ": what it controls is " + (all_on ? "full on" : "off") +
 							text_of(", and it reads %.4g", value ? *value : 0.0));
 		}
 	}

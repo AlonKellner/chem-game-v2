@@ -5,6 +5,7 @@
 #include "chem/species.hpp"
 #include "conditions_json.hpp"
 #include "lab/conditions.hpp"
+#include "lab/tables.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -196,7 +197,7 @@ struct Reader : CondReader {
 		}
 		if (!p.what.empty()) {
 			std::string why_not;
-			if (!valid(Quantity{ p.item, p.what, p.measure.empty() ? "g" : p.measure }, why_not)) {
+			if (!valid(table_of(bench.table), Quantity{ p.item, p.what, p.measure.empty() ? "g" : p.measure }, why_not)) {
 				return fail(why_not);
 			}
 		}
@@ -486,7 +487,7 @@ std::unique_ptr<Tutorial> Tutorial::open(std::string_view tutorial_json, const L
 			}
 			q.what = qj["what"].get<std::string>();
 			q.measure = qj.value("measure", std::string("g"));
-			if (!valid(q, why_not)) {
+			if (!valid(table_of(bench.table), q, why_not)) {
 				why = why_not;
 				return nullptr;
 			}
