@@ -11,6 +11,15 @@
   finished within 10⁻¹⁰ of its largest current, a stalled one taken within 10⁻⁸; a segment's remainders a unit at a
   time; J2's rounding the interfaces' electrons together, J3's a divalent ion's odd unit. A bubble plume at the rod:
   Open, a renderer stage of its own.
+## 0.157.0 (2026-12-03, Stage 157; the pace at the target's step; signed off by the user: "Approved, land")
+
+- §3, **the pace floors at 100x's step too** (Stage 157, `docs/TDD_157_PACE_100X.md`; the roadmap's T-DEV-4; the user,
+  2026-12-03: R-CORE-1 is 100x in every experiment while no hand is at work, and "Take it"): at each point a second
+  sample at the 100x step's cap (1.67 s), checked as the screen checks at 100x; its record beside the 10x one
+  (`data/pace.json`'s `x100`), held alike by `tools/check_pace.py`. At 100x's cap: 20 of 72 experiments at 100x or
+  more, 23 at 30x to 100x, 24 at 10x to 30x, 5 under 10x. The 10x figures' steps unchanged.
+- The `pace_<id>` entries are the release tree's alone: under the sanitizers their CPU fell under 24 floors (main's
+  verification after Stage 148).
 
 ## 0.154.1 (2026-12-03, Stage 152; an open cell's fast equilibrium as one solve, held to the step's settling and to the corpus; signed off by the user: "Approved, land 152 and proceed")
 
