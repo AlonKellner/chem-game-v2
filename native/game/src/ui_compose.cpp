@@ -138,7 +138,7 @@ auto Ui::Impl::compose() -> void {
 			thing(who, "holder", OpticsBody::Slab, viewer_holder(r), 4.0f * s, "burner_metal", nullptr, in_hand);
 		} else if (v.kind == "electrode") {
 			// (Stage 110) a rod of its metal, upright
-			bar(who, "rod", r.cx(), r.y, r.cx(), r.y + r.h, r.w, v.material == "zinc" ? "zinc_rod" : "copper_rod", in_hand);
+			bar(who, "rod", r.cx(), r.y, r.cx(), r.y + r.h, r.w, v.material == "zinc" ? "zinc_rod" : v.material == "graphite" ? "graphite_rod" : "copper_rod", in_hand); // (Stage 151: graphite's)
 		} else if (v.kind == "multimeter") {
 			// (Stage 110) its case, its display showing its reading (dashes with a lead off; dark off the bench), its jacks
 			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);

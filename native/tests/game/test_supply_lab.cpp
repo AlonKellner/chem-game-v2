@@ -2,6 +2,7 @@
 // plated from acid copper sulfate, worked by commands. The supply set to 6 V with its current held at 0.2 A drives it
 // through two copper rods and the meter in series; the meter reads the current, the supply reads back its voltage and
 // its current; the cathode, weighed before and after on the balance, gains Faraday's Q M / 2F.
+#include "chem/optics.hpp"
 #include "lab/instruments.hpp"
 #include "lab/lab.hpp"
 
@@ -207,5 +208,86 @@ TEST_CASE("experiment electroplating: played as a person plays it, strict, it co
 TEST_CASE("experiment electroplating: followed with its own gestures, free, it completes (Stage 151)") {
 	pupil::Pupil p("data/benches/electroplating.json", "data/tutorials/electroplating.json", false);
 	pupil::follow_through(p, 1200);
+	completed(p);
+}
+
+// ---- potassium iodide split by a current: its two sides
+
+namespace {
+
+double side_mol(const ItemView &v, bool right, const std::string &species) {
+	double mol = 0.0;
+	for (const lab::LayerView &l : right ? v.layers_right : v.layers) {
+		for (const lab::SubstanceView &s : l.contents) {
+			mol += s.species == species ? s.mol : 0.0;
+		}
+	}
+	return mol;
+}
+
+} // namespace
+
+TEST_CASE("supply lab: two graphite rods in potassium iodide with phenolphthalein at 6 V: within 20 s the indicator's pink gathers on the cathode's side, triiodide on the anode's (Stage 151)") {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/benches/iodide_electrolysis.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	ok(*l, R"({"do": "stand", "item": "anode", "in": "beaker"})");
+	ok(*l, R"({"do": "stand", "item": "cathode", "in": "beaker"})");
+	ok(*l, R"({"do": "lead", "a": "psu.pos", "b": "anode"})");
+	ok(*l, R"({"do": "lead", "a": "psu.neg", "b": "cathode"})");
+	ok(*l, R"({"do": "supply", "item": "psu", "volts": 6})");
+	run(*l, 20.0);
+	const ItemView b = item(*l, "beaker"), psu = item(*l, "psu");
+	REQUIRE(b.split == doctest::Approx(0.5));
+	MESSAGE("the supply: ", *psu.volts, " V, ", *psu.amps, " A");
+	for (const bool right : { false, true }) {
+		MESSAGE(std::string(right ? "right (cathode)" : "left (anode)"), ": OH- ", side_mol(b, right, "hydroxide_ion"), ", I3- ", side_mol(b, right, "triiodide_ion"), ", pink ", side_mol(b, right, "phenolphthalein_dianion"),
+				", H2 ", side_mol(b, right, "hydrogen"));
+	}
+	CHECK(*psu.amps > 0.05);
+	// (the two sides of an undivided beaker exchange by their densities: a few times the difference while it runs; Stage
+	// 112's sides, mixed within minutes)
+	CHECK(side_mol(b, true, "phenolphthalein_dianion") > 3.0 * side_mol(b, false, "phenolphthalein_dianion"));
+	CHECK(side_mol(b, false, "triiodide_ion") > 3.0 * side_mol(b, true, "triiodide_ion"));
+	MESSAGE("bubbles: their extinction ", b.gas_extinction, " a cm");
+	CHECK(b.gas_extinction > 0.0); // (the cathode's hydrogen, bubbling up through the liquid)
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("measured: graphite's normal reflectance is Djurisic and Li's, 0.29 in the blue to 0.37 in the red (Stage 151)") {
+	// Djurisic and Li 1999 (J. Appl. Phys. 85, 7404), the ordinary ray (refractiveindex.info, Djurisic-o): n and k at
+	// 398, 501, 597 and 706 nm; R = ((n - 1)^2 + k^2) / ((n + 1)^2 + k^2) at normal incidence
+	const chem::optics::Spectrum *rod = chem::optics::surface("graphite_rod");
+	REQUIRE(rod != nullptr);
+	struct Row {
+		double nm, n, k;
+	};
+	for (const Row r : { Row{ 398, 2.654, 1.222 }, Row{ 501, 2.653, 1.400 }, Row{ 597, 2.785, 1.552 }, Row{ 706, 2.931, 1.670 } }) {
+		const double truth = ((r.n - 1.0) * (r.n - 1.0) + r.k * r.k) / ((r.n + 1.0) * (r.n + 1.0) + r.k * r.k);
+		const double drawn = (*rod)[static_cast<size_t>(r.nm - 380.0)];
+		INFO(r.nm << " nm: drawn " << drawn << ", Djurisic and Li " << truth);
+		CHECK(drawn == doctest::Approx(truth).epsilon(0.06));
+	}
+}
+
+TEST_CASE("experiment iodide_electrolysis: followed with its own gestures, strict, the cathode's side pink, the anode's yellow-brown (Stage 151)") {
+	pupil::Pupil p("data/benches/iodide_electrolysis.json", "data/tutorials/iodide_electrolysis.json");
+	CHECK(pupil::follow_through(p, 600) > 5);
+	completed(p);
+	const ItemView b = p.item("beaker");
+	MESSAGE("pink: ", side_mol(b, true, "phenolphthalein_dianion"), " mol on the cathode's side, ", side_mol(b, false, "phenolphthalein_dianion"), " on the anode's");
+	CHECK(side_mol(b, true, "phenolphthalein_dianion") > 2.0 * side_mol(b, false, "phenolphthalein_dianion"));
+	CHECK(side_mol(b, false, "triiodide_ion") > 2.0 * side_mol(b, true, "triiodide_ion"));
+}
+
+TEST_CASE("experiment iodide_electrolysis: played as a person plays it, strict, it completes (Stage 151)") {
+	pupil::Pupil p("data/benches/iodide_electrolysis.json", "data/tutorials/iodide_electrolysis.json");
+	pupil::play_as_person(p, 600);
+	completed(p);
+}
+
+TEST_CASE("experiment iodide_electrolysis: followed with its own gestures, free, it completes (Stage 151)") {
+	pupil::Pupil p("data/benches/iodide_electrolysis.json", "data/tutorials/iodide_electrolysis.json", false);
+	pupil::follow_through(p, 600);
 	completed(p);
 }

@@ -2666,6 +2666,12 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   - The experiment is limited by the iodide reaching the rod, not by this.
 - **Oxygen on graphite**: not modelled. The anode oxidises iodide (0.54 V) long before water (1.23 V less 0.06 a pH
   unit, with some 0.45 V over it on graphite: Wu et al. 2017, Appl. Surf. Sci. 396, 1146, low confidence).
+- **Graphite's optics** (Stage 151; `optics/media.json`'s `graphite_rod`): Djurišić and Li 1999 (J. Appl. Phys. 85,
+  7404), the ordinary ray, as refractiveindex.info tabulates it (Djurisic-o, CC0, read):
+  - n and k: 2.654 and 1.222 at 398 nm, 2.653 and 1.400 at 501 nm, 2.785 and 1.552 at 597 nm, 2.931 and 1.670 at 706 nm.
+  - Its normal reflectance in air, ((n − 1)² + k²)/((n + 1)² + k²): 0.285, 0.307, 0.334, 0.357; 0.370 at 776 nm.
+  - Drawn as a surface of base 0.283 with a band centred at 800 nm, 280 nm to its 1/e, of 0.087 (calibrated to these, within 3 %). A rod's polycrystalline
+    graphite mixes in the extraordinary ray and is rougher: not read.
 - **Graphite** (`species.json`): NIST-JANAF table C-002, C(ref), read: Cp 8.517 and S° 5.740 J/(mol K) at 298.15 K,
   ΔfH° 0. Density 2.26 g/cm³, the crystal's (a 2.46 Å, c 6.71 Å). A rod's polycrystalline graphite is 1.7 to 1.9, not
   read.

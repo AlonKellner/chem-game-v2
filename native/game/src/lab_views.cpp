@@ -508,6 +508,25 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 			}
 		}
 	}
+	// (Stage 151) and the gas its electrodes made this step in its liquid (hydrogen at a cathode): through the liquid as
+	// a reaction's (a plume at the rod is Open)
+	{
+		std::vector<CellId> column = layers_of(item);
+		column.push_back(item.cell);
+		for (const Conducted &c : sim->conducted()) {
+			for (const Conducted::Interface &i : c.interfaces) {
+				if (i.electrons == 0 || std::find(column.begin(), column.end(), i.liquid) == column.end()) {
+					continue;
+				}
+				const HalfReaction &half = builtin_half_reactions()[static_cast<size_t>(i.half)];
+				for (const Term &t : half.terms()) {
+					if (table().species(t.species).phase == Phase::Gas) {
+						gas_mol += std::max(static_cast<double>(i.electrons) / static_cast<double>(half.electrons()) * static_cast<double>(t.nu), 0.0) * MOL_PER_QUANTUM;
+					}
+				}
+			}
+		}
+	}
 	f.gas_m3_s = gas_mol * GAS_CONSTANT * kelvin / f.pressure_pa / sim->step_seconds();
 	const bubbles::Bubbles b = bubbles::boil(f);
 	v.depth_cm = f.depth_m * 100.0;
