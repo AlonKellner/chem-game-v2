@@ -31,7 +31,7 @@ GAME_SPEC: §4.3 (three primitives), §9 "Cells and circuits", §6 Tubes (what i
 | 110.5 | The lab: electrodes, leads, the multimeter, the bridge; readings; save, load, digest; the screen | Done |
 | 110.6 | The drawing: rods, leads, the meter, the bridge | Done as surfaces (a rod traced as a metal in its liquid: Open) |
 | 110.7 | The experiment `galvanic_cell` | Done (the dilution and concentration cell: Open) |
-| 110.8 | Docs, the commit gate, the pre-land; the user's sign-off | Docs done; awaiting the user |
+| 110.8 | Docs, the commit gate, the pre-land; the user's sign-off | done (2026-12-03) |
 
 ## 110.2 The primitive
 

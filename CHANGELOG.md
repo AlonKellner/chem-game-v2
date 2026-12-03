@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 110; cells and circuits: a galvanic cell)
+## Unreleased (2026-12-03, Stage 110; cells and circuits: a galvanic cell; signed off by the user: "Approved, land and proceed")
 
 - §4.3, §9 **Cells and circuits** (`docs/TDD_110_CELLS.md`; curriculum experiment 48; the user, 2026-12-02: "Let's
   do electrochemistry", in three stages, this the first): a **third primitive**, `conduct`, a circuit's legs at once
