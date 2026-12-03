@@ -1465,19 +1465,31 @@ TEST_CASE("capillary: a tube of air lying under water, both its mouths in it: th
 	CHECK(water > 0.0);
 	const int64_t surface = w.snapshot_cell(w.surface_cell()).energy;
 	const uint64_t nested = sim.closure_nested();
-	size_t crossed = 0;
-	double slid = 0.0;
+	// (Stage 132, the user's choice: what the closure cannot tell from nothing, a crossing under its tolerance's volume
+	// of water, 0.5e-10 of the tube's, is counted apart: a ghost's pressure found where its last slope puts it lets a
+	// quantum by at a mouth now and then, at a hundred-millionth of a pascal)
+	const double unseen = 0.5e-10 * whole * density;
+	size_t crossed = 0, small = 0;
+	double small_kg = 0.0, slid = 0.0;
 	for (int i = 0; i < 300; ++i) {
 		const StepTrace trace = run(sim, 1);
-		crossed += trace.crossed.size();
+		for (const Crossed &x : trace.crossed) {
+			if (x.liquid && x.kg <= unseen) {
+				++small;
+				small_kg += x.kg;
+			} else {
+				++crossed;
+			}
+		}
 		for (const Slid &row : trace.slid) {
 			slid += std::fabs(row.volume);
 		}
 	}
 	const double gave = static_cast<double>(surface - w.snapshot_cell(w.surface_cell()).energy) * JOULE_PER_QUANTUM;
-	MESSAGE("300 steps at rest: " << crossed << " crossings, " << slid * 1e9 << " uL moved at interfaces, the surface gave " << gave << " J, " << sim.closure_nested() - nested << " nested solves");
+	MESSAGE("300 steps at rest: " << crossed << " crossings, " << small << " under the closure's tolerance (" << small_kg << " kg), " << slid * 1e9 << " uL moved at interfaces, the surface gave " << gave << " J, " << sim.closure_nested() - nested << " nested solves");
 	// (the dish dries into the room's air, a quantum now and then let by; running in and out, three crossings a step)
 	CHECK(crossed <= 6);
+	CHECK(small_kg < 1e-6 * water * density);
 	CHECK(slid < 1e-3 * water);
 	CHECK(std::fabs(gave) < 1e-3 * pull * water);
 	CHECK(sim.closure_nested() == nested);

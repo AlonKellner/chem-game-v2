@@ -39,10 +39,16 @@ def lint(changelog, spec_version=None):
             if own is None:
                 errors.append(f"line {n}: the heading names no stage: {line[:100]}")
                 continue
-        if own in seen:
-            errors.append(f"line {n}: Stage {own} heads a second entry (the first at line {seen[own]}): an entry "
-                          "edited on both sides of a merge, kept twice by the union")
-        seen[own] = n
+        # (Stage 132) a stage landed in parts heads an entry for each, each naming its part ("part 2"); one part twice
+        # is a union's
+        part = re.search(r"\bpart (\d+)\b", m.group("rest"))
+        key = (own, part.group(1) if part else None)
+        if key in seen or (own, None) in seen or (part is None and any(k[0] == own for k in seen)):
+            first = seen.get(key) or seen.get((own, None)) or next(v for k, v in seen.items() if k[0] == own)
+            errors.append(f"line {n}: Stage {own} heads a second entry (the first at line {first}): an entry "
+                          "edited on both sides of a merge, kept twice by the union (a stage landed in parts names "
+                          "each: 'part 2')")
+        seen[key] = n
         if newest is None and (m.group("version") or m.group("unreleased")):
             newest = m.group("version") or "Unreleased"
     if spec_version and newest not in (None, "Unreleased") and newest != spec_version:
@@ -60,6 +66,11 @@ def self_test():
     assert lint(good, "0.114.0") == [], lint(good, "0.114.0")
     assert lint(good.replace("Unreleased", "0.118.0"), "0.118.0") == []
     assert any("second entry" in e for e in lint(good + "\n## 0.113.0 (2026, Stage 114; again)\n"))
+    parts = good + "\n## 0.113.0 (2026, Stage 114, part 2; again)\n"
+    assert any("second entry" in e for e in lint(parts))  # (the first names no part)
+    parts = good.replace("Stage 114; y", "Stage 114, part 1; y") + "\n## 0.113.0 (2026, Stage 114, part 2; again)\n"
+    assert lint(parts) == [], lint(parts)
+    assert any("second entry" in e for e in lint(parts + "\n## 0.112.0 (2026, Stage 114, part 2; again)\n"))
     assert any("conflict marker" in e for e in lint(good + "<<<<<<< ours\n"))
     assert any("a heading is" in e for e in lint(good + "## Notes\n"))
     assert any("GAME_SPEC" in e for e in lint(good.replace("Unreleased", "0.118.0"), "0.114.0"))

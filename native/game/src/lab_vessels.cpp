@@ -89,12 +89,24 @@ auto Lab::Impl::has_standing(int outer) const -> bool {
 }
 
 auto Lab::Impl::shape_with(int index, const glass::Vessel *g) const -> Shape {
-	Shape shape = shape_of(g);
-	if (has_standing(index)) {
-		for (size_t k = 0; k < shape.volume.size(); ++k) {
-			shape.volume[k] = std::max(shape.volume[k] - displaced_cm3(index, static_cast<double>(k) * shape.rise), k > 0 ? shape.volume[k - 1] : 0.0);
-		}
+	if (!has_standing(index)) {
+		return shape_of(g);
 	}
+	// (Stage 132) what it depends on: its glass, and the glass of each standing in it, in order
+	const Item &o = items[static_cast<size_t>(index)];
+	std::vector<const glass::Vessel *> key{ g, glass::find(o.glassware, o.nominal_ml) };
+	for (const Item &i : items) {
+		key.push_back(i.stands_in == index && !i.retired ? glass::find(i.glassware, i.nominal_ml) : nullptr);
+	}
+	auto &kept = shaped_with[index];
+	if (kept.first == key) {
+		return kept.second;
+	}
+	Shape shape = shape_of(g);
+	for (size_t k = 0; k < shape.volume.size(); ++k) {
+		shape.volume[k] = std::max(shape.volume[k] - displaced_cm3(index, static_cast<double>(k) * shape.rise), k > 0 ? shape.volume[k - 1] : 0.0);
+	}
+	kept = { std::move(key), shape };
 	return shape;
 }
 

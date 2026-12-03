@@ -2055,6 +2055,8 @@ bool Simulation::solve_together(CellId cell) {
 	std::array<double, MOST> extent{}, a{}, step{};
 	std::array<bool, MOST> active{};
 	active.fill(true);
+	// (Stage 132) the ones left out as the others' combination: back in once one of those others leaves the system
+	std::array<bool, MOST> combined{};
 	std::array<size_t, MOST> on{}; // the active ones, in the system's order
 	std::array<std::array<double, MOST + 1>, MOST> m{};
 	std::vector<double> changes(x.size()); // (Stage 132) each species' change in an iteration
@@ -2067,6 +2069,25 @@ bool Simulation::solve_together(CellId cell) {
 		for (size_t q = 0; q < k; ++q) {
 			for (size_t u = 0; u < its.size(); ++u) {
 				nu_of[r][q][u] = equilibria_[which[q]].nu(its[u].species);
+			}
+		}
+	}
+	// (Stage 132) the species the system's reactions name, ascending, and the cell's gases: what an iteration's sums
+	// and its damping read (every other species' change is nought, and its amount stands), in the order they were read
+	std::vector<size_t> involved, gases;
+	{
+		std::vector<char> named(x.size(), 0);
+		for (size_t r = 0; r < k; ++r) {
+			for (const Term &term : equilibria_[which[r]].terms()) {
+				named[static_cast<size_t>(term.species.index)] = 1;
+			}
+		}
+		for (size_t q = 0; q < x.size(); ++q) {
+			if (named[q] != 0) {
+				involved.push_back(q);
+			}
+			if (table.species(SpeciesId{ static_cast<int32_t>(q) }).phase == Phase::Gas) {
+				gases.push_back(q);
 			}
 		}
 	}
@@ -2095,10 +2116,8 @@ bool Simulation::solve_together(CellId cell) {
 		// the ideal solution's slope, J/mol per quantum (a solid's activity is one: it adds nothing); a gas's, its
 		// fraction's of the cell's gas, ln y = ln n - ln N (Stage 64)
 		double gas_total = 0.0;
-		for (size_t s = 0; s < x.size(); ++s) {
-			if (table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas) {
-				gas_total += x[s];
-			}
+		for (const size_t q : gases) {
+			gas_total += x[q];
 		}
 		bool within = true;
 		for (size_t i = 0; i < n; ++i) {
@@ -2131,23 +2150,51 @@ bool Simulation::solve_together(CellId cell) {
 			settled = true;
 			break;
 		}
-		// Gauss's elimination with partial pivoting
+		// (Stage 132) which reaction is the others' combination: told on the slopes scaled by their diagonal (each
+		// entry then at most 1 in size: the slopes are a Gibbs energy's), not against the system's largest slope. A
+		// trace's slope is its amount's inverse, 1e12 times a plentiful species', and a row of plentiful species stood
+		// under a millionth of a millionth of the largest: aluminate's protonation, its solid's last reaction, was left
+		// out for the others' combination, nothing held the solid, and bisulfate traded with it for 1,024 rounds. The
+		// solve itself is as it was.
 		size_t dependent = MOST;
-		double scale = 0.0; // the slopes' size, for what counts as no pivot
-		for (size_t i = 0; i < n; ++i) {
-			for (size_t j = 0; j < n; ++j) {
-				scale = std::max(scale, std::fabs(m[i][j]));
+		{
+			std::array<std::array<double, MOST>, MOST> scaled{};
+			for (size_t i = 0; i < n; ++i) {
+				for (size_t j = 0; j < n; ++j) {
+					const double d = m[i][i] * m[j][j];
+					scaled[i][j] = d > 0.0 ? m[i][j] / std::sqrt(d) : 0.0;
+				}
+			}
+			for (size_t c = 0; c < n && dependent == MOST; ++c) {
+				size_t pivot = c;
+				for (size_t r = c + 1; r < n; ++r) {
+					if (std::fabs(scaled[r][c]) > std::fabs(scaled[pivot][c])) {
+						pivot = r;
+					}
+				}
+				if (!(std::fabs(scaled[pivot][c]) > 1e-12)) {
+					dependent = on[c]; // the reactions are not independent: one of them leaves the system (its balance is the others')
+					break;
+				}
+				std::swap(scaled[c], scaled[pivot]);
+				for (size_t r = c + 1; r < n; ++r) {
+					const double f = scaled[r][c] / scaled[c][c];
+					for (size_t q = c; q < n; ++q) {
+						scaled[r][q] -= f * scaled[c][q];
+					}
+				}
 			}
 		}
-		for (size_t c = 0; c < n; ++c) {
+		// Gauss's elimination with partial pivoting
+		for (size_t c = 0; c < n && dependent == MOST; ++c) {
 			size_t pivot = c;
 			for (size_t r = c + 1; r < n; ++r) {
 				if (std::fabs(m[r][c]) > std::fabs(m[pivot][c])) {
 					pivot = r;
 				}
 			}
-			if (!(std::fabs(m[pivot][c]) > 1e-12 * scale)) {
-				dependent = on[c]; // the reactions are not independent: one of them leaves the system (its balance is the others')
+			if (!(std::fabs(m[pivot][c]) > 0.0)) {
+				dependent = on[c];
 				break;
 			}
 			std::swap(m[c], m[pivot]);
@@ -2160,6 +2207,7 @@ bool Simulation::solve_together(CellId cell) {
 		}
 		if (dependent < MOST) {
 			active[dependent] = false;
+			combined[dependent] = true;
 			continue;
 		}
 		for (size_t c = n; c-- > 0;) {
@@ -2173,7 +2221,9 @@ bool Simulation::solve_together(CellId cell) {
 		// then leaves the system. (Stage 132) Each species' change, from the reactions' own terms in their order: what
 		// a sum over every reaction gave, to the bit (the terms a species is not in added nothing), at the cost of the
 		// terms alone, not of every species times every reaction
-		changes.assign(x.size(), 0.0);
+		for (const size_t q : involved) {
+			changes[q] = 0.0;
+		}
 		for (size_t i = 0; i < n; ++i) {
 			for (const Term &term : equilibria_[which[on[i]]].terms()) {
 				changes[static_cast<size_t>(term.species.index)] += static_cast<double>(term.nu) * step[on[i]];
@@ -2182,7 +2232,7 @@ bool Simulation::solve_together(CellId cell) {
 		const auto change_of = [&](size_t s) { return changes[s]; };
 		double lambda = 1.0;
 		size_t used_up = x.size();
-		for (size_t s = 0; s < x.size(); ++s) {
+		for (const size_t s : involved) {
 			const double change = change_of(s);
 			if (!(change < 0.0) || !(x[s] > 0.0)) {
 				continue;
@@ -2200,7 +2250,7 @@ bool Simulation::solve_together(CellId cell) {
 		for (size_t i = 0; i < n; ++i) {
 			extent[on[i]] += lambda * step[on[i]];
 		}
-		for (size_t s = 0; s < x.size(); ++s) {
+		for (const size_t s : involved) {
 			const double change = change_of(s) * lambda;
 			if (change != 0.0) {
 				x[s] = s == used_up ? 0.0 : x[s] + change;
@@ -2210,17 +2260,34 @@ bool Simulation::solve_together(CellId cell) {
 		// a solid used up, or a dissolved species down to a few quanta (the limit of its rounding): its reactions leave
 		// the system, reach()'s alone
 		// ((Stage 132) by each reaction's own terms: the same reactions leave as by every species' every reaction)
-		for (size_t q = 0; q < x.size(); ++q) {
+		for (const size_t q : involved) {
 			const Phase phase = table.species(SpeciesId{ static_cast<int32_t>(q) }).phase;
 			gone[q] = q == used_up || (x[q] < static_cast<double>(FEW_QUANTA) && x[q] < 0.5 * static_cast<double>(state.amount[q]) &&
 					(phase == Phase::Aqueous || phase == Phase::Gas));
 		}
+		bool left = false;
 		for (size_t i = 0; i < n; ++i) {
 			for (const Term &term : equilibria_[which[on[i]]].terms()) {
-				if (gone[static_cast<size_t>(term.species.index)] && term.nu != 0) {
+				if (gone[static_cast<size_t>(term.species.index)] && term.nu != 0 && active[on[i]]) {
 					active[on[i]] = false;
+					left = true;
 				}
 			}
+		}
+		// (Stage 132) one left out as a combination of others may no longer be one once some of them have left (copper
+		// hydroxide's dissolving as its ammine, the combination of its precipitation and the ammines' formations, left out;
+		// then free copper ion down to a trace took those out, and nothing held the solid: it and the ammine traded with
+		// ammonia's protonation round after round, a tenth closer each, two hundred rounds)
+		for (size_t r = 0; r < k && left; ++r) {
+			if (!combined[r]) {
+				continue;
+			}
+			combined[r] = false;
+			bool touches = false;
+			for (const Term &term : equilibria_[which[r]].terms()) {
+				touches = touches || (gone[static_cast<size_t>(term.species.index)] && term.nu != 0);
+			}
+			active[r] = !touches;
 		}
 	}
 	if (!settled) {

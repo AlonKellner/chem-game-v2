@@ -1,0 +1,423 @@
+{
+	"about": "Stage 132: each experiment's pace, held by tools/check_pace.py (a ctest entry each): the guide's steps in its samples (the run's own) no more than steps_over over the record, and the worst sample's lab seconds a CPU second no less than cpu_share of the record's (or of 27.8, 10x, where the record is past it); recorded by check_pace.py --record from tools/pace_survey.py",
+	"rules": {
+		"steps_over": 0.1,
+		"cpu_share": 0.5
+	},
+	"experiments": {
+		"activity_series": {
+			"all_steps": 1895,
+			"most_steps": 491,
+			"samples": 9,
+			"worst": 9.2
+		},
+		"alum": {
+			"all_steps": 29290,
+			"most_steps": 2400,
+			"samples": 302,
+			"worst": 2.9
+		},
+		"ammine": {
+			"all_steps": 13357,
+			"most_steps": 2262,
+			"samples": 88,
+			"worst": 1.1
+		},
+		"antacid": {
+			"all_steps": 5884,
+			"most_steps": 293,
+			"samples": 74,
+			"worst": 26.8
+		},
+		"beer": {
+			"all_steps": 630,
+			"most_steps": 63,
+			"samples": 10,
+			"worst": 212.2
+		},
+		"bell_jar": {
+			"all_steps": 1250,
+			"most_steps": 784,
+			"samples": 3,
+			"worst": 7.0
+		},
+		"boiling": {
+			"all_steps": 501,
+			"most_steps": 63,
+			"samples": 8,
+			"worst": 660.5
+		},
+		"boyle": {
+			"all_steps": 561,
+			"most_steps": 63,
+			"samples": 9,
+			"worst": 1457.9
+		},
+		"buffer": {
+			"all_steps": 1677,
+			"most_steps": 555,
+			"samples": 11,
+			"worst": 17.0
+		},
+		"calorimeter": {
+			"all_steps": 252,
+			"most_steps": 63,
+			"samples": 4,
+			"worst": 149.1
+		},
+		"capillary": {
+			"all_steps": 388,
+			"most_steps": 138,
+			"samples": 3,
+			"worst": 127.7
+		},
+		"carbonate": {
+			"all_steps": 4917,
+			"most_steps": 1040,
+			"samples": 39,
+			"worst": 61.5
+		},
+		"carbonate_curve": {
+			"all_steps": 2125,
+			"most_steps": 452,
+			"samples": 14,
+			"worst": 21.2
+		},
+		"charles": {
+			"all_steps": 513,
+			"most_steps": 66,
+			"samples": 8,
+			"worst": 296.5
+		},
+		"combustion": {
+			"all_steps": 28584,
+			"most_steps": 2400,
+			"samples": 19,
+			"worst": 20.0
+		},
+		"conductivity": {
+			"all_steps": 1563,
+			"most_steps": 289,
+			"samples": 13,
+			"worst": 24.4
+		},
+		"copper_cycle": {
+			"all_steps": 6750,
+			"most_steps": 2400,
+			"samples": 20,
+			"worst": 4.0
+		},
+		"crystal_violet": {
+			"all_steps": 1553,
+			"most_steps": 221,
+			"samples": 17,
+			"worst": 58.7
+		},
+		"demo": {
+			"all_steps": 13745,
+			"most_steps": 705,
+			"samples": 69,
+			"worst": 22.3
+		},
+		"dilution": {
+			"all_steps": 315,
+			"most_steps": 63,
+			"samples": 5,
+			"worst": 190.2
+		},
+		"divider": {
+			"all_steps": 353,
+			"most_steps": 155,
+			"samples": 4,
+			"worst": 58.8
+		},
+		"dumas": {
+			"all_steps": 5470,
+			"most_steps": 530,
+			"samples": 63,
+			"worst": 47.1
+		},
+		"fizz": {
+			"all_steps": 1284,
+			"most_steps": 469,
+			"samples": 4,
+			"worst": 68.7
+		},
+		"flames": {
+			"all_steps": 2015,
+			"most_steps": 63,
+			"samples": 32,
+			"worst": 122.8
+		},
+		"freezing_point": {
+			"all_steps": 2947,
+			"most_steps": 430,
+			"samples": 23,
+			"worst": 52.5
+		},
+		"galvanic_cell": {
+			"all_steps": 566,
+			"most_steps": 147,
+			"samples": 5,
+			"worst": 128.9
+		},
+		"gravimetric": {
+			"all_steps": 8346,
+			"most_steps": 292,
+			"samples": 77,
+			"worst": 37.1
+		},
+		"hardness": {
+			"all_steps": 1459,
+			"most_steps": 289,
+			"samples": 14,
+			"worst": 27.4
+		},
+		"heating_curve": {
+			"all_steps": 3036,
+			"most_steps": 583,
+			"samples": 23,
+			"worst": 58.8
+		},
+		"hydrate": {
+			"all_steps": 6472,
+			"most_steps": 872,
+			"samples": 42,
+			"worst": 61.4
+		},
+		"hydrogen_volume": {
+			"all_steps": 5368,
+			"most_steps": 545,
+			"samples": 65,
+			"worst": 52.0
+		},
+		"iodine_clock": {
+			"all_steps": 1684,
+			"most_steps": 130,
+			"samples": 22,
+			"worst": 52.4
+		},
+		"kc": {
+			"all_steps": 441,
+			"most_steps": 63,
+			"samples": 7,
+			"worst": 402.7
+		},
+		"ksp": {
+			"all_steps": 4030,
+			"most_steps": 290,
+			"samples": 31,
+			"worst": 16.9
+		},
+		"lechatelier": {
+			"all_steps": 510,
+			"most_steps": 66,
+			"samples": 8,
+			"worst": 68.9
+		},
+		"magnesium_oxide": {
+			"all_steps": 16138,
+			"most_steps": 2167,
+			"samples": 60,
+			"worst": 21.3
+		},
+		"manometer": {
+			"all_steps": 189,
+			"most_steps": 63,
+			"samples": 3,
+			"worst": 544.9
+		},
+		"mixtures": {
+			"all_steps": 1144,
+			"most_steps": 66,
+			"samples": 18,
+			"worst": 44.2
+		},
+		"molar_volume": {
+			"all_steps": 1563,
+			"most_steps": 521,
+			"samples": 6,
+			"worst": 39.4
+		},
+		"mountain": {
+			"all_steps": 309,
+			"most_steps": 63,
+			"samples": 5,
+			"worst": 890.2
+		},
+		"neutralisation": {
+			"all_steps": 315,
+			"most_steps": 63,
+			"samples": 5,
+			"worst": 291.0
+		},
+		"oil_and_water": {
+			"all_steps": 255,
+			"most_steps": 66,
+			"samples": 4,
+			"worst": 65.0
+		},
+		"peroxide": {
+			"all_steps": 3026,
+			"most_steps": 541,
+			"samples": 8,
+			"worst": 11.7
+		},
+		"precipitate": {
+			"all_steps": 4342,
+			"most_steps": 896,
+			"samples": 53,
+			"worst": 15.7
+		},
+		"prepare": {
+			"all_steps": 2483,
+			"most_steps": 516,
+			"samples": 9,
+			"worst": 35.3
+		},
+		"qualitative": {
+			"all_steps": 441,
+			"most_steps": 63,
+			"samples": 7,
+			"worst": 99.8
+		},
+		"quota": {
+			"all_steps": 4427,
+			"most_steps": 754,
+			"samples": 26,
+			"worst": 17.6
+		},
+		"rate": {
+			"all_steps": 2683,
+			"most_steps": 132,
+			"samples": 34,
+			"worst": 147.2
+		},
+		"rates": {
+			"all_steps": 3244,
+			"most_steps": 237,
+			"samples": 35,
+			"worst": 73.7
+		},
+		"redox_titration": {
+			"all_steps": 3553,
+			"most_steps": 296,
+			"samples": 25,
+			"worst": 15.6
+		},
+		"salts_ph": {
+			"all_steps": 504,
+			"most_steps": 63,
+			"samples": 8,
+			"worst": 204.3
+		},
+		"seed": {
+			"all_steps": 2466,
+			"most_steps": 207,
+			"samples": 36,
+			"worst": 170.2
+		},
+		"separate": {
+			"all_steps": 2065,
+			"most_steps": 290,
+			"samples": 11,
+			"worst": 66.9
+		},
+		"siphon": {
+			"all_steps": 427,
+			"most_steps": 93,
+			"samples": 5,
+			"worst": 88.1
+		},
+		"solubility": {
+			"all_steps": 6514,
+			"most_steps": 290,
+			"samples": 82,
+			"worst": 66.6
+		},
+		"solution_heat": {
+			"all_steps": 2828,
+			"most_steps": 284,
+			"samples": 11,
+			"worst": 58.0
+		},
+		"specific_heat": {
+			"all_steps": 1607,
+			"most_steps": 196,
+			"samples": 21,
+			"worst": 52.7
+		},
+		"spectra": {
+			"all_steps": 567,
+			"most_steps": 63,
+			"samples": 9,
+			"worst": 8086.2
+		},
+		"standard": {
+			"all_steps": 2359,
+			"most_steps": 529,
+			"samples": 9,
+			"worst": 20.9
+		},
+		"standardise": {
+			"all_steps": 1888,
+			"most_steps": 290,
+			"samples": 18,
+			"worst": 29.0
+		},
+		"syringes": {
+			"all_steps": 333,
+			"most_steps": 71,
+			"samples": 5,
+			"worst": 59.1
+		},
+		"thermometer": {
+			"all_steps": 489,
+			"most_steps": 119,
+			"samples": 6,
+			"worst": 43.1
+		},
+		"titration": {
+			"all_steps": 1925,
+			"most_steps": 289,
+			"samples": 14,
+			"worst": 27.1
+		},
+		"titration_curve": {
+			"all_steps": 1977,
+			"most_steps": 313,
+			"samples": 13,
+			"worst": 28.6
+		},
+		"torricelli": {
+			"all_steps": 471,
+			"most_steps": 212,
+			"samples": 3,
+			"worst": 29.1
+		},
+		"vacuum": {
+			"all_steps": 6047,
+			"most_steps": 125,
+			"samples": 98,
+			"worst": 330.4
+		},
+		"vapour": {
+			"all_steps": 3809,
+			"most_steps": 125,
+			"samples": 62,
+			"worst": 514.4
+		},
+		"vinegar": {
+			"all_steps": 2369,
+			"most_steps": 295,
+			"samples": 16,
+			"worst": 22.7
+		},
+		"yield": {
+			"all_steps": 3975,
+			"most_steps": 333,
+			"samples": 16,
+			"worst": 27.2
+		}
+	}
+}
