@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 165; a liquid's surface as a shape: a meniscus at the glass, a pool on a floor)
+## 0.167.1 (2026-12-03, Stage 165; a liquid's surface as a shape: a meniscus at the glass, a pool on a floor)
 
 - `docs/TDD_165_SURFACE.md` (GAME_SPEC §11 A liquid's surface at rest, §18 H1 and H3, §20; the roadmap's T-LIQ-1,
   R-LIQ-1 and R-LIQ-8). **The picture changes; nothing of the simulation does: no digest and no record moves.** A
