@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 163; the pace floors under a gate's load)
+## 0.163.0 (2026-12-03, Stage 163; the pace floors under a gate's load)
 
 - §3, **the pace floors under a gate's load** (Stage 163, `docs/TDD_163_PACE_LOAD.md`; the user, 2026-12-03: "Record
   slowest + rerun", after consulting the redesign session, whose Stage 160 found two floors failing under the gate's
