@@ -27,10 +27,16 @@ The full plan is the session plan, "Stage 139". Its "Shared design" sections app
 | 139.2 | Half-reactions with gases and without a solid (`hydrogen`, `water_hydrogen`, `oxygen`, `water_oxygen`, `iodine`); the half-reaction refusals of a gas and of no solid lifted | done |
 | 139.3 | Couples' kinetics by paths (the user's choice below), `alpha_a` per couple; graphite (species, material); the couples on copper and graphite, gated at their sources (graphite's n and k with its drawing, 139.6) | done |
 | 139.4 | Two rods standing in one vessel split it at its middle and hold it (each rod its side by its order, as the screen stands them; one lifted out lets it go); a tube's end in a split vessel joins its side's layers (`Tube::side_a`, `side_b`, set by the lab from the end's x); the circuit's liquid paths each edge once (a side edge was walked twice: Stage 110's); the lab's circuit set first in a step and at the command, never mid-step | done |
-| 139.5 | Lab: Kind `Supply` (volts and amps as controls), the meter's mA jack (Fluke 177: about 2 Ω burden), `Cond` "amps", weighing a rod | |
-| 139.6 | Drawing: bubble plumes at a rod's x (closed-form chord, beside `bubbles_at`), the sides' colours | |
-| 139.7 | The experiments `electroplating` and `iodide_electrolysis`: strict, as a person, free | |
-| 139.8 | GAME_SPEC §9, §13, §18, §20; DATA_SOURCES rows; CHANGELOG; ARCHITECTURE; the commit gate, the pre-land, the user's sign-off | |
+| 139.5 | Lab: Kind `Supply` (volts and amps as controls), the meter's mA jack (Fluke 177: about 2 Ω burden), `Cond` "amps", weighing a rod | Stage 151 |
+| 139.6 | Drawing: bubble plumes at a rod's x (closed-form chord, beside `bubbles_at`), the sides' colours | Stage 151 |
+| 139.7 | The experiments `electroplating` and `iodide_electrolysis`: strict, as a person, free | Stage 151 |
+| 139.8 | GAME_SPEC §6, §9, §18, §20; DATA_SOURCES rows; CHANGELOG; ARCHITECTURE; the commit gate, the pre-land, the user's sign-off of the core | docs done; awaiting the user |
+
+## The landing (2026-12-03)
+
+The user chose to land the core alone ("Land the core now"), for the refactor session's core lane waits on it. The
+lab's supply and ammeter, the plumes and the two experiments (139.5 to 139.7) are Stage 151's, built as the electrode
+and the meter were (the refactor's T-LAB-5 takes the three kinds together later).
 
 ## The user's decisions
 
@@ -84,4 +90,7 @@ The full plan is the session plan, "Stage 139". Its "Shared design" sections app
 
 ## Open
 
-- Everything from 139.3 on (the phases above).
+- 139.5 to 139.7: Stage 151.
+- Graphite's n and k (Djurišić and Li 1999) with its drawing, Stage 151.
+- Zinc's hydrogen (zinc corrodes in acid) is not listed: no source read.
+- Copper's cuprous chemistry (Richards' small losses and gains) is not modelled.
