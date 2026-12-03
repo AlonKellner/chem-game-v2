@@ -29,7 +29,12 @@ namespace chem {
 
 namespace {
 
-constexpr int ROUNDS = 200;
+// the most rounds a solve is given (the corpus's cells that come to rest do in 37 at the most), and the most in a row
+// that take less than a thousandth of their step (a cell the rounds do not lead out of: a liquid alone far over its
+// boiling point; a cell that comes to rest crawls for fewer): past either there is no answer, and the cell is the step's
+// own settling's
+constexpr int ROUNDS = 64;
+constexpr int CRAWL = 16;
 constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
 constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
 // quanta: a full round that moves no species by this is rest. What is left of the series is then a few hundredths of
@@ -559,6 +564,7 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 	std::vector<size_t> order, ordered; // the species by their amounts, as the sums' basis was last made, and now
 	double best = INFINITY;
 	int stale = 0;
+	int crawled = 0;
 	std::vector<double> before; // the round before's step, where it was a full one of the species this one is of
 	bool paired = false;
 	const bool trace = std::getenv("CHEM_EQ_TRACE") != nullptr; // (a look at the rounds, while the solve is made)
@@ -874,8 +880,14 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 		// enthalpy), the steps stop falling at a share of a quantum and two rounds no better than the best are rest.
 		if (take < 1.0) {
 			stale = 0;
+			crawled = take < 1e-3 ? crawled + 1 : 0;
+			if (crawled >= CRAWL) {
+				out.why = "the rounds take next to nothing of their steps";
+				return out;
+			}
 			continue;
 		}
+		crawled = 0;
 		if (!std::isfinite(moved)) {
 			paired = false; // (a solid used up: the species are others)
 		}
@@ -1031,49 +1043,45 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 		for (size_t r = 0; r < n; ++r) {
 			solved[r] = solve.quanta[plan.at[r]];
 		}
-		std::vector<size_t> leads;
-		std::vector<std::vector<int64_t>> cm;
-		if (!whole_basis(of.conserved, solved, cm, leads)) {
-			why = "the conserved sums have no basis of whole numbers among the species";
-			return false;
+		// Each sum's own species is the one the answer holds most of (in_basis), so what it takes up of the others'
+		// rounding is nothing to it: a large amount is known no nearer than a few quanta (a part in 1e13 of it), and
+		// a small one made by difference from it would be that error whole (two quanta of a solid that cannot be,
+		// from a gas of 1e14: the sweeps). A sum's numbers are then fractions where its own species holds several of
+		// another (a dimer's sum led by the dimer: its monomer by halves): each sum is kept in whole numbers `cm`
+		// over a divisor, and the others are rounded so that every sum divides (below).
+		std::vector<size_t> leads, order;
+		std::vector<std::vector<int64_t>> cm(c, std::vector<int64_t>(n, 0));
+		std::vector<int64_t> divisor(c, 1);
+		order_of(solved, order);
+		bool led = false;
+		{
+			const std::vector<std::vector<double>> real = in_basis(of.conserved, order, &leads);
+			led = leads.size() == c;
+			for (size_t j = 0; j < c && led; ++j) {
+				int64_t found = 0;
+				for (int64_t d = 1; d <= 360 && found == 0; ++d) {
+					bool whole_row = true;
+					for (size_t r = 0; r < n && whole_row; ++r) {
+						const double x = real[j][r] * static_cast<double>(d);
+						whole_row = std::fabs(x - std::round(x)) < 1e-9 && std::fabs(x) < 1e9;
+					}
+					found = whole_row ? d : 0;
+				}
+				led = found != 0;
+				divisor[j] = led ? found : 1;
+				for (size_t r = 0; r < n && led; ++r) {
+					cm[j][r] = static_cast<int64_t>(std::llround(real[j][r] * static_cast<double>(found)));
+				}
+			}
 		}
 		std::vector<char> leading(n, 0);
-		for (const size_t r : leads) {
-			leading[r] = 1;
-		}
 		std::vector<int64_t> whole(n, 0);
-		for (size_t r = 0; r < n; ++r) {
-			if (!leading[r]) {
-				whole[r] = solved[r] > 0.0 ? std::llround(solved[r]) : 0;
-			}
-		}
-		// A cell held at the edge of the activity model's range is rounded to the range's side of it: each species to
-		// the whole amount that takes the ionic strength's measure down (its own weight, and what its sums' own
-		// species then give back). Rounded to the nearest, the cell could stand a quantum past the edge, where nothing
-		// holds it (within_range) and it is no state of rest.
-		if (solve.bounded) {
-			for (size_t r = 0; r < n; ++r) {
-				// (an amount that is whole already, nought among them, is that: a liquid that has gone leaves no quantum)
-				if (leading[r] || !(solved[r] > 0.0) || std::fabs(solved[r] - std::round(solved[r])) < 1e-6) {
-					continue;
-				}
-				double weight = plan.range[r];
-				for (size_t j = 0; j < c; ++j) {
-					weight -= static_cast<double>(cm[j][r]) * plan.range[leads[j]];
-				}
-				if (weight > 0.0) {
-					whole[r] = static_cast<int64_t>(std::floor(solved[r]));
-				} else if (weight < 0.0) {
-					whole[r] = static_cast<int64_t>(std::ceil(solved[r]));
-				}
-			}
-		}
-		// each sum's own species takes what keeps the sum
+		// each sum's own species takes what keeps the sum: false where a sum does not divide, or passes an amount's range
 		const auto keep_sums = [&](std::vector<int64_t> &to, std::string &reason) {
 			for (size_t j = 0; j < c; ++j) {
 				const size_t lead = leads[j];
-				int64_t sum = from.amount[plan.at[lead]];
-				bool fits = true;
+				bool fits = !mul_overflows(divisor[j], from.amount[plan.at[lead]]);
+				int64_t sum = fits ? divisor[j] * from.amount[plan.at[lead]] : 0;
 				for (size_t r = 0; r < n && fits; ++r) {
 					const int64_t k = cm[j][r];
 					if (r == lead || k == 0) {
@@ -1089,22 +1097,166 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 					reason = "a conserved sum passes the range of an amount";
 					return false;
 				}
+				if (sum % divisor[j] != 0) {
+					reason = "a conserved sum does not divide among whole amounts";
+					return false;
+				}
 				if (sum < 0) {
 					reason = "a species would be under nought by the rounding of the others: " + std::string(table.species(of.species[lead]).id);
 					return false;
 				}
-				to[lead] = sum;
+				to[lead] = sum / divisor[j];
 			}
 			return true;
 		};
-		if (!keep_sums(whole, why)) {
-			return false;
+		const auto round_others = [&] {
+			std::fill(leading.begin(), leading.end(), 0);
+			for (const size_t r : leads) {
+				leading[r] = 1;
+			}
+			for (size_t r = 0; r < n; ++r) {
+				whole[r] = !leading[r] && solved[r] > 0.0 ? std::llround(solved[r]) : 0;
+			}
+			// A cell held at the edge of the activity model's range is rounded to the range's side of it: each
+			// species to the whole amount that takes the ionic strength's measure down (its own weight, and what
+			// its sums' own species then give back). Rounded to the nearest, the cell could stand a quantum past the
+			// edge, where nothing holds it (within_range) and it is no state of rest.
+			if (solve.bounded) {
+				for (size_t r = 0; r < n; ++r) {
+					// (an amount that is whole already, nought among them, is that: a liquid that has gone leaves no quantum)
+					if (leading[r] || !(solved[r] > 0.0) || std::fabs(solved[r] - std::round(solved[r])) < 1e-6) {
+						continue;
+					}
+					double weight = plan.range[r];
+					for (size_t j = 0; j < c; ++j) {
+						weight -= static_cast<double>(cm[j][r]) / static_cast<double>(divisor[j]) * plan.range[leads[j]];
+					}
+					if (weight > 0.0) {
+						whole[r] = static_cast<int64_t>(std::floor(solved[r]));
+					} else if (weight < 0.0) {
+						whole[r] = static_cast<int64_t>(std::ceil(solved[r]));
+					}
+				}
+			}
+		};
+		if (led) {
+			round_others();
+			// Every sum must divide. What a sum has over its divisor (of the others' changes, each times its number
+			// in the sum) is taken away by rounding one of its species the other way: the one that is then nearest
+			// its own amount, among those that leave no other sum worse.
+			const auto over = [&](size_t j, const std::vector<int64_t> &to) {
+				const int64_t d = divisor[j];
+				int64_t sum = 0;
+				for (size_t r = 0; r < n; ++r) {
+					if (r != leads[j] && cm[j][r] != 0) {
+						sum = (sum + (cm[j][r] % d) * ((from.amount[plan.at[r]] - to[r]) % d)) % d;
+					}
+				}
+				return ((sum % d) + d) % d;
+			};
+			const auto unkept = [&](const std::vector<int64_t> &to) {
+				int rows = 0;
+				for (size_t j = 0; j < c; ++j) {
+					rows += divisor[j] > 1 && over(j, to) != 0;
+				}
+				return rows;
+			};
+			for (int pass = 0; pass < 64 && led; ++pass) {
+				const int now = unkept(whole);
+				if (now == 0) {
+					break;
+				}
+				size_t best = n;
+				int64_t way = 0;
+				int fewest = now;
+				double least = INFINITY;
+				for (size_t r = 0; r < n; ++r) {
+					// (a species the answer holds none of, and the cell none, is not there to be rounded)
+					if (leading[r] || !(solved[r] > 0.0 || from.amount[plan.at[r]] > 0)) {
+						continue;
+					}
+					for (const int64_t d : { int64_t{ 1 }, int64_t{ -1 }, int64_t{ 2 }, int64_t{ -2 }, int64_t{ 3 }, int64_t{ -3 } }) {
+						if (whole[r] + d < 0) {
+							continue;
+						}
+						whole[r] += d;
+						const int left = unkept(whole);
+						whole[r] -= d;
+						const double then = std::fabs(static_cast<double>(whole[r] + d) - solved[r]);
+						if (left < fewest || (left == fewest && left < now && then < least)) {
+							fewest = left;
+							least = then;
+							best = r;
+							way = d;
+						}
+					}
+				}
+				if (best == n) {
+					led = false; // (no rounding of one species brings a sum nearer dividing)
+				} else {
+					whole[best] += way;
+				}
+			}
+			std::string unused;
+			led = led && unkept(whole) == 0 && keep_sums(whole, unused);
 		}
-		// A sum's own species is the one there is most of, and what it takes up of the others' rounding is nothing to
-		// it. But a sum of small species alone has a small one for its own (a film of solution's charge, kept by its
-		// hydrogen ions: none in the answer, three by the others' rounding). Where a sum's own species stands a
-		// quantum or more from the solve's amount, the species of its sum whose rounding was nearest the other way is
-		// rounded that way instead, while one can be without standing a quantum from its own.
+		if (!led) {
+			// (where the sums' own species cannot all be the largest: a basis of whole numbers by exchange, a species
+			// that stands in a sum with a fraction leading it in the larger one's place)
+			if (!whole_basis(of.conserved, solved, cm, leads)) {
+				why = "the conserved sums have no basis of whole numbers among the species";
+				return false;
+			}
+			std::fill(divisor.begin(), divisor.end(), 1);
+			round_others();
+			if (!keep_sums(whole, why)) {
+				return false;
+			}
+		}
+		// A dissolved species needs a liquid (invariant X2), and the last of a solvent has activity nought: it never
+		// leaves, and the answer holds some share of a quantum of it. Made whole that is nought, so where the cell
+		// would hold a dissolved species and no liquid that dissolves, the liquid the answer holds most of keeps a
+		// quantum (as the step's own settling leaves it one).
+		{
+			const auto dry = [&] {
+				int64_t solvent = 0, dissolved = 0;
+				std::vector<char> reacts(from.amount.size(), 0);
+				for (size_t r = 0; r < n; ++r) {
+					reacts[plan.at[r]] = 1;
+					const SpeciesDef &def = table.species(of.species[r]);
+					solvent += def.phase == Phase::Liquid && def.dissolves ? whole[r] : 0;
+					dissolved += def.phase == Phase::Aqueous ? whole[r] : 0;
+				}
+				for (size_t s = 0; s < from.amount.size(); ++s) {
+					if (!reacts[s] && from.amount[s] > 0) {
+						const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+						solvent += def.phase == Phase::Liquid && def.dissolves && !def.wall ? 1 : 0;
+						dissolved += def.phase == Phase::Aqueous ? 1 : 0;
+					}
+				}
+				return dissolved > 0 && solvent == 0;
+			};
+			if (dry()) {
+				size_t keeps = n;
+				for (size_t r = 0; r < n; ++r) {
+					const SpeciesDef &def = table.species(of.species[r]);
+					if (!leading[r] && def.phase == Phase::Liquid && def.dissolves && solved[r] > 0.0 && (keeps == n || solved[r] > solved[keeps])) {
+						keeps = r;
+					}
+				}
+				if (keeps < n) {
+					whole[keeps] = 1;
+				}
+				if (keeps == n || !keep_sums(whole, why) || dry()) {
+					why = "a dissolved species would be left with no liquid";
+					return false;
+				}
+			}
+		}
+		// A sum of small species alone has a small one for its own (a film of solution's charge, kept by its hydrogen
+		// ions: none in the answer, three by the others' rounding). Where a sum's own species stands a quantum or
+		// more from the solve's amount, the species of its sum whose rounding was nearest the other way is rounded
+		// that way instead, while one can be without standing a quantum from its own.
 		for (int pass = 0; pass < 64; ++pass) {
 			size_t worst = c;
 			double far = 1.0 - 1e-9;
@@ -1124,7 +1276,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			int64_t way = 0;
 			double least = 1.0;
 			for (size_t r = 0; r < n; ++r) {
-				const auto k = static_cast<double>(cm[worst][r]);
+				const double k = static_cast<double>(cm[worst][r]) / static_cast<double>(divisor[worst]);
 				if (leading[r] || k == 0.0) {
 					continue;
 				}
@@ -1212,6 +1364,14 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 					out.solve.bounded = out.solve.bounded || again.bounded;
 				}
 			}
+		}
+	}
+	{
+		CellState whole = cell;
+		whole.amount = amounts;
+		if (dry_solute(table, whole)) { // (the second tier's, or the give-back's: the first is held above)
+			out.why = "a dissolved species would be left with no liquid";
+			return out;
 		}
 	}
 	out.solved = true;

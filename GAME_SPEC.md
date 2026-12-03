@@ -1049,7 +1049,13 @@ transfer"; "adjacent cells should have a gradient between them, not always a cri
   (the wall species' `conductivity`; borosilicate 1.2 W/(m K)). Each step its contact with each cell of the column
   is what it touches there times how fast heat crosses: natural convection on a vertical wall (Churchill and Chu),
   into the liquid (the liquid's depth its length) or into the gas over it (air: Lienhard's Table A.6). The floor and
-  the lowest liquid use Stage 45's heated floor (convection, boiling past its onset). A burner heats the floor. A
+  the lowest liquid use Stage 45's heated floor (convection, boiling past its onset). (Stage 160) The floor is the
+  liquid's by how much of it the liquid covers: all of it where the liquid would stand a micron deep over it (the
+  depth the walls read a level to), its share of that under it; by the rest the floor's heat goes through the
+  film into the gas over it, the liquid's contact and a dry floor's in series. A cell is of one temperature, so
+  a floor that was the liquid's from the liquid's first quantum heated the gas over a dew as it heats a pool: a
+  flask of vapour cooling to its dew point took 68 times the heat from its floor at the first quanta of dew, rose
+  ten kelvin in four seconds and blew out 3 % of its vapour. A burner heats the floor. A
   floor boils with hysteresis: it starts past its cavities' onset and goes on down to its boiling point (its
   cavities keep their vapour), so a floor a flame holds between the two boils steadily. The floor's inside surface,
   half its glass under the middle the ring stands for, is where what crosses the glass is what the surface passes
@@ -1454,11 +1460,17 @@ matter and energy: the settling stops short where the way between two species pa
 
 **A cell settled by its solve** (Stage 158, `docs/TDD_158_SETTLED.md`; the redesign's T-CORE-6, its first part).
 The solve's answer is made a state, and a step can take it:
-- **Whole.** The cell's conserved sums are put in the basis of the species the answer holds most of (each of those
-  in one sum alone, the sums' numbers whole: where a species stands in a sum with a fraction it leads that sum
-  instead). Every other species is rounded to its nearest whole amount, and each sum's own species takes what keeps
-  the sum, exactly. So every component is kept to the quantum and the energy is the cell's. A cell held at the edge
-  of the activity model's range is rounded to the range's side of the edge.
+- **Whole.** The cell's conserved sums are put in the basis of the species the answer holds most of: each of those
+  is one sum's own, and takes what keeps the sum, exactly, once every other species is rounded to its nearest
+  whole amount. A large amount is known no nearer than a part in 1e13 of it (a dozen quanta of 1e14), so what a
+  sum's own species takes up is nothing to it, and no small species is made by difference from a large one
+  (Stage 160: two quanta of a solid that cannot be, from a gas of 1e14, in the random worlds). Where a sum's own
+  species holds several of another (a dimer its monomers) the sum's numbers are fractions: each sum is kept in
+  whole numbers over a divisor, and where the others' rounding leaves a sum that does not divide, the species of
+  it nearest its own amount the other way is rounded that way. So every component is kept to the quantum and the
+  energy is the cell's. A cell held at the edge of the activity model's range is rounded to the range's side of
+  the edge. A dissolved species needs a liquid (X2), and the last of a solvent, of activity nought, never leaves:
+  where the cell would hold a dissolved species and no liquid that dissolves, the liquid keeps a quantum.
 - **In two tiers.** Rounding a species moves the others' activities by a part in their mixture's amount. That is
   nothing to a species that answers by its own amount; but a mixture's main species (a liquid that is nearly all
   the liquid, a gas that is nearly all the gas) answers through its partner elsewhere, and where the mixture is
@@ -1475,23 +1487,22 @@ The solve's answer is made a state, and a step can take it:
   and forth. A cell past the activity model's range, which
   the solve would bring back to the range's edge against its entropy, is left to the step's own settling; so is a
   cell the solve finds no answer for (among them one so far past the range that its excess is no number).
-- **In the step** (`Simulation::set_solving`, off as a simulation is made and as a lab opens): an open cell that
+- **In the step** (`Simulation::set_solving`; Stage 160: on as a simulation is made and as a lab opens): an open cell that
   is neither sealed nor pressed is settled by `World::settle` (§4.3) with the whole state's change, where the
   step's settling would take its fast reactions one by one. The change is told in the step's flows as whole
   extents of the cell's independent reactions (they make it exactly: the table's reactions reach every such
   change, above), a solid that appears comes as its grains, and the rigid cell's filling follows as it does a
-  settling. A sealed or a pressed cell is settled as before.
+  settling. A sealed or a pressed cell is settled as before, and so is a cell the solve has no answer for: none in
+  64 rounds, or sixteen rounds in a row that take under a thousandth of their step (a liquid alone far over its
+  boiling point: a lit wick's).
 - **One solver a simulation** (`EquilibriumSolver`): what depends only on which species a cell holds (the reactions
   that can go, their components, what turns a change into extents) is found once for each holding and kept; a
   memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
   steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
   has left. A full round that moves nothing by a tenth of a quantum is rest.
-With solving on, both sessions and every test that checks invariants pass, P1 as it stands among them; what the
-sessions measure moves within the instruments' resolutions but for the demo's distillate (its pH 6.56 to 5.83, its
-conductivity 0.23 to 0.85 µS/cm: water that has stood in air, at its balance with the air's carbon dioxide, where
-the settling had left it short of it); and one experiment's result moves past its tolerance (Dumas: the tube's
-gain 522 to 502 mg, not yet explained). The switch stays off: turning it on is a change in behaviour, a later
-stage's with its evidence.
+**The switch on** (Stage 160, `docs/TDD_160_SOLVED.md`; T-CORE-6's second part). A lab's open cells are settled
+by their solve. What it moved in what is measured is in that document, reading by reading; P1 holds as it did, with
+a floor under it (§18): an affinity under a part in 1e10 of RT is none, the solve's own nearness.
 
 ## 9. Solutions and crystallization
 
@@ -5178,7 +5189,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before) ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
-| P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by) | tolerance | 5, 19 |
+| P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19 |
 | V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's. Under-full only where the trace marks it starved | tolerance | 4 |
 | V2 | No rigid cell holds more solids and liquids than its volume, at its own temperature (Stage 67). In a world with a spill cell the excess liquid is there (Stage 8) | exact | 5, 8, 67 |
 | V3 | A rigid cell is marked sealed exactly when it has no path, along open gas edges, to an elastic cell, and a sealed one that holds gas leaves it room, so its pressure is defined (Stage 28; until then: no rigid cell is sealed); Stage 67: room at the temperature its energy holds, its liquids grown to it; Stage 88: its liquids give, so only what does not (its solids) can leave its gas no room; and a layer is marked at a sealed vessel's pressure exactly when its column's top is sealed | exact | 4, 28, 67, 88 |

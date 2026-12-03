@@ -202,8 +202,10 @@ TEST_CASE("precipitation: a base into copper sulfate brings the hydroxide out in
 		// the base all taken: by the solid, by copper's hydroxo ions (Stage 63) and what is left free, less the hydrogen
 		// ions its hydrolysis freed (a balance of protons, exact)
 		CHECK(bound_hydroxide(end) == doctest::Approx(base).epsilon(1e-9));
-		// with copper left over, a few percent of it held by the hydroxo ions at the hydroxide's saturation, not the solid
-		CHECK(mol(end, builtin::copper_hydroxide) / made > (base < 0.1 ? 0.95 : 0.9999));
+		// with copper left over, a few percent of it held by the hydroxo ions at the hydroxide's saturation, not the solid;
+		// (Stage 160) past the copper, in the base left over (0.4 mol/kg), 0.17 % of it as the hydroxo complexes: the
+		// cell's balance by its solve, where the step's own settling stopped at a hundredth of that
+		CHECK(mol(end, builtin::copper_hydroxide) / made > (base < 0.1 ? 0.95 : base > 0.1 ? 0.998 : 0.9999));
 		CHECK(mol(end, builtin::copper_hydroxide) / made < 1.0 + 1e-9);
 		if (base > 0.1) {
 			// Ksp 5e-20 over the base left: no free copper ion; (Stage 92) in strong base a little as its hydroxo complexes,

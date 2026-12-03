@@ -483,6 +483,13 @@ void run_thermal_world(uint64_t seed, long long &transfers, bool reactive = fals
 				sim.world().temperature(CellId{ static_cast<int32_t>(c) }, t);
 				std::fprintf(stderr, "  cell %zu: %s volume %g, T %g, starved %d\n", c, trace.meta[c].reservoir ? "reservoir" : trace.meta[c].rigid ? "rigid" : "elastic",
 						trace.meta[c].volume, t, c < trace.starved.size() ? trace.starved[c] : 0);
+				for (size_t k = 0; k < trace.after.cells[c].amount.size(); ++k) {
+					if (trace.before.cells[c].amount[k] != 0 || trace.after.cells[c].amount[k] != 0) {
+						const SpeciesDef &def = table->species(SpeciesId{ static_cast<int32_t>(k) });
+						std::fprintf(stderr, "    %-10s phase %d: %lld -> %lld\n", std::string(def.id).c_str(), static_cast<int>(def.phase), static_cast<long long>(trace.before.cells[c].amount[k]),
+								static_cast<long long>(trace.after.cells[c].amount[k]));
+					}
+				}
 			}
 			for (const Edge &e : trace.edges) {
 				std::fprintf(stderr, "  edge %d - %d, phases %d, open %d\n", e.a.index, e.b.index, e.phases, e.open);
