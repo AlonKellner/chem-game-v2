@@ -168,11 +168,11 @@
 					"text": "the acid in",
 					"when": {
 						"quantity": {
-							"item": "beaker",
+							"item": "acid",
 							"what": "condensed_ml"
 						},
-						"compare": "above",
-						"value": 40
+						"compare": "below",
+						"value": 93
 					}
 				},
 				{
