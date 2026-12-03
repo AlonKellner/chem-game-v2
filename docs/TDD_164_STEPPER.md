@@ -104,12 +104,14 @@ reworked); (c) steps run ahead and rolled back (wants cheap snapshots, T-LAB-4).
 |---|---|---|
 | 164.1 | The spec (§13.1, §19); `Tutorial::settled`, `sampled`, `merge`; the stepper, the batch, `collect`, `Held`, `Painting`; `Ui::set_threaded`, `waits`; `test_threaded.cpp` | Done |
 | 164.2 | The C API (`cg_ui_set_threaded`, `cg_ui_waits`; the C smoke test); the Godot host (threaded, its budget, its frame's order); `pace_survey.py`'s second count | Done |
-| 164.3 | The screen's whole suite threaded (`LAB_THREADED=1`); the thread sanitizer over the screen's tests; the host measured | |
+| 164.3 | The screen's whole suite threaded (`LAB_THREADED=1`); the thread sanitizer over the screen's tests; the budget as the steps' floor and the thread's most; the study's row; the host measured | Done |
 | 164.4 | The gate, the pre-land, the user's test and sign-off | |
 
 ## Verified
 
-- **`native/tests/game/test_threaded.cpp`** (five cases). A free bench's frames hold the same steps on the stepper,
+- **`native/tests/game/test_threaded.cpp`** (six cases). Under a budget of three steps and a most of eight (a clock
+  of the lab's own steps) a frame asked at once never holds fewer steps than the frame on the screen's own thread,
+  nor more than the most; left alone, it holds the most. A free bench's frames hold the same steps on the stepper,
   frame for frame, at 1x and at 600x; the screen is painted while a frame's steps run and nothing it is painted
   with waits (`waits()` unchanged), and a pointer's move, a reading, a command each find the steps run; the optical
   scene made every frame while the lab changes is the scene made without the thread, and the debug panel's lines,
@@ -130,6 +132,15 @@ reworked); (c) steps run ahead and rolled back (wants cheap snapshots, T-LAB-4).
 - **The thread sanitizer** (`native/build-tsan`, `-DCHEM_SANITIZE=thread`): `test_threaded.cpp` and the C smoke
   test, and with `LAB_THREADED=1` `test_ui`, `test_debug`, `test_cost`, `test_kept`, `test_notices`, `test_speed`:
   no race reported.
+- **The host's frames** (`make pass-cost`, `data/plays/cost.json`, the window's marks, a frame's mean in ms; the
+  thread on, then `LAB_THREADED=0`): settled 6.70 and 6.97, carry 6.71 and 7.01, pour 9.88 and 10.03, rest 10.03
+  and 10.17, stir 20.47 and 20.96, fast 10.92 and 10.84, infrared 8.67 and 9.10. The play's frames are the optical
+  pass's, its steps few: the thread costs a frame nothing. What it gives the clock is the study's table above, and
+  the screen's "keeping" figure in the user's own test.
+- **The Godot host's suite**: 15 of 15. Its first run with the thread failed one
+  (`test_frames_advance_the_clock_and_keep_every_total`: a frame asked by hand was cut at its first step by the
+  next call): a frame asked by hand runs its steps before it returns.
+- `speed.2`, of the three entries above, holds again with the thread on since the budget became the steps' floor.
 
 ## Open
 
