@@ -2247,7 +2247,7 @@ Violations check_J3(const SpeciesTable &table, const StepTrace &trace) {
 		}
 	};
 	for (const Conducted::Interface &i : r.interfaces) {
-		const double law = interface_current(i.i0, i.alpha_c, i.limit, i.kelvin, i.eta) * i.area;
+		const double law = interface_current(i.i0, i.alpha_c, i.limit, i.limit_a, i.kelvin, i.eta) * i.area;
 		if (!(i.kelvin > 0.0) || !near(i.amps, law, 1e-6, 1e-12)) {
 			say("an interface's current is not its law's at its overpotential");
 		}
@@ -2470,13 +2470,13 @@ Violations check_J4(const SpeciesTable &table, const StepTrace &trace) {
 		scale += std::abs(joules);
 	}
 	// every cell of the circuit but the room: its energy is its enthalpy's change and its heat, to its rounding
-	double room = 0.0, cells_enthalpy = 0.0, heats = 0.0;
+	double room = 0.0, mains = 0.0, cells_enthalpy = 0.0, heats = 0.0;
 	for (size_t k = 0; k < n; ++k) {
 		if (!touched[k] && !liquid[k]) {
 			continue;
 		}
 		if (trace.meta[k].reservoir) {
-			room += got[k];
+			(r.mains.index == static_cast<int64_t>(k) ? mains : room) += got[k];
 			continue;
 		}
 		cells_enthalpy += enthalpy[k];
@@ -2490,6 +2490,12 @@ Violations check_J4(const SpeciesTable &table, const StepTrace &trace) {
 	// the room takes the loads' V Q, less what the rounding to whole quanta moved: by Tellegen's theorem the rest balances
 	(void)cells_enthalpy;
 	(void)heats;
+	// (Stage 139) the mains gives what the supplies gave the circuit
+	if (!near(mains, -r.supplied, 1e-9, JOULE_PER_QUANTUM)) {
+		char buffer[200];
+		std::snprintf(buffer, sizeof buffer, "the mains took %.9g J, the supplies gave %.9g J", mains, r.supplied);
+		say(buffer);
+	}
 	const double expect = r.loads + reversible;
 	if (!near(room, expect, 1e-6, JOULE_PER_QUANTUM * static_cast<double>(n + 1) + 1e-9 * scale)) {
 		char buffer[200];

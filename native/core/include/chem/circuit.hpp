@@ -35,8 +35,12 @@ int32_t material_of(std::string_view id); // -1: none
 // an electron on the hydrogen scale (GAME_SPEC §9): half a hydrogen molecule less a hydrogen ion, each at its standard
 // state and `kelvin`: its Gibbs energy, J/mol (`enthalpy`: its enthalpy); nought in a table without them
 double electron_gibbs(const SpeciesTable &table, double kelvin, double *enthalpy = nullptr);
-// an interface's anodic current density (A/m^2) at its overpotential: Butler and Volmer's, the cathodic part capped by
-// its limiting current (none: `limit` nought), and its slope in eta (GAME_SPEC §9; the solve's and J3's)
-double interface_current(double i0, double alpha_c, double limit, double kelvin, double eta, double *slope = nullptr);
+// an interface's anodic current density (A/m^2) at its overpotential: Butler and Volmer's, each way capped by its
+// limiting current (GAME_SPEC §9: i0 (e^(aa f eta) - e^(-ac f eta)) / (1 + i0/iLa e^(aa f eta) + i0/iLc e^(-ac f eta)));
+// a limit infinite caps nothing, a limit of nought runs nothing that way (Stage 139: what it would use is not there).
+// Its slope in eta (the solve's and J3's)
+double interface_current(double i0, double alpha_c, double limit_c, double limit_a, double kelvin, double eta, double *slope = nullptr);
+// no limit (an interface's way that nothing caps)
+inline constexpr double NO_LIMIT = __builtin_huge_val();
 
 } // namespace chem

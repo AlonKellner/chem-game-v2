@@ -28,12 +28,13 @@ constexpr double CURRENT_TOLERANCE = 1e-12;
 constexpr int NEWTON_ROUNDS = 100;
 
 struct Branch {
-	enum class Kind : uint8_t { Resistor, Interface };
+	enum class Kind : uint8_t { Resistor, Interface, Supply };
 	Kind kind = Kind::Resistor;
 	size_t p = 0, q = 0; // current from p to q
 	double ohms = 0.0, emf = 0.0; // a resistor: (V_p - V_q - emf) / ohms
+	double volts = 0.0, amps = 0.0; // a supply, p its positive: -amps tanh((volts - (V_p - V_q)) / (ohms amps))
 	// an interface, p its metal's node, q its surface's: its anodic current at eta = V_p - V_q - e_eq
-	double e_eq = 0.0, i0 = 0.0, area = 0.0, alpha_c = 0.5, limit_c = 0.0, kelvin = 298.15;
+	double e_eq = 0.0, i0 = 0.0, area = 0.0, alpha_c = 0.5, limit_c = NO_LIMIT, limit_a = NO_LIMIT, kelvin = 298.15;
 	size_t interface = 0; // Conducted::interfaces' index
 	size_t segment = 0; // a liquid segment's: Conducted::segments' index + 1 (0: a lead or a meter, or an access)
 	bool load = false; // a lead's or a meter's: its heat goes to the room
@@ -41,7 +42,7 @@ struct Branch {
 };
 
 void interface_law(const Branch &b, double eta, double &i, double &slope) {
-	i = interface_current(b.i0, b.alpha_c, b.limit_c, b.kelvin, eta, &slope);
+	i = interface_current(b.i0, b.alpha_c, b.limit_c, b.limit_a, b.kelvin, eta, &slope);
 }
 
 double branch_current(const Branch &b, const std::vector<double> &v, double &slope) {
@@ -49,6 +50,14 @@ double branch_current(const Branch &b, const std::vector<double> &v, double &slo
 	if (b.kind == Branch::Kind::Resistor) {
 		slope = 1.0 / b.ohms;
 		return (dv - b.emf) / b.ohms;
+	}
+	if (b.kind == Branch::Kind::Supply) {
+		// (Stage 139) its constant voltage through its output's resistance, its current held under its limit: the two
+		// joined smoothly (tanh: the slope 1/R at its voltage, the current its limit far from it), rising in dv
+		const double x = std::clamp((b.volts - dv) / (b.ohms * b.amps), -40.0, 40.0);
+		const double e = exp(-2.0 * x), t = (1.0 - e) / (1.0 + e);
+		slope = (1.0 - t * t) / b.ohms;
+		return -b.amps * t;
 	}
 	double i = 0.0, s = 0.0;
 	interface_law(b, dv - b.e_eq, i, s);
@@ -143,15 +152,16 @@ double electron_gibbs(const SpeciesTable &table, double kelvin, double *enthalpy
 	return 0.5 * g_of(a) - g_of(b);
 }
 
-double interface_current(double i0, double alpha_c, double limit, double kelvin, double eta, double *slope) {
+double interface_current(double i0, double alpha_c, double limit_c, double limit_a, double kelvin, double eta, double *slope) {
 	const double f = FARADAY / (GAS_CONSTANT * kelvin);
 	const double alpha_a = 1.0 - alpha_c;
 	const double xa = std::clamp(alpha_a * f * eta, -300.0, 300.0), xc = std::clamp(-alpha_c * f * eta, -300.0, 300.0);
-	const double ea = exp(xa), ec = exp(xc);
-	const double cap = limit > 0.0 ? i0 / limit : 0.0;
-	const double n = ea - ec, d = 1.0 + cap * ec;
+	// each way: blocked (its limit nought) it is gone from the law; else its exponential, capped by i0 over its limit
+	const double ea = limit_a > 0.0 ? exp(xa) : 0.0, ec = limit_c > 0.0 ? exp(xc) : 0.0;
+	const double ca = limit_a > 0.0 ? i0 / limit_a : 0.0, cc = limit_c > 0.0 ? i0 / limit_c : 0.0;
+	const double n = ea - ec, d = 1.0 + ca * ea + cc * ec;
 	if (slope != nullptr) {
-		const double dn = alpha_a * f * ea + alpha_c * f * ec, dd = -cap * alpha_c * f * ec;
+		const double dn = alpha_a * f * ea + alpha_c * f * ec, dd = ca * alpha_a * f * ea - cc * alpha_c * f * ec;
 		*slope = i0 * (dn * d - n * dd) / (d * d);
 	}
 	return i0 * n / d;
@@ -322,14 +332,29 @@ void Simulation::conduct() {
 		for (const CoupleKinetics &couple : material.couples) {
 			const HalfReaction &half = builtin_half_reactions()[static_cast<size_t>(couple.half)];
 			// its equilibrium potential: the half-reaction's affinity as a reduction over n F (an ion it needs that is not
-			// there taken at a quantum: a trace)
+			// there taken at a quantum: a trace; Stage 139: a gas it makes or takes as a bubble of it alone, at the layer's
+			// pressure: where an electrode makes a gas it forms as bubbles on it)
 			CellState probe = cell;
 			SpeciesId ion;
+			bool gas = false;
 			for (const Term &t : half.terms()) {
 				const SpeciesDef &d = table.species(t.species);
 				if (d.phase == Phase::Aqueous) {
 					probe.amount[static_cast<size_t>(t.species.index)] = std::max<int64_t>(probe.amount[static_cast<size_t>(t.species.index)], 1);
-					ion = t.nu < 0 ? t.species : ion;
+					ion = t.nu < 0 && ion.index < 0 ? t.species : ion;
+				}
+				gas = gas || d.phase == Phase::Gas;
+			}
+			if (gas) {
+				for (int s = 0; s < table.species_count(); ++s) {
+					if (table.species(SpeciesId{ s }).phase == Phase::Gas) {
+						probe.amount[static_cast<size_t>(s)] = 0;
+					}
+				}
+				for (const Term &t : half.terms()) {
+					if (table.species(t.species).phase == Phase::Gas) {
+						probe.amount[static_cast<size_t>(t.species.index)] = std::max<int64_t>(cell.amount[static_cast<size_t>(t.species.index)], 1);
+					}
 				}
 			}
 			bool defined = false;
@@ -349,19 +374,36 @@ void Simulation::conduct() {
 			b.kelvin = kelvin;
 			const double m = ion.index >= 0 ? std::max(molality(table, probe, ion), 1e-6) : 1.0;
 			b.i0 = couple.i0 * pow(m / couple.molal, couple.order);
-			// the cathodic limit: the ion reaching a vertical surface by natural convection over its height
-			if (ion.index >= 0) {
+			// each way's limit, by what it uses (§9): an ion by its reaching a vertical surface by natural convection over
+			// its height; a gas, none (Stage 139: no gas is dissolved, so a couple runs only the way that makes its gas);
+			// a solid or the solvent, no limit
+			const auto convected = [&](SpeciesId species) {
 				const SolventPoint water = cell_liquid_at(table, cell, kelvin);
 				const double rho = column_density(c.layer, kelvin);
-				const double d_ion = ion_diffusion(table, static_cast<size_t>(table.species(ion).ions[0].ion), kelvin);
+				const double d_ion = ion_diffusion(table, static_cast<size_t>(table.species(species).ions[0].ion), kelvin);
 				const double nu = water.nu > 0.0 ? water.nu : 1e-6;
 				const double contrast = rho > water.rho && water.rho > 0.0 ? (rho - water.rho) / rho : 1e-4;
 				const double h = std::max(c.height, 1e-4);
 				const double sc = nu / d_ion, gr = GRAVITY * contrast * h * h * h / (nu * nu);
 				const ConvectionLaw &law = builtin_convection();
 				const double sh = law.a * pow(sc * gr, law.power);
-				const double c_ion = m * 1000.0; // mol/m^3 (a kilogram of water a litre)
-				b.limit_c = static_cast<double>(half.electrons()) * FARADAY * d_ion * c_ion * sh / h;
+				const double c_ion = std::max(molality(table, probe, species), 1e-6) * 1000.0; // mol/m^3 (a kilogram of water a litre)
+				return static_cast<double>(half.electrons()) * FARADAY * d_ion * c_ion * sh / h;
+			};
+			for (const bool reduction : { true, false }) {
+				double limit = NO_LIMIT;
+				for (const Term &t : half.terms()) {
+					if ((t.nu < 0) != reduction) {
+						continue; // (made that way, not used)
+					}
+					const SpeciesDef &d = table.species(t.species);
+					if (d.phase == Phase::Gas) {
+						limit = 0.0;
+					} else if (d.phase == Phase::Aqueous && limit == NO_LIMIT) {
+						limit = convected(t.species);
+					}
+				}
+				(reduction ? b.limit_c : b.limit_a) = limit;
 			}
 			b.interface = record.interfaces.size();
 			Conducted::Interface rec;
@@ -373,6 +415,7 @@ void Simulation::conduct() {
 			rec.e_eq = b.e_eq;
 			rec.i0 = b.i0;
 			rec.limit = b.limit_c;
+			rec.limit_a = b.limit_a;
 			rec.area = b.area;
 			rec.alpha_c = b.alpha_c;
 			rec.kelvin = b.kelvin;
@@ -489,11 +532,13 @@ void Simulation::conduct() {
 	// the leads and the meters
 	for (const Circuit::Element &x : circuit.elements) {
 		Branch b;
-		b.kind = Branch::Kind::Resistor;
+		b.kind = x.kind == Circuit::Element::Kind::Supply ? Branch::Kind::Supply : Branch::Kind::Resistor;
 		b.p = static_cast<size_t>(x.a);
 		b.q = static_cast<size_t>(x.b);
 		b.ohms = std::max(x.ohms, 1e-6);
-		b.load = true;
+		b.volts = x.volts;
+		b.amps = x.amps;
+		b.load = b.kind == Branch::Kind::Resistor;
 		branches.push_back(b);
 	}
 	// ---- the solve: one node of each connected part held at nought
@@ -883,9 +928,13 @@ void Simulation::conduct() {
 	}
 	// the segments' and accesses' heat, what the field gave them (their drop times their current: I^2 R, and a segment's
 	// diffusion potential's share, emf I), shared by their halves; the leads' and meters' to the room
-	double loads = 0.0;
+	double loads = 0.0, supplied = 0.0;
 	for (size_t k = 0; k < branches.size(); ++k) {
 		const Branch &b = branches[k];
+		if (b.kind == Branch::Kind::Supply) {
+			supplied -= amps[k] * (v[b.p] - v[b.q]) * dt; // (Stage 139) what it gave: its current out of its positive
+			continue;
+		}
 		if (b.kind != Branch::Kind::Resistor) {
 			continue;
 		}
@@ -900,6 +949,8 @@ void Simulation::conduct() {
 		}
 	}
 	record.loads = loads;
+	record.supplied = supplied;
+	record.mains = circuit.mains;
 	// each cell's energy: the enthalpy of what it gained and lost at its own temperature, and its heat; the room the
 	// balance, every cell's reached along a tree from the room through the electrodes' cells
 	std::vector<CellId> cells(liquid);
@@ -920,6 +971,13 @@ void Simulation::conduct() {
 		}
 		energy[k] = static_cast<int64_t>(std::llround(joules / JOULE_PER_QUANTUM));
 		sum += energy[k];
+	}
+	// (Stage 139) the mains gives what the supplies gave: a node of the tree beside the cells, taking minus it
+	const bool mains = supplied != 0.0 && circuit.mains.index >= 0;
+	if (mains) {
+		cells.push_back(circuit.mains);
+		energy.push_back(-static_cast<int64_t>(std::llround(supplied / JOULE_PER_QUANTUM)));
+		sum += energy.back();
 	}
 	record.room = -sum;
 	// the tree: the room to each electrode's cell along its heat edge, each electrode's cell to its layers along its
