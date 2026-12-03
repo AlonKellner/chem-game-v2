@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 159; an electrode's plume of bubbles; signed off by the user: "Land it, glints Open")
+## 0.159.0 (2026-12-03, Stage 159; an electrode's plume of bubbles; signed off by the user: "Land it, glints Open")
 
 - §12, **an electrode's plume** (`docs/TDD_159_PLUME.md`; the user's follow-ups, 2026-12-03): the hydrogen a cathode
   makes rises in a column about its rod, not through the whole liquid: a body's ninth vec holds a vessel's plume (its
