@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.162.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.163.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -122,7 +122,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     (`data/pace.json`): the guide's steps, the run's own and the same on every machine, a tenth over at most; the CPU's,
     loosely, half. A sample checks the first step of each frame against every invariant, as the screen does (Stage
     154). (Stage 157) Each point is sampled at 100x's step's cap too (1.67 s), its record beside the 10x one and held
-    alike: 20 of 72 experiments at 100x or more there. 65 of 71 experiments at 10x or more (Stage 154); the rest (ammine, alum, bell_jar, copper_cycle,
+    alike: 20 of 72 experiments at 100x or more there. (Stage 163) The CPU's record is the slowest of several surveys
+    of one build (their steps the same in every one, or nothing is recorded: the steps are the run's own), and a run
+    that falls short in its CPU alone is run once more, short only if both are: a gate's load does not fail a scene
+    whose steps are its record's. 65 of 71 experiments at 10x or more (Stage 154); the rest (ammine, alum, bell_jar, copper_cycle,
     activity_series, peroxide) the equilibria's and the hidden heat's, the redesign's (`docs/roadmap/REDESIGN.md`).
   - **Where a step's cost goes, and the settlings' corpus** (Stage 149, `docs/TDD_149_CORPUS.md`). A sample tells
     where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`, a host's clock): each of the
