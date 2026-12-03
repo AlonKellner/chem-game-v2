@@ -5,6 +5,8 @@
 // step's cap (1/6 s), timed. A sample's capacity is the lab's seconds a second of the CPU; 10x is possible where it is
 // 27.8 or more (a host's 3 ms of steps in a 120 Hz display's 8.3: 0.36 s of the CPU a second). The last line is the
 // experiment's worst sample, as JSON, for tools/pace_survey.py.
+// (Stage 157, docs/TDD_157_PACE_100X.md) At each point a second sample at the 100x step's cap (1.67 s; R-CORE-1's
+// target): the JSON's "x100", of the same form.
 // (Stage 149, docs/TDD_149_CORPUS.md) A sample tells where its steps' cost went, by the step's parts (Lab::costs: each
 // part's share of the sample's CPU, "cost"; over every sample, "cost_all"). And --corpus FILE keeps the settlings the
 // play itself makes (never a sample's copy), a JSON line each with all that makes the cell again alone: by key (the
@@ -45,6 +47,7 @@ namespace {
 
 constexpr double SAMPLE_S = 10.0; // the lab's seconds a sample runs
 constexpr double SPEED = 10.0; // the speed whose step's cap a sample runs at
+constexpr double TARGET = 100.0; // (Stage 157) and the target's (R-CORE-1: 100x while no hand is at work), a second sample at each point
 constexpr double BUDGET_SHARE = 3.0 / (1000.0 / 120.0); // a host's steps' share of the CPU (GAME_SPEC §13.1)
 constexpr double EVERY_S = 60.0; // a sample a minute of the lab's time while a step is waited on
 constexpr double WAIT_MOST_S = 7200.0; // the longest a step is waited on
@@ -200,8 +203,8 @@ struct Corpus {
 	}
 };
 
-// ten of the lab's seconds from where it stands, on a copy, at the 10x step's cap
-Sample sample(const lab::Lab &from, const std::string &at, std::string &why) {
+// ten of the lab's seconds from where it stands, on a copy, at a speed's step's cap (10x, and (Stage 157) 100x)
+Sample sample(const lab::Lab &from, const std::string &at, std::string &why, double speed = SPEED) {
 	Sample s;
 	s.at = at;
 	std::unique_ptr<lab::Lab> copy = lab::Lab::load(from.save(), why, from.tables()); // (Stage 148: a copy on the lab's own tables)
@@ -213,7 +216,7 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why) {
 		copy->set_guide_limits(chem::GUIDE_KELVIN, chem::GUIDE_HIDDEN_KELVIN, chem::GUIDE_SHARE, chem::GUIDE_HIDDEN_SHARE, std::atof(joules));
 	}
 	copy->set_cost_clock(thread_cpu_s); // (Stage 149: where its steps' cost goes)
-	const int64_t want = static_cast<int64_t>(SAMPLE_S * lab::TICKS_PER_SECOND), cap = static_cast<int64_t>(SPEED * static_cast<double>(lab::STEP_TICKS));
+	const int64_t want = static_cast<int64_t>(SAMPLE_S * lab::TICKS_PER_SECOND), cap = static_cast<int64_t>(speed * static_cast<double>(lab::STEP_TICKS));
 	lab::Lab::RunOptions o;
 	o.longest = cap;
 	o.whole = true;
@@ -222,7 +225,7 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why) {
 	while (done < want) {
 		int64_t ran = 0;
 		// (Stage 154) checked as the screen checks: the first step of each frame against every invariant, the rest not
-		// (ui.cpp's frame; a frame at 10x spans the cap). The steps are the same either way: a check changes nothing.
+		// (ui.cpp's frame; a frame spans the speed's cap). The steps are the same either way: a check changes nothing.
 		const bool first = done >= frame;
 		while (frame <= done) {
 			frame += cap;
@@ -365,18 +368,22 @@ int pace(int argc, char **argv) {
 		}
 	};
 	watch();
-	std::vector<Sample> samples;
+	std::vector<Sample> samples, target; // (Stage 157) at the 10x cap, and at the target's
 	const auto take = [&](const std::string &at) {
 		if (!sampled) {
 			return;
 		}
 		Sample s = sample(ui->lab(), at, why);
+		Sample t = sample(ui->lab(), at, why, TARGET);
 		if (verbose) {
 			std::printf("  %-60s %8.1f lab s / CPU s (%5.1fx), %5lld steps, %s; cost: %s\n", s.at.c_str(), s.capacity, s.capacity * BUDGET_SHARE, static_cast<long long>(s.steps), top_reasons(s, 3).c_str(),
 					top_costs(cost_shares(s.cost, s.cpu_s), 4).c_str());
+			std::printf("  %-60s %8.1f lab s / CPU s (%5.1fx), %5lld steps at 100x's cap, %s; cost: %s\n", "", t.capacity, t.capacity * BUDGET_SHARE, static_cast<long long>(t.steps), top_reasons(t, 3).c_str(),
+					top_costs(cost_shares(t.cost, t.cpu_s), 4).c_str());
 			std::fflush(stdout);
 		}
 		samples.push_back(std::move(s));
+		target.push_back(std::move(t));
 	};
 	const int steps = ui->tutorial()->view().steps;
 	std::string ended = "complete";
@@ -445,34 +452,39 @@ int pace(int argc, char **argv) {
 		std::printf("{\"id\": \"%s\", \"samples\": 0, \"ended\": %s}\n", id.c_str(), nlohmann::json(ended).dump().c_str());
 		return !sampled && ended == "complete" ? 0 : 1;
 	}
-	const auto worst = std::min_element(samples.begin(), samples.end(), [](const Sample &a, const Sample &b) { return a.capacity < b.capacity; });
-	double cpu = 0.0;
-	int64_t most_steps = 0, all_steps = 0; // (the steps are the run's own, the same on any machine: what the gate holds)
-	std::vector<std::pair<std::string, double>> cost_all; // (Stage 149) every sample's cost, part by part
-	for (const Sample &s : samples) {
-		cpu += s.cpu_s;
-		most_steps = std::max<int64_t>(most_steps, s.steps);
-		all_steps += s.steps;
-		cost_all.resize(std::max(cost_all.size(), s.cost.size()));
-		for (size_t k = 0; k < s.cost.size(); ++k) {
-			cost_all[k].first = s.cost[k].first;
-			cost_all[k].second += s.cost[k].second;
+	// a run's samples summed: its worst, its steps (the run's own, the same on any machine: what the gate holds), its cost
+	const auto summary = [](const std::vector<Sample> &of) {
+		const auto worst = std::min_element(of.begin(), of.end(), [](const Sample &a, const Sample &b) { return a.capacity < b.capacity; });
+		double cpu = 0.0;
+		int64_t most_steps = 0, all_steps = 0;
+		std::vector<std::pair<std::string, double>> cost_all; // (Stage 149) every sample's cost, part by part
+		for (const Sample &s : of) {
+			cpu += s.cpu_s;
+			most_steps = std::max<int64_t>(most_steps, s.steps);
+			all_steps += s.steps;
+			cost_all.resize(std::max(cost_all.size(), s.cost.size()));
+			for (size_t k = 0; k < s.cost.size(); ++k) {
+				cost_all[k].first = s.cost[k].first;
+				cost_all[k].second += s.cost[k].second;
+			}
 		}
-	}
-	const double mean = SAMPLE_S * static_cast<double>(samples.size()) / std::max(cpu, 1e-9);
-	nlohmann::json out;
+		nlohmann::json out;
+		out["samples"] = of.size();
+		out["worst"] = worst->capacity;
+		out["worst_speed"] = worst->capacity * BUDGET_SHARE;
+		out["at"] = worst->at;
+		out["steps"] = worst->steps;
+		out["most_steps"] = most_steps;
+		out["all_steps"] = all_steps;
+		out["reasons"] = top_reasons(*worst, 3);
+		out["mean"] = SAMPLE_S * static_cast<double>(of.size()) / std::max(cpu, 1e-9);
+		out["cost"] = cost_shares(worst->cost, worst->cpu_s); // (Stage 149) the worst sample's CPU by the step's parts
+		out["cost_all"] = cost_shares(cost_all, cpu); // (and every sample's)
+		return out;
+	};
+	nlohmann::json out = summary(samples);
 	out["id"] = id;
-	out["samples"] = samples.size();
-	out["worst"] = worst->capacity;
-	out["worst_speed"] = worst->capacity * BUDGET_SHARE;
-	out["at"] = worst->at;
-	out["steps"] = worst->steps;
-	out["most_steps"] = most_steps;
-	out["all_steps"] = all_steps;
-	out["reasons"] = top_reasons(*worst, 3);
-	out["mean"] = mean;
-	out["cost"] = cost_shares(worst->cost, worst->cpu_s); // (Stage 149) the worst sample's CPU by the step's parts
-	out["cost_all"] = cost_shares(cost_all, cpu); // (and every sample's)
+	out["x100"] = summary(target); // (Stage 157) the same points at the target's cap
 	out["ended"] = ended;
 	std::printf("%s\n", out.dump().c_str());
 	return ended == "complete" ? 0 : 1;

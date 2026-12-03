@@ -114,7 +114,8 @@ solution, then recover pure water and grow copper sulfate crystals.
     pupil's gestures, sampled ten of the lab's seconds at a time at the 10x step's cap) is held to its record
     (`data/pace.json`): the guide's steps, the run's own and the same on every machine, a tenth over at most; the CPU's,
     loosely, half. A sample checks the first step of each frame against every invariant, as the screen does (Stage
-    154). 65 of 71 experiments at 10x or more (Stage 154); the rest (ammine, alum, bell_jar, copper_cycle,
+    154). (Stage 157) Each point is sampled at 100x's step's cap too (1.67 s), its record beside the 10x one and held
+    alike: 20 of 72 experiments at 100x or more there. 65 of 71 experiments at 10x or more (Stage 154); the rest (ammine, alum, bell_jar, copper_cycle,
     activity_series, peroxide) the equilibria's and the hidden heat's, the redesign's (`docs/roadmap/REDESIGN.md`).
   - **Where a step's cost goes, and the settlings' corpus** (Stage 149, `docs/TDD_149_CORPUS.md`). A sample tells
     where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`, a host's clock): each of the
