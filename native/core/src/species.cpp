@@ -504,7 +504,6 @@ std::optional<HalfReaction> HalfReaction::make(const SpeciesTable &table, std::s
 		set_why(why, "half-reaction " + name + " has 1 to " + std::to_string(MAX_TERMS) + " terms");
 		return std::nullopt;
 	}
-	bool solid = false;
 	for (size_t i = 0; i < terms.size(); ++i) {
 		if (!table.has(terms[i].species)) {
 			set_why(why, "half-reaction " + name + " names a species the table does not have");
@@ -523,21 +522,12 @@ std::optional<HalfReaction> HalfReaction::make(const SpeciesTable &table, std::s
 			set_why(why, "half-reaction " + name + " names a formula unit: a half-reaction is written in ions");
 			return std::nullopt;
 		}
-		if (def.phase == Phase::Gas) {
-			set_why(why, "half-reaction " + name + " names a gas: an electrode's gas is not yet modelled");
-			return std::nullopt;
-		}
-		solid = solid || def.phase == Phase::Solid;
 		for (size_t j = 0; j < i; ++j) {
 			if (terms[j].species == terms[i].species) {
 				set_why(why, "half-reaction " + name + " names a species twice");
 				return std::nullopt;
 			}
 		}
-	}
-	if (!solid) {
-		set_why(why, "half-reaction " + name + " has no solid: the metal's side of it is a solid");
-		return std::nullopt;
 	}
 	if (electrons < 1 || electrons > 8) {
 		set_why(why, "half-reaction " + name + " takes 1 to 8 electrons");

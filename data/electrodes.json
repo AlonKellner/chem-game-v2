@@ -9,6 +9,26 @@
 		{
 			"id": "copper",
 			"equation": "Cu+2(aq) + 2 e- -> Cu(s)"
+		},
+		{
+			"id": "hydrogen",
+			"equation": "2 H+1(aq) + 2 e- -> H2(g)"
+		},
+		{
+			"id": "water_hydrogen",
+			"equation": "2 H2O(l) + 2 e- -> H2(g) + 2 OH-1(aq)"
+		},
+		{
+			"id": "oxygen",
+			"equation": "O2(g) + 4 H+1(aq) + 4 e- -> 2 H2O(l)"
+		},
+		{
+			"id": "water_oxygen",
+			"equation": "O2(g) + 2 H2O(l) + 4 e- -> 4 OH-1(aq)"
+		},
+		{
+			"id": "iodine",
+			"equation": "I3-1(aq) + 2 e- -> 3 I-1(aq)"
 		}
 	],
 	"materials": [
