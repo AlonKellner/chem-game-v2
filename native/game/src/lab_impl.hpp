@@ -75,6 +75,16 @@ inline bool checks_allowed() {
 	return allowed;
 }
 
+// (Stage 158) LAB_SOLVE=1: every lab of the process settles its open cells by the solve (Simulation::set_solving): for
+// measuring what that changes, before it is the game's own
+inline bool solve_asked() {
+	static const bool asked = [] {
+		const char *v = std::getenv("LAB_SOLVE");
+		return v != nullptr && std::strcmp(v, "1") == 0;
+	}();
+	return asked;
+}
+
 constexpr double PAPER_DRAINED_CM = 0.3; // a filter cone this shallow is drained: its stem runs out (Stage 59)
 constexpr double STIRRED = 3.0; // a stirred vessel's mixing (GAME_SPEC §7); since Stage 57 it changes no rate (kept in saves)
 constexpr double STIRRED_W_KG = 0.1; // a stirred beaker's dissipation, W/kg, for "stirring would make it faster" (Stage 57)

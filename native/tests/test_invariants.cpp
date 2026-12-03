@@ -448,6 +448,38 @@ StepTrace clean_phase(std::vector<Reaction> &equilibria) {
 
 } // namespace
 
+TEST_CASE("invariants: a cell settled by its solve to less entropy is detected though everything is conserved: T1 (Stage 158)") {
+	// one honest step of water under dry air, its settling the solve's (World::settle: an entry of no one reaction)
+	bool ok = false;
+	World::Builder b(builtin_species());
+	const CellId cell = b.add_cell("cell");
+	b.set_amount(cell, builtin::water, amount_from_mol(1.0, ok)).set_amount(cell, builtin::nitrogen, amount_from_mol(1.0, ok));
+	b.set_temperature(cell, 298.15);
+	auto world = b.build();
+	REQUIRE(world.has_value());
+	Simulation sim(std::move(*world), shipped_reactions());
+	sim.set_solving(true);
+	StepTrace t = sim.step();
+	CHECK(check_all(builtin_species(), t, sim.equilibria()).empty());
+	size_t settled = t.ledger.size();
+	for (size_t i = 0; i < t.ledger.size(); ++i) {
+		if (t.ledger[i].kind == LedgerEntry::Kind::Transform && t.ledger[i].extent == 0 && !t.ledger[i].delta.empty()) {
+			settled = i;
+		}
+	}
+	REQUIRE(settled < t.ledger.size());
+	// the same change three times over, in the ledger and in the state: past the balance, further than it began
+	for (SpeciesAmount &d : t.ledger[settled].delta) {
+		t.after.cells[0].amount[static_cast<size_t>(d.species.index)] += 2 * d.amount.quanta;
+		d.amount.quanta *= 3;
+	}
+	const Violations v = check_all(builtin_species(), t, sim.equilibria());
+	CHECK(has(v, "T1"));
+	CHECK(has(v, "P1")); // and it is not at its balance
+	CHECK_FALSE(has(v, "C1"));
+	CHECK_FALSE(has(v, "C5"));
+}
+
 TEST_CASE("invariants: a cell away from its phase equilibrium is detected: P1 (Stage 5)") {
 	std::vector<Reaction> equilibria;
 	const StepTrace honest = clean_phase(equilibria);

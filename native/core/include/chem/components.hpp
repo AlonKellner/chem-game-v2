@@ -33,10 +33,12 @@ struct Components {
 	bool whole = false;
 };
 
-// Of reactions (their terms): the columns are the species they name.
-Components components_of(std::span<const Reaction> reactions);
+// Of reactions (their terms): the columns are the species they name. `factors` false: the invariant factors are
+// left unfound (`factors` empty, `whole` false), for one that has them of the whole set already (Stage 158: a cell's
+// solve, of the reactions that can go in it: the sums and the rank are what it reads).
+Components components_of(std::span<const Reaction> reactions, bool factors = true);
 // Of a matrix, a row a reaction and a column a species, each entry the species' stoichiometric number (rows of one
 // length): `species` are then the columns' indices. What datagen and the tests give.
-Components components_of(const std::vector<std::vector<int64_t>> &rows);
+Components components_of(const std::vector<std::vector<int64_t>> &rows, bool factors = true);
 
 } // namespace chem

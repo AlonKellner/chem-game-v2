@@ -707,6 +707,12 @@ public:
 	// backwards. Refused, with the state untouched, unless the cell holds what
 	// is consumed and nothing overflows.
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
+	// (Stage 158, GAME_SPEC §4.3, §8: a cell settled by its solve) Primitive 2 for several reactions at once: the change
+	// of each species inside one cell given whole (`delta`, signed), energy unchanged, as a solve of the cell's
+	// equilibrium leaves it. Refused, with the state untouched, unless it keeps every element and the charge (what any
+	// combination of balanced reactions keeps, and nothing else does), leaves no amount under nought and nothing
+	// overflows. One ledger entry: a Transform of no one reaction (its extent 0).
+	Refusal settle(CellId cell, std::span<const SpeciesAmount> delta);
 
 	// Primitive 3 (Stage 110, GAME_SPEC §4.3). One circuit's current over a step, applied at once: its legs. Refused,
 	// with the state untouched, unless each leg runs along an open edge between its two cells (an electrode's between
