@@ -1159,8 +1159,18 @@ void Simulation::conduct_heat() {
 				}
 				for (const size_t u : nodes_of[root_k]) {
 					const CellId id{ cell_of[u] };
-					if (!thermal(id).sealed) {
-						continue;
+					// (Stage 155) and every other cell, within T1's own slack (a ten-millionth of the temperature and its
+					// quanta): a thin layer the circuit has heated, holding the gas its electrode made before it rises, is no
+					// straight line either (0.013 K past its network at 0.3 A through potassium iodide)
+					const bool sealed = thermal(id).sealed;
+					double slack = 0.0;
+					if (!sealed) {
+						size_t touching = 0;
+						for (const size_t k : ls) {
+							touching += links[k].a == static_cast<int32_t>(u) || links[k].b == static_cast<int32_t>(u) ? 1 : 0;
+						}
+						const double capacity = thermal(id).heat_capacity;
+						slack = 0.5 * (1e-7 * hi + (capacity > 0.0 ? 2.0 * static_cast<double>(touching + nodes_of[root_k].size() + 1) * JOULE_PER_QUANTUM / capacity : 0.0));
 					}
 					double gain = 0.0; // J into it over the step
 					for (const size_t k : ls) {
@@ -1174,7 +1184,7 @@ void Simulation::conduct_heat() {
 						CellState state = world_.snapshot_cell(id);
 						state.energy += std::llround(of * gain / JOULE_PER_QUANTUM);
 						const Thermal ends = thermal_state(world_.species(), state, &world_.meta(id));
-						return ends.defined && ends.temperature >= lo && ends.temperature <= hi;
+						return ends.defined && ends.temperature >= lo - slack && ends.temperature <= hi + slack;
 					};
 					if (within(share)) {
 						continue;

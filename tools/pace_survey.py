@@ -53,19 +53,24 @@ def main():
 	with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
 		for row in pool.map(lambda e: survey(e, args.limit), experiments):
 			rows.append(row)
-			print('%-22s %s' % (row['id'], 'speed %.1fx' % row['worst_speed'] if 'worst_speed' in row else row.get('ended')), flush=True)
+			x100 = row.get('x100', {})
+			print('%-22s %s' % (row['id'], 'speed %.1fx, at 100x\'s cap %.1fx' % (row['worst_speed'], x100.get('worst_speed', 0.0)) if 'worst_speed' in row else row.get('ended')), flush=True)
 	os.makedirs(os.path.dirname(args.out), exist_ok=True)
 	json.dump(rows, open(args.out, 'w'), indent=1)
 	rows.sort(key=lambda r: r.get('worst_speed', -1.0))
-	print('\n| experiment | worst speed | lab s / CPU s | mean | samples | where | what held its steps | where its cost goes | ended |')
-	print('|---|---|---|---|---|---|---|---|---|')
+	print('\n| experiment | worst speed | lab s / CPU s | mean | samples | where | what held its steps | where its cost goes | at 100x\'s cap (Stage 157): worst speed, where, what held its steps | ended |')
+	print('|---|---|---|---|---|---|---|---|---|---|')
 	for r in rows:
 		if 'worst' in r:
-			print('| %s | %.1fx | %.1f | %.1f | %d | %s | %s | %s | %s |' % (r['id'], r['worst_speed'], r['worst'], r['mean'], r['samples'], r['at'], r['reasons'], top_costs(r), r['ended']))
+			t = r.get('x100', {})
+			target = '%.1fx, %s, %s' % (t['worst_speed'], t['at'], t['reasons']) if 'worst_speed' in t else ''
+			print('| %s | %.1fx | %.1f | %.1f | %d | %s | %s | %s | %s | %s |' % (r['id'], r['worst_speed'], r['worst'], r['mean'], r['samples'], r['at'], r['reasons'], top_costs(r), target, r['ended']))
 		else:
-			print('| %s | | | | 0 | | | | %s |' % (r['id'], r['ended']))
+			print('| %s | | | | 0 | | | | | %s |' % (r['id'], r['ended']))
 	slow = [r['id'] for r in rows if r.get('worst_speed', 0.0) < 10.0]
 	print('\n%d experiments, %d under 10x: %s' % (len(rows), len(slow), ', '.join(slow)))
+	under = [r['id'] for r in rows if r.get('x100', {}).get('worst_speed', 0.0) < 100.0]
+	print('%d under 100x at 100x\'s cap (Stage 157): %s' % (len(under), ', '.join(sorted(under, key=lambda i: next(r.get('x100', {}).get('worst_speed', 0.0) for r in rows if r['id'] == i)))))
 	return 0
 
 

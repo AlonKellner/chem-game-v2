@@ -60,11 +60,11 @@ made general:
 
 - **A plume at the rod**: an electrode's gas bubbles up through the whole liquid, as a reaction's does; a column of
   bubbles at the rod's x (the plan's closed-form chord beside `bubbles_at`) is not drawn.
-- **0.3 A through potassium iodide** leaves, after some 500 steps, a thin layer 0.013 K past its network's warmest
+- **(Stage 155: fixed, `docs/TDD_155_ELECTROCHEMISTRY_FOLLOWUPS.md`)** 0.3 A through potassium iodide left, after some 500 steps, a thin layer 0.013 K past its network's warmest
   cell after heat conduction (T1). `conduct_heat` solves its network implicitly from each cell's heat capacity at the
   step's start; a thin layer of little liquid heated by the current is far from linear there. The experiment runs at
   0.1 A (a classroom's pencil-lead current), where three minutes hold every invariant.
-- **The two sides mix** within minutes (Stage 112's exchange by their densities, no divider): the colours are a few
+- **(Stage 155: the experiment lays a divider)** The two sides mix within minutes (Stage 112's exchange by their densities, no divider): the colours are a few
   times apart while the current runs, not kept apart as in a U-tube. A divider (a porous pot) would keep them.
 - Graphite as a rod's polycrystalline (rougher, the extraordinary ray mixed in) not read.
 - A supply's or a meter's settings rigged to a controller (the plan's "a controller can hold a current"): not yet.

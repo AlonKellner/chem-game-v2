@@ -2246,13 +2246,19 @@ Violations check_J2(const SpeciesTable &, const StepTrace &trace) {
 			say("an interface's half-reaction ran the other way to its current");
 		}
 	}
+	double rounding = 2.0;
+	for (const Conducted::Interface &i : r.interfaces) {
+		const HalfReaction *half = nullptr;
+		rounding += half_of(i.half, half) ? static_cast<double>(half->electrons()) : 2.0;
+	}
 	for (const Conducted::Segment &g : r.segments) {
 		if (g.amps * (g.drop - g.emf) < -1e-15) {
 			say("a segment's current runs up its potential's fall");
 		}
-		// (a charge less than two quanta's worth of the step's current is a rounding's)
+		// (a charge less than two quanta's worth of the step's current is a rounding's; Stage 155: and the electrons of
+		// the circuit's interfaces together, whose whole quanta its spanning tree's segments balance)
 		const double quanta = g.amps * trace.seconds / (FARADAY * MOL_PER_QUANTUM);
-		if (g.charge != 0 && (quanta > 2.0 || quanta < -2.0) && (g.charge > 0) != (quanta > 0.0)) {
+		if (g.charge != 0 && (quanta > rounding || quanta < -rounding) && (g.charge > 0) != (quanta > 0.0)) {
 			say("a segment's ions carried charge against its current");
 		}
 	}
@@ -2381,9 +2387,12 @@ Violations check_J3(const SpeciesTable &table, const StepTrace &trace) {
 				}
 			}
 			const double target = sh.t / total * q / static_cast<double>(sh.z);
-			// within a whole ion of its share, unless the ion ran short (half of what its cell held) and others closed it
+			// within a whole ion of its share, unless the ion ran short (half of what its cell held) and others closed it;
+			// (Stage 155) a monovalent ion one more where a divalent one's odd unit is left for it to close
 			const bool short_of = moved >= sh.holds / 2;
-			if (!short_of && (static_cast<double>(moved) < target - 1.0 - 1e-9 * target || static_cast<double>(moved) > target + 1.0 + 1e-9 * target)) {
+			const bool odd = sh.z == 1 && std::any_of(shares.begin(), shares.end(), [](const Share &o) { return o.z > 1; });
+			const double slack = odd ? 2.0 : 1.0;
+			if (!short_of && (static_cast<double>(moved) < target - slack - 1e-9 * target || static_cast<double>(moved) > target + slack + 1e-9 * target)) {
 				say(std::string("an ion's share of a segment's charge is not its transport number's: ") + std::string(table.species(sh.species).id) +
 						text(" moved %lld quanta, its share %lld", moved, static_cast<long long>(target)));
 			}

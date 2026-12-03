@@ -1,5 +1,26 @@
 # GAME_SPEC version history
 
+## 0.157.1 (2026-12-03, Stage 155; electrochemistry's follow-ups: a divider for the iodide, the battery's discharge, 0.3 A; signed off by the user: "Approved, land and proceed")
+
+- §4, §9, §13 and §18, **electrochemistry's follow-ups** (`docs/TDD_155_ELECTROCHEMISTRY_FOLLOWUPS.md`; the user,
+  2026-12-03): `iodide_electrolysis` lays a **porous divider** between its rods, its two colours apart for minutes (the
+  pink 126 times on the cathode's side); `battery` goes on to a **discharge** through 10 Ω and the multimeter for ten
+  minutes, the first zinc weighed before and after (30 mA, 18 C, 6.2 mg, Faraday's). **0.3 A through potassium iodide**
+  holds every invariant: heat conduction holds back a network that would leave any cell past its extremes by its own
+  state (Stage 100's guard for every cell, within T1's slack: the demo and the sessions unchanged); the circuit's solve
+  finished within 10⁻¹⁰ of its largest current, a stalled one taken within 10⁻⁸; a segment's remainders a unit at a
+  time; J2's rounding the interfaces' electrons together, J3's a divalent ion's odd unit. A bubble plume at the rod:
+  Open, a renderer stage of its own.
+## 0.157.0 (2026-12-03, Stage 157; the pace at the target's step; signed off by the user: "Approved, land")
+
+- §3, **the pace floors at 100x's step too** (Stage 157, `docs/TDD_157_PACE_100X.md`; the roadmap's T-DEV-4; the user,
+  2026-12-03: R-CORE-1 is 100x in every experiment while no hand is at work, and "Take it"): at each point a second
+  sample at the 100x step's cap (1.67 s), checked as the screen checks at 100x; its record beside the 10x one
+  (`data/pace.json`'s `x100`), held alike by `tools/check_pace.py`. At 100x's cap: 20 of 72 experiments at 100x or
+  more, 23 at 30x to 100x, 24 at 10x to 30x, 5 under 10x. The 10x figures' steps unchanged.
+- The `pace_<id>` entries are the release tree's alone: under the sanitizers their CPU fell under 24 floors (main's
+  verification after Stage 148).
+
 ## 0.154.1 (2026-12-03, Stage 152; an open cell's fast equilibrium as one solve, held to the step's settling and to the corpus; signed off by the user: "Approved, land 152 and proceed")
 
 - `docs/TDD_152_EQUILIBRIUM.md` (GAME_SPEC §8, A cell's equilibrium as one solve; the redesign's T-CORE-5, its

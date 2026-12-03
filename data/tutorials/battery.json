@@ -1,6 +1,6 @@
 {
 	"format": "chem-tutorial/1",
-	"note": "An experiment (GAME_SPEC §9 Cells and circuits, §13; Stage 140) on data/benches/battery.json: Daniell cells in porous pots; one leaves a red LED dark, two in series light it.",
+	"note": "An experiment (GAME_SPEC §9 Cells and circuits, §13; Stage 140) on data/benches/battery.json: Daniell cells in porous pots; one leaves a red LED dark, two in series light it; then a discharge through a resistor, the zinc weighed before and after (Stage 155).",
 	"title": "Experiment: a battery of Daniell cells",
 	"bench": "../benches/battery.json",
 	"report": [
@@ -52,11 +52,53 @@
 				}
 			],
 			"why": "Zinc is the negative terminal: it dissolves as Zn2+ and gives its electrons to the wire. They run through the wire round to the copper, where Cu2+ takes them: the conventional current the other way, out of the copper (+), through the LED from its anode to its cathode, into the zinc (-)."
+		},
+		{
+			"label": "the zinc lost in the discharge",
+			"unit": "mg",
+			"truth": "6.2",
+			"tolerance": 1.0,
+			"why": "Its mass before less its mass after. Some 30 mA for ten minutes is 18 C; each zinc atom gives two electrons: 18 C / (2 x 96485 C/mol) x 65.38 g/mol = 6.2 mg."
 		}
 	],
 	"steps": [
 		{
-			"part": "The cells",
+			"part": "Before",
+			"title": "Weigh the first zinc",
+			"text": "Drag zinc1 onto the balance, then select the balance and record what it reads.",
+			"why": "The zinc dissolves as the battery runs: weighed before and after, what it lost is the charge it gave, two electrons for each atom.",
+			"checks": [
+				{
+					"text": "zinc1 on the balance",
+					"when": {
+						"item": "scale",
+						"under": "zinc1"
+					}
+				},
+				{
+					"text": "its mass recorded",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:zinc1",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
+				}
+			]
+		},
+		{
 			"title": "The rods into their pots",
 			"text": "Drag each zinc rod into its pot first (it stands on the left, in the zinc sulfate), then its copper rod (on the right, in the copper sulfate): zinc1 and copper1 into pot1, zinc2 and copper2 into pot2.",
 			"why": "A porous pot keeps the two solutions apart while letting their ions through: a Daniell cell in one beaker.",
@@ -115,7 +157,8 @@
 						"item:pot2"
 					]
 				}
-			]
+			],
+			"part": "The cells"
 		},
 		{
 			"part": "One cell",
@@ -230,6 +273,143 @@
 				},
 				{
 					"click": "clip:copper2"
+				}
+			]
+		},
+		{
+			"part": "Discharge",
+			"title": "Through a resistor",
+			"text": "Take the LED out: click its anode, then its cathode, to take their leads off. Then the resistor's end a, then copper2's top; its end b, then the multimeter's mA jack; the multimeter's com, then zinc1's top.",
+			"why": "A 10 ohm resistor draws far more than the LED: the meter in series reads the current that dissolves the zinc.",
+			"checks": [
+				{
+					"text": "the resistor and the meter across the battery",
+					"when": {
+						"all": [
+							{
+								"lead": [
+									"r.a",
+									"copper2"
+								]
+							},
+							{
+								"lead": [
+									"r.b",
+									"meter.a"
+								]
+							},
+							{
+								"lead": [
+									"meter.com",
+									"zinc1"
+								]
+							}
+						]
+					}
+				},
+				{
+					"text": "a current",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "meter",
+							"what": "amps"
+						},
+						"compare": "above",
+						"value": 0.01
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "jack:led.anode"
+				},
+				{
+					"click": "jack:led.cathode"
+				},
+				{
+					"click": "jack:r.a"
+				},
+				{
+					"click": "clip:copper2"
+				},
+				{
+					"click": "jack:r.b"
+				},
+				{
+					"click": "jack:meter.a"
+				},
+				{
+					"click": "jack:meter.com"
+				},
+				{
+					"click": "clip:zinc1"
+				}
+			]
+		},
+		{
+			"title": "Ten minutes",
+			"text": "Select the multimeter and record its current; then let it run ten minutes.",
+			"why": "The charge is the current times the time. The current falls a little as the cells run down: note it again at the end if you like.",
+			"checks": [
+				{
+					"text": "the current recorded",
+					"when": {
+						"item": "meter",
+						"recorded": "amps"
+					}
+				},
+				{
+					"text": "ten minutes",
+					"wait": true,
+					"when": {
+						"step_s": 600
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:meter"
+				},
+				{
+					"click": "record:meter:amps"
+				}
+			]
+		},
+		{
+			"part": "After",
+			"title": "Weigh the zinc again",
+			"text": "Drag zinc1 onto the balance, then select the balance and record what it reads.",
+			"why": "Lifted out of its pot the circuit is broken; its mass now, against before, is the zinc that went into the solution as Zn2+.",
+			"checks": [
+				{
+					"text": "zinc1 on the balance",
+					"when": {
+						"item": "scale",
+						"under": "zinc1"
+					}
+				},
+				{
+					"text": "its mass recorded again",
+					"when": {
+						"item": "scale",
+						"recorded": "reads_g",
+						"recorded_count": 2
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:zinc1",
+						"item:scale"
+					]
+				},
+				{
+					"click": "item:scale"
+				},
+				{
+					"click": "record:scale:reads_g"
 				}
 			]
 		}
