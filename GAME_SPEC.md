@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.157.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.157.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -363,7 +363,10 @@ reactions to the step, gas activities, affinity and the affinity factor.
   `C_eff = C_a C_b / (C_a + C_b)` (against a reservoir, the cell's capacity). Between two reservoirs, `Q = UA ΔT h`.
   An edge moves `UA` times its difference's integral over the step; on the tree of each network's strongest edges (to
   a reservoir where it meets one, else to its largest cell) what the cells' own changes, `C ΔT`, and the other edges
-  leave it (a 1e9 W/K edge at a speck: no difference of large terms).
+  leave it (a 1e9 W/K edge at a speck: no difference of large terms). A network runs as far as leaves each of its cells, by its own
+  state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
+  temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
+  electrode made).
 - **Quantisation.** `Q` becomes whole quanta through the edge's carried remainder. The remainder
   is dropped when its heat changes sign. Below one quantum along an edge whose ends what is under a quantum would
   equalise, nothing moves and nothing is carried, so a world at rest is static.
@@ -1765,7 +1768,9 @@ no cell is ever charged.
   left short is refused). Every interface's η Q is heat, a current under a quantum's this step too (its matter carried);
   an ion carries its enthalpy from the cell it leaves, the cell it enters taking the difference as heat; the electrons'
   enthalpy is taken at 25 C (nought on the hydrogen scale), for the electrons cancel over a circuit only at one
-  temperature. The Newton step has a floor of conductance on each node (10⁻⁹ S) for a node no branch gives a slope at.
+  temperature. The Newton step has a floor of conductance on each node (10⁻⁹ S) for a node no branch gives a slope at. (Stage
+  155) Its tolerance is also 10⁻¹⁰ of the largest branch's current, and a solve that stalls is taken within 10⁻⁸ of
+  it; a segment's remainders are placed a unit at a time, first to ions still within their share.
 
 **Demo subset:**
 - CuSO₄ and H₂SO₄ as electrolytes of their ions (§4.6, §10). CuSO₄(aq)'s `Hf`, `S°` and `Cp` are
@@ -3515,6 +3520,9 @@ thermometers. It reads what its own mercury does.
   tutorial may check a lead (`"lead": [a, b]`).
 - **The experiments** (Stage 140): `battery`, Daniell cells in porous pots (Stage 112's dividers): one cell's 1.1 V leaves
   the LED dark, two in series light it (about 1.7 mA).
+- **The experiments** (Stage 155): `battery` goes on to a discharge, a 10 Ω resistor and the multimeter in series for ten
+  minutes, the first zinc weighed before and after (some 6 mg); `iodide_electrolysis` lays a porous divider between its
+  rods, so its two colours stay apart.
 - **The experiments** (Stage 151): `electroplating` (curriculum 49: the cathode weighed before and after ten minutes at
   0.2 A in acid copper sulfate, Faraday's constant from Q M / 2Δm) and `iodide_electrolysis` (two graphite rods in
   potassium iodide with phenolphthalein at 6 V: the cathode's side pink with hydrogen, the anode's yellow-brown with
@@ -5185,8 +5193,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | G4 | A control following a controller by PWM is on, over each whole period, for the steps the level at the period's start gives (its share of the period, rounded to a whole step) | exact | 26 |
 | E1 | A gas exchanged at an open mouth moves only down its mole fraction's difference (Stage 50; `chem/invariants.hpp`): along an open edge that exchanges gas (by diffusion or, Stage 111, by buoyancy) and joins the two cells, no further than to equal fractions; every other gas transfer still bulk flow (T1). It fires on a gas moved against its fraction, a move a thousand times what equalises, and an exchange along an edge that does not exchange | exact | 50 |
 | J1 | A circuit's step is whole (Stage 110; `chem/invariants.hpp`): each `conduct` entry's legs are its cells' changes; each electrode's half-reaction is balanced in its elements and carries the charge of its electrons; at every metal node of the circuit the electrons in are the electrons out (Kirchhoff's current law, in whole quanta); each liquid cell's charge in is its charge out; each leg runs along an open edge of the circuit's own (an electrode's contact, a side, column or tube edge between its liquid cells, or its supplies' and loads' edges) | exact | 110 |
-| J2 | A circuit runs downhill (Stage 110): each interface's extent has the sign of its electrochemical affinity, A + nF(V_metal − φ_solution), as the cells were when the step began; each ionic segment's charge goes the way of its potential's fall less its diffusion potential; every passive element (a lead, a meter, a resistor, an LED) takes energy (V Q ≥ 0); only a supply takes work from the mains | exact | 110 |
-| J3 | A circuit's current is its law's (Stage 110): each interface's the Butler–Volmer law capped by its limiting current (§9) recomputed from its data and its recorded overpotential, each segment's its potential's fall less its diffusion potential over its resistance recomputed from the conductivity and the geometry, each ion's share of a segment's charge its transport number in the cell it leaves, every node's currents summing to nought; within the rounding of whole quanta and the solve's tolerance | tolerance | 110 |
+| J2 | A circuit runs downhill (Stage 110): each interface's extent has the sign of its electrochemical affinity, A + nF(V_metal − φ_solution), as the cells were when the step began; each ionic segment's charge goes the way of its potential's fall less its diffusion potential; every passive element (a lead, a meter, a resistor, an LED) takes energy (V Q ≥ 0); only a supply takes work from the mains | exact (Stage 155: a segment's ions against its current past two quanta and the electrons of the circuit's interfaces together, its spanning tree's rounding) | 110 |
+| J3 | A circuit's current is its law's (Stage 110): each interface's the Butler–Volmer law capped by its limiting current (§9) recomputed from its data and its recorded overpotential, each segment's its potential's fall less its diffusion potential over its resistance recomputed from the conductivity and the geometry, each ion's share of a segment's charge its transport number in the cell it leaves, every node's currents summing to nought; within the rounding of whole quanta and the solve's tolerance | tolerance (Stage 155: a monovalent ion within two wholes where a divalent one takes part: it closes the odd unit) | 110 |
 | J4 | A circuit's energy is its work and its heats (Stage 110): the mains gives each supply's V Q (Stage 139: held to it) and the room takes each load's V Q, to a quantum a leg; each liquid cell takes, besides the enthalpy of what it gained and lost, its interfaces' η Q and reversible heat and its share of each segment's I² R dt | tolerance | 110, 139 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |

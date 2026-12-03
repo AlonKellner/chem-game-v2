@@ -37,6 +37,6 @@ refactor session's core lane to branch from (agreed 2026-12-03).
 
 ## Open
 
-- The discharge through a resistor, volts and amps logged against time, the zinc weighed: a later step.
+- (Stage 155: done, the discharge through 10 Ω and the zinc weighed) volts and amps logged against time: not yet.
 - An LED's light lights nothing else in the room (its glow is its own core's).
 - A porous pot's resistance inside not read against a beaker cell's measurement.
