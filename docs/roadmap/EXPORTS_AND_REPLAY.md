@@ -44,15 +44,19 @@ runs. With `whole = true`, which the screen always uses, a step's length does no
 (`lab_step.cpp:278-280,334-339`). So the k-th step after a state is the same whatever frame it falls in.
 
 **So the journal needs only:**
-- each `Lab::run` call's `longest`, `steps` and `done`;
+- each `Lab::run` call's `longest` and `done` (the clock's ticks it ran: with whole steps they fix where each step
+  ends, so a count of steps adds nothing, and would mean nothing once parts of a bench step by their own guides:
+  `REDESIGN.md` T-CORE-12; Stage 146, agreed with Stage 145's session);
 - every command;
 - every replacement of the lab.
 
 With these it reproduces the digest bit for bit. Invariant D1 (GAME_SPEC.md:4818) already promises this. Runs at
 one speed with nothing between them merge into one record (D1 again), which keeps the journal small.
 
-**The limit.** Bit-exactness holds for the same binary on the same architecture. The build sets no `-ffp-contract`,
-and clang may fuse multiply-adds on arm64 but not on x86-64. §7 asks the user whether to fix this.
+**The limit.** Bit-exactness is the design across architectures: every chem target is built with
+`-ffp-contract=off -fno-fast-math` (`native/cmake/fp.cmake`, since Stage 0; MSVC's `/fp:precise`), and the core
+computes its own `exp` and `log`. What is not done yet is the check: no gate replays one build's sessions on a
+second architecture (R-CORE-3). (Corrected at Stage 146: this paragraph said the build set no such flag.)
 
 ### 2.2 Where it hooks
 
@@ -225,8 +229,8 @@ instructor mode.
 ## 8. Open: questions for the user
 
 1. Should the screen layer always be recorded (about 1–1.5 MB per 3 hours), local only by default?
-2. Floating point across architectures: add `-ffp-contract=off` so journals replay on both arm64 and x86? That
-   changes every golden and needs approval. The alternative binds replay to a build and architecture.
+2. ~~Floating point across architectures: add `-ffp-contract=off`?~~ **Closed (Stage 146):** the flag is set on every
+   target since Stage 0 (§2.1, The limit). Left to do: a gate that replays on a second architecture (R-CORE-3).
 3. Should the spectrophotometer export only what was measured, or gain a scan?
 4. Should the notebook's 2000 cap rise, or should the state keep a count of dropped entries? Either is a save change.
 5. Should a student's export show the report's truth: hidden, after checking, or as the instructor sets?

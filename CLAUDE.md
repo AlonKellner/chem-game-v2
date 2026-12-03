@@ -116,6 +116,6 @@ A land passes the fast tier; main's full verification runs after, once merges st
 - `docs/WORKFLOW.md` — gates and build trees
 - `docs/DATA_SOURCES.md` — physical data and its sources
 - `docs/CURRICULUM.md` — a first-year student's experiments, what each needs (tools, study aids, chemistry) and the order of work; `docs/EXPERIMENTS_ROADMAP.md` the property areas behind it
-- `docs/roadmap/` — what is missing for the first to third years and a professor, the user's requirements with stable ids (`REQUIREMENTS.md`), and the proposed stages (`ROADMAP.md`); a stage that meets a requirement cites its id and updates its row
+- `docs/roadmap/` — what is missing for the first to third years and a professor, the user's requirements with stable ids (`REQUIREMENTS.md`), and the proposed stages (`ROADMAP.md`); a stage that meets a requirement cites its id and updates its row; `REDESIGN.md` the redesign under it (tracks T-CORE, T-LAB, T-REN, T-DEV): read its §3, what every stage keeps, before changing the kernel or the lab
 - `docs/TDD_00_BOOTSTRAP.md` onward — one document per stage
 - Reference for conventions: the sibling repository `ricochet-game-v2`
