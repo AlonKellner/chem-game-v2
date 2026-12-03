@@ -1704,7 +1704,10 @@ no cell is ever charged.
   to its layer, the leads, a meter, and (Stages 139, 140) a supply, a resistor and an LED. **A supply** (Stage 139) holds
   its set voltage through its output's resistance while its current is under its limit, and holds that current past
   it (a bench supply's constant voltage and constant current), the two joined smoothly:
-  `i = −I_set tanh((V_set − ΔV) / (R_out I_set))` out of its positive. Every branch passes more
+  `i = −I_set tanh((V_set − ΔV) / (R_out I_set))` out of its positive. **A diode** (Stage 140, an LED) is Shockley's
+  junction behind its series resistance, `I = I_s (e^{V_j / (n kT/q)} − 1)`, the two joined at an inner node the solve
+  makes for it (as an interface's surface), its junction at the room's temperature; what it takes, its light and its
+  heat, goes to the room. Every branch passes more
   current the more voltage it is given, so the potentials that balance every node minimise one convex function (the
   network's co-content): **solved each step** by Newton's method on the node potentials with a line search on it, the
   state as the step began, and applied as one `conduct` entry. A circuit with no closed loop (a voltmeter's leads on
@@ -3479,6 +3482,14 @@ thermometers. It reads what its own mercury does.
   gel clear. (Stage 151) A graphite rod at Djurišić and Li's reflectance; the supply a case with its two displays and
   its two terminals; the gas an electrode makes bubbles up through its vessel's liquid as a reaction's does (§12; a
   plume at the rod is Open, TDD 151).
+- **An LED and a resistor** (Stage 140; `kind: led`, `kind: resistor` with its `ohms`): an LED is
+  `data/instruments.json`'s `led`, a Kingbright WP7113ID (its forward curve fitted by Shockley's law, §9; red, 627 nm,
+  45 nm wide; 40 mcd at 10 mA, in proportion to its current), its terminals `anode` and `cathode`; a resistor's `a` and
+  `b`. `amps`, the current through either, is a quantity of its own. Lit, an LED's core glows as a lamp's tube does
+  (§12), its spectrum by its current. A lead may begin at a rod's clip (two cells joined rod to rod in series), and a
+  tutorial may check a lead (`"lead": [a, b]`).
+- **The experiments** (Stage 140): `battery`, Daniell cells in porous pots (Stage 112's dividers): one cell's 1.1 V leaves
+  the LED dark, two in series light it (about 1.7 mA).
 - **The experiments** (Stage 151): `electroplating` (curriculum 49: the cathode weighed before and after ten minutes at
   0.2 A in acid copper sulfate, Faraday's constant from Q M / 2Δm) and `iodide_electrolysis` (two graphite rods in
   potassium iodide with phenolphthalein at 6 V: the cathode's side pink with hydrogen, the anode's yellow-brown with
@@ -5366,6 +5377,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | No oxygen on graphite (Stage 139): its couple is not listed; an anode in iodide oxidises the iodide | Graphite gives oxygen in a solution without iodide (with its own corrosion to CO₂), some 0.4 V over water's potential |
 | The gas an electrode makes bubbles up through its vessel's liquid as a reaction's does (Stage 151), not as a plume at the rod | Hydrogen leaves a cathode as a column of fine bubbles rising from the rod, stirring the liquid beside it |
 | The electrons' enthalpy is taken at 25 C at every electrode (Stage 151) | Each electrode is at its own liquid's temperature; the difference (a Thomson-like heat of microjoules) is a convention's |
+| An LED's light (Stage 140): its spectrum by its current, as bright against the room as a lamp at its full power at its test current (judged by eye); its V I all to the room | Its luminous flux is some 12 mlm at 10 mA, its wall-plug efficiency about 0.3 %: nearly all of its V I is heat in its junction |
+| A porous pot's cell (Stage 140) holds some hundreds of ohms inside (its divider's slab and its liquid's paths): two light an LED at a couple of milliamperes | A telegraph's Daniell cell was 3 ohms (1911 Britannica); a beaker's school cell is tens to hundreds |
 | A salt bridge is one slug of gel (Stage 110, the user's choice): what crosses at one end mixes through its whole length at once | A real bridge's ions take weeks to cross 10 cm (L²/D); a beaker's ions reach the other only after the bridge has taken up a share of them comparable to their trace: below a reading's last digit over a lab's hours |
 | An electrode is a rod (Stage 110, the user's choice), a uniform surface over its immersed height in each layer: no edge effects, no roughness, no deposit's own area | A strip's edges and a rough deposit carry more current where the field crowds; the cell's total and its EMF are unchanged |
 | A metal in a solution of a more noble metal's ions both cements by its grains' surface law (§7) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110) | A zinc rod in copper sulfate corrodes by the first alone while no circuit joins it; joined, the circuit's current adds the second |

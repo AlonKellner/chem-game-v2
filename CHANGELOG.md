@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 140; a battery of Daniell cells lights a red LED)
+
+- §9, §13 and §20, **a battery** (`docs/TDD_140_BATTERY.md`; the third of the user's three electrochemistry stages): a
+  **diode** in a circuit, Shockley's junction behind its series resistance (an inner node between them), its V I the
+  room's; a **red LED**, a Kingbright WP7113ID (its forward curve within 20 mV from 1 to 20 mA, an ideality of 3; 627 nm,
+  45 nm wide; its light as a lamp's glow by its current), and a **resistor** in the lab; a lead from a rod's clip; a
+  tutorial's `lead` condition. The experiment **`battery`**: Daniell cells in porous pots, one leaves the LED dark
+  (0.9 µA), two in series light it (1.7 mA).
+
 ## 0.151.1 (2026-12-03, Stage 148; the lab holds its tables: every species and reaction the lab layer looks up, it looks up in the lab's own; signed off by the user: "Approved, land 148 and proceed")
 
 - `docs/TDD_148_TABLES.md` (GAME_SPEC §13, A lab's tables; the redesign's T-LAB-0, toward R-LAB-1): a lab is opened
