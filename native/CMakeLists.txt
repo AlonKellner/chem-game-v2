@@ -486,6 +486,9 @@ if(CHEM_BUILD_TESTS)
     # paths; a binary of the tree in its command is keyed by its content): unchanged, it is not run again. An entry
     # with none runs at every gate. Every file it reads must be named, or a stale pass is kept.
     set_property(TEST pictures_store APPEND PROPERTY LABELS "reads:tools/test_pictures.py" "reads:tools/pictures.py" "reads:data")
+    # (Stage 147) a session whose digests differ from its record told by its readings: within their resolution, or beyond
+    add_test(NAME session_record COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_session_record.py $<TARGET_FILE:chem_tool>)
+    set_property(TEST session_record APPEND PROPERTY LABELS "reads:tools/test_session_record.py" "reads:data" "reads:bench/sessions")
     foreach(t data_sources data_sources_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_sources.py" "reads:data" "reads:docs/DATA_SOURCES.md"
             "reads:native/tests" "reads:engines/godot/tests")

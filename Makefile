@@ -192,9 +192,15 @@ demo-bench: core
 # and approved before it is committed.
 sessions-check: core
 	@for s in data/sessions/*.json; do $(BUILD_CORE)/chem_tool run $$s --quiet --check bench/sessions/$$(basename $$s .json).jsonl | tail -1 || exit 1; done
+# (Stage 147, lab/record.hpp) A digest that moved with every reading within its instrument's resolution of the
+# record's (bench/sessions/NAME.readings.jsonl) is re-recorded as it is, the readings that moved printed for the
+# stage's TDD. A reading beyond its resolution is a change in behaviour: shown and approved first, then APPROVED=1.
 sessions: core
-	@if [ "$(APPROVED)" != 1 ]; then echo "!! make sessions APPROVED=1: only after the user approved the change in behaviour"; exit 1; fi
 	@for s in data/sessions/*.json; do n=$$(basename $$s .json); \
+		$(BUILD_CORE)/chem_tool bench $$s --check bench/sessions/$$n.jsonl > $(BUILD_CORE)/session_$$n.check.txt 2>&1; c=$$?; \
+		if [ $$c != 0 ]; then sed -n '/THE SESSION DIFFERS/,$$p' $(BUILD_CORE)/session_$$n.check.txt; fi; \
+		if [ $$c != 0 ] && [ $$c != 3 ] && [ "$(APPROVED)" != 1 ]; then \
+			echo "!! $$n: a reading moved beyond its instrument's resolution, or cannot be compared: make sessions APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi; \
 		$(BUILD_CORE)/chem_tool run $$s --record bench/sessions/$$n.jsonl > $(BUILD_CORE)/session_$$n.txt || exit 1; \
 		python3 -I tools/land.py results < $(BUILD_CORE)/session_$$n.txt > bench/sessions/$$n.results.txt || exit 1; \
 		tail -1 $(BUILD_CORE)/session_$$n.txt; done

@@ -353,9 +353,25 @@ session's record: one line per command with the step it ended on and the SHA-256
 state. `make sessions-check` replays every session against its record; the `goldens` gate fails
 while a file under `bench/` differs from the index.
 
-Any change to the physics, the data or a session's script changes its record. Re-recording is a
-behaviour change: show what changed in the measured results (`make demo`) and why, get the user's
-approval, then `make sessions APPROVED=1` and commit the record with the change.
+Any change to the physics, the data or a session's script changes its record's digests. What that change is, the
+record's readings say (Stage 147, below): within each instrument's resolution, `make sessions` makes the record again
+as it is; beyond it, re-recording is a behaviour change: show what changed (the readings' table, `make demo`) and
+why, get the user's approval, then `make sessions APPROVED=1` and commit the record with the change.
+
+- (Stage 147) **Each record's readings beside it**, `bench/sessions/<name>.readings.jsonl` (`lab/record.hpp`,
+  GAME_SPEC §13: what instruments read of each vessel after each command and when the lab warned, each with its
+  resolution). `chem_tool bench SESSION --check RECORD` ends 0 where the session reproduces its digests, 3 where a
+  digest differs and every reading is within its resolution of the record's, 1 where one is beyond it, the readings
+  that moved printed with both values and the difference in resolutions. So:
+  - **a stage that changes no behaviour** (a refactor, a cache, a layout) holds the digests: `make sessions-check`
+    and the `goldens` gate, as before;
+  - **a stage whose digests move within the readings** runs `make sessions` (no approval asked: nothing a player could
+    read moved), and puts the table it prints in its TDD;
+  - **a stage that moves a reading beyond its resolution** shows the table to the user, and re-records with
+    `make sessions APPROVED=1` once they approved.
+  A merge's re-record (`make pre-land`) holds the merged build's readings to main's and the branch's in the same way:
+  each within its resolution of one side's (`tools/land.py`, `readings_moved`), where both sides keep their readings;
+  a side from before Stage 147 is held line by line, as below.
 
 - (Stage 118) **The state is digested by what each cell holds**: each species a cell holds by its name, its amount
   and its grains (`Lab::digest`), so a species added to the table, which no bench holds, moves no record.
