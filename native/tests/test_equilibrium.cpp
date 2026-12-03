@@ -1,6 +1,7 @@
 // A cell's fast equilibrium as one solve (Stage 152, GAME_SPEC §8; chem/equilibrium.hpp), held to what the step's
 // settling finds of the same cell
 #include "chem/builtin_ids.hpp"
+#include "chem/components.hpp"
 #include "chem/equilibrium.hpp"
 #include "chem/sim.hpp"
 #include "chem/species.hpp"
@@ -14,6 +15,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -339,4 +341,95 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	CHECK(lowest > -2e-8);
 	// - and where the settling did reach the balance, the two are the same to a quantum or two.
 	CHECK(within2 >= 940);
+}
+
+TEST_CASE("equilibrium: the solve's answer as a state: whole amounts that keep exactly what the fast reactions conserve, taken only where the entropy rises; on the corpus's open cells (Stage 158)") {
+	using json = nlohmann::json;
+	const SpeciesTable &table = builtin_species();
+	const std::vector<Reaction> fast = fast_reactions();
+	// what every fast reaction conserves, over all of them: the sums a settling may not change
+	const Components all = components_of(fast);
+	REQUIRE(all.ok);
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/corpus/settled.jsonl");
+	REQUIRE(static_cast<bool>(in));
+	int open = 0, solved = 0, moved = 0, rest = 0, kept = 0, near = 0;
+	double least = 1.0, farthest = 0.0;
+	std::string first_unsolved, first_far;
+	std::map<std::string, int> whys;
+	for (std::string text; std::getline(in, text);) {
+		if (text.empty()) {
+			continue;
+		}
+		const json line = json::parse(text);
+		if (line.at("standing") != "open") {
+			continue;
+		}
+		++open;
+		CellState cell;
+		cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		cell.particles.assign(static_cast<size_t>(table.species_count()), 0);
+		for (const auto &[id, quanta] : line.at("before").items()) {
+			cell.amount[static_cast<size_t>(table.find(id).index)] = std::stoll(quanta.get<std::string>());
+		}
+		for (const auto &[id, n] : line.at("particles_before").items()) {
+			cell.particles[static_cast<size_t>(table.find(id).index)] = n.get<int64_t>();
+		}
+		cell.energy = std::stoll(line.at("energy").get<std::string>());
+		CellMeta meta;
+		meta.room = line.at("meta").at("room").get<double>();
+		const Settling s = settle_open(table, fast, cell, &meta);
+		if (!s.solved) {
+			++whys[s.why.substr(0, 48)];
+			if (first_unsolved.empty()) {
+				first_unsolved = line.at("experiment").get<std::string>() + " " + line.at("at").dump() + ": " + s.why;
+			}
+			CHECK(s.after == cell); // (left as it stood)
+			continue;
+		}
+		++solved;
+		// every sum the fast reactions conserve is kept, to the quantum, and the energy
+		bool keeps = s.after.energy == cell.energy;
+		for (const auto &sum : all.conserved) {
+			int64_t change = 0;
+			for (size_t k = 0; k < all.species.size(); ++k) {
+				const auto at = static_cast<size_t>(all.species[k].index);
+				change += sum[k] * (s.after.amount[at] - cell.amount[at]);
+			}
+			keeps = keeps && change == 0;
+		}
+		// and what no fast reaction names is not touched; no amount under nought
+		for (size_t k = 0; k < cell.amount.size(); ++k) {
+			keeps = keeps && s.after.amount[k] >= 0;
+		}
+		kept += keeps;
+		CHECK_MESSAGE(keeps, line.at("experiment").get<std::string>() << " " << line.at("at").dump());
+		if (s.moved) {
+			++moved;
+			CHECK(s.gained > 0.0);
+			least = std::min(least, s.gained);
+			// as near the solve's amounts as whole numbers that keep the sums come
+			double far = 0.0;
+			for (size_t k = 0; k < cell.amount.size(); ++k) {
+				far = std::max(far, std::fabs(static_cast<double>(s.after.amount[k]) - s.solve.quanta[k]));
+			}
+			near += far <= 4.0;
+			if (far > farthest) {
+				farthest = far;
+				first_far = line.at("experiment").get<std::string>() + " " + line.at("at").dump();
+			}
+		} else {
+			++rest;
+			CHECK(s.after == cell);
+		}
+	}
+	std::string reasons;
+	for (const auto &[why, n] : whys) {
+		reasons += "\n    " + std::to_string(n) + "  " + why;
+	}
+	MESSAGE(open << " open cells: " << solved << " given a whole state (" << moved << " moved, " << rest << " at rest as they stood), " << kept << " of them keeping every conserved sum; "
+				 << near << " of the moved within 4 quanta of the solve's amounts, the farthest " << farthest << " (" << first_far << "); the least entropy gained " << least
+				 << " J/K. Not solved: " << (open - solved) << " (the first: " << first_unsolved << ")" << reasons);
+	CHECK(kept == solved);
+	CHECK(solved >= 1415);
+	CHECK(near >= moved - 5);
 }

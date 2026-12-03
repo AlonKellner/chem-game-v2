@@ -39,4 +39,23 @@ struct Equilibrium {
 // ionic strength stays within the activity model's range (`bounded`).
 Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure = P_ATMOSPHERE);
 
+// The solve's answer as a state (GAME_SPEC §8, A cell settled by its solve; docs/TDD_158_WHOLE.md): whole amounts
+// that keep exactly what the cell's fast reactions conserve, as near the solve's as whole numbers come, taken only
+// where they are of more entropy than the cell as it stands (`entropy`, what invariant T2 holds): so a cell is never
+// moved twice to the same state, and none is moved away from its balance.
+struct Settling {
+	// the solve converged and whole amounts were made of it; false: `why`, and the cell is left to the step's own
+	// settling
+	bool solved = false;
+	std::string why;
+	// the whole amounts differ from the cell's and are of more entropy: `after` is to be taken. false with `solved`:
+	// the cell is at rest as it stands
+	bool moved = false;
+	CellState after; // the cell's amounts and particles then; its energy as it was
+	double gained = 0.0; // the entropy `after` has over the cell, J/K
+	Equilibrium solve; // what it was made of
+};
+// `meta`: the cell's (its room's pressure); null: a room at one atmosphere.
+Settling settle_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, const CellMeta *meta = nullptr);
+
 } // namespace chem
