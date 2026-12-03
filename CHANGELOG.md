@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 162; main's verification after Stage 160: a cell at the activity model's range settled within it)
+## 0.162.0 (2026-12-03, Stage 162; main's verification after Stage 160: a cell at the activity model's range settled within it)
 
 - `docs/TDD_162_RANGE_EDGE.md` (GAME_SPEC §8, A cell settled by its solve). Main's verification failed after Stage
   160 in the sanitizer gate (`chem_tests.solution.14`, P1): a flask of copper sulfate boiling down at the activity
