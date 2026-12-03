@@ -10,6 +10,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -155,4 +156,96 @@ TEST_CASE("guided: a flask under a burette takes its titrant in a share of the s
 	CHECK(std::fabs(now.us_cm / held.us_cm - 1.0) < 0.005);
 	CHECK(std::fabs(now.ml - held.ml) < 0.1);
 	CHECK(std::fabs(now.celsius - held.celsius) < 0.1);
+}
+
+namespace {
+
+// what an instrument would read of a vessel, and the steps a play took
+struct Played {
+	int64_t steps = 0;
+	std::string digest;
+	double ph = 0.0, ml = 0.0, celsius = 0.0, grams = 0.0;
+};
+
+// `bench` set up by `setup`, then `seconds` run at a clock of 100x (a frame's span of 1.67 s), a gas held to its
+// share of its cell's gas (1) or of itself (0): what `item` reads at the end, `species` its grams
+Played played(const std::string &bench_json, const std::vector<std::string> &setup, double seconds, int gas_of_whole, const std::string &item, const std::string &species = "") {
+	std::string why;
+	auto l = lab::Lab::open(bench_json, why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	l->set_guide_limits(chem::GUIDE_KELVIN, chem::GUIDE_HIDDEN_KELVIN, chem::GUIDE_SHARE, chem::GUIDE_HIDDEN_SHARE, -1.0, -1.0, gas_of_whole);
+	for (const std::string &c : setup) {
+		must(*l, c);
+	}
+	const int64_t before = l->step();
+	lab::Lab::RunOptions o;
+	o.longest = lab::STEP_TICKS * 100;
+	REQUIRE_MESSAGE(l->run(ticks(seconds), why, o), why);
+	Played out;
+	out.steps = l->step() - before;
+	out.digest = l->digest();
+	for (const lab::ItemView &v : l->view().items) {
+		if (v.id == item) {
+			out.ph = v.ph ? *v.ph : 0.0;
+			out.ml = v.liquid_ml;
+			out.celsius = v.celsius;
+			for (const lab::SubstanceView &c : v.contents) {
+				if (c.species == species) {
+					out.grams = c.g;
+				}
+			}
+		}
+	}
+	CHECK_FALSE(l->failed());
+	return out;
+}
+
+} // namespace
+
+TEST_CASE("guided: the air a draining burette takes in holds no step: it drains in a share of the steps, and it and the flask under it read as they do held to a fiftieth of that air a step (Stage 166)") {
+	// a burette nearly full: its own gas is a few millilitres of air, and grows by more than a fiftieth of itself at
+	// every step it drains. Nothing reads that air: it is made up to the burette's free volume as each step ends.
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "burette", "kind": "vessel", "glassware": "burette", "volume_ml": 50, "wall": "glass", "wall_g": 60, "at": [1, 0],
+			"contents": {"water": {"g": 48}}},
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [8, 8],
+			"contents": {"water": {"g": 50}}}]})";
+	const std::vector<std::string> setup = { R"({"do": "attach", "item": "burette", "to": "flask"})", R"({"do": "wait", "seconds": 30})", R"({"do": "cap", "item": "burette", "to": 1.0})" };
+	const Played held_b = played(bench_json, setup, 30.0, 0, "burette"), now_b = played(bench_json, setup, 30.0, 1, "burette");
+	const Played held_f = played(bench_json, setup, 30.0, 0, "flask"), now_f = played(bench_json, setup, 30.0, 1, "flask");
+	MESSAGE("thirty seconds of an open tap: " << now_b.steps << " steps (" << held_b.steps << " with each gas held to a fiftieth of itself); the burette " << now_b.ml << " mL (" << held_b.ml
+											  << "), the flask " << now_f.ml << " mL (" << held_f.ml << "), " << now_f.celsius << " C (" << held_f.celsius << ")");
+	CHECK(now_b.steps * 3 < held_b.steps * 2);
+	// each within its instrument's resolution: a burette's 0.05 mL, a tenth of a mL, 0.1 K
+	CHECK(std::fabs(now_b.ml - held_b.ml) < 0.05);
+	CHECK(std::fabs(now_f.ml - held_f.ml) < 0.1);
+	CHECK(std::fabs(now_f.celsius - held_f.celsius) < 0.1);
+}
+
+TEST_CASE("guided: water left open takes the room's carbon dioxide as it did: what changes a gas's fraction is held as before, and the water reads the same (Stage 166)") {
+	// the beaker's own air loses its carbon dioxide to the water as its mouth brings more: the fraction the mouth's
+	// exchange reads changes, and the share of itself still holds the step
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [8, 8],
+			"contents": {"water": {"g": 40}}}]})";
+	const Played held = played(bench_json, {}, 600.0, 0, "beaker", "water"), now = played(bench_json, {}, 600.0, 1, "beaker", "water");
+	MESSAGE("ten minutes open to the room: " << now.steps << " steps (" << held.steps << " with each gas held to a fiftieth of itself); pH " << now.ph << " (" << held.ph << "), water " << now.grams << " g ("
+											 << held.grams << "), " << now.celsius << " C (" << held.celsius << ")");
+	CHECK(now.steps * 10 > held.steps * 8); // (no fewer steps to speak of: the gas that held them holds them)
+	CHECK(std::fabs(now.ph - held.ph) < 0.01); // the pH meter's resolution
+	CHECK(std::fabs(now.grams - held.grams) < 0.001); // a balance's milligram
+	CHECK(std::fabs(now.celsius - held.celsius) < 0.1);
+}
+
+TEST_CASE("guided: where a rated reaction makes a gas, that gas is held to its own share as before: magnesium in acid takes the same steps to the same lab (Stage 166)") {
+	// Mg + 2 H+ -> Mg2+ + H2: the reaction's affinity reads the tube's hydrogen, so the tube's gas keeps the share of
+	// itself while the reaction runs
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [8, 8],
+			"contents": {"water": {"g": 5}, "hydrochloric_acid_aq": {"mol": 0.005}, "magnesium": {"g": 0.05, "particles": 60}}}]})";
+	const Played held = played(bench_json, {}, 5.0, 0, "tube", "magnesium"), now = played(bench_json, {}, 5.0, 1, "tube", "magnesium");
+	MESSAGE("five seconds of fizzing: " << now.steps << " steps (" << held.steps << "), magnesium left " << now.grams << " g (" << held.grams << ")");
+	CHECK(now.grams < 0.05);
+	CHECK(now.steps == held.steps);
+	CHECK(now.digest == held.digest);
 }
