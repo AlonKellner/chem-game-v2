@@ -1,5 +1,7 @@
 #include "chem/thermo.hpp"
 
+#include "thermo_detail.hpp"
+
 #include <algorithm>
 
 #include "chem/conduit.hpp"
@@ -1379,6 +1381,51 @@ Presence log_activity(const SpeciesDef &def, double quanta, const Mix &mix, doub
 }
 
 } // namespace
+
+// (Stage 152, GAME_SPEC §8) The activities of a composition in real amounts: the mixture as mix_of makes a cell's,
+// its excess as complete() gives it, each species' ln activity as log_activity reads it. What the solve of a cell's
+// equilibrium reads, so that it and the step's affinities are of one model.
+namespace detail {
+
+Totals activities(const SpeciesTable &table, std::span<const double> quanta, double pressure_ratio, std::span<double> ln_activity, std::span<Presence> presence) {
+	Mix mix(table.solution().ions.size());
+	for (size_t s = 0; s < quanta.size(); ++s) {
+		const double q = quanta[s];
+		if (!(q > 0.0)) {
+			continue;
+		}
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall) {
+			continue;
+		}
+		if (def.phase == Phase::Gas) {
+			mix.gas += q;
+		} else if (def.phase == Phase::Liquid) {
+			mix.liquid += q;
+			if (def.dissolves) {
+				mix.solvent += q * def.solvent_weight;
+			}
+			mix.add_liquid(def, static_cast<int32_t>(s), q);
+		} else if (def.phase == Phase::Aqueous) {
+			add_particles(def, q, mix);
+		}
+	}
+	mix.pressure_ratio = pressure_ratio;
+	complete(table, mix);
+	for (size_t s = 0; s < quanta.size(); ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (def.wall) {
+			continue;
+		}
+		double ln = 0.0;
+		const chem::Presence p = log_activity(def, quanta[s] > 0.0 ? quanta[s] : 0.0, mix, ln);
+		ln_activity[s] = ln;
+		presence[s] = p == chem::Presence::Present ? Presence::Present : p == chem::Presence::Absent ? Presence::Absent : Presence::Undefined;
+	}
+	return Totals{ mix.gas, mix.liquid, mix.solvent, mix.dissolved };
+}
+
+} // namespace detail
 
 Fill fill_of(const SpeciesTable &table, const CellState &cell, double temperature, const CellMeta *meta) {
 	Fill out;

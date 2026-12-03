@@ -233,13 +233,44 @@ joint solve takes them today. A phase is there or not by the sign of its saturat
 | Phase | Topic | Status |
 |---|---|---|
 | 152.1 | The model as coded, read and written down (Part 1) | Done |
-| 152.2 | The solver's design (Part 2) | Draft |
-| 152.3 | The open cell | |
+| 152.2 | The solver's design (Part 2) | Done |
+| 152.3 | The open cell | Begun: it agrees with the settling within about a quantum on five cells (Measured); a mixture that is not there yet, the ionic strength's bound and its speed are left |
 | 152.4 | The sealed cell, the pressed layer, the open rigid cell | |
 | 152.5 | The slopes; the corpus and the properties held | |
 | 152.6 | The commit gate, the pre-land, the user's sign-off | |
 
+## Measured
+
+**The open cell's solve beside the step's settling** (`equilibrium: an open cell's solve agrees with the step's
+settling`; main at 1c1c573ac with this branch): each cell built at a temperature, solved alone by
+`equilibrium_open`, and settled by `Simulation::equilibrate`. The largest difference of any species' amount between
+the two, in quanta, and the temperatures:
+
+| Cell | Reactions live (independent), components | Rounds | Largest difference | Temperature, solve against settling |
+|---|---|---|---|---|
+| Water under air | 2 (2), 2 | 78 | 0.29 quanta | 298.0751151850 K, 298.0751151851 |
+| Carbon dioxide over water | 5 (5), 3 | 109 | 0.88 | 298.1700996016, 298.1700996015 |
+| Ammonia over water, at 45 °C | 4 (4), 3 | 115 | 0.51 | 318.2669484815, 318.2669484815 |
+| Sulfuric acid met by sodium hydroxide | 3 (3), 3 | 21 | 1.20 | 300.0015897087, 300.0015897086 |
+| Copper sulfate met by a base (the hydroxide comes down from nought) | 9 (7), 4 | 29 | 1.04 | 298.6625808812, 298.6625808813 |
+
+- At the solve's answer the largest affinity left is 1e-11 of RT and the largest component's imbalance 1e-13 of the
+  reacting matter.
+- The amounts are of the order of 1e13 quanta: the two agree to a part in 1e13, with the activity models as they
+  are (the solve reads the step's own, `detail::activities`).
+- **The rounds are many** where a species starts from nought (a seed of 1e-9 quanta grows by at most a factor a
+  round). From a settled state they will be few; the growth of a trace is to be made faster.
+
+**Found on the way:** with the conserved sums as Stage 150 gives them, two balances that both hold the solvent are
+the same row to the last digit, and a round's system has no answer. The sums are put, each round, in the basis of
+the species there is most of (`in_basis`: each of them in one sum alone).
+
 ## Open
+
+- **A mixture that is not there yet** (a gas where the cell holds none: a layer that boils; a liquid where it is dry)
+  is left out of what can react: the solve then answers another question than the settling. The next thing.
+- **The bound on ionic strength** (`within_range`, `stands`) is not in the solve.
+- **Its speed is not looked at**: the basis is found again every round, and a seed grows slowly.
 
 - **Which of §1.9's points the solver keeps and which it ends** is decided where it is put in the step (T-CORE-6),
   each with its readings: the two ionisation constants (4) and the joint solve's temperature (5) end by

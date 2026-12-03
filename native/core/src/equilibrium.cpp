@@ -1,0 +1,503 @@
+// A cell's fast equilibrium as one solve (chem/equilibrium.hpp; GAME_SPEC §8; docs/TDD_152_EQUILIBRIUM.md).
+//
+// The unknowns are the potentials of the components (what the cell's fast reactions conserve), pi, in units of RT.
+// A species of a mixture has its amount from them: at the answer g_i = sum_j C_ji pi_j, g_i = mu_i / RT. A round is
+// Newton's on that, on each component's balance, on each solid's saturation and on the enthalpy, with the slope an
+// ideal mixture's (the activity coefficients as the round finds them, not their slopes):
+//   d ln n_i = pi . C_i - g_i + K_i . y + theta_i tau
+// y the changes of ln of the mixtures' sums (the gas, the solvent, the liquids, what is dissolved), tau the change
+// of the temperature, theta_i = h_i / (R T^2). Put into the balances this leaves a small system in pi, y, each
+// solid's change and tau (Gordon and McBride's reduction, with a solution beside the gas).
+#include "chem/equilibrium.hpp"
+
+#include "chem/components.hpp"
+#include "chem/math.hpp"
+#include "chem/thermo.hpp"
+
+#include "thermo_detail.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <array>
+#include <cstddef>
+#include <string>
+
+namespace chem {
+
+namespace {
+
+constexpr int ROUNDS = 200;
+constexpr double SEED = 1e-9; // quanta: what a species that could be there and is not starts at
+constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a species is no trace
+enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
+
+// a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
+// where a column has none. The answer in b.
+bool solve(std::vector<double> &a, std::vector<double> &b, size_t n) {
+	for (size_t i = 0; i < n; ++i) {
+		double most = 0.0;
+		for (size_t k = 0; k < n; ++k) {
+			most = std::max(most, std::fabs(a[i * n + k]));
+		}
+		if (!(most > 0.0)) {
+			return false;
+		}
+		for (size_t k = 0; k < n; ++k) {
+			a[i * n + k] /= most;
+		}
+		b[i] /= most;
+	}
+	for (size_t col = 0; col < n; ++col) {
+		size_t pivot = col;
+		for (size_t i = col + 1; i < n; ++i) {
+			if (std::fabs(a[i * n + col]) > std::fabs(a[pivot * n + col])) {
+				pivot = i;
+			}
+		}
+		if (!(std::fabs(a[pivot * n + col]) > 1e-300)) {
+			return false;
+		}
+		if (pivot != col) {
+			for (size_t k = 0; k < n; ++k) {
+				std::swap(a[col * n + k], a[pivot * n + k]);
+			}
+			std::swap(b[col], b[pivot]);
+		}
+		for (size_t i = col + 1; i < n; ++i) {
+			const double f = a[i * n + col] / a[col * n + col];
+			if (f == 0.0) {
+				continue;
+			}
+			for (size_t k = col; k < n; ++k) {
+				a[i * n + k] -= f * a[col * n + k];
+			}
+			b[i] -= f * b[col];
+		}
+	}
+	for (size_t i = n; i-- > 0;) {
+		double x = b[i];
+		for (size_t k = i + 1; k < n; ++k) {
+			x -= a[i * n + k] * b[k];
+		}
+		b[i] = x / a[i * n + i];
+	}
+	return true;
+}
+
+// The components in the basis of the species there is most of: the conserved sums (whole numbers, any basis of
+// them) combined so that each of `c` species, taken in the order of their amounts, stands in one sum alone, with 1.
+// A balance is then led by its own species; in the sums as they come, two that both hold the solvent are one row to
+// the last digit and the round's system has no answer.
+std::vector<std::vector<double>> in_basis(const std::vector<std::vector<int64_t>> &conserved, const std::vector<double> &amount) {
+	const size_t c = conserved.size(), n = c > 0 ? conserved[0].size() : 0;
+	std::vector<std::vector<double>> out(c, std::vector<double>(n, 0.0));
+	for (size_t j = 0; j < c; ++j) {
+		for (size_t r = 0; r < n; ++r) {
+			out[j][r] = static_cast<double>(conserved[j][r]);
+		}
+	}
+	std::vector<size_t> order(n);
+	for (size_t r = 0; r < n; ++r) {
+		order[r] = r;
+	}
+	std::stable_sort(order.begin(), order.end(), [&](size_t p, size_t q) { return amount[p] > amount[q]; });
+	size_t taken = 0;
+	for (size_t o = 0; o < n && taken < c; ++o) {
+		const size_t r = order[o];
+		size_t pivot = taken;
+		for (size_t j = taken + 1; j < c; ++j) {
+			if (std::fabs(out[j][r]) > std::fabs(out[pivot][r])) {
+				pivot = j;
+			}
+		}
+		if (!(std::fabs(out[pivot][r]) > 1e-9)) {
+			continue; // (it is a combination of those taken: no sum of its own)
+		}
+		std::swap(out[taken], out[pivot]);
+		const double lead = out[taken][r];
+		for (size_t q = 0; q < n; ++q) {
+			out[taken][q] /= lead;
+		}
+		out[taken][r] = 1.0;
+		for (size_t j = 0; j < c; ++j) {
+			const double f = out[j][r];
+			if (j != taken && f != 0.0) {
+				for (size_t q = 0; q < n; ++q) {
+					out[j][q] -= f * out[taken][q];
+				}
+				out[j][r] = 0.0;
+			}
+		}
+		++taken;
+	}
+	return out;
+}
+
+} // namespace
+
+Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure) {
+	Equilibrium out;
+	const auto count = static_cast<size_t>(table.species_count());
+	out.quanta.assign(count, 0.0);
+	for (size_t s = 0; s < count && s < cell.amount.size(); ++s) {
+		out.quanta[s] = static_cast<double>(cell.amount[s]);
+	}
+	const double energy = static_cast<double>(cell.energy) * JOULE_PER_QUANTUM;
+	// the cell's temperature by its enthalpy (thermal_state's, of real amounts), and its heat capacity
+	const auto temperature = [&](double &kelvin, double &capacity) {
+		double formation = 0.0;
+		capacity = 0.0;
+		for (size_t s = 0; s < count; ++s) {
+			if (out.quanta[s] > 0.0) {
+				const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+				if (!def.has_thermo) {
+					return false;
+				}
+				formation += out.quanta[s] * MOL_PER_QUANTUM * def.hf;
+				capacity += out.quanta[s] * MOL_PER_QUANTUM * def.cp;
+			}
+		}
+		kelvin = capacity > 0.0 ? T0 + (energy - formation) / capacity : 0.0;
+		return capacity > 0.0 && kelvin > 0.0;
+	};
+	double kelvin = 0.0, capacity = 0.0;
+	if (!temperature(kelvin, capacity)) {
+		out.why = "the cell has no temperature";
+		return out;
+	}
+	out.temperature = kelvin;
+
+	// what can be there: what is, and what the reactions that can go would make of it, in the mixtures that are there
+	bool gas = false, liquid = false, solvent = false;
+	std::vector<char> possible(count, 0);
+	for (size_t s = 0; s < count; ++s) {
+		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+		if (out.quanta[s] > 0.0 && !def.wall) {
+			possible[s] = 1;
+			gas = gas || def.phase == Phase::Gas;
+			liquid = liquid || def.phase == Phase::Liquid;
+			solvent = solvent || (def.phase == Phase::Liquid && def.dissolves);
+		}
+	}
+	const auto can_be = [&](const SpeciesDef &def) {
+		return def.has_thermo && !def.wall &&
+				(def.phase == Phase::Solid || (def.phase == Phase::Gas && gas) || (def.phase == Phase::Liquid && liquid) || (def.phase == Phase::Aqueous && solvent));
+	};
+	std::vector<char> lives(fast.size(), 0);
+	for (bool more = true; more;) {
+		more = false;
+		for (size_t r = 0; r < fast.size(); ++r) {
+			if (lives[r]) {
+				continue;
+			}
+			bool forward = true, backward = true, all = true;
+			for (const Term &t : fast[r].terms()) {
+				const auto s = static_cast<size_t>(t.species.index);
+				forward = forward && (t.nu > 0 || possible[s]);
+				backward = backward && (t.nu < 0 || possible[s]);
+				all = all && can_be(table.species(t.species));
+			}
+			if ((forward || backward) && all) {
+				lives[r] = 1;
+				more = true;
+				for (const Term &t : fast[r].terms()) {
+					possible[static_cast<size_t>(t.species.index)] = 1;
+				}
+			}
+		}
+	}
+	std::vector<Reaction> live;
+	for (size_t r = 0; r < fast.size(); ++r) {
+		if (lives[r]) {
+			live.push_back(fast[r]);
+		}
+	}
+	out.live = static_cast<int>(live.size());
+	if (live.empty()) {
+		out.converged = true;
+		return out;
+	}
+	const Components comp = components_of(live);
+	if (!comp.ok) {
+		out.why = "the reactions' components could not be found";
+		return out;
+	}
+	out.rank = comp.rank;
+	out.components = static_cast<int>(comp.conserved.size());
+	const size_t reacting = comp.species.size(), c = comp.conserved.size();
+
+	// the reacting species: a solid, or one of a mixture (its amount by its logarithm)
+	std::vector<size_t> at(reacting);
+	std::vector<const SpeciesDef *> def(reacting);
+	std::vector<char> solid(reacting, 0), active(reacting, 0);
+	std::vector<double> balance(c, 0.0), start(reacting, 0.0); // what each component holds, mol: kept; each species' amount as it began
+	for (size_t r = 0; r < reacting; ++r) {
+		at[r] = static_cast<size_t>(comp.species[r].index);
+		def[r] = &table.species(comp.species[r]);
+		solid[r] = def[r]->phase == Phase::Solid;
+		if (def[r]->phase == Phase::Aqueous) {
+			int particles = 0;
+			for (const IonCount &ion : def[r]->ions) {
+				particles += ion.count > 0 ? ion.count : 0;
+			}
+			if (particles != 1) {
+				out.why = "a dissolved species of several particles reacts: " + std::string(def[r]->id);
+				return out;
+			}
+		}
+		start[r] = out.quanta[at[r]] * MOL_PER_QUANTUM;
+		if (solid[r]) {
+			active[r] = out.quanta[at[r]] > 0.0;
+		} else if (!(out.quanta[at[r]] > 0.0)) {
+			out.quanta[at[r]] = SEED;
+		}
+	}
+
+	std::vector<double> ln_activity(count, 0.0), g(reacting), h(reacting), theta(reacting), m(reacting), step(reacting);
+	std::vector<detail::Presence> presence(count, detail::Presence::Present);
+	std::vector<std::array<double, SUMS>> k(reacting), w(reacting);
+	std::vector<double> a, x;
+	std::vector<size_t> column(reacting, 0);
+	std::vector<std::vector<double>> cm;
+	for (out.rounds = 1; out.rounds <= ROUNDS; ++out.rounds) {
+		if (!temperature(kelvin, capacity)) {
+			out.why = "the cell has no temperature";
+			return out;
+		}
+		out.temperature = kelvin;
+		const detail::Totals sums = detail::activities(table, out.quanta, room_pressure / P_STANDARD, ln_activity, presence);
+		const double rt = GAS_CONSTANT * kelvin;
+		const std::array<double, SUMS> total = { sums.gas * MOL_PER_QUANTUM, sums.solvent * MOL_PER_QUANTUM, sums.liquid * MOL_PER_QUANTUM, sums.dissolved * MOL_PER_QUANTUM };
+		double matter = 0.0; // the reacting mixtures' matter, mol
+		size_t solids = 0;
+		for (size_t r = 0; r < reacting; ++r) {
+			m[r] = out.quanta[at[r]] * MOL_PER_QUANTUM;
+		}
+		cm = in_basis(comp.conserved, m);
+		for (size_t j = 0; j < c; ++j) {
+			balance[j] = 0.0;
+			for (size_t r = 0; r < reacting; ++r) {
+				balance[j] += cm[j][r] * start[r];
+			}
+		}
+		for (size_t r = 0; r < reacting; ++r) {
+			const SpeciesDef &d = *def[r];
+			h[r] = d.hf + d.cp * (kelvin - T0);
+			theta[r] = h[r] / (GAS_CONSTANT * kelvin * kelvin);
+			g[r] = (h[r] - kelvin * (d.s0 + d.cp * log(kelvin / T0))) / rt;
+			k[r] = {};
+			w[r] = {};
+			if (solid[r]) {
+				if (active[r]) {
+					column[r] = c + SUMS + solids++;
+				}
+				continue;
+			}
+			if (presence[at[r]] != detail::Presence::Present) {
+				out.why = "no activity for " + std::string(d.id);
+				return out;
+			}
+			g[r] += ln_activity[at[r]];
+			matter += m[r];
+			if (d.phase == Phase::Gas) {
+				k[r][GAS] = 1.0;
+				w[r][GAS] = 1.0;
+			} else if (d.phase == Phase::Aqueous) {
+				k[r][SOLVENT] = 1.0;
+				w[r][DISSOLVED] = 1.0;
+			} else {
+				k[r][LIQUID] = 1.0;
+				w[r][LIQUID] = 1.0;
+				if (d.dissolves && sums.solvent > 0.0) {
+					const double share = d.solvent_weight * sums.dissolved / sums.solvent;
+					k[r][SOLVENT] = -share;
+					k[r][DISSOLVED] = share;
+					w[r][SOLVENT] = d.solvent_weight;
+				}
+			}
+		}
+		const size_t n = c + SUMS + solids + 1, last = n - 1;
+		a.assign(n * n, 0.0);
+		x.assign(n, 0.0);
+		// a row of the system from a weight a species: sum_r weight_r m_r (pi . C_r + K_r . y + theta_r tau) = ... + sum weight_r m_r g_r
+		const auto spread = [&](size_t row, size_t r, double weight) {
+			const double coef = weight * m[r];
+			for (size_t j = 0; j < c; ++j) {
+				a[row * n + j] += coef * cm[j][r];
+			}
+			for (size_t s = 0; s < SUMS; ++s) {
+				a[row * n + c + s] += coef * k[r][s];
+			}
+			a[row * n + last] += coef * theta[r];
+			x[row] += coef * g[r];
+		};
+		for (size_t j = 0; j < c; ++j) { // each component's balance
+			double held = 0.0;
+			for (size_t r = 0; r < reacting; ++r) {
+				const auto cjr = cm[j][r];
+				if (cjr == 0.0) {
+					continue;
+				}
+				held += cjr * m[r];
+				if (!solid[r]) {
+					spread(j, r, cjr);
+				} else if (active[r]) {
+					a[j * n + column[r]] += cjr;
+				}
+			}
+			x[j] += balance[j] - held;
+		}
+		for (size_t s = 0; s < SUMS; ++s) { // each mixture's sum's change is its species'
+			const size_t row = c + s;
+			bool any = false;
+			for (size_t r = 0; r < reacting; ++r) {
+				if (!solid[r] && w[r][s] != 0.0) {
+					spread(row, r, w[r][s]);
+					any = true;
+				}
+			}
+			if (any && total[s] > 0.0) {
+				a[row * n + row] -= total[s];
+			} else {
+				std::fill(a.begin() + static_cast<std::ptrdiff_t>(row * n), a.begin() + static_cast<std::ptrdiff_t>((row + 1) * n), 0.0);
+				a[row * n + row] = 1.0;
+				x[row] = 0.0;
+			}
+		}
+		for (size_t r = 0; r < reacting; ++r) { // each solid that is there stands at its saturation
+			if (solid[r] && active[r]) {
+				const size_t row = column[r];
+				for (size_t j = 0; j < c; ++j) {
+					a[row * n + j] = cm[j][r];
+				}
+				a[row * n + last] = theta[r];
+				x[row] = g[r];
+			}
+		}
+		for (size_t r = 0; r < reacting; ++r) { // the enthalpy is kept
+			if (!solid[r]) {
+				spread(last, r, h[r]);
+			} else if (active[r]) {
+				a[last * n + column[r]] += h[r];
+			}
+		}
+		a[last * n + last] += capacity;
+		if (!solve(a, x, n)) {
+			out.why = "the round's system has no answer";
+			return out;
+		}
+		const double tau = x[last];
+		// each species' step, and how much of it to take
+		double take = 1.0, most = 0.0;
+		for (size_t s = 0; s < SUMS; ++s) {
+			most = std::max(most, 5.0 * std::fabs(x[c + s]));
+		}
+		bool gone = false;
+		for (size_t r = 0; r < reacting; ++r) {
+			if (solid[r]) {
+				step[r] = active[r] ? x[column[r]] : 0.0;
+				if (active[r] && step[r] < 0.0) {
+					if (!(m[r] > 0.0)) {
+						active[r] = 0; // it is not there and would be less: it does not form
+						gone = true;
+					} else if (m[r] + take * step[r] < 0.0) {
+						take = std::min(take, m[r] / -step[r]);
+					}
+				}
+				continue;
+			}
+			double d = -g[r] + theta[r] * tau;
+			for (size_t j = 0; j < c; ++j) {
+				d += x[j] * cm[j][r];
+			}
+			for (size_t s = 0; s < SUMS; ++s) {
+				d += k[r][s] * x[c + s];
+			}
+			step[r] = d;
+			if (m[r] > MAJOR * matter) {
+				most = std::max(most, std::fabs(d));
+			} else if (d > 0.0) {
+				// a trace may grow to a ten-thousandth of the matter in a round, no further
+				const double room = log(1e-4 * matter / m[r]);
+				if (d > room) {
+					take = std::min(take, room > 0.0 ? room / d : 1e-3);
+				}
+			}
+		}
+		if (gone) {
+			continue; // (the round again without it)
+		}
+		if (most > 2.0) {
+			take = std::min(take, 2.0 / most);
+		}
+		double moved = 0.0, traces = 0.0;
+		for (size_t r = 0; r < reacting; ++r) {
+			if (solid[r]) {
+				if (active[r]) {
+					const double now = m[r] + take * step[r];
+					moved = std::max(moved, std::fabs(step[r]) / (matter > 0.0 ? matter : 1.0));
+					out.quanta[at[r]] = now > 0.0 ? now / MOL_PER_QUANTUM : 0.0;
+					if (!(now > 0.0) && step[r] < 0.0) {
+						active[r] = 0; // used up
+						moved = 1.0;
+					}
+				}
+			} else {
+				out.quanta[at[r]] *= exp(take * step[r]);
+				if (m[r] > MAJOR * matter) {
+					moved = std::max(moved, std::fabs(step[r]));
+				} else {
+					traces = std::max(traces, std::fabs(step[r]));
+				}
+			}
+		}
+		if (take < 1.0 || moved > 1e-11 || traces > 1e-7) {
+			continue;
+		}
+		// at rest: a solid that is not there and would form joins, the one furthest past its saturation
+		size_t forms = reacting;
+		double furthest = 1e-9;
+		for (size_t r = 0; r < reacting; ++r) {
+			if (solid[r] && !active[r]) {
+				double past = -g[r];
+				for (size_t j = 0; j < c; ++j) {
+					past += x[j] * cm[j][r];
+				}
+				if (past > furthest) {
+					furthest = past;
+					forms = r;
+				}
+			}
+		}
+		if (forms < reacting) {
+			active[forms] = 1;
+			continue;
+		}
+		out.converged = true;
+		// what is left: each reaction's affinity over RT where its solids are there, each component's imbalance
+		for (const Reaction &reaction : live) {
+			double sum = 0.0;
+			bool whole = true;
+			for (const Term &t : reaction.terms()) {
+				const auto r = static_cast<size_t>(std::lower_bound(comp.species.begin(), comp.species.end(), t.species, [](SpeciesId p, SpeciesId q) { return p.index < q.index; }) - comp.species.begin());
+				whole = whole && (!solid[r] || active[r]);
+				sum += static_cast<double>(t.nu) * g[r];
+			}
+			if (whole) {
+				out.affinity = std::max(out.affinity, std::fabs(sum));
+			}
+		}
+		for (size_t j = 0; j < c; ++j) {
+			double held = 0.0;
+			for (size_t r = 0; r < reacting; ++r) {
+				held += cm[j][r] * out.quanta[at[r]] * MOL_PER_QUANTUM;
+			}
+			out.imbalance = std::max(out.imbalance, std::fabs(held - balance[j]) / (matter > 0.0 ? matter : 1.0));
+		}
+		return out;
+	}
+	out.why = "no rest in " + std::to_string(ROUNDS) + " rounds";
+	return out;
+}
+
+} // namespace chem
