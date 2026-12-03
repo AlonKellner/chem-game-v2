@@ -27,13 +27,16 @@ struct Equilibrium {
 	// how many of the reactions given can go in the cell, how many of those are independent, and how many sums of
 	// species they conserve
 	int live = 0, rank = 0, components = 0;
+	// the cell stands at the edge of the activity model's range (its ionic strength at MOST_IONIC_STRENGTH): what would
+	// take it past is held, so some reaction that could still go stands
+	bool bounded = false;
 };
 
 // An open cell's (GAME_SPEC §6: at its room's pressure, its energy its enthalpy): the amounts of greatest entropy
 // that keep its enthalpy and what its fast reactions conserve. `fast`: the reactions of the equilibrium law.
 // A mixture that is not there forms where it would: a liquid in a dry cell, pure, past its saturation; a gas in a cell
-// that holds none where the gases that could be there would together press harder than the cell's pressure. Left
-// out for now (TDD 152, Open): the bound on ionic strength.
+// that holds none where the gases that could be there would together press harder than the cell's pressure. The
+// ionic strength stays within the activity model's range (`bounded`).
 Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure = P_ATMOSPHERE);
 
 } // namespace chem

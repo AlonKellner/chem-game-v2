@@ -265,6 +265,52 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 	std::vector<std::array<double, SUMS>> k(reacting), w(reacting);
 	std::vector<double> a, x;
 	std::vector<size_t> column(reacting, 0);
+	// The activity model's range (GAME_SPEC §10; within_range): the ionic strength by every liquid, at most
+	// MOST_IONIC_STRENGTH: 0.5 S_K sum z^2 n_ion <= MOST sum n_liquid. A species' weight in what must stay under
+	// nought, `past`: an ion's 0.5 S_K z^2, a liquid's -MOST. Held only where the balance without it would pass it,
+	// by a multiplier of its own (`bound`).
+	constexpr double S_K = 1.0 / 0.018015;
+	std::vector<double> range(reacting, 0.0);
+	for (size_t r = 0; r < reacting; ++r) {
+		if (def[r]->phase == Phase::Liquid) {
+			range[r] = -MOST_IONIC_STRENGTH;
+		} else if (def[r]->phase == Phase::Aqueous) {
+			for (const IonCount &ion : def[r]->ions) {
+				if (ion.count > 0) {
+					const auto z = static_cast<double>(table.solution().ions[static_cast<size_t>(ion.ion)].charge);
+					range[r] += 0.5 * S_K * z * z * static_cast<double>(ion.count);
+				}
+			}
+		}
+	}
+	// what of the measure is not the reacting species': the ions and liquids that take no part, mol
+	double range_apart = 0.0;
+	{
+		std::vector<char> reacts(count, 0);
+		for (size_t r = 0; r < reacting; ++r) {
+			reacts[at[r]] = 1;
+		}
+		for (size_t s = 0; s < count; ++s) {
+			if (reacts[s] || !(out.quanta[s] > 0.0)) {
+				continue;
+			}
+			const SpeciesDef &d = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (d.wall) {
+				continue;
+			}
+			if (d.phase == Phase::Liquid) {
+				range_apart -= MOST_IONIC_STRENGTH * out.quanta[s] * MOL_PER_QUANTUM;
+			} else if (d.phase == Phase::Aqueous) {
+				for (const IonCount &ion : d.ions) {
+					if (ion.count > 0) {
+						const auto z = static_cast<double>(table.solution().ions[static_cast<size_t>(ion.ion)].charge);
+						range_apart += 0.5 * S_K * z * z * static_cast<double>(ion.count) * out.quanta[s] * MOL_PER_QUANTUM;
+					}
+				}
+			}
+		}
+	}
+	bool bound = false;
 	std::vector<std::vector<double>> cm;
 	double best = INFINITY;
 	int stale = 0;
@@ -329,7 +375,19 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 				}
 			}
 		}
-		const size_t n = c + SUMS + solids + 1, last = n - 1;
+		double beyond = range_apart; // how far past the range the cell stands, mol (under nought: within it)
+		for (size_t r = 0; r < reacting; ++r) {
+			if (active[r] && !solid[r]) {
+				beyond += range[r] * m[r];
+			}
+		}
+		if (!bound && beyond > 0.0) {
+			// a round took it past the range (a liquid going with its ions still in it): held from here
+			bound = true;
+			best = INFINITY;
+			stale = 0;
+		}
+		const size_t n = c + SUMS + solids + (bound ? 1 : 0) + 1, last = n - 1, edge = last - 1; // (edge: the bound's column, where it holds)
 		a.assign(n * n, 0.0);
 		x.assign(n, 0.0);
 		// a row of the system from a weight a species: sum_r weight_r m_r (pi . C_r + K_r . y + theta_r tau) = ... + sum weight_r m_r g_r
@@ -342,6 +400,9 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 				a[row * n + c + s] += coef * k[r][s];
 			}
 			a[row * n + last] += coef * theta[r];
+			if (bound) {
+				a[row * n + edge] -= coef * range[r]; // (d ln n_r holds -nu range_r)
+			}
 			x[row] += coef * g[r];
 		};
 		for (size_t j = 0; j < c; ++j) { // each component's balance
@@ -398,6 +459,14 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 				x[row] = g[r];
 			}
 		}
+		if (bound) { // the cell stands at the range's edge: the measure's change takes it there
+			for (size_t r = 0; r < reacting; ++r) {
+				if (!solid[r] && active[r] && range[r] != 0.0) {
+					spread(edge, r, range[r]);
+				}
+			}
+			x[edge] -= beyond;
+		}
 		for (size_t r = 0; r < reacting; ++r) { // the enthalpy is kept
 			if (!active[r]) {
 				continue;
@@ -445,7 +514,7 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 				step[r] = 0.0;
 				continue;
 			}
-			double d = -g[r] + theta[r] * tau;
+			double d = -g[r] + theta[r] * tau - (bound ? x[edge] * range[r] : 0.0);
 			for (size_t j = 0; j < c; ++j) {
 				d += x[j] * cm[j][r];
 			}
@@ -539,6 +608,13 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 			stale = 0;
 			continue;
 		}
+		// the range: let go where what holds the cell at its edge would pull the other way
+		if (bound && x[edge] < 0.0) {
+			bound = false;
+			best = INFINITY;
+			stale = 0;
+			continue;
+		}
 		// a liquid where the cell is dry: one would form pure, at activity 1 (the furthest past its saturation); what
 		// dissolves in it can then be there
 		if (!liquid) {
@@ -596,6 +672,7 @@ Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction
 			}
 		}
 		out.converged = true;
+		out.bounded = bound;
 		// what is left: each reaction's affinity over RT where its solids are there, each component's imbalance
 		for (const Reaction &reaction : live) {
 			double sum = 0.0;

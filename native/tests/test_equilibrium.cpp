@@ -208,6 +208,7 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 		std::string where, what;
 		double worst = 0.0, share = 0.0;
 		double gained = 0.0; // the solve's entropy over the settling's, J/K
+		bool bounded = false; // the solve holds the cell at the range's edge
 		int rounds = 0;
 	};
 	std::vector<Line> lines;
@@ -241,6 +242,7 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 		Line out;
 		out.where = line.at("experiment").get<std::string>() + " " + line.at("at").dump();
 		out.rounds = e.rounds;
+		out.bounded = e.bounded;
 		if (!e.converged) {
 			++unsolved;
 			if (first_unsolved.empty()) {
@@ -311,14 +313,19 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	}
 	int lower = 0, higher = 0;
 	double lowest = 0.0, highest = 0.0;
+	int bounded = 0;
 	for (const Line &l : lines) {
+		if (l.bounded) {
+			++bounded; // (held at the range's edge, where the settling's rule is another: no order between them)
+			continue;
+		}
 		lower += l.gained < -1e-9;
 		higher += l.gained > 1e-9;
 		lowest = std::min(lowest, l.gained);
 		highest = std::max(highest, l.gained);
 	}
 	MESSAGE("the solve's entropy against the settling's, the same matter and energy: higher by over 1e-9 J/K in " << higher << " cells (the most " << highest
-				 << " J/K), lower in " << lower << " (the most " << lowest << ")");
+				 << " J/K), lower in " << lower << " (the most " << lowest << "); " << bounded << " held at the range's edge, apart");
 	MESSAGE(open << " open cells: " << unsolved << " not solved (the first: " << first_unsolved << "); of the " << lines.size() << " solved, " << within2
 				 << " within 2 quanta of the settling, " << within10 << " within 10, " << within1000 << " within 1000; " << (lines.empty() ? 0.0 : static_cast<double>(rounds) / static_cast<double>(lines.size()))
 				 << " rounds a cell, " << most_rounds << " the most. The furthest:\n"
@@ -326,7 +333,7 @@ TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the s
 	CHECK(open > 1000);
 	// What holds today (floors, to rise as the solve learns the cells it cannot yet solve; TDD 152, Measured):
 	// - it solves all but a few;
-	CHECK(unsolved <= 14);
+	CHECK(unsolved <= 9);
 	// - where it solves, its state is never of less entropy than the settling's, of the same matter and energy (under
 	//   the rounding of its amounts to whole ones): the settling's is the one short of the balance where they differ;
 	CHECK(lowest > -2e-8);

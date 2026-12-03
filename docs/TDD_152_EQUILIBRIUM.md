@@ -282,11 +282,12 @@ from the cell the settling met and compared with the cell it left):
 
 | | Cells |
 |---|---|
-| Solved | 1,415 of 1,429 |
+| Solved | 1,420 of 1,429 |
 | Within 2 quanta of what the settling left, every species | 943 |
-| Within 10 | 1,108 |
-| The solve's entropy over the settling's by more than 1e-9 J/K | 396 (the most 2.0e-3 J/K) |
+| Within 10 | 1,110 |
+| The solve's entropy over the settling's by more than 1e-9 J/K | 395 (the most 2.0e-3 J/K) |
 | The solve's entropy under the settling's by more than 1e-9 J/K | 221, none by more than 5.9e-9 J/K (the rounding of the solve's amounts to whole ones) |
+| Held at the edge of the activity model's range (apart: the settling's rule there is another) | 6 |
 | Rounds a cell | 7.4 on average, 38 the most |
 
 **The settling often leaves a cell short of its balance, and the solve does not.** Where the two differ by more
@@ -306,10 +307,16 @@ sweep alone did (345 of 399). This is what Stage 132's survey met from outside a
 themselves creep. With the solve in the step a cell is at its balance each step, and readings in such scenes will
 move by more than a last digit: T-CORE-6's to show.
 
-**The 14 it does not solve:** 10 find no rest in 200 rounds (the capillary's threads; `ksp`'s saturated solutions; oil
-over a solution; `separate`; the pressure session's last wait), 3 have a round with no answer (`combustion`: ethanol
-alone as the liquid), 1 has no activity for an ion (`ammine`: a little water in ethanol). Each a case to learn, listed
-under Open.
+**The 9 it does not solve:** 3 have a round with no answer (`combustion`: ethanol alone as the liquid); 5 find no
+rest in 200 rounds (`demo`'s boil-down, a `ksp` solution, oil over a solution, the pressure session's last wait); 1
+has no activity for an ion (a `ksp` solution drying). Each a case to learn, listed under Open.
+
+**The activity model's range** (GAME_SPEC §10; `within_range`): the ionic strength by every liquid, 20 mol/kg at most,
+is a bound with a multiplier of its own, taken up as soon as a round crosses it and let go where it would pull the
+other way. Five cells whose liquid goes with its ions still in it (the capillary's threads, `separate`, `ammine`)
+were unsolved without it. Where it holds a cell (`bounded`), some reaction that could still go stands, and the
+settling's own rule there is another (a reaction at a time is stopped at the edge, and one already past it is not
+held): the entropy's order is not asked of those six.
 
 **When a cell is at rest.** A full step that moves nothing by a fiftieth of a quantum (a small amount's step counted
 as if it were of ten thousand quanta: its share to a part in a million). Where an amount hangs on a small difference
@@ -329,7 +336,7 @@ the species there is most of (`in_basis`: each of them in one sum alone).
 
 ## Open
 
-- **The 14 corpus cells it does not solve** (Measured): a state on the edge of a mixture forming or going, where the
+- **The 9 corpus cells it does not solve** (Measured): a state on the edge of a mixture forming or going, where the
   rounds go back and forth; a liquid that is not water alone; a solvent of two liquids with next to no water.
 - **What the corpus's comparison can hold.** A line's "after" is what one call of the settling left, not the cell's
   balance, so "the same as the settling" holds only where the settling got there. The oracle that holds everywhere
@@ -339,7 +346,8 @@ the species there is most of (`in_basis`: each of them in one sum alone).
   and carbon dioxide out of a warm solution) form in the solve and not in the settling. A difference to show when the
   solve is put in the step (T-CORE-6); no test holds it yet.
 - **A mixture that goes** (a liquid boiled dry, the last of a gas) is not taken out: its species stay as traces.
-- **The bound on ionic strength** (`within_range`, `stands`) is not in the solve.
+- **A cell already past the range when it is met** is brought back to its edge by the solve; the settling leaves it
+  there and freezes its reactions among dissolved species (`stands`). Not reconciled.
 - **Its speed is not looked at**: the basis is found again every round, and a species that falls far takes a round for
   every two powers of e.
 
