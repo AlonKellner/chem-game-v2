@@ -21,7 +21,7 @@ lines there, and leaves this map alone unless it adds a directory or a header). 
 work in before changing it.
 
 - `native/core/include/chem/` — the simulation kernel, namespace `chem` (GAME_SPEC §3–§12): `quantity.hpp` (integer
-  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, half-reactions, ions), `components.hpp` (what a set of reactions conserves, in whole numbers), `world.hpp` (cells, edges,
+  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, half-reactions, ions), `components.hpp` (what a set of reactions conserves, in whole numbers), `equilibrium.hpp` (a cell's fast equilibrium as one solve), `world.hpp` (cells, edges,
   `transfer`, `transform` and `conduct`, pistons, conduits, tubes, circuits, the ledger), `thermo.hpp` (what state
   implies), `conduit.hpp` and `path.hpp` (flow and a tube's path), `circuit.hpp` (electrodes' materials and their
   kinetics), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure, a circuit's

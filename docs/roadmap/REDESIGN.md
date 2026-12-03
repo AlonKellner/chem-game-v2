@@ -19,7 +19,7 @@ every cell or edge, and often an iterative solver of its own.
 
 | Area | Found | Where |
 |---|---|---|
-| Speed | 24 of 68 experiments cannot run at 10x (22 on Stage 132's branch). Most are held by the number of steps, not their cost: the guide at its least step, 1/240 s, "held by a solid that grows or goes through a refilled solute, a crucible's or a lamp's hidden heat, an ion at a titration's end point" | `docs/TDD_132_SPEED.md` |
+| Speed | The target is 100x in every experiment (the user, 2026-12-03). In the worst ten seconds of each of 71, with the steps given 3 ms of a frame: 6 are under 10x, 33 at 10 to 30x, 22 at 30 to 100x, 10 at 100x or more (`data/pace.json` after Stage 154). Five stand at the guide's least step, 1/240 s (2,400 steps in ten seconds); about 38 are held by the guide at 200 to 1,000 steps; 18 stand at the survey's own cap, the 10x step. 100x is ten of the lab's seconds in 36 ms of the CPU | `docs/TDD_132_SPEED.md`, `data/pace.json` |
 | Fast equilibria | A sweep reaction by reaction over 91 equilibria, up to 1024 rounds, beside a Newton in the reactions' extents. Stage 132 found two more failures of it from a reaction set that is not independent (alum: 1,024 rounds; the ammine salt: 805,630) | `sim.cpp:1876`, `:2019` |
 | Three primitives | `World::conduct` came with a circuit solve of its own (dense, no current above 256 unknowns), contacts and ports made in the step by scans of every edge, and leads that join vessels without an edge | `world.cpp:976`, `circuit.cpp:204` |
 | No active set | Every process scans every cell or edge. About 70 loops scan all 211 species. A checked step costs about 4.3 unchecked ones, and the screen checks one every frame | `sim.cpp`, `invariants.cpp` |
@@ -85,8 +85,9 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
 - **The same bits on arm64, x86-64 and wasm, on one thread and on several.** The build has forbidden fused
   multiply-adds since Stage 0 (`native/cmake/fp.cmake`). A journal replayed on a server (T-EXP-7) and a shadow lab
   "on one thread and on two" (`FEATURE_KNOBS.md` §6) rest on it. A new solver has a fixed order of elimination, a
-  fixed most of rounds, and the core's own `exp` and `log`. Threads are a choice: the web build has one, and
-  reaches 10x without them.
+  fixed most of rounds, and the core's own `exp` and `log`. Threads are a choice: the web build has one. The
+  target of 100x is with the steps on a thread of their own where there is one (T-CORE-14); on one thread they have
+  their share of a frame.
 - **What each process moved.** `StepFlows`' sums by process, and the process on each ledger entry, come through
   every solve that joins processes. The knobs' K0 ("an off process moves nothing"), the theory view's shares and
   the micro-view's rates read them.
@@ -109,6 +110,7 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
 | T-DEV-1 | **Records in two kinds.** A session's measured results are held within each instrument's resolution, by what exists: the `.results.txt` beside each record, `tools/land.py rerecord`, `lab/converge.hpp`'s comparison, Stage 145's `lab::stated`. Digests stay, to prove determinism alone. A table of every result before and after, for each Δ stage | Bit | M |
 | T-DEV-2 | **Documents of the present.** A stage that rebuilds a part writes `docs/design/<part>.md` and takes the stages' history out of that code's comments; `docs/ARCHITECTURE.md` becomes their index; one made list of every TDD's Open; R-DOC-1's stale sections | with each stage | — |
 | T-DEV-3 | Test ids that do not move when a case is added; the tests' `read` (35 copies) and `must` (21) shared; properties of the solver tested over random states in place of long plays that hold the same ground | Bit | M |
+| T-DEV-4 | **The pace at 100x.** The survey's samples also at the 100x step's cap (1.67 s): what each experiment can do at the target, not at a tenth of it. Its record beside the 10x one | Bit | S |
 
 ### T-CORE, lane A: equilibrium and rates
 
@@ -134,7 +136,9 @@ session that holds Stages 139 and 140.
 | T-CORE-11 | **Profiles on links, solved over the step.** A column's interfaces, a tube's runs and its ports each a profile on its link; the form a voltammogram and a chromatogram's band want | Δ | Long steps through layers and tubes | M |
 | T-CORE-12 | **Islands.** The parts of the bench that are joined (by edges and by circuits) each step by their own guide and sleep at rest; the room's air a boundary within a step; a run records the clock, not a count of steps | Δ | One fast cell no longer holds the bench | L |
 | T-CORE-13 | **Threads, as a choice.** First beside the lab (shadow labs, trials, the replays that measure each reason's share), then islands | Bit | Shadows and trials off the frame | M |
-| T-CORE-10 | **The closure, if it is still asked for.** Measured again once Stage 132 has closed (its halvings, its misses, the `syringes` converge case). If it binds, or when a membrane, a regulator or a bag that stretches joins it: a complementarity solve with slopes from T-CORE-6, the old solver beside it for a stage | Δ | Robustness | L |
+| T-CORE-14 | **The steps on a thread of their own.** The lab's steps leave the frame: a thread runs them, the screen reads the lab between steps. A whole core in place of 3 ms of a frame of 8.3: 2.8 times the steps, the same steps (D1: a run in frames is the run straight through) | Bit | Every experiment, by 2.8 | M |
+| T-CORE-15 | **A step of higher order that knows its error.** The guide's calibrated limits (2 % of an amount a step, 0.5 K) cost about 35 steps for each power of e a real change makes. A second-order step with an estimate of its own error takes the steps the error allows. It changes how the convergence contract is kept: the user's decision at the stage | Δ | The scenes held by a real, fast change: a gas filling a syringe, a precipitate, a boil-off | L |
+| T-CORE-10 | **The closure, if it is still asked for.** Measured again once Stage 132 has closed (its halvings, its misses, the `syringes` converge case). If it binds, or when a membrane, a regulator or a bag that stretches joins it: a complementarity solve with slopes from T-CORE-6, the old solver beside it for a stage | Δ | Robustness; and its cost: about 70 % of an unchecked step in the thermometer's and the syringes' scenes (Stage 149) | L |
 
 ### T-LAB: the lab
 
@@ -168,8 +172,9 @@ The user's rule, 2026-12-02: a roadmap stage **that touches the kernel** waits f
 Every other stage keeps `ROADMAP.md`'s own order.
 
 1. **First:** T-DEV-1, T-LAB-0, T-CORE-1 (Stages 147 to 149).
-2. **Lane A** after them: T-CORE-4, 5, 6, 7.
-3. **Lane B** beside it, once Stage 139's core is on main: T-CORE-2, then T-CORE-8, then the rest.
+2. **Lane A** after them: T-CORE-4, 5, 6, 7, then T-CORE-15.
+3. **Lane B** beside it, once Stage 139's core is on main: T-CORE-2, then T-CORE-8, then the rest. T-CORE-14 early, by
+   whoever is free: it stands on nothing else here.
 4. **The lab** beside both: T-LAB-1, 2, 5, 4.
 5. **The renderer**, by the session that holds it: T-GPU-1, T-REN-1, T-GPU-2, T-GPU-3.
 
@@ -203,6 +208,7 @@ Each is the user's, on the evidence the stage brings.
 | T-CORE-7, 3, 9 | The guide's limits, calibrated again against `chem_tool converge` |
 | T-CORE-12 | GAME_SPEC §3's "no threads inside a step" and §4.5's words for the room's air |
 | T-CORE-10 | Whether it is done at all |
+| T-CORE-15 | The convergence contract kept by an error estimate in place of calibrated limits |
 | T-LAB-1 | Whether state fields are bound to their declarations |
 
 The set's open questions that would change a stage here: 18 (the pass as a fragment shader), 20 (a language first:
@@ -226,6 +232,14 @@ Beside the stage workflow (`CLAUDE.md`):
 - **By hand:** the user plays the scenes the stage names from the pace table, at 10x.
 
 ## 8. Open
+
+- **100x in every experiment is the target, not yet a forecast.** What the stages here are expected to bring: the
+  experiments held by creeping equilibria and by the guide watching traces (T-CORE-4, 6, 7), by hidden heat
+  (T-CORE-3, 9), and every one by 2.8 (T-CORE-14). What is least sure: the flame's scenes (`combustion`,
+  `magnesium_oxide`: a lit burner holds the step to 1/60 s, Stage 124's design), `bell_jar` (a pump over boiling
+  water), `ammine` (0.6x today). A hand at work holds the clock to 1x (the user's rule): "every experiment" is while
+  no gesture runs. Once the solver is in the step the user is owed a list, experiment by experiment: reached,
+  reachable by a named stage, or needing a decision.
 
 - **Lane B waits for Stage 139.4.** Stage 139 was paused at 139.2 for this work; the user chose on 2026-12-03 that it
   goes on to 139.4 (rods that split a vessel, ports in a split vessel). Its session says when that is on main.

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.153.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.154.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -113,9 +113,9 @@ solution, then recover pure water and grow copper sulfate crystals.
     CPU (a host's 3 ms of a 120 Hz frame). Each experiment's pace (`chem_tool pace`: its tutorial followed with the
     pupil's gestures, sampled ten of the lab's seconds at a time at the 10x step's cap) is held to its record
     (`data/pace.json`): the guide's steps, the run's own and the same on every machine, a tenth over at most; the CPU's,
-    loosely, half. Where Stage 132 left it: 47 of 69 experiments at 10x or more; the rest held by the guide's least step
-    (a titration's end point, a solid grown through a refilled solute, a small hot cell's hidden heat), the redesign's
-    (`docs/roadmap/REDESIGN.md`).
+    loosely, half. A sample checks the first step of each frame against every invariant, as the screen does (Stage
+    154). 65 of 71 experiments at 10x or more (Stage 154); the rest (ammine, alum, bell_jar, copper_cycle,
+    activity_series, peroxide) the equilibria's and the hidden heat's, the redesign's (`docs/roadmap/REDESIGN.md`).
   - **Where a step's cost goes, and the settlings' corpus** (Stage 149, `docs/TDD_149_CORPUS.md`). A sample tells
     where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`, a host's clock): each of the
     step's processes, its settling as the closure and the cells' equilibria, the guide's measuring, the step's start
@@ -1432,6 +1432,19 @@ real numbers rounds to whole extents with nothing left over. The table's fast re
 the table's fast reactions`): today 91 of them over 107 species, 72 independent, 35 components. A cell at its fast
 equilibria is known by its components and its energy; nothing reads them in the step yet (the redesign's T-CORE-5
 and T-CORE-6, `docs/roadmap/REDESIGN.md`).
+
+**A cell's equilibrium as one solve** (Stage 152, `docs/TDD_152_EQUILIBRIUM.md`; `chem/equilibrium.hpp`). An open
+cell's fast equilibrium is one problem: the amounts and the temperature of greatest entropy that keep its enthalpy
+and its components. `equilibrium_open` solves it in the components' potentials (about ten unknowns a cell: a
+potential a component, each mixture's sum, each solid that is there, the temperature), by Newton's rounds with an
+ideal mixture's slope, the activities the step's own (`detail::activities`: the same mixture, the same excess). A
+species of a mixture has its amount from the potentials, so a trace is a real number and costs nothing. A solid
+joins where it would form and leaves where it is used up; a mixture that is not there (a gas in a cell that holds
+none, a liquid in a dry one) forms where it would; the ionic strength stays within the activity model's range
+(§10). It gives amounts in real numbers, not a state, and nothing in the step reads it yet. Held to: the step's
+settling on cells made by hand (within three quanta of every species), and Stage 149's corpus (of its 1,429 open
+cells 1,420 solved; where the solve and the settling differ, the solve's is the state of more entropy at the same
+matter and energy: the settling stops short where the way between two species passes through one of a quantum).
 
 ## 9. Solutions and crystallization
 

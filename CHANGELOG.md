@@ -12,6 +12,40 @@
   time; J2's rounding the interfaces' electrons together, J3's a divalent ion's odd unit. A bubble plume at the rod:
   Open, a renderer stage of its own.
 
+## 0.154.1 (2026-12-03, Stage 152; an open cell's fast equilibrium as one solve, held to the step's settling and to the corpus; signed off by the user: "Approved, land 152 and proceed")
+
+- `docs/TDD_152_EQUILIBRIUM.md` (GAME_SPEC §8, A cell's equilibrium as one solve; the redesign's T-CORE-5, its
+  open cell; R-CORE-1): `chem/equilibrium.hpp`'s `equilibrium_open` finds an open cell's fast equilibrium in the
+  potentials of what its reactions conserve, with the step's own activities (`detail::activities`), solids and
+  mixtures joining where they would form, the ionic strength within the model's range. On cells made by hand it
+  agrees with the step's settling within three quanta of every species (evaporation, carbon dioxide and ammonia
+  over water, an acid and a base, a hydroxide coming down, water boiling from none, steam coming down). Of the
+  corpus's 1,429 open cells it solves 1,420 in 7.4 rounds a cell; 943 are within two quanta of what the settling
+  left, and where they differ the solve's state has the more entropy at the same matter and energy (395 cells,
+  never less beyond rounding): the settling leaves a cell short of its balance where the way between two species
+  passes through one of a quantum (183,171 quanta of a copper hydroxo ion standing in a strong base). The document
+  also writes down the fast equilibria's model as the code has it, and eleven places where it is not of one mind.
+  Nothing in the step reads the solve: no behaviour changes, no record moves.
+
+## Stage 156 (2026-12-03; GAME_SPEC stays 0.154.0: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/` (the user, 2026-12-03: "With your refactor, I expect to reach x100 for all experiments"; then
+  "Approved, make those plan changes and proceed"): the redesign's speed requirement, R-CORE-1, is 100x in every
+  experiment while no hand is at work, where it was 10x. Where the experiments stand against it, from
+  `data/pace.json` after Stage 154: 10 of 71 at 100x or more in their worst ten seconds, 22 at 30 to 100x, 33 at 10
+  to 30x, 6 under 10x. Three stages are added to `REDESIGN.md` and `ROADMAP.md`: T-CORE-14, the lab's steps on a
+  thread of their own (a whole core in place of 3 ms of a frame, the same steps); T-CORE-15, a step of higher order
+  with its own error estimate in place of the guide's calibrated limits (the user's decision at its stage);
+  T-DEV-4, the pace survey's samples also at the 100x step's cap. What is least sure of reaching it is written down
+  (`REDESIGN.md` §8: the flame's scenes, the bell jar, the ammine salt).
+
+## 0.154.0 (2026-12-03, Stage 154; a pace sample checks as the screen does; signed off by the user: "Approved, land")
+
+- §3, **the pace floors measured as a player's frames run** (Stage 154, `docs/TDD_154_PACE_CHECKS.md`; found by the
+  refactor session's Stage 149; the user, 2026-12-03: "Mirror the screen"): a sample checks the first step of each
+  frame against every invariant (a frame at 10x spans the cap), as `Ui::frame` does, not every step. The steps are the
+  same, step for step; `data/pace.json`'s CPU recorded again. 6 of 71 experiments under 10x (22 of 69 before): ammine,
+  alum, bell_jar, copper_cycle, activity_series, peroxide.
 ## 0.153.0 (2026-12-03, Stage 153; main's verification after Stage 145; signed off by the user: "Approved, land")
 
 - Main's verification after Stage 145 (45b6f409a, and at 897955940): `gate asan` found a heap use after free in
