@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## 0.151.1 (2026-12-03, Stage 148; the lab holds its tables: every species and reaction the lab layer looks up, it looks up in the lab's own; signed off by the user: "Approved, land 148 and proceed")
+
+- `docs/TDD_148_TABLES.md` (GAME_SPEC §13, A lab's tables; the redesign's T-LAB-0, toward R-LAB-1): a lab is opened
+  on a species table and a reaction list (`lab/tables.hpp`: `lab::Tables`; `Lab::open`, `Lab::load` and `Ui::open`
+  take them, the built-in ones by default) and keeps its own copy of the reactions (`Lab::tables()`). The 52 places
+  of `native/game` that named the core's built-in tables read the lab's: a view names its lab's table
+  (`LabView::table`, `ItemView::table`), as do a floor's bubbles and the optical pass's room; `valid`,
+  `goal_quantities`, `plan::makers` and `plan::work_back` are given theirs. A supply's lab, a controller's trial, a
+  refused command's rollback and the screen's copies are on the lab's tables. `native/game/src/tables.cpp` alone
+  names the built-in tables (ctest `game_tables`). No behaviour moves: both sessions reproduce their records digest
+  for digest, and a lab on a copy of the tables plays the pressure session to the same digests.
 ## 0.151.0 (2026-12-03, Stage 151; electrolysis's lab and experiments: a bench supply, an ammeter, plating and iodide; signed off by the user: "Approved, land and proceed")
 
 - §9, §13 and §20, **electrolysis in the lab** (`docs/TDD_151_ELECTROLYSIS_EXPERIMENTS.md`; Stage 139's lab half, the

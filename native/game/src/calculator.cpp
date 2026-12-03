@@ -1,5 +1,6 @@
 // The calculator (GAME_SPEC §13, Stage 58).
 #include "lab/calculator.hpp"
+#include "lab/tables.hpp"
 
 #include "chem/formula.hpp"
 #include "chem/quantity.hpp"
@@ -80,14 +81,7 @@ std::string term_text(const chem::SpeciesTable &table, chem::SpeciesId id) {
 } // namespace
 
 std::span<const chem::Term> written_terms(const chem::Reaction &reaction) {
-	const auto all = chem::builtin_reactions();
-	for (size_t k = 0; k < all.size(); ++k) {
-		if (&all[k] == &reaction || all[k].id() == reaction.id()) {
-			const auto written = chem::builtin_written(k);
-			return written.empty() ? reaction.terms() : written;
-		}
-	}
-	return reaction.terms();
+	return lab::written_terms(reaction); // (Stage 148: the built-in text, found by the reaction's id: lab/tables.hpp)
 }
 
 std::string equation(const chem::SpeciesTable &table, const chem::Reaction &reaction) {

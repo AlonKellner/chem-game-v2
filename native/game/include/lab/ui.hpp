@@ -57,6 +57,9 @@ class Ui {
 public:
 	// a bench, or (Stage 71) a lab's save (chem-save/1, the debug panel's export) as it was saved
 	static std::unique_ptr<Ui> open(std::string_view bench_json, std::string &why);
+	// (Stage 148, GAME_SPEC §13, A lab's tables) its lab on tables given, as Lab::open and Lab::load (lab/tables.hpp);
+	// every lab the screen opens after it (an experiment's, a reset's, a copy) is on that lab's tables
+	static std::unique_ptr<Ui> open(std::string_view bench_json, std::string &why, const Tables &tables);
 	~Ui();
 
 	// The pointer, in screen pixels, whether its button is down, and the keys

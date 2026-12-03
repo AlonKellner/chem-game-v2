@@ -12,7 +12,7 @@ TEST_CASE("planner: copper sulfate crystals worked back to malachite, by the oxi
 	namespace r = chem::builtin::reaction;
 	// 5.00 g of the pentahydrate (0.020025 mol): crystallized from the solution, made from the oxide in acid, the oxide
 	// from malachite heated
-	const Plan by_oxide = work_back(t, chem::builtin::copper_sulfate_pentahydrate, 5.00,
+	const Plan by_oxide = work_back(t, chem::builtin_reactions(), chem::builtin::copper_sulfate_pentahydrate, 5.00,
 			{ { r::pentahydrate_crystallization, 1.0 }, { r::copper_oxide_dissolution, 1.0 }, { r::malachite_decomposition, 1.0 } });
 	REQUIRE_MESSAGE(by_oxide.ok, by_oxide.why);
 	const double n = 5.00 / (static_cast<double>(t.molar_mass_ug(chem::builtin::copper_sulfate_pentahydrate)) * 1e-6); // (249.68 g/mol: the table's own, Stage 128)
@@ -26,19 +26,19 @@ TEST_CASE("planner: copper sulfate crystals worked back to malachite, by the oxi
 	CHECK(acid == doctest::Approx(n).epsilon(1e-6)); // a mole of acid to each
 	CHECK(malachite == doctest::Approx(n / 2.0 * 221.11).epsilon(1e-4)); // two of the oxide from each malachite: 2.214 g
 	// expecting 60 % of it to crystallize: everything before it, more by 1 / 0.6
-	const Plan expecting = work_back(t, chem::builtin::copper_sulfate_pentahydrate, 5.00,
+	const Plan expecting = work_back(t, chem::builtin_reactions(), chem::builtin::copper_sulfate_pentahydrate, 5.00,
 			{ { r::pentahydrate_crystallization, 0.6 }, { r::copper_oxide_dissolution, 1.0 }, { r::malachite_decomposition, 1.0 } });
 	REQUIRE(expecting.ok);
 	CHECK(expecting.extents[2] == doctest::Approx(by_oxide.extents[2] / 0.6));
 	// directly: malachite in the acid, two of the sulfate from each
-	const Plan direct = work_back(t, chem::builtin::copper_sulfate_pentahydrate, 5.00, { { r::pentahydrate_crystallization, 1.0 }, { r::malachite_dissolution, 1.0 } });
+	const Plan direct = work_back(t, chem::builtin_reactions(), chem::builtin::copper_sulfate_pentahydrate, 5.00, { { r::pentahydrate_crystallization, 1.0 }, { r::malachite_dissolution, 1.0 } });
 	REQUIRE(direct.ok);
 	CHECK(direct.extents[1] == doctest::Approx(n / 2.0));
 	// refused: a step that makes nothing the one before needs; a reaction that does not make the target
-	CHECK_FALSE(work_back(t, chem::builtin::copper_sulfate_pentahydrate, 5.00, { { r::pentahydrate_crystallization, 1.0 }, { r::hydroxide_precipitation, 1.0 } }).ok);
-	CHECK_FALSE(work_back(t, chem::builtin::copper_sulfate_pentahydrate, 5.00, { { r::copper_oxide_dissolution, 1.0 } }).ok);
-	CHECK_FALSE(work_back(t, chem::builtin::copper_sulfate_pentahydrate, 0.0, { { r::pentahydrate_crystallization, 1.0 } }).ok);
-	CHECK(makers(chem::builtin::copper_oxide).size() >= 2); // malachite heated, the hydroxide dehydrated
+	CHECK_FALSE(work_back(t, chem::builtin_reactions(), chem::builtin::copper_sulfate_pentahydrate, 5.00, { { r::pentahydrate_crystallization, 1.0 }, { r::hydroxide_precipitation, 1.0 } }).ok);
+	CHECK_FALSE(work_back(t, chem::builtin_reactions(), chem::builtin::copper_sulfate_pentahydrate, 5.00, { { r::copper_oxide_dissolution, 1.0 } }).ok);
+	CHECK_FALSE(work_back(t, chem::builtin_reactions(), chem::builtin::copper_sulfate_pentahydrate, 0.0, { { r::pentahydrate_crystallization, 1.0 } }).ok);
+	CHECK(makers(chem::builtin_reactions(), chem::builtin::copper_oxide).size() >= 2); // malachite heated, the hydroxide dehydrated
 }
 
 #include "lab/ui.hpp"

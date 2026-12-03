@@ -2,6 +2,7 @@
 #include "lab/bubbles.hpp"
 
 #include "lab/boiling_data.hpp"
+#include "lab/tables.hpp"
 #include "lab/walls.hpp"
 
 #include "chem/builtin_ids.hpp"
@@ -46,19 +47,21 @@ const Data &data() {
 	return d;
 }
 
-const chem::SpeciesDef &liquid_water() {
-	return chem::builtin_species().species(chem::builtin::water);
+// (Stage 148) water's and steam's rows of the table the caller reads by: the lab's (Floor::table, or the one a
+// function is given), found once by each public function (lab/tables.hpp: table_of)
+const chem::SpeciesDef &liquid_water(const chem::SpeciesTable &t) {
+	return t.species(chem::builtin::water);
 }
-const chem::SpeciesDef &steam() {
-	return chem::builtin_species().species(chem::builtin::steam);
+const chem::SpeciesDef &steam(const chem::SpeciesTable &t) {
+	return t.species(chem::builtin::steam);
 }
-double molar_mass() { // kg/mol
-	return static_cast<double>(chem::builtin_species().molar_mass_ug(chem::builtin::water)) * 1e-9;
+double molar_mass(const chem::SpeciesTable &t) { // kg/mol
+	return static_cast<double>(t.molar_mass_ug(chem::builtin::water)) * 1e-9;
 }
 
 // the latent heat the table gives water at a temperature, J/kg
-double latent(double kelvin) {
-	return ((steam().hf - liquid_water().hf) + (steam().cp - liquid_water().cp) * (kelvin - chem::T0)) / molar_mass();
+double latent(const chem::SpeciesTable &t, double kelvin) {
+	return ((steam(t).hf - liquid_water(t).hf) + (steam(t).cp - liquid_water(t).cp) * (kelvin - chem::T0)) / molar_mass(t);
 }
 
 // a temperature where f rises through zero, between lo and hi
@@ -73,9 +76,9 @@ double root(F f, double lo, double hi) {
 
 } // namespace
 
-Water water_at(double celsius) {
+Water water_at(double celsius, const chem::SpeciesTable *table) {
 	// the core's own (data/solutions.json's solvent: Lienhard's Table A.3; Stage 47)
-	const chem::SolventPoint p = chem::solvent_at(chem::builtin_species(), celsius + KELVIN);
+	const chem::SolventPoint p = chem::solvent_at(table_of(table), celsius + KELVIN);
 	return Water{ p.rho, p.cp, p.k, p.alpha, p.nu, p.pr, p.beta };
 }
 
@@ -105,12 +108,12 @@ const Surface &surface(std::string_view name) {
 	return found != s.end() ? found->second : s.at("glass");
 }
 
-double convection(double floor_m2, double perimeter_m, double floor_c, double bulk_c) {
+double convection(double floor_m2, double perimeter_m, double floor_c, double bulk_c, const chem::SpeciesTable *table) {
 	const double dt = floor_c - bulk_c;
 	if (!(dt > 0.0) || !(floor_m2 > 0.0) || !(perimeter_m > 0.0)) {
 		return 0.0;
 	}
-	const Water w = water_at(0.5 * (floor_c + bulk_c));
+	const Water w = water_at(0.5 * (floor_c + bulk_c), table);
 	const double length = floor_m2 / perimeter_m;
 	const double ra = G * w.beta * dt * length * length * length / (w.nu * w.alpha);
 	return walls::unstable_plate(ra, w.pr) * w.k / length; // (eqs. 8.37a-b, 8.35: Stage 73, the correction at every Nu)
@@ -150,15 +153,17 @@ double condensing(double d, double u, const Water &liquid) {
 	return liquid.k / d * 0.185 * std::pow(re, 0.7) * std::sqrt(liquid.pr);
 }
 
-double saturation_pressure(double kelvin) {
-	const double dh = (steam().hf - liquid_water().hf) + (steam().cp - liquid_water().cp) * (kelvin - chem::T0);
-	const double ds = (steam().s0 - liquid_water().s0) + (steam().cp - liquid_water().cp) * std::log(kelvin / chem::T0);
+double saturation_pressure(double kelvin, const chem::SpeciesTable *table) {
+	const chem::SpeciesTable &t = table_of(table);
+	const double dh = (steam(t).hf - liquid_water(t).hf) + (steam(t).cp - liquid_water(t).cp) * (kelvin - chem::T0);
+	const double ds = (steam(t).s0 - liquid_water(t).s0) + (steam(t).cp - liquid_water(t).cp) * std::log(kelvin / chem::T0);
 	return chem::P_STANDARD * std::exp(-(dh - kelvin * ds) / (chem::GAS_CONSTANT * kelvin));
 }
 
-double boiling_point(double pressure_pa, double water_activity) {
+double boiling_point(double pressure_pa, double water_activity, const chem::SpeciesTable *table) {
+	const chem::SpeciesTable *t = &table_of(table); // (found once: the root asks many times)
 	const double a = water_activity > 0.0 ? water_activity : 1.0;
-	return root([&](double t) { return a * saturation_pressure(t) - pressure_pa; }, 250.0, 650.0);
+	return root([&](double k) { return a * saturation_pressure(k, t) - pressure_pa; }, 250.0, 650.0);
 }
 
 double Bubbles::extinction_at(double z_m) const {
@@ -179,23 +184,24 @@ Through floor_through(const Floor &f, double middle_c, double resistance) {
 	if (!(f.depth_m > 0.0) || !(f.floor_m2 > 0.0) || !(middle_c > f.bulk_c)) {
 		return out;
 	}
-	const Water bulk = water_at(f.bulk_c);
+	const chem::SpeciesTable *table = &table_of(f.table); // (Stage 148: the floor's lab's)
+	const Water bulk = water_at(f.bulk_c, table);
 	const double floor_pa = f.pressure_pa + bulk.rho * G * f.depth_m;
 	const double a_w = f.water_activity > 0.0 ? f.water_activity : 1.0;
 	// what the floor's surface at a temperature passes: convection, and past the onset Rohsenow's boiling (the onset
 	// found once: no surface warmer than the glass's middle, and under its boiling point there none boils)
 	double onset_k = 1e300, floor_k = 0.0;
 	const Surface &surf = surface(f.surface);
-	if (a_w * saturation_pressure(middle_c + KELVIN) > floor_pa) {
-		floor_k = boiling_point(floor_pa, f.water_activity);
-		onset_k = f.nucleating ? floor_k : root([&](double t) { return a_w * saturation_pressure(t) - floor_pa - 2.0 * surface_tension(t) / surf.cavity; }, floor_k, floor_k + 150.0);
+	if (a_w * saturation_pressure(middle_c + KELVIN, table) > floor_pa) {
+		floor_k = boiling_point(floor_pa, f.water_activity, table);
+		onset_k = f.nucleating ? floor_k : root([&](double t) { return a_w * saturation_pressure(t, table) - floor_pa - 2.0 * surface_tension(t) / surf.cavity; }, floor_k, floor_k + 150.0);
 	}
 	const auto flux = [&](double t_c) {
-		double q = convection(f.floor_m2, f.perimeter_m, t_c, f.bulk_c) * f.floor_m2 * (t_c - f.bulk_c);
+		double q = convection(f.floor_m2, f.perimeter_m, t_c, f.bulk_c, table) * f.floor_m2 * (t_c - f.bulk_c);
 		if (t_c + KELVIN > onset_k) {
 			const double sat_c = floor_k - KELVIN, sigma = surface_tension(floor_k);
-			const double h_fg = latent(floor_k), rho_v = floor_pa * molar_mass() / (chem::GAS_CONSTANT * floor_k);
-			q += f.floor_m2 * rohsenow(t_c - sat_c, water_at(sat_c), sigma, h_fg, rho_v, surf);
+			const double h_fg = latent(*table, floor_k), rho_v = floor_pa * molar_mass(*table) / (chem::GAS_CONSTANT * floor_k);
+			q += f.floor_m2 * rohsenow(t_c - sat_c, water_at(sat_c, table), sigma, h_fg, rho_v, surf);
 		}
 		return q;
 	};
@@ -258,17 +264,18 @@ bool floor_nucleates(const Floor &f, double floor_c) {
 	if (!(f.depth_m > 0.0)) {
 		return false;
 	}
-	const double floor_pa = f.pressure_pa + water_at(f.bulk_c).rho * G * f.depth_m;
+	const chem::SpeciesTable *table = &table_of(f.table); // (Stage 148)
+	const double floor_pa = f.pressure_pa + water_at(f.bulk_c, table).rho * G * f.depth_m;
 	const double a_w = f.water_activity > 0.0 ? f.water_activity : 1.0;
-	if (a_w * saturation_pressure(floor_c + KELVIN) <= floor_pa) {
+	if (a_w * saturation_pressure(floor_c + KELVIN, table) <= floor_pa) {
 		return false; // under its boiling point: its nuclei condense
 	}
 	if (f.nucleating) {
 		return true;
 	}
-	const double floor_k = boiling_point(floor_pa, f.water_activity);
+	const double floor_k = boiling_point(floor_pa, f.water_activity, table);
 	const Surface &surf = surface(f.surface);
-	return floor_c + KELVIN > root([&](double t) { return a_w * saturation_pressure(t) - floor_pa - 2.0 * surface_tension(t) / surf.cavity; }, floor_k, floor_k + 150.0);
+	return floor_c + KELVIN > root([&](double t) { return a_w * saturation_pressure(t, table) - floor_pa - 2.0 * surface_tension(t) / surf.cavity; }, floor_k, floor_k + 150.0);
 }
 
 Bubbles boil(const Floor &f) {
@@ -277,16 +284,17 @@ Bubbles boil(const Floor &f) {
 	if (!(f.depth_m > 0.0) || !(f.floor_m2 > 0.0) || (!(f.heat_w > 0.0) && !(f.gas_m3_s > 0.0))) {
 		return b; // (no heat through its floor and no gas: nothing to work out, every frame, for every vessel)
 	}
+	const chem::SpeciesTable *table = &table_of(f.table); // (Stage 148)
 	const double bulk_k = f.bulk_c + KELVIN;
-	const Water bulk = water_at(f.bulk_c);
+	const Water bulk = water_at(f.bulk_c, table);
 	const double floor_pa = f.pressure_pa + bulk.rho * G * f.depth_m;
-	const double top_k = boiling_point(f.pressure_pa, f.water_activity), floor_k = boiling_point(floor_pa, f.water_activity);
+	const double top_k = boiling_point(f.pressure_pa, f.water_activity, table), floor_k = boiling_point(floor_pa, f.water_activity, table);
 	b.saturation_top_c = top_k - KELVIN;
 	b.saturation_floor_c = floor_k - KELVIN;
 	const Surface &surf = surface(f.surface);
 	const double a_w = f.water_activity > 0.0 ? f.water_activity : 1.0;
 	// the onset: the superheat at which the floor's largest cavity holds a nucleus, 2 sigma / r = p_v - p
-	const double onset_k = root([&](double t) { return a_w * saturation_pressure(t) - floor_pa - 2.0 * surface_tension(t) / surf.cavity; }, floor_k, floor_k + 150.0);
+	const double onset_k = root([&](double t) { return a_w * saturation_pressure(t, table) - floor_pa - 2.0 * surface_tension(t) / surf.cavity; }, floor_k, floor_k + 150.0);
 	b.onset_c = onset_k - KELVIN;
 	// a reaction's gas leaves from the floor in bubbles of its own, rising to the surface (it does not condense)
 	if (f.gas_m3_s > 0.0) {
@@ -299,7 +307,7 @@ Bubbles boil(const Floor &f) {
 	if (!(f.heat_w > 0.0)) {
 		return b;
 	}
-	const auto carried = [&](double t_c) { return convection(f.floor_m2, f.perimeter_m, t_c, f.bulk_c) * f.floor_m2 * (t_c - f.bulk_c); };
+	const auto carried = [&](double t_c) { return convection(f.floor_m2, f.perimeter_m, t_c, f.bulk_c, table) * f.floor_m2 * (t_c - f.bulk_c); };
 	// (Stage 53) a nucleating floor boils from its boiling point: past it the bubbles take their share
 	const double floor_lo = f.bulk_c, onset = f.nucleating ? std::max(b.saturation_floor_c, f.bulk_c) : b.onset_c;
 	if (f.heat_w <= carried(onset)) {
@@ -310,8 +318,8 @@ Bubbles boil(const Floor &f) {
 	// boiling: the floor's heat split between convection and the bubbles (Rohsenow's superheat over the floor's
 	// boiling point, the liquid's properties there)
 	const double sat_c = b.saturation_floor_c, sigma = surface_tension(floor_k);
-	const Water at_sat = water_at(sat_c);
-	const double h_fg = latent(floor_k), rho_v = floor_pa * molar_mass() / (chem::GAS_CONSTANT * floor_k);
+	const Water at_sat = water_at(sat_c, table);
+	const double h_fg = latent(*table, floor_k), rho_v = floor_pa * molar_mass(*table) / (chem::GAS_CONSTANT * floor_k);
 	const auto boiled = [&](double t_c) { return f.floor_m2 * rohsenow(t_c - sat_c, at_sat, sigma, h_fg, rho_v, surf); };
 	b.floor_c = root([&](double t) { return carried(t) + boiled(t) - f.heat_w; }, std::max(floor_lo, sat_c), onset + 200.0);
 	b.boiling_w = std::min(boiled(b.floor_c), f.heat_w);

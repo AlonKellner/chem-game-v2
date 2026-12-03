@@ -43,7 +43,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		if (!message.empty() && (now < 0 || view.items[static_cast<size_t>(now)].place == "outbox")) {
 			const std::string refused = message;
 			std::string no;
-			if (std::unique_ptr<Lab> was = Lab::load(before, no)) {
+			if (std::unique_ptr<Lab> was = Lab::load(before, no, lab->tables())) { // (Stage 148)
 				lab = std::move(was);
 				refresh();
 			}
@@ -381,7 +381,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 	}
 	if (reset_rect().has(x, y)) {
 		std::string why;
-		std::unique_ptr<Lab> again = Lab::open(bench, why);
+		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables()); // (Stage 148)
 		if (again) {
 			begin(std::move(again));
 			if (tutorial) {
