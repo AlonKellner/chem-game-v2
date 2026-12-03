@@ -50,7 +50,7 @@ info are very good and required." Taken after Stage 143 landed ("Approved, land 
 | 145.1 | `lab::stated`, held to every reading on every shipped bench | Done |
 | 145.2 | `lab/export.hpp`: the notebook, the plot, the report, a spectrum | Done |
 | 145.3 | The screen's export, the C API, `chem_tool run --export`, the Godot host | Done |
-| 145.4 | Documents, the commit gate and the pre-land, the user's sign-off | In progress |
+| 145.4 | Documents, the commit gate and the pre-land, the user's sign-off (2026-12-03: "Approved, land and then stop for now") | Done |
 
 ## Measured
 
