@@ -2247,7 +2247,7 @@ Violations check_J3(const SpeciesTable &table, const StepTrace &trace) {
 		}
 	};
 	for (const Conducted::Interface &i : r.interfaces) {
-		const double law = interface_current(i.i0, i.alpha_c, i.limit, i.limit_a, i.kelvin, i.eta) * i.area;
+		const double law = interface_current(i.i0, i.alpha_c, i.alpha_a, i.limit, i.limit_a, i.kelvin, i.eta) * i.area;
 		if (!(i.kelvin > 0.0) || !near(i.amps, law, 1e-6, 1e-12)) {
 			say("an interface's current is not its law's at its overpotential");
 		}

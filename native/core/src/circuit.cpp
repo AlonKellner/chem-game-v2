@@ -34,7 +34,7 @@ struct Branch {
 	double ohms = 0.0, emf = 0.0; // a resistor: (V_p - V_q - emf) / ohms
 	double volts = 0.0, amps = 0.0; // a supply, p its positive: -amps tanh((volts - (V_p - V_q)) / (ohms amps))
 	// an interface, p its metal's node, q its surface's: its anodic current at eta = V_p - V_q - e_eq
-	double e_eq = 0.0, i0 = 0.0, area = 0.0, alpha_c = 0.5, limit_c = NO_LIMIT, limit_a = NO_LIMIT, kelvin = 298.15;
+	double e_eq = 0.0, i0 = 0.0, area = 0.0, alpha_c = 0.5, alpha_a = 0.5, limit_c = NO_LIMIT, limit_a = NO_LIMIT, kelvin = 298.15;
 	size_t interface = 0; // Conducted::interfaces' index
 	size_t segment = 0; // a liquid segment's: Conducted::segments' index + 1 (0: a lead or a meter, or an access)
 	bool load = false; // a lead's or a meter's: its heat goes to the room
@@ -42,7 +42,7 @@ struct Branch {
 };
 
 void interface_law(const Branch &b, double eta, double &i, double &slope) {
-	i = interface_current(b.i0, b.alpha_c, b.limit_c, b.limit_a, b.kelvin, eta, &slope);
+	i = interface_current(b.i0, b.alpha_c, b.alpha_a, b.limit_c, b.limit_a, b.kelvin, eta, &slope);
 }
 
 double branch_current(const Branch &b, const std::vector<double> &v, double &slope) {
@@ -152,16 +152,23 @@ double electron_gibbs(const SpeciesTable &table, double kelvin, double *enthalpy
 	return 0.5 * g_of(a) - g_of(b);
 }
 
-double interface_current(double i0, double alpha_c, double limit_c, double limit_a, double kelvin, double eta, double *slope) {
+double interface_current(double i0, double alpha_c, double alpha_a, double limit_c, double limit_a, double kelvin, double eta, double *slope) {
 	const double f = FARADAY / (GAS_CONSTANT * kelvin);
-	const double alpha_a = 1.0 - alpha_c;
 	const double xa = std::clamp(alpha_a * f * eta, -300.0, 300.0), xc = std::clamp(-alpha_c * f * eta, -300.0, 300.0);
-	// each way: blocked (its limit nought) it is gone from the law; else its exponential, capped by i0 over its limit
-	const double ea = limit_a > 0.0 ? exp(xa) : 0.0, ec = limit_c > 0.0 ? exp(xc) : 0.0;
-	const double ca = limit_a > 0.0 ? i0 / limit_a : 0.0, cc = limit_c > 0.0 ? i0 / limit_c : 0.0;
-	const double n = ea - ec, d = 1.0 + ca * ea + cc * ec;
+	// each way capped by i0 over its limit. A way blocked (its limit nought) runs nothing, and leaves the other nothing
+	// past the equilibrium on its side: the other's exponential less one, nought beyond (J2: never against eta)
+	const bool open_a = limit_a > 0.0, open_c = limit_c > 0.0;
+	const double ea = open_a ? exp(xa) : 0.0, ec = open_c ? exp(xc) : 0.0;
+	const double ca = open_a ? i0 / limit_a : 0.0, cc = open_c ? i0 / limit_c : 0.0;
+	double n = ea - ec, dn = alpha_a * f * ea + alpha_c * f * ec;
+	if (!open_a || !open_c) {
+		const double a_part = open_a && eta > 0.0 ? ea - 1.0 : 0.0, c_part = open_c && eta < 0.0 ? ec - 1.0 : 0.0;
+		n = a_part - c_part;
+		dn = (open_a && eta > 0.0 ? alpha_a * f * ea : 0.0) + (open_c && eta < 0.0 ? alpha_c * f * ec : 0.0);
+	}
+	const double d = 1.0 + ca * ea + cc * ec;
 	if (slope != nullptr) {
-		const double dn = alpha_a * f * ea + alpha_c * f * ec, dd = ca * alpha_a * f * ea - cc * alpha_c * f * ec;
+		const double dd = ca * alpha_a * f * ea - cc * alpha_c * f * ec;
 		*slope = i0 * (dn * d - n * dd) / (d * d);
 	}
 	return i0 * n / d;
@@ -371,9 +378,17 @@ void Simulation::conduct() {
 			b.e_eq = (a + n * electron_gibbs(table, kelvin)) / (n * FARADAY);
 			b.area = area;
 			b.alpha_c = couple.alpha_c;
+			b.alpha_a = couple.alpha_a;
 			b.kelvin = kelvin;
 			const double m = ion.index >= 0 ? std::max(molality(table, probe, ion), 1e-6) : 1.0;
-			b.i0 = couple.i0 * pow(m / couple.molal, couple.order);
+			b.i0 = 0.0;
+			for (const CouplePath &path : couple.paths) { // (Stage 139) the sum of its paths, each in its own solution
+				double i0 = path.i0 * pow(m / path.molal, path.order);
+				if (path.with.index >= 0) {
+					i0 *= pow(std::max(molality(table, probe, path.with), 0.0) / path.with_molal, path.with_order);
+				}
+				b.i0 += i0;
+			}
 			// each way's limit, by what it uses (§9): an ion by its reaching a vertical surface by natural convection over
 			// its height; a gas, none (Stage 139: no gas is dissolved, so a couple runs only the way that makes its gas);
 			// a solid or the solvent, no limit
@@ -418,6 +433,7 @@ void Simulation::conduct() {
 			rec.limit_a = b.limit_a;
 			rec.area = b.area;
 			rec.alpha_c = b.alpha_c;
+			rec.alpha_a = b.alpha_a;
 			rec.kelvin = b.kelvin;
 			rec.ohms = branches.back().ohms;
 			record.interfaces.push_back(rec);

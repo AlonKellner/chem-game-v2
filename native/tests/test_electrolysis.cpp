@@ -191,3 +191,108 @@ TEST_CASE("electrolysis: J4 fires where the mains is booked more work than the s
 	}
 	CHECK(fired);
 }
+
+namespace {
+
+// the two rods read by a voltmeter alone (terminal 2 on the anode's rod, 3 on the cathode's)
+Circuit metered(const Bath &c) {
+	Circuit circuit = supplied(c, 0.0, 1.0);
+	circuit.elements.back() = Circuit::Element{ Circuit::Element::Kind::Meter, 3, 2, 1.0e7 };
+	return circuit;
+}
+
+// a couple's interface on a rod of `material` (its first) in `copper_molal` copper sulfate with `acid_molal` sulfuric
+// acid, once the solution has come to its equilibria
+Conducted::Interface couple(const std::string &material, const std::string &half, double copper_molal, double acid_molal) {
+	Bath c = bath(copper_molal, acid_molal);
+	Circuit circuit = metered(c);
+	for (Circuit::Electrode &rod : circuit.electrodes) {
+		rod.material = material_of(material);
+	}
+	REQUIRE(c.sim->set_circuit(circuit) == Refusal::None);
+	double q = 0.0, w = 0.0;
+	run(c, 3, q, w);
+	for (const Conducted::Interface &i : c.sim->conducted()[0].interfaces) {
+		if (builtin_half_reactions()[static_cast<size_t>(i.half)].id() == half) {
+			return i;
+		}
+	}
+	FAIL("no couple " << half << " on " << material);
+	return Conducted::Interface{};
+}
+
+// an interface's Tafel slope (V a decade) on its cathodic way, from its law far from equilibrium
+double tafel_mv(const Conducted::Interface &i) {
+	const double a = interface_current(i.i0, i.alpha_c, i.alpha_a, NO_LIMIT, NO_LIMIT, i.kelvin, -0.30);
+	const double b = interface_current(i.i0, i.alpha_c, i.alpha_a, NO_LIMIT, NO_LIMIT, i.kelvin, -0.40);
+	return 1000.0 * 0.10 / std::log10(b / a);
+}
+
+} // namespace
+
+TEST_CASE("measured: copper exchanges Mattsson and Bockris's 3.7 mA/cm2 in their acid copper sulfate, and Parsons' 0.2 A/m2 in neutral 1 M copper sulfate, its two paths together (Stage 139)") {
+	// Mattsson and Bockris 1959 (Trans. Faraday Soc. 55, 1586): 0.15 N CuSO4 + 1 N H2SO4, 25 C; Parsons 1959 (Tanaka and
+	// Tamamushi): 1 M CuSO4
+	const Conducted::Interface acid = couple("copper", "copper", 0.075, 0.5);
+	const Conducted::Interface neutral = couple("copper", "copper", 1.0, 0.0);
+	MESSAGE("acid ", acid.i0, " A/m2, neutral ", neutral.i0, " A/m2");
+	CHECK(acid.i0 == doctest::Approx(37.0).epsilon(0.02));
+	CHECK(neutral.i0 == doctest::Approx(0.2).epsilon(0.02));
+	CHECK(acid.alpha_c == doctest::Approx(0.5));
+	CHECK(acid.alpha_a == doctest::Approx(1.5)); // (Cu2+ + e- -> Cu+ slow, then fast: 40 mV anodic, 120 mV cathodic)
+}
+
+TEST_CASE("measured: hydrogen comes out on copper at Nomura and Kita's exchange current, log i0 = -5.9 A/cm2, 131 mV a decade, in acid and in neutral sulfate alike (Stage 139)") {
+	// Nomura and Kita 1967 (J. Res. Inst. Catalysis Hokkaido Univ. 15, 35): 0.11-4.9 N H2SO4 and 1 N Na2SO4, room temperature
+	for (const char *half : { "hydrogen", "water_hydrogen" }) {
+		const Conducted::Interface i = couple("copper", half, 0.01, 0.5);
+		INFO(half);
+		CHECK(std::log10(i.i0 / 1.0e4) == doctest::Approx(-5.9).epsilon(0.01));
+		CHECK(tafel_mv(i) == doctest::Approx(131.0).epsilon(0.03));
+	}
+}
+
+TEST_CASE("measured: hydrogen comes out on graphite at Despic's exchange current, about 1e-8 A/cm2 at pH 1.5, first order in H+, 120 mV a decade (Stage 139)") {
+	// Despic, Drazic, Savic-Maglic and Atanasoski 1972 (Croat. Chem. Acta 44, 79): pyrolytic graphite, Na2SO4 + H2SO4,
+	// pH 1.1-2: 0.2e-8 (basal) to 2.5e-8 A/cm2 (edge), the order in H+ one, 2RT/F a decade
+	const Conducted::Interface strong = couple("graphite", "hydrogen", 0.01, 0.5);
+	const Conducted::Interface weak = couple("graphite", "hydrogen", 0.01, 0.05);
+	MESSAGE("in 0.5 M acid ", strong.i0, " A/m2, in 0.05 M ", weak.i0, " A/m2");
+	CHECK(tafel_mv(strong) == doctest::Approx(118.3).epsilon(0.03));
+	CHECK(strong.i0 / weak.i0 == doctest::Approx(10.0).epsilon(0.25)); // (first order in H+: the acid's own speciation aside)
+	CHECK(strong.i0 > 0.2e-8 * 1.0e4);
+}
+
+TEST_CASE("measured: graphite has JANAF's heat capacity and entropy at 25 C, and is the reference state of carbon (Stage 139)") {
+	// NIST-JANAF table C-002, C(ref): Cp 8.517, S 5.740 J/(mol K), dfH 0
+	const SpeciesDef &g = builtin_species().species(builtin_species().find("graphite"));
+	CHECK(g.cp == doctest::Approx(8.517));
+	CHECK(g.s0 == doctest::Approx(5.740));
+	CHECK(g.hf == 0.0);
+}
+
+TEST_CASE("measured: copper plated from an acid sulfate bath at under 0.01 A/cm2 comes out within Richards, Collins and Heimrod's coulometer, -0.21 % to +0.02 % of Faraday's (Stage 139)") {
+	// Richards, Collins and Heimrod 1899 (Proc. Am. Acad. Arts Sci. 35, 123): 100 g/L CuSO4.5H2O, acidified; plates of 25
+	// to 50 cm2 at 0.12 A, under 0.01 A/cm2. Here two copper rods of 1 cm radius, their 2.5 cm in the bath some 15 cm2
+	Bath c = bath(0.4, 0.1);
+	Circuit circuit = supplied(c, 6.0, 0.12);
+	for (Circuit::Electrode &rod : circuit.electrodes) {
+		rod.radius = 0.01;
+	}
+	REQUIRE(c.sim->set_circuit(circuit) == Refusal::None);
+	const double before = held_mol(c, c.cathode, builtin::copper);
+	double q = 0.0, w = 0.0;
+	run(c, 600, q, w);
+	const double plated = held_mol(c, c.cathode, builtin::copper) - before;
+	double density = 0.0;
+	for (const Conducted::Interface &i : c.sim->conducted()[0].interfaces) {
+		if (i.metal == c.cathode) {
+			density += std::abs(i.amps) / i.area;
+		}
+	}
+	const double share = plated / (q / (2.0 * FARADAY));
+	MESSAGE(q, " C at ", density, " A/m2 plated ", 100.0 * share, " % of Faraday's");
+	CHECK(density < 100.0);
+	CHECK(share > 1.0 - 0.0021);
+	CHECK(share < 1.0 + 0.0002 + 1e-6);
+}

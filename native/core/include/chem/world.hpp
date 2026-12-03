@@ -379,7 +379,7 @@ struct Conducted {
 		double amps = 0.0; // anodic (an oxidation: the metal giving electrons) positive
 		double eta = 0.0, e_eq = 0.0, i0 = 0.0, area = 0.0, ohms = 0.0; // e_eq on the hydrogen scale; i0 in A/m^2, area m^2; ohms: its access through the liquid
 		double limit = __builtin_huge_val(), limit_a = __builtin_huge_val(); // its limiting currents, cathodic and anodic, A/m^2 (infinite: none; nought: that way blocked; Stage 139)
-		double alpha_c = 0.5, kelvin = 0.0; // its cathodic transfer coefficient, its liquid's temperature
+		double alpha_c = 0.5, alpha_a = 0.5, kelvin = 0.0; // its transfer coefficients, cathodic and anodic; its liquid's temperature
 		int64_t electrons = 0; // taken in as applied (a reduction positive)
 	};
 	struct Segment {
