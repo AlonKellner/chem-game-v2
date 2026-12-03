@@ -38,7 +38,7 @@ from the reactions alone, and holds the table to the property the solve needs.
 | 150.1 | `components_of`: the independent reactions, the conserved sums, the invariant factors | Done |
 | 150.2 | Tests: small sets worked by hand; the table's fast reactions held to `whole` | Done |
 | 150.3 | GAME_SPEC §8 (Components), `CLAUDE.md`, `docs/ARCHITECTURE.md`, CHANGELOG | Done |
-| 150.4 | The commit gate, the pre-land, the user's sign-off | |
+| 150.4 | The commit gate, the pre-land, the user's sign-off; the roadmap's row marked | Done: signed off 2026-12-03 ("Approved, land and proceed") |
 
 ## Tests
 
@@ -73,4 +73,3 @@ from the reactions alone, and holds the table to the property the solve needs.
 - **T-CORE-4's two changes in behaviour are not in this stage:** water's ionisation from one source (pH moves by
   about 0.01), and the guide watching components rather than the species the equilibria hold. Each is its own stage,
   with its readings for the user.
-- **`docs/roadmap/ROADMAP.md`'s T-CORE-4 row** is marked at the sign-off.
