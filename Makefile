@@ -27,7 +27,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check screenshots
+.PHONY: land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -173,6 +173,11 @@ pre-land:
 	python3 -I tools/land.py pre
 land:
 	python3 -I tools/land.py land
+
+# `schema` writes each format's JSON Schema into data/schema/ (Stage 143, GAME_SPEC §13.8) from lab/schema.hpp's
+# tables: a changed format is reviewed as a golden is (lab_tests holds the files to the tables)
+schema: core
+	$(BUILD_CORE)/chem_tool schema --write data/schema
 
 # ------------------------------------------------------------------ sessions
 # The 3-stage demo (GAME_SPEC §17), headless, through the C API: every command,

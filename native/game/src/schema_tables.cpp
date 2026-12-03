@@ -1,0 +1,1003 @@
+// The formats' descriptions (Stage 143, GAME_SPEC §13.8): every key a loader reads, once. A key added to a loader is
+// added here, or every document that gives it is refused; a key declared here that no loader reads fails ctest
+// `schema_keys_read`. Ranges only where the code holds the same constant; a value the data names (a glassware, a
+// lamp's gas, a wall) is checked by its loader against the data, not listed here.
+#include "schema_check.hpp"
+
+#include <initializer_list>
+
+namespace lab::schema {
+
+namespace {
+
+// A key, written in a line: K("volume_ml", NUMBER).req().u("mL").d("...")
+struct K : Key {
+	K(const char *n, uint16_t t) {
+		name = n;
+		types = t;
+	}
+	K &req() {
+		required = true;
+		return *this;
+	}
+	K &in(double l, double h) {
+		lo = l;
+		hi = h;
+		return *this;
+	}
+	K &u(const char *s) {
+		unit = s;
+		return *this;
+	}
+	K &d(const char *s) {
+		doc = s;
+		return *this;
+	}
+	K &words(std::initializer_list<const char *> w) {
+		for (const char *s : w) {
+			one_of.emplace_back(s);
+		}
+		return *this;
+	}
+	K &of_(const Object &o) {
+		of = &o;
+		return *this;
+	}
+	K &el(uint16_t t) {
+		items = t;
+		return *this;
+	}
+	K &len(int n) {
+		length = n;
+		return *this;
+	}
+};
+
+const char *const NOTE = "a note for the file's reader, read by nothing";
+#define COMPARES "above", "below", "at_least", "at_most", "reaches", "between", "outside"
+
+const Object &command();
+const Object &bench();
+const Object &tutorial();
+
+// ---- the bench (chem-bench/2, /1; Lab::open, lab.cpp) --------------------------------------------------------------
+
+const Object &amount() {
+	static const Object o{ .name = "an amount",
+		.keys = {
+			K("mol", NUMBER | ARRAY).u("mol").el(NUMBER).len(2).d("moles, or (Stage 54: an unknown) a range [low, high] drawn once by the seed"),
+			K("g", NUMBER | ARRAY).u("g").el(NUMBER).len(2).d("grams (by the species' molar mass), or a range [low, high] drawn once by the seed"),
+			K("particles", INTEGER).d("how many particles (grains, crystals) a solid is in"),
+		} };
+	return o;
+}
+
+const Object &contents() {
+	static const Object o{ .name = "contents", .free = OBJECT, .free_of = &amount(), .doc = "what a vessel holds: a species' id, and how much of it" };
+	return o;
+}
+
+const Object &coolant() {
+	static const Object o{ .name = "a coolant",
+		.keys = {
+			K("celsius", NUMBER).req().u("C").d("the coolant's temperature (a reservoir)"),
+			K("conductance", NUMBER).req().u("W/K").d("the vessel's edge to it"),
+		} };
+	return o;
+}
+
+const Object &sides() {
+	static const Object o{ .name = "a vessel's sides",
+		.keys = {
+			K("share", NUMBER).d("the left side's share of the cross-section"),
+			K("left", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the left side holds, from the top down"),
+			K("right", ARRAY).req().el(OBJECT).of_(contents()).d("what each layer of the right side holds, from the top down"),
+			K("divider", BOOL).d("(Stage 112) a porous divider between them"),
+			K("held", BOOL).d("held apart (not one again once alike)"),
+		} };
+	return o;
+}
+
+// What a vessel, a balloon and a stopper share: a wall, a loss, contents
+std::vector<Key> matter(std::initializer_list<Key> own) {
+	std::vector<Key> keys = {
+		K("label", STRING).d("(Stage 50) what it is called on its glass"),
+		K("wall", STRING).req().d("its wall's species (one with a wall in data/species.json)"),
+		K("wall_g", NUMBER).req().u("g").d("its wall's mass"),
+		K("loss", NUMBER).u("W/K").d("its heat loss to the room (where its wall does not work out its own)"),
+		K("wall_mm", NUMBER).u("mm").d("its wall's thickness (glassware gives its own)"),
+		K("floor_mm", NUMBER).u("mm").d("its floor's thickness (glassware gives its own)"),
+		K("contents", OBJECT).of_(contents()).d("what it holds; with sides, its top's own"),
+		K("layers", ARRAY).el(OBJECT).of_(contents()).d("(Stage 47) what each layer holds, from the top down"),
+		K("sides", OBJECT).of_(sides()).d("(Stage 112) set out split: a left and a right column under its top"),
+		K("one_of", ARRAY).el(OBJECT).of_(contents()).d("(Stage 85) an unknown: one of these contents, chosen once by the bench's seed"),
+		K("coolant", OBJECT).of_(coolant()).d("a reservoir it loses heat to (a condenser's jacket)"),
+	};
+	keys.insert(keys.end(), own.begin(), own.end());
+	return keys;
+}
+
+const Object &item() {
+	static const Object vessel{ .name = "a vessel",
+		.keys = matter({
+			K("volume_ml", NUMBER).req().u("mL").d("its nominal volume: with glassware, which of its sizes"),
+			K("glassware", STRING).d("(Stage 24) its glassware's kind (data/glassware.json); none: a plain rigid cell"),
+			K("celsius", NUMBER).u("C").d("(Stage 71) brought at a temperature of its own"),
+			K("plunger_ml", NUMBER).u("mL").d("(Stage 79) a gas syringe's plunger, on its scale"),
+			K("capped", BOOL).d("(Stage 79) a syringe's nozzle capped; (Stage 101) a bell jar's stopcock shut"),
+		}) };
+	static const Object balloon{ .name = "a balloon", .keys = matter({ K("capacity_ml", NUMBER).u("mL").d("what it holds before it is taut") }) };
+	static const Object stopper{ .name = "a stopper",
+		.keys = matter({
+			K("hold_n", NUMBER).u("N").d("the force that holds it in a mouth"),
+			K("bore_mm", NUMBER).u("mm").d("(Stage 108) a bore through it"),
+			K("bore_length_mm", NUMBER).u("mm").d("(Stage 108) the bore's length"),
+			K("lid_mm", NUMBER).u("mm").d("(Stage 111) a lid's width"),
+		}) };
+	static const Object burner{ .name = "a burner",
+		.keys = {
+			K("celsius", NUMBER).req().u("C").d("its flame's temperature"),
+			K("conductance", NUMBER).req().u("W/K").d("its conductance to what it heats, the valve open"),
+		} };
+	static const Object spirit{ .name = "a spirit burner",
+		.keys = {
+			K("fuel_g", NUMBER).u("g").d("(Stage 124) its bottle's ethanol"),
+			K("glass_g", NUMBER).u("g").d("its glass's mass (data/flame.json's, unless given)"),
+			K("radiant_fraction", NUMBER).d("the share of its heat radiated away (data/flame.json's, unless given)"),
+		} };
+	static const Object oven{ .name = "an oven",
+		.keys = {
+			K("celsius", NUMBER).u("C").d("(Stage 85) its temperature"),
+			K("conductance", NUMBER).u("W/K").d("its conductance to what stands in it"),
+			K("on", BOOL).d("on at the start"),
+		} };
+	static const Object lamp{ .name = "a lamp",
+		.keys = {
+			K("gas", STRING).req().d("(Stage 85) its gas, one data/lamps.json has lines for"),
+			K("on", BOOL).d("on at the start"),
+		} };
+	static const Object viewer{ .name = "a spectral viewer" };
+	static const Object thermal{ .name = "a thermal camera" };
+	static const Object balance{ .name = "a balance", .keys = { K("model", STRING).d("a model of data/instruments.json") } };
+	static const Object spectro{ .name = "a spectrophotometer", .keys = { K("nm", NUMBER).u("nm").d("(Stage 55) its wavelength at the start") } };
+	static const Object electrode{ .name = "an electrode", .keys = { K("material", STRING).req().d("(Stage 110) its metal, one of data/electrodes.json's") } };
+	static const Object multimeter{ .name = "a multimeter" };
+	static const Object o{ .name = "an item",
+		.keys = {
+			K("id", STRING).req().d("its name, unique among the items, supplies and goals"),
+			K("at", ARRAY).el(INTEGER).len(2).d("the square [column, row] it stands on; none: a supply (Stage 61)"),
+			K("size", ARRAY).el(INTEGER).len(2).d("its footprint [columns, rows] (chem-bench/2)"),
+		},
+		.variant = "kind",
+		.variants = {
+			{ "vessel", &vessel },
+			{ "balloon", &balloon },
+			{ "stopper", &stopper },
+			{ "burner", &burner },
+			{ "spirit_burner", &spirit },
+			{ "oven", &oven },
+			{ "lamp", &lamp },
+			{ "viewer", &viewer },
+			{ "thermal", &thermal },
+			{ "balance", &balance },
+			{ "spectrophotometer", &spectro },
+			{ "electrode", &electrode },
+			{ "multimeter", &multimeter },
+		},
+		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
+	return o;
+}
+
+const Object &goal_quantity() {
+	static const Object o{ .name = "a goal's quantity",
+		.keys = {
+			K("what", STRING).req().d("the quantity, or a species"),
+			K("measure", STRING).d("how a species is measured (g, mol, ml, count, size, purity)"),
+		} };
+	return o;
+}
+
+const Object &goal_term() {
+	static const Object o{ .name = "a goal's term",
+		.keys = {
+			K("quantity", OBJECT).req().of_(goal_quantity()).d("what is handed in, measured how"),
+			K("compare", STRING).req().words({ COMPARES }).d("how it compares (a goal refuses reaches)"),
+			K("value", NUMBER).d("the bound (one-value comparisons)"),
+			K("values", ARRAY).el(NUMBER).len(2).d("[low, high] (between, outside)"),
+		} };
+	return o;
+}
+
+const Object &goal() {
+	static const Object o{ .name = "a goal",
+		.keys = {
+			K("id", STRING).req().d("its name, unique among goals and items"),
+			K("name", STRING).req().d("what it is called"),
+			K("slot", INTEGER).req().in(1, 6).d("its slot of the outbox"),
+			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms, all to be met"),
+		} };
+	return o;
+}
+
+const Object &room() {
+	static const Object o{ .name = "the bench's room",
+		.keys = {
+			K("celsius", NUMBER).req().u("C").d("its temperature"),
+			K("kpa", NUMBER).in(1, 1000).u("kPa").d("(Stage 101) its pressure, fixed (one atmosphere unless given)"),
+			K("air_mol", NUMBER).u("mol").d("its air"),
+			K("co2_ppm", NUMBER).in(0, 100000).u("ppm").d("(Stage 65) its carbon dioxide, a share of its air by moles (0: none)"),
+		} };
+	return o;
+}
+
+const Object &bench() {
+	static const Object o{ .name = "a bench",
+		.keys = {
+			K("format", STRING).req().words({ "chem-bench/2", "chem-bench/1" }).d("chem-bench/2: squares, an item on a footprint of them; /1: a grid of cells"),
+			K("note", STRING).d(NOTE),
+			K("room", OBJECT).req().of_(room()).d("the room"),
+			K("readings", STRING).words({ "truth", "instruments" }).d("(Stage 50) readings true, or an instrument's"),
+			K("seed", UNSIGNED).d("what draws its unknowns and a hand's misses"),
+			K("grid", ARRAY).el(INTEGER).len(2).d("its squares [columns, rows]"),
+			K("items", ARRAY).req().el(OBJECT).of_(item()).d("its equipment; one with no square is a supply"),
+			K("goals", ARRAY).el(OBJECT).of_(goal()).d("(§13.5) the game's goals"),
+			K("setup", ARRAY).el(OBJECT).of_(command()).d("(Stage 79) commands run once it is set out"),
+		},
+		.doc = "chem-bench/2 (GAME_SPEC §13): the room, the items and what they hold" };
+	return o;
+}
+
+// ---- commands (Lab::command, lab_commands.cpp) --------------------------------------------------------------------
+
+const Object &molal() {
+	static const Object o{ .name = "molalities", .free = NUMBER, .doc = "mol/kg of the liquid, by species" };
+	return o;
+}
+
+const Object &fill() {
+	static const Object o{ .name = "a tubing's liquid",
+		.keys = {
+			K("species", STRING).req().d("the liquid's species"),
+			K("from_cm", NUMBER).req().u("cm").d("where it starts along the tubing"),
+			K("to_cm", NUMBER).req().u("cm").d("where it ends"),
+			K("molal", OBJECT).of_(molal()).d("(Stage 110) what is dissolved in it, mol/kg by species"),
+		} };
+	return o;
+}
+
+const Object &command() {
+	static const Object wait{ .name = "wait", .keys = { K("seconds", NUMBER).u("s").d("the lab's seconds run") } };
+	static const Object wait_until{ .name = "wait_until",
+		.keys = {
+			K("rings", STRING).d("an alarm whose ringing ends the wait (this form when given)"),
+			K("item", STRING).d("the vessel watched (the other form)"),
+			K("species", STRING).d("the species whose mass is watched"),
+			K("below_g", NUMBER).u("g").d("until the species' mass falls below this"),
+			K("above_g", NUMBER).u("g").d("until it rises above this"),
+			K("below_c", NUMBER).u("C").d("until the vessel is colder than this"),
+			K("above_c", NUMBER).u("C").d("until it is hotter than this"),
+			K("timeout", NUMBER).u("s").d("the most it waits"),
+		} };
+	static const Object take{ .name = "take",
+		.keys = {
+			K("supply", STRING).req().d("the supply a copy of which is taken"),
+			K("at", ARRAY).el(INTEGER).len(2).d("the square [column, row]; none: into Storage"),
+		} };
+	static const Object place{ .name = "place",
+		.keys = {
+			K("item", STRING).req().d("an item, a supply or a signal part"),
+			K("at", ARRAY).req().el(INTEGER).len(2).d("the square [column, row] of its top left"),
+		} };
+	static const Object move{ .name = "move",
+		.keys = {
+			K("items", ARRAY).req().el(STRING).d("what moves together"),
+			K("by", ARRAY).req().el(INTEGER).len(2).d("by [columns, rows]"),
+		} };
+	static const Object stow{ .name = "stow", .keys = { K("item", STRING).req().d("to Storage") } };
+	static const Object trash{ .name = "trash", .keys = { K("item", STRING).req().d("into the trash") } };
+	static const Object empty_trash{ .name = "empty_trash" };
+	static const Object restore{ .name = "restore", .keys = { K("item", STRING).d("out of the trash (none: the newest)") } };
+	static const Object part{ .name = "part",
+		.keys = {
+			K("kind", STRING).req().words({ "timer", "monitor", "alarm", "notice", "writer", "controller" }).d("(§13.3) the signal part's kind"),
+			K("at", ARRAY).req().el(INTEGER).len(2).d("its square [column, row]"),
+			K("in", STRING).d("the circuit it is made in"),
+			K("id", STRING).d("its name (none: its kind and a number)"),
+		} };
+	static const Object scrap{ .name = "scrap", .keys = { K("part", STRING).req().d("the signal part removed") } };
+	static const Object sense{ .name = "sense",
+		.keys = {
+			K("part", STRING).req().d("a monitor or controller"),
+			K("item", STRING).req().d("the item it senses"),
+		} };
+	static const Object unsense{ .name = "unsense", .keys = { K("part", STRING).req().d("a monitor or controller") } };
+	static const Object set{ .name = "set",
+		.keys = {
+			K("part", STRING).req().d("the part set: which keys apply is by its kind"),
+			K("seconds", NUMBER).u("s").d("a timer's preset; a notice's time"),
+			K("level", STRING).words({ "detail", "event", "warning", "danger" }).d("a notice's or a writer's level"),
+			K("item", STRING).d("what a notice or writer hears of; what a monitor or controller reads"),
+			K("contains", STRING).d("words a notice must contain"),
+			K("says", STRING).d("a writer's words"),
+			K("writes", STRING).words({ "on", "off", "change" }).d("when a writer writes"),
+			K("what", STRING).d("the quantity a monitor or controller reads"),
+			K("measure", STRING).d("how a species is measured"),
+			K("target", NUMBER).d("what a controller holds the quantity at"),
+			K("speed", STRING).words({ "gentle", "normal", "fast" }).d("a controller's tuning"),
+			K("compare", STRING).words({ COMPARES }).d("a monitor's comparison"),
+			K("value", NUMBER).d("a monitor's value"),
+			K("values", ARRAY).el(NUMBER).len(2).d("a monitor's [low, high]"),
+		} };
+	static const Object wire{ .name = "wire",
+		.keys = {
+			K("from", STRING).req().d("the part it starts at"),
+			K("to", STRING).req().d("the part it ends at"),
+		} };
+	static const Object unwire{ .name = "unwire",
+		.keys = {
+			K("from", STRING).req().d("the part it starts at"),
+			K("to", STRING).req().d("the part it ends at"),
+		} };
+	static const Object rig{ .name = "rig",
+		.keys = {
+			K("from", STRING).req().d("the part whose signal drives it"),
+			K("item", STRING).req().d("the item (a timer, for reset) whose control it drives"),
+			K("control", STRING).req().words({ "valve", "stir", "cap", "pump", "reset" }).d("the control"),
+			K("on", ANY).d("its setting at the signal's on (null: as it is)"),
+			K("off", ANY).d("its setting at the signal's off"),
+			K("change", ANY).d("its setting at either change"),
+		} };
+	static const Object unrig{ .name = "unrig",
+		.keys = {
+			K("from", STRING).req().d("the rig's part"),
+			K("item", STRING).req().d("the rig's item"),
+			K("control", STRING).req().d("the rig's control"),
+		} };
+	static const Object circuit{ .name = "circuit",
+		.keys = {
+			K("parts", ARRAY).req().el(STRING).d("the parts it holds"),
+			K("id", STRING).d("its name (none: circuit and a number)"),
+		} };
+	static const Object uncircuit{ .name = "uncircuit", .keys = { K("circuit", STRING).req().d("the circuit opened") } };
+	static const Object reset{ .name = "reset", .keys = { K("timer", STRING).req().d("the timer reset") } };
+	static const Object ack{ .name = "ack", .keys = { K("alarm", STRING).d("the alarm answered (none: every ringing one)") } };
+	static const Object heat{ .name = "heat",
+		.keys = {
+			K("burner", STRING).req().d("a burner, spirit burner or oven"),
+			K("vessel", STRING).req().d("the vessel over it"),
+		} };
+	static const Object unheat{ .name = "unheat", .keys = { K("burner", STRING).req().d("the burner taken away") } };
+	static const Object weigh{ .name = "weigh",
+		.keys = {
+			K("balance", STRING).req().d("the balance"),
+			K("vessel", STRING).req().d("what it weighs"),
+			K("onto", BOOL).d("the vessel set on the balance where it stands"),
+		} };
+	static const Object insert{ .name = "insert",
+		.keys = {
+			K("spectrophotometer", STRING).req().d("the spectrophotometer"),
+			K("cuvette", STRING).req().d("the cuvette in its well"),
+			K("onto", BOOL).d("the cuvette set into the well from where it is"),
+		} };
+	static const Object unweigh{ .name = "unweigh", .keys = { K("balance", STRING).req().d("the balance") } };
+	static const Object remove{ .name = "remove", .keys = { K("spectrophotometer", STRING).req().d("the spectrophotometer") } };
+	static const Object tune{ .name = "tune",
+		.keys = {
+			K("spectrophotometer", STRING).req().d("the spectrophotometer"),
+			K("nm", NUMBER).req().u("nm").d("its wavelength (its range: data/instruments.json)"),
+		} };
+	static const Object holder{ .name = "holder",
+		.keys = {
+			K("spectrophotometer", STRING).req().d("the spectrophotometer"),
+			K("celsius", NUMBER | NUL).u("C").d("its cell holder's temperature (null: off)"),
+		} };
+	static const Object blank{ .name = "blank", .keys = { K("spectrophotometer", STRING).req().d("the spectrophotometer") } };
+	static const Object tare{ .name = "tare", .keys = { K("balance", STRING).req().d("the balance") } };
+	static const Object flame_test{ .name = "flame_test",
+		.keys = {
+			K("burner", STRING).req().d("(Stage 82) a lit gas burner"),
+			K("from", STRING).req().d("the vessel the loop is dipped in"),
+		} };
+	static const Object valve{ .name = "valve",
+		.keys = {
+			K("burner", STRING).req().d("a gas burner"),
+			K("to", NUMBER).req().in(0, 1).d("its opening"),
+		} };
+	static const Object light{ .name = "light", .keys = { K("burner", STRING).req().d("(Stage 124) a spirit burner") } };
+	static const Object snuff{ .name = "snuff", .keys = { K("burner", STRING).req().d("a spirit burner") } };
+	static const Object stir{ .name = "stir",
+		.keys = {
+			K("vessel", STRING).req().d("the vessel"),
+			K("on", BOOL).d("stirring on or off"),
+		} };
+	static const Object divider{ .name = "divider",
+		.keys = {
+			K("vessel", STRING).req().d("(Stage 112) the vessel"),
+			K("on", BOOL).d("set down or lifted"),
+		} };
+	static const Object hold{ .name = "hold",
+		.keys = {
+			K("item", STRING).req().d("the vessel held to pour"),
+			K("over", STRING).req().d("the vessel it is held over"),
+		} };
+	static const Object invert{ .name = "invert",
+		.keys = {
+			K("item", STRING).req().d("the vessel upside down, its cap shut"),
+			K("over", STRING).req().d("the vessel it is held over"),
+		} };
+	static const Object unpour{ .name = "unpour", .keys = { K("item", STRING).req().d("the vessel set upright") } };
+	static const Object cap{ .name = "cap",
+		.keys = {
+			K("item", STRING).req().d("the vessel"),
+			K("to", NUMBER).req().in(0, 1).d("its cap's opening (0: shut)"),
+		} };
+	static const Object pump{ .name = "pump",
+		.keys = {
+			K("item", STRING).req().d("(Stage 101) a bell jar"),
+			K("on", BOOL).req().d("its pump on or off"),
+		} };
+	static const Object pour{ .name = "pour",
+		.keys = {
+			K("from", STRING).req().d("the vessel poured"),
+			K("to", STRING).d("the vessel poured into (none: the one it is held over)"),
+			K("rate", NUMBER).in(0, 1).d("a held pour's tilt (this form when given)"),
+			K("ml", NUMBER).u("mL").d("how much"),
+			K("all", BOOL).d("all its liquid"),
+			K("about", BOOL).d("by hand: about that much, missed by the seed"),
+			K("gentle", BOOL).d("(Stage 47) down the wall, laid as a layer of its own"),
+		} };
+	static const Object tip{ .name = "tip",
+		.keys = {
+			K("from", STRING).req().d("(Stage 50) the vessel tipped"),
+			K("to", STRING).req().d("the vessel tipped into"),
+			K("species", STRING).d("one solid (none: every solid by its share)"),
+			K("g", NUMBER).u("g").d("how much"),
+			K("all", BOOL).d("all of it"),
+			K("about", BOOL).d("by hand: about that much, missed by the seed"),
+		} };
+	static const Object fill_to{ .name = "fill",
+		.keys = {
+			K("item", STRING).req().d("(Stage 52) a vessel with a mark"),
+			K("from", STRING).req().d("the vessel it is filled from"),
+		} };
+	static const Object under{ .name = "under",
+		.keys = {
+			K("item", STRING).req().d("the vessel set under an outlet"),
+			K("of", STRING).req().d("the vessel with the outlet"),
+		} };
+	static const Object undrain{ .name = "undrain", .keys = { K("of", STRING).req().d("the vessel with the outlet") } };
+	static const Object stand{ .name = "stand",
+		.keys = {
+			K("item", STRING).req().d("(Stage 71) the vessel stood in another; (Stage 110) or an electrode"),
+			K("in", STRING).req().d("the vessel it stands in"),
+		} };
+	static const Object lead{ .name = "lead",
+		.keys = {
+			K("a", STRING).req().d("(Stage 110) one end: an electrode, or a multimeter's terminal (meter.com, meter.v)"),
+			K("b", STRING).req().d("the other end"),
+		} };
+	static const Object bridge{ .name = "bridge",
+		.keys = {
+			K("item", STRING).req().d("(Stage 110) the salt bridge's id, a tubing of its own"),
+			K("from", STRING).req().d("the vessel it starts in"),
+			K("to", STRING).req().d("the vessel it ends in"),
+		} };
+	static const Object attach{ .name = "attach",
+		.keys = {
+			K("item", STRING).req().d("what goes on a mouth"),
+			K("to", STRING).req().d("the vessel whose mouth"),
+		} };
+	static const Object detach{ .name = "detach", .keys = { K("item", STRING).req().d("what comes off a mouth") } };
+	static const Object probe{ .name = "probe",
+		.keys = {
+			K("viewer", STRING).req().d("(Stage 42) a spectral viewer"),
+			K("at", ARRAY).el(NUMBER).len(2).d("with on: across and down it (0 to 1); alone: the room's squares"),
+			K("on", STRING).d("the item or part it rests on"),
+		} };
+	static const Object frame{ .name = "frame",
+		.keys = {
+			K("item", STRING).req().d("(Stage 48) a thermal camera"),
+			K("home", BOOL).d("over its own screen again"),
+			K("room", ARRAY).el(NUMBER).len(2).d("its top left on the room, in squares"),
+		} };
+	static const Object thermal{ .name = "thermal",
+		.keys = {
+			K("item", STRING).req().d("(Stage 48) a thermal camera"),
+			K("palette", STRING).words({ "ironbow", "white_hot", "black_hot", "rainbow", "arctic" }).d("its palette"),
+			K("emissivity", NUMBER).in(0.1, 1.0).d("the emissivity it assumes"),
+			K("level_c", NUMBER).in(-50, 2000).u("C").d("its span's level"),
+			K("span_c", NUMBER).in(1, 2000).u("C").d("its span"),
+			K("gain", STRING).words({ "auto", "high", "low" }).d("its gain"),
+			K("range", STRING).words({ "auto", "lock" }).d("its span found, or locked"),
+			K("reflected_c", NUMBER | STRING).in(-50, 500).u("C").words({ "room" }).d("the temperature it takes reflected (room: the room's)"),
+			K("markers", BOOL).d("its hottest and coldest marked"),
+		} };
+	static const Object plunger{ .name = "plunger",
+		.keys = {
+			K("item", STRING).req().d("(Stage 79) a gas syringe"),
+			K("ml", NUMBER).u("mL").d("its plunger held at this on its scale"),
+			K("free", BOOL).d("let go"),
+			K("lock", BOOL).d("its lock on or off"),
+		} };
+	static const Object tube{ .name = "tube",
+		.keys = {
+			K("item", STRING).req().d("a gas syringe"),
+			K("to", STRING).req().d("the gas syringe its hose joins"),
+		} };
+	static const Object untube{ .name = "untube",
+		.keys = {
+			K("tubing", STRING).d("a tubing taken up"),
+			K("item", STRING).d("a syringe whose hose comes off"),
+		} };
+	static const Object tubing{ .name = "tubing",
+		.keys = {
+			K("id", STRING).req().d("(Stage 97) its name"),
+			K("path", ARRAY).req().el(ARRAY).d("its centre line's points [x, z], cm in the bench's plane"),
+			K("fill", ARRAY).el(OBJECT).of_(fill()).d("(Stage 102) the stretches a liquid fills"),
+			K("closed", ARRAY).el(STRING).words({ "a", "b" }).d("(Stage 102) its closed ends"),
+			K("bore_mm", NUMBER).u("mm").d("(Stage 98) its bore"),
+			K("gel", BOOL).d("(Stage 110) its liquid set in a gel: it does not flow"),
+		} };
+	static const Object note{ .name = "note",
+		.keys = {
+			K("label", STRING).req().d("(Stage 55) its label"),
+			K("value", NUMBER).req().d("the number"),
+			K("unit", STRING).d("its unit"),
+		} };
+	static const Object record{ .name = "record",
+		.keys = {
+			K("item", STRING).req().d("(Stage 54) the item read"),
+			K("what", STRING).req().d("the quantity"),
+			K("measure", STRING).d("how a species is measured"),
+			K("label", STRING).d("the entry's label"),
+		} };
+	static const Object log{ .name = "log",
+		.keys = {
+			K("item", STRING).req().d("(Stage 54) the item read"),
+			K("what", STRING).req().d("the quantity"),
+			K("measure", STRING).d("how a species is measured"),
+			K("label", STRING).d("the logger's label"),
+			K("every", NUMBER).req().in(1, 3600).u("s").d("how often"),
+		} };
+	static const Object unlog{ .name = "unlog",
+		.keys = {
+			K("item", STRING).req().d("the item read"),
+			K("what", STRING).req().d("the quantity"),
+			K("measure", STRING).d("how a species is measured"),
+			K("label", STRING).d("the logger's label"),
+		} };
+	static const Object erase{ .name = "erase", .keys = { K("entry", INTEGER).d("the entry erased (none: all)") } };
+	static const Object goal_cmd{ .name = "goal",
+		.keys = {
+			K("slot", INTEGER).req().in(1, 6).d("(§13.5) its slot of the outbox"),
+			K("name", STRING).req().d("what it is called"),
+			K("terms", ARRAY).req().el(OBJECT).of_(goal_term()).d("one to eight terms"),
+		} };
+	static const Object ungoal{ .name = "ungoal", .keys = { K("slot", INTEGER).req().in(1, 6).d("its slot") } };
+	static const Object submit{ .name = "submit",
+		.keys = {
+			K("item", STRING).req().d("what is handed in"),
+			K("slot", INTEGER).in(1, 6).d("the slot (none: the first free one)"),
+		} };
+	static const Object o{ .name = "a command",
+		.variant = "do",
+		.variants = {
+			{ "wait", &wait },
+			{ "wait_until", &wait_until },
+			{ "take", &take },
+			{ "place", &place },
+			{ "move", &move },
+			{ "stow", &stow },
+			{ "trash", &trash },
+			{ "empty_trash", &empty_trash },
+			{ "restore", &restore },
+			{ "part", &part },
+			{ "scrap", &scrap },
+			{ "sense", &sense },
+			{ "unsense", &unsense },
+			{ "set", &set },
+			{ "wire", &wire },
+			{ "unwire", &unwire },
+			{ "rig", &rig },
+			{ "unrig", &unrig },
+			{ "circuit", &circuit },
+			{ "uncircuit", &uncircuit },
+			{ "reset", &reset },
+			{ "ack", &ack },
+			{ "heat", &heat },
+			{ "unheat", &unheat },
+			{ "weigh", &weigh },
+			{ "insert", &insert },
+			{ "unweigh", &unweigh },
+			{ "remove", &remove },
+			{ "tune", &tune },
+			{ "holder", &holder },
+			{ "blank", &blank },
+			{ "tare", &tare },
+			{ "flame_test", &flame_test },
+			{ "valve", &valve },
+			{ "light", &light },
+			{ "snuff", &snuff },
+			{ "stir", &stir },
+			{ "divider", &divider },
+			{ "hold", &hold },
+			{ "invert", &invert },
+			{ "unpour", &unpour },
+			{ "cap", &cap },
+			{ "pump", &pump },
+			{ "pour", &pour },
+			{ "tip", &tip },
+			{ "fill", &fill_to },
+			{ "under", &under },
+			{ "undrain", &undrain },
+			{ "stand", &stand },
+			{ "lead", &lead },
+			{ "unlead", &lead },
+			{ "bridge", &bridge },
+			{ "attach", &attach },
+			{ "detach", &detach },
+			{ "probe", &probe },
+			{ "frame", &frame },
+			{ "thermal", &thermal },
+			{ "plunger", &plunger },
+			{ "tube", &tube },
+			{ "untube", &untube },
+			{ "tubing", &tubing },
+			{ "note", &note },
+			{ "record", &record },
+			{ "log", &log },
+			{ "unlog", &unlog },
+			{ "erase", &erase },
+			{ "goal", &goal_cmd },
+			{ "ungoal", &ungoal },
+			{ "submit", &submit },
+		},
+		.doc = "a lab command (GAME_SPEC §13), by its do" };
+	return o;
+}
+
+// ---- the tutorial (chem-tutorial/1; Tutorial::open, tutorial.cpp; conditions_json.cpp) -----------------------------
+
+const Object &condition();
+
+const Object &quantity() {
+	static const Object o{ .name = "a condition's quantity",
+		.keys = {
+			K("what", STRING).req().d("a quantity, or a species"),
+			K("measure", STRING).d("how a species is measured (an element, for flame_umol)"),
+			K("item", STRING).d("the item measured (none: the condition's)"),
+		} };
+	return o;
+}
+
+const Object &part_pattern() {
+	static const Object o{ .name = "a part's pattern",
+		.keys = {
+			K("id", STRING).d("its name"),
+			K("kind", STRING).d("its kind"),
+			K("what", STRING).d("a monitor's quantity"),
+			K("measure", STRING).d("its measure"),
+			K("item", STRING).d("its item"),
+			K("compare", STRING).words({ COMPARES }).d("a monitor's comparison"),
+			K("value_at_least", NUMBER).d("a monitor's value at least this"),
+			K("value_at_most", NUMBER).d("at most this"),
+			K("watching", BOOL).d("it watches"),
+			K("signals", BOOL).d("(Stage 43) its signal is on"),
+			K("ringing", BOOL).d("an alarm rings"),
+			K("rang", BOOL).d("an alarm has rung"),
+		} };
+	return o;
+}
+
+const Object &wire_pattern() {
+	static const Object o{ .name = "a wire's pattern",
+		.keys = {
+			K("from", STRING).d("the part (a name or a kind) it starts at"),
+			K("to", STRING).d("the part it ends at"),
+		} };
+	return o;
+}
+
+const Object &rig_pattern() {
+	static const Object o{ .name = "a rig's pattern",
+		.keys = {
+			K("from", STRING).d("its part"),
+			K("control", STRING).d("its control"),
+			K("item", STRING).d("its item"),
+			K("on_at_least", NUMBER).d("its setting at on, at least this"),
+			K("on_at_most", NUMBER).d("at most this"),
+			K("off_at_least", NUMBER).d("its setting at off, at least this"),
+			K("off_at_most", NUMBER).d("at most this"),
+			K("on_leaves", BOOL).d("at on, it leaves the control as it is"),
+			K("off_leaves", BOOL).d("at off, it leaves it"),
+			K("change", BOOL).d("it acts at either change"),
+		} };
+	return o;
+}
+
+const Object &editor_pattern() {
+	static const Object o{ .name = "the part editor's pattern",
+		.keys = {
+			K("editing", STRING).d("what it edits (monitor, timer, rig, choose)"),
+			K("item", STRING).d("the item"),
+			K("what", STRING).d("the quantity"),
+			K("measure", STRING).d("its measure"),
+			K("control", STRING).d("the rig's control"),
+			K("compare", STRING).words({ COMPARES }).d("the comparison"),
+			K("value_at_least", NUMBER).d("the value typed, at least this"),
+			K("value_at_most", NUMBER).d("at most this"),
+		} };
+	return o;
+}
+
+// A condition holds conditions (all, any, not): its object is made, then filled, so it can point at itself
+Object &condition_made() {
+	static Object o;
+	return o;
+}
+
+const Object &condition() {
+	static const bool filled = [] {
+		Object &self = condition_made();
+		self = Object{ .name = "a condition",
+		.keys = {
+			K("item", STRING).d("the item its keys test"),
+			K("place", STRING).words({ "cabinet", "bench", "on", "under", "outbox", "in" }).d("where the item is"),
+			K("stands_in", STRING).d("(Stage 79) the vessel it stands in"),
+			K("probe_on", STRING).d("(Stage 85) a viewer's probe rests on this"),
+			K("on", STRING).d("it sits on this"),
+			K("under", STRING).d("it is under this"),
+			K("drains_to", STRING).d("it drains to this"),
+			K("logging", STRING).d("(Stage 54) this quantity of it is logged"),
+			K("recorded", STRING).d("this quantity of it is recorded"),
+			K("noted", STRING).d("(Stage 55) a label written in the notebook"),
+			K("recorded_count", INTEGER).d("at least this many records"),
+			K("noted_count", INTEGER).d("(Stage 56) at least this many numbers noted"),
+			K("noted_value", NUMBER).d("the number noted"),
+			K("submitted", BOOL).d("it is in the outbox"),
+			K("stirred", BOOL).d("it is stirred"),
+			K("lit", BOOL).d("(Stage 124) a spirit burner is lit"),
+			K("capped", BOOL).d("its cap is on; (Stage 101) a bell jar's stopcock shut"),
+			K("pumping", BOOL).d("(Stage 101) a bell jar's pump runs"),
+			K("caught_up", BOOL).d("(Stage 111) its thermometer has caught up with it"),
+			K("divided", BOOL).d("(Stage 112) a porous divider stands in it"),
+			K("burst", BOOL).d("it has burst"),
+			K("conserved", BOOL).d("the world's conservation holds"),
+			K("slot", INTEGER).in(1, 6).d("it is in this slot of the outbox"),
+			K("goals_met", BOOL).d("every goal of the bench is met"),
+			K("goal", STRING).d("this goal is met"),
+			K("broken", BOOL).d("an invariant failed"),
+			K("valve_at_least", NUMBER).d("a burner's valve at least this"),
+			K("valve_at_most", NUMBER).d("at most this"),
+			K("above_c", NUMBER).u("C").d("it is hotter than this"),
+			K("below_c", NUMBER).u("C").d("it is colder than this"),
+			K("liquid_above_ml", NUMBER).u("mL").d("it holds more liquid than this"),
+			K("liquid_below_ml", NUMBER).u("mL").d("less than this"),
+			K("above_g", NUMBER).u("g").d("more than this of the species"),
+			K("below_g", NUMBER).u("g").d("less than this of it"),
+			K("purity_above", NUMBER).d("the species' share above this"),
+			K("speed_at_least", NUMBER).d("the screen's speed at least this"),
+			K("species", STRING).d("the species of above_g, below_g, purity_above"),
+			K("holds_only", ARRAY).el(STRING).d("(Stage 63) it holds only these species"),
+			K("quantity", OBJECT).of_(quantity()).d("a quantity compared"),
+			K("compare", STRING).words({ COMPARES }).d("how"),
+			K("value", NUMBER).d("with what (one-value comparisons)"),
+			K("values", ARRAY).el(NUMBER).len(2).d("[low, high] (between, outside)"),
+			K("part", OBJECT).of_(part_pattern()).d("(§13.3) a signal part like this is out"),
+			K("wire", OBJECT).of_(wire_pattern()).d("a wire like this"),
+			K("rig", OBJECT).of_(rig_pattern()).d("a rig like this"),
+			K("all", ARRAY).el(OBJECT).of_(self).d("every one holds"),
+			K("any", ARRAY).el(OBJECT).of_(self).d("one holds"),
+			K("not", OBJECT).of_(self).d("it does not hold"),
+			K("selected", STRING).d("this item is chosen on the screen"),
+			K("predicted", INTEGER).d("(Stage 55) at least this many predictions made"),
+			K("calculated", STRING).d("(Stage 58) the calculator shows a result of this kind"),
+			K("lights_at_most", NUMBER).in(0, 1).d("(Stage 90) the room's lights at most this"),
+			K("lights_at_least", NUMBER).in(0, 1).d("at least this"),
+			K("editor", OBJECT).of_(editor_pattern()).d("the part editor holds this"),
+		} };
+		return true;
+	}();
+	(void)filled;
+	return condition_made();
+}
+
+const Object &check_() {
+	static const Object o{ .name = "a check",
+		.keys = {
+			K("text", STRING).req().d("what the player reads (a fail's: what went wrong)"),
+			K("when", OBJECT).req().of_(condition()).d("what holds"),
+			K("wait", BOOL).d("it waits on the lab, not on a gesture"),
+		} };
+	return o;
+}
+
+const Object &gesture() {
+	static const Object o{ .name = "a gesture",
+		.keys = {
+			K("click", STRING).d("a click on a thing on the screen"),
+			K("drag", ARRAY).el(STRING).len(2).d("[what, where]"),
+			K("type", STRING).d("text typed"),
+		} };
+	return o;
+}
+
+const Object &step() {
+	static const Object o{ .name = "a step",
+		.keys = {
+			K("part", STRING).d("its part's heading (kept for the steps after)"),
+			K("title", STRING).req().d("its title"),
+			K("text", STRING).req().d("what to do"),
+			K("why", STRING).d("why"),
+			K("checks", ARRAY).req().el(OBJECT).of_(check_()).d("all hold: the next step"),
+			K("play", ARRAY | NUL).el(OBJECT).of_(gesture()).d("(Stage 132) the gestures that do it (none: its checks wait)"),
+		} };
+	return o;
+}
+
+const Object &choice() {
+	static const Object o{ .name = "a choice",
+		.keys = {
+			K("label", STRING).req().d("its text"),
+			K("truth", STRING).req().d("an expression: above 0, the choice holds"),
+		} };
+	return o;
+}
+
+const Object &report_item() {
+	static const Object o{ .name = "a report's item",
+		.keys = {
+			K("label", STRING).req().d("what is asked"),
+			K("truth", STRING).d("an expression of the lab, the answer (a number's)"),
+			K("tolerance", NUMBER).d("how far an answer may be off"),
+			K("unit", STRING).d("its unit"),
+			K("ideal", NUMBER).d("the textbook's value, beside the truth"),
+			K("relative", BOOL).d("the tolerance a share of the truth"),
+			K("choices", ARRAY).el(OBJECT).of_(choice()).d("(Stage 85) a choice's: two or more"),
+			K("single", BOOL).d("one choice only"),
+			K("why", STRING).d("why the truth is what it is"),
+			K("predict", BOOL).d("(Stage 55) asked before the run"),
+		},
+		.doc = "a number asked (truth, tolerance) or a choice (choices)" };
+	return o;
+}
+
+const Object &result_quantity() {
+	static const Object o{ .name = "a result's quantity",
+		.keys = {
+			K("item", STRING).req().d("the item"),
+			K("what", STRING).req().d("the quantity, or a species"),
+			K("measure", STRING).d("how a species is measured"),
+		} };
+	return o;
+}
+
+const Object &result() {
+	static const Object o{ .name = "a result",
+		.keys = {
+			K("label", STRING).req().d("its label"),
+			K("quantity", OBJECT).of_(result_quantity()).d("a quantity followed"),
+			K("item", STRING).d("a species' item"),
+			K("species", STRING).d("the species"),
+			K("show", ARRAY).el(STRING).words({ "start", "least", "most", "now", "g", "purity", "gas_share", "crystals" }).d("which figures"),
+		},
+		.doc = "a quantity's (quantity) or a species' (item, species) line" };
+	return o;
+}
+
+const Object &tutorial() {
+	static const Object o{ .name = "a tutorial",
+		.keys = {
+			K("format", STRING).req().words({ "chem-tutorial/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("bench", STRING).d("the bench it is played on, for the file's reader (the catalogue pairs them)"),
+			K("title", STRING).d("its title"),
+			K("steps", ARRAY).req().el(OBJECT).of_(step()).d("its steps, in order"),
+			K("fails", ARRAY).el(OBJECT).of_(check_()).d("what fails the run when it holds"),
+			K("goal", ARRAY).el(OBJECT).of_(check_()).d("what must hold once every step is done"),
+			K("report", ARRAY).el(OBJECT).of_(report_item()).d("(Stage 54) its report"),
+			K("results", ARRAY).el(OBJECT).of_(result()).d("(Stage 41) the lines shown at its end"),
+		},
+		.doc = "chem-tutorial/1 (GAME_SPEC §13.2)" };
+	return o;
+}
+
+// ---- the catalogue, a play, a session ----------------------------------------------------------------------------
+
+const Object &experiments() {
+	static const Object entry{ .name = "an experiment",
+		.keys = {
+			K("id", STRING).req().d("its name"),
+			K("title", STRING).req().d("its title in the list"),
+			K("summary", STRING).d("its line in the list, searched"),
+			K("keywords", ARRAY).el(STRING).d("(Stage 78) more words its search finds"),
+			K("bench", STRING | OBJECT).of_(bench()).d("its bench, or its file's path"),
+			K("tutorial", STRING | OBJECT | NUL).of_(tutorial()).d("its tutorial, its file's path, or none"),
+			K("scene", STRING).words({ "prism", "tubes" }).d("(Stage 47) an optics scene, with no bench"),
+		} };
+	static const Object o{ .name = "the experiments' catalogue",
+		.keys = {
+			K("format", STRING).req().words({ "chem-experiments/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("experiments", ARRAY).req().el(OBJECT).of_(entry).d("the experiments, in the list's order"),
+		},
+		.doc = "chem-experiments/1 (GAME_SPEC §13.7)" };
+	return o;
+}
+
+const Object &play() {
+	static const Object step{ .name = "a play's step",
+		.keys = {
+			K("to", STRING | ARRAY).el(NUMBER).len(2).d("where the pointer goes: a thing on the screen, or [x, y]"),
+			K("frames", INTEGER).d("the frames it takes"),
+			K("button", STRING).words({ "click", "right", "down", "up" }).d("what the button does at its end"),
+			K("mark", STRING).d("its frames' name"),
+			K("do", OBJECT).of_(command()).d("(Stage 42) a lab command at its start"),
+			K("zoom", NUMBER).d("the view zoomed by this each frame"),
+			K("shot", STRING).d("a picture's name, at its end"),
+			K("type", STRING).d("(Stage 58) text typed at its end"),
+		} };
+	static const Object o{ .name = "a play",
+		.keys = {
+			K("format", STRING).req().words({ "chem-play/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("steps", ARRAY).req().el(OBJECT).of_(step).d("its steps"),
+		},
+		.doc = "chem-play/1 (Stage 33): gestures as data, a frame at a time" };
+	return o;
+}
+
+const Object &session() {
+	// a script's command: a lab command, and a note printed before it
+	static const Object scripted{ .name = "a session's command",
+		.keys = { K("note", STRING).d("printed before it runs") },
+		.variant = "do",
+		.variants = command().variants };
+	static const Object o{ .name = "a session",
+		.keys = {
+			K("format", STRING).req().words({ "chem-session/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("bench", STRING).req().d("its bench's path, from the session's file"),
+			K("script", ARRAY).req().el(OBJECT).of_(scripted).d("its commands, in order"),
+		},
+		.doc = "chem-session/1: a bench and the commands run on it" };
+	return o;
+}
+
+#undef COMPARES
+
+const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
+	static const std::vector<std::pair<std::string, const Object *(*)()>> named = {
+		{ "chem-bench/2", [] { return &bench(); } },
+		{ "chem-tutorial/1", [] { return &tutorial(); } },
+		{ "chem-experiments/1", [] { return &experiments(); } },
+		{ "chem-play/1", [] { return &play(); } },
+		{ "chem-session/1", [] { return &session(); } },
+		{ "command", [] { return &command(); } },
+	};
+	return named;
+}
+
+} // namespace
+
+const Object *table(std::string_view name) {
+	if (name == "chem-bench/1") {
+		return &bench();
+	}
+	for (const auto &[n, f] : all()) {
+		if (n == name) {
+			return f();
+		}
+	}
+	return nullptr;
+}
+
+std::vector<std::string> table_names() {
+	std::vector<std::string> names;
+	for (const auto &[n, f] : all()) {
+		names.push_back(n);
+	}
+	return names;
+}
+
+} // namespace lab::schema

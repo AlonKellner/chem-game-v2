@@ -1,5 +1,6 @@
 // Lab::Impl::run (every command a bench takes), Lab::command (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "schema_check.hpp"
 
 namespace lab {
 
@@ -2592,6 +2593,12 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 		c = json::parse(command_json, nullptr, true, true);
 	} catch (const std::exception &e) {
 		why = std::string("the command is not JSON: ") + e.what();
+		return false;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format, or refused before anything of it is read: a key the command does not
+	// take, or of the wrong type, named
+	if (!schema::check(c, *schema::table("command"), why)) {
+		why = "the command's " + why;
 		return false;
 	}
 	// (Stage 61) a command that names a supply none of whose copies is out takes one out as it runs: refused, it

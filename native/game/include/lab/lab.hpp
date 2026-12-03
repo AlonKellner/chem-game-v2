@@ -377,9 +377,11 @@ struct ItemDebug {
 
 class Lab {
 public:
-	// A bench (data/benches/*.json, "chem-bench/1"): the room, and the
+	// A bench (data/benches/*.json, "chem-bench/2"): the room, and the
 	// equipment with what it holds. null, with the reason in `why`, when the
-	// text is not a bench or describes a world that cannot be built.
+	// text is not a bench or describes a world that cannot be built. (Stage 143,
+	// GAME_SPEC §13.8) Checked against its format first: a key it does not
+	// declare, or of the wrong type, is refused, named.
 	static std::unique_ptr<Lab> open(std::string_view bench_json, std::string &why);
 	~Lab();
 
@@ -464,6 +466,8 @@ public:
 private:
 	struct Impl;
 	explicit Lab(std::unique_ptr<Impl> impl);
+	// (Stage 143) a bench built as `open` builds it, unchecked: a supply's own bench, the game's (and an older save's)
+	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why);
 	std::unique_ptr<Impl> impl_;
 };
 

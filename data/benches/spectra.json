@@ -16,29 +16,25 @@
 			"id": "lamp_h",
 			"kind": "lamp",
 			"gas": "H",
-			"at": [26, 18],
-			"label": "hydrogen"
+			"at": [26, 18]
 		},
 		{
 			"id": "lamp_he",
 			"kind": "lamp",
 			"gas": "He",
-			"at": [29, 18],
-			"label": "helium"
+			"at": [29, 18]
 		},
 		{
 			"id": "lamp_hg",
 			"kind": "lamp",
 			"gas": "Hg",
-			"at": [32, 18],
-			"label": "mercury"
+			"at": [32, 18]
 		},
 		{
 			"id": "lamp_ne",
 			"kind": "lamp",
 			"gas": "Ne",
-			"at": [35, 18],
-			"label": "neon"
+			"at": [35, 18]
 		}
 	]
 }
