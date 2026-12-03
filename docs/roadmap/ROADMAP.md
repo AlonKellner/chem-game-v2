@@ -122,7 +122,7 @@ measured results move, shown for approval.
 | T-DEV-1 | Session records in two kinds: results within an instrument's resolution, digests for determinism (Bit). Stage 147 (`docs/TDD_147_RECORDS.md`), landed | M | — | R-DEV-1 |
 | T-DEV-2 | Documents of the present, written by each stage that rebuilds a part; one list of every Open | with each stage | — | R-DOC-1 |
 | T-DEV-3 | Test ids that do not move; shared helpers; the solver's properties in place of long plays (Bit) | M | T-CORE-5 | R-CORE-1 |
-| T-CORE-1 | The corpus of settled cells and a step's cost by process, through `chem_tool pace`; one step body (Bit). Stage 149 | S | Stage 132 landed | R-CORE-1 |
+| T-CORE-1 | The corpus of settled cells and a step's cost by process, through `chem_tool pace`; one step body (Bit). Stage 149 (`docs/TDD_149_CORPUS.md`), landed | S | Stage 132 landed | R-CORE-1 |
 | T-CORE-4 | Components derived from a reaction set, in play and in datagen; the guide watches components (Δ). Its first part (the routine, the table's fast reactions held to it; Bit) is Stage 150 (`docs/TDD_150_COMPONENTS.md`), landed | M | T-CORE-1 | R-CORE-1 |
 | T-CORE-5 | The equilibrium solver alone: four standings, phases and activity models as data (Bit) | L | T-CORE-4 | R-CORE-1, R-CORE-3 |
 | T-CORE-6 | The solver in the step; the `speciation` view; P1 restated (Δ) | L | T-CORE-5, T-DEV-1 | R-CORE-1 |
