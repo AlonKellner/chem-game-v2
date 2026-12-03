@@ -1,5 +1,6 @@
 #pragma once
 
+#include "chem/equilibrium.hpp"
 #include "chem/thermo.hpp"
 #include "chem/error.hpp"
 #include "chem/world.hpp"
@@ -200,6 +201,15 @@ public:
 	// Checking runs every invariant on every step. On by default where
 	// CHEM_ASSERT aborts (Debug and sanitizer builds), off otherwise.
 	void set_checking(bool on) { checking_ = on; }
+	// (Stage 158, GAME_SPEC §8: a cell settled by its solve) With solving on, an open cell's fast equilibria are taken
+	// at once: the cell's equilibrium solved (chem/equilibrium.hpp), its answer made whole and taken where the cell's
+	// entropy rises (World::settle); where the solve gives no answer, and for a sealed cell or a pressed layer, the
+	// step's own settling as before. Off unless set: the step is then what it was, to the bit.
+	void set_solving(bool on) { solving_ = on; }
+	bool solving() const { return solving_; }
+	// how many settlings the solve took since the simulation was made, and how many it left to the step's own
+	uint64_t solved() const { return solved_; }
+	uint64_t unsolved() const { return unsolved_; }
 	bool checking() const { return checking_; }
 
 	// The step, in seconds of simulated time (GAME_SPEC §3): the convergence tests' any length; (Stage 115) the game's
@@ -572,6 +582,9 @@ private:
 	int64_t step_ticks_ = STEP_TICKS;
 	bool traced_ = true; // the last step was step(), not advance()
 	bool checking_;
+	bool solving_ = false; // (Stage 158)
+	EquilibriumSolver solver_; // of equilibria_ (what it keeps is of no state: chem/equilibrium.hpp)
+	uint64_t solved_ = 0, unsolved_ = 0;
 };
 
 } // namespace chem

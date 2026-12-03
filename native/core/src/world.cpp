@@ -973,6 +973,63 @@ Refusal World::transform(CellId cell, const Reaction &reaction, int64_t extent) 
 	return Refusal::None;
 }
 
+Refusal World::settle(CellId cell, std::span<const SpeciesAmount> delta) {
+	if (!known(cell)) {
+		return Refusal::UnknownCell;
+	}
+	if (meta_[static_cast<size_t>(cell.index)].reservoir) {
+		return Refusal::Reservoir;
+	}
+	CellState &state = cells_[static_cast<size_t>(cell.index)];
+	// it keeps every element and the charge, or it is no combination of reactions
+	std::array<int64_t, MAX_ELEMENTS> atoms{};
+	int64_t charge = 0;
+	bool any = false;
+	for (const SpeciesAmount &d : delta) {
+		if (!table_->has(d.species)) {
+			return Refusal::UnknownSpecies;
+		}
+		const int64_t q = d.amount.quanta;
+		const int64_t have = state.amount[static_cast<size_t>(d.species.index)];
+		if (add_overflows(have, q)) {
+			return Refusal::Overflow;
+		}
+		if (have + q < 0) {
+			return Refusal::Insufficient;
+		}
+		const SpeciesDef &def = table_->species(d.species);
+		for (size_t e = 0; e < atoms.size(); ++e) {
+			if (mul_overflows(q, def.atoms[e]) || add_overflows(atoms[e], q * def.atoms[e])) {
+				return Refusal::Overflow;
+			}
+			atoms[e] += q * def.atoms[e];
+		}
+		if (mul_overflows(q, def.charge) || add_overflows(charge, q * def.charge)) {
+			return Refusal::Overflow;
+		}
+		charge += q * def.charge;
+		any = any || q != 0;
+	}
+	if (charge != 0 || std::any_of(atoms.begin(), atoms.end(), [](int64_t a) { return a != 0; })) {
+		return Refusal::Unbalanced;
+	}
+	if (!any) {
+		return Refusal::None;
+	}
+	touch(static_cast<size_t>(cell.index));
+	std::vector<SpeciesAmount> moved;
+	moved.reserve(delta.size());
+	for (const SpeciesAmount &d : delta) {
+		if (d.amount.quanta != 0) {
+			state.amount[static_cast<size_t>(d.species.index)] += d.amount.quanta;
+			tend_particles(state, d.species);
+			moved.push_back(d);
+		}
+	}
+	ledger_.push_back(LedgerEntry{ LedgerEntry::Kind::Transform, EdgeId{}, cell, CellId{}, std::move(moved), Energy{}, 0 });
+	return Refusal::None;
+}
+
 Refusal World::conduct(std::span<const Leg> legs) {
 	if (legs.empty()) {
 		return Refusal::None;

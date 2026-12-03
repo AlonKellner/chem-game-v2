@@ -1,5 +1,7 @@
 #include "chem/sim.hpp"
 
+#include "chem/equilibrium.hpp"
+
 #include "chem/error.hpp"
 #include "chem/invariants.hpp"
 #include "chem/math.hpp"
@@ -30,6 +32,7 @@ Simulation::Simulation(World world, std::vector<Reaction> reactions) :
 			equilibria_.push_back(std::move(r));
 		}
 	}
+	solver_ = EquilibriumSolver(equilibria_);
 	// (Stage 81) what each equilibrium consumes each way, as bits
 	needs_words_ = (static_cast<size_t>(world_.species().species_count()) + 63) / 64;
 	needs_forward_.assign(equilibria_.size() * needs_words_, 0);
@@ -1902,6 +1905,52 @@ bool Simulation::project(CellId cell) {
 	}
 	int rounds = 0;
 	bool joined = false;
+	// (Stage 158) an open cell by its solve, where solving is on: the whole of its fast equilibria at once
+	if (solving_) {
+		const CellMeta &m = world_.meta(cell);
+		const bool pressed = m.pressed && m.layer && (m.over != 0.0 || m.cushion > 0.0);
+		if (!thermal(cell).sealed && !pressed) {
+			const Settling settling = solver_.settle(table, state, &m);
+			if (settling.solved) {
+				++solved_;
+				if (!settling.moved) {
+					at_rest();
+					return false;
+				}
+				std::vector<SpeciesAmount> delta;
+				for (size_t s2 = 0; s2 < state.amount.size(); ++s2) {
+					if (settling.after.amount[s2] != state.amount[s2]) {
+						delta.push_back(SpeciesAmount{ SpeciesId{ static_cast<int32_t>(s2) }, Amount{ settling.after.amount[s2] - state.amount[s2] } });
+					}
+				}
+				thermal_valid_[c] = 0; // (as transform() does: what the cell's state implies is derived again)
+				const Refusal refused = world_.settle(cell, delta);
+				CHEM_ASSERT(refused == Refusal::None, refusal_text(refused));
+				if (refused == Refusal::None) {
+					// a solid that appeared comes as its grains (as a precipitate does)
+					for (const SpeciesAmount &d : delta) {
+						const auto at = static_cast<size_t>(d.species.index);
+						if (table.species(d.species).phase == Phase::Solid && settling.after.particles.size() > at && state.amount[at] > 0 &&
+								state.particles.size() > at && state.particles[at] != settling.after.particles[at] && settling.after.particles[at] > 0 &&
+								state.amount[at] == d.amount.quanta) {
+							world_.set_particles(cell, d.species, settling.after.particles[at]);
+						}
+					}
+					// the flows (§13.6): the change as extents of the cell's reactions, as transform() tells each one's
+					for (const auto &[reaction, extent] : settling.extents) {
+						flows_.extent[c * flows_.reactions + reactions_.size() + reaction] += extent;
+					}
+					if (met && settle_observer_) {
+						settle_observer_(Settled{ cell, &*met, &state, &m, settling.solve.rounds, false });
+					}
+					at_rest();
+					return true;
+				}
+			} else {
+				++unsolved_;
+			}
+		}
+	}
 	// several equilibria that share a species are taken in turn until none
 	// moves; each is probed again only if the cell changed since it was last
 	// probed (Stage 44: one that cannot move, or that moved last, is at rest

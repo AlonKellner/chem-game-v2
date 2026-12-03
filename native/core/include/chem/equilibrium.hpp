@@ -3,8 +3,12 @@
 #include "chem/species.hpp"
 #include "chem/world.hpp"
 
+#include <cstdint>
+#include <map>
+#include <memory>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 // A cell's fast equilibrium as one solve (GAME_SPEC §8, A cell's equilibrium; docs/TDD_152_EQUILIBRIUM.md): the
@@ -52,10 +56,39 @@ struct Settling {
 	// the cell is at rest as it stands
 	bool moved = false;
 	CellState after; // the cell's amounts and particles then; its energy as it was
-	double gained = 0.0; // the entropy `after` has over the cell, J/K
+	double gained = 0.0; // the entropy `after` has over the cell, J/K, by the two states' difference
+	double entropy = 0.0; // the cell's as it stood, J/K (what `gained` is known to a part in 1e16 of)
 	Equilibrium solve; // what it was made of
+	// the change as extents of the reactions (each: its place among the solver's, its extent), of the independent
+	// ones that can go in the cell: what the flows tell of a settling (not state: the change is `after`'s). `exact`:
+	// they make the whole change, to the quantum (they do where whole extents of the independent ones reach it)
+	std::vector<std::pair<size_t, int64_t>> extents;
+	bool exact = false;
 };
 // `meta`: the cell's (its room's pressure); null: a room at one atmosphere.
 Settling settle_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, const CellMeta *meta = nullptr);
+
+// A set of fast reactions' solver (Stage 158): equilibrium_open and settle_open of cells of one set, with what
+// depends only on which species a cell holds (the reactions that can go in it, what they conserve) found once for
+// each such holding and kept. A memo of pure functions: a solver that has solved other cells gives what a new one
+// gives, to the bit; nothing of a solve's answer is kept.
+class EquilibriumSolver {
+public:
+	EquilibriumSolver() = default;
+	explicit EquilibriumSolver(std::vector<Reaction> fast) : fast_(std::move(fast)) {}
+	const std::vector<Reaction> &reactions() const { return fast_; }
+	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE);
+	Settling settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
+	// how many holdings it keeps a plan for
+	size_t plans() const { return plans_.size(); }
+
+private:
+	struct Plan;
+	std::shared_ptr<const Plan> plan_of(const SpeciesTable &table, const CellState &cell);
+	std::vector<Reaction> fast_;
+	const SpeciesTable *table_ = nullptr; // whose species the plans are of
+	std::map<std::vector<uint64_t>, std::shared_ptr<const Plan>> plans_; // by which species are there, a bit each
+	std::vector<uint64_t> key_;
+};
 
 } // namespace chem

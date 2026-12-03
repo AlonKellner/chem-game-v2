@@ -998,6 +998,26 @@ Violations check_T1(const SpeciesTable &table, const StepTrace &trace) {
 				}
 			}
 		}
+		if (!transfer && entry.kind == LedgerEntry::Kind::Transform && entry.extent == 0 && !entry.delta.empty() && !trace.meta[from].reservoir) {
+			// (Stage 158) a cell settled by its solve (World::settle): of no one reaction, so no one affinity is asked;
+			// the change as a whole is down the cell's own entropy's slope, by the measure T2 holds
+			CellState after = replay.cells[from];
+			for (const SpeciesAmount &d : entry.delta) {
+				if (table.has(d.species)) {
+					after.amount[static_cast<size_t>(d.species.index)] += d.amount.quanta;
+				}
+			}
+			const Thermal was = thermal_state(table, replay.cells[from], meta_at(from)), is = thermal_state(table, after, meta_at(from));
+			if (was.defined && is.defined) {
+				const double s0 = entropy(table, replay.cells[from], was.temperature, meta_at(from)), s1 = entropy(table, after, is.temperature, meta_at(from));
+				if (s1 < s0 - (1e-9 + 4e-16 * (std::fabs(s0) + std::fabs(s1))) && out.size() < MAX_MESSAGES) {
+					char buffer[200];
+					std::snprintf(buffer, sizeof buffer, "T1: step %lld: transform %lld settles a cell to less entropy, by %.6g J/K", static_cast<long long>(trace.step),
+							static_cast<long long>(i), s0 - s1);
+					out.push_back(buffer);
+				}
+			}
+		}
 		if (!transfer && entry.extent != 0 && !trace.meta[from].reservoir) {
 			// the reaction's numbers back from its change: nu = delta / extent
 			std::array<Term, MAX_TERMS> terms{};
