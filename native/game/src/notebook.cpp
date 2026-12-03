@@ -1,7 +1,11 @@
 // The notebook (GAME_SPEC §13, Stage 54).
 #include "lab/notebook.hpp"
 #include "lab/conditions.hpp"
+#include "lab/glassware.hpp"
+#include "lab/instruments.hpp"
+#include "lab/spectro.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
 
@@ -66,6 +70,78 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 		return measure(view, q); // what is set, or seen at a glance: not an instrument's reading
 	}
 	return std::nullopt; // what no instrument reads
+}
+
+double Stated::uncertainty() const {
+	return std::sqrt(error * error / 3.0 + resolution * resolution / 12.0); // (GUM type B, JCGM 100:2008 4.3.7, F.2.2.1)
+}
+
+std::optional<Stated> stated(const LabView &view, const Quantity &q, double reading) {
+	const double x = std::fabs(reading);
+	// an error that is a share of the truth, `share` of it, stated from a reading to `r`: wide enough for any truth
+	// that reading may be of
+	const auto of_truth = [x](double share, double r, double more = 0.0) { return share * (x + more + 0.5 * r) / (1.0 - share); };
+	if (q.what == "absorbance") {
+		return Stated{ "spectrophotometer", 0.0, spectro::model().resolution };
+	}
+	const ItemView *v = find_item(view, q.item);
+	if (v == nullptr) {
+		return std::nullopt;
+	}
+	if (q.what == "celsius" && v->kind == "vessel") {
+		const instruments::Meter t = instruments::thermometer();
+		return Stated{ "thermometer", t.accuracy, t.resolution };
+	}
+	if (q.what == "ph") {
+		const instruments::Meter m = instruments::ph_meter();
+		return Stated{ "pH meter", m.accuracy, m.resolution };
+	}
+	if (q.what == "us_cm") {
+		const instruments::ConductivityMeter m = instruments::conductivity_meter();
+		double r = 0.0;
+		instruments::conductivity_reading(m, reading, 0.0, &r);
+		return Stated{ "conductivity meter", of_truth(m.accuracy, r), r };
+	}
+	if (q.what == "kpa" && v->kind == "vessel") {
+		const instruments::Meter m = instruments::gauge();
+		return Stated{ "pressure gauge", m.accuracy, m.resolution };
+	}
+	if (q.what == "volts") {
+		const instruments::Multimeter m = instruments::multimeter();
+		const double counts = static_cast<double>(m.counts) * m.resolution_v;
+		return Stated{ "multimeter", of_truth(m.accuracy, m.resolution_v, counts) + counts, m.resolution_v };
+	}
+	if (q.what == "reads_g") {
+		// a balance: its linearity in proportion to the load less the tare, at most its linearity (OIML D 28)
+		const double r = v->readability_g;
+		const double a = v->capacity_g > 0.0 ? v->linearity_g * std::clamp((x + 0.5 * r + v->linearity_g) / v->capacity_g, 0.0, 1.0) : 0.0;
+		return Stated{ v->model.empty() ? std::string("balance") : "balance (" + v->model + ")", a, r };
+	}
+	if (q.what == "reading_c") {
+		return Stated{ "mercury thermometer", 0.0, 0.1 }; // read to a tenth of a degree by eye
+	}
+	const glass::Vessel *g = v->glassware.empty() ? nullptr : glass::find(v->glassware, v->nominal_ml);
+	if (g == nullptr) {
+		return std::nullopt;
+	}
+	const std::string name = v->glassware;
+	// a scale's error in proportion to how far along it the reading is (Stage 52)
+	const auto along = [&](double r) { return g->tolerance_ml * std::clamp((x + g->tolerance_ml + 0.5 * r) / g->nominal_ml, 0.0, 1.0); };
+	if (q.what == "scale_ml" && g->tolerance_ml > 0.0 && g->zero > 0.0) {
+		return Stated{ name + "'s scale", along(g->graduation_ml / 10.0), g->graduation_ml / 10.0 };
+	}
+	if (q.what == "plunger_ml" || q.what == "scale_ml") {
+		return g->syringe ? std::optional<Stated>(Stated{ name + "'s scale", 0.0, 0.5 * g->graduation_ml }) : std::nullopt;
+	}
+	if (q.what == "liquid_ml" || q.what == "condensed_ml") {
+		if (g->tolerance_ml > 0.0 && g->zero <= 0.0 && g->graduation_ml > 0.0) {
+			return Stated{ name + "'s scale", along(g->graduation_ml / 10.0), g->graduation_ml / 10.0 };
+		}
+		if (g->marks_ml > 0.0 && !g->syringe) {
+			return Stated{ name + "'s marks", of_truth(g->marks_error, g->marks_ml), g->marks_ml };
+		}
+	}
+	return std::nullopt;
 }
 
 LineFit fit_line(const std::vector<double> &x, const std::vector<double> &y) {

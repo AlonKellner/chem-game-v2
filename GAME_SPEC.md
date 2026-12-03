@@ -4790,6 +4790,42 @@ holds, by species) is any name, each of one type.
   were), progress and pictures (§13.7), and the tables `chem_datagen` compiles (species, reactions: they have their
   own checks, §3).
 
+### 13.9 Exports
+
+(Stage 145, `docs/TDD_145_EXPORTS.md`; R-EXP-1 and R-EXP-4, `docs/roadmap/EXPORTS_AND_REPLAY.md` §3.) What a
+student collected leaves the game as files another program reads, so the data is analysed as a real lab's is.
+
+- **What each instrument states.** Every reading the notebook takes from an instrument (§13, Readings) names that
+  instrument, its stated error (half the width of the band its offset is drawn from: `a`) and its resolution (`r`).
+  Examples: a thermometer's 0.2 °C and 0.1 °C; a balance's linearity and readability; a beaker's marks; a burette's
+  tolerance at that point of its scale and a tenth of a division; a multimeter's share of the reading plus its counts.
+  Its standard uncertainty is GUM's type B, both as rectangular distributions: `u = √(a²/3 + r²/12)` (JCGM 100:2008
+  §4.3.7 and F.2.2.1). A truth is "exact (the model)". A number the student wrote is "written", with no uncertainty.
+  What an instrument states is worked out where its reading is (`lab::stated`, beside `lab::reading`). A test holds
+  each to the readings the lab makes, as I1 (§18) does: on the shipped benches, every instrument's reading lies within
+  its stated `a` and `r / 2` of what it follows (a thermometer: its lagged temperature). So the exported uncertainty
+  is the one the readings keep to.
+- **The exports** (`lab/export.hpp`, pure: text from what the lab and the screen hold; the host writes the files):
+  - the notebook as `chem-notebook/1` JSON, as long CSV (an entry a row: when, label, item, quantity, value, unit,
+    source, instrument, `a`, `r`, `u`), and as wide CSV (a moment a row, a label a column). It also gives how many
+    entries the notebook keeps (2000), so a reader knows whether older ones were dropped;
+  - the plot as SVG, drawn from its points, axes, transforms and fitted line (not from the screen's picture);
+  - the report as `chem-report/1` JSON, CSV and Markdown: each item's label, unit, prediction, answer, and once
+    checked, whether it was within, with the truth and its tolerance. **An unchecked item's truth is not exported.**
+  - each spectral viewer's spectrum as CSV: a nanometre a row (380 to 780), the mean, its rays, their spread, the
+    mean's standard error and the curve the screen shows; its aim and whether it has settled.
+  CSV is RFC 4180, UTF-8 with a byte-order mark (so °C survives a spreadsheet), a dot for the decimal point, each
+  number as the lab holds it (round-trip) and as it is shown.
+- **On the screen.** The notebook's panel has an "export" button. It gathers every export the bench has now into
+  one set of named files (`notebook.json`, `notebook.csv`, `notebook-wide.csv`, `plot.svg`, `report.json`,
+  `report.csv`, `report.md`, `spectrum-<viewer>.csv`), and the host writes the set into a folder of its own
+  (`user://exports/<time>/`). It changes nothing in the lab.
+- **Through the C API** (§14): `cg_lab_notebook` (a lab's notebook in a format), `cg_ui_exports` (the set now) and
+  `cg_ui_take_exports` (the set the button asked for). `chem_tool run SESSION --export DIR` writes a session's
+  notebook at its end.
+- **Not yet** (T-EXP-2 to T-EXP-5): the screen-only work saved, the lab journal and its replay, the lab report written
+  from the journal, and the submission bundle.
+
 ## 14. C API and hosts
 
 - `native/capi/include/chem_api.h` is the game for any host. Rules: every struct starts with its
