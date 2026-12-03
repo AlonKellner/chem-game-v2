@@ -1,0 +1,204 @@
+// A liquid's surface as a shape (GAME_SPEC §11, Stage 165): lab/surface.hpp.
+#include "lab/surface.hpp"
+
+#include "lab/surface_data.hpp"
+
+#include "chem/species.hpp"
+#include "chem/thermo.hpp"
+#include "chem/world.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <string>
+
+namespace lab::surface {
+
+namespace {
+
+constexpr double PI = 3.14159265358979323846;
+
+// Gauss-Legendre, 4 points on [-1, 1]
+constexpr double GX[4] = { -0.8611363115940526, -0.3399810435848563, 0.3399810435848563, 0.8611363115940526 };
+constexpr double GW[4] = { 0.3478548451374538, 0.6521451548625461, 0.6521451548625461, 0.3478548451374538 };
+
+// an inclination under this is none: the surface is level to its edge
+constexpr double LEVEL = 1e-9;
+
+constexpr double G = 9.80665; // m/s^2
+
+// each liquid's advancing angle with dry glass, as its cosine, by its species' name
+const std::map<std::string, double, std::less<>> &dry() {
+	static const std::map<std::string, double, std::less<>> made = [] {
+		std::map<std::string, double, std::less<>> out;
+		const nlohmann::json j = nlohmann::json::parse(SURFACE_JSON);
+		for (const auto &[name, degrees] : j.at("dry_glass_deg").items()) {
+			out[name] = std::cos(degrees.get<double>() * PI / 180.0);
+		}
+		return out;
+	}();
+	return made;
+}
+
+} // namespace
+
+Liquid of(const chem::SpeciesTable &table, const chem::CellState &cell, double kelvin) {
+	Liquid out;
+	const double tension = chem::cell_liquid_tension(table, cell, kelvin);
+	double density = 0.0;
+	if (!(tension > 0.0) || !chem::liquid_density(table, cell, kelvin, density) || !(density > 0.0)) {
+		return out;
+	}
+	out.length = std::sqrt(tension / (density * G)) * 100.0;
+	out.wall_cos = std::min(std::max(chem::cell_liquid_wetting(table, cell, kelvin) / tension, -1.0), 1.0);
+	// its angle with dry glass: each liquid's own, by its volume and its tension, as the core's mean of the wetted
+	double pull = 0.0, whole = 0.0;
+	const std::span<const chem::SpeciesDef> species = table.all_species();
+	const std::vector<chem::LiquidDef> &liquids = table.solution().liquids;
+	for (size_t i = 0; i < cell.amount.size() && i < species.size(); ++i) {
+		const chem::SpeciesDef &def = species[i];
+		if (cell.amount[i] <= 0 || def.phase != chem::Phase::Liquid) {
+			continue;
+		}
+		const double weight = static_cast<double>(cell.amount[i]) * chem::molar_volume_at(table, def, kelvin) * chem::liquid_tension(table, def.liquid, kelvin);
+		const auto own = dry().find(def.id);
+		// (water is liquid 0 and wets clean glass; the others are the table's, from liquid 1)
+		const double wetted = def.liquid >= 1 && static_cast<size_t>(def.liquid) <= liquids.size() ? liquids[static_cast<size_t>(def.liquid) - 1].contact_cos : 1.0;
+		pull += weight * (own != dry().end() ? own->second : wetted);
+		whole += weight;
+	}
+	out.dry_cos = whole > 0.0 ? std::min(std::max(pull / whole, -1.0), 1.0) : out.wall_cos;
+	return out;
+}
+
+double edge_height(double length, double slope, double contact_cos) {
+	const double psi = slope - std::acos(std::min(std::max(contact_cos, -1.0), 1.0));
+	const double high = length * std::sqrt(std::max(2.0 * (1.0 - std::cos(psi)), 0.0));
+	return psi < 0.0 ? -high : high;
+}
+
+double puddle(const Liquid &liquid) {
+	return -edge_height(liquid.length, 0.0, liquid.dry_cos);
+}
+
+double Arc::radius() const {
+	return height != 0.0 ? (width * width + height * height) / (2.0 * std::fabs(height)) : 0.0;
+}
+
+double Arc::over(double from_edge) const {
+	if (height == 0.0 || from_edge >= width) {
+		return 0.0;
+	}
+	const double r = radius(), u = width - std::max(from_edge, 0.0);
+	const double high = r - std::sqrt(std::max(r * r - u * u, 0.0));
+	return height < 0.0 ? -high : high;
+}
+
+// (u from where it meets the level: over = r - sqrt(r^2 - u^2), u from 0 to the width)
+double Arc::area() const {
+	if (height == 0.0) {
+		return 0.0;
+	}
+	const double r = radius(), w = width;
+	const double root = std::sqrt(std::max(r * r - w * w, 0.0));
+	const double a = r * w - 0.5 * (w * root + r * r * std::asin(std::min(w / r, 1.0)));
+	return height < 0.0 ? -a : a;
+}
+
+double Arc::moment() const {
+	if (height == 0.0) {
+		return 0.0;
+	}
+	const double r = radius(), w = width;
+	const double root = std::sqrt(std::max(r * r - w * w, 0.0));
+	// the integral of u * over: r w^2 / 2 - (r^3 - root^3) / 3; from_edge = w - u
+	const double by_u = 0.5 * r * w * w - (r * r * r - root * root * root) / 3.0;
+	const double m = w * std::fabs(area()) - by_u;
+	return height < 0.0 ? -m : m;
+}
+
+Arc arc(double length, double slope, double contact_cos, double room) {
+	Arc out;
+	const double psi = slope - std::acos(std::min(std::max(contact_cos, -1.0), 1.0));
+	const double drawn = std::min(std::fabs(psi), 0.5 * PI);
+	if (!(length > 0.0) || drawn < LEVEL || !(room > 0.0)) {
+		return out;
+	}
+	const double high = std::fabs(edge_height(length, slope, contact_cos));
+	const double versed = 1.0 - std::cos(drawn);
+	double r = high / versed;
+	out.width = r * std::sin(drawn);
+	out.height = high;
+	if (out.width > room) {
+		out.width = room;
+		r = room / std::sin(drawn);
+		out.height = r * versed;
+	}
+	if (psi < 0.0) {
+		out.height = -out.height;
+	}
+	return out;
+}
+
+Arc between(const Arc &a, const Arc &b, double share) {
+	return Arc{ a.height + (b.height - a.height) * share, a.width + (b.width - a.width) * share };
+}
+
+double band(const Arc &lo, const Arc &hi, double across, double deep) {
+	if (!(across > 0.0) || !(deep > 0.0) || (lo.height == 0.0 && hi.height == 0.0)) {
+		return 0.0;
+	}
+	// an element of the ellipse is deep (1 - x / across) dx dphi, x from the edge; around half of it, twice
+	constexpr int STRETCHES = 6;
+	double sum = 0.0;
+	for (int k = 0; k < STRETCHES; ++k) {
+		for (int g = 0; g < 4; ++g) {
+			const double phi = PI * (k + 0.5 + 0.5 * GX[g]) / STRETCHES;
+			const Arc at = between(lo, hi, 0.5 * (1.0 + std::cos(phi)));
+			sum += GW[g] * 0.5 * PI / STRETCHES * (at.area() - at.moment() / across);
+		}
+	}
+	return 2.0 * deep * sum;
+}
+
+double over(const Arc &lo, const Arc &hi, double across, double along, double into) {
+	const double q = std::hypot(along, into);
+	if (q <= 0.0) {
+		return between(lo, hi, 0.5).over(across);
+	}
+	return between(lo, hi, 0.5 * (1.0 + along / q)).over((1.0 - std::min(q, 1.0)) * across);
+}
+
+double pool_volume(const Liquid &liquid, double radius) {
+	if (!(radius > 0.0)) {
+		return 0.0;
+	}
+	const Arc edge = arc(liquid.length, 0.0, liquid.dry_cos, radius);
+	return PI * radius * radius * -edge.height + band(edge, edge, radius, radius);
+}
+
+Pool pool(const Liquid &liquid, double cm3) {
+	Pool out;
+	if (!(cm3 > 0.0) || !(puddle(liquid) > 0.0)) {
+		return out;
+	}
+	// what it holds rises with its radius: doubled until it holds enough, then halved
+	double lo = 0.0, hi = liquid.length;
+	for (int i = 0; i < 60 && pool_volume(liquid, hi) < cm3; ++i) {
+		lo = hi;
+		hi *= 2.0;
+	}
+	for (int i = 0; i < 100 && hi - lo > 1e-14 * hi; ++i) {
+		const double mid = 0.5 * (lo + hi);
+		(pool_volume(liquid, mid) < cm3 ? lo : hi) = mid;
+	}
+	out.any = true;
+	out.radius = 0.5 * (lo + hi);
+	out.edge = arc(liquid.length, 0.0, liquid.dry_cos, out.radius);
+	out.thickness = -out.edge.height;
+	return out;
+}
+
+} // namespace lab::surface
