@@ -241,6 +241,7 @@ struct Goal {
 
 // The notebook (GAME_SPEC §13, Stage 54): what was read and when. An entry is a moment's reading of a quantity, by its
 // label; `instrument` when an instrument read it (by instruments), not the truth.
+constexpr size_t NOTEBOOK_MOST = 2000; // the notebook keeps its last this many entries (Stage 54; an export states it, Stage 145)
 struct NoteEntry {
 	int64_t step = 0;
 	int64_t ticks = 0; // (Stage 115) when, on the clock

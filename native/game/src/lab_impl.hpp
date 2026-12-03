@@ -90,7 +90,6 @@ constexpr double GENTLE_POUR = 2e-6; // m^3/s: a gentle pour's trickle down the 
 constexpr double LIP_GAP = 0.01;
 constexpr double WATER_VISCOSITY = 1.0016e-3; // Pa s, at 20 C (docs/DATA_SOURCES.md): what a settling grain falls through
 constexpr int TRIAL_SECONDS = 3600;
-constexpr size_t NOTEBOOK_MOST = 2000; // the notebook keeps its last this many entries (Stage 54)
 // (Stage 115) a time in ticks as a save holds it: whole sixtieths of a second where it is one (as saves were), else
 // {"ticks": n}; and read back
 inline json time_json(int64_t t) {

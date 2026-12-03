@@ -69,10 +69,10 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-EXP-1 | Exports of the bench's collected data: notebook CSV and JSON with uncertainty, plots as SVG, spectra as CSV, snapshots | U1, U2 | Each export through the C API, written by the host | Unmet. No export; the notebook leaves only inside a whole save, with no C API call of its own |
+| R-EXP-1 | Exports of the bench's collected data: notebook CSV and JSON with uncertainty, plots as SVG, spectra as CSV, snapshots | U1, U2 | Each export through the C API, written by the host | Partial (Stage 145): the notebook as JSON, CSV and wide CSV with each reading's instrument, error, resolution and GUM uncertainty; the plot as SVG; spectra as CSV; through the C API, written by the host. Not yet: the snapshot offered on the screen, PNG plots |
 | R-EXP-2 | A record of the student's activity that replays exactly | U1, U2 | `chem-journal/1`; D5 holds; the gate replays a recorded play | Unmet. Sessions are scripts; screen play is not recorded |
 | R-EXP-3 | A visual replay with seeking | U1, U2 | `Ui::open_replay`, checkpoints, `chem-screen/1` | Unmet |
-| R-EXP-4 | The report and a lab-report document exported | U2 | `chem-report/1`; Markdown and HTML with the procedure generated from the journal | Unmet. Answers are not even saved |
+| R-EXP-4 | The report and a lab-report document exported | U2 | `chem-report/1`; Markdown and HTML with the procedure generated from the journal | Partial (Stage 145): the report as `chem-report/1` JSON, CSV and Markdown (a truth only once checked). Not yet: the lab-report document and its procedure from the journal (T-EXP-3, T-EXP-5); answers are still not saved (T-EXP-2) |
 | R-EXP-5 | Analytics for the instructor, from replays | U2 | `lab::analytics` and the instructor mode | Unmet |
 | R-EXP-6 | Grades in the LMS | U2 | The offline submission bundle; then LTI 1.3 AGS and Deep Linking through a service that verifies by replay | Unmet |
 

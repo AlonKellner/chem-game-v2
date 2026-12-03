@@ -297,9 +297,11 @@ paragraph: a line break inside one reads as a space.
 - (Stage 109) the optics: a clear surface's first reflection, its share, place and way kept by both tracers (`Traced.m_*`, `GroupLanding.m_*`), the room read along it (`mirror_room`), kept at a beam's nodes (`KEPT_VECS` 30) and shown by `body_does`.
 - (Stage 143) `schema.hpp`: the formats, declared once (GAME_SPEC §13.8): `lab::schema::Key` and `Object` (a key's types, required, unit, range, words, what it holds; an object's variants by a key, its free names), one table per format in `schema_tables.cpp` (`chem-bench/2` (and `/1`), `chem-tutorial/1`, `chem-experiments/1`, `chem-play/1`, `chem-session/1`, `command`), `check` (an unknown key, a wrong type, a value out of range or not of its words, a missing key, named where, with the nearest key), `json_schema` (JSON Schema 2020-12 from the same tables); `Lab::open`, `Lab::command`, the tutorial's, the play's and the catalogue's readers check before they read (`Lab::build` unchecked: a save's supplies).
 
+- (Stage 145) `export.hpp`: exports (GAME_SPEC §13.9), pure text: the notebook (`notebook_json`, `notebook_csv`, `notebook_wide_csv`), a plot (`Plot`, `plot_svg`), the report (`ReportRow`, `report_json`, `report_csv`, `report_markdown`), a spectrum (`spectrum_csv`); RFC 4180 CSV (`csv_field`, `number`: the shortest round-trip text); `notebook.hpp`'s `stated` (what the instrument reading a quantity states: its error, resolution and GUM type B uncertainty, held to every reading on the shipped benches); `NOTEBOOK_MOST` in `lab.hpp`; `Ui::exports`, `Ui::take_exports` and the notebook panel's `export` (`notebook:export`).
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
+  Stage 145: `cg_lab_notebook` (json, csv, wide), `cg_ui_exports` and `cg_ui_take_exports` (`cg_exports`: named files, borrowed).
 
 ## `native/hosts/headless/`
 
@@ -312,6 +314,7 @@ paragraph: a line break inside one reads as a space.
   `speed`, the screen's frame on the CPU at 1x, 60x and 600x and under a budget, scene by scene).
   Stage 132: `pace EXPERIMENT [-v] [--to N]` (an experiment through its tutorial, sampled: a copy of the lab run ten seconds at the 10x step's cap, timed by the thread's CPU; its worst capacity as JSON), `tools/pace_survey.py` (every experiment side by side, the table); `converge` reads a length as a fraction.
   Stage 143: `schema [FORMAT | --write DIR | --check FORMAT FILE...]` (the formats' JSON Schemas, `make schema` into `data/schema/`; a file checked against its format); `run` checks its session first.
+  Stage 145: `run SESSION --export DIR` (the notebook at the end, its three formats).
 
 ## `native/hosts/godot/`
 
@@ -320,6 +323,7 @@ paragraph: a line break inside one reads as a space.
   Stage 42).
   Stage 96: the passes over the rectangles in runs of one pipeline (every rectangle's corners, then every rectangle's pixels; a pixel in two rectangles the first's by where it is, the rectangles in a buffer of the passes): a barrier or a change of pipeline between two dispatches costs 1.2 ms on the machine measured.
   No game logic.
+  Stage 145: `keep_exports`, the notebook's export set written byte for byte into `user://exports/<date>_<time>.<ms>/` (`exports_folder()`).
 
 ## `engines/godot/`
 

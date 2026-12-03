@@ -455,6 +455,16 @@ std::string Ui::take_export() {
 	return out;
 }
 
+std::vector<exports::File> Ui::exports() const {
+	return impl_->make_exports();
+}
+
+std::vector<exports::File> Ui::take_exports() {
+	std::vector<exports::File> out;
+	out.swap(impl_->asked_exports);
+	return out;
+}
+
 const DrawList &Ui::draw() {
 	Impl &m = *impl_;
 	if (m.shown_scene) {

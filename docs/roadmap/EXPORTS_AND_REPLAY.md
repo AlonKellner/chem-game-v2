@@ -1,7 +1,8 @@
 # Exports and replay
 
 **Requirements:** R-EXP-1 to R-EXP-6 (`REQUIREMENTS.md`).
-**Status:** design. Nothing here is built.
+**Status:** design. Built: §3's notebook, plot, report and spectrum exports and their C API calls (Stage 145,
+`docs/TDD_145_EXPORTS.md`; §7's step 1). The rest is not built.
 **Stage:** 141 (2026-12-02).
 **Research**, with every hook's file:line, the size estimate, LMS standards and privacy law:
 `research/R7_exports_replay.md`.
