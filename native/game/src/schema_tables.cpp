@@ -162,6 +162,8 @@ const Object &item() {
 	static const Object spectro{ .name = "a spectrophotometer", .keys = { K("nm", NUMBER).u("nm").d("(Stage 55) its wavelength at the start") } };
 	static const Object electrode{ .name = "an electrode", .keys = { K("material", STRING).req().d("(Stage 110) its metal, one of data/electrodes.json's") } };
 	static const Object multimeter{ .name = "a multimeter" };
+	static const Object led{ .name = "an LED" };
+	static const Object resistor{ .name = "a resistor", .keys = { K("ohms", NUMBER).u("ohm").d("(Stage 140) its resistance") } };
 	static const Object supply{ .name = "a bench supply",
 		.keys = {
 			K("volts", NUMBER).u("V").d("(Stage 151) its voltage at the start, 0 to 30"),
@@ -189,6 +191,8 @@ const Object &item() {
 			{ "electrode", &electrode },
 			{ "multimeter", &multimeter },
 			{ "supply", &supply },
+			{ "led", &led },
+			{ "resistor", &resistor },
 		},
 		.doc = "an item of equipment (GAME_SPEC §13), by its kind" };
 	return o;
@@ -479,7 +483,7 @@ const Object &command() {
 		} };
 	static const Object lead{ .name = "lead",
 		.keys = {
-			K("a", STRING).req().d("(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), or a supply's (psu.pos, psu.neg)"),
+			K("a", STRING).req().d("(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)"),
 			K("b", STRING).req().d("the other end"),
 		} };
 	static const Object supply_set{ .name = "supply",
@@ -776,6 +780,7 @@ const Object &condition() {
 			K("divided", BOOL).d("(Stage 112) a porous divider stands in it"),
 			K("burst", BOOL).d("it has burst"),
 			K("conserved", BOOL).d("the world's conservation holds"),
+			K("lead", ARRAY).el(STRING).len(2).d("(Stage 140) a lead joins these two terminals"),
 			K("slot", INTEGER).in(1, 6).d("it is in this slot of the outbox"),
 			K("goals_met", BOOL).d("every goal of the bench is met"),
 			K("goal", STRING).d("this goal is met"),

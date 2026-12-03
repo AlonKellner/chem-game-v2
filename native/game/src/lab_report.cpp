@@ -381,6 +381,21 @@ std::string Lab::report() const {
 			items.push_back(j);
 			continue;
 		}
+		if (item.kind == Kind::Led || item.kind == Kind::Resistor) {
+			// (Stage 140) an LED or a resistor: where it stands, the current through it
+			j["kind"] = item.kind == Kind::Led ? "led" : "resistor";
+			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
+			if (item.place == Place::Bench) {
+				j["at"] = { item.col, item.row };
+			}
+			const std::optional<double> amps = m.element_amps(item);
+			j["amps"] = amps ? json(*amps) : json(nullptr);
+			if (item.kind == Kind::Resistor) {
+				j["ohms"] = item.ohms;
+			}
+			items.push_back(j);
+			continue;
+		}
 		if (item.kind == Kind::Supply) {
 			// (Stage 151) a supply: its settings, its output as it is, what it reads back
 			j["kind"] = "supply";

@@ -1700,6 +1700,9 @@ Refusal World::set_circuit(Circuit circuit) {
 		if (x.a < 0 || x.b < 0 || x.a >= circuit.terminals || x.b >= circuit.terminals || x.a == x.b || !(x.ohms >= 0.0) || !(x.ohms - x.ohms == 0.0)) {
 			return Refusal::BadValue;
 		}
+		if (x.kind == Circuit::Element::Kind::Diode && (!good(x.saturation) || !good(x.ideality))) {
+			return Refusal::BadValue; // (Stage 140) its saturation current and its ideality above nought
+		}
 		if (x.kind == Circuit::Element::Kind::Supply) {
 			// (Stage 139) its output's resistance and its current's limit above nought, its voltage at least nought; its
 			// work from a reservoir

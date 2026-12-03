@@ -46,6 +46,10 @@ bool Lab::Impl::terminal(const std::string &name, std::string &why) const {
 		if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Supply && (end == "pos" || end == "neg")) { // (Stage 151)
 			return on_bench(items[static_cast<size_t>(at)], why);
 		}
+		if (at >= 0 && ((items[static_cast<size_t>(at)].kind == Kind::Led && (end == "anode" || end == "cathode")) ||
+						   (items[static_cast<size_t>(at)].kind == Kind::Resistor && (end == "a" || end == "b")))) { // (Stage 140)
+			return on_bench(items[static_cast<size_t>(at)], why);
+		}
 	}
 	const int at = find(name);
 	if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Electrode) {
@@ -56,7 +60,7 @@ bool Lab::Impl::terminal(const std::string &name, std::string &why) const {
 		}
 		return true;
 	}
-	why = "a lead joins two terminals: an electrode (its id), a multimeter's \"com\", \"v\" or \"a\" (\"meter.com\"), or a supply's \"pos\" or \"neg\"";
+	why = "a lead joins two terminals: an electrode (its id), a multimeter's \"com\", \"v\" or \"a\" (\"meter.com\"), a supply's \"pos\" or \"neg\", an LED's \"anode\" or \"cathode\", a resistor's \"a\" or \"b\"";
 	return false;
 }
 
@@ -92,6 +96,21 @@ Circuit Lab::Impl::circuit_now(std::vector<std::string> *terminals) const {
 			names.push_back(x.id + ".a"); // (Stage 151) its mA input: its burden to com
 			c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Meter, com + 1, com, meter.input_ohms });
 			c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Meter, com + 2, com, meter.burden_ohms });
+		}
+		if ((x.kind == Kind::Led || x.kind == Kind::Resistor) && !x.retired && x.place == Place::Bench) {
+			// (Stage 140) an LED: its junction from its anode to its cathode behind its series resistance; a resistor
+			const auto a = static_cast<int32_t>(names.size());
+			names.push_back(x.id + (x.kind == Kind::Led ? ".anode" : ".a"));
+			names.push_back(x.id + (x.kind == Kind::Led ? ".cathode" : ".b"));
+			if (x.kind == Kind::Led) {
+				const instruments::Led led = instruments::led();
+				Circuit::Element e{ Circuit::Element::Kind::Diode, a, a + 1, led.series_ohms };
+				e.saturation = led.saturation_a;
+				e.ideality = led.ideality;
+				c.elements.push_back(e);
+			} else {
+				c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Resistor, a, a + 1, x.ohms });
+			}
 		}
 		if (x.kind == Kind::Supply && !x.retired && x.place == Place::Bench) {
 			// (Stage 151) a supply: its positive and its negative, its output as it is
@@ -283,6 +302,25 @@ void Lab::Impl::supply_now(const Item &x, double &volts, double &amps) const {
 	// its current out of its positive, its law's at that voltage (§9)
 	const double r = instruments::supply().output_ohms, x_ = std::clamp((out_v - volts) / (r * limit), -40.0, 40.0);
 	amps = limit * std::tanh(x_);
+}
+
+std::optional<double> Lab::Impl::element_amps(const Item &x) const {
+	if ((x.kind != Kind::Led && x.kind != Kind::Resistor) || x.retired || x.place != Place::Bench) {
+		return std::nullopt;
+	}
+	std::vector<std::string> names;
+	const Circuit c = circuit_now(&names);
+	const auto at = [&](const std::string &n) {
+		const auto it = std::find(names.begin(), names.end(), n);
+		return it == names.end() ? std::string::npos : static_cast<size_t>(it - names.begin());
+	};
+	const bool led = x.kind == Kind::Led;
+	const size_t a = at(x.id + (led ? ".anode" : ".a")), b = at(x.id + (led ? ".cathode" : ".b"));
+	if (c.empty() || sim->conducted().empty() || a == std::string::npos || b == std::string::npos || a >= sim->conducted().front().volts.size() || b >= sim->conducted().front().volts.size()) {
+		return 0.0;
+	}
+	const double across = sim->conducted().front().volts[a] - sim->conducted().front().volts[b];
+	return led ? instruments::led_amps(instruments::led(), across, world().meta(room).reservoir_temperature) : across / x.ohms;
 }
 
 void Lab::Impl::supply_reading(const Item &x, double &volts, double &amps) const {

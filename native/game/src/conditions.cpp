@@ -196,9 +196,9 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 	if (q.what == "set_volts" || q.what == "set_amps") { // (Stage 151) what a supply is set to
 		return v->kind != "supply" ? std::nullopt : std::optional<double>(q.what == "set_volts" ? v->set_volts : v->set_amps);
 	}
-	if (q.what == "volts" || q.what == "amps" || v->kind == "multimeter" || v->kind == "electrode" || v->kind == "supply") {
+	if (q.what == "volts" || q.what == "amps" || v->kind == "multimeter" || v->kind == "electrode" || v->kind == "supply" || v->kind == "led" || v->kind == "resistor") {
 		// (Stage 110) a multimeter's display: none with a lead off; (Stage 151) its mA input's, a supply's two
-		const bool reads = v->kind == "multimeter" || v->kind == "supply";
+		const bool reads = v->kind == "multimeter" || v->kind == "supply" || ((v->kind == "led" || v->kind == "resistor") && q.what == "amps"); // (Stage 140: the current through it)
 		return !reads ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
 	}
 	if (q.what == "reads_g" || v->kind == "balance") { // a balance's display (Stage 50): none while it is off
@@ -343,6 +343,10 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 	}
 	if (item.kind == "burner") {
 		out.push_back(Quantity{ item.id, "valve", "g" });
+		return out;
+	}
+	if (item.kind == "led" || item.kind == "resistor") { // (Stage 140) the current through it
+		out.push_back(Quantity{ item.id, "amps", "g" });
 		return out;
 	}
 	if (item.kind == "multimeter" || item.kind == "supply") { // (Stage 110) what it reads; (Stage 151) its mA input's, a supply's
@@ -884,6 +888,13 @@ bool holds(const Cond &c, const CondContext &x) {
 	}
 	for (const auto &test : c.extra) {
 		if (!test(x)) {
+			return false;
+		}
+	}
+	if (c.lead) { // (Stage 140)
+		const auto &[a, b] = *c.lead;
+		const bool joined = std::any_of(x.view.leads.begin(), x.view.leads.end(), [&](const auto &l) { return (l.first == a && l.second == b) || (l.first == b && l.second == a); });
+		if (!joined) {
 			return false;
 		}
 	}

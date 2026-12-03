@@ -200,6 +200,11 @@ bool CondReader::cond(const json &j, Cond &c) {
 			ok = flag(v, "pumping", c.pumping);
 		} else if (key == "caught_up") { // (Stage 111)
 			ok = flag(v, "caught_up", c.caught_up);
+		} else if (key == "lead") { // (Stage 140) a lead joins two terminals
+			ok = (v.is_array() && v.size() == 2 && v[0].is_string() && v[1].is_string()) || fail("\"lead\" is two terminals, [\"led.anode\", \"copper1\"]");
+			if (ok) {
+				c.lead = std::array<std::string, 2>{ v[0].get<std::string>(), v[1].get<std::string>() };
+			}
 		} else if (key == "divided") {
 			ok = flag(v, "divided", c.divided);
 		} else if (key == "burst") {

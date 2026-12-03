@@ -7,6 +7,21 @@
   frame against every invariant (a frame at 10x spans the cap), as `Ui::frame` does, not every step. The steps are the
   same, step for step; `data/pace.json`'s CPU recorded again. 6 of 71 experiments under 10x (22 of 69 before): ammine,
   alum, bell_jar, copper_cycle, activity_series, peroxide.
+## 0.153.0 (2026-12-03, Stage 153; main's verification after Stage 145; signed off by the user: "Approved, land")
+
+- Main's verification after Stage 145 (45b6f409a, and at 897955940): `gate asan` found a heap use after free in
+  `lab_tests.export.8`, Stage 145's person-paced export test. It kept a pointer into the set `Ui::exports()` returned,
+  a temporary destroyed at the end of its statement, and read it on the next line. The test now keeps the set, and the
+  test's `named` refuses a temporary set when compiled (its overload for one is deleted). All eight export tests pass
+  under ASan. The game's code is unchanged.
+## 0.151.3 (2026-12-03, Stage 140; a battery of Daniell cells lights a red LED; signed off by the user: "Approved, land and proceed")
+
+- §9, §13 and §20, **a battery** (`docs/TDD_140_BATTERY.md`; the third of the user's three electrochemistry stages): a
+  **diode** in a circuit, Shockley's junction behind its series resistance (an inner node between them), its V I the
+  room's; a **red LED**, a Kingbright WP7113ID (its forward curve within 20 mV from 1 to 20 mA, an ideality of 3; 627 nm,
+  45 nm wide; its light as a lamp's glow by its current), and a **resistor** in the lab; a lead from a rod's clip; a
+  tutorial's `lead` condition. The experiment **`battery`**: Daniell cells in porous pots, one leaves the LED dark
+  (0.9 µA), two in series light it (1.7 mA).
 
 ## 0.151.2 (2026-12-03, Stage 149; the settlings' corpus and a step's cost by process; signed off by the user: "Approved, land 149 and proceed")
 
