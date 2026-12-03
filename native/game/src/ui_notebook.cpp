@@ -156,6 +156,9 @@ auto Ui::Impl::notebook_rect(const std::string &what) -> Rect {
 	if (what == "close" || what == "erase") {
 		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 100, NOTEBOOK.y + (what == "close" ? 12.0f : 52.0f), 80, 30 };
 	}
+	if (what == "export") { // (Stage 145) beside erase
+		return Rect{ NOTEBOOK.x + NOTEBOOK.w - 190, NOTEBOOK.y + 52, 80, 30 };
+	}
 	// (Stage 60) the planner: its target's fields, each step's arrows and yield, adding and taking off a step, the goal
 	if (what == "plan:target" || what == "plan:grams" || what == "plan:purity") {
 		const float x = what == "plan:target" ? 90.0f : what == "plan:grams" ? 300.0f : 430.0f;
@@ -270,6 +273,101 @@ auto Ui::Impl::plot_points() const -> std::vector<std::pair<double, double>> {
 	return out;
 }
 
+auto Ui::Impl::plot_export() const -> exports::Plot {
+	exports::Plot p;
+	// an axis titled as the panel's, with its transform and its unit
+	const auto title = [&](const std::string &label, AxisTransform t) {
+		if (label.empty()) {
+			return std::string(transform_name(t, false)) + "time (s)";
+		}
+		std::string unit;
+		for (const NoteEntry &e : view.notebook) {
+			if (e.label == label) {
+				unit = e.unit;
+				break;
+			}
+		}
+		const bool celsius = note_celsius(label);
+		return std::string(transform_name(t, celsius)) + label + (t == AxisTransform::Inverse && celsius ? " (1/K)" : unit.empty() || t != AxisTransform::Plain ? "" : " (" + unit + ")");
+	};
+	p.x_label = title(plot_x, plot_tx);
+	p.y_label = title(plot_y, plot_ty);
+	p.points = plot_points();
+	p.fit = plot_fit;
+	std::vector<double> xv, yv;
+	for (const auto &[x, y] : p.points) {
+		xv.push_back(x);
+		yv.push_back(y);
+	}
+	p.line = fit_line(xv, yv);
+	return p;
+}
+
+auto Ui::Impl::report_rows() const -> std::vector<exports::ReportRow> {
+	std::vector<exports::ReportRow> rows;
+	if (!tutorial) {
+		return rows;
+	}
+	const std::vector<TutorialReport> &items = tutorial->report();
+	for (size_t k = 0; k < items.size(); ++k) {
+		exports::ReportRow r;
+		r.label = items[k].label;
+		r.unit = items[k].unit;
+		const std::string typed = k < answers.size() ? answers[k] : std::string();
+		for (size_t i = 0; i < items[k].choices.size(); ++i) {
+			r.choices.push_back(items[k].choices[i].label);
+			r.picked.push_back(i < typed.size() && typed[i] == '1');
+		}
+		if (items[k].choices.empty()) {
+			r.answer = typed;
+		}
+		if (k < predictions.size()) {
+			r.prediction = predictions[k];
+		}
+		if (k < report_checks.size() && report_checks[k].done) {
+			const ReportCheck &c = report_checks[k];
+			r.checked = true;
+			r.within = c.within;
+			r.why = c.why;
+			r.held = c.held;
+			if (items[k].choices.empty() && c.why.empty()) {
+				r.truth = c.truth; // as the panel shows it: a truth only where the check had nothing against it
+			}
+			r.tolerance = items[k].tolerance;
+			r.relative = items[k].relative;
+		}
+		rows.push_back(std::move(r));
+	}
+	return rows;
+}
+
+auto Ui::Impl::make_exports() const -> std::vector<exports::File> {
+	std::vector<exports::File> out{
+		{ "notebook.json", exports::notebook_json(view) },
+		{ "notebook.csv", exports::notebook_csv(view) },
+		{ "notebook-wide.csv", exports::notebook_wide_csv(view) },
+	};
+	if (!plot_y.empty()) {
+		const exports::Plot p = plot_export();
+		if (!p.points.empty()) {
+			out.push_back({ "plot.svg", exports::plot_svg(p) });
+		}
+	}
+	const std::vector<exports::ReportRow> rows = report_rows();
+	if (!rows.empty()) {
+		const std::string title = shown_k >= 0 && shown_k < static_cast<int>(catalogue.size()) ? catalogue[static_cast<size_t>(shown_k)].title + ": the report" : std::string("The report");
+		out.push_back({ "report.json", exports::report_json(rows) });
+		out.push_back({ "report.csv", exports::report_csv(rows) });
+		out.push_back({ "report.md", exports::report_markdown(title, rows) });
+	}
+	for (const auto &[id, v] : viewers) {
+		if (v.probe.read_count() > 0) {
+			out.push_back({ "spectrum-" + id + ".csv", exports::spectrum_csv(id, v.probe) });
+		}
+	}
+	return out;
+}
+
 auto Ui::Impl::notebook_press(float x, float y) -> bool {
 	if (notebook_button().has(x, y)) {
 		notebook_open = !notebook_open;
@@ -331,6 +429,9 @@ auto Ui::Impl::notebook_press(float x, float y) -> bool {
 		write_note();
 	} else if (notebook_rect("erase").has(x, y)) {
 		act({ { "do", "erase" } });
+	} else if (notebook_rect("export").has(x, y)) {
+		asked_exports = make_exports(); // (Stage 145, GAME_SPEC §13.9) for the host to write: the lab is not touched
+		message = "exported " + std::to_string(asked_exports.size()) + " files";
 	} else if (notebook_rect("x").has(x, y)) {
 		plot_x = next(plot_x, true);
 	} else if (notebook_rect("tx").has(x, y)) {

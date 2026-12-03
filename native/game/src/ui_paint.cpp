@@ -960,6 +960,9 @@ auto Ui::Impl::box(std::string_view what, Rect &r) const -> bool {
 			if (could_join()) {
 				buttons.push_back(join_button()); // (Stage 79)
 			}
+			if (could_bridge()) {
+				buttons.push_back(bridge_button()); // (Stage 110)
+			}
 			for (const auto &[species, b] : tip_buttons()) {
 				buttons.push_back(b);
 			}

@@ -17,6 +17,18 @@ namespace lab {
 // what no instrument reads (a species' mass, a particle count); otherwise the truth. `instrument` says which.
 std::optional<double> reading(const LabView &view, const Quantity &q, bool &instrument);
 
+// What the instrument that reads a quantity states of a reading of it (GAME_SPEC §13.9, Stage 145): its name, its
+// error `a` (half the band its offset is drawn from, as it states it: from the reading, so a share of the truth is
+// widened to hold the truth that reading may be of) and its resolution `r`; its standard uncertainty GUM's type B,
+// both rectangular, u = sqrt(a^2 / 3 + r^2 / 12). None for what no instrument reads. A reading lies within a + r / 2
+// of what its instrument follows.
+struct Stated {
+	std::string instrument; // "thermometer", "balance (analytical)", "beaker's marks"...
+	double error = 0.0, resolution = 0.0;
+	double uncertainty() const;
+};
+std::optional<Stated> stated(const LabView &view, const Quantity &q, double reading);
+
 // A least-squares straight line, y = slope x + intercept, and its R^2; `ok` with two or more points of which the x
 // are not all one.
 struct LineFit {

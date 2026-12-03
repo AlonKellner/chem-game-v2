@@ -28,6 +28,10 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   - The game is a sandbox: limits only from files that specify them, which the editor lets anyone author, with a
     teacher mode in settings only if teacher features would clutter the student's screen (quoted in `EDITOR.md`
     §2.7).
+- **U4:** the user, 2026-12-02 and 2026-12-03, asking for the redesign (`REDESIGN.md`) and choosing its terms: the
+  kernel's speed and generality first; "at least 10x possible" in every scene (2026-12-01, Stage 132); session
+  records split into measured results and determinism digests; stages on main one at a time; a roadmap stage that
+  touches the kernel waits for the redesign stage it stands on.
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -59,7 +63,7 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 | R-ED-1 | An in-game editor for benches (arrange, then save) | U1, U2 | `Lab::bench()` round-trips; the author mode saves a `chem-bench/2` | Unmet. Benches are hand-written JSON |
 | R-ED-2 | Tutorials and lessons authored by recording a played run, with checks, reports and results edited in panels | U1, U2 | A recorded tutorial plays to its end in three modes | Unmet |
 | R-ED-3 | Unknowns, seeds, quotas and reports are authored | U2 | The inspector edits ranges, `one_of`, seeds and goals, and previews a student's draw | Partial. The formats exist (seed, ranges, `one_of`, goals); no editor |
-| R-ED-4 | No C++ for content; every format validated against a schema that cannot drift from its loader | U2 | The descriptor tables, strict keys, `chem_tool schema`, and the drift ctests | Unmet. Unknown keys and wrong types are silently ignored in benches and commands |
+| R-ED-4 | No C++ for content; every format validated against a schema that cannot drift from its loader | U2 | The descriptor tables, strict keys, `chem_tool schema`, and the drift ctests | Partial (Stage 143): every authored format is checked strictly against `lab/schema.hpp`'s tables, its JSON Schema printed (`data/schema/`), and ctests hold the data, the schemas and the loaders to the tables. Species, reactions and new conditions still need C++ or a rebuild |
 | R-ED-5 | Authored content is verified automatically | derived | `chem_tool verify` plays three modes and the unknowns' sweep, and records a golden | Partial. The test harness (`pupil.hpp`) does this for built-in experiments only |
 | R-ED-6 | Content is shared as versioned packs that survive format changes | U2 | `chem-pack/1`, namespaced ids, migrations | Unmet |
 | R-ED-7 | A file can keep the truth from view while it is played; integrity does not rest on hiding | U2, U3 | File-declared limits cover the five places truth shows; grading uses per-student seeds, consistency and replay | Unmet. The five places are listed in `EDITOR.md` §2.7 |
@@ -69,10 +73,10 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-EXP-1 | Exports of the bench's collected data: notebook CSV and JSON with uncertainty, plots as SVG, spectra as CSV, snapshots | U1, U2 | Each export through the C API, written by the host | Unmet. No export; the notebook leaves only inside a whole save, with no C API call of its own |
+| R-EXP-1 | Exports of the bench's collected data: notebook CSV and JSON with uncertainty, plots as SVG, spectra as CSV, snapshots | U1, U2 | Each export through the C API, written by the host | Partial (Stage 145): the notebook as JSON, CSV and wide CSV with each reading's instrument, error, resolution and GUM uncertainty; the plot as SVG; spectra as CSV; through the C API, written by the host. Not yet: the snapshot offered on the screen, PNG plots |
 | R-EXP-2 | A record of the student's activity that replays exactly | U1, U2 | `chem-journal/1`; D5 holds; the gate replays a recorded play | Unmet. Sessions are scripts; screen play is not recorded |
 | R-EXP-3 | A visual replay with seeking | U1, U2 | `Ui::open_replay`, checkpoints, `chem-screen/1` | Unmet |
-| R-EXP-4 | The report and a lab-report document exported | U2 | `chem-report/1`; Markdown and HTML with the procedure generated from the journal | Unmet. Answers are not even saved |
+| R-EXP-4 | The report and a lab-report document exported | U2 | `chem-report/1`; Markdown and HTML with the procedure generated from the journal | Partial (Stage 145): the report as `chem-report/1` JSON, CSV and Markdown (a truth only once checked). Not yet: the lab-report document and its procedure from the journal (T-EXP-3, T-EXP-5); answers are still not saved (T-EXP-2) |
 | R-EXP-5 | Analytics for the instructor, from replays | U2 | `lab::analytics` and the instructor mode | Unmet |
 | R-EXP-6 | Grades in the LMS | U2 | The offline submission bundle; then LTI 1.3 AGS and Deep Linking through a service that verifies by replay | Unmet |
 
@@ -116,6 +120,16 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 | R-TEACH-9 | Timetable fit: each experiment's expected time stated, parts resumable | U2 | Times measured by the person-paced tests | Partial. Save and load exist |
 | R-TEACH-10 | Group work: a shared seed and notebook | U2 | `TEACHING.md` §10 | Unmet |
 | R-TEACH-11 | Pre- and post-lab items | U2 | `predict` as pre-lab (exists); a post-lab item set | Partial |
+
+## The redesign (`REDESIGN.md`)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-CORE-1 | 10x is possible in every scene, on one thread | U4 | Every experiment's and session's worst pace sample at or over 27.8 of the lab's seconds a second of the CPU (`docs/TDD_132_SPEED.md`), held by the pace floors in the gate | Unmet. 24 of 68 experiments under 10x on main (22 on Stage 132's branch); no pace entry in the gate yet |
+| R-CORE-2 | A step's cost follows what is active: what a cell holds, the links a process has, the islands that are not at rest | U4 | A bench at rest costs no step; a step's cost does not grow with the species table or with links of other kinds, measured | Unmet. Every process scans every cell or edge; about 70 loops scan every species |
+| R-CORE-3 | The same bits on arm64, x86-64 and wasm, on one thread and on several | derived (R-EXP-2, R-EXP-6, R-KNOB-6, R-TEACH-7) | One build's session digests equal across the architectures and thread counts, checked | Partial. No fused multiply-add and no libm in the core since Stage 0; no second architecture is checked; no thread runs in a step |
+| R-LAB-1 | A new item kind is its declarations and few files | U4 | A kind added as a list of components, its state, commands, step, picture and readout in one place, with no edit to the lab's save, load, digest or command dispatch | Unmet. Stage 110's two kinds touched about 27 game files |
+| R-DEV-1 | A session's record holds its measured results within each instrument's resolution; a digest proves determinism alone | U4 | A change that moves no result beyond resolution re-records nothing; one that does comes with a table of each result before and after | **Met by Stage 147** (signed off 2026-12-03): each record's readings beside its digests (`lab/record.hpp`); `chem_tool bench SESSION --check RECORD` ends 0, 3 within, 1 beyond; `make sessions` and a merge's re-record by them (`docs/TDD_147_RECORDS.md`) |
 
 ## Cross-cutting and housekeeping
 

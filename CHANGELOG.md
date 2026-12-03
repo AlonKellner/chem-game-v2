@@ -1,5 +1,86 @@
 # GAME_SPEC version history
 
+## 0.147.0 (2026-12-03, Stage 147; records in two kinds: a session's digests for what is the same to the bit, its readings for what an instrument could tell; signed off by the user: "Approved, land 146 and 147 and proceed")
+
+- `docs/TDD_147_RECORDS.md` (GAME_SPEC §13, A record's readings; §18 D4; the redesign's T-DEV-1 and R-DEV-1; the
+  user, 2026-12-02: "Split them"): beside a session's digests its record keeps what instruments read after each
+  command (`bench/sessions/NAME.readings.jsonl`, `lab/record.hpp`): each vessel's temperature, pH, pressure and
+  conductivity, each substance's mass by phase, each warning's and danger's time, each with its resolution.
+  `chem_tool run` and `bench --check` end 0 digest for digest, 3 where a digest differs and every reading is within
+  its resolution of the record's, 1 where one is beyond it, the readings that moved printed. A stage that changes no
+  behaviour still holds every digest. One that moves a digest within the readings re-records without asking (`make
+  sessions`), its table in its TDD; one that moves a reading beyond its resolution brings the table to the user
+  first (`APPROVED=1`). A merge's re-record holds the merged build's readings to main's and the branch's the same
+  way. New: `cg_lab_readings`; ctest `session_record`. Both sessions' digests are unchanged.
+## Stage 146 (2026-12-03; GAME_SPEC stays 0.145.0: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/REDESIGN.md` (`docs/TDD_146_REDESIGN.md`; the user, 2026-12-02: "refactor and optimize this repo in a
+  way which will make it more sustainable and scalable for its long term ambitious goals"; approved 2026-12-03): the
+  redesign, planned. Its conception: the game's model is rate-controlled constrained equilibrium, built directly.
+  One equation of state for a cell (a solve in its components' potentials, about ten unknowns for 91 reactions,
+  rounded to whole extents and taken only where the cell's entropy rises; traces read from a `speciation` view);
+  rates integrated with the fast equilibria answering inside the step; heat, the flow closure and the circuit as
+  three solves on shared typed links, islands and one sparse factor; a lab of declared parts; one description of the
+  scene. What every stage keeps: the three primitives, the same bits across architectures and thread counts, what
+  each process moved, a lab with every knob on unchanged, a reading as (state, seed, key, index) make it, ids as an
+  interface. The roadmap gains the tracks T-DEV, T-CORE, T-LAB and T-REN and the requirements R-CORE-1 to R-CORE-3,
+  R-LAB-1 and R-DEV-1; each kernel-touching row names the redesign stage it stands on (the user's rule). Corrected in
+  the set: the build has forbidden fused multiply-adds since Stage 0 (`native/cmake/fp.cmake`), so the README's
+  question 11 is closed; a journal's `run` record holds the clock's ticks, not a count of steps.
+
+## 0.145.0 (2026-12-03, Stage 145; exports: the notebook, its plot, the report and each spectrum as files; signed off by the user: "Approved, land and then stop for now")
+
+- `docs/TDD_145_EXPORTS.md` (GAME_SPEC §13.9; the roadmap's T-EXP-1, R-EXP-1 and R-EXP-4): the notebook panel's
+  "export" gives the bench's data as files another program reads. The notebook comes as `chem-notebook/1` JSON, as CSV
+  with a row per entry and as CSV with a row per moment. Each reading names its instrument, its stated error `a`, its
+  resolution `r` and its GUM type B uncertainty `u = √(a²/3 + r²/12)`. Also exported: the plot as SVG, the report as
+  `chem-report/1` JSON, CSV and Markdown (a truth only once checked), and each spectral viewer's spectrum as CSV. CSV
+  is RFC 4180, UTF-8 with a byte-order mark. What each instrument states (`lab::stated`) is held to every reading on
+  the 75 shipped benches. New: `cg_lab_notebook`, `cg_ui_exports`, `cg_ui_take_exports`, `chem_tool run --export DIR`.
+  The Godot host writes each set into `user://exports/<time>/`. The lab is untouched and no golden changes.
+## 0.144.0 (2026-12-03, Stage 144; main's verification after Stage 138; signed off by the user: "Approved, land")
+
+- Main's verification after Stage 138 (0b9f44c13): the copper cycle played free (`experiments.135`) waited out its
+  step 6. Free, its beaker boils while the oxide forms (34.7 mL to 28.8 mL at 100.9 C), so after the 11 mL of acid it
+  held 39.0 mL, under the step's "the acid in" at 40 mL in the beaker. "The acid in" now reads the acid's bottle
+  (100.5 mL, under 92 mL once about 8 mL are out), and step 8's "the hydrochloric acid in" its bottle (103.1 mL,
+  under 95 mL): what was poured, not what the heat left.
+
+## 0.143.0 (2026-12-03, Stage 143; formats declared once: every authored file checked strictly, its JSON Schema printed; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_143_FORMATS.md` (GAME_SPEC §13.8; the roadmap's T-ED-1, R-ED-4): every format the game reads (a bench, a
+  tutorial, the experiments' catalogue, a play, a session, a command) declared once in `lab/schema.hpp`'s tables. A
+  file is checked whole before it is read: an unknown key is refused with the nearest declared one, and so are a
+  wrong type, a value out of range or not of its words, a list of the wrong length and a missing key, each named where
+  (`items[3].parts[0].kind`). `chem_tool schema` prints JSON Schema 2020-12 from the same tables (`make schema` into
+  `data/schema/`). ctest holds every authored file to its format, the printed schemas to the tables, and every
+  declared key to a loader that reads it. Saves still load. The oven's and four lamps' unread `label`s are removed.
+## 0.138.1 (2026-12-03, Stage 110; cells and circuits: a galvanic cell; signed off by the user: "Approved, land and proceed")
+
+- §4.3, §9 **Cells and circuits** (`docs/TDD_110_CELLS.md`; curriculum experiment 48; the user, 2026-12-02: "Let's
+  do electrochemistry", in three stages, this the first): a **third primitive**, `conduct`, a circuit's legs at once
+  (each electrode's half-reaction, the ions migrating between liquid cells, energy), every cell neutral over the
+  whole, its ledger entry replayed by C5, C8 and T1. Half-reactions in `data/electrodes.json`, refused unbalanced by
+  `chem_datagen`. **The circuit** (`Simulation::conduct`, after the reactions): Butler and Volmer at each rod in each
+  layer (Parsons' exchange currents, log i0 = -4.7 A/cm2 in 1 M sulfates, Tanaka and Tamamushi 1964), the cathodic
+  part capped by Wilke, Eisenberg and Tobias's free-convection limit; each electrode's potential its half-reaction's
+  affinity over nF on the hydrogen scale; the liquid's resistance from §10's conductivity and the geometry, each
+  segment's Henderson diffusion potential, the current carried across by each ion's transport number (its share of
+  the limiting terms); Newton on the node potentials; whole quanta by carries and a spanning tree; each cell's heat
+  (eta Q, the reversible heat, its share of drop x current), the room the balance. Invariants **J1 to J4** (whole,
+  downhill, to its law, energy) with eleven corrupted-trace self-tests. Zinc sulfate's Pitzer pair (Pitzer and
+  Mayorga 1974). A Daniell cell of 1 mol/kg sulfates reads 1.100 V (Buckbee, Surdzial and Metz's 1.0913 V, lower by
+  their junction).
+- §6 **Tubes carry what is dissolved**: across a tube's ends under a liquid and along its runs between liquid slugs,
+  by the column's diffusion law and a circuit's current; **a gel** fills a tube that takes no part in the closure (F1:
+  no crossing along one). A **salt bridge** of potassium nitrate in a gel, some 1 kOhm.
+- §13 **Electrodes, leads, a multimeter and a salt bridge**: kinds `electrode` and `multimeter`; `stand` (a rod into a
+  vessel), `lead`, `unlead`, `bridge`; the multimeter's `volts` (Fluke 115: 10 MOhm, 0.5 % + 2 counts) in the view,
+  the report, the checks and the notebook; on the screen a rod dropped into a vessel, a jack then a rod's top for a
+  lead, a beaker's menu's "salt bridge"; drawn as rods of their metals' look, sagging leads, the meter's case and
+  display. The experiment **galvanic_cell**: nothing until the bridge is laid, then 1.10 V, the copper positive.
+- Fixed on the way: every edge's gradient's age saved (a side's alone before); a multimeter's view reads no cell.
+
 ## 0.138.0 (2026-12-02, Stage 138; alum's water and the ammine's copper; signed off by the user: "Approved, land")
 
 - §9 and §13, **Stage 130's analyses** (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`; curriculum experiment 51; the user's

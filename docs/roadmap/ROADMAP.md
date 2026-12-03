@@ -24,6 +24,10 @@ The proposed stages that meet `REQUIREMENTS.md`, grouped into tracks.
 
 M1 and M2 can run side by side: their tracks barely touch.
 
+**The redesign (Stage 146, `REDESIGN.md`) runs under all four.** A stage that touches the kernel stands on a redesign
+stage (the user's rule, 2026-12-02): its Needs column names it. So M1's last experiments (53, 31, osmosis) and M2's
+knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's order.
+
 ## 2. Tracks
 
 ### T-Y1: the first year (`EXPERIMENTS_FIRST_YEAR.md`)
@@ -32,34 +36,34 @@ M1 and M2 can run side by side: their tracks barely touch.
 |---|---|---|---|---|
 | T-Y1-1 | Bench-only, batch A: 1 (density, glassware), 10 (sulfate by BaSO₄), 24 (hydration's heat in `solution_heat`, and Hess by MgO), 32 (boiling-point elevation), 45 (ΔS in `solubility`) | S | — (T-TOOL-1 improves 1) | R-Y1-1, R-Y1-2 |
 | T-Y1-2 | Bench-only, batch B: Job's method, a metal unknown, the hand warmer, nucleation and soda, Henry's law against pressure | S | — | R-Y1-2 |
-| T-Y1-3 | **The membrane:** osmosis, reverse osmosis, dialysis; sucrose as a neutral solute | M | — | R-Y1-2 |
-| T-Y1-4 | Graham's law: HCl gas, diffusion along a tube, a Knudsen conductance | M | — | R-Y1-1 (31) |
+| T-Y1-3 | **The membrane:** osmosis, reverse osmosis, dialysis; sucrose as a neutral solute | M | T-CORE-8 (a kind of link); T-CORE-6 for water's potential | R-Y1-2 |
+| T-Y1-4 | Graham's law: HCl gas, diffusion along a tube, a Knudsen conductance | M | T-CORE-8 (a kind of link) | R-Y1-1 (31) |
 | T-Y1-5 | Scattering by fine particles: the vanishing cross (41), a cloud by expansion | M (renderer) | the renderer session | R-Y1-1 (41), R-Y1-2 |
 | T-Y1-6 | Chemistry data: the groups (Br₂, Cl₂, the alkaline earths), KClO₃ with MnO₂ | S–M | — | R-Y1-2 |
-| T-Y1-7 | A Co(III) complex: synthesis, isomers, spectrum, aquation | M | — | R-Y1-2, R-Y2-INORG |
-| T-Y1-8 | Vanadium's oxidation states; ion exchange | M | — | R-Y1-2 |
-| T-Y1-9 | Alum's and the ammine salt's analyses (51): **in progress as Stage 138** (chem-game-v2-67) | S | — | R-Y1-1 |
+| T-Y1-7 | A Co(III) complex: synthesis, isomers, spectrum, aquation | M | T-ORG-1 (its isomers) | R-Y1-2, R-Y2-INORG |
+| T-Y1-8 | Vanadium's oxidation states; ion exchange | M | T-CORE-5 and T-CORE-6 for the resin (a surface's sites as a phase) | R-Y1-2 |
+| T-Y1-9 | Alum's and the ammine salt's analyses (51). Stage 138 (`docs/TDD_138_ALUM_AMMINE_ANALYSES.md`) | S | — | R-Y1-1 |
 | T-Y1-10 | On Stages 110/139/140: an ISE, a fuel cell, corrosion | M | Stage 110 | R-Y1-2 |
 
-48 and 49 are **in progress**, as Stages 110, 139 and 140 (chem-game-v2-8d); 51's analyses as Stage 138 (chem-game-v2-67). 53 comes with T-ORG-4 and T-ORG-5.
+48 landed as Stage 110; 49 is **in progress** as Stage 139, with Stage 140 after it (chem-game-v2-8d). 51's analyses landed as Stage 138. 53 comes with T-ORG-4 and T-ORG-5.
 
 ### T-GPU: the quality knob (`GPU_QUALITY.md`)
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
 | T-GPU-1 | **OFF:** probes and instruments decoupled from `compose()`; a flat painter over the body list; instrument screens drawn flat; the no-compute paths start at OFF | M | — | R-GPU-2, R-GPU-3, R-TEACH-7 |
-| T-GPU-2 | **Tiers at 1080p:** one quality block read by the GPU and the truth; the ray budget as a setter; the LEAN variant; LOW to ULTRA; deferred inner reflections while moving; calibration and a governor; O4 per tier | L | T-GPU-1 | R-GPU-1, R-GPU-5, R-GPU-6 |
+| T-GPU-2 | **Tiers at 1080p:** one quality block read by the GPU and the truth; the ray budget as a setter; the LEAN variant; LOW to ULTRA; deferred inner reflections while moving; calibration and a governor; O4 per tier | L | T-GPU-1 (T-REN-1 first, where the renderer's session takes it: the quality block is a part of the scene's description) | R-GPU-1, R-GPU-5, R-GPU-6 |
 | T-GPU-3 | Render scale: the 1080p constants re-plumbed through the view transform; a spatial upscaler | M | T-GPU-2 | R-GPU-1, R-GPU-4 |
 | T-GPU-4 | The re-key throttle: Le Chatelier's steaming bath below HIGH | M | T-GPU-2 | R-GPU-5 |
-| T-GPU-5 | The CPU frame: the 6.9 ms settled floor and the 10 ms pour | M | a profile; coordinate with Stage 132 (the stage-89-98 session, branch `stage-132`) | R-GPU-5 |
+| T-GPU-5 | The CPU frame: the 6.9 ms settled floor and the 10 ms pour | M | a profile first (`REDESIGN.md` §4: a view, a draw list and a scene made again only where something changed are the likely remedy) | R-GPU-5 |
 | T-GPU-6 | MAX calibrated on a 4090 or 5090-class GPU | S | T-GPU-3; hardware | R-GPU-4 |
 
 ### T-KNOB: feature knobs (`FEATURE_KNOBS.md`)
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-KNOB-1 | Process knobs: `CellMeta::knobs`, the lab's resolver, memos keyed, the K0 invariant, bench keys and the `knob` command, isolation tests, the sampled sweep | L | — | R-KNOB-1, R-KNOB-2, R-KNOB-3 |
-| T-KNOB-2 | Model knobs: variant tables, refusal rules (open-only, build-only), study aids answering in the lab's model | M | T-KNOB-1 | R-KNOB-1, R-KNOB-2 |
+| T-KNOB-1 | Process knobs: `CellMeta::knobs`, the lab's resolver, memos keyed, the K0 invariant, bench keys and the `knob` command, isolation tests, the sampled sweep | L | T-CORE-8 (a mask by process on cells and links, and each process's row for K0) | R-KNOB-1, R-KNOB-2, R-KNOB-3 |
+| T-KNOB-2 | Model knobs: variant tables, refusal rules (open-only, build-only), study aids answering in the lab's model | M | T-KNOB-1, T-LAB-0 | R-KNOB-1, R-KNOB-2 |
 | T-KNOB-3 | The shadow lab: mirroring, lockstep by the clock, the identity test; attribution of each reason's share | M | T-KNOB-2 | R-KNOB-5, R-KNOB-6 |
 | T-KNOB-4 | The theory panel: presets, the area brush, shadow values in readouts, a second curve in plots | M | T-KNOB-3 | R-KNOB-4, R-KNOB-5 |
 
@@ -67,18 +71,18 @@ M1 and M2 can run side by side: their tracks barely touch.
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage** | M | — | R-ED-4 |
+| T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage**. Stage 143 (`docs/TDD_143_FORMATS.md`) | M | — | R-ED-4 |
 | T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call) | M | T-ED-1 | R-ED-1, R-ED-5 |
 | T-ED-3 | File-declared limits (`"limits"`, applied while the file is open), per-student seeds; a teacher mode only if needed | M | T-ED-1 | R-ED-7, R-ED-8, R-TEACH-1 |
 | T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |
 | T-ED-5 | Packs: `chem-pack/1`, `user://packs/`, migrations | M | T-ED-2 | R-ED-6 |
-| T-ED-6 | Reaction subsets per bench; then fictional reagents and pack reactions | M | T-ORG-1 | R-ED-3 |
+| T-ED-6 | Reaction subsets per bench; then fictional reagents and pack reactions | M | T-ORG-1, T-CORE-4 (components derived in play), T-LAB-1 (saves by id) | R-ED-3 |
 
 ### T-EXP: exports and replay (`EXPORTS_AND_REPLAY.md`)
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls | S–M | — | R-EXP-1, R-EXP-4 |
+| T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls. Stage 145 (`docs/TDD_145_EXPORTS.md`) | S–M | — | R-EXP-1, R-EXP-4 |
 | T-EXP-2 | `chem-screen/1`: the screen-only work saved (answers, predictions, plots) | S | — | R-EXP-4, R-TEACH-2 |
 | T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay` | M | — | R-EXP-2 |
 | T-EXP-4 | The screen layer and the visual replay with seeking | M | T-EXP-2, T-EXP-3 | R-EXP-3 |
@@ -108,6 +112,37 @@ M1 and M2 can run side by side: their tracks barely touch.
 | T-TEACH-6 | Deployment: installers and signing; the no-compute paths tested; a web build at OFF | M | T-GPU-1 | R-TEACH-7 |
 | T-TEACH-7 | Groups: a shared seed and a shared or merged notebook; each experiment's expected time | S–M | T-EXP-1 | R-TEACH-9, R-TEACH-10 |
 
+### T-DEV, T-CORE, T-LAB, T-REN: the redesign (`REDESIGN.md`)
+
+Approved by the user on 2026-12-03. Each row's scope is in `REDESIGN.md` §4. **Bit:** every digest stays; **Δ:**
+measured results move, shown for approval.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-DEV-1 | Session records in two kinds: results within an instrument's resolution, digests for determinism (Bit). Stage 147 (`docs/TDD_147_RECORDS.md`), landed | M | — | R-DEV-1 |
+| T-DEV-2 | Documents of the present, written by each stage that rebuilds a part; one list of every Open | with each stage | — | R-DOC-1 |
+| T-DEV-3 | Test ids that do not move; shared helpers; the solver's properties in place of long plays (Bit) | M | T-CORE-5 | R-CORE-1 |
+| T-CORE-1 | The corpus of settled cells and a step's cost by process, through `chem_tool pace`; one step body (Bit). Stage 149 | S | Stage 132 landed | R-CORE-1 |
+| T-CORE-4 | Components derived from a reaction set, in play and in datagen; the guide watches components (Δ) | M | T-CORE-1 | R-CORE-1 |
+| T-CORE-5 | The equilibrium solver alone: four standings, phases and activity models as data (Bit) | L | T-CORE-4 | R-CORE-1, R-CORE-3 |
+| T-CORE-6 | The solver in the step; the `speciation` view; P1 restated (Δ) | L | T-CORE-5, T-DEV-1 | R-CORE-1 |
+| T-CORE-7 | Rates with the equilibria answering inside the step; one interface for a rate law (Δ) | M | T-CORE-6 | R-CORE-1 |
+| T-CORE-2 | Cheap checks; each cell's list of its species; a slot of state beside a species (Bit) | M | Stage 139's core on main | R-CORE-2 |
+| T-CORE-8 | Typed links, cell roles, a list of processes with a mask and a row each (Bit) | L | T-CORE-2; agreed with Stage 140's session | R-CORE-2 |
+| T-CORE-3 | Heat sees its sources: a reaction's, a stream's, a circuit's (Δ) | S | T-DEV-1 | R-CORE-1 |
+| T-CORE-9 | Heat as enthalpy; one sparse factor for heat and the circuit (Δ) | M | T-CORE-6, T-CORE-8 | R-CORE-1, R-CORE-2 |
+| T-CORE-11 | Profiles on links, solved over the step: interfaces, runs, ports (Δ) | M | T-CORE-8 | R-CORE-1 |
+| T-CORE-12 | Islands with their own guide, asleep at rest; a run records the clock (Δ) | L | T-CORE-8 | R-CORE-1, R-CORE-2 |
+| T-CORE-13 | Threads as a choice: beside the lab, then islands (Bit) | M | T-CORE-12 | R-CORE-3 |
+| T-CORE-10 | The closure as a complementarity solve, if the measurements after Stage 132 ask for it (Δ) | L | T-CORE-6 | R-CORE-1 |
+| T-LAB-0 | The lab holds its species and reaction tables (Bit). Stage 148 | S | — | R-LAB-1 |
+| T-LAB-1 | State declared once: save, load and digest made from it; saves by id; migrations (Bit) | L | T-LAB-0 | R-LAB-1 |
+| T-LAB-2 | Commands as entries with handlers; refusals by id; a digest by revision (Bit) | M | T-LAB-1 | R-LAB-1 |
+| T-LAB-5 | Items as components, kind by kind (Bit) | L | T-LAB-1, T-LAB-2 | R-LAB-1 |
+| T-LAB-4 | A lab copied cheaply; supplies as patterns (Bit) | M | T-LAB-1 | R-CORE-2 |
+| T-REN-1 | The scene from one description; only what changed sent; caps as values | L | T-GPU-1 | R-GPU-1 |
+| T-REN-2 | Closed-form answers and a tracer's invariants; the shader in modules; keys from revisions | M | T-REN-1 | R-GPU-6 |
+
 ### T-LIC: licence
 
 | Label | Scope | Size | Needs | Meets |
@@ -120,8 +155,8 @@ M1 and M2 can run side by side: their tracks barely touch.
 |---|---|---|---|---|
 | — | Statistics: this is T-TOOL-1 | | | R-Y2-AN |
 | T-AP-1 | Instrument-only spectra (approved by the user 2026-12-02): UV mode, high-resolution visible, FTIR (HITRAN); HCl/DCl, I₂, AAS, fluorescence | L | — | R-Y3-PHYS, R-Y3-INSTR |
-| T-AP-2 | The plate chain: column and TLC of dyes, then GC, then HPLC | L | — | R-Y2-AN, R-Y3-INSTR, R-Y1-2 |
-| T-AP-3 | Small physical-chemistry terms, each its own stage with a gate: excess volume, viscosity mixing, Butler, Langmuir, measured dye spectra (particle in a box) | S each | — | R-Y3-PHYS |
+| T-AP-2 | The plate chain: column and TLC of dyes, then GC, then HPLC | L | T-CORE-6 (a fast solve in each plate), T-CORE-11 (bands as profiles) | R-Y2-AN, R-Y3-INSTR, R-Y1-2 |
+| T-AP-3 | Small physical-chemistry terms, each its own stage with a gate: excess volume, viscosity mixing, Butler, Langmuir, measured dye spectra (particle in a box) | S each | — (Langmuir: T-CORE-5 and T-CORE-6, a surface's sites as a phase) | R-Y3-PHYS |
 | T-AP-4 | Electroanalysis on Stages 110/139/140: ISE, CV, coulometry, Karl Fischer | M | Stage 110 | R-Y2-AN, R-Y3-INSTR |
 | T-AP-5 | The pressure vessel: a gas cylinder, a bomb calorimeter, a Schlenk line | M | — | R-Y3-PHYS, R-Y2-INORG |
 | T-AP-6 | Inorganic data: the nickel series and crystal fields, a Gouy balance | M | — | R-Y2-INORG |
@@ -133,10 +168,10 @@ M1 and M2 can run side by side: their tracks barely touch.
 | T-ORG-1 | **Species identity:** ids in equations, structure plus phase uniqueness, `smiles` and its parser in datagen | M | — | unblocks R-Y2-ORG, R-Y3-BIO, R-Y3-POLY, R-ED-3, R-TOOL-3 |
 | T-ORG-2 | Aqueous organic kinetics on existing laws: saponification, chromic acid, t-BuCl (Y modifier) | S–M | — (T-ORG-1 for isomers) | R-Y2-ORG |
 | T-ORG-3 | Biochemistry I: Michaelis–Menten, Goldberg buffers, alkaline phosphatase, catalase, a polarimeter, sucrose inversion | M | T-ORG-1 | R-Y3-BIO |
-| T-ORG-4 | The organic liquid phase: the liquid-mixture law, more liquid slots, UNIFAC, Cp(T); esterification, aspirin; boron | L | T-ORG-1 | R-Y2-ORG, R-Y1-1 (53) |
-| T-ORG-5 | Separation: partition across layers, extraction, recrystallisation, melting-point block, fractional and steam distillation, TLC and column as bands | L | T-ORG-4 | R-Y2-ORG, R-Y1-1 (53) |
+| T-ORG-4 | The organic liquid phase: the liquid-mixture law, more liquid slots, UNIFAC, Cp(T); esterification, aspirin; boron | L | T-ORG-1, T-CORE-5 and T-CORE-6 (phases and models as data), T-CORE-7 (the rate laws' interface) | R-Y2-ORG, R-Y1-1 (53) |
+| T-ORG-5 | Separation: partition across layers, extraction, recrystallisation, melting-point block, fractional and steam distillation, TLC and column as bands | L | T-ORG-4, T-CORE-6 (several liquids in one solve) | R-Y2-ORG, R-Y1-1 (53) |
 | T-ORG-6 | Identification: FTIR, NMR, MS and UV-Vis as instruments | L | T-ORG-1, T-AP-1 | R-Y2-ORG, R-Y3-INSTR |
-| T-ORG-7 | Polymers: repeat units and moments, the nylon rope, PS and PMMA, viscometry, slime's chemistry, Tg | L | T-ORG-4 | R-Y3-POLY |
+| T-ORG-7 | Polymers: repeat units and moments, the nylon rope, PS and PMMA, viscometry, slime's chemistry, Tg | L | T-ORG-4, T-CORE-2 (the moments' slot of state) | R-Y3-POLY |
 | — | Deferred: nitration, SDS-PAGE, Bradford, amylase, DNA extraction, gel mechanics | | | |
 
 ## 3. Dependencies that set the order
@@ -150,7 +185,11 @@ M1 and M2 can run side by side: their tracks barely touch.
   sessions deterministic; the re-recorded goldens still come with their evidence. The analytical course rests on it.
 - **T-LIC-1 comes before** any dataset with restrictive terms is used (T-ORG-6's spectra, T-ORG-4's thermodynamics).
 - **T-ED-1 makes everything after it safer.** Strict loaders catch typos in every later bench, including T-Y1's.
-- **Stage 110 (in progress) gates** T-Y1-10 and T-AP-4.
+- **Stage 110 (landed) gated** T-Y1-10 and T-AP-4, which are open now.
+- **A stage that touches the kernel stands on the redesign** (`REDESIGN.md` §5; the user's rule): the knobs on
+  T-CORE-8, the organic liquid phase and chromatography on T-CORE-6, the membrane and Graham's law on T-CORE-8.
+- **T-DEV-1 comes before T-TOOL-1's noise.** Results held within resolution make that re-record, and every Δ stage's,
+  a table to read.
 - **T-KNOB-3 feeds** the lecture mode's side by side, the trust page's measured reasons, and the report's
   attribution.
 
@@ -167,7 +206,7 @@ M1 and M2 can run side by side: their tracks barely touch.
    - T-ED-2 and T-ED-3;
    - T-GPU-2;
    - T-ORG-1;
-   - T-KNOB-1.
+   - T-KNOB-1, once T-CORE-8 has landed (`REDESIGN.md` §5).
 3. **Then** the rest of M1 and M2, track by track, as sessions are free.
 
 ## 5. Sharing the work between sessions
@@ -176,10 +215,11 @@ The tracks touch different layers, so they suit separate sessions:
 
 | Layer | Tracks |
 |---|---|
-| Renderer and host | T-GPU, T-Y1-5 |
-| Core | T-KNOB-1 and T-KNOB-2, T-ORG-1 and T-ORG-4, T-Y1-3 and T-Y1-4, T-AP-2 |
-| Lab and screen | T-ED, T-EXP, T-TEACH |
+| Renderer and host | T-GPU, T-REN, T-Y1-5 |
+| Core | T-CORE (two lanes: `REDESIGN.md` §5); then T-KNOB-1 and T-KNOB-2, T-ORG-1 and T-ORG-4, T-Y1-3 and T-Y1-4, T-AP-2 |
+| Lab and screen | T-ED, T-EXP, T-TEACH, T-LAB |
 | Data stages | T-Y1-6 to T-Y1-9, T-AP-3, T-AP-6, T-ORG-2 |
 
-Each stage takes its number and confirms it with the peers when it starts. Electrochemistry (110, 139, 140) and
-simulation speed (132) are already held by other sessions.
+Each stage takes its number and confirms it with the peers when it starts. Electrochemistry (139, 140) and
+simulation speed (132, closing with its gate entry) are held by other sessions; the redesign's first stages are 146
+to 149.

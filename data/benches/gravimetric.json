@@ -117,8 +117,7 @@
 			"kind": "oven",
 			"celsius": 110,
 			"conductance": 0.3,
-			"at": [32, 24],
-			"label": "drying oven, 110 C"
+			"at": [32, 24]
 		}
 	]
 }

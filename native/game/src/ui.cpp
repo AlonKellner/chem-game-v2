@@ -1,5 +1,6 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+#include "schema_check.hpp"
 
 namespace lab {
 
@@ -454,6 +455,16 @@ std::string Ui::take_export() {
 	return out;
 }
 
+std::vector<exports::File> Ui::exports() const {
+	return impl_->make_exports();
+}
+
+std::vector<exports::File> Ui::take_exports() {
+	std::vector<exports::File> out;
+	out.swap(impl_->asked_exports);
+	return out;
+}
+
 const DrawList &Ui::draw() {
 	Impl &m = *impl_;
 	if (m.shown_scene) {
@@ -513,9 +524,14 @@ bool Ui::strict() const {
 bool Ui::experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
 	Impl &m = *impl_;
 	const json doc = json::parse(catalogue_json, nullptr, false);
-	if (doc.is_discarded() || !doc.is_object() || doc.value("format", "") != "chem-experiments/1" || !doc.contains("experiments") || !doc["experiments"].is_array() ||
-			doc["experiments"].empty()) {
+	if (doc.is_discarded() || !doc.is_object() || !doc.contains("format") || doc.at("format") != "chem-experiments/1" || !doc.contains("experiments") ||
+			!doc["experiments"].is_array() || doc["experiments"].empty()) {
 		why = "experiments: not a chem-experiments/1 catalogue with a list of experiments";
+		return false;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format, or refused before anything of it is read
+	if (!schema::check(doc, *schema::table("chem-experiments/1"), why)) {
+		why = "experiments: " + why;
 		return false;
 	}
 	std::vector<Impl::Experiment> out;
@@ -811,6 +827,25 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		rest = what.substr(prefix.size());
 		return true;
 	};
+	if (what.rfind("clip:", 0) == 0) { // (Stage 110) where a lead clips onto an electrode: its rod's top
+		const int at = m.item_index(std::string(what.substr(5)));
+		if (at < 0 || m.view.items[static_cast<size_t>(at)].kind != "electrode") {
+			return false;
+		}
+		const Rect r = m.rect(at);
+		x = r.cx();
+		y = r.y + 0.06f * r.h;
+		return true;
+	}
+	if (what.rfind("jack:", 0) == 0) { // (Stage 110) a multimeter's jack: "jack:meter.com"
+		const std::string name(what.substr(5));
+		const size_t dot = name.rfind('.');
+		const int at = dot == std::string::npos ? -1 : m.item_index(name.substr(0, dot));
+		if (at < 0) {
+			return false;
+		}
+		return centre(Impl::meter_jack(m.rect(at), name.substr(dot + 1) == "v"));
+	}
 	std::string_view rest;
 	if (what == "cabinet") {
 		x = CABINET.cx();
@@ -1255,6 +1290,9 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	}
 	if (what == "panel:tube" || what == "panel:attach") { // (Stage 79)
 		return m.could_join() && (m.view.items[static_cast<size_t>(m.to)].syringe == (what == "panel:tube")) && centre(Impl::join_button());
+	}
+	if (what == "panel:bridge") { // (Stage 110)
+		return m.could_bridge() && centre(Impl::bridge_button());
 	}
 	if (what == "panel:stand") { // (Stage 71)
 		return m.could_stand() && centre(Impl::stand_button());

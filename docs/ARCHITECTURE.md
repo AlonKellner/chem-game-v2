@@ -13,7 +13,7 @@ paragraph: a line break inside one reads as a space.
   Stage 63: dissolved matter is its ions, each a species, the old formula units `retired` (taken as their ions: `as_species`, `World::Builder::set_amount`, `put_amount`;
   read as what their ions make, `formula_units`), each reaction's `builtin_written` equation in formula units (the calculator's, the planner's), `written` a formula as a reader writes it (Cu2+);
   Stage 64: a dissolved species' masters (`basis`: HCO3- is CO3 2- and H+), by which `formula_units` reads a unit back.
-  `world.hpp`: cells with private state, edges, the two primitives `transfer` and `transform`;
+  `world.hpp`: cells with private state, edges, the primitives `transfer` and `transform` (and, Stage 110, `conduct`);
   Stage 90: the display's exposure (metered on the GPU over 16 x 9 blocks, adapted as a pupil;
   `display_exposure`, `OpticsScene::exposure`, `optics_exposure_*`) and the room's lights (`OpticsRoom::level`, the top bar's "lights").
   Stage 79: a piston (`Piston`, `set_piston`: a plunger moving a rigid cell's or a column's volume by the forces on it, W1;
@@ -104,6 +104,8 @@ paragraph: a line break inside one reads as a space.
   the hull (`thermo.cpp`: `nrtl_at`, `flash`: Michelsen's shares and successive substitution; `nrtl()` gives each species the activity it has in the liquids the cell stands as); `liquids_of` (those liquids, each species' share in each); molality per the liquids that dissolve (`Mix::solvent`, `CellMixtures::solvent`).
   `strata.cpp`: alikeness counts liquids (`contrast`), a boundary between two layers whose liquids together would be two (`apart`), a layer of two liquids parted, each liquid species crossing between layers down its activity (`liquids_cross`); `tube.cpp`: a gas under a pascal stays with its liquid when a slug parts.
   `invariants.hpp`: L1 for the hull (Michelsen's stability test, worked out apart from the model).
+
+  Stage 110 (cells and circuits): the third primitive `World::conduct` (`world.hpp`'s `Leg`, `LedgerEntry::Kind::Conduct`, `Circuit`, `World::set_circuit`, `Conducted` and `StepTrace::conducted`; `Tube::gel`, `World::set_tube_gel`); `species.hpp`'s `HalfReaction` and `builtin_half_reactions`; `circuit.hpp` (an electrode's materials and their couples' kinetics, `builtin_materials`, `material_of`, `electron_gibbs`, `interface_current`); `src/circuit.cpp`'s `Simulation::conduct` (after the reactions: the circuit's nodal solve, its whole quanta, its energy) and `touch_layers`; `src/strata.cpp`'s `wet_spans` (a column's liquid, its top's own too), `touch_ports` and `cross_tubes` (what is dissolved across a tube's ends and runs); `thermo.hpp`'s `ion_terms` (each ion's conductivity term and its limiting one); `invariants.hpp`: J1 to J4, F1 a gel's tube.
 
 ## `native/datagen/`
 
@@ -293,10 +295,15 @@ paragraph: a line break inside one reads as a space.
   Stage 138: their analyses, no new code: `alum`'s water by heating (the NBS 3-hydrate and burnt alum, two first-order dehydrations),
   `ammine`'s copper by absorbance against tetrammine standards; the tests' `Pupil::mol`.
 - (Stage 109) the optics: a clear surface's first reflection, its share, place and way kept by both tracers (`Traced.m_*`, `GroupLanding.m_*`), the room read along it (`mirror_room`), kept at a beam's nodes (`KEPT_VECS` 30) and shown by `body_does`.
+- (Stage 143) `schema.hpp`: the formats, declared once (GAME_SPEC §13.8): `lab::schema::Key` and `Object` (a key's types, required, unit, range, words, what it holds; an object's variants by a key, its free names), one table per format in `schema_tables.cpp` (`chem-bench/2` (and `/1`), `chem-tutorial/1`, `chem-experiments/1`, `chem-play/1`, `chem-session/1`, `command`), `check` (an unknown key, a wrong type, a value out of range or not of its words, a missing key, named where, with the nearest key), `json_schema` (JSON Schema 2020-12 from the same tables); `Lab::open`, `Lab::command`, the tutorial's, the play's and the catalogue's readers check before they read (`Lab::build` unchecked: a save's supplies).
 
+- (Stage 147) `record.hpp`: what a session's record holds of what was measured (GAME_SPEC §13, A record's readings): `record_readings` (`converge_readings` and each warning's and danger's time), `record_line`, `record_compare` (two records reading by reading, in resolutions: `RecordDifference`, its `worst`, its `beyond`, every reading that moved), `record_table`.
+- (Stage 145) `export.hpp`: exports (GAME_SPEC §13.9), pure text: the notebook (`notebook_json`, `notebook_csv`, `notebook_wide_csv`), a plot (`Plot`, `plot_svg`), the report (`ReportRow`, `report_json`, `report_csv`, `report_markdown`), a spectrum (`spectrum_csv`); RFC 4180 CSV (`csv_field`, `number`: the shortest round-trip text); `notebook.hpp`'s `stated` (what the instrument reading a quantity states: its error, resolution and GUM type B uncertainty, held to every reading on the shipped benches); `NOTEBOOK_MOST` in `lab.hpp`; `Ui::exports`, `Ui::take_exports` and the notebook panel's `export` (`notebook:export`).
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
+  Stage 145: `cg_lab_notebook` (json, csv, wide), `cg_ui_exports` and `cg_ui_take_exports` (`cg_exports`: named files, borrowed).
+  Stage 147: `cg_lab_readings` (a record's readings of the lab now, JSON).
 
 ## `native/hosts/headless/`
 
@@ -308,6 +315,9 @@ paragraph: a line break inside one reads as a space.
   `tilt` and `vortex`, what lies in a vessel against its closed forms;
   `speed`, the screen's frame on the CPU at 1x, 60x and 600x and under a budget, scene by scene).
   Stage 132: `pace EXPERIMENT [-v] [--to N]` (an experiment through its tutorial, sampled: a copy of the lab run ten seconds at the 10x step's cap, timed by the thread's CPU; its worst capacity as JSON), `tools/pace_survey.py` (every experiment side by side, the table); `converge` reads a length as a fraction.
+  Stage 143: `schema [FORMAT | --write DIR | --check FORMAT FILE...]` (the formats' JSON Schemas, `make schema` into `data/schema/`; a file checked against its format); `run` checks its session first.
+  Stage 145: `run SESSION --export DIR` (the notebook at the end, its three formats).
+  Stage 147: `run` and `bench SESSION --record FILE` write FILE's `.readings.jsonl` beside it; `--check FILE` ends 0 digest for digest, 3 where every reading is within its resolution of the record's, 1 beyond (the readings that moved printed).
 
 ## `native/hosts/godot/`
 
@@ -316,6 +326,7 @@ paragraph: a line break inside one reads as a space.
   Stage 42).
   Stage 96: the passes over the rectangles in runs of one pipeline (every rectangle's corners, then every rectangle's pixels; a pixel in two rectangles the first's by where it is, the rectangles in a buffer of the passes): a barrier or a change of pipeline between two dispatches costs 1.2 ms on the machine measured.
   No game logic.
+  Stage 145: `keep_exports`, the notebook's export set written byte for byte into `user://exports/<date>_<time>.<ms>/` (`exports_folder()`).
 
 ## `engines/godot/`
 
@@ -335,6 +346,7 @@ paragraph: a line break inside one reads as a space.
   Stage 101: `glassware.json`'s `bell_jar` (its `chamber`: stopcock and pump); `benches/bell_jar.json` and `tutorials/bell_jar.json` (the experiment `bell_jar`).
   Stage 102: `benches/torricelli.json`, `benches/manometer.json` and their tutorials (made by `tools/columns_benches.py`).
   Stage 134: every bench 56 x 30 (or its rows times 28/15), its items, tutorials and plays moved once by `tools/taller_bench.py` (`engines/godot`'s screenshot and smoke scripts likewise); ctest `bench_shape` (`tools/check_bench_shape.py`, and its self-test).
+  Stage 143: `schema/`, each format's JSON Schema as `chem_tool schema` prints it (`make schema`; lab_tests holds the files to the tables).
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).

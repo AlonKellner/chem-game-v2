@@ -191,6 +191,8 @@ struct ItemView {
 	double readability_g = 0.0, capacity_g = 0.0, linearity_g = 0.0;
 	double gross_g = 0.0, tare_g = 0.0;
 	std::optional<double> display_g;
+	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off)
+	std::string material; // (Stage 110) an electrode's
 	// a spectrophotometer (Stage 55): the wavelength set, nm; whether it has a blank and the wavelength it was taken at;
 	// what it reads (none without a blank, or past its range: `overload`)
 	double nm = 0.0, blank_nm = 0.0;
@@ -239,6 +241,7 @@ struct Goal {
 
 // The notebook (GAME_SPEC §13, Stage 54): what was read and when. An entry is a moment's reading of a quantity, by its
 // label; `instrument` when an instrument read it (by instruments), not the truth.
+constexpr size_t NOTEBOOK_MOST = 2000; // the notebook keeps its last this many entries (Stage 54; an export states it, Stage 145)
 struct NoteEntry {
 	int64_t step = 0;
 	int64_t ticks = 0; // (Stage 115) when, on the clock
@@ -321,6 +324,7 @@ struct LabView {
 	std::vector<ItemView> supplies;
 	std::vector<int> copies;
 	std::vector<TubingView> tubings; // (Stage 97) the glass tubing laid, in the order laid
+	std::vector<std::pair<std::string, std::string>> leads; // (Stage 110) each lead's two terminals (an electrode's id, "meter.com")
 	// the trash's elements, oldest first, as indices into `items`: the last is the newest, what `restore` brings
 	// back; a circuit is one element, with what it holds
 	std::vector<int> trash;
@@ -374,9 +378,11 @@ struct ItemDebug {
 
 class Lab {
 public:
-	// A bench (data/benches/*.json, "chem-bench/1"): the room, and the
+	// A bench (data/benches/*.json, "chem-bench/2"): the room, and the
 	// equipment with what it holds. null, with the reason in `why`, when the
-	// text is not a bench or describes a world that cannot be built.
+	// text is not a bench or describes a world that cannot be built. (Stage 143,
+	// GAME_SPEC §13.8) Checked against its format first: a key it does not
+	// declare, or of the wrong type, is refused, named.
 	static std::unique_ptr<Lab> open(std::string_view bench_json, std::string &why);
 	~Lab();
 
@@ -461,6 +467,8 @@ public:
 private:
 	struct Impl;
 	explicit Lab(std::unique_ptr<Impl> impl);
+	// (Stage 143) a bench built as `open` builds it, unchecked: a supply's own bench, the game's (and an older save's)
+	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why);
 	std::unique_ptr<Impl> impl_;
 };
 

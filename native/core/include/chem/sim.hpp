@@ -154,6 +154,10 @@ public:
 	// of the right's layers into the left's at its height, the right closed off as the step ends. Whether a top's
 	// vessel is split.
 	Refusal split_vessel(CellId top, double share, bool held = false);
+	// (Stage 110, GAME_SPEC §9 "Cells and circuits") the world's circuits, between steps (World::set_circuit); and the
+	// last step's, as they were solved (each terminal's potential, each interface's and each segment's current)
+	Refusal set_circuit(Circuit circuit) { return world_.set_circuit(std::move(circuit)); }
+	const std::vector<Conducted> &conducted() const { return conducted_; }
 	Refusal hold_sides(CellId top, bool held); // (held: one again only when asked, else once its sides are alike)
 	// a porous divider set between its sides (they are held apart while it stands), or lifted (thickness 0: held no more)
 	Refusal set_divider(CellId top, const CellMeta::Divider &divider);
@@ -312,6 +316,29 @@ private:
 	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy);
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
 	void react();
+	// (Stage 110, GAME_SPEC §9 "Cells and circuits"; src/circuit.cpp) each circuit's current over the step: solved at the
+	// state as it is, applied as one World::conduct a circuit
+	void conduct();
+	struct Contact {
+		size_t electrode = 0;
+		CellId layer;
+		EdgeId edge;
+		double height = 0.0; // m: how much of the rod is in the layer's liquid
+	};
+	std::vector<Contact> contacts_; // the step's
+	void touch_layers(); // each standing electrode's contacts with the layers its rod is in
+	// (Stage 110, GAME_SPEC §6) a tube's end under a liquid: its end slug's contact with the layer its port is in, an edge
+	// that lets what is dissolved through alone (no flow: diffusion and a circuit's ions)
+	struct Port {
+		int tube = -1;
+		bool end_b = false;
+		CellId slug, layer;
+		EdgeId edge;
+	};
+	std::vector<Port> ports_; // the step's
+	void touch_ports();
+	void cross_tubes(); // what is dissolved, across each port and along each tube's runs between its liquid slugs
+	std::vector<Conducted> conducted_; // (Stage 110) the step's circuits as they were solved
 	void conduct_heat();
 	void do_work();
 	void move_open_pistons(); // (Stage 79) an open vessel's plunger, by its forces at the room's pressure
@@ -359,6 +386,15 @@ private:
 		std::vector<int32_t> edge;
 	};
 	std::vector<Sides> sides_;
+	// (Stage 110) a column's layers' liquid, each from its bottom to its top, m over the floor (strata's levels)
+	void column_spans(const Column &column, std::vector<double> &bottom, std::vector<double> &top);
+	// (Stage 110) each cell of a column that holds liquid and the heights it spans over the floor: its layers, or its top
+	// itself where the vessel is not layered (a beaker of one liquid: its liquid in its own cell, to its depth)
+	struct Wet {
+		CellId cell;
+		double bottom = 0.0, top = 0.0;
+	};
+	std::vector<Wet> wet_spans(const Column &col);
 	void find_columns();
 	// (Stage 112) a top's columns' sizing over all its sides, after each side has stratified; the side-by-side
 	// processes of a split vessel (a lateral overturn at a lock exchange's rate, Fick's diffusion across overlapping

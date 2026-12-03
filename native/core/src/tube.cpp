@@ -143,8 +143,8 @@ void Simulation::tend_tubes() {
 	const Process was = process_;
 	process_ = Process::Column;
 	for (size_t t = 0; t < world_.tubes().size(); ++t) {
-		if (world_.tubes()[t].off) {
-			continue; // (Stage 97: taken off)
+		if (world_.tubes()[t].off || world_.tubes()[t].gel) {
+			continue; // (Stage 97: taken off; Stage 110: a gel holds its slug where it is)
 		}
 		tend_tube(static_cast<int>(t));
 		sweep_tube(static_cast<int>(t));

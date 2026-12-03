@@ -22,6 +22,7 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 | `EDITOR.md` | The in-game editor, validated formats, verification of authored work, packs, limits a file declares |
 | `EXPORTS_AND_REPLAY.md` | Data exports, the exact activity journal and its replay, the instructor's view, the LMS, privacy |
 | `TEACHING.md` | Tools without lessons, assessment, lecture mode, accessibility, localisation, deployment, the trust page |
+| `REDESIGN.md` | The redesign under all of it (Stage 146): one equation of state for a cell, three solves on shared links, a lab of declared parts; what every stage keeps; which roadmap stages stand on which of its stages |
 | `research/R1`–`R8` | The research notes behind each document, with sources, kept as gathered (not reviewed line by line) |
 
 ## The user's points, and where each one went
@@ -38,6 +39,7 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 | Advanced analytical and physical chemistry experiments | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS, R-Y3-INSTR | `UPPER_YEARS_ANALYTICAL_PHYSICAL.md` |
 | Extensive exports of the bench's data and of the activity's replay | R-EXP-1 to R-EXP-6 | `EXPORTS_AND_REPLAY.md` |
 | "The rest of your ideas were good, so include them" | R-TEACH-1 to R-TEACH-11 | `TEACHING.md` |
+| "Refactor and optimize this repo in a way which will make it more sustainable and scalable for its long term ambitious goals" (2026-12-02; approved 2026-12-03) | R-CORE-1 to R-CORE-3, R-LAB-1, R-DEV-1 | `REDESIGN.md` |
 
 ## Where things stand
 
@@ -45,12 +47,13 @@ e4a9352 (GAME_SPEC 0.137.1). Nothing in it is built yet; each stage that builds 
 |---|---|---|---|
 | GPU knob (6) | — | — | all six. **Measured: stirring 20.8 ms against 8.3 ms on the M3 Pro** |
 | Feature knobs (6) | — | — | all six |
-| Editor (8) | — | R-ED-3, R-ED-5 | six |
-| Exports and replay (6) | — | — | all six |
+| Editor (8) | — | R-ED-3, R-ED-4 (strict formats, Stage 143), R-ED-5 | five |
+| Exports and replay (6) | — | R-EXP-1, R-EXP-4 (Stage 145) | four |
 | Tools (4) | — | R-TOOL-1 | R-TOOL-2, R-TOOL-3; R-TOOL-4 deferred by the user |
 | First year (2) | — | R-Y1-1: 43 of 54 shipped, 3 partial, 3 in progress (Stages 110/139/140, 138), 5 missing | R-Y1-2 |
 | Upper years (7) | — | R-Y2-AN, R-Y2-INORG, R-Y3-PHYS | R-Y2-ORG, R-Y3-INSTR, R-Y3-BIO, R-Y3-POLY |
 | Teaching (11) | — | R-TEACH-1, R-TEACH-2, R-TEACH-4, R-TEACH-8, R-TEACH-9, R-TEACH-11 | five |
+| The redesign (5) | R-DEV-1 (Stage 147) | R-CORE-3 (no fused multiply-add, no libm; one architecture checked) | R-CORE-1 (24 of 68 experiments under 10x), R-CORE-2, R-LAB-1 |
 | Housekeeping and cross-cutting (3) | — | R-DOC-1 (pointers landed with Stage 141; the status rewrite is not done), R-SEED-1 (the bench seed exists) | R-LIC-1 |
 
 ## What the findings changed
@@ -73,10 +76,16 @@ These are the facts that shape the designs, found while writing the set:
    Logging each run's options and every command reproduces the digest (`EXPORTS_AND_REPLAY.md` §2).
 7. **The editor must be native.** The GDScript budget is at 300 of 300 lines (`EDITOR.md` §2.1).
 8. **Hidden unknowns leak five ways today** (`EDITOR.md` §2.7).
+9. **What holds a scene under 10x is mostly the number of its steps, not their cost** (Stage 132's survey): a rate
+   against the fast equilibria that refill what it uses, and the guide watching a trace the equilibria hold. Both
+   are the kernel's structure, not a scene's (`REDESIGN.md` §1, §2).
+10. **The build has forbidden fused multiply-adds since Stage 0** (`native/cmake/fp.cmake`), so a journal can replay
+    across architectures (Stage 146's correction to question 11).
 
 ## Open questions for the user
 
-Four were answered by the user on 2026-12-02 (8, 17, 24, 25), and are marked so. The rest stay open.
+Four were answered by the user on 2026-12-02 (8, 17, 24, 25), and are marked so. One was closed by a fact (11). The
+rest stay open.
 
 Gathered from the documents. Each is repeated, with its context, in the document named.
 
@@ -99,7 +108,9 @@ Gathered from the documents. Each is repeated, with its context, in the document
 
 **Exports (`EXPORTS_AND_REPLAY.md` §8)**
 10. Should the screen layer always be recorded, local only by default?
-11. Should `-ffp-contract=off` be set so journals replay across architectures? It changes every golden.
+11. ~~Should `-ffp-contract=off` be set so journals replay across architectures?~~ **Closed (Stage 146):** it is set,
+    on every target, since Stage 0 (`native/cmake/fp.cmake`), with `-fno-fast-math`; no golden changes. What is not yet
+    done is a check on a second architecture (R-CORE-3).
 12. Should the spectrophotometer export only what was measured, or gain a scan?
 13. Should the notebook's 2000 cap rise, or should a count of drops be kept?
 14. Should the report's truth be visible in a student's export?

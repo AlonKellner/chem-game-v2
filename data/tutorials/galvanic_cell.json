@@ -1,0 +1,193 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §9 Cells and circuits, §13; Stage 110; docs/CURRICULUM.md, experiment 48) on data/benches/galvanic_cell.json: a Daniell cell of two beakers, a zinc rod in zinc sulfate and a copper rod in copper sulfate, read by a multimeter; nothing until a salt bridge joins the two solutions, then their two halves' difference.",
+	"title": "Experiment: a galvanic cell",
+	"bench": "../benches/galvanic_cell.json",
+	"report": [
+		{
+			"label": "the cell's voltage, copper's lead on v, zinc's on com",
+			"unit": "V",
+			"truth": "meter.volts",
+			"ideal": 1.1,
+			"tolerance": 0.02,
+			"why": "Each metal stands at its own potential to the solution it is in: copper's ions take electrons more readily than zinc's. Joined, the copper is the positive side by about 1.10 V at these strengths, as tables of standard potentials say (+0.34 V and -0.76 V)."
+		},
+		{
+			"label": "before the bridge was laid, the meter read",
+			"single": true,
+			"choices": [
+				{
+					"label": "nothing, about 0 V",
+					"truth": "1"
+				},
+				{
+					"label": "the same 1.10 V",
+					"truth": "0"
+				},
+				{
+					"label": "half of it",
+					"truth": "0"
+				}
+			],
+			"why": "A current must go round a whole loop: through the wires and the meter outside, and through the solutions inside. Without the bridge, the two solutions are not joined, and no charge can move between them: no voltage is set up across the meter."
+		},
+		{
+			"label": "the electrode electrons leave the cell from (its negative terminal)",
+			"single": true,
+			"choices": [
+				{
+					"label": "the zinc",
+					"truth": "1"
+				},
+				{
+					"label": "the copper",
+					"truth": "0"
+				}
+			],
+			"why": "Zinc gives its electrons up more readily: it goes into solution as Zn2+ and leaves its electrons in the rod. They run through the wire to the copper, where Cu2+ from the solution takes them and comes out as copper."
+		}
+	],
+	"steps": [
+		{
+			"part": "The cell",
+			"title": "Each rod into its own solution",
+			"text": "Drag the zinc rod into the beaker of zinc sulfate, and the copper rod into the beaker of copper sulfate.",
+			"why": "Each metal against a solution of its own ions is a half-cell: the metal and its ions exchange electrons at its surface until they balance.",
+			"checks": [
+				{
+					"text": "the zinc rod in the zinc sulfate",
+					"when": {
+						"item": "zinc",
+						"stands_in": "zinc_beaker"
+					}
+				},
+				{
+					"text": "the copper rod in the copper sulfate",
+					"when": {
+						"item": "copper",
+						"stands_in": "copper_beaker"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:zinc",
+						"item:zinc_beaker"
+					]
+				},
+				{
+					"drag": [
+						"item:copper",
+						"item:copper_beaker"
+					]
+				}
+			]
+		},
+		{
+			"title": "The meter's leads",
+			"text": "Click the multimeter's black jack (com), then the top of the zinc rod: a lead clips onto it. Then its red jack (v), then the top of the copper rod.",
+			"why": "A voltmeter reads the potential of its v terminal over its com: here the copper's over the zinc's.",
+			"checks": [
+				{
+					"text": "the meter reads something",
+					"when": {
+						"quantity": {
+							"item": "meter",
+							"what": "volts"
+						},
+						"compare": "above",
+						"value": -0.05
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "jack:meter.com"
+				},
+				{
+					"click": "clip:zinc"
+				},
+				{
+					"click": "jack:meter.v"
+				},
+				{
+					"click": "clip:copper"
+				}
+			]
+		},
+		{
+			"part": "The bridge",
+			"title": "Join the two solutions",
+			"text": "The meter reads nothing yet. Pick up the zinc sulfate's beaker and right-click the copper sulfate's; in the menu, click \"salt bridge\": an inverted U of potassium nitrate in agar is laid from the one into the other.",
+			"why": "The bridge lets ions through and nothing else flows: potassium ions move towards the copper's side and nitrate towards the zinc's, so the charge the electrodes move is carried across without the solutions mixing.",
+			"checks": [
+				{
+					"text": "a bridge laid from the one beaker into the other",
+					"when": {
+						"quantity": {
+							"item": "copper_beaker",
+							"what": "tubes"
+						},
+						"compare": "above",
+						"value": 0.5
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:zinc_beaker",
+						"item:copper_beaker"
+					]
+				},
+				{
+					"click": "panel:bridge"
+				}
+			]
+		},
+		{
+			"title": "Read it",
+			"text": "Watch the meter: it reads the cell's voltage now.",
+			"why": "With the circuit whole, the meter draws a tiny current: almost none, so it reads the cell's voltage with nothing lost inside it.",
+			"checks": [
+				{
+					"text": "the meter reads the cell's voltage",
+					"when": {
+						"quantity": {
+							"item": "meter",
+							"what": "volts"
+						},
+						"compare": "above",
+						"value": 1.0
+					},
+					"wait": true
+				}
+			],
+			"play": []
+		},
+		{
+			"title": "Record it",
+			"text": "Click the multimeter and record its reading.",
+			"why": "A voltmeter of ten megohms draws so little current that the cell reads at its open-circuit voltage: its two halves' potentials' difference.",
+			"checks": [
+				{
+					"text": "its reading recorded",
+					"when": {
+						"item": "meter",
+						"recorded": "volts",
+						"recorded_count": 1
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:meter"
+				},
+				{
+					"click": "record:meter:volts"
+				}
+			]
+		}
+	]
+}

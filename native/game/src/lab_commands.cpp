@@ -1,5 +1,6 @@
 // Lab::Impl::run (every command a bench takes), Lab::command (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "schema_check.hpp"
 
 namespace lab {
 
@@ -1171,6 +1172,12 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 		items[static_cast<size_t>(spectro)].holder_c = celsius;
 		return true;
 	}
+	// (Stage 110) an electrode stood in a vessel; leads; a salt bridge
+	if ((what == "stand" && c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0 &&
+				items[static_cast<size_t>(find(c.at("item").get<std::string>()))].kind == Kind::Electrode) ||
+			what == "lead" || what == "unlead" || what == "bridge") {
+		return circuit_command(what, c, why);
+	}
 	if (what == "stand") {
 		// (Stage 71, GAME_SPEC §6) a vessel stood in another, upright on its floor: what it displaces raises the other's
 		// layers and its level, and each of its rings faces each of the other's cells it overlaps
@@ -1935,7 +1942,22 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 					why = "there is no species \"" + f.at("species").get<std::string>() + "\"";
 					return false;
 				}
-				fills.push_back(TubingFill{ id, f.at("from_cm").get<double>(), f.at("to_cm").get<double>() });
+				TubingFill fill{ id, f.at("from_cm").get<double>(), f.at("to_cm").get<double>() };
+				if (f.contains("molal")) { // (Stage 110) a solution: {"potassium_nitrate_aq": 1.0}
+					if (!f.at("molal").is_object()) {
+						why = "a tubing's fill's \"molal\" names each dissolved species with its mol/kg";
+						return false;
+					}
+					for (const auto &[name, m] : f.at("molal").items()) {
+						const SpeciesId solute = table().find(name);
+						if (!table().has(solute) || table().species(solute).phase != Phase::Aqueous || !m.is_number() || !(m.get<double>() > 0.0 && m.get<double>() <= 20.0)) {
+							why = "a tubing's fill's \"molal\" names each dissolved species with its mol/kg, above nought and to 20";
+							return false;
+						}
+						fill.molal.push_back({ solute, m.get<double>() });
+					}
+				}
+				fills.push_back(fill);
 			}
 		}
 		bool closed_a = false, closed_b = false;
@@ -1953,8 +1975,22 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			}
 		}
 		// (Stage 98) of the stock's bore, or of its own
-		return lay_tubing(c.at("id").get<std::string>(), std::move(points), c.contains("bore_mm") ? c.at("bore_mm").get<double>() / 10.0 : glass::glass_tubing().bore, why, fills,
-				closed_a, closed_b);
+		const std::string id = c.at("id").get<std::string>();
+		if (c.contains("gel") && !c.at("gel").is_boolean()) {
+			why = "a tubing's \"gel\" is true (what fills it is set: a salt bridge) or false";
+			return false;
+		}
+		const bool gel = c.value("gel", false);
+		if (gel && fills.empty()) {
+			why = "a gel is set in the liquid a tubing is filled with: give its \"fill\"";
+			return false;
+		}
+		if (!lay_tubing(id, std::move(points), c.contains("bore_mm") ? c.at("bore_mm").get<double>() / 10.0 : glass::glass_tubing().bore, why, fills, closed_a, closed_b)) {
+			return false;
+		}
+		// (Stage 110) its filling set as a gel: nothing flows along it, what is dissolved crosses it
+		const int at = find_tubing(id);
+		return !gel || (at >= 0 && world().set_tube_gel(tubings[static_cast<size_t>(at)].tube, true) == Refusal::None);
 	}
 	if (what == "untube" && c.contains("tubing")) {
 		const std::string id = c.at("tubing").get<std::string>();
@@ -2557,6 +2593,12 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 		c = json::parse(command_json, nullptr, true, true);
 	} catch (const std::exception &e) {
 		why = std::string("the command is not JSON: ") + e.what();
+		return false;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format, or refused before anything of it is read: a key the command does not
+	// take, or of the wrong type, named
+	if (!schema::check(c, *schema::table("command"), why)) {
+		why = "the command's " + why;
 		return false;
 	}
 	// (Stage 61) a command that names a supply none of whose copies is out takes one out as it runs: refused, it

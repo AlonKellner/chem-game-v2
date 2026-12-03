@@ -4,6 +4,8 @@
 
 #include <nlohmann/json.hpp>
 
+#include "lab/record.hpp"
+#include "lab/schema.hpp"
 #include "lab/work.hpp"
 
 #include <chrono>
@@ -91,21 +93,34 @@ void print_results(const json &report, const json &start) {
 	std::printf("    %s\n", now.at("unchanged").get<bool>() ? "every element, the mass, the charge and the energy: unchanged" : "THE TOTALS MOVED");
 }
 
+// (Stage 147) a record's readings stand beside its digests: NAME.jsonl's in NAME.readings.jsonl
+std::string readings_path(const std::string &record) {
+	const std::string end = ".jsonl";
+	const bool named = record.size() > end.size() && record.compare(record.size() - end.size(), end.size(), end) == 0;
+	return (named ? record.substr(0, record.size() - end.size()) : record) + ".readings.jsonl";
+}
+
 } // namespace
 
 // run:   plays the session with every invariant checked on every step.
-//          --record FILE   writes one line per command: its index, the step it ended on, the state's digest
-//          --check FILE    compares with a recorded file instead
+//          --record FILE   writes one line per command: its index, the step it ended on, the state's digest; and
+//                          (Stage 147) beside it, FILE's .readings.jsonl: what instruments read after each command
+//          --check FILE    compares with a recorded file instead. 0: digest for digest. Where a digest differs
+//                          (Stage 147), the readings are compared: 3 where every one is within its instrument's
+//                          resolution of the record's (a change no reading tells), 1 where one is beyond it
 //          --quiet         no per-command lines
+//          --export DIR    (Stage 145) the notebook at the end, into DIR: notebook.json, notebook.csv, notebook-wide.csv
 // bench: plays it with the checks off and times it; with --record or --check, the same digests (D1), unchecked (Stage 64).
 int run_session(int argc, char **argv, bool bench) {
-	std::string session_path, record_path, check_path;
+	std::string session_path, record_path, check_path, export_dir;
 	bool quiet = false;
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc) {
 			record_path = argv[++i];
 		} else if (std::strcmp(argv[i], "--check") == 0 && i + 1 < argc) {
 			check_path = argv[++i];
+		} else if (std::strcmp(argv[i], "--export") == 0 && i + 1 < argc) {
+			export_dir = argv[++i];
 		} else if (std::strcmp(argv[i], "--quiet") == 0) {
 			quiet = true;
 		} else {
@@ -124,8 +139,13 @@ int run_session(int argc, char **argv, bool bench) {
 		std::fprintf(stderr, "chem_tool: %s is not JSON: %s\n", session_path.c_str(), e.what());
 		return 2;
 	}
-	if (session.value("format", "") != "chem-session/1" || !session.contains("script")) {
+	if (!session.is_object() || !session.contains("format") || session.at("format") != "chem-session/1" || !session.contains("script")) {
 		std::fprintf(stderr, "chem_tool: %s is not a \"chem-session/1\"\n", session_path.c_str());
+		return 2;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format: every key known, of its type, its commands' too
+	if (std::string why; !lab::schema::check(text, "chem-session/1", why)) {
+		std::fprintf(stderr, "chem_tool: %s: %s\n", session_path.c_str(), why.c_str());
 		return 2;
 	}
 	std::string bench_text;
@@ -142,7 +162,7 @@ int run_session(int argc, char **argv, bool bench) {
 	cg_lab_set_checking(lab, bench ? 0 : 1);
 	const json start = json::parse(cg_lab_report(lab));
 
-	std::vector<std::string> lines;
+	std::vector<std::string> lines, read_lines;
 	int status = 0;
 	const auto t0 = std::chrono::steady_clock::now();
 	const double work0 = lab::work_done();
@@ -166,6 +186,10 @@ int run_session(int argc, char **argv, bool bench) {
 		line["step"] = cg_lab_step(lab);
 		line["digest"] = cg_lab_digest(lab);
 		lines.push_back(line.dump());
+		if (!record_path.empty() || !check_path.empty()) {
+			const char *readings = cg_lab_readings(lab); // (Stage 147)
+			read_lines.push_back(lab::record_line(index, command.at("do").get<std::string>(), readings != nullptr ? readings : "{}"));
+		}
 		if (!quiet && !bench) {
 			std::printf("  %2d  %8.1f s  %s\n", index, static_cast<double>(cg_lab_ticks(lab)) / 6.0e7, spelled.c_str()); // (Stage 117: by the clock)
 		}
@@ -176,6 +200,21 @@ int run_session(int argc, char **argv, bool bench) {
 	const json report = json::parse(cg_lab_report(lab));
 	const int64_t steps = cg_lab_step(lab);
 	const double simulated = static_cast<double>(cg_lab_ticks(lab)) / 6.0e7; // (Stage 117: by the clock)
+	if (!export_dir.empty()) {
+		// (Stage 145, GAME_SPEC §13.9) the notebook as it ends, each format a file
+		std::error_code made;
+		std::filesystem::create_directories(export_dir, made);
+		for (const auto &[name, format] : { std::pair<const char *, const char *>{ "notebook.json", "json" }, { "notebook.csv", "csv" }, { "notebook-wide.csv", "wide" } }) {
+			const std::filesystem::path path = std::filesystem::path(export_dir) / name;
+			std::ofstream out(path, std::ios::binary);
+			const char *written = cg_lab_notebook(lab, format);
+			if (!out || written == nullptr || !(out << written)) {
+				std::fprintf(stderr, "chem_tool: cannot write %s\n", path.string().c_str());
+				cg_lab_close(lab);
+				return 2;
+			}
+		}
+	}
 	cg_lab_close(lab);
 
 	if (bench) {
@@ -201,6 +240,10 @@ int run_session(int argc, char **argv, bool bench) {
 		for (const std::string &line : lines) {
 			out << line << "\n";
 		}
+		std::ofstream readings(readings_path(record_path));
+		for (const std::string &line : read_lines) {
+			readings << line << "\n";
+		}
 		std::printf("\nrecorded %zu commands to %s\n", lines.size(), record_path.c_str());
 	}
 	if (!check_path.empty() && status == 0) {
@@ -222,6 +265,27 @@ int run_session(int argc, char **argv, bool bench) {
 		}
 		std::printf("\n%s\n", same ? "the session reproduces its record, digest for digest" : "THE SESSION DIFFERS FROM ITS RECORD");
 		status = same ? 0 : 1;
+		// (Stage 147, GAME_SPEC §13, A record's readings) what moved, as an instrument would tell it
+		std::string recorded;
+		if (!same && read(readings_path(check_path), recorded)) {
+			std::string now;
+			for (const std::string &line : read_lines) {
+				now += line + "\n";
+			}
+			const lab::RecordDifference d = lab::record_compare(recorded, now);
+			if (!d.comparable) {
+				std::printf("its readings are not to be compared with the record's: %s\n", d.why.c_str());
+			} else if (d.beyond == 0) {
+				std::printf("every reading within its instrument's resolution of the record's (%zu moved, the most by %.3g of one)\n%s", d.moved.size(), d.worst,
+						lab::record_table(d).c_str());
+				status = 3;
+			} else {
+				std::printf("%zu readings BEYOND their instrument's resolution (%zu moved, the most by %.3g of one)\n%s", d.beyond, d.moved.size(), d.worst,
+						lab::record_table(d).c_str());
+			}
+		} else if (!same) {
+			std::printf("no readings beside the record (%s): what moved is not known\n", readings_path(check_path).c_str());
+		}
 	}
 	return status;
 }

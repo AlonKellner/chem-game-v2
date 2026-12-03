@@ -270,6 +270,7 @@ struct Tube {
 	std::vector<EdgeId> runs; // runs[i]: cells[i] to cells[i + 1]
 	EdgeId end_a, end_b;
 	bool off = false; // (Stage 97) taken off for good: its cells retired, the step passes it by
+	bool gel = false; // (Stage 110, GAME_SPEC §6) a gel fills it: nothing flows along it, what is dissolved crosses it
 	double section() const { return 0.25 * 3.14159265358979323846 * bore * bore; } // m^2
 	double volume() const { return section() * path.length(); } // m^3
 	bool operator==(const Tube &) const = default;
@@ -278,6 +279,56 @@ struct Tube {
 struct SpeciesAmount {
 	SpeciesId species;
 	Amount amount;
+	bool operator==(const SpeciesAmount &) const = default;
+};
+
+// (Stage 110, GAME_SPEC §9 "Cells and circuits") the circuits of a world, set between steps (World::set_circuit). Terminals: each electrode's clip first (terminal
+// i is electrode i's), then the lab's own (a meter's two). Elements join two terminals.
+struct Circuit {
+	struct Electrode {
+		CellId cell; // the rod's cell: its metal and what is deposited on it
+		CellId top; // the vessel it stands in (invalid: it stands in none)
+		uint8_t side = 0; // its side of a split vessel
+		int32_t material = -1; // builtin_materials()'s
+		double radius = 0.003, foot = 0.01, length = 0.12; // m; its foot over the vessel's floor
+		bool operator==(const Electrode &) const = default;
+	};
+	struct Element {
+		enum class Kind : uint8_t { Lead, Meter, Resistor };
+		Kind kind = Kind::Lead;
+		int32_t a = -1, b = -1; // terminals
+		double ohms = 0.0;
+		bool operator==(const Element &) const = default;
+	};
+	std::vector<Electrode> electrodes;
+	int32_t terminals = 0; // at least electrodes.size()
+	std::vector<Element> elements;
+	CellId room; // the reservoir the loads' heat goes to (and the electrodes' cells' heat edges' other end)
+	bool empty() const { return electrodes.empty(); }
+	bool operator==(const Circuit &) const = default;
+};
+
+
+// (Stage 110, GAME_SPEC §4.3, §9 "Cells and circuits") One leg of a circuit's step (World::conduct). Alone a leg may
+// carry charge from one cell to another; a whole circuit's legs leave every cell's charge as it was.
+struct Leg {
+	enum class Kind : uint8_t {
+		// a half-reaction at an electrode: `metal` the changes in `a` (the electrode's cell: its solids), `liquid` the
+		// changes in `b` (the liquid it touches), signed; `electrons` the electrons it took in through the metal (n
+		// times its extent as a reduction; negative as it runs as an oxidation, giving them)
+		Electrode,
+		// ions moving from `a` to `b` (`metal` empty, `liquid` the amounts, each > 0)
+		Migration,
+		// energy alone from `a` to `b` (a reservoir's among them: the mains' work, the room's heat)
+		Energy,
+	};
+	Kind kind = Kind::Energy;
+	EdgeId edge;
+	CellId a, b;
+	std::vector<SpeciesAmount> metal = {}, liquid = {};
+	int64_t electrons = 0;
+	Energy energy; // every kind: the energy that went with it from `a` to `b` (signed)
+	bool operator==(const Leg &) const = default;
 };
 
 // One call of a primitive, as it was applied (GAME_SPEC §4.3: the ledger).
@@ -285,7 +336,8 @@ struct LedgerEntry {
 	// (Stage 88) Resize: a sealed vessel's cell `from` given a volume and a pressure over the room's, as the vessel was
 	// sized (World::press_layer, World::resize_column_top): no matter and no energy, but what its state is read with from
 	// there on (T1's replay)
-	enum class Kind : uint8_t { Transfer, Transform, Resize };
+	// (Stage 110) Conduct: one circuit's step, its legs (World::conduct); `edge`, `from`, `to` and `delta` unused
+	enum class Kind : uint8_t { Transfer, Transform, Resize, Conduct };
 	Kind kind = Kind::Transfer;
 	EdgeId edge; // Transfer
 	CellId from; // Transfer: the cell that gave; Transform: the cell
@@ -307,6 +359,34 @@ struct LedgerEntry {
 	// small to see); T1's
 	bool conducted = false;
 	double volume = 0.0, over = 0.0, cushion = 0.0; // Resize: the cell's volume (m^3), its pressure over the room's (Pa) and its cushion (m^3) from here on
+	std::vector<Leg> legs = {}; // (Stage 110) Conduct: the circuit's legs as applied
+};
+
+// (Stage 110) One circuit's step as the simulation solved it (GAME_SPEC §9 "Cells and circuits"): each interface (an
+// electrode's surface in a layer, for one couple) and each liquid segment between two cells, at the state the step
+// found them in; currents in A, potentials in V; what each moved in whole quanta (electrons, a segment's charge)
+struct Conducted {
+	struct Interface {
+		size_t electrode = 0;
+		EdgeId edge; // its contact
+		CellId metal, liquid;
+		int32_t half = -1;
+		double amps = 0.0; // anodic (an oxidation: the metal giving electrons) positive
+		double eta = 0.0, e_eq = 0.0, i0 = 0.0, limit = 0.0, area = 0.0, ohms = 0.0; // e_eq on the hydrogen scale; i0 and limit (the cathodic limiting current) in A/m^2, area m^2; ohms: its access through the liquid
+		double alpha_c = 0.5, kelvin = 0.0; // its cathodic transfer coefficient, its liquid's temperature
+		int64_t electrons = 0; // taken in as applied (a reduction positive)
+	};
+	struct Segment {
+		EdgeId edge;
+		CellId a, b;
+		double amps = 0.0, ohms = 0.0, emf = 0.0, drop = 0.0; // from a to b: (drop - emf) / ohms, drop = phi_a - phi_b
+		int64_t charge = 0; // as applied, quanta of a unit charge from a to b
+	};
+	std::vector<Interface> interfaces;
+	std::vector<Segment> segments;
+	std::vector<double> volts; // each terminal's potential, V (one of each connected part at nought)
+	double loads = 0.0; // J: what the leads and the meters took over the step (to the room)
+	int64_t room = 0; // quanta the room took: the balance
 };
 
 // (Stage 101) What a pump moved in a step, as the simulation reckoned it: along `edge` from `from` (at `from_pa`, `kelvin`;
@@ -412,6 +492,7 @@ struct StepTrace {
 	std::vector<Slid> slid; // (Stage 95) set by the simulation: every interface's move this step, for F1 and Z1
 	std::vector<Fell> fell; // (Stage 98) and what fell through a lighter slug, for Z1
 	std::vector<Pumped> pumped; // (Stage 101) and what each pump moved, for U1
+	std::vector<Conducted> conducted; // (Stage 110) and each circuit as it was solved, for J1 to J4
 };
 
 // Why a call changed nothing.
@@ -432,6 +513,8 @@ enum class Refusal : int32_t {
 	BadValue, // a number that is negative or not finite, or a particle count for what is not a solid
 	Wall, // a vessel's own material does not move
 	WouldSeal, // a rigid cell would be sealed while not full at the room's pressure (a starved one)
+	Unbalanced, // (Stage 110) an electrode's leg not balanced in its elements or its electrons, or electrons that do not cancel
+	Charged, // (Stage 110) a circuit's legs that would leave a cell charged
 };
 const char *refusal_text(Refusal r);
 
@@ -613,6 +696,14 @@ public:
 	// is consumed and nothing overflows.
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
 
+	// Primitive 3 (Stage 110, GAME_SPEC §4.3). One circuit's current over a step, applied at once: its legs. Refused,
+	// with the state untouched, unless each leg runs along an open edge between its two cells (an electrode's between
+	// its electrode's cell and its liquid's), each electrode leg is balanced in every element with the charge of its
+	// electrons, each migration moves only dissolved species and nothing negative, the electrons cancel over the
+	// legs, every cell's charge is the same after the legs as before, no cell is left holding less than nought,
+	// matter neither enters nor leaves a reservoir, and nothing overflows. One ledger entry of kind Conduct.
+	Refusal conduct(std::span<const Leg> legs);
+
 	// The topology changes between steps only (GAME_SPEC §4.5, step 1), except
 	// that an edge may be added at any time: a step's trace holds the edges as
 	// they are at its end, and one added during it is among them.
@@ -630,7 +721,7 @@ public:
 	// top) to the top and every side edge of its layers closed. Refused while any of them holds anything.
 	Refusal unsplit(CellId head);
 	Refusal set_divider(CellId layer, const CellMeta::Divider &divider); // (Stage 112) a split vessel's layer's
-	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology)
+	Refusal set_age(EdgeId edge, double age); // (Stage 112) a side edge's gradient's age, s, at any time (no topology); (Stage 110) a tube's run's or a port's
 	// The world open at its boundary (GAME_SPEC §4, Stage 61), between steps only (refused mid-step, as a
 	// connection is): a cell added, empty, of a meta's kind (a supply taken out: Supplies are no part of the
 	// world); matter and energy brought into an empty cell from outside, its state whole (the ledger counts it:
@@ -681,6 +772,8 @@ public:
 	Refusal span_tube(int tube, std::span<const double> volumes);
 	Refusal join_tube(int tube, bool end_b, CellId vessel, double port, EdgeId *made = nullptr);
 	Refusal resize_slug(CellId cell, double volume);
+	// (Stage 110, GAME_SPEC §6) a tube filled with a gel, or not: between steps
+	Refusal set_tube_gel(int tube, bool gel);
 	// (Stage 97, GAME_SPEC §13, Glass tubing) Between steps. `part_tube`: a tube's end parted from its vessel whatever
 	// its edge's state (a vessel frozen has closed it; `disconnect` parts only an open one); an end not joined is
 	// parted already. `retire_tube`: a tube taken off for good, its ends parted, its cells retired (what they still
@@ -696,6 +789,12 @@ public:
 	Refusal retire_tube(int tube, std::vector<CellState> *left = nullptr);
 	int adopt_tube(const Path &path, double bore, std::span<const CellId> cells, std::span<const EdgeId> runs, std::span<const double> spans, EdgeId end_a, EdgeId end_b, bool off, Refusal *why = nullptr);
 	std::span<const Tube> tubes() const { return tubes_; }
+	// (Stage 110, GAME_SPEC §9 "Cells and circuits") The world's circuits, set between steps: refused mid-step, or one
+	// that names a cell or a terminal the world does not have, an electrode's cell that is a reservoir, a material
+	// there is not, a rod's size that is not above nought, an element with no ends or a negative resistance, or a
+	// room that is not a reservoir (none needed without electrodes).
+	Refusal set_circuit(Circuit circuit);
+	const Circuit &circuit() const { return circuit_; }
 	Refusal set_height(CellId cell, double metres);
 	// (Stage 94) gravity's reservoir (none: an invalid id) and its edge to a cell (none: an invalid id)
 	CellId gravity_cell() const;
@@ -780,6 +879,7 @@ private:
 	void touch_all();
 	std::vector<Edge> edges_;
 	std::vector<Tube> tubes_; // (Stage 95)
+	Circuit circuit_; // (Stage 110)
 	bool resumed_ = false; // (Stage 69: resume_step)
 	bool stepping() const { return !ledger_.empty() || resumed_; }
 	std::vector<LedgerEntry> ledger_;

@@ -1,4 +1,5 @@
 #include "lab/play.hpp"
+#include "schema_check.hpp"
 
 #include "lab/glassware.hpp"
 
@@ -153,8 +154,13 @@ bool scroll_to(Ui &ui, std::string_view what) {
 bool Play::read(std::string_view text, Play &out, std::string &why) {
 	using json = nlohmann::json;
 	const json j = json::parse(text, nullptr, false);
-	if (j.is_discarded() || !j.is_object() || j.value("format", "") != "chem-play/1" || !j.contains("steps") || !j["steps"].is_array()) {
+	if (j.is_discarded() || !j.is_object() || !j.contains("format") || j.at("format") != "chem-play/1" || !j.contains("steps") || !j["steps"].is_array()) {
 		why = "not a \"chem-play/1\" with steps";
+		return false;
+	}
+	// (Stage 143, GAME_SPEC §13.8) of its format, or refused before anything of it is read
+	if (!schema::check(j, *schema::table("chem-play/1"), why)) {
+		why = "the play's " + why;
 		return false;
 	}
 	Play play;

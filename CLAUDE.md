@@ -21,14 +21,17 @@ lines there, and leaves this map alone unless it adds a directory or a header). 
 work in before changing it.
 
 - `native/core/include/chem/` — the simulation kernel, namespace `chem` (GAME_SPEC §3–§12): `quantity.hpp` (integer
-  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, ions), `world.hpp` (cells, edges, `transfer` and
-  `transform`, pistons, conduits, tubes, the ledger), `thermo.hpp` (what state implies), `conduit.hpp` and `path.hpp`
-  (flow and a tube's path), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure),
-  `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`).
+  amounts and energy), `species.hpp` (tables, balanced `Reaction`s, half-reactions, ions), `world.hpp` (cells, edges,
+  `transfer`, `transform` and `conduct`, pistons, conduits, tubes, circuits, the ledger), `thermo.hpp` (what state
+  implies), `conduit.hpp` and `path.hpp` (flow and a tube's path), `circuit.hpp` (electrodes' materials and their
+  kinetics), `optics.hpp` (spectra), `sim.hpp` (the step and its processes, settling, the closure, a circuit's
+  current), `invariants.hpp` (the checks, GAME_SPEC §18), `math.hpp` (no libm: ctest `core_no_libm`).
 - `native/datagen/` — `chem_datagen`: the data's JSON embedded in the core at build time, an unbalanced reaction
   refused (ctest `datagen_refuses_*`); generates `chem/builtin_ids.hpp`.
 - `native/game/include/lab/` — the engine-free lab, namespace `lab` (GAME_SPEC §13): `lab.hpp` (`Lab`: a bench
-  driven by JSON commands, reports, a digest, save and load), `ui.hpp` (`Ui`: the screen, every gesture), the
+  driven by JSON commands, reports, a digest, save and load), `schema.hpp` (every format the game reads, declared once:
+  the strict check and its JSON Schema, `chem_tool schema`), `record.hpp` (what a session's record holds of what was measured), `export.hpp` (the notebook, plot, report and spectra as
+  files), `ui.hpp` (`Ui`: the screen, every gesture), the
   optics (`optics_scene.hpp`, `optics_trace.hpp`, `native/game/shader/optics_pixel.glsl`: one per-pixel source for
   the GPU and the CPU), `tutorial.hpp`, `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`),
@@ -40,7 +43,7 @@ work in before changing it.
   optical pass in compute shaders). No game logic.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
-  `bench/sessions/` the sessions' golden records. Every number has an entry in `data/sources.json`.
+  `bench/sessions/` the sessions' records (digests, and what instruments read). Every number has an entry in `data/sources.json`.
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
   verified.
 
@@ -68,7 +71,7 @@ make pass-cost                  # the optical pass's cost on the GPU (Stage 33):
 LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/viewer.json   # the spectral viewer and the room's view on the GPU, timed, with pictures (Stage 42)
 make demo                       # the 3-stage demo, headless: the commands and what was measured
 make demo-bench                 # its step cost
-make sessions-check             # the sessions against their golden records (make sessions re-records: a behaviour change)
+make sessions-check             # the sessions against their records, digest for digest (make sessions re-records: as it is where every reading is within its instrument's resolution of the record's; a reading beyond is a behaviour change, APPROVED=1 after the user's approval)
 ```
 
 - Native tests: doctest `TEST_CASE`s in `native/tests/*.cpp` (`chem_tests`) and `native/tests/game/*.cpp` (`lab_tests`); names end with their stage, `(Stage N)`. Each `chem_tests` source file is a ctest entry and each `lab_tests` test case one (`lab_tests.<file>.<n>`; a `// ctest: parts N` or `// ctest: threads N` line before a case splits its loop or gives it threads), run side by side; a test that holds many pixels to the brute-force truth leans on the reference's own threads (`LAB_THREADS`) and, under the sanitizers, samples sparsely (`sparse()`, `tests/support/sparse.hpp`): `docs/WORKFLOW.md`. A simulation several cases start from is played once, by a ctest fixture (`// ctest: fixture setup NAME` before the case that plays it, `// ctest: fixture NAME` before those that read it; `tests/support/fixtures.hpp`; the demo's: `test_demo_record.cpp`). The sanitizer build's labs check no invariant (`LAB_CHECK=0`: the release build checks every one on the same steps; `chem_tests` keeps them under the sanitizers). The result cache and the build cache are shared by every worktree (`~/Library/Caches/chem-game-v2/`; Stage 68).
@@ -84,7 +87,7 @@ make sessions-check             # the sessions against their golden records (mak
 1. Spec first: the stage's section of `GAME_SPEC.md`, its invariants, its rows of `docs/DATA_SOURCES.md` verified
 2. Tests, then the kernel green under `make check`; `make gate` before each commit (small green commits on a branch)
 3. The lab layer, the C API, the hosts, as the stage needs
-4. Goldens: a changed golden or session record is a behaviour change; bring the evidence and get the user's approval before re-recording
+4. Records: a stage that says it changes no behaviour leaves every digest as it is. Where a digest moves, the record's readings judge it (`chem_tool bench SESSION --check RECORD`): every reading within its instrument's resolution, the record is made again and the readings that moved go in the stage's TDD; a reading beyond it, or any other golden changed, is a behaviour change: bring the evidence and get the user's approval before re-recording
 5. Docs: the stage's TDD doc (`docs/TDD_NN_<TOPIC>.md`, phase table), its CHANGELOG entry headed `## Unreleased
    (DATE, Stage N; ...)` (not GAME_SPEC's Version line: landing sets both), its lines in `docs/ARCHITECTURE.md`;
    the commit gate and the pre-land close the stage (Stage 119: the full run is main's verification's, after the land;
@@ -104,7 +107,7 @@ A land passes the fast tier; main's full verification runs after, once merges st
 
 - C++20, tabs, short comments naming the GAME_SPEC section
 - Conserved quantities are integers (amounts in 1e-12 mol, energy in 1e-9 J); derived quantities are float64 in SI units
-- Cell state changes only through `transfer` and `transform` (GAME_SPEC §4.3)
+- Cell state changes only through `transfer`, `transform` and `conduct` (GAME_SPEC §4.3)
 - Error handling: debug builds assert and abort on an invariant violation; release builds report and continue (`chem/error.hpp`; the C API returns statuses)
 
 ## Key References
@@ -113,6 +116,6 @@ A land passes the fast tier; main's full verification runs after, once merges st
 - `docs/WORKFLOW.md` — gates and build trees
 - `docs/DATA_SOURCES.md` — physical data and its sources
 - `docs/CURRICULUM.md` — a first-year student's experiments, what each needs (tools, study aids, chemistry) and the order of work; `docs/EXPERIMENTS_ROADMAP.md` the property areas behind it
-- `docs/roadmap/` — what is missing for the first to third years and a professor, the user's requirements with stable ids (`REQUIREMENTS.md`), and the proposed stages (`ROADMAP.md`); a stage that meets a requirement cites its id and updates its row
+- `docs/roadmap/` — what is missing for the first to third years and a professor, the user's requirements with stable ids (`REQUIREMENTS.md`), and the proposed stages (`ROADMAP.md`); a stage that meets a requirement cites its id and updates its row; `REDESIGN.md` the redesign under it (tracks T-CORE, T-LAB, T-REN, T-DEV): read its §3, what every stage keeps, before changing the kernel or the lab
 - `docs/TDD_00_BOOTSTRAP.md` onward — one document per stage
 - Reference for conventions: the sibling repository `ricochet-game-v2`

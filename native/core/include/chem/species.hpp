@@ -368,6 +368,30 @@ constexpr bool balanced(std::span<const SpeciesDef> species, std::span<const Ter
 	return charge == 0;
 }
 
+// (Stage 110, GAME_SPEC §9 "Cells and circuits") a half-reaction written as its reduction with `electrons`
+// electrons: balanced in every element, and its species' charge, products less reactants, is -electrons (the
+// electrons it takes in, which come through the metal)
+constexpr bool balanced_half(std::span<const SpeciesDef> species, std::span<const Term> terms, int32_t electrons) {
+	std::array<int64_t, MAX_ELEMENTS> sum{};
+	int64_t charge = 0;
+	for (const Term &t : terms) {
+		if (t.species.index < 0 || static_cast<size_t>(t.species.index) >= species.size()) {
+			return false;
+		}
+		const SpeciesDef &s = species[static_cast<size_t>(t.species.index)];
+		for (size_t e = 0; e < sum.size(); ++e) {
+			sum[e] += static_cast<int64_t>(t.nu) * s.atoms[e];
+		}
+		charge += static_cast<int64_t>(t.nu) * s.charge;
+	}
+	for (const int64_t v : sum) {
+		if (v != 0) {
+			return false;
+		}
+	}
+	return electrons > 0 && charge == -static_cast<int64_t>(electrons);
+}
+
 constexpr bool all_balanced(std::span<const SpeciesDef> species, std::span<const ReactionDef> reactions) {
 	for (const ReactionDef &r : reactions) {
 		if (r.term_count <= 0 || r.term_count > MAX_TERMS) {
@@ -456,6 +480,31 @@ private:
 	int32_t term_count_ = 0;
 };
 
+// (Stage 110, GAME_SPEC §9 "Cells and circuits") A couple at an electrode, written as its reduction: Ox + n e- -> Red.
+// Its solids are the metal's side (the electrode's cell), the rest the liquid's it touches. make() refuses one that
+// does not balance in its elements, or whose charge is not its electrons' (an electron is not a species: its charge
+// goes through the metal), or that has no solid, or a gas or a liquid of its own (Stage 139's gases come later).
+class HalfReaction {
+public:
+	static std::optional<HalfReaction> make(const SpeciesTable &table, std::string_view id, std::span<const Term> terms, int32_t electrons,
+			std::string *why = nullptr);
+
+	std::string_view id() const { return id_; }
+	std::span<const Term> terms() const { return std::span<const Term>(terms_.data(), static_cast<size_t>(term_count_)); }
+	int32_t electrons() const { return electrons_; }
+	const SpeciesTable *table() const { return table_; }
+	// whether a term is the metal's side (a solid) or the liquid's
+	bool on_metal(const Term &t) const { return table_->species(t.species).phase == Phase::Solid; }
+
+private:
+	HalfReaction() = default;
+	const SpeciesTable *table_ = nullptr;
+	std::string id_;
+	std::array<Term, MAX_TERMS> terms_{};
+	int32_t term_count_ = 0;
+	int32_t electrons_ = 0;
+};
+
 // (Stage 63) How many of a retired formula unit some dissolved matter makes (each species' moles): by the balance
 // of each master (Stage 64: each dissolved species' basis; Cu2+, SO4 2-, Na+, acetate, CO3 2-, and H+ for the
 // protons). A species holds its masters by its basis (HSO4-: a sulfate and a hydrogen ion; OH- and CuOH+ minus a
@@ -489,6 +538,8 @@ inline std::string written(std::string_view formula) {
 // reactions, in the files' order. chem/builtin_ids.hpp names their indices.
 const SpeciesTable &builtin_species();
 std::span<const Reaction> builtin_reactions();
+// (Stage 110) the couples at an electrode (data/electrodes.json), in the file's order: chem/builtin_ids.hpp's `half`
+std::span<const HalfReaction> builtin_half_reactions();
 
 // What the game says of a built-in reaction (data/reactions.json "notice",
 // GAME_SPEC §13.4): the level of the notice when it starts in an item (0

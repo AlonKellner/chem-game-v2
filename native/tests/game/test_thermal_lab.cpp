@@ -126,7 +126,7 @@ TEST_CASE("lab: a camera's frame is on the room or home over its screen; put awa
 	CHECK(!item(l->view(), "camera").thermal.frame_room);
 	// refused, each with its reason
 	CHECK(refused(*l, R"({"do":"frame","item":"camera"})").find("room") != std::string::npos);
-	CHECK(refused(*l, R"({"do":"frame","item":"camera","room":[1]})").find("two numbers") != std::string::npos);
+	CHECK(refused(*l, R"({"do":"frame","item":"camera","room":[1]})").find("room: a list of 2, not of 1") != std::string::npos);
 	CHECK(refused(*l, R"({"do":"frame","item":"flask","room":[1,1]})").find("thermal camera") != std::string::npos);
 }
 

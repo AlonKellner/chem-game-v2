@@ -14,6 +14,7 @@
  * Stage 1: the built-in species and reactions.
  * Stage 7: the lab, driven by commands.
  * Stage 9: the screen: a pointer in, a draw list out.
+ * Stage 145: exports, a set of named files the host writes.
  */
 #ifndef CHEM_API_H
 #define CHEM_API_H
@@ -126,6 +127,19 @@ CG_API const char *cg_lab_digest(cg_lab *lab);
 CG_API const char *cg_lab_save(cg_lab *lab);
 /* NULL, with cg_last_error, when the text is not a save of this build's data. */
 CG_API cg_lab *cg_lab_load(const char *save_json);
+
+/* (Stage 145, GAME_SPEC §13.9) The lab's notebook as text: "json"
+ * (chem-notebook/1), "csv" (an entry a row, each reading with what its
+ * instrument states) or "wide" (a moment a row, a label a column; CSV). NULL,
+ * with cg_last_error, for another format. Borrowed until the next call on this
+ * lab. */
+CG_API const char *cg_lab_notebook(cg_lab *lab, const char *format);
+
+/* (Stage 147, GAME_SPEC §13, A record's readings) What a session's record holds of the lab now: a
+ * JSON object, each reading by its name ("flask celsius", "warning 2 s") as
+ * [value, resolution], or [value, resolution, true] where the resolution is a
+ * share of the value. Borrowed until the next call on this lab. */
+CG_API const char *cg_lab_readings(cg_lab *lab);
 
 /* ---- the screen (GAME_SPEC §13): a lab on a 1920 x 1080 screen. A host
  * forwards its pointer, calls cg_ui_frame once a frame, and paints the draw
@@ -416,6 +430,25 @@ CG_API const char *cg_ui_message(cg_ui *ui);
  * (GAME_SPEC §13.6), for the host to write; "" when it was not since the last
  * call. Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_take_export(cg_ui *ui);
+/* (Stage 145, GAME_SPEC §13.9) A set of exported files, each a name
+ * ("notebook.csv") and its UTF-8 text, for the host to write in a folder of its
+ * own. Borrowed until the next call on this ui. */
+typedef struct cg_export_file {
+	const char *name;
+	const char *text;
+	int64_t text_size; /* bytes, without the terminating zero */
+} cg_export_file;
+typedef struct cg_exports {
+	uint32_t size; /* sizeof(cg_exports), set by the caller */
+	int32_t count;
+	const cg_export_file *files;
+} cg_exports;
+/* every export the bench has now: the notebook, its plot, the report, each
+ * spectral viewer's spectrum */
+CG_API cg_status cg_ui_exports(cg_ui *ui, cg_exports *out);
+/* the set the notebook's "export" button asked for; count 0 when it was not
+ * pressed since the last call */
+CG_API cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out);
 CG_API const char *cg_ui_report(cg_ui *ui);
 
 /* The centre of a named thing on the screen, for tests and scripted hosts:

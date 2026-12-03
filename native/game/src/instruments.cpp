@@ -18,6 +18,8 @@ struct Data {
 	std::vector<Balance> balances;
 	Meter thermometer, ph, gauge;
 	ConductivityMeter conductivity; // (Stage 65)
+	Multimeter multimeter; // (Stage 110)
+	double lead_ohms = 0.0;
 	double hand = 0.1, reference = 8000.0, hand_force = 79.8, hand_speed = 0.3;
 	std::vector<std::pair<std::string, double>> walls;
 };
@@ -38,6 +40,10 @@ const Data &data() {
 			o.conductivity.ranges.emplace_back(r.at(0).get<double>(), r.at(1).get<double>());
 		}
 		o.gauge = Meter{ j.at("gauge").at("resolution_kpa").get<double>(), j.at("gauge").at("accuracy_kpa").get<double>() };
+		const json &mm = j.at("multimeter"); // (Stage 110)
+		o.multimeter = Multimeter{ mm.at("input_ohms").get<double>(), mm.at("range_v").get<double>(), mm.at("resolution_v").get<double>(), mm.at("accuracy").get<double>(), mm.at("counts").get<int>() };
+		const json &lead = j.at("lead");
+		o.lead_ohms = lead.at("copper_ohm_m").get<double>() * lead.at("length_m").get<double>() / (lead.at("section_mm2").get<double>() * 1e-6);
 		o.hand = j.at("hand").get<double>();
 		o.hand_force = j.at("hand_force_n").get<double>(); // (Stage 79)
 		o.hand_speed = j.at("hand_speed_m_s").get<double>();
@@ -93,6 +99,19 @@ double conductivity_reading(const ConductivityMeter &meter, double truth_us_cm, 
 
 Meter gauge() {
 	return data().gauge;
+}
+
+Multimeter multimeter() {
+	return data().multimeter;
+}
+
+double lead_ohms() {
+	return data().lead_ohms;
+}
+
+double volts_reading(const Multimeter &meter, double truth_v, double share) {
+	const double offset = truth_v + (meter.accuracy * std::abs(truth_v) + static_cast<double>(meter.counts) * meter.resolution_v) * share;
+	return rounded(offset, meter.resolution_v);
 }
 
 double hand() {

@@ -13,6 +13,7 @@ namespace chem {
 
 inline constexpr double T0 = 298.15; // K: the reference temperature of the species table
 inline constexpr double GAS_CONSTANT = 8.314462618; // J/mol/K (CODATA 2018)
+inline constexpr double FARADAY = 96485.33212; // C/mol (CODATA 2018; Stage 65's conductivity, Stage 110's circuits)
 inline constexpr double P_STANDARD = 100000.0; // Pa: the species table's standard pressure (1 bar)
 
 // A cell's thermal state. Open (a cell with a gas path to an elastic one, at
@@ -211,6 +212,11 @@ double ion_diffusion(const SpeciesTable &table, size_t ion, double temperature);
 // Kohlrausch's, sum c_i lambda0_i, what no atmosphere lowers. false, and both left, where the cell holds no liquid or
 // the table no conductivity (no dielectric constant or no ions' size).
 bool conductivity(const SpeciesTable &table, const CellState &cell, double temperature, double &kappa, double *limit = nullptr);
+// (Stage 110) Each ion's share of it, S/m: `terms[j]` is particle j's c_j lambda_j (none for a neutral one), so the
+// conductivity is their sum in order, the same to the bit, and an ion's transport number its term over that sum
+// (GAME_SPEC §10). false as conductivity's.
+bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit = nullptr,
+		std::array<double, MAX_PARTICLES> *limiting = nullptr);
 // The solvent's dielectric constant at T (Stage 65), read between the table's rows, held beyond its ends; 0: none.
 double solvent_dielectric(const SpeciesTable &table, double temperature);
 // Debye, Hückel and Onsager's constants for a 1:1 electrolyte at T (Stage 65): B1 (relaxation, (L/mol)^1/2), B2

@@ -2936,6 +2936,7 @@ void Simulation::begin_step() {
 	crossed_.clear();
 	slid_.clear();
 	pumped_.clear(); // (Stage 101)
+	conducted_.clear(); // (Stage 110)
 	fell_.clear();
 	process_ = Process::Reaction;
 	configure_columns();
@@ -3189,6 +3190,7 @@ void Simulation::advance() {
 		move_open_pistons();
 		process_ = Process::Reaction;
 		react();
+		conduct(); // (Stage 110) each circuit's current
 		process_ = Process::Heat;
 		conduct_heat();
 		process_ = Process::Work;
@@ -3201,6 +3203,7 @@ void Simulation::advance() {
 		process_ = Process::Column;
 		stratify();
 		tend_tubes(); // (Stage 95)
+		cross_tubes(); // (Stage 110)
 		process_ = Process::Settle;
 		settle();
 		process_ = Process::Overflow;
@@ -3249,6 +3252,7 @@ void Simulation::step(StepTrace &trace) {
 		move_open_pistons();
 		process_ = Process::Reaction;
 		react();
+		conduct(); // (Stage 110) each circuit's current
 		process_ = Process::Heat;
 		conduct_heat();
 		process_ = Process::Work;
@@ -3261,6 +3265,7 @@ void Simulation::step(StepTrace &trace) {
 		process_ = Process::Column;
 		stratify();
 		tend_tubes(); // (Stage 95)
+		cross_tubes(); // (Stage 110)
 		process_ = Process::Settle;
 		settle();
 		process_ = Process::Overflow;
@@ -3281,6 +3286,7 @@ void Simulation::step(StepTrace &trace) {
 		trace.slid = slid_;
 		trace.fell = fell_;
 		trace.pumped = pumped_; // (Stage 101)
+		trace.conducted = conducted_; // (Stage 110)
 		trace.seconds = step_seconds_;
 	}
 	if (checking_) {
