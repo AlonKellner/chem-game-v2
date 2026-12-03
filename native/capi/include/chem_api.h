@@ -135,6 +135,12 @@ CG_API cg_lab *cg_lab_load(const char *save_json);
  * lab. */
 CG_API const char *cg_lab_notebook(cg_lab *lab, const char *format);
 
+/* (Stage 147, GAME_SPEC §13, A record's readings) What a session's record holds of the lab now: a
+ * JSON object, each reading by its name ("flask celsius", "warning 2 s") as
+ * [value, resolution], or [value, resolution, true] where the resolution is a
+ * share of the value. Borrowed until the next call on this lab. */
+CG_API const char *cg_lab_readings(cg_lab *lab);
+
 /* ---- the screen (GAME_SPEC §13): a lab on a 1920 x 1080 screen. A host
  * forwards its pointer, calls cg_ui_frame once a frame, and paints the draw
  * list: everything a player does on the screen is decided here, the same on

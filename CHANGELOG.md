@@ -18,6 +18,42 @@
   hold its sides, each rod on its side by its order (zinc and copper in a split beaker of copper sulfate read 1.37 V);
   one lifted out lets them go. A tube's end in a split vessel passes its ions into its own side. Fixed: the circuit
   walked a side edge between two liquid cells twice (a doubled segment where it was first found from its higher cell).
+## 0.150.0 (2026-12-03, Stage 150; components: what a set of reactions conserves, found in whole numbers; signed off by the user: "Approved, land and proceed")
+
+- `docs/TDD_150_COMPONENTS.md` (GAME_SPEC §8, Components; the redesign's T-CORE-4, its first part; R-CORE-1):
+  `chem/components.hpp`'s `components_of` gives, for a set of reactions, the independent ones, the sums of species'
+  amounts that none of them changes (a cell's components) and the reactions' invariant factors, by whole-number
+  elimination with an overflow refused. The table's fast reactions are held to what the coming solve of a cell's
+  equilibrium rests on: 91 of them over 107 species, 72 independent, 35 components, every factor 1, so a solution in
+  real numbers rounds to whole extents. Nothing in the step reads it yet: no behaviour changes, no record moves.
+
+## 0.147.0 (2026-12-03, Stage 147; records in two kinds: a session's digests for what is the same to the bit, its readings for what an instrument could tell; signed off by the user: "Approved, land 146 and 147 and proceed")
+
+- `docs/TDD_147_RECORDS.md` (GAME_SPEC §13, A record's readings; §18 D4; the redesign's T-DEV-1 and R-DEV-1; the
+  user, 2026-12-02: "Split them"): beside a session's digests its record keeps what instruments read after each
+  command (`bench/sessions/NAME.readings.jsonl`, `lab/record.hpp`): each vessel's temperature, pH, pressure and
+  conductivity, each substance's mass by phase, each warning's and danger's time, each with its resolution.
+  `chem_tool run` and `bench --check` end 0 digest for digest, 3 where a digest differs and every reading is within
+  its resolution of the record's, 1 where one is beyond it, the readings that moved printed. A stage that changes no
+  behaviour still holds every digest. One that moves a digest within the readings re-records without asking (`make
+  sessions`), its table in its TDD; one that moves a reading beyond its resolution brings the table to the user
+  first (`APPROVED=1`). A merge's re-record holds the merged build's readings to main's and the branch's the same
+  way. New: `cg_lab_readings`; ctest `session_record`. Both sessions' digests are unchanged.
+## Stage 146 (2026-12-03; GAME_SPEC stays 0.145.0: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/REDESIGN.md` (`docs/TDD_146_REDESIGN.md`; the user, 2026-12-02: "refactor and optimize this repo in a
+  way which will make it more sustainable and scalable for its long term ambitious goals"; approved 2026-12-03): the
+  redesign, planned. Its conception: the game's model is rate-controlled constrained equilibrium, built directly.
+  One equation of state for a cell (a solve in its components' potentials, about ten unknowns for 91 reactions,
+  rounded to whole extents and taken only where the cell's entropy rises; traces read from a `speciation` view);
+  rates integrated with the fast equilibria answering inside the step; heat, the flow closure and the circuit as
+  three solves on shared typed links, islands and one sparse factor; a lab of declared parts; one description of the
+  scene. What every stage keeps: the three primitives, the same bits across architectures and thread counts, what
+  each process moved, a lab with every knob on unchanged, a reading as (state, seed, key, index) make it, ids as an
+  interface. The roadmap gains the tracks T-DEV, T-CORE, T-LAB and T-REN and the requirements R-CORE-1 to R-CORE-3,
+  R-LAB-1 and R-DEV-1; each kernel-touching row names the redesign stage it stands on (the user's rule). Corrected in
+  the set: the build has forbidden fused multiply-adds since Stage 0 (`native/cmake/fp.cmake`), so the README's
+  question 11 is closed; a journal's `run` record holds the clock's ticks, not a count of steps.
 
 ## 0.145.0 (2026-12-03, Stage 145; exports: the notebook, its plot, the report and each spectrum as files; signed off by the user: "Approved, land and then stop for now")
 

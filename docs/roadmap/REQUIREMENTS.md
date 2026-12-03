@@ -28,6 +28,10 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   - The game is a sandbox: limits only from files that specify them, which the editor lets anyone author, with a
     teacher mode in settings only if teacher features would clutter the student's screen (quoted in `EDITOR.md`
     §2.7).
+- **U4:** the user, 2026-12-02 and 2026-12-03, asking for the redesign (`REDESIGN.md`) and choosing its terms: the
+  kernel's speed and generality first; "at least 10x possible" in every scene (2026-12-01, Stage 132); session
+  records split into measured results and determinism digests; stages on main one at a time; a roadmap stage that
+  touches the kernel waits for the redesign stage it stands on.
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -116,6 +120,16 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 | R-TEACH-9 | Timetable fit: each experiment's expected time stated, parts resumable | U2 | Times measured by the person-paced tests | Partial. Save and load exist |
 | R-TEACH-10 | Group work: a shared seed and notebook | U2 | `TEACHING.md` §10 | Unmet |
 | R-TEACH-11 | Pre- and post-lab items | U2 | `predict` as pre-lab (exists); a post-lab item set | Partial |
+
+## The redesign (`REDESIGN.md`)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-CORE-1 | 10x is possible in every scene, on one thread | U4 | Every experiment's and session's worst pace sample at or over 27.8 of the lab's seconds a second of the CPU (`docs/TDD_132_SPEED.md`), held by the pace floors in the gate | Unmet. 24 of 68 experiments under 10x on main (22 on Stage 132's branch); no pace entry in the gate yet |
+| R-CORE-2 | A step's cost follows what is active: what a cell holds, the links a process has, the islands that are not at rest | U4 | A bench at rest costs no step; a step's cost does not grow with the species table or with links of other kinds, measured | Unmet. Every process scans every cell or edge; about 70 loops scan every species |
+| R-CORE-3 | The same bits on arm64, x86-64 and wasm, on one thread and on several | derived (R-EXP-2, R-EXP-6, R-KNOB-6, R-TEACH-7) | One build's session digests equal across the architectures and thread counts, checked | Partial. No fused multiply-add and no libm in the core since Stage 0; no second architecture is checked; no thread runs in a step |
+| R-LAB-1 | A new item kind is its declarations and few files | U4 | A kind added as a list of components, its state, commands, step, picture and readout in one place, with no edit to the lab's save, load, digest or command dispatch | Unmet. Stage 110's two kinds touched about 27 game files |
+| R-DEV-1 | A session's record holds its measured results within each instrument's resolution; a digest proves determinism alone | U4 | A change that moves no result beyond resolution re-records nothing; one that does comes with a table of each result before and after | **Met by Stage 147** (signed off 2026-12-03): each record's readings beside its digests (`lab/record.hpp`); `chem_tool bench SESSION --check RECORD` ends 0, 3 within, 1 beyond; `make sessions` and a merge's re-record by them (`docs/TDD_147_RECORDS.md`) |
 
 ## Cross-cutting and housekeeping
 
