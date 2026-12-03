@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 162; main's verification after Stage 160: a cell at the activity model's range settled within it)
+
+- `docs/TDD_162_RANGE_EDGE.md` (GAME_SPEC §8, A cell settled by its solve). Main's verification failed after Stage
+  160 in the sanitizer gate (`chem_tests.solution.14`, P1): a flask of copper sulfate boiling down at the activity
+  model's range was settled 0.004 of a quantum of water past the range's edge, where nothing holds a cell. The
+  solve stands at the edge to a part in 1e13 and rounding to the range's side gains a fraction of a quantum; now the
+  whole state's ionic strength is read by the measure the step and P1 read, and brought within the range a quantum
+  at a time. A release build reports an invariant and goes on, so the stage's own sweeps had not seen it.
+
 ## 0.160.0 (2026-12-03, Stage 160; the solve in the step: a lab's open cells settled by it, and a floor's contact with a film)
 
 - `docs/TDD_160_SOLVED.md` (GAME_SPEC §6 a vessel's walls, §8 A cell settled by its solve, §18 P1; the redesign's
