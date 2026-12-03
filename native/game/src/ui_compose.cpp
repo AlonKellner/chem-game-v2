@@ -648,6 +648,7 @@ auto Ui::Impl::compose() -> void {
 	// (at the view: the room laid out anew, its depths with it, so the view is the same room larger: Stage 42)
 	const auto room_now = [&]() {
 	OpticsRoom room;
+	room.table = view.table; // (Stage 148: the lab's, which its view names; the probes' room is this one: ui_readout.cpp)
 	const float scale = vw.scale;
 	room.x = sx(ROOM.x);
 	room.y = sy(ROOM.y);

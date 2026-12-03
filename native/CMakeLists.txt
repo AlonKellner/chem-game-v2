@@ -482,6 +482,13 @@ if(CHEM_BUILD_TESTS)
         set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_bench_shape.py" "reads:data/benches")
     endforeach()
+    # (Stage 148) the lab layer names the built-in tables in one file: a lab's lookups are in its own (GAME_SPEC §13, A lab's tables)
+    add_test(NAME game_tables COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_game_tables.py)
+    add_test(NAME game_tables_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_game_tables.py --self-test)
+    foreach(t game_tables game_tables_self_test)
+        set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_game_tables.py" "reads:native/game")
+    endforeach()
     # (Stage 119) what a script entry reads, for the result cache (tools/gate_cache.py: a `reads:PATH` label each, repo
     # paths; a binary of the tree in its command is keyed by its content): unchanged, it is not run again. An entry
     # with none runs at every gate. Every file it reads must be named, or a stale pass is kept.

@@ -273,10 +273,8 @@ ItemDebug Lab::debug(const std::string &id) const {
 		}
 	}
 	// each reaction that names a species it holds
-	const std::span<const ReactionNote> notes = builtin_reaction_notes();
-	const std::span<const Reaction> all = builtin_reactions();
-	for (size_t r = 0; r < all.size(); ++r) {
-		const Reaction &reaction = all[r];
+	// (Stage 148) the lab's own, in their order; what the game says of each found by its id (lab/tables.hpp)
+	for (const Reaction &reaction : m.reactions()) {
 		bool names = false;
 		for (const Term &t : reaction.terms()) {
 			names = names || state.amount[static_cast<size_t>(t.species.index)] > 0;
@@ -287,7 +285,8 @@ ItemDebug Lab::debug(const std::string &id) const {
 		ReactionDebug d;
 		d.id = std::string(reaction.id());
 		d.equation = equation_of(table, reaction);
-		d.explain = r < notes.size() ? std::string(notes[r].explain) : std::string();
+		const ReactionNote *said = reaction_note(reaction);
+		d.explain = said != nullptr ? std::string(said->explain) : std::string();
 		// the last step's extent: the simulation's rated reactions, then its equilibria
 		size_t at = SIZE_MAX;
 		for (size_t k = 0; k < m.sim->rated().size(); ++k) {

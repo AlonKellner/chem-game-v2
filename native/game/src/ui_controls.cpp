@@ -376,7 +376,7 @@ auto Ui::Impl::settle_fresh() -> void {
 	if (!stays) {
 		const std::string refused = message;
 		std::string no;
-		if (std::unique_ptr<Lab> was = Lab::load(fresh_undo, no)) {
+		if (std::unique_ptr<Lab> was = Lab::load(fresh_undo, no, lab->tables())) { // (Stage 148)
 			lab = std::move(was);
 			drag = -1;
 			carrying = false;

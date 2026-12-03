@@ -596,7 +596,7 @@ auto Ui::Impl::signal_rect(std::string_view what, Rect &out) const -> bool {
 	}
 	if (draft.edit == Draft::Goal && after("edit:", rest)) {
 		if (pick_row >= 0) {
-			const std::vector<std::string> all = goal_quantities();
+			const std::vector<std::string> all = goal_quantities(lab_table());
 			for (int i = 0; rest.substr(0, 5) == "pick:" && i < static_cast<int>(all.size()); ++i) {
 				if (rest.substr(5) == all[static_cast<size_t>(i)]) {
 					return found(goal_pick(i));

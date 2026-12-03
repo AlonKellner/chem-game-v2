@@ -4,6 +4,7 @@
 #include "lab/glassware.hpp"
 #include "lab/instruments.hpp"
 #include "lab/spectro.hpp"
+#include "lab/tables.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -321,7 +322,7 @@ struct Parser {
 			// (Stage 65) an item on the bench whose quantity has no value yet (a vessel's pH before it holds a liquid)
 			// is not one the bench lacks
 			std::string invalid;
-			why = find_item(view, q.item) != nullptr && valid(q, invalid) ? "\"" + name + "\" has none now" : "\"" + name + "\" is not there";
+			why = find_item(view, q.item) != nullptr && valid(table_of(view.table), q, invalid) ? "\"" + name + "\" has none now" : "\"" + name + "\" is not there";
 			return false;
 		}
 		v = *got;

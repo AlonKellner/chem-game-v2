@@ -11,6 +11,7 @@
 #include "lab/instruments.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
+#include "lab/tables.hpp"
 
 #include "chem/builtin_ids.hpp"
 #include "lab/calculator.hpp"
@@ -293,6 +294,11 @@ inline bool is_part_kind(const std::string &kind) {
 
 struct Ui::Impl {
 	std::unique_ptr<Lab> lab;
+	// (Stage 148, GAME_SPEC §13, A lab's tables) the lab's own species table and reactions (lab/tables.hpp): what the
+	// screen and its study aids look up of a species or a reaction; read while the lab stands, never kept over a
+	// change of lab
+	const chem::SpeciesTable &lab_table() const { return *lab->tables().species; }
+	std::span<const chem::Reaction> lab_reactions() const { return lab->tables().reactions; }
 	std::string bench; // to open it again
 	LabView view;
 	DrawList list;
@@ -587,7 +593,7 @@ struct Ui::Impl {
 	};
 	std::vector<CalcField> calc_fields_of() const;
 	const chem::Reaction &calc_reaction_def() const {
-		const auto all = chem::builtin_reactions();
+		const auto all = lab_reactions();
 		return all[static_cast<size_t>(std::clamp(calc_reaction, 0, static_cast<int>(all.size()) - 1))];
 	}
 	std::optional<double> calc_number(int k) const;
@@ -1183,9 +1189,9 @@ struct Ui::Impl {
 	bool goal_press(float x, float y);
 	static GoalTerm default_term() { return GoalTerm{ Quantity{ "", "water", "g" }, Comparison{ Comparison::AtLeast, 1.0, 0.0 } }; }
 	// a quantity's name alone, without its unit: "CuSO4(aq)", "temperature"
-	static std::string what_name(const std::string &what);
-	static std::string term_name(const GoalTerm &t) {
-		const std::string full = label(LabView{}, t.quantity);
+	std::string what_name(const std::string &what) const;
+	std::string term_name(const GoalTerm &t) const {
+		const std::string full = label(view, t.quantity);
 		return full.substr(full.find(": ") + 2);
 	}
 	void edit_goal(int k);

@@ -636,7 +636,7 @@ auto Ui::Impl::paint_editor() -> void {
 		}
 		text(EDITOR.x + 20, EDITOR.y + 232, "Met while what is handed in to the slot meets every term.", DIM, 14);
 		if (pick_row >= 0) {
-			const std::vector<std::string> all = goal_quantities();
+			const std::vector<std::string> all = goal_quantities(lab_table());
 			for (int i = 0; i < static_cast<int>(all.size()); ++i) {
 				const Rect e = goal_pick(i);
 				rect_fill(e, rgba(20, 20, 20));

@@ -12,6 +12,7 @@
 #include "lab/instruments.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
+#include "lab/tables.hpp"
 
 #include "chem/builtin_ids.hpp"
 #include "chem/circuit.hpp"
@@ -534,6 +535,20 @@ struct Lab::Impl {
 	bool joined(const Item &x) const { return x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind != Kind::Stopper; }
 
 	std::optional<Simulation> sim;
+	// (Stage 148, GAME_SPEC §13, A lab's tables) what the lab was opened on: its species table (the caller's to keep
+	// alive) and its own copy of the reactions, in the order given (the simulation keeps only its rated and its fast)
+	const SpeciesTable *own_table = nullptr;
+	std::vector<Reaction> own_reactions;
+	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
+	bool take_tables(const Tables &given, std::string &why);
+	Tables tables() const { return Tables{ own_table, own_reactions }; }
+	std::span<const Reaction> reactions() const { return own_reactions; }
+	// a view of nothing that names the lab's table (what a quantity's label reads a species' name by)
+	LabView named_view() const {
+		LabView v;
+		v.table = own_table;
+		return v;
+	}
 	std::vector<Item> items;
 	// Supplies (GAME_SPEC §13, Stage 61): what the bench gives without a square. Each is a template in a world of its
 	// own (a bench of it alone, never stepped), no part of the room's world until a copy of it is taken out; it never
@@ -614,7 +629,7 @@ struct Lab::Impl {
 	double tray_g = 0.0; // what the tray held at the last reading
 	bool restored_notices = false; // a load found them in its save
 
-	const SpeciesTable &table() const { return sim->world().species(); }
+	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	World &world() { return sim->world(); }
 	const World &world() const { return sim->world(); }
 
@@ -648,7 +663,7 @@ struct Lab::Impl {
 	// what is read of a quantity now, as the notebook writes it: by instruments an instrument's reading, or none
 	std::optional<double> note_reading(const Quantity &q, bool &instrument) const;
 	bool record_note(const Quantity &q, const std::string &label, std::string &why);
-	static std::string label_of(const Quantity &q) { return label(LabView{}, q); }
+	std::string label_of(const Quantity &q) const { return label(named_view(), q); }
 	static bool quantity_of_command(const json &c, Quantity &q, std::string &why);
 	// the loggers whose time has come record (at the end of a step)
 	void follow_loggers();
@@ -663,7 +678,7 @@ struct Lab::Impl {
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
 	// a goal's terms, read: a quantity of what is handed in, compared
-	static bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why);
+	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;

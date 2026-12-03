@@ -373,6 +373,10 @@ std::string Lab::save() const {
 }
 
 std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
+	return load(save_json, why, builtin_tables());
+}
+
+std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, const Tables &tables) {
 	json saved;
 	try {
 		saved = json::parse(save_json, nullptr, true, true);
@@ -384,8 +388,11 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 		why = "the save's \"format\" is not \"chem-save/1\"";
 		return nullptr;
 	}
-	const SpeciesTable &table = builtin_species();
 	auto impl = std::make_unique<Impl>();
+	if (!impl->take_tables(tables, why)) { // (Stage 148)
+		return nullptr;
+	}
+	const SpeciesTable &table = impl->table();
 	std::vector<double> heat, reaction, nucleation, work;
 	std::optional<World> world;
 	try {
@@ -809,7 +816,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			t.part = j.at("part").get<std::string>();
 			const int at = impl->find_part(t.part);
 			for (size_t k = 0; k < 2; ++k) {
-				t.copies[k] = Lab::load(j.at("copies").at(k).dump(), why);
+				t.copies[k] = Lab::load(j.at("copies").at(k).dump(), why, impl->tables()); // (Stage 148: on the lab's own tables)
 				if (!t.copies[k]) {
 					return nullptr;
 				}
@@ -877,7 +884,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 		why = "the save's room is not in its world";
 		return nullptr;
 	}
-	impl->sim.emplace(std::move(*world), std::vector<Reaction>(builtin_reactions().begin(), builtin_reactions().end()));
+	impl->sim.emplace(std::move(*world), impl->own_reactions); // (a copy: the lab keeps its own, in their order)
 	impl->sim->set_guiding(true); // (Stage 117)
 	impl->sim->set_checking(false);
 	impl->sim->restore_remainders(std::move(heat), std::move(reaction), std::move(nucleation), std::move(work));
@@ -1041,7 +1048,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 			s.spec = s.alone.at("items").at(0);
 			s.spec.erase("at");
 			std::string no;
-			s.made = Lab::build(s.alone.dump(), no);
+			s.made = Lab::build(s.alone.dump(), no, impl->tables()); // (Stage 148)
 			if (!s.made) {
 				why = "the save's supply \"" + s.id + "\": " + no;
 				return nullptr;

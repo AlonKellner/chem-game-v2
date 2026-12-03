@@ -96,7 +96,7 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 		set_menu(false);
 		return true;
 	}
-	std::unique_ptr<Lab> again = Lab::open(e.bench, why);
+	std::unique_ptr<Lab> again = Lab::open(e.bench, why, lab->tables()); // (Stage 148: on the tables of the lab it follows)
 	if (!again) {
 		return false;
 	}
@@ -262,7 +262,7 @@ auto Ui::Impl::guided_commit(const json &command) -> bool {
 		return true;
 	}
 	std::string why;
-	std::unique_ptr<Lab> copy = Lab::load(lab->save(), why);
+	std::unique_ptr<Lab> copy = Lab::load(lab->save(), why, lab->tables()); // (Stage 148)
 	if (!copy || !copy->command(command.dump(), why)) {
 		return true; // refused by the lab itself: it says why
 	}

@@ -10,6 +10,7 @@
 
 namespace chem {
 struct CellState;
+class SpeciesTable;
 } // namespace chem
 
 namespace lab::walls {
@@ -51,7 +52,8 @@ Air air_at(double kelvin);
 // against the wall at another (properties at the film's), and the same into air; at least the conduction limit
 // (Nu's own constant) where they are alike
 // (Stage 108: `liquid`, the cell it wets: its own liquid's properties, each liquid by its own; none: water's)
-double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid = nullptr);
+// (Stage 148: `table`, the species table the liquid is read by, the lab's own from the lab; none: the built-in one)
+double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid = nullptr, const chem::SpeciesTable *table = nullptr);
 double into_air(double height_m, double wall_k, double fluid_k);
 
 // The Nusselt number of a horizontal plate whose boundary layer is unstable (a floor heated from below, a base

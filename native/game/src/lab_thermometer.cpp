@@ -338,7 +338,7 @@ auto Lab::Impl::set_stems() -> void {
 						const double a = std::max(foot + from, span[c].first), b = std::min(foot + along, span[c].second);
 						const double there = kelvin(column[c]);
 						if (b > a && there > 0.0) {
-							to(k, column[c], through((b - a) * 1e-2, walls::into_water(std::max((surface - go->floor) * 1e-2, 1e-3), own, there, &world().snapshot_cell(column[c]))));
+							to(k, column[c], through((b - a) * 1e-2, walls::into_water(std::max((surface - go->floor) * 1e-2, 1e-3), own, there, &world().snapshot_cell(column[c]), &table())));
 							left -= b - a;
 						}
 					}

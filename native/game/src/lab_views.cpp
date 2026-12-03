@@ -121,6 +121,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	const SpeciesTable &table = m.table();
 	static const char PHASE[] = { 's', 'l', 'g', 'a' };
 	ItemView v;
+	v.table = &table; // (Stage 148)
 	v.id = item.id;
 	v.kind = KIND_NAME[static_cast<int>(item.kind)];
 	v.place = PLACE_NAME[static_cast<int>(item.place)];
@@ -458,6 +459,7 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		return;
 	}
 	bubbles::Floor f;
+	f.table = &table(); // (Stage 148)
 	const double r = g->radius_inside(g->floor + 1e-3) * 1e-2; // m
 	f.floor_m2 = 3.14159265358979323846 * r * r;
 	f.perimeter_m = 2.0 * 3.14159265358979323846 * r;

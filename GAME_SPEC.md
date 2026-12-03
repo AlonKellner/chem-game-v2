@@ -3759,6 +3759,16 @@ input to them, and a session script is a list of them.
   one has is nought in the other), and **beyond** it where one is not, or where the commands are not the same. Within,
   the record is made again as it is, the readings that moved listed in the stage's document; beyond is a change in
   behaviour, shown reading by reading and approved by the user before the record is made again.
+- **A lab's tables** (Stage 148, `docs/TDD_148_TABLES.md`; `lab/tables.hpp`): a lab is opened on a species table and
+  a reaction list (`lab::Tables`), the built-in ones unless it is given others (`Lab::open`, `Lab::load`, `Ui::open`).
+  The species table is the caller's to keep while its labs live; the lab keeps its own copy of the reactions, in the
+  order given (`Lab::tables()`). Each reaction is one over that species table: a lab refuses one of another. Everything
+  the lab layer looks up of a species or a reaction it looks up there: the lab layer names the built-in tables in one
+  file (ctest `game_tables`). A view names its lab's table (`LabView::table`, `ItemView::table`), and what reads a view
+  reads by the table it names; a view made by hand names none and is read by the built-in table, each such reading
+  counted (`table_fallbacks`: a lab's own paths make none). Copies of a lab (a supply's, a controller's trial's, a
+  refused command's rollback, the screen's) are on its tables. A table is not state: no save, digest or export holds
+  which one a lab is on.
 
 ### 13.1 The screen
 

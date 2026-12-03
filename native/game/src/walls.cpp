@@ -1,5 +1,6 @@
 // A vessel's wall as rings (GAME_SPEC §6, Stage 53): lab/walls.hpp.
 #include "lab/walls.hpp"
+#include "lab/tables.hpp"
 
 #include "chem/species.hpp"
 #include "chem/thermo.hpp"
@@ -148,12 +149,12 @@ Air air_at(double kelvin) {
 	return Air{ a.k + (b.k - a.k) * f, a.nu + (b.nu - a.nu) * f, a.alpha + (b.alpha - a.alpha) * f, a.pr + (b.pr - a.pr) * f };
 }
 
-double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid) {
+double into_water(double height_m, double wall_k, double fluid_k, const chem::CellState *liquid, const chem::SpeciesTable *table) {
 	if (!(height_m > 0.0)) {
 		return 0.0;
 	}
-	const chem::SolventPoint w = liquid != nullptr ? chem::cell_liquid_at(chem::builtin_species(), *liquid, 0.5 * (wall_k + fluid_k))
-												  : chem::solvent_at(chem::builtin_species(), 0.5 * (wall_k + fluid_k));
+	const chem::SpeciesTable &t = table_of(table); // (Stage 148)
+	const chem::SolventPoint w = liquid != nullptr ? chem::cell_liquid_at(t, *liquid, 0.5 * (wall_k + fluid_k)) : chem::solvent_at(t, 0.5 * (wall_k + fluid_k));
 	if (!(w.k > 0.0) || !(w.nu > 0.0) || !(w.alpha > 0.0)) {
 		return 0.0;
 	}

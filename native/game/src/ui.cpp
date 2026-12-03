@@ -9,11 +9,15 @@ Ui::Ui(std::unique_ptr<Impl> impl) :
 Ui::~Ui() = default;
 
 std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why) {
+	return open(bench_json, why, builtin_tables());
+}
+
+std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, const Tables &tables) {
 	auto impl = std::make_unique<Impl>();
 	// (Stage 71) a lab's save (the debug panel's export) opens as it was saved; a bench, at its start
 	const nlohmann::json head = nlohmann::json::parse(bench_json, nullptr, false);
 	const bool saved = head.is_object() && head.value("format", "") == "chem-save/1";
-	impl->lab = saved ? Lab::load(std::string(bench_json), why) : Lab::open(bench_json, why);
+	impl->lab = saved ? Lab::load(std::string(bench_json), why, tables) : Lab::open(bench_json, why, tables);
 	if (!impl->lab) {
 		return nullptr;
 	}
@@ -604,7 +608,7 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 			out.push_back(std::move(x));
 			continue;
 		}
-		std::unique_ptr<Lab> bench = Lab::open(x.bench, why);
+		std::unique_ptr<Lab> bench = Lab::open(x.bench, why, m.lab->tables()); // (Stage 148: on the screen's lab's tables)
 		if (!bench) {
 			why = "experiment " + x.id + ": " + why;
 			return false;
