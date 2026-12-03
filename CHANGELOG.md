@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 166; a gas held by who reads it: a draining pipette's air, a syringe's steam)
+
+- `docs/TDD_166_GAS_SHARE.md` (GAME_SPEC §3 The step's length; the redesign's T-CORE-4, the guide's part, its
+  second piece; R-CORE-1). **Behaviour changes** (fewer steps where a gas no rate read held them; readings within
+  their instruments' resolutions). The guide's 2 % of a species a step, for a gas: in a vessel open to its parent
+  (made up to its free volume as every step ends) it is the gas's fraction of the gas that may change by 2 % of
+  itself, not its amount; in a vessel no mouth exchanges gas with (a syringe, a stoppered flask) a gas may change
+  by 2 % of all the gas the cell holds, and of itself only by what the cell's own reactions made of it; of itself
+  as before in every other cell and wherever a rated reaction with a gas in it had a rate. A titration's worst ten
+  seconds: 163 steps to 116; ksp's 263 to 117; peroxide's 533 to 188; molar_volume's 521 to 292.
+
 ## 0.164.0 (2026-12-03, Stage 164; the lab's steps on a thread of their own)
 
 - `docs/TDD_164_STEPPER.md` (GAME_SPEC §13.1 The steps on a thread of their own, §19; the redesign's T-CORE-14;

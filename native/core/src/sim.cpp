@@ -653,6 +653,12 @@ void Simulation::react() {
 			}
 			if ((wanted != 0.0 || born > 0) && c < guide_rated_.size()) {
 				guide_rated_[c] = 1; // (Stage 161: the guide's: a rate read this cell)
+				// (Stage 166) and its gas, where the reaction has one: its affinity, its orders
+				for (const Term &term : reaction.terms()) {
+					if (table.species(term.species).phase == Phase::Gas && c < guide_rated_gas_.size()) {
+						guide_rated_gas_[c] = 1;
+					}
+				}
 			}
 			const double total = (forward ? wanted : -wanted) + remainder;
 			int64_t whole = total > -9.0e18 && total < 9.0e18 ? static_cast<int64_t>(total) : 0; // toward zero
@@ -3048,6 +3054,15 @@ void Simulation::guide_before() {
 	guide_cells_.resize(cells);
 	guide_conducted_.assign(cells, 0); // (Stage 161)
 	guide_rated_.assign(cells, 0);
+	guide_rated_gas_.assign(cells, 0); // (Stage 166)
+	if (guide_gases_.empty()) {
+		const SpeciesTable &species_table = world_.species();
+		for (int32_t s = 0; s < species_table.species_count(); ++s) {
+			if (species_table.species(SpeciesId{ s }).phase == Phase::Gas) {
+				guide_gases_.push_back(s);
+			}
+		}
+	}
 	for (size_t c = 0; c < cells; ++c) {
 		GuideCell &g = guide_cells_[c];
 		const CellId id{ static_cast<int32_t>(c) };
@@ -3076,6 +3091,7 @@ void Simulation::guide_after() {
 	guide_heat_.assign(cells, 0.0);
 	guide_conductance_.assign(cells, 0.0);
 	guide_drained_.assign(cells, 0);
+	guide_mouthed_.assign(cells, 0);
 	const std::span<const Edge> edges = world_.edges();
 	for (const Edge &e : edges) {
 		// a cell whose drain takes all its liquid each step (a condenser's outlet): what liquid it holds as a step
@@ -3087,6 +3103,14 @@ void Simulation::guide_after() {
 			for (const CellId end : { e.a, e.b }) {
 				if (static_cast<size_t>(end.index) < cells) {
 					guide_conductance_[static_cast<size_t>(end.index)] += e.conductance;
+				}
+			}
+		}
+		// (Stage 166) a cell a mouth exchanges gas with (exchange_gases()'s edges): its gases are read by their fractions
+		if (e.open && !e.column && (e.exchange > 0.0 || e.convection > 0.0) && (e.phases & PHASES_GAS) != 0) {
+			for (const CellId end : { e.a, e.b }) {
+				if (static_cast<size_t>(end.index) < cells) {
+					guide_mouthed_[static_cast<size_t>(end.index)] = 1;
 				}
 			}
 		}
@@ -3196,8 +3220,23 @@ void Simulation::guide_after() {
 	}
 	const auto apart = [&](size_t c) { return took[c] != 0 && read_condensed[c] == 0; };
 	const size_t species = static_cast<size_t>(table.species_count());
+	// (Stage 166) A gas, by who reads it. The share of itself is there for a rate that reads the gas as the step
+	// began. Two kinds of vessel have a gas no rate reads so:
+	//   - A vessel open to its parent is made up to its free volume at the parent's pressure as every step ends
+	//     (fill()): how much gas it holds is its volume's, no state of its own. Its state is what its gas is made of,
+	//     and that is what its mouth's exchange reads: so there each gas's fraction of the gas may change by SHARE of
+	//     itself, not its amount. The air a draining pipette takes in, and the steam that keeps that air wet, changed
+	//     no fraction, and held it to a fiftieth of its headspace a step. What changes a fraction is held as it was:
+	//     a liquid taking a gas as the mouth brings it (water the room's carbon dioxide), steam driving out air.
+	//   - A vessel no mouth exchanges gas with (sealed, or held by a plunger or a skin) is read through its pressure
+	//     alone, by the closure and a pump: there a gas may change by SHARE of all the gas its cell holds, a tube's
+	//     cells as one, and of itself only by what the cell's own reactions made or took of it. (The room's own air,
+	//     which every mouth reads, is no such vessel.)
+	// Of itself, in full, wherever a rated reaction with a gas among its species had a rate in the cell (its affinity
+	// and its orders read that gas).
+	const bool gas_of_whole = guide_limits_.gas_of_whole;
 	guide_sums_.assign(tops.size() * species * 2, 0); // before, after
-	std::vector<char> group_took(tops.size(), 0), group_read(tops.size(), 0);
+	std::vector<char> group_took(tops.size(), 0), group_read(tops.size(), 0), group_rated_gas(tops.size(), 0);
 	std::vector<char> group_changed(tops.size(), 0);
 	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
 	for (size_t c = 0; c < cells; ++c) {
@@ -3216,6 +3255,21 @@ void Simulation::guide_after() {
 			group_changed[static_cast<size_t>(group)] = group_changed[static_cast<size_t>(group)] != 0 || !same;
 			group_took[static_cast<size_t>(group)] = group_took[static_cast<size_t>(group)] != 0 || took[c] != 0;
 			group_read[static_cast<size_t>(group)] = group_read[static_cast<size_t>(group)] != 0 || read_condensed[c] != 0;
+			group_rated_gas[static_cast<size_t>(group)] = group_rated_gas[static_cast<size_t>(group)] != 0 || (c < guide_rated_gas_.size() && guide_rated_gas_[c] != 0);
+			// (or its own reactions made or took a gas: the group's gases then of themselves, as a rated one's)
+			if (gas_of_whole && group_rated_gas[static_cast<size_t>(group)] == 0 && !same && flows_.reactions > 0 && (c + 1) * flows_.reactions <= flows_.extent.size()) {
+				for (size_t r = 0; r < flows_.reactions && group_rated_gas[static_cast<size_t>(group)] == 0; ++r) {
+					if (flows_.extent[c * flows_.reactions + r] == 0) {
+						continue;
+					}
+					const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
+					for (const Term &term : reaction.terms()) {
+						if (table.species(term.species).phase == Phase::Gas) {
+							group_rated_gas[static_cast<size_t>(group)] = 1;
+						}
+					}
+				}
+			}
 		}
 		if (g.reservoir || world_.meta(id).reservoir || same) {
 			continue;
@@ -3267,14 +3321,74 @@ void Simulation::guide_after() {
 				total += std::max(now[s], g.amount[s]);
 			}
 			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+			// (Stage 166) its gas as a whole, the more of before and after (0: each gas of itself)
+			int64_t gas_was = 0, gas_is = 0;
+			const CellMeta &meta = world_.meta(id);
+			// (a vessel open to its parent: made up to its free volume as every step ends; one no mouth exchanges with)
+			const bool made_up_open = meta.rigid && !meta.sealed && c < parent_.size() && parent_[c] >= 0, closed = guide_mouthed_[c] == 0;
+			if (gas_of_whole && (made_up_open || closed) && !(c < guide_rated_gas_.size() && guide_rated_gas_[c] != 0)) {
+				for (const int32_t gas : guide_gases_) {
+					if (static_cast<size_t>(gas) < n) {
+						gas_was += g.amount[static_cast<size_t>(gas)];
+						gas_is += now[static_cast<size_t>(gas)];
+					}
+				}
+			}
+			const int64_t whole_gas = std::max(gas_was, gas_is);
+			const bool open_made_up = whole_gas > 0 && made_up_open;
+			// What the cell's own reactions made or took of each gas in the step (its settling's, a solve's, the rated
+			// ones': quanta, each way counted): that much of a gas's change keeps the share of the gas itself. A liquid
+			// that takes a gas as its mouth brings it (water the room's carbon dioxide) drains the difference the mouth's
+			// exchange reads, within the step.
+			if (whole_gas > 0 && !open_made_up && flows_.reactions > 0 && (c + 1) * flows_.reactions <= flows_.extent.size()) {
+				for (size_t r = 0; r < flows_.reactions; ++r) {
+					const int64_t extent = flows_.extent[c * flows_.reactions + r];
+					if (extent == 0) {
+						continue;
+					}
+					const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
+					for (const Term &term : reaction.terms()) {
+						const auto at = static_cast<size_t>(term.species.index);
+						if (table.species(term.species).phase == Phase::Gas && at < species) {
+							if (guide_made_.size() < species) {
+								guide_made_.assign(species, 0.0);
+							}
+							guide_made_[at] += std::fabs(static_cast<double>(term.nu) * static_cast<double>(extent));
+							guide_made_any_ = true;
+						}
+					}
+				}
+			}
 			// (Stage 161) a fiftieth of an amount; a half of what is condensed in a cell that took it from an outlet (above)
 			const bool loose = apart(c);
 			for (size_t s = 0; s < n; ++s) {
 				if (now[s] != g.amount[s] && counted(c, s)) {
-					const double limit = loose && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase != Phase::Gas ? guide_limits_.apart : SHARE;
+					const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
+					const double limit = loose && !is_gas ? guide_limits_.apart : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
+					if (is_gas && whole_gas > 0) {
+						const double own = SHARE * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])));
+						if (open_made_up) {
+							// its fraction of the gas, of itself (the floor as a fraction of the gas; gas where there was
+							// none, or none where there was: no fraction changed)
+							if (static_cast<double>(gas_was) >= floor && static_cast<double>(gas_is) >= floor) {
+								const double was = static_cast<double>(g.amount[s]) / static_cast<double>(gas_was), is = static_cast<double>(now[s]) / static_cast<double>(gas_is);
+								note(std::fabs(is - was) / (SHARE * std::max({ was, is, floor / static_cast<double>(whole_gas) })), static_cast<int32_t>(s));
+							}
+						} else {
+							// of itself, what its cell's reactions made of the change; the change as a part of the whole
+							const double made = guide_made_any_ && s < guide_made_.size() ? std::min(d, guide_made_[s]) : 0.0;
+							note(made / own, static_cast<int32_t>(s));
+							note(d / (SHARE * std::max(floor, static_cast<double>(whole_gas))), static_cast<int32_t>(s));
+						}
+						continue;
+					}
 					note(d / (limit * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
+			}
+			if (guide_made_any_) {
+				std::fill(guide_made_.begin(), guide_made_.end(), 0.0);
+				guide_made_any_ = false;
 			}
 		}
 		// as it ends, the next step's start: measured again only where a command changes it
@@ -3295,11 +3409,22 @@ void Simulation::guide_after() {
 			total += std::max(sums[s * 2], sums[s * 2 + 1]);
 		}
 		const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+		// (Stage 166) the group's gas as a whole (a tube's cells; a column's layers hold none)
+		int64_t gas_was = 0, gas_is = 0;
+		if (gas_of_whole && group_rated_gas[group] == 0) {
+			for (const int32_t gas : guide_gases_) {
+				gas_was += sums[static_cast<size_t>(gas) * 2];
+				gas_is += sums[static_cast<size_t>(gas) * 2 + 1];
+			}
+		}
+		const int64_t whole_gas = std::max(gas_was, gas_is);
 		for (size_t s = 0; s < species; ++s) {
 			const int64_t was = sums[s * 2], is = sums[s * 2 + 1];
 			if (was != is) {
-				const double limit = loose && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase != Phase::Gas ? guide_limits_.apart : SHARE;
-				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(floor, static_cast<double>(std::max(was, is))));
+				const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
+				const double limit = loose && !is_gas ? guide_limits_.apart : SHARE;
+				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
+				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(floor, static_cast<double>(of)));
 				if (share > changed_.share) {
 					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
 				}
