@@ -58,6 +58,7 @@ struct OpticsFramesCore {
 		bool keeping = true, sharing = true;
 		double asked = 0.0, ray_asked = 0.0, beams_traced = 0.0, points = 0.0;
 		int64_t read = 0, rays = 0, most_rays = 0;
+		int64_t corrections = 0; // (Stage 167) the corrections' rays among them
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)

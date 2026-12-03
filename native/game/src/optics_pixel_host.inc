@@ -286,7 +286,7 @@ struct Frames final : OpticsFramesCore {
 		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(optics_layout::RAY_POINTS / (static_cast<double>(step_) * step_) - to_double(RAY_POINTS_A_BEAM) * f.beams_traced, 0.0)), real(1.0));
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
-		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0);
+		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0);
 		// The corners first (Stage 33; as the GPU's pass over the lattice before the pixels'): those of every pixel
 		// of the sample, a row of corners a piece (a corner's record is its row's)
 		std::vector<int> corner_rows;
@@ -356,6 +356,7 @@ struct Frames final : OpticsFramesCore {
 				const int64_t followed = rays_followed - rays_before;
 				++read_of[static_cast<size_t>(row)];
 				rays_of[static_cast<size_t>(row)] += followed;
+				corrections_of[static_cast<size_t>(row)] += by_rays ? corrections_taken : 0;
 				most_of[static_cast<size_t>(row)] = std::max(most_of[static_cast<size_t>(row)], followed);
 				// a history that had points and is now one frame old (or none) started again
 				restarted[i] = before > 0.0 && to_double(st.aux.y) <= 1.0 ? 1 : 0;
@@ -372,12 +373,13 @@ struct Frames final : OpticsFramesCore {
 		for (const double a : traced_of) {
 			f.beams_traced += a;
 		}
-		f.read = f.rays = f.most_rays = 0;
+		f.read = f.rays = f.most_rays = f.corrections = 0;
 		for (int row = 0; row < h_; ++row) {
 			f.asked += asked_of[static_cast<size_t>(row)];
 			f.points += points_of[static_cast<size_t>(row)];
 			f.read += read_of[static_cast<size_t>(row)];
 			f.rays += rays_of[static_cast<size_t>(row)];
+			f.corrections += corrections_of[static_cast<size_t>(row)];
 			f.most_rays = std::max(f.most_rays, most_of[static_cast<size_t>(row)]);
 		}
 		// (a corner is four pixels': in a sample each pixel has corners of its own, each counted as the quarter it is
