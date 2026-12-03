@@ -228,7 +228,7 @@ to 2.5x; combustion 25.9x to 16.7x.
 | 158.4 | The change as extents; the settle observer | Done |
 | 158.5 | Measured with the switch on: the sessions, every test, the pace survey | Done |
 | 158.6 | GAME_SPEC §4.3, §8, §18; ARCHITECTURE; CHANGELOG; the commit gate; the pre-land | Done |
-| 158.7 | The user's sign-off | |
+| 158.7 | The user's sign-off | Done: "Approved, land 158 and proceed" (2026-12-03), `World::settle` with it |
 
 ## Open
 
