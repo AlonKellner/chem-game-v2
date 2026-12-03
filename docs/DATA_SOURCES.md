@@ -2738,3 +2738,39 @@ formula, 45.57 % of the 12-hydrate's mass (474.39 g/mol; burnt alum 258.21).
   taken up again by water (no rate read).
 - Held by `measured: potassium alum heated at 10 C a minute loses nine waters by 200 C and the last three past 250 C, as
   Sun et al. measured` and `measured: burnt alum and alum's trihydrate have NBS's Gibbs energies of formation at 25 C`.
+
+## A liquid's surface as a shape (Stage 165)
+
+GAME_SPEC §11, A liquid's surface as a shape. Read 2026-12-03.
+
+**The edge's height (derived).** Laplace's equation for a long edge: the surface's curvature holds the weight of the
+liquid over (or under) its level, `γ dψ/ds = ρ g z`, with `dz/ds = sin ψ` (ψ its inclination, s along it). Multiplied
+by `sin ψ` and integrated from far out, where it is level at `z = 0`: `z² / 2l² = 1 − cos ψ`, `l = sqrt(γ / ρ g)`, with
+no approximation. Glass sloping β from the level, met at the angle θ, is left at `ψ = β − θ`. Its two classic cases:
+an upright wall, `z = l sqrt(2 (1 − sin θ))` (water on clean glass: `l sqrt 2`, the root of the capillary constant
+`a² = 2 l²`); a level floor, `z = −2 l sin(θ/2)`, a puddle's thickness. Held by `surface: derived, an edge stands where
+Laplace's equation, integrated from the level, brings it` (the equation stepped by Runge and Kutta's fourth order, to
+2e-6) and, against the measured capillary constant of "A liquid's end in glass (Stage 100)" (Richards and Carver, 14.877
+mm²), by `surface: measured, water climbs clean upright glass by the root of its capillary constant, 3.857 mm`. Drawn
+as an arc of a circle of that height and that inclination at the glass: the true profile is longer (a tenth of its
+height is left at two lengths from a wall, the arc's ends at 1.4), and an edge that overhangs (mercury's on a floor) is
+drawn upright at its foot. Confidence: exact for an edge long against `l`; a vessel narrower than the edge is wide
+takes a sphere's cap, exact for a tube well under `l` across, a fair join between.
+
+**Water's angle on dry glass (measured).** W. Aouad, J. R. Landel, S. B. Dalziel, J. F. Davidson and D. I. Wilson,
+"Particle image velocimetry and modelling of horizontal coherent liquid jets impinging on and draining down a vertical
+wall", Exp. Therm. Fluid Sci. 74 (2016) 429–443 (arXiv:2407.14555, its text read from the PDF's streams). §3.1: "5 mm
+thick sheets of borosilicate glass ... Between tests the target was cleaned with soap and distilled water, followed
+by an isopropanol wash"; roughness Ra about 0.008 µm. §3.3: "Sessile drop measurements for determining advancing and
+receding contact angles were performed ... using a DataPhysics OCA system ... up to 10 repeat measurements". Table 1,
+glass: advancing **36.1 ± 3.1°**, receding 11.6 ± 6.4°, hysteresis about 25°; "The θ_advancing value for glass is
+similar to that reported by Wang et al. (2013a), of 39 ± 5°" (Perspex 70.7 and 25.2; polypropylene 90.2 and 32.3).
+**Used**: the advancing angle, `data/surface.json`'s `dry_glass_deg` for water: the angle a pool's edge stands at on a
+floor it spreads over, at every temperature. The angle at glass it has wetted stays nought (Stage 100: the capillary
+rise's premise, clean glass), under the receding 11.6° of a washed sheet. Every other liquid advances at its angle with
+wetted glass: mercury at 133.5° (Stage 100's row; its maximum advancing 147° not modelled), the alcohols and the oils at
+nought (they spread: no pool). Gate: `surface: measured, a cell's liquid: water's length Richards and Carver's, its
+angle on dry glass Aouad's 36.1 degrees ...` (a puddle of water 1.69 mm thick, of mercury 3.5 mm). Not modelled: an
+angle's hysteresis (one angle advancing, one at wetted glass), its change with what is dissolved (a surfactant) and
+with the glass's cleanliness (Batchelor's 25 to 29° for glass not clean lies under it). Confidence: fair, for washed
+borosilicate glass at room temperature; a sheet's, not a beaker's floor.

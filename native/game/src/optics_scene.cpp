@@ -1080,7 +1080,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 				const double sediment = (1.0 - (v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0)) * v.solid_ml;
 				// (Stage 71) what stands in it displaces its liquid: the level the beaker alone would have with that more
-				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side);
+				// (Stage 165) with its surface's shape, its liquid's own (to a part in a thousand of its length and of its
+				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
+				const auto stepped = [](double x) { return std::round(x * 1000.0) / 1000.0; };
+				const surface::Liquid of{ v.capillary_cm > 0.0 ? std::exp(stepped(std::log(v.capillary_cm))) : 0.0, stepped(v.wall_cos), stepped(v.dry_cos) };
+				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of);
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
 				// whenever what it looks through has moved at all. Nothing a sixty-fourth of a pixel can show is lost.
@@ -1264,6 +1268,25 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				lie[25] = drawn(l.pile.deep);
 				lie[26] = drawn(l.pile.x);
 				lie[27] = drawn(l.pile.y);
+				// (Stage 165) its liquid's surface's shape (an arc is as wide as it is high at least, drawn too)
+				const bool shaped_surface = l.liquid && (l.pooled || l.edge_lo.height != 0.0 || l.edge_hi.height != 0.0);
+				double *surface = lie + SURFACE_LIE;
+				std::fill(surface, surface + 12, 0.0);
+				if (shaped_surface) {
+					surface[0] = l.pooled ? 2.0 : 1.0;
+					surface[10] = drawn(l.foot_x);
+					surface[11] = drawn(l.foot_y);
+					surface[4] = std::max(drawn(l.foot_across), grain);
+					surface[5] = std::max(drawn(l.foot_deep), grain);
+					surface[6] = drawn(l.edge_lo.height);
+					surface[7] = std::max(drawn(l.edge_lo.width), std::fabs(surface[6]));
+					surface[8] = drawn(l.edge_hi.height);
+					surface[9] = std::max(drawn(l.edge_hi.width), std::fabs(surface[8]));
+					surface[1] = std::min(std::min(surface[6], surface[8]), 0.0);
+					surface[2] = std::max(std::max(surface[6], surface[8]), 0.0);
+					// (and whether it holds liquid says which: 2 a surface nowhere under its level, 3 one that may be)
+					lie[14] = l.pooled || surface[1] < 0.0 ? 3.0 : 2.0;
+				}
 				// (Stage 53) its parts' temperatures by height: its wall's rings, each at its own; its layers, each at its
 				// own (a vessel of one layer: its one temperature, the body's)
 				if (!(body.kelvin > 0.0)) {
@@ -1910,6 +1933,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			// slugs are what lies in it, never its shape
 			uint64_t lying = fnv(lie + 14, 14 * sizeof(double));
 			lying = fnv(lie + STRATA_LIE, 4 * sizeof(double), lying); // (Stage 127) its strata: how many, where they meet
+			lying = fnv(lie + SURFACE_LIE, 12 * sizeof(double), lying); // (Stage 165) its surface's shape
 			for (const OpticsSection &section : scene.sections) {
 				if (section.body != b) {
 					continue;
@@ -1969,6 +1993,16 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool both = was[14] > 0.5 && lie[14] > 0.5;
 					low = both ? std::min(was[15] - std::abs(was[16]), lie[15] - std::abs(lie[16])) : -1.0e300;
 					high = std::max(was[14] > 0.5 ? was[15] : -1.0e300, lie[14] > 0.5 ? lie[15] : -1.0e300);
+				}
+				// (Stage 165) its surface's shape: between the lowest and the highest it stood and stands (a pool's, from
+				// the floor it lies on: the foot of its edge)
+				if (!std::equal(was + SURFACE_LIE, was + SURFACE_LIE + 12, lie + SURFACE_LIE) || was[14] != lie[14] || was[15] != lie[15]) {
+					for (const double *each : { was, lie }) {
+						if (each[14] > 0.5 && each[SURFACE_LIE] > 0.5) {
+							low = std::min(low, each[15] + std::min(std::min(each[SURFACE_LIE + 6], each[SURFACE_LIE + 8]), 0.0));
+							high = std::max(high, each[15] + std::max(std::max(each[SURFACE_LIE + 6], each[SURFACE_LIE + 8]), 0.0));
+						}
+					}
 				}
 				// its sediment: [19] whether, [22] its level, [23] to [27] its pile
 				if (was[19] != lie[19] || was[22] != lie[22] || was[23] != lie[23] || was[24] != lie[24] || was[25] != lie[25] || was[26] != lie[26] || was[27] != lie[27]) {

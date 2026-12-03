@@ -129,6 +129,10 @@ configure_file(game/glassware_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/glass
 file(READ "${CHEM_DATA_DIR}/boiling.json" CHEM_BOILING_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/boiling.json")
 configure_file(game/boiling_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/boiling_data.hpp" @ONLY)
+# A liquid's surface's data (data/surface.json, GAME_SPEC §11, Stage 165), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/surface.json" CHEM_SURFACE_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/surface.json")
+configure_file(game/surface_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/surface_data.hpp" @ONLY)
 # A vessel's wall as rings (data/walls.json, GAME_SPEC §6, Stage 53), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/walls.json" CHEM_WALLS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/walls.json")
@@ -470,6 +474,12 @@ if(CHEM_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # the Godot host's GDScript stays under budget
     add_test(NAME gdscript_budget COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_gdscript_budget.py)
+    # (Stage 165) the per-pixel source names nothing by a word GLSL reserves: only a window compiles it as GLSL
+    add_test(NAME shader_words COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_words.py)
+    add_test(NAME shader_words_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_words.py --self-test)
+    foreach(t shader_words shader_words_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_words.py" "reads:native/game/shader")
+    endforeach()
     # every number in data/ has a known origin, measured ones held to their source by a test (CLAUDE.md)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)

@@ -276,6 +276,33 @@ int tube_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[INSI
 	}
 	return count;
 }
+// (Stage 165) an edge's arc: its height over the level, `from_edge` from the glass (lab/surface.hpp, Arc::over)
+double arc_over(double height, double width, double from_edge) {
+	if (height == 0.0 || from_edge >= width) {
+		return 0.0;
+	}
+	const double r = (width * width + height * height) / (2.0 * std::fabs(height)), u = width - std::max(from_edge, 0.0);
+	const double high = r - std::sqrt(std::max(r * r - u * u, 0.0));
+	return height < 0.0 ? -high : high;
+}
+// the surface's height over the level at a place of its footprint: `along` and `into` from its middle, as shares of
+// its half axes (lab/surface.hpp, over)
+double edge_over(const Inside &in, double along, double into) {
+	const double q = std::sqrt(along * along + into * into);
+	const double share = q > 0.0 ? 0.5 * (1.0 + along / q) : 0.5;
+	// (within EDGE_LEAST of the glass as at that distance: the pass's own rule, for single precision's sake)
+	constexpr double EDGE_LEAST = 5.0e-4;
+	return arc_over(in.lo_height + (in.hi_height - in.lo_height) * share, in.lo_width + (in.hi_width - in.lo_width) * share, std::max((1.0 - std::min(q, 1.0)) * in.foot_across, EDGE_LEAST));
+}
+// how far a place stands over the liquid's surface, by the room's up (under it: less than nothing)
+double edge_gap(const Inside &in, const Vec3 &p) {
+	const double along = ((p.x - in.foot_x) * in.up_y - (p.y - in.foot_y) * in.up_x) / in.foot_across, into = p.z / in.foot_deep;
+	return in.up_x * p.x + in.up_y * p.y - in.liquid_level - edge_over(in, along, into);
+}
+bool edged(const Inside &in) {
+	return in.liquid && in.edge > 0 && in.foot_across > 0.0 && in.foot_deep > 0.0;
+}
+
 int medium_at(const Inside &in, const Vec3 &p) {
 	if (in.tube != nullptr) { // (Stage 96) the slug that holds the place
 		double s = 0.0;
@@ -300,8 +327,14 @@ int medium_at(const Inside &in, const Vec3 &p) {
 	if (in.solid && (level <= in.solid_level || (in.pile > 0.0 && level - in.solid_level <= in.pile && in_cone(in.pile_x, in.pile_y, in.pile_across, in.pile_deep, 1.0 - (level - in.solid_level) / in.pile)))) {
 		return SEDIMENT;
 	}
-	if (in.liquid && level <= in.liquid_level &&
-			!(in.vortex > 0.0 && in.liquid_level - level <= in.vortex && in_cone(in.vortex_x, in.vortex_y, in.vortex_across, in.vortex_deep, 1.0 - (in.liquid_level - level) / in.vortex))) {
+	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
+	bool under = level <= in.liquid_level;
+	if (edged(in)) {
+		const double along = ((p.x - in.foot_x) * in.up_y - (p.y - in.foot_y) * in.up_x) / in.foot_across, into = p.z / in.foot_deep;
+		under = level <= in.liquid_level + edge_over(in, along, into) && (in.edge < 2 || along * along + into * into <= 1.0);
+	}
+	if (in.liquid && under &&
+			!(in.vortex > 0.0 && level <= in.liquid_level && in.liquid_level - level <= in.vortex && in_cone(in.vortex_x, in.vortex_y, in.vortex_across, in.vortex_deep, 1.0 - (in.liquid_level - level) / in.vortex))) {
 		if (in.slug_count >= 2) { // (Stage 127) its strata: the one that holds the place
 			const int strata = std::min(in.slug_count, STRATA_MOST);
 			int j = 0;
@@ -317,7 +350,7 @@ int medium_at(const Inside &in, const Vec3 &p) {
 
 // the surfaces within a core that a ray from o along u may cross (up to six places along it), and at one of
 // them the surface's normal: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's; (Stage 127)
-// 4 and on the boundaries between its strata, from the lowest
+// 4 and on the boundaries between its strata, from the lowest; (Stage 165) 7 its surface's edge, 8 a pool's end
 int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[INSIDE_MOST], int which[INSIDE_MOST]) {
 	if (in.tube != nullptr) {
 		return tube_crossings(in, o, u, t, which);
@@ -367,6 +400,77 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 	if (in.solid && in.pile > 0.0) {
 		cone(3, in.pile_x, in.pile_y, in.pile_across, in.pile_deep, 1.0 - (level - in.solid_level) / in.pile, -rising / in.pile);
 	}
+	if (edged(in)) {
+		// (Stage 165) Its surface's edge. Over the footprint the surface is a height over the level that changes only
+		// in the ring its edge's arc is wide; along the ray, the places where it enters and leaves that ring and the
+		// footprint (each a circle in the footprint's own measure: two roots) part stretches in each of which the ray
+		// crosses the surface once at most but for a graze. In each, and in its halves, a change of side is found
+		// and halved to the place.
+		const double a0 = ((o.x - in.foot_x) * in.up_y - (o.y - in.foot_y) * in.up_x) / in.foot_across, a1 = (u.x * in.up_y - u.y * in.up_x) / in.foot_across;
+		const double w0 = o.z / in.foot_deep, w1 = u.z / in.foot_deep;
+		const auto ring = [&](double r, double &first, double &second) {
+			first = second = -1.0;
+			const double a = a1 * a1 + w1 * w1, b = 2.0 * (a0 * a1 + w0 * w1), c = a0 * a0 + w0 * w0 - r * r;
+			const double disc = b * b - 4.0 * a * c;
+			if (a > 1.0e-14 && disc >= 0.0) {
+				first = (-b - std::sqrt(disc)) / (2.0 * a);
+				second = (-b + std::sqrt(disc)) / (2.0 * a);
+			}
+		};
+		double in0, in1, out0, out1, far0, far1;
+		const double flat_within = std::max(1.0 - std::max(in.lo_width, in.hi_width) / in.foot_across, 0.0);
+		ring(flat_within, in0, in1);
+		ring(1.0, out0, out1);
+		ring(3.0, far0, far1);
+		if (in.edge >= 2) { // a pool ends at its footprint
+			for (const double at : { out0, out1 }) {
+				if (count < INSIDE_MOST) {
+					t[count] = at;
+					which[count++] = 8;
+				}
+			}
+		}
+		// where the ray is between the lowest and the highest the surface stands, and no further than well past it
+		const double lowest = in.liquid_level + std::min(std::min(in.lo_height, in.hi_height), 0.0), highest = in.liquid_level + std::max(std::max(in.lo_height, in.hi_height), 0.0);
+		double from = 1.0e-9, to = far1 > 0.0 ? far1 : 1.0e300;
+		if (std::fabs(rising) > 1.0e-14) {
+			const double t_low = (lowest - level) / rising, t_high = (highest - level) / rising;
+			from = std::max(from, std::min(t_low, t_high) - 1.0e-9);
+			to = std::min(to, std::max(t_low, t_high) + 1.0e-9);
+		} else if (level < lowest || level > highest) {
+			to = from;
+		}
+		const auto gap = [&](double at) { return edge_gap(in, along(o, u, at)); };
+		double here = from, gap_here = to > from && to < 1.0e299 ? gap(here) : 0.0;
+		for (int i = 0; i < 8 && here < to && to < 1.0e299; ++i) {
+			double next = to;
+			for (const double at : { in0, in1, out0, out1 }) {
+				if (at > here + 1.0e-12 && at < next) {
+					next = at;
+				}
+			}
+			// (a stretch within the ring's inner circle is over the level part of the surface: the level's own to
+			// meet, surface 0, and not this one's too)
+			const double along_mid = a0 + a1 * 0.5 * (here + next), into_mid = w0 + w1 * 0.5 * (here + next);
+			const bool level_part = along_mid * along_mid + into_mid * into_mid < flat_within * flat_within;
+			for (int part = 0; part < 2; ++part) {
+				const double stop = part == 0 ? 0.5 * (here + next) : next, gap_stop = gap(stop);
+				if (!level_part && (gap_here > 0.0) != (gap_stop > 0.0)) {
+					double lo = here, hi = stop;
+					for (int k = 0; k < 60; ++k) {
+						const double mid = 0.5 * (lo + hi);
+						((gap(mid) > 0.0) == (gap_here > 0.0) ? lo : hi) = mid;
+					}
+					if (count < INSIDE_MOST) {
+						t[count] = 0.5 * (lo + hi);
+						which[count++] = 7;
+					}
+				}
+				here = stop;
+				gap_here = gap_stop;
+			}
+		}
+	}
 	return count;
 }
 
@@ -379,6 +483,16 @@ Vec3 inside_normal(const Inside &in, int which, const Vec3 &p) {
 		}
 		const double a = k->major > 0.0 ? (s - k->from) / k->major : 0.0;
 		return turned_back(*k, k->major > 0.0 ? Vec3{ -std::sin(a), 0.0, std::cos(a) } : Vec3{ 0.0, 1.0, 0.0 });
+	}
+	if (which == 7 || which == 8) { // (Stage 165) its surface's edge: up, less how its height goes across; a pool's end: outward
+		const double along = ((p.x - in.foot_x) * in.up_y - (p.y - in.foot_y) * in.up_x) / in.foot_across, into = p.z / in.foot_deep;
+		if (which == 8) {
+			return Vec3{ 2.0 * along * in.up_y / in.foot_across, -2.0 * along * in.up_x / in.foot_across, 2.0 * into / in.foot_deep };
+		}
+		constexpr double STEP = 1.0e-3; // (the pass's own: EDGE_STEP)
+		const double by_along = (edge_over(in, along + STEP, into) - edge_over(in, along - STEP, into)) / (2.0 * STEP);
+		const double by_into = (edge_over(in, along, into + STEP) - edge_over(in, along, into - STEP)) / (2.0 * STEP);
+		return Vec3{ in.up_x - by_along * in.up_y / in.foot_across, in.up_y + by_along * in.up_x / in.foot_across, -by_into / in.foot_deep };
 	}
 	if (which < 2 || which >= 4) { // (a level surface: the top, the sediment's, a boundary between strata)
 		return Vec3{ in.up_x, in.up_y, 0.0 };

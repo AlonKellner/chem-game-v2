@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lab/glassware.hpp"
+#include "lab/surface.hpp"
 
 #include <string>
 
@@ -50,6 +51,21 @@ struct Lying {
 	double surface_area = 0.0; // of the liquid's level surface
 	double depth = 0.0; // of liquid under the surface's middle, to the glass or the sediment
 	Cone vortex;
+	// (Stage 165, lab/surface.hpp) the surface's shape, for a liquid with a capillary length: its footprint an
+	// ellipse on the level about (foot_x, foot_y), `foot_across` along the level's line and `foot_deep` into the
+	// depth; its edge's arcs at the footprint's two ends on that line (lo toward the line's start, hi its end),
+	// between them around it (surface::over). `pooled`: the liquid ends at its footprint, a pool on the floor;
+	// otherwise the footprint is the level's cut and the liquid reaches the glass under its edge.
+	//
+	// A pool that has come to its floor's end goes over to the level surface as its volume doubles: `to_wall`
+	// from 0 (a pool, its edge `pool_edge` down to the floor at `pool_radius`) to 1 (the level's cut, the wall's
+	// arcs `wall_lo` and `wall_hi`); between, its footprint and its edge are between the two, and what it holds
+	// is that share of each (H1).
+	bool pooled = false;
+	double foot_x = 0.0, foot_y = 0.0, foot_across = 0.0, foot_deep = 0.0;
+	surface::Arc edge_lo, edge_hi;
+	double to_wall = 1.0, pool_radius = 0.0;
+	surface::Arc pool_edge, wall_lo, wall_hi;
 	// the pouring lip (the inner edge of the brim, on the side poured from) and tip (its outer edge), and how far
 	// the liquid's surface and the sediment's flat top stand over the lip (0 or less: not at it)
 	double lip_x = 0.0, lip_y = 0.0, tip_x = 0.0, tip_y = 0.0;
@@ -76,8 +92,16 @@ inline constexpr double REPOSE = 0.7, PACKING = 0.5;
 // What lies in the vessel turned by `turn`, pouring from its right lip (side 1) or its left (-1): `liquid_cm3` of
 // liquid (what is dissolved in it with it), `solid_cm3` of sediment (the solids' own volume: the pile's is that
 // over PACKING, and the liquid fills the rest of it where it reaches), a vortex of the share `vortex` (0 to 1)
-// of the largest that fits.
-Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side);
+// of the largest that fits. (Stage 165) `of`: the liquid's surface's (surface::of); none, a level surface.
+//
+// The surface's shape (GAME_SPEC §11): at each end of the level's line the edge stands by Laplace's integral at the
+// glass's slope there (taken over the edge's own reach up the glass, so a corner in the glass is no step in the
+// edge), no higher than the glass and no lower than the liquid is deep, and holding half the liquid at most (a
+// little of a wetting liquid lies in the corner). In an upright vessel with a level floor and no sediment, a
+// liquid that has an angle on dry glass and is too little to reach the floor's end as thick as a puddle is a pool
+// on the floor's middle (surface::pool); from the volume that brings its foot there to twice that, it goes over
+// to the level surface (Lying::to_wall).
+Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of = {});
 
 // The turn at which nothing is held below the lip (the vessel is poured out), and what it holds below its lip
 // at a turn.
@@ -131,7 +155,8 @@ Swirl swirl(const glass::Vessel &vessel, double turn, double liquid_cm3, double 
 // ---- invariants (GAME_SPEC §18): "" or the failure, starting with its id
 
 // H1: what lies in a vessel adds up: the liquid's region, less the powder in the part of the pile under it and
-// less the vortex, holds the liquid; the flat section and the pile hold the sediment's bulk.
+// less the vortex, holds the liquid (Stage 165: with what its edge adds; a pool, its pancake); the flat section and
+// the pile hold the sediment's bulk.
 std::string check_H1(const glass::Vessel &vessel, const Lying &lying, double liquid_cm3, double solid_cm3);
 // H2: a pile is no steeper than the angle of repose, and stands on its flat section; a vortex is no wider than
 // the liquid's surface and no deeper than the liquid under its middle.
