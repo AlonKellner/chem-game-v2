@@ -20,6 +20,13 @@
   combustion and the demo a tenth to a quarter slower. At the 100x step's cap 26 of 72 experiments reach 100x
   (23 on main); the document lists the other 46 against the stage that answers each.
 
+## 0.159.0 (2026-12-03, Stage 159; an electrode's plume of bubbles; signed off by the user: "Land it, glints Open")
+
+- §12, **an electrode's plume** (`docs/TDD_159_PLUME.md`; the user's follow-ups, 2026-12-03): the hydrogen a cathode
+  makes rises in a column about its rod, not through the whole liquid: a body's ninth vec holds a vessel's plume (its
+  extinction, its axis, its radius, its foot), and every read of the bubbles adds its chord through the column in
+  closed form, the CPU's truth and the GPU's alike. Faint as drawn (a haze of 1 − g); glints Open (the user: "Land it,
+  glints Open").
 ## 0.158.0 (2026-12-03, Stage 158; an open cell settled by its solve, behind a switch that is off)
 
 - `docs/TDD_158_SETTLED.md` (GAME_SPEC §4.3, §8 A cell settled by its solve, §18 T1; the redesign's T-CORE-6, its

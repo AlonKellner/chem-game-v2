@@ -136,6 +136,10 @@ struct ItemView {
 	bool boiling = false, bubbles_surface = false;
 	double bubbles_cm = 0.0, bubble_mm = 0.0, depth_cm = 0.0;
 	double bubble_extinction = 0.0, bubble_exponent = 0.0, bubbles_end_cm = 0.0, gas_extinction = 0.0;
+	// (Stage 159) the plume of the gas an electrode makes in it: its extinction a centimetre, the rod it rises about, its
+	// radius and the height over the floor it rises from (cm)
+	double plume_extinction = 0.0, plume_radius_cm = 0.0, plume_foot_cm = 0.0;
+	std::string plume_rod;
 	// (Stage 79) a gas syringe: what its scale reads (mL over its plunger fully in, the truth) and its last mark; its
 	// plunger held by a hand toward `plunger_target_ml`, or free; the hand's force, N (outward); the syringe its nozzle
 	// is joined to by a tube (index)

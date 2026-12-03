@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.158.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.159.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3567,8 +3567,9 @@ thermometers. It reads what its own mercury does.
   two thirds of it, calibrated: not yet traced as a metal in the liquid it stands in, TDD 110 Open); a lead a sagging
   cable, red from `v`, black from `com`; the meter a case with a display and two jacks; a bridge the tubing's glass, its
   gel clear. (Stage 151) A graphite rod at Djurišić and Li's reflectance; the supply a case with its two displays and
-  its two terminals; the gas an electrode makes bubbles up through its vessel's liquid as a reaction's does (§12; a
-  plume at the rod is Open, TDD 151).
+  its two terminals; the gas an electrode makes bubbles up through its vessel's liquid as a reaction's does (§12;
+  Stage 159: the most's as a plume, a column 0.8 cm in radius about its rod, its chord through the column read at the
+  bubbles' every read; its glints not drawn, so faint: TDD 159 Open).
 - **An LED and a resistor** (Stage 140; `kind: led`, `kind: resistor` with its `ohms`): an LED is
   `data/instruments.json`'s `led`, a Kingbright WP7113ID (its forward curve fitted by Shockley's law, §9; red, 627 nm,
   45 nm wide; 40 mcd at 10 mA, in proportion to its current), its terminals `anode` and `cathode`; a resistor's `a` and
