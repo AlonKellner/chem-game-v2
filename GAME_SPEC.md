@@ -4161,6 +4161,23 @@ beside the clock ("keeping 212x"), and the picture keeps its frames. The steps a
 into frames (§3; `D1`): at 1× and faster each is 1/60 s, so a lab is the same at any of those speeds and any budget;
 a slowed clock's steps are its speed's.
 
+**The steps on a thread of their own** (Stage 164). Where a host asks (`cg_ui_set_threaded`; the Godot host wherever
+there is a second core), a frame asks its steps of one thread, the stepper, and returns: the screen is painted and
+its optical scene made while they run, of the lab as those steps began, so a picture shows the lab a
+frame late. Whatever is next asked of the screen that could read or change the lab (a pointer, a key, a reading, the
+next frame) first waits for them, at the end of a step, and then makes of them what a frame makes (an alarm's ring,
+the view, the tutorial's following); what a host paints with (the draw list, the optical scene, the view's place)
+never waits. So a gesture lands between whole steps, as it always did, and whoever asks finds the frame's steps run.
+The steps are the lab's own, one after another on that one thread (§3: no threads inside a step), so they are the
+same steps (`D1`). Under no budget a frame holds the steps it holds without the thread, a tutorial's frame among
+them (the stepper stops in the second where the tutorial would make something of the lab, and goes on once it has).
+Under a budget how many a frame holds is the machine's, as it always was: the steps have the budget whoever waits
+(a screen that asks at once, its frames one upon another, finds no fewer steps run than it would have run itself),
+and past it they go on while nobody waits for the lab, a millisecond's steps at a time, until they have had the
+thread's most. The Godot host's most is three quarters of the display's frame (6.2 ms of a 120 Hz display's 8.3
+where the budget is 3, 12.5 of a 60 Hz display's), the rest left for the screen to take its lab back before the
+next frame begins.
+
 **Invariants on the screen.** One step of every frame is checked against every invariant; "check
 every step" checks them all. The readout's first line is the conservation laws: every element,
 mass and energy unchanged since the bench was opened, or not.
@@ -5285,6 +5302,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 
 - 120 frames a second at 1920×1080 on the machine it is measured on (the user's decision, Stage 33): a frame
   of 8.3 ms, of it the lab's steps no more than their budget (3 ms; Stage 36, §13.1). Until Stage 33: 60.
+  With a second core (Stage 164, §13.1) the steps are on a thread of their own beside the frame: the 3 ms, and
+  to 6.2 ms of it while the screen does not wait for its lab.
 - **A checked step within the budget** (Stage 113, `docs/TDD_113_CHECKED_STEP.md`): the screen checks every invariant
   on a frame's first step (Stage 36), so that step's check is paid every frame; a check that costs the whole budget
   holds the clock to a step a frame, slower than real time at every speed (the user's report: Le Chatelier's bench,

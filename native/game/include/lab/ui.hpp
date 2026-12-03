@@ -101,6 +101,18 @@ public:
 	// runs the clock slower, never the picture. 0 (as opened): no budget, every step a frame asks is run (up to
 	// twenty seconds' worth). The steps are the same steps however they fall into frames (D1).
 	void set_budget(double ms);
+	// (Stage 164, GAME_SPEC §13.1) The lab's steps on a thread of their own: a frame asks its steps of it and
+	// returns, and the screen is painted (draw(), optics()) while they run; anything else asked of the screen waits
+	// for them first, so a frame's steps are run for whoever looks. The same steps (D1). Under a budget the steps
+	// have it whoever waits, as on the screen's own thread, and past it go on while nobody waits for the lab, until
+	// they have had `most_ms` (0: the budget alone). Off as a screen opens: a host with a second core turns it on,
+	// and gives `most_ms` most of a frame.
+	void set_threaded(bool on, double most_ms = 0.0);
+	bool threaded() const;
+	// How many times something asked of the screen found a frame's steps on their thread and waited for them (one a
+	// frame, for a host that asks in the right order: what it paints with, draw(), optics(), view(), scene_view() and
+	// view_moving(), never waits).
+	int64_t waits() const;
 	// The debug infrared view (GAME_SPEC §12.4, Stage 46): the whole picture as an 8-14 um thermal camera sees it, a
 	// temperature a colour (the debug panel's "infrared"); off as opened.
 	void set_infrared(bool on);
@@ -154,6 +166,8 @@ public:
 	const Spectrometer *probe(std::string_view viewer) const;
 	const Picture *screen(std::string_view viewer) const;
 
+	// The screen's lab. (Stage 164) With the steps on their thread, asked for again after each frame: asking waits
+	// for the frame's steps, and a reference kept over a frame does not.
 	Lab &lab();
 	// A tutorial over the lab (GAME_SPEC §13.2): its card above the readout,
 	// and a pointer at what its step asks for. false, with the reason, for a

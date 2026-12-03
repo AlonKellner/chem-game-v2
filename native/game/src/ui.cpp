@@ -1,12 +1,271 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "ui_impl.hpp"
+
+#include <cstring>
+#include <system_error>
 #include "schema_check.hpp"
+
+#if defined(__unix__) || defined(__APPLE__)
+#include <pthread.h>
+#define LAB_STEPPER_PTHREAD 1
+#endif
+#if defined(__APPLE__)
+#include <pthread/qos.h>
+#endif
 
 namespace lab {
 
 Ui::Ui(std::unique_ptr<Impl> impl) :
 		impl_(std::move(impl)) {}
 Ui::~Ui() = default;
+
+// ---- the lab's steps on a thread of their own (Stage 164, GAME_SPEC §13.1) ----
+//
+// A frame's steps are asked of one thread, the stepper, and the frame returns: the screen is painted and its optical
+// scene made while they run. Whatever is next asked of the screen that could read or change the lab collects them
+// first (Impl::collect: the lab's every use from the screen's thread, and every method of Ui but its painting), so
+// to its caller a frame has run its steps as it always did. The steps are the lab's own (Lab::run, whole steps), so
+// they are the same steps (D1); which of them a frame holds is the clock's affair, as under a budget it always was.
+
+namespace {
+
+// whose steps this thread runs (the stepper's own mark: nothing it calls collects from itself)
+thread_local const void *stepping_for = nullptr;
+
+// The stepper's stack is a process's first thread's (8 MB), not a library's own for a thread it starts (half a
+// megabyte on macOS): the lab's steps are the same code on either thread, written for the first.
+constexpr size_t STEPPER_STACK = size_t{ 8 } << 20;
+
+// past its budget, the most of the CPU's time in one piece of a batch's steps (what the screen waits at most), ms
+constexpr double PIECE_MS = 1.0;
+
+} // namespace
+
+struct Ui::Impl::Stepper {
+#ifdef LAB_STEPPER_PTHREAD
+	pthread_t thread;
+	explicit Stepper(Impl &of) {
+		pthread_attr_t attr;
+		pthread_attr_init(&attr);
+		pthread_attr_setstacksize(&attr, STEPPER_STACK);
+#if defined(__APPLE__)
+		// (its work is the frame's own, as it was the screen's thread's: scheduled as that thread is, on the cores
+		// that thread has, not as a library's background work)
+		pthread_attr_set_qos_class_np(&attr, QOS_CLASS_USER_INTERACTIVE, 0);
+#endif
+		const int failed = pthread_create(
+				&thread, &attr,
+				[](void *impl) -> void * {
+					static_cast<Impl *>(impl)->work();
+					return nullptr;
+				},
+				&of);
+		pthread_attr_destroy(&attr);
+		if (failed != 0) {
+			throw std::system_error(failed, std::generic_category(), "the lab's stepping thread");
+		}
+	}
+	void join() { pthread_join(thread, nullptr); }
+#else
+	std::thread thread;
+	explicit Stepper(Impl &of) :
+			thread([&of] { of.work(); }) {}
+	void join() { thread.join(); }
+#endif
+};
+
+Ui::Impl::Impl() = default;
+
+Ui::Impl::~Impl() {
+	collect();
+	if (stepper) {
+		{
+			const std::lock_guard<std::mutex> lock(gate);
+			stepper_quit = true;
+		}
+		woke.notify_all();
+		stepper->join();
+	}
+}
+
+void Ui::Impl::work() {
+	stepping_for = this;
+	std::unique_lock<std::mutex> lock(gate);
+	for (;;) {
+		woke.wait(lock, [&] { return batch_pending || stepper_quit; });
+		if (stepper_quit) {
+			return;
+		}
+		batch_pending = false;
+		lock.unlock();
+		step_batch();
+		lock.lock();
+		batch_finished = true;
+		woke.notify_all();
+	}
+}
+
+void Ui::Impl::launch() {
+	if (!stepper) {
+		stepper = std::make_unique<Stepper>(*this);
+	}
+	yield.store(false);
+	{
+		const std::lock_guard<std::mutex> lock(gate);
+		batch_pending = true;
+		batch_finished = false;
+	}
+	in_flight = true;
+	woke.notify_all();
+}
+
+void Ui::Impl::collect() {
+	if (stepping_for == this) {
+		return;
+	}
+	if (in_flight) {
+		++waits;
+		yield.store(true);
+		{
+			std::unique_lock<std::mutex> lock(gate);
+			woke.wait(lock, [&] { return batch_finished; });
+			batch_finished = false;
+		}
+		in_flight = false; // (the lab is the screen's thread's again)
+		unfinished = true;
+	}
+	// (not under a painting: the view it reads stands until it is done)
+	if (unfinished && painting == 0) {
+		unfinished = false;
+		finish_batch();
+	}
+}
+
+// On the stepping thread: the frame's steps, as Ui::frame runs them, and after each of a tutorial's pieces whether
+// the tutorial would make anything of the lab as it stands (its step done, a failure): if so the batch ends there,
+// for the screen's thread to follow it; if not, what it tracks of the view is kept for it.
+void Ui::Impl::step_batch() {
+	Batch &b = batch;
+	Lab &l = *lab.held;
+	bool &first = b.first;
+	const double start = b.budget_ms > 0.0 ? clock_ms() : 0.0;
+	// Under a budget the steps have it whoever waits, as a frame's on the screen's own thread have (a screen that
+	// asks at once, its frames one upon another, must not find fewer steps run than it would have run itself); past
+	// it they go on while nobody waits for the lab, to the thread's most. Under none a frame holds its steps whoever
+	// asks, as it always did.
+	const double most_ms = std::max(b.budget_ms, b.most_ms);
+	const auto until = [&] { return yield.load() ? b.budget_ms : most_ms; };
+	const auto spent = [&] { return b.budget_ms > 0.0 ? clock_ms() - start >= until() : b.steps >= 1200; };
+	const auto fits = [&]() -> int64_t {
+		if (!(b.budget_ms > 0.0)) {
+			return 1200 - b.steps;
+		}
+		// (past the budget a piece is a millisecond's steps at most: the screen, when it asks, waits no longer)
+		const double each = std::max((clock_ms() - start) / static_cast<double>(std::max<int64_t>(b.steps, 1)), 1e-6);
+		const double left = until() - (clock_ms() - start), within = b.budget_ms - (clock_ms() - start);
+		return std::clamp<int64_t>(static_cast<int64_t>((within > 0.0 ? within : std::min(left, PIECE_MS)) / each), 1, b.steps < 9 ? 8 : 1 << 20);
+	};
+	while (b.ok && b.done < b.owed && !b.stopped && !(b.done > 0 && spent())) {
+		const int64_t before = l.step();
+		int64_t ran = 0;
+		l.set_checking(first || b.check_all);
+		Lab::RunOptions o;
+		o.stop_on_ring = true;
+		o.longest = b.longest;
+		o.whole = true;
+		o.most_steps = first && !b.check_all ? 1 : std::max<int64_t>(fits(), 1);
+		b.ok = l.run(b.guided ? std::min(b.owed - b.done, static_cast<int64_t>(TICKS_PER_SECOND)) : b.owed - b.done, b.why, o, &ran);
+		l.set_checking(false);
+		first = false;
+		b.done += ran;
+		b.steps += l.step() - before;
+		b.stopped = b.ok && l.rang();
+		if (b.guided && b.ok && !b.stopped) {
+			const LabView now = composed(l.view(), b.query, b.only);
+			TutorialScreen screen = b.screen;
+			screen.broken = l.failed();
+			if (!tutorial->settled(now, screen)) {
+				break;
+			}
+			b.samples.push_back(tutorial->sampled(now));
+		}
+	}
+}
+
+// On the screen's thread, the batch collected: what Ui::frame does after its steps. A tutorial's batch ends where the
+// tutorial makes something of the lab; followed, where the frame's own loop would go straight on (its clock not
+// held, nothing of a budget spent), the rest of the frame's steps are run at once, so a frame under no budget holds
+// the steps it always held.
+void Ui::Impl::finish_batch() {
+	Batch &b = batch;
+	if (b.ok && b.stopped) {
+		ring();
+	}
+	if (!b.ok) {
+		message = b.why; // (before the view and the tutorial's following, as a frame says it)
+	}
+	refresh();
+	if (tutorial) {
+		for (const std::vector<std::optional<double>> &sample : b.samples) {
+			tutorial->merge(sample);
+		}
+	}
+	b.samples.clear();
+	follow();
+	if (b.guided && tutorial && b.ok && !b.stopped && b.done < b.owed && !held() && !paused && !(b.budget_ms > 0.0) && b.steps < 1200) {
+		b.screen = screen_now();
+		launch();
+		collect();
+		return;
+	}
+	owed = std::min(owed - static_cast<double>(b.done), std::max(b.asked, 1.0));
+	if (b.stopped) {
+		owed = std::min(owed, 0.0);
+	}
+	achieved = 0.9 * achieved + 0.1 * (static_cast<double>(b.done) / TICKS_PER_SECOND / b.seconds);
+	if (held() || paused) {
+		owed = 0.0;
+	}
+}
+
+void Ui::Impl::frame_threaded(int64_t owed_ticks, int64_t longest, double asked, double seconds) {
+	if (tutorial && (held() || paused)) {
+		// (its clock stands: nothing runs, as the frame's own loop finds)
+		owed = std::min(owed, std::max(asked, 1.0));
+		achieved = 0.9 * achieved;
+		owed = 0.0;
+		return;
+	}
+	batch = Batch{};
+	batch.owed = owed_ticks;
+	batch.longest = longest;
+	batch.check_all = check_every_step;
+	batch.guided = tutorial != nullptr;
+	batch.budget_ms = budget_ms;
+	batch.most_ms = thread_most_ms;
+	batch.asked = asked;
+	batch.seconds = seconds;
+	batch.query = supplies_query;
+	batch.only = capture_only;
+	if (tutorial) {
+		batch.screen = screen_now();
+	}
+	launch();
+}
+
+void Ui::set_threaded(bool on, double most_ms) {
+	impl_->collect();
+	impl_->threaded = on;
+	impl_->thread_most_ms = most_ms > 0.0 ? most_ms : 0.0;
+}
+
+bool Ui::threaded() const {
+	return impl_->threaded;
+}
+
+int64_t Ui::waits() const {
+	return impl_->waits;
+}
 
 std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why) {
 	return open(bench_json, why, builtin_tables());
@@ -17,16 +276,23 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	// (Stage 71) a lab's save (the debug panel's export) opens as it was saved; a bench, at its start
 	const nlohmann::json head = nlohmann::json::parse(bench_json, nullptr, false);
 	const bool saved = head.is_object() && head.value("format", "") == "chem-save/1";
+	impl->lab.of = impl.get();
 	impl->lab = saved ? Lab::load(std::string(bench_json), why, tables) : Lab::open(bench_json, why, tables);
 	if (!impl->lab) {
 		return nullptr;
 	}
 	impl->bench = std::string(bench_json);
+	// (Stage 164) LAB_THREADED=1 in the environment: every screen of the process steps its lab on its thread, for
+	// running the screen's own tests so (a measuring aid: a host asks with set_threaded)
+	if (const char *asked = std::getenv("LAB_THREADED")) {
+		impl->threaded = std::strcmp(asked, "1") == 0;
+	}
 	impl->refresh();
 	return std::unique_ptr<Ui>(new Ui(std::move(impl)));
 }
 
 void Ui::pointer(float x, float y, bool down, int mods) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
 	// press, and its bar held follows the pointer until it is let go
@@ -258,6 +524,7 @@ bool from_base64(const std::string &in, std::vector<uint8_t> &out) {
 } // namespace
 
 bool Ui::add_pictures(std::string_view text, std::string &why) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	json j;
 	try {
 		j = json::parse(text);
@@ -291,6 +558,7 @@ bool Ui::add_pictures(std::string_view text, std::string &why) {
 }
 
 std::string Ui::pictures() {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	json list = json::array();
 	for (const auto &[key, p] : impl_->pictures) {
 		list.push_back({ { "key", key }, { "w", p.w }, { "h", p.h }, { "rgb", to_base64(p.rgb) } });
@@ -300,10 +568,12 @@ std::string Ui::pictures() {
 }
 
 bool Ui::pictures_changed() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->pictures_new;
 }
 
 void Ui::capture_pictures() {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	if (m.capturing.valid()) {
 		m.pictures[m.capturing_key] = m.capturing.get();
@@ -317,6 +587,7 @@ void Ui::capture_pictures() {
 }
 
 std::string Ui::picture_keys() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	json list = json::array();
 	for (const ItemView &s : impl_->view.supplies) {
 		list.push_back({ { "id", s.id }, { "key", Impl::picture_key(s) } });
@@ -325,6 +596,7 @@ std::string Ui::picture_keys() const {
 }
 
 bool Ui::capture_picture(const std::string &supply) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	for (const ItemView &s : std::vector<ItemView>(m.view.supplies)) {
 		if (s.id == supply) {
@@ -336,11 +608,13 @@ bool Ui::capture_picture(const std::string &supply) {
 }
 
 void Ui::set_capture_ahead(bool on) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->capture_ahead = on;
 }
 
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
+	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
 	if (m.shown_scene) { // a scene of the optics alone: no clock, no lab
 		m.clock += seconds > 0.0 ? seconds : 0.0;
 		return;
@@ -381,6 +655,21 @@ void Ui::frame(double seconds) {
 		}
 		m.owed += asked;
 		const auto owed = static_cast<int64_t>(std::floor(m.owed + 1e-3)); // (a frame of 1/60 s at 1x: a million ticks, however rounded)
+		if (m.threaded) {
+			// (Stage 164) the steps asked of the stepping thread: collected, with what the screen makes of them, at the
+			// next thing asked of the screen. The picture made meanwhile is of the lab as these steps began: its view
+			// made again first where the lab was changed behind the screen (a command given to lab() itself)
+			if (m.lab->stamp() != m.viewed) {
+				m.refresh();
+			}
+			m.frame_threaded(owed, longest, asked, seconds);
+			m.clock += seconds;
+			if (!m.in_flight) {
+				m.refresh();
+				m.follow();
+			}
+			return;
+		}
 		std::string why;
 		bool ok = true, first = true, stopped = false;
 		int64_t done = 0, steps = 0;
@@ -454,16 +743,19 @@ void Ui::frame(double seconds) {
 }
 
 std::string Ui::take_export() {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	std::string out;
 	out.swap(impl_->exported);
 	return out;
 }
 
 std::vector<exports::File> Ui::exports() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->make_exports();
 }
 
 std::vector<exports::File> Ui::take_exports() {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	std::vector<exports::File> out;
 	out.swap(impl_->asked_exports);
 	return out;
@@ -471,6 +763,7 @@ std::vector<exports::File> Ui::take_exports() {
 
 const DrawList &Ui::draw() {
 	Impl &m = *impl_;
+	const Impl::Painting painting(m); // (Stage 164: the view stands while it is painted)
 	if (m.shown_scene) {
 		// the scene's own picture, and over it the experiments' button and list
 		m.list = m.shown_scene->draw();
@@ -482,6 +775,7 @@ const DrawList &Ui::draw() {
 }
 
 const OpticsScene &Ui::optics() {
+	const Impl::Painting painting(*impl_); // (Stage 164: the view stands while the scene is made of it)
 	if (impl_->shown_scene) {
 		return impl_->shown_scene->optics();
 	}
@@ -490,20 +784,23 @@ const OpticsScene &Ui::optics() {
 }
 
 Lab &Ui::lab() {
-	return *impl_->lab;
+	return *impl_->lab; // (collected first: Impl::Held)
 }
 
 const Spectrometer *Ui::probe(std::string_view viewer) const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	const auto found = impl_->viewers.find(std::string(viewer));
 	return found == impl_->viewers.end() ? nullptr : &found->second.probe;
 }
 
 const Picture *Ui::screen(std::string_view viewer) const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	const auto found = impl_->viewers.find(std::string(viewer));
 	return found == impl_->viewers.end() || !found->second.plotted ? nullptr : &found->second.picture;
 }
 
 bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	std::unique_ptr<Tutorial> t = Tutorial::open(tutorial_json, m.view, why);
 	if (!t) {
@@ -518,14 +815,17 @@ bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
 }
 
 void Ui::set_strict(bool strict) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->strict = strict;
 }
 
 bool Ui::strict() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->strict;
 }
 
 bool Ui::experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	const json doc = json::parse(catalogue_json, nullptr, false);
 	if (doc.is_discarded() || !doc.is_object() || !doc.contains("format") || doc.at("format") != "chem-experiments/1" || !doc.contains("experiments") ||
@@ -626,6 +926,7 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 }
 
 bool Ui::choose(std::string_view id, std::string &why) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	for (int k = 0; k < static_cast<int>(m.catalogue.size()); ++k) {
 		if (m.catalogue[static_cast<size_t>(k)].id == id) {
@@ -637,10 +938,12 @@ bool Ui::choose(std::string_view id, std::string &why) {
 }
 
 std::string Ui::experiment() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->shown_k >= 0 ? impl_->catalogue[static_cast<size_t>(impl_->shown_k)].id : std::string();
 }
 
 std::string Ui::progress() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	nlohmann::json done = nlohmann::json::array();
 	for (const std::string &id : impl_->done) {
 		done.push_back(id);
@@ -649,6 +952,7 @@ std::string Ui::progress() const {
 }
 
 bool Ui::set_progress(std::string_view progress_json, std::string &why) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	const nlohmann::json j = nlohmann::json::parse(progress_json, nullptr, false);
 	if (j.is_discarded() || !j.is_object() || j.value("format", "") != "chem-progress/1" || !j.contains("done") || !j.at("done").is_array()) {
 		why = "progress is {\"format\": \"chem-progress/1\", \"done\": [ids]}";
@@ -667,14 +971,17 @@ bool Ui::set_progress(std::string_view progress_json, std::string &why) {
 }
 
 const Tutorial *Ui::tutorial() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->tutorial.get();
 }
 
 std::string Ui::selected() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->selected >= 0 ? impl_->id(impl_->selected) : std::string();
 }
 
 std::vector<std::string> Ui::selection() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	std::vector<std::string> out;
 	for (const int i : impl_->group) {
 		out.push_back(impl_->id(i));
@@ -683,6 +990,7 @@ std::vector<std::string> Ui::selection() const {
 }
 
 void Ui::key(Key key, uint32_t codepoint) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (key == KeyView) {
 		reset_view();
 		return;
@@ -692,6 +1000,7 @@ void Ui::key(Key key, uint32_t codepoint) {
 }
 
 void Ui::zoom(float x, float y, float factor) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (impl_->menu) { // the experiments' list, while it is open (Stage 78): the wheel scrolls it, a row a notch
 		if (factor > 0.0f && factor != 1.0f && std::isfinite(factor)) {
 			impl_->menu_scroll(factor > 1.0f ? -1 : 1);
@@ -718,6 +1027,7 @@ void Ui::zoom(float x, float y, float factor) {
 }
 
 void Ui::pan(float dx, float dy) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
 	if (m.menu) { // and a trackpad's two fingers scroll it (Stage 78)
 		if (std::isfinite(dy)) {
@@ -731,6 +1041,7 @@ void Ui::pan(float dx, float dy) {
 }
 
 void Ui::reset_view() {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->set_view(view_whole(Impl::VIEW_ROOM));
 }
 
@@ -751,10 +1062,12 @@ ViewRoom Ui::view_room() {
 }
 
 const std::string &Ui::message() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->message;
 }
 
 bool Ui::thermal(std::string_view camera, ThermalShown &out) const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	const auto found = impl_->cameras.find(std::string(camera));
 	if (found == impl_->cameras.end() || !found->second.last.done) {
 		return false;
@@ -765,40 +1078,49 @@ bool Ui::thermal(std::string_view camera, ThermalShown &out) const {
 }
 
 void Ui::set_infrared(bool on) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->infrared = on;
 }
 
 bool Ui::infrared() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->infrared;
 }
 
 double Ui::room_level() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->room_level;
 }
 
 void Ui::set_budget(double ms) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	impl_->budget_ms = ms > 0.0 ? ms : 0.0;
 }
 
 void Ui::set_clock(std::function<double()> ms_now) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (ms_now) {
 		impl_->clock_ms = std::move(ms_now);
 	}
 }
 
 double Ui::achieved() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->achieved;
 }
 
 double Ui::speed() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->speed;
 }
 
 bool Ui::paused() const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->paused;
 }
 
 bool Ui::locate(std::string_view what, float &x, float &y) const {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	if (!impl_->locate(what, x, y)) {
 		return false;
 	}

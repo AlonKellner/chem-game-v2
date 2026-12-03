@@ -139,6 +139,7 @@ paragraph: a line break inside one reads as a space.
   `hold`, `invert`, `unpour`, `cap` (pouring as a control: a held pour's `pour {from, rate}`, a placed pour's cap);
   signals: `part`, `scrap`, `sense`, `unsense`, `set`, `wire`, `unwire`, `rig`, `unrig`, `reset`, `ack`, `circuit`, `uncircuit`), with reports, events, a SHA-256 digest of the whole state (`sha256.hpp`), and save/load.
   `ui.hpp`: `Ui`, the screen (GAME_SPEC §13.1): a pointer in, lab commands (a frame's steps under a budget of the CPU's time, `set_budget`: the same cost at any speed, Stage 36), a draw list in two parts and the optical pass's scene out;
+  (Stage 164) `Ui::set_threaded(on, most_ms)`, `threaded`, `waits`: a frame's steps on one thread of the screen's own, the stepper (`ui.cpp`: `Impl::work`, `launch`, `step_batch`, `collect`, `finish_batch`; `ui_impl.hpp`: `Impl::Batch`, `Impl::Held`, the lab's handle that collects first, `Impl::Painting`, under which a view stands), collected by whatever is next asked of the screen but its painting (`draw`, `optics`, `view`, `scene_view`, `view_moving`); `LAB_THREADED=1` for every screen of a process; `tutorial.hpp`: `Tutorial::settled`, `sampled`, `merge` (what the stepper asks of a tutorial after each second, and keeps for it); `native/tests/game/test_threaded.cpp`.
   every gesture is decided here, not in a host: the selection, the drawer of signal parts, wiring from ports, the part editor, the viewer's probe;
   and the view of the room (Stage 42: 1x to 16x, the room laid out anew at it;
   while it moves the scene stands, `view_moving`).
@@ -319,6 +320,7 @@ paragraph: a line break inside one reads as a space.
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
   Stage 145: `cg_lab_notebook` (json, csv, wide), `cg_ui_exports` and `cg_ui_take_exports` (`cg_exports`: named files, borrowed).
   Stage 147: `cg_lab_readings` (a record's readings of the lab now, JSON).
+  Stage 164: `cg_ui_set_threaded(ui, on, most_ms)` (the lab's steps on a thread of their own: a frame returns and the screen is painted while they run; any other call waits for them first; past the budget they go on to `most_ms` while no call waits) and `cg_ui_waits` (how many calls waited).
 
 ## `native/hosts/headless/`
 
@@ -334,6 +336,7 @@ paragraph: a line break inside one reads as a space.
   Stage 154: a `pace` sample checks the first step of each frame (the 10x cap) against every invariant, as the screen does.
   Stage 157: `pace` samples each point at the 100x step's cap too (`sample`'s speed; the JSON's `x100`); `data/pace.json`'s `x100` held alike by `tools/check_pace.py`.
   Stage 163: `tools/check_pace.py`'s `judged()` (a run short in its CPU alone run once more) and `recorded()` (`--record SURVEY...`: the slowest CPU of several surveys, their steps alike or nothing recorded).
+  Stage 164: `tools/pace_survey.py` also counts the experiments under 100x with the steps on a thread of their own (0.75 of a frame's CPU in place of 0.36). `study speed`: a last row a scene with the steps on their thread, frames on a 120 Hz beat (`CHEM_SPEED_AT`: the budgeted rows' speed; `CHEM_SPEED_THREAD_MS`: the thread's most), and under each budgeted row the clock's speed over the run and the screen's thread's time on its lab.
   Stage 149: `pace`'s JSON with `cost` and `cost_all` (the worst sample's and every sample's CPU by the step's parts, as shares; `-v` prints each sample's; `tools/pace_survey.py`'s column, the two largest); `pace EXPERIMENT --corpus FILE [--no-samples]` (the play's own settlings, a JSON line each with all that makes the cell again alone: by the cell's standing and the species it held, the first, the 10th, 100th and 1000th and the one of the most rounds; `session:NAME` a session's commands, `scene:NAME` a scene made for the corpus, `native/tests/data/corpus/NAME.json`); `tools/corpus.py` (every experiment, both sessions and the made scene `pressed` played so into `build/corpus/`, then the sample checked in, `native/tests/data/corpus/settled.jsonl`: every key once, then the experiments in turn up to its size; `chem_tests`' `test_corpus.cpp` makes each line's cell again alone and holds its settling to the line, to the quantum).
   Stage 143: `schema [FORMAT | --write DIR | --check FORMAT FILE...]` (the formats' JSON Schemas, `make schema` into `data/schema/`; a file checked against its format); `run` checks its session first.
   Stage 145: `run SESSION --export DIR` (the notebook at the end, its three formats).
@@ -347,6 +350,7 @@ paragraph: a line break inside one reads as a space.
   Stage 96: the passes over the rectangles in runs of one pipeline (every rectangle's corners, then every rectangle's pixels; a pixel in two rectangles the first's by where it is, the rectangles in a buffer of the passes): a barrier or a change of pipeline between two dispatches costs 1.2 ms on the machine measured.
   No game logic.
   Stage 145: `keep_exports`, the notebook's export set written byte for byte into `user://exports/<date>_<time>.<ms>/` (`exports_folder()`).
+  Stage 164: the lab's steps on their own thread wherever there is a second core (`LAB_THREADED=0`: as before), their most three quarters of the display's frame (`thread_most`) past the 3 ms budget; a frame asks progress, pictures and exports before `cg_ui_frame`, and after it only the scene and the draw list; a frame asked by hand (`frame`) runs its steps before it returns.
 
 ## `engines/godot/`
 

@@ -169,6 +169,16 @@ CG_API void cg_ui_frame(cg_ui *ui, double seconds);
  * cg_ui_frame runs whole steps until it has spent it and carries the rest, so a frame costs the same at any
  * speed of the clock and a heavy moment runs the clock slower. 0 (as opened): every step asked is run. */
 CG_API void cg_ui_set_budget(cg_ui *ui, double ms);
+/* (Stage 164; lab::Ui::set_threaded) The lab's steps on a thread of their own, for a host with a second core: a
+ * cg_ui_frame asks its steps of it and returns, and what the host paints with (cg_ui_draw, cg_ui_optics, and
+ * cg_ui_playing and cg_ui_play_shot) is answered while they run; any other call on the screen waits for them first,
+ * so each finds the frame's steps run. A host calls those others before its cg_ui_frame, and still calls everything
+ * on its one thread. Under a budget (cg_ui_set_budget) the steps have it whoever waits, and past it go on while no
+ * call waits for the lab, until they have had most_ms (most of a frame; 0: the budget alone). The same steps (D1).
+ * Off as opened. cg_ui_waits: how many calls so far waited for a frame's steps (one a frame, for a host that asks
+ * in that order). */
+CG_API void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms);
+CG_API int64_t cg_ui_waits(cg_ui *ui);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */

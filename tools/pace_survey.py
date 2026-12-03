@@ -24,6 +24,7 @@ import sys
 import time
 
 TOOL = 'native/build-core/chem_tool'
+THREAD_SHARE = 0.75  # (Stage 164) the steps' share of a frame on a thread of their own (GAME_SPEC §13.1; the Godot host's)
 
 
 def survey(experiment, limit_s):
@@ -76,6 +77,10 @@ def main():
 	print('\n%d experiments, %d under 10x: %s' % (len(rows), len(slow), ', '.join(slow)))
 	under = [r['id'] for r in rows if r.get('x100', {}).get('worst_speed', 0.0) < 100.0]
 	print('%d under 100x at 100x\'s cap (Stage 157): %s' % (len(under), ', '.join(sorted(under, key=lambda i: next(r.get('x100', {}).get('worst_speed', 0.0) for r in rows if r['id'] == i)))))
+	# (Stage 164) the same with the steps on a thread of their own: three quarters of a frame's CPU in place of 0.36
+	threaded = {r['id']: THREAD_SHARE * r.get('x100', {}).get('worst', 0.0) for r in rows}
+	under = sorted((i for i in threaded if threaded[i] < 100.0), key=lambda i: threaded[i])
+	print('%d under 100x at 100x\'s cap with the steps on their own thread (Stage 164, %.2f of a frame): %s' % (len(under), THREAD_SHARE, ', '.join('%s %.0fx' % (i, threaded[i]) for i in under)))
 	return 0
 
 

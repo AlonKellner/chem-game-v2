@@ -255,6 +255,31 @@ int main(void) {
 		fprintf(stderr, "the experiment chosen has a tutorial, or the mode did not stay\n");
 		return 1;
 	}
+	/* Stage 164: the lab's steps on their own thread: painted while a frame's steps run, collected by the next call */
+	cg_ui_set_threaded(ui, 1, 6.0);
+	signals.size = sizeof signals;
+	if (cg_ui_signals(ui, &signals) == CG_OK && signals.paused != 0) { /* (the alarm's pause, kept by the screen: the clock set going) */
+		if (!cg_ui_locate(ui, "pause", &x, &y)) {
+			fprintf(stderr, "the pause button is not on the screen\n");
+			return 1;
+		}
+		cg_ui_pointer(ui, x, y, CG_POINTER_DOWN);
+		cg_ui_pointer(ui, x, y, 0);
+	}
+	const int64_t waited = cg_ui_waits(ui);
+	cg_ui_frame(ui, 1.0 / 60.0);
+	list.size = sizeof list;
+	optics.size = sizeof optics;
+	if (cg_ui_draw(ui, &list) != CG_OK || cg_ui_optics(ui, &optics) != CG_OK || cg_ui_playing(ui) != NULL || cg_ui_waits(ui) != waited) {
+		fprintf(stderr, "painting waited for the frame's steps (%lld waits)\n", (long long)(cg_ui_waits(ui) - waited));
+		return 1;
+	}
+	(void)cg_ui_message(ui);
+	if (cg_ui_waits(ui) != waited + 1) {
+		fprintf(stderr, "a call on the screen did not collect the frame's steps (%lld waits)\n", (long long)(cg_ui_waits(ui) - waited));
+		return 1;
+	}
+	cg_ui_frame(ui, 1.0 / 60.0); /* (closed with a frame's steps in flight) */
 	cg_ui_close(ui);
 	printf("capi_c_smoke: %s\n", cg_build_name());
 	return 0;
