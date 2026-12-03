@@ -237,7 +237,7 @@ joint solve takes them today. A phase is there or not by the sign of its saturat
 | 152.3 | The open cell: a gas, a liquid, what is dissolved and solids; mixtures and solids that form | Done: within three quanta of the settling on ten cells made by hand (Measured) |
 | 152.4 | The corpus's open cells: the rest's measure in quanta, the activity model's range, the entropy's order | Done: 1,420 of 1,429 |
 | 152.5 | GAME_SPEC §8, `CLAUDE.md`, `docs/ARCHITECTURE.md`, CHANGELOG | Done |
-| 152.6 | The commit gate, the pre-land, the user's sign-off | |
+| 152.6 | The commit gate, the pre-land, the user's sign-off; the roadmap's row marked | Done: signed off 2026-12-03 ("Approved, land 152 and proceed") |
 
 Left to stages of their own: the sealed cell, the pressed layer and the open rigid cell's draw (the corpus has 124
 sealed and 4 pressed); the slopes other solves want; the solve in the step (T-CORE-6).
