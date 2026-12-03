@@ -1,12 +1,62 @@
 {
 	"format": "chem-tutorial/1",
-	"note": "An experiment (GAME_SPEC §9 Cells and circuits, §13; Stage 151) on data/benches/iodide_electrolysis.json: potassium iodide with phenolphthalein split by a current between two graphite rods; the cathode's side turns pink and gives hydrogen, the anode's turns yellow-brown with iodine.",
+	"note": "An experiment (GAME_SPEC §9 Cells and circuits, §13; Stage 151) on data/benches/iodide_electrolysis.json: potassium iodide with phenolphthalein split by a current between two graphite rods, a porous divider between them (Stage 155); the cathode's side turns pink and gives hydrogen, the anode's turns yellow-brown with iodine.",
 	"title": "Experiment: potassium iodide split by a current",
 	"bench": "../benches/iodide_electrolysis.json",
 	"report": [
-		{"label": "the side that turned pink", "single": true, "choices": [{"label": "the cathode's (the supply's -)", "truth": "1"}, {"label": "the anode's (the supply's +)", "truth": "0"}], "why": "At the cathode water takes electrons: 2 H2O + 2 e- -> H2 + 2 OH-. The hydroxide makes the solution there basic, and phenolphthalein turns pink above pH 8 or so."},
-		{"label": "the gas at the cathode", "single": true, "choices": [{"label": "hydrogen", "truth": "1"}, {"label": "oxygen", "truth": "0"}, {"label": "iodine vapour", "truth": "0"}], "why": "Potassium is far too reactive to come out of water: water itself is reduced, to hydrogen and hydroxide."},
-		{"label": "the yellow-brown at the anode", "single": true, "choices": [{"label": "iodine, as triiodide", "truth": "1"}, {"label": "potassium", "truth": "0"}, {"label": "copper", "truth": "0"}], "why": "At the anode iodide gives up electrons more readily than water does: 2 I- -> I2 + 2 e-, and the iodine joins the iodide around it as I3-, yellow-brown."}
+		{
+			"label": "the side that turned pink",
+			"single": true,
+			"choices": [
+				{
+					"label": "the cathode's (the supply's -)",
+					"truth": "1"
+				},
+				{
+					"label": "the anode's (the supply's +)",
+					"truth": "0"
+				}
+			],
+			"why": "At the cathode water takes electrons: 2 H2O + 2 e- -> H2 + 2 OH-. The hydroxide makes the solution there basic, and phenolphthalein turns pink above pH 8 or so."
+		},
+		{
+			"label": "the gas at the cathode",
+			"single": true,
+			"choices": [
+				{
+					"label": "hydrogen",
+					"truth": "1"
+				},
+				{
+					"label": "oxygen",
+					"truth": "0"
+				},
+				{
+					"label": "iodine vapour",
+					"truth": "0"
+				}
+			],
+			"why": "Potassium is far too reactive to come out of water: water itself is reduced, to hydrogen and hydroxide."
+		},
+		{
+			"label": "the yellow-brown at the anode",
+			"single": true,
+			"choices": [
+				{
+					"label": "iodine, as triiodide",
+					"truth": "1"
+				},
+				{
+					"label": "potassium",
+					"truth": "0"
+				},
+				{
+					"label": "copper",
+					"truth": "0"
+				}
+			],
+			"why": "At the anode iodide gives up electrons more readily than water does: 2 I- -> I2 + 2 e-, and the iodine joins the iodide around it as I3-, yellow-brown."
+		}
 	],
 	"steps": [
 		{
@@ -15,28 +65,124 @@
 			"text": "Drag the left graphite rod (the anode) into the beaker, then the right one (the cathode): each stands on its own side.",
 			"why": "Graphite conducts but takes no part: what the current does, it does to the solution.",
 			"checks": [
-				{"text": "the anode in the solution", "when": {"item": "anode", "stands_in": "beaker"}},
-				{"text": "the cathode in the solution", "when": {"item": "cathode", "stands_in": "beaker"}}
+				{
+					"text": "the anode in the solution",
+					"when": {
+						"item": "anode",
+						"stands_in": "beaker"
+					}
+				},
+				{
+					"text": "the cathode in the solution",
+					"when": {
+						"item": "cathode",
+						"stands_in": "beaker"
+					}
+				}
 			],
-			"play": [{"drag": ["item:anode", "item:beaker"]}, {"drag": ["item:cathode", "item:beaker"]}]
+			"play": [
+				{
+					"drag": [
+						"item:anode",
+						"item:beaker"
+					]
+				},
+				{
+					"drag": [
+						"item:cathode",
+						"item:beaker"
+					]
+				}
+			]
+		},
+		{
+			"title": "A porous divider",
+			"text": "Select the beaker and click \"divider\": a porous divider stands between the two rods.",
+			"why": "The current still runs through it (ions cross its pores), but the two halves can no longer pour into each other: what each electrode makes stays on its own side.",
+			"checks": [
+				{
+					"text": "the divider in",
+					"when": {
+						"item": "beaker",
+						"divided": true
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "item:beaker"
+				},
+				{
+					"click": "divider:beaker"
+				}
+			]
 		},
 		{
 			"title": "The current",
 			"text": "Click the supply's red terminal (+), then the anode's top; its black terminal (-), then the cathode's top. Select the supply, type 6 and click \"set volts\".",
 			"why": "The supply pushes electrons into the cathode and pulls them out of the anode: what is reduced takes them at the cathode, what is oxidised gives them up at the anode.",
 			"checks": [
-				{"text": "the supply set to 6 V", "when": {"quantity": {"item": "psu", "what": "set_volts"}, "compare": "above", "value": 5.9}},
-				{"text": "a current flows", "wait": true, "when": {"quantity": {"item": "psu", "what": "amps"}, "compare": "above", "value": 0.05}}
+				{
+					"text": "the supply set to 6 V",
+					"when": {
+						"quantity": {
+							"item": "psu",
+							"what": "set_volts"
+						},
+						"compare": "above",
+						"value": 5.9
+					}
+				},
+				{
+					"text": "a current flows",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "psu",
+							"what": "amps"
+						},
+						"compare": "above",
+						"value": 0.05
+					}
+				}
 			],
-			"play": [{"click": "jack:psu.pos"}, {"click": "clip:anode"}, {"click": "jack:psu.neg"}, {"click": "clip:cathode"}, {"click": "item:psu"}, {"type": "6"}, {"click": "volts:psu"}]
+			"play": [
+				{
+					"click": "jack:psu.pos"
+				},
+				{
+					"click": "clip:anode"
+				},
+				{
+					"click": "jack:psu.neg"
+				},
+				{
+					"click": "clip:cathode"
+				},
+				{
+					"click": "item:psu"
+				},
+				{
+					"type": "6"
+				},
+				{
+					"click": "volts:psu"
+				}
+			]
 		},
 		{
 			"part": "Watch",
 			"title": "Two colours",
-			"text": "Watch the two sides: pink spreads from the cathode, yellow-brown from the anode, and hydrogen bubbles up.",
-			"why": "Each electrode changes the solution beside it. The two sides mix slowly, through the middle: watch while the current runs.",
+			"text": "Watch the two sides: pink spreads on the cathode's side, yellow-brown on the anode's, each held on its own side by the divider; hydrogen bubbles up.",
+			"why": "Each electrode changes the solution beside it, and the divider keeps the two apart: without it they mix through the middle within minutes.",
 			"checks": [
-				{"text": "twenty seconds", "wait": true, "when": {"step_s": 20}}
+				{
+					"text": "a minute",
+					"wait": true,
+					"when": {
+						"step_s": 60
+					}
+				}
 			]
 		}
 	]

@@ -204,10 +204,10 @@
 			"worst": 52.0
 		},
 		"iodide_electrolysis": {
-			"all_steps": 637,
-			"most_steps": 286,
-			"samples": 3,
-			"worst": 75.9
+			"all_steps": 765,
+			"most_steps": 287,
+			"samples": 5,
+			"worst": 70.7
 		},
 		"iodine_clock": {
 			"all_steps": 1684,

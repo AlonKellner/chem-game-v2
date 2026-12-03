@@ -276,8 +276,9 @@ TEST_CASE("experiment iodide_electrolysis: followed with its own gestures, stric
 	completed(p);
 	const ItemView b = p.item("beaker");
 	MESSAGE("pink: ", side_mol(b, true, "phenolphthalein_dianion"), " mol on the cathode's side, ", side_mol(b, false, "phenolphthalein_dianion"), " on the anode's");
-	CHECK(side_mol(b, true, "phenolphthalein_dianion") > 2.0 * side_mol(b, false, "phenolphthalein_dianion"));
-	CHECK(side_mol(b, false, "triiodide_ion") > 2.0 * side_mol(b, true, "triiodide_ion"));
+	CHECK(b.divider_mm > 0.0); // (Stage 155: behind a divider, the colours kept apart)
+	CHECK(side_mol(b, true, "phenolphthalein_dianion") > 10.0 * side_mol(b, false, "phenolphthalein_dianion"));
+	CHECK(side_mol(b, false, "triiodide_ion") > 10.0 * side_mol(b, true, "triiodide_ion"));
 }
 
 TEST_CASE("experiment iodide_electrolysis: played as a person plays it, strict, it completes (Stage 151)") {
@@ -353,4 +354,26 @@ TEST_CASE("experiment battery: followed with its own gestures, free, it complete
 	pupil::Pupil p("data/benches/battery.json", "data/tutorials/battery.json", false);
 	pupil::follow_through(p, 600);
 	completed(p);
+}
+
+TEST_CASE("supply lab: potassium iodide split by a current behind a porous divider keeps its two colours apart for minutes (Stage 155)") {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/benches/iodide_electrolysis.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	ok(*l, R"({"do": "stand", "item": "anode", "in": "beaker"})");
+	ok(*l, R"({"do": "stand", "item": "cathode", "in": "beaker"})");
+	ok(*l, R"({"do": "divider", "vessel": "beaker", "on": true})");
+	ok(*l, R"({"do": "lead", "a": "psu.pos", "b": "anode"})");
+	ok(*l, R"({"do": "lead", "a": "psu.neg", "b": "cathode"})");
+	ok(*l, R"({"do": "supply", "item": "psu", "volts": 6})");
+	for (const double s : { 60.0, 120.0 }) {
+		run(*l, s);
+		const ItemView b = item(*l, "beaker"), psu = item(*l, "psu");
+		const double pink = side_mol(b, true, "phenolphthalein_dianion") / std::max(side_mol(b, false, "phenolphthalein_dianion"), 1e-15);
+		const double brown = side_mol(b, false, "triiodide_ion") / std::max(side_mol(b, true, "triiodide_ion"), 1e-15);
+		MESSAGE("behind a divider, ", *psu.amps, " A: pink ", pink, " times on the cathode's side, triiodide ", brown, " times on the anode's");
+		CHECK(pink > 10.0);
+		CHECK(brown > 10.0);
+	}
+	CHECK(l->view().conserved);
 }
