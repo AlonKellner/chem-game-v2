@@ -4,6 +4,8 @@
 #include "chem/error.hpp"
 #include "chem/world.hpp"
 
+#include <array>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -126,6 +128,23 @@ namespace closure {
 struct Closing; // (src/closure.cpp: a group of joined vessels as it is being closed)
 }
 
+// (Stage 149) one settling of a cell, as project() met it and left it: for a corpus, never for the step
+struct Settled {
+	CellId cell;
+	const CellState *before = nullptr, *after = nullptr; // amounts, energy, particles
+	const CellMeta *meta = nullptr; // as it stood (its standing: open, sealed, pressed)
+	int rounds = 0; // project()'s rounds
+	bool joint = false; // the joint solve took part
+};
+
+// (Stage 149, GAME_SPEC §3, Speed across the board) The parts of a step whose cost is told (`Simulation::costs`): its
+// processes in the order they run, its settling in two (the closure; the cells' equilibria with their filling and
+// the vessels' sizing after), the guide's measuring before and after, and the step's start and its close (the
+// trace). Not the ledger's `Process`: nothing of the state names these.
+enum class Cost : uint8_t { Begin, Guide, Size, Pistons, React, Circuit, Heat, Work, Pump, Drain, Exchange, Stratify, Tubes, Ports, Closure, Equilibria, Overflow, Close };
+inline constexpr size_t COSTS = 18;
+const char *cost_name(Cost part);
+
 class Simulation {
 public:
 	// `reactions` are the ones that run on their own, in every cell, in this
@@ -148,6 +167,20 @@ public:
 	// (Stage 64) Every cell to its fast equilibria now, as a step settles, and nothing else: no time passes. What
 	// `build_settled` reads a world's settled amounts by.
 	void equilibrate();
+	// (Stage 149) One cell to its fast equilibria now and nothing else, for tools and tests (the corpus's: a settling
+	// made again alone, native/tests/test_corpus.cpp): the step's own settling of a cell, by itself. No time passes,
+	// nothing is filled, sized or closed; the world is left mid-step, as `equilibrate` leaves it. true when it moved.
+	bool settle_cell(CellId cell);
+	// (Stage 149) An observer of every settling that moved its cell, in a step, in `equilibrate` and in `settle_cell`:
+	// the cell as it was met and as it was left, read while the call lasts. Not state: no save, digest or trace
+	// holds it, and with none set the settling does nothing more (the state before is copied only while one is set).
+	void set_settle_observer(std::function<void(const Settled &)> observer) { settle_observer_ = std::move(observer); }
+	// (Stage 149, GAME_SPEC §3) A step's cost by its parts: with a clock set (a host's: seconds, or whatever it
+	// counts; null, as built: nothing is measured), what each part of every step since took, summed until
+	// `clear_costs`. Not state.
+	void set_cost_clock(double (*clock)()) { cost_clock_ = clock; }
+	const std::array<double, COSTS> &costs() const { return costs_; }
+	void clear_costs() { costs_.fill(0.0); }
 	// (Stage 112, GAME_SPEC §6, Side by side) a vessel's liquid split into a left and a right column, `share` of the
 	// cross-section the left's, each layer's matter and energy divided so, between steps (whoever makes the asymmetry
 	// splits: Stage 110's electrodes; refused for a sealed vessel); and joined again into one over the next step, each
@@ -300,6 +333,24 @@ public:
 
 private:
 	void begin_step();
+	void run_processes(); // (Stage 149) the step's processes in their order: step()'s and advance()'s one body
+	// (Stage 149) the cost clock read as a step starts, and what has passed since its last reading given to `part`
+	void cost_begin() {
+		if (cost_clock_ != nullptr) {
+			cost_lap_ = cost_clock_();
+		}
+	}
+	void cost_lap(Cost part) {
+		if (cost_clock_ != nullptr) {
+			const double now = cost_clock_();
+			costs_[static_cast<size_t>(part)] += now - cost_lap_;
+			cost_lap_ = now;
+		}
+	}
+	double (*cost_clock_)() = nullptr;
+	double cost_lap_ = 0.0;
+	std::array<double, COSTS> costs_{};
+	std::function<void(const Settled &)> settle_observer_;
 	const Thermal &thermal(CellId cell);
 	const Thermal &kept_thermal(CellId cell) const;
 	double column_kelvin(CellId cell); // a column's layer's temperature, T0 where it has none (strata.cpp)

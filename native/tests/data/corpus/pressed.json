@@ -1,0 +1,41 @@
+{
+	"format": "chem-session/1",
+	"note": "The corpus's made scene (Stage 149), played by tools/corpus.py as `chem_tool pace scene:pressed --corpus FILE`: a bottle of two liquids capped, warmed and left to cool, its layers standing at its pressure. Not a session of the game: no record holds it.",
+	"bench": "pressed_bench.json",
+	"script": [
+		{
+			"do": "wait",
+			"seconds": 5
+		},
+		{
+			"note": "capped: its layers stand at its pressure",
+			"do": "cap",
+			"item": "bottle",
+			"to": 0
+		},
+		{
+			"do": "heat",
+			"burner": "burner",
+			"vessel": "bottle"
+		},
+		{
+			"do": "valve",
+			"burner": "burner",
+			"to": 0.5
+		},
+		{
+			"do": "wait",
+			"seconds": 180
+		},
+		{
+			"note": "and left to cool",
+			"do": "valve",
+			"burner": "burner",
+			"to": 0
+		},
+		{
+			"do": "wait",
+			"seconds": 300
+		}
+	]
+}

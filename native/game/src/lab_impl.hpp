@@ -602,6 +602,10 @@ struct Lab::Impl {
 	CellId mains; // what does the stirrers' work (Stage 32); none in a save from before it
 	Totals genesis;
 	bool check = checks_allowed();
+	// (Stage 149) a host's clock for a step's cost by its parts (none: nothing measured), and what the lab's own
+	// passes around the core's step and its checks of a trace have taken. Not state.
+	double (*cost_clock)() = nullptr;
+	double cost_lab = 0.0, cost_check = 0.0;
 	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
 	bool broken = false;
 	// a command has moved matter since the last step ended: a step is in

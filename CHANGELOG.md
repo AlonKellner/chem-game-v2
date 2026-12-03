@@ -9,6 +9,16 @@
   tutorial's `lead` condition. The experiment **`battery`**: Daniell cells in porous pots, one leaves the LED dark
   (0.9 µA), two in series light it (1.7 mA).
 
+## 0.151.2 (2026-12-03, Stage 149; the settlings' corpus and a step's cost by process; signed off by the user: "Approved, land 149 and proceed")
+
+- §3, **the settlings' corpus and a step's cost by process** (Stage 149, `docs/TDD_149_CORPUS.md`; the redesign's
+  T-CORE-1, toward R-CORE-1, `docs/roadmap/REDESIGN.md`). No behaviour changes: every digest stands. `chem_tool pace
+  --corpus` keeps the settlings a play makes, each cell as the step's fast equilibria met it and left it with all that
+  makes the cell again alone; `tools/corpus.py` plays every experiment and session so and writes the sample checked
+  in (`native/tests/data/corpus/settled.jsonl`), and ctest makes each line's cell again alone and holds its settling
+  to the line, to the quantum (`Simulation::settle_cell`, `set_settle_observer`): what the equilibrium solver to come
+  is held to. A pace sample tells where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`,
+  on a host's clock; `tools/pace_survey.py`'s new column). `step()` and `advance()` share one body.
 ## 0.151.1 (2026-12-03, Stage 148; the lab holds its tables: every species and reaction the lab layer looks up, it looks up in the lab's own; signed off by the user: "Approved, land 148 and proceed")
 
 - `docs/TDD_148_TABLES.md` (GAME_SPEC §13, A lab's tables; the redesign's T-LAB-0, toward R-LAB-1): a lab is opened

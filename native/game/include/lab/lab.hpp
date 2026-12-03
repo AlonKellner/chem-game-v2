@@ -4,11 +4,17 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
+
+namespace chem {
+struct Settled; // (chem/sim.hpp, Stage 149: one settling of a cell)
+}
 
 // The engine-free lab layer (GAME_SPEC §13): a bench of equipment over one
 // closed world, driven by commands. Everything a player can do is a command;
@@ -437,6 +443,19 @@ public:
 	// species' id, "T" (a temperature) or "hidden" (hidden heat); "" where nothing changed. The share (1 at a limit) in
 	// `share`. Not state.
 	std::string guide_reason(double *share = nullptr) const;
+	// (Stage 149, GAME_SPEC §3, Speed across the board) Where a step's cost goes. With a clock set (a host's own: its
+	// thread's CPU seconds, or what it counts; null, as opened: nothing is measured), `costs` gives what each part of
+	// the lab's steps since took, by name, summed until `clear_costs`: the core's parts in the order they run
+	// (chem::cost_name: its processes, its settling as "closure" and "equilibria", "guide", "begin", "close"), then
+	// "check" (every invariant on a checked step's trace) and "lab" (the lab's own passes around the core's step: where
+	// everything stands, the pours, the walls, the thermometers, the loggers, the notices). Not state.
+	void set_cost_clock(double (*clock)());
+	std::vector<std::pair<std::string, double>> costs() const;
+	void clear_costs();
+	// (Stage 149) an observer of every settling that moved a cell of this lab (chem::Simulation::set_settle_observer:
+	// the cell as the step's fast equilibria met it and left it), for a corpus (`chem_tool pace --corpus`). Not
+	// state: a copy, a save and a lab loaded from one have none.
+	void set_settle_observer(std::function<void(const chem::Settled &)> observer);
 	// (Stage 132) how often the pressures' closure took a span in two halves, since the lab was opened or loaded (the
 	// core's own count; a step takes no more than chem::Simulation's budget). Not state.
 	uint64_t closure_halvings() const;
