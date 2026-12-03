@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Stage 146 (2026-12-03; GAME_SPEC stays 0.145.0: documents only, no behaviour of the game changes)
+
+- `docs/roadmap/REDESIGN.md` (`docs/TDD_146_REDESIGN.md`; the user, 2026-12-02: "refactor and optimize this repo in a
+  way which will make it more sustainable and scalable for its long term ambitious goals"; approved 2026-12-03): the
+  redesign, planned. Its conception: the game's model is rate-controlled constrained equilibrium, built directly.
+  One equation of state for a cell (a solve in its components' potentials, about ten unknowns for 91 reactions,
+  rounded to whole extents and taken only where the cell's entropy rises; traces read from a `speciation` view);
+  rates integrated with the fast equilibria answering inside the step; heat, the flow closure and the circuit as
+  three solves on shared typed links, islands and one sparse factor; a lab of declared parts; one description of the
+  scene. What every stage keeps: the three primitives, the same bits across architectures and thread counts, what
+  each process moved, a lab with every knob on unchanged, a reading as (state, seed, key, index) make it, ids as an
+  interface. The roadmap gains the tracks T-DEV, T-CORE, T-LAB and T-REN and the requirements R-CORE-1 to R-CORE-3,
+  R-LAB-1 and R-DEV-1; each kernel-touching row names the redesign stage it stands on (the user's rule). Corrected in
+  the set: the build has forbidden fused multiply-adds since Stage 0 (`native/cmake/fp.cmake`), so the README's
+  question 11 is closed; a journal's `run` record holds the clock's ticks, not a count of steps.
+
 ## 0.145.0 (2026-12-03, Stage 145; exports: the notebook, its plot, the report and each spectrum as files; signed off by the user: "Approved, land and then stop for now")
 
 - `docs/TDD_145_EXPORTS.md` (GAME_SPEC §13.9; the roadmap's T-EXP-1, R-EXP-1 and R-EXP-4): the notebook panel's
