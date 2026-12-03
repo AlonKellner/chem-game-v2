@@ -68,7 +68,7 @@ and of a pack's species (T-ED-6).
 | 148.2 | Views name their table; `conditions`, the exports, the search, the notebook, the tutorial read by it; `valid` and `goal_quantities` given theirs | Done |
 | 148.3 | The planner and the calculator on the reactions given; bubbles, walls and the optical pass's room; the screen's study aids on the lab's | Done |
 | 148.4 | ctest `game_tables`; `test_tables.cpp`; GAME_SPEC §13, CHANGELOG, ARCHITECTURE.md, CLAUDE.md | Done |
-| 148.5 | The commit gate, the pre-land, the user's sign-off | |
+| 148.5 | The commit gate, the pre-land, the user's sign-off; the roadmap's row marked | Done: signed off 2026-12-03 ("Approved, land 148 and proceed") |
 
 ## Tests
 
