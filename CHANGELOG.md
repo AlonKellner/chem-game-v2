@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 140; a battery of Daniell cells lights a red LED; signed off by the user: "Approved, land and proceed")
+## 0.151.3 (2026-12-03, Stage 140; a battery of Daniell cells lights a red LED; signed off by the user: "Approved, land and proceed")
 
 - §9, §13 and §20, **a battery** (`docs/TDD_140_BATTERY.md`; the third of the user's three electrochemistry stages): a
   **diode** in a circuit, Shockley's junction behind its series resistance (an inner node between them), its V I the
