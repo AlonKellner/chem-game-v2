@@ -119,7 +119,7 @@ measured results move, shown for approval.
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-DEV-1 | Session records in two kinds: results within an instrument's resolution, digests for determinism (Bit). Stage 147 | M | — | R-DEV-1 |
+| T-DEV-1 | Session records in two kinds: results within an instrument's resolution, digests for determinism (Bit). Stage 147 (`docs/TDD_147_RECORDS.md`), landed | M | — | R-DEV-1 |
 | T-DEV-2 | Documents of the present, written by each stage that rebuilds a part; one list of every Open | with each stage | — | R-DOC-1 |
 | T-DEV-3 | Test ids that do not move; shared helpers; the solver's properties in place of long plays (Bit) | M | T-CORE-5 | R-CORE-1 |
 | T-CORE-1 | The corpus of settled cells and a step's cost by process, through `chem_tool pace`; one step body (Bit). Stage 149 | S | Stage 132 landed | R-CORE-1 |

@@ -67,7 +67,7 @@ redesign should treat the sessions' records, whose every digest moves with a cha
 | 147.2 | `chem_tool run`/`bench`: `--record` writes the readings, `--check` judges by them (0, 3, 1) | Done |
 | 147.3 | `make sessions` re-records within the readings without asking, beyond them only approved; `tools/land.py`'s re-record by the readings | Done |
 | 147.4 | The sessions' readings recorded (their digests unchanged); tests; GAME_SPEC §13 and D4, CLAUDE.md, WORKFLOW.md, ARCHITECTURE.md | Done |
-| 147.5 | The commit gate, the pre-land, the user's sign-off | |
+| 147.5 | The commit gate, the pre-land, the user's sign-off; the roadmap's rows (R-DEV-1, T-DEV-1) marked | Done: signed off 2026-12-03 ("Approved, land 146 and 147 and proceed") |
 
 ## Tests
 
@@ -98,4 +98,3 @@ redesign should treat the sessions' records, whose every digest moves with a cha
 - **The readings' resolutions are one set for every vessel**, the converged steps'. A vessel read by a finer
   instrument on its bench (an analytical balance to 0.1 mg) is still held to 0.01 g here. Stage 145's
   `lab::stated` knows each instrument's own; a record by those would follow a bench's instruments.
-- **`docs/roadmap/`'s rows** (R-DEV-1, T-DEV-1) are Stage 146's, not on main yet: marked once it lands.
