@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 154; a pace sample checks as the screen does; signed off by the user: "Approved, land")
+## 0.154.0 (2026-12-03, Stage 154; a pace sample checks as the screen does; signed off by the user: "Approved, land")
 
 - §3, **the pace floors measured as a player's frames run** (Stage 154, `docs/TDD_154_PACE_CHECKS.md`; found by the
   refactor session's Stage 149; the user, 2026-12-03: "Mirror the screen"): a sample checks the first step of each
