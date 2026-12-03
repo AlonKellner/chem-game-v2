@@ -635,6 +635,55 @@ bool Tutorial::would_pass(const LabView &lv, const TutorialScreen &screen, std::
 	return true;
 }
 
+bool Tutorial::settled(const LabView &lv, const TutorialScreen &screen) const {
+	const Impl &m = *impl_;
+	if (m.view.state != TutorialView::Running) {
+		return true; // (follow() does nothing)
+	}
+	if (screen.broken) {
+		return false;
+	}
+	const CondContext x{ lv, screen.speed, screen.broken, screen.selected, &screen };
+	for (const Check &f : m.fails) {
+		if (holds(f.when, x)) {
+			return false;
+		}
+	}
+	if (m.view.step >= static_cast<int>(m.steps.size())) {
+		return false; // (at its goal: follow() judges it)
+	}
+	for (const Check &c : m.steps[static_cast<size_t>(m.view.step)].checks) {
+		if (!holds(c.when, x)) {
+			return true;
+		}
+	}
+	return false; // every check of its step holds: follow() goes on to the next
+}
+
+std::vector<std::optional<double>> Tutorial::sampled(const LabView &lv) const {
+	const Impl &m = *impl_;
+	std::vector<std::optional<double>> out(m.results.size());
+	for (size_t k = 0; k < m.results.size(); ++k) {
+		if (m.results[k].quantity) {
+			out[k] = lab::measure(lv, *m.results[k].quantity);
+		}
+	}
+	return out;
+}
+
+void Tutorial::merge(const std::vector<std::optional<double>> &sample) {
+	Impl &m = *impl_;
+	for (size_t k = 0; k < m.results.size() && k < sample.size(); ++k) {
+		Result &r = m.results[k];
+		if (r.quantity && sample[k]) {
+			const double v = *sample[k];
+			r.start = r.start ? r.start : sample[k];
+			r.least = r.least ? std::min(*r.least, v) : v;
+			r.most = r.most ? std::max(*r.most, v) : v;
+		}
+	}
+}
+
 bool Tutorial::waiting() const {
 	const Impl &m = *impl_;
 	if (m.view.state != TutorialView::Running || m.view.step >= static_cast<int>(m.steps.size())) {

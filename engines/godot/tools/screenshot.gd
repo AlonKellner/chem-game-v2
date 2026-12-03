@@ -36,7 +36,7 @@ func _watch(done: Callable, what: String, most: int = 2000) -> bool:
 	_lab.set_step_budget(0.0) # (a wait takes no picture: the lab's steps unbudgeted, at the speed's own pace)
 	for i in most:
 		if done.call():
-			_lab.set_step_budget(3.0); return true
+			_lab.set_step_budget(-1.0); return true
 		_lab.frame(1.0 / 60.0)
 	push_error("screenshot.gd: gave up waiting for " + what); return false
 

@@ -1,0 +1,194 @@
+// The lab's steps on a thread of their own (Stage 164, GAME_SPEC §13.1): a frame asks its steps of the stepping
+// thread and returns; whoever next looks at the screen or its lab finds them run. The same steps (D1), the same
+// screen.
+#include "lab/lab.hpp"
+#include "lab/ui.hpp"
+
+#include "../support/pupil.hpp"
+
+#include <doctest/doctest.h>
+
+#include <atomic>
+#include <chrono>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+using namespace lab;
+using pupil::Pupil;
+
+namespace {
+
+void press(lab::Ui &ui, const std::string &what) {
+	float x = 0.0f, y = 0.0f;
+	REQUIRE_MESSAGE(ui.locate(what, x, y), what);
+	ui.pointer(x, y, true);
+	ui.pointer(x, y, false);
+}
+
+// the demo's bench with the flask heated, its malachite decomposing
+std::unique_ptr<lab::Ui> busy(bool threaded) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(pupil::read("data/benches/demo.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	ui->set_threaded(threaded);
+	for (const char *c : { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})",
+				 R"({"do": "valve", "burner": "burner", "to": 1})" }) {
+		REQUIRE_MESSAGE(ui->lab().command(c, why), why);
+	}
+	return ui;
+}
+
+} // namespace
+
+TEST_CASE("threaded: a free bench's frames hold the same steps on the stepping thread, frame for frame, at 1x and at 600x (Stage 164)") {
+	std::unique_ptr<lab::Ui> plain = busy(false), threaded = busy(true);
+	CHECK(threaded->threaded());
+	CHECK_FALSE(plain->threaded());
+	for (int phase = 0; phase < 2; ++phase) {
+		for (int frame = 0; frame < 40; ++frame) {
+			plain->frame(1.0 / 120.0);
+			threaded->frame(1.0 / 120.0);
+			// (asking the lab collects the frame's steps: the frame is run for whoever looks)
+			REQUIRE(threaded->lab().step() == plain->lab().step());
+			REQUIRE(threaded->lab().ticks() == plain->lab().ticks());
+		}
+		CHECK(threaded->lab().digest() == plain->lab().digest());
+		CHECK(threaded->message() == plain->message());
+		CHECK(threaded->speed() == plain->speed());
+		if (phase == 0) {
+			press(*plain, "speed:600");
+			press(*threaded, "speed:600");
+		}
+	}
+	CHECK(plain->lab().step() > 100);
+	CHECK_FALSE(threaded->lab().failed());
+}
+
+TEST_CASE("threaded: the screen is painted while a frame's steps run, and they are collected by whatever is asked next (Stage 164)") {
+	std::unique_ptr<lab::Ui> ui = busy(true);
+	press(*ui, "speed:60");
+	const int64_t before = ui->lab().step();
+	ui->frame(1.0 / 120.0);
+	// painting and the optical scene ask nothing of the lab: they are made of the screen's own view
+	const int64_t waited = ui->waits();
+	const size_t drawn = ui->draw().commands.size();
+	const size_t bodies = ui->optics().table.size();
+	(void)ui->view();
+	(void)ui->scene_view();
+	(void)ui->view_moving();
+	CHECK(drawn > 0);
+	CHECK(bodies > 0);
+	CHECK(ui->waits() == waited); // (nothing a host paints with waited for the steps)
+	// a pointer's move, a key, a reading: each finds the frame's steps run
+	ui->pointer(10.0f, 10.0f, false);
+	CHECK(ui->waits() == waited + 1);
+	CHECK(ui->lab().step() > before);
+	const int64_t at = ui->lab().step();
+	ui->frame(1.0 / 120.0);
+	CHECK(ui->paused() == false);
+	CHECK(ui->lab().step() > at);
+	// a command between frames lands between whole steps, after the frame's
+	std::string why;
+	const int64_t then = ui->lab().step();
+	ui->frame(1.0 / 120.0);
+	REQUIRE_MESSAGE(ui->lab().command(R"({"do": "valve", "burner": "burner", "to": 0.5})", why), why);
+	CHECK(ui->lab().step() > then);
+	CHECK_FALSE(ui->lab().failed());
+}
+
+TEST_CASE("threaded: the optical scene made frame after frame while the lab changes is the scene made without the thread, and a painting that asks the lab (the debug panel) waits for the steps and leaves its view standing (Stage 164)") {
+	// (the suite's own finding: a collection inside compose() once made the view again under it)
+	std::unique_ptr<lab::Ui> plain = busy(false), threaded = busy(true);
+	for (lab::Ui *ui : { plain.get(), threaded.get() }) {
+		press(*ui, "speed:60");
+	}
+	for (int frame = 0; frame < 240; ++frame) {
+		plain->frame(1.0 / 120.0);
+		threaded->frame(1.0 / 120.0);
+		// (the scene a frame late on the thread: compared once the steps are collected)
+		const size_t made = threaded->optics().table.size();
+		CHECK(made > 0);
+		REQUIRE(threaded->lab().step() == plain->lab().step());
+		REQUIRE(threaded->optics().table == plain->optics().table);
+	}
+	// the debug panel open on the flask: its lines are the lab's own, asked while the screen is painted
+	press(*threaded, "item:flask");
+	press(*threaded, "debug");
+	const int64_t before = threaded->lab().step();
+	threaded->frame(1.0 / 120.0);
+	const int64_t waited = threaded->waits();
+	CHECK(threaded->draw().commands.size() > 0);
+	CHECK(threaded->waits() == waited + 1); // (the panel's lines waited; the view is made after the painting)
+	CHECK(threaded->draw().commands.size() > 0);
+	CHECK(threaded->waits() == waited + 1);
+	CHECK(threaded->lab().step() > before);
+	CHECK_FALSE(threaded->lab().failed());
+}
+
+TEST_CASE("threaded: under a budget the steps have it though the screen asks for its lab at once, and past it go on to the thread's most while nobody waits (Stage 164)") {
+	// (a clock of the lab's own steps, a millisecond each, read on whichever thread steps: a budget of 3 is three
+	// steps, a most of 8 eight)
+	std::unique_ptr<lab::Ui> plain = busy(false), threaded = busy(true);
+	for (lab::Ui *ui : { plain.get(), threaded.get() }) {
+		press(*ui, "speed:600");
+		ui->set_clock([ui] { return 1.0 * static_cast<double>(ui->lab().step()); });
+		ui->set_budget(3.0);
+	}
+	threaded->set_threaded(true, 8.0);
+	// asked at once, frame after frame: never fewer steps than the frame runs on the screen's own thread (the suite's
+	// own finding: a screen whose frames came one upon another once left its steps one piece a frame), never more
+	// than the most holds
+	for (int frame = 0; frame < 40; ++frame) {
+		const int64_t before_plain = plain->lab().step(), before = threaded->lab().step();
+		plain->frame(1.0 / 120.0);
+		threaded->frame(1.0 / 120.0);
+		const int64_t ran_plain = plain->lab().step() - before_plain, ran = threaded->lab().step() - before;
+		CHECK(ran_plain >= 3);
+		CHECK(ran >= ran_plain);
+		CHECK(ran <= 8 + 1);
+	}
+	// left alone a while, the steps go on to the most
+	const int64_t before = threaded->lab().step();
+	threaded->frame(1.0 / 120.0);
+	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	CHECK(threaded->lab().step() - before >= 8);
+	CHECK(threaded->lab().step() - before <= 8 + 1);
+	CHECK_FALSE(threaded->lab().failed());
+}
+
+TEST_CASE("threaded: an experiment followed with its own gestures, strict, ends as it ends without the thread: the same lab, the same report (Stage 164)") {
+	std::string digests[2];
+	int64_t steps[2] = { 0, 0 };
+	for (int threaded = 0; threaded < 2; ++threaded) {
+		Pupil p("data/benches/neutralisation.json", "data/tutorials/neutralisation.json");
+		p.ui->set_threaded(threaded != 0);
+		CHECK(pupil::follow_through(p, 600) > 10);
+		REQUIRE(p.tutorial().state == TutorialView::Complete);
+		REQUIRE(p.item("beaker").ph);
+		CHECK(*p.item("beaker").ph > 11.0);
+		digests[threaded] = p.ui->lab().digest();
+		steps[threaded] = p.ui->lab().step();
+	}
+	CHECK(steps[1] == steps[0]);
+	CHECK(digests[1] == digests[0]);
+}
+
+TEST_CASE("threaded: under a budget a tutorial's frames run on the stepping thread and the experiment completes; a screen closed with a frame in flight closes clean (Stage 164)") {
+	{
+		Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json");
+		p.ui->set_threaded(true);
+		p.ui->set_budget(2.0); // (the real clock's: what a frame holds is the machine's)
+		CHECK(pupil::follow_through(p, 600) > 10);
+		CHECK(p.tutorial().state == TutorialView::Complete);
+		CHECK_FALSE(p.ui->lab().failed());
+	}
+	{
+		std::unique_ptr<lab::Ui> ui = busy(true);
+		press(*ui, "speed:600");
+		ui->frame(1.0 / 120.0);
+		ui.reset(); // (its steps in flight: collected, then the thread joined)
+	}
+	CHECK(true);
+}

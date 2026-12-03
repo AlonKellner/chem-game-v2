@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## 0.164.0 (2026-12-03, Stage 164; the lab's steps on a thread of their own)
+
+- `docs/TDD_164_STEPPER.md` (GAME_SPEC §13.1 The steps on a thread of their own, §19; the redesign's T-CORE-14;
+  R-CORE-1). **No behaviour of the lab changes: no digest, no record, no golden moves.** Where a host asks
+  (`Ui::set_threaded`, `cg_ui_set_threaded`; the Godot host wherever there is a second core, `LAB_THREADED=0` for
+  the old way) a frame asks its steps of one thread, the stepper, and returns: the screen is painted and its optical
+  scene made while they run, from the lab's view as the frame before left it. Whatever is next asked of the screen
+  that could read or change the lab first waits for them at the end of a step and then makes of them what a frame
+  makes; what a host paints with never waits (`Ui::waits`, `cg_ui_waits` count the waits). The same steps (D1):
+  under no budget a frame holds the steps it held, a tutorial's frame among them. Under a budget the steps have it
+  whoever waits, and past it go on while nobody waits for the lab, to the thread's most: in the host three quarters
+  of the display's frame (6.2 ms of a 120 Hz display's 8.3 where the budget is 3: 2.1 times the steps a second of
+  the screen), and the screen's own thread has the 3 ms back for its painting. By the recorded pace floors at the
+  100x step's cap, 38 of 72 experiments reach 100x with that share, 24 with the old one. `chem_tool study speed`
+  has a row for it.
+
 ## 0.163.1 (2026-12-03, Stage 161; what a rate reads and what an instrument reads: a titration's steps, a film's pH)
 
 - `docs/TDD_161_READ.md` (GAME_SPEC §3 The step's length, §8 A cell's speciation; the redesign's T-CORE-4, its

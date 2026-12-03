@@ -37,7 +37,9 @@ The ideas it endorsed:
 Nothing nondeterministic reaches the lab's state:
 - There is no `rand`, `random_device` or `time()` in the core or the lab.
 - A hand's miss comes from the bench's seed, which is state.
-- The only thread on the screen (picture capture) never touches the lab.
+- Of the screen's threads, picture capture never touches the lab, and the stepper (Stage 164: the frame's steps on
+  a thread of their own) runs the lab's own steps one after another, the screen's thread waiting for it before
+  anything else touches the lab: a command still lands between whole steps, after the steps a frame held.
 
 **What the frame budget decides.** The screen's frame budget (`ui.cpp:403-412`) decides only how many steps a frame
 runs. With `whole = true`, which the screen always uses, a step's length does not depend on the ticks asked for

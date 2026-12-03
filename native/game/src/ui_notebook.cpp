@@ -39,6 +39,17 @@ auto Ui::Impl::room_name(std::string_view what) const -> bool {
 	return false;
 }
 
+auto Ui::Impl::composed(LabView made, const std::string &query, const std::string &only) -> LabView {
+	for (size_t k = 0; k < made.supplies.size(); ++k) { // (Stage 61) those the search leaves, in the cabinet's boxes
+		const ItemView &s = made.supplies[k];
+		if (only.empty() ? lab::search::matches(query, lab::search::keywords(s)) : s.id == only) {
+			made.items.push_back(s);
+			made.items.back().place = "cabinet";
+		}
+	}
+	return made;
+}
+
 auto Ui::Impl::refresh() -> void {
 	// (Stage 68) the lab's view taken again only once the lab has changed (a tutorial's frame took it twice a second
 	// of the clock); what the screen adds to it, as it now stands
@@ -46,14 +57,8 @@ auto Ui::Impl::refresh() -> void {
 		lab_view = lab->view();
 		viewed = lab->stamp();
 	}
-	view = lab_view;
-	supply_base = static_cast<int>(view.items.size());
-	for (const ItemView &s : view.supplies) { // (Stage 61) those the search leaves, in the cabinet's boxes
-		if (capture_only.empty() ? lab::search::matches(supplies_query, lab::search::keywords(s)) : s.id == capture_only) {
-			view.items.push_back(s);
-			view.items.back().place = "cabinet";
-		}
-	}
+	supply_base = static_cast<int>(lab_view.items.size());
+	view = composed(lab_view, supplies_query, capture_only);
 	if (!opened.empty() && item_index(opened) < 0) {
 		opened.clear(); // the open circuit was given back, or scrapped
 	}
