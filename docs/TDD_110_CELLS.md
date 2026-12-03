@@ -24,14 +24,14 @@ GAME_SPEC: §4.3 (three primitives), §9 "Cells and circuits", §6 Tubes (what i
 
 | Phase | Topic | Status |
 |---|---|---|
-| 110.1 | Spec; the sources read and their rows verified (`docs/DATA_SOURCES.md`, `data/sources.json`) | Kinetics, convection, ZnSO₄'s pair and the Daniell EMF gated; transport numbers, the bridge's gel, the meter open |
+| 110.1 | Spec; the sources read and their rows verified (`docs/DATA_SOURCES.md`, `data/sources.json`) | Kinetics, convection, ZnSO₄'s pair, the Daniell EMF and the multimeter gated; transport numbers open (the gel's obstruction none, §20) |
 | 110.2 | The primitive: half-reactions (`data/electrodes.json`, `HalfReaction`, datagen's refusals), `World::conduct`, the ledger's `Conduct`, C5, C8, T1's replay | Done |
-| 110.3 | The circuit: `chem/circuit.hpp`, transport numbers (`ion_terms`), electrode cells and contacts, `Simulation::conduct()`, the split and hold, J1 to J4 | The solve, J1 to J4; the split and hold, save and digest to come |
+| 110.3 | The circuit: `chem/circuit.hpp`, transport numbers (`ion_terms`), electrode cells and contacts, `Simulation::conduct()`, the split and hold, J1 to J4 | Done (the split and hold moved to Stage 139, where two rods first share a vessel) |
 | 110.4 | Tubes carry what is dissolved; a gel | Done: ports and runs (diffusion, a circuit's segments), a gel's tube out of the closure (F1), saved |
-| 110.5 | The lab: electrodes, leads, the multimeter, the bridge; readings; save, load, digest; the screen | |
-| 110.6 | The drawing: rods, leads, the meter, the bridge | |
-| 110.7 | The experiment `galvanic_cell` | |
-| 110.8 | Docs, the commit gate, the pre-land; the user's sign-off | |
+| 110.5 | The lab: electrodes, leads, the multimeter, the bridge; readings; save, load, digest; the screen | Done |
+| 110.6 | The drawing: rods, leads, the meter, the bridge | Done as surfaces (a rod traced as a metal in its liquid: Open) |
+| 110.7 | The experiment `galvanic_cell` | Done (the dilution and concentration cell: Open) |
+| 110.8 | Docs, the commit gate, the pre-land; the user's sign-off | Docs done; awaiting the user |
 
 ## 110.2 The primitive
 
@@ -109,6 +109,41 @@ Gates (`native/tests/test_bridge.cpp`): two beakers and a gel bridge read 1.0997
 and copper gained mole for mole, potassium into the copper's beaker and nitrate into the zinc's; a gel holds its slug
 with the beakers 2.3 cm apart in level, its water unchanged over 10 s, potassium out and zinc in at its ends.
 
+## 110.5 The lab
+
+- **Kinds** `electrode` (a bench's: its `material`, a rod of the core's size, a cell of its metal with an edge to the
+  room's air, ~10 W/(m² K) over its side) and `multimeter` (no cell). `lab_circuit.cpp`: `stand` (an electrode into a
+  vessel, its rod displacing the liquid: `displaced_cm3`), `lead`/`unlead` (an electrode's id; `"meter.com"`,
+  `"meter.v"`), `bridge` (a gel tubing of 1 mol/kg potassium nitrate, its legs at the two vessels' middles); the
+  `tubing` command takes a fill's `"molal"` and `"gel"`.
+- **The circuit** (`set_circuit`, before each step's processes): each electrode in the room (its vessel where it stands
+  in one), each multimeter's two terminals and its 10 MΩ, each lead at copper's resistivity; given to the core only
+  when it changed (`Circuit`'s `==`).
+- **Readings**: `meter_volts` (the step's solved potentials across its terminals; none with a lead off) and
+  `meter_reading` (Fluke 115: 0.5 % + 2 counts of 0.001 V, its share seeded by its id); `ItemView::volts`, the report's
+  `volts` and `display_v`, the quantity `volts` (checks, the notebook), `material` and `metal_g` for an electrode.
+- **Saves**: an electrode's `material`, the bench's `leads` (only when there are), the leads in the digest.
+
+## 110.6 The screen and the drawing
+
+- Gestures: an electrode dropped on a vessel stands in it; a multimeter's jack then a rod's top clips a lead (a jack
+  with a lead takes it off; `ui_leads.cpp`); a vessel dropped on another opens its menu, whose "salt bridge" lays one.
+  Locate names `jack:meter.com`, `clip:zinc` (the rod's top: a click on the rod itself, as a person makes it, picks
+  the rod up), `panel:bridge`, `record:meter:volts`.
+- Drawing (`ui_compose.cpp`): a rod a bar of `zinc_rod` or `copper_rod`; the multimeter its case, its display
+  (`plot_display`) and its two jacks; each lead six sagging bars, red from `v`; the bridge the tubing's own.
+- Pictures: `data/plays/galvanic.json` (`LAB_SHOTS=... make pass-cost PLAY=data/plays/galvanic.json`): the bench, and
+  the cell wired and bridged, on the GPU.
+
+## 110.7 The experiment `galvanic_cell`
+
+`data/benches/galvanic_cell.json` (two 250 mL beakers of 1 mol/kg zinc and copper sulfate at 25 C, the rods, the
+meter) and `data/tutorials/galvanic_cell.json`: each rod into its solution; the leads (com on the zinc, v on the
+copper); the meter reads nothing; the bridge; it reads the cell's voltage; recorded. Its report: the voltage (1.10 V
+within 0.02), what it read before the bridge, which rod is negative. Played strict, as a person and free
+(`test_circuit_lab.cpp`); the lab tests: 1.096 V shown (the truth 1.0996), nothing without the bridge, reversed leads
+the sign turned, the meter within Fluke's accuracy, saved and loaded to the same digest.
+
 ## Data (110.1)
 
 Sources found by an earlier session (2026-11-28, kept in this session's scratchpad `src110/`) and being verified:
@@ -118,6 +153,17 @@ Mattsson and Bockris 1959 (3.7 mA/cm² in 0.15 N CuSO₄ and 1 N H₂SO₄, a se
 on copper and zinc, Stage 139), NBS Circular 52 (copper plating's efficiency, Stage 139).
 
 ## Open
+
+- **Two rods in one vessel** share its liquid: the split and hold (§9, §E of the plan) is Stage 139's, where the
+  electrolysis's two graphite rods first stand in one beaker.
+- **A rod is drawn as a surface**, its metal's normal reflectance (calibrated), over the vessel's picture: not traced
+  as a metal inside the glass and the liquid (a new member of the vessel's group, a cylinder of a metal's n and k).
+- **Electrodes and multimeters from Supplies**: a bench sets them out; `take` does not make their cells yet.
+- **The dilution and the concentration cell** (the plan's 110.7: the copper side diluted tenfold, about 30 mV a
+  decade through activities; Cu | 0.01 M || 1 M | Cu): the physics holds them (Nernst through the activities is in
+  E_eq), the tutorial's steps do not yet.
+- **A converge scenario** (`data/converge/galvanic.json`) not written.
+- **A stirred vessel's limiting current** by its dissipation (§7's grain law) not taken: free convection alone.
 
 - **A tube's port in a split vessel** is passed by (no contact, so no ions cross there and no current): the core does
   not know which side a port is in. The galvanic cell's bridge joins two whole beakers.

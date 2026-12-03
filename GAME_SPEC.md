@@ -1655,16 +1655,17 @@ no cell is ever charged.
 - **An electrode** is a metal rod standing in a vessel (§13): a cell of its own holding its metal (so it can be
   weighed), touching each liquid layer its immersed part passes through by a **contact** edge (no phase passes it:
   nothing but a circuit's legs runs along it). Its area in a layer is its perimeter over the height it is immersed in
-  that layer. **Two electrodes in one vessel split it** (Stage 112's sides, `split_vessel(top, ½, held)`): each its own
-  side, held apart while both stand in it; taking one out lets the sides join once alike.
-- **The interface law**: the current density at an electrode's surface in a layer is Butler and Volmer's with each
-  direction capped by its transport,
-  `i = i₀ (e^{α_a f η} − e^{−α_c f η}) / (1 + i₀ e^{α_a f η} / i_L,a + i₀ e^{−α_c f η} / i_L,c)`, `f = F / RT`, the
-  overpotential `η = (V_metal − φ_liquid) − E_eq`; `i₀` the couple's measured exchange current density at its source's
-  activity, scaled by the ion's activity to its reaction order `(1 − α_c)`; `i_L` the limiting current of the reacting
-  ion reaching (or leaving) a vertical surface by natural convection, `i_L = n F D c Sh / h`, Sh Wilke, Eisenberg and
-  Tobias's correlation over the immersed height h, the density difference the model's own with the reacting salt
-  taken out (a stirred vessel's by its dissipation, as a grain's, §7). Several half-reactions on one surface (Stage
+  that layer, or the vessel's own liquid where it holds one. **Two electrodes in one vessel split it** (Stage 139: Stage
+  112's sides, `split_vessel(top, ½, held)`): each its own side, held apart while both stand in it; taking one out lets
+  the sides join once alike. Until then two rods in one vessel share its liquid.
+- **The interface law**: the current density at an electrode's surface in a layer is Butler and Volmer's, its cathodic
+  part capped by the reacting ion's transport (a metal dissolving is not),
+  `i = i₀ (e^{α_a f η} − e^{−α_c f η}) / (1 + i₀ e^{−α_c f η} / i_L)`, `f = F / RT`, the overpotential
+  `η = (V_metal − φ_liquid) − E_eq`; `i₀` the couple's measured exchange current density at its source's molality,
+  scaled by the ion's molality to its reaction order `(1 − α_c)` (the source's eq. (12), in concentrations); `i_L` the
+  limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / h`, Sh
+  Wilke, Eisenberg and Tobias's correlation over the immersed height h, the density difference the solution's over its
+  water's (a stirred vessel's by its dissipation, as a grain's, §7, is Open). Several half-reactions on one surface (Stage
   139: hydrogen beside copper) each run at the same η-less potential, the current their sum.
 - **The circuit** (`chem/circuit.hpp`): the metals' nodes (rods and terminals joined by leads), each liquid cell the
   circuit passes through, and an inner node at each interface; its branches the interfaces, each liquid **segment**
@@ -3395,32 +3396,33 @@ thermometers. It reads what its own mercury does.
 
 **Electrodes, leads, a meter and a salt bridge** *(Stage 110; `docs/TDD_110_CELLS.md`; §9 "Cells and circuits";
 `docs/CURRICULUM.md` T9)*. What a galvanic cell is made of, each a thing on the bench that works by §9's physics.
-- **An electrode** (`kind: electrode`, its `metal` a solid species, its diameter and length): a rod of that metal,
-  6 mm across and 120 mm long by default, a clip at its top (its terminal). A cell of the core holding the rod's metal
-  (`data/electrodes.json`'s materials: zinc and copper in Stage 110, graphite in Stage 139). On the bench it lies on
-  its side; `stand {item, in}` stands it upright in a vessel (as a thermometer), its foot a centimetre over the floor,
-  touching each layer it passes through (§9); a second electrode in the same vessel splits it, each on its own side
-  (refused in a sealed vessel, and a third: one per side). Taken out, it carries away no liquid (§20). A balance weighs
-  it as a vessel (on its pan): its metal and anything deposited on it.
-- **Leads** join terminals: `lead {a, b}`, each end `"item.terminal"` (an electrode's `clip`; a meter's `com` and `v`;
-  Stage 139's supply's `+` and `-`), and `unlead {lead}`. A lead is copper wire, 0.5 m long and 0.5 mm² (its
-  resistance copper's resistivity over that), hanging between its ends. Terminals joined by leads are one node of the
-  circuit (§9). A lead stays joined where its ends' items are moved; an item put away lets its leads go.
-- **A multimeter** (`kind: meter`): a voltmeter of 10 MΩ between its `v` and `com` terminals, reading volts to a
-  millivolt within its datasheet's accuracy (`data/instruments.json`'s `multimeter`, a seeded offset as every
-  instrument's, I1), its display on its face; `volts` a quantity of its own (a check's, a report's, the notebook's and
-  a logger's). Stage 139 adds its ammeter.
-- **A salt bridge** (`kind: bridge`, from Supplies): an inverted U of glass tube, 6 mm bore, 10 cm between its legs
-  and 8 cm deep, filled with potassium nitrate (1 mol/L) set in 3 % agar: a gel tube (§6). `bridge {item, from, to}`
-  hangs it over two vessels' rims, each leg's end under that vessel's liquid; taken off, its ends leave their liquids.
-  It is never poured, filled or emptied.
-- **On the screen**: an electrode is stood in a vessel as a thermometer is (dropped on it, "stand it in"). A lead is
-  laid by clicking a terminal, then another (the parts' drawer's "lead" button, as tubing is laid); a lead is chosen
-  by clicking it, and removed from its readout. A bridge is dropped onto the first vessel, then the second clicked.
-  Chosen, an electrode says its metal, its mass, its vessel and its side; the meter what it reads.
-- **In the picture** (§12): a rod is a cylinder of its metal (its reflectance by Fresnel from its n + k, a mirror's
-  as mercury's) standing in its vessel's complex; a lead a sagging cable with a clip at each end; the meter a case with
-  a display; a bridge the bent-tube tracer's glass with its gel clear.
+- **An electrode** (`kind: electrode`, its `material` one of `data/electrodes.json`'s: zinc and copper in Stage 110,
+  graphite in Stage 139): a rod of its metal, 6 mm across and 120 mm long (the core's `Circuit::Electrode`), a cell of
+  the core holding the rod's metal, losing heat from its side to the room's air. On the bench it stands upright;
+  `stand {item, in}` stands it in a vessel, its foot a centimetre over the floor, its rod displacing the liquid it is
+  in and touching each layer it passes through, or the vessel's own liquid where it holds one (§9). Stood in a vessel
+  that already holds one, the two share the vessel's liquid (the split of §9 is Stage 139's: TDD 110, Open). Taken
+  out (put on the bench), it carries away no liquid (§20). A bench sets it out; taking one from Supplies is Open.
+- **Leads** join terminals: `lead {a, b}` and `unlead {a, b}`, each end an electrode's id (its clip) or a multimeter's
+  `"meter.com"` or `"meter.v"`. A lead is copper wire, a metre of 0.5 mm² (copper's resistivity over that: some
+  0.03 Ω), hanging between its ends. Terminals joined by leads are one node of the circuit (§9); before each step the
+  lab makes the world's circuit of what stands and what is led, given to the core only when it changed.
+- **A multimeter** (`kind: multimeter`): a voltmeter of 10 MΩ between its `v` and `com` terminals, reading volts to a
+  millivolt within its stated accuracy, ±(0.5 % + 2 counts) (`data/instruments.json`'s `multimeter`, a Fluke 115's;
+  its offset seeded as every instrument's), its display on its face; with a lead off it reads nothing. `volts` is a
+  quantity of its own (a check's, a report's, the notebook's). Stage 139 adds its ammeter.
+- **A salt bridge**: `bridge {item, from, to}` lays glass tubing of 6 mm bore as an inverted U from one vessel into
+  another, its legs at the two vessels' middles, its ends 1.5 cm over their floors, its top 3 cm over the higher rim,
+  filled with potassium nitrate (1 mol/kg) set as a gel (§6: `"gel": true`, which `tubing` takes too, with a fill's
+  `"molal"`: what is dissolved in it). Taken off as tubing is (`untube`).
+- **On the screen**: an electrode dropped on a vessel stands in it. A lead is laid by clicking a multimeter's jack, then
+  an electrode's top (`jack:meter.com`, `clip:zinc`); a jack clicked that has a lead takes it off. A vessel dropped on
+  another opens its menu, whose "salt bridge" lays one from the first into the second (`panel:bridge`). Chosen, an
+  electrode says its metal and its vessel; the meter what it reads, where each lead goes, and its accuracy.
+- **In the picture** (§12): a rod is a bar of its metal's look (its reflectance at normal incidence from its n and k,
+  two thirds of it, calibrated: not yet traced as a metal in the liquid it stands in, TDD 110 Open); a lead a sagging
+  cable, red from `v`, black from `com`; the meter a case with a display and two jacks; a bridge the tubing's glass, its
+  gel clear.
 
 **A bell jar** *(Stage 101; `docs/TDD_101_PRESSURE_AROUND.md`; the user, 2026-11-28: a pressure and vacuum chamber,
 "that's the way these kinds of experiments would have happened in real life, where you can't change the pressure of

@@ -397,7 +397,7 @@ auto Ui::Impl::compose() -> void {
 		const bool red = jack.substr(dot + 1) == "v";
 		const Rect j = meter_jack(drawn(meter), red), e = drawn(at);
 		const float ox = j.cx(), oy = j.cy(), ex = e.cx(), ey = e.y + 0.02f * e.h;
-		const float sag = 20.0f + 0.2f * std::hypot(ox - ex, oy - ey);
+		const float sag = (6.0f + 0.06f * std::hypot(ox - ex, oy - ey)) * px_scale();
 		static const char *const LEAD[] = { "lead 0", "lead 1", "lead 2", "lead 3", "lead 4", "lead 5" };
 		for (int k = 0; k < 6; ++k) {
 			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
