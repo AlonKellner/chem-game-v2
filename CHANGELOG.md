@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 151; electrolysis's lab and experiments: a bench supply, an ammeter, plating and iodide)
+
+- §9, §13 and §20, **electrolysis in the lab** (`docs/TDD_151_ELECTROLYSIS_EXPERIMENTS.md`; Stage 139's lab half, the
+  user's choice of 2026-12-03; curriculum experiment 49): a **bench supply** (a Korad KA3003: set to 10 mV and 1 mA,
+  its output and read-back within its stated accuracy, its work the mains') and the **multimeter's mA input** (from now
+  a Fluke 177: 60 mA and 400 mA ranges, ±(1.0 % + 3), a 2 Ω burden); leads from jack to jack; a rod weighed on a
+  balance. The experiment **`electroplating`**: the cathode weighed, ten minutes at 0.2 A in acid copper sulfate, weighed
+  again: 39.8 mg, Faraday's 39.82. The experiment **`iodide_electrolysis`**: two graphite rods in potassium iodide with
+  phenolphthalein at 6 V, the cathode's side pink and the anode's yellow-brown within 20 s, hydrogen bubbling up;
+  graphite drawn at its measured reflectance. A tutorial may wait on its step's time (`step_s`). The circuit with
+  several couples on a rod and thin layers: J1 per contact, a Newton step's floor, every interface's heat, an ion's
+  enthalpy carried from where it left, the electrons' enthalpy at 25 C, ions placed by transport number alone, a trace
+  couple held to half its reactant alone.
+
 ## 0.150.1 (2026-12-03, Stage 139; electrolysis's core: a supply, kinetics by measured paths, gases at an electrode, rods splitting a beaker; signed off by the user: "Approved, land and proceed")
 
 - §6, §9 and §20, **electrolysis's core** (`docs/TDD_139_ELECTROLYSIS.md`; the user, 2026-12-02: the second of three
