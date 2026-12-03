@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 149; the settlings' corpus and a step's cost by process)
+
+- §3, **the settlings' corpus and a step's cost by process** (Stage 149, `docs/TDD_149_CORPUS.md`; the redesign's
+  T-CORE-1, toward R-CORE-1, `docs/roadmap/REDESIGN.md`). No behaviour changes: every digest stands. `chem_tool pace
+  --corpus` keeps the settlings a play makes, each cell as the step's fast equilibria met it and left it with all that
+  makes the cell again alone; `tools/corpus.py` plays every experiment and session so and writes the sample checked
+  in (`native/tests/data/corpus/settled.jsonl`), and ctest makes each line's cell again alone and holds its settling
+  to the line, to the quantum (`Simulation::settle_cell`, `set_settle_observer`): what the equilibrium solver to come
+  is held to. A pace sample tells where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`,
+  on a host's clock; `tools/pace_survey.py`'s new column). `step()` and `advance()` share one body.
+
 ## 0.150.2 (2026-12-03, Stage 132, part 2; speed across the board, the costly steps and the pace floors; signed off by the user: "Approved, land")
 
 - §3, **speed across the board, its second part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-02: "proceed
