@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 153; main's verification after Stage 145)
+## Unreleased (2026-12-03, Stage 153; main's verification after Stage 145; signed off by the user: "Approved, land")
 
 - Main's verification after Stage 145 (45b6f409a, and at 897955940): `gate asan` found a heap use after free in
   `lab_tests.export.8`, Stage 145's person-paced export test. It kept a pointer into the set `Ui::exports()` returned,
