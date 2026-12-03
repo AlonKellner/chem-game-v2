@@ -21,6 +21,28 @@
   engine-free gate and stopped the pass compiling in a window).
 - Open (TDD 165): stirring's cost; the simulation reads the level surface (a pool's wetted floor and its surface are
   the picture's alone); the tray's liquid is not drawn; a pool only upright, on a level floor.
+## 0.167.0 (2026-12-03, Stage 167; re-colouring from stored geometry: its study)
+
+- `docs/TDD_167_RECOLOUR.md` (GAME_SPEC §12.2; the roadmap's T-REN-3, its Phase 0; R-GPU-5). **No behaviour
+  changes: no digest, no record, no golden moves; nothing in the pass reads what is added.** A study of whether a
+  pixel that bends light could keep its correction rays' geometry in place of their light, and colour it anew when
+  only a spectrum changes (`optics_recolour_study`, `src/optics_recolour.inc`; `test_recolour.cpp`, printed with
+  `LAB_RECOLOUR_STUDY`), and of what changes frame by frame and what the pass spends on it (`LAB_RECOLOUR_FRAMES`;
+  `OpticsFrames::corrections`). Found: a pixel's rays kept as each route's mean geometry at eight nodes of the
+  spectrum and coloured anew come within 1 of the eye metric of each ray coloured anew (2 with every liquid sixteen
+  times as dark), where not colouring them anew is up to 51 apart; the stir's and the steaming bath's frames change
+  only a colour in about half of them, and 83 to 90 % of their rays are corrections.
+
+## 0.166.0 (2026-12-03, Stage 166; a gas held by who reads it: a draining pipette's air, a syringe's steam)
+
+- `docs/TDD_166_GAS_SHARE.md` (GAME_SPEC §3 The step's length; the redesign's T-CORE-4, the guide's part, its
+  second piece; R-CORE-1). **Behaviour changes** (fewer steps where a gas no rate read held them; readings within
+  their instruments' resolutions). The guide's 2 % of a species a step, for a gas: in a vessel open to its parent
+  (made up to its free volume as every step ends) it is the gas's fraction of the gas that may change by 2 % of
+  itself, not its amount; in a vessel no mouth exchanges gas with (a syringe, a stoppered flask) a gas may change
+  by 2 % of all the gas the cell holds, and of itself only by what the cell's own reactions made of it; of itself
+  as before in every other cell and wherever a rated reaction with a gas in it had a rate. A titration's worst ten
+  seconds: 163 steps to 116; ksp's 263 to 117; peroxide's 533 to 188; molar_volume's 521 to 292.
 
 ## 0.164.0 (2026-12-03, Stage 164; the lab's steps on a thread of their own)
 

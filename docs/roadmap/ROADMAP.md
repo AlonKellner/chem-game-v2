@@ -124,7 +124,7 @@ measured results move, shown for approval.
 | T-DEV-3 | Test ids that do not move; shared helpers; the solver's properties in place of long plays (Bit) | M | T-CORE-5 | R-CORE-1 |
 | T-DEV-4 | The pace survey's samples also at the 100x step's cap, their record beside the 10x one (Bit) | S | — | R-CORE-1 |
 | T-CORE-1 | The corpus of settled cells and a step's cost by process, through `chem_tool pace`; one step body (Bit). Stage 149 (`docs/TDD_149_CORPUS.md`), landed | S | Stage 132 landed | R-CORE-1 |
-| T-CORE-4 | Components derived from a reaction set, in play and in datagen; the guide watches components (Δ). Its first part (the routine, the table's fast reactions held to it; Bit) is Stage 150 (`docs/TDD_150_COMPONENTS.md`), landed. The guide's part began in Stage 161 (`docs/TDD_161_READ.md`): the share by what a rate reads, for what a vessel takes from an outlet; hidden heat by a cell's transforms | M | T-CORE-1 | R-CORE-1 |
+| T-CORE-4 | Components derived from a reaction set, in play and in datagen; the guide watches components (Δ). Its first part (the routine, the table's fast reactions held to it; Bit) is Stage 150 (`docs/TDD_150_COMPONENTS.md`), landed. The guide's part began in Stage 161 (`docs/TDD_161_READ.md`): the share by what a rate reads, for what a vessel takes from an outlet; hidden heat by a cell's transforms. Stage 166 (`docs/TDD_166_GAS_SHARE.md`): a gas by who reads it (an open vessel's by its fraction, a closed one's by the whole gas) | M | T-CORE-1 | R-CORE-1 |
 | T-CORE-5 | The equilibrium solver alone: four standings, phases and activity models as data (Bit). Its open cell is Stage 152 (`docs/TDD_152_EQUILIBRIUM.md`), landed; the sealed cell, the pressed layer and the slopes are to come | L | T-CORE-4 | R-CORE-1, R-CORE-3 |
 | T-CORE-6 | The solver in the step; the `speciation` view; P1 restated (Δ). Its first part (the solve's answer as a whole state, `World::settle`, the step's switch, off; Bit) is Stage 158 (`docs/TDD_158_SETTLED.md`); the switch on (Δ) is Stage 160 (`docs/TDD_160_SOLVED.md`), P1 kept as it stood with a floor; the `speciation` view is Stage 161 for a vessel's pH and conductivity (`docs/TDD_161_READ.md`; indicators, electrodes and rates still read whole amounts); the settling's retirement is to come | L | T-CORE-5, T-DEV-1 | R-CORE-1 |
 | T-CORE-7 | Rates with the equilibria answering inside the step; one interface for a rate law (Δ) | M | T-CORE-6 | R-CORE-1 |
@@ -145,6 +145,7 @@ measured results move, shown for approval.
 | T-LAB-4 | A lab copied cheaply; supplies as patterns (Bit) | M | T-LAB-1 | R-CORE-2 |
 | T-REN-1 | The scene from one description; only what changed sent; caps as values | L | T-GPU-1 | R-GPU-1 |
 | T-REN-2 | Closed-form answers and a tracer's invariants; the shader in modules; keys from revisions | M | T-REN-1 | R-GPU-6 |
+| T-REN-3 | Re-colouring from stored geometry: a bending pixel keeps its rays' geometry, not their light, and a change of spectra alone (a reaction, haze, heat, a mirror's colour) traces no ray and restarts no history. Stage 167: Phase 0, the study (`docs/TDD_167_RECOLOUR.md`); Phases 1 to 3 in the pass after it | L | Phase 0 none; the pass's phases after Stage 165 (T-LIQ-1); T-LIQ-5 after them | R-GPU-5 |
 
 ### T-LIQ: liquids, bubbles and flames (the user, 2026-12-03)
 

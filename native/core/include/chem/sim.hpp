@@ -281,6 +281,9 @@ public:
 		// flask of water misjudged by hundredths. 0: none (as built until calibrated)
 		double hidden_joules = GUIDE_HIDDEN_JOULES;
 		double apart = GUIDE_APART; // (Stage 161) the share of an amount no rate read
+		// (Stage 166) a gas by who reads it (Simulation::guide_after): in a vessel open to its parent, its fraction of
+		// the gas; in one no mouth reads, its share of the whole gas. false: of itself everywhere, as until then
+		bool gas_of_whole = true;
 	};
 	void set_guiding(bool on) { guiding_ = on; }
 	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
@@ -313,7 +316,11 @@ private:
 	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
 	// (Stage 161) the cells a circuit's step changed this step, and those a rated reaction had a rate in: a rate read
 	// them (guide_after)
-	std::vector<char> guide_conducted_, guide_rated_;
+	std::vector<char> guide_conducted_, guide_rated_, guide_rated_gas_; // (Stage 166: _gas: a rated reaction with a gas in it had a rate there)
+	std::vector<int32_t> guide_gases_; // the table's gases
+	std::vector<char> guide_mouthed_; // per cell: a mouth exchanges gas with it (guide_after)
+	std::vector<double> guide_made_; // (guide_after's own: what a cell's reactions made or took of each gas in the step)
+	bool guide_made_any_ = false;
 	std::vector<char> guide_drained_; // (and whether a drain takes all its liquid each step)
 	std::vector<int32_t> guide_group_; // (and the column whose layers it is among, -1 none)
 	std::vector<int64_t> guide_sums_; // (each such column's layers' amounts, before and after)

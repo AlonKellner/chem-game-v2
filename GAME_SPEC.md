@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.164.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.167.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -69,7 +69,18 @@ solution, then recover pure water and grow copper sulfate crystals.
     moved. The 2 % is there because a rate is taken as the cell stood when the step began; what a burette lets
     into a flask comes at a rate the burette's level sets, and the flask's equilibria are its balance as the step
     ends, at any step. Held to 2 %, a flask's sodium, growing from none, held a titration to a fiftieth of what had
-    run in at every step); and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
+    run in at every step) (Stage 166, `docs/TDD_166_GAS_SHARE.md`: **a gas, by who reads it**. A vessel
+    open to its parent is made up to its free volume at the parent's pressure as every step ends: how much gas it
+    holds is its volume's and no state of its own, its state is what that gas is made of, and that is what its
+    mouth's exchange reads. So there each gas's fraction of the gas may change by 2 % of itself, not its amount:
+    the air a draining pipette takes in, and the steam that keeps that air wet, change no fraction, and held the
+    pipette to a fiftieth of its headspace a step. A vessel no mouth exchanges gas with (sealed, or held by a
+    plunger or a skin) is read through its pressure alone, by the closure and a pump: there a gas may change by
+    2 % of all the gas its cell holds, a tube's cells as one, and of itself only by what the cell's own reactions
+    made or took of it. Of itself, as before, in every other cell (the room's own air, which every mouth reads;
+    a vessel within a sealed one), and wherever a rated reaction with a gas among its species had a rate in the
+    cell in the step: its affinity and its orders read that gas. What changes a fraction is held as it was: a
+    liquid taking a gas as the mouth brings it, steam driving out air); and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
     cell in the step, the rated ones', the settling's and a solve's, times its enthalpy; it was what the heat
     conducted in and the work done would have made of the cell's temperature against what it became, which in a
     cell that takes matter is the stream's own heat and no phase change), the larger of 0.03 K, 0.01
