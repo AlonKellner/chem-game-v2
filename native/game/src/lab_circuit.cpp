@@ -69,6 +69,7 @@ Circuit Lab::Impl::circuit_now(std::vector<std::string> *terminals) const {
 		rod.material = material_of(x.material);
 		if (x.place == Place::In && x.stands_in >= 0) {
 			rod.top = items[static_cast<size_t>(x.stands_in)].cell;
+			rod.side = stand_side(static_cast<int>(&x - items.data())); // (Stage 139: its side, if the vessel is split)
 		}
 		c.electrodes.push_back(rod);
 		names.push_back(x.id);
@@ -105,10 +106,70 @@ Circuit Lab::Impl::circuit_now(std::vector<std::string> *terminals) const {
 	return c;
 }
 
+uint8_t Lab::Impl::stand_side(int index) const {
+	const Item &x = items[static_cast<size_t>(index)];
+	int before = 0;
+	for (int k = 0; k < index; ++k) {
+		const Item &o = items[static_cast<size_t>(k)];
+		before += o.stands_in == x.stands_in && o.place == Place::In && !o.retired ? 1 : 0;
+	}
+	return before == 0 ? 0 : 1;
+}
+
+void Lab::Impl::split_for_rods(int vessel) {
+	if (vessel < 0) {
+		return;
+	}
+	const Item &v = items[static_cast<size_t>(vessel)];
+	int rods = 0;
+	for (const Item &x : items) {
+		rods += x.kind == Kind::Electrode && !x.retired && x.place == Place::In && x.stands_in == vessel ? 1 : 0;
+	}
+	const bool split = split_share(v) > 0.0;
+	const bool divided = split && !chains_of(v).empty() && world().meta(chains_of(v).front().front()).divider.thickness > 0.0;
+	if (divided) {
+		return; // (held by its divider)
+	}
+	if (rods >= 2 && !split) {
+		set_circuit(); // (the rods' sides set while the step has not begun: the split divides each layer)
+		if (sim->split_vessel(v.cell, 0.5, true) == Refusal::None) {
+			mid_step = true;
+		}
+	} else if (split) {
+		sim->hold_sides(v.cell, rods >= 2);
+	}
+}
+
 void Lab::Impl::set_circuit() {
+	if (world().mid_step()) {
+		return; // (moved before the step: a command set it already, or the next boundary will)
+	}
 	Circuit c = circuit_now();
+	c.mains = mains;
 	if (!(c == world().circuit())) {
 		const Refusal r = sim->set_circuit(std::move(c));
+		CHEM_ASSERT(r == Refusal::None, refusal_text(r));
+	}
+	// (Stage 139) each tube's ends' sides: an end left of its vessel's middle on its left, right of it on its right, at
+	// it on the side facing the tube's other end
+	const std::vector<tubing::Standing> stand = standing();
+	for (const Tubing &t : tubings) {
+		if (t.off || t.tube < 0 || t.points.size() < 2) {
+			continue;
+		}
+		uint8_t sides[2] = { 0, 0 };
+		for (const bool end_b : { false, true }) {
+			const tubing::End &e = end_b ? t.b : t.a;
+			const tubing::Point &at = end_b ? t.points.back() : t.points.front();
+			const tubing::Point &other = end_b ? t.points.front() : t.points.back();
+			for (const tubing::Standing &s : stand) {
+				if (s.item == e.item) {
+					const double off = at.x - s.x;
+					sides[end_b ? 1 : 0] = off < -1e-6 ? 0 : off > 1e-6 ? 1 : other.x < s.x ? 0 : 1;
+				}
+			}
+		}
+		const Refusal r = world().set_tube_sides(t.tube, sides[0], sides[1]);
 		CHEM_ASSERT(r == Refusal::None, refusal_text(r));
 	}
 }
@@ -169,12 +230,17 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		if (!boundary(why)) {
 			return false;
 		}
-		if (x.place == Place::In && x.stands_in >= 0) {
-			leave_bath(rod);
+		const int was = x.place == Place::In ? x.stands_in : -1;
+		if (was >= 0) {
+			leave_bath(rod); // (Stage 139: its sides let go there)
 		}
 		x.stands_in = outer;
 		x.place = Place::In;
-		return reshape_bath(outer, why);
+		if (!reshape_bath(outer, why)) {
+			return false;
+		}
+		split_for_rods(outer); // (Stage 139: two rods split it)
+		return true;
 	}
 	if (what == "lead" || what == "unlead") {
 		if (!c.contains("a") || !c.at("a").is_string() || !c.contains("b") || !c.at("b").is_string()) {

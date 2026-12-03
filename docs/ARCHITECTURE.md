@@ -9,6 +9,7 @@ paragraph: a line break inside one reads as a space.
 
 - The simulation kernel, namespace `chem` (GAME_SPEC §3–§12).
   `quantity.hpp`: integer amounts (1e-12 mol) and energy (1e-9 J).
+  (Stage 150) `components.hpp`: `components_of` a set of reactions (or a matrix of whole numbers): the independent ones, the sums they conserve (a cell's components), their invariant factors and whether whole extents reach every point (`whole`); whole-number elimination, an overflow refused (GAME_SPEC §8, Components).
   `species.hpp`: species tables and `Reaction`, which cannot be constructed unbalanced;
   Stage 63: dissolved matter is its ions, each a species, the old formula units `retired` (taken as their ions: `as_species`, `World::Builder::set_amount`, `put_amount`;
   read as what their ions make, `formula_units`), each reaction's `builtin_written` equation in formula units (the calculator's, the planner's), `written` a formula as a reader writes it (Cu2+);
@@ -107,6 +108,7 @@ paragraph: a line break inside one reads as a space.
   `invariants.hpp`: L1 for the hull (Michelsen's stability test, worked out apart from the model).
 
   Stage 110 (cells and circuits): the third primitive `World::conduct` (`world.hpp`'s `Leg`, `LedgerEntry::Kind::Conduct`, `Circuit`, `World::set_circuit`, `Conducted` and `StepTrace::conducted`; `Tube::gel`, `World::set_tube_gel`); `species.hpp`'s `HalfReaction` and `builtin_half_reactions`; `circuit.hpp` (an electrode's materials and their couples' kinetics, `builtin_materials`, `material_of`, `electron_gibbs`, `interface_current`); `src/circuit.cpp`'s `Simulation::conduct` (after the reactions: the circuit's nodal solve, its whole quanta, its energy) and `touch_layers`; `src/strata.cpp`'s `wet_spans` (a column's liquid, its top's own too), `touch_ports` and `cross_tubes` (what is dissolved across a tube's ends and runs); `thermo.hpp`'s `ion_terms` (each ion's conductivity term and its limiting one); `invariants.hpp`: J1 to J4, F1 a gel's tube.
+  Stage 139 (electrolysis's core): `world.hpp`'s `Circuit::Element::Kind::Supply` (`volts`, `amps`), `Circuit::mains`, `Conducted::supplied` and `mains`, an interface's `limit_a` and `alpha_a`, `Tube::side_a` and `side_b` with `World::set_tube_sides`; `circuit.hpp`'s `CouplePath` (a couple's exchange current the sum of its paths), `CoupleKinetics::alpha_a`, `interface_current` capped both ways (`NO_LIMIT`); `species.cpp`'s `HalfReaction::make` takes a gas and a couple without a solid; `src/circuit.cpp`: the supply's branch, a gas probed as a bubble, each way's limit, the mains in the energy tree, each liquid edge walked once; `src/strata.cpp`'s `touch_ports` by a split vessel's side; the lab's `stand_side` and `split_for_rods` (`lab_circuit.cpp`, `leave_bath`), its circuit set first in a step.
 
 ## `native/datagen/`
 

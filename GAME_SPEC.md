@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.147.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.150.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -821,8 +821,9 @@ expected")*. Rigid tubing, in the core: its picture is Stage 96's, its place on 
   column's law (§9, Nernst and Planck's at no current; the profile of two uniform media meeting, by the edge's age,
   as across a split vessel's sides), over the bore's area. A current (§9, "Cells and circuits") moves ions along the
   same edges by their transport numbers. Neither is a flow: no interface moves, no volume crosses. The liquid at a
-  port is the layer its height is in, or the vessel's own cell where it holds its one liquid; a vessel split in two
-  sides is passed by (TDD 110, Open).
+  port is the layer its height is in, or the vessel's own cell where it holds its one liquid; in a vessel split in two
+  sides (Stage 139), its side's layer (`Tube::side_a`, `side_b`: the lab's, by where the end stands against the
+  vessel's middle, an end at it on the side facing the tube's other end).
 - **A gel** *(Stage 110)*: a tube filled with a liquid set as a gel (agar's: what is dissolved moves through it as
   through its water, §20) takes no part in the closure: none of its slugs flows, nothing crosses its ends but by diffusion and a current, and it
   siphons nothing (F1: no crossing along a gel tube). A salt bridge is a gel tube: an inverted U of potassium nitrate
@@ -1407,6 +1408,17 @@ condensate drips to the beaker.
 activity is in it from Stage 19 (Pitzer's excess, §10). Stage 71: ice, melting and freezing as a kinetic phase
 change. Evaporation from a still surface and sublimation remain *PLANNED*.
 
+**Components** (Stage 150, `docs/TDD_150_COMPONENTS.md`; `chem/components.hpp`). What a set of reactions conserves
+is found from their stoichiometry alone, in whole numbers (`components_of`): how many of the reactions are
+independent and which (one left out is a combination of those before it); the sums of species' amounts that no
+extent of any of them changes (a cell's **components**: as many as the species they name less the independent
+reactions); and the reactions' invariant factors (Smith's normal form). Where every factor is 1, whole extents of
+the reactions reach every whole-number change of the species that keeps the components, so an equilibrium found in
+real numbers rounds to whole extents with nothing left over. The table's fast reactions are held to that (`components:
+the table's fast reactions`): today 91 of them over 107 species, 72 independent, 35 components. A cell at its fast
+equilibria is known by its components and its energy; nothing reads them in the step yet (the redesign's T-CORE-5
+and T-CORE-6, `docs/roadmap/REDESIGN.md`).
+
 ## 9. Solutions and crystallization
 
 **Full design**
@@ -1653,7 +1665,9 @@ no cell is ever charged.
   unbalanced in its elements, or whose charge is not its electrons': ctest `datagen_refuses_half_*`): a couple written
   as its reduction with `n` electrons, Zn²⁺ + 2 e⁻ → Zn(s), Cu²⁺ + 2 e⁻ → Cu(s); the solid on the metal's side, the rest
   in the liquid it touches. No electron is a species: a half-reaction's electrons are the charge it sends through the
-  metal.
+  metal. (Stage 139) A couple on an inert electrode has no solid, its metal's side empty: hydrogen from its ion and from
+  water (2 H⁺ + 2 e⁻ → H₂, 2 H₂O + 2 e⁻ → H₂ + 2 OH⁻), oxygen likewise, iodine's (I₃⁻ + 2 e⁻ → 3 I⁻) on graphite. A
+  gas a couple makes goes into the layer it touches and rises from it as any gas there (§6).
 - **Its equilibrium potential** is its affinity's: `E_eq = A / nF`, A the affinity of the half-reaction's species as a
   reduction, its electrons on the hydrogen scale (an electron is half a hydrogen molecule less a hydrogen ion, each at
   its standard state and the cell's temperature: −T·65.3 J/mol at 25 C, hydrogen's entropy), from the tables'
@@ -1661,18 +1675,25 @@ no cell is ever charged.
   own temperature), on the hydrogen scale as the tables are (ΔfG(H⁺) = 0). A cell's voltage at no current is the
   difference of its two halves', a Daniell cell's 1.10 V at unit activities, and Nernst's law, 29.6 mV for a tenfold
   change of a 2-electron couple's activity at 25 C, is the activity term of A (gated: Buckbee, Surdzial and Metz
-  1969's measured cell, §DATA_SOURCES).
+  1969's measured cell, §DATA_SOURCES). (Stage 139) A gas a couple makes or takes is taken as a bubble of it alone at
+  the layer's pressure: where an electrode makes a gas it forms as bubbles on it.
 - **An electrode** is a metal rod standing in a vessel (§13): a cell of its own holding its metal (so it can be
   weighed), touching each liquid layer its immersed part passes through by a **contact** edge (no phase passes it:
   nothing but a circuit's legs runs along it). Its area in a layer is its perimeter over the height it is immersed in
   that layer, or the vessel's own liquid where it holds one. **Two electrodes in one vessel split it** (Stage 139: Stage
   112's sides, `split_vessel(top, ½, held)`): each its own side, held apart while both stand in it; taking one out lets
-  the sides join once alike. Until then two rods in one vessel share its liquid.
-- **The interface law**: the current density at an electrode's surface in a layer is Butler and Volmer's, its cathodic
-  part capped by the reacting ion's transport (a metal dissolving is not),
-  `i = i₀ (e^{α_a f η} − e^{−α_c f η}) / (1 + i₀ e^{−α_c f η} / i_L)`, `f = F / RT`, the overpotential
-  `η = (V_metal − φ_liquid) − E_eq`; `i₀` the couple's measured exchange current density at its source's molality,
-  scaled by the ion's molality to its reaction order `(1 − α_c)` (the source's eq. (12), in concentrations); `i_L` the
+  the sides join once alike. Each rod's side is its order among what stands in the vessel, the first on the left (as
+  the screen stands them, §13); a divider's hold is the divider's (a porous pot, Stage 112), the rods take its sides.
+- **The interface law**: the current density at an electrode's surface in a layer is Butler and Volmer's, each way
+  capped by what it uses reaching the surface (Stage 139: both ways),
+  `i = i₀ (e^{α_a f η} − e^{−α_c f η}) / (1 + i₀ e^{α_a f η} / i_La + i₀ e^{−α_c f η} / i_Lc)`, `f = F / RT`, the
+  overpotential `η = (V_metal − φ_liquid) − E_eq`, each couple its own α_c and α_a (copper's 0.5 and 1.5: Cu²⁺ + e⁻ → Cu⁺
+  slow). Each way's limit by what it uses: an ion by its transport (below), a solid or the solvent none, **a gas nought**:
+  no gas is dissolved (§20), so a couple runs only the way that makes its gas. A way blocked leaves nothing past
+  equilibrium on its side: the open way's exponential less one, nought beyond (never against η: J2). `i₀` the
+  **sum of the couple's paths** (Stage 139), each measured in its own solution: its exchange current density at its
+  source's molality, scaled by the ion's molality to its reaction order (`1 − α_c`: the source's eq. (12), in
+  concentrations) and by another species it goes with to its own (copper's in acid, first order in H⁺: §20). `i_L` the
   limiting current of the reacting ion reaching a vertical surface by natural convection, `i_L = n F D c Sh / h`, Sh
   Wilke, Eisenberg and Tobias's correlation over the immersed height h, the density difference the solution's over its
   water's (a stirred vessel's by its dissipation, as a grain's, §7, is Open). Several half-reactions on one surface (Stage
@@ -1680,7 +1701,10 @@ no cell is ever charged.
 - **The circuit** (`chem/circuit.hpp`): the metals' nodes (rods and terminals joined by leads), each liquid cell the
   circuit passes through, and an inner node at each interface; its branches the interfaces, each liquid **segment**
   between two neighbouring liquid cells (a side edge, a column edge, a tube's run or a tube's mouth), each rod's access
-  to its layer, the leads, a meter, and (Stages 139, 140) a supply, a resistor and an LED. Every branch passes more
+  to its layer, the leads, a meter, and (Stages 139, 140) a supply, a resistor and an LED. **A supply** (Stage 139) holds
+  its set voltage through its output's resistance while its current is under its limit, and holds that current past
+  it (a bench supply's constant voltage and constant current), the two joined smoothly:
+  `i = −I_set tanh((V_set − ΔV) / (R_out I_set))` out of its positive. Every branch passes more
   current the more voltage it is given, so the potentials that balance every node minimise one convex function (the
   network's co-content): **solved each step** by Newton's method on the node potentials with a line search on it, the
   state as the step began, and applied as one `conduct` entry. A circuit with no closed loop (a voltmeter's leads on
@@ -1702,7 +1726,8 @@ no cell is ever charged.
 - **Energy**: each cell's change is the enthalpy of what it gained and lost at its own temperature, plus where the
   current loses energy: η Q at each interface and its half-reaction's reversible heat (−T ΔS of the half-reaction,
   by the tables' ion entropies) into the liquid it touches, I² R dt of each segment shared by its two halves'
-  resistances. A supply's V Q comes from the mains; what a lead, a meter, a resistor or an LED takes goes to the room
+  resistances. A supply's V Q comes from the mains (Stage 139: a reservoir of work, along an edge to an electrode's
+  cell; J4 holds the mains to what the supplies gave); what a lead, a meter, a resistor or an LED takes goes to the room
   (an LED's light too). How a cell's reversible heat divides between its two electrodes is a convention (§20).
 - **In the step**: after the reactions, before conduction (§4.5), so its heats spread in the same step and its ions
   move before the columns settle; nothing runs where there is no circuit. The step's guide (§3) sees what it changes as
@@ -5090,7 +5115,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | J1 | A circuit's step is whole (Stage 110; `chem/invariants.hpp`): each `conduct` entry's legs are its cells' changes; each electrode's half-reaction is balanced in its elements and carries the charge of its electrons; at every metal node of the circuit the electrons in are the electrons out (Kirchhoff's current law, in whole quanta); each liquid cell's charge in is its charge out; each leg runs along an open edge of the circuit's own (an electrode's contact, a side, column or tube edge between its liquid cells, or its supplies' and loads' edges) | exact | 110 |
 | J2 | A circuit runs downhill (Stage 110): each interface's extent has the sign of its electrochemical affinity, A + nF(V_metal − φ_solution), as the cells were when the step began; each ionic segment's charge goes the way of its potential's fall less its diffusion potential; every passive element (a lead, a meter, a resistor, an LED) takes energy (V Q ≥ 0); only a supply takes work from the mains | exact | 110 |
 | J3 | A circuit's current is its law's (Stage 110): each interface's the Butler–Volmer law capped by its limiting current (§9) recomputed from its data and its recorded overpotential, each segment's its potential's fall less its diffusion potential over its resistance recomputed from the conductivity and the geometry, each ion's share of a segment's charge its transport number in the cell it leaves, every node's currents summing to nought; within the rounding of whole quanta and the solve's tolerance | tolerance | 110 |
-| J4 | A circuit's energy is its work and its heats (Stage 110): the mains gives each supply's V Q and the room takes each load's V Q, to a quantum a leg; each liquid cell takes, besides the enthalpy of what it gained and lost, its interfaces' η Q and reversible heat and its share of each segment's I² R dt | tolerance | 110 |
+| J4 | A circuit's energy is its work and its heats (Stage 110): the mains gives each supply's V Q (Stage 139: held to it) and the room takes each load's V Q, to a quantum a leg; each liquid cell takes, besides the enthalpy of what it gained and lost, its interfaces' η Q and reversible heat and its share of each segment's I² R dt | tolerance | 110, 139 |
 | I1 | A reading is its truth within its stated error (Stage 50; `lab/instruments.hpp`): every vessel's thermometer, pH meter and (Stage 65) conductivity meter within its accuracy and half its resolution of the truth; its marks within their error of the liquid's volume and half a mark; every balance's display within its linearity and half its readability of its load's conventional mass less its tare. It fires on an offset drawn past its accuracy, and on a reading rounded to the wrong resolution | the instrument's error | 50 |
 | S1 | No NaN or infinity in any output | exact | 2 |
 
@@ -5300,6 +5325,9 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | An ion's transport number (Stage 110) is its share of the limiting terms, `c λ°` (Kohlrausch's), not of the conductivity's corrected ones; the conductivity itself is §10's | Stage 65's corrections for the ion atmosphere hold to some 0.1 mol/L; beyond, in a strong 2:2 salt (1 mol/kg zinc sulfate, ionic strength 4), they would leave the cations no share. At infinite dilution KCl's t+ is 0.491, KNO3's 0.507, CuSO4's 0.40: measured ones at 0.01 to 0.1 mol/L differ by some 0.01 |
 | An electrode's limiting current (Stage 110) is Wilke, Eisenberg and Tobias's free convection with the reacting ion's own diffusion coefficient and the solution's density against its solvent's: no migration factor | In an unsupported salt (copper sulfate alone) migration raises the limit up to about twice (Hsueh and Newman 1970); a galvanic cell runs far below its limit, plating with acid has the support the correlation was measured in |
 | A gel obstructs nothing (Stage 110): what is dissolved in agar moves as in its water, its conductivity the water's | Agar at a few per cent slows small ions by some per cent (its fibres' volume and tortuosity); a bridge's resistance and its leak into a beaker by that much |
+| No gas is dissolved at an electrode (Stage 139): a gas a couple makes forms as a bubble of itself at the layer's pressure and rises off; a couple that would use a gas (hydrogen oxidised, oxygen reduced) runs nothing that way | Hydrogen and oxygen dissolve a little, supersaturate the film at an electrode before bubbles form (some tens of millivolts more), and a dissolved gas carried to the other electrode is used there |
+| Copper's exchange current in acid (Stage 139, the user's choice): two paths, Parsons' (neutral) and Mattsson and Bockris's first order in H⁺, calibrated so their sum meets each source in its own solution | What acid does to copper's kinetics is its anions' and the surface's (Cu⁺ adsorbed, sulfate's complexes), not a simple order in H⁺; between neutral and 1 N acid the model's i₀ is an interpolation |
+| No oxygen on graphite (Stage 139): its couple is not listed; an anode in iodide oxidises the iodide | Graphite gives oxygen in a solution without iodide (with its own corrosion to CO₂), some 0.4 V over water's potential |
 | A salt bridge is one slug of gel (Stage 110, the user's choice): what crosses at one end mixes through its whole length at once | A real bridge's ions take weeks to cross 10 cm (L²/D); a beaker's ions reach the other only after the bridge has taken up a share of them comparable to their trace: below a reading's last digit over a lab's hours |
 | An electrode is a rod (Stage 110, the user's choice), a uniform surface over its immersed height in each layer: no edge effects, no roughness, no deposit's own area | A strip's edges and a rough deposit carry more current where the field crowds; the cell's total and its EMF are unchanged |
 | A metal in a solution of a more noble metal's ions both cements by its grains' surface law (§7) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110) | A zinc rod in copper sulfate corrodes by the first alone while no circuit joins it; joined, the circuit's current adds the second |

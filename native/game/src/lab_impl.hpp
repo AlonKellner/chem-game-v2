@@ -1290,7 +1290,13 @@ struct Lab::Impl {
 	std::vector<Lead> leads;
 	bool terminal(const std::string &name, std::string &why) const; // a terminal of an item in the room
 	chem::Circuit circuit_now(std::vector<std::string> *terminals = nullptr) const;
-	void set_circuit(); // before a step: the world's circuit, as the items and leads stand now
+	void set_circuit(); // before a step: the world's circuit, as the items and leads stand now (and its tubes' ends' sides)
+	// (Stage 139) the side of its vessel an item standing there takes: the first left of its middle, the next right (as
+	// the screen stands them)
+	uint8_t stand_side(int index) const;
+	// (Stage 139) two electrodes standing in one vessel split it at its middle and hold its sides apart; with fewer
+	// they let it go (its sides one again once alike); a divider's hold stays
+	void split_for_rods(int vessel);
 	bool circuit_command(const std::string &what, const json &c, std::string &why); // stand (an electrode), lead, unlead, bridge
 	std::optional<double> meter_volts(const Item &meter) const; // the truth across its terminals (none: open)
 	std::optional<double> meter_reading(const Item &meter) const; // what it shows
