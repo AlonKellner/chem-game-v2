@@ -1,13 +1,22 @@
-// chem_tool pace EXPERIMENT [-v]: (Stage 132, docs/TDD_132_SPEED.md) how fast an experiment's lab can run, through its
+// chem_tool pace EXPERIMENT [-v] [--to N] [--corpus FILE] [--no-samples]: (Stage 132, docs/TDD_132_SPEED.md) how fast an experiment's lab can run, through its
 // own tutorial. The tutorial is followed with its own gestures (lab::perform, as the tests' pupil does), the lab waited
 // on a third of a second's frame at a time; at each step's start, and every minute of the lab's time while it is waited
 // on, a sample: the lab copied (saved and loaded: it goes on exactly as it would) and ten of its seconds run at the 10x
 // step's cap (1/6 s), timed. A sample's capacity is the lab's seconds a second of the CPU; 10x is possible where it is
 // 27.8 or more (a host's 3 ms of steps in a 120 Hz display's 8.3: 0.36 s of the CPU a second). The last line is the
 // experiment's worst sample, as JSON, for tools/pace_survey.py.
+// (Stage 149, docs/TDD_149_CORPUS.md) A sample tells where its steps' cost went, by the step's parts (Lab::costs: each
+// part's share of the sample's CPU, "cost"; over every sample, "cost_all"). And --corpus FILE keeps the settlings the
+// play itself makes (never a sample's copy), a JSON line each with all that makes the cell again alone: by key (the
+// cell's standing and the species it held), the key's first, its 10th, 100th and 1000th, and the one of the most
+// rounds. --no-samples: the play alone (for a corpus), no pace. `pace session:NAME --corpus FILE`: the settlings of
+// data/sessions/NAME.json, its commands one after another through the lab (no tutorial, no pace); `pace scene:NAME
+// --corpus FILE`: of a scene made for the corpus, native/tests/data/corpus/NAME.json (a session's format: a sealed
+// vessel's layers, the standing no experiment's and no session's play has).
 #include "chem/sim.hpp"
 #include "lab/lab.hpp"
 #include "lab/play.hpp"
+#include "lab/schema.hpp"
 #include "lab/tables.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
@@ -15,6 +24,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -59,6 +69,135 @@ struct Sample {
 	int64_t steps = 0;
 	double cpu_s = 0.0;
 	std::map<std::string, int64_t> reasons; // what limited the steps shorter than the cap (the guide's measure), by count
+	std::vector<std::pair<std::string, double>> cost; // (Stage 149) the CPU's seconds by the step's parts, in their order
+};
+
+// (Stage 149) each part's share of `cpu_s`, the parts under half a hundredth left out; what no part took (the run's
+// own loop, the guide's choice of the next step) as "other"
+nlohmann::json cost_shares(const std::vector<std::pair<std::string, double>> &cost, double cpu_s) {
+	nlohmann::json out = nlohmann::json::object();
+	double told = 0.0;
+	for (const auto &[part, seconds] : cost) {
+		told += seconds;
+		if (cpu_s > 0.0 && seconds / cpu_s >= 0.005) {
+			out[part] = seconds / cpu_s;
+		}
+	}
+	if (cpu_s > 0.0 && (cpu_s - told) / cpu_s >= 0.005) {
+		out["other"] = (cpu_s - told) / cpu_s;
+	}
+	return out;
+}
+
+// the largest `most` of them, as "equilibria 41%, closure 20%"
+std::string top_costs(const nlohmann::json &shares, int most) {
+	std::vector<std::pair<double, std::string>> all;
+	for (const auto &[part, share] : shares.items()) {
+		all.emplace_back(share.get<double>(), part);
+	}
+	std::sort(all.begin(), all.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+	std::string out;
+	char text[64];
+	for (int i = 0; i < static_cast<int>(all.size()) && i < most; ++i) {
+		std::snprintf(text, sizeof text, "%s%s %.0f%%", i > 0 ? ", " : "", all[static_cast<size_t>(i)].second.c_str(), 100.0 * all[static_cast<size_t>(i)].first);
+		out += text;
+	}
+	return out;
+}
+
+// (Stage 149) The corpus: the settlings a play makes, a JSON line each, with all that makes the cell again alone
+// (native/tests/test_corpus.cpp makes each again and holds it to what was left). Species by their ids; amounts and the
+// energy as decimal strings (they pass 2^53); the meta's fields that a cell's thermal state and its equilibria read
+// (thermo.cpp: is_sealed, is_pressed, thermal_state, AffinityProbe).
+struct Corpus {
+	std::ofstream out;
+	std::string experiment, at;
+	struct Key {
+		int64_t seen = 0;
+		int most_rounds = 0;
+		std::string hardest; // the settling of the most rounds, where it was not kept as it came
+	};
+	std::map<std::string, Key> keys;
+	int64_t seen = 0, kept = 0;
+
+	static const char *standing(const chem::CellMeta &m) {
+		const bool sealed = m.sealed && m.rigid && !m.reservoir;
+		const bool pressed = m.pressed && m.layer && !m.reservoir && (m.over != 0.0 || m.cushion > 0.0);
+		return sealed ? "sealed" : pressed ? "pressed" : "open";
+	}
+
+	std::string line(const chem::Settled &s) const {
+		const chem::SpeciesTable &table = chem::builtin_species();
+		const chem::CellMeta &m = *s.meta;
+		nlohmann::json j;
+		j["experiment"] = experiment;
+		j["at"] = at;
+		j["standing"] = standing(m);
+		j["meta"] = { { "rigid", m.rigid }, { "sealed", m.sealed }, { "layer", m.layer }, { "pressed", m.pressed }, { "tube", m.tube >= 0 },
+			{ "volume", m.volume }, { "room", m.room }, { "over", m.over }, { "cushion", m.cushion } };
+		j["energy"] = std::to_string(s.before->energy);
+		if (s.after->energy != s.before->energy) {
+			j["energy_after"] = std::to_string(s.after->energy); // (none is expected: a settling moves no energy)
+		}
+		const auto held = [&](const chem::CellState &state, const char *amounts, const char *particles) {
+			j[amounts] = nlohmann::json::object();
+			j[particles] = nlohmann::json::object();
+			for (size_t k = 0; k < state.amount.size(); ++k) {
+				const std::string id(table.species(chem::SpeciesId{ static_cast<int32_t>(k) }).id);
+				if (state.amount[k] != 0) {
+					j[amounts][id] = std::to_string(state.amount[k]);
+				}
+				if (k < state.particles.size() && state.particles[k] != 0) {
+					j[particles][id] = state.particles[k];
+				}
+			}
+		};
+		held(*s.before, "before", "particles_before");
+		held(*s.after, "after", "particles_after");
+		j["rounds"] = s.rounds;
+		j["joint"] = s.joint;
+		return j.dump();
+	}
+
+	void take(const chem::Settled &s) {
+		const chem::SpeciesTable &table = chem::builtin_species();
+		// the key: the standing, and the species there before, by id, sorted
+		std::vector<std::string_view> there;
+		for (size_t k = 0; k < s.before->amount.size(); ++k) {
+			if (s.before->amount[k] > 0) {
+				there.push_back(table.species(chem::SpeciesId{ static_cast<int32_t>(k) }).id);
+			}
+		}
+		std::sort(there.begin(), there.end());
+		std::string key = standing(*s.meta);
+		for (const std::string_view id : there) {
+			key += ' ';
+			key += id;
+		}
+		Key &k = keys[key];
+		++seen;
+		++k.seen;
+		const bool keep = k.seen == 1 || k.seen == 10 || k.seen == 100 || k.seen == 1000;
+		if (keep) {
+			out << line(s) << '\n';
+			++kept;
+		}
+		if (s.rounds > k.most_rounds) {
+			k.most_rounds = s.rounds;
+			k.hardest = keep ? std::string() : line(s);
+		}
+	}
+
+	// as the play ends: each key's settling of the most rounds, where it is not already a line (in the keys' order)
+	void close() {
+		for (auto &[key, k] : keys) {
+			if (!k.hardest.empty()) {
+				out << k.hardest << '\n';
+				++kept;
+			}
+		}
+		out.flush();
+	}
 };
 
 // ten of the lab's seconds from where it stands, on a copy, at the 10x step's cap
@@ -73,6 +212,7 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why) {
 	if (const char *joules = std::getenv("CHEM_GUIDE_HIDDEN_J")) { // (for calibration, as chem_tool converge takes it)
 		copy->set_guide_limits(chem::GUIDE_KELVIN, chem::GUIDE_HIDDEN_KELVIN, chem::GUIDE_SHARE, chem::GUIDE_HIDDEN_SHARE, std::atof(joules));
 	}
+	copy->set_cost_clock(thread_cpu_s); // (Stage 149: where its steps' cost goes)
 	const int64_t want = static_cast<int64_t>(SAMPLE_S * lab::TICKS_PER_SECOND), cap = static_cast<int64_t>(SPEED * static_cast<double>(lab::STEP_TICKS));
 	lab::Lab::RunOptions o;
 	o.longest = cap;
@@ -104,6 +244,7 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why) {
 		}
 	}
 	s.capacity = SAMPLE_S / std::max(s.cpu_s, 1e-9);
+	s.cost = copy->costs();
 	return s;
 }
 
@@ -120,21 +261,73 @@ std::string top_reasons(const Sample &s, int most) {
 	return out;
 }
 
+// (Stage 149) a session's own settlings into a corpus: its commands through a lab of its bench, unchecked (the same
+// states, D1)
+int session_corpus(const std::string &id, const std::string &dir, const std::string &name, const std::string &corpus_file) {
+	const std::string text = read_file(dir + name + ".json");
+	const nlohmann::json session = nlohmann::json::parse(text, nullptr, false, true);
+	std::string why;
+	if (!session.is_object() || !session.contains("script") || !session.contains("bench") || corpus_file.empty() || !lab::schema::check(text, "chem-session/1", why)) {
+		std::fprintf(stderr, "pace: no session %s%s.json with a bench and a script (%s), or no --corpus FILE\n", dir.c_str(), name.c_str(), why.c_str());
+		return 2;
+	}
+	std::unique_ptr<lab::Lab> lab = lab::Lab::open(read_file(dir + session.at("bench").get<std::string>()), why);
+	if (lab == nullptr) {
+		std::fprintf(stderr, "pace: %s: %s\n", id.c_str(), why.c_str());
+		return 1;
+	}
+	lab->set_checking(false);
+	Corpus corpus;
+	corpus.experiment = id;
+	corpus.out.open(corpus_file, std::ios::binary | std::ios::trunc);
+	if (!corpus.out) {
+		std::fprintf(stderr, "pace: cannot write %s\n", corpus_file.c_str());
+		return 2;
+	}
+	lab->set_settle_observer([&corpus](const chem::Settled &s) { corpus.take(s); });
+	std::string ended = "complete";
+	int index = 0;
+	for (nlohmann::json command : session.at("script")) {
+		command.erase("note");
+		corpus.at = "command " + std::to_string(index) + " (" + command.value("do", "") + ")";
+		if (!lab->command(command.dump(), why)) {
+			ended = corpus.at + ": " + why;
+			break;
+		}
+		++index;
+	}
+	corpus.close();
+	std::fprintf(stderr, "pace: %s: %" PRId64 " settlings in %zu keys, %" PRId64 " lines kept in %s\n", id.c_str(), corpus.seen, corpus.keys.size(), corpus.kept, corpus_file.c_str());
+	std::printf("{\"id\": \"%s\", \"samples\": 0, \"ended\": %s}\n", id.c_str(), nlohmann::json(ended).dump().c_str());
+	return ended == "complete" ? 0 : 1;
+}
+
 } // namespace
 
 int pace(int argc, char **argv) {
 	if (argc < 1) {
-		std::fprintf(stderr, "usage: chem_tool pace EXPERIMENT [-v]\n");
+		std::fprintf(stderr, "usage: chem_tool pace EXPERIMENT [-v] [--to N] [--corpus FILE] [--no-samples]\n       chem_tool pace session:NAME | scene:NAME --corpus FILE\n");
 		return 2;
 	}
 	const std::string id = argv[0];
-	bool verbose = false;
+	bool verbose = false, sampled = true;
 	int last = 1 << 30; // (--to N: no further than the tutorial's step N, to measure a scene up to where it is slow)
+	std::string corpus_file; // (Stage 149: --corpus FILE)
 	for (int i = 1; i < argc; ++i) {
 		verbose = verbose || std::strcmp(argv[i], "-v") == 0;
+		sampled = sampled && std::strcmp(argv[i], "--no-samples") != 0;
 		if (std::strcmp(argv[i], "--to") == 0 && i + 1 < argc) {
 			last = std::atoi(argv[++i]);
 		}
+		if (std::strcmp(argv[i], "--corpus") == 0 && i + 1 < argc) {
+			corpus_file = argv[++i];
+		}
+	}
+	if (id.rfind("session:", 0) == 0) { // (Stage 149)
+		return session_corpus(id, "data/sessions/", id.substr(8), corpus_file);
+	}
+	if (id.rfind("scene:", 0) == 0) {
+		return session_corpus(id, "native/tests/data/corpus/", id.substr(6), corpus_file);
 	}
 	const nlohmann::json experiments = nlohmann::json::parse(read_file("data/experiments.json"));
 	std::string bench, tutorial;
@@ -155,11 +348,32 @@ int pace(int argc, char **argv) {
 		return 1;
 	}
 	ui->set_strict(true);
+	// (Stage 149) the play's own settlings into the corpus: watched again after every gesture and frame, since the
+	// screen may put another lab in its lab's place (a take refused is the lab as it was before, loaded)
+	Corpus corpus;
+	if (!corpus_file.empty()) {
+		corpus.experiment = id;
+		corpus.out.open(corpus_file, std::ios::binary | std::ios::trunc);
+		if (!corpus.out) {
+			std::fprintf(stderr, "pace: cannot write %s\n", corpus_file.c_str());
+			return 2;
+		}
+	}
+	const auto watch = [&] {
+		if (!corpus_file.empty()) {
+			ui->lab().set_settle_observer([&corpus](const chem::Settled &s) { corpus.take(s); });
+		}
+	};
+	watch();
 	std::vector<Sample> samples;
 	const auto take = [&](const std::string &at) {
+		if (!sampled) {
+			return;
+		}
 		Sample s = sample(ui->lab(), at, why);
 		if (verbose) {
-			std::printf("  %-60s %8.1f lab s / CPU s (%5.1fx), %5lld steps, %s\n", s.at.c_str(), s.capacity, s.capacity * BUDGET_SHARE, static_cast<long long>(s.steps), top_reasons(s, 3).c_str());
+			std::printf("  %-60s %8.1f lab s / CPU s (%5.1fx), %5lld steps, %s; cost: %s\n", s.at.c_str(), s.capacity, s.capacity * BUDGET_SHARE, static_cast<long long>(s.steps), top_reasons(s, 3).c_str(),
+					top_costs(cost_shares(s.cost, s.cpu_s), 4).c_str());
 			std::fflush(stdout);
 		}
 		samples.push_back(std::move(s));
@@ -173,9 +387,13 @@ int pace(int argc, char **argv) {
 			break;
 		}
 		const std::string title = ui->tutorial()->view().title;
+		const std::string at = "step " + std::to_string(step + 1) + " (" + title + ")";
+		corpus.at = at;
 		for (const lab::TutorialGesture &g : std::vector<lab::TutorialGesture>(ui->tutorial()->gestures())) {
 			std::string missed;
-			if (!lab::perform(*ui, g, missed)) {
+			const bool made = lab::perform(*ui, g, missed);
+			watch();
+			if (!made) {
 				ended = "step " + std::to_string(step + 1) + ": not on the screen: " + missed;
 				break;
 			}
@@ -183,7 +401,6 @@ int pace(int argc, char **argv) {
 		if (ended != "complete") {
 			break;
 		}
-		const std::string at = "step " + std::to_string(step + 1) + " (" + title + ")";
 		take(at);
 		const int64_t start = ui->lab().ticks(), most = start + static_cast<int64_t>(WAIT_MOST_S * lab::TICKS_PER_SECOND);
 		int64_t next = start + static_cast<int64_t>(EVERY_S * lab::TICKS_PER_SECOND);
@@ -191,6 +408,7 @@ int pace(int argc, char **argv) {
 			if (ui->paused()) {
 				std::string missed;
 				lab::tap(*ui, "pause", missed); // (a timer paused the clock: played on, as the card says)
+				watch();
 			}
 			if (ui->lab().ticks() >= most) {
 				ended = at + ": waited " + std::to_string(static_cast<int>(WAIT_MOST_S)) + " s";
@@ -198,6 +416,7 @@ int pace(int argc, char **argv) {
 			}
 			const int64_t before = ui->lab().ticks();
 			ui->frame(1.0 / 3.0);
+			watch();
 			if (ui->lab().failed()) {
 				ended = at + ": " + ui->message();
 				break;
@@ -218,17 +437,27 @@ int pace(int argc, char **argv) {
 	if (ended == "complete" && ui->tutorial()->view().state != lab::TutorialView::Complete && ui->tutorial()->view().step < last) {
 		ended = "the tutorial " + std::string(ui->tutorial()->view().state == lab::TutorialView::Failed ? "failed: " + ui->tutorial()->view().failure : "did not end");
 	}
+	if (!corpus_file.empty()) { // (Stage 149)
+		corpus.close();
+		std::fprintf(stderr, "pace: %s: %" PRId64 " settlings in %zu keys, %" PRId64 " lines kept in %s\n", id.c_str(), corpus.seen, corpus.keys.size(), corpus.kept, corpus_file.c_str());
+	}
 	if (samples.empty()) {
 		std::printf("{\"id\": \"%s\", \"samples\": 0, \"ended\": %s}\n", id.c_str(), nlohmann::json(ended).dump().c_str());
-		return 1;
+		return !sampled && ended == "complete" ? 0 : 1;
 	}
 	const auto worst = std::min_element(samples.begin(), samples.end(), [](const Sample &a, const Sample &b) { return a.capacity < b.capacity; });
 	double cpu = 0.0;
 	int64_t most_steps = 0, all_steps = 0; // (the steps are the run's own, the same on any machine: what the gate holds)
+	std::vector<std::pair<std::string, double>> cost_all; // (Stage 149) every sample's cost, part by part
 	for (const Sample &s : samples) {
 		cpu += s.cpu_s;
 		most_steps = std::max<int64_t>(most_steps, s.steps);
 		all_steps += s.steps;
+		cost_all.resize(std::max(cost_all.size(), s.cost.size()));
+		for (size_t k = 0; k < s.cost.size(); ++k) {
+			cost_all[k].first = s.cost[k].first;
+			cost_all[k].second += s.cost[k].second;
+		}
 	}
 	const double mean = SAMPLE_S * static_cast<double>(samples.size()) / std::max(cpu, 1e-9);
 	nlohmann::json out;
@@ -242,6 +471,8 @@ int pace(int argc, char **argv) {
 	out["all_steps"] = all_steps;
 	out["reasons"] = top_reasons(*worst, 3);
 	out["mean"] = mean;
+	out["cost"] = cost_shares(worst->cost, worst->cpu_s); // (Stage 149) the worst sample's CPU by the step's parts
+	out["cost_all"] = cost_shares(cost_all, cpu); // (and every sample's)
 	out["ended"] = ended;
 	std::printf("%s\n", out.dump().c_str());
 	return ended == "complete" ? 0 : 1;

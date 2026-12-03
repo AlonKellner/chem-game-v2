@@ -828,6 +828,32 @@ uint64_t Lab::closure_halvings() const {
 	return impl_->sim->closure_halved();
 }
 
+// (Stage 149) a step's cost by its parts: the core's, then the lab's own
+void Lab::set_cost_clock(double (*clock)()) {
+	impl_->cost_clock = clock;
+	impl_->sim->set_cost_clock(clock);
+}
+
+std::vector<std::pair<std::string, double>> Lab::costs() const {
+	std::vector<std::pair<std::string, double>> out;
+	const std::array<double, chem::COSTS> &core = impl_->sim->costs();
+	for (size_t k = 0; k < core.size(); ++k) {
+		out.emplace_back(chem::cost_name(static_cast<chem::Cost>(k)), core[k]);
+	}
+	out.emplace_back("check", impl_->cost_check);
+	out.emplace_back("lab", impl_->cost_lab);
+	return out;
+}
+
+void Lab::clear_costs() {
+	impl_->sim->clear_costs();
+	impl_->cost_lab = impl_->cost_check = 0.0;
+}
+
+void Lab::set_settle_observer(std::function<void(const chem::Settled &)> observer) {
+	impl_->sim->set_settle_observer(std::move(observer));
+}
+
 std::string Lab::guide_reason(double *share) const {
 	const chem::Simulation::Change &c = impl_->sim->changed();
 	if (share != nullptr) {
