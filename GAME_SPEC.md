@@ -113,9 +113,9 @@ solution, then recover pure water and grow copper sulfate crystals.
     CPU (a host's 3 ms of a 120 Hz frame). Each experiment's pace (`chem_tool pace`: its tutorial followed with the
     pupil's gestures, sampled ten of the lab's seconds at a time at the 10x step's cap) is held to its record
     (`data/pace.json`): the guide's steps, the run's own and the same on every machine, a tenth over at most; the CPU's,
-    loosely, half. Where Stage 132 left it: 47 of 69 experiments at 10x or more; the rest held by the guide's least step
-    (a titration's end point, a solid grown through a refilled solute, a small hot cell's hidden heat), the redesign's
-    (`docs/roadmap/REDESIGN.md`).
+    loosely, half. A sample checks the first step of each frame against every invariant, as the screen does (Stage
+    154). 65 of 71 experiments at 10x or more (Stage 154); the rest (ammine, alum, bell_jar, copper_cycle,
+    activity_series, peroxide) the equilibria's and the hidden heat's, the redesign's (`docs/roadmap/REDESIGN.md`).
   - **Where a step's cost goes, and the settlings' corpus** (Stage 149, `docs/TDD_149_CORPUS.md`). A sample tells
     where its steps' cost went, by the step's parts (`Simulation::costs`, `Lab::costs`, a host's clock): each of the
     step's processes, its settling as the closure and the cells' equilibria, the guide's measuring, the step's start

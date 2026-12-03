@@ -9,427 +9,427 @@
 			"all_steps": 1895,
 			"most_steps": 491,
 			"samples": 9,
-			"worst": 9.2
+			"worst": 19.8
 		},
 		"alum": {
 			"all_steps": 29290,
 			"most_steps": 2400,
 			"samples": 302,
-			"worst": 2.9
+			"worst": 7.2
 		},
 		"ammine": {
 			"all_steps": 13357,
 			"most_steps": 2262,
 			"samples": 88,
-			"worst": 1.1
+			"worst": 1.8
 		},
 		"antacid": {
 			"all_steps": 5884,
 			"most_steps": 293,
 			"samples": 74,
-			"worst": 26.8
+			"worst": 49.0
 		},
 		"beer": {
 			"all_steps": 630,
 			"most_steps": 63,
 			"samples": 10,
-			"worst": 212.2
+			"worst": 208.3
 		},
 		"bell_jar": {
 			"all_steps": 1250,
 			"most_steps": 784,
 			"samples": 3,
-			"worst": 7.0
+			"worst": 8.8
 		},
 		"boiling": {
 			"all_steps": 501,
 			"most_steps": 63,
 			"samples": 8,
-			"worst": 660.5
+			"worst": 632.8
 		},
 		"boyle": {
 			"all_steps": 561,
 			"most_steps": 63,
 			"samples": 9,
-			"worst": 1457.9
+			"worst": 708.4
 		},
 		"buffer": {
 			"all_steps": 1677,
 			"most_steps": 555,
 			"samples": 11,
-			"worst": 17.0
+			"worst": 33.3
 		},
 		"calorimeter": {
 			"all_steps": 252,
 			"most_steps": 63,
 			"samples": 4,
-			"worst": 149.1
+			"worst": 161.6
 		},
 		"capillary": {
 			"all_steps": 388,
 			"most_steps": 138,
 			"samples": 3,
-			"worst": 127.7
+			"worst": 136.8
 		},
 		"carbonate": {
 			"all_steps": 4917,
 			"most_steps": 1040,
 			"samples": 39,
-			"worst": 61.5
+			"worst": 217.1
 		},
 		"carbonate_curve": {
 			"all_steps": 2125,
 			"most_steps": 452,
 			"samples": 14,
-			"worst": 21.2
+			"worst": 43.3
 		},
 		"charles": {
 			"all_steps": 513,
 			"most_steps": 66,
 			"samples": 8,
-			"worst": 296.5
+			"worst": 317.7
 		},
 		"combustion": {
 			"all_steps": 28584,
 			"most_steps": 2400,
 			"samples": 19,
-			"worst": 20.0
+			"worst": 47.7
 		},
 		"conductivity": {
 			"all_steps": 1563,
 			"most_steps": 289,
 			"samples": 13,
-			"worst": 24.4
+			"worst": 43.2
 		},
 		"copper_cycle": {
 			"all_steps": 6750,
 			"most_steps": 2400,
 			"samples": 20,
-			"worst": 4.0
+			"worst": 10.7
 		},
 		"crystal_violet": {
 			"all_steps": 1553,
 			"most_steps": 221,
 			"samples": 17,
-			"worst": 58.7
+			"worst": 111.1
 		},
 		"demo": {
 			"all_steps": 13745,
 			"most_steps": 705,
 			"samples": 69,
-			"worst": 22.3
+			"worst": 42.1
 		},
 		"dilution": {
 			"all_steps": 315,
 			"most_steps": 63,
 			"samples": 5,
-			"worst": 190.2
+			"worst": 184.2
 		},
 		"divider": {
 			"all_steps": 353,
 			"most_steps": 155,
 			"samples": 4,
-			"worst": 58.8
+			"worst": 72.0
 		},
 		"dumas": {
 			"all_steps": 5470,
 			"most_steps": 530,
 			"samples": 63,
-			"worst": 47.1
+			"worst": 95.1
 		},
 		"electroplating": {
 			"all_steps": 1067,
 			"most_steps": 67,
 			"samples": 17,
-			"worst": 220.2
+			"worst": 196.3
 		},
 		"fizz": {
 			"all_steps": 1284,
 			"most_steps": 469,
 			"samples": 4,
-			"worst": 68.7
+			"worst": 185.4
 		},
 		"flames": {
 			"all_steps": 2015,
 			"most_steps": 63,
 			"samples": 32,
-			"worst": 122.8
+			"worst": 117.3
 		},
 		"freezing_point": {
 			"all_steps": 2947,
 			"most_steps": 430,
 			"samples": 23,
-			"worst": 52.5
+			"worst": 78.9
 		},
 		"galvanic_cell": {
 			"all_steps": 566,
 			"most_steps": 147,
 			"samples": 5,
-			"worst": 128.9
+			"worst": 122.3
 		},
 		"gravimetric": {
 			"all_steps": 8346,
 			"most_steps": 292,
 			"samples": 77,
-			"worst": 37.1
+			"worst": 69.7
 		},
 		"hardness": {
 			"all_steps": 1459,
 			"most_steps": 289,
 			"samples": 14,
-			"worst": 27.4
+			"worst": 37.2
 		},
 		"heating_curve": {
 			"all_steps": 3036,
 			"most_steps": 583,
 			"samples": 23,
-			"worst": 58.8
+			"worst": 100.7
 		},
 		"hydrate": {
 			"all_steps": 6472,
 			"most_steps": 872,
 			"samples": 42,
-			"worst": 61.4
+			"worst": 173.7
 		},
 		"hydrogen_volume": {
 			"all_steps": 5368,
 			"most_steps": 545,
 			"samples": 65,
-			"worst": 52.0
+			"worst": 94.4
 		},
 		"iodide_electrolysis": {
 			"all_steps": 637,
 			"most_steps": 286,
 			"samples": 3,
-			"worst": 75.9
+			"worst": 59.1
 		},
 		"iodine_clock": {
 			"all_steps": 1684,
 			"most_steps": 130,
 			"samples": 22,
-			"worst": 52.4
+			"worst": 71.8
 		},
 		"kc": {
 			"all_steps": 441,
 			"most_steps": 63,
 			"samples": 7,
-			"worst": 402.7
+			"worst": 320.4
 		},
 		"ksp": {
 			"all_steps": 4030,
 			"most_steps": 290,
 			"samples": 31,
-			"worst": 16.9
+			"worst": 33.5
 		},
 		"lechatelier": {
 			"all_steps": 510,
 			"most_steps": 66,
 			"samples": 8,
-			"worst": 68.9
+			"worst": 64.4
 		},
 		"magnesium_oxide": {
 			"all_steps": 16138,
 			"most_steps": 2167,
 			"samples": 60,
-			"worst": 21.3
+			"worst": 56.9
 		},
 		"manometer": {
 			"all_steps": 189,
 			"most_steps": 63,
 			"samples": 3,
-			"worst": 544.9
+			"worst": 474.5
 		},
 		"mixtures": {
 			"all_steps": 1144,
 			"most_steps": 66,
 			"samples": 18,
-			"worst": 44.2
+			"worst": 43.1
 		},
 		"molar_volume": {
 			"all_steps": 1563,
 			"most_steps": 521,
 			"samples": 6,
-			"worst": 39.4
+			"worst": 73.1
 		},
 		"mountain": {
 			"all_steps": 309,
 			"most_steps": 63,
 			"samples": 5,
-			"worst": 890.2
+			"worst": 835.6
 		},
 		"neutralisation": {
 			"all_steps": 315,
 			"most_steps": 63,
 			"samples": 5,
-			"worst": 291.0
+			"worst": 289.6
 		},
 		"oil_and_water": {
 			"all_steps": 255,
 			"most_steps": 66,
 			"samples": 4,
-			"worst": 65.0
+			"worst": 60.4
 		},
 		"peroxide": {
 			"all_steps": 3026,
 			"most_steps": 541,
 			"samples": 8,
-			"worst": 11.7
+			"worst": 25.0
 		},
 		"precipitate": {
 			"all_steps": 4342,
 			"most_steps": 896,
 			"samples": 53,
-			"worst": 15.7
+			"worst": 34.8
 		},
 		"prepare": {
 			"all_steps": 2483,
 			"most_steps": 516,
 			"samples": 9,
-			"worst": 35.3
+			"worst": 59.4
 		},
 		"qualitative": {
 			"all_steps": 441,
 			"most_steps": 63,
 			"samples": 7,
-			"worst": 99.8
+			"worst": 93.8
 		},
 		"quota": {
 			"all_steps": 4427,
 			"most_steps": 754,
 			"samples": 26,
-			"worst": 17.6
+			"worst": 34.6
 		},
 		"rate": {
 			"all_steps": 2683,
 			"most_steps": 132,
 			"samples": 34,
-			"worst": 147.2
+			"worst": 210.5
 		},
 		"rates": {
 			"all_steps": 3244,
 			"most_steps": 237,
 			"samples": 35,
-			"worst": 73.7
+			"worst": 102.7
 		},
 		"redox_titration": {
 			"all_steps": 3553,
 			"most_steps": 296,
 			"samples": 25,
-			"worst": 15.6
+			"worst": 29.5
 		},
 		"salts_ph": {
 			"all_steps": 504,
 			"most_steps": 63,
 			"samples": 8,
-			"worst": 204.3
+			"worst": 191.7
 		},
 		"seed": {
 			"all_steps": 2466,
 			"most_steps": 207,
 			"samples": 36,
-			"worst": 170.2
+			"worst": 216.0
 		},
 		"separate": {
 			"all_steps": 2065,
 			"most_steps": 290,
 			"samples": 11,
-			"worst": 66.9
+			"worst": 126.0
 		},
 		"siphon": {
 			"all_steps": 427,
 			"most_steps": 93,
 			"samples": 5,
-			"worst": 88.1
+			"worst": 82.1
 		},
 		"solubility": {
 			"all_steps": 6514,
 			"most_steps": 290,
 			"samples": 82,
-			"worst": 66.6
+			"worst": 90.9
 		},
 		"solution_heat": {
 			"all_steps": 2828,
 			"most_steps": 284,
 			"samples": 11,
-			"worst": 58.0
+			"worst": 107.2
 		},
 		"specific_heat": {
 			"all_steps": 1607,
 			"most_steps": 196,
 			"samples": 21,
-			"worst": 52.7
+			"worst": 83.1
 		},
 		"spectra": {
 			"all_steps": 567,
 			"most_steps": 63,
 			"samples": 9,
-			"worst": 8086.2
+			"worst": 7306.8
 		},
 		"standard": {
 			"all_steps": 2359,
 			"most_steps": 529,
 			"samples": 9,
-			"worst": 20.9
+			"worst": 51.0
 		},
 		"standardise": {
 			"all_steps": 1888,
 			"most_steps": 290,
 			"samples": 18,
-			"worst": 29.0
+			"worst": 49.7
 		},
 		"syringes": {
 			"all_steps": 333,
 			"most_steps": 71,
 			"samples": 5,
-			"worst": 59.1
+			"worst": 52.6
 		},
 		"thermometer": {
 			"all_steps": 489,
 			"most_steps": 119,
 			"samples": 6,
-			"worst": 43.1
+			"worst": 47.8
 		},
 		"titration": {
 			"all_steps": 1925,
 			"most_steps": 289,
 			"samples": 14,
-			"worst": 27.1
+			"worst": 57.8
 		},
 		"titration_curve": {
 			"all_steps": 1977,
 			"most_steps": 313,
 			"samples": 13,
-			"worst": 28.6
+			"worst": 56.6
 		},
 		"torricelli": {
 			"all_steps": 471,
 			"most_steps": 212,
 			"samples": 3,
-			"worst": 29.1
+			"worst": 34.3
 		},
 		"vacuum": {
 			"all_steps": 6047,
 			"most_steps": 125,
 			"samples": 98,
-			"worst": 330.4
+			"worst": 354.3
 		},
 		"vapour": {
 			"all_steps": 3809,
 			"most_steps": 125,
 			"samples": 62,
-			"worst": 514.4
+			"worst": 458.4
 		},
 		"vinegar": {
 			"all_steps": 2369,
 			"most_steps": 295,
 			"samples": 16,
-			"worst": 22.7
+			"worst": 36.7
 		},
 		"yield": {
 			"all_steps": 3975,
 			"most_steps": 333,
 			"samples": 16,
-			"worst": 27.2
+			"worst": 37.4
 		}
 	}
 }

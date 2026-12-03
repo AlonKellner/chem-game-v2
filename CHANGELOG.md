@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 154; a pace sample checks as the screen does)
+
+- §3, **the pace floors measured as a player's frames run** (Stage 154, `docs/TDD_154_PACE_CHECKS.md`; found by the
+  refactor session's Stage 149; the user, 2026-12-03: "Mirror the screen"): a sample checks the first step of each
+  frame against every invariant (a frame at 10x spans the cap), as `Ui::frame` does, not every step. The steps are the
+  same, step for step; `data/pace.json`'s CPU recorded again. 6 of 71 experiments under 10x (22 of 69 before): ammine,
+  alum, bell_jar, copper_cycle, activity_series, peroxide.
+
 ## 0.151.2 (2026-12-03, Stage 149; the settlings' corpus and a step's cost by process; signed off by the user: "Approved, land 149 and proceed")
 
 - §3, **the settlings' corpus and a step's cost by process** (Stage 149, `docs/TDD_149_CORPUS.md`; the redesign's
