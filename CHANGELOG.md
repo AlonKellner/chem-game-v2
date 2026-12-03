@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 145; exports: the notebook, its plot, the report and each spectrum as files)
+
+- `docs/TDD_145_EXPORTS.md` (GAME_SPEC §13.9; the roadmap's T-EXP-1, R-EXP-1 and R-EXP-4): the notebook panel's
+  "export" gives the bench's data as files another program reads. The notebook comes as `chem-notebook/1` JSON, as CSV
+  with a row per entry and as CSV with a row per moment. Each reading names its instrument, its stated error `a`, its
+  resolution `r` and its GUM type B uncertainty `u = √(a²/3 + r²/12)`. Also exported: the plot as SVG, the report as
+  `chem-report/1` JSON, CSV and Markdown (a truth only once checked), and each spectral viewer's spectrum as CSV. CSV
+  is RFC 4180, UTF-8 with a byte-order mark. What each instrument states (`lab::stated`) is held to every reading on
+  the 75 shipped benches. New: `cg_lab_notebook`, `cg_ui_exports`, `cg_ui_take_exports`, `chem_tool run --export DIR`.
+  The Godot host writes each set into `user://exports/<time>/`. The lab is untouched and no golden changes.
+
 ## 0.143.0 (2026-12-03, Stage 143; formats declared once: every authored file checked strictly, its JSON Schema printed; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_143_FORMATS.md` (GAME_SPEC §13.8; the roadmap's T-ED-1, R-ED-4): every format the game reads (a bench, a

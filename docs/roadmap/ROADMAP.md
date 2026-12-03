@@ -78,7 +78,7 @@ M1 and M2 can run side by side: their tracks barely touch.
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls | S–M | — | R-EXP-1, R-EXP-4 |
+| T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls. Stage 145 (`docs/TDD_145_EXPORTS.md`) | S–M | — | R-EXP-1, R-EXP-4 |
 | T-EXP-2 | `chem-screen/1`: the screen-only work saved (answers, predictions, plots) | S | — | R-EXP-4, R-TEACH-2 |
 | T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay` | M | — | R-EXP-2 |
 | T-EXP-4 | The screen layer and the visual replay with seeking | M | T-EXP-2, T-EXP-3 | R-EXP-3 |
