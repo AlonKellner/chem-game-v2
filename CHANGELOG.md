@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 145; exports: the notebook, its plot, the report and each spectrum as files; signed off by the user: "Approved, land and then stop for now")
+## 0.145.0 (2026-12-03, Stage 145; exports: the notebook, its plot, the report and each spectrum as files; signed off by the user: "Approved, land and then stop for now")
 
 - `docs/TDD_145_EXPORTS.md` (GAME_SPEC §13.9; the roadmap's T-EXP-1, R-EXP-1 and R-EXP-4): the notebook panel's
   "export" gives the bench's data as files another program reads. The notebook comes as `chem-notebook/1` JSON, as CSV
