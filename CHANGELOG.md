@@ -1,5 +1,13 @@
 # GAME_SPEC version history
 
+## 0.144.0 (2026-12-03, Stage 144; main's verification after Stage 138; signed off by the user: "Approved, land")
+
+- Main's verification after Stage 138 (0b9f44c13): the copper cycle played free (`experiments.135`) waited out its
+  step 6. Free, its beaker boils while the oxide forms (34.7 mL to 28.8 mL at 100.9 C), so after the 11 mL of acid it
+  held 39.0 mL, under the step's "the acid in" at 40 mL in the beaker. "The acid in" now reads the acid's bottle
+  (100.5 mL, under 92 mL once about 8 mL are out), and step 8's "the hydrochloric acid in" its bottle (103.1 mL,
+  under 95 mL): what was poured, not what the heat left.
+
 ## 0.143.0 (2026-12-03, Stage 143; formats declared once: every authored file checked strictly, its JSON Schema printed; signed off by the user: "Approved, land and proceed")
 
 - `docs/TDD_143_FORMATS.md` (GAME_SPEC §13.8; the roadmap's T-ED-1, R-ED-4): every format the game reads (a bench, a
