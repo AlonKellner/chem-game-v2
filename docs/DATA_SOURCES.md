@@ -2599,11 +2599,17 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   (Proc. Indiana Acad. Sci. 79, 123), primary, read: Zn | ZnSO₄ (1 m) || CuSO₄ (1 M) | Cu, a saturated KCl paper
   bridge, strips 10 × 1 × 0.1 cm, a 10 MΩ potentiometric voltmeter: E = 1.1028 − 0.641e−3 t + 0.72e−5 t² V (t in °C,
   s.d. 1.36 mV), 1.0913 V at 25 °C. The authors put their ~9 mV below the thermodynamic 1.100 V on the liquid junction.
+- **The multimeter** (`data/instruments.json`'s `multimeter`): the Fluke 115's specifications (Fluke's product page;
+  the 114–117 data sheet), read: DC volts, its 6.000 V range at 0.001 V, accuracy ±(0.5 % of the reading + 2 counts),
+  within a year of calibration at 18 to 28 °C; input impedance above 10 MΩ (nominal, < 100 pF; the family's sheet,
+  none read for the 115 alone). Its lead: copper at 1.68e-8 Ω m (the CRC Handbook's, 20 °C), a metre of 0.5 mm² wire
+  (design), some 0.03 Ω.
 - Held by `measured: zinc and copper in their 1 M sulfates exchange Parsons' current, log i0 = -4.7 A/cm2, by Butler
   and Volmer's law with a transfer coefficient of one half`, `measured: the limiting current at a vertical rod is
   Wilke, Eisenberg and Tobias's free convection, about the 5/4 power of the concentration`, `measured: zinc sulfate's
   mean activity coefficient is the CRC's, through Pitzer and Mayorga's parameters` and `measured: a Daniell cell of 1
-  mol/kg sulfates reads Buckbee, Surdzial and Metz's 1.0913 V at 25 C, within its junction's 10 mV`.
+  mol/kg sulfates reads Buckbee, Surdzial and Metz's 1.0913 V at 25 C, within its junction's 10 mV` and `measured: the
+  multimeter reads a Daniell cell within Fluke's stated accuracy, to its last digit`.
 
 ## Alum's water (Stage 138)
 

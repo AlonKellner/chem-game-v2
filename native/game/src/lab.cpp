@@ -3,6 +3,10 @@
 
 namespace lab {
 
+// (Stage 110) a rod's loss to a still room's air by natural convection from its side, W/(m^2 K) (design: some 10 about a
+// thin rod)
+constexpr double ROD_AIR_W_M2K = 10.0;
+
 std::string build_name() {
 	return std::string("chem-game-v2 ") + chem::SPEC_VERSION;
 }
@@ -267,6 +271,30 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 				impl->items.push_back(item);
 				continue;
 			}
+			if (kind == "electrode") {
+				// (Stage 110, GAME_SPEC §13) an electrode: a rod of its material's metal (the core's size), a cell at the room's
+				// temperature, losing its heat to the room's air from its side
+				item.kind = Kind::Electrode;
+				item.material = j.value("material", std::string());
+				const int32_t m = chem::material_of(item.material);
+				if (m < 0) {
+					why = "item \"" + item.id + "\": an electrode's material is one of data/electrodes.json's (zinc, copper)";
+					return nullptr;
+				}
+				const chem::Circuit::Electrode rod;
+				const SpeciesId metal = chem::builtin_materials()[static_cast<size_t>(m)].metal;
+				const double mol = 3.14159265358979323846 * rod.radius * rod.radius * rod.length / molar_volume_at(builtin_species(), builtin_species().species(metal), room_kelvin);
+				item.cell = b.add_cell(item.id);
+				b.set_amount(item.cell, metal, amount(mol)).set_temperature(item.cell, room_kelvin);
+				b.add_edge(item.cell, impl->air, PHASES_NONE, ROD_AIR_W_M2K * 2.0 * 3.14159265358979323846 * rod.radius * rod.length);
+				impl->items.push_back(item);
+				continue;
+			}
+			if (kind == "multimeter") {
+				item.kind = Kind::Meter; // (Stage 110) no matter, no cell, no edge
+				impl->items.push_back(item);
+				continue;
+			}
 			if (kind == "spectrophotometer") {
 				// a spectrophotometer (Stage 55): no matter, no cell, no edge; set at a wavelength, not yet blanked
 				item.kind = Kind::Spectro;
@@ -279,7 +307,7 @@ std::unique_ptr<Lab> Lab::open(std::string_view bench_json, std::string &why) {
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance or spectrophotometer";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode or multimeter";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {

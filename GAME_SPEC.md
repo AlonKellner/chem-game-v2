@@ -18,7 +18,7 @@ solution, then recover pure water and grow copper sulfate crystals.
 
 ## 2. Principles
 
-1. **Conservation is structural.** Matter and energy change only through two primitives that cannot
+1. **Conservation is structural.** Matter and energy change only through three primitives that cannot
    create or destroy them (§4.3). Conservation is an integer equality, not a tolerance.
 2. **Store what is conserved, derive the rest.** State is amounts and energy. Temperature, pressure,
    volume, concentration and colour are functions of state.

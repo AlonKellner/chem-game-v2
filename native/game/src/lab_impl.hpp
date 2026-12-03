@@ -14,6 +14,7 @@
 #include "lab/spectro.hpp"
 
 #include "chem/builtin_ids.hpp"
+#include "chem/circuit.hpp"
 #include "chem/error.hpp"
 #include "chem/invariants.hpp"
 #include "chem/sim.hpp"
@@ -124,7 +125,9 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // a stopper (Stage 28): rubber that seals a neck, an elastic cell of its rubber; a viewer (Stage 42): the spectral
 // viewer, an instrument that holds no matter (no cell, no edge: it changes nothing in the world)
 // a balance (Stage 50): an instrument under a vessel, as a burner is, with no cell and no edge
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro };
+// (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
+// instrument of two terminals (its com and its v), no cell, no edge
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter };
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
 enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In }; // (Stage 71) In: standing in another vessel
 
@@ -276,6 +279,8 @@ struct Item {
 	// each, set each step; found again from the world's edges in a lab loaded (`stem_found`)
 	std::vector<Contact> stem_faces;
 	bool stem_found = false;
+	// (Stage 110) an electrode's material (chem::builtin_materials()'s id)
+	std::string material;
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
@@ -387,7 +392,7 @@ inline bool from_bits(const json &j, double &v) {
 	return true;
 }
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -463,6 +468,12 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 	} else if (kind == "balance") {
 		w = 4; // a balance (Stage 50): its pan and its display
 		h = 2;
+	} else if (kind == "electrode") {
+		w = 1; // (Stage 110) a rod, 12 cm
+		h = 4;
+	} else if (kind == "multimeter") {
+		w = 3; // (Stage 110) a handheld multimeter: its case and its display
+		h = 4;
 	} else if (kind == "spectrophotometer") {
 		w = 5; // a spectrophotometer (Stage 55): its well and its displays
 		h = 3;
@@ -1199,6 +1210,7 @@ struct Lab::Impl {
 	struct TubingFill {
 		SpeciesId species;
 		double from_cm = 0.0, to_cm = 0.0;
+		std::vector<std::pair<SpeciesId, double>> molal = {}; // (Stage 110) what is dissolved in it, mol/kg of it
 	};
 
 	int find_tubing(const std::string &id) const;
@@ -1266,6 +1278,21 @@ struct Lab::Impl {
 	bool take_tubing(const std::string &id, std::string &why);
 
 	bool run(const json &c, std::string &why);
+
+	// (Stage 110, GAME_SPEC §9 "Cells and circuits", §13) leads between terminals: an electrode's clip (its id) or a
+	// multimeter's ("meter.com", "meter.v"); the circuit made of them each step; what a multimeter reads
+	struct Lead {
+		std::string a, b;
+		bool operator==(const Lead &) const = default;
+	};
+	std::vector<Lead> leads;
+	bool terminal(const std::string &name, std::string &why) const; // a terminal of an item in the room
+	chem::Circuit circuit_now(std::vector<std::string> *terminals = nullptr) const;
+	void set_circuit(); // before a step: the world's circuit, as the items and leads stand now
+	bool circuit_command(const std::string &what, const json &c, std::string &why); // stand (an electrode), lead, unlead, bridge
+	std::optional<double> meter_volts(const Item &meter) const; // the truth across its terminals (none: open)
+	std::optional<double> meter_reading(const Item &meter) const; // what it shows
+	double rod_mol(const std::string &material) const; // a rod's metal
 };
 
 } // namespace lab

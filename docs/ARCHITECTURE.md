@@ -13,7 +13,7 @@ paragraph: a line break inside one reads as a space.
   Stage 63: dissolved matter is its ions, each a species, the old formula units `retired` (taken as their ions: `as_species`, `World::Builder::set_amount`, `put_amount`;
   read as what their ions make, `formula_units`), each reaction's `builtin_written` equation in formula units (the calculator's, the planner's), `written` a formula as a reader writes it (Cu2+);
   Stage 64: a dissolved species' masters (`basis`: HCO3- is CO3 2- and H+), by which `formula_units` reads a unit back.
-  `world.hpp`: cells with private state, edges, the two primitives `transfer` and `transform`;
+  `world.hpp`: cells with private state, edges, the primitives `transfer` and `transform` (and, Stage 110, `conduct`);
   Stage 90: the display's exposure (metered on the GPU over 16 x 9 blocks, adapted as a pupil;
   `display_exposure`, `OpticsScene::exposure`, `optics_exposure_*`) and the room's lights (`OpticsRoom::level`, the top bar's "lights").
   Stage 79: a piston (`Piston`, `set_piston`: a plunger moving a rigid cell's or a column's volume by the forces on it, W1;
@@ -104,6 +104,8 @@ paragraph: a line break inside one reads as a space.
   the hull (`thermo.cpp`: `nrtl_at`, `flash`: Michelsen's shares and successive substitution; `nrtl()` gives each species the activity it has in the liquids the cell stands as); `liquids_of` (those liquids, each species' share in each); molality per the liquids that dissolve (`Mix::solvent`, `CellMixtures::solvent`).
   `strata.cpp`: alikeness counts liquids (`contrast`), a boundary between two layers whose liquids together would be two (`apart`), a layer of two liquids parted, each liquid species crossing between layers down its activity (`liquids_cross`); `tube.cpp`: a gas under a pascal stays with its liquid when a slug parts.
   `invariants.hpp`: L1 for the hull (Michelsen's stability test, worked out apart from the model).
+
+  Stage 110 (cells and circuits): the third primitive `World::conduct` (`world.hpp`'s `Leg`, `LedgerEntry::Kind::Conduct`, `Circuit`, `World::set_circuit`, `Conducted` and `StepTrace::conducted`; `Tube::gel`, `World::set_tube_gel`); `species.hpp`'s `HalfReaction` and `builtin_half_reactions`; `circuit.hpp` (an electrode's materials and their couples' kinetics, `builtin_materials`, `material_of`, `electron_gibbs`, `interface_current`); `src/circuit.cpp`'s `Simulation::conduct` (after the reactions: the circuit's nodal solve, its whole quanta, its energy) and `touch_layers`; `src/strata.cpp`'s `wet_spans` (a column's liquid, its top's own too), `touch_ports` and `cross_tubes` (what is dissolved across a tube's ends and runs); `thermo.hpp`'s `ion_terms` (each ion's conductivity term and its limiting one); `invariants.hpp`: J1 to J4, F1 a gel's tube.
 
 ## `native/datagen/`
 

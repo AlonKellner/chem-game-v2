@@ -55,8 +55,8 @@ std::optional<double> reading(const LabView &view, const Quantity &q, bool &inst
 	if (q.what == "scale_ml") {
 		return v->read_ml;
 	}
-	if (q.what == "reads_g") {
-		return measure(view, q); // a balance's display is an instrument's already
+	if (q.what == "reads_g" || q.what == "volts") {
+		return measure(view, q); // a balance's display is an instrument's already (Stage 110: a multimeter's)
 	}
 	if (q.what == "kpa" && v->kind == "vessel") {
 		return v->read_kpa;

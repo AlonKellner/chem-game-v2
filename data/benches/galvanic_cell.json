@@ -1,0 +1,61 @@
+{
+	"format": "chem-bench/2",
+	"note": "A galvanic cell (GAME_SPEC §9 Cells and circuits, §13; Stage 110; docs/CURRICULUM.md, experiment 48): a zinc rod in 1 mol/kg zinc sulfate and a copper rod in 1 mol/kg copper sulfate, two 250 mL beakers, a salt bridge of potassium nitrate in agar laid between them, a multimeter on its DC volts and its two leads. It reads its two halves' potentials' difference, some 1.10 V; without the bridge, nothing; reversed leads, its sign turned.",
+	"readings": "instruments",
+	"seed": 48,
+	"grid": [56, 30],
+	"room": {
+		"celsius": 25,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "zinc_beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [20, 22],
+			"label": "zinc sulfate, 1 mol/kg",
+			"contents": {
+				"water": {"g": 100},
+				"zinc_sulfate_aq": {"mol": 0.1}
+			}
+		},
+		{
+			"id": "copper_beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [30, 22],
+			"label": "copper sulfate, 1 mol/kg",
+			"contents": {
+				"water": {"g": 100},
+				"copper_sulfate_aq": {"mol": 0.1}
+			}
+		},
+		{
+			"id": "zinc",
+			"kind": "electrode",
+			"material": "zinc",
+			"at": [16, 20],
+			"label": "a zinc rod"
+		},
+		{
+			"id": "copper",
+			"kind": "electrode",
+			"material": "copper",
+			"at": [17, 20],
+			"label": "a copper rod"
+		},
+		{
+			"id": "meter",
+			"kind": "multimeter",
+			"at": [40, 20],
+			"label": "a multimeter, DC volts"
+		}
+	]
+}

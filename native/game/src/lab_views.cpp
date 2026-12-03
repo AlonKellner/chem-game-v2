@@ -207,6 +207,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.probe_u = item.probe_u;
 	v.probe_v = item.probe_v;
 	v.thermal = item.thermal;
+	if (item.kind == Kind::Meter) {
+		v.volts = m.meter_reading(item); // (Stage 110)
+	} else if (item.kind == Kind::Electrode) {
+		v.material = item.material;
+	}
 	if (item.kind == Kind::Balance) {
 		// a balance (Stage 50): its model, its load's conventional mass, its display while it is on the bench
 		const instruments::Balance &model = *instruments::balance(item.model);

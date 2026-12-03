@@ -2256,7 +2256,7 @@ void Simulation::touch_ports() {
 			if (end.index < 0) {
 				continue;
 			}
-			const Edge &e = world_.edges()[static_cast<size_t>(end.index)];
+			const Edge e = world_.edges()[static_cast<size_t>(end.index)]; // (a copy: an edge made below may move them)
 			// its end slug: the first from that end that holds a span (an end's own cell is kept free, Stage 95)
 			CellId slug;
 			for (size_t k = 0; k < tube.cells.size() && slug.index < 0; ++k) {

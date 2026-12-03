@@ -88,6 +88,27 @@ leg carrying an ion); C5, C8 and N1 each firing on a corrupted trace.
 Gates (`native/tests/test_circuit.cpp`): the voltmeter at 1.100 V; under 10 Ω zinc lost and copper gained mole for
 mole; the measured rows below.
 
+## 110.4 Tubes carry what is dissolved; a gel
+
+- **Ports** (`Simulation::touch_ports`, `src/strata.cpp`): a tube's end whose port height lies in a vessel's liquid,
+  its end slug (the first from that end that holds a span) holding liquid, touches that liquid by an edge whose
+  phases are the dissolved species' alone (no process moves liquid along it: the closure takes conduits, a spill its
+  own pair, a column and a side their own edges). The liquid is a layer's, or the vessel's own cell where it holds its
+  one liquid (`wet_spans`: a column's wet cells and its top's own; a rod's contacts found the same way).
+- **Crossing** (`cross_tubes`, after `tend_tubes`): across each port (the slug's half length and the bore's radius
+  apart, through the bore) and along each run between two slugs of liquid (their middles apart), what is dissolved
+  diffuses by the column's law with the edge's gradient's age (`World::set_age` now takes a run's or a port's).
+- **The circuit**: a port and a run are segments: a slug's half length over κA, a port's mouth 1/(4κa) (`πa/4` over
+  the bore's section). A gel bridge 28 cm long of 6 mm bore and 1 mol/kg potassium nitrate is some 1 kΩ.
+- **A gel** (`Tube::gel`, `World::set_tube_gel`): the closure passes its tube by and `tend_tubes` leaves its slug where
+  it lies; F1 refuses a crossing along it (self-test: a liquid bridge's siphoning crossing, its tube made a gel's).
+  Its obstruction of small ions is none (§20).
+- **Saves**: a tubing's `gel`; every edge's gradient's age (a side's alone before).
+
+Gates (`native/tests/test_bridge.cpp`): two beakers and a gel bridge read 1.0997 V; under 10 Ω 0.84 mA, zinc lost
+and copper gained mole for mole, potassium into the copper's beaker and nitrate into the zinc's; a gel holds its slug
+with the beakers 2.3 cm apart in level, its water unchanged over 10 s, potassium out and zinc in at its ends.
+
 ## Data (110.1)
 
 Sources found by an earlier session (2026-11-28, kept in this session's scratchpad `src110/`) and being verified:

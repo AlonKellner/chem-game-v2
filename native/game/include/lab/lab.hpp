@@ -191,6 +191,8 @@ struct ItemView {
 	double readability_g = 0.0, capacity_g = 0.0, linearity_g = 0.0;
 	double gross_g = 0.0, tare_g = 0.0;
 	std::optional<double> display_g;
+	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off)
+	std::string material; // (Stage 110) an electrode's
 	// a spectrophotometer (Stage 55): the wavelength set, nm; whether it has a blank and the wavelength it was taken at;
 	// what it reads (none without a blank, or past its range: `overload`)
 	double nm = 0.0, blank_nm = 0.0;
