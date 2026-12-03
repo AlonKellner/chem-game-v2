@@ -220,6 +220,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		v.set_amps = item.set_amps;
 	} else if (item.kind == Kind::Electrode) {
 		v.material = item.material;
+	} else if (item.kind == Kind::Led || item.kind == Kind::Resistor) {
+		v.amps = m.element_amps(item); // (Stage 140) the current through it
+		v.ohms = item.ohms;
 	}
 	if (item.kind == Kind::Balance) {
 		// a balance (Stage 50): its model, its load's conventional mass, its display while it is on the bench
@@ -248,7 +251,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			v.absorbance = spectro::reading(spectro::model(), m.spectro_signal(item), item.blank);
 			v.overload = !v.absorbance;
 		}
-	} else if (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter || item.kind == Kind::Supply) {
+	} else if (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter || item.kind == Kind::Supply || item.kind == Kind::Led || item.kind == Kind::Resistor) {
 		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // it stands in the room's air (Stage 110: a multimeter, no cell)
 	} else if (item.kind != Kind::Burner) {
 		// a layered vessel (Stage 47) reads as a whole: its column's contents, at the temperature they come to

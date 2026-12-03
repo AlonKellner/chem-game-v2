@@ -160,6 +160,29 @@ auto Ui::Impl::compose() -> void {
 			for (const Jack &j : jacks_of(v.kind, r)) { // (Stage 151: its mA input too)
 				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
 			}
+		} else if (v.kind == "led") {
+			// (Stage 140) its two legs, its red lens over them, and lit, its glowing core: its measured spectrum by its
+			// current, as a lamp's tube glows
+			const Rect lens = led_lens(r);
+			for (const Jack &j : jacks_of(v.kind, r)) {
+				bar(who, j.name, j.r.cx(), lens.y + lens.h, j.r.cx(), j.r.y + j.r.h, 2.0f * ks, j.red ? "lead_red" : "burner_metal", in_hand);
+			}
+			thing(who, "lens", OpticsBody::Slab, lens, 6.0f * ks, "led_epoxy", nullptr, in_hand);
+			if (v.amps && *v.amps > 1e-6 && v.place == "bench") {
+				const float wide = 0.45f * lens.w;
+				const size_t k = thing(who, "core", OpticsBody::Cone, Rect{ lens.cx() - wide * 0.5f, lens.y + 0.15f * lens.h, wide, 0.7f * lens.h }, 0.0f, nullptr, nullptr, in_hand);
+				bodies[k].tube = true;
+				bodies[k].kelvin = 0.0;
+				std::array<double, 401> &glow = flame_glows[v.id];
+				glow = instruments::led_glow(instruments::led(), *v.amps);
+				bodies[k].glow_add = &glow;
+			}
+		} else if (v.kind == "resistor") {
+			// (Stage 140) its body between its two ends
+			bar(who, "body", r.x + r.h, r.cy(), r.x + r.w - r.h, r.cy(), 0.8f * r.h, "resistor_body", in_hand);
+			for (const Jack &j : jacks_of(v.kind, r)) {
+				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, "burner_metal", nullptr, in_hand);
+			}
 		} else if (v.kind == "supply") {
 			// (Stage 151) its case, its two displays (its voltage, its current: dark off the bench), its two terminals
 			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);

@@ -364,6 +364,22 @@ auto Ui::Impl::paint_readout() -> void {
 			const instruments::Multimeter m = instruments::multimeter();
 			row(text_of("DC volts to %g V,", m.resolution_v) + text_of(" within %g %%", 100.0 * m.accuracy) + text_of(" + %d counts", m.counts), DIM, 14);
 			row(text_of("DC mA to %g mA,", 1000.0 * m.resolution_a) + text_of(" within %g %%", 100.0 * m.accuracy_a) + text_of(" + %d counts", m.counts_a), DIM, 14);
+		} else if (v.kind == "led" || v.kind == "resistor") {
+			// (Stage 140) an LED, a resistor: the current through it, where its ends are led
+			const bool led = v.kind == "led";
+			const double ma = v.amps ? 1000.0 * *v.amps : 0.0;
+			row(v.place != "bench" ? "put it on the bench to lead it" : led ? (ma > 0.001 ? text_of("lit: %.3f mA through it", ma) : std::string("dark: no current through it")) : text_of("%g ohm, ", v.ohms) + text_of("%.3f mA through it", ma), INK, 18);
+			for (const Jack &j : jacks_of(v.kind, Rect{})) {
+				std::string other;
+				for (const auto &[a, b] : view.leads) {
+					other = a == v.id + "." + j.name ? b : b == v.id + "." + j.name ? a : other;
+				}
+				row(std::string(j.name) + (other.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + other), DIM, 15);
+			}
+			if (led) {
+				const instruments::Led l = instruments::led();
+				row(text_of("red, %.0f nm,", l.peak_nm) + text_of(" %.0f mcd at", l.mcd) + text_of(" %.0f mA", 1000.0 * l.test_a), DIM, 14);
+			}
 		} else if (v.kind == "supply") {
 			// (Stage 151) a bench supply: what it is set to, what it reads back, its two buttons and what is typed
 			Rect volts, amps;

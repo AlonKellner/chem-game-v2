@@ -29,6 +29,12 @@
 			"samples": 74,
 			"worst": 26.8
 		},
+		"battery": {
+			"all_steps": 195,
+			"most_steps": 66,
+			"samples": 3,
+			"worst": 173.9
+		},
 		"beer": {
 			"all_steps": 630,
 			"most_steps": 63,

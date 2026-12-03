@@ -402,6 +402,13 @@
 			"tutorial": "tutorials/iodide_electrolysis.json"
 		},
 		{
+			"id": "battery",
+			"title": "A battery of Daniell cells",
+			"summary": "Daniell cells in porous pots and a red LED: one cell's 1.1 V leaves it dark; two in series, copper of one to zinc of the next, light it.",
+			"bench": "benches/battery.json",
+			"tutorial": "tutorials/battery.json"
+		},
+		{
 			"id": "gravimetric",
 			"title": "Chloride by weight",
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",

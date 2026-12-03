@@ -3,6 +3,7 @@
 #include "lab/spectrometer.hpp"
 
 #include <cstdint>
+#include <array>
 #include <cmath>
 #include <optional>
 #include <string>
@@ -69,6 +70,17 @@ struct Supply {
 	double range_v = 30.0, range_a = 3.0, step_v = 0.01, step_a = 0.001, accuracy_v = 0.005, offset_v = 0.02, accuracy_a = 0.005, offset_a = 0.005, output_ohms = 0.001;
 };
 Supply supply();
+// (Stage 140) a red LED: Shockley's junction behind its series resistance; its light's spectrum and its intensity at its
+// test current
+struct Led {
+	double saturation_a = 1e-18, ideality = 2.0, series_ohms = 10.0, peak_nm = 630.0, fwhm_nm = 20.0, test_a = 0.02, mcd = 1000.0;
+};
+Led led();
+// the current through it at `volts` across it (A), its junction's at the room's temperature `kelvin`
+double led_amps(const Led &led, double volts, double kelvin);
+// its light at `amps` (from 380 nm, a nanometre a value), as a lamp's glow is given: its spectrum (a peak of its width)
+// by its intensity at that current over its test current's
+std::array<double, 401> led_glow(const Led &led, double amps);
 double hand(); // how far a hand misses an amount aimed at, a share (0.10)
 double hand_force(); // (Stage 79) the most a hand pushes or pulls a plunger with, N (a thumb's: 79.8)
 double hand_speed(); // (Stage 79) the fastest a hand moves a plunger, m/s

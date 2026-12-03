@@ -33,11 +33,12 @@ constexpr int NEWTON_ROUNDS = 100;
 constexpr double NEWTON_FLOOR = 1e-9;
 
 struct Branch {
-	enum class Kind : uint8_t { Resistor, Interface, Supply };
+	enum class Kind : uint8_t { Resistor, Interface, Supply, Diode };
 	Kind kind = Kind::Resistor;
 	size_t p = 0, q = 0; // current from p to q
 	double ohms = 0.0, emf = 0.0; // a resistor: (V_p - V_q - emf) / ohms
 	double volts = 0.0, amps = 0.0; // a supply, p its positive: -amps tanh((volts - (V_p - V_q)) / (ohms amps))
+	double saturation = 0.0, thermal_v = 0.0; // (Stage 140) a diode's junction, p its anode: saturation (e^((V_p - V_q) / thermal_v) - 1)
 	// an interface, p its metal's node, q its surface's: its anodic current at eta = V_p - V_q - e_eq
 	double e_eq = 0.0, i0 = 0.0, area = 0.0, alpha_c = 0.5, alpha_a = 0.5, limit_c = NO_LIMIT, limit_a = NO_LIMIT, kelvin = 298.15;
 	size_t interface = 0; // Conducted::interfaces' index
@@ -55,6 +56,13 @@ double branch_current(const Branch &b, const std::vector<double> &v, double &slo
 	if (b.kind == Branch::Kind::Resistor) {
 		slope = 1.0 / b.ohms;
 		return (dv - b.emf) / b.ohms;
+	}
+	if (b.kind == Branch::Kind::Diode) {
+		// (Stage 140) Shockley's junction; past 60 thermal voltages its last slope on (a current no cell gives)
+		const double x = dv / b.thermal_v, top = 60.0;
+		const double e = exp(std::min(x, top));
+		slope = b.saturation * e / b.thermal_v;
+		return b.saturation * (e - 1.0) + (x > top ? slope * (dv - top * b.thermal_v) : 0.0);
 	}
 	if (b.kind == Branch::Kind::Supply) {
 		// (Stage 139) its constant voltage through its output's resistance, its current held under its limit: the two
@@ -549,8 +557,30 @@ void Simulation::conduct() {
 		record.segments.push_back(rec);
 		branches.push_back(b);
 	}
-	// the leads and the meters
+	const double room_kelvin = circuit.room.index >= 0 && world_.meta(circuit.room).reservoir ? world_.meta(circuit.room).reservoir_temperature : T0;
+	// the leads and the meters (Stage 139: the supplies; Stage 140: a diode as its junction and its series resistance, an
+	// inner node between them)
 	for (const Circuit::Element &x : circuit.elements) {
+		if (x.kind == Circuit::Element::Kind::Diode) {
+			const size_t junction = nodes++;
+			kelvin_of.push_back(T0);
+			Branch r;
+			r.kind = Branch::Kind::Resistor;
+			r.p = static_cast<size_t>(x.a);
+			r.q = junction;
+			r.ohms = std::max(x.ohms, 1e-6);
+			r.load = true;
+			branches.push_back(r);
+			Branch d;
+			d.kind = Branch::Kind::Diode;
+			d.p = junction;
+			d.q = static_cast<size_t>(x.b);
+			d.saturation = x.saturation;
+			d.thermal_v = x.ideality * GAS_CONSTANT * room_kelvin / FARADAY; // (at the room's temperature)
+			d.load = true;
+			branches.push_back(d);
+			continue;
+		}
 		Branch b;
 		b.kind = x.kind == Circuit::Element::Kind::Supply ? Branch::Kind::Supply : Branch::Kind::Resistor;
 		b.p = static_cast<size_t>(x.a);
@@ -978,6 +1008,10 @@ void Simulation::conduct() {
 		const Branch &b = branches[k];
 		if (b.kind == Branch::Kind::Supply) {
 			supplied -= amps[k] * (v[b.p] - v[b.q]) * dt; // (Stage 139) what it gave: its current out of its positive
+			continue;
+		}
+		if (b.kind == Branch::Kind::Diode) {
+			loads += amps[k] * (v[b.p] - v[b.q]) * dt; // (Stage 140) its junction's V I: its light and its heat, the room's
 			continue;
 		}
 		if (b.kind != Branch::Kind::Resistor) {

@@ -298,11 +298,14 @@ struct Circuit {
 		// (Stage 139) a supply: `a` its positive terminal, `b` its negative; it holds `volts` across them through its
 		// output's `ohms` while its current is under `amps`, and holds that current past it (a bench supply's constant
 		// voltage and constant current, the corner softened); what it gives is the mains' work
-		enum class Kind : uint8_t { Lead, Meter, Resistor, Supply };
+		// (Stage 140) a diode (an LED): from `a` (its anode) to `b`, Shockley's law behind its series `ohms`:
+		// I = saturation (e^(V_j / (ideality kT/q)) - 1), V_j its junction's drop; what it takes goes to the room
+		enum class Kind : uint8_t { Lead, Meter, Resistor, Supply, Diode };
 		Kind kind = Kind::Lead;
 		int32_t a = -1, b = -1; // terminals
 		double ohms = 0.0;
 		double volts = 0.0, amps = 0.0; // a supply's settings
+		double saturation = 0.0, ideality = 0.0; // (Stage 140) a diode's saturation current (A) and its ideality
 		bool operator==(const Element &) const = default;
 	};
 	std::vector<Electrode> electrodes;

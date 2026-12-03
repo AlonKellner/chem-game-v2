@@ -414,6 +414,8 @@
 			"base": 0.05
 		},
 		"zinc_rod": {"base": 0.56},
+		"led_epoxy": {"base": 0.05, "bands": [{"centre_nm": 650, "width_nm": 50, "peak": 0.45}]},
+		"resistor_body": {"base": 0.42, "bands": [{"centre_nm": 620, "width_nm": 120, "peak": 0.15}]},
 		"copper_rod": {"base": 0.36, "bands": [{"centre_nm": 640, "width_nm": 100, "peak": 0.27}]},
 		"graphite_rod": {"base": 0.283, "bands": [{"centre_nm": 800, "width_nm": 280, "peak": 0.087}]},
 		"lead_red": {"base": 0.04, "bands": [{"centre_nm": 630, "width_nm": 70, "peak": 0.3}]},

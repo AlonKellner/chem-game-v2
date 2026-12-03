@@ -964,6 +964,82 @@
             "id"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "an LED",
+          "properties": {
+            "kind": {
+              "const": "led"
+            },
+            "id": {
+              "description": "its name, unique among the items, supplies and goals",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "a resistor",
+          "properties": {
+            "kind": {
+              "const": "resistor"
+            },
+            "id": {
+              "description": "its name, unique among the items, supplies and goals",
+              "type": "string"
+            },
+            "at": {
+              "description": "the square [column, row] it stands on; none: a supply (Stage 61)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "size": {
+              "description": "its footprint [columns, rows] (chem-bench/2)",
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "ohms": {
+              "description": "(Stage 140) its resistance [ohm]",
+              "type": "number"
+            }
+          },
+          "required": [
+            "kind",
+            "id"
+          ],
+          "additionalProperties": false
         }
       ]
     },
@@ -2409,7 +2485,7 @@
               "const": "lead"
             },
             "a": {
-              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), or a supply's (psu.pos, psu.neg)",
+              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)",
               "type": "string"
             },
             "b": {
@@ -2432,7 +2508,7 @@
               "const": "unlead"
             },
             "a": {
-              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), or a supply's (psu.pos, psu.neg)",
+              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)",
               "type": "string"
             },
             "b": {
@@ -3305,6 +3381,15 @@
         "conserved": {
           "description": "the world's conservation holds",
           "type": "boolean"
+        },
+        "lead": {
+          "description": "(Stage 140) a lead joins these two terminals",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
         },
         "slot": {
           "description": "it is in this slot of the outbox",

@@ -207,6 +207,7 @@ struct ItemView {
 	std::optional<double> volts; // (Stage 110) a multimeter's display, V (none: a lead of its off); (Stage 151) a supply's
 	std::optional<double> amps; // (Stage 151) a multimeter's display on its mA input, A (none: not on it); a supply's
 	double set_volts = 0.0, set_amps = 0.0; // (Stage 151) a supply's settings
+	double ohms = 0.0; // (Stage 140) a resistor's
 	std::string material; // (Stage 110) an electrode's
 	// a spectrophotometer (Stage 55): the wavelength set, nm; whether it has a blank and the wavelength it was taken at;
 	// what it reads (none without a blank, or past its range: `overload`)

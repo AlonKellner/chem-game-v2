@@ -291,3 +291,66 @@ TEST_CASE("experiment iodide_electrolysis: followed with its own gestures, free,
 	pupil::follow_through(p, 600);
 	completed(p);
 }
+
+TEST_CASE("measured: the LED's forward voltage follows the Kingbright WP7113ID's curve from 1 to 20 mA, within 20 mV (Stage 140)") {
+	// its datasheet's (DSAF0012 Rev V.14A, p. 3) forward curve at 25 C, digitised: (mA, V)
+	const lab::instruments::Led led = lab::instruments::led();
+	struct Point {
+		double ma, v;
+	};
+	for (const Point p : { Point{ 1.0, 1.64 }, Point{ 2.0, 1.70 }, Point{ 3.0, 1.735 }, Point{ 5.0, 1.803 }, Point{ 8.0, 1.867 }, Point{ 10.0, 1.903 }, Point{ 15.0, 1.952 }, Point{ 20.0, 2.00 } }) {
+		double lo = 1.0, hi = 3.0; // (the voltage at which the model passes that current)
+		for (int k = 0; k < 80; ++k) {
+			const double mid = 0.5 * (lo + hi);
+			(lab::instruments::led_amps(led, mid, 298.15) < p.ma / 1000.0 ? lo : hi) = mid;
+		}
+		INFO(p.ma << " mA: the model at " << lo << " V, the datasheet's " << p.v);
+		CHECK(std::abs(lo - p.v) < 0.020);
+	}
+	CHECK(led.peak_nm == 627.0);
+	CHECK(led.fwhm_nm == 45.0);
+}
+
+// ---- a battery of Daniell cells and an LED (data/benches/battery.json)
+
+TEST_CASE("battery lab: one Daniell cell leaves a red LED dark; two in series light it, a few milliamperes (Stage 140)") {
+	std::string why;
+	auto l = lab::Lab::open(pupil::read("data/benches/battery.json"), why);
+	REQUIRE_MESSAGE(l != nullptr, why);
+	for (const char *c : { R"({"do": "stand", "item": "zinc1", "in": "pot1"})", R"({"do": "stand", "item": "copper1", "in": "pot1"})", R"({"do": "stand", "item": "zinc2", "in": "pot2"})",
+				 R"({"do": "stand", "item": "copper2", "in": "pot2"})", R"({"do": "lead", "a": "led.anode", "b": "copper1"})", R"({"do": "lead", "a": "led.cathode", "b": "zinc1"})" }) {
+		ok(*l, c);
+	}
+	run(*l, 5.0);
+	const double one = *item(*l, "led").amps;
+	ok(*l, R"({"do": "unlead", "a": "led.anode", "b": "copper1"})");
+	ok(*l, R"({"do": "lead", "a": "copper1", "b": "zinc2"})");
+	ok(*l, R"({"do": "lead", "a": "led.anode", "b": "copper2"})");
+	run(*l, 5.0);
+	const double two = *item(*l, "led").amps;
+	MESSAGE("one cell: ", 1000.0 * one, " mA through the LED; two: ", 1000.0 * two, " mA");
+	CHECK(one < 1e-5);
+	CHECK(two > 2e-4);
+	CHECK(l->view().conserved);
+}
+
+TEST_CASE("experiment battery: followed with its own gestures, strict, one cell leaves the LED dark and two light it (Stage 140)") {
+	pupil::Pupil p("data/benches/battery.json", "data/tutorials/battery.json");
+	CHECK(pupil::follow_through(p, 600) > 10);
+	completed(p);
+	REQUIRE(p.item("led").amps);
+	MESSAGE("the LED lit at ", 1000.0 * *p.item("led").amps, " mA");
+	CHECK(*p.item("led").amps > 2e-4);
+}
+
+TEST_CASE("experiment battery: played as a person plays it, strict, it completes (Stage 140)") {
+	pupil::Pupil p("data/benches/battery.json", "data/tutorials/battery.json");
+	pupil::play_as_person(p, 600);
+	completed(p);
+}
+
+TEST_CASE("experiment battery: followed with its own gestures, free, it completes (Stage 140)") {
+	pupil::Pupil p("data/benches/battery.json", "data/tutorials/battery.json", false);
+	pupil::follow_through(p, 600);
+	completed(p);
+}
