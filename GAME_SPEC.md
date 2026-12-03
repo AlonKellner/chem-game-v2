@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.154.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.154.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1429,6 +1429,19 @@ real numbers rounds to whole extents with nothing left over. The table's fast re
 the table's fast reactions`): today 91 of them over 107 species, 72 independent, 35 components. A cell at its fast
 equilibria is known by its components and its energy; nothing reads them in the step yet (the redesign's T-CORE-5
 and T-CORE-6, `docs/roadmap/REDESIGN.md`).
+
+**A cell's equilibrium as one solve** (Stage 152, `docs/TDD_152_EQUILIBRIUM.md`; `chem/equilibrium.hpp`). An open
+cell's fast equilibrium is one problem: the amounts and the temperature of greatest entropy that keep its enthalpy
+and its components. `equilibrium_open` solves it in the components' potentials (about ten unknowns a cell: a
+potential a component, each mixture's sum, each solid that is there, the temperature), by Newton's rounds with an
+ideal mixture's slope, the activities the step's own (`detail::activities`: the same mixture, the same excess). A
+species of a mixture has its amount from the potentials, so a trace is a real number and costs nothing. A solid
+joins where it would form and leaves where it is used up; a mixture that is not there (a gas in a cell that holds
+none, a liquid in a dry one) forms where it would; the ionic strength stays within the activity model's range
+(§10). It gives amounts in real numbers, not a state, and nothing in the step reads it yet. Held to: the step's
+settling on cells made by hand (within three quanta of every species), and Stage 149's corpus (of its 1,429 open
+cells 1,420 solved; where the solve and the settling differ, the solve's is the state of more entropy at the same
+matter and energy: the settling stops short where the way between two species passes through one of a quantum).
 
 ## 9. Solutions and crystallization
 
