@@ -90,6 +90,8 @@ void print(const char *what, const lab::RecolourStudy &s, const std::vector<std:
 		std::printf("%s%zu%s: %d", k ? ", " : "", k + 1, k + 1 == s.routes_of.size() ? "+" : "", s.routes_of[k]);
 	}
 	std::printf("); the mirrors' share of the light %.4f; a route's chord spread %.3f\n", s.mirror_share, s.chord_spread);
+	std::printf("   legs a ray, their share of the light: the mirror's meeting nothing %.3f (%.4f), meeting a body %.3f (%.4f); a later branch's meeting nothing %.3f (%.4f), meeting a body %.3f (%.4f)\n",
+			s.legs_a_ray[0][0], s.leg_share[0][0], s.legs_a_ray[0][1], s.leg_share[0][1], s.legs_a_ray[1][0], s.leg_share[1][0], s.legs_a_ray[1][1], s.leg_share[1][1]);
 	for (size_t c = 0; c < s.colours.size(); ++c) {
 		std::printf("   -- coloured as %s\n", colour_names[c].c_str());
 		for (size_t v = 0; v < s.names.size(); ++v) {

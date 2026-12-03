@@ -21,6 +21,10 @@ struct StudyRay {
 	real g = 0.0; // its place in the spectrum (map_place)
 	real wall = 0.0; // the wall where it landed
 	int band = 0;
+	// (Stage 169) its reflections' legs: what each brought, by leg (1 the mirror, 2 a later branch) and whether it met
+	// any body on its way (one that met none brings the room alone: no colour of the lab's changes it)
+	double brought[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } }; // [leg - 1][met a body]
+	int legs[2][2] = { { 0, 0 }, { 0, 0 } };
 };
 
 inline uint64_t study_route(const RayMet &m) {
@@ -192,7 +196,15 @@ inline bool study_trace(int x, int y, int bands, int per_band, std::vector<Study
 			ray_draw = fract(0.7548776662466927 * s.x + 0.5698402909980532 * s.y + 0.0137 * nm);
 			StudyRay r;
 			ray_chained = false;
+			std::vector<BranchSeen> seen;
+			branches_seen = &seen;
 			r.m = ray_met(p, nm, true);
+			branches_seen = nullptr;
+			for (const BranchSeen &b : seen) {
+				const int leg = std::min(std::max(b.leg, 1), 2) - 1, met = b.count > 0 ? 1 : 0;
+				r.brought[leg][met] += b.brought;
+				++r.legs[leg][met];
+			}
 			chained += ray_chained ? 1 : 0;
 			ray_draw = -1.0;
 			if (const char *no = std::getenv("LAB_RECOLOUR_NO_MIRROR"); no != nullptr && std::string(no) == "1") {

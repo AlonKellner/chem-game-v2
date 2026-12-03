@@ -621,6 +621,9 @@ struct RecolourStudy {
 	std::array<int, 9> routes_of{}; // pixels by their routes: 1 to 8, then more
 	double mirror_share = 0.0; // the share of the bending pixels' light that is their mirrors' (mlit), under the geometry
 	double chord_spread = 0.0; // the summed chord's standard deviation within a route, over its mean, a mean over routes
+	// (Stage 169) the reflections' legs: [leg - 1][met a body]: their share of the bending pixels' light, and legs a ray
+	double leg_share[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } };
+	double legs_a_ray[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } };
 	std::vector<std::vector<RecolourVariant>> colours; // [colour][variant]
 };
 RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vector<const OpticsScene *> &colours, int step, int bands, int per_band);

@@ -2795,6 +2795,7 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 		int routes = 0;
 		double mirror = 0.0, light = 0.0, spread = 0.0;
 		int spread_n = 0;
+		double leg_light[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } }, legs[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } };
 		std::vector<double> d, floats; // [colour * variants + variant]
 	};
 	std::vector<PixelResult> results(places.size());
@@ -2826,6 +2827,12 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 				none.mlit = shader::vec4(0.0);
 				r.mirror += all - shader::study_light(none, ray.nm, ray.wall);
 				r.light += all;
+				for (int l = 0; l < 2; ++l) {
+					for (int m = 0; m < 2; ++m) {
+						r.leg_light[l][m] += ray.brought[l][m];
+						r.legs[l][m] += ray.legs[l][m];
+					}
+				}
 			}
 			r.routes = static_cast<int>(chords.size());
 			for (const auto &[route, list] : chords) {
@@ -2888,6 +2895,7 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 	std::vector<std::vector<double>> all(n_colours * variants);
 	double mirror = 0.0, light = 0.0, spread = 0.0;
 	int spread_n = 0;
+	double leg_light[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } }, legs[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } };
 	for (size_t i = 0; i < results.size(); ++i) {
 		const PixelResult &r = results[i];
 		out.gratings += r.grating ? 1 : 0;
@@ -2901,6 +2909,12 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 		++out.routes_of[static_cast<size_t>(std::min(std::max(r.routes, 1), 9) - 1)];
 		mirror += r.mirror;
 		light += r.light;
+		for (int l = 0; l < 2; ++l) {
+			for (int m = 0; m < 2; ++m) {
+				leg_light[l][m] += r.leg_light[l][m];
+				legs[l][m] += r.legs[l][m];
+			}
+		}
 		spread += r.spread;
 		spread_n += r.spread_n;
 		for (size_t k = 0; k < n_colours * variants; ++k) {
@@ -2924,6 +2938,12 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 		out.routes /= out.pixels;
 	}
 	out.mirror_share = light > 0.0 ? mirror / light : 0.0;
+	for (int l = 0; l < 2; ++l) {
+		for (int m = 0; m < 2; ++m) {
+			out.leg_share[l][m] = light > 0.0 ? leg_light[l][m] / light : 0.0;
+			out.legs_a_ray[l][m] = out.rays > 0 ? legs[l][m] / static_cast<double>(out.rays) : 0.0;
+		}
+	}
 	out.chord_spread = spread_n > 0 ? spread / spread_n : 0.0;
 	for (size_t k = 0; k < n_colours * variants; ++k) {
 		RecolourVariant &v = out.colours[k / variants][k % variants];

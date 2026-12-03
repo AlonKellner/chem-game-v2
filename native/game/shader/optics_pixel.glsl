@@ -4601,6 +4601,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			// branch (leg 2: a beam's the strongest, by its share; a correction's drawn, by all the later shares it stands for)
 			int slot = leg == 1 ? m_slot : b_slot;
 			float brought = (leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12))) * light;
+#ifdef OPTICS_BRANCH_HOOK
+			OPTICS_BRANCH_HOOK(leg, r.count, light, brought);
+#endif
 			main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + brought : main_r.mlit.x, slot == 1 ? main_r.mlit.y + brought : main_r.mlit.y, slot == 2 ? main_r.mlit.z + brought : main_r.mlit.z, slot == 3 ? main_r.mlit.w + brought : main_r.mlit.w);
 			if (leg == 2 && ray_draw < 0.0) {
 				float w = b_best;
