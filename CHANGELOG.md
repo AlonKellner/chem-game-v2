@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 132, part 2; speed across the board, the costly steps and the pace floors)
+## Unreleased (2026-12-03, Stage 132, part 2; speed across the board, the costly steps and the pace floors; signed off by the user: "Approved, land")
 
 - §3, **speed across the board, its second part** (Stage 132, `docs/TDD_132_SPEED.md`; the user, 2026-12-02: "proceed
   to the next costly steps optimization"; 2026-12-03: "Gate entry and close"). The thermometer 2.7x to 8x (about 24x

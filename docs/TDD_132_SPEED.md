@@ -40,7 +40,7 @@ survey says which.
 | 132.1 | `lab::perform` (the pupil's gestures in the game layer), `Lab::guide_reason`, `chem_tool pace`, `tools/pace_survey.py`; the table | Done (landed first, 2026-12-02) |
 | 132.2 | General remedies (what every step pays), measured | Done: the guide's two changes, the closure's budget, `solve_together` (landed first, 2026-12-02); a tube's roots kept, a vessel's shape kept, the joint solve's combinations |
 | 132.3 | Particular remedies (the scenes the table finds under 27.8: the bell jar first), measured | The thermometer and ammine (the costly steps); the rest by the redesign (the user, 2026-12-02 and 2026-12-03: docs/roadmap/REDESIGN.md's T-CORE tracks) |
-| 132.4 | The gate entry (`data/pace.json`'s floors), documents, the commit gate and the pre-land, the user's sign-off | `tools/check_pace.py`, a `pace_<id>` entry each (the user, 2026-12-03: "Gate entry and close") |
+| 132.4 | The gate entry (`data/pace.json`'s floors), documents, the commit gate and the pre-land, the user's sign-off | Done: `tools/check_pace.py`, a `pace_<id>` entry each (the user, 2026-12-03: "Gate entry and close"; signed off: "Approved, land") |
 
 ## Measured
 
