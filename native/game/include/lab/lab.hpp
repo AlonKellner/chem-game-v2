@@ -468,7 +468,7 @@ public:
 	// 0.01; `chem_tool converge`'s calibration and M4's self-test set others. Not state.
 	// (Stage 132) `hidden_joules`: the hidden heat a cell may misplace in a step, whatever its size (as built:
 	// chem::GUIDE_HIDDEN_JOULES)
-	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0);
+	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.

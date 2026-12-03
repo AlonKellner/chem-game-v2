@@ -651,6 +651,9 @@ void Simulation::react() {
 			if ((remainder > 0.0) != forward) {
 				remainder = 0.0;
 			}
+			if ((wanted != 0.0 || born > 0) && c < guide_rated_.size()) {
+				guide_rated_[c] = 1; // (Stage 161: the guide's: a rate read this cell)
+			}
 			const double total = (forward ? wanted : -wanted) + remainder;
 			int64_t whole = total > -9.0e18 && total < 9.0e18 ? static_cast<int64_t>(total) : 0; // toward zero
 			remainder = total - static_cast<double>(whole);
@@ -2541,6 +2544,21 @@ void Simulation::equilibrate() {
 	}
 }
 
+std::vector<double> Simulation::speciation(const CellState &state, const CellMeta &meta) const {
+	const bool pressed = meta.pressed && meta.layer && (meta.over != 0.0 || meta.cushion > 0.0);
+	if (solving_ && world_.thermal() && !meta.sealed && !pressed && !meta.reservoir) {
+		Equilibrium answer = solver_.open(world_.species(), state, meta.room);
+		if (answer.converged) {
+			return std::move(answer.quanta);
+		}
+	}
+	std::vector<double> whole(state.amount.size());
+	for (size_t s = 0; s < whole.size(); ++s) {
+		whole[s] = static_cast<double>(state.amount[s]);
+	}
+	return whole;
+}
+
 // (Stage 149) one cell's settling alone: project() behind a public name, after what a step's start makes ready
 bool Simulation::settle_cell(CellId cell) {
 	if (cell.index < 0 || cell.index >= world_.cell_count() || world_.meta(cell).reservoir || !world_.thermal()) {
@@ -2960,18 +2978,6 @@ Refusal Simulation::transfer(EdgeId edge, CellId from, std::span<const SpeciesAm
 			g += static_cast<double>(x.amount.quanta) * MOL_PER_QUANTUM * static_cast<double>(world_.species().molar_mass_ug(x.species)) * 1e-6;
 		}
 		flows_.grams[at] += static_cast<double>(sign) * g;
-		if (guiding_ && !amounts.empty()) { // (Stage 101) the gas it moved, for the guide's flow work (guide_after)
-			double gas = 0.0;
-			for (const SpeciesAmount &x : amounts) {
-				gas += world_.species().species(x.species).phase == Phase::Gas ? static_cast<double>(x.amount.quanta) * MOL_PER_QUANTUM : 0.0;
-			}
-			const CellId to = from == e.a ? e.b : e.a;
-			const auto f = static_cast<size_t>(from.index), t = static_cast<size_t>(to.index);
-			if (gas > 0.0 && f < guide_gas_in_.size() && t < guide_gas_in_.size()) {
-				guide_gas_in_[f] -= gas;
-				guide_gas_in_[t] += gas;
-			}
-		}
 	}
 	return refused;
 }
@@ -3040,7 +3046,8 @@ void Simulation::begin_step() {
 void Simulation::guide_before() {
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	guide_cells_.resize(cells);
-	guide_gas_in_.assign(cells, 0.0); // (Stage 101)
+	guide_conducted_.assign(cells, 0); // (Stage 161)
+	guide_rated_.assign(cells, 0);
 	for (size_t c = 0; c < cells; ++c) {
 		GuideCell &g = guide_cells_[c];
 		const CellId id{ static_cast<int32_t>(c) };
@@ -3065,8 +3072,8 @@ void Simulation::guide_after() {
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
-	// the heat conducted into each cell and the work done on it, each by itself (J); its conductance, W/K
-	guide_heat_.assign(cells * 2, 0.0);
+	// the heat conducted into each cell (J); its conductance, W/K
+	guide_heat_.assign(cells, 0.0);
 	guide_conductance_.assign(cells, 0.0);
 	guide_drained_.assign(cells, 0);
 	const std::span<const Edge> edges = world_.edges();
@@ -3085,30 +3092,16 @@ void Simulation::guide_after() {
 		}
 	}
 	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= flows_.energy.size(); ++e) {
-		for (const Process p : { Process::Heat, Process::Work }) {
-			const int64_t q = flows_.energy[e * PROCESSES + static_cast<size_t>(p)];
-			if (q == 0) {
-				continue;
-			}
-			const size_t k = p == Process::Heat ? 0 : 1;
-			const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
-			if (a < cells) {
-				guide_heat_[a * 2 + k] -= static_cast<double>(q) * JOULE_PER_QUANTUM;
-			}
-			if (b < cells) {
-				guide_heat_[b * 2 + k] += static_cast<double>(q) * JOULE_PER_QUANTUM;
-			}
+		const int64_t q = flows_.energy[e * PROCESSES + static_cast<size_t>(Process::Heat)];
+		if (q == 0) {
+			continue;
 		}
-	}
-	// (Stage 101) a pump's sweep is booked as work, but it is matter carried with its enthalpy, as a settling's is:
-	// taken back out (what it does to the gas left behind is its flow work, below)
-	for (const Pumped &x : pumped_) {
-		const auto a = static_cast<size_t>(x.from.index), b = static_cast<size_t>(x.to.index);
+		const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
 		if (a < cells) {
-			guide_heat_[a * 2 + 1] += static_cast<double>(x.carried) * JOULE_PER_QUANTUM;
+			guide_heat_[a] -= static_cast<double>(q) * JOULE_PER_QUANTUM;
 		}
 		if (b < cells) {
-			guide_heat_[b * 2 + 1] -= static_cast<double>(x.carried) * JOULE_PER_QUANTUM;
+			guide_heat_[b] += static_cast<double>(q) * JOULE_PER_QUANTUM;
 		}
 	}
 	// a column's layers (each side's, if split) are one to the amounts: they discretise its gradients, and what moves
@@ -3143,8 +3136,68 @@ void Simulation::guide_after() {
 			}
 		}
 	}
+	// (Stage 161) What a vessel takes from an outlet. A step may change an amount by a share (SHARE) because a rate
+	// that reads the amount is taken as it stood when the step began: a rated reaction's by its solution, an outlet's
+	// by its vessel's level, a mouth's exchange by the two gases, the closure's flows by the vessels' pressures, gas
+	// swept through a vessel by its mixture. What a burette lets into a flask comes at a rate the burette's level
+	// sets, and the flask's equilibria are its balance as the step ends, at any step: nothing reads the flask's
+	// solution, and held to the share the flask's sodium, growing from none, held a titration to a fiftieth of what
+	// had run in at every step. So what is condensed in a cell may change by a larger share (`apart`, a half: not
+	// none, so that a rate that begins as an amount grows, a salt past its solubility, begins within a step of it)
+	// where in this step:
+	//   - it took liquid from an outlet or an overflow (the taker of a drain's or an overflow's flow);
+	//   - and no rate read what is condensed in it: no rated reaction had a rate in it (react()), no circuit's step
+	//     changed it, it gave nothing by an outlet or an overflow, it is not sealed, the closure moved nothing to or
+	//     from it, and nothing else moved matter over its edges but its own settling and its vessel's layers.
+	// Every gas, and every other cell, keeps the share.
+	std::vector<char> took(cells, 0), read_condensed(cells, 0);
+	for (size_t c = 0; c < cells; ++c) {
+		read_condensed[c] = (c < guide_conducted_.size() && guide_conducted_[c] != 0) || (c < guide_rated_.size() && guide_rated_[c] != 0) ||
+				world_.meta(CellId{ static_cast<int32_t>(c) }).sealed;
+	}
+	const auto read = [&](CellId cell) {
+		if (cell.index >= 0 && static_cast<size_t>(cell.index) < cells) {
+			read_condensed[static_cast<size_t>(cell.index)] = 1;
+		}
+	};
+	for (const Crossed &x : crossed_) {
+		read(x.from);
+		read(x.to);
+	}
+	for (const Slid &x : slid_) {
+		read(x.a);
+		read(x.b);
+	}
+	for (const Pumped &x : pumped_) {
+		read(x.from);
+		read(x.to);
+	}
+	for (size_t e = 0; e < edges.size() && (e + 1) * PROCESSES <= flows_.grams.size(); ++e) {
+		const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
+		if (a >= cells || b >= cells) {
+			continue;
+		}
+		for (size_t p = 0; p < PROCESSES; ++p) {
+			const double grams = flows_.grams[e * PROCESSES + p];
+			if (grams == 0.0) {
+				continue;
+			}
+			const auto process = static_cast<Process>(p);
+			if (process == Process::Settle || (process == Process::Column && guide_group_[a] >= 0 && guide_group_[a] == guide_group_[b])) {
+				continue; // (its own settling; its vessel's layers, one to the amounts)
+			}
+			if ((process == Process::Drain && edges[e].drain) || process == Process::Overflow) {
+				read_condensed[grams > 0.0 ? a : b] = 1; // the giver: its level set the rate
+				took[grams > 0.0 ? b : a] = 1;
+			} else if (process != Process::Exchange) { // (an exchange at a mouth is of gases)
+				read_condensed[a] = read_condensed[b] = 1;
+			}
+		}
+	}
+	const auto apart = [&](size_t c) { return took[c] != 0 && read_condensed[c] == 0; };
 	const size_t species = static_cast<size_t>(table.species_count());
 	guide_sums_.assign(tops.size() * species * 2, 0); // before, after
+	std::vector<char> group_took(tops.size(), 0), group_read(tops.size(), 0);
 	std::vector<char> group_changed(tops.size(), 0);
 	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
 	for (size_t c = 0; c < cells; ++c) {
@@ -3161,6 +3214,8 @@ void Simulation::guide_after() {
 				}
 			}
 			group_changed[static_cast<size_t>(group)] = group_changed[static_cast<size_t>(group)] != 0 || !same;
+			group_took[static_cast<size_t>(group)] = group_took[static_cast<size_t>(group)] != 0 || took[c] != 0;
+			group_read[static_cast<size_t>(group)] = group_read[static_cast<size_t>(group)] != 0 || read_condensed[c] != 0;
 		}
 		if (g.reservoir || world_.meta(id).reservoir || same) {
 			continue;
@@ -3176,21 +3231,33 @@ void Simulation::guide_after() {
 			note(std::fabs(t.temperature - g.kelvin) / KELVIN, -1);
 		}
 		if (g.capacity > 0.0 && t.defined && g.kelvin > 0.0 && tubed[c] == 0) {
-			// what the heat conducted in and the work done would have made of its temperature, against what it became:
-			// the rest went into a phase change or a reaction
-			// (Stage 101) and in a rigid sealed cell, the flow work of the gas transfers took in or let out (not what a
-			// reaction made in it): what comes in at its temperature is pushed in by the gas behind it (n R T, as n c_v dT =
-			// n R T), and what goes out is pushed by the gas that stays. Unread, a jar pumped down, and the steam it takes
-			// from a beaker boiling in it, were "hidden" heat to the guide, and held its steps to 4 ms: it ran no faster
-			// than real time
-			const CellMeta &meta = world_.meta(id);
-			const double flow = meta.sealed && meta.rigid && c < guide_gas_in_.size() ? guide_gas_in_[c] * GAS_CONSTANT * g.kelvin : 0.0;
-			const double made = (guide_heat_[c * 2] + guide_heat_[c * 2 + 1] + flow) / g.capacity;
+			// The heat the cell's own changes took or gave in the step, which no conduction saw: a phase change's, a
+			// reaction's. (Stage 161) By what changed in it: each reaction's extent in the step (the rated ones', the
+			// settling's, a solve's told as extents) times its enthalpy at the cell's temperature. It was what the heat
+			// conducted in and the work done would have made of the temperature against what it became, and the rest
+			// taken for hidden: but in a cell that takes matter the rest is the stream's own heat and the cell's new
+			// capacity, no phase change at all, and a flask under a pipette was held to a hundredth of a second by it.
+			double taken = 0.0; // J, by the cell's transforms (> 0: they took heat)
+			if (flows_.reactions > 0 && (c + 1) * flows_.reactions <= flows_.extent.size()) {
+				for (size_t r = 0; r < flows_.reactions; ++r) {
+					const int64_t extent = flows_.extent[c * flows_.reactions + r];
+					if (extent == 0) {
+						continue;
+					}
+					const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
+					double enthalpy = 0.0; // J/mol of extent
+					for (const Term &term : reaction.terms()) {
+						const SpeciesDef &def = table.species(term.species);
+						enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (g.kelvin - T0));
+					}
+					taken += enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+				}
+			}
 			// against the difference that drives its heat (a share of it): the heat misjudged over the step is about
 			// what was hidden over twice that difference
-			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c * 2]) / (guide_conductance_[c] * step_seconds_) : 0.0;
+			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c]) / (guide_conductance_[c] * step_seconds_) : 0.0;
 			// (Stage 132) or what a few joules make of its temperature, however small it is
-			note(std::fabs(made - (t.temperature - g.kelvin)) / std::max({ HIDDEN, guide_limits_.hidden_share * drive, guide_limits_.hidden_joules / g.capacity }), -2);
+			note(std::fabs(taken) / g.capacity / std::max({ HIDDEN, guide_limits_.hidden_share * drive, guide_limits_.hidden_joules / g.capacity }), -2);
 		}
 		const std::vector<int64_t> &now = world_.snapshot_cell(id).amount;
 		const size_t n = std::min(now.size(), g.amount.size());
@@ -3200,10 +3267,13 @@ void Simulation::guide_after() {
 				total += std::max(now[s], g.amount[s]);
 			}
 			const double floor = std::max(GUIDE_FLOOR * static_cast<double>(total), static_cast<double>(GUIDE_QUANTA));
+			// (Stage 161) a fiftieth of an amount; a half of what is condensed in a cell that took it from an outlet (above)
+			const bool loose = apart(c);
 			for (size_t s = 0; s < n; ++s) {
 				if (now[s] != g.amount[s] && counted(c, s)) {
+					const double limit = loose && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase != Phase::Gas ? guide_limits_.apart : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
-					note(d / (SHARE * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
+					note(d / (limit * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])))), static_cast<int32_t>(s));
 				}
 			}
 		}
@@ -3218,6 +3288,7 @@ void Simulation::guide_after() {
 		if (group_changed[group] == 0) {
 			continue;
 		}
+		const bool loose = group_took[group] != 0 && group_read[group] == 0; // (Stage 161)
 		const int64_t *sums = &guide_sums_[group * species * 2];
 		int64_t total = 0;
 		for (size_t s = 0; s < species; ++s) {
@@ -3227,7 +3298,8 @@ void Simulation::guide_after() {
 		for (size_t s = 0; s < species; ++s) {
 			const int64_t was = sums[s * 2], is = sums[s * 2 + 1];
 			if (was != is) {
-				const double share = std::fabs(static_cast<double>(is - was)) / (SHARE * std::max(floor, static_cast<double>(std::max(was, is))));
+				const double limit = loose && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase != Phase::Gas ? guide_limits_.apart : SHARE;
+				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(floor, static_cast<double>(std::max(was, is))));
 				if (share > changed_.share) {
 					changed_ = Change{ share, tops[group], static_cast<int32_t>(s) };
 				}

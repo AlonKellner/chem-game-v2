@@ -50,7 +50,9 @@ constexpr double SPEED = 10.0; // the speed whose step's cap a sample runs at
 constexpr double TARGET = 100.0; // (Stage 157) and the target's (R-CORE-1: 100x while no hand is at work), a second sample at each point
 constexpr double BUDGET_SHARE = 3.0 / (1000.0 / 120.0); // a host's steps' share of the CPU (GAME_SPEC §13.1)
 constexpr double EVERY_S = 60.0; // a sample a minute of the lab's time while a step is waited on
-constexpr double WAIT_MOST_S = 7200.0; // the longest a step is waited on
+// the longest a step is waited on: as long as the tests' pupil waits on the longest (alum's crucible, drying to what
+// its acid holds: 2 h 5 min on main, longer at steps nearer the converged ones: Stage 161; it was two hours)
+constexpr double WAIT_MOST_S = 20000.0;
 
 std::string read_file(const std::string &relative) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);

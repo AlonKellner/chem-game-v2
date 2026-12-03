@@ -212,6 +212,9 @@ double ion_diffusion(const SpeciesTable &table, size_t ion, double temperature);
 // Kohlrausch's, sum c_i lambda0_i, what no atmosphere lowers. false, and both left, where the cell holds no liquid or
 // the table no conductivity (no dielectric constant or no ions' size).
 bool conductivity(const SpeciesTable &table, const CellState &cell, double temperature, double &kappa, double *limit = nullptr);
+// (Stage 161) The same of amounts in real numbers, a species of the table each: a cell's speciation (the solve's
+// answer, Simulation::speciation), where a species of a few quanta is no whole number of them.
+bool conductivity(const SpeciesTable &table, std::span<const double> quanta, double temperature, double &kappa, double *limit = nullptr);
 // (Stage 110) Each ion's share of it, S/m: `terms[j]` is particle j's c_j lambda_j (none for a neutral one), so the
 // conductivity is their sum in order, the same to the bit, and an ion's transport number its term over that sum
 // (GAME_SPEC §10). false as conductivity's.
@@ -329,6 +332,7 @@ double water_ionisation(const SpeciesTable &table, double temperature);
 // over of the acid or the base is more than PH_MOST_EXCESS mol/kg, past the activity model's range (Stage 44).
 inline constexpr double PH_MOST_EXCESS = 6.0;
 bool ph(const SpeciesTable &table, const CellState &cell, double temperature, double &ph);
+bool ph(const SpeciesTable &table, std::span<const double> quanta, double temperature, double &ph); // (Stage 161: of a speciation)
 
 // The solution's ionic strength, I = 1/2 sum m_j z_j^2 over its particles, mol/kg (0 with no liquid).
 double ionic_strength(const SpeciesTable &table, const CellState &cell);

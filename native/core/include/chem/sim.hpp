@@ -39,6 +39,10 @@ inline constexpr double GUIDE_HIDDEN_KELVIN = 0.03;
 inline constexpr double GUIDE_HIDDEN_SHARE = 0.01;
 inline constexpr double GUIDE_HIDDEN_JOULES = 0.1; // (Stage 132: calibrated by chem_tool converge, docs/TDD_132_SPEED.md)
 inline constexpr double GUIDE_SHARE = 0.02;
+// (Stage 161) and of what is condensed in a cell that took it from an outlet and that no rate read in the step
+// (Simulation::guide_after): a half of itself. Not none: a rate that begins as the amount grows (a salt past its
+// solubility) begins within a step of it
+inline constexpr double GUIDE_APART = 0.5;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
 inline constexpr int64_t GUIDE_QUANTA = 1000;
 struct StepFlows {
@@ -209,6 +213,11 @@ public:
 	void set_solving(bool on) { solving_ = on; }
 	bool solving() const { return solving_; }
 	// how many settlings the solve took since the simulation was made, and how many it left to the step's own
+	// (Stage 161, GAME_SPEC §8: a cell's speciation) Each species' amount in a cell in real numbers, quanta: the solve's
+	// answer of the cell as it stands, where the solve is the cell's (an open cell, solving on, an answer found); else
+	// its whole amounts. A pure function of the state and the cell's standing. What reads a species of a few quanta
+	// (a film's pH, its conductivity: six hydrogen ions are a sixth off by one) reads this.
+	std::vector<double> speciation(const CellState &state, const CellMeta &meta) const;
 	uint64_t solved() const { return solved_; }
 	uint64_t unsolved() const { return unsolved_; }
 	bool checking() const { return checking_; }
@@ -271,6 +280,7 @@ public:
 		// (a syringe's gas, a crucible's last film of water) misjudged by tenths of a kelvin moves no more heat than a
 		// flask of water misjudged by hundredths. 0: none (as built until calibrated)
 		double hidden_joules = GUIDE_HIDDEN_JOULES;
+		double apart = GUIDE_APART; // (Stage 161) the share of an amount no rate read
 	};
 	void set_guiding(bool on) { guiding_ = on; }
 	// (the limits: GUIDE_* as built; `chem_tool converge`'s calibration and invariant M4's self-test set others)
@@ -299,9 +309,11 @@ private:
 	bool guiding_ = false;
 	GuideLimits guide_limits_;
 	std::vector<GuideCell> guide_cells_;
-	std::vector<double> guide_heat_; // (each cell's conducted heat and work this step, J)
+	std::vector<double> guide_heat_; // (each cell's conducted heat this step, J)
 	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
-	std::vector<double> guide_gas_in_; // (Stage 101) the gas transfers moved into each cell this step, net, mol (its flow work)
+	// (Stage 161) the cells a circuit's step changed this step, and those a rated reaction had a rate in: a rate read
+	// them (guide_after)
+	std::vector<char> guide_conducted_, guide_rated_;
 	std::vector<char> guide_drained_; // (and whether a drain takes all its liquid each step)
 	std::vector<int32_t> guide_group_; // (and the column whose layers it is among, -1 none)
 	std::vector<int64_t> guide_sums_; // (each such column's layers' amounts, before and after)
@@ -584,7 +596,7 @@ private:
 	bool traced_ = true; // the last step was step(), not advance()
 	bool checking_;
 	bool solving_ = true; // (Stage 158; Stage 160: on)
-	EquilibriumSolver solver_; // of equilibria_ (what it keeps is of no state: chem/equilibrium.hpp)
+	mutable EquilibriumSolver solver_; // of equilibria_ (what it keeps is of no state: chem/equilibrium.hpp)
 	uint64_t solved_ = 0, unsolved_ = 0;
 };
 

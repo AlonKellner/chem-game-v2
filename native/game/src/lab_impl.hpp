@@ -85,6 +85,30 @@ inline bool solve_asked() {
 	}();
 	return asked;
 }
+// (Stage 161) LAB_GUIDE_SCALE=x in the environment: every lab of the process takes its guided steps with each of the
+// guide's limits times x (0.1: steps a tenth as far, a run near its converged one): for measuring how far a
+// session's readings stand from where short steps put them (chem_tool run --record, then bench --check)
+inline double guide_scale() {
+	static const double scale = [] {
+		const char *v = std::getenv("LAB_GUIDE_SCALE");
+		const double x = v != nullptr ? std::atof(v) : 1.0;
+		return x > 0.0 ? x : 1.0;
+	}();
+	return scale;
+}
+inline void scale_guide(chem::Simulation &sim) {
+	const double x = guide_scale();
+	if (x != 1.0) {
+		chem::Simulation::GuideLimits l = sim.guide_limits();
+		l.kelvin *= x;
+		l.hidden *= x;
+		l.share *= x;
+		l.hidden_share *= x;
+		l.hidden_joules *= x;
+		l.apart *= x;
+		sim.set_guide_limits(l);
+	}
+}
 
 constexpr double PAPER_DRAINED_CM = 0.3; // a filter cone this shallow is drained: its stem runs out (Stage 59)
 constexpr double STIRRED = 3.0; // a stirred vessel's mixing (GAME_SPEC §7); since Stage 57 it changes no rate (kept in saves)
@@ -684,6 +708,10 @@ struct Lab::Impl {
 		LabView view;
 	};
 	mutable ReadView read_view;
+	// (Stage 161) a vessel's speciation (Simulation::speciation of its cell, or of its column as a whole), kept while
+	// its cells stand as they are (each one's revision): what its pH and its conductivity are read of
+	mutable std::map<int32_t, std::pair<std::vector<uint64_t>, std::vector<double>>> speciated;
+	const std::vector<double> &speciation(const Item &item, const CellState &cell) const;
 
 	// ---- the notebook (GAME_SPEC §13, Stage 54)
 	// what is read of a quantity now, as the notebook writes it: by instruments an instrument's reading, or none

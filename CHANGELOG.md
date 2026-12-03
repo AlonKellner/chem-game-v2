@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 161; what a rate reads and what an instrument reads: a titration's steps, a film's pH)
+
+- `docs/TDD_161_READ.md` (GAME_SPEC §3 The step's length, §8 A cell's speciation; the redesign's T-CORE-4, its
+  guide's part, and T-CORE-6, its third; R-CORE-1). **Behaviour changes; the demo's record is made again.**
+  (1) The guide's 2 % of a species a step is a half for what is condensed in a cell that took liquid from an outlet
+  and that no rate read (no rated reaction with a rate in it, no circuit, nothing given, not sealed, nothing the
+  closure moved): a flask under a burette was held by its sodium, growing from none, to a fiftieth of what had run
+  in at every step. (2) Hidden heat is the cell's own transforms' (each reaction's extent times its enthalpy), not
+  what was left over of its temperature, which in a cell taking matter is the stream's own heat. (3) A vessel's pH
+  and conductivity are read of its speciation (`Simulation::speciation`: the solve's answer in real numbers): a
+  condenser's film holds six quanta of each ion, and read whole its conductivity went by a sixth with one of them.
+  (4) `LAB_GUIDE_SCALE` measures a session against its converged run; the pace tool waits on a step as long as the
+  tests do (alum's last wait). Moved: the demo's condenser's conductivity, 0.834 to 0.847 µS/cm (3 resolutions:
+  onto its converged value; against a run at steps a tenth as long the demo's worst reading goes from 2.9
+  resolutions off to 1.5); every other reading of both sessions within 0.7 of a resolution; one expectation
+  (standardise's titration, 0.42 % to 0.50 % off: a division of the burette's later). Sixteen experiments take
+  fewer steps in their worst ten seconds; the six titrations about 290 to 164.
+
 ## 0.162.0 (2026-12-03, Stage 162; main's verification after Stage 160: a cell at the activity model's range settled within it)
 
 - `docs/TDD_162_RANGE_EDGE.md` (GAME_SPEC §8, A cell settled by its solve). Main's verification failed after Stage

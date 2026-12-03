@@ -1244,14 +1244,16 @@ void complete(const SpeciesTable &table, Mix &mix, const Subset *subset = nullpt
 }
 
 // The cell's mixtures; with `excess`, the solution's excess too (GAME_SPEC §10)
-Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true) {
+// (Stage 161: of amounts whole, a cell's, or real, a solve's answer: the same sums in the same order)
+template <typename Amounts>
+Mix mix_from(const SpeciesTable &table, const Amounts &amount, bool excess = true) {
 	Mix mix(table.solution().ions.size());
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
-		if (cell.amount[s] <= 0) {
+	for (size_t s = 0; s < amount.size(); ++s) {
+		if (amount[s] <= 0) {
 			continue;
 		}
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
-		const auto quanta = static_cast<double>(cell.amount[s]);
+		const auto quanta = static_cast<double>(amount[s]);
 		if (def.wall) {
 			continue;
 		}
@@ -1271,6 +1273,10 @@ Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true)
 		complete(table, mix);
 	}
 	return mix;
+}
+
+Mix mix_of(const SpeciesTable &table, const CellState &cell, bool excess = true) {
+	return mix_from(table, cell.amount, excess);
 }
 
 } // namespace
@@ -2166,8 +2172,20 @@ bool water_ions(const SpeciesTable &table, const Mix &mix, double temperature, W
 
 } // namespace
 
+namespace {
+bool ph_of(const SpeciesTable &table, const Mix &mix, double temperature, double &out);
+} // namespace
+
 bool ph(const SpeciesTable &table, const CellState &cell, double temperature, double &out) {
-	const Mix mix = mix_of(table, cell);
+	return ph_of(table, mix_of(table, cell), temperature, out);
+}
+
+bool ph(const SpeciesTable &table, std::span<const double> quanta, double temperature, double &out) {
+	return ph_of(table, mix_from(table, quanta), temperature, out);
+}
+
+namespace {
+bool ph_of(const SpeciesTable &table, const Mix &mix, double temperature, double &out) {
 	WaterIons w;
 	if (!water_ions(table, mix, temperature, w)) {
 		return false;
@@ -2180,6 +2198,7 @@ bool ph(const SpeciesTable &table, const CellState &cell, double temperature, do
 	out = -log(w.gamma_h * w.m_h) / log(10.0);
 	return true;
 }
+} // namespace
 
 double solvent_dielectric(const SpeciesTable &table, double temperature) {
 	const std::vector<DielectricPoint> &points = table.solution().dielectric;
@@ -2213,7 +2232,9 @@ bool onsager_constants(const SpeciesTable &table, double temperature, double &b1
 	return true;
 }
 
-bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit,
+namespace {
+template <typename Amounts>
+bool ion_terms_of(const SpeciesTable &table, const Amounts &amount, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit,
 		std::array<double, MAX_PARTICLES> *limiting) {
 	terms.fill(0.0);
 	if (limiting != nullptr) {
@@ -2224,19 +2245,19 @@ bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperat
 	if (!(solution.ion_size > 0.0) || !onsager_constants(table, temperature, b1, b2, b)) {
 		return false;
 	}
-	const Mix mix = mix_of(table, cell);
+	const Mix mix = mix_from(table, amount);
 	if (!(mix.liquid > 0.0)) {
 		return false;
 	}
 	// the liquid's volume, m^3: its liquids' and what is dissolved in them, at T (Stage 67)
 	double volume = 0.0;
-	for (size_t s = 0; s < cell.amount.size(); ++s) {
-		if (cell.amount[s] <= 0) {
+	for (size_t s = 0; s < amount.size(); ++s) {
+		if (amount[s] <= 0) {
 			continue;
 		}
 		const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
 		if (!def.wall && (def.phase == Phase::Liquid || def.phase == Phase::Aqueous)) {
-			volume += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, temperature);
+			volume += static_cast<double>(amount[s]) * MOL_PER_QUANTUM * molar_volume_at(table, def, temperature);
 		}
 	}
 	if (!(volume > 0.0)) {
@@ -2288,6 +2309,12 @@ bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperat
 	}
 	return true;
 }
+} // namespace
+
+bool ion_terms(const SpeciesTable &table, const CellState &cell, double temperature, std::array<double, MAX_PARTICLES> &terms, double *limit,
+		std::array<double, MAX_PARTICLES> *limiting) {
+	return ion_terms_of(table, cell.amount, temperature, terms, limit, limiting);
+}
 
 bool conductivity(const SpeciesTable &table, const CellState &cell, double temperature, double &kappa, double *limit) {
 	std::array<double, MAX_PARTICLES> terms;
@@ -2295,6 +2322,19 @@ bool conductivity(const SpeciesTable &table, const CellState &cell, double tempe
 		return false;
 	}
 	// in the ions' order, as it was summed before its terms were kept (the same to the bit)
+	double sum = 0.0;
+	for (size_t j = 0; j < table.solution().ions.size(); ++j) {
+		sum += terms[j];
+	}
+	kappa = sum;
+	return true;
+}
+
+bool conductivity(const SpeciesTable &table, std::span<const double> quanta, double temperature, double &kappa, double *limit) {
+	std::array<double, MAX_PARTICLES> terms;
+	if (!ion_terms_of(table, quanta, temperature, terms, limit, nullptr)) {
+		return false;
+	}
 	double sum = 0.0;
 	for (size_t j = 0; j < table.solution().ions.size(); ++j) {
 		sum += terms[j];

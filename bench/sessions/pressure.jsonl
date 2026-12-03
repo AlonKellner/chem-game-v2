@@ -1,7 +1,7 @@
 {"digest":"9c4d9227ef9bcead9b5093d60e7d5a6bb44f6955875d63188db3c0c7dd657bac","do":"heat","i":0,"step":0}
 {"digest":"76126bad316924230ff2b0d2fb3b697641fcf7e9cb72dc5b7f7c948b5e8d0bae","do":"valve","i":1,"step":0}
 {"digest":"2f5a081dc3154fdd192467e3ac1fa397ec8e9c44a64fef01cda1fc084e26b4bc","do":"wait_until","i":2,"step":528}
-{"digest":"d0d3e2f4524f2d96a9615c06051f31511341c049690e5eb9cb028c7fae89f481","do":"wait","i":3,"step":710}
+{"digest":"623227c7e04c53dd41694b6af8be4a9974c68b8b83b4588c3c85c9365f6bc4a0","do":"wait","i":3,"step":710}
 {"digest":"9a5d4e0e28caed2994da5d8e5b6eef1973b4cd55d1cd3f2b644e6a5c85cd73ed","do":"unheat","i":4,"step":710}
 {"digest":"619a5f44674d8e722e8b1af42a6631f722cb36fcb31c93f44015858c6611c49e","do":"attach","i":5,"step":710}
 {"digest":"cbf497f29c1359ab6caa1468f6dd63d01873f562caf043070427c11aee97d392","do":"wait_until","i":6,"step":820}
@@ -10,9 +10,9 @@
 {"digest":"1b5b5b50b2c241bb1b38c7b3e58e5aeda0ceb8a7072b47bdbd5b9d0d4e680924","do":"wait","i":9,"step":837}
 {"digest":"1666e2a6399b901360d127c07b8fce6140d5ee2252cd8f0d660ac102b97e5099","do":"valve","i":10,"step":837}
 {"digest":"98be34bd4a1958e433ddbb205a05b9920c2130ed5eba99af175238a3c1754ffc","do":"wait_until","i":11,"step":913}
-{"digest":"ea2290b6d8abd3193e68414212e357d3501d0c6018aa651664187b18da3d8d65","do":"wait","i":12,"step":1011}
-{"digest":"d8a6941951fd3c1326d770fa51f177a0a3441435ffbd04629a42cf673acefcba","do":"unheat","i":13,"step":1011}
-{"digest":"e2214c681ab03510f8e6d359c60157a2a5d4d0879c5992f10075e8976490f9bf","do":"cap","i":14,"step":1011}
-{"digest":"fb10a7811612166af8f53d12797f649ea672e261f00399fc449a8b6b7b60a608","do":"heat","i":15,"step":1011}
-{"digest":"fb10a7811612166af8f53d12797f649ea672e261f00399fc449a8b6b7b60a608","do":"valve","i":16,"step":1011}
-{"digest":"bccc99a1a2c390cfd262e31b1bff7a22248a2fd57d62f80f291eddaf9bb06f02","do":"wait","i":17,"step":1893}
+{"digest":"3ecc17bef4d423cc260228e7168e1b5b01e48249c131b350f3e9354f3e5bc86e","do":"wait","i":12,"step":1011}
+{"digest":"18a0f6c9e58e356a39228306b1622504fe10c946e5752238c7ce8ed07d5b39ec","do":"unheat","i":13,"step":1011}
+{"digest":"49da8adff3344c01ffbaee19aab782a8f65ed6f3c867949d948b7ecb53e8dbe8","do":"cap","i":14,"step":1011}
+{"digest":"c929c975b70a36cc09ebfd0dcd64c7fcced69b14a45d05ba2cc45e79f162ca32","do":"heat","i":15,"step":1011}
+{"digest":"c929c975b70a36cc09ebfd0dcd64c7fcced69b14a45d05ba2cc45e79f162ca32","do":"valve","i":16,"step":1011}
+{"digest":"c86cb2b2909be5b34d2cb1040ff195670d6abc7d648668e1522e6638b9a736f3","do":"wait","i":17,"step":1893}

@@ -664,3 +664,57 @@ TEST_CASE("equilibrium: a flask of copper sulfate boiled down to the activity mo
 	}
 	CHECK(held > 300); // (it stands at the edge all the way)
 }
+
+TEST_CASE("speciation: a film of water in air has its ions by shares of a quantum, and reads the pH and the conductivity a litre of the same water reads (Stage 161)") {
+	using namespace builtin;
+	const SpeciesTable &table = builtin_species();
+	const std::vector<Reaction> all(builtin_reactions().begin(), builtin_reactions().end());
+	struct Read {
+		double ph_whole = 0.0, ph_real = 0.0, kappa_whole = 0.0, kappa_real = 0.0, hydrogen = 0.0;
+		int64_t hydrogen_whole = 0;
+	};
+	// water under damp air of 420 ppm of carbon dioxide, a thousand times the water by amount: the air's share stands
+	const auto read = [&](double water_mol) {
+		World::Builder b(table);
+		const CellId cell = b.add_cell("cell");
+		b.set_amount(cell, water, mol(water_mol)).set_amount(cell, nitrogen, mol(1000.0 * water_mol)).set_amount(cell, carbon_dioxide, mol(0.42 * water_mol));
+		b.set_amount(cell, steam, mol(32.5 * water_mol)); // (the air at its saturation with water, 3.17 kPa: the film stays)
+		b.set_temperature(cell, 298.15);
+		std::string why;
+		std::optional<World> world = b.build(&why);
+		REQUIRE_MESSAGE(world, why);
+		Simulation sim(std::move(*world), all);
+		sim.step();
+		const CellState &state = sim.world().snapshot_cell(cell);
+		double kelvin = 0.0;
+		REQUIRE(sim.world().temperature(cell, kelvin));
+		const std::vector<double> real = sim.speciation(state, sim.world().meta(cell));
+		Read out;
+		REQUIRE(ph(table, state, kelvin, out.ph_whole));
+		REQUIRE(ph(table, std::span<const double>(real), kelvin, out.ph_real));
+		REQUIRE(conductivity(table, state, kelvin, out.kappa_whole));
+		REQUIRE(conductivity(table, std::span<const double>(real), kelvin, out.kappa_real));
+		out.hydrogen = real[static_cast<size_t>(hydrogen_ion.index)];
+		out.hydrogen_whole = state.amount[static_cast<size_t>(hydrogen_ion.index)];
+		// what takes part in nothing is whole in it, and every amount is the cell's to a few quanta or a part in 1e5 of
+		// it (a film's water and its vapour are whole by the second tier: against the film's ions made whole, some
+		// quanta from where the real answer has them: Stage 158)
+		CHECK(real[static_cast<size_t>(nitrogen.index)] == static_cast<double>(state.amount[static_cast<size_t>(nitrogen.index)]));
+		for (size_t k = 0; k < real.size(); ++k) {
+			CHECK(std::fabs(real[k] - static_cast<double>(state.amount[k])) < 3.0 + 1e-5 * static_cast<double>(state.amount[k]));
+		}
+		return out;
+	};
+	const Read film = read(1.0e-4 / 18.015), litre = read(1000.0 / 18.015); // 0.1 mg, a kilogram
+	MESSAGE("a film of 0.1 mg: " << film.hydrogen << " quanta of hydrogen ions (" << film.hydrogen_whole << " whole), pH " << film.ph_real << " (of its whole amounts " << film.ph_whole
+								 << "), " << film.kappa_real * 1e4 << " uS/cm (" << film.kappa_whole * 1e4 << "); a kilogram: pH " << litre.ph_real << ", " << litre.kappa_real * 1e4 << " uS/cm");
+	// a kilogram's ions are 1e9 quanta: whole or real, the same reading
+	CHECK(litre.ph_real == doctest::Approx(litre.ph_whole).epsilon(1e-6));
+	CHECK(litre.kappa_real == doctest::Approx(litre.kappa_whole).epsilon(1e-6));
+	// the film holds under a quantum of each ion: no whole number says how much
+	CHECK(film.hydrogen > 0.0);
+	CHECK(film.hydrogen < 1.0);
+	// and read of its speciation it is the same water
+	CHECK(film.ph_real == doctest::Approx(litre.ph_real).epsilon(2e-3));
+	CHECK(film.kappa_real == doctest::Approx(litre.kappa_real).epsilon(0.02));
+}

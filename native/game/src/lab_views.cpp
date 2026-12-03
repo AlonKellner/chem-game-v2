@@ -116,6 +116,19 @@ auto Lab::Impl::on_bench(const Item &x, std::string &why) const -> bool {
 	return true;
 }
 
+auto Lab::Impl::speciation(const Item &item, const CellState &cell) const -> const std::vector<double> & {
+	std::vector<uint64_t> now{ world().revision(item.cell) };
+	for (const CellId c : layers_of(item)) {
+		now.push_back(world().revision(c));
+	}
+	std::pair<std::vector<uint64_t>, std::vector<double>> &kept = speciated[item.cell.index];
+	if (kept.first != now || kept.second.empty()) {
+		kept.second = sim->speciation(cell, world().meta(item.cell));
+		kept.first = std::move(now);
+	}
+	return kept.second;
+}
+
 auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const -> ItemView {
 	const Impl &m = *this;
 	const SpeciesTable &table = m.table();
@@ -267,11 +280,15 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		for (size_t r = 0; shaped && r < item.rings.size(); ++r) { // (Stage 53; a full view's: a monitor's reading needs none)
 			v.wall_c.push_back(m.kelvin(item.rings[r]) - 273.15);
 		}
-		if (double p = 0.0; item.kind == Kind::Vessel && chem::ph(table, cell, kelvin, p)) {
-			v.ph = p;
-		}
-		if (double kappa = 0.0; item.kind == Kind::Vessel && chem::conductivity(table, cell, kelvin, kappa)) {
-			v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
+		// (Stage 161) of its speciation: its species in real numbers, where a few quanta of an ion are no whole number
+		if (item.kind == Kind::Vessel) {
+			const std::vector<double> &real = m.speciation(item, cell);
+			if (double p = 0.0; chem::ph(table, real, kelvin, p)) {
+				v.ph = p;
+			}
+			if (double kappa = 0.0; chem::conductivity(table, real, kelvin, kappa)) {
+				v.us_cm = kappa * 1e4; // (Stage 65: S/m to uS/cm)
+			}
 		}
 		if (item.kind == Kind::Vessel && (shaped || bubbling)) {
 			m.bubbles_into(item, kelvin, v);
