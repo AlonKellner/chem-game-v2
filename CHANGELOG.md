@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 158; an open cell settled by its solve, behind a switch that is off)
+
+- `docs/TDD_158_SETTLED.md` (GAME_SPEC §4.3, §8 A cell settled by its solve, §18 T1; the redesign's T-CORE-6, its
+  first part; R-CORE-1). The solve of Stage 152 gives a state: whole amounts that keep every conserved sum to the
+  quantum (`settle_open`, `EquilibriumSolver::settle`), made whole in two tiers (the minor species, then each
+  mixture's main species solved again against them), rounded to the range's side at the activity model's edge.
+  `World::settle` is transform's second form: a change of several reactions at once, refused unless it keeps every
+  element and the charge, one ledger entry of no one reaction; invariant T1 holds it to the cell's entropy. With
+  `Simulation::set_solving` (off as a simulation is made; `LAB_SOLVE=1` for measuring) an open cell is settled by
+  it, the change told in the flows as whole extents of the cell's reactions. One solver a simulation keeps a plan
+  for each holding; its rounds take a strong solution's series at once. **With the switch off nothing changes: every
+  digest stands.** With it on: both sessions and every test that checks invariants pass (P1 as it stands); the
+  sessions' readings move within the instruments' resolutions but for the demo's distillate (pH 6.56 to 5.83: water
+  at its balance with the air's carbon dioxide); one result moves past its tolerance (Dumas: the tube's gain 522 to
+  502 mg, not yet explained); the pace's median is unchanged, precipitate goes from 17x to 85x, mixtures from 22x to
+  96x, copper_cycle from 5.5x to 11.4x, ammine from 1.0x to 2.4x, and combustion from 25x down to 16x (its wick is a
+  cell the solve has no answer for). Turning the switch on is the next stage's.
+
 ## 0.157.1 (2026-12-03, Stage 155; electrochemistry's follow-ups: a divider for the iodide, the battery's discharge, 0.3 A; signed off by the user: "Approved, land and proceed")
 
 - §4, §9, §13 and §18, **electrochemistry's follow-ups** (`docs/TDD_155_ELECTROCHEMISTRY_FOLLOWUPS.md`; the user,

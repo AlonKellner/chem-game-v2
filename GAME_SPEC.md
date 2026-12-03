@@ -209,6 +209,11 @@ Cell state is private. Only three operations change it:
   cell loses the other gains, in the same integers. What it moves is neutral (§9, electroneutrality).
 - **`transform(cell, reaction, extent)`** applies `n += ν · extent` inside one cell, with `E`
   unchanged. `ν` is the reaction's integer stoichiometric vector.
+  (Stage 158) Its second form, **`settle(cell, Δn)`**, applies a change that is of several reactions at once (a
+  cell brought to its fast equilibria by one solve, §8): refused unless `Δn` keeps every element and the charge and
+  leaves nothing negative; `E` unchanged. In the ledger it is a transform of no one reaction (its extent 0, its
+  change written out), so C5, C1 and N1 read it as they read any transform, and T1 asks of it what it can ask of a
+  change that has no one affinity: that the cell's entropy is not lower after it (§18).
 - **`conduct(legs)`** (Stage 110, §9 "Cells and circuits") is one circuit's current over a step, applied at once: each
   electrode's half-reaction (`n += ν · ξ` over its electrode's cell and the liquid cell it touches, the electrons
   leaving or entering through the metal), each ionic path's ions migrating between two liquid cells, and the energy
@@ -1446,6 +1451,47 @@ none, a liquid in a dry one) forms where it would; the ionic strength stays with
 settling on cells made by hand (within three quanta of every species), and Stage 149's corpus (of its 1,429 open
 cells 1,420 solved; where the solve and the settling differ, the solve's is the state of more entropy at the same
 matter and energy: the settling stops short where the way between two species passes through one of a quantum).
+
+**A cell settled by its solve** (Stage 158, `docs/TDD_158_SETTLED.md`; the redesign's T-CORE-6, its first part).
+The solve's answer is made a state, and a step can take it:
+- **Whole.** The cell's conserved sums are put in the basis of the species the answer holds most of (each of those
+  in one sum alone, the sums' numbers whole: where a species stands in a sum with a fraction it leads that sum
+  instead). Every other species is rounded to its nearest whole amount, and each sum's own species takes what keeps
+  the sum, exactly. So every component is kept to the quantum and the energy is the cell's. A cell held at the edge
+  of the activity model's range is rounded to the range's side of the edge.
+- **In two tiers.** Rounding a species moves the others' activities by a part in their mixture's amount. That is
+  nothing to a species that answers by its own amount; but a mixture's main species (a liquid that is nearly all
+  the liquid, a gas that is nearly all the gas) answers through its partner elsewhere, and where the mixture is
+  small beside that partner (a film of water under a flask of its vapour, with a quantum of something dissolved in
+  it) the balance between the two would stand thousands of quanta from where the real answer had it. So with every
+  other species held at its whole amount, each mixture's main species and the sums' own are solved once more and
+  made whole. What is then left of rounding is a species' own.
+- **A small species for a sum's own.** Where a sum's own species is small (a film of solution's charge, kept by
+  its hydrogen ions) and the others' rounding leaves it a quantum or more from the solve's amount, the species of
+  its sum whose rounding was nearest the other way is rounded that way instead.
+- **Taken** unless the cell stands at that state already, as near as the solve can tell: no species differing by
+  more than two quanta, nor by any where two quanta are more than a millionth of it. So a cell is not moved twice,
+  and one at its boiling point (its steam known to a quantum or two in ten to the thirteenth) is not moved back
+  and forth. A cell past the activity model's range, which
+  the solve would bring back to the range's edge against its entropy, is left to the step's own settling; so is a
+  cell the solve finds no answer for (among them one so far past the range that its excess is no number).
+- **In the step** (`Simulation::set_solving`, off as a simulation is made and as a lab opens): an open cell that
+  is neither sealed nor pressed is settled by `World::settle` (§4.3) with the whole state's change, where the
+  step's settling would take its fast reactions one by one. The change is told in the step's flows as whole
+  extents of the cell's independent reactions (they make it exactly: the table's reactions reach every such
+  change, above), a solid that appears comes as its grains, and the rigid cell's filling follows as it does a
+  settling. A sealed or a pressed cell is settled as before.
+- **One solver a simulation** (`EquilibriumSolver`): what depends only on which species a cell holds (the reactions
+  that can go, their components, what turns a change into extents) is found once for each holding and kept; a
+  memo of pure functions, no part of the state. The rounds' slope being an ideal mixture's, a strong solution's
+  steps fall by a steady share a round: two full steps in a row that are one series are taken with what the series
+  has left. A full round that moves nothing by a tenth of a quantum is rest.
+With solving on, both sessions and every test that checks invariants pass, P1 as it stands among them; what the
+sessions measure moves within the instruments' resolutions but for the demo's distillate (its pH 6.56 to 5.83, its
+conductivity 0.23 to 0.85 µS/cm: water that has stood in air, at its balance with the air's carbon dioxide, where
+the settling had left it short of it); and one experiment's result moves past its tolerance (Dumas: the tube's
+gain 522 to 502 mg, not yet explained). The switch stays off: turning it on is a change in behaviour, a later
+stage's with its evidence.
 
 ## 9. Solutions and crystallization
 
@@ -5129,7 +5175,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | C8 | A transform's change is balanced in every element and in charge (Stage 110: a `conduct` entry's half-reactions, all together, balanced in every element and in charge: the electrons one electrode gives the other takes) | exact | 1 |
 | C9 | (Stage 61) The world's totals are its start's, plus what was supplied, less what was retired: every element, the mass, the charge and the energy | exact | 61 |
 | L0 | A refused primitive call leaves the state bit-identical | exact | 1 |
-| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's) | sign-exact | 2–4, 28 |
+| T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before) ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
 | P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by) | tolerance | 5, 19 |

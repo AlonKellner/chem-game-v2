@@ -35,6 +35,8 @@ constexpr double MAJOR = 1e-8; // a share of the reacting matter over which a sp
 // quanta: a full round that moves no species by this is rest. What is left of the series is then a few hundredths of
 // a quantum: less than the whole numbers the answer is made into can tell
 constexpr double REST = 0.1;
+// quanta: a species of fewer is small: a quantum of it is a difference (two are more than a millionth of it)
+constexpr int64_t SMALL = 2000000;
 enum Sum : size_t { GAS = 0, SOLVENT = 1, LIQUID = 2, DISSOLVED = 3, SUMS = 4 };
 
 // a x = b by elimination, each row over its largest entry first and the largest pivot of a column taken; false
@@ -203,7 +205,8 @@ bool whole_basis(const std::vector<std::vector<int64_t>> &conserved, const std::
 
 // The reactions that can go in a cell of these amounts: those whose reactants, or whose products, are all there or
 // can be made by another that can go. `gas`, `liquid`, `solvent`: whether the cell holds each mixture.
-std::vector<size_t> live_of(const SpeciesTable &table, std::span<const Reaction> fast, const std::vector<double> &quanta, bool &gas, bool &liquid, bool &solvent) {
+std::vector<size_t> live_of(const SpeciesTable &table, std::span<const Reaction> fast, const std::vector<double> &quanta, bool &gas, bool &liquid, bool &solvent,
+		const std::vector<char> *fixed = nullptr) {
 	const size_t count = quanta.size();
 	gas = liquid = solvent = false;
 	std::vector<char> possible(count, 0);
@@ -216,11 +219,19 @@ std::vector<size_t> live_of(const SpeciesTable &table, std::span<const Reaction>
 			solvent = solvent || (def.phase == Phase::Liquid && def.dissolves);
 		}
 	}
-	std::vector<char> lives(fast.size(), 0);
+	// (one that names a species held as it is cannot go)
+	std::vector<char> lives(fast.size(), 0), held(fast.size(), 0);
+	if (fixed != nullptr) {
+		for (size_t r = 0; r < fast.size(); ++r) {
+			for (const Term &t : fast[r].terms()) {
+				held[r] = held[r] || (*fixed)[static_cast<size_t>(t.species.index)];
+			}
+		}
+	}
 	for (bool more = true; more;) {
 		more = false;
 		for (size_t r = 0; r < fast.size(); ++r) {
-			if (lives[r]) {
+			if (lives[r] || held[r]) {
 				continue;
 			}
 			bool forward = true, backward = true, all = true;
@@ -270,7 +281,7 @@ struct EquilibriumSolver::Plan {
 	std::vector<double> extents;
 };
 
-std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const SpeciesTable &table, const CellState &cell) {
+std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const SpeciesTable &table, const CellState &cell, const std::vector<char> *fixed) {
 	const auto count = static_cast<size_t>(table.species_count());
 	if (table_ != &table) {
 		plans_.clear();
@@ -282,6 +293,15 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 			key_[s / 64] |= uint64_t{ 1 } << (s % 64);
 		}
 	}
+	if (fixed != nullptr) { // (a holding with species held is another: the bits of those held after the holding's)
+		const size_t words = key_.size();
+		key_.resize(2 * words, 0);
+		for (size_t s = 0; s < count && s < fixed->size(); ++s) {
+			if ((*fixed)[s]) {
+				key_[words + s / 64] |= uint64_t{ 1 } << (s % 64);
+			}
+		}
+	}
 	if (const auto found = plans_.find(key_); found != plans_.end()) {
 		return found->second;
 	}
@@ -291,7 +311,7 @@ std::shared_ptr<const EquilibriumSolver::Plan> EquilibriumSolver::plan_of(const 
 		there[s] = cell.amount[s] > 0 ? 1.0 : 0.0;
 	}
 	// what can be there: what is, and what the reactions that can go would make of it
-	plan->live = live_of(table, fast_, there, plan->gas, plan->liquid, plan->solvent);
+	plan->live = live_of(table, fast_, there, plan->gas, plan->liquid, plan->solvent, fixed);
 	std::vector<Reaction> live;
 	live.reserve(plan->live.size());
 	for (const size_t r : plan->live) {
@@ -424,14 +444,14 @@ Settling settle_open(const SpeciesTable &table, std::span<const Reaction> fast, 
 	return EquilibriumSolver(std::vector<Reaction>(fast.begin(), fast.end())).settle(table, cell, meta);
 }
 
-Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &cell, double room_pressure) {
+Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &cell, double room_pressure, const std::vector<char> *fixed) {
 	Equilibrium out;
 	const auto count = static_cast<size_t>(table.species_count());
 	out.quanta.assign(count, 0.0);
 	for (size_t s = 0; s < count && s < cell.amount.size(); ++s) {
 		out.quanta[s] = static_cast<double>(cell.amount[s]);
 	}
-	const std::shared_ptr<const Plan> kept = plan_of(table, cell);
+	const std::shared_ptr<const Plan> kept = plan_of(table, cell, fixed);
 	const Plan &plan = *kept;
 	const std::vector<size_t> &maybe = plan.held; // (what can be over nought)
 	const double energy = static_cast<double>(cell.energy) * JOULE_PER_QUANTUM;
@@ -715,6 +735,13 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 			out.why = "the round's system has no answer";
 			return out;
 		}
+		// (numbers that are none: a cell so far past the activity model's range that its excess is no number. No answer)
+		for (size_t i = 0; i < n; ++i) {
+			if (!std::isfinite(x[i])) {
+				out.why = "the round's numbers are not numbers";
+				return out;
+			}
+		}
 		const double tau = x[last];
 		// each species' step, and how much of it to take
 		double take = 1.0, most = 0.0;
@@ -977,7 +1004,8 @@ Equilibrium EquilibriumSolver::open(const SpeciesTable &table, const CellState &
 Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta) {
 	Settling out;
 	out.after = cell;
-	out.solve = open(table, cell, meta != nullptr ? meta->room : P_ATMOSPHERE);
+	const double room = meta != nullptr ? meta->room : P_ATMOSPHERE;
+	out.solve = open(table, cell, room);
 	if (!out.solve.converged) {
 		out.why = out.solve.why;
 		return out;
@@ -989,61 +1017,208 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 		return out; // (nothing can go: at rest)
 	}
 	const Components &comp = kept->comp;
-	const size_t reacting = comp.species.size(), c = comp.conserved.size();
-	std::vector<double> solved(reacting);
-	for (size_t r = 0; r < reacting; ++r) {
-		solved[r] = out.solve.quanta[static_cast<size_t>(comp.species[r].index)];
-	}
+	const size_t reacting = comp.species.size();
+	const auto count = static_cast<size_t>(table.species_count());
+	// A solve's answer made whole, from the state it was solved from: `amounts` (every species') takes the reacting
+	// species' whole amounts, `own` marks the species that are a conserved sum's own.
 	// The conserved sums in the basis of the species the solve leaves most of: each of those in one sum alone. Every
 	// other species is rounded to its nearest whole amount, and each sum's own species takes what keeps the sum,
 	// exactly: whole where the sums' numbers are (they are where the reactions reach every point: Stage 150).
-	std::vector<size_t> leads;
-	std::vector<std::vector<int64_t>> cm;
-	if (!whole_basis(comp.conserved, solved, cm, leads)) {
-		out.why = "the conserved sums have no basis of whole numbers among the species";
+	const auto make_whole = [&table](const Plan &plan, const CellState &from, const Equilibrium &solve, std::vector<int64_t> &amounts, std::vector<char> &own, std::string &why) {
+		const Components &of = plan.comp;
+		const size_t n = of.species.size(), c = of.conserved.size();
+		std::vector<double> solved(n);
+		for (size_t r = 0; r < n; ++r) {
+			solved[r] = solve.quanta[plan.at[r]];
+		}
+		std::vector<size_t> leads;
+		std::vector<std::vector<int64_t>> cm;
+		if (!whole_basis(of.conserved, solved, cm, leads)) {
+			why = "the conserved sums have no basis of whole numbers among the species";
+			return false;
+		}
+		std::vector<char> leading(n, 0);
+		for (const size_t r : leads) {
+			leading[r] = 1;
+		}
+		std::vector<int64_t> whole(n, 0);
+		for (size_t r = 0; r < n; ++r) {
+			if (!leading[r]) {
+				whole[r] = solved[r] > 0.0 ? std::llround(solved[r]) : 0;
+			}
+		}
+		// A cell held at the edge of the activity model's range is rounded to the range's side of it: each species to
+		// the whole amount that takes the ionic strength's measure down (its own weight, and what its sums' own
+		// species then give back). Rounded to the nearest, the cell could stand a quantum past the edge, where nothing
+		// holds it (within_range) and it is no state of rest.
+		if (solve.bounded) {
+			for (size_t r = 0; r < n; ++r) {
+				// (an amount that is whole already, nought among them, is that: a liquid that has gone leaves no quantum)
+				if (leading[r] || !(solved[r] > 0.0) || std::fabs(solved[r] - std::round(solved[r])) < 1e-6) {
+					continue;
+				}
+				double weight = plan.range[r];
+				for (size_t j = 0; j < c; ++j) {
+					weight -= static_cast<double>(cm[j][r]) * plan.range[leads[j]];
+				}
+				if (weight > 0.0) {
+					whole[r] = static_cast<int64_t>(std::floor(solved[r]));
+				} else if (weight < 0.0) {
+					whole[r] = static_cast<int64_t>(std::ceil(solved[r]));
+				}
+			}
+		}
+		// each sum's own species takes what keeps the sum
+		const auto keep_sums = [&](std::vector<int64_t> &to, std::string &reason) {
+			for (size_t j = 0; j < c; ++j) {
+				const size_t lead = leads[j];
+				int64_t sum = from.amount[plan.at[lead]];
+				bool fits = true;
+				for (size_t r = 0; r < n && fits; ++r) {
+					const int64_t k = cm[j][r];
+					if (r == lead || k == 0) {
+						continue;
+					}
+					const int64_t change = from.amount[plan.at[r]] - to[r]; // (two amounts: no overflow)
+					fits = !mul_overflows(k, change) && !add_overflows(sum, k * change);
+					if (fits) {
+						sum += k * change;
+					}
+				}
+				if (!fits) {
+					reason = "a conserved sum passes the range of an amount";
+					return false;
+				}
+				if (sum < 0) {
+					reason = "a species would be under nought by the rounding of the others: " + std::string(table.species(of.species[lead]).id);
+					return false;
+				}
+				to[lead] = sum;
+			}
+			return true;
+		};
+		if (!keep_sums(whole, why)) {
+			return false;
+		}
+		// A sum's own species is the one there is most of, and what it takes up of the others' rounding is nothing to
+		// it. But a sum of small species alone has a small one for its own (a film of solution's charge, kept by its
+		// hydrogen ions: none in the answer, three by the others' rounding). Where a sum's own species stands a
+		// quantum or more from the solve's amount, the species of its sum whose rounding was nearest the other way is
+		// rounded that way instead, while one can be without standing a quantum from its own.
+		for (int pass = 0; pass < 64; ++pass) {
+			size_t worst = c;
+			double far = 1.0 - 1e-9;
+			for (size_t j = 0; j < c; ++j) {
+				// (of a species a quantum is something to: SMALL. A large one's amount is known no nearer than that)
+				const double off = std::fabs(static_cast<double>(whole[leads[j]]) - solved[leads[j]]);
+				if (off > far && whole[leads[j]] < SMALL) {
+					far = off;
+					worst = j;
+				}
+			}
+			if (worst == c) {
+				break;
+			}
+			const double off = static_cast<double>(whole[leads[worst]]) - solved[leads[worst]];
+			size_t best = n;
+			int64_t way = 0;
+			double least = 1.0;
+			for (size_t r = 0; r < n; ++r) {
+				const auto k = static_cast<double>(cm[worst][r]);
+				if (leading[r] || k == 0.0) {
+					continue;
+				}
+				for (const int64_t d : { int64_t{ 1 }, int64_t{ -1 } }) {
+					// (the sum's own species then changes by -k d)
+					if (!(std::fabs(off - k * static_cast<double>(d)) < std::fabs(off)) || whole[r] + d < 0) {
+						continue;
+					}
+					const double then = std::fabs(static_cast<double>(whole[r] + d) - solved[r]);
+					if (then < least) {
+						least = then;
+						best = r;
+						way = d;
+					}
+				}
+			}
+			if (best == n) {
+				break;
+			}
+			std::vector<int64_t> tried = whole;
+			tried[best] += way;
+			std::string unused;
+			if (!keep_sums(tried, unused)) {
+				break;
+			}
+			whole = tried;
+		}
+		for (size_t r = 0; r < n; ++r) {
+			amounts[plan.at[r]] = whole[r];
+			own[plan.at[r]] = leading[r];
+		}
+		return true;
+	};
+	std::vector<int64_t> amounts(cell.amount);
+	amounts.resize(count, 0);
+	std::vector<char> own(count, 0);
+	if (!make_whole(*kept, cell, out.solve, amounts, own, out.why)) {
 		return out;
 	}
-	std::vector<char> leading(reacting, 0);
-	for (const size_t r : leads) {
-		leading[r] = 1;
-	}
-	std::vector<int64_t> whole(reacting, 0);
-	for (size_t r = 0; r < reacting; ++r) {
-		if (!leading[r]) {
-			whole[r] = solved[r] > 0.0 ? std::llround(solved[r]) : 0;
-		}
-	}
-	for (size_t j = 0; j < c; ++j) {
-		const size_t lead = leads[j];
-		int64_t sum = cell.amount[static_cast<size_t>(comp.species[lead].index)];
-		bool fits = true;
-		for (size_t r = 0; r < reacting && fits; ++r) {
-			const int64_t k = cm[j][r];
-			if (r == lead || k == 0) {
+	// The second tier. Rounding a species moves the others' activities by a part in their mixture's amount: nothing
+	// to a species that answers by its own amount, but a mixture's main species (a liquid that is nearly all the
+	// liquid there is, a gas that is nearly all the gas) answers through its partner elsewhere, and where the
+	// mixture is small beside that partner (a film of water under a flask of its vapour, a quantum of something
+	// dissolved in it) the balance between them stands thousands of quanta from where the real answer had it. So
+	// with every other species held at its whole amount, each mixture's main species and the sums' own are solved
+	// again and made whole: what is left unrounded then is a species' own.
+	{
+		size_t gas_most = count, liquid_most = count;
+		for (size_t s = 0; s < count; ++s) {
+			const SpeciesDef &def = table.species(SpeciesId{ static_cast<int32_t>(s) });
+			if (def.wall || amounts[s] <= 0) {
 				continue;
 			}
-			const int64_t change = cell.amount[static_cast<size_t>(comp.species[r].index)] - whole[r]; // (two amounts: no overflow)
-			fits = !mul_overflows(k, change) && !add_overflows(sum, k * change);
-			if (fits) {
-				sum += k * change;
+			if (def.phase == Phase::Gas && (gas_most == count || amounts[s] > amounts[gas_most])) {
+				gas_most = s;
+			} else if (def.phase == Phase::Liquid && (liquid_most == count || amounts[s] > amounts[liquid_most])) {
+				liquid_most = s;
 			}
 		}
-		if (!fits) {
-			out.why = "a conserved sum passes the range of an amount";
-			return out;
+		std::vector<char> fixed(count, 0);
+		bool any = false;
+		for (size_t r = 0; r < reacting; ++r) {
+			const size_t s = kept->at[r];
+			if (own[s]) {
+				continue;
+			}
+			if (s == gas_most || s == liquid_most) {
+				any = true;
+			} else {
+				fixed[s] = 1;
+			}
 		}
-		if (sum < 0) {
-			out.why = "a species would be under nought by the rounding of the others: " + std::string(table.species(comp.species[lead]).id);
-			return out;
+		if (any) {
+			CellState first = cell;
+			first.amount = amounts;
+			const std::shared_ptr<const Plan> second = plan_of(table, first, &fixed);
+			if (!second->live.empty() && second->why.empty()) {
+				const Equilibrium again = open(table, first, room, &fixed);
+				std::vector<int64_t> finer = amounts;
+				std::vector<char> theirs(count, 0);
+				std::string why;
+				if (again.converged && make_whole(*second, first, again, finer, theirs, why)) {
+					amounts = finer;
+					out.solve.rounds += again.rounds;
+					out.solve.bounded = out.solve.bounded || again.bounded;
+				}
+			}
 		}
-		whole[lead] = sum;
 	}
 	out.solved = true;
 	bool differs = false;
-	for (size_t r = 0; r < reacting; ++r) {
-		const auto s = static_cast<size_t>(comp.species[r].index);
-		differs = differs || out.after.amount[s] != whole[r];
-		out.after.amount[s] = whole[r];
+	for (size_t s = 0; s < count && s < out.after.amount.size(); ++s) {
+		differs = differs || out.after.amount[s] != amounts[s];
+		out.after.amount[s] = amounts[s];
 	}
 	if (!differs) {
 		return out;
@@ -1068,13 +1243,14 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 			}
 		}
 	}
-	// Taken where the cell stands further from the solve's answer than whole numbers account for: where some species
-	// that is no sum's own differs from its rounded amount by more than a quantum. The solve's answer is the state
-	// of most entropy the cell can reach, so a move to the whole state next to it gains entropy unless the cell is
-	// already next to it: and then it is at rest. (Not asked of the two states' entropies: a large cell's is known to
-	// a part in 1e16, more than a move of a few quanta gains it, and the difference of two such is noise. Invariant
-	// T1 holds the taken moves to the entropy's direction within its own tolerance.) From the state taken the same
-	// solve gives the same answer: a cell is not moved twice.
+	// Taken unless the cell stands at the whole state already, as near as the solve can tell: no species differing by
+	// more than two quanta, nor by any where two quanta are more than a millionth of it. (A cell at its boiling point
+	// has its steam by a small difference of large numbers, and two solves of it differ by a quantum or two of ten
+	// to the thirteenth: no difference. A quantum of a species there are three of is one: several such, each a
+	// quantum from its whole amount, left three hydrogen ions where none belong, and a reaction that could go.)
+	// Not asked of the two states' entropies: a large cell's is known to a part in 1e16, more than a move of a few
+	// quanta gains it, and the difference of two such is noise. The solve's answer is the state of most entropy the
+	// cell can reach, and invariant T1 holds each move taken to that, within its own tolerance.
 	const Thermal was = thermal_state(table, cell, meta), is = thermal_state(table, out.after, meta);
 	if (!was.defined || !is.defined) {
 		out.solved = false;
@@ -1094,9 +1270,9 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 		return out;
 	}
 	out.moved = false;
-	for (size_t r = 0; r < reacting && !out.moved; ++r) {
-		const int64_t change = whole[r] - cell.amount[static_cast<size_t>(comp.species[r].index)];
-		out.moved = !leading[r] && (change > 1 || change < -1);
+	for (size_t q = 0; q < count && q < cell.amount.size() && !out.moved; ++q) {
+		const int64_t change = amounts[q] - cell.amount[q];
+		out.moved = change > 2 || change < -2 || (change != 0 && amounts[q] < SMALL);
 	}
 	if (!out.moved) {
 		out.after = cell;
@@ -1108,7 +1284,7 @@ Settling EquilibriumSolver::settle(const SpeciesTable &table, const CellState &c
 	if (kept->pivots.size() == rank) {
 		std::vector<int64_t> left(reacting, 0);
 		for (size_t r = 0; r < reacting; ++r) {
-			left[r] = whole[r] - cell.amount[static_cast<size_t>(comp.species[r].index)];
+			left[r] = amounts[kept->at[r]] - cell.amount[kept->at[r]];
 		}
 		const std::vector<int64_t> change = left;
 		out.exact = true;

@@ -202,9 +202,9 @@ public:
 	// CHEM_ASSERT aborts (Debug and sanitizer builds), off otherwise.
 	void set_checking(bool on) { checking_ = on; }
 	// (Stage 158, GAME_SPEC §8: a cell settled by its solve) With solving on, an open cell's fast equilibria are taken
-	// at once: the cell's equilibrium solved (chem/equilibrium.hpp), its answer made whole and taken where the cell's
-	// entropy rises (World::settle); where the solve gives no answer, and for a sealed cell or a pressed layer, the
-	// step's own settling as before. Off unless set: the step is then what it was, to the bit.
+	// at once: the cell's equilibrium solved (chem/equilibrium.hpp), its answer made whole and taken where the cell
+	// does not stand at it already (World::settle); where the solve gives no answer, and for a sealed cell or a
+	// pressed layer, the step's own settling as before. Off unless set: the step is then what it was, to the bit.
 	void set_solving(bool on) { solving_ = on; }
 	bool solving() const { return solving_; }
 	// how many settlings the solve took since the simulation was made, and how many it left to the step's own

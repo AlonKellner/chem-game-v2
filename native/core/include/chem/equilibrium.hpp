@@ -43,17 +43,18 @@ struct Equilibrium {
 // ionic strength stays within the activity model's range (`bounded`).
 Equilibrium equilibrium_open(const SpeciesTable &table, std::span<const Reaction> fast, const CellState &cell, double room_pressure = P_ATMOSPHERE);
 
-// The solve's answer as a state (GAME_SPEC §8, A cell settled by its solve; docs/TDD_158_WHOLE.md): whole amounts
-// that keep exactly what the cell's fast reactions conserve, as near the solve's as whole numbers come, taken only
-// where they are of more entropy than the cell as it stands (`entropy`, what invariant T2 holds): so a cell is never
-// moved twice to the same state, and none is moved away from its balance.
+// The solve's answer as a state (GAME_SPEC §8, A cell settled by its solve; docs/TDD_158_SETTLED.md): whole amounts
+// that keep exactly what the cell's fast reactions conserve, as near the solve's as whole numbers come (made whole
+// in two tiers: the minor species, then each mixture's main species solved again against them), taken unless the
+// cell stands at them already: so a cell is not moved twice, and none is moved away from its balance (invariant T1
+// holds each move to the cell's entropy).
 struct Settling {
 	// the solve converged and whole amounts were made of it; false: `why`, and the cell is left to the step's own
 	// settling
 	bool solved = false;
 	std::string why;
-	// the whole amounts differ from the cell's and are of more entropy: `after` is to be taken. false with `solved`:
-	// the cell is at rest as it stands
+	// the cell does not stand at the whole amounts (some species differs by more than two quanta, or by any where two
+	// are more than a millionth of it): `after` is to be taken. false with `solved`: the cell is at rest as it stands
 	bool moved = false;
 	CellState after; // the cell's amounts and particles then; its energy as it was
 	double gained = 0.0; // the entropy `after` has over the cell, J/K, by the two states' difference
@@ -77,14 +78,16 @@ public:
 	EquilibriumSolver() = default;
 	explicit EquilibriumSolver(std::vector<Reaction> fast) : fast_(std::move(fast)) {}
 	const std::vector<Reaction> &reactions() const { return fast_; }
-	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE);
+	// `fixed` (a mark each species of the table, or none): the species held at the amounts they have, in no reaction
+	// (a reaction that names one cannot go)
+	Equilibrium open(const SpeciesTable &table, const CellState &cell, double room_pressure = P_ATMOSPHERE, const std::vector<char> *fixed = nullptr);
 	Settling settle(const SpeciesTable &table, const CellState &cell, const CellMeta *meta = nullptr);
 	// how many holdings it keeps a plan for
 	size_t plans() const { return plans_.size(); }
 
 private:
 	struct Plan;
-	std::shared_ptr<const Plan> plan_of(const SpeciesTable &table, const CellState &cell);
+	std::shared_ptr<const Plan> plan_of(const SpeciesTable &table, const CellState &cell, const std::vector<char> *fixed = nullptr);
 	std::vector<Reaction> fast_;
 	const SpeciesTable *table_ = nullptr; // whose species the plans are of
 	std::map<std::vector<uint64_t>, std::shared_ptr<const Plan>> plans_; // by which species are there, a bit each
