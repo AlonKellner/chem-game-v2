@@ -80,7 +80,7 @@ changes:** every digest stands.
 | 149.3 | `chem_tool pace`: `cost`, `cost_all`, `--corpus`, `--no-samples`, `session:`, `scene:`; `tools/pace_survey.py`'s column | Done |
 | 149.4 | `tools/corpus.py`; the sample checked in; its tests | Done |
 | 149.5 | GAME_SPEC §3, `docs/ARCHITECTURE.md`, CHANGELOG | Done |
-| 149.6 | The commit gate, the pre-land, the user's sign-off; the roadmap's row marked | |
+| 149.6 | The commit gate, the pre-land, the user's sign-off; the roadmap's row marked | Done: signed off 2026-12-03 ("Approved, land 149 and proceed") |
 
 ## Tests
 
