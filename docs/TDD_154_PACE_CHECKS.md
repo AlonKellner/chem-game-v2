@@ -28,7 +28,7 @@ steps, stay.
 | Phase | Topic | Status |
 |---|---|---|
 | 154.1 | `sample` checks as the screen does; the steps the same as the record | Done |
-| 154.2 | The survey, `data/pace.json` recorded again, the documents; the commit gate, the pre-land, the user's sign-off | The survey and the record done |
+| 154.2 | The survey, `data/pace.json` recorded again, the documents; the commit gate, the pre-land, the user's sign-off | Done (signed off: "Approved, land") |
 
 ## Measured
 
