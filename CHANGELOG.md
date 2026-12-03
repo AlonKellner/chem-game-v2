@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 139; electrolysis's core: a supply, kinetics by measured paths, gases at an electrode, rods splitting a beaker)
+## Unreleased (2026-12-03, Stage 139; electrolysis's core: a supply, kinetics by measured paths, gases at an electrode, rods splitting a beaker; signed off by the user: "Approved, land and proceed")
 
 - §6, §9 and §20, **electrolysis's core** (`docs/TDD_139_ELECTROLYSIS.md`; the user, 2026-12-02: the second of three
   electrochemistry stages; 2026-12-03: its core landed alone, the lab's supply and ammeter, the plumes and the

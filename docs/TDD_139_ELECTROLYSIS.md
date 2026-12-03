@@ -30,7 +30,7 @@ The full plan is the session plan, "Stage 139". Its "Shared design" sections app
 | 139.5 | Lab: Kind `Supply` (volts and amps as controls), the meter's mA jack (Fluke 177: about 2 Ω burden), `Cond` "amps", weighing a rod | Stage 151 |
 | 139.6 | Drawing: bubble plumes at a rod's x (closed-form chord, beside `bubbles_at`), the sides' colours | Stage 151 |
 | 139.7 | The experiments `electroplating` and `iodide_electrolysis`: strict, as a person, free | Stage 151 |
-| 139.8 | GAME_SPEC §6, §9, §18, §20; DATA_SOURCES rows; CHANGELOG; ARCHITECTURE; the commit gate, the pre-land, the user's sign-off of the core | docs done; awaiting the user |
+| 139.8 | GAME_SPEC §6, §9, §18, §20; DATA_SOURCES rows; CHANGELOG; ARCHITECTURE; the commit gate, the pre-land, the user's sign-off of the core | done (2026-12-03) |
 
 ## The landing (2026-12-03)
 
