@@ -243,3 +243,154 @@ TEST_CASE("surface: measured, a cell's liquid: water's length Richards and Carve
 	// a cell with no liquid has no surface
 	CHECK(S::of(table, cell_of({ { chem::builtin::nitrogen, 1.0 } }), 293.15).length == 0.0);
 }
+
+// ---- what lies in a vessel, with its surface's shape (lab/contents.hpp)
+
+#include "lab/contents.hpp"
+
+namespace {
+
+namespace C = lab::contents;
+
+const lab::glass::Vessel &made(const char *kind, double ml) {
+	const lab::glass::Vessel *v = lab::glass::find(kind, ml);
+	REQUIRE(v != nullptr);
+	return *v;
+}
+
+const S::Liquid WATER_ON_GLASS{ WATER, 1.0, std::cos(36.1 * PI / 180.0) };
+const S::Liquid MERCURY_ON_GLASS{ 0.1914, std::cos(133.5 * PI / 180.0), std::cos(133.5 * PI / 180.0) };
+const S::Liquid SPIRIT_ON_GLASS{ 0.17, 1.0, 1.0 };
+
+} // namespace
+
+TEST_CASE("surface: H1, a vessel's liquid adds up with its surface's shape, at any turn, for water, mercury and a liquid that spreads (Stage 165)") {
+	int pooled = 0, edged = 0;
+	for (const auto &[kind, ml] : std::vector<std::pair<const char *, double>>{ { "beaker", 250 }, { "conical_flask", 250 }, { "bottle", 500 }, { "test_tube", 20 } }) {
+		const lab::glass::Vessel *v = lab::glass::find(kind, ml);
+		if (v == nullptr) {
+			continue;
+		}
+		for (const S::Liquid &of : { WATER_ON_GLASS, MERCURY_ON_GLASS, SPIRIT_ON_GLASS }) {
+			for (const double turn : { 0.0, 0.3, 0.9, 1.4, -0.6 }) {
+				for (const double share : { 0.0005, 0.004, 0.02, 0.1, 0.5, 0.9 }) {
+					for (const double vortex : { 0.0, 0.5 }) {
+						CAPTURE(kind);
+						CAPTURE(turn);
+						CAPTURE(share);
+						CAPTURE(of.wall_cos);
+						const double cm3 = share * v->capacity();
+						const C::Lying l = C::lying(*v, turn, cm3, 0.0, vortex, 1, of);
+						CHECK(C::check_H1(*v, l, cm3, 0.0) == "");
+						CHECK(C::check_H2(l) == "");
+						pooled += l.pooled ? 1 : 0;
+						edged += !l.pooled && (l.edge_lo.height != 0.0 || l.edge_hi.height != 0.0) ? 1 : 0;
+						// an edge is an arc: as wide as it is high at least
+						CHECK(l.edge_lo.width >= std::fabs(l.edge_lo.height) * (1.0 - 1e-9));
+						CHECK(l.edge_hi.width >= std::fabs(l.edge_hi.height) * (1.0 - 1e-9));
+					}
+				}
+			}
+		}
+	}
+	CHECK(pooled > 0);
+	CHECK(edged > 100);
+	// a liquid with no length lies as it lay: a level surface, to the bit
+	const lab::glass::Vessel &beaker = made("beaker", 250);
+	const C::Lying plain = C::lying(beaker, 0.4, 80.0, 0.0, 0.0, 1), same = C::lying(beaker, 0.4, 80.0, 0.0, 0.0, 1, S::Liquid{});
+	CHECK(plain.liquid_level == same.liquid_level);
+	CHECK(plain.edge_hi.height == 0.0);
+	CHECK(plain.foot_across == 0.0);
+}
+
+TEST_CASE("surface: water in a beaker climbs its wall by 3.86 mm and mercury stands 1.4 mm lower at it; the level lies under the plain one by what the edge holds (Stage 165)") {
+	const lab::glass::Vessel &beaker = made("beaker", 250);
+	const C::Lying plain = C::lying(beaker, 0.0, 100.0, 0.0, 0.0, 1), water = C::lying(beaker, 0.0, 100.0, 0.0, 0.0, 1, WATER_ON_GLASS), mercury = C::lying(beaker, 0.0, 100.0, 0.0, 0.0, 1, MERCURY_ON_GLASS);
+	CHECK(!water.pooled);
+	CHECK(water.edge_hi.height * 10.0 == doctest::Approx(3.857).epsilon(2e-3));
+	CHECK(water.edge_lo.height == doctest::Approx(water.edge_hi.height).epsilon(1e-9));
+	CHECK(water.liquid_level < plain.liquid_level);
+	CHECK(plain.liquid_level - water.liquid_level == doctest::Approx(S::band(water.edge_lo, water.edge_hi, water.foot_across, water.foot_deep) / water.surface_area).epsilon(1e-3));
+	CHECK(mercury.edge_hi.height * 10.0 == doctest::Approx(-1.42).epsilon(0.02));
+	CHECK(mercury.liquid_level > plain.liquid_level);
+	// turned, the two ends of its line stand at glass of two slopes: the edge is higher where the wall leans over it
+	const C::Lying turned = C::lying(beaker, 0.5, 100.0, 0.0, 0.0, 1, WATER_ON_GLASS);
+	CHECK(turned.edge_lo.height > 0.0);
+	CHECK(turned.edge_hi.height > 0.0);
+	CHECK(turned.edge_lo.height != doctest::Approx(turned.edge_hi.height).epsilon(0.01));
+}
+
+TEST_CASE("surface: a little water in a beaker is a pool on its floor's middle, 1.69 mm thick; a little ethanol spreads; mercury's pool is 3.5 mm thick (Stage 165)") {
+	const lab::glass::Vessel &beaker = made("beaker", 250);
+	const C::Lying drop = C::lying(beaker, 0.0, 1.0, 0.0, 0.0, 1, WATER_ON_GLASS);
+	REQUIRE(drop.pooled);
+	CHECK(drop.foot_x == 0.0);
+	CHECK((drop.liquid_level - drop.lowest) * 10.0 == doctest::Approx(1.690).epsilon(2e-3));
+	CHECK(drop.foot_across < 0.5 * beaker.diameter - 1.0);
+	// (a pancake of that thickness and volume, less what its rounded edge leaves out: a little wider)
+	CHECK(drop.foot_across > std::sqrt(1.0 / (PI * 0.169)));
+	CHECK(drop.foot_across < 1.2 * std::sqrt(1.0 / (PI * 0.169)));
+	// a level surface of it would be a film half a millimetre thick, across the whole floor
+	CHECK(C::lying(beaker, 0.0, 1.0, 0.0, 0.0, 1).liquid_level - drop.lowest < 0.06);
+	const C::Lying spirit = C::lying(beaker, 0.0, 1.0, 0.0, 0.0, 1, SPIRIT_ON_GLASS);
+	CHECK(!spirit.pooled);
+	const C::Lying quick = C::lying(beaker, 0.0, 1.0, 0.0, 0.0, 1, MERCURY_ON_GLASS);
+	REQUIRE(quick.pooled);
+	CHECK((quick.liquid_level - quick.lowest) * 10.0 == doctest::Approx(3.5).epsilon(0.03));
+	// a vessel turned, or with sediment on its floor, holds no pool
+	CHECK(!C::lying(beaker, 0.3, 1.0, 0.0, 0.0, 1, WATER_ON_GLASS).pooled);
+	CHECK(!C::lying(beaker, 0.0, 1.0, 2.0, 0.0, 1, WATER_ON_GLASS).pooled);
+}
+
+TEST_CASE("surface: H3, as a vessel fills nothing of its surface jumps: a pool grows to the wall and its edge turns up it (Stage 165)") {
+	for (const S::Liquid &of : { WATER_ON_GLASS, MERCURY_ON_GLASS, SPIRIT_ON_GLASS }) {
+		for (const auto &[kind, ml] : std::vector<std::pair<const char *, double>>{ { "beaker", 250 }, { "conical_flask", 250 } }) {
+			const lab::glass::Vessel &v = made(kind, ml);
+			CAPTURE(kind);
+			CAPTURE(of.wall_cos);
+			// where the surface stands at its middle and at its edge, and how far it reaches: each step of a
+			// hundredth of the volume moves each by a little more than it moves a level surface's (which a narrow
+			// neck moves fast)
+			double middle = 0.0, edge = 0.0, reach = 0.0, plain_middle = 0.0, plain_reach = 0.0;
+			bool first = true, was_pooled = false, met_wall = false;
+			for (double cm3 = 0.02; cm3 < 0.95 * v.capacity(); cm3 *= 1.01) {
+				CAPTURE(cm3);
+				const C::Lying l = C::lying(v, 0.0, cm3, 0.0, 0.0, 1, of), plain = C::lying(v, 0.0, cm3, 0.0, 0.0, 1);
+				const double m = l.liquid_level - l.lowest, e = m + l.edge_hi.height, r = l.foot_across;
+				const double pm = plain.liquid_level - plain.lowest, pr = C::cut(v, 0.0, plain.liquid_level).half;
+				if (!first) {
+					const double level_moved = std::fabs(pm - plain_middle), reach_moved = std::fabs(pr - plain_reach);
+					CHECK(std::fabs(m - middle) < 0.01 + 1.5 * level_moved);
+					CHECK(std::fabs(e - edge) < 0.02 + 1.5 * level_moved);
+					CHECK(std::fabs(r - reach) < 0.04 + 0.01 * reach + 1.5 * reach_moved);
+				}
+				met_wall = met_wall || (was_pooled && !l.pooled);
+				was_pooled = l.pooled;
+				first = false;
+				middle = m;
+				edge = e;
+				reach = r;
+				plain_middle = pm;
+				plain_reach = pr;
+			}
+			CHECK(met_wall == (S::puddle(of) > 0.0));
+		}
+	}
+}
+
+TEST_CASE("surface: as a vessel turns, its liquid's edge moves without a step (Stage 165)") {
+	const lab::glass::Vessel &v = made("conical_flask", 250);
+	double lo = 0.0, hi = 0.0;
+	bool first = true;
+	for (double turn = 0.0; turn < 1.2; turn += 0.004) {
+		CAPTURE(turn);
+		const C::Lying l = C::lying(v, turn, 120.0, 0.0, 0.0, 1, WATER_ON_GLASS);
+		if (!first) {
+			CHECK(std::fabs(l.edge_lo.height - lo) < 0.02);
+			CHECK(std::fabs(l.edge_hi.height - hi) < 0.02);
+		}
+		first = false;
+		lo = l.edge_lo.height;
+		hi = l.edge_hi.height;
+	}
+}
