@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 160; the solve in the step: a lab's open cells settled by it, and a floor's contact with a film)
+## 0.160.0 (2026-12-03, Stage 160; the solve in the step: a lab's open cells settled by it, and a floor's contact with a film)
 
 - `docs/TDD_160_SOLVED.md` (GAME_SPEC §6 a vessel's walls, §8 A cell settled by its solve, §18 P1; the redesign's
   T-CORE-6, its second part; R-CORE-1). **Behaviour changes; the sessions' records are made again.** (1) A lab's
