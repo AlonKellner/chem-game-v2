@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 161; what a rate reads and what an instrument reads: a titration's steps, a film's pH)
+## 0.163.1 (2026-12-03, Stage 161; what a rate reads and what an instrument reads: a titration's steps, a film's pH)
 
 - `docs/TDD_161_READ.md` (GAME_SPEC §3 The step's length, §8 A cell's speciation; the redesign's T-CORE-4, its
   guide's part, and T-CORE-6, its third; R-CORE-1). **Behaviour changes; the demo's record is made again.**
