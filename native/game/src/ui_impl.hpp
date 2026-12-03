@@ -772,6 +772,9 @@ struct Ui::Impl {
 	// (Stage 151) a bench supply (20 by 15 cm): its volts' display and its amps' over its two terminals, its positive (red)
 	// and its negative (black)
 	static constexpr float SUPPLY_W = 188, SUPPLY_H = 141;
+	// (Stage 140) a 5 mm LED on its legs (drawn at 3 by 7 cm: a thing to see on the bench) and a resistor
+	static constexpr float LED_W = 28, LED_H = 66, RESISTOR_W = 70, RESISTOR_H = 18;
+	static Rect led_lens(const Rect &r) { return Rect{ r.x + 0.12f * r.w, r.y, 0.76f * r.w, 0.55f * r.h }; }
 	static Rect supply_display(const Rect &r, bool amps) { return Rect{ r.x + (amps ? 0.52f : 0.08f) * r.w, r.y + 0.12f * r.h, 0.40f * r.w, 0.30f * r.h }; }
 	// (Stage 151) an instrument's jacks, as drawn on it: its name (a lead's terminal is the item's id and it: "meter.com"),
 	// where, and whether it is red. A multimeter's com, its mA input and its v; a supply's pos and neg
@@ -783,6 +786,14 @@ struct Ui::Impl {
 	static std::vector<Jack> jacks_of(const std::string &kind, const Rect &r) {
 		if (kind == "multimeter") {
 			return { { "com", meter_jack(r, false), false }, { "a", Rect{ r.x + 0.42f * r.w, r.y + 0.78f * r.h, 0.16f * r.w, 0.16f * r.w }, true }, { "v", meter_jack(r, true), true } };
+		}
+		if (kind == "led") { // (Stage 140) its anode's leg (the longer, red) and its cathode's
+			const float d = 0.36f * r.w;
+			return { { "anode", Rect{ r.x + 0.02f * r.w, r.y + r.h - d, d, d }, true }, { "cathode", Rect{ r.x + 0.62f * r.w, r.y + r.h - d, d, d }, false } };
+		}
+		if (kind == "resistor") { // (Stage 140) its two ends
+			const float d = r.h;
+			return { { "a", Rect{ r.x, r.y, d, d }, false }, { "b", Rect{ r.x + r.w - d, r.y, d, d }, false } };
 		}
 		if (kind == "supply") {
 			const float d = 0.10f * r.w;

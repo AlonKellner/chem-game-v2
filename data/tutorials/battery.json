@@ -1,0 +1,237 @@
+{
+	"format": "chem-tutorial/1",
+	"note": "An experiment (GAME_SPEC §9 Cells and circuits, §13; Stage 140) on data/benches/battery.json: Daniell cells in porous pots; one leaves a red LED dark, two in series light it.",
+	"title": "Experiment: a battery of Daniell cells",
+	"bench": "../benches/battery.json",
+	"report": [
+		{
+			"label": "with one cell, the LED",
+			"single": true,
+			"choices": [
+				{
+					"label": "stayed dark",
+					"truth": "1"
+				},
+				{
+					"label": "lit",
+					"truth": "0"
+				}
+			],
+			"why": "A red LED needs some 1.5 V before any current runs through it, 1.6 V for a glimmer: one Daniell cell gives 1.1 V."
+		},
+		{
+			"label": "two cells in series give about",
+			"single": true,
+			"choices": [
+				{
+					"label": "2.2 V, less what the current loses inside them",
+					"truth": "1"
+				},
+				{
+					"label": "1.1 V",
+					"truth": "0"
+				},
+				{
+					"label": "0.55 V",
+					"truth": "0"
+				}
+			],
+			"why": "In series, copper of the first to zinc of the second, the cells' voltages add: 2.2 V at no current. Through the LED some milliamperes run, and each cell's divider and solutions take a share of the voltage, so the LED sees a little under 2 V."
+		},
+		{
+			"label": "in the lit battery, the electrons leave through",
+			"single": true,
+			"choices": [
+				{
+					"label": "the first cell's zinc",
+					"truth": "1"
+				},
+				{
+					"label": "the second cell's copper",
+					"truth": "0"
+				}
+			],
+			"why": "Zinc is the negative terminal: it dissolves as Zn2+ and gives its electrons to the wire. They run through the wire round to the copper, where Cu2+ takes them: the conventional current the other way, out of the copper (+), through the LED from its anode to its cathode, into the zinc (-)."
+		}
+	],
+	"steps": [
+		{
+			"part": "The cells",
+			"title": "The rods into their pots",
+			"text": "Drag each zinc rod into its pot first (it stands on the left, in the zinc sulfate), then its copper rod (on the right, in the copper sulfate): zinc1 and copper1 into pot1, zinc2 and copper2 into pot2.",
+			"why": "A porous pot keeps the two solutions apart while letting their ions through: a Daniell cell in one beaker.",
+			"checks": [
+				{
+					"text": "zinc1 in pot1",
+					"when": {
+						"item": "zinc1",
+						"stands_in": "pot1"
+					}
+				},
+				{
+					"text": "copper1 in pot1",
+					"when": {
+						"item": "copper1",
+						"stands_in": "pot1"
+					}
+				},
+				{
+					"text": "zinc2 in pot2",
+					"when": {
+						"item": "zinc2",
+						"stands_in": "pot2"
+					}
+				},
+				{
+					"text": "copper2 in pot2",
+					"when": {
+						"item": "copper2",
+						"stands_in": "pot2"
+					}
+				}
+			],
+			"play": [
+				{
+					"drag": [
+						"item:zinc1",
+						"item:pot1"
+					]
+				},
+				{
+					"drag": [
+						"item:copper1",
+						"item:pot1"
+					]
+				},
+				{
+					"drag": [
+						"item:zinc2",
+						"item:pot2"
+					]
+				},
+				{
+					"drag": [
+						"item:copper2",
+						"item:pot2"
+					]
+				}
+			]
+		},
+		{
+			"part": "One cell",
+			"title": "The LED on one cell",
+			"text": "Click the LED's longer leg (its anode, red), then copper1's top; its shorter leg (its cathode), then zinc1's top.",
+			"why": "An LED passes current one way only, from its anode to its cathode: its anode to the cell's + (copper), its cathode to its - (zinc).",
+			"checks": [
+				{
+					"text": "the LED across the cell",
+					"when": {
+						"all": [
+							{
+								"lead": [
+									"led.anode",
+									"copper1"
+								]
+							},
+							{
+								"lead": [
+									"led.cathode",
+									"zinc1"
+								]
+							}
+						]
+					}
+				},
+				{
+					"text": "it stays dark",
+					"wait": true,
+					"when": {
+						"all": [
+							{
+								"step_s": 5
+							},
+							{
+								"quantity": {
+									"item": "led",
+									"what": "amps"
+								},
+								"compare": "below",
+								"value": 1e-05
+							}
+						]
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "jack:led.anode"
+				},
+				{
+					"click": "clip:copper1"
+				},
+				{
+					"click": "jack:led.cathode"
+				},
+				{
+					"click": "clip:zinc1"
+				}
+			]
+		},
+		{
+			"part": "Two cells",
+			"title": "A second cell in series",
+			"text": "Click the LED's anode again to take its lead off. Click copper1's top, then zinc2's top: a lead joins the cells. Then the LED's anode, then copper2's top.",
+			"why": "In series the cells' voltages add: zinc1 to copper1 is 1.1 V, and copper1 joined to zinc2, zinc2 to copper2 another 1.1 V.",
+			"checks": [
+				{
+					"text": "the cells in series, the LED across both",
+					"when": {
+						"all": [
+							{
+								"lead": [
+									"copper1",
+									"zinc2"
+								]
+							},
+							{
+								"lead": [
+									"led.anode",
+									"copper2"
+								]
+							}
+						]
+					}
+				},
+				{
+					"text": "it lights",
+					"wait": true,
+					"when": {
+						"quantity": {
+							"item": "led",
+							"what": "amps"
+						},
+						"compare": "above",
+						"value": 0.0002
+					}
+				}
+			],
+			"play": [
+				{
+					"click": "jack:led.anode"
+				},
+				{
+					"click": "clip:copper1"
+				},
+				{
+					"click": "clip:zinc2"
+				},
+				{
+					"click": "jack:led.anode"
+				},
+				{
+					"click": "clip:copper2"
+				}
+			]
+		}
+	]
+}

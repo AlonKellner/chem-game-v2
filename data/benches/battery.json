@@ -1,0 +1,134 @@
+{
+	"format": "chem-bench/2",
+	"note": "A battery of Daniell cells (GAME_SPEC §9 Cells and circuits, §13; Stage 140): two 250 mL beakers, each split by a porous divider, zinc sulfate and a zinc rod on its left, copper sulfate and a copper rod on its right (1 mol/kg each, 100 g of water a side), and a red LED (a Kingbright WP7113ID). One cell's 1.1 V leaves the LED dark; two in series, copper of one to zinc of the next, light it.",
+	"readings": "instruments",
+	"seed": 51,
+	"grid": [
+		56,
+		30
+	],
+	"room": {
+		"celsius": 25,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "pot1",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				16,
+				22
+			],
+			"label": "a porous pot: zinc sulfate on its left, copper sulfate on its right, 1 mol/kg each",
+			"sides": {
+				"share": 0.5,
+				"divider": true,
+				"left": [
+					{
+						"water": {
+							"g": 100.0
+						},
+						"zinc_sulfate_aq": {
+							"mol": 0.1
+						}
+					}
+				],
+				"right": [
+					{
+						"water": {
+							"g": 100.0
+						},
+						"copper_sulfate_aq": {
+							"mol": 0.1
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": "pot2",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [
+				30,
+				22
+			],
+			"label": "a porous pot: zinc sulfate on its left, copper sulfate on its right, 1 mol/kg each",
+			"sides": {
+				"share": 0.5,
+				"divider": true,
+				"left": [
+					{
+						"water": {
+							"g": 100.0
+						},
+						"zinc_sulfate_aq": {
+							"mol": 0.1
+						}
+					}
+				],
+				"right": [
+					{
+						"water": {
+							"g": 100.0
+						},
+						"copper_sulfate_aq": {
+							"mol": 0.1
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": "zinc1",
+			"kind": "electrode",
+			"material": "zinc",
+			"at": [
+				6,
+				20
+			]
+		},
+		{
+			"id": "copper1",
+			"kind": "electrode",
+			"material": "copper",
+			"at": [
+				7,
+				20
+			]
+		},
+		{
+			"id": "zinc2",
+			"kind": "electrode",
+			"material": "zinc",
+			"at": [
+				8,
+				20
+			]
+		},
+		{
+			"id": "copper2",
+			"kind": "electrode",
+			"material": "copper",
+			"at": [
+				9,
+				20
+			]
+		},
+		{
+			"id": "led",
+			"kind": "led",
+			"at": [
+				44,
+				22
+			]
+		}
+	]
+}

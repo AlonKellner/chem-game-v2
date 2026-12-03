@@ -304,6 +304,8 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 	std::vector<std::string> whats;
 	if (v.kind == "balance") {
 		whats = { "reads_g" };
+	} else if (v.kind == "led" || v.kind == "resistor") {
+		whats = { "amps" }; // (Stage 140)
 	} else if (v.kind == "multimeter" || v.kind == "supply") {
 		whats = { "volts", "amps" }; // (Stage 110; Stage 151 its mA input, a supply's)
 	} else if (v.kind == "spectrophotometer") {

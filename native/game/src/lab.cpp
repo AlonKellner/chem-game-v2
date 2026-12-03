@@ -345,6 +345,17 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				impl->items.push_back(item);
 				continue;
 			}
+			if (kind == "led" || kind == "resistor") {
+				// (Stage 140) an LED, a resistor: no matter, no cell; what they take the room's
+				item.kind = kind == "led" ? Kind::Led : Kind::Resistor;
+				item.ohms = kind == "resistor" ? j.value("ohms", 10.0) : 0.0;
+				if (kind == "resistor" && !(item.ohms > 0.0 && item.ohms < 1e9)) {
+					why = "item \"" + item.id + "\": a resistor's \"ohms\" is above nought";
+					return nullptr;
+				}
+				impl->items.push_back(item);
+				continue;
+			}
 			if (kind == "supply") {
 				// (Stage 151) a bench supply: no matter, no cell; its work the mains' (along an edge to each electrode)
 				item.kind = Kind::Supply;
@@ -370,7 +381,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				continue;
 			}
 			if (kind != "vessel" && kind != "balloon" && kind != "stopper") {
-				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter or supply";
+				why = "item \"" + item.id + "\": a kind is vessel, balloon, stopper, burner, viewer, thermal, balance, spectrophotometer, electrode, multimeter, supply, led or resistor";
 				return nullptr;
 			}
 			if (j.contains("label") && !j.at("label").is_string()) {

@@ -1253,7 +1253,7 @@
               "const": "lead"
             },
             "a": {
-              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), or a supply's (psu.pos, psu.neg)",
+              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)",
               "type": "string"
             },
             "b": {
@@ -1276,7 +1276,7 @@
               "const": "unlead"
             },
             "a": {
-              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), or a supply's (psu.pos, psu.neg)",
+              "description": "(Stage 110) one end: an electrode, a multimeter's terminal (meter.com, meter.v; Stage 151 meter.a, its mA input), a supply's (psu.pos, psu.neg), an LED's (led.anode, led.cathode; Stage 140) or a resistor's (r.a, r.b)",
               "type": "string"
             },
             "b": {
