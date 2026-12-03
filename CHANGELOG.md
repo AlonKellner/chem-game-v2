@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.147.0 (2026-12-03, Stage 147; records in two kinds: a session's digests for what is the same to the bit, its readings for what an instrument could tell; signed off by the user: "Approved, land 146 and 147 and proceed")
+
+- `docs/TDD_147_RECORDS.md` (GAME_SPEC §13, A record's readings; §18 D4; the redesign's T-DEV-1 and R-DEV-1; the
+  user, 2026-12-02: "Split them"): beside a session's digests its record keeps what instruments read after each
+  command (`bench/sessions/NAME.readings.jsonl`, `lab/record.hpp`): each vessel's temperature, pH, pressure and
+  conductivity, each substance's mass by phase, each warning's and danger's time, each with its resolution.
+  `chem_tool run` and `bench --check` end 0 digest for digest, 3 where a digest differs and every reading is within
+  its resolution of the record's, 1 where one is beyond it, the readings that moved printed. A stage that changes no
+  behaviour still holds every digest. One that moves a digest within the readings re-records without asking (`make
+  sessions`), its table in its TDD; one that moves a reading beyond its resolution brings the table to the user
+  first (`APPROVED=1`). A merge's re-record holds the merged build's readings to main's and the branch's the same
+  way. New: `cg_lab_readings`; ctest `session_record`. Both sessions' digests are unchanged.
 ## Stage 146 (2026-12-03; GAME_SPEC stays 0.145.0: documents only, no behaviour of the game changes)
 
 - `docs/roadmap/REDESIGN.md` (`docs/TDD_146_REDESIGN.md`; the user, 2026-12-02: "refactor and optimize this repo in a

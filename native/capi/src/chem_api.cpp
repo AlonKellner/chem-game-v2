@@ -7,6 +7,7 @@
 #include "lab/prism_demo.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/play.hpp"
+#include "lab/record.hpp"
 #include "lab/ui.hpp"
 
 #include <algorithm>
@@ -263,6 +264,20 @@ const char *cg_lab_notebook(cg_lab *lab, const char *format) {
 	try {
 		const lab::LabView view = lab->lab->view();
 		lab->text = f == "json" ? lab::exports::notebook_json(view) : f == "csv" ? lab::exports::notebook_csv(view) : lab::exports::notebook_wide_csv(view);
+		return lab->text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
+	}
+}
+
+const char *cg_lab_readings(cg_lab *lab) {
+	if (lab == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_readings: null lab");
+		return nullptr;
+	}
+	try {
+		lab->text = lab::record_readings_json(lab::record_readings(lab->lab->view()));
 		return lab->text.c_str();
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());

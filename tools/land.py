@@ -281,10 +281,47 @@ def results_of(text):
             and not re.search(r"(us|ms|instructions) a step|wall|seconds of the clock", l)]
 
 
+def readings_of(text):
+    """A record's readings (bench/sessions/NAME.readings.jsonl, Stage 147; lab/record.hpp): a command a line, its
+    `do` and each reading by name as (value, resolution, relative)."""
+    out = []
+    for line in text.splitlines():
+        if line.strip():
+            j = json.loads(line)
+            out.append((j.get("do", ""), {k: (float(v[0]), float(v[1]), len(v) > 2 and v[2] is True)
+                                          for k, v in j["readings"].items()}))
+    return out
+
+
+def reading_within(value, other, resolution, relative):
+    """As lab::record_compare: a relative resolution is a share of the larger of the two values."""
+    res = max(max(abs(value), abs(other)) * resolution, 1e-9) if relative else resolution
+    return abs(value - other) <= res
+
+
+def readings_moved(name, merged, sides):
+    """The merged build's readings held to main's and the branch's (Stage 147): every reading within its
+    instrument's resolution of one side's (one a side lacks is nought there). What is not: a line each."""
+    if any(len(side) != len(merged) for side in sides):
+        return [f"{name}: the sides' records are of other lengths than the merged build's"]
+    moved = []
+    for k, (what, readings) in enumerate(merged):
+        every = sorted(set(readings).union(*(side[k][1] for side in sides)))
+        for r in every:
+            scale = readings.get(r) or next(side[k][1][r] for side in sides if r in side[k][1])
+            value = readings[r][0] if r in readings else 0.0
+            others = [side[k][1][r][0] if r in side[k][1] else 0.0 for side in sides]
+            if not any(reading_within(value, o, scale[1], scale[2]) for o in others):
+                moved.append(f"{name}: command {k} ({what}) {r} {value:.9g}   (main: {others[0]:.9g}; branch: {others[1]:.9g})")
+    return moved
+
+
 def rerecord(scratch, branch_tip, approved=False):
     """The sessions played on the merged build (unchecked: its state is the same, D1; the gates' demo_record checks
     every step), their records re-made, and each measured result held to main's and the branch's (their
-    bench/sessions/<name>.results.txt): [] when every line is one side's (or the user approved), else what moved."""
+    bench/sessions/<name>.results.txt): [] when every line is one side's (or the user approved), else what moved.
+    (Stage 147) Where both sides keep their readings (bench/sessions/<name>.readings.jsonl), those are what it is held
+    to instead: each within its instrument's resolution of one side's."""
     build = subprocess.run(["make", "-s", "core"], cwd=scratch, capture_output=True, text=True)
     if build.returncode != 0:
         return [f"the merged build failed: {build.stderr.strip()[-400:]}"]
@@ -305,6 +342,12 @@ def rerecord(scratch, branch_tip, approved=False):
             return [f"{name}: the session failed on the merged build: {(r.stderr or r.stdout).strip()[-400:]}"]
         merged = results_of(r.stdout) or []
         open(os.path.join(scratch, "bench", "sessions", f"{name}.results.txt"), "w").write("\n".join(merged) + "\n")
+        # (Stage 147) by the readings, where both sides have them
+        ours = os.path.join(scratch, "bench", "sessions", f"{name}.readings.jsonl")
+        theirs = [git("show", f"{rev}:bench/sessions/{name}.readings.jsonl", cwd=scratch, check=False) for rev in (MAIN, branch_tip)]
+        if os.path.exists(ours) and all(t.returncode == 0 for t in theirs):
+            moved += readings_moved(name, readings_of(open(ours).read()), [readings_of(t.stdout) for t in theirs])
+            continue
         sides = []
         for rev in (MAIN, branch_tip):
             text = git("show", f"{rev}:bench/sessions/{name}.results.txt", cwd=scratch, check=False)
@@ -484,6 +527,20 @@ def self_test(args):
     # (Stage 121) what a sign-off may change and still find its gate's pass
     assert SIGN_OFF_ONLY.match("CHANGELOG.md") and SIGN_OFF_ONLY.match("docs/TDD_121_UI_SPLIT.md")
     assert not SIGN_OFF_ONLY.match("docs/DATA_SOURCES.md") and not SIGN_OFF_ONLY.match("native/game/src/ui.cpp")
+    # (Stage 147) a merged build's readings held to its two sides': within a resolution of either, reading by reading
+    def rec(celsius, grams, us=None):
+        r = {"flask celsius": [celsius, 0.1], "flask water l g": [grams, 0.01]}
+        if us is not None:
+            r["flask uS/cm"] = [us, 0.005, True]
+        return json.dumps({"i": 0, "do": "wait", "readings": r})
+    main_side, branch_side = readings_of(rec(20.0, 50.0, 100.0)), readings_of(rec(25.0, 50.0, 100.0))
+    assert readings_moved("s", readings_of(rec(25.04, 50.004, 100.4)), [main_side, branch_side]) == []  # the branch's, in its last digits
+    assert readings_moved("s", readings_of(rec(20.0, 50.0, 100.0)), [main_side, branch_side]) == []     # main's
+    got = readings_moved("s", readings_of(rec(22.0, 50.0, 100.0)), [main_side, branch_side])
+    assert len(got) == 1 and "flask celsius 22" in got[0], got                                          # neither's
+    assert len(readings_moved("s", readings_of(rec(20.0, 50.0, 101.0)), [main_side, branch_side])) == 1  # 1 % of a 0.5 % reading
+    assert len(readings_moved("s", readings_of(rec(20.0, 50.0)), [main_side, branch_side])) == 1         # a reading gone
+    assert readings_moved("s", readings_of(rec(20.0, 50.0) + "\n" + rec(20.0, 50.0)), [main_side, branch_side])[0].endswith("merged build's")
     print("land: self-test ok")
     return 0
 

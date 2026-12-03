@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.145.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.147.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3748,6 +3748,17 @@ input to them, and a session script is a list of them.
 - **Sessions** (`data/sessions/*.json`, `chem-session/1`): a bench and a script. A session's
   **record** (`bench/sessions/*.jsonl`) is the digest after each command; replaying the session
   must reproduce it (invariant D4).
+- **A record's readings** (Stage 147, `docs/TDD_147_RECORDS.md`; `lab/record.hpp`): beside the digests,
+  `bench/sessions/NAME.readings.jsonl` holds what instruments read after each command, each with its resolution: a
+  vessel's temperature to 0.1 C, its pH to 0.01, its pressure to 0.1 kPa, its conductivity to 0.5 %, each substance's
+  mass in each phase to 0.01 g (`converge_readings`, as the converged steps are held: §3), and each warning's and
+  danger's time to a second (`RECORD_NOTICE_SECONDS`, a design value). The two say different things. The digests
+  say whether the state is the same to the bit: a change that says it moves no behaviour holds them. The readings
+  say, where a digest moved, whether anything a player could read did. A session **differs within its record** where
+  every reading is within its resolution of the record's (a relative one's of the larger of the two; a reading only
+  one has is nought in the other), and **beyond** it where one is not, or where the commands are not the same. Within,
+  the record is made again as it is, the readings that moved listed in the stage's document; beyond is a change in
+  behaviour, shown reading by reading and approved by the user before the record is made again.
 
 ### 13.1 The screen
 
@@ -4841,9 +4852,11 @@ student collected leaves the game as files another program reads, so the data is
 - **The lab through the C API:** `cg_lab_open` (a bench, as text: the library reads no files),
   `cg_lab_command` (one command; `CG_ERR_REFUSED` or `CG_ERR_INVARIANT` with the reason in
   `cg_last_error`), `cg_lab_advance`, `cg_lab_set_checking`, `cg_lab_step`, `cg_lab_report`,
-  `cg_lab_digest`.
+  `cg_lab_digest`, (Stage 147) `cg_lab_readings` (what a record holds of the lab now: §13, A record's readings).
 - **`chem_tool run SESSION`** plays a session through the C API with every invariant checked,
-  prints what was measured, and records (`--record`) or checks (`--check`) its digests.
+  prints what was measured, and records (`--record`) or checks (`--check`) its digests. (Stage 147) `--record`
+  writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
+  is within its resolution of the record's (the readings that moved printed, the largest first), 1 beyond.
   **`chem_tool bench SESSION`** plays it unchecked and times it.
 
 - **The screen through the C API:** `cg_ui_open`, `cg_ui_pointer`, `cg_ui_frame`, `cg_ui_draw`
@@ -5014,7 +5027,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held | exact | 8 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
-| D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`) | exact | 7 |
+| D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |
