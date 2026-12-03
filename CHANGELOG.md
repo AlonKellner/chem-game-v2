@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 158; an open cell settled by its solve, behind a switch that is off)
+## 0.158.0 (2026-12-03, Stage 158; an open cell settled by its solve, behind a switch that is off)
 
 - `docs/TDD_158_SETTLED.md` (GAME_SPEC §4.3, §8 A cell settled by its solve, §18 T1; the redesign's T-CORE-6, its
   first part; R-CORE-1). The solve of Stage 152 gives a state: whole amounts that keep every conserved sum to the
