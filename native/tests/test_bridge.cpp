@@ -249,3 +249,28 @@ TEST_CASE("invariants: F1 fires on a crossing along a gel's tube (Stage 110)") {
 	}
 	CHECK(fired);
 }
+
+TEST_CASE("bridge: an end in a split vessel's right side passes its ions into that side's layers, not the left's (Stage 139)") {
+	// the copper's beaker split at its middle and held, its rod on the right; the bridge's copper end on the right, or on
+	// the left: under a load the bridge's potassium goes into the side its end stands in
+	for (const uint8_t end_side : { uint8_t{ 1 }, uint8_t{ 0 } }) {
+		Bench c = bench(100.0, true);
+		REQUIRE(c.sim->world().set_tube_sides(c.tube, 0, end_side) == Refusal::None);
+		Circuit circuit = wired(c, 10.0);
+		circuit.electrodes[1].side = 1;
+		REQUIRE(c.sim->set_circuit(circuit) == Refusal::None);
+		REQUIRE(c.sim->split_vessel(c.copper_top, 0.5, true) == Refusal::None); // (its layers divided: the step begun)
+		run(c, 120);
+		double side_k[2] = {};
+		const World &w = c.sim->world();
+		for (int32_t k = 0; k < static_cast<int32_t>(w.cell_count()); ++k) {
+			const CellMeta &m = w.meta(CellId{ k });
+			if (m.share > 0.0) {
+				side_k[m.side] += held_mol(c, CellId{ k }, builtin::potassium_ion);
+			}
+		}
+		MESSAGE("the end on side ", int(end_side), ": potassium ", side_k[0], " mol on the left, ", side_k[1], " on the right");
+		CHECK(side_k[end_side] > 0.0);
+		CHECK(side_k[end_side] > 10.0 * side_k[1 - end_side]);
+	}
+}
