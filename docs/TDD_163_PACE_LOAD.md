@@ -35,7 +35,7 @@ them.
 | Phase | Topic | Status |
 |---|---|---|
 | 163.1 | The spec (§3); `check_pace.py`: `judged()` (the second run), `recorded()` (the slowest of several surveys, the steps alike); self-tests, each shown to fire on a broken rule; `pace_survey.py`'s usage | Done |
-| 163.2 | The gate, the pre-land, the user's sign-off | |
+| 163.2 | The gate, the pre-land, the user's sign-off | Done (signed off: "Approved, land") |
 
 ## Verified
 

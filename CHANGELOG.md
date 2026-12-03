@@ -7,7 +7,7 @@
   load at 0.47 of a quiet survey's record): `tools/check_pace.py --record` takes several surveys of one build and
   keeps each experiment's slowest CPU, refusing steps that differ between them; a `pace_<id>` run short in its CPU
   alone is run once more and fails only if that run misses too (a miss in the steps fails at once). No behaviour of
-  the game changes; no record moves.
+  the game changes; no record moves. Signed off by the user: "Approved, land".
 ## 0.162.0 (2026-12-03, Stage 162; main's verification after Stage 160: a cell at the activity model's range settled within it)
 
 - `docs/TDD_162_RANGE_EDGE.md` (GAME_SPEC §8, A cell settled by its solve). Main's verification failed after Stage
