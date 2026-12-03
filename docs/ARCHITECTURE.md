@@ -9,6 +9,7 @@ paragraph: a line break inside one reads as a space.
 
 - The simulation kernel, namespace `chem` (GAME_SPEC §3–§12).
   `quantity.hpp`: integer amounts (1e-12 mol) and energy (1e-9 J).
+  (Stage 150) `components.hpp`: `components_of` a set of reactions (or a matrix of whole numbers): the independent ones, the sums they conserve (a cell's components), their invariant factors and whether whole extents reach every point (`whole`); whole-number elimination, an overflow refused (GAME_SPEC §8, Components).
   `species.hpp`: species tables and `Reaction`, which cannot be constructed unbalanced;
   Stage 63: dissolved matter is its ions, each a species, the old formula units `retired` (taken as their ions: `as_species`, `World::Builder::set_amount`, `put_amount`;
   read as what their ions make, `formula_units`), each reaction's `builtin_written` equation in formula units (the calculator's, the planner's), `written` a formula as a reader writes it (Cu2+);
