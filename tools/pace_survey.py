@@ -9,6 +9,11 @@ each with its share of the sample's CPU.
     python3 tools/pace_survey.py [--jobs N] [--out FILE] [ID ...]     (from the repository's root)
 
 10x is possible where the speed is 10 or more.
+
+(Stage 163) To record the floors, survey one build several times and give every file to the record, which keeps
+each experiment's slowest CPU and refuses steps that differ:
+    python3 tools/pace_survey.py --out build/pace_1.json; ... --out build/pace_3.json
+    python3 tools/check_pace.py --record build/pace_1.json build/pace_2.json build/pace_3.json
 """
 import argparse
 import concurrent.futures
