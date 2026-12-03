@@ -2842,6 +2842,19 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 			}
 		}
 		r.studied = true;
+		{
+			const char *dbg = std::getenv("LAB_RECOLOUR_DEBUG");
+			int dx = -1, dy = -1;
+			shader::study_debug = dbg != nullptr && std::sscanf(dbg, "%d,%d", &dx, &dy) == 2 && dx == x && dy == y;
+		}
+		CieLab before;
+		{
+			const shader::Use use(geometry);
+			shader::real xyz[3];
+			double floats = 0.0;
+			shader::study_colour(rays, bands, shader::StudyVariant{ "exact", 0, 0, 0 }, xyz, floats);
+			before = shader::study_seen(xyz);
+		}
 		r.d.assign(n_colours * variants, 0.0);
 		r.floats.assign(n_colours * variants, 0.0);
 		for (size_t c = 0; c < n_colours; ++c) {
@@ -2858,6 +2871,10 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 			const shader::real e[3] = { exact[0], exact[1], exact[2] };
 			const CieLab truth = shader::study_seen(e);
 			for (size_t v = 0; v < variants; ++v) {
+				if (shader::study_variants()[v].kind == 3) {
+					r.d[c * variants + v] = eye_difference(truth, before);
+					continue;
+				}
 				shader::real xyz[3];
 				double floats = 0.0;
 				shader::study_colour(rays, bands, shader::study_variants()[v], xyz, floats);

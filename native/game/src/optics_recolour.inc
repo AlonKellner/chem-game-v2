@@ -131,7 +131,9 @@ inline RayMet study_at(const StudyMean &mean, real g) {
 	return m;
 }
 
-// the rays cut into `k` bins of nearly equal count by their summed chord, within each route
+// the rays cut into `k` bins of nearly equal count within each route, by their summed chord less the route's own line
+// in the spectral place (a chord moves with the wavelength where the glass disperses: a bin is of the chord's spread
+// across the pixel, not of the spectrum)
 inline std::vector<std::vector<const StudyRay *>> study_bins(const std::vector<const StudyRay *> &rays, int k) {
 	std::map<uint64_t, std::vector<const StudyRay *>> routes;
 	for (const StudyRay *r : rays) {
@@ -139,7 +141,22 @@ inline std::vector<std::vector<const StudyRay *>> study_bins(const std::vector<c
 	}
 	std::vector<std::vector<const StudyRay *>> out;
 	for (auto &[route, group] : routes) {
-		std::sort(group.begin(), group.end(), [](const StudyRay *a, const StudyRay *b) { return study_chord(a->m) < study_chord(b->m); });
+		real g = 0.0, c = 0.0;
+		for (const StudyRay *r : group) {
+			g = g + r->g;
+			c = c + study_chord(r->m);
+		}
+		const real n = real(static_cast<double>(group.size()));
+		g = g / n;
+		c = c / n;
+		real gg = 0.0, gc = 0.0;
+		for (const StudyRay *r : group) {
+			gg = gg + (r->g - g) * (r->g - g);
+			gc = gc + (r->g - g) * (study_chord(r->m) - c);
+		}
+		const real slope = gg > 1.0e-12 ? gc / gg : 0.0;
+		const auto left = [&](const StudyRay *r) { return study_chord(r->m) - slope * (r->g - g); };
+		std::sort(group.begin(), group.end(), [&](const StudyRay *a, const StudyRay *b) { return left(a) < left(b); });
 		const int bins = k <= 0 ? static_cast<int>(group.size()) : std::min(k, static_cast<int>(group.size()));
 		for (int b = 0; b < bins; ++b) {
 			const size_t from = group.size() * static_cast<size_t>(b) / static_cast<size_t>(bins), to = group.size() * static_cast<size_t>(b + 1) / static_cast<size_t>(bins);
@@ -188,25 +205,28 @@ inline bool study_trace(int x, int y, int bands, int per_band, std::vector<Study
 	return true;
 }
 
+thread_local bool study_debug = false; // (a pixel's bands printed: LAB_RECOLOUR_DEBUG=x,y)
+
 // the study's variants, in the order their results are listed (RecolourStudy::names)
 struct StudyVariant {
 	const char *name;
-	int kind; // 0 exact itself (each ray its own bin: the study's self-test), 1 samples, 2 kept
-	int bins;
+	int kind; // 0 exact; 1 samples (bins 0: each ray its own, the study's self-test); 2 kept (bins by chord, weights a line in the place); 3 as coloured under the geometry's own scene (the study's driver); 4 routes at `bins` nodes of the place
+	int bins; // (kind 4: the nodes)
 	int points; // kept: fixed points a band is read at
 };
 inline const std::vector<StudyVariant> &study_variants() {
 	static const std::vector<StudyVariant> v = {
 		{ "each ray its own bin (self-test)", 1, 0, 0 },
+		{ "not coloured anew (as it was)", 3, 0, 0 },
 		{ "samples K=1", 1, 1, 0 },
 		{ "samples K=2", 1, 2, 0 },
 		{ "samples K=4", 1, 4, 0 },
-		{ "samples K=8", 1, 8, 0 },
-		{ "kept K=1", 2, 1, 1 },
-		{ "kept K=2", 2, 2, 1 },
-		{ "kept K=4", 2, 4, 1 },
-		{ "kept K=8", 2, 8, 1 },
-		{ "kept K=4, 4 points a band", 2, 4, 4 },
+		{ "kept, the spectrum pooled (K=1)", 2, 1, 1 },
+		{ "kept K=2 (weights a line in place)", 2, 2, 1 },
+		{ "routes at 2 nodes", 4, 2, 1 },
+		{ "routes at 4 nodes", 4, 4, 1 },
+		{ "routes at 8 nodes", 4, 8, 1 },
+		{ "routes at 4 nodes, 4 points a band", 4, 4, 4 },
 	};
 	return v;
 }
@@ -240,6 +260,133 @@ inline void study_colour(const std::vector<StudyRay> &rays, int bands, const Stu
 				}
 			}
 			light[static_cast<size_t>(band)] = sum / real(static_cast<double>(those.size()));
+		}
+	} else if (v.kind == 4) {
+		// Each route's geometry at `bins` nodes evenly over the spectral place (as a beam's nodes, Stage 29): a ray
+		// counted into the two nodes about its place by the hat between them; at a band's point, each route's share
+		// and mean geometry read between the nodes the same way. No bins by chord: a route's chord spreads by a
+		// part in a hundred over a pixel.
+		const int nodes = std::max(v.bins, 2);
+		const auto hat = [&](real g, int j) { return max(1.0 - abs(g * real(nodes - 1) - real(j)), 0.0); };
+		std::map<uint64_t, std::vector<std::vector<const StudyRay *>>> routes; // [route][node]: the rays, weighed below
+		std::vector<real> node_total(static_cast<size_t>(nodes), 0.0);
+		for (const StudyRay &r : rays) {
+			auto &at = routes[study_route(r.m)];
+			at.resize(static_cast<size_t>(nodes));
+			for (int j = 0; j < nodes; ++j) {
+				if (hat(r.g, j) > 0.0) {
+					at[static_cast<size_t>(j)].push_back(&r);
+					node_total[static_cast<size_t>(j)] = node_total[static_cast<size_t>(j)] + hat(r.g, j);
+				}
+			}
+		}
+		for (const auto &[route, at] : routes) {
+			// at each node, the route's share and its rays' mean geometry (weighed by the hat)
+			std::vector<real> share_at(static_cast<size_t>(nodes), 0.0);
+			std::vector<StudyMean> mean_at(static_cast<size_t>(nodes));
+			int slots = 0;
+			for (int j = 0; j < nodes; ++j) {
+				const auto &those = at[static_cast<size_t>(j)];
+				if (those.empty()) {
+					continue;
+				}
+				real h = 0.0;
+				StudyMean &m = mean_at[static_cast<size_t>(j)];
+				m.m = those.front()->m;
+				vec4 sl[4] = { vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0) };
+				vec4 w01 = vec4(0.0), w23 = vec4(0.0), absorb = vec4(0.0), mshare = vec4(0.0), mlit = vec4(0.0);
+				real wall = 0.0;
+				for (const StudyRay *r : those) {
+					const real w = hat(r->g, j);
+					h = h + w;
+					sl[0] = sl[0] + r->m.s0 * w;
+					sl[1] = sl[1] + r->m.s1 * w;
+					sl[2] = sl[2] + r->m.s2 * w;
+					sl[3] = sl[3] + r->m.s3 * w;
+					w01 = w01 + r->m.w01 * w;
+					w23 = w23 + r->m.w23 * w;
+					absorb = absorb + r->m.absorb * w;
+					mshare = mshare + r->m.mshare * w;
+					mlit = mlit + r->m.mlit * w;
+					wall = wall + r->wall * w;
+				}
+				const real inv = 1.0 / h;
+				const vec4 first[4] = { m.m.s0, m.m.s1, m.m.s2, m.m.s3 };
+				m.m.s0 = vec4(first[0].x, first[0].y, sl[0].z * inv, sl[0].w * inv);
+				m.m.s1 = vec4(first[1].x, first[1].y, sl[1].z * inv, sl[1].w * inv);
+				m.m.s2 = vec4(first[2].x, first[2].y, sl[2].z * inv, sl[2].w * inv);
+				m.m.s3 = vec4(first[3].x, first[3].y, sl[3].z * inv, sl[3].w * inv);
+				m.m.w01 = w01 * inv;
+				m.m.w23 = w23 * inv;
+				m.m.absorb = absorb * inv;
+				m.m.mshare = mshare * inv;
+				m.m.mlit = mlit * inv;
+				m.wall = wall * inv;
+				m.n = h;
+				share_at[static_cast<size_t>(j)] = node_total[static_cast<size_t>(j)] > 0.0 ? h / node_total[static_cast<size_t>(j)] : 0.0;
+				slots = 0;
+				for (int k = 0; k < m.m.count && k < 4; ++k) {
+					slots = slots + (met_slot(m.m, k).y > 0.5 ? 1 : 0);
+				}
+			}
+			// a node keeps the route's share and wall, and each bent slot's pass, chord, where, take and mirror; a flat
+			// slot's where
+			floats += real(nodes) * (2.0 + 7.0 * real(slots));
+			for (int band = 0; band < bands; ++band) {
+				real sum = 0.0;
+				for (int p = 0; p < v.points; ++p) {
+					const real nm = share((real(band) + (real(p) + 0.5) / real(v.points)) / real(bands)).x + 380.0;
+					const real g = map_place(nm);
+					// the route at g: its nodes about g, each by its hat (a node it has no ray at stands out)
+					real w = 0.0, h = 0.0;
+					StudyMean m;
+					bool first = true;
+					vec4 sl[4] = { vec4(0.0), vec4(0.0), vec4(0.0), vec4(0.0) };
+					vec4 w01 = vec4(0.0), w23 = vec4(0.0), absorb = vec4(0.0), mshare = vec4(0.0), mlit = vec4(0.0);
+					real wall = 0.0;
+					for (int j = 0; j < nodes; ++j) {
+						const real hj = hat(g, j);
+						if (hj <= 0.0) {
+							continue;
+						}
+						w = w + hj * share_at[static_cast<size_t>(j)];
+						if (at[static_cast<size_t>(j)].empty()) {
+							continue;
+						}
+						const StudyMean &n = mean_at[static_cast<size_t>(j)];
+						if (first) {
+							m = n;
+							first = false;
+						}
+						h = h + hj;
+						sl[0] = sl[0] + n.m.s0 * hj;
+						sl[1] = sl[1] + n.m.s1 * hj;
+						sl[2] = sl[2] + n.m.s2 * hj;
+						sl[3] = sl[3] + n.m.s3 * hj;
+						w01 = w01 + n.m.w01 * hj;
+						w23 = w23 + n.m.w23 * hj;
+						absorb = absorb + n.m.absorb * hj;
+						mshare = mshare + n.m.mshare * hj;
+						mlit = mlit + n.m.mlit * hj;
+						wall = wall + n.wall * hj;
+					}
+					if (first || w <= 0.0) {
+						continue;
+					}
+					const real inv = 1.0 / h;
+					m.m.s0 = vec4(m.m.s0.x, m.m.s0.y, sl[0].z * inv, sl[0].w * inv);
+					m.m.s1 = vec4(m.m.s1.x, m.m.s1.y, sl[1].z * inv, sl[1].w * inv);
+					m.m.s2 = vec4(m.m.s2.x, m.m.s2.y, sl[2].z * inv, sl[2].w * inv);
+					m.m.s3 = vec4(m.m.s3.x, m.m.s3.y, sl[3].z * inv, sl[3].w * inv);
+					m.m.w01 = w01 * inv;
+					m.m.w23 = w23 * inv;
+					m.m.absorb = absorb * inv;
+					m.m.mshare = mshare * inv;
+					m.m.mlit = mlit * inv;
+					sum = sum + w * study_light(m.m, nm, wall * inv);
+				}
+				light[static_cast<size_t>(band)] = light[static_cast<size_t>(band)] + sum / real(v.points);
+			}
 		}
 	} else {
 		std::vector<const StudyRay *> all;
@@ -290,6 +437,13 @@ inline void study_colour(const std::vector<StudyRay> &rays, int bands, const Stu
 				light[static_cast<size_t>(band)] = light[static_cast<size_t>(band)] + sum / real(v.points);
 			}
 		}
+	}
+	if (std::getenv("LAB_RECOLOUR_DEBUG") != nullptr && study_debug) {
+		std::printf("  [%s]", v.name);
+		for (int band = 0; band < bands; ++band) {
+			std::printf(" %.4f", to_double(light[static_cast<size_t>(band)]));
+		}
+		std::printf("\n");
 	}
 	for (int band = 0; band < bands; ++band) {
 		const vec4 a = share(real(band) / real(bands)), c = share(real(band + 1) / real(bands));

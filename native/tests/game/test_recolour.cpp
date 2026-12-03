@@ -12,6 +12,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -35,6 +36,8 @@ std::vector<lab::OpticsScene> scenes_of(const std::string &play_text, const std:
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
+	// the experiments' catalogue, as a host opens it (a play chooses its bench from it)
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
 	lab::Play play;
 	REQUIRE_MESSAGE(lab::Play::read(play_text, play, why), why);
 	std::vector<lab::OpticsScene> out(takes.size());
@@ -75,8 +78,8 @@ lab::OpticsScene darker(const lab::OpticsScene &scene, double by) {
 	return out;
 }
 
-void print(const char *what, const lab::RecolourStudy &s, const std::vector<std::string> &colour_names) {
-	std::printf("\n== %s: %d bending pixels (%d by a grating left out), %lld rays (%lld reached a neighbour)\n", what, s.pixels, s.gratings, static_cast<long long>(s.rays), static_cast<long long>(s.chained));
+void print(const char *what, const lab::RecolourStudy &s, const std::vector<std::string> &colour_names, const lab::OpticsScene &scene) {
+	std::printf("\n== %s (%d bodies): %d bending pixels (%d by a grating left out), %lld rays (%lld reached a neighbour)\n", what, static_cast<int>(scene.table[0]), s.pixels, s.gratings, static_cast<long long>(s.rays), static_cast<long long>(s.chained));
 	std::printf("   routes a pixel: %.2f (", s.routes);
 	for (size_t k = 0; k < s.routes_of.size(); ++k) {
 		std::printf("%s%zu%s: %d", k ? ", " : "", k + 1, k + 1 == s.routes_of.size() ? "+" : "", s.routes_of[k]);
@@ -113,12 +116,11 @@ TEST_CASE("recolour: each ray its own bin is each ray coloured anew, under its o
 		CHECK(colour[0].pixels == s.pixels);
 		CHECK(colour[0].worst < 1.0e-6);
 	}
-	// and binning is not exact where the colour is strong: the study can see what it measures
-	double binned = 0.0;
-	for (size_t v = 1; v < s.names.size(); ++v) {
-		binned = std::max(binned, s.colours[1][v].worst);
-	}
-	CHECK(binned > 0.0);
+	// not coloured anew is the picture as it was under its own colours, and another under the darker liquids: the study
+	// sees the change it measures
+	CHECK(s.names[1].find("not coloured anew") == 0);
+	CHECK(s.colours[0][1].worst < 1.0e-6);
+	CHECK(s.colours[1][1].worst > 1.0);
 }
 
 TEST_CASE("recolour: the study, printed where LAB_RECOLOUR_STUDY is set (Stage 167)") {
@@ -132,24 +134,24 @@ TEST_CASE("recolour: the study, printed where LAB_RECOLOUR_STUDY is set (Stage 1
 		const std::vector<lab::OpticsScene> s = scenes_of(cost_play(2400), { { "stir", 1440 }, { "stir", 1500 }, { "stir", 1800 }, { "stir", 2400 }, { "fast", 360 } });
 		const lab::OpticsScene quarter = darker(s[0], 0.25), four = darker(s[0], 4.0), sixteen = darker(s[0], 16.0);
 		print("the stir at 12 s", lab::optics_recolour_study(s[0], { &s[0], &s[1], &s[2], &s[3], &s[4], &quarter, &four, &sixteen }, step, bands, per_band),
-				{ "itself", "12.5 s", "15 s", "20 s", "then 3 s at 600x", "liquids x0.25", "liquids x4", "liquids x16" });
+				{ "itself", "12.5 s", "15 s", "20 s", "then 3 s at 600x", "liquids x0.25", "liquids x4", "liquids x16" }, s[0]);
 	}
 	{
 		// the cost play's flask at rest after the pour, and its settled bench
 		const std::vector<lab::OpticsScene> s = scenes_of(read("data/plays/cost.json"), { { "rest", 90 }, { "settled", 60 } });
 		const lab::OpticsScene four = darker(s[0], 4.0), sixteen = darker(s[0], 16.0);
-		print("the flask at rest", lab::optics_recolour_study(s[0], { &s[0], &four, &sixteen }, step, bands, per_band), { "itself", "liquids x4", "liquids x16" });
+		print("the flask at rest", lab::optics_recolour_study(s[0], { &s[0], &four, &sixteen }, step, bands, per_band), { "itself", "liquids x4", "liquids x16" }, s[0]);
 	}
 	{
 		// Le Chatelier's bench: seven tubes, three in the steaming bath (the re-keying T-GPU-4 was for)
 		const std::vector<lab::OpticsScene> s = scenes_of(read("data/plays/tubes.json"), { { "settled", 1 }, { "settled", 300 } });
 		const lab::OpticsScene four = darker(s[0], 4.0), sixteen = darker(s[0], 16.0);
-		print("Le Chatelier's tubes", lab::optics_recolour_study(s[0], { &s[0], &s[1], &four, &sixteen }, step, bands, per_band), { "itself", "2.5 s on", "liquids x4", "liquids x16" });
+		print("Le Chatelier's tubes", lab::optics_recolour_study(s[0], { &s[0], &s[1], &four, &sixteen }, step, bands, per_band), { "itself", "2.5 s on", "liquids x4", "liquids x16" }, s[0]);
 	}
 	{
 		// the titration's bench, its burette running
 		const std::vector<lab::OpticsScene> s = scenes_of(read("data/plays/volumetric.json"), { { "running", 1 } });
 		const lab::OpticsScene four = darker(s[0], 4.0), sixteen = darker(s[0], 16.0);
-		print("the titration", lab::optics_recolour_study(s[0], { &s[0], &four, &sixteen }, step, bands, per_band), { "itself", "liquids x4", "liquids x16" });
+		print("the titration", lab::optics_recolour_study(s[0], { &s[0], &four, &sixteen }, step, bands, per_band), { "itself", "liquids x4", "liquids x16" }, s[0]);
 	}
 }
