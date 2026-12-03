@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 163; the pace floors under a gate's load)
+
+- §3, **the pace floors under a gate's load** (Stage 163, `docs/TDD_163_PACE_LOAD.md`; the user, 2026-12-03: "Record
+  slowest + rerun", after consulting the redesign session, whose Stage 160 found two floors failing under the gate's
+  load at 0.47 of a quiet survey's record): `tools/check_pace.py --record` takes several surveys of one build and
+  keeps each experiment's slowest CPU, refusing steps that differ between them; a `pace_<id>` run short in its CPU
+  alone is run once more and fails only if that run misses too (a miss in the steps fails at once). No behaviour of
+  the game changes; no record moves.
+
 ## 0.160.0 (2026-12-03, Stage 160; the solve in the step: a lab's open cells settled by it, and a floor's contact with a film)
 
 - `docs/TDD_160_SOLVED.md` (GAME_SPEC §6 a vessel's walls, §8 A cell settled by its solve, §18 P1; the redesign's
