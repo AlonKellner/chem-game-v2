@@ -37,8 +37,11 @@
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
-// the lab's steps' share of a frame, ms (Stage 36)
+// the lab's steps' share of a frame (Stage 36): 3 ms of it; on a thread of their own (Stage 164) they have that
+// whoever waits, and while nobody waits for the lab three quarters of the display's frame, the rest left for the
+// screen to take its lab back in and for a step that runs over
 constexpr double LAB_STEP_BUDGET_MS = 3.0;
+constexpr double LAB_STEP_SHARE = 0.75;
 
 namespace chem_godot {
 
@@ -51,7 +54,16 @@ void on_log(void *, const char *message) {
 } // namespace
 
 ChemLab::~ChemLab() {
+	keep_progress(); // (the last frame's: Stage 164)
 	cg_ui_close(ui_);
+}
+
+// the lab's steps' most in a frame on their own thread, while nobody waits for the lab
+double ChemLab::thread_most() const {
+	const godot::DisplayServer *display = godot::DisplayServer::get_singleton();
+	const double hz = display != nullptr ? static_cast<double>(display->screen_get_refresh_rate()) : -1.0;
+	// (a display that does not say: 120 Hz, the shorter frame)
+	return LAB_STEP_SHARE * 1000.0 / (hz >= 1.0 ? std::clamp(hz, 30.0, 240.0) : 120.0);
 }
 
 void ChemLab::set_bench_path(const godot::String &path) {
@@ -201,9 +213,13 @@ void ChemLab::_ready() {
 		godot::UtilityFunctions::push_error("ChemLab: ", godot::String::utf8(cg_last_error()));
 		return;
 	}
-	// A frame of the display (120 Hz: 8.3 ms) gives the lab's steps 3 ms of the CPU at most (Stage 36): the scene,
-	// the draw list and the optical pass have the rest, at any speed of the clock.
+	// A frame of the display (120 Hz: 8.3 ms) gives the lab's steps 3 ms of the CPU (Stage 36): the frame costs the
+	// same at any speed of the clock. (Stage 164) With a second core they run on a thread of their own while the
+	// scene, the draw list and the optical pass are made, and go on past the 3 ms while the screen does not wait for
+	// its lab, to three quarters of the display's frame (LAB_THREADED=0: as before).
+	threaded_ = godot::OS::get_singleton()->get_processor_count() > 1 && godot::OS::get_singleton()->get_environment("LAB_THREADED") != "0";
 	cg_ui_set_budget(ui_, LAB_STEP_BUDGET_MS);
+	cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 	// the supplies' pictures (Stage 61): those built ahead, then those kept from before; any still missing captured
 	// apart, a supply at a time, and kept
 	for (const godot::String &path : { pictures_built_, pictures_kept_ }) {
@@ -279,11 +295,16 @@ void ChemLab::_process(double delta) {
 			paint_ms_ = 0.0;
 		}
 		last_usec_ = now;
+		// (Stage 164) What asks the screen of its lab comes before the frame: from cg_ui_frame until the next of these
+		// the frame's steps are on their own thread, and the scene and the draw list are made while they run (the
+		// first of these waits for them: counted with the screen's time)
+		keep_progress();
+		keep_pictures();
+		keep_export();
+		keep_exports();
 		// (a play's frames are a 120 Hz display's, whatever this machine makes of them: the same play each time)
 		cg_ui_frame(ui_, cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta);
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
-		keep_progress();
-		keep_pictures();
 		const char *mark = cg_ui_playing(ui_);
 		mark_ = mark != nullptr ? godot::String::utf8(mark) : godot::String();
 		// a picture the play asks for (Stage 42): taken once the frame is painted, into LAB_SHOTS (or user://)
@@ -314,8 +335,6 @@ void ChemLab::_process(double delta) {
 				set_flat_visible(false); // (painted without it for the two frames before the picture)
 			}
 		}
-		keep_export();
-		keep_exports();
 		if (compute_.ready()) {
 			godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemLab::optics_frame));
 		}
@@ -463,7 +482,11 @@ godot::String ChemLab::exports_folder() const {
 
 void ChemLab::frame(double seconds) {
 	if (ui_ != nullptr) {
+		// (Stage 164) a frame asked by hand (a tool's, a test's) runs its steps before it returns, under the budget
+		// alone: nothing is painted meanwhile, and whoever asked reads the lab at once
+		cg_ui_set_threaded(ui_, 0, 0.0);
 		cg_ui_frame(ui_, seconds);
+		cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 		keep_export();
 		keep_exports();
 		queue_redraw();
@@ -543,7 +566,7 @@ godot::String ChemLab::optics_why() const {
 
 void ChemLab::set_step_budget(double ms) {
 	if (ui_ != nullptr) {
-		cg_ui_set_budget(ui_, ms > 0.0 ? ms : 0.0);
+		cg_ui_set_budget(ui_, ms < 0.0 ? LAB_STEP_BUDGET_MS : ms);
 	}
 }
 

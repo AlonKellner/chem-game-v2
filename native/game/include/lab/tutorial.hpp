@@ -119,6 +119,15 @@ public:
 	// changes nothing: the screen asks it before a command the step's last
 	// gesture makes, and refuses one that would leave the step undone (§13.2).
 	bool would_pass(const LabView &view, const TutorialScreen &screen, std::string &missing) const;
+	// (Stage 164, GAME_SPEC §13.1: the lab's steps on a thread of their own) What following a view would do, asked
+	// without doing it, for a screen whose lab steps on another thread: `settled`, follow() would leave the tutorial's
+	// step and state as they are (none of its failures holds, its step's checks do not all hold, the lab is whole);
+	// `sampled`, what follow() would track of the view (each result's quantity as it reads, in the results' order);
+	// `merge`, that tracked, as follow() tracks it. So a view that is settled is followed by merging its sample, and
+	// one that is not, by follow().
+	bool settled(const LabView &view, const TutorialScreen &screen) const;
+	std::vector<std::optional<double>> sampled(const LabView &view) const;
+	void merge(const std::vector<std::optional<double>> &sample);
 	const std::string &title() const;
 
 private:

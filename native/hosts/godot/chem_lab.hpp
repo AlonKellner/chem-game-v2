@@ -92,7 +92,7 @@ public:
 	// The most points a pixel may spend in a frame, on average over the screen (GAME_SPEC §12.2):
 	// the setting that trades accuracy for speed on weaker hardware.
 	void set_optics_budget(double points);
-	// the lab's steps' share of a frame, ms (0: none: a tool's waits, which take no picture)
+	// the lab's steps' share of a frame, ms (0: none: a tool's waits, which take no picture; below 0: this host's own)
 	void set_step_budget(double ms);
 	double get_optics_budget() const;
 	// For timing: the pass run this many more times each frame; and every pixel's history started
@@ -165,6 +165,8 @@ private:
 	godot::String mark_; // of the frame given last
 	uint64_t last_usec_ = 0;
 	bool flat_visible_ = true;
+	bool threaded_ = false; // the lab's steps on a thread of their own (Stage 164)
+	double thread_most() const;
 };
 
 void register_host();

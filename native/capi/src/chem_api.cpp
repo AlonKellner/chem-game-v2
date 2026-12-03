@@ -369,6 +369,16 @@ void cg_ui_set_budget(cg_ui *ui, double ms) {
 	}
 }
 
+void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms) {
+	if (ui != nullptr) {
+		ui->ui->set_threaded(on != 0, most_ms);
+	}
+}
+
+int64_t cg_ui_waits(cg_ui *ui) {
+	return ui != nullptr ? ui->ui->waits() : 0;
+}
+
 void cg_ui_frame(cg_ui *ui, double seconds) {
 	if (ui == nullptr) {
 		return;

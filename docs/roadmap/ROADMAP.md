@@ -135,7 +135,7 @@ measured results move, shown for approval.
 | T-CORE-11 | Profiles on links, solved over the step: interfaces, runs, ports (Δ) | M | T-CORE-8 | R-CORE-1 |
 | T-CORE-12 | Islands with their own guide, asleep at rest; a run records the clock (Δ) | L | T-CORE-8 | R-CORE-1, R-CORE-2 |
 | T-CORE-13 | Threads as a choice: beside the lab, then islands (Bit) | M | T-CORE-12 | R-CORE-3 |
-| T-CORE-14 | The lab's steps on a thread of their own: a whole core in place of 3 ms of a frame, the same steps (Bit) | M | — | R-CORE-1 |
+| T-CORE-14 | The lab's steps on a thread of their own, the same steps (Bit). Stage 164 (`docs/TDD_164_STEPPER.md`): a frame's steps run beside its painting and are collected by whatever next asks the screen of its lab; three quarters of a frame in place of 3 ms of it (2.1 times at 120 Hz). A whole core (a thread that runs through the frame's boundary, commands queued to it) is to come | M | — | R-CORE-1 |
 | T-CORE-15 | A step of higher order with its own error estimate, in place of the guide's calibrated limits (Δ) | L | T-CORE-7 | R-CORE-1 |
 | T-CORE-10 | The closure as a complementarity solve, if the measurements after Stage 132 ask for it (Δ) | L | T-CORE-6 | R-CORE-1 |
 | T-LAB-0 | The lab holds its species and reaction tables (Bit). Stage 148 (`docs/TDD_148_TABLES.md`), landed | S | — | R-LAB-1 |

@@ -136,7 +136,7 @@ session that holds Stages 139 and 140.
 | T-CORE-11 | **Profiles on links, solved over the step.** A column's interfaces, a tube's runs and its ports each a profile on its link; the form a voltammogram and a chromatogram's band want | Δ | Long steps through layers and tubes | M |
 | T-CORE-12 | **Islands.** The parts of the bench that are joined (by edges and by circuits) each step by their own guide and sleep at rest; the room's air a boundary within a step; a run records the clock, not a count of steps | Δ | One fast cell no longer holds the bench | L |
 | T-CORE-13 | **Threads, as a choice.** First beside the lab (shadow labs, trials, the replays that measure each reason's share), then islands | Bit | Shadows and trials off the frame | M |
-| T-CORE-14 | **The steps on a thread of their own.** The lab's steps leave the frame: a thread runs them, the screen reads the lab between steps. A whole core in place of 3 ms of a frame of 8.3: 2.8 times the steps, the same steps (D1: a run in frames is the run straight through) | Bit | Every experiment, by 2.8 | M |
+| T-CORE-14 | **The steps on a thread of their own.** The lab's steps leave the frame: a thread runs them, the screen reads the lab between steps. A whole core in place of 3 ms of a frame of 8.3: 2.8 times the steps, the same steps (D1: a run in frames is the run straight through). Stage 164 is its first form: the frame's steps beside the frame's painting, collected before anything else touches the lab, three quarters of a frame (2.1 times at 120 Hz); the whole core wants the thread to run through the frame's boundary | Bit | Every experiment, by 2.8 (2.1 with Stage 164) | M |
 | T-CORE-15 | **A step of higher order that knows its error.** The guide's calibrated limits (2 % of an amount a step, 0.5 K) cost about 35 steps for each power of e a real change makes. A second-order step with an estimate of its own error takes the steps the error allows. It changes how the convergence contract is kept: the user's decision at the stage | Δ | The scenes held by a real, fast change: a gas filling a syringe, a precipitate, a boil-off | L |
 | T-CORE-10 | **The closure, if it is still asked for.** Measured again once Stage 132 has closed (its halvings, its misses, the `syringes` converge case). If it binds, or when a membrane, a regulator or a bag that stretches joins it: a complementarity solve with slopes from T-CORE-6, the old solver beside it for a stage | Δ | Robustness; and its cost: about 70 % of an unchecked step in the thermometer's and the syringes' scenes (Stage 149) | L |
 
@@ -235,7 +235,7 @@ Beside the stage workflow (`CLAUDE.md`):
 
 - **100x in every experiment is the target, not yet a forecast.** What the stages here are expected to bring: the
   experiments held by creeping equilibria and by the guide watching traces (T-CORE-4, 6, 7), by hidden heat
-  (T-CORE-3, 9), and every one by 2.8 (T-CORE-14). What is least sure: the flame's scenes (`combustion`,
+  (T-CORE-3, 9), and every one by 2.8 (T-CORE-14; 2.1 as Stage 164 has it). What is least sure: the flame's scenes (`combustion`,
   `magnesium_oxide`: a lit burner holds the step to 1/60 s, Stage 124's design), `bell_jar` (a pump over boiling
   water), `ammine` (0.6x today). A hand at work holds the clock to 1x (the user's rule): "every experiment" is while
   no gesture runs. Once the solver is in the step the user is owed a list, experiment by experiment: reached,

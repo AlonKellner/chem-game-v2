@@ -31,6 +31,10 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <thread>
+#include <mutex>
+#include <condition_variable>
+#include <atomic>
 #include <chrono>
 #include <array>
 #include <cmath>
@@ -293,12 +297,82 @@ inline bool is_part_kind(const std::string &kind) {
 } // namespace
 
 struct Ui::Impl {
-	std::unique_ptr<Lab> lab;
+	// (Stage 164, GAME_SPEC §13.1: the lab's steps on a thread of their own) The lab, reached from the screen's own
+	// thread only once the thread that steps it is done with it: every use of it collects the frame's steps first
+	// (Impl::collect). The stepping thread itself uses `held`, and so does what reads only the lab's tables, which
+	// stand as they were opened whatever steps run.
+	struct Held {
+		std::unique_ptr<Lab> held;
+		Impl *of = nullptr;
+		Lab *operator->() const {
+			of->collect();
+			return held.get();
+		}
+		Lab &operator*() const {
+			of->collect();
+			return *held;
+		}
+		explicit operator bool() const { return held != nullptr; }
+		Held &operator=(std::unique_ptr<Lab> next) {
+			if (of != nullptr) {
+				of->collect();
+			}
+			held = std::move(next);
+			return *this;
+		}
+	} lab;
+	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
+	// screen makes of them (an alarm's ring, its view, the tutorial's following) is done as they are collected, on
+	// the screen's thread, at the next thing asked of the screen.
+	struct Batch {
+		int64_t owed = 0, longest = 1;
+		bool check_all = false, guided = false;
+		double budget_ms = 0.0, most_ms = 0.0, asked = 0.0, seconds = 0.0; // (most_ms: on the thread, while nobody waits)
+		TutorialScreen screen; // (as the frame began: what a tutorial's checks read of the screen)
+		std::string query, only; // (the view's cabinet: Impl::composed)
+		bool ok = true, stopped = false, first = true; // (first: the frame's first step, checked)
+		std::string why;
+		int64_t done = 0, steps = 0;
+		std::vector<std::vector<std::optional<double>>> samples; // what the tutorial tracks, a view each (Tutorial::sampled)
+	} batch;
+	bool threaded = false;
+	double thread_most_ms = 0.0; // the steps' most on the thread while nobody waits for the lab (0: the budget alone)
+	bool in_flight = false; // (the screen's thread's: a batch is with the stepping thread)
+	int64_t waits = 0; // collections that found a batch with the stepping thread (Ui::waits)
+	// While the screen is painted or its optical scene made (draw(), optics()) a batch collected is not finished: the
+	// view those read stands until they are done, and what the screen makes of the steps is made at the next thing
+	// asked of it. (Painting asks nothing of the lab but for the debug panel's lines, which wait for the steps.)
+	int painting = 0;
+	bool unfinished = false;
+	struct Painting {
+		Impl &of;
+		explicit Painting(Impl &impl) : of(impl) { ++of.painting; }
+		~Painting() { --of.painting; }
+		Painting(const Painting &) = delete;
+		Painting &operator=(const Painting &) = delete;
+	};
+	struct Stepper; // the thread, with a first thread's stack (ui.cpp)
+	std::unique_ptr<Stepper> stepper;
+	std::mutex gate;
+	std::condition_variable woke;
+	bool batch_pending = false, batch_finished = false, stepper_quit = false; // (under `gate`)
+	std::atomic<bool> yield{ false }; // the screen wants its lab: the batch ends at its step
+	void launch();
+	void collect();
+	void work();
+	void step_batch();
+	void finish_batch();
+	// a frame's steps asked of the stepping thread (Ui::frame, threaded)
+	void frame_threaded(int64_t owed_ticks, int64_t longest, double asked, double seconds);
+	// the lab's view as the screen shows it: with the supplies the search leaves, in the cabinet (refresh())
+	static LabView composed(LabView lab_view, const std::string &query, const std::string &only);
+	Impl();
+	~Impl();
 	// (Stage 148, GAME_SPEC §13, A lab's tables) the lab's own species table and reactions (lab/tables.hpp): what the
 	// screen and its study aids look up of a species or a reaction; read while the lab stands, never kept over a
 	// change of lab
-	const chem::SpeciesTable &lab_table() const { return *lab->tables().species; }
-	std::span<const chem::Reaction> lab_reactions() const { return lab->tables().reactions; }
+	const chem::SpeciesTable &lab_table() const { return *lab.held->tables().species; } // (the tables stand while steps run: Stage 164)
+	std::span<const chem::Reaction> lab_reactions() const { return lab.held->tables().reactions; }
 	std::string bench; // to open it again
 	LabView view;
 	DrawList list;
