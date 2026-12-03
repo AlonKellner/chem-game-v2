@@ -3,6 +3,7 @@
 #include "lab/spectrometer.hpp"
 
 #include <cstdint>
+#include <cmath>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -47,12 +48,27 @@ Meter gauge(); // a pressure gauge, kPa (Stage 54)
 struct Multimeter {
 	double input_ohms = 1.0e7, range_v = 6.0, resolution_v = 0.001, accuracy = 0.005;
 	int counts = 2;
+	// (Stage 151) its next volts range; its mA input's two ranges, accuracy and counts, and its burden (ohms)
+	double range2_v = 60.0, resolution2_v = 0.01;
+	double range_a = 0.06, resolution_a = 1e-5, range2_a = 0.4, resolution2_a = 1e-4, accuracy_a = 0.01;
+	int counts_a = 3;
+	double burden_ohms = 2.0;
+	double volts_step(double v) const { return std::abs(v) < range_v ? resolution_v : resolution2_v; } // its last digit there
+	double amps_step(double a) const { return std::abs(a) < range_a ? resolution_a : resolution2_a; }
 };
 Multimeter multimeter();
 double lead_ohms();
 // what it reads of a truth (V), its offset drawn as `share`: within accuracy x |truth| + counts x resolution, to its
-// last digit
+// last digit (Stage 151: on the range the truth is in)
 double volts_reading(const Multimeter &meter, double truth_v, double share);
+// (Stage 151) what its mA input reads of a truth (A), alike; nothing past its top range (over: its display's "OL")
+std::optional<double> amps_reading(const Multimeter &meter, double truth_a, double share);
+// (Stage 151) a bench supply: what it can be set to and in what steps; its output within accuracy x setting + offset
+// of its setting (and read back alike); its output's resistance
+struct Supply {
+	double range_v = 30.0, range_a = 3.0, step_v = 0.01, step_a = 0.001, accuracy_v = 0.005, offset_v = 0.02, accuracy_a = 0.005, offset_a = 0.005, output_ohms = 0.001;
+};
+Supply supply();
 double hand(); // how far a hand misses an amount aimed at, a share (0.10)
 double hand_force(); // (Stage 79) the most a hand pushes or pulls a plunger with, N (a thumb's: 79.8)
 double hand_speed(); // (Stage 79) the fastest a hand moves a plunger, m/s

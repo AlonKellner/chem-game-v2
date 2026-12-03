@@ -40,7 +40,10 @@ bool Lab::Impl::terminal(const std::string &name, std::string &why) const {
 	if (dot != std::string::npos) {
 		const int at = find(name.substr(0, dot));
 		const std::string end = name.substr(dot + 1);
-		if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Meter && (end == "com" || end == "v")) {
+		if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Meter && (end == "com" || end == "v" || end == "a")) {
+			return on_bench(items[static_cast<size_t>(at)], why);
+		}
+		if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Supply && (end == "pos" || end == "neg")) { // (Stage 151)
 			return on_bench(items[static_cast<size_t>(at)], why);
 		}
 	}
@@ -53,7 +56,7 @@ bool Lab::Impl::terminal(const std::string &name, std::string &why) const {
 		}
 		return true;
 	}
-	why = "a lead joins two terminals: an electrode (its id) or a multimeter's \"com\" or \"v\" (\"meter.com\")";
+	why = "a lead joins two terminals: an electrode (its id), a multimeter's \"com\", \"v\" or \"a\" (\"meter.com\"), or a supply's \"pos\" or \"neg\"";
 	return false;
 }
 
@@ -83,9 +86,21 @@ Circuit Lab::Impl::circuit_now(std::vector<std::string> *terminals) const {
 	const instruments::Multimeter meter = instruments::multimeter();
 	for (const Item &x : items) {
 		if (x.kind == Kind::Meter && !x.retired && x.place == Place::Bench) {
+			const auto com = static_cast<int32_t>(names.size());
 			names.push_back(x.id + ".com");
 			names.push_back(x.id + ".v");
-			c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Meter, static_cast<int32_t>(names.size() - 1), static_cast<int32_t>(names.size() - 2), meter.input_ohms });
+			names.push_back(x.id + ".a"); // (Stage 151) its mA input: its burden to com
+			c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Meter, com + 1, com, meter.input_ohms });
+			c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Meter, com + 2, com, meter.burden_ohms });
+		}
+		if (x.kind == Kind::Supply && !x.retired && x.place == Place::Bench) {
+			// (Stage 151) a supply: its positive and its negative, its output as it is
+			const auto pos = static_cast<int32_t>(names.size());
+			names.push_back(x.id + ".pos");
+			names.push_back(x.id + ".neg");
+			Circuit::Element e{ Circuit::Element::Kind::Supply, pos, pos + 1, instruments::supply().output_ohms };
+			supply_output(x, e.volts, e.amps);
+			c.elements.push_back(e);
 		}
 	}
 	c.terminals = static_cast<int32_t>(names.size());
@@ -202,6 +217,84 @@ std::optional<double> Lab::Impl::meter_volts(const Item &meter) const {
 	return a < volts.size() && b < volts.size() ? volts[a] - volts[b] : 0.0;
 }
 
+std::optional<double> Lab::Impl::meter_amps(const Item &meter) const {
+	if (meter.kind != Kind::Meter) {
+		return std::nullopt;
+	}
+	bool com = false, a = false;
+	for (const Lead &l : leads) {
+		for (const std::string *end : { &l.a, &l.b }) {
+			com = com || *end == meter.id + ".com";
+			a = a || *end == meter.id + ".a";
+		}
+	}
+	if (!com || !a) {
+		return std::nullopt; // (not on its mA input)
+	}
+	std::vector<std::string> names;
+	const Circuit c = circuit_now(&names);
+	const auto at = [&](const std::string &n) {
+		const auto it = std::find(names.begin(), names.end(), n);
+		return it == names.end() ? std::string::npos : static_cast<size_t>(it - names.begin());
+	};
+	const size_t ai = at(meter.id + ".a"), b = at(meter.id + ".com");
+	if (c.empty() || sim->conducted().empty() || ai == std::string::npos || b == std::string::npos) {
+		return 0.0;
+	}
+	const std::vector<double> &volts = sim->conducted().front().volts;
+	// the current into its mA input, out of its com: its burden's drop over its resistance
+	return ai < volts.size() && b < volts.size() ? (volts[ai] - volts[b]) / instruments::multimeter().burden_ohms : 0.0;
+}
+
+std::optional<double> Lab::Impl::meter_amps_reading(const Item &meter) const {
+	const std::optional<double> truth = meter_amps(meter);
+	if (!truth) {
+		return std::nullopt;
+	}
+	return instruments::amps_reading(instruments::multimeter(), *truth, instruments::share(seed, meter.id + ":amps"));
+}
+
+void Lab::Impl::supply_output(const Item &x, double &volts, double &amps) const {
+	const instruments::Supply ps = instruments::supply();
+	volts = std::max(0.0, x.set_volts + (ps.accuracy_v * x.set_volts + ps.offset_v) * instruments::share(seed, x.id + ":set_v"));
+	amps = std::max(ps.step_a, x.set_amps + (ps.accuracy_a * x.set_amps + ps.offset_a) * instruments::share(seed, x.id + ":set_a"));
+}
+
+void Lab::Impl::supply_now(const Item &x, double &volts, double &amps) const {
+	double out_v = 0.0, limit = 0.0;
+	supply_output(x, out_v, limit);
+	volts = out_v;
+	amps = 0.0;
+	std::vector<std::string> names;
+	const Circuit c = circuit_now(&names);
+	const auto at = [&](const std::string &n) {
+		const auto it = std::find(names.begin(), names.end(), n);
+		return it == names.end() ? std::string::npos : static_cast<size_t>(it - names.begin());
+	};
+	const size_t p = at(x.id + ".pos"), n = at(x.id + ".neg");
+	if (c.empty() || sim->conducted().empty() || p == std::string::npos || n == std::string::npos) {
+		return; // (no circuit: open, at its voltage)
+	}
+	const std::vector<double> &v = sim->conducted().front().volts;
+	if (p >= v.size() || n >= v.size()) {
+		return;
+	}
+	volts = v[p] - v[n];
+	// its current out of its positive, its law's at that voltage (§9)
+	const double r = instruments::supply().output_ohms, x_ = std::clamp((out_v - volts) / (r * limit), -40.0, 40.0);
+	amps = limit * std::tanh(x_);
+}
+
+void Lab::Impl::supply_reading(const Item &x, double &volts, double &amps) const {
+	const instruments::Supply ps = instruments::supply();
+	double v = 0.0, a = 0.0;
+	supply_now(x, v, a);
+	volts = instruments::rounded(v + (ps.accuracy_v * std::abs(v) + ps.offset_v) * instruments::share(seed, x.id + ":read_v"), ps.step_v);
+	amps = instruments::rounded(a + (ps.accuracy_a * std::abs(a) + ps.offset_a) * instruments::share(seed, x.id + ":read_a"), ps.step_a);
+	amps = std::abs(a) < 0.5 * ps.step_a ? 0.0 : amps; // (open: it shows nought)
+	volts = std::max(volts, 0.0);
+}
+
 std::optional<double> Lab::Impl::meter_reading(const Item &meter) const {
 	const std::optional<double> truth = meter_volts(meter);
 	if (!truth) {
@@ -229,6 +322,16 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		}
 		if (!boundary(why)) {
 			return false;
+		}
+		for (size_t k = 0; k < items.size(); ++k) {
+			Item &scale = items[k];
+			if (scale.kind == Kind::Balance && scale.under == rod) {
+				// (Stage 151) lifted off a balance's pan: the balance set beside where it stood, as unweighed
+				to_storage(scale);
+				scale.col = scale.row = -1;
+				set_beside(static_cast<int>(k), x);
+				scale.under = -1;
+			}
 		}
 		const int was = x.place == Place::In ? x.stands_in : -1;
 		if (was >= 0) {
@@ -266,6 +369,37 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 			return false;
 		}
 		leads.push_back(std::move(l));
+		return true;
+	}
+	if (what == "supply") {
+		// (Stage 151) a supply set: its voltage, its current's limit, or both, each to its step and within its range
+		int at = -1;
+		if (!item(c, "item", Kind::Supply, at, why)) {
+			return false;
+		}
+		Item &x = items[static_cast<size_t>(at)];
+		const instruments::Supply ps = instruments::supply();
+		double volts = x.set_volts, amps = x.set_amps;
+		if (c.contains("volts")) {
+			volts = number(c, "volts", -1.0);
+		}
+		if (c.contains("amps")) {
+			amps = number(c, "amps", -1.0);
+		}
+		volts = instruments::rounded(volts, ps.step_v);
+		amps = instruments::rounded(amps, ps.step_a);
+		if (!(volts >= 0.0 && volts <= ps.range_v) || !(amps >= ps.step_a && amps <= ps.range_a) || (!c.contains("volts") && !c.contains("amps"))) {
+			why = "a supply is set its \"volts\" (0 to 30) or its \"amps\" (0.001 to 3), or both";
+			return false;
+		}
+		if (!boundary(why)) {
+			return false;
+		}
+		x.set_volts = volts;
+		x.set_amps = amps;
+		record(x.id, "volts", volts, "player");
+		record(x.id, "amps", amps, "player");
+		set_circuit();
 		return true;
 	}
 	if (what == "bridge") {

@@ -415,6 +415,7 @@
 		},
 		"zinc_rod": {"base": 0.56},
 		"copper_rod": {"base": 0.36, "bands": [{"centre_nm": 640, "width_nm": 100, "peak": 0.27}]},
+		"graphite_rod": {"base": 0.283, "bands": [{"centre_nm": 800, "width_nm": 280, "peak": 0.087}]},
 		"lead_red": {"base": 0.04, "bands": [{"centre_nm": 630, "width_nm": 70, "peak": 0.3}]},
 		"lead_black": {"base": 0.03}
 	},

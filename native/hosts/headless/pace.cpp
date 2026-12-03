@@ -17,6 +17,7 @@
 #include "lab/lab.hpp"
 #include "lab/play.hpp"
 #include "lab/schema.hpp"
+#include "lab/tables.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
 
@@ -203,7 +204,7 @@ struct Corpus {
 Sample sample(const lab::Lab &from, const std::string &at, std::string &why) {
 	Sample s;
 	s.at = at;
-	std::unique_ptr<lab::Lab> copy = lab::Lab::load(from.save(), why);
+	std::unique_ptr<lab::Lab> copy = lab::Lab::load(from.save(), why, from.tables()); // (Stage 148: a copy on the lab's own tables)
 	if (copy == nullptr) {
 		s.at += " (its save did not load: " + why + ")";
 		return s;

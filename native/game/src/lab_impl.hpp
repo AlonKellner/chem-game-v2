@@ -12,6 +12,7 @@
 #include "lab/instruments.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
+#include "lab/tables.hpp"
 
 #include "chem/builtin_ids.hpp"
 #include "chem/circuit.hpp"
@@ -126,7 +127,7 @@ constexpr PhaseMask HANDLED = static_cast<PhaseMask>(PHASES_LIQUID | phase_bit(P
 // a balance (Stage 50): an instrument under a vessel, as a burner is, with no cell and no edge
 // (Stage 110) an electrode: a metal rod, a cell of its metal, that stands in a vessel's liquid; a multimeter: an
 // instrument of two terminals (its com and its v), no cell, no edge
-enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter };
+enum class Kind { Vessel, Bag, Burner, Tray, Stopper, Viewer, Thermal, Balance, Spectro, Electrode, Meter, Supply };
 // On: on a vessel's mouth. Under: a burner or a balance (Stage 50) under a vessel. Trash (Stage 34): put away, to be restored; what it holds stays in the world
 enum class Place { Cabinet, Bench, On, Under, Outbox, Trash, In }; // (Stage 71) In: standing in another vessel
 
@@ -280,6 +281,7 @@ struct Item {
 	bool stem_found = false;
 	// (Stage 110) an electrode's material (chem::builtin_materials()'s id)
 	std::string material;
+	double set_volts = 0.0, set_amps = 0.0; // (Stage 151) a supply's settings: its voltage and its current's limit
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
@@ -391,7 +393,7 @@ inline bool from_bits(const json &j, double &v) {
 	return true;
 }
 
-const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter" };
+const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in" };
 
 // A wall's glass (Stage 53): whether it loses to the room by its own outside (its species' conductivity and emittance
@@ -473,6 +475,9 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 	} else if (kind == "multimeter") {
 		w = 3; // (Stage 110) a handheld multimeter: its case and its display
 		h = 4;
+	} else if (kind == "supply") {
+		w = 4; // (Stage 151) a bench supply: its case, its two displays, its two terminals
+		h = 3;
 	} else if (kind == "spectrophotometer") {
 		w = 5; // a spectrophotometer (Stage 55): its well and its displays
 		h = 3;
@@ -534,6 +539,20 @@ struct Lab::Impl {
 	bool joined(const Item &x) const { return x.holds >= 0 && items[static_cast<size_t>(x.holds)].kind != Kind::Stopper; }
 
 	std::optional<Simulation> sim;
+	// (Stage 148, GAME_SPEC §13, A lab's tables) what the lab was opened on: its species table (the caller's to keep
+	// alive) and its own copy of the reactions, in the order given (the simulation keeps only its rated and its fast)
+	const SpeciesTable *own_table = nullptr;
+	std::vector<Reaction> own_reactions;
+	// takes what it is opened on; false, with the reason: no species table, or a reaction of another
+	bool take_tables(const Tables &given, std::string &why);
+	Tables tables() const { return Tables{ own_table, own_reactions }; }
+	std::span<const Reaction> reactions() const { return own_reactions; }
+	// a view of nothing that names the lab's table (what a quantity's label reads a species' name by)
+	LabView named_view() const {
+		LabView v;
+		v.table = own_table;
+		return v;
+	}
 	std::vector<Item> items;
 	// Supplies (GAME_SPEC §13, Stage 61): what the bench gives without a square. Each is a template in a world of its
 	// own (a bench of it alone, never stepped), no part of the room's world until a copy of it is taken out; it never
@@ -618,7 +637,7 @@ struct Lab::Impl {
 	double tray_g = 0.0; // what the tray held at the last reading
 	bool restored_notices = false; // a load found them in its save
 
-	const SpeciesTable &table() const { return sim->world().species(); }
+	const SpeciesTable &table() const { return *own_table; } // (Stage 148: the world's own, sim->world().species())
 	World &world() { return sim->world(); }
 	const World &world() const { return sim->world(); }
 
@@ -652,7 +671,7 @@ struct Lab::Impl {
 	// what is read of a quantity now, as the notebook writes it: by instruments an instrument's reading, or none
 	std::optional<double> note_reading(const Quantity &q, bool &instrument) const;
 	bool record_note(const Quantity &q, const std::string &label, std::string &why);
-	static std::string label_of(const Quantity &q) { return label(LabView{}, q); }
+	std::string label_of(const Quantity &q) const { return label(named_view(), q); }
 	static bool quantity_of_command(const json &c, Quantity &q, std::string &why);
 	// the loggers whose time has come record (at the end of a step)
 	void follow_loggers();
@@ -667,7 +686,7 @@ struct Lab::Impl {
 	// a goal becoming met, or no longer met, is news
 	void detect_goals(bool quiet);
 	// a goal's terms, read: a quantity of what is handed in, compared
-	static bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why);
+	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;
@@ -1304,6 +1323,14 @@ struct Lab::Impl {
 	bool circuit_command(const std::string &what, const json &c, std::string &why); // stand (an electrode), lead, unlead, bridge
 	std::optional<double> meter_volts(const Item &meter) const; // the truth across its terminals (none: open)
 	std::optional<double> meter_reading(const Item &meter) const; // what it shows
+	// (Stage 151) a multimeter's current through its mA input (its leads on com and a), the truth and what it shows
+	std::optional<double> meter_amps(const Item &meter) const;
+	std::optional<double> meter_amps_reading(const Item &meter) const;
+	// (Stage 151) a supply's output as it is (its settings within its accuracy), and its voltage and current as the step
+	// left them (open: its voltage, nought); what its displays read back
+	void supply_output(const Item &supply, double &volts, double &amps) const;
+	void supply_now(const Item &supply, double &volts, double &amps) const;
+	void supply_reading(const Item &supply, double &volts, double &amps) const;
 	double rod_mol(const std::string &material) const; // a rod's metal
 };
 

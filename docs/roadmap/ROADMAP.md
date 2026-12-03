@@ -135,7 +135,7 @@ measured results move, shown for approval.
 | T-CORE-12 | Islands with their own guide, asleep at rest; a run records the clock (Δ) | L | T-CORE-8 | R-CORE-1, R-CORE-2 |
 | T-CORE-13 | Threads as a choice: beside the lab, then islands (Bit) | M | T-CORE-12 | R-CORE-3 |
 | T-CORE-10 | The closure as a complementarity solve, if the measurements after Stage 132 ask for it (Δ) | L | T-CORE-6 | R-CORE-1 |
-| T-LAB-0 | The lab holds its species and reaction tables (Bit). Stage 148 | S | — | R-LAB-1 |
+| T-LAB-0 | The lab holds its species and reaction tables (Bit). Stage 148 (`docs/TDD_148_TABLES.md`), landed | S | — | R-LAB-1 |
 | T-LAB-1 | State declared once: save, load and digest made from it; saves by id; migrations (Bit) | L | T-LAB-0 | R-LAB-1 |
 | T-LAB-2 | Commands as entries with handlers; refusals by id; a digest by revision (Bit) | M | T-LAB-1 | R-LAB-1 |
 | T-LAB-5 | Items as components, kind by kind (Bit) | L | T-LAB-1, T-LAB-2 | R-LAB-1 |

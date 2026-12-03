@@ -515,6 +515,7 @@ auto Lab::Impl::set_walls() -> void {
 						conductance = across(area, bed / std::max(0.5 * bed_cm * 1e-2, 1e-4));
 					} else if (on_floor(c.cell) && wet && !(split && c.cell == x.cell)) {
 						bubbles::Floor f;
+						f.table = &table(); // (Stage 148)
 						f.floor_m2 = area;
 						f.perimeter_m = 2.0 * 3.14159265358979323846 * r.radius * 1e-2 * wall_of(c.cell);
 						f.depth_m = depth_m;
@@ -531,7 +532,7 @@ auto Lab::Impl::set_walls() -> void {
 							f.nucleating = nucleating;
 							q = bubbles::floor_through(f, wall_k - 273.15, resistance);
 						}
-						conductance = std::max(q.heat_w / std::max(wall_k - cell_k, 1e-9), across(area, walls::into_water(f.floor_m2 / std::max(f.perimeter_m, 1e-9), wall_k, cell_k, &world().snapshot_cell(c.cell))));
+						conductance = std::max(q.heat_w / std::max(wall_k - cell_k, 1e-9), across(area, walls::into_water(f.floor_m2 / std::max(f.perimeter_m, 1e-9), wall_k, cell_k, &world().snapshot_cell(c.cell), &table())));
 						m.decides = true;
 						m.nucleating = nucleating;
 					} else if (on_floor(c.cell)) {
@@ -542,7 +543,7 @@ auto Lab::Impl::set_walls() -> void {
 					// (what it touches: its inside's area by the share of its height, its wall hardly sloping in 5 mm)
 					const double per_cm = r.inside_cm2 * 1e-4 / (r.to - r.from) * wall_of(c.cell); // (Stage 112: a side's arc of it)
 					if (b > a && wet) {
-						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell)));
+						conductance += across((b - a) * per_cm, walls::into_water(depth_m, wall_k, cell_k, &world().snapshot_cell(c.cell), &table()));
 					}
 					if (c.cell == x.cell && std::min(r.to, brim) > surface) {
 						conductance += across((std::min(r.to, brim) - std::max(r.from, surface)) * per_cm, walls::into_air(std::max(dry_m, 1e-3), wall_k, cell_k));
@@ -647,13 +648,13 @@ auto Lab::Impl::set_facings() -> void {
 				if (r.floor) {
 					if (f.cell == lowest) {
 						const double area = r.outside_cm2 * 1e-4, scale = std::max(2.0 * r.radius * 1e-2, 1e-3);
-						conductance = wet ? across(area, walls::into_water(scale, ring_k, k, &world().snapshot_cell(f.cell))) : across(area, walls::into_air(scale, ring_k, k));
+						conductance = wet ? across(area, walls::into_water(scale, ring_k, k, &world().snapshot_cell(f.cell), &table())) : across(area, walls::into_air(scale, ring_k, k));
 					}
 				} else {
 					const double rf = foot + r.from, rt = foot + r.to, per_cm = r.outside_cm2 * 1e-4 / std::max(r.to - r.from, 1e-9);
 					const double a = std::max(rf, from), b = std::min(rt, to);
 					if (b > a && wet) {
-						conductance += across((b - a) * per_cm, walls::into_water(std::max(depth_m, 1e-3), ring_k, k, &world().snapshot_cell(f.cell)));
+						conductance += across((b - a) * per_cm, walls::into_water(std::max(depth_m, 1e-3), ring_k, k, &world().snapshot_cell(f.cell), &table()));
 					}
 					if (f.cell == o.cell) { // over the other's liquid, within its walls: its gas
 						const double dry_from = std::max(rf, surface), dry_to = std::min(rt, go->height);

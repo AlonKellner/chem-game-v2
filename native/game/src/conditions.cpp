@@ -3,6 +3,7 @@
 
 #include "chem/species.hpp"
 #include "lab/glassware.hpp"
+#include "lab/tables.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -16,11 +17,10 @@ bool fixed(const std::string &what) {
 	return what == "celsius" || what == "gas_ml" || what == "condensed_ml" || what == "liquid_ml" || what == "solid_ml" || what == "mass_g" || what == "kpa" || what == "valve" ||
 			what == "fill" || what == "met" || what == "ph" || what == "us_cm" || what == "bubbles_cm" || what == "reads_g" || what == "mark_off_ml" || what == "scale_ml" || what == "tap" ||
 			what == "absorbance" || what == "nm" || what == "holder" || what == "suspended" || what == "plunger_ml" || what == "reading_c" || what == "hand_n" || what == "locked" ||
-			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts";
+			what == "flame_umol" || what == "tubes" || what == "liquids" || what == "rise_mm" || what == "column_mm" || what == "head_mm" || what == "volts" || what == "amps" || what == "set_volts" || what == "set_amps";
 }
 
-bool is_gas(const std::string &species) {
-	const chem::SpeciesTable &table = chem::builtin_species();
+bool is_gas(const chem::SpeciesTable &table, const std::string &species) {
 	const chem::SpeciesId s = table.find(species);
 	return table.has(s) && table.species(s).phase == chem::Phase::Gas;
 }
@@ -56,8 +56,7 @@ std::string grouped(double v) {
 }
 
 // "H2O(l)": as the readout names a species
-std::string species_name(const std::string &id) {
-	const chem::SpeciesTable &table = chem::builtin_species();
+std::string species_name(const chem::SpeciesTable &table, const std::string &id) {
 	const chem::SpeciesId s = table.find(id);
 	if (!table.has(s)) {
 		return id;
@@ -70,8 +69,7 @@ std::string species_name(const std::string &id) {
 // (Stage 63) a retired formula unit (copper sulfate, the acid, ...) read from what an item holds, which is its ions:
 // as many of it as the item's dissolved matter makes (chem::formula_units: each element's, and the hydrogen ions').
 // false for any other species.
-bool unit_mol(const std::vector<SubstanceView> &contents, const std::string &species, double &mol) {
-	const chem::SpeciesTable &table = chem::builtin_species();
+bool unit_mol(const chem::SpeciesTable &table, const std::vector<SubstanceView> &contents, const std::string &species, double &mol) {
 	const chem::SpeciesId id = table.find(species);
 	if (!table.has(id) || !table.species(id).retired) {
 		return false;
@@ -86,10 +84,15 @@ bool unit_mol(const std::vector<SubstanceView> &contents, const std::string &spe
 	return true;
 }
 
+// (Stage 148) the table an item of a view is read by: the one it names, else its view's (lab/tables.hpp)
+const chem::SpeciesTable &table_of_item(const LabView &view, const ItemView &v) {
+	return table_of(v.table != nullptr ? v.table : view.table);
+}
+
 } // namespace
 
-double mol_of(const std::vector<SubstanceView> &contents, const std::string &species) {
-	if (double mol = 0.0; unit_mol(contents, species, mol)) {
+double mol_of(const std::vector<SubstanceView> &contents, const std::string &species, const chem::SpeciesTable *table) {
+	if (double mol = 0.0; unit_mol(table_of(table), contents, species, mol)) {
 		return mol;
 	}
 	double mol = 0.0;
@@ -109,8 +112,8 @@ const ItemView *item_of(const LabView &view, const std::string &id) {
 }
 
 double grams(const ItemView &v, const std::string &species) {
-	if (double mol = 0.0; unit_mol(v.contents, species, mol)) {
-		const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::SpeciesTable &table = table_of(v.table); // (Stage 148)
+	if (double mol = 0.0; unit_mol(table, v.contents, species, mol)) {
 		return mol * static_cast<double>(table.molar_mass_ug(table.find(species))) * 1e-6;
 	}
 	double g = 0.0;
@@ -132,7 +135,7 @@ const SubstanceView *substance(const ItemView &v, const std::string &species) {
 }
 
 double purity(const ItemView &v, const std::string &species) {
-	if (is_gas(species)) {
+	if (is_gas(table_of(v.table), species)) {
 		return gas_share(v, species);
 	}
 	double all = 0.0; // the solids and liquids, by mass, the walls not counted
@@ -190,8 +193,13 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return q.what == "nm" ? std::optional<double>(v->nm) : q.what == "absorbance" ? v->absorbance : q.what == "holder" ? v->holder_c : std::nullopt; // (holder: Stage 56)
 	}
-	if (q.what == "volts" || v->kind == "multimeter" || v->kind == "electrode") { // (Stage 110) a multimeter's display: none with a lead off
-		return v->kind == "multimeter" && q.what == "volts" ? v->volts : std::nullopt;
+	if (q.what == "set_volts" || q.what == "set_amps") { // (Stage 151) what a supply is set to
+		return v->kind != "supply" ? std::nullopt : std::optional<double>(q.what == "set_volts" ? v->set_volts : v->set_amps);
+	}
+	if (q.what == "volts" || q.what == "amps" || v->kind == "multimeter" || v->kind == "electrode" || v->kind == "supply") {
+		// (Stage 110) a multimeter's display: none with a lead off; (Stage 151) its mA input's, a supply's two
+		const bool reads = v->kind == "multimeter" || v->kind == "supply";
+		return !reads ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
 	}
 	if (q.what == "reads_g" || v->kind == "balance") { // a balance's display (Stage 50): none while it is off
 		return v->kind == "balance" && q.what == "reads_g" && !v->overload ? v->display_g : std::nullopt;
@@ -252,7 +260,7 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		return v->syringe ? std::optional<double>(v->plunger_locked ? 1.0 : 0.0) : std::nullopt;
 	}
 	if (q.what == "liquids") { // (Stage 99) how many liquids that do not mix stand in it, one over another
-		const chem::SpeciesTable &table = chem::builtin_species();
+		const chem::SpeciesTable &table = table_of_item(view, *v);
 		const auto add = [&](chem::CellState &state, const std::vector<SubstanceView> &contents) {
 			state.amount.resize(static_cast<size_t>(table.species_count()), 0);
 			for (const SubstanceView &s : contents) {
@@ -306,8 +314,8 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		return all;
 	}
 	double g = 0.0, mol = 0.0, count = 0.0, size = 0.0, ml = 0.0;
-	if (unit_mol(v->contents, q.what, mol)) { // (Stage 63) a retired formula unit: what its ions make
-		const chem::SpeciesTable &table = chem::builtin_species();
+	const chem::SpeciesTable &table = table_of_item(view, *v); // (Stage 148)
+	if (unit_mol(table, v->contents, q.what, mol)) { // (Stage 63) a retired formula unit: what its ions make
 		const chem::SpeciesId id = table.find(q.what);
 		g = mol * static_cast<double>(table.molar_mass_ug(id)) * 1e-6;
 		ml = mol * chem::molar_volume_at(table, table.species(id), v->celsius + 273.15) * 1e6; // at its temperature (Stage 67)
@@ -337,8 +345,9 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		out.push_back(Quantity{ item.id, "valve", "g" });
 		return out;
 	}
-	if (item.kind == "multimeter") { // (Stage 110) what it reads
+	if (item.kind == "multimeter" || item.kind == "supply") { // (Stage 110) what it reads; (Stage 151) its mA input's, a supply's
 		out.push_back(Quantity{ item.id, "volts", "g" });
+		out.push_back(Quantity{ item.id, "amps", "g" });
 		return out;
 	}
 	if (item.kind == "electrode") {
@@ -394,7 +403,7 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 
 QuantityKind kind_of(const Quantity &q) {
 	if (q.what == "fill" || q.what == "valve" || q.what == "met" || q.what == "reads_g" || q.what == "tap" || q.what == "absorbance" || q.what == "nm" || q.what == "holder" || q.what == "hand_n" ||
-			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts") {
+			q.what == "locked" || q.what == "flame_umol" || q.what == "tubes" || q.what == "liquids" || q.what == "rise_mm" || q.what == "column_mm" || q.what == "head_mm" || q.what == "volts" || q.what == "amps" || q.what == "set_volts" || q.what == "set_amps") {
 		return QuantityKind::Other;
 	}
 	return fixed(q.what) ? QuantityKind::Vessel : QuantityKind::Material;
@@ -462,8 +471,11 @@ std::string unit(const Quantity &q) {
 	if (q.what == "celsius" || q.what == "reading_c") {
 		return "C";
 	}
-	if (q.what == "volts") { // (Stage 110)
+	if (q.what == "volts" || q.what == "set_volts") { // (Stage 110; Stage 151 a supply's setting)
 		return "V";
+	}
+	if (q.what == "amps" || q.what == "set_amps") { // (Stage 151)
+		return "A";
 	}
 	if (q.what == "valve" || q.what == "fill" || q.what == "tap" || q.what == "suspended") {
 		return "%";
@@ -507,7 +519,7 @@ std::string unit(const Quantity &q) {
 	return q.measure == "count" ? "" : q.measure == "size" ? "um" : q.measure == "purity" ? "%" : q.measure == "mol" ? "mol" : q.measure == "ml" ? "mL" : "g";
 }
 
-std::string label(const LabView &, const Quantity &q) {
+std::string label(const LabView &view, const Quantity &q) {
 	std::string what;
 	if (q.what == "celsius") {
 		what = "temperature";
@@ -525,6 +537,12 @@ std::string label(const LabView &, const Quantity &q) {
 		what = "reading";
 	} else if (q.what == "volts") {
 		what = "voltage";
+	} else if (q.what == "amps") {
+		what = "current"; // (Stage 151)
+	} else if (q.what == "set_volts") {
+		what = "voltage set";
+	} else if (q.what == "set_amps") {
+		what = "current's limit";
 	} else if (q.what == "absorbance") {
 		what = "absorbance";
 	} else if (q.what == "nm") {
@@ -572,7 +590,7 @@ std::string label(const LabView &, const Quantity &q) {
 	} else if (q.what == "met") {
 		what = "met";
 	} else {
-		what = species_name(q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : "");
+		what = species_name(table_of(view.table), q.what) + (q.measure == "count" ? " particles" : q.measure == "size" ? " particle size" : q.measure == "purity" ? " purity" : q.measure == "mol" ? " amount" : q.measure == "ml" ? " volume" : "");
 	}
 	const std::string u = unit(q);
 	return q.item + ": " + what + (u.empty() ? "" : " (" + u + ")");
@@ -602,6 +620,15 @@ std::string shown(const Quantity &q, double value) {
 	}
 	if (q.what == "volts") { // (Stage 110) to a multimeter's last digit
 		return fmt("%.3f V", value);
+	}
+	if (q.what == "amps") { // (Stage 151) in mA, to its 60 mA range's last digit
+		return fmt("%.2f mA", 1000.0 * value);
+	}
+	if (q.what == "set_volts") { // (Stage 151) a supply's settings, to their steps
+		return fmt("set to %.2f V", value);
+	}
+	if (q.what == "set_amps") {
+		return fmt("set to %.3f A", value);
 	}
 	if (q.what == "reads_g") { // to an analytical balance's 0.1 mg (Stage 50)
 		return fmt("%.4f g", value);
@@ -664,9 +691,9 @@ void scales(const Quantity &q, double out[3]) {
 	}
 }
 
-std::vector<std::string> goal_quantities() {
+std::vector<std::string> goal_quantities(const chem::SpeciesTable &table) {
 	std::vector<std::string> out{ "celsius", "liquid_ml", "gas_ml", "ph" };
-	for (const chem::SpeciesDef &s : chem::builtin_species().all_species()) {
+	for (const chem::SpeciesDef &s : table.all_species()) {
 		if (!s.wall) {
 			out.emplace_back(s.id);
 		}
@@ -674,8 +701,7 @@ std::vector<std::string> goal_quantities() {
 	return out;
 }
 
-bool valid(const Quantity &q, std::string &why) {
-	const chem::SpeciesTable &table = chem::builtin_species();
+bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why) {
 	if (q.what == "flame_umol" && q.measure != "g") {
 		// (Stage 90) one element of a flame's load, by its symbol
 		for (int e = 0; e < table.element_count(); ++e) {
@@ -977,7 +1003,7 @@ bool holds(const Cond &c, const CondContext &x) {
 			// and what a listed substance is in water (carbon dioxide dissolved, and the hydrogen carbonate it makes): a
 			// dissolved species whose every element but hydrogen and oxygen is a listed substance's
 			if (!listed && water && s.phase == 'a') {
-				const chem::SpeciesTable &table = chem::builtin_species();
+				const chem::SpeciesTable &table = table_of_item(x.view, v); // (Stage 148)
 				const chem::SpeciesId id = table.find(s.species);
 				bool own = table.has(id);
 				for (int e = 0; own && e < table.element_count(); ++e) {

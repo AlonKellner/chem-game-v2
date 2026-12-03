@@ -192,8 +192,8 @@ auto Ui::Impl::goal_press(float x, float y) -> bool {
 	return false;
 }
 
-auto Ui::Impl::what_name(const std::string &what) -> std::string {
-	const std::string full = label(LabView{}, Quantity{ "", what, "g" });
+auto Ui::Impl::what_name(const std::string &what) const -> std::string {
+	const std::string full = label(view, Quantity{ "", what, "g" });
 	const std::string name = full.substr(full.find(": ") + 2);
 	const size_t unit_at = name.rfind(" (");
 	return unit_at == std::string::npos || name.back() != ')' ? name : name.substr(0, unit_at);
@@ -220,7 +220,7 @@ auto Ui::Impl::edit_goal(int k) -> void {
 
 auto Ui::Impl::goal_edit_press(float x, float y) -> void {
 	if (pick_row >= 0) {
-		const std::vector<std::string> all = goal_quantities();
+		const std::vector<std::string> all = goal_quantities(lab_table());
 		for (int i = 0; i < static_cast<int>(all.size()); ++i) {
 			if (goal_pick(i).has(x, y) && allowed_click("edit:pick:" + all[static_cast<size_t>(i)])) {
 				GoalTerm &t = draft.terms[static_cast<size_t>(pick_row)];

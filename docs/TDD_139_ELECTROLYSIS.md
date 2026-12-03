@@ -90,7 +90,7 @@ and the meter were (the refactor's T-LAB-5 takes the three kinds together later)
 
 ## Open
 
-- 139.5 to 139.7: Stage 151.
+- 139.5 to 139.7: Stage 151 (`docs/TDD_151_ELECTROLYSIS_EXPERIMENTS.md`).
 - Graphite's n and k (Djurišić and Li 1999) with its drawing, Stage 151.
 - Zinc's hydrogen (zinc corrodes in acid) is not listed: no source read.
 - Copper's cuprous chemistry (Richards' small losses and gains) is not modelled.

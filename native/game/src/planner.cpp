@@ -19,9 +19,8 @@ int nu_of(const chem::Reaction &r, chem::SpeciesId s) {
 
 } // namespace
 
-std::vector<int> makers(chem::SpeciesId species) {
+std::vector<int> makers(std::span<const chem::Reaction> all, chem::SpeciesId species) {
 	std::vector<int> out;
-	const auto all = chem::builtin_reactions();
 	for (size_t k = 0; k < all.size(); ++k) {
 		if (nu_of(all[k], species) > 0) {
 			out.push_back(static_cast<int>(k));
@@ -30,9 +29,8 @@ std::vector<int> makers(chem::SpeciesId species) {
 	return out;
 }
 
-Plan work_back(const chem::SpeciesTable &table, chem::SpeciesId target, double target_g, const std::vector<Step> &route) {
+Plan work_back(const chem::SpeciesTable &table, std::span<const chem::Reaction> all, chem::SpeciesId target, double target_g, const std::vector<Step> &route) {
 	Plan out;
-	const auto all = chem::builtin_reactions();
 	if (route.empty()) {
 		out.why = "choose the reaction that makes it";
 		return out;

@@ -388,6 +388,20 @@
 			"tutorial": "tutorials/galvanic_cell.json"
 		},
 		{
+			"id": "electroplating",
+			"title": "Copper plated by a current",
+			"summary": "Two copper rods in acid copper sulfate and a bench supply holding 0.2 A, a multimeter in series: the cathode weighed before and after ten minutes gains the copper the charge brought out of the solution. Faraday's constant from Q M / 2 dm.",
+			"bench": "benches/electroplating.json",
+			"tutorial": "tutorials/electroplating.json"
+		},
+		{
+			"id": "iodide_electrolysis",
+			"title": "Potassium iodide split by a current",
+			"summary": "Two graphite rods in potassium iodide with phenolphthalein, a bench supply at 6 V: the cathode's side turns pink and bubbles with hydrogen, the anode's turns yellow-brown with iodine. What each electrode does to the solution beside it.",
+			"bench": "benches/iodide_electrolysis.json",
+			"tutorial": "tutorials/iodide_electrolysis.json"
+		},
+		{
 			"id": "gravimetric",
 			"title": "Chloride by weight",
 			"summary": "An unknown chloride solution's silver chloride, brought out by silver nitrate, filtered into a weighed crucible, washed, dried in the oven to constant mass and weighed: its chloride's concentration.",

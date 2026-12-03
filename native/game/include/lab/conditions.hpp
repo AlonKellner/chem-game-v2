@@ -43,10 +43,10 @@ std::string shown(const Quantity &q, double value);
 // the three nudge steps for the editor, largest first
 void scales(const Quantity &q, double out[3]);
 // what a goal's term can measure of what is handed in (§13.5): the temperature,
-// the liquid, the gas, then every species of the tables that is not a wall
-std::vector<std::string> goal_quantities();
-// a known quantity name (one of the five, or a species of the tables) and measure
-bool valid(const Quantity &q, std::string &why);
+// the liquid, the gas, then every species of the table that is not a wall (Stage 148: the lab's, lab/tables.hpp)
+std::vector<std::string> goal_quantities(const chem::SpeciesTable &table);
+// a known quantity name (one of the five, or a species of the table) and measure
+bool valid(const chem::SpeciesTable &table, const Quantity &q, std::string &why);
 
 const char *op_name(Comparison::Op op); // "above", "below", "at least", ...
 bool op_of(std::string_view name, Comparison::Op &op); // "above", "below", "at_least", "at_most", "reaches", "between", "outside"
@@ -62,7 +62,8 @@ bool meets(const Comparison &c, double now, std::optional<double> before);
 // as many of it as the item's dissolved matter could make, element by element.
 double grams(const ItemView &v, const std::string &species);
 // the moles of a species in what an item (or a layer of it) holds, a retired formula unit's as above
-double mol_of(const std::vector<SubstanceView> &contents, const std::string &species);
+// (Stage 148: `table`, the one its item names, ItemView::table; none: the built-in one)
+double mol_of(const std::vector<SubstanceView> &contents, const std::string &species, const chem::SpeciesTable *table = nullptr);
 double purity(const ItemView &v, const std::string &species);
 const SubstanceView *substance(const ItemView &v, const std::string &species);
 const ItemView *item_of(const LabView &view, const std::string &id);
