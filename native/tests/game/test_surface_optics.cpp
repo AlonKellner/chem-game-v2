@@ -75,7 +75,7 @@ TEST_CASE("surface optics: a beaker of water's scene carries its meniscus, 3.86 
 	const lab::OpticsScene &scene = ui->optics();
 	const Seen beaker = seen(scene, "beaker");
 	const double *surface = beaker.lie + L::SURFACE_LIE;
-	CHECK(beaker.lie[14] == 1.0);
+	CHECK(beaker.lie[14] == 2.0); // it holds liquid, whose surface has a shape nowhere under its level
 	CHECK(surface[0] == 1.0); // an edge about the level's cut
 	const lab::glass::Vessel *made = lab::glass::find("beaker", 250.0);
 	REQUIRE(made != nullptr);

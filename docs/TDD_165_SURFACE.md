@@ -22,7 +22,8 @@ had listed the shape as planned since 2026-11-20.
 | 165.2 | What lies in a vessel (`contents::lying`): the edge at each end of the level's line, a pool on a level floor, its going over to the level surface; H1 with the shape, H3's sweeps | done |
 | 165.3 | The picture: the shapes' head grown to 15 vec4s (`SURFACE_LIE`); the truth's tracer and the pass's meet the edge (a core's surfaces 7 and 8); `ItemView` carries the liquid's length and angles | done |
 | 165.4 | Tests in the picture: the scene carries a meniscus; O9 through it (the pass's rays are the truth's); the rows it stands in change | done |
-| 165.5 | Docs; the GPU's cost (`make pass-cost`), the commit gate and the pre-land; the user's look at it | open |
+| 165.5 | The GPU: its picture against the truth (O4), the pass in single precision (O15, O16), its cost (`make pass-cost`, against the commit before the pass changed, turn about) | done |
+| 165.6 | Docs, the commit gate and the pre-land; the user's look at it | open |
 
 ## What it does
 
@@ -44,10 +45,46 @@ had listed the shape as planned since 2026-11-20.
 - A cell of water at 20 C: `2 l²` = 14.86 mm² against Richards and Carver's 14.877 (0.1 %).
 - O9 through a beaker's meniscus: 140 rays from under the level to over the edge's top, the pass's landing within
   1e-3 px of the truth's and its chord within 1e-4 cm, every one.
-- The GPU's cost: to be measured (`make pass-cost`) before the stage is asked of the user.
+- **O4 on the GPU** (`make screenshots`): each picture's visible pixels as TDD 136 left them or fewer (3_pour_panel 8,
+  6_monitor_editor 3, 4_boiling 4, 4_infrared 1, 5_crystals, 10_notices and 13_debug 3 where 4, 14_held 5 where 6,
+  7_chosen 1, the rest 0; the worst 14, the infrared flame's foot).
+- **O15** (the pass's rays in single precision): a body with a shaped surface has some 0.3 to 0.7 % of its rays go
+  another way in single precision, where one with a level surface has 0.04 % at most (`LAB_O15_PRINT=1`): a ray in a
+  meniscus's wedge is turned back between the glass and the curved surface many times, and such a ray is thrown wide
+  by its first meeting's last digit in any arithmetic (O15's own note). The play's three frames hold (0.2 % of all
+  their rays against O15's 0.5 %). Two things were found by it and mended: where the surface is level the edge's
+  search and the level's own both met it and a rounding chose which (the edge's search now leaves the level part to
+  the level, surface 0); and an edge thinner at the glass than single precision's tolerances (`EDGE_LEAST`).
+- **The GPU's cost** (`make pass-cost` on an Apple M3 Pro, the commit before the pass changed and this one turn
+  about, twice, a machine busy with other sessions; ms a frame, before and after):
+
+  | Mark | Before | After |
+  |---|---|---|
+  | settled | 6.9, 6.7 | 6.9, 8.0 (one frame of 20 ms in it) |
+  | poured | 10.2, 10.2 | 10.1, 10.2 |
+  | stirred | 20.2, 20.6 | 23.6, 24.1 |
+  | fast (600x) | 10.7, 11.1 | 11.9, 12.0 |
+  | restart | 10.6, 10.6 | 10.4, 10.5 |
+
+  Stirring costs 3.4 ms more (17 %), the fast mark 1.0. By the same build with its surfaces level (a switch, not
+  kept): 1.5 ms of stirring's is paid by every vessel under the longer source, the rest by the stirred flask's
+  meniscus. What was tried: the liquid's flag says whether its surface has a shape, so a level one reads nothing more
+  of the head (this brought pouring and the restart back to where they were); the new surfaces' places are asked of
+  the surface itself and not of `inside_medium` on either side; a ray away from the surface's heights is turned away
+  before anything is computed; `inside_medium` without its new branch costs 1.3 ms less (measured, not kept: it is
+  the branch). Reading the head's vec4s only as they are asked for in `inside_medium` stopped the pass starting in a
+  window (no error printed, no frame in ten minutes) and was taken back.
+- **A word GLSL reserves.** `half` as a variable passed every engine-free gate (the source compiles as C++ there)
+  and stopped the pass compiling in a window: found by `make screenshots`. The ctest `shader_words` now fails on any
+  such name (with a self-test).
 
 ## Open
 
+- **Stirring's cost**: 3.4 ms a frame more (above), on the mark that was already the pass's worst (TDD 136: 21 ms,
+  accepted for now). The user's choice at the stage's test: take it, or hold the stage for it. What is left to try:
+  the edge's place found in closed form or by a few steps of false position where it is halved 26 times; the
+  meniscus's wedge given fewer meetings; the tracer asking what a ray is in once a crossing, not twice a candidate
+  (which would cheapen every vessel). Stage 167 (T-REN-3, another session's) changes what a stirred frame traces.
 - **The simulation reads the level surface.** A pool wets less floor and shows less surface than the film the
   simulation heats and evaporates. Following the pool there (the wetted floor of `lab_vessels.cpp`, the surface a
   liquid evaporates from) is a change of behaviour for a few millilitres in a wide vessel: the records would judge
@@ -67,5 +104,8 @@ had listed the shape as planned since 2026-11-20.
   between two liquids stays level.
 - **A vessel standing in a bath**: its outer wall has no edge from the bath's liquid (the bath's surface meets its
   own wall alone).
-- The truth's picture is grainy where rays graze the edge at the wall (seen at 6x); the pass's settled picture is to
-  be looked at there.
+- The truth's picture is grainy where rays graze the edge at the wall (seen at 6x): the wedge's many meetings, above;
+  the pass's settled picture is to be looked at there.
+- **A core's new surfaces are not asked of `inside_medium`** in the pass (the truth asks, as of every surface): a
+  depressed edge (mercury's) inside a vortex's reach, or a pool's end under sediment, would be met where nothing
+  changes; the ray goes on as it was, one meeting spent.

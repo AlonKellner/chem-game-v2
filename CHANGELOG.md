@@ -15,8 +15,12 @@
   head 15 vec4s a body (`SURFACE_LIE`), so the renderer's key and every supply's picture are made again.
 - The track's requirements and stages: `docs/roadmap/REQUIREMENTS.md` (R-LIQ-1 to R-LIQ-8, the user's of
   2026-12-03), `docs/roadmap/ROADMAP.md` (T-LIQ-1 to T-LIQ-7).
-- Open (TDD 165): the simulation reads the level surface (a pool's wetted floor and its surface are the picture's
-  alone); the tray's liquid is not drawn; a pool only upright, on a level floor.
+- The GPU (`docs/TDD_165_SURFACE.md`, What was measured): O4 at its known counts or fewer; settled, poured and
+  restarting frames cost what they did; a stirred frame 3.4 ms more (20.4 to 23.8 ms) and the fast mark 1.0.
+  New ctest `shader_words`: the per-pixel source names nothing by a word GLSL reserves (`half` passed every
+  engine-free gate and stopped the pass compiling in a window).
+- Open (TDD 165): stirring's cost; the simulation reads the level surface (a pool's wetted floor and its surface are
+  the picture's alone); the tray's liquid is not drawn; a pool only upright, on a level floor.
 
 ## 0.164.0 (2026-12-03, Stage 164; the lab's steps on a thread of their own)
 

@@ -1274,14 +1274,18 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				std::fill(surface, surface + 12, 0.0);
 				if (shaped_surface) {
 					surface[0] = l.pooled ? 2.0 : 1.0;
-					surface[1] = drawn(l.foot_x);
-					surface[2] = drawn(l.foot_y);
+					surface[10] = drawn(l.foot_x);
+					surface[11] = drawn(l.foot_y);
 					surface[4] = std::max(drawn(l.foot_across), grain);
 					surface[5] = std::max(drawn(l.foot_deep), grain);
 					surface[6] = drawn(l.edge_lo.height);
 					surface[7] = std::max(drawn(l.edge_lo.width), std::fabs(surface[6]));
 					surface[8] = drawn(l.edge_hi.height);
 					surface[9] = std::max(drawn(l.edge_hi.width), std::fabs(surface[8]));
+					surface[1] = std::min(std::min(surface[6], surface[8]), 0.0);
+					surface[2] = std::max(std::max(surface[6], surface[8]), 0.0);
+					// (and whether it holds liquid says which: 2 a surface nowhere under its level, 3 one that may be)
+					lie[14] = l.pooled || surface[1] < 0.0 ? 3.0 : 2.0;
 				}
 				// (Stage 53) its parts' temperatures by height: its wall's rings, each at its own; its layers, each at its
 				// own (a vessel of one layer: its one temperature, the body's)

@@ -29,9 +29,11 @@ namespace optics_layout {
 // from the lowest (cm along up, as the liquid's level); and each stratum's set of spectra from the lowest (STRATA_SETS:
 // its liquid's index row and k row are the stratum's own).
 // (Stage 165) Its thirteenth to fifteenth vec4s: its liquid's surface's shape (GAME_SPEC §11, lab/surface.hpp; from
-// SURFACE_LIE): whether (0 level, 1 an edge about the level's cut, 2 a pool that ends at its footprint), the
-// footprint's middle (x, y; cm in its frame), one spare; the footprint's half width and half depth, its edge's
-// arc's height and width at the start of the level's line; and at its end, two spare.
+// SURFACE_LIE): whether (0 level, 1 an edge about the level's cut, 2 a pool that ends at its footprint), the lowest
+// and the highest it stands over its level (cm), one spare; the footprint's half width and half depth, its edge's
+// arc's height and width at the start of the level's line; and at its end, and the footprint's middle (x, y; cm in
+// its frame). Whether it holds liquid (its fifteenth number) is then 2 (a surface nowhere under its level) or 3 (one
+// that may be: a pool, mercury's), where a level surface's is 1.
 inline constexpr int SHAPE_BLOCK = 15;
 inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye

@@ -349,8 +349,8 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		// (Stage 165) its liquid's surface's shape
 		const double *surface = block + optics_layout::SURFACE_LIE;
 		inside.edge = static_cast<int>(surface[0]);
-		inside.foot_x = surface[1];
-		inside.foot_y = surface[2];
+		inside.foot_x = surface[10];
+		inside.foot_y = surface[11];
 		inside.foot_across = surface[4];
 		inside.foot_deep = surface[5];
 		inside.lo_height = surface[6];
@@ -1868,11 +1868,14 @@ std::string check_O15(const OpticsScene &scene, OpticsPassageOf single) {
 	const OpticsPassageOf held = single != nullptr ? single : passage_single;
 	constexpr double CLOSE = 1.0e-3;
 	int64_t rays = 0, astray = 0, loose = 0;
+	// (Stage 165: LAB_O15_PRINT=1) each body's own count, where one body carries the scene's
+	const bool print = std::getenv("LAB_O15_PRINT") != nullptr;
 	for (int body = 0; body < optics_layout::MAX_BODIES; ++body) {
 		const double *head = &scene.shapes_exact[static_cast<size_t>(body) * optics_layout::SHAPE_BLOCK * 4];
 		if (head[0] < 0.0) {
 			continue;
 		}
+		const int64_t rays_before = rays, astray_before = astray, loose_before = loose;
 		const double *shape = &scene.shapes_exact[static_cast<size_t>(head[0]) * 4];
 		const int patches = static_cast<int>(shape[0]);
 		const double reach = shape[1];
@@ -1923,6 +1926,10 @@ std::string check_O15(const OpticsScene &scene, OpticsPassageOf single) {
 					}
 				}
 			}
+		}
+		if (print) {
+			std::fprintf(stderr, "O15 body %d (turned %.3f, its surface %.0f): of %lld rays, %lld go another way and %lld leave elsewhere\n", body, head[3], head[optics_layout::SURFACE_LIE],
+					static_cast<long long>(rays - rays_before), static_cast<long long>(astray - astray_before), static_cast<long long>(loose - loose_before));
 		}
 	}
 	if (rays == 0) {

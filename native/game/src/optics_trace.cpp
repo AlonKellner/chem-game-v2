@@ -290,7 +290,9 @@ double arc_over(double height, double width, double from_edge) {
 double edge_over(const Inside &in, double along, double into) {
 	const double q = std::sqrt(along * along + into * into);
 	const double share = q > 0.0 ? 0.5 * (1.0 + along / q) : 0.5;
-	return arc_over(in.lo_height + (in.hi_height - in.lo_height) * share, in.lo_width + (in.hi_width - in.lo_width) * share, (1.0 - std::min(q, 1.0)) * in.foot_across);
+	// (within EDGE_LEAST of the glass as at that distance: the pass's own rule, for single precision's sake)
+	constexpr double EDGE_LEAST = 5.0e-4;
+	return arc_over(in.lo_height + (in.hi_height - in.lo_height) * share, in.lo_width + (in.hi_width - in.lo_width) * share, std::max((1.0 - std::min(q, 1.0)) * in.foot_across, EDGE_LEAST));
 }
 // how far a place stands over the liquid's surface, by the room's up (under it: less than nothing)
 double edge_gap(const Inside &in, const Vec3 &p) {
@@ -416,7 +418,8 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 			}
 		};
 		double in0, in1, out0, out1, far0, far1;
-		ring(std::max(1.0 - std::max(in.lo_width, in.hi_width) / in.foot_across, 0.0), in0, in1);
+		const double flat_within = std::max(1.0 - std::max(in.lo_width, in.hi_width) / in.foot_across, 0.0);
+		ring(flat_within, in0, in1);
 		ring(1.0, out0, out1);
 		ring(3.0, far0, far1);
 		if (in.edge >= 2) { // a pool ends at its footprint
@@ -446,9 +449,13 @@ int inside_crossings(const Inside &in, const Vec3 &o, const Vec3 &u, double t[IN
 					next = at;
 				}
 			}
+			// (a stretch within the ring's inner circle is over the level part of the surface: the level's own to
+			// meet, surface 0, and not this one's too)
+			const double along_mid = a0 + a1 * 0.5 * (here + next), into_mid = w0 + w1 * 0.5 * (here + next);
+			const bool level_part = along_mid * along_mid + into_mid * into_mid < flat_within * flat_within;
 			for (int part = 0; part < 2; ++part) {
 				const double stop = part == 0 ? 0.5 * (here + next) : next, gap_stop = gap(stop);
-				if ((gap_here > 0.0) != (gap_stop > 0.0)) {
+				if (!level_part && (gap_here > 0.0) != (gap_stop > 0.0)) {
 					double lo = here, hi = stop;
 					for (int k = 0; k < 60; ++k) {
 						const double mid = 0.5 * (lo + hi);
