@@ -474,6 +474,12 @@ if(CHEM_BUILD_TESTS)
     find_package(Python3 COMPONENTS Interpreter REQUIRED)
     # the Godot host's GDScript stays under budget
     add_test(NAME gdscript_budget COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_gdscript_budget.py)
+    # (Stage 165) the per-pixel source names nothing by a word GLSL reserves: only a window compiles it as GLSL
+    add_test(NAME shader_words COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_words.py)
+    add_test(NAME shader_words_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_shader_words.py --self-test)
+    foreach(t shader_words shader_words_self_test)
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_shader_words.py" "reads:native/game/shader")
+    endforeach()
     # every number in data/ has a known origin, measured ones held to their source by a test (CLAUDE.md)
     # the supplies' pictures from a store every tree shares, by key: none captured twice (Stage 93)
     add_test(NAME pictures_store COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_pictures.py $<TARGET_FILE:chem_tool>)

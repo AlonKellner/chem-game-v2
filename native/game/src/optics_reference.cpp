@@ -346,6 +346,17 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.pile_deep = block[25];
 		inside.pile_x = block[26];
 		inside.pile_y = block[27];
+		// (Stage 165) its liquid's surface's shape
+		const double *surface = block + optics_layout::SURFACE_LIE;
+		inside.edge = static_cast<int>(surface[0]);
+		inside.foot_x = surface[1];
+		inside.foot_y = surface[2];
+		inside.foot_across = surface[4];
+		inside.foot_deep = surface[5];
+		inside.lo_height = surface[6];
+		inside.lo_width = surface[7];
+		inside.hi_height = surface[8];
+		inside.hi_width = surface[9];
 		// (Stage 127) its liquid's strata, from the bottom: each to the boundary over it (the last to the liquid's top),
 		// with its own index and k at this wavelength (its set's rows)
 		inside.tube = nullptr;

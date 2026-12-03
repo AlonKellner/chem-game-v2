@@ -148,6 +148,8 @@ paragraph: a line break inside one reads as a space.
   the pass reads each ring's and each layer's temperature from a set's `TEMPS_ROW` (`heat_of`).
   `bubbles.hpp` (GAME_SPEC §11, Stage 45): boiling's bubbles, pure: a heated floor's convection and its onset, Rohsenow's boiling, a bubble's size, rise and condensing up the column, derived each step from the burner's flow (`data/boiling.json`), not state;
   `check_B1`.
+  `surface.hpp` (GAME_SPEC §11, Stage 165): a liquid's surface as a shape, pure: the edge's height by Laplace's first integral (`edge_height`, `puddle`), its arc (`Arc`, `arc`, `between`), what it adds under a surface (`band`, `over`), a pool on a level floor (`pool`), and a cell's liquid's length and angles (`of`; `data/surface.json`);
+  Stage 165 in `contents.hpp`: `lying` takes the liquid's surface and gives its footprint, its edge's arcs, a pool and its going over to the level surface (`Lying::pooled`, `to_wall`); in `optics_scene.hpp` the shapes' head grown to 15 vec4s (`SURFACE_LIE`), in `optics_trace.hpp` `Inside::edge` and its footprint, in `shader/optics_pixel.glsl` `edge_over`, `edge_crossing` (surfaces 7 and 8 of a core);
   `contents.hpp` (GAME_SPEC §11, Stages 30 to 32): what lies in a vessel at any turn, pure: the volume under a level, the liquid's surface, the sediment's flat section and pile, a vortex's cone and the energy it stands for (`swirl`), the lip and what runs out of a round mouth (`over_brim`);
   one model for the lab's pour by hand, its stirring and the picture;
   `check_H1`, `check_H2`.

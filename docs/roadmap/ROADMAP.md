@@ -154,7 +154,7 @@ every parameter; instruments read the mean scene (R-SEED-1); what takes space go
 
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
-| T-LIQ-1 | **A liquid's surface as a shape** (GAME_SPEC §11's planned item, at rest): the meniscus, a pool, the bulge over a brim; the tray drawn. Lab and pass. Stage 165 | L | — | R-LIQ-1, R-LIQ-8 |
+| T-LIQ-1 | **A liquid's surface as a shape** (GAME_SPEC §11's planned item, at rest): the meniscus and a pool, in the picture. Lab and pass. Stage 165 (`docs/TDD_165_SURFACE.md`). The bulge over a brim is T-LIQ-2's and T-LIQ-4's; the tray drawn is T-LIQ-4's | L | — | R-LIQ-1, R-LIQ-8 |
 | T-LIQ-2 | **The lip and the stream:** the pour law's hold at the lip; the stream from the lip's outer edge onto the centre of the first surface below; outlets' streams. Lab and screen | M | T-LIQ-1 | R-LIQ-2, R-LIQ-8 |
 | T-LIQ-3 | **Drops:** dripping or a stream by the outlet and the liquid; a drop's volume; a stream's breakup; matter moved drop by drop through the drain a lab already sets | L | T-LIQ-2 | R-LIQ-3, R-LIQ-8 |
 | T-LIQ-4 | **Over the brim and down the wall:** the brim's hold in the kernel's overflow; a cell's own spill destination; the coat's cell, its way down, its drip | L | T-LIQ-3; T-CORE-8 (a cell's role and a kind of link) | R-LIQ-4, R-LIQ-8 |

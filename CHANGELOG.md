@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-03, Stage 165; a liquid's surface as a shape: a meniscus at the glass, a pool on a floor)
+
+- `docs/TDD_165_SURFACE.md` (GAME_SPEC §11 A liquid's surface at rest, §18 H1 and H3, §20; the roadmap's T-LIQ-1,
+  R-LIQ-1 and R-LIQ-8). **The picture changes; nothing of the simulation does: no digest and no record moves.** A
+  liquid's surface is no longer level where it meets glass. One law, Laplace's first integral
+  `z² / 2l² = 1 − cos(β − θ)`, gives the edge's height at glass of any slope: water climbs clean upright glass by
+  3.86 mm and mercury stands 1.4 mm lower at it; on a level floor a liquid is a puddle's thickness and no thinner
+  (water on dry glass 1.7 mm, mercury 3.5 mm), so a little of it in an upright vessel is a pool on the floor's
+  middle, which grows to the floor's end and goes over to the level surface with no step. The liquid's own tension,
+  density and angles, at its temperature and as it is mixed. Both tracers meet the edge at the same places (O9).
+- New: `lab/surface.hpp`; `data/surface.json` (water's advancing angle on dry borosilicate glass, 36.1°: Aouad et
+  al. 2016, `docs/DATA_SOURCES.md`); invariant H3 (a surface does not jump as a vessel fills or turns); the shapes'
+  head 15 vec4s a body (`SURFACE_LIE`), so the renderer's key and every supply's picture are made again.
+- The track's requirements and stages: `docs/roadmap/REQUIREMENTS.md` (R-LIQ-1 to R-LIQ-8, the user's of
+  2026-12-03), `docs/roadmap/ROADMAP.md` (T-LIQ-1 to T-LIQ-7).
+- Open (TDD 165): the simulation reads the level surface (a pool's wetted floor and its surface are the picture's
+  alone); the tray's liquid is not drawn; a pool only upright, on a level floor.
+
 ## 0.164.0 (2026-12-03, Stage 164; the lab's steps on a thread of their own)
 
 - `docs/TDD_164_STEPPER.md` (GAME_SPEC §13.1 The steps on a thread of their own, §19; the redesign's T-CORE-14;
