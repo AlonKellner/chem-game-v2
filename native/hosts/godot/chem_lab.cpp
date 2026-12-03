@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/display_server.hpp>
@@ -314,6 +315,7 @@ void ChemLab::_process(double delta) {
 			}
 		}
 		keep_export();
+		keep_exports();
 		if (compute_.ready()) {
 			godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemLab::optics_frame));
 		}
@@ -426,10 +428,44 @@ godot::String ChemLab::exported() const {
 	return exported_;
 }
 
+// (Stage 145, GAME_SPEC §13.9) the notebook's export: each file of the set in a folder of its own, named by the time
+void ChemLab::keep_exports() {
+	cg_exports set{};
+	set.size = sizeof set;
+	if (cg_ui_take_exports(ui_, &set) != CG_OK || set.count == 0) {
+		return;
+	}
+	// its date and time, to the millisecond (two exports in a second are two folders)
+	const int64_t ms = static_cast<int64_t>(godot::Time::get_singleton()->get_unix_time_from_system() * 1000.0) % 1000;
+	const godot::String folder = "user://exports/" + godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_") + "." +
+			godot::String::num_int64(ms).pad_zeros(3);
+	godot::DirAccess::make_dir_recursive_absolute(folder);
+	for (int32_t i = 0; i < set.count; ++i) {
+		const godot::String path = folder + godot::String("/") + godot::String::utf8(set.files[i].name);
+		const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
+		if (file.is_null()) {
+			godot::UtilityFunctions::push_error("ChemLab: the export could not be written to ", path);
+			return;
+		}
+		godot::PackedByteArray bytes;
+		bytes.resize(set.files[i].text_size);
+		std::memcpy(bytes.ptrw(), set.files[i].text, static_cast<size_t>(set.files[i].text_size));
+		file->store_buffer(bytes); // as it is, byte for byte (its byte-order mark kept)
+		file->close();
+	}
+	exports_folder_ = folder;
+	godot::UtilityFunctions::print("ChemLab: ", set.count, " files exported to ", godot::ProjectSettings::get_singleton()->globalize_path(folder));
+}
+
+godot::String ChemLab::exports_folder() const {
+	return exports_folder_;
+}
+
 void ChemLab::frame(double seconds) {
 	if (ui_ != nullptr) {
 		cg_ui_frame(ui_, seconds);
 		keep_export();
+		keep_exports();
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
@@ -683,6 +719,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("report"), &ChemLab::report);
 	godot::ClassDB::bind_method(godot::D_METHOD("message"), &ChemLab::message);
 	godot::ClassDB::bind_method(godot::D_METHOD("exported"), &ChemLab::exported);
+	godot::ClassDB::bind_method(godot::D_METHOD("exports_folder"), &ChemLab::exports_folder);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_flat_visible", "on"), &ChemLab::set_flat_visible);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_optics_visible", "on"), &ChemLab::set_optics_visible);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_parity", "rgba"), &ChemLab::optics_parity);

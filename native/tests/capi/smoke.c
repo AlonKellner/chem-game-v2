@@ -85,6 +85,17 @@ int main(void) {
 		fprintf(stderr, "the report or the digest is not what a lab gives\n");
 		return 1;
 	}
+	/* Stage 145: the notebook exported, a written number in it; another format refused */
+	if (cg_lab_command(lab, "{\"do\": \"note\", \"label\": \"mass\", \"value\": 1.5, \"unit\": \"g\"}") != CG_OK) {
+		fprintf(stderr, "a number was not written in the notebook: %s\n", cg_last_error());
+		return 1;
+	}
+	const char *notebook = cg_lab_notebook(lab, "csv");
+	if (notebook == NULL || strncmp(notebook, "\xEF\xBB\xBFindex,step,seconds,", 22) != 0 || strstr(notebook, "mass,,,,1.5,1.5,g,written") == NULL ||
+			cg_lab_notebook(lab, "wide") == NULL || strstr(cg_lab_notebook(lab, "json"), "chem-notebook/1") == NULL || cg_lab_notebook(lab, "xlsx") != NULL) {
+		fprintf(stderr, "the notebook is not exported as CSV, wide CSV and JSON\n");
+		return 1;
+	}
 	/* Stage 8: a saved lab, loaded, is the same lab */
 	const char *digest = cg_lab_digest(lab);
 	char before[65];
@@ -109,6 +120,19 @@ int main(void) {
 		return 1;
 	}
 	cg_ui_frame(ui, 1.0 / 60.0);
+	/* Stage 145: the bench's exports as a set of named files; none asked for by the button yet */
+	cg_exports exported;
+	exported.size = sizeof exported;
+	if (cg_ui_exports(ui, &exported) != CG_OK || exported.count != 3 || strcmp(exported.files[0].name, "notebook.json") != 0 || exported.files[1].text_size <= 3 ||
+			cg_ui_take_exports(ui, &exported) != CG_OK || exported.count != 0) {
+		fprintf(stderr, "the screen's exports are not the notebook's three files\n");
+		return 1;
+	}
+	exported.size = 0;
+	if (cg_ui_exports(ui, &exported) != CG_ERR_INVALID_ARGUMENT) {
+		fprintf(stderr, "an exports struct with no size was not refused\n");
+		return 1;
+	}
 	cg_draw_list list;
 	list.size = sizeof list;
 	cg_optics optics;

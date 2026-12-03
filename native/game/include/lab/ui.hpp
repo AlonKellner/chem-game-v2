@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/export.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
@@ -194,6 +195,13 @@ public:
 	// The lab's save, once the debug panel's "export" was pressed (GAME_SPEC
 	// §13.6), for the host to write; "" when it was not since the last call.
 	std::string take_export();
+	// (Stage 145, GAME_SPEC §13.9) What the bench has to export now, as named files: the notebook (notebook.json,
+	// notebook.csv, notebook-wide.csv), its plot when it has points (plot.svg), a tutorial's report (report.json,
+	// report.csv, report.md: a truth only once checked), each spectral viewer's spectrum (spectrum-<id>.csv)
+	std::vector<exports::File> exports() const;
+	// The set the notebook's "export" button asked for, once, for the host to write; empty when it was not pressed
+	// since the last call
+	std::vector<exports::File> take_exports();
 	double speed() const;
 	bool paused() const;
 
