@@ -7,8 +7,12 @@
 #include "chem/thermo.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <fstream>
 #include <functional>
 #include <string>
 #include <vector>
@@ -192,4 +196,137 @@ TEST_CASE("equilibrium: a mixture that is not there forms where it would, as the
 		CHECK((x.settled.amount[what] > 0) == c.forms);
 		CHECK((x.solved.quanta[what] > 0.5) == c.forms);
 	}
+}
+
+TEST_CASE("equilibrium: the corpus's open cells, each solved from the cell the settling met, come to what the settling left (Stage 152)") {
+	using json = nlohmann::json;
+	const SpeciesTable &table = builtin_species();
+	const std::vector<Reaction> fast = fast_reactions();
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/native/tests/data/corpus/settled.jsonl");
+	REQUIRE(static_cast<bool>(in));
+	struct Line {
+		std::string where, what;
+		double worst = 0.0, share = 0.0;
+		double gained = 0.0; // the solve's entropy over the settling's, J/K
+		int rounds = 0;
+	};
+	std::vector<Line> lines;
+	int open = 0, unsolved = 0, number = 0;
+	std::string first_unsolved;
+	// (CHEM_EQ_DUMP=FILE: a row a line, for a look at what is far and why)
+	std::ofstream dump;
+	if (const char *path = std::getenv("CHEM_EQ_DUMP")) {
+		dump.open(path);
+	}
+	for (std::string text; std::getline(in, text);) {
+		if (text.empty()) {
+			continue;
+		}
+		const json line = json::parse(text);
+		++number;
+		if (line.at("standing") != "open") {
+			continue;
+		}
+		++open;
+		CellState cell;
+		cell.amount.assign(static_cast<size_t>(table.species_count()), 0);
+		for (const auto &[id, quanta] : line.at("before").items()) {
+			cell.amount[static_cast<size_t>(table.find(id).index)] = std::stoll(quanta.get<std::string>());
+		}
+		cell.energy = std::stoll(line.at("energy").get<std::string>());
+		const Equilibrium e = equilibrium_open(table, fast, cell, line.at("meta").at("room").get<double>());
+		Line out;
+		out.where = line.at("experiment").get<std::string>() + " " + line.at("at").dump();
+		out.rounds = e.rounds;
+		if (!e.converged) {
+			++unsolved;
+			if (first_unsolved.empty()) {
+				first_unsolved = out.where + ": " + e.why;
+			}
+			if (dump.is_open()) {
+				dump << number << "\tunsolved\t" << e.why << "\t" << e.rounds << "\n";
+			}
+			continue;
+		}
+		for (size_t k = 0; k < cell.amount.size(); ++k) {
+			const std::string id(table.species(SpeciesId{ static_cast<int32_t>(k) }).id);
+			const double after = line.at("after").contains(id) ? static_cast<double>(std::stoll(line.at("after").at(id).get<std::string>())) : 0.0;
+			const double d = std::fabs(e.quanta[k] - after);
+			if (d > out.worst) {
+				out.worst = d;
+				out.share = d / std::max(1.0, std::max(after, e.quanta[k]));
+				out.what = id;
+			}
+		}
+		// the two states' entropies by the step's own measure (what invariant T2 holds): the settling's as it left the
+		// cell, the solve's rounded to whole amounts; both of the same matter and energy
+		{
+			CellState settled = cell, solved = cell;
+			for (size_t k = 0; k < cell.amount.size(); ++k) {
+				const std::string id(table.species(SpeciesId{ static_cast<int32_t>(k) }).id);
+				settled.amount[k] = line.at("after").contains(id) ? std::stoll(line.at("after").at(id).get<std::string>()) : 0;
+				solved.amount[k] = std::llround(e.quanta[k]);
+			}
+			const Thermal a = thermal_state(table, settled), b = thermal_state(table, solved);
+			if (a.defined && b.defined) {
+				out.gained = entropy(table, solved, b.temperature) - entropy(table, settled, a.temperature);
+			}
+		}
+		if (dump.is_open()) {
+			dump << number << "\t" << out.worst << "\t" << out.what << "\t" << out.rounds << "\t" << out.gained << "\n";
+		}
+		if (const char *one = std::getenv("CHEM_EQ_LINE"); one != nullptr && std::atoi(one) == number) {
+			std::string rows;
+			for (size_t k = 0; k < cell.amount.size(); ++k) {
+				const std::string id(table.species(SpeciesId{ static_cast<int32_t>(k) }).id);
+				const double after = line.at("after").contains(id) ? static_cast<double>(std::stoll(line.at("after").at(id).get<std::string>())) : 0.0;
+				if (cell.amount[k] == 0 && after == 0.0 && e.quanta[k] < 0.5) {
+					continue;
+				}
+				char row[240];
+				std::snprintf(row, sizeof row, "  %-26s before %16lld after %16.0f solved %18.2f (%+.2f)\n", id.c_str(), static_cast<long long>(cell.amount[k]), after, e.quanta[k], e.quanta[k] - after);
+				rows += row;
+			}
+			MESSAGE("line " << number << " " << out.where << ": rounds " << e.rounds << " (the settling's " << line.at("rounds") << ", joint " << line.at("joint") << "), T " << e.temperature << ", affinity " << e.affinity << "\n" << rows);
+		}
+		lines.push_back(std::move(out));
+	}
+	std::sort(lines.begin(), lines.end(), [](const Line &a, const Line &b) { return a.worst > b.worst; });
+	int within2 = 0, within10 = 0, within1000 = 0, rounds = 0, most_rounds = 0;
+	for (const Line &l : lines) {
+		within2 += l.worst <= 2.0;
+		within10 += l.worst <= 10.0;
+		within1000 += l.worst <= 1000.0;
+		rounds += l.rounds;
+		most_rounds = std::max(most_rounds, l.rounds);
+	}
+	std::string far;
+	for (size_t k = 0; k < lines.size() && k < 25; ++k) {
+		char row[240];
+		std::snprintf(row, sizeof row, "  %14.1f quanta (%.1e of it) %-26s %3d rounds  %s\n", lines[k].worst, lines[k].share, lines[k].what.c_str(), lines[k].rounds, lines[k].where.c_str());
+		far += row;
+	}
+	int lower = 0, higher = 0;
+	double lowest = 0.0, highest = 0.0;
+	for (const Line &l : lines) {
+		lower += l.gained < -1e-9;
+		higher += l.gained > 1e-9;
+		lowest = std::min(lowest, l.gained);
+		highest = std::max(highest, l.gained);
+	}
+	MESSAGE("the solve's entropy against the settling's, the same matter and energy: higher by over 1e-9 J/K in " << higher << " cells (the most " << highest
+				 << " J/K), lower in " << lower << " (the most " << lowest << ")");
+	MESSAGE(open << " open cells: " << unsolved << " not solved (the first: " << first_unsolved << "); of the " << lines.size() << " solved, " << within2
+				 << " within 2 quanta of the settling, " << within10 << " within 10, " << within1000 << " within 1000; " << (lines.empty() ? 0.0 : static_cast<double>(rounds) / static_cast<double>(lines.size()))
+				 << " rounds a cell, " << most_rounds << " the most. The furthest:\n"
+				 << far);
+	CHECK(open > 1000);
+	// What holds today (floors, to rise as the solve learns the cells it cannot yet solve; TDD 152, Measured):
+	// - it solves all but a few;
+	CHECK(unsolved <= 18);
+	// - where it solves, its state is never of less entropy than the settling's, of the same matter and energy (under
+	//   the rounding of its amounts to whole ones): the settling's is the one short of the balance where they differ;
+	CHECK(lowest > -2e-8);
+	// - and where the settling did reach the balance, the two are the same to a quantum or two.
+	CHECK(within2 >= 940);
 }

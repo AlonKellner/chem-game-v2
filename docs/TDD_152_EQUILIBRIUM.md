@@ -277,6 +277,40 @@ press harder than the cell's pressure.
 | Steam in nitrogen at 400 K: none does | 1 | 0 | 400, 400 |
 | Steam and carbon dioxide from 320 K: water comes down and takes some of the gas, as carbonic acid and its ions | 30 | 0.64 | 361.9887591038, 361.9887591040 |
 
+**The corpus's open cells** (`equilibrium: the corpus's open cells`; Stage 149's 1,429 open settlings, each solved
+from the cell the settling met and compared with the cell it left):
+
+| | Cells |
+|---|---|
+| Solved | 1,411 of 1,429 |
+| Within 2 quanta of what the settling left, every species | 942 |
+| Within 10 | 1,108 |
+| The solve's entropy over the settling's by more than 1e-9 J/K | 391 (the most 2.0e-3 J/K) |
+| The solve's entropy under the settling's by more than 1e-9 J/K | 216, none by more than 5.9e-9 J/K (the rounding of the solve's amounts to whole ones) |
+| Rounds a cell | about 9 on average |
+
+**The settling often leaves a cell short of its balance, and the solve does not.** Where the two differ by more
+than a few quanta, the solve's state is the one of more entropy at the same matter and energy, by the step's own
+measure (`entropy`, what T2 holds). The settling takes a reaction at a time to its last whole quantum, and a way
+between two species there is much of that passes through one there is a quantum of, or none, moves a quantum a
+round:
+- `yield`, step 10: 183,171 quanta of the copper hydroxo ion stand untouched in a strong base where the balance
+  holds 0.13 (they come down as the hydroxide and go on as the tetrahydroxo ion), the way through a free copper ion
+  of which there is one quantum;
+- `carbonate_curve`, step 2: carbon dioxide stands over a carbonate solution, its bicarbonate at 745,436 quanta
+  where the balance holds 6,270,651, the way through a hydrogen ion of which there is none.
+
+Agreement is worse where the joint solve took part (310 of 516 cells with no solid within 2 quanta) than where the
+sweep alone did (345 of 399). This is what Stage 132's survey met from outside as scenes held to the least step by
+"a solid that grows or goes through a refilled solute" and "an ion at a titration's end point": the fast equilibria
+themselves creep. With the solve in the step a cell is at its balance each step, and readings in such scenes will
+move by more than a last digit: T-CORE-6's to show.
+
+**The 18 it does not solve:** 14 find no rest in 200 rounds (water at its boiling point in `boiling`, `demo` and the
+pressure session; the capillary's threads; a fizzing cell; `ksp`'s saturated solutions; oil over a solution), 3 have
+a round with no answer (`combustion`: ethanol alone as the liquid), 1 has no activity for an ion (`ammine`: a
+little water in ethanol). Each a case to learn, listed under Open.
+
 **Found on the way:**
 - a component none of whose species takes part yet (the charge, where nothing is dissolved) has no balance to
   write: its row is its potential set to nought, no one's yet;
@@ -289,6 +323,11 @@ the species there is most of (`in_basis`: each of them in one sum alone).
 
 ## Open
 
+- **The 18 corpus cells it does not solve** (Measured): a state on the edge of a mixture forming or going, where the
+  rounds go back and forth; a liquid that is not water alone; a solvent of two liquids with next to no water.
+- **What the corpus's comparison can hold.** A line's "after" is what one call of the settling left, not the cell's
+  balance, so "the same as the settling" holds only where the settling got there. The oracle that holds everywhere
+  is the entropy's order, and the code's own affinities at the solve's state.
 - **Several gases forming together.** The solve lets a gas form where the gases that could be there would together
   reach the cell's pressure; the settling tries each reaction alone, so two gases that only together reach it (steam
   and carbon dioxide out of a warm solution) form in the solve and not in the settling. A difference to show when the
