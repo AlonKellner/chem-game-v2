@@ -105,7 +105,7 @@ reworked); (c) steps run ahead and rolled back (wants cheap snapshots, T-LAB-4).
 | 164.1 | The spec (§13.1, §19); `Tutorial::settled`, `sampled`, `merge`; the stepper, the batch, `collect`, `Held`, `Painting`; `Ui::set_threaded`, `waits`; `test_threaded.cpp` | Done |
 | 164.2 | The C API (`cg_ui_set_threaded`, `cg_ui_waits`; the C smoke test); the Godot host (threaded, its budget, its frame's order); `pace_survey.py`'s second count | Done |
 | 164.3 | The screen's whole suite threaded (`LAB_THREADED=1`); the thread sanitizer over the screen's tests; the budget as the steps' floor and the thread's most; the study's row; the host measured | Done |
-| 164.4 | The gate, the pre-land, the user's test and sign-off | |
+| 164.4 | The gate, the pre-land, the user's test and sign-off | Done (signed off: "Approved, land 164 and proceed") |
 
 ## Verified
 
