@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-03, Stage 166; a gas held by who reads it: a draining pipette's air, a syringe's steam)
+## 0.166.0 (2026-12-03, Stage 166; a gas held by who reads it: a draining pipette's air, a syringe's steam)
 
 - `docs/TDD_166_GAS_SHARE.md` (GAME_SPEC §3 The step's length; the redesign's T-CORE-4, the guide's part, its
   second piece; R-CORE-1). **Behaviour changes** (fewer steps where a gas no rate read held them; readings within
