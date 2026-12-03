@@ -92,6 +92,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		if (v.kind == "electrode") { // (Stage 110) a rod into a vessel: stood in it
 			if (t.kind == "vessel") {
 				act({ { "do", "stand" }, { "item", v.id }, { "in", t.id } });
+			} else if (t.kind == "balance" && t.place == "bench") {
+				act({ { "do", "weigh" }, { "balance", t.id }, { "vessel", v.id }, { "onto", true } }); // (Stage 151) on its pan
 			} else {
 				message = "\"" + t.id + "\" takes no electrode";
 			}
@@ -454,6 +456,20 @@ auto Ui::Impl::press(float x, float y) -> void {
 				}
 				return;
 			}
+		}
+		if (Rect volts, amps; supply_rects(i, volts, amps) && (volts.has(x, y) || amps.has(x, y))) {
+			// (Stage 151) a supply's voltage or current set to what was typed
+			const bool sets_volts = volts.has(x, y);
+			if (allowed_click((sets_volts ? "volts:" : "amps:") + id(i))) {
+				char *end = nullptr;
+				const double value = std::strtod(supply_text.c_str(), &end);
+				if (supply_text.empty() || end == supply_text.c_str()) {
+					message = "type a number first: volts (0 to 30) or amps (0.001 to 3)";
+				} else if (act({ { "do", "supply" }, { "item", id(i) }, { sets_volts ? "volts" : "amps", value } })) {
+					supply_text.clear();
+				}
+			}
+			return;
 		}
 		if (Rect light, snuff; spirit_rects(i, light, snuff) && (light.has(x, y) || snuff.has(x, y))) {
 			const bool lights = light.has(x, y); // (Stage 124) a spirit burner's match, its cap

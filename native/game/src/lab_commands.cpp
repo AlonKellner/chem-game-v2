@@ -1033,9 +1033,10 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			return false;
 		}
 		if (!item(c, weighs ? "vessel" : "cuvette", Kind::Vessel, vessel, why)) {
-			// (Stage 124) a spirit burner weighed, as one is before and after it burns
+			// (Stage 124) a spirit burner weighed, as one is before and after it burns; (Stage 151) an electrode, as a
+			// cathode is before and after it is plated
 			const int burner = weighs && c.contains("vessel") && c.at("vessel").is_string() ? find(c.at("vessel").get<std::string>()) : -1;
-			if (burner < 0 || !items[static_cast<size_t>(burner)].spirit.on) {
+			if (burner < 0 || !(items[static_cast<size_t>(burner)].spirit.on || items[static_cast<size_t>(burner)].kind == Kind::Electrode)) {
 				return false;
 			}
 			vessel = burner;
@@ -1047,7 +1048,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 			why = "\"" + v.id + "\" is under \"" + items[static_cast<size_t>(v.under)].id + "\": take it out first";
 			return false;
 		}
-		if (v.kind != Kind::Vessel && !v.spirit.on) {
+		if (v.kind != Kind::Vessel && !v.spirit.on && v.kind != Kind::Electrode) {
 			why = weighs ? "a balance weighs a vessel, with what is on it" : "a spectrophotometer's well takes a cuvette";
 			return false;
 		}
@@ -1089,6 +1090,10 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 				return false;
 			}
 			Item &x = items[static_cast<size_t>(vessel)];
+			if (x.kind == Kind::Electrode && x.place == Place::In) {
+				leave_bath(vessel); // (Stage 151) a rod lifted out of the vessel it stood in, onto the pan
+				x.place = Place::Bench;
+			}
 			if (joined(x) || x.drains_to >= 0 || (x.place != Place::Bench && x.place != Place::Cabinet && x.place != Place::Outbox)) {
 				why = "\"" + x.id + "\" cannot be moved as it is: it is joined to something, or handed in";
 				return false;
@@ -1175,7 +1180,7 @@ bool Lab::Impl::run(const json &c, std::string &why) {
 	// (Stage 110) an electrode stood in a vessel; leads; a salt bridge
 	if ((what == "stand" && c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0 &&
 				items[static_cast<size_t>(find(c.at("item").get<std::string>()))].kind == Kind::Electrode) ||
-			what == "lead" || what == "unlead" || what == "bridge") {
+			what == "lead" || what == "unlead" || what == "bridge" || what == "supply") { // (Stage 151: a supply set)
 		return circuit_command(what, c, why);
 	}
 	if (what == "stand") {

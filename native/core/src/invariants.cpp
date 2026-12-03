@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <string>
 #include <cstdlib>
+#include <map>
 
 namespace chem {
 
@@ -2104,6 +2105,7 @@ Violations check_J1(const SpeciesTable &table, const StepTrace &trace) {
 	const LedgerEntry &e = *c.entry;
 	int64_t electrons = 0;
 	std::vector<int64_t> charge(trace.after.cells.size(), 0);
+	std::map<int32_t, int64_t> leg_electrons; // each contact's half-reactions' electrons, as applied
 	for (const Leg &leg : e.legs) {
 		if (!cell_in(trace, leg.a) || !cell_in(trace, leg.b) || leg.edge.index < 0 || static_cast<size_t>(leg.edge.index) >= trace.edges.size()) {
 			say("a leg names a cell or an edge the world does not have");
@@ -2118,18 +2120,13 @@ Violations check_J1(const SpeciesTable &table, const StepTrace &trace) {
 		};
 		if (leg.kind == Leg::Kind::Electrode) {
 			bool contact = false;
-			int64_t taken = 0;
 			for (const Conducted::Interface &i : r.interfaces) {
-				if (i.edge == leg.edge) {
-					contact = true;
-					taken += i.electrons;
-				}
+				contact = contact || i.edge == leg.edge;
 			}
 			if (!contact) {
 				say("a half-reaction runs along an edge that is none of its circuit's contacts");
-			} else if (taken != leg.electrons) {
-				say("a half-reaction's electrons are not its interfaces' record");
 			}
+			leg_electrons[leg.edge.index] += leg.electrons; // (Stage 151: a contact's couples' legs, against their records together)
 			std::array<int64_t, MAX_ELEMENTS> atoms{};
 			int64_t q = 0;
 			for (const auto *side : { &leg.metal, &leg.liquid }) {
@@ -2169,6 +2166,17 @@ Violations check_J1(const SpeciesTable &table, const StepTrace &trace) {
 			if (!segment) {
 				say("ions migrate along an edge that is none of its circuit's segments");
 			}
+		}
+	}
+	// each contact's half-reactions together took in the electrons its interfaces record (a contact: every couple on it)
+	std::map<int32_t, int64_t> recorded;
+	for (const Conducted::Interface &i : r.interfaces) {
+		recorded[i.edge.index] += i.electrons;
+	}
+	for (const auto &[edge, taken] : recorded) {
+		const auto it = leg_electrons.find(edge);
+		if ((it == leg_electrons.end() ? 0 : it->second) != taken) {
+			say("a half-reaction's electrons are not its interfaces' record");
 		}
 	}
 	if (electrons != 0) {
@@ -2381,7 +2389,7 @@ Violations check_J4(const SpeciesTable &table, const StepTrace &trace) {
 	const double dt = trace.seconds;
 	// each cell's energy from the legs, and the enthalpy of what it gained and lost at its own temperature
 	const size_t n = trace.after.cells.size();
-	std::vector<double> got(n, 0.0), enthalpy(n, 0.0);
+	std::vector<double> got(n, 0.0), enthalpy(n, 0.0), carried(n, 0.0);
 	std::vector<uint8_t> touched(n, 0);
 	const auto h_of = [&](SpeciesId s, size_t cell) {
 		double kelvin = T0;
@@ -2415,12 +2423,15 @@ Violations check_J4(const SpeciesTable &table, const StepTrace &trace) {
 			for (const SpeciesAmount &m : leg.liquid) {
 				put(a, m, -1.0);
 				put(b, m, 1.0);
+				if (table.has(m.species)) { // (Stage 151) its enthalpy carried from where it left: the difference the cell's heat
+					carried[b] += static_cast<double>(m.amount.quanta) * MOL_PER_QUANTUM * (h_of(m.species, a) - h_of(m.species, b));
+				}
 			}
 		}
 	}
 	// each liquid cell's heat: its interfaces' eta Q and reversible heat, its contacts' I^2 R, half of each of its
 	// segments' drop times current
-	std::vector<double> heat(n, 0.0);
+	std::vector<double> heat(carried); // (what the ions carried in, and below each cell's own heats)
 	std::vector<uint8_t> liquid(n, 0);
 	double reversible = 0.0; // the step's sum of A (xi as applied less xi as solved): what rounding to whole quanta moved
 	double scale = std::abs(r.loads);
@@ -2435,9 +2446,7 @@ Violations check_J4(const SpeciesTable &table, const StepTrace &trace) {
 		liquid[l] = 1;
 		const double nf = static_cast<double>(half->electrons()) * FARADAY;
 		const double mol = static_cast<double>(i.electrons) / static_cast<double>(half->electrons()) * MOL_PER_QUANTUM;
-		double h_e = 0.0;
-		electron_gibbs(table, i.kelvin, &h_e);
-		double dh = -static_cast<double>(half->electrons()) * h_e;
+		double dh = 0.0; // (its electrons' enthalpy at 25 C, nought: Stage 151)
 		for (const Term &t : half->terms()) {
 			const SpeciesDef &d = table.species(t.species);
 			dh += static_cast<double>(t.nu) * (d.hf + d.cp * (i.kelvin - T0));

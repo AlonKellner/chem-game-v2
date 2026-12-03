@@ -210,6 +210,14 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.thermal = item.thermal;
 	if (item.kind == Kind::Meter) {
 		v.volts = m.meter_reading(item); // (Stage 110)
+		v.amps = m.meter_amps_reading(item); // (Stage 151)
+	} else if (item.kind == Kind::Supply) {
+		double volts = 0.0, amps = 0.0; // (Stage 151) what it reads back
+		m.supply_reading(item, volts, amps);
+		v.volts = volts;
+		v.amps = amps;
+		v.set_volts = item.set_volts;
+		v.set_amps = item.set_amps;
 	} else if (item.kind == Kind::Electrode) {
 		v.material = item.material;
 	}
@@ -240,7 +248,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			v.absorbance = spectro::reading(spectro::model(), m.spectro_signal(item), item.blank);
 			v.overload = !v.absorbance;
 		}
-	} else if (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter) {
+	} else if (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter || item.kind == Kind::Supply) {
 		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // it stands in the room's air (Stage 110: a multimeter, no cell)
 	} else if (item.kind != Kind::Burner) {
 		// a layered vessel (Stage 47) reads as a whole: its column's contents, at the temperature they come to
@@ -499,6 +507,25 @@ auto Lab::Impl::bubbles_into(const Item &item, double kelvin, ItemView &v) const
 		for (const Term &t : sim->rated()[k].terms()) {
 			if (table().species(t.species).phase == Phase::Gas) {
 				gas_mol += std::max(static_cast<double>(flows.extent[slot]) * t.nu, 0.0) * MOL_PER_QUANTUM;
+			}
+		}
+	}
+	// (Stage 151) and the gas its electrodes made this step in its liquid (hydrogen at a cathode): through the liquid as
+	// a reaction's (a plume at the rod is Open)
+	{
+		std::vector<CellId> column = layers_of(item);
+		column.push_back(item.cell);
+		for (const Conducted &c : sim->conducted()) {
+			for (const Conducted::Interface &i : c.interfaces) {
+				if (i.electrons == 0 || std::find(column.begin(), column.end(), i.liquid) == column.end()) {
+					continue;
+				}
+				const HalfReaction &half = builtin_half_reactions()[static_cast<size_t>(i.half)];
+				for (const Term &t : half.terms()) {
+					if (table().species(t.species).phase == Phase::Gas) {
+						gas_mol += std::max(static_cast<double>(i.electrons) / static_cast<double>(half.electrons()) * static_cast<double>(t.nu), 0.0) * MOL_PER_QUANTUM;
+					}
+				}
 			}
 		}
 	}

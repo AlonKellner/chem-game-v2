@@ -138,7 +138,7 @@ auto Ui::Impl::compose() -> void {
 			thing(who, "holder", OpticsBody::Slab, viewer_holder(r), 4.0f * s, "burner_metal", nullptr, in_hand);
 		} else if (v.kind == "electrode") {
 			// (Stage 110) a rod of its metal, upright
-			bar(who, "rod", r.cx(), r.y, r.cx(), r.y + r.h, r.w, v.material == "zinc" ? "zinc_rod" : "copper_rod", in_hand);
+			bar(who, "rod", r.cx(), r.y, r.cx(), r.y + r.h, r.w, v.material == "zinc" ? "zinc_rod" : v.material == "graphite" ? "graphite_rod" : "copper_rod", in_hand); // (Stage 151: graphite's)
 		} else if (v.kind == "multimeter") {
 			// (Stage 110) its case, its display showing its reading (dashes with a lead off; dark off the bench), its jacks
 			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
@@ -157,8 +157,29 @@ auto Ui::Impl::compose() -> void {
 			bodies[k].image_w = shows.w;
 			bodies[k].image_h = shows.h;
 			bodies[k].image_hash = shows.hash;
-			thing(who, "com", OpticsBody::Slab, meter_jack(r, false), 2.0f * ks, "lead_black", nullptr, in_hand);
-			thing(who, "v", OpticsBody::Slab, meter_jack(r, true), 2.0f * ks, "lead_red", nullptr, in_hand);
+			for (const Jack &j : jacks_of(v.kind, r)) { // (Stage 151: its mA input too)
+				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
+			}
+		} else if (v.kind == "supply") {
+			// (Stage 151) its case, its two displays (its voltage, its current: dark off the bench), its two terminals
+			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
+			for (const bool amps : { false, true }) {
+				Picture &shows = meters[v.id + (amps ? ":a" : ":v")];
+				char says[32] = "";
+				if (v.place == "bench") {
+					const std::optional<double> x = amps ? v.amps : v.volts;
+					std::snprintf(says, sizeof says, amps ? "%.3f" : "%.2f", x ? *x : 0.0);
+				}
+				instruments::plot_display(says, shows);
+				const size_t k = thing(who, amps ? "amps" : "volts", OpticsBody::Screen, supply_display(r, amps), 1.0f * ks, "lcd_black", nullptr, in_hand);
+				bodies[k].image = shows.rgb.data();
+				bodies[k].image_w = shows.w;
+				bodies[k].image_h = shows.h;
+				bodies[k].image_hash = shows.hash;
+			}
+			for (const Jack &j : jacks_of(v.kind, r)) {
+				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
+			}
 		} else if (v.kind == "balance") {
 			// a balance (Stage 50): its case, its pan of steel, its display showing its reading (dark off the bench)
 			const float s = r.w / BALANCE_W;
@@ -386,22 +407,41 @@ auto Ui::Impl::compose() -> void {
 			}
 		}
 	}
-	// (Stage 110) the leads: each from its multimeter's jack, sagging, to the top of its electrode's rod; red from a v
+	// (Stage 110) the leads: each from an instrument's jack (Stage 151: a supply's too, or from jack to jack), sagging, to
+	// the top of its electrode's rod; red where a red jack is one of its ends
+	const auto lead_end = [&](const std::string &end, float &x, float &y, bool &red) {
+		const size_t dot = end.rfind('.');
+		if (dot != std::string::npos) {
+			const int at = item_index(end.substr(0, dot));
+			Jack j;
+			if (at < 0 || at >= supply_base || !jack_at(view.items[static_cast<size_t>(at)].kind, drawn(at), std::string_view(end).substr(dot + 1), j)) {
+				return false;
+			}
+			x = j.r.cx();
+			y = j.r.cy();
+			red = red || j.red;
+			return true;
+		}
+		const int at = item_index(end);
+		if (at < 0 || at >= supply_base) {
+			return false;
+		}
+		const Rect e = drawn(at);
+		x = e.cx();
+		y = e.y + 0.02f * e.h;
+		return true;
+	};
 	for (const auto &[a, b] : view.leads) {
-		const std::string &jack = a.find('.') != std::string::npos ? a : b, &rod = jack == a ? b : a;
-		const size_t dot = jack.rfind('.');
-		const int meter = item_index(jack.substr(0, dot)), at = item_index(rod);
-		if (meter < 0 || at < 0 || meter >= supply_base || at >= supply_base) {
+		float ox = 0.0f, oy = 0.0f, ex = 0.0f, ey = 0.0f;
+		bool red = false;
+		if (!lead_end(a, ox, oy, red) || !lead_end(b, ex, ey, red)) {
 			continue;
 		}
-		const bool red = jack.substr(dot + 1) == "v";
-		const Rect j = meter_jack(drawn(meter), red), e = drawn(at);
-		const float ox = j.cx(), oy = j.cy(), ex = e.cx(), ey = e.y + 0.02f * e.h;
 		const float sag = (6.0f + 0.06f * std::hypot(ox - ex, oy - ey)) * px_scale();
 		static const char *const LEAD[] = { "lead 0", "lead 1", "lead 2", "lead 3", "lead 4", "lead 5" };
 		for (int k = 0; k < 6; ++k) {
 			const float t0 = static_cast<float>(k) / 6.0f, t1 = static_cast<float>(k + 1) / 6.0f;
-			bar(rod + ":" + jack, LEAD[k], ex + (ox - ex) * t0, ey + (oy - ey) * t0 + sag * 4.0f * t0 * (1.0f - t0), ex + (ox - ex) * t1, ey + (oy - ey) * t1 + sag * 4.0f * t1 * (1.0f - t1),
+			bar(a + ":" + b, LEAD[k], ex + (ox - ex) * t0, ey + (oy - ey) * t0 + sag * 4.0f * t0 * (1.0f - t0), ex + (ox - ex) * t1, ey + (oy - ey) * t1 + sag * 4.0f * t1 * (1.0f - t1),
 					3.0f * px_scale(), red ? "lead_red" : "lead_black", false);
 		}
 	}

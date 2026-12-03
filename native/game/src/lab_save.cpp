@@ -269,6 +269,9 @@ json Lab::Impl::save() const {
 		if (item.kind == Kind::Electrode) { // (Stage 110)
 			list.back()["material"] = item.material;
 		}
+		if (item.kind == Kind::Supply) { // (Stage 151)
+			list.back()["supply"] = { bits(item.set_volts), bits(item.set_amps) };
+		}
 		if (item.kind == Kind::Spectro) { // (Stage 55)
 			list.back()["spectro"] = { bits(item.nm), bits(item.blank), bits(item.blank_nm) };
 			if (std::isfinite(item.holder_c)) { // (Stage 56)
@@ -609,7 +612,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			Item item;
 			item.id = j.at("id").get<std::string>();
 			const int kind = j.at("kind").get<int>(), place = j.at("place").get<int>();
-			if (kind < 0 || kind > static_cast<int>(Kind::Meter) || place < 0 || place > static_cast<int>(Place::In)) {
+			if (kind < 0 || kind > static_cast<int>(Kind::Supply) || place < 0 || place > static_cast<int>(Place::In)) {
 				why = "the save names a kind of item or a place that there is not";
 				return nullptr;
 			}
@@ -691,6 +694,10 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			}
 			if (j.contains("stopcock") && !from_bits(j.at("stopcock"), item.cap)) { // (Stage 52)
 				why = "the save holds a number that is not one";
+				return nullptr;
+			}
+			if (j.contains("supply") && (!j.at("supply").is_array() || j.at("supply").size() != 2 || !from_bits(j.at("supply")[0], item.set_volts) || !from_bits(j.at("supply")[1], item.set_amps))) {
+				why = "the save's supply \"" + item.id + "\" is not set as a save sets it"; // (Stage 151)
 				return nullptr;
 			}
 			if (j.contains("material")) { // (Stage 110) an electrode's
@@ -869,7 +876,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	const auto edge_count = static_cast<int32_t>(world->edges().size());
 	const auto item_count = static_cast<int>(impl->items.size());
 	for (const Item &item : impl->items) {
-		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.pump.index < edge_count && item.pump_work.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
+		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter || item.kind == Kind::Supply || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.pump.index < edge_count && item.pump_work.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
 				item.under < item_count && item.on < item_count && item.holds < item_count && item.drains_to < item_count;
 		const Item::Spirit &sp = item.spirit; // (Stage 124)
 		const bool spirit = !sp.on ||

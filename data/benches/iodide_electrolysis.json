@@ -1,0 +1,47 @@
+{
+	"format": "chem-bench/2",
+	"note": "Potassium iodide split by a current (GAME_SPEC §9 Cells and circuits, §13; Stage 151): two graphite rods in 0.5 mol/kg potassium iodide with a little phenolphthalein (150 g of water, a 250 mL beaker), a bench supply. At the cathode water gives hydrogen and hydroxide: its side turns pink; at the anode iodide gives iodine (triiodide): its side turns yellow-brown. The two rods hold the beaker's two sides apart.",
+	"readings": "instruments",
+	"seed": 50,
+	"grid": [56, 30],
+	"room": {
+		"celsius": 25,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [22, 22],
+			"label": "potassium iodide, 0.5 mol/kg, with phenolphthalein",
+			"contents": {
+				"water": {"g": 150},
+				"potassium_iodide_aq": {"mol": 0.075},
+				"phenolphthalein_aq": {"g": 0.075}
+			}
+		},
+		{
+			"id": "anode",
+			"kind": "electrode",
+			"material": "graphite",
+			"at": [16, 20]
+		},
+		{
+			"id": "cathode",
+			"kind": "electrode",
+			"material": "graphite",
+			"at": [17, 20]
+		},
+		{
+			"id": "psu",
+			"kind": "supply",
+			"volts": 0,
+			"amps": 0.1,
+			"at": [34, 22]
+		}
+	]
+}

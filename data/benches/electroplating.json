@@ -1,0 +1,58 @@
+{
+	"format": "chem-bench/2",
+	"note": "Copper plated by a current (GAME_SPEC §9 Cells and circuits, §13; Stage 151; docs/CURRICULUM.md, experiment 49): two copper rods in acid copper sulfate (0.5 mol/kg of each, 150 g of water, a 250 mL beaker), a bench supply, a multimeter on its mA input in series, an analytical balance to weigh the cathode before and after: Faraday's constant from the charge and the copper plated, F = Q M / (2 dm).",
+	"readings": "instruments",
+	"seed": 49,
+	"grid": [56, 30],
+	"room": {
+		"celsius": 25,
+		"air_mol": 1000
+	},
+	"items": [
+		{
+			"id": "beaker",
+			"kind": "vessel",
+			"glassware": "beaker",
+			"volume_ml": 250,
+			"wall": "glass",
+			"wall_g": 80,
+			"at": [22, 22],
+			"label": "copper sulfate and sulfuric acid, 0.5 mol/kg each",
+			"contents": {
+				"water": {"g": 150},
+				"copper_sulfate_aq": {"mol": 0.075},
+				"sulfuric_acid_aq": {"mol": 0.075}
+			}
+		},
+		{
+			"id": "anode",
+			"kind": "electrode",
+			"material": "copper",
+			"at": [16, 20]
+		},
+		{
+			"id": "cathode",
+			"kind": "electrode",
+			"material": "copper",
+			"at": [17, 20]
+		},
+		{
+			"id": "psu",
+			"kind": "supply",
+			"volts": 0,
+			"amps": 0.2,
+			"at": [34, 22]
+		},
+		{
+			"id": "meter",
+			"kind": "multimeter",
+			"at": [42, 20]
+		},
+		{
+			"id": "scale",
+			"kind": "balance",
+			"model": "analytical",
+			"at": [8, 28]
+		}
+	]
+}

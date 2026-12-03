@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.150.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.151.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -1731,7 +1731,13 @@ no cell is ever charged.
   (an LED's light too). How a cell's reversible heat divides between its two electrodes is a convention (§20).
 - **In the step**: after the reactions, before conduction (§4.5), so its heats spread in the same step and its ions
   move before the columns settle; nothing runs where there is no circuit. The step's guide (§3) sees what it changes as
-  any process's; an interface takes at most half of a reactant its liquid holds in one step (every loop scaled together, so the nodes still balance).
+  any process's; an interface takes at most half of a reactant its liquid holds in one step (Stage 151: that interface
+  alone held to it, before the electrons are balanced). (Stage 151) Each ion's share of a segment's charge is placed by
+  its transport number alone: what a thin layer between two others gives on it takes in at once (one entry; a cell
+  left short is refused). Every interface's η Q is heat, a current under a quantum's this step too (its matter carried);
+  an ion carries its enthalpy from the cell it leaves, the cell it enters taking the difference as heat; the electrons'
+  enthalpy is taken at 25 C (nought on the hydrogen scale), for the electrons cancel over a circuit only at one
+  temperature. The Newton step has a floor of conductance on each node (10⁻⁹ S) for a node no branch gives a slope at.
 
 **Demo subset:**
 - CuSO₄ and H₂SO₄ as electrolytes of their ions (§4.6, §10). CuSO₄(aq)'s `Hf`, `S°` and `Cp` are
@@ -3436,28 +3442,48 @@ thermometers. It reads what its own mercury does.
   the core holding the rod's metal, losing heat from its side to the room's air. On the bench it stands upright;
   `stand {item, in}` stands it in a vessel, its foot a centimetre over the floor, its rod displacing the liquid it is
   in and touching each layer it passes through, or the vessel's own liquid where it holds one (§9). Stood in a vessel
-  that already holds one, the two share the vessel's liquid (the split of §9 is Stage 139's: TDD 110, Open). Taken
-  out (put on the bench), it carries away no liquid (§20). A bench sets it out; taking one from Supplies is Open.
-- **Leads** join terminals: `lead {a, b}` and `unlead {a, b}`, each end an electrode's id (its clip) or a multimeter's
-  `"meter.com"` or `"meter.v"`. A lead is copper wire, a metre of 0.5 mm² (copper's resistivity over that: some
+  that already holds one, the two split it at its middle and hold its sides apart (Stage 139, §9: each rod its side by
+  its order, the first on the left as the screen stands them); one lifted out lets them go. Taken out (put on the
+  bench), it carries away no liquid (§20). Dropped on a balance (Stage 151) it is weighed, as a cathode is before and
+  after it is plated (lifted out of its vessel first). A bench sets it out; taking one from Supplies is Open.
+- **Leads** join terminals: `lead {a, b}` and `unlead {a, b}`, each end an electrode's id (its clip), a multimeter's
+  `"meter.com"`, `"meter.v"` or (Stage 151) `"meter.a"`, or a supply's `"psu.pos"` or `"psu.neg"`; a lead may join two
+  jacks. A lead is copper wire, a metre of 0.5 mm² (copper's resistivity over that: some
   0.03 Ω), hanging between its ends. Terminals joined by leads are one node of the circuit (§9); before each step the
   lab makes the world's circuit of what stands and what is led, given to the core only when it changed.
 - **A multimeter** (`kind: multimeter`): a voltmeter of 10 MΩ between its `v` and `com` terminals, reading volts to a
-  millivolt within its stated accuracy, ±(0.5 % + 2 counts) (`data/instruments.json`'s `multimeter`, a Fluke 115's;
-  its offset seeded as every instrument's), its display on its face; with a lead off it reads nothing. `volts` is a
-  quantity of its own (a check's, a report's, the notebook's). Stage 139 adds its ammeter.
+  millivolt (to 10 mV past 6 V) within its stated accuracy (`data/instruments.json`'s `multimeter`, from Stage 151 a
+  Fluke 177's, ±(0.09 % + 2 counts); its offset seeded as every instrument's), its display on its face; with a lead
+  off it reads nothing. (Stage 151) Its **mA input** `a`: an ammeter in series, its burden 2 Ω to `com`, reading to
+  0.01 mA under 60 mA and 0.1 mA to 400 mA, ±(1.0 % + 3 counts), nothing past it; led on `com` and `a` it shows the
+  current, not volts. `volts` and `amps` are quantities of its own (a check's, a report's, the notebook's).
+- **A bench supply** (Stage 151; `kind: supply`, its `volts` and `amps` at the start; `data/instruments.json`'s
+  `supply`, a Korad KA3003's): its `pos` and `neg` terminals held at its voltage while its current is under its limit,
+  and its current held there past it (§9's supply), each set to its step (10 mV, 1 mA) and output within its setup
+  accuracy, ±(0.5 % + 20 mV) and ±(0.5 % + 5 mA) (seeded), read back alike on its two displays. `supply {item, volts,
+  amps}` sets either or both. Its work is the mains' (an edge from the mains to each electrode). `volts`, `amps`,
+  `set_volts` and `set_amps` are its quantities.
 - **A salt bridge**: `bridge {item, from, to}` lays glass tubing of 6 mm bore as an inverted U from one vessel into
   another, its legs at the two vessels' middles, its ends 1.5 cm over their floors, its top 3 cm over the higher rim,
   filled with potassium nitrate (1 mol/kg) set as a gel (§6: `"gel": true`, which `tubing` takes too, with a fill's
   `"molal"`: what is dissolved in it). Taken off as tubing is (`untube`).
-- **On the screen**: an electrode dropped on a vessel stands in it. A lead is laid by clicking a multimeter's jack, then
-  an electrode's top (`jack:meter.com`, `clip:zinc`); a jack clicked that has a lead takes it off. A vessel dropped on
+- **On the screen**: an electrode dropped on a vessel stands in it; on a balance, it is weighed. A lead is laid by
+  clicking an instrument's jack, then an electrode's top or another jack (`jack:meter.com`, `clip:zinc`, `jack:psu.neg`);
+  a jack clicked that has a lead takes it off. A supply chosen takes a typed number, set by its "set volts" or "set
+  amps" (`volts:psu`, `amps:psu`). A vessel dropped on
   another opens its menu, whose "salt bridge" lays one from the first into the second (`panel:bridge`). Chosen, an
   electrode says its metal and its vessel; the meter what it reads, where each lead goes, and its accuracy.
 - **In the picture** (§12): a rod is a bar of its metal's look (its reflectance at normal incidence from its n and k,
   two thirds of it, calibrated: not yet traced as a metal in the liquid it stands in, TDD 110 Open); a lead a sagging
   cable, red from `v`, black from `com`; the meter a case with a display and two jacks; a bridge the tubing's glass, its
-  gel clear.
+  gel clear. (Stage 151) A graphite rod at Djurišić and Li's reflectance; the supply a case with its two displays and
+  its two terminals; the gas an electrode makes bubbles up through its vessel's liquid as a reaction's does (§12; a
+  plume at the rod is Open, TDD 151).
+- **The experiments** (Stage 151): `electroplating` (curriculum 49: the cathode weighed before and after ten minutes at
+  0.2 A in acid copper sulfate, Faraday's constant from Q M / 2Δm) and `iodide_electrolysis` (two graphite rods in
+  potassium iodide with phenolphthalein at 6 V: the cathode's side pink with hydrogen, the anode's yellow-brown with
+  triiodide). A tutorial's check may wait on its step's time (`"step_s"`: seconds of the lab's clock since the step
+  began).
 
 **A bell jar** *(Stage 101; `docs/TDD_101_PRESSURE_AROUND.md`; the user, 2026-11-28: a pressure and vacuum chamber,
 "that's the way these kinds of experiments would have happened in real life, where you can't change the pressure of
@@ -5338,6 +5364,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | No gas is dissolved at an electrode (Stage 139): a gas a couple makes forms as a bubble of itself at the layer's pressure and rises off; a couple that would use a gas (hydrogen oxidised, oxygen reduced) runs nothing that way | Hydrogen and oxygen dissolve a little, supersaturate the film at an electrode before bubbles form (some tens of millivolts more), and a dissolved gas carried to the other electrode is used there |
 | Copper's exchange current in acid (Stage 139, the user's choice): two paths, Parsons' (neutral) and Mattsson and Bockris's first order in H⁺, calibrated so their sum meets each source in its own solution | What acid does to copper's kinetics is its anions' and the surface's (Cu⁺ adsorbed, sulfate's complexes), not a simple order in H⁺; between neutral and 1 N acid the model's i₀ is an interpolation |
 | No oxygen on graphite (Stage 139): its couple is not listed; an anode in iodide oxidises the iodide | Graphite gives oxygen in a solution without iodide (with its own corrosion to CO₂), some 0.4 V over water's potential |
+| The gas an electrode makes bubbles up through its vessel's liquid as a reaction's does (Stage 151), not as a plume at the rod | Hydrogen leaves a cathode as a column of fine bubbles rising from the rod, stirring the liquid beside it |
+| The electrons' enthalpy is taken at 25 C at every electrode (Stage 151) | Each electrode is at its own liquid's temperature; the difference (a Thomson-like heat of microjoules) is a convention's |
 | A salt bridge is one slug of gel (Stage 110, the user's choice): what crosses at one end mixes through its whole length at once | A real bridge's ions take weeks to cross 10 cm (L²/D); a beaker's ions reach the other only after the bridge has taken up a share of them comparable to their trace: below a reading's last digit over a lab's hours |
 | An electrode is a rod (Stage 110, the user's choice), a uniform surface over its immersed height in each layer: no edge effects, no roughness, no deposit's own area | A strip's edges and a rough deposit carry more current where the field crowds; the cell's total and its EMF are unchanged |
 | A metal in a solution of a more noble metal's ions both cements by its grains' surface law (§7) and, as an electrode, by its mixed potential: the two are separate models of one reaction (Stage 110) | A zinc rod in copper sulfate corrodes by the first alone while no circuit joins it; joined, the circuit's current adds the second |

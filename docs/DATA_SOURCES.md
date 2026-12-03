@@ -2666,9 +2666,25 @@ amount). Pitzer's β are water's, held in the mixture (none read).
   - The experiment is limited by the iodide reaching the rod, not by this.
 - **Oxygen on graphite**: not modelled. The anode oxidises iodide (0.54 V) long before water (1.23 V less 0.06 a pH
   unit, with some 0.45 V over it on graphite: Wu et al. 2017, Appl. Surf. Sci. 396, 1146, low confidence).
+- **Graphite's optics** (Stage 151; `optics/media.json`'s `graphite_rod`): Djurišić and Li 1999 (J. Appl. Phys. 85,
+  7404), the ordinary ray, as refractiveindex.info tabulates it (Djurisic-o, CC0, read):
+  - n and k: 2.654 and 1.222 at 398 nm, 2.653 and 1.400 at 501 nm, 2.785 and 1.552 at 597 nm, 2.931 and 1.670 at 706 nm.
+  - Its normal reflectance in air, ((n − 1)² + k²)/((n + 1)² + k²): 0.285, 0.307, 0.334, 0.357; 0.370 at 776 nm.
+  - Drawn as a surface of base 0.283 with a band centred at 800 nm, 280 nm to its 1/e, of 0.087 (calibrated to these, within 3 %). A rod's polycrystalline
+    graphite mixes in the extraordinary ray and is rougher: not read.
 - **Graphite** (`species.json`): NIST-JANAF table C-002, C(ref), read: Cp 8.517 and S° 5.740 J/(mol K) at 298.15 K,
   ΔfH° 0. Density 2.26 g/cm³, the crystal's (a 2.46 Å, c 6.71 Å). A rod's polycrystalline graphite is 1.7 to 1.9, not
   read.
+- **The multimeter, a Fluke 177** (Stage 151): the Fluke 175/177/179 User's Manual, its specifications (read from the
+  PDF's text):
+  - DC volts: 6.000 V (0.001 V) and 60.00 V (0.01 V), ±(0.09 % + 2) for the 177; input impedance over 10 MΩ.
+  - DC amps through its mA input: 60.00 mA (0.01 mA) and 400.0 mA (0.1 mA), ±(1.0 % + 3).
+  - Its note [5]: the burden voltage (typical) 2 mV/mA on the 400 mA input, taken as a 2 Ω resistance.
+  - Stage 110's Fluke 115 has no mA input: the lab's multimeter is the 177 from Stage 151.
+- **The bench supply, a Korad KA3003** (Stage 151): the Korad KA3000 series datasheet (read):
+  - Range: 0 to 30 V and 0 to 3 A, set and read back to 10 mV and 1 mA.
+  - Setup accuracy: ±(0.5 % + 20 mV) and ±(0.5 % + 5 mA), at 25 °C after 20 minutes' warming.
+  - Load regulation at most 0.01 % + 2 mV: its output's resistance about 1 mΩ (calibrated from it).
 - **The copper coulometer**: Richards, Collins and Heimrod 1899, "The electrochemical equivalents of copper and silver"
   (Proc. Am. Acad. Arts Sci. 35, 123, read at archive.org).
   - The bath: 100 g/L CuSO₄·5H₂O, acidified, about 200 mL a cell. Copper plates of 25 to 50 cm² at about 0.12 A, under

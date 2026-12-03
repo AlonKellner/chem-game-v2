@@ -841,14 +841,15 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		y = r.y + 0.06f * r.h;
 		return true;
 	}
-	if (what.rfind("jack:", 0) == 0) { // (Stage 110) a multimeter's jack: "jack:meter.com"
+	if (what.rfind("jack:", 0) == 0) { // (Stage 110) an instrument's jack: "jack:meter.com" (Stage 151: "jack:psu.pos")
 		const std::string name(what.substr(5));
 		const size_t dot = name.rfind('.');
 		const int at = dot == std::string::npos ? -1 : m.item_index(name.substr(0, dot));
-		if (at < 0) {
+		Impl::Jack j;
+		if (at < 0 || !Impl::jack_at(m.view.items[static_cast<size_t>(at)].kind, m.rect(at), std::string_view(name).substr(dot + 1), j)) {
 			return false;
 		}
-		return centre(Impl::meter_jack(m.rect(at), name.substr(dot + 1) == "v"));
+		return centre(j.r);
 	}
 	std::string_view rest;
 	if (what == "cabinet") {
@@ -1201,6 +1202,12 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		const int i = index_of(rest);
 		Rect r;
 		return i >= 0 && m.pump_rect(i, r) && centre(r);
+	}
+	if (after("volts:", rest) || after("amps:", rest)) { // (Stage 151) a supply's set buttons
+		const bool volts = what.substr(0, 6) == "volts:";
+		const int i = index_of(rest);
+		Rect v, a;
+		return i >= 0 && m.supply_rects(i, v, a) && centre(volts ? v : a);
 	}
 	if (after("light:", rest) || after("snuff:", rest)) { // (Stage 124) a spirit burner's buttons
 		const bool lights = what.substr(0, 6) == "light:";

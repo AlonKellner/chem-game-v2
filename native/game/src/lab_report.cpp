@@ -375,6 +375,30 @@ std::string Lab::report() const {
 			const std::optional<double> truth = m.meter_volts(item), shown = m.meter_reading(item);
 			j["volts"] = truth ? json(*truth) : json(nullptr);
 			j["display_v"] = shown ? json(*shown) : json(nullptr);
+			const std::optional<double> amps = m.meter_amps(item), shown_a = m.meter_amps_reading(item); // (Stage 151)
+			j["amps"] = amps ? json(*amps) : json(nullptr);
+			j["display_a"] = shown_a ? json(*shown_a) : json(nullptr);
+			items.push_back(j);
+			continue;
+		}
+		if (item.kind == Kind::Supply) {
+			// (Stage 151) a supply: its settings, its output as it is, what it reads back
+			j["kind"] = "supply";
+			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
+			if (item.place == Place::Bench) {
+				j["at"] = { item.col, item.row };
+			}
+			double out_v = 0.0, limit = 0.0, now_v = 0.0, now_a = 0.0, read_v = 0.0, read_a = 0.0;
+			m.supply_output(item, out_v, limit);
+			m.supply_now(item, now_v, now_a);
+			m.supply_reading(item, read_v, read_a);
+			j["set_volts"] = item.set_volts;
+			j["set_amps"] = item.set_amps;
+			j["volts"] = now_v;
+			j["amps"] = now_a;
+			j["display_v"] = read_v;
+			j["display_a"] = read_a;
+			j["constant_current"] = now_a >= 0.99 * limit; // (its current at its limit: its CC lamp)
 			items.push_back(j);
 			continue;
 		}

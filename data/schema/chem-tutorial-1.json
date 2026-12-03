@@ -383,6 +383,10 @@
           "minimum": 0.0,
           "maximum": 1.0
         },
+        "step_s": {
+          "description": "(Stage 151) the step has run this long on the lab's clock [s]",
+          "type": "number"
+        },
         "lights_at_least": {
           "description": "at least this",
           "type": "number",
