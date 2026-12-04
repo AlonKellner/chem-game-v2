@@ -12,6 +12,62 @@
   (`LAB_RECOLOUR_STUDY`, the branch now pooled with the rest). `OpticsFrames::routes`, `followed`. And a record's pixel
   holds the range it was read in (`kept_pixel`): on the GPU the long-wave view's mark in a shape key was lost in single
   precision, and a beam traced in the visible was read in it.
+## 0.177.0 (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
+
+- `docs/TDD_177_DECLARED_STATE.md` (GAME_SPEC §13 Save and load, §13.8, §18 D6; the redesign's T-LAB-1; R-LAB-1).
+  **No digest changes** (every session's record and every digest in a test as it was); the save's text does: it is
+  `chem-save/2`, and `chem-save/1` still loads.
+- Every field of the lab's state is declared once, in a record of its struct (`native/game/src/state_tables.cpp`):
+  its member, its encoding, its default (written only where it differs, unless always), the stage that added it and
+  whether the digest reads it. Save and load are made from the records. `lab_save.cpp` keeps the order a save is built
+  in (1,100 lines to 400).
+  - While the hand-written code stood beside them, the records wrote `/1` byte for byte. `LAB_SAVE_COMPARE=1` made
+    every save and load both ways, and 814 lab and session tests passed so.
+- `chem-save/2`:
+  - its head names the tables by id: the species in order; the rated reactions and the equilibria as a simulation
+    orders them; their hash (`lab::table_ids`);
+  - every list by species or by reaction follows those orders;
+  - a save on another species table is laid in the lab's by id, and a species it holds that the tables have not is
+    refused by name;
+  - other reactions are refused, the first that differs named;
+  - an item's kind and place are written by name;
+  - it is a declared format (`data/schema/chem-save-2.json`), and every save is checked against it as it loads;
+  - a `/1` save migrates first.
+- Saved now: the C9 ledger (what the world began with, was supplied, retired: a loaded lab began it again before) and
+  an oven's square.
+- D6: every member of an item's, a part's, a cell's, an edge's and the lab's own state is declared, or derived with
+  what makes it again; each field's digest class is what `Lab::digest` reads. `tools/check_lab_state.py` holds both,
+  through ctest `lab_state_declared` and `chem_tool state`, with a self-test.
+  - It found what the digest does not read: the world's structure (a cell's kind, an edge's column, frozen marks),
+    an item's references and settings, the bench's moments and supplies. These are left for T-LAB-2's digest made
+    from the records.
+
+## Stage 179 (2026-12-04; GAME_SPEC stays 0.176.3: a test's fault, no behaviour of the game changes)
+
+- `docs/TDD_179_STREAM_TEST.md` (a fix of main after Stage 172: main's verification failed in the sanitizers' run).
+  A test of Stage 172's kept a reference into a temporary view and read it after it was freed
+  (`native/tests/game/test_stream.cpp`: its `item` helper now gives a copy). Nothing of the game changes.
+
+## 0.176.3 (2026-12-04, Stage 175; a rated reaction held by what its step held: its driver read at both ends of the step)
+
+- `docs/TDD_175_RATES_MEASURED.md` (GAME_SPEC §3 The step's length, §7 A rate read at both ends of its step, §18 P1;
+  the redesign's T-CORE-7 and T-CORE-15, each a first part; R-CORE-1). **Behaviour changes.** Every rated law
+  integrates its own species over a step and holds the rest, its driver, as the step began. A reaction that took what
+  its rate asked now has its driver read again as the step ends (`Simulation::rate_driver`, `close_rates`): the step
+  is made the trapezoid's (half the driver's change of what was asked, carried in the reaction's remainder), and the
+  guide holds the driver to 2 % of itself a step, by how much of the cell the step's extent was, in place of every
+  amount in the cell to a fiftieth (`GuideLimits::rate`; what is condensed there to a tenth, `measured`). The guide's
+  rule for a reaction that asked more than its cell held (Stage 125) counts only what took 1000 quanta or more: a
+  dried cake's last film held alum's and the ammine's crucibles at 1/240 s for 28,691 and 55,953 steps. P1 takes a
+  direction with no more left than its slack as spent (alum's dish, a film at the activity model's edge, reproduced
+  alone). On Stage 173's measure, every experiment at 100x: 163,978 steps to 140,275; 20 experiments with a point
+  beyond a resolution to 19, none new; at their worst points rate 132 steps to 32, rates 237 to 50, iodine_clock
+  130 to 34, solubility 290 to 94, standardise 203 to 45, the ammine 2397 to 797; freezing_point a quarter more
+  steps for a fifth of its error. The blue salt dissolving reads 0.0002 g from short steps where it read 0.010 g.
+  The demo's record is made again (one reading beyond its resolution, the crystals' 9.5745 g to 9.5637, 0.85 of a
+  resolution from its converged run where main stood 0.23); the pressure session's stands. Copper hydroxide's
+  blackening converges from 1/480 s (it had not, on main, to 1/1920 s): its test restated. Alum's tutorial asks
+  the beaker's water under 24 g after its pour, for 22.
 
 ## 0.176.2 (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
 

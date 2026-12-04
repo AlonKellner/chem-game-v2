@@ -1,6 +1,7 @@
 // A lab's tables (GAME_SPEC §13, Stage 148): lab/tables.hpp. The one file of the lab layer that names the built-in
 // tables (ctest `game_tables`).
 #include "lab/tables.hpp"
+#include "lab/sha256.hpp"
 
 #include <atomic>
 
@@ -50,6 +51,32 @@ const chem::ReactionNote *reaction_note(const chem::Reaction &reaction) {
 		}
 	}
 	return nullptr;
+}
+
+TableIds table_ids(const Tables &tables) {
+	TableIds out;
+	const chem::SpeciesTable &table = table_of(tables.species);
+	Sha256 hash;
+	for (int32_t k = 0; k < table.species_count(); ++k) {
+		out.species.emplace_back(table.species(chem::SpeciesId{ k }).id);
+	}
+	for (const chem::Reaction &r : tables.reactions) {
+		const chem::Kinetics::Law law = r.kinetics().law;
+		if (law == chem::Kinetics::Law::FirstOrder || law == chem::Kinetics::Law::Surface || law == chem::Kinetics::Law::Solution || law == chem::Kinetics::Law::Gas) {
+			out.rated.emplace_back(r.id());
+		} else if (law == chem::Kinetics::Law::Equilibrium) {
+			out.equilibria.emplace_back(r.id());
+		}
+	}
+	for (const std::vector<std::string> *list : { &out.species, &out.rated, &out.equilibria }) {
+		hash.update_u64(list->size());
+		for (const std::string &id : *list) {
+			hash.update_u64(id.size());
+			hash.update(id.data(), id.size());
+		}
+	}
+	out.hash = hash.hex();
+	return out;
 }
 
 } // namespace lab

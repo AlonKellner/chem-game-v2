@@ -474,7 +474,10 @@ public:
 	// chem::GUIDE_HIDDEN_JOULES)
 	// (Stage 166) `gas_of_whole`: a gas held to its share of its cell's gas (1), or of itself as until then (0);
 	// below 0, as built
-	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0, int gas_of_whole = -1);
+	// (Stage 175) `rate`: the share of itself a rated reaction's driver may change by over a step (below 0: as built,
+	// chem::GUIDE_RATE; 0: no rate is measured, a cell with a rate keeps the amount's share, as until then)
+	// `measured`: the share of what is condensed in a cell whose rates are so measured (below 0: chem::GUIDE_MEASURED)
+	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0, int gas_of_whole = -1, double rate = -1.0, double measured = -1.0);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.
@@ -483,7 +486,7 @@ public:
 	// the clock: the lab's time since it began, in ticks
 	int64_t ticks() const;
 
-	// The whole lab as text ("chem-save/1"): every amount, energy and particle
+	// The whole lab as text ("chem-save/2", Stage 177; an older "chem-save/1" loads): every amount, energy and particle
 	// count, the connections, the processes' carried remainders, where
 	// everything stands. load() gives a lab that continues exactly as this one
 	// would have: the same digests, step for step (GAME_SPEC §18: D2).
@@ -516,8 +519,10 @@ public:
 	// the id of the last copy taken out of Supplies (Stage 61; none: empty)
 	std::string last_taken() const;
 
-private:
+	// the lab's state, opaque outside it (Stage 177: named, not complete, so the lab's own records can name it)
 	struct Impl;
+
+private:
 	explicit Lab(std::unique_ptr<Impl> impl);
 	// (Stage 143) a bench built as `open` builds it, unchecked: a supply's own bench, the game's (and an older save's)
 	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why, const Tables &tables);

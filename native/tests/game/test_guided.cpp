@@ -169,17 +169,22 @@ struct Played {
 
 // `bench` set up by `setup`, then `seconds` run at a clock of 100x (a frame's span of 1.67 s), a gas held to its
 // share of its cell's gas (1) or of itself (0): what `item` reads at the end, `species` its grams
-Played played(const std::string &bench_json, const std::vector<std::string> &setup, double seconds, int gas_of_whole, const std::string &item, const std::string &species = "") {
+// (Stage 175) `rate`: the share of itself a rated reaction's driver may change by a step (0: none measured, a cell with
+// a rate keeps the amount's share, as until then; below 0: as built); `scale`: every limit times it; `cap`: the
+// longest step, in steps of 1/60 s (100: a clock at 100x)
+Played played(const std::string &bench_json, const std::vector<std::string> &setup, double seconds, int gas_of_whole, const std::string &item, const std::string &species = "", double rate = -1.0,
+		double scale = 1.0, double cap = 100.0) {
 	std::string why;
 	auto l = lab::Lab::open(bench_json, why);
 	REQUIRE_MESSAGE(l != nullptr, why);
-	l->set_guide_limits(chem::GUIDE_KELVIN, chem::GUIDE_HIDDEN_KELVIN, chem::GUIDE_SHARE, chem::GUIDE_HIDDEN_SHARE, -1.0, -1.0, gas_of_whole);
+	l->set_guide_limits(chem::GUIDE_KELVIN * scale, chem::GUIDE_HIDDEN_KELVIN * scale, chem::GUIDE_SHARE * scale, chem::GUIDE_HIDDEN_SHARE * scale, chem::GUIDE_HIDDEN_JOULES * scale,
+			chem::GUIDE_APART * scale, gas_of_whole, (rate < 0.0 ? chem::GUIDE_RATE : rate) * scale, chem::GUIDE_MEASURED * scale);
 	for (const std::string &c : setup) {
 		must(*l, c);
 	}
 	const int64_t before = l->step();
 	lab::Lab::RunOptions o;
-	o.longest = lab::STEP_TICKS * 100;
+	o.longest = std::max<int64_t>(1, static_cast<int64_t>(static_cast<double>(lab::STEP_TICKS) * cap));
 	REQUIRE_MESSAGE(l->run(ticks(seconds), why, o), why);
 	Played out;
 	out.steps = l->step() - before;
@@ -237,15 +242,53 @@ TEST_CASE("guided: water left open takes the room's carbon dioxide as it did: wh
 	CHECK(std::fabs(now.celsius - held.celsius) < 0.1);
 }
 
-TEST_CASE("guided: where a rated reaction makes a gas, that gas is held to its own share as before: magnesium in acid takes the same steps to the same lab (Stage 166)") {
+TEST_CASE("guided: where a rated reaction makes a gas and no rate is measured, that gas is held to its own share as before: magnesium in acid takes the same steps to the same lab (Stage 166)") {
 	// Mg + 2 H+ -> Mg2+ + H2: the reaction's affinity reads the tube's hydrogen, so the tube's gas keeps the share of
-	// itself while the reaction runs
+	// itself while the reaction runs. (Stage 175: where its driver is not measured, `rate` 0; measured, the driver is
+	// what reads the hydrogen: the next case)
 	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
 		{"id": "tube", "kind": "vessel", "glassware": "test_tube", "volume_ml": 18, "wall": "glass", "wall_g": 25, "at": [8, 8],
 			"contents": {"water": {"g": 5}, "hydrochloric_acid_aq": {"mol": 0.005}, "magnesium": {"g": 0.05, "particles": 60}}}]})";
-	const Played held = played(bench_json, {}, 5.0, 0, "tube", "magnesium"), now = played(bench_json, {}, 5.0, 1, "tube", "magnesium");
+	const Played held = played(bench_json, {}, 5.0, 0, "tube", "magnesium", 0.0), now = played(bench_json, {}, 5.0, 1, "tube", "magnesium", 0.0);
 	MESSAGE("five seconds of fizzing: " << now.steps << " steps (" << held.steps << "), magnesium left " << now.grams << " g (" << held.grams << ")");
 	CHECK(now.grams < 0.05);
 	CHECK(now.steps == held.steps);
 	CHECK(now.digest == held.digest);
+}
+
+TEST_CASE("guided: a rated reaction's step is held by its driver, not by each amount about it: copper oxide in stirred acid takes a quarter of the steps and reads the same (Stage 175)") {
+	// CuO + 2 H+ -> Cu2+ + H2O, stirred: the oxide's cube root is integrated over the step and its flux hardly moves
+	// (the acid is in excess, far from saturated). Held to a fiftieth of its copper ion a step, growing from none, ten
+	// seconds took over a hundred steps.
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "beaker", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [8, 8],
+			"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}, "copper_oxide": {"g": 1.0, "particles": 700000}}}]})";
+	const std::vector<std::string> setup = { R"({"do": "stir", "vessel": "beaker", "on": true})", R"({"do": "wait", "seconds": 5})" };
+	const Played held = played(bench_json, setup, 10.0, -1, "beaker", "copper_oxide", 0.0), now = played(bench_json, setup, 10.0, -1, "beaker", "copper_oxide"),
+				 fine = played(bench_json, setup, 10.0, -1, "beaker", "copper_oxide", -1.0, 0.1, 0.5);
+	MESSAGE("ten seconds of the oxide dissolving: " << now.steps << " steps (" << held.steps << " with no rate measured, " << fine.steps << " at short steps); the oxide left " << now.grams << " g ("
+													<< held.grams << ", " << fine.grams << "), " << now.celsius << " C (" << held.celsius << ", " << fine.celsius << ")");
+	CHECK(now.steps * 4 < held.steps);
+	// a balance's milligram, a tenth of a degree: of the run held as it was, and of short steps
+	CHECK(std::fabs(now.grams - held.grams) < 0.001);
+	CHECK(std::fabs(now.grams - fine.grams) < 0.001);
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
+}
+
+TEST_CASE("guided: a rate read at both ends of its step: the blue salt dissolving, stirred, cooling as it goes, reads at long steps as at short ones (Stage 175)") {
+	// CuSO4.5H2O into water, stirred: its flux falls as the solution fills and cools (it takes heat). Read as the step
+	// began alone, ten seconds at a clock of 100x left 0.02 g less of the salt than short steps do (two of a balance's
+	// 0.01 g); with the mean of the two readings, under a tenth of that.
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "cool", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "at": [8, 8], "contents": {"water": {"g": 50}}},
+		{"id": "hydrate", "kind": "vessel", "glassware": "beaker", "volume_ml": 50, "wall": "glass", "wall_g": 40, "at": [16, 9],
+			"contents": {"copper_sulfate_pentahydrate": {"g": 12.5, "particles": 2000000}}}]})";
+	const std::vector<std::string> setup = { R"({"do": "tip", "species": "copper_sulfate_pentahydrate", "from": "hydrate", "to": "cool", "all": true})", R"({"do": "stir", "vessel": "cool", "on": true})" };
+	const Played now = played(bench_json, setup, 10.0, -1, "cool", "copper_sulfate_pentahydrate"), fine = played(bench_json, setup, 10.0, -1, "cool", "copper_sulfate_pentahydrate", -1.0, 0.1, 0.5),
+				 held = played(bench_json, setup, 10.0, -1, "cool", "copper_sulfate_pentahydrate", 0.0);
+	MESSAGE("ten seconds of the blue salt dissolving: " << now.steps << " steps (" << held.steps << " with no rate measured, " << fine.steps << " at short steps); the salt left " << now.grams << " g ("
+														<< held.grams << ", " << fine.grams << "), " << now.celsius << " C (" << held.celsius << ", " << fine.celsius << ")");
+	CHECK(now.steps < held.steps);
+	CHECK(std::fabs(now.grams - fine.grams) < 0.005); // half of a balance's 0.01 g
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
 }

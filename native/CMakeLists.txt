@@ -503,6 +503,14 @@ if(CHEM_BUILD_TESTS)
         set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_game_tables.py" "reads:native/game")
     endforeach()
+    # (Stage 177, GAME_SPEC §18 D6) every member of a struct of the lab's state is declared in a record: saved, or
+    # derived with what makes it again (tools/check_lab_state.py, from `chem_tool state`)
+    add_test(NAME lab_state_declared COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_lab_state.py $<TARGET_FILE:chem_tool>)
+    add_test(NAME lab_state_declared_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_lab_state.py $<TARGET_FILE:chem_tool> --self-test)
+    foreach(t lab_state_declared lab_state_declared_self_test)
+        set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_lab_state.py" "reads:native/game" "reads:native/core/include/chem/world.hpp")
+    endforeach()
     # (Stage 119) what a script entry reads, for the result cache (tools/gate_cache.py: a `reads:PATH` label each, repo
     # paths; a binary of the tree in its command is keyed by its content): unchanged, it is not run again. An entry
     # with none runs at every gate. Every file it reads must be named, or a stale pass is kept.

@@ -1,0 +1,125 @@
+// (Stage 177, GAME_SPEC §13 Save and load, §18 D6; docs/TDD_177_DECLARED_STATE.md) The lab's state declared once:
+// saves made before it still load, to the lab they held.
+#include "lab/lab.hpp"
+
+#include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
+
+
+#include <algorithm>
+#include <cstdint>
+#include <fstream>
+#include <sstream>
+#include <string>
+
+namespace {
+
+using json = nlohmann::json;
+
+std::string read(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+// a chem-save/1 save, as the game wrote it before Stage 177, and the digest of the lab it held
+struct Old {
+	const char *file;
+	const char *digest;
+};
+const Old OLD[] = {
+	{ "native/tests/data/saves/chem-save-1/demo_1.json", "d8be22cae26da01d1011902fcb2507f6cdc1c65717e54a527cbda37db991c61b" }, // the demo saved after its first command
+	{ "native/tests/data/saves/chem-save-1/demo_25.json", "58c279d5baca7ffcd76c6eb0fc24cc6ad93bd0a0ecc5a54bd32baaab23cdce7f" }, // the demo near its end
+	{ "bench/states/t1_expulsion_rounding.json", "84eabd85da3f173b37b9196b060c4d37230044ecb3f0454b81e205074615cac9" }, // (Stage 12) a save of fifteen species
+};
+
+} // namespace
+
+TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and saved again loads to the same (Stage 177)") {
+	for (const Old &old : OLD) {
+		CAPTURE(old.file);
+		std::string why;
+		const std::string text = read(old.file);
+		auto lab = lab::Lab::load(text, why);
+		REQUIRE_MESSAGE(lab != nullptr, why);
+		CHECK(lab->digest() == old.digest);
+		auto again = lab::Lab::load(lab->save(), why); // as it saves now
+		REQUIRE_MESSAGE(again != nullptr, why);
+		CHECK(again->digest() == lab->digest());
+		CHECK(again->save() == lab->save());
+	}
+}
+
+TEST_CASE("state: a save names its species by id: one made on the tables in another order loads to the same lab, and one holding a species the tables have not is refused by name (Stage 177)") {
+	std::string why;
+	auto lab = lab::Lab::load(read("native/tests/data/saves/chem-save-1/demo_25.json"), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	const json saved = json::parse(lab->save());
+	REQUIRE(saved.at("format") == "chem-save/2");
+	const size_t n = saved.at("species").size();
+	REQUIRE(n > 10);
+	// the same save, on its species reversed: its head's ids, each cell's amounts and grains, what is carried (a
+	// key's low 24 bits), what the notices saw each item hold
+	json other = saved;
+	std::reverse(other["species"].begin(), other["species"].end());
+	for (json &cell : other["cells"]) {
+		for (const char *key : { "amount", "particles" }) {
+			json &list = cell[key];
+			list.get_ref<json::array_t &>().resize(n, 0);
+			std::reverse(list.begin(), list.end());
+		}
+	}
+	if (other["remainders"].contains("carried")) {
+		for (json &c : other["remainders"]["carried"]) {
+			const uint64_t key = c[0].get<uint64_t>();
+			c[0] = (key & ~uint64_t{ 0xffffff }) | (n - 1 - (key & 0xffffff));
+		}
+	}
+	json &present = other["bench"]["notices"]["present"];
+	for (size_t i = 0; i + n <= present.size(); i += n) {
+		std::reverse(present.begin() + static_cast<std::ptrdiff_t>(i), present.begin() + static_cast<std::ptrdiff_t>(i + n));
+	}
+	auto reordered = lab::Lab::load(other.dump(), why);
+	REQUIRE_MESSAGE(reordered != nullptr, why);
+	CHECK(reordered->digest() == lab->digest());
+	CHECK(reordered->save() == lab->save()); // saved again, on the lab's own tables
+	// a species the tables have not: refused by its name where a cell holds it, read where none does
+	json unknown = saved;
+	unknown["species"].push_back("unobtainium");
+	auto unheld = lab::Lab::load(unknown.dump(), why);
+	REQUIRE_MESSAGE(unheld != nullptr, why);
+	CHECK(unheld->digest() == lab->digest());
+	unknown["cells"][1]["amount"].get_ref<json::array_t &>().resize(n + 1, 0);
+	unknown["cells"][1]["particles"].get_ref<json::array_t &>().resize(n + 1, 0);
+	unknown["cells"][1]["amount"][n] = 7;
+	CHECK(lab::Lab::load(unknown.dump(), why) == nullptr);
+	CHECK(why.find("unobtainium") != std::string::npos);
+	// other reactions: refused, the first that differs named
+	json reactions = saved;
+	reactions["reactions"]["rated"][0] = "no_such_reaction";
+	CHECK(lab::Lab::load(reactions.dump(), why) == nullptr);
+	CHECK(why.find("no_such_reaction") != std::string::npos);
+}
+
+TEST_CASE("state: a lab loaded keeps its ledger of what crossed the world's boundary (C9; Stage 177: it began again before)") {
+	std::string why;
+	auto lab = lab::Lab::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "take", "supply": "beaker", "at": [24, 19]})", why), why);
+	const json before = json::parse(lab->report()).at("conserved");
+	REQUIRE(before.at("supplied_g").get<double>() > 0.0);
+	auto loaded = lab::Lab::load(lab->save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	const json after = json::parse(loaded->report()).at("conserved");
+	CHECK(after.at("supplied_g") == before.at("supplied_g"));
+	CHECK(after.at("expected") == before.at("expected"));
+	CHECK(after.at("unchanged").get<bool>());
+	CHECK(loaded->digest() == lab->digest());
+	// a lab that took nothing in and let nothing out saves as before: no ledger
+	auto plain = lab::Lab::open(read("data/benches/lab.json"), why);
+	REQUIRE(plain != nullptr);
+	CHECK_FALSE(json::parse(plain->save()).at("bench").contains("ledger"));
+	CHECK(json::parse(lab->save()).at("bench").contains("ledger"));
+}

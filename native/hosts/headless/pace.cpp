@@ -272,16 +272,18 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 	std::map<std::string, int64_t> reasons; // what held the last play's steps under the cap, as a sample tells it
 	const auto play = [&](const std::string &token, int64_t cap, lab::ConvergeReadings &read, int64_t &steps) {
 		reasons.clear();
-		const char kind = !token.empty() && (token[0] == 'k' || token[0] == 'h' || token[0] == 's') ? token[0] : 'a';
+		const char kind = !token.empty() && (token[0] == 'k' || token[0] == 'h' || token[0] == 's' || token[0] == 'r') ? token[0] : 'a';
 		const double scale = std::atof(token.c_str() + (kind == 'a' ? 0 : 1));
 		const double k = kind == 'a' || kind == 'k' ? scale : 1.0, hid = kind == 'a' || kind == 'h' ? scale : 1.0, sh = kind == 'a' || kind == 's' ? scale : 1.0;
+		const double rate = kind == 'a' || kind == 'r' ? scale : 1.0; // (Stage 175: "r3" a rate's driver's; "r0" none measured, as until then)
 		std::string why;
 		std::unique_ptr<lab::Lab> copy = lab::Lab::load(from.save(), why, from.tables());
 		if (copy == nullptr) {
 			return false;
 		}
 		copy->set_checking(false);
-		copy->set_guide_limits(chem::GUIDE_KELVIN * k, chem::GUIDE_HIDDEN_KELVIN * hid, chem::GUIDE_SHARE * sh, chem::GUIDE_HIDDEN_SHARE * hid, chem::GUIDE_HIDDEN_JOULES * hid, chem::GUIDE_APART * sh);
+		copy->set_guide_limits(chem::GUIDE_KELVIN * k, chem::GUIDE_HIDDEN_KELVIN * hid, chem::GUIDE_SHARE * sh, chem::GUIDE_HIDDEN_SHARE * hid, chem::GUIDE_HIDDEN_JOULES * hid, chem::GUIDE_APART * sh, -1,
+				chem::GUIDE_RATE * rate, chem::GUIDE_MEASURED * sh);
 		const int64_t want = static_cast<int64_t>(SAMPLE_S * lab::TICKS_PER_SECOND);
 		lab::Lab::RunOptions o;
 		o.longest = cap;
@@ -309,7 +311,16 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 				++reasons["the cap"];
 			}
 		}
-		read = lab::converge_readings(copy->view());
+		const lab::LabView seen = copy->view();
+		read = lab::converge_readings(seen);
+		// (Stage 175) no meter reads a film: a pH or a conductivity of a vessel with under a millilitre of liquid is not
+		// compared (a cake drying on a filter: its last film's conductivity goes through thousands of uS/cm as it leaves)
+		for (const lab::ItemView &v : seen.items) {
+			if (v.liquid_ml < 1.0) {
+				read.erase(v.id + " pH");
+				read.erase(v.id + " uS/cm");
+			}
+		}
 		return true;
 	};
 	nlohmann::json out = { { "at", at } };
@@ -459,7 +470,7 @@ int pace(int argc, char **argv) {
 		std::fprintf(stderr, "pace: %s: %s\n", id.c_str(), why.c_str());
 		return 1;
 	}
-	ui->set_strict(true);
+	ui->set_strict(std::getenv("CHEM_PACE_FREE") == nullptr); // (CHEM_PACE_FREE: a free play, as the tests' follow_through plays it)
 	// (Stage 149) the play's own settlings into the corpus: watched again after every gesture and frame, since the
 	// screen may put another lab in its lab's place (a take refused is the lab as it was before, loaded)
 	Corpus corpus;
@@ -479,6 +490,11 @@ int pace(int argc, char **argv) {
 	watch();
 	std::vector<Sample> samples, target; // (Stage 157) at the 10x cap, and at the target's
 	const auto take = [&](const std::string &at) {
+		if (const char *reading = std::getenv("CHEM_PACE_AT")) { // (debug) a reading at each point of the play
+			const lab::ConvergeReadings now = lab::converge_readings(ui->lab().view());
+			const auto it = now.find(reading);
+			std::fprintf(stderr, "at %s | %.1f s | step %lld | %.6g\n", at.c_str(), lab::seconds_of_ticks(ui->lab().ticks()), static_cast<long long>(ui->lab().step()), it != now.end() ? it->second.value : 0.0);
+		}
 		if (!converge_scales.empty()) {
 			converge_rows.push_back(converged(ui->lab(), at, converge_scales));
 		}

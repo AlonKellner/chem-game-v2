@@ -1,0 +1,1054 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-save/2",
+  "$ref": "#/$defs/save",
+  "$defs": {
+    "save": {
+      "type": "object",
+      "description": "a lab as the game saves it (Stage 177: made from the state's records, docs/TDD_177_DECLARED_STATE.md)",
+      "properties": {
+        "format": {
+          "type": "string"
+        },
+        "build": {
+          "type": "string"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "ticks": {
+          "type": "integer"
+        },
+        "species": {
+          "type": "array"
+        },
+        "reactions": {
+          "$ref": "#/$defs/save_s_reactions"
+        },
+        "tables": {
+          "type": "string"
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cell"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        },
+        "remainders": {
+          "$ref": "#/$defs/save_s_remainders"
+        },
+        "flows": {
+          "$ref": "#/$defs/save_s_flows"
+        },
+        "bench": {
+          "$ref": "#/$defs/bench"
+        }
+      },
+      "required": [
+        "step",
+        "species",
+        "reactions",
+        "cells",
+        "edges",
+        "remainders",
+        "bench"
+      ],
+      "additionalProperties": false
+    },
+    "save_s_reactions": {
+      "type": "object",
+      "description": "save's reactions",
+      "properties": {
+        "rated": {
+          "type": "array"
+        },
+        "equilibria": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "rated",
+        "equilibria"
+      ],
+      "additionalProperties": false
+    },
+    "cell": {
+      "type": "object",
+      "description": "cell",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "reservoir": {
+          "type": "boolean"
+        },
+        "gravity": {
+          "type": "boolean"
+        },
+        "surface": {
+          "type": "boolean"
+        },
+        "reservoir_temperature": {
+          "type": "string"
+        },
+        "rigid": {
+          "type": "boolean"
+        },
+        "volume": {
+          "type": "string"
+        },
+        "tube": {
+          "type": "integer"
+        },
+        "mixing": {
+          "type": "string"
+        },
+        "layer": {
+          "type": "boolean"
+        },
+        "side": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string",
+              "boolean"
+            ]
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "divider": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "over": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "frozen": {
+          "type": "boolean"
+        },
+        "retired": {
+          "type": "boolean"
+        },
+        "column": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "column_shape": {
+          "type": "array"
+        },
+        "piston": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string",
+              "boolean"
+            ]
+          },
+          "minItems": 13,
+          "maxItems": 13
+        },
+        "amount": {
+          "type": "array"
+        },
+        "energy": {
+          "type": "integer"
+        },
+        "particles": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "reservoir",
+        "reservoir_temperature",
+        "rigid",
+        "volume",
+        "mixing",
+        "amount",
+        "energy",
+        "particles"
+      ],
+      "additionalProperties": false
+    },
+    "edge": {
+      "type": "object",
+      "description": "edge",
+      "properties": {
+        "a": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "b": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "phases": {
+          "type": "integer"
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "drain": {
+          "type": "boolean"
+        },
+        "column": {
+          "type": "boolean"
+        },
+        "side": {
+          "type": "boolean"
+        },
+        "age": {
+          "type": "string"
+        },
+        "frozen": {
+          "type": "boolean"
+        },
+        "foot": {
+          "type": "integer"
+        },
+        "ports": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "rate": {
+          "type": "string"
+        },
+        "carried": {
+          "type": "string"
+        },
+        "solids_rate": {
+          "type": "string"
+        },
+        "power": {
+          "type": "string"
+        },
+        "exchange": {
+          "type": "string"
+        },
+        "convection": {
+          "type": "string"
+        },
+        "conduit": {
+          "type": "array"
+        },
+        "flow": {},
+        "conductance": {
+          "type": "string"
+        },
+        "pump": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "phases",
+        "open",
+        "drain",
+        "conductance"
+      ],
+      "additionalProperties": false
+    },
+    "save_s_remainders": {
+      "type": "object",
+      "description": "save's remainders",
+      "properties": {
+        "heat": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reaction": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "nucleation": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "work": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "carried": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "heat",
+        "reaction",
+        "nucleation"
+      ],
+      "additionalProperties": false
+    },
+    "save_s_flows": {
+      "type": "object",
+      "description": "save's flows",
+      "properties": {
+        "energy": {
+          "type": "array"
+        },
+        "grams": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "extent": {
+          "type": "array"
+        },
+        "reactions": {
+          "type": "integer",
+          "minimum": 0.0
+        }
+      },
+      "required": [
+        "energy",
+        "grams",
+        "extent",
+        "reactions"
+      ],
+      "additionalProperties": false
+    },
+    "bench": {
+      "type": "object",
+      "description": "bench",
+      "properties": {
+        "grid": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "mid_step": {
+          "type": "boolean"
+        },
+        "guide": {
+          "type": "integer"
+        },
+        "air": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "room": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "room_pa": {
+          "type": "string"
+        },
+        "mains": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "readings": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "notebook": {
+          "$ref": "#/$defs/bench_s_notebook"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/event"
+          }
+        },
+        "signals": {
+          "type": "object"
+        },
+        "trash": {
+          "type": "object"
+        },
+        "trials": {
+          "type": "array"
+        },
+        "notices": {
+          "type": [
+            "array",
+            "object"
+          ]
+        },
+        "goals": {
+          "type": "object"
+        },
+        "supplies": {
+          "type": "array"
+        },
+        "tubings": {
+          "type": "array"
+        },
+        "leads": {
+          "type": "array"
+        },
+        "ledger": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "grid",
+        "mid_step",
+        "air",
+        "room",
+        "items",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "bench_s_notebook": {
+      "type": "object",
+      "description": "bench's notebook",
+      "properties": {
+        "pages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/notebook_s_page"
+          }
+        },
+        "loggers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/notebook_s_logger"
+          }
+        }
+      },
+      "required": [
+        "pages",
+        "loggers"
+      ],
+      "additionalProperties": false
+    },
+    "notebook_s_page": {
+      "type": "object",
+      "description": "notebook's page",
+      "properties": {
+        "step": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string"
+        },
+        "measure": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "instrument": {
+          "type": "boolean"
+        },
+        "ticks": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "step",
+        "label",
+        "item",
+        "what",
+        "measure",
+        "value",
+        "unit",
+        "instrument"
+      ],
+      "additionalProperties": false
+    },
+    "notebook_s_logger": {
+      "type": "object",
+      "description": "notebook's logger",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string"
+        },
+        "measure": {
+          "type": "string"
+        },
+        "every": {
+          "type": "string"
+        },
+        "next": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "item",
+        "what",
+        "measure",
+        "every",
+        "next"
+      ],
+      "additionalProperties": false
+    },
+    "item": {
+      "type": "object",
+      "description": "item",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "vessel",
+            "balloon",
+            "burner",
+            "tray",
+            "stopper",
+            "viewer",
+            "thermal",
+            "balance",
+            "spectrophotometer",
+            "electrode",
+            "multimeter",
+            "supply",
+            "led",
+            "resistor"
+          ]
+        },
+        "place": {
+          "type": "string",
+          "enum": [
+            "cabinet",
+            "bench",
+            "on",
+            "under",
+            "outbox",
+            "trash",
+            "in"
+          ]
+        },
+        "cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "mouth": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "heats": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "joint": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "full": {
+          "type": "string"
+        },
+        "valve": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "string"
+        },
+        "under": {
+          "type": "integer"
+        },
+        "on": {
+          "type": "integer"
+        },
+        "holds": {
+          "type": "integer"
+        },
+        "drains_to": {
+          "type": "integer"
+        },
+        "stirred": {
+          "type": "boolean"
+        },
+        "submitted": {
+          "type": "boolean"
+        },
+        "burst": {
+          "type": "boolean"
+        },
+        "col": {
+          "type": "integer"
+        },
+        "row": {
+          "type": "integer"
+        },
+        "w": {
+          "type": "integer"
+        },
+        "h": {
+          "type": "integer"
+        },
+        "slot": {
+          "type": "integer"
+        },
+        "wall_mm": {
+          "type": "string"
+        },
+        "floor_mm": {
+          "type": "string"
+        },
+        "glassware": {
+          "type": "string"
+        },
+        "nominal_ml": {
+          "type": "string"
+        },
+        "hold_n": {
+          "type": "string"
+        },
+        "bore_mm": {
+          "type": "string"
+        },
+        "bore_length_mm": {
+          "type": "string"
+        },
+        "lid_mm": {
+          "type": "string"
+        },
+        "screwed": {
+          "type": "boolean"
+        },
+        "lamp": {
+          "type": "string"
+        },
+        "oven": {
+          "type": "boolean"
+        },
+        "home": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "spirit": {
+          "$ref": "#/$defs/item_s_spirit"
+        },
+        "flame_load": {
+          "type": "array"
+        },
+        "retired": {
+          "type": "boolean"
+        },
+        "landed": {
+          "type": "integer"
+        },
+        "stands_in": {
+          "type": "integer"
+        },
+        "rings": {
+          "type": "array"
+        },
+        "nucleating": {
+          "type": "boolean"
+        },
+        "stirs": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "pump": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "boolean"
+            ]
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "plunges": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "plunger": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "boolean"
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "tube": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "swirl": {
+          "type": "string"
+        },
+        "suspended": {
+          "type": "string"
+        },
+        "swirl_holds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "balance": {
+          "$ref": "#/$defs/item_s_balance"
+        },
+        "material": {
+          "type": "string"
+        },
+        "ohms": {
+          "type": "string"
+        },
+        "supply": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "spectro": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "holder_c": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "stopcock": {
+          "type": "string"
+        },
+        "thermometer": {
+          "type": "string"
+        },
+        "thermal": {
+          "$ref": "#/$defs/item_s_thermal"
+        },
+        "probe": {
+          "$ref": "#/$defs/item_s_probe"
+        },
+        "pours": {
+          "$ref": "#/$defs/item_s_pours"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "place",
+        "cell",
+        "mouth",
+        "heats",
+        "joint",
+        "full",
+        "valve",
+        "capacity",
+        "under",
+        "on",
+        "holds",
+        "drains_to",
+        "stirred",
+        "submitted",
+        "burst",
+        "col",
+        "row"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_spirit": {
+      "type": "object",
+      "description": "item's spirit",
+      "properties": {
+        "fuel": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "wick": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "air": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "plume": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "radiates": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "match": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "feed": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "glass_g": {
+          "type": "string"
+        },
+        "radiant_fraction": {
+          "type": "string"
+        },
+        "struck": {
+          "type": "integer"
+        },
+        "capped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "fuel",
+        "wick",
+        "air",
+        "plume",
+        "radiates",
+        "match",
+        "feed",
+        "glass_g",
+        "radiant_fraction",
+        "struck",
+        "capped"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_balance": {
+      "type": "object",
+      "description": "item's balance",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "tare": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model",
+        "tare"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_thermal": {
+      "type": "object",
+      "description": "item's thermal",
+      "properties": {
+        "room": {
+          "type": "boolean"
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "palette": {
+          "type": "string"
+        },
+        "emissivity": {
+          "type": "string"
+        },
+        "reflected": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "markers": {
+          "type": "boolean"
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "level": {
+          "type": "string"
+        },
+        "span": {
+          "type": "string"
+        },
+        "gain": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "room",
+        "at",
+        "palette",
+        "emissivity",
+        "reflected",
+        "markers",
+        "locked",
+        "level",
+        "span",
+        "gain"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_probe": {
+      "type": "object",
+      "description": "item's probe",
+      "properties": {
+        "on": {
+          "type": "string"
+        },
+        "room": {
+          "type": "boolean"
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "on",
+        "room",
+        "at"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_pours": {
+      "type": "object",
+      "description": "item's pours",
+      "properties": {
+        "into": {
+          "type": "integer"
+        },
+        "edge": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "inverted": {
+          "type": "boolean"
+        },
+        "tilt": {
+          "type": "string"
+        },
+        "cap": {
+          "type": "string"
+        },
+        "runs": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "into",
+        "edge",
+        "inverted",
+        "tilt",
+        "cap"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "type": "object",
+      "description": "event",
+      "properties": {
+        "step": {
+          "type": "integer"
+        },
+        "what": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string"
+        },
+        "ticks": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "step",
+        "what",
+        "item"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

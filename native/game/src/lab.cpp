@@ -879,9 +879,10 @@ std::string Lab::guide_reason(double *share) const {
 	return impl_->world().cell_name(chem::CellId{ c.cell }) + " " + what;
 }
 
-void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share, double hidden_joules, double apart, int gas_of_whole) {
+void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share, double hidden_joules, double apart, int gas_of_whole, double rate, double measured) {
 	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share, hidden_joules >= 0.0 ? hidden_joules : chem::GUIDE_HIDDEN_JOULES,
-			apart >= 0.0 ? apart : chem::GUIDE_APART, gas_of_whole < 0 ? Simulation::GuideLimits{}.gas_of_whole : gas_of_whole != 0 });
+			apart >= 0.0 ? apart : chem::GUIDE_APART, rate >= 0.0 ? rate : chem::GUIDE_RATE, measured >= 0.0 ? measured : chem::GUIDE_MEASURED,
+			gas_of_whole < 0 ? Simulation::GuideLimits{}.gas_of_whole : gas_of_whole != 0 });
 }
 
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
