@@ -27,7 +27,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
+.PHONY: core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -35,22 +35,32 @@ BUILD_ASAN := native/build-asan
 #   build       the GDExtension Godot loads (chem.gdextension -> engines/godot/bin), no tests
 #   build-asan  the tests under ASan+UBSan, no godot-cpp
 
-core:
-	$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON
+core: core-config
 	$(CMAKE) --build $(BUILD_CORE) -j $(JOBS)
+core-config:
+	@$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON > /dev/null
+# (Stage 190) one binary of the tree, not every one: the inner loop's build (`make lab-tests`, then a filter)
+lab-tests chem-tests chem-tool: core-config
+	$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
 
 # The inner loop: core, then the ctest entries of an area, or one doctest filter.
 #   make check                      # every entry
 #   make check AREA=core|lab        # chem_tests | lab_tests and the C API
 #   make check TC="conservation*"   # chem_tests -tc=<filter> (--no-skip with SKIP=0)
+#   make check LTC="journal*"       # (Stage 190) lab_tests -tc=<filter>; LSF="test_ui.cpp": its -sf=*<file>
+# (Stage 190) a filter builds its binary alone (chem-tests, lab-tests), not the whole tree
 AREA ?= all
 TC ?=
+LTC ?=
+LSF ?=
 check_re_all := .
 check_re_core := ^chem_
 check_re_lab := ^lab|^capi
-check: core
+check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 	@if [ -n "$(TC)" ]; then $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,); \
+	elif [ -n "$(LTC)$(LSF)" ]; then $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) \
+		$(if $(filter 0,$(SKIP)),--no-skip,); \
 	else nice -n 10 $(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'; fi
 
 # Between commits: core, then every ctest entry a change can affect (the result
