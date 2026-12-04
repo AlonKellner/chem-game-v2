@@ -64,7 +64,7 @@ The second part, the digest made from the records by revision, is Stage 181.
 | 180.0 | This document; GAME_SPEC §13's command and refusal lines | Done |
 | 180.1 | The list, the handlers cut out of the chain, `run` by lookup; the trash's and the wait's marks; Stage 143's variants from the list, the test both ways | Done: 56 handlers for the 70 names (two call another\'s: `pour` ends as `tip`, `untube` as `tube`); 840 lab and session tests as before |
 | 180.2 | Reasons: `reasons.hpp`, the templates' table, `Lab::refusal()`; every handler's refusals as reasons; the tests | Done: 314 refusals as 277 reasons; `Lab::refusal()`; ctest `lab_reasons`; `test_reasons.cpp` |
-| 180.3 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-2 row; the gate; the pre-land; the user's sign-off | To do |
+| 180.3 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-2 row; the gate; the pre-land; the user's sign-off | Done: "Approved, land 180 and proceed" (2026-12-04) |
 
 ## Open
 
