@@ -167,7 +167,7 @@ bath 0.61 (0.75). The kernel's 130 cases of sweeps, kinetics and measured data: 
 | 178.2 | The share foretold in the heat solve; `pinned` | Done |
 | 178.3 | The rated reactions asked again after the heat | Done |
 | 178.4 | Every test: what the first whole form broke, and its four mendings (§3.7); the survey of every experiment in the last form; the sessions against near-converged runs | Done |
-| 178.5 | The user's approval ("Approved, land and proceed", 2026-12-04, given on the first form's account and held to the last form showing no more than it); the records and the pace made again; the sanitizer build; the gate; the pre-land; the land | |
+| 178.5 | The user's approval and sign-off ("Approved, land and proceed", 2026-12-04: given on the first form's account, and held to the last form showing no more than it); the records and the pace made again; the sanitizer build (540 of 540 of the kernel's, the guide's and the convergence cases); the gate; the pre-land | Done |
 
 ## Open
 
