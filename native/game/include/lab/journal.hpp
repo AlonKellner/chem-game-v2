@@ -1,0 +1,101 @@
+#pragma once
+
+#include "lab/lab.hpp"
+
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The lab journal (Stage 186, GAME_SPEC §13.9, docs/TDD_186_JOURNAL.md; R-EXP-2): everything done to a lab, as JSON
+// lines ("chem-journal/1"), that replays to the same state bit for bit (D5).
+namespace lab {
+
+// The writer. Set on a lab (Lab::set_journal), it is told of every command, run, advance and setting the lab takes; a
+// screen that records (Ui::record) tells it of every lab that replaces its own, and takes checkpoints. Not state.
+// Thread-safe: a screen's stepping thread writes while its own thread may take the text.
+class Journal {
+public:
+	// the header: this build, the tables' hash, the host ("godot", "chem_tool", a test's name) and the architecture
+	Journal(std::string_view host, const Lab &lab);
+
+	// (the lab's own calls: Lab::command, run, advance, set_step_ticks, set_guide_limits)
+	void command(std::string_view text, bool ok, const Lab &lab);
+	void ran(int64_t ticks, const Lab::RunOptions &options, int64_t done);
+	void advanced(int64_t steps);
+	void paced(int64_t step_ticks);
+	void guided(const std::vector<double> &limits);
+	void failed(std::string_view why);
+
+	// the lab placed where another was (or the first): its save, why ("open", "load", "reset", "choose", "rollback")
+	void opened(const Lab &lab, std::string_view why);
+	// the lab's save and digest, where a replay seeks from
+	void checkpoint(const Lab &lab);
+	// the lab's digest and its save's SHA-256: what the journal ends at
+	void mark(const Lab &lab);
+
+	// the text written since the last take (all of it, the first time)
+	std::string take();
+	// every line written, the header first
+	std::string text() const;
+	// the records written (the header not counted)
+	size_t records() const;
+
+private:
+	void line(std::string text);
+	void flush_run(); // the run held open, written
+	mutable std::mutex mutex_;
+	std::string text_;
+	size_t taken_ = 0, records_ = 0;
+	// a whole run held open: another at the same longest, with nothing between, adds to it
+	bool open_run_ = false;
+	int64_t run_ticks_ = 0, run_longest_ = 0;
+};
+
+// The replay (D5): a journal's records applied, in order, to a lab of its own, each held to what it recorded.
+class Replay {
+public:
+	// the journal read: its header's format, its build's tables. null, with why, when it is not one
+	static std::unique_ptr<Replay> open(std::string_view journal, std::string &why);
+
+	// every step against every invariant (off as opened, as the screen runs all but a frame's first)
+	void set_checking(bool on) { checking_ = on; }
+
+	// the next record applied: false at the end, or where it differs from what it recorded (`difference()`)
+	bool step();
+	// records applied until `n` are (or one differs)
+	bool step_to(size_t n);
+	// from the last `open` or checkpoint at or before `ticks` (the lab's clock), then forward to it
+	bool seek(int64_t ticks);
+	// every record: true where each is reproduced
+	bool verify();
+
+	size_t at() const { return at_; } // the records applied
+	size_t size() const { return records_.size(); }
+	// the line (from 1, the header's) of the record at `n` (from 0)
+	size_t line_of(size_t n) const { return n + 2; }
+	// the first difference: what differed ("" while none has), at which record, and the checkpoint before it
+	const std::string &difference() const { return difference_; }
+	size_t differs_at() const { return differs_at_; }
+	size_t checkpoint_before() const { return checkpoint_before_; }
+	// the header's build (another build's journal is advisory: its steps may be another's)
+	const std::string &build() const { return build_; }
+	// the lab as replayed so far (null before the first `open`)
+	Lab *lab() { return lab_.get(); }
+
+private:
+	bool apply(size_t n);
+	bool differs(size_t n, std::string what);
+	std::vector<std::string> records_;
+	std::unique_ptr<Lab> lab_;
+	bool broken_ = false; // a `fail` replayed: the lab took nothing more until the next `open`
+	bool checking_ = false;
+	size_t at_ = 0;
+	std::string difference_;
+	size_t differs_at_ = 0, checkpoint_before_ = 0;
+	std::string build_;
+};
+
+} // namespace lab

@@ -2888,6 +2888,9 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 		const Reason &r = last_reason();
 		impl_->refusal_kept = !r.id.empty() && say_of(r) == why ? r : Reason{ "unnamed", { { "text", why } }, "{text}" };
 	}
+	if (impl_->journal != nullptr) { // (Stage 186)
+		impl_->journal->command(command_json, ran, *this);
+	}
 	return ran;
 }
 

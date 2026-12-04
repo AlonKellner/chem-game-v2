@@ -1101,7 +1101,7 @@ Record<Lab::Impl> make_bench_record() {
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
 	f.push_back(derived<M>({ "own_table", "own_reactions" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
-	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
+	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial", "journal" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));
 	f.push_back(derived<M>({ "refusal_kept" }, "the last command's reason, where it was refused (Stage 180): for the screen and the analytics, not state"));

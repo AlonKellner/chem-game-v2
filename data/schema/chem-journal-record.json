@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-journal-record",
+  "$ref": "#/$defs/journal_s_record",
+  "$defs": {
+    "journal_s_record": {
+      "type": "object",
+      "description": "a record of chem-journal/1 (Stage 186), its kind in r",
+      "oneOf": [
+        {
+          "type": "object",
+          "description": "open",
+          "properties": {
+            "r": {
+              "const": "open"
+            },
+            "why": {
+              "description": "why the lab was placed",
+              "type": "string",
+              "enum": [
+                "open",
+                "load",
+                "reset",
+                "choose",
+                "rollback"
+              ]
+            },
+            "ticks": {
+              "description": "its clock",
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "save": {
+              "description": "its save (chem-save/2), as text",
+              "type": "string"
+            },
+            "digest": {
+              "description": "its digest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "r",
+            "why",
+            "ticks",
+            "save",
+            "digest"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "cmd",
+          "properties": {
+            "r": {
+              "const": "cmd"
+            },
+            "do": {
+              "description": "the command (any object: a refused one may be of no format)",
+              "type": "object"
+            },
+            "text": {
+              "description": "the command as given, where it was not JSON",
+              "type": "string"
+            },
+            "ok": {
+              "description": "whether it ran",
+              "type": "boolean"
+            },
+            "reason": {
+              "description": "where refused, its reason's id",
+              "type": "string"
+            },
+            "digest": {
+              "description": "the digest after it",
+              "type": "string"
+            }
+          },
+          "required": [
+            "r",
+            "ok",
+            "digest"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "run",
+          "properties": {
+            "r": {
+              "const": "run"
+            },
+            "ticks": {
+              "description": "the ticks run",
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "longest": {
+              "description": "the longest step, in ticks",
+              "type": "integer"
+            },
+            "asked": {
+              "description": "the ticks asked, where steps were cut to them (none: whole steps)",
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "most": {
+              "description": "the most steps asked",
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "ring": {
+              "description": "whether a ring stopped it",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "r",
+            "ticks",
+            "longest"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "adv",
+          "properties": {
+            "r": {
+              "const": "adv"
+            },
+            "steps": {
+              "description": "the steps that ran",
+              "type": "integer",
+              "minimum": 0.0
+            }
+          },
+          "required": [
+            "r",
+            "steps"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "pace",
+          "properties": {
+            "r": {
+              "const": "pace"
+            },
+            "step_ticks": {
+              "description": "the step's length set",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "r",
+            "step_ticks"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "guide",
+          "properties": {
+            "r": {
+              "const": "guide"
+            },
+            "limits": {
+              "description": "the guide's limits set (Lab::set_guide_limits)",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 9,
+              "maxItems": 9
+            }
+          },
+          "required": [
+            "r",
+            "limits"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "fail",
+          "properties": {
+            "r": {
+              "const": "fail"
+            },
+            "why": {
+              "description": "the invariant that failed: the lab took nothing more",
+              "type": "string"
+            }
+          },
+          "required": [
+            "r",
+            "why"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "checkpoint",
+          "properties": {
+            "r": {
+              "const": "checkpoint"
+            },
+            "ticks": {
+              "description": "its clock",
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "save": {
+              "description": "the lab's save, as text",
+              "type": "string"
+            },
+            "digest": {
+              "description": "its digest",
+              "type": "string"
+            }
+          },
+          "required": [
+            "r",
+            "ticks",
+            "save",
+            "digest"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "mark",
+          "properties": {
+            "r": {
+              "const": "mark"
+            },
+            "digest": {
+              "description": "the lab's digest",
+              "type": "string"
+            },
+            "save_sha256": {
+              "description": "its save's SHA-256",
+              "type": "string"
+            }
+          },
+          "required": [
+            "r",
+            "digest",
+            "save_sha256"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

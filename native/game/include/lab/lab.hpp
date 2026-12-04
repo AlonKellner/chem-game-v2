@@ -29,6 +29,7 @@ namespace lab {
 
 // (Stage 148) what a lab is opened on: lab/tables.hpp
 struct Tables;
+class Journal; // (lab/journal.hpp, Stage 186)
 
 // "chem-game-v2 <GAME_SPEC version>"
 std::string build_name();
@@ -467,6 +468,10 @@ public:
 	// the cell as the step's fast equilibria met it and left it), for a corpus (`chem_tool pace --corpus`). Not
 	// state: a copy, a save and a lab loaded from one have none.
 	void set_settle_observer(std::function<void(const chem::Settled &)> observer);
+	// (Stage 186, GAME_SPEC §13.9) a journal told of every command, run, advance and setting the lab takes from now on
+	// (lab/journal.hpp; null: none, as opened). The caller's to keep alive. Not state: a copy, a save and a lab loaded
+	// from one have none.
+	void set_journal(Journal *journal);
 	// (Stage 132) how often the pressures' closure took a span in two halves, since the lab was opened or loaded (the
 	// core's own count; a step takes no more than chem::Simulation's budget). Not state.
 	uint64_t closure_halvings() const;

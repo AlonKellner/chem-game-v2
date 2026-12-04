@@ -1,0 +1,401 @@
+// The lab journal and its replay (Stage 186, GAME_SPEC §13.9, docs/TDD_186_JOURNAL.md; D5)
+#include "lab/journal.hpp"
+
+#include "lab/schema.hpp"
+#include "lab/sha256.hpp"
+#include "lab/tables.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include <utility>
+
+namespace lab {
+
+namespace {
+
+using json = nlohmann::json;
+
+const char *architecture() {
+#if defined(__aarch64__) || defined(_M_ARM64)
+	return "arm64";
+#elif defined(__x86_64__) || defined(_M_X64)
+	return "x86-64";
+#elif defined(__wasm__)
+	return "wasm";
+#else
+	return "other";
+#endif
+}
+
+std::string sha256_of(const std::string &text) {
+	Sha256 h;
+	h.update(text.data(), text.size());
+	return h.hex();
+}
+
+} // namespace
+
+// ---------------------------------------------------------------- the writer
+
+Journal::Journal(std::string_view host, const Lab &lab) {
+	line(json{ { "format", "chem-journal/1" }, { "build", build_name() }, { "tables", table_ids(lab.tables()).hash }, { "host", std::string(host) }, { "arch", architecture() } }.dump());
+	records_ = 0; // (the header is not a record)
+}
+
+void Journal::line(std::string text) {
+	text_ += text;
+	text_ += '\n';
+	++records_;
+}
+
+void Journal::flush_run() {
+	if (open_run_) {
+		open_run_ = false;
+		line(json{ { "r", "run" }, { "ticks", run_ticks_ }, { "longest", run_longest_ } }.dump());
+	}
+}
+
+void Journal::command(std::string_view text, bool ok, const Lab &lab) {
+	const std::string digest = lab.digest();
+	json r{ { "r", "cmd" } };
+	const json c = json::parse(text, nullptr, false, true);
+	if (c.is_object()) {
+		r["do"] = c;
+	} else {
+		r["text"] = std::string(text); // (not JSON: refused, as given)
+	}
+	r["ok"] = ok;
+	if (!ok) {
+		const std::optional<Reason> why = lab.refusal();
+		r["reason"] = why ? why->id : std::string("unnamed");
+	}
+	r["digest"] = digest;
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	line(r.dump());
+}
+
+void Journal::ran(int64_t ticks, const Lab::RunOptions &o, int64_t done) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	if (o.whole) {
+		// whole steps: a function of the state and the longest alone, so one run at a longest after another, nothing
+		// between, is the run straight through (D1)
+		if (open_run_ && run_longest_ == o.longest) {
+			run_ticks_ += done;
+			return;
+		}
+		flush_run();
+		if (done > 0) {
+			open_run_ = true;
+			run_ticks_ = done;
+			run_longest_ = o.longest;
+		}
+		return;
+	}
+	flush_run();
+	json r{ { "r", "run" }, { "ticks", done }, { "longest", o.longest }, { "asked", ticks } };
+	if (o.most_steps != INT64_MAX) {
+		r["most"] = o.most_steps;
+	}
+	if (o.stop_on_ring) {
+		r["ring"] = true;
+	}
+	line(r.dump());
+}
+
+void Journal::advanced(int64_t steps) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	line(json{ { "r", "adv" }, { "steps", steps } }.dump());
+}
+
+void Journal::paced(int64_t step_ticks) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	line(json{ { "r", "pace" }, { "step_ticks", step_ticks } }.dump());
+}
+
+void Journal::guided(const std::vector<double> &limits) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	line(json{ { "r", "guide" }, { "limits", limits } }.dump());
+}
+
+void Journal::failed(std::string_view why) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	line(json{ { "r", "fail" }, { "why", std::string(why) } }.dump());
+}
+
+void Journal::opened(const Lab &lab, std::string_view why) {
+	json r{ { "r", "open" }, { "why", std::string(why) }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	line(r.dump());
+}
+
+void Journal::checkpoint(const Lab &lab) {
+	json r{ { "r", "checkpoint" }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	line(r.dump());
+}
+
+void Journal::mark(const Lab &lab) {
+	json r{ { "r", "mark" }, { "digest", lab.digest() }, { "save_sha256", sha256_of(lab.save()) } };
+	const std::lock_guard<std::mutex> hold(mutex_);
+	flush_run();
+	line(r.dump());
+}
+
+std::string Journal::take() {
+	// (a run held open is not taken: the next record, or a mark, closes it)
+	const std::lock_guard<std::mutex> hold(mutex_);
+	std::string out = text_.substr(taken_);
+	taken_ = text_.size();
+	return out;
+}
+
+std::string Journal::text() const {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	std::string out = text_;
+	if (open_run_) {
+		out += json{ { "r", "run" }, { "ticks", run_ticks_ }, { "longest", run_longest_ } }.dump() + "\n";
+	}
+	return out;
+}
+
+size_t Journal::records() const {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	return records_ + (open_run_ ? 1 : 0);
+}
+
+// ---------------------------------------------------------------- the replay
+
+std::unique_ptr<Replay> Replay::open(std::string_view journal, std::string &why) {
+	auto out = std::unique_ptr<Replay>(new Replay());
+	size_t at = 0;
+	bool header = true;
+	while (at < journal.size()) {
+		size_t end = journal.find('\n', at);
+		if (end == std::string_view::npos) {
+			end = journal.size();
+		}
+		const std::string_view text = journal.substr(at, end - at);
+		at = end + 1;
+		if (text.empty()) {
+			continue;
+		}
+		if (header) {
+			header = false;
+			if (!schema::check(text, "chem-journal/1", why)) {
+				why = "not a journal: " + why;
+				return nullptr;
+			}
+			const json h = json::parse(text);
+			out->build_ = h.at("build").get<std::string>();
+			if (h.at("tables").get<std::string>() != table_ids(builtin_tables()).hash) {
+				why = "the journal is of other tables than this build's";
+				return nullptr;
+			}
+			continue;
+		}
+		if (!schema::check(text, "chem-journal-record", why)) {
+			why = "line " + std::to_string(out->records_.size() + 2) + ": " + why;
+			return nullptr;
+		}
+		out->records_.emplace_back(text);
+	}
+	if (header) {
+		why = "not a journal: it is empty";
+		return nullptr;
+	}
+	return out;
+}
+
+bool Replay::differs(size_t n, std::string what) {
+	difference_ = std::move(what);
+	differs_at_ = n;
+	return false;
+}
+
+bool Replay::apply(size_t n) {
+	const json r = json::parse(records_[n]);
+	const std::string kind = r.at("r").get<std::string>();
+	std::string why;
+	if (kind == "open" || (kind == "checkpoint" && lab_ == nullptr)) {
+		lab_ = Lab::load(r.at("save").get<std::string>(), why);
+		if (!lab_) {
+			return differs(n, "its save does not load: " + why);
+		}
+		broken_ = false;
+		checkpoint_before_ = n;
+		if (lab_->digest() != r.at("digest").get<std::string>()) {
+			return differs(n, "its save loads to another digest");
+		}
+		return true;
+	}
+	if (lab_ == nullptr) {
+		return differs(n, "a record before the first lab was opened");
+	}
+	if (broken_) {
+		return true; // (the lab took nothing more: what was given it was refused, until the next `open`)
+	}
+	lab_->set_checking(checking_);
+	if (kind == "cmd") {
+		const std::string text = r.contains("do") ? r.at("do").dump() : r.at("text").get<std::string>();
+		if (!r.at("ok").get<bool>() && r.at("reason").get<std::string>() == "invariant_failed") {
+			// the command's own steps failed an invariant, checked: the lab took nothing more (a checked replay finds it
+			// there too; an unchecked one, as `fail`)
+			std::string no;
+			if (checking_ && lab_->command(text, no)) {
+				return differs(n, "the command ran, where an invariant failed in its steps");
+			}
+			broken_ = true;
+			return true;
+		}
+		const bool ok = lab_->command(text, why);
+		if (ok != r.at("ok").get<bool>()) {
+			return differs(n, ok ? "the command ran, where it was refused (" + r.value("reason", std::string()) + ")" : "the command was refused (" + why + "), where it ran");
+		}
+		if (!ok) {
+			const std::optional<Reason> reason = lab_->refusal();
+			const std::string id = reason ? reason->id : std::string("unnamed");
+			if (id != r.at("reason").get<std::string>()) {
+				return differs(n, "the command was refused for " + id + ", where it was for " + r.at("reason").get<std::string>());
+			}
+		}
+		if (lab_->digest() != r.at("digest").get<std::string>()) {
+			return differs(n, "the digest after the command differs");
+		}
+		return true;
+	}
+	if (kind == "run") {
+		Lab::RunOptions o;
+		o.longest = r.at("longest").get<int64_t>();
+		const int64_t ticks = r.at("ticks").get<int64_t>();
+		int64_t done = 0;
+		bool ok = true;
+		if (r.contains("asked")) {
+			o.most_steps = r.value("most", INT64_MAX);
+			o.stop_on_ring = r.value("ring", false);
+			ok = lab_->run(r.at("asked").get<int64_t>(), why, o, &done);
+		} else {
+			o.whole = true;
+			ok = lab_->run(ticks, why, o, &done);
+		}
+		if (!ok) {
+			return differs(n, "the run failed: " + why);
+		}
+		if (done != ticks) {
+			return differs(n, "the run ran " + std::to_string(done) + " ticks, where it ran " + std::to_string(ticks));
+		}
+		return true;
+	}
+	if (kind == "adv") {
+		const int64_t before = lab_->step();
+		if (!lab_->advance(r.at("steps").get<int64_t>(), why)) {
+			return differs(n, "the advance failed: " + why);
+		}
+		if (lab_->step() - before != r.at("steps").get<int64_t>()) {
+			return differs(n, "the advance ran another number of steps");
+		}
+		return true;
+	}
+	if (kind == "pace") {
+		lab_->set_step_ticks(r.at("step_ticks").get<int64_t>());
+		return true;
+	}
+	if (kind == "guide") {
+		const std::vector<double> l = r.at("limits").get<std::vector<double>>();
+		if (l.size() != 9) {
+			return differs(n, "the guide's limits are not nine");
+		}
+		lab_->set_guide_limits(l[0], l[1], l[2], l[3], l[4], l[5], static_cast<int>(l[6]), l[7], l[8]);
+		return true;
+	}
+	if (kind == "fail") {
+		// the original lab failed an invariant on a checked step and took nothing more. A checked replay fails there
+		// too (its run, before this record, found it); an unchecked one stops taking records until the next `open`
+		broken_ = true;
+		return true;
+	}
+	if (kind == "checkpoint") {
+		const std::string save = lab_->save();
+		if (lab_->digest() != r.at("digest").get<std::string>()) {
+			return differs(n, "the digest at the checkpoint differs");
+		}
+		if (save != r.at("save").get<std::string>()) {
+			return differs(n, "the save at the checkpoint differs (where things stand, or what happened)");
+		}
+		checkpoint_before_ = n;
+		return true;
+	}
+	if (kind == "mark") {
+		if (lab_->digest() != r.at("digest").get<std::string>()) {
+			return differs(n, "the digest at the mark differs");
+		}
+		if (sha256_of(lab_->save()) != r.at("save_sha256").get<std::string>()) {
+			return differs(n, "the save at the mark differs (where things stand, or what happened)");
+		}
+		return true;
+	}
+	return differs(n, "a record of an unknown kind: " + kind);
+}
+
+bool Replay::step() {
+	if (at_ >= records_.size() || !difference_.empty()) {
+		return false;
+	}
+	if (!apply(at_)) {
+		return false;
+	}
+	++at_;
+	return true;
+}
+
+bool Replay::step_to(size_t n) {
+	while (at_ < n && at_ < records_.size()) {
+		if (!step()) {
+			return false;
+		}
+	}
+	return difference_.empty();
+}
+
+bool Replay::seek(int64_t ticks) {
+	// the last `open` or checkpoint whose lab's clock is at or before `ticks`, then forward while the clock is behind
+	size_t from = records_.size();
+	for (size_t n = 0; n < records_.size(); ++n) {
+		const json r = json::parse(records_[n]);
+		const std::string kind = r.at("r").get<std::string>();
+		if (kind != "open" && kind != "checkpoint") {
+			continue;
+		}
+		const int64_t at = r.at("ticks").get<int64_t>();
+		if (at > ticks && from < records_.size()) {
+			break;
+		}
+		from = n;
+	}
+	if (from >= records_.size()) {
+		return false;
+	}
+	difference_.clear();
+	lab_.reset();
+	broken_ = false;
+	at_ = from;
+	// a checkpoint is applied as an `open` where no lab is (apply)
+	while (at_ < records_.size() && (lab_ == nullptr || lab_->ticks() < ticks)) {
+		if (!step()) {
+			return difference_.empty() && lab_ != nullptr;
+		}
+	}
+	return difference_.empty();
+}
+
+bool Replay::verify() {
+	return step_to(records_.size());
+}
+
+} // namespace lab

@@ -984,6 +984,76 @@ const Object &session() {
 	return o;
 }
 
+// (Stage 186, GAME_SPEC §13.9) the lab journal: its header, then a record a line (lab/journal.hpp)
+const Object &journal() {
+	static const Object o{ .name = "a journal's header",
+		.keys = {
+			K("format", STRING).req().words({ "chem-journal/1" }).d("the format"),
+			K("build", STRING).req().d("the build that wrote it (a replay by another is advisory)"),
+			K("tables", STRING).req().d("the hash of the tables its labs are on"),
+			K("host", STRING).req().d("what recorded it: godot, chem_tool, a test"),
+			K("arch", STRING).req().d("the machine's architecture"),
+		},
+		.doc = "chem-journal/1 (Stage 186): everything done to a lab, a record a line after this header" };
+	return o;
+}
+
+const Object &journal_record() {
+	static const Object open{ .name = "open",
+		.keys = {
+			K("why", STRING).req().words({ "open", "load", "reset", "choose", "rollback" }).d("why the lab was placed"),
+			K("ticks", UNSIGNED).req().d("its clock"),
+			K("save", STRING).req().d("its save (chem-save/2), as text"),
+			K("digest", STRING).req().d("its digest"),
+		} };
+	static const Object cmd{ .name = "cmd",
+		.keys = {
+			K("do", OBJECT).d("the command (any object: a refused one may be of no format)"),
+			K("text", STRING).d("the command as given, where it was not JSON"),
+			K("ok", BOOL).req().d("whether it ran"),
+			K("reason", STRING).d("where refused, its reason's id"),
+			K("digest", STRING).req().d("the digest after it"),
+		} };
+	static const Object run{ .name = "run",
+		.keys = {
+			K("ticks", UNSIGNED).req().d("the ticks run"),
+			K("longest", INTEGER).req().d("the longest step, in ticks"),
+			K("asked", UNSIGNED).d("the ticks asked, where steps were cut to them (none: whole steps)"),
+			K("most", UNSIGNED).d("the most steps asked"),
+			K("ring", BOOL).d("whether a ring stopped it"),
+		} };
+	static const Object adv{ .name = "adv", .keys = { K("steps", UNSIGNED).req().d("the steps that ran") } };
+	static const Object pace{ .name = "pace", .keys = { K("step_ticks", INTEGER).req().d("the step's length set") } };
+	static const Object guide{ .name = "guide", .keys = { K("limits", ARRAY).req().el(NUMBER).len(9).d("the guide's limits set (Lab::set_guide_limits)") } };
+	static const Object fail{ .name = "fail", .keys = { K("why", STRING).req().d("the invariant that failed: the lab took nothing more") } };
+	static const Object checkpoint{ .name = "checkpoint",
+		.keys = {
+			K("ticks", UNSIGNED).req().d("its clock"),
+			K("save", STRING).req().d("the lab's save, as text"),
+			K("digest", STRING).req().d("its digest"),
+		} };
+	static const Object mark{ .name = "mark",
+		.keys = {
+			K("digest", STRING).req().d("the lab's digest"),
+			K("save_sha256", STRING).req().d("its save's SHA-256"),
+		} };
+	static const Object o{ .name = "a journal's record",
+		.variant = "r",
+		.variants = {
+			{ "open", &open },
+			{ "cmd", &cmd },
+			{ "run", &run },
+			{ "adv", &adv },
+			{ "pace", &pace },
+			{ "guide", &guide },
+			{ "fail", &fail },
+			{ "checkpoint", &checkpoint },
+			{ "mark", &mark },
+		},
+		.doc = "a record of chem-journal/1 (Stage 186), its kind in r" };
+	return o;
+}
+
 #undef COMPARES
 
 const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
@@ -994,6 +1064,8 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },
+		{ "chem-journal/1", [] { return &journal(); } }, // (Stage 186)
+		{ "chem-journal-record", [] { return &journal_record(); } },
 		{ "chem-save/2", [] { return &state::save_format(); } }, // (Stage 177) made from the state's records
 	};
 	return named;

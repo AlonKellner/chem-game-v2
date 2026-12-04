@@ -761,6 +761,12 @@ bool Lab::run(int64_t ticks, std::string &why, const RunOptions &options, int64_
 		RunOptions o = options;
 		o.longest = std::max<int64_t>(1, o.longest);
 		ok = impl_->run_for(ticks, o, why, ran);
+		if (impl_->journal != nullptr) { // (Stage 186)
+			impl_->journal->ran(ticks, o, ran);
+			if (!ok && impl_->broken) {
+				impl_->journal->failed(why);
+			}
+		}
 	}
 	if (done != nullptr) {
 		*done = ran;
@@ -815,6 +821,9 @@ std::string Lab::guide_reason(double *share) const {
 }
 
 void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share, double hidden_joules, double apart, int gas_of_whole, double rate, double measured) {
+	if (impl_->journal != nullptr) { // (Stage 186)
+		impl_->journal->guided({ kelvin, hidden, share, hidden_share, hidden_joules, apart, static_cast<double>(gas_of_whole), rate, measured });
+	}
 	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share, hidden_joules >= 0.0 ? hidden_joules : chem::GUIDE_HIDDEN_JOULES,
 			apart >= 0.0 ? apart : chem::GUIDE_APART, rate >= 0.0 ? rate : chem::GUIDE_RATE, measured >= 0.0 ? measured : chem::GUIDE_MEASURED,
 			gas_of_whole < 0 ? Simulation::GuideLimits{}.gas_of_whole : gas_of_whole != 0 });
@@ -826,15 +835,29 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 		why = "an invariant failed earlier: the lab takes no more commands";
 		return false;
 	}
+	// (Stage 186) the steps that ran, for a journal
+	int64_t ran = 0;
+	const auto told = [&](bool ok) {
+		if (impl_->journal != nullptr) {
+			if (ran > 0) {
+				impl_->journal->advanced(ran);
+			}
+			if (!ok && impl_->broken) {
+				impl_->journal->failed(why);
+			}
+		}
+		return ok;
+	};
 	for (int64_t i = 0; i < steps; ++i) {
 		if (!impl_->step_once(why)) {
-			return false;
+			return told(false);
 		}
+		++ran;
 		if (stop_on_ring && impl_->rang) {
 			break;
 		}
 	}
-	return true;
+	return told(true);
 }
 
 void Lab::set_checking(bool on) {
@@ -859,6 +882,13 @@ int64_t Lab::step() const {
 
 void Lab::set_step_ticks(int64_t ticks) {
 	impl_->sim->set_step_ticks(ticks);
+	if (impl_->journal != nullptr) { // (Stage 186)
+		impl_->journal->paced(ticks);
+	}
+}
+
+void Lab::set_journal(Journal *journal) {
+	impl_->journal = journal;
 }
 
 int64_t Lab::step_ticks() const {
