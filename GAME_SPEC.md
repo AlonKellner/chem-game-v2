@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.184.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.185.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3958,7 +3958,8 @@ input to them, and a session script is a list of them.
   its own (`ui_kinds.cpp`): a kind's drawn size, its jacks (its ports, where), its body in the picture, its readout,
   what a drag of it onto another item does. (Stage 184) The instruments (a balance, a spectrophotometer, the spectral
   viewer, a thermal camera) are entries too: what stands on them and how high, what they measure, what they do each
-  step, the commands that act on them.
+  step, the commands that act on them. (Stage 185) Their screen's entries too: what stands on them, a slider, an
+  instrument's screen, the reading its record button offers.
 - **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
   text exactly), at the place that refuses; an id names one set of words wherever it is given (ctest
   `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group
