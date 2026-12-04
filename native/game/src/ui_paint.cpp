@@ -1,5 +1,5 @@
 // painting: parts, circuits, signals, slots, items, the room's overlays, the tutorial, the guide (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -320,7 +320,7 @@ auto Ui::Impl::paint_item(int index, Rect r) -> void {
 		// outlet. No outline is drawn over the pass (Stage 21): a line the screen draws is not bent by what is
 		// held before it.
 	}
-	const std::string label = v.kind == "burner" || v.kind == "viewer" || v.kind == "thermal" ? v.id : v.id + text_of("  %.0f C", v.celsius);
+	const std::string label = v.kind == "burner" || bare_kind(v.kind) ? v.id : v.id + text_of("  %.0f C", v.celsius); // (Stage 185: a viewer, a camera: their entries')
 	if (index == drag) {
 		return;
 	}

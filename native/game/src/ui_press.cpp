@@ -44,7 +44,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			const std::string refused = message;
 			std::string no;
 			if (std::unique_ptr<Lab> was = Lab::load(before, no, lab->tables())) { // (Stage 148)
-				lab = std::move(was);
+				lab.place(std::move(was), "rollback"); // (Stage 186: why, for a journal)
 				refresh();
 			}
 			message = refused;
@@ -82,9 +82,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 	if (was_on && !act({ { "do", "detach" }, { "item", v.id } })) {
 		return;
 	}
-	if (was_under && !act(v.kind == "balance"		   ? json{ { "do", "unweigh" }, { "balance", v.id } }
-						  : v.kind == "spectrophotometer" ? json{ { "do", "remove" }, { "spectrophotometer", v.id } }
-														  : json{ { "do", "unheat" }, { "burner", v.id } })) {
+	const UiKind *stand = stand_kind(v.kind); // (Stage 185) a balance, a spectrophotometer: what its entry takes off it
+	if (was_under && !act(stand != nullptr ? json{ { "do", stand->stand->off }, { stand->name, v.id } } : json{ { "do", "unheat" }, { "burner", v.id } })) {
 		return;
 	}
 	if (target >= 0) {
@@ -96,16 +95,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 		if (v.kind == "burner") {
 			if (t.kind == "vessel") {
 				act({ { "do", "heat" }, { "burner", v.id }, { "vessel", t.id } });
-			} else if (t.kind == "balance" && v.spirit && t.place == "bench") {
-				act({ { "do", "weigh" }, { "balance", t.id }, { "vessel", v.id }, { "onto", true } }); // (Stage 124) on its pan
-			}
-		} else if (v.kind == "balance") {
-			if (t.kind == "vessel") { // under the vessel, where it stands (Stage 50)
-				act({ { "do", "weigh" }, { "balance", v.id }, { "vessel", t.id } });
-			}
-		} else if (v.kind == "spectrophotometer") {
-			if (t.kind == "vessel") { // under a cuvette, where it stands (Stage 55)
-				act({ { "do", "insert" }, { "spectrophotometer", v.id }, { "cuvette", t.id } });
+			} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && on->stand->any && v.spirit && t.place == "bench") {
+				act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // (Stage 124) on its pan (Stage 185: a stand's)
 			}
 		} else if (has_outlet(v) && t.kind == "vessel" && !residue_only(v)) {
 			// (Stage 52) a pipette, empty, draws to its mark from what it is dipped into; full, or a burette, stands on
@@ -117,10 +108,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			} else {
 				act({ { "do", "attach" }, { "item", v.id }, { "to", t.id } });
 			}
-		} else if (t.kind == "balance" && v.kind == "vessel" && t.place == "bench") {
-			act({ { "do", "weigh" }, { "balance", t.id }, { "vessel", v.id }, { "onto", true } }); // set on its pan (Stage 50)
-		} else if (t.kind == "spectrophotometer" && v.kind == "vessel" && t.place == "bench") {
-			act({ { "do", "insert" }, { "spectrophotometer", t.id }, { "cuvette", v.id }, { "onto", true } }); // into its well (Stage 55)
+		} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && v.kind == "vessel" && t.place == "bench") {
+			act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // set on its pan (Stage 50), into its well (Stage 55; Stage 185: its entry's)
 		} else if (t.kind == "burner" && t.oven && v.kind == "vessel") {
 			// (Stage 85) a vessel onto a drying oven: into it, warmed at its temperature
 			act({ { "do", "heat" }, { "burner", t.id }, { "vessel", v.id } });
@@ -377,7 +366,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		std::string why;
 		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables()); // (Stage 148)
 		if (again) {
-			begin(std::move(again));
+			begin(std::move(again), "reset");
 			if (tutorial) {
 				tutorial->restart();
 				clear_report(); // (Stage 54: a report anew)
@@ -395,7 +384,8 @@ auto Ui::Impl::press(float x, float y) -> void {
 			wide.h += 12;
 			if (wide.has(x, y)) {
 				const std::string &kind = view.items[static_cast<size_t>(i)].kind;
-				if (!allowed_click((kind == "burner" ? "valve:" : kind == "spectrophotometer" ? "nm:" : "cap:") + id(i) + "@")) {
+				const KindSlider *slider = slider_kind(kind); // (Stage 185) its entry's
+				if (!allowed_click((kind == "burner" ? "valve:" : slider != nullptr ? slider->click : "cap:") + id(i) + "@")) {
 					return;
 				}
 				valve_drag = i;

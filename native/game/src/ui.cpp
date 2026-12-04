@@ -613,9 +613,43 @@ void Ui::set_capture_ahead(bool on) {
 	impl_->capture_ahead = on;
 }
 
+void Ui::record(std::string_view host) {
+	Impl &m = *impl_;
+	if (m.journal || !m.lab) {
+		return;
+	}
+	m.collect();
+	m.journal = std::make_unique<Journal>(host, *m.lab.held);
+	m.journal->set_digest_every(Impl::DIGEST_EVERY_TICKS);
+	m.journal->opened(*m.lab.held, "open");
+	m.lab.held->set_journal(m.journal.get());
+	m.checkpointed = m.clock;
+}
+
+bool Ui::recording() const {
+	return impl_->journal != nullptr;
+}
+
+std::string Ui::take_journal() {
+	return impl_->journal ? impl_->journal->take() : std::string();
+}
+
+void Ui::mark_journal() {
+	Impl &m = *impl_;
+	if (m.journal) {
+		m.collect();
+		m.journal->mark(*m.lab.held);
+	}
+}
+
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
+	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames
+	if (m.journal && m.lab && m.clock - m.checkpointed >= Impl::CHECKPOINT_SECONDS) {
+		m.journal->checkpoint(*m.lab.held);
+		m.checkpointed = m.clock;
+	}
 	if (m.shown_scene) { // a scene of the optics alone: no clock, no lab
 		m.clock += seconds > 0.0 ? seconds : 0.0;
 		return;
@@ -1286,7 +1320,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		// a thermal camera's frame's handle (Stage 48); or the middle of its frame
 		const bool handle = after("frame:", rest);
 		const int i = index_of(rest);
-		if (i < 0 || m.view.items[static_cast<size_t>(i)].kind != "thermal" || m.view.items[static_cast<size_t>(i)].place != "bench" || !m.visible(i)) {
+		if (i < 0 || !kind_takes(m.view.items[static_cast<size_t>(i)].kind, "frame") || m.view.items[static_cast<size_t>(i)].place != "bench" || !m.visible(i)) { // (Stage 185: by its lab entry's commands)
 			return false;
 		}
 		const Rect r = handle ? m.frame_handle(i) : m.camera_frame(i);
@@ -1296,7 +1330,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	}
 	if (after("probe:", rest)) {
 		const int i = index_of(rest);
-		if (i < 0 || m.view.items[static_cast<size_t>(i)].kind != "viewer" || !m.visible(i)) {
+		if (i < 0 || !kind_takes(m.view.items[static_cast<size_t>(i)].kind, "probe") || !m.visible(i)) {
 			return false;
 		}
 		m.probe_point(i, x, y);
@@ -1315,10 +1349,10 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	}
 	if (after("holder:", rest)) {
 		const int i = index_of(rest);
-		if (i < 0 || m.view.items[static_cast<size_t>(i)].kind != "viewer" || !m.visible(i)) {
+		if (i < 0 || !kind_takes(m.view.items[static_cast<size_t>(i)].kind, "probe") || !m.visible(i)) {
 			return false;
 		}
-		Impl::viewer_rest(m.drawn(i), x, y);
+		viewer_rest(m.drawn(i), x, y);
 		return true;
 	}
 	if (after("screen:", rest)) {
@@ -1326,11 +1360,12 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		double u = 0.5, v = 0.5;
 		at_uv(rest, name, u, v);
 		const int i = index_of(name);
-		if (i < 0 || (m.view.items[static_cast<size_t>(i)].kind != "viewer" && m.view.items[static_cast<size_t>(i)].kind != "thermal") || !m.visible(i)) {
+		const UiKind *kind = i < 0 ? nullptr : ui_kind(m.view.items[static_cast<size_t>(i)].kind);
+		if (kind == nullptr || kind->screen == nullptr || !m.visible(i)) {
 			return false;
 		}
-		// (a viewer's screen, or a thermal camera's: Stage 48)
-		const Rect sc = m.view.items[static_cast<size_t>(i)].kind == "thermal" ? Impl::camera_screen(m.drawn(i)) : Impl::viewer_screen(m.drawn(i)), r = m.drawn(i);
+		// (a viewer's screen, or a thermal camera's: Stage 48; Stage 185 its entry's)
+		const Rect sc = kind->screen(m.drawn(i)), r = m.drawn(i);
 		m.place_on(i, (sc.x + u * sc.w - r.x) / r.w, (sc.y + v * sc.h - r.y) / r.h, x, y);
 		return true;
 	}

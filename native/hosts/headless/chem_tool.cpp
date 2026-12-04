@@ -14,6 +14,8 @@ int run_capture(int argc, char **argv); // capture.cpp (Stage 61)
 int pace(int argc, char **argv); // pace.cpp (Stage 132)
 int schema(int argc, char **argv); // schema.cpp (Stage 143)
 int state(int argc, char **argv); // schema.cpp (Stage 177)
+int record(int argc, char **argv); // replay.cpp (Stage 186)
+int replay(int argc, char **argv); // replay.cpp (Stage 186)
 
 namespace {
 
@@ -51,7 +53,9 @@ int usage() {
 						 "  schema --write DIR    every format's JSON Schema, into DIR (data/schema)\n"
 						 "  schema --check FORMAT FILE...  files checked against their format, each refusal named\n"
 						 "  state                 the lab's state as declared: every record's fields, their members, their digest (Stage 177)\n"
-						 "  state SAVE...         each save loaded, saved again and loaded again: the same lab (Stage 177)\n");
+						 "  state SAVE...         each save loaded, saved again and loaded again: the same lab (Stage 177)\n"
+						 "  record BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, recorded as a journal (Stage 186)\n"
+						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n");
 	return 2;
 }
 
@@ -82,6 +86,12 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "state") == 0) {
 		return state(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "record") == 0) {
+		return record(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "replay") == 0) {
+		return replay(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3) {
 		return run_study(argv[2]);

@@ -52,8 +52,39 @@ func test_the_extension_registers_the_host_node() -> void:
 func test_the_main_scene_is_the_host() -> void:
 	var scene: PackedScene = load("res://scenes/main.tscn")
 	var node := scene.instantiate()
-	add_child_autofree(node)
+	add_child(node)
 	assert_true(node is ChemLab)
+	# (Stage 186) it records the lab journal: its file taken away with it
+	var journal: String = node.journal_path()
+	assert_string_starts_with(journal, "user://journals/")
+	remove_child(node)
+	node.free()
+	DirAccess.remove_absolute(journal)
+
+func test_the_lab_journal_is_written_as_it_is_played() -> void:
+	# (Stage 186, GAME_SPEC §13.9) a file a run, from the first frame: its header, the lab opened, what was done, and
+	# its mark where it ends (the host freed)
+	var lab := ChemLab.new()
+	lab.tutorial_path = ""
+	lab.experiments_path = ""
+	lab.progress_path = ""
+	lab.capture_pictures = false
+	lab.journals_folder = "user://journals-test"
+	add_child(lab)
+	await wait_process_frames(2)
+	var path := lab.journal_path()
+	assert_string_starts_with(path, "user://journals-test/")
+	lab.frame(1.0 / 60.0)
+	remove_child(lab)
+	lab.free()
+	var lines := FileAccess.get_file_as_string(path).strip_edges().split("\n")
+	assert_gt(lines.size(), 2)
+	assert_eq(JSON.parse_string(lines[0])["format"], "chem-journal/1")
+	assert_eq(JSON.parse_string(lines[0])["host"], "godot")
+	assert_eq(JSON.parse_string(lines[1])["r"], "open")
+	assert_eq(JSON.parse_string(lines[lines.size() - 1])["r"], "mark")
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute("user://journals-test")
 
 func test_it_opens_the_bench_with_everything_in_supplies() -> void:
 	# (Stage 61) what the bench gives without a square is a supply, no item until a copy of it is taken out

@@ -84,7 +84,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 |---|---|---|---|---|
 | T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls. Stage 145 (`docs/TDD_145_EXPORTS.md`) | S–M | — | R-EXP-1, R-EXP-4 |
 | T-EXP-2 | `chem-screen/1`: the screen-only work saved (answers, predictions, plots) | S | — | R-EXP-4, R-TEACH-2 |
-| T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay` | M | — | R-EXP-2 |
+| T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay`. Stage 186 (`docs/TDD_186_JOURNAL.md`): the lab layer, recorded by the screen and the Godot host into `user://journals/`, replayed bit for bit (D5); the screen layer is T-EXP-4's | M | — | R-EXP-2 |
 | T-EXP-4 | The screen layer and the visual replay with seeking | M | T-EXP-2, T-EXP-3 | R-EXP-3 |
 | T-EXP-5 | The lab-report document and the submission bundle (the offline LMS route) | M | T-EXP-1, T-EXP-3 | R-EXP-4, R-EXP-6 |
 | T-EXP-6 | `lab::analytics` and the instructor mode | M | T-EXP-3 | R-EXP-5, R-TEACH-3 |
@@ -147,7 +147,7 @@ measured results move, shown for approval.
 | T-LAB-0 | The lab holds its species and reaction tables (Bit). Stage 148 (`docs/TDD_148_TABLES.md`), landed | S | — | R-LAB-1 |
 | T-LAB-1 | State declared once: save, load and digest made from it; saves by id; migrations (Bit). Stage 177 (`docs/TDD_177_DECLARED_STATE.md`): every field of the lab's state declared once in a record, save and load made from them; `chem-save/2` names its tables by id, checked against its declared format, `/1` migrates; D6 holds the structs' members and the digest's reading to the records (the digest made from them is T-LAB-2's) | L | T-LAB-0 | R-LAB-1 |
 | T-LAB-2 | Commands as entries with handlers; refusals by id; a digest by revision (Bit). Stage 180 (`docs/TDD_180_COMMANDS.md`): the commands listed once with their handlers, the chain gone; refusals as reasons (an id, values, English words). Stage 181 (`docs/TDD_181_DIGEST.md`): the digest made from the records, reading all state but where things stand, names, what happened and the save's head; every digest made again once, no reading moved | M | T-LAB-1 | R-LAB-1 |
-| T-LAB-5 | Items as components, kind by kind (Bit). Stage 182 (`docs/TDD_182_KINDS.md`): the circuit's five kinds as entries of components on the lab's side (ctest `lab_kinds`); their screen's side is Stage 183 (`docs/TDD_183_SCREEN_KINDS.md`): a circuit kind written in its two entries, its circuit code and its state record. Stage 184 (`docs/TDD_184_INSTRUMENT_KINDS.md`): the instruments on the lab's side | L | T-LAB-1, T-LAB-2 | R-LAB-1 |
+| T-LAB-5 | Items as components, kind by kind (Bit). Stage 182 (`docs/TDD_182_KINDS.md`): the circuit's five kinds as entries of components on the lab's side (ctest `lab_kinds`); their screen's side is Stage 183 (`docs/TDD_183_SCREEN_KINDS.md`): a circuit kind written in its two entries, its circuit code and its state record. Stage 184 (`docs/TDD_184_INSTRUMENT_KINDS.md`): the instruments on the lab's side; Stage 185 (`docs/TDD_185_INSTRUMENT_SCREEN.md`) on the screen's | L | T-LAB-1, T-LAB-2 | R-LAB-1 |
 | T-LAB-4 | A lab copied cheaply; supplies as patterns (Bit) | M | T-LAB-1 | R-CORE-2 |
 | T-REN-1 | The scene from one description; only what changed sent; caps as values | L | T-GPU-1 | R-GPU-1 |
 | T-REN-2 | Closed-form answers and a tracer's invariants; the shader in modules; keys from revisions | M | T-REN-1 | R-GPU-6 |

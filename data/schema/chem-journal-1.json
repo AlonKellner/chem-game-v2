@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "chem-journal/1",
+  "$ref": "#/$defs/journal_s_header",
+  "$defs": {
+    "journal_s_header": {
+      "type": "object",
+      "description": "chem-journal/1 (Stage 186): everything done to a lab, a record a line after this header",
+      "properties": {
+        "format": {
+          "description": "the format",
+          "type": "string",
+          "enum": [
+            "chem-journal/1"
+          ]
+        },
+        "build": {
+          "description": "the build that wrote it (a replay by another is advisory)",
+          "type": "string"
+        },
+        "tables": {
+          "description": "the hash of the tables its labs are on",
+          "type": "string"
+        },
+        "host": {
+          "description": "what recorded it: a host, chem_tool, a test",
+          "type": "string"
+        },
+        "arch": {
+          "description": "the machine's architecture",
+          "type": "string"
+        }
+      },
+      "required": [
+        "format",
+        "build",
+        "tables",
+        "host",
+        "arch"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

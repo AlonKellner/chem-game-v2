@@ -27,6 +27,7 @@ struct KindBody {
 	const Rect &r;
 	float ks; // its scale on the screen
 	bool in_hand;
+	int index; // (Stage 185) its item's (a camera's own bodies, its frame)
 };
 
 // what a kind's readout is written with (paint_readout's own: its row, where the next row goes, the item shown)
@@ -36,6 +37,22 @@ struct KindReadout {
 	float &y;
 	const ItemView &v;
 	int showing;
+};
+
+// (Stage 185) what stands on a kind its lab entry says a vessel stands on (`under`: a balance's pan, a
+// spectrophotometer's well): the commands that set one on it and take it off, the commands' word for what stands
+struct KindStand {
+	const char *on = ""; // set on it ("weigh", "insert")
+	const char *off = ""; // taken off it ("unweigh", "remove")
+	const char *held = ""; // what stands, as its commands name it ("vessel", "cuvette")
+	bool any = false; // what is not a vessel stands on it too (a spirit burner, a rod: a balance's pan); false: a vessel alone
+};
+
+// (Stage 185) a kind's slider in its readout, where a burner's valve is (a spectrophotometer's wavelength): its clicks'
+// prefix ("nm:", as `nm:<id>@`), and what turning it to `open` (0 to 1 along it) does
+struct KindSlider {
+	const char *click = "";
+	void (*turn)(Ui::Impl &ui, int index, double open) = nullptr;
 };
 
 struct UiKind {
@@ -49,6 +66,17 @@ struct UiKind {
 	void (*readout)(Ui::Impl &ui, const KindReadout &o) = nullptr;
 	// it dragged onto another item, `onto` (press's drop); none: as any other
 	void (*drop)(Ui::Impl &ui, const ItemView &v, const ItemView &onto) = nullptr;
+	// (Stage 185) what stands on it, where its lab entry says a vessel does (`under`); none: nothing
+	const KindStand *stand = nullptr;
+	// (Stage 185) its slider in its readout; none: no slider of its own
+	const KindSlider *slider = nullptr;
+	// (Stage 185) its screen on its drawn rectangle (a viewer's spectrum, a camera's picture: locate's `screen:`); none
+	Rect (*screen)(const Rect &r) = nullptr;
+	// (Stage 185) its label its id alone, no temperature (a viewer, a camera)
+	bool bare = false;
+	// (Stage 185) the one reading its record button offers (a spectrophotometer's absorbance, not what it is set to);
+	// none: its lab entry's `reads`
+	const char *record = nullptr;
 };
 
 // a kind's screen entry, by its name; none for a kind not written as components
@@ -65,6 +93,60 @@ inline bool rod_kind(std::string_view kind) {
 inline bool settable_kind(std::string_view kind) {
 	const KindDef *k = kind_def(kind);
 	return k != nullptr && !k->settings.empty();
+}
+
+// (Stage 185) a kind its lab entry's `command` acts on (its `commands`: a viewer's probe, a camera's frame and its
+// settings, a balance's tare, a spectrophotometer's blank)
+inline bool kind_takes(std::string_view kind, std::string_view command) {
+	const KindDef *k = kind_def(kind);
+	return k != nullptr && kind_taking(command) == k;
+}
+
+// (Stage 185) a kind a vessel stands on, as its lab entry says (`under`): its screen entry, its stand's commands
+inline const UiKind *stand_kind(std::string_view kind) {
+	const KindDef *k = kind_def(kind);
+	const UiKind *u = k != nullptr && k->under ? ui_kind(kind) : nullptr;
+	return u != nullptr && u->stand != nullptr ? u : nullptr;
+}
+
+// (Stage 185) a kind's slider in its readout (a spectrophotometer's wavelength): its entry's; none: no slider
+inline const KindSlider *slider_kind(std::string_view kind) {
+	const UiKind *k = ui_kind(kind);
+	return k != nullptr ? k->slider : nullptr;
+}
+
+// (Stage 185) its label its id alone (its entry's `bare`)
+inline bool bare_kind(std::string_view kind) {
+	const UiKind *k = ui_kind(kind);
+	return k != nullptr && k->bare;
+}
+
+// ---- (Stage 185) the instruments' parts the screen's own mechanisms find (a probe's holder and cable, a camera's frame)
+
+// the spectral viewer (GAME_SPEC §13.1, Stage 42): its parts within its drawn rectangle (smaller in the cabinet, as all
+// of it is): the screen in its case; where the cable leaves the case, and where the probe's disc rests in the holder
+inline constexpr float VIEWER_W = 272, VIEWER_H = 150;
+inline Rect viewer_screen(const Rect &r) {
+	const float s = r.w / VIEWER_W;
+	return Rect{ r.x + 12 * s, r.y + 12 * s, 208 * s, 116 * s };
+}
+inline void viewer_port(const Rect &r, float &x, float &y) {
+	const float s = r.w / VIEWER_W;
+	x = r.x + 232 * s;
+	y = r.y + 136 * s;
+}
+inline void viewer_rest(const Rect &r, float &x, float &y) {
+	const float s = r.w / VIEWER_W;
+	x = r.x + 253 * s;
+	y = r.y + 44 * s;
+}
+
+// a thermal camera (GAME_SPEC §13.1, Stage 48): its case, and its screen in it (smaller in the cabinet, as all of it
+// is); its sensor's frame is the screen's size
+inline constexpr float CAMERA_W = 190, CAMERA_H = 150;
+inline Rect camera_screen(const Rect &r) {
+	const float s = r.w / CAMERA_W;
+	return Rect{ r.x + 19 * s, r.y + 10 * s, 152 * s, 114 * s };
 }
 
 } // namespace lab

@@ -11,6 +11,7 @@
 #include "draw_list.hpp"
 #include "optics_compute.hpp"
 
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/input_event_with_modifiers.hpp>
 #include <godot_cpp/classes/node2d.hpp>
@@ -43,6 +44,11 @@ public:
 	// where progress through the experiments is kept between runs (Stage 55); "" keeps none
 	void set_progress_path(const godot::String &path);
 	godot::String get_progress_path() const;
+	// (Stage 186, GAME_SPEC §13.9) where the lab journal is kept (a file a run, named by the time; none: not recorded),
+	// and the file this run writes
+	void set_journals_folder(const godot::String &folder);
+	godot::String get_journals_folder() const;
+	godot::String journal_path() const;
 	// (Stage 84) whether the supplies' pictures it lacks are captured as it runs (the game: on), or it goes without them
 	// (the Godot suite, which reads none: their capture is held by the native tests)
 	void set_capture_pictures(bool on);
@@ -136,6 +142,11 @@ private:
 	godot::String exported_;
 	void keep_exports(); // (Stage 145) the notebook's export set, written to user://exports/<time>/
 	godot::String exports_folder_;
+	// (Stage 186) the lab journal: what the screen wrote since the last frame, appended to the run's file
+	godot::String journals_folder_;
+	godot::String journal_path_;
+	godot::Ref<godot::FileAccess> journal_;
+	void keep_journal(bool last = false);
 
 	cg_ui *ui_ = nullptr;
 	bool down_ = false;
