@@ -1,12 +1,12 @@
 // Lab: opening a bench, the small API (advance, stamps, steps and ticks), the view; build_name, levels (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "kinds.hpp"
 #include "schema_check.hpp"
 
 namespace lab {
 
 // (Stage 110) a rod's loss to a still room's air by natural convection from its side, W/(m^2 K) (design: some 10 about a
 // thin rod)
-constexpr double ROD_AIR_W_M2K = 10.0;
 
 std::string build_name() {
 	return std::string("chem-game-v2 ") + chem::SPEC_VERSION;
@@ -321,49 +321,11 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				impl->items.push_back(item);
 				continue;
 			}
-			if (kind == "electrode") {
-				// (Stage 110, GAME_SPEC §13) an electrode: a rod of its material's metal (the core's size), a cell at the room's
-				// temperature, losing its heat to the room's air from its side
-				item.kind = Kind::Electrode;
-				item.material = j.value("material", std::string());
-				const int32_t m = chem::material_of(item.material);
-				if (m < 0) {
-					why = "item \"" + item.id + "\": an electrode's material is one of data/electrodes.json's (zinc, copper, graphite)";
-					return nullptr;
-				}
-				const chem::Circuit::Electrode rod;
-				const SpeciesId metal = chem::builtin_materials()[static_cast<size_t>(m)].metal;
-				const double mol = 3.14159265358979323846 * rod.radius * rod.radius * rod.length / molar_volume_at(table, table.species(metal), room_kelvin);
-				item.cell = b.add_cell(item.id);
-				b.set_amount(item.cell, metal, amount(mol)).set_temperature(item.cell, room_kelvin);
-				b.add_edge(item.cell, impl->air, PHASES_NONE, ROD_AIR_W_M2K * 2.0 * 3.14159265358979323846 * rod.radius * rod.length);
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "multimeter") {
-				item.kind = Kind::Meter; // (Stage 110) no matter, no cell, no edge
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "led" || kind == "resistor") {
-				// (Stage 140) an LED, a resistor: no matter, no cell; what they take the room's
-				item.kind = kind == "led" ? Kind::Led : Kind::Resistor;
-				item.ohms = kind == "resistor" ? j.value("ohms", 10.0) : 0.0;
-				if (kind == "resistor" && !(item.ohms > 0.0 && item.ohms < 1e9)) {
-					why = "item \"" + item.id + "\": a resistor's \"ohms\" is above nought";
-					return nullptr;
-				}
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "supply") {
-				// (Stage 151) a bench supply: no matter, no cell; its work the mains' (along an edge to each electrode)
-				item.kind = Kind::Supply;
-				const instruments::Supply ps = instruments::supply();
-				item.set_volts = j.value("volts", 0.0);
-				item.set_amps = j.value("amps", 0.1);
-				if (!(item.set_volts >= 0.0 && item.set_volts <= ps.range_v) || !(item.set_amps > 0.0 && item.set_amps <= ps.range_a)) {
-					why = "item \"" + item.id + "\": a supply is set within its range (0 to 30 V, above 0 to 3 A)";
+			if (const KindDef *k = kind_def(kind); k != nullptr && k->build != nullptr) {
+				// (Stage 182) a kind written as its components: built by its entry
+				item.kind = k->kind;
+				KindBuild with{ b, table, room_kelvin };
+				if (!k->build(*impl, j, item, with, why)) {
 					return nullptr;
 				}
 				impl->items.push_back(item);
@@ -683,7 +645,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			if (syringe_of(item) != nullptr || thermometer_of(item) != nullptr) { // (Stage 79) its plunger's hand's work; (Stage 100) a thermometer's glass's
 				item.plunges = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
-			if (item.kind == Kind::Electrode) {
+			if (const KindDef *k = kind_def(item.kind); k != nullptr && k->rod) {
 				// (Stage 151) a supply's work, into the rod's metal; and the circuit's heat to the room (its energy's way: no
 				// conduction along it, the rod's heat goes to the air)
 				b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);

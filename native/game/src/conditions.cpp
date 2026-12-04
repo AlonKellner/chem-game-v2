@@ -1,5 +1,6 @@
 #include "chem/thermo.hpp"
 #include "lab/conditions.hpp"
+#include "kinds.hpp"
 
 #include "chem/species.hpp"
 #include "lab/glassware.hpp"
@@ -193,13 +194,15 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return q.what == "nm" ? std::optional<double>(v->nm) : q.what == "absorbance" ? v->absorbance : q.what == "holder" ? v->holder_c : std::nullopt; // (holder: Stage 56)
 	}
+	const KindDef *k = kind_def(v->kind); // (Stage 182) what a kind written as its components reads, and is set to
+	const auto has = [&q](const std::vector<const char *> &list) { return std::any_of(list.begin(), list.end(), [&q](const char *w) { return q.what == w; }); };
 	if (q.what == "set_volts" || q.what == "set_amps") { // (Stage 151) what a supply is set to
-		return v->kind != "supply" ? std::nullopt : std::optional<double>(q.what == "set_volts" ? v->set_volts : v->set_amps);
+		return k == nullptr || !has(k->settings) ? std::nullopt : std::optional<double>(q.what == "set_volts" ? v->set_volts : v->set_amps);
 	}
-	if (q.what == "volts" || q.what == "amps" || v->kind == "multimeter" || v->kind == "electrode" || v->kind == "supply" || v->kind == "led" || v->kind == "resistor") {
-		// (Stage 110) a multimeter's display: none with a lead off; (Stage 151) its mA input's, a supply's two
-		const bool reads = v->kind == "multimeter" || v->kind == "supply" || ((v->kind == "led" || v->kind == "resistor") && q.what == "amps"); // (Stage 140: the current through it)
-		return !reads ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
+	if (q.what == "volts" || q.what == "amps" || k != nullptr) {
+		// (Stage 110) a multimeter's display: none with a lead off; (Stage 151) its mA input's, a supply's two; (Stage
+		// 140) the current through an LED or a resistor
+		return k == nullptr || !has(k->reads) ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
 	}
 	if (q.what == "reads_g" || v->kind == "balance") { // a balance's display (Stage 50): none while it is off
 		return v->kind == "balance" && q.what == "reads_g" && !v->overload ? v->display_g : std::nullopt;
@@ -345,16 +348,10 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		out.push_back(Quantity{ item.id, "valve", "g" });
 		return out;
 	}
-	if (item.kind == "led" || item.kind == "resistor") { // (Stage 140) the current through it
-		out.push_back(Quantity{ item.id, "amps", "g" });
-		return out;
-	}
-	if (item.kind == "multimeter" || item.kind == "supply") { // (Stage 110) what it reads; (Stage 151) its mA input's, a supply's
-		out.push_back(Quantity{ item.id, "volts", "g" });
-		out.push_back(Quantity{ item.id, "amps", "g" });
-		return out;
-	}
-	if (item.kind == "electrode") {
+	if (const KindDef *k = kind_def(item.kind)) { // (Stage 182) what a kind written as its components reads
+		for (const char *what : k->reads) {
+			out.push_back(Quantity{ item.id, what, "g" });
+		}
 		return out;
 	}
 	if (item.kind == "balance") { // what it reads (Stage 50)

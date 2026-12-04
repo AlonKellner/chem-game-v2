@@ -3928,6 +3928,10 @@ input to them, and a session script is a list of them.
   it is a wait). The lab finds a command's handler by its name. The command format's variants (§13.8) name the
   same commands in the same order, held by a test: a command without a declared shape, or a shape no command has,
   is found.
+- **A kind as its components** (Stage 182, `docs/TDD_182_KINDS.md`). The circuit's kinds (an electrode, a multimeter,
+  a supply, an LED, a resistor) are each one entry (`kinds.cpp`): its name and footprint, whether it holds a cell,
+  its terminals, what it reads and is set to, and how a bench builds it, what it is in the circuit, its view, its
+  report and its stated error. The lab asks the entry, not the kind (ctest `lab_kinds`).
 - **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
   text exactly), at the place that refuses; an id names one set of words wherever it is given (ctest
   `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group

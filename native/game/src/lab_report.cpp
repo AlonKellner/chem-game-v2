@@ -1,5 +1,6 @@
 // Lab::debug, report, last_taken, digest (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "kinds.hpp"
 
 namespace lab {
 
@@ -365,73 +366,14 @@ std::string Lab::report() const {
 			items.push_back(j);
 			continue;
 		}
-		if (item.kind == Kind::Meter) {
-			// (Stage 110) a multimeter: where it stands, the truth across its terminals, what it shows
-			j["kind"] = "multimeter";
+		if (const KindDef *k = kind_def(item.kind); k != nullptr && k->report != nullptr) {
+			// (Stage 182) a kind written as its components: its name, where it stands, its own readouts
+			j["kind"] = k->name;
 			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
 			if (item.place == Place::Bench) {
 				j["at"] = { item.col, item.row };
 			}
-			const std::optional<double> truth = m.meter_volts(item), shown = m.meter_reading(item);
-			j["volts"] = truth ? json(*truth) : json(nullptr);
-			j["display_v"] = shown ? json(*shown) : json(nullptr);
-			const std::optional<double> amps = m.meter_amps(item), shown_a = m.meter_amps_reading(item); // (Stage 151)
-			j["amps"] = amps ? json(*amps) : json(nullptr);
-			j["display_a"] = shown_a ? json(*shown_a) : json(nullptr);
-			items.push_back(j);
-			continue;
-		}
-		if (item.kind == Kind::Led || item.kind == Kind::Resistor) {
-			// (Stage 140) an LED or a resistor: where it stands, the current through it
-			j["kind"] = item.kind == Kind::Led ? "led" : "resistor";
-			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
-			if (item.place == Place::Bench) {
-				j["at"] = { item.col, item.row };
-			}
-			const std::optional<double> amps = m.element_amps(item);
-			j["amps"] = amps ? json(*amps) : json(nullptr);
-			if (item.kind == Kind::Resistor) {
-				j["ohms"] = item.ohms;
-			}
-			items.push_back(j);
-			continue;
-		}
-		if (item.kind == Kind::Supply) {
-			// (Stage 151) a supply: its settings, its output as it is, what it reads back
-			j["kind"] = "supply";
-			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
-			if (item.place == Place::Bench) {
-				j["at"] = { item.col, item.row };
-			}
-			double out_v = 0.0, limit = 0.0, now_v = 0.0, now_a = 0.0, read_v = 0.0, read_a = 0.0;
-			m.supply_output(item, out_v, limit);
-			m.supply_now(item, now_v, now_a);
-			m.supply_reading(item, read_v, read_a);
-			j["set_volts"] = item.set_volts;
-			j["set_amps"] = item.set_amps;
-			j["volts"] = now_v;
-			j["amps"] = now_a;
-			j["display_v"] = read_v;
-			j["display_a"] = read_a;
-			j["constant_current"] = now_a >= 0.99 * limit; // (its current at its limit: its CC lamp)
-			items.push_back(j);
-			continue;
-		}
-		if (item.kind == Kind::Electrode) {
-			// (Stage 110) an electrode: its metal, where it stands, its metal's grams
-			j["kind"] = "electrode";
-			j["material"] = item.material;
-			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
-			if (item.place == Place::Bench) {
-				j["at"] = { item.col, item.row };
-			}
-			j["in"] = item.place == Place::In && item.stands_in >= 0 ? json(m.items[static_cast<size_t>(item.stands_in)].id) : json(nullptr);
-			double grams = 0.0;
-			const CellState &cell = m.world().snapshot_cell(item.cell);
-			for (size_t s = 0; s < cell.amount.size(); ++s) {
-				grams += static_cast<double>(cell.amount[s]) * MOL_PER_QUANTUM * static_cast<double>(m.table().molar_mass_ug(SpeciesId{ static_cast<int32_t>(s) })) * 1e-6;
-			}
-			j["metal_g"] = grams;
+			k->report(m, item, j);
 			items.push_back(j);
 			continue;
 		}

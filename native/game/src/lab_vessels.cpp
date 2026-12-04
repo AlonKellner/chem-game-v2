@@ -1,5 +1,6 @@
 // outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "kinds.hpp"
 #include "lab/reasons.hpp"
 
 namespace lab {
@@ -71,7 +72,7 @@ auto Lab::Impl::displaced_cm3(int outer, double y) const -> double {
 			v += inner->outside_below(std::min(y, g->height) - g->floor);
 		}
 		// (Stage 110) an electrode's rod, from its foot (the core's size, m)
-		if (g != nullptr && i.kind == Kind::Electrode && i.stands_in == outer && !i.retired) {
+		if (g != nullptr && is_rod(i) && i.stands_in == outer && !i.retired) {
 			const chem::Circuit::Electrode rod;
 			const double in = std::min(std::min(y, g->height) - g->floor - rod.foot * 100.0, rod.length * 100.0);
 			v += in > 0.0 ? 3.14159265358979323846 * rod.radius * rod.radius * 1e4 * in : 0.0;
@@ -296,7 +297,7 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	repoint_mouths(); // (Stage 101) from under a bell jar, open to the room again
 	std::string ignored;
 	reshape_bath(outer, ignored);
-	if (i.kind == Kind::Electrode) {
+	if (is_rod(i)) {
 		split_for_rods(outer); // (Stage 139) a rod fewer: its sides let go
 	}
 }
