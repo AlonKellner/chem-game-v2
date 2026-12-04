@@ -5806,7 +5806,8 @@ float wall_point(vec2 at) {
 // beams: its head (1 kept as it is, -1 spoiled until its history starts again, 0 never begun; the routes; the
 // corrections; the wall's tag), the corrections' share of the history (C, linear sRGB: what of the history `d` they
 // are), what the routes came to under the colours they were last coloured with (R, and whether there is one), the
-// corrections by node, and the wall the beam put under them by node; then each route. A change of colour moves C by what the routes come to
+// corrections by node, the wall the beam put under them by node, and what the beam's own reading came to then (Q);
+// then each route. A change of colour moves C by what the routes come to
 // now less R: the same samples, summed the same way, so where nothing changed nothing moves (the routes are another
 // sum of the corrections than C, as near as the samples allow: a pixel's 128 corrections, by node, come to a part in
 // a hundred of its light from what they come to one by one; the change alone is coloured by them).
@@ -5817,7 +5818,7 @@ const int KEPT_BEAM = 41; // (Stage 109: 25 and the beam's mirror; Stage 169: it
 #endif
 const int ROUTE_NODES = 8;
 const int ROUTES_MOST = 3;
-const int ROUTE_HEAD = 7;
+const int ROUTE_HEAD = 8;
 const int ROUTE_BLOCK = 14; // its key (two vec4s), its shares and walls by node (four), its pooled geometry (eight)
 const int ROUTE_VECS = ROUTE_HEAD + ROUTES_MOST * ROUTE_BLOCK;
 const int KEPT_RECORD = 1 + KEPT_MOST * KEPT_BEAM + ROUTE_VECS;
@@ -6812,7 +6813,11 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			read_hi = stretch.y;
 			read_share = stretch.z;
 			// (Stage 170) its corrections kept as geometry: its one beam, over the whole spectrum, in one way
+#if defined(ROUTES_DEBUG) && ROUTES_DEBUG == 2
+			route_live = false;
+#else
 			route_live = kept_routes && !fixed_too && rays > 0 && reading == 1 && read_lo <= 0.0 && read_hi >= 1.0 && read_share == 1.0 && b.ways == 1 && route_state() > 0.5;
+#endif
 		} else {
 			ray_way = way;
 			b = beam_trace(0, 0, p0, p1, p2, p3, vec2(q.x, q.y), vec4(0.0), vec4(1.0), g_lo, g_hi, 0, true);
@@ -7297,53 +7302,6 @@ bool done(Path q, vec4 key, vec4 aux) {
 	return key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w && aux.z == 0.0;
 }
 
-// (Stage 170) the pixel's kept corrections coloured anew (route_now, linear sRGB: those kept as geometry, and those
-// kept as light as they were), where it keeps them, its one beam over the whole spectrum is kept, and the wall is
-// the one they were kept under; false where not
-bool route_recolour(Cuts cuts) {
-	if (kept_slot < 0 || !kept_routes) {
-		return false;
-	}
-	vec4 head = kept_vec(kept_slot);
-	vec4 stretch = kept_vec(kept_slot + 1);
-	int at = route_at();
-	vec4 rh = kept_vec(at);
-	if (rh.x < 0.5 || head.w < 0.5 || head.w > 1.5 || stretch.x > 0.0 || stretch.y < 1.0 || stretch.z != 1.0 || rh.w != wall_of(0).z) {
-		return false;
-	}
-	vec4 last = kept_vec(at + 2);
-	vec4 was = kept_vec(at + 1);
-	// the change since they were last coloured, the corrections taken since: a pixel that has its points
-	if (last.w < 0.5) {
-		return false;
-	}
-	vec3 routes = to_linear_srgb(route_colour(kept_beam(kept_slot + 1), stretch.x, stretch.y, cuts));
-	route_now = vec3(was.x, was.y, was.z) + routes - vec3(last.x, last.y, last.z);
-	kept_put(at + 2, vec4(routes.x, routes.y, routes.z, 1.0));
-	return true;
-}
-
-// (Stage 170) a settled pixel's routes coloured as its corrections were taken: what a change of colour is measured from
-void route_settle(Cuts cuts) {
-	if (kept_slot < 0 || !kept_routes || route_state() < 0.5) {
-		return;
-	}
-	vec4 head = kept_vec(kept_slot);
-	vec4 stretch = kept_vec(kept_slot + 1);
-	if (head.w < 0.5 || head.w > 1.5 || stretch.x > 0.0 || stretch.y < 1.0 || stretch.z != 1.0) {
-		return;
-	}
-	vec3 routes = to_linear_srgb(route_colour(kept_beam(kept_slot + 1), stretch.x, stretch.y, cuts));
-	kept_put(route_at() + 2, vec4(routes.x, routes.y, routes.z, 1.0));
-}
-
-// (Stage 170) what the routes came to, forgotten: the next change is measured from what they come to then
-void route_forget() {
-	if (kept_slot >= 0) {
-		kept_put(route_at() + 2, vec4(0.0));
-	}
-}
-
 // (Stage 170) the corrections' share of the history (C, linear sRGB)
 vec3 route_part(int i) {
 	vec4 v = kept_slot >= 0 ? kept_vec(route_at() + i) : vec4(0.0);
@@ -7354,6 +7312,54 @@ void route_part_put(int i, vec3 v) {
 		kept_put(route_at() + i, vec4(v.x, v.y, v.z, 0.0));
 	}
 }
+
+// (Stage 170) Whether the pixel's kept corrections can be coloured anew: it keeps them, its one beam over the whole
+// spectrum is kept, the wall is the one they were kept under, and they were coloured when it last took a batch with its
+// points or at its last change (else a pixel still taking its corrections, refreshed by them)
+bool route_ready() {
+	if (kept_slot < 0 || !kept_routes) {
+		return false;
+	}
+#if defined(ROUTES_DEBUG) && ROUTES_DEBUG == 1
+	return false;
+#endif
+	vec4 head = kept_vec(kept_slot);
+	vec4 stretch = kept_vec(kept_slot + 1);
+	int at = route_at();
+	vec4 rh = kept_vec(at);
+	return !(rh.x < 0.5 || head.w < 0.5 || head.w > 1.5 || stretch.x > 0.0 || stretch.y < 1.0 || stretch.z != 1.0 || rh.w != wall_of(0).z) && kept_vec(at + 2).w > 0.5;
+}
+
+// (Stage 170) What a settled pixel's history comes to under the colours now: its routes coloured (R), and its beam's
+// own reading between its bands read finely less its fixed estimate `prox` (Q: what the rest of its history is, a
+// function of the colours alone). Kept; and, `change`, what the history moves by since they were last kept (route_now:
+// the routes' change into C, and both into the history): the change alone, so where nothing changed nothing moves.
+void route_measure(Path q, Cuts cuts, vec3 prox, bool change) {
+	int at = route_at();
+	vec4 stretch = kept_vec(kept_slot + 1);
+	Beam b = kept_beam(kept_slot + 1);
+	vec3 routes = to_linear_srgb(route_colour(b, stretch.x, stretch.y, cuts));
+	vec3 rest = to_linear_srgb(beam_read(b, stretch.x, stretch.y, stretch.x, stretch.y, 4 * LEAST_BATCH, 0.5, cuts, 0.0, 1.0, false, 0.0, q, 0)) - prox;
+	vec4 last = kept_vec(at + 2);
+	vec4 was_rest = kept_vec(at + 7);
+	route_now = vec3(0.0);
+	if (change) {
+		vec3 moved = routes - vec3(last.x, last.y, last.z);
+		route_part_put(1, route_part(1) + moved);
+		route_now = moved + (was_rest.w > 0.5 ? rest - vec3(was_rest.x, was_rest.y, was_rest.z) : vec3(0.0));
+	}
+	kept_put(at + 2, vec4(routes.x, routes.y, routes.z, 1.0));
+	kept_put(at + 7, vec4(rest.x, rest.y, rest.z, 1.0));
+}
+
+// (Stage 170) what the routes came to, forgotten: the next change is measured from what they come to then
+void route_forget() {
+	if (kept_slot >= 0) {
+		kept_put(route_at() + 2, vec4(0.0));
+		kept_put(route_at() + 7, vec4(0.0));
+	}
+}
+
 
 // p is the pixel's centre; scale from budget_scale
 PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
@@ -7379,6 +7385,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	beam_held = false;
 	beam_one_way = false;
 	route_coloured = false;
+	bool routed = false; // (Stage 170: coloured anew this frame, below)
 	if (s.key.x != q.key.x || s.key.y != q.key.y || s.key.z != q.key.z || s.key.w != q.key.w) {
 		vec3 now = vec3(0.0);
 #if defined(OPTICS_BEAM_PASS)
@@ -7415,12 +7422,11 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 		// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
 		bool rays_moved = both && !beam_held;
 		// (Stage 170) Its rays go as they went, and it keeps its corrections as what they met: they are coloured anew,
-		// and it keeps its history, its points and its frames, whatever the change of colour. What of its history is
-		// not its corrections' (its beam's own reading between its bands) is carried on as a plain pixel's is.
-		bool routed = false;
-		if (both && beam_held && s.key.z == q.key.z && points > 0.0) {
-			routed = route_recolour(cuts);
-		}
+		// and it keeps its history, its points and its frames, whatever the change of colour; and what of its history is
+		// its beam's own reading between its bands moves as that reading does (route_measure, below, after the batch it
+		// then does not take). (Carried as a plain pixel's, by its estimate's light, it was wrong where that is large: on a
+		// condenser's edge in the long-wave view beside a flame, through a change at every frame: 14 pixels visibly off.)
+		routed = both && beam_held && s.key.z == q.key.z && points > 0.0 && route_ready();
 		if (s.key.z == q.key.z && points > 0.0) {
 			float moved = apart(prox, now);
 			drift = drift + moved;
@@ -7429,11 +7435,6 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			float is = 0.2126 * now.x + 0.7152 * now.y + 0.0722 * now.z;
 			float ratio = was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0;
 			if (keep && routed) {
-#ifdef OPTICS_ROUTE_HOOK
-				OPTICS_ROUTE_HOOK(q, d, route_part(1), route_now, route_part(2), points);
-#endif
-				d = (d - route_part(1)) * ratio + route_now;
-				route_part_put(1, route_now);
 				drift = min(drift, DRIFT_MOST);
 			} else if (keep && plain) {
 				d = d * ratio;
@@ -7502,6 +7503,10 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			n = 0;
 		}
 	}
+	if (routed) {
+		n = 0; // (Stage 170: coloured anew this frame, below; its next batch, if it wants one, comes after)
+	}
+	bool settle_now = false;
 	if (n > 0) {
 		vec3 est = early;
 		route_took = vec3(0.0);
@@ -7529,14 +7534,27 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			// forgotten: a pixel still taking its corrections is refreshed by them, as before; the routes and C are two sums
 			// of the corrections, and one moved by a batch beside the other drifts where its colour changes every frame)
 			route_part_put(1, (route_part(1) * points + to_linear_srgb(route_took) * took) / (points + took));
-			if (points + took >= SETTLED_POINTS && frames + 1.0 >= SETTLED_FRAMES) {
-				route_settle(cuts); // (its corrections as near the end of their taking as it comes)
-			} else {
+			settle_now = points + took >= SETTLED_POINTS && frames + 1.0 >= SETTLED_FRAMES; // (coloured below)
+			if (!settle_now) {
 				route_forget();
 			}
 		}
 		points = min(points + took, 4096.0);
 		frames = min(frames + 1.0, 256.0);
+	}
+	if (settle_now) {
+		vec4 head = kept_vec(kept_slot);
+		vec4 stretch = kept_vec(kept_slot + 1);
+		settle_now = kept_routes && route_state() > 0.5 && head.w > 0.5 && head.w < 1.5 && stretch.x <= 0.0 && stretch.y >= 1.0 && stretch.z == 1.0;
+	}
+	if (routed || settle_now) {
+		// (Stage 170) the pixel's history coloured anew (a change of colour alone), or what it comes to kept (a batch that
+		// leaves it with its points: what the next change is measured from); one place for both, written out once
+		route_measure(q, cuts, prox, routed);
+#ifdef OPTICS_ROUTE_HOOK
+		OPTICS_ROUTE_HOOK(q, d, route_part(1), route_now, route_part(7), points);
+#endif
+		d = d + route_now;
 	}
 	PixelState next;
 	next.hist = vec4(d.x, d.y, d.z, points);

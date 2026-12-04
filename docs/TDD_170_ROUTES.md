@@ -46,13 +46,32 @@ coloured anew, worst pixel (its mean):
   pooled geometry, less the beam's `beam_shade` under the wall it put there), and `C` moves by that less `R`. **Only the
   change**: the routes are another sum of the same corrections than `C`, near it as the samples allow (a pixel's 128
   corrections by node come to a part in a hundred of its light from `C`: the eye metric 0.4 on the mean, 5 at worst at a
-  rim), so the change is coloured by them and the rest is `C` as it is: where nothing changed nothing moves. A pixel that
-  is still taking its corrections, never coloured before, keeps `C` and is measured from there. The history keeps its
-  points and frames; its beam's own part (`d - C`) is carried as a plain pixel's (by the estimate's luminance).
-- **R** is coloured again at each batch that leaves the pixel with its points (`route_settle`).
+  rim), so the change is coloured by them and the rest is `C` as it is: where nothing changed nothing moves. The history
+  keeps its points and frames; its beam's own part (`d - C`) is carried as a plain pixel's (by the estimate's luminance).
+- **Only a pixel that has its points** is coloured so: `R` is coloured at each batch that leaves the pixel with its
+  points (`route_settle`) and at each change, and forgotten at any other batch (and where the drift rule or the plain
+  rule carried `C` as light). A pixel still taking its corrections follows the rule it had (its batches refresh it).
+  Measured first the other way (§4): a pixel taking its corrections while its colour changes at every frame drifted,
+  each batch moving `C` by its corrections' light and `R` by another sum of them.
 - **Hosts**: `OpticsFrames::routes(false)` keeps corrections as light alone (the picture with beams kept and none is the
   same only so: O12's and Stage 169's tests); `OPTICS_ROUTE_HOOK` prints a pixel's colouring (`LAB_ROUTES_PIXEL=x,y`,
   `LAB_ROUTES_TALLY`).
+
+## 4. What the GPU showed, and the rule for a pixel still taking its corrections
+
+- `make screenshots`, the first build: O4 as Stage 169's at every moment but the infrared view (14 pixels visibly off,
+  51 at worst, on the condenser's edge; Stage 169: 1, 14), twice the same. With the routes off on the GPU alone it was
+  Stage 169's again; on the CPU, frozen or through the cost play's infrared mark, nothing.
+- The cause, found on the CPU with a colour that changes at every frame while the pixels still take their corrections
+  (`LAB_ROUTES_FLICKER`, every fourth pixel of the body, 60 frames; the eye metric to a history begun under the last
+  colour, worst and mean):
+
+  | Rule | the flask at rest | the steaming bath |
+  |---|---|---|
+  | corrections as light alone | 3.53, 0.078 | 12.9, 1.99 |
+  | routes, `R` set at the first change (as built first) | 5.68, 0.276 | 6.89, 1.63 |
+  | routes, `R` moved with `C` at each batch | 8.53, 0.415 | 10.1, 2.51 |
+  | **routes for a pixel that has its points only** | **3.36, 0.060** | **10.4, 1.11** |
 
 ## Phases
 
@@ -62,19 +81,23 @@ coloured anew, worst pixel (its mean):
 | 170.2 | The record; `route_add`; `C` | done |
 | 170.3 | `route_colour`; the change measured from `R`; the history kept | done |
 | 170.4 | O33 and its self-test (`test_routes.cpp`) | done |
-| 170.5 | The pass on the GPU: O4, the frames' cost | (below) |
+| 170.5 | The pass on the GPU: O4; a pixel still taking its corrections left to its rule (§4) | done |
+| 170.6 | The frames' cost | (below) |
 
 ## Verified
 
 - **O33** (`test_routes.cpp`), the flask at rest and the steaming bath, the largest liquid eight times as dark and an
   eighth (CPU, every fourth pixel of its body):
 
-  | Bench | Rays the frame after (routes / light alone / no change) | The most from a history begun under it (routes / light alone) |
+  | Bench | Rays the frame after (routes / light alone) | The most from a history begun under it (routes / light alone) |
   |---|---|---|
-  | flask at rest, x8 | 456 / 1,414 / 456 | 3.0 / 3.0 |
-  | flask at rest, x1/8 | 456 / 767 / 456 | 3.0 / 3.0 |
-  | the bath, x8 | 216 / 3,026 / 216 | 3.6 / **11.2** |
-  | the bath, x1/8 | 216 / 1,439 / 216 | 3.5 / 3.5 |
+  | flask at rest, x8 | 456 / 1,414 | 3.0 / 3.0 |
+  | flask at rest, x1/8 | 456 / 767 | 3.0 / 3.0 |
+  | the bath, x8 | 196 / 3,026 | 3.6 / **11.2** |
+  | the bath, x1/8 | 220 / 1,439 | 3.5 / 3.5 |
+
+  (The routes' rays are those of pixels still taking their corrections; none of the pixels that had their points
+  follows one.)
 
   With its tag moved and no colour, every pixel is what it was (to 1e-9). The self-test: the liquid's and its glass's
   index 1.15 times, only the colour tag moved: 4 pixels visibly apart (28.7).
