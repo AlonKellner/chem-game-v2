@@ -3,6 +3,7 @@
 // `schema_keys_read`. Ranges only where the code holds the same constant; a value the data names (a glassware, a
 // lamp's gas, a wall) is checked by its loader against the data, not listed here.
 #include "schema_check.hpp"
+#include "state_tables.hpp"
 
 #include <initializer_list>
 
@@ -993,6 +994,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },
+		{ "chem-save/2", [] { return &state::save_format(); } }, // (Stage 177) made from the state's records
 	};
 	return named;
 }

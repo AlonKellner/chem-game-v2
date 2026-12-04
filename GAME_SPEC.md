@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.176.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.177.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -4066,7 +4066,7 @@ input to them, and a session script is a list of them.
     glass, else the glass. Nearing it (80 %), the lab warns (§13.4).
   - Nothing pours or is tipped into or out of a sealed vessel (a held or placed pour, a scripted
     one): a sealed vessel takes nothing through a drain (§6).
-- **Save and load.** A lab saves as text (`chem-save/1`): every amount, energy and particle
+- **Save and load.** A lab saves as text (`chem-save/2`; `/1` until Stage 177): every amount, energy and particle
   count, the connections, the processes' carried remainders, where each item stands, and whether
   a step is in progress. Numbers that are not integers are saved as their bits. A loaded lab
   continues exactly as the saved one would have (invariant D2): saved in a step a command moved
@@ -4074,6 +4074,28 @@ input to them, and a session script is a list of them.
   connections), as the saved one did (Stage 69). And it reads as the saved one read: the save holds
   the last step's flows (not state; what a vessel's boiling's bubbles and a reaction's rate are read
   from), and a vessel's contacts with what it holds are found as it loads (Stage 69).
+  - **The state declared once** (Stage 177, `docs/TDD_177_DECLARED_STATE.md`). Each field of the lab's state is
+    declared once, in a record of its struct. That covers an item, a part, a rig, a wire, the bench's own state, a
+    cell, an edge, the remainders and the flows. A field's declaration holds:
+    - its key;
+    - its encoding (a number by its bits, a time, an enum by name, a cell or an item, a species or a reaction by
+      its id);
+    - its default (it is written only when it differs from it);
+    - the item kinds it belongs to;
+    - whether the digest reads it.
+
+    The save and the load are made from the records; a field added is one declaration. The oven's square and the
+    ledger of what came in and left (C9) are saved as well (until Stage 177 a loaded lab began its ledger again).
+  - **`chem-save/2`** names the tables it was made on by their ids:
+    - its species, in order;
+    - its reactions, as a simulation orders them (those with a rate law, then the equilibria);
+    - their hash.
+
+    Every list by species or by reaction in it is in those orders. A save made on another species table is laid
+    in the lab's by id, and a species it holds that the tables have not is refused by name. A save made with other
+    reactions is refused, naming the first that differs. A save is checked on load against its declared format
+    (§13.8). A `chem-save/1` save is turned into `/2` as it loads: its species are the tables' first (they only grow
+    at their end), its reactions the lab's own, an item's kind and place by name.
 - **Invariants.** With checking on (the default) every invariant of §18 is checked on every
   step. A failure stops the lab: it reports the invariant and takes no more commands.
 - **Reports** are functions of state: per item its temperature, the volume of its gas and of its
@@ -4850,7 +4872,7 @@ and each reaction's account of itself (`Lab::debug`).
 - **On the screen:** "debug" by the clock opens the panel over the readout, for the item selected.
   - "step" advances the lab exactly one step (1/60 s), the clock paused; under a tutorial, only
     while the tutorial lets the clock run.
-  - "export" hands the host the lab's save (`chem-save/1`, `cg_ui_take_export`); the Godot host
+  - "export" hands the host the lab's save (`chem-save/2`, `cg_ui_take_export`); the Godot host
     writes it to `user://saves/`. Loaded, it continues with the same digests (D2).
 
 - **For a signal part** (Stage 28; asked for by the user, 2026-11-22), what it is doing: a timer's
@@ -5163,9 +5185,12 @@ holds, by species) is any name, each of one type.
 - **Held** (ctest): the printed schemas equal the checked-in ones; every file under `data/` of an authored format,
   every command they and the tests' sessions give, passes the check; a key declared is a key some loader reads (its
   name in the loaders' sources), so the description cannot run ahead of the code.
-- **Not authored, not held:** a save (`chem-save/1`, written and read by the game alone, older ones loaded as they
-  were), progress and pictures (§13.7), and the tables `chem_datagen` compiles (species, reactions: they have their
-  own checks, §3).
+- **A save is declared, not authored** (Stage 177). `chem-save/2` is written and read by the game alone. Its format
+  is made from the state's records (§13, Save and load), printed and held as the authored ones are
+  (`data/schema/chem-save-2.json`), and a save is checked against it as it loads. A `chem-save/1` save is turned
+  into `/2` first.
+- **Not authored, not held:** progress and pictures (§13.7), and the tables `chem_datagen` compiles (species,
+  reactions: they have their own checks, §3).
 
 ### 13.9 Exports
 
@@ -5394,6 +5419,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held | exact | 8 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
+| D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again; a field declared digested is one the digest's code reads (`Lab::digest`), and one declared not digested is not. Its self-test: a member added and declared nowhere, a declaration taken away, and a digest class made wrong either way are each found. A save made from the declarations loads to the same digest (D2) | exact | 177 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |

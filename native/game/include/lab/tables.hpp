@@ -4,6 +4,8 @@
 
 #include <cstdint>
 #include <span>
+#include <string>
+#include <vector>
 
 // A lab's tables (GAME_SPEC §13, A lab's tables; Stage 148, docs/TDD_148_TABLES.md): the species table and the
 // reaction list a lab is opened on. Everything the lab layer looks up of a species or a reaction it looks up in the
@@ -21,6 +23,15 @@ struct Tables {
 
 // the build's own (the core's built-in species table and reaction list): what a lab is opened on unless it is given others
 Tables builtin_tables();
+
+// (Stage 177, GAME_SPEC §13 Save and load) the tables as a save names them: their species' ids in order, their
+// reactions' ids as a simulation orders them (those with a rate law, then the equilibria: chem::Simulation), and a
+// hash of them all (SHA-256, hex)
+struct TableIds {
+	std::vector<std::string> species, rated, equilibria;
+	std::string hash;
+};
+TableIds table_ids(const Tables &tables);
 
 // `*table`, or the built-in table where it is null, each such fallback counted. Null is a view made by hand (a test's,
 // a demo's): every view a Lab makes names its table, so the lab's own paths never fall back.

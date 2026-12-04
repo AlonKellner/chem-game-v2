@@ -1,5 +1,35 @@
 # GAME_SPEC version history
 
+## 0.177.0 (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
+
+- `docs/TDD_177_DECLARED_STATE.md` (GAME_SPEC §13 Save and load, §13.8, §18 D6; the redesign's T-LAB-1; R-LAB-1).
+  **No digest changes** (every session's record and every digest in a test as it was); the save's text does: it is
+  `chem-save/2`, and `chem-save/1` still loads.
+- Every field of the lab's state is declared once, in a record of its struct (`native/game/src/state_tables.cpp`):
+  its member, its encoding, its default (written only where it differs, unless always), the stage that added it and
+  whether the digest reads it. Save and load are made from the records. `lab_save.cpp` keeps the order a save is built
+  in (1,100 lines to 400).
+  - While the hand-written code stood beside them, the records wrote `/1` byte for byte. `LAB_SAVE_COMPARE=1` made
+    every save and load both ways, and 814 lab and session tests passed so.
+- `chem-save/2`:
+  - its head names the tables by id: the species in order; the rated reactions and the equilibria as a simulation
+    orders them; their hash (`lab::table_ids`);
+  - every list by species or by reaction follows those orders;
+  - a save on another species table is laid in the lab's by id, and a species it holds that the tables have not is
+    refused by name;
+  - other reactions are refused, the first that differs named;
+  - an item's kind and place are written by name;
+  - it is a declared format (`data/schema/chem-save-2.json`), and every save is checked against it as it loads;
+  - a `/1` save migrates first.
+- Saved now: the C9 ledger (what the world began with, was supplied, retired: a loaded lab began it again before) and
+  an oven's square.
+- D6: every member of an item's, a part's, a cell's, an edge's and the lab's own state is declared, or derived with
+  what makes it again; each field's digest class is what `Lab::digest` reads. `tools/check_lab_state.py` holds both,
+  through ctest `lab_state_declared` and `chem_tool state`, with a self-test.
+  - It found what the digest does not read: the world's structure (a cell's kind, an edge's column, frozen marks),
+    an item's references and settings, the bench's moments and supplies. These are left for T-LAB-2's digest made
+    from the records.
+
 ## Stage 179 (2026-12-04; GAME_SPEC stays 0.176.3: a test's fault, no behaviour of the game changes)
 
 - `docs/TDD_179_STREAM_TEST.md` (a fix of main after Stage 172: main's verification failed in the sanitizers' run).

@@ -588,11 +588,16 @@ TEST_CASE("lab: a save that is not one is refused (Stage 8)") {
 	auto lab = small_bench();
 	json saved = json::parse(lab->save());
 	{
+		// (Stage 177: a save names its species by id) made with other data: a species the tables have not, held
 		json other = saved;
-		other["species"] = saved["species"].get<int>() + 1; // made with other data: more species than the tables have
+		other["species"].push_back("unobtainium");
+		other["cells"][0]["amount"].push_back(5);
+		other["cells"][0]["particles"].push_back(0);
 		CHECK(lab::Lab::load(other.dump(), why) == nullptr);
 		CHECK(why.find("other data") != std::string::npos);
-		other["species"] = 3; // fewer, but its cells hold more than three (a save from before the tables grew holds as many as it says: Stage 43)
+		CHECK(why.find("unobtainium") != std::string::npos);
+		other = saved; // fewer, but its cells hold more than three
+		other["species"] = json::array({ saved["species"][0], saved["species"][1], saved["species"][2] });
 		CHECK(lab::Lab::load(other.dump(), why) == nullptr);
 		CHECK(why.find("do not match") != std::string::npos);
 	}
