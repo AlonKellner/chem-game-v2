@@ -154,7 +154,7 @@ inline constexpr int OUTLINE_BANDS = 32;
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 30; // (Stage 109: 26 and the beam's mirror)
+inline constexpr int KEPT_VECS = 42; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra

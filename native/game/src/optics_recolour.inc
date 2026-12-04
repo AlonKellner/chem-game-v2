@@ -15,6 +15,11 @@
 //             place (map_place), coloured at `bands` fixed points of the bands: what a pixel would store and read
 // and the eye metric between exact and each, as shown (8-bit sRGB), over the bending pixels.
 
+// (Stage 169) a later branch's legs by how many bodies they met (0 to 4), over a study's rays
+inline std::atomic<int64_t> study_leg_counts[5];
+inline std::atomic<int64_t> study_leg_own_later{ 0 }; // (its own body met past the first meeting)
+inline std::atomic<int64_t> study_leg_own[2]; // [its first body the one whose surface turned it]
+
 struct StudyRay {
 	RayMet m;
 	real nm = 0.0; // its wavelength
@@ -201,6 +206,11 @@ inline bool study_trace(int x, int y, int bands, int per_band, std::vector<Study
 			r.m = ray_met(p, nm, true);
 			branches_seen = nullptr;
 			for (const BranchSeen &b : seen) {
+				if (b.leg == 2) {
+					++study_leg_counts[std::min(std::max(b.count, 0), 4)];
+					study_leg_own[b.count > 0 && b.first == b.own ? 1 : 0] += 1;
+					study_leg_own_later += b.own == -3 ? 1 : 0;
+				}
 				const int leg = std::min(std::max(b.leg, 1), 2) - 1, met = b.count > 0 ? 1 : 0;
 				r.brought[leg][met] += b.brought;
 				++r.legs[leg][met];

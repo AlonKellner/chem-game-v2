@@ -2956,6 +2956,11 @@ RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vect
 		out.routes /= out.pixels;
 	}
 	out.mirror_share = light > 0.0 ? mirror / light : 0.0;
+	if (std::getenv("LAB_RECOLOUR_LEGS") != nullptr) {
+		std::printf("   a later branch's legs by the bodies they met: 0 %lld, 1 %lld, 2 %lld, 3 %lld, 4 %lld\n", static_cast<long long>(shader::study_leg_counts[0].exchange(0)), static_cast<long long>(shader::study_leg_counts[1].exchange(0)),
+				static_cast<long long>(shader::study_leg_counts[2].exchange(0)), static_cast<long long>(shader::study_leg_counts[3].exchange(0)), static_cast<long long>(shader::study_leg_counts[4].exchange(0)));
+		std::printf("   of them, first meeting the body whose surface turned them: %lld, another (or none) %lld; meeting their own body again past that %lld\n", static_cast<long long>(shader::study_leg_own[1].exchange(0)), static_cast<long long>(shader::study_leg_own[0].exchange(0)), static_cast<long long>(shader::study_leg_own_later.exchange(0)));
+	}
 	for (int l = 0; l < 2; ++l) {
 		for (int m = 0; m < 2; ++m) {
 			out.leg_share[l][m] = light > 0.0 ? leg_light[l][m] / light : 0.0;
