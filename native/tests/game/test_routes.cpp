@@ -410,3 +410,57 @@ TEST_CASE("routes: a colour that flickers while the pixels still take their corr
 		std::printf("%s flicker: routed worst %.2f mean %.3f >8 %lld; as light worst %.2f mean %.3f >8 %lld\n", where, ra.worst, ra.mean, static_cast<long long>(ra.visible), rb.worst, rb.mean, static_cast<long long>(rb.visible));
 	}
 }
+
+TEST_CASE("routes: what a paused scene changes frame by frame, printed where LAB_ROUTES_PAUSED is set (Stage 170)") {
+	if (std::getenv("LAB_ROUTES_PAUSED") == nullptr) {
+		return;
+	}
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE(ui != nullptr);
+	lab::Play play;
+	REQUIRE(lab::Play::read(read("data/plays/boiling.json"), play, why));
+	for (int i = 0; i < 200000 && play.next(*ui); ++i) {
+		ui->frame(1.0 / 120.0);
+		if (play.mark() == "boiling") {
+			break;
+		}
+	}
+	float x = 0.0f, y = 0.0f;
+	REQUIRE(ui->locate("pause", x, y));
+	ui->pointer(x, y, true, 0);
+	ui->pointer(x, y, false, 0);
+	for (int i = 0; i < 3; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	lab::OpticsScene last = ui->optics();
+	namespace L = lab::optics_layout;
+	for (int f = 0; f < 4; ++f) {
+		ui->frame(1.0 / 120.0);
+		const lab::OpticsScene &now = ui->optics();
+		int table = 0, rows = 0, shapes = 0;
+		std::string where;
+		for (size_t i = 0; i < std::min(now.table.size(), last.table.size()); ++i) {
+			if (now.table[i] != last.table[i]) {
+				++table;
+				if (where.size() < 400) {
+					const long v = static_cast<long>(i / 4);
+					where += " t" + std::to_string(i) + (v >= L::HEADER_VECS ? "(body " + std::to_string((v - L::HEADER_VECS) / L::BODY_VECS) + " vec " + std::to_string((v - L::HEADER_VECS) % L::BODY_VECS) + ")" : "");
+				}
+			}
+		}
+		for (size_t i = 0; i < std::min(now.rows.size(), last.rows.size()); ++i) {
+			rows += now.rows[i] != last.rows[i] ? 1 : 0;
+		}
+		for (size_t i = 0; i < std::min(now.shapes.size(), last.shapes.size()); ++i) {
+			if (now.shapes[i] != last.shapes[i]) {
+				++shapes;
+				if (where.size() < 800) {
+					where += " s" + std::to_string(i) + "(body " + std::to_string(i / 4 / L::SHAPE_BLOCK) + " vec " + std::to_string(i / 4 % L::SHAPE_BLOCK) + ")";
+				}
+			}
+		}
+		std::printf("paused frame %d: table %d, rows %d, shapes %d:%s\n", f, table, rows, shapes, where.c_str());
+		last = now;
+	}
+}

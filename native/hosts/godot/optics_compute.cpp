@@ -405,7 +405,6 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 				godot::String(WRAPPER_HEAD) + godot::String(TRACE_HEAD) +
 						// (Stage 136) LAB_COMPILE_COLD=n: a test no invocation passes, n in it, so the device's cache has not this source
 						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
-						(std::getenv("LAB_ROUTES_DEBUG") != nullptr ? godot::String("#define ROUTES_DEBUG ") + godot::String(std::getenv("LAB_ROUTES_DEBUG")) + godot::String("\n") : godot::String()) + // (BISECT, temporary)
 						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
 										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == CORNERS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n"

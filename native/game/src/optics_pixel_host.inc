@@ -210,7 +210,7 @@ inline RouteTally route_tally;
 inline void route_hook(real qx, real qy, const vec3 &d, const vec3 &c, const vec3 &now, const vec3 &over, real points) {
 	{
 		const real *r = kept_now + static_cast<size_t>(1 + 1 * 41) * 4;
-		const double all = to_double(r[2]), kept = to_double(r[8 * 4 + 3]) + (r[1] > 1.5 ? to_double(r[(8 + 14) * 4 + 3]) : 0.0) + (r[1] > 2.5 ? to_double(r[(8 + 28) * 4 + 3]) : 0.0);
+		const double all = to_double(r[2]), kept = to_double(r[9 * 4 + 3]) + (r[1] > 1.5 ? to_double(r[(9 + 14) * 4 + 3]) : 0.0) + (r[1] > 2.5 ? to_double(r[(9 + 28) * 4 + 3]) : 0.0);
 		const double light = all > 0.0 ? 1.0 - kept / all : 0.0;
 		const int k = light <= 0.0 ? (r[1] < 1.5 ? 0 : 1) : (light < 0.25 ? 2 : 3);
 		const double off = std::max({ std::fabs(to_double(now.x - c.x)), std::fabs(to_double(now.y - c.y)), std::fabs(to_double(now.z - c.z)) });
@@ -225,7 +225,7 @@ inline void route_hook(real qx, real qy, const vec3 &d, const vec3 &c, const vec
 	const real *r = kept_now + static_cast<size_t>(1 + 1 * 41) * 4; // (the routes' head: after the one beam)
 	std::printf("  last: %.5f %.5f %.5f (%.0f)\n", to_double(r[8]), to_double(r[9]), to_double(r[10]), to_double(r[11]));
 	std::printf("  head: state %.0f routes %.0f corrections %.0f; totals %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f; route samples %.0f %.0f %.0f\n", to_double(r[0]), to_double(r[1]), to_double(r[2]), to_double(r[12]), to_double(r[13]), to_double(r[14]), to_double(r[15]), to_double(r[16]), to_double(r[17]),
-			to_double(r[18]), to_double(r[19]), to_double(r[8 * 4 + 3]), to_double(r[(8 + 14) * 4 + 3]), to_double(r[(8 + 28) * 4 + 3]));
+			to_double(r[18]), to_double(r[19]), to_double(r[9 * 4 + 3]), to_double(r[(9 + 14) * 4 + 3]), to_double(r[(9 + 28) * 4 + 3]));
 	std::printf("routes (%d,%d): d %.5f %.5f %.5f; C %.5f %.5f %.5f; anew %.5f %.5f %.5f; as light %.5f %.5f %.5f; points %.0f\n", x, y, to_double(d.x), to_double(d.y), to_double(d.z), to_double(c.x), to_double(c.y), to_double(c.z), to_double(now.x), to_double(now.y), to_double(now.z),
 			to_double(over.x), to_double(over.y), to_double(over.z), to_double(points));
 }
@@ -479,7 +479,7 @@ struct Frames final : OpticsFramesCore {
 		const Use use(scene);
 		const Path q = at(x, y);
 		const auto &kept = st->kept;
-		const real pixel = floor(q.x) + 1920.0 * floor(q.y);
+		const real pixel = kept_pixel(q);
 		if (!(kept[0] == q.shape.x && kept[1] == q.shape.y && kept[2] == pixel && kept[3] > 0.5)) {
 			return true; // nothing kept for what it looks through now: its next read traces
 		}
