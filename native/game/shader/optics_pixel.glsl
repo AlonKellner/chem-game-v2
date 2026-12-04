@@ -5947,8 +5947,10 @@ void route_add(RayMet m, bool chained, float g, float wall_traced, float wall_sa
 	kept_put(b + 8, kept_vec(b + 8) + vec4(s2.z, s2.w, m.w23.x, m.w23.y));
 	kept_put(b + 9, kept_vec(b + 9) + vec4(s3.z, s3.w, m.w23.z, m.w23.w));
 	kept_put(b + 10, kept_vec(b + 10) + m.absorb);
-	kept_put(b + 11, kept_vec(b + 11) + m.bgeo);
-	kept_put(b + 12, kept_vec(b + 12) + vec4(m.bat.x, m.bat.y, m.bat.z, m.bown));
+	// (its later branch's geometry by its share, as a beam's nodes keep it: Stage 176)
+	float s = m.bgeo.x;
+	kept_put(b + 11, kept_vec(b + 11) + vec4(s, s * m.bgeo.y, s * m.bgeo.z, s * m.bgeo.w));
+	kept_put(b + 12, kept_vec(b + 12) + vec4(s * m.bat.x, s * m.bat.y, s * m.bat.z, s * m.bown));
 	float mshare = 0.0;
 	float mlit = 0.0;
 	for (int i = 0; i < 4; i++) {
@@ -5994,8 +5996,10 @@ RayMet route_ray(int b) {
 	m.t0 = 0u;
 	m.t1 = 0u;
 	m.ways = 1;
-	m.bgeo = kept_vec(b + 11) * n;
-	vec4 bat = kept_vec(b + 12) * n;
+	vec4 branch = kept_vec(b + 11);
+	float per = branch.x > 0.0 ? 1.0 / branch.x : 0.0;
+	m.bgeo = vec4(branch.x * n, branch.y * per, branch.z * per, branch.w * per);
+	vec4 bat = kept_vec(b + 12) * per;
 	m.bat = vec4(bat.x, bat.y, bat.z, bkind);
 	m.bown = bat.w;
 	m.bslot = bslot;
