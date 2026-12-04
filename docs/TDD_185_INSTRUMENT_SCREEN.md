@@ -42,7 +42,7 @@ Nine of the game's kinds are their two entries, their state record and (the circ
 | Phase | Topic | Status |
 |---|---|---|
 | 185.1 | The four screen entries; `stand`, `slider`, `screen`, `bare`, `record`; the screen's tests of the four moved; `lab_kinds` without its allowance; `test_ui_kinds.cpp` | Done |
-| 185.2 | The docs; the gate; the pre-land; the user's sign-off | To do |
+| 185.2 | The docs; the gate; the pre-land; the user's sign-off | Done: "Approved, land 185 and proceed" (2026-12-04) |
 
 ## Open
 
