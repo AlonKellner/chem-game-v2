@@ -1,5 +1,11 @@
 # GAME_SPEC version history
 
+## Stage 179 (2026-12-04; GAME_SPEC stays 0.176.3: a test's fault, no behaviour of the game changes)
+
+- `docs/TDD_179_STREAM_TEST.md` (a fix of main after Stage 172: main's verification failed in the sanitizers' run).
+  A test of Stage 172's kept a reference into a temporary view and read it after it was freed
+  (`native/tests/game/test_stream.cpp`: its `item` helper now gives a copy). Nothing of the game changes.
+
 ## 0.176.3 (2026-12-04, Stage 175; a rated reaction held by what its step held: its driver read at both ends of the step)
 
 - `docs/TDD_175_RATES_MEASURED.md` (GAME_SPEC §3 The step's length, §7 A rate read at both ends of its step, §18 P1;
