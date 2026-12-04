@@ -519,192 +519,8 @@ auto Lab::Impl::part(const json &c, const char *key, std::optional<PartKind> kin
 
 namespace {
 
-// (Stage 177) the signals as the save wrote them by hand, until their records: LAB_SAVE_COMPARE holds the records to it
-json links_json_by_hand(const std::vector<Part> &parts, const std::vector<Wire> &wires, const std::vector<Rig> &rigs, bool exact) {
-	static const char *const OPS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
-	const auto num = [exact](double v) { return exact ? json(bits(v)) : json(v); };
-	const auto maybe = [&](const std::optional<double> &v) { return v ? num(*v) : json(nullptr); };
-	json out;
-	json list = json::array();
-	for (const Part &p : parts) {
-		json j{ { "id", p.id }, { "kind", part_kind_name(p.kind) }, { "at", { p.col, p.row } }, { "in", p.in }, { "own", p.own }, { "out", p.out } };
-		if (p.kind == PartKind::Circuit) {
-			j["inner"] = { p.inner_w, p.inner_h };
-		}
-		if (p.kind == PartKind::Notice || p.kind == PartKind::Writer) {
-			j["level"] = level_name(static_cast<Notice::Level>(p.notice_level));
-			j["about"] = p.quantity.item;
-		}
-		if (p.kind == PartKind::Writer) {
-			j["says"] = p.says;
-			if (p.writes != 0) {
-				j["writes"] = writes_name(p.writes);
-			}
-		}
-		if (p.kind == PartKind::Notice && (!p.contains.empty() || p.hold != STEP_TICKS || p.held != 0)) { // Stage 28
-			j["contains"] = p.contains;
-			j["hold"] = time_json(p.hold);
-			j["held"] = time_json(p.held);
-		}
-		if (p.kind == PartKind::Controller) {
-			j["watching"] = p.watching;
-			j["quantity"] = { { "item", p.quantity.item }, { "what", p.quantity.what }, { "measure", p.quantity.measure } };
-			j["target"] = num(p.target);
-			j["speed"] = p.speed;
-			j["tuned"] = p.tuned;
-			j["process"] = { num(p.gain), num(p.tau), num(p.theta) };
-			j["gains"] = { num(p.kc), num(p.ti) };
-			j["period"] = time_json(p.period);
-			j["state"] = { num(p.integral), num(p.level), num(p.duty) };
-			j["pwm"] = { time_json(p.phase), time_json(p.on_ticks) };
-			j["pulse"] = p.pulse;
-			if (p.tuned) { // Stage 28: what it was tuned on, and how long it has been held at a limit
-				j["basis"] = { num(p.basis_g), num(p.basis_cp), p.basis_has };
-				j["pinned"] = { time_json(p.pinned), p.pinned_said };
-			}
-		} else if (p.kind == PartKind::Monitor) {
-			j["watching"] = p.watching;
-			j["quantity"] = { { "item", p.quantity.item }, { "what", p.quantity.what }, { "measure", p.quantity.measure } };
-			j["compare"] = OPS[static_cast<int>(p.comparison.op)];
-			j["values"] = { num(p.comparison.a), num(p.comparison.b) };
-			j["last"] = maybe(p.last);
-		} else if (p.kind == PartKind::Timer) {
-			j["preset"] = time_json(p.preset);
-			j["left"] = time_json(p.left);
-		} else {
-			j["ringing"] = p.ringing;
-			j["rang_at"] = p.rang_at;
-		}
-		list.push_back(j);
-	}
-	out["parts"] = list;
-	json w = json::array();
-	for (const Wire &x : wires) {
-		w.push_back({ { "from", x.from }, { "to", x.to } });
-	}
-	out["wires"] = w;
-	json r = json::array();
-	for (const Rig &x : rigs) {
-		r.push_back({ { "from", x.from }, { "item", x.item }, { "control", x.control }, { "change", x.change }, { "on", maybe(x.on) }, { "off", maybe(x.off) }, { "any", maybe(x.any) },
-				{ "seen", x.seen } });
-		if (x.follow) {
-			r.back()["follow"] = true;
-		}
-	}
-	out["rigs"] = r;
-	return out;
-}
 
-// (Stage 177) and as the save read them by hand
-bool links_from_by_hand(const json &j, std::vector<Part> &parts, std::vector<Wire> &wires, std::vector<Rig> &rigs, std::string &why) {
-	const auto exact = [&](const json &v, double &out) { return from_bits(v, out) || (why = "the save's signals hold a number that is not one", false); };
-	const auto maybe = [&](const json &v, std::optional<double> &out) {
-		if (v.is_null()) {
-			out.reset();
-			return true;
-		}
-		double d = 0.0;
-		if (!exact(v, d)) {
-			return false;
-		}
-		out = d;
-		return true;
-	};
-	for (const json &x : j.at("parts")) {
-		Part p;
-		p.id = x.at("id").get<std::string>();
-		if (!part_kind_of(x.at("kind").get<std::string>(), p.kind)) {
-			why = "the save holds a part of no kind";
-			return false;
-		}
-		p.col = x.at("at").at(0).get<int>();
-		p.row = x.at("at").at(1).get<int>();
-		p.in = x.value("in", std::string());
-		if (x.contains("inner")) {
-			p.inner_w = x.at("inner").at(0).get<int>();
-			p.inner_h = x.at("inner").at(1).get<int>();
-		}
-		if (p.kind == PartKind::Notice || p.kind == PartKind::Writer) {
-			Notice::Level level = Notice::Warning;
-			level_of(x.value("level", std::string("warning")), level);
-			p.notice_level = static_cast<int>(level);
-			p.quantity.item = x.value("about", std::string());
-			p.says = x.value("says", std::string());
-			writes_of(x.value("writes", std::string("on")), p.writes);
-			p.contains = x.value("contains", std::string());
-			p.hold = x.contains("hold") ? time_from(x.at("hold")) : STEP_TICKS;
-			p.held = x.contains("held") ? time_from(x.at("held")) : 0;
-		}
-		p.own = x.at("own").get<bool>();
-		p.out = x.at("out").get<bool>();
-		if (p.kind == PartKind::Controller) {
-			p.watching = x.at("watching").get<bool>();
-			const json &q = x.at("quantity");
-			p.quantity = Quantity{ q.at("item").get<std::string>(), q.at("what").get<std::string>(), q.at("measure").get<std::string>() };
-			p.speed = x.at("speed").get<int>();
-			p.tuned = x.at("tuned").get<bool>();
-			p.period = time_from(x.at("period"));
-			p.phase = time_from(x.at("pwm").at(0));
-			p.on_ticks = time_from(x.at("pwm").at(1));
-			p.pulse = x.at("pulse").get<bool>();
-			if (x.contains("basis") && (!exact(x.at("basis").at(0), p.basis_g) || !exact(x.at("basis").at(1), p.basis_cp))) {
-				why = "the save holds a controller that cannot be read";
-				return false;
-			}
-			p.basis_has = x.contains("basis") ? x.at("basis").at(2).get<uint64_t>() : 0;
-			p.pinned = x.contains("pinned") ? time_from(x.at("pinned").at(0)) : 0;
-			p.pinned_said = x.contains("pinned") && x.at("pinned").at(1).get<bool>();
-			if (!exact(x.at("target"), p.target) || !exact(x.at("process").at(0), p.gain) || !exact(x.at("process").at(1), p.tau) || !exact(x.at("process").at(2), p.theta) ||
-					!exact(x.at("gains").at(0), p.kc) || !exact(x.at("gains").at(1), p.ti) || !exact(x.at("state").at(0), p.integral) || !exact(x.at("state").at(1), p.level) ||
-					!exact(x.at("state").at(2), p.duty)) {
-				why = why.empty() ? "the save holds a controller that cannot be read" : why;
-				return false;
-			}
-		} else if (p.kind == PartKind::Monitor) {
-			p.watching = x.at("watching").get<bool>();
-			const json &q = x.at("quantity");
-			p.quantity = Quantity{ q.at("item").get<std::string>(), q.at("what").get<std::string>(), q.at("measure").get<std::string>() };
-			if (!op_of(x.at("compare").get<std::string>(), p.comparison.op) || !exact(x.at("values").at(0), p.comparison.a) || !exact(x.at("values").at(1), p.comparison.b) ||
-					!maybe(x.at("last"), p.last)) {
-				why = why.empty() ? "the save holds a monitor that cannot be read" : why;
-				return false;
-			}
-		} else if (p.kind == PartKind::Timer) {
-			p.preset = time_from(x.at("preset"));
-			p.left = time_from(x.at("left"));
-		} else {
-			p.ringing = x.at("ringing").get<bool>();
-			p.rang_at = x.at("rang_at").get<int64_t>();
-		}
-		parts.push_back(p);
-	}
-	for (const json &x : j.at("wires")) {
-		wires.push_back(Wire{ x.at("from").get<std::string>(), x.at("to").get<std::string>() });
-	}
-	for (const json &x : j.at("rigs")) {
-		Rig r;
-		r.from = x.at("from").get<std::string>();
-		r.item = x.at("item").get<std::string>();
-		r.control = x.at("control").get<std::string>();
-		r.change = x.at("change").get<bool>();
-		r.seen = x.at("seen").get<bool>();
-		r.follow = x.value("follow", false);
-		if (!maybe(x.at("on"), r.on) || !maybe(x.at("off"), r.off) || !maybe(x.at("any"), r.any)) {
-			return false;
-		}
-		rigs.push_back(r);
-	}
-	return true;
-}
 
-json controls_by_hand(const std::vector<ControlSetting> &controls, bool exact) {
-	json k = json::array();
-	for (const ControlSetting &x : controls) {
-		k.push_back({ { "item", x.item }, { "control", x.control }, { "value", exact ? json(bits(x.value)) : json(x.value) }, { "by", x.by }, { "step", x.step } });
-		put_ticks(k.back(), x.step, x.ticks); // (Stage 117: only where the clock is not its steps')
-	}
-	return k;
-}
 
 template <class T>
 json records_json(const std::vector<T> &list, const state::Record<T> &record, const state::Ctx &ctx) {
@@ -734,19 +550,12 @@ bool records_from(const json &j, std::vector<T> &list, const state::Record<T> &r
 	return true;
 }
 
-[[noreturn]] void differs(const char *what, const json &record, const json &hand) {
-	std::fprintf(stderr, "LAB_SAVE_COMPARE: %s: the records\n%s\nthe hand\n%s\n", what, record.dump().c_str(), hand.dump().c_str());
-	std::abort();
-}
 
 } // namespace
 
 auto Lab::Impl::signals_json(bool exact) const -> json {
 	json out = links_json(parts, wires, rigs, exact);
 	json k = records_json(controls, state::control_record(), state::Ctx{ 1, exact });
-	if (state::save_compare() && k != controls_by_hand(controls, exact)) {
-		differs("controls", k, controls_by_hand(controls, exact));
-	}
 	out["controls"] = k;
 	out["made"] = json::array();
 	for (const int64_t n : made) {
@@ -761,9 +570,6 @@ auto Lab::Impl::links_json(const std::vector<Part> &parts, const std::vector<Wir
 	out["parts"] = records_json(parts, state::part_record(), ctx);
 	out["wires"] = records_json(wires, state::wire_record(), ctx);
 	out["rigs"] = records_json(rigs, state::rig_record(), ctx);
-	if (state::save_compare() && out != links_json_by_hand(parts, wires, rigs, exact)) {
-		differs("signals", out, links_json_by_hand(parts, wires, rigs, exact));
-	}
 	return out;
 }
 
@@ -771,25 +577,8 @@ auto Lab::Impl::signals_from(const json &j, std::string &why) -> bool {
 	if (!links_from(j, parts, wires, rigs, why)) {
 		return false;
 	}
-	const size_t had = controls.size();
 	if (!records_from(j.at("controls"), controls, state::control_record(), why)) {
 		return false;
-	}
-	if (state::save_compare()) {
-		std::vector<ControlSetting> hand;
-		for (const json &x : j.at("controls")) {
-			ControlSetting k;
-			k.item = x.at("item").get<std::string>();
-			k.control = x.at("control").get<std::string>();
-			k.by = x.at("by").get<std::string>();
-			k.step = x.at("step").get<int64_t>();
-			k.ticks = ticks_from(x, k.step);
-			from_bits(x.at("value"), k.value);
-			hand.push_back(k);
-		}
-		if (!std::equal(hand.begin(), hand.end(), controls.begin() + static_cast<std::ptrdiff_t>(had), controls.end())) {
-			differs("controls read", records_json(controls, state::control_record(), state::Ctx{}), records_json(hand, state::control_record(), state::Ctx{}));
-		}
 	}
 	for (size_t k = 0; k < static_cast<size_t>(PART_KINDS) && k < j.at("made").size(); ++k) {
 		made[k] = j.at("made").at(k).get<int64_t>();
@@ -798,23 +587,9 @@ auto Lab::Impl::signals_from(const json &j, std::string &why) -> bool {
 }
 
 auto Lab::Impl::links_from(const json &j, std::vector<Part> &parts, std::vector<Wire> &wires, std::vector<Rig> &rigs, std::string &why) -> bool {
-	const size_t p0 = parts.size(), w0 = wires.size(), r0 = rigs.size();
 	if (!records_from(j.at("parts"), parts, state::part_record(), why) || !records_from(j.at("wires"), wires, state::wire_record(), why) ||
 			!records_from(j.at("rigs"), rigs, state::rig_record(), why)) {
 		return false;
-	}
-	if (state::save_compare()) {
-		std::vector<Part> hp;
-		std::vector<Wire> hw;
-		std::vector<Rig> hr;
-		std::string hand_why;
-		const bool read = links_from_by_hand(j, hp, hw, hr, hand_why);
-		const std::vector<Part> rp(parts.begin() + static_cast<std::ptrdiff_t>(p0), parts.end());
-		const std::vector<Wire> rw(wires.begin() + static_cast<std::ptrdiff_t>(w0), wires.end());
-		const std::vector<Rig> rr(rigs.begin() + static_cast<std::ptrdiff_t>(r0), rigs.end());
-		if (!read || hp != rp || hw != rw || hr != rr) {
-			differs("signals read", links_json(rp, rw, rr, true), read ? links_json_by_hand(hp, hw, hr, true) : json(hand_why));
-		}
 	}
 	return true;
 }

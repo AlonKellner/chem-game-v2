@@ -91,14 +91,5 @@ const Record<Binned> &binned_record();
 const Record<GoalTerm> &term_record();
 const Record<Goal> &goal_record();
 
-// (Stage 177) LAB_SAVE_COMPARE=1: every save and load is made both ways, by the records and by the code they
-// replace, and a difference stops the lab (the phases' check, until the old code is gone)
-inline bool save_compare() {
-	static const bool on = [] {
-		const char *v = std::getenv("LAB_SAVE_COMPARE");
-		return v != nullptr && std::strcmp(v, "0") != 0;
-	}();
-	return on;
-}
 
 } // namespace lab::state

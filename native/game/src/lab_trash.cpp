@@ -180,16 +180,11 @@ auto Lab::Impl::trim_trash() -> void {
 
 auto Lab::Impl::trash_json(bool exact) const -> json {
 	json out = links_json(binned, binned_wires, binned_rigs, exact);
-	json list = json::array(), hand = json::array();
+	json list = json::array();
 	for (const Binned &b : trash) {
 		json o = json::object();
 		state::binned_record().write(b, o, state::Ctx{ 1, exact });
 		list.push_back(std::move(o));
-		hand.push_back({ { "id", b.id }, { "part", b.part }, { "at", { b.col, b.row } } });
-	}
-	if (state::save_compare() && hand != list) { // (Stage 177) the records write what the hand did
-		std::fprintf(stderr, "LAB_SAVE_COMPARE: trash: the records write\n%s\nthe hand wrote\n%s\n", list.dump().c_str(), hand.dump().c_str());
-		std::abort();
 	}
 	out["list"] = list;
 	return out;
@@ -200,13 +195,6 @@ auto Lab::Impl::trash_from(const json &j, std::string &why) -> bool {
 		Binned b;
 		if (!x.is_object() || !state::binned_record().read(x, b, state::Ctx{}, why)) {
 			return false;
-		}
-		if (state::save_compare()) { // (Stage 177) and reads what the hand did
-			const Binned hand{ x.at("id").get<std::string>(), x.at("part").get<bool>(), x.at("at").at(0).get<int>(), x.at("at").at(1).get<int>() };
-			if (hand.id != b.id || hand.part != b.part || hand.col != b.col || hand.row != b.row) {
-				std::fprintf(stderr, "LAB_SAVE_COMPARE: trash read differs\n");
-				std::abort();
-			}
 		}
 		trash.push_back(std::move(b));
 	}

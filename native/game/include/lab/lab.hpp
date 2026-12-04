@@ -522,8 +522,6 @@ private:
 	explicit Lab(std::unique_ptr<Impl> impl);
 	// (Stage 143) a bench built as `open` builds it, unchecked: a supply's own bench, the game's (and an older save's)
 	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why, const Tables &tables);
-	// (Stage 177) a save read as it was by hand, until the records read all of it (LAB_SAVE_COMPARE)
-	static std::unique_ptr<Lab> load_by_hand(std::string_view save_json, std::string &why, const Tables &tables);
 	std::unique_ptr<Impl> impl_;
 };
 

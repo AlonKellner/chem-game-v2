@@ -186,17 +186,6 @@ auto Lab::Impl::notices_json(bool exact) const -> json {
 		state::notice_record().write(n, o, state::Ctx{ 1, exact });
 		list.push_back(std::move(o));
 	}
-	if (state::save_compare()) { // (Stage 177) the records write what the hand did
-		json hand = json::array();
-		for (const Notice &n : notices) {
-			hand.push_back({ { "step", n.step }, { "level", level_name(n.level) }, { "item", n.item }, { "says", n.says } });
-			put_ticks(hand.back(), n.step, n.ticks);
-		}
-		if (hand != list) {
-			std::fprintf(stderr, "LAB_SAVE_COMPARE: notices: the records write\n%s\nthe hand wrote\n%s\n", list.dump().c_str(), hand.dump().c_str());
-			std::abort();
-		}
-	}
 	if (!exact) {
 		return list;
 	}
@@ -205,7 +194,6 @@ auto Lab::Impl::notices_json(bool exact) const -> json {
 }
 
 auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
-	const size_t had = notices.size();
 	for (const json &n : j.at("list")) {
 		Notice x;
 		if (!n.is_object() || !state::notice_record().read(n, x, state::Ctx{}, why)) {
@@ -213,19 +201,6 @@ auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
 			return false;
 		}
 		notices.push_back(std::move(x));
-	}
-	if (state::save_compare()) { // (Stage 177) and reads what the hand did
-		std::vector<Notice> hand;
-		for (const json &n : j.at("list")) {
-			Notice::Level level = Notice::Detail;
-			level_of(n.at("level").get<std::string>(), level);
-			const int64_t step = n.at("step").get<int64_t>();
-			hand.push_back(Notice{ step, ticks_from(n, step), level, n.at("item").get<std::string>(), n.at("says").get<std::string>() });
-		}
-		if (!std::equal(hand.begin(), hand.end(), notices.begin() + static_cast<std::ptrdiff_t>(had), notices.end())) {
-			std::fprintf(stderr, "LAB_SAVE_COMPARE: notices read differ\n");
-			std::abort();
-		}
 	}
 	notices_read = j.at("read").get<size_t>();
 	present = j.at("present").get<std::vector<uint8_t>>();

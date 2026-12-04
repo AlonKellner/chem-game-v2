@@ -440,21 +440,10 @@ auto Lab::Impl::goals_json(bool exact) const -> json {
 		}
 		list.push_back(std::move(o));
 	}
-	if (state::save_compare()) { // (Stage 177) the records write what the hand did
-		json hand = json::array();
-		for (const Goal &g : goals) {
-			hand.push_back({ { "id", g.id }, { "name", g.name }, { "slot", g.slot }, { "game", g.game }, { "terms", terms_json(g.terms, exact) }, { "met", exact ? g.met : goal_met(g) } });
-		}
-		if (hand != list) {
-			std::fprintf(stderr, "LAB_SAVE_COMPARE: goals: the records write\n%s\nthe hand wrote\n%s\n", list.dump().c_str(), hand.dump().c_str());
-			std::abort();
-		}
-	}
 	return list;
 }
 
 auto Lab::Impl::goals_from(const json &list, int64_t count, std::string &why) -> bool {
-	const size_t had = goals.size();
 	if (!list.is_array()) {
 		why = "the save's goals are not a list";
 		return false;
@@ -467,50 +456,9 @@ auto Lab::Impl::goals_from(const json &list, int64_t count, std::string &why) ->
 		}
 		goals.push_back(std::move(g));
 	}
-	if (state::save_compare()) { // (Stage 177) and reads what the hand did
-		std::vector<Goal> hand;
-		std::string hand_why;
-		if (!goals_by_hand(list, hand, hand_why) || !std::equal(hand.begin(), hand.end(), goals.begin() + static_cast<std::ptrdiff_t>(had), goals.end())) {
-			std::fprintf(stderr, "LAB_SAVE_COMPARE: goals read differ (%s)\n", hand_why.c_str());
-			std::abort();
-		}
-	}
 	goals_made = count;
 	return true;
 }
 
-// (Stage 177) the goals as the save read them by hand, until their records (LAB_SAVE_COMPARE)
-auto Lab::Impl::goals_by_hand(const json &list, std::vector<Goal> &out, std::string &why) const -> bool {
-	for (const json &x : list) {
-		Goal g;
-		g.id = x.at("id").get<std::string>();
-		g.name = x.at("name").get<std::string>();
-		g.slot = x.at("slot").get<int>();
-		g.game = x.at("game").get<bool>();
-		g.met = x.at("met").get<bool>();
-		for (const json &t : x.at("terms")) {
-			json plain = t; // the values back from their bits
-			const auto back = [&](json &v) {
-				double d = 0.0;
-				if (!from_bits(v, d)) {
-					return false;
-				}
-				v = d;
-				return true;
-			};
-			if ((plain.contains("value") && !back(plain["value"])) || (plain.contains("values") && (!back(plain["values"][0]) || !back(plain["values"][1])))) {
-				why = "the save holds a number that is not one";
-				return false;
-			}
-			std::vector<GoalTerm> one;
-			if (!terms_from(json::array({ plain }), one, why)) {
-				return false;
-			}
-			g.terms.push_back(one[0]);
-		}
-		out.push_back(g);
-	}
-	return true;
-}
 
 } // namespace lab

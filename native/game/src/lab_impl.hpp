@@ -703,7 +703,6 @@ struct Lab::Impl {
 	// a goal's terms, read: a quantity of what is handed in, compared
 	bool terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const;
 	static json terms_json(const std::vector<GoalTerm> &terms, bool exact);
-	bool goals_by_hand(const json &list, std::vector<Goal> &out, std::string &why) const; // (Stage 177, LAB_SAVE_COMPARE)
 	static bool slot_of(const json &c, int &slot, std::string &why);
 	json goals_json(bool exact) const;
 	bool goals_from(const json &list, int64_t count, std::string &why);
@@ -1140,7 +1139,6 @@ struct Lab::Impl {
 	bool on_bench(const Item &x, std::string &why) const;
 
 	json save() const;
-	json save_by_hand() const; // (Stage 177) as it was written by hand, until the records write all of it (LAB_SAVE_COMPARE)
 
 	// (`shaped`: with how what is in it lies, a pour by hand's and a vortex's searches; a reading of a quantity,
 	// which reads none of them, leaves them out: at every step, for every monitor, at 600 times the clock's speed,
