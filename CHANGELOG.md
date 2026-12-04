@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 186; the lab journal and its replay)
+## 0.186.0 (2026-12-04, Stage 186; the lab journal and its replay)
 
 - `docs/TDD_186_JOURNAL.md` (GAME_SPEC §13.9, §14, §18 D5; the roadmap's T-EXP-3; R-EXP-2). **No behaviour changes:**
   a journal changes nothing in the lab it records; every digest and record as it was.
