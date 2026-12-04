@@ -305,6 +305,13 @@ json Lab::Impl::save() const {
 				list.back()["pours"]["runs"] = true;
 			}
 		}
+		if (item.owed_m3 != 0.0 || !item.falling.empty()) { // (Stage 174: a lab with no drop hanging or falling saves as before)
+			json falling = json::array();
+			for (const Item::Falling &f : item.falling) {
+				falling.push_back({ bits(f.m3), f.left, f.lands });
+			}
+			list.back()["drops"] = { { "owed", bits(item.owed_m3) }, { "falling", falling } };
+		}
 	}
 	bench["items"] = list;
 	json happened = json::array();
@@ -640,6 +647,23 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 			item.on = j.at("on").get<int>();
 			item.holds = j.at("holds").get<int>();
 			item.drains_to = j.at("drains_to").get<int>();
+			if (j.contains("drops")) { // (Stage 174)
+				const json &dj = j.at("drops");
+				if (!from_bits(dj.at("owed"), item.owed_m3)) {
+					why = "the save holds a number that is not one";
+					return nullptr;
+				}
+				for (const json &f : dj.at("falling")) {
+					Item::Falling one;
+					if (!from_bits(f.at(0), one.m3)) {
+						why = "the save holds a number that is not one";
+						return nullptr;
+					}
+					one.left = f.at(1).get<int64_t>();
+					one.lands = f.at(2).get<int64_t>();
+					item.falling.push_back(one);
+				}
+			}
 			if (j.contains("pours")) {
 				const json &pj = j.at("pours");
 				item.pours_into = pj.at("into").get<int>();

@@ -30,6 +30,8 @@ double weight_factor(double x);
 // widest it covers: what hangs from a wide wet surface is as large as the liquid's own length lets it be, not the
 // surface's.
 double drop_cm3(const Liquid &of, double tip_cm);
+// the rim a drop hangs from at a tip of that radius: the tip's own, or the widest the fit covers for the liquid
+double rim_cm(const Liquid &of, double tip_cm);
 
 // Dripping, or a stream (Clanet and Lasheras): a tip of inside diameter D and outside D_o lets its liquid go as
 // drops until the liquid leaves faster than its own free end is drawn back, at the Weber number rho V^2 D / gamma =

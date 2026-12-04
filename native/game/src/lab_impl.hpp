@@ -5,6 +5,7 @@
 #include "lab/lab.hpp"
 #include "lab/bubbles.hpp"
 #include "lab/contents.hpp"
+#include "lab/drops.hpp"
 #include "lab/control.hpp"
 #include "lab/flame.hpp"
 #include "lab/lamps.hpp"
@@ -124,6 +125,10 @@ constexpr double GENTLE_POUR = 2e-6; // m^3/s: a gentle pour's trickle down the 
 // a pouring lip, an outlet, a cap over the mouth it runs into, m (Stage 51: the screen's 10 pixels at its scale; a
 // design value)
 constexpr double LIP_GAP = 0.01;
+// (Stage 174) an outlet's tip's glass about its bore, cm: the rim a drop hangs from is the bore and its glass each
+// side (a burette's tip, drawn fine, some 3 mm across its rim: a drop of a twentieth of a millilitre; a funnel's
+// stem 8 mm: an eighth). A design number: no glassware's tip is measured here.
+constexpr double TIP_GLASS = 0.1;
 constexpr double WATER_VISCOSITY = 1.0016e-3; // Pa s, at 20 C (docs/DATA_SOURCES.md): what a settling grain falls through
 constexpr int TRIAL_SECONDS = 3600;
 // (Stage 115) a time in ticks as a save holds it: whole sixtieths of a second where it is one (as saves were), else
@@ -245,6 +250,23 @@ struct Item {
 	// (Stage 172, GAME_SPEC §13, A lip holds) a held pour's lip has let go: its liquid runs over it until none stands
 	// over it. A dry lip holds its liquid back until it stands a puddle's thickness over it (lab/surface.hpp).
 	bool runs = false;
+	// (Stage 174, GAME_SPEC §11 Drops) What leaves its outlet's tip, or its pouring lip, in drops: `owed_m3` what its
+	// law has passed toward the drop that hangs there (still this vessel's); `falling` the drops that have left and
+	// not landed (still this vessel's too: each its volume, when it left and when it lands, on the clock). Saved and
+	// digested. And what its tip does as of the last step, for the screen: `drips_m3_s` its law's rate while it
+	// drips, `streams_m3_s` while it streams; with what a drop of it is, and at what rate it becomes a stream, kept
+	// for the liquid they were worked out for (`drop_for`).
+	double owed_m3 = 0.0;
+	struct Falling {
+		double m3 = 0.0;
+		int64_t left = 0, lands = 0;
+	};
+	std::vector<Falling> falling;
+	double drips_m3_s = 0.0, streams_m3_s = 0.0;
+	double drop_for[4] = { 0.0, 0.0, 0.0, 0.0 }, drop_m3 = 0.0, jets_m3_s = 0.0, drop_rim_cm = 0.0;
+	// (a drain's rate, and so what is owed and what falls, is of the liquid itself: what is dissolved goes with it.
+	// `drop_share`: the liquid's share of a drop's volume, as of the last step)
+	double drop_share = 1.0;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
@@ -922,6 +944,13 @@ struct Lab::Impl {
 	ByHand by_hand(const Item &x, const glass::Vessel &g) const;
 	// (Stage 172) what a vessel's dry lip holds back, cm: a puddle's thickness of its liquid as it is
 	double lip_hold_cm(const Item &x) const;
+	// (Stage 174, GAME_SPEC §11 Drops) What a tip gives its drain this step (m^3/s) of what its law passes (`law`,
+	// m^3/s): all of it, a stream, at the rate its liquid leaves a tip of that bore and rim as one (and with it the
+	// drop that hung); under that rate nothing but the drops that land within the step, the law's liquid owed to
+	// the drop that hangs until it is a drop's volume, when it leaves for the vessel `under`.
+	// `share`: the liquid's own share of the volume that leaves (a drain's rate is of the liquid itself; a drop's
+	// volume is of all that is in it).
+	double dripped(Item &x, double law, double share, double bore_cm, double rim_cm, int under);
 	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than
 	// the vessel holds below its lip there (Stage 33). The lab asks at every step, 300 of them a frame at 600
 	// times the clock's speed, and how the contents lie is a search of sixty volumes: a vessel held turned and

@@ -661,7 +661,8 @@ auto Ui::Impl::tilt_pace() const -> double {
 		return TILT_FAST;
 	}
 	const ItemView &v = view.items[static_cast<size_t>(drag)];
-	const double runs = v.pours_ml_s + v.pours_solid_ml_s / contents::PACKING, aim = pour_aim(v.nominal_ml);
+	// (Stage 174: what leaves in drops runs too)
+	const double runs = v.pours_ml_s + v.drips_ml_s + v.pours_solid_ml_s / contents::PACKING, aim = pour_aim(v.nominal_ml);
 	if (runs > 0.0) {
 		// running: on by what it is short of a hand's rate, back by what it is over (no faster back than on)
 		return TILT_SLOW * std::max(1.0 - runs / aim, -1.0);

@@ -158,7 +158,19 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.cap = item.cap;
 	if (item.drains_to >= 0 && shaped && outlet_of(item) != nullptr && liquid_m3(item) > 0.0) { // (Stage 172) its outlet's stream
 		if (const EdgeId edge = drain_from(item, items[static_cast<size_t>(item.drains_to)].cell); edge.index >= 0) {
-			v.drains_ml_s = std::max(world().edges()[static_cast<size_t>(edge.index)].rate, 0.0) * 1e6;
+			// (Stage 174: its law's rate while it streams; in drops, nothing runs)
+			v.drains_ml_s = item.drips_m3_s > 0.0 || item.drop_m3 > 0.0 ? item.streams_m3_s * 1e6 : std::max(world().edges()[static_cast<size_t>(edge.index)].rate, 0.0) * 1e6;
+		}
+	}
+	if (item.drips_m3_s > 0.0 || item.owed_m3 > 0.0 || !item.falling.empty()) { // (Stage 174) its drops
+		// (volumes of all that is in a drop: what is owed and what falls are counted of the liquid itself)
+		const double all = 1e6 / item.drop_share;
+		v.drips_ml_s = item.drips_m3_s * all;
+		v.hangs_ml = item.owed_m3 * all;
+		v.drop_ml = item.drop_m3 * 1e6;
+		v.drop_rim_cm = item.drop_rim_cm;
+		for (const Item::Falling &f : item.falling) {
+			v.falling.push_back(ItemView::Falling{ f.m3 * all, static_cast<double>(world().ticks() - f.left) / TICKS_PER_SECOND, static_cast<double>(f.lands - f.left) / TICKS_PER_SECOND });
 		}
 	}
 	if (item.pours_into >= 0 && item.inverted && item.pour.index >= 0) {
@@ -169,7 +181,7 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			const ByHand p = by_hand(item, *g);
 			v.turn = p.turn;
 			v.head_cm = p.head_cm;
-			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : p.runs_ml_s;
+			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : item.drips_m3_s > 0.0 ? 0.0 : p.runs_ml_s; // (Stage 174: in drops, no stream)
 			v.pours_solid_ml_s = item.pour_left_m3 >= 0.0 ? 0.0 : p.solids * 1e6;
 		}
 	}

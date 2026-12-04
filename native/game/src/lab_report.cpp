@@ -635,6 +635,15 @@ std::string Lab::digest() const {
 	}
 	for (const Item &item : m.items) { // (Stage 82) what is in a flame: a lab with none digests as before
 		hash.update(item.lamp.data(), item.lamp.size()); // (Stage 85) a lamp's gas (a burner's: none)
+		if (item.owed_m3 != 0.0 || !item.falling.empty()) { // (Stage 174) its drops: a lab with none digests as before
+			hash.update("drops", 5);
+			hash.update(&item.owed_m3, sizeof item.owed_m3);
+			for (const Item::Falling &f : item.falling) {
+				hash.update(&f.m3, sizeof f.m3);
+				hash.update_i64(f.left);
+				hash.update_i64(f.lands);
+			}
+		}
 		if (item.oven) {
 			hash.update("oven", 4);
 		}

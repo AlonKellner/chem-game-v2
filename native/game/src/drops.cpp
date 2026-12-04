@@ -91,6 +91,11 @@ double drop_cm3(const Liquid &of, double tip_cm) {
 	return 0.5 * (lo + hi) * 1.0e6;
 }
 
+double rim_cm(const Liquid &of, double tip_cm) {
+	const double widest = drop_cm3(of, 1.0e3);
+	return widest > 0.0 ? std::min(tip_cm, data().x_hi * std::cbrt(widest)) : tip_cm;
+}
+
 double jets_weber(const Liquid &of, double inner_cm, double outer_cm) {
 	if (!(of.tension > 0.0) || !(of.density > 0.0) || !(inner_cm > 0.0)) {
 		return 0.0;

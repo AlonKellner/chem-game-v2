@@ -2188,6 +2188,26 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
   12 for most streams, Lienhard and Day's water 11.5), a viscous liquid's further; beyond it it is drops, each one
   wavelength of the thread's fastest disturbance (Rayleigh: `ka = 0.697`, 9.02 radii long), 1.89 of the thread's
   radius.
+- **In the simulation** (the lab's: `Lab::Impl::dripped`; the kernel's drain is as it was). An outlet's tip (a
+  burette's, a pipette's, a funnel's stem) and a held vessel's pouring lip let their liquid go by a law (§13: the
+  tap's orifice under its head; the lip's weir). While that law passes less than the tip's stream's rate, nothing
+  runs down the drain: what the law passes is **owed** to the drop that hangs, and when what is owed comes to a
+  drop's volume the drop **leaves**, falls for as long as a fall from the tip to the liquid under it takes, and
+  **lands**: one transfer down the drain, the whole drop in the step it lands in. Until it lands its matter is its
+  source's (the drop that hangs, and the drops in the air, are of the vessel they left: nothing is anywhere twice
+  or nowhere). At the stream's rate and over it, all the law passes runs, and the drop that hung with it. So:
+  - a tip's rim, where its drop hangs, is its bore and a millimetre of glass each side (a design number: a
+    burette's tip some 3 mm across, a drop of 0.043 mL of water; a funnel's stem's 0.13 mL); a lip is a wide wet
+    edge, its drop the widest the fit covers (0.20 mL of water);
+  - a burette's tap barely open delivers a drop at a time and the flask under it gains nothing between; opened
+    past 0.36 mL/s it streams; in all it delivers what its law passes, to the drop that hangs;
+  - a pour by hand begins and ends in drops: under 2 mL/s or so of water its lip drips; the last of it hangs at the
+    lip and does not fall;
+  - a step longer than a drop takes to form lets several go together, and one longer than their fall lands them
+    in it: at any speed of the clock the same drops, counted (a drop is no event: it shortens no step);
+  - a filter crucible's frit and a script's pour (an amount at the vessel's own rate) are as they were;
+  - saved (`drops`: what is owed, and each drop in the air with when it left and when it lands) and digested, only
+    where a drop hangs or falls: a lab with none saves and digests as before.
 
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a

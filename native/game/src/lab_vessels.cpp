@@ -7,6 +7,11 @@ auto Lab::Impl::set_outlets() -> void {
 	for (Item &x : items) {
 		const glass::Vessel *g = outlet_of(x);
 		if (g == nullptr || x.drains_to < 0 || x.place != Place::On) {
+			if (g != nullptr && x.pours_into < 0 && (x.owed_m3 != 0.0 || !x.falling.empty())) {
+				// (Stage 174) nothing stands under its tip: no drop hangs or falls (what had not landed is in it still)
+				x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
+				x.falling.clear();
+			}
 			continue;
 		}
 		const EdgeId edge = drain_from(x, items[static_cast<size_t>(x.drains_to)].cell);
@@ -41,7 +46,14 @@ auto Lab::Impl::set_outlets() -> void {
 				rate = x.cap * k * 2.0 * PI * std::tan(a) / std::cos(a) * (h * h * h / 6.0 + g->stem * h * h / 2.0) * 1e-6;
 			}
 		}
-		world().set_drain(edge, rate, 0.0, 0.0);
+		// (Stage 174, GAME_SPEC §11 Drops) from its tip: in drops while its law passes less than a stream's rate. Its
+		// tip's rim, where a drop hangs, is its bore and its glass about it (TIP_GLASS each side). A
+		// filter crucible's frit and a funnel's wet paper have no tip of their own over the liquid: as they were.
+		if (g->frit_area > 0.0 || !(g->tip_bore > 0.0)) {
+			world().set_drain(edge, rate, 0.0, 0.0);
+		} else {
+			world().set_drain(edge, dripped(x, rate, 1.0, g->tip_bore, 0.5 * g->tip_bore + TIP_GLASS, x.drains_to), 0.0, 0.0);
+		}
 	}
 }
 

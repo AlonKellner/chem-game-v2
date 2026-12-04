@@ -18,7 +18,7 @@ changes smoothly as they do (R-LIQ-8).
 | Phase | Work | State |
 |-------|------|-------|
 | 174.1 | The laws, pure (`lab/drops.hpp`): a tip's drop (Tate's law with Lando and Oakley's fit of Harkins and Brown), dripping or a stream (Clanet and Lasheras), a stream's length before it breaks (Weber's, Lienhard and Day's water), a thread's own breaking (Rayleigh); `data/drops.json`, its rows in `docs/DATA_SOURCES.md` and `data/sources.json`, a test at each source's conditions | done |
-| 174.2 | The simulation: an outlet under its jetting rate lets its liquid go in whole drops (what its law passes owed to the drop that hangs; a drop's matter its source's until it lands, then one transfer); the same at a lip as a pour ends; saved and digested | open |
+| 174.2 | The simulation: an outlet under its jetting rate lets its liquid go in whole drops (what its law passes owed to the drop that hangs; a drop's matter its source's until it lands, then one transfer); the same at a lip as a pour ends; saved and digested | done |
 | 174.3 | The picture: the drop that hangs, drops falling (each a closed form of the time since it left), a stream's end broken into drops beyond its length | open |
 | 174.4 | Smooth changes: sweeps of rate, tension, viscosity and bore, with no switch of look between dripping and a stream | open |
 | 174.5 | Records: what a burette's delivery by the drop moves, judged by the records' readings | open |
@@ -35,6 +35,16 @@ changes smoothly as they do (R-LIQ-8).
   mL/s of water.
 - **A stream's length**: 12 diameters times the root of its Weber number (Lienhard and Day's own water 11.5 ± 0.5).
 - **A thread's breaking**: the relation's greatest at `ka = 0.697`, searched; a drop 1.89 of the thread's radius.
+
+- **In the lab** (`drops: a burette's tap barely open ...`, `drops: opened wide ...`, `drops: a lab saved ...`,
+  `drops: a vessel held barely past ...`): a burette's tap at a fiftieth passes 0.0146 mL/s and delivers 6 drops of
+  0.0433 mL in 20 s, the seventh hanging, the flask gaining nothing in 1,194 of 1,200 frames; turned down from wide
+  open in tenths, the stream becomes drops with no rate between skipped; a lab saved with a drop hanging and one in
+  the air digests as the one it was saved from, then and ten seconds on; the demo's bottle held just past where
+  its lip lets go drips 36 drops of 0.202 mL in 10 s and streams when turned further.
+- **What it moved**: of the screen's, the pours', the experiments' and the plays' tests (236 entries: every
+  tutorial played to its checks, the titrations among them) one changed, a pour's test that took what runs under
+  a lip's hold for a stream. No session's record is of an outlet or a hand's pour.
 
 ## Open
 
