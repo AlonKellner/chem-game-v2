@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 168; a step's cost: the same steps for a fifth to a third fewer instructions)
+## 0.168.0 (2026-12-04, Stage 168; a step's cost: the same steps for a fifth to a third fewer instructions)
 
 - `docs/TDD_168_STEP_COST.md` (GAME_SPEC §19; the redesign's T-CORE-2, its first part; R-CORE-1, R-CORE-2). **No
   behaviour changes: every digest, record and golden as it is.** What a cell holds is kept by its matter revision
