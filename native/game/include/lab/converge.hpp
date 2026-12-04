@@ -25,6 +25,12 @@ using ConvergeReadings = std::map<std::string, ConvergeReading>;
 // its conductivity to 0.5 %, each substance's mass in each phase to 0.01 g
 ConvergeReadings converge_readings(const LabView &view);
 
+// (Stage 173) how far `read` stands from `reference`, in the reference's resolutions (a relative one of the reading
+// itself, 1e-9 at least, as converge_compare's), and which reading stands farthest ("flask pH 7.21 for 7.57"). A
+// substance one of them holds none of is nought grams there; a pH or a conductivity one of them has none of (a vessel
+// with no solution) is not read.
+double converge_apart(const ConvergeReadings &reference, const ConvergeReadings &read, std::string *where = nullptr);
+
 struct ConvergeRun {
 	std::vector<ConvergeReadings> after; // after each command
 	int64_t steps = 0;
