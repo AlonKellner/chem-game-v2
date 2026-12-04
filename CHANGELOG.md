@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 189; the long runs yield to the people on the machine)
+## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
 
 - `docs/TDD_189_QUIET_MACHINE.md` (the redesign's T-DEV-5, the first of six stages that put every gate but the GPU's
   on GitHub Actions). **No behaviour changes.** Long runs go in the scheduler's utility class (`tools/qos.sh`: on
