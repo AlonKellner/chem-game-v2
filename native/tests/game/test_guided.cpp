@@ -172,13 +172,15 @@ struct Played {
 // (Stage 175) `rate`: the share of itself a rated reaction's driver may change by a step (0: none measured, a cell with
 // a rate keeps the amount's share, as until then; below 0: as built); `scale`: every limit times it; `cap`: the
 // longest step, in steps of 1/60 s (100: a clock at 100x)
+// (Stage 178) `pinned`: how far a cell the heat solve foretells may be warmed of its driving difference a step (0: no
+// share is foretold and no rated reaction asked again after the heat, as until then; below 0: as built)
 Played played(const std::string &bench_json, const std::vector<std::string> &setup, double seconds, int gas_of_whole, const std::string &item, const std::string &species = "", double rate = -1.0,
-		double scale = 1.0, double cap = 100.0) {
+		double scale = 1.0, double cap = 100.0, double pinned = -1.0) {
 	std::string why;
 	auto l = lab::Lab::open(bench_json, why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	l->set_guide_limits(chem::GUIDE_KELVIN * scale, chem::GUIDE_HIDDEN_KELVIN * scale, chem::GUIDE_SHARE * scale, chem::GUIDE_HIDDEN_SHARE * scale, chem::GUIDE_HIDDEN_JOULES * scale,
-			chem::GUIDE_APART * scale, gas_of_whole, (rate < 0.0 ? chem::GUIDE_RATE : rate) * scale, chem::GUIDE_MEASURED * scale);
+			chem::GUIDE_APART * scale, gas_of_whole, (rate < 0.0 ? chem::GUIDE_RATE : rate) * scale, chem::GUIDE_MEASURED * scale, (pinned < 0.0 ? chem::GUIDE_PINNED : pinned) * scale);
 	for (const std::string &c : setup) {
 		must(*l, c);
 	}
@@ -290,5 +292,40 @@ TEST_CASE("guided: a rate read at both ends of its step: the blue salt dissolvin
 														<< held.grams << ", " << fine.grams << "), " << now.celsius << " C (" << held.celsius << ", " << fine.celsius << ")");
 	CHECK(now.steps < held.steps);
 	CHECK(std::fabs(now.grams - fine.grams) < 0.005); // half of a balance's 0.01 g
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
+}
+
+TEST_CASE("guided: a boil's heat is foretold: water boiling over a burner takes a share of the steps and boils off as at short steps (Stage 178)") {
+	// the flask at its boil keeps its temperature as the flame's heat comes: the heat solve took it to warm, and the
+	// guide held the step to a hundredth of the flask's time against its links for it
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "flask", "kind": "vessel", "glassware": "conical_flask", "volume_ml": 250, "wall": "glass", "wall_g": 100, "at": [8, 8], "celsius": 95, "contents": {"water": {"g": 60}}},
+		{"id": "burner", "kind": "burner", "celsius": 1927, "conductance": 0.25}]})";
+	const std::vector<std::string> setup = { R"({"do": "heat", "burner": "burner", "vessel": "flask"})", R"({"do": "valve", "burner": "burner", "to": 1.0})", R"({"do": "wait", "seconds": 120})" };
+	const Played now = played(bench_json, setup, 20.0, -1, "flask", "water"), held = played(bench_json, setup, 20.0, -1, "flask", "water", -1.0, 1.0, 100.0, 0.0),
+				 fine = played(bench_json, setup, 20.0, -1, "flask", "water", -1.0, 0.1, 0.5);
+	MESSAGE("twenty seconds of a boil: " << now.steps << " steps (" << held.steps << " with nothing foretold, " << fine.steps << " at short steps); water left " << now.grams << " g (" << held.grams << ", "
+										 << fine.grams << "), " << now.celsius << " C (" << held.celsius << ", " << fine.celsius << ")");
+	CHECK(fine.celsius > 99.0); // (it boils)
+	CHECK(fine.grams < 59.5); // (and has boiled some off)
+	CHECK(now.steps * 3 < held.steps * 2);
+	CHECK(std::fabs(now.grams - fine.grams) < 0.01); // a balance's 0.01 g
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
+}
+
+TEST_CASE("guided: ice melts in the step its heat comes in: an ice bath in a warm room reads at long steps as at short ones (Stage 178)") {
+	// the bath stands at its melting point as each step begins: its melting had nothing to do until the step's heat
+	// was in, took it a step on, and what the bath held of water stood a step's melting behind
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "bath", "kind": "vessel", "glassware": "beaker", "volume_ml": 250, "wall": "glass", "wall_g": 80, "celsius": 0, "at": [8, 8],
+			"contents": {"ice": {"g": 110, "particles": 2000}, "water": {"g": 15}}}]})";
+	const std::vector<std::string> setup = { R"({"do": "wait", "seconds": 120})" };
+	const Played now = played(bench_json, setup, 60.0, -1, "bath", "water"), held = played(bench_json, setup, 60.0, -1, "bath", "water", -1.0, 1.0, 100.0, 0.0),
+				 fine = played(bench_json, setup, 60.0, -1, "bath", "water", -1.0, 0.1, 0.5);
+	MESSAGE("a minute of an ice bath in the room: " << now.steps << " steps (" << held.steps << " as until now, " << fine.steps << " at short steps); its water " << now.grams << " g (" << held.grams << ", "
+													<< fine.grams << "), " << now.celsius << " C (" << held.celsius << ", " << fine.celsius << ")");
+	CHECK(fine.grams > 15.0); // (it melts)
+	CHECK(std::fabs(now.grams - fine.grams) < 0.01); // a balance's 0.01 g
+	CHECK(std::fabs(now.grams - fine.grams) <= std::fabs(held.grams - fine.grams)); // (and no farther than it stood)
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
 }

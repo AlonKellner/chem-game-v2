@@ -47,6 +47,12 @@ inline constexpr double GUIDE_APART = 0.5;
 // step began (its rate but for its own species, which the step integrates: Simulation::rate_driver)
 inline constexpr double GUIDE_RATE = 0.02;
 inline constexpr double GUIDE_MEASURED = 0.1;
+// (Stage 178) the most of the difference driving its heat a cell held at a phase change may be warmed by in the
+// heat solve's step (its links' conductance times the step over its capacity): past it the solve would carry the
+// cell to its source, which only its transforms keep it from
+inline constexpr double GUIDE_PINNED = 0.025;
+// (Stage 178) the most of a step's conducted heat a cell's transforms are taken to hide of the next step's
+inline constexpr double MOST_HIDDEN_SHARE = 0.999;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
 inline constexpr int64_t GUIDE_QUANTA = 1000;
 struct StepFlows {
@@ -291,6 +297,10 @@ public:
 		// (Stage 175) the share of what is condensed in a cell whose rates are measured: no rate reads it, but the cell's
 		// heat, its volumes and its mouth do
 		double measured = GUIDE_MEASURED;
+		// (Stage 178) the heat solve takes each cell with the share of its conducted heat its transforms hid in the
+		// last step (Simulation::hides): the guide then counts the hidden heat that share did not foretell, and holds
+		// a cell so held to `pinned` of its driving difference a step. 0: no share is taken, as until then
+		double pinned = GUIDE_PINNED;
 		// (Stage 166) a gas by who reads it (Simulation::guide_after): in a vessel open to its parent, its fraction of
 		// the gas; in one no mouth reads, its share of the whole gas. false: of itself everywhere, as until then
 		bool gas_of_whole = true;
@@ -323,6 +333,25 @@ private:
 	bool guiding_ = false;
 	GuideLimits guide_limits_;
 	std::vector<GuideCell> guide_cells_;
+	// (Stage 178, GAME_SPEC §5) The share of the heat conducted into each cell in the last step that its transforms
+	// fast equilibria hid (a boil's, a condensing's: the same way as the heat, no more than came), 0 to MOST_HIDDEN_SHARE: found as a
+	// step begins, from the last step's flows (a save holds them). The heat solve takes the cell's capacity as
+	// C / (1 - share): a cell at a phase change keeps its temperature as heat comes.
+	std::vector<double> hides_;
+	void foretell_hidden();
+	// (Stage 178, GAME_SPEC §7) A rated reaction that stood at its balance as the step began (ice in a bath at its
+	// melting point) has nothing to do until the step's heat is in, and taken a step on, by the next react(), what
+	// the bath holds of water stood a step's melting behind. Each reaction that took nothing in react() (and made no
+	// nucleus) is asked once more after the heat, by its own law over the step: once a step, at whichever state.
+	std::vector<char> asked_again_; // by cell and reaction
+	// (and one cut at its affinity's end having taken something: asked again for what its rate asks beyond that, so
+	// that a bath that melted the last step's heat as this step began takes this step's too, and from then on stands
+	// at its balance as each step begins)
+	std::map<uint64_t, int64_t> took_before_; // by cell and reaction: quanta of extent, in its direction's sign
+	// (and how far each stood behind its balance before the heat: the extent to its affinity's end then, in its
+	// direction's sign; nought for one that took its way there)
+	std::map<uint64_t, int64_t> behind_before_;
+	std::vector<double> bubbles_next_; // (Stage 92's, gathered over the two passes)
 	std::vector<double> guide_heat_; // (each cell's conducted heat this step, J)
 	std::vector<double> guide_conductance_; // (and its edges' conductance, W/K)
 	// (Stage 161) the cells a circuit's step changed this step, and those a rated reaction had a rate in: a rate read
@@ -426,7 +455,8 @@ private:
 	std::vector<VolumeMemo> volume_memo_;
 	Refusal transfer(EdgeId edge, CellId from, std::span<const SpeciesAmount> amounts, Energy energy);
 	Refusal transform(CellId cell, const Reaction &reaction, int64_t extent);
-	void react();
+	// (Stage 178) `again`: once more after the step's heat, for the reactions that found nothing to do before it
+	void react(bool again = false);
 	// (Stage 110, GAME_SPEC §9 "Cells and circuits"; src/circuit.cpp) each circuit's current over the step: solved at the
 	// state as it is, applied as one World::conduct a circuit
 	void conduct();
@@ -451,6 +481,10 @@ private:
 	void cross_tubes(); // what is dissolved, across each port and along each tube's runs between its liquid slugs
 	std::vector<Conducted> conducted_; // (Stage 110) the step's circuits as they were solved
 	void conduct_heat();
+	// (Stage 178) one solve of it with the shares foretold as they stand; false, nothing moved, where a network's
+	// foretold solution would carry a link's ends past each other by the cells' own capacities: those cells' shares
+	// are then nought, and the solve is made again
+	bool conduct_heat_once();
 	void do_work();
 	void move_open_pistons(); // (Stage 79) an open vessel's plunger, by its forces at the room's pressure
 	// (Stage 89, GAME_SPEC §6, Flow between vessels; src/closure.cpp) The closure: every sealed vessel with a plunger
