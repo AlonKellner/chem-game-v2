@@ -1407,6 +1407,13 @@ Violations check_P1(const SpeciesTable &table, const StepTrace &trace, std::span
 			}
 			// otherwise, after the slack or all there is, the direction must be spent
 			const int64_t ahead = most < slack ? most : slack;
+			// (Stage 175) all there is that way lies within the slack: the direction is spent as near as whole quanta
+			// come, whatever its affinity. (A film held at the activity model's edge is at a balance its affinities do
+			// not show: each reaction that would strengthen it keeps an affinity the edge holds. Alum's dish, 31 uL at
+			// 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol.)
+			if (ahead >= feasible) {
+				continue;
+			}
 			double beyond = 0.0;
 			const bool has = probe.at(static_cast<double>(forward ? ahead : -ahead), beyond);
 			if (has && (forward ? beyond > 0.0 : beyond < 0.0) && out.size() < MAX_MESSAGES) {

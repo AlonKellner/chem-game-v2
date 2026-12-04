@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.176.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.176.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -80,7 +80,21 @@ solution, then recover pure water and grow copper sulfate crystals.
     made or took of it. Of itself, as before, in every other cell (the room's own air, which every mouth reads;
     a vessel within a sealed one), and wherever a rated reaction with a gas among its species had a rate in the
     cell in the step: its affinity and its orders read that gas. What changes a fraction is held as it was: a
-    liquid taking a gas as the mouth brings it, steam driving out air); and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
+    liquid taking a gas as the mouth brings it, steam driving out air) (Stage 175,
+    `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
+    species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
+    the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
+    rate asked, each one's driver is measured, as the step began against as it ends: it may change by 2 % of
+    itself, counted by how much of the cell the step's extent was (in full where it moved 2 % of a species of the
+    reaction or more: a reaction near its balance has a driver that is a small difference, changing by all of
+    itself, and an extent of nothing), and its nuclei a second alike, by how many the step's were of the particles
+    there. What is condensed in such a cell is then read by no rate: it may change by a tenth, not a fiftieth
+    (its heat, its volumes and its mouth still read it), and the gases its measured reactions make or take are
+    read by those drivers, so they keep the fraction or the whole as a vessel's other gases do. A cell where a
+    rated reaction was held short of what its rate asked (at its affinity's end, by what the cell held) took an
+    equilibrium's extent, no rate's: it keeps the fiftieth of every amount, as before. Copper oxide in stirred
+    acid, its copper ion growing from none, took 70 steps of ten seconds and takes 15, to the same microgram);
+    and the heat a phase change or a reaction hid (Stage 161: each reaction's extent in the
     cell in the step, the rated ones', the settling's and a solve's, times its enthalpy; it was what the heat
     conducted in and the work done would have made of the cell's temperature against what it became, which in a
     cell that takes matter is the stream's own heat and no phase change), the larger of 0.03 K, 0.01
@@ -94,7 +108,10 @@ solution, then recover pure water and grow copper sulfate crystals.
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
     the equilibria refill), shortened by what it took against what it asked (Stage 132: where it took something; one
-    that took nothing had nothing of a reactant, which no shorter step gives it);
+    that took nothing had nothing of a reactant, which no shorter step gives it) (Stage 175: and something the
+    guide counts, 1000 quanta or more: the precipitate's oxide takes a million a step; a dried cake's last film,
+    asking a million and taking three as the air's damp refilled it, held alum's and the ammine's crucibles at
+    1/240 s for a third of their plays);
   - **the next event's**: a timer's zero, a notice part's hold's end, a controller's PWM edge, a logger's moment;
   - **a hand's**: 1/60 s while a pour by hand runs (a person's pace; the screen's clock is then 1× at most);
   - **the span's**: a frame's span at its speed (1/60 s at 1×; slowed, the speed's share of 1/60 s), what is left of
@@ -1346,6 +1363,19 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   air's oxygen stand for ever (`e^(−Ea/RT)` some 1e-22), in a flame they burn as fast as they meet, and a flame keeps
   itself hot by what it burns. Its heat is the species table's: the heat of combustion is the products' formation
   less the fuel's, nothing entered.
+- **A rate read at both ends of its step** (Stage 175, `docs/TDD_175_RATES_MEASURED.md`). Every rated law integrates
+  its own species over the step (a solid's cube root, an order's decay) and holds the rest as the step began: its
+  **driver** (`Simulation::rate_driver`): a solution's and a gas's `k′` with the other orders, the activities and
+  `f(A)`; the first-order law's `k f(A)`; a surface's flux through its two steps in series. A reaction that took
+  what its rate asked (neither cut at its affinity's end nor by what its cell held) has its driver read again as the
+  step ends, after the cell's settling, and the step is made the trapezoid's: half the driver's change, of what was
+  asked, is carried in the reaction's remainder for the next step to take (a driver that turned counts as nought,
+  one past threefold as threefold). The rate is then second-order in the step, by a reading the guide makes anyway
+  (§3). What is carried against the reaction's direction takes from what the next step asks, to nothing at most.
+  The blue salt dissolving, stirred, cooling as it goes, read 0.010 g off short steps after ten seconds at 100x; it
+  reads 0.0002 g off. Copper hydroxide blackening in hot base, a ramp from a few per cent to nearly all within a
+  minute, converges from 1/480 s (0.688, 0.697, 0.691 of it black at two minutes at 1/480, 1/960 and 1/1920 s);
+  read as the step began alone it was still falling there (0.749, 0.727, 0.708).
 - **Burning in a flame** (Stage 124: the spirit burner, `native/game/src/lab_spirit.cpp`): a flame burns in a zone of
   its own, a rigid cell of its gases open to the room's air (100 mL: the flame and the hot gas about it). Its bottle
   drains into its wick's top at Spalding's burning rate, `ṁ = 4π r (k/c_p) ln(1 + B)` (B the fuel's mass transfer
@@ -5353,7 +5383,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | T1 | Every process runs down its own driving force, as the cells were when it was applied: heat from the hotter cell to the colder (Stage 2; Stage 116: a conduction's heat, its network solved over the step and its entries marked `conducted`, holds the maximum principle instead: no cell of the run ends past the hottest or the coldest of its network and its reservoirs as the run began, within a quantum an edge and one a cell of the network over the cell's heat capacity and 1e-7 of the temperature); a reaction forward only while its affinity is positive, backward only while it is negative (Stage 3); gas only out of a rigid cell that is over-full or into one that is under-full (Stage 4); between cells sealed together, only from the higher pressure to the lower (Stage 28) (Stage 101: one gas's exchange at a mouth between them, reported in the step's exchanges, down its mole fraction, is E1's; a pump's moves are U1's); a cell settled by its solve (Stage 158: a transform of no one reaction, §4.3) to no less entropy than it had, within 1e-9 J/K and 4e-16 of the two entropies | sign-exact | 2–4, 28 |
 | T2 | World entropy does not decrease: over the cells that changed, Σ(S_after − S_before) ≥ −(1e-9 J/K + 4e-16 · Σ\|S\|), the bound of the float64 rounding in the sum | tolerance | 2 |
 | T3 | In a world with temperatures every cell has one: data for every species it holds, a positive heat capacity, T > 0. An empty cell (Stage 47: a column's spare layer) has none and holds no energy | exact | 2, 47 |
-| P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19 |
+| P1 | Every cell is at its fast equilibria at the end of the step. For each reaction of the equilibrium law: nothing is left to go in the direction of its affinity (liquid absent: vapour at or below saturation), or the affinity is within what rounding leaves: R T Σ\|ν_i\| N (1/n_i + 1/n_gas) over the reaction's gases, n_i each one's quanta and n_gas the cell's (Stage 19: before, 2 N R T / n_gas, which a minor gas exceeds: the steam over a cold condenser drawing dry air), or N quanta of the reaction spend it (N = the table's species + 1, the quanta that moving gas rounds by), (Stage 175) or the direction has no more than N quanta left to go by, whatever its affinity (a film held at the activity model's edge is at a balance its affinities do not show: each reaction that would strengthen it keeps the affinity the edge holds; alum's dish, 31 uL at 19.995 mol/kg, kept 13 quanta of hydrogen ion for its hydroxide's dissolution, four of extent, at 21 kJ/mol, and was named); (Stage 160) an affinity under 1e-10 R T is none (a cell settled by its solve is at its balance to a part in 1e13 of an amount: felt only where every species of a reaction is over 2e12 quanta) | tolerance | 5, 19, 175 |
 | V1 | An open rigid cell is exactly full: gas + solids and liquids = its volume, within the volume of one quantum of each gas species plus 1e-9 of the cell's. Under-full only where the trace marks it starved | tolerance | 4 |
 | V2 | No rigid cell holds more solids and liquids than its volume, at its own temperature (Stage 67). In a world with a spill cell the excess liquid is there (Stage 8) | exact | 5, 8, 67 |
 | V3 | A rigid cell is marked sealed exactly when it has no path, along open gas edges, to an elastic cell, and a sealed one that holds gas leaves it room, so its pressure is defined (Stage 28; until then: no rigid cell is sealed); Stage 67: room at the temperature its energy holds, its liquids grown to it; Stage 88: its liquids give, so only what does not (its solids) can leave its gas no room; and a layer is marked at a sealed vessel's pressure exactly when its column's top is sealed | exact | 4, 28, 67, 88 |

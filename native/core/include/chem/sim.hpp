@@ -43,6 +43,10 @@ inline constexpr double GUIDE_SHARE = 0.02;
 // (Simulation::guide_after): a half of itself. Not none: a rate that begins as the amount grows (a salt past its
 // solubility) begins within a step of it
 inline constexpr double GUIDE_APART = 0.5;
+// (Stage 175) the share of itself a rated reaction's driver may change by over a step: what its step holds as the
+// step began (its rate but for its own species, which the step integrates: Simulation::rate_driver)
+inline constexpr double GUIDE_RATE = 0.02;
+inline constexpr double GUIDE_MEASURED = 0.1;
 inline constexpr double GUIDE_FLOOR = 1.0e-6;
 inline constexpr int64_t GUIDE_QUANTA = 1000;
 struct StepFlows {
@@ -281,6 +285,12 @@ public:
 		// flask of water misjudged by hundredths. 0: none (as built until calibrated)
 		double hidden_joules = GUIDE_HIDDEN_JOULES;
 		double apart = GUIDE_APART; // (Stage 161) the share of an amount no rate read
+		// (Stage 175) a rated reaction's driver, start to end of the step; 0: no rate is measured, and every amount in
+		// a cell where one ran keeps `share` (as until then)
+		double rate = GUIDE_RATE;
+		// (Stage 175) the share of what is condensed in a cell whose rates are measured: no rate reads it, but the cell's
+		// heat, its volumes and its mouth do
+		double measured = GUIDE_MEASURED;
 		// (Stage 166) a gas by who reads it (Simulation::guide_after): in a vessel open to its parent, its fraction of
 		// the gas; in one no mouth reads, its share of the whole gas. false: of itself everywhere, as until then
 		bool gas_of_whole = true;
@@ -326,6 +336,25 @@ private:
 	std::vector<int32_t> guide_group_; // (and the column whose layers it is among, -1 none)
 	std::vector<int64_t> guide_sums_; // (each such column's layers' amounts, before and after)
 	std::vector<Short> held_;
+	// (Stage 175) What a rated reaction's step holds as the step began: its rate but for its own species' amount,
+	// which each law integrates over the step (a solution's and a gas's k' with the other orders, the activities and
+	// the affinity's factor; a surface's flux through its two steps in series), and its nuclei a second. `forward`:
+	// the affinity's direction. false where the cell's affinity cannot be read.
+	bool rate_driver(CellId cell, size_t reaction, bool &forward, double &driver, double &nuclei);
+	struct RateBegan {
+		int32_t cell = -1, reaction = -1;
+		bool forward = true;
+		double driver = 0.0, nuclei = 0.0;
+		double wanted = 0.0; // the extent its rate asked of the step, quanta, in its direction's sign
+		bool closed = false; // read again as the step ended:
+		double ended = 0.0, ended_nuclei = 0.0; // its driver then (against its direction: below nought), its nuclei
+	};
+	std::vector<RateBegan> guide_rates_; // each rated reaction that took what its rate asked in the step
+	std::vector<char> guide_short_; // a cell where one was held short of it (its reach, what the cell held)
+	// (Stage 175) Each of them read again as the step ends, and the step made the trapezoid's: what the mean of its
+	// driver's two readings would have asked beyond what its first did is carried to the reaction's remainder, the
+	// next step's to take (a rate second-order in the step, by the reading the guide makes anyway)
+	void close_rates();
 	Change changed_;
 
 public:
