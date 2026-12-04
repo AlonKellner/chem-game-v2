@@ -489,6 +489,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME data_sources COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py)
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)
+    # (Stage 189) the long runs' scheduler class (tools/qos.sh): each class runs its command, an unknown one refused
+    add_test(NAME qos COMMAND bash ${CHEM_REPO_ROOT}/tools/test_qos.sh)
+    set_property(TEST qos APPEND PROPERTY LABELS "reads:tools/qos.sh" "reads:tools/test_qos.sh")
     # the result cache's key of the repo's data is its content's: the same edited, staged and committed
     add_test(NAME gate_cache_fingerprint COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_gate_cache.py)
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)

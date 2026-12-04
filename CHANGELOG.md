@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
+
+- `docs/TDD_189_QUIET_MACHINE.md` (the redesign's T-DEV-5, the first of six stages that put every gate but the GPU's
+  on GitHub Actions). **No behaviour changes.** Long runs go in the scheduler's utility class (`tools/qos.sh`: on
+  macOS `nice` keeps no run off the performance cores): the sanitizers' gate (`GATE_ASAN_QOS`), `make impact-map`,
+  `tools/converge_survey.py` (`CHEM_SURVEY_QOS`); never what measures CPU time (`pace_*`). Main's verification starts
+  half an hour after the last merge (ten minutes before), once the machine's load is under its cores or two hours have
+  passed waiting; under the sanitizers it leaves the entries over 600 s there (8 of 1,565) to the week's uncached run;
+  its time limit 6 hours. On 2026-12-04 it ran 9 hours of 24 on 4-5 cores at a load of 42-48. `docs/WORKFLOW.md`: the
+  classes, `wip/` for evidence that must outlive a reboot, and the queue as the code has it. The roadmap's
+  T-DEV-5..10 (`REDESIGN.md`, `ROADMAP.md`).
+
 ## 0.186.0 (2026-12-04, Stage 186; the lab journal and its replay)
 
 - `docs/TDD_186_JOURNAL.md` (GAME_SPEC §13.9, §14, §18 D5; the roadmap's T-EXP-3; R-EXP-2). **No behaviour changes:**

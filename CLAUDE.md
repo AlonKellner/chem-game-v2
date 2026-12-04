@@ -102,7 +102,7 @@ make sessions-check             # the sessions against their records, digest for
 
 Commits: `Stage N: <behaviour sentence>` on a branch; the sign-off a commit `Stage N: signed off by the user ...`;
 then `make land` (docs/WORKFLOW.md, "Landing") merges it to `main` as `Merge Stage N: <summary> (GAME_SPEC x.y.z)`.
-A land passes the fast tier; main's full verification runs after, once merges stop for ten minutes
+A land passes the fast tier; main's full verification runs after, once merges stop for half an hour and the machine is quiet
 (`tools/verify_main.py`). **When make prints `!! main's verification failed`, fix it on a branch and land the fix.**
 
 ## Code Style
