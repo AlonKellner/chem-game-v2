@@ -3,6 +3,7 @@
 #include "lab/contents.hpp"
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
+#include "lab/optics_trace.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -52,12 +53,50 @@ Box box(const lab::OpticsScene &scene, const std::string &id) {
 	return out;
 }
 
-// the last length of an item's stream
+// the last length of an item's stream (an outlet's, a powder's: a column in lengths)
 Box last_length(const lab::OpticsScene &scene, const std::string &id) {
 	Box out = box(scene, id + "~stream");
 	for (int k = 1; k < 16; ++k) {
 		const Box next = box(scene, id + "~stream" + std::to_string(k));
 		out = next.body >= 0 ? next : out;
+	}
+	return out;
+}
+
+// A stream over a lip, one body (a path's shape): where on the screen its axis comes down and where it ends (pixels),
+// its section where it leaves the lip and at its foot (cm), and whether it is one of a complex.
+struct Fall {
+	bool any = false, grouped = false;
+	float axis = 0, land = 0, begins = 0;
+	lab::trace::Radii leaves, foot;
+};
+Fall fall(const lab::OpticsScene &scene, const std::string &id) {
+	Fall out;
+	const Box b = box(scene, id + "~stream");
+	for (const lab::OpticsSection &s : scene.sections) {
+		if (b.body < 0 || s.body != b.body || !(s.stream.a0 > 0.0)) {
+			continue;
+		}
+		lab::trace::Shape shape;
+		REQUIRE(lab::trace::stream(s.path, s.stream, shape));
+		const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + b.body * L::BODY_VECS + L::FORM) * 4 + 1]);
+		REQUIRE(cm_per_px > 0.0);
+		// (the shape's frame: its origin under the middle of its box as seen, its foot on the box's)
+		const chem::Point3 first = s.path.point(0.0), last = s.path.point(s.path.length());
+		out.any = true;
+		out.axis = b.cx() + static_cast<float>((100.0 * last.x + shape.datum.x) / cm_per_px);
+		out.land = b.foot() - static_cast<float>((100.0 * last.z + shape.datum.y) / cm_per_px);
+		out.begins = b.cx() + static_cast<float>((100.0 * first.x + shape.datum.x) / cm_per_px);
+		const lab::trace::Patch *surface = nullptr;
+		for (const lab::trace::Patch &patch : shape.patches) {
+			surface = surface == nullptr && patch.stream ? &patch : surface;
+		}
+		REQUIRE(surface != nullptr);
+		const double leaves_z = 100.0 * s.path.point(s.stream.leaves / 100.0).z;
+		out.leaves = lab::trace::stream_radii(*surface, s.stream.leaves, 0.0);
+		out.foot = lab::trace::stream_radii(*surface, 100.0 * s.path.length() - 2.0 * lab::trace::STREAM_TAPER, leaves_z - 100.0 * last.z);
+		const double *lie = &scene.lies[static_cast<size_t>(b.body) * L::SHAPE_BLOCK * 4];
+		out.grouped = lie[39] != 0.0;
 	}
 	return out;
 }
@@ -93,28 +132,36 @@ TEST_CASE("stream: a vessel held by a command stands where a hand would hold it,
 	}
 	const lab::OpticsScene &scene = ui->optics();
 	REQUIRE(item(ui->lab().view(), "acid").pours_ml_s > 0.0);
-	const Box flask = box(scene, "flask"), first = box(scene, "acid~stream"), last = last_length(scene, "acid"), lip = box(scene, "acid~lip");
+	const Box flask = box(scene, "flask"), bottle = box(scene, "acid");
+	const Fall stream = fall(scene, "acid");
 	REQUIRE(flask.body >= 0);
-	REQUIRE(first.body >= 0);
-	REQUIRE(lip.body >= 0);
-	// on the middle of the flask, every length of it
-	CHECK(std::fabs(first.cx() - flask.cx()) < 0.5f);
-	CHECK(std::fabs(last.cx() - flask.cx()) < 0.5f);
-	// down to the acid's surface in the flask, and no further
-	CHECK(std::fabs(last.foot() - surface_row(scene, "flask")) < 1.0f);
-	// it thins as it falls
-	CHECK(last.w <= first.w);
-	// its shoulder ends where its column begins: its box reaches the column's top, and not past the column's far side
-	CHECK(lip.foot() >= first.y - 1.0f);
-	CHECK(lip.foot() <= first.y + first.w + 1.0f);
-	CHECK(lip.x + lip.w <= first.x + first.w + 1.5f);
+	REQUIRE(bottle.body >= 0);
+	REQUIRE(stream.any);
+	// its axis on the middle of the flask, down to the acid's surface in the flask and no further
+	CHECK(std::fabs(stream.axis - flask.cx()) < 0.5f);
+	CHECK(std::fabs(stream.land - surface_row(scene, "flask")) < 1.0f);
+	// one body with the bottle's liquid: of the bottle's complex, begun within the bottle (under its surface, behind
+	// its lip), with no piece of its own at the lip
+	CHECK(scene.groups);
+	CHECK(stream.grouped);
+	CHECK(stream.begins > bottle.x);
+	CHECK(stream.begins < bottle.x + bottle.w);
+	CHECK(box(scene, "acid~lip").body < 0);
+	// where it leaves: deeper than it is thick (as deep as the mouth is wet, as thick as the acid stands over the lip)
+	const lab::ItemView acid = item(ui->lab().view(), "acid");
+	CHECK(stream.leaves.a > 1.5 * stream.leaves.b);
+	CHECK(2.0 * stream.leaves.b < acid.head_cm);
+	CHECK(2.0 * stream.leaves.b > 0.9 * acid.head_cm * std::cos(std::max(acid.turn - 1.5707963267948966, 0.0)));
+	// at its foot: a thread, about as thick as it is deep, its section a small part of what it left with
+	CHECK(stream.foot.a < 1.5 * stream.foot.b);
+	CHECK(stream.foot.a * stream.foot.b < 0.5 * stream.leaves.a * stream.leaves.b);
 	// held upright again, no stream
 	must(*ui, R"({"do": "pour", "from": "acid", "rate": 0})");
 	for (int k = 0; k < 5; ++k) {
 		ui->frame(1.0 / 60.0);
 	}
 	CHECK(box(ui->optics(), "acid~stream").body < 0);
-	CHECK(box(ui->optics(), "acid~lip").body < 0);
+	CHECK_FALSE(ui->optics().groups);
 }
 
 TEST_CASE("stream: into an empty vessel a stream comes down to its floor; onto a pile, to the pile's top (Stage 172)") {
@@ -124,16 +171,17 @@ TEST_CASE("stream: into an empty vessel a stream comes down to its floor; onto a
 	ui->frame(1.0 / 60.0);
 	ui->frame(1.0 / 60.0);
 	const lab::OpticsScene &scene = ui->optics();
-	const Box beaker = box(scene, "beaker"), last = last_length(scene, "acid");
+	const Box beaker = box(scene, "beaker");
+	const Fall stream = fall(scene, "acid");
 	REQUIRE(beaker.body >= 0);
-	REQUIRE(last.body >= 0);
-	CHECK(std::fabs(last.cx() - beaker.cx()) < 0.5f);
+	REQUIRE(stream.any);
+	CHECK(std::fabs(stream.axis - beaker.cx()) < 0.5f);
 	// (its first drops are in it by now: within a few rows of the floor, inside the glass's foot)
 	const lab::glass::Vessel *g = lab::glass::find("beaker", item(ui->lab().view(), "beaker").nominal_ml);
 	REQUIRE(g != nullptr);
 	const float floor_row = beaker.foot() - static_cast<float>(g->floor * beaker.w / (2.0 * g->widest()));
-	CHECK(last.foot() <= floor_row + 0.5f);
-	CHECK(last.foot() > floor_row - 4.0f);
+	CHECK(stream.land <= floor_row + 0.5f);
+	CHECK(stream.land > floor_row - 4.0f);
 }
 
 TEST_CASE("stream: an open burette's stream falls from its tip onto the middle of the liquid in the flask under it; shut, there is none (Stage 172)") {

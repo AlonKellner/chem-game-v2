@@ -822,7 +822,7 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 				surface::Arc &at_lip = lip_hi ? e_hi : e_lo;
 				const double over_lip = level - l.lip_level;
 				if (over_lip > 0.0) {
-					const double down_by = std::min(over_lip, lip_most);
+					const double down_by = of.runs ? 0.0 : std::min(over_lip, lip_most);
 					at_lip = surface::Arc{ -down_by, lip_wide * down_by };
 				} else if (at_lip.height > -over_lip) {
 					const double by = -over_lip / at_lip.height;

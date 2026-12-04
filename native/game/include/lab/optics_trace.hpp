@@ -41,7 +41,28 @@ struct Patch {
 	// x toward its z by `sweep` radians (0: all the way round)
 	int piece = -1;
 	double sweep = 0.0;
+	// (Stage 172, GAME_SPEC §12.3, A stream) Or a stream's surface over one piece of its path: about the piece's
+	// centre-line (a run's y; an arc's circle of radius `t_hi` about its frame's y) a section that is an ellipse, `b`
+	// across in the path's plane and `a` into the depth, both changing along the path (`stream_radii`), f = n^2 / b^2
+	// + d^2 / a^2 - 1 (n the place's distance from the centre-line in the plane, d its depth). It has no closed
+	// form along a ray: met by stepping, as far each time as the surface cannot be nearer, and halving where f
+	// changes sign. Its numbers lie in the quadric's: a = (a0, b0, the speed's head), c = the length it draws in
+	// over, l = (where along the path it leaves its vessel, the path's length, its least half-thickness); `major` how far
+	// its frame's origin is under the path's start, `cy` and `minor` the room's up in its frame (a run: along its y;
+	// an arc: along its x and its z), `t_lo` where along the path the piece begins.
+	bool stream = false;
 };
+// (Stage 172) A stream's form along its path (cm): at its start, under its vessel's surface, a nose `b0` long; to
+// `leaves`, where it goes out over the lip, a section `a0` into the depth and `b0` across; from there its section's
+// area falls as its speed grows with the height fallen (a b = a0 b0 / sqrt(1 + fallen / head), `head` its speed's own
+// at the lip, v^2 / 2g), and its depth comes to its thickness over `draws` (a = r + (a0 - sqrt(a0 b0)) exp(-(s -
+// leaves) / draws), r = sqrt(a b), a round thread's radius); at its last end a nose STREAM_TAPER long. `least`: its
+// half-thickness is drawn no less than this (half a pixel of the screen and a little: while a scene moves a pixel is
+// read by rays at its corners, which a thing thinner than a pixel slips between).
+struct Stream {
+	double a0 = 0.0, b0 = 0.0, head = 1.0, draws = 1.0, leaves = 0.0, least = 0.0;
+};
+inline constexpr double STREAM_TAPER = 0.03;
 
 // (Stage 96, GAME_SPEC §12.3, Bent cylinders) A piece of a shape: a frame of its own for some of its patches, a turn
 // in space and a place, no scale: a place p of the shape's frame is r (p - o) in the piece's (r's rows the piece's
@@ -245,6 +266,17 @@ const Shape &revolved_of(const glass::Vessel &vessel);
 // across at each end as a tube's own ends are. Its pieces keep their places along the whole path (what lies in it is
 // given along the path, whichever section shows it).
 bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why = nullptr, double from = 0.0, double to = -1.0);
+// (Stage 172, GAME_SPEC §12.3, A stream) A stream's liquid from its path (in the picture's plane: metres, as a
+// tube's) and its form: a shape of a path's kind with no glass, each piece one surface (`Patch::stream`) between its
+// liquid (the core) and the air, closed at both ends by its own taper. Its `bore` and `outer` are the furthest its
+// surface stands from its centre-line. False, with why, for no path, a form with no section, or an arc tighter than
+// the section is thick there.
+bool stream(const chem::Path &path, const Stream &form, Shape &out, std::string *why = nullptr);
+// a stream's section at a length along its path: its half-depth (x) and its half-thickness (y), cm
+struct Radii {
+	double a = 0.0, b = 0.0;
+};
+Radii stream_radii(const Patch &of, double s, double fallen);
 // The length along a tube's path (cm) of a place within its bore (the shape's frame); false outside it.
 bool place_along(const Shape &tube, const Vec3 &p, double &s);
 // (Stage 96) A tube as seen by rays straight in (along z): whether it is over a place (x, y) of its frame, within

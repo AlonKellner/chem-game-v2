@@ -1348,7 +1348,8 @@ TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over
 	CHECK(p.item("acid").turn > 1.2);
 	frames(12, fx, fy, true); // and a moment more
 	{
-		// the stream: a column from the bottle's lip down into the flask, of the acid itself
+		// the stream: from the bottle's lip down into the flask, of the acid itself (Stage 172: one body with the
+		// bottle's acid, a path's shape; its box reaches from within the bottle to the flask's middle, where its axis is)
 		const lab::OpticsScene &scene = p.ui->optics();
 		const int s = stream();
 		REQUIRE(s >= 0);
@@ -1356,18 +1357,22 @@ TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over
 		const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + s * L::BODY_VECS + L::RECT) * 4];
 		float flask_x = 0, flask_y = 0;
 		p.at("item:flask", flask_x, flask_y);
-		CHECK(std::abs(rect[0] + rect[2] / 2.0f - flask_x) < 0.5f); // on the middle of the flask's mouth (Stage 172: it was within 8 px)
-		CHECK(body_of(scene, "acid~lip") >= 0); // (Stage 172) and its shoulder, from the lip round to it
-		CHECK(rect[2] >= 1.0f);
-		CHECK(rect[2] < 24.0f); // (well narrower than the bottle's mouth, 40 pixels)
-		// it thins as it falls: its last length is no wider than its first
-		int last = s;
-		for (int k = 1; k < 8; ++k) {
-			const int next = body_of(scene, "acid~stream" + std::to_string(k));
-			last = next >= 0 ? next : last;
+		const lab::OpticsSection *section = nullptr;
+		for (const lab::OpticsSection &each : scene.sections) {
+			section = each.body == s ? &each : section;
 		}
-		CHECK(last != s);
-		CHECK(scene.table[static_cast<size_t>(L::HEADER_VECS + last * L::BODY_VECS + L::RECT) * 4 + 2] <= rect[2]);
+		REQUIRE(section != nullptr);
+		REQUIRE(section->stream.a0 > 0.0);
+		// (its far side is past the flask's middle by no more than the stream's own reach from its axis)
+		const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + s * L::BODY_VECS + L::FORM) * 4 + 1]);
+		const float far_side = rect[0] + rect[2] - flask_x;
+		CHECK(far_side > 0.0f);
+		CHECK(far_side < static_cast<float>(1.1 * std::max(section->stream.a0, section->stream.b0) / cm_per_px) + 1.0f);
+		CHECK(body_of(scene, "acid~lip") < 0);
+		CHECK(scene.groups); // (of the bottle's complex)
+		// as deep as the mouth is wet, and thinner than that, where it leaves
+		CHECK(section->stream.a0 > section->stream.b0);
+		CHECK(2.0 * section->stream.b0 < p.item("acid").head_cm);
 	}
 	const double first = p.item("flask").liquid_ml;
 	CHECK(first > 0.0);

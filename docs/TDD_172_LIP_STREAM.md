@@ -64,7 +64,52 @@ What was found behind them (a hand's pour of the demo's bottle traced frame by f
   the picture, and never poured. (172.10.)
 - **Drops** are the next stage's (T-LIQ-3, Stage 174): this one has none.
 
-## What it does
+## The rework (172.8 to 172.12)
+
+- **A hand's pace** (172.8; GAME_SPEC §13, A hand's pace; `Ui::Impl::tilt_pace`). The hand turns the vessel by what it
+  sees: a full tilt a second while the liquid is more than 2 cm under the lip, slowing as it arrives to 0.06 of that,
+  and, running, on by what the stream is short of a hand's rate (the vessel's nominal volume in 8 s, 2 to 40 mL/s)
+  and back by what it is over. The demo's bottle: liquid at the lip a second after the press, the stream from
+  nothing to 24 mL/s in the next second, 30 mL/s held for six seconds as the bottle empties, the last of it at the
+  full tilt. The cost play's pour mark (seven seconds held) now pours 145 mL of the 241, where it emptied the bottle.
+- **The stream one body with its vessel's liquid** (172.9; GAME_SPEC §12.3, A stream). A new kind of surface in both
+  tracers, a path's shape whose section is an ellipse that changes along it (`trace::stream`, `Patch::stream`; the
+  pass's `stream_meet`): as deep as the mouth is wet and as thick as the liquid stands over the lip where it leaves,
+  thinning as it speeds up and drawn in to a round thread over about its own depth of fall. It begins under the
+  vessel's surface and is of the vessel's complex (Stage 114's rule: a ray in an inner member is in the one liquid
+  on both sides of where they join), so there is no surface between them and none upright at the lip; the vessel's
+  liquid stands level to a lip a stream runs over. It replaces the shoulder's round tube and the column's eight
+  lengths (a powder's stream and an upside-down vessel's are columns still).
+- Why a shape of its own: a section whose depth and thickness change by different laws is no quadric, and a tube's
+  pieces are quadrics and tori. It is met by stepping (as the truth meets a torus), each step bounded by how near the
+  surface can be; the pass pays for it only over the stream's own pixels.
+
+### What was found on the way (the rework)
+
+- **The stepping's least step.** A step bounded only by how near the surface can be crawls along a ray that runs
+  through the stream's depth beside its edge (the bound is by the section's lesser radius, and the ray goes the long
+  way): 96 steps did not reach the far side, and the ray stayed in. Within the stream a step is a quarter of the
+  lesser radius at the least; outside it, a twentieth. A grazing ray through a sliver thinner than that is not met
+  (fewer than one in five hundred of rays aimed at it from every side, `stream shape: it is closed`).
+- **A stream thinner than a pixel was not seen while it ran.** The small beaker's stream at a hand's 3 mL/s is, a
+  centimetre under its lip, a ribbon 0.8 mm thick and a centimetre deep: half a pixel wide at the screen's own
+  scale. The pass reads a pixel whose scene has just changed by rays at its corners, and a pour changes its scene at
+  every frame: its corners missed the ribbon, and on the GPU the stream's first centimetre and a half was not there
+  (found on the GPU, reproduced on the CPU by the pass's own frames with the lab stepped between them, single
+  precision and double alike; a still scene settles and shows it). The column's lengths were never drawn narrower
+  than a pixel; the stream's half-thickness is now no less than 0.55 of one (`trace::Stream::least`).
+- **Its footprint as seen.** A path's shape gives one radius for its box, its footprints and what the pass takes for
+  its pixels: the stream's was its depth's half, up to a centimetre and a half, so a band of pixels 18 wide followed
+  a thread of three. As seen it reaches its thickness's half (`Shape::outer`); its depth bounds its pieces only.
+- **Two guesses that were not it**, kept because they are right anyway: a ray all but along a bend's axis (every ray
+  from the eye, for a bend in the screen's plane) is held by the bend's box and not by its ring's quadratic, which is
+  all rounding there in single precision (as the torus's own is); and the bend's box is whole, where a side left
+  open is 1e30 in the pass.
+- **A command's vessel on the hand's layer.** A vessel a command holds over another stood on the bench's layer, in
+  one complex with what it poured into wherever their boxes overlapped. It is now a layer nearer the eye, as a
+  hand's is, its stream with it.
+
+## What it does (as first built: the lip's hold and where the stream lands stand; its shape is the rework's)
 
 - **A lip holds.** The same law as a pool's (Stage 165): liquid goes over dry glass only as thick as a puddle of
   it. A tilted vessel's liquid stands over its lip, a low bulge, until it is that thick there (the demo's acid:

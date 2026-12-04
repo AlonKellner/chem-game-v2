@@ -441,7 +441,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			continue;
 		}
 		trace::Shape &s = tube_shapes[i];
-		if (!trace::tube(b.tubing->path, b.tubing->bore, b.tubing->wall, s, nullptr, b.tubing_from, b.tubing_to)) {
+		if (!(b.tubing->stream.a0 > 0.0 ? trace::stream(b.tubing->path, b.tubing->stream, s) : trace::tube(b.tubing->path, b.tubing->bore, b.tubing->wall, s, nullptr, b.tubing_from, b.tubing_to))) {
 			b.tubing = nullptr;
 			b.w = b.h = 0.0f;
 			continue;
@@ -1016,6 +1016,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				section.path = body.tubing->path;
 				section.bore = body.tubing->bore;
 				section.wall = body.tubing->wall;
+				section.stream = body.tubing->stream;
 				section.from = shape.from / 100.0;
 				section.to = (shape.from + shape.length) / 100.0;
 				const double grain = 1.0 / (px_per_cm * 64.0), whole = 100.0 * body.tubing->path.length();
@@ -1086,7 +1087,8 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// (Stage 165) with its surface's shape, its liquid's own (to a part in a thousand of its length and of its
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
 				const auto stepped = [](double x) { return std::round(x * 1000.0) / 1000.0; };
-				const surface::Liquid of{ v.capillary_cm > 0.0 ? std::exp(stepped(std::log(v.capillary_cm))) : 0.0, stepped(v.wall_cos), stepped(v.dry_cos) };
+				const surface::Liquid of{ v.capillary_cm > 0.0 ? std::exp(stepped(std::log(v.capillary_cm))) : 0.0, stepped(v.wall_cos), stepped(v.dry_cos),
+						v.pours_into >= 0 && !v.inverted && v.pours_ml_s > 0.0 }; // (Stage 172: a lip a stream runs over)
 				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of);
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
@@ -1944,6 +1946,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				}
 				h = fnv(section.path.vertices().data(), section.path.vertices().size() * sizeof(chem::PathVertex), h);
 				h = fnv(&section.bore, 4 * sizeof(double), h); // (its bore, wall, from and to)
+				h = fnv(&section.stream, sizeof section.stream, h); // (Stage 172: a stream's form)
 				for (const auto &[to, liquid] : section.slugs) {
 					const double is[2] = { to, liquid ? 1.0 : 0.0 };
 					lying = fnv(is, sizeof is, lying);
@@ -2216,7 +2219,7 @@ void optics_shapes(OpticsScene &scene) {
 		double reach = 0.0; // how far from its axis the shape reaches
 		for (const trace::Patch &p : shape.patches) {
 			Bounds b{ p.lo.y, p.hi.y, p.rho_lo, p.rho_hi };
-			const bool about_axis = !p.torus && p.l.x == 0.0 && p.l.z == 0.0 && p.a.x == p.a.z;
+			const bool about_axis = !p.torus && !p.stream && p.l.x == 0.0 && p.l.z == 0.0 && p.a.x == p.a.z; // (Stage 172: a stream's surface keeps its numbers where a quadric's are)
 			if (about_axis && p.a.x == 0.0 && p.a.y == 0.0 && p.l.y != 0.0) {
 				// a flat ring: y = -c / l.y
 				b.y_lo = std::max(b.y_lo, -p.c / p.l.y - WIDE);
@@ -2291,7 +2294,7 @@ void optics_shapes(OpticsScene &scene) {
 		size_t k = 0;
 		for (const trace::Patch &p : shape.patches) {
 			const Bounds &b = bounds[k++];
-			out.insert(out.end(), { capped(p.a.x), capped(p.a.y), capped(p.a.z), capped(p.c), capped(p.l.x), capped(p.l.y), capped(p.l.z), p.torus ? 1.0 : 0.0, capped(b.y_lo), capped(b.y_hi),
+			out.insert(out.end(), { capped(p.a.x), capped(p.a.y), capped(p.a.z), capped(p.c), capped(p.l.x), capped(p.l.y), capped(p.l.z), p.stream ? 2.0 : p.torus ? 1.0 : 0.0, capped(b.y_lo), capped(b.y_hi),
 										  capped(b.rho_lo), capped(b.rho_hi), capped(p.lo.x), capped(p.hi.x), capped(p.lo.z), capped(p.hi.z), capped(p.major), capped(p.cy), capped(p.minor), capped(p.t_lo),
 										  capped(p.t_hi), static_cast<double>(p.below), static_cast<double>(p.above), static_cast<double>(p.piece + 1) }); // (Stage 96: its piece and one more; 0: none)
 		}
@@ -2334,7 +2337,7 @@ void optics_shapes(OpticsScene &scene) {
 			section = each.body == b ? &each : section;
 		}
 		trace::Shape of_path;
-		if (section != nullptr && trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to)) {
+		if (section != nullptr && (section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, of_path) : trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to))) {
 			where = put(of_path, section);
 		} else if (made != nullptr) {
 			const auto found = made_at.find(made);

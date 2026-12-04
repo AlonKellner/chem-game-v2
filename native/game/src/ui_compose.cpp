@@ -340,7 +340,9 @@ auto Ui::Impl::compose() -> void {
 				continue;
 			}
 			const size_t first = bodies.size();
-			add(i, drawn(i), carrying_group() && chosen(i) && view.items[static_cast<size_t>(i)].place == "bench");
+			// (Stage 172: what a command holds over another vessel to pour is held as a hand's is, a layer nearer the eye)
+			const ItemView &it = view.items[static_cast<size_t>(i)];
+			add(i, drawn(i), it.place == "bench" && ((carrying_group() && chosen(i)) || (it.pours_into >= 0 && !it.inverted)));
 			const std::string &place = view.items[static_cast<size_t>(i)].place;
 			for (size_t k = first; (place == "cabinet" || place == "outbox" || place == "trash" || i >= supply_base) && k < bodies.size(); ++k) {
 				bodies[k].hidden |= PANEL_BIT; // (Stage 61: the panels' own: what is in hand over them does not see them)
@@ -551,7 +553,8 @@ auto Ui::Impl::compose() -> void {
 		if (made == nullptr || hidden(i)) {
 			continue;
 		}
-		const int layer = i == drag && (moved || carrying) ? 1 : 0;
+		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
+		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
 		// an outlet's stream (Stage 172): from its tip, the vessel's foot on its axis, at the speed its bore gives it
 		if (v.drains_to >= 0 && v.drains_ml_s > 0.0 && made->tip_bore > 0.0 && v.drains_to < static_cast<int>(view.items.size())) {
 			const Rect from_r = drawn(i), to_r = drawn(v.drains_to);
@@ -579,42 +582,48 @@ auto Ui::Impl::compose() -> void {
 		}
 		const float dx = lx - tx, dy = ly - ty;
 		const float lip_x = pivot_x + dx * std::cos(angle) - dy * std::sin(angle), lip_y = pivot_y + dx * std::sin(angle) + dy * std::cos(angle);
-		const double leaves = stream_speed(v.head_cm);
-		// its shoulder: from over the lip, along it, round an arc and down; the stream as thick as it is half way round
-		const double radius = shoulder_cm(v.head_cm, runs), tail = 0.05;
+		// (Stage 172) its liquid's stream: one body with the vessel's liquid. From under the vessel's surface behind the
+		// lip, out over the lip the way it leaves, round its shoulder and down the axis to where it lands: a path's
+		// shape with no glass (trace::stream), its section the mouth's wet opening where it leaves and a thread as it
+		// falls. It overlaps its vessel, so it is of its vessel's complex, where a ray in the stream is in the one
+		// liquid on both sides of where they join: no surface there.
+		const Poured p = poured(i);
 		const float axis = pivot_x + stream_reach(i);
-		const double thick = stream_thick(v.head_cm, runs), clear = stream_clear(v.head_cm, runs, v.turn);
-		const float rides = lip_y - static_cast<float>(0.5 * thick * px_per_cm); // its middle over the lip, its foot on it
-		bool shouldered = false;
-		if (!powder && radius > 0.51 * thick && thick * px_per_cm >= 0.5) {
-			const double x0 = bench_cm_x(lip_x) + side_of(i) * clear, x1 = bench_cm_x(axis), z0 = bench_cm_z(rides);
-			const tubing::Point points[3] = { tubing::Point{ x0, z0 }, tubing::Point{ x1, z0 }, tubing::Point{ x1, z0 - radius - tail } };
+		bool made_stream = false;
+		if (!powder && p.runs) {
+			const double side = side_of(i), lip_cm_x = bench_cm_x(lip_x), lip_cm_z = bench_cm_z(lip_y);
+			// its centre-line over the lip, its foot on it; where its way out meets the axis it falls down
+			const double way_x = side * std::cos(p.dip), way_z = -std::sin(p.dip);
+			const double over_x = lip_cm_x + side * p.form.b0 * std::sin(p.dip), over_z = lip_cm_z + p.form.b0 * std::cos(p.dip);
+			const double axis_x = bench_cm_x(axis), turn_z = over_z - std::tan(p.dip) * std::fabs(axis_x - over_x), land_z = bench_cm_z(land);
+			const tubing::Point points[3] = { tubing::Point{ over_x - p.back * way_x, over_z - p.back * way_z }, tubing::Point{ axis_x, turn_z }, tubing::Point{ axis_x, land_z } };
 			OpticsTube tube;
-			tube.path = tubing::plane_path(points, radius);
-			if (tube.path.good()) {
-				tube.bore = thick * 0.01;
-				tube.wall = 1e-5; // (a path's shape has a wall: this one a hundredth of a millimetre of nothing, its item having none)
+			if (turn_z - land_z > p.bend + trace::STREAM_TAPER + 0.05) {
+				tube.path = tubing::plane_path(points, p.bend);
+			}
+			trace::Shape tried;
+			if (tube.path.good() && trace::stream(tube.path, p.form, tried)) {
+				tube.stream = p.form;
+				tube.bore = 0.02 * tried.bore;
 				OpticsTube::Slug whole;
 				whole.to = tube.path.length();
 				whole.liquid = true;
 				tube.slugs.push_back(whole);
 				stream_tubes.push_back(std::move(tube));
-				streams.push_back(of_stream(v, v.id + "~lip", false, STREAM_PI * thick * thick / 4.0 * 100.0 * stream_tubes.back().path.length()));
-				OpticsBody shoulder;
-				shoulder.item = &streams.back();
-				shoulder.tubing = &stream_tubes.back();
-				shoulder.x = BENCH.x; // (a path's body: the bench's own origin, as a tubing's)
-				shoulder.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
-				shoulder.layer = layer;
-				shoulder.apart = true;
-				bodies.push_back(shoulder);
-				shouldered = true;
+				streams.push_back(of_stream(v, v.id + "~stream", false, STREAM_PI * p.form.a0 * p.form.b0 * 100.0 * stream_tubes.back().path.length()));
+				OpticsBody stream;
+				stream.item = &streams.back();
+				stream.tubing = &stream_tubes.back();
+				stream.x = BENCH.x; // (a path's body: the bench's own origin, as a tubing's)
+				stream.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
+				stream.layer = layer;
+				bodies.push_back(stream);
+				made_stream = true;
 			}
 		}
-		if (shouldered) {
-			column(v, v.id + "~stream", axis, rides + static_cast<float>((radius + tail) * px_per_cm), land, runs, leaves, radius + tail, px_per_cm, powder, layer);
-		} else {
-			column(v, v.id + "~stream", lip_x, lip_y, land, runs, leaves, 0.0, px_per_cm, powder, layer);
+		if (!made_stream) {
+			// sediment alone, or a stream with no room for its shoulder: a column from the lip
+			column(v, v.id + "~stream", lip_x, lip_y, land, runs, stream_speed(v.head_cm), 0.0, px_per_cm, powder, layer);
 		}
 	}
 	// (Stage 79) a tube between two syringes' nozzles, hanging between them

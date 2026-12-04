@@ -2872,21 +2872,48 @@ of every ray through its area, and its colour is their average (a box filter).
   (Stage 172; the user, 2026-12-03: "appear to start at the actual edge, connect smoothly to the
   liquid surface and connect downwards", its centre straight down onto "the first target vessel
   surface exactly on the center. If needed, the pouring vessel will move".)
-  - **At the lip.** In the pouring vessel the liquid's surface goes down toward the lip from what
-    it stands over it, its edge there a puddle's (§11) and no deeper than a puddle is thick or a
-    capillary length: held, a low bulge at the lip; let go, the same edge running on as the
-    stream (a liquid that stands deeper over its lip runs as deep as it stands). The stream leaves along the lip, its foot on it, and turns
-    straight down on its **shoulder**, an arc of the radius its speed gives it, `v0² / g`: twice
-    its head over the lip, no tighter than the stream is thick and 1.5 cm at most. The shoulder is
-    a bent column (a path's shape, as a tube's, with no glass), as thick as the stream is half
-    way round it; it begins at the lip (past it, for a vessel turned beyond level, by what clears
-    its mouth) and is traced by itself, as the stream's lengths are, of no complex with the
-    vessel it leaves.
+  - **One body with its vessel's liquid** (the user's first look, 2026-12-04: "a single contiguous
+    volume of liquid", its boundary at the lip turning with the vessel; "more z depth, not circular
+    symmetry ... match the direction of the lip along the z axis"; not thick where it leaves). A
+    liquid's stream over a lip is one shape, `trace::stream`: a path's shape (as a tube's, §12.3 Bent
+    cylinders) with no glass, whose section is an **ellipse that changes along the path**, `b`
+    across in the picture's plane and `a` into the depth:
+    - **Its path** begins under the vessel's surface, a little behind the lip; goes out over the
+      lip the way the liquid leaves (level; along the neck, for a vessel turned past level), its
+      foot on the lip; turns straight down on its **shoulder**, an arc of the radius its speed
+      gives it (`v² / g`, no tighter than the stream is thick); and falls on its axis to where it
+      lands.
+    - **Where it leaves** its section is the mouth's wet opening: as deep as the mouth's circle is
+      wide where the liquid's level crosses the mouth's plane (`a0`), and as thick as the liquid
+      stands over the lip (`2 b0`, 0.98 of the head). Its speed there is what runs over that
+      section, `v0 = Q / (π a0 b0)`.
+    - **As it falls** what passes a second is the same at every height: `a b = a0 b0 / sqrt(1 +
+      fallen / (v0² / 2g))`. Its depth comes in to its thickness, a round thread, over about its own
+      depth of fall (what leaves the sides of a round lip leaves toward its middle): `a = r + (a0 −
+      sqrt(a0 b0)) exp(−s / 1.2 a0)`, `r = sqrt(a b)`. So it is thin and deep at the lip and a
+      thread below, with no step anywhere. Each end is closed by its own taper (under the surface a
+      nose a half-thickness long; where it lands, 0.3 mm). It is drawn no thinner than a pixel of
+      the screen and a tenth (while a scene moves the pass reads a pixel by rays at its corners,
+      which a thing thinner than a pixel slips between: a column's lengths were never narrower
+      than a pixel either).
+    - **Met by rays** as a torus is, with no closed form: stepping along the ray within the piece's
+      reach, each step no longer than the surface can be near and no shorter than a share of the
+      section's lesser radius (0.05 outside it, 0.25 in it), halving where the surface is crossed;
+      the same in the truth and in the pass (`stream_hit`, `stream_meet`).
+    - **Of its vessel's complex.** The stream overlaps the vessel it leaves and is drawn with it
+      (§12.3, A ray's next body): a ray in the stream is in the one liquid on both sides of where
+      they join, so there is no surface there, and none upright at the lip. In the pouring vessel
+      the liquid stands level to a lip a stream runs over (over a dry lip that holds, its edge
+      comes down to the lip as a puddle's does, §11: a low bulge). The pouring vessel and its
+      stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
+      the stream ends on the surface it lands on.
+    A powder's stream and an upside-down vessel's are columns, as before.
   - **Where it comes down.** On the middle of the first surface under it in the vessel it pours
     into: the liquid's on its axis (under its level by a vortex's depth), a pool's top, a pile's,
     or the floor. The pouring vessel stands so that it does: its lip's tip short of the middle by
-    the turned lip's own offset and the shoulder's reach, as its head changes; one held by a
-    command, not this hand, stands where a hand would hold it.
+    the turned lip's own offset and the stream's reach (its shoulder's, as its head and its rate
+    change; before it runs, the reach it will begin with); one held by a command, not this hand,
+    stands where a hand would hold it.
   - **An outlet's stream** (a burette's and a pipette's tip, a funnel's stem, a filter crucible's)
     falls from its tip, the vessel's foot on its axis, at the speed its bore gives what runs, onto
     the middle of what stands under it.

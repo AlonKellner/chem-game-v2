@@ -487,27 +487,22 @@ struct Ui::Impl {
 	static constexpr double EASE_SECONDS = 0.25; // from the hand to the pouring place, and back
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
-	// (Stage 172, GAME_SPEC §12.3, A stream) Where a stream leaves a lip it turns from along the lip to straight down
-	// on an arc of the radius its speed gives it, v^2 / g: twice its head over the lip; no tighter than the stream is
-	// thick, no wider than SHOULDER_MOST cm. `shoulder_cm`: that radius for a head and a rate; `stream_reach`: how far
-	// from its lip's tip, across the screen toward where it pours, a held vessel's stream comes down (pixels).
-	static constexpr double SHOULDER_MOST = 1.5;
+	// (Stage 172, GAME_SPEC §12.3, A stream) A stream over a lip, as one body with its vessel's liquid: `poured`, for a
+	// vessel held over another, its form (lab/optics_trace.hpp, trace::Stream: where it leaves, as deep as the lip
+	// is wet and as thick as the liquid stands over it) and how its path lies: `dip` the way it leaves under level
+	// (radians: nothing, but for a vessel turned past level, along its neck), `bend` its shoulder's radius (its
+	// speed's, v^2 / g, twice the head of that speed; no tighter than the stream is thick), `back` how far under the
+	// vessel's surface it begins behind the lip, `reach` how far from the lip, across the screen, it comes down (cm).
+	// A vessel turned and not yet running has the reach it will begin with. `stream_reach`: that from its lip's tip,
+	// the pivot it turns about (pixels).
+	struct Poured {
+		bool runs = false;
+		trace::Stream form;
+		double dip = 0.0, bend = 0.0, back = 0.0, reach = 0.0;
+	};
+	Poured poured(int index) const;
 	static double stream_speed(double head_cm) { return std::sqrt(2.0 * contents::GRAVITY * std::max(head_cm, 0.05)); }
-	static double stream_width(double ml_s, double speed) { return 2.0 * std::sqrt(std::max(ml_s, 0.0) / (STREAM_PI * std::max(speed, 1e-9))); }
-	static double shoulder_cm(double head_cm, double ml_s) {
-		return std::min(std::max(2.0 * std::max(head_cm, 0.0), ml_s > 0.0 ? 0.6 * stream_width(ml_s, stream_speed(head_cm)) + 0.02 : 0.0), SHOULDER_MOST);
-	}
 	float stream_reach(int index) const;
-	// how thick a held vessel's stream is half way round its shoulder (cm), and how far past its lip the shoulder's
-	// path begins (cm): nothing, but for a vessel turned past level, whose mouth leans out over its lip (the
-	// stream's top is clear of the mouth's plane there)
-	static double stream_thick(double head_cm, double ml_s) {
-		const double leaves = stream_speed(head_cm);
-		return 2.0 * std::sqrt(std::max(ml_s, 0.0) / (STREAM_PI * std::sqrt(leaves * leaves + contents::GRAVITY * shoulder_cm(head_cm, ml_s))));
-	}
-	static double stream_clear(double head_cm, double ml_s, double turn) {
-		return turn > 1.5707963267948966 ? 1.05 * stream_thick(head_cm, ml_s) * std::tan(std::min(turn - 1.5707963267948966, 1.2)) : 0.0;
-	}
 	static constexpr double STREAM_PI = 3.14159265358979323846;
 	int valve_drag = -1; // the burner whose valve is being turned
 	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,

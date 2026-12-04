@@ -92,6 +92,7 @@ inline double clamp(double v, double lo, double hi) {
 #define TRACE_SLACK 1.0e-9
 #define TRACE_FINE 1.0e-13
 #define TRACE_ROUGH 1.0e-9
+#define STREAM_HALVES 46 // (Stage 172: a stream's crossing, halved to the double's last digits)
 #include "optics_pixel_host.inc"
 #include "optics_recolour.inc"
 

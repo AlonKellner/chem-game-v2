@@ -4,6 +4,7 @@
 #include "chem/path.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_trace.hpp"
 
 #include <array>
 #include <cstdint>
@@ -190,6 +191,8 @@ struct OpticsSection {
 	chem::Path path;
 	double bore = 0.0, wall = 0.0, from = 0.0, to = 0.0; // metres
 	std::vector<std::pair<double, bool>> slugs;
+	// (Stage 172) a stream's: its form (its section's depth at the lip over nought), and then no bore and no wall
+	trace::Stream stream;
 };
 
 struct OpticsScene {
@@ -289,6 +292,9 @@ struct OpticsRelay {
 struct OpticsTube {
 	chem::Path path;
 	double bore = 0.0, wall = 0.0;
+	// (Stage 172, GAME_SPEC §12.3, A stream) a stream and no tube: its liquid's shape along the path (its form's depth
+	// at the lip over nought: lab/optics_trace.hpp, `trace::stream`), all of it its item's liquid, with no glass
+	trace::Stream stream;
 	struct Slug {
 		double to = 0.0;
 		bool liquid = false;

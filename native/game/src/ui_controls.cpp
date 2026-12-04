@@ -608,6 +608,40 @@ auto Ui::Impl::turned(int index, const Rect &r, float &angle, float &pivot_x, fl
 	return true;
 }
 
+auto Ui::Impl::poured(int index) const -> Poured {
+	Poured p;
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	if (g == nullptr || v.inverted || v.pours_into < 0) {
+		return p;
+	}
+	constexpr double QUARTER = 1.5707963267948966;
+	p.runs = v.pours_ml_s > 0.0 && v.head_cm > 0.0;
+	// what stands over the lip (not yet running: as it will be when the lip lets go, a puddle's thickness or so)
+	const double head = std::max(v.head_cm, 0.15), wide = std::fabs(contents::lip_of(*g, side_of(index)).lip_x);
+	p.dip = std::max(v.turn - QUARTER, 0.0);
+	// the mouth's opening under the liquid's level: a segment of its circle, as high up the mouth's plane as the head
+	// reaches along it, and as wide as the circle is there
+	const double up = std::min(head / std::max(std::sin(v.turn), 0.2), wide);
+	p.form.a0 = std::max(std::sqrt(std::max(up * (2.0 * wide - up), 0.0)), 0.02);
+	p.form.b0 = 0.49 * head * std::cos(p.dip);
+	// its speed there, what runs over its section; no more than the head gives it
+	const double fast = p.runs ? std::min(v.pours_ml_s / (STREAM_PI * p.form.a0 * p.form.b0), stream_speed(head)) : 0.0;
+	p.form.head = std::max(fast * fast / (2.0 * contents::GRAVITY), 0.02);
+	// drawn in to a thread as it falls about as far as it is deep: what leaves the sides of a round lip leaves toward
+	// its middle
+	p.form.draws = std::max(1.2 * p.form.a0, 0.3);
+	// (no thinner than a pixel and a tenth, as the screen stands)
+	float sized_w = 0, sized_h = 0;
+	size_of(v, sized_w, sized_h);
+	p.form.least = 0.55 * 2.0 * g->widest() / std::max(static_cast<double>(sized_w), 1.0);
+	p.back = 1.5 * p.form.b0;
+	p.form.leaves = p.back;
+	p.bend = std::max({ 2.0 * p.form.head, 1.15 * std::sqrt(p.form.a0 * p.form.b0), 1.2 * p.form.b0 });
+	p.reach = p.form.b0 * std::sin(p.dip) + std::cos(p.dip) * (p.bend * std::tan(0.5 * (QUARTER - p.dip)) + 0.05);
+	return p;
+}
+
 auto Ui::Impl::stream_reach(int index) const -> float {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
@@ -616,10 +650,10 @@ auto Ui::Impl::stream_reach(int index) const -> float {
 		return 0.0f;
 	}
 	size_of(v, w, h);
-	// from its tip (the pivot it turns about) to its lip as it is turned, and on past the lip by its shoulder
+	// from its tip (the pivot it turns about) to its lip as it is turned, and on past the lip by its stream's reach
 	const double angle = side_of(index) * v.turn, across = (lx - tx) * std::cos(angle) - (ly - ty) * std::sin(angle);
-	const double runs = v.pours_ml_s + v.pours_solid_ml_s / contents::PACKING;
-	return static_cast<float>(across + side_of(index) * (1.02 * shoulder_cm(v.head_cm, runs) + stream_clear(v.head_cm, runs, v.turn)) * w / (2.0 * g->widest()));
+	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
+	return static_cast<float>(across + side_of(index) * (liquid ? poured(index).reach : 0.0) * w / (2.0 * g->widest()));
 }
 
 auto Ui::Impl::tilt_pace() const -> double {
