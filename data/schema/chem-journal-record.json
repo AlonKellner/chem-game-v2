@@ -72,14 +72,13 @@
               "type": "string"
             },
             "digest": {
-              "description": "the digest after it",
+              "description": "the digest after it (where written: Journal::set_digest_every)",
               "type": "string"
             }
           },
           "required": [
             "r",
-            "ok",
-            "digest"
+            "ok"
           ],
           "additionalProperties": false
         },

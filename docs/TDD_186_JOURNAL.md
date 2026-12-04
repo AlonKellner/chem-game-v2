@@ -94,17 +94,42 @@ replay` says so when it is another's.
 
 ## 3. Costs
 
-- A command's digest: about 2 to 3 ms on the shipped benches (Stage 181's form). Measured on a recorded play (below).
-- A checkpoint's save: 7 to 9 ms, once every five minutes.
+Measured on the cost play (`data/plays/cost.json` on `data/benches/lab.json`: 1,881 frames of 1/120 s, a hand's pour
+among them, `lab_tests.journal`), headless, on this machine under load:
+
+| | Without a journal | A digest after every command | A digest a quarter second at most (the screen's) |
+|---|---|---|---|
+| The frames' time | 10.4 s; 8.9 s | 11.4 s | 8.6 s |
+| Digests written | | 462 | 19 |
+| The journal | | 121 KB | 87 KB |
+
+- **A command's digest** costs about 2 ms (Stage 181's form: 2.0 ms on `lab.json`, 2.8 ms on the demo's bench near its
+  end), and a hand's pour gives a command a frame: a digest after each was a tenth more on the frames' time, about 2 ms
+  of a 120 Hz frame while pouring. So the screen writes one only where a quarter of the lab's second has passed since
+  the last, and after every refusal (`Journal::set_digest_every`); a tool and the tests, after every command. A
+  replay holds the commands between to the next digest, and names the last record that agreed.
+- **A checkpoint's save**: 7 to 9 ms (230 to 330 KB), once every five minutes of the screen's clock.
+- **The open run** (frames at one longest, nothing between) is held as one record: the cost play's 1,881 frames are
+  281 runs, broken by the pour's commands; at rest a whole minute is one.
 
 ## Phases
 
 | Phase | Topic | Status |
 |---|---|---|
-| 186.1 | `lab::Journal` and its records at the lab; `Lab::set_journal`; the formats declared | |
-| 186.2 | `lab::Replay`; D5 and its self-test; the demo's session and a recorded play replayed | |
-| 186.3 | The screen records: `Ui::record`, replacements at `Held`, checkpoints | |
-| 186.4 | `chem_tool replay`, its ctest; the C API; the Godot host's journals | |
-| 186.5 | GAME_SPEC §13.9 and §18 (D5), ARCHITECTURE, CHANGELOG, the roadmap's rows; the gate; the pre-land; the user's sign-off | |
+| 186.1 | `lab::Journal` and its records at the lab; `Lab::set_journal`; the formats declared | Done |
+| 186.2 | `lab::Replay`; D5 and its self-test; the demo's bench replayed | Done |
+| 186.3 | The screen records: `Ui::record`, replacements at `Held::place`, checkpoints; the cost play (on either thread) and an experiment chosen, replayed; a command's digest a quarter second at most | Done |
+| 186.4 | `chem_tool record` and `replay`, ctest `chem_tool_replay`; the C API and its smoke test; the Godot host's journals and a GUT test | Done |
+| 186.5 | GAME_SPEC §13.9, §14 and §18 (D5), ARCHITECTURE, CHANGELOG, the roadmap's rows; the gate; the pre-land; the user's sign-off | Docs done; the gate, the pre-land and the sign-off to come |
 
 ## Open
+
+- **The screen's layer** (input, frames' seconds, the screen's settings) and the visual replay with seeking:
+  T-EXP-4. The lab layer alone reproduces the lab; what was on the screen (the view, the panels) is not kept.
+- **Not compressed.** A journal is mostly its saves (each `open` and checkpoint holds one whole). Three hours with a
+  checkpoint every five minutes is some 36 saves, about 10 MB on the larger benches; the submission bundle (T-EXP-5)
+  compresses it whole.
+- **Journals are kept, all of them**, a file a run in `user://journals/`: nothing takes old ones away yet. How many
+  to keep (or for how long) is the user's call.
+- **Across architectures:** a gate that replays one build's journals on another (R-CORE-3) is still to come.
+- **Another build's journal** is advisory: `chem_tool replay` says so, and replays it anyway.

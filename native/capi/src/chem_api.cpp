@@ -847,6 +847,31 @@ const char *cg_ui_take_export(cg_ui *ui) {
 	return ui->text.c_str();
 }
 
+// (Stage 186, GAME_SPEC §13.9) the lab journal
+cg_status cg_ui_record(cg_ui *ui, const char *host) {
+	if (ui == nullptr || host == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_record: null ui or host");
+	}
+	ui->ui->record(host);
+	return CG_OK;
+}
+
+const char *cg_ui_take_journal(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->take_journal();
+	return ui->text.c_str();
+}
+
+cg_status cg_ui_mark_journal(cg_ui *ui) {
+	if (ui == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_mark_journal: null ui");
+	}
+	ui->ui->mark_journal();
+	return CG_OK;
+}
+
 const char *cg_ui_report(cg_ui *ui) {
 	if (ui == nullptr) {
 		fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_report: null ui");

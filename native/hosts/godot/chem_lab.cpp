@@ -55,6 +55,7 @@ void on_log(void *, const char *message) {
 
 ChemLab::~ChemLab() {
 	keep_progress(); // (the last frame's: Stage 164)
+	keep_journal(true); // (Stage 186: its mark, where it ends)
 	cg_ui_close(ui_);
 }
 
@@ -104,6 +105,45 @@ void ChemLab::set_progress_path(const godot::String &path) {
 
 godot::String ChemLab::get_progress_path() const {
 	return progress_path_;
+}
+
+void ChemLab::set_journals_folder(const godot::String &folder) {
+	journals_folder_ = folder;
+}
+
+godot::String ChemLab::get_journals_folder() const {
+	return journals_folder_;
+}
+
+godot::String ChemLab::journal_path() const {
+	return journal_path_;
+}
+
+// (Stage 186, GAME_SPEC §13.9) the journal's text written since the last frame, appended as it is, byte for byte;
+// flushed where a lab was placed or a checkpoint taken (so a run that ends badly keeps them), and at its end
+void ChemLab::keep_journal(bool last) {
+	if (ui_ == nullptr || journal_.is_null()) {
+		return;
+	}
+	if (last) {
+		cg_ui_mark_journal(ui_);
+	}
+	const char *text = cg_ui_take_journal(ui_);
+	const size_t size = std::strlen(text);
+	if (size > 0) {
+		godot::PackedByteArray bytes;
+		bytes.resize(static_cast<int64_t>(size));
+		std::memcpy(bytes.ptrw(), text, size);
+		journal_->store_buffer(bytes);
+		const std::string_view written(text, size);
+		if (last || written.find("\"r\":\"open\"") != std::string_view::npos || written.find("\"r\":\"checkpoint\"") != std::string_view::npos) {
+			journal_->flush();
+		}
+	}
+	if (last) {
+		journal_->close();
+		journal_.unref();
+	}
 }
 
 // progress through the experiments (Stage 55): written whenever it has changed
@@ -259,6 +299,19 @@ void ChemLab::_ready() {
 		}
 	}
 	progress_ = cg_ui_progress(ui_);
+	// (Stage 186) the lab journal, from the first frame: a file a run, named by the time
+	if (!journals_folder_.is_empty()) {
+		godot::DirAccess::make_dir_recursive_absolute(journals_folder_);
+		journal_path_ = journals_folder_.path_join(godot::Time::get_singleton()->get_datetime_string_from_system(false, false).replace(":", "-").replace("T", "_") + ".jsonl");
+		journal_ = godot::FileAccess::open(journal_path_, godot::FileAccess::WRITE);
+		if (journal_.is_null()) {
+			godot::UtilityFunctions::push_warning("ChemLab: the journal cannot be written to ", journal_path_);
+			journal_path_ = "";
+		} else {
+			cg_ui_record(ui_, "godot");
+			keep_journal();
+		}
+	}
 	// the optical pass: a compute shader over the whole screen, shown under what is painted over it
 	optics_ = memnew(godot::TextureRect);
 	optics_->set_size(godot::Vector2(1920.0f, 1080.0f));
@@ -302,6 +355,7 @@ void ChemLab::_process(double delta) {
 		keep_pictures();
 		keep_export();
 		keep_exports();
+		keep_journal(); // (Stage 186)
 		// (a play's frames are a 120 Hz display's, whatever this machine makes of them: the same play each time)
 		cg_ui_frame(ui_, cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta);
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
@@ -489,6 +543,7 @@ void ChemLab::frame(double seconds) {
 		cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 		keep_export();
 		keep_exports();
+		keep_journal(); // (Stage 186)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
@@ -725,6 +780,10 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_progress_path", "path"), &ChemLab::set_progress_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("get_progress_path"), &ChemLab::get_progress_path);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "progress_path"), "set_progress_path", "get_progress_path");
+	godot::ClassDB::bind_method(godot::D_METHOD("set_journals_folder", "folder"), &ChemLab::set_journals_folder);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
+	godot::ClassDB::bind_method(godot::D_METHOD("journal_path"), &ChemLab::journal_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("tutorial"), &ChemLab::tutorial);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_strict", "strict"), &ChemLab::set_strict);
 	godot::ClassDB::bind_method(godot::D_METHOD("experiment"), &ChemLab::experiment);

@@ -23,7 +23,7 @@
           "type": "string"
         },
         "host": {
-          "description": "what recorded it: godot, chem_tool, a test",
+          "description": "what recorded it: a host, chem_tool, a test",
           "type": "string"
         },
         "arch": {

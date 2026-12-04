@@ -214,7 +214,7 @@ public:
 	std::string take_export();
 	// (Stage 186, GAME_SPEC §13.9) The lab journal (lab/journal.hpp, "chem-journal/1"): from now on the screen records
 	// everything done to its lab and every lab that replaces it (opened, reset, chosen, a supply's copy taken back), with
-	// a checkpoint every five minutes of its clock. `host` names what records ("godot", a test). Again: nothing more.
+	// a checkpoint every five minutes of its clock. `host` names what records (a host, a tool, a test). Again: nothing more.
 	void record(std::string_view host);
 	bool recording() const;
 	// the journal's text written since the last take (all of it the first time; "" when the screen does not record)

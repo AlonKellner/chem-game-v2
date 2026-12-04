@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 186; the lab journal and its replay)
+
+- `docs/TDD_186_JOURNAL.md` (GAME_SPEC §13.9, §14, §18 D5; the roadmap's T-EXP-3; R-EXP-2). **No behaviour changes:**
+  a journal changes nothing in the lab it records; every digest and record as it was.
+- **The lab journal** (`lab/journal.hpp`, `chem-journal/1`): every command, run, advance and step setting a lab takes,
+  and every lab the screen places (opened, chosen, reset, a supply's copy taken back) with its save; a checkpoint every
+  five minutes of the screen's clock; a mark where it ends. Runs of whole steps at one longest are one record (D1).
+- **Its replay** (`lab::Replay`, `chem_tool replay`): every record held to what it recorded, bit for bit, checked or
+  not; the first difference named, with the last record that agreed and the checkpoint before it; seeking by the clock.
+- **D5: a journal replays to its marks**, with its self-test (a run a tick too long, a command's digit, a refusal that
+  would run, a mark's save). Held on the demo's bench, the cost play through the screen (on the screen's thread and on
+  the steps' own) and an experiment chosen; ctest `chem_tool_replay` (`chem_tool record`, then `replay`).
+- **Its cost:** a command's digest (about 2 ms) a quarter of the lab's second at most on the screen, and after every
+  refusal: the cost play's 462 commands give 19 digests, its frames' time as without; its journal 87 KB.
+- **The host** records from its first frame into `user://journals/<date>_<time>.jsonl` (C API: `cg_ui_record`,
+  `cg_ui_take_journal`, `cg_ui_mark_journal`).
+
 ## 0.184.0 (2026-12-04, Stage 184; the instruments as their components, on the lab's side)
 
 - `docs/TDD_184_INSTRUMENT_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its third part; R-LAB-1). **No behaviour

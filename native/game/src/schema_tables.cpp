@@ -991,7 +991,7 @@ const Object &journal() {
 			K("format", STRING).req().words({ "chem-journal/1" }).d("the format"),
 			K("build", STRING).req().d("the build that wrote it (a replay by another is advisory)"),
 			K("tables", STRING).req().d("the hash of the tables its labs are on"),
-			K("host", STRING).req().d("what recorded it: godot, chem_tool, a test"),
+			K("host", STRING).req().d("what recorded it: a host, chem_tool, a test"),
 			K("arch", STRING).req().d("the machine's architecture"),
 		},
 		.doc = "chem-journal/1 (Stage 186): everything done to a lab, a record a line after this header" };

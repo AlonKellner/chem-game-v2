@@ -18,7 +18,7 @@ namespace lab {
 // Thread-safe: a screen's stepping thread writes while its own thread may take the text.
 class Journal {
 public:
-	// the header: this build, the tables' hash, the host ("godot", "chem_tool", a test's name) and the architecture
+	// the header: this build, the tables' hash, the host ("chem_tool", a test's name, an engine's host) and the architecture
 	Journal(std::string_view host, const Lab &lab);
 
 	// (a command's digest is its cost: about 2 ms) written after every command (0, as opened), or only where `ticks` of
