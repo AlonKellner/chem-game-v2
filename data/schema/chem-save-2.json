@@ -1012,6 +1012,9 @@
         },
         "cap": {
           "type": "string"
+        },
+        "runs": {
+          "type": "boolean"
         }
       },
       "required": [

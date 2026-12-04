@@ -1,5 +1,52 @@
 # GAME_SPEC version history
 
+## Stage 179 (2026-12-04; GAME_SPEC stays 0.176.3: a test's fault, no behaviour of the game changes)
+
+- `docs/TDD_179_STREAM_TEST.md` (a fix of main after Stage 172: main's verification failed in the sanitizers' run).
+  A test of Stage 172's kept a reference into a temporary view and read it after it was freed
+  (`native/tests/game/test_stream.cpp`: its `item` helper now gives a copy). Nothing of the game changes.
+
+## 0.176.3 (2026-12-04, Stage 175; a rated reaction held by what its step held: its driver read at both ends of the step)
+
+- `docs/TDD_175_RATES_MEASURED.md` (GAME_SPEC §3 The step's length, §7 A rate read at both ends of its step, §18 P1;
+  the redesign's T-CORE-7 and T-CORE-15, each a first part; R-CORE-1). **Behaviour changes.** Every rated law
+  integrates its own species over a step and holds the rest, its driver, as the step began. A reaction that took what
+  its rate asked now has its driver read again as the step ends (`Simulation::rate_driver`, `close_rates`): the step
+  is made the trapezoid's (half the driver's change of what was asked, carried in the reaction's remainder), and the
+  guide holds the driver to 2 % of itself a step, by how much of the cell the step's extent was, in place of every
+  amount in the cell to a fiftieth (`GuideLimits::rate`; what is condensed there to a tenth, `measured`). The guide's
+  rule for a reaction that asked more than its cell held (Stage 125) counts only what took 1000 quanta or more: a
+  dried cake's last film held alum's and the ammine's crucibles at 1/240 s for 28,691 and 55,953 steps. P1 takes a
+  direction with no more left than its slack as spent (alum's dish, a film at the activity model's edge, reproduced
+  alone). On Stage 173's measure, every experiment at 100x: 163,978 steps to 140,275; 20 experiments with a point
+  beyond a resolution to 19, none new; at their worst points rate 132 steps to 32, rates 237 to 50, iodine_clock
+  130 to 34, solubility 290 to 94, standardise 203 to 45, the ammine 2397 to 797; freezing_point a quarter more
+  steps for a fifth of its error. The blue salt dissolving reads 0.0002 g from short steps where it read 0.010 g.
+  The demo's record is made again (one reading beyond its resolution, the crystals' 9.5745 g to 9.5637, 0.85 of a
+  resolution from its converged run where main stood 0.23); the pressure session's stands. Copper hydroxide's
+  blackening converges from 1/480 s (it had not, on main, to 1/1920 s): its test restated. Alum's tutorial asks
+  the beaker's water under 24 g after its pour, for 22.
+
+## 0.176.2 (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
+
+- `docs/TDD_172_LIP_STREAM.md` (GAME_SPEC §13 A pour by hand: A lip holds, A hand's pace; §12.3 A stream; §11 A pool
+  on any glass; §20; the roadmap's T-LIQ-2, R-LIQ-2). **A pour by hand changes; no record moves** (the sessions'
+  pours are scripts', which are as they were).
+  - A dry lip holds its liquid back until it stands a puddle's thickness over it (water 1.7 mm, by the law of
+    Stage 165), then lets go and runs on down to the lip.
+  - **A hand's pace.** A held vessel is turned fast while its liquid is far under the lip, slowly as it arrives, and
+    then by what the stream is short of a hand's rate (its nominal volume in 8 s): the bottle pours at 30 mL/s where
+    it ran at 300.
+  - **A stream over a lip is one body with its vessel's liquid** (the user's first look, 2026-12-04): a new surface
+    in both tracers, a path's shape whose section is an ellipse that changes along it, as deep as the mouth is wet
+    and as thick as the liquid stands over the lip where it leaves, a thread as it falls; of its vessel's complex,
+    begun under its surface, so nothing stands between them. It comes down on the middle of the first surface under
+    it (the liquid's, a vortex's foot, a pool's top, a pile's, the floor), the pouring vessel standing so that it
+    does; drawn no thinner than a pixel. A burette's, a pipette's and a funnel's outlets have their streams.
+  - **A little liquid in a turned vessel gathers** where its glass is lowest, a pool as thick as a puddle, where it
+    was drawn lying level, thinner than a pixel. The picture only.
+- New: `ItemView::drains_ml_s`; a save's `pours.runs` (written when set); `trace::stream`, `trace::Stream`,
+  `Patch::stream`; `OpticsTube::stream`; `contents::Lying::gathered`; `surface::Liquid::runs`.
 ## 0.176.1 (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
 
 - `docs/TDD_173_CONVERGED_AT_100X.md` (GAME_SPEC §3, §18 M4, §19; the redesign's T-CORE-15, its measure; R-CORE-1).

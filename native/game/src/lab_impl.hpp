@@ -99,6 +99,22 @@ inline double guide_scale() {
 }
 inline void scale_guide(chem::Simulation &sim) {
 	const double x = guide_scale();
+	// (Stage 175) LAB_GUIDE_RATE=r: a rate's driver may change by r of itself a step (0: no rate is measured, a cell
+	// with a rate keeps the amount's share, as until then): for the same comparisons
+	static const double rate = [] {
+		const char *v = std::getenv("LAB_GUIDE_RATE");
+		return v != nullptr ? std::atof(v) : -1.0;
+	}();
+	static const double measured = [] { // (and LAB_GUIDE_MEASURED=s: the share of an amount in a cell whose rates are measured)
+		const char *v = std::getenv("LAB_GUIDE_MEASURED");
+		return v != nullptr ? std::atof(v) : -1.0;
+	}();
+	if (rate >= 0.0 || measured >= 0.0) {
+		chem::Simulation::GuideLimits l = sim.guide_limits();
+		l.rate = rate >= 0.0 ? rate : l.rate;
+		l.measured = measured >= 0.0 ? measured : l.measured;
+		sim.set_guide_limits(l);
+	}
 	if (x != 1.0) {
 		chem::Simulation::GuideLimits l = sim.guide_limits();
 		l.kelvin *= x;
@@ -107,6 +123,8 @@ inline void scale_guide(chem::Simulation &sim) {
 		l.hidden_share *= x;
 		l.hidden_joules *= x;
 		l.apart *= x;
+		l.rate *= x; // (Stage 175)
+		l.measured *= x;
 		sim.set_guide_limits(l);
 	}
 }
@@ -243,6 +261,9 @@ struct Item {
 	EdgeId pour;
 	bool inverted = false;
 	double tilt = 0.0, cap = 0.0;
+	// (Stage 172, GAME_SPEC §13, A lip holds) a held pour's lip has let go: its liquid runs over it until none stands
+	// over it. A dry lip holds its liquid back until it stands a puddle's thickness over it (lab/surface.hpp).
+	bool runs = false;
 	double pour_left_m3 = -1.0; // a scripted pour's liquid still to run (below 0: no limit); not saved: a command waits it out
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): the edge its stirrer's work comes along, from the
@@ -883,8 +904,11 @@ struct Lab::Impl {
 	// once its flat section stands over the lip. m^3/s: of the liquid's own volume, and of the solids' own.
 	struct ByHand {
 		double turn = 0.0, head_cm = 0.0, liquid = 0.0, carried = 0.0, solids = 0.0, runs_ml_s = 0.0;
+		double hold_cm = 0.0; // (Stage 172) what its lip holds back now: nothing once it runs
 	};
 	ByHand by_hand(const Item &x, const glass::Vessel &g) const;
+	// (Stage 172) what a vessel's dry lip holds back, cm: a puddle's thickness of its liquid as it is
+	double lip_hold_cm(const Item &x) const;
 	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than
 	// the vessel holds below its lip there (Stage 33). The lab asks at every step, 300 of them a frame at 600
 	// times the clock's speed, and how the contents lie is a search of sixty volumes: a vessel held turned and

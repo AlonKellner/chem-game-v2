@@ -2141,7 +2141,8 @@ bool patch_within(int at, vec3 p) {
 	if (!(p.x >= box.x - TRACE_SLACK && p.x <= box.y + TRACE_SLACK && p.y >= hr.x - TRACE_SLACK && p.y <= hr.y + TRACE_SLACK && p.z >= box.z - TRACE_SLACK && p.z <= box.w + TRACE_SLACK)) {
 		return false;
 	}
-	bool torus = shape_vec(at + 1).w > 0.5;
+	float kind = shape_vec(at + 1).w;
+	bool torus = kind > 0.5 && kind < 1.5; // (Stage 172: 2 is a stream's surface, bounded as a quadric is)
 	if (hr.z > 0.0 || hr.w < 1.0e29 || torus) {
 		float rho = sqrt(p.x * p.x + p.z * p.z);
 		if (rho < hr.z - TRACE_SLACK || rho > hr.w + TRACE_SLACK) {
@@ -2168,6 +2169,12 @@ bool patch_within(int at, vec3 p) {
 // sixths of the pass's whole cost (measured). A quadratic's roots that just fail to be real are given as one
 // (`rough`: how far below zero its discriminant may be, for the arithmetic's own error): what follows a root
 // makes it exact, or finds it is none.
+#ifndef STREAM_HALVES
+#define STREAM_HALVES 22
+#endif
+#ifndef STREAM_NUDGE
+#define STREAM_NUDGE 1.0e-3
+#endif
 #ifndef TRACE_ROUGH
 #define TRACE_ROUGH 1.0e-4
 #endif
@@ -2638,6 +2645,232 @@ float member_k(int body, int core, float nm) {
 	return (core == 0 || lies_in(body)) && !prism ? row_at(set_of(body) * ROWS_PER_SET * ROW + LIQUID_K_ROW * ROW, nm) : 0.0;
 }
 
+// (Stage 172, GAME_SPEC §12.3, A stream; the truth's stream_radii, stream_at, stream_hit and stream_normal) A stream's
+// surface over a piece of its path: about the piece's centre-line (a run's y; an arc's circle about its frame's y) a
+// section that is an ellipse, changing along the path. Its numbers lie where a quadric's do: a = (its half-depth and
+// half-thickness where it leaves its vessel, its speed's head there), c the length it draws in over, l = (where along
+// the path it leaves, the path's length, its least half-thickness); the ring's vec4 = (how far the frame's origin is under
+// where it leaves, the room's up along the frame's y or x, along its z, where along the path the piece begins); then
+// an arc's radius (0: a run).
+// Its section at a length along the path where its centre-line has fallen so far: its half-depth, its half-thickness.
+vec2 stream_radii(int at, float s, float fallen) {
+	vec4 qa = shape_vec(at);
+	vec4 ql = shape_vec(at + 1);
+	float past = max(s - ql.x, 0.0);
+	float area = qa.x * qa.y / sqrt(1.0 + (past > 0.0 ? max(fallen, 0.0) : 0.0) / qa.z);
+	float deep = sqrt(area) + (qa.x - sqrt(qa.x * qa.y)) * exp(-past / qa.w);
+	float thick = max(area / deep, ql.z);
+	float first = clamp(s / qa.y, 0.0, 1.0);
+	float last = clamp((ql.y - s) / 0.03, 0.0, 1.0); // (0.03: STREAM_TAPER)
+	float nose = sqrt(first * last);
+	return vec2(max(deep * nose, 1.0e-6), max(thick * nose, 1.0e-6));
+}
+
+// at a place of its piece's frame: f, its half-depth and its half-thickness there, and how far across its section the
+// place is in the path's plane
+vec4 stream_at(int at, vec3 q) {
+	vec4 ring = shape_vec(at + 4);
+	float arc = shape_vec(at + 5).x;
+	float s = ring.w + q.y;
+	float n = q.x;
+	float d = q.z;
+	float fallen = ring.x - ring.y * q.y;
+	if (arc > 0.0) {
+		float rho = sqrt(q.x * q.x + q.z * q.z);
+		float c = rho > 0.0 ? q.x / rho : 1.0;
+		float sn = rho > 0.0 ? q.z / rho : 0.0;
+		s = ring.w + arc * atan(q.z, q.x);
+		n = rho - arc;
+		d = q.y;
+		fallen = ring.x - arc * (ring.y * c + ring.z * sn);
+	}
+	vec2 r = stream_radii(at, s, fallen);
+	return vec4(n * n / (r.y * r.y) + d * d / (r.x * r.x) - 1.0, r.x, r.y, n);
+}
+
+// Its nearest crossing after `after` and before `before`, within its bounds: along each stretch of the ray within the
+// piece's reach (an arc's ring; its box), a step each time no longer than the surface can be near and no shorter than
+// a share of the section's lesser radius (less outside it than in it), and halving where f changes sign.
+const float STREAM_STEP = 0.35;
+const float STREAM_LEAST = 0.05;
+const float STREAM_WITHIN = 0.25;
+const float STREAM_THIN = 0.02;
+float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
+	vec4 hr = shape_vec(at + 2);
+	vec4 box = shape_vec(at + 3);
+	float arc = shape_vec(at + 5).x;
+	vec4 span = vec4(-1.0e30, 1.0e30, 1.0, 0.0); // two stretches of the ray, the second empty
+	// (a ray more along an arc's axis than across it, as every ray from the eye is to a bend in the screen's plane, is
+	// held by the piece's box alone: its ring's quadratic is all rounding there in single precision, as a torus's)
+	if (arc > 0.0 && u.x * u.x + u.z * u.z >= 0.25) {
+		float r0 = max(0.0, hr.z - TRACE_SLACK);
+		float r1 = hr.w + TRACE_SLACK;
+		float a = u.x * u.x + u.z * u.z;
+		float b = 2.0 * (o.x * u.x + o.z * u.z);
+		float c = o.x * o.x + o.z * o.z;
+		span = vec4(1.0, 0.0, 1.0, 0.0);
+		if (a < 1.0e-18) {
+			if (!(c < r0 * r0 || c > r1 * r1)) {
+				span = vec4(-1.0e30, 1.0e30, 1.0, 0.0);
+			}
+		} else {
+			float disc1 = b * b - 4.0 * a * (c - r1 * r1);
+			if (disc1 > 0.0) {
+				float s1 = sqrt(disc1);
+				float disc0 = b * b - 4.0 * a * (c - r0 * r0);
+				if (r0 <= 0.0 || disc0 <= 0.0) {
+					span = vec4((-b - s1) / (2.0 * a), (-b + s1) / (2.0 * a), 1.0, 0.0);
+				} else {
+					float s0 = sqrt(disc0);
+					span = vec4((-b - s1) / (2.0 * a), (-b - s0) / (2.0 * a), (-b + s0) / (2.0 * a), (-b + s1) / (2.0 * a));
+				}
+			}
+		}
+	}
+	// and within its box
+	float t_lo = after;
+	float t_hi = before;
+	for (int axis = 0; axis < 3; axis++) {
+		float from = axis == 0 ? o.x : (axis == 1 ? o.y : o.z);
+		float way = axis == 0 ? u.x : (axis == 1 ? u.y : u.z);
+		float lo = (axis == 0 ? box.x : (axis == 1 ? hr.x : box.z)) - TRACE_SLACK;
+		float hi = (axis == 0 ? box.y : (axis == 1 ? hr.y : box.w)) + TRACE_SLACK;
+		if (abs(way) > 1.0e-18) {
+			float ta = (lo - from) / way;
+			float tb = (hi - from) / way;
+			t_lo = max(t_lo, min(ta, tb));
+			t_hi = min(t_hi, max(ta, tb));
+		} else if (from < lo || from > hi) {
+			t_hi = t_lo;
+		}
+	}
+	// One loop, its surface read at one place in it (what a pass's every pixel costs is by how much code its tracing
+	// holds, whether it comes to it or not: with the surface read at each of the stepping's and the halving's places
+	// a stirred vessel's frame, with no stream in it, was 3 ms longer on the GPU): each turn reads it at one place
+	// along the ray, the stretch's start, then a step on, or the middle of a step the surface was crossed in.
+	bool second = false;
+	float t0 = max(span.x, t_lo);
+	float t1 = min(span.y, t_hi);
+	if (!(t1 > t0)) {
+		second = true;
+		t0 = max(span.z, t_lo);
+		t1 = min(span.w, t_hi);
+	}
+	if (!(t1 > t0)) {
+		return -1.0;
+	}
+	bool started = false;
+	bool halving = false;
+	bool rising = false;
+	int halves = 0;
+	float t = t0; // the last place read on the way, what f was there and the section's lesser radius
+	float f = 0.0;
+	float least = STREAM_THIN;
+	float t_on = t0; // the step's end, read before its halving, and the same there
+	float f_on = 0.0;
+	float least_on = STREAM_THIN;
+	float lo = t0;
+	float hi = t0;
+	for (int i = 0; i < 144; i++) {
+		float stride = max(STREAM_STEP * abs(sqrt(max(f + 1.0, 0.0)) - 1.0), f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least;
+		float place = halving ? 0.5 * (lo + hi) : (started ? min(t + stride, t1) : t0);
+		vec4 here = stream_at(at, ray_point(o, u, place));
+		float lesser = max(min(here.y, here.z), STREAM_THIN);
+		bool moved = false; // whether the way has come to a new place
+		if (halving) {
+			if ((here.x >= 0.0) == rising) {
+				hi = place;
+			} else {
+				lo = place;
+			}
+			halves = halves + 1;
+			if (halves >= STREAM_HALVES) {
+				float root = 0.5 * (lo + hi);
+				if (root > after && root < before && patch_within(at, ray_point(o, u, root))) {
+					return root;
+				}
+				// (a crossing beyond its bounds: on from the step's end)
+				halving = false;
+				t = t_on;
+				f = f_on;
+				least = least_on;
+				moved = true;
+			}
+		} else if (!started) {
+			started = true;
+			t = place;
+			f = here.x;
+			least = lesser;
+		} else if ((f < 0.0) != (here.x < 0.0)) {
+			halving = true;
+			halves = 0;
+			rising = here.x >= 0.0;
+			lo = t;
+			hi = place;
+			t_on = place;
+			f_on = here.x;
+			least_on = lesser;
+		} else {
+			t = place;
+			f = here.x;
+			least = lesser;
+			moved = true;
+		}
+		if (moved && !(t < t1)) {
+			// the stretch's end: the ray's other stretch within an arc's ring, or none
+			if (second) {
+				return -1.0;
+			}
+			second = true;
+			started = false;
+			t0 = max(span.z, t_lo);
+			t1 = min(span.w, t_hi);
+			if (!(t1 > t0)) {
+				return -1.0;
+			}
+		}
+	}
+	return -1.0;
+}
+
+// its f's gradient at a place of its piece's frame: across the section in closed form, along the path by f a little
+// way on and a little way back at the same place of the section (the surface read at one place in a loop of three,
+// as the meeting's)
+vec3 stream_normal(int at, vec3 q) {
+	float arc = shape_vec(at + 5).x;
+	float rho = sqrt(q.x * q.x + q.z * q.z);
+	float ct = arc > 0.0 ? cos(STREAM_NUDGE / arc) : 1.0;
+	float st = arc > 0.0 ? sin(STREAM_NUDGE / arc) : 0.0;
+	vec4 here = vec4(0.0, 1.0, 1.0, 0.0);
+	float f_on = 0.0;
+	float f_back = 0.0;
+	for (int k = 0; k < 3; k++) {
+		float way = k == 0 ? 0.0 : (k == 1 ? 1.0 : -1.0);
+		vec3 p = arc > 0.0 ? vec3(q.x * (k == 0 ? 1.0 : ct) - way * st * q.z, q.y, way * st * q.x + q.z * (k == 0 ? 1.0 : ct)) : vec3(q.x, q.y + way * STREAM_NUDGE, q.z);
+		vec4 s = stream_at(at, p);
+		if (k == 0) {
+			here = s;
+		} else if (k == 1) {
+			f_on = s.x;
+		} else {
+			f_back = s.x;
+		}
+	}
+	float fd_across = 2.0 * here.w / (here.z * here.z);
+	float fs = (f_on - f_back) / (2.0 * STREAM_NUDGE);
+	if (arc > 0.0) {
+		float fd_deep = 2.0 * q.y / (here.y * here.y);
+		if (!(rho > 0.0)) {
+			return vec3(0.0, fd_deep, 0.0);
+		}
+		float c = q.x / rho;
+		float sn = q.z / rho;
+		fs = fs * arc / rho;
+		return vec3(fd_across * c - fs * sn, fd_deep, fd_across * sn + fs * c);
+	}
+	return vec3(fd_across, fs, 2.0 * q.z / (here.y * here.y));
+}
+
 // What becomes of one ray in one shape alone (Stage 33; Stage 83: a group of one, the group's tracer's own way in
 // one body's, kept apart for what its loop costs the GPU): where it last was and which way it went on (cm, the shape's
 // frame), what its surfaces passed, its path in the core, how far it went before it met the shape, its route
@@ -2669,7 +2902,13 @@ vec2 pieces_meet(int s, vec3 o, vec3 u) {
 			vec4 qa = shape_vec(at);
 			vec4 ql = shape_vec(at + 1);
 			if (ql.w > 0.5) {
-				float t = torus_meet(at, po, pu, TRACE_NEAR, best);
+				// (Stage 172: a stream's surface; a branch, not a choice of two values: a choice had both worked out)
+				float t = -1.0;
+				if (ql.w > 1.5) {
+					t = stream_meet(at, po, pu, TRACE_NEAR, best);
+				} else {
+					t = torus_meet(at, po, pu, TRACE_NEAR, best);
+				}
 				if (t > TRACE_NEAR && t < best) {
 					best = t;
 					hit = float(i);
@@ -2717,7 +2956,9 @@ vec3 piece_normal(int s, int hit, vec3 o) {
 	vec4 ql = shape_vec(at + 1);
 	vec3 q = piece_in(pat, o);
 	vec3 n = vec3(2.0 * qa.x * q.x + ql.x, 2.0 * qa.y * q.y + ql.y, 2.0 * qa.z * q.z + ql.z);
-	if (ql.w > 0.5) {
+	if (ql.w > 1.5) {
+		n = stream_normal(at, q); // (Stage 172)
+	} else if (ql.w > 0.5) {
 		vec4 ring = shape_vec(at + 4);
 		float rho = sqrt(q.x * q.x + q.z * q.z);
 		float k = rho > 0.0 ? 2.0 * (rho - ring.x) / rho : 0.0;

@@ -628,7 +628,7 @@ void Ui::frame(double seconds) {
 		if (m.down) {
 			m.eased = std::min(1.0, m.eased + seconds / Impl::EASE_SECONDS);
 			if (m.eased >= 1.0) {
-				m.tilt = std::min(1.0, m.tilt + seconds / Impl::TILT_SECONDS);
+				m.tilt = std::min(1.0, std::max(0.0, m.tilt + seconds * m.tilt_pace()));
 			}
 		} else if (m.tilt > 0.0) {
 			m.tilt = std::max(0.0, m.tilt - seconds / Impl::UNTILT_SECONDS);

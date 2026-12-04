@@ -8,6 +8,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <limits>
 
 using namespace chem;
@@ -555,6 +556,49 @@ TEST_CASE("invariants: P1 allows the rounding of a minor gas, and no more (Stage
 		t.after.cells[0].amount[steam] -= 1000 * slack;
 		t.after.cells[0].amount[static_cast<size_t>(builtin::nitrogen.index)] += 1000 * slack;
 		CHECK(has(check_P1(builtin_species(), t, equilibria), "P1"));
+	}
+}
+
+TEST_CASE("invariants: P1 takes a direction with no more left than its slack as spent: a film at the activity model's edge (Stage 175)") {
+	// alum's dish as its play left it (Stage 175): 31 uL of a film at 19.995 mol/kg, the edge of the activity model's
+	// range, where each reaction that would strengthen it stands with an affinity the edge holds. Its hydroxide's
+	// dissolution had 13 quanta of hydrogen ion to go with, four of extent, at 21 kJ/mol: the check asked the direction
+	// spent after four quanta, found one quantum of the ion left and an affinity still, and named it.
+	const struct {
+		const char *id;
+		int64_t quanta;
+	} held[] = { { "carbon_dioxide", 790817 }, { "water", 1702528925 }, { "steam", 6061953 }, { "nitrogen", 1488889526 }, { "oxygen", 395779653 }, { "hydrogen_ion", 13 },
+		{ "hydroxide_ion", 1 }, { "sulfate_ion", 197855590 }, { "hydrogen_sulfate_ion", 19890624 }, { "potassium_ion", 415469850 }, { "bicarbonate_ion", 2 }, { "carbon_dioxide_aq", 513 },
+		{ "aluminium_ion", 11 }, { "aluminium_hydroxo_ion", 65956 }, { "aluminium_hydroxide", 1856690 }, { "aluminium_tetrahydroxo", 1 }, { "hydrogen", 52323 }, { "ethanol", 283721 },
+		{ "ethanol_vapour", 119194 }, { "aluminium", 64150004 }, { "potassium_alum", 15814392250 }, { "alum_trihydrate", 618539 } };
+	const SpeciesTable &table = builtin_species();
+	World::Builder b(table);
+	const CellId cell = b.add_cell("dish");
+	for (const auto &h : held) {
+		const SpeciesId s = table.find(h.id);
+		REQUIRE(s.index >= 0);
+		b.set_amount(cell, s, Amount{ h.quanta });
+	}
+	b.set_temperature(cell, 292.8404);
+	auto world = b.build();
+	REQUIRE(world.has_value());
+	Simulation sim(std::move(*world), shipped_reactions());
+	const StepTrace honest = sim.step();
+	const std::vector<Reaction> equilibria = sim.equilibria();
+	const auto acid = static_cast<size_t>(table.find("hydrogen_ion").index), bisulfate = static_cast<size_t>(table.find("hydrogen_sulfate_ion").index),
+			   sulfate = static_cast<size_t>(table.find("sulfate_ion").index);
+	const int64_t slack = table.species_count() + 1;
+	REQUIRE(honest.after.cells[0].amount[acid] > 0);
+	REQUIRE(honest.after.cells[0].amount[acid] < 3 * slack); // (its dissolution's extent left: within the slack)
+	CHECK_FALSE(has(check_all(table, honest, equilibria), "P1"));
+	{
+		StepTrace t = honest; // far more acid than the slack, out of its bisulfate: the dissolution has a thousand quanta to go, and is named
+		t.after.cells[0].amount[acid] += 3000 * slack;
+		t.after.cells[0].amount[bisulfate] -= 3000 * slack;
+		t.after.cells[0].amount[sulfate] += 3000 * slack;
+		const Violations v = check_P1(table, t, equilibria);
+		CHECK(has(v, "P1"));
+		CHECK(std::any_of(v.begin(), v.end(), [](const std::string &m) { return m.find("aluminium_hydroxide_dissolution") != std::string::npos; }));
 	}
 }
 

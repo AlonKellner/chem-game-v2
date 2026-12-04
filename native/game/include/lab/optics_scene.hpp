@@ -4,6 +4,7 @@
 #include "chem/path.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_trace.hpp"
 
 #include <array>
 #include <cstdint>
@@ -190,6 +191,8 @@ struct OpticsSection {
 	chem::Path path;
 	double bore = 0.0, wall = 0.0, from = 0.0, to = 0.0; // metres
 	std::vector<std::pair<double, bool>> slugs;
+	// (Stage 172) a stream's: its form (its section's depth at the lip over nought), and then no bore and no wall
+	trace::Stream stream;
 };
 
 struct OpticsScene {
@@ -289,6 +292,9 @@ struct OpticsRelay {
 struct OpticsTube {
 	chem::Path path;
 	double bore = 0.0, wall = 0.0;
+	// (Stage 172, GAME_SPEC §12.3, A stream) a stream and no tube: its liquid's shape along the path (its form's depth
+	// at the lip over nought: lab/optics_trace.hpp, `trace::stream`), all of it its item's liquid, with no glass
+	trace::Stream stream;
 	struct Slug {
 		double to = 0.0;
 		bool liquid = false;
@@ -371,6 +377,9 @@ struct OpticsBody {
 	// room's scale. Its depth places the path's y = 0.
 	const OpticsTube *tubing = nullptr;
 	double tubing_from = 0.0, tubing_to = -1.0;
+	// (Stage 172) a path's body that is of no complex, whatever it overlaps: a stream's shoulder, traced by itself as
+	// the stream's lengths are (a pour's frame is then walked as it was, with no body standing in another)
+	bool apart = false;
 	// (Stage 96, GAME_SPEC §12.3, Tubing layers; the user, 2026-11-29) A bridge: a tube's section that goes across in
 	// depth from one layer's plane to another's is a member of every layer from `layer` to `layer_to` (-1: its one
 	// layer). The scene holds it once in each of them, at the same place in the room (its depth is from `layer`'s

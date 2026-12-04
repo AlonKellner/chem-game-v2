@@ -24,6 +24,9 @@ struct Liquid {
 	double length = 0.0; // the capillary length, cm
 	double wall_cos = 1.0; // the cosine of its angle of contact with glass it has wetted (a wall it stands at)
 	double dry_cos = 1.0; // and with dry glass, advancing (a floor it spreads over)
+	// (Stage 172) its vessel's pouring lip is wet, a stream running over it: what stands over the lip stands level to
+	// it (the stream is its edge there), where over a dry lip it comes down to the lip as a puddle's edge does
+	bool runs = false;
 };
 
 // A cell's liquid's, at its temperature (K): its capillary length from its surface tension and density, its angle

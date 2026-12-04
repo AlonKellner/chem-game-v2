@@ -284,7 +284,10 @@ Record<Item> make_item_record() {
 			.since(42)
 			.not_digested());
 	// a pour (Stage 27): what it pours into, down which edge, upside down or held at a tilt, its cap
-	f.push_back(object<Item>("pours", { whole<Item>("into", ITEM(pours_into)), ref<Item>("edge", ITEM(pour)), truth<Item>("inverted", ITEM(inverted)), num<Item>("tilt", ITEM(tilt)), num<Item>("cap", ITEM(cap)) })
+	// (Stage 172) and whether its lip has let go: a pour whose lip has not saves as before
+	f.push_back(some<Item>("pours",
+		{ whole<Item>("into", ITEM(pours_into)).always().req(), ref<Item>("edge", ITEM(pour)).always().req(), truth<Item>("inverted", ITEM(inverted)).always().req(),
+			num<Item>("tilt", ITEM(tilt)).always().req(), num<Item>("cap", ITEM(cap)).always().req(), truth<Item>("runs", ITEM(runs)).since(172) })
 			.when([](const Item &x) { return x.pours_into >= 0; })
 			.since(27));
 	unread_by_digest(f, { "mouth", "heats", "joint", "full", "valve", "capacity", "under", "on", "holds", "drains_to", "stirred", "burst", "wall_mm", "floor_mm",

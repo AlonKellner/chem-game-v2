@@ -378,3 +378,85 @@ TEST_CASE("pour: a vessel set upside down is drawn upside down over what it pour
 	CHECK(sum / compared < 1.5);
 	CHECK(visible <= compared / 100);
 }
+
+TEST_CASE("pour: a dry lip holds its liquid back until it stands a puddle's thickness over it; let go, it runs until none stands over it (Stage 172)") {
+	auto l = demo();
+	ok(*l, R"({"do": "hold", "item": "acid", "over": "flask"})");
+	std::string why;
+	const lab::glass::Vessel *bottle = lab::glass::find("bottle", 500.0);
+	REQUIRE(bottle != nullptr);
+	const double held = item(l->view(), "acid").condensed_ml, to_lip = tilt_to_lip(*bottle, held);
+	// what its lip holds: a puddle of the acid as it is (water's, nearly: 1.7 mm)
+	const lab::ItemView at_rest = item(l->view(), "acid");
+	const double hold = lab::surface::puddle(lab::surface::Liquid{ at_rest.capillary_cm, at_rest.wall_cos, at_rest.dry_cos });
+	MESSAGE("its lip holds " << 10.0 * hold << " mm of it");
+	CHECK(hold > 0.12);
+	CHECK(hold < 0.22);
+	// tilted until the acid stands over the lip by less than that: it stands there, and nothing runs
+	double tilt = to_lip;
+	for (int i = 0; i < 400; ++i) {
+		ok(*l, pour_at("acid", tilt));
+		if (item(l->view(), "acid").head_cm > 0.3 * hold) {
+			break;
+		}
+		tilt += 0.0005;
+	}
+	const lab::ItemView standing = item(l->view(), "acid");
+	REQUIRE(standing.head_cm > 0.0);
+	REQUIRE(standing.head_cm < hold);
+	CHECK(standing.pours_ml_s == 0.0);
+	REQUIRE(l->advance(120, why));
+	CHECK(liquid(*l, "flask") == 0.0);
+	CHECK(item(l->view(), "acid").head_cm == doctest::Approx(standing.head_cm).epsilon(1e-3));
+	// tilted on until it stands higher than the lip holds: it lets go, and runs as over a weir under all its head
+	for (int i = 0; i < 400 && item(l->view(), "acid").head_cm <= hold; ++i) {
+		tilt += 0.0005;
+		ok(*l, pour_at("acid", tilt));
+	}
+	const lab::ItemView going = item(l->view(), "acid");
+	REQUIRE(going.head_cm > hold);
+	CHECK(going.pours_ml_s == doctest::Approx(lab::contents::over_brim(bottle->mouth(), going.turn, going.head_cm)).epsilon(1e-9));
+	// held there, it runs on while its head falls under what a dry lip would hold, down to the lip
+	bool under_hold = false;
+	double last = going.head_cm;
+	for (int k = 0; k < 600; ++k) {
+		REQUIRE(l->advance(6, why));
+		const lab::ItemView now = item(l->view(), "acid");
+		under_hold = under_hold || (now.head_cm > 0.0 && now.head_cm < 0.5 * hold && now.pours_ml_s > 0.0);
+		CHECK(now.head_cm <= last + 1e-9);
+		last = now.head_cm;
+	}
+	CHECK(under_hold);
+	CHECK(last < 0.25 * hold);
+	CHECK(liquid(*l, "flask") > 0.0);
+	// upright, and tilted again to under what it holds: dry, its lip holds again
+	ok(*l, pour_at("acid", 0.0));
+	REQUIRE(l->advance(6, why));
+	double back = tilt_to_lip(*bottle, item(l->view(), "acid").condensed_ml);
+	for (int i = 0; i < 400; ++i) {
+		ok(*l, pour_at("acid", back));
+		if (item(l->view(), "acid").head_cm > 0.3 * hold) {
+			break;
+		}
+		back += 0.0005;
+	}
+	REQUIRE(item(l->view(), "acid").head_cm > 0.0);
+	REQUIRE(item(l->view(), "acid").head_cm < hold);
+	const double before = liquid(*l, "flask");
+	REQUIRE(l->advance(60, why));
+	CHECK(item(l->view(), "acid").pours_ml_s == 0.0);
+	CHECK(liquid(*l, "flask") == doctest::Approx(before).epsilon(1e-6));
+	// saved while it runs and loaded, it runs on as it would have
+	for (int i = 0; i < 400 && item(l->view(), "acid").head_cm <= hold; ++i) {
+		back += 0.0005;
+		ok(*l, pour_at("acid", back));
+	}
+	REQUIRE(l->advance(30, why));
+	REQUIRE(item(l->view(), "acid").pours_ml_s > 0.0);
+	auto loaded = lab::Lab::load(l->save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	REQUIRE(l->advance(120, why));
+	REQUIRE(loaded->advance(120, why));
+	CHECK(loaded->digest() == l->digest());
+	CHECK_FALSE(l->failed());
+}
