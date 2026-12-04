@@ -1,5 +1,6 @@
 // caps, controllers, trials, signals, links (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "state_tables.hpp"
 
 namespace lab {
 
@@ -516,22 +517,10 @@ auto Lab::Impl::part(const json &c, const char *key, std::optional<PartKind> kin
 	return true;
 }
 
-auto Lab::Impl::signals_json(bool exact) const -> json {
-	json out = links_json(parts, wires, rigs, exact);
-	json k = json::array();
-	for (const ControlSetting &x : controls) {
-		k.push_back({ { "item", x.item }, { "control", x.control }, { "value", exact ? json(bits(x.value)) : json(x.value) }, { "by", x.by }, { "step", x.step } });
-		put_ticks(k.back(), x.step, x.ticks); // (Stage 117: only where the clock is not its steps')
-	}
-	out["controls"] = k;
-	out["made"] = json::array();
-	for (const int64_t n : made) {
-		out["made"].push_back(n);
-	}
-	return out;
-}
+namespace {
 
-auto Lab::Impl::links_json(const std::vector<Part> &parts, const std::vector<Wire> &wires, const std::vector<Rig> &rigs, bool exact) -> json {
+// (Stage 177) the signals as the save wrote them by hand, until their records: LAB_SAVE_COMPARE holds the records to it
+json links_json_by_hand(const std::vector<Part> &parts, const std::vector<Wire> &wires, const std::vector<Rig> &rigs, bool exact) {
 	static const char *const OPS[] = { "above", "below", "at_least", "at_most", "reaches", "between", "outside" };
 	const auto num = [exact](double v) { return exact ? json(bits(v)) : json(v); };
 	const auto maybe = [&](const std::optional<double> &v) { return v ? num(*v) : json(nullptr); };
@@ -606,30 +595,8 @@ auto Lab::Impl::links_json(const std::vector<Part> &parts, const std::vector<Wir
 	return out;
 }
 
-auto Lab::Impl::signals_from(const json &j, std::string &why) -> bool {
-	if (!links_from(j, parts, wires, rigs, why)) {
-		return false;
-	}
-	for (const json &x : j.at("controls")) {
-		ControlSetting k;
-		k.item = x.at("item").get<std::string>();
-		k.control = x.at("control").get<std::string>();
-		k.by = x.at("by").get<std::string>();
-		k.step = x.at("step").get<int64_t>();
-		k.ticks = ticks_from(x, k.step);
-		if (!from_bits(x.at("value"), k.value)) {
-			why = "the save's signals hold a number that is not one";
-			return false;
-		}
-		controls.push_back(k);
-	}
-	for (size_t k = 0; k < static_cast<size_t>(PART_KINDS) && k < j.at("made").size(); ++k) {
-		made[k] = j.at("made").at(k).get<int64_t>();
-	}
-	return true;
-}
-
-auto Lab::Impl::links_from(const json &j, std::vector<Part> &parts, std::vector<Wire> &wires, std::vector<Rig> &rigs, std::string &why) -> bool {
+// (Stage 177) and as the save read them by hand
+bool links_from_by_hand(const json &j, std::vector<Part> &parts, std::vector<Wire> &wires, std::vector<Rig> &rigs, std::string &why) {
 	const auto exact = [&](const json &v, double &out) { return from_bits(v, out) || (why = "the save's signals hold a number that is not one", false); };
 	const auto maybe = [&](const json &v, std::optional<double> &out) {
 		if (v.is_null()) {
@@ -726,6 +693,128 @@ auto Lab::Impl::links_from(const json &j, std::vector<Part> &parts, std::vector<
 			return false;
 		}
 		rigs.push_back(r);
+	}
+	return true;
+}
+
+json controls_by_hand(const std::vector<ControlSetting> &controls, bool exact) {
+	json k = json::array();
+	for (const ControlSetting &x : controls) {
+		k.push_back({ { "item", x.item }, { "control", x.control }, { "value", exact ? json(bits(x.value)) : json(x.value) }, { "by", x.by }, { "step", x.step } });
+		put_ticks(k.back(), x.step, x.ticks); // (Stage 117: only where the clock is not its steps')
+	}
+	return k;
+}
+
+template <class T>
+json records_json(const std::vector<T> &list, const state::Record<T> &record, const state::Ctx &ctx) {
+	json out = json::array();
+	for (const T &x : list) {
+		json o = json::object();
+		record.write(x, o, ctx);
+		out.push_back(std::move(o));
+	}
+	return out;
+}
+
+template <class T>
+bool records_from(const json &j, std::vector<T> &list, const state::Record<T> &record, std::string &why) {
+	if (!j.is_array()) {
+		why = std::string("the save's ") + record.name() + "s are not a list";
+		return false;
+	}
+	for (const json &o : j) {
+		T x;
+		if (!o.is_object() || !record.read(o, x, state::Ctx{}, why)) {
+			why = why.empty() ? std::string("the save holds a ") + record.name() + " that cannot be read" : why;
+			return false;
+		}
+		list.push_back(std::move(x));
+	}
+	return true;
+}
+
+[[noreturn]] void differs(const char *what, const json &record, const json &hand) {
+	std::fprintf(stderr, "LAB_SAVE_COMPARE: %s: the records\n%s\nthe hand\n%s\n", what, record.dump().c_str(), hand.dump().c_str());
+	std::abort();
+}
+
+} // namespace
+
+auto Lab::Impl::signals_json(bool exact) const -> json {
+	json out = links_json(parts, wires, rigs, exact);
+	json k = records_json(controls, state::control_record(), state::Ctx{ 1, exact });
+	if (state::save_compare() && k != controls_by_hand(controls, exact)) {
+		differs("controls", k, controls_by_hand(controls, exact));
+	}
+	out["controls"] = k;
+	out["made"] = json::array();
+	for (const int64_t n : made) {
+		out["made"].push_back(n);
+	}
+	return out;
+}
+
+auto Lab::Impl::links_json(const std::vector<Part> &parts, const std::vector<Wire> &wires, const std::vector<Rig> &rigs, bool exact) -> json {
+	const state::Ctx ctx{ 1, exact };
+	json out;
+	out["parts"] = records_json(parts, state::part_record(), ctx);
+	out["wires"] = records_json(wires, state::wire_record(), ctx);
+	out["rigs"] = records_json(rigs, state::rig_record(), ctx);
+	if (state::save_compare() && out != links_json_by_hand(parts, wires, rigs, exact)) {
+		differs("signals", out, links_json_by_hand(parts, wires, rigs, exact));
+	}
+	return out;
+}
+
+auto Lab::Impl::signals_from(const json &j, std::string &why) -> bool {
+	if (!links_from(j, parts, wires, rigs, why)) {
+		return false;
+	}
+	const size_t had = controls.size();
+	if (!records_from(j.at("controls"), controls, state::control_record(), why)) {
+		return false;
+	}
+	if (state::save_compare()) {
+		std::vector<ControlSetting> hand;
+		for (const json &x : j.at("controls")) {
+			ControlSetting k;
+			k.item = x.at("item").get<std::string>();
+			k.control = x.at("control").get<std::string>();
+			k.by = x.at("by").get<std::string>();
+			k.step = x.at("step").get<int64_t>();
+			k.ticks = ticks_from(x, k.step);
+			from_bits(x.at("value"), k.value);
+			hand.push_back(k);
+		}
+		if (!std::equal(hand.begin(), hand.end(), controls.begin() + static_cast<std::ptrdiff_t>(had), controls.end())) {
+			differs("controls read", records_json(controls, state::control_record(), state::Ctx{}), records_json(hand, state::control_record(), state::Ctx{}));
+		}
+	}
+	for (size_t k = 0; k < static_cast<size_t>(PART_KINDS) && k < j.at("made").size(); ++k) {
+		made[k] = j.at("made").at(k).get<int64_t>();
+	}
+	return true;
+}
+
+auto Lab::Impl::links_from(const json &j, std::vector<Part> &parts, std::vector<Wire> &wires, std::vector<Rig> &rigs, std::string &why) -> bool {
+	const size_t p0 = parts.size(), w0 = wires.size(), r0 = rigs.size();
+	if (!records_from(j.at("parts"), parts, state::part_record(), why) || !records_from(j.at("wires"), wires, state::wire_record(), why) ||
+			!records_from(j.at("rigs"), rigs, state::rig_record(), why)) {
+		return false;
+	}
+	if (state::save_compare()) {
+		std::vector<Part> hp;
+		std::vector<Wire> hw;
+		std::vector<Rig> hr;
+		std::string hand_why;
+		const bool read = links_from_by_hand(j, hp, hw, hr, hand_why);
+		const std::vector<Part> rp(parts.begin() + static_cast<std::ptrdiff_t>(p0), parts.end());
+		const std::vector<Wire> rw(wires.begin() + static_cast<std::ptrdiff_t>(w0), wires.end());
+		const std::vector<Rig> rr(rigs.begin() + static_cast<std::ptrdiff_t>(r0), rigs.end());
+		if (!read || hp != rp || hw != rw || hr != rr) {
+			differs("signals read", links_json(rp, rw, rr, true), read ? links_json_by_hand(hp, hw, hr, true) : json(hand_why));
+		}
 	}
 	return true;
 }

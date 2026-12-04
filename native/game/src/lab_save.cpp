@@ -1,5 +1,6 @@
 // Lab::Impl::save, Lab::save, Lab::load (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "state_tables.hpp"
 
 namespace lab {
 
@@ -26,6 +27,330 @@ bool to_doubles(const json &j, std::vector<double> &out) {
 			return false;
 		}
 		out.push_back(v);
+	}
+	return true;
+}
+
+
+// (Stage 177) the item as the save wrote it by hand, until its record: LAB_SAVE_COMPARE holds the record to it
+json item_by_hand(const Item &item) {
+	json list = json::array();
+	list.push_back({ { "id", item.id }, { "kind", static_cast<int>(item.kind) }, { "cell", item.cell.index }, { "mouth", item.mouth.index }, { "full", bits(item.full) },
+			{ "heats", item.heats.index }, { "under", item.under }, { "valve", bits(item.valve) }, { "on", item.on }, { "joint", item.joint.index }, { "holds", item.holds },
+			{ "drains_to", item.drains_to }, { "stirred", item.stirred }, { "submitted", item.submitted }, { "place", static_cast<int>(item.place) }, { "col", item.col },
+			{ "row", item.row }, { "w", item.w }, { "h", item.h }, { "capacity", bits(item.capacity) }, { "burst", item.burst }, { "slot", item.slot },
+			{ "wall_mm", bits(item.wall_mm) }, { "floor_mm", bits(item.floor_mm) }, { "glassware", item.glassware }, { "nominal_ml", bits(item.nominal_ml) } });
+	if (item.kind == Kind::Stopper) { // a lab without a stopper or a cap on saves as before (Stage 28)
+		list.back()["hold_n"] = bits(item.hold_n);
+		if (item.bore_mm > 0.0) { // (Stage 108) a stopper with a hole through it
+			list.back()["bore_mm"] = bits(item.bore_mm);
+			list.back()["bore_length_mm"] = bits(item.bore_length_mm);
+		}
+		if (item.lid_mm > 0.0) { // (Stage 111) a lid
+			list.back()["lid_mm"] = bits(item.lid_mm);
+		}
+	}
+	if (!item.lamp.empty()) { // (Stage 85)
+		list.back()["lamp"] = item.lamp;
+	}
+	if (item.oven) {
+		list.back()["oven"] = true;
+	}
+	if (item.spirit.on) { // (Stage 124) a spirit burner: its cells, its edges, its glass, its match, its cap
+		const Item::Spirit &sp = item.spirit;
+		list.back()["spirit"] = { { "fuel", sp.fuel.index }, { "wick", sp.wick.index }, { "air", sp.air.index }, { "plume", sp.plume.index }, { "radiates", sp.radiates.index },
+			{ "match", sp.match.index }, { "feed", sp.feed.index }, { "glass_g", bits(sp.glass_g) }, { "radiant_fraction", bits(sp.radiant_fraction) }, { "struck", sp.struck },
+			{ "capped", sp.capped } };
+	}
+	if (!item.flame_load.empty()) { // (Stage 82) a flame with nothing in it saves as before
+		json load = json::array();
+		for (const auto &[el, mol] : item.flame_load) {
+			load.push_back({ el, bits(mol) });
+		}
+		list.back()["flame_load"] = load;
+	}
+	if (item.retired) { // (Stage 61)
+		list.back()["retired"] = true;
+	}
+	if (item.screwed) {
+		list.back()["screwed"] = true;
+	}
+	if (item.landed != 0) { // (Stage 47)
+		list.back()["landed"] = item.landed;
+	}
+	if (item.stands_in >= 0) { // (Stage 71) standing in a vessel: its facing edges are the world's
+		list.back()["stands_in"] = item.stands_in;
+	}
+	if (!item.rings.empty()) { // its wall's rings (Stage 53)
+		json rings = json::array();
+		for (const CellId r : item.rings) {
+			rings.push_back(r.index);
+		}
+		list.back()["rings"] = std::move(rings);
+		if (item.floor_nucleating) {
+			list.back()["nucleating"] = true;
+		}
+	}
+	if (item.stirs.index >= 0) { // (Stage 32)
+		list.back()["stirs"] = item.stirs.index;
+	}
+	if (item.pump.index >= 0) { // (Stage 101) a bell jar's pump
+		list.back()["pump"] = { item.pump.index, item.pump_work.index, item.pumping };
+	}
+	if (item.plunges.index >= 0) { // (Stage 79) a syringe's plunger, and its tube
+		list.back()["plunges"] = item.plunges.index;
+		list.back()["plunger"] = { item.hand, item.locked, bits(item.hand_m3), bits(item.lock_m3) };
+		if (item.tube >= 0) {
+			list.back()["tube"] = { item.tube, item.tubing.index };
+		}
+	}
+
+	if (item.swirl > 0.0 || item.suspended > 0.0) {
+		list.back()["swirl"] = bits(item.swirl);
+		list.back()["suspended"] = bits(item.suspended);
+		list.back()["swirl_holds"] = { bits(item.swirl_for), bits(item.swirl_most), bits(item.swirl_lifts), bits(item.settles) };
+	}
+	if (item.kind == Kind::Balance) { // (Stage 50)
+		list.back()["balance"] = { { "model", item.model }, { "tare", bits(item.tare) } };
+	}
+	if (item.kind == Kind::Electrode) { // (Stage 110)
+		list.back()["material"] = item.material;
+	}
+	if (item.kind == Kind::Resistor) { // (Stage 140)
+		list.back()["ohms"] = bits(item.ohms);
+	}
+	if (item.kind == Kind::Supply) { // (Stage 151)
+		list.back()["supply"] = { bits(item.set_volts), bits(item.set_amps) };
+	}
+	if (item.kind == Kind::Spectro) { // (Stage 55)
+		list.back()["spectro"] = { bits(item.nm), bits(item.blank), bits(item.blank_nm) };
+		if (std::isfinite(item.holder_c)) { // (Stage 56)
+			list.back()["holder_c"] = bits(item.holder_c);
+		}
+	}
+	if (!item.label.empty()) {
+		list.back()["label"] = item.label;
+	}
+	if (outlet_of(item) != nullptr && item.pours_into < 0 && item.cap != 0.0) { // a burette's stopcock (Stage 52)
+		list.back()["stopcock"] = bits(item.cap);
+	}
+	if (!std::isnan(item.read_kelvin)) { // its thermometer by instruments (Stage 52)
+		list.back()["thermometer"] = bits(item.read_kelvin);
+	}
+	if (item.kind == Kind::Thermal) { // a camera's frame and settings (Stage 48)
+		const ThermalSettings &t = item.thermal;
+		list.back()["thermal"] = { { "room", t.frame_room }, { "at", { bits(t.frame_x), bits(t.frame_y) } }, { "palette", t.palette }, { "emissivity", bits(t.emissivity) },
+			{ "reflected", t.reflected_c ? json(bits(*t.reflected_c)) : json(nullptr) }, { "markers", t.markers }, { "locked", t.locked }, { "level", bits(t.level_c) },
+			{ "span", bits(t.span_c) }, { "gain", t.gain } };
+	}
+	if (item.kind == Kind::Viewer && (!item.probe_on.empty() || item.probe_room)) { // a lab without a viewer saves as before (Stage 42)
+		list.back()["probe"] = { { "on", item.probe_on }, { "room", item.probe_room }, { "at", { bits(item.probe_u), bits(item.probe_v) } } };
+	}
+	if (item.pours_into >= 0) { // a lab without a pour saves as before (Stage 27)
+		list.back()["pours"] = { { "into", item.pours_into }, { "edge", item.pour.index }, { "inverted", item.inverted }, { "tilt", bits(item.tilt) }, { "cap", bits(item.cap) } };
+	}
+	return list.back();
+}
+
+// (Stage 177) and as the save read it by hand
+bool item_by_hand(const json &j, Item &item, std::string &why) {
+	item.id = j.at("id").get<std::string>();
+	const int kind = j.at("kind").get<int>(), place = j.at("place").get<int>();
+	if (kind < 0 || kind > static_cast<int>(Kind::Resistor) || place < 0 || place > static_cast<int>(Place::In)) {
+		why = "the save names a kind of item or a place that there is not";
+		return false;
+	}
+	item.kind = static_cast<Kind>(kind);
+	item.place = static_cast<Place>(place);
+	item.cell = CellId{ j.at("cell").get<int32_t>() };
+	item.landed = j.value("landed", 0);
+	if (j.contains("rings")) { // (Stage 53: its contacts found again from the edges at its first step)
+		for (const json &r : j.at("rings")) {
+			item.rings.push_back(CellId{ r.get<int32_t>() });
+		}
+	}
+	item.floor_nucleating = j.value("nucleating", false);
+
+	item.mouth = EdgeId{ j.at("mouth").get<int32_t>() };
+	item.heats = EdgeId{ j.at("heats").get<int32_t>() };
+	item.joint = EdgeId{ j.at("joint").get<int32_t>() };
+	item.under = j.at("under").get<int>();
+	item.on = j.at("on").get<int>();
+	item.holds = j.at("holds").get<int>();
+	item.drains_to = j.at("drains_to").get<int>();
+	if (j.contains("pours")) {
+		const json &pj = j.at("pours");
+		item.pours_into = pj.at("into").get<int>();
+		item.pour = EdgeId{ pj.at("edge").get<int32_t>() };
+		item.inverted = pj.at("inverted").get<bool>();
+		if (!from_bits(pj.at("tilt"), item.tilt) || !from_bits(pj.at("cap"), item.cap)) {
+			why = "the save holds a number that is not one";
+			return false;
+		}
+	}
+	item.stirred = j.at("stirred").get<bool>();
+	item.stirs = EdgeId{ j.value("stirs", -1) };
+	item.plunges = EdgeId{ j.value("plunges", -1) }; // (Stage 79)
+	if (j.contains("pump")) { // (Stage 101)
+		const json &pj = j.at("pump");
+		if (!pj.is_array() || pj.size() != 3 || !pj.at(0).is_number_integer() || !pj.at(1).is_number_integer() || !pj.at(2).is_boolean()) {
+			why = "the save holds a pump that is none";
+			return false;
+		}
+		item.pump = EdgeId{ pj.at(0).get<int32_t>() };
+		item.pump_work = EdgeId{ pj.at(1).get<int32_t>() };
+		item.pumping = pj.at(2).get<bool>();
+	}
+	if (j.contains("plunger")) {
+		const json &pj = j.at("plunger");
+		if (!pj.is_array() || pj.size() != 4 || !from_bits(pj.at(2), item.hand_m3) || !from_bits(pj.at(3), item.lock_m3)) {
+			why = "the save holds a number that is not one";
+			return false;
+		}
+		item.hand = pj.at(0).get<bool>();
+		item.locked = pj.at(1).get<bool>();
+	}
+	if (j.contains("tube")) {
+		item.tube = j.at("tube").at(0).get<int>();
+		item.tubing = EdgeId{ j.at("tube").at(1).get<int32_t>() };
+	}
+	if ((j.contains("swirl") && !from_bits(j.at("swirl"), item.swirl)) || (j.contains("suspended") && !from_bits(j.at("suspended"), item.suspended)) ||
+			(j.contains("swirl_holds") && (!from_bits(j.at("swirl_holds").at(0), item.swirl_for) || !from_bits(j.at("swirl_holds").at(1), item.swirl_most) ||
+												  !from_bits(j.at("swirl_holds").at(2), item.swirl_lifts) || !from_bits(j.at("swirl_holds").at(3), item.settles)))) {
+		why = "the save holds a number that is not one";
+		return false;
+	}
+	item.submitted = j.at("submitted").get<bool>();
+	item.stands_in = j.value("stands_in", -1); // (Stage 71)
+	item.retired = j.value("retired", false); // (Stage 61)
+	item.col = j.at("col").get<int>();
+	item.row = j.at("row").get<int>();
+	item.w = j.value("w", 1);
+	item.h = j.value("h", 1);
+	item.burst = j.at("burst").get<bool>();
+	item.slot = j.value("slot", 0);
+	item.glassware = j.value("glassware", "");
+	item.screwed = j.value("screwed", false);
+	item.label = j.value("label", "");
+	if (j.contains("thermometer") && !from_bits(j.at("thermometer"), item.read_kelvin)) { // (Stage 52)
+		why = "the save holds a number that is not one";
+		return false;
+	}
+	if (j.contains("stopcock") && !from_bits(j.at("stopcock"), item.cap)) { // (Stage 52)
+		why = "the save holds a number that is not one";
+		return false;
+	}
+	if (j.contains("ohms") && !from_bits(j.at("ohms"), item.ohms)) {
+		why = "the save's resistor \"" + item.id + "\" has no ohms a save gives"; // (Stage 140)
+		return false;
+	}
+	if (j.contains("supply") && (!j.at("supply").is_array() || j.at("supply").size() != 2 || !from_bits(j.at("supply")[0], item.set_volts) || !from_bits(j.at("supply")[1], item.set_amps))) {
+		why = "the save's supply \"" + item.id + "\" is not set as a save sets it"; // (Stage 151)
+		return false;
+	}
+	if (j.contains("material")) { // (Stage 110) an electrode's
+		item.material = j.at("material").get<std::string>();
+		if (item.kind != Kind::Electrode || chem::material_of(item.material) < 0) {
+			why = "the save names an electrode's material that there is not";
+			return false;
+		}
+	}
+	if (j.contains("balance")) { // (Stage 50)
+		item.model = j.at("balance").at("model").get<std::string>();
+		if (instruments::balance(item.model) == nullptr || !from_bits(j.at("balance").at("tare"), item.tare)) {
+			why = "the save names a balance that there is not, or holds a number that is not one";
+			return false;
+		}
+	}
+	if (j.contains("spectro") && (!j.at("spectro").is_array() || j.at("spectro").size() != 3 || !from_bits(j.at("spectro").at(0), item.nm) ||
+				!from_bits(j.at("spectro").at(1), item.blank) || !from_bits(j.at("spectro").at(2), item.blank_nm))) { // (Stage 55)
+		why = "the save holds a number that is not one";
+		return false;
+	}
+	if (j.contains("holder_c") && !from_bits(j.at("holder_c"), item.holder_c)) { // (Stage 56)
+		why = "the save holds a number that is not one";
+		return false;
+	}
+	if (item.kind == Kind::Balance && item.model.empty()) {
+		why = "the save's balance has no model";
+		return false;
+	}
+	if (j.contains("thermal")) {
+		const json &tj = j.at("thermal");
+		ThermalSettings &t = item.thermal;
+		double reflected = 0.0;
+		t.frame_room = tj.at("room").get<bool>();
+		t.palette = tj.at("palette").get<std::string>();
+		t.markers = tj.at("markers").get<bool>();
+		t.locked = tj.at("locked").get<bool>();
+		t.gain = tj.at("gain").get<std::string>();
+		if (!from_bits(tj.at("at").at(0), t.frame_x) || !from_bits(tj.at("at").at(1), t.frame_y) || !from_bits(tj.at("emissivity"), t.emissivity) || !from_bits(tj.at("level"), t.level_c) ||
+				!from_bits(tj.at("span"), t.span_c) || (!tj.at("reflected").is_null() && !from_bits(tj.at("reflected"), reflected))) {
+			why = "the save holds a number that is not one";
+			return false;
+		}
+		if (!tj.at("reflected").is_null()) {
+			t.reflected_c = reflected;
+		}
+	}
+	if (j.contains("probe")) {
+		const json &pj = j.at("probe");
+		item.probe_on = pj.at("on").get<std::string>();
+		item.probe_room = pj.at("room").get<bool>();
+		if (!from_bits(pj.at("at").at(0), item.probe_u) || !from_bits(pj.at("at").at(1), item.probe_v)) {
+			why = "the save holds a number that is not one";
+			return false;
+		}
+	}
+	if ((j.contains("bore_mm") && !from_bits(j.at("bore_mm"), item.bore_mm)) || (j.contains("bore_length_mm") && !from_bits(j.at("bore_length_mm"), item.bore_length_mm)) ||
+			(j.contains("lid_mm") && !from_bits(j.at("lid_mm"), item.lid_mm))) {
+		why = "the save holds a number that is not one";
+		return false;
+	}
+	if (j.contains("hold_n") && !from_bits(j.at("hold_n"), item.hold_n)) {
+		why = "the save holds a number that is not one";
+		return false;
+	}
+	if (j.contains("spirit")) { // (Stage 124)
+		const json &sp = j.at("spirit");
+		Item::Spirit &x = item.spirit;
+		x.on = true;
+		x.fuel = CellId{ sp.at("fuel").get<int32_t>() };
+		x.wick = CellId{ sp.at("wick").get<int32_t>() };
+		x.air = EdgeId{ sp.at("air").get<int32_t>() };
+		x.plume = EdgeId{ sp.at("plume").get<int32_t>() };
+		x.radiates = EdgeId{ sp.at("radiates").get<int32_t>() };
+		x.match = EdgeId{ sp.at("match").get<int32_t>() };
+		x.feed = EdgeId{ sp.at("feed").get<int32_t>() };
+		x.struck = sp.at("struck").get<int64_t>();
+		x.capped = sp.at("capped").get<bool>();
+		if (!from_bits(sp.at("glass_g"), x.glass_g) || !from_bits(sp.at("radiant_fraction"), x.radiant_fraction)) {
+			why = "the save holds a number that is not one";
+			return false;
+		}
+	}
+	item.oven = j.value("oven", false); // (Stage 85)
+	if (j.contains("lamp")) { // (Stage 85)
+		item.lamp = j.at("lamp").is_string() ? j.at("lamp").get<std::string>() : std::string();
+		if (!lamps::has(item.lamp)) {
+			why = "the save holds a lamp of no gas the tables have";
+			return false;
+		}
+	}
+	if (j.contains("flame_load")) { // (Stage 82)
+		for (const json &e : j.at("flame_load")) {
+			double mol = 0.0;
+			if (!e.is_array() || e.size() != 2 || !e.at(0).is_string() || !from_bits(e.at(1), mol)) {
+				why = "the save holds a flame's load that is not one";
+				return false;
+			}
+			item.flame_load.emplace_back(e.at(0).get<std::string>(), mol);
+		}
+	}
+	if ((j.contains("nominal_ml") && !from_bits(j.at("nominal_ml"), item.nominal_ml)) || !from_bits(j.at("full"), item.full) || !from_bits(j.at("valve"), item.valve) || !from_bits(j.at("capacity"), item.capacity)
+			|| (j.contains("wall_mm") && !from_bits(j.at("wall_mm"), item.wall_mm)) || (j.contains("floor_mm") && !from_bits(j.at("floor_mm"), item.floor_mm))) {
+		why = "the save holds a number that is not one";
+		return false;
 	}
 	return true;
 }
@@ -188,120 +513,13 @@ json Lab::Impl::save() const {
 	}
 	json list = json::array();
 	for (const Item &item : items) {
-		list.push_back({ { "id", item.id }, { "kind", static_cast<int>(item.kind) }, { "cell", item.cell.index }, { "mouth", item.mouth.index }, { "full", bits(item.full) },
-				{ "heats", item.heats.index }, { "under", item.under }, { "valve", bits(item.valve) }, { "on", item.on }, { "joint", item.joint.index }, { "holds", item.holds },
-				{ "drains_to", item.drains_to }, { "stirred", item.stirred }, { "submitted", item.submitted }, { "place", static_cast<int>(item.place) }, { "col", item.col },
-				{ "row", item.row }, { "w", item.w }, { "h", item.h }, { "capacity", bits(item.capacity) }, { "burst", item.burst }, { "slot", item.slot },
-				{ "wall_mm", bits(item.wall_mm) }, { "floor_mm", bits(item.floor_mm) }, { "glassware", item.glassware }, { "nominal_ml", bits(item.nominal_ml) } });
-		if (item.kind == Kind::Stopper) { // a lab without a stopper or a cap on saves as before (Stage 28)
-			list.back()["hold_n"] = bits(item.hold_n);
-			if (item.bore_mm > 0.0) { // (Stage 108) a stopper with a hole through it
-				list.back()["bore_mm"] = bits(item.bore_mm);
-				list.back()["bore_length_mm"] = bits(item.bore_length_mm);
-			}
-			if (item.lid_mm > 0.0) { // (Stage 111) a lid
-				list.back()["lid_mm"] = bits(item.lid_mm);
-			}
+		json o = json::object();
+		state::item_record().write(item, o, state::Ctx{ 1 });
+		if (state::save_compare() && o != item_by_hand(item)) { // (Stage 177) the record writes what the hand did
+			std::fprintf(stderr, "LAB_SAVE_COMPARE: item %s: the record writes\n%s\nthe hand wrote\n%s\n", item.id.c_str(), o.dump().c_str(), item_by_hand(item).dump().c_str());
+			std::abort();
 		}
-		if (!item.lamp.empty()) { // (Stage 85)
-			list.back()["lamp"] = item.lamp;
-		}
-		if (item.oven) {
-			list.back()["oven"] = true;
-		}
-		if (item.spirit.on) { // (Stage 124) a spirit burner: its cells, its edges, its glass, its match, its cap
-			const Item::Spirit &sp = item.spirit;
-			list.back()["spirit"] = { { "fuel", sp.fuel.index }, { "wick", sp.wick.index }, { "air", sp.air.index }, { "plume", sp.plume.index }, { "radiates", sp.radiates.index },
-				{ "match", sp.match.index }, { "feed", sp.feed.index }, { "glass_g", bits(sp.glass_g) }, { "radiant_fraction", bits(sp.radiant_fraction) }, { "struck", sp.struck },
-				{ "capped", sp.capped } };
-		}
-		if (!item.flame_load.empty()) { // (Stage 82) a flame with nothing in it saves as before
-			json load = json::array();
-			for (const auto &[el, mol] : item.flame_load) {
-				load.push_back({ el, bits(mol) });
-			}
-			list.back()["flame_load"] = load;
-		}
-		if (item.retired) { // (Stage 61)
-			list.back()["retired"] = true;
-		}
-		if (item.screwed) {
-			list.back()["screwed"] = true;
-		}
-		if (item.landed != 0) { // (Stage 47)
-			list.back()["landed"] = item.landed;
-		}
-		if (item.stands_in >= 0) { // (Stage 71) standing in a vessel: its facing edges are the world's
-			list.back()["stands_in"] = item.stands_in;
-		}
-		if (!item.rings.empty()) { // its wall's rings (Stage 53)
-			json rings = json::array();
-			for (const CellId r : item.rings) {
-				rings.push_back(r.index);
-			}
-			list.back()["rings"] = std::move(rings);
-			if (item.floor_nucleating) {
-				list.back()["nucleating"] = true;
-			}
-		}
-		if (item.stirs.index >= 0) { // (Stage 32)
-			list.back()["stirs"] = item.stirs.index;
-		}
-		if (item.pump.index >= 0) { // (Stage 101) a bell jar's pump
-			list.back()["pump"] = { item.pump.index, item.pump_work.index, item.pumping };
-		}
-		if (item.plunges.index >= 0) { // (Stage 79) a syringe's plunger, and its tube
-			list.back()["plunges"] = item.plunges.index;
-			list.back()["plunger"] = { item.hand, item.locked, bits(item.hand_m3), bits(item.lock_m3) };
-			if (item.tube >= 0) {
-				list.back()["tube"] = { item.tube, item.tubing.index };
-			}
-		}
-
-		if (item.swirl > 0.0 || item.suspended > 0.0) {
-			list.back()["swirl"] = bits(item.swirl);
-			list.back()["suspended"] = bits(item.suspended);
-			list.back()["swirl_holds"] = { bits(item.swirl_for), bits(item.swirl_most), bits(item.swirl_lifts), bits(item.settles) };
-		}
-		if (item.kind == Kind::Balance) { // (Stage 50)
-			list.back()["balance"] = { { "model", item.model }, { "tare", bits(item.tare) } };
-		}
-		if (item.kind == Kind::Electrode) { // (Stage 110)
-			list.back()["material"] = item.material;
-		}
-		if (item.kind == Kind::Resistor) { // (Stage 140)
-			list.back()["ohms"] = bits(item.ohms);
-		}
-		if (item.kind == Kind::Supply) { // (Stage 151)
-			list.back()["supply"] = { bits(item.set_volts), bits(item.set_amps) };
-		}
-		if (item.kind == Kind::Spectro) { // (Stage 55)
-			list.back()["spectro"] = { bits(item.nm), bits(item.blank), bits(item.blank_nm) };
-			if (std::isfinite(item.holder_c)) { // (Stage 56)
-				list.back()["holder_c"] = bits(item.holder_c);
-			}
-		}
-		if (!item.label.empty()) {
-			list.back()["label"] = item.label;
-		}
-		if (outlet_of(item) != nullptr && item.pours_into < 0 && item.cap != 0.0) { // a burette's stopcock (Stage 52)
-			list.back()["stopcock"] = bits(item.cap);
-		}
-		if (!std::isnan(item.read_kelvin)) { // its thermometer by instruments (Stage 52)
-			list.back()["thermometer"] = bits(item.read_kelvin);
-		}
-		if (item.kind == Kind::Thermal) { // a camera's frame and settings (Stage 48)
-			const ThermalSettings &t = item.thermal;
-			list.back()["thermal"] = { { "room", t.frame_room }, { "at", { bits(t.frame_x), bits(t.frame_y) } }, { "palette", t.palette }, { "emissivity", bits(t.emissivity) },
-				{ "reflected", t.reflected_c ? json(bits(*t.reflected_c)) : json(nullptr) }, { "markers", t.markers }, { "locked", t.locked }, { "level", bits(t.level_c) },
-				{ "span", bits(t.span_c) }, { "gain", t.gain } };
-		}
-		if (item.kind == Kind::Viewer && (!item.probe_on.empty() || item.probe_room)) { // a lab without a viewer saves as before (Stage 42)
-			list.back()["probe"] = { { "on", item.probe_on }, { "room", item.probe_room }, { "at", { bits(item.probe_u), bits(item.probe_v) } } };
-		}
-		if (item.pours_into >= 0) { // a lab without a pour saves as before (Stage 27)
-			list.back()["pours"] = { { "into", item.pours_into }, { "edge", item.pour.index }, { "inverted", item.inverted }, { "tilt", bits(item.tilt) }, { "cap", bits(item.cap) } };
-		}
+		list.push_back(std::move(o));
 	}
 	bench["items"] = list;
 	json happened = json::array();
@@ -613,203 +831,20 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		}
 		for (const json &j : bench.at("items")) {
 			Item item;
-			item.id = j.at("id").get<std::string>();
-			const int kind = j.at("kind").get<int>(), place = j.at("place").get<int>();
-			if (kind < 0 || kind > static_cast<int>(Kind::Resistor) || place < 0 || place > static_cast<int>(Place::In)) {
-				why = "the save names a kind of item or a place that there is not";
+			if (!state::item_record().read(j, item, state::Ctx{ 1 }, why)) {
 				return nullptr;
 			}
-			item.kind = static_cast<Kind>(kind);
-			item.place = static_cast<Place>(place);
-			item.cell = CellId{ j.at("cell").get<int32_t>() };
-			item.landed = j.value("landed", 0);
-			if (j.contains("rings")) { // (Stage 53: its contacts found again from the edges at its first step)
-				for (const json &r : j.at("rings")) {
-					item.rings.push_back(CellId{ r.get<int32_t>() });
+			if (state::save_compare()) { // (Stage 177) and reads what the hand did
+				Item by_hand;
+				std::string hand_why;
+				json a = json::object(), c = json::object();
+				const bool read = item_by_hand(j, by_hand, hand_why);
+				state::item_record().write(item, a, state::Ctx{ 1 });
+				state::item_record().write(by_hand, c, state::Ctx{ 1 });
+				if (!read || a != c || by_hand.spirit.on != item.spirit.on) {
+					std::fprintf(stderr, "LAB_SAVE_COMPARE: item %s read: the record\n%s\nthe hand (%s)\n%s\n", item.id.c_str(), a.dump().c_str(), hand_why.c_str(), c.dump().c_str());
+					std::abort();
 				}
-			}
-			item.floor_nucleating = j.value("nucleating", false);
-
-			item.mouth = EdgeId{ j.at("mouth").get<int32_t>() };
-			item.heats = EdgeId{ j.at("heats").get<int32_t>() };
-			item.joint = EdgeId{ j.at("joint").get<int32_t>() };
-			item.under = j.at("under").get<int>();
-			item.on = j.at("on").get<int>();
-			item.holds = j.at("holds").get<int>();
-			item.drains_to = j.at("drains_to").get<int>();
-			if (j.contains("pours")) {
-				const json &pj = j.at("pours");
-				item.pours_into = pj.at("into").get<int>();
-				item.pour = EdgeId{ pj.at("edge").get<int32_t>() };
-				item.inverted = pj.at("inverted").get<bool>();
-				if (!from_bits(pj.at("tilt"), item.tilt) || !from_bits(pj.at("cap"), item.cap)) {
-					why = "the save holds a number that is not one";
-					return nullptr;
-				}
-			}
-			item.stirred = j.at("stirred").get<bool>();
-			item.stirs = EdgeId{ j.value("stirs", -1) };
-			item.plunges = EdgeId{ j.value("plunges", -1) }; // (Stage 79)
-			if (j.contains("pump")) { // (Stage 101)
-				const json &pj = j.at("pump");
-				if (!pj.is_array() || pj.size() != 3 || !pj.at(0).is_number_integer() || !pj.at(1).is_number_integer() || !pj.at(2).is_boolean()) {
-					why = "the save holds a pump that is none";
-					return nullptr;
-				}
-				item.pump = EdgeId{ pj.at(0).get<int32_t>() };
-				item.pump_work = EdgeId{ pj.at(1).get<int32_t>() };
-				item.pumping = pj.at(2).get<bool>();
-			}
-			if (j.contains("plunger")) {
-				const json &pj = j.at("plunger");
-				if (!pj.is_array() || pj.size() != 4 || !from_bits(pj.at(2), item.hand_m3) || !from_bits(pj.at(3), item.lock_m3)) {
-					why = "the save holds a number that is not one";
-					return nullptr;
-				}
-				item.hand = pj.at(0).get<bool>();
-				item.locked = pj.at(1).get<bool>();
-			}
-			if (j.contains("tube")) {
-				item.tube = j.at("tube").at(0).get<int>();
-				item.tubing = EdgeId{ j.at("tube").at(1).get<int32_t>() };
-			}
-			if ((j.contains("swirl") && !from_bits(j.at("swirl"), item.swirl)) || (j.contains("suspended") && !from_bits(j.at("suspended"), item.suspended)) ||
-					(j.contains("swirl_holds") && (!from_bits(j.at("swirl_holds").at(0), item.swirl_for) || !from_bits(j.at("swirl_holds").at(1), item.swirl_most) ||
-														  !from_bits(j.at("swirl_holds").at(2), item.swirl_lifts) || !from_bits(j.at("swirl_holds").at(3), item.settles)))) {
-				why = "the save holds a number that is not one";
-				return nullptr;
-			}
-			item.submitted = j.at("submitted").get<bool>();
-			item.stands_in = j.value("stands_in", -1); // (Stage 71)
-			item.retired = j.value("retired", false); // (Stage 61)
-			item.col = j.at("col").get<int>();
-			item.row = j.at("row").get<int>();
-			item.w = j.value("w", 1);
-			item.h = j.value("h", 1);
-			item.burst = j.at("burst").get<bool>();
-			item.slot = j.value("slot", 0);
-			item.glassware = j.value("glassware", "");
-			item.screwed = j.value("screwed", false);
-			item.label = j.value("label", "");
-			if (j.contains("thermometer") && !from_bits(j.at("thermometer"), item.read_kelvin)) { // (Stage 52)
-				why = "the save holds a number that is not one";
-				return nullptr;
-			}
-			if (j.contains("stopcock") && !from_bits(j.at("stopcock"), item.cap)) { // (Stage 52)
-				why = "the save holds a number that is not one";
-				return nullptr;
-			}
-			if (j.contains("ohms") && !from_bits(j.at("ohms"), item.ohms)) {
-				why = "the save's resistor \"" + item.id + "\" has no ohms a save gives"; // (Stage 140)
-				return nullptr;
-			}
-			if (j.contains("supply") && (!j.at("supply").is_array() || j.at("supply").size() != 2 || !from_bits(j.at("supply")[0], item.set_volts) || !from_bits(j.at("supply")[1], item.set_amps))) {
-				why = "the save's supply \"" + item.id + "\" is not set as a save sets it"; // (Stage 151)
-				return nullptr;
-			}
-			if (j.contains("material")) { // (Stage 110) an electrode's
-				item.material = j.at("material").get<std::string>();
-				if (item.kind != Kind::Electrode || chem::material_of(item.material) < 0) {
-					why = "the save names an electrode's material that there is not";
-					return nullptr;
-				}
-			}
-			if (j.contains("balance")) { // (Stage 50)
-				item.model = j.at("balance").at("model").get<std::string>();
-				if (instruments::balance(item.model) == nullptr || !from_bits(j.at("balance").at("tare"), item.tare)) {
-					why = "the save names a balance that there is not, or holds a number that is not one";
-					return nullptr;
-				}
-			}
-			if (j.contains("spectro") && (!j.at("spectro").is_array() || j.at("spectro").size() != 3 || !from_bits(j.at("spectro").at(0), item.nm) ||
-						!from_bits(j.at("spectro").at(1), item.blank) || !from_bits(j.at("spectro").at(2), item.blank_nm))) { // (Stage 55)
-				why = "the save holds a number that is not one";
-				return nullptr;
-			}
-			if (j.contains("holder_c") && !from_bits(j.at("holder_c"), item.holder_c)) { // (Stage 56)
-				why = "the save holds a number that is not one";
-				return nullptr;
-			}
-			if (item.kind == Kind::Balance && item.model.empty()) {
-				why = "the save's balance has no model";
-				return nullptr;
-			}
-			if (j.contains("thermal")) {
-				const json &tj = j.at("thermal");
-				ThermalSettings &t = item.thermal;
-				double reflected = 0.0;
-				t.frame_room = tj.at("room").get<bool>();
-				t.palette = tj.at("palette").get<std::string>();
-				t.markers = tj.at("markers").get<bool>();
-				t.locked = tj.at("locked").get<bool>();
-				t.gain = tj.at("gain").get<std::string>();
-				if (!from_bits(tj.at("at").at(0), t.frame_x) || !from_bits(tj.at("at").at(1), t.frame_y) || !from_bits(tj.at("emissivity"), t.emissivity) || !from_bits(tj.at("level"), t.level_c) ||
-						!from_bits(tj.at("span"), t.span_c) || (!tj.at("reflected").is_null() && !from_bits(tj.at("reflected"), reflected))) {
-					why = "the save holds a number that is not one";
-					return nullptr;
-				}
-				if (!tj.at("reflected").is_null()) {
-					t.reflected_c = reflected;
-				}
-			}
-			if (j.contains("probe")) {
-				const json &pj = j.at("probe");
-				item.probe_on = pj.at("on").get<std::string>();
-				item.probe_room = pj.at("room").get<bool>();
-				if (!from_bits(pj.at("at").at(0), item.probe_u) || !from_bits(pj.at("at").at(1), item.probe_v)) {
-					why = "the save holds a number that is not one";
-					return nullptr;
-				}
-			}
-			if ((j.contains("bore_mm") && !from_bits(j.at("bore_mm"), item.bore_mm)) || (j.contains("bore_length_mm") && !from_bits(j.at("bore_length_mm"), item.bore_length_mm)) ||
-					(j.contains("lid_mm") && !from_bits(j.at("lid_mm"), item.lid_mm))) {
-				why = "the save holds a number that is not one";
-				return nullptr;
-			}
-			if (j.contains("hold_n") && !from_bits(j.at("hold_n"), item.hold_n)) {
-				why = "the save holds a number that is not one";
-				return nullptr;
-			}
-			if (j.contains("spirit")) { // (Stage 124)
-				const json &sp = j.at("spirit");
-				Item::Spirit &x = item.spirit;
-				x.on = true;
-				x.fuel = CellId{ sp.at("fuel").get<int32_t>() };
-				x.wick = CellId{ sp.at("wick").get<int32_t>() };
-				x.air = EdgeId{ sp.at("air").get<int32_t>() };
-				x.plume = EdgeId{ sp.at("plume").get<int32_t>() };
-				x.radiates = EdgeId{ sp.at("radiates").get<int32_t>() };
-				x.match = EdgeId{ sp.at("match").get<int32_t>() };
-				x.feed = EdgeId{ sp.at("feed").get<int32_t>() };
-				x.struck = sp.at("struck").get<int64_t>();
-				x.capped = sp.at("capped").get<bool>();
-				if (!from_bits(sp.at("glass_g"), x.glass_g) || !from_bits(sp.at("radiant_fraction"), x.radiant_fraction)) {
-					why = "the save holds a number that is not one";
-					return nullptr;
-				}
-			}
-			item.oven = j.value("oven", false); // (Stage 85)
-			if (j.contains("lamp")) { // (Stage 85)
-				item.lamp = j.at("lamp").is_string() ? j.at("lamp").get<std::string>() : std::string();
-				if (!lamps::has(item.lamp)) {
-					why = "the save holds a lamp of no gas the tables have";
-					return nullptr;
-				}
-			}
-			if (j.contains("flame_load")) { // (Stage 82)
-				for (const json &e : j.at("flame_load")) {
-					double mol = 0.0;
-					if (!e.is_array() || e.size() != 2 || !e.at(0).is_string() || !from_bits(e.at(1), mol)) {
-						why = "the save holds a flame's load that is not one";
-						return nullptr;
-					}
-					item.flame_load.emplace_back(e.at(0).get<std::string>(), mol);
-				}
-			}
-			if ((j.contains("nominal_ml") && !from_bits(j.at("nominal_ml"), item.nominal_ml)) || !from_bits(j.at("full"), item.full) || !from_bits(j.at("valve"), item.valve) || !from_bits(j.at("capacity"), item.capacity)
-					|| (j.contains("wall_mm") && !from_bits(j.at("wall_mm"), item.wall_mm)) || (j.contains("floor_mm") && !from_bits(j.at("floor_mm"), item.floor_mm))) {
-				why = "the save holds a number that is not one";
-				return nullptr;
 			}
 			if (item.kind == Kind::Tray) {
 				b.set_spill(item.cell);
