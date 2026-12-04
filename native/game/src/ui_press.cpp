@@ -44,7 +44,7 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 			const std::string refused = message;
 			std::string no;
 			if (std::unique_ptr<Lab> was = Lab::load(before, no, lab->tables())) { // (Stage 148)
-				lab = std::move(was);
+				lab.place(std::move(was), "rollback"); // (Stage 186: why, for a journal)
 				refresh();
 			}
 			message = refused;
@@ -377,7 +377,7 @@ auto Ui::Impl::press(float x, float y) -> void {
 		std::string why;
 		std::unique_ptr<Lab> again = Lab::open(bench, why, lab->tables()); // (Stage 148)
 		if (again) {
-			begin(std::move(again));
+			begin(std::move(again), "reset");
 			if (tutorial) {
 				tutorial->restart();
 				clear_report(); // (Stage 54: a report anew)

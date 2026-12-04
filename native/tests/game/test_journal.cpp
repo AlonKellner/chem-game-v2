@@ -76,11 +76,12 @@ struct Played {
 	size_t frames = 0;
 };
 
-Played play_demo() {
+Played play_demo(int64_t digest_every = 0) {
 	std::string why;
 	std::unique_ptr<lab::Lab> lab = lab::Lab::open(read("data/benches/demo.json"), why);
 	REQUIRE_MESSAGE(lab != nullptr, why);
 	lab::Journal journal("test", *lab);
+	journal.set_digest_every(digest_every);
 	journal.opened(*lab, "open");
 	lab->set_journal(&journal);
 	Played out;
@@ -223,6 +224,34 @@ TEST_CASE("journal: D5's self-test: a run a tick too long, a command with a digi
 	}
 }
 
+TEST_CASE("journal: with a command's digest only now and then (as a screen writes them), a command changed is found at the next digest, after the last record that agreed (Stage 186: D5's self-test)") {
+	const Played p = play_demo(15 * STEP);
+	const std::vector<json> lines = lines_of(p.journal);
+	size_t digests = 0, commands = 0, at = 0;
+	for (size_t i = 1; i < lines.size(); ++i) {
+		if (lines[i].at("r") == "cmd") {
+			++commands;
+			digests += lines[i].contains("digest") ? 1 : 0;
+			at = lines[i].at("do").value("do", "") == "valve" ? i : at;
+		}
+	}
+	CHECK(commands == 5);
+	CHECK(digests < commands); // (those given at once after another: none)
+	CHECK_FALSE(lines[at].contains("digest")); // (the valve, given at once after the attach)
+	std::string why;
+	std::unique_ptr<lab::Replay> good = lab::Replay::open(p.journal, why);
+	REQUIRE(good != nullptr);
+	CHECK(good->verify());
+	CHECK(good->lab()->digest() == p.digest);
+	std::vector<json> bad = lines;
+	bad[at]["do"]["to"] = 0.5;
+	std::unique_ptr<lab::Replay> r = lab::Replay::open(text_of(bad), why);
+	REQUIRE(r != nullptr);
+	CHECK_FALSE(r->verify());
+	CHECK(r->line_of(r->differs_at()) > at + 1); // found later: at the next digest (the mark)
+	CHECK(r->line_of(r->last_agreed()) < at + 1); // and what agreed last was before it
+}
+
 TEST_CASE("journal: one that is not, or of other tables, is refused with the reason; a record of no kind is named by its line (Stage 186)") {
 	std::string why;
 	CHECK(lab::Replay::open("", why) == nullptr);
@@ -268,4 +297,105 @@ TEST_CASE("journal: seeking goes from the last lab placed or checkpoint at or be
 	CHECK(replay->seek(0));
 	CHECK(replay->checkpoint_before() == 0);
 	CHECK(replay->verify());
+}
+
+// ---------------------------------------------------------------- the screen records (Stage 186)
+
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
+
+#include <chrono>
+
+namespace {
+
+struct Recorded {
+	std::string journal, digest;
+	double ms = 0.0; // the frames' time
+	int frames = 0;
+};
+
+// a play on a bench, through the screen, its frames at 1/120 s, recording or not, its steps on a thread of their own or not
+Recorded record_play(const std::string &bench, const std::string &play_file, bool recording, bool threaded) {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read(bench), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	if (play_file == "data/plays/experiments.json") {
+		REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	}
+	if (recording) {
+		ui->record("test");
+	}
+	ui->set_threaded(threaded);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read(play_file), play, why), why);
+	Recorded out;
+	const auto start = std::chrono::steady_clock::now();
+	for (int i = 0; i < 6000 && play.next(*ui); ++i, ++out.frames) {
+		ui->frame(1.0 / 120.0);
+	}
+	out.ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), play.missed());
+	ui->mark_journal();
+	out.journal = ui->take_journal();
+	CHECK(ui->take_journal().empty()); // (taken)
+	out.digest = ui->lab().digest();
+	return out;
+}
+
+size_t count(const std::string &journal, const std::string &kind) {
+	size_t n = 0;
+	for (const json &l : lines_of(journal)) {
+		n += l.value("r", "") == kind ? 1 : 0;
+	}
+	return n;
+}
+
+} // namespace
+
+// ctest: threads 2
+TEST_CASE("journal: a play through the screen (a bench set up, a bottle carried, poured by hand, stirred, run at 600x) is recorded as it is played, and replays to every record (Stage 186: D5)") {
+	const Recorded with = record_play("data/benches/lab.json", "data/plays/cost.json", true, false);
+	const Recorded without = record_play("data/benches/lab.json", "data/plays/cost.json", false, false);
+	// recording changes nothing in the lab
+	CHECK(with.digest == without.digest);
+	CHECK(without.journal.empty());
+	std::string why;
+	std::unique_ptr<lab::Replay> replay = lab::Replay::open(with.journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->lab()->digest() == with.digest);
+	CHECK(count(with.journal, "open") == 1);
+	CHECK(count(with.journal, "mark") == 1);
+	size_t digested = 0;
+	for (const json &l : lines_of(with.journal)) {
+		digested += l.value("r", "") == "cmd" && l.contains("digest") ? 1 : 0;
+	}
+	CHECK(digested < count(with.journal, "cmd") / 4); // (a hand's pour: a command a frame, a digest a quarter second)
+	MESSAGE(digested << " digests; cost play: " << with.frames << " frames, " << lines_of(with.journal).size() << " lines, " << with.journal.size() << " bytes, " << count(with.journal, "cmd") << " commands, "
+								 << count(with.journal, "run") << " runs; " << with.ms << " ms recording, " << without.ms << " ms not");
+}
+
+// ctest: threads 2
+TEST_CASE("journal: the steps on a thread of their own are recorded as on the screen's (Stage 186: D5, Stage 164)") {
+	const Recorded on = record_play("data/benches/lab.json", "data/plays/cost.json", true, true);
+	std::string why;
+	std::unique_ptr<lab::Replay> replay = lab::Replay::open(on.journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->lab()->digest() == on.digest);
+}
+
+TEST_CASE("journal: an experiment chosen from the list replaces the lab, recorded as chosen with its save, and the replay goes on from it (Stage 186: D5)") {
+	const Recorded r = record_play("data/benches/lab.json", "data/plays/experiments.json", true, false);
+	std::string why;
+	std::unique_ptr<lab::Replay> replay = lab::Replay::open(r.journal, why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+	CHECK(replay->lab()->digest() == r.digest);
+	size_t chosen = 0;
+	for (const json &l : lines_of(r.journal)) {
+		chosen += l.value("r", "") == "open" && l.value("why", "") == "choose" ? 1 : 0;
+	}
+	CHECK(chosen == 1);
 }

@@ -405,7 +405,7 @@ auto Ui::Impl::settle_fresh() -> void {
 		const std::string refused = message;
 		std::string no;
 		if (std::unique_ptr<Lab> was = Lab::load(fresh_undo, no, lab->tables())) { // (Stage 148)
-			lab = std::move(was);
+			lab.place(std::move(was), "rollback"); // (Stage 186: why, for a journal)
 			drag = -1;
 			carrying = false;
 			refresh();

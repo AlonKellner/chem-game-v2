@@ -21,6 +21,11 @@ public:
 	// the header: this build, the tables' hash, the host ("godot", "chem_tool", a test's name) and the architecture
 	Journal(std::string_view host, const Lab &lab);
 
+	// (a command's digest is its cost: about 2 ms) written after every command (0, as opened), or only where `ticks` of
+	// the lab's clock have passed since the last digest written, and after every refusal: a screen's hand pours with a
+	// command a frame (Ui::record: a quarter of a second). A replay holds what runs between to the next digest.
+	void set_digest_every(int64_t ticks);
+
 	// (the lab's own calls: Lab::command, run, advance, set_step_ticks, set_guide_limits)
 	void command(std::string_view text, bool ok, const Lab &lab);
 	void ran(int64_t ticks, const Lab::RunOptions &options, int64_t done);
@@ -51,6 +56,7 @@ private:
 	size_t taken_ = 0, records_ = 0;
 	// a whole run held open: another at the same longest, with nothing between, adds to it
 	bool open_run_ = false;
+	int64_t digest_every_ = 0, digested_at_ = -1; // (the lab's clock at the last digest written; -1: none)
 	int64_t run_ticks_ = 0, run_longest_ = 0;
 };
 
@@ -76,10 +82,12 @@ public:
 	size_t size() const { return records_.size(); }
 	// the line (from 1, the header's) of the record at `n` (from 0)
 	size_t line_of(size_t n) const { return n + 2; }
-	// the first difference: what differed ("" while none has), at which record, and the checkpoint before it
+	// the first difference: what differed ("" while none has), at which record, the checkpoint before it, and the last
+	// record whose digest or save agreed (what differs lies after it: a command's digest may be written only now and then)
 	const std::string &difference() const { return difference_; }
 	size_t differs_at() const { return differs_at_; }
 	size_t checkpoint_before() const { return checkpoint_before_; }
+	size_t last_agreed() const { return last_agreed_; }
 	// the header's build (another build's journal is advisory: its steps may be another's)
 	const std::string &build() const { return build_; }
 	// the lab as replayed so far (null before the first `open`)
@@ -94,7 +102,7 @@ private:
 	bool checking_ = false;
 	size_t at_ = 0;
 	std::string difference_;
-	size_t differs_at_ = 0, checkpoint_before_ = 0;
+	size_t differs_at_ = 0, checkpoint_before_ = 0, last_agreed_ = 0;
 	std::string build_;
 };
 

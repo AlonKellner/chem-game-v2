@@ -55,8 +55,15 @@ void Journal::flush_run() {
 	}
 }
 
+void Journal::set_digest_every(int64_t ticks) {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	digest_every_ = ticks;
+}
+
 void Journal::command(std::string_view text, bool ok, const Lab &lab) {
-	const std::string digest = lab.digest();
+	const std::lock_guard<std::mutex> hold(mutex_);
+	const int64_t now = lab.ticks();
+	const bool digested = !ok || digest_every_ <= 0 || digested_at_ < 0 || now - digested_at_ >= digest_every_ || now < digested_at_;
 	json r{ { "r", "cmd" } };
 	const json c = json::parse(text, nullptr, false, true);
 	if (c.is_object()) {
@@ -69,8 +76,10 @@ void Journal::command(std::string_view text, bool ok, const Lab &lab) {
 		const std::optional<Reason> why = lab.refusal();
 		r["reason"] = why ? why->id : std::string("unnamed");
 	}
-	r["digest"] = digest;
-	const std::lock_guard<std::mutex> hold(mutex_);
+	if (digested) {
+		r["digest"] = lab.digest();
+		digested_at_ = now;
+	}
 	flush_run();
 	line(r.dump());
 }
@@ -130,6 +139,7 @@ void Journal::failed(std::string_view why) {
 void Journal::opened(const Lab &lab, std::string_view why) {
 	json r{ { "r", "open" }, { "why", std::string(why) }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
 	const std::lock_guard<std::mutex> hold(mutex_);
+	digested_at_ = lab.ticks();
 	flush_run();
 	line(r.dump());
 }
@@ -137,6 +147,7 @@ void Journal::opened(const Lab &lab, std::string_view why) {
 void Journal::checkpoint(const Lab &lab) {
 	json r{ { "r", "checkpoint" }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
 	const std::lock_guard<std::mutex> hold(mutex_);
+	digested_at_ = lab.ticks();
 	flush_run();
 	line(r.dump());
 }
@@ -233,6 +244,7 @@ bool Replay::apply(size_t n) {
 		if (lab_->digest() != r.at("digest").get<std::string>()) {
 			return differs(n, "its save loads to another digest");
 		}
+		last_agreed_ = n;
 		return true;
 	}
 	if (lab_ == nullptr) {
@@ -265,8 +277,11 @@ bool Replay::apply(size_t n) {
 				return differs(n, "the command was refused for " + id + ", where it was for " + r.at("reason").get<std::string>());
 			}
 		}
-		if (lab_->digest() != r.at("digest").get<std::string>()) {
-			return differs(n, "the digest after the command differs");
+		if (r.contains("digest")) {
+			if (lab_->digest() != r.at("digest").get<std::string>()) {
+				return differs(n, "the digest after the command differs");
+			}
+			last_agreed_ = n;
 		}
 		return true;
 	}
@@ -329,6 +344,7 @@ bool Replay::apply(size_t n) {
 			return differs(n, "the save at the checkpoint differs (where things stand, or what happened)");
 		}
 		checkpoint_before_ = n;
+		last_agreed_ = n;
 		return true;
 	}
 	if (kind == "mark") {
@@ -338,6 +354,7 @@ bool Replay::apply(size_t n) {
 		if (sha256_of(lab_->save()) != r.at("save_sha256").get<std::string>()) {
 			return differs(n, "the save at the mark differs (where things stand, or what happened)");
 		}
+		last_agreed_ = n;
 		return true;
 	}
 	return differs(n, "a record of an unknown kind: " + kind);
@@ -382,6 +399,7 @@ bool Replay::seek(int64_t ticks) {
 		return false;
 	}
 	difference_.clear();
+	last_agreed_ = 0;
 	lab_.reset();
 	broken_ = false;
 	at_ = from;

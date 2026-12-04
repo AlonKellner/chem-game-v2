@@ -9,6 +9,7 @@
 #include "lab/contents.hpp"
 #include "lab/glassware.hpp"
 #include "lab/instruments.hpp"
+#include "lab/journal.hpp"
 #include "lab/notebook.hpp"
 #include "lab/spectro.hpp"
 #include "lab/tables.hpp"
@@ -323,13 +324,28 @@ struct Ui::Impl {
 		}
 		explicit operator bool() const { return held != nullptr; }
 		Held &operator=(std::unique_ptr<Lab> next) {
+			return place(std::move(next), "load");
+		}
+		// (Stage 186) the lab placed, and why ("load", "reset", "choose", "rollback"): a screen that records tells its
+		// journal, and sets it on the lab placed
+		Held &place(std::unique_ptr<Lab> next, const char *why) {
 			if (of != nullptr) {
 				of->collect();
 			}
 			held = std::move(next);
+			if (of != nullptr && of->journal && held) {
+				held->set_journal(of->journal.get());
+				of->journal->opened(*held, why);
+			}
 			return *this;
 		}
 	} lab;
+	// (Stage 186, GAME_SPEC §13.9) the journal a screen that records keeps (Ui::record; none: it does not), and the
+	// screen's clock at its last checkpoint
+	std::unique_ptr<Journal> journal;
+	double checkpointed = 0.0;
+	static constexpr double CHECKPOINT_SECONDS = 300.0;
+	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
 	// screen makes of them (an alarm's ring, its view, the tutorial's following) is done as they are collected, on
 	// the screen's thread, at the next thing asked of the screen.
@@ -791,7 +807,7 @@ struct Ui::Impl {
 	void play();
 
 	// a lab opened in place of the one open (reset, another experiment): the screen as it opens
-	void begin(std::unique_ptr<Lab> again);
+	void begin(std::unique_ptr<Lab> again, const char *why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
 	static Rect menu_button() { return Rect{ 10, 14, 240, 36 }; }
 	// (Stage 78) one column of rows under a search field, as many on the screen as fit, scrolled a whole row at a

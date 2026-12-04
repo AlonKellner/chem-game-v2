@@ -1012,7 +1012,7 @@ const Object &journal_record() {
 			K("text", STRING).d("the command as given, where it was not JSON"),
 			K("ok", BOOL).req().d("whether it ran"),
 			K("reason", STRING).d("where refused, its reason's id"),
-			K("digest", STRING).req().d("the digest after it"),
+			K("digest", STRING).d("the digest after it (where written: Journal::set_digest_every)"),
 		} };
 	static const Object run{ .name = "run",
 		.keys = {
