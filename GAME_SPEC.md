@@ -2171,6 +2171,24 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   or turns (H3; R-LIQ-8). Only the picture has the shape (§12.3): what the simulation reads of a surface (a pour's
   head, the floor a liquid wets, the surface that evaporates) is the level one's (§20).
 
+**Drops** (Stage 174; `lab/drops.hpp`, `docs/TDD_174_DROPS.md`; R-LIQ-3; asked for by the user, 2026-12-03: "a slow
+or thin stream forms drops, both in animation and in simulation, each drop should have a finite volume").
+- **A tip's drop.** A drop hangs from a tip by the tension round the tip's wetted rim and falls when it weighs what
+  that holds, less what stays on the tip: `m g = r γ / F(x)`, `x = r / V^(1/3)`, `F = 0.14782 + 0.27896 x − 0.166
+  x²` (Tate's law with Harkins and Brown's correction as Lando and Oakley fitted it; `1 / 2π` would be Tate's own).
+  Water from a stalagmometer's 5.14 mm end: 74.4 mg, 0.62 of Tate's (measured: 74.36). A burette's tip: a
+  twentieth of a millilitre. A tip wider than the fit reaches (a lip, a rod's flat end) lets fall the drop of the
+  widest it covers, 0.22 mL of water: what hangs from a wide wet edge is as large as the liquid's own length lets
+  it be. By the liquid's tension and density as they are: a spirit's drop is under half of water's.
+- **Dripping, or a stream.** A tip of inside diameter D and outside D_o lets its liquid go as drops until the liquid
+  leaves faster than its own free end is drawn back: at the Weber number `ρ V² D / γ = 4 (Bo_o / Bo) [1 + K Bo_o Bo −
+  sqrt((1 + K Bo_o Bo)² − 1)]²`, `Bo = sqrt(ρ g D² / 2γ)` (Clanet and Lasheras; `K = 0.37`): `4 D_o / D` for a fine
+  tip, less for a wide one. A burette's tip goes over at 0.44 mL/s of water.
+- **A stream's length.** A stream runs `L = 12 D sqrt(We) (1 + 3 sqrt(We) / Re)` before it breaks (Weber's length;
+  12 for most streams, Lienhard and Day's water 11.5), a viscous liquid's further; beyond it it is drops, each one
+  wavelength of the thread's fastest disturbance (Rayleigh: `ka = 0.697`, 9.02 radii long), 1.89 of the thread's
+  radius.
+
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
 little of one temperature (one cell, §5). What is not uniform is a thin boundary layer against the hot floor,

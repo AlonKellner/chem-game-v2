@@ -1,0 +1,56 @@
+#pragma once
+
+namespace chem {
+class SpeciesTable;
+struct CellState;
+} // namespace chem
+
+// Drops (GAME_SPEC §11, Drops; Stage 174; docs/TDD_174_DROPS.md; R-LIQ-3): how much liquid a tip lets fall at a
+// time, when what leaves it is drops and when a stream, and where a stream breaks into drops. Pure: a liquid's
+// surface tension, density and viscosity, and lengths. Lengths in cm, volumes in cm^3, rates in mL/s; the data
+// (data/drops.json) and its sources in docs/DATA_SOURCES.md.
+namespace lab::drops {
+
+// What a liquid brings: its surface tension (N/m), its density (kg/m^3) and its viscosity (Pa s). None (a tension
+// of nought) for what is no liquid.
+struct Liquid {
+	double tension = 0.0, density = 0.0, viscosity = 0.0;
+};
+// a cell's liquid's, at its temperature (K)
+Liquid of(const chem::SpeciesTable &table, const chem::CellState &cell, double kelvin);
+
+// Tate's law, corrected. A drop hangs from a tip by the tension round the tip's wetted rim, 2 pi r gamma, and falls
+// when it weighs that; less what stays on the tip, which Harkins and Brown measured as a function of the tip's
+// radius over the cube root of the fallen drop's volume. Lando and Oakley's fit of it: m g = r gamma / F(x),
+// x = r / V^(1/3), F = c0 + c1 x + c2 x^2 (F = 1 / 2 pi would be Tate's own). `weight_factor`: F at x, x taken
+// within the fit's range, and no less than Tate's (a drop is not heavier than its tip can hold).
+double weight_factor(double x);
+// The volume of the drop a tip of radius `tip_cm` (its wetted rim's) lets fall, slowly formed: where V rho g =
+// r gamma / F(r / V^(1/3)). A tip wider than the fit reaches (a lip, a rod's flat end) lets fall the drop of the
+// widest it covers: what hangs from a wide wet surface is as large as the liquid's own length lets it be, not the
+// surface's.
+double drop_cm3(const Liquid &of, double tip_cm);
+
+// Dripping, or a stream (Clanet and Lasheras): a tip of inside diameter D and outside D_o lets its liquid go as
+// drops until the liquid leaves faster than its own free end is drawn back, at the Weber number rho V^2 D / gamma =
+// 4 (Bo_o / Bo) [1 + K Bo_o Bo - sqrt((1 + K Bo_o Bo)^2 - 1)]^2, Bo = sqrt(rho g D^2 / 2 gamma) and Bo_o the same of
+// D_o: 4 D_o / D for a fine tip, less for a wide one, whose drops' weight helps. `jets_weber`: that number;
+// `jets_ml_s`: the rate it is reached at.
+double jets_weber(const Liquid &of, double inner_cm, double outer_cm);
+double jets_ml_s(const Liquid &of, double inner_cm, double outer_cm);
+
+// How far a stream `across_cm` in diameter runs at `cm_s` before it breaks into drops (Weber's length, as Lienhard
+// and Day give it): L = D sqrt(We) ln(D / 2 delta) (1 + 3 sqrt(We) / Re), We = rho V^2 D / gamma, Re = rho V D / mu;
+// ln(D / 2 delta), how small the disturbance it starts with, 12 for most streams. A viscous liquid's runs further.
+double breaks_cm(const Liquid &of, double across_cm, double cm_s);
+
+// A thread's own breaking (Rayleigh): a disturbance of wavenumber k on a thread of radius a grows as exp(w t),
+// w^2 = (gamma / rho a^3) ka (I1(ka) / I0(ka)) (1 - (ka)^2): only one longer than the thread's girth grows, and one
+// grows fastest, at ka = 0.697, a wavelength 9.02 a. `growth`: w^2 in units of gamma / rho a^3 at ka; `fastest_ka`:
+// the data's 0.697. One wavelength of the thread makes one drop: its radius (3 pi / 2 ka)^(1/3) a = 1.89 a
+// (`thread_drop_cm`).
+double growth(double ka);
+double fastest_ka();
+double thread_drop_cm(double radius_cm);
+
+} // namespace lab::drops

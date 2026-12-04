@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 174; drops: a tip's drop, dripping or a stream, a stream's length)
+
+- `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops; the roadmap's T-LIQ-3, R-LIQ-3). In work. So far the laws, pure,
+  each held to its source (`lab/drops.hpp`, `data/drops.json`, `docs/DATA_SOURCES.md` "Drops (Stage 174)"): a tip's
+  drop by Tate's law with Lando and Oakley's fit of Harkins and Brown (a stalagmometer's 74.36 mg drop of water to
+  half a percent), dripping or a stream by Clanet and Lasheras's Weber number, a stream's length before it breaks
+  by Weber's law at Lienhard and Day's water, the drops a thread breaks into by Rayleigh's relation. **No behaviour
+  changes yet: every digest, record and golden as it is.**
+
 ## 0.176.2 (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
 
 - `docs/TDD_172_LIP_STREAM.md` (GAME_SPEC §13 A pour by hand: A lip holds, A hand's pace; §12.3 A stream; §11 A pool

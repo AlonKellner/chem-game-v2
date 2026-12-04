@@ -2774,3 +2774,56 @@ angle on dry glass Aouad's 36.1 degrees ...` (a puddle of water 1.69 mm thick, o
 angle's hysteresis (one angle advancing, one at wetted glass), its change with what is dissolved (a surfactant) and
 with the glass's cleanliness (Batchelor's 25 to 29° for glass not clean lies under it). Confidence: fair, for washed
 borosilicate glass at room temperature; a sheet's, not a beaker's floor.
+
+## Drops (Stage 174)
+
+GAME_SPEC §11, Drops. Read 2026-12-04. `data/drops.json`; `lab/drops.hpp`.
+
+**A tip's drop (measured, through a fit).** Tate's law has a drop fall when it weighs what the tension round its
+tip's rim holds, `m g = 2 π r γ`; Harkins and Brown (J. Am. Chem. Soc. 41 (1919) 499, not read) measured what in
+fact falls, less, as a function of `r / V^(1/3)` (the tip's radius over the cube root of the fallen drop's volume),
+and Lando and Oakley (J. Colloid Interface Sci. 25 (1967) 526, not read) fitted their table. The fit as it is used,
+**read in full** in D. E. Bunnell, D. L. Bourell and H. L. Marcus, "Fundamentals of Liquid Phase Sintering Related to
+Selective Laser Sintering", Solid Freeform Fabrication Symposium 1994 (University of Texas at Austin), eqs. 2 and 3,
+which cites Lando and Oakley for it: `γ = m g F / r`, `F = 0.14782 + 0.27896 x − 0.166 x²`, `x = r / V^(1/3)`, V the
+drop's volume after it has left (`weight_fit`). Its range is not given there; Harkins and Brown's table is said
+(second hand) to run from 0.31 to 1.225: used within 0.3 to 1.2 (`weight_range`: design), x taken at the nearer
+end beyond, and F no less than Tate's `1 / 2π`.
+**Held to a measurement read in full**: Z. Šklubalová and Z. Zatloukal, "Classification of plastic eye dropper tips
+using Harkins and Brown's factor", Pharmazie 62 (2007) 750–755, Table 2 and §3.3: Traube's stalagmometer, a flat
+glass end 5.14 mm across, distilled water at 20.0 ± 0.5 °C taken at 72.75 mN/m: a drop weighs 74.36 mg, where
+Tate's law gives 119.79 mg (their factor 0.62). The fit gives 74.39 mg (`drops: measured, water from a
+stalagmometer's flat end ...`, to half a percent). Confidence: high for water from clean glass tips of a few
+millimetres, slowly dripped (the table's own conditions); a drop formed fast is larger (not modelled), a viscous
+liquid's differs by some percent (Lee, Chan and Pogaku 2009, abstract only).
+
+**Dripping, or a stream (a formula from an abstract; no measured point of its own).** C. Clanet and J. C.
+Lasheras, "Transition from dripping to jetting", J. Fluid Mech. 383 (1999) 307–326: the abstract alone was read (the
+paper is behind a wall; Cambridge's page gives the definitions, the Institut Polytechnique de Paris's the formula):
+a tip of inside diameter D and outside D_o goes from drops to a stream at `We_c = ρ V0² D / σ = 4 (Bo_o / Bo) [1 + K
+Bo_o Bo − sqrt((1 + K Bo_o Bo)² − 1)]²`, `Bo = sqrt(ρ g D² / 2σ)` and Bo_o the same of D_o, `K = 0.37` for water
+into air (`jets_k`). One copy of the abstract gave the bracket's term as a ratio; the product is the form whose
+limit for a fine tip is `4 D_o / D` (Taylor's speed of a free end drawn back, the model they say they extend), and
+is what is used. Held by `drops: dripping becomes a stream ...`: the formula as written, its fine-tip limit, its
+fall with the tip's width. Confidence: medium. No measurement of theirs was read to hold it to (their figures are
+in the paper); water into air only: a viscous liquid goes over at a lower Weber number (Ambravaneswaran and others,
+second hand: about the same while the Ohnesorge number is small). They also report that a stream goes back to
+drops at a lower rate than drops went to a stream: not modelled.
+
+**A stream's length before it breaks (measured).** J. H. Lienhard and J. B. Day, "The Breakup of Superheated
+Liquid Jets", J. Basic Eng. 92 (1970) 515–521, **read in full**: eq. 1, Weber's (1931) length of a viscous stream,
+`L_b / (D sqrt(We)) = ln(D / 2δ) (1 + 3 sqrt(We) / Re)`, δ the disturbance the stream starts with; "for most cases of
+jet efflux this term proves to be about 12 ± 1"; their own cold water from sharp orifices of 1/32 to 1/8 inch, below
+Re = 35,000: 11.5 ± 0.5 (Fig. 5). `breaks_log` 12. Held by `drops: measured, a stream of cold water runs 12 of
+its diameters times the root of its Weber number ...` at their orifices. Confidence: high for water from an orifice
+at speeds of metres a second; a slow stream from a lip, stretched thin by its fall, starts with other disturbances
+and is not what they measured (used there as the best there is).
+
+**A thread's own breaking (derived).** Rayleigh's relation for a disturbance of wavenumber k on a thread of radius
+a, with no viscosity: `ω² = (σ / ρ a³) ka (I1(ka) / I0(ka)) (1 − k²a²)` (as given, with the fastest mode `ka ≃ 0.697`
+and its wavelength 9.02 a, in Wikipedia's "Plateau–Rayleigh instability", read 2026-12-04, which cites J. W. M.
+Bush's MIT lecture notes on surface tension, lecture 5, for the number). `fastest_ka` 0.697. Held by `drops:
+derived, of the disturbances on a thread ...`: the relation's greatest, searched, is at 0.697 (growth rate 0.343
+sqrt(σ / ρ a³)); one wavelength of the thread a drop gives its radius, `(3π / 2ka)^(1/3) a = 1.89 a`. Confidence: high
+for a thin liquid; a viscous thread's fastest wavelength is longer (not modelled).
+
