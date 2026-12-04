@@ -41,7 +41,7 @@ The four instruments are named, outside the screen's files, in `kinds.cpp` and t
 | Phase | Topic | Status |
 |---|---|---|
 | 184.1 | The four entries; `under`, `lift_cm`, `matter`, `a`, `commands`, `words`; `measure`, `step`, `release`; every lab-side test moved; `lab_kinds` | Done |
-| 184.2 | The docs; the gate; the pre-land; the user's sign-off | To do |
+| 184.2 | The docs; the gate; the pre-land; the user's sign-off | Done: "Approved, land 184 and proceed" (2026-12-04) |
 
 ## Open
 
