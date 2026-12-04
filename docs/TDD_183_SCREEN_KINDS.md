@@ -56,7 +56,7 @@ and its bench (R-LAB-1, for the circuit's kinds). 847 lab and session tests as t
 | Phase | Topic | Status |
 |---|---|---|
 | 183.1 | `ui_kinds.cpp`: the five screen entries; the size, the jacks, the bodies, the readouts, the drop, the leads, `locate`, the set buttons from them; `lab_kinds` without the screen's allowance; `test_ui_kinds.cpp` | Done |
-| 183.2 | The docs; the gate; the pre-land; the user's sign-off | To do |
+| 183.2 | The docs; the gate; the pre-land; the user's sign-off | Done: "Approved, land 183 and proceed" (2026-12-04) |
 
 ## Open
 
