@@ -17,6 +17,10 @@ TEST_CASE("Every kind written as components has its screen entry, its jacks its 
 	for (const lab::UiKind &k : lab::ui_kinds()) {
 		ui_names.insert(k.name);
 	}
+	// (Stage 184) the instruments' lab entries come before their screen's (Stage 185)
+	for (const char *later : { "viewer", "thermal", "balance", "spectrophotometer" }) {
+		CHECK(lab_names.erase(later) == 1);
+	}
 	CHECK(lab_names == ui_names);
 	CHECK(lab_names == std::set<std::string>{ "electrode", "multimeter", "supply", "led", "resistor" });
 	for (const lab::UiKind &k : lab::ui_kinds()) {

@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 184; the instruments as their components, on the lab's side)
+
+- `docs/TDD_184_INSTRUMENT_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its third part; R-LAB-1). **No behaviour
+  changes** (847 lab and session tests as they were).
+- The balance, the spectrophotometer, the spectral viewer and the thermal camera are entries of components.
+  - The entry gains what stands on it and how high, whether it holds matter, its name in a refusal, the commands that
+    act on it and its search words; `measure`, `step` and `release`.
+  - The lab asks the entries wherever it tested the four: outside the screen's files they are named in `kinds.cpp`
+    and their state record alone (ctest `lab_kinds`).
+  - Their screen's side is Stage 185.
+
 ## 0.183.0 (2026-12-04, Stage 183; the circuit's kinds as their components, on the screen's side)
 
 - `docs/TDD_183_SCREEN_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its second part; R-LAB-1). **No behaviour

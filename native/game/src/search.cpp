@@ -1,5 +1,6 @@
 // Search in Supplies and in Storage (GAME_SPEC §13.1, Stage 61): lab/search.hpp.
 #include "lab/search.hpp"
+#include "kinds.hpp"
 #include "lab/conditions.hpp"
 #include "lab/tables.hpp"
 
@@ -43,13 +44,8 @@ std::vector<std::string> keywords(const ItemView &v, std::string_view goal) {
 	std::vector<std::string> out;
 	add_name(out, v.id);
 	add_name(out, v.label);
-	if (v.kind == "thermal") {
-		out.push_back("camera");
-		out.push_back("thermal");
-		out.push_back("infrared");
-	} else if (v.kind == "viewer") {
-		out.push_back("viewer");
-		out.push_back("spectral");
+	if (const KindDef *k = kind_def(v.kind); k != nullptr && !k->words.empty()) { // (Stage 184) its entry's words: a camera's, the viewer's
+		out.insert(out.end(), k->words.begin(), k->words.end());
 	} else {
 		add_name(out, v.kind);
 	}

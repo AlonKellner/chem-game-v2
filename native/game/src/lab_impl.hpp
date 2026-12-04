@@ -343,10 +343,11 @@ struct Item {
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
-// its cuvette in its well)
-inline bool stands_under(Kind k) {
-	return k == Kind::Balance || k == Kind::Spectro;
-}
+// its cuvette in its well); (Stage 184) its entry's (kinds.cpp)
+bool stands_under(Kind k);
+// (Stage 184) how high a vessel stands on an instrument of a kind that stands under it, cm (its entry's); `otherwise`
+// for any other kind
+double lift_on(Kind k, double otherwise);
 
 // (Stage 79) a gas syringe: its glassware, or null
 inline const glass::Vessel *syringe_of(const Item &x) {
@@ -397,10 +398,9 @@ inline const glass::Vessel *chamber_of(const Item &x) {
 	return g != nullptr && g->chamber ? g : nullptr;
 }
 
-// whether an item holds matter of its own (a burner's cell is its flame, a viewer has none)
-inline bool holds_matter(const Item &x) {
-	return x.kind != Kind::Burner && x.kind != Kind::Viewer && x.kind != Kind::Thermal && !stands_under(x.kind);
-}
+// whether an item holds matter of its own (a burner's cell is its flame, a viewer has none; Stage 184: its entry's,
+// kinds.cpp)
+bool holds_matter(const Item &x);
 
 struct Event {
 	int64_t step = 0;
@@ -491,19 +491,7 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 	if (kind_size(kind, w, h)) { // (Stage 182) a kind written as its components: its entry's footprint
 		return;
 	}
-	if (kind == "viewer") {
-		w = 7; // the spectral viewer (Stage 42): its screen, and its probe's holder beside it
-		h = 4;
-	} else if (kind == "thermal") {
-		w = 5; // a thermal camera (Stage 48): its case and screen
-		h = 4;
-	} else if (kind == "balance") {
-		w = 4; // a balance (Stage 50): its pan and its display
-		h = 2;
-	} else if (kind == "spectrophotometer") {
-		w = 5; // a spectrophotometer (Stage 55): its well and its displays
-		h = 3;
-	} else if (kind == "burner") {
+	if (kind == "burner") {
 		w = h = 3; // the burner and its valve beside it
 	} else if (kind == "spirit_burner") {
 		w = h = 2; // (Stage 124) a spirit burner: its glass lamp and its wick
@@ -1114,7 +1102,7 @@ struct Lab::Impl {
 	// true when the item is on the bench, in use
 	// A viewer's probe goes back to its holder when what it is fixed on has left the lab (a part scrapped, the trash
 	// emptied), or when the viewer itself leaves the bench (Stage 42). What is in the trash or a closed circuit
-	// keeps it: it comes back with them.
+	// keeps it: it comes back with them. (Stage 184) each kind's entry's `release`
 	void release_probes();
 
 	// A vessel lifted off a balance (Stage 50) leaves the balance where it stood: set down where the vessel was
@@ -1145,8 +1133,9 @@ struct Lab::Impl {
 	// A spectrophotometer's cell holder (GAME_SPEC §13, Stage 56): while it is set and a cuvette stands in its well, a
 	// heater along an edge from the mains to the cuvette, its power proportional to how far the cuvette is under the
 	// set temperature, up to its most; it only heats (a cuvette cools by its own loss to the room). The edge is made
-	// when it is wanted and taken off when it is not: a lab that never sets one is as before.
-	void set_holders();
+	// when it is wanted and taken off when it is not: a lab that never sets one is as before. (Stage 184) each kind's
+	// entry's `step` (kinds.cpp)
+	void step_kinds();
 
 	// what stands under a vessel that keeps it where it is: a burner (a balance is left behind)
 	int fixed_under(int thing) const;
@@ -1243,6 +1232,8 @@ struct Lab::Impl {
 
 	// the item named by a command's field, of the kind wanted
 	bool item(const json &c, const char *key, Kind kind, int &index, std::string &why);
+	// (Stage 184) the item named by a command's field, of the kind whose entry takes the command (KindDef::commands)
+	bool instrument(const json &c, const char *key, int &index, std::string &why);
 
 	// moves `amounts` from one item's cell to another's, along a handling edge
 	bool move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why);

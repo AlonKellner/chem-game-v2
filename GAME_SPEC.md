@@ -3933,7 +3933,9 @@ input to them, and a session script is a list of them.
   its terminals, what it reads and is set to, and how a bench builds it, what it is in the circuit, its view, its
   report and its stated error. The lab asks the entry, not the kind (ctest `lab_kinds`). (Stage 183) And the screen
   its own (`ui_kinds.cpp`): a kind's drawn size, its jacks (its ports, where), its body in the picture, its readout,
-  what a drag of it onto another item does.
+  what a drag of it onto another item does. (Stage 184) The instruments (a balance, a spectrophotometer, the spectral
+  viewer, a thermal camera) are entries too: what stands on them and how high, what they measure, what they do each
+  step, the commands that act on them.
 - **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
   text exactly), at the place that refuses; an id names one set of words wherever it is given (ctest
   `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group

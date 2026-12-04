@@ -1,5 +1,6 @@
 // detection, notices, step_once, pressure, shattering, balloons, probes, balances (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "kinds.hpp"
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
@@ -371,7 +372,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 	set_circuit(); // (Stage 110) the electrodes and leads as they stand (Stage 139: first, before anything moves)
 	set_heights(); // (Stage 94: where everything stands now)
 	set_stirring();
-	set_holders(); // (Stage 56)
+	step_kinds(); // (Stage 56: a spectrophotometer's cell holder; Stage 184: each kind's entry's step)
 	follow_columns(); // (Stage 49: before the pours' rates are set, a drain it moves among them)
 	set_pours();
 	set_outlets();
@@ -621,19 +622,9 @@ auto Lab::Impl::set_beside(int index, const Item &near) -> bool {
 }
 
 auto Lab::Impl::release_probes() -> void {
-	for (Item &v : items) {
-		if (v.kind == Kind::Thermal && v.place != Place::Bench) {
-			v.thermal.frame_room = false; // a camera off the bench: its frame goes back over its screen (Stage 48)
-			continue;
-		}
-		if (v.kind != Kind::Viewer || (v.probe_on.empty() && !v.probe_room)) {
-			continue;
-		}
-		const bool gone = !v.probe_on.empty() && find(v.probe_on) < 0 && find_part(v.probe_on) < 0 && find_binned(v.probe_on) < 0;
-		if (gone || v.place == Place::Cabinet || v.place == Place::Trash || v.place == Place::Outbox) {
-			v.probe_on.clear();
-			v.probe_room = false;
-			v.probe_u = v.probe_v = 0.0;
+	for (Item &v : items) { // (Stage 184) each kind's entry's: a camera's frame (Stage 48), a viewer's probe (Stage 42)
+		if (const KindDef *k = kind_def(v.kind); k != nullptr && k->release != nullptr) {
+			k->release(*this, v);
 		}
 	}
 }
