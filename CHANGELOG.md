@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 175; a rated reaction held by what its step held: its driver read at both ends of the step)
+## 0.176.3 (2026-12-04, Stage 175; a rated reaction held by what its step held: its driver read at both ends of the step)
 
 - `docs/TDD_175_RATES_MEASURED.md` (GAME_SPEC §3 The step's length, §7 A rate read at both ends of its step, §18 P1;
   the redesign's T-CORE-7 and T-CORE-15, each a first part; R-CORE-1). **Behaviour changes.** Every rated law
