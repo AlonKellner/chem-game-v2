@@ -68,7 +68,7 @@ with the user's approval, and the records' readings say that nothing a player co
 |---|---|---|
 | 181.1 | The digest mode, `Lab::digest` from the records, the classes as chosen, the sparse forms; the old digest gone; the lint's digest check gone | Done |
 | 181.2 | The records made again: the evidence (every reading within its record), the user's approval, `make sessions`; `test_state.cpp`'s digests | Done: 0 readings moved in either session; the records and `test_state.cpp`\'s digests made again |
-| 181.3 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-2 row; the gate; the pre-land; the user's sign-off | To do |
+| 181.3 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-2 row; the gate; the pre-land; the user's sign-off | Done: "Approved, land 181 and proceed" (2026-12-04) |
 
 ## Open
 
