@@ -1,5 +1,5 @@
 // drop, press (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -89,14 +89,8 @@ auto Ui::Impl::drop(int index, float x, float y) -> void {
 	}
 	if (target >= 0) {
 		const ItemView t = view.items[static_cast<size_t>(target)];
-		if (v.kind == "electrode") { // (Stage 110) a rod into a vessel: stood in it
-			if (t.kind == "vessel") {
-				act({ { "do", "stand" }, { "item", v.id }, { "in", t.id } });
-			} else if (t.kind == "balance" && t.place == "bench") {
-				act({ { "do", "weigh" }, { "balance", t.id }, { "vessel", v.id }, { "onto", true } }); // (Stage 151) on its pan
-			} else {
-				message = "\"" + t.id + "\" takes no electrode";
-			}
+		if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->drop != nullptr) { // (Stage 183) its entry's
+			kind->drop(*this, v, t);
 			return;
 		}
 		if (v.kind == "burner") {

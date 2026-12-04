@@ -473,6 +473,8 @@ inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount
 // An item's footprint on the bench, in squares of the grid (GAME_SPEC §13):
 // room for its body, what stands on its mouth starts above it, and a vessel's
 // stand over a burner. A bench may give its own ("size").
+// (Stage 182) a kind written as its components: its footprint (kinds.cpp); false for any other
+bool kind_size(std::string_view kind, int &w, int &h);
 inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
 	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
 	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer")) {
@@ -486,6 +488,9 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		h = 8;
 		return;
 	}
+	if (kind_size(kind, w, h)) { // (Stage 182) a kind written as its components: its entry's footprint
+		return;
+	}
 	if (kind == "viewer") {
 		w = 7; // the spectral viewer (Stage 42): its screen, and its probe's holder beside it
 		h = 4;
@@ -495,21 +500,6 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 	} else if (kind == "balance") {
 		w = 4; // a balance (Stage 50): its pan and its display
 		h = 2;
-	} else if (kind == "electrode") {
-		w = 1; // (Stage 110) a rod, 12 cm
-		h = 4;
-	} else if (kind == "multimeter") {
-		w = 3; // (Stage 110) a handheld multimeter: its case and its display
-		h = 4;
-	} else if (kind == "supply") {
-		w = 4; // (Stage 151) a bench supply: its case, its two displays, its two terminals
-		h = 3;
-	} else if (kind == "led") {
-		w = 1; // (Stage 140) an LED on its two legs
-		h = 2;
-	} else if (kind == "resistor") {
-		w = 2; // (Stage 140) a resistor between its two leads
-		h = 1;
 	} else if (kind == "spectrophotometer") {
 		w = 5; // a spectrophotometer (Stage 55): its well and its displays
 		h = 3;
@@ -633,6 +623,7 @@ struct Lab::Impl {
 	double cost_lab = 0.0, cost_check = 0.0;
 	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
 	bool broken = false;
+	std::optional<Reason> refusal_kept; // (Stage 180) the last command's reason, where it was refused (Lab::refusal)
 	// a command has moved matter since the last step ended: a step is in
 	// progress, and a change of connections waits for its end
 	bool mid_step = false;
@@ -1342,6 +1333,63 @@ struct Lab::Impl {
 	bool take_tubing(const std::string &id, std::string &why);
 
 	bool run(const json &c, std::string &why);
+	// (Stage 180, GAME_SPEC §13) each command's handler (lab_commands.cpp's COMMANDS: a name, its handler, its marks)
+	bool cmd_wait(const json &c, std::string &why);
+	bool cmd_wait_until(const json &c, std::string &why);
+	bool cmd_take(const json &c, std::string &why);
+	bool cmd_place(const json &c, std::string &why);
+	bool cmd_move(const json &c, std::string &why);
+	bool cmd_stow(const json &c, std::string &why);
+	bool cmd_trash(const json &c, std::string &why);
+	bool cmd_empty_trash(const json &c, std::string &why);
+	bool cmd_restore(const json &c, std::string &why);
+	bool cmd_part(const json &c, std::string &why);
+	bool cmd_scrap(const json &c, std::string &why);
+	bool cmd_sense(const json &c, std::string &why);
+	bool cmd_set(const json &c, std::string &why);
+	bool cmd_wire(const json &c, std::string &why);
+	bool cmd_rig(const json &c, std::string &why);
+	bool cmd_circuit(const json &c, std::string &why);
+	bool cmd_uncircuit(const json &c, std::string &why);
+	bool cmd_reset(const json &c, std::string &why);
+	bool cmd_ack(const json &c, std::string &why);
+	bool cmd_heat(const json &c, std::string &why);
+	bool cmd_unheat(const json &c, std::string &why);
+	bool cmd_weigh(const json &c, std::string &why);
+	bool cmd_unweigh(const json &c, std::string &why);
+	bool cmd_tune(const json &c, std::string &why);
+	bool cmd_holder(const json &c, std::string &why);
+	bool cmd_blank(const json &c, std::string &why);
+	bool cmd_tare(const json &c, std::string &why);
+	bool cmd_flame_test(const json &c, std::string &why);
+	bool cmd_valve(const json &c, std::string &why);
+	bool cmd_light(const json &c, std::string &why);
+	bool cmd_stir(const json &c, std::string &why);
+	bool cmd_divider(const json &c, std::string &why);
+	bool cmd_hold(const json &c, std::string &why);
+	bool cmd_unpour(const json &c, std::string &why);
+	bool cmd_cap(const json &c, std::string &why);
+	bool cmd_pump(const json &c, std::string &why);
+	bool cmd_pour(const json &c, std::string &why);
+	bool cmd_tip(const json &c, std::string &why);
+	bool cmd_fill(const json &c, std::string &why);
+	bool cmd_under(const json &c, std::string &why);
+	bool cmd_undrain(const json &c, std::string &why);
+	bool cmd_stand(const json &c, std::string &why);
+	bool cmd_lead(const json &c, std::string &why);
+	bool cmd_attach(const json &c, std::string &why);
+	bool cmd_detach(const json &c, std::string &why);
+	bool cmd_probe(const json &c, std::string &why);
+	bool cmd_frame(const json &c, std::string &why);
+	bool cmd_thermal(const json &c, std::string &why);
+	bool cmd_plunger(const json &c, std::string &why);
+	bool cmd_tube(const json &c, std::string &why);
+	bool cmd_untube(const json &c, std::string &why);
+	bool cmd_tubing(const json &c, std::string &why);
+	bool cmd_note(const json &c, std::string &why);
+	bool cmd_record(const json &c, std::string &why);
+	bool cmd_goal(const json &c, std::string &why);
+	bool cmd_submit(const json &c, std::string &why);
 
 	// (Stage 110, GAME_SPEC §9 "Cells and circuits", §13) leads between terminals: an electrode's clip (its id) or a
 	// multimeter's ("meter.com", "meter.v"); the circuit made of them each step; what a multimeter reads

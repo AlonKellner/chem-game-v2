@@ -1,5 +1,5 @@
 // the view's mapping, probes' readings, the readout, the editor's and the panel's paint (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -126,6 +126,7 @@ auto Ui::Impl::paint_readout() -> void {
 	row(text_of("world: %.3f g, %.3f kJ", view.mass_g, view.energy_j / 1000.0), DIM, 15);
 	y += 10;
 	const int showing = drag >= 0 ? drag : selected >= 0 ? selected : hover;
+	const KindReadout::Row row_of = row; // (Stage 183) what a kind's entry writes its readout with
 	if (showing >= 0 && is_part(showing)) {
 		const ItemView &v = view.items[static_cast<size_t>(showing)];
 		const Part &p = v.part;
@@ -348,59 +349,8 @@ auto Ui::Impl::paint_readout() -> void {
 					}
 				}
 			}
-		} else if (v.kind == "multimeter") {
-			// (Stage 110) what it reads, and what its leads are clipped to
-			row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of("reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
-			if (v.amps) {
-				row(text_of("on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
-			}
-			for (const char *end : { "com", "v", "a" }) {
-				std::string led;
-				for (const auto &[a, b] : view.leads) {
-					led = a == v.id + "." + end ? b : b == v.id + "." + end ? a : led;
-				}
-				row(std::string(end == std::string("a") ? "mA" : end) + (led.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + led), DIM, 15);
-			}
-			const instruments::Multimeter m = instruments::multimeter();
-			row(text_of("DC volts to %g V,", m.resolution_v) + text_of(" within %g %%", 100.0 * m.accuracy) + text_of(" + %d counts", m.counts), DIM, 14);
-			row(text_of("DC mA to %g mA,", 1000.0 * m.resolution_a) + text_of(" within %g %%", 100.0 * m.accuracy_a) + text_of(" + %d counts", m.counts_a), DIM, 14);
-		} else if (v.kind == "led" || v.kind == "resistor") {
-			// (Stage 140) an LED, a resistor: the current through it, where its ends are led
-			const bool led = v.kind == "led";
-			const double ma = v.amps ? 1000.0 * *v.amps : 0.0;
-			row(v.place != "bench" ? "put it on the bench to lead it" : led ? (ma > 0.001 ? text_of("lit: %.3f mA through it", ma) : std::string("dark: no current through it")) : text_of("%g ohm, ", v.ohms) + text_of("%.3f mA through it", ma), INK, 18);
-			for (const Jack &j : jacks_of(v.kind, Rect{})) {
-				std::string other;
-				for (const auto &[a, b] : view.leads) {
-					other = a == v.id + "." + j.name ? b : b == v.id + "." + j.name ? a : other;
-				}
-				row(std::string(j.name) + (other.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + other), DIM, 15);
-			}
-			if (led) {
-				const instruments::Led l = instruments::led();
-				row(text_of("red, %.0f nm,", l.peak_nm) + text_of(" %.0f mcd at", l.mcd) + text_of(" %.0f mA", 1000.0 * l.test_a), DIM, 14);
-			}
-		} else if (v.kind == "supply") {
-			// (Stage 151) a bench supply: what it is set to, what it reads back, its two buttons and what is typed
-			Rect volts, amps;
-			if (supply_rects(showing, volts, amps)) {
-				button(volts, "set volts", false, 15);
-				button(amps, "set amps", false, 15);
-				y += 42;
-				row(supply_text.empty() ? "type a number, then set volts or set amps" : "typed: " + supply_text, supply_text.empty() ? DIM : INK, 15);
-			}
-			row(v.place != "bench" ? "off: put it on the bench" : text_of("reads %.2f V, ", v.volts ? *v.volts : 0.0) + text_of("%.3f A", v.amps ? *v.amps : 0.0), INK, 18);
-			row(text_of("set to %.2f V, ", v.set_volts) + text_of("its current held under %.3f A", v.set_amps), DIM, 15);
-			for (const char *end : { "pos", "neg" }) {
-				std::string led;
-				for (const auto &[a, b] : view.leads) {
-					led = a == v.id + "." + end ? b : b == v.id + "." + end ? a : led;
-				}
-				row(std::string(end == std::string("pos") ? "+" : "-") + (led.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + led), DIM, 15);
-			}
-		} else if (v.kind == "electrode") {
-			// (Stage 110) a rod of its metal, where it stands
-			row(v.material + " rod" + (v.stands_in.empty() ? ": drag it into a vessel to stand it there" : " standing in " + v.stands_in), INK, 16);
+		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->readout != nullptr) {
+			kind->readout(*this, KindReadout{ row_of, y, v, showing }); // (Stage 183) its entry's
 		} else if (v.kind == "balance") {
 			// a balance (Stage 50): its tare, what it reads, what is on it, what it states of itself
 			Rect tare;

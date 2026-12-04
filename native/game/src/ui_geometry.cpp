@@ -1,5 +1,5 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -19,21 +19,9 @@ auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
 	if (v.kind == "thermal") { // its case and its screen (Stage 48)
 		w = CAMERA_W;
 		h = CAMERA_H;
-	} else if (v.kind == "electrode") { // (Stage 110) a rod, 6 mm across and 12 cm long
-		w = ROD_W;
-		h = ROD_H;
-	} else if (v.kind == "multimeter") { // (Stage 110) its case, its display, its two jacks
-		w = METER_W;
-		h = METER_H;
-	} else if (v.kind == "led") { // (Stage 140) its lens on its legs
-		w = LED_W;
-		h = LED_H;
-	} else if (v.kind == "resistor") { // (Stage 140) its body between its ends
-		w = RESISTOR_W;
-		h = RESISTOR_H;
-	} else if (v.kind == "supply") { // (Stage 151) its case, its two displays, its two terminals
-		w = SUPPLY_W;
-		h = SUPPLY_H;
+	} else if (const UiKind *kind = ui_kind(v.kind)) { // (Stage 183) its entry's: a rod, a meter, an LED, a resistor, a supply
+		w = kind->w;
+		h = kind->h;
 	} else if (v.kind == "balance") { // its case, its pan and its display (Stage 50)
 		w = BALANCE_W;
 		h = BALANCE_H;

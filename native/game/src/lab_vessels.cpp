@@ -1,5 +1,7 @@
 // outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "kinds.hpp"
+#include "lab/reasons.hpp"
 
 namespace lab {
 
@@ -70,7 +72,7 @@ auto Lab::Impl::displaced_cm3(int outer, double y) const -> double {
 			v += inner->outside_below(std::min(y, g->height) - g->floor);
 		}
 		// (Stage 110) an electrode's rod, from its foot (the core's size, m)
-		if (g != nullptr && i.kind == Kind::Electrode && i.stands_in == outer && !i.retired) {
+		if (g != nullptr && is_rod(i) && i.stands_in == outer && !i.retired) {
 			const chem::Circuit::Electrode rod;
 			const double in = std::min(std::min(y, g->height) - g->floor - rod.foot * 100.0, rod.length * 100.0);
 			v += in > 0.0 ? 3.14159265358979323846 * rod.radius * rod.radius * 1e4 * in : 0.0;
@@ -114,7 +116,7 @@ auto Lab::Impl::reshape_bath(int outer, std::string &why) -> bool {
 	const Item &o = items[static_cast<size_t>(outer)];
 	const glass::Vessel *g = glass::find(o.glassware, o.nominal_ml);
 	if (g == nullptr) {
-		why = "\"" + o.id + "\" is no glassware";
+		why = refuse("no_glassware", "\"{id}\" is no glassware", { { "id", o.id } });
 		return false;
 	}
 	constexpr int POINTS = 64; // (as the bench built it: Stage 51)
@@ -127,7 +129,7 @@ auto Lab::Impl::reshape_bath(int outer, std::string &why) -> bool {
 	shape[0] = 0.0;
 	const double whole = (g->capacity() - displaced_cm3(outer, g->height)) * 1e-6;
 	if (world().reshape_column(o.cell, whole, std::move(shape)) != Refusal::None) {
-		why = "\"" + o.id + "\" cannot hold that";
+		why = refuse("cannot_hold", "\"{id}\" cannot hold that", { { "id", o.id } });
 		return false;
 	}
 	return true;
@@ -244,7 +246,7 @@ auto Lab::Impl::repoint_mouths() -> void {
 auto Lab::Impl::lifts(const Item &jar, std::string &why) const -> bool {
 	const double p = pressure_pa(jar), around = sim->world().room_pressure();
 	if (std::fabs(p - around) > 0.01 * around) {
-		why = "the air holds \"" + jar.id + "\" down on its plate (" + text_of("%.1f kPa in it", p / 1000.0) + "): let air in first, its stopcock open";
+		why = refuse("air_holds_down_plate_let_air", "the air holds \"{id}\" down on its plate ({value}): let air in first, its stopcock open", { { "id", jar.id }, { "value", text_of("%.1f kPa in it", p / 1000.0) } });
 		return false;
 	}
 	return true;
@@ -295,7 +297,7 @@ auto Lab::Impl::leave_bath(int inner) -> void {
 	repoint_mouths(); // (Stage 101) from under a bell jar, open to the room again
 	std::string ignored;
 	reshape_bath(outer, ignored);
-	if (i.kind == Kind::Electrode) {
+	if (is_rod(i)) {
 		split_for_rods(outer); // (Stage 139) a rod fewer: its sides let go
 	}
 }
@@ -965,20 +967,20 @@ auto Lab::Impl::square_free(const std::string &circuit, int col, int row, int ex
 	if (circuit.empty()) {
 		const int there = standing_in(col, row, 1, 1, except_part < 0 ? -1 : static_cast<int>(items.size()) + except_part);
 		if (!on_grid(col, row, 1, 1) || there >= 0) {
-			why = there >= 0 ? "\"" + name_of(there) + "\" stands there" : "that is off the bench";
+			why = there >= 0 ? refuse("stands", "\"{value}\" stands there", { { "value", name_of(there) } }) : refuse("off_bench", "that is off the bench");
 			return false;
 		}
 		return true;
 	}
 	const int c = find_part(circuit);
 	if (c < 0 || parts[static_cast<size_t>(c)].kind != PartKind::Circuit) {
-		why = "there is no circuit \"" + circuit + "\"";
+		why = refuse("no_circuit", "there is no circuit \"{circuit}\"", { { "circuit", circuit } });
 		return false;
 	}
 	const Part &k = parts[static_cast<size_t>(c)];
 	const int there = inside_at(circuit, col, row, except_part);
 	if (col < 0 || row < 0 || col >= k.inner_w || row >= k.inner_h || there >= 0) {
-		why = there >= 0 ? "\"" + parts[static_cast<size_t>(there)].id + "\" stands there" : "that is off the circuit's grid";
+		why = there >= 0 ? refuse("stands_2", "\"{id}\" stands there", { { "id", parts[static_cast<size_t>(there)].id } }) : refuse("off_circuit_s_grid", "that is off the circuit's grid");
 		return false;
 	}
 	return true;

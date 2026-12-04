@@ -1,5 +1,5 @@
 // Ui: opening, the pointer, keys, the frame, the draw list and every query of the screen (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 #include <cstring>
 #include <system_error>
@@ -1156,7 +1156,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 	};
 	if (what.rfind("clip:", 0) == 0) { // (Stage 110) where a lead clips onto an electrode: its rod's top
 		const int at = m.item_index(std::string(what.substr(5)));
-		if (at < 0 || m.view.items[static_cast<size_t>(at)].kind != "electrode") {
+		if (at < 0 || !rod_kind(m.view.items[static_cast<size_t>(at)].kind)) {
 			return false;
 		}
 		const Rect r = m.rect(at);
@@ -1168,7 +1168,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		const std::string name(what.substr(5));
 		const size_t dot = name.rfind('.');
 		const int at = dot == std::string::npos ? -1 : m.item_index(name.substr(0, dot));
-		Impl::Jack j;
+		Jack j;
 		if (at < 0 || !Impl::jack_at(m.view.items[static_cast<size_t>(at)].kind, m.rect(at), std::string_view(name).substr(dot + 1), j)) {
 			return false;
 		}

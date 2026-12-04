@@ -1,5 +1,6 @@
 // the trash: binning, freezing, retiring, its JSON (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
 namespace lab {
@@ -134,7 +135,7 @@ auto Lab::Impl::freeze_item(Item &x, bool on, std::string &why) -> bool {
 	}
 	for (const CellId c : own_cells(x)) {
 		if (world().freeze(c, on) != Refusal::None) {
-			why = "\"" + x.id + "\" cannot be " + (on ? "frozen" : "thawed");
+			why = refuse("cannot", "\"{id}\" cannot be {value}", { { "id", x.id }, { "value", (on ? "frozen" : "thawed") } });
 			return false;
 		}
 	}
@@ -150,7 +151,7 @@ auto Lab::Impl::retire_item(Item &x, std::string &why) -> bool {
 	for (const CellId c : own_cells(x)) {
 		CellState left;
 		if (world().retire(c, &left) != Refusal::None) {
-			why = "\"" + x.id + "\" cannot leave the world";
+			why = refuse("cannot_leave_world", "\"{id}\" cannot leave the world", { { "id", x.id } });
 			return false;
 		}
 		out.cells.push_back(std::move(left));
@@ -204,7 +205,7 @@ auto Lab::Impl::trash_from(const json &j, std::string &why) -> bool {
 	for (const Binned &b : trash) {
 		const int i = find(b.id);
 		if (b.part ? find_binned(b.id) < 0 : i < 0 || items[static_cast<size_t>(i)].place != Place::Trash) {
-			why = "the save's trash holds \"" + b.id + "\", which is not in it";
+			why = refuse("save_s_trash_holds_which_not", "the save's trash holds \"{id}\", which is not in it", { { "id", b.id } });
 			return false;
 		}
 	}

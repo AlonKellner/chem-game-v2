@@ -3,6 +3,8 @@
 // terminals (an electrode's clip, a multimeter's com or v); before each step the world's circuit is made of them as
 // they stand; a multimeter reads the potentials the step solved across its terminals.
 #include "lab_impl.hpp"
+#include "kinds.hpp"
+#include "lab/reasons.hpp"
 
 #include "chem/circuit.hpp"
 
@@ -36,31 +38,26 @@ double Lab::Impl::rod_mol(const std::string &material) const {
 }
 
 bool Lab::Impl::terminal(const std::string &name, std::string &why) const {
+	// (Stage 182) a terminal: one of its kind's ports ("meter.com"), or a rod by its own id
 	const size_t dot = name.rfind('.');
 	if (dot != std::string::npos) {
 		const int at = find(name.substr(0, dot));
 		const std::string end = name.substr(dot + 1);
-		if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Meter && (end == "com" || end == "v" || end == "a")) {
-			return on_bench(items[static_cast<size_t>(at)], why);
-		}
-		if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Supply && (end == "pos" || end == "neg")) { // (Stage 151)
-			return on_bench(items[static_cast<size_t>(at)], why);
-		}
-		if (at >= 0 && ((items[static_cast<size_t>(at)].kind == Kind::Led && (end == "anode" || end == "cathode")) ||
-						   (items[static_cast<size_t>(at)].kind == Kind::Resistor && (end == "a" || end == "b")))) { // (Stage 140)
+		const KindDef *k = at >= 0 ? kind_def(items[static_cast<size_t>(at)].kind) : nullptr;
+		if (k != nullptr && std::find_if(k->ports.begin(), k->ports.end(), [&](const char *p) { return end == p; }) != k->ports.end()) {
 			return on_bench(items[static_cast<size_t>(at)], why);
 		}
 	}
 	const int at = find(name);
-	if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Electrode) {
+	if (at >= 0 && is_rod(items[static_cast<size_t>(at)])) {
 		const Item &x = items[static_cast<size_t>(at)];
 		if (x.retired || (x.place != Place::Bench && x.place != Place::In)) {
-			why = "\"" + name + "\" is not in the room";
+			why = refuse("not_room_2", "\"{name}\" is not in the room", { { "name", name } });
 			return false;
 		}
 		return true;
 	}
-	why = "a lead joins two terminals: an electrode (its id), a multimeter's \"com\", \"v\" or \"a\" (\"meter.com\"), a supply's \"pos\" or \"neg\", an LED's \"anode\" or \"cathode\", a resistor's \"a\" or \"b\"";
+	why = refuse("lead_joins_two_terminals_electrode_id", "a lead joins two terminals: an electrode (its id), a multimeter's \"com\", \"v\" or \"a\" (\"meter.com\"), a supply's \"pos\" or \"neg\", an LED's \"anode\" or \"cathode\", a resistor's \"a\" or \"b\"");
 	return false;
 }
 
@@ -68,7 +65,7 @@ Circuit Lab::Impl::circuit_now(std::vector<std::string> *terminals) const {
 	Circuit c;
 	std::vector<std::string> names;
 	for (const Item &x : items) {
-		if (x.kind != Kind::Electrode || x.retired || (x.place != Place::Bench && x.place != Place::In)) {
+		if (!is_rod(x) || x.retired || (x.place != Place::Bench && x.place != Place::In)) {
 			continue;
 		}
 		Circuit::Electrode rod;
@@ -87,40 +84,16 @@ Circuit Lab::Impl::circuit_now(std::vector<std::string> *terminals) const {
 		}
 		return Circuit{};
 	}
-	const instruments::Multimeter meter = instruments::multimeter();
-	for (const Item &x : items) {
-		if (x.kind == Kind::Meter && !x.retired && x.place == Place::Bench) {
-			const auto com = static_cast<int32_t>(names.size());
-			names.push_back(x.id + ".com");
-			names.push_back(x.id + ".v");
-			names.push_back(x.id + ".a"); // (Stage 151) its mA input: its burden to com
-			c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Meter, com + 1, com, meter.input_ohms });
-			c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Meter, com + 2, com, meter.burden_ohms });
+	for (const Item &x : items) { // (Stage 182) each kind's part, its terminals named after it in its ports' order
+		const KindDef *k = kind_def(x.kind);
+		if (k == nullptr || k->circuit == nullptr || x.retired || x.place != Place::Bench) {
+			continue;
 		}
-		if ((x.kind == Kind::Led || x.kind == Kind::Resistor) && !x.retired && x.place == Place::Bench) {
-			// (Stage 140) an LED: its junction from its anode to its cathode behind its series resistance; a resistor
-			const auto a = static_cast<int32_t>(names.size());
-			names.push_back(x.id + (x.kind == Kind::Led ? ".anode" : ".a"));
-			names.push_back(x.id + (x.kind == Kind::Led ? ".cathode" : ".b"));
-			if (x.kind == Kind::Led) {
-				const instruments::Led led = instruments::led();
-				Circuit::Element e{ Circuit::Element::Kind::Diode, a, a + 1, led.series_ohms };
-				e.saturation = led.saturation_a;
-				e.ideality = led.ideality;
-				c.elements.push_back(e);
-			} else {
-				c.elements.push_back(Circuit::Element{ Circuit::Element::Kind::Resistor, a, a + 1, x.ohms });
-			}
+		const auto first = static_cast<int32_t>(names.size());
+		for (const char *port : k->ports) {
+			names.push_back(x.id + "." + port);
 		}
-		if (x.kind == Kind::Supply && !x.retired && x.place == Place::Bench) {
-			// (Stage 151) a supply: its positive and its negative, its output as it is
-			const auto pos = static_cast<int32_t>(names.size());
-			names.push_back(x.id + ".pos");
-			names.push_back(x.id + ".neg");
-			Circuit::Element e{ Circuit::Element::Kind::Supply, pos, pos + 1, instruments::supply().output_ohms };
-			supply_output(x, e.volts, e.amps);
-			c.elements.push_back(e);
-		}
+		k->circuit(*this, x, first, c);
 	}
 	c.terminals = static_cast<int32_t>(names.size());
 	const auto index = [&](const std::string &n) {
@@ -157,7 +130,7 @@ void Lab::Impl::split_for_rods(int vessel) {
 	const Item &v = items[static_cast<size_t>(vessel)];
 	int rods = 0;
 	for (const Item &x : items) {
-		rods += x.kind == Kind::Electrode && !x.retired && x.place == Place::In && x.stands_in == vessel ? 1 : 0;
+		rods += is_rod(x) && !x.retired && x.place == Place::In && x.stands_in == vessel ? 1 : 0;
 	}
 	const bool split = split_share(v) > 0.0;
 	const bool divided = split && !chains_of(v).empty() && world().meta(chains_of(v).front().front()).divider.thickness > 0.0;
@@ -351,11 +324,11 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		Item &x = items[static_cast<size_t>(rod)];
 		Item &o = items[static_cast<size_t>(outer)];
 		if (!on_bench(o, why) || o.glassware.empty() || o.stands_in >= 0 || o.pours_into >= 0 || o.inverted || o.place == Place::On || o.burst) {
-			why = why.empty() ? "\"" + o.id + "\" cannot take an electrode standing in it now" : why;
+			why = why.empty() ? refuse("cannot_take_electrode_standing_now", "\"{id}\" cannot take an electrode standing in it now", { { "id", o.id } }) : why;
 			return false;
 		}
 		if (x.place != Place::Bench && !(x.place == Place::In && x.stands_in >= 0)) {
-			why = "\"" + x.id + "\" is not on the bench";
+			why = refuse("not_bench", "\"{id}\" is not on the bench", { { "id", x.id } });
 			return false;
 		}
 		if (!boundary(why)) {
@@ -385,7 +358,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 	}
 	if (what == "lead" || what == "unlead") {
 		if (!c.contains("a") || !c.at("a").is_string() || !c.contains("b") || !c.at("b").is_string()) {
-			why = "a lead joins \"a\" and \"b\", two terminals";
+			why = refuse("lead_joins_b_two_terminals", "a lead joins \"a\" and \"b\", two terminals");
 			return false;
 		}
 		Lead l{ c.at("a").get<std::string>(), c.at("b").get<std::string>() };
@@ -393,7 +366,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		if (what == "unlead") {
 			const auto it = std::find_if(leads.begin(), leads.end(), same);
 			if (it == leads.end()) {
-				why = "no lead joins \"" + l.a + "\" and \"" + l.b + "\"";
+				why = refuse("no_lead_joins", "no lead joins \"{value}\" and \"{value2}\"", { { "value", l.a }, { "value2", l.b } });
 				return false;
 			}
 			leads.erase(it);
@@ -403,7 +376,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 			return false;
 		}
 		if (l.a == l.b || std::find_if(leads.begin(), leads.end(), same) != leads.end()) {
-			why = "a lead joins two terminals, once";
+			why = refuse("lead_joins_two_terminals_once", "a lead joins two terminals, once");
 			return false;
 		}
 		leads.push_back(std::move(l));
@@ -427,7 +400,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		volts = instruments::rounded(volts, ps.step_v);
 		amps = instruments::rounded(amps, ps.step_a);
 		if (!(volts >= 0.0 && volts <= ps.range_v) || !(amps >= ps.step_a && amps <= ps.range_a) || (!c.contains("volts") && !c.contains("amps"))) {
-			why = "a supply is set its \"volts\" (0 to 30) or its \"amps\" (0.001 to 3), or both";
+			why = refuse("supply_set_volts_0_30_amps", "a supply is set its \"volts\" (0 to 30) or its \"amps\" (0.001 to 3), or both");
 			return false;
 		}
 		if (!boundary(why)) {
@@ -443,7 +416,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 	if (what == "bridge") {
 		// a salt bridge (§13): an inverted U of glass tubing, potassium nitrate set in agar, from one vessel into another
 		if (!c.contains("item") || !c.at("item").is_string() || find_tubing(c.at("item").get<std::string>()) >= 0) {
-			why = "a bridge is laid as a new tubing: its \"item\", an id of its own";
+			why = refuse("bridge_laid_new_tubing_item_id", "a bridge is laid as a new tubing: its \"item\", an id of its own");
 			return false;
 		}
 		int from = -1, to = -1;
@@ -451,7 +424,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 			return false;
 		}
 		if (from == to) {
-			why = "a bridge joins two vessels";
+			why = refuse("bridge_joins_two_vessels", "a bridge joins two vessels");
 			return false;
 		}
 		const tubing::Standing *a = nullptr, *b = nullptr;
@@ -461,7 +434,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 			b = s.item == to ? &s : b;
 		}
 		if (a == nullptr || b == nullptr || a->glass == nullptr || b->glass == nullptr) {
-			why = "a bridge's two vessels stand upright on the bench";
+			why = refuse("bridge_s_two_vessels_stand_upright", "a bridge's two vessels stand upright on the bench");
 			return false;
 		}
 		const double top = std::max(a->base + a->glass->height, b->base + b->glass->height) + BRIDGE_OVER_CM;
@@ -480,7 +453,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		const int at = find_tubing(id);
 		return at >= 0 && world().set_tube_gel(tubings[static_cast<size_t>(at)].tube, true) == Refusal::None;
 	}
-	why = "no such command";
+	why = refuse("no_such_command", "no such command");
 	return false;
 }
 

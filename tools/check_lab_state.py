@@ -2,7 +2,7 @@
 lab's state is declared, in a record of native/game/src/state_tables.cpp: saved as a field (its key, its encoding,
 its default, whether the digest reads it), or named derived, with what makes it again. A member added to an item, a
 part, a cell or an edge and declared nowhere fails here, so a save cannot leave it out silently (the oven's square
-and the C9 ledger were, until Stage 177).
+and the C9 ledger were, until Stage 177), nor the digest (Stage 181: made from the same declarations).
 
     python3 -I tools/check_lab_state.py CHEM_TOOL [--self-test]   (from the repository's root; ctest lab_state_declared)
 
@@ -138,58 +138,6 @@ def check(declared, read):
 	return missing
 
 
-# (D6) what the digest's code calls each record's instances (Lab::digest, native/game/src/lab_report.cpp)
-DIGEST = 'native/game/src/lab_report.cpp'
-NAMES = {
-	'item': [r'item\.', r'x\.'],
-	'cell': [r'meta\.', r'world\.meta\([^)]*\)\s*\.', r'cell\.'],
-	'edge': [r'e\.', r'world\.edges\(\)\[i\]\.'],
-	'part': [r'p\.'],
-	'rig': [r'r\.'],
-	'wire': [r'w\.'],
-	'tubing': [r't\.'],
-	"controller's trial": [r't\.'],
-	"trash's element": [r'b\.'],
-	'bench': [r'm\.'],
-	'save': [r'world\.', r'm\.sim->'],
-}
-# a struct's members the digest reaches through another name: a piston's (`Piston &p = world.meta(...).piston`)
-THROUGH = {'meta.piston.': [r'p\.'], 'state.': [r'cell\.']}
-# the records whose instances the digest never reads (the bench's moments, the supplies' templates)
-CONTAINERS = {'cells', 'edges', 'items', 'events', 'signals', 'trash', 'trials', 'supplies', 'tubings', 'goals', 'notebook', 'notices'}
-
-
-def digest_of(read):
-	text = code_of(read(DIGEST))
-	at = text.index('std::string Lab::digest() const {')
-	return text[at:text.index('\n}\n', at)]
-
-
-def names_member(digest, record, member):
-	prefixes, name = NAMES.get(record, []), member
-	for head, through in THROUGH.items():
-		if member.startswith(head):
-			prefixes, name = prefixes + through, member[len(head):]
-	for head in ('meta.', 'tubing.'):
-		if name.startswith(head):
-			name = name[len(head):]
-	tail = r'\s*\.\s*'.join(re.escape(p) for p in name.split('.'))
-	return any(re.search(r'(?<![\w.])' + prefix + r'\s*' + tail + r'\b', digest) for prefix in prefixes)
-
-
-def check_digest(declared, read):
-	"""Each field declared digested has a member the digest's code names; none declared not digested has."""
-	digest, out = digest_of(read), []
-	for f in declared:
-		if not f['key'] or f['digest'] == 'derived' or f['key'] in CONTAINERS:
-			continue
-		named = any(names_member(digest, f['record'], m) for m in f['members'])
-		if named != (f['digest'] == 'digested'):
-			out.append('%s.%s: declared %s, but Lab::digest %s it (native/game/src/state_tables.cpp: its record, '
-				'or the digest)' % (f['record'], f['key'], f['digest'], 'reads' if named else 'does not read'))
-	return out
-
-
 def read_file(path):
 	with open(path, encoding='utf-8') as f:
 		return f.read()
@@ -214,24 +162,13 @@ def main():
 		if not any('`home_col`' in m for m in check(less, read_file)):
 			print('lab_state_declared self-test: a declaration taken away was not missed')
 			return 1
-		# a field declared digested that the digest does not read is found, and the other way about
-		flipped = [dict(f) for f in declared]
-		for f in flipped:
-			if f['record'] == 'item' and f['key'] == 'swirl':
-				f['digest'] = 'not digested'
-			if f['record'] == 'item' and f['key'] == 'label':
-				f['digest'] = 'digested'
-		found = check_digest(flipped, read_file)
-		if not any(m.startswith('item.swirl:') for m in found) or not any(m.startswith('item.label:') for m in found):
-			print('lab_state_declared self-test: a digest class made wrong was not found')
-			return 1
 		print('lab_state_declared self-test: ok')
 		return 0
-	missing = check(declared, read_file) + check_digest(declared, read_file)
+	missing = check(declared, read_file)
 	for m in missing:
 		print(m)
 	if missing:
-		print('lab_state_declared: %d members of the lab\'s state declared nowhere, or read by the digest otherwise than declared' % len(missing))
+		print('lab_state_declared: %d members of the lab\'s state declared nowhere' % len(missing))
 		return 1
 	print('lab_state_declared: every member of the lab\'s state is declared (%d fields)' % len(declared))
 	return 0

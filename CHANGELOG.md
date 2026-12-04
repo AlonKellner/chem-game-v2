@@ -17,6 +17,71 @@
 - The plays spend what main's do (the cost play to the ray; Le Chatelier's tubes within 4%): their colour changes fall on
   pixels still taking their corrections, and the steaming bath's histories start again for its surface row's tag
   creeping as the water warms (Stage 171's ground).
+## 0.183.1 (2026-12-04, Stage 171; a liquid's surface row drawn to a grain: slow changes of volume keep the pixels' histories)
+
+- `docs/TDD_171_SURFACE_GRAIN.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, Phase 3's first part; R-GPU-5).
+- A vessel's surface row (where its liquid's core begins) is drawn to a sixty-fourth of a pixel, as what lies in it is
+  (Stage 33).
+  - It crept with the liquid's volume at every step (a bath warming, malachite dissolving), and each creep traced
+    again the beams of the pixels whose rays pass near it and started their histories again.
+- **The frames' cost** (CPU, rays a frame): the stir 27,592 to 10,136, the steaming bath settled 60,838 to 6,068, set
+  down 113,299 to 16,511. GPU (M3 Pro): the stir 28 to 11-13 ms a frame, the bath settled 34 to 14.
+- **The zoomed bath spends more** (its pixels now kept and corrected, not started again every other frame):
+  `docs/TDD_171_SURFACE_GRAIN.md`, Open.
+- O4 on the GPU as Stage 169's at all 15 moments. No digest or record changes (the picture only).
+
+## 0.183.0 (2026-12-04, Stage 183; the circuit's kinds as their components, on the screen's side)
+
+- `docs/TDD_183_SCREEN_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its second part; R-LAB-1). **No behaviour
+  changes:** every picture, readout, digest and record as it was (847 lab and session tests).
+- The screen's side of the electrode, the multimeter, the supply, the LED and the resistor is each one entry
+  (`ui_kinds.cpp`): its drawn size, its jacks named as its lab entry's ports, its body in the picture, its readout,
+  what a drag of it does.
+  - The screen asks the entries wherever it tested the kind.
+  - A circuit kind is now written in its two entries, its circuit code and its state record (2-3 files, from 18-24).
+  - ctest `lab_kinds` holds it there; `test_ui_kinds.cpp` holds the jacks to the ports.
+
+## 0.182.0 (2026-12-04, Stage 182; the circuit's kinds as their components, on the lab's side)
+
+- `docs/TDD_182_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its first part; R-LAB-1). **No behaviour
+  changes:** every digest, record, schema and refusal as it was.
+- The electrode, the multimeter, the supply, the LED and the resistor are each one entry of components
+  (`kinds.cpp`): its footprint, cell, terminals, what it reads and is set to; how a bench builds it, what it is in the
+  circuit, its view, report and stated error.
+  - The lab asks the entry wherever it tested the kind.
+  - On the lab's side a circuit kind is now written in two or three files, where it was in 18 to 24 (the screen's
+    are Stage 183's).
+  - ctest `lab_kinds` holds it there.
+
+## 0.181.0 (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
+
+- `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).
+- **Every digest changes, once; no reading does.** The demo's and the pressure session's records are made again:
+  0 readings moved, the most by 0 of a resolution. `test_state.cpp`'s three digests are made again too.
+- `Lab::digest` is the SHA-256 of the lab's state as its records write it for the digest: every field declared
+  digested.
+  - **Not read (the user's choice):** where things stand, names, what happened (events, notices, the notebook,
+    goals, the controls' log, the C9 ledger), a camera's display and the save's own head.
+  - **Read now, missed by the hand-written digest:** a cell's kind and volume, an item's links and settings, the
+    room's pressure, the last step's flows.
+  - **Its forms:** a list of numbers by its places not nought; the signals' parts but circuits; a trial's copies by
+    their digests.
+  - **Its cost:** 0.61 ms on the demo near its end, against 0.29 ms.
+- The balance's, the thermal camera's and the viewer's tests compare the world, not the digest. The lint's static
+  reading of the digest's code is gone: what is declared digested is read by construction.
+
+## 0.180.0 (2026-12-04, Stage 180; each command an entry, each refusal a reason)
+
+- `docs/TDD_180_COMMANDS.md` (GAME_SPEC §13; the redesign's T-LAB-2, its first part; R-LAB-1). **No behaviour
+  changes:** every digest, record, printed schema and refusal's text as it was.
+- The lab's 70 commands are listed once (`lab_commands.cpp`'s `COMMANDS`: a name, its handler, its marks), each a
+  handler cut from the 2,580-line chain as it was, found by name. The trash's allow-list and `Lab::command`'s wait
+  are marks. The command format's variants and the list are held to the same names (TDD 143's Open).
+- A refusal is a reason (`lab/reasons.hpp`): an id, its values, the English its text is made from at its site.
+  - 314 refusals on the commands' paths, rewritten by a converter, are 277 reasons, their text byte for byte.
+  - `Lab::refusal()` gives a refused command's reason, for the analytics and a later language's table.
+  - ctest `lab_reasons` holds each id to one set of words.
+
 ## 0.177.0 (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
 
 - `docs/TDD_177_DECLARED_STATE.md` (GAME_SPEC §13 Save and load, §13.8, §18 D6; the redesign's T-LAB-1; R-LAB-1).

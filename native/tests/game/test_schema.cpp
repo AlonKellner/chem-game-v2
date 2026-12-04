@@ -1,6 +1,7 @@
 // Formats, declared once (Stage 143, GAME_SPEC §13.8): the check refuses an unknown key, a key of the wrong type, a
 // value out of range or not of its words, a missing required key, and names where; JSON Schema printed from the same
 // description
+#include "lab/lab.hpp"
 #include "lab/schema.hpp"
 
 #include <doctest/doctest.h>
@@ -206,4 +207,16 @@ TEST_CASE("a key declared is a key a loader reads: the description cannot run ah
 		}
 	}
 	CHECK(keys > 300);
+}
+
+TEST_CASE("schema: the commands a lab takes are the command format's variants, each once and in its order: a command without a declared shape, or a shape no command has, is found (Stage 180)") {
+	// (TDD 143's Open: a command added to the chain and not the table was caught only when first given)
+	const lab::schema::Object *format = lab::schema::format("command");
+	REQUIRE(format != nullptr);
+	std::vector<std::string> variants;
+	for (const auto &[name, shape] : format->variants) {
+		variants.push_back(name);
+	}
+	CHECK(lab::command_names() == variants);
+	CHECK(variants.size() >= 70);
 }

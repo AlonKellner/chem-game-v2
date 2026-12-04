@@ -1,5 +1,6 @@
 // detection, notices, step_once, pressure, shattering, balloons, probes, balances (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
 namespace lab {
@@ -197,7 +198,7 @@ auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
 	for (const json &n : j.at("list")) {
 		Notice x;
 		if (!n.is_object() || !state::notice_record().read(n, x, state::Ctx{}, why)) {
-			why = why.empty() ? "the save holds a notice that cannot be read" : why;
+			why = why.empty() ? refuse("save_holds_notice_cannot_read", "the save holds a notice that cannot be read") : why;
 			return false;
 		}
 		notices.push_back(std::move(x));
@@ -214,13 +215,13 @@ auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
 	for (const json &w : j.value("water_g", json::array())) {
 		double g = 0.0;
 		if (!from_bits(w, g)) {
-			why = "the save holds a number that is not one";
+			why = refuse("save_holds_number_not_one", "the save holds a number that is not one");
 			return false;
 		}
 		water_g.push_back(g);
 	}
 	if (!from_bits(j.at("tray_g"), tray_g)) {
-		why = "the save holds a number that is not one";
+		why = refuse("save_holds_number_not_one", "the save holds a number that is not one");
 		return false;
 	}
 	restored_tally = j.at("tally").get<std::vector<int64_t>>();
@@ -396,7 +397,7 @@ auto Lab::Impl::step_once(std::string &why) -> bool {
 		checked = now();
 		if (!violations.empty()) {
 			broken = true;
-			why = "an invariant failed: " + violations[0];
+			why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", violations[0] } });
 			note(Notice::Danger, "", why + ": the lab stopped");
 			return false;
 		}
