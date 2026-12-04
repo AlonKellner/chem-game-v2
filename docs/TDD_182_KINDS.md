@@ -68,7 +68,7 @@ jacks, picture, readout, presses) is Stage 183.
 | Phase | Topic | Status |
 |---|---|---|
 | 182.1 | `kinds.cpp`: the five entries; the bench's building, the circuit, the terminals, the view, the report, the conditions, a reading's stated error, the footprint and the save's check from them; `is_rod` | Done |
-| 182.2 | ctest `lab_kinds`; the docs; the gate; the pre-land; the user's sign-off | To do |
+| 182.2 | ctest `lab_kinds`; the docs; the gate; the pre-land; the user's sign-off | Done: "Approved, land 182 and proceed" (2026-12-04) |
 
 ## Open
 
