@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
+## 0.176.2 (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
 
 - `docs/TDD_172_LIP_STREAM.md` (GAME_SPEC §13 A pour by hand: A lip holds, A hand's pace; §12.3 A stream; §11 A pool
   on any glass; §20; the roadmap's T-LIQ-2, R-LIQ-2). **A pour by hand changes; no record moves** (the sessions'
