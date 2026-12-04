@@ -633,6 +633,7 @@ struct Lab::Impl {
 	double cost_lab = 0.0, cost_check = 0.0;
 	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
 	bool broken = false;
+	std::optional<Reason> refusal_kept; // (Stage 180) the last command's reason, where it was refused (Lab::refusal)
 	// a command has moved matter since the last step ended: a step is in
 	// progress, and a change of connections waits for its end
 	bool mid_step = false;

@@ -1,5 +1,6 @@
 // caps, controllers, trials, signals, links (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
 namespace lab {
@@ -472,7 +473,7 @@ auto Lab::Impl::signals_step(std::string &why) -> bool {
 	}
 	if (!failing.empty()) {
 		broken = true;
-		why = "an invariant failed: " + failing[0];
+		why = refuse("invariant_failed", "an invariant failed: {value}", { { "value", failing[0] } });
 		return false;
 	}
 	return true;
@@ -495,23 +496,23 @@ auto Lab::Impl::setting_of(const std::string &control, const json &j, std::optio
 		out = 1.0;
 		return true;
 	}
-	why = "a " + control + " is set " + (control == "stir" ? "to true (stir) or false (stop)" : control == "valve" ? "between 0 and 1" : "to true (reset)") + ", or null to leave it";
+	why = refuse("set_null_leave", "a {control} is set {value}, or null to leave it", { { "control", control }, { "value", (control == "stir" ? "to true (stir) or false (stop)" : control == "valve" ? "between 0 and 1" : "to true (reset)") } });
 	return false;
 }
 
 auto Lab::Impl::part(const json &c, const char *key, std::optional<PartKind> kind, int &index, std::string &why) const -> bool {
 	if (!c.contains(key) || !c.at(key).is_string()) {
-		why = std::string("the command needs \"") + key + "\"";
+		why = refuse("command_needs", "the command needs \"{key}\"", { { "key", key } });
 		return false;
 	}
 	const std::string id = c.at(key).get<std::string>();
 	index = find_part(id);
 	if (index < 0) {
-		why = "there is no part \"" + id + "\" on the bench";
+		why = refuse("no_part_bench", "there is no part \"{id}\" on the bench", { { "id", id } });
 		return false;
 	}
 	if (kind && parts[static_cast<size_t>(index)].kind != *kind) {
-		why = "\"" + id + "\" is not a " + part_kind_name(*kind);
+		why = refuse("not_3", "\"{id}\" is not a {value}", { { "id", id }, { "value", part_kind_name(*kind) } });
 		return false;
 	}
 	return true;
@@ -536,13 +537,13 @@ json records_json(const std::vector<T> &list, const state::Record<T> &record, co
 template <class T>
 bool records_from(const json &j, std::vector<T> &list, const state::Record<T> &record, std::string &why) {
 	if (!j.is_array()) {
-		why = std::string("the save's ") + record.name() + "s are not a list";
+		why = refuse("save_s_s_are_not_list", "the save's {name}s are not a list", { { "name", record.name() } });
 		return false;
 	}
 	for (const json &o : j) {
 		T x;
 		if (!o.is_object() || !record.read(o, x, state::Ctx{}, why)) {
-			why = why.empty() ? std::string("the save holds a ") + record.name() + " that cannot be read" : why;
+			why = why.empty() ? refuse("save_holds_cannot_read", "the save holds a {name} that cannot be read", { { "name", record.name() } }) : why;
 			return false;
 		}
 		list.push_back(std::move(x));
