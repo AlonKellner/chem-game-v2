@@ -83,3 +83,36 @@ TEST_CASE("converge: M4 fires on a guide whose limits are a hundredfold: the fla
 	MESSAGE("a hundredfold guide: " << d.worst << " resolutions (" << d.where << ")");
 	CHECK(d.worst > 1.0);
 }
+
+TEST_CASE("converge: two sets of readings stand apart by their farthest reading, in its instrument's resolutions: an absent mass nought, an absent pH not read (Stage 173)") {
+	lab::ConvergeReadings ref, read;
+	ref["flask celsius"] = lab::ConvergeReading{ 20.0, 0.1 };
+	ref["flask pH"] = lab::ConvergeReading{ 7.0, 0.01 };
+	ref["flask water l g"] = lab::ConvergeReading{ 100.0, 0.01 };
+	ref["flask uS/cm"] = lab::ConvergeReading{ 200.0, 0.005, true };
+	read = ref;
+	std::string where;
+	CHECK(lab::converge_apart(ref, read, &where) == 0.0);
+	CHECK(where.empty());
+	read["flask celsius"].value = 20.25; // 2.5 of a tenth of a degree
+	read["flask uS/cm"].value = 203.0; // 3 of a half of a hundredth of 200
+	CHECK(lab::converge_apart(ref, read, &where) == doctest::Approx(3.0));
+	CHECK(where == "flask uS/cm 203 for 200");
+	read["flask uS/cm"].value = 200.0;
+	CHECK(lab::converge_apart(ref, read, &where) == doctest::Approx(2.5));
+	// a solid only one of them holds is nought grams in the other, each way
+	read["flask celsius"].value = 20.0;
+	read["flask ice s g"] = lab::ConvergeReading{ 0.05, 0.01 };
+	CHECK(lab::converge_apart(ref, read, &where) == doctest::Approx(5.0));
+	CHECK(where == "flask ice s g 0.05 for 0");
+	CHECK(lab::converge_apart(read, ref, &where) == doctest::Approx(5.0));
+	CHECK(where == "flask ice s g 0 for 0.05");
+	// a pH one of them does not read (a vessel with no solution) is no difference; nor a conductivity of nothing
+	read.erase("flask ice s g");
+	read.erase("flask pH");
+	CHECK(lab::converge_apart(ref, read) == 0.0);
+	CHECK(lab::converge_apart(read, ref) == 0.0);
+	ref["dish uS/cm"] = lab::ConvergeReading{ 0.0, 0.005, true };
+	read["dish uS/cm"] = lab::ConvergeReading{ 1e-17, 0.005, true };
+	CHECK(lab::converge_apart(ref, read) < 1e-6);
+}

@@ -11,6 +11,29 @@
   vortex's foot, a pool's top, a pile's, the floor. The pouring vessel stands so that it does. A burette's, a
   pipette's and a funnel's outlets have their streams.
 - New: `ItemView::drains_ml_s`; a save's `pours.runs` (written when set).
+## 0.176.1 (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
+
+- `docs/TDD_173_CONVERGED_AT_100X.md` (GAME_SPEC §3, §18 M4, §19; the redesign's T-CORE-15, its measure; R-CORE-1).
+  **No behaviour changes: every digest, record and golden as it is.** `chem_tool pace EXPERIMENT --converge SCALES`
+  plays ten seconds from each of an experiment's points near short steps (the guide's limits a tenth, 1/120 s at
+  most), again at half of both (the model's own spread) and at the 100x step's cap with the limits times each scale
+  (all, or the temperature's, the hidden heat's or the share's alone), every play to the ten seconds exactly, and
+  tells each scale's steps, what held them and how far the instruments then read from the short steps'
+  (`lab::converge_apart`); `tools/converge_survey.py` does it of every experiment. As built, 52 of 72 experiments
+  read within a resolution at every point and 20 have a point beyond (a liquid running through paper or a tip, ice
+  or a boil holding a temperature, a gas's vessel warming or pumped, alum's bath). The amount's share tenfold costs
+  nothing in 22 experiments (their steps 23,782 to 9,720) and is what keeps 28; the hidden heat's costs nothing in
+  7 and keeps 11: the stages that change the guide are named by it and will be shown on it.
+- A search that asks no word asks no supply its keywords (`Ui::Impl::composed`): they were made of every supply at
+  every frame. The demo's whole play 121.0 thousand million instructions to 47.7; the view the same.
+## 0.176.0 (2026-12-04, Stage 176; a kept beam's later branch read between its nodes)
+
+- `docs/TDD_176_BRANCH_BETWEEN_NODES.md` (GAME_SPEC §12.3, §18 O7; a fix of main after Stage 169). **The picture
+  changes where a beam's later branch is read between nodes that do not all have one**: each node keeps the branch's
+  geometry times its share, and the beam reads its light linearly in its share between them, as its mirror's share is
+  read (a little under nought beside a node, where the cubic's weights are). Stage 169 read the share and the light
+  apart and left a share under nought out: a uniform wall through six layers read 0.562 of itself (`lab_tests.layers.8`,
+  `rays.4`).
 
 ## 0.169.0 (2026-12-04, Stage 169; a later branch kept as geometry)
 
