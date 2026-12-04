@@ -77,6 +77,7 @@ whole view (28 to 3 ms, a run at a load of 40; to be timed again with Stage 170)
 | 171.1 | The cause, measured (the content tag's fields frame by frame, a key-change tally) | done |
 | 171.2 | The surface row drawn; `test_layers`' floor held to a grain | done |
 | 171.3 | The frames' cost, CPU and GPU; O4 | done (§3) |
+| 171.4 | The docs; the gate; the pre-land; the user's sign-off | Done: "Land the grain fix alone first, then proceed" (2026-12-04) |
 
 ## Verified
 
