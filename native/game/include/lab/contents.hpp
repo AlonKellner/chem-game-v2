@@ -65,6 +65,14 @@ struct Lying {
 	double foot_x = 0.0, foot_y = 0.0, foot_across = 0.0, foot_deep = 0.0;
 	surface::Arc edge_lo, edge_hi;
 	double to_wall = 1.0, pool_radius = 0.0;
+	// (Stage 172) A little liquid where the glass under it is not a level floor (a vessel turned, a round bottom): where
+	// it would lie level thinner than a puddle is thick it gathers, `gathered`, a pool as thick as a puddle over where
+	// the glass is lowest: its top at `gather_level`, its footprint about `gather_along` along the level's line (from
+	// the place of that line nearest the frame's origin), `gather_across` and `gather_deep` its half axes, its edge
+	// `pool_edge` down toward the glass. It goes over to the level surface (`to_wall`) as it comes to be as deep as a
+	// puddle lying level.
+	bool gathered = false;
+	double gather_level = 0.0, gather_along = 0.0, gather_across = 0.0, gather_deep = 0.0;
 	surface::Arc pool_edge, wall_lo, wall_hi;
 	// the pouring lip (the inner edge of the brim, on the side poured from) and tip (its outer edge), and how far
 	// the liquid's surface and the sediment's flat top stand over the lip (0 or less: not at it)

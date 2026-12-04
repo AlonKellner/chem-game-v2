@@ -1,16 +1,25 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 172; a lip holds its liquid, and a stream leaves it round a shoulder onto the middle of what is under it)
+## Unreleased (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
 
-- `docs/TDD_172_LIP_STREAM.md` (GAME_SPEC §13 A pour by hand: A lip holds; §12.3 A stream; §20; the roadmap's
-  T-LIQ-2, R-LIQ-2). **A pour by hand changes; no record moves** (the sessions' pours are scripts', which are as
-  they were). A dry lip holds its liquid back until it stands a puddle's thickness over it (water 1.7 mm, by the
-  law of Stage 165), then lets go and runs on down to the lip. In the picture the liquid goes down to the lip in the
-  pouring vessel, the stream leaves along the lip and turns straight down on a shoulder (an arc of twice its head,
-  a bent column with no glass), and comes down on the middle of the first surface under it: the liquid's, a
-  vortex's foot, a pool's top, a pile's, the floor. The pouring vessel stands so that it does. A burette's, a
-  pipette's and a funnel's outlets have their streams.
-- New: `ItemView::drains_ml_s`; a save's `pours.runs` (written when set).
+- `docs/TDD_172_LIP_STREAM.md` (GAME_SPEC §13 A pour by hand: A lip holds, A hand's pace; §12.3 A stream; §11 A pool
+  on any glass; §20; the roadmap's T-LIQ-2, R-LIQ-2). **A pour by hand changes; no record moves** (the sessions'
+  pours are scripts', which are as they were).
+  - A dry lip holds its liquid back until it stands a puddle's thickness over it (water 1.7 mm, by the law of
+    Stage 165), then lets go and runs on down to the lip.
+  - **A hand's pace.** A held vessel is turned fast while its liquid is far under the lip, slowly as it arrives, and
+    then by what the stream is short of a hand's rate (its nominal volume in 8 s): the bottle pours at 30 mL/s where
+    it ran at 300.
+  - **A stream over a lip is one body with its vessel's liquid** (the user's first look, 2026-12-04): a new surface
+    in both tracers, a path's shape whose section is an ellipse that changes along it, as deep as the mouth is wet
+    and as thick as the liquid stands over the lip where it leaves, a thread as it falls; of its vessel's complex,
+    begun under its surface, so nothing stands between them. It comes down on the middle of the first surface under
+    it (the liquid's, a vortex's foot, a pool's top, a pile's, the floor), the pouring vessel standing so that it
+    does; drawn no thinner than a pixel. A burette's, a pipette's and a funnel's outlets have their streams.
+  - **A little liquid in a turned vessel gathers** where its glass is lowest, a pool as thick as a puddle, where it
+    was drawn lying level, thinner than a pixel. The picture only.
+- New: `ItemView::drains_ml_s`; a save's `pours.runs` (written when set); `trace::stream`, `trace::Stream`,
+  `Patch::stream`; `OpticsTube::stream`; `contents::Lying::gathered`; `surface::Liquid::runs`.
 ## 0.176.1 (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
 
 - `docs/TDD_173_CONVERGED_AT_100X.md` (GAME_SPEC §3, §18 M4, §19; the redesign's T-CORE-15, its measure; R-CORE-1).

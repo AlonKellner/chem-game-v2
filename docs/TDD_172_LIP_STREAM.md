@@ -26,8 +26,8 @@ and mechanism as the overflow surface tension. Surface tension should hold a liq
 | 172.6 | The GPU: O4 and the pour's cost | done |
 | 172.7 | Docs; the commit gate and the pre-land; the user's first look: **failed** (2026-12-04, below) | done |
 | 172.8 | A hand's pace (`tilt_pace`): the tilt fast, then slow at the lip, then holding a hand's rate | done |
-| 172.9 | The stream one body with its vessel's liquid: a swept section, thin and as deep as the wet lip where it leaves, drawn into a thread as it falls; a member of the pouring vessel's complex, begun under its surface | open |
-| 172.10 | A small amount in a turned vessel gathers where the glass is lowest (a pool on any glass), and is seen to the last of it | open |
+| 172.9 | The stream one body with its vessel's liquid: a swept section, thin and as deep as the wet lip where it leaves, drawn into a thread as it falls; a member of the pouring vessel's complex, begun under its surface | done |
+| 172.10 | A small amount in a turned vessel gathers where the glass is lowest (a pool on any glass), and is seen to the last of it | done |
 | 172.11 | The GPU: O4 and the pour's cost again | open |
 | 172.12 | Docs; the commit gate and the pre-land; the user's second look | open |
 
@@ -83,6 +83,16 @@ What was found behind them (a hand's pour of the demo's bottle traced frame by f
 - Why a shape of its own: a section whose depth and thickness change by different laws is no quadric, and a tube's
   pieces are quadrics and tori. It is met by stepping (as the truth meets a torus), each step bounded by how near the
   surface can be; the pass pays for it only over the stream's own pixels.
+- **A pool on any glass** (172.10; GAME_SPEC §11). `contents::lying`, where the glass is no level floor and the
+  liquid lying level would be thinner than a puddle: a pool as thick as a puddle over where the glass is lowest, its
+  footprint found by what it holds (the liquid between the glass and its cap, summed numerically:
+  `gathered_holds`, 6 rings by 16 spokes), going over to the level surface by a smooth share. In a 250 mL beaker
+  (`surface: a little water in a turned beaker ...`, `surface: H3, a little water's pool ...`): a twentieth of a
+  millilitre at the full tilt lay 0.7 mm deep along 2.4 cm of the wall and is now a puddle 1.7 mm thick and 1.6 cm
+  long; as the beaker turns by a ninth of a degree the pool's depth moves by 0.07 mm at the most, its footprint's
+  half width by 0.9 mm and its middle by 1.7 mm (as it slides off a floor just turned); growing by a hundredth at a
+  time on its side, its level by 0.04 mm. The tracers needed nothing: a pool was already a cap over a footprint,
+  whatever glass is under it.
 
 ### What was found on the way (the rework)
 

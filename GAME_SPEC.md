@@ -2155,7 +2155,17 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   middle: a round pancake of the puddle's thickness, its edge an arc down to the floor at its angle; smaller than
   that edge is wide, a sphere's cap. From the volume that brings its foot to the floor's end to twice that, it goes
   over to the level surface: its footprint, its edge and what it holds are between the two by a smooth share.
-  Turned, a vessel's liquid is the level one at once (§20).
+- **A pool on any glass** (Stage 172; the user, 2026-12-04: "the liquid disappears while pouring ... The liquid
+  must appear to animate smoothly at all points in time"). Where the glass under a little liquid is no level floor
+  (a vessel turned, a round bottom) and the liquid, lying level, would be thinner than a puddle of it is thick, it
+  does not lie so: it **gathers** over where the glass is lowest, a pool as thick as a puddle, its edge a puddle's
+  down toward the glass. Its footprint is the level's cut at the pool's top, drawn in about the middle of the cut
+  at half that thickness (on a floor barely turned that is still the floor's middle; turned further, the low
+  side) until the pool holds what there is: what lies between the glass and its cap, summed over the footprint
+  (`gathered_holds`). It goes over to the level surface as that comes to be a puddle's thickness deep, and where
+  the cap over the whole cut would hold no more than there is (in a corner of the glass, where the liquid lying
+  level is deep already). So a beaker's last fifth of a millilitre at its full tilt is a puddle on its wall, not a
+  film along it half a millimetre deep; and a pool on a floor slides to the low side as its vessel turns.
 - **Kept.** The shape moves no matter and changes no volume: the liquid's region with its edge holds exactly the
   liquid (H1), the level under a climbing edge lower by what the edge holds. Nothing of it jumps as a vessel fills
   or turns (H3; R-LIQ-8). Only the picture has the shape (§12.3): what the simulation reads of a surface (a pour's

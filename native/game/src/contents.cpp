@@ -90,6 +90,57 @@ void reach(const glass::Vessel &vessel, const Frame &f, double &lowest, double &
 	}
 }
 
+// (Stage 172) What a gathered pool holds (cm^3): the liquid between the glass and a cap, the cap level at `level` over
+// an ellipse about `along` on the level's line (half axes `across` along it and `deep` into the depth) and down by its
+// edge's arc around its rim (surface::over). Summed over the ellipse (6 rings by 16 spokes), at each place from the
+// lowest glass on the upright through it to the cap.
+double gathered_holds(const glass::Vessel &vessel, const Frame &f, double lowest, double level, double along, double across, double deep, const surface::Arc &edge) {
+	const Section &sec = section_of(vessel);
+	if (!(across > 0.0) || !(deep > 0.0)) {
+		return 0.0;
+	}
+	// a place `tau` along the level's line, `into` the depth, at the height `h` of the room: within the glass?
+	const auto inside = [&](double tau, double into, double h) {
+		const double x = h * f.up_x() + tau * f.c, y = h * f.up_y() + tau * f.s;
+		const double r = y >= sec.floor && y <= sec.height ? sec.at(y) : 0.0;
+		return x * x + into * into <= r * r;
+	};
+	constexpr int RINGS = 6, SPOKES = 16, SCAN = 16;
+	// Gauss-Legendre, 6 points on [0, 1]
+	constexpr double RX[RINGS] = { 0.0337652428984240, 0.1693953067668677, 0.3806904069584015, 0.6193095930415985, 0.8306046932331323, 0.9662347571015760 };
+	constexpr double RW[RINGS] = { 0.0856622461895852, 0.1803807865240693, 0.2339569672863455, 0.2339569672863455, 0.1803807865240693, 0.0856622461895852 };
+	double volume = 0.0;
+	for (int i = 0; i < RINGS; ++i) {
+		for (int j = 0; j < SPOKES; ++j) {
+			const double phi = 2.0 * PI * (j + 0.5) / SPOKES, q = RX[i];
+			const double tau = along + q * across * std::cos(phi), into = q * deep * std::sin(phi);
+			const double top = level + surface::over(edge, edge, across, q * std::cos(phi), q * std::sin(phi));
+			if (!(top > lowest)) {
+				continue;
+			}
+			// the lowest of the room's heights there that is within the glass, under the cap
+			double under = top, step = (top - lowest) / SCAN;
+			bool found = false;
+			for (int k = 0; k <= SCAN && !found; ++k) {
+				const double h = lowest + step * k;
+				if (inside(tau, into, h)) {
+					double lo = std::max(h - step, lowest - step), hi = h;
+					for (int n = 0; n < 24; ++n) {
+						const double mid = 0.5 * (lo + hi);
+						(inside(tau, into, mid) ? hi : lo) = mid;
+					}
+					under = hi;
+					found = true;
+				}
+			}
+			if (found) {
+				volume += RW[i] * q * (2.0 * PI / SPOKES) * across * deep * std::max(top - under, 0.0);
+			}
+		}
+	}
+	return volume;
+}
+
 } // namespace
 
 double Cut::deep() const {
@@ -980,6 +1031,72 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 				l.foot_deep = pool_radius + (l.foot_deep - pool_radius) * to_wall;
 			}
 		}
+		// (Stage 172, GAME_SPEC §11, A liquid's surface at rest: a pool on any glass) Where the glass under it is no level
+		// floor: lying level it is thinner than a puddle of it is thick, so it does not lie so; it gathers over where
+		// the glass is lowest, as thick as a puddle, its footprint the level's cut there drawn in about the middle of the
+		// cut at half that thickness until it holds what there is. It goes over to the level surface as that comes to
+		// be a puddle's thickness deep.
+		const double thick = edged && to_wall >= 1.0 && !l.pooled && !l.solid && share <= 0.0 ? surface::puddle(of) : 0.0;
+		const double lies = l.liquid_level - l.lowest;
+		if (thick > 0.0 && lies < thick) {
+			const double top = l.lowest + thick;
+			const Cut whole = cut(vessel, turn, top), low = cut(vessel, turn, l.lowest + 0.5 * thick);
+			if (whole.any && low.any) {
+				// (a place of the level's line: how far along it from the place nearest the frame's origin)
+				const auto along = [&](double x, double y) { return x * f.c + y * f.s; };
+				const double along_whole = along(whole.mid_x, whole.mid_y), along_low = along(low.mid_x, low.mid_y);
+				const auto pool_at = [&](double k, double &at, double &across, double &deep, surface::Arc &edge) {
+					at = along_low + k * (along_whole - along_low);
+					across = k * whole.half;
+					deep = k * whole.deep();
+					// its edge: a puddle's on dry glass, in the room it has, no deeper than the pool is thick
+					edge = surface::arc(of.length, 0.0, of.dry_cos, std::min(across, deep));
+					if (edge.height < -thick) {
+						edge.width *= thick / -edge.height;
+						edge.height = -thick;
+					}
+					return gathered_holds(vessel, f, l.lowest, top, at, across, deep, edge);
+				};
+				double at = 0.0, across = 0.0, deep = 0.0;
+				surface::Arc edge;
+				const double room = pool_at(1.0, at, across, deep, edge);
+				if (room > liquid_cm3) {
+					double lo = 0.0, hi = 1.0;
+					for (int i = 0; i < 28; ++i) {
+						const double mid = 0.5 * (lo + hi);
+						(pool_at(mid, at, across, deep, edge) >= liquid_cm3 ? hi : lo) = mid;
+					}
+					pool_at(hi, at, across, deep, edge);
+					// going over to the level surface as that comes to be a puddle's thickness deep, and as the cap over the
+					// whole of the level's cut comes to hold no more than there is (in a corner of the glass, where its edge
+					// leaves it little room: there it lies level)
+					const auto smooth = [](double x) {
+						const double t = std::min(std::max(x, 0.0), 1.0);
+						return t * t * (3.0 - 2.0 * t);
+					};
+					const double share_level = std::max(smooth((lies / thick - 0.6) / 0.4), 1.0 - smooth((room / liquid_cm3 - 1.0) / 0.5));
+					l.gathered = true;
+					l.pooled = true;
+					l.to_wall = share_level;
+					l.gather_level = top;
+					l.gather_along = at;
+					l.gather_across = across;
+					l.gather_deep = deep;
+					l.pool_edge = edge;
+					// between the pool and the level surface it comes to
+					const double pool_x = top * f.up_x() + at * f.c, pool_y = top * f.up_y() + at * f.s;
+					l.liquid_level = top + (l.liquid_level - top) * share_level;
+					l.foot_x = pool_x + (l.foot_x - pool_x) * share_level;
+					l.foot_y = pool_y + (l.foot_y - pool_y) * share_level;
+					l.foot_across = across + (l.foot_across - across) * share_level;
+					l.foot_deep = deep + (l.foot_deep - deep) * share_level;
+					l.edge_lo = surface::between(edge, l.wall_lo, share_level);
+					l.edge_hi = surface::between(edge, l.wall_hi, share_level);
+					l.surface_area = PI * l.foot_across * l.foot_deep;
+					l.depth = l.liquid_level - l.lowest;
+				}
+			}
+		}
 	} else {
 		l.liquid_level = l.lowest;
 	}
@@ -999,7 +1116,16 @@ std::string check_H1(const glass::Vessel &vessel, const Lying &l, double liquid_
 			return buffer;
 		}
 	}
-	if (l.liquid && l.pooled) {
+	if (l.liquid && l.gathered) {
+		// (Stage 172) a pool gathered on any glass: what lies between the glass and its cap; going over to the level
+		// surface, that share of what the level surface holds
+		const Frame f = frame(l.turn);
+		const double pool = gathered_holds(vessel, f, l.lowest, l.gather_level, l.gather_along, l.gather_across, l.gather_deep, l.pool_edge);
+		if (std::fabs(pool - liquid_cm3) > 1e-4 * whole + 0.02 * liquid_cm3) {
+			std::snprintf(buffer, sizeof buffer, "H1: a gathered pool that holds %.6f cm3, and is %.6f", pool, liquid_cm3);
+			return buffer;
+		}
+	} else if (l.liquid && l.pooled) {
 		const double pool = PI * l.pool_radius * l.pool_radius * -l.pool_edge.height + surface::band(l.pool_edge, l.pool_edge, l.pool_radius, l.pool_radius);
 		double level = 0.0;
 		if (l.to_wall > 0.0) {
