@@ -183,6 +183,7 @@ void frames_of(const char *what, const std::string &play_text) {
 	REQUIRE_MESSAGE(lab::Play::read(play_text, play, why), why);
 	const int step = 8;
 	lab::OpticsFrames frames(step / 2, step / 2, 1920 / step, 1080 / step, 16.0, step, true);
+	frames.routes(std::getenv("LAB_RECOLOUR_ROUTES_OFF") == nullptr); // (Stage 170: the corrections kept as light alone, to compare)
 	std::vector<std::pair<std::string, MarkCount>> marks;
 	lab::OpticsScene last;
 	const size_t block = static_cast<size_t>(lab::optics_layout::SHAPE_BLOCK) * 4, body = static_cast<size_t>(lab::optics_layout::BODY_VECS) * 4;

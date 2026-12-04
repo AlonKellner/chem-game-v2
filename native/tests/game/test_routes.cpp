@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <array>
+#include <map>
 #include <utility>
 #include <cmath>
 #include <fstream>
@@ -462,5 +464,57 @@ TEST_CASE("routes: what a paused scene changes frame by frame, printed where LAB
 		}
 		std::printf("paused frame %d: table %d, rows %d, shapes %d:%s\n", f, table, rows, shapes, where.c_str());
 		last = now;
+	}
+}
+
+TEST_CASE("routes: what a play's frames move of what lies in its vessels, printed where LAB_ROUTES_LIES is set (Stage 170)") {
+	if (std::getenv("LAB_ROUTES_LIES") == nullptr) {
+		return;
+	}
+	namespace L = lab::optics_layout;
+	for (const auto &[file, mark] : std::vector<std::pair<const char *, const char *>>{ { "data/plays/tubes.json", "settled" }, { "data/plays/cost.json", "stir" } }) {
+		std::string why;
+		std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+		REQUIRE(ui != nullptr);
+		REQUIRE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }));
+		lab::Play play;
+		REQUIRE(lab::Play::read(read(file), play, why));
+		lab::OpticsScene last;
+		int seen = 0;
+		std::map<int, std::array<double, 4>> most; // body -> the most a frame moved: level, vortex depth, surface, frames it moved
+		for (int i = 0; i < 20000 && play.next(*ui); ++i) {
+			ui->frame(1.0 / 120.0);
+			if (play.mark() != mark) {
+				continue;
+			}
+			const lab::OpticsScene &now = ui->optics();
+			if (++seen > 1 && now.shapes_exact.size() == last.shapes_exact.size()) {
+				for (int b = 0; b < static_cast<int>(now.table[0]); ++b) {
+					const double *a = &now.shapes_exact[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4], *w = &last.shapes_exact[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+					if (!(a[2] > 0.5)) {
+						continue;
+					}
+					double surface = 0.0;
+					for (int k = 0; k < 12; ++k) {
+						surface = std::max(surface, std::fabs(a[L::SURFACE_LIE + k] - w[L::SURFACE_LIE + k]));
+					}
+					auto &m = most[b];
+					m[0] = std::max(m[0], std::fabs(a[15] - w[15]));
+					m[1] = std::max(m[1], std::fabs(a[16] - w[16]));
+					m[2] = std::max(m[2], surface);
+					m[3] += (a[15] != w[15] || a[16] != w[16] || surface > 0.0) ? 1 : 0;
+				}
+			}
+			last = now;
+			if (seen >= 240) {
+				break;
+			}
+		}
+		for (const auto &[b, m] : most) {
+			if (m[3] > 0) {
+				const float cm = last.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::FORM) * 4 + 1];
+				std::printf("%s %s body %d: moved at %.0f of %d frames; the most a frame: level %.3g cm, vortex %.3g cm, surface %.3g cm (%.3g pixels a cm)\n", file, mark, b, m[3], seen, m[0], m[1], m[2], static_cast<double>(cm));
+			}
+		}
 	}
 }
