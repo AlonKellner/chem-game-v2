@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 176; a kept beam's later branch read between its nodes)
+## 0.176.0 (2026-12-04, Stage 176; a kept beam's later branch read between its nodes)
 
 - `docs/TDD_176_BRANCH_BETWEEN_NODES.md` (GAME_SPEC §12.3, §18 O7; a fix of main after Stage 169). **The picture
   changes where a beam's later branch is read between nodes that do not all have one**: each node keeps the branch's
