@@ -5825,6 +5825,7 @@ const int ROUTE_VECS = ROUTE_HEAD + ROUTES_MOST * ROUTE_BLOCK;
 const int KEPT_RECORD = 1 + KEPT_MOST * KEPT_BEAM + ROUTE_VECS;
 OPTICS_THREAD bool kept_routes = true; // (false: the corrections are kept as light alone, for holding the two to each other)
 OPTICS_THREAD bool route_live = false; // this read's corrections are kept as geometry
+OPTICS_THREAD bool route_sampling = false; // (the history has its first points: its corrections from here are kept so)
 OPTICS_THREAD vec3 route_now = vec3(0.0);
 OPTICS_THREAD vec3 route_took = vec3(0.0); // a batch's corrections (XYZ, as beam_read adds them)
 
@@ -6826,7 +6827,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			read_hi = stretch.y;
 			read_share = stretch.z;
 			// (Stage 170) its corrections kept as geometry: its one beam, over the whole spectrum, in one way
-			route_live = kept_routes && !fixed_too && rays > 0 && reading == 1 && read_lo <= 0.0 && read_hi >= 1.0 && read_share == 1.0 && b.ways == 1 && route_state() > 0.5;
+			route_live = route_sampling && kept_routes && !fixed_too && rays > 0 && reading == 1 && read_lo <= 0.0 && read_hi >= 1.0 && read_share == 1.0 && b.ways == 1 && route_state() > 0.5;
 		} else {
 			ray_way = way;
 			b = beam_trace(0, 0, p0, p1, p2, p3, vec2(q.x, q.y), vec4(0.0), vec4(1.0), g_lo, g_hi, 0, true);
@@ -7526,6 +7527,9 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 		n = 0; // (Stage 170: coloured anew this frame, below; its next batch, if it wants one, comes after)
 	}
 	bool settle_now = false;
+	// (Stage 170) its corrections kept as geometry once it has a fresh history's points: the routes are a sample of them
+	// (C is their sum), what a change is coloured by; a pixel starting again takes its first without the cost
+	route_sampling = points >= FRESH_POINTS;
 	if (n > 0) {
 		vec3 est = early;
 		route_took = vec3(0.0);
@@ -7553,7 +7557,9 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			// forgotten: a pixel still taking its corrections is refreshed by them, as before; the routes and C are two sums
 			// of the corrections, and one moved by a batch beside the other drifts where its colour changes every frame)
 			route_part_put(1, (route_part(1) * points + to_linear_srgb(route_took) * took) / (points + took));
-			settle_now = points + took >= SETTLED_POINTS && frames + 1.0 >= SETTLED_FRAMES; // (coloured below)
+			// (coloured below where this batch leaves it done: its points and frames, and its noise no call for more; else
+			// forgotten, and coloured at the batch that does)
+			settle_now = points + took >= SETTLED_POINTS && frames + 1.0 >= SETTLED_FRAMES && noise / (TARGET * TARGET) <= points + took;
 			if (!settle_now) {
 				route_forget();
 			}
