@@ -149,7 +149,7 @@ T-EXP-2 (`chem-screen/1`) and T-ED-6 (saves by id).
 | 177.3 | Cells, edges, remainders and flows: the whole `/1` save made from records, byte for byte | Done |
 | 177.4 | `chem-save/2`: ids, the tables' hash, the check, its printed schema, `migrate_save`; the checked-in `/1` state and a `/1` demo load and digest as before | Done |
 | 177.5 | D6: every member declared or derived, and each field's digest class as `Lab::digest` reads it (`tools/check_lab_state.py`, ctest `lab_state_declared`), with its self-test; the oven's square and the C9 ledger saved (`test_state.cpp`) | Done |
-| 177.6 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-1 row and R-LAB-1's; the gate; the pre-land; the user's sign-off | The gate passed; the pre-land and the user\'s sign-off to come |
+| 177.6 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-1 row and R-LAB-1's; the gate; the pre-land; the user's sign-off | Done: "Approved, land 177 and proceed" (2026-12-04) |
 
 ## Open
 
