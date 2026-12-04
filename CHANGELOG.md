@@ -17,6 +17,7 @@
 - The plays spend what main's do (the cost play to the ray; Le Chatelier's tubes within 4%): their colour changes fall on
   pixels still taking their corrections, and the steaming bath's histories start again for its surface row's tag
   creeping as the water warms (Stage 171's ground).
+
 ## 0.183.1 (2026-12-04, Stage 171; a liquid's surface row drawn to a grain: slow changes of volume keep the pixels' histories)
 
 - `docs/TDD_171_SURFACE_GRAIN.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, Phase 3's first part; R-GPU-5).

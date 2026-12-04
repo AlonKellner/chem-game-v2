@@ -112,6 +112,27 @@ pixels that met them). Where the plays change colours, the pixels are not settle
   22,900 of the play's key changes, against 105 settled pixels refused for colour. That is geometry by its tag, not
   colour: Phase 3's ground (Stage 171).
 
+## 6. On main with Stage 171 (2026-12-04)
+
+CPU, the same count (`LAB_RECOLOUR_FRAMES`), the routes on and off: within 4% at every mark (stir 9,989 and 10,136;
+the tubes settled 6,038 and 6,068; whole 54,441 and 56,857; close 165,380 and 161,471; the titration 361 both).
+
+GPU (`make pass-cost` with `LAB_SHOT_PARITY=1`, a shot at the tubes' whole view; two rounds, main at 10cc741a0 and
+Stage 170 alternating, each started at a load under 24), ms a frame and O4's visible pixels at the whole view:
+
+| Run | settled | zoom | close | whole | set down | restart | O4 whole, visible |
+|---|---|---|---|---|---|---|---|
+| main, 1 | 11.6 | 6.8 | 171 | 27.8 | 24.8 | 80.9 | 4 |
+| 170, 1 | 11.1 | 2.7 | 181 | 2.7 | 26.0 | 84.4 | 87 |
+| main, 2 | 11.9 | 2.6 | 157 | 2.6 | 26.3 | 80.7 | 36 |
+| 170, 2 | 11.1 | 2.5 | 177 | 2.5 | 27.0 | 84.1 | 221 |
+
+**The whole view's 3 ms is not the routes'**: main falls into it too (its second round). A whole view at 2.6 ms
+traces nearly nothing: the close-up's state carried back to it as the view comes to rest (`chem_lab.cpp`, Stage 42's
+resample) is taken as settled, and its picture is off by O4 where the close-up was still unsettled (36 to 221 pixels
+visible, against 4 when it is traced). Which way a run falls is the close-up's own (its pixels starved of points under
+the frame's budget, Stage 171's Open). It goes to T-GPU-4 (Stage 187) with the zoomed bath.
+
 ## Phases
 
 | Phase | Topic | Status |
@@ -163,8 +184,9 @@ pixels that met them). Where the plays change colours, the pixels are not settle
 
 ## Open
 
-- **The plays gain nothing yet** (§5): their colour changes fall on pixels still taking their corrections. The bath's
-  histories start again for a creeping surface row (a tag, not the rays' geometry): Stage 171.
+- **The plays gain nothing** (§5, §6): on main with Stage 171's grain, the routes are within 4% of the pass without
+  them on the CPU and within a millisecond on the GPU at every mark; the whole view's 3 ms was a resample, main's too.
+  Their colour changes fall on pixels still taking their corrections.
 - **A pixel past three routes** (a rim, the bath's tubes) keeps those corrections' light as it was.
 - **A body from the 24th on** shares one bit of the mask: a colour change of any of them retraces what met one.
 - **Phase 3** (Stage 171): a history starts again only where geometry changed; `plain`, Stage 137's hold and T-GPU-4's
