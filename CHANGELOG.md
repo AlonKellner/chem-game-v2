@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 183; the circuit's kinds as their components, on the screen's side)
+## 0.183.0 (2026-12-04, Stage 183; the circuit's kinds as their components, on the screen's side)
 
 - `docs/TDD_183_SCREEN_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its second part; R-LAB-1). **No behaviour
   changes:** every picture, readout, digest and record as it was (847 lab and session tests).
