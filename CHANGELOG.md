@@ -21,7 +21,6 @@
   blackening converges from 1/480 s (it had not, on main, to 1/1920 s): its test restated. Alum's tutorial asks
   the beaker's water under 24 g after its pour, for 22.
 
-## Unreleased (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
 ## 0.176.2 (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
 
 - `docs/TDD_172_LIP_STREAM.md` (GAME_SPEC §13 A pour by hand: A lip holds, A hand's pace; §12.3 A stream; §11 A pool
