@@ -131,7 +131,7 @@ measured results move, shown for approval.
 | T-CORE-2 | Cheap checks; each cell's list of its species; a slot of state beside a species (Bit). Its first part is Stage 168 (`docs/TDD_168_STEP_COST.md`): what a cell holds kept by its matter revision and read by the reactions, the settling and the guide; the heat network's sparse elimination; a play's instructions down by a fifth to a third, every digest as it is | M | Stage 139's core on main | R-CORE-2 |
 | T-CORE-8 | Typed links, cell roles, a list of processes with a mask and a row each (Bit) | L | T-CORE-2; agreed with Stage 140's session | R-CORE-2 |
 | T-CORE-3 | Heat sees its sources: a reaction's, a stream's, a circuit's (Δ) | S | T-DEV-1 | R-CORE-1 |
-| T-CORE-9 | Heat as enthalpy; one sparse factor for heat and the circuit (Δ) | M | T-CORE-6, T-CORE-8 | R-CORE-1, R-CORE-2 |
+| T-CORE-9 | Heat as enthalpy; one sparse factor for heat and the circuit (Δ) Its first part is Stage 178 (`docs/TDD_178_HEAT_FORETOLD.md`): the share of its heat a cell's fast equilibria hid, foretold from the last step and taken as its capacity by the solve; the rated reactions asked again after the step's heat. A rated phase change's hiding and the bound at the step's end are left. | M | T-CORE-6, T-CORE-8 | R-CORE-1, R-CORE-2 |
 | T-CORE-11 | Profiles on links, solved over the step: interfaces, runs, ports (Δ) | M | T-CORE-8 | R-CORE-1 |
 | T-CORE-12 | Islands with their own guide, asleep at rest; a run records the clock (Δ) | L | T-CORE-8 | R-CORE-1, R-CORE-2 |
 | T-CORE-13 | Threads as a choice: beside the lab, then islands (Bit) | M | T-CORE-12 | R-CORE-3 |

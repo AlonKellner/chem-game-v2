@@ -103,7 +103,12 @@ solution, then recover pure water and grow copper sulfate crystals.
     flask of water by hundredths; the user's approval, 2026-12-02) (a cell at a phase change keeps its temperature while
     the heat solve, blind to it, misjudges what flows in over a long step) (the Stage 101 terms that kept a jar
     pumped down from reading as hidden heat, a sealed cell's flow work and a pump's sweep, went with the measure
-    they corrected, Stage 161). The next step is the last's, scaled to bring the largest of these to
+    they corrected, Stage 161) (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`: the heat solve takes each cell with
+    the share of its heat its fast equilibria hid in the last step (§5), so what it misjudges is the hidden heat
+    that share did not foretell: that is what is counted, the share's part of the step's conducted heat taken
+    off; and a cell so foretold may be warmed, in the solve's own account, by 0.025 of the difference driving it
+    a step (its links' conductance times the step over its capacity): past it the solve's bound would cut the
+    heat a boil takes). The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
@@ -409,7 +414,15 @@ reactions to the step, gas activities, affinity and the affinity factor.
   leave it (a 1e9 W/K edge at a speck: no difference of large terms). A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
-  electrode made).
+  electrode made). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
+  fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
+  same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
+  did), 0 to 0.999, and the solve takes the cell's capacity as `C / (1 − share)`. Its bound is unchanged: by the
+  cell's own state, with its own capacity, so a cell whose liquid has gone cannot pass its source. Water boiling
+  over a burner at a clock of 100x boiled off 0.014 g off short steps' in twenty seconds, in 68 steps; it boils off
+  0.0008 g off, in 27. A rated reaction's hiding (ice melting at its affinity's end) is not foretold: it is taken in
+  the step by the rated reactions' second pass (§7).
 - **Quantisation.** `Q` becomes whole quanta through the edge's carried remainder. The remainder
   is dropped when its heat changes sign. Below one quantum along an edge whose ends what is under a quantum would
   equalise, nothing moves and nothing is carried, so a world at rest is static.
@@ -1376,6 +1389,13 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   reads 0.0002 g off. Copper hydroxide blackening in hot base, a ramp from a few per cent to nearly all within a
   minute, converges from 1/480 s (0.688, 0.697, 0.691 of it black at two minutes at 1/480, 1/960 and 1/1920 s);
   read as the step began alone it was still falling there (0.749, 0.727, 0.708).
+- **Asked again after the heat** (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`). The rated reactions run before the
+  step's heat is conducted. One that stands at its balance as the step begins (ice in a bath at its melting point)
+  finds nothing to do, the heat then comes, and it took that heat a step on: what the bath held of water stood a
+  step's melting behind, 0.03 g of an ice bath at steps of a second. So each rated reaction that took nothing before
+  the heat (and made no nucleus), or was cut at its affinity's end having taken something, is asked once more after
+  it, by its own law over the step, less what it took: one rate's worth a step, at whichever state. From its second
+  step a bath stands at its balance as each step begins, and its melting is the step's own heat's.
 - **Burning in a flame** (Stage 124: the spirit burner, `native/game/src/lab_spirit.cpp`): a flame burns in a zone of
   its own, a rigid cell of its gases open to the room's air (100 mL: the flame and the hot gas about it). Its bottle
   drains into its wick's top at Spalding's burning rate, `ṁ = 4π r (k/c_p) ln(1 + B)` (B the fuel's mass transfer
