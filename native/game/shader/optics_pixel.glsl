@@ -4966,7 +4966,8 @@ struct Beam {
 	vec4 mlit0;
 	vec4 mlit1;
 	// (Stage 169) each record's later branch as geometry, at each node (RayMet's bgeo and bown: its share, whether it met
-	// the body first, the pass and the chord squared there, what it brings from beyond); where it crossed the body, what
+	// the body first, the pass and the chord squared there, what it brings from beyond; Stage 176: each but the share
+	// times the share, so a node without a branch adds nothing to it between the nodes); where it crossed the body, what
 	// its glass took in and how it met it (bat, the first node's that has one); and the body a branch met again past its
 	// first meeting (gbody, -1 none) with that body's colour signature when traced (gtag): the beam is traced again when
 	// that changes
@@ -5117,10 +5118,10 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 				b.mlit0[w] = m.mlit[k];
 				if (k == m.bslot) {
 					b.bshare0[w] = m.bgeo.x;
-					b.bown0[w] = m.bown;
-					b.bpass0[w] = m.bgeo.y;
-					b.bchord0[w] = m.bgeo.z * m.bgeo.z;
-					b.bbeyond0[w] = m.bgeo.w;
+					b.bown0[w] = m.bgeo.x * m.bown;
+					b.bpass0[w] = m.bgeo.x * m.bgeo.y;
+					b.bchord0[w] = m.bgeo.x * m.bgeo.z * m.bgeo.z;
+					b.bbeyond0[w] = m.bgeo.x * m.bgeo.w;
 					if (b.bat0.w < 0.5 && m.bown > 0.5) {
 						b.bat0 = m.bat;
 					}
@@ -5133,10 +5134,10 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 				b.mlit1[w] = m.mlit[k];
 				if (k == m.bslot) {
 					b.bshare1[w] = m.bgeo.x;
-					b.bown1[w] = m.bown;
-					b.bpass1[w] = m.bgeo.y;
-					b.bchord1[w] = m.bgeo.z * m.bgeo.z;
-					b.bbeyond1[w] = m.bgeo.w;
+					b.bown1[w] = m.bgeo.x * m.bown;
+					b.bpass1[w] = m.bgeo.x * m.bgeo.y;
+					b.bchord1[w] = m.bgeo.x * m.bgeo.z * m.bgeo.z;
+					b.bbeyond1[w] = m.bgeo.x * m.bgeo.w;
 					if (b.bat1.w < 0.5 && m.bown > 0.5) {
 						b.bat1 = m.bat;
 					}
@@ -5469,13 +5470,25 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 			// through them may overshoot, and a share cut back to what the surfaces turned away keeps its light in proportion
 			float m_raw = record < 0.5 ? dot(b.mshare0, wp) : dot(b.mshare1, wp);
 			float m_lit = max(record < 0.5 ? dot(b.mlit0, wp) : dot(b.mlit1, wp), 0.0);
-			// (Stage 169) its later branch, coloured now from its geometry at the nodes
+			// (Stage 169) its later branch, coloured now from its geometry at the nodes. (Stage 176) Its share is read between
+			// the nodes as the mirror's share is (the cubic: a little under nought beside a node that has one, where the
+			// mirror's share counts it so), and its light is linear in it; its geometry is the mean of the nodes' (each node
+			// keeps it times its share) by the cubic's weights that are not under nought: a node without a branch adds
+			// nothing to it. (Read apart, share and light were each thinned by such a node, and a share under nought was
+			// left out where the mirror's counted it: a uniform wall through six layers read 0.562 of itself, O7.)
 			float b_share = record < 0.5 ? dot(b.bshare0, wp) : dot(b.bshare1, wp);
-			if (b_share > 0.0) {
-				vec4 geo = record < 0.5 ? vec4(b_share, clamp(dot(b.bpass0, wp), 0.0, 1.0), sqrt(max(dot(b.bchord0, wp), 0.0)), max(dot(b.bbeyond0, wp), 0.0))
-										: vec4(b_share, clamp(dot(b.bpass1, wp), 0.0, 1.0), sqrt(max(dot(b.bchord1, wp), 0.0)), max(dot(b.bbeyond1, wp), 0.0));
-				float own = clamp(record < 0.5 ? dot(b.bown0, wp) : dot(b.bown1, wp), 0.0, 1.0);
-				m_lit = m_lit + max(branch_light(body, geo, record < 0.5 ? b.bat0 : b.bat1, own, nm, room), 0.0);
+			vec4 pw = vec4(max(wp.x, 0.0), max(wp.y, 0.0), max(wp.z, 0.0), max(wp.w, 0.0));
+			float s_pos = record < 0.5 ? dot(b.bshare0, pw) : dot(b.bshare1, pw);
+			if (!(s_pos > 1.0e-12)) {
+				pw = vec4(abs(wp.x), abs(wp.y), abs(wp.z), abs(wp.w));
+				s_pos = record < 0.5 ? dot(b.bshare0, pw) : dot(b.bshare1, pw);
+			}
+			if (b_share != 0.0 && s_pos > 1.0e-12) {
+				float per = 1.0 / s_pos;
+				vec4 geo = record < 0.5 ? vec4(b_share, clamp(dot(b.bpass0, pw) * per, 0.0, 1.0), sqrt(max(dot(b.bchord0, pw) * per, 0.0)), max(dot(b.bbeyond0, pw) * per, 0.0))
+										: vec4(b_share, clamp(dot(b.bpass1, pw) * per, 0.0, 1.0), sqrt(max(dot(b.bchord1, pw) * per, 0.0)), max(dot(b.bbeyond1, pw) * per, 0.0));
+				float own = clamp((record < 0.5 ? dot(b.bown0, pw) : dot(b.bown1, pw)) * per, 0.0, 1.0);
+				m_lit = m_lit + branch_light(body, geo, record < 0.5 ? b.bat0 : b.bat1, own, nm, room);
 			}
 			float m_kept = clamp(m_raw, 0.0, 1.0 - pass - absorbed);
 			mirror = vec2(m_kept, m_raw > 1.0e-12 ? m_lit * m_kept / m_raw : 0.0);
@@ -5716,8 +5729,8 @@ vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, flo
 // on what comes from beyond it (where the branch met it first: `own`), else what comes from beyond alone. `body` is that
 // body; geo, at and own as RayMet's bgeo, bat and bown.
 float branch_light(int body, vec4 geo, vec4 at, float own, float nm, float room) {
-	if (!(geo.x > 0.0)) {
-		return 0.0;
+	if (geo.x == 0.0) {
+		return 0.0; // (a beam's share read between its nodes may be a little under nought: its light is linear in it)
 	}
 	float light = geo.w;
 	if (own > 0.0) {

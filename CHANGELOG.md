@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## 0.176.0 (2026-12-04, Stage 176; a kept beam's later branch read between its nodes)
+
+- `docs/TDD_176_BRANCH_BETWEEN_NODES.md` (GAME_SPEC §12.3, §18 O7; a fix of main after Stage 169). **The picture
+  changes where a beam's later branch is read between nodes that do not all have one**: each node keeps the branch's
+  geometry times its share, and the beam reads its light linearly in its share between them, as its mirror's share is
+  read (a little under nought beside a node, where the cubic's weights are). Stage 169 read the share and the light
+  apart and left a share under nought out: a uniform wall through six layers read 0.562 of itself (`lab_tests.layers.8`,
+  `rays.4`).
+
 ## 0.169.0 (2026-12-04, Stage 169; a later branch kept as geometry)
 
 - `docs/TDD_169_BRANCH_GEOMETRY.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, its Phase 1; R-GPU-5). **The
