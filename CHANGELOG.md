@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
+## 0.177.0 (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
 
 - `docs/TDD_177_DECLARED_STATE.md` (GAME_SPEC §13 Save and load, §13.8, §18 D6; the redesign's T-LAB-1; R-LAB-1).
   **No digest changes** (every session's record and every digest in a test as it was); the save's text does: it is
