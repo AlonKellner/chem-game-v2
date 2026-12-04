@@ -59,7 +59,11 @@ changes smoothly as they do (R-LIQ-8).
   there, a ball over the middle of the beaker under it. The cost play on main (0.176.2) and here, turn about,
   twice, ms a frame: poured 12.38 and 12.45 on main, 12.56 and 12.62 here; stirred 30.37 and 30.45, 30.02 and
   30.05; fast 13.16 and 13.27, 13.04 and 13.05; the marks under 8.4 ms are the display's own 120 a second on both.
-  Nothing it costs shows.
+  Nothing it costs shows. O4 (`make screenshots`): every picture's visible pixels as they were (3_pour_panel 8,
+  6_monitor_editor 3, 4_boiling 4, 4_infrared 1, 5_crystals, 10_notices and 13_debug 3, 14_held 5, 7_chosen 1, the
+  rest 0).
+- **Closing** (2026-12-04): every lab test uncached, 1,015 entries, passing; the stage's new and changed tests under
+  ASan and UBSan (the lesson of Stage 179), passing; the commit gate and the pre-land.
 - **What it moved**: of the screen's, the pours', the experiments' and the plays' tests (236 entries: every
   tutorial played to its checks, the titrations among them) one changed, a pour's test that took what runs under
   a lip's hold for a stream. No session's record is of an outlet or a hand's pour.
