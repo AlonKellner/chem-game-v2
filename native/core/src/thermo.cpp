@@ -518,6 +518,8 @@ Thermal thermal_state(const SpeciesTable &table, const CellState &cell, const Ce
 	out.heat_capacity = capacity;
 	out.pressure = meta != nullptr ? meta->room : P_ATMOSPHERE; // (Stage 101: open, at its room's)
 	out.temperature = T0 + (static_cast<double>(cell.energy) * JOULE_PER_QUANTUM - formation) / capacity;
+	out.plain = true; // (Stage 168)
+	out.formation = formation;
 	return out;
 }
 

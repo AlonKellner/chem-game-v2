@@ -40,6 +40,10 @@ struct Thermal {
 	double pressure = P_ATMOSPHERE; // Pa
 	bool sealed = false;
 	double free_volume = 0.0; // m^3: a sealed cell's V_free
+	// (Stage 168) a cell neither sealed nor pressed: its temperature is T0 + (E - formation) / heat_capacity, a
+	// straight line in its energy while its matter stays; `formation`, J: the sum of n_i Hf_i
+	bool plain = false;
+	double formation = 0.0;
 };
 
 // (Stage 75) What a cell's mixtures hold, in quanta (GAME_SPEC §4.6): its gas, its liquid (the solvent) and each
