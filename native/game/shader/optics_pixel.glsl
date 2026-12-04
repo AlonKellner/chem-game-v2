@@ -5090,16 +5090,17 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				OPTICS_BRANCH_HOOK(leg, r.count, seen, stands * seen, first_body, own_later ? -3 : own_body);
 			}
 #endif
-			// (Stage 170) the bodies it met on another layer than the body that turned it, and that body again past its first
-			// meeting: light, held to their colours (what Stage 133's and 169's signatures held a body's every pixel to). What
-			// it met of its own complex is light as it was, as before.
+			// (Stage 170) the bodies it met on another layer than the body that turned it, and (a later branch) that body
+			// again past its first meeting: light, held to their colours (what Stage 133's and 169's signatures held a body's
+			// every pixel to). What it met of its own complex is light as it was, as before; and the first surface's mirror
+			// meeting its own body is too (Stage 169's measure: held to it, the stir traced 226 more beams a frame, 8% more rays)
 			{
 				int own_b = slot >= 0 ? int(met_slot(main_r, slot).x) : -1;
 				float own_layer = own_b >= 0 ? scene_vec(HEADER_VECS + own_b * BODY_VECS + 5).y : -1.0;
-				bool past = leg == 2 && r.count > 0 && int(met_slot(r, 0).x) == own_b;
 				for (int k = 0; k < 4; k++) {
 					int body_k = int(met_slot(r, k).x);
-					if (k < r.count && (k > 0 || !past) && (body_k == own_b || scene_vec(HEADER_VECS + body_k * BODY_VECS + 5).y != own_layer)) {
+					bool own_again = leg == 2 && k > 0 && body_k == own_b;
+					if (k < r.count && (own_again || scene_vec(HEADER_VECS + body_k * BODY_VECS + 5).y != own_layer)) {
 						main_r.bmask = main_r.bmask | body_bit(body_k);
 					}
 				}
