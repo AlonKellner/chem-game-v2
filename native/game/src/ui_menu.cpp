@@ -108,7 +108,7 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 		}
 	}
 	bench = e.bench;
-	begin(std::move(again));
+	begin(std::move(again), "choose");
 	panel = false;
 	pouring = false;
 	valve_drag = -1;

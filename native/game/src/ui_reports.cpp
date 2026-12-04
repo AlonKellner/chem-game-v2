@@ -529,8 +529,8 @@ auto Ui::Impl::play() -> void {
 	}
 }
 
-auto Ui::Impl::begin(std::unique_ptr<Lab> again) -> void {
-	lab = std::move(again);
+auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
+	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();
 	refresh();

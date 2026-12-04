@@ -84,7 +84,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 |---|---|---|---|---|
 | T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls. Stage 145 (`docs/TDD_145_EXPORTS.md`) | S–M | — | R-EXP-1, R-EXP-4 |
 | T-EXP-2 | `chem-screen/1`: the screen-only work saved (answers, predictions, plots) | S | — | R-EXP-4, R-TEACH-2 |
-| T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay` | M | — | R-EXP-2 |
+| T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay`. Stage 186 (`docs/TDD_186_JOURNAL.md`): the lab layer, recorded by the screen and the Godot host into `user://journals/`, replayed bit for bit (D5); the screen layer is T-EXP-4's | M | — | R-EXP-2 |
 | T-EXP-4 | The screen layer and the visual replay with seeking | M | T-EXP-2, T-EXP-3 | R-EXP-3 |
 | T-EXP-5 | The lab-report document and the submission bundle (the offline LMS route) | M | T-EXP-1, T-EXP-3 | R-EXP-4, R-EXP-6 |
 | T-EXP-6 | `lab::analytics` and the instructor mode | M | T-EXP-3 | R-EXP-5, R-TEACH-3 |

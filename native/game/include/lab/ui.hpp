@@ -212,6 +212,15 @@ public:
 	// The lab's save, once the debug panel's "export" was pressed (GAME_SPEC
 	// §13.6), for the host to write; "" when it was not since the last call.
 	std::string take_export();
+	// (Stage 186, GAME_SPEC §13.9) The lab journal (lab/journal.hpp, "chem-journal/1"): from now on the screen records
+	// everything done to its lab and every lab that replaces it (opened, reset, chosen, a supply's copy taken back), with
+	// a checkpoint every five minutes of its clock. `host` names what records (a host, a tool, a test). Again: nothing more.
+	void record(std::string_view host);
+	bool recording() const;
+	// the journal's text written since the last take (all of it the first time; "" when the screen does not record)
+	std::string take_journal();
+	// the lab's digest and its save's SHA-256 written, where a journal ends (a host's last take follows it)
+	void mark_journal();
 	// (Stage 145, GAME_SPEC §13.9) What the bench has to export now, as named files: the notebook (notebook.json,
 	// notebook.csv, notebook-wide.csv), its plot when it has points (plot.svg), a tutorial's report (report.json,
 	// report.csv, report.md: a truth only once checked), each spectral viewer's spectrum (spectrum-<id>.csv)

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.185.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.186.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5281,8 +5281,30 @@ student collected leaves the game as files another program reads, so the data is
 - **Through the C API** (§14): `cg_lab_notebook` (a lab's notebook in a format), `cg_ui_exports` (the set now) and
   `cg_ui_take_exports` (the set the button asked for). `chem_tool run SESSION --export DIR` writes a session's
   notebook at its end.
-- **Not yet** (T-EXP-2 to T-EXP-5): the screen-only work saved, the lab journal and its replay, the lab report written
-  from the journal, and the submission bundle.
+- **The lab journal** (Stage 186, `docs/TDD_186_JOURNAL.md`; R-EXP-2, `docs/roadmap/EXPORTS_AND_REPLAY.md` §2): a
+  record of everything done to a lab, kept as it is played, that replays to the same state bit for bit, headless.
+  - **What it records** (`lab/journal.hpp`, `chem-journal/1`: JSON lines, a header, then a record a line, its kind in
+    `r`; both declared, §13.8). Set on a lab, a journal is told of every command (`cmd`: as given, whether it ran, its
+    reason's id where refused, the digest after), every run (`run`: the ticks run and the longest step; runs of whole
+    steps at one longest with nothing between are one record, as D1 makes them one run), every advance (`adv`), the
+    tools' settings of the step (`pace`, `guide`) and a failed invariant (`fail`: the lab takes nothing more). It is
+    not state: a copy, a save and a lab loaded from one have none, so a scratch copy or a trial is silent.
+  - **The screen records** every lab that replaces its own (`open`: why, `open`, `choose`, `reset` or `rollback` (a
+    supply's copy taken back, its clock with it), its whole save and digest), a `checkpoint` (save and digest) every
+    five minutes of its clock, and a `mark` (the digest and the save's SHA-256) where the journal ends. A command's
+    digest costs about 2 ms, and a hand's pour gives a command a frame: the screen writes one a quarter of the lab's
+    second at most, and after every refusal; a tool, every one.
+  - **The replay** (`lab::Replay`, `chem_tool replay JOURNAL [--to N] [--check] [--save OUT]`): each record applied
+    in order to a lab of its own and held to what it recorded: a command's outcome, reason and digest, a run's ticks,
+    an `open`'s, a checkpoint's and a mark's digest and save, byte for byte. At the first difference it names the
+    record, the last that agreed and the checkpoint before it; `seek` goes from the last lab placed or checkpoint at
+    or before a clock. Checked (`--check`), every step is held to every invariant. A journal names its build: another
+    build's replay is advisory (a change of the steps changes what it replays to).
+  - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl`, a file a run,
+    appending each frame's text and flushing at a lab placed and a checkpoint. It stays on the machine. Not
+    compressed: a save is 230 to 330 KB on the shipped benches, the cost play's journal 87 KB.
+- **Not yet** (T-EXP-2, T-EXP-4, T-EXP-5): the screen-only work saved, the screen's layer of the journal (input,
+  frames) and the visual replay with seeking, the lab report written from the journal, and the submission bundle.
 
 ## 14. C API and hosts
 
@@ -5300,6 +5322,9 @@ student collected leaves the game as files another program reads, so the data is
   `cg_lab_command` (one command; `CG_ERR_REFUSED` or `CG_ERR_INVARIANT` with the reason in
   `cg_last_error`), `cg_lab_advance`, `cg_lab_set_checking`, `cg_lab_step`, `cg_lab_report`,
   `cg_lab_digest`, (Stage 147) `cg_lab_readings` (what a record holds of the lab now: §13, A record's readings).
+- **The lab journal through the C API** (Stage 186, §13.9): `cg_ui_record` (from now on), `cg_ui_take_journal` (the
+  text since the last take), `cg_ui_mark_journal` (where it ends). **`chem_tool record BENCH PLAY OUT`** records a play
+  through the screen; **`chem_tool replay JOURNAL`** replays one (ctest `chem_tool_replay`: the two in turn).
 - **`chem_tool run SESSION`** plays a session through the C API with every invariant checked,
   prints what was measured, and records (`--record`) or checks (`--check`) its digests. (Stage 147) `--record`
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
@@ -5475,6 +5500,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held | exact | 8 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
+| D5 | (Stage 186) A journal replays to its marks (§13.9): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
 | D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

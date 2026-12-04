@@ -133,6 +133,16 @@ int main(void) {
 		fprintf(stderr, "an exports struct with no size was not refused\n");
 		return 1;
 	}
+	/* Stage 186: the lab journal, recorded from now on; its text taken as written, a mark where it ends */
+	if (cg_ui_take_journal(ui)[0] != '\0' || cg_ui_record(ui, "smoke") != CG_OK) {
+		fprintf(stderr, "a screen that does not record gave a journal, or would not record\n");
+		return 1;
+	}
+	cg_ui_frame(ui, 1.0 / 60.0);
+	if (cg_ui_mark_journal(ui) != CG_OK || strncmp(cg_ui_take_journal(ui), "{\"arch\":", 8) != 0 || cg_ui_take_journal(ui)[0] != '\0') {
+		fprintf(stderr, "the journal did not begin with its header, or was given twice\n");
+		return 1;
+	}
 	cg_draw_list list;
 	list.size = sizeof list;
 	cg_optics optics;

@@ -238,4 +238,5 @@ instructor mode.
 5. Should a student's export show the report's truth: hidden, after checking, or as the instructor sets?
 6. LMS scope: the offline bundle first, then an LTI service? Who hosts the service?
 7. Is the clock rewind on a supply copy's rollback (`ui_controls.cpp:371`) intended? Analytics must allow for lab time
-   that runs backwards.
+   that runs backwards. (Stage 186: the journal records a rollback as what it is, the lab replaced by its earlier
+   save, `open` with why `rollback`; so a replay is exact either way, and analytics can tell the rewind apart.)

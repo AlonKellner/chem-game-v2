@@ -613,9 +613,43 @@ void Ui::set_capture_ahead(bool on) {
 	impl_->capture_ahead = on;
 }
 
+void Ui::record(std::string_view host) {
+	Impl &m = *impl_;
+	if (m.journal || !m.lab) {
+		return;
+	}
+	m.collect();
+	m.journal = std::make_unique<Journal>(host, *m.lab.held);
+	m.journal->set_digest_every(Impl::DIGEST_EVERY_TICKS);
+	m.journal->opened(*m.lab.held, "open");
+	m.lab.held->set_journal(m.journal.get());
+	m.checkpointed = m.clock;
+}
+
+bool Ui::recording() const {
+	return impl_->journal != nullptr;
+}
+
+std::string Ui::take_journal() {
+	return impl_->journal ? impl_->journal->take() : std::string();
+}
+
+void Ui::mark_journal() {
+	Impl &m = *impl_;
+	if (m.journal) {
+		m.collect();
+		m.journal->mark(*m.lab.held);
+	}
+}
+
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
+	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames
+	if (m.journal && m.lab && m.clock - m.checkpointed >= Impl::CHECKPOINT_SECONDS) {
+		m.journal->checkpoint(*m.lab.held);
+		m.checkpointed = m.clock;
+	}
 	if (m.shown_scene) { // a scene of the optics alone: no clock, no lab
 		m.clock += seconds > 0.0 ? seconds : 0.0;
 		return;
