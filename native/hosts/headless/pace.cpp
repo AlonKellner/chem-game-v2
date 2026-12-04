@@ -1,4 +1,4 @@
-// chem_tool pace EXPERIMENT [-v] [--to N] [--corpus FILE] [--no-samples]: (Stage 132, docs/TDD_132_SPEED.md) how fast an experiment's lab can run, through its
+// chem_tool pace EXPERIMENT [-v] [--to N] [--corpus FILE] [--no-samples] [--converge SCALES]: (Stage 132, docs/TDD_132_SPEED.md) how fast an experiment's lab can run, through its
 // own tutorial. The tutorial is followed with its own gestures (lab::perform, as the tests' pupil does), the lab waited
 // on a third of a second's frame at a time; at each step's start, and every minute of the lab's time while it is waited
 // on, a sample: the lab copied (saved and loaded: it goes on exactly as it would) and ten of its seconds run at the 10x
@@ -15,7 +15,11 @@
 // data/sessions/NAME.json, its commands one after another through the lab (no tutorial, no pace); `pace scene:NAME
 // --corpus FILE`: of a scene made for the corpus, native/tests/data/corpus/NAME.json (a session's format: a sealed
 // vessel's layers, the standing no experiment's and no session's play has).
+// (Stage 173, docs/TDD_173_CONVERGED_AT_100X.md) --converge SCALES: at each point, what the lab's instruments read
+// after ten seconds at the 100x step's cap against short steps, with the guide's limits times each scale (`converged`
+// below; the JSON's "converge", for tools/converge_survey.py).
 #include "chem/sim.hpp"
+#include "lab/converge.hpp"
 #include "lab/lab.hpp"
 #include "lab/play.hpp"
 #include "lab/schema.hpp"
@@ -253,6 +257,91 @@ Sample sample(const lab::Lab &from, const std::string &at, std::string &why, dou
 	return s;
 }
 
+std::string top_reasons(const Sample &s, int most);
+
+// (Stage 173, `--converge`) The same ten seconds from the same point, played near where short steps put them (the
+// guide's limits a tenth, no step over 1/120 s), again at half of both (the model's own spread at short steps: M4's
+// words), and at the target's cap with the limits times each of `scales`: each scale's steps, what held them, and how
+// far the instruments' readings then stand from the short steps' (lab::converge_apart: in their resolutions, and
+// which reading stands farthest). What M4 holds of the converge sessions, at every point of an experiment: where the
+// guide's limits are what keeps a reading, and where they hold steps nothing reads.
+nlohmann::json converged(const lab::Lab &from, const std::string &at, const std::vector<std::string> &scales) {
+	// a scale: a factor for every limit ("3"), or for one kind alone ("k3" the temperature's, "h3" the hidden heat's
+	// three, "s3" an amount's share and the share of one no rate read); "1@0.5": no step over half a second, in place
+	// of the target's cap
+	std::map<std::string, int64_t> reasons; // what held the last play's steps under the cap, as a sample tells it
+	const auto play = [&](const std::string &token, int64_t cap, lab::ConvergeReadings &read, int64_t &steps) {
+		reasons.clear();
+		const char kind = !token.empty() && (token[0] == 'k' || token[0] == 'h' || token[0] == 's') ? token[0] : 'a';
+		const double scale = std::atof(token.c_str() + (kind == 'a' ? 0 : 1));
+		const double k = kind == 'a' || kind == 'k' ? scale : 1.0, hid = kind == 'a' || kind == 'h' ? scale : 1.0, sh = kind == 'a' || kind == 's' ? scale : 1.0;
+		std::string why;
+		std::unique_ptr<lab::Lab> copy = lab::Lab::load(from.save(), why, from.tables());
+		if (copy == nullptr) {
+			return false;
+		}
+		copy->set_checking(false);
+		copy->set_guide_limits(chem::GUIDE_KELVIN * k, chem::GUIDE_HIDDEN_KELVIN * hid, chem::GUIDE_SHARE * sh, chem::GUIDE_HIDDEN_SHARE * hid, chem::GUIDE_HIDDEN_JOULES * hid, chem::GUIDE_APART * sh);
+		const int64_t want = static_cast<int64_t>(SAMPLE_S * lab::TICKS_PER_SECOND);
+		lab::Lab::RunOptions o;
+		o.longest = cap;
+		o.whole = false; // (to the ten seconds exactly: a whole last step would end each play at its own moment)
+		o.most_steps = 1;
+		int64_t done = 0;
+		steps = 0;
+		while (done < want) {
+			int64_t ran = 0;
+			if (!copy->run(want - done, why, o, &ran)) {
+				return false;
+			}
+			done += ran;
+			++steps;
+			if (const char *series = std::getenv("CHEM_PACE_SERIES")) { // (debug) a reading after each step
+				const lab::ConvergeReadings now = lab::converge_readings(copy->view());
+				const auto it = now.find(series);
+				std::fprintf(stderr, "series %s %s %.5f %.3f %.6f %s\n", at.c_str(), token.c_str(), lab::seconds_of_ticks(done), lab::seconds_of_ticks(ran), it != now.end() ? it->second.value : 0.0,
+						copy->guide_reason().c_str());
+			}
+			if (ran < cap) {
+				const std::string reason = copy->guide_reason();
+				++reasons[reason.empty() ? "an event or the span" : reason];
+			} else {
+				++reasons["the cap"];
+			}
+		}
+		read = lab::converge_readings(copy->view());
+		return true;
+	};
+	nlohmann::json out = { { "at", at } };
+	lab::ConvergeReadings short_steps, shorter;
+	int64_t steps = 0;
+	if (!play("0.1", lab::STEP_TICKS / 2, short_steps, steps)) {
+		return out;
+	}
+	out["short"] = steps;
+	// the model's own spread at short steps (M4's words): the same at half those limits and half that cap
+	if (play("0.05", lab::STEP_TICKS / 4, shorter, steps)) {
+		std::string where;
+		const double spread = lab::converge_apart(shorter, short_steps, &where);
+		out["spread"] = { { "steps", steps }, { "worst", spread }, { "where", where } };
+	}
+	for (const std::string &scale : scales) {
+		lab::ConvergeReadings read;
+		const size_t cut = scale.find('@');
+		const int64_t cap = cut == std::string::npos ? static_cast<int64_t>(TARGET * static_cast<double>(lab::STEP_TICKS))
+													 : std::max<int64_t>(1, static_cast<int64_t>(std::atof(scale.c_str() + cut + 1) * static_cast<double>(lab::TICKS_PER_SECOND)));
+		if (!play(scale.substr(0, cut), cap, read, steps)) {
+			continue;
+		}
+		std::string where;
+		const double worst = lab::converge_apart(short_steps, read, &where);
+		Sample told;
+		told.reasons = reasons;
+		out["scales"][scale] = { { "steps", steps }, { "worst", worst }, { "where", where }, { "reasons", top_reasons(told, 3) } };
+	}
+	return out;
+}
+
 std::string top_reasons(const Sample &s, int most) {
 	std::vector<std::pair<int64_t, std::string>> all;
 	for (const auto &[reason, n] : s.reasons) {
@@ -311,13 +400,15 @@ int session_corpus(const std::string &id, const std::string &dir, const std::str
 
 int pace(int argc, char **argv) {
 	if (argc < 1) {
-		std::fprintf(stderr, "usage: chem_tool pace EXPERIMENT [-v] [--to N] [--corpus FILE] [--no-samples]\n       chem_tool pace session:NAME | scene:NAME --corpus FILE\n");
+		std::fprintf(stderr, "usage: chem_tool pace EXPERIMENT [-v] [--to N] [--corpus FILE] [--no-samples] [--converge SCALES]\n       chem_tool pace session:NAME | scene:NAME --corpus FILE\n");
 		return 2;
 	}
 	const std::string id = argv[0];
 	bool verbose = false, sampled = true;
 	int last = 1 << 30; // (--to N: no further than the tutorial's step N, to measure a scene up to where it is slow)
 	std::string corpus_file; // (Stage 149: --corpus FILE)
+	std::vector<std::string> converge_scales; // (Stage 173: --converge SCALES)
+	nlohmann::json converge_rows = nlohmann::json::array();
 	for (int i = 1; i < argc; ++i) {
 		verbose = verbose || std::strcmp(argv[i], "-v") == 0;
 		sampled = sampled && std::strcmp(argv[i], "--no-samples") != 0;
@@ -326,6 +417,22 @@ int pace(int argc, char **argv) {
 		}
 		if (std::strcmp(argv[i], "--corpus") == 0 && i + 1 < argc) {
 			corpus_file = argv[++i];
+		}
+		if (std::strcmp(argv[i], "--converge") == 0 && i + 1 < argc) { // (Stage 173: --converge 1,3,10)
+			std::string token;
+			for (const char *at = argv[++i];; ++at) {
+				if (*at == ',' || *at == 0) {
+					if (!token.empty()) {
+						converge_scales.push_back(token);
+					}
+					token.clear();
+					if (*at == 0) {
+						break;
+					}
+				} else {
+					token += *at;
+				}
+			}
 		}
 	}
 	if (id.rfind("session:", 0) == 0) { // (Stage 149)
@@ -372,6 +479,9 @@ int pace(int argc, char **argv) {
 	watch();
 	std::vector<Sample> samples, target; // (Stage 157) at the 10x cap, and at the target's
 	const auto take = [&](const std::string &at) {
+		if (!converge_scales.empty()) {
+			converge_rows.push_back(converged(ui->lab(), at, converge_scales));
+		}
 		if (!sampled) {
 			return;
 		}
@@ -451,6 +561,10 @@ int pace(int argc, char **argv) {
 		std::fprintf(stderr, "pace: %s: %" PRId64 " settlings in %zu keys, %" PRId64 " lines kept in %s\n", id.c_str(), corpus.seen, corpus.keys.size(), corpus.kept, corpus_file.c_str());
 	}
 	if (samples.empty()) {
+		if (!converge_rows.empty()) { // (Stage 173)
+			std::printf("%s\n", nlohmann::json({ { "id", id }, { "samples", 0 }, { "ended", ended }, { "converge", converge_rows } }).dump().c_str());
+			return ended == "complete" ? 0 : 1;
+		}
 		std::printf("{\"id\": \"%s\", \"samples\": 0, \"ended\": %s}\n", id.c_str(), nlohmann::json(ended).dump().c_str());
 		return !sampled && ended == "complete" ? 0 : 1;
 	}
@@ -488,6 +602,9 @@ int pace(int argc, char **argv) {
 	out["id"] = id;
 	out["x100"] = summary(target); // (Stage 157) the same points at the target's cap
 	out["ended"] = ended;
+	if (!converge_rows.empty()) {
+		out["converge"] = converge_rows; // (Stage 173)
+	}
 	std::printf("%s\n", out.dump().c_str());
 	return ended == "complete" ? 0 : 1;
 }

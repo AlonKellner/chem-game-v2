@@ -39,6 +39,37 @@ ConvergeReadings converge_readings(const LabView &v) {
 	return out;
 }
 
+double converge_apart(const ConvergeReadings &reference, const ConvergeReadings &read, std::string *where) {
+	double worst = 0.0;
+	const auto mass = [](const std::string &name) { return name.size() > 2 && name.compare(name.size() - 2, 2, " g") == 0; };
+	const auto far = [&](const std::string &name, const ConvergeReading &ref, double got) {
+		const double res = ref.relative ? std::max(std::fabs(ref.value) * ref.resolution, 1e-9) : ref.resolution;
+		const double d = std::fabs(got - ref.value) / res;
+		if (d > worst) {
+			worst = d;
+			if (where != nullptr) {
+				char buffer[256];
+				std::snprintf(buffer, sizeof buffer, "%s %.6g for %.6g", name.c_str(), got, ref.value);
+				*where = buffer;
+			}
+		}
+	};
+	for (const auto &[name, ref] : reference) {
+		const auto it = read.find(name);
+		if (it != read.end() || mass(name)) {
+			far(name, ref, it != read.end() ? it->second.value : 0.0);
+		}
+	}
+	for (const auto &[name, r] : read) {
+		if (reference.find(name) == reference.end() && mass(name)) {
+			ConvergeReading none = r;
+			none.value = 0.0;
+			far(name, none, r.value);
+		}
+	}
+	return worst;
+}
+
 ConvergeRun converge_play(std::string_view bench_json, std::string_view script_json, int64_t ticks, const std::function<void(Lab &)> &setup) {
 	ConvergeRun run;
 	std::string why;

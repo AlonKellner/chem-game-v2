@@ -40,9 +40,12 @@ auto Ui::Impl::room_name(std::string_view what) const -> bool {
 }
 
 auto Ui::Impl::composed(LabView made, const std::string &query, const std::string &only) -> LabView {
+	// (Stage 173) a search that asks no word leaves every supply, and asks none its keywords: they were made of each
+	// supply at every frame, two fifths of a frame of the demo's bench (a query no keyword could meet meets none)
+	const bool all = only.empty() && lab::search::matches(query, {});
 	for (size_t k = 0; k < made.supplies.size(); ++k) { // (Stage 61) those the search leaves, in the cabinet's boxes
 		const ItemView &s = made.supplies[k];
-		if (only.empty() ? lab::search::matches(query, lab::search::keywords(s)) : s.id == only) {
+		if (all || (only.empty() ? lab::search::matches(query, lab::search::keywords(s)) : s.id == only)) {
 			made.items.push_back(s);
 			made.items.back().place = "cabinet";
 		}
