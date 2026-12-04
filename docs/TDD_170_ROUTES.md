@@ -142,7 +142,24 @@ pixels that met them). Where the plays change colours, the pixels are not settle
   colour tag moved: 4 pixels visibly apart (14.1).
 - `test_kept.cpp` (Stage 33's and 169's, the routes off), `test_recolour.cpp`, the optics entries (`layers`, `rays`,
   `reflection`, `optics`, `bent`, `cost`, …).
-- GPU: GPU_RESULTS
+- GPU (M3 Pro, `make screenshots`): O4 Stage 169's at every one of its 15 moments (the same pixels visibly off as
+  main's). `make pass-cost`, windowed, main (7468f7f0f) against Stage 170 back to back, two rounds each (a frame's
+  mean, ms; the machine shared, its load 13 to 107):
+
+  | Mark | main | Stage 170 |
+  |---|---|---|
+  | cost play: settled | 5.3, 6.7 | 5.0, 5.3 |
+  | pour | 12.0, 12.1 | 12.0, 12.2 |
+  | stir | 29.5, 29.2 | 30.7, 30.8 |
+  | fast | 12.6, 12.6 | 13.4, 13.4 |
+  | restart | 13.5, 13.2 | 14.1, 14.2 |
+  | tubes: settled | 33.9, 33.9 | 34.5, 36.0 |
+  | close | 98.4, 110.7 | 101.4, 103.7 |
+  | set down | 38.2, 37.0 | 41.1, 43.3 |
+  | restart | 43.0, 43.4 | 49.2, 48.5 |
+
+  The same rays (§5); what the routes add to a pixel that takes its corrections (`route_add`, the mask) costs some 1 ms
+  in the stir and 3 to 6 ms where the bath's histories start again.
 
 ## Open
 
