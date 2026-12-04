@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 185; the instruments' screen side as their components)
+
+- `docs/TDD_185_INSTRUMENT_SCREEN.md` (GAME_SPEC §13; the redesign's T-LAB-5, its fourth part; R-LAB-1). **No
+  behaviour changes** (851 lab, session and lint entries; 57 optics entries as they were).
+- The balance, the spectrophotometer, the spectral viewer and the thermal camera get screen entries
+  (`ui_kinds.cpp`): what stands on them, the spectrophotometer's slider, an instrument's screen, a bare label, the
+  reading a record button offers.
+  - The screen asks the entries, and the lab's, wherever it tested the four.
+  - No screen file names any of the nine kinds; each is in two or three files (ctest `lab_kinds`).
+
 ## 0.184.0 (2026-12-04, Stage 184; the instruments as their components, on the lab's side)
 
 - `docs/TDD_184_INSTRUMENT_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its third part; R-LAB-1). **No behaviour

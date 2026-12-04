@@ -57,10 +57,10 @@ auto Ui::Impl::clip_rectangles() -> void {
 auto Ui::Impl::read_probes(const std::vector<OpticsBody> &bodies, size_t probes_from, size_t probes_to, const OpticsRoom &room) -> void {
 	std::vector<int> showing, cams;
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
-		if (view.items[static_cast<size_t>(i)].kind == "viewer" && view.items[static_cast<size_t>(i)].place == "bench") {
+		if (kind_takes(view.items[static_cast<size_t>(i)].kind, "probe") && view.items[static_cast<size_t>(i)].place == "bench") { // (Stage 185: a viewer, by its lab entry's commands)
 			showing.push_back(i); // (switched on: on the bench)
 		}
-		if (view.items[static_cast<size_t>(i)].kind == "thermal" && view.items[static_cast<size_t>(i)].place == "bench") {
+		if (kind_takes(view.items[static_cast<size_t>(i)].kind, "frame") && view.items[static_cast<size_t>(i)].place == "bench") {
 			cams.push_back(i); // a thermal camera (Stage 48), switched on
 		}
 	}
@@ -218,7 +218,7 @@ auto Ui::Impl::paint_readout() -> void {
 		// its controls, while it is selected (GAME_SPEC §13.1: not on the bench)
 		Rect control;
 		if (valve_rect(showing, control)) {
-			const bool tuned = v.kind == "spectrophotometer";
+			const bool tuned = slider_kind(v.kind) != nullptr; // (Stage 185: its entry's slider)
 			const double open = v.kind == "burner" ? v.valve : tuned ? nm_share(v.nm) : v.cap;
 			text(READOUT.x + 16, control.y + 15, v.kind == "burner" ? (v.lamp.empty() ? "valve" : "power") : tuned ? "nm" : has_outlet(v) ? "tap" : "cap", INK, 16); // (Stage 85: a lamp's power)
 			rect_fill(control, BUTTON);
@@ -265,124 +265,8 @@ auto Ui::Impl::paint_readout() -> void {
 						DIM, 14);
 			}
 		}
-		if (v.kind == "thermal") {
-			// a thermal camera (Stage 48): its controls, where its frame is, what it reads
-			const std::vector<CameraButton> buttons = camera_buttons(showing);
-			for (const CameraButton &b : buttons) {
-				button(b.r, b.label, b.on, 14);
-			}
-			const ThermalSettings &t = v.thermal;
-			if (!buttons.empty()) {
-				const float y2 = readout_top() + 112, y3 = readout_top() + 148;
-				text(READOUT.x + 16 + 40, y2 + 19, text_of("e %.2f", t.emissivity), INK, 15);
-				text(READOUT.x + 16 + 230, y2 + 19, text_of("refl %.0f C", t.reflected_c.value_or(view.room_celsius)), INK, 15);
-				if (t.locked) {
-					text(READOUT.x + 16 + 118, y3 + 19, text_of("%.0f C", t.level_c), INK, 15);
-					text(READOUT.x + 16 + 282, y3 + 19, text_of("+-%.0f", 0.5 * t.span_c), INK, 15);
-				}
-				y = std::max(y, y3 + 50);
-			}
-			row(framing == showing ? "its frame in hand: it reads where it is"
-					: t.frame_room ? "its frame on the room" + text_of(", %.1f squares across, ", t.frame_x) + text_of("%.1f down", t.frame_y)
-								   : "its frame over its screen: it sees what is behind it",
-					DIM, 15);
-			if (v.place != "bench") {
-				row("off: put it on the bench to read", DIM, 15);
-			} else if (const auto found = cameras.find(v.id); found != cameras.end() && found->second.last.done) {
-				const CameraState &st = found->second;
-				row(text_of("hottest %.1f C", st.hottest_c) + text_of(" at (%.0f, ", st.last.hottest.x) + text_of("%.0f)", st.last.hottest.y), rgba(255, 110, 90), 16);
-				row(text_of("coldest %.1f C", st.coldest_c) + text_of(" at (%.0f, ", st.last.coldest.x) + text_of("%.0f)", st.last.coldest.y), rgba(110, 160, 255), 16);
-				row(text_of("centre %.1f C", st.centre_c), INK, 16);
-				row(text_of("shows %.1f", st.span.low_c) + text_of(" to %.1f C", st.span.high_c) + ", gain " + st.span.gain + (st.span.over ? (st.span.gain == "low" ? ", past 650 C" : ", past 150 C") : ""),
-						st.span.over ? WARN : DIM, 15);
-			} else {
-				row("reading...", DIM, 15);
-			}
-		} else if (v.kind == "viewer") {
-			// the spectral viewer (Stage 42): where its probe is, how much it has read, and the peak
-			Rect home;
-			if (probe_home_rect(showing, home)) {
-				button(home, "probe home", false, 15);
-				y += 42;
-			}
-			row(probing == showing ? "its probe in hand: reading where it is"
-					: !v.probe_on.empty() ? "its probe on " + v.probe_on + text_of(", at %.2f across, ", v.probe_u) + text_of("%.2f down", v.probe_v)
-					: v.probe_room		  ? "its probe on the room" + text_of(", %.2f squares across, ", v.probe_u) + text_of("%.2f down", v.probe_v)
-										  : "its probe in its holder: take it up to read anything",
-					DIM, 15);
-			const auto found = viewers.find(v.id);
-			if (found != viewers.end()) {
-				const Spectrometer &p = found->second.probe;
-				int least = PROBE_SAMPLES_MOST;
-				for (const int c : p.counts()) {
-					least = std::min(least, c);
-				}
-				const std::array<double, SPECTRUM_NM> c = p.curve();
-				int peak = 0;
-				for (int k = 1; k < SPECTRUM_NM; ++k) {
-					peak = c[static_cast<size_t>(k)] > c[static_cast<size_t>(peak)] ? k : peak;
-				}
-				row(p.settled() ? "settled: every nanometre the mean of its rays over the disc"
-								: text_of("read %.0f of 401 nm", p.read_count()) + text_of(", at least %.0f rays each", least),
-						DIM, 15);
-				if (p.read_count() > 0) {
-					row(text_of("peak %.0f nm: ", SPECTRUM_FIRST_NM + peak) + text_of("%.3g mW/(sr m2 nm)", 1000.0 * radiance_of(c[static_cast<size_t>(peak)], peak)), DIM, 15);
-					// (Stage 85) its lines: each nanometre that stands over its neighbours and three times over the light
-					// three nanometres to either side, the brightest six, in order of wavelength
-					std::vector<std::pair<double, int>> lines;
-					for (int k = 3; k + 3 < SPECTRUM_NM; ++k) {
-						const double here = c[static_cast<size_t>(k)];
-						if (here >= c[static_cast<size_t>(k - 1)] && here > c[static_cast<size_t>(k + 1)] && here > 3.0 * std::max(c[static_cast<size_t>(k - 3)], c[static_cast<size_t>(k + 3)]) &&
-								here > 0.01 * c[static_cast<size_t>(peak)]) {
-							lines.emplace_back(here, k);
-						}
-					}
-					std::sort(lines.rbegin(), lines.rend());
-					lines.resize(std::min<size_t>(lines.size(), 6));
-					std::sort(lines.begin(), lines.end(), [](const auto &a, const auto &b) { return a.second < b.second; });
-					if (!lines.empty()) {
-						std::string says = "lines at";
-						for (size_t i = 0; i < lines.size(); ++i) {
-							says += text_of(i == 0 ? " %.0f" : ", %.0f", SPECTRUM_FIRST_NM + lines[i].second);
-						}
-						row(says + " nm", INK, 15);
-					}
-				}
-			}
-		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->readout != nullptr) {
-			kind->readout(*this, KindReadout{ row_of, y, v, showing }); // (Stage 183) its entry's
-		} else if (v.kind == "balance") {
-			// a balance (Stage 50): its tare, what it reads, what is on it, what it states of itself
-			Rect tare;
-			if (tare_rect(showing, tare)) {
-				button(tare, "tare", false, 15);
-				y += 42;
-			}
-			const instruments::Balance *model = instruments::balance(v.model);
-			const std::string says = model != nullptr ? instruments::display_text(*model, v.display_g, v.overload) : std::string();
-			row(says.empty() ? "off: put it on the bench to weigh" : v.overload ? text_of("OL: past its %.0f g", v.capacity_g) : "reads " + says, v.overload ? WARN : INK, 18);
-			row(v.under >= 0 ? "on its pan: " + view.items[static_cast<size_t>(v.under)].id : "set a vessel on its pan to weigh it", DIM, 15);
-			std::string name = v.model;
-			std::replace(name.begin(), name.end(), '_', '-');
-			row(name + text_of(", to %g g", v.readability_g) + text_of(" up to %.0f g,", v.capacity_g) + text_of(" within %g g", v.linearity_g), DIM, 14);
-		} else if (v.kind == "spectrophotometer") {
-			// (Stage 55) what it reads, against what blank, what is in its well
-			const bool on = v.place == "bench" || v.place == "under";
-			row(!on ? "off: put it on the bench to read" : !v.blanked ? "no blank yet: a cuvette of the solvent in its well, then blank" : v.overload ? "OL: past its range of absorbance" : text_of("absorbance %.3f", *v.absorbance),
-				on && v.blanked && !v.overload ? INK : DIM, 18);
-			if (v.blanked && v.blank_nm != v.nm) {
-				row(text_of("blanked at %.0f nm, set to ", v.blank_nm) + text_of("%.0f nm: blank again", v.nm), WARN, 15);
-			}
-			if (v.under >= 0) {
-				// (Stage 56) and how warm it is, by its thermometer (by instruments) or as it is
-				const ItemView &in = view.items[static_cast<size_t>(v.under)];
-				const std::optional<double> warm = view.instruments ? in.read_c : std::optional<double>(in.celsius);
-				row("in its well: " + in.id + (warm ? text_of(", %.1f C", *warm) : std::string()), DIM, 15);
-			} else {
-				row("carry a cuvette onto it to read", DIM, 15);
-			}
-			const spectro::Model &model = spectro::model();
-			row(text_of("%.0f to ", model.first_nm) + text_of("%.0f nm,", model.last_nm) + text_of(" band %.0f nm,", model.band_nm) + text_of(" stray light %g%%", 100.0 * model.stray), DIM, 14);
+		if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->readout != nullptr) {
+			kind->readout(*this, KindReadout{ row_of, y, v, showing }); // (Stage 183) its entry's; (Stage 185) an instrument's
 		} else if (v.kind == "burner" && v.spirit) {
 			// (Stage 124) a spirit burner: a match, its cap; its flame, what its bottle holds
 			Rect light, snuff;

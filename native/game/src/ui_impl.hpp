@@ -870,10 +870,8 @@ struct Ui::Impl {
 	static constexpr float TALL_MOST = 400; // the tallest glassware is drawn (Stage 52: a burette over a flask, under the top bar)
 	// (Stage 71) glassware's one scale, pixels a centimetre: the 250 mL beaker as wide as it was drawn before (90 px)
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
-	// a balance (Stage 50): its case, the pan on it, and its display in the case's front; a vessel on it stands on the pan
-	static constexpr float BALANCE_W = 150, BALANCE_H = 44, BALANCE_PAN = 8;
 	// (Stage 183) the drawn sizes, the displays and the jacks of the kinds written as components: their entries
-	// (ui_kinds.cpp)
+	// (ui_kinds.cpp; Stage 185 the instruments': a balance, a spectrophotometer, a viewer, a thermal camera)
 	static bool jack_at(const std::string &kind, const Rect &r, std::string_view name, Jack &out) {
 		for (const Jack &j : jacks_of(kind, r)) {
 			if (name == j.name) {
@@ -886,20 +884,6 @@ struct Ui::Impl {
 	std::string supply_text; // (Stage 151) what is typed for a supply's voltage or current
 	bool supply_rects(int index, Rect &volts, Rect &amps) const; // its two set buttons, while it is selected on the bench
 	bool type_supply(Ui::Key key, uint32_t codepoint);
-	// (Stage 134: its parts as shares of its drawn width, so at the bench's scale)
-	static Rect balance_case(const Rect &r) { const float pan = BALANCE_PAN * r.w / BALANCE_W; return Rect{ r.x, r.y + pan, r.w, r.h - pan }; }
-	static Rect balance_pan(const Rect &r) { return Rect{ r.x + r.w * 0.12f, r.y, r.w * 0.76f, BALANCE_PAN * r.w / BALANCE_W }; }
-	static Rect balance_display(const Rect &r) {
-		const float k = r.w / BALANCE_W;
-		return Rect{ r.x + r.w * 0.42f, r.y + (BALANCE_PAN + 8) * k, r.w * 0.52f, (r.h - BALANCE_PAN * k) * 0.5f };
-	}
-	// a spectrophotometer (Stage 55): its case, the well its cuvette stands in, its absorbance's display and its
-	// wavelength's on either side of the well
-	static constexpr float SPECTRO_W = 190, SPECTRO_H = 64, SPECTRO_WELL = 10;
-	static Rect spectro_case(const Rect &r) { const float well = SPECTRO_WELL * r.w / SPECTRO_W; return Rect{ r.x, r.y + well, r.w, r.h - well }; }
-	static Rect spectro_well(const Rect &r) { return Rect{ r.cx() - 0.09f * r.w, r.y, 0.18f * r.w, SPECTRO_WELL * r.w / SPECTRO_W }; }
-	static Rect spectro_display(const Rect &r) { return Rect{ r.x + 0.06f * r.w, r.y + 0.36f * r.h, 0.34f * r.w, 0.34f * r.h }; }
-	static Rect spectro_nm_display(const Rect &r) { return Rect{ r.x + 0.64f * r.w, r.y + 0.36f * r.h, 0.28f * r.w, 0.34f * r.h }; }
 	static constexpr float INVERTED_GAP = 24; // an upside-down vessel's mouth above the mouth it pours into
 	// the square of an item's footprint its body's centre is on, as it would stand on the bench
 	void body_square(int index, int &c, int &r) const;
@@ -907,32 +891,7 @@ struct Ui::Impl {
 	// how large an item is drawn
 	void size_of(const ItemView &v, float &w, float &h) const;
 
-	// ---- the spectral viewer (GAME_SPEC §13.1, Stage 42)
-	// its parts within its drawn rectangle (smaller in the cabinet, as all of it is): its case, the screen in it, the
-	// probe's holder beside it; where the cable leaves the case, and where the probe's disc rests in the holder
-	static constexpr float VIEWER_W = 272, VIEWER_H = 150;
-	static Rect viewer_case(const Rect &r) {
-		const float s = r.w / VIEWER_W;
-		return Rect{ r.x, r.y, 232 * s, r.h };
-	}
-	static Rect viewer_screen(const Rect &r) {
-		const float s = r.w / VIEWER_W;
-		return Rect{ r.x + 12 * s, r.y + 12 * s, 208 * s, 116 * s };
-	}
-	static Rect viewer_holder(const Rect &r) {
-		const float s = r.w / VIEWER_W;
-		return Rect{ r.x + 240 * s, r.y + 26 * s, 26 * s, 96 * s };
-	}
-	static void viewer_port(const Rect &r, float &x, float &y) {
-		const float s = r.w / VIEWER_W;
-		x = r.x + 232 * s;
-		y = r.y + 136 * s;
-	}
-	static void viewer_rest(const Rect &r, float &x, float &y) {
-		const float s = r.w / VIEWER_W;
-		x = r.x + 253 * s;
-		y = r.y + 44 * s;
-	}
+	// ---- the spectral viewer (GAME_SPEC §13.1, Stage 42; Stage 185 its parts' rectangles: ui_kinds.hpp)
 	// A place of an item in its own frame (0 to 1 across and down its rectangle, upright) on the screen, as it is
 	// drawn now: upside down with it, turned with it; and the way back
 	void place_on(int index, double u, double v, float &x, float &y) const;
@@ -965,13 +924,7 @@ struct Ui::Impl {
 	// that place over it); on the room, there; anywhere else, home
 	void drop_probing(int index, float x, float y);
 
-	// ---- a thermal camera (GAME_SPEC §13.1, Stage 48)
-	// its case, and its screen in it (smaller in the cabinet, as all of it is); its sensor's frame is the screen's size
-	static constexpr float CAMERA_W = 190, CAMERA_H = 150;
-	static Rect camera_screen(const Rect &r) {
-		const float s = r.w / CAMERA_W;
-		return Rect{ r.x + 19 * s, r.y + 10 * s, 152 * s, 114 * s };
-	}
+	// ---- a thermal camera (GAME_SPEC §13.1, Stage 48; Stage 185 its screen's rectangle: ui_kinds.hpp)
 	// the bit its bodies are hidden from its own rays by: one a camera
 	uint32_t camera_bit(int index) const;
 	// its frame: in hand, where the pointer has it; fixed on the room, there; else over its own screen
