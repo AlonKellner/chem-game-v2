@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 178; a boil's heat foretold in the heat solve, and ice melting in the step its heat comes in)
+## 0.184.1 (2026-12-04, Stage 178; a boil's heat foretold in the heat solve, and ice melting in the step its heat comes in)
 
 - `docs/TDD_178_HEAT_FORETOLD.md` (GAME_SPEC §5 Conduction, §7 Asked again after the heat, §3 The step's length; the
   redesign's T-CORE-9, a first part; R-CORE-1). **Behaviour changes.** As a step begins, each cell's share of the
