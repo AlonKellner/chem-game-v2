@@ -1,5 +1,16 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 183; the circuit's kinds as their components, on the screen's side)
+
+- `docs/TDD_183_SCREEN_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its second part; R-LAB-1). **No behaviour
+  changes:** every picture, readout, digest and record as it was (847 lab and session tests).
+- The screen's side of the electrode, the multimeter, the supply, the LED and the resistor is each one entry
+  (`ui_kinds.cpp`): its drawn size, its jacks named as its lab entry's ports, its body in the picture, its readout,
+  what a drag of it does.
+  - The screen asks the entries wherever it tested the kind.
+  - A circuit kind is now written in its two entries, its circuit code and its state record (2-3 files, from 18-24).
+  - ctest `lab_kinds` holds it there; `test_ui_kinds.cpp` holds the jacks to the ports.
+
 ## 0.182.0 (2026-12-04, Stage 182; the circuit's kinds as their components, on the lab's side)
 
 - `docs/TDD_182_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its first part; R-LAB-1). **No behaviour
