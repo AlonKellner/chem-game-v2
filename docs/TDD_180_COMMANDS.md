@@ -36,9 +36,10 @@ The second part, the digest made from the records by revision, is Stage 181.
   - The marks: whether it may name what is in the trash (the allow-list), whether it is a wait (what
     `Lab::command` asks of a wait). They replace those lists.
   - `run` finds the entry by name (a sorted table) and calls it; an unknown name is refused as before.
-- **Stage 143's table from the same list.** The command format's variants are the list's names, each with its keys
-  as Stage 143 declared them; a name without a declared shape, or a shape no command has, fails a test (closing
-  TDD 143's Open). The printed schemas do not change.
+- **Stage 143's table held to the same list.** The command format's variants and the list name the same commands in
+  the same order (`lab::command_names()`; lab_tests `schema`), so a command without a declared shape, or a shape no
+  command has, fails a test (closing TDD 143's Open). The variants keep their own list because a shape may serve two
+  names (`unlead` is `lead`'s). The printed schemas do not change.
 - **A refusal as a reason** (`lab/reasons.hpp`): an id (`"no_item"`), its values by name (`{"id": "flask"}`) and
   one English template (`there is no item "{id}"`) from which its text is made. `why` keeps its text, so the
   screen, the C API and every test that searches it see what they saw. The lab keeps the last refused command's
@@ -52,8 +53,8 @@ The second part, the digest made from the records by revision, is Stage 181.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 180.0 | This document; GAME_SPEC §13's command and refusal lines | To do |
-| 180.1 | The list, the handlers cut out of the chain, `run` by lookup; the trash's and the wait's marks; Stage 143's variants from the list, the test both ways | To do |
+| 180.0 | This document; GAME_SPEC §13's command and refusal lines | Done |
+| 180.1 | The list, the handlers cut out of the chain, `run` by lookup; the trash's and the wait's marks; Stage 143's variants from the list, the test both ways | Done: 56 handlers for the 70 names (two call another\'s: `pour` ends as `tip`, `untube` as `tube`); 840 lab and session tests as before |
 | 180.2 | Reasons: `reasons.hpp`, the templates' table, `Lab::refusal()`; every handler's refusals as reasons; the tests | To do |
 | 180.3 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-2 row; the gate; the pre-land; the user's sign-off | To do |
 

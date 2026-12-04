@@ -3925,9 +3925,9 @@ input to them, and a session script is a list of them.
 
 - **Each command an entry** (Stage 180, `docs/TDD_180_COMMANDS.md`). The commands are listed once
   (`LAB_COMMANDS`): each name with its handler and its marks (whether it may name what is in the trash, whether
-  it is a wait). The lab finds a command's handler by its name. The command format's variants (§13.8) are that
-  list's names, each with its declared keys; a command without a declared shape, or a shape no command has, fails
-  a test.
+  it is a wait). The lab finds a command's handler by its name. The command format's variants (§13.8) name the
+  same commands in the same order, held by a test: a command without a declared shape, or a shape no command has,
+  is found.
 - **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
   text exactly). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group
   refusals by (`EXPORTS_AND_REPLAY.md` §4), and what a table of another language will be keyed on (T-TEACH-5).

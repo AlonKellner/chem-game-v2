@@ -240,6 +240,8 @@ struct Notice {
 	std::string says;
 	bool operator==(const Notice &) const = default;
 };
+// (Stage 180, GAME_SPEC §13) the commands a lab takes, by name, in the order of the command format's variants
+std::vector<std::string> command_names();
 const char *level_name(Notice::Level level); // "detail", "event", "warning", "danger"
 bool level_of(std::string_view name, Notice::Level &level);
 

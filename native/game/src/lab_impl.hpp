@@ -1342,6 +1342,63 @@ struct Lab::Impl {
 	bool take_tubing(const std::string &id, std::string &why);
 
 	bool run(const json &c, std::string &why);
+	// (Stage 180, GAME_SPEC §13) each command's handler (lab_commands.cpp's COMMANDS: a name, its handler, its marks)
+	bool cmd_wait(const json &c, std::string &why);
+	bool cmd_wait_until(const json &c, std::string &why);
+	bool cmd_take(const json &c, std::string &why);
+	bool cmd_place(const json &c, std::string &why);
+	bool cmd_move(const json &c, std::string &why);
+	bool cmd_stow(const json &c, std::string &why);
+	bool cmd_trash(const json &c, std::string &why);
+	bool cmd_empty_trash(const json &c, std::string &why);
+	bool cmd_restore(const json &c, std::string &why);
+	bool cmd_part(const json &c, std::string &why);
+	bool cmd_scrap(const json &c, std::string &why);
+	bool cmd_sense(const json &c, std::string &why);
+	bool cmd_set(const json &c, std::string &why);
+	bool cmd_wire(const json &c, std::string &why);
+	bool cmd_rig(const json &c, std::string &why);
+	bool cmd_circuit(const json &c, std::string &why);
+	bool cmd_uncircuit(const json &c, std::string &why);
+	bool cmd_reset(const json &c, std::string &why);
+	bool cmd_ack(const json &c, std::string &why);
+	bool cmd_heat(const json &c, std::string &why);
+	bool cmd_unheat(const json &c, std::string &why);
+	bool cmd_weigh(const json &c, std::string &why);
+	bool cmd_unweigh(const json &c, std::string &why);
+	bool cmd_tune(const json &c, std::string &why);
+	bool cmd_holder(const json &c, std::string &why);
+	bool cmd_blank(const json &c, std::string &why);
+	bool cmd_tare(const json &c, std::string &why);
+	bool cmd_flame_test(const json &c, std::string &why);
+	bool cmd_valve(const json &c, std::string &why);
+	bool cmd_light(const json &c, std::string &why);
+	bool cmd_stir(const json &c, std::string &why);
+	bool cmd_divider(const json &c, std::string &why);
+	bool cmd_hold(const json &c, std::string &why);
+	bool cmd_unpour(const json &c, std::string &why);
+	bool cmd_cap(const json &c, std::string &why);
+	bool cmd_pump(const json &c, std::string &why);
+	bool cmd_pour(const json &c, std::string &why);
+	bool cmd_tip(const json &c, std::string &why);
+	bool cmd_fill(const json &c, std::string &why);
+	bool cmd_under(const json &c, std::string &why);
+	bool cmd_undrain(const json &c, std::string &why);
+	bool cmd_stand(const json &c, std::string &why);
+	bool cmd_lead(const json &c, std::string &why);
+	bool cmd_attach(const json &c, std::string &why);
+	bool cmd_detach(const json &c, std::string &why);
+	bool cmd_probe(const json &c, std::string &why);
+	bool cmd_frame(const json &c, std::string &why);
+	bool cmd_thermal(const json &c, std::string &why);
+	bool cmd_plunger(const json &c, std::string &why);
+	bool cmd_tube(const json &c, std::string &why);
+	bool cmd_untube(const json &c, std::string &why);
+	bool cmd_tubing(const json &c, std::string &why);
+	bool cmd_note(const json &c, std::string &why);
+	bool cmd_record(const json &c, std::string &why);
+	bool cmd_goal(const json &c, std::string &why);
+	bool cmd_submit(const json &c, std::string &why);
 
 	// (Stage 110, GAME_SPEC §9 "Cells and circuits", §13) leads between terminals: an electrode's clip (its id) or a
 	// multimeter's ("meter.com", "meter.v"); the circuit made of them each step; what a multimeter reads
