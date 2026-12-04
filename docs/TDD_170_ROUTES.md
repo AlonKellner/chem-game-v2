@@ -127,11 +127,14 @@ Stage 170 alternating, each started at a load under 24), ms a frame and O4's vis
 | main, 2 | 11.9 | 2.6 | 157 | 2.6 | 26.3 | 80.7 | 36 |
 | 170, 2 | 11.1 | 2.5 | 177 | 2.5 | 27.0 | 84.1 | 221 |
 
-**The whole view's 3 ms is not the routes'**: main falls into it too (its second round). A whole view at 2.6 ms
-traces nearly nothing: the close-up's state carried back to it as the view comes to rest (`chem_lab.cpp`, Stage 42's
-resample) is taken as settled, and its picture is off by O4 where the close-up was still unsettled (36 to 221 pixels
-visible, against 4 when it is traced). Which way a run falls is the close-up's own (its pixels starved of points under
-the frame's budget, Stage 171's Open). It goes to T-GPU-4 (Stage 187) with the zoomed bath.
+**The whole view's 3 ms is not the routes'**: main falls into it too (its second round). It is the view still
+moving: a view moves until `Ui::VIEW_QUIET_MS` (120 ms of the clock) after its last change, and while it moves its
+pixels are carried from the anchor and nothing is traced (Stage 42), some 2 ms a frame. The mark's 60 frames follow the
+last notch of the zoom at once, so most of them are a moving view's (a frame-by-frame run, `LAB_PLAY_SERIES=1`, main:
+54 frames of 2 to 3 ms, then the view at rest, 16, 64, 48, 33 and 32 ms), and its shot is taken five frames after the
+view came to rest, before its pixels settled: what O4 counted. Whether a run's mark is mostly a moving view's is the
+frames' own (a stall in them brings the rest sooner). The close-up's mark the same: its first 65 frames are 2 ms. The
+play to be made to wait for the view's rest before these marks (Stage 187).
 
 ## Phases
 
@@ -185,7 +188,7 @@ the frame's budget, Stage 171's Open). It goes to T-GPU-4 (Stage 187) with the z
 ## Open
 
 - **The plays gain nothing** (§5, §6): on main with Stage 171's grain, the routes are within 4% of the pass without
-  them on the CPU and within a millisecond on the GPU at every mark; the whole view's 3 ms was a resample, main's too.
+  them on the CPU and within a millisecond on the GPU at every mark; the whole view's 3 ms was a moving view timed, main's too.
   Their colour changes fall on pixels still taking their corrections.
 - **A pixel past three routes** (a rim, the bath's tubes) keeps those corrections' light as it was.
 - **A body from the 24th on** shares one bit of the mask: a colour change of any of them retraces what met one.
