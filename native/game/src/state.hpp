@@ -14,6 +14,8 @@
 #include <cstdint>
 #include <concepts>
 #include <cstring>
+#include <deque>
+#include <mutex>
 #include <functional>
 #include <span>
 #include <string>
@@ -99,6 +101,7 @@ struct Field {
 	const char *refusal = NOT_A_NUMBER; // why a value that is not one of its encoding is refused
 	schema::Key shape; // its key in the declared format
 	std::vector<Field> parts; // a group's (an object's keys, or an array's places)
+	std::function<const schema::Object *()> of; // a list's: its elements' record, as a format
 
 	Field &always() {
 		present = nullptr;
@@ -408,6 +411,7 @@ template <class S, class At, class T>
 Field<S> list(const char *key, At at, const char *member, const class Record<T> &(*record)()) {
 	Field<S> f = detail::base<S>(key, at, member, schema::ARRAY);
 	f.shape.items = schema::OBJECT;
+	f.of = [record] { return &record().schema(); };
 	f.put = [at, record](const S &s, const Ctx &ctx) {
 		json out = json::array();
 		for (const T &x : std::invoke(at, s)) {
@@ -625,6 +629,13 @@ public:
 		return true;
 	}
 
+	// the record as a declared format (Stage 143's): each field a key, a group an object of its own, a list's
+	// elements their record's object. Made once.
+	const schema::Object &schema() const {
+		std::call_once(made_, [this] { object_ = &object_of(fields_, name_); });
+		return *object_;
+	}
+
 	// the members the record holds, by name (D6: every member is one of them, or named derived)
 	std::vector<std::string> members() const {
 		std::vector<std::string> out;
@@ -635,8 +646,33 @@ public:
 	}
 
 private:
+	const schema::Object &object_of(const std::vector<Field<S>> &fields, const std::string &name) const {
+		schema::Object &o = owned_.emplace_back();
+		o.name = name;
+		for (const Field<S> &f : fields) {
+			schema::Key k = f.shape;
+			k.required = f.required && !f.required_where;
+			if (f.of) {
+				k.of = f.of();
+			} else if (!f.parts.empty() && (f.shape.types & schema::OBJECT) != 0) {
+				k.of = &object_of(f.parts, name + "'s " + f.key);
+			} else if (!f.parts.empty() && f.shape.types == schema::ARRAY) {
+				uint16_t items = 0;
+				for (const Field<S> &p : f.parts) {
+					items = static_cast<uint16_t>(items | p.shape.types);
+				}
+				k.items = items;
+			}
+			o.keys.push_back(std::move(k));
+		}
+		return o;
+	}
+
 	const char *name_;
 	std::vector<Field<S>> fields_;
+	mutable std::once_flag made_;
+	mutable const schema::Object *object_ = nullptr;
+	mutable std::deque<schema::Object> owned_; // (a deque: what is made keeps its place)
 };
 
 } // namespace state

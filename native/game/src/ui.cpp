@@ -275,7 +275,8 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	auto impl = std::make_unique<Impl>();
 	// (Stage 71) a lab's save (the debug panel's export) opens as it was saved; a bench, at its start
 	const nlohmann::json head = nlohmann::json::parse(bench_json, nullptr, false);
-	const bool saved = head.is_object() && head.value("format", "") == "chem-save/1";
+	const std::string format = head.is_object() ? head.value("format", "") : "";
+	const bool saved = format == "chem-save/2" || format == "chem-save/1"; // (Stage 177: /2, or an older /1)
 	impl->lab.of = impl.get();
 	impl->lab = saved ? Lab::load(std::string(bench_json), why, tables) : Lab::open(bench_json, why, tables);
 	if (!impl->lab) {

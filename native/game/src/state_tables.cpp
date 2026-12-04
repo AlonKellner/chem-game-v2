@@ -583,7 +583,35 @@ Record<SavedLab> make_saved_record() {
 			.when([](const L &l) { return l.ticks != static_cast<int64_t>(l.step) * chem::STEP_TICKS; })
 			.since(115)
 			.absent([](L &l) { l.ticks = static_cast<int64_t>(l.step) * chem::STEP_TICKS; }));
-	f.push_back(plain<L>("species", &L::species, "species", schema::INTEGER).always().req());
+	// its species (chem-save/1: how many of the tables' first; /2: their ids, in order) and its reactions, by id
+	f.push_back(custom<L>(
+		"species", { "species", "species_ids" }, schema::ARRAY, nullptr,
+		[](const L &l, const Ctx &ctx) { return ctx.format == 1 ? json(l.species) : json(l.species_ids); },
+		[](const json &j, L &l, const Ctx &) {
+			if (j.is_number_integer()) {
+				l.species = j.get<int>();
+				return true;
+			}
+			if (!j.is_array()) {
+				return false;
+			}
+			for (const json &id : j) {
+				if (!id.is_string()) {
+					return false;
+				}
+				l.species_ids.push_back(id.get<std::string>());
+			}
+			l.species = static_cast<int>(l.species_ids.size());
+			return true;
+		})
+			.req()
+			.refused_as("the save's species are not ids"));
+	f.push_back(object<L>("reactions", { plain<L>("rated", &L::rated, "rated", schema::ARRAY), plain<L>("equilibria", &L::equilibria, "equilibria", schema::ARRAY) })
+			.always()
+			.req()
+			.since(177)
+			.refused_as("the save's reactions are not ids"));
+	f.push_back(text<L>("tables", &L::tables, "tables").always().since(177).not_digested());
 	f.push_back(records<SavedCell>("cells", &L::cells, "cells", cell_record));
 	f.push_back(records<chem::Edge>("edges", &L::edges, "edges", edge_record));
 	f.push_back(some<L>("remainders",
@@ -930,6 +958,47 @@ Record<Lab::Impl> make_bench_record() {
 #undef IN
 
 } // namespace
+
+const schema::Object &save_format() {
+	static const schema::Object format = [] {
+		schema::Object o = saved_record().schema();
+		o.name = "a save";
+		o.doc = "a lab as the game saves it (Stage 177: made from the state's records, docs/TDD_177_DECLARED_STATE.md)";
+		schema::Key bench;
+		bench.name = "bench";
+		bench.types = schema::OBJECT;
+		bench.required = true;
+		bench.of = &bench_record().schema();
+		o.keys.push_back(bench);
+		return o;
+	}();
+	return format;
+}
+
+void migrate_save(json &saved, const TableIds &ids) {
+	const int count = saved.value("species", 0);
+	json species = json::array();
+	for (int k = 0; k < count && k < static_cast<int>(ids.species.size()); ++k) {
+		species.push_back(ids.species[static_cast<size_t>(k)]);
+	}
+	saved["species"] = species;
+	saved["reactions"] = { { "rated", ids.rated }, { "equilibria", ids.equilibria } };
+	saved["format"] = "chem-save/2";
+	if (saved.contains("bench") && saved.at("bench").contains("items") && saved.at("bench").at("items").is_array()) {
+		for (json &item : saved["bench"]["items"]) {
+			const auto name = [&item](const char *key, std::span<const char *const> names) {
+				if (item.contains(key) && item.at(key).is_number_integer()) {
+					const int v = item.at(key).get<int>();
+					if (v >= 0 && v < static_cast<int>(names.size())) {
+						item[key] = names[static_cast<size_t>(v)];
+					}
+				}
+			};
+			name("kind", kind_names());
+			name("place", place_names());
+		}
+	}
+}
 
 const Record<Item> &item_record() {
 	static const Record<Item> record = make_item_record();

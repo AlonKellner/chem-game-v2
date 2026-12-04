@@ -83,19 +83,32 @@ T-EXP-2 (`chem-screen/1`) and T-ED-6 (saves by id).
     the goals, the trash, the supplies, the ledger;
   - a cell, an edge, the remainders and the flows. These are read through `World`'s and `Simulation`'s own calls
     and built through `World::Builder`, so no kernel file changes.
-- **`chem-save/2`.**
-  - The head is `format`, `build`, `tables` (the hash below), `step` and the clock's `ticks`.
-  - A cell's amounts and grains are an object keyed by species id, nonzero only.
-  - Remainders, flows and tallies are keyed by reaction id; what is carried, by its flow and its species' id.
-  - The rest is as the records write it.
-- **The tables' hash.** `lab::table_hash(Tables)` is SHA-256 over the species' ids and then the reactions' ids, in
-  order. A save is read by id, so a save made on other tables loads wherever every id it names is found. A missing
-  id is refused by name.
-- **Checked on load.** `chem-save/2` is one of Stage 143's formats, its `Object` made from the records, with its
-  printed schema at `data/schema/chem-save-2.json`. `Lab::load` checks a save against it before reading.
-- **`chem-save/1` loads.** `migrate_save` turns a `/1` save into `/2` before the check. It maps each index to its
-  id through the built-in table, which only grows at its end. It goes into a trial's saves and a supply's bench.
-  A supply is still built through the unchecked `Lab::build`, as before.
+- **`chem-save/2`.** Its head names the tables it was made on, by id:
+  - `species`: its species' ids, in order. Every list by species in it follows that order: a cell's amounts and
+    grains, what is carried (a key's low 24 bits), what the notices saw each item hold.
+  - `reactions`: `rated` and `equilibria`, the reactions' ids in the order a simulation makes of the lab's own (those
+    with a rate law, then the equilibria). Every list by reaction follows them: the remainders, the flows, the tallies.
+  - `tables`: their hash (SHA-256 over the three lists, `lab::table_ids`).
+
+  The body is `/1`'s, but an item's kind and place are by name. A save on the same tables is read as it stands.
+  Laid in the lab's tables by id:
+  - **Other species' tables** (more, fewer, or in another order): read by id. A species the save holds and the
+    tables have not is refused by name.
+  - **Other reactions:** refused, naming the first that differs. Laying them by id is T-ED-6's (Open).
+
+  (First designed as a cell's amounts in an object keyed by id. The head's lists keep the body as compact as `/1`,
+  keep one rule for every list, and make the migration from `/1` the head alone.)
+- **The tables' ids.** `lab::table_ids(Tables)` gives the three lists and their hash.
+- **Checked on load.** `chem-save/2` is one of Stage 143's formats. Its `Object` is made from the records
+  (`Record::schema()`, `state::save_format()`), and its printed schema is `data/schema/chem-save-2.json`. `Lab::load`
+  checks a save against it before reading (a `/1` after its migration).
+- **`chem-save/1` loads.** `state::migrate_save` turns a `/1` save into `/2` before the check:
+  - its count of species becomes the tables' first ids (the tables grow only at their end);
+  - its reactions become the lab's own, as `/1` was read;
+  - an item's kind and place become their names.
+
+  A trial's copies are saves of their own and are migrated as they load. A supply keeps its bench, an authored
+  format, and is built through the unchecked `Lab::build` as before.
 - **The digest stays as it was** (Bit). D6 holds it to the declarations.
   - **Every member is declared:** a lint ctest (`lab_state_declared`) reads `Item`'s, `Part`'s and the lab's state
     members from their headers. Each must have a field, or be named `derived` with the step that makes it again.
@@ -113,14 +126,17 @@ T-EXP-2 (`chem-screen/1`) and T-ED-6 (saves by id).
 | Phase | Topic | Status |
 |---|---|---|
 | 177.0 | The spec: this document, GAME_SPEC §13's save, §13.8 and §18's D6 | Done |
-| 177.1 | `state.hpp`: the codecs, `Field`, `Record`; the item's records (its spirit, its camera's settings); the items written and read from them, equal byte for byte to the hand-written `/1` at every save the tests make; the old item code gone | To do |
-| 177.2 | Parts, rigs, wires and controls; the bench's own state; tubings, leads, notices, goals, trash, trials, supplies, events; the five helpers' pairs retired | To do |
-| 177.3 | Cells, edges, remainders and flows: the whole `/1` save made from records, byte for byte | To do |
-| 177.4 | `chem-save/2`: ids, the tables' hash, the check, its printed schema, `migrate_save`; the checked-in `/1` state and a `/1` demo load and digest as before | To do |
+| 177.1 | `state.hpp`: the codecs, `Field`, `Record`; the item's records (its spirit, its camera's settings); the items written and read from them, equal byte for byte to the hand-written `/1` at every save the tests make; the old item code gone | Done |
+| 177.2 | Parts, rigs, wires and controls; the bench's own state; tubings, leads, notices, goals, trash, trials, supplies, events; the five helpers' pairs retired | Done |
+| 177.3 | Cells, edges, remainders and flows: the whole `/1` save made from records, byte for byte | Done |
+| 177.4 | `chem-save/2`: ids, the tables' hash, the check, its printed schema, `migrate_save`; the checked-in `/1` state and a `/1` demo load and digest as before | Done |
 | 177.5 | D6's two checks, each with its self-test; the oven's square and the ledger saved | To do |
 | 177.6 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-1 row and R-LAB-1's; the gate; the pre-land; the user's sign-off | To do |
 
 ## Open
+
+- **A save on other reactions** is refused. Laying its lists by reaction in another table's order (the remainders,
+  the flows, the tallies, by the ids in its head) is for when a bench or a pack brings reactions of its own (T-ED-6).
 
 - **The digest made from the records** comes in T-LAB-2, as a digest by revision. `carried`'s keys, which hold a
   species' index, go to ids with it.

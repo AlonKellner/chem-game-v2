@@ -227,7 +227,7 @@ func test_the_debug_panels_export_is_written_to_user_saves() -> void:
 	var path := _lab.exported()
 	assert_string_starts_with(path, "user://saves/")
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	assert_eq(saved["format"], "chem-save/1")
+	assert_eq(saved["format"], "chem-save/2") # (Stage 177)
 	DirAccess.remove_absolute(path)
 
 func test_the_notebooks_export_is_written_to_a_folder_of_its_own() -> void:

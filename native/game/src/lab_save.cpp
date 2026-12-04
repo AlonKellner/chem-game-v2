@@ -1,6 +1,7 @@
 // Lab::Impl::save, Lab::save, Lab::load (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13). Stage 177:
 // made from the state's records (state_tables.cpp); what is here is the order a save is built in
 #include "lab_impl.hpp"
+#include "schema_check.hpp"
 #include "state_tables.hpp"
 
 #include <map>
@@ -29,7 +30,12 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 	state::SavedLab out;
 	out.step = w.step();
 	out.ticks = w.ticks();
-	out.species = w.species().species_count(); // a save is for the data it was made with
+	const TableIds ids = table_ids(m.tables()); // (Stage 177) a save names the tables it was made on, by their ids
+	out.species = static_cast<int>(ids.species.size());
+	out.species_ids = ids.species;
+	out.rated = ids.rated;
+	out.equilibria = ids.equilibria;
+	out.tables = ids.hash;
 	for (int32_t c = 0; c < w.cell_count(); ++c) {
 		const CellId id{ c };
 		out.cells.push_back(state::SavedCell{ w.cell_name(id), w.meta(id), w.snapshot_cell(id) });
@@ -104,10 +110,80 @@ bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species
 	return true;
 }
 
+// (Stage 177) a save's lists by species laid in the lab's tables, by their ids: a cell's amounts and grains, what is
+// carried (its key's low 24 bits a species), what each item held as the notices saw it. A species the save holds and
+// the tables have not is refused by name. Its reactions are the lab's, in the order a simulation makes of them.
+bool to_tables(state::SavedLab &top, Lab::Impl &m, const TableIds &ids, std::string &why) {
+	if (top.rated != ids.rated || top.equilibria != ids.equilibria) {
+		const std::vector<std::string> &mine = top.rated != ids.rated ? top.rated : top.equilibria, &theirs = top.rated != ids.rated ? ids.rated : ids.equilibria;
+		size_t k = 0;
+		while (k < mine.size() && k < theirs.size() && mine[k] == theirs[k]) {
+			++k;
+		}
+		why = "the save was made with other reactions: " + (k < mine.size() ? "it holds \"" + mine[k] + "\"" : "it has not \"" + theirs[k] + "\"") + " where the lab's tables differ";
+		return false;
+	}
+	const size_t saved = top.species_ids.size(), now = ids.species.size();
+	if (saved < 1) {
+		why = "the save was made with other data: it names no species";
+		return false;
+	}
+	if (top.species_ids == ids.species) {
+		return true;
+	}
+	std::vector<int32_t> to(saved, -1);
+	for (size_t k = 0; k < saved; ++k) {
+		to[k] = m.table().find(top.species_ids[k]).index;
+	}
+	const auto unknown = [&](size_t k) {
+		why = "the save was made with other data: it holds \"" + top.species_ids[k] + "\", which the tables have not";
+		return false;
+	};
+	for (state::SavedCell &cell : top.cells) {
+		std::vector<int64_t> &amount = cell.state.amount, &particles = cell.state.particles;
+		if (amount.size() > saved || particles.size() != amount.size()) {
+			why = "the save's cells do not match the species table";
+			return false;
+		}
+		std::vector<int64_t> a(now, 0), p(now, 0);
+		for (size_t k = 0; k < amount.size(); ++k) {
+			if (amount[k] != 0 || particles[k] != 0) {
+				if (to[k] < 0) {
+					return unknown(k);
+				}
+				a[static_cast<size_t>(to[k])] = amount[k];
+				p[static_cast<size_t>(to[k])] = particles[k];
+			}
+		}
+		amount = std::move(a);
+		particles = std::move(p);
+	}
+	for (auto &[key, rest] : top.carried) {
+		const size_t k = static_cast<size_t>(key & 0xffffffu);
+		if (k >= saved || to[k] < 0) {
+			return k < saved ? unknown(k) : (why = "the save's carried flows do not match the species table", false);
+		}
+		key = (key & ~uint64_t{ 0xffffffu }) | static_cast<uint64_t>(to[k]);
+	}
+	if (!m.present.empty()) {
+		const size_t items = m.present.size() / saved;
+		std::vector<uint8_t> present(items * now, 0);
+		for (size_t i = 0; i < items && items * saved == m.present.size(); ++i) {
+			for (size_t k = 0; k < saved; ++k) {
+				if (m.present[i * saved + k] != 0 && to[k] >= 0) {
+					present[i * now + static_cast<size_t>(to[k])] = m.present[i * saved + k];
+				}
+			}
+		}
+		m.present = std::move(present);
+	}
+	return true;
+}
+
 } // namespace
 
 json Lab::Impl::save() const {
-	const state::Ctx ctx{ 1, true };
+	const state::Ctx ctx{ 2, true };
 	json out = json::object();
 	state::saved_record().write(saved_of(*this), out, ctx);
 	json bench = json::object();
@@ -124,32 +200,42 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		why = std::string("the save is not JSON: ") + e.what();
 		return nullptr;
 	}
-	if (!saved.is_object() || saved.value("format", "") != "chem-save/1") {
-		why = "the save's \"format\" is not \"chem-save/1\"";
+	const std::string format = saved.is_object() ? saved.value("format", "") : "";
+	if (format != "chem-save/1" && format != "chem-save/2") {
+		why = "the save's \"format\" is not \"chem-save/2\" (nor an older \"chem-save/1\")";
 		return nullptr;
 	}
 	auto impl = std::make_unique<Impl>();
 	if (!impl->take_tables(tables, why)) { // (Stage 148)
 		return nullptr;
 	}
-	const SpeciesTable &table = impl->table();
-	state::SavedLab top;
-	state::Staging stage;
-	const state::Ctx ctx{ 1, true, &stage };
-	std::optional<World> world;
-	try {
+	const TableIds ids = table_ids(impl->tables());
+	if (format == "chem-save/1") { // (Stage 177) made /2: what it names by place, named by id
 		if (!saved.contains("species") || !saved.at("species").is_number_integer()) {
-			why = "the save's save has no \"species\"";
+			why = "the save has no \"species\"";
 			return nullptr;
 		}
-		// the tables grow only at their end (Stage 43): a save made with fewer species is the same table's first
-		const int saved_species = saved.at("species").get<int>();
-		if (saved_species < 1 || saved_species > table.species_count()) {
+		if (saved.at("species").get<int>() < 1 || saved.at("species").get<int>() > static_cast<int>(ids.species.size())) { // (Stage 43: the tables grow only at their end)
 			why = "the save was made with other data: it counts more species than the tables have";
 			return nullptr;
 		}
+		state::migrate_save(saved, ids);
+	}
+	if (!schema::check(saved, state::save_format(), why)) { // (Stage 177) checked against its declared format
+		why = "the save is not one: " + why;
+		return nullptr;
+	}
+	const SpeciesTable &table = impl->table();
+	state::SavedLab top;
+	state::Staging stage;
+	const state::Ctx ctx{ 2, true, &stage };
+	std::optional<World> world;
+	try {
 		if (!state::saved_record().read(saved, top, ctx, why) || !saved.contains("bench") || !state::bench_record().read(saved.at("bench"), *impl, ctx, why)) {
 			why = why.empty() ? "the save has no bench" : why;
+			return nullptr;
+		}
+		if (!to_tables(top, *impl, ids, why)) { // (Stage 177) its lists by species laid in the lab's tables
 			return nullptr;
 		}
 		for (const state::SavedTrial &st : stage.trials) { // (Stage 39) a controller's trial: its copies made again
@@ -194,7 +280,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		if (stage.room_pa) { // (Stage 101) its room's pressure
 			b.set_room_pressure(*stage.room_pa);
 		}
-		if (!build_cells(b, top, static_cast<size_t>(saved_species), why)) {
+		if (!build_cells(b, top, ids.species.size(), why)) {
 			return nullptr;
 		}
 		b.set_step(top.step);

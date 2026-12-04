@@ -482,7 +482,7 @@ public:
 	// the clock: the lab's time since it began, in ticks
 	int64_t ticks() const;
 
-	// The whole lab as text ("chem-save/1"): every amount, energy and particle
+	// The whole lab as text ("chem-save/2", Stage 177; an older "chem-save/1" loads): every amount, energy and particle
 	// count, the connections, the processes' carried remainders, where
 	// everything stands. load() gives a lab that continues exactly as this one
 	// would have: the same digests, step for step (GAME_SPEC §18: D2).

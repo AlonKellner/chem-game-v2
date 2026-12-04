@@ -3982,10 +3982,16 @@ input to them, and a session script is a list of them.
 
     The save and the load are made from the records; a field added is one declaration. The oven's square and the
     ledger of what came in and left (C9) are saved as well (until Stage 177 a loaded lab began its ledger again).
-  - **`chem-save/2`** names species and reactions by their ids, never by their place in the tables, and carries
-    the tables' hash. A save made on other tables loads wherever every id it names is found; a missing one is
-    refused by name. It is checked on load against its declared format (§13.8). A `chem-save/1` save is turned into
-    `/2` as it loads (its indices read in the built-in table, which only grows at its end).
+  - **`chem-save/2`** names the tables it was made on by their ids:
+    - its species, in order;
+    - its reactions, as a simulation orders them (those with a rate law, then the equilibria);
+    - their hash.
+
+    Every list by species or by reaction in it is in those orders. A save made on another species table is laid
+    in the lab's by id, and a species it holds that the tables have not is refused by name. A save made with other
+    reactions is refused, naming the first that differs. A save is checked on load against its declared format
+    (§13.8). A `chem-save/1` save is turned into `/2` as it loads: its species are the tables' first (they only grow
+    at their end), its reactions the lab's own, an item's kind and place by name.
 - **Invariants.** With checking on (the default) every invariant of §18 is checked on every
   step. A failure stops the lab: it reports the invariant and takes no more commands.
 - **Reports** are functions of state: per item its temperature, the volume of its gas and of its

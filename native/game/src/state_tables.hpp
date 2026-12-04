@@ -24,7 +24,11 @@ struct SavedCell {
 struct SavedLab {
 	uint64_t step = 0;
 	int64_t ticks = 0;
-	int species = 0; // how many species the save's tables had (chem-save/1)
+	int species = 0; // how many species the save's tables had
+	// (chem-save/2) the save's tables by their ids: its species in order (what every list by species is in), its
+	// reactions as a simulation orders them (what every list by reaction is in), and their hash
+	std::vector<std::string> species_ids, rated, equilibria;
+	std::string tables;
 	std::vector<SavedCell> cells;
 	std::vector<chem::Edge> edges;
 	std::vector<double> heat, reaction, nucleation, work;
@@ -65,6 +69,13 @@ struct Staging {
 	std::vector<SavedSupply> supplies;
 	std::vector<SavedTubing> tubings;
 };
+
+// a chem-save/1 save made a chem-save/2 one (its head's ids from the tables it was made on: the built-in ones, which
+// grow only at their end, and the lab's own reactions, as /1 read them; an item's kind and place by name)
+void migrate_save(json &saved, const TableIds &ids);
+
+// chem-save/2 as a declared format (GAME_SPEC §13.8): the save's head and world, and its bench
+const schema::Object &save_format();
 
 // the save's head and world, and the bench: what the lab is (its items, signals, notebook, notices, goals, trash,
 // trials, supplies, tubing, leads)

@@ -362,7 +362,7 @@ auto Ui::Impl::debug_press(float x, float y) -> bool {
 			step_once();
 		} else if (k == 1) {
 			exported = lab->save();
-			message = "exported: the host keeps the lab's save (chem-save/1)";
+			message = "exported: the host keeps the lab's save (chem-save/2)";
 		} else if (k == 2) {
 			debug_from = std::max(0, debug_from - 12);
 		} else if (k == 3) {

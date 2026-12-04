@@ -5,6 +5,8 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <cstdint>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -47,4 +49,55 @@ TEST_CASE("state: a save from before Stage 177 loads to the lab it held, and sav
 		CHECK(again->digest() == lab->digest());
 		CHECK(again->save() == lab->save());
 	}
+}
+
+TEST_CASE("state: a save names its species by id: one made on the tables in another order loads to the same lab, and one holding a species the tables have not is refused by name (Stage 177)") {
+	std::string why;
+	auto lab = lab::Lab::load(read("native/tests/data/saves/chem-save-1/demo_25.json"), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	const json saved = json::parse(lab->save());
+	REQUIRE(saved.at("format") == "chem-save/2");
+	const size_t n = saved.at("species").size();
+	REQUIRE(n > 10);
+	// the same save, on its species reversed: its head's ids, each cell's amounts and grains, what is carried (a
+	// key's low 24 bits), what the notices saw each item hold
+	json other = saved;
+	std::reverse(other["species"].begin(), other["species"].end());
+	for (json &cell : other["cells"]) {
+		for (const char *key : { "amount", "particles" }) {
+			json &list = cell[key];
+			list.get_ref<json::array_t &>().resize(n, 0);
+			std::reverse(list.begin(), list.end());
+		}
+	}
+	if (other["remainders"].contains("carried")) {
+		for (json &c : other["remainders"]["carried"]) {
+			const uint64_t key = c[0].get<uint64_t>();
+			c[0] = (key & ~uint64_t{ 0xffffff }) | (n - 1 - (key & 0xffffff));
+		}
+	}
+	json &present = other["bench"]["notices"]["present"];
+	for (size_t i = 0; i + n <= present.size(); i += n) {
+		std::reverse(present.begin() + static_cast<std::ptrdiff_t>(i), present.begin() + static_cast<std::ptrdiff_t>(i + n));
+	}
+	auto reordered = lab::Lab::load(other.dump(), why);
+	REQUIRE_MESSAGE(reordered != nullptr, why);
+	CHECK(reordered->digest() == lab->digest());
+	CHECK(reordered->save() == lab->save()); // saved again, on the lab's own tables
+	// a species the tables have not: refused by its name where a cell holds it, read where none does
+	json unknown = saved;
+	unknown["species"].push_back("unobtainium");
+	auto unheld = lab::Lab::load(unknown.dump(), why);
+	REQUIRE_MESSAGE(unheld != nullptr, why);
+	CHECK(unheld->digest() == lab->digest());
+	unknown["cells"][1]["amount"].get_ref<json::array_t &>().resize(n + 1, 0);
+	unknown["cells"][1]["particles"].get_ref<json::array_t &>().resize(n + 1, 0);
+	unknown["cells"][1]["amount"][n] = 7;
+	CHECK(lab::Lab::load(unknown.dump(), why) == nullptr);
+	CHECK(why.find("unobtainium") != std::string::npos);
+	// other reactions: refused, the first that differs named
+	json reactions = saved;
+	reactions["reactions"]["rated"][0] = "no_such_reaction";
+	CHECK(lab::Lab::load(reactions.dump(), why) == nullptr);
+	CHECK(why.find("no_such_reaction") != std::string::npos);
 }
