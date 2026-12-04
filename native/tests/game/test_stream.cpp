@@ -101,14 +101,16 @@ Fall fall(const lab::OpticsScene &scene, const std::string &id) {
 	return out;
 }
 
-const lab::ItemView &item(const lab::LabView &view, const std::string &id) {
+// (a copy: the view it is asked of is most often a temporary, gone at the statement's end; a reference kept into
+// it was read after it was freed, which the sanitizers' run on main found, Stage 179)
+lab::ItemView item(const lab::LabView &view, const std::string &id) {
 	for (const lab::ItemView &v : view.items) {
 		if (v.id == id) {
 			return v;
 		}
 	}
 	FAIL("no item " << id);
-	return view.items.front();
+	return lab::ItemView{};
 }
 
 // the row of a vessel's liquid's surface on its axis, as the scene lays it
