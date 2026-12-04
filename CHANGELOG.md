@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 171; a liquid's surface row drawn to a grain: slow changes of volume keep the pixels' histories)
+
+- `docs/TDD_171_SURFACE_GRAIN.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, Phase 3's first part; R-GPU-5).
+- A vessel's surface row (where its liquid's core begins) is drawn to a sixty-fourth of a pixel, as what lies in it is
+  (Stage 33).
+  - It crept with the liquid's volume at every step (a bath warming, malachite dissolving), and each creep traced
+    again the beams of the pixels whose rays pass near it and started their histories again.
+- **The frames' cost** (CPU, rays a frame): the stir 27,592 to 10,136, the steaming bath settled 60,838 to 6,068, set
+  down 113,299 to 16,511. GPU (M3 Pro): the stir 28 to 11-13 ms a frame, the bath settled 34 to 14.
+- **The zoomed bath spends more** (its pixels now kept and corrected, not started again every other frame):
+  `docs/TDD_171_SURFACE_GRAIN.md`, Open.
+- O4 on the GPU as Stage 169's at all 15 moments. No digest or record changes (the picture only).
+
 ## 0.183.0 (2026-12-04, Stage 183; the circuit's kinds as their components, on the screen's side)
 
 - `docs/TDD_183_SCREEN_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its second part; R-LAB-1). **No behaviour

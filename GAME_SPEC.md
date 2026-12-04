@@ -2771,7 +2771,10 @@ of every ray through its area, and its colour is their average (a box filter).
     (where the bodies are, how they lie, their levels and cones) and colour (spectra, lines, the
     wall). A colour's change traces nothing: the fixed estimate is read again from the record. A
     change of what lies in a vessel leaves a record standing where the rows that changed are not
-    rows its rays passed. `O12`: at every frame a kept beam is the beam traced afresh.
+    rows its rays passed. `O12`: at every frame a kept beam is the beam traced afresh. What lies in
+    a vessel is drawn to a sixty-fourth of a pixel, and so (Stage 171, `docs/TDD_171_SURFACE_GRAIN.md`)
+    is a liquid's surface row, where its core begins: a liquid warming or dissolving moves its volume
+    a little at every step, and its rows stand for some hundreds of frames, not one.
   - **Corners are shared:** one pass traces the lattice of pixel corners (each serves four
     pixels); the next traces each pixel's middle ray and puts its beam together.
   - **A pixel whose rays have just moved** shows its beam's reading alone that frame; its
