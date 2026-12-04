@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.176.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.176.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2155,7 +2155,17 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   middle: a round pancake of the puddle's thickness, its edge an arc down to the floor at its angle; smaller than
   that edge is wide, a sphere's cap. From the volume that brings its foot to the floor's end to twice that, it goes
   over to the level surface: its footprint, its edge and what it holds are between the two by a smooth share.
-  Turned, a vessel's liquid is the level one at once (§20).
+- **A pool on any glass** (Stage 172; the user, 2026-12-04: "the liquid disappears while pouring ... The liquid
+  must appear to animate smoothly at all points in time"). Where the glass under a little liquid is no level floor
+  (a vessel turned, a round bottom) and the liquid, lying level, would be thinner than a puddle of it is thick, it
+  does not lie so: it **gathers** over where the glass is lowest, a pool as thick as a puddle, its edge a puddle's
+  down toward the glass. Its footprint is the level's cut at the pool's top, drawn in about the middle of the cut
+  at half that thickness (on a floor barely turned that is still the floor's middle; turned further, the low
+  side) until the pool holds what there is: what lies between the glass and its cap, summed over the footprint
+  (`gathered_holds`). It goes over to the level surface as that comes to be a puddle's thickness deep, and where
+  the cap over the whole cut would hold no more than there is (in a corner of the glass, where the liquid lying
+  level is deep already). So a beaker's last fifth of a millilitre at its full tilt is a puddle on its wall, not a
+  film along it half a millimetre deep; and a pool on a floor slides to the low side as its vessel turns.
 - **Kept.** The shape moves no matter and changes no volume: the liquid's region with its edge holds exactly the
   liquid (H1), the level under a climbing edge lower by what the edge holds. Nothing of it jumps as a vessel fills
   or turns (H3; R-LIQ-8). Only the picture has the shape (§12.3): what the simulation reads of a surface (a pour's
@@ -2869,6 +2879,54 @@ of every ray through its area, and its colour is their average (a box filter).
   height, so its radius there is `sqrt(Q / (π sqrt(v0² + 2 g y)))`, from the speed it leaves at
   (over a lip, `sqrt(2 g head)`). Drawn in short lengths, each as wide as it is there; its spectra
   its liquid's, hazy with what it carries; a dry powder's is a column of the powder.
+  (Stage 172; the user, 2026-12-03: "appear to start at the actual edge, connect smoothly to the
+  liquid surface and connect downwards", its centre straight down onto "the first target vessel
+  surface exactly on the center. If needed, the pouring vessel will move".)
+  - **One body with its vessel's liquid** (the user's first look, 2026-12-04: "a single contiguous
+    volume of liquid", its boundary at the lip turning with the vessel; "more z depth, not circular
+    symmetry ... match the direction of the lip along the z axis"; not thick where it leaves). A
+    liquid's stream over a lip is one shape, `trace::stream`: a path's shape (as a tube's, §12.3 Bent
+    cylinders) with no glass, whose section is an **ellipse that changes along the path**, `b`
+    across in the picture's plane and `a` into the depth:
+    - **Its path** begins under the vessel's surface, a little behind the lip; goes out over the
+      lip the way the liquid leaves (level; along the neck, for a vessel turned past level), its
+      foot on the lip; turns straight down on its **shoulder**, an arc of the radius its speed
+      gives it (`v² / g`, no tighter than the stream is thick); and falls on its axis to where it
+      lands.
+    - **Where it leaves** its section is the mouth's wet opening: as deep as the mouth's circle is
+      wide where the liquid's level crosses the mouth's plane (`a0`), and as thick as the liquid
+      stands over the lip (`2 b0`, 0.98 of the head). Its speed there is what runs over that
+      section, `v0 = Q / (π a0 b0)`.
+    - **As it falls** what passes a second is the same at every height: `a b = a0 b0 / sqrt(1 +
+      fallen / (v0² / 2g))`. Its depth comes in to its thickness, a round thread, over about its own
+      depth of fall (what leaves the sides of a round lip leaves toward its middle): `a = r + (a0 −
+      sqrt(a0 b0)) exp(−s / 1.2 a0)`, `r = sqrt(a b)`. So it is thin and deep at the lip and a
+      thread below, with no step anywhere. Each end is closed by its own taper (under the surface a
+      nose a half-thickness long; where it lands, 0.3 mm). It is drawn no thinner than a pixel of
+      the screen and a tenth (while a scene moves the pass reads a pixel by rays at its corners,
+      which a thing thinner than a pixel slips between: a column's lengths were never narrower
+      than a pixel either).
+    - **Met by rays** as a torus is, with no closed form: stepping along the ray within the piece's
+      reach, each step no longer than the surface can be near and no shorter than a share of the
+      section's lesser radius (0.05 outside it, 0.25 in it), halving where the surface is crossed;
+      the same in the truth and in the pass (`stream_hit`, `stream_meet`).
+    - **Of its vessel's complex.** The stream overlaps the vessel it leaves and is drawn with it
+      (§12.3, A ray's next body): a ray in the stream is in the one liquid on both sides of where
+      they join, so there is no surface there, and none upright at the lip. In the pouring vessel
+      the liquid stands level to a lip a stream runs over (over a dry lip that holds, its edge
+      comes down to the lip as a puddle's does, §11: a low bulge). The pouring vessel and its
+      stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
+      the stream ends on the surface it lands on.
+    A powder's stream and an upside-down vessel's are columns, as before.
+  - **Where it comes down.** On the middle of the first surface under it in the vessel it pours
+    into: the liquid's on its axis (under its level by a vortex's depth), a pool's top, a pile's,
+    or the floor. The pouring vessel stands so that it does: its lip's tip short of the middle by
+    the turned lip's own offset and the stream's reach (its shoulder's, as its head and its rate
+    change; before it runs, the reach it will begin with); one held by a command, not this hand,
+    stands where a hand would hold it.
+  - **An outlet's stream** (a burette's and a pipette's tip, a funnel's stem, a filter crucible's)
+    falls from its tip, the vessel's foot on its axis, at the speed its bore gives what runs, onto
+    the middle of what stands under it.
 - **Beyond the screen** (Stage 30; Stage 33). A ray may land past the screen's edges (a turned
   vessel throws rays far): the wall's table has a row over the screen's rows and one under them,
   and cells to the left and to the right, all the room's wall beyond the screen (above). Far off
@@ -3915,6 +3973,22 @@ input to them, and a session script is a list of them.
     is an orifice under the head. One integral; never more in a step than stands over the lip, so
     the surface comes down to the lip and not under it. The vessels' own rates (below) are what
     their mouths pass under a head of 5 to 6 mm.
+    **A lip holds** (Stage 172; `docs/TDD_172_LIP_STREAM.md`; R-LIQ-2). A dry lip holds its liquid
+    back as a floor holds a puddle (§11, A liquid's surface at rest): nothing runs until the liquid
+    stands over the lip by a puddle's thickness of it as it is (water 1.7 mm; ethanol, which wets
+    dry glass, nothing; mercury 3.5 mm). Then it lets go and runs by the law above under all its
+    head, on down to the lip; once none stands over the lip, the lip is dry and holds again. One
+    flag a pour, saved. A script's pour and an upside-down one are not held.
+    **A hand's pace** (Stage 172; the user, 2026-12-04: "going really fast before reaching the
+    liquid, then slow down as the surface arrives, then starts slow as the flow actually begins,
+    accelerates, and then decelerates"). While the button is held the hand turns the vessel by what
+    it sees, a share of the full tilt a second: 1 while the liquid is more than 2 cm under the lip,
+    slower from there (a smooth step) to 0.06 as it arrives; with the stream running, 0.06 times
+    what the stream is short of **a hand's rate**, the vessel's nominal volume in 8 s (no less than
+    2 and no more than 40 mL/s), and back by what it is over. So the stream grows from nothing to
+    that rate over a second or so, stays there as the vessel empties (the hand turning on), and
+    falls away with the last of it at the full tilt. A powder alone is turned at 0.25. The pace is
+    the screen's (`Ui::Impl::tilt_pace`); `pour {from, rate}` is as it was.
     With the liquid goes what is dissolved in it and the share of its solids it holds up (§11);
     the sediment stays, **decanted**, until its flat section stands over the lip, and then runs by
     the same law, by itself; a dry powder pours so too.
@@ -4163,7 +4237,7 @@ that asks for one asks first for its item to be chosen.
 pointer with no button held; the next click puts it down, as the table says; a click where it cannot
 go does nothing; a click on its own place, or Escape, puts it back. Over a vessel it pours into, the
 left button pours by hand while it is held (§13: the vessel goes to the other's mouth in a quarter
-of a second and tilts, to its full tilt in 2.5 s; let go, it is upright again in 0.6 s at most and
+of a second and tilts at a hand's pace, §13 above; let go, it is upright again in 0.6 s at most and
 back in the hand; pressed again before that, it tilts again), and the right button opens the full
 menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
@@ -5478,7 +5552,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
 | Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature | Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this |
-| A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), no surface tension at the lip (the last of it dribbles as the head falls, where a real lip holds a drop), the stream falls straight | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
+| A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3) | A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread |
+| A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |

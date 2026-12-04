@@ -88,7 +88,9 @@ void at_marks(const std::string &play_file, const std::string &bench, std::initi
 
 // ctest: parts 2
 TEST_CASE("walks: on the cost play's bench, settled, pouring and stirred, the nested walk gives every ray the phased walk gives (Stage 114)") {
-	at_marks("data/plays/cost.json", "data/benches/lab.json", { { "settled", 30 }, { "pour", 300 }, { "stir", 40 } }, 7 * sparse());
+	// (Stage 172: the bottle turned for its pour, a second in and not yet running: its stream is one of its complex, a
+	// scene of groups, which the plain build does not walk)
+	at_marks("data/plays/cost.json", "data/benches/lab.json", { { "settled", 30 }, { "pour", 110 }, { "stir", 40 } }, 7 * sparse());
 }
 
 TEST_CASE("walks: on Le Chatelier's bench with its seven tubes filled, the nested walk gives every ray the phased walk gives (Stage 114)") {

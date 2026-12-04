@@ -93,6 +93,7 @@ inline double clamp(double v, double lo, double hi) {
 #define TRACE_SLACK 1.0e-9
 #define TRACE_FINE 1.0e-13
 #define TRACE_ROUGH 1.0e-9
+#define STREAM_HALVES 46 // (Stage 172: a stream's crossing, halved to the double's last digits)
 #include "optics_pixel_host.inc"
 #include "optics_recolour.inc"
 
@@ -323,7 +324,8 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 	for (const OpticsSection &each : shader::current->sections) {
 		section = each.body == body ? &each : section;
 	}
-	if (section != nullptr && !trace::tube(section->path, section->bore, section->wall, out.own, nullptr, section->from, section->to)) {
+	// (Stage 172: or a stream's, from its path and its form)
+	if (section != nullptr && !(section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, out.own) : trace::tube(section->path, section->bore, section->wall, out.own, nullptr, section->from, section->to))) {
 		section = nullptr;
 		out.own = trace::cylinder(rr, rt);
 	}
