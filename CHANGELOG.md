@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 184; the instruments as their components, on the lab's side)
+## 0.184.0 (2026-12-04, Stage 184; the instruments as their components, on the lab's side)
 
 - `docs/TDD_184_INSTRUMENT_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its third part; R-LAB-1). **No behaviour
   changes** (847 lab and session tests as they were).
