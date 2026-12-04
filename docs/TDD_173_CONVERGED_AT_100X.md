@@ -41,21 +41,21 @@ distance; the table subtracts each point's spread.
 experiment's points one by one). `CHEM_PACE_SERIES="flask water l g"` prints a reading after every step of every
 play (how the whole-step error above was found).
 
-## 3. What it says (main at c84b0531f, 72 experiments, 2,200 points)
+## 3. What it says (main at c84b0531f, 72 experiments, 1,940 points)
 
 ### As built
 
 | | experiments |
 |---|---|
-| every point within one resolution of short steps (beyond its spread) | 51 |
-| a point beyond one | 21 |
+| every point within one resolution of short steps (beyond its spread) | 52 |
+| a point beyond one | 20 |
 
-The 21, each with its farthest point (resolutions beyond the spread; the reading at 100x for the short steps'):
+The 20, each with its farthest point (resolutions beyond the spread; the reading at 100x for the short steps'):
 
 | Experiment | Points beyond 1 | Farthest | Reading | Its steps, and what held them |
 |---|---|---|---|---|
 | alum | 182 of 309 | 13.4 | the bath's water, 95.852 g for 95.986 | 16: the beaker's aluminium hydroxo ion |
-| ammine | 60 of 88 | 23.1 (its spread 21.9) | the crucible's conductivity | 30: the crucible's ammonia |
+| ammine | 60 of 88 | 23.1 | the crucible's conductivity, 4.17 uS/cm for 4.72 (elsewhere in its play its own spread is 21.9) | 30: the crucible's ammonia |
 | torricelli | 1 of 3 | 21.0 | the dish's mercury, 628.53 g for 628.31 | 182: the jar's temperature, the dish's air |
 | freezing_point | 13 of 23 | 11.6 | the bath's water, 38.396 g for 38.277 (its ice melting) | 58: the bath's hidden heat |
 | heating_curve | 3 of 23 | 10.7 | the ice's water, 28.748 g for 28.858 | 109: the cup's water |
@@ -74,7 +74,6 @@ The 21, each with its farthest point (resolutions beyond the spread; the reading
 | yield | 3 of 16 | 1.9 | the flask's water | 257: the beaker's carbon dioxide |
 | titration | 2 of 14 | 1.5 | the flask's water, 32.647 g for 32.632 | 28 |
 | standard | 2 of 9 | 1.1 | a flask's water | 65 |
-| oil_and_water | | | (an artefact of the first table: a conductivity of 1e-17 against nought; `converge_apart` reads it as none) | |
 
 They gather under few heads: **a liquid running out through paper or a tip, its rate taken as its level stood**
 (separate, ksp, copper_cycle, yield, siphon, the titrations: 1 to 9 resolutions); **ice or a boil holding a
@@ -84,9 +83,9 @@ rate the long steps misjudge over most of its play.
 
 ### What each limit keeps
 
-All 2,200 points' steps together: 163,978 as built; every limit threefold 100,921 and tenfold 74,243; the
+All 1,940 points' steps together: 163,978 as built; every limit threefold 100,921 and tenfold 74,243; the
 temperature's alone tenfold 153,568, the hidden heat's 145,856, the share's 116,824. Experiments with a point
-beyond one resolution: 21 as built; 31 and 39; 22, 22 and 32.
+beyond one resolution: 20 as built; 30 and 38; 21, 21 and 31.
 
 So no limit is slack everywhere, and none is tight everywhere:
 
@@ -96,14 +95,17 @@ So no limit is slack everywhere, and none is tight everywhere:
   290 to 70, specific_heat 196 to 32, standardise 203 to 24, hydrogen_volume 301 to 46, iodide_electrolysis 287 to
   38, fizz 283 to 56, galvanic_cell 139 to 20, capillary 97 to 24, seed 207 to 25. There the species that holds the
   step is a solute, a solid or a gas whose own law is integrated over the step (a solid's cube root, a first-order
-  decay's exponential, a mouth's exchange) or which nothing fast reads. **And it is what keeps 12 others**: a
-  funnel's or a siphon's water (ksp and separate 8 to 70 resolutions, siphon 9.5 to 45), a cup of ice
-  (heating_curve to 47), the titrations' flask (0.7 to 2.2), yield, gravimetric, alum, torricelli, bell_jar.
+  decay's exponential, a mouth's exchange) or which nothing fast reads. **And it is what keeps 28 others**, 11 of
+  them within a resolution until it is loosened: a funnel's or a siphon's water (ksp and separate 8 resolutions to
+  70, siphon 9.5 to 45), a cup of ice (heating_curve 10.7 to 47), torricelli's dish (21 to 69), yield (1.9 to 10),
+  gravimetric (4.2 to 13), the titrations' flask (0.7 to 2.2), alum, bell_jar.
 - **The hidden heat's, tenfold, costs nothing in 7** (dumas 3516 steps to 1057, its worst point 530 to 93; the
   titrations with a neutralisation's warmth, 116 to 75; buffer 439 to 274; activity_series 491 to 301): cells
   large beside what conducts into them, where the heat a reaction hid changes little of what flows. It is what
-  keeps demo's condenser (2.1 to 18.5), freezing_point's bath, gravimetric's and magnesium_oxide's crucibles.
-- **The temperature's** is slack almost nowhere (carbonate, manometer) and keeps magnesium_oxide.
+  keeps 11: demo's condenser (2.1 to 18.5), freezing_point's bath (11.6 to 18.6), gravimetric's and
+  magnesium_oxide's crucibles (4.2 to 9.6, 4.9 to 8.9).
+- **The temperature's** is slack almost nowhere (carbonate, manometer) and keeps 5 (thermometer 3.9 to 9.5,
+  hydrate, magnesium_oxide, torricelli).
 
 ## 4. What follows (not this stage)
 
