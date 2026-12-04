@@ -2744,66 +2744,130 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 			t_hi = t_lo;
 		}
 	}
-	for (int k = 0; k < 2; k++) {
-		float t0 = max(k == 0 ? span.x : span.z, t_lo);
-		float t1 = min(k == 0 ? span.y : span.w, t_hi);
-		if (!(t1 > t0)) {
-			continue;
-		}
-		float t = t0;
-		vec4 here = stream_at(at, ray_point(o, u, t));
-		for (int i = 0; i < 96; i++) {
-			if (!(t < t1)) {
-				break;
+	// One loop, its surface read at one place in it (what a pass's every pixel costs is by how much code its tracing
+	// holds, whether it comes to it or not: with the surface read at each of the stepping's and the halving's places
+	// a stirred vessel's frame, with no stream in it, was 3 ms longer on the GPU): each turn reads it at one place
+	// along the ray, the stretch's start, then a step on, or the middle of a step the surface was crossed in.
+	bool second = false;
+	float t0 = max(span.x, t_lo);
+	float t1 = min(span.y, t_hi);
+	if (!(t1 > t0)) {
+		second = true;
+		t0 = max(span.z, t_lo);
+		t1 = min(span.w, t_hi);
+	}
+	if (!(t1 > t0)) {
+		return -1.0;
+	}
+	bool started = false;
+	bool halving = false;
+	bool rising = false;
+	int halves = 0;
+	float t = t0; // the last place read on the way, what f was there and the section's lesser radius
+	float f = 0.0;
+	float least = STREAM_THIN;
+	float t_on = t0; // the step's end, read before its halving, and the same there
+	float f_on = 0.0;
+	float least_on = STREAM_THIN;
+	float lo = t0;
+	float hi = t0;
+	for (int i = 0; i < 144; i++) {
+		float stride = max(STREAM_STEP * abs(sqrt(max(f + 1.0, 0.0)) - 1.0), f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least;
+		float place = halving ? 0.5 * (lo + hi) : (started ? min(t + stride, t1) : t0);
+		vec4 here = stream_at(at, ray_point(o, u, place));
+		float lesser = max(min(here.y, here.z), STREAM_THIN);
+		bool moved = false; // whether the way has come to a new place
+		if (halving) {
+			if ((here.x >= 0.0) == rising) {
+				hi = place;
+			} else {
+				lo = place;
 			}
-			float least = max(min(here.y, here.z), STREAM_THIN);
-			float stride = max(STREAM_STEP * abs(sqrt(here.x + 1.0) - 1.0), here.x < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least;
-			float next = min(t + stride, t1);
-			vec4 there = stream_at(at, ray_point(o, u, next));
-			if ((here.x < 0.0) != (there.x < 0.0)) {
-				float a = t;
-				float b = next;
-				bool rising = there.x >= 0.0;
-				for (int j = 0; j < STREAM_HALVES; j++) {
-					float mid = 0.5 * (a + b);
-					if ((stream_at(at, ray_point(o, u, mid)).x >= 0.0) == rising) {
-						b = mid;
-					} else {
-						a = mid;
-					}
-				}
-				float root = 0.5 * (a + b);
+			halves = halves + 1;
+			if (halves >= STREAM_HALVES) {
+				float root = 0.5 * (lo + hi);
 				if (root > after && root < before && patch_within(at, ray_point(o, u, root))) {
 					return root;
 				}
+				// (a crossing beyond its bounds: on from the step's end)
+				halving = false;
+				t = t_on;
+				f = f_on;
+				least = least_on;
+				moved = true;
 			}
-			t = next;
-			here = there;
+		} else if (!started) {
+			started = true;
+			t = place;
+			f = here.x;
+			least = lesser;
+		} else if ((f < 0.0) != (here.x < 0.0)) {
+			halving = true;
+			halves = 0;
+			rising = here.x >= 0.0;
+			lo = t;
+			hi = place;
+			t_on = place;
+			f_on = here.x;
+			least_on = lesser;
+		} else {
+			t = place;
+			f = here.x;
+			least = lesser;
+			moved = true;
+		}
+		if (moved && !(t < t1)) {
+			// the stretch's end: the ray's other stretch within an arc's ring, or none
+			if (second) {
+				return -1.0;
+			}
+			second = true;
+			started = false;
+			t0 = max(span.z, t_lo);
+			t1 = min(span.w, t_hi);
+			if (!(t1 > t0)) {
+				return -1.0;
+			}
 		}
 	}
 	return -1.0;
 }
 
 // its f's gradient at a place of its piece's frame: across the section in closed form, along the path by f a little
-// way on and a little way back at the same place of the section
+// way on and a little way back at the same place of the section (the surface read at one place in a loop of three,
+// as the meeting's)
 vec3 stream_normal(int at, vec3 q) {
 	float arc = shape_vec(at + 5).x;
-	vec4 here = stream_at(at, q);
+	float rho = sqrt(q.x * q.x + q.z * q.z);
+	float ct = arc > 0.0 ? cos(STREAM_NUDGE / arc) : 1.0;
+	float st = arc > 0.0 ? sin(STREAM_NUDGE / arc) : 0.0;
+	vec4 here = vec4(0.0, 1.0, 1.0, 0.0);
+	float f_on = 0.0;
+	float f_back = 0.0;
+	for (int k = 0; k < 3; k++) {
+		float way = k == 0 ? 0.0 : (k == 1 ? 1.0 : -1.0);
+		vec3 p = arc > 0.0 ? vec3(q.x * (k == 0 ? 1.0 : ct) - way * st * q.z, q.y, way * st * q.x + q.z * (k == 0 ? 1.0 : ct)) : vec3(q.x, q.y + way * STREAM_NUDGE, q.z);
+		vec4 s = stream_at(at, p);
+		if (k == 0) {
+			here = s;
+		} else if (k == 1) {
+			f_on = s.x;
+		} else {
+			f_back = s.x;
+		}
+	}
 	float fd_across = 2.0 * here.w / (here.z * here.z);
+	float fs = (f_on - f_back) / (2.0 * STREAM_NUDGE);
 	if (arc > 0.0) {
 		float fd_deep = 2.0 * q.y / (here.y * here.y);
-		float rho = sqrt(q.x * q.x + q.z * q.z);
 		if (!(rho > 0.0)) {
 			return vec3(0.0, fd_deep, 0.0);
 		}
 		float c = q.x / rho;
 		float sn = q.z / rho;
-		float ct = cos(STREAM_NUDGE / arc);
-		float st = sin(STREAM_NUDGE / arc);
-		float fs = (stream_at(at, vec3(ct * q.x - st * q.z, q.y, st * q.x + ct * q.z)).x - stream_at(at, vec3(ct * q.x + st * q.z, q.y, -st * q.x + ct * q.z)).x) / (2.0 * STREAM_NUDGE) * arc / rho;
+		fs = fs * arc / rho;
 		return vec3(fd_across * c - fs * sn, fd_deep, fd_across * sn + fs * c);
 	}
-	float fs = (stream_at(at, vec3(q.x, q.y + STREAM_NUDGE, q.z)).x - stream_at(at, vec3(q.x, q.y - STREAM_NUDGE, q.z)).x) / (2.0 * STREAM_NUDGE);
 	return vec3(fd_across, fs, 2.0 * q.z / (here.y * here.y));
 }
 
@@ -2838,7 +2902,13 @@ vec2 pieces_meet(int s, vec3 o, vec3 u) {
 			vec4 qa = shape_vec(at);
 			vec4 ql = shape_vec(at + 1);
 			if (ql.w > 0.5) {
-				float t = ql.w > 1.5 ? stream_meet(at, po, pu, TRACE_NEAR, best) : torus_meet(at, po, pu, TRACE_NEAR, best); // (Stage 172: a stream's surface)
+				// (Stage 172: a stream's surface; a branch, not a choice of two values: a choice had both worked out)
+				float t = -1.0;
+				if (ql.w > 1.5) {
+					t = stream_meet(at, po, pu, TRACE_NEAR, best);
+				} else {
+					t = torus_meet(at, po, pu, TRACE_NEAR, best);
+				}
 				if (t > TRACE_NEAR && t < best) {
 					best = t;
 					hit = float(i);

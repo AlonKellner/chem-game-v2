@@ -94,7 +94,40 @@ What was found behind them (a hand's pour of the demo's bottle traced frame by f
   time on its side, its level by 0.04 mm. The tracers needed nothing: a pool was already a cap over a footprint,
   whatever glass is under it.
 
+### What was measured (the rework)
+
+- **The truth and the pass, ray by ray** (O9, `stream: a vessel held by a command ...`): over the stream's box and
+  the bottle's mouth, 12 rays in 18,540 go another way (rays a rim throws about), none is elsewhere.
+- **The shape** (`stream shape: ...`): a straight ray's chord through it is its section's at every length along it
+  (to two parts in a thousand, 300 places); of 4,000 rays through it from every side, bent as water bends them,
+  fewer than one in five hundred slips through a sliver.
+- **O4 on the GPU** (`make screenshots`): every picture's visible pixels as before the rework (3_pour_panel 8,
+  6_monitor_editor 3, 4_boiling 4, 4_infrared 1, 5_crystals, 10_notices and 13_debug 3, 14_held 5, 7_chosen 1, the
+  rest 0; the worst 14).
+- **The GPU's cost, the code's own** (Apple M3 Pro, ms a frame; main at 0.176.1 and this stage turn about, twice;
+  this stage with its hand's tilt as main's, by a switch not kept, so that both play the same scene): carried 5.51
+  and 5.65 against main's 5.50 and 5.53; poured 7.55 and 7.63 against 7.27 and 7.44; stirred 24.91 and 25.09
+  against 24.68 and 25.10. Nothing but the pour's own two tenths.
+- **The cost play as it now plays** (a hand's pace: the bottle pours through all of its seven seconds, where it was
+  empty after two and a half and stood still, and leaves 145 mL to stir where it left 241): settled 5.2, carried
+  5.9, poured 12.0 (its worst frame 15.2, main's 21.3), at rest 7.2, stirred 29.7, fast 14.5, a restart 13.1. The
+  poured and stirred marks are another scene's than main's: held against main, they are the line above.
+- A hand's pour of the small beaker on the GPU, looked at beside the truth's picture: the stream from the lip to
+  the pool it lands in, whole, at 9.8 ms a frame.
+
 ### What was found on the way (the rework)
+
+- **Code a frame never comes to still cost it.** With the stream's surface read at eight places in the pass (the
+  stepping's three, the normal's five), a stirred vessel's frame, with no stream anywhere, was 3.0 ms longer on the
+  GPU (27.9 against 24.9), a carried one 0.4: taken out of the pass, they were main's again; behind a plain branch
+  instead of a choice of two values, no better. Read at one place in one loop (the stepping and the halving a
+  state each turn; the normal's three readings a loop), it costs nothing that shows. Stage 165 met the same
+  (its edge's search), and paid 3.4 ms on the same mark.
+- **The truth built its own shape.** The reference makes a path body's shape in a place of its own
+  (`optics_reference.cpp`), which still made a tube: with no wall it made none, and the truth's rays met a plain
+  cylinder where the stream was. Nothing held the pass to the truth over a stream until O9 was asked there: half
+  the rays differed. (The pictures called the truth's are the per-pixel source's in double precision, which was
+  right all along.)
 
 - **The stepping's least step.** A step bounded only by how near the surface can be crawls along a ray that runs
   through the stream's depth beside its edge (the bound is by the section's lesser radius, and the ray goes the long
@@ -175,16 +208,30 @@ shoulder's reach grows with the head, which gives the look near the lip.
 
 ## Open
 
-- **One thickness all round the shoulder**, and a round stream from the lip on: a real one is a sheet as wide as
-  the wet lip that draws into a thread. Where the shoulder ends its column begins a little thinner (a step under a
-  pixel at 1x).
-- **A lip's hold is a puddle's**, whatever the lip's shape and turn: a sharp rim pins more (an edge holds the
-  contact line until the liquid's angle is met on its far face), and a wet lip none at all. The lip is dry the
-  moment nothing stands over it: no drop hangs (T-LIQ-3's).
-- **The shoulder's start** is inside the mouth, at the lip as it is turned; with a thick rim (the bottle's bead)
-  the stream is drawn through the bead's glass, not round it.
-- **A pour that begins** jumps the vessel by its shoulder's reach as the lip lets go (twice the hold: 3 mm).
-- **Sediment alone** (a dry powder's pour) and an upside-down vessel's stream have no shoulder: a column from
-  where they leave.
+- **Drops.** A pour's last runs on as a thread, thinner and thinner, for seconds (the law's tail), and never breaks:
+  T-LIQ-3's (Stage 174), with the pendant drop at a lip and an outlet's dripping.
+- **What a lip keeps.** At the full tilt the lip's hold keeps the last of a liquid in its vessel for good (a
+  twentieth to a fifth of a millilitre: a real beaker keeps its drops too). It is seen now, a puddle; it does not
+  drip out.
+- **No thinner than a pixel**, at the screen's own scale: looked at closer, a stream that is truly thinner (a small
+  beaker's ribbon a centimetre under its lip, 0.8 mm) is still drawn a pixel of the unzoomed screen thick, 1.9 mm.
+  The pass's way with a thing thinner than a pixel that moves is the renderer's.
+- **As the lip lets go** the held bulge's edge (down to the lip) is at once a level surface with a stream as thick
+  as the hold over the lip, 1.6 mm: a step of a pixel at the screen's scale. The plan's rule (what is drawn after an
+  event is a closed form of the time since) wants the time of the letting go, which the lab does not give.
+- **Its section** where it leaves is an ellipse for what is a segment of the mouth's circle, and its drawing in to
+  a thread over 1.2 of its depth is a choice by eye, not a measurement (a stream from a wide lip draws in under its
+  surface's tension and the way its sides leave; no source was read for it).
+- **Grazing rays** through a sliver of the stream thinner than a step's least (a twentieth of its lesser radius)
+  are not met: fewer than one in five hundred of rays aimed at it.
+- **A lip's hold is a puddle's**, whatever the lip's shape and turn: a sharp rim pins more, and a wet lip none at
+  all.
+- **Over a thick rim** (the bottle's bead) the stream lies through the bead's glass, not round it: in the vessel's
+  complex the stream's liquid stands where they overlap.
+- **Sediment alone** (a dry powder's pour) and an upside-down vessel's stream are columns from where they leave.
 - **The lip's hold is not in a script's pour** (its rate is the vessel's calibrated one), nor in the kernel's
   overflow at a brim (T-LIQ-4's).
+- **A gathered pool** is the picture's: the simulation's liquid lies level (its head over the lip, the glass it
+  wets, the surface that evaporates), as Stage 165's pool. Its footprint is the level's cut drawn in, an ellipse:
+  on a wall lying level it is short along the wall and narrow across it alike, where a real puddle would keep
+  the wall's width.

@@ -323,7 +323,8 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 	for (const OpticsSection &each : shader::current->sections) {
 		section = each.body == body ? &each : section;
 	}
-	if (section != nullptr && !trace::tube(section->path, section->bore, section->wall, out.own, nullptr, section->from, section->to)) {
+	// (Stage 172: or a stream's, from its path and its form)
+	if (section != nullptr && !(section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, out.own) : trace::tube(section->path, section->bore, section->wall, out.own, nullptr, section->from, section->to))) {
 		section = nullptr;
 		out.own = trace::cylinder(rr, rt);
 	}

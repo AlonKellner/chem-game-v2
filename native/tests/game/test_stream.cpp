@@ -155,6 +155,12 @@ TEST_CASE("stream: a vessel held by a command stands where a hand would hold it,
 	// at its foot: a thread, about as thick as it is deep, its section a small part of what it left with
 	CHECK(stream.foot.a < 1.5 * stream.foot.b);
 	CHECK(stream.foot.a * stream.foot.b < 0.5 * stream.leaves.a * stream.leaves.b);
+	// the pass's tracer follows every ray through the stream and the bottle's mouth as the truth's does (O9: its
+	// stream_meet against the truth's stream_hit, in the bottle's complex)
+	{
+		const Box s = box(scene, "acid~stream");
+		CHECK(lab::check_O9(scene, static_cast<int>(s.x) - 12, static_cast<int>(s.y) - 4, static_cast<int>(s.x + s.w) + 3, static_cast<int>(s.y + s.h) + 2, 1) == "");
+	}
 	// held upright again, no stream
 	must(*ui, R"({"do": "pour", "from": "acid", "rate": 0})");
 	for (int k = 0; k < 5; ++k) {
