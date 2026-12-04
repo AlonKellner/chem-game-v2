@@ -1945,9 +1945,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					lying = fnv(is, sizeof is, lying);
 				}
 			}
-			if (bends(b)) {
-				h = fnv(&colour_tag[static_cast<size_t>(b)], sizeof(float), h); // (Stage 133: its later branch's light, through it)
-			}
+			// (Stage 169) not its colours: its later branches' light, through it, is kept as their geometry and coloured where
+			// it is read (Stage 133 put its colour tag here); what they meet of other bodies is in the signature of what
+			// stands behind (below), as a mirror's is
 			shape_tag[static_cast<size_t>(b)] = tag(h);
 			// (Stage 65: and its liquid's surface row, FORM z, which says where a ray is in its liquid's core; it
 			// follows the vessel's condensed volume, not what lies in it, so a level that stands while the volume

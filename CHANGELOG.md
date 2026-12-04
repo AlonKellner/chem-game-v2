@@ -15,6 +15,26 @@
   7 and keeps 11: the stages that change the guide are named by it and will be shown on it.
 - A search that asks no word asks no supply its keywords (`Ui::Impl::composed`): they were made of every supply at
   every frame. The demo's whole play 121.0 thousand million instructions to 47.7; the view the same.
+## 0.176.0 (2026-12-04, Stage 176; a kept beam's later branch read between its nodes)
+
+- `docs/TDD_176_BRANCH_BETWEEN_NODES.md` (GAME_SPEC §12.3, §18 O7; a fix of main after Stage 169). **The picture
+  changes where a beam's later branch is read between nodes that do not all have one**: each node keeps the branch's
+  geometry times its share, and the beam reads its light linearly in its share between them, as its mirror's share is
+  read (a little under nought beside a node, where the cubic's weights are). Stage 169 read the share and the light
+  apart and left a share under nought out: a uniform wall through six layers read 0.562 of itself (`lab_tests.layers.8`,
+  `rays.4`).
+
+## 0.169.0 (2026-12-04, Stage 169; a later branch kept as geometry)
+
+- `docs/TDD_169_BRANCH_GEOMETRY.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, its Phase 1; R-GPU-5). **The
+  picture changes where a kept beam's reflections were stale**: a later branch (Stage 133) is kept, by a ray and by a
+  beam at its nodes, as the body that turned it (its pass, chord, where and how it met it) and what it brings from
+  beyond it, and coloured where it is read (`branch_light`, `slot_does`, `ray_shade_from`); a beam's record is 42 vec4s
+  (`CG_OPTICS_KEPT_VECS`, from 30). A bending body's colours are out of its shape tag: a change of its colours alone
+  traces none of its beams. A branch that meets its body again past its first meeting (0.7 % where tubes stand in a
+  bath) keeps that body's colour signature and its beam is traced again where it changes. Measured first: the mirror
+  meets no body; a later branch meets the body that turned it first in 96 to 100 % (`OPTICS_BRANCH_HOOK`,
+  `LAB_RECOLOUR_LEGS`).
 
 ## 0.168.0 (2026-12-04, Stage 168; a step's cost: the same steps for a fifth to a third fewer instructions)
 
