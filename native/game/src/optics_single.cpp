@@ -12,6 +12,9 @@
 #include "optics_frames.hpp"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <atomic>
 #include <array>
 #include <cmath>
 #include <cstdint>

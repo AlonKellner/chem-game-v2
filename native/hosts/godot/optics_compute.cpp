@@ -308,7 +308,7 @@ void main() {
 #ifdef OPTICS_BEAM_PASS
 	lattice_on = true; // its corners were traced by the pass before this one
 	// its record among its rectangle's (Stage 33), if the rectangle has room in the pool
-	kept_slot = params.kept < 0 ? -1 : (params.kept + (at.y - params.top) * (params.right - params.left) + (at.x - params.left)) * (1 + KEPT_MOST * KEPT_BEAM);
+	kept_slot = params.kept < 0 ? -1 : (params.kept + (at.y - params.top) * (params.right - params.left) + (at.x - params.left)) * KEPT_RECORD;
 #endif
 	s = step_pixel(q, s, p, params.frame, scale);
 	// a sensor's display: its record's step (Stage 46), what it asks for added to the pixel's

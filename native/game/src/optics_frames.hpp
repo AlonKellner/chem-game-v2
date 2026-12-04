@@ -55,7 +55,7 @@ struct OpticsFramesCore {
 	struct Frame {
 		int number = 0;
 		double budget = 16.0;
-		bool keeping = true, sharing = true;
+		bool keeping = true, sharing = true, routes = true;
 		double asked = 0.0, ray_asked = 0.0, beams_traced = 0.0, points = 0.0;
 		int64_t read = 0, rays = 0, most_rays = 0;
 		int64_t corrections = 0; // (Stage 167) the corrections' rays among them

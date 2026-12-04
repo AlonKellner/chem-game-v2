@@ -39,6 +39,7 @@ TEST_CASE("kept: through the play, kept beams are the beams traced afresh (O12),
 	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), afresh(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
 	afresh.keep(false);
 	afresh.share(false);
+	kept.routes(false); // (Stage 170: a pixel keeping its corrections as geometry colours them anew where the other starts again: test_routes.cpp)
 	float flask_x = 0.0f, flask_y = 0.0f;
 	bool placed = false;
 	int64_t held_most = 0, rays_kept = 0, rays_afresh = 0, differing = 0, rays_block = 0, rays_block_own = 0, block_differing = 0;
@@ -247,6 +248,7 @@ TEST_CASE("kept: a change of colour alone traces no beam, and a kept beam's late
 	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), afresh(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
 	afresh.keep(false);
 	afresh.share(false);
+	kept.routes(false); // (Stage 170: its corrections kept as light alone, as the pass with nothing kept keeps them: test_routes.cpp)
 	for (int f = 0; f < 6; ++f) {
 		kept.frame(scene);
 		afresh.frame(scene);

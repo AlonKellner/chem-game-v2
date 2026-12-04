@@ -25,6 +25,7 @@ struct StudyRay {
 	real nm = 0.0; // its wavelength
 	real g = 0.0; // its place in the spectrum (map_place)
 	real wall = 0.0; // the wall where it landed
+	real light0 = 0.0; // (Stage 170) its light under the geometry's own colours
 	int band = 0;
 	// (Stage 169) its reflections' legs: what each brought, by leg (1 the mirror, 2 a later branch) and whether it met
 	// any body on its way (one that met none brings the room alone: no colour of the lab's changes it)
@@ -140,6 +141,48 @@ inline RayMet study_at(const StudyMean &mean, real g) {
 	return m;
 }
 
+// (Stage 170) A ray's geometry as numbers to average (its route, bodies, kinds and branch slot are its route's): each
+// slot's pass and chord, where it met it, its glass's take, its mirror's share and light; its branch's share, pass, chord,
+// what it brings from beyond, where and how it took, and whether it met its body first.
+constexpr int STUDY_FIELDS = 36;
+inline std::array<real, STUDY_FIELDS> study_pack(const RayMet &m) {
+	const vec4 sl[4] = { m.s0, m.s1, m.s2, m.s3 };
+	std::array<real, STUDY_FIELDS> f{};
+	for (int k = 0; k < 4; ++k) {
+		f[static_cast<size_t>(2 * k)] = sl[k].z;
+		f[static_cast<size_t>(2 * k + 1)] = sl[k].w;
+	}
+	const vec4 v[6] = { m.w01, m.w23, m.absorb, m.mshare, m.mlit, m.bgeo };
+	for (int i = 0; i < 6; ++i) {
+		f[static_cast<size_t>(8 + 4 * i)] = v[i].x;
+		f[static_cast<size_t>(9 + 4 * i)] = v[i].y;
+		f[static_cast<size_t>(10 + 4 * i)] = v[i].z;
+		f[static_cast<size_t>(11 + 4 * i)] = v[i].w;
+	}
+	f[32] = m.bat.x;
+	f[33] = m.bat.y;
+	f[34] = m.bat.z;
+	f[35] = m.bown;
+	return f;
+}
+inline RayMet study_unpack(RayMet m, const std::array<real, STUDY_FIELDS> &f) {
+	m.s0 = vec4(m.s0.x, m.s0.y, max(f[0], 0.0), max(f[1], 0.0));
+	m.s1 = vec4(m.s1.x, m.s1.y, max(f[2], 0.0), max(f[3], 0.0));
+	m.s2 = vec4(m.s2.x, m.s2.y, max(f[4], 0.0), max(f[5], 0.0));
+	m.s3 = vec4(m.s3.x, m.s3.y, max(f[6], 0.0), max(f[7], 0.0));
+	vec4 *v[6] = { &m.w01, &m.w23, &m.absorb, &m.mshare, &m.mlit, &m.bgeo };
+	for (int i = 0; i < 6; ++i) {
+		*v[i] = vec4(f[static_cast<size_t>(8 + 4 * i)], f[static_cast<size_t>(9 + 4 * i)], f[static_cast<size_t>(10 + 4 * i)], f[static_cast<size_t>(11 + 4 * i)]);
+	}
+	m.bat = vec4(f[32], f[33], f[34], m.bat.w);
+	m.bown = f[35];
+	return m;
+}
+// (Stage 170) a route as the pass would keep it: also its branch's slot and how it met the branch's body
+inline uint64_t study_route_kept(const RayMet &m) {
+	return study_route(m) * 31ull + static_cast<uint64_t>(m.bslot + 1) * 7ull + static_cast<uint64_t>(std::llround(to_double(m.bat.w) * 4.0));
+}
+
 // the rays cut into `k` bins of nearly equal count within each route, by their summed chord less the route's own line
 // in the spectral place (a chord moves with the wavelength where the glass disperses: a bin is of the chord's spread
 // across the pixel, not of the spectrum)
@@ -223,6 +266,7 @@ inline bool study_trace(int x, int y, int bands, int per_band, std::vector<Study
 			r.nm = nm;
 			r.g = map_place(nm);
 			r.wall = wall_point(vec2(r.m.x, r.m.y));
+			r.light0 = study_light(r.m, nm, r.wall);
 			r.band = band;
 			out.push_back(r);
 		}
@@ -235,7 +279,7 @@ thread_local bool study_debug = false; // (a pixel's bands printed: LAB_RECOLOUR
 // the study's variants, in the order their results are listed (RecolourStudy::names)
 struct StudyVariant {
 	const char *name;
-	int kind; // 0 exact; 1 samples (bins 0: each ray its own, the study's self-test); 2 kept (bins by chord, weights a line in the place); 3 as coloured under the geometry's own scene (the study's driver); 4 routes at `bins` nodes of the place
+	int kind; // 0 exact; 1 samples (bins 0: each ray its own, the study's self-test); 2 kept (bins by chord, weights a line in the place); 3 as coloured under the geometry's own scene (the study's driver); 4 routes at `bins` nodes of the place; (Stage 170) 5, 6, 7 routes by the pass's key, each one's share and wall at `bins` nodes, the rest of its geometry pooled (5), a line in the place (6), or at the nodes too (7), the branches' included; 8: as 5, at most `bins` routes (`points` 1: the first to come, in an order of the rays as the frames take them; 0: the largest), the rest's light as it was under the geometry's colours
 	int bins; // (kind 4: the nodes)
 	int points; // kept: fixed points a band is read at
 };
@@ -253,6 +297,14 @@ inline const std::vector<StudyVariant> &study_variants() {
 		{ "routes at 8 nodes", 4, 8, 1 },
 		{ "routes at 16 nodes", 4, 16, 1 },
 		{ "routes at 4 nodes, 4 points a band", 4, 4, 4 },
+		{ "share, wall at 8 nodes; the rest pooled", 5, 8, 1 },
+		{ "share, wall at 8 nodes; the rest a line", 6, 8, 1 },
+		{ "share, wall at 4 nodes; the rest a line", 6, 4, 1 },
+		{ "share, wall at 8 nodes; the rest at 8", 7, 8, 1 },
+		{ "pooled, 2 routes first come, the rest as it was", 8, 2, 1 },
+		{ "pooled, 3 routes first come, the rest as it was", 8, 3, 1 },
+		{ "pooled, 4 routes first come, the rest as it was", 8, 4, 1 },
+		{ "pooled, 2 routes the largest, the rest as it was", 8, 2, 0 },
 	};
 	return v;
 }
@@ -412,6 +464,128 @@ inline void study_colour(const std::vector<StudyRay> &rays, int bands, const Stu
 					sum = sum + w * study_light(m.m, nm, wall * inv);
 				}
 				light[static_cast<size_t>(band)] = light[static_cast<size_t>(band)] + sum / real(v.points);
+			}
+		}
+	} else if (v.kind >= 5 && v.kind <= 8) {
+		// (Stage 170) What the pass keeps: by route (the pass's key), its share and wall at `bins` nodes by the hat; the
+		// rest of its geometry pooled over the route, a line in the place by least squares, or at the nodes too.
+		const int nodes = std::max(v.bins, 2);
+		const auto hat = [&](real g, int j) { return max(1.0 - abs(g * real(nodes - 1) - real(j)), 0.0); };
+		std::map<uint64_t, std::vector<const StudyRay *>> routes;
+		std::vector<real> node_total(static_cast<size_t>(nodes), 0.0);
+		for (const StudyRay &r : rays) {
+			routes[study_route_kept(r.m)].push_back(&r);
+			for (int j = 0; j < nodes; ++j) {
+				node_total[static_cast<size_t>(j)] = node_total[static_cast<size_t>(j)] + hat(r.g, j);
+			}
+		}
+		if (v.kind == 8) {
+			// at most `bins` routes kept: the largest, or the first to come with the rays taken in a scattered order (as
+			// the frames take them: bands turned, places moving); the others' rays bring their light as it was
+			std::vector<std::pair<real, uint64_t>> order;
+			for (const auto &[route, group] : routes) {
+				real first = 1.0e30;
+				for (const StudyRay *r : group) {
+					const size_t i = static_cast<size_t>(r - rays.data());
+					first = min(first, real(static_cast<double>((i * 2654435761ull) % 1000003ull)));
+				}
+				order.emplace_back(v.points == 0 ? -real(static_cast<double>(group.size())) : first, route);
+			}
+			std::sort(order.begin(), order.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+			std::vector<real> stale(static_cast<size_t>(bands), 0.0);
+			for (size_t k = static_cast<size_t>(v.bins); k < order.size(); ++k) {
+				for (const StudyRay *r : routes[order[k].second]) {
+					stale[static_cast<size_t>(r->band)] = stale[static_cast<size_t>(r->band)] + r->light0;
+				}
+				routes.erase(order[k].second);
+			}
+			for (int band = 0; band < bands; ++band) {
+				const size_t b = static_cast<size_t>(band);
+				light[b] = light[b] + (by_band[b].empty() ? 0.0 : stale[b] / real(static_cast<double>(by_band[b].size())));
+			}
+		}
+		using Fields = std::array<real, STUDY_FIELDS>;
+		for (const auto &[route, group] : routes) {
+			std::vector<real> h(static_cast<size_t>(nodes), 0.0), wall(static_cast<size_t>(nodes), 0.0);
+			std::vector<Fields> at(static_cast<size_t>(nodes), Fields{});
+			Fields mean{}, slope{};
+			real gm = 0.0;
+			for (const StudyRay *r : group) {
+				const Fields f = study_pack(r->m);
+				gm = gm + r->g;
+				for (int j = 0; j < nodes; ++j) {
+					const real w = hat(r->g, j);
+					h[static_cast<size_t>(j)] = h[static_cast<size_t>(j)] + w;
+					wall[static_cast<size_t>(j)] = wall[static_cast<size_t>(j)] + w * r->wall;
+					for (int i = 0; i < STUDY_FIELDS; ++i) {
+						at[static_cast<size_t>(j)][static_cast<size_t>(i)] = at[static_cast<size_t>(j)][static_cast<size_t>(i)] + w * f[static_cast<size_t>(i)];
+					}
+				}
+				for (int i = 0; i < STUDY_FIELDS; ++i) {
+					mean[static_cast<size_t>(i)] = mean[static_cast<size_t>(i)] + f[static_cast<size_t>(i)];
+				}
+			}
+			const real n = real(static_cast<double>(group.size()));
+			gm = gm / n;
+			for (real &f : mean) {
+				f = f / n;
+			}
+			if (v.kind == 6) {
+				real gg = 0.0;
+				Fields gf{};
+				for (const StudyRay *r : group) {
+					const Fields f = study_pack(r->m);
+					const real d = r->g - gm;
+					gg = gg + d * d;
+					for (int i = 0; i < STUDY_FIELDS; ++i) {
+						gf[static_cast<size_t>(i)] = gf[static_cast<size_t>(i)] + d * (f[static_cast<size_t>(i)] - mean[static_cast<size_t>(i)]);
+					}
+				}
+				for (int i = 0; i < STUDY_FIELDS; ++i) {
+					slope[static_cast<size_t>(i)] = gg > 1.0e-12 ? gf[static_cast<size_t>(i)] / gg : 0.0;
+				}
+			}
+			int slots = 0;
+			for (int k = 0; k < group.front()->m.count && k < 4; ++k) {
+				slots = slots + (met_slot(group.front()->m, k).y > 0.5 ? 1 : 0);
+			}
+			const real per = v.kind == 5 || v.kind == 8 ? 1.0 : (v.kind == 6 ? 2.0 : real(nodes));
+			floats += 2.0 * real(nodes) + per * (5.0 * real(slots) + 2.0 * real(group.front()->m.count - slots) + 2.0 + (group.front()->m.bslot >= 0 ? 8.0 : 0.0));
+			for (int band = 0; band < bands; ++band) {
+				const real nm = share((real(band) + 0.5) / real(bands)).x + 380.0;
+				const real g = map_place(nm);
+				real w = 0.0, hh = 0.0, wl = 0.0;
+				Fields f{};
+				for (int j = 0; j < nodes; ++j) {
+					const real hj = hat(g, j);
+					const size_t J = static_cast<size_t>(j);
+					if (hj <= 0.0) {
+						continue;
+					}
+					w = w + hj * (node_total[J] > 0.0 ? h[J] / node_total[J] : 0.0);
+					if (h[J] <= 0.0) {
+						continue;
+					}
+					hh = hh + hj;
+					wl = wl + hj * wall[J] / h[J];
+					for (int i = 0; i < STUDY_FIELDS; ++i) {
+						f[static_cast<size_t>(i)] = f[static_cast<size_t>(i)] + hj * at[J][static_cast<size_t>(i)] / h[J];
+					}
+				}
+				if (hh <= 0.0 || w <= 0.0) {
+					continue;
+				}
+				if (v.kind == 7) {
+					for (real &x : f) {
+						x = x / hh;
+					}
+				} else {
+					for (int i = 0; i < STUDY_FIELDS; ++i) {
+						f[static_cast<size_t>(i)] = mean[static_cast<size_t>(i)] + slope[static_cast<size_t>(i)] * (g - gm);
+					}
+				}
+				const RayMet m = study_unpack(group.front()->m, f);
+				light[static_cast<size_t>(band)] = light[static_cast<size_t>(band)] + w * study_light(m, nm, wl / hh);
 			}
 		}
 	} else {

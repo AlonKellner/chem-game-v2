@@ -154,7 +154,7 @@ inline constexpr int OUTLINE_BANDS = 32;
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 42; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more)
+inline constexpr int KEPT_VECS = 91; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 170: its corrections as routes, 49 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra
@@ -728,6 +728,10 @@ public:
 	// Whether the corners of neighbouring pixels are shared (Stage 33; the lattice, traced before the pixels as the
 	// GPU's pass over it), or each pixel traces its own: the same beams.
 	void share(bool on) { sharing_ = on; }
+	// (Stage 170) Whether a pixel keeps its corrections as what they met (and colours them anew where only a colour
+	// changed: its history kept), or as light alone (its history starts again, or drifts, as before): the picture with
+	// beams kept and none is the same only with them off.
+	void routes(bool on) { routes_ = on; }
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
 	// its shape key), and if so whether they are, value for value, the beams traced afresh. A pixel with none
 	// kept, or kept for another key, has nothing to hold: fresh is true.
@@ -738,6 +742,7 @@ private:
 	int step_ = 1;
 	bool keeping_ = true;
 	bool sharing_ = true;
+	bool routes_ = true;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0;
 	double budget_;

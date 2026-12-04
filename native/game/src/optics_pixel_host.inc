@@ -192,6 +192,44 @@ inline vec4 anchor_vec(int which, int x, int y) {
 	}
 	return vec4(real(v[0]), real(v[1]), real(v[2]), real(v[3]));
 }
+// (Stage 170) a pixel's corrections coloured anew, printed for the pixel LAB_ROUTES_PIXEL=x,y names
+struct RouteTally {
+	std::atomic<int64_t> n[4]{};
+	std::atomic<int64_t> off[4]{}; // (in 1e-6)
+	~RouteTally() {
+		if (std::getenv("LAB_ROUTES_TALLY") == nullptr) {
+			return;
+		}
+		const char *names[4] = { "one route, none as light", "routes, none as light", "under a quarter as light", "a quarter or more as light" };
+		for (int k = 0; k < 4; ++k) {
+			std::printf("routes tally: %-28s %6lld pixels, |anew - C| mean %.5f\n", names[k], static_cast<long long>(n[k].load()), n[k] > 0 ? static_cast<double>(off[k].load()) * 1.0e-6 / static_cast<double>(n[k].load()) : 0.0);
+		}
+	}
+};
+inline RouteTally route_tally;
+inline void route_hook(real qx, real qy, const vec3 &d, const vec3 &c, const vec3 &now, const vec3 &over, real points) {
+	{
+		const real *r = kept_now + static_cast<size_t>(1 + 1 * 41) * 4;
+		const double all = to_double(r[2]), kept = to_double(r[7 * 4 + 3]) + (r[1] > 1.5 ? to_double(r[(7 + 14) * 4 + 3]) : 0.0) + (r[1] > 2.5 ? to_double(r[(7 + 28) * 4 + 3]) : 0.0);
+		const double light = all > 0.0 ? 1.0 - kept / all : 0.0;
+		const int k = light <= 0.0 ? (r[1] < 1.5 ? 0 : 1) : (light < 0.25 ? 2 : 3);
+		const double off = std::max({ std::fabs(to_double(now.x - c.x)), std::fabs(to_double(now.y - c.y)), std::fabs(to_double(now.z - c.z)) });
+		++route_tally.n[k];
+		route_tally.off[k] += static_cast<int64_t>(off * 1.0e6);
+	}
+	static const char *at = std::getenv("LAB_ROUTES_PIXEL");
+	int x = -1, y = -1;
+	if (at == nullptr || std::sscanf(at, "%d,%d", &x, &y) != 2 || static_cast<int>(to_double(qx)) != x || static_cast<int>(to_double(qy)) != y) {
+		return;
+	}
+	const real *r = kept_now + static_cast<size_t>(1 + 1 * 41) * 4; // (the routes' head: after the one beam)
+	std::printf("  last: %.5f %.5f %.5f (%.0f)\n", to_double(r[8]), to_double(r[9]), to_double(r[10]), to_double(r[11]));
+	std::printf("  head: state %.0f routes %.0f corrections %.0f; totals %.1f %.1f %.1f %.1f %.1f %.1f %.1f %.1f; route samples %.0f %.0f %.0f\n", to_double(r[0]), to_double(r[1]), to_double(r[2]), to_double(r[12]), to_double(r[13]), to_double(r[14]), to_double(r[15]), to_double(r[16]), to_double(r[17]),
+			to_double(r[18]), to_double(r[19]), to_double(r[7 * 4 + 3]), to_double(r[(7 + 14) * 4 + 3]), to_double(r[(7 + 28) * 4 + 3]));
+	std::printf("routes (%d,%d): d %.5f %.5f %.5f; C %.5f %.5f %.5f; anew %.5f %.5f %.5f; as light %.5f %.5f %.5f; points %.0f\n", x, y, to_double(d.x), to_double(d.y), to_double(d.z), to_double(c.x), to_double(c.y), to_double(c.z), to_double(now.x), to_double(now.y), to_double(now.z),
+			to_double(over.x), to_double(over.y), to_double(over.z), to_double(points));
+}
+#define OPTICS_ROUTE_HOOK(q, d, c, now, over, points) route_hook((q).x, (q).y, (d), (c), (now), (over), (points))
 #include "../shader/optics_pixel.glsl"
 #undef float
 #if defined(__clang__)
@@ -202,7 +240,7 @@ static_assert(HEADER_VECS == optics_layout::HEADER_VECS && BODY_VECS == optics_l
 				LIGHT_ENTRIES == optics_layout::LIGHT_ENTRIES && TEMPS_ROW == optics_layout::TEMPS_ROW && TEMPS_CONTENTS == optics_layout::TEMPS_CONTENTS &&
 				TEMPS_HOTTEST == optics_layout::TEMPS_HOTTEST && BANDS_ROW == optics_layout::BANDS_ROW,
 		"the per-pixel source and lab/optics_scene.hpp lay the scene out alike");
-static_assert(1 + KEPT_MOST * KEPT_BEAM == optics_layout::KEPT_VECS, "a pixel's kept beams are a record of KEPT_VECS");
+static_assert(KEPT_RECORD == optics_layout::KEPT_VECS, "a pixel's kept beams and routes are a record of KEPT_VECS");
 static_assert(RELAY_HEAD_VECS == optics_layout::RELAY_HEAD_VECS && RELAY_PALETTE == optics_layout::RELAY_PALETTE && RELAY_RECORD == optics_layout::RELAY_RECORD, "a sensor display's block and record");
 static_assert(TRACE_MOST == trace::MEETINGS_MOST && TRACE_TURNS == trace::TURNS_MOST, "the pass's tracer and the truth's allow a ray the same meetings and turns");
 
@@ -262,7 +300,7 @@ struct Frames final : OpticsFramesCore {
 	struct State {
 		PixelState s;
 		// its beams as they are kept (the shared source's record: Stage 33); nothing kept at first
-		std::array<real, static_cast<size_t>(1 + KEPT_MOST * KEPT_BEAM) * 4> kept{};
+		std::array<real, static_cast<size_t>(KEPT_RECORD) * 4> kept{};
 		// and its record as a sensor display's pixel (Stage 46)
 		std::array<real, static_cast<size_t>(optics_layout::RELAY_RECORD) * 4> relay{};
 	};
@@ -350,6 +388,7 @@ struct Frames final : OpticsFramesCore {
 				kept_now = states_[i].kept.data();
 				kept_slot = 0;
 				kept_read = f.keeping;
+				kept_routes = f.routes;
 				lattice_now = &corners_;
 				lattice_on = f.sharing;
 				const bool by_rays = beamed(q);
@@ -448,7 +487,8 @@ struct Frames final : OpticsFramesCore {
 		beam_means(q, 0, 0.5, cuts_none(), 0.0, 1.0, false, 0, false); // traced, and kept: nothing read
 		kept_slot = -1;
 		kept_now = nullptr;
-		return fresh == kept;
+		// (its beams: what it keeps of its corrections, Stage 170, is its history's, not its rays')
+		return std::equal(fresh.begin(), fresh.begin() + static_cast<std::ptrdiff_t>(1 + KEPT_MOST * KEPT_BEAM) * 4, kept.begin());
 	}
 
 	double spent(int x, int y) const override {

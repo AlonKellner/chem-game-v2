@@ -7,6 +7,7 @@
 #include "optics_frames.hpp"
 
 #include <algorithm>
+#include <array>
 #include <tuple>
 #include <map>
 #include <cmath>
@@ -2120,6 +2121,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.budget = budget_;
 	f.keeping = keeping_;
 	f.sharing = sharing_;
+	f.routes = routes_;
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;

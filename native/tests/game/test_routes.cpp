@@ -1,0 +1,295 @@
+// A pixel's corrections kept as geometry (Stage 170; GAME_SPEC §12.3, §18: O33; docs/TDD_170_ROUTES.md): each
+// correction a pixel that bends light takes is kept as what it met (its route's share and wall by node of the
+// spectrum, the rest of its geometry pooled), so a change of colour alone colours them anew and the pixel keeps its
+// history: no ray. Held here: where only a liquid's colour changes, the pixel traces nothing more, starts nothing
+// again, and shows what a history begun under the new colour comes to, within the eye's reach.
+#include "lab/colour.hpp"
+#include "lab/optics_scene.hpp"
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
+
+#include "sparse.hpp"
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <utility>
+#include <cmath>
+#include <fstream>
+#include <memory>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::string read(const std::string &relative) {
+	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
+	REQUIRE_MESSAGE(static_cast<bool>(in), relative);
+	std::ostringstream out;
+	out << in.rdbuf();
+	return out.str();
+}
+
+constexpr int STEP = 4;
+
+double eye_apart(const double a[3], const double b[3]) {
+	const auto seen = [](const double c[3]) {
+		return lab::shown(chem::optics::Xyz{ 0.4124564 * c[0] + 0.3575761 * c[1] + 0.1804375 * c[2], 0.2126729 * c[0] + 0.7151522 * c[1] + 0.0721750 * c[2],
+				0.0193339 * c[0] + 0.1191920 * c[1] + 0.9503041 * c[2] });
+	};
+	return lab::eye_difference(seen(a), seen(b));
+}
+
+// the cost play's flask at rest, its largest vessel of liquid (its index and rectangle on the screen)
+struct Rest {
+	lab::OpticsScene scene;
+	int body = -1;
+	int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+};
+Rest at_rest(const char *mark = "rest", int past = 0, const char *play_file = "data/plays/cost.json") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read(play_file), play, why), why);
+	int seen = 0;
+	for (int i = 0; i < 20000 && play.next(*ui); ++i) {
+		ui->frame(1.0 / 120.0);
+		if (play.mark() == mark && ++seen > past) {
+			break;
+		}
+	}
+	Rest r;
+	r.scene = ui->optics();
+	namespace L = lab::optics_layout;
+	float area = 0.0f;
+	for (int b = 0; b < static_cast<int>(r.scene.table[0]); ++b) {
+		const double *lie = &r.scene.shapes_exact[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+		const float *rect = &r.scene.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+		if (lie[0] >= 0.0 && lie[14] > 0.5 && rect[2] * rect[3] > area) {
+			r.body = b;
+			area = rect[2] * rect[3];
+			r.x0 = static_cast<int>(rect[0]);
+			r.y0 = static_cast<int>(rect[1]);
+			r.x1 = static_cast<int>(rect[0] + rect[2]) + 1;
+			r.y1 = static_cast<int>(rect[1] + rect[3]) + 1;
+		}
+	}
+	REQUIRE(r.body >= 0);
+	return r;
+}
+
+// the scene with one body's liquid `times` as dark (its first row of light), its colour tag moved and nothing else
+lab::OpticsScene darker(const lab::OpticsScene &scene, int body, float times) {
+	namespace L = lab::optics_layout;
+	lab::OpticsScene dark = scene;
+	const size_t row = static_cast<size_t>(L::ROW), set_rows = static_cast<size_t>(L::ROWS_PER_SET) * row;
+	// (body -1: every body's liquid, as the study darkens them, Stage 167)
+	for (int b = body < 0 ? 0 : body; b < (body < 0 ? static_cast<int>(dark.table[0]) : body + 1); ++b) {
+		const size_t set = static_cast<size_t>(dark.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::SET) * 4]);
+		REQUIRE((set + 1) * set_rows <= static_cast<size_t>(dark.table[3]));
+		for (size_t i = 0; i < row; ++i) {
+			dark.rows[set * set_rows + i] *= times;
+		}
+		dark.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::IDS) * 4 + 1] += 1.0f;
+	}
+	return dark;
+}
+
+struct Apart {
+	double worst = 0.0, mean = 0.0;
+	int wx = 0, wy = 0;
+	double wa[3] = { 0, 0, 0 }, wb[3] = { 0, 0, 0 };
+	int64_t pixels = 0, visible = 0, over_2 = 0;
+};
+Apart apart(const lab::OpticsFrames &a, const lab::OpticsFrames &b, const lab::OpticsScene &scene, const Rest &r) {
+	Apart out;
+	for (int y = STEP / 2; y < 1080; y += STEP) {
+		for (int x = STEP / 2; x < 1920; x += STEP) {
+			if (x < r.x0 || x >= r.x1 || y < r.y0 || y >= r.y1) {
+				continue;
+			}
+			double ca[3], cb[3];
+			a.colour(scene, x, y, ca);
+			b.colour(scene, x, y, cb);
+			const double d = eye_apart(ca, cb);
+			if (d > out.worst) {
+				out.worst = d;
+				out.wx = x;
+				out.wy = y;
+				std::copy(ca, ca + 3, out.wa);
+				std::copy(cb, cb + 3, out.wb);
+			}
+			out.mean += d;
+			++out.pixels;
+			out.visible += d > 8.0 ? 1 : 0;
+			out.over_2 += d > 2.0 ? 1 : 0;
+		}
+	}
+	out.mean /= static_cast<double>(std::max<int64_t>(out.pixels, 1));
+	return out;
+}
+
+int64_t restarted_in(const lab::OpticsFrames &f, const Rest &r) {
+	int64_t n = 0;
+	for (int y = STEP / 2; y < 1080; y += STEP) {
+		for (int x = STEP / 2; x < 1920; x += STEP) {
+			if (x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1) {
+				n += f.restarted(x, y) ? 1 : 0;
+			}
+		}
+	}
+	return n;
+}
+
+// O33: the routed pass `a`, a frame after the scene `before` became `after`, beside `same`, the same pass a frame on with
+// nothing changed, and `fresh`, a history begun under `after` and settled. "" where it holds: no ray more than `same`
+// followed and no history more started again; where only colours changed (`colour_only`), within the body none of its
+// pixels visibly apart from `fresh`, their mean no more than `mean_most`; where nothing changed but tags, each pixel
+// what `same` shows, to a part in a billion.
+std::string check_O33(const lab::OpticsFrames &a, const lab::OpticsFrames &same, const lab::OpticsFrames &fresh, const lab::OpticsScene &after, const Rest &r, bool nothing, double mean_most) {
+	std::ostringstream out;
+	if (a.rays() > same.rays()) {
+		out << "a change of colour alone followed " << a.rays() << " rays, a frame with none " << same.rays() << "; ";
+	}
+	if (restarted_in(a, r) > restarted_in(same, r)) {
+		out << restarted_in(a, r) << " histories started again (" << restarted_in(same, r) << " with no change); ";
+	}
+	if (nothing) {
+		double most = 0.0;
+		for (int y = STEP / 2; y < 1080; y += STEP) {
+			for (int x = STEP / 2; x < 1920; x += STEP) {
+				if (x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1) {
+					double ca[3], cb[3];
+					a.colour(after, x, y, ca);
+					same.colour(after, x, y, cb);
+					for (int c = 0; c < 3; ++c) {
+						most = std::max(most, std::fabs(ca[c] - cb[c]));
+					}
+				}
+			}
+		}
+		if (most > 1.0e-9) {
+			out << "with no colour changed a pixel moved by " << most << "; ";
+		}
+	}
+	const Apart d = apart(a, fresh, after, r);
+	if (d.visible > 0 || d.mean > mean_most) {
+		out << d.visible << " pixels visibly apart from a history begun under the new colour (the most " << d.worst << " at " << d.wx << "," << d.wy << "), their mean " << d.mean << "; ";
+	}
+	return out.str();
+}
+
+struct Pass {
+	std::unique_ptr<lab::OpticsFrames> a, same, light, fresh;
+};
+Pass passes(const Rest &r, const lab::OpticsScene &after) {
+	const int w = (r.x1 - r.x0) / STEP + 2, h = (r.y1 - r.y0) / STEP + 2;
+	const int x = r.x0 - r.x0 % STEP + STEP / 2, y = r.y0 - r.y0 % STEP + STEP / 2;
+	Pass p;
+	p.a = std::make_unique<lab::OpticsFrames>(x, y, w, h, 16.0, STEP);
+	p.same = std::make_unique<lab::OpticsFrames>(x, y, w, h, 16.0, STEP);
+	p.light = std::make_unique<lab::OpticsFrames>(x, y, w, h, 16.0, STEP);
+	p.fresh = std::make_unique<lab::OpticsFrames>(x, y, w, h, 16.0, STEP);
+	p.light->routes(false);
+	for (int f = 0; f < 24; ++f) {
+		p.a->frame(r.scene);
+		p.same->frame(r.scene);
+		p.light->frame(r.scene);
+	}
+	p.a->frame(after);
+	p.same->frame(r.scene);
+	p.light->frame(after);
+	for (int f = 0; f < 64; ++f) {
+		p.fresh->frame(after);
+	}
+	return p;
+}
+
+} // namespace
+
+TEST_CASE("routes: a change of a liquid's colour alone traces no ray where its pixels keep their corrections as geometry, and they show what a history begun under it comes to (O33, Stage 170)") {
+	struct Bench {
+		const char *what, *mark, *play;
+	};
+	for (const Bench &bench : { Bench{ "the flask at rest", "rest", "data/plays/cost.json" }, Bench{ "Le Chatelier's tubes, the bath", "settled", "data/plays/tubes.json" } }) {
+		CAPTURE(bench.what);
+		const Rest r = at_rest(bench.mark, 1, bench.play);
+		{
+			// its tag moved and nothing else: every pixel as it was
+			const Pass p = passes(r, darker(r.scene, r.body, 1.0f));
+			CHECK_MESSAGE(check_O33(*p.a, *p.same, *p.fresh, darker(r.scene, r.body, 1.0f), r, true, 1.0) == "", check_O33(*p.a, *p.same, *p.fresh, darker(r.scene, r.body, 1.0f), r, true, 1.0));
+		}
+		for (const float times : { 8.0f, 0.125f }) {
+			CAPTURE(times);
+			const lab::OpticsScene after = darker(r.scene, r.body, times);
+			const Pass p = passes(r, after);
+			const std::string o33 = check_O33(*p.a, *p.same, *p.fresh, after, r, false, 1.0);
+			CHECK_MESSAGE(o33 == "", o33);
+			// and the pass that keeps its corrections as light alone, beside it: it follows rays again, and where the change
+			// shows, shows the colour that was until they come
+			const Apart routed = apart(*p.a, *p.fresh, after, r), light = apart(*p.light, *p.fresh, after, r);
+			MESSAGE(bench.what << " x" << times << ": rays " << p.a->rays() << " kept as geometry, " << p.light->rays() << " as light; from a history begun under it, the most " << routed.worst << " (mean " << routed.mean << "), as light " << light.worst
+							   << " (mean " << light.mean << ")");
+			CHECK(p.light->rays() > p.same->rays());
+		}
+	}
+}
+
+TEST_CASE("routes: O33 fires where a liquid's index changed and only its colour tag said so (Stage 170)") {
+	// what bends its rays (its liquid's index and its glass's) changed, and the scene said only that its colour had: its pixels keep what they met
+	const Rest r = at_rest("rest", 1);
+	namespace L = lab::optics_layout;
+	lab::OpticsScene bent = darker(r.scene, r.body, 1.0f);
+	const size_t row = static_cast<size_t>(L::ROW), set_rows = static_cast<size_t>(L::ROWS_PER_SET) * row;
+	const size_t set = static_cast<size_t>(bent.table[static_cast<size_t>(L::HEADER_VECS + r.body * L::BODY_VECS + L::SET) * 4]);
+	for (size_t i = 0; i < row; ++i) {
+		bent.rows[set * set_rows + static_cast<size_t>(L::LIQUID_INDEX_ROW) * row + i] *= 1.15f;
+		bent.rows[set * set_rows + static_cast<size_t>(L::WALL_INDEX_ROW) * row + i] *= 1.15f;
+	}
+	const Pass p = passes(r, bent);
+	const std::string o33 = check_O33(*p.a, *p.same, *p.fresh, bent, r, false, 1.0);
+	MESSAGE(o33);
+	CHECK(o33 != "");
+}
+
+TEST_CASE("routes: diagnostic, printed where LAB_ROUTES_DIAG is set (Stage 170)") {
+	if (std::getenv("LAB_ROUTES_DIAG") == nullptr) {
+		return;
+	}
+	struct Where {
+		const char *mark;
+		int past;
+		const char *play;
+	};
+	for (const Where &at : std::vector<Where>{ { "rest", 0, "data/plays/cost.json" }, { "stir", 300, "data/plays/cost.json" }, { "settled", 1, "data/plays/tubes.json" } }) {
+		const char *mark = at.mark;
+		const int past = at.past;
+		const Rest r = at_rest(mark, past, at.play);
+		const int w = (r.x1 - r.x0) / STEP + 2, h = (r.y1 - r.y0) / STEP + 2;
+		const int x = r.x0 - r.x0 % STEP + STEP / 2, y = r.y0 - r.y0 % STEP + STEP / 2;
+		for (const float times : { 1.0f, 8.0f, -8.0f, -0.25f, -16.0f }) {
+			const lab::OpticsScene dark = darker(r.scene, times < 0.0f ? -1 : r.body, std::fabs(times));
+			lab::OpticsFrames a(x, y, w, h, 16.0, STEP), b(x, y, w, h, 16.0, STEP), fresh(x, y, w, h, 16.0, STEP), was(x, y, w, h, 16.0, STEP);
+			b.routes(false);
+			for (int f = 0; f < 24; ++f) {
+				a.frame(r.scene);
+				b.frame(r.scene);
+			}
+			for (int f = 0; f < 64; ++f) {
+				fresh.frame(dark);
+				was.frame(r.scene);
+			}
+			a.frame(dark);
+			b.frame(dark);
+			const Apart change = apart(was, fresh, dark, r), ab = apart(a, b, dark, r), af = apart(a, fresh, dark, r), bf = apart(b, fresh, dark, r);
+			std::printf("%s+%d x%g: change worst %.2f mean %.3f; routed vs light worst %.2f mean %.3f >2 %lld at (%d,%d) %.5f %.5f %.5f / %.5f %.5f %.5f; routed vs fresh worst %.2f mean %.3f >2 %lld; light vs fresh worst %.2f mean %.3f >2 %lld; rays %lld / %lld\n",
+					mark, past, static_cast<double>(times), change.worst, change.mean, ab.worst, ab.mean, static_cast<long long>(ab.over_2), ab.wx, ab.wy, ab.wa[0], ab.wa[1], ab.wa[2], ab.wb[0], ab.wb[1], ab.wb[2], af.worst, af.mean,
+					static_cast<long long>(af.over_2), bf.worst, bf.mean, static_cast<long long>(bf.over_2), static_cast<long long>(a.rays()), static_cast<long long>(b.rays()));
+		}
+	}
+}

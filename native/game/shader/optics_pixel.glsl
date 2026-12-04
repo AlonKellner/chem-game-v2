@@ -5778,6 +5778,233 @@ float wall_point(vec2 at) {
 	return wall_span(beam_profile(at.y), at.x, at.x);
 }
 
+// ---- a pixel's corrections kept as geometry (GAME_SPEC §12.3, Stage 170; T-REN-3, Phase 2: docs/TDD_170_ROUTES.md)
+//
+// A correction is a traced ray's light less what the beam says of its place (beam_correction). Its light was all a
+// pixel's history kept of it, so a change of colour left the history standing for colours that were (the drift rule)
+// or started it again (a rim's, a surface's, a vortex's pixels: theirs are never plain), and it was found again by
+// rays. Now each correction is also kept as what it met: by its route (the bodies and kinds it met, the surfaces that
+// turned it, its later branch's slot), the route's share of the rays and its mean wall at eight nodes of the spectral
+// place, and the rest of its geometry pooled over the route (each slot's pass, chord, where it met it and its glass's
+// take; its mirror; its later branch); and, for every correction, the wall the beam's own reading put under it. A
+// change of colour then colours those again (route_colour), with the kept beam: no ray. A pixel keeps three routes;
+// a correction past them, or one that met a grating's ways, a neighbour's rays, or its branch's body again, keeps the
+// light it brought as it was (the beam's part under it is coloured anew with the rest). The record, after the pixel's
+// beams: its head (1 kept as it is, -1 spoiled until its history starts again, 0 never begun; the routes; the
+// corrections; the wall's tag), the corrections' share of the history (C, linear sRGB: what of the history `d` they
+// are), what the routes came to under the colours they were last coloured with (R, and whether there is one), the
+// corrections by node, and the wall the beam put under them by node; then each route. A change of colour moves C by what the routes come to
+// now less R: the same samples, summed the same way, so where nothing changed nothing moves (the routes are another
+// sum of the corrections than C, as near as the samples allow: a pixel's 128 corrections, by node, come to a part in
+// a hundred of its light from what they come to one by one; the change alone is coloured by them).
+OPTICS_THREAD int kept_slot = -1;
+const int KEPT_BEAM = 41; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry)
+#ifndef KEPT_MOST
+#define KEPT_MOST 1
+#endif
+const int ROUTE_NODES = 8;
+const int ROUTES_MOST = 3;
+const int ROUTE_HEAD = 7;
+const int ROUTE_BLOCK = 14; // its key (two vec4s), its shares and walls by node (four), its pooled geometry (eight)
+const int ROUTE_VECS = ROUTE_HEAD + ROUTES_MOST * ROUTE_BLOCK;
+const int KEPT_RECORD = 1 + KEPT_MOST * KEPT_BEAM + ROUTE_VECS;
+OPTICS_THREAD bool kept_routes = true; // (false: the corrections are kept as light alone, for holding the two to each other)
+OPTICS_THREAD bool route_live = false; // this read's corrections are kept as geometry
+OPTICS_THREAD bool route_coloured = false; // and the kept ones were coloured anew (route_now)
+OPTICS_THREAD vec3 route_now = vec3(0.0);
+OPTICS_THREAD vec3 route_took = vec3(0.0); // a batch's corrections (XYZ, as beam_read adds them)
+
+int route_at() {
+	return kept_slot + 1 + KEPT_MOST * KEPT_BEAM;
+}
+
+// the routes' state, for the history: 1 kept, -1 spoiled, 0 none
+float route_state() {
+	return kept_slot >= 0 ? kept_vec(route_at()).x : 0.0;
+}
+
+void route_spoil() {
+	if (kept_slot >= 0) {
+		vec4 head = kept_vec(route_at());
+		kept_put(route_at(), vec4(-1.0, head.y, head.z, head.w));
+	}
+}
+
+// a history begun: nothing kept, the wall's tag as it is
+void route_reset() {
+	if (kept_slot < 0) {
+		return;
+	}
+	int at = route_at();
+	kept_put(at, vec4(1.0, 0.0, 0.0, wall_of(0).z));
+	for (int i = 1; i < ROUTE_HEAD; i++) {
+		kept_put(at + i, vec4(0.0));
+	}
+}
+
+vec4 vec4_add(vec4 a, int c, float v) {
+	return vec4(a.x + (c == 0 ? v : 0.0), a.y + (c == 1 ? v : 0.0), a.z + (c == 2 ? v : 0.0), a.w + (c == 3 ? v : 0.0));
+}
+
+// v added at the place g to eight nodes kept as two vec4s at `at`, by the hat about each node
+void nodes_add(int at, float g, float v) {
+	float x = clamp(g, 0.0, 1.0) * float(ROUTE_NODES - 1);
+	int j = min(int(floor(x)), ROUTE_NODES - 2);
+	float f = x - float(j);
+	kept_put(at + j / 4, vec4_add(kept_vec(at + j / 4), j - 4 * (j / 4), (1.0 - f) * v));
+	kept_put(at + (j + 1) / 4, vec4_add(kept_vec(at + (j + 1) / 4), (j + 1) - 4 * ((j + 1) / 4), f * v));
+}
+
+// a route's key: its surfaces (a hash, in two halves a float holds), and what it met (count, its branch's slot and
+// kind, its mirror's slot), and each slot's body and kind
+vec4 route_key(RayMet m) {
+	uint h = (m.route * 2654435761u) ^ (m.t0 * 2246822519u + 374761393u) ^ (m.t1 * 3266489917u + 668265263u);
+	h = (h ^ (h >> 15u)) * 2246822519u;
+	h = h ^ (h >> 13u);
+	int mslot = -1;
+	for (int k = 3; k >= 0; k--) {
+		if (k < m.count && m.mshare[k] > 0.0) {
+			mslot = k;
+		}
+	}
+	return vec4(float(h & 65535u), float(h >> 16u), float(m.count) + 8.0 * float(m.bslot + 1) + 64.0 * m.bat.w + 256.0 * float(mslot + 1), 0.0);
+}
+
+vec4 route_slots(RayMet m) {
+	vec4 s0 = met_slot(m, 0);
+	vec4 s1 = met_slot(m, 1);
+	vec4 s2 = met_slot(m, 2);
+	vec4 s3 = met_slot(m, 3);
+	// (a slot past those it met is nothing: what is there is a walk's leavings)
+	return vec4(m.count > 0 ? s0.x * 4.0 + s0.y : -1.0, m.count > 1 ? s1.x * 4.0 + s1.y : -1.0, m.count > 2 ? s2.x * 4.0 + s2.y : -1.0, m.count > 3 ? s3.x * 4.0 + s3.y : -1.0);
+}
+
+// One correction kept as geometry, at the place g: its route found (or begun, where one is free), else kept as light.
+// wall_traced: the wall where its ray landed (as beam_correction read it); wall_said: the wall the beam put there.
+void route_add(RayMet m, bool chained, float g, float wall_traced, float wall_said) {
+	int at = route_at();
+	vec4 head = kept_vec(at);
+	if (head.x < 0.5) {
+		return;
+	}
+	nodes_add(at + 3, g, 1.0);
+	nodes_add(at + 5, g, wall_said);
+	kept_put(at, vec4(head.x, head.y, head.z + 1.0, head.w));
+	if (m.bstale || chained || m.ways > 1 || m.count > 4) {
+		return;
+	}
+	vec4 key = route_key(m);
+	vec4 slots = route_slots(m);
+	int routes = int(head.y);
+	int r = -1;
+	for (int i = 0; i < ROUTES_MOST; i++) {
+		if (i >= routes) {
+			break;
+		}
+		vec4 k = kept_vec(at + ROUTE_HEAD + i * ROUTE_BLOCK);
+		vec4 sl = kept_vec(at + ROUTE_HEAD + i * ROUTE_BLOCK + 1);
+		if (r < 0 && k.x == key.x && k.y == key.y && k.z == key.z && sl.x == slots.x && sl.y == slots.y && sl.z == slots.z && sl.w == slots.w) {
+			r = i;
+		}
+	}
+	if (r < 0) {
+		if (routes >= ROUTES_MOST) {
+			return;
+		}
+		r = routes;
+		int b = at + ROUTE_HEAD + r * ROUTE_BLOCK;
+		kept_put(b, key);
+		kept_put(b + 1, slots);
+		for (int i = 2; i < ROUTE_BLOCK; i++) {
+			kept_put(b + i, vec4(0.0));
+		}
+		kept_put(at, vec4(head.x, float(routes + 1), head.z + 1.0, head.w));
+	}
+	int b = at + ROUTE_HEAD + r * ROUTE_BLOCK;
+	vec4 k = kept_vec(b);
+	kept_put(b, vec4(k.x, k.y, k.z, k.w + 1.0));
+	nodes_add(b + 2, g, 1.0);
+	nodes_add(b + 4, g, wall_traced);
+	vec4 s0 = met_slot(m, 0);
+	vec4 s1 = met_slot(m, 1);
+	vec4 s2 = met_slot(m, 2);
+	vec4 s3 = met_slot(m, 3);
+	kept_put(b + 6, kept_vec(b + 6) + vec4(s0.z, s0.w, m.w01.x, m.w01.y));
+	kept_put(b + 7, kept_vec(b + 7) + vec4(s1.z, s1.w, m.w01.z, m.w01.w));
+	kept_put(b + 8, kept_vec(b + 8) + vec4(s2.z, s2.w, m.w23.x, m.w23.y));
+	kept_put(b + 9, kept_vec(b + 9) + vec4(s3.z, s3.w, m.w23.z, m.w23.w));
+	kept_put(b + 10, kept_vec(b + 10) + m.absorb);
+	kept_put(b + 11, kept_vec(b + 11) + m.bgeo);
+	kept_put(b + 12, kept_vec(b + 12) + vec4(m.bat.x, m.bat.y, m.bat.z, m.bown));
+	float mshare = 0.0;
+	float mlit = 0.0;
+	for (int i = 0; i < 4; i++) {
+		if (i < m.count && m.mshare[i] > 0.0 && mshare == 0.0) {
+			mshare = m.mshare[i];
+			mlit = m.mlit[i];
+		}
+	}
+	kept_put(b + 13, kept_vec(b + 13) + vec4(mshare, mlit, 0.0, 0.0));
+}
+
+// a kept route's ray: its slots' bodies and kinds, the rest its means
+RayMet route_ray(int b) {
+	RayMet m;
+	vec4 k = kept_vec(b);
+	vec4 sl = kept_vec(b + 1);
+	float n = 1.0 / max(k.w, 1.0);
+	float packed = k.z;
+	int mslot = int(floor(packed / 256.0)) - 1;
+	packed = packed - 256.0 * floor(packed / 256.0);
+	float bkind = floor(packed / 64.0);
+	packed = packed - 64.0 * bkind;
+	int bslot = int(floor(packed / 8.0)) - 1;
+	m.count = int(packed - 8.0 * floor(packed / 8.0));
+	vec4 g0 = kept_vec(b + 6) * n;
+	vec4 g1 = kept_vec(b + 7) * n;
+	vec4 g2 = kept_vec(b + 8) * n;
+	vec4 g3 = kept_vec(b + 9) * n;
+	m.x = 0.0;
+	m.y = 0.0;
+	m.route = 0u;
+	m.s0 = vec4(floor(sl.x / 4.0), sl.x - 4.0 * floor(sl.x / 4.0), g0.x, g0.y);
+	m.s1 = vec4(floor(sl.y / 4.0), sl.y - 4.0 * floor(sl.y / 4.0), g1.x, g1.y);
+	m.s2 = vec4(floor(sl.z / 4.0), sl.z - 4.0 * floor(sl.z / 4.0), g2.x, g2.y);
+	m.s3 = vec4(floor(sl.w / 4.0), sl.w - 4.0 * floor(sl.w / 4.0), g3.x, g3.y);
+	m.w01 = vec4(g0.z, g0.w, g1.z, g1.w);
+	m.w23 = vec4(g2.z, g2.w, g3.z, g3.w);
+	m.absorb = kept_vec(b + 10) * n;
+	vec4 mirror = kept_vec(b + 13) * n;
+	m.mshare = vec4(mslot == 0 ? mirror.x : 0.0, mslot == 1 ? mirror.x : 0.0, mslot == 2 ? mirror.x : 0.0, mslot == 3 ? mirror.x : 0.0);
+	m.mlit = vec4(mslot == 0 ? mirror.y : 0.0, mslot == 1 ? mirror.y : 0.0, mslot == 2 ? mirror.y : 0.0, mslot == 3 ? mirror.y : 0.0);
+	m.span = vec2(0.0, 0.0);
+	m.t0 = 0u;
+	m.t1 = 0u;
+	m.ways = 1;
+	m.bgeo = kept_vec(b + 11) * n;
+	vec4 bat = kept_vec(b + 12) * n;
+	m.bat = vec4(bat.x, bat.y, bat.z, bkind);
+	m.bown = bat.w;
+	m.bslot = bslot;
+	m.bstale = false;
+	return m;
+}
+
+// a node pair's value at the place g, by the hat: each node's sum over the nodes' corrections (`per`, the totals at
+// the head), weighed by the hats of the nodes that have any; and those hats' sum (y)
+vec2 nodes_at(int at, int per, float g) {
+	float x = clamp(g, 0.0, 1.0) * float(ROUTE_NODES - 1);
+	int j = min(int(floor(x)), ROUTE_NODES - 2);
+	float f = x - float(j);
+	float t0 = kept_vec(per + j / 4)[j - 4 * (j / 4)];
+	float t1 = kept_vec(per + (j + 1) / 4)[(j + 1) - 4 * ((j + 1) / 4)];
+	float v0 = kept_vec(at + j / 4)[j - 4 * (j / 4)];
+	float v1 = kept_vec(at + (j + 1) / 4)[(j + 1) - 4 * ((j + 1) / 4)];
+	float h0 = t0 > 0.0 ? 1.0 - f : 0.0;
+	float h1 = t1 > 0.0 ? f : 0.0;
+	return vec2((t0 > 0.0 ? h0 * v0 / t0 : 0.0) + (t1 > 0.0 ? h1 * v1 / t1 : 0.0), h0 + h1);
+}
+
 // One place's correction to the beam, over a band from nm0 to nm1 (its point nm): what a ray traced from the
 // place s of the pixel brings, less what the beam itself says of that place. One ray, at the band's point
 // (Stage 33; two were traced, at the band's ends). Where it goes the beam's way, the wall is read along a
@@ -5798,7 +6025,11 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 	vec2 p = vec2(q.x - half_size + s.x * q.size, q.y - half_size + s.y * q.size);
 	// (Stage 133) its later branch drawn by share, from its place and wavelength
 	ray_draw = fract(0.7548776662466927 * s.x + 0.5698402909980532 * s.y + 0.0137 * nm);
+	bool chained_before = ray_chained;
+	ray_chained = false;
 	RayMet m = ray_met(p, nm, true);
+	bool chained = ray_chained;
+	ray_chained = chained_before || chained;
 	ray_draw = -1.0;
 	ray_way = way;
 	vec2 traced = ray_shade(m, nm);
@@ -5818,6 +6049,10 @@ float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, fl
 		wall_traced = wall_span(beam_profile(m.y + 0.5 * (at0.y + at1.y) - at.y), m.x + at0.x - at.x, m.x + at1.x - at.x);
 	} else {
 		wall_traced = wall_point(vec2(m.x, m.y));
+	}
+	// (Stage 170) and kept as what it met, where the pixel keeps its corrections so
+	if (route_live) {
+		route_add(m, chained, map_place(nm), wall_traced, wall_said); // (a ray that met a grating's ways: m.ways)
 	}
 	return traced.x * wall_traced + traced.y - (said.x * wall_said + said.y);
 }
@@ -5878,6 +6113,10 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 					corrections_taken = corrections_taken + 1;
 					float correction = beam_correction(b, q, vec2(fract(0.7548776662466927 * turn + fract(807.0 * offset)), fract(0.5698402909980532 * turn + fract(941.0 * offset))), a.x + 380.0, c.x + 380.0, nm_point, g_lo, g_hi);
 					light = light + float(stride) * correction;
+					if (route_live && !single) {
+						// (Stage 170) what of the batch its corrections are
+						route_took = route_took + vec3(c.y - a.y, c.z - a.z, c.w - a.w) * (float(stride) * correction);
+					}
 				}
 				if (single) {
 					sum = sum + vec3((to - from) / max(u_last - u_first, 1.0e-12) * light, 0.0, 0.0);
@@ -6228,6 +6467,64 @@ vec4 beam_sum(Path q, int n, float offset, Cuts cuts, float u_first, float u_las
 // good for the mean to be right; it is made good so that the corrections are small.
 // (Both at once where a pixel's content has just changed: the fixed estimate, eight bands at their middles with
 // no ray more, and the frame's batch, from one tracing of the beam.)
+// (Stage 170) The kept corrections, coloured as the bodies are now (XYZ): over a batch's bands (LEAST_BATCH, cut where
+// the pixel's light spikes, each read at its middle), each route's light by its share and wall at the band's place (its
+// geometry pooled: ray_shade, as a correction's own ray), less what the beam says under them (beam_shade, by the wall
+// it put there). What a batch's corrections come to over the frames, coloured anew; those kept as light are not in it.
+vec3 route_colour(Beam b, float g_lo, float g_hi, Cuts cuts) {
+	int at = route_at();
+	int routes = int(kept_vec(at).y);
+	float span = max(g_hi - g_lo, 1.0e-9);
+	vec3 sum = vec3(0.0);
+	// what the beam says under them (i = -1), then each route's light: each its own pass over the bands (one place where
+	// each is coloured: the GPU's compiler writes a call out where it is made)
+	for (int i = -1; i < ROUTES_MOST; i++) {
+		if (i >= routes) {
+			break;
+		}
+		int rb = at + ROUTE_HEAD + max(i, 0) * ROUTE_BLOCK;
+		RayMet m = route_ray(rb);
+		float lo = 0.0;
+		int j = 0;
+		for (int k = 0; k < LEAST_BATCH; k++) {
+			float band_hi = float(k + 1) / float(LEAST_BATCH);
+			for (int r = 0; r <= MAX_CUTS; r++) {
+				for (int c = 0; c < MAX_CUTS; c++) {
+					if (j >= cuts.count || cuts.u[j] > lo) {
+						break;
+					}
+					j = j + 1;
+				}
+				float hi = j < cuts.count && cuts.u[j] < band_hi ? cuts.u[j] : band_hi;
+				if (hi > lo) {
+					float nm = share(0.5 * (lo + hi)).x + 380.0;
+					float g = map_place(nm);
+					vec2 said_wall = nodes_at(at + 5, at + 3, g);
+					float light = 0.0;
+					if (said_wall.y > 0.0 && i < 0) {
+						vec2 said = beam_shade(b, beam_weights(b, (g - g_lo) / span), nm);
+						light = -(said.x * said_wall.x / said_wall.y + said.y);
+					} else if (said_wall.y > 0.0) {
+						vec2 w = nodes_at(rb + 2, at + 3, g);
+						if (w.x > 0.0) {
+							vec2 v = ray_shade(m, nm);
+							light = (v.x * nodes_at(rb + 4, at + 3, g).x + v.y * w.x) / said_wall.y;
+						}
+					}
+					vec4 a = share(lo);
+					vec4 c = share(hi);
+					sum = sum + vec3(c.y - a.y, c.z - a.z, c.w - a.w) * light;
+				}
+				lo = hi;
+				if (hi >= band_hi) {
+					break;
+				}
+			}
+		}
+	}
+	return sum;
+}
+
 struct BeamPair {
 	vec3 fixed_estimate;
 	vec3 moving;
@@ -6251,15 +6548,12 @@ struct BeamPair {
 // moves its pixels cost a beam each; once it is still they take their corrections as ever, and settle to the
 // same picture. A pixel whose colour alone changes has its beam kept and takes its corrections at once: what
 // changes colour for minutes (a reaction) must not go without them.
-OPTICS_THREAD int kept_slot = -1;
+// (kept_slot: declared with the routes, Stage 170)
 OPTICS_THREAD bool beam_deferred = false; // the pixel's beam was traced now, and its first corrections wait
 OPTICS_THREAD bool beam_held = false; // the pixel's beam was kept, and its fixed estimate alone was read
 OPTICS_THREAD bool beam_one_way = false; // and every beam of it is of rays that go one way
 OPTICS_THREAD bool kept_read = true; // (false: a record is written and never read, for holding the two to each other)
-const int KEPT_BEAM = 41; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry)
-#ifndef KEPT_MOST
-#define KEPT_MOST 1
-#endif
+// (KEPT_BEAM, KEPT_MOST: declared with the routes, Stage 170)
 
 void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float content) {
 	kept_put(at, vec4(g_lo, g_hi, share, float(b.form) + (b.one ? 4.0 : 0.0) + (b.straight ? 8.0 : 0.0)));
@@ -6407,6 +6701,9 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 	bool finished = false;
 	// its beams as they were kept, while what it looks through is where it was; else traced, and kept
 	bool keeping = kept_slot >= 0 && !single && u_first <= 0.0 && u_last >= 1.0;
+	if (kept_slot >= 0 && !keeping && n > 0 && rays > 0) {
+		route_spoil(); // (Stage 170: corrections that are not its history's whole spectrum, not kept)
+	}
 	float pixel = floor(q.x) + 1920.0 * floor(q.y);
 	int kept = 0;
 	bool fits = true;
@@ -6497,6 +6794,8 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			read_lo = stretch.x;
 			read_hi = stretch.y;
 			read_share = stretch.z;
+			// (Stage 170) its corrections kept as geometry: its one beam, over the whole spectrum, in one way
+			route_live = kept_routes && !fixed_too && rays > 0 && reading == 1 && read_lo <= 0.0 && read_hi >= 1.0 && read_share == 1.0 && b.ways == 1 && route_state() > 0.5;
 		} else {
 			ray_way = way;
 			b = beam_trace(0, 0, p0, p1, p2, p3, vec2(q.x, q.y), vec4(0.0), vec4(1.0), g_lo, g_hi, 0, true);
@@ -6539,6 +6838,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 					if (kept < KEPT_MOST) {
 						keep_beam(kept_slot + 1 + kept * KEPT_BEAM, b, g_lo, g_hi, share_of_way, q.content.x);
 						kept = kept + 1;
+						route_spoil(); // (Stage 170: the corrections kept were of the rays it had)
 					} else {
 						fits = false;
 					}
@@ -6573,6 +6873,7 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 			}
 		}
 	}
+	route_live = false;
 	if (reading >= 0) {
 		pair.moving = sum; // (its kept beams read: nothing traced, nothing kept anew)
 		return pair;
@@ -6979,6 +7280,55 @@ bool done(Path q, vec4 key, vec4 aux) {
 	return key.x == q.key.x && key.y == q.key.y && key.z == q.key.z && key.w == q.key.w && aux.z == 0.0;
 }
 
+// (Stage 170) the pixel's kept corrections coloured anew (route_now, linear sRGB: those kept as geometry, and those
+// kept as light as they were), where it keeps them, its one beam over the whole spectrum is kept, and the wall is
+// the one they were kept under; false where not
+bool route_recolour(Cuts cuts) {
+	if (kept_slot < 0 || !kept_routes) {
+		return false;
+	}
+	vec4 head = kept_vec(kept_slot);
+	vec4 stretch = kept_vec(kept_slot + 1);
+	int at = route_at();
+	vec4 rh = kept_vec(at);
+	if (rh.x < 0.5 || head.w < 0.5 || head.w > 1.5 || stretch.x > 0.0 || stretch.y < 1.0 || stretch.z != 1.0 || rh.w != wall_of(0).z) {
+		return false;
+	}
+	vec4 last = kept_vec(at + 2);
+	vec4 was = kept_vec(at + 1);
+	vec3 routes = to_linear_srgb(route_colour(kept_beam(kept_slot + 1), stretch.x, stretch.y, cuts));
+	// the change, where they were coloured before (else none: a pixel still taking its corrections, the change since it
+	// last took them; it is measured from here)
+	route_now = vec3(was.x, was.y, was.z) + (last.w > 0.5 ? routes - vec3(last.x, last.y, last.z) : vec3(0.0));
+	kept_put(at + 2, vec4(routes.x, routes.y, routes.z, 1.0));
+	return true;
+}
+
+// (Stage 170) a settled pixel's routes coloured as its corrections were taken: what a change of colour is measured from
+void route_settle(Cuts cuts) {
+	if (kept_slot < 0 || !kept_routes || route_state() < 0.5) {
+		return;
+	}
+	vec4 head = kept_vec(kept_slot);
+	vec4 stretch = kept_vec(kept_slot + 1);
+	if (head.w < 0.5 || head.w > 1.5 || stretch.x > 0.0 || stretch.y < 1.0 || stretch.z != 1.0) {
+		return;
+	}
+	vec3 routes = to_linear_srgb(route_colour(kept_beam(kept_slot + 1), stretch.x, stretch.y, cuts));
+	kept_put(route_at() + 2, vec4(routes.x, routes.y, routes.z, 1.0));
+}
+
+// (Stage 170) the corrections' share of the history (C, linear sRGB)
+vec3 route_part(int i) {
+	vec4 v = kept_slot >= 0 ? kept_vec(route_at() + i) : vec4(0.0);
+	return vec3(v.x, v.y, v.z);
+}
+void route_part_put(int i, vec3 v) {
+	if (kept_slot >= 0) {
+		kept_put(route_at() + i, vec4(v.x, v.y, v.z, 0.0));
+	}
+}
+
 // p is the pixel's centre; scale from budget_scale
 PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	vec3 d = vec3(s.hist.x, s.hist.y, s.hist.z);
@@ -7002,6 +7352,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	beam_deferred = false;
 	beam_held = false;
 	beam_one_way = false;
+	route_coloured = false;
 	if (s.key.x != q.key.x || s.key.y != q.key.y || s.key.z != q.key.z || s.key.w != q.key.w) {
 		vec3 now = vec3(0.0);
 #if defined(OPTICS_BEAM_PASS)
@@ -7037,14 +7388,30 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 		// estimate, a frame at a time) they stood over its new estimate, its history settled, and nothing asked
 		// for more: a slowly lowered pile left its old shape behind (the user's ghost, docs/TDD_77_GHOST.md).
 		bool rays_moved = both && !beam_held;
+		// (Stage 170) Its rays go as they went, and it keeps its corrections as what they met: they are coloured anew,
+		// and it keeps its history, its points and its frames, whatever the change of colour. What of its history is
+		// not its corrections' (its beam's own reading between its bands) is carried on as a plain pixel's is.
+		bool routed = false;
+		if (both && beam_held && s.key.z == q.key.z && points > 0.0) {
+			routed = route_recolour(cuts);
+		}
 		if (s.key.z == q.key.z && points > 0.0) {
 			float moved = apart(prox, now);
 			drift = drift + moved;
-			keep = (drift <= DRIFT_MOST && !rays_moved) || plain;
-			if (keep && plain) {
-				float was = 0.2126 * prox.x + 0.7152 * prox.y + 0.0722 * prox.z;
-				float is = 0.2126 * now.x + 0.7152 * now.y + 0.0722 * now.z;
-				d = d * (was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0);
+			keep = (drift <= DRIFT_MOST && !rays_moved) || plain || routed;
+			float was = 0.2126 * prox.x + 0.7152 * prox.y + 0.0722 * prox.z;
+			float is = 0.2126 * now.x + 0.7152 * now.y + 0.0722 * now.z;
+			float ratio = was > 1.0e-6 ? clamp(is / was, 0.0, 4.0) : 1.0;
+			if (keep && routed) {
+#ifdef OPTICS_ROUTE_HOOK
+				OPTICS_ROUTE_HOOK(q, d, route_part(1), route_now, route_part(2), points);
+#endif
+				d = (d - route_part(1)) * ratio + route_now;
+				route_part_put(1, route_now);
+				drift = min(drift, DRIFT_MOST);
+			} else if (keep && plain) {
+				d = d * ratio;
+				route_part_put(1, route_part(1) * ratio);
 				drift = min(drift, DRIFT_MOST);
 			} else if (keep) {
 				points = points * pow(0.5, moved);
@@ -7057,6 +7424,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			drift = 0.0;
 			noise = 0.0;
 			frames = 0.0;
+			route_reset(); // (Stage 170)
 		}
 		prox = now;
 	}
@@ -7108,9 +7476,13 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	}
 	if (n > 0) {
 		vec3 est = early;
+		route_took = vec3(0.0);
+		bool routes_kept = !both && route_state() > 0.5;
 		if (!both) {
 			corrections_taken = 0;
 			est = batch(q, n, moving_point, cuts);
+		} else {
+			route_spoil(); // (Stage 170: its beam traced now, its corrections not kept as geometry)
 		}
 		spent = spent + float(n + cuts.count);
 		// what the batch adds to the history: its bands, or, read by its own rays, the corrections it took
@@ -7124,6 +7496,13 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			noise = frames >= 1.0 ? noise + (trial - noise) / min(frames + 1.0, 16.0) : trial;
 		}
 		d = (d * points + (est - prox) * took) / (points + took);
+		if (routes_kept && route_state() > 0.5) {
+			// (Stage 170) what of it is its corrections'
+			route_part_put(1, (route_part(1) * points + to_linear_srgb(route_took) * took) / (points + took));
+			if (points + took >= SETTLED_POINTS && frames + 1.0 >= SETTLED_FRAMES) {
+				route_settle(cuts); // (its corrections as near the end of their taking as it comes)
+			}
+		}
 		points = min(points + took, 4096.0);
 		frames = min(frames + 1.0, 256.0);
 	}
