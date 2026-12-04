@@ -23,7 +23,8 @@ and mechanism as the overflow surface tension. Surface tension should hold a liq
 | 172.3 | In the pouring vessel the liquid's edge at the lip goes down to the lip (`contents::lying`) | done |
 | 172.4 | An outlet's stream (`ItemView::drains_ml_s`) | done |
 | 172.5 | Tests: the hold; a stream on the middle and down to the surface; into an empty vessel; a burette's | done |
-| 172.6 | The GPU: O4 and the pour's cost; docs; the commit gate and the pre-land; the user's look at it | open |
+| 172.6 | The GPU: O4 and the pour's cost | done |
+| 172.7 | Docs; the commit gate and the pre-land; the user's look at it | open |
 
 ## What it does
 
@@ -41,6 +42,23 @@ and mechanism as the overflow surface tension. Surface tension should hold a liq
   `hold`) stands where a hand would hold it.
 - **Outlets.** An open burette, a pipette, a funnel and a filter crucible show what runs from their tips.
 - **No record moves:** the sessions pour by script, which is not held.
+
+## What was measured
+
+- The demo's acid's lip holds 1.64 mm of it (`pour: a dry lip holds ...`).
+- A hand's pour at a person's pace (`ui: a person pours by hand ...`): the stream's column within half a pixel of the
+  flask's middle, where it was within 8 px; its shoulder there.
+- 497 entries of the screen's, the experiments' and the pass's tests, all passing; no record moved.
+- **O4 on the GPU** (`make screenshots`): each picture's visible pixels as Stage 165 left them (3_pour_panel 8,
+  6_monitor_editor 3, 4_boiling 4, 4_infrared 1, 5_crystals, 10_notices and 13_debug 3, 14_held 5, 7_chosen 1, the
+  rest 0; the worst 14).
+- **O15** on the cost play's pouring frame: the shoulder's body 2 rays of 14,209 another way in single precision; the
+  turned bottle 1.5 % of its rays with its lip's edge (0.7 % before it), the frame's all 0.3 % against O15's 0.5 %.
+- **The GPU's cost** (`data/plays/cost.json` on an Apple M3 Pro, main and this stage turn about, twice; ms a frame):
+  poured 10.69 and 10.68 on main, 10.73 and 10.48 here; stirred 24.7 and 25.1, 24.1 and 24.4; the fast mark 12.4
+  and 12.5, 12.3 and 12.3; a restart 11.7 and 11.3, 11.4 and 11.2. Nothing it costs shows.
+- The GPU's picture of a hand's pour while it runs, on main and here, was looked at side by side: the column under
+  the lip's corner on main; here the stream from the lower lip round its shoulder onto the flask's middle.
 
 ## What was found on the way
 
