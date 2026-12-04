@@ -187,7 +187,7 @@ beaker holds 41 to 45 g before the pour).
 | 175.3 | The refill rule's floor; alum's dish and P1 | Done |
 | 175.4 | The surveys with and without the trapezoid; the sessions against near-converged runs; the tests | Done |
 | 175.5 | The user's approval of the change ("Approved, re-record 175 and proceed", 2026-12-04); the records made again (the demo's, the pace's) | Done |
-| 175.6 | The gate; the pre-land; the user's sign-off | |
+| 175.6 | The gate; the pre-land; the sanitizer build (538 of 538 of the kernel's, the guide's and the convergence cases); the user's sign-off | Done: "Approved, land 175 and proceed" (2026-12-04) |
 
 ## Open
 
