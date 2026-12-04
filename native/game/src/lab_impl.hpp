@@ -110,10 +110,15 @@ inline void scale_guide(chem::Simulation &sim) {
 		const char *v = std::getenv("LAB_GUIDE_MEASURED");
 		return v != nullptr ? std::atof(v) : -1.0;
 	}();
-	if (rate >= 0.0 || measured >= 0.0) {
+	static const double pinned = [] { // (Stage 178: LAB_GUIDE_PINNED=p; 0: no hidden share taken by the heat solve, as until then)
+		const char *v = std::getenv("LAB_GUIDE_PINNED");
+		return v != nullptr ? std::atof(v) : -1.0;
+	}();
+	if (rate >= 0.0 || measured >= 0.0 || pinned >= 0.0) {
 		chem::Simulation::GuideLimits l = sim.guide_limits();
 		l.rate = rate >= 0.0 ? rate : l.rate;
 		l.measured = measured >= 0.0 ? measured : l.measured;
+		l.pinned = pinned >= 0.0 ? pinned : l.pinned;
 		sim.set_guide_limits(l);
 	}
 	if (x != 1.0) {

@@ -272,7 +272,8 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 	std::map<std::string, int64_t> reasons; // what held the last play's steps under the cap, as a sample tells it
 	const auto play = [&](const std::string &token, int64_t cap, lab::ConvergeReadings &read, int64_t &steps) {
 		reasons.clear();
-		const char kind = !token.empty() && (token[0] == 'k' || token[0] == 'h' || token[0] == 's' || token[0] == 'r') ? token[0] : 'a';
+		// (Stage 178: "p0": no hidden share taken by the heat solve, as until then; "p2": a held cell's step twice as far)
+		const char kind = !token.empty() && (token[0] == 'k' || token[0] == 'h' || token[0] == 's' || token[0] == 'r' || token[0] == 'p') ? token[0] : 'a';
 		const double scale = std::atof(token.c_str() + (kind == 'a' ? 0 : 1));
 		const double k = kind == 'a' || kind == 'k' ? scale : 1.0, hid = kind == 'a' || kind == 'h' ? scale : 1.0, sh = kind == 'a' || kind == 's' ? scale : 1.0;
 		const double rate = kind == 'a' || kind == 'r' ? scale : 1.0; // (Stage 175: "r3" a rate's driver's; "r0" none measured, as until then)
@@ -283,7 +284,7 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 		}
 		copy->set_checking(false);
 		copy->set_guide_limits(chem::GUIDE_KELVIN * k, chem::GUIDE_HIDDEN_KELVIN * hid, chem::GUIDE_SHARE * sh, chem::GUIDE_HIDDEN_SHARE * hid, chem::GUIDE_HIDDEN_JOULES * hid, chem::GUIDE_APART * sh, -1,
-				chem::GUIDE_RATE * rate, chem::GUIDE_MEASURED * sh);
+				chem::GUIDE_RATE * rate, chem::GUIDE_MEASURED * sh, kind == 'p' ? chem::GUIDE_PINNED * scale : -1.0);
 		const int64_t want = static_cast<int64_t>(SAMPLE_S * lab::TICKS_PER_SECOND);
 		lab::Lab::RunOptions o;
 		o.longest = cap;

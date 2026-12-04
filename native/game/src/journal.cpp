@@ -323,10 +323,10 @@ bool Replay::apply(size_t n) {
 	}
 	if (kind == "guide") {
 		const std::vector<double> l = r.at("limits").get<std::vector<double>>();
-		if (l.size() != 9) {
-			return differs(n, "the guide's limits are not nine");
+		if (l.size() != 10) {
+			return differs(n, "the guide's limits are not ten");
 		}
-		lab_->set_guide_limits(l[0], l[1], l[2], l[3], l[4], l[5], static_cast<int>(l[6]), l[7], l[8]);
+		lab_->set_guide_limits(l[0], l[1], l[2], l[3], l[4], l[5], static_cast<int>(l[6]), l[7], l[8], l[9]);
 		return true;
 	}
 	if (kind == "fail") {
