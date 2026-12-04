@@ -46,7 +46,29 @@ Every other mark as it was. **The zoomed bath spends more**: its pixels are larg
 other frame; they started again every other frame before (each its beam's reading alone, never corrected) and are now
 kept by the drift rule and take their corrections (under the frame's budget).
 
-GPU: GPU_RESULTS
+GPU (M3 Pro, `make pass-cost` in a window, ms a frame; two rounds each, main and Stage 171 alternating, each run
+started at a load under 24; main is Stage 180's, the pass as Stage 176 left it):
+
+| Play, mark | main | Stage 171 |
+|---|---|---|
+| the cost play, stir | 28.3, 36.2 | **11.3, 12.6** |
+| fast | 21.2, 18.3 | **8.8, 9.6** |
+| pour | 14.6, 19.2 | 12.5, 13.3 |
+| infrared | 9.0, 7.4 | 8.3, 7.4 |
+| settled, carry, rest | 5.8 to 9.1 | 6.8 to 8.4 |
+| restart | 20.0, 15.2 | 14.6, 15.9 |
+| the tubes, settled | 34.2, 39.4 | **14.2, 13.0** |
+| whole | 30.6, 31.3 | 28.3, 28.0 |
+| carried | 12.1, 13.4 | 12.2, 11.8 |
+| set down | 37.0, 46.2 | **25.3, 24.6** |
+| close (zoomed) | 113, 122 | **185, 178** |
+| restart | 44.6, 48.3 | **76.1, 80.3** |
+
+O4 on the GPU (`make screenshots`): Stage 169's at all 15 moments, pixel for pixel of what is visibly off (3_pour_panel
+8, 14_held 5, 4_boiling 4, …; the worst 14), in O4's open range as before.
+
+Stage 170's routes on top of this (the same runs): within a millisecond of Stage 171 alone everywhere but the tubes'
+whole view (28 to 3 ms, a run at a load of 40; to be timed again with Stage 170).
 
 ## Phases
 
@@ -54,7 +76,7 @@ GPU: GPU_RESULTS
 |---|---|---|
 | 171.1 | The cause, measured (the content tag's fields frame by frame, a key-change tally) | done |
 | 171.2 | The surface row drawn; `test_layers`' floor held to a grain | done |
-| 171.3 | The frames' cost, CPU and GPU; O4 | (below) |
+| 171.3 | The frames' cost, CPU and GPU; O4 | done (§3) |
 
 ## Verified
 
@@ -63,5 +85,9 @@ GPU: GPU_RESULTS
 
 ## Open
 
-- **The zoomed bath** (above).
+- **The zoomed bath and the tubes' restart** (above): both are frames where the bath's pixels, which before started
+  again every other frame and so showed their beam's reading alone (no corrections: cheap, and grainy), now keep their
+  histories and take corrections. On the GPU the zoomed close-up goes from some 118 to 180 ms a frame and the
+  restart's ten frames from 46 to 78. The frame's budget of rays (Stage 33) is not what bounds them here; to be found
+  next (the user, 2026-12-04: "Land the grain fix alone first, then proceed").
 - The rest of Phase 3 (T-REN-3): `plain`, Stage 137's hold and T-GPU-4's throttle, where Stage 170's routes reach.
