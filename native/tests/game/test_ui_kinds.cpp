@@ -6,6 +6,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <set>
 #include <string>
 
@@ -17,12 +18,9 @@ TEST_CASE("Every kind written as components has its screen entry, its jacks its 
 	for (const lab::UiKind &k : lab::ui_kinds()) {
 		ui_names.insert(k.name);
 	}
-	// (Stage 184) the instruments' lab entries come before their screen's (Stage 185)
-	for (const char *later : { "viewer", "thermal", "balance", "spectrophotometer" }) {
-		CHECK(lab_names.erase(later) == 1);
-	}
+	// (Stage 185) the instruments' screen entries too
 	CHECK(lab_names == ui_names);
-	CHECK(lab_names == std::set<std::string>{ "electrode", "multimeter", "supply", "led", "resistor" });
+	CHECK(lab_names == std::set<std::string>{ "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor" });
 	for (const lab::UiKind &k : lab::ui_kinds()) {
 		CAPTURE(k.name);
 		const lab::KindDef *def = lab::kind_def(k.name);
@@ -48,4 +46,38 @@ TEST_CASE("Every kind written as components has its screen entry, its jacks its 
 	CHECK(lab::settable_kind("supply"));
 	CHECK_FALSE(lab::settable_kind("multimeter"));
 	CHECK(lab::ui_kind("vessel") == nullptr);
+}
+
+TEST_CASE("An instrument's screen entry asks its lab entry where that says it: what stands on it, its commands (Stage 185)") {
+	for (const lab::UiKind &k : lab::ui_kinds()) {
+		CAPTURE(k.name);
+		const lab::KindDef *def = lab::kind_def(k.name);
+		REQUIRE(def != nullptr);
+		// a stand where the lab's entry says a vessel stands on it, and its commands the lab entry's
+		CHECK((k.stand != nullptr) == def->under);
+		if (k.stand != nullptr) {
+			CHECK(lab::kind_taking(k.stand->on) == def);
+			CHECK(lab::kind_taking(k.stand->off) == def);
+			CHECK(lab::stand_kind(k.name) == &k);
+		}
+		// a record button's reading is one its lab entry reads
+		if (k.record != nullptr) {
+			CHECK(std::find_if(def->reads.begin(), def->reads.end(), [&](const char *r) { return std::string(r) == k.record; }) != def->reads.end());
+		}
+	}
+	// the gestures' kinds, by their lab entries' commands
+	CHECK(lab::kind_takes("viewer", "probe"));
+	CHECK(lab::kind_takes("thermal", "frame"));
+	CHECK(lab::kind_takes("balance", "tare"));
+	CHECK(lab::kind_takes("spectrophotometer", "blank"));
+	CHECK_FALSE(lab::kind_takes("balance", "probe"));
+	CHECK_FALSE(lab::kind_takes("vessel", "probe"));
+	CHECK(lab::slider_kind("spectrophotometer") != nullptr);
+	CHECK(lab::slider_kind("balance") == nullptr);
+	CHECK(lab::ui_kind("balance")->stand->any);
+	CHECK_FALSE(lab::ui_kind("spectrophotometer")->stand->any);
+	CHECK(lab::ui_kind("viewer")->screen != nullptr);
+	CHECK(lab::ui_kind("thermal")->screen != nullptr);
+	CHECK(lab::bare_kind("viewer"));
+	CHECK_FALSE(lab::bare_kind("balance"));
 }

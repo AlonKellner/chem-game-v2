@@ -1,5 +1,5 @@
 // signals' drags, typing, the ring, slides, drawing's primitives (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -457,8 +457,8 @@ auto Ui::Impl::turn(float x) -> void {
 	open = open < 0 ? 0 : open > 1 ? 1 : open;
 	if (view.items[static_cast<size_t>(valve_drag)].kind == "burner") {
 		act({ { "do", "valve" }, { "burner", id(valve_drag) }, { "to", open } });
-	} else if (view.items[static_cast<size_t>(valve_drag)].kind == "spectrophotometer") {
-		act({ { "do", "tune" }, { "spectrophotometer", id(valve_drag) }, { "nm", nm_at(open) } }); // (Stage 55)
+	} else if (const KindSlider *slider = slider_kind(view.items[static_cast<size_t>(valve_drag)].kind)) {
+		slider->turn(*this, valve_drag, open); // (Stage 55; Stage 185 its entry's)
 	} else {
 		act({ { "do", "cap" }, { "item", id(valve_drag) }, { "to", open } });
 	}

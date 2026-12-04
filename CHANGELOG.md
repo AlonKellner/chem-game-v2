@@ -16,6 +16,15 @@
   refusal: the cost play's 462 commands give 19 digests, its frames' time as without; its journal 87 KB.
 - **The host** records from its first frame into `user://journals/<date>_<time>.jsonl` (C API: `cg_ui_record`,
   `cg_ui_take_journal`, `cg_ui_mark_journal`).
+## 0.185.0 (2026-12-04, Stage 185; the instruments' screen side as their components)
+
+- `docs/TDD_185_INSTRUMENT_SCREEN.md` (GAME_SPEC §13; the redesign's T-LAB-5, its fourth part; R-LAB-1). **No
+  behaviour changes** (851 lab, session and lint entries; 57 optics entries as they were).
+- The balance, the spectrophotometer, the spectral viewer and the thermal camera get screen entries
+  (`ui_kinds.cpp`): what stands on them, the spectrophotometer's slider, an instrument's screen, a bare label, the
+  reading a record button offers.
+  - The screen asks the entries, and the lab's, wherever it tested the four.
+  - No screen file names any of the nine kinds; each is in two or three files (ctest `lab_kinds`).
 ## 0.184.1 (2026-12-04, Stage 178; a boil's heat foretold in the heat solve, and ice melting in the step its heat comes in)
 
 - `docs/TDD_178_HEAT_FORETOLD.md` (GAME_SPEC §5 Conduction, §7 Asked again after the heat, §3 The step's length; the
