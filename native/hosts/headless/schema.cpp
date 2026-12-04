@@ -1,10 +1,12 @@
 // chem_tool schema (Stage 143, GAME_SPEC §13.8): the formats an author writes, each as JSON Schema 2020-12, printed
 // from the one description the loaders check against (lab/schema.hpp); and files checked against their format
 #include "lab/declared.hpp"
+#include "lab/lab.hpp"
 #include "lab/schema.hpp"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -67,9 +69,45 @@ int schema(int argc, char **argv) {
 	return 0;
 }
 
+// chem_tool state SAVE (Stage 177): a save loaded, saved again and loaded again, each to the same digest: a save the
+// game exported (the debug panel's, user://saves/) checked by hand
+int check_save(const char *path) {
+	std::ifstream in(path);
+	if (!in) {
+		std::fprintf(stderr, "state: cannot read %s\n", path);
+		return 2;
+	}
+	std::ostringstream text;
+	text << in.rdbuf();
+	std::string why;
+	const auto lab = lab::Lab::load(text.str(), why);
+	if (!lab) {
+		std::printf("%s: refused: %s\n", path, why.c_str());
+		return 1;
+	}
+	const std::string again = lab->save();
+	const auto reloaded = lab::Lab::load(again, why);
+	if (!reloaded) {
+		std::printf("%s: saved again, refused: %s\n", path, why.c_str());
+		return 1;
+	}
+	const bool same = reloaded->digest() == lab->digest() && reloaded->save() == again;
+	const std::string format = nlohmann::json::parse(text.str()).value("format", "");
+	std::printf("%s: %s at step %lld, digest %s; saved again as chem-save/2, %s\n", path, format.c_str(), static_cast<long long>(lab->step()), lab->digest().c_str(),
+		same ? "the same lab" : "ANOTHER LAB");
+	return same ? 0 : 1;
+}
+
 // chem_tool state (Stage 177, GAME_SPEC §18 D6): the lab's state as declared, as JSON (what tools/check_lab_state.py
 // holds the structs' members to)
-int state(int, char **) {
+int state(int argc, char **argv) {
+	if (argc > 0) {
+		int worst = 0;
+		for (int k = 0; k < argc; ++k) {
+			worst = std::max(worst, check_save(argv[k]));
+		}
+		return worst;
+	}
 	nlohmann::json out = nlohmann::json::array();
 	for (const lab::DeclaredField &f : lab::declared_state()) {
 		out.push_back({ { "record", f.record }, { "key", f.key }, { "members", f.members }, { "digest", f.digest }, { "why", f.why }, { "stage", f.stage } });

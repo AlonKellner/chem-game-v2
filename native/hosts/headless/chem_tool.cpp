@@ -50,7 +50,8 @@ int usage() {
 						 "  schema [FORMAT]       the formats an author writes; one as JSON Schema 2020-12 (Stage 143)\n"
 						 "  schema --write DIR    every format's JSON Schema, into DIR (data/schema)\n"
 						 "  schema --check FORMAT FILE...  files checked against their format, each refusal named\n"
-						 "  state                 the lab's state as declared: every record's fields, their members, their digest (Stage 177)\n");
+						 "  state                 the lab's state as declared: every record's fields, their members, their digest (Stage 177)\n"
+						 "  state SAVE...         each save loaded, saved again and loaded again: the same lab (Stage 177)\n");
 	return 2;
 }
 

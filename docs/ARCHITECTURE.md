@@ -344,7 +344,7 @@ paragraph: a line break inside one reads as a space.
   `spectrum`, the band-count measurement;
   `tilt` and `vortex`, what lies in a vessel against its closed forms;
   `speed`, the screen's frame on the CPU at 1x, 60x and 600x and under a budget, scene by scene).
-  Stage 177: `state`, the lab's state as declared (JSON: every record's fields, their members, digest class and stage); `schema chem-save/2`.
+  Stage 177: `state`, the lab's state as declared (JSON: every record's fields, their members, digest class and stage); `state SAVE...` (each save loaded, saved again and loaded again: the same lab); `schema chem-save/2`.
   Stage 132: `pace EXPERIMENT [-v] [--to N]` (an experiment through its tutorial, sampled: a copy of the lab run ten seconds at the 10x step's cap, timed by the thread's CPU; its worst capacity as JSON), `tools/pace_survey.py` (every experiment side by side, the table); `converge` reads a length as a fraction.
   Stage 132: `pace`'s JSON with `most_steps` and `all_steps` (the run's own); `tools/check_pace.py` (a ctest `pace_<id>` each, from `data/pace.json`: the steps no more than a tenth over the record, the CPU's no less than half; `--record` from a survey; `pace_self_test`).
   Stage 154: a `pace` sample checks the first step of each frame (the 10x cap) against every invariant, as the screen does.
