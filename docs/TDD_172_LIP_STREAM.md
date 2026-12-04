@@ -29,7 +29,7 @@ and mechanism as the overflow surface tension. Surface tension should hold a liq
 | 172.9 | The stream one body with its vessel's liquid: a swept section, thin and as deep as the wet lip where it leaves, drawn into a thread as it falls; a member of the pouring vessel's complex, begun under its surface | done |
 | 172.10 | A small amount in a turned vessel gathers where the glass is lowest (a pool on any glass), and is seen to the last of it | done |
 | 172.11 | The GPU: O4 and the pour's cost again | open |
-| 172.12 | Docs; the commit gate and the pre-land; the user's second look | open |
+| 172.12 | Docs; the commit gate and the pre-land; the user's second look: **passed** (2026-12-04: "It looks much better! Approved, land and proceed.") | done |
 
 ## The user's first look (2026-12-04): failed
 
