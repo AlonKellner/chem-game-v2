@@ -1,5 +1,5 @@
 // predictions, reports, records, the debug panel, a step, lessons (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -304,10 +304,8 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 	std::vector<std::string> whats;
 	if (v.kind == "balance") {
 		whats = { "reads_g" };
-	} else if (v.kind == "led" || v.kind == "resistor") {
-		whats = { "amps" }; // (Stage 140)
-	} else if (v.kind == "multimeter" || v.kind == "supply") {
-		whats = { "volts", "amps" }; // (Stage 110; Stage 151 its mA input, a supply's)
+	} else if (const KindDef *kind = kind_def(v.kind); kind != nullptr && !kind->reads.empty()) {
+		whats.assign(kind->reads.begin(), kind->reads.end()); // (Stage 140, 110, 151; Stage 183 its lab entry's readings)
 	} else if (v.kind == "spectrophotometer") {
 		whats = { "absorbance" }; // (Stage 55)
 	} else if (v.kind == "vessel") {

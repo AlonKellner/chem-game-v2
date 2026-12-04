@@ -14,10 +14,8 @@ import sys
 # the kinds written as components (kinds.cpp's KINDS), as the enum and the bench name them
 KINDS = {'Electrode': 'electrode', 'Meter': 'multimeter', 'Supply': 'supply', 'Led': 'led', 'Resistor': 'resistor'}
 # where a kind may be named: its entry, its components' code (the circuit's), the declarations (the enum and its names,
-# the state's records, the formats' tables)
-ALLOWED = {'kinds.cpp', 'kinds.hpp', 'lab_circuit.cpp', 'lab_impl.hpp', 'state_tables.cpp', 'schema_tables.cpp'}
-# (Stage 183 moves the screen's: until then its files name the kinds)
-SCREEN = re.compile(r'^ui[_.]')
+# the state's records, the formats' tables), and the screen's entries (Stage 183)
+ALLOWED = {'kinds.cpp', 'kinds.hpp', 'lab_circuit.cpp', 'lab_impl.hpp', 'state_tables.cpp', 'schema_tables.cpp', 'ui_kinds.cpp', 'ui_kinds.hpp'}
 
 
 def code_of(text):
@@ -43,7 +41,7 @@ def check(sources):
 		name = os.path.basename(path)
 		for kind, line in tests_in(text):
 			files[kind].add(name)
-			if name not in ALLOWED and not SCREEN.match(name):
+			if name not in ALLOWED:
 				wrong.append('%s:%d: tests a kind written as components (%s): ask its entry (kinds.hpp: kind_def, is_rod)' % (path, line, kind))
 	return wrong, files
 

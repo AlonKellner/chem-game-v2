@@ -2,14 +2,14 @@
 // begins a lead from it (or takes off the lead on it); a press on an electrode then clips it there (its place to locate:
 // "clip:zinc", the rod's top), or on another jack plugs it in there. (Stage 140) A press on a rod's clip begins a lead
 // from the rod. Any other press lets a begun lead go.
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
 auto Ui::Impl::press_lead(float x, float y) -> bool {
 	for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &m = view.items[static_cast<size_t>(i)];
-		if ((m.kind != "multimeter" && m.kind != "supply" && m.kind != "led" && m.kind != "resistor") || m.place != "bench") {
+		if (const UiKind *kind = ui_kind(m.kind); kind == nullptr || kind->jacks == nullptr || m.place != "bench") { // (Stage 183) a kind with jacks
 			continue;
 		}
 		for (const Jack &j : jacks_of(m.kind, rect(i))) {
@@ -41,7 +41,7 @@ auto Ui::Impl::press_lead(float x, float y) -> bool {
 		// joined rod to rod in series
 		for (int i = 0; i < supply_base && i < static_cast<int>(view.items.size()); ++i) {
 			const ItemView &rod = view.items[static_cast<size_t>(i)];
-			if (rod.kind != "electrode" || (rod.place != "bench" && rod.place != "in")) {
+			if (!rod_kind(rod.kind) || (rod.place != "bench" && rod.place != "in")) {
 				continue;
 			}
 			const Rect r = rect(i);
@@ -55,10 +55,10 @@ auto Ui::Impl::press_lead(float x, float y) -> bool {
 	const std::string jack = lead_from;
 	lead_from.clear();
 	int at = item_at(x, y, -1, false, true); // (a rod stands in front of the vessel it is in)
-	if (at < 0 || view.items[static_cast<size_t>(at)].kind != "electrode") {
+	if (at < 0 || !rod_kind(view.items[static_cast<size_t>(at)].kind)) {
 		at = item_at(x, y);
 	}
-	if (at < 0 || at >= supply_base || view.items[static_cast<size_t>(at)].kind != "electrode") {
+	if (at < 0 || at >= supply_base || !rod_kind(view.items[static_cast<size_t>(at)].kind)) {
 		return false; // (let go: the press is its own)
 	}
 	const std::string &rod = view.items[static_cast<size_t>(at)].id;

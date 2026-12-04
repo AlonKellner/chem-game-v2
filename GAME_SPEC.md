@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.182.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.183.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3931,7 +3931,9 @@ input to them, and a session script is a list of them.
 - **A kind as its components** (Stage 182, `docs/TDD_182_KINDS.md`). The circuit's kinds (an electrode, a multimeter,
   a supply, an LED, a resistor) are each one entry (`kinds.cpp`): its name and footprint, whether it holds a cell,
   its terminals, what it reads and is set to, and how a bench builds it, what it is in the circuit, its view, its
-  report and its stated error. The lab asks the entry, not the kind (ctest `lab_kinds`).
+  report and its stated error. The lab asks the entry, not the kind (ctest `lab_kinds`). (Stage 183) And the screen
+  its own (`ui_kinds.cpp`): a kind's drawn size, its jacks (its ports, where), its body in the picture, its readout,
+  what a drag of it onto another item does.
 - **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
   text exactly), at the place that refuses; an id names one set of words wherever it is given (ctest
   `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group

@@ -1,5 +1,5 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -258,7 +258,7 @@ auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 
 auto Ui::Impl::supply_rects(int index, Rect &volts, Rect &amps) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	if (index != selected || v.kind != "supply" || v.place != "bench" || draft.edit != Draft::None) {
+	if (index != selected || !settable_kind(v.kind) || v.place != "bench" || draft.edit != Draft::None) { // (Stage 183: its lab entry's settings)
 		return false;
 	}
 	volts = Rect{ READOUT.x + 16, readout_top() + 90, 110, 30 };

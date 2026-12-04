@@ -257,8 +257,10 @@ public:
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
 
-private:
+	// (Stage 183) the screen's own, named by its kinds' entries (native/game/src/ui_kinds.hpp); complete only there
 	struct Impl;
+
+private:
 	explicit Ui(std::unique_ptr<Impl> impl);
 	std::unique_ptr<Impl> impl_;
 };
