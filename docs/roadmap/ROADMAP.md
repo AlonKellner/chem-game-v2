@@ -123,6 +123,12 @@ measured results move, shown for approval.
 | T-DEV-2 | Documents of the present, written by each stage that rebuilds a part; one list of every Open | with each stage | — | R-DOC-1 |
 | T-DEV-3 | Test ids that do not move; shared helpers; the solver's properties in place of long plays (Bit) | M | T-CORE-5 | R-CORE-1 |
 | T-DEV-4 | The pace survey's samples also at the 100x step's cap, their record beside the 10x one (Bit) | S | — | R-CORE-1 |
+| T-DEV-5 | The machine for the people on it: long runs in the scheduler's utility class, main's verification once the machine is quiet, its longest sanitizer entries weekly (Bit). Stage 189 (`docs/TDD_189_QUIET_MACHINE.md`) | S | — | — |
+| T-DEV-6 | Cheaper rebuilds: the tests' translation units at -O1, single-target builds, the renderer's key out of the screen's shared header (Bit). Stage 190 | S | — | — |
+| T-DEV-7 | The gates on GitHub Actions, built: the run list sharded by cost, the machine-bound checks given CI knobs, macOS arm64 runners and a Linux digest probe (Bit). Stage 191 | M | — | R-CORE-3 |
+| T-DEV-8 | CI in shadow beside the local gates, every verdict compared (Bit). Stage 192 | S | T-DEV-7 | — |
+| T-DEV-9 | The switch: a land waits for CI's full release suite on its merge, main's sanitizers on CI, the local verifier retired (Bit). Stage 193 | M | T-DEV-8 | — |
+| T-DEV-10 | The CPU studies on CI: the convergence survey, the truth's pictures, the recolour frames, dispatched and their artifacts kept (Bit). Stage 194 | S | T-DEV-7 | — |
 | T-CORE-1 | The corpus of settled cells and a step's cost by process, through `chem_tool pace`; one step body (Bit). Stage 149 (`docs/TDD_149_CORPUS.md`), landed | S | Stage 132 landed | R-CORE-1 |
 | T-CORE-4 | Components derived from a reaction set, in play and in datagen; the guide watches components (Δ). Its first part (the routine, the table's fast reactions held to it; Bit) is Stage 150 (`docs/TDD_150_COMPONENTS.md`), landed. The guide's part began in Stage 161 (`docs/TDD_161_READ.md`): the share by what a rate reads, for what a vessel takes from an outlet; hidden heat by a cell's transforms. Stage 166 (`docs/TDD_166_GAS_SHARE.md`): a gas by who reads it (an open vessel's by its fraction, a closed one's by the whole gas) | M | T-CORE-1 | R-CORE-1 |
 | T-CORE-5 | The equilibrium solver alone: four standings, phases and activity models as data (Bit). Its open cell is Stage 152 (`docs/TDD_152_EQUILIBRIUM.md`), landed; the sealed cell, the pressed layer and the slopes are to come | L | T-CORE-4 | R-CORE-1, R-CORE-3 |

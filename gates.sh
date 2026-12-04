@@ -132,9 +132,11 @@ godot_gate() {
 	python3 -I tools/land.py check 2> /dev/null | head -3
 wall0=$(date +%s)
 load0=$(sysctl -n vm.loadavg 2>/dev/null | awk '{print $2}' || cut -d' ' -f1 /proc/loadavg 2>/dev/null)
-# the sanitizers' build and run, from the start, beside everything else
+# the sanitizers' build and run, from the start, beside everything else; (Stage 189) in the scheduler's utility class
+# (tools/qos.sh, GATE_ASAN_QOS: utility, background or none): it yields to every build and run a person waits on, and
+# takes every core when the machine is quiet. The sanitizers' tree holds no pace_* entry (no CPU floor to miss)
 if [ "$LEVEL" != commit ]; then
-	gate_bg asan make asan-gate
+	gate_bg asan tools/qos.sh "${GATE_ASAN_QOS:-utility}" make asan-gate
 fi
 gate core make core
 # (Stage 75) the step's cost, the demo played unchecked once (about a minute of one core), in instructions a step

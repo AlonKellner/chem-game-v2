@@ -10,7 +10,8 @@ entry reaches made again (`make impact-map`, tools/impact.py).
   verify_main.py daemon         # (started by `merged`) the loop below
 
 The loop (one daemon on the machine, a pid file):
-- a verification starts QUIET (600) seconds after the last merge to main;
+- a verification starts QUIET (1800; Stage 189, 600 before) seconds after the last merge to main, (Stage 189) once the
+  machine's load is under LOAD_MAX (its cores) or LOAD_WAIT (two hours) has passed waiting for it;
 - a merge while one runs neither stops it nor starts another;
 - when one ends, the next starts at once if main has been quiet for QUIET seconds and moved since what was verified,
   else once QUIET seconds have passed since the last merge;
@@ -18,6 +19,13 @@ The loop (one daemon on the machine, a pid file):
 It verifies in a worktree of its own (.claude/worktrees/verify-main, detached at the commit) and (Stage 123) takes a
 ticket in the gates' queue like `make gates`, at the gates' priority (nice 10): beside another full gate, each took twice
 as long. What changed is minutes (Stage 122), so a branch's `make gates` seldom waits long behind it.
+
+(Stage 189) Off the cores a person waits on: 2026-12-04 it ran 9 hours of 24, 4-5 cores at a time, after 14 lands, at a
+load of 42-48 on 12 cores (nice keeps no run off macOS's performance cores). So it starts once the machine is quiet (or
+after two hours of waiting), its sanitizer run is in the scheduler's utility class (gates.sh, tools/qos.sh: it yields to
+every interactive build and run), and under the sanitizers it leaves the entries over VERIFY_ASAN_MOST_S (600) seconds
+there (column.2, controller.4, alum_lab.3 and .4: 13 to 33 minutes each, a run's critical path) to the week's uncached
+run, which runs every entry.
 
 (Stage 122) What changed, not everything again: the result cache at the full level (an entry whose inputs, by what it
 reaches, passed a full verification is not run again: the same inputs give the same result), then the map of what each
@@ -41,9 +49,12 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-QUIET = int(os.environ.get("VERIFY_QUIET_S", "600"))
+QUIET = int(os.environ.get("VERIFY_QUIET_S", "1800"))
+LOAD_MAX = float(os.environ.get("VERIFY_LOAD_MAX", str(os.cpu_count() or 4)))
+LOAD_WAIT = int(os.environ.get("VERIFY_LOAD_WAIT_S", str(2 * 3600)))
+ASAN_MOST_S = os.environ.get("VERIFY_ASAN_MOST_S", "600")
 IDLE_OUT = int(os.environ.get("VERIFY_IDLE_OUT_S", str(24 * 3600)))
-TIME_LIMIT = int(os.environ.get("VERIFY_TIME_LIMIT_S", str(4 * 3600)))
+TIME_LIMIT = int(os.environ.get("VERIFY_TIME_LIMIT_S", str(6 * 3600)))  # (Stage 189: it yields, 4 h before)
 POLL = int(os.environ.get("VERIFY_POLL_S", "30"))
 UNCACHED_DAYS = float(os.environ.get("VERIFY_UNCACHED_DAYS", "7"))
 
@@ -151,6 +162,9 @@ def verify(sha):
     # (Stage 123) under the sanitizers, the cheapest entries that run every line the others run (the cover); the
     # week's uncached run, every entry
     env = dict(os.environ, LEVEL="full", GATE_CACHE="0" if uncached else "1", GATE_ASAN_COVER="0" if uncached else "1")
+    # (Stage 189) under the sanitizers, no entry over ASAN_MOST_S seconds there but in the week's uncached run
+    if not uncached and ASAN_MOST_S not in ("", "0"):
+        env["ASAN_OWN_MOST_S"] = ASAN_MOST_S
     for k in ("GATE_QUEUE", "GATE_QUEUE_HELD"):
         env.pop(k, None)
     with open(log, "w") as f:
@@ -200,15 +214,25 @@ def verify(sha):
     return result
 
 
-def decide(now, last_merge_at, main_tip, verified):
+def decide(now, last_merge_at, main_tip, verified, load=0.0):
     """What the loop does, between verifications (one runs at a time, so a merge during one waits for it to end):
-    ("verify", 0) now, or ("wait", seconds): main verified already, or merged less than QUIET seconds ago."""
+    ("verify", 0) now, or ("wait", seconds): main verified already, or merged less than QUIET seconds ago, or (Stage 189)
+    the machine busier than LOAD_MAX and not yet LOAD_WAIT seconds past the quiet."""
     if not main_tip or main_tip == verified:
         return ("wait", POLL)
     quiet_for = now - (last_merge_at or 0)
-    if quiet_for >= QUIET:
-        return ("verify", 0)
-    return ("wait", min(POLL, QUIET - quiet_for + 1))
+    if quiet_for < QUIET:
+        return ("wait", min(POLL, QUIET - quiet_for + 1))
+    if load > LOAD_MAX and quiet_for - QUIET < LOAD_WAIT:
+        return ("wait", POLL)
+    return ("verify", 0)
+
+
+def load1():
+    try:
+        return os.getloadavg()[0]
+    except OSError:
+        return 0.0
 
 
 def own_code(me):
@@ -235,7 +259,7 @@ def daemon():
             os.execv(sys.executable, [sys.executable, "-I", me, "daemon"])
         last = read("last_merge.json", {})
         main_tip = git("rev-parse", "main", cwd=primary())
-        what, seconds = decide(time.time(), last.get("at"), main_tip, read("status.json", {}).get("sha"))
+        what, seconds = decide(time.time(), last.get("at"), main_tip, read("status.json", {}).get("sha"), load1())
         if what == "verify":
             verify(main_tip)
             idle_since = time.time()
@@ -251,9 +275,15 @@ def self_test():
     assert decide(1000, 1000 - q + 5, "b", "a")[0] == "wait"             # merged 595 s ago: waits
     assert decide(1000, 1000 - q, "b", "a") == ("verify", 0)             # 600 s quiet, moved: verifies
     assert decide(1000, 1000 - 2 * q, "a", "a")[0] == "wait"             # quiet, but main verified as it is: waits
-    assert decide(1000, None, "b", None) == ("verify", 0)                # never verified, no merge noted: verifies
+    assert decide(10**6, None, "b", None) == ("verify", 0)                # never verified, no merge noted: verifies
     w = decide(1000, 1000 - 100, "b", "a")                               # merged 100 s ago: waits at most a poll
     assert w[0] == "wait" and 0 < w[1] <= POLL
+    # (Stage 189) a busy machine: waits, up to LOAD_WAIT past the quiet; a quiet one, at once
+    busy = LOAD_MAX + 1
+    assert decide(1000, 1000 - q, "b", "a", busy) == ("wait", POLL)      # quiet just now, the load high: waits
+    assert decide(1000, 1000 - q - LOAD_WAIT, "b", "a", busy) == ("verify", 0)  # waited LOAD_WAIT for it: verifies
+    assert decide(1000, 1000 - q, "b", "a", LOAD_MAX - 1) == ("verify", 0)      # quiet and the load low: verifies
+    assert decide(10**6, None, "b", None, busy) == ("verify", 0)          # no merge noted: long past the wait
     # (Stage 122) the entries a verification ran, from its gates' log directory
     import tempfile
     with tempfile.TemporaryDirectory() as d:
@@ -280,6 +310,9 @@ def status():
         wait = max(0, QUIET - (time.time() - last["at"]))
         print(f"verify: last merge {last['sha'][:9]} at {time.strftime('%m-%d %H:%M', time.localtime(last['at']))}"
               + (f"; the next verification in {int(wait // 60)} min at the earliest" if wait else ""))
+        if not wait and not (running and alive(running.get("pid"))) and load1() > LOAD_MAX:
+            print(f"verify: waiting for the load ({load1():.0f}) to fall under {LOAD_MAX:.0f}, at most until "
+                  + time.strftime('%H:%M', time.localtime(last["at"] + QUIET + LOAD_WAIT)))
     print("verify: the verifier " + ("is running" if daemon_pid() else "is not running (make land starts it)"))
     return 0
 
