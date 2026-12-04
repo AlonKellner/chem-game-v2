@@ -100,7 +100,10 @@ inline constexpr double REPOSE = 0.7, PACKING = 0.5;
 // little of a wetting liquid lies in the corner). In an upright vessel with a level floor and no sediment, a
 // liquid that has an angle on dry glass and is too little to reach the floor's end as thick as a puddle is a pool
 // on the floor's middle (surface::pool); from the volume that brings its foot there to twice that, it goes over
-// to the level surface (Lying::to_wall).
+// to the level surface (Lying::to_wall). (Stage 172) In a turned vessel, at the end of the level's line that is the
+// pouring lip's, the liquid stands over the lip as over a floor's edge (its edge down toward the lip from what it
+// stands over it, by a puddle's thickness or a capillary length at most); under the lip, its edge climbs no higher
+// than the lip.
 Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of = {});
 
 // The turn at which nothing is held below the lip (the vessel is poured out), and what it holds below its lip

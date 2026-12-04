@@ -808,9 +808,28 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 		const auto foot_at = [&](double deep_here) {
 			return pool_edge.height < 0.0 ? surface::Arc{ -deep_here, pool_edge.width * deep_here / -pool_edge.height } : surface::Arc{};
 		};
+		// (Stage 172) At the end of the level's line that is the pouring lip's, a turned vessel's liquid stands over
+		// the lip as over a floor's edge: its edge goes down to the lip from what it stands over it, in the
+		// proportions of a puddle's (`lip_wide`: its width for a height of one), by no more than a puddle's
+		// thickness or a capillary length (`lip_most`: over a lip it stands deeper than that it runs as deep as it
+		// stands, and its surface does not come down to the lip); under the lip, it climbs no higher than the lip.
+		bool lipped = false, lip_hi = true;
+		double lip_wide = 1.0, lip_most = 0.0;
 		const auto edge_at = [&](double level, double depth, const Cut &c, surface::Arc &e_lo, surface::Arc &e_hi) {
 			e_lo = wall_lo;
 			e_hi = wall_hi;
+			if (lipped) {
+				surface::Arc &at_lip = lip_hi ? e_hi : e_lo;
+				const double over_lip = level - l.lip_level;
+				if (over_lip > 0.0) {
+					const double down_by = std::min(over_lip, lip_most);
+					at_lip = surface::Arc{ -down_by, lip_wide * down_by };
+				} else if (at_lip.height > -over_lip) {
+					const double by = -over_lip / at_lip.height;
+					at_lip.height *= by;
+					at_lip.width *= by;
+				}
+			}
 			const double up = std::max(l.highest - level, 0.0), down = 0.5 * depth;
 			for (surface::Arc *a : { &e_lo, &e_hi }) {
 				const double most = a->height > 0.0 ? up : down;
@@ -923,6 +942,13 @@ Lying lying_made(const glass::Vessel &vessel, double turn, double liquid_cm3, do
 				}
 				wall_lo = surface::arc(of.length, slope_lo, of.wall_cos, here.half);
 				wall_hi = surface::arc(of.length, slope_hi, of.wall_cos, here.half);
+				if (std::fabs(f.s) >= 1e-12) { // (Stage 172) turned: which end is the lip's
+					lipped = true;
+					lip_hi = std::hypot(here.x1 - l.lip_x, here.y1 - l.lip_y) <= std::hypot(here.x0 - l.lip_x, here.y0 - l.lip_y);
+					const surface::Arc floor_edge = surface::arc(of.length, 0.0, of.dry_cos, 1e9);
+					lip_wide = floor_edge.height < 0.0 ? floor_edge.width / -floor_edge.height : 1.0;
+					lip_most = std::max(surface::puddle(of), of.length);
+				}
 			}
 			if (pool_most > 0.0) {
 				const double t = std::min(std::max((liquid_cm3 - pool_most) / pool_most, 0.0), 1.0);

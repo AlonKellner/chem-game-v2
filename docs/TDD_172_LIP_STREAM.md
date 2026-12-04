@@ -1,0 +1,79 @@
+# TDD 172: A lip holds, and a stream as drawn (Stage 172)
+
+## The request
+
+The user, 2026-12-03 (`docs/roadmap/ROADMAP.md`, T-LIQ-2; R-LIQ-2 and its part of R-LIQ-8):
+
+> Better pouring liquid animation: Currently it's visually pleasing on its own, but it's not aligned with the lip
+> of the pouring liquid, it looks like it's pouring toward us, but the vessel itself is tilting sideways. I want
+> ... a new and improved one, which will appear to start at the actual edge, connect smoothly to the liquid surface
+> and connect downwards. The pour path should end at the liquid/solid surface below.
+
+and, asked whether a pour may miss: "The liquid should always meet the first target vessel surface exactly on the
+center. If needed, the pouring vessel will move to make sure that happens. I am fine with simplifying and assuming
+vertical pouring with no arcs, but it should connect smoothly to the pouring vessel surface, exactly the same manner
+and mechanism as the overflow surface tension. Surface tension should hold a liquid in the pouring vessel if needed."
+
+## Phases
+
+| Phase | Work | State |
+|-------|------|-------|
+| 172.1 | The lab: a dry lip holds a puddle's thickness (`lip_hold_cm`, `Item::runs`, saved); its test | done |
+| 172.2 | The stream: its shoulder a path's body with no glass; its column onto the middle of the first surface under it (`lands_at`); the pouring vessel stands so (`stream_reach`, `drawn`), held by a hand or by a command | done |
+| 172.3 | In the pouring vessel the liquid's edge at the lip goes down to the lip (`contents::lying`) | done |
+| 172.4 | An outlet's stream (`ItemView::drains_ml_s`) | done |
+| 172.5 | Tests: the hold; a stream on the middle and down to the surface; into an empty vessel; a burette's | done |
+| 172.6 | The GPU: O4 and the pour's cost; docs; the commit gate and the pre-land; the user's look at it | open |
+
+## What it does
+
+- **A lip holds.** The same law as a pool's (Stage 165): liquid goes over dry glass only as thick as a puddle of
+  it. A tilted vessel's liquid stands over its lip, a low bulge, until it is that thick there (the demo's acid:
+  1.64 mm); then it lets go and runs under all its head, on down to the lip. Ethanol, which wets dry glass, is
+  not held.
+- **The stream** leaves along the lip with its foot on it, turns straight down on a shoulder (an arc of twice its
+  head over the lip: the radius of a thrown stream's path where it starts, `v² / g`), and falls as the column it
+  was, thinning. The shoulder is one body: a bent column, the shape a tube's path makes, its wall a hundredth of a
+  millimetre of nothing (its item has no wall, so its wall's index is air's).
+- **On the middle.** The column's axis is the middle of the vessel poured into, and it ends on the first surface
+  there: the liquid's (with Stage 165's shape: a vortex's foot, a pool's top), a pile's top, or the floor. The
+  pouring vessel is placed so, as its head and its turn change; a vessel held by a command (a play, a script's
+  `hold`) stands where a hand would hold it.
+- **Outlets.** An open burette, a pipette, a funnel and a filter crucible show what runs from their tips.
+- **No record moves:** the sessions pour by script, which is not held.
+
+## What was found on the way
+
+- **A lip's edge as deep as the head** was wrong and frail: at full tilt the liquid stands centimetres over the
+  lip, and an edge that deep, shared round the surface between its two ends, dipped the whole surface along the
+  walls (and sent one ray in twelve of the turned bottle another way in single precision, O15). The edge at the lip
+  is a puddle's thickness or a capillary length deep at most.
+- **A shoulder in a complex** with the vessel it leaves (a path's body that overlaps glassware joins its complex,
+  Stage 96) made the pouring frame a scene of groups, walked the nested way (`walks`, Stage 114, holds the cost
+  play to none). A stream's shoulder is of no complex (`OpticsBody::apart`).
+- **A vessel turned past level**: its mouth leans out over its lip, and a shoulder begun at the lip began inside
+  it. Its path begins past the lip by what clears the mouth's plane.
+- **The stream's reach** is measured from the lip as it is turned, not from the tip the vessel turns about: at
+  95 degrees the two differ by the rim's thickness, and a shoulder with 2 % to spare did not fit its path.
+
+## Why the stream's middle is straight
+
+The user allowed it ("I am fine with ... vertical pouring with no arcs"). The arc matters only in a fast pour (from
+a head of 5 mm a stream is 4 cm out after falling 10 cm) and its cost is a pour that misses a narrow mouth; the
+shoulder's reach grows with the head, which gives the look near the lip.
+
+## Open
+
+- **One thickness all round the shoulder**, and a round stream from the lip on: a real one is a sheet as wide as
+  the wet lip that draws into a thread. Where the shoulder ends its column begins a little thinner (a step under a
+  pixel at 1x).
+- **A lip's hold is a puddle's**, whatever the lip's shape and turn: a sharp rim pins more (an edge holds the
+  contact line until the liquid's angle is met on its far face), and a wet lip none at all. The lip is dry the
+  moment nothing stands over it: no drop hangs (T-LIQ-3's).
+- **The shoulder's start** is inside the mouth, at the lip as it is turned; with a thick rim (the bottle's bead)
+  the stream is drawn through the bead's glass, not round it.
+- **A pour that begins** jumps the vessel by its shoulder's reach as the lip lets go (twice the hold: 3 mm).
+- **Sediment alone** (a dry powder's pour) and an upside-down vessel's stream have no shoulder: a column from
+  where they leave.
+- **The lip's hold is not in a script's pour** (its rate is the vessel's calibrated one), nor in the kernel's
+  overflow at a brim (T-LIQ-4's).

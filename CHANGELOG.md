@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 172; a lip holds its liquid, and a stream leaves it round a shoulder onto the middle of what is under it)
+
+- `docs/TDD_172_LIP_STREAM.md` (GAME_SPEC §13 A pour by hand: A lip holds; §12.3 A stream; §20; the roadmap's
+  T-LIQ-2, R-LIQ-2). **A pour by hand changes; no record moves** (the sessions' pours are scripts', which are as
+  they were). A dry lip holds its liquid back until it stands a puddle's thickness over it (water 1.7 mm, by the
+  law of Stage 165), then lets go and runs on down to the lip. In the picture the liquid goes down to the lip in the
+  pouring vessel, the stream leaves along the lip and turns straight down on a shoulder (an arc of twice its head,
+  a bent column with no glass), and comes down on the middle of the first surface under it: the liquid's, a
+  vortex's foot, a pool's top, a pile's, the floor. The pouring vessel stands so that it does. A burette's, a
+  pipette's and a funnel's outlets have their streams.
+- New: `ItemView::drains_ml_s`; a save's `pours.runs` (written when set).
+
 ## 0.167.1 (2026-12-03, Stage 165; a liquid's surface as a shape: a meniscus at the glass, a pool on a floor)
 
 - `docs/TDD_165_SURFACE.md` (GAME_SPEC §11 A liquid's surface at rest, §18 H1 and H3, §20; the roadmap's T-LIQ-1,

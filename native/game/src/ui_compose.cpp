@@ -478,71 +478,143 @@ auto Ui::Impl::compose() -> void {
 	// A pour's stream (Stage 27; Stage 31): a column of what pours, from the lip or the mouth it leaves straight
 	// down to where it lands, thinning as it falls faster: what passes a second is the same at every height,
 	// so its radius there is sqrt(Q / (pi sqrt(v0^2 + 2 g y))). In short lengths, each as wide as it is there.
+	// (Stage 172, GAME_SPEC §12.3, A stream) Over a lip it leaves along the lip and turns down on its shoulder, an arc
+	// (a bent column: a path's shape, with no glass); it comes down on the middle of the first surface under it (the
+	// liquid there, a vortex's foot, a pool's top, a pile's, the floor). An outlet's stream falls from its tip.
 	streams.clear();
-	streams.reserve(view.items.size() * static_cast<size_t>(STREAM_LENGTHS));
-	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
-		const ItemView &v = view.items[static_cast<size_t>(i)];
-		const double bulk = v.pours_solid_ml_s / contents::PACKING, runs = v.pours_ml_s + bulk;
-		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
-		if (v.pours_into < 0 || !(runs > 0.0) || made == nullptr) {
-			continue;
-		}
-		const ItemView &t = view.items[static_cast<size_t>(v.pours_into)];
-		const Rect from_r = drawn(i), to_r = drawn(v.pours_into);
+	stream_tubes.clear();
+	streams.reserve(view.items.size() * static_cast<size_t>(STREAM_LENGTHS + 1));
+	stream_tubes.reserve(view.items.size());
+	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none)
+	const auto lands_at = [&](int target, const Rect &to_r) {
+		const ItemView &t = view.items[static_cast<size_t>(target)];
 		float land = to_r.y + to_r.h;
 		if (const glass::Vessel *g = t.glassware.empty() ? nullptr : glass::find(t.glassware, t.nominal_ml); g != nullptr) {
-			land -= static_cast<float>(g->level(t.condensed_ml) * to_r.w / (2.0 * g->widest()));
-		}
-		// where it leaves: an upside-down vessel's mouth; by hand, the lip, turned with the vessel
-		const double px_per_cm = from_r.w / (2.0 * made->widest());
-		float x = from_r.cx(), top = from_r.y + from_r.h;
-		double leaves = 0.0; // its speed as it leaves, cm/s
-		if (v.inverted) {
-			const double bore = 0.5 * made->cap_bore * std::sqrt(std::max(v.cap, 1e-6) * 0.61);
-			leaves = runs / (STREAM_PI * bore * bore);
-		} else {
-			float lx = 0, ly = 0, tx = 0, ty = 0, angle = 0, pivot_x = 0, pivot_y = 0;
-			if (!lip_in(i, side_of(i), lx, ly, tx, ty) || !turned(i, from_r, angle, pivot_x, pivot_y)) {
-				continue;
+			const double sediment = (1.0 - (t.liquid_ml > 0.0 ? std::min(std::max(t.suspended, 0.0), 1.0) : 0.0)) * t.solid_ml;
+			const contents::Lying l = contents::lying(*g, 0.0, std::max(t.condensed_ml - sediment, 0.0) + t.displaced_ml, sediment, t.vortex, 1,
+					surface::Liquid{ t.capillary_cm, t.wall_cos, t.dry_cos });
+			double top = g->floor;
+			if (l.liquid) {
+				// (its surface on the axis: under the level by its vortex, or by what a narrow surface's cap dips)
+				top = std::max(top, l.liquid_level - l.vortex.height + (l.pooled ? 0.0 : surface::over(l.edge_lo, l.edge_hi, l.foot_across, 0.0, 0.0)));
 			}
-			const float dx = lx - tx, dy = ly - ty;
-			x = pivot_x + dx * std::cos(angle) - dy * std::sin(angle);
-			top = pivot_y + dx * std::sin(angle) + dy * std::cos(angle);
-			leaves = std::sqrt(2.0 * contents::GRAVITY * std::max({ v.head_cm, 0.05 }));
+			if (l.solid) {
+				top = std::max(top, l.solid_level + l.pile.height);
+			}
+			land -= static_cast<float>(top * to_r.w / (2.0 * g->widest()));
 		}
+		return land;
+	};
+	// a stream's liquid, as its vessel's (a solution's colour is its concentration's, a suspension's haze its particles')
+	const auto of_stream = [&](const ItemView &v, const std::string &id, bool powder, double cm3) {
+		ItemView stream;
+		stream.id = id;
+		stream.kind = "vessel";
+		stream.place = "bench";
+		stream.celsius = v.celsius;
+		stream.volume_ml = stream.condensed_ml = cm3;
+		stream.liquid_ml = powder ? 0.0 : v.liquid_ml;
+		// (with the liquid goes the share of the solids it holds up, a haze in it; sediment running with it too)
+		const bool hazy = !powder && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
+		stream.solid_ml = powder ? stream.volume_ml * 1000.0 : hazy ? v.solid_ml : 0.0;
+		stream.suspended = hazy ? (v.pours_solid_ml_s > 0.0 ? 1.0 : v.suspended) : 0.0;
+		for (const SubstanceView &c : v.contents) {
+			if (!c.wall && (powder ? c.phase == 's' : c.phase == 'l' || c.phase == 'a' || (c.phase == 's' && hazy))) {
+				stream.contents.push_back(c);
+			}
+		}
+		return stream;
+	};
+	// a column from `top` to `land` on the axis x: in lengths, each as wide as the stream is there, `fell` cm under
+	// where it left at the speed `leaves`
+	const auto column = [&](const ItemView &v, const std::string &id, float x, float top, float land, double runs, double leaves, double fell, double px_per_cm, bool powder, int layer) {
 		if (land <= top + 2.0f) {
-			continue;
+			return;
 		}
-		const bool powder = !(v.pours_ml_s > 0.0); // sediment alone: a column of it
 		const int lengths = std::max(1, std::min(STREAM_LENGTHS, static_cast<int>((land - top) / 8.0f)));
 		for (int k = 0; k < lengths; ++k) {
 			const float y0 = top + (land - top) * static_cast<float>(k) / static_cast<float>(lengths), y1 = top + (land - top) * static_cast<float>(k + 1) / static_cast<float>(lengths);
-			const double fallen = 0.5 * (y0 + y1 - 2.0f * top) / px_per_cm;
+			const double fallen = fell + 0.5 * (y0 + y1 - 2.0f * top) / px_per_cm;
 			const double radius = std::sqrt(runs / (STREAM_PI * std::sqrt(leaves * leaves + 2.0 * contents::GRAVITY * fallen)));
 			const float width = static_cast<float>(std::max(2.0 * radius * px_per_cm, 1.0));
-			ItemView stream;
-			stream.id = v.id + "~stream" + (k > 0 ? std::to_string(k) : std::string());
-			stream.kind = "vessel";
-			stream.place = "bench";
-			stream.celsius = v.celsius;
-			// a column full of it, as thick as it is wide; what it holds as its vessel does (a solution's colour is
-			// its concentration's, a suspension's haze its particles' in that much liquid)
+			// a column full of it, as thick as it is wide
 			const double across = width / px_per_cm;
-			stream.volume_ml = stream.condensed_ml = STREAM_PI * across * across / 4.0 * (y1 - y0) / px_per_cm;
-			stream.liquid_ml = powder ? 0.0 : v.liquid_ml;
-			// (with the liquid goes the share of the solids it holds up, a haze in it; sediment running with it too)
-			const bool hazy = !powder && (v.pours_solid_ml_s > 0.0 || v.suspended > 0.0);
-			stream.solid_ml = powder ? stream.volume_ml * 1000.0 : hazy ? v.solid_ml : 0.0;
-			stream.suspended = hazy ? (v.pours_solid_ml_s > 0.0 ? 1.0 : v.suspended) : 0.0;
-			for (const SubstanceView &c : v.contents) {
-				if (!c.wall && (powder ? c.phase == 's' : c.phase == 'l' || c.phase == 'a' || (c.phase == 's' && hazy))) {
-					stream.contents.push_back(c);
-				}
-			}
-			streams.push_back(stream);
+			streams.push_back(of_stream(v, id + (k > 0 ? std::to_string(k) : std::string()), powder, STREAM_PI * across * across / 4.0 * (y1 - y0) / px_per_cm));
 			OpticsBody body{ &streams.back(), x - width / 2.0f, y0, width, y1 - y0 };
-			body.layer = i == drag && (moved || carrying) ? 1 : 0;
+			body.layer = layer;
 			bodies.push_back(body);
+		}
+	};
+	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
+		const ItemView &v = view.items[static_cast<size_t>(i)];
+		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+		if (made == nullptr || hidden(i)) {
+			continue;
+		}
+		const int layer = i == drag && (moved || carrying) ? 1 : 0;
+		// an outlet's stream (Stage 172): from its tip, the vessel's foot on its axis, at the speed its bore gives it
+		if (v.drains_to >= 0 && v.drains_ml_s > 0.0 && made->tip_bore > 0.0 && v.drains_to < static_cast<int>(view.items.size())) {
+			const Rect from_r = drawn(i), to_r = drawn(v.drains_to);
+			const double px_per_cm = from_r.w / (2.0 * made->widest());
+			column(v, v.id + "~stream", from_r.cx(), from_r.y + from_r.h, lands_at(v.drains_to, to_r), v.drains_ml_s, v.drains_ml_s / (STREAM_PI * 0.25 * made->tip_bore * made->tip_bore), 0.0, px_per_cm, false, layer);
+			continue;
+		}
+		const double bulk = v.pours_solid_ml_s / contents::PACKING, runs = v.pours_ml_s + bulk;
+		if (v.pours_into < 0 || !(runs > 0.0)) {
+			continue;
+		}
+		const Rect from_r = drawn(i), to_r = drawn(v.pours_into);
+		const float land = lands_at(v.pours_into, to_r);
+		const double px_per_cm = from_r.w / (2.0 * made->widest());
+		const bool powder = !(v.pours_ml_s > 0.0); // sediment alone: a column of it
+		if (v.inverted) { // an upside-down vessel's mouth
+			const double bore = 0.5 * made->cap_bore * std::sqrt(std::max(v.cap, 1e-6) * 0.61);
+			column(v, v.id + "~stream", from_r.cx(), from_r.y + from_r.h, land, runs, runs / (STREAM_PI * bore * bore), 0.0, px_per_cm, powder, layer);
+			continue;
+		}
+		// by hand: over the lip, turned with the vessel
+		float lx = 0, ly = 0, tx = 0, ty = 0, angle = 0, pivot_x = 0, pivot_y = 0;
+		if (!lip_in(i, side_of(i), lx, ly, tx, ty) || !turned(i, from_r, angle, pivot_x, pivot_y)) {
+			continue;
+		}
+		const float dx = lx - tx, dy = ly - ty;
+		const float lip_x = pivot_x + dx * std::cos(angle) - dy * std::sin(angle), lip_y = pivot_y + dx * std::sin(angle) + dy * std::cos(angle);
+		const double leaves = stream_speed(v.head_cm);
+		// its shoulder: from over the lip, along it, round an arc and down; the stream as thick as it is half way round
+		const double radius = shoulder_cm(v.head_cm, runs), tail = 0.05;
+		const float axis = pivot_x + stream_reach(i);
+		const double thick = stream_thick(v.head_cm, runs), clear = stream_clear(v.head_cm, runs, v.turn);
+		const float rides = lip_y - static_cast<float>(0.5 * thick * px_per_cm); // its middle over the lip, its foot on it
+		bool shouldered = false;
+		if (!powder && radius > 0.51 * thick && thick * px_per_cm >= 0.5) {
+			const double x0 = bench_cm_x(lip_x) + side_of(i) * clear, x1 = bench_cm_x(axis), z0 = bench_cm_z(rides);
+			const tubing::Point points[3] = { tubing::Point{ x0, z0 }, tubing::Point{ x1, z0 }, tubing::Point{ x1, z0 - radius - tail } };
+			OpticsTube tube;
+			tube.path = tubing::plane_path(points, radius);
+			if (tube.path.good()) {
+				tube.bore = thick * 0.01;
+				tube.wall = 1e-5; // (a path's shape has a wall: this one a hundredth of a millimetre of nothing, its item having none)
+				OpticsTube::Slug whole;
+				whole.to = tube.path.length();
+				whole.liquid = true;
+				tube.slugs.push_back(whole);
+				stream_tubes.push_back(std::move(tube));
+				streams.push_back(of_stream(v, v.id + "~lip", false, STREAM_PI * thick * thick / 4.0 * 100.0 * stream_tubes.back().path.length()));
+				OpticsBody shoulder;
+				shoulder.item = &streams.back();
+				shoulder.tubing = &stream_tubes.back();
+				shoulder.x = BENCH.x; // (a path's body: the bench's own origin, as a tubing's)
+				shoulder.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
+				shoulder.layer = layer;
+				shoulder.apart = true;
+				bodies.push_back(shoulder);
+				shouldered = true;
+			}
+		}
+		if (shouldered) {
+			column(v, v.id + "~stream", axis, rides + static_cast<float>((radius + tail) * px_per_cm), land, runs, leaves, radius + tail, px_per_cm, powder, layer);
+		} else {
+			column(v, v.id + "~stream", lip_x, lip_y, land, runs, leaves, 0.0, px_per_cm, powder, layer);
 		}
 	}
 	// (Stage 79) a tube between two syringes' nozzles, hanging between them

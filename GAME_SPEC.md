@@ -2869,6 +2869,27 @@ of every ray through its area, and its colour is their average (a box filter).
   height, so its radius there is `sqrt(Q / (π sqrt(v0² + 2 g y)))`, from the speed it leaves at
   (over a lip, `sqrt(2 g head)`). Drawn in short lengths, each as wide as it is there; its spectra
   its liquid's, hazy with what it carries; a dry powder's is a column of the powder.
+  (Stage 172; the user, 2026-12-03: "appear to start at the actual edge, connect smoothly to the
+  liquid surface and connect downwards", its centre straight down onto "the first target vessel
+  surface exactly on the center. If needed, the pouring vessel will move".)
+  - **At the lip.** In the pouring vessel the liquid's surface goes down toward the lip from what
+    it stands over it, its edge there a puddle's (§11) and no deeper than a puddle is thick or a
+    capillary length: held, a low bulge at the lip; let go, the same edge running on as the
+    stream (a liquid that stands deeper over its lip runs as deep as it stands). The stream leaves along the lip, its foot on it, and turns
+    straight down on its **shoulder**, an arc of the radius its speed gives it, `v0² / g`: twice
+    its head over the lip, no tighter than the stream is thick and 1.5 cm at most. The shoulder is
+    a bent column (a path's shape, as a tube's, with no glass), as thick as the stream is half
+    way round it; it begins at the lip (past it, for a vessel turned beyond level, by what clears
+    its mouth) and is traced by itself, as the stream's lengths are, of no complex with the
+    vessel it leaves.
+  - **Where it comes down.** On the middle of the first surface under it in the vessel it pours
+    into: the liquid's on its axis (under its level by a vortex's depth), a pool's top, a pile's,
+    or the floor. The pouring vessel stands so that it does: its lip's tip short of the middle by
+    the turned lip's own offset and the shoulder's reach, as its head changes; one held by a
+    command, not this hand, stands where a hand would hold it.
+  - **An outlet's stream** (a burette's and a pipette's tip, a funnel's stem, a filter crucible's)
+    falls from its tip, the vessel's foot on its axis, at the speed its bore gives what runs, onto
+    the middle of what stands under it.
 - **Beyond the screen** (Stage 30; Stage 33). A ray may land past the screen's edges (a turned
   vessel throws rays far): the wall's table has a row over the screen's rows and one under them,
   and cells to the left and to the right, all the room's wall beyond the screen (above). Far off
@@ -3895,6 +3916,12 @@ input to them, and a session script is a list of them.
     is an orifice under the head. One integral; never more in a step than stands over the lip, so
     the surface comes down to the lip and not under it. The vessels' own rates (below) are what
     their mouths pass under a head of 5 to 6 mm.
+    **A lip holds** (Stage 172; `docs/TDD_172_LIP_STREAM.md`; R-LIQ-2). A dry lip holds its liquid
+    back as a floor holds a puddle (§11, A liquid's surface at rest): nothing runs until the liquid
+    stands over the lip by a puddle's thickness of it as it is (water 1.7 mm; ethanol, which wets
+    dry glass, nothing; mercury 3.5 mm). Then it lets go and runs by the law above under all its
+    head, on down to the lip; once none stands over the lip, the lip is dry and holds again. One
+    flag a pour, saved. A script's pour and an upside-down one are not held.
     With the liquid goes what is dissolved in it and the share of its solids it holds up (§11);
     the sediment stays, **decanted**, until its flat section stands over the lip, and then runs by
     the same law, by itself; a dry powder pours so too.
@@ -5457,7 +5484,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
 | Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature | Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this |
-| A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), no surface tension at the lip (the last of it dribbles as the head falls, where a real lip holds a drop), the stream falls straight | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
+| A lip's hold and a stream as drawn (Stage 172): a lip holds a puddle's thickness whatever its turn and its shape, dry again the moment none stands over it, and lets go at once along its whole wet width; a stream's middle falls straight from its shoulder, which is a quarter of a circle of constant thickness, 1.5 cm at most; an outlet's stream is a thread at once, whatever its rate (no drops: T-LIQ-3) | A real lip's edge pins more than a puddle's thickness (some 3 to 5 mm of water over a sharp rim) and stays wet (the next pour starts at once, a drop hangs); a real stream keeps its sideways speed (an arc: 4 cm out in a fall of 10 cm from a head of 5 mm), clings under a lip at a trickle, and is a sheet as wide as the wet lip before it draws into a thread |
+| A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), the last of it dribbles as the head falls, the stream falls straight (Stage 172: a dry lip holds, above) | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |
 | Sediment runs over a lip by the liquid's law | A powder really slides at once past its angle of repose, and not at all before it |
 | Boiling's bubbles are derived each step from a vessel's floor and its bulk, over the floor's whole area, as a haze (Stage 45) | A bulk that superheats, bumping and boiling chips are not modelled (the floor's onset has its hysteresis, Stage 53); bubbles rise in a column the floor's width, not narrowing with the vessel; at a strong flame the floor boils from the start (450 W through 34 cm² is more than convection carries at any bulk temperature); a bubble does not grow as the pressure falls up the column, nor merge |
 | The long-wave range (Stage 46): the room one temperature, its wall, cube and room in front a black body; fused silica for the lab's glass; grey emissivities; a flame a grey gas and its soot, calibrated; the sensor's response flat over 8–14 µm | A camera sees no hot thing in a glass's reflection; borosilicate's weaker Reststrahlen band reads a few per cent more emissive than silica's 0.79; a real flame's CO₂ and H₂O bands are lines, not grey |

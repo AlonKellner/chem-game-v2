@@ -1290,7 +1290,8 @@ TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over
 		const float *rect = &scene.table[static_cast<size_t>(L::HEADER_VECS + s * L::BODY_VECS + L::RECT) * 4];
 		float flask_x = 0, flask_y = 0;
 		p.at("item:flask", flask_x, flask_y);
-		CHECK(std::abs(rect[0] + rect[2] / 2.0f - flask_x) < 8.0f); // over the flask's mouth
+		CHECK(std::abs(rect[0] + rect[2] / 2.0f - flask_x) < 0.5f); // on the middle of the flask's mouth (Stage 172: it was within 8 px)
+		CHECK(body_of(scene, "acid~lip") >= 0); // (Stage 172) and its shoulder, from the lip round to it
 		CHECK(rect[2] >= 1.0f);
 		CHECK(rect[2] < 24.0f); // (well narrower than the bottle's mouth, 40 pixels)
 		// it thins as it falls: its last length is no wider than its first

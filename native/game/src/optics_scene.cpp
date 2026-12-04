@@ -474,6 +474,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 	// alone, as the walk finds it: traced with others its surfaces would be met past them)
 	const auto bends_in = [&](size_t i) {
 		const OpticsBody &b = resolved[i];
+		if (b.apart) {
+			return false; // (Stage 172: a stream's shoulder, by itself)
+		}
 		if (room.refraction && b.shape == OpticsBody::Item && b.item != nullptr && b.tubing != nullptr) {
 			return true; // (Stage 96: a tube's section is closed at its ends, as glassware is)
 		}
@@ -1409,6 +1412,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			const double *lie = &lies[static_cast<size_t>((at - HEADER_VECS) / BODY_VECS) * SHAPE_BLOCK * 4];
 			h = fnv(&lie[2], 2 * sizeof(double), h);
 			h = fnv(&lie[12], 16 * sizeof(double), h);
+			h = fnv(&lie[SURFACE_LIE], 12 * sizeof(double), h); // (Stage 172: and its surface's shape, Stage 165's)
 		}
 		put(at + IDS, 1, tag(h));
 		put(at + IDS, 2, first_line);

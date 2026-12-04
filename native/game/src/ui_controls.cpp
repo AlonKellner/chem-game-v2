@@ -608,8 +608,34 @@ auto Ui::Impl::turned(int index, const Rect &r, float &angle, float &pivot_x, fl
 	return true;
 }
 
+auto Ui::Impl::stream_reach(int index) const -> float {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	float w = 0, h = 0, lx = 0, ly = 0, tx = 0, ty = 0;
+	if (g == nullptr || v.inverted || v.pours_into < 0 || !lip_in(index, side_of(index), lx, ly, tx, ty)) {
+		return 0.0f;
+	}
+	size_of(v, w, h);
+	// from its tip (the pivot it turns about) to its lip as it is turned, and on past the lip by its shoulder
+	const double angle = side_of(index) * v.turn, across = (lx - tx) * std::cos(angle) - (ly - ty) * std::sin(angle);
+	const double runs = v.pours_ml_s + v.pours_solid_ml_s / contents::PACKING;
+	return static_cast<float>(across + side_of(index) * (1.02 * shoulder_cm(v.head_cm, runs) + stream_clear(v.head_cm, runs, v.turn)) * w / (2.0 * g->widest()));
+}
+
 auto Ui::Impl::drawn(int index) const -> Rect {
 	Rect r = rect(index);
+	if (index != drag && index >= 0 && view.items[static_cast<size_t>(index)].pours_into >= 0 && !view.items[static_cast<size_t>(index)].inverted &&
+			view.items[static_cast<size_t>(index)].place == "bench") {
+		// (Stage 172) held over a vessel by a command and not by this hand: where a hand would hold it, its stream
+		// coming down on the middle of what it pours into
+		float lx = 0, ly = 0, tx = 0, ty = 0;
+		if (lip_in(index, side_of(index), lx, ly, tx, ty)) {
+			const Rect over = rect(view.items[static_cast<size_t>(index)].pours_into);
+			r.x = over.cx() - stream_reach(index) - tx;
+			r.y = over.y - LIP_GAP - ty;
+		}
+		return r;
+	}
 	if (index == drag) {
 		const ItemView &v = view.items[static_cast<size_t>(index)];
 		if (v.place == "cabinet" || v.place == "outbox" || v.place == "trash") {
@@ -624,10 +650,11 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		r.y = py - grab_y;
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
-			// to where its tip is over the middle of the other's mouth, a little above it
+			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which
+			// comes down a little past its tip, on the middle)
 			const Rect over = rect(pour_over);
 			const float e = static_cast<float>(eased * eased * (3.0 - 2.0 * eased));
-			r.x += (over.cx() - tx - r.x) * e;
+			r.x += (over.cx() - stream_reach(index) - tx - r.x) * e;
 			r.y += (over.y - LIP_GAP - ty - r.y) * e;
 		}
 	} else if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {
