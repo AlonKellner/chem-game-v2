@@ -27,6 +27,7 @@
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
 #include "lab/walls.hpp"
+#include "state.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -438,39 +439,7 @@ struct Binned {
 	int col = -1, row = -1;
 };
 
-// a double as its bits, so that a save holds it exactly
-inline std::string bits(double v) {
-	static const char digits[] = "0123456789abcdef";
-	uint64_t u = 0;
-	static_assert(sizeof u == sizeof v);
-	std::memcpy(&u, &v, sizeof u);
-	std::string out = "f";
-	for (int shift = 60; shift >= 0; shift -= 4) {
-		out += digits[(u >> shift) & 0xf];
-	}
-	return out;
-}
-
-inline bool from_bits(const json &j, double &v) {
-	if (!j.is_string()) {
-		return false;
-	}
-	const std::string text = j.get<std::string>();
-	if (text.size() != 17 || text[0] != 'f') {
-		return false;
-	}
-	uint64_t u = 0;
-	for (size_t i = 1; i < text.size(); ++i) {
-		const char ch = text[i];
-		const int digit = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : -1;
-		if (digit < 0) {
-			return false;
-		}
-		u = u << 4 | static_cast<uint64_t>(digit);
-	}
-	std::memcpy(&v, &u, sizeof v);
-	return true;
-}
+// (Stage 177) a double as its bits: bits() and from_bits() are state.hpp's, with the codecs that write the save
 
 const char *const KIND_NAME[] = { "vessel", "balloon", "burner", "tray", "stopper", "viewer", "thermal", "balance", "spectrophotometer", "electrode", "multimeter", "supply", "led", "resistor" };
 const char *const PLACE_NAME[] = { "cabinet", "bench", "on", "under", "outbox", "trash", "in" };

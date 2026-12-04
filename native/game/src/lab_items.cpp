@@ -1,5 +1,6 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "state_tables.hpp"
 
 namespace lab {
 
@@ -432,43 +433,32 @@ auto Lab::Impl::slot_of(const json &c, int &slot, std::string &why) -> bool {
 auto Lab::Impl::goals_json(bool exact) const -> json {
 	json list = json::array();
 	for (const Goal &g : goals) {
-		list.push_back({ { "id", g.id }, { "name", g.name }, { "slot", g.slot }, { "game", g.game }, { "terms", terms_json(g.terms, exact) }, { "met", exact ? g.met : goal_met(g) } });
+		json o = json::object();
+		state::goal_record().write(g, o, state::Ctx{ 1, exact });
+		if (!exact) {
+			o["met"] = goal_met(g); // (a report: whether it is met now)
+		}
+		list.push_back(std::move(o));
 	}
 	return list;
 }
 
 auto Lab::Impl::goals_from(const json &list, int64_t count, std::string &why) -> bool {
+	if (!list.is_array()) {
+		why = "the save's goals are not a list";
+		return false;
+	}
 	for (const json &x : list) {
 		Goal g;
-		g.id = x.at("id").get<std::string>();
-		g.name = x.at("name").get<std::string>();
-		g.slot = x.at("slot").get<int>();
-		g.game = x.at("game").get<bool>();
-		g.met = x.at("met").get<bool>();
-		for (const json &t : x.at("terms")) {
-			json plain = t; // the values back from their bits
-			const auto back = [&](json &v) {
-				double d = 0.0;
-				if (!from_bits(v, d)) {
-					return false;
-				}
-				v = d;
-				return true;
-			};
-			if ((plain.contains("value") && !back(plain["value"])) || (plain.contains("values") && (!back(plain["values"][0]) || !back(plain["values"][1])))) {
-				why = "the save holds a number that is not one";
-				return false;
-			}
-			std::vector<GoalTerm> one;
-			if (!terms_from(json::array({ plain }), one, why)) {
-				return false;
-			}
-			g.terms.push_back(one[0]);
+		if (!x.is_object() || !state::goal_record().read(x, g, state::Ctx{}, why)) {
+			why = why.empty() ? "the save holds a goal that cannot be read" : why;
+			return false;
 		}
-		goals.push_back(g);
+		goals.push_back(std::move(g));
 	}
 	goals_made = count;
 	return true;
 }
+
 
 } // namespace lab

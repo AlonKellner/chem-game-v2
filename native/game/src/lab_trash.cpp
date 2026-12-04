@@ -1,5 +1,6 @@
 // the trash: binning, freezing, retiring, its JSON (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "state_tables.hpp"
 
 namespace lab {
 
@@ -181,7 +182,9 @@ auto Lab::Impl::trash_json(bool exact) const -> json {
 	json out = links_json(binned, binned_wires, binned_rigs, exact);
 	json list = json::array();
 	for (const Binned &b : trash) {
-		list.push_back({ { "id", b.id }, { "part", b.part }, { "at", { b.col, b.row } } });
+		json o = json::object();
+		state::binned_record().write(b, o, state::Ctx{ 1, exact });
+		list.push_back(std::move(o));
 	}
 	out["list"] = list;
 	return out;
@@ -189,7 +192,11 @@ auto Lab::Impl::trash_json(bool exact) const -> json {
 
 auto Lab::Impl::trash_from(const json &j, std::string &why) -> bool {
 	for (const json &x : j.at("list")) {
-		trash.push_back(Binned{ x.at("id").get<std::string>(), x.at("part").get<bool>(), x.at("at").at(0).get<int>(), x.at("at").at(1).get<int>() });
+		Binned b;
+		if (!x.is_object() || !state::binned_record().read(x, b, state::Ctx{}, why)) {
+			return false;
+		}
+		trash.push_back(std::move(b));
 	}
 	if (!links_from(j, binned, binned_wires, binned_rigs, why)) {
 		return false;

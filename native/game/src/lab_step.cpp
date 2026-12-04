@@ -1,5 +1,6 @@
 // detection, notices, step_once, pressure, shattering, balloons, probes, balances (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "state_tables.hpp"
 
 namespace lab {
 
@@ -181,8 +182,9 @@ auto Lab::Impl::water_bits() const -> json {
 auto Lab::Impl::notices_json(bool exact) const -> json {
 	json list = json::array();
 	for (const Notice &n : notices) {
-		list.push_back({ { "step", n.step }, { "level", level_name(n.level) }, { "item", n.item }, { "says", n.says } });
-		put_ticks(list.back(), n.step, n.ticks);
+		json o = json::object();
+		state::notice_record().write(n, o, state::Ctx{ 1, exact });
+		list.push_back(std::move(o));
 	}
 	if (!exact) {
 		return list;
@@ -193,13 +195,12 @@ auto Lab::Impl::notices_json(bool exact) const -> json {
 
 auto Lab::Impl::notices_from(const json &j, std::string &why) -> bool {
 	for (const json &n : j.at("list")) {
-		Notice::Level level = Notice::Detail;
-		if (!level_of(n.at("level").get<std::string>(), level)) {
-			why = "the save holds a notice of no level";
+		Notice x;
+		if (!n.is_object() || !state::notice_record().read(n, x, state::Ctx{}, why)) {
+			why = why.empty() ? "the save holds a notice that cannot be read" : why;
 			return false;
 		}
-		const int64_t step = n.at("step").get<int64_t>();
-		notices.push_back(Notice{ step, ticks_from(n, step), level, n.at("item").get<std::string>(), n.at("says").get<std::string>() });
+		notices.push_back(std::move(x));
 	}
 	notices_read = j.at("read").get<size_t>();
 	present = j.at("present").get<std::vector<uint8_t>>();

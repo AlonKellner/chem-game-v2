@@ -501,7 +501,7 @@ public:
 	// the clock: the lab's time since it began, in ticks
 	int64_t ticks() const;
 
-	// The whole lab as text ("chem-save/1"): every amount, energy and particle
+	// The whole lab as text ("chem-save/2", Stage 177; an older "chem-save/1" loads): every amount, energy and particle
 	// count, the connections, the processes' carried remainders, where
 	// everything stands. load() gives a lab that continues exactly as this one
 	// would have: the same digests, step for step (GAME_SPEC §18: D2).
@@ -534,8 +534,10 @@ public:
 	// the id of the last copy taken out of Supplies (Stage 61; none: empty)
 	std::string last_taken() const;
 
-private:
+	// the lab's state, opaque outside it (Stage 177: named, not complete, so the lab's own records can name it)
 	struct Impl;
+
+private:
 	explicit Lab(std::unique_ptr<Impl> impl);
 	// (Stage 143) a bench built as `open` builds it, unchecked: a supply's own bench, the game's (and an older save's)
 	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why, const Tables &tables);

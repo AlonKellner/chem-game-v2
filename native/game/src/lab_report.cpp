@@ -638,10 +638,10 @@ std::string Lab::digest() const {
 		if (item.owed_m3 != 0.0 || !item.falling.empty()) { // (Stage 174) its drops: a lab with none digests as before
 			hash.update("drops", 5);
 			hash.update(&item.owed_m3, sizeof item.owed_m3);
-			for (const Item::Falling &f : item.falling) {
-				hash.update(&f.m3, sizeof f.m3);
-				hash.update_i64(f.left);
-				hash.update_i64(f.lands);
+			for (const Item::Falling &drop : item.falling) {
+				hash.update(&drop.m3, sizeof drop.m3);
+				hash.update_i64(drop.left);
+				hash.update_i64(drop.lands);
 			}
 		}
 		if (item.oven) {
