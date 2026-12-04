@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 180; each command an entry, each refusal a reason)
+## 0.180.0 (2026-12-04, Stage 180; each command an entry, each refusal a reason)
 
 - `docs/TDD_180_COMMANDS.md` (GAME_SPEC §13; the redesign's T-LAB-2, its first part; R-LAB-1). **No behaviour
   changes:** every digest, record, printed schema and refusal's text as it was.
