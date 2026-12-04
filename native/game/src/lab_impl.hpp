@@ -473,6 +473,8 @@ inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount
 // An item's footprint on the bench, in squares of the grid (GAME_SPEC §13):
 // room for its body, what stands on its mouth starts above it, and a vessel's
 // stand over a burner. A bench may give its own ("size").
+// (Stage 182) a kind written as its components: its footprint (kinds.cpp); false for any other
+bool kind_size(std::string_view kind, int &w, int &h);
 inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
 	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
 	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer")) {
@@ -486,6 +488,9 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		h = 8;
 		return;
 	}
+	if (kind_size(kind, w, h)) { // (Stage 182) a kind written as its components: its entry's footprint
+		return;
+	}
 	if (kind == "viewer") {
 		w = 7; // the spectral viewer (Stage 42): its screen, and its probe's holder beside it
 		h = 4;
@@ -495,21 +500,6 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 	} else if (kind == "balance") {
 		w = 4; // a balance (Stage 50): its pan and its display
 		h = 2;
-	} else if (kind == "electrode") {
-		w = 1; // (Stage 110) a rod, 12 cm
-		h = 4;
-	} else if (kind == "multimeter") {
-		w = 3; // (Stage 110) a handheld multimeter: its case and its display
-		h = 4;
-	} else if (kind == "supply") {
-		w = 4; // (Stage 151) a bench supply: its case, its two displays, its two terminals
-		h = 3;
-	} else if (kind == "led") {
-		w = 1; // (Stage 140) an LED on its two legs
-		h = 2;
-	} else if (kind == "resistor") {
-		w = 2; // (Stage 140) a resistor between its two leads
-		h = 1;
 	} else if (kind == "spectrophotometer") {
 		w = 5; // a spectrophotometer (Stage 55): its well and its displays
 		h = 3;

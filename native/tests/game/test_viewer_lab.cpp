@@ -4,6 +4,7 @@
 #include "lab/lab.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <fstream>
 #include <sstream>
@@ -11,6 +12,15 @@
 #include <vector>
 
 namespace {
+
+// (Stage 181) the lab's world, as its save holds it (the save but its bench and its build): what an instrument that
+// joins nothing leaves as it was. The digest reads the lab's equipment too since Stage 181
+nlohmann::json world_of(const lab::Lab &l) {
+	nlohmann::json s = nlohmann::json::parse(l.save());
+	s.erase("bench");
+	s.erase("build");
+	return s;
+}
 
 std::string read(const std::string &relative) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
@@ -76,7 +86,7 @@ TEST_CASE("lab: a viewer is equipment of the cabinet that changes nothing in the
 	CHECK(v.contents.empty());
 	CHECK(v.probe_on.empty());
 	CHECK(!v.probe_room);
-	CHECK(with->digest() == without->digest());
+	CHECK(world_of(*with) == world_of(*without));
 	// placed and probing, through steps with a flame under a flask: the same world, step for step
 	for (lab::Lab *l : { with.get(), without.get() }) {
 		must(*l, R"({"do":"place","item":"flask","at":[8,4]})");
@@ -86,16 +96,16 @@ TEST_CASE("lab: a viewer is equipment of the cabinet that changes nothing in the
 	}
 	must(*with, R"({"do":"place","item":"viewer","at":[16,2]})");
 	must(*with, R"({"do":"probe","viewer":"viewer","on":"flask","at":[0.5,0.7]})");
-	CHECK(with->digest() == without->digest());
+	CHECK(world_of(*with) == world_of(*without));
 	std::string why;
 	REQUIRE(with->advance(300, why));
 	REQUIRE(without->advance(300, why));
-	CHECK(with->digest() == without->digest());
+	CHECK(world_of(*with) == world_of(*without));
 	must(*with, R"({"do":"probe","viewer":"viewer","at":[3.5,9.25]})");
 	must(*with, R"({"do":"move","items":["viewer"],"by":[2,6]})");
 	REQUIRE(with->advance(120, why));
 	REQUIRE(without->advance(120, why));
-	CHECK(with->digest() == without->digest());
+	CHECK(world_of(*with) == world_of(*without));
 	const std::string report = with->report();
 	CHECK(report.find("\"viewer\"") != std::string::npos);
 }

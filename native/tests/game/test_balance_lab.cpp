@@ -5,11 +5,21 @@
 #include "lab/lab.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <cmath>
 #include <string>
 
 namespace {
+
+// (Stage 181) the lab's world, as its save holds it (the save but its bench and its build): what an instrument that
+// joins nothing leaves as it was. The digest reads the lab's equipment too since Stage 181
+nlohmann::json world_of(const lab::Lab &l) {
+	nlohmann::json s = nlohmann::json::parse(l.save());
+	s.erase("bench");
+	s.erase("build");
+	return s;
+}
 
 // a bench of a balance, two beakers, a jar of the pentahydrate, a burner; `extra` is the bench's own fields
 std::string bench(const std::string &extra = "", const std::string &model = "top_loading") {
@@ -146,12 +156,12 @@ TEST_CASE("lab: a balance joins nothing in the world, is left where its vessel s
 	auto without = open(bench());
 	must(*with, R"({"do": "weigh", "balance": "scale", "vessel": "beaker"})");
 	must(*with, R"({"do": "tare", "balance": "scale"})");
-	CHECK(with->digest() == without->digest());
+	CHECK(world_of(*with) == world_of(*without));
 	for (lab::Lab *l : { with.get(), without.get() }) {
 		must(*l, R"({"do": "pour", "from": "beaker", "to": "dry", "ml": 10})");
 		must(*l, R"({"do": "wait", "seconds": 5})");
 	}
-	CHECK(with->digest() == without->digest());
+	CHECK(world_of(*with) == world_of(*without));
 	// refusals: one thing under a vessel; a balance under a balloon or under nothing
 	CHECK(refused(*with, R"({"do": "heat", "burner": "flame", "vessel": "beaker"})").find("stands over") != std::string::npos);
 	must(*with, R"({"do": "heat", "burner": "flame", "vessel": "dry"})");

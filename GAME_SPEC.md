@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.180.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.183.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3928,6 +3928,12 @@ input to them, and a session script is a list of them.
   it is a wait). The lab finds a command's handler by its name. The command format's variants (§13.8) name the
   same commands in the same order, held by a test: a command without a declared shape, or a shape no command has,
   is found.
+- **A kind as its components** (Stage 182, `docs/TDD_182_KINDS.md`). The circuit's kinds (an electrode, a multimeter,
+  a supply, an LED, a resistor) are each one entry (`kinds.cpp`): its name and footprint, whether it holds a cell,
+  its terminals, what it reads and is set to, and how a bench builds it, what it is in the circuit, its view, its
+  report and its stated error. The lab asks the entry, not the kind (ctest `lab_kinds`). (Stage 183) And the screen
+  its own (`ui_kinds.cpp`): a kind's drawn size, its jacks (its ports, where), its body in the picture, its readout,
+  what a drag of it onto another item does.
 - **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
   text exactly), at the place that refuses; an id names one set of words wherever it is given (ctest
   `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group
@@ -4116,6 +4122,20 @@ input to them, and a session script is a list of them.
   processes' carried remainders, the connections, the stirring, the step; and, once there is a
   part, the signals: every part's settings and state, the wires, the rigs. Where things stand is
   not in it. Equal digests are equal states.
+  - (Stage 181, `docs/TDD_181_DIGEST.md`) It is made from the state's records (§13, Save and load): the lab's
+    state written as the save writes it, each field declared digested, and hashed. It reads:
+    - everything a save holds;
+    - but where things stand (positions, footprints, an outbox's slots, an oven's square, a viewer's probe, a
+      part's square and circuit);
+    - but names (an item's id and label, a cell's name, a tubing's id);
+    - but what happened (events, notices, the notebook, goals, the controls' log, the C9 ledger, a vessel handed
+      in);
+    - but a camera's display and the save's own head.
+
+    So it reads what the digest before it did not: a cell's kind and volume, an item's links and settings (a
+    burner's valve, a stopper's hold), the room's pressure, the last step's flows. A list of numbers is written to
+    it by its places not nought, and a trial's copies by their own digests. A field's declaration says whether it
+    is read; nothing else does.
 - **Sessions** (`data/sessions/*.json`, `chem-session/1`): a bench and a script. A session's
   **record** (`bench/sessions/*.jsonl`) is the digest after each command; replaying the session
   must reproduce it (invariant D4).
@@ -5429,7 +5449,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held | exact | 8 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
-| D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again; a field declared digested is one the digest's code reads (`Lab::digest`), and one declared not digested is not. Its self-test: a member added and declared nowhere, a declaration taken away, and a digest class made wrong either way are each found. A save made from the declarations loads to the same digest (D2) | exact | 177 |
+| D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |

@@ -60,6 +60,15 @@ struct Rect {
 	float cy() const { return y + h / 2; }
 };
 
+// (Stage 151) an instrument's jacks, as drawn on it: its name (a lead's terminal is the item's id and it: "meter.com"),
+// where, and whether it is red. (Stage 183) A kind's are its screen entry's (ui_kinds.cpp), named as its lab entry's ports
+struct Jack {
+	const char *name;
+	Rect r;
+	bool red;
+};
+std::vector<Jack> jacks_of(std::string_view kind, const Rect &r);
+
 // the screen's fixed parts
 constexpr Rect CABINET{ 0, 64, 240, 1016 };
 constexpr Rect TRASH{ 10, 934, 220, 136 }; // at the cabinet's foot (Stage 34): what was put away last, to be taken up again
@@ -863,43 +872,8 @@ struct Ui::Impl {
 	static constexpr float GLASS_PX_PER_CM = 11.75f;
 	// a balance (Stage 50): its case, the pan on it, and its display in the case's front; a vessel on it stands on the pan
 	static constexpr float BALANCE_W = 150, BALANCE_H = 44, BALANCE_PAN = 8;
-	// (Stage 110) an electrode's rod (0.6 by 12 cm) and a multimeter (8 by 15 cm): its display over its two jacks, its com
-	// (black) on the left and its v (red) on the right
-	static constexpr float ROD_W = 7, ROD_H = 141, METER_W = 94, METER_H = 176;
-	static Rect meter_display(const Rect &r) { return Rect{ r.x + 0.1f * r.w, r.y + 0.08f * r.h, 0.8f * r.w, 0.24f * r.h }; }
-	static Rect meter_jack(const Rect &r, bool v) { return Rect{ r.x + (v ? 0.62f : 0.22f) * r.w, r.y + 0.78f * r.h, 0.16f * r.w, 0.16f * r.w }; }
-	// (Stage 151) a bench supply (20 by 15 cm): its volts' display and its amps' over its two terminals, its positive (red)
-	// and its negative (black)
-	static constexpr float SUPPLY_W = 188, SUPPLY_H = 141;
-	// (Stage 140) a 5 mm LED on its legs (drawn at 3 by 7 cm: a thing to see on the bench) and a resistor
-	static constexpr float LED_W = 28, LED_H = 66, RESISTOR_W = 70, RESISTOR_H = 18;
-	static Rect led_lens(const Rect &r) { return Rect{ r.x + 0.12f * r.w, r.y, 0.76f * r.w, 0.55f * r.h }; }
-	static Rect supply_display(const Rect &r, bool amps) { return Rect{ r.x + (amps ? 0.52f : 0.08f) * r.w, r.y + 0.12f * r.h, 0.40f * r.w, 0.30f * r.h }; }
-	// (Stage 151) an instrument's jacks, as drawn on it: its name (a lead's terminal is the item's id and it: "meter.com"),
-	// where, and whether it is red. A multimeter's com, its mA input and its v; a supply's pos and neg
-	struct Jack {
-		const char *name;
-		Rect r;
-		bool red;
-	};
-	static std::vector<Jack> jacks_of(const std::string &kind, const Rect &r) {
-		if (kind == "multimeter") {
-			return { { "com", meter_jack(r, false), false }, { "a", Rect{ r.x + 0.42f * r.w, r.y + 0.78f * r.h, 0.16f * r.w, 0.16f * r.w }, true }, { "v", meter_jack(r, true), true } };
-		}
-		if (kind == "led") { // (Stage 140) its anode's leg (the longer, red) and its cathode's
-			const float d = 0.36f * r.w;
-			return { { "anode", Rect{ r.x + 0.02f * r.w, r.y + r.h - d, d, d }, true }, { "cathode", Rect{ r.x + 0.62f * r.w, r.y + r.h - d, d, d }, false } };
-		}
-		if (kind == "resistor") { // (Stage 140) its two ends
-			const float d = r.h;
-			return { { "a", Rect{ r.x, r.y, d, d }, false }, { "b", Rect{ r.x + r.w - d, r.y, d, d }, false } };
-		}
-		if (kind == "supply") {
-			const float d = 0.10f * r.w;
-			return { { "pos", Rect{ r.x + 0.60f * r.w, r.y + 0.66f * r.h, d, d }, true }, { "neg", Rect{ r.x + 0.78f * r.w, r.y + 0.66f * r.h, d, d }, false } };
-		}
-		return {};
-	}
+	// (Stage 183) the drawn sizes, the displays and the jacks of the kinds written as components: their entries
+	// (ui_kinds.cpp)
 	static bool jack_at(const std::string &kind, const Rect &r, std::string_view name, Jack &out) {
 		for (const Jack &j : jacks_of(kind, r)) {
 			if (name == j.name) {

@@ -1,5 +1,45 @@
 # GAME_SPEC version history
 
+## 0.183.0 (2026-12-04, Stage 183; the circuit's kinds as their components, on the screen's side)
+
+- `docs/TDD_183_SCREEN_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its second part; R-LAB-1). **No behaviour
+  changes:** every picture, readout, digest and record as it was (847 lab and session tests).
+- The screen's side of the electrode, the multimeter, the supply, the LED and the resistor is each one entry
+  (`ui_kinds.cpp`): its drawn size, its jacks named as its lab entry's ports, its body in the picture, its readout,
+  what a drag of it does.
+  - The screen asks the entries wherever it tested the kind.
+  - A circuit kind is now written in its two entries, its circuit code and its state record (2-3 files, from 18-24).
+  - ctest `lab_kinds` holds it there; `test_ui_kinds.cpp` holds the jacks to the ports.
+
+## 0.182.0 (2026-12-04, Stage 182; the circuit's kinds as their components, on the lab's side)
+
+- `docs/TDD_182_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its first part; R-LAB-1). **No behaviour
+  changes:** every digest, record, schema and refusal as it was.
+- The electrode, the multimeter, the supply, the LED and the resistor are each one entry of components
+  (`kinds.cpp`): its footprint, cell, terminals, what it reads and is set to; how a bench builds it, what it is in the
+  circuit, its view, report and stated error.
+  - The lab asks the entry wherever it tested the kind.
+  - On the lab's side a circuit kind is now written in two or three files, where it was in 18 to 24 (the screen's
+    are Stage 183's).
+  - ctest `lab_kinds` holds it there.
+
+## 0.181.0 (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
+
+- `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).
+- **Every digest changes, once; no reading does.** The demo's and the pressure session's records are made again:
+  0 readings moved, the most by 0 of a resolution. `test_state.cpp`'s three digests are made again too.
+- `Lab::digest` is the SHA-256 of the lab's state as its records write it for the digest: every field declared
+  digested.
+  - **Not read (the user's choice):** where things stand, names, what happened (events, notices, the notebook,
+    goals, the controls' log, the C9 ledger), a camera's display and the save's own head.
+  - **Read now, missed by the hand-written digest:** a cell's kind and volume, an item's links and settings, the
+    room's pressure, the last step's flows.
+  - **Its forms:** a list of numbers by its places not nought; the signals' parts but circuits; a trial's copies by
+    their digests.
+  - **Its cost:** 0.61 ms on the demo near its end, against 0.29 ms.
+- The balance's, the thermal camera's and the viewer's tests compare the world, not the digest. The lint's static
+  reading of the digest's code is gone: what is declared digested is read by construction.
+
 ## 0.180.0 (2026-12-04, Stage 180; each command an entry, each refusal a reason)
 
 - `docs/TDD_180_COMMANDS.md` (GAME_SPEC §13; the redesign's T-LAB-2, its first part; R-LAB-1). **No behaviour

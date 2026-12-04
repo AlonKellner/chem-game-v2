@@ -1,5 +1,6 @@
 // The notebook (GAME_SPEC §13, Stage 54).
 #include "lab/reasons.hpp"
+#include "kinds.hpp"
 #include "lab/notebook.hpp"
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
@@ -108,12 +109,10 @@ std::optional<Stated> stated(const LabView &view, const Quantity &q, double read
 		const instruments::Meter m = instruments::gauge();
 		return Stated{ "pressure gauge", m.accuracy, m.resolution };
 	}
-	if ((q.what == "volts" || q.what == "amps") && v->kind == "supply") {
-		// (Stage 151) a supply's read-back: within a share of it and an offset, to its step
-		const instruments::Supply p = instruments::supply();
-		const bool volts = q.what == "volts";
-		const double step = volts ? p.step_v : p.step_a, offset = volts ? p.offset_v : p.offset_a;
-		return Stated{ "supply", of_truth(volts ? p.accuracy_v : p.accuracy_a, step, offset) + offset, step };
+	if (const KindDef *k = kind_def(v->kind); k != nullptr && k->stated != nullptr) { // (Stage 182) its own instrument's
+		if (const std::optional<Stated> stated = k->stated(q.what, reading)) {
+			return stated;
+		}
 	}
 	if (q.what == "volts") {
 		const instruments::Multimeter m = instruments::multimeter();

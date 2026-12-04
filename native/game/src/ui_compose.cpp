@@ -1,5 +1,5 @@
 // compose (the room as bodies) (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -36,6 +36,8 @@ auto Ui::Impl::compose() -> void {
 		bodies[k].x1 = x1;
 		bodies[k].y1 = y1;
 	};
+	const KindBody::Thing thing_of = thing; // (Stage 183) what a kind's entry makes its body with
+	const KindBody::Bar bar_of = bar;
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		// (Stage 134) what is drawn on it at its own scale: the bench's, and the share of its size it is drawn at (in
@@ -142,73 +144,8 @@ auto Ui::Impl::compose() -> void {
 			bodies[k].image_h = shows.h;
 			bodies[k].image_hash = shows.hash;
 			thing(who, "holder", OpticsBody::Slab, viewer_holder(r), 4.0f * s, "burner_metal", nullptr, in_hand);
-		} else if (v.kind == "electrode") {
-			// (Stage 110) a rod of its metal, upright
-			bar(who, "rod", r.cx(), r.y, r.cx(), r.y + r.h, r.w, v.material == "zinc" ? "zinc_rod" : v.material == "graphite" ? "graphite_rod" : "copper_rod", in_hand); // (Stage 151: graphite's)
-		} else if (v.kind == "multimeter") {
-			// (Stage 110) its case, its display showing its reading (dashes with a lead off; dark off the bench), its jacks
-			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
-			Picture &shows = meters[v.id];
-			char says[32] = "";
-			if (v.place == "bench") {
-				if (v.volts) {
-					std::snprintf(says, sizeof says, "%.3f", *v.volts);
-				} else {
-					std::snprintf(says, sizeof says, "-.---");
-				}
-			}
-			instruments::plot_display(says, shows);
-			const size_t k = thing(who, "display", OpticsBody::Screen, meter_display(r), 1.0f * ks, "lcd_black", nullptr, in_hand);
-			bodies[k].image = shows.rgb.data();
-			bodies[k].image_w = shows.w;
-			bodies[k].image_h = shows.h;
-			bodies[k].image_hash = shows.hash;
-			for (const Jack &j : jacks_of(v.kind, r)) { // (Stage 151: its mA input too)
-				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
-			}
-		} else if (v.kind == "led") {
-			// (Stage 140) its two legs, its red lens over them, and lit, its glowing core: its measured spectrum by its
-			// current, as a lamp's tube glows
-			const Rect lens = led_lens(r);
-			for (const Jack &j : jacks_of(v.kind, r)) {
-				bar(who, j.name, j.r.cx(), lens.y + lens.h, j.r.cx(), j.r.y + j.r.h, 2.0f * ks, j.red ? "lead_red" : "burner_metal", in_hand);
-			}
-			thing(who, "lens", OpticsBody::Slab, lens, 6.0f * ks, "led_epoxy", nullptr, in_hand);
-			if (v.amps && *v.amps > 1e-6 && v.place == "bench") {
-				const float wide = 0.45f * lens.w;
-				const size_t k = thing(who, "core", OpticsBody::Cone, Rect{ lens.cx() - wide * 0.5f, lens.y + 0.15f * lens.h, wide, 0.7f * lens.h }, 0.0f, nullptr, nullptr, in_hand);
-				bodies[k].tube = true;
-				bodies[k].kelvin = 0.0;
-				std::array<double, 401> &glow = flame_glows[v.id];
-				glow = instruments::led_glow(instruments::led(), *v.amps);
-				bodies[k].glow_add = &glow;
-			}
-		} else if (v.kind == "resistor") {
-			// (Stage 140) its body between its two ends
-			bar(who, "body", r.x + r.h, r.cy(), r.x + r.w - r.h, r.cy(), 0.8f * r.h, "resistor_body", in_hand);
-			for (const Jack &j : jacks_of(v.kind, r)) {
-				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, "burner_metal", nullptr, in_hand);
-			}
-		} else if (v.kind == "supply") {
-			// (Stage 151) its case, its two displays (its voltage, its current: dark off the bench), its two terminals
-			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
-			for (const bool amps : { false, true }) {
-				Picture &shows = meters[v.id + (amps ? ":a" : ":v")];
-				char says[32] = "";
-				if (v.place == "bench") {
-					const std::optional<double> x = amps ? v.amps : v.volts;
-					std::snprintf(says, sizeof says, amps ? "%.3f" : "%.2f", x ? *x : 0.0);
-				}
-				instruments::plot_display(says, shows);
-				const size_t k = thing(who, amps ? "amps" : "volts", OpticsBody::Screen, supply_display(r, amps), 1.0f * ks, "lcd_black", nullptr, in_hand);
-				bodies[k].image = shows.rgb.data();
-				bodies[k].image_w = shows.w;
-				bodies[k].image_h = shows.h;
-				bodies[k].image_hash = shows.hash;
-			}
-			for (const Jack &j : jacks_of(v.kind, r)) {
-				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
-			}
+		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {
+			kind->body(*this, KindBody{ thing_of, bar_of, bodies, who, v, r, ks, in_hand }); // (Stage 183) its entry's
 		} else if (v.kind == "balance") {
 			// a balance (Stage 50): its case, its pan of steel, its display showing its reading (dark off the bench)
 			const float s = r.w / BALANCE_W;
