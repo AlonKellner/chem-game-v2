@@ -4796,8 +4796,12 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			// the mirror's ray: its light (as a ray's: what it met times the wall where it lands, and what they put in), to
 			// the body whose surface turned it (not the ray's route: a beam reads it at its middle ray, the corrections bring
 			// the rest, as a thin line across a pixel's footprint)
-			vec2 shade = ray_shade(r, nm);
-			float light = shade.x * wall_point(vec2(r.x, r.y)) + shade.y;
+			// (Stage 169: the first's alone; a later branch's is its geometry, below, coloured where it is read)
+			float light = 0.0;
+			if (leg == 1) {
+				vec2 shade = ray_shade(r, nm);
+				light = shade.x * wall_point(vec2(r.x, r.y)) + shade.y;
+			}
 			if (r.x > -1.0e4 && r.x < 1.0e4 && r.y < 0.5 * FACE_Y) {
 				mirror_span = vec4(min(mirror_span.x, r.x), min(mirror_span.y, r.y), max(mirror_span.z, r.x), max(mirror_span.w, r.y));
 			}
@@ -4816,7 +4820,9 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 						own_later = true;
 					}
 				}
-				OPTICS_BRANCH_HOOK(leg, r.count, light, brought, first_body, own_later ? -3 : own_body);
+				vec2 seen_shade = ray_shade(r, nm);
+				float seen = seen_shade.x * wall_point(vec2(r.x, r.y)) + seen_shade.y;
+				OPTICS_BRANCH_HOOK(leg, r.count, seen, stands * seen, first_body, own_later ? -3 : own_body);
 			}
 #endif
 			if (leg == 1) {
