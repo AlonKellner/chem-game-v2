@@ -473,7 +473,10 @@ public:
 	// chem::GUIDE_HIDDEN_JOULES)
 	// (Stage 166) `gas_of_whole`: a gas held to its share of its cell's gas (1), or of itself as until then (0);
 	// below 0, as built
-	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0, int gas_of_whole = -1);
+	// (Stage 175) `rate`: the share of itself a rated reaction's driver may change by over a step (below 0: as built,
+	// chem::GUIDE_RATE; 0: no rate is measured, a cell with a rate keeps the amount's share, as until then)
+	// `measured`: the share of what is condensed in a cell whose rates are so measured (below 0: chem::GUIDE_MEASURED)
+	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0, int gas_of_whole = -1, double rate = -1.0, double measured = -1.0);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.

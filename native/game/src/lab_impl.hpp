@@ -98,6 +98,22 @@ inline double guide_scale() {
 }
 inline void scale_guide(chem::Simulation &sim) {
 	const double x = guide_scale();
+	// (Stage 175) LAB_GUIDE_RATE=r: a rate's driver may change by r of itself a step (0: no rate is measured, a cell
+	// with a rate keeps the amount's share, as until then): for the same comparisons
+	static const double rate = [] {
+		const char *v = std::getenv("LAB_GUIDE_RATE");
+		return v != nullptr ? std::atof(v) : -1.0;
+	}();
+	static const double measured = [] { // (and LAB_GUIDE_MEASURED=s: the share of an amount in a cell whose rates are measured)
+		const char *v = std::getenv("LAB_GUIDE_MEASURED");
+		return v != nullptr ? std::atof(v) : -1.0;
+	}();
+	if (rate >= 0.0 || measured >= 0.0) {
+		chem::Simulation::GuideLimits l = sim.guide_limits();
+		l.rate = rate >= 0.0 ? rate : l.rate;
+		l.measured = measured >= 0.0 ? measured : l.measured;
+		sim.set_guide_limits(l);
+	}
 	if (x != 1.0) {
 		chem::Simulation::GuideLimits l = sim.guide_limits();
 		l.kelvin *= x;
@@ -106,6 +122,8 @@ inline void scale_guide(chem::Simulation &sim) {
 		l.hidden_share *= x;
 		l.hidden_joules *= x;
 		l.apart *= x;
+		l.rate *= x; // (Stage 175)
+		l.measured *= x;
 		sim.set_guide_limits(l);
 	}
 }
