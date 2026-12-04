@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 169; a later branch kept as geometry)
+## 0.169.0 (2026-12-04, Stage 169; a later branch kept as geometry)
 
 - `docs/TDD_169_BRANCH_GEOMETRY.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, its Phase 1; R-GPU-5). **The
   picture changes where a kept beam's reflections were stale**: a later branch (Stage 133) is kept, by a ray and by a
