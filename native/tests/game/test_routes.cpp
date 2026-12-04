@@ -134,30 +134,30 @@ Apart apart(const lab::OpticsFrames &a, const lab::OpticsFrames &b, const lab::O
 	return out;
 }
 
-int64_t restarted_in(const lab::OpticsFrames &f, const Rest &r) {
-	int64_t n = 0;
-	for (int y = STEP / 2; y < 1080; y += STEP) {
-		for (int x = STEP / 2; x < 1920; x += STEP) {
-			if (x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1) {
-				n += f.restarted(x, y) ? 1 : 0;
-			}
-		}
-	}
-	return n;
-}
-
 // O33: the routed pass `a`, a frame after the scene `before` became `after`, beside `same`, the same pass a frame on with
-// nothing changed, and `fresh`, a history begun under `after` and settled. "" where it holds: no ray more than `same`
-// followed and no history more started again; where only colours changed (`colour_only`), within the body none of its
+// nothing changed, and `fresh`, a history begun under `after` and settled. "" where it holds: of the body's pixels that
+// follow no ray in `same` (they have their points), none follows any or starts again in `a`; where only colours changed (`colour_only`), within the body none of its
 // pixels visibly apart from `fresh`, their mean no more than `mean_most`; where nothing changed but tags, each pixel
 // what `same` shows, to a part in a billion.
 std::string check_O33(const lab::OpticsFrames &a, const lab::OpticsFrames &same, const lab::OpticsFrames &fresh, const lab::OpticsScene &after, const Rest &r, bool nothing, double mean_most) {
 	std::ostringstream out;
-	if (a.rays() > same.rays()) {
-		out << "a change of colour alone followed " << a.rays() << " rays, a frame with none " << same.rays() << "; ";
+	// of the body's pixels that follow no ray a frame on with nothing changed (they have their points), those that
+	// follow any after the change of colour, or start again
+	int64_t settled = 0, traced = 0, again = 0;
+	for (int y = STEP / 2; y < 1080; y += STEP) {
+		for (int x = STEP / 2; x < 1920; x += STEP) {
+			if (x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1 && same.followed(x, y) == 0) {
+				++settled;
+				traced += a.followed(x, y) > 0 ? 1 : 0;
+				again += a.restarted(x, y) ? 1 : 0;
+			}
+		}
 	}
-	if (restarted_in(a, r) > restarted_in(same, r)) {
-		out << restarted_in(a, r) << " histories started again (" << restarted_in(same, r) << " with no change); ";
+	if (traced > 0 || again > 0) {
+		out << "of " << settled << " pixels that had their points, " << traced << " followed rays after a change of colour alone, " << again << " started again; ";
+	}
+	if (settled < 50) {
+		out << "only " << settled << " pixels had their points: nothing held; ";
 	}
 	if (nothing) {
 		double most = 0.0;
@@ -217,7 +217,7 @@ TEST_CASE("routes: a change of a liquid's colour alone traces no ray where its p
 		const char *what, *mark, *play;
 	};
 	for (const Bench &bench : { Bench{ "the flask at rest", "rest", "data/plays/cost.json" }, Bench{ "Le Chatelier's tubes, the bath", "settled", "data/plays/tubes.json" } }) {
-		CAPTURE(bench.what);
+		CAPTURE(std::string(bench.what));
 		const Rest r = at_rest(bench.mark, 1, bench.play);
 		{
 			// its tag moved and nothing else: every pixel as it was
@@ -233,7 +233,7 @@ TEST_CASE("routes: a change of a liquid's colour alone traces no ray where its p
 			// and the pass that keeps its corrections as light alone, beside it: it follows rays again, and where the change
 			// shows, shows the colour that was until they come
 			const Apart routed = apart(*p.a, *p.fresh, after, r), light = apart(*p.light, *p.fresh, after, r);
-			MESSAGE(bench.what << " x" << times << ": rays " << p.a->rays() << " kept as geometry, " << p.light->rays() << " as light; from a history begun under it, the most " << routed.worst << " (mean " << routed.mean << "), as light " << light.worst
+			MESSAGE(std::string(bench.what) << " x" << times << ": rays " << p.a->rays() << " kept as geometry, " << p.light->rays() << " as light; from a history begun under it, the most " << routed.worst << " (mean " << routed.mean << "), as light " << light.worst
 							   << " (mean " << light.mean << ")");
 			CHECK(p.light->rays() > p.same->rays());
 		}
@@ -291,5 +291,122 @@ TEST_CASE("routes: diagnostic, printed where LAB_ROUTES_DIAG is set (Stage 170)"
 					mark, past, static_cast<double>(times), change.worst, change.mean, ab.worst, ab.mean, static_cast<long long>(ab.over_2), ab.wx, ab.wy, ab.wa[0], ab.wa[1], ab.wa[2], ab.wb[0], ab.wb[1], ab.wb[2], af.worst, af.mean,
 					static_cast<long long>(af.over_2), bf.worst, bf.mean, static_cast<long long>(bf.over_2), static_cast<long long>(a.rays()), static_cast<long long>(b.rays()));
 		}
+	}
+}
+
+TEST_CASE("routes: the infrared view after the visible, frozen, printed where LAB_ROUTES_IR is set (Stage 170)") {
+	if (std::getenv("LAB_ROUTES_IR") == nullptr) {
+		return;
+	}
+	const Rest visible = at_rest("fast", 359);
+	const Rest ir = at_rest("infrared", 30);
+	const int x0 = 600, y0 = 450, w = (900 - x0) / 2, h = (720 - y0) / 2;
+	for (const bool single : { false, true }) {
+		lab::OpticsFrames on(x0, y0, w, h, 16.0, 2, single), off(x0, y0, w, h, 16.0, 2, single), fresh(x0, y0, w, h, 16.0, 2, single);
+		off.routes(false);
+		for (int f = 0; f < 40; ++f) {
+			on.frame(visible.scene);
+			off.frame(visible.scene);
+		}
+		for (int f = 0; f < 60; ++f) {
+			on.frame(ir.scene);
+			off.frame(ir.scene);
+			fresh.frame(ir.scene);
+		}
+		double worst_on = 0.0, worst_off = 0.0, worst_onoff = 0.0;
+		int wx = 0, wy = 0;
+		for (int y = y0; y < y0 + 2 * h; y += 2) {
+			for (int x = x0; x < x0 + 2 * w; x += 2) {
+				double a[3], b[3], c[3];
+				on.colour(ir.scene, x, y, a);
+				off.colour(ir.scene, x, y, b);
+				fresh.colour(ir.scene, x, y, c);
+				const double d = std::fabs(a[0] - b[0]) + std::fabs(a[1] - b[1]) + std::fabs(a[2] - b[2]);
+				if (d > worst_onoff) {
+					worst_onoff = d;
+					wx = x;
+					wy = y;
+				}
+				worst_on = std::max(worst_on, std::fabs(a[0] - c[0]));
+				worst_off = std::max(worst_off, std::fabs(b[0] - c[0]));
+			}
+		}
+		std::printf("single %d: routes on vs off %.6f at (%d,%d); on vs fresh %.6f; off vs fresh %.6f\n", single ? 1 : 0, worst_onoff, wx, wy, worst_on, worst_off);
+	}
+}
+
+TEST_CASE("routes: the infrared view through a play, printed where LAB_ROUTES_IR_PLAY is set (Stage 170)") {
+	if (std::getenv("LAB_ROUTES_IR_PLAY") == nullptr) {
+		return;
+	}
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE(ui != nullptr);
+	lab::Play play;
+	const char *file = std::getenv("LAB_ROUTES_PLAY_FILE") != nullptr ? std::getenv("LAB_ROUTES_PLAY_FILE") : "data/plays/cost.json";
+	const std::string m0 = std::getenv("LAB_ROUTES_MARK0") != nullptr ? std::getenv("LAB_ROUTES_MARK0") : "fast", m1 = std::getenv("LAB_ROUTES_MARK1") != nullptr ? std::getenv("LAB_ROUTES_MARK1") : "infrared";
+	REQUIRE(lab::Play::read(read(file), play, why));
+	const int x0 = 600, y0 = 300, w = (1100 - x0) / 2, h = (800 - y0) / 2;
+	const bool single = std::getenv("LAB_ROUTES_IR_PLAY")[0] == '1';
+	lab::OpticsFrames on(x0, y0, w, h, 16.0, 2, single), off(x0, y0, w, h, 16.0, 2, single);
+	off.routes(false);
+	int seen = 0;
+	for (int i = 0; i < 20000 && play.next(*ui); ++i) {
+		ui->frame(1.0 / 120.0);
+		if (play.mark() == m0 || play.mark() == m1) {
+			on.frame(ui->optics());
+			off.frame(ui->optics());
+		}
+		if (play.mark() == m1 && ++seen >= 120) {
+			break;
+		}
+	}
+	const lab::OpticsScene last = ui->optics();
+	lab::OpticsFrames fresh(x0, y0, w, h, 16.0, 2, single);
+	for (int f = 0; f < 80; ++f) {
+		fresh.frame(last);
+	}
+	double worst_on = 0.0, worst_off = 0.0;
+	int wx = 0, wy = 0;
+	for (int y = y0; y < y0 + 2 * h; y += 2) {
+		for (int x = x0; x < x0 + 2 * w; x += 2) {
+			double a[3], b[3], c[3];
+			on.colour(last, x, y, a);
+			off.colour(last, x, y, b);
+			fresh.colour(last, x, y, c);
+			const double da = std::fabs(a[0] - c[0]) / std::max(c[0], 1e-6), db = std::fabs(b[0] - c[0]) / std::max(c[0], 1e-6);
+			if (da > worst_on) {
+				worst_on = da;
+				wx = x;
+				wy = y;
+			}
+			worst_off = std::max(worst_off, db);
+		}
+	}
+	std::printf("play: on vs fresh %.4f (relative) at (%d,%d); off vs fresh %.4f\n", worst_on, wx, wy, worst_off);
+}
+
+TEST_CASE("routes: a colour that flickers while the pixels still take their corrections, printed where LAB_ROUTES_FLICKER is set (Stage 170)") {
+	if (std::getenv("LAB_ROUTES_FLICKER") == nullptr) {
+		return;
+	}
+	for (const char *where : { "rest", "settled" }) {
+		const Rest r = std::string(where) == "rest" ? at_rest("rest", 1) : at_rest("settled", 1, "data/plays/tubes.json");
+		const int w = (r.x1 - r.x0) / STEP + 2, h = (r.y1 - r.y0) / STEP + 2;
+		const int x = r.x0 - r.x0 % STEP + STEP / 2, y = r.y0 - r.y0 % STEP + STEP / 2;
+		lab::OpticsFrames a(x, y, w, h, 16.0, STEP), b(x, y, w, h, 16.0, STEP), fresh(x, y, w, h, 16.0, STEP);
+		b.routes(false);
+		lab::OpticsScene now = r.scene;
+		for (int f = 0; f < 60; ++f) {
+			now = darker(r.scene, r.body, 1.0f + 0.3f * static_cast<float>(f % 2));
+			now.table[static_cast<size_t>(lab::optics_layout::HEADER_VECS + r.body * lab::optics_layout::BODY_VECS + lab::optics_layout::IDS) * 4 + 1] += static_cast<float>(f);
+			a.frame(now);
+			b.frame(now);
+		}
+		for (int f = 0; f < 64; ++f) {
+			fresh.frame(now);
+		}
+		const Apart ra = apart(a, fresh, now, r), rb = apart(b, fresh, now, r);
+		std::printf("%s flicker: routed worst %.2f mean %.3f >8 %lld; as light worst %.2f mean %.3f >8 %lld\n", where, ra.worst, ra.mean, static_cast<long long>(ra.visible), rb.worst, rb.mean, static_cast<long long>(rb.visible));
 	}
 }

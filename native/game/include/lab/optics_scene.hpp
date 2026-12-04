@@ -711,6 +711,8 @@ public:
 	bool restarted(int x, int y) const;
 	// the points pixel (x, y) spent in the last frame
 	double spent(int x, int y) const;
+	// (Stage 170) and the rays it followed
+	int64_t followed(int x, int y) const;
 	// What the last frame cost (Stage 33; GAME_SPEC §18: O13): the pixels that read anything, the rays they
 	// followed in all, and the most one pixel followed.
 	int64_t read() const { return read_; }

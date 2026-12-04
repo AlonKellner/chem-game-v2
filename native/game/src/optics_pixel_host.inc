@@ -303,6 +303,7 @@ struct Frames final : OpticsFramesCore {
 		std::array<real, static_cast<size_t>(KEPT_RECORD) * 4> kept{};
 		// and its record as a sensor display's pixel (Stage 46)
 		std::array<real, static_cast<size_t>(optics_layout::RELAY_RECORD) * 4> relay{};
+		int64_t followed = 0; // (Stage 170) the rays it followed in the last frame
 	};
 	int x_, y_, w_, h_, step_;
 	Lattice corners_ = Lattice(1082);
@@ -375,6 +376,7 @@ struct Frames final : OpticsFramesCore {
 				const int x = x_ + col * step_, y = y_ + row * step_;
 				const Path q = at(x, y);
 				restarted[i] = 0;
+				states_[i].followed = 0;
 				if (q.cover <= 0.0) {
 					continue; // nothing here: the pixel keeps what it had, and asks nothing
 				}
@@ -403,6 +405,7 @@ struct Frames final : OpticsFramesCore {
 					relay_slot = -1;
 				}
 				const int64_t followed = rays_followed - rays_before;
+				states_[i].followed = followed;
 				++read_of[static_cast<size_t>(row)];
 				rays_of[static_cast<size_t>(row)] += followed;
 				corrections_of[static_cast<size_t>(row)] += by_rays ? corrections_taken : 0;
@@ -489,6 +492,11 @@ struct Frames final : OpticsFramesCore {
 		kept_now = nullptr;
 		// (its beams: what it keeps of its corrections, Stage 170, is its history's, not its rays')
 		return std::equal(fresh.begin(), fresh.begin() + static_cast<std::ptrdiff_t>(1 + KEPT_MOST * KEPT_BEAM) * 4, kept.begin());
+	}
+
+	int64_t followed(int x, int y) const override {
+		const State *st = state_at(x, y);
+		return st != nullptr ? st->followed : 0;
 	}
 
 	double spent(int x, int y) const override {

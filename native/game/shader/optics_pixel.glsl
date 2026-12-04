@@ -7296,10 +7296,12 @@ bool route_recolour(Cuts cuts) {
 	}
 	vec4 last = kept_vec(at + 2);
 	vec4 was = kept_vec(at + 1);
+	// the change since they were last coloured, the corrections taken since: a pixel that has its points
+	if (last.w < 0.5) {
+		return false;
+	}
 	vec3 routes = to_linear_srgb(route_colour(kept_beam(kept_slot + 1), stretch.x, stretch.y, cuts));
-	// the change, where they were coloured before (else none: a pixel still taking its corrections, the change since it
-	// last took them; it is measured from here)
-	route_now = vec3(was.x, was.y, was.z) + (last.w > 0.5 ? routes - vec3(last.x, last.y, last.z) : vec3(0.0));
+	route_now = vec3(was.x, was.y, was.z) + routes - vec3(last.x, last.y, last.z);
 	kept_put(at + 2, vec4(routes.x, routes.y, routes.z, 1.0));
 	return true;
 }
@@ -7316,6 +7318,13 @@ void route_settle(Cuts cuts) {
 	}
 	vec3 routes = to_linear_srgb(route_colour(kept_beam(kept_slot + 1), stretch.x, stretch.y, cuts));
 	kept_put(route_at() + 2, vec4(routes.x, routes.y, routes.z, 1.0));
+}
+
+// (Stage 170) what the routes came to, forgotten: the next change is measured from what they come to then
+void route_forget() {
+	if (kept_slot >= 0) {
+		kept_put(route_at() + 2, vec4(0.0));
+	}
 }
 
 // (Stage 170) the corrections' share of the history (C, linear sRGB)
@@ -7412,8 +7421,10 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 			} else if (keep && plain) {
 				d = d * ratio;
 				route_part_put(1, route_part(1) * ratio);
+				route_forget(); // (its corrections' part carried as light: what the routes came to is measured again)
 				drift = min(drift, DRIFT_MOST);
 			} else if (keep) {
+				route_forget(); // (Stage 170: kept by the drift rule, as light)
 				points = points * pow(0.5, moved);
 				frames = min(frames, SETTLED_FRAMES);
 			}
@@ -7497,10 +7508,14 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 		}
 		d = (d * points + (est - prox) * took) / (points + took);
 		if (routes_kept && route_state() > 0.5) {
-			// (Stage 170) what of it is its corrections'
+			// (Stage 170) what of it is its corrections'; and what the routes come to now, where it has its points (else
+			// forgotten: a pixel still taking its corrections is refreshed by them, as before; the routes and C are two sums
+			// of the corrections, and one moved by a batch beside the other drifts where its colour changes every frame)
 			route_part_put(1, (route_part(1) * points + to_linear_srgb(route_took) * took) / (points + took));
 			if (points + took >= SETTLED_POINTS && frames + 1.0 >= SETTLED_FRAMES) {
 				route_settle(cuts); // (its corrections as near the end of their taking as it comes)
+			} else {
+				route_forget();
 			}
 		}
 		points = min(points + took, 4096.0);

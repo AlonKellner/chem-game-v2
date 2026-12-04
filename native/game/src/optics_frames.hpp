@@ -67,6 +67,7 @@ struct OpticsFramesCore {
 	virtual void shown(const OpticsScene &scene, int x, int y, double rgba[4]) const = 0;
 	virtual bool kept_fresh(const OpticsScene &scene, int x, int y, bool &holds) const = 0;
 	virtual double spent(int x, int y) const = 0;
+	virtual int64_t followed(int x, int y) const = 0; // (Stage 170) the rays a pixel followed in the last frame
 	// A view's change (Stage 42; GAME_SPEC §12.3): a pixel's state as it stands (the nearest of the sample's to x, y),
 	// in double; and every pixel's state carried from another's, made at the view `from`, to the view `now` (each
 	// (scale, x, y, 0): a point l of the layout at l * scale + (x, y) on the screen). `full_key`: the scene's whole
