@@ -366,12 +366,20 @@ TEST_CASE("measured: copper's hydroxo complexes are MINTEQ's; copper hydroxide t
 	CHECK(hot > 0.95);
 	// (Stage 125) a nucleus a count: the blackening converges as the step shortens (a stiff ramp, from a few per cent to
 	// nearly all in under a minute: steps of 1/60 s lag it, so the guide shortens them where its growth takes all its
-	// solute holds); calibrated where it has converged, at 1/240 s
-	const double two = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 4.0), finer = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 8.0);
-	MESSAGE("black at two minutes: " << two << " at 1/240 s, " << finer << " at 1/480 s, " << blackened(0.004, 90.0, 120.0, STEP_SECONDS / 2.0) << " at 1/120 s");
+	// solute holds). (Stage 175) With each rate read at both ends of its step (the trapezoid's), it has converged from
+	// 1/480 s: 0.688, 0.697 and 0.691 at 1/480, 1/960 and 1/1920 s (0.766 at 1/240). Read at the step's start alone it
+	// had not, though 1/240 and 1/480 s agreed to 0.002: 0.751, 0.749, 0.727 and 0.708 at 1/240 to 1/1920 s, falling
+	// to where the trapezoid's stands. At a minute: 0.1106, 0.1114, 0.1105 at 1/120 to 1/480 s (0.1177, 0.1147, 0.1136).
+	const double two = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 4.0), finer = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 8.0),
+				 finest = blackened(0.004, 90.0, 120.0, STEP_SECONDS / 16.0);
+	MESSAGE("black at two minutes: " << two << " at 1/240 s, " << finer << " at 1/480 s, " << finest << " at 1/960 s, " << blackened(0.004, 90.0, 120.0, STEP_SECONDS / 2.0) << " at 1/120 s");
 	CHECK(two > 0.5); // half black in under two minutes
 	CHECK(two < 0.9);
-	CHECK(std::fabs(two - finer) < 0.05);
+	CHECK(std::fabs(finer - finest) < 0.02);
+	CHECK(std::fabs(two - finer) < 0.1); // (its ramp's steepest: a second of it is two hundredths)
+	const double early = blackened(0.004, 90.0, 60.0, STEP_SECONDS / 2.0), early_finer = blackened(0.004, 90.0, 60.0, STEP_SECONDS / 8.0);
+	MESSAGE("black at a minute: " << early << " at 1/120 s, " << early_finer << " at 1/480 s");
+	CHECK(std::fabs(early - early_finer) < 0.002);
 	CHECK(water_only < 0.05);
 	CHECK(cold < 0.05);
 }
