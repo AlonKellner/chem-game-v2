@@ -104,8 +104,8 @@ monitors read each step is the lab's own, for its stage.
 | 168.1 | The survey's cost by parts; the hidden heat's ceiling measured; the choice | Done |
 | 168.2 | The heat network: the sparse elimination, each network's links, the bound's line; compared bit for bit with the old | Done |
 | 168.3 | What a cell holds, kept; `react()`, `project()`, the guide, the extents' rows | Done |
-| 168.4 | Every test (release: 1609 entries; the core's in the sanitizer build); the sessions, digest for digest; every experiment's steps as they were | Done |
-| 168.5 | The gate; the pre-land; the user's sign-off | |
+| 168.4 | Every test (release: 1609 entries; the core's and the guide's, the signals' and some experiments' in the sanitizer build: 551 of 551); the sessions, digest for digest; every experiment's steps as they were | Done |
+| 168.5 | The gate; the pre-land; the user's sign-off | Done: "Approved, land 168 and proceed" (2026-12-04) |
 
 ## Open
 
