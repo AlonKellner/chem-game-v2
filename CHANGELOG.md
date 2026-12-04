@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.182.0 (2026-12-04, Stage 182; the circuit's kinds as their components, on the lab's side)
+
+- `docs/TDD_182_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its first part; R-LAB-1). **No behaviour
+  changes:** every digest, record, schema and refusal as it was.
+- The electrode, the multimeter, the supply, the LED and the resistor are each one entry of components
+  (`kinds.cpp`): its footprint, cell, terminals, what it reads and is set to; how a bench builds it, what it is in the
+  circuit, its view, report and stated error.
+  - The lab asks the entry wherever it tested the kind.
+  - On the lab's side a circuit kind is now written in two or three files, where it was in 18 to 24 (the screen's
+    are Stage 183's).
+  - ctest `lab_kinds` holds it there.
+
 ## 0.181.0 (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
 
 - `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).
