@@ -31,48 +31,50 @@ coloured anew, worst pixel (its mean):
 
 ## 3. Design
 
-- **The record** (`KEPT_RECORD`: after the pixel's one beam, 51 vec4s; `KEPT_VECS` 93, `CG_OPTICS_KEPT_VECS`): a head
-  (1 kept, -1 spoiled until the history starts again, 0 never begun; the routes; the corrections; the wall's tag), `C`
-  (what of the history `d` the corrections are, linear sRGB), `R` (what the routes came to under the colours they were
-  last coloured with), the corrections by node and the wall the beam put under them by node (eight nodes of the
-  spectral place, by the hat), `Q` (what the beam's own reading came to then), and the rows the corrections met what lies
-  in bodies on; then three routes of fourteen vec4s: the route's key (a hash of the surfaces that turned
-  it, what it met, its branch's slot and kind, its mirror's slot; each slot's body and kind), its share and wall by
-  node, and its geometry's sums (each slot's pass, chord, where; its glass's take; its later branch; its mirror).
-- **A correction** read with a kept beam over the whole spectrum (`route_live`) is added to its route (`route_add`), or
-  begins one where one is free; past three, or one that met a grating's ways, a neighbour's rays, its branch's body again
-  (Stage 169's guard), keeps its light as it was. `C` follows the corrections' part of each batch (`route_took`).
+- **The record** (`KEPT_RECORD`: after the pixel's one beam, 50 vec4s; `KEPT_VECS` 92, `CG_OPTICS_KEPT_VECS`): a head of
+  eight (1 kept, -1 spoiled until the history starts again, 0 never begun; the routes; the corrections; the wall's tag),
+  `C` (what of the history `d` the corrections are, linear sRGB; its w the colours of the bodies their reflections met
+  when last coloured), `R` (what the routes came to under the colours they were last coloured with; w whether it
+  holds), the corrections by node and the wall the beam put under them by node (eight nodes of the spectral place, by
+  the hat), and the rows the corrections met what lies in bodies on (with the content's tag then and the bodies their
+  reflections met, a mask); then three routes of fourteen vec4s: the route's key (a hash of the surfaces that turned it,
+  what it met, its branch's slot and kind, its mirror's slot; each slot's body and kind), its share and wall by node,
+  and its geometry's sums (each slot's pass, chord, where; its glass's take; its later branch, by its share; its mirror).
+- **A correction** read with a kept beam over the whole spectrum (`route_live`), once the history has a fresh one's
+  points (64), is added to its route (`route_add`), or begins one where one is free; past three, or one that met a
+  grating's ways or a neighbour's rays, keeps its light as it was. `C` follows the corrections' part of each batch
+  (`route_took`).
 - **A change of colour** (the content key moved, the beam held): the routes are coloured as the bodies are now
-  (`route_colour`: over 16 bands, each route's light by its share and wall at the band's place, `ray_shade` of its
-  pooled geometry, less the beam's `beam_shade` under the wall it put there), and `C` moves by that less `R`. **Only the
-  change**: the routes are another sum of the same corrections than `C`, near it as the samples allow (a pixel's 128
-  corrections by node come to a part in a hundred of its light from `C`: the eye metric 0.4 on the mean, 5 at worst at a
-  rim), so the change is coloured by them and the rest is `C` as it is: where nothing changed nothing moves. The history
-  keeps its points and frames; its beam's own part (`d - C`) moves as its fine reading less its fixed estimate does (`Q`, §4).
-- **Only a pixel that has its points** is coloured so: `R` is coloured at each batch that leaves the pixel with its
-  points and at each change (`route_measure`, one place in `step_pixel` after the batch: a pixel coloured anew takes no batch that frame), and forgotten at any other batch (and where the drift rule or the plain
-  rule carried `C` as light). A pixel still taking its corrections follows the rule it had (its batches refresh it).
-  Measured first the other way (§4): a pixel taking its corrections while its colour changes at every frame drifted,
-  each batch moving `C` by its corrections' light and `R` by another sum of them.
+  (`route_colour`: over the fixed estimate's 8 bands, each route's light by its share and wall at the band's place,
+  `ray_shade` of its pooled geometry, less the beam's `beam_shade` under the wall it put there), and `C` moves by that
+  less `R`. **Only the change**: the routes are another sum of the same corrections than `C`, near it as the samples
+  allow, so the change is coloured by them and the rest is `C` as it is: where nothing changed nothing moves. The
+  history keeps its points and frames; its beam's own part (`d - C`) is carried by the fixed estimate's light, as a
+  plain pixel's history is (Stage 33).
+- **Only a settled pixel** is coloured so: `R` is coloured at the batch that leaves the pixel with its points (its
+  points and frames, and its noise no call for more) and at each change (`route_measure`, one place in `step_pixel`
+  after the batch: a pixel coloured anew takes no batch that frame), and forgotten at any other batch (and where the
+  drift rule or the plain rule carried `C` as light). A pixel still taking its corrections follows the rule it had.
+- **What a reflection meets of other bodies** (§4): a reflection's walk keeps as light what it meets past the body that
+  turned it; the bodies on another layer it meets, and (a later branch) the turning body again past its first meeting,
+  are kept as a mask (`RayMet::bmask`, a bit a body, the 24th shared by every body from it on), with their colours'
+  signature when traced (`bodies_sig`: their colour tags). A kept beam whose mask's signature changed is traced again
+  (`beam_means`), and routes whose mask's did are not coloured anew (`route_ready`: the pixel takes its rule). So a
+  bending body's shape tag no longer holds the colour tags of what stands behind it (Stage 133's, `optics_scene.cpp`'s
+  lie 29): a change of a tube's colour retraces only the bath's pixels whose reflections met it.
 - **Hosts**: `OpticsFrames::routes(false)` keeps corrections as light alone (the picture with beams kept and none is the
-  same only so: O12's and Stage 169's tests); `OPTICS_ROUTE_HOOK` prints a pixel's colouring (`LAB_ROUTES_PIXEL=x,y`,
-  `LAB_ROUTES_TALLY`).
+  same only so: O12's and Stage 169's tests); `followed`, `traced` (traced again or guarded) and `settled`, a pixel's;
+  `OPTICS_ROUTE_HOOK` prints a pixel's colouring (`LAB_ROUTES_PIXEL=x,y`, `LAB_ROUTES_TALLY`).
 
-## 4. What the GPU showed, and three guards
+## 4. What was found on the way
 
-`make screenshots`, the first build: O4 as Stage 169's at every moment but the infrared view (14 pixels visibly off,
-51 at worst, on the condenser's edge; Stage 169: 1, 14), the same each time. With the routes off on the GPU alone it was
-Stage 169's again; on the CPU, frozen or through the cost play's infrared mark, nothing. Each guard below was found on the
-way; the last was the cause.
-
-- **The view's range was lost in single precision** (the cause). A record is for the pixel's shape key, and the
-  long-wave view adds 0.41 to it; on the GPU the key is a float sum of large tags and 0.41 is lost in its rounding, so a
-  beam traced in the visible was read in the long-wave view. Before, such a pixel's estimate moved far and its history
-  started again (the drift rule); kept as routes, it carried the visible history into the long-wave. Bisected on the GPU
-  (`LAB_ROUTES_DEBUG`, a define the host passed, since removed): colouring anew left out, Stage 169's picture; the batch
-  taken or the history not moved by the change, the same 14 pixels: the history kept was the fault, not its colouring.
-  Now the record's pixel holds the range (`kept_pixel`: the pixel and 4,194,304 times the range, exact in a float): a
-  change of range traces the beam again, on the GPU as on the CPU. The picture: Stage 169's at every moment.
+- **The view's range was lost in single precision** (the GPU's infrared O4: 14 pixels visibly off, 51 at worst, on the
+  condenser's edge). A record is for the pixel's shape key, and the long-wave view adds 0.41 to it; on the GPU the key
+  is a float sum of large tags and 0.41 is lost in its rounding, so a beam traced in the visible was read in the
+  long-wave view. Before, such a pixel's estimate moved far and its history started again (the drift rule); kept as
+  routes, it carried the visible history into the long-wave. Bisected on the GPU (a define the host passed, since
+  removed). Now the record's pixel holds the range (`kept_pixel`: the pixel and 4,194,304 times the range, exact in a
+  float): a change of range traces the beam again, on the GPU as on the CPU.
 - **A pixel still taking its corrections is left to its rule.** A colour that changes at every frame while the pixels
   take their corrections (`LAB_ROUTES_FLICKER`, every fourth pixel of the body, 60 frames; the eye metric to a history
   begun under the last colour, worst and mean):
@@ -82,13 +84,33 @@ way; the last was the cause.
   | corrections as light alone | 3.53, 0.078 | 12.9, 1.99 |
   | routes, `R` set at the first change (as built first) | 5.68, 0.276 | 6.89, 1.63 |
   | routes, `R` moved with `C` at each batch | 8.53, 0.415 | 10.1, 2.51 |
-  | **routes for a pixel that has its points only, the beam's own part as its fine reading moves** | **5.81, 0.070** | **10.4, 1.19** |
+  | **routes for a settled pixel only** | **5.81, 0.070** | **10.4, 1.19** |
 
 - **What lies in a vessel changing on rows its corrections met** (a level falling under a condenser's pixels whose
   corrections go down into the flask): the routes keep the rows their corrections met what lies in bodies on, and are
   coloured anew only where it changed on other rows (a row and a quarter of their spread between, as a beam's), once.
-- **The beam's own part of the history** (`d - C`: its reading between its bands less its fixed estimate) moves as that
-  difference does, read finely (`route_measure`: 64 bands) at the last batch and now, not by the estimate's light.
+- **The first surface's mirror meeting its own body.** Held to the body's colours (the mask, first built), the stir
+  traced 226 more beams a frame and 8% more rays than main (`LAB_RECOLOUR_FRAMES`); left as light, as Stage 169 measured
+  it (it meets the room), the cost play is main's to the ray.
+- **A test case's own mistake**: O33 first chose the pixels that followed no ray in a frame with nothing changed; under
+  the budget an unsettled pixel has no batch in some frames (a quarter of the bath's chosen pixels had 24 to 123 points).
+  It now asks the pixel's state (`OpticsFrames::settled`). (And a `CHECK_MESSAGE` that called the check again in its
+  message logged from inside doctest's reporter, which deadlocked it.)
+
+## 5. What the plays spend (CPU, `LAB_RECOLOUR_FRAMES`, every 8th pixel, a frame's rays scaled to the screen)
+
+Stage 170 against main (7468f7f0f), and with the routes off (`LAB_RECOLOUR_ROUTES_OFF`): **the same rays, mark by mark**
+(the cost play to the ray; Le Chatelier's tubes within 1 to 4%: the bath's reflections of the tubes now retrace only the
+pixels that met them). Where the plays change colours, the pixels are not settled:
+
+- **The stir and the fast stir**: the vortex moves its pixels' rays (their geometry), and its liquid's colour changes at
+  every other frame; few pixels have their points between.
+- **The steaming bath** (Le Chatelier's tubes, settled: 899 histories started again a frame of 5,126 read): its liquid's
+  surface row (`FORM` z, from its condensed volume) creeps some 5e-5 of a row a frame as the water warms, and the tubes'
+  as their contents move; the level the rays meet stands. The content tag holds the row, so a kept beam whose rays pass
+  it (a row and a quarter of their spread about it) is traced again and its history starts again (Stage 77's rule):
+  22,900 of the play's key changes, against 105 settled pixels refused for colour. That is geometry by its tag, not
+  colour: Phase 3's ground (Stage 171).
 
 ## Phases
 
@@ -98,30 +120,35 @@ way; the last was the cause.
 | 170.2 | The record; `route_add`; `C` | done |
 | 170.3 | `route_colour`; the change measured from `R`; the history kept | done |
 | 170.4 | O33 and its self-test (`test_routes.cpp`) | done |
-| 170.5 | The pass on the GPU: O4; a pixel still taking its corrections left to its rule (§4) | done |
-| 170.6 | The frames' cost | (below) |
+| 170.5 | The pass on the GPU: O4; a settled pixel only (§4) | done |
+| 170.6 | What reflections meet of other bodies, a mask; the colours out of the shape tag | done |
+| 170.7 | The frames' cost (§5; the GPU below) | done |
 
 ## Verified
 
-- **O33** (`test_routes.cpp`), the flask at rest and the steaming bath, the largest liquid eight times as dark and an
-  eighth (CPU, every fourth pixel of its body):
+- **O33** (`test_routes.cpp`, two ctest entries, a bench each), the flask at rest and the steaming bath, the largest
+  liquid eight times as dark and an eighth (CPU, every fourth pixel of its body): of the settled pixels none follows a
+  ray or starts again; none visibly apart from a history begun under the new colour.
 
-  | Bench | Rays the frame after (routes / light alone) | The most from a history begun under it (routes / light alone) |
-  |---|---|---|
-  | flask at rest, x8 | 456 / 1,414 | 3.0 / 3.0 |
-  | flask at rest, x1/8 | 456 / 767 | 3.0 / 3.0 |
-  | the bath, x8 | 196 / 3,026 | 3.6 / **11.2** |
-  | the bath, x1/8 | 220 / 1,439 | 3.5 / 3.5 |
+  | Bench | Settled (guarded) | Rays the frame after (routes / light alone) | The most from a history begun under it (routes / light alone) |
+  |---|---|---|---|
+  | flask at rest, x8 | 258 (0) | 481 / 2,626 | 2.7 / 3.6 |
+  | flask at rest, x1/8 | 258 (0) | 456 / 1,486 | 2.8 / 2.8 |
+  | the bath, x8 | 72 (39) | 2,142 / 3,026 | 11.2 / 11.2 (a guarded pixel, started again) |
+  | the bath, x1/8 | 72 (39) | 1,063 / 1,410 | 3.5 / 3.5 |
 
-  (The routes' rays are those of pixels still taking their corrections; none of the pixels that had their points
-  follows one.)
-
-  With its tag moved and no colour, every pixel is what it was (to 1e-9). The self-test: the liquid's and its glass's
-  index 1.15 times, only the colour tag moved: 4 pixels visibly apart (28.7).
-- `test_kept.cpp` (Stage 33's and 169's, the routes off), `test_recolour.cpp`.
+  (The routes' rays are those of pixels still taking their corrections, and the guarded.) With its tag moved and no
+  colour, every pixel is what it was (to 1e-9). The self-test: the liquid's and its glass's index 1.15 times, only the
+  colour tag moved: 4 pixels visibly apart (14.1).
+- `test_kept.cpp` (Stage 33's and 169's, the routes off), `test_recolour.cpp`, the optics entries (`layers`, `rays`,
+  `reflection`, `optics`, `bent`, `cost`, …).
+- GPU: GPU_RESULTS
 
 ## Open
 
+- **The plays gain nothing yet** (§5): their colour changes fall on pixels still taking their corrections. The bath's
+  histories start again for a creeping surface row (a tag, not the rays' geometry): Stage 171.
 - **A pixel past three routes** (a rim, the bath's tubes) keeps those corrections' light as it was.
+- **A body from the 24th on** shares one bit of the mask: a colour change of any of them retraces what met one.
 - **Phase 3** (Stage 171): a history starts again only where geometry changed; `plain`, Stage 137's hold and T-GPU-4's
   throttle retired where this reaches.

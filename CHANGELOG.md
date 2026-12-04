@@ -5,13 +5,18 @@
 - `docs/TDD_170_ROUTES.md` (GAME_SPEC §12.3, §18 O33; the roadmap's T-REN-3, its Phase 2; R-GPU-5). **The picture changes
   where a colour changes under a settled bending pixel: it is coloured anew, not carried or started again.** Each
   correction a bending pixel takes is kept as what it met: by route (three a pixel), its share and wall at eight nodes
-  of the spectrum, the rest of its geometry pooled; a kept record of 93 vec4s (`CG_OPTICS_KEPT_VECS`, from 42). A pixel
-  that has its points, whose rays go as they went, keeps its history through a change of colour alone, its corrections'
-  part moved by what its routes come to now less what they came to under the colours before (`route_colour`): no ray.
+  of the spectrum, the rest of its geometry pooled; a kept record of 92 vec4s (`CG_OPTICS_KEPT_VECS`, from 42). A
+  settled pixel whose rays go as they went keeps its history through a change of colour alone, its corrections' part
+  moved by what its routes come to now less what they came to under the colours before (`route_colour`): no ray.
   Measured first: pooling a route's geometry costs 0.7 to 3.4 on the eye metric against each ray coloured anew
-  (`LAB_RECOLOUR_STUDY`, the branch now pooled with the rest). `OpticsFrames::routes`, `followed`. And a record's pixel
-  holds the range it was read in (`kept_pixel`): on the GPU the long-wave view's mark in a shape key was lost in single
-  precision, and a beam traced in the visible was read in it.
+  (`LAB_RECOLOUR_STUDY`). `OpticsFrames::routes`, `followed`, `traced`, `settled`.
+- What a reflection meets of bodies on another layer (and a later branch, its turning body again) is held to their
+  colours by a mask, pixel by pixel; a bending body's shape tag no longer holds the colour tags of what stands behind it
+  (Stage 133's). And a record's pixel holds the range it was read in (`kept_pixel`): on the GPU the long-wave view's mark
+  in a shape key was lost in single precision, and a beam traced in the visible was read in it.
+- The plays spend what main's do (the cost play to the ray; Le Chatelier's tubes within 4%): their colour changes fall on
+  pixels still taking their corrections, and the steaming bath's histories start again for its surface row's tag
+  creeping as the water warms (Stage 171's ground).
 ## 0.177.0 (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
 
 - `docs/TDD_177_DECLARED_STATE.md` (GAME_SPEC §13 Save and load, §13.8, §18 D6; the redesign's T-LAB-1; R-LAB-1).
