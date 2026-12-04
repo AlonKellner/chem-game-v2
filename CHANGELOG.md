@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
+
+- `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).
+- **Every digest changes, once; no reading does.** The demo's and the pressure session's records are made again:
+  0 readings moved, the most by 0 of a resolution. `test_state.cpp`'s three digests are made again too.
+- `Lab::digest` is the SHA-256 of the lab's state as its records write it for the digest: every field declared
+  digested.
+  - **Not read (the user's choice):** where things stand, names, what happened (events, notices, the notebook,
+    goals, the controls' log, the C9 ledger), a camera's display and the save's own head.
+  - **Read now, missed by the hand-written digest:** a cell's kind and volume, an item's links and settings, the
+    room's pressure, the last step's flows.
+  - **Its forms:** a list of numbers by its places not nought; the signals' parts but circuits; a trial's copies by
+    their digests.
+  - **Its cost:** 0.61 ms on the demo near its end, against 0.29 ms.
+- The balance's, the thermal camera's and the viewer's tests compare the world, not the digest. The lint's static
+  reading of the digest's code is gone: what is declared digested is read by construction.
+
 ## 0.180.0 (2026-12-04, Stage 180; each command an entry, each refusal a reason)
 
 - `docs/TDD_180_COMMANDS.md` (GAME_SPEC §13; the redesign's T-LAB-2, its first part; R-LAB-1). **No behaviour
