@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 171; a liquid's surface row drawn to a grain: slow changes of volume keep the pixels' histories)
+## 0.183.1 (2026-12-04, Stage 171; a liquid's surface row drawn to a grain: slow changes of volume keep the pixels' histories)
 
 - `docs/TDD_171_SURFACE_GRAIN.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, Phase 3's first part; R-GPU-5).
 - A vessel's surface row (where its liquid's core begins) is drawn to a sixty-fourth of a pixel, as what lies in it is
