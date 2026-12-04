@@ -13,6 +13,7 @@ int converge(int argc, char **argv); // converge.cpp (Stage 116)
 int run_capture(int argc, char **argv); // capture.cpp (Stage 61)
 int pace(int argc, char **argv); // pace.cpp (Stage 132)
 int schema(int argc, char **argv); // schema.cpp (Stage 143)
+int state(int argc, char **argv); // schema.cpp (Stage 177)
 
 namespace {
 
@@ -48,7 +49,8 @@ int usage() {
 						 "  pace EXPERIMENT [-v] [--to N]  the lab's seconds a second of the CPU through its tutorial, at the 10x step (Stage 132)\n"
 						 "  schema [FORMAT]       the formats an author writes; one as JSON Schema 2020-12 (Stage 143)\n"
 						 "  schema --write DIR    every format's JSON Schema, into DIR (data/schema)\n"
-						 "  schema --check FORMAT FILE...  files checked against their format, each refusal named\n");
+						 "  schema --check FORMAT FILE...  files checked against their format, each refusal named\n"
+						 "  state                 the lab's state as declared: every record's fields, their members, their digest (Stage 177)\n");
 	return 2;
 }
 
@@ -76,6 +78,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "schema") == 0) {
 		return schema(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "state") == 0) {
+		return state(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "study") == 0 && argc >= 3) {
 		return run_study(argv[2]);

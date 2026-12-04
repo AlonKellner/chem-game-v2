@@ -432,6 +432,9 @@
         },
         "leads": {
           "type": "array"
+        },
+        "ledger": {
+          "type": "object"
         }
       },
       "required": [
@@ -678,6 +681,14 @@
         },
         "oven": {
           "type": "boolean"
+        },
+        "home": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
         },
         "spirit": {
           "$ref": "#/$defs/item_s_spirit"

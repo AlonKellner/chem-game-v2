@@ -1,6 +1,9 @@
 // chem_tool schema (Stage 143, GAME_SPEC §13.8): the formats an author writes, each as JSON Schema 2020-12, printed
 // from the one description the loaders check against (lab/schema.hpp); and files checked against their format
+#include "lab/declared.hpp"
 #include "lab/schema.hpp"
+
+#include <nlohmann/json.hpp>
 
 #include <cstdio>
 #include <cstring>
@@ -61,5 +64,16 @@ int schema(int argc, char **argv) {
 		return 2;
 	}
 	std::fputs(printed.c_str(), stdout);
+	return 0;
+}
+
+// chem_tool state (Stage 177, GAME_SPEC §18 D6): the lab's state as declared, as JSON (what tools/check_lab_state.py
+// holds the structs' members to)
+int state(int, char **) {
+	nlohmann::json out = nlohmann::json::array();
+	for (const lab::DeclaredField &f : lab::declared_state()) {
+		out.push_back({ { "record", f.record }, { "key", f.key }, { "members", f.members }, { "digest", f.digest }, { "why", f.why }, { "stage", f.stage } });
+	}
+	std::printf("%s\n", out.dump(1, '\t').c_str());
 	return 0;
 }

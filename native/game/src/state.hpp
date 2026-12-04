@@ -440,6 +440,17 @@ Field<S> list(const char *key, At at, const char *member, const class Record<T> 
 	return f;
 }
 
+// Members not saved: made again as a lab loads, or worked out at each step (`why`: what makes them). They are
+// declared so that every member of a struct of the lab's state is (D6); a save neither writes nor reads them.
+template <class S>
+Field<S> derived(std::vector<std::string> members, const char *why) {
+	Field<S> f;
+	f.members = std::move(members);
+	f.digest = Digest::Derived;
+	f.shape.doc = why;
+	return f;
+}
+
 // A field written and read by its own two functions (an encoding only it has)
 template <class S>
 Field<S> custom(const char *key, std::vector<std::string> members, uint16_t types, std::function<bool(const S &)> present,
@@ -596,7 +607,7 @@ public:
 	// every field that is to be written, into `o` (an object; what is there of other keys stays)
 	void write(const S &s, json &o, const Ctx &ctx) const {
 		for (const Field<S> &f : fields_) {
-			if (!f.present || f.present(s)) {
+			if (f.put && (!f.present || f.present(s))) {
 				o[f.key] = f.put(s, ctx);
 			}
 		}
@@ -606,6 +617,9 @@ public:
 	// required and absent, a value not of its encoding, or a field's check refused
 	bool read(const json &o, S &s, const Ctx &ctx, std::string &why) const {
 		for (const Field<S> &f : fields_) {
+			if (!f.get) {
+				continue; // (derived)
+			}
 			if (!o.contains(f.key)) {
 				if (f.required && (!f.required_where || f.required_where(s))) {
 					why = std::string("the save's ") + name_ + " has no \"" + f.key + "\"";
@@ -650,6 +664,9 @@ private:
 		schema::Object &o = owned_.emplace_back();
 		o.name = name;
 		for (const Field<S> &f : fields) {
+			if (!f.put) {
+				continue; // (derived)
+			}
 			schema::Key k = f.shape;
 			k.required = f.required && !f.required_where;
 			if (f.of) {

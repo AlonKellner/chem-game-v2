@@ -5,6 +5,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
@@ -100,4 +101,25 @@ TEST_CASE("state: a save names its species by id: one made on the tables in anot
 	reactions["reactions"]["rated"][0] = "no_such_reaction";
 	CHECK(lab::Lab::load(reactions.dump(), why) == nullptr);
 	CHECK(why.find("no_such_reaction") != std::string::npos);
+}
+
+TEST_CASE("state: a lab loaded keeps its ledger of what crossed the world's boundary (C9; Stage 177: it began again before)") {
+	std::string why;
+	auto lab = lab::Lab::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	REQUIRE_MESSAGE(lab->command(R"({"do": "take", "supply": "beaker", "at": [24, 19]})", why), why);
+	const json before = json::parse(lab->report()).at("conserved");
+	REQUIRE(before.at("supplied_g").get<double>() > 0.0);
+	auto loaded = lab::Lab::load(lab->save(), why);
+	REQUIRE_MESSAGE(loaded != nullptr, why);
+	const json after = json::parse(loaded->report()).at("conserved");
+	CHECK(after.at("supplied_g") == before.at("supplied_g"));
+	CHECK(after.at("expected") == before.at("expected"));
+	CHECK(after.at("unchanged").get<bool>());
+	CHECK(loaded->digest() == lab->digest());
+	// a lab that took nothing in and let nothing out saves as before: no ledger
+	auto plain = lab::Lab::open(read("data/benches/lab.json"), why);
+	REQUIRE(plain != nullptr);
+	CHECK_FALSE(json::parse(plain->save()).at("bench").contains("ledger"));
+	CHECK(json::parse(lab->save()).at("bench").contains("ledger"));
 }

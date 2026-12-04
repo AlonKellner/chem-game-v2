@@ -68,6 +68,7 @@ struct Staging {
 	std::vector<SavedTrial> trials;
 	std::vector<SavedSupply> supplies;
 	std::vector<SavedTubing> tubings;
+	bool ledger = false; // (Stage 177) the save held the C9 ledger: the lab keeps it, and does not take its genesis anew
 };
 
 // a chem-save/1 save made a chem-save/2 one (its head's ids from the tables it was made on: the built-in ones, which

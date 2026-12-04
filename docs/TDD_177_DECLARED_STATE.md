@@ -109,12 +109,30 @@ T-EXP-2 (`chem-screen/1`) and T-ED-6 (saves by id).
 
   A trial's copies are saves of their own and are migrated as they load. A supply keeps its bench, an authored
   format, and is built through the unchecked `Lab::build` as before.
-- **The digest stays as it was** (Bit). D6 holds it to the declarations.
-  - **Every member is declared:** a lint ctest (`lab_state_declared`) reads `Item`'s, `Part`'s and the lab's state
-    members from their headers. Each must have a field, or be named `derived` with the step that makes it again.
-  - **Digested is digested:** a test changes each `digested` field, in a lab that holds every kind, and sees the
-    digest move. It changes each `not_digested` field and sees the digest stay. Both fire on a corrupted
-    declaration.
+- **The digest stays as it was** (Bit). D6 holds it to the declarations (`tools/check_lab_state.py`, ctest
+  `lab_state_declared`, over `chem_tool state`):
+  - **Every member is declared.** The lint reads the members of `Item` (its spirit burner, its camera's settings),
+    `Part`, `Wire`, `Rig`, a control's setting, the bench's moments, a tubing, `Lab::Impl`, and the kernel's
+    `CellMeta` and `Edge` from their headers. Each must be a field of a record, or named derived with what makes it
+    again (`state::derived`). 48 were derived when the lint first ran: caches, a step's workings, the host's
+    settings, what the world keeps itself (a cell's seal, the room's pressure).
+  - **Digested is digested.** A field declared digested is one `Lab::digest`'s code reads (through its names for
+    each record's instances: `item.`, `meta.`, `e.`, `p.`...), and one declared not digested is not.
+  - **Its self-test:** a member added and declared nowhere, a declaration taken away, and a digest class made wrong
+    either way are each found.
+  - **First tried as a play:** each field of every bench's save changed, loaded, its digest compared. Whether a
+    change moves the digest depends on the bench that holds it (a cell's `gravity` moved it in one and not another:
+    a change alters what the load builds), and the 78 benches took up to 27 minutes a part. The digest's own code is
+    what "the digest reads it" means, and checking that takes milliseconds.
+- **What the digest does not read** (found by D6; for T-LAB-2's digest made from the records). It reads the
+  world's matter and energy, the remainders, the parts and the trash, and not:
+  - the world's structure: a cell's kind (reservoir, rigid, layer), its reservoir's temperature, its column, its
+    frozen and retired marks; an edge's column, pump and frozen mark;
+  - an item's references and settings (its mouth, the edge it heats, its joint, a burner's valve and full
+    conductance, a balance, a spectrophotometer, a stopper's hold, a pour's settings);
+  - the bench's moments (events, notices, the notebook, goals, control settings) and the supplies.
+
+  A change of one shows in the digest once a step has acted on it. The records (`chem_tool state`) list each.
 - **How it is shown the same.**
   - Until every field is declared (177.1 to 177.3), the records write `chem-save/1` **byte for byte**. They run
     beside the hand-written code, and their output is compared at every save the tests make.
@@ -130,7 +148,7 @@ T-EXP-2 (`chem-screen/1`) and T-ED-6 (saves by id).
 | 177.2 | Parts, rigs, wires and controls; the bench's own state; tubings, leads, notices, goals, trash, trials, supplies, events; the five helpers' pairs retired | Done |
 | 177.3 | Cells, edges, remainders and flows: the whole `/1` save made from records, byte for byte | Done |
 | 177.4 | `chem-save/2`: ids, the tables' hash, the check, its printed schema, `migrate_save`; the checked-in `/1` state and a `/1` demo load and digest as before | Done |
-| 177.5 | D6's two checks, each with its self-test; the oven's square and the ledger saved | To do |
+| 177.5 | D6: every member declared or derived, and each field's digest class as `Lab::digest` reads it (`tools/check_lab_state.py`, ctest `lab_state_declared`), with its self-test; the oven's square and the C9 ledger saved (`test_state.cpp`) | Done |
 | 177.6 | ARCHITECTURE, CHANGELOG, the roadmap's T-LAB-1 row and R-LAB-1's; the gate; the pre-land; the user's sign-off | To do |
 
 ## Open

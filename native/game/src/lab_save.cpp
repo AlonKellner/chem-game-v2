@@ -387,7 +387,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	if (impl->mid_step) {
 		impl->world().resume_step();
 	}
-	impl->genesis = totals(table, impl->world().snapshot());
+	if (!stage.ledger) { // (Stage 177: a save that held its ledger keeps it; else, what the world holds from now on)
+		impl->genesis = totals(table, impl->world().snapshot());
+	}
 	for (const state::SavedSupply &st : stage.supplies) {
 		Impl::Supply s;
 		s.id = st.id;
