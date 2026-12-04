@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 169; a later branch kept as geometry)
+
+- `docs/TDD_169_BRANCH_GEOMETRY.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, its Phase 1; R-GPU-5). **The
+  picture changes where a kept beam's reflections were stale**: a later branch (Stage 133) is kept, by a ray and by a
+  beam at its nodes, as the body that turned it (its pass, chord, where and how it met it) and what it brings from
+  beyond it, and coloured where it is read (`branch_light`, `slot_does`, `ray_shade_from`); a beam's record is 42 vec4s
+  (`CG_OPTICS_KEPT_VECS`, from 30). A bending body's colours are out of its shape tag: a change of its colours alone
+  traces none of its beams. A branch that meets its body again past its first meeting (0.7 % where tubes stand in a
+  bath) keeps that body's colour signature and its beam is traced again where it changes. Measured first: the mirror
+  meets no body; a later branch meets the body that turned it first in 96 to 100 % (`OPTICS_BRANCH_HOOK`,
+  `LAB_RECOLOUR_LEGS`).
+
 ## 0.167.1 (2026-12-03, Stage 165; a liquid's surface as a shape: a meniscus at the glass, a pool on a floor)
 
 - `docs/TDD_165_SURFACE.md` (GAME_SPEC §11 A liquid's surface at rest, §18 H1 and H3, §20; the roadmap's T-LIQ-1,
