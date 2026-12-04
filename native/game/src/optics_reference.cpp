@@ -2257,6 +2257,16 @@ int64_t OpticsFrames::followed(int x, int y) const {
 	return core_->followed(x, y);
 }
 
+bool OpticsFrames::traced(int x, int y) const {
+	return core_->traced(x, y);
+}
+
+bool OpticsFrames::settled(int x, int y) const {
+	double hist[4], prox[4], aux[4];
+	core_->state(x, y, hist, prox, aux);
+	return hist[3] >= 128.0 && aux[1] >= 4.0 && aux[2] <= 0.0; // (SETTLED_POINTS, SETTLED_FRAMES; `want`: optics_pixel.glsl)
+}
+
 bool OpticsFrames::restarted(int x, int y) const {
 	const int col = (x - x_) / step_, row = (y - y_) / step_;
 	return x >= x_ && y >= y_ && col < w_ && row < h_ && restarted_[static_cast<size_t>(row) * static_cast<size_t>(w_) + static_cast<size_t>(col)] != 0;

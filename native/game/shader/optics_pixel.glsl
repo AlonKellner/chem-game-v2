@@ -4270,7 +4270,30 @@ struct RayMet {
 	float bown;
 	int bslot;
 	bool bstale;
+	// (Stage 170) the bodies its reflections met, past the body that turned them as they first met it (body_bit): what
+	// they bring of them is light, and a beam or a pixel's corrections that keep it are held to their colours
+	uint bmask;
 };
+
+// (Stage 170) a body's bit among those a reflection met: the first 23 by their index, the rest as one
+uint body_bit(int body) {
+	return body < 23 ? (1u << uint(body)) : (1u << 23u);
+}
+
+// (Stage 170) the colours of the bodies of a mask: their signatures (IDS y), each by its own weight, in a fixed order
+float bodies_sig(uint mask) {
+	float sig = 0.0;
+	int bodies = int(scene_vec(0).x);
+	for (int b = 0; b < 64; b++) {
+		if (b >= bodies) {
+			break;
+		}
+		if ((mask & body_bit(b)) != 0u) {
+			sig = sig + (1.0 + 0.6180339887 * float(b)) * scene_vec(HEADER_VECS + b * BODY_VECS + 4).y;
+		}
+	}
+	return sig;
+}
 
 RayMet met_put(RayMet r, int k, vec4 slot, vec2 where, float absorbed, vec2 mirror) {
 	r.absorb = vec4(k == 0 ? absorbed : r.absorb.x, k == 1 ? absorbed : r.absorb.y, k == 2 ? absorbed : r.absorb.z, k == 3 ? absorbed : r.absorb.w);
@@ -4558,6 +4581,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	r.bown = 0.0;
 	r.bslot = -1;
 	r.bstale = false;
+	r.bmask = 0u;
 	int count = int(scene_vec(0).x);
 	float wall = scene_vec(2).x;
 	float gap = scene_vec(3).x;
@@ -5066,6 +5090,20 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 				OPTICS_BRANCH_HOOK(leg, r.count, seen, stands * seen, first_body, own_later ? -3 : own_body);
 			}
 #endif
+			// (Stage 170) the bodies it met on another layer than the body that turned it, and that body again past its first
+			// meeting: light, held to their colours (what Stage 133's and 169's signatures held a body's every pixel to). What
+			// it met of its own complex is light as it was, as before.
+			{
+				int own_b = slot >= 0 ? int(met_slot(main_r, slot).x) : -1;
+				float own_layer = own_b >= 0 ? scene_vec(HEADER_VECS + own_b * BODY_VECS + 5).y : -1.0;
+				bool past = leg == 2 && r.count > 0 && int(met_slot(r, 0).x) == own_b;
+				for (int k = 0; k < 4; k++) {
+					int body_k = int(met_slot(r, k).x);
+					if (k < r.count && (k > 0 || !past) && (body_k == own_b || scene_vec(HEADER_VECS + body_k * BODY_VECS + 5).y != own_layer)) {
+						main_r.bmask = main_r.bmask | body_bit(body_k);
+					}
+				}
+			}
 			if (leg == 1) {
 				// the first surface's mirror: the room (it meets nothing a colour of the lab's changes, measured: Stage 169), light
 				main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + brought : main_r.mlit.x, slot == 1 ? main_r.mlit.y + brought : main_r.mlit.y, slot == 2 ? main_r.mlit.z + brought : main_r.mlit.z, slot == 3 ? main_r.mlit.w + brought : main_r.mlit.w);
@@ -5209,8 +5247,8 @@ struct Beam {
 	// (Stage 169) each record's later branch as geometry, at each node (RayMet's bgeo and bown: its share, whether it met
 	// the body first, the pass and the chord squared there, what it brings from beyond; Stage 176: each but the share
 	// times the share, so a node without a branch adds nothing to it between the nodes); where it crossed the body, what
-	// its glass took in and how it met it (bat, the first node's that has one); and the body a branch met again past its
-	// first meeting (gbody, -1 none) with that body's colour signature when traced (gtag): the beam is traced again when
+	// its glass took in and how it met it (bat, the first node's that has one); and (Stage 170) the bodies its reflections
+	// met past that (gmask, their bits) with their colours' signature when traced (gtag): the beam is traced again when
 	// that changes
 	vec4 bshare0;
 	vec4 bown0;
@@ -5224,7 +5262,7 @@ struct Beam {
 	vec4 bchord1;
 	vec4 bbeyond1;
 	vec4 bat1;
-	int gbody;
+	uint gmask; // (Stage 170: the bodies its rays' reflections met, RayMet's bmask; gtag their colours when traced)
 	float gtag;
 	uint r0;
 	uint r1;
@@ -5333,6 +5371,7 @@ Layer beam_layer(vec4 met) {
 
 // what a beam takes from its middle ray at the node w (`head`: its first, which says what the ray met)
 Beam beam_took(Beam b, RayMet m, int w, bool head) {
+	b.gmask = b.gmask | m.bmask;
 	b.cx[w] = m.x;
 	b.cy[w] = m.y;
 	if (w == 0) {
@@ -5383,10 +5422,6 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 						b.bat1 = m.bat;
 					}
 				}
-			}
-			if (k == m.bslot && m.bstale) {
-				b.gbody = int(slot.x);
-				b.gtag = scene_vec(HEADER_VECS + int(slot.x) * BODY_VECS + 4).y;
 			}
 			if (head) {
 				b.bent[k] = float(records);
@@ -5468,7 +5503,7 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 	b.bchord1 = vec4(0.0);
 	b.bbeyond1 = vec4(0.0);
 	b.bat1 = vec4(0.0);
-	b.gbody = -1;
+	b.gmask = 0u;
 	b.gtag = 0.0;
 	b.r0 = 0u;
 	b.r1 = 0u;
@@ -6151,7 +6186,11 @@ void route_add(RayMet m, bool chained, float g, float wall_traced, float wall_sa
 		vec4 rows = kept_vec(at + 7);
 		kept_put(at + 7, vec4(min(rows.x, m.span.x), max(rows.y, m.span.y), rows.z, rows.w));
 	}
-	if (m.bstale || chained || m.ways > 1 || m.count > 4) {
+	{
+		vec4 rows = kept_vec(at + 7);
+		kept_put(at + 7, vec4(rows.x, rows.y, rows.z, float(uint(rows.w) | m.bmask)));
+	}
+	if (chained || m.ways > 1 || m.count > 4) {
 		return;
 	}
 	vec4 key = route_key(m);
@@ -6252,6 +6291,7 @@ RayMet route_ray(int b) {
 	m.bown = bat.w;
 	m.bslot = bslot;
 	m.bstale = false;
+	m.bmask = 0u;
 	return m;
 }
 
@@ -6843,10 +6883,10 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	kept_put(at + 19, b.chord1);
 	kept_put(at + 20, vec4(float(b.layers), float(b.ways), b.bend, b.reach));
 	// (a route is 32 bits: in two halves, each a whole number a float holds)
-	kept_put(at + 21, vec4(float(b.c0 & 65535u), float(b.c0 >> 16), (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0), b.gtag));
+	kept_put(at + 21, vec4(float(b.c0 & 65535u), float(b.c0 >> 16), (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0), b.gmask != 0u ? bodies_sig(b.gmask) : 0.0));
 	// the rows its rays passed in bodies that something lies in (all, where its rays part: what the corrections
 	// found for it came by other ways), and what lay in them
-	kept_put(at + 22, vec4(b.one ? b.span.x : -1.0e30, b.one ? b.span.y : 1.0e30, content, float(b.gbody + 1)));
+	kept_put(at + 22, vec4(b.one ? b.span.x : -1.0e30, b.one ? b.span.y : 1.0e30, content, float(b.gmask)));
 	kept_put(at + 23, b.absorb0);
 	kept_put(at + 24, b.absorb1);
 	kept_put(at + 25, b.mshare0); // (Stage 109)
@@ -6914,7 +6954,7 @@ Beam kept_beam(int at) {
 	b.bchord1 = kept_vec(at + 38);
 	b.bbeyond1 = kept_vec(at + 39);
 	b.bat1 = kept_vec(at + 40);
-	b.gbody = int(kept_vec(at + 22).w) - 1;
+	b.gmask = uint(kept_vec(at + 22).w);
 	b.gtag = route.w;
 	b.c0 = uint(route.x) + (uint(route.y) << 16);
 	// (its other nodes' routes are kept as whether they are the first's: route.z)
@@ -7011,14 +7051,14 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 				}
 			}
 		}
-		// (Stage 169) a kept branch that met its body again past its first meeting brings that body's light as it was
-		// traced: where that body's colours have changed, the beam is traced again
+		// (Stage 169, 170) what a kept beam's reflections met of bodies past the one that turned them (its own again, or
+		// another) is light as it was traced: where those bodies' colours have changed, the beam is traced again
 		for (int i = 0; i < KEPT_MOST; i++) {
 			if (!held || i >= int(head.w)) {
 				break;
 			}
-			float guard = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22).w;
-			if (guard > 0.5 && scene_vec(HEADER_VECS + (int(guard) - 1) * BODY_VECS + 4).y != kept_vec(kept_slot + 1 + i * KEPT_BEAM + 21).w) {
+			uint guard = uint(kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22).w);
+			if (guard != 0u && bodies_sig(guard) != kept_vec(kept_slot + 1 + i * KEPT_BEAM + 21).w) {
 				held = false;
 			}
 		}
@@ -7560,13 +7600,14 @@ vec3 route_part(int i) {
 }
 void route_part_put(int i, vec3 v) {
 	if (kept_slot >= 0) {
-		kept_put(route_at() + i, vec4(v.x, v.y, v.z, 0.0));
+		kept_put(route_at() + i, vec4(v.x, v.y, v.z, kept_vec(route_at() + i).w));
 	}
 }
 
 // (Stage 170) Whether the pixel's kept corrections can be coloured anew: it keeps them, its one beam over the whole
 // spectrum is kept, the wall is the one they were kept under, and they were coloured when it last took a batch with its
 // points or at its last change (else a pixel still taking its corrections, refreshed by them)
+OPTICS_THREAD bool route_guarded = false; // (whether the last route_ready refused for what its reflections met: O33 leaves such pixels out)
 bool route_ready(Path q) {
 	if (kept_slot < 0 || !kept_routes) {
 		return false;
@@ -7583,6 +7624,11 @@ bool route_ready(Path q) {
 	// condenser's pixels whose corrections went down into a flask whose water boiled away kept what they met: 14
 	// pixels visibly off)
 	vec4 rows = kept_vec(at + 7);
+	// (and what their reflections met of other bodies, light as it was: their colours as when they were last coloured)
+	if (rows.w > 0.5 && bodies_sig(uint(rows.w)) != kept_vec(at + 1).w) {
+		route_guarded = true;
+		return false;
+	}
 	if (rows.z != q.content.x) {
 		float beside = 1.0 + 0.25 * max(rows.y - rows.x, 0.0);
 		return rows.z == q.content.y && (rows.y < rows.x || rows.y + beside < q.zone.x || rows.x - beside > q.zone.y);
@@ -7603,6 +7649,8 @@ void route_measure(Path q, Cuts cuts, bool change) {
 	kept_put(at + 2, vec4(routes.x, routes.y, routes.z, 1.0));
 	vec4 rows = kept_vec(at + 7);
 	kept_put(at + 7, vec4(rows.x, rows.y, q.content.x, rows.w));
+	vec4 c = kept_vec(at + 1);
+	kept_put(at + 1, vec4(c.x, c.y, c.z, rows.w > 0.5 ? bodies_sig(uint(rows.w)) : 0.0));
 }
 
 // (Stage 170) what the routes came to, forgotten: the next change is measured from what they come to then
@@ -7637,6 +7685,7 @@ PixelState step_pixel(Path q, PixelState s, vec2 p, int frame, float scale) {
 	beam_held = false;
 	beam_one_way = false;
 	bool routed = false; // (Stage 170: coloured anew this frame, below)
+	route_guarded = false;
 	float route_ratio = 1.0;
 	if (s.key.x != q.key.x || s.key.y != q.key.y || s.key.z != q.key.z || s.key.w != q.key.w) {
 		vec3 now = vec3(0.0);

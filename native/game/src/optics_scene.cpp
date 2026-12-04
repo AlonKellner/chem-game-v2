@@ -2102,9 +2102,9 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					}
 					lower = true;
 					h = fnv(&shape_tag[static_cast<size_t>(o)], sizeof(float), h);
-					if (mirrored(o, b, layer)) {
-						h = fnv(&colour_tag[static_cast<size_t>(o)], sizeof(float), h); // (Stage 133: what its reflections may meet)
-					}
+					// (Stage 170: not the colours of what its reflections may meet, Stage 133's: a pixel's kept beam and its
+					// corrections keep which bodies they met and are held to those bodies' colours; the pixel reads them
+					// again by the signature of what stands behind it, SET z)
 					now = fnv(&content_tag[static_cast<size_t>(o)], sizeof(float), now);
 					was = fnv(&content_was[static_cast<size_t>(o)], sizeof(float), was);
 					if (!near && zone_lo[static_cast<size_t>(o)] <= zone_hi[static_cast<size_t>(o)]) {

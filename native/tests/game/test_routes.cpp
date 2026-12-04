@@ -8,6 +8,7 @@
 #include "lab/play.hpp"
 #include "lab/ui.hpp"
 
+#include "part.hpp"
 #include "sparse.hpp"
 #include <doctest/doctest.h>
 
@@ -108,11 +109,11 @@ struct Apart {
 	double wa[3] = { 0, 0, 0 }, wb[3] = { 0, 0, 0 };
 	int64_t pixels = 0, visible = 0, over_2 = 0;
 };
-Apart apart(const lab::OpticsFrames &a, const lab::OpticsFrames &b, const lab::OpticsScene &scene, const Rest &r) {
+Apart apart(const lab::OpticsFrames &a, const lab::OpticsFrames &b, const lab::OpticsScene &scene, const Rest &r, bool untraced = false) {
 	Apart out;
 	for (int y = STEP / 2; y < 1080; y += STEP) {
 		for (int x = STEP / 2; x < 1920; x += STEP) {
-			if (x < r.x0 || x >= r.x1 || y < r.y0 || y >= r.y1) {
+			if (x < r.x0 || x >= r.x1 || y < r.y0 || y >= r.y1 || (untraced && a.traced(x, y))) {
 				continue;
 			}
 			double ca[3], cb[3];
@@ -137,35 +138,42 @@ Apart apart(const lab::OpticsFrames &a, const lab::OpticsFrames &b, const lab::O
 }
 
 // O33: the routed pass `a`, a frame after the scene `before` became `after`, beside `same`, the same pass a frame on with
-// nothing changed, and `fresh`, a history begun under `after` and settled. "" where it holds: of the body's pixels that
-// follow no ray in `same` (they have their points), none follows any or starts again in `a`; where only colours changed (`colour_only`), within the body none of its
-// pixels visibly apart from `fresh`, their mean no more than `mean_most`; where nothing changed but tags, each pixel
-// what `same` shows, to a part in a billion.
+// nothing changed, and `fresh`, a history begun under `after` and settled. "" where it holds: of the body's pixels settled
+// in `same` (their points and frames, nothing asked), none follows any ray or starts again in `a`; within the body none of
+// its pixels visibly apart from `fresh`, their mean no more than `mean_most`; where nothing changed but tags (`nothing`),
+// each pixel what `same` shows, to a part in a billion. Pixels the guard sends back to their rays (their reflections met a
+// body whose colour changed: light as it was met) are left out, and counted.
 std::string check_O33(const lab::OpticsFrames &a, const lab::OpticsFrames &same, const lab::OpticsFrames &fresh, const lab::OpticsScene &after, const Rest &r, bool nothing, double mean_most) {
 	std::ostringstream out;
-	// of the body's pixels that follow no ray a frame on with nothing changed (they have their points), those that
-	// follow any after the change of colour, or start again
-	int64_t settled = 0, traced = 0, again = 0;
+	// of the body's settled pixels, those that follow any ray after the change of colour, or start again (a pixel whose
+	// beam was traced again or whose routes were refused, its reflections having met a body whose colour changed: Stage
+	// 169's and 170's guard, the rule it had: left out, and counted)
+	int64_t settled = 0, traced = 0, again = 0, guarded = 0;
 	for (int y = STEP / 2; y < 1080; y += STEP) {
 		for (int x = STEP / 2; x < 1920; x += STEP) {
-			if (x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1 && same.followed(x, y) == 0) {
+			if (x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1 && same.settled(x, y)) {
+				if (a.traced(x, y)) {
+					++guarded;
+					continue;
+				}
 				++settled;
 				traced += a.followed(x, y) > 0 ? 1 : 0;
 				again += a.restarted(x, y) ? 1 : 0;
 			}
 		}
 	}
+	MESSAGE("of the settled pixels, " << guarded << " went back to their rays (their reflections met a body whose colour changed)");
 	if (traced > 0 || again > 0) {
 		out << "of " << settled << " pixels that had their points, " << traced << " followed rays after a change of colour alone, " << again << " started again; ";
 	}
-	if (settled < 50) {
+	if (settled < 30) { // (the bath's: some 70 settled at every fourth pixel, half of them through reflections the guard sends back)
 		out << "only " << settled << " pixels had their points: nothing held; ";
 	}
 	if (nothing) {
 		double most = 0.0;
 		for (int y = STEP / 2; y < 1080; y += STEP) {
 			for (int x = STEP / 2; x < 1920; x += STEP) {
-				if (x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1) {
+				if (x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1 && !a.traced(x, y)) {
 					double ca[3], cb[3];
 					a.colour(after, x, y, ca);
 					same.colour(after, x, y, cb);
@@ -179,7 +187,7 @@ std::string check_O33(const lab::OpticsFrames &a, const lab::OpticsFrames &same,
 			out << "with no colour changed a pixel moved by " << most << "; ";
 		}
 	}
-	const Apart d = apart(a, fresh, after, r);
+	const Apart d = apart(a, fresh, after, r, true);
 	if (d.visible > 0 || d.mean > mean_most) {
 		out << d.visible << " pixels visibly apart from a history begun under the new colour (the most " << d.worst << " at " << d.wx << "," << d.wy << "), their mean " << d.mean << "; ";
 	}
@@ -214,17 +222,24 @@ Pass passes(const Rest &r, const lab::OpticsScene &after) {
 
 } // namespace
 
+// ctest: parts 2
 TEST_CASE("routes: a change of a liquid's colour alone traces no ray where its pixels keep their corrections as geometry, and they show what a history begun under it comes to (O33, Stage 170)") {
 	struct Bench {
 		const char *what, *mark, *play;
 	};
+	int each = -1;
 	for (const Bench &bench : { Bench{ "the flask at rest", "rest", "data/plays/cost.json" }, Bench{ "Le Chatelier's tubes, the bath", "settled", "data/plays/tubes.json" } }) {
+		if (++each % part().count != part().index) {
+			continue; // (as ctest runs it: a bench an entry)
+		}
 		CAPTURE(std::string(bench.what));
 		const Rest r = at_rest(bench.mark, 1, bench.play);
 		{
 			// its tag moved and nothing else: every pixel as it was
-			const Pass p = passes(r, darker(r.scene, r.body, 1.0f));
-			CHECK_MESSAGE(check_O33(*p.a, *p.same, *p.fresh, darker(r.scene, r.body, 1.0f), r, true, 1.0) == "", check_O33(*p.a, *p.same, *p.fresh, darker(r.scene, r.body, 1.0f), r, true, 1.0));
+			const lab::OpticsScene tagged = darker(r.scene, r.body, 1.0f);
+			const Pass p = passes(r, tagged);
+			const std::string o33 = check_O33(*p.a, *p.same, *p.fresh, tagged, r, true, 1.0);
+			CHECK_MESSAGE(o33 == "", o33);
 		}
 		for (const float times : { 8.0f, 0.125f }) {
 			CAPTURE(times);

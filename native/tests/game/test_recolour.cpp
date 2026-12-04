@@ -237,6 +237,10 @@ TEST_CASE("recolour: what changes frame by frame and what the pass spends on it,
 	if (std::getenv("LAB_RECOLOUR_FRAMES") == nullptr) {
 		return;
 	}
+	if (std::getenv("LAB_RECOLOUR_TUBES") != nullptr) { // (Le Chatelier's tubes alone)
+		frames_of("Le Chatelier's tubes", read("data/plays/tubes.json"));
+		return;
+	}
 	frames_of("the cost play, its stir 20 s", cost_play(2400));
 	frames_of("Le Chatelier's tubes", read("data/plays/tubes.json"));
 	frames_of("the titration", read("data/plays/volumetric.json"));
