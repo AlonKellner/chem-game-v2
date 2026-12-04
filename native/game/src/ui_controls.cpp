@@ -608,8 +608,87 @@ auto Ui::Impl::turned(int index, const Rect &r, float &angle, float &pivot_x, fl
 	return true;
 }
 
+auto Ui::Impl::poured(int index) const -> Poured {
+	Poured p;
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	if (g == nullptr || v.inverted || v.pours_into < 0) {
+		return p;
+	}
+	constexpr double QUARTER = 1.5707963267948966;
+	p.runs = v.pours_ml_s > 0.0 && v.head_cm > 0.0;
+	// what stands over the lip (not yet running: as it will be when the lip lets go, a puddle's thickness or so)
+	const double head = std::max(v.head_cm, 0.15), wide = std::fabs(contents::lip_of(*g, side_of(index)).lip_x);
+	p.dip = std::max(v.turn - QUARTER, 0.0);
+	// the mouth's opening under the liquid's level: a segment of its circle, as high up the mouth's plane as the head
+	// reaches along it, and as wide as the circle is there
+	const double up = std::min(head / std::max(std::sin(v.turn), 0.2), wide);
+	p.form.a0 = std::max(std::sqrt(std::max(up * (2.0 * wide - up), 0.0)), 0.02);
+	p.form.b0 = 0.49 * head * std::cos(p.dip);
+	// its speed there, what runs over its section; no more than the head gives it
+	const double fast = p.runs ? std::min(v.pours_ml_s / (STREAM_PI * p.form.a0 * p.form.b0), stream_speed(head)) : 0.0;
+	p.form.head = std::max(fast * fast / (2.0 * contents::GRAVITY), 0.02);
+	// drawn in to a thread as it falls about as far as it is deep: what leaves the sides of a round lip leaves toward
+	// its middle
+	p.form.draws = std::max(1.2 * p.form.a0, 0.3);
+	// (no thinner than a pixel and a tenth, as the screen stands)
+	float sized_w = 0, sized_h = 0;
+	size_of(v, sized_w, sized_h);
+	p.form.least = 0.55 * 2.0 * g->widest() / std::max(static_cast<double>(sized_w), 1.0);
+	p.back = 1.5 * p.form.b0;
+	p.form.leaves = p.back;
+	p.bend = std::max({ 2.0 * p.form.head, 1.15 * std::sqrt(p.form.a0 * p.form.b0), 1.2 * p.form.b0 });
+	p.reach = p.form.b0 * std::sin(p.dip) + std::cos(p.dip) * (p.bend * std::tan(0.5 * (QUARTER - p.dip)) + 0.05);
+	return p;
+}
+
+auto Ui::Impl::stream_reach(int index) const -> float {
+	const ItemView &v = view.items[static_cast<size_t>(index)];
+	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
+	float w = 0, h = 0, lx = 0, ly = 0, tx = 0, ty = 0;
+	if (g == nullptr || v.inverted || v.pours_into < 0 || !lip_in(index, side_of(index), lx, ly, tx, ty)) {
+		return 0.0f;
+	}
+	size_of(v, w, h);
+	// from its tip (the pivot it turns about) to its lip as it is turned, and on past the lip by its stream's reach
+	const double angle = side_of(index) * v.turn, across = (lx - tx) * std::cos(angle) - (ly - ty) * std::sin(angle);
+	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
+	return static_cast<float>(across + side_of(index) * (liquid ? poured(index).reach : 0.0) * w / (2.0 * g->widest()));
+}
+
+auto Ui::Impl::tilt_pace() const -> double {
+	if (drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return TILT_FAST;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	const double runs = v.pours_ml_s + v.pours_solid_ml_s / contents::PACKING, aim = pour_aim(v.nominal_ml);
+	if (runs > 0.0) {
+		// running: on by what it is short of a hand's rate, back by what it is over (no faster back than on)
+		return TILT_SLOW * std::max(1.0 - runs / aim, -1.0);
+	}
+	if (!(v.liquid_ml > 0.0)) {
+		// nothing to pour, or a powder alone (which does not stand over a lip before it runs): half way between
+		return v.solid_ml > 0.0 ? 0.25 * TILT_FAST : TILT_FAST;
+	}
+	// its liquid `under` the lip: far, fast; within TILT_NEAR of it, slower, to the slow turn as it arrives
+	const double under = std::min(std::max(-v.head_cm / TILT_NEAR, 0.0), 1.0);
+	return TILT_SLOW + (TILT_FAST - TILT_SLOW) * under * under * (3.0 - 2.0 * under);
+}
+
 auto Ui::Impl::drawn(int index) const -> Rect {
 	Rect r = rect(index);
+	if (index != drag && index >= 0 && view.items[static_cast<size_t>(index)].pours_into >= 0 && !view.items[static_cast<size_t>(index)].inverted &&
+			view.items[static_cast<size_t>(index)].place == "bench") {
+		// (Stage 172) held over a vessel by a command and not by this hand: where a hand would hold it, its stream
+		// coming down on the middle of what it pours into
+		float lx = 0, ly = 0, tx = 0, ty = 0;
+		if (lip_in(index, side_of(index), lx, ly, tx, ty)) {
+			const Rect over = rect(view.items[static_cast<size_t>(index)].pours_into);
+			r.x = over.cx() - stream_reach(index) - tx;
+			r.y = over.y - LIP_GAP - ty;
+		}
+		return r;
+	}
 	if (index == drag) {
 		const ItemView &v = view.items[static_cast<size_t>(index)];
 		if (v.place == "cabinet" || v.place == "outbox" || v.place == "trash") {
@@ -624,10 +703,11 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 		r.y = py - grab_y;
 		float lx = 0, ly = 0, tx = 0, ty = 0;
 		if (pouring && pour_over >= 0 && eased > 0.0 && lip_in(index, pour_side, lx, ly, tx, ty)) {
-			// to where its tip is over the middle of the other's mouth, a little above it
+			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which
+			// comes down a little past its tip, on the middle)
 			const Rect over = rect(pour_over);
 			const float e = static_cast<float>(eased * eased * (3.0 - 2.0 * eased));
-			r.x += (over.cx() - tx - r.x) * e;
+			r.x += (over.cx() - stream_reach(index) - tx - r.x) * e;
 			r.y += (over.y - LIP_GAP - ty - r.y) * e;
 		}
 	} else if (carrying_group() && chosen(index) && view.items[static_cast<size_t>(index)].place == "bench") {

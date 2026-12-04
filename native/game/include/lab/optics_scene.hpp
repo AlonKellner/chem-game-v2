@@ -4,6 +4,7 @@
 #include "chem/path.hpp"
 #include "lab/glassware.hpp"
 #include "lab/lab.hpp"
+#include "lab/optics_trace.hpp"
 
 #include <array>
 #include <cstdint>
@@ -154,7 +155,7 @@ inline constexpr int OUTLINE_BANDS = 32;
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 30; // (Stage 109: 26 and the beam's mirror)
+inline constexpr int KEPT_VECS = 42; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra
@@ -190,6 +191,8 @@ struct OpticsSection {
 	chem::Path path;
 	double bore = 0.0, wall = 0.0, from = 0.0, to = 0.0; // metres
 	std::vector<std::pair<double, bool>> slugs;
+	// (Stage 172) a stream's: its form (its section's depth at the lip over nought), and then no bore and no wall
+	trace::Stream stream;
 };
 
 struct OpticsScene {
@@ -289,6 +292,9 @@ struct OpticsRelay {
 struct OpticsTube {
 	chem::Path path;
 	double bore = 0.0, wall = 0.0;
+	// (Stage 172, GAME_SPEC §12.3, A stream) a stream and no tube: its liquid's shape along the path (its form's depth
+	// at the lip over nought: lab/optics_trace.hpp, `trace::stream`), all of it its item's liquid, with no glass
+	trace::Stream stream;
 	struct Slug {
 		double to = 0.0;
 		bool liquid = false;
@@ -371,6 +377,9 @@ struct OpticsBody {
 	// room's scale. Its depth places the path's y = 0.
 	const OpticsTube *tubing = nullptr;
 	double tubing_from = 0.0, tubing_to = -1.0;
+	// (Stage 172) a path's body that is of no complex, whatever it overlaps: a stream's shoulder, traced by itself as
+	// the stream's lengths are (a pour's frame is then walked as it was, with no body standing in another)
+	bool apart = false;
 	// (Stage 96, GAME_SPEC §12.3, Tubing layers; the user, 2026-11-29) A bridge: a tube's section that goes across in
 	// depth from one layer's plane to another's is a member of every layer from `layer` to `layer_to` (-1: its one
 	// layer). The scene holds it once in each of them, at the same place in the room (its depth is from `layer`'s
@@ -627,6 +636,9 @@ struct RecolourStudy {
 	std::array<int, 9> routes_of{}; // pixels by their routes: 1 to 8, then more
 	double mirror_share = 0.0; // the share of the bending pixels' light that is their mirrors' (mlit), under the geometry
 	double chord_spread = 0.0; // the summed chord's standard deviation within a route, over its mean, a mean over routes
+	// (Stage 169) the reflections' legs: [leg - 1][met a body]: their share of the bending pixels' light, and legs a ray
+	double leg_share[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } };
+	double legs_a_ray[2][2] = { { 0.0, 0.0 }, { 0.0, 0.0 } };
 	std::vector<std::vector<RecolourVariant>> colours; // [colour][variant]
 };
 RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vector<const OpticsScene *> &colours, int step, int bands, int per_band);

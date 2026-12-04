@@ -110,6 +110,16 @@ inline vec3 operator*(real s, const vec3 &a) {
 // how many rays the pass's tracer followed on this thread (a count for the reference alone)
 thread_local int64_t rays_followed = 0;
 #define OPTICS_RAY_HOOK() (++rays_followed)
+// (Stage 169) a reflection's leg as ray_met colours it, for a study: which leg (1 the first surface's mirror, 2 a later
+// branch), how many bodies it met, its light, and what it brought by its share; collected where `branches_seen` is set
+struct BranchSeen {
+	int leg = 0, count = 0;
+	double light = 0.0, brought = 0.0;
+	int first = -1, own = -2; // the first body the leg met, and the body whose surface turned it
+};
+thread_local std::vector<BranchSeen> *branches_seen = nullptr;
+#define OPTICS_BRANCH_HOOK(leg, count, light, brought, first, own) \
+	(branches_seen != nullptr ? (branches_seen->push_back(BranchSeen{ (leg), (count), to_double(light), to_double(brought), (first), (own) }), 0) : 0)
 // what the tracer did on this thread (Stage 33; lab/optics_scene.hpp: optics_work)
 thread_local int64_t work_done[8] = {};
 #define OPTICS_WORK_HOOK(k) (++work_done[k])

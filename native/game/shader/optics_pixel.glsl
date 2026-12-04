@@ -2141,7 +2141,8 @@ bool patch_within(int at, vec3 p) {
 	if (!(p.x >= box.x - TRACE_SLACK && p.x <= box.y + TRACE_SLACK && p.y >= hr.x - TRACE_SLACK && p.y <= hr.y + TRACE_SLACK && p.z >= box.z - TRACE_SLACK && p.z <= box.w + TRACE_SLACK)) {
 		return false;
 	}
-	bool torus = shape_vec(at + 1).w > 0.5;
+	float kind = shape_vec(at + 1).w;
+	bool torus = kind > 0.5 && kind < 1.5; // (Stage 172: 2 is a stream's surface, bounded as a quadric is)
 	if (hr.z > 0.0 || hr.w < 1.0e29 || torus) {
 		float rho = sqrt(p.x * p.x + p.z * p.z);
 		if (rho < hr.z - TRACE_SLACK || rho > hr.w + TRACE_SLACK) {
@@ -2168,6 +2169,12 @@ bool patch_within(int at, vec3 p) {
 // sixths of the pass's whole cost (measured). A quadratic's roots that just fail to be real are given as one
 // (`rough`: how far below zero its discriminant may be, for the arithmetic's own error): what follows a root
 // makes it exact, or finds it is none.
+#ifndef STREAM_HALVES
+#define STREAM_HALVES 22
+#endif
+#ifndef STREAM_NUDGE
+#define STREAM_NUDGE 1.0e-3
+#endif
 #ifndef TRACE_ROUGH
 #define TRACE_ROUGH 1.0e-4
 #endif
@@ -2638,6 +2645,232 @@ float member_k(int body, int core, float nm) {
 	return (core == 0 || lies_in(body)) && !prism ? row_at(set_of(body) * ROWS_PER_SET * ROW + LIQUID_K_ROW * ROW, nm) : 0.0;
 }
 
+// (Stage 172, GAME_SPEC §12.3, A stream; the truth's stream_radii, stream_at, stream_hit and stream_normal) A stream's
+// surface over a piece of its path: about the piece's centre-line (a run's y; an arc's circle about its frame's y) a
+// section that is an ellipse, changing along the path. Its numbers lie where a quadric's do: a = (its half-depth and
+// half-thickness where it leaves its vessel, its speed's head there), c the length it draws in over, l = (where along
+// the path it leaves, the path's length, its least half-thickness); the ring's vec4 = (how far the frame's origin is under
+// where it leaves, the room's up along the frame's y or x, along its z, where along the path the piece begins); then
+// an arc's radius (0: a run).
+// Its section at a length along the path where its centre-line has fallen so far: its half-depth, its half-thickness.
+vec2 stream_radii(int at, float s, float fallen) {
+	vec4 qa = shape_vec(at);
+	vec4 ql = shape_vec(at + 1);
+	float past = max(s - ql.x, 0.0);
+	float area = qa.x * qa.y / sqrt(1.0 + (past > 0.0 ? max(fallen, 0.0) : 0.0) / qa.z);
+	float deep = sqrt(area) + (qa.x - sqrt(qa.x * qa.y)) * exp(-past / qa.w);
+	float thick = max(area / deep, ql.z);
+	float first = clamp(s / qa.y, 0.0, 1.0);
+	float last = clamp((ql.y - s) / 0.03, 0.0, 1.0); // (0.03: STREAM_TAPER)
+	float nose = sqrt(first * last);
+	return vec2(max(deep * nose, 1.0e-6), max(thick * nose, 1.0e-6));
+}
+
+// at a place of its piece's frame: f, its half-depth and its half-thickness there, and how far across its section the
+// place is in the path's plane
+vec4 stream_at(int at, vec3 q) {
+	vec4 ring = shape_vec(at + 4);
+	float arc = shape_vec(at + 5).x;
+	float s = ring.w + q.y;
+	float n = q.x;
+	float d = q.z;
+	float fallen = ring.x - ring.y * q.y;
+	if (arc > 0.0) {
+		float rho = sqrt(q.x * q.x + q.z * q.z);
+		float c = rho > 0.0 ? q.x / rho : 1.0;
+		float sn = rho > 0.0 ? q.z / rho : 0.0;
+		s = ring.w + arc * atan(q.z, q.x);
+		n = rho - arc;
+		d = q.y;
+		fallen = ring.x - arc * (ring.y * c + ring.z * sn);
+	}
+	vec2 r = stream_radii(at, s, fallen);
+	return vec4(n * n / (r.y * r.y) + d * d / (r.x * r.x) - 1.0, r.x, r.y, n);
+}
+
+// Its nearest crossing after `after` and before `before`, within its bounds: along each stretch of the ray within the
+// piece's reach (an arc's ring; its box), a step each time no longer than the surface can be near and no shorter than
+// a share of the section's lesser radius (less outside it than in it), and halving where f changes sign.
+const float STREAM_STEP = 0.35;
+const float STREAM_LEAST = 0.05;
+const float STREAM_WITHIN = 0.25;
+const float STREAM_THIN = 0.02;
+float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
+	vec4 hr = shape_vec(at + 2);
+	vec4 box = shape_vec(at + 3);
+	float arc = shape_vec(at + 5).x;
+	vec4 span = vec4(-1.0e30, 1.0e30, 1.0, 0.0); // two stretches of the ray, the second empty
+	// (a ray more along an arc's axis than across it, as every ray from the eye is to a bend in the screen's plane, is
+	// held by the piece's box alone: its ring's quadratic is all rounding there in single precision, as a torus's)
+	if (arc > 0.0 && u.x * u.x + u.z * u.z >= 0.25) {
+		float r0 = max(0.0, hr.z - TRACE_SLACK);
+		float r1 = hr.w + TRACE_SLACK;
+		float a = u.x * u.x + u.z * u.z;
+		float b = 2.0 * (o.x * u.x + o.z * u.z);
+		float c = o.x * o.x + o.z * o.z;
+		span = vec4(1.0, 0.0, 1.0, 0.0);
+		if (a < 1.0e-18) {
+			if (!(c < r0 * r0 || c > r1 * r1)) {
+				span = vec4(-1.0e30, 1.0e30, 1.0, 0.0);
+			}
+		} else {
+			float disc1 = b * b - 4.0 * a * (c - r1 * r1);
+			if (disc1 > 0.0) {
+				float s1 = sqrt(disc1);
+				float disc0 = b * b - 4.0 * a * (c - r0 * r0);
+				if (r0 <= 0.0 || disc0 <= 0.0) {
+					span = vec4((-b - s1) / (2.0 * a), (-b + s1) / (2.0 * a), 1.0, 0.0);
+				} else {
+					float s0 = sqrt(disc0);
+					span = vec4((-b - s1) / (2.0 * a), (-b - s0) / (2.0 * a), (-b + s0) / (2.0 * a), (-b + s1) / (2.0 * a));
+				}
+			}
+		}
+	}
+	// and within its box
+	float t_lo = after;
+	float t_hi = before;
+	for (int axis = 0; axis < 3; axis++) {
+		float from = axis == 0 ? o.x : (axis == 1 ? o.y : o.z);
+		float way = axis == 0 ? u.x : (axis == 1 ? u.y : u.z);
+		float lo = (axis == 0 ? box.x : (axis == 1 ? hr.x : box.z)) - TRACE_SLACK;
+		float hi = (axis == 0 ? box.y : (axis == 1 ? hr.y : box.w)) + TRACE_SLACK;
+		if (abs(way) > 1.0e-18) {
+			float ta = (lo - from) / way;
+			float tb = (hi - from) / way;
+			t_lo = max(t_lo, min(ta, tb));
+			t_hi = min(t_hi, max(ta, tb));
+		} else if (from < lo || from > hi) {
+			t_hi = t_lo;
+		}
+	}
+	// One loop, its surface read at one place in it (what a pass's every pixel costs is by how much code its tracing
+	// holds, whether it comes to it or not: with the surface read at each of the stepping's and the halving's places
+	// a stirred vessel's frame, with no stream in it, was 3 ms longer on the GPU): each turn reads it at one place
+	// along the ray, the stretch's start, then a step on, or the middle of a step the surface was crossed in.
+	bool second = false;
+	float t0 = max(span.x, t_lo);
+	float t1 = min(span.y, t_hi);
+	if (!(t1 > t0)) {
+		second = true;
+		t0 = max(span.z, t_lo);
+		t1 = min(span.w, t_hi);
+	}
+	if (!(t1 > t0)) {
+		return -1.0;
+	}
+	bool started = false;
+	bool halving = false;
+	bool rising = false;
+	int halves = 0;
+	float t = t0; // the last place read on the way, what f was there and the section's lesser radius
+	float f = 0.0;
+	float least = STREAM_THIN;
+	float t_on = t0; // the step's end, read before its halving, and the same there
+	float f_on = 0.0;
+	float least_on = STREAM_THIN;
+	float lo = t0;
+	float hi = t0;
+	for (int i = 0; i < 144; i++) {
+		float stride = max(STREAM_STEP * abs(sqrt(max(f + 1.0, 0.0)) - 1.0), f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least;
+		float place = halving ? 0.5 * (lo + hi) : (started ? min(t + stride, t1) : t0);
+		vec4 here = stream_at(at, ray_point(o, u, place));
+		float lesser = max(min(here.y, here.z), STREAM_THIN);
+		bool moved = false; // whether the way has come to a new place
+		if (halving) {
+			if ((here.x >= 0.0) == rising) {
+				hi = place;
+			} else {
+				lo = place;
+			}
+			halves = halves + 1;
+			if (halves >= STREAM_HALVES) {
+				float root = 0.5 * (lo + hi);
+				if (root > after && root < before && patch_within(at, ray_point(o, u, root))) {
+					return root;
+				}
+				// (a crossing beyond its bounds: on from the step's end)
+				halving = false;
+				t = t_on;
+				f = f_on;
+				least = least_on;
+				moved = true;
+			}
+		} else if (!started) {
+			started = true;
+			t = place;
+			f = here.x;
+			least = lesser;
+		} else if ((f < 0.0) != (here.x < 0.0)) {
+			halving = true;
+			halves = 0;
+			rising = here.x >= 0.0;
+			lo = t;
+			hi = place;
+			t_on = place;
+			f_on = here.x;
+			least_on = lesser;
+		} else {
+			t = place;
+			f = here.x;
+			least = lesser;
+			moved = true;
+		}
+		if (moved && !(t < t1)) {
+			// the stretch's end: the ray's other stretch within an arc's ring, or none
+			if (second) {
+				return -1.0;
+			}
+			second = true;
+			started = false;
+			t0 = max(span.z, t_lo);
+			t1 = min(span.w, t_hi);
+			if (!(t1 > t0)) {
+				return -1.0;
+			}
+		}
+	}
+	return -1.0;
+}
+
+// its f's gradient at a place of its piece's frame: across the section in closed form, along the path by f a little
+// way on and a little way back at the same place of the section (the surface read at one place in a loop of three,
+// as the meeting's)
+vec3 stream_normal(int at, vec3 q) {
+	float arc = shape_vec(at + 5).x;
+	float rho = sqrt(q.x * q.x + q.z * q.z);
+	float ct = arc > 0.0 ? cos(STREAM_NUDGE / arc) : 1.0;
+	float st = arc > 0.0 ? sin(STREAM_NUDGE / arc) : 0.0;
+	vec4 here = vec4(0.0, 1.0, 1.0, 0.0);
+	float f_on = 0.0;
+	float f_back = 0.0;
+	for (int k = 0; k < 3; k++) {
+		float way = k == 0 ? 0.0 : (k == 1 ? 1.0 : -1.0);
+		vec3 p = arc > 0.0 ? vec3(q.x * (k == 0 ? 1.0 : ct) - way * st * q.z, q.y, way * st * q.x + q.z * (k == 0 ? 1.0 : ct)) : vec3(q.x, q.y + way * STREAM_NUDGE, q.z);
+		vec4 s = stream_at(at, p);
+		if (k == 0) {
+			here = s;
+		} else if (k == 1) {
+			f_on = s.x;
+		} else {
+			f_back = s.x;
+		}
+	}
+	float fd_across = 2.0 * here.w / (here.z * here.z);
+	float fs = (f_on - f_back) / (2.0 * STREAM_NUDGE);
+	if (arc > 0.0) {
+		float fd_deep = 2.0 * q.y / (here.y * here.y);
+		if (!(rho > 0.0)) {
+			return vec3(0.0, fd_deep, 0.0);
+		}
+		float c = q.x / rho;
+		float sn = q.z / rho;
+		fs = fs * arc / rho;
+		return vec3(fd_across * c - fs * sn, fd_deep, fd_across * sn + fs * c);
+	}
+	return vec3(fd_across, fs, 2.0 * q.z / (here.y * here.y));
+}
+
 // What becomes of one ray in one shape alone (Stage 33; Stage 83: a group of one, the group's tracer's own way in
 // one body's, kept apart for what its loop costs the GPU): where it last was and which way it went on (cm, the shape's
 // frame), what its surfaces passed, its path in the core, how far it went before it met the shape, its route
@@ -2669,7 +2902,13 @@ vec2 pieces_meet(int s, vec3 o, vec3 u) {
 			vec4 qa = shape_vec(at);
 			vec4 ql = shape_vec(at + 1);
 			if (ql.w > 0.5) {
-				float t = torus_meet(at, po, pu, TRACE_NEAR, best);
+				// (Stage 172: a stream's surface; a branch, not a choice of two values: a choice had both worked out)
+				float t = -1.0;
+				if (ql.w > 1.5) {
+					t = stream_meet(at, po, pu, TRACE_NEAR, best);
+				} else {
+					t = torus_meet(at, po, pu, TRACE_NEAR, best);
+				}
 				if (t > TRACE_NEAR && t < best) {
 					best = t;
 					hit = float(i);
@@ -2717,7 +2956,9 @@ vec3 piece_normal(int s, int hit, vec3 o) {
 	vec4 ql = shape_vec(at + 1);
 	vec3 q = piece_in(pat, o);
 	vec3 n = vec3(2.0 * qa.x * q.x + ql.x, 2.0 * qa.y * q.y + ql.y, 2.0 * qa.z * q.z + ql.z);
-	if (ql.w > 0.5) {
+	if (ql.w > 1.5) {
+		n = stream_normal(at, q); // (Stage 172)
+	} else if (ql.w > 0.5) {
 		vec4 ring = shape_vec(at + 4);
 		float rho = sqrt(q.x * q.x + q.z * q.z);
 		float k = rho > 0.0 ? 2.0 * (rho - ring.x) / rho : 0.0;
@@ -4018,6 +4259,17 @@ struct RayMet {
 	uint t0;
 	uint t1;
 	int ways; // in how many ways it could go on from a grating it met (1: it met none)
+	// (Stage 169) its later branch (Stage 133) as geometry, not light: so what it brings is coloured where it is read, with
+	// what the bodies hold then. bgeo: its share (what it stands for), the pass and chord of the body whose surface turned
+	// it, as the branch first met it again, and what it brings from beyond that (the wall where it lands and the bodies
+	// after: light); bown: 1 where it met that body first (0: all of it is from beyond); bat: where it crossed that body,
+	// what its glass took in, and how it met it (met_put's kinds); bslot: the slot whose body turned it (-1: none);
+	// bstale: it met that body again past the first meeting (what it brings from beyond follows that body's colours)
+	vec4 bgeo;
+	vec4 bat;
+	float bown;
+	int bslot;
+	bool bstale;
 };
 
 RayMet met_put(RayMet r, int k, vec4 slot, vec2 where, float absorbed, vec2 mirror) {
@@ -4263,6 +4515,8 @@ Traced trace_passage(int body, vec3 from, vec3 heading, float n_glass, float n_c
 #endif
 
 vec2 ray_shade(RayMet m, float nm); // (Stage 109: a mirror's own ray's light)
+vec2 ray_shade_from(RayMet m, float nm, int from); // (Stage 169)
+float branch_light(int body, vec4 geo, vec4 at, float own, float nm, float room);
 float wall_point(vec2 at);
 
 // (Stage 114) whether a ray of the pixel being traced may meet what its pixels' history does not follow (turned back
@@ -4299,6 +4553,11 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	r.t1 = 0u;
 	r.ways = 1;
 	r.span = vec2(1.0e30, -1.0e30);
+	r.bgeo = vec4(0.0);
+	r.bat = vec4(0.0);
+	r.bown = 0.0;
+	r.bslot = -1;
+	r.bstale = false;
 	int count = int(scene_vec(0).x);
 	float wall = scene_vec(2).x;
 	float gap = scene_vec(3).x;
@@ -4353,6 +4612,7 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			r.mshare = vec4(0.0);
 			r.mlit = vec4(0.0);
 			r.ways = 1;
+			r.bslot = -1; // (a leg's own branch is none: what the main ray's holds is main_r's)
 		}
 		int bent_count = 0;
 		int spans = 0; // (Stage 96) the bridges it has met: each one vessel, in whichever of its layers (a reflected ray's: afresh)
@@ -4777,16 +5037,57 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 			// the mirror's ray: its light (as a ray's: what it met times the wall where it lands, and what they put in), to
 			// the body whose surface turned it (not the ray's route: a beam reads it at its middle ray, the corrections bring
 			// the rest, as a thin line across a pixel's footprint)
-			vec2 shade = ray_shade(r, nm);
-			float light = shade.x * wall_point(vec2(r.x, r.y)) + shade.y;
+			// (Stage 169: the first's alone; a later branch's is its geometry, below, coloured where it is read)
+			float light = 0.0;
+			if (leg == 1) {
+				vec2 shade = ray_shade(r, nm);
+				light = shade.x * wall_point(vec2(r.x, r.y)) + shade.y;
+			}
 			if (r.x > -1.0e4 && r.x < 1.0e4 && r.y < 0.5 * FACE_Y) {
 				mirror_span = vec4(min(mirror_span.x, r.x), min(mirror_span.y, r.y), max(mirror_span.z, r.x), max(mirror_span.w, r.y));
 			}
 			// (Stage 133) its light, by its share, to the body whose surface it was: the first's mirror (leg 1); the later
 			// branch (leg 2: a beam's the strongest, by its share; a correction's drawn, by all the later shares it stands for)
 			int slot = leg == 1 ? m_slot : b_slot;
-			float brought = (leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12))) * light;
-			main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + brought : main_r.mlit.x, slot == 1 ? main_r.mlit.y + brought : main_r.mlit.y, slot == 2 ? main_r.mlit.z + brought : main_r.mlit.z, slot == 3 ? main_r.mlit.w + brought : main_r.mlit.w);
+			float stands = leg == 1 ? m_w : (ray_draw < 0.0 ? b_best : b_total / max(b_ahat, 1.0e-12));
+			float brought = stands * light;
+#ifdef OPTICS_BRANCH_HOOK
+			{
+				int own_body = slot >= 0 ? int(met_slot(main_r, slot).x) : -2;
+				int first_body = r.count > 0 ? int(met_slot(r, 0).x) : -1;
+				bool own_later = false; // (its own body met again past the first meeting kept as geometry)
+				for (int k = 0; k < 4; k++) {
+					if (k < r.count && int(met_slot(r, k).x) == own_body && (k > 0 || first_body != own_body)) {
+						own_later = true;
+					}
+				}
+				vec2 seen_shade = ray_shade(r, nm);
+				float seen = seen_shade.x * wall_point(vec2(r.x, r.y)) + seen_shade.y;
+				OPTICS_BRANCH_HOOK(leg, r.count, seen, stands * seen, first_body, own_later ? -3 : own_body);
+			}
+#endif
+			if (leg == 1) {
+				// the first surface's mirror: the room (it meets nothing a colour of the lab's changes, measured: Stage 169), light
+				main_r.mlit = vec4(slot == 0 ? main_r.mlit.x + brought : main_r.mlit.x, slot == 1 ? main_r.mlit.y + brought : main_r.mlit.y, slot == 2 ? main_r.mlit.z + brought : main_r.mlit.z, slot == 3 ? main_r.mlit.w + brought : main_r.mlit.w);
+			} else {
+				// (Stage 169) the later branch: the body whose surface turned it, as it met it first, kept as geometry; the rest
+				// (the wall where it lands, what it met after) as what it brings from beyond: its light is that body's doing
+				// on it (branch_light), as ray_shade composes it
+				int own = int(met_slot(main_r, slot).x);
+				bool first_own = r.count > 0 && int(met_slot(r, 0).x) == own;
+				vec2 beyond = ray_shade_from(r, nm, first_own ? 1 : 0);
+				main_r.bgeo = vec4(stands, first_own ? met_slot(r, 0).z : 1.0, first_own ? met_slot(r, 0).w : 0.0, beyond.x * wall_point(vec2(r.x, r.y)) + beyond.y);
+				main_r.bat = first_own ? vec4(met_where(r, 0).x, met_where(r, 0).y, r.absorb.x, met_slot(r, 0).y) : vec4(0.0);
+				main_r.bown = first_own ? 1.0 : 0.0;
+				main_r.bslot = slot;
+				bool again = false;
+				for (int k = 0; k < 4; k++) {
+					if (k < r.count && int(met_slot(r, k).x) == own && (k > 0 || !first_own)) {
+						again = true;
+					}
+				}
+				main_r.bstale = again;
+			}
 			if (leg == 2 && ray_draw < 0.0) {
 				float w = b_best;
 				main_r.mshare = vec4(slot == 0 ? main_r.mshare.x + w : main_r.mshare.x, slot == 1 ? main_r.mshare.y + w : main_r.mshare.y, slot == 2 ? main_r.mshare.z + w : main_r.mshare.z, slot == 3 ? main_r.mshare.w + w : main_r.mshare.w);
@@ -4905,6 +5206,26 @@ struct Beam {
 	vec4 mshare1;
 	vec4 mlit0;
 	vec4 mlit1;
+	// (Stage 169) each record's later branch as geometry, at each node (RayMet's bgeo and bown: its share, whether it met
+	// the body first, the pass and the chord squared there, what it brings from beyond; Stage 176: each but the share
+	// times the share, so a node without a branch adds nothing to it between the nodes); where it crossed the body, what
+	// its glass took in and how it met it (bat, the first node's that has one); and the body a branch met again past its
+	// first meeting (gbody, -1 none) with that body's colour signature when traced (gtag): the beam is traced again when
+	// that changes
+	vec4 bshare0;
+	vec4 bown0;
+	vec4 bpass0;
+	vec4 bchord0;
+	vec4 bbeyond0;
+	vec4 bat0;
+	vec4 bshare1;
+	vec4 bown1;
+	vec4 bpass1;
+	vec4 bchord1;
+	vec4 bbeyond1;
+	vec4 bat1;
+	int gbody;
+	float gtag;
 	uint r0;
 	uint r1;
 	uint r2;
@@ -5036,12 +5357,36 @@ Beam beam_took(Beam b, RayMet m, int w, bool head) {
 				b.absorb0[w] = m.absorb[k];
 				b.mshare0[w] = m.mshare[k];
 				b.mlit0[w] = m.mlit[k];
+				if (k == m.bslot) {
+					b.bshare0[w] = m.bgeo.x;
+					b.bown0[w] = m.bgeo.x * m.bown;
+					b.bpass0[w] = m.bgeo.x * m.bgeo.y;
+					b.bchord0[w] = m.bgeo.x * m.bgeo.z * m.bgeo.z;
+					b.bbeyond0[w] = m.bgeo.x * m.bgeo.w;
+					if (b.bat0.w < 0.5 && m.bown > 0.5) {
+						b.bat0 = m.bat;
+					}
+				}
 			} else {
 				b.pass1[w] = slot.z;
 				b.chord1[w] = slot.w * slot.w;
 				b.absorb1[w] = m.absorb[k];
 				b.mshare1[w] = m.mshare[k];
 				b.mlit1[w] = m.mlit[k];
+				if (k == m.bslot) {
+					b.bshare1[w] = m.bgeo.x;
+					b.bown1[w] = m.bgeo.x * m.bown;
+					b.bpass1[w] = m.bgeo.x * m.bgeo.y;
+					b.bchord1[w] = m.bgeo.x * m.bgeo.z * m.bgeo.z;
+					b.bbeyond1[w] = m.bgeo.x * m.bgeo.w;
+					if (b.bat1.w < 0.5 && m.bown > 0.5) {
+						b.bat1 = m.bat;
+					}
+				}
+			}
+			if (k == m.bslot && m.bstale) {
+				b.gbody = int(slot.x);
+				b.gtag = scene_vec(HEADER_VECS + int(slot.x) * BODY_VECS + 4).y;
 			}
 			if (head) {
 				b.bent[k] = float(records);
@@ -5111,6 +5456,20 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 	b.mshare1 = vec4(0.0);
 	b.mlit0 = vec4(0.0);
 	b.mlit1 = vec4(0.0);
+	b.bshare0 = vec4(0.0);
+	b.bown0 = vec4(0.0);
+	b.bpass0 = vec4(0.0);
+	b.bchord0 = vec4(0.0);
+	b.bbeyond0 = vec4(0.0);
+	b.bat0 = vec4(0.0);
+	b.bshare1 = vec4(0.0);
+	b.bown1 = vec4(0.0);
+	b.bpass1 = vec4(0.0);
+	b.bchord1 = vec4(0.0);
+	b.bbeyond1 = vec4(0.0);
+	b.bat1 = vec4(0.0);
+	b.gbody = -1;
+	b.gtag = 0.0;
 	b.r0 = 0u;
 	b.r1 = 0u;
 	b.r2 = 0u;
@@ -5240,6 +5599,16 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 		b.mshare1 = vec4(b.mshare1[only]);
 		b.mlit0 = vec4(b.mlit0[only]);
 		b.mlit1 = vec4(b.mlit1[only]);
+		b.bshare0 = vec4(b.bshare0[only]);
+		b.bown0 = vec4(b.bown0[only]);
+		b.bpass0 = vec4(b.bpass0[only]);
+		b.bchord0 = vec4(b.bchord0[only]);
+		b.bbeyond0 = vec4(b.bbeyond0[only]);
+		b.bshare1 = vec4(b.bshare1[only]);
+		b.bown1 = vec4(b.bown1[only]);
+		b.bpass1 = vec4(b.bpass1[only]);
+		b.bchord1 = vec4(b.bchord1[only]);
+		b.bbeyond1 = vec4(b.bbeyond1[only]);
 		b.x0 = b.cx;
 		b.y0 = b.cy;
 		b.x1 = b.cx;
@@ -5342,6 +5711,26 @@ vec2 beam_shade(Beam b, vec4 wp, float nm) {
 			// through them may overshoot, and a share cut back to what the surfaces turned away keeps its light in proportion
 			float m_raw = record < 0.5 ? dot(b.mshare0, wp) : dot(b.mshare1, wp);
 			float m_lit = max(record < 0.5 ? dot(b.mlit0, wp) : dot(b.mlit1, wp), 0.0);
+			// (Stage 169) its later branch, coloured now from its geometry at the nodes. (Stage 176) Its share is read between
+			// the nodes as the mirror's share is (the cubic: a little under nought beside a node that has one, where the
+			// mirror's share counts it so), and its light is linear in it; its geometry is the mean of the nodes' (each node
+			// keeps it times its share) by the cubic's weights that are not under nought: a node without a branch adds
+			// nothing to it. (Read apart, share and light were each thinned by such a node, and a share under nought was
+			// left out where the mirror's counted it: a uniform wall through six layers read 0.562 of itself, O7.)
+			float b_share = record < 0.5 ? dot(b.bshare0, wp) : dot(b.bshare1, wp);
+			vec4 pw = vec4(max(wp.x, 0.0), max(wp.y, 0.0), max(wp.z, 0.0), max(wp.w, 0.0));
+			float s_pos = record < 0.5 ? dot(b.bshare0, pw) : dot(b.bshare1, pw);
+			if (!(s_pos > 1.0e-12)) {
+				pw = vec4(abs(wp.x), abs(wp.y), abs(wp.z), abs(wp.w));
+				s_pos = record < 0.5 ? dot(b.bshare0, pw) : dot(b.bshare1, pw);
+			}
+			if (b_share != 0.0 && s_pos > 1.0e-12) {
+				float per = 1.0 / s_pos;
+				vec4 geo = record < 0.5 ? vec4(b_share, clamp(dot(b.bpass0, pw) * per, 0.0, 1.0), sqrt(max(dot(b.bchord0, pw) * per, 0.0)), max(dot(b.bbeyond0, pw) * per, 0.0))
+										: vec4(b_share, clamp(dot(b.bpass1, pw) * per, 0.0, 1.0), sqrt(max(dot(b.bchord1, pw) * per, 0.0)), max(dot(b.bbeyond1, pw) * per, 0.0));
+				float own = clamp((record < 0.5 ? dot(b.bown0, pw) : dot(b.bown1, pw)) * per, 0.0, 1.0);
+				m_lit = m_lit + branch_light(body, geo, record < 0.5 ? b.bat0 : b.bat1, own, nm, room);
+			}
 			float m_kept = clamp(m_raw, 0.0, 1.0 - pass - absorbed);
 			mirror = vec2(m_kept, m_raw > 1.0e-12 ? m_lit * m_kept / m_raw : 0.0);
 			depth_cm = sqrt(max(record < 0.5 ? dot(b.chord0, wp) : dot(b.chord1, wp), 0.0));
@@ -5559,7 +5948,42 @@ float beam_band(Beam b, float even, float g_lo, float g_hi, float nm0, float nm1
 }
 
 // what the bodies a traced ray met do to the wall's light at nm: a times it plus b (x, y)
-vec2 ray_shade(RayMet m, float nm) {
+// What one body a ray met does to the light from behind it (body_does), as the ray met it: `slot` (met_put's: the body,
+// how, its pass and chord), where, what its glass took in, and its mirror (share, light times share). (Stage 169: one
+// place for ray_shade and a later branch's own body)
+vec2 slot_does(vec4 slot, vec2 where, float absorbed, vec2 mirror, float nm, float room) {
+	int body = int(slot.x);
+	bool bent = slot.y > 0.5;
+	Layer l = layer_at(body, where, 1.0e-3, 1.0e-3);
+	if (bent) {
+		l.haze = haze_along(body, slot.w, where.x, where.y);
+		if (lies_in(body)) {
+			l.solid = slot.y > 2.5 ? 1.0 : 0.0;
+		}
+	}
+	int start = set_of(body) * ROWS_PER_SET * ROW;
+	float glow = glow_of(body, start, where, 1.0e-3, 1.0e-3, nm, l.solid);
+	return body_does(l, row_at(start + ROW, nm), haze_colour(body, start, where.x, where.y, bent ? slot.w : l.depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, where) * (bent ? slot.w : l.depth_cm + l.glowing), bent ? slot.z : 1.0, bent ? absorbed : 0.0, room, bent ? mirror : vec2(0.0, 0.0), heat_of(body, start, where, nm));
+}
+
+// (Stage 169) What a later branch brings to the body whose surface turned it, coloured now: by its share, that body's doing
+// on what comes from beyond it (where the branch met it first: `own`), else what comes from beyond alone. `body` is that
+// body; geo, at and own as RayMet's bgeo, bat and bown.
+float branch_light(int body, vec4 geo, vec4 at, float own, float nm, float room) {
+	if (geo.x == 0.0) {
+		return 0.0; // (a beam's share read between its nodes may be a little under nought: its light is linear in it)
+	}
+	float light = geo.w;
+	if (own > 0.0) {
+		vec2 does = slot_does(vec4(float(body), at.w, geo.y, geo.z), vec2(at.x, at.y), at.z, vec2(0.0, 0.0), nm, room);
+		light = mix(geo.w, does.y + does.x * geo.w, own);
+	}
+	return geo.x * light;
+}
+
+// What a ray brings at one wavelength, from its slot `from` on: what passes all it met (x), and what they put in (y).
+// (Stage 169) Its later branch is coloured here, at the slot whose body turned it.
+vec2 ray_shade_from(RayMet m, float nm, int from) {
 	float room = room_front();
 	float a = 1.0;
 	float sum = 0.0;
@@ -5567,23 +5991,20 @@ vec2 ray_shade(RayMet m, float nm) {
 		if (k >= m.count) {
 			break;
 		}
-		vec4 slot = met_slot(m, k);
-		int body = int(slot.x);
-		bool bent = slot.y > 0.5;
-		Layer l = layer_at(body, met_where(m, k), 1.0e-3, 1.0e-3);
-		if (bent) {
-			l.haze = haze_along(body, slot.w, met_where(m, k).x, met_where(m, k).y);
-			if (lies_in(body)) {
-				l.solid = slot.y > 2.5 ? 1.0 : 0.0;
-			}
+		if (k < from) {
+			continue;
 		}
-		int start = set_of(body) * ROWS_PER_SET * ROW;
-		float glow = glow_of(body, start, met_where(m, k), 1.0e-3, 1.0e-3, nm, l.solid);
-		vec2 does = body_does(l, row_at(start + ROW, nm), haze_colour(body, start, met_where(m, k).x, met_where(m, k).y, bent ? slot.w : l.depth_cm, nm), glow, row_at(start + 2 * ROW, nm), liquid_at(body, start, nm, met_where(m, k)) * (bent ? slot.w : l.depth_cm + l.glowing), bent ? slot.z : 1.0, bent ? m.absorb[k] : 0.0, room, bent ? vec2(m.mshare[k], m.mlit[k]) : vec2(0.0, 0.0), heat_of(body, start, met_where(m, k), nm));
+		vec4 slot = met_slot(m, k);
+		float branch = k == m.bslot ? branch_light(int(slot.x), m.bgeo, m.bat, m.bown, nm, room) : 0.0;
+		vec2 does = slot_does(slot, met_where(m, k), m.absorb[k], vec2(m.mshare[k], m.mlit[k] + branch), nm, room);
 		sum = sum + a * does.y;
 		a = a * does.x;
 	}
 	return vec2(a, sum);
+}
+
+vec2 ray_shade(RayMet m, float nm) {
+	return ray_shade_from(m, nm, 0);
 }
 
 // where the beam itself puts the ray from the place s of its part (0 to 1 across and down), by the nodes'
@@ -6089,7 +6510,7 @@ OPTICS_THREAD bool beam_deferred = false; // the pixel's beam was traced now, an
 OPTICS_THREAD bool beam_held = false; // the pixel's beam was kept, and its fixed estimate alone was read
 OPTICS_THREAD bool beam_one_way = false; // and every beam of it is of rays that go one way
 OPTICS_THREAD bool kept_read = true; // (false: a record is written and never read, for holding the two to each other)
-const int KEPT_BEAM = 29; // (Stage 109: 25 and the beam's mirror)
+const int KEPT_BEAM = 41; // (Stage 109: 25 and the beam's mirror; Stage 169: its later branches as geometry)
 #ifndef KEPT_MOST
 #define KEPT_MOST 1
 #endif
@@ -6117,16 +6538,28 @@ void keep_beam(int at, Beam b, float g_lo, float g_hi, float share, float conten
 	kept_put(at + 19, b.chord1);
 	kept_put(at + 20, vec4(float(b.layers), float(b.ways), b.bend, b.reach));
 	// (a route is 32 bits: in two halves, each a whole number a float holds)
-	kept_put(at + 21, vec4(float(b.c0 & 65535u), float(b.c0 >> 16), (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0), 0.0));
+	kept_put(at + 21, vec4(float(b.c0 & 65535u), float(b.c0 >> 16), (b.c0 == b.c1 ? 1.0 : 0.0) + (b.c1 == b.c2 ? 2.0 : 0.0) + (b.c2 == b.c3 ? 4.0 : 0.0), b.gtag));
 	// the rows its rays passed in bodies that something lies in (all, where its rays part: what the corrections
 	// found for it came by other ways), and what lay in them
-	kept_put(at + 22, vec4(b.one ? b.span.x : -1.0e30, b.one ? b.span.y : 1.0e30, content, 0.0));
+	kept_put(at + 22, vec4(b.one ? b.span.x : -1.0e30, b.one ? b.span.y : 1.0e30, content, float(b.gbody + 1)));
 	kept_put(at + 23, b.absorb0);
 	kept_put(at + 24, b.absorb1);
 	kept_put(at + 25, b.mshare0); // (Stage 109)
 	kept_put(at + 26, b.mshare1);
 	kept_put(at + 27, b.mlit0);
 	kept_put(at + 28, b.mlit1);
+	kept_put(at + 29, b.bshare0); // (Stage 169)
+	kept_put(at + 30, b.bown0);
+	kept_put(at + 31, b.bpass0);
+	kept_put(at + 32, b.bchord0);
+	kept_put(at + 33, b.bbeyond0);
+	kept_put(at + 34, b.bat0);
+	kept_put(at + 35, b.bshare1);
+	kept_put(at + 36, b.bown1);
+	kept_put(at + 37, b.bpass1);
+	kept_put(at + 38, b.bchord1);
+	kept_put(at + 39, b.bbeyond1);
+	kept_put(at + 40, b.bat1);
 }
 
 Beam kept_beam(int at) {
@@ -6164,6 +6597,20 @@ Beam kept_beam(int at) {
 	b.mshare1 = kept_vec(at + 26);
 	b.mlit0 = kept_vec(at + 27);
 	b.mlit1 = kept_vec(at + 28);
+	b.bshare0 = kept_vec(at + 29); // (Stage 169)
+	b.bown0 = kept_vec(at + 30);
+	b.bpass0 = kept_vec(at + 31);
+	b.bchord0 = kept_vec(at + 32);
+	b.bbeyond0 = kept_vec(at + 33);
+	b.bat0 = kept_vec(at + 34);
+	b.bshare1 = kept_vec(at + 35);
+	b.bown1 = kept_vec(at + 36);
+	b.bpass1 = kept_vec(at + 37);
+	b.bchord1 = kept_vec(at + 38);
+	b.bbeyond1 = kept_vec(at + 39);
+	b.bat1 = kept_vec(at + 40);
+	b.gbody = int(kept_vec(at + 22).w) - 1;
+	b.gtag = route.w;
 	b.c0 = uint(route.x) + (uint(route.y) << 16);
 	// (its other nodes' routes are kept as whether they are the first's: route.z)
 	// (its other nodes' routes are kept as which neighbours go one way: route.z, a bit a piece)
@@ -6244,8 +6691,19 @@ BeamPair beam_means(Path q, int n, float offset, Cuts cuts, float u_first, float
 						break;
 					}
 					vec4 passed = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22);
-					kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, 0.0));
+					kept_put(kept_slot + 1 + i * KEPT_BEAM + 22, vec4(passed.x, passed.y, q.content.x, passed.w));
 				}
+			}
+		}
+		// (Stage 169) a kept branch that met its body again past its first meeting brings that body's light as it was
+		// traced: where that body's colours have changed, the beam is traced again
+		for (int i = 0; i < KEPT_MOST; i++) {
+			if (!held || i >= int(head.w)) {
+				break;
+			}
+			float guard = kept_vec(kept_slot + 1 + i * KEPT_BEAM + 22).w;
+			if (guard > 0.5 && scene_vec(HEADER_VECS + (int(guard) - 1) * BODY_VECS + 4).y != kept_vec(kept_slot + 1 + i * KEPT_BEAM + 21).w) {
+				held = false;
 			}
 		}
 		if (held && fixed_too) {

@@ -141,7 +141,7 @@ ksp 240.8 and 241.2). The view is the same view: a frame's work on the screen's 
 | 173.2 | `pace --converge`: short steps, their spread, each scale at the cap; the whole-step error found and removed; `lab::converge_apart` and its test; `tools/converge_survey.py`; ctest `pace_converge` | Done |
 | 173.3 | The survey of every experiment at 1, 3, 10 and each limit tenfold; what it says | Done |
 | 173.4 | The supplies' keywords only when a search asks | Done |
-| 173.5 | The gate; the pre-land; the user's sign-off | |
+| 173.5 | The gate; the pre-land; the user's sign-off | Done: "Approved, land 173 and proceed" (2026-12-04) |
 
 ## Open
 

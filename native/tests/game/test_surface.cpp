@@ -394,3 +394,91 @@ TEST_CASE("surface: as a vessel turns, its liquid's edge moves without a step (S
 		hi = l.edge_hi.height;
 	}
 }
+
+TEST_CASE("surface: a little water in a turned beaker gathers where its glass is lowest, a pool as thick as a puddle that holds it all; mercury's is thicker; a spirit's lies as it lay (Stage 172)") {
+	const lab::glass::Vessel &v = made("beaker", 250);
+	const double puddle = S::puddle(WATER_ON_GLASS);
+	int gathered = 0;
+	for (const double turn : { 0.2, 0.9, 1.3, 1.5 }) {
+		for (const double cm3 : { 0.05, 0.2, 0.6 }) {
+			CAPTURE(turn);
+			CAPTURE(cm3);
+			const C::Lying level = C::lying(v, turn, cm3, 0.0, 0.0, 1), l = C::lying(v, turn, cm3, 0.0, 0.0, 1, WATER_ON_GLASS);
+			CHECK(C::check_H1(v, l, cm3, 0.0) == "");
+			if (!l.gathered) {
+				// (deep enough where it lies level: in a corner of the glass)
+				CHECK(level.liquid_level - level.lowest > 0.9 * puddle);
+				continue;
+			}
+			++gathered;
+			CHECK(l.pooled);
+			// lying level it was thinner than a puddle; gathered it is as thick as one, over a smaller footprint
+			CHECK(level.liquid_level - level.lowest < puddle);
+			if (l.to_wall == 0.0) {
+				CHECK(l.liquid_level - l.lowest == doctest::Approx(puddle).epsilon(1e-9));
+				const C::Cut whole = C::cut(v, turn, l.gather_level);
+				CHECK(l.foot_across < whole.half);
+				CHECK(l.edge_lo.height < 0.0); // its edge comes down toward the glass, as a puddle's
+			}
+		}
+	}
+	CHECK(gathered >= 4);
+	// at its full tilt with a twentieth of a millilitre (what a lip's hold keeps back): a puddle, not a film along the wall
+	const double full = C::full_tilt(v, 1);
+	const C::Lying side = C::lying(v, full, 0.05, 0.0, 0.0, 1, WATER_ON_GLASS), film = C::lying(v, full, 0.05, 0.0, 0.0, 1);
+	REQUIRE(side.gathered);
+	CHECK(film.liquid_level - film.lowest < 0.5 * puddle);
+	CHECK(side.liquid_level - side.lowest > 0.9 * puddle);
+	CHECK(side.foot_across > 0.2);
+	CHECK(side.foot_across < 0.8 * C::cut(v, full, film.liquid_level).half);
+	// mercury's is thicker; a spirit, which spreads on dry glass, is not gathered
+	const C::Lying heavy = C::lying(v, full, 0.3, 0.0, 0.0, 1, MERCURY_ON_GLASS), spirit = C::lying(v, full, 0.05, 0.0, 0.0, 1, SPIRIT_ON_GLASS);
+	REQUIRE(heavy.gathered);
+	CHECK(heavy.liquid_level - heavy.lowest > 1.5 * puddle);
+	CHECK_FALSE(spirit.gathered);
+}
+
+TEST_CASE("surface: H3, a little water's pool as its vessel turns and as it grows: from a level floor's pool, gathered on turned glass, to lying level in a corner, nothing of it jumps (Stage 172)") {
+	const lab::glass::Vessel &v = made("beaker", 250);
+	double worst_level = 0.0, worst_across = 0.0, worst_place = 0.0;
+	for (const double cm3 : { 0.2, 2.0 }) {
+		C::Lying was;
+		bool first = true;
+		for (double turn = 0.0; turn < 1.53; turn += 0.002) {
+			const C::Lying l = C::lying(v, turn, cm3, 0.0, 0.0, 1, WATER_ON_GLASS);
+			CAPTURE(turn);
+			CAPTURE(cm3);
+			CHECK(C::check_H1(v, l, cm3, 0.0) == "");
+			if (!first) {
+				// its depth where it is deepest, its footprint's width and where its middle is in the room
+				const auto place = [](const C::Lying &x) { return x.foot_x * std::cos(x.turn) + x.foot_y * std::sin(x.turn); };
+				worst_level = std::max(worst_level, std::fabs((l.liquid_level - l.lowest) - (was.liquid_level - was.lowest)));
+				worst_across = std::max(worst_across, std::fabs(l.foot_across - was.foot_across));
+				worst_place = std::max(worst_place, std::fabs(place(l) - place(was)));
+			}
+			first = false;
+			was = l;
+		}
+	}
+	MESSAGE("in a step of a ninth of a degree: its depth by ", worst_level, " cm at the most, its footprint's half width by ", worst_across, ", its middle by ", worst_place);
+	CHECK(worst_level < 0.012);
+	CHECK(worst_across < 0.15);
+	CHECK(worst_place < 0.25);
+	// and growing, on its side: from a puddle to the level's own cut
+	C::Lying was;
+	double jump = 0.0;
+	bool first = true;
+	for (double cm3 = 0.02; cm3 < 12.0; cm3 *= 1.01) {
+		const C::Lying l = C::lying(v, 1.45, cm3, 0.0, 0.0, 1, WATER_ON_GLASS);
+		CAPTURE(cm3);
+		CHECK(C::check_H1(v, l, cm3, 0.0) == "");
+		if (!first) {
+			jump = std::max(jump, std::fabs(l.liquid_level - was.liquid_level));
+			CHECK(l.foot_across >= was.foot_across - 0.05);
+		}
+		first = false;
+		was = l;
+	}
+	MESSAGE("growing by a hundredth at a time on its side, its level by ", jump, " cm at the most");
+	CHECK(jump < 0.008);
+}

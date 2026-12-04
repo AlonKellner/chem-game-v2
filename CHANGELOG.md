@@ -22,6 +22,27 @@
   the beaker's water under 24 g after its pour, for 22.
 
 ## Unreleased (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
+## 0.176.2 (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
+
+- `docs/TDD_172_LIP_STREAM.md` (GAME_SPEC §13 A pour by hand: A lip holds, A hand's pace; §12.3 A stream; §11 A pool
+  on any glass; §20; the roadmap's T-LIQ-2, R-LIQ-2). **A pour by hand changes; no record moves** (the sessions'
+  pours are scripts', which are as they were).
+  - A dry lip holds its liquid back until it stands a puddle's thickness over it (water 1.7 mm, by the law of
+    Stage 165), then lets go and runs on down to the lip.
+  - **A hand's pace.** A held vessel is turned fast while its liquid is far under the lip, slowly as it arrives, and
+    then by what the stream is short of a hand's rate (its nominal volume in 8 s): the bottle pours at 30 mL/s where
+    it ran at 300.
+  - **A stream over a lip is one body with its vessel's liquid** (the user's first look, 2026-12-04): a new surface
+    in both tracers, a path's shape whose section is an ellipse that changes along it, as deep as the mouth is wet
+    and as thick as the liquid stands over the lip where it leaves, a thread as it falls; of its vessel's complex,
+    begun under its surface, so nothing stands between them. It comes down on the middle of the first surface under
+    it (the liquid's, a vortex's foot, a pool's top, a pile's, the floor), the pouring vessel standing so that it
+    does; drawn no thinner than a pixel. A burette's, a pipette's and a funnel's outlets have their streams.
+  - **A little liquid in a turned vessel gathers** where its glass is lowest, a pool as thick as a puddle, where it
+    was drawn lying level, thinner than a pixel. The picture only.
+- New: `ItemView::drains_ml_s`; a save's `pours.runs` (written when set); `trace::stream`, `trace::Stream`,
+  `Patch::stream`; `OpticsTube::stream`; `contents::Lying::gathered`; `surface::Liquid::runs`.
+## 0.176.1 (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
 
 - `docs/TDD_173_CONVERGED_AT_100X.md` (GAME_SPEC §3, §18 M4, §19; the redesign's T-CORE-15, its measure; R-CORE-1).
   **No behaviour changes: every digest, record and golden as it is.** `chem_tool pace EXPERIMENT --converge SCALES`
@@ -36,6 +57,26 @@
   7 and keeps 11: the stages that change the guide are named by it and will be shown on it.
 - A search that asks no word asks no supply its keywords (`Ui::Impl::composed`): they were made of every supply at
   every frame. The demo's whole play 121.0 thousand million instructions to 47.7; the view the same.
+## 0.176.0 (2026-12-04, Stage 176; a kept beam's later branch read between its nodes)
+
+- `docs/TDD_176_BRANCH_BETWEEN_NODES.md` (GAME_SPEC §12.3, §18 O7; a fix of main after Stage 169). **The picture
+  changes where a beam's later branch is read between nodes that do not all have one**: each node keeps the branch's
+  geometry times its share, and the beam reads its light linearly in its share between them, as its mirror's share is
+  read (a little under nought beside a node, where the cubic's weights are). Stage 169 read the share and the light
+  apart and left a share under nought out: a uniform wall through six layers read 0.562 of itself (`lab_tests.layers.8`,
+  `rays.4`).
+
+## 0.169.0 (2026-12-04, Stage 169; a later branch kept as geometry)
+
+- `docs/TDD_169_BRANCH_GEOMETRY.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, its Phase 1; R-GPU-5). **The
+  picture changes where a kept beam's reflections were stale**: a later branch (Stage 133) is kept, by a ray and by a
+  beam at its nodes, as the body that turned it (its pass, chord, where and how it met it) and what it brings from
+  beyond it, and coloured where it is read (`branch_light`, `slot_does`, `ray_shade_from`); a beam's record is 42 vec4s
+  (`CG_OPTICS_KEPT_VECS`, from 30). A bending body's colours are out of its shape tag: a change of its colours alone
+  traces none of its beams. A branch that meets its body again past its first meeting (0.7 % where tubes stand in a
+  bath) keeps that body's colour signature and its beam is traced again where it changes. Measured first: the mirror
+  meets no body; a later branch meets the body that turned it first in 96 to 100 % (`OPTICS_BRANCH_HOOK`,
+  `LAB_RECOLOUR_LEGS`).
 
 ## 0.168.0 (2026-12-04, Stage 168; a step's cost: the same steps for a fifth to a third fewer instructions)
 

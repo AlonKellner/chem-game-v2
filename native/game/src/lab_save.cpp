@@ -301,6 +301,9 @@ json Lab::Impl::save() const {
 		}
 		if (item.pours_into >= 0) { // a lab without a pour saves as before (Stage 27)
 			list.back()["pours"] = { { "into", item.pours_into }, { "edge", item.pour.index }, { "inverted", item.inverted }, { "tilt", bits(item.tilt) }, { "cap", bits(item.cap) } };
+			if (item.runs) { // (Stage 172: a pour whose lip has not let go saves as before)
+				list.back()["pours"]["runs"] = true;
+			}
 		}
 	}
 	bench["items"] = list;
@@ -642,6 +645,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 				item.pours_into = pj.at("into").get<int>();
 				item.pour = EdgeId{ pj.at("edge").get<int32_t>() };
 				item.inverted = pj.at("inverted").get<bool>();
+				item.runs = pj.value("runs", false);
 				if (!from_bits(pj.at("tilt"), item.tilt) || !from_bits(pj.at("cap"), item.cap)) {
 					why = "the save holds a number that is not one";
 					return nullptr;

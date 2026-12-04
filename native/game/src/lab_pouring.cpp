@@ -68,6 +68,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	x.pour = edge;
 	x.inverted = inverted;
 	x.tilt = x.cap = 0.0;
+	x.runs = false;
 	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
 	return true;
 }
@@ -86,6 +87,7 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	x.pour = EdgeId{};
 	x.inverted = false;
 	x.tilt = x.cap = 0.0;
+	x.runs = false;
 	forget(x.id, "cap");
 	return true;
 }
@@ -242,6 +244,12 @@ auto Lab::Impl::set_stirring() -> void {
 	}
 }
 
+auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
+	const bool whole_column = x.kind == Kind::Vessel && layered(x);
+	const CellState column = whole_column ? whole(x) : CellState{};
+	return surface::puddle(surface::of(table(), whole_column ? column : world().snapshot_cell(x.cell), whole_column ? kelvin(x) : kelvin(x.cell)));
+}
+
 auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
 	ByHand p;
 	p.turn = x.tilt * contents::full_tilt(g, 1);
@@ -249,6 +257,15 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
 	if (!held.defined) {
 		return p;
 	}
+	// (Stage 172) a dry lip holds its liquid back, as a floor does a puddle: nothing runs until it stands a
+	// puddle's thickness over the lip; let go, it runs until none stands over it
+	const auto lets_go = [&](double head) {
+		if (x.runs) {
+			return true;
+		}
+		p.hold_cm = lip_hold_cm(x);
+		return head > p.hold_cm;
+	};
 	const double condensed = held.condensed * 1e6, solid = solid_m3(x) * 1e6, share = suspended(x);
 	const double sediment = (1.0 - share) * solid, mixture = std::max(condensed - sediment, 0.0);
 	if (!(sediment > 0.0) && !(x.swirl > 0.0)) {
@@ -256,7 +273,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
 		// step's cost is a lookup and a frame's does not grow with the clock's speed
 		const contents::PlainPour plain = contents::plain_pour(g, p.turn, mixture, 1);
 		p.head_cm = mixture > 0.0 ? plain.head : 0.0;
-		if (plain.head > 0.0 && mixture > 0.0) {
+		if (plain.head > 0.0 && mixture > 0.0 && lets_go(plain.head)) {
 			const double over = std::max(mixture - plain.lip_holds, 0.0);
 			p.runs_ml_s = std::min(contents::over_brim(plain.brim, p.turn, plain.head), over / sim->step_seconds());
 			p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6;
@@ -280,7 +297,7 @@ auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
 	const double head = l.head + more;
 	p.head_cm = l.liquid ? head : 0.0;
 	const double lip_holds = contents::below(g, p.turn, l.lip_level), brim = std::fabs(l.lip_x);
-	if (l.liquid && head > 0.0 && mixture > 0.0) {
+	if (l.liquid && head > 0.0 && mixture > 0.0 && lets_go(head)) {
 		const double over = std::max(contents::below(g, p.turn, l.liquid_level) - lip_holds + (mixture - near_mixture), 0.0);
 		p.runs_ml_s = std::min(contents::over_brim(brim, p.turn, head), over / sim->step_seconds());
 		p.liquid = p.runs_ml_s * (liquid_m3(x) * 1e6 / mixture) * 1e-6; // (the drain's rate is of the liquid itself)
@@ -327,11 +344,13 @@ auto Lab::Impl::set_pours() -> void {
 			rate = x.tilt * g->pour_ml_s * 1e-6; // a script's pour: an amount at the vessel's rate, decanted
 		} else if (g != nullptr && !x.inverted && !may_run_over(x, *g)) {
 			rate = 0.0; // (nothing stands over its lip: what by_hand would say, without the search)
+			x.runs = false;
 		} else if (g != nullptr && !x.inverted) {
 			const ByHand p = by_hand(x, *g);
 			rate = p.liquid;
 			solids = p.carried;
 			solids_rate = p.solids;
+			x.runs = p.liquid > 0.0; // (Stage 172) its lip has let go while any runs; dry again when none does
 		} else if (g != nullptr) {
 			const Fill held = fill(x);
 			const double head_m = held.defined ? g->head_inverted(held.condensed * 1e6) / 100.0 : 0.0;
