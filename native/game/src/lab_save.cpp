@@ -192,6 +192,22 @@ json Lab::Impl::save() const {
 	return out;
 }
 
+// (Stage 181, GAME_SPEC §18 D4, D6) the digest: SHA-256 of the lab's state as its records write it for the digest,
+// every field declared digested (state_tables.cpp: all but where things stand, names, what happened and the save's
+// own head), a trial's copies by their own digests
+std::string Lab::digest() const {
+	const state::Ctx ctx{ 2, true, nullptr, true };
+	json out = json::object();
+	state::saved_record().write(saved_of(*impl_), out, ctx);
+	json bench = json::object();
+	state::bench_record().write(*impl_, bench, ctx);
+	out["bench"] = std::move(bench);
+	const std::string text = out.dump();
+	Sha256 hash;
+	hash.update(text.data(), text.size());
+	return hash.hex();
+}
+
 std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, const Tables &tables) {
 	json saved;
 	try {

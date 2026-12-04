@@ -4,12 +4,22 @@
 #include "lab/thermal.hpp"
 
 #include <doctest/doctest.h>
+#include <nlohmann/json.hpp>
 
 #include <fstream>
 #include <sstream>
 #include <string>
 
 namespace {
+
+// (Stage 181) the lab's world, as its save holds it (the save but its bench and its build): what an instrument that
+// joins nothing leaves as it was. The digest reads the lab's equipment too since Stage 181
+nlohmann::json world_of(const lab::Lab &l) {
+	nlohmann::json s = nlohmann::json::parse(l.save());
+	s.erase("bench");
+	s.erase("build");
+	return s;
+}
 
 std::string read(const std::string &relative) {
 	std::ifstream in(std::string(CHEM_REPO_ROOT) + "/" + relative);
@@ -78,7 +88,7 @@ TEST_CASE("lab: a thermal camera is equipment of the cabinet that changes nothin
 	CHECK(!v.thermal.frame_room);
 	CHECK(v.thermal.palette == "ironbow");
 	CHECK(v.thermal.emissivity == 0.95);
-	CHECK(with->digest() == without->digest());
+	CHECK(world_of(*with) == world_of(*without));
 	// placed, its frame on the room and its settings changed, through steps with a flame under a flask: the same world
 	for (lab::Lab *l : { with.get(), without.get() }) {
 		must(*l, R"({"do":"place","item":"flask","at":[8,4]})");
@@ -91,7 +101,7 @@ TEST_CASE("lab: a thermal camera is equipment of the cabinet that changes nothin
 	for (int s = 0; s < 3; ++s) {
 		must(*with, R"({"do":"wait","seconds":5})");
 		must(*without, R"({"do":"wait","seconds":5})");
-		CHECK(with->digest() == without->digest());
+		CHECK(world_of(*with) == world_of(*without));
 	}
 	const lab::ItemView c = item(with->view(), "camera");
 	CHECK(c.thermal.frame_room);
