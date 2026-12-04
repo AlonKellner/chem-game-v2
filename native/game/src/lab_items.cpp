@@ -1,5 +1,6 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
 namespace lab {
@@ -40,7 +41,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	Impl &t = *sup.made->impl_;
 	const int ti = t.find(sup.id);
 	if (ti < 0) {
-		why = "the supply \"" + sup.id + "\" has no template";
+		why = refuse("supply_has_no_template", "the supply \"{id}\" has no template", { { "id", sup.id } });
 		return -1;
 	}
 	std::string id = sup.id;
@@ -72,7 +73,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		Refusal r = Refusal::None;
 		const CellId added = w.add_cell(renamed(tw.cell_name(CellId{ static_cast<int32_t>(c) })), tw.meta(CellId{ static_cast<int32_t>(c) }), &r);
 		if (r != Refusal::None) {
-			why = "the supply \"" + sup.id + "\" cannot be taken out: a cell is refused";
+			why = refuse("supply_cannot_taken_out_cell_refused", "the supply \"{id}\" cannot be taken out: a cell is refused", { { "id", sup.id } });
 			return -1;
 		}
 		cell[c] = added.index;
@@ -86,7 +87,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 				Refusal r = Refusal::None;
 				const CellId added = w.add_layer_under(CellId{ cell[b] }, &r);
 				if (r != Refusal::None) {
-					why = "the supply \"" + sup.id + "\" cannot be taken out: a layer is refused";
+					why = refuse("supply_cannot_taken_out_layer_refused", "the supply \"{id}\" cannot be taken out: a layer is refused", { { "id", sup.id } });
 					return -1;
 				}
 				cell[a] = added.index;
@@ -103,7 +104,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		}
 		const CellState &st = tw.snapshot_cell(from);
 		if (w.supply(CellId{ cell[c] }, st) != Refusal::None) {
-			why = "the supply \"" + sup.id + "\" cannot be taken out: what it holds is refused";
+			why = refuse("supply_cannot_taken_out_what_holds", "the supply \"{id}\" cannot be taken out: what it holds is refused", { { "id", sup.id } });
 			return -1;
 		}
 		in.cells.push_back(st);
@@ -123,7 +124,7 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 		EdgeId joined;
 		const Refusal r = e.drain ? w.connect_drain(CellId{ a }, CellId{ b }, &joined) : w.connect(CellId{ a }, CellId{ b }, e.phases, &joined, e.conductance);
 		if (r != Refusal::None) {
-			why = "the supply \"" + sup.id + "\" cannot be taken out: an edge is refused";
+			why = refuse("supply_cannot_taken_out_edge_refused", "the supply \"{id}\" cannot be taken out: an edge is refused", { { "id", sup.id } });
 			return -1;
 		}
 		if (e.drain) {
@@ -282,7 +283,7 @@ auto Lab::Impl::record_note(const Quantity &q, const std::string &label, std::st
 	bool instrument = false;
 	const std::optional<double> v = note_reading(q, instrument);
 	if (!v) {
-		why = instruments ? "no instrument reads " + label_of(q) + ": a student sees only what instruments read" : "there is no " + label_of(q) + " to read";
+		why = instruments ? refuse("no_instrument_reads_student_sees_only", "no instrument reads {value}: a student sees only what instruments read", { { "value", label_of(q) } }) : refuse("no_read", "there is no {value} to read", { { "value", label_of(q) } });
 		return false;
 	}
 	notebook.push_back(NoteEntry{ static_cast<int64_t>(world().step()), world().ticks(), label.empty() ? label_of(q) : label, q, *v, unit(q), instrument });
@@ -294,7 +295,7 @@ auto Lab::Impl::record_note(const Quantity &q, const std::string &label, std::st
 
 auto Lab::Impl::quantity_of_command(const json &c, Quantity &q, std::string &why) -> bool {
 	if (!c.contains("item") || !c.at("item").is_string() || !c.contains("what") || !c.at("what").is_string()) {
-		why = "a reading names its \"item\" and \"what\"";
+		why = refuse("reading_names_item_what", "a reading names its \"item\" and \"what\"");
 		return false;
 	}
 	q.item = c.at("item").get<std::string>();
@@ -369,30 +370,30 @@ auto Lab::Impl::detect_goals(bool quiet) -> void {
 
 auto Lab::Impl::terms_from(const json &j, std::vector<GoalTerm> &out, std::string &why) const -> bool {
 	if (!j.is_array() || j.empty() || j.size() > 8) {
-		why = "a goal has \"terms\": one to eight of {\"quantity\": {\"what\", \"measure\"}, \"compare\", \"value\" | \"values\"}";
+		why = refuse("goal_has_terms_one_eight_quantity", "a goal has \"terms\": one to eight of {{\"quantity\": {{\"what\", \"measure\"}}, \"compare\", \"value\" | \"values\"}}");
 		return false;
 	}
 	out.clear();
 	for (const json &t : j) {
 		GoalTerm term;
 		if (!t.is_object() || !t.contains("quantity") || !t.at("quantity").is_object() || !t.at("quantity").contains("what") || !t.at("quantity").at("what").is_string()) {
-			why = "a goal's term names a \"quantity\": {\"what\", \"measure\"}";
+			why = refuse("goal_s_term_names_quantity_what", "a goal's term names a \"quantity\": {{\"what\", \"measure\"}}");
 			return false;
 		}
 		term.quantity.what = t.at("quantity").at("what").get<std::string>();
 		term.quantity.measure = t.at("quantity").value("measure", std::string("g"));
 		if (term.quantity.what == "met" || !valid(table(), term.quantity, why)) {
-			why = why.empty() ? "a goal's term is a quantity of what is handed in" : why;
+			why = why.empty() ? refuse("goal_s_term_quantity_what_handed", "a goal's term is a quantity of what is handed in") : why;
 			return false;
 		}
 		if (!t.contains("compare") || !t.at("compare").is_string() || !op_of(t.at("compare").get<std::string>(), term.comparison.op) || term.comparison.op == Comparison::Reaches) {
-			why = "a goal's term compares: \"compare\" is above, below, at_least, at_most, between or outside";
+			why = refuse("goal_s_term_compares_compare_above", "a goal's term compares: \"compare\" is above, below, at_least, at_most, between or outside");
 			return false;
 		}
 		const char *key = two_values(term.comparison.op) ? "values" : "value";
 		if (two_values(term.comparison.op) ? !(t.contains("values") && t.at("values").is_array() && t.at("values").size() == 2 && t.at("values")[0].is_number() && t.at("values")[1].is_number())
 										   : !(t.contains("value") && t.at("value").is_number())) {
-			why = std::string("a goal's term compares with \"") + key + "\"";
+			why = refuse("goal_s_term_compares", "a goal's term compares with \"{key}\"", { { "key", key } });
 			return false;
 		}
 		term.comparison.a = two_values(term.comparison.op) ? t.at("values")[0].get<double>() : t.at("value").get<double>();
@@ -423,7 +424,7 @@ auto Lab::Impl::terms_json(const std::vector<GoalTerm> &terms, bool exact) -> js
 
 auto Lab::Impl::slot_of(const json &c, int &slot, std::string &why) -> bool {
 	if (!c.contains("slot") || !c.at("slot").is_number_integer() || c.at("slot").get<int>() < 1 || c.at("slot").get<int>() > OUTBOX_SLOTS) {
-		why = "a \"slot\" of the outbox is 1 to 6";
+		why = refuse("slot_outbox_1_6", "a \"slot\" of the outbox is 1 to 6");
 		return false;
 	}
 	slot = c.at("slot").get<int>();
@@ -445,13 +446,13 @@ auto Lab::Impl::goals_json(bool exact) const -> json {
 
 auto Lab::Impl::goals_from(const json &list, int64_t count, std::string &why) -> bool {
 	if (!list.is_array()) {
-		why = "the save's goals are not a list";
+		why = refuse("save_s_goals_are_not_list", "the save's goals are not a list");
 		return false;
 	}
 	for (const json &x : list) {
 		Goal g;
 		if (!x.is_object() || !state::goal_record().read(x, g, state::Ctx{}, why)) {
-			why = why.empty() ? "the save holds a goal that cannot be read" : why;
+			why = why.empty() ? refuse("save_holds_goal_cannot_read", "the save holds a goal that cannot be read") : why;
 			return false;
 		}
 		goals.push_back(std::move(g));

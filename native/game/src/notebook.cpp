@@ -1,4 +1,5 @@
 // The notebook (GAME_SPEC §13, Stage 54).
+#include "lab/reasons.hpp"
 #include "lab/notebook.hpp"
 #include "lab/conditions.hpp"
 #include "lab/glassware.hpp"
@@ -249,7 +250,7 @@ struct Parser {
 					return false;
 				}
 				if (op == '/' && r == 0.0) {
-					why = "a division by zero";
+					why = refuse("division_zero", "a division by zero");
 					return false;
 				}
 				v = op == '*' ? v * r : v / r;
@@ -261,7 +262,7 @@ struct Parser {
 	bool factor(double &v) {
 		space();
 		if (at >= s.size()) {
-			why = "the expression ends too soon";
+			why = refuse("expression_ends_too_soon", "the expression ends too soon");
 			return false;
 		}
 		if (s[at] == '-') {
@@ -279,7 +280,7 @@ struct Parser {
 			}
 			space();
 			if (at >= s.size() || s[at] != ')') {
-				why = "a parenthesis is not closed";
+				why = refuse("parenthesis_not_closed", "a parenthesis is not closed");
 				return false;
 			}
 			++at;
@@ -300,7 +301,7 @@ struct Parser {
 			++end;
 		}
 		if (end == at) {
-			why = std::string("unexpected '") + s[at] + "'";
+			why = refuse("unexpected", "unexpected '{value}'", { { "value", std::string(1, s[at]) } });
 			return false;
 		}
 		const std::string name(s.substr(at, end - at));
@@ -313,14 +314,14 @@ struct Parser {
 				return false;
 			}
 			if (name == "sqrt" ? !(v >= 0.0) : !(v > 0.0)) {
-				why = name + " of " + std::to_string(v) + ": not defined";
+				why = refuse("not_defined", "{name} of {v}: not defined", { { "name", name }, { "v", std::to_string(v) } });
 				return false;
 			}
 			v = name == "log10" ? std::log10(v) : name == "ln" ? std::log(v) : std::sqrt(v);
 			return true;
 		}
 		if (dot == std::string::npos) {
-			why = "\"" + name + "\" is not item.what";
+			why = refuse("not_item_what", "\"{name}\" is not item.what", { { "name", name } });
 			return false;
 		}
 		Quantity q;
@@ -334,7 +335,7 @@ struct Parser {
 			// (Stage 65) an item on the bench whose quantity has no value yet (a vessel's pH before it holds a liquid)
 			// is not one the bench lacks
 			std::string invalid;
-			why = find_item(view, q.item) != nullptr && valid(table_of(view.table), q, invalid) ? "\"" + name + "\" has none now" : "\"" + name + "\" is not there";
+			why = find_item(view, q.item) != nullptr && valid(table_of(view.table), q, invalid) ? refuse("has_none_now", "\"{name}\" has none now", { { "name", name } }) : refuse("not", "\"{name}\" is not there", { { "name", name } });
 			return false;
 		}
 		v = *got;
@@ -352,7 +353,7 @@ bool evaluate(std::string_view expression, const LabView &view, double &value, s
 	}
 	p.space();
 	if (p.at != expression.size()) {
-		why = "the expression has more after its end";
+		why = refuse("expression_has_more_after_end", "the expression has more after its end");
 		return false;
 	}
 	return std::isfinite(value) || (why = "it is not a number", false);

@@ -1,5 +1,17 @@
 # GAME_SPEC version history
 
+## 0.180.0 (2026-12-04, Stage 180; each command an entry, each refusal a reason)
+
+- `docs/TDD_180_COMMANDS.md` (GAME_SPEC §13; the redesign's T-LAB-2, its first part; R-LAB-1). **No behaviour
+  changes:** every digest, record, printed schema and refusal's text as it was.
+- The lab's 70 commands are listed once (`lab_commands.cpp`'s `COMMANDS`: a name, its handler, its marks), each a
+  handler cut from the 2,580-line chain as it was, found by name. The trash's allow-list and `Lab::command`'s wait
+  are marks. The command format's variants and the list are held to the same names (TDD 143's Open).
+- A refusal is a reason (`lab/reasons.hpp`): an id, its values, the English its text is made from at its site.
+  - 314 refusals on the commands' paths, rewritten by a converter, are 277 reasons, their text byte for byte.
+  - `Lab::refusal()` gives a refused command's reason, for the analytics and a later language's table.
+  - ctest `lab_reasons` holds each id to one set of words.
+
 ## 0.177.0 (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
 
 - `docs/TDD_177_DECLARED_STATE.md` (GAME_SPEC §13 Save and load, §13.8, §18 D6; the redesign's T-LAB-1; R-LAB-1).

@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.177.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.180.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3922,6 +3922,16 @@ like a balance, its own kind (`spectrophotometer`, a footprint of 5 × 3).
 
 **Commands** are JSON objects with a `do`. They are everything a player can do; a host maps
 input to them, and a session script is a list of them.
+
+- **Each command an entry** (Stage 180, `docs/TDD_180_COMMANDS.md`). The commands are listed once
+  (`lab_commands.cpp`'s `COMMANDS`): each name with its handler and its marks (whether it may name what is in the trash, whether
+  it is a wait). The lab finds a command's handler by its name. The command format's variants (§13.8) name the
+  same commands in the same order, held by a test: a command without a declared shape, or a shape no command has,
+  is found.
+- **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
+  text exactly), at the place that refuses; an id names one set of words wherever it is given (ctest
+  `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group
+  refusals by (`EXPORTS_AND_REPLAY.md` §4), and what a table of another language will be keyed on (T-TEACH-5).
 
 | `do` | Fields | Effect |
 |---|---|---|
