@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/reasons.hpp"
 #include "lab/signals.hpp"
 
 #include <array>
@@ -263,6 +264,8 @@ struct Notice {
 	std::string says;
 	bool operator==(const Notice &) const = default;
 };
+// (Stage 180, GAME_SPEC §13) the commands a lab takes, by name, in the order of the command format's variants
+std::vector<std::string> command_names();
 const char *level_name(Notice::Level level); // "detail", "event", "warning", "danger"
 bool level_of(std::string_view name, Notice::Level &level);
 
@@ -539,6 +542,8 @@ public:
 	// SHA-256 of the whole state: amounts, energies, particles, the processes'
 	// carried remainders, the connections, the step. Equal digests are equal states.
 	std::string digest() const;
+	// (Stage 180) the last command's reason, where it was refused (none where it ran): its id, its values, its words
+	std::optional<Reason> refusal() const;
 	// the id of the last copy taken out of Supplies (Stage 61; none: empty)
 	std::string last_taken() const;
 
@@ -547,6 +552,7 @@ public:
 
 private:
 	explicit Lab(std::unique_ptr<Impl> impl);
+	bool command_run(std::string_view command_json, std::string &why); // (Stage 180) Lab::command, its reason aside
 	// (Stage 143) a bench built as `open` builds it, unchecked: a supply's own bench, the game's (and an older save's)
 	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why, const Tables &tables);
 	std::unique_ptr<Impl> impl_;

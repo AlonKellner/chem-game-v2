@@ -149,12 +149,14 @@ whole tension, a bead by one wavelength of a thin thread), but not by that much 
   front is seen a third of the way, two thirds, then at its breaking with its drops under it. Let go: the stream
   thins, its foot breaking higher; it ends at the lip and its thread is seen apart from the lip, falling; then
   single drops, further apart each time, and the bottle upright.
-- **The GPU's cost is not yet held to the stage as it stood** (the shared pixel source's stream loop has two more
-  numbers of state and may take 400 turns): measured turn about on a machine other sessions' gates kept at a load
-  of 50 to 100, the cost play's poured frames were 14.4 to 15.8 ms before the rework (five runs) and 14.1, 16.5
-  and 16.7 after (three), while its settled frames, which no stream is in, ran from 6.3 to 9.6 ms from one run to
-  the next. Nothing can be read from that. To be measured again on a quiet machine before the stage lands
-  (174.11).
+- **The GPU's cost** (Apple M3 Pro; the cost play as it is now on the stage as it stood, d4f67989, and on the
+  rework, turn about, three times, the machine at a load of 20 to 30 from other sessions; ms a frame): poured
+  12.10, 13.46 and 12.64 before, 12.37, 12.34 and 13.02 after; stirred 21.4, 22.6 and 21.7 before, 20.4, 20.7 and
+  21.2 after; a weak stream zoomed 1.5 times, running: 24.3, 24.4 and 28.4 before, 25.0, 30.6 and 26.3 after.
+  Nothing the rework costs shows in what is like for like. The 90 frames after a pour is let go (`rest`) are 12.5
+  to 13.3 ms where they were 6.6 to 8.4: the stream runs on through most of them now. A first try, at a load of
+  50 to 100, could not be read (the settled frames, with no stream in them, ran from 6.3 to 9.6 ms from one run to
+  the next), and a play started then sat in the pass's Metal compile past its ten minutes' limit.
 
 ## Open
 

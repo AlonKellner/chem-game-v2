@@ -3,6 +3,7 @@
 // terminals (an electrode's clip, a multimeter's com or v); before each step the world's circuit is made of them as
 // they stand; a multimeter reads the potentials the step solved across its terminals.
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 
 #include "chem/circuit.hpp"
 
@@ -55,12 +56,12 @@ bool Lab::Impl::terminal(const std::string &name, std::string &why) const {
 	if (at >= 0 && items[static_cast<size_t>(at)].kind == Kind::Electrode) {
 		const Item &x = items[static_cast<size_t>(at)];
 		if (x.retired || (x.place != Place::Bench && x.place != Place::In)) {
-			why = "\"" + name + "\" is not in the room";
+			why = refuse("not_room_2", "\"{name}\" is not in the room", { { "name", name } });
 			return false;
 		}
 		return true;
 	}
-	why = "a lead joins two terminals: an electrode (its id), a multimeter's \"com\", \"v\" or \"a\" (\"meter.com\"), a supply's \"pos\" or \"neg\", an LED's \"anode\" or \"cathode\", a resistor's \"a\" or \"b\"";
+	why = refuse("lead_joins_two_terminals_electrode_id", "a lead joins two terminals: an electrode (its id), a multimeter's \"com\", \"v\" or \"a\" (\"meter.com\"), a supply's \"pos\" or \"neg\", an LED's \"anode\" or \"cathode\", a resistor's \"a\" or \"b\"");
 	return false;
 }
 
@@ -351,11 +352,11 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		Item &x = items[static_cast<size_t>(rod)];
 		Item &o = items[static_cast<size_t>(outer)];
 		if (!on_bench(o, why) || o.glassware.empty() || o.stands_in >= 0 || o.pours_into >= 0 || o.inverted || o.place == Place::On || o.burst) {
-			why = why.empty() ? "\"" + o.id + "\" cannot take an electrode standing in it now" : why;
+			why = why.empty() ? refuse("cannot_take_electrode_standing_now", "\"{id}\" cannot take an electrode standing in it now", { { "id", o.id } }) : why;
 			return false;
 		}
 		if (x.place != Place::Bench && !(x.place == Place::In && x.stands_in >= 0)) {
-			why = "\"" + x.id + "\" is not on the bench";
+			why = refuse("not_bench", "\"{id}\" is not on the bench", { { "id", x.id } });
 			return false;
 		}
 		if (!boundary(why)) {
@@ -385,7 +386,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 	}
 	if (what == "lead" || what == "unlead") {
 		if (!c.contains("a") || !c.at("a").is_string() || !c.contains("b") || !c.at("b").is_string()) {
-			why = "a lead joins \"a\" and \"b\", two terminals";
+			why = refuse("lead_joins_b_two_terminals", "a lead joins \"a\" and \"b\", two terminals");
 			return false;
 		}
 		Lead l{ c.at("a").get<std::string>(), c.at("b").get<std::string>() };
@@ -393,7 +394,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		if (what == "unlead") {
 			const auto it = std::find_if(leads.begin(), leads.end(), same);
 			if (it == leads.end()) {
-				why = "no lead joins \"" + l.a + "\" and \"" + l.b + "\"";
+				why = refuse("no_lead_joins", "no lead joins \"{value}\" and \"{value2}\"", { { "value", l.a }, { "value2", l.b } });
 				return false;
 			}
 			leads.erase(it);
@@ -403,7 +404,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 			return false;
 		}
 		if (l.a == l.b || std::find_if(leads.begin(), leads.end(), same) != leads.end()) {
-			why = "a lead joins two terminals, once";
+			why = refuse("lead_joins_two_terminals_once", "a lead joins two terminals, once");
 			return false;
 		}
 		leads.push_back(std::move(l));
@@ -427,7 +428,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		volts = instruments::rounded(volts, ps.step_v);
 		amps = instruments::rounded(amps, ps.step_a);
 		if (!(volts >= 0.0 && volts <= ps.range_v) || !(amps >= ps.step_a && amps <= ps.range_a) || (!c.contains("volts") && !c.contains("amps"))) {
-			why = "a supply is set its \"volts\" (0 to 30) or its \"amps\" (0.001 to 3), or both";
+			why = refuse("supply_set_volts_0_30_amps", "a supply is set its \"volts\" (0 to 30) or its \"amps\" (0.001 to 3), or both");
 			return false;
 		}
 		if (!boundary(why)) {
@@ -443,7 +444,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 	if (what == "bridge") {
 		// a salt bridge (§13): an inverted U of glass tubing, potassium nitrate set in agar, from one vessel into another
 		if (!c.contains("item") || !c.at("item").is_string() || find_tubing(c.at("item").get<std::string>()) >= 0) {
-			why = "a bridge is laid as a new tubing: its \"item\", an id of its own";
+			why = refuse("bridge_laid_new_tubing_item_id", "a bridge is laid as a new tubing: its \"item\", an id of its own");
 			return false;
 		}
 		int from = -1, to = -1;
@@ -451,7 +452,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 			return false;
 		}
 		if (from == to) {
-			why = "a bridge joins two vessels";
+			why = refuse("bridge_joins_two_vessels", "a bridge joins two vessels");
 			return false;
 		}
 		const tubing::Standing *a = nullptr, *b = nullptr;
@@ -461,7 +462,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 			b = s.item == to ? &s : b;
 		}
 		if (a == nullptr || b == nullptr || a->glass == nullptr || b->glass == nullptr) {
-			why = "a bridge's two vessels stand upright on the bench";
+			why = refuse("bridge_s_two_vessels_stand_upright", "a bridge's two vessels stand upright on the bench");
 			return false;
 		}
 		const double top = std::max(a->base + a->glass->height, b->base + b->glass->height) + BRIDGE_OVER_CM;
@@ -480,7 +481,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		const int at = find_tubing(id);
 		return at >= 0 && world().set_tube_gel(tubings[static_cast<size_t>(at)].tube, true) == Refusal::None;
 	}
-	why = "no such command";
+	why = refuse("no_such_command", "no such command");
 	return false;
 }
 

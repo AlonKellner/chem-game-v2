@@ -1,5 +1,6 @@
 // spectro, holders, item_view, bubbles, pistons, layers, item, move (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 
 #include "lab/surface.hpp"
 
@@ -112,7 +113,7 @@ auto Lab::Impl::fixed_under(int thing) const -> int {
 
 auto Lab::Impl::on_bench(const Item &x, std::string &why) const -> bool {
 	if (x.place == Place::Cabinet || x.place == Place::Outbox || x.place == Place::Trash) {
-		why = "\"" + x.id + "\" is " + (x.place == Place::Cabinet ? "in the cabinet" : x.place == Place::Trash ? "in the trash" : "in storage") + ", not on the bench";
+		why = refuse("not_bench_2", "\"{id}\" is {value}, not on the bench", { { "id", x.id }, { "value", (x.place == Place::Cabinet ? "in the cabinet" : x.place == Place::Trash ? "in the trash" : "in storage") } });
 		return false;
 	}
 	return true;
@@ -902,24 +903,24 @@ auto Lab::Impl::fill(const Item &x) const -> Fill {
 
 auto Lab::Impl::item(const json &c, const char *key, Kind kind, int &index, std::string &why) -> bool {
 	if (!c.contains(key) || !c.at(key).is_string()) {
-		why = std::string("the command needs \"") + key + "\"";
+		why = refuse("command_needs", "the command needs \"{key}\"", { { "key", key } });
 		return false;
 	}
 	const std::string id = c.at(key).get<std::string>();
 	why.clear();
 	index = find_or_take(id, why); // (a supply of that id: taken out, Stage 61)
 	if (index < 0) {
-		why = why.empty() ? "there is no \"" + id + "\" on the bench" : why;
+		why = why.empty() ? refuse("no_bench", "there is no \"{id}\" on the bench", { { "id", id } }) : why;
 		return false;
 	}
 	const Kind is = items[static_cast<size_t>(index)].kind;
 	const bool ok = kind == Kind::Vessel ? is == Kind::Vessel || is == Kind::Bag : is == kind; // "vessel": anything a hand moves that holds matter
 	if (!ok) {
-		why = "\"" + id + "\" is not " + (kind == Kind::Burner ? "a burner" : kind == Kind::Bag ? "a balloon" : kind == Kind::Viewer ? "a spectral viewer" : kind == Kind::Thermal ? "a thermal camera" : kind == Kind::Balance ? "a balance" : kind == Kind::Spectro ? "a spectrophotometer" : "a vessel");
+		why = refuse("not_2", "\"{id}\" is not {value}", { { "id", id }, { "value", (kind == Kind::Burner ? "a burner" : kind == Kind::Bag ? "a balloon" : kind == Kind::Viewer ? "a spectral viewer" : kind == Kind::Thermal ? "a thermal camera" : kind == Kind::Balance ? "a balance" : kind == Kind::Spectro ? "a spectrophotometer" : "a vessel") } });
 		return false;
 	}
 	if (is == Kind::Vessel && items[static_cast<size_t>(index)].burst) {
-		why = "\"" + id + "\" is broken: its glass burst";
+		why = refuse("broken_glass_burst", "\"{id}\" is broken: its glass burst", { { "id", id } });
 		return false;
 	}
 	return true;
@@ -927,7 +928,7 @@ auto Lab::Impl::item(const json &c, const char *key, Kind kind, int &index, std:
 
 auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why) -> bool {
 	if (amounts.empty()) {
-		why = "there is nothing of that in \"" + from.id + "\"";
+		why = refuse("nothing", "there is nothing of that in \"{id}\"", { { "id", from.id } });
 		return false;
 	}
 	// does it fit?
@@ -942,7 +943,7 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 		}
 		const Fill fill = fill_of(table(), world().snapshot_cell(to.cell), volume_kelvin(to.cell), &world().open_meta());
 		if (!fill.defined || fill.condensed + adds > meta.volume) {
-			why = "that does not fit in \"" + to.id + "\"";
+			why = refuse("does_not_fit_2", "that does not fit in \"{id}\"", { { "id", to.id } });
 			return false;
 		}
 	}
@@ -956,7 +957,7 @@ auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<Species
 		}
 	}
 	if (edge.index < 0 && world().connect(from.cell, to.cell, HANDLED, &edge) != Refusal::None) {
-		why = "the two cannot be joined";
+		why = refuse("two_cannot_joined", "the two cannot be joined");
 		return false;
 	}
 	const Refusal refused = world().transfer(edge, from.cell, amounts, enthalpy_carried(table(), amounts, kelvin(from.cell)));

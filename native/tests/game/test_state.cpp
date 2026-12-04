@@ -24,15 +24,16 @@ std::string read(const std::string &relative) {
 	return out.str();
 }
 
-// a chem-save/1 save, as the game wrote it before Stage 177, and the digest of the lab it held
+// a chem-save/1 save, as the game wrote it before Stage 177, and the digest of the lab it held (Stage 181: the digest
+// made from the records; before it, d8be22ca..., 58c279d5..., 84eabd85...)
 struct Old {
 	const char *file;
 	const char *digest;
 };
 const Old OLD[] = {
-	{ "native/tests/data/saves/chem-save-1/demo_1.json", "d8be22cae26da01d1011902fcb2507f6cdc1c65717e54a527cbda37db991c61b" }, // the demo saved after its first command
-	{ "native/tests/data/saves/chem-save-1/demo_25.json", "58c279d5baca7ffcd76c6eb0fc24cc6ad93bd0a0ecc5a54bd32baaab23cdce7f" }, // the demo near its end
-	{ "bench/states/t1_expulsion_rounding.json", "84eabd85da3f173b37b9196b060c4d37230044ecb3f0454b81e205074615cac9" }, // (Stage 12) a save of fifteen species
+	{ "native/tests/data/saves/chem-save-1/demo_1.json", "053ad509ce9d25cfc4de04ddd1b584d6acffeec43b3370d61947979d4a44b690" }, // the demo saved after its first command
+	{ "native/tests/data/saves/chem-save-1/demo_25.json", "8e1e06b70e7cd9bd37d7dc4410bd99f88fd10ff8882882aa32f745c327e19fca" }, // the demo near its end
+	{ "bench/states/t1_expulsion_rounding.json", "b598631629c9a8eef679100c858f6a84ad588567f0285d2a8bc5a6e62661d023" }, // (Stage 12) a save of fifteen species
 };
 
 } // namespace

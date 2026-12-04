@@ -2,6 +2,7 @@
 // that grows with its temperature, its stem (the core's tube, joined to the bulb, closed at its top) laid, followed
 // and warmed by what is about it, its scale and what it reads (docs/TDD_100_LIQUID_IN_GLASS.md)
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 
 namespace lab {
 
@@ -167,7 +168,7 @@ auto Lab::Impl::lay_stem(int index, bool counted, std::string &why) -> bool {
 	Refusal refused = Refusal::None;
 	t.tube = world().add_tube(t.id, tubing::plane_path(t.points, 0.0), bore, STEM_CELLS, &refused);
 	if (t.tube < 0) {
-		why = "\"" + x.id + "\": its stem cannot be made: " + refusal_text(refused);
+		why = refuse("stem_cannot_made", "\"{id}\": its stem cannot be made: {value}", { { "id", x.id }, { "value", refusal_text(refused) } });
 		return false;
 	}
 	const Tube tube = world().tubes()[static_cast<size_t>(t.tube)];
@@ -185,7 +186,7 @@ auto Lab::Impl::lay_stem(int index, bool counted, std::string &why) -> bool {
 	double joule = 0.0;
 	if (world().span_tube(t.tube, spans) != Refusal::None || !energy_at(table(), thread, &world().meta(tube.cells[1]), now, joule)) {
 		world().retire_tube(t.tube);
-		why = "\"" + x.id + "\": its stem's mercury has no state";
+		why = refuse("stem_s_mercury_has_no_state", "\"{id}\": its stem's mercury has no state", { { "id", x.id } });
 		return false;
 	}
 	thread.energy = std::llround(joule / JOULE_PER_QUANTUM);
@@ -193,7 +194,7 @@ auto Lab::Impl::lay_stem(int index, bool counted, std::string &why) -> bool {
 	if (world().supply(tube.cells[1], thread) != Refusal::None || world().supply(tube.cells[2], nothing) != Refusal::None ||
 			world().join_tube(t.tube, false, x.cell, (g->height - g->floor) * 1e-2) != Refusal::None) {
 		world().retire_tube(t.tube);
-		why = "\"" + x.id + "\": its stem cannot be joined to its bulb";
+		why = refuse("stem_cannot_joined_bulb", "\"{id}\": its stem cannot be joined to its bulb", { { "id", x.id } });
 		return false;
 	}
 	if (counted) {

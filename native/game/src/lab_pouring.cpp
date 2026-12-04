@@ -1,5 +1,6 @@
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 
 namespace lab {
 
@@ -18,11 +19,11 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	Item &x = items[static_cast<size_t>(thing)];
 	const Item &t = items[static_cast<size_t>(over)];
 	if (thing == over) {
-		why = "a vessel is not poured into itself";
+		why = refuse("vessel_not_poured_into_itself", "a vessel is not poured into itself");
 		return false;
 	}
 	if (x.kind != Kind::Vessel || t.kind != Kind::Vessel || glass::find(x.glassware, x.nominal_ml) == nullptr) {
-		why = "a vessel made as glassware pours, into a vessel";
+		why = refuse("vessel_made_glassware_pours_into_vessel", "a vessel made as glassware pours, into a vessel");
 		return false;
 	}
 	// (from the bench, or straight from Storage, as a burner or a balloon is used: Stage 61)
@@ -30,25 +31,25 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 		return false;
 	}
 	if (x.holds >= 0 || x.drains_to >= 0) {
-		why = "\"" + x.id + "\" has \"" + items[static_cast<size_t>(x.holds >= 0 ? x.holds : x.drains_to)].id + "\" on it or under it: take it away first";
+		why = refuse("has_under_take_away_first", "\"{id}\" has \"{id2}\" on it or under it: take it away first", { { "id", x.id }, { "id2", items[static_cast<size_t>(x.holds >= 0 ? x.holds : x.drains_to)].id } });
 		return false;
 	}
 	if (has_standing(thing) || x.stands_in >= 0) { // (Stage 71) a bath with a tube in it, or a tube in a bath
-		why = "\"" + x.id + "\" " + (x.stands_in >= 0 ? "stands in \"" + items[static_cast<size_t>(x.stands_in)].id + "\": take it out first" : "has a vessel standing in it: take that out first");
+		why = refuse("refused_3", "\"{id}\" {id2}", { { "id", x.id }, { "id2", (x.stands_in >= 0 ? "stands in \"" + items[static_cast<size_t>(x.stands_in)].id + "\": take it out first" : "has a vessel standing in it: take that out first") } });
 		return false;
 	}
 	for (const Item &b : items) {
 		if (inverted && (b.kind == Kind::Burner || stands_under(b.kind)) && b.under == thing) { // a held pour lifts it a moment; upside down it would stand there
-			why = "\"" + x.id + "\" stands over \"" + b.id + "\": take it away first";
+			why = refuse("stands_over_take_away_first", "\"{id}\" stands over \"{id2}\": take it away first", { { "id", x.id }, { "id2", b.id } });
 			return false;
 		}
 	}
 	if (t.pours_into == thing) {
-		why = "\"" + t.id + "\" is pouring into \"" + x.id + "\"";
+		why = refuse("pouring_into", "\"{id}\" is pouring into \"{id2}\"", { { "id", t.id }, { "id2", x.id } });
 		return false;
 	}
 	if (sealed(t) || (sealed(x) && !x.screwed)) { // nothing pours in or out of what is sealed (Stage 28)
-		why = "\"" + (sealed(t) ? t.id : x.id) + "\" is sealed: open it first";
+		why = refuse("sealed_open_first", "\"{id}\" is sealed: open it first", { { "id", (sealed(t) ? t.id : x.id) } });
 		return false;
 	}
 	if (!end_pour(static_cast<size_t>(thing), why) || !boundary(why)) {
@@ -60,7 +61,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	}
 	EdgeId edge;
 	if (world().connect_drain(x.cell, t.cell, &edge) != Refusal::None) {
-		why = "\"" + x.id + "\" cannot pour into \"" + t.id + "\"";
+		why = refuse("cannot_pour_into", "\"{id}\" cannot pour into \"{id2}\"", { { "id", x.id }, { "id2", t.id } });
 		return false;
 	}
 	world().set_drain(edge, 0.0, false);

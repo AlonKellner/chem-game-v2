@@ -1,6 +1,7 @@
 // glass tubing laid on the bench (GAME_SPEC §13, Glass tubing; Stage 97): the vessels an end may be in, ends that
 // follow the bench, laid, read and taken off (the lab's units by area: docs/TDD_120_LAB_SPLIT.md)
 #include "lab_impl.hpp"
+#include "lab/reasons.hpp"
 
 namespace lab {
 
@@ -124,7 +125,7 @@ auto Lab::Impl::follow_tubings(std::string &why) -> bool {
 				continue; // (the step that made the boundary saw to it)
 			}
 			if (world().part_tube(t.tube, end_b) != Refusal::None) {
-				why = "\"" + t.id + "\" cannot be parted from what its end was in";
+				why = refuse("cannot_parted_from_what_end_was", "\"{id}\" cannot be parted from what its end was in", { { "id", t.id } });
 				return false;
 			}
 			(end_b ? t.b : t.a) = now;
@@ -168,12 +169,12 @@ auto Lab::Impl::air_into(int index, std::string &why) -> bool {
 	}
 	double joule = 0.0;
 	if (!energy_at(table(), fill, &world().meta(tube.cells[1]), room_kelvin, joule)) {
-		why = "the tubing's air has no temperature";
+		why = refuse("tubing_s_air_has_no_temperature", "the tubing's air has no temperature");
 		return false;
 	}
 	fill.energy = std::llround(joule / JOULE_PER_QUANTUM);
 	if (world().supply(tube.cells[1], fill) != Refusal::None) {
-		why = "the tubing's air is refused";
+		why = refuse("tubing_s_air_refused", "the tubing's air is refused");
 		return false;
 	}
 	Snapshot in;
@@ -199,7 +200,7 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 	double at = 0.0;
 	for (const TubingFill &f : sorted) {
 		if (!table().has(f.species) || table().species(f.species).phase != Phase::Liquid) {
-			why = "a tubing is filled with a liquid";
+			why = refuse("tubing_filled_liquid", "a tubing is filled with a liquid");
 			return false;
 		}
 		if (!(f.from_cm >= at - 1e-9 && f.to_cm > f.from_cm && f.from_cm < length)) { // (one past its end ends at it)
@@ -230,7 +231,7 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 	}
 	spans[stretches.size()] += tube.volume() - sum;
 	if (world().span_tube(index, spans) != Refusal::None) {
-		why = "the tubing's stretches are refused";
+		why = refuse("tubing_s_stretches_are_refused", "the tubing's stretches are refused");
 		return false;
 	}
 	const CellState &room_air = world().snapshot_cell(air);
@@ -259,7 +260,7 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 					}
 					const Fill held = fill_of(table(), fill, room_kelvin);
 					if (!held.defined || !(held.condensed > 0.0)) {
-						why = "the tubing's solution has no volume";
+						why = refuse("tubing_s_solution_has_no_volume", "the tubing's solution has no volume");
 						return false;
 					}
 					mol *= spans[k + 1] / held.condensed;
@@ -275,12 +276,12 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 		}
 		double joule = 0.0;
 		if (!energy_at(table(), fill, &world().meta(cell), room_kelvin, joule)) {
-			why = "the tubing's filling has no temperature";
+			why = refuse("tubing_s_filling_has_no_temperature", "the tubing's filling has no temperature");
 			return false;
 		}
 		fill.energy = std::llround(joule / JOULE_PER_QUANTUM);
 		if (world().supply(cell, fill) != Refusal::None) {
-			why = "the tubing's filling is refused";
+			why = refuse("tubing_s_filling_refused", "the tubing's filling is refused");
 			return false;
 		}
 		in.cells.push_back(fill);
@@ -328,7 +329,7 @@ auto Lab::Impl::lay_hose(int from, int to, std::string &why) -> bool {
 	Refusal refused = Refusal::None;
 	t.tube = world().add_tube(t.id, tubing::plane_path(t.points, glass::glass_tubing().bend), glass::tubing_bore() * 0.01, 16, &refused);
 	if (t.tube < 0) {
-		why = std::string("the tube cannot be made: ") + refusal_text(refused);
+		why = refuse("tube_cannot_made", "the tube cannot be made: {value}", { { "value", refusal_text(refused) } });
 		return false;
 	}
 	if (!air_into(t.tube, why)) {
@@ -337,7 +338,7 @@ auto Lab::Impl::lay_hose(int from, int to, std::string &why) -> bool {
 	// each end on a nozzle: at its syringe's foot
 	if (world().join_tube(t.tube, false, items[static_cast<size_t>(from)].cell, 0.0) != Refusal::None || world().join_tube(t.tube, true, items[static_cast<size_t>(to)].cell, 0.0) != Refusal::None) {
 		world().retire_tube(t.tube);
-		why = "the tube cannot be put on the two nozzles";
+		why = refuse("tube_cannot_put_two_nozzles", "the tube cannot be put on the two nozzles");
 		return false;
 	}
 	tubings.push_back(std::move(t));
@@ -433,17 +434,17 @@ auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> poi
 	const glass::GlassTubing stock = glass::tubing_of(bore);
 	const double widest = std::max(widest_tubing(), stock.outer());
 	if (id.empty() || find(id) >= 0 || find_tubing(id) >= 0 || find_supply(id) >= 0) {
-		why = id.empty() ? "a tubing has a name" : "the name \"" + id + "\" is taken";
+		why = id.empty() ? refuse("tubing_has_name", "a tubing has a name") : refuse("name_taken", "the name \"{id}\" is taken", { { "id", id } });
 		return false;
 	}
 	if (points.size() < 2) {
-		why = "a tubing's path has two points at least";
+		why = refuse("tubing_s_path_has_two_points", "a tubing's path has two points at least");
 		return false;
 	}
 	const double square = glass::square_cm();
 	for (const tubing::Point &p : points) {
 		if (!(p.x >= 0.0 && p.x <= static_cast<double>(cols) * square && p.z >= 0.0 && p.z <= static_cast<double>(rows) * square)) {
-			why = "a tubing lies on the bench";
+			why = refuse("tubing_lies_bench", "a tubing lies on the bench");
 			return false;
 		}
 	}
@@ -453,11 +454,11 @@ auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> poi
 		return false;
 	}
 	if (path.pieces().size() > 48) {
-		why = "a tubing has at most 24 bends";
+		why = refuse("tubing_has_most_24_bends", "a tubing has at most 24 bends");
 		return false;
 	}
 	if (tubing::crosses_itself(path, stock.outer())) {
-		why = "a tubing does not cross or touch itself";
+		why = refuse("tubing_does_not_cross_touch_itself", "a tubing does not cross or touch itself");
 		return false;
 	}
 	const std::vector<tubing::Standing> stand = standing();
@@ -473,13 +474,13 @@ auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> poi
 		}
 		laid.push_back(tubing::Laid{ &world().tubes()[static_cast<size_t>(other.tube)].path, other.a, other.b });
 		if (tubing::share_a_place(tubing::Laid{ &path, t.a, t.b }, laid.back(), widest)) {
-			why = "\"" + other.id + "\" is there already, in the same vessel";
+			why = refuse("already_same_vessel", "\"{id}\" is there already, in the same vessel", { { "id", other.id } });
 			return false;
 		}
 	}
 	laid.push_back(tubing::Laid{ &path, t.a, t.b });
 	if (tubing::layers(laid, stand, widest).back() < 0) {
-		why = "four tubings lie over one another there already";
+		why = refuse("four_tubings_lie_over_one_another", "four tubings lie over one another there already");
 		return false;
 	}
 	if (!boundary(why)) {
@@ -488,7 +489,7 @@ auto Lab::Impl::lay_tubing(const std::string &id, std::vector<tubing::Point> poi
 	Refusal refused = Refusal::None;
 	t.tube = world().add_tube(id, path, stock.bore * 0.01, 16, &refused);
 	if (t.tube < 0) {
-		why = std::string("the tubing cannot be made: ") + refusal_text(refused);
+		why = refuse("tubing_cannot_made", "the tubing cannot be made: {value}", { { "value", refusal_text(refused) } });
 		return false;
 	}
 	if (!(fills.empty() ? air_into(t.tube, why) : fill_tubing(t.tube, fills, why))) {
@@ -573,7 +574,7 @@ auto Lab::Impl::tubing_view(const Tubing &t) const -> TubingView {
 auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 	const int at = find_tubing(id);
 	if (at < 0) {
-		why = "there is no tubing \"" + id + "\"";
+		why = refuse("no_tubing", "there is no tubing \"{id}\"", { { "id", id } });
 		return false;
 	}
 	if (!boundary(why)) {
@@ -583,7 +584,7 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 	const Tube tube = world().tubes()[static_cast<size_t>(t.tube)];
 	for (const bool end_b : { false, true }) {
 		if (world().part_tube(t.tube, end_b) != Refusal::None) {
-			why = "\"" + t.id + "\" cannot be parted from what its end is in";
+			why = refuse("cannot_parted_from_what_end", "\"{id}\" cannot be parted from what its end is in", { { "id", t.id } });
 			return false;
 		}
 	}
@@ -656,7 +657,7 @@ auto Lab::Impl::take_tubing(const std::string &id, std::string &why) -> bool {
 	}
 	Snapshot out;
 	if (world().retire_tube(t.tube, &out.cells) != Refusal::None) {
-		why = "\"" + t.id + "\" cannot leave the world";
+		why = refuse("cannot_leave_world", "\"{id}\" cannot leave the world", { { "id", t.id } });
 		return false;
 	}
 	retired = plus(retired, totals(table(), out));

@@ -29,6 +29,35 @@
   `streamed`, `breaks_cm`, `viscous_cm`; a save's item `drops` (written where a drop hangs or falls) and `streamed`
   (where a stream is in the air; not digested); `trace::Stream` with no place it leaves is a ball, and
   `trace::stream` takes where along its path it ends.
+## 0.181.0 (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
+
+- `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).
+- **Every digest changes, once; no reading does.** The demo's and the pressure session's records are made again:
+  0 readings moved, the most by 0 of a resolution. `test_state.cpp`'s three digests are made again too.
+- `Lab::digest` is the SHA-256 of the lab's state as its records write it for the digest: every field declared
+  digested.
+  - **Not read (the user's choice):** where things stand, names, what happened (events, notices, the notebook,
+    goals, the controls' log, the C9 ledger), a camera's display and the save's own head.
+  - **Read now, missed by the hand-written digest:** a cell's kind and volume, an item's links and settings, the
+    room's pressure, the last step's flows.
+  - **Its forms:** a list of numbers by its places not nought; the signals' parts but circuits; a trial's copies by
+    their digests.
+  - **Its cost:** 0.61 ms on the demo near its end, against 0.29 ms.
+- The balance's, the thermal camera's and the viewer's tests compare the world, not the digest. The lint's static
+  reading of the digest's code is gone: what is declared digested is read by construction.
+
+## 0.180.0 (2026-12-04, Stage 180; each command an entry, each refusal a reason)
+
+- `docs/TDD_180_COMMANDS.md` (GAME_SPEC §13; the redesign's T-LAB-2, its first part; R-LAB-1). **No behaviour
+  changes:** every digest, record, printed schema and refusal's text as it was.
+- The lab's 70 commands are listed once (`lab_commands.cpp`'s `COMMANDS`: a name, its handler, its marks), each a
+  handler cut from the 2,580-line chain as it was, found by name. The trash's allow-list and `Lab::command`'s wait
+  are marks. The command format's variants and the list are held to the same names (TDD 143's Open).
+- A refusal is a reason (`lab/reasons.hpp`): an id, its values, the English its text is made from at its site.
+  - 314 refusals on the commands' paths, rewritten by a converter, are 277 reasons, their text byte for byte.
+  - `Lab::refusal()` gives a refused command's reason, for the analytics and a later language's table.
+  - ctest `lab_reasons` holds each id to one set of words.
+
 ## 0.177.0 (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
 
 - `docs/TDD_177_DECLARED_STATE.md` (GAME_SPEC §13 Save and load, §13.8, §18 D6; the redesign's T-LAB-1; R-LAB-1).

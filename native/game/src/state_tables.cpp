@@ -101,25 +101,6 @@ Field<Item> reflected() {
 		});
 }
 
-// (Stage 177, D6) fields a save holds that the digest does not read: its code reads the world's matter and energy
-// and not its structure (a cell's volume, an item's references, a burner's valve), so a change of one shows in the
-// digest only once a step has acted on it. Found by D6's test; T-LAB-2's digest, made from the records, reads them.
-template <class S>
-void unread_by_digest(std::vector<Field<S>> &f, std::initializer_list<const char *> keys) {
-	for (const char *key : keys) {
-		bool found = false;
-		for (Field<S> &x : f) {
-			if (std::strcmp(x.key, key) == 0) {
-				x.not_digested();
-				found = true;
-			}
-		}
-		if (!found) {
-			std::abort(); // (a key named that its record has not)
-		}
-	}
-}
-
 // a record the digest never reads (the bench's moments, a supply's template): its fields, not digested
 template <class S>
 Record<S> unread(const char *name, std::vector<Field<S>> f) {
@@ -157,7 +138,7 @@ Record<Item> make_item_record() {
 	std::vector<Field<Item>> f;
 	// what every item is, and where it stands: always written
 	f.push_back(text<Item>("id", ITEM(id)).always().req().not_digested());
-	f.push_back(named<Item>("kind", ITEM(kind), kind_names()).always().req().not_digested().refused_as("the save names a kind of item or a place that there is not"));
+	f.push_back(named<Item>("kind", ITEM(kind), kind_names()).always().req().refused_as("the save names a kind of item or a place that there is not"));
 	f.push_back(named<Item>("place", ITEM(place), place_names()).always().req().not_digested().refused_as("the save names a kind of item or a place that there is not"));
 	f.push_back(ref<Item>("cell", ITEM(cell)).always().req());
 	f.push_back(ref<Item>("mouth", ITEM(mouth)).always().req());
@@ -321,9 +302,6 @@ Record<Item> make_item_record() {
 			.since(174));
 	// (Stage 174, The air between) its streams as they left: a lab with none in the air saves as before
 	f.push_back(list<Item>("streamed", ITEM(streamed), streamed_record).when([](const Item &x) { return !x.streamed.empty(); }).since(174).not_digested());
-	unread_by_digest(f, { "mouth", "heats", "joint", "full", "valve", "capacity", "under", "on", "holds", "drains_to", "stirred", "burst", "wall_mm", "floor_mm",
-		"glassware", "nominal_ml", "hold_n", "bore_mm", "bore_length_mm", "lid_mm", "screwed", "stands_in", "rings", "stirs", "pump", "plunger", "tube", "balance",
-		"ohms", "supply", "spectro", "thermometer", "retired", "landed", "swirl_holds", "material", "stopcock", "pours" });
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
@@ -385,11 +363,11 @@ Record<Part> make_part_record() {
 	std::vector<Field<Part>> f;
 	f.push_back(text<Part>("id", PART(id)).always().req());
 	f.push_back(word<Part>("kind", PART(kind), part_kind_name, part_kind_of).always().req().refused_as("the save holds a part of no kind"));
-	f.push_back(tuple<Part>("at", { whole<Part>("col", PART(col)), whole<Part>("row", PART(row)) }).always().req()); // (a part in the trash: its square)
-	f.push_back(text<Part>("in", PART(in)).always());
+	f.push_back(tuple<Part>("at", { whole<Part>("col", PART(col)), whole<Part>("row", PART(row)) }).always().req().not_digested());
+	f.push_back(text<Part>("in", PART(in)).always().not_digested());
 	f.push_back(truth<Part>("own", PART(own)).always().req());
 	f.push_back(truth<Part>("out", PART(out)).always().req());
-	f.push_back(tuple<Part>("inner", { whole<Part>("w", PART(inner_w)), whole<Part>("h", PART(inner_h)) }).when([](const Part &p) { return p.kind == PartKind::Circuit; }).not_digested());
+	f.push_back(tuple<Part>("inner", { whole<Part>("w", PART(inner_w)), whole<Part>("h", PART(inner_h)) }).when([](const Part &p) { return p.kind == PartKind::Circuit; }).not_digested()); // (where: a circuit's own grid)
 	// a notice part's and a writer's (Stage 28)
 	f.push_back(notice_level());
 	f.push_back(text<Part>("about", IN(quantity.item)).when(notice));
@@ -412,8 +390,8 @@ Record<Part> make_part_record() {
 	f.push_back(tuple<Part>("state", { num<Part>("integral", PART(integral)), num<Part>("level", PART(level)), num<Part>("duty", PART(duty)) }).when(controller).req(controller).refused_as(unread));
 	f.push_back(tuple<Part>("pwm", { time<Part>("phase", PART(phase)), time<Part>("on", PART(on_ticks)) }).when(controller).req(controller));
 	f.push_back(truth<Part>("pulse", PART(pulse)).when(controller).req(controller));
-	f.push_back(tuple<Part>("basis", { num<Part>("g", PART(basis_g)), num<Part>("cp", PART(basis_cp)), whole<Part>("has", PART(basis_has)) }).when(tuned).since(28).refused_as(unread).not_digested());
-	f.push_back(tuple<Part>("pinned", { time<Part>("pinned", PART(pinned)), truth<Part>("said", PART(pinned_said)) }).when(tuned).since(28).not_digested());
+	f.push_back(tuple<Part>("basis", { num<Part>("g", PART(basis_g)), num<Part>("cp", PART(basis_cp)), whole<Part>("has", PART(basis_has)) }).when(tuned).since(28).refused_as(unread));
+	f.push_back(tuple<Part>("pinned", { time<Part>("pinned", PART(pinned)), truth<Part>("said", PART(pinned_said)) }).when(tuned).since(28));
 	// a monitor's: its comparison and its last reading
 	f.push_back(word<Part>("compare", IN(comparison.op), op_name, op_of).when(monitor).req(monitor).refused_as("the save holds a monitor that cannot be read"));
 	f.push_back(tuple<Part>("values", { num<Part>("a", IN(comparison.a)), num<Part>("b", IN(comparison.b)) }).when(monitor).req(monitor).refused_as("the save holds a monitor that cannot be read"));
@@ -545,7 +523,27 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(plain<C>("amount", IN(state.amount), schema::ARRAY).always().req().refused_as("the save's cells do not match the species table"));
 	f.push_back(plain<C>("energy", IN(state.energy), schema::INTEGER).always().req());
 	f.push_back(plain<C>("particles", IN(state.particles), schema::ARRAY).always().req().refused_as("the save's cells do not match the species table"));
-	unread_by_digest(f, { "reservoir", "gravity", "surface", "reservoir_temperature", "rigid", "tube", "layer", "frozen", "retired", "column", "column_shape" });
+	// (Stage 181) to the digest, what a cell holds as it holds it: each species it has, by its place, with its amount
+	// and its grains (a save writes every place of the table)
+	for (Field<C> &x : f) {
+		if (std::strcmp(x.key, "amount") == 0 || std::strcmp(x.key, "particles") == 0) {
+			auto put = x.put;
+			const bool grains = std::strcmp(x.key, "particles") == 0;
+			x.put = [put, grains](const C &c, const Ctx &ctx) {
+				if (!ctx.digest) {
+					return put(c, ctx);
+				}
+				const std::vector<int64_t> &v = grains ? c.state.particles : c.state.amount;
+				json held = json::array();
+				for (size_t k = 0; k < v.size(); ++k) {
+					if (v[k] != 0) {
+						held.push_back({ k, v[k] });
+					}
+				}
+				return held;
+			};
+		}
+	}
 	f.push_back(derived<C>({ "meta.room" }, "the room's pressure, set by the world for every cell from the bench's (Stage 101)"));
 	f.push_back(derived<C>({ "meta.stirring", "meta.landing" }, "a stirrer's power and a stream's landing: set before each step by whoever acts (Stage 49, 51)"));
 	f.push_back(derived<C>({ "meta.sealed" }, "kept by the world from its edges (V3, Stage 28)"));
@@ -645,7 +643,6 @@ Record<chem::Edge> make_edge_record() {
 		};
 		f.push_back(std::move(pump));
 	}
-	unread_by_digest(f, { "column", "pump", "frozen", "foot", "flow" });
 	f.push_back(derived<E>({ "tube" }, "a tube's own edge: marked again as its tubing is adopted (Stage 95, 97)"));
 	return Record<E>("edge", std::move(f));
 }
@@ -736,7 +733,11 @@ Record<SavedLab> make_saved_record() {
 			.when([](const L &l) { return !l.flows.energy.empty(); })
 			.since(69)
 			.refused_as("the save's flows are not flows"));
-	unread_by_digest(f, { "format", "build", "reactions", "flows" });
+	for (Field<L> &x : f) { // (Stage 181) the save's own head is not the lab's state: its format, its build, its tables
+		if (std::strcmp(x.key, "format") == 0 || std::strcmp(x.key, "build") == 0 || std::strcmp(x.key, "species") == 0 || std::strcmp(x.key, "reactions") == 0) {
+			x.not_digested();
+		}
+	}
 	return Record<L>("save", std::move(f));
 }
 
@@ -812,14 +813,14 @@ Record<SavedTrial> make_trial_record() {
 
 Record<SavedSupply> make_supply_record() {
 	using S = SavedSupply;
-	return unread<S>("supply", { text<S>("id", &S::id, "id").always().req(), whole<S>("copies", &S::copies, "copies").always().req(),
+	return Record<S>("supply", { text<S>("id", &S::id, "id").always().req(), whole<S>("copies", &S::copies, "copies").always().req(),
 		plain<S>("bench", &S::bench, "bench", schema::OBJECT).always().req() });
 }
 
 Record<SavedTubing> make_tubing_record() {
 	using T = SavedTubing;
 	std::vector<Field<T>> f;
-	f.push_back(text<T>("id", IN(tubing.id)).always().req());
+	f.push_back(text<T>("id", IN(tubing.id)).always().req().not_digested());
 	f.push_back(custom<T>(
 		"path", { "tubing.points" }, schema::ARRAY, nullptr,
 		[](const T &t, const Ctx &) {
@@ -858,7 +859,6 @@ Record<SavedTubing> make_tubing_record() {
 	f.push_back(tuple<T>("closed", { truth<T>("a", IN(tubing.closed_a)), truth<T>("b", IN(tubing.closed_b)) })
 			.when([](const T &t) { return t.tubing.closed_a || t.tubing.closed_b; })
 			.since(102));
-	unread_by_digest(f, { "bend", "bore", "runs", "ends", "closed", "layer", "rims", "gel", "stem" });
 	f.push_back(derived<T>({ "tubing.tube" }, "its tube in the world: adopted again from its cells and edges as a lab loads (Stage 97)"));
 	return Record<T>("tubing", std::move(f));
 }
@@ -928,6 +928,29 @@ bool totals_from(const json &j, chem::Totals &t) {
 	return true;
 }
 
+// (Stage 181) the parts that signal: a circuit is where parts are kept, as where things stand, not the lab's state
+std::vector<Part> signalling(const std::vector<Part> &parts) {
+	std::vector<Part> out;
+	for (const Part &p : parts) {
+		if (p.kind != PartKind::Circuit) {
+			out.push_back(p);
+		}
+	}
+	return out;
+}
+
+// (Stage 181) records of a list, each written with the context (the digest's: only what it reads)
+template <class T>
+json records_of(const std::vector<T> &list, const Record<T> &record, const Ctx &ctx) {
+	json out = json::array();
+	for (const T &x : list) {
+		json o = json::object();
+		record.write(x, o, ctx);
+		out.push_back(std::move(o));
+	}
+	return out;
+}
+
 Record<Lab::Impl> make_bench_record() {
 	using M = Lab::Impl;
 	std::vector<Field<M>> f;
@@ -972,14 +995,25 @@ Record<Lab::Impl> make_bench_record() {
 	f.push_back(list<M>("items", LAB(items), item_record).always().req());
 	f.push_back(list<M>("events", LAB(events), event_record).always().req().not_digested());
 	f.push_back(custom<M>(
-		"signals", { "parts", "wires", "rigs", "controls", "made" }, schema::OBJECT, nullptr, [](const M &m, const Ctx &ctx) { return m.signals_json(ctx.exact); },
+		"signals", { "parts", "wires", "rigs", "controls", "made" }, schema::OBJECT, nullptr, [](const M &m, const Ctx &ctx) {
+			if (ctx.digest) { // (Stage 181) the parts, their wires and rigs: not the controls' log, not the names' count
+				return json{ { "parts", records_of(signalling(m.parts), part_record(), ctx) }, { "wires", records_of(m.wires, wire_record(), ctx) }, { "rigs", records_of(m.rigs, rig_record(), ctx) } };
+			}
+			return m.signals_json(ctx.exact);
+		},
 		[](const json &j, M &m, const Ctx &) {
 			std::string why;
 			return m.signals_from(j, why);
 		}).since(26));
 	f.push_back(custom<M>(
 		"trash", { "trash", "binned", "binned_wires", "binned_rigs" }, schema::OBJECT, [](const M &m) { return !m.trash.empty(); },
-		[](const M &m, const Ctx &ctx) { return m.trash_json(ctx.exact); },
+		[](const M &m, const Ctx &ctx) {
+			if (ctx.digest) { // (Stage 181) its elements and its parts as they will be restored
+				return json{ { "list", records_of(m.trash, binned_record(), ctx) }, { "parts", records_of(signalling(m.binned), part_record(), ctx) },
+					{ "wires", records_of(m.binned_wires, wire_record(), ctx) }, { "rigs", records_of(m.binned_rigs, rig_record(), ctx) } };
+			}
+			return m.trash_json(ctx.exact);
+		},
 		[](const json &j, M &m, const Ctx &) {
 			std::string why;
 			return m.trash_from(j, why);
@@ -995,6 +1029,22 @@ Record<Lab::Impl> make_bench_record() {
 		},
 		[](const M &m) { return !m.trials.empty(); }));
 	f.back().since(39).refused_as("the save holds a controller's trial that cannot be read");
+	{ // (Stage 181) a trial's copies, to the digest, by their own digests (not their whole saves)
+		auto put = f.back().put;
+		f.back().put = [put](const M &m, const Ctx &ctx) {
+			if (!ctx.digest) {
+				return put(m, ctx);
+			}
+			json out = json::array();
+			for (const M::Trial &t : m.trials) {
+				SavedTrial s{ t.part, json::array({ t.copies[0]->digest(), t.copies[1]->digest() }), t.t, t.r, t.distance, t.basis_g, t.basis_cp, t.basis_has, t.again };
+				json o = json::object();
+				trial_record().write(s, o, ctx);
+				out.push_back(std::move(o));
+			}
+			return out;
+		};
+	}
 	f.push_back(custom<M>(
 		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g" }, schema::OBJECT | schema::ARRAY, nullptr,
 		[](const M &m, const Ctx &ctx) { return m.notices_json(ctx.exact); },
@@ -1081,13 +1131,13 @@ Record<Lab::Impl> make_bench_record() {
 			.since(177)
 			.refused_as("the save's ledger is not one")
 			.not_digested());
-	unread_by_digest(f, { "mid_step", "air", "room", "room_pa", "mains", "readings" });
 	// not saved (D6): what a lab is made of as it loads, the host's settings and measures, and what a step works out
 	f.push_back(derived<M>({ "sim" }, "the simulation: made of the save's cells, edges and remainders"));
 	f.push_back(derived<M>({ "own_table", "own_reactions" }, "the tables the lab is opened on (Stage 148): the caller's, named by the save's ids"));
 	f.push_back(derived<M>({ "check", "cost_lab", "cost_check", "stamp", "trial" }, "the host's settings and measures, and a copy's own name and role: of the lab object, not of what it holds"));
 	f.push_back(derived<M>({ "broken" }, "an invariant failed: the lab takes no more commands; a save of it loads as the state it holds"));
 	f.push_back(derived<M>({ "untraced", "rang", "step_trace", "stems_busy" }, "the last step's: worked out at each step"));
+	f.push_back(derived<M>({ "refusal_kept" }, "the last command's reason, where it was refused (Stage 180): for the screen and the analytics, not state"));
 	f.push_back(derived<M>({ "last_taken" }, "the last copy taken out of Supplies: a command's answer to the screen, right after it"));
 	f.push_back(derived<M>({ "restored_notices", "restored_tally" }, "what a load hands on to the step after it (the notices' tally)"));
 	f.push_back(derived<M>({ "read_view", "speciated", "above_of", "above_version", "above_edges", "below_of", "shaped_with" }, "caches of what the state implies"));

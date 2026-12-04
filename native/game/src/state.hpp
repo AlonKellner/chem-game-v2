@@ -78,6 +78,7 @@ struct Ctx {
 	int format = 1; // chem-save/1 or /2
 	bool exact = true; // a number by its bits (a save), or as a number (a report that shows the same state)
 	Staging *stage = nullptr; // reading: what is kept to be built from once the world is
+	bool digest = false; // (Stage 181) writing what the digest reads: only the fields declared digested
 };
 
 template <class S>
@@ -221,8 +222,21 @@ Field<S> nums(const char *key, At at, const char *member) {
 	f.shape.items = schema::STRING;
 	f.put = [at](const S &s, const Ctx &ctx) {
 		json out = json::array();
-		for (const double v : std::invoke(at, s)) {
+		const auto &values = std::invoke(at, s);
+		for (size_t k = 0; k < values.size(); ++k) {
+			const double v = values[k];
+			uint64_t u = 0;
+			std::memcpy(&u, &v, sizeof u);
+			if (ctx.digest) { // (Stage 181) to the digest, its places whose bits are not all nought, each with its place
+				if (u != 0) {
+					out.push_back({ k, u });
+				}
+				continue;
+			}
 			out.push_back(ctx.exact ? json(bits(v)) : json(v));
+		}
+		if (ctx.digest) {
+			out.push_back(values.size()); // (and how many there are)
 		}
 		return out;
 	};
@@ -248,7 +262,23 @@ Field<S> nums(const char *key, At at, const char *member) {
 template <class S, class At>
 Field<S> plain(const char *key, At at, const char *member, uint16_t types) {
 	Field<S> f = detail::base<S>(key, at, member, types);
-	f.put = [at](const S &s, const Ctx &) { return json(std::invoke(at, s)); };
+	f.put = [at](const S &s, const Ctx &ctx) {
+		using T = std::remove_cvref_t<decltype(std::invoke(at, s))>;
+		if constexpr (requires(const T &v) { requires std::is_integral_v<typename T::value_type>; v.size(); }) {
+			if (ctx.digest) { // (Stage 181) to the digest, a list of whole numbers by its places not nought
+				const T &values = std::invoke(at, s);
+				json out = json::array();
+				for (size_t k = 0; k < values.size(); ++k) {
+					if (values[k] != 0) {
+						out.push_back({ k, values[k] });
+					}
+				}
+				out.push_back(values.size());
+				return out;
+			}
+		}
+		return json(std::invoke(at, s));
+	};
 	f.get = [at](const json &j, S &s, const Ctx &) {
 		using T = std::remove_cvref_t<decltype(std::invoke(at, s))>;
 		try {
@@ -537,7 +567,7 @@ Field<S> some(const char *key, std::vector<Field<S>> parts) {
 	f.put = [ps = parts](const S &s, const Ctx &ctx) {
 		json o = json::object();
 		for (const Field<S> &p : ps) {
-			if (!p.present || p.present(s)) {
+			if ((!ctx.digest || p.digest == Digest::Digested) && (!p.present || p.present(s))) {
 				o[p.key] = p.put(s, ctx);
 			}
 		}
@@ -607,7 +637,7 @@ public:
 	// every field that is to be written, into `o` (an object; what is there of other keys stays)
 	void write(const S &s, json &o, const Ctx &ctx) const {
 		for (const Field<S> &f : fields_) {
-			if (f.put && (!f.present || f.present(s))) {
+			if (f.put && (!ctx.digest || f.digest == Digest::Digested) && (!f.present || f.present(s))) {
 				o[f.key] = f.put(s, ctx);
 			}
 		}
