@@ -120,7 +120,7 @@ among them, `lab_tests.journal`), headless, on this machine under load:
 | 186.2 | `lab::Replay`; D5 and its self-test; the demo's bench replayed | Done |
 | 186.3 | The screen records: `Ui::record`, replacements at `Held::place`, checkpoints; the cost play (on either thread) and an experiment chosen, replayed; a command's digest a quarter second at most | Done |
 | 186.4 | `chem_tool record` and `replay`, ctest `chem_tool_replay`; the C API and its smoke test; the Godot host's journals and a GUT test | Done |
-| 186.5 | GAME_SPEC §13.9, §14 and §18 (D5), ARCHITECTURE, CHANGELOG, the roadmap's rows; the gate; the pre-land; the user's sign-off | Docs done; the gate, the pre-land and the sign-off to come |
+| 186.5 | GAME_SPEC §13.9, §14 and §18 (D5), ARCHITECTURE, CHANGELOG, the roadmap's rows; the gate; the pre-land; the user's sign-off | Done: the gate and the pre-land passed; "Approved, land 186 and proceed" (2026-12-04) |
 
 ## Open
 
