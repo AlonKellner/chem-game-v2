@@ -1,4 +1,5 @@
 // compose (the room as bodies) (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
+#include "lab/drops.hpp"
 #include "ui_impl.hpp"
 
 namespace lab {
@@ -485,8 +486,9 @@ auto Ui::Impl::compose() -> void {
 	// liquid there, a vortex's foot, a pool's top, a pile's, the floor). An outlet's stream falls from its tip.
 	streams.clear();
 	stream_tubes.clear();
-	streams.reserve(view.items.size() * static_cast<size_t>(STREAM_LENGTHS + 1));
-	stream_tubes.reserve(view.items.size());
+	// (a body keeps the place of its item and of its path: neither list grows past what is kept for it here)
+	streams.reserve(view.items.size() * static_cast<size_t>(STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST));
+	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + DROPS_MOST + BROKEN_MOST));
 	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none)
 	const auto lands_at = [&](int target, const Rect &to_r) {
 		const ItemView &t = view.items[static_cast<size_t>(target)];
@@ -547,6 +549,55 @@ auto Ui::Impl::compose() -> void {
 			bodies.push_back(body);
 		}
 	};
+	// (Stage 174, GAME_SPEC §12.3, A drop) A drop: a ball of its liquid on the axis x, its top at the row `top`, of
+	// `ml`; a path's shape as a stream's (trace::Stream's ball), alone. At its true size, and no smaller than a pixel
+	// and a tenth across (a thing thinner than a pixel that moves is not seen: Stage 172).
+	const auto drop = [&](const ItemView &v, const std::string &id, float x, float top, double ml, double px_per_cm, int layer) {
+		if (!(ml > 0.0) || stream_tubes.size() >= stream_tubes.capacity() || streams.size() >= streams.capacity()) {
+			return;
+		}
+		const double radius = std::max(std::cbrt(0.75 * ml / STREAM_PI), 0.55 / px_per_cm);
+		const double at_x = bench_cm_x(x), top_z = bench_cm_z(top);
+		const tubing::Point points[2] = { tubing::Point{ at_x, top_z }, tubing::Point{ at_x, top_z - 2.0 * radius } };
+		OpticsTube tube;
+		tube.path = tubing::plane_path(points, 0.0);
+		tube.stream.a0 = tube.stream.b0 = radius;
+		tube.stream.leaves = -1.0;
+		trace::Shape tried;
+		if (!tube.path.good() || !trace::stream(tube.path, tube.stream, tried)) {
+			return;
+		}
+		tube.bore = 0.02 * tried.bore;
+		OpticsTube::Slug whole;
+		whole.to = tube.path.length();
+		whole.liquid = true;
+		tube.slugs.push_back(whole);
+		stream_tubes.push_back(std::move(tube));
+		streams.push_back(of_stream(v, id, false, 4.0 / 3.0 * STREAM_PI * radius * radius * radius));
+		OpticsBody ball;
+		ball.item = &streams.back();
+		ball.tubing = &stream_tubes.back();
+		ball.x = BENCH.x;
+		ball.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
+		ball.layer = layer;
+		ball.apart = true;
+		bodies.push_back(ball);
+	};
+	// a tip's drops, from the row `tip` on the axis x: the one that hangs, its top at the tip; those in the air, each as
+	// far under where it hung as its fall has brought it (g t^2 / 2), no further than where it lands
+	const auto drops_of = [&](const ItemView &v, float x, float tip, float land, double px_per_cm, int layer) {
+		drop(v, v.id + "~drop", x, tip, v.hangs_ml, px_per_cm, layer);
+		int shown = 0;
+		for (const ItemView::Falling &f : v.falling) {
+			if (shown >= DROPS_MOST) {
+				break;
+			}
+			const double across = 2.0 * std::max(std::cbrt(0.75 * f.ml / STREAM_PI), 0.55 / px_per_cm) * px_per_cm;
+			const double fallen = 0.5 * contents::GRAVITY * f.since_s * f.since_s * px_per_cm;
+			const float top = static_cast<float>(std::min(static_cast<double>(tip) + fallen, std::max(static_cast<double>(land) - across, static_cast<double>(tip))));
+			drop(v, v.id + "~drop" + std::to_string(++shown), x, top, f.ml, px_per_cm, layer);
+		}
+	};
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
@@ -555,15 +606,44 @@ auto Ui::Impl::compose() -> void {
 		}
 		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
 		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
+		const bool dripping = v.hangs_ml > 0.0 || !v.falling.empty();
+		// (Stage 174) an outlet's drops, from its tip
+		// (the bench's own scale: a burette's rectangle is not as wide as its widest part is)
+		const double bench_px_per_cm = 1.0 / (bench_cm_x(1.0f) - bench_cm_x(0.0f));
+		if (dripping && v.drains_to >= 0 && made->tip_bore > 0.0 && v.drains_to < static_cast<int>(view.items.size())) {
+			const Rect from_r = drawn(i), to_r = drawn(v.drains_to);
+			drops_of(v, from_r.cx(), from_r.y + from_r.h, lands_at(v.drains_to, to_r), bench_px_per_cm, layer);
+		}
 		// an outlet's stream (Stage 172): from its tip, the vessel's foot on its axis, at the speed its bore gives it
 		if (v.drains_to >= 0 && v.drains_ml_s > 0.0 && made->tip_bore > 0.0 && v.drains_to < static_cast<int>(view.items.size())) {
 			const Rect from_r = drawn(i), to_r = drawn(v.drains_to);
-			const double px_per_cm = from_r.w / (2.0 * made->widest());
-			column(v, v.id + "~stream", from_r.cx(), from_r.y + from_r.h, lands_at(v.drains_to, to_r), v.drains_ml_s, v.drains_ml_s / (STREAM_PI * 0.25 * made->tip_bore * made->tip_bore), 0.0, px_per_cm, false, layer);
+			const double px_per_cm = bench_px_per_cm;
+			const float tip = from_r.y + from_r.h, land = lands_at(v.drains_to, to_r);
+			const double leaves = v.drains_ml_s / (STREAM_PI * 0.25 * made->tip_bore * made->tip_bore);
+			// (Stage 174, GAME_SPEC §12.3, A drop) a stream that breaks before it lands: a column to where it breaks, and
+			// from there the drops it breaks into, each one wavelength of the thread there (Rayleigh's: 2 pi a / 0.697
+			// long, a drop 1.89 a in radius), one leaving every wavelength's time, as far on as its fall since has
+			// brought it. The first of them left `clock mod that time` ago: a closed form of the lab's clock.
+			const float broken = v.breaks_cm > 0.0 ? tip + static_cast<float>(v.breaks_cm * px_per_cm) : land;
+			column(v, v.id + "~stream", from_r.cx(), tip, std::min(land, broken), v.drains_ml_s, leaves, 0.0, px_per_cm, false, layer);
+			if (broken < land - 1.0f) {
+				const double fast = std::sqrt(leaves * leaves + 2.0 * contents::GRAVITY * v.breaks_cm), thread = std::sqrt(v.drains_ml_s / (STREAM_PI * fast));
+				const double each = 2.0 * STREAM_PI * thread / drops::fastest_ka() / fast; // s between two drops
+				const double ball_cm = drops::thread_drop_cm(thread), ball_ml = 4.0 / 3.0 * STREAM_PI * ball_cm * ball_cm * ball_cm;
+				const double across = 2.0 * std::max(ball_cm, 0.55 / px_per_cm) * px_per_cm;
+				double since = std::fmod(seconds_of_ticks(view.ticks), each);
+				for (int k = 0; k < BROKEN_MOST; ++k, since += each) {
+					const double top = static_cast<double>(broken) + (fast * since + 0.5 * contents::GRAVITY * since * since) * px_per_cm;
+					if (top + across > static_cast<double>(land)) {
+						break;
+					}
+					drop(v, v.id + "~broken" + std::to_string(k), from_r.cx(), static_cast<float>(top), ball_ml, px_per_cm, layer);
+				}
+			}
 			continue;
 		}
 		const double bulk = v.pours_solid_ml_s / contents::PACKING, runs = v.pours_ml_s + bulk;
-		if (v.pours_into < 0 || !(runs > 0.0)) {
+		if (v.pours_into < 0 || (!(runs > 0.0) && !dripping)) {
 			continue;
 		}
 		const Rect from_r = drawn(i), to_r = drawn(v.pours_into);
@@ -571,6 +651,9 @@ auto Ui::Impl::compose() -> void {
 		const double px_per_cm = from_r.w / (2.0 * made->widest());
 		const bool powder = !(v.pours_ml_s > 0.0); // sediment alone: a column of it
 		if (v.inverted) { // an upside-down vessel's mouth
+			if (!(runs > 0.0)) {
+				continue;
+			}
 			const double bore = 0.5 * made->cap_bore * std::sqrt(std::max(v.cap, 1e-6) * 0.61);
 			column(v, v.id + "~stream", from_r.cx(), from_r.y + from_r.h, land, runs, runs / (STREAM_PI * bore * bore), 0.0, px_per_cm, powder, layer);
 			continue;
@@ -582,6 +665,14 @@ auto Ui::Impl::compose() -> void {
 		}
 		const float dx = lx - tx, dy = ly - ty;
 		const float lip_x = pivot_x + dx * std::cos(angle) - dy * std::sin(angle), lip_y = pivot_y + dx * std::sin(angle) + dy * std::cos(angle);
+		// (Stage 174) its lip's drops: hanging under the lip where its stream would come down, on the middle of what
+		// it pours into
+		if (dripping) {
+			drops_of(v, pivot_x + stream_reach(i), lip_y, land, px_per_cm, layer);
+		}
+		if (!(runs > 0.0)) {
+			continue;
+		}
 		// (Stage 172) its liquid's stream: one body with the vessel's liquid. From under the vessel's surface behind the
 		// lip, out over the lip the way it leaves, round its shoulder and down the axis to where it lands: a path's
 		// shape with no glass (trace::stream), its section the mouth's wet opening where it leaves and a thread as it

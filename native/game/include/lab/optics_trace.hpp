@@ -59,6 +59,9 @@ struct Patch {
 // leaves) / draws), r = sqrt(a b), a round thread's radius); at its last end a nose STREAM_TAPER long. `least`: its
 // half-thickness is drawn no less than this (half a pixel of the screen and a little: while a scene moves a pixel is
 // read by rays at its corners, which a thing thinner than a pixel slips between).
+// (Stage 174, GAME_SPEC §12.3, A drop) With `leaves` under nought it is a drop: a ball along a straight path twice
+// its radius long, `a0` into the depth and `b0` across at its middle (a0 = b0: a sphere), its section there by the
+// root of 1 - x^2, x from -1 at the path's start to 1 at its end.
 struct Stream {
 	double a0 = 0.0, b0 = 0.0, head = 1.0, draws = 1.0, leaves = 0.0, least = 0.0;
 };

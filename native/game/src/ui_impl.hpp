@@ -487,6 +487,8 @@ struct Ui::Impl {
 	static constexpr double EASE_SECONDS = 0.25; // from the hand to the pouring place, and back
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
+	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
+	static constexpr int BROKEN_MOST = 16; // and so many of the drops a stream has broken into, from where it breaks
 	// (Stage 172, GAME_SPEC §12.3, A stream) A stream over a lip, as one body with its vessel's liquid: `poured`, for a
 	// vessel held over another, its form (lab/optics_trace.hpp, trace::Stream: where it leaves, as deep as the lip
 	// is wet and as thick as the liquid stands over it) and how its path lies: `dip` the way it leaves under level

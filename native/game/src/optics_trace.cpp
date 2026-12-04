@@ -1566,6 +1566,11 @@ bool path_shape(const chem::Path &path, double bore, double wall, const Stream *
 
 Radii stream_radii(const Patch &of, double s, double fallen) {
 	const double a0 = of.a.x, b0 = of.a.y, head = of.a.z, draws = of.c, leaves = of.l.x, end = of.l.y, least = of.l.z;
+	if (leaves < 0.0) {
+		// (Stage 174) a drop: a ball, its middle half way along its path
+		const double x = end > 0.0 ? (2.0 * s - end) / end : 2.0, round = std::sqrt(std::max(1.0 - x * x, 0.0));
+		return Radii{ std::max(a0 * round, 1.0e-6), std::max(b0 * round, 1.0e-6) };
+	}
 	const double past = std::max(s - leaves, 0.0);
 	// what passes a second is the same at every height: the section's area by the speed, which grows with the fall
 	const double area = a0 * b0 / std::sqrt(1.0 + (past > 0.0 ? std::max(fallen, 0.0) : 0.0) / head);

@@ -101,6 +101,9 @@ struct ItemView {
 	// (mL, of `drop_ml` a drop, from a rim `drop_rim_cm` in radius), and the drops falling: each its volume, how
 	// long since it left and how long its fall takes (s)
 	double drips_ml_s = 0.0, hangs_ml = 0.0, drop_ml = 0.0, drop_rim_cm = 0.0;
+	// and how far its outlet's stream runs from its tip before it breaks into drops (cm: lab/drops.hpp, breaks_cm;
+	// nothing while none runs)
+	double breaks_cm = 0.0;
 	struct Falling {
 		double ml = 0.0, since_s = 0.0, falls_s = 0.0;
 	};

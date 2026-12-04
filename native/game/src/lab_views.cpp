@@ -162,6 +162,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			v.drains_ml_s = item.drips_m3_s > 0.0 || item.drop_m3 > 0.0 ? item.streams_m3_s * 1e6 : std::max(world().edges()[static_cast<size_t>(edge.index)].rate, 0.0) * 1e6;
 		}
 	}
+	if (v.drains_ml_s > 0.0 && item.drop_m3 > 0.0) { // (Stage 174) its outlet's stream's length before it breaks
+		if (const glass::Vessel *g = outlet_of(item); g != nullptr && g->tip_bore > 0.0) {
+			const drops::Liquid of{ item.drop_for[0], item.drop_for[1], item.drop_for[2] };
+			v.breaks_cm = drops::breaks_cm(of, g->tip_bore, v.drains_ml_s / (0.25 * PI * g->tip_bore * g->tip_bore));
+		}
+	}
 	if (item.drips_m3_s > 0.0 || item.owed_m3 > 0.0 || !item.falling.empty()) { // (Stage 174) its drops
 		// (volumes of all that is in a drop: what is owed and what falls are counted of the liquid itself)
 		const double all = 1e6 / item.drop_share;

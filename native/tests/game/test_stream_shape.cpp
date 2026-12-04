@@ -127,3 +127,44 @@ TEST_CASE("stream shape: a form with no section, and a shoulder tighter than the
 	form.b0 = 0.0;
 	CHECK_FALSE(lab::trace::stream(lab::tubing::plane_path(points, 0.8), form, shape, &why));
 }
+
+TEST_CASE("stream shape: a drop is a ball: a straight ray's chord through it is a sphere's there, from every side; its volume a sphere's (Stage 174)") {
+	const double radius = 0.3;
+	const lab::tubing::Point points[2] = { { 0.0, 2.0 * radius }, { 0.0, 0.0 } };
+	const chem::Path path = lab::tubing::plane_path(points, 0.0);
+	REQUIRE(path.good());
+	lab::trace::Stream form;
+	form.a0 = form.b0 = radius;
+	form.leaves = -1.0;
+	lab::trace::Shape shape;
+	std::string why;
+	REQUIRE_MESSAGE(lab::trace::stream(path, form, shape, &why), why);
+	const std::array<double, lab::trace::MAX_MEDIA> clear{ 1.0, 1.0, 1.0, 1.0 };
+	// its middle, in the shape's frame
+	const Vec3 middle{ shape.datum.x, radius + shape.datum.y, 0.0 };
+	std::mt19937_64 random(174);
+	std::uniform_real_distribution<double> unit(-1.0, 1.0);
+	int through = 0;
+	double summed = 0.0;
+	const int rays = 6000;
+	for (int i = 0; i < rays; ++i) {
+		// straight in, at places over a square about it: the chords' mean is its volume over the square
+		const double x = 1.2 * radius * unit(random), y = 1.2 * radius * unit(random);
+		const lab::trace::Landing l = lab::trace::trace(shape, Vec3{ middle.x + x, middle.y + y, -40.0 }, Vec3{ 0.0, 0.0, 1.0 }, 60.0, clear);
+		const double off2 = x * x + y * y;
+		if (off2 < 0.96 * radius * radius) {
+			CHECK(l.chord[lab::trace::CORE] == doctest::Approx(2.0 * std::sqrt(radius * radius - off2)).epsilon(3.0e-3));
+			++through;
+		} else if (off2 > 1.04 * radius * radius) {
+			CHECK(l.chord[lab::trace::CORE] == 0.0);
+		}
+		CHECK(l.astray == 0);
+		summed += l.chord[lab::trace::CORE];
+	}
+	CHECK(through > 2000);
+	const double volume = summed / rays * (2.4 * radius) * (2.4 * radius);
+	CHECK(volume == doctest::Approx(4.0 / 3.0 * 3.14159265358979 * radius * radius * radius).epsilon(0.03));
+	// and from the side (along the path's plane), the same sphere
+	const lab::trace::Landing side = lab::trace::trace(shape, Vec3{ middle.x - 40.0, middle.y + 0.1, 0.05 }, Vec3{ 1.0, 0.0, 0.0 }, 60.0, clear);
+	CHECK(side.chord[lab::trace::CORE] == doctest::Approx(2.0 * std::sqrt(radius * radius - 0.1 * 0.1 - 0.05 * 0.05)).epsilon(3.0e-3));
+}

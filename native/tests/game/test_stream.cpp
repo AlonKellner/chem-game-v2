@@ -211,10 +211,98 @@ TEST_CASE("stream: an open burette's stream falls from its tip onto the middle o
 	CHECK(std::fabs(first.cx() - tap.cx()) < 0.5f); // from its tip, on its axis
 	CHECK(std::fabs(first.y - tap.foot()) < 1.0f);
 	CHECK(std::fabs(last.cx() - flask.cx()) < 1.0f); // which stands over the flask's
-	CHECK(std::fabs(last.foot() - surface_row(scene, "flask")) < 1.5f);
 	CHECK(first.w <= 3.0f); // a fine bore's thread
+	{
+		// (Stage 174) so fine and so fast a thread breaks before it lands: its column ends where it breaks, some
+		// centimetres under the tip, and from there on its drops, down to the base's surface in the flask
+		const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + first.body * L::BODY_VECS + L::FORM) * 4 + 1]);
+		const float surface = surface_row(scene, "flask");
+		REQUIRE(burette.breaks_cm > 0.5);
+		CHECK(std::fabs(last.foot() - (tap.foot() + static_cast<float>(burette.breaks_cm / cm_per_px))) < 1.5f);
+		CHECK(last.foot() < surface - 4.0f);
+		int broken = 0;
+		float was = last.foot() - 1.0f, lowest = 0.0f;
+		for (int k = 0; k < 16; ++k) {
+			const Box ball = box(scene, "burette~broken" + std::to_string(k));
+			if (ball.body < 0) {
+				break;
+			}
+			++broken;
+			CHECK(std::fabs(ball.cx() - flask.cx()) < 1.0f);
+			CHECK(ball.y > was); // each lower than the one after it
+			CHECK(ball.foot() <= surface + 0.5f);
+			was = ball.y;
+			lowest = ball.foot();
+		}
+		CHECK(broken >= 3);
+		// (to the surface, or as far as the drops drawn reach)
+		CHECK((broken == 16 || lowest > surface - 12.0f));
+	}
 	must(*ui, R"({"do": "cap", "item": "burette", "to": 0})");
 	ui->frame(1.0 / 60.0);
 	ui->frame(1.0 / 60.0);
 	CHECK(box(ui->optics(), "burette~stream").body < 0);
+	CHECK(box(ui->optics(), "burette~broken0").body < 0);
+}
+
+TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is owed that grows; the drop that has left is under it by its fall, and lands on the flask's surface (Stage 174)") {
+	auto ui = open("data/benches/titration.json");
+	must(*ui, R"({"do": "pour", "from": "acid", "to": "flask", "ml": 50})");
+	must(*ui, R"({"do": "pour", "from": "base", "to": "burette", "ml": 40})");
+	must(*ui, R"({"do": "attach", "item": "burette", "to": "flask"})");
+	must(*ui, R"({"do": "cap", "item": "burette", "to": 0.2})");
+	float widest = 0.0f, was = 0.0f;
+	int hung = 0, fell = 0, grew = 0;
+	for (int f = 0; f < 240; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const lab::ItemView burette = item(ui->lab().view(), "burette");
+		const Box tap = box(scene, "burette"), hangs = box(scene, "burette~drop"), falls = box(scene, "burette~drop1");
+		CHECK(box(scene, "burette~stream").body < 0); // no stream
+		if (burette.hangs_ml > 0.0) {
+			REQUIRE(hangs.body >= 0);
+			++hung;
+			// at its tip, on its axis; a ball of what is owed (no smaller than a pixel and a tenth)
+			CHECK(std::fabs(hangs.cx() - tap.cx()) < 0.6f);
+			// (a path's body's box: as wide as the ball, and its radius more above and below it)
+			const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + hangs.body * L::BODY_VECS + L::FORM) * 4 + 1]);
+			const double across = 2.0 * std::cbrt(0.75 * burette.hangs_ml / 3.14159265358979) / cm_per_px;
+			CHECK(hangs.w == doctest::Approx(std::max(across, 1.1) * 1.02).epsilon(0.08));
+			CHECK(hangs.h == doctest::Approx(2.0 * hangs.w).epsilon(0.02));
+			CHECK(std::fabs(hangs.y + 0.5f * hangs.w - tap.foot()) < 1.0f);
+			grew += hangs.w > was + 1e-4f ? 1 : 0;
+			was = hangs.w;
+			widest = std::max(widest, hangs.w);
+		} else {
+			CHECK(hangs.body < 0);
+			was = 0.0f;
+		}
+		if (!burette.falling.empty()) {
+			REQUIRE(falls.body >= 0);
+			++fell;
+			// under the tip by what it has fallen, g t^2 / 2, and not past the surface it lands on
+			const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + falls.body * L::BODY_VECS + L::FORM) * 4 + 1]);
+			const float fallen = static_cast<float>(0.5 * 980.665 * burette.falling[0].since_s * burette.falling[0].since_s / cm_per_px);
+			const float surface = surface_row(scene, "flask");
+			// (its box: its radius more above and below the ball)
+			CHECK(falls.foot() - 0.5f * falls.w <= surface + 1.0f);
+			if (tap.foot() + fallen + falls.w < surface - 1.0f) {
+				CHECK(std::fabs(falls.y + 0.5f * falls.w - (tap.foot() + fallen)) < 1.5f);
+			}
+			CHECK(std::fabs(falls.cx() - tap.cx()) < 0.6f);
+		} else {
+			CHECK(falls.body < 0);
+		}
+	}
+	CHECK(hung > 150);
+	CHECK(grew > 100); // it grows frame by frame
+	CHECK(fell >= 3); // and is seen on its way down
+	CHECK(widest > 2.0f); // a drop of a twentieth of a millilitre, some 4 mm across: two pixels and more
+	CHECK(widest < 5.0f);
+	// the pass follows a drop's rays as the truth does (O9)
+	const lab::OpticsScene &scene = ui->optics();
+	const Box hangs = box(scene, "burette~drop");
+	if (hangs.body >= 0) {
+		CHECK(lab::check_O9(scene, static_cast<int>(hangs.x) - 2, static_cast<int>(hangs.y) - 2, static_cast<int>(hangs.x + hangs.w) + 3, static_cast<int>(hangs.y + hangs.h) + 3, 1) == "");
+	}
 }

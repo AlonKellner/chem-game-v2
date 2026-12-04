@@ -2956,6 +2956,18 @@ of every ray through its area, and its colour is their average (a box filter).
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
       the stream ends on the surface it lands on.
     A powder's stream and an upside-down vessel's are columns, as before.
+  - **A drop** (Stage 174; §11 Drops; R-LIQ-3: at its true size). A drop is a ball of its liquid, the stream's
+    shape with a ball's section (`trace::Stream` with no place it leaves: its section by the root of 1 − x² along a
+    path twice its radius long), alone, on its vessel's layer; no smaller than a pixel and a tenth across, as a
+    stream is no thinner. **The drop that hangs** at a tip (an outlet's foot on its axis) or under a pouring lip
+    (where its stream would come down, on the middle of what it pours into) is a ball of what is owed to it, its top
+    at the tip: it grows from nothing as the law passes, and is gone when it leaves. **A drop in the air** is as far
+    under where it hung as its fall has brought it, `g t² / 2` of the time since it left, and no further than the
+    surface it lands on: a closed form of the lab's clock. **A stream that breaks** before it lands (an outlet's
+    thread: its length from its tip the lab's, §11) is its column to where it breaks and from there its drops,
+    each one wavelength of the thread there (1.89 of its radius), one every wavelength's time, the first having
+    left the clock's remainder of that time ago, each as far on as its speed there and its fall since have brought
+    it; sixteen at the most. A hand's stream is not broken (it runs some tens of centimetres before it would).
   - **Where it comes down.** On the middle of the first surface under it in the vessel it pours
     into: the liquid's on its axis (under its level by a vortex's depth), a pool's top, a pile's,
     or the floor. The pouring vessel stands so that it does: its lip's tip short of the middle by

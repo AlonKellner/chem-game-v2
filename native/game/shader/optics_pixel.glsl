@@ -2656,6 +2656,12 @@ float member_k(int body, int core, float nm) {
 vec2 stream_radii(int at, float s, float fallen) {
 	vec4 qa = shape_vec(at);
 	vec4 ql = shape_vec(at + 1);
+	if (ql.x < 0.0) {
+		// (Stage 174) a drop: a ball, its middle half way along its path
+		float x = ql.y > 0.0 ? (2.0 * s - ql.y) / ql.y : 2.0;
+		float round = sqrt(max(1.0 - x * x, 0.0));
+		return vec2(max(qa.x * round, 1.0e-6), max(qa.y * round, 1.0e-6));
+	}
 	float past = max(s - ql.x, 0.0);
 	float area = qa.x * qa.y / sqrt(1.0 + (past > 0.0 ? max(fallen, 0.0) : 0.0) / qa.z);
 	float deep = sqrt(area) + (qa.x - sqrt(qa.x * qa.y)) * exp(-past / qa.w);
