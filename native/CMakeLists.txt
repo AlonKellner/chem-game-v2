@@ -529,6 +529,12 @@ if(CHEM_BUILD_TESTS)
             set_property(TEST pace_${pace_id} APPEND PROPERTY LABELS "reads:tools/check_pace.py" "reads:data")
         endforeach()
     endif()
+    # (Stage 173) the tool's convergence rows (tools/converge_survey.py reads them): two points of a small experiment,
+    # each with its short steps, its spread and each scale's steps and distance
+    add_test(NAME pace_converge COMMAND chem_tool pace dilution --no-samples --to 2 --converge 1,s10,1@0.5)
+    set_tests_properties(pace_converge PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT}
+        PASS_REGULAR_EXPRESSION "\"converge\":\\[\\{\"at\":.*\"1@0\\.5\":\\{.*\"short\":[0-9]+.*\"spread\":")
+    set_property(TEST pace_converge APPEND PROPERTY LABELS "reads:data")
     foreach(t data_sources data_sources_self_test)
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_sources.py" "reads:data" "reads:docs/DATA_SOURCES.md"
             "reads:native/tests" "reads:engines/godot/tests")

@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
+
+- `docs/TDD_173_CONVERGED_AT_100X.md` (GAME_SPEC §3, §18 M4, §19; the redesign's T-CORE-15, its measure; R-CORE-1).
+  **No behaviour changes: every digest, record and golden as it is.** `chem_tool pace EXPERIMENT --converge SCALES`
+  plays ten seconds from each of an experiment's points near short steps (the guide's limits a tenth, 1/120 s at
+  most), again at half of both (the model's own spread) and at the 100x step's cap with the limits times each scale
+  (all, or the temperature's, the hidden heat's or the share's alone), every play to the ten seconds exactly, and
+  tells each scale's steps, what held them and how far the instruments then read from the short steps'
+  (`lab::converge_apart`); `tools/converge_survey.py` does it of every experiment. As built, 51 of 72 experiments
+  read within a resolution at every point and 21 have a point beyond (a liquid running through paper or a tip, ice
+  or a boil holding a temperature, a gas's vessel warming or pumped, alum's bath). The amount's share tenfold costs
+  nothing in 22 experiments (their steps 23,782 to 9,720) and is what keeps 12; the hidden heat's costs nothing in
+  7 and keeps 4: the stages that change the guide are named by it and will be shown on it.
+- A search that asks no word asks no supply its keywords (`Ui::Impl::composed`): they were made of every supply at
+  every frame. The demo's whole play 121.0 thousand million instructions to 47.7; the view the same.
+
 ## 0.168.0 (2026-12-04, Stage 168; a step's cost: the same steps for a fifth to a third fewer instructions)
 
 - `docs/TDD_168_STEP_COST.md` (GAME_SPEC §19; the redesign's T-CORE-2, its first part; R-CORE-1, R-CORE-2). **No
