@@ -139,7 +139,7 @@ measured results move, shown for approval.
 | T-CORE-15 | A step of higher order with its own error estimate, in place of the guide's calibrated limits (Δ). Its measure is Stage 173's (`docs/TDD_173_CONVERGED_AT_100X.md`, `tools/converge_survey.py`: every experiment at 100x against short steps, limit by limit), which names what comes before it: an amount's share by what reads it, the hidden heat by what could have conducted, an outlet's flow over a step | L | T-CORE-7 | R-CORE-1 |
 | T-CORE-10 | The closure as a complementarity solve, if the measurements after Stage 132 ask for it (Δ) | L | T-CORE-6 | R-CORE-1 |
 | T-LAB-0 | The lab holds its species and reaction tables (Bit). Stage 148 (`docs/TDD_148_TABLES.md`), landed | S | — | R-LAB-1 |
-| T-LAB-1 | State declared once: save, load and digest made from it; saves by id; migrations (Bit) | L | T-LAB-0 | R-LAB-1 |
+| T-LAB-1 | State declared once: save, load and digest made from it; saves by id; migrations (Bit). Stage 177 (`docs/TDD_177_DECLARED_STATE.md`), in work: bound declarations, the whole save, `chem-save/2` by id; the digest held to them (D6), made from them in T-LAB-2 | L | T-LAB-0 | R-LAB-1 |
 | T-LAB-2 | Commands as entries with handlers; refusals by id; a digest by revision (Bit) | M | T-LAB-1 | R-LAB-1 |
 | T-LAB-5 | Items as components, kind by kind (Bit) | L | T-LAB-1, T-LAB-2 | R-LAB-1 |
 | T-LAB-4 | A lab copied cheaply; supplies as patterns (Bit) | M | T-LAB-1 | R-CORE-2 |
