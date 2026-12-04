@@ -54,7 +54,7 @@ a clear vessel whose liquid changed colour traced all its beams again.
 | 169.2 | `RayMet`'s later branch as geometry; `slot_does`, `branch_light`, `ray_shade_from` | done |
 | 169.3 | The kept beam's branches as geometry at its nodes; the guard | done |
 | 169.4 | A bending body's colours out of its shape tag | done |
-| 169.5 | The pass on the GPU: its compile, the frames' cost, O4 | |
+| 169.5 | The pass on the GPU: the frames' cost, O4 | done (below) |
 
 ## Verified
 
@@ -62,6 +62,30 @@ a clear vessel whose liquid changed colour traced all its beams again.
   O12 within it, and every pixel's colour within it that of the pass with nothing kept (0 apart; on main 2.8e-4, and O12
   fires: the kept branches showed the liquid as it was).
 - The reflection, kept, optics, single, walks, cost and recolour entries pass (64).
+
+- **O4 on the GPU** (`make screenshots`): visible pixels per picture 1_set_up 0, 2_decomposing 0, 3_pour_panel 8,
+  6_monitor_editor 3, 4_boiling 4, 4_infrared 1, 5_crystals 3, 10_notices 3, 13_debug 3, 14_held 5, 7_chosen 1, the
+  rest 0, the worst 14: none more than Stage 136 recorded (5_crystals, 10_notices and 13_debug 4 there, 14_held 6), in
+  O4's open range as before.
+- **The frames' cost** (`make pass-cost`, windowed, main at fbdcf219 and this stage back to back twice, a machine
+  loaded 40 to 53 by other sessions' gates; a frame's mean, ms):
+
+  | Mark | main | Stage 169 |
+  |---|---|---|
+  | settled | 8.33 | 8.34 |
+  | carry | 8.32 | 8.33 |
+  | pour | 10.60 | 10.76 |
+  | rest | 10.65 | 10.89 |
+  | stir | 24.68 | 26.11 |
+  | fast | 12.48 | 13.04 |
+  | infrared | 9.10 | 9.22 |
+  | restart | 11.33 | 12.29 |
+
+  This phase costs what a larger record and ray cost (a kept beam's record 40 % larger, read at each re-read; 1.4 ms
+  on the stir, whose vortex grows through the mark: its geometry moves at every frame, so nothing is saved there). What
+  it gives is the reflections' colours and the ground the next phases stand on (T-REN-3, Phase 2: the corrections).
+- The commit gate (core, the fast tier, the Godot suite, goldens unchanged); the optics' entries of the long tier
+  (175, `LAB_SPARSE=3`).
 
 ## Open
 
