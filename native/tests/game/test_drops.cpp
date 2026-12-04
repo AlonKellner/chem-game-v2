@@ -124,3 +124,52 @@ TEST_CASE("drops: derived, of the disturbances on a thread the one of wavenumber
 	const double a = 0.2, drop = D::thread_drop_cm(a);
 	CHECK(4.0 / 3.0 * PI * drop * drop * drop == doctest::Approx(PI * a * a * 2.0 * PI * a / D::fastest_ka()).epsilon(1e-12));
 }
+
+TEST_CASE("drops: as a tip widens, as a liquid's tension falls and as it thickens, a drop's size, the rate it streams at and a stream's length move with no step (Stage 174)") {
+	// a tip from a hair to a lip, a half percent wider at a time: the drop's volume and the stream's rate
+	double drop_was = 0.0, jets_was = 0.0, worst_drop = 0.0, worst_jets = 0.0;
+	for (double tip = 0.01; tip < 6.0; tip *= 1.005) {
+		const double drop = D::drop_cm3(WATER, tip), jets = D::jets_ml_s(WATER, tip, 2.0 * D::rim_cm(WATER, tip + 0.1));
+		if (drop_was > 0.0) {
+			CHECK(drop >= drop_was * (1.0 - 1e-12)); // wider, no smaller
+			worst_drop = std::max(worst_drop, drop / drop_was - 1.0);
+			worst_jets = std::max(worst_jets, std::fabs(jets / jets_was - 1.0));
+		}
+		drop_was = drop;
+		jets_was = jets;
+	}
+	CHECK(worst_drop < 0.012); // (a half percent of radius: about that of volume, twice at the most)
+	CHECK(worst_jets < 0.03);
+	// water with a spirit stirred in: its tension from 72 down to 22 mN/m, its density with it
+	double was = 0.0, worst = 0.0;
+	for (double share = 0.0; share <= 1.0; share += 0.005) {
+		const D::Liquid mixed{ 0.0728 - 0.0505 * share, 998.0 - 209.0 * share, 1.0e-3 + 0.2e-3 * share };
+		const double drop = D::drop_cm3(mixed, 0.15);
+		if (was > 0.0) {
+			CHECK(drop < was);
+			worst = std::max(worst, 1.0 - drop / was);
+		}
+		was = drop;
+	}
+	CHECK(worst < 0.012); // (a two-hundredth of the spirit at a time: a percent of the drop at the most)
+	// thicker: a stream's length grows without a step, from water's to a syrup's
+	was = 0.0;
+	worst = 0.0;
+	for (double viscosity = 1.0e-3; viscosity < 2.0; viscosity *= 1.02) {
+		const double length = D::breaks_cm(D::Liquid{ 0.0728, 998.0, viscosity }, 0.2, 100.0);
+		if (was > 0.0) {
+			CHECK(length > was);
+			worst = std::max(worst, length / was - 1.0);
+		}
+		was = length;
+	}
+	CHECK(worst < 0.02);
+	// faster: longer, without a step, from nothing
+	was = 0.0;
+	for (double cm_s = 1.0; cm_s < 400.0; cm_s *= 1.01) {
+		const double length = D::breaks_cm(WATER, 0.2, cm_s);
+		CHECK(length > was);
+		CHECK(length < was * 1.011 + 1e-9 + (was == 0.0 ? 1.0 : 0.0));
+		was = length;
+	}
+}

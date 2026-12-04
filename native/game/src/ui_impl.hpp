@@ -2,6 +2,7 @@
 // the helpers and Ui::Impl. Internal to native/game/src: no header of the game includes it.
 #pragma once
 
+#include "lab/drops.hpp"
 #include "lab/ui.hpp"
 
 #include "lab/flame.hpp"
@@ -501,6 +502,9 @@ struct Ui::Impl {
 		bool runs = false;
 		trace::Stream form;
 		double dip = 0.0, bend = 0.0, back = 0.0, reach = 0.0;
+		// (Stage 174) how far under its shoulder it runs before it breaks into drops (cm; lab/drops.hpp, breaks_cm, of
+		// the thread it is at its shoulder's foot), and its speed there (cm/s)
+		double breaks = 0.0, shoulder_cm_s = 0.0;
 	};
 	Poured poured(int index) const;
 	static double stream_speed(double head_cm) { return std::sqrt(2.0 * contents::GRAVITY * std::max(head_cm, 0.05)); }

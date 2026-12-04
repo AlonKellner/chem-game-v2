@@ -2967,7 +2967,12 @@ of every ray through its area, and its colour is their average (a box filter).
     thread: its length from its tip the lab's, §11) is its column to where it breaks and from there its drops,
     each one wavelength of the thread there (1.89 of its radius), one every wavelength's time, the first having
     left the clock's remainder of that time ago, each as far on as its speed there and its fall since have brought
-    it; sixteen at the most. A hand's stream is not broken (it runs some tens of centimetres before it would).
+    it; sixteen at the most. **A hand's stream** breaks the same way where it is weak: its length is the thread's it
+    is at its shoulder's foot (as wide as a round one of its section there, at the speed its fall round the shoulder
+    has given it; by its liquid's capillary and viscous lengths, `ItemView::viscous_cm`); where that ends over the
+    surface the stream's body ends there and its drops go on. A bottle's at 2 mL/s breaks some centimetres under its
+    lip; at a hand's 30 mL/s it runs whole. So a pour dies away as it does on a bench: a stream, a stream whose foot
+    is drops, drops from the lip, and a last drop that hangs.
   - **Where it comes down.** On the middle of the first surface under it in the vessel it pours
     into: the liquid's on its axis (under its level by a vortex's depth), a pool's top, a pile's,
     or the floor. The pouring vessel stands so that it does: its lip's tip short of the middle by

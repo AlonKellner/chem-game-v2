@@ -639,6 +639,14 @@ auto Ui::Impl::poured(int index) const -> Poured {
 	p.form.leaves = p.back;
 	p.bend = std::max({ 2.0 * p.form.head, 1.15 * std::sqrt(p.form.a0 * p.form.b0), 1.2 * p.form.b0 });
 	p.reach = p.form.b0 * std::sin(p.dip) + std::cos(p.dip) * (p.bend * std::tan(0.5 * (QUARTER - p.dip)) + 0.05);
+	if (p.runs && v.capillary_cm > 0.0) {
+		// (Stage 174) where it breaks: Weber's length of the thread it is at its shoulder's foot (as wide as a round one of
+		// its section there, at the speed its fall round the shoulder has given it), by its liquid's own lengths
+		const double section = p.form.a0 * p.form.b0 / std::sqrt(1.0 + p.bend / p.form.head), across = 2.0 * std::sqrt(section);
+		p.shoulder_cm_s = std::sqrt(fast * fast + 2.0 * contents::GRAVITY * p.bend);
+		const double tension = 1000.0 * 9.80665 * v.capillary_cm * v.capillary_cm * 1.0e-4;
+		p.breaks = drops::breaks_cm(drops::Liquid{ tension, 1000.0, std::sqrt(v.viscous_cm * 1.0e-2 * 1000.0 * tension) }, across, p.shoulder_cm_s);
+	}
 	return p;
 }
 

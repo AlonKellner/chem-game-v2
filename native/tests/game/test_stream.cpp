@@ -306,3 +306,43 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 		CHECK(lab::check_O9(scene, static_cast<int>(hangs.x) - 2, static_cast<int>(hangs.y) - 2, static_cast<int>(hangs.x + hangs.w) + 3, static_cast<int>(hangs.y + hangs.h) + 3, 1) == "");
 	}
 }
+
+TEST_CASE("stream: a hand's weak stream breaks before it lands, its lower part drops down to the surface; a strong one runs whole (Stage 174)") {
+	auto ui = open("data/benches/demo.json");
+	must(*ui, R"({"do": "hold", "item": "acid", "over": "beaker"})");
+	// turned a little at a time: from nothing, through drops, to the weakest stream, and on
+	bool weak_seen = false, strong_seen = false;
+	double weakest = 1.0e9;
+	for (double rate = 0.6; rate < 1.0 && !strong_seen; rate += 0.002) {
+		must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(rate) + "}");
+		ui->frame(1.0 / 60.0);
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const lab::ItemView acid = item(ui->lab().view(), "acid");
+		const Fall stream = fall(scene, "acid");
+		if (!(acid.pours_ml_s > 0.0)) {
+			CHECK_FALSE(stream.any); // in drops, or not yet: no stream
+			continue;
+		}
+		REQUIRE(stream.any);
+		weakest = std::min(weakest, acid.pours_ml_s);
+		const float surface = surface_row(scene, "beaker");
+		const Box first = box(scene, "acid~broken0");
+		if (first.body >= 0) {
+			// its stream ends over the surface, and its drops go on from there, on its axis, no lower than the surface
+			weak_seen = true;
+			CHECK(stream.land < surface - 1.0f);
+			CHECK(std::fabs(first.cx() - stream.axis) < 0.6f);
+			CHECK(first.y + 0.5f * first.w >= stream.land - 1.0f);
+			CHECK(first.foot() - 0.5f * first.w <= surface + 1.0f);
+		} else {
+			CHECK(std::fabs(stream.land - surface) < 1.5f); // whole: down to the surface
+			strong_seen = strong_seen || acid.pours_ml_s > 20.0;
+		}
+	}
+	MESSAGE("the weakest stream " << weakest << " mL/s");
+	CHECK(weak_seen);
+	CHECK(strong_seen);
+	CHECK(weakest > 1.0); // (under its lip's stream's rate it was drops)
+	CHECK(weakest < 4.0);
+}

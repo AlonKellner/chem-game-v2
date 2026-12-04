@@ -305,6 +305,9 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		if (shaped && item.kind == Kind::Vessel) { // (Stage 165) its liquid's surface's shape is its liquid's
 			const surface::Liquid of = surface::of(table, cell, kelvin);
 			v.capillary_cm = of.length;
+			if (const drops::Liquid thick = drops::of(table, cell, kelvin); thick.tension > 0.0) { // (Stage 174)
+				v.viscous_cm = thick.viscosity * thick.viscosity / (thick.density * thick.tension) * 100.0;
+			}
 			v.wall_cos = of.wall_cos;
 			v.dry_cos = of.dry_cos;
 		}

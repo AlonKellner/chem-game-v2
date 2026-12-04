@@ -598,6 +598,24 @@ auto Ui::Impl::compose() -> void {
 			drop(v, v.id + "~drop" + std::to_string(++shown), x, top, f.ml, px_per_cm, layer);
 		}
 	};
+	// (Stage 174, GAME_SPEC §12.3, A drop) What a stream has broken into, from the row `row` where it breaks at the
+	// speed `fast` (cm/s), down to `land`: each drop one wavelength of the thread there (Rayleigh's: 2 pi a / 0.697
+	// long, a drop 1.89 a in radius), one leaving every wavelength's time, as far on as its speed there and its fall
+	// since have brought it. The first of them left `clock mod that time` ago: a closed form of the lab's clock.
+	const auto broken_from = [&](const ItemView &v, float x, float row, float land, double ml_s, double fast, double px_per_cm, int layer) {
+		const double thread = std::sqrt(ml_s / (STREAM_PI * fast));
+		const double each = 2.0 * STREAM_PI * thread / drops::fastest_ka() / fast; // s between two drops
+		const double ball_cm = drops::thread_drop_cm(thread), ball_ml = 4.0 / 3.0 * STREAM_PI * ball_cm * ball_cm * ball_cm;
+		const double across = 2.0 * std::max(ball_cm, 0.55 / px_per_cm) * px_per_cm;
+		double since = std::fmod(seconds_of_ticks(view.ticks), each);
+		for (int k = 0; k < BROKEN_MOST; ++k, since += each) {
+			const double top = static_cast<double>(row) + (fast * since + 0.5 * contents::GRAVITY * since * since) * px_per_cm;
+			if (top + across > static_cast<double>(land)) {
+				break;
+			}
+			drop(v, v.id + "~broken" + std::to_string(k), x, static_cast<float>(top), ball_ml, px_per_cm, layer);
+		}
+	};
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		const glass::Vessel *made = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
@@ -620,25 +638,11 @@ auto Ui::Impl::compose() -> void {
 			const double px_per_cm = bench_px_per_cm;
 			const float tip = from_r.y + from_r.h, land = lands_at(v.drains_to, to_r);
 			const double leaves = v.drains_ml_s / (STREAM_PI * 0.25 * made->tip_bore * made->tip_bore);
-			// (Stage 174, GAME_SPEC §12.3, A drop) a stream that breaks before it lands: a column to where it breaks, and
-			// from there the drops it breaks into, each one wavelength of the thread there (Rayleigh's: 2 pi a / 0.697
-			// long, a drop 1.89 a in radius), one leaving every wavelength's time, as far on as its fall since has
-			// brought it. The first of them left `clock mod that time` ago: a closed form of the lab's clock.
+			// (Stage 174) a stream that breaks before it lands: a column to where it breaks, and its drops from there
 			const float broken = v.breaks_cm > 0.0 ? tip + static_cast<float>(v.breaks_cm * px_per_cm) : land;
 			column(v, v.id + "~stream", from_r.cx(), tip, std::min(land, broken), v.drains_ml_s, leaves, 0.0, px_per_cm, false, layer);
 			if (broken < land - 1.0f) {
-				const double fast = std::sqrt(leaves * leaves + 2.0 * contents::GRAVITY * v.breaks_cm), thread = std::sqrt(v.drains_ml_s / (STREAM_PI * fast));
-				const double each = 2.0 * STREAM_PI * thread / drops::fastest_ka() / fast; // s between two drops
-				const double ball_cm = drops::thread_drop_cm(thread), ball_ml = 4.0 / 3.0 * STREAM_PI * ball_cm * ball_cm * ball_cm;
-				const double across = 2.0 * std::max(ball_cm, 0.55 / px_per_cm) * px_per_cm;
-				double since = std::fmod(seconds_of_ticks(view.ticks), each);
-				for (int k = 0; k < BROKEN_MOST; ++k, since += each) {
-					const double top = static_cast<double>(broken) + (fast * since + 0.5 * contents::GRAVITY * since * since) * px_per_cm;
-					if (top + across > static_cast<double>(land)) {
-						break;
-					}
-					drop(v, v.id + "~broken" + std::to_string(k), from_r.cx(), static_cast<float>(top), ball_ml, px_per_cm, layer);
-				}
+				broken_from(v, from_r.cx(), broken, land, v.drains_ml_s, std::sqrt(leaves * leaves + 2.0 * contents::GRAVITY * v.breaks_cm), px_per_cm, layer);
 			}
 			continue;
 		}
@@ -686,7 +690,12 @@ auto Ui::Impl::compose() -> void {
 			// its centre-line over the lip, its foot on it; where its way out meets the axis it falls down
 			const double way_x = side * std::cos(p.dip), way_z = -std::sin(p.dip);
 			const double over_x = lip_cm_x + side * p.form.b0 * std::sin(p.dip), over_z = lip_cm_z + p.form.b0 * std::cos(p.dip);
-			const double axis_x = bench_cm_x(axis), turn_z = over_z - std::tan(p.dip) * std::fabs(axis_x - over_x), land_z = bench_cm_z(land);
+			const double axis_x = bench_cm_x(axis), turn_z = over_z - std::tan(p.dip) * std::fabs(axis_x - over_x);
+			// (Stage 174) down to where it lands, or to where it breaks under its shoulder if that is sooner: its drops on
+			// from there
+			const double lands_z = bench_cm_z(land), breaks_z = turn_z - p.bend - p.breaks;
+			const bool breaks = p.breaks > 0.0 && breaks_z > lands_z + 0.2;
+			const double land_z = breaks ? breaks_z : lands_z;
 			const tubing::Point points[3] = { tubing::Point{ over_x - p.back * way_x, over_z - p.back * way_z }, tubing::Point{ axis_x, turn_z }, tubing::Point{ axis_x, land_z } };
 			OpticsTube tube;
 			if (turn_z - land_z > p.bend + trace::STREAM_TAPER + 0.05) {
@@ -710,6 +719,10 @@ auto Ui::Impl::compose() -> void {
 				stream.layer = layer;
 				bodies.push_back(stream);
 				made_stream = true;
+				if (breaks) {
+					const float row = lip_y + static_cast<float>((lip_cm_z - land_z) * px_per_cm);
+					broken_from(v, axis, row, land, v.pours_ml_s, std::sqrt(p.shoulder_cm_s * p.shoulder_cm_s + 2.0 * contents::GRAVITY * p.breaks), px_per_cm, layer);
+				}
 			}
 		}
 		if (!made_stream) {

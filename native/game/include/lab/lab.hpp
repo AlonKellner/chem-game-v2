@@ -117,6 +117,9 @@ struct ItemView {
 	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
 	// cosines of its angles of contact with glass it has wetted and with dry glass
 	double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0;
+	// (Stage 174) and its viscous length, mu^2 / (rho gamma), cm: with its capillary length, what a stream of it needs
+	// to know where it breaks (its Ohnesorge number at a width D is the root of this over D)
+	double viscous_cm = 0.0;
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)

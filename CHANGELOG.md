@@ -1,13 +1,25 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 174; drops: a tip's drop, dripping or a stream, a stream's length)
+## Unreleased (2026-12-04, Stage 174; drops: a tip under its stream's rate delivers by the drop, and a drop is seen)
 
-- `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops; the roadmap's T-LIQ-3, R-LIQ-3). In work. So far the laws, pure,
-  each held to its source (`lab/drops.hpp`, `data/drops.json`, `docs/DATA_SOURCES.md` "Drops (Stage 174)"): a tip's
-  drop by Tate's law with Lando and Oakley's fit of Harkins and Brown (a stalagmometer's 74.36 mg drop of water to
-  half a percent), dripping or a stream by Clanet and Lasheras's Weber number, a stream's length before it breaks
-  by Weber's law at Lienhard and Day's water, the drops a thread breaks into by Rayleigh's relation. **No behaviour
-  changes yet: every digest, record and golden as it is.**
+- `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops, §12.3 A drop; the roadmap's T-LIQ-3, R-LIQ-3). **What leaves an
+  outlet's tip or a pouring lip slowly leaves in whole drops; no record moves** (no session's is of an outlet or a
+  hand's pour; every tutorial's checks hold).
+  - The laws, pure, each held to its source (`lab/drops.hpp`, `data/drops.json`, `docs/DATA_SOURCES.md` "Drops
+    (Stage 174)"): a tip's drop by Tate's law with Lando and Oakley's fit of Harkins and Brown (a stalagmometer's
+    74.36 mg drop of water to half a percent), dripping or a stream by Clanet and Lasheras's Weber number, a
+    stream's length before it breaks by Weber's law at Lienhard and Day's water, the drops a thread breaks into by
+    Rayleigh's relation.
+  - **In the simulation** (the lab's; the kernel as it was): under its stream's rate a tip's law is owed to the
+    drop that hangs; a drop that is whole leaves, falls and lands as one transfer. A burette's tap barely open
+    delivers 0.043 mL at a time; a pour by hand begins and ends in drops of 0.20 mL. Saved and digested where a
+    drop hangs or falls.
+  - **In the picture**: the drop that hangs (a ball of what is owed, growing), drops in the air where their fall
+    puts them, and a thin stream's foot broken into drops where its length ends, an outlet's and a hand's: balls
+    of the liquid at their true size, a closed form of the lab's clock.
+- New: `lab/drops.hpp`, `data/drops.json`; `ItemView::drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `falling`,
+  `breaks_cm`, `viscous_cm`; a save's item `drops` (written where a drop hangs or falls); `trace::Stream` with no
+  place it leaves is a ball.
 
 ## 0.176.2 (2026-12-04, Stage 172; a lip holds its liquid, a hand pours at a hand's pace, and a stream is one body with its vessel's liquid)
 
