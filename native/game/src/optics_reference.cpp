@@ -324,7 +324,7 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		section = each.body == body ? &each : section;
 	}
 	// (Stage 172: or a stream's, from its path and its form)
-	if (section != nullptr && !(section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, out.own, nullptr, section->to) : trace::tube(section->path, section->bore, section->wall, out.own, nullptr, section->from, section->to))) {
+	if (section != nullptr && !(section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, out.own, nullptr, section->to, section->from) : trace::tube(section->path, section->bore, section->wall, out.own, nullptr, section->from, section->to))) {
 		section = nullptr;
 		out.own = trace::cylinder(rr, rt);
 	}

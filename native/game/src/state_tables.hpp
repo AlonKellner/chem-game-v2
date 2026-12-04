@@ -101,8 +101,7 @@ const Record<NoteEntry> &page_record();
 const Record<NoteLogger> &logger_record();
 const Record<Binned> &binned_record();
 const Record<GoalTerm> &term_record();
-const Record<Item::Falling> &falling_record(); // (Stage 174) a drop in the air
-const Record<Item::Streamed> &streamed_record(); // (Stage 174) a stream as it left
+const Record<Item::Aloft> &aloft_record(); // (Stage 174) what has left a tip and not landed
 const Record<Goal> &goal_record();
 
 

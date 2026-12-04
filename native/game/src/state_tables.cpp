@@ -110,28 +110,24 @@ Record<S> unread(const char *name, std::vector<Field<S>> f) {
 	return Record<S>(name, std::move(f));
 }
 
-// (Stage 174, GAME_SPEC §11 Drops) a drop in the air: its volume (of the liquid itself, m^3), when it left its tip and
-// when it lands, on the clock
-Record<Item::Falling> make_falling_record() {
-	using T = Item::Falling;
+// (Stage 174, GAME_SPEC §11 Drops, The air between) what has left a tip or a lip and not landed: its volume (of the
+// liquid itself, and with what it carries; m^3), from when to when it left and how long each bit of it falls, on the
+// clock, whether it leaves still, whether it is a drop or a powder's, and how it left
+Record<Item::Aloft> make_aloft_record() {
+	using T = Item::Aloft;
 	std::vector<Field<T>> f;
 	f.push_back(num<T>("m3", &T::m3, "m3").always().req());
-	f.push_back(time<T>("left", &T::left, "left").always().req());
-	f.push_back(time<T>("lands", &T::lands, "lands").always().req());
-	return Record<T>("drop in the air", std::move(f));
-}
-
-// (Stage 174, GAME_SPEC §11 Drops, The air between) a stream as it left its tip: the rate it last ran at (m^3/s),
-// when it began and when it ended there (under nought: it runs still), on the clock, and a lip's head as it last ran. What is seen of it in the air;
-// nothing the simulation reads
-Record<Item::Streamed> make_streamed_record() {
-	using T = Item::Streamed;
-	std::vector<Field<T>> f;
-	f.push_back(num<T>("m3_s", &T::m3_s, "m3_s").always().req().not_digested());
-	f.push_back(time<T>("began", &T::began, "began").always().req().not_digested());
-	f.push_back(time<T>("ended", &T::ended, "ended").always().req().not_digested());
-	f.push_back(num<T>("head_cm", &T::head_cm, "head_cm").always().req().not_digested());
-	return Record<T>("stream in the air", std::move(f));
+	f.push_back(num<T>("all_m3", &T::all_m3, "all_m3").always().req());
+	f.push_back(time<T>("began", &T::began, "began").always().req());
+	f.push_back(time<T>("ended", &T::ended, "ended").always().req());
+	f.push_back(time<T>("falls", &T::falls, "falls").always().req());
+	f.push_back(truth<T>("open", &T::open, "open").always().req());
+	f.push_back(truth<T>("drop", &T::drop, "drop").always().req());
+	f.push_back(truth<T>("solid", &T::solid, "solid").always().req());
+	f.push_back(num<T>("head_cm", &T::head_cm, "head_cm").always().req());
+	f.push_back(num<T>("turn", &T::turn, "turn").always().req());
+	f.push_back(num<T>("cm_s", &T::cm_s, "cm_s").always().req());
+	return Record<T>("liquid in the air", std::move(f));
 }
 
 Record<Item> make_item_record() {
@@ -295,19 +291,20 @@ Record<Item> make_item_record() {
 			num<Item>("tilt", ITEM(tilt)).always().req(), num<Item>("cap", ITEM(cap)).always().req(), truth<Item>("runs", ITEM(runs)).since(172) })
 			.when([](const Item &x) { return x.pours_into >= 0; })
 			.since(27));
-	// (Stage 174, GAME_SPEC §11 Drops) what its tip's law has passed toward the drop that hangs, and its drops in the
-	// air: a lab with no drop hanging or falling saves as before
-	f.push_back(some<Item>("drops", { num<Item>("owed", ITEM(owed_m3)).always().req(), list<Item>("falling", ITEM(falling), falling_record).always().req() })
-			.when([](const Item &x) { return x.owed_m3 != 0.0 || !x.falling.empty(); })
+	// (Stage 174, GAME_SPEC §11 Drops, The air between) what its tip's law has passed toward a drop that has not left,
+	// what has left it and not landed, and the air's own cell and drains: a lab that never let anything go through
+	// the air saves as before
+	f.push_back(some<Item>("air", { num<Item>("owed", ITEM(owed_m3)).always().req(), list<Item>("aloft", ITEM(aloft), aloft_record).always().req(),
+										ref<Item>("cell", ITEM(aloft_cell)).always().req(), ref<Item>("exits", ITEM(exits)).always().req(), ref<Item>("lands", ITEM(lands)).always().req(),
+										whole<Item>("into", ITEM(lands_into)).always().req() })
+			.when([](const Item &x) { return x.owed_m3 != 0.0 || !x.aloft.empty() || x.aloft_cell.index >= 0; })
 			.since(174));
-	// (Stage 174, The air between) its streams as they left: a lab with none in the air saves as before
-	f.push_back(list<Item>("streamed", ITEM(streamed), streamed_record).when([](const Item &x) { return !x.streamed.empty(); }).since(174).not_digested());
 	// not saved: made again as a lab loads, or worked out at each step (D6)
 	f.push_back(derived<Item>({ "contacts", "contact_read", "outside", "outside_read", "wall_amounts", "walls_were", "facing" },
 		"a vessel's wall's contacts, found again from the world's edges at its first step (Stage 53, 71, 80)"));
 	f.push_back(derived<Item>({ "share", "share_energy", "share_for", "share_held_up" }, "a vortex's share as last worked out, and for what (a cache)"));
 	f.push_back(derived<Item>({ "gentle", "pour_left_m3" }, "a scripted pour's while: a command waits it out, so no save is made in it"));
-	f.push_back(derived<Item>({ "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
+	f.push_back(derived<Item>({ "aired", "drips_m3_s", "streams_m3_s", "drop_for", "drop_m3", "jets_m3_s", "drop_rim_cm", "drop_share" },
 		"what its tip does and what a drop of its liquid is, worked out again at each step (Stage 174)"));
 	f.push_back(derived<Item>({ "stem_faces", "stem_found" }, "a thermometer's stem's edges, found again from the world's at its first step (Stage 100)"));
 	return Record<Item>("item", std::move(f));
@@ -455,6 +452,7 @@ Record<SavedCell> make_cell_record() {
 	f.push_back(text<C>("name", &C::name, "name").always().req().not_digested());
 	f.push_back(truth<C>("reservoir", META(reservoir)).always().req());
 	f.push_back(truth<C>("gravity", META(gravity)).since(94));
+	f.push_back(truth<C>("passing", META(passing)).since(174)); // (Stage 174: the air of a pour)
 	f.push_back(truth<C>("surface", META(surface)).since(100));
 	f.push_back(num<C>("reservoir_temperature", META(reservoir_temperature)).always().req());
 	f.push_back(truth<C>("rigid", META(rigid)).always().req());
@@ -1192,12 +1190,8 @@ void migrate_save(json &saved, const TableIds &ids) {
 	}
 }
 
-const Record<Item::Streamed> &streamed_record() {
-	static const Record<Item::Streamed> record = make_streamed_record();
-	return record;
-}
-const Record<Item::Falling> &falling_record() {
-	static const Record<Item::Falling> record = make_falling_record();
+const Record<Item::Aloft> &aloft_record() {
+	static const Record<Item::Aloft> record = make_aloft_record();
 	return record;
 }
 const Record<Item> &item_record() {
@@ -1274,8 +1268,7 @@ std::vector<DeclaredField> declared_state() {
 	declared(out, binned_record());
 	declared(out, goal_record());
 	declared(out, term_record());
-	declared(out, falling_record());
-	declared(out, streamed_record());
+	declared(out, aloft_record());
 	declared(out, trial_record());
 	declared(out, supply_record());
 	declared(out, tubing_record());

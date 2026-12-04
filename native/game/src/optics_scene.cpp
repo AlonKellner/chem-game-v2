@@ -441,7 +441,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			continue;
 		}
 		trace::Shape &s = tube_shapes[i];
-		if (!(b.tubing->stream.a0 > 0.0 ? trace::stream(b.tubing->path, b.tubing->stream, s, nullptr, b.tubing_to) : trace::tube(b.tubing->path, b.tubing->bore, b.tubing->wall, s, nullptr, b.tubing_from, b.tubing_to))) {
+		if (!(b.tubing->stream.a0 > 0.0 ? trace::stream(b.tubing->path, b.tubing->stream, s, nullptr, b.tubing_to, b.tubing_from) : trace::tube(b.tubing->path, b.tubing->bore, b.tubing->wall, s, nullptr, b.tubing_from, b.tubing_to))) {
 			b.tubing = nullptr;
 			b.w = b.h = 0.0f;
 			continue;
@@ -2337,7 +2337,7 @@ void optics_shapes(OpticsScene &scene) {
 			section = each.body == b ? &each : section;
 		}
 		trace::Shape of_path;
-		if (section != nullptr && (section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, of_path, nullptr, section->to) : trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to))) {
+		if (section != nullptr && (section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, of_path, nullptr, section->to, section->from) : trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to))) {
 			where = put(of_path, section);
 		} else if (made != nullptr) {
 			const auto found = made_at.find(made);

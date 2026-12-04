@@ -428,7 +428,7 @@ TEST_CASE("pour: a dry lip holds its liquid back until it stands a puddle's thic
 		last = now.head_cm;
 	}
 	CHECK(under_hold);
-	CHECK(last < 0.25 * hold);
+	CHECK(last < 0.3 * hold); // (Stage 174: so thin a film as makes no drop in a second, its lip holds)
 	CHECK(liquid(*l, "flask") > 0.0);
 	// upright, and tilted again to under what it holds: dry, its lip holds again
 	ok(*l, pour_at("acid", 0.0));

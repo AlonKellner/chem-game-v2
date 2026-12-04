@@ -62,8 +62,13 @@ struct Patch {
 // (Stage 174, GAME_SPEC §12.3, A drop) With `leaves` under nought it is a drop: a ball along a straight path twice
 // its radius long, `a0` into the depth and `b0` across at its middle (a0 = b0: a sphere), its section there by the
 // root of 1 - x^2, x from -1 at the path's start to 1 at its end.
+// (Stage 174, The air between) `profile`: its section's area as a share of that law's, at STREAM_NODES places evenly
+// along the stretch of it that is there (from where it begins to where it ends), straight between them: a stream
+// whose rate changed as it left is wider and thinner along its length by what left when.
+inline constexpr int STREAM_NODES = 8;
 struct Stream {
 	double a0 = 0.0, b0 = 0.0, head = 1.0, draws = 1.0, leaves = 0.0, least = 0.0;
+	double profile[STREAM_NODES] = { 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 };
 };
 inline constexpr double STREAM_TAPER = 0.03;
 
@@ -274,9 +279,11 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 // liquid (the core) and the air, closed at both ends by its own taper. Its `bore` and `outer` are the furthest its
 // surface stands from its centre-line. False, with why, for no path, a form with no section, or an arc tighter than
 // the section is thick there.
-// (Stage 174, The air between) To `ends` along the path (metres; under nought: all of it): a stream whose front has
-// not come to the path's end, its last nose there.
-bool stream(const chem::Path &path, const Stream &form, Shape &out, std::string *why = nullptr, double ends = -1.0);
+// (Stage 174, The air between) From `begins` to `ends` along the path (metres; an end under nought: the path's): a
+// stream whose front has not come to the path's end has its last nose there, and one that has ended at its lip its
+// first where its top is. Each of its pieces has, after its surface's patch, one no ray meets that holds where it
+// begins and its profile (as the pass's table has them: a place of its own for neither).
+bool stream(const chem::Path &path, const Stream &form, Shape &out, std::string *why = nullptr, double ends = -1.0, double begins = 0.0);
 // a stream's section at a length along its path: its half-depth (x) and its half-thickness (y), cm
 struct Radii {
 	double a = 0.0, b = 0.0;

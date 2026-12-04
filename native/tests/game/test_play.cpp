@@ -77,7 +77,7 @@ TEST_CASE("play: the play a host times sets the bench up, carries the bottle, po
 	CHECK_MESSAGE(play.missed().empty(), "not on the screen when its step came: " << play.missed());
 	CHECK(frames["settled"] == 60);
 	CHECK(frames["carry"] == 90);
-	CHECK(frames["pour"] == 421);
+	CHECK(frames["pour"] == 481);
 	CHECK(frames["stir"] == 360);
 	CHECK(frames["fast"] == 360); // (Stage 36: and on at 600 times the clock's speed)
 	const lab::LabView view = ui->lab().view();
@@ -87,7 +87,7 @@ TEST_CASE("play: the play a host times sets the bench up, carries the bottle, po
 	// three and a half seconds these frames hold it); what ran is in the flask, with the powder tipped in before
 	CHECK(most_turn > 1.5);
 	CHECK(most_pour > 20.0);
-	CHECK(most_pour < 35.0);
+	CHECK(most_pour < 105.0); // (Stage 174: toward what empties it in five seconds)
 	CHECK(flask.liquid_ml > 30.0);
 	CHECK(acid.liquid_ml < 215.0);
 	CHECK(flask.place == "bench");

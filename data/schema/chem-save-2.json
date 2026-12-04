@@ -92,6 +92,9 @@
         "gravity": {
           "type": "boolean"
         },
+        "passing": {
+          "type": "boolean"
+        },
         "surface": {
           "type": "boolean"
         },
@@ -809,14 +812,8 @@
         "pours": {
           "$ref": "#/$defs/item_s_pours"
         },
-        "drops": {
-          "$ref": "#/$defs/item_s_drops"
-        },
-        "streamed": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/stream_in_the_air"
-          }
+        "air": {
+          "$ref": "#/$defs/item_s_air"
         }
       },
       "required": [
@@ -1035,58 +1032,53 @@
       ],
       "additionalProperties": false
     },
-    "item_s_drops": {
+    "item_s_air": {
       "type": "object",
-      "description": "item's drops",
+      "description": "item's air",
       "properties": {
         "owed": {
           "type": "string"
         },
-        "falling": {
+        "aloft": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/drop_in_the_air"
+            "$ref": "#/$defs/liquid_in_the_air"
           }
+        },
+        "cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "exits": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "lands": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "into": {
+          "type": "integer"
         }
       },
       "required": [
         "owed",
-        "falling"
+        "aloft",
+        "cell",
+        "exits",
+        "lands",
+        "into"
       ],
       "additionalProperties": false
     },
-    "drop_in_the_air": {
+    "liquid_in_the_air": {
       "type": "object",
-      "description": "drop in the air",
+      "description": "liquid in the air",
       "properties": {
         "m3": {
           "type": "string"
         },
-        "left": {
-          "type": [
-            "integer",
-            "object"
-          ]
-        },
-        "lands": {
-          "type": [
-            "integer",
-            "object"
-          ]
-        }
-      },
-      "required": [
-        "m3",
-        "left",
-        "lands"
-      ],
-      "additionalProperties": false
-    },
-    "stream_in_the_air": {
-      "type": "object",
-      "description": "stream in the air",
-      "properties": {
-        "m3_s": {
+        "all_m3": {
           "type": "string"
         },
         "began": {
@@ -1101,15 +1093,43 @@
             "object"
           ]
         },
+        "falls": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "drop": {
+          "type": "boolean"
+        },
+        "solid": {
+          "type": "boolean"
+        },
         "head_cm": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "string"
+        },
+        "cm_s": {
           "type": "string"
         }
       },
       "required": [
-        "m3_s",
+        "m3",
+        "all_m3",
         "began",
         "ended",
-        "head_cm"
+        "falls",
+        "open",
+        "drop",
+        "solid",
+        "head_cm",
+        "turn",
+        "cm_s"
       ],
       "additionalProperties": false
     },

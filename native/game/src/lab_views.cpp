@@ -157,10 +157,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.inverted = item.inverted;
 	v.tilt = item.tilt;
 	v.cap = item.cap;
-	if (item.drains_to >= 0 && shaped && outlet_of(item) != nullptr && liquid_m3(item) > 0.0) { // (Stage 172) its outlet's stream
-		if (const EdgeId edge = drain_from(item, items[static_cast<size_t>(item.drains_to)].cell); edge.index >= 0) {
-			// (Stage 174: its law's rate while it streams; in drops, nothing runs)
-			v.drains_ml_s = item.drips_m3_s > 0.0 || item.drop_m3 > 0.0 ? item.streams_m3_s * 1e6 : std::max(world().edges()[static_cast<size_t>(edge.index)].rate, 0.0) * 1e6;
+	if (item.drains_to >= 0 && shaped && outlet_of(item) != nullptr) { // (Stage 172) its outlet's stream
+		const glass::Vessel *g = outlet_of(item);
+		if (g->tip_bore > 0.0 && !(g->frit_area > 0.0)) {
+			// (Stage 174: what its tip let go as a stream in the last step; in drops, nothing runs)
+			v.drains_ml_s = item.streams_m3_s * 1e6;
+		} else if (const EdgeId edge = drain_from(item, items[static_cast<size_t>(item.drains_to)].cell); edge.index >= 0 && liquid_m3(item) > 0.0) {
+			v.drains_ml_s = std::max(world().edges()[static_cast<size_t>(edge.index)].rate, 0.0) * 1e6;
 		}
 	}
 	if (v.drains_ml_s > 0.0 && item.drop_m3 > 0.0) { // (Stage 174) its outlet's stream's length before it breaks
@@ -169,30 +172,40 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			v.breaks_cm = drops::breaks_cm(of, g->tip_bore, v.drains_ml_s / (0.25 * PI * g->tip_bore * g->tip_bore));
 		}
 	}
-	if (item.drips_m3_s > 0.0 || item.owed_m3 > 0.0 || !item.falling.empty()) { // (Stage 174) its drops
-		// (volumes of all that is in a drop: what is owed and what falls are counted of the liquid itself)
+	if (item.drips_m3_s > 0.0 || item.owed_m3 > 0.0) { // (Stage 174) its drops
+		// (volumes of all that is in a drop: what is owed is counted of the liquid itself)
 		const double all = 1e6 / item.drop_share;
 		v.drips_ml_s = item.drips_m3_s * all;
 		v.hangs_ml = item.owed_m3 * all;
 		v.drop_ml = item.drop_m3 * 1e6;
 		v.drop_rim_cm = item.drop_rim_cm;
-		for (const Item::Falling &f : item.falling) {
-			v.falling.push_back(ItemView::Falling{ f.m3 * all, static_cast<double>(world().ticks() - f.left) / TICKS_PER_SECOND, static_cast<double>(f.lands - f.left) / TICKS_PER_SECOND });
-		}
 	}
-	for (const Item::Streamed &s : item.streamed) { // (Stage 174, The air between)
-		v.streamed.push_back(ItemView::Streamed{ s.m3_s * 1e6, static_cast<double>(world().ticks() - s.began) / TICKS_PER_SECOND,
-			s.ended < 0 ? -1.0 : static_cast<double>(world().ticks() - s.ended) / TICKS_PER_SECOND, s.head_cm });
+	for (const Item::Aloft &a : item.aloft) { // (Stage 174, The air between)
+		ItemView::Aloft out;
+		out.ml = a.all_m3 * 1e6;
+		out.began_s = static_cast<double>(world().ticks() - a.began) / TICKS_PER_SECOND;
+		out.ended_s = static_cast<double>(world().ticks() - a.ended) / TICKS_PER_SECOND;
+		out.falls_s = static_cast<double>(a.falls) / TICKS_PER_SECOND;
+		out.open = a.open;
+		out.drop = a.drop;
+		out.solid = a.solid;
+		out.head_cm = a.head_cm;
+		out.turn = a.turn;
+		out.cm_s = a.cm_s;
+		v.aloft.push_back(out);
 	}
-	if (item.pours_into >= 0 && item.inverted && item.pour.index >= 0) {
-		v.pours_ml_s = std::max(world().edges()[static_cast<size_t>(item.pour.index)].rate, 0.0) * 1e6;
+	v.lands_into = item.lands_into;
+	if (item.pours_into >= 0 && item.inverted) {
+		v.pours_ml_s = item.streams_m3_s * 1e6; // (what its mouth let go as a stream in the last step)
 	}
 	if (item.pours_into >= 0 && !item.inverted && shaped) {
 		if (const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml); g != nullptr) {
 			const ByHand p = by_hand(item, *g);
 			v.turn = p.turn;
 			v.head_cm = p.head_cm;
-			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : item.drips_m3_s > 0.0 ? 0.0 : p.runs_ml_s; // (Stage 174: in drops, no stream)
+			// (Stage 174: what its law passes now, as a stream; in drops, no stream. What is seen in the air is not by
+			// this but by what the lab has aloft)
+			v.pours_ml_s = item.pour_left_m3 >= 0.0 ? item.tilt * g->pour_ml_s : item.drips_m3_s > 0.0 ? 0.0 : p.runs_ml_s;
 			v.pours_solid_ml_s = item.pour_left_m3 >= 0.0 ? 0.0 : p.solids * 1e6;
 		}
 	}

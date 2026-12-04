@@ -265,10 +265,16 @@ ItemDebug Lab::debug(const std::string &id) const {
 				continue;
 			}
 			bool poured = false; // a drain that is a pour (Stage 28)
+			std::string with = world.cell_name(other);
 			for (const Item &u : m.items) {
 				poured = poured || (u.pours_into >= 0 && u.pour.index == static_cast<int32_t>(e));
+				// (Stage 174) what lands from the air of a vessel's pour, or leaves a vessel for it, is that vessel's pour
+				if (u.aloft_cell.index >= 0 && (u.lands.index == static_cast<int32_t>(e) || u.exits.index == static_cast<int32_t>(e))) {
+					poured = poured || u.pours_into >= 0 || u.lands_into >= 0;
+					with = other == u.aloft_cell ? u.id : with;
+				}
 			}
-			out.flows.push_back(FlowDebug{ world.cell_name(other), poured && p == static_cast<size_t>(Process::Drain) ? "pour" : PROCESS[p],
+			out.flows.push_back(FlowDebug{ with, poured && p == static_cast<size_t>(Process::Drain) ? "pour" : PROCESS[p],
 					sign * static_cast<double>(q) * JOULE_PER_QUANTUM / m.sim->step_seconds(), sign * g / m.sim->step_seconds() });
 		}
 	}

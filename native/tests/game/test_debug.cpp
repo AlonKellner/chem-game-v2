@@ -246,7 +246,7 @@ TEST_CASE("debug: a vessel's pressure, a pour as a pour (its kind, rate, cap and
 	REQUIRE_MESSAGE(l != nullptr, why);
 	must(*l, R"({"do": "invert", "item": "acid", "over": "flask"})");
 	must(*l, R"({"do": "cap", "item": "acid", "to": 0.5})");
-	REQUIRE(l->advance(2, why));
+	REQUIRE(l->advance(30, why)); // (Stage 174: half a second: what left its mouth first has had its fall, and lands)
 	const lab::ItemDebug acid = l->debug("acid");
 	const auto has = [](const lab::ItemDebug &d, const std::string &words) {
 		return std::any_of(d.facts.begin(), d.facts.end(), [&](const std::string &f) { return f.find(words) != std::string::npos; });

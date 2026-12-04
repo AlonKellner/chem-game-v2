@@ -41,6 +41,22 @@ lab::ItemView item(const lab::Lab &lab, const std::string &id) {
 	return lab::ItemView{};
 }
 
+// what of an item's is in the air: how many drops, and how much in all (mL)
+int drops_aloft(const lab::ItemView &v) {
+	int n = 0;
+	for (const lab::ItemView::Aloft &a : v.aloft) {
+		n += a.drop ? 1 : 0;
+	}
+	return n;
+}
+double ml_aloft(const lab::ItemView &v) {
+	double ml = 0.0;
+	for (const lab::ItemView::Aloft &a : v.aloft) {
+		ml += a.ml;
+	}
+	return ml;
+}
+
 // a burette of base over a flask of acid, its tap shut
 std::unique_ptr<lab::Ui> titration() {
 	auto ui = open("data/benches/titration.json");
@@ -65,7 +81,7 @@ TEST_CASE("drops: a burette's tap barely open delivers by the drop: the flask ga
 		const lab::ItemView burette = item(ui->lab(), "burette"), flask = item(ui->lab(), "flask");
 		law = std::max(law, burette.drips_ml_s);
 		most_hanging = std::max(most_hanging, burette.hangs_ml);
-		falling_seen += burette.falling.empty() ? 0 : 1;
+		falling_seen += drops_aloft(burette) > 0 ? 1 : 0;
 		CHECK(burette.drains_ml_s == 0.0); // no stream
 		if (flask.condensed_ml > was + 1e-9) {
 			gains.push_back(flask.condensed_ml - was);
@@ -89,14 +105,11 @@ TEST_CASE("drops: a burette's tap barely open delivers by the drop: the flask ga
 	CHECK(falling_seen > 0);
 	CHECK(most_hanging < burette.drop_ml);
 	CHECK(most_hanging > 0.5 * burette.drop_ml);
-	// in all, what the law passed, to a drop: gone from the burette, less the drop that hangs and the one that falls
-	const double delivered = static_cast<double>(gains.size()) * burette.drop_ml;
-	double in_air = 0.0;
-	for (const lab::ItemView::Falling &f : burette.falling) {
-		in_air += f.ml;
-	}
+	// in all, what the law passed, to a drop: gone from the burette what has landed and what is in the air (a drop
+	// that has left is the burette's no more; the one that hangs is, still)
+	const double delivered = static_cast<double>(gains.size()) * burette.drop_ml, in_air = ml_aloft(burette);
 	CHECK(delivered + burette.hangs_ml + in_air == doctest::Approx(law * 20.0).epsilon(0.02));
-	CHECK(burette_at_first - burette.condensed_ml == doctest::Approx(delivered).epsilon(0.03)); // (what hangs and what falls is the burette's still)
+	CHECK(burette_at_first - burette.condensed_ml == doctest::Approx(delivered + in_air).epsilon(0.03));
 	CHECK_FALSE(ui->lab().failed());
 	// shut: the drop that hangs stays; no more lands (but one still falling)
 	must(*ui, R"({"do": "cap", "item": "burette", "to": 0})");
@@ -121,12 +134,13 @@ TEST_CASE("drops: opened wide a burette streams: over the rate its tip lets go o
 		const lab::ItemView burette = item(ui->lab(), "burette"), flask = item(ui->lab(), "flask");
 		CHECK(burette.drips_ml_s == 0.0);
 		CHECK(burette.hangs_ml == 0.0);
-		CHECK(burette.falling.empty());
+		CHECK(drops_aloft(burette) == 0);
 		CHECK(burette.drains_ml_s > 0.44); // over its tip's 0.44 mL/s
 		gained += flask.condensed_ml > was ? 1 : 0;
 		was = flask.condensed_ml;
 	}
-	CHECK(gained == 120); // at every frame
+	CHECK(gained > 100); // at every frame, once its first has had its fall
+	CHECK(gained < 120);
 	// between: as the tap is turned down the stream becomes drops at that rate, with no gap in what is delivered
 	double least_stream = 1.0e9, most_drip = 0.0;
 	for (double to = 1.0; to > 0.01; to *= 0.9) {
@@ -154,7 +168,7 @@ TEST_CASE("drops: a lab saved with a drop hanging and a drop falling carries on 
 	for (int f = 0; f < 2000 && !found; ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::ItemView burette = item(ui->lab(), "burette");
-		found = !burette.falling.empty() && burette.hangs_ml > 0.0;
+		found = drops_aloft(burette) > 0 && burette.hangs_ml > 0.0;
 	}
 	REQUIRE(found);
 	const std::string saved = ui->lab().save();
@@ -164,9 +178,10 @@ TEST_CASE("drops: a lab saved with a drop hanging and a drop falling carries on 
 	CHECK(again->digest() == ui->lab().digest());
 	const lab::ItemView before = item(ui->lab(), "burette"), after = item(*again, "burette");
 	CHECK(after.hangs_ml == before.hangs_ml);
-	REQUIRE(after.falling.size() == before.falling.size());
-	CHECK(after.falling[0].ml == before.falling[0].ml);
-	CHECK(after.falling[0].falls_s == before.falling[0].falls_s);
+	REQUIRE(after.aloft.size() == before.aloft.size());
+	CHECK(after.aloft[0].ml == before.aloft[0].ml);
+	CHECK(after.aloft[0].falls_s == before.aloft[0].falls_s);
+	CHECK(after.aloft[0].began_s == before.aloft[0].began_s);
 	// (ten seconds on, each by its own steps)
 	REQUIRE_MESSAGE(ui->lab().run(600 * chem::STEP_TICKS, why), why);
 	REQUIRE_MESSAGE(again->run(600 * chem::STEP_TICKS, why), why);
@@ -228,61 +243,100 @@ TEST_CASE("drops: a vessel held barely past where its lip lets go drips: drops o
 	CHECK_FALSE(ui->lab().failed());
 }
 
-TEST_CASE("drops: a stream is kept as it left its tip: from when it began there and, the tap shut, until its last has had its fall to the flask; what it passes is the flask's at once; saved with it in the air, a lab carries on with it (Stage 174)") {
+TEST_CASE("drops: a stream's liquid is in the air for its fall: opened, the burette loses it at once and the flask gains nothing until its first has landed; shut, the flask gains on until its last has; none is made or lost on the way, and a lab saved with it in the air carries on with it (Stage 174)") {
 	auto ui = titration();
+	const double burette_at_first = item(ui->lab(), "burette").condensed_ml, flask_at_first = item(ui->lab(), "flask").condensed_ml;
 	must(*ui, R"({"do": "cap", "item": "burette", "to": 1})");
-	ui->frame(1.0 / 60.0);
-	lab::ItemView burette = item(ui->lab(), "burette");
-	REQUIRE(burette.streamed.size() == 1);
-	CHECK(burette.streamed[0].ended_s < 0.0); // it runs
-	CHECK(burette.streamed[0].began_s == doctest::Approx(1.0 / 60.0).epsilon(0.05));
-	CHECK(burette.streamed[0].ml_s == doctest::Approx(burette.drains_ml_s).epsilon(1.0e-9));
-	double was = item(ui->lab(), "flask").condensed_ml;
-	for (int f = 0; f < 29; ++f) {
+	int before_first = 0;
+	bool landed = false;
+	double falls_s = 0.0;
+	for (int f = 0; f < 30; ++f) {
 		ui->frame(1.0 / 60.0);
-		const double now = item(ui->lab(), "flask").condensed_ml;
-		CHECK(now > was); // (the flask's at once, at every frame)
-		was = now;
+		const lab::ItemView burette = item(ui->lab(), "burette"), flask = item(ui->lab(), "flask");
+		REQUIRE_FALSE(burette.aloft.empty());
+		falls_s = burette.aloft.front().falls_s;
+		CHECK(burette.condensed_ml < burette_at_first); // it has left the burette
+		const bool gained = flask.condensed_ml > flask_at_first + 1.0e-9;
+		CHECK_FALSE((landed && !gained));
+		landed = landed || gained;
+		before_first += landed ? 0 : 1;
+		// nothing made or lost: what the burette lost is in the air or in the flask (acid and base make water of it: to
+		// a hundredth of a millilitre)
+		CHECK(std::fabs((burette_at_first - burette.condensed_ml) - (flask.condensed_ml - flask_at_first) - ml_aloft(burette)) < 0.03);
+		// in the order it left, one after another with no time between: one stream
+		for (size_t k = 1; k < burette.aloft.size(); ++k) {
+			CHECK(burette.aloft[k].began_s == doctest::Approx(burette.aloft[k - 1].ended_s).epsilon(1.0e-9));
+		}
+		CHECK(burette.aloft.back().open);
 	}
-	burette = item(ui->lab(), "burette");
-	REQUIRE(burette.streamed.size() == 1);
-	CHECK(burette.streamed[0].began_s == doctest::Approx(0.5).epsilon(0.05));
-	// shut: it has ended at the tip, and is in the air still
+	MESSAGE("its fall " << falls_s << " s; the flask gained nothing for " << before_first << " frames");
+	REQUIRE(landed);
+	CHECK(falls_s > 0.03);
+	CHECK(falls_s < 0.4);
+	CHECK(before_first >= static_cast<int>(falls_s * 60.0) - 1); // a fall's time, to a frame
+	CHECK(before_first <= static_cast<int>(falls_s * 60.0) + 2);
+	// shut: nothing more leaves; what is in the air lands, for a fall's time
 	must(*ui, R"({"do": "cap", "item": "burette", "to": 0})");
 	ui->frame(1.0 / 60.0);
-	burette = item(ui->lab(), "burette");
-	REQUIRE(burette.streamed.size() == 1);
-	CHECK(burette.streamed[0].ended_s == doctest::Approx(1.0 / 60.0).epsilon(0.05));
-	CHECK(burette.streamed[0].ml_s > 0.44);
-	CHECK(burette.drains_ml_s == 0.0);
-	const double shut = item(ui->lab(), "flask").condensed_ml;
+	const double burette_shut = item(ui->lab(), "burette").condensed_ml;
+	REQUIRE_FALSE(item(ui->lab(), "burette").aloft.empty());
+	CHECK_FALSE(item(ui->lab(), "burette").aloft.back().open);
 	const std::string saved = ui->lab().save();
 	std::string why;
 	std::unique_ptr<lab::Lab> again = lab::Lab::load(saved, why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(again->digest() == ui->lab().digest());
-	const lab::ItemView after = item(*again, "burette");
-	REQUIRE(after.streamed.size() == 1);
-	CHECK(after.streamed[0].ml_s == burette.streamed[0].ml_s);
-	CHECK(after.streamed[0].began_s == burette.streamed[0].began_s);
-	CHECK(after.streamed[0].ended_s == burette.streamed[0].ended_s);
-	// its last has its fall: kept some steps, gone within a third of a second, and never back (each lab by its own
-	// steps, the same)
-	int kept = 0;
-	bool gone = false;
-	for (int f = 0; f < 30; ++f) {
+	REQUIRE(item(*again, "burette").aloft.size() == item(ui->lab(), "burette").aloft.size());
+	int landing = 0;
+	double was = item(ui->lab(), "flask").condensed_ml;
+	for (int f = 0; f < 60; ++f) {
 		REQUIRE_MESSAGE(ui->lab().run(chem::STEP_TICKS, why), why);
 		REQUIRE_MESSAGE(again->run(chem::STEP_TICKS, why), why);
-		const bool in_air = !item(ui->lab(), "burette").streamed.empty();
-		CHECK_FALSE((gone && in_air));
-		kept += in_air ? 1 : 0;
-		gone = gone || !in_air;
+		const double now = item(ui->lab(), "flask").condensed_ml;
+		landing += now > was + 1.0e-9 ? 1 : 0;
+		was = now;
 	}
-	CHECK(kept >= 2);
-	CHECK(kept < 20);
-	CHECK(std::fabs(item(ui->lab(), "flask").condensed_ml - shut) < 1.0e-4); // nothing more lands: it had landed as it left
-	CHECK(item(*again, "burette").streamed.empty());
+	CHECK(landing >= static_cast<int>(falls_s * 60.0) - 1);
+	CHECK(landing <= static_cast<int>(falls_s * 60.0) + 3);
+	CHECK(item(ui->lab(), "burette").aloft.empty());
+	CHECK(std::fabs(item(ui->lab(), "burette").condensed_ml - burette_shut) < 1.0e-4); // (the burette lost nothing more)
+	CHECK(std::fabs((burette_at_first - burette_shut) - (item(ui->lab(), "flask").condensed_ml - flask_at_first)) < 0.01);
 	CHECK(again->digest() == ui->lab().digest());
+	CHECK_FALSE(ui->lab().failed());
+}
+
+TEST_CASE("drops: a pour ended with its stream in the air: the vessel is its own again at once, and what was in the air lands all the same; a lab that lets nothing go through the air has no cell for it (Stage 174)") {
+	auto ui = open("data/benches/demo.json");
+	const size_t cells_at_first = ui->lab().save().size(); // (a save's length: no cell more, no word more)
+	must(*ui, R"({"do": "pour", "from": "acid", "to": "beaker", "ml": 20})"); // a script's pour: an amount, within its command
+	CHECK(item(ui->lab(), "beaker").condensed_ml > 19.0);
+	CHECK(item(ui->lab(), "acid").aloft.empty());
+	CHECK(ui->lab().save().find("~aloft") == std::string::npos);
+	(void)cells_at_first;
+	// held and turned well past its lip: a stream; ended while its liquid is in the air
+	must(*ui, R"({"do": "hold", "item": "acid", "over": "beaker"})");
+	double rate = 0.6;
+	for (; rate < 1.0; rate += 0.002) {
+		must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(rate) + "}");
+		ui->frame(1.0 / 60.0);
+		if (item(ui->lab(), "acid").pours_ml_s > 5.0) {
+			break;
+		}
+	}
+	REQUIRE(rate < 1.0);
+	const lab::ItemView pouring = item(ui->lab(), "acid");
+	REQUIRE(ml_aloft(pouring) > 0.0);
+	const double in_all = pouring.condensed_ml + item(ui->lab(), "beaker").condensed_ml + ml_aloft(pouring);
+	must(*ui, R"({"do": "pour", "from": "acid", "rate": 0})");
+	must(*ui, R"({"do": "unpour", "item": "acid"})");
+	CHECK(item(ui->lab(), "acid").pours_into < 0);
+	CHECK(ml_aloft(item(ui->lab(), "acid")) > 0.0); // in the air still
+	for (int f = 0; f < 40; ++f) {
+		ui->frame(1.0 / 60.0);
+	}
+	CHECK(item(ui->lab(), "acid").aloft.empty());
+	CHECK(item(ui->lab(), "acid").condensed_ml + item(ui->lab(), "beaker").condensed_ml == doctest::Approx(in_all).epsilon(1.0e-4));
+	CHECK(ui->lab().save().find("~aloft") != std::string::npos);
 	CHECK_FALSE(ui->lab().failed());
 }
 
@@ -303,7 +357,7 @@ TEST_CASE("drops: what stood out over a lip toward its next drop is drawn back b
 	for (int f = 0; f < 600 && !found; ++f) {
 		ui->frame(1.0 / 60.0);
 		const lab::ItemView acid = item(ui->lab(), "acid");
-		found = acid.falling.empty() && acid.hangs_ml > 0.4 * acid.drop_ml;
+		found = drops_aloft(acid) == 0 && acid.hangs_ml > 0.4 * acid.drop_ml;
 	}
 	REQUIRE(found);
 	const double in_beaker = item(ui->lab(), "beaker").condensed_ml, in_acid = item(ui->lab(), "acid").condensed_ml;

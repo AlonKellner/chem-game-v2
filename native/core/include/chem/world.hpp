@@ -232,6 +232,11 @@ struct CellMeta {
 	// so what crosses to it is no heat): what a liquid gives up falling from one vessel's surface to another's, and
 	// takes pushed up, crosses its edges (Z1).
 	bool gravity = false;
+	// (Stage 174, GAME_SPEC §6, The air between) A cell its liquid only passes through: the air between a pouring lip
+	// or a tip and the vessel under it, where what has left is until it lands. What it holds as a step ends is the
+	// flow of those steps, not a state of its own: the step's guide leaves its liquid out, as a cell's whose drain
+	// takes all of it each step.
+	bool passing = false;
 	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) The reservoir of the surface's work (one a world, made with
 	// its first tube; at WORK_KELVIN): what wetting the glass gives a liquid's end as it moves along a tube, and takes
 	// back as the liquid draws off it, crosses its edges (Y1).
@@ -584,6 +589,7 @@ public:
 		Builder &set_boundary(CellId cell, bool frozen, bool retired);
 		// (Stage 94) a reservoir marked gravity's (a saved world's), and a cell's floor's height, m
 		Builder &set_gravity(CellId cell);
+		Builder &set_passing(CellId cell); // (Stage 174) a cell its liquid only passes through (a saved world's)
 		Builder &set_surface(CellId cell); // (Stage 100) a reservoir marked the surface's (a saved world's)
 		// (Stage 101, GAME_SPEC §6, The room's pressure) the world's room pressure, Pa (refused at build unless from 1 kPa
 		// to 1 MPa); one atmosphere unless set

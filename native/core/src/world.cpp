@@ -288,6 +288,13 @@ World::Builder &World::Builder::set_gravity(CellId cell) {
 	return *this;
 }
 
+World::Builder &World::Builder::set_passing(CellId cell) {
+	if (cell.index >= 0 && static_cast<size_t>(cell.index) < meta_.size()) {
+		meta_[static_cast<size_t>(cell.index)].passing = true;
+	}
+	return *this;
+}
+
 World::Builder &World::Builder::set_room_pressure(double pascal) {
 	room_ = pascal;
 	return *this;

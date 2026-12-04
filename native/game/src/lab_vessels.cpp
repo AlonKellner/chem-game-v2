@@ -8,11 +8,9 @@ auto Lab::Impl::set_outlets() -> void {
 	for (Item &x : items) {
 		const glass::Vessel *g = outlet_of(x);
 		if (g == nullptr || x.drains_to < 0 || x.place != Place::On) {
-			if (g != nullptr && x.pours_into < 0 && (x.owed_m3 != 0.0 || !x.falling.empty() || !x.streamed.empty())) {
-				// (Stage 174) nothing stands under its tip: no drop hangs or falls (what had not landed is in it still)
+			if (g != nullptr && x.pours_into < 0 && x.owed_m3 != 0.0) {
+				// (Stage 174) nothing stands under its tip: no drop hangs there (it is in it still; what has left it is aloft)
 				x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
-				x.falling.clear();
-				x.streamed.clear();
 			}
 			continue;
 		}
@@ -54,9 +52,16 @@ auto Lab::Impl::set_outlets() -> void {
 		if (g->frit_area > 0.0 || !(g->tip_bore > 0.0)) {
 			world().set_drain(edge, rate, 0.0, 0.0);
 		} else {
-			world().set_drain(edge, dripped(x, rate, 1.0, g->tip_bore, 0.5 * g->tip_bore + TIP_GLASS, x.drains_to), 0.0, 0.0);
+			// (The air between) through the air, landing when its fall is over: the outlet's own drain carries nothing
+			Outflow out;
+			out.law = rate;
+			out.bore_cm = g->tip_bore;
+			out.rim_cm = 0.5 * g->tip_bore + TIP_GLASS;
+			aired(x, out, world().edges()[static_cast<size_t>(edge.index)].a, x.drains_to);
+			world().set_drain(edge, 0.0, 0.0, 0.0);
 		}
 	}
+	air_lands(); // (after the pours and the outlets: what is aloft of a vessel neither saw to)
 }
 
 auto Lab::Impl::shape_of(const glass::Vessel *g) -> const Shape & {

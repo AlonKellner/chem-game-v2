@@ -4,6 +4,7 @@
 #include "lab/lab.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/optics_trace.hpp"
+#include "lab/stream.hpp"
 #include "lab/ui.hpp"
 
 #include <doctest/doctest.h>
@@ -15,6 +16,7 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -115,6 +117,17 @@ lab::ItemView item(const lab::LabView &view, const std::string &id) {
 	}
 	FAIL("no item " << id);
 	return lab::ItemView{};
+}
+
+// the drops of an item's that are in the air, the first to leave first
+std::vector<lab::ItemView::Aloft> drops_of(const lab::ItemView &v) {
+	std::vector<lab::ItemView::Aloft> out;
+	for (const lab::ItemView::Aloft &a : v.aloft) {
+		if (a.drop) {
+			out.push_back(a);
+		}
+	}
+	return out;
 }
 
 // the demo's bottle of acid held over its beaker and turned, a thousandth of its tilt at a time, until its lip lets
@@ -252,9 +265,9 @@ TEST_CASE("stream: an open burette's stream falls from its tip onto the middle o
 			}
 			++broken;
 			CHECK(std::fabs(ball.cx() - flask.cx()) < 1.0f);
-			CHECK(ball.y > was); // each lower than the one after it
+			CHECK(ball.y + 0.5f * ball.h > was); // each lower than the one after it (their middles: a drop grows out of the thread's end)
 			CHECK(ball.foot() <= surface + 0.5f);
-			was = ball.y;
+			was = ball.y + 0.5f * ball.h;
 			lowest = ball.foot();
 		}
 		CHECK(broken >= 3);
@@ -304,12 +317,12 @@ TEST_CASE("stream: a dripping burette's drop hangs at its tip, a ball of what is
 			CHECK(hangs.body < 0);
 			was = 0.0f;
 		}
-		if (!burette.falling.empty()) {
+		if (!drops_of(burette).empty()) {
 			REQUIRE(falls.body >= 0);
 			++fell;
 			// under the tip by what it has fallen, g t^2 / 2, and not past the surface it lands on
 			const double cm_per_px = static_cast<double>(scene.table[static_cast<size_t>(L::HEADER_VECS + falls.body * L::BODY_VECS + L::FORM) * 4 + 1]);
-			const float fallen = static_cast<float>(0.5 * 980.665 * burette.falling[0].since_s * burette.falling[0].since_s / cm_per_px);
+			const float fallen = static_cast<float>(0.5 * 980.665 * drops_of(burette)[0].began_s * drops_of(burette)[0].began_s / cm_per_px);
 			const float surface = surface_row(scene, "flask");
 			// (its box: its radius more above and below the ball)
 			CHECK(falls.foot() - 0.5f * falls.w <= surface + 1.0f);
@@ -377,7 +390,7 @@ TEST_CASE("stream: a hand's weak stream breaks before it lands, its lower part d
 	CHECK(weakest < 4.0);
 }
 
-TEST_CASE("stream: what a lip's law owes its next drop stands out over the lip, one body with its vessel's liquid, the further the nearer the drop is to whole and no further than its liquid's own length; no ball hangs there; a drop that has left is in the air under it, over the middle of the beaker (Stage 174)") {
+TEST_CASE("stream: what a lip's law owes its next drop stands out over the lip, one body with its vessel's liquid, as far as holds it; no ball hangs there; a drop that has left is in the air, on its way down to the beaker (Stage 174)") {
 	auto ui = open("data/benches/demo.json");
 	lets_go(*ui);
 	int stood = 0, fell = 0, sank = 0;
@@ -396,22 +409,27 @@ TEST_CASE("stream: what a lip's law owes its next drop stands out over the lip, 
 			REQUIRE(out.any);
 			++stood;
 			CHECK(out.grouped);
-			CHECK(out.reaches == doctest::Approx(std::min(acid.hangs_ml / acid.drop_ml, 1.0) * acid.capillary_cm).epsilon(1.0e-6));
+			// as long as an ellipsoid of the lip's section that holds what is owed: what the drop is as it leaves
+			const lab::glass::Vessel *bottle = lab::glass::find(acid.glassware, acid.nominal_ml);
+			REQUIRE(bottle != nullptr);
+			const lab::stream::Exit lip = lab::stream::lip(*bottle, 1, acid.turn, acid.head_cm, 0.0);
+			CHECK(out.reaches == doctest::Approx(acid.hangs_ml / (2.0 / 3.0 * 3.14159265358979 * lip.a0 * lip.b0)).epsilon(1.0e-6));
 			furthest = std::max(furthest, out.reaches);
 		} else {
 			CHECK_FALSE(out.any);
 		}
 		const Box falls = box(scene, "acid~drop1");
-		if (!acid.falling.empty()) {
+		if (!drops_of(acid).empty()) {
 			REQUIRE(falls.body >= 0);
 			++fell;
-			CHECK(std::fabs(falls.cx() - box(scene, "beaker").cx()) < 1.5f);
-			CHECK(falls.foot() - 0.5f * falls.w <= surface_row(scene, "beaker") + 1.0f);
-			if (acid.falling[0].since_s > since_was && since_was > 0.0) {
+			// (it leaves from over the lip and comes round to the beaker's middle: between the two, no further)
+			CHECK(std::fabs(falls.cx() - box(scene, "beaker").cx()) < 12.0f);
+			CHECK(falls.foot() - 0.5f * falls.w <= surface_row(scene, "beaker") + 2.0f);
+			if (drops_of(acid)[0].began_s > since_was && since_was > 0.0) {
 				sank += falls.y > drop_was ? 1 : 0; // the same drop, a frame on: lower
 			}
 			drop_was = falls.y;
-			since_was = acid.falling[0].since_s;
+			since_was = drops_of(acid)[0].began_s;
 		} else {
 			CHECK(falls.body < 0);
 			since_was = 0.0;
@@ -421,8 +439,8 @@ TEST_CASE("stream: what a lip's law owes its next drop stands out over the lip, 
 	CHECK(stood > 300);
 	CHECK(fell >= 6);
 	CHECK(sank >= fell / 2);
-	CHECK(furthest > 0.7 * capillary);
-	CHECK(furthest <= capillary * (1.0 + 1.0e-9));
+	CHECK(furthest > 0.7 * capillary); // (some millimetres: about its liquid's own length, and no centimetre)
+	CHECK(furthest < 1.0);
 	// the pass follows its rays as the truth does (O9)
 	const lab::OpticsScene &scene = ui->optics();
 	// (with the bottle's mouth about it: it stands at the bottle's rim, where some rays graze the meeting of the rim's
@@ -435,100 +453,122 @@ TEST_CASE("stream: what a lip's law owes its next drop stands out over the lip, 
 	CHECK_FALSE(ui->lab().failed());
 }
 
-TEST_CASE("stream: a hand's stream begins at the lip and its front falls to the surface frame by frame; stopped, it ends at the lip and what of it is in the air falls on from its top, its foot on the surface as it was, until its last has landed (Stage 174)") {
+// ctest: threads 2
+TEST_CASE("stream: at a hundredth of the clock's speed a pour is smooth from frame to frame: its stream comes out of the lip and its front goes down a little each frame, never back and never all at once; stopped, it leaves the lip and falls on from where it was, its top going down; nothing is drawn that the lab has not in the air, nothing in the air is not drawn, and the beaker gains nothing before the front has landed (Stage 174)") {
 	auto ui = open("data/benches/demo.json");
 	const double at = lets_go(*ui);
-	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(at + 0.05) + "}");
-	float was = 0.0f, axis = 0.0f;
-	int in_air = 0, landed = -1;
+	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(at - 0.05) + "}");
 	for (int f = 0; f < 60; ++f) {
 		ui->frame(1.0 / 60.0);
-		const lab::OpticsScene &scene = ui->optics();
-		const lab::ItemView acid = item(ui->lab().view(), "acid");
-		REQUIRE(acid.pours_ml_s > 8.0); // a stream that runs whole
-		const Fall stream = fall(scene, "acid");
-		REQUIRE(stream.any);
-		CHECK(stream.grouped);
-		const float surface = surface_row(scene, "beaker");
-		CHECK(stream.land <= surface + 1.5f);
-		if (landed < 0 && stream.land < surface - 1.5f) {
-			// its front in the air: lower at every frame, and under its lip by no more than a fall from there in the time
-			// (at the most a metre a second as it left)
-			++in_air;
-			CHECK(stream.land > was + 0.5f);
-			REQUIRE(acid.streamed.size() == 1);
-			const double seconds = acid.streamed[0].began_s;
-			CHECK(stream.reaches <= 100.0 * seconds + 0.5 * 980.665 * seconds * seconds + 1.0e-6);
-			CHECK(stream.reaches >= 0.5 * 980.665 * seconds * seconds);
-		} else if (landed < 0) {
-			landed = f;
-		} else {
-			CHECK(std::fabs(stream.land - surface) < 1.5f); // landed: on the surface from then on
-		}
-		was = stream.land;
-		axis = stream.axis;
 	}
-	MESSAGE("its front in the air " << in_air << " frames");
-	CHECK(in_air >= 3);
-	REQUIRE(landed > 0);
-	CHECK(landed < 20);
-	// the pass follows a stream cut short as the truth does (O9): begun again, its front a few frames down
-	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(at - 0.05) + "}");
-	for (int f = 0; f < 40; ++f) {
-		ui->frame(1.0 / 60.0);
-	}
-	CHECK(item(ui->lab().view(), "acid").streamed.empty());
-	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(at + 0.05) + "}");
-	for (int f = 0; f < 3; ++f) {
-		ui->frame(1.0 / 60.0);
-	}
+	REQUIRE(item(ui->lab().view(), "acid").aloft.empty());
 	{
-		const lab::OpticsScene &scene = ui->optics();
-		const Fall cut = fall(scene, "acid");
-		REQUIRE(cut.any);
-		CHECK(cut.land < surface_row(scene, "beaker") - 3.0f);
-		const Box body = box(scene, "acid~stream");
-		CHECK(lab::check_O9(scene, static_cast<int>(body.x) - 2, static_cast<int>(body.y) - 2, static_cast<int>(body.x + body.w) + 3, static_cast<int>(body.y + body.h) + 3, 1) == "");
+		// the clock a hundred times slower
+		float x = 0, y = 0;
+		REQUIRE(ui->locate("speed:0.01", x, y));
+		ui->pointer(x, y, false);
+		ui->pointer(x, y, true);
+		ui->pointer(x, y, false);
 	}
-	for (int f = 0; f < 40; ++f) {
-		ui->frame(1.0 / 60.0);
-	}
-	// stopped at the lip: nothing passes
-	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(at - 0.05) + "}");
-	int tails = 0, sank = 0;
-	bool gone = false;
-	float top_was = 0.0f;
-	for (int f = 0; f < 40; ++f) {
-		ui->frame(1.0 / 60.0);
-		const lab::OpticsScene &scene = ui->optics();
-		const lab::ItemView acid = item(ui->lab().view(), "acid");
-		CHECK(acid.pours_ml_s == 0.0);
-		CHECK(box(scene, "acid~stream").body < 0); // nothing at the lip
-		const Box tail = box(scene, "acid~tail0");
-		if (tail.body >= 0) {
-			CHECK_FALSE(gone);
-			++tails;
-			const float surface = surface_row(scene, "beaker");
-			// its top goes down (from its shoulder's foot, once its last is round the shoulder: a frame or two)
-			CHECK(tail.y > top_was - 0.01f);
-			sank += tail.y > top_was + 0.5f ? 1 : 0;
-			CHECK(std::fabs(tail.cx() - axis) < 0.8f); // on the axis its stream fell on
-			CHECK(std::fabs(tail.foot() - surface) < 2.0f + tail.w); // its foot on the surface still (its box: its width more about it)
-			if (tails == 1) {
-				CHECK(tail.h > 20.0f); // a frame after it ended its top has not gone far: most of its fall is in the air still
-			}
-			top_was = tail.y;
-			if (tails == 2) {
-				CHECK(lab::check_O9(scene, static_cast<int>(tail.x) - 2, static_cast<int>(tail.y) - 2, static_cast<int>(tail.x + tail.w) + 3, static_cast<int>(tail.y + tail.h) + 3, 1) == "");
-			}
-		} else {
-			gone = gone || tails > 0;
+	const double beaker_at_first = item(ui->lab().view(), "beaker").condensed_ml;
+	// what is drawn of the acid in the air: every body of it, its rows on the screen
+	struct Seen {
+		int bodies = 0;
+		float foot = -1.0e9f, loose_top = 1.0e9f;
+	};
+	const auto seen = [&](const lab::OpticsScene &scene) {
+		Seen s;
+		std::vector<std::string> names{ "acid~stream" };
+		for (int n = 0; n < 8; ++n) {
+			names.push_back("acid~tail" + std::to_string(n));
+			names.push_back("acid~drop" + std::to_string(n + 1));
 		}
+		for (int n = 0; n < 16; ++n) {
+			names.push_back("acid~broken" + std::to_string(n));
+		}
+		for (const std::string &name : names) {
+			const Box b = box(scene, name);
+			if (b.body < 0) {
+				continue;
+			}
+			++s.bodies;
+			s.foot = std::max(s.foot, b.foot());
+			s.loose_top = name != "acid~stream" ? std::min(s.loose_top, b.y) : s.loose_top;
+		}
+		return s;
+	};
+	int frames_aloft = 0, undrawn = 0, ghosts = 0, back = 0, jumps = 0, early = 0, loose_back = 0, loose_frames = 0, landed_at = -1, checked = 0;
+	float foot_was = 0.0f, loose_was = 0.0f, most_step = 0.0f;
+	bool began = false;
+	const auto frame = [&](int f, bool pouring) {
+		ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = ui->optics();
+		const lab::ItemView acid = item(ui->lab().view(), "acid"), beaker = item(ui->lab().view(), "beaker");
+		const Seen now = seen(scene);
+		double oldest_s = 0.0, least_falls = 1.0e9;
+		bool in_air = false;
+		for (const lab::ItemView::Aloft &a : acid.aloft) {
+			oldest_s = std::max(oldest_s, a.began_s);
+			least_falls = std::min(least_falls, a.falls_s);
+			in_air = in_air || a.ended_s < a.falls_s - 1.0e-9;
+		}
+		frames_aloft += in_air ? 1 : 0;
+		undrawn += in_air && now.bodies == 0 ? 1 : 0;
+		ghosts += !in_air && !(acid.hangs_ml > 0.0) && now.bodies > 0 ? 1 : 0;
+		const bool gained = beaker.condensed_ml > beaker_at_first + 1.0e-6;
+		early += !began && gained && oldest_s < least_falls - 2.0e-4 ? 1 : 0;
+		if (gained && !began) {
+			landed_at = f;
+		}
+		began = began || gained;
+		if (now.bodies > 0 && foot_was > 0.0f) {
+			// its lowest: never back up (to half a pixel: a body's box is its liquid's and a little), never down by more
+			// than a fall could take it in a frame
+			back += now.foot < foot_was - 0.5f ? 1 : 0;
+			jumps += now.foot > foot_was + 2.5f ? 1 : 0;
+			most_step = std::max(most_step, now.foot - foot_was);
+		}
+		foot_was = now.bodies > 0 ? now.foot : 0.0f;
+		if (!pouring && now.loose_top < 1.0e8f) {
+			// what has left the lip for good: its top never back up
+			++loose_frames;
+			loose_back += loose_was > 0.0f && now.loose_top < loose_was - 0.5f ? 1 : 0;
+			loose_was = now.loose_top;
+		}
+		// the pass follows its rays as the truth does (O9), its front in the air and its last in the air (with the
+		// bottle's mouth about it: some rays graze the rim's own meeting of surfaces, which O9 lets one in a hundred be)
+		if ((pouring && f == 400) || (!pouring && f == 300)) {
+			const Box body = box(scene, pouring ? "acid~stream" : "acid~tail0");
+			REQUIRE(body.body >= 0);
+			CHECK(lab::check_O9(scene, static_cast<int>(body.x) - 40, static_cast<int>(body.y) - 30, static_cast<int>(body.x + body.w) + 6, static_cast<int>(body.y + body.h) + 12, 1) == "");
+			++checked;
+		}
+	};
+	// turned past its lip: a stream begins
+	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(at + 0.05) + "}");
+	for (int f = 0; f < 1500; ++f) {
+		frame(f, true);
 	}
-	MESSAGE("its last in the air " << tails << " frames, lower at " << sank << " of them");
-	CHECK(tails >= 3);
-	CHECK(sank >= tails - 2);
-	CHECK(gone);
+	const int landed_pouring = landed_at;
+	// turned back under its lip: nothing more leaves
+	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(at - 0.05) + "}");
+	foot_was = 0.0f;
+	for (int f = 0; f < 1700; ++f) {
+		frame(f, false);
+	}
+	MESSAGE("in the air " << frames_aloft << " frames: undrawn " << undrawn << ", drawn with nothing aloft " << ghosts << "; its lowest back up " << back << " times, down by more than 2.5 px " << jumps << " (the most in a frame " << most_step
+							  << " px); the beaker gained first at frame " << landed_pouring << ", early " << early << " frames; stopped, its top back up " << loose_back << " of " << loose_frames);
+	CHECK(frames_aloft > 2000);
+	CHECK(undrawn == 0);
+	CHECK(ghosts == 0);
+	CHECK(back == 0);
+	CHECK(jumps == 0);
+	CHECK(early == 0);
+	CHECK(landed_pouring > 300); // (its fall: a tenth of a second and more of the clock, a thousand frames or so)
+	CHECK(loose_frames > 500);
+	CHECK(loose_back == 0);
+	CHECK(checked == 2);
+	CHECK(item(ui->lab().view(), "acid").aloft.empty()); // and all of it has landed
 	CHECK_FALSE(ui->lab().failed());
 }
 

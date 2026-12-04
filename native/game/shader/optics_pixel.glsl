@@ -2663,10 +2663,20 @@ vec2 stream_radii(int at, float s, float fallen) {
 		return vec2(max(qa.x * round, 1.0e-6), max(qa.y * round, 1.0e-6));
 	}
 	float past = max(s - ql.x, 0.0);
-	float area = qa.x * qa.y / sqrt(1.0 + (past > 0.0 ? max(fallen, 0.0) : 0.0) / qa.z);
+	// (Stage 174) where it begins and its profile, in the patch after its own: its section's area as a share of the
+	// law's at eight places evenly along it, straight between them
+	vec4 n0 = shape_vec(at + 9);
+	vec4 n1 = shape_vec(at + 10);
+	float begins = shape_vec(at + 11).x;
+	float place = ql.y > begins ? clamp((s - begins) / (ql.y - begins), 0.0, 1.0) * 7.0 : 0.0;
+	float cell = min(floor(place), 6.0);
+	float lo = cell < 0.5 ? n0.x : (cell < 1.5 ? n0.y : (cell < 2.5 ? n0.z : (cell < 3.5 ? n0.w : (cell < 4.5 ? n1.x : (cell < 5.5 ? n1.y : n1.z)))));
+	float hi = cell < 0.5 ? n0.y : (cell < 1.5 ? n0.z : (cell < 2.5 ? n0.w : (cell < 3.5 ? n1.x : (cell < 4.5 ? n1.y : (cell < 5.5 ? n1.z : n1.w)))));
+	float share = max(lo + (hi - lo) * (place - cell), 0.0);
+	float area = share * qa.x * qa.y / sqrt(1.0 + (past > 0.0 ? max(fallen, 0.0) : 0.0) / qa.z);
 	float deep = sqrt(area) + (qa.x - sqrt(qa.x * qa.y)) * exp(-past / qa.w);
 	float thick = max(area / deep, ql.z);
-	float first = clamp(s / qa.y, 0.0, 1.0);
+	float first = clamp((s - begins) / qa.y, 0.0, 1.0);
 	float last = clamp((ql.y - s) / 0.03, 0.0, 1.0); // (0.03: STREAM_TAPER)
 	float nose = sqrt(first * last);
 	return vec2(max(deep * nose, 1.0e-6), max(thick * nose, 1.0e-6));

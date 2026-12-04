@@ -3,6 +3,7 @@
 #pragma once
 
 #include "lab/drops.hpp"
+#include "lab/stream.hpp"
 #include "lab/ui.hpp"
 
 #include "lab/flame.hpp"
@@ -481,12 +482,34 @@ struct Ui::Impl {
 	// pours at (`pour_aim`: the vessel's nominal volume in TILT_EMPTIES seconds, from TILT_LEAST to TILT_MOST mL/s),
 	// and back by what it is over. `tilt_pace`: that speed for the vessel in hand.
 	static constexpr double TILT_FAST = 1.0, TILT_SLOW = 0.06, TILT_NEAR = 2.0;
-	static constexpr double TILT_EMPTIES = 8.0, TILT_LEAST = 2.0, TILT_MOST = 40.0;
-	static double pour_aim(double nominal_ml) { return std::min(std::max(nominal_ml / TILT_EMPTIES, TILT_LEAST), TILT_MOST); }
 	double tilt_pace() const;
-	// (Stage 174) and back, let go: while its liquid runs (or leaves in drops) at TILT_BACK, so that what leaves it is
-	// its law's at each angle on the way back and is seen to die away; its liquid under the lip, faster the further
-	// under (TILT_BACK_NEAR cm under: all the way), to the whole way in UNTILT_SECONDS
+	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-04: "a full pour from any vessel with any liquid
+	// quantity should take 5 seconds of lab time until no liquid comes out ... starts slow, increases for 2.5 seconds,
+	// then decreases for 2.5 seconds until empty") Once its liquid runs, the hand pours all that is in it in
+	// POUR_SECONDS of the lab's clock: the rate it means at each moment a smooth step up over the first half and
+	// down over the second (`pour_means`, mL/s, of what was in it as it began to run), and the vessel turned to the
+	// tilt its law gives that rate at (Lab::pour_tilt), no faster than TILT_FAST. `pour_since`: the lab's seconds
+	// since it began to run (under nought: not yet); `pour_ml`: what was in it then.
+	static constexpr double POUR_SECONDS = 5.0;
+	double pour_since = -1.0, pour_ml = 0.0;
+	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
+	// out but what its lip keeps)
+	static constexpr double POUR_CATCHES = 0.25;
+	double pour_means(double left_ml) const {
+		const double half = 0.5 * POUR_SECONDS, on = std::min(std::max(pour_since / half, 0.0), 1.0), off = std::min(std::max((POUR_SECONDS - pour_since) / half, 0.0), 1.0);
+		const double at = std::min(on, off);
+		// what the plan has out by now: the step's own integral, up and then down
+		const double out = pour_since < half ? on * on * on - 0.5 * on * on * on * on : 1.0 - (off * off * off - 0.5 * off * off * off * off);
+		return std::max(pour_ml / half * at * at * (3.0 - 2.0 * at) + (left_ml - pour_ml * (1.0 - out)) / POUR_CATCHES, 0.0);
+	}
+	// and back, let go (the user, 2026-12-04: "I expect the liquid to simulate as if it's tilted back, slowing down
+	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
+	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
+	// seconds since), the vessel at the tilt its law gives that rate at; then, nothing running, upright at
+	// `untilt_pace`: slowly while drops still leave, faster the further its liquid is under the lip (TILT_BACK_NEAR cm
+	// under: all the way), to the whole way in UNTILT_SECONDS.
+	static constexpr double BACK_SECONDS = 0.6;
+	double back_since = -1.0, back_ml_s = 0.0;
 	double untilt_pace() const;
 	static constexpr double TILT_BACK = 0.05, TILT_BACK_NEAR = 0.5;
 	static constexpr double UNTILT_SECONDS = 0.6; // and back upright, let go
@@ -494,32 +517,14 @@ struct Ui::Impl {
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
 	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
-	static constexpr int TAILS_MOST = 2; // (Stage 174) and so many of its streams that have ended and not yet landed
+	static constexpr int TAILS_MOST = 6; // (Stage 174) and so many stretches of its streams in the air at once
 	static constexpr int BROKEN_MOST = 16; // and so many of the drops a stream has broken into, from where it breaks
-	// (Stage 172, GAME_SPEC §12.3, A stream) A stream over a lip, as one body with its vessel's liquid: `poured`, for a
-	// vessel held over another, its form (lab/optics_trace.hpp, trace::Stream: where it leaves, as deep as the lip
-	// is wet and as thick as the liquid stands over it) and how its path lies: `dip` the way it leaves under level
-	// (radians: nothing, but for a vessel turned past level, along its neck), `bend` its shoulder's radius (its
-	// speed's, v^2 / g, twice the head of that speed; no tighter than the stream is thick), `back` how far under the
-	// vessel's surface it begins behind the lip, `reach` how far from the lip, across the screen, it comes down (cm).
-	// A vessel turned and not yet running has the reach it will begin with. `stream_reach`: that from its lip's tip,
-	// the pivot it turns about (pixels).
-	struct Poured {
-		bool runs = false;
-		trace::Stream form;
-		double dip = 0.0, bend = 0.0, back = 0.0, reach = 0.0;
-		// (Stage 174) how far under its shoulder it runs before it breaks into drops (cm; lab/drops.hpp, breaks_cm, of
-		// the thread it is at its shoulder's foot), and its speed there (cm/s)
-		double breaks = 0.0, shoulder_cm_s = 0.0;
-		// (Stage 174, The air between) its speed over the lip (cm/s), and how far along it from the lip its shoulder's
-		// foot is, where it falls straight from (cm)
-		double lip_cm_s = 0.0, foot = 0.0;
-	};
+	// (Stage 172, GAME_SPEC §12.3, A stream; Stage 174: the stream's form and its path are the lab's model's,
+	// lab/stream.hpp) `stream_reach`: how far from its lip's tip, the pivot it turns about, a held vessel's stream
+	// comes down, across the screen (pixels): its lip as it is turned, and its stream's own reach from there (a vessel
+	// turned and not yet running has the reach it will begin with).
 	// how far a thread of the item's liquid, `across_cm` wide at `cm_s`, runs before it breaks (lab/drops.hpp, breaks_cm)
 	static double breaks_of(const ItemView &v, double across_cm, double cm_s);
-	// (Stage 174: `as_ml_s` over nought, the form it had running at that rate with `as_head_cm` over its lip, whatever
-	// runs now: a stream that has ended's, for what of it is in the air still)
-	Poured poured(int index, double as_ml_s = -1.0, double as_head_cm = 0.0) const;
 	static double stream_speed(double head_cm) { return std::sqrt(2.0 * contents::GRAVITY * std::max(head_cm, 0.05)); }
 	float stream_reach(int index) const;
 	static constexpr double STREAM_PI = 3.14159265358979323846;

@@ -3286,6 +3286,10 @@ void Simulation::guide_after() {
 	guide_conductance_.assign(cells, 0.0);
 	guide_drained_.assign(cells, 0);
 	guide_mouthed_.assign(cells, 0);
+	for (size_t c = 0; c < cells; ++c) {
+		// (Stage 174) a cell its liquid only passes through (the air of a pour): the same
+		guide_drained_[c] = world_.meta(CellId{ static_cast<int32_t>(c) }).passing ? 1 : 0;
+	}
 	const std::span<const Edge> edges = world_.edges();
 	for (const Edge &e : edges) {
 		// a cell whose drain takes all its liquid each step (a condenser's outlet): what liquid it holds as a step
