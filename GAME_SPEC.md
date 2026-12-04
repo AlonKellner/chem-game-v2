@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.167.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.169.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -3041,6 +3041,13 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   The truth sums every branch (linear in the surfaces met). The pass walks the first surface's branch and, as a third
   leg, the strongest later one (exact from the first frame); a correction's ray draws one later branch by its seed in
   proportion to its share and stands it for them all, so the corrections bring the rest (`O27`).
+  **A later branch is kept as geometry, not light** (Stage 169, `docs/TDD_169_BRANCH_GEOMETRY.md`; the roadmap's
+  T-REN-3): what it brings is the body that turned it doing what it does (its pass and chord there, where and how it met
+  it) to what comes from beyond it (the wall where it lands and anything after: light), by its share. A ray and a kept
+  beam keep that, and colour it where they are read, with what the body holds then: a change of a body's colours alone
+  traces none of its beams (its colours are not of its shape tag), and its reflections show the colours it has now. A
+  branch that meets its body again past its first meeting keeps that body's colour signature, and its beam is traced
+  again where that changes. (The first surface's mirror meets nothing a colour of the lab's changes: light, as before.)
 - **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): each face but
   the wall a white plane ruled a line each way every square of the bench, its edge cells black, read exactly (its
   mean is the faces' mean of before, `beyond`). A ray that comes to a face is put at its own place on it.

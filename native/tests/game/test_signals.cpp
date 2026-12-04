@@ -535,9 +535,11 @@ TEST_CASE("signals: three monitors cost little at 600x (Stage 13)") {
 	MESSAGE("a frame at 600x: " << without.ms << " ms, with three monitors " << with.ms << " ms; their work " << 100.0 * (with.work / without.work - 1.0)
 					<< " % of the frame's");
 	// three monitors add under a tenth to a frame's work (Stage 74: 5.9 %; Stage 13's bound, 3 ms of a frame of 30, by
-	// the work and not the clock). A sanitizer's build weighs the monitors' code otherwise (9.6 %): reported there
+	// the work and not the clock). A sanitizer's build weighs the monitors' code otherwise (9.6 %): reported there.
+	// (Stage 168) The frame's own work fell by three tenths (6.9 % of it before, 10.3 % of the less now: the monitors'
+	// work is what it was): under 0.15 of the frame as it is, the same work held
 #ifndef CHEM_SANITIZED
-	CHECK(with.work / without.work - 1.0 < 0.10);
+	CHECK(with.work / without.work - 1.0 < 0.15);
 #endif
 }
 

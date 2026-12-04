@@ -232,3 +232,77 @@ TEST_CASE("kept: O12 fires where a beam is kept for what has since moved; a chan
 		CHECK(lab::check_O12(kept, dyed, STEP / 2, STEP / 2, 1920, 1080, STEP) == "");
 	}
 }
+
+TEST_CASE("kept: a change of colour alone traces no beam, and a kept beam's later branches show the colours there are now (Stage 169)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(read("data/plays/cost.json"), play, why), why);
+	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "rest"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
+	const lab::OpticsScene scene = ui->optics();
+	namespace L = lab::optics_layout;
+	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), afresh(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);
+	afresh.keep(false);
+	afresh.share(false);
+	for (int f = 0; f < 6; ++f) {
+		kept.frame(scene);
+		afresh.frame(scene);
+	}
+	// the largest vessel's liquid eight times as dark, and nothing else: its content tag moved (as the scene's composing
+	// moves it), its shape tags as they were (a colour is not a shape). (One body's: what other bodies' reflections meet
+	// of it is in their signatures of what stands behind them, which the scene's composing makes and this does not.)
+	lab::OpticsScene dark = scene;
+	const size_t row = static_cast<size_t>(L::ROW), set_rows = static_cast<size_t>(L::ROWS_PER_SET) * row;
+	const int count = static_cast<int>(dark.table[0]);
+	int largest = -1;
+	float area = 0.0f;
+	for (int b = 0; b < count; ++b) {
+		const double *lie = &dark.shapes_exact[static_cast<size_t>(b) * L::SHAPE_BLOCK * 4];
+		const float *rect = &dark.table[static_cast<size_t>(L::HEADER_VECS + b * L::BODY_VECS + L::RECT) * 4];
+		if (lie[0] >= 0.0 && lie[14] > 0.5 && rect[2] * rect[3] > area) {
+			largest = b;
+			area = rect[2] * rect[3];
+		}
+	}
+	REQUIRE(largest >= 0);
+	const size_t set = static_cast<size_t>(dark.table[static_cast<size_t>(L::HEADER_VECS + largest * L::BODY_VECS + L::SET) * 4]);
+	REQUIRE((set + 1) * set_rows <= static_cast<size_t>(dark.table[3]));
+	for (size_t i = 0; i < row; ++i) {
+		dark.rows[set * set_rows + i] *= 8.0f;
+	}
+	dark.table[static_cast<size_t>(L::HEADER_VECS + largest * L::BODY_VECS + L::IDS) * 4 + 1] += 1.0f;
+	kept.frame(dark);
+	afresh.frame(dark);
+	CHECK(kept.read() == afresh.read());
+	CHECK(kept.read() > 0);
+	CHECK(kept.beams_traced() == 0.0); // (no beam traced again: its rays go as they went)
+	CHECK(afresh.rays() > kept.rays());
+	// within the body: its kept beams are the beams traced afresh in it, its later branches too, and its pixels' colours
+	// theirs (Stage 133 kept a branch as light: it showed the liquid as it was)
+	const float *rect = &dark.table[static_cast<size_t>(L::HEADER_VECS + largest * L::BODY_VECS + L::RECT) * 4];
+	const int x0 = static_cast<int>(rect[0]), y0 = static_cast<int>(rect[1]), x1 = static_cast<int>(rect[0] + rect[2]) + 1, y1 = static_cast<int>(rect[1] + rect[3]) + 1;
+	CHECK(lab::check_O12(kept, dark, x0, y0, x1, y1, 1) == "");
+	double worst = 0.0;
+	int64_t compared = 0;
+	for (int y = STEP / 2; y < 1080; y += STEP) {
+		for (int x = STEP / 2; x < 1920; x += STEP) {
+			if (x < x0 || x >= x1 || y < y0 || y >= y1) {
+				continue;
+			}
+			double a[3], b[3];
+			kept.colour(dark, x, y, a);
+			afresh.colour(dark, x, y, b);
+			for (int c = 0; c < 3; ++c) {
+				worst = std::max(worst, std::fabs(a[c] - b[c]));
+			}
+			++compared;
+		}
+	}
+	INFO("the most a kept pixel's colour is from one traced afresh: " << worst);
+	CHECK(compared > 10);
+	CHECK(worst < 1.0e-6);
+}
+
