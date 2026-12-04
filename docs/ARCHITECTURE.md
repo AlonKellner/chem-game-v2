@@ -271,6 +271,7 @@ paragraph: a line break inside one reads as a space.
   the reference's `OpticsFrames::resample`, `O20`).
 
 - (Stage 116) `converge.hpp`: a session at steps of a length (`converge_play`: every wait to its seconds exactly), what instruments read of each vessel after each command (`converge_readings`), two runs compared in the resolutions (`converge_compare`); `chem_tool converge` and the gate's `converge` cases.
+- (Stage 177) The lab's state declared once (GAME_SPEC §13 Save and load, §18 D6): `declared.hpp`'s `declared_state` (every record's fields: key, members, digest class, stage; `chem_tool state`). `src/state.hpp`: a record of a struct (`state::Record`, `Field`: a member bound with its codec, default, kinds and digest class; `num`, `whole`, `truth`, `text`, `ref`, `named`, `word`, `time`, `maybe`, `nums`, `plain`, `list`, `object`, `some`, `tuple`, `custom`, `derived`; `schema()` the record as a Stage 143 format); `bits`/`from_bits` moved there. `src/state_tables.cpp`: every record (an item, a part, a wire, a rig, a control's setting, the bench's moments, a cell, an edge, the save's head and world, a trial, a supply, a tubing, the bench over `Lab::Impl`), what the digest does not read (`unread_by_digest`), `save_format()` (chem-save/2), `migrate_save` (from /1). `lab_save.cpp`: the order a save is built in (records read, a staging for what is made after the world, `to_tables`: lists by species laid in the lab's tables by id). `tables.hpp`'s `table_ids` (the species' and reactions' ids as a save names them, their hash). `Lab::Impl` named publicly, incomplete.
 - (Stage 175) `lab.hpp`: `Lab::set_guide_limits`' `rate` and `measured`; `lab_step.cpp`: the refill rule (Stage 125) only where a reaction took `GUIDE_QUANTA` or more; `LAB_GUIDE_RATE`, `LAB_GUIDE_MEASURED` beside `LAB_GUIDE_SCALE`.
 - (Stage 173) `converge.hpp`: `converge_apart` (two sets of readings: the farthest in its resolutions, and which; an absent mass nought, an absent pH not read). `ui_notebook.cpp`: `Ui::Impl::composed` asks no supply its search keywords while the search asks no word.
 - (Stage 117) `lab.hpp`: `Lab::run`, the clock on by a span in steps the lab chooses (the guide's, cut at a timer's zero, a logger's moment, a PWM edge; 1/60 s while a hand pours), `guide` (state: saved, digested, 1/60 s again after a command), `set_guide_limits`; a wait in guided steps; `ui.cpp`'s frame runs its span so. `converge_play`'s length 0: guided.
@@ -287,7 +288,7 @@ paragraph: a line break inside one reads as a space.
   `lab_items.cpp`: supplies, taking, finding, readings, notes, loggers, goals;
   `lab_pouring.cpp`: amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers;
   `lab_report.cpp`: Lab::debug, report, last_taken, digest;
-  `lab_save.cpp`: Lab::Impl::save, Lab::save, Lab::load;
+  `lab_save.cpp`: Lab::Impl::save, Lab::save, Lab::load (Stage 177: from the records of `state_tables.cpp`);
   `lab_step.cpp`: detection, notices, step_once, pressure, shattering, balloons, probes, balances;
   `lab_trash.cpp`: the trash: binning, freezing, retiring, its JSON;
   `lab_vessels.cpp`: outlets, shapes, baths, heights, walls, facings, contacts, exchanges, drains, columns;
@@ -343,6 +344,7 @@ paragraph: a line break inside one reads as a space.
   `spectrum`, the band-count measurement;
   `tilt` and `vortex`, what lies in a vessel against its closed forms;
   `speed`, the screen's frame on the CPU at 1x, 60x and 600x and under a budget, scene by scene).
+  Stage 177: `state`, the lab's state as declared (JSON: every record's fields, their members, digest class and stage); `schema chem-save/2`.
   Stage 132: `pace EXPERIMENT [-v] [--to N]` (an experiment through its tutorial, sampled: a copy of the lab run ten seconds at the 10x step's cap, timed by the thread's CPU; its worst capacity as JSON), `tools/pace_survey.py` (every experiment side by side, the table); `converge` reads a length as a fraction.
   Stage 132: `pace`'s JSON with `most_steps` and `all_steps` (the run's own); `tools/check_pace.py` (a ctest `pace_<id>` each, from `data/pace.json`: the steps no more than a tenth over the record, the CPU's no less than half; `--record` from a survey; `pace_self_test`).
   Stage 154: a `pace` sample checks the first step of each frame (the 10x cap) against every invariant, as the screen does.
@@ -385,6 +387,7 @@ paragraph: a line break inside one reads as a space.
   Stage 102: `benches/torricelli.json`, `benches/manometer.json` and their tutorials (made by `tools/columns_benches.py`).
   Stage 134: every bench 56 x 30 (or its rows times 28/15), its items, tutorials and plays moved once by `tools/taller_bench.py` (`engines/godot`'s screenshot and smoke scripts likewise); ctest `bench_shape` (`tools/check_bench_shape.py`, and its self-test).
   Stage 143: `schema/`, each format's JSON Schema as `chem_tool schema` prints it (`make schema`; lab_tests holds the files to the tables).
+  Stage 177: `schema/chem-save-2.json`, the save's, made from the state's records.
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).
