@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 182; the circuit's kinds as their components, on the lab's side)
+## 0.182.0 (2026-12-04, Stage 182; the circuit's kinds as their components, on the lab's side)
 
 - `docs/TDD_182_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its first part; R-LAB-1). **No behaviour
   changes:** every digest, record, schema and refusal as it was.
