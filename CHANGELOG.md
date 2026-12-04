@@ -5,11 +5,13 @@
 - `docs/TDD_170_ROUTES.md` (GAME_SPEC §12.3, §18 O33; the roadmap's T-REN-3, its Phase 2; R-GPU-5). **The picture changes
   where a colour changes under a settled bending pixel: it is coloured anew, not carried or started again.** Each
   correction a bending pixel takes is kept as what it met: by route (three a pixel), its share and wall at eight nodes
-  of the spectrum, the rest of its geometry pooled; a kept record of 91 vec4s (`CG_OPTICS_KEPT_VECS`, from 42). A pixel
+  of the spectrum, the rest of its geometry pooled; a kept record of 93 vec4s (`CG_OPTICS_KEPT_VECS`, from 42). A pixel
   that has its points, whose rays go as they went, keeps its history through a change of colour alone, its corrections'
   part moved by what its routes come to now less what they came to under the colours before (`route_colour`): no ray.
   Measured first: pooling a route's geometry costs 0.7 to 3.4 on the eye metric against each ray coloured anew
-  (`LAB_RECOLOUR_STUDY`, the branch now pooled with the rest). `OpticsFrames::routes`, `followed`.
+  (`LAB_RECOLOUR_STUDY`, the branch now pooled with the rest). `OpticsFrames::routes`, `followed`. And a record's pixel
+  holds the range it was read in (`kept_pixel`): on the GPU the long-wave view's mark in a shape key was lost in single
+  precision, and a beam traced in the visible was read in it.
 
 ## 0.176.1 (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
 

@@ -3036,9 +3036,10 @@ showed one radiance, the room's faces' mean, and every liquid bent as water.
   as it was. Where its rays go as they went, it has its points, and only colours changed, the pixel keeps its history,
   its points and its frames: its corrections' part of the history moves by what its routes come to under the colours
   now less what they came to under those they were last coloured with, at its last batch or its last change (the change
-  alone: where nothing changed nothing moves), and what of its history is the beam's own reading between its bands is
-  carried on as a plain pixel's is. No ray is traced for it (`O33`). A pixel still taking its corrections is refreshed by
-  them, as before.
+  alone: where nothing changed nothing moves), and what of its history is the beam's own reading between its bands
+  moves as that reading, read finely, less its fixed estimate does. No ray is traced for it (`O33`). A pixel still taking
+  its corrections is refreshed by them, as before; and where what lies in a vessel changed on rows its corrections met,
+  it is too. (A record's pixel holds the range it was read in, exactly: a change of range traces its beam again.)
 - **The room's faces are ruled as the wall is** (the user's choice, 2026-11-27: a mirror shows them): each face but
   the wall a white plane ruled a line each way every square of the bench, its edge cells black, read exactly (its
   mean is the faces' mean of before, `beyond`). A ray that comes to a face is put at its own place on it.

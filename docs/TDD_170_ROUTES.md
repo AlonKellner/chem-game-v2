@@ -31,11 +31,12 @@ coloured anew, worst pixel (its mean):
 
 ## 3. Design
 
-- **The record** (`KEPT_RECORD`: after the pixel's one beam, 49 vec4s; `KEPT_VECS` 91, `CG_OPTICS_KEPT_VECS`): a head
+- **The record** (`KEPT_RECORD`: after the pixel's one beam, 51 vec4s; `KEPT_VECS` 93, `CG_OPTICS_KEPT_VECS`): a head
   (1 kept, -1 spoiled until the history starts again, 0 never begun; the routes; the corrections; the wall's tag), `C`
   (what of the history `d` the corrections are, linear sRGB), `R` (what the routes came to under the colours they were
   last coloured with), the corrections by node and the wall the beam put under them by node (eight nodes of the
-  spectral place, by the hat); then three routes of fourteen vec4s: the route's key (a hash of the surfaces that turned
+  spectral place, by the hat), `Q` (what the beam's own reading came to then), and the rows the corrections met what lies
+  in bodies on; then three routes of fourteen vec4s: the route's key (a hash of the surfaces that turned
   it, what it met, its branch's slot and kind, its mirror's slot; each slot's body and kind), its share and wall by
   node, and its geometry's sums (each slot's pass, chord, where; its glass's take; its later branch; its mirror).
 - **A correction** read with a kept beam over the whole spectrum (`route_live`) is added to its route (`route_add`), or
@@ -47,9 +48,9 @@ coloured anew, worst pixel (its mean):
   change**: the routes are another sum of the same corrections than `C`, near it as the samples allow (a pixel's 128
   corrections by node come to a part in a hundred of its light from `C`: the eye metric 0.4 on the mean, 5 at worst at a
   rim), so the change is coloured by them and the rest is `C` as it is: where nothing changed nothing moves. The history
-  keeps its points and frames; its beam's own part (`d - C`) is carried as a plain pixel's (by the estimate's luminance).
+  keeps its points and frames; its beam's own part (`d - C`) moves as its fine reading less its fixed estimate does (`Q`, §4).
 - **Only a pixel that has its points** is coloured so: `R` is coloured at each batch that leaves the pixel with its
-  points (`route_settle`) and at each change, and forgotten at any other batch (and where the drift rule or the plain
+  points and at each change (`route_measure`, one place in `step_pixel` after the batch: a pixel coloured anew takes no batch that frame), and forgotten at any other batch (and where the drift rule or the plain
   rule carried `C` as light). A pixel still taking its corrections follows the rule it had (its batches refresh it).
   Measured first the other way (§4): a pixel taking its corrections while its colour changes at every frame drifted,
   each batch moving `C` by its corrections' light and `R` by another sum of them.
@@ -57,21 +58,37 @@ coloured anew, worst pixel (its mean):
   same only so: O12's and Stage 169's tests); `OPTICS_ROUTE_HOOK` prints a pixel's colouring (`LAB_ROUTES_PIXEL=x,y`,
   `LAB_ROUTES_TALLY`).
 
-## 4. What the GPU showed, and the rule for a pixel still taking its corrections
+## 4. What the GPU showed, and three guards
 
-- `make screenshots`, the first build: O4 as Stage 169's at every moment but the infrared view (14 pixels visibly off,
-  51 at worst, on the condenser's edge; Stage 169: 1, 14), twice the same. With the routes off on the GPU alone it was
-  Stage 169's again; on the CPU, frozen or through the cost play's infrared mark, nothing.
-- The cause, found on the CPU with a colour that changes at every frame while the pixels still take their corrections
-  (`LAB_ROUTES_FLICKER`, every fourth pixel of the body, 60 frames; the eye metric to a history begun under the last
-  colour, worst and mean):
+`make screenshots`, the first build: O4 as Stage 169's at every moment but the infrared view (14 pixels visibly off,
+51 at worst, on the condenser's edge; Stage 169: 1, 14), the same each time. With the routes off on the GPU alone it was
+Stage 169's again; on the CPU, frozen or through the cost play's infrared mark, nothing. Each guard below was found on the
+way; the last was the cause.
+
+- **The view's range was lost in single precision** (the cause). A record is for the pixel's shape key, and the
+  long-wave view adds 0.41 to it; on the GPU the key is a float sum of large tags and 0.41 is lost in its rounding, so a
+  beam traced in the visible was read in the long-wave view. Before, such a pixel's estimate moved far and its history
+  started again (the drift rule); kept as routes, it carried the visible history into the long-wave. Bisected on the GPU
+  (`LAB_ROUTES_DEBUG`, a define the host passed, since removed): colouring anew left out, Stage 169's picture; the batch
+  taken or the history not moved by the change, the same 14 pixels: the history kept was the fault, not its colouring.
+  Now the record's pixel holds the range (`kept_pixel`: the pixel and 4,194,304 times the range, exact in a float): a
+  change of range traces the beam again, on the GPU as on the CPU. The picture: Stage 169's at every moment.
+- **A pixel still taking its corrections is left to its rule.** A colour that changes at every frame while the pixels
+  take their corrections (`LAB_ROUTES_FLICKER`, every fourth pixel of the body, 60 frames; the eye metric to a history
+  begun under the last colour, worst and mean):
 
   | Rule | the flask at rest | the steaming bath |
   |---|---|---|
   | corrections as light alone | 3.53, 0.078 | 12.9, 1.99 |
   | routes, `R` set at the first change (as built first) | 5.68, 0.276 | 6.89, 1.63 |
   | routes, `R` moved with `C` at each batch | 8.53, 0.415 | 10.1, 2.51 |
-  | **routes for a pixel that has its points only** | **3.36, 0.060** | **10.4, 1.11** |
+  | **routes for a pixel that has its points only, the beam's own part as its fine reading moves** | **5.81, 0.070** | **10.4, 1.19** |
+
+- **What lies in a vessel changing on rows its corrections met** (a level falling under a condenser's pixels whose
+  corrections go down into the flask): the routes keep the rows their corrections met what lies in bodies on, and are
+  coloured anew only where it changed on other rows (a row and a quarter of their spread between, as a beam's), once.
+- **The beam's own part of the history** (`d - C`: its reading between its bands less its fixed estimate) moves as that
+  difference does, read finely (`route_measure`: 64 bands) at the last batch and now, not by the estimate's light.
 
 ## Phases
 
