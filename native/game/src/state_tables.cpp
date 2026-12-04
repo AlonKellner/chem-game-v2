@@ -3,6 +3,7 @@
 // it again as a lab loads), so a save writes and reads it with no other edit.
 #include "state_tables.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace lab::state {
@@ -382,6 +383,550 @@ Record<ControlSetting> make_control_record() {
 	return Record<ControlSetting>("control's setting", std::move(f));
 }
 
+// ------------------------------------------------------------- the world (GAME_SPEC §4)
+
+#define META(m) [](auto &x) -> auto & { return x.meta.m; }, "meta." #m
+
+Record<SavedCell> make_cell_record() {
+	using C = SavedCell;
+	const auto side = [](const C &c) { return c.meta.layer && c.meta.share > 0.0; };
+	const auto bounded = [](const C &c) { return c.meta.frozen || c.meta.retired; };
+	const auto column = [](const C &c) { return c.meta.column_volume > 0.0; };
+	std::vector<Field<C>> f;
+	f.push_back(text<C>("name", &C::name, "name").always().req().not_digested());
+	f.push_back(truth<C>("reservoir", META(reservoir)).always().req());
+	f.push_back(truth<C>("gravity", META(gravity)).since(94));
+	f.push_back(truth<C>("surface", META(surface)).since(100));
+	f.push_back(num<C>("reservoir_temperature", META(reservoir_temperature)).always().req());
+	f.push_back(truth<C>("rigid", META(rigid)).always().req());
+	f.push_back(num<C>("volume", META(volume)).always().req());
+	f.push_back(whole<C>("tube", META(tube)).when([](const C &c) { return c.meta.tube >= 0; }).since(97));
+	f.push_back(num<C>("mixing", META(mixing)).always().req());
+	f.push_back(truth<C>("layer", META(layer)).since(47));
+	f.push_back(tuple<C>("side", { num<C>("share", META(share)), whole<C>("side", META(side)), truth<C>("held", META(held)) })
+			.when(side)
+			.since(112)
+			.refused_as("the save holds a side that is none")
+			.checked([](const C &c, std::string &why) {
+				if (c.meta.share != 0.0 && !(c.meta.share > 0.0 && c.meta.share < 1.0)) {
+					why = "the save holds a side that is none";
+					return false;
+				}
+				return true;
+			}));
+	f.push_back(tuple<C>("divider", { num<C>("thickness", META(divider.thickness)), num<C>("formation", META(divider.formation)), num<C>("conductivity", META(divider.conductivity)) })
+			.when([](const C &c) { return c.meta.layer && c.meta.share > 0.0 && c.meta.divider.thickness > 0.0; })
+			.since(112)
+			.refused_as("the save holds a divider that is none"));
+	{
+		Field<C> over = tuple<C>("over", { num<C>("over", META(over)), num<C>("cushion", META(cushion)) });
+		over.when([](const C &c) { return c.meta.layer && c.meta.pressed && (c.meta.over != 0.0 || c.meta.volume != 0.0 || c.meta.cushion != 0.0); }).since(88);
+		over.members.push_back("meta.pressed"); // a layer at its sealed vessel's pressure is one with this
+		over.get = [get = over.get](const json &j, C &c, const Ctx &ctx) {
+			c.meta.pressed = true;
+			return get(j, c, ctx);
+		};
+		f.push_back(std::move(over));
+	}
+	f.push_back(truth<C>("frozen", META(frozen)).when(bounded).since(61));
+	f.push_back(truth<C>("retired", META(retired)).when(bounded).since(61));
+	f.push_back(tuple<C>("column", { num<C>("volume", META(column_volume)), num<C>("area", META(column_area)) }).when(column).since(47));
+	f.push_back(custom<C>(
+		"column_shape", { "meta.column_rise", "meta.column_shape" }, schema::ARRAY, [column](const C &c) { return column(c) && !c.meta.column_shape.empty(); },
+		[](const C &c, const Ctx &) {
+			json shape = json::array({ bits(c.meta.column_rise) });
+			for (const double v : c.meta.column_shape) {
+				shape.push_back(bits(v));
+			}
+			return shape;
+		},
+		[](const json &j, C &c, const Ctx &) {
+			if (!j.is_array() || j.size() < 3) {
+				return true; // (as it was read: a shape of fewer than three is none)
+			}
+			c.meta.column_shape.clear();
+			bool read = from_bits(j.at(0), c.meta.column_rise);
+			for (size_t k = 1; k < j.size() && read; ++k) {
+				double v = 0.0;
+				read = from_bits(j.at(k), v);
+				c.meta.column_shape.push_back(v);
+			}
+			return read;
+		}).since(51));
+	f.push_back(tuple<C>("piston",
+		{ num<C>("area", META(piston.area)), num<C>("friction", META(piston.friction)), num<C>("drag", META(piston.drag)), num<C>("least", META(piston.least)),
+			num<C>("most", META(piston.most)), truth<C>("held", META(piston.held)), num<C>("target", META(piston.target)), num<C>("hand_most", META(piston.hand_most)),
+			ref<C>("work", META(piston.work)), num<C>("force", META(piston.force)), num<C>("pressure", META(piston.pressure)), num<C>("moved", META(piston.moved)),
+			num<C>("hand_speed", META(piston.hand_speed)) })
+			.when([](const C &c) { return c.meta.piston.area > 0.0; })
+			.since(79)
+			.refused_as("the save's piston is not one"));
+	f.push_back(plain<C>("amount", IN(state.amount), schema::ARRAY).always().req().refused_as("the save's cells do not match the species table"));
+	f.push_back(plain<C>("energy", IN(state.energy), schema::INTEGER).always().req());
+	f.push_back(plain<C>("particles", IN(state.particles), schema::ARRAY).always().req().refused_as("the save's cells do not match the species table"));
+	return Record<C>("cell", std::move(f));
+}
+
+#undef META
+#define EDGE(m) &chem::Edge::m, #m
+
+// a conduit's pieces (Stage 89), each its bore and its length
+Field<chem::Edge> conduit() {
+	return custom<chem::Edge>(
+		"conduit", { "conduit" }, schema::ARRAY, [](const chem::Edge &e) { return e.conduit.count > 0; },
+		[](const chem::Edge &e, const Ctx &) {
+			json pieces = json::array();
+			for (int k = 0; k < e.conduit.count; ++k) {
+				pieces.push_back({ bits(e.conduit.pieces[static_cast<size_t>(k)].bore), bits(e.conduit.pieces[static_cast<size_t>(k)].length) });
+			}
+			return pieces;
+		},
+		[](const json &j, chem::Edge &e, const Ctx &) {
+			if (!j.is_array() || j.size() > static_cast<size_t>(MAX_PIECES)) {
+				return false;
+			}
+			e.conduit = Conduit{};
+			for (const json &piece : j) {
+				Piece &made = e.conduit.pieces[static_cast<size_t>(e.conduit.count++)];
+				if (!piece.is_array() || piece.size() != 2 || !from_bits(piece.at(0), made.bore) || !from_bits(piece.at(1), made.length)) {
+					return false;
+				}
+			}
+			return good(e.conduit);
+		})
+		.since(89)
+		.refused_as("the save holds a conduit that is none");
+}
+
+Record<chem::Edge> make_edge_record() {
+	using E = chem::Edge;
+	const auto carries = [](const E &e) { return e.carried > 0.0 || e.solids_rate > 0.0; };
+	std::vector<Field<E>> f;
+	f.push_back(ref<E>("a", EDGE(a)).always().req());
+	f.push_back(ref<E>("b", EDGE(b)).always().req());
+	f.push_back(plain<E>("phases", EDGE(phases), schema::INTEGER).always().req());
+	f.push_back(truth<E>("open", EDGE(open)).always().req());
+	f.push_back(truth<E>("drain", EDGE(drain)).always().req());
+	f.push_back(truth<E>("column", EDGE(column)).since(47));
+	f.push_back(truth<E>("side", EDGE(side)).since(112));
+	f.push_back(num<E>("age", EDGE(age))
+			.when([](const E &e) { return e.age > 0.0; })
+			.since(112)
+			.refused_as("the save holds a gradient's age that is none")
+			.checked([](const E &e, std::string &why) { return e.age >= 0.0 || (why = "the save holds a gradient's age that is none", false); }));
+	f.push_back(truth<E>("frozen", EDGE(frozen)).since(61));
+	// (Stage 79's bits, read only: a save from before Stage 94) its ends at a foot; with none, at the top
+	f.push_back(custom<E>(
+		"foot", {}, schema::INTEGER, [](const E &) { return false; }, [](const E &, const Ctx &) { return json(0); },
+		[](const json &j, E &e, const Ctx &) {
+			const int foot = j.is_number_integer() ? j.get<int>() & 3 : 0;
+			e.port_a = (foot & 1) != 0 ? 0.0 : PORT_TOP;
+			e.port_b = (foot & 2) != 0 ? 0.0 : PORT_TOP;
+			return true;
+		}));
+	f.back().absent([](E &e) { e.port_a = e.port_b = PORT_TOP; });
+	f.push_back(tuple<E>("ports", { num<E>("a", EDGE(port_a)), num<E>("b", EDGE(port_b)) })
+			.when([](const E &e) { return e.conduit.count > 0; })
+			.since(94)
+			.refused_as("the save holds a port's height that is none")
+			.checked([](const E &e, std::string &why) { return (e.port_a >= 0.0 && e.port_b >= 0.0) || (why = "the save holds a port's height that is none", false); }));
+	f.push_back(num<E>("rate", EDGE(rate)).when([](const E &e) { return e.rate >= 0.0; }).since(27));
+	f.push_back(num<E>("carried", EDGE(carried)).when(carries).since(31));
+	f.push_back(num<E>("solids_rate", EDGE(solids_rate)).when(carries).since(31));
+	f.push_back(num<E>("power", EDGE(power)).when([](const E &e) { return e.power != 0.0; }).since(32));
+	f.push_back(num<E>("exchange", EDGE(exchange)).when([](const E &e) { return e.exchange > 0.0; }).since(50));
+	f.push_back(num<E>("convection", EDGE(convection)).when([](const E &e) { return e.convection > 0.0; }).since(111));
+	f.push_back(conduit());
+	// (read only: a save from before Stage 89 kept a tube as Poiseuille's one number) its pieces again from the
+	// glassware: the one syringe there is, nozzle to nozzle on a tube where both ends are feet, else its nozzle alone
+	f.push_back(custom<E>(
+		"flow", {}, schema::ANY, [](const E &) { return false; }, [](const E &, const Ctx &) { return json(nullptr); },
+		[](const json &, E &e, const Ctx &) {
+			const glass::Vessel *g = glass::find("gas_syringe", 100.0);
+			if (e.conduit.count == 0 && g != nullptr) {
+				e.conduit = e.port_a == 0.0 && e.port_b == 0.0 ? tubed(*g, *g) : nozzle_alone(*g);
+			}
+			return true;
+		}));
+	f.push_back(num<E>("conductance", EDGE(conductance)).always().req());
+	{
+		Field<E> pump = tuple<E>("pump", { num<E>("sweep", EDGE(pump)), num<E>("least", EDGE(pump_least)), num<E>("efficiency", EDGE(pump_efficiency)), plain<E>("work", EDGE(pump_work), schema::INTEGER) });
+		pump.when([](const E &e) { return e.pumps; }).since(101).refused_as("the save holds a pump that is none");
+		pump.members.push_back("pumps");
+		pump.get = [get = pump.get](const json &j, E &e, const Ctx &ctx) {
+			e.pumps = true;
+			return get(j, e, ctx) && e.pump >= 0.0 && e.pump_least >= 0.0 && e.pump_efficiency > 0.0 && e.pump_efficiency <= 1.0 && e.phases == PHASES_NONE;
+		};
+		f.push_back(std::move(pump));
+	}
+	return Record<E>("edge", std::move(f));
+}
+
+#undef EDGE
+
+// a list of cells or edges, each by its record
+template <class T>
+Field<SavedLab> records(const char *key, std::vector<T> SavedLab::*at, const char *member, const Record<T> &(*record)()) {
+	return list<SavedLab>(key, at, member, record).always().req();
+}
+
+Record<SavedLab> make_saved_record() {
+	using L = SavedLab;
+	std::vector<Field<L>> f;
+	f.push_back(custom<L>(
+		"format", {}, schema::STRING, nullptr, [](const L &, const Ctx &ctx) { return json(ctx.format == 1 ? "chem-save/1" : "chem-save/2"); },
+		[](const json &, L &, const Ctx &) { return true; }));
+	f.push_back(custom<L>(
+		"build", {}, schema::STRING, nullptr, [](const L &, const Ctx &) { return json(build_name()); }, [](const json &, L &, const Ctx &) { return true; }));
+	f.push_back(plain<L>("step", &L::step, "step", schema::UNSIGNED).always().req());
+	f.push_back(whole<L>("ticks", &L::ticks, "ticks")
+			.when([](const L &l) { return l.ticks != static_cast<int64_t>(l.step) * chem::STEP_TICKS; })
+			.since(115)
+			.absent([](L &l) { l.ticks = static_cast<int64_t>(l.step) * chem::STEP_TICKS; }));
+	f.push_back(plain<L>("species", &L::species, "species", schema::INTEGER).always().req());
+	f.push_back(records<SavedCell>("cells", &L::cells, "cells", cell_record));
+	f.push_back(records<chem::Edge>("edges", &L::edges, "edges", edge_record));
+	f.push_back(some<L>("remainders",
+		{ nums<L>("heat", &L::heat, "heat").always().req(), nums<L>("reaction", &L::reaction, "reaction").always().req(), nums<L>("nucleation", &L::nucleation, "nucleation").always().req(),
+			nums<L>("work", &L::work, "work"),
+			custom<L>(
+				"carried", { "carried" }, schema::ARRAY, [](const L &l) { return !l.carried.empty(); },
+				[](const L &l, const Ctx &) {
+					json out = json::array();
+					for (const auto &[key, rest] : l.carried) {
+						out.push_back({ key, bits(rest) });
+					}
+					return out;
+				},
+				[](const json &j, L &l, const Ctx &) {
+					if (!j.is_array()) {
+						return false;
+					}
+					for (const json &c : j) {
+						double rest = 0.0;
+						if (!c.is_array() || c.size() != 2 || !c.at(0).is_number_unsigned() || !from_bits(c.at(1), rest)) {
+							return false;
+						}
+						l.carried.emplace_back(c.at(0).get<uint64_t>(), rest);
+					}
+					return true;
+				})
+				.since(116) })
+			.always()
+			.req());
+	f.push_back(object<L>("flows",
+		{ plain<L>("energy", IN(flows.energy), schema::ARRAY), nums<L>("grams", IN(flows.grams)), plain<L>("extent", IN(flows.extent), schema::ARRAY),
+			plain<L>("reactions", IN(flows.reactions), schema::UNSIGNED) })
+			.when([](const L &l) { return !l.flows.energy.empty(); })
+			.since(69)
+			.refused_as("the save's flows are not flows"));
+	return Record<L>("save", std::move(f));
+}
+
+// ------------------------------------------------------------- the bench's moments (§13.4, §13.5, Stage 54)
+
+// a moment's time on the clock beside its step, where it is not the step's whole sixtieths (Stage 115)
+template <class S>
+Field<S> ticks_beside(int64_t S::*ticks, int64_t S::*step) {
+	return whole<S>("ticks", ticks, "ticks")
+		.when([ticks, step](const S &x) { return x.*ticks != x.*step * chem::STEP_TICKS; })
+		.since(115)
+		.absent([ticks, step](S &x) { x.*ticks = x.*step * chem::STEP_TICKS; });
+}
+
+Record<Event> make_event_record() {
+	return Record<Event>("event", { whole<Event>("step", &Event::step, "step").always().req(), text<Event>("what", &Event::what, "what").always().req(),
+		text<Event>("item", &Event::item, "item").always().req(), ticks_beside<Event>(&Event::ticks, &Event::step) });
+}
+
+Record<Notice> make_notice_record() {
+	return Record<Notice>("notice", { whole<Notice>("step", &Notice::step, "step").always().req(),
+		word<Notice>("level", &Notice::level, "level", level_name, level_of).always().req().refused_as("the save holds a notice of no level"),
+		text<Notice>("item", &Notice::item, "item").always().req(), text<Notice>("says", &Notice::says, "says").always().req(), ticks_beside<Notice>(&Notice::ticks, &Notice::step) });
+}
+
+Record<NoteEntry> make_page_record() {
+	using N = NoteEntry;
+	return Record<N>("notebook's page",
+		{ whole<N>("step", &N::step, "step").always().req(), text<N>("label", &N::label, "label").always().req(), text<N>("item", IN(quantity.item)).always().req(),
+			text<N>("what", IN(quantity.what)).always().req(), text<N>("measure", IN(quantity.measure)).always().req(), num<N>("value", &N::value, "value").always().req(),
+			text<N>("unit", &N::unit, "unit").always().req(), truth<N>("instrument", &N::instrument, "instrument").always().req(), ticks_beside<N>(&N::ticks, &N::step) });
+}
+
+Record<NoteLogger> make_logger_record() {
+	using N = NoteLogger;
+	return Record<N>("notebook's logger",
+		{ text<N>("label", &N::label, "label").always().req(), text<N>("item", IN(quantity.item)).always().req(), text<N>("what", IN(quantity.what)).always().req(),
+			text<N>("measure", IN(quantity.measure)).always().req(), num<N>("every", &N::every_s, "every_s").always().req(), time<N>("next", &N::next, "next").always().req() });
+}
+
+Record<Binned> make_binned_record() {
+	return Record<Binned>("trash's element", { text<Binned>("id", &Binned::id, "id").always().req(), truth<Binned>("part", &Binned::part, "part").always().req(),
+		tuple<Binned>("at", { whole<Binned>("col", &Binned::col, "col"), whole<Binned>("row", &Binned::row, "row") }).always().req() });
+}
+
+Record<GoalTerm> make_term_record() {
+	using T = GoalTerm;
+	const auto two = [](const T &t) { return t.comparison.op == Comparison::Between || t.comparison.op == Comparison::Outside; };
+	return Record<T>("goal's term",
+		{ object<T>("quantity", { text<T>("what", IN(quantity.what)), text<T>("measure", IN(quantity.measure)) }).always().req(),
+			word<T>("compare", IN(comparison.op), op_name, op_of).always().req(), num<T>("value", IN(comparison.a)).when([two](const T &t) { return !two(t); }),
+			tuple<T>("values", { num<T>("a", IN(comparison.a)), num<T>("b", IN(comparison.b)) }).when(two) });
+}
+
+Record<Goal> make_goal_record() {
+	return Record<Goal>("goal", { text<Goal>("id", &Goal::id, "id").always().req(), text<Goal>("name", &Goal::name, "name").always().req(),
+		whole<Goal>("slot", &Goal::slot, "slot").always().req(), truth<Goal>("game", &Goal::game, "game").always().req(),
+		list<Goal>("terms", &Goal::terms, "terms", term_record).always().req(), truth<Goal>("met", &Goal::met, "met").always().req() });
+}
+
+// ------------------------------------------------------------- the bench (GAME_SPEC §13)
+
+#define LAB(m) &Lab::Impl::m, #m
+
+Record<SavedTrial> make_trial_record() {
+	using T = SavedTrial;
+	return Record<T>("controller's trial",
+		{ text<T>("part", &T::part, "part").always().req(), plain<T>("copies", &T::copies, "copies", schema::ARRAY).always().req(), nums<T>("t", &T::t, "t").always().req(),
+			nums<T>("r", &T::r, "r").always().req(), num<T>("distance", &T::distance, "distance").always().req(),
+			tuple<T>("basis", { num<T>("g", &T::basis_g, "basis_g"), num<T>("cp", &T::basis_cp, "basis_cp"), whole<T>("has", &T::basis_has, "basis_has") }).always().req(),
+			truth<T>("again", &T::again, "again").always().req() });
+}
+
+Record<SavedSupply> make_supply_record() {
+	using S = SavedSupply;
+	return Record<S>("supply", { text<S>("id", &S::id, "id").always().req(), whole<S>("copies", &S::copies, "copies").always().req(),
+		plain<S>("bench", &S::bench, "bench", schema::OBJECT).always().req() });
+}
+
+Record<SavedTubing> make_tubing_record() {
+	using T = SavedTubing;
+	std::vector<Field<T>> f;
+	f.push_back(text<T>("id", IN(tubing.id)).always().req());
+	f.push_back(custom<T>(
+		"path", { "tubing.points" }, schema::ARRAY, nullptr,
+		[](const T &t, const Ctx &) {
+			json points = json::array();
+			for (const tubing::Point &p : t.tubing.points) {
+				points.push_back({ bits(p.x), bits(p.z) });
+			}
+			return points;
+		},
+		[](const json &j, T &t, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			for (const json &p : j) {
+				tubing::Point at;
+				if (!p.is_array() || p.size() != 2 || !from_bits(p.at(0), at.x) || !from_bits(p.at(1), at.z)) {
+					return false;
+				}
+				t.tubing.points.push_back(at);
+			}
+			return true;
+		}).req());
+	f.push_back(num<T>("bend", &T::bend, "bend").always().req());
+	f.push_back(num<T>("bore", &T::bore, "bore").always().req());
+	f.push_back(plain<T>("cells", &T::cells, "cells", schema::ARRAY).always().req());
+	f.push_back(plain<T>("runs", &T::runs, "runs", schema::ARRAY).always().req());
+	f.push_back(tuple<T>("ends", { plain<T>("a", &T::end_a, "end_a", schema::INTEGER), plain<T>("b", &T::end_b, "end_b", schema::INTEGER) }).always().req());
+	f.push_back(truth<T>("off", IN(tubing.off)).always().req());
+	f.push_back(whole<T>("layer", IN(tubing.layer)).always().req());
+	f.push_back(tuple<T>("flex", { whole<T>("from", IN(tubing.from)), whole<T>("to", IN(tubing.to)) }).always().since(98));
+	f.push_back(tuple<T>("in", { whole<T>("a", IN(tubing.a.item)), whole<T>("b", IN(tubing.b.item)) }).always().req());
+	f.push_back(tuple<T>("ports", { num<T>("a", IN(tubing.a.port)), num<T>("b", IN(tubing.b.port)) }).always().req());
+	f.push_back(tuple<T>("rims", { num<T>("a", IN(tubing.a.rim)), num<T>("b", IN(tubing.b.rim)) }).always().req());
+	f.push_back(truth<T>("gel", &T::gel, "gel").since(110));
+	f.push_back(truth<T>("stem", IN(tubing.stem)).since(100));
+	f.push_back(tuple<T>("closed", { truth<T>("a", IN(tubing.closed_a)), truth<T>("b", IN(tubing.closed_b)) })
+			.when([](const T &t) { return t.tubing.closed_a || t.tubing.closed_b; })
+			.since(102));
+	return Record<T>("tubing", std::move(f));
+}
+
+const Record<SavedTrial> &trial_record() {
+	static const Record<SavedTrial> record = make_trial_record();
+	return record;
+}
+const Record<SavedSupply> &supply_record() {
+	static const Record<SavedSupply> record = make_supply_record();
+	return record;
+}
+const Record<SavedTubing> &tubing_record() {
+	static const Record<SavedTubing> record = make_tubing_record();
+	return record;
+}
+
+// a list kept to be made once the world is (`what` in the staging), each as its record has it
+template <class T>
+Field<Lab::Impl> staged(const char *key, std::vector<T> Staging::*what, const Record<T> &(*record)(), std::function<std::vector<T>(const Lab::Impl &)> of,
+	std::function<bool(const Lab::Impl &)> present) {
+	return custom<Lab::Impl>(
+		key, { key }, schema::ARRAY, std::move(present),
+		[of = std::move(of), record](const Lab::Impl &m, const Ctx &ctx) {
+			json out = json::array();
+			for (const T &x : of(m)) {
+				json o = json::object();
+				record().write(x, o, ctx);
+				out.push_back(std::move(o));
+			}
+			return out;
+		},
+		[what, record](const json &j, Lab::Impl &, const Ctx &ctx) {
+			if (!j.is_array() || ctx.stage == nullptr) {
+				return false;
+			}
+			for (const json &o : j) {
+				T x;
+				std::string why;
+				if (!o.is_object() || !record().read(o, x, ctx, why)) {
+					return false;
+				}
+				(ctx.stage->*what).push_back(std::move(x));
+			}
+			return true;
+		});
+}
+
+Record<Lab::Impl> make_bench_record() {
+	using M = Lab::Impl;
+	std::vector<Field<M>> f;
+	f.push_back(tuple<M>("grid", { whole<M>("cols", LAB(cols)), whole<M>("rows", LAB(rows)) }).always().req().not_digested());
+	f.push_back(truth<M>("mid_step", LAB(mid_step)).always().req());
+	f.push_back(custom<M>(
+		"guide", { "guide" }, schema::INTEGER, [](const M &m) { return m.guide != chem::STEP_TICKS; }, [](const M &m, const Ctx &) { return json(m.guide); },
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_number_integer()) {
+				return false;
+			}
+			m.guide = std::clamp(j.get<int64_t>(), GUIDE_LEAST, GUIDE_MOST);
+			return true;
+		}).since(117));
+	f.back().absent([](M &m) { m.guide = chem::STEP_TICKS; });
+	f.push_back(ref<M>("air", LAB(air)).always().req());
+	f.push_back(ref<M>("room", LAB(room)).always().req());
+	f.push_back(custom<M>(
+		"room_pa", { "world.room_pressure" }, schema::STRING, [](const M &m) { return m.world().room_pressure() != P_ATMOSPHERE; },
+		[](const M &m, const Ctx &ctx) { return ctx.exact ? json(bits(m.world().room_pressure())) : json(m.world().room_pressure()); },
+		[](const json &j, M &, const Ctx &ctx) {
+			double pa = 0.0;
+			if (ctx.stage == nullptr || !from_bits(j, pa)) {
+				return false;
+			}
+			ctx.stage->room_pa = pa;
+			return true;
+		}).since(101));
+	f.push_back(ref<M>("mains", LAB(mains)).always());
+	const auto readings = [](const M &m) { return m.instruments || m.seed != 0; };
+	f.push_back(custom<M>(
+		"readings", { "instruments" }, schema::STRING, readings, [](const M &m, const Ctx &) { return json(m.instruments ? "instruments" : "truth"); },
+		[](const json &j, M &m, const Ctx &) {
+			m.instruments = j.is_string() && j.get<std::string>() == "instruments";
+			return j.is_string();
+		}).since(50));
+	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	f.push_back(object<M>("notebook", { list<M>("pages", LAB(notebook), page_record), list<M>("loggers", LAB(loggers), logger_record) })
+			.when([](const M &m) { return !m.notebook.empty() || !m.loggers.empty(); })
+			.since(54)
+			.not_digested());
+	f.push_back(list<M>("items", LAB(items), item_record).always().req());
+	f.push_back(list<M>("events", LAB(events), event_record).always().req().not_digested());
+	f.push_back(custom<M>(
+		"signals", { "parts", "wires", "rigs", "controls", "made" }, schema::OBJECT, nullptr, [](const M &m, const Ctx &ctx) { return m.signals_json(ctx.exact); },
+		[](const json &j, M &m, const Ctx &) {
+			std::string why;
+			return m.signals_from(j, why);
+		}).since(26));
+	f.push_back(custom<M>(
+		"trash", { "trash", "binned", "binned_wires", "binned_rigs" }, schema::OBJECT, [](const M &m) { return !m.trash.empty(); },
+		[](const M &m, const Ctx &ctx) { return m.trash_json(ctx.exact); },
+		[](const json &j, M &m, const Ctx &) {
+			std::string why;
+			return m.trash_from(j, why);
+		}).since(34).refused_as("the save's trash holds what is not in it"));
+	f.push_back(staged<SavedTrial>(
+		"trials", &Staging::trials, trial_record,
+		[](const M &m) {
+			std::vector<SavedTrial> out;
+			for (const M::Trial &t : m.trials) {
+				out.push_back(SavedTrial{ t.part, json::array({ json::parse(t.copies[0]->save()), json::parse(t.copies[1]->save()) }), t.t, t.r, t.distance, t.basis_g, t.basis_cp, t.basis_has, t.again });
+			}
+			return out;
+		},
+		[](const M &m) { return !m.trials.empty(); }));
+	f.back().since(39).refused_as("the save holds a controller's trial that cannot be read");
+	f.push_back(custom<M>(
+		"notices", { "notices", "notices_read", "present", "running", "boiling", "full", "touched", "tray_g", "pressed", "flowing", "water_g" }, schema::OBJECT | schema::ARRAY, nullptr,
+		[](const M &m, const Ctx &ctx) { return m.notices_json(ctx.exact); },
+		[](const json &j, M &m, const Ctx &) {
+			std::string why;
+			return m.notices_from(j, why);
+		}).since(28).not_digested());
+	f.push_back(custom<M>(
+		"goals", { "goals", "goals_made" }, schema::OBJECT, nullptr, [](const M &m, const Ctx &ctx) { return json{ { "list", m.goals_json(ctx.exact) }, { "made", m.goals_made } }; },
+		[](const json &j, M &m, const Ctx &) {
+			std::string why;
+			return j.is_object() && j.contains("list") && j.contains("made") && m.goals_from(j.at("list"), j.at("made").get<int64_t>(), why);
+		}).not_digested());
+	f.push_back(staged<SavedSupply>(
+		"supplies", &Staging::supplies, supply_record,
+		[](const M &m) {
+			std::vector<SavedSupply> out;
+			for (const M::Supply &s : m.supplies) {
+				out.push_back(SavedSupply{ s.id, s.copies, s.alone });
+			}
+			return out;
+		},
+		[](const M &m) { return !m.supplies.empty(); }));
+	f.back().since(61);
+	f.push_back(staged<SavedTubing>(
+		"tubings", &Staging::tubings, tubing_record,
+		[](const M &m) {
+			std::vector<SavedTubing> out;
+			for (const M::Tubing &t : m.tubings) {
+				const chem::Tube &tube = m.world().tubes()[static_cast<size_t>(t.tube)];
+				SavedTubing s{ t, 0.0, tube.bore, {}, {}, tube.end_a.index, tube.end_b.index, tube.gel };
+				for (const chem::PathVertex &vertex : tube.path.vertices()) {
+					s.bend = std::max(s.bend, vertex.fillet * 100.0);
+				}
+				for (const CellId c : tube.cells) {
+					s.cells.push_back(c.index);
+				}
+				for (const EdgeId e : tube.runs) {
+					s.runs.push_back(e.index);
+				}
+				out.push_back(std::move(s));
+			}
+			return out;
+		},
+		[](const M &m) { return !m.tubings.empty(); }));
+	f.back().since(97);
+	f.push_back(custom<M>(
+		"leads", { "leads" }, schema::ARRAY, [](const M &m) { return !m.leads.empty(); },
+		[](const M &m, const Ctx &) {
+			json out = json::array();
+			for (const M::Lead &l : m.leads) {
+				out.push_back({ l.a, l.b });
+			}
+			return out;
+		},
+		[](const json &j, M &m, const Ctx &) {
+			if (!j.is_array()) {
+				return false;
+			}
+			for (const json &l : j) {
+				if (!l.is_array() || l.size() != 2 || !l.at(0).is_string() || !l.at(1).is_string()) {
+					return false;
+				}
+				m.leads.push_back(M::Lead{ l.at(0).get<std::string>(), l.at(1).get<std::string>() });
+			}
+			return true;
+		}).since(110).refused_as("the save's leads are malformed"));
+	return Record<M>("bench", std::move(f));
+}
+
+#undef LAB
+
 #undef IN
 
 } // namespace
@@ -406,5 +951,23 @@ const Record<ControlSetting> &control_record() {
 	static const Record<ControlSetting> record = make_control_record();
 	return record;
 }
+
+#define RECORD(T, name, make)                    \
+	const Record<T> &name() {                    \
+		static const Record<T> record = make();  \
+		return record;                           \
+	}
+RECORD(Event, event_record, make_event_record)
+RECORD(Notice, notice_record, make_notice_record)
+RECORD(NoteEntry, page_record, make_page_record)
+RECORD(NoteLogger, logger_record, make_logger_record)
+RECORD(Binned, binned_record, make_binned_record)
+RECORD(GoalTerm, term_record, make_term_record)
+RECORD(Goal, goal_record, make_goal_record)
+RECORD(SavedCell, cell_record, make_cell_record)
+RECORD(chem::Edge, edge_record, make_edge_record)
+RECORD(SavedLab, saved_record, make_saved_record)
+RECORD(Lab::Impl, bench_record, make_bench_record)
+#undef RECORD
 
 } // namespace lab::state

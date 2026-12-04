@@ -1,5 +1,6 @@
 // supplies, taking, finding, readings, notes, loggers, goals (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "state_tables.hpp"
 
 namespace lab {
 
@@ -432,12 +433,54 @@ auto Lab::Impl::slot_of(const json &c, int &slot, std::string &why) -> bool {
 auto Lab::Impl::goals_json(bool exact) const -> json {
 	json list = json::array();
 	for (const Goal &g : goals) {
-		list.push_back({ { "id", g.id }, { "name", g.name }, { "slot", g.slot }, { "game", g.game }, { "terms", terms_json(g.terms, exact) }, { "met", exact ? g.met : goal_met(g) } });
+		json o = json::object();
+		state::goal_record().write(g, o, state::Ctx{ 1, exact });
+		if (!exact) {
+			o["met"] = goal_met(g); // (a report: whether it is met now)
+		}
+		list.push_back(std::move(o));
+	}
+	if (state::save_compare()) { // (Stage 177) the records write what the hand did
+		json hand = json::array();
+		for (const Goal &g : goals) {
+			hand.push_back({ { "id", g.id }, { "name", g.name }, { "slot", g.slot }, { "game", g.game }, { "terms", terms_json(g.terms, exact) }, { "met", exact ? g.met : goal_met(g) } });
+		}
+		if (hand != list) {
+			std::fprintf(stderr, "LAB_SAVE_COMPARE: goals: the records write\n%s\nthe hand wrote\n%s\n", list.dump().c_str(), hand.dump().c_str());
+			std::abort();
+		}
 	}
 	return list;
 }
 
 auto Lab::Impl::goals_from(const json &list, int64_t count, std::string &why) -> bool {
+	const size_t had = goals.size();
+	if (!list.is_array()) {
+		why = "the save's goals are not a list";
+		return false;
+	}
+	for (const json &x : list) {
+		Goal g;
+		if (!x.is_object() || !state::goal_record().read(x, g, state::Ctx{}, why)) {
+			why = why.empty() ? "the save holds a goal that cannot be read" : why;
+			return false;
+		}
+		goals.push_back(std::move(g));
+	}
+	if (state::save_compare()) { // (Stage 177) and reads what the hand did
+		std::vector<Goal> hand;
+		std::string hand_why;
+		if (!goals_by_hand(list, hand, hand_why) || !std::equal(hand.begin(), hand.end(), goals.begin() + static_cast<std::ptrdiff_t>(had), goals.end())) {
+			std::fprintf(stderr, "LAB_SAVE_COMPARE: goals read differ (%s)\n", hand_why.c_str());
+			std::abort();
+		}
+	}
+	goals_made = count;
+	return true;
+}
+
+// (Stage 177) the goals as the save read them by hand, until their records (LAB_SAVE_COMPARE)
+auto Lab::Impl::goals_by_hand(const json &list, std::vector<Goal> &out, std::string &why) const -> bool {
 	for (const json &x : list) {
 		Goal g;
 		g.id = x.at("id").get<std::string>();
@@ -465,9 +508,8 @@ auto Lab::Impl::goals_from(const json &list, int64_t count, std::string &why) ->
 			}
 			g.terms.push_back(one[0]);
 		}
-		goals.push_back(g);
+		out.push_back(g);
 	}
-	goals_made = count;
 	return true;
 }
 

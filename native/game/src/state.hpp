@@ -12,6 +12,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdint>
+#include <concepts>
 #include <cstring>
 #include <functional>
 #include <span>
@@ -68,10 +69,13 @@ using json = nlohmann::json;
 // field is not saved at all and is made again as a lab loads (named in the record, with what makes it)
 enum class Digest : uint8_t { Digested, NotDigested, Derived };
 
+struct Staging; // what a save holds that is built after it is read (state_tables.hpp)
+
 // what reading and writing a save needs beyond a field's own value
 struct Ctx {
 	int format = 1; // chem-save/1 or /2
 	bool exact = true; // a number by its bits (a save), or as a number (a report that shows the same state)
+	Staging *stage = nullptr; // reading: what is kept to be built from once the world is
 };
 
 template <class S>
@@ -151,14 +155,26 @@ const S &defaults() {
 	return d;
 }
 
+// whether a value can be told equal: a list, by its elements (a vector declares == for any)
+template <class T>
+constexpr bool comparable() {
+	if constexpr (requires { typename T::value_type; }) {
+		return std::equality_comparable<typename T::value_type>;
+	} else {
+		return std::equality_comparable<T>;
+	}
+}
+
 template <class T>
 bool same(const T &a, const T &b) {
 	if constexpr (std::is_floating_point_v<T>) {
 		return std::memcmp(&a, &b, sizeof a) == 0; // bit for bit: a NaN default is its own
 	} else if constexpr (requires { a.index; }) {
 		return a.index == b.index;
-	} else {
+	} else if constexpr (comparable<T>()) {
 		return a == b;
+	} else {
+		return a.empty() && b.empty(); // a list of what has no equality: the same only as none
 	}
 }
 
@@ -192,6 +208,53 @@ Field<S> num(const char *key, At at, const char *member) {
 	Field<S> f = detail::base<S>(key, at, member, schema::STRING);
 	f.put = [at](const S &s, const Ctx &ctx) { return ctx.exact ? json(bits(std::invoke(at, s))) : json(std::invoke(at, s)); };
 	f.get = [at](const json &j, S &s, const Ctx &) { return from_bits(j, std::invoke(at, s)); };
+	return f;
+}
+
+// Numbers, each by its bits
+template <class S, class At>
+Field<S> nums(const char *key, At at, const char *member) {
+	Field<S> f = detail::base<S>(key, at, member, schema::ARRAY);
+	f.shape.items = schema::STRING;
+	f.put = [at](const S &s, const Ctx &ctx) {
+		json out = json::array();
+		for (const double v : std::invoke(at, s)) {
+			out.push_back(ctx.exact ? json(bits(v)) : json(v));
+		}
+		return out;
+	};
+	f.get = [at](const json &j, S &s, const Ctx &) {
+		if (!j.is_array()) {
+			return false;
+		}
+		auto &out = std::invoke(at, s);
+		out.clear();
+		for (const json &e : j) {
+			double v = 0.0;
+			if (!from_bits(e, v)) {
+				return false;
+			}
+			out.push_back(v);
+		}
+		return true;
+	};
+	return f;
+}
+
+// A value as JSON holds it (whole numbers in quanta, a mask, a list of them)
+template <class S, class At>
+Field<S> plain(const char *key, At at, const char *member, uint16_t types) {
+	Field<S> f = detail::base<S>(key, at, member, types);
+	f.put = [at](const S &s, const Ctx &) { return json(std::invoke(at, s)); };
+	f.get = [at](const json &j, S &s, const Ctx &) {
+		using T = std::remove_cvref_t<decltype(std::invoke(at, s))>;
+		try {
+			std::invoke(at, s) = j.get<T>();
+		} catch (const std::exception &) {
+			return false;
+		}
+		return true;
+	};
 	return f;
 }
 
@@ -437,6 +500,46 @@ Field<S> object(const char *key, std::vector<Field<S>> parts) {
 		}
 		for (const Field<S> &p : ps) {
 			if (!j.contains(p.key) || !p.get(j.at(p.key), s, ctx)) {
+				return false;
+			}
+		}
+		return true;
+	};
+	return f;
+}
+
+// Several fields as one object, each written where its own condition holds (and read where it is there)
+template <class S>
+Field<S> some(const char *key, std::vector<Field<S>> parts) {
+	Field<S> f;
+	f.key = key;
+	f.shape.name = key;
+	f.shape.types = schema::OBJECT;
+	for (const Field<S> &p : parts) {
+		f.members.insert(f.members.end(), p.members.begin(), p.members.end());
+	}
+	f.parts = parts;
+	f.put = [ps = parts](const S &s, const Ctx &ctx) {
+		json o = json::object();
+		for (const Field<S> &p : ps) {
+			if (!p.present || p.present(s)) {
+				o[p.key] = p.put(s, ctx);
+			}
+		}
+		return o;
+	};
+	f.get = [ps = parts](const json &j, S &s, const Ctx &ctx) {
+		if (!j.is_object()) {
+			return false;
+		}
+		for (const Field<S> &p : ps) {
+			if (!j.contains(p.key)) {
+				if (p.required) {
+					return false;
+				}
+				continue;
+			}
+			if (!p.get(j.at(p.key), s, ctx)) {
 				return false;
 			}
 		}

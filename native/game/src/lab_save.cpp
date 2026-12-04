@@ -2,6 +2,8 @@
 #include "lab_impl.hpp"
 #include "state_tables.hpp"
 
+#include <map>
+
 namespace lab {
 
 // ------------------------------------------------------------- save and load
@@ -357,7 +359,7 @@ bool item_by_hand(const json &j, Item &item, std::string &why) {
 
 } // namespace
 
-json Lab::Impl::save() const {
+json Lab::Impl::save_by_hand() const {
 	const World &w = world();
 	json out;
 	out["format"] = "chem-save/1";
@@ -600,7 +602,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 	return load(save_json, why, builtin_tables());
 }
 
-std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, const Tables &tables) {
+std::unique_ptr<Lab> Lab::load_by_hand(std::string_view save_json, std::string &why, const Tables &tables) {
 	json saved;
 	try {
 		saved = json::parse(save_json, nullptr, true, true);
@@ -1118,6 +1120,331 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		impl->sim->restore_tally(std::move(impl->restored_tally));
 	}
 	return std::unique_ptr<Lab>(new Lab(std::move(impl)));
+}
+
+
+// ------------------------------------------------------------- the save from its records (Stage 177)
+
+namespace {
+
+// (Stage 177) the lab's world as its save holds it
+state::SavedLab saved_of(const Lab::Impl &m) {
+	const World &w = m.world();
+	state::SavedLab out;
+	out.step = w.step();
+	out.ticks = w.ticks();
+	out.species = w.species().species_count(); // a save is for the data it was made with
+	for (int32_t c = 0; c < w.cell_count(); ++c) {
+		const CellId id{ c };
+		out.cells.push_back(state::SavedCell{ w.cell_name(id), w.meta(id), w.snapshot_cell(id) });
+	}
+	out.edges.assign(w.edges().begin(), w.edges().end());
+	out.heat = m.sim->heat_remainders();
+	out.reaction = m.sim->reaction_remainders();
+	out.nucleation = m.sim->nucleation_remainders();
+	out.work = m.sim->work_remainders();
+	for (const auto &[key, rest] : m.sim->carried()) {
+		out.carried.emplace_back(key, rest);
+	}
+	out.flows = m.sim->flows();
+	return out;
+}
+
+// a save's world built again: its cells and edges (a save made with fewer species is the same table's first: Stage 43)
+bool build_cells(World::Builder &b, const state::SavedLab &saved, size_t species, std::string &why) {
+	for (const state::SavedCell &cell : saved.cells) {
+		const CellMeta &meta = cell.meta;
+		const CellId id = meta.reservoir ? b.add_reservoir(cell.name, meta.reservoir_temperature)
+				: meta.rigid			 ? b.add_rigid_cell(cell.name, meta.volume)
+				: meta.layer			 ? b.add_layer_cell(cell.name)
+										 : b.add_cell(cell.name);
+		if (meta.tube >= 0) { // (Stage 97, 98) a tube's cell: its span as it was saved
+			b.set_slug(id);
+		}
+		if (meta.gravity) { // (Stage 94)
+			b.set_gravity(id);
+		}
+		if (meta.surface) { // (Stage 100)
+			b.set_surface(id);
+		}
+		if (meta.layer && meta.pressed) { // (Stage 88) a sealed vessel's layer, at its pressure
+			b.set_layer_pressure(id, meta.over, meta.volume, meta.cushion);
+		}
+		if (meta.layer && meta.share > 0.0) { // (Stage 112) a side of a split vessel
+			b.set_side(id, meta.share, static_cast<uint8_t>(meta.side & 1), meta.held);
+			if (meta.divider.thickness > 0.0) {
+				b.set_divider(id, meta.divider);
+			}
+		}
+		if (meta.column_volume > 0.0) { // a column's top (Stage 47), its shape (Stage 51)
+			b.set_column(id, meta.column_area, meta.column_volume);
+			if (!meta.column_shape.empty()) {
+				b.set_column_shape(id, meta.column_rise, meta.column_shape);
+			}
+		}
+		std::vector<int64_t> amount = cell.state.amount, particles = cell.state.particles;
+		if (amount.size() > species || particles.size() != amount.size()) {
+			why = "the save's cells do not match the species table";
+			return false;
+		}
+		amount.resize(species, 0); // (a retired formula unit's amount the builder takes as its ions: Stage 63)
+		particles.resize(species, 0);
+		for (size_t s = 0; s < species; ++s) {
+			const SpeciesId sp{ static_cast<int32_t>(s) };
+			if (amount[s] != 0) {
+				b.set_amount(id, sp, Amount{ amount[s] });
+			}
+			if (particles[s] != 0) {
+				b.set_particles(id, sp, particles[s]);
+			}
+		}
+		b.set_energy(id, Energy{ cell.state.energy });
+		b.set_mixing(id, meta.mixing);
+		b.set_boundary(id, meta.frozen, meta.retired); // (Stage 61)
+	}
+	for (const Edge &e : saved.edges) {
+		b.add_edge_as(e);
+	}
+	return true;
+}
+
+} // namespace
+
+json Lab::Impl::save() const {
+	const state::Ctx ctx{ 1, true };
+	json out = json::object();
+	state::saved_record().write(saved_of(*this), out, ctx);
+	json bench = json::object();
+	state::bench_record().write(*this, bench, ctx);
+	out["bench"] = std::move(bench);
+	if (state::save_compare() && out != save_by_hand()) { // (Stage 177) the records write what the hand did
+		std::fprintf(stderr, "LAB_SAVE_COMPARE: save: the records write\n%s\nthe hand wrote\n%s\n", out.dump().c_str(), save_by_hand().dump().c_str());
+		std::abort();
+	}
+	return out;
+}
+
+std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, const Tables &tables) {
+	json saved;
+	try {
+		saved = json::parse(save_json, nullptr, true, true);
+	} catch (const std::exception &e) {
+		why = std::string("the save is not JSON: ") + e.what();
+		return nullptr;
+	}
+	if (!saved.is_object() || saved.value("format", "") != "chem-save/1") {
+		why = "the save's \"format\" is not \"chem-save/1\"";
+		return nullptr;
+	}
+	auto impl = std::make_unique<Impl>();
+	if (!impl->take_tables(tables, why)) { // (Stage 148)
+		return nullptr;
+	}
+	const SpeciesTable &table = impl->table();
+	state::SavedLab top;
+	state::Staging stage;
+	const state::Ctx ctx{ 1, true, &stage };
+	std::optional<World> world;
+	try {
+		if (!saved.contains("species") || !saved.at("species").is_number_integer()) {
+			why = "the save's save has no \"species\"";
+			return nullptr;
+		}
+		// the tables grow only at their end (Stage 43): a save made with fewer species is the same table's first
+		const int saved_species = saved.at("species").get<int>();
+		if (saved_species < 1 || saved_species > table.species_count()) {
+			why = "the save was made with other data: it counts more species than the tables have";
+			return nullptr;
+		}
+		if (!state::saved_record().read(saved, top, ctx, why) || !saved.contains("bench") || !state::bench_record().read(saved.at("bench"), *impl, ctx, why)) {
+			why = why.empty() ? "the save has no bench" : why;
+			return nullptr;
+		}
+		for (const state::SavedTrial &st : stage.trials) { // (Stage 39) a controller's trial: its copies made again
+			Lab::Impl::Trial t;
+			t.part = st.part;
+			const int at = impl->find_part(t.part);
+			for (size_t k = 0; k < 2; ++k) {
+				t.copies[k] = st.copies.is_array() && st.copies.size() == 2 ? Lab::load(st.copies.at(k).dump(), why, impl->tables()) : nullptr; // (Stage 148: on the lab's own tables)
+				if (!t.copies[k]) {
+					why = why.empty() ? "the save holds a controller's trial that cannot be read" : why;
+					return nullptr;
+				}
+				t.copies[k]->set_checking(false);
+				t.copies[k]->impl_->trial = true;
+			}
+			if (at < 0 || impl->parts[static_cast<size_t>(at)].kind != PartKind::Controller) {
+				why = "the save holds a controller's trial that cannot be read";
+				return nullptr;
+			}
+			t.t = st.t;
+			t.r = st.r;
+			t.distance = st.distance;
+			t.basis_g = st.basis_g;
+			t.basis_cp = st.basis_cp;
+			t.basis_has = st.basis_has;
+			t.again = st.again;
+			impl->parts[static_cast<size_t>(at)].trying = true;
+			impl->trials.push_back(std::move(t));
+		}
+		for (const Item &x : impl->items) {
+			if (x.place == Place::Trash && !x.retired && impl->trash_at(x.id) < 0) {
+				why = "the save holds \"" + x.id + "\" in a trash that does not list it";
+				return nullptr;
+			}
+		}
+		for (Item &x : impl->items) { // a save from before the slots: each in the first free one
+			for (int k = 1; x.place == Place::Outbox && x.slot == 0 && k <= OUTBOX_SLOTS; ++k) {
+				x.slot = impl->held_in(k) < 0 ? k : 0;
+			}
+		}
+		World::Builder b(table);
+		if (stage.room_pa) { // (Stage 101) its room's pressure
+			b.set_room_pressure(*stage.room_pa);
+		}
+		if (!build_cells(b, top, static_cast<size_t>(saved_species), why)) {
+			return nullptr;
+		}
+		b.set_step(top.step);
+		b.set_ticks(top.ticks);
+		for (const Item &item : impl->items) {
+			if (item.kind == Kind::Tray) {
+				b.set_spill(item.cell);
+			}
+		}
+		world = b.set_saved().build(&why); // (Stage 132: a world mid-run)
+	} catch (const std::exception &e) {
+		why = std::string("the save is malformed: ") + e.what();
+		return nullptr;
+	}
+	if (!world) {
+		why = "the save cannot be restored: " + why;
+		return nullptr;
+	}
+	const auto cells = static_cast<int32_t>(world->cell_count());
+	const auto edge_count = static_cast<int32_t>(world->edges().size());
+	const auto item_count = static_cast<int>(impl->items.size());
+	for (const Item &item : impl->items) {
+		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter || item.kind == Kind::Supply || item.kind == Kind::Led || item.kind == Kind::Resistor || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.pump.index < edge_count && item.pump_work.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
+				item.under < item_count && item.on < item_count && item.holds < item_count && item.drains_to < item_count;
+		const Item::Spirit &sp = item.spirit; // (Stage 124)
+		const bool spirit = !sp.on ||
+				(sp.fuel.index >= 0 && sp.fuel.index < cells && sp.wick.index >= 0 && sp.wick.index < cells && sp.air.index >= 0 && sp.air.index < edge_count && sp.plume.index >= 0 &&
+						sp.plume.index < edge_count && sp.radiates.index >= 0 && sp.radiates.index < edge_count && sp.match.index < edge_count && sp.feed.index >= 0 && sp.feed.index < edge_count);
+		if (!refs || !spirit) {
+			why = "the save's items point outside the world";
+			return nullptr;
+		}
+	}
+	if (impl->air.index < 0 || impl->air.index >= cells || impl->room.index < 0 || impl->room.index >= cells || impl->mains.index >= cells) {
+		why = "the save's room is not in its world";
+		return nullptr;
+	}
+	impl->sim.emplace(std::move(*world), impl->own_reactions); // (a copy: the lab keeps its own, in their order)
+	impl->sim->set_guiding(true); // (Stage 117)
+	impl->sim->set_checking(false);
+	impl->sim->set_solving(solve_asked()); // (Stage 158)
+	scale_guide(*impl->sim); // (Stage 161)
+	impl->sim->restore_remainders(std::move(top.heat), std::move(top.reaction), std::move(top.nucleation), std::move(top.work));
+	if (!top.carried.empty()) { // (Stage 116)
+		impl->sim->restore_carried(std::map<uint64_t, double>(top.carried.begin(), top.carried.end()));
+	}
+	for (state::SavedTubing &st : stage.tubings) { // (Stage 97) glass tubing: each tube made again of its cells and edges
+		Impl::Tubing t = std::move(st.tubing);
+		std::vector<CellId> row;
+		std::vector<EdgeId> runs;
+		std::vector<double> spans;
+		bool read = true;
+		for (const int32_t c : st.cells) {
+			row.push_back(CellId{ c });
+			read = read && c >= 0 && c < cells;
+			spans.push_back(read ? top.cells[static_cast<size_t>(c)].meta.volume : 0.0);
+		}
+		for (const int32_t e : st.runs) {
+			runs.push_back(EdgeId{ e });
+		}
+		if (t.from >= item_count || t.to >= item_count || (t.stem ? t.from < 0 || t.to >= 0 : (t.from < 0) != (t.to < 0))) {
+			why = "the save's tubing \"" + t.id + "\" is on no syringes";
+			return nullptr;
+		}
+		read = read && t.a.item < item_count && t.b.item < item_count;
+		if (read) {
+			t.tube = impl->world().adopt_tube(tubing::plane_path(t.points, st.bend), st.bore, row, runs, spans, EdgeId{ st.end_a }, EdgeId{ st.end_b }, t.off);
+		}
+		if (t.tube < 0) {
+			why = "the save's tubing \"" + t.id + "\" is not one";
+			return nullptr;
+		}
+		if (st.gel && impl->world().set_tube_gel(t.tube, true) != Refusal::None) { // (Stage 110)
+			why = "the save's tubing \"" + t.id + "\" cannot hold a gel";
+			return nullptr;
+		}
+		impl->tubings.push_back(std::move(t));
+	}
+	if (!stage.tubings.empty()) {
+		for (const tubing::Standing &s : impl->standing()) {
+			impl->stood.push_back(Impl::Stood{ s.item, s.x, s.base });
+		}
+		impl->spilled_ml = impl->liquid_m3(impl->world().snapshot_cell(impl->air), impl->kelvin(impl->air)) * 1e6; // (told of already)
+	}
+	for (size_t c = 0; c < top.cells.size(); ++c) { // (Stage 79) the pistons
+		const Piston &p = top.cells[c].meta.piston;
+		if (p.area > 0.0 && impl->world().set_piston(CellId{ static_cast<int32_t>(c) }, p) != Refusal::None) {
+			why = "the save's piston is not one";
+			return nullptr;
+		}
+	}
+	if (!top.flows.energy.empty()) {
+		impl->sim->restore_flows(std::move(top.flows));
+	}
+	for (Item &x : impl->items) {
+		if (!x.rings.empty() && x.contacts.empty()) {
+			std::vector<CellId> column{ x.cell };
+			for (const CellId c : impl->layers_of(x)) {
+				column.push_back(c);
+			}
+			impl->find_contacts(x, column);
+		}
+	}
+	if (impl->mid_step) {
+		impl->world().resume_step();
+	}
+	impl->genesis = totals(table, impl->world().snapshot());
+	for (const state::SavedSupply &st : stage.supplies) {
+		Impl::Supply s;
+		s.id = st.id;
+		s.copies = st.copies;
+		s.alone = st.bench;
+		s.spec = s.alone.at("items").at(0);
+		s.spec.erase("at");
+		std::string no;
+		s.made = Lab::build(s.alone.dump(), no, impl->tables()); // (Stage 148)
+		if (!s.made) {
+			why = "the save's supply \"" + s.id + "\": " + no;
+			return nullptr;
+		}
+		impl->supplies.push_back(std::move(s));
+	}
+	for (Item &x : impl->items) {
+		if (x.place == Place::Cabinet && x.kind != Kind::Tray) {
+			impl->to_storage(x);
+		}
+	}
+	if (!impl->restored_notices) {
+		impl->detect(true); // a save from before notices: what the detectors see from now on
+	} else {
+		impl->sim->restore_tally(std::move(impl->restored_tally));
+	}
+	auto lab = std::unique_ptr<Lab>(new Lab(std::move(impl)));
+	if (state::save_compare()) { // (Stage 177) the records read what the hand did: the same lab, by its text and digest
+		std::string hand_why;
+		const auto hand = load_by_hand(save_json, hand_why, tables);
+		if (!hand || hand->impl_->save_by_hand() != lab->impl_->save_by_hand() || hand->digest() != lab->digest()) {
+			std::fprintf(stderr, "LAB_SAVE_COMPARE: load: the records and the hand (%s) read other labs\n", hand_why.c_str());
+			std::abort();
+		}
+	}
+	return lab;
 }
 
 } // namespace lab

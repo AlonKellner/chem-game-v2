@@ -515,11 +515,15 @@ public:
 	// the id of the last copy taken out of Supplies (Stage 61; none: empty)
 	std::string last_taken() const;
 
-private:
+	// the lab's state, opaque outside it (Stage 177: named, not complete, so the lab's own records can name it)
 	struct Impl;
+
+private:
 	explicit Lab(std::unique_ptr<Impl> impl);
 	// (Stage 143) a bench built as `open` builds it, unchecked: a supply's own bench, the game's (and an older save's)
 	static std::unique_ptr<Lab> build(std::string_view bench_json, std::string &why, const Tables &tables);
+	// (Stage 177) a save read as it was by hand, until the records read all of it (LAB_SAVE_COMPARE)
+	static std::unique_ptr<Lab> load_by_hand(std::string_view save_json, std::string &why, const Tables &tables);
 	std::unique_ptr<Impl> impl_;
 };
 
