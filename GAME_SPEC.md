@@ -3923,6 +3923,15 @@ like a balance, its own kind (`spectrophotometer`, a footprint of 5 × 3).
 **Commands** are JSON objects with a `do`. They are everything a player can do; a host maps
 input to them, and a session script is a list of them.
 
+- **Each command an entry** (Stage 180, `docs/TDD_180_COMMANDS.md`). The commands are listed once
+  (`LAB_COMMANDS`): each name with its handler and its marks (whether it may name what is in the trash, whether
+  it is a wait). The lab finds a command's handler by its name. The command format's variants (§13.8) are that
+  list's names, each with its declared keys; a command without a declared shape, or a shape no command has, fails
+  a test.
+- **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
+  text exactly). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group
+  refusals by (`EXPORTS_AND_REPLAY.md` §4), and what a table of another language will be keyed on (T-TEACH-5).
+
 | `do` | Fields | Effect |
 |---|---|---|
 | `take` | `supply`, `at` [column, row] or none | (Stage 61) a new copy of a supply, onto a free square of the bench, or with none into Storage; refused where it has no room |
