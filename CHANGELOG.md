@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 185; the instruments' screen side as their components)
+## 0.185.0 (2026-12-04, Stage 185; the instruments' screen side as their components)
 
 - `docs/TDD_185_INSTRUMENT_SCREEN.md` (GAME_SPEC §13; the redesign's T-LAB-5, its fourth part; R-LAB-1). **No
   behaviour changes** (851 lab, session and lint entries; 57 optics entries as they were).
