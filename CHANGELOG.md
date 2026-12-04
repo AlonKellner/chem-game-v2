@@ -1,5 +1,29 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 178; a boil's heat foretold in the heat solve, and ice melting in the step its heat comes in)
+
+- `docs/TDD_178_HEAT_FORETOLD.md` (GAME_SPEC §5 Conduction, §7 Asked again after the heat, §3 The step's length; the
+  redesign's T-CORE-9, a first part; R-CORE-1). **Behaviour changes.** As a step begins, each cell's share of the
+  last step's conducted heat that its fast equilibria hid (a boil's, an evaporation's, a condensing's) is found from
+  that step's flows, and the heat solve takes the cell's capacity as `C / (1 - share)`: a cell at a boil keeps its
+  temperature as heat comes (`Simulation::foretell_hidden`; the solve's bound, by the cell's own state, as it was).
+  The guide counts the hidden heat that share did not foretell, and holds a foretold cell to 0.025 of its driving
+  difference a step (`GuideLimits::pinned`). The rated reactions are asked again after the step's heat
+  (`react(true)`): one that stood at its balance as the step began, or was cut at its affinity's end, takes the
+  step's heat in the step, by its own law (an ice bath's water stood a step's melting behind short steps', 0.03 g
+  at steps of a second). On Stage 173's measure, nothing foretold against this stage at the same 1,957 points:
+  137,478 steps to 130,952; experiments with a point beyond a resolution 20 to 18 (demo and vacuum leave, none
+  joins); points beyond one 287 to 159 (alum 182 to 93, the ammine 51 to 15); demo 28 % fewer steps and 1.5 to 0.7
+  of a resolution, dumas 29 % fewer. Water boiling over a burner boils off 0.0008 g from short steps' in 27 steps
+  where it stood 0.014 g off in 68. Tried first and dropped: the hidden heat weighed by a cell's coupling, in three
+  forms (each read worse somewhere). Both sessions' records are made again: the pressure session's stoppered flask
+  36.599 kPa to 36.776 (its converged reading 36.800, Stage 166); the demo's receiving beaker 45.745 C to 45.323
+  and its condenser 56.360 to 56.256 (the condenser's vapour, a cell faster than the least step, was never cooled
+  at its dew point's rate: foretold, it reads the same at every step).
+- A pour typed on the screen is a hand's, its miss drawn by the world's count of steps: the ammine's tutorial
+  takes its ethanol bottle under 186 g after its pour (185: a quarter of a hand's draws failed it), alum's its
+  beaker under 26 g (24).
+
 ## 0.184.0 (2026-12-04, Stage 184; the instruments as their components, on the lab's side)
 
 - `docs/TDD_184_INSTRUMENT_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its third part; R-LAB-1). **No behaviour
@@ -45,30 +69,6 @@
   - On the lab's side a circuit kind is now written in two or three files, where it was in 18 to 24 (the screen's
     are Stage 183's).
   - ctest `lab_kinds` holds it there.
-## Unreleased (2026-12-04, Stage 178; a boil's heat foretold in the heat solve, and ice melting in the step its heat comes in)
-
-- `docs/TDD_178_HEAT_FORETOLD.md` (GAME_SPEC §5 Conduction, §7 Asked again after the heat, §3 The step's length; the
-  redesign's T-CORE-9, a first part; R-CORE-1). **Behaviour changes.** As a step begins, each cell's share of the
-  last step's conducted heat that its fast equilibria hid (a boil's, an evaporation's, a condensing's) is found from
-  that step's flows, and the heat solve takes the cell's capacity as `C / (1 - share)`: a cell at a boil keeps its
-  temperature as heat comes (`Simulation::foretell_hidden`; the solve's bound, by the cell's own state, as it was).
-  The guide counts the hidden heat that share did not foretell, and holds a foretold cell to 0.025 of its driving
-  difference a step (`GuideLimits::pinned`). The rated reactions are asked again after the step's heat
-  (`react(true)`): one that stood at its balance as the step began, or was cut at its affinity's end, takes the
-  step's heat in the step, by its own law (an ice bath's water stood a step's melting behind short steps', 0.03 g
-  at steps of a second). On Stage 173's measure, nothing foretold against this stage at the same 1,957 points:
-  137,478 steps to 130,952; experiments with a point beyond a resolution 20 to 18 (demo and vacuum leave, none
-  joins); points beyond one 287 to 159 (alum 182 to 93, the ammine 51 to 15); demo 28 % fewer steps and 1.5 to 0.7
-  of a resolution, dumas 29 % fewer. Water boiling over a burner boils off 0.0008 g from short steps' in 27 steps
-  where it stood 0.014 g off in 68. Tried first and dropped: the hidden heat weighed by a cell's coupling, in three
-  forms (each read worse somewhere). Both sessions' records are made again: the pressure session's stoppered flask
-  36.599 kPa to 36.776 (its converged reading 36.800, Stage 166); the demo's receiving beaker 45.745 C to 45.323
-  and its condenser 56.360 to 56.256 (the condenser's vapour, a cell faster than the least step, was never cooled
-  at its dew point's rate: foretold, it reads the same at every step).
-- A pour typed on the screen is a hand's, its miss drawn by the world's count of steps: the ammine's tutorial
-  takes its ethanol bottle under 186 g after its pour (185: a quarter of a hand's draws failed it), alum's its
-  beaker under 26 g (24).
-
 ## 0.181.0 (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
 
 - `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).
