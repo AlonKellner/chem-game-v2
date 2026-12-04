@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
+## 0.176.1 (2026-12-04, Stage 173; what every experiment reads at 100x against short steps, measured)
 
 - `docs/TDD_173_CONVERGED_AT_100X.md` (GAME_SPEC §3, §18 M4, §19; the redesign's T-CORE-15, its measure; R-CORE-1).
   **No behaviour changes: every digest, record and golden as it is.** `chem_tool pace EXPERIMENT --converge SCALES`
