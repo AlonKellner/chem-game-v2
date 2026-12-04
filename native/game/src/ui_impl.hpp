@@ -451,6 +451,7 @@ struct Ui::Impl {
 	bool down = false;
 	int drag = -1; // the item in hand
 	std::vector<ItemView> streams; // the pours' streams, this frame's (Stage 27): bodies of the pass, each a column of its liquid
+	std::vector<OpticsTube> stream_tubes; // (Stage 172) and each one's shoulder at its lip: a bent column, a path's
 	// (Stage 97) the glass tubing's, this frame's: each one's glass with what lies in it, and its path for the optics
 	std::vector<ItemView> tubing_glass;
 	std::vector<OpticsTube> tubing_tubes;
@@ -473,11 +474,35 @@ struct Ui::Impl {
 	bool pouring = false;
 	int pour_over = -1, pour_side = 1;
 	double tilt = 0.0, eased = 0.0;
-	static constexpr double TILT_SECONDS = 2.5; // from upright to the full tilt, while the button is held
+	// (Stage 172, GAME_SPEC §13.1, A hand's pour) How fast a hand turns what it pours, a share of the full tilt a second,
+	// by what it sees: fast (TILT_FAST) while the liquid is far under the lip, slower as it comes within TILT_NEAR cm
+	// of it, down to TILT_SLOW as it arrives; running, it turns on by what the stream is short of the rate a hand
+	// pours at (`pour_aim`: the vessel's nominal volume in TILT_EMPTIES seconds, from TILT_LEAST to TILT_MOST mL/s),
+	// and back by what it is over. `tilt_pace`: that speed for the vessel in hand.
+	static constexpr double TILT_FAST = 1.0, TILT_SLOW = 0.06, TILT_NEAR = 2.0;
+	static constexpr double TILT_EMPTIES = 8.0, TILT_LEAST = 2.0, TILT_MOST = 40.0;
+	static double pour_aim(double nominal_ml) { return std::min(std::max(nominal_ml / TILT_EMPTIES, TILT_LEAST), TILT_MOST); }
+	double tilt_pace() const;
 	static constexpr double UNTILT_SECONDS = 0.6; // and back upright, let go
 	static constexpr double EASE_SECONDS = 0.25; // from the hand to the pouring place, and back
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
+	// (Stage 172, GAME_SPEC §12.3, A stream) A stream over a lip, as one body with its vessel's liquid: `poured`, for a
+	// vessel held over another, its form (lab/optics_trace.hpp, trace::Stream: where it leaves, as deep as the lip
+	// is wet and as thick as the liquid stands over it) and how its path lies: `dip` the way it leaves under level
+	// (radians: nothing, but for a vessel turned past level, along its neck), `bend` its shoulder's radius (its
+	// speed's, v^2 / g, twice the head of that speed; no tighter than the stream is thick), `back` how far under the
+	// vessel's surface it begins behind the lip, `reach` how far from the lip, across the screen, it comes down (cm).
+	// A vessel turned and not yet running has the reach it will begin with. `stream_reach`: that from its lip's tip,
+	// the pivot it turns about (pixels).
+	struct Poured {
+		bool runs = false;
+		trace::Stream form;
+		double dip = 0.0, bend = 0.0, back = 0.0, reach = 0.0;
+	};
+	Poured poured(int index) const;
+	static double stream_speed(double head_cm) { return std::sqrt(2.0 * contents::GRAVITY * std::max(head_cm, 0.05)); }
+	float stream_reach(int index) const;
 	static constexpr double STREAM_PI = 3.14159265358979323846;
 	int valve_drag = -1; // the burner whose valve is being turned
 	// (Stage 79) the syringe whose plunger's handle is held (a physical control on the bench: dragged along its barrel,

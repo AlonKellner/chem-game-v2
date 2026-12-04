@@ -94,6 +94,7 @@ inline double clamp(double v, double lo, double hi) {
 #define TRACE_SLACK 1.0e-9
 #define TRACE_FINE 1.0e-13
 #define TRACE_ROUGH 1.0e-9
+#define STREAM_HALVES 46 // (Stage 172: a stream's crossing, halved to the double's last digits)
 // (without groups some of the source's parameters go unused: as on the GPU, whose compiler says nothing of them)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunused-parameter"

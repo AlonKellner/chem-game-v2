@@ -65,6 +65,14 @@ struct Lying {
 	double foot_x = 0.0, foot_y = 0.0, foot_across = 0.0, foot_deep = 0.0;
 	surface::Arc edge_lo, edge_hi;
 	double to_wall = 1.0, pool_radius = 0.0;
+	// (Stage 172) A little liquid where the glass under it is not a level floor (a vessel turned, a round bottom): where
+	// it would lie level thinner than a puddle is thick it gathers, `gathered`, a pool as thick as a puddle over where
+	// the glass is lowest: its top at `gather_level`, its footprint about `gather_along` along the level's line (from
+	// the place of that line nearest the frame's origin), `gather_across` and `gather_deep` its half axes, its edge
+	// `pool_edge` down toward the glass. It goes over to the level surface (`to_wall`) as it comes to be as deep as a
+	// puddle lying level.
+	bool gathered = false;
+	double gather_level = 0.0, gather_along = 0.0, gather_across = 0.0, gather_deep = 0.0;
 	surface::Arc pool_edge, wall_lo, wall_hi;
 	// the pouring lip (the inner edge of the brim, on the side poured from) and tip (its outer edge), and how far
 	// the liquid's surface and the sediment's flat top stand over the lip (0 or less: not at it)
@@ -100,7 +108,10 @@ inline constexpr double REPOSE = 0.7, PACKING = 0.5;
 // little of a wetting liquid lies in the corner). In an upright vessel with a level floor and no sediment, a
 // liquid that has an angle on dry glass and is too little to reach the floor's end as thick as a puddle is a pool
 // on the floor's middle (surface::pool); from the volume that brings its foot there to twice that, it goes over
-// to the level surface (Lying::to_wall).
+// to the level surface (Lying::to_wall). (Stage 172) In a turned vessel, at the end of the level's line that is the
+// pouring lip's, the liquid stands over the lip as over a floor's edge (its edge down toward the lip from what it
+// stands over it, by a puddle's thickness or a capillary length at most); under the lip, its edge climbs no higher
+// than the lip.
 Lying lying(const glass::Vessel &vessel, double turn, double liquid_cm3, double solid_cm3, double vortex, int side, const surface::Liquid &of = {});
 
 // The turn at which nothing is held below the lip (the vessel is poured out), and what it holds below its lip

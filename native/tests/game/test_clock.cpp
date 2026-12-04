@@ -203,11 +203,26 @@ TEST_CASE("clock: a pour by hand keeps the clock at real time at most, at any sp
 		ui->frame(1.0 / 60.0);
 	}
 	ui->pointer(tx, ty, true); // held over the flask: pouring by hand
+	// a sixtieth of a second a frame: 1x, not 600x. (Stage 172: at a hand's pace the acid runs within these two seconds,
+	// where it had not yet reached the lip; while it runs the lab's own steps are shorter than a frame's span and
+	// taken whole, so a frame holds a little under or over its sixtieth and the frames together what they span.)
+	const int64_t began = ui->lab().ticks();
+	bool ran = false;
 	for (int f = 0; f < 120; ++f) {
 		const int64_t before = ui->lab().ticks();
 		ui->frame(1.0 / 60.0);
-		CHECK(ui->lab().ticks() - before == T); // a sixtieth of a second a frame: 1x, not 600x
+		const int64_t took = ui->lab().ticks() - before;
+		for (const lab::ItemView &v : ui->lab().view().items) {
+			ran = ran || (v.id == "acid" && v.pours_ml_s > 0.0);
+		}
+		if (!ran) {
+			CHECK(took == T);
+		}
+		CHECK(took <= 2 * T);
 	}
+	CHECK(ran);
+	CHECK(ui->lab().ticks() - began >= 119 * T);
+	CHECK(ui->lab().ticks() - began <= 121 * T);
 	CHECK(ui->speed() == 600.0); // what was chosen stays chosen
 	ui->pointer(tx, ty, false); // let go: it turns back upright, then is in the hand again
 	for (int f = 0; f < 240; ++f) {

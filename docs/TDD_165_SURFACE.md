@@ -95,7 +95,8 @@ had listed the shape as planned since 2026-11-20.
   the user there.
 - **Turned vessels**: a pool only upright; the level surface at once when the vessel turns; a wedge's tip on a floor
   is sharp where a real one is blunt (it stands at its angle); no drop left behind. The lip's hold is T-LIQ-2's.
-- **A round floor** (a flask's, a test tube's) has no pool: a real drop there is a lens thicker than the level one
+  (Closed by Stage 172, its phase 172.10: a little liquid gathers as a pool on any glass, GAME_SPEC §11.)
+- **A round floor** (a flask's, a test tube's) has no pool (it has since Stage 172, the same way): a real drop there is a lens thicker than the level one
   where the glass slopes less than the liquid's angle.
 - **The arc** is shorter than the true profile and never overhangs; **around a turned surface** the edge is between
   its two ends' by a cosine, and its footprint the cut's ellipse.

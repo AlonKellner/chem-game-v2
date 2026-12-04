@@ -95,6 +95,7 @@ struct ItemView {
 	// what runs down its pour now: liquid with what is dissolved and suspended in it, and sediment by itself (its
 	// solids' own volume)
 	double pours_ml_s = 0.0, pours_solid_ml_s = 0.0;
+	double drains_ml_s = 0.0; // (Stage 172) what runs from its outlet now (a burette's tip, a funnel's stem), mL/s
 	bool condenser = false; // a vessel with a coolant
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): its kinetic energy and the most it can hold, J; its

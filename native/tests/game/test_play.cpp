@@ -83,11 +83,13 @@ TEST_CASE("play: the play a host times sets the bench up, carries the bottle, po
 	const lab::LabView view = ui->lab().view();
 	const lab::ItemView &flask = item(view, "flask");
 	const lab::ItemView &acid = item(view, "acid");
-	// the bottle was turned past level and ran; most of it is in the flask, with the powder tipped in before
+	// the bottle was turned past level and ran at a hand's rate (Stage 172: some thirty millilitres a second, for the
+	// three and a half seconds these frames hold it); what ran is in the flask, with the powder tipped in before
 	CHECK(most_turn > 1.5);
 	CHECK(most_pour > 20.0);
-	CHECK(flask.liquid_ml > 150.0);
-	CHECK(acid.liquid_ml < 100.0);
+	CHECK(most_pour < 35.0);
+	CHECK(flask.liquid_ml > 30.0);
+	CHECK(acid.liquid_ml < 215.0);
 	CHECK(flask.place == "bench");
 	CHECK(acid.place == "bench");
 	// stirred: a vortex stands in it, and it holds powder up while it stirs (Stage 44: the acid dissolves the

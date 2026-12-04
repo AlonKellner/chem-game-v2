@@ -146,10 +146,115 @@ double torus_hit(const Patch &p, const Vec3 &o, const Vec3 &u, double after) {
 	return -1.0;
 }
 
+// (Stage 172) A stream's surface at a place of its piece's frame: how far along the path its centre-line is nearest
+// (`s`), how far the place is from it in the path's plane (`n`) and into the depth (`d`), how far that centre-line has
+// fallen under where the stream leaves its vessel, its section there and f.
+struct StreamAt {
+	double s = 0.0, n = 0.0, d = 0.0, fallen = 0.0, a = 1.0, b = 1.0, f = 0.0;
+};
+StreamAt stream_at(const Patch &p, const Vec3 &q) {
+	StreamAt at;
+	const double major = p.t_hi;
+	if (major > 0.0) { // an arc: about its frame's y, from its x toward its z
+		const double rho = std::sqrt(q.x * q.x + q.z * q.z), c = rho > 0.0 ? q.x / rho : 1.0, sn = rho > 0.0 ? q.z / rho : 0.0;
+		at.s = p.t_lo + major * std::atan2(q.z, q.x);
+		at.n = rho - major;
+		at.d = q.y;
+		at.fallen = p.major - major * (p.cy * c + p.minor * sn);
+	} else { // a run: along its frame's y
+		at.s = p.t_lo + q.y;
+		at.n = q.x;
+		at.d = q.z;
+		at.fallen = p.major - p.cy * q.y;
+	}
+	const Radii r = stream_radii(p, at.s, at.fallen);
+	at.a = r.a;
+	at.b = r.b;
+	at.f = at.n * at.n / (r.b * r.b) + at.d * at.d / (r.a * r.a) - 1.0;
+	return at;
+}
+// its nearest crossing after `after`, within its bounds: along each stretch of the ray within the piece's reach, a step
+// each time no longer than the surface can be near (its f's root less one, by the lesser radius, by STREAM_STEP: the
+// section changes along the path) and no shorter than a share of that radius (STREAM_LEAST outside it, STREAM_WITHIN
+// in it; the radius taken as STREAM_THIN cm at the least, at a nose), and halving where f changes sign
+constexpr double STREAM_STEP = 0.35, STREAM_LEAST = 0.05, STREAM_WITHIN = 0.25, STREAM_THIN = 0.02;
+constexpr int STREAM_STEPS = 96;
+double stream_hit(const Patch &p, const Vec3 &o, const Vec3 &u, double after) {
+	double span[2][2] = { { -1.0e300, 1.0e300 }, { 0.0, 0.0 } };
+	int spans = 1;
+	// (a ray more along an arc's axis than across it is held by the piece's box alone: the pass's way, whose ring's
+	// quadratic is all rounding there in single precision)
+	if (p.t_hi > 0.0 && u.x * u.x + u.z * u.z >= 0.25) {
+		spans = rho_spans(o, u, std::max(0.0, p.rho_lo - 1.0e-9), p.rho_hi + 1.0e-9, span);
+	}
+	const double lo[3] = { p.lo.x, p.lo.y, p.lo.z }, hi[3] = { p.hi.x, p.hi.y, p.hi.z }, from[3] = { o.x, o.y, o.z }, way[3] = { u.x, u.y, u.z };
+	for (int k = 0; k < spans; ++k) {
+		double t0 = std::max(span[k][0], after), t1 = span[k][1];
+		for (int axis = 0; axis < 3 && t1 > t0; ++axis) { // and within its box
+			if (std::fabs(way[axis]) > 1.0e-18) {
+				const double ta = (lo[axis] - 1.0e-9 - from[axis]) / way[axis], tb = (hi[axis] + 1.0e-9 - from[axis]) / way[axis];
+				t0 = std::max(t0, std::min(ta, tb));
+				t1 = std::min(t1, std::max(ta, tb));
+			} else if (from[axis] < lo[axis] - 1.0e-9 || from[axis] > hi[axis] + 1.0e-9) {
+				t1 = t0;
+			}
+		}
+		if (!(t1 > t0)) {
+			continue;
+		}
+		double t = t0;
+		StreamAt here = stream_at(p, along(o, u, t));
+		for (int i = 0; i < STREAM_STEPS && t < t1; ++i) {
+			// (within it a longer least step: its far side is no nearer than its section is across, but for a sliver)
+			const double least = std::max(std::min(here.a, here.b), STREAM_THIN);
+			const double step = std::max(STREAM_STEP * std::fabs(std::sqrt(here.f + 1.0) - 1.0), here.f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least;
+			const double next = std::min(t + step, t1);
+			const StreamAt there = stream_at(p, along(o, u, next));
+			if ((here.f < 0.0) != (there.f < 0.0)) {
+				double a = t, b = next;
+				const bool rising = there.f >= 0.0;
+				while (b - a > 1.0e-13 * std::max(1.0, std::fabs(b))) {
+					const double mid = 0.5 * (a + b);
+					((stream_at(p, along(o, u, mid)).f >= 0.0) == rising ? b : a) = mid;
+				}
+				const double root = 0.5 * (a + b);
+				if (root > after && within(p, along(o, u, root))) {
+					return root;
+				}
+			}
+			t = next;
+			here = there;
+		}
+	}
+	return -1.0;
+}
+// its f's gradient at a place of its piece's frame: across the section in closed form, along the path by f a little
+// way on and a little way back at the same place of the section
+Vec3 stream_normal(const Patch &p, const Vec3 &q) {
+	constexpr double H = 1.0e-3;
+	const StreamAt at = stream_at(p, q);
+	const double major = p.t_hi, fn = 2.0 * at.n / (at.b * at.b), fd = 2.0 * at.d / (at.a * at.a);
+	if (major > 0.0) {
+		const double rho = std::sqrt(q.x * q.x + q.z * q.z);
+		if (!(rho > 0.0)) {
+			return Vec3{ 0.0, fd, 0.0 };
+		}
+		const double c = q.x / rho, sn = q.z / rho, turn = H / major, ct = std::cos(turn), st = std::sin(turn);
+		const Vec3 on{ ct * q.x - st * q.z, q.y, st * q.x + ct * q.z }, back{ ct * q.x + st * q.z, q.y, -st * q.x + ct * q.z };
+		const double fs = (stream_at(p, on).f - stream_at(p, back).f) / (2.0 * H) * major / rho;
+		return Vec3{ fn * c - fs * sn, fd, fn * sn + fs * c };
+	}
+	const double fs = (stream_at(p, Vec3{ q.x, q.y + H, q.z }).f - stream_at(p, Vec3{ q.x, q.y - H, q.z }).f) / (2.0 * H);
+	return Vec3{ fn, fs, fd };
+}
+
 // a patch's nearest crossing after `after` along a ray in the patch's own frame, within its bounds (-1: none)
 double patch_hit(const Patch &p, const Vec3 &o, const Vec3 &u, double after) {
 	if (p.torus) {
 		return torus_hit(p, o, u, after);
+	}
+	if (p.stream) {
+		return stream_hit(p, o, u, after);
 	}
 	// f(o + t u) = A t^2 + B t + C
 	const double a = p.a.x * u.x * u.x + p.a.y * u.y * u.y + p.a.z * u.z * u.z;
@@ -213,6 +318,8 @@ Vec3 patch_normal(const Shape &shape, const Patch &p, const Vec3 &at) {
 		const double rho = std::sqrt(q.x * q.x + q.z * q.z);
 		const double k = rho > 0.0 ? 2.0 * (rho - p.major) / rho : 0.0;
 		n = Vec3{ k * q.x, 2.0 * (q.y - p.cy), k * q.z };
+	} else if (p.stream) {
+		n = stream_normal(p, q);
 	}
 	return own ? n : turned_back(shape.pieces[static_cast<size_t>(p.piece)], n);
 }
@@ -1182,7 +1289,21 @@ std::vector<Footprint> tube_footprints(const Shape &tube, double step, double sl
 	return out;
 }
 
+namespace {
+bool path_shape(const chem::Path &path, double bore, double wall, const Stream *form, Shape &out, std::string *why, double begins, double ends);
+}
+
 bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::string *why, double begins, double ends) {
+	return path_shape(path, bore, wall, nullptr, out, why, begins, ends);
+}
+
+bool stream(const chem::Path &path, const Stream &form, Shape &out, std::string *why) {
+	return path_shape(path, 0.0, 0.0, &form, out, why, 0.0, -1.0);
+}
+
+namespace {
+
+bool path_shape(const chem::Path &path, double bore, double wall, const Stream *form, Shape &out, std::string *why, double begins, double ends) {
 	const auto fail = [&](const char *what) {
 		if (why != nullptr) {
 			*why = what;
@@ -1191,15 +1312,45 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 		return false;
 	};
 	out = Shape{};
-	if (!path.good() || !(bore > 0.0) || !(wall > 0.0)) {
-		return fail("a tube is a path, a bore and a wall");
+	if (form != nullptr ? !path.good() || !(form->a0 > 0.0) || !(form->b0 > 0.0) || !(form->head > 0.0) || !(form->draws > 0.0) : !path.good() || !(bore > 0.0) || !(wall > 0.0)) {
+		return fail(form != nullptr ? "a stream is a path and a section" : "a tube is a path, a bore and a wall");
 	}
 	ends = ends < 0.0 ? path.length() : std::min(ends, path.length());
 	begins = std::max(begins, 0.0);
 	if (!(ends - begins > 1.0e-9)) {
 		return fail("a section of a tube has a length");
 	}
-	const double r_i = 50.0 * bore, r_o = r_i + 100.0 * wall; // cm
+	// (Stage 172) a stream: its numbers as each of its patches holds them, how high its centre-line is where it leaves
+	// its vessel (what it has fallen is counted from there), and the furthest its surface stands from that line
+	Patch streams;
+	double leaves_y = 0.0, most_a = 0.0, most_b = 0.0;
+	if (form != nullptr) {
+		streams.stream = true;
+		streams.a = Vec3{ form->a0, form->b0, form->head };
+		streams.c = form->draws;
+		streams.l = Vec3{ form->leaves, 100.0 * path.length(), form->least };
+		leaves_y = 100.0 * path.point(std::min(std::max(form->leaves / 100.0, 0.0), path.length())).z;
+		for (int i = 0; i <= 256; ++i) {
+			const double s = path.length() * i / 256.0;
+			const Radii r = stream_radii(streams, 100.0 * s, leaves_y - 100.0 * path.point(s).z);
+			most_a = std::max(most_a, r.a);
+			most_b = std::max(most_b, r.b);
+		}
+	}
+	const double r_i = form != nullptr ? std::max(most_a, most_b) * 1.02 + 1.0e-4 : 50.0 * bore, r_o = form != nullptr ? r_i : r_i + 100.0 * wall; // cm
+	// (Stage 172) how far a stream stands from its centre-line as seen, in the path's plane: its thickness's half, not
+	// its depth's (its box as seen, its footprints and what the pass takes for its pixels are by this; a tube's is its
+	// glass's radius)
+	const double r_seen = form != nullptr ? most_b * 1.02 + 1.0e-4 : r_o;
+	// a patch no ray meets (a stream's piece has one surface, a tube's two; a stream has no ends but its own taper)
+	const auto none = [&] {
+		Patch p;
+		p.l = Vec3{ 0.0, 1.0, 0.0 };
+		p.rho_lo = 1.0;
+		p.rho_hi = 0.0;
+		p.piece = static_cast<int>(out.pieces.size());
+		out.patches.push_back(p);
+	};
 	// the path's metres (x across, y away, z up) in the shape's centimetres (x across, y up, z away)
 	const auto place = [](const chem::Point3 &p) { return Vec3{ 100.0 * p.x, 100.0 * p.z, 100.0 * p.y }; };
 	const auto way = [](const chem::Point3 &v) { return Vec3{ v.x, v.z, v.y }; };
@@ -1227,6 +1378,34 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 	const auto holds = [&](const Vec3 &p) {
 		lo = Vec3{ std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z) };
 		hi = Vec3{ std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z) };
+	};
+	// a stream's surface over the piece `k`, a run or an arc: its reach the piece's own box or ring
+	const auto surface = [&](const Piece &k) {
+		Patch p = streams;
+		p.t_lo = k.from;
+		p.t_hi = k.major;
+		p.major = leaves_y - k.o.y;
+		p.below = CORE;
+		p.above = 0;
+		p.piece = static_cast<int>(out.pieces.size());
+		if (k.major > 0.0) {
+			p.cy = k.r[0][1];
+			p.minor = k.r[2][1];
+			p.sweep = k.sweep;
+			p.rho_lo = std::max(k.major - r_seen, 0.0);
+			p.rho_hi = k.major + r_seen;
+			// (its box whole: a side left open is 1e30 in the pass, which a ray all but along the box overflows by)
+			p.lo = Vec3{ -(k.major + r_seen), -r_o, -(k.major + r_seen) };
+			p.hi = Vec3{ k.major + r_seen, r_o, k.major + r_seen };
+		} else {
+			// (a run of a path in the picture's plane: its frame's x across it in the plane, its z the depth)
+			p.cy = k.r[1][1];
+			p.minor = 0.0;
+			p.lo = Vec3{ -r_seen, 0.0, -r_o };
+			p.hi = Vec3{ r_seen, k.length, r_o };
+		}
+		out.patches.push_back(p);
+		none();
 	};
 	const auto shell = [&](double radius, double length, int below, int above) {
 		Patch p;
@@ -1266,6 +1445,10 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 		k.centre = at;
 		k.radius = r_o;
 		for (int part = 0; part < 2; ++part) {
+			if (form != nullptr) {
+				none();
+				continue;
+			}
 			Patch p;
 			p.l = Vec3{ 0.0, 1.0, 0.0 };
 			p.rho_lo = part == 0 ? r_i : 0.0;
@@ -1316,7 +1499,7 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 		if (piece.radius > 0.0) {
 			k.major = 100.0 * piece.radius;
 			k.sweep = piece.angle;
-			if (!(k.major > r_o * (1.0 + 1.0e-9))) {
+			if (!(k.major > (form != nullptr ? most_b : r_o) * (1.0 + 1.0e-9))) {
 				return fail("a fillet tighter than the glass's outer radius: glass does not fold");
 			}
 			const Vec3 in = way(piece.inward);
@@ -1325,8 +1508,12 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 			frame(k, x, cross(toward, x), toward);
 			k.centre = k.o;
 			k.radius = k.major + r_o;
-			ring(k.major, r_o, k.sweep, GLASS, 0);
-			ring(k.major, r_i, k.sweep, CORE, GLASS);
+			if (form != nullptr) {
+				surface(k);
+			} else {
+				ring(k.major, r_o, k.sweep, GLASS, 0);
+				ring(k.major, r_i, k.sweep, CORE, GLASS);
+			}
 			// its box: its ends, and where it stands furthest along each axis within its sweep
 			const Vec3 axes[3] = { Vec3{ 1.0, 0.0, 0.0 }, Vec3{ 0.0, 1.0, 0.0 }, Vec3{ 0.0, 0.0, 1.0 } };
 			const auto on = [&](double a) { return Vec3{ k.o.x + k.major * (std::cos(a) * x.x + std::sin(a) * toward.x), k.o.y + k.major * (std::cos(a) * x.y + std::sin(a) * toward.y), k.o.z + k.major * (std::cos(a) * x.z + std::sin(a) * toward.z) }; };
@@ -1347,8 +1534,12 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 			const Vec3 end{ from.x + k.length * toward.x, from.y + k.length * toward.y, from.z + k.length * toward.z };
 			k.centre = Vec3{ 0.5 * (from.x + end.x), 0.5 * (from.y + end.y), 0.5 * (from.z + end.z) };
 			k.radius = std::hypot(0.5 * k.length, r_o);
-			shell(r_o, k.length, GLASS, 0);
-			shell(r_i, k.length, CORE, GLASS);
+			if (form != nullptr) {
+				surface(k);
+			} else {
+				shell(r_o, k.length, GLASS, 0);
+				shell(r_i, k.length, CORE, GLASS);
+			}
 			holds(from);
 			holds(end);
 		}
@@ -1356,19 +1547,37 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 	}
 	cap(place(path.point(ends)), way(path.tangent(ends)), 100.0 * ends, false);
 	// the frame's origin under the middle of the box as seen; the depth is the path's own
-	const Vec3 origin{ 0.5 * (lo.x + hi.x), lo.y - r_o, 0.0 };
+	const Vec3 origin{ 0.5 * (lo.x + hi.x), lo.y - r_seen, 0.0 };
 	for (Piece &k : out.pieces) {
 		k.o = Vec3{ k.o.x - origin.x, k.o.y - origin.y, k.o.z - origin.z };
 		k.centre = Vec3{ k.centre.x - origin.x, k.centre.y - origin.y, k.centre.z - origin.z };
 	}
 	out.bore = r_i;
-	out.outer = r_o;
+	out.outer = r_seen;
 	out.from = 100.0 * begins;
 	out.length = 100.0 * (ends - begins);
-	out.box_lo = Vec3{ lo.x - r_o - origin.x, lo.y - r_o - origin.y, lo.z - r_o };
-	out.box_hi = Vec3{ hi.x + r_o - origin.x, hi.y + r_o - origin.y, hi.z + r_o };
+	out.box_lo = Vec3{ lo.x - r_seen - origin.x, lo.y - r_seen - origin.y, lo.z - r_o };
+	out.box_hi = Vec3{ hi.x + r_seen - origin.x, hi.y + r_seen - origin.y, hi.z + r_o };
 	out.datum = Vec3{ -origin.x, -origin.y, 0.0 };
 	return true;
+}
+
+} // namespace
+
+Radii stream_radii(const Patch &of, double s, double fallen) {
+	const double a0 = of.a.x, b0 = of.a.y, head = of.a.z, draws = of.c, leaves = of.l.x, end = of.l.y, least = of.l.z;
+	const double past = std::max(s - leaves, 0.0);
+	// what passes a second is the same at every height: the section's area by the speed, which grows with the fall
+	const double area = a0 * b0 / std::sqrt(1.0 + (past > 0.0 ? std::max(fallen, 0.0) : 0.0) / head);
+	// as deep as the lip is wet where it leaves, and a round thread in the end
+	double a = std::sqrt(area) + (a0 - std::sqrt(a0 * b0)) * std::exp(-past / draws);
+	double b = std::max(area / a, least);
+	// closed at each end: a nose, the section there by the root of how far from the end
+	const double in = std::min(std::max(s / b0, 0.0), 1.0), last = std::min(std::max((end - s) / STREAM_TAPER, 0.0), 1.0);
+	const double nose = std::sqrt(in * last);
+	a = std::max(a * nose, 1.0e-6);
+	b = std::max(b * nose, 1.0e-6);
+	return Radii{ a, b };
 }
 
 Shape revolved(const glass::Vessel &vessel) {

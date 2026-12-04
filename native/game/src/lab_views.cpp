@@ -156,6 +156,11 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.inverted = item.inverted;
 	v.tilt = item.tilt;
 	v.cap = item.cap;
+	if (item.drains_to >= 0 && shaped && outlet_of(item) != nullptr && liquid_m3(item) > 0.0) { // (Stage 172) its outlet's stream
+		if (const EdgeId edge = drain_from(item, items[static_cast<size_t>(item.drains_to)].cell); edge.index >= 0) {
+			v.drains_ml_s = std::max(world().edges()[static_cast<size_t>(edge.index)].rate, 0.0) * 1e6;
+		}
+	}
 	if (item.pours_into >= 0 && item.inverted && item.pour.index >= 0) {
 		v.pours_ml_s = std::max(world().edges()[static_cast<size_t>(item.pour.index)].rate, 0.0) * 1e6;
 	}
