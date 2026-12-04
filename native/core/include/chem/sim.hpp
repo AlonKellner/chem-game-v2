@@ -306,6 +306,7 @@ private:
 		double kelvin = 0.0, capacity = 0.0; // K, J/K
 		bool reservoir = true;
 		std::vector<int64_t> amount;
+		std::vector<int32_t> present; // (Stage 168) the species of `amount` that are not nought, in order
 	};
 	void guide_before();
 	void guide_after();
@@ -585,6 +586,29 @@ private:
 		MatterSums sums;
 	};
 	mutable std::vector<KeptSums> sums_;
+	// (Stage 168) what each cell holds, by its matter revision: the species whose amount is not nought, in their
+	// order, and whether any of them is matter that is no wall. What a step asks of every cell (has it anything to
+	// react, to settle, what changed in it) is asked of these few, not of the table's every species
+	struct KeptPresent {
+		bool known = false;
+		uint64_t revision = 0;
+		bool matter = false; // an amount above nought of a species that is no wall
+		std::vector<int32_t> species;
+	};
+	mutable std::vector<KeptPresent> held_species_;
+	const KeptPresent &present(CellId cell) const;
+	std::vector<char> react_idle_; // per cell: nothing but wall, its remainders cleared (react())
+	// (Stage 168) the cells a reaction's extent was told of in the step (flows_.extent's rows that are not all nought):
+	// what clears the rows as a step begins, and what the guide reads of a cell's reactions, go by these
+	std::vector<char> flowed_;
+	std::vector<int32_t> flowed_cells_;
+	void flowed(size_t cell) {
+		if (cell < flowed_.size() && flowed_[cell] == 0) {
+			flowed_[cell] = 1;
+			flowed_cells_.push_back(static_cast<int32_t>(cell));
+		}
+	}
+	std::vector<int32_t> guide_either_; // (guide_after's own: the species a cell held as the step began or holds now)
 	// (Stage 75) each cell's mixtures (cell_mixtures), by its matter revision: its probes and its range read them
 	struct KeptMixtures {
 		bool known = false;

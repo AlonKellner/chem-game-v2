@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 168; a step's cost: the same steps for a fifth to a third fewer instructions)
+
+- `docs/TDD_168_STEP_COST.md` (GAME_SPEC §19; the redesign's T-CORE-2, its first part; R-CORE-1, R-CORE-2). **No
+  behaviour changes: every digest, record and golden as it is.** What a cell holds is kept by its matter revision
+  (`Simulation::present`: its species that are not nought), and the rated reactions, the settling and the guide ask
+  those few, not the table's every species; a step's reaction extents are cleared and read by the cells that wrote
+  them. The heat network's elimination runs over the entries that are not nought (a row's entries as bits), each
+  network reads its own links, and a plain cell's bound after the solve is its own line `T0 + (E - formation) /
+  capacity` (`Thermal::plain`, `formation`), no copy of the cell. Each the same numbers by the same operations:
+  the old heat pass and the new were compared bit for bit through eight experiments' plays. A whole play's
+  instructions: titration 14.06 to 10.01 thousand million, ksp 352 to 241, standard 5.55 to 4.19, heating_curve
+  12.7 to 10.4.
+
 ## 0.166.0 (2026-12-03, Stage 166; a gas held by who reads it: a draining pipette's air, a syringe's steam)
 
 - `docs/TDD_166_GAS_SHARE.md` (GAME_SPEC §3 The step's length; the redesign's T-CORE-4, the guide's part, its
