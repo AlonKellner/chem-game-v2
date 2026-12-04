@@ -3922,6 +3922,16 @@ input to them, and a session script is a list of them.
     dry glass, nothing; mercury 3.5 mm). Then it lets go and runs by the law above under all its
     head, on down to the lip; once none stands over the lip, the lip is dry and holds again. One
     flag a pour, saved. A script's pour and an upside-down one are not held.
+    **A hand's pace** (Stage 172; the user, 2026-12-04: "going really fast before reaching the
+    liquid, then slow down as the surface arrives, then starts slow as the flow actually begins,
+    accelerates, and then decelerates"). While the button is held the hand turns the vessel by what
+    it sees, a share of the full tilt a second: 1 while the liquid is more than 2 cm under the lip,
+    slower from there (a smooth step) to 0.06 as it arrives; with the stream running, 0.06 times
+    what the stream is short of **a hand's rate**, the vessel's nominal volume in 8 s (no less than
+    2 and no more than 40 mL/s), and back by what it is over. So the stream grows from nothing to
+    that rate over a second or so, stays there as the vessel empties (the hand turning on), and
+    falls away with the last of it at the full tilt. A powder alone is turned at 0.25. The pace is
+    the screen's (`Ui::Impl::tilt_pace`); `pour {from, rate}` is as it was.
     With the liquid goes what is dissolved in it and the share of its solids it holds up (§11);
     the sediment stays, **decanted**, until its flat section stands over the lip, and then runs by
     the same law, by itself; a dry powder pours so too.
@@ -4170,7 +4180,7 @@ that asks for one asks first for its item to be chosen.
 pointer with no button held; the next click puts it down, as the table says; a click where it cannot
 go does nothing; a click on its own place, or Escape, puts it back. Over a vessel it pours into, the
 left button pours by hand while it is held (§13: the vessel goes to the other's mouth in a quarter
-of a second and tilts, to its full tilt in 2.5 s; let go, it is upright again in 0.6 s at most and
+of a second and tilts at a hand's pace, §13 above; let go, it is upright again in 0.6 s at most and
 back in the hand; pressed again before that, it tilts again), and the right button opens the full
 menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.

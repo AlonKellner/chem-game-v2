@@ -622,6 +622,25 @@ auto Ui::Impl::stream_reach(int index) const -> float {
 	return static_cast<float>(across + side_of(index) * (1.02 * shoulder_cm(v.head_cm, runs) + stream_clear(v.head_cm, runs, v.turn)) * w / (2.0 * g->widest()));
 }
 
+auto Ui::Impl::tilt_pace() const -> double {
+	if (drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return TILT_FAST;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	const double runs = v.pours_ml_s + v.pours_solid_ml_s / contents::PACKING, aim = pour_aim(v.nominal_ml);
+	if (runs > 0.0) {
+		// running: on by what it is short of a hand's rate, back by what it is over (no faster back than on)
+		return TILT_SLOW * std::max(1.0 - runs / aim, -1.0);
+	}
+	if (!(v.liquid_ml > 0.0)) {
+		// nothing to pour, or a powder alone (which does not stand over a lip before it runs): half way between
+		return v.solid_ml > 0.0 ? 0.25 * TILT_FAST : TILT_FAST;
+	}
+	// its liquid `under` the lip: far, fast; within TILT_NEAR of it, slower, to the slow turn as it arrives
+	const double under = std::min(std::max(-v.head_cm / TILT_NEAR, 0.0), 1.0);
+	return TILT_SLOW + (TILT_FAST - TILT_SLOW) * under * under * (3.0 - 2.0 * under);
+}
+
 auto Ui::Impl::drawn(int index) const -> Rect {
 	Rect r = rect(index);
 	if (index != drag && index >= 0 && view.items[static_cast<size_t>(index)].pours_into >= 0 && !view.items[static_cast<size_t>(index)].inverted &&

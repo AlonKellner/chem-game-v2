@@ -24,7 +24,45 @@ and mechanism as the overflow surface tension. Surface tension should hold a liq
 | 172.4 | An outlet's stream (`ItemView::drains_ml_s`) | done |
 | 172.5 | Tests: the hold; a stream on the middle and down to the surface; into an empty vessel; a burette's | done |
 | 172.6 | The GPU: O4 and the pour's cost | done |
-| 172.7 | Docs; the commit gate and the pre-land; the user's look at it | open |
+| 172.7 | Docs; the commit gate and the pre-land; the user's first look: **failed** (2026-12-04, below) | done |
+| 172.8 | A hand's pace (`tilt_pace`): the tilt fast, then slow at the lip, then holding a hand's rate | done |
+| 172.9 | The stream one body with its vessel's liquid: a swept section, thin and as deep as the wet lip where it leaves, drawn into a thread as it falls; a member of the pouring vessel's complex, begun under its surface | open |
+| 172.10 | A small amount in a turned vessel gathers where the glass is lowest (a pool on any glass), and is seen to the last of it | open |
+| 172.11 | The GPU: O4 and the pour's cost again | open |
+| 172.12 | Docs; the commit gate and the pre-land; the user's second look | open |
+
+## The user's first look (2026-12-04): failed
+
+In their words, the major issues:
+
+> The poured shape doesn't look like it's connected with the liquid in the vessel. Ideally, I'd want both to be a
+> single contiguous volume of liquid. When the vessel tilts, the shape boundary with the lip of the vessel doesn't
+> change, it remains vertical, and so the boundary/interface between the vessel seems jarring and disconnected.
+
+> When I pour from a vessel, I can't seem to see it transition to individual drops at any point, even at the literal
+> last poured drops
+
+the smaller ones: "I expect it to have more z depth, not circular symmetry, I expect it to match the direction of the
+lip along the z axis"; "It's also very thick in the y axis near the lip, to the point where it looks impossible
+physically"; "Pouring is currently tuned to have a constant angular speed, but maybe it should try to aim for a flow
+step curve, going really fast before reaching the liquid, then slow down as the surface arrives, then starts slow as
+the flow actually begins, accelerates, and then decelerates back at the last couple of drops"; and, of Stage 165:
+"The pooling feature is nice, but the liquid disappears while pouring, why? The liquid must appear to animate smoothly
+at all points in time".
+
+What was found behind them (a hand's pour of the demo's bottle traced frame by frame, `lab_tests`, before any change):
+
+- **The thickness.** A held pour turned at one speed to the full tilt in 2.5 s: the bottle's stream peaked at
+  300 mL/s under 3.3 cm of head, the bottle empty in a second and a half. No hand pours so; the stream's width was
+  that flow's. (172.8: at a hand's pace the bottle runs at 30 mL/s under 9 mm.)
+- **The join.** The shoulder was a round tube begun at the lip with a flat end, upright whatever the vessel's turn,
+  and the vessel's own surface came down to the lip beside it: two bodies, an end between them. And round: as
+  thick in the picture as it was deep, where what leaves a mouth is as deep as the mouth is wet and thin. (172.9.)
+- **The pool that goes.** A pool is drawn only in an upright vessel on a level floor. Turned, the same liquid lies
+  level in the glass's corner and then along its wall, a sliver thinner than a pixel; and at the full tilt the
+  lip's hold keeps the last of it there (0.2 mL of the beaker's stood 1.1 mm over a lip that holds 1.7): gone from
+  the picture, and never poured. (172.10.)
+- **Drops** are the next stage's (T-LIQ-3, Stage 174): this one has none.
 
 ## What it does
 

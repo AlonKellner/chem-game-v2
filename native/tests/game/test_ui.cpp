@@ -1189,7 +1189,7 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 	const lab::ItemView early = p.item("acid");
 	CHECK(early.pours_into >= 0);
 	CHECK(early.tilt > 0.2);
-	CHECK(early.tilt < 0.4);
+	CHECK(early.tilt < 0.95); // (Stage 172: turned fast while its liquid is far under the lip)
 	CHECK(early.turn > 0.3);
 	CHECK(early.head_cm <= 0.0);
 	CHECK(p.item("flask").liquid_ml == 0.0);
@@ -1209,9 +1209,14 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 	for (int k = 0; k < 120; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
-	CHECK(p.item("acid").tilt == 1.0); // three seconds held: at its full tilt
+	// three seconds held (Stage 172: a hand's pace): its liquid over the lip and running at about a hand's rate, the
+	// bottle short of its full tilt
+	CHECK(p.item("acid").tilt < 1.0);
+	CHECK(p.item("acid").head_cm > 0.0);
+	CHECK(p.item("acid").pours_ml_s > 10.0);
+	CHECK(p.item("acid").pours_ml_s < 35.0);
 	const double running = p.item("flask").liquid_ml;
-	CHECK(running > 20.0);
+	CHECK(running > 5.0);
 	p.ui->pointer(fx, fy, false); // let go: it turns back upright, and the pour ends in the hand
 	for (int k = 0; k < 20; ++k) {
 		p.ui->frame(1.0 / 60.0);
@@ -1242,6 +1247,67 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 	}
 	CHECK(p.item("flask").liquid_ml > before + 2.0);
 	well_formed(p.ui->draw());
+}
+
+TEST_CASE("ui: a hand turns what it pours fast while its liquid is far under the lip and slowly as it arrives; the stream grows to a hand's rate and stays there, never over it, as the bottle empties; the last of it runs out at the full tilt (Stage 172)") {
+	Player p;
+	p.drag("item:flask", "square:25,23");
+	p.drag("item:acid", "square:18,23");
+	float ax = 0, ay = 0, fx = 0, fy = 0;
+	p.at("item:acid", ax, ay);
+	p.at("item:flask", fx, fy);
+	p.ui->pointer(ax, ay, true); // picked up
+	p.ui->pointer(ax, ay, false);
+	for (int k = 1; k <= 20; ++k) {
+		p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+		p.ui->frame(1.0 / 60.0);
+	}
+	p.ui->pointer(fx, fy, true);
+	const double aim = 250.0 / 8.0; // the bottle's nominal volume in eight seconds
+	double tilt_was = 0.0, fastest_far = 0.0, slowest_far = 1.0, fastest_near = 0.0, most = 0.0, flow_was = 0.0, steepest = 0.0;
+	int began = -1, reached = -1, emptied = -1;
+	for (int k = 0; k < 1500 && emptied < 0; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		const lab::ItemView acid = p.item("acid");
+		const double pace = (acid.tilt - tilt_was) * 60.0; // a share of the full tilt a second
+		tilt_was = acid.tilt;
+		if (acid.tilt > 0.0 && !(acid.pours_ml_s > 0.0) && began < 0 && k > 20) {
+			if (acid.head_cm < -3.0) {
+				fastest_far = std::max(fastest_far, pace);
+				slowest_far = std::min(slowest_far, pace);
+			} else if (acid.head_cm > -0.2) {
+				fastest_near = std::max(fastest_near, pace);
+			}
+		}
+		if (acid.pours_ml_s > 0.0 && began < 0) {
+			began = k;
+		}
+		if (acid.pours_ml_s > 0.9 * aim && reached < 0) {
+			reached = k;
+		}
+		most = std::max(most, acid.pours_ml_s);
+		steepest = std::max(steepest, std::fabs(acid.pours_ml_s - flow_was));
+		flow_was = acid.pours_ml_s;
+		if (began >= 0 && acid.liquid_ml < 1.0) {
+			emptied = k;
+			CHECK(acid.tilt > 0.95); // the last of it: at the full tilt, or nearly
+		}
+	}
+	// far under the lip: at the fast turn all the way; as it arrives: under a fifth of that
+	CHECK(slowest_far > 0.8);
+	CHECK(fastest_far < 1.05);
+	CHECK(fastest_near < 0.2);
+	CHECK(fastest_near > 0.0);
+	// the stream: begun, grown to a hand's rate within some seconds and not at once, never over it, no jump in it
+	REQUIRE(began >= 0);
+	REQUIRE(reached > began + 30);
+	CHECK(reached < began + 300);
+	CHECK(most < 1.02 * aim);
+	CHECK(steepest < 0.1 * aim); // (the most it changes in a frame: the lip's letting go, a millilitre a second or so)
+	// and the bottle empties in about the eight seconds a hand takes, and a little
+	REQUIRE(emptied > reached);
+	CHECK(emptied - began > 7 * 60);
+	CHECK(emptied - began < 14 * 60);
 }
 
 TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over slowly, holds, lets go as the acid runs, presses again before it is back upright, and lets go for good; the stream is the acid's, from the lip into the flask, while it runs and not after (Stage 31)") {

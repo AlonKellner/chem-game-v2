@@ -474,7 +474,15 @@ struct Ui::Impl {
 	bool pouring = false;
 	int pour_over = -1, pour_side = 1;
 	double tilt = 0.0, eased = 0.0;
-	static constexpr double TILT_SECONDS = 2.5; // from upright to the full tilt, while the button is held
+	// (Stage 172, GAME_SPEC §13.1, A hand's pour) How fast a hand turns what it pours, a share of the full tilt a second,
+	// by what it sees: fast (TILT_FAST) while the liquid is far under the lip, slower as it comes within TILT_NEAR cm
+	// of it, down to TILT_SLOW as it arrives; running, it turns on by what the stream is short of the rate a hand
+	// pours at (`pour_aim`: the vessel's nominal volume in TILT_EMPTIES seconds, from TILT_LEAST to TILT_MOST mL/s),
+	// and back by what it is over. `tilt_pace`: that speed for the vessel in hand.
+	static constexpr double TILT_FAST = 1.0, TILT_SLOW = 0.06, TILT_NEAR = 2.0;
+	static constexpr double TILT_EMPTIES = 8.0, TILT_LEAST = 2.0, TILT_MOST = 40.0;
+	static double pour_aim(double nominal_ml) { return std::min(std::max(nominal_ml / TILT_EMPTIES, TILT_LEAST), TILT_MOST); }
+	double tilt_pace() const;
 	static constexpr double UNTILT_SECONDS = 0.6; // and back upright, let go
 	static constexpr double EASE_SECONDS = 0.25; // from the hand to the pouring place, and back
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
