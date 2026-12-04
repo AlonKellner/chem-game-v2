@@ -27,7 +27,7 @@ changes smoothly as they do (R-LIQ-8).
 | 174.8 | A lip's drop: its liquid's own length its rim; what is owed stands out over the lip, no ball; drawn back when nothing passes | done |
 | 174.9 | Let go, a hand turns back slowly while its liquid runs | done |
 | 174.10 | The air between: a stream kept as it left (began, ended), its front falling from the lip and its last falling on from its top; an outlet's the same | done |
-| 174.11 | Docs; the changed and new cases under the sanitizers, an uncached lab check, the commit gate, the GPU, the pre-land; the user's second look | open |
+| 174.11 | Docs; the changed and new cases under the sanitizers, an uncached lab check, the commit gate, the GPU, the pre-land; the user's second look | done but for the look: main merged (Stages 180, 181), every lab entry uncached again on the merged tree (1,034 pass), the gate and the pre-land |
 
 ## What was measured
 
