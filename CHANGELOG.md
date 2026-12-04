@@ -12,6 +12,38 @@
   the old heat pass and the new were compared bit for bit through eight experiments' plays. A whole play's
   instructions: titration 14.06 to 10.01 thousand million, ksp 352 to 241, standard 5.55 to 4.19, heating_curve
   12.7 to 10.4.
+## 0.167.1 (2026-12-03, Stage 165; a liquid's surface as a shape: a meniscus at the glass, a pool on a floor)
+
+- `docs/TDD_165_SURFACE.md` (GAME_SPEC §11 A liquid's surface at rest, §18 H1 and H3, §20; the roadmap's T-LIQ-1,
+  R-LIQ-1 and R-LIQ-8). **The picture changes; nothing of the simulation does: no digest and no record moves.** A
+  liquid's surface is no longer level where it meets glass. One law, Laplace's first integral
+  `z² / 2l² = 1 − cos(β − θ)`, gives the edge's height at glass of any slope: water climbs clean upright glass by
+  3.86 mm and mercury stands 1.4 mm lower at it; on a level floor a liquid is a puddle's thickness and no thinner
+  (water on dry glass 1.7 mm, mercury 3.5 mm), so a little of it in an upright vessel is a pool on the floor's
+  middle, which grows to the floor's end and goes over to the level surface with no step. The liquid's own tension,
+  density and angles, at its temperature and as it is mixed. Both tracers meet the edge at the same places (O9).
+- New: `lab/surface.hpp`; `data/surface.json` (water's advancing angle on dry borosilicate glass, 36.1°: Aouad et
+  al. 2016, `docs/DATA_SOURCES.md`); invariant H3 (a surface does not jump as a vessel fills or turns); the shapes'
+  head 15 vec4s a body (`SURFACE_LIE`), so the renderer's key and every supply's picture are made again.
+- The track's requirements and stages: `docs/roadmap/REQUIREMENTS.md` (R-LIQ-1 to R-LIQ-8, the user's of
+  2026-12-03), `docs/roadmap/ROADMAP.md` (T-LIQ-1 to T-LIQ-7).
+- The GPU (`docs/TDD_165_SURFACE.md`, What was measured): O4 at its known counts or fewer; settled, poured and
+  restarting frames cost what they did; a stirred frame 3.4 ms more (20.4 to 23.8 ms) and the fast mark 1.0.
+  New ctest `shader_words`: the per-pixel source names nothing by a word GLSL reserves (`half` passed every
+  engine-free gate and stopped the pass compiling in a window).
+- Open (TDD 165): stirring's cost; the simulation reads the level surface (a pool's wetted floor and its surface are
+  the picture's alone); the tray's liquid is not drawn; a pool only upright, on a level floor.
+## 0.167.0 (2026-12-03, Stage 167; re-colouring from stored geometry: its study)
+
+- `docs/TDD_167_RECOLOUR.md` (GAME_SPEC §12.2; the roadmap's T-REN-3, its Phase 0; R-GPU-5). **No behaviour
+  changes: no digest, no record, no golden moves; nothing in the pass reads what is added.** A study of whether a
+  pixel that bends light could keep its correction rays' geometry in place of their light, and colour it anew when
+  only a spectrum changes (`optics_recolour_study`, `src/optics_recolour.inc`; `test_recolour.cpp`, printed with
+  `LAB_RECOLOUR_STUDY`), and of what changes frame by frame and what the pass spends on it (`LAB_RECOLOUR_FRAMES`;
+  `OpticsFrames::corrections`). Found: a pixel's rays kept as each route's mean geometry at eight nodes of the
+  spectrum and coloured anew come within 1 of the eye metric of each ray coloured anew (2 with every liquid sixteen
+  times as dark), where not colouring them anew is up to 51 apart; the stir's and the steaming bath's frames change
+  only a colour in about half of them, and 83 to 90 % of their rays are corrections.
 
 ## 0.166.0 (2026-12-03, Stage 166; a gas held by who reads it: a draining pipette's air, a syringe's steam)
 

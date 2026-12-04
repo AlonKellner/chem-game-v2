@@ -28,8 +28,14 @@ namespace optics_layout {
 // medium): how many (STRATA_LIE; under two: one liquid, its own rows'), then the levels of the boundaries between them
 // from the lowest (cm along up, as the liquid's level); and each stratum's set of spectra from the lowest (STRATA_SETS:
 // its liquid's index row and k row are the stratum's own).
-inline constexpr int SHAPE_BLOCK = 12;
-inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44;
+// (Stage 165) Its thirteenth to fifteenth vec4s: its liquid's surface's shape (GAME_SPEC §11, lab/surface.hpp; from
+// SURFACE_LIE): whether (0 level, 1 an edge about the level's cut, 2 a pool that ends at its footprint), the lowest
+// and the highest it stands over its level (cm), one spare; the footprint's half width and half depth, its edge's
+// arc's height and width at the start of the level's line; and at its end, and the footprint's middle (x, y; cm in
+// its frame). Whether it holds liquid (its fifteenth number) is then 2 (a surface nowhere under its level) or 3 (one
+// that may be: a pool, mercury's), where a level surface's is 1.
+inline constexpr int SHAPE_BLOCK = 15;
+inline constexpr int STRATA_LIE = 40, STRATA_SETS = 44, SURFACE_LIE = 48;
 // (Stage 83) the head's 39th and 40th numbers (its tenth vec4's z and w): the body's depth (pixels away from the eye
 // from its layer's plane), and the body it stands in, its index and one more; on a body that stands in none, how many
 // stand in it, the bodies after it (three at most), and eight more if its group holds a mirror, negated: -(n + 8 m)
@@ -599,6 +605,31 @@ using OpticsRayOf = OpticsRay (*)(const OpticsScene &scene, double x, double y, 
 // same place and meet the same bodies with the same passing and the same chords; rays the two send different
 // ways (a ray that grazes a surface) are few. "" when it holds.
 std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, OpticsRayOf ray = nullptr);
+
+// (Stage 167, T-REN-3's Phase 0: docs/TDD_167_RECOLOUR.md) What a pixel that bends light would lose if it kept its
+// correction rays' geometry (each ray's RayMet) as a few rays of a bin's mean geometry, coloured anew for a spectrum,
+// in place of their light. Over every `step`th pixel of the screen that bends light (no grating), `bands` bands of
+// equal energy with `per_band` rays each, traced in `geometry`; then, for each scene of `colours` (its rows, lights
+// and table read, the rays kept), the eye metric (as shown) between each ray coloured anew and each variant of
+// RecolourStudy::names. A study: nothing in the pass reads it.
+struct RecolourVariant {
+	int pixels = 0;
+	double mean = 0.0, p99 = 0.0, worst = 0.0; // the eye metric between the variant and each ray coloured anew
+	int over_1 = 0, over_2 = 0, visible = 0; // pixels apart by more than 1, 2 and EYE_VISIBLE
+	double floats = 0.0; // what a pixel would keep, floats (kept variants; 0 else)
+	double worst_x = 0.0, worst_y = 0.0;
+};
+struct RecolourStudy {
+	std::vector<std::string> names; // the variants
+	int pixels = 0, gratings = 0; // bending pixels studied; and those left out (a grating's ways)
+	int64_t rays = 0, chained = 0; // rays traced; of them, those that reached a neighbour (ray_chained)
+	double routes = 0.0; // routes a pixel's rays take, a mean
+	std::array<int, 9> routes_of{}; // pixels by their routes: 1 to 8, then more
+	double mirror_share = 0.0; // the share of the bending pixels' light that is their mirrors' (mlit), under the geometry
+	double chord_spread = 0.0; // the summed chord's standard deviation within a route, over its mean, a mean over routes
+	std::vector<std::vector<RecolourVariant>> colours; // [colour][variant]
+};
+RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vector<const OpticsScene *> &colours, int step, int bands, int per_band);
 // The stretches of the spectrum a pixel is read in (places: 0 at 380 nm, 1 at 780 nm; a pair a stretch), as its
 // reading cut and halved it; and as it would be if stretches were never halved (O10's own test).
 std::vector<double> optics_stretches(const OpticsScene &scene, int x, int y);
@@ -682,6 +713,7 @@ public:
 	int64_t read() const { return read_; }
 	int64_t rays() const { return rays_; }
 	int64_t most_rays() const { return most_rays_; }
+	int64_t corrections() const { return corrections_; } // (Stage 167) of the rays, the corrections' (beam_correction)
 	// A view's change (Stage 42; GAME_SPEC §12.3): every pixel's state carried from `anchor`'s, made at the view
 	// `from`, to this one's at the view `now` (each (scale, x, y): a point l of the layout at l * scale + (x, y) on the
 	// screen), as the GPU's pass carries it when the view comes to rest; `full_key`: each given the scene's whole
@@ -704,7 +736,7 @@ private:
 	bool keeping_ = true;
 	bool sharing_ = true;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
-	int64_t read_ = 0, rays_ = 0, most_rays_ = 0;
+	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0;
 	double budget_;
 	int frame_ = 0;
 	double asked_ = 0.0, points_ = 0.0;

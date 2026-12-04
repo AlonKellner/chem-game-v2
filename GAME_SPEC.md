@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.166.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.167.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2072,9 +2072,9 @@ inside a cell.
 - **Wetting and meniscus**; **bubbles** as a transient gas population in a liquid (built for a heated floor
   and a reaction's gas, Stage 45: below).
 - **Cleaning:** removing deposits by solvent, heat or abrasion.
-- **A liquid's surface as a shape** *(PLANNED; asked for by the user, 2026-11-20)*. Today a
-  liquid's surface is flat and level, and is seen only by what the liquid under it does to the
-  light. The full design gives it a shape, which the optical pass traces as it traces glass (a
+- **A liquid's surface as a shape** *(asked for by the user, 2026-11-20 and 2026-12-03; at rest:
+  built, Stage 165, below; stirred and agitated: PLANNED)*. A liquid's surface is not level where it
+  meets glass. The full design gives it a shape, which the optical pass traces as it traces glass (a
   surface that bends rays up and down as well as across, §12.3):
   - **At rest:** level, but for the meniscus, where it climbs the glass (over about a capillary
     length, `sqrt(γ / ρg)`: 2.7 mm for water) and is seen from the side as a dark line.
@@ -2127,7 +2127,39 @@ any angle about the eye's axis:
   haze in it (§12.3). Water's viscosity is a row of `docs/DATA_SOURCES.md`.
 - **H1, H2** (§18) hold what lies in a vessel to its amounts and to its bounds.
 
-Not built: the meniscus, sloshing, a paraboloid's vortex (a cone has its volume and its place).
+Not built: sloshing, a paraboloid's vortex (a cone has its volume and its place).
+
+**A liquid's surface at rest** (Stage 165; `lab/surface.hpp`, `docs/TDD_165_SURFACE.md`; R-LIQ-1; asked for by the
+user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find good enough approximations").
+- **One law.** A surface's curvature holds the weight of the liquid it lifts or lets down. For a long edge Laplace's
+  equation has an exact first integral, `z² / 2l² = 1 − cos ψ`: `z` the surface's height over its level far from the
+  edge, `ψ` its inclination where it stands at that height, `l = sqrt(γ / ρg)` the liquid's capillary length (2.7 mm
+  for water). Glass that slopes `β` from the level (through the liquid) and that the liquid meets at the angle `θ`
+  is left at `ψ = β − θ`: the liquid climbs glass steeper than its angle and stands lower at glass that is not. So
+  - at an upright wall it stands `l sqrt(2 (1 − sin θ))` high: water on clean glass 3.86 mm, mercury 1.4 mm lower;
+  - on a level floor it stands `2 l sin(θ/2)` thick and no thinner: a puddle (water on dry glass 1.7 mm, mercury
+    3.5 mm); a liquid with no angle on dry glass (the alcohols, the oils) has no puddle and spreads.
+  Two angles a liquid: with glass it has wetted (the wall it stands at: `data/liquids.json`, Stage 100) and with
+  dry glass, advancing (the floor it spreads over: `data/surface.json`); a mixture's are its liquids' by volume and
+  tension. The liquid's own tension and density, at its temperature: a warmed liquid, or water with ethanol stirred
+  in, changes its surface as it changes.
+- **The edge as drawn.** An arc of a circle from the glass, where it stands at the law's height and leaves at its
+  inclination (upright at most: an edge that overhangs is drawn upright at its foot), to where it lies along the
+  level. In a vessel narrower than the edge is wide it is a sphere's cap, as a tube's meniscus (§6). At the two ends
+  of the level's line as it is seen the glass has two slopes (a vessel turned; a cone's wall): the edge is each
+  end's own, and around the surface between them. The glass's slope is taken over the edge's own reach, so a corner
+  in the glass is no step in the edge. An edge is no higher than the glass, no lower than half the liquid's depth,
+  and holds half the liquid at most (the last of a wetting liquid lies in the corner).
+- **A pool.** In an upright vessel with a level floor, nothing lying on it and nothing turning, a liquid that has an
+  angle on dry glass and is too little to reach the floor's end as thick as a puddle lies as a pool on the floor's
+  middle: a round pancake of the puddle's thickness, its edge an arc down to the floor at its angle; smaller than
+  that edge is wide, a sphere's cap. From the volume that brings its foot to the floor's end to twice that, it goes
+  over to the level surface: its footprint, its edge and what it holds are between the two by a smooth share.
+  Turned, a vessel's liquid is the level one at once (§20).
+- **Kept.** The shape moves no matter and changes no volume: the liquid's region with its edge holds exactly the
+  liquid (H1), the level under a climbing edge lower by what the edge holds. Nothing of it jumps as a vessel fills
+  or turns (H3; R-LIQ-8). Only the picture has the shape (§12.3): what the simulation reads of a surface (a pour's
+  head, the floor a liquid wets, the surface that evaporates) is the level one's (§20).
 
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
@@ -5290,10 +5322,11 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O30 | A bent cylinder's closed forms (Stage 96), in the truth's tracer and the pass's. (a) A piece's frame: a ray through a straight tube lying along any direction in space is the same ray, turned with it, through the tube upright: where it leaves, what it passes, its chords. (b) A tube seen across: a ray in the plane across a straight tube of water, a distance b from its axis, keeps `n r sin i = b` at each of its four circles (Bouguer), so it is turned through twice the sum of `asin(b / (n_out r)) - asin(b / (n_in r))` over the outer and the inner circle, and along a diameter it passes the four normal Fresnel transmittances and the water's absorption over the bore. (c) A turn: a ray in the plane of an arc through its centre meets the four surfaces of its crossing head on (the same product), and so does a ray along the arc's axis through the bore's middle; a ray past the arc's sweep meets nothing. (d) An interface: along a straight tube's axis from air into water a ray passes `1 - ((n - 1) / (n + 1))^2` there, and a ray aslant in the bore leaves the interface at Snell's angle. It fires on a normal left in the piece's frame, on a ring of a torus read about the shape's axis and not its own, and on an interface read with the wall's glass on one side | 1e-9 (truth), 1e-6 (pass) | 96 |
 | O31 | A path's shape is closed (Stage 96; `trace::tube`). Along any ray through a tube made from any path (random runs and fillets, in space), no surface is met from a medium it does not bound, and none with one medium on both its sides (rays bent by real indices, from every side, each aimed at a place taken evenly along the tube's centre-line); and what straight rays across its box go through of its inside comes to the bore's section times the path's length, of its glass to the wall's section times it (Pappus). It fires on a piece turned a degree off its neighbour's tangent (a gap between them), on an arc swept short, and on a bore that is not its surfaces' | exact (the media), three standard errors of the rays' mean (the volumes) | 96 |
 | O32 | A vessel's strata, each its own medium (Stage 127), in the truth's tracer and the pass's. (a) A boundary bends: a ray going down a beaker of dodecane over water, aslant, leaves the boundary at Snell's angle by the two liquids' indices and has passed what Fresnel leaves by them. (b) A stratum's own lens: a ray across the beaker a distance b from its axis keeps `n r sin i = b` (Bouguer) with the index of the stratum at its height, so its chord in the liquid is `2 sqrt(r² - (b / n)²)`, another over the boundary than under it. (c) A mirror under a liquid: a ray going down through water onto mercury under it is turned back with `((n1 - n2)² + k²) / ((n1 + n2)² + k²)` head on, n1 water's, its chord in the water twice its depth; and a ray across the beaker at the mercury's height is turned back at the glass by glass against mercury, its chord in the liquid nought. It fires on strata read with their mean index (the layers not said to stand apart); the reflectance it holds both tracers to is 0.05 under the one from air | 1e-9 (truth), 1e-5 (pass) | 127 |
-| H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid; the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
+| H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; a pool, its pancake; one going over to the level surface, its share of each); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |
 | L2 | A vessel split side by side is a left and a right column under its one top, every layer of each on its column's side at its share, the two shares the whole; neither side holds more than its share of the vessel while the other holds anything; a side edge joins two layers of one vessel on its two sides (Stage 112) | exact | 112 |
+| H3 | A liquid's surface does not jump (Stage 165; `lab/surface.hpp`, `lab/contents.hpp`; R-LIQ-8). As a vessel fills, a hundredth of its volume at a step, where its surface stands at its middle and at its edge and how far it reaches each move by no more than half again what a level surface's moves and a little (0.01 cm, 0.02 cm, 0.04 cm and a hundredth of its reach); a pool comes to its floor's end and goes over to the level surface with no step; as a vessel turns, 0.004 rad at a step, each end's edge moves by under 0.02 cm. For water, mercury and a liquid that spreads | as stated | 165 |
 | H2 | A pile is no steeper than the angle of repose and stands on its flat section; a vortex is no wider than the liquid's surface and no deeper than the liquid under its middle (Stage 30) | exact | 30 |
 | G1 | Every control of the lab is as its last setting left it, a rig's or the player's (§13.3): a vessel's stirring, a burner's valve | exact | 13 |
 | G2 | Every part's signal is its own condition while its inputs, as they were at the end of the step before, let it; an alarm sends none | exact | 13 |
@@ -5420,7 +5453,8 @@ Full-model additions (§6): mechanical equilibrium at rest, booked work equals `
 | A tube as drawn (Stage 96): an interface flat and across the bore, no meniscus; a droplet riding in a gas and a bubble in a liquid not drawn; the pass keeps one chord of a tube a ray and reads its colour where the tube is nearest the pixel as seen; a tube's liquids bend light by one index, the item's liquid's; one bore and one wall a tube, of glass; a bridge between layers is found by its place on the screen and a depth about its plane | Within a bore's length of an interface a ray shows one slug's colour, not both; where a tube lies over itself on the screen (a bridge seen end on) the nearer length's colour; water and mercury in one tube would meet with no interface to a ray (Stage 102); a ray bent far by what stands in front of a bridge may pass it by |
 | Every open cell at 1 atm; balloon is a slack membrane; gas between connected cells flows at once (infinite conductance); a sealed cell's solids and liquids are incompressible, their Gibbs energy `G0(T) + V(T) (P - P_atm)` (Stage 67: their enthalpy depends on the pressure only through their expansion); solids do not expand, and a solute's volume grows with the solvent's | Ignores about 2 J of elastic energy against 2.35 kJ of reaction heat; a sealed cell opened is at 1 atm within the step, its gas mixed as one (the gas left in a real vessel cools more, the gas let out less) |
 | No gravitational energy in the ledger | About 0.2 J per pour |
-| A pile and a vortex are cones, each centred on its own level surface; no meniscus, no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
+| A liquid's surface's shape (Stage 165, §11): its edge an arc of a circle of the law's height and inclination; around a turned vessel's surface, between its two ends' by a cosine; the glass taken upright over the edge's height; its footprint an ellipse of the cut's area; a pool only in an upright vessel on a level floor with no sediment, at the floor's middle, round, and over to the level surface by a share of each as its volume doubles; turned, the level one at once, a wedge's tip sharp; one advancing angle and one at wetted glass, no hysteresis; a layered vessel's top takes the whole column's liquid; within 0.005 mm of the glass an edge stands as at that distance (the wedge it makes there is never thinner than single precision tells apart); the simulation reads the level surface (a pour's head, the wetted floor, the evaporating surface); the tray's liquid is not drawn | The true profile is longer than the arc (a tenth of its height is left two capillary lengths from a wall; the arc ends at 1.4) and overhangs for mercury on a floor; what stands beyond the cut over a leaning wall is some h² cot β; a real pool lies where it was put and runs to the low side when its floor tips, a drop hangs on a washed wall at 12° receding; a pool wets less of its floor and shows less surface than the level film the simulation reads, so a few millilitres warm and dry faster here than they would (`docs/TDD_165_SURFACE.md`, Open) |
+| A pile and a vortex are cones, each centred on its own level surface; no sloshing; a liquid's surface is level at once as its vessel turns | A real vortex is a paraboloid in a rigid turning and flatter beyond it: the cone has its volume and its depth's order, not its outline; a carried liquid does not swing |
 | A stirrer's work (0.01 W) and a liquid's turning time (1.5 s) are the game's choices; the work is heat in the liquid at once, not when the turning dies | 0.015 J of a liquid's turning, against the joules a minute of stirring adds |
 | Grains settle at Stokes' speed, through water's viscosity at 20 °C whatever the liquid and its temperature | Right for fine powder (a grain's Reynolds number under 1: under about 0.1 mm for the oxide); coarse grains really fall slower than this |
 | A pour by hand is an ideal jet's: no air coming in against the liquid (a full mouth does not glug), no surface tension at the lip (the last of it dribbles as the head falls, where a real lip holds a drop), the stream falls straight | A bottle turned right over empties in about 2 s where a real one takes 5 to 10 |

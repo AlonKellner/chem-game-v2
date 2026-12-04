@@ -150,6 +150,8 @@ paragraph: a line break inside one reads as a space.
   the pass reads each ring's and each layer's temperature from a set's `TEMPS_ROW` (`heat_of`).
   `bubbles.hpp` (GAME_SPEC §11, Stage 45): boiling's bubbles, pure: a heated floor's convection and its onset, Rohsenow's boiling, a bubble's size, rise and condensing up the column, derived each step from the burner's flow (`data/boiling.json`), not state;
   `check_B1`.
+  `surface.hpp` (GAME_SPEC §11, Stage 165): a liquid's surface as a shape, pure: the edge's height by Laplace's first integral (`edge_height`, `puddle`), its arc (`Arc`, `arc`, `between`), what it adds under a surface (`band`, `over`), a pool on a level floor (`pool`), and a cell's liquid's length and angles (`of`; `data/surface.json`);
+  Stage 165 in `contents.hpp`: `lying` takes the liquid's surface and gives its footprint, its edge's arcs, a pool and its going over to the level surface (`Lying::pooled`, `to_wall`); in `optics_scene.hpp` the shapes' head grown to 15 vec4s (`SURFACE_LIE`), in `optics_trace.hpp` `Inside::edge` and its footprint, in `shader/optics_pixel.glsl` `edge_over`, `edge_crossing` (surfaces 7 and 8 of a core); ctest `shader_words` (`tools/check_shader_words.py`: the per-pixel source names nothing by a word GLSL reserves); `LAB_O15_PRINT=1` (O15's counts body by body);
   `contents.hpp` (GAME_SPEC §11, Stages 30 to 32): what lies in a vessel at any turn, pure: the volume under a level, the liquid's surface, the sediment's flat section and pile, a vortex's cone and the energy it stands for (`swirl`), the lip and what runs out of a round mouth (`over_brim`);
   one model for the lab's pour by hand, its stirring and the picture;
   `check_H1`, `check_H2`.
@@ -193,6 +195,7 @@ paragraph: a line break inside one reads as a space.
   and the same source in single precision on the CPU (`src/optics_single.cpp`: every sum a float's, the GPU's tolerances;
   `src/optics_pixel_host.inc` is what each arithmetic wraps the source in, `src/optics_frames.hpp` the frames behind `OpticsFrames`, which takes `single`): `check_O15` (a ray), `check_O16` (a pixel's settled colour;
   Stage 35).
+  Stage 167 (T-REN-3's Phase 0, `docs/TDD_167_RECOLOUR.md`): `src/optics_recolour.inc`, included by the reference after the source, `optics_recolour_study` (what a pixel that bends light would lose keeping its correction rays' geometry, by route at nodes of the spectrum, and colouring it anew; nothing in the pass reads it); `OpticsFrames::corrections` (of a frame's rays, the corrections').
   `play.hpp`: a play, gestures as data a frame at a time (`data/plays/`), what `make pass-cost` times and the tests count (Stage 42: a step may set the bench out, turn the wheel, and ask the host for a picture).
   `spectrometer.hpp` (Stage 42): the spectral viewer's probe, pure: a disc's light at every nanometre, rays through points uniform over it, coarse first, settling to the disc's integral (`check_O19`);
   its screen's picture (an RGB8 image: a column a nanometre, the rainbow of each wavelength as the game shows a spike of it).

@@ -32,6 +32,17 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
   kernel's speed and generality first; "at least 10x possible" in every scene (2026-12-01, Stage 132); session
   records split into measured results and determinism digests; stages on main one at a time; a roadmap stage that
   touches the kernel waits for the redesign stage it stands on.
+- **U5:** the user, 2026-12-03, asking for "a set of visual and behavioral improvements to this game, centered
+  around liquids and their effects, animations and textures", and their answers the same day:
+  - the stream's centre may fall vertically, but "the liquid should always meet the first target vessel surface
+    exactly on the center. If needed, the pouring vessel will move to make sure that happens"; at the lip it joins
+    the surface by "exactly the same manner and mechanism as the overflow surface tension";
+  - bubbles and drops at their simulated size;
+  - an animation is "a deterministic function, which given a timestamp and the parameters produces a frame, without
+    the need to calculate the full progression up to that point", in simulated time, cyclic if that helps;
+  - "smooth changes to the flame parameters should result with smooth visual changes", and "the same should be true
+    for bubbles and all animation types";
+  - "the surface is never truely flat. Don't over do it, but find good enough approximations which will look good."
 - **C:** `docs/CURRICULUM.md` (the user, 2026-11-24): the first-year canon and its principles.
 
 ## GPU quality (`GPU_QUALITY.md`)
@@ -120,6 +131,19 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 | R-TEACH-9 | Timetable fit: each experiment's expected time stated, parts resumable | U2 | Times measured by the person-paced tests | Partial. Save and load exist |
 | R-TEACH-10 | Group work: a shared seed and notebook | U2 | `TEACHING.md` §10 | Unmet |
 | R-TEACH-11 | Pre- and post-lab items | U2 | `predict` as pre-lab (exists); a post-lab item set | Partial |
+
+## Liquids, bubbles and flames (`ROADMAP.md`, T-LIQ)
+
+| Id | Requirement | Source | Met when | Status |
+|---|---|---|---|---|
+| R-LIQ-1 | **A liquid's surface is a shape, never truly flat:** a meniscus at the glass; a small amount pooled as a flat blob at the centre, in a vessel and on the tray; a bulge held over a brim | U5 | Closed forms from the liquid's tension, density and contact angle, traced by the pass; a pool grows into a level surface with no jump | Partial. **Stage 165** (signed off 2026-12-03, `docs/TDD_165_SURFACE.md`): the meniscus at the glass and a pool on an upright vessel's level floor, in the picture. Left: the bulge over a brim (T-LIQ-2, T-LIQ-4), the tray (T-LIQ-4), a pool in a turned vessel, the simulation following a pool |
+| R-LIQ-2 | **A pour starts at the lip and ends on a surface:** tension holds the liquid at the lip of a tilted vessel; let go, one smooth curve from the flat surface into the stream; its centre falls onto the centre of the first liquid or solid surface below, the vessel moving to make it so; its width changes as it falls | U5 | The stream from the lip's outer edge, on the target surface's centre, at every rate; outlets' streams drawn | Unmet. A column from the inner lip; outlets draw none |
+| R-LIQ-3 | **Drops:** by its viscosity and tension a slow or thin stream is drops, "both in animation and in simulation, each drop should have a finite volume of liquid in it"; dripping apparatus | U5 | A drop's volume by its outlet and liquid, held to measured drop weights; matter moved drop by drop | Unmet |
+| R-LIQ-4 | **Over the brim:** a thin layer holds above the brim, "a low arc"; when tension fails, a thin coat runs down the outside until it joins a liquid, or gathers at the vessel's bottom and pours or drips to the next surface | U5 | The brim's hold in the overflow; the coat's matter and its way down simulated and drawn | Unmet. Overflow goes at once to an unseen tray |
+| R-LIQ-5 | **Bubbles as a moving texture:** born where the simulation makes them, at its size, rising at its speed, changing size as it says, gone at the top or at size zero, as many as it counts; a texture on the scatter, stronger at the bubbles; it does not act on the simulation | U5 | The texture a closed form of the simulation's values; its mean the haze of today | Unmet. A haze profile (TDD 45's Open) |
+| R-LIQ-6 | **A flame's shape from a simple simulation** (no chemistry): one or two channels of concentration, each given an emission and an absorption spectrum; a flicker, a pressure's change of shape | U5 | The channels read by the pass; a flame's totals as its state gives them | Unmet. One cone, one emission, no absorption in the visible |
+| R-LIQ-7 | Steam, fumes and smoke over a vessel | U5 (an idea taken) | A cloud's amount from what the simulation sends out of the mouth | Unmet. Nothing is drawn over a vessel |
+| R-LIQ-8 | **Every animation is a closed form and is smooth:** a function of simulated time and its parameters, with no progression computed; a smooth change of a parameter is a smooth change on the screen, for every animation type; true sizes | U5 | One test with a row for each animation: every parameter swept, each step under the eye's threshold | Partial. Stage 165: a surface's shape swept by volume, turn and composition (H3). Nothing is animated yet |
 
 ## The redesign (`REDESIGN.md`)
 

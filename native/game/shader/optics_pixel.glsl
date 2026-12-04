@@ -418,7 +418,7 @@ float uncovered(Path q, int c) {
 bool tube_beyond(int s, vec2 at, float margin); // (Stage 96: below, with a path's shape)
 
 bool beyond_outline(int i, vec2 p, float size) {
-	int block = i * 12; // (12: SHAPE_BLOCK)
+	int block = i * 15; // (15: SHAPE_BLOCK)
 	vec4 head = shape_vec(block);
 	int s = int(head.x);
 	if (s < 0) {
@@ -585,9 +585,9 @@ Path path_of(vec2 p, float size) {
 		if (band_range == 1 || hottest >= 500.0) {
 			q.key.w = q.key.w + 0.00137 * kelvin * w;
 		}
-		// (12: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
-		vec4 tags = shape_vec(i * 12 + 7);
-		vec4 changed = shape_vec(i * 12 + 8);
+		// (15: SHAPE_BLOCK; its vec4s 7 and 8: the body's tags, and where what lies in it changed)
+		vec4 tags = shape_vec(i * 15 + 7);
+		vec4 changed = shape_vec(i * 15 + 8);
 		q.shape = vec2(q.shape.x + tags.x * w, q.shape.y);
 		q.content = vec2(q.content.x + tags.z * w, q.content.y + tags.w * w);
 		q.zone = vec2(min(q.zone.x, changed.x), max(q.zone.y, changed.y));
@@ -620,9 +620,9 @@ Path path_of(vec2 p, float size) {
 		// its rows, on a layer further from the eye. The scene's signature of them (where they stand, what they
 		// are and hold) is in the key, so a pixel whose rays reach a body that has changed colour is read again;
 		// and their shapes are in the shape key: a pixel whose rays may go another way is traced again.
-		vec4 behind_changed = shape_vec(q.refractor * 12 + 8);
-		vec4 behind_zone = shape_vec(q.refractor * 12 + 9);
-		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 12 + 7).y);
+		vec4 behind_changed = shape_vec(q.refractor * 15 + 8);
+		vec4 behind_zone = shape_vec(q.refractor * 15 + 9);
+		q.shape = vec2(q.shape.x, shape_vec(q.refractor * 15 + 7).y);
 		q.content = vec2(q.content.x + 1.37 * behind_changed.z, q.content.y + 1.37 * behind_changed.w);
 		q.zone = vec2(min(q.zone.x, behind_zone.x), max(q.zone.y, behind_zone.y));
 		q.key.w = q.key.w + 0.73 * scene_vec(HEADER_VECS + q.refractor * BODY_VECS + 7).z + 0.61 * q.shape.x + 0.47 * q.shape.y + 0.53 * q.content.x;
@@ -663,7 +663,7 @@ float haze_colour(int body, int start, float x, float y, float chord_cm, float n
 // sine; its rectangle upright; the room's up in its frame, whether it holds liquid, the liquid's level; its
 // vortex's depth, half width and half depth, whether it holds sediment; the vortex's middle, the sediment's
 // level, its pile's height; the pile's half width and half depth, its middle.
-const int SHAPE_BLOCK = 12;
+const int SHAPE_BLOCK = 15;
 
 // A split vessel's side at a place p of the screen (Stage 112, GAME_SPEC §6, Side by side): its own band table's last
 // place names its right's set (none: one column, its own), whose last place holds the partition's offset across
@@ -1794,6 +1794,46 @@ vec3 tube_normal(int block, int which) {
 	return piece_back(pat, w.z > 0.0 ? vec3(-sin(a), 0.0, cos(a)) : vec3(0.0, 1.0, 0.0));
 }
 
+// (Stage 165, GAME_SPEC §11: A liquid's surface as a shape; lab/surface.hpp) A liquid's surface is not level where it
+// meets glass. The head's thirteenth to fifteenth vec4s (e0, e1, e2): whether (0 level, 1 an edge about the level's
+// cut, 2 a pool that ends at its footprint), the lowest and the highest it stands over its level; its footprint's
+// half width (along the level's line) and half depth, its edge's arc's height and width at the start of that line;
+// and at its end, and the footprint's middle (x, y). Whether the body holds liquid (its fourth vec4's z) says it
+// too: 1 a level surface, 2 one with a shape that is nowhere under its level, 3 one that may be (a pool; mercury's).
+// So a place in a body with a level surface, or under the level of one that only climbs, is asked nothing more and
+// reads nothing more of the head (most places, at every surface a ray meets: the pass pays for each read there);
+// and a place over the highest the surface stands, or under its lowest, no more than those two.
+// An arc: from the glass, where it stands `height` over the level, to `width` from it, where it lies along the level.
+const float EDGE_STEP = 1.0e-3;
+// An upright edge thins to nothing against the glass: within EDGE_LEAST of the glass (cm) it stands as it does at
+// that distance, so the wedge of liquid a ray crosses there is never thinner than single precision's tolerances
+// tell apart (a fifth of a millimetre off the top of water's meniscus).
+const float EDGE_LEAST = 5.0e-4;
+
+float arc_over(float height, float width, float from_edge) {
+	if (height == 0.0 || from_edge >= width) {
+		return 0.0;
+	}
+	float r = (width * width + height * height) / (2.0 * abs(height));
+	float reach = width - max(from_edge, 0.0);
+	float high = r - sqrt(max(r * r - reach * reach, 0.0));
+	return height < 0.0 ? -high : high;
+}
+
+// the surface's height over the level at a place of its footprint: `along` and `into` from its middle, as shares of
+// its half axes; its edge's arc there between its two ends' by the share (1 + cos phi) / 2
+float edge_over(vec4 e1, vec4 e2, float along, float into) {
+	float q = sqrt(along * along + into * into);
+	float share = q > 0.0 ? 0.5 * (1.0 + along / q) : 0.5;
+	return arc_over(e1.z + (e2.x - e1.z) * share, e1.w + (e2.y - e1.w) * share, max((1.0 - min(q, 1.0)) * e1.x, EDGE_LEAST));
+}
+
+// how far a place stands over the liquid's surface, by the room's up (under it: less than nothing)
+float edge_gap(vec4 b3, vec4 e1, vec4 e2, vec3 p) {
+	float along = ((p.x - e2.z) * b3.y - (p.y - e2.w) * b3.x) / e1.x;
+	return b3.x * p.x + b3.y * p.y - b3.w - edge_over(e1, e2, along, p.z / e1.y);
+}
+
 int inside_medium(int block, vec3 p) {
 	if (shape_vec(block).y > 1.5) {
 		return tube_medium(block, p); // (Stage 96) made from a path: the slug that holds the place
@@ -1807,7 +1847,21 @@ int inside_medium(int block, vec3 p) {
 	if (b4.w > 0.5 && (level <= b5.z || (b5.w > 0.0 && level - b5.z <= b5.w && inside_cone(p, up, vec2(b6.z, b6.w), b6.x, b6.y, 1.0 - (level - b5.z) / b5.w)))) {
 		return 4;
 	}
-	if (b3.z > 0.5 && level <= b3.w && !(b4.x > 0.0 && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x))) {
+	// (Stage 165) under its surface, where that is not level; a pool, within its footprint
+	bool under = level <= b3.w;
+	if (b3.z > 1.5 && (!under || b3.z > 2.5)) {
+		vec4 e0 = shape_vec(block + 12);
+		if (level <= b3.w + e0.z && (e0.x > 1.5 || level > b3.w + e0.y)) {
+			vec4 e1 = shape_vec(block + 13);
+			vec4 e2 = shape_vec(block + 14);
+			float along = ((p.x - e2.z) * up.y - (p.y - e2.w) * up.x) / e1.x;
+			float into = p.z / e1.y;
+			under = level <= b3.w + edge_over(e1, e2, along, into) && (e0.x < 1.5 || along * along + into * into <= 1.0);
+		} else {
+			under = level <= b3.w + e0.y; // under all of it, or over all of it
+		}
+	}
+	if (b3.z > 0.5 && under && !(b4.x > 0.0 && level <= b3.w && b3.w - level <= b4.x && inside_cone(p, up, vec2(b5.x, b5.y), b4.y, b4.z, 1.0 - (b3.w - level) / b4.x))) {
 		return 2;
 	}
 	return 3;
@@ -1874,9 +1928,125 @@ vec2 cone_meets(vec3 o, vec3 u, vec2 up, vec2 middle, float across, float deep, 
 	return vec2(q / a, q != 0.0 ? c / q : -1.0);
 }
 
+// the two places a ray meets a ring of a footprint (its own measure's circle of radius r): x and y, or -1
+vec2 ring_meets(float a0, float a1, float w0, float w1, float r) {
+	float a = a1 * a1 + w1 * w1;
+	float b = 2.0 * (a0 * a1 + w0 * w1);
+	float c = a0 * a0 + w0 * w0 - r * r;
+	float disc = b * b - 4.0 * a * c;
+	if (!(a > 1.0e-14) || disc < 0.0) {
+		return vec2(-1.0, -1.0);
+	}
+	return vec2((-b - sqrt(disc)) / (2.0 * a), (-b + sqrt(disc)) / (2.0 * a));
+}
+
+// (Stage 165) Where a ray in a core crosses its liquid's surface's edge (7), or a pool's end (8), nearer than `best`.
+// Over the footprint the surface is a height over the level that changes only in the ring its edge's arc is wide:
+// along the ray, the places where it enters and leaves that ring and the footprint part stretches in each of which
+// it crosses the surface once at most but for a graze. In each, and in its halves, a change of side is found and
+// halved to the place.
+vec2 edge_crossing(int block, vec3 o, vec3 u, float level, float rising, vec2 nearest) {
+	vec2 best = nearest;
+	vec4 b3 = shape_vec(block + 3);
+	vec4 e0 = shape_vec(block + 12);
+	// where the ray is between the lowest and the highest the surface stands (a pool: from its floor)
+	float lowest = b3.w + e0.y;
+	float highest = b3.w + e0.z;
+	float from = TRACE_NEAR;
+	float to = best.x;
+	if (abs(rising) > 1.0e-14) {
+		float t_low = (lowest - level) / rising;
+		float t_high = (highest - level) / rising;
+		from = max(from, min(t_low, t_high) - TRACE_NEAR);
+		to = min(to, max(t_low, t_high) + TRACE_NEAR);
+	} else if (level < lowest || level > highest) {
+		return best;
+	}
+	if (!(to > from)) {
+		return best;
+	}
+	vec4 e1 = shape_vec(block + 13);
+	vec4 e2 = shape_vec(block + 14);
+	float a0 = ((o.x - e2.z) * b3.y - (o.y - e2.w) * b3.x) / e1.x;
+	float a1 = (u.x * b3.y - u.y * b3.x) / e1.x;
+	float w0 = o.z / e1.y;
+	float w1 = u.z / e1.y;
+	float flat_within = max(1.0 - max(e1.w, e2.y) / e1.x, 0.0);
+	vec2 ring_in = ring_meets(a0, a1, w0, w1, flat_within);
+	vec2 ring_out = ring_meets(a0, a1, w0, w1, 1.0);
+	vec2 ring_far = ring_meets(a0, a1, w0, w1, 3.0);
+	// (What the ray is in changes at each of these by what they are: asked of the surface itself, not of
+	// inside_medium on either side. Each asking there is the whole of inside_medium written out again, and the pass
+	// pays for its length at every pixel, Stage 165's measure.)
+	if (e0.x > 1.5) { // a pool ends at its footprint, where the ray is under its surface there
+		if (ring_out.x > TRACE_NEAR && ring_out.x < best.x && edge_gap(b3, e1, e2, ray_point(o, u, ring_out.x)) <= 0.0) {
+			best = vec2(ring_out.x, 8.0);
+		}
+		if (ring_out.y > TRACE_NEAR && ring_out.y < best.x && edge_gap(b3, e1, e2, ray_point(o, u, ring_out.y)) <= 0.0) {
+			best = vec2(ring_out.y, 8.0);
+		}
+	}
+	// and no further than well past the footprint
+	to = ring_far.y > 0.0 ? min(ring_far.y, to) : to;
+	if (!(to > from) || to > 1.0e30) {
+		return best;
+	}
+	float here = from;
+	float gap_here = edge_gap(b3, e1, e2, ray_point(o, u, here));
+	for (int i = 0; i < 8; i++) {
+		if (!(here < to)) {
+			break;
+		}
+		float next = to;
+		if (ring_in.x > here + TRACE_NEAR && ring_in.x < next) {
+			next = ring_in.x;
+		}
+		if (ring_in.y > here + TRACE_NEAR && ring_in.y < next) {
+			next = ring_in.y;
+		}
+		if (ring_out.x > here + TRACE_NEAR && ring_out.x < next) {
+			next = ring_out.x;
+		}
+		if (ring_out.y > here + TRACE_NEAR && ring_out.y < next) {
+			next = ring_out.y;
+		}
+		// (a stretch within the ring's inner circle is over the level part of the surface: the level's own to meet,
+		// surface 0, and not this one's too)
+		float along_mid = a0 + a1 * 0.5 * (here + next);
+		float into_mid = w0 + w1 * 0.5 * (here + next);
+		bool level_part = along_mid * along_mid + into_mid * into_mid < flat_within * flat_within;
+		for (int part = 0; part < 2; part++) {
+			float stop = part == 0 ? 0.5 * (here + next) : next;
+			float gap_stop = edge_gap(b3, e1, e2, ray_point(o, u, stop));
+			if (!level_part && (gap_here > 0.0) != (gap_stop > 0.0)) {
+				float lo = here;
+				float hi = stop;
+				for (int k = 0; k < 26; k++) { // (a float has no more to give)
+					float mid = 0.5 * (lo + hi);
+					if ((edge_gap(b3, e1, e2, ray_point(o, u, mid)) > 0.0) == (gap_here > 0.0)) {
+						lo = mid;
+					} else {
+						hi = mid;
+					}
+				}
+				// (a pool's surface is met within its footprint alone)
+				float at = 0.5 * (lo + hi);
+				float along_at = a0 + a1 * at;
+				float into_at = w0 + w1 * at;
+				if (at > TRACE_NEAR && at < best.x && (e0.x < 1.5 || along_at * along_at + into_at * into_at <= 1.0)) {
+					best = vec2(at, 7.0);
+				}
+			}
+			here = stop;
+			gap_here = gap_stop;
+		}
+	}
+	return best;
+}
+
 // The nearest place before `within` where a ray in a core crosses from one thing into another (x; -1: none),
 // and which surface that is (y: 0 the liquid's level, 1 the sediment's, 2 the vortex's cone, 3 the pile's; Stage 127:
-// 4 to 6 the boundaries between its liquid's strata, from the lowest).
+// 4 to 6 the boundaries between its liquid's strata, from the lowest; Stage 165: 7 its surface's edge, 8 a pool's end).
 vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 	if (shape_vec(block).y > 1.5) {
 		return tube_crossing(block, o, u, within);
@@ -1915,6 +2085,9 @@ vec2 inside_crossing(int block, vec3 o, vec3 u, float within) {
 			best = inside_between(block, o, u, (strata.w - level) / rising, 6.0, best);
 		}
 	}
+	if (b3.z > 1.5) {
+		best = edge_crossing(block, o, u, level, rising, best);
+	}
 	return vec2(best.y < -0.5 ? -1.0 : best.x, best.y);
 }
 
@@ -1925,6 +2098,18 @@ vec3 inside_normal(int block, int which, vec3 p) {
 	}
 	vec4 b3 = shape_vec(block + 3);
 	vec2 up = vec2(b3.x, b3.y);
+	if (which == 7 || which == 8) { // (Stage 165) its surface's edge: up, less how its height goes across; a pool's end: outward
+		vec4 e1 = shape_vec(block + 13);
+		vec4 e2 = shape_vec(block + 14);
+		float along = ((p.x - e2.z) * up.y - (p.y - e2.w) * up.x) / e1.x;
+		float into = p.z / e1.y;
+		if (which == 8) {
+			return vec3(2.0 * along * up.y / e1.x, -2.0 * along * up.x / e1.x, 2.0 * into / e1.y);
+		}
+		float by_along = (edge_over(e1, e2, along + EDGE_STEP, into) - edge_over(e1, e2, along - EDGE_STEP, into)) / (2.0 * EDGE_STEP);
+		float by_into = (edge_over(e1, e2, along, into + EDGE_STEP) - edge_over(e1, e2, along, into - EDGE_STEP)) / (2.0 * EDGE_STEP);
+		return vec3(up.x - by_along * up.y / e1.x, up.y + by_along * up.x / e1.x, -by_into / e1.y);
+	}
 	if (which < 2 || which >= 4) { // (a level surface: the top, the sediment's, a boundary between strata)
 		return vec3(up.x, up.y, 0.0);
 	}

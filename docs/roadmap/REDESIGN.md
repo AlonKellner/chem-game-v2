@@ -162,6 +162,7 @@ declaration as its reading.
 |---|---|---|
 | T-REN-1 | **The scene from one description.** The packing, the shader's offsets, the host's reader and the truth's are made from it; only what changed is sent; the caps are values. After T-GPU-1 and before T-GPU-2, whose quality block is a new part of the same description | L |
 | T-REN-2 | Answers known in closed form (cylinders one inside another, a slab, a prism) and what any tracer must keep (a path read backwards, reflection and transmission summing to one); the shader in modules; a body's key from its revisions, in steps with a hold, as the form of T-GPU-4. The truth's tracer stays its own | M |
+| T-REN-3 | **Re-colouring from stored geometry** (Stage 167, the user's 2026-12-03). The pass keeps its beams' geometry already (Stage 33); its corrections and its branches' light it keeps as light, so a pixel whose rays part starts again whenever a colour changes. A pixel's history becomes its rays' geometry, binned by route and chord, coloured anew each frame: only a change of geometry traces. Phase 0 measures what binning loses; Phase 1 the branches' light as geometry; Phase 2 the corrections; Phase 3 the restart rule (the 'plain' rule, Stage 137's hysteresis and T-GPU-4's throttle retired where it reaches) | L |
 
 The CPU's part of a frame (6.9 ms settled) is **T-GPU-5**. Its first task is the profile it asks for. A view, a
 draw list and a scene made again only where something changed are the likely remedy.

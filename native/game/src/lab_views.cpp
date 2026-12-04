@@ -1,6 +1,8 @@
 // spectro, holders, item_view, bubbles, pistons, layers, item, move (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
 
+#include "lab/surface.hpp"
+
 namespace lab {
 
 auto Lab::Impl::spectro_sample(const Item &x) const -> spectro::Sample {
@@ -276,6 +278,12 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 		const Fill fill = layered ? m.fill(item) : fill_of(table, cell, kelvin, &m.world().meta(item.cell));
 		if (layered) {
 			m.layers_into(item, v);
+		}
+		if (shaped && item.kind == Kind::Vessel) { // (Stage 165) its liquid's surface's shape is its liquid's
+			const surface::Liquid of = surface::of(table, cell, kelvin);
+			v.capillary_cm = of.length;
+			v.wall_cos = of.wall_cos;
+			v.dry_cos = of.dry_cos;
 		}
 		for (size_t r = 0; shaped && r < item.rings.size(); ++r) { // (Stage 53; a full view's: a monitor's reading needs none)
 			v.wall_c.push_back(m.kelvin(item.rings[r]) - 273.15);

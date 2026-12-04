@@ -101,6 +101,9 @@ struct ItemView {
 	// vortex's share (0 to 1) of the largest that fits; and the share of its solids the liquid holds up (the rest
 	// lies as sediment)
 	double swirl_j = 0.0, swirl_most_j = 0.0, vortex = 0.0, suspended = 0.0;
+	// (Stage 165, GAME_SPEC §11, lab/surface.hpp) its liquid's surface's: its capillary length (cm; 0: none), and the
+	// cosines of its angles of contact with glass it has wetted and with dry glass
+	double capillary_cm = 0.0, wall_cos = 1.0, dry_cos = 1.0;
 	bool submitted = false;
 	int slot = 0; // in the outbox: its slot, 1 to 6 (§13.5)
 	bool burst = false; // a balloon, burst; a vessel, broken (its glass burst, Stage 28)

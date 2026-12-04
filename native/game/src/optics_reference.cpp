@@ -93,6 +93,7 @@ inline double clamp(double v, double lo, double hi) {
 #define TRACE_FINE 1.0e-13
 #define TRACE_ROUGH 1.0e-9
 #include "optics_pixel_host.inc"
+#include "optics_recolour.inc"
 
 } // namespace shader
 
@@ -346,6 +347,17 @@ void build(Built &out, int body, int core, double nm, double z_axis) {
 		inside.pile_deep = block[25];
 		inside.pile_x = block[26];
 		inside.pile_y = block[27];
+		// (Stage 165) its liquid's surface's shape
+		const double *surface = block + optics_layout::SURFACE_LIE;
+		inside.edge = static_cast<int>(surface[0]);
+		inside.foot_x = surface[10];
+		inside.foot_y = surface[11];
+		inside.foot_across = surface[4];
+		inside.foot_deep = surface[5];
+		inside.lo_height = surface[6];
+		inside.lo_width = surface[7];
+		inside.hi_height = surface[8];
+		inside.hi_width = surface[9];
 		// (Stage 127) its liquid's strata, from the bottom: each to the boundary over it (the last to the liquid's top),
 		// with its own index and k at this wavelength (its set's rows)
 		inside.tube = nullptr;
@@ -1857,11 +1869,14 @@ std::string check_O15(const OpticsScene &scene, OpticsPassageOf single) {
 	const OpticsPassageOf held = single != nullptr ? single : passage_single;
 	constexpr double CLOSE = 1.0e-3;
 	int64_t rays = 0, astray = 0, loose = 0;
+	// (Stage 165: LAB_O15_PRINT=1) each body's own count, where one body carries the scene's
+	const bool print = std::getenv("LAB_O15_PRINT") != nullptr;
 	for (int body = 0; body < optics_layout::MAX_BODIES; ++body) {
 		const double *head = &scene.shapes_exact[static_cast<size_t>(body) * optics_layout::SHAPE_BLOCK * 4];
 		if (head[0] < 0.0) {
 			continue;
 		}
+		const int64_t rays_before = rays, astray_before = astray, loose_before = loose;
 		const double *shape = &scene.shapes_exact[static_cast<size_t>(head[0]) * 4];
 		const int patches = static_cast<int>(shape[0]);
 		const double reach = shape[1];
@@ -1912,6 +1927,10 @@ std::string check_O15(const OpticsScene &scene, OpticsPassageOf single) {
 					}
 				}
 			}
+		}
+		if (print) {
+			std::fprintf(stderr, "O15 body %d (turned %.3f, its surface %.0f): of %lld rays, %lld go another way and %lld leave elsewhere\n", body, head[3], head[optics_layout::SURFACE_LIE],
+					static_cast<long long>(rays - rays_before), static_cast<long long>(astray - astray_before), static_cast<long long>(loose - loose_before));
 		}
 	}
 	if (rays == 0) {
@@ -2118,6 +2137,7 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	read_ = f.read;
 	rays_ = f.rays;
 	most_rays_ = f.most_rays;
+	corrections_ = f.corrections;
 	++frame_;
 }
 
@@ -2764,4 +2784,176 @@ std::string check_O2(const OpticsScene &scene, int x, int y) {
 	return "";
 }
 
+// ---- (Stage 167) the re-colouring study (optics_recolour.inc)
+
+RecolourStudy optics_recolour_study(const OpticsScene &geometry, const std::vector<const OpticsScene *> &colours, int step, int bands, int per_band) {
+	RecolourStudy out;
+	for (const auto &v : shader::study_variants()) {
+		out.names.emplace_back(v.name);
+	}
+	if (!shader::ready(geometry) || step < 1 || bands < 1 || per_band < 1) {
+		return out;
+	}
+	for (const OpticsScene *c : colours) {
+		if (c == nullptr || !shader::ready(*c)) {
+			return out;
+		}
+	}
+	// the pixels, every `step`th of the screen
+	std::vector<std::pair<int, int>> places;
+	for (int y = step / 2; y < 1080; y += step) {
+		for (int x = step / 2; x < 1920; x += step) {
+			places.emplace_back(x, y);
+		}
+	}
+	const size_t variants = shader::study_variants().size(), n_colours = colours.size();
+	struct PixelResult {
+		bool studied = false, grating = false;
+		int64_t rays = 0, chained = 0;
+		int routes = 0;
+		double mirror = 0.0, light = 0.0, spread = 0.0;
+		int spread_n = 0;
+		std::vector<double> d, floats; // [colour * variants + variant]
+	};
+	std::vector<PixelResult> results(places.size());
+	in_pieces(static_cast<int>(places.size()), [&](int i) {
+		PixelResult &r = results[static_cast<size_t>(i)];
+		const auto [x, y] = places[static_cast<size_t>(i)];
+		std::vector<shader::StudyRay> rays;
+		{
+			const shader::Use use(geometry);
+			const shader::Path q = shader::at(x, y);
+			if (q.cover <= 0.0 || !shader::beamed(q)) {
+				return;
+			}
+			if (q.ways) {
+				r.grating = true;
+				return;
+			}
+			int chained = 0;
+			if (!shader::study_trace(x, y, bands, per_band, rays, chained)) {
+				return;
+			}
+			r.chained = chained;
+			r.rays = static_cast<int64_t>(rays.size());
+			std::map<uint64_t, std::vector<double>> chords;
+			for (const shader::StudyRay &ray : rays) {
+				chords[shader::study_route(ray.m)].push_back(shader::study_chord(ray.m));
+				const double all = shader::study_light(ray.m, ray.nm, ray.wall);
+				shader::RayMet none = ray.m;
+				none.mlit = shader::vec4(0.0);
+				r.mirror += all - shader::study_light(none, ray.nm, ray.wall);
+				r.light += all;
+			}
+			r.routes = static_cast<int>(chords.size());
+			for (const auto &[route, list] : chords) {
+				double m = 0.0, m2 = 0.0;
+				for (const double c : list) {
+					m += c;
+					m2 += c * c;
+				}
+				m /= static_cast<double>(list.size());
+				const double var = std::max(m2 / static_cast<double>(list.size()) - m * m, 0.0);
+				if (m > 1.0e-9) {
+					r.spread += std::sqrt(var) / m;
+					++r.spread_n;
+				}
+			}
+		}
+		r.studied = true;
+		{
+			const char *dbg = std::getenv("LAB_RECOLOUR_DEBUG");
+			int dx = -1, dy = -1;
+			shader::study_debug = dbg != nullptr && std::sscanf(dbg, "%d,%d", &dx, &dy) == 2 && dx == x && dy == y;
+		}
+		CieLab before;
+		{
+			const shader::Use use(geometry);
+			shader::real xyz[3];
+			double floats = 0.0;
+			shader::study_colour(rays, bands, shader::StudyVariant{ "exact", 0, 0, 0 }, xyz, floats);
+			before = shader::study_seen(xyz);
+		}
+		r.d.assign(n_colours * variants, 0.0);
+		r.floats.assign(n_colours * variants, 0.0);
+		for (size_t c = 0; c < n_colours; ++c) {
+			const shader::Use use(*colours[c]);
+			double exact[3];
+			{
+				shader::real xyz[3];
+				double floats = 0.0;
+				shader::study_colour(rays, bands, shader::StudyVariant{ "exact", 0, 0, 0 }, xyz, floats);
+				for (int k = 0; k < 3; ++k) {
+					exact[k] = shader::to_double(xyz[k]);
+				}
+			}
+			const shader::real e[3] = { exact[0], exact[1], exact[2] };
+			const CieLab truth = shader::study_seen(e);
+			for (size_t v = 0; v < variants; ++v) {
+				if (shader::study_variants()[v].kind == 3) {
+					r.d[c * variants + v] = eye_difference(truth, before);
+					continue;
+				}
+				shader::real xyz[3];
+				double floats = 0.0;
+				shader::study_colour(rays, bands, shader::study_variants()[v], xyz, floats);
+				r.d[c * variants + v] = eye_difference(truth, shader::study_seen(xyz));
+				r.floats[c * variants + v] = floats;
+			}
+		}
+	});
+	out.colours.assign(n_colours, std::vector<RecolourVariant>(variants));
+	std::vector<std::vector<double>> all(n_colours * variants);
+	double mirror = 0.0, light = 0.0, spread = 0.0;
+	int spread_n = 0;
+	for (size_t i = 0; i < results.size(); ++i) {
+		const PixelResult &r = results[i];
+		out.gratings += r.grating ? 1 : 0;
+		if (!r.studied) {
+			continue;
+		}
+		++out.pixels;
+		out.rays += r.rays;
+		out.chained += r.chained;
+		out.routes += r.routes;
+		++out.routes_of[static_cast<size_t>(std::min(std::max(r.routes, 1), 9) - 1)];
+		mirror += r.mirror;
+		light += r.light;
+		spread += r.spread;
+		spread_n += r.spread_n;
+		for (size_t k = 0; k < n_colours * variants; ++k) {
+			RecolourVariant &v = out.colours[k / variants][k % variants];
+			const double d = r.d[k];
+			all[k].push_back(d);
+			++v.pixels;
+			v.mean += d;
+			v.floats += r.floats[k];
+			v.over_1 += d > 1.0 ? 1 : 0;
+			v.over_2 += d > 2.0 ? 1 : 0;
+			v.visible += d > EYE_VISIBLE ? 1 : 0;
+			if (d > v.worst) {
+				v.worst = d;
+				v.worst_x = places[i].first;
+				v.worst_y = places[i].second;
+			}
+		}
+	}
+	if (out.pixels > 0) {
+		out.routes /= out.pixels;
+	}
+	out.mirror_share = light > 0.0 ? mirror / light : 0.0;
+	out.chord_spread = spread_n > 0 ? spread / spread_n : 0.0;
+	for (size_t k = 0; k < n_colours * variants; ++k) {
+		RecolourVariant &v = out.colours[k / variants][k % variants];
+		if (v.pixels > 0) {
+			v.mean /= v.pixels;
+			v.floats /= v.pixels;
+			std::sort(all[k].begin(), all[k].end());
+			v.p99 = all[k][std::min(all[k].size() - 1, static_cast<size_t>(0.99 * static_cast<double>(all[k].size())))];
+		}
+	}
+	return out;
+}
+
 } // namespace lab
+

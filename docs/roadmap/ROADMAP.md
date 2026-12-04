@@ -145,6 +145,23 @@ measured results move, shown for approval.
 | T-LAB-4 | A lab copied cheaply; supplies as patterns (Bit) | M | T-LAB-1 | R-CORE-2 |
 | T-REN-1 | The scene from one description; only what changed sent; caps as values | L | T-GPU-1 | R-GPU-1 |
 | T-REN-2 | Closed-form answers and a tracer's invariants; the shader in modules; keys from revisions | M | T-REN-1 | R-GPU-6 |
+| T-REN-3 | Re-colouring from stored geometry: a bending pixel keeps its rays' geometry, not their light, and a change of spectra alone (a reaction, haze, heat, a mirror's colour) traces no ray and restarts no history. Stage 167: Phase 0, the study (`docs/TDD_167_RECOLOUR.md`); Phases 1 to 3 in the pass after it | L | Phase 0 none; the pass's phases after Stage 165 (T-LIQ-1); T-LIQ-5 after them | R-GPU-5 |
+
+### T-LIQ: liquids, bubbles and flames (the user, 2026-12-03)
+
+Approved as a track on 2026-12-03; each stage's scope is still the user's when it is taken. What every stage of it
+keeps: an animation is a closed form of simulated time and its parameters and is never state; it is continuous in
+every parameter; instruments read the mean scene (R-SEED-1); what takes space goes through the pass.
+
+| Label | Scope | Size | Needs | Meets |
+|---|---|---|---|---|
+| T-LIQ-1 | **A liquid's surface as a shape** (GAME_SPEC §11's planned item, at rest): the meniscus and a pool, in the picture. Lab and pass. Stage 165 (`docs/TDD_165_SURFACE.md`). The bulge over a brim is T-LIQ-2's and T-LIQ-4's; the tray drawn is T-LIQ-4's | L | — | R-LIQ-1, R-LIQ-8 |
+| T-LIQ-2 | **The lip and the stream:** the pour law's hold at the lip; the stream from the lip's outer edge onto the centre of the first surface below; outlets' streams. Lab and screen | M | T-LIQ-1 | R-LIQ-2, R-LIQ-8 |
+| T-LIQ-3 | **Drops:** dripping or a stream by the outlet and the liquid; a drop's volume; a stream's breakup; matter moved drop by drop through the drain a lab already sets | L | T-LIQ-2 | R-LIQ-3, R-LIQ-8 |
+| T-LIQ-4 | **Over the brim and down the wall:** the brim's hold in the kernel's overflow; a cell's own spill destination; the coat's cell, its way down, its drip | L | T-LIQ-3; T-CORE-8 (a cell's role and a kind of link) | R-LIQ-4, R-LIQ-8 |
+| T-LIQ-5 | **The pass's animation phase, and bubbles as a texture:** one phase to the pass; animated pixels keep the mean scene's history and take their fixed estimate at the frame's phase; the bubbles' lattice | L (renderer) | Stage 164 landed (the host's and the C API's files) | R-LIQ-5, R-LIQ-8 |
+| T-LIQ-6 | **A flame's fields:** a buoyant jet solved ahead at build, its cycles aligned along the flow's axis; two channels, each an emission and an absorption row | L (renderer) | T-LIQ-5 | R-LIQ-6, R-LIQ-8 |
+| T-LIQ-7 | Steam, fumes and smoke: T-LIQ-6's fields as a scatter channel over a mouth | M (renderer) | T-LIQ-6; with T-Y1-5's session | R-LIQ-7, R-LIQ-8 |
 
 ### T-LIC: licence
 
@@ -190,7 +207,8 @@ measured results move, shown for approval.
 - **T-ED-1 makes everything after it safer.** Strict loaders catch typos in every later bench, including T-Y1's.
 - **Stage 110 (landed) gated** T-Y1-10 and T-AP-4, which are open now.
 - **A stage that touches the kernel stands on the redesign** (`REDESIGN.md` §5; the user's rule): the knobs on
-  T-CORE-8, the organic liquid phase and chromatography on T-CORE-6, the membrane and Graham's law on T-CORE-8.
+  T-CORE-8, the organic liquid phase and chromatography on T-CORE-6, the membrane and Graham's law on T-CORE-8,
+  the brim's overflow and its coat (T-LIQ-4) on T-CORE-8. T-LIQ's other stages touch no kernel.
 - **T-DEV-1 comes before T-TOOL-1's noise.** Results held within resolution make that re-record, and every Δ stage's,
   a table to read.
 - **T-KNOB-3 feeds** the lecture mode's side by side, the trust page's measured reasons, and the report's
