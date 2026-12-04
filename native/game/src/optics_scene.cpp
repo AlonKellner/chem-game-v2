@@ -1349,7 +1349,11 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			if (v.liquid_ml > 0.0 && body.tubing == nullptr) { // (a tube's liquid lies along it: its slugs)
 				// its level: where the inside below holds what is condensed (a cone fills faster as it narrows)
 				// upside down (Stage 27), it lies from its mouth, now at the bottom
-				put(at + FORM, 2, bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px);
+				// (Stage 171) drawn to a sixty-fourth of a pixel, as what lies in it is (Stage 33): a warming liquid's
+				// condensed volume moves it by some 5e-5 of a row a frame, and every move traced again the beams of the
+				// pixels whose rays pass near it and started their histories again (the steaming bath's 900 a frame)
+				const double level_row = bottom - (made && body.flipped ? made->head_inverted(v.condensed_ml) : made ? made->level(v.condensed_ml) : floor_cm + v.condensed_ml / floor_cm2) / cm_per_px;
+				put(at + FORM, 2, std::round(level_row * 64.0) / 64.0);
 			}
 			// what the liquid holds up of its solids (Stage 32), and what lies at rest
 			const double held_up = v.liquid_ml > 0.0 ? std::min(std::max(v.suspended, 0.0), 1.0) : 0.0, at_rest = (1.0 - held_up) * solid_ml;

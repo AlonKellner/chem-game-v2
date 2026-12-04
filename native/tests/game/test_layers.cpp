@@ -7,6 +7,7 @@
 #include "chem/builtin_ids.hpp"
 #include "chem/optics.hpp"
 
+#include "approx.hpp"
 #include "part.hpp"
 #include "sparse.hpp"
 
@@ -505,12 +506,12 @@ TEST_CASE("layers: a vessel's floor is glass all through: a rod seen from the si
 	const double floor_px = refract[2] / form[1], foot = Y + H;
 	CHECK(refract[2] == doctest::Approx(0.26));
 	CHECK(floor_px == doctest::Approx(3.69).epsilon(0.01));
-	// its liquid's surface stands that much higher than without a floor
+	// its liquid's surface stands that much higher than without a floor (each drawn to a sixty-fourth of a pixel, Stage 171)
 	ItemView bare = v;
 	bare.floor_mm = 0.0;
 	OpticsScene without;
 	lab::optics_compose(without, drawn_room(), { OpticsBody{ &bare, X, Y, W, H } });
-	CHECK(form[2] == doctest::Approx(without.table[static_cast<size_t>(L::HEADER_VECS + L::FORM) * 4 + 2] - floor_px).epsilon(1e-5));
+	CHECK(form[2] == testing_support::within(without.table[static_cast<size_t>(L::HEADER_VECS + L::FORM) * 4 + 2] - floor_px, 1e-5, 1.0 / 64.0));
 	// in its floor's rows a ray near the axis goes through glass alone
 	const int row = static_cast<int>(foot - floor_px / 2.0), axis = static_cast<int>(X + W / 2);
 	const double n = index_at(chem::builtin::glass, 550.0), radius = W / 2.0;

@@ -145,7 +145,7 @@ measured results move, shown for approval.
 | T-LAB-4 | A lab copied cheaply; supplies as patterns (Bit) | M | T-LAB-1 | R-CORE-2 |
 | T-REN-1 | The scene from one description; only what changed sent; caps as values | L | T-GPU-1 | R-GPU-1 |
 | T-REN-2 | Closed-form answers and a tracer's invariants; the shader in modules; keys from revisions | M | T-REN-1 | R-GPU-6 |
-| T-REN-3 | Re-colouring from stored geometry: a bending pixel keeps its rays' geometry, not their light, and a change of spectra alone (a reaction, haze, heat, a mirror's colour) traces no ray and restarts no history. Stage 167: Phase 0, the study (`docs/TDD_167_RECOLOUR.md`); Phases 1 to 3 in the pass after it | L | Phase 0 none; the pass's phases after Stage 165 (T-LIQ-1); T-LIQ-5 after them | R-GPU-5 |
+| T-REN-3 | Re-colouring from stored geometry: a bending pixel keeps its rays' geometry, not their light, and a change of spectra alone (a reaction, haze, heat, a mirror's colour) traces no ray and restarts no history. Stage 167: Phase 0, the study (`docs/TDD_167_RECOLOUR.md`); Stage 169: Phase 1, a later branch as geometry (`docs/TDD_169_BRANCH_GEOMETRY.md`); Stage 171: Phase 3's first part, a liquid's surface row drawn to a grain, so a slow change of volume no longer starts histories again (`docs/TDD_171_SURFACE_GRAIN.md`); Phase 2 (Stage 170, the corrections as routes) and the rest of Phase 3 after it | L | Phase 0 none; the pass's phases after Stage 165 (T-LIQ-1); T-LIQ-5 after them | R-GPU-5 |
 
 ### T-LIQ: liquids, bubbles and flames (the user, 2026-12-03)
 
