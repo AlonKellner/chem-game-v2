@@ -72,6 +72,7 @@ auto Lab::Impl::start_pour(int thing, int over, bool inverted, std::string &why)
 	// (Stage 174) no drop hangs at its lip or falls from it: what had not landed is in it still
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 	x.falling.clear();
+	x.streamed.clear();
 	forget(x.id, "cap"); // the cap it has now is another control (Stage 28)
 	return true;
 }
@@ -94,6 +95,7 @@ auto Lab::Impl::end_pour(size_t u, std::string &why) -> bool {
 	// (Stage 174) no drop hangs at its lip or falls from it: what had not landed is in it still
 	x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 	x.falling.clear();
+	x.streamed.clear();
 	forget(x.id, "cap");
 	return true;
 }
@@ -256,9 +258,10 @@ auto Lab::Impl::lip_hold_cm(const Item &x) const -> double {
 	return surface::puddle(surface::of(table(), whole_column ? column : world().snapshot_cell(x.cell), whole_column ? kelvin(x) : kelvin(x.cell)));
 }
 
-auto Lab::Impl::dripped(Item &x, double law, double share, double bore_cm, double rim_cm, int under) -> double {
+auto Lab::Impl::dripped(Item &x, double law, double share, double bore_cm, double rim_cm, int under, double head_cm) -> double {
 	const double dt = sim->step_seconds();
 	const int64_t now = world().ticks(), step = sim->step_ticks();
+	const bool lip = rim_cm < 0.0; // a pouring lip: no tip of its own, its liquid's own length the neck a drop leaves by
 	// the drops that land within this step
 	double lands = 0.0;
 	for (size_t i = 0; i < x.falling.size();) {
@@ -269,9 +272,49 @@ auto Lab::Impl::dripped(Item &x, double law, double share, double bore_cm, doubl
 			++i;
 		}
 	}
+	// a fall from it to what is under it, from rest, as a pour's landing has it (set_landings): worked out once a step,
+	// where it is asked for
+	int64_t fall = -1;
+	const auto falls = [&]() -> int64_t {
+		if (fall < 0) {
+			double seconds = 0.0;
+			if (under >= 0) {
+				const Item &t = items[static_cast<size_t>(under)];
+				if (const glass::Vessel *g = glass::find(t.glassware, t.nominal_ml); g != nullptr) {
+					const Fill held = fill(t);
+					const double level = held.defined ? std::max(shape_of(g).level(held.condensed * 1e6), g->floor) : g->floor;
+					seconds = std::sqrt(2.0 * (std::max(g->height - level, 0.0) / 100.0 + LIP_GAP) / GRAVITY);
+				}
+			}
+			fall = std::llround(seconds * TICKS_PER_SECOND);
+		}
+		return fall;
+	};
+	// (The air between) its streams that have ended: each kept until its last has had its fall
+	for (size_t i = 0; i < x.streamed.size();) {
+		if (x.streamed[i].ended >= 0 && x.streamed[i].ended + falls() <= now + step) {
+			x.streamed.erase(x.streamed.begin() + static_cast<std::ptrdiff_t>(i));
+		} else {
+			++i;
+		}
+	}
+	// its stream ends at the tip: what of it is in the air falls on
+	const auto ends = [&] {
+		if (!x.streamed.empty() && x.streamed.back().ended < 0) {
+			x.streamed.back().ended = now;
+			if (falls() <= step) {
+				x.streamed.pop_back(); // (a step longer than its fall: it has landed within it)
+			}
+		}
+	};
 	x.drips_m3_s = x.streams_m3_s = 0.0;
 	if (!(law > 0.0)) {
-		return lands / dt; // (nothing passes: what hangs, hangs)
+		ends();
+		if (lip && x.owed_m3 > 0.0) {
+			// nothing passes over a lip: what stood out over it is drawn back behind it (at a tip, what hangs, hangs)
+			x.owed_m3 = x.drop_m3 > 0.0 ? std::max(x.owed_m3 - x.drop_m3 * x.drop_share * dt / LIP_BACK_S, 0.0) : 0.0;
+		}
+		return lands / dt;
 	}
 	// its liquid's drop and the rate it leaves as a stream at: worked out again when the liquid or the tip has changed
 	const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
@@ -280,7 +323,9 @@ auto Lab::Impl::dripped(Item &x, double law, double share, double bore_cm, doubl
 		x.drop_for[1] = of.density;
 		x.drop_for[2] = of.viscosity;
 		x.drop_for[3] = rim_cm + 1.0e3 * bore_cm;
-		x.drop_rim_cm = drops::rim_cm(of, rim_cm);
+		// (a lip: the liquid's capillary length, sqrt(gamma / rho g), the neck a wet edge with no rim of its own gives)
+		const double rim = lip ? (of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)) : 0.0) : rim_cm;
+		x.drop_rim_cm = drops::rim_cm(of, rim);
 		x.drop_m3 = drops::drop_cm3(of, x.drop_rim_cm) * 1.0e-6;
 		x.jets_m3_s = drops::jets_ml_s(of, std::min(bore_cm, 2.0 * x.drop_rim_cm), 2.0 * x.drop_rim_cm) * 1.0e-6;
 	}
@@ -291,29 +336,28 @@ auto Lab::Impl::dripped(Item &x, double law, double share, double bore_cm, doubl
 		const double out = law + x.owed_m3 / dt + lands / dt;
 		x.owed_m3 = 0.0;
 		x.streams_m3_s = law;
+		if (x.streamed.empty() || x.streamed.back().ended >= 0) {
+			if (x.streamed.size() >= static_cast<size_t>(STREAMED_MOST)) {
+				x.streamed.erase(x.streamed.begin());
+			}
+			x.streamed.push_back(Item::Streamed{ 0.0, now, -1, 0.0 });
+		}
+		x.streamed.back().m3_s = law / x.drop_share;
+		x.streamed.back().head_cm = head_cm;
 		return out;
 	}
+	ends();
 	x.drips_m3_s = law;
 	x.owed_m3 += law * dt;
 	if (x.owed_m3 >= drop) {
 		// (a long step's several drops leave together)
 		const double left = std::floor(x.owed_m3 / drop) * drop;
 		x.owed_m3 -= left;
-		// its fall to the liquid under it, as a pour's landing has it (set_landings)
-		double falls = 0.0;
-		if (under >= 0) {
-			const Item &t = items[static_cast<size_t>(under)];
-			if (const glass::Vessel *g = glass::find(t.glassware, t.nominal_ml); g != nullptr) {
-				const Fill held = fill(t);
-				const double level = held.defined ? std::max(shape_of(g).level(held.condensed * 1e6), g->floor) : g->floor;
-				falls = std::sqrt(2.0 * (std::max(g->height - level, 0.0) / 100.0 + LIP_GAP) / GRAVITY);
-			}
-		}
-		const int64_t ticks = std::llround(falls * TICKS_PER_SECOND);
-		if (ticks <= step) {
+		// its fall to the liquid under it
+		if (falls() <= step) {
 			lands += left; // (a step longer than its fall: it has landed within it)
 		} else {
-			x.falling.push_back(Item::Falling{ left, now, now + ticks });
+			x.falling.push_back(Item::Falling{ left, now, now + falls() });
 		}
 	}
 	return lands / dt;
@@ -412,12 +456,12 @@ auto Lab::Impl::set_pours() -> void {
 		if (g != nullptr && !x.inverted && x.pour_left_m3 >= 0.0) {
 			rate = x.tilt * g->pour_ml_s * 1e-6; // a script's pour: an amount at the vessel's rate, decanted
 		} else if (g != nullptr && !x.inverted && !may_run_over(x, *g)) {
-			rate = dripped(x, 0.0, 1.0, 1.0e3, 1.0e3, x.pours_into); // (nothing stands over its lip: what by_hand would say, without the search; Stage 174: its drops still falling land)
+			rate = dripped(x, 0.0, 1.0, 1.0e3, -1.0, x.pours_into); // (nothing stands over its lip: what by_hand would say, without the search; Stage 174: its drops still falling land)
 			x.runs = false;
 		} else if (g != nullptr && !x.inverted) {
 			const ByHand p = by_hand(x, *g);
-			// (Stage 174) over a lip, a wide wet edge: in drops while its law passes less than a stream's rate
-			rate = dripped(x, p.liquid, p.runs_ml_s > 0.0 ? p.liquid / (p.runs_ml_s * 1.0e-6) : 1.0, 1.0e3, 1.0e3, x.pours_into);
+			// (Stage 174) over a lip, a wet edge with no rim of its own: in drops while its law passes less than a stream's rate
+			rate = dripped(x, p.liquid, p.runs_ml_s > 0.0 ? p.liquid / (p.runs_ml_s * 1.0e-6) : 1.0, 1.0e3, -1.0, x.pours_into, p.head_cm);
 			solids = p.carried;
 			solids_rate = p.solids;
 			x.runs = p.liquid > 0.0; // (Stage 172) its lip has let go while any runs; dry again when none does

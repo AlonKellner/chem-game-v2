@@ -23,7 +23,11 @@ changes smoothly as they do (R-LIQ-8).
 | 174.4 | Smooth changes: sweeps of bore, tension, viscosity and speed with no step in a drop's size, a stream's rate or its length; a hand's weak stream broken into drops under its length, so a pour dies away through them | done |
 | 174.5 | Records: what a burette's delivery by the drop moves, judged by the records' readings | done: nothing (no session's record is of an outlet or a hand's pour; every tutorial's checks hold) |
 | 174.6 | The GPU: the drops seen there; the cost against main like for like | done |
-| 174.7 | Docs; the commit gate, an uncached lab check and the pre-land; the user's look | open |
+| 174.7 | Docs; the commit gate, an uncached lab check and the pre-land; the user's look | done: not passed (2026-12-04; "The user's look" below) |
+| 174.8 | A lip's drop: its liquid's own length its rim; what is owed stands out over the lip, no ball; drawn back when nothing passes | done |
+| 174.9 | Let go, a hand turns back slowly while its liquid runs | done |
+| 174.10 | The air between: a stream kept as it left (began, ended), its front falling from the lip and its last falling on from its top; an outlet's the same | done |
+| 174.11 | Docs; the changed and new cases under the sanitizers, an uncached lab check, the commit gate, the GPU, the pre-land; the user's second look | open |
 
 ## What was measured
 
@@ -68,15 +72,114 @@ changes smoothly as they do (R-LIQ-8).
   tutorial played to its checks, the titrations among them) one changed, a pour's test that took what runs under
   a lip's hold for a stream. No session's record is of an outlet or a hand's pour.
 
+## The user's look (2026-12-04), and what it changed
+
+Not passed. Three notes, in the user's words:
+
+1. "The final drops which accumulate on the rim look huge, much larger than the ones created by the stream
+   separating into beads. Is that intended? Is that simulated properly? I am not too eager to have this kind of
+   hanging drop simulation, I'm more inclined toward having the non flat liquid surface due to surface tension,
+   and when the shape is too extreme for the tension to hold - a pour flow should start. The pour flow could be
+   drops or a stream or change in mid air, but drops are on the move. The accumulation which makes the big drops
+   should just be the surface tension stretched to the extreme."
+2. "When I release my left click, the pouring animation immediately stops, while I expect the liquid to simulate
+   as if it's tilted back, slowing down with the appropriate flow at each angle."
+3. "In general the transition between the modes of streaming-dripping-stopping are jarring ... when I start
+   pouring I want the stream to start high and animate as it gets lower, when the flow stops I want it to stop at
+   the top and the rest of the air suspended shape to continue falling ... the flow input should not affect a
+   liquid section which is far from the lip ... start at the top - then it liquid fills from top to bottom, stop
+   at the top - then the liquid is removed from top to bottom."
+
+**To the questions of note 1.** The lip's 0.20 mL drop was not a measurement: it was the fit's widest tip taken
+for a lip (a flat wet face 14 mm across), my reading of "a wide wet edge", with no source for a drop leaving a
+beaker's lip. A drop that drips is rightly larger than the beads a thread breaks into (it is held back by a rim's
+whole tension, a bead by one wavelength of a thin thread), but not by that much at a lip.
+
+**What was done** (174.8 to 174.10; GAME_SPEC §11 Drops and The air between, §12.3 A drop, §13 Let go):
+
+- **A lip's drop** leaves by a neck of the liquid's own capillary length: 0.072 mL of the demo's acid (0.20
+  before), beside a bead's 0.03 mL at its weakest stream. Chosen, not measured, and said so in the spec.
+- **No ball at a lip.** What is owed to the next drop is the vessel's liquid standing out over the lip: the
+  stream's path's beginning, cut short (`trace::stream` takes where it ends), by `owed / drop` of the capillary
+  length. Owed and not passed any more (the liquid back under the lip), it is drawn back within 0.2 s
+  (`LIP_BACK_S`), none landing. **A burette's tip keeps the drop that hangs** (a tip of glass has a rim; a
+  titration's half drop is that drop): the user's to say if that goes too.
+- **Let go** (`Ui::Impl::untilt_pace`): back at 0.05 of the tilt a second while it runs or drips (1.67 before,
+  at once), then by how far its liquid is under the lip to the old pace.
+- **The air between.** The lab keeps each stream as it left (`Item::streamed`: began, ended, last rate, a lip's
+  head); the picture draws the stream to its front, and an ended stream as a thread falling on from its top in
+  the form it had. The stream's matter is the receiving vessel's at once, as before the stage (see Open).
+- **Found on the way**: a stream's stepping (both tracers) took its step from the section's least radius (0.2 mm
+  at a nose) while reading how far off the surface was by the section as it is: past a cut stream's end, where
+  the section is nothing, a step went over the whole body (165 of 1,879 rays through a stream cut on its
+  shoulder met a surface from a medium it did not bound). The step is by the section as it is now, and a
+  stream's steps are 320 a stretch (the truth's; 96 before) and 400 turns (the pass's; 144): a lip's thin tongue
+  seen along its depth takes a hundred and more.
+
+**What was measured** (the cases named are the tests'):
+
+- `ui: let go, a hand turns the bottle back slowly ...`: let go at 15 mL/s, the stream runs 24 frames more (0.4
+  s), each less than the last; drops for 12 frames; its last is seen in the air 6 frames after it stopped at the
+  lip; upright after 86 frames (1.4 s; 0.6 before). Some millilitres more are in the flask.
+- `stream: a hand's stream begins at the lip ...`: the front is in the air 8 frames, lower at each, no further
+  along its path than a fall in the time allows; stopped, the lip is bare at once and the tail is seen 8 frames,
+  its top lower at 7, its foot on the surface throughout. O9 holds over a stream cut short and over the tail.
+- `stream: what a lip's law owes its next drop ...`: 600 frames of dripping: no ball; the liquid stands out by
+  `owed / drop` of 2.64 mm exactly, 2.636 mm at the most; a drop is in the air 588 frames, on the beaker's
+  middle. O9 over the lip's mouth (by itself the tongue is 756 rays, 8 of them told apart at the bottle's own
+  rim's meeting of surfaces: none at the liquid).
+- `stream: a burette opened wide ...`: its front in the air 3 frames (its drops 23 px apart at the last); shut,
+  its last 3 frames.
+- `drops: a stream is kept as it left ...`, `drops: what stood out over a lip ...`: the record's times to a
+  step; the flask gains at every frame of a stream and nothing after it is shut; a lab saved with a stream in the
+  air loads to the same digest and carries on to the same; what stood out is back in 3 to 13 frames.
+- `stream shape: cut short ...`: cut just over the lip, on the shoulder and on the way down: to its end the whole
+  stream's section to 1e-12, past its end nothing, and closed (under 1 ray in 200 a sliver).
+- `drops: a vessel held barely past ...`: 103 drops of 0.0716 mL in 10 s from the lip.
+- **Every lab test, uncached** (1,028 entries, 56 minutes on a loaded machine): one failed, `play: the play a host
+  times ...`: the cost play put its bottle down 0.75 s after it let go, and at the slow turn back the bottle was
+  still in the pour; the stir after it found no flask's control. **Two plays wait longer for the turn back**:
+  `data/plays/cost.json` 120 frames more after its `rest` mark (its `stir` mark begins a second later after the
+  pour than it did: its numbers are not the earlier stages' like for like), `data/plays/ghost.json`'s `back
+  upright` 300 frames for 120. With them every entry passes. The new and changed cases under ASan and UBSan
+  (drops, the stream's shape, the stream, the play, the ghost, the pour, the clock, a hand's pours on the screen:
+  46 cases): clean.
+- **The GPU** (Apple M3 Pro; a play at the host's 120 frames a second, a picture every five frames, zoomed 1.5
+  times): turning, the liquid stands out over the lip; a first drop falls; the stream begins at the lip and its
+  front is seen a third of the way, two thirds, then at its breaking with its drops under it. Let go: the stream
+  thins, its foot breaking higher; it ends at the lip and its thread is seen apart from the lip, falling; then
+  single drops, further apart each time, and the bottle upright.
+- **The GPU's cost is not yet held to the stage as it stood** (the shared pixel source's stream loop has two more
+  numbers of state and may take 400 turns): measured turn about on a machine other sessions' gates kept at a load
+  of 50 to 100, the cost play's poured frames were 14.4 to 15.8 ms before the rework (five runs) and 14.1, 16.5
+  and 16.7 after (three), while its settled frames, which no stream is in, ran from 6.3 to 9.6 ms from one run to
+  the next. Nothing can be read from that. To be measured again on a quiet machine before the stage lands
+  (174.11).
+
 ## Open
 
-- **Dripping and a stream are two looks**, with a step between them where the law's rate crosses the tip's
-  stream's: a lip that streams at 1.8 mL/s still runs some centimetres before it breaks, so the breaking does not
-  climb to the lip before the drops begin there. The change is the simulation's (what leaves is then owed to a
-  drop), as a real tip's is abrupt; what the plan hoped for, one look sliding into the other, is not what a tip
-  does.
-- **A drop is a ball**: the one that hangs is not a pendant's pear, nor does a falling one wobble; a drop hanging
-  under a lip hangs where its stream would come down, a little off the lip's own edge.
+- **Dripping and a stream are two regimes** of the simulation, with a step in what leaves where the law's rate
+  crosses the tip's stream's (1.7 mL/s at a lip). Since the rework the picture has no step there: the stream ends
+  at the lip and its last falls away while the lip's liquid begins to stand out toward a drop.
+- **A stream's matter lands as it leaves** (the simulation's transfer is the step's, as before the stage): the
+  receiving vessel's level begins to rise a fall's time (0.2 s at the most on a bench) before the front is seen
+  to land, and stops as the stream ends at the lip, while its last is still seen falling. Delaying the transfer
+  was looked at and not taken: the lip's law reads the pouring vessel's own level, so the matter would have to
+  leave at once and be nowhere for the fall (a cell of the air between is the kernel's to give, not this
+  stage's), or stay in the pouring vessel and feed its own law a fall late (unstable in a narrow vessel).
+- **A stream's width follows its rate at once along all its length**: only its beginning and its end are of when
+  they left. A rate that changes fast is seen to change the whole stream together (the user: "this does not mean
+  that all liquid must be quantized").
+- **A tail begins at its shoulder's foot**: the half centimetre round the shoulder is gone in the frame the
+  stream ends, and the tail's top holds at the foot for the frame or two its last takes round the shoulder.
+- **A burette's tip keeps the drop that hangs** (above): the user's to say.
+- **A drop is a ball**: the one that hangs at a tip is not a pendant's pear, nor does a falling one wobble. A
+  lip's drop appears whole on its stream's axis as the liquid at the lip draws back: the tongue is not seen to
+  neck and part.
+- **A stream's steps through a thin wide tongue** are by its thickness whichever way the ray goes: a ray along
+  its depth takes a hundred steps where the section's own chord along the ray would give its far side in a few.
+  Not taken here (the pass's hot loop: its cost is by how many places its code is inlined at, Stage 172); a
+  zoomed pour's frame may be dear by it.
 - **The drops in the air are sixteen at the most** from a broken stream and six from a tip: a long fall's lowest
   drops are not drawn.
 - **A drop that lands** makes no ring and no splash, and the liquid it lands in does not move (not taken: the

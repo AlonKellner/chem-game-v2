@@ -7,10 +7,11 @@ auto Lab::Impl::set_outlets() -> void {
 	for (Item &x : items) {
 		const glass::Vessel *g = outlet_of(x);
 		if (g == nullptr || x.drains_to < 0 || x.place != Place::On) {
-			if (g != nullptr && x.pours_into < 0 && (x.owed_m3 != 0.0 || !x.falling.empty())) {
+			if (g != nullptr && x.pours_into < 0 && (x.owed_m3 != 0.0 || !x.falling.empty() || !x.streamed.empty())) {
 				// (Stage 174) nothing stands under its tip: no drop hangs or falls (what had not landed is in it still)
 				x.owed_m3 = x.drips_m3_s = x.streams_m3_s = 0.0;
 				x.falling.clear();
+				x.streamed.clear();
 			}
 			continue;
 		}

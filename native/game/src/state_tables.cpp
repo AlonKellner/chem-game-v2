@@ -140,6 +140,19 @@ Record<Item::Falling> make_falling_record() {
 	return Record<T>("drop in the air", std::move(f));
 }
 
+// (Stage 174, GAME_SPEC §11 Drops, The air between) a stream as it left its tip: the rate it last ran at (m^3/s),
+// when it began and when it ended there (under nought: it runs still), on the clock, and a lip's head as it last ran. What is seen of it in the air;
+// nothing the simulation reads
+Record<Item::Streamed> make_streamed_record() {
+	using T = Item::Streamed;
+	std::vector<Field<T>> f;
+	f.push_back(num<T>("m3_s", &T::m3_s, "m3_s").always().req().not_digested());
+	f.push_back(time<T>("began", &T::began, "began").always().req().not_digested());
+	f.push_back(time<T>("ended", &T::ended, "ended").always().req().not_digested());
+	f.push_back(num<T>("head_cm", &T::head_cm, "head_cm").always().req().not_digested());
+	return Record<T>("stream in the air", std::move(f));
+}
+
 Record<Item> make_item_record() {
 	std::vector<Field<Item>> f;
 	// what every item is, and where it stands: always written
@@ -306,6 +319,8 @@ Record<Item> make_item_record() {
 	f.push_back(some<Item>("drops", { num<Item>("owed", ITEM(owed_m3)).always().req(), list<Item>("falling", ITEM(falling), falling_record).always().req() })
 			.when([](const Item &x) { return x.owed_m3 != 0.0 || !x.falling.empty(); })
 			.since(174));
+	// (Stage 174, The air between) its streams as they left: a lab with none in the air saves as before
+	f.push_back(list<Item>("streamed", ITEM(streamed), streamed_record).when([](const Item &x) { return !x.streamed.empty(); }).since(174).not_digested());
 	unread_by_digest(f, { "mouth", "heats", "joint", "full", "valve", "capacity", "under", "on", "holds", "drains_to", "stirred", "burst", "wall_mm", "floor_mm",
 		"glassware", "nominal_ml", "hold_n", "bore_mm", "bore_length_mm", "lid_mm", "screwed", "stands_in", "rings", "stirs", "pump", "plunger", "tube", "balance",
 		"ohms", "supply", "spectro", "thermometer", "retired", "landed", "swirl_holds", "material", "stopcock", "pours" });
@@ -1127,6 +1142,10 @@ void migrate_save(json &saved, const TableIds &ids) {
 	}
 }
 
+const Record<Item::Streamed> &streamed_record() {
+	static const Record<Item::Streamed> record = make_streamed_record();
+	return record;
+}
 const Record<Item::Falling> &falling_record() {
 	static const Record<Item::Falling> record = make_falling_record();
 	return record;
@@ -1206,6 +1225,7 @@ std::vector<DeclaredField> declared_state() {
 	declared(out, goal_record());
 	declared(out, term_record());
 	declared(out, falling_record());
+	declared(out, streamed_record());
 	declared(out, trial_record());
 	declared(out, supply_record());
 	declared(out, tubing_record());

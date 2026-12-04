@@ -12,14 +12,23 @@
     Rayleigh's relation.
   - **In the simulation** (the lab's; the kernel as it was): under its stream's rate a tip's law is owed to the
     drop that hangs; a drop that is whole leaves, falls and lands as one transfer. A burette's tap barely open
-    delivers 0.043 mL at a time; a pour by hand begins and ends in drops of 0.20 mL. Saved and digested where a
-    drop hangs or falls.
-  - **In the picture**: the drop that hangs (a ball of what is owed, growing), drops in the air where their fall
-    puts them, and a thin stream's foot broken into drops where its length ends, an outlet's and a hand's: balls
-    of the liquid at their true size, a closed form of the lab's clock.
+    delivers 0.043 mL at a time; a pour by hand begins and ends in drops of 0.07 mL (a lip's rim its liquid's own
+    capillary length: chosen, not measured). Saved and digested where a drop hangs or falls.
+  - **In the picture**: at a tip of glass the drop that hangs (a ball of what is owed, growing); at a lip no
+    ball: what is owed stands out over the lip as the vessel's own liquid, and is drawn back when nothing passes;
+    drops in the air where their fall puts them, and a thin stream's foot broken into drops where its length
+    ends, an outlet's and a hand's: balls of the liquid at their true size, a closed form of the lab's clock.
+  - **The air between** (after the user's look, 2026-12-04): a stream is kept as it left (when it began and ended
+    at its tip) and drawn where its liquid is: begun, its front falls from the lip to the surface; ended, it ends
+    at the lip and its last falls on from its top. What it passes is the receiving vessel's at once, as before.
+  - **Let go, a hand turns back slowly while its liquid runs** (0.05 of the tilt a second; 1.67 before): the
+    stream dies away by its law at each angle, through drops, and then the vessel is upright fast.
+  - A stream's steps in both tracers are by its section as it is (past a cut stream's end a step went over the
+    stream), 320 a stretch and 400 turns.
 - New: `lab/drops.hpp`, `data/drops.json`; `ItemView::drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `falling`,
-  `breaks_cm`, `viscous_cm`; a save's item `drops` (written where a drop hangs or falls); `trace::Stream` with no
-  place it leaves is a ball.
+  `streamed`, `breaks_cm`, `viscous_cm`; a save's item `drops` (written where a drop hangs or falls) and `streamed`
+  (where a stream is in the air; not digested); `trace::Stream` with no place it leaves is a ball, and
+  `trace::stream` takes where along its path it ends.
 ## 0.177.0 (2026-12-04, Stage 177; the lab's state declared once: a save made from it, chem-save/2 by id)
 
 - `docs/TDD_177_DECLARED_STATE.md` (GAME_SPEC §13 Save and load, §13.8, §18 D6; the redesign's T-LAB-1; R-LAB-1).

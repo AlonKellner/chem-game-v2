@@ -18,6 +18,7 @@
 		{"frames": 420, "mark": "pour"},
 		{"button": "up"},
 		{"frames": 90, "mark": "rest"},
+		{"frames": 120},
 		{"to": "square:21,27", "frames": 30, "button": "click"},
 		{"to": "item:flask", "button": "right"},
 		{"to": "stir:flask", "button": "click"},

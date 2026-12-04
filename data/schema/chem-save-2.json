@@ -811,6 +811,12 @@
         },
         "drops": {
           "$ref": "#/$defs/item_s_drops"
+        },
+        "streamed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/stream_in_the_air"
+          }
         }
       },
       "required": [
@@ -1073,6 +1079,37 @@
         "m3",
         "left",
         "lands"
+      ],
+      "additionalProperties": false
+    },
+    "stream_in_the_air": {
+      "type": "object",
+      "description": "stream in the air",
+      "properties": {
+        "m3_s": {
+          "type": "string"
+        },
+        "began": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "ended": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "head_cm": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "m3_s",
+        "began",
+        "ended",
+        "head_cm"
       ],
       "additionalProperties": false
     },

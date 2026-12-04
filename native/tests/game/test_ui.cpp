@@ -1217,15 +1217,20 @@ TEST_CASE("ui: a vessel carried over another is poured by hand: held, it goes to
 	CHECK(p.item("acid").pours_ml_s < 35.0);
 	const double running = p.item("flask").liquid_ml;
 	CHECK(running > 5.0);
+	const double held_at = p.item("acid").tilt;
 	p.ui->pointer(fx, fy, false); // let go: it turns back upright, and the pour ends in the hand
 	for (int k = 0; k < 20; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
-	CHECK(p.item("acid").tilt < 0.5);
+	// (Stage 174: slowly while its liquid runs, the stream dying away; then fast)
+	CHECK(p.item("acid").tilt < held_at);
+	CHECK(p.item("acid").tilt > 0.5 * held_at);
+	CHECK(p.item("acid").pours_ml_s < 10.0);
 	CHECK(p.item("acid").pours_into >= 0); // (on its way back)
-	for (int k = 0; k < 50; ++k) {
+	for (int k = 0; k < 130; ++k) {
 		p.ui->frame(1.0 / 60.0);
 	}
+	CHECK(p.item("acid").tilt == 0.0);
 	CHECK(p.item("acid").pours_into < 0);
 	const double poured = p.item("flask").liquid_ml;
 	CHECK(poured >= running);
@@ -1384,8 +1389,9 @@ TEST_CASE("ui: a person pours by hand at their own pace: carries the bottle over
 	CHECK(p.item("acid").pours_into >= 0);
 	CHECK(p.item("acid").pours_ml_s > 0.0);
 	CHECK(p.item("flask").liquid_ml > first);
-	// let go for good: upright, in the hand, no stream; and put down where it stood
-	frames(80, fx, fy, false);
+	// let go for good: upright, in the hand, no stream; and put down where it stood (Stage 174: turned back slowly
+	// while it runs)
+	frames(150, fx, fy, false);
 	CHECK(p.item("acid").pours_into < 0);
 	CHECK(stream() < 0);
 	const double poured = p.item("flask").liquid_ml;
@@ -1536,4 +1542,67 @@ TEST_CASE("ui: the room is a cube whose edge cells are black: a ray comes to the
 	}
 	REQUIRE(rays > 2000);
 	CHECK(apart * 100 <= rays); // (a ray in a hundred at most: at a rim the two tracers part by a hair)
+}
+
+TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs: the stream dies away over a quarter of a second and more, never growing, its last falling on after it has stopped at the lip; then, its liquid under the lip, upright fast (Stage 174)") {
+	Player p;
+	p.drag("item:flask", "square:25,23");
+	p.drag("item:acid", "square:18,23");
+	float ax = 0, ay = 0, fx = 0, fy = 0;
+	p.at("item:acid", ax, ay);
+	p.at("item:flask", fx, fy);
+	p.ui->pointer(ax, ay, true); // picked up
+	p.ui->pointer(ax, ay, false);
+	for (int k = 1; k <= 20; ++k) {
+		p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+		p.ui->frame(1.0 / 60.0);
+	}
+	p.ui->pointer(fx, fy, true);
+	// held until its stream runs at half a hand's rate
+	bool running = false;
+	for (int k = 0; k < 1500 && !running; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		running = p.item("acid").pours_ml_s >= 15.0;
+	}
+	REQUIRE(running);
+	p.ui->pointer(fx, fy, false); // let go
+	const double in_flask = p.item("flask").condensed_ml;
+	double was = p.item("acid").pours_ml_s, tilt_was = p.item("acid").tilt, slowest_running = 1.0, fastest_running = 0.0, fastest_after = 0.0;
+	int ran = 0, dripped = 0, tail = 0, upright = -1;
+	for (int k = 0; k < 400 && upright < 0; ++k) {
+		p.ui->frame(1.0 / 60.0);
+		const lab::ItemView acid = p.item("acid");
+		const double back = (tilt_was - acid.tilt) * 60.0; // a share of the full tilt a second
+		tilt_was = acid.tilt;
+		CHECK(back >= 0.0); // never on again
+		if (acid.pours_ml_s > 0.0) {
+			++ran;
+			CHECK(dripped == 0); // (a stream, then drops: not back)
+			CHECK(acid.pours_ml_s < was); // dying away
+			was = acid.pours_ml_s;
+			slowest_running = std::min(slowest_running, back);
+			fastest_running = std::max(fastest_running, back);
+		} else if (acid.drips_ml_s > 0.0) {
+			++dripped;
+		} else if (acid.pours_into >= 0) {
+			fastest_after = std::max(fastest_after, back);
+		}
+		tail += lab::optics_body(p.ui->optics(), "acid~tail0") >= 0 ? 1 : 0;
+		if (acid.pours_into < 0) {
+			upright = k;
+		}
+	}
+	MESSAGE("its stream ran " << ran << " frames after it was let go, drops " << dripped << ", its last in the air " << tail << "; upright after " << upright);
+	CHECK(ran >= 15); // a quarter of a second and more
+	CHECK(ran <= 90);
+	CHECK(slowest_running > 0.03); // at the slow turn back all the while
+	CHECK(fastest_running < 0.07);
+	CHECK(tail >= 2); // what was in the air as it stopped at the lip is seen falling on
+	CHECK(fastest_after > 1.0); // under the lip: fast
+	REQUIRE(upright > 0);
+	CHECK(upright < 180);
+	// what ran while it was turned back is in the flask: some millilitres, as the law has it at each angle
+	const double more = p.item("flask").condensed_ml - in_flask;
+	CHECK(more > 1.5);
+	CHECK(more < 12.0);
 }

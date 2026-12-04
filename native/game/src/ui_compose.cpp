@@ -487,8 +487,8 @@ auto Ui::Impl::compose() -> void {
 	streams.clear();
 	stream_tubes.clear();
 	// (a body keeps the place of its item and of its path: neither list grows past what is kept for it here)
-	streams.reserve(view.items.size() * static_cast<size_t>(STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST));
-	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + DROPS_MOST + BROKEN_MOST));
+	streams.reserve(view.items.size() * static_cast<size_t>((1 + TAILS_MOST) * STREAM_LENGTHS + 2 + DROPS_MOST + BROKEN_MOST));
+	stream_tubes.reserve(view.items.size() * static_cast<size_t>(2 + TAILS_MOST + DROPS_MOST + BROKEN_MOST));
 	// where a stream lands in a vessel: the row of its liquid's surface on its axis (or of what lies there with none)
 	const auto lands_at = [&](int target, const Rect &to_r) {
 		const ItemView &t = view.items[static_cast<size_t>(target)];
@@ -536,7 +536,7 @@ auto Ui::Impl::compose() -> void {
 			return;
 		}
 		const int lengths = std::max(1, std::min(STREAM_LENGTHS, static_cast<int>((land - top) / 8.0f)));
-		for (int k = 0; k < lengths; ++k) {
+		for (int k = 0; k < lengths && streams.size() < streams.capacity(); ++k) {
 			const float y0 = top + (land - top) * static_cast<float>(k) / static_cast<float>(lengths), y1 = top + (land - top) * static_cast<float>(k + 1) / static_cast<float>(lengths);
 			const double fallen = fell + 0.5 * (y0 + y1 - 2.0f * top) / px_per_cm;
 			const double radius = std::sqrt(runs / (STREAM_PI * std::sqrt(leaves * leaves + 2.0 * contents::GRAVITY * fallen)));
@@ -583,10 +583,44 @@ auto Ui::Impl::compose() -> void {
 		ball.apart = true;
 		bodies.push_back(ball);
 	};
-	// a tip's drops, from the row `tip` on the axis x: the one that hangs, its top at the tip; those in the air, each as
-	// far under where it hung as its fall has brought it (g t^2 / 2), no further than where it lands
-	const auto drops_of = [&](const ItemView &v, float x, float tip, float land, double px_per_cm, int layer) {
-		drop(v, v.id + "~drop", x, tip, v.hangs_ml, px_per_cm, layer);
+	// (Stage 174, The air between) A length of a stream in the air, on the axis x from the row `top` to the row `foot`,
+	// alone: a path's shape as its stream's was (trace::Stream), in the form it has from its top on
+	const auto thread = [&](const ItemView &v, const std::string &id, float x, float top, float foot, const trace::Stream &form, int layer) {
+		if (!(foot > top + 1.0f) || stream_tubes.size() >= stream_tubes.capacity() || streams.size() >= streams.capacity()) {
+			return;
+		}
+		const double at_x = bench_cm_x(x);
+		const tubing::Point points[2] = { tubing::Point{ at_x, bench_cm_z(top) }, tubing::Point{ at_x, bench_cm_z(foot) } };
+		OpticsTube tube;
+		tube.path = tubing::plane_path(points, 0.0);
+		tube.stream = form;
+		trace::Shape tried;
+		if (!tube.path.good() || !trace::stream(tube.path, tube.stream, tried)) {
+			return;
+		}
+		tube.bore = 0.02 * tried.bore;
+		OpticsTube::Slug all;
+		all.to = tube.path.length();
+		all.liquid = true;
+		tube.slugs.push_back(all);
+		stream_tubes.push_back(std::move(tube));
+		streams.push_back(of_stream(v, id, false, STREAM_PI * form.a0 * form.b0 * 100.0 * stream_tubes.back().path.length()));
+		OpticsBody body;
+		body.item = &streams.back();
+		body.tubing = &stream_tubes.back();
+		body.x = BENCH.x;
+		body.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
+		body.layer = layer;
+		body.apart = true;
+		bodies.push_back(body);
+	};
+	// a tip's drops, from the row `tip` on the axis x: the one that hangs, its top at the tip (a tip of glass's: a lip
+	// has none, what is owed there stands out over it as its liquid's own surface); those in the air, each as far
+	// under where it left as its fall has brought it (g t^2 / 2), no further than where it lands
+	const auto drops_of = [&](const ItemView &v, float x, float tip, float land, double px_per_cm, int layer, bool hangs) {
+		if (hangs) {
+			drop(v, v.id + "~drop", x, tip, v.hangs_ml, px_per_cm, layer);
+		}
 		int shown = 0;
 		for (const ItemView::Falling &f : v.falling) {
 			if (shown >= DROPS_MOST) {
@@ -599,21 +633,49 @@ auto Ui::Impl::compose() -> void {
 		}
 	};
 	// (Stage 174, GAME_SPEC §12.3, A drop) What a stream has broken into, from the row `row` where it breaks at the
-	// speed `fast` (cm/s), down to `land`: each drop one wavelength of the thread there (Rayleigh's: 2 pi a / 0.697
-	// long, a drop 1.89 a in radius), one leaving every wavelength's time, as far on as its speed there and its fall
-	// since have brought it. The first of them left `clock mod that time` ago: a closed form of the lab's clock.
-	const auto broken_from = [&](const ItemView &v, float x, float row, float land, double ml_s, double fast, double px_per_cm, int layer) {
+	// speed `fast` (cm/s): each drop one wavelength of the thread there (Rayleigh's: 2 pi a / 0.697 long, a drop
+	// 1.89 a in radius), one leaving every wavelength's time, as far on as its speed there and its fall since have
+	// brought it. The first of them left `clock mod that time` ago: a closed form of the lab's clock. Those between the
+	// rows `row_lo` and `row_hi` (where its liquid is in the air); `count` the item's so far.
+	const auto broken_from = [&](const ItemView &v, float x, float row, float row_lo, float row_hi, double ml_s, double fast, double px_per_cm, int layer, int &count) {
+		if (!(ml_s > 0.0) || !(fast > 0.0)) {
+			return;
+		}
 		const double thread = std::sqrt(ml_s / (STREAM_PI * fast));
 		const double each = 2.0 * STREAM_PI * thread / drops::fastest_ka() / fast; // s between two drops
 		const double ball_cm = drops::thread_drop_cm(thread), ball_ml = 4.0 / 3.0 * STREAM_PI * ball_cm * ball_cm * ball_cm;
 		const double across = 2.0 * std::max(ball_cm, 0.55 / px_per_cm) * px_per_cm;
 		double since = std::fmod(seconds_of_ticks(view.ticks), each);
-		for (int k = 0; k < BROKEN_MOST; ++k, since += each) {
+		for (int k = 0; k < 4 * BROKEN_MOST && count < BROKEN_MOST; ++k, since += each) {
 			const double top = static_cast<double>(row) + (fast * since + 0.5 * contents::GRAVITY * since * since) * px_per_cm;
-			if (top + across > static_cast<double>(land)) {
+			if (top + across > static_cast<double>(row_hi)) {
 				break;
 			}
-			drop(v, v.id + "~broken" + std::to_string(k), x, static_cast<float>(top), ball_ml, px_per_cm, layer);
+			if (top < static_cast<double>(row_lo)) {
+				continue;
+			}
+			drop(v, v.id + "~broken" + std::to_string(count++), x, static_cast<float>(top), ball_ml, px_per_cm, layer);
+		}
+	};
+	// (Stage 174, GAME_SPEC §12.3, The air between) What is in the air of a stream that falls straight from the row
+	// `row`, where it passes at `fast` cm/s: its liquid from `top` to `front` cm under there (a stream that has just
+	// begun has a front; one that has ended at its tip, a top), no further than `land`: a column down to where it breaks
+	// (`breaks` cm under the row; nought: it does not), its drops below
+	const auto in_air = [&](const ItemView &v, const std::string &id, float x, float row, float land, double ml_s, double fast, double top, double front, double breaks, double px_per_cm,
+								int layer, int &count) {
+		const double lo = std::max(top, 0.0), hi = std::min(front, static_cast<double>(land - row) / px_per_cm);
+		if (!(hi > lo) || !(ml_s > 0.0)) {
+			return;
+		}
+		// (it breaks only clear of where it lands: a pixel and more over it)
+		const bool broken = breaks > 0.0 && breaks * px_per_cm < static_cast<double>(land - row) - 1.0;
+		const double whole = broken ? std::min(breaks, hi) : hi;
+		if (whole > lo) {
+			column(v, id, x, row + static_cast<float>(lo * px_per_cm), row + static_cast<float>(whole * px_per_cm), ml_s, fast, lo, px_per_cm, false, layer);
+		}
+		if (broken && hi > breaks) {
+			broken_from(v, x, row + static_cast<float>(breaks * px_per_cm), row + static_cast<float>(std::max(lo, breaks) * px_per_cm), row + static_cast<float>(hi * px_per_cm), ml_s,
+					std::sqrt(fast * fast + 2.0 * contents::GRAVITY * breaks), px_per_cm, layer, count);
 		}
 	};
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
@@ -625,35 +687,48 @@ auto Ui::Impl::compose() -> void {
 		// (Stage 172: a vessel a command holds over another is held as a hand's is, a layer nearer the eye, its stream with it)
 		const int layer = (i == drag && (moved || carrying)) || (i != drag && v.pours_into >= 0 && !v.inverted && v.place == "bench") ? 1 : 0;
 		const bool dripping = v.hangs_ml > 0.0 || !v.falling.empty();
-		// (Stage 174) an outlet's drops, from its tip
+		int beads = 0, tails = 0;
 		// (the bench's own scale: a burette's rectangle is not as wide as its widest part is)
 		const double bench_px_per_cm = 1.0 / (bench_cm_x(1.0f) - bench_cm_x(0.0f));
-		if (dripping && v.drains_to >= 0 && made->tip_bore > 0.0 && v.drains_to < static_cast<int>(view.items.size())) {
+		const bool outlet = v.drains_to >= 0 && made->tip_bore > 0.0 && v.drains_to < static_cast<int>(view.items.size());
+		// (Stage 174) an outlet's drops, from its tip: the one that hangs there and those in the air
+		if (outlet && dripping) {
 			const Rect from_r = drawn(i), to_r = drawn(v.drains_to);
-			drops_of(v, from_r.cx(), from_r.y + from_r.h, lands_at(v.drains_to, to_r), bench_px_per_cm, layer);
+			drops_of(v, from_r.cx(), from_r.y + from_r.h, lands_at(v.drains_to, to_r), bench_px_per_cm, layer, true);
 		}
-		// an outlet's stream (Stage 172): from its tip, the vessel's foot on its axis, at the speed its bore gives it
-		if (v.drains_to >= 0 && v.drains_ml_s > 0.0 && made->tip_bore > 0.0 && v.drains_to < static_cast<int>(view.items.size())) {
+		// an outlet's stream (Stage 172): from its tip, the vessel's foot on its axis, at the speed its bore gives it.
+		// (Stage 174) As it left: from where it began, its front falling; one that has ended, falling on from its top
+		if (outlet && (v.drains_ml_s > 0.0 || !v.streamed.empty())) {
 			const Rect from_r = drawn(i), to_r = drawn(v.drains_to);
-			const double px_per_cm = bench_px_per_cm;
+			const double px_per_cm = bench_px_per_cm, area = STREAM_PI * 0.25 * made->tip_bore * made->tip_bore;
 			const float tip = from_r.y + from_r.h, land = lands_at(v.drains_to, to_r);
-			const double leaves = v.drains_ml_s / (STREAM_PI * 0.25 * made->tip_bore * made->tip_bore);
-			// (Stage 174) a stream that breaks before it lands: a column to where it breaks, and its drops from there
-			const float broken = v.breaks_cm > 0.0 ? tip + static_cast<float>(v.breaks_cm * px_per_cm) : land;
-			column(v, v.id + "~stream", from_r.cx(), tip, std::min(land, broken), v.drains_ml_s, leaves, 0.0, px_per_cm, false, layer);
-			if (broken < land - 1.0f) {
-				broken_from(v, from_r.cx(), broken, land, v.drains_ml_s, std::sqrt(leaves * leaves + 2.0 * contents::GRAVITY * v.breaks_cm), px_per_cm, layer);
+			bool running = false;
+			for (auto s = v.streamed.rbegin(); s != v.streamed.rend(); ++s) { // (the last to leave first)
+				const bool still = s->ended_s < 0.0;
+				const double ml_s = still ? v.drains_ml_s : s->ml_s;
+				if (!(ml_s > 0.0) || (still ? running : tails >= TAILS_MOST)) {
+					continue;
+				}
+				const double leaves = ml_s / area;
+				const auto fallen = [&](double seconds) { return leaves * seconds + 0.5 * contents::GRAVITY * seconds * seconds; };
+				in_air(v, still ? v.id + "~stream" : v.id + "~tail" + std::to_string(tails), from_r.cx(), tip, land, ml_s, leaves, still ? 0.0 : fallen(s->ended_s), fallen(s->began_s),
+						still ? v.breaks_cm : breaks_of(v, made->tip_bore, leaves), px_per_cm, layer, beads);
+				running = running || still;
+				tails += still ? 0 : 1;
+			}
+			if (!running && v.drains_ml_s > 0.0) { // (nothing kept of when it began: as it stands)
+				in_air(v, v.id + "~stream", from_r.cx(), tip, land, v.drains_ml_s, v.drains_ml_s / area, 0.0, 1.0e9, v.breaks_cm, px_per_cm, layer, beads);
 			}
 			continue;
 		}
 		const double bulk = v.pours_solid_ml_s / contents::PACKING, runs = v.pours_ml_s + bulk;
-		if (v.pours_into < 0 || (!(runs > 0.0) && !dripping)) {
+		if (v.pours_into < 0 || (!(runs > 0.0) && !dripping && v.streamed.empty())) {
 			continue;
 		}
 		const Rect from_r = drawn(i), to_r = drawn(v.pours_into);
 		const float land = lands_at(v.pours_into, to_r);
 		const double px_per_cm = from_r.w / (2.0 * made->widest());
-		const bool powder = !(v.pours_ml_s > 0.0); // sediment alone: a column of it
+		const bool powder = runs > 0.0 && !(v.pours_ml_s > 0.0); // sediment alone: a column of it
 		if (v.inverted) { // an upside-down vessel's mouth
 			if (!(runs > 0.0)) {
 				continue;
@@ -669,65 +744,122 @@ auto Ui::Impl::compose() -> void {
 		}
 		const float dx = lx - tx, dy = ly - ty;
 		const float lip_x = pivot_x + dx * std::cos(angle) - dy * std::sin(angle), lip_y = pivot_y + dx * std::sin(angle) + dy * std::cos(angle);
-		// (Stage 174) its lip's drops: hanging under the lip where its stream would come down, on the middle of what
-		// it pours into
-		if (dripping) {
-			drops_of(v, pivot_x + stream_reach(i), lip_y, land, px_per_cm, layer);
-		}
-		if (!(runs > 0.0)) {
-			continue;
+		const float axis = pivot_x + stream_reach(i);
+		// (Stage 174) its lip's drops in the air: from the lip, where its stream would come down, on the middle of what
+		// it pours into. None hangs: what is owed to the next stands out over the lip, below
+		if (!v.falling.empty()) {
+			drops_of(v, axis, lip_y, land, px_per_cm, layer, false);
 		}
 		// (Stage 172) its liquid's stream: one body with the vessel's liquid. From under the vessel's surface behind the
 		// lip, out over the lip the way it leaves, round its shoulder and down the axis to where it lands: a path's
 		// shape with no glass (trace::stream), its section the mouth's wet opening where it leaves and a thread as it
 		// falls. It overlaps its vessel, so it is of its vessel's complex, where a ray in the stream is in the one
 		// liquid on both sides of where they join: no surface there.
+		// (Stage 174, The air between) As far along that path as it has come since it began; and, while its lip's law is
+		// owed to a drop, the path's beginning alone: its liquid standing out over the lip by its own length at the most,
+		// the more the nearer the drop is to whole (the surface, stretched as far as its tension holds it).
 		const Poured p = poured(i);
-		const float axis = pivot_x + stream_reach(i);
+		const double side = side_of(i), lip_cm_x = bench_cm_x(lip_x), lip_cm_z = bench_cm_z(lip_y);
+		// its centre-line over the lip, its foot on it; where its way out meets the axis it falls down
+		const double way_x = side * std::cos(p.dip), way_z = -std::sin(p.dip);
+		const double over_x = lip_cm_x + side * p.form.b0 * std::sin(p.dip), over_z = lip_cm_z + p.form.b0 * std::cos(p.dip);
+		const double axis_x = bench_cm_x(axis), turn_z = over_z - std::tan(p.dip) * std::fabs(axis_x - over_x);
+		const double lands_z = bench_cm_z(land), foot_z = turn_z - p.bend;
+		// how far along it from the lip what left it a time ago is: over the lip and round the shoulder at the speed it
+		// left at and its fall's, then straight down from the shoulder's foot
+		const double foot_s = (std::sqrt(p.lip_cm_s * p.lip_cm_s + 2.0 * contents::GRAVITY * p.foot) - p.lip_cm_s) / contents::GRAVITY;
+		const auto along = [&](double seconds) {
+			const double under = seconds - foot_s;
+			return under <= 0.0 ? p.lip_cm_s * seconds + 0.5 * contents::GRAVITY * seconds * seconds : p.foot + p.shoulder_cm_s * under + 0.5 * contents::GRAVITY * under * under;
+		};
+		const ItemView::Streamed *began = !v.streamed.empty() && v.streamed.back().ended_s < 0.0 ? &v.streamed.back() : nullptr;
+		const bool stands = !powder && !p.runs && v.liquid_ml > 0.0 && v.hangs_ml > 0.0 && v.drop_ml > 0.0;
 		bool made_stream = false;
-		if (!powder && p.runs) {
-			const double side = side_of(i), lip_cm_x = bench_cm_x(lip_x), lip_cm_z = bench_cm_z(lip_y);
-			// its centre-line over the lip, its foot on it; where its way out meets the axis it falls down
-			const double way_x = side * std::cos(p.dip), way_z = -std::sin(p.dip);
-			const double over_x = lip_cm_x + side * p.form.b0 * std::sin(p.dip), over_z = lip_cm_z + p.form.b0 * std::cos(p.dip);
-			const double axis_x = bench_cm_x(axis), turn_z = over_z - std::tan(p.dip) * std::fabs(axis_x - over_x);
-			// (Stage 174) down to where it lands, or to where it breaks under its shoulder if that is sooner: its drops on
-			// from there
-			const double lands_z = bench_cm_z(land), breaks_z = turn_z - p.bend - p.breaks;
-			const bool breaks = p.breaks > 0.0 && breaks_z > lands_z + 0.2;
-			const double land_z = breaks ? breaks_z : lands_z;
+		if (!powder && (p.runs || stands)) {
+			// down to where it lands, or to where it breaks under its shoulder if that is sooner: its drops on from there
+			const double breaks_z = foot_z - p.breaks, room = p.bend + trace::STREAM_TAPER + 0.05;
+			const bool breaks = p.runs && p.breaks > 0.0 && breaks_z > lands_z + 0.2;
+			// (what stands out over the lip: the path's beginning, with room for its shoulder whatever is under it)
+			const double land_z = stands ? std::min(lands_z, turn_z - room - 0.1) : breaks ? breaks_z : lands_z;
 			const tubing::Point points[3] = { tubing::Point{ over_x - p.back * way_x, over_z - p.back * way_z }, tubing::Point{ axis_x, turn_z }, tubing::Point{ axis_x, land_z } };
 			OpticsTube tube;
-			if (turn_z - land_z > p.bend + trace::STREAM_TAPER + 0.05) {
+			if (turn_z - land_z > room) {
 				tube.path = tubing::plane_path(points, p.bend);
 			}
+			const double whole = tube.path.good() ? 100.0 * tube.path.length() : 0.0;
+			const double reaches = stands ? p.back + std::min(v.hangs_ml / v.drop_ml, 1.0) * (v.capillary_cm > 0.0 ? v.capillary_cm : 0.25) : began != nullptr ? p.back + along(began->began_s) : 1.0e9;
+			const double ends = std::min(reaches, whole);
 			trace::Shape tried;
-			if (tube.path.good() && trace::stream(tube.path, p.form, tried)) {
+			if (tube.path.good() && trace::stream(tube.path, p.form, tried, nullptr, ends / 100.0)) {
 				tube.stream = p.form;
 				tube.bore = 0.02 * tried.bore;
-				OpticsTube::Slug whole;
-				whole.to = tube.path.length();
-				whole.liquid = true;
-				tube.slugs.push_back(whole);
+				OpticsTube::Slug all;
+				all.to = tube.path.length();
+				all.liquid = true;
+				tube.slugs.push_back(all);
 				stream_tubes.push_back(std::move(tube));
-				streams.push_back(of_stream(v, v.id + "~stream", false, STREAM_PI * p.form.a0 * p.form.b0 * 100.0 * stream_tubes.back().path.length()));
+				streams.push_back(of_stream(v, v.id + "~stream", false, STREAM_PI * p.form.a0 * p.form.b0 * ends));
 				OpticsBody stream;
 				stream.item = &streams.back();
 				stream.tubing = &stream_tubes.back();
+				stream.tubing_to = ends < whole ? ends / 100.0 : -1.0;
 				stream.x = BENCH.x; // (a path's body: the bench's own origin, as a tubing's)
 				stream.y = BENCH.y + static_cast<float>(view.rows) * square() - STAND * px_scale();
 				stream.layer = layer;
 				bodies.push_back(stream);
 				made_stream = true;
-				if (breaks) {
+				if (breaks && reaches > whole) {
 					const float row = lip_y + static_cast<float>((lip_cm_z - land_z) * px_per_cm);
-					broken_from(v, axis, row, land, v.pours_ml_s, std::sqrt(p.shoulder_cm_s * p.shoulder_cm_s + 2.0 * contents::GRAVITY * p.breaks), px_per_cm, layer);
+					broken_from(v, axis, row, row, std::min(land, row + static_cast<float>(std::min(reaches - whole, 1.0e4) * px_per_cm)), v.pours_ml_s,
+							std::sqrt(p.shoulder_cm_s * p.shoulder_cm_s + 2.0 * contents::GRAVITY * p.breaks), px_per_cm, layer, beads);
 				}
 			}
 		}
-		if (!made_stream) {
+		if (!made_stream && runs > 0.0) {
 			// sediment alone, or a stream with no room for its shoulder: a column from the lip
 			column(v, v.id + "~stream", lip_x, lip_y, land, runs, stream_speed(v.head_cm), 0.0, px_per_cm, powder, layer);
+		}
+		// (Stage 174, The air between) its streams that have ended at the lip: each falling on under its shoulder's foot,
+		// from its top, until its last has landed; in the form it had as it ran (its rate's, at the lip as it stands)
+		for (auto s = v.streamed.rbegin(); s != v.streamed.rend() && tails < TAILS_MOST; ++s) {
+			if (s->ended_s < 0.0 || !(s->ml_s > 0.0)) {
+				continue;
+			}
+			const Poured q = poured(i, s->ml_s, s->head_cm);
+			const double q_foot_s = (std::sqrt(q.lip_cm_s * q.lip_cm_s + 2.0 * contents::GRAVITY * q.foot) - q.lip_cm_s) / contents::GRAVITY;
+			const auto under = [&](double seconds) { // how far under the foot what left a time ago is
+				const double since = seconds - q_foot_s;
+				return since <= 0.0 ? 0.0 : q.shoulder_cm_s * since + 0.5 * contents::GRAVITY * since * since;
+			};
+			// what of it is in the air: from its top to its front, no further than where it lands; whole down to where it
+			// breaks, its drops below
+			// (its own centre-line over the lip, as thick as it was there)
+			const double q_over_z = lip_cm_z + q.form.b0 * std::cos(q.dip), q_turn_z = q_over_z - std::tan(q.dip) * std::fabs(axis_x - (lip_cm_x + side * q.form.b0 * std::sin(q.dip)));
+			const float row = lip_y + static_cast<float>((lip_cm_z - (q_turn_z - q.bend)) * px_per_cm);
+			const double lo = under(s->ended_s), hi = std::min(under(s->began_s), static_cast<double>(land - row) / px_per_cm);
+			if (!(hi > lo)) {
+				continue;
+			}
+			// (it breaks where its stream did: only clear of where it lands, as that)
+			const bool broken = q.breaks > 0.0 && q.breaks < static_cast<double>(land - row) / px_per_cm - 0.2;
+			const double whole = broken ? std::min(q.breaks, hi) : hi;
+			if (whole > lo) {
+				// the form its stream had from there on: its section's area as its fall to there has left it, drawn in toward
+				// a thread as far as its length to there has
+				const double fallen = q_over_z - q_turn_z + q.bend + lo, past = q.foot + lo;
+				const double area = q.form.a0 * q.form.b0 / std::sqrt(1.0 + fallen / q.form.head);
+				trace::Stream form = q.form;
+				form.head = q.form.head + fallen;
+				form.a0 = std::sqrt(area) + (q.form.a0 - std::sqrt(q.form.a0 * q.form.b0)) * std::exp(-past / q.form.draws);
+				form.b0 = area / form.a0;
+				form.leaves = 0.0;
+				thread(v, v.id + "~tail" + std::to_string(tails), axis, row + static_cast<float>(lo * px_per_cm), row + static_cast<float>(whole * px_per_cm), form, layer);
+			}
+			if (broken && hi > q.breaks) {
+				broken_from(v, axis, row + static_cast<float>(q.breaks * px_per_cm), row + static_cast<float>(std::max(lo, q.breaks) * px_per_cm), row + static_cast<float>(hi * px_per_cm), s->ml_s,
+						std::sqrt(q.shoulder_cm_s * q.shoulder_cm_s + 2.0 * contents::GRAVITY * q.breaks), px_per_cm, layer, beads);
+			}
+			++tails;
 		}
 	}
 	// (Stage 79) a tube between two syringes' nozzles, hanging between them

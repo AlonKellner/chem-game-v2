@@ -179,6 +179,10 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 			v.falling.push_back(ItemView::Falling{ f.m3 * all, static_cast<double>(world().ticks() - f.left) / TICKS_PER_SECOND, static_cast<double>(f.lands - f.left) / TICKS_PER_SECOND });
 		}
 	}
+	for (const Item::Streamed &s : item.streamed) { // (Stage 174, The air between)
+		v.streamed.push_back(ItemView::Streamed{ s.m3_s * 1e6, static_cast<double>(world().ticks() - s.began) / TICKS_PER_SECOND,
+			s.ended < 0 ? -1.0 : static_cast<double>(world().ticks() - s.ended) / TICKS_PER_SECOND, s.head_cm });
+	}
 	if (item.pours_into >= 0 && item.inverted && item.pour.index >= 0) {
 		v.pours_ml_s = std::max(world().edges()[static_cast<size_t>(item.pour.index)].rate, 0.0) * 1e6;
 	}

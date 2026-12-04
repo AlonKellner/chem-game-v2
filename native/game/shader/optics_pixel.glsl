@@ -2772,16 +2772,19 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 	float t = t0; // the last place read on the way, what f was there and the section's lesser radius
 	float f = 0.0;
 	float least = STREAM_THIN;
+	float thin = STREAM_THIN; // (Stage 174) the lesser radius as it is there: how near the surface can be is by this
 	float t_on = t0; // the step's end, read before its halving, and the same there
 	float f_on = 0.0;
 	float least_on = STREAM_THIN;
+	float thin_on = STREAM_THIN;
 	float lo = t0;
 	float hi = t0;
-	for (int i = 0; i < 144; i++) {
-		float stride = max(STREAM_STEP * abs(sqrt(max(f + 1.0, 0.0)) - 1.0), f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least;
+	for (int i = 0; i < 400; i++) {
+		float stride = max(STREAM_STEP * abs(sqrt(max(f + 1.0, 0.0)) - 1.0) * thin, (f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least);
 		float place = halving ? 0.5 * (lo + hi) : (started ? min(t + stride, t1) : t0);
 		vec4 here = stream_at(at, ray_point(o, u, place));
-		float lesser = max(min(here.y, here.z), STREAM_THIN);
+		float lesser_is = min(here.y, here.z);
+		float lesser = max(lesser_is, STREAM_THIN);
 		bool moved = false; // whether the way has come to a new place
 		if (halving) {
 			if ((here.x >= 0.0) == rising) {
@@ -2800,6 +2803,7 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 				t = t_on;
 				f = f_on;
 				least = least_on;
+				thin = thin_on;
 				moved = true;
 			}
 		} else if (!started) {
@@ -2807,6 +2811,7 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 			t = place;
 			f = here.x;
 			least = lesser;
+			thin = lesser_is;
 		} else if ((f < 0.0) != (here.x < 0.0)) {
 			halving = true;
 			halves = 0;
@@ -2816,10 +2821,12 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 			t_on = place;
 			f_on = here.x;
 			least_on = lesser;
+			thin_on = lesser_is;
 		} else {
 			t = place;
 			f = here.x;
 			least = lesser;
+			thin = lesser_is;
 			moved = true;
 		}
 		if (moved && !(t < t1)) {

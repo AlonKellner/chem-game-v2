@@ -174,7 +174,7 @@ TEST_CASE("drops: a lab saved with a drop hanging and a drop falling carries on 
 	CHECK(item(*again, "flask").condensed_ml == item(ui->lab(), "flask").condensed_ml);
 }
 
-TEST_CASE("drops: a vessel held barely past where its lip lets go drips: drops of a fifth of a millilitre from its lip, and no stream; turned further, a stream and no drops (Stage 174)") {
+TEST_CASE("drops: a vessel held barely past where its lip lets go drips: drops of under a tenth of a millilitre from its lip (its liquid's own length their neck), and no stream; turned further, a stream and no drops (Stage 174)") {
 	auto ui = open("data/benches/demo.json");
 	must(*ui, R"({"do": "hold", "item": "acid", "over": "beaker"})");
 	// turned until its lip lets go, a thousandth of its tilt at a time
@@ -204,14 +204,19 @@ TEST_CASE("drops: a vessel held barely past where its lip lets go drips: drops o
 	const lab::ItemView acid = item(ui->lab(), "acid");
 	MESSAGE(gains.size() << " drops of " << acid.drop_ml << " mL in 10 s from the lip, dripping at " << acid.drips_ml_s << " mL/s");
 	REQUIRE(gains.size() >= 2);
-	CHECK(acid.drop_ml > 0.12);
-	CHECK(acid.drop_ml < 0.3);
+	CHECK(acid.drop_ml > 0.05);
+	CHECK(acid.drop_ml < 0.1);
+	CHECK(acid.drop_rim_cm == doctest::Approx(acid.capillary_cm).epsilon(1.0e-6)); // (a wet edge with no rim of its own)
+	double least_off = 1.0e9, most_off = -1.0e9;
 	for (const double gain : gains) {
 		// (whole drops: one, or a few that left in a step together)
 		const double drops = gain / acid.drop_ml;
-		CHECK(std::fabs(drops - std::round(drops)) < 0.02);
+		least_off = std::min(least_off, drops - std::round(drops));
+		most_off = std::max(most_off, drops - std::round(drops));
+		CHECK(std::fabs(drops - std::round(drops)) < 0.06); // (the beaker's volume: less than the drop's by what acid and water lose mixing)
 		CHECK(drops > 0.9);
 	}
+	MESSAGE("a landing's gain off a whole drop's by " << least_off << " to " << most_off << " of a drop");
 	// turned well past: a stream
 	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(std::min(rate + 0.08, 1.0)) + "}");
 	for (int f = 0; f < 30; ++f) {
@@ -220,5 +225,103 @@ TEST_CASE("drops: a vessel held barely past where its lip lets go drips: drops o
 	CHECK(item(ui->lab(), "acid").pours_ml_s > 2.0);
 	CHECK(item(ui->lab(), "acid").drips_ml_s == 0.0);
 	CHECK(item(ui->lab(), "acid").hangs_ml == 0.0);
+	CHECK_FALSE(ui->lab().failed());
+}
+
+TEST_CASE("drops: a stream is kept as it left its tip: from when it began there and, the tap shut, until its last has had its fall to the flask; what it passes is the flask's at once; saved with it in the air, a lab carries on with it (Stage 174)") {
+	auto ui = titration();
+	must(*ui, R"({"do": "cap", "item": "burette", "to": 1})");
+	ui->frame(1.0 / 60.0);
+	lab::ItemView burette = item(ui->lab(), "burette");
+	REQUIRE(burette.streamed.size() == 1);
+	CHECK(burette.streamed[0].ended_s < 0.0); // it runs
+	CHECK(burette.streamed[0].began_s == doctest::Approx(1.0 / 60.0).epsilon(0.05));
+	CHECK(burette.streamed[0].ml_s == doctest::Approx(burette.drains_ml_s).epsilon(1.0e-9));
+	double was = item(ui->lab(), "flask").condensed_ml;
+	for (int f = 0; f < 29; ++f) {
+		ui->frame(1.0 / 60.0);
+		const double now = item(ui->lab(), "flask").condensed_ml;
+		CHECK(now > was); // (the flask's at once, at every frame)
+		was = now;
+	}
+	burette = item(ui->lab(), "burette");
+	REQUIRE(burette.streamed.size() == 1);
+	CHECK(burette.streamed[0].began_s == doctest::Approx(0.5).epsilon(0.05));
+	// shut: it has ended at the tip, and is in the air still
+	must(*ui, R"({"do": "cap", "item": "burette", "to": 0})");
+	ui->frame(1.0 / 60.0);
+	burette = item(ui->lab(), "burette");
+	REQUIRE(burette.streamed.size() == 1);
+	CHECK(burette.streamed[0].ended_s == doctest::Approx(1.0 / 60.0).epsilon(0.05));
+	CHECK(burette.streamed[0].ml_s > 0.44);
+	CHECK(burette.drains_ml_s == 0.0);
+	const double shut = item(ui->lab(), "flask").condensed_ml;
+	const std::string saved = ui->lab().save();
+	std::string why;
+	std::unique_ptr<lab::Lab> again = lab::Lab::load(saved, why);
+	REQUIRE_MESSAGE(again != nullptr, why);
+	CHECK(again->digest() == ui->lab().digest());
+	const lab::ItemView after = item(*again, "burette");
+	REQUIRE(after.streamed.size() == 1);
+	CHECK(after.streamed[0].ml_s == burette.streamed[0].ml_s);
+	CHECK(after.streamed[0].began_s == burette.streamed[0].began_s);
+	CHECK(after.streamed[0].ended_s == burette.streamed[0].ended_s);
+	// its last has its fall: kept some steps, gone within a third of a second, and never back (each lab by its own
+	// steps, the same)
+	int kept = 0;
+	bool gone = false;
+	for (int f = 0; f < 30; ++f) {
+		REQUIRE_MESSAGE(ui->lab().run(chem::STEP_TICKS, why), why);
+		REQUIRE_MESSAGE(again->run(chem::STEP_TICKS, why), why);
+		const bool in_air = !item(ui->lab(), "burette").streamed.empty();
+		CHECK_FALSE((gone && in_air));
+		kept += in_air ? 1 : 0;
+		gone = gone || !in_air;
+	}
+	CHECK(kept >= 2);
+	CHECK(kept < 20);
+	CHECK(std::fabs(item(ui->lab(), "flask").condensed_ml - shut) < 1.0e-4); // nothing more lands: it had landed as it left
+	CHECK(item(*again, "burette").streamed.empty());
+	CHECK(again->digest() == ui->lab().digest());
+	CHECK_FALSE(ui->lab().failed());
+}
+
+TEST_CASE("drops: what stood out over a lip toward its next drop is drawn back behind it once its liquid no longer passes: within a fifth of a second and a little, none of it landing (Stage 174)") {
+	auto ui = open("data/benches/demo.json");
+	must(*ui, R"({"do": "hold", "item": "acid", "over": "beaker"})");
+	double rate = 0.6;
+	for (; rate < 1.0; rate += 0.001) {
+		must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(rate) + "}");
+		ui->frame(1.0 / 60.0);
+		if (item(ui->lab(), "acid").drips_ml_s > 0.0) {
+			break;
+		}
+	}
+	REQUIRE(rate < 1.0);
+	// on to a frame with a good part of a drop owed and none in the air
+	bool found = false;
+	for (int f = 0; f < 600 && !found; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::ItemView acid = item(ui->lab(), "acid");
+		found = acid.falling.empty() && acid.hangs_ml > 0.4 * acid.drop_ml;
+	}
+	REQUIRE(found);
+	const double in_beaker = item(ui->lab(), "beaker").condensed_ml, in_acid = item(ui->lab(), "acid").condensed_ml;
+	must(*ui, R"({"do": "pour", "from": "acid", "rate": )" + std::to_string(rate - 0.03) + "}");
+	double was = item(ui->lab(), "acid").hangs_ml;
+	int frames = 0;
+	for (int f = 0; f < 30; ++f) {
+		ui->frame(1.0 / 60.0);
+		const lab::ItemView acid = item(ui->lab(), "acid");
+		CHECK(acid.drips_ml_s == 0.0);
+		CHECK(acid.hangs_ml <= was);
+		was = acid.hangs_ml;
+		frames += acid.hangs_ml > 0.0 ? 1 : 0;
+	}
+	CHECK(frames >= 3); // not at once
+	CHECK(frames <= 13);
+	CHECK(item(ui->lab(), "acid").hangs_ml == 0.0);
+	CHECK(std::fabs(item(ui->lab(), "beaker").condensed_ml - in_beaker) < 1.0e-4);
+	CHECK(std::fabs(item(ui->lab(), "acid").condensed_ml - in_acid) < 1.0e-4);
 	CHECK_FALSE(ui->lab().failed());
 }

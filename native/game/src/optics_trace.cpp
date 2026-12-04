@@ -176,9 +176,11 @@ StreamAt stream_at(const Patch &p, const Vec3 &q) {
 // its nearest crossing after `after`, within its bounds: along each stretch of the ray within the piece's reach, a step
 // each time no longer than the surface can be near (its f's root less one, by the lesser radius, by STREAM_STEP: the
 // section changes along the path) and no shorter than a share of that radius (STREAM_LEAST outside it, STREAM_WITHIN
-// in it; the radius taken as STREAM_THIN cm at the least, at a nose), and halving where f changes sign
+// in it; the radius taken as STREAM_THIN cm at the least, at a nose), and halving where f changes sign.
+// (Stage 174: how near the surface can be is by the section's radius as it is, not that least: past a cut stream's
+// end its section is nothing, and a step by the least radius there went over the whole stream)
 constexpr double STREAM_STEP = 0.35, STREAM_LEAST = 0.05, STREAM_WITHIN = 0.25, STREAM_THIN = 0.02;
-constexpr int STREAM_STEPS = 96;
+constexpr int STREAM_STEPS = 320; // (Stage 174: a lip's thin tongue, seen along its depth, takes a hundred and more)
 double stream_hit(const Patch &p, const Vec3 &o, const Vec3 &u, double after) {
 	double span[2][2] = { { -1.0e300, 1.0e300 }, { 0.0, 0.0 } };
 	int spans = 1;
@@ -207,7 +209,7 @@ double stream_hit(const Patch &p, const Vec3 &o, const Vec3 &u, double after) {
 		for (int i = 0; i < STREAM_STEPS && t < t1; ++i) {
 			// (within it a longer least step: its far side is no nearer than its section is across, but for a sliver)
 			const double least = std::max(std::min(here.a, here.b), STREAM_THIN);
-			const double step = std::max(STREAM_STEP * std::fabs(std::sqrt(here.f + 1.0) - 1.0), here.f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least;
+			const double step = std::max(STREAM_STEP * std::fabs(std::sqrt(here.f + 1.0) - 1.0) * std::min(here.a, here.b), (here.f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least);
 			const double next = std::min(t + step, t1);
 			const StreamAt there = stream_at(p, along(o, u, next));
 			if ((here.f < 0.0) != (there.f < 0.0)) {
@@ -1297,8 +1299,8 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 	return path_shape(path, bore, wall, nullptr, out, why, begins, ends);
 }
 
-bool stream(const chem::Path &path, const Stream &form, Shape &out, std::string *why) {
-	return path_shape(path, 0.0, 0.0, &form, out, why, 0.0, -1.0);
+bool stream(const chem::Path &path, const Stream &form, Shape &out, std::string *why, double ends) {
+	return path_shape(path, 0.0, 0.0, &form, out, why, 0.0, ends);
 }
 
 namespace {
@@ -1328,10 +1330,10 @@ bool path_shape(const chem::Path &path, double bore, double wall, const Stream *
 		streams.stream = true;
 		streams.a = Vec3{ form->a0, form->b0, form->head };
 		streams.c = form->draws;
-		streams.l = Vec3{ form->leaves, 100.0 * path.length(), form->least };
+		streams.l = Vec3{ form->leaves, 100.0 * ends, form->least }; // (its last nose where it ends: Stage 174)
 		leaves_y = 100.0 * path.point(std::min(std::max(form->leaves / 100.0, 0.0), path.length())).z;
 		for (int i = 0; i <= 256; ++i) {
-			const double s = path.length() * i / 256.0;
+			const double s = ends * i / 256.0;
 			const Radii r = stream_radii(streams, 100.0 * s, leaves_y - 100.0 * path.point(s).z);
 			most_a = std::max(most_a, r.a);
 			most_b = std::max(most_b, r.b);

@@ -274,7 +274,9 @@ bool tube(const chem::Path &path, double bore, double wall, Shape &out, std::str
 // liquid (the core) and the air, closed at both ends by its own taper. Its `bore` and `outer` are the furthest its
 // surface stands from its centre-line. False, with why, for no path, a form with no section, or an arc tighter than
 // the section is thick there.
-bool stream(const chem::Path &path, const Stream &form, Shape &out, std::string *why = nullptr);
+// (Stage 174, The air between) To `ends` along the path (metres; under nought: all of it): a stream whose front has
+// not come to the path's end, its last nose there.
+bool stream(const chem::Path &path, const Stream &form, Shape &out, std::string *why = nullptr, double ends = -1.0);
 // a stream's section at a length along its path: its half-depth (x) and its half-thickness (y), cm
 struct Radii {
 	double a = 0.0, b = 0.0;

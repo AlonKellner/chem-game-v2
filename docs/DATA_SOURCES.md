@@ -2797,6 +2797,13 @@ stalagmometer's flat end ...`, to half a percent). Confidence: high for water fr
 millimetres, slowly dripped (the table's own conditions); a drop formed fast is larger (not modelled), a viscous
 liquid's differs by some percent (Lee, Chan and Pogaku 2009, abstract only).
 
+**A pouring lip's rim (chosen; no source).** A lip has no rim of glass for a drop to hang from: its rim is taken
+as its liquid's capillary length, `sqrt(γ / ρ g)` (water 2.7 mm), and its drop is that rim's by the fit above (0.07
+mL of water). No measurement of a drop leaving a beaker's lip was read; the first choice, the fit's widest tip
+(0.20 mL), was found too large by the user's eye beside a broken stream's drops (2026-12-04). A number in the
+code (`Lab::Impl::dripped`), not in `data/`. Confidence: low; held only by `drops: a vessel held barely past
+...` (the rim is the capillary length, the drop under a tenth of a millilitre).
+
 **Dripping, or a stream (a formula from an abstract; no measured point of its own).** C. Clanet and J. C.
 Lasheras, "Transition from dripping to jetting", J. Fluid Mech. 383 (1999) 307–326: the abstract alone was read (the
 paper is behind a wall; Cambridge's page gives the definitions, the Institut Polytechnique de Paris's the formula):

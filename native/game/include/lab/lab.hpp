@@ -108,6 +108,14 @@ struct ItemView {
 		double ml = 0.0, since_s = 0.0, falls_s = 0.0;
 	};
 	std::vector<Falling> falling;
+	// (Stage 174, The air between) its streams as they left its tip or its lip: each its last rate (mL/s), how long
+	// since it began and how long since it ended there (s; under nought: it runs still). What is seen in the air is
+	// by these: a stream's front falls from where it began, and one that has ended falls on from its top. `head_cm`:
+	// a lip's, how high its liquid stood over the lip as it last ran.
+	struct Streamed {
+		double ml_s = 0.0, began_s = 0.0, ended_s = -1.0, head_cm = 0.0;
+	};
+	std::vector<Streamed> streamed;
 	bool condenser = false; // a vessel with a coolant
 	bool stirred = false;
 	// A stirred liquid's turning (GAME_SPEC §11, Stage 32): its kinetic energy and the most it can hold, J; its

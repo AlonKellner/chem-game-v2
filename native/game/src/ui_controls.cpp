@@ -608,7 +608,7 @@ auto Ui::Impl::turned(int index, const Rect &r, float &angle, float &pivot_x, fl
 	return true;
 }
 
-auto Ui::Impl::poured(int index) const -> Poured {
+auto Ui::Impl::poured(int index, double as_ml_s, double as_head_cm) const -> Poured {
 	Poured p;
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
@@ -616,9 +616,10 @@ auto Ui::Impl::poured(int index) const -> Poured {
 		return p;
 	}
 	constexpr double QUARTER = 1.5707963267948966;
-	p.runs = v.pours_ml_s > 0.0 && v.head_cm > 0.0;
+	const double ml_s = as_ml_s > 0.0 ? as_ml_s : v.pours_ml_s;
+	p.runs = as_ml_s > 0.0 || (v.pours_ml_s > 0.0 && v.head_cm > 0.0);
 	// what stands over the lip (not yet running: as it will be when the lip lets go, a puddle's thickness or so)
-	const double head = std::max(v.head_cm, 0.15), wide = std::fabs(contents::lip_of(*g, side_of(index)).lip_x);
+	const double head = std::max(as_ml_s > 0.0 ? as_head_cm : v.head_cm, 0.15), wide = std::fabs(contents::lip_of(*g, side_of(index)).lip_x);
 	p.dip = std::max(v.turn - QUARTER, 0.0);
 	// the mouth's opening under the liquid's level: a segment of its circle, as high up the mouth's plane as the head
 	// reaches along it, and as wide as the circle is there
@@ -626,7 +627,7 @@ auto Ui::Impl::poured(int index) const -> Poured {
 	p.form.a0 = std::max(std::sqrt(std::max(up * (2.0 * wide - up), 0.0)), 0.02);
 	p.form.b0 = 0.49 * head * std::cos(p.dip);
 	// its speed there, what runs over its section; no more than the head gives it
-	const double fast = p.runs ? std::min(v.pours_ml_s / (STREAM_PI * p.form.a0 * p.form.b0), stream_speed(head)) : 0.0;
+	const double fast = p.runs ? std::min(ml_s / (STREAM_PI * p.form.a0 * p.form.b0), stream_speed(head)) : 0.0;
 	p.form.head = std::max(fast * fast / (2.0 * contents::GRAVITY), 0.02);
 	// drawn in to a thread as it falls about as far as it is deep: what leaves the sides of a round lip leaves toward
 	// its middle
@@ -639,15 +640,26 @@ auto Ui::Impl::poured(int index) const -> Poured {
 	p.form.leaves = p.back;
 	p.bend = std::max({ 2.0 * p.form.head, 1.15 * std::sqrt(p.form.a0 * p.form.b0), 1.2 * p.form.b0 });
 	p.reach = p.form.b0 * std::sin(p.dip) + std::cos(p.dip) * (p.bend * std::tan(0.5 * (QUARTER - p.dip)) + 0.05);
-	if (p.runs && v.capillary_cm > 0.0) {
-		// (Stage 174) where it breaks: Weber's length of the thread it is at its shoulder's foot (as wide as a round one of
-		// its section there, at the speed its fall round the shoulder has given it), by its liquid's own lengths
-		const double section = p.form.a0 * p.form.b0 / std::sqrt(1.0 + p.bend / p.form.head), across = 2.0 * std::sqrt(section);
-		p.shoulder_cm_s = std::sqrt(fast * fast + 2.0 * contents::GRAVITY * p.bend);
-		const double tension = 1000.0 * 9.80665 * v.capillary_cm * v.capillary_cm * 1.0e-4;
-		p.breaks = drops::breaks_cm(drops::Liquid{ tension, 1000.0, std::sqrt(v.viscous_cm * 1.0e-2 * 1000.0 * tension) }, across, p.shoulder_cm_s);
+	// (Stage 174) its speed over the lip and at its shoulder's foot (not yet running: as it will begin), and how far
+	// along it that foot is from the lip
+	p.lip_cm_s = p.runs ? fast : std::sqrt(2.0 * contents::GRAVITY * p.form.head);
+	p.shoulder_cm_s = std::sqrt(p.lip_cm_s * p.lip_cm_s + 2.0 * contents::GRAVITY * p.bend);
+	p.foot = 0.05 + p.bend * (QUARTER - p.dip);
+	if (p.runs) {
+		// where it breaks: Weber's length of the thread it is at its shoulder's foot (as wide as a round one of its
+		// section there, at the speed its fall round the shoulder has given it), by its liquid's own lengths
+		const double section = p.form.a0 * p.form.b0 / std::sqrt(1.0 + p.bend / p.form.head);
+		p.breaks = breaks_of(v, 2.0 * std::sqrt(section), p.shoulder_cm_s);
 	}
 	return p;
+}
+
+auto Ui::Impl::breaks_of(const ItemView &v, double across_cm, double cm_s) -> double {
+	if (!(v.capillary_cm > 0.0)) {
+		return 0.0;
+	}
+	const double tension = 1000.0 * 9.80665 * v.capillary_cm * v.capillary_cm * 1.0e-4;
+	return drops::breaks_cm(drops::Liquid{ tension, 1000.0, std::sqrt(v.viscous_cm * 1.0e-2 * 1000.0 * tension) }, across_cm, cm_s);
 }
 
 auto Ui::Impl::stream_reach(int index) const -> float {
@@ -682,6 +694,22 @@ auto Ui::Impl::tilt_pace() const -> double {
 	// its liquid `under` the lip: far, fast; within TILT_NEAR of it, slower, to the slow turn as it arrives
 	const double under = std::min(std::max(-v.head_cm / TILT_NEAR, 0.0), 1.0);
 	return TILT_SLOW + (TILT_FAST - TILT_SLOW) * under * under * (3.0 - 2.0 * under);
+}
+
+auto Ui::Impl::untilt_pace() const -> double {
+	const double fast = 1.0 / UNTILT_SECONDS;
+	if (drag < 0 || drag >= static_cast<int>(view.items.size())) {
+		return fast;
+	}
+	const ItemView &v = view.items[static_cast<size_t>(drag)];
+	if (v.pours_ml_s + v.drips_ml_s + v.pours_solid_ml_s / contents::PACKING > 0.0) {
+		return TILT_BACK;
+	}
+	if (!(v.liquid_ml > 0.0)) {
+		return fast;
+	}
+	const double under = std::min(std::max(-v.head_cm / TILT_BACK_NEAR, 0.0), 1.0);
+	return TILT_BACK + (fast - TILT_BACK) * under * under * (3.0 - 2.0 * under);
 }
 
 auto Ui::Impl::drawn(int index) const -> Rect {

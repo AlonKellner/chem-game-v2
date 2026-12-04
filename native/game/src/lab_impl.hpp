@@ -281,6 +281,18 @@ struct Item {
 		int64_t left = 0, lands = 0;
 	};
 	std::vector<Falling> falling;
+	// (Stage 174, The air between) Its streams as they left: each from when it began at the tip or the lip to when it
+	// ended there (under nought: it runs still), and the rate it last ran at (m^3/s, of all that is in it). What a
+	// stream passes is the vessel under it's at once; what is seen in the air is by these: a stream that began a
+	// moment ago has not reached the surface, and one that has ended falls on until its last has. Kept until then
+	// (a fall from rest's time after it ended), saved, and nothing the simulation reads (not digested). `head_cm`: a
+	// lip's, how high its liquid stood over the lip as it last ran (its stream's form is by it; a tip's: nought).
+	struct Streamed {
+		double m3_s = 0.0;
+		int64_t began = 0, ended = -1;
+		double head_cm = 0.0;
+	};
+	std::vector<Streamed> streamed;
 	double drips_m3_s = 0.0, streams_m3_s = 0.0;
 	double drop_for[4] = { 0.0, 0.0, 0.0, 0.0 }, drop_m3 = 0.0, jets_m3_s = 0.0, drop_rim_cm = 0.0;
 	// (a drain's rate, and so what is owed and what falls, is of the liquid itself: what is dissolved goes with it.
@@ -937,7 +949,9 @@ struct Lab::Impl {
 	// the drop that hangs until it is a drop's volume, when it leaves for the vessel `under`.
 	// `share`: the liquid's own share of the volume that leaves (a drain's rate is of the liquid itself; a drop's
 	// volume is of all that is in it).
-	double dripped(Item &x, double law, double share, double bore_cm, double rim_cm, int under);
+	double dripped(Item &x, double law, double share, double bore_cm, double rim_cm, int under, double head_cm = 0.0);
+	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
+	static constexpr int STREAMED_MOST = 8; // streams of one tip in the air at once
 	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than
 	// the vessel holds below its lip there (Stage 33). The lab asks at every step, 300 of them a frame at 600
 	// times the clock's speed, and how the contents lie is a search of sixty volumes: a vessel held turned and

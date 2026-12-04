@@ -151,6 +151,7 @@ NAMES = {
 	"controller's trial": [r't\.'],
 	"trash's element": [r'b\.'],
 	'drop in the air': [r'drop\.'],
+	'stream in the air': [r'stream\.'],
 	'bench': [r'm\.'],
 	'save': [r'world\.', r'm\.sim->'],
 }

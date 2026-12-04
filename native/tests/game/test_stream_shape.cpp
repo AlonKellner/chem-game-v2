@@ -168,3 +168,71 @@ TEST_CASE("stream shape: a drop is a ball: a straight ray's chord through it is 
 	const lab::trace::Landing side = lab::trace::trace(shape, Vec3{ middle.x - 40.0, middle.y + 0.1, 0.05 }, Vec3{ 1.0, 0.0, 0.0 }, 60.0, clear);
 	CHECK(side.chord[lab::trace::CORE] == doctest::Approx(2.0 * std::sqrt(radius * radius - 0.1 * 0.1 - 0.05 * 0.05)).epsilon(3.0e-3));
 }
+
+TEST_CASE("stream shape: cut short it ends where it is cut, with its last nose there: just over the lip, on its shoulder, on its way down; to there it is the whole stream's shape, past there nothing, and it is closed (Stage 174)") {
+	const Made whole = made(1.0, 0.4, 0.8);
+	const std::array<double, lab::trace::MAX_MEDIA> clear{ 1.0, 1.0, 1.0, 1.0 }, water{ 1.0, 1.5, 1.333, 1.0 };
+	// (its path: along the top to its shoulder, an arc from 2.2 to 3.46 cm along it, then down)
+	for (const double ends : { 1.3, 2.9, 5.0 }) {
+		CAPTURE(ends);
+		Made m = whole;
+		std::string why;
+		REQUIRE_MESSAGE(lab::trace::stream(m.path, m.form, m.shape, &why, ends / 100.0), why);
+		m.surface = nullptr;
+		for (const lab::trace::Patch &patch : m.shape.patches) {
+			m.surface = m.surface == nullptr && patch.stream ? &patch : m.surface;
+		}
+		REQUIRE(m.surface != nullptr);
+		CHECK(m.shape.length == doctest::Approx(ends).epsilon(1.0e-9));
+		int tried = 0;
+		for (double s = 0.6; s < ends - 0.01; s += 0.0937) {
+			const chem::Point3 at = m.path.point(s / 100.0);
+			const lab::trace::Radii r = lab::trace::stream_radii(*m.surface, s, m.leaves_y - 100.0 * at.z);
+			if (s < ends - lab::trace::STREAM_TAPER) {
+				// the whole stream's section there
+				const lab::trace::Radii was = lab::trace::stream_radii(*whole.surface, s, whole.leaves_y - 100.0 * at.z);
+				CHECK(r.a == doctest::Approx(was.a).epsilon(1.0e-12));
+				CHECK(r.b == doctest::Approx(was.b).epsilon(1.0e-12));
+			}
+			const Vec3 from{ 100.0 * at.x + m.shape.datum.x, 100.0 * at.z + m.shape.datum.y, -50.0 };
+			const lab::trace::Landing l = lab::trace::trace(m.shape, from, Vec3{ 0.0, 0.0, 1.0 }, 60.0, clear);
+			INFO("s " << s);
+			CHECK(l.chord[lab::trace::CORE] == doctest::Approx(2.0 * r.a).epsilon(2.0e-3));
+			CHECK(l.astray == 0);
+			++tried;
+		}
+		CHECK(tried > 6);
+		// past its end: nothing
+		for (double s = ends + 0.05; s < 100.0 * m.path.length() - 0.2; s += 0.31) {
+			const chem::Point3 at = m.path.point(s / 100.0);
+			const Vec3 from{ 100.0 * at.x + m.shape.datum.x, 100.0 * at.z + m.shape.datum.y, -50.0 };
+			const lab::trace::Landing l = lab::trace::trace(m.shape, from, Vec3{ 0.0, 0.0, 1.0 }, 60.0, clear);
+			INFO("s " << s);
+			CHECK(l.chord[lab::trace::CORE] == 0.0);
+			CHECK(l.meetings == 0);
+		}
+		// closed: rays from every side, bent as water bends them
+		std::mt19937_64 random(174);
+		std::uniform_real_distribution<double> unit(0.0, 1.0);
+		int went_in = 0, slivers = 0;
+		for (int i = 0; i < 2000; ++i) {
+			const double s = (0.3 + 0.97 * unit(random) * (ends - 0.3)) / 100.0;
+			const chem::Point3 on = m.path.point(s);
+			const Vec3 aim{ 100.0 * on.x + m.shape.datum.x + 0.3 * (unit(random) - 0.5), 100.0 * on.z + m.shape.datum.y + 0.3 * (unit(random) - 0.5), 0.6 * (unit(random) - 0.5) };
+			const double around = 6.283185307179586 * unit(random), up = std::acos(2.0 * unit(random) - 1.0);
+			Vec3 way{ std::sin(up) * std::cos(around), std::cos(up), std::sin(up) * std::sin(around) };
+			if (way.z < 0.0) {
+				way = Vec3{ -way.x, -way.y, -way.z };
+			}
+			const Vec3 from{ aim.x - 30.0 * way.x, aim.y - 30.0 * way.y, aim.z - 30.0 * way.z };
+			const lab::trace::Landing l = lab::trace::trace(m.shape, from, way, 60.0, water);
+			CHECK(l.astray == 0);
+			if (l.meetings > 0) {
+				++went_in;
+				slivers += l.mismatched > 0 || !(l.chord[lab::trace::CORE] > 0.0) ? 1 : 0;
+			}
+		}
+		CHECK(went_in > 1000);
+		CHECK(slivers * 200 < went_in);
+	}
+}

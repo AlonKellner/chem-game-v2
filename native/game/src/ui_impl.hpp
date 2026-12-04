@@ -484,11 +484,17 @@ struct Ui::Impl {
 	static constexpr double TILT_EMPTIES = 8.0, TILT_LEAST = 2.0, TILT_MOST = 40.0;
 	static double pour_aim(double nominal_ml) { return std::min(std::max(nominal_ml / TILT_EMPTIES, TILT_LEAST), TILT_MOST); }
 	double tilt_pace() const;
+	// (Stage 174) and back, let go: while its liquid runs (or leaves in drops) at TILT_BACK, so that what leaves it is
+	// its law's at each angle on the way back and is seen to die away; its liquid under the lip, faster the further
+	// under (TILT_BACK_NEAR cm under: all the way), to the whole way in UNTILT_SECONDS
+	double untilt_pace() const;
+	static constexpr double TILT_BACK = 0.05, TILT_BACK_NEAR = 0.5;
 	static constexpr double UNTILT_SECONDS = 0.6; // and back upright, let go
 	static constexpr double EASE_SECONDS = 0.25; // from the hand to the pouring place, and back
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
 	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
+	static constexpr int TAILS_MOST = 2; // (Stage 174) and so many of its streams that have ended and not yet landed
 	static constexpr int BROKEN_MOST = 16; // and so many of the drops a stream has broken into, from where it breaks
 	// (Stage 172, GAME_SPEC §12.3, A stream) A stream over a lip, as one body with its vessel's liquid: `poured`, for a
 	// vessel held over another, its form (lab/optics_trace.hpp, trace::Stream: where it leaves, as deep as the lip
@@ -505,8 +511,15 @@ struct Ui::Impl {
 		// (Stage 174) how far under its shoulder it runs before it breaks into drops (cm; lab/drops.hpp, breaks_cm, of
 		// the thread it is at its shoulder's foot), and its speed there (cm/s)
 		double breaks = 0.0, shoulder_cm_s = 0.0;
+		// (Stage 174, The air between) its speed over the lip (cm/s), and how far along it from the lip its shoulder's
+		// foot is, where it falls straight from (cm)
+		double lip_cm_s = 0.0, foot = 0.0;
 	};
-	Poured poured(int index) const;
+	// how far a thread of the item's liquid, `across_cm` wide at `cm_s`, runs before it breaks (lab/drops.hpp, breaks_cm)
+	static double breaks_of(const ItemView &v, double across_cm, double cm_s);
+	// (Stage 174: `as_ml_s` over nought, the form it had running at that rate with `as_head_cm` over its lip, whatever
+	// runs now: a stream that has ended's, for what of it is in the air still)
+	Poured poured(int index, double as_ml_s = -1.0, double as_head_cm = 0.0) const;
 	static double stream_speed(double head_cm) { return std::sqrt(2.0 * contents::GRAVITY * std::max(head_cm, 0.05)); }
 	float stream_reach(int index) const;
 	static constexpr double STREAM_PI = 3.14159265358979323846;
