@@ -38,9 +38,29 @@ struct KindDef {
 	void (*view)(const Lab::Impl &m, const Item &x, ItemView &v) = nullptr;
 	// its report's lines beyond its kind and place (Lab::report)
 	void (*report)(const Lab::Impl &m, const Item &x, json &j) = nullptr;
-	// what an instrument of it states of a reading of its own, the reading given (lab::stated: its error and its step);
-	// none: not its
-	std::optional<Stated> (*stated)(std::string_view what, double reading) = nullptr;
+	// what an instrument of it states of a reading of its own, its view and the reading given (lab::stated: its error and
+	// its step); none: not its
+	std::optional<Stated> (*stated)(const ItemView &v, std::string_view what, double reading) = nullptr;
+	// (Stage 184) a vessel stands on it, joined to nothing in the world (stands_under: a balance's pan, a well)
+	bool under = false;
+	// (Stage 184) how high a vessel standing on it stands over the bench, cm (tubing.hpp; `under` kinds')
+	double lift_cm = 0.0;
+	// (Stage 184) it holds matter of its own (holds_matter); false: an instrument of the room's air (the circuit's kinds
+	// keep Stage 182's true)
+	bool matter = true;
+	// (Stage 184) what a refusal calls one ("a balance": Lab::Impl::item); none: "a vessel"
+	const char *a = nullptr;
+	// (Stage 184) the commands that act on one of it (Lab::Impl::instrument: the item a command names is of its kind)
+	std::vector<const char *> commands;
+	// (Stage 184) its words in a search (search::keywords); none: its name's
+	std::vector<const char *> words;
+	// (Stage 184) what a condition reads of it, its view given (conditions.cpp: measure); none: its `reads` as volts
+	// and amps, its `settings` as what it is set to
+	std::optional<double> (*measure)(const ItemView &v, std::string_view what) = nullptr;
+	// (Stage 184) what it sets in the world before each step (Lab::Impl::step_kinds: a cell holder's heat)
+	void (*step)(Lab::Impl &m, Item &x) = nullptr;
+	// (Stage 184) what it lets go of after each command (Lab::Impl::release_probes: a probe on what is gone)
+	void (*release)(Lab::Impl &m, Item &x) = nullptr;
 };
 
 // a kind's entry, by the kind or by its name; none for a kind not yet written as components
@@ -48,6 +68,8 @@ const KindDef *kind_def(Kind kind);
 const KindDef *kind_def(std::string_view name);
 // every kind written as components
 std::span<const KindDef> kind_defs();
+// (Stage 184) the kind whose entry takes a command (its `commands`); none: no kind's
+const KindDef *kind_taking(std::string_view command);
 
 // a rod: a kind whose entry says it stands in a vessel as a terminal of its own (an electrode)
 inline bool is_rod(const Item &x) {

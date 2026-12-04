@@ -109,8 +109,8 @@ std::optional<Stated> stated(const LabView &view, const Quantity &q, double read
 		const instruments::Meter m = instruments::gauge();
 		return Stated{ "pressure gauge", m.accuracy, m.resolution };
 	}
-	if (const KindDef *k = kind_def(v->kind); k != nullptr && k->stated != nullptr) { // (Stage 182) its own instrument's
-		if (const std::optional<Stated> stated = k->stated(q.what, reading)) {
+	if (const KindDef *k = kind_def(v->kind); k != nullptr && k->stated != nullptr) { // (Stage 182) its own instrument's (Stage 184: a balance's)
+		if (const std::optional<Stated> stated = k->stated(*v, q.what, reading)) {
 			return stated;
 		}
 	}
@@ -123,12 +123,6 @@ std::optional<Stated> stated(const LabView &view, const Quantity &q, double read
 		const instruments::Multimeter m = instruments::multimeter();
 		const double counts = static_cast<double>(m.counts_a) * m.resolution2_a;
 		return Stated{ "multimeter", of_truth(m.accuracy_a, m.resolution2_a, counts) + counts, m.resolution2_a };
-	}
-	if (q.what == "reads_g") {
-		// a balance: its linearity in proportion to the load less the tare, at most its linearity (OIML D 28)
-		const double r = v->readability_g;
-		const double a = v->capacity_g > 0.0 ? v->linearity_g * std::clamp((x + 0.5 * r + v->linearity_g) / v->capacity_g, 0.0, 1.0) : 0.0;
-		return Stated{ v->model.empty() ? std::string("balance") : "balance (" + v->model + ")", a, r };
 	}
 	if (q.what == "reading_c") {
 		return Stated{ "mercury thermometer", 0.0, 0.1 }; // read to a tenth of a degree by eye

@@ -320,7 +320,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	const auto edge_count = static_cast<int32_t>(world->edges().size());
 	const auto item_count = static_cast<int>(impl->items.size());
 	for (const Item &item : impl->items) {
-		const bool refs = (item.kind == Kind::Viewer || item.kind == Kind::Thermal || (kind_def(item.kind) != nullptr && !kind_def(item.kind)->cell) || stands_under(item.kind) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.pump.index < edge_count && item.pump_work.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
+		const bool refs = ((kind_def(item.kind) != nullptr && !kind_def(item.kind)->cell) ? item.cell.index < 0 : item.cell.index >= 0 && item.cell.index < cells) && item.mouth.index < edge_count && item.heats.index < edge_count && item.joint.index < edge_count && item.stirs.index < edge_count && item.plunges.index < edge_count && item.pump.index < edge_count && item.pump_work.index < edge_count && item.tubing.index < edge_count && item.tube < item_count &&
 				item.under < item_count && item.on < item_count && item.holds < item_count && item.drains_to < item_count;
 		const Item::Spirit &sp = item.spirit; // (Stage 124)
 		const bool spirit = !sp.on ||

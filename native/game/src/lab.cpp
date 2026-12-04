@@ -304,39 +304,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				impl->items.push_back(item);
 				continue;
 			}
-			if (kind == "viewer" || kind == "thermal") {
-				// the spectral viewer (Stage 42), a thermal camera (Stage 48): no matter, no cell, no edge
-				item.kind = kind == "viewer" ? Kind::Viewer : Kind::Thermal;
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "balance") {
-				// a balance (Stage 50): no matter, no cell, no edge; of a model of data/instruments.json
-				item.kind = Kind::Balance;
-				item.model = j.value("model", instruments::balances().front().name);
-				if (instruments::balance(item.model) == nullptr) {
-					why = "item \"" + item.id + "\": there is no balance of the model \"" + item.model + "\"";
-					return nullptr;
-				}
-				impl->items.push_back(item);
-				continue;
-			}
 			if (const KindDef *k = kind_def(kind); k != nullptr && k->build != nullptr) {
-				// (Stage 182) a kind written as its components: built by its entry
+				// (Stage 182) a kind written as its components: built by its entry (Stage 184: the viewer, a camera, a
+				// balance, a spectrophotometer too)
 				item.kind = k->kind;
 				KindBuild with{ b, table, room_kelvin };
 				if (!k->build(*impl, j, item, with, why)) {
-					return nullptr;
-				}
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "spectrophotometer") {
-				// a spectrophotometer (Stage 55): no matter, no cell, no edge; set at a wavelength, not yet blanked
-				item.kind = Kind::Spectro;
-				item.nm = j.value("nm", 600.0);
-				if (!(item.nm >= spectro::model().first_nm && item.nm <= spectro::model().last_nm)) {
-					why = "item \"" + item.id + "\": its wavelength is within its range";
 					return nullptr;
 				}
 				impl->items.push_back(item);

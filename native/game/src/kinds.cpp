@@ -1,7 +1,11 @@
 // (Stage 182, GAME_SPEC §13; docs/TDD_182_KINDS.md) The item kinds written as their components: each kind once
 #include "kinds.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <iterator>
+#include <limits>
 #include <optional>
 
 namespace lab {
@@ -170,7 +174,7 @@ void report_supply(const Lab::Impl &m, const Item &x, json &j) {
 	j["constant_current"] = now_a >= 0.99 * limit; // (its current at its limit: its CC lamp)
 }
 
-std::optional<Stated> stated_supply(std::string_view what, double reading) {
+std::optional<Stated> stated_supply(const ItemView &, std::string_view what, double reading) {
 	// a supply's read-back: within a share of it and an offset, to its step (an error a share of the truth, stated from
 	// the reading: notebook.cpp's of_truth)
 	if (what != "volts" && what != "amps") {
@@ -183,8 +187,185 @@ std::optional<Stated> stated_supply(std::string_view what, double reading) {
 	return Stated{ "supply", share * (x + offset + 0.5 * step) / (1.0 - share) + offset, step };
 }
 
+// ------------------------------------------------------------- the spectral viewer (Stage 42), a thermal camera (Stage 48)
+
+void report_thermal(const Lab::Impl &, const Item &item, json &j) {
+	// a thermal camera (Stage 48): where its frame is, its settings
+	const ThermalSettings &t = item.thermal;
+	j["frame"] = t.frame_room ? json{ { "room", { t.frame_x, t.frame_y } } } : json("home");
+	j["settings"] = { { "palette", t.palette }, { "emissivity", t.emissivity }, { "reflected_c", t.reflected_c ? json(*t.reflected_c) : json("room") }, { "markers", t.markers },
+		{ "range", t.locked ? "lock" : "auto" }, { "level_c", t.level_c }, { "span_c", t.span_c }, { "gain", t.gain } };
+}
+
+void report_viewer(const Lab::Impl &, const Item &item, json &j) {
+	// the spectral viewer (Stage 42): where its probe is fixed
+	j["probe"] = !item.probe_on.empty() ? json{ { "on", item.probe_on }, { "at", { item.probe_u, item.probe_v } } }
+				 : item.probe_room		? json{ { "at", { item.probe_u, item.probe_v } } }
+										: json("holder");
+}
+
+void release_thermal(Lab::Impl &, Item &v) {
+	if (v.place != Place::Bench) {
+		v.thermal.frame_room = false; // a camera off the bench: its frame goes back over its screen (Stage 48)
+	}
+}
+
+void release_viewer(Lab::Impl &m, Item &v) {
+	if (v.probe_on.empty() && !v.probe_room) {
+		return;
+	}
+	const bool gone = !v.probe_on.empty() && m.find(v.probe_on) < 0 && m.find_part(v.probe_on) < 0 && m.find_binned(v.probe_on) < 0;
+	if (gone || v.place == Place::Cabinet || v.place == Place::Trash || v.place == Place::Outbox) {
+		v.probe_on.clear();
+		v.probe_room = false;
+		v.probe_u = v.probe_v = 0.0;
+	}
+}
+
+// ------------------------------------------------------------- a balance (Stage 50)
+
+bool build_balance(Lab::Impl &, const json &j, Item &x, KindBuild &, std::string &why) {
+	// no matter, no cell, no edge; of a model of data/instruments.json
+	x.model = j.value("model", instruments::balances().front().name);
+	if (instruments::balance(x.model) == nullptr) {
+		why = "item \"" + x.id + "\": there is no balance of the model \"" + x.model + "\"";
+		return false;
+	}
+	return true;
+}
+
+void view_balance(const Lab::Impl &m, const Item &item, ItemView &v) {
+	// its model, its load's conventional mass, its display while it is on the bench
+	const instruments::Balance &model = *instruments::balance(item.model);
+	v.model = item.model;
+	v.readability_g = model.readability_g;
+	v.capacity_g = model.capacity_g;
+	v.linearity_g = model.linearity_g;
+	v.gross_g = m.gross_g(item);
+	v.tare_g = item.tare;
+	v.overload = v.gross_g > model.capacity_g;
+	if (item.place == Place::Bench || item.place == Place::Under) {
+		v.display_g = instruments::display_g(model, v.gross_g, item.tare, instruments::share(m.seed, item.id + ":linearity"));
+	}
+}
+
+void report_balance(const Lab::Impl &m, const Item &item, json &j) {
+	// what it is under, its load's conventional mass, its tare, its display
+	const ItemView v = m.item_view(item, false, false);
+	j["model"] = item.model;
+	j["under"] = item.under >= 0 ? json(m.items[static_cast<size_t>(item.under)].id) : json(nullptr);
+	j["gross_g"] = v.gross_g;
+	j["tare_g"] = item.tare;
+	j["display_g"] = v.display_g ? json(*v.display_g) : json(nullptr);
+}
+
+std::optional<double> measure_balance(const ItemView &v, std::string_view what) {
+	return what == "reads_g" && !v.overload ? v.display_g : std::nullopt; // its display: none while it is off
+}
+
+std::optional<Stated> stated_balance(const ItemView &v, std::string_view what, double reading) {
+	if (what != "reads_g") {
+		return std::nullopt;
+	}
+	// its linearity in proportion to the load less the tare, at most its linearity (OIML D 28)
+	const double x = std::fabs(reading);
+	const double r = v.readability_g;
+	const double a = v.capacity_g > 0.0 ? v.linearity_g * std::clamp((x + 0.5 * r + v.linearity_g) / v.capacity_g, 0.0, 1.0) : 0.0;
+	return Stated{ v.model.empty() ? std::string("balance") : "balance (" + v.model + ")", a, r };
+}
+
+// ------------------------------------------------------------- a spectrophotometer (Stage 55, 56)
+
+bool build_spectro(Lab::Impl &, const json &j, Item &x, KindBuild &, std::string &why) {
+	// no matter, no cell, no edge; set at a wavelength, not yet blanked
+	x.nm = j.value("nm", 600.0);
+	if (!(x.nm >= spectro::model().first_nm && x.nm <= spectro::model().last_nm)) {
+		why = "item \"" + x.id + "\": its wavelength is within its range";
+		return false;
+	}
+	return true;
+}
+
+void view_spectro(const Lab::Impl &m, const Item &item, ItemView &v) {
+	// its wavelength, its blank's, what it reads while it is on the bench
+	v.nm = item.nm;
+	v.blank_nm = item.blank_nm;
+	v.blanked = item.blank > 0.0;
+	if (std::isfinite(item.holder_c)) {
+		v.holder_c = item.holder_c; // (Stage 56)
+	}
+	if (v.blanked && (item.place == Place::Bench || item.place == Place::Under)) {
+		v.absorbance = spectro::reading(spectro::model(), m.spectro_signal(item), item.blank);
+		v.overload = !v.absorbance;
+	}
+}
+
+void report_spectro(const Lab::Impl &m, const Item &item, json &j) {
+	// what is in its well, its wavelength, its blank's, what it reads
+	const ItemView v = m.item_view(item, false, false);
+	j["under"] = item.under >= 0 ? json(m.items[static_cast<size_t>(item.under)].id) : json(nullptr);
+	j["nm"] = item.nm;
+	j["blank_nm"] = v.blanked ? json(item.blank_nm) : json(nullptr);
+	j["absorbance"] = v.absorbance ? json(*v.absorbance) : json(nullptr);
+}
+
+std::optional<double> measure_spectro(const ItemView &v, std::string_view what) {
+	// what it reads, what it is set to (holder: Stage 56)
+	return what == "nm" ? std::optional<double>(v.nm) : what == "absorbance" ? v.absorbance : what == "holder" ? v.holder_c : std::nullopt;
+}
+
+void step_spectro(Lab::Impl &m, Item &x) {
+	// its cell holder (Stage 56): a heater along an edge from the mains to the cuvette in its well while it is set
+	const bool wanted = std::isfinite(x.holder_c) && x.under >= 0 && (x.place == Place::Under) && m.items[static_cast<size_t>(x.under)].pours_into < 0 &&
+			m.mains.index >= 0;
+	if (!wanted) {
+		if (x.heats.index >= 0) {
+			m.world().disconnect(x.heats);
+			x.heats = EdgeId{};
+		}
+		return;
+	}
+	const Item &cuvette = m.items[static_cast<size_t>(x.under)];
+	// into its lowest layer (a column's, Stage 47): a holder warms the cell from its foot up, and warmth below
+	// overturns through the column
+	CellId lowest = cuvette.cell;
+	for (const CellId c : m.layers_of(cuvette)) {
+		if (m.layered_cell(c)) {
+			lowest = c;
+		}
+	}
+	if (x.heats.index >= 0 && m.world().edges()[static_cast<size_t>(x.heats.index)].b.index != lowest.index) {
+		m.world().disconnect(x.heats); // another cuvette in its well, or another layer at its foot
+		x.heats = EdgeId{};
+	}
+	if (x.heats.index < 0) {
+		EdgeId edge;
+		if (m.world().connect(m.mains, lowest, PHASES_NONE, &edge) != Refusal::None) {
+			return;
+		}
+		x.heats = edge;
+	}
+	const spectro::Model &model = spectro::model();
+	const double under = x.holder_c + 273.15 - m.kelvin(cuvette);
+	m.world().set_power(x.heats, std::clamp(model.holder_gain_w_k * under, 0.0, model.holder_most_w));
+}
+
 // the kinds written as their components, in the enum's order
 const KindDef KINDS[] = {
+	// (Stage 184) the spectral viewer: its screen, and its probe's holder beside it
+	{ .kind = Kind::Viewer, .name = "viewer", .w = 7, .h = 4, .cell = false, .build = build_nothing, .report = report_viewer, .matter = false, .a = "a spectral viewer",
+		.commands = { "probe" }, .words = { "viewer", "spectral" }, .release = release_viewer },
+	// (Stage 184) a thermal camera: its case and screen
+	{ .kind = Kind::Thermal, .name = "thermal", .w = 5, .h = 4, .cell = false, .build = build_nothing, .report = report_thermal, .matter = false, .a = "a thermal camera",
+		.commands = { "frame", "thermal" }, .words = { "camera", "thermal", "infrared" }, .release = release_thermal },
+	// (Stage 184) a balance: its pan and its display
+	{ .kind = Kind::Balance, .name = "balance", .w = 4, .h = 2, .cell = false, .reads = { "reads_g" }, .build = build_balance, .view = view_balance, .report = report_balance,
+		.stated = stated_balance, .under = true, .lift_cm = tubing::ON_BALANCE_CM, .matter = false, .a = "a balance", .commands = { "weigh", "unweigh", "tare" },
+		.measure = measure_balance },
+	// (Stage 184) a spectrophotometer: its well and its displays
+	{ .kind = Kind::Spectro, .name = "spectrophotometer", .w = 5, .h = 3, .cell = false, .reads = { "absorbance", "nm", "holder" }, .build = build_spectro, .view = view_spectro,
+		.report = report_spectro, .under = true, .lift_cm = tubing::IN_SPECTRO_CM, .matter = false, .a = "a spectrophotometer",
+		.commands = { "insert", "remove", "tune", "holder", "blank" }, .measure = measure_spectro, .step = step_spectro },
 	{ .kind = Kind::Electrode, .name = "electrode", .w = 1, .h = 4, .cell = true, .rod = true, .build = build_electrode, .view = view_electrode, .report = report_electrode },
 	{ .kind = Kind::Meter, .name = "multimeter", .w = 3, .h = 4, .cell = false, .ports = { "com", "v", "a" }, .reads = { "volts", "amps" }, .build = build_nothing,
 		.circuit = circuit_meter, .view = view_meter, .report = report_meter },
@@ -199,12 +380,16 @@ const KindDef KINDS[] = {
 } // namespace
 
 const KindDef *kind_def(Kind kind) {
-	for (const KindDef &k : KINDS) {
-		if (k.kind == kind) {
-			return &k;
+	// (Stage 184) by the enum, at once: asked of every item each step (holds_matter, stands_under)
+	static const std::array<const KindDef *, std::size(KIND_NAME)> by_kind = [] {
+		std::array<const KindDef *, std::size(KIND_NAME)> out{};
+		for (const KindDef &k : KINDS) {
+			out[static_cast<size_t>(k.kind)] = &k;
 		}
-	}
-	return nullptr;
+		return out;
+	}();
+	const auto i = static_cast<size_t>(kind);
+	return i < by_kind.size() ? by_kind[i] : nullptr;
 }
 
 const KindDef *kind_def(std::string_view name) {
@@ -220,7 +405,31 @@ std::span<const KindDef> kind_defs() {
 	return KINDS;
 }
 
+const KindDef *kind_taking(std::string_view command) {
+	for (const KindDef &k : KINDS) {
+		if (std::any_of(k.commands.begin(), k.commands.end(), [&](const char *c) { return command == c; })) {
+			return &k;
+		}
+	}
+	return nullptr;
+}
+
 inline namespace lab_impl {
+
+bool stands_under(Kind k) {
+	const KindDef *d = kind_def(k);
+	return d != nullptr && d->under;
+}
+
+double lift_on(Kind k, double otherwise) {
+	const KindDef *d = kind_def(k);
+	return d != nullptr && d->under ? d->lift_cm : otherwise;
+}
+
+bool holds_matter(const Item &x) {
+	const KindDef *k = kind_def(x.kind);
+	return x.kind != Kind::Burner && (k == nullptr || k->matter);
+}
 
 bool kind_size(std::string_view kind, int &w, int &h) {
 	const KindDef *k = kind_def(kind);

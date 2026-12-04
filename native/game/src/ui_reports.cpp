@@ -304,10 +304,10 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 	std::vector<std::string> whats;
 	if (v.kind == "balance") {
 		whats = { "reads_g" };
+	} else if (v.kind == "spectrophotometer") {
+		whats = { "absorbance" }; // (Stage 55; Stage 184: before its lab entry's readings, which hold what it is set to)
 	} else if (const KindDef *kind = kind_def(v.kind); kind != nullptr && !kind->reads.empty()) {
 		whats.assign(kind->reads.begin(), kind->reads.end()); // (Stage 140, 110, 151; Stage 183 its lab entry's readings)
-	} else if (v.kind == "spectrophotometer") {
-		whats = { "absorbance" }; // (Stage 55)
 	} else if (v.kind == "vessel") {
 		whats.emplace_back("celsius");
 		if (v.ph) {

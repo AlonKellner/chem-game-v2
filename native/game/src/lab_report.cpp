@@ -367,71 +367,14 @@ std::string Lab::report() const {
 			continue;
 		}
 		if (const KindDef *k = kind_def(item.kind); k != nullptr && k->report != nullptr) {
-			// (Stage 182) a kind written as its components: its name, where it stands, its own readouts
+			// (Stage 182) a kind written as its components: its name, where it stands, its own readouts (Stage 184: the
+			// viewer, a camera, a balance, a spectrophotometer too)
 			j["kind"] = k->name;
 			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
 			if (item.place == Place::Bench) {
 				j["at"] = { item.col, item.row };
 			}
 			k->report(m, item, j);
-			items.push_back(j);
-			continue;
-		}
-		if (item.kind == Kind::Balance) {
-			// a balance (Stage 50): where it stands, what it is under, its load's conventional mass, its tare, its display
-			const ItemView v = m.item_view(item, false, false);
-			j["kind"] = "balance";
-			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
-			if (item.place == Place::Bench) {
-				j["at"] = { item.col, item.row };
-			}
-			j["model"] = item.model;
-			j["under"] = item.under >= 0 ? json(m.items[static_cast<size_t>(item.under)].id) : json(nullptr);
-			j["gross_g"] = v.gross_g;
-			j["tare_g"] = item.tare;
-			j["display_g"] = v.display_g ? json(*v.display_g) : json(nullptr);
-			items.push_back(j);
-			continue;
-		}
-		if (item.kind == Kind::Spectro) {
-			// a spectrophotometer (Stage 55): where it stands, what is in its well, its wavelength, its blank's, what it reads
-			const ItemView v = m.item_view(item, false, false);
-			j["kind"] = "spectrophotometer";
-			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
-			if (item.place == Place::Bench) {
-				j["at"] = { item.col, item.row };
-			}
-			j["under"] = item.under >= 0 ? json(m.items[static_cast<size_t>(item.under)].id) : json(nullptr);
-			j["nm"] = item.nm;
-			j["blank_nm"] = v.blanked ? json(item.blank_nm) : json(nullptr);
-			j["absorbance"] = v.absorbance ? json(*v.absorbance) : json(nullptr);
-			items.push_back(j);
-			continue;
-		}
-		if (item.kind == Kind::Thermal) {
-			// a thermal camera (Stage 48): where it stands, where its frame is, its settings
-			const ThermalSettings &t = item.thermal;
-			j["kind"] = "thermal";
-			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
-			if (item.place == Place::Bench) {
-				j["at"] = { item.col, item.row };
-			}
-			j["frame"] = t.frame_room ? json{ { "room", { t.frame_x, t.frame_y } } } : json("home");
-			j["settings"] = { { "palette", t.palette }, { "emissivity", t.emissivity }, { "reflected_c", t.reflected_c ? json(*t.reflected_c) : json("room") }, { "markers", t.markers },
-				{ "range", t.locked ? "lock" : "auto" }, { "level_c", t.level_c }, { "span_c", t.span_c }, { "gain", t.gain } };
-			items.push_back(j);
-			continue;
-		}
-		if (item.kind == Kind::Viewer) {
-			// the spectral viewer (Stage 42): where it stands, and where its probe is fixed
-			j["kind"] = "viewer";
-			j["place"] = PLACE_NAME[static_cast<int>(item.place)];
-			if (item.place == Place::Bench) {
-				j["at"] = { item.col, item.row };
-			}
-			j["probe"] = !item.probe_on.empty() ? json{ { "on", item.probe_on }, { "at", { item.probe_u, item.probe_v } } }
-						 : item.probe_room		? json{ { "at", { item.probe_u, item.probe_v } } }
-												: json("holder");
 			items.push_back(j);
 			continue;
 		}

@@ -188,24 +188,23 @@ std::optional<double> measure(const LabView &view, const Quantity &q) {
 		}
 		return all;
 	}
-	if (q.what == "absorbance" || q.what == "nm" || q.what == "holder" || v->kind == "spectrophotometer") { // (Stage 55) what it reads, what it is set to
-		if (v->kind != "spectrophotometer") {
-			return std::nullopt;
-		}
-		return q.what == "nm" ? std::optional<double>(v->nm) : q.what == "absorbance" ? v->absorbance : q.what == "holder" ? v->holder_c : std::nullopt; // (holder: Stage 56)
-	}
 	const KindDef *k = kind_def(v->kind); // (Stage 182) what a kind written as its components reads, and is set to
-	const auto has = [&q](const std::vector<const char *> &list) { return std::any_of(list.begin(), list.end(), [&q](const char *w) { return q.what == w; }); };
-	if (q.what == "set_volts" || q.what == "set_amps") { // (Stage 151) what a supply is set to
-		return k == nullptr || !has(k->settings) ? std::nullopt : std::optional<double>(q.what == "set_volts" ? v->set_volts : v->set_amps);
+	if (k != nullptr && k->measure != nullptr) {
+		return k->measure(*v, q.what); // (Stage 184) its own: a balance's display (Stage 50), a spectrophotometer's (Stage 55)
 	}
-	if (q.what == "volts" || q.what == "amps" || k != nullptr) {
+	const auto has = [&q](const std::vector<const char *> &list) { return std::any_of(list.begin(), list.end(), [&q](const char *w) { return q.what == w; }); };
+	if (k != nullptr && !k->reads.empty()) {
+		if (q.what == "set_volts" || q.what == "set_amps") { // (Stage 151) what a supply is set to
+			return !has(k->settings) ? std::nullopt : std::optional<double>(q.what == "set_volts" ? v->set_volts : v->set_amps);
+		}
 		// (Stage 110) a multimeter's display: none with a lead off; (Stage 151) its mA input's, a supply's two; (Stage
 		// 140) the current through an LED or a resistor
-		return k == nullptr || !has(k->reads) ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
+		return !has(k->reads) ? std::nullopt : q.what == "volts" ? v->volts : q.what == "amps" ? v->amps : std::nullopt;
 	}
-	if (q.what == "reads_g" || v->kind == "balance") { // a balance's display (Stage 50): none while it is off
-		return v->kind == "balance" && q.what == "reads_g" && !v->overload ? v->display_g : std::nullopt;
+	for (const KindDef &other : kind_defs()) { // (Stage 184) what another kind reads, or is set to: none of this one
+		if (has(other.reads) || has(other.settings)) {
+			return std::nullopt;
+		}
 	}
 	PartKind part = PartKind::Timer;
 	if (v->kind == "burner" || v->kind == "tray" || part_kind_of(v->kind, part)) {
@@ -348,20 +347,12 @@ std::vector<Quantity> quantities_of(const ItemView &item) {
 		out.push_back(Quantity{ item.id, "valve", "g" });
 		return out;
 	}
-	if (const KindDef *k = kind_def(item.kind)) { // (Stage 182) what a kind written as its components reads
+	if (const KindDef *k = kind_def(item.kind); k != nullptr && !k->reads.empty()) {
+		// (Stage 182) what a kind written as its components reads (Stage 184: a balance's display, Stage 50; a
+		// spectrophotometer's, its wavelength and its holder, Stage 55, 56); one that reads none reads as any item
 		for (const char *what : k->reads) {
 			out.push_back(Quantity{ item.id, what, "g" });
 		}
-		return out;
-	}
-	if (item.kind == "balance") { // what it reads (Stage 50)
-		out.push_back(Quantity{ item.id, "reads_g", "g" });
-		return out;
-	}
-	if (item.kind == "spectrophotometer") { // (Stage 55)
-		out.push_back(Quantity{ item.id, "absorbance", "g" });
-		out.push_back(Quantity{ item.id, "nm", "g" });
-		out.push_back(Quantity{ item.id, "holder", "g" }); // (Stage 56)
 		return out;
 	}
 	for (const char *what : { "celsius", "gas_ml", "condensed_ml", "liquid_ml", "solid_ml", "mass_g" }) {

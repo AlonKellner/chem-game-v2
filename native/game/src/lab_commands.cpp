@@ -1127,10 +1127,11 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 	for (size_t o = 0; o < items.size(); ++o) { // one thing under a vessel: a burner or a balance (Stage 50)
 		const Item &other = items[o];
 		if (other.under == vessel) {
-			if (flame.oven && other.kind == Kind::Balance) {
-				// (Stage 85) into an oven from a balance's pan: the balance left on its own square
+			if (const KindDef *pan = kind_def(other.kind); flame.oven && pan != nullptr && pan == kind_taking("unweigh")) {
+				// (Stage 85) into an oven from a balance's pan: the balance left on its own square (Stage 184: the kind
+				// a vessel is unweighed from, by its entry)
 				const int col = other.col, row = other.row;
-				if (!run(json{ { "do", "unweigh" }, { "balance", other.id } }, why)) {
+				if (!run(json{ { "do", "unweigh" }, { pan->name, other.id } }, why)) {
 					return false;
 				}
 				Item &scale = items[o];
@@ -1204,7 +1205,7 @@ bool Lab::Impl::cmd_weigh(const json &c, std::string &why) {
 	// anything in the world.
 	const bool weighs = what == "weigh";
 	int balance = -1, vessel = -1;
-	if (!item(c, weighs ? "balance" : "spectrophotometer", weighs ? Kind::Balance : Kind::Spectro, balance, why)) {
+	if (!instrument(c, nullptr, balance, why)) { // (Stage 184) a balance or a spectrophotometer: the kind taking the command
 		return false;
 	}
 	if (!item(c, weighs ? "vessel" : "cuvette", Kind::Vessel, vessel, why)) {
@@ -1302,9 +1303,8 @@ bool Lab::Impl::cmd_weigh(const json &c, std::string &why) {
 
 // `unweigh`, `remove` (GAME_SPEC §13)
 bool Lab::Impl::cmd_unweigh(const json &c, std::string &why) {
-	const std::string what = c.at("do").get<std::string>();
 	int balance = -1;
-	if (!(what == "unweigh" ? item(c, "balance", Kind::Balance, balance, why) : item(c, "spectrophotometer", Kind::Spectro, balance, why))) {
+	if (!instrument(c, nullptr, balance, why)) { // (Stage 184) a balance or a spectrophotometer: the kind taking the command
 		return false;
 	}
 	Item &scale = items[static_cast<size_t>(balance)];
@@ -1325,7 +1325,7 @@ bool Lab::Impl::cmd_unweigh(const json &c, std::string &why) {
 bool Lab::Impl::cmd_tune(const json &c, std::string &why) {
 	// (Stage 55) a spectrophotometer's wavelength, to the nanometre; its blank stays as it was taken
 	int spectro = -1;
-	if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+	if (!instrument(c, "spectrophotometer", spectro, why)) {
 		return false;
 	}
 	const double nm = std::round(number(c, "nm", -1.0));
@@ -1341,7 +1341,7 @@ bool Lab::Impl::cmd_tune(const json &c, std::string &why) {
 bool Lab::Impl::cmd_holder(const json &c, std::string &why) {
 	// (Stage 56) its cell holder set to a temperature, or off ("celsius": null or absent)
 	int spectro = -1;
-	if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+	if (!instrument(c, "spectrophotometer", spectro, why)) {
 		return false;
 	}
 	const spectro::Model &model = spectro::model();
@@ -1365,7 +1365,7 @@ bool Lab::Impl::cmd_blank(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
 	// (Stage 55) 100 % T through what stands in its well now, at the wavelength it is set to
 	int spectro = -1;
-	if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+	if (!instrument(c, "spectrophotometer", spectro, why)) {
 		return false;
 	}
 	Item &x = items[static_cast<size_t>(spectro)];
@@ -1385,7 +1385,7 @@ bool Lab::Impl::cmd_blank(const json &c, std::string &why) {
 bool Lab::Impl::cmd_tare(const json &c, std::string &why) {
 	// (Stage 50) its display to 0: the tare is its load's conventional mass now
 	int balance = -1;
-	if (!item(c, "balance", Kind::Balance, balance, why)) {
+	if (!instrument(c, "balance", balance, why)) {
 		return false;
 	}
 	Item &scale = items[static_cast<size_t>(balance)];
@@ -2339,7 +2339,7 @@ bool Lab::Impl::cmd_probe(const json &c, std::string &why) {
 	// frame ("on", "at": 0 to 1 across and down it), on the room ("at" alone: in the bench's squares from its
 	// top-left corner), or back in its holder (neither). It reads always; this only says where.
 	int at = -1;
-	if (!item(c, "viewer", Kind::Viewer, at, why)) {
+	if (!instrument(c, "viewer", at, why)) {
 		return false;
 	}
 	Item &v = items[static_cast<size_t>(at)];
@@ -2387,7 +2387,7 @@ bool Lab::Impl::cmd_frame(const json &c, std::string &why) {
 	// a thermal camera's frame (GAME_SPEC §13, Stage 48): fixed on the room ("room": its top-left in the bench's
 	// squares from the bench's top-left corner), or back over the camera's own screen ("home"). It reads always.
 	int at = -1;
-	if (!item(c, "item", Kind::Thermal, at, why)) {
+	if (!instrument(c, "item", at, why)) {
 		return false;
 	}
 	Item &v = items[static_cast<size_t>(at)];
@@ -2414,7 +2414,7 @@ bool Lab::Impl::cmd_frame(const json &c, std::string &why) {
 bool Lab::Impl::cmd_thermal(const json &c, std::string &why) {
 	// a thermal camera's settings (Stage 48): each given is set, each checked first; none changes the world
 	int at = -1;
-	if (!item(c, "item", Kind::Thermal, at, why)) {
+	if (!instrument(c, "item", at, why)) {
 		return false;
 	}
 	ThermalSettings t = items[static_cast<size_t>(at)].thermal;

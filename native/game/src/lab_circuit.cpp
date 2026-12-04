@@ -336,7 +336,7 @@ bool Lab::Impl::circuit_command(const std::string &what, const json &c, std::str
 		}
 		for (size_t k = 0; k < items.size(); ++k) {
 			Item &scale = items[k];
-			if (scale.kind == Kind::Balance && scale.under == rod) {
+			if (stands_under(scale.kind) && scale.under == rod) { // (Stage 184: only a balance's pan takes a rod)
 				// (Stage 151) lifted off a balance's pan: the balance set beside where it stood, as unweighed
 				to_storage(scale);
 				scale.col = scale.row = -1;
