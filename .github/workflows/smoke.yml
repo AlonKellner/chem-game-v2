@@ -40,7 +40,8 @@ jobs:
           cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
             -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON 2>&1 | tail -20
-          cmake --build native/build-core -j 4 -- -k 0 2>&1 | tee build-log.txt | grep -E 'error|FAILED' | head -200
+          set +o pipefail
+          cmake --build native/build-core -j 4 -- -k 0 2>&1 | tee build-log.txt | grep -E ' error|FAILED' | head -200
           exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
         if: always()
@@ -76,7 +77,8 @@ jobs:
           # every error at once (-k 0), then the project's own steps (the data, the import)
           cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=ON \
             -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
-          cmake --build native/build -j 4 -- -k 0 2>&1 | grep -E 'error|FAILED' | head -200; [ "${PIPESTATUS[0]}" = 0 ]
+          set +o pipefail
+          cmake --build native/build -j 4 -- -k 0 2>&1 | grep -E ' error|FAILED' | head -200; [ "${PIPESTATUS[0]}" = 0 ]
           make native PICTURES=0 JOBS_EXT=4
       - name: suite
         run: SKIP_BUILD=1 ./run_tests_parallel.sh
