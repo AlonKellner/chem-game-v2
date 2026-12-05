@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 227; the author mode's inspector: a vessel's label, temperature and contents)
+## 0.227.0 (2026-12-05, Stage 227; the author mode's inspector: a vessel's label, temperature and contents)
 
 - `docs/TDD_227_INSPECTOR.md` (GAME_SPEC §13.11 The inspector; §18 D14 extended; the roadmap's T-ED-4 part 2,
   R-ED-1). **Every digest, record and session as it was**: no lab behaviour moves.
