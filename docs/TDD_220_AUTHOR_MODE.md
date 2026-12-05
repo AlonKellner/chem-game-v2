@@ -1,6 +1,6 @@
 # TDD 220: The author mode, its palette, and a bench kept (Stage 220)
 
-The roadmap's T-ED-4, its first part (`docs/roadmap/EDITOR.md` §2.2, §3 step 5; R-ED-1); GAME_SPEC §13.11, D13.
+The roadmap's T-ED-4, its first part (`docs/roadmap/EDITOR.md` §2.2, §3 step 5; R-ED-1); GAME_SPEC §13.11, D14.
 T-ED-4 is split in four (the user, 2026-12-05):
 
 | Stage | Part |
@@ -51,7 +51,7 @@ T-ED-4 is split in four (the user, 2026-12-05):
   - A folded item is built at open, after the bench's other items. A copy is built after the bench's own setup. So
     when that setup made no cells, the numbering is the same, and so is the digest.
   - Where things stand is not digested. So a folded `move` keeps the digest.
-  - D13 holds both claims, and the fixed point.
+  - D14 holds both claims, and the fixed point.
 - **The refusals are the bench's** (`bench_after_time`, `bench_of_loaded_lab`).
 - **Exposed** through `cg_lab_bench_items` and `chem_tool run SESSION --bench FILE --items`.
 
@@ -112,12 +112,12 @@ T-ED-4 is split in four (the user, 2026-12-05):
 
 ## 4. Tests (`native/tests/game/test_author.cpp`)
 
-- **D13, the items form:**
+- **D14, the items form:**
   - every bench of `data/benches` with each supply taken onto a free square and each bench item moved;
   - the fixed point;
   - the digest equal where the bench has no setup of its own;
   - the fold stopping at a tubing, with the commands after it kept.
-- **D13's self-test:** a fold that drops a `move` is caught.
+- **D14's self-test:** a fold that drops a `move` is caught.
 - **The screen:**
   - author new;
   - a palette entry dropped on a square and on the cabinet;
@@ -134,8 +134,8 @@ T-ED-4 is split in four (the user, 2026-12-05):
 
 | Phase | Topic | Status |
 |---|---|---|
-| 220.0 | The spec (GAME_SPEC §13.11, D13), this TDD | Done |
-| 220.1 | `Lab::bench`'s items form, `cg_lab_bench_items`, `chem_tool run --bench --items`; D13's lab tests | |
+| 220.0 | The spec (GAME_SPEC §13.11, D14), this TDD | Done |
+| 220.1 | `Lab::bench`'s items form, `cg_lab_bench_items`, `chem_tool run --bench --items`; D14's lab tests | |
 | 220.2 | The author mode: entered, the clock held, the file and its reopening, gestures folded, the outbox, refusals | |
 | 220.3 | The palette: `lab::palette`, its jars' design values in `data/sources.json`, pictures on demand, drops | |
 | 220.4 | Keeping: the name, `cg_ui_take_authored`, `cg_ui_authored`, the host's `user://authored/`, "Yours"; the play | |

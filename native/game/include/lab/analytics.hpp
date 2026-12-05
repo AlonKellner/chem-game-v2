@@ -2,6 +2,9 @@
 
 #include "lab/screen_replay.hpp"
 
+#include <chrono>
+#include <memory>
+
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -34,6 +37,7 @@ struct Step {
 	double entered_s = 0.0, left_s = -1.0; // -1: not left
 	int64_t entered_ticks = 0, left_ticks = -1;
 	bool failed = false;
+	int64_t frame = 0; // (Stage 218) the frames before it was entered: a replay sought there shows the moment before (D13)
 };
 
 // something that happened, by when: "reading" (the first), "check", "warning", "danger", "rollback", "failed",
@@ -42,6 +46,7 @@ struct Event {
 	double s = 0.0;
 	int64_t ticks = 0;
 	std::string kind, text;
+	int64_t frame = 0; // (Stage 218) the frames before it was seen: a replay sought there shows the moment before (D13)
 };
 
 struct Student {
@@ -49,6 +54,10 @@ struct Student {
 	std::string file, experiment, title, build;
 	bool same_build = false, verified = false;
 	std::string why; // not verified: what differs
+	// (Stage 218) whether its journal can be watched (verified or not), and where its replay stopped agreeing with its
+	// record (-1: it did not; a file in it differs, or it was not replayed)
+	bool watchable = false;
+	int64_t differs_frame = -1;
 	// the outcome, at the mark
 	std::vector<Item> items;
 	int within = 0;
@@ -71,6 +80,43 @@ constexpr double ACTIVE_WITHIN_S = 60.0; // the screen's time within this of an 
 // a submission (its bytes, its file's name) verified and replayed: what it says. `prepare`: the catalogue the student's
 // screen had. One that does not verify: `verified` false, `why`, and nothing else read
 Student analyse(std::string_view bundle, std::string file, const ScreenReplay::Prepare &prepare);
+
+// (Stage 218) A submission read a little at a time (what a screen does each frame): `work` replays records until the
+// deadline or its end (true while there is more). Where the cuts fall changes nothing: it is `analyse`'s, byte for byte
+class Reading {
+public:
+	Reading(std::string bundle, std::string file, ScreenReplay::Prepare prepare);
+	~Reading();
+	Reading(Reading &&) noexcept;
+	Reading &operator=(Reading &&) noexcept;
+	bool work(std::chrono::steady_clock::time_point deadline);
+	bool done() const;
+	const Student &student() const; // what is read so far; the whole once done
+	const std::string &journal() const; // the bundle's journal, once opened ("" where it has none)
+
+private:
+	struct Impl;
+	std::unique_ptr<Impl> impl_;
+};
+
+// (Stage 218) A class read a little at a time: submissions added by name, read in the order added
+class Class {
+public:
+	explicit Class(ScreenReplay::Prepare prepare = {});
+	void add(std::string name, std::string bundle);
+	bool work(double seconds); // reads on for at most this long of the machine's time; true while any is still to read
+	size_t size() const { return readings_.size(); }
+	size_t read() const; // how many are done
+	bool is_read(size_t i) const { return readings_[i].done(); }
+	const Student &student(size_t i) const { return readings_[i].student(); }
+	std::vector<Student> students() const; // those read, in the order added
+	const std::string &journal(size_t i) const { return readings_[i].journal(); }
+
+private:
+	ScreenReplay::Prepare prepare_;
+	std::vector<Reading> readings_;
+	size_t next_ = 0;
+};
 
 // the class: a table a student (class.csv), an item a row (items.csv), and both with each student's timeline as one
 // page (class.html: its style inline, no script). No time of the machine that made them: a function of the bundles

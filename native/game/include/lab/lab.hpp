@@ -542,7 +542,7 @@ public:
 	// from, with every command it has taken since appended to its "setup". Opened, it is this lab: the same digest and
 	// the same save. Its unknowns stay unknowns (the bench's seed draws them again as it did). Only before any time has
 	// passed: after a step, and for a lab loaded from a save, refused (empty, with why): its save holds it.
-	// (Stage 220, GAME_SPEC §13.11; D13) BenchForm::items: those commands folded into its items, in order, while each
+	// (Stage 220, GAME_SPEC §13.11; D14) BenchForm::items: those commands folded into its items, in order, while each
 	// can be (a copy taken onto a square is its supply's spec there, the copy's id; a place or a move of an item along
 	// the bench, its "at"); the first that cannot and every one after it stay in its setup. Opened, the same items at
 	// the same squares holding the same; where the bench's own setup made nothing, the same digest.

@@ -109,7 +109,7 @@ bool fold(json &items, const json &c, const std::vector<std::string> &made) {
 } // namespace
 
 // (Stage 198, GAME_SPEC §13, A bench written back; D8) the bench as opened, its setup the bench's own and then every
-// command taken since: opened, the same commands on the same bench, the same lab. (Stage 220, §13.11; D13) Its items
+// command taken since: opened, the same commands on the same bench, the same lab. (Stage 220, §13.11; D14) Its items
 // form: the commands folded into its items while each can be, the rest in its setup.
 std::string Lab::bench(std::string &why, BenchForm form) const {
 	const Impl &m = *impl_;

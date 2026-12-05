@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.219.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.219.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5657,6 +5657,17 @@ student collected leaves the game as files another program reads, so the data is
     student) and `items.csv` (an item a row), RFC 4180 with the byte-order mark. A function of the bundles alone: no
     time of the instructor's machine. The exit is 1 where any submission did not verify. The class's mistakes and a
     procedure's deviation from a reference are a later stage's, with the game's instructor mode.
+  - **The instructor in the game** (Stage 218; `Ui::class_open`, `lab::analytics::Class`; D11, D13): the replays'
+    "a class's submissions..." asks the host for a folder (headless: its `class_folder`, `user://submissions`); every
+    `.zip` in it is read into the class by name, a little each frame (the screen's frame never waits on a replay:
+    `SubmissionCheck` and `analytics::Reading` replay a record at a time, within 6 ms of each frame), with the catalogue
+    the game has. A panel over the bench shows the class's table (as `class.html`'s, paged) and a student: the report's
+    items, the tutorial's steps as bars on the screen's clock, the events by time. A step or an event chosen opens the
+    student's journal as a visual replay (§13.9, Stage 200) sought to its frame and paused: the moment before it, and
+    play shows it happen; "watch from the start"; "back to the lab" returns to the class as it was left. A submission
+    not verified is listed with why, counts in none of the figures, and is watched up to where its replay stops
+    agreeing with its record. While the class is shown its panel takes every press and key, and the journal records
+    none of them (a replay of the instructor's own session has no class).
   - **Through the C API** (§14): `cg_ui_export_formats`, `cg_ui_export_format_names`, `cg_ui_set_export_formats`,
     `cg_ui_lab_report` (the text formats), `cg_ui_lab_report_file` (any, as bytes), `cg_ui_take_submit_asked`,
     `cg_ui_submission`.
@@ -5689,7 +5700,7 @@ grade by replay.
 
 ### 13.11 The author mode
 
-(Stage 220, `docs/TDD_220_AUTHOR_MODE.md`; the roadmap's T-ED-4, its first part; R-ED-1, `docs/roadmap/EDITOR.md`
+(Stage 220, `docs/TDD_220_AUTHOR_MODE.md`; D14; the roadmap's T-ED-4, its first part; R-ED-1, `docs/roadmap/EDITOR.md`
 §2.2.) A bench is authored by arranging it, with the player's own gestures, in the game itself. The inspector,
 the tutorial recorder and the text panels come after, each a stage of its own.
 
@@ -5936,7 +5947,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D10 | (Stage 205) A submission verifies by replay (§13.9): a bundle the screen wrote holds every entry as its manifest says, its journal replays through a screen to the mark's digest (D9), and every file the replaying screen makes at its own press of "submit" (the lab report in four formats, the exports, where the game stood) is the bundle's, byte for byte (`lab_tests.submission`: the cost play set up; ctest `chem_tool_submission`: its pour by hand too, and `unzip -t`). Its self-test: a report's heading edited with its hash made to agree, a CSV changed, a journal's command edited with its hash made to agree, an entry added: each found, named | exact | 205 |
 | D11 | (Stage 211) Analytics are a replay's (§13.9): what `lab::analytics::analyse` reads of a submission is what the student's screen showed: each report item's label, answer, check and within as the bundle's own `report.json` says (a checked item's truth the check's), the tutorial's state and step as its `resume.json`'s screen work, the notebook's entries as its `notebook.json`; and it is a function of the bundle alone, `class.csv`, `items.csv` and `class.html` the same byte for byte from the same bundle (`lab_tests.analytics`: Beer and Lambert's tutorial followed through, its report typed and checked; the cost play's with no tutorial; ctest `chem_tool_class`). Its self-test: a bundle whose answer is edited with its hashes made to agree is not verified and nothing else is read from it (its row blank but for why); an item's answer changed after the replay differs from the bundle's `report.json` | exact | 211 |
 | D12 | (Stage 214) A file's limits hold while it is open and no longer (§13.10): a limited experiment chosen, then an unlimited one, leaves the screen as one that never saw the first, every limit at its default; a per-student experiment opened again as the same student (chosen again, a save, a journal's replay, `chem_tool verify --student`) is the same lab digest for digest, as another student another seed (`lab_tests.limits`; self-test: a screen that kept a limit past its file is caught) | exact | 214 |
-| D13 | (Stage 220) A bench written as items opens to the lab it was written from (§13.11): where the folded commands came first (the bench's own `setup` made nothing), the same digest; always the same items at the same squares, holding the same, and written as items again the same text (a fixed point); the author mode's file, opened, is the lab on its screen after every gesture (`lab_tests.author`: every bench of `data/benches` with its supplies taken and moved; a person-paced play of the author mode, `data/plays/author.json`). Its self-test: a fold that drops a `move` writes another text and opens to an item on another square | exact | 220 |
+| D13 | (Stage 218) Watching is the analysis's moment (§13.9): a student's step or event, its replay sought to the frame the analysis kept, shows the moment before it, and a frame on the moment itself (a step entered, the notebook's first entry, the report checked, the tutorial complete); and a class read a little each frame is the class read at once, byte for byte (D11 extended: whatever the budget) (`lab_tests.analytics`: Beer and Lambert's every step and event; a class of five read in slices of 0.2 ms; the screen's panel). Its self-test: the first reading's frame moved one on is found (already shown there) | exact | 218 |
+| D14 | (Stage 220) A bench written as items opens to the lab it was written from (§13.11): where the folded commands came first (the bench's own `setup` made nothing), the same digest; always the same items at the same squares, holding the same, and written as items again the same text (a fixed point); the author mode's file, opened, is the lab on its screen after every gesture (`lab_tests.author`: every bench of `data/benches` with its supplies taken and moved; a person-paced play of the author mode, `data/plays/author.json`). Its self-test: a fold that drops a `move` writes another text and opens to an item on another square | exact | 220 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
