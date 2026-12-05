@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 205; the lab report a student hands in, in the formats people read, and the submission an instructor verifies by replay)
+## 0.205.0 (2026-12-05, Stage 205; the lab report a student hands in, in the formats people read, and the submission an instructor verifies by replay)
 
 - `docs/TDD_205_LAB_REPORT.md` (GAME_SPEC §13.9 The lab report, and the submission; §18 D10, A1; the roadmap's
   T-EXP-5, R-EXP-4, R-EXP-6). **Every digest, record and session as it was**: nothing in the lab moves; the journal
