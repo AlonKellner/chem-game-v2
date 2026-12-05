@@ -27,9 +27,13 @@ jobs:
       - name: tools
         run: |
           # (Visual Studio's standard library asks for a clang as new as itself: the image's LLVM can be older)
-          choco install -y --no-progress ninja llvm > /dev/null
+          choco install -y --no-progress ninja > /dev/null
+          choco upgrade -y --no-progress llvm > /dev/null || true
           echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
-          "C:/Program Files/LLVM/bin/clang++.exe" --version | head -1
+          v=$("C:/Program Files/LLVM/bin/clang++.exe" --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
+          echo "clang $v"
+          # an older clang than the library asks for, told to go on (STL1000): what the smoke tries is the game's code
+          if [ "$v" -lt 22 ]; then echo "CXXFLAGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"; fi
           cmake --version | head -1
       - name: build
         run: |

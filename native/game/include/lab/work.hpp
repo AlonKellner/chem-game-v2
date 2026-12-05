@@ -13,6 +13,12 @@
 
 namespace lab {
 
+#ifdef _WIN32
+namespace os {
+double thread_cpu_ns(); // (Stage 212) game/src/os_windows.cpp
+}
+#endif
+
 // true when work_done() counts instructions (macOS), false when it reads the thread's CPU time
 inline bool work_is_instructions() {
 #ifdef __APPLE__
@@ -30,9 +36,13 @@ inline double work_done() {
 		return static_cast<double>(r.ri_instructions);
 	}
 #endif
+#ifdef _WIN32
+	return os::thread_cpu_ns();
+#else
 	timespec t{};
 	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
 	return static_cast<double>(t.tv_sec) * 1e9 + static_cast<double>(t.tv_nsec);
+#endif
 }
 
 } // namespace lab
