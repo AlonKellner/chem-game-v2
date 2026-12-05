@@ -73,4 +73,4 @@ marks within a run's noise of each other.
 |---|---|---|
 | 1 | Misses over a window, a cut judged by its slow frames; O34 under a periodic load and its self-test | done |
 | 2 | Measured on the GPU, both rules on one build | done (a busy machine) |
-| 3 | The user's sign-off | |
+| 3 | The user's sign-off ("Approved, land 216", 2026-12-05) | done |
