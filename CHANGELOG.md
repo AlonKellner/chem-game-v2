@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 217; the golden records made again after Stage 195)
+## 0.217.0 (2026-12-05, Stage 217; the golden records made again after Stage 195)
 
 - `docs/TDD_217_GOLDEN_AFTER_195.md` (a fix to main). No code changes. Stage 204's golden records were made on a
   build without Stage 195 (a gas 6 % a step, approved), which landed beside them: 14 of the 72 moved beyond their
