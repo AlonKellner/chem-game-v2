@@ -310,7 +310,7 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 				const lab::LabView seen = copy->view();
 				const lab::ConvergeReadings now = lab::converge_readings(seen);
 				const auto it = now.find(series);
-				double item_c = 0.0; // (debug, Stage 213 probe) CHEM_PACE_SERIES_ITEM: an item's own celsius beside it
+				double item_c = 0.0; // (debug, Stage 213) CHEM_PACE_SERIES_ITEM: an item's own celsius beside it
 				if (const char *item = std::getenv("CHEM_PACE_SERIES_ITEM")) {
 					for (const lab::ItemView &v : seen.items) {
 						item_c = v.id == item ? v.celsius : item_c;

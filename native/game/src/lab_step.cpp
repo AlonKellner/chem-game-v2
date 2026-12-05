@@ -269,9 +269,8 @@ auto Lab::Impl::signals_out() const -> std::vector<char> {
 // start, read against its losses at their peak, holds the flame some 9 % cooler at a tenth of a second
 // (docs/TDD_124_SPIRIT_BURNER.md)
 auto Lab::Impl::hand_longest() const -> int64_t {
-	static const bool spirit_free = std::getenv("CHEM_DEBUG_SPIRIT_FREE") != nullptr; // (debug, Stage 213 probe)
 	for (const Item &x : items) {
-		if (x.pours_into >= 0 || (!spirit_free && x.spirit.on && !x.retired && spirit_lit(x))) {
+		if (x.pours_into >= 0 || (x.spirit.on && !x.retired && spirit_lit(x))) {
 			return STEP_TICKS;
 		}
 	}
@@ -331,7 +330,7 @@ auto Lab::Impl::guided_step(int64_t longest, std::string &why, int64_t &h) -> bo
 					c.cell >= 0 ? world().cell_name(CellId{ c.cell }).c_str() : "", c.species >= 0 ? std::string(table().species(SpeciesId{ c.species }).id).c_str() : c.species == -1 ? "T" : c.species == -3 ? "pinned" : "hidden", seconds_of_ticks(guide));
 		}
 	}
-	// (debug, Stage 213 probe) CHEM_DEBUG_CELL=name: that cell's energy in by process over the step (W), its temperature
+	// (debug, Stage 213) CHEM_DEBUG_CELL=name: that cell's energy in by process over the step (W), its temperature
 	if (static const char *probe = std::getenv("CHEM_DEBUG_CELL"); probe != nullptr && ok) {
 		const StepFlows &f = sim->flows();
 		const std::span<const Edge> edges = world().edges();
