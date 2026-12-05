@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 219; the stream tests read the frame's clock)
+## 0.219.0 (2026-12-05, Stage 219; the stream tests read the frame's clock)
 
 - `docs/TDD_219_STREAM_TESTS_AT_THE_FRAME.md` (a fix to main). **No code changes**: every digest, record and picture
   as it was. Main after Stage 208 failed `lab_tests.stream.1`, `.4` and `.5` deterministically: Stage 208 draws what
