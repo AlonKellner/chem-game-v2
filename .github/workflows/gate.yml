@@ -28,6 +28,8 @@ env:
   GATE_IMPACT: "0"
   GATE_QUEUE: "0"
   LAB_SPARSE: "3"
+  # the pace entries' CPU floors are the Mac's (data/pace.json): on a runner the steps alone are held
+  CHEM_PACE_CPU: "off"
   CTEST_JOBS: "3"
   JOBS: "3"
 
