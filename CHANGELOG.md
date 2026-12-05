@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 198; a lab written back as a bench)
+## 0.198.0 (2026-12-05, Stage 198; a lab written back as a bench)
 
 - `docs/TDD_198_BENCH_WRITTEN_BACK.md` (GAME_SPEC §13, A bench written back; §18 D8; the roadmap's T-ED-2, its first
   part; R-ED-1). **No behaviour changes:** every digest, record and format as it was.
