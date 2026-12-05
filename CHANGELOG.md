@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 224; the CI gates run on Linux, macOS keeps the Mac's records and a smoke, and the GPU is one run's at a time)
+
+- `docs/TDD_224_LINUX_GATES.md` (the redesign's T-DEV-14). The user, 2026-12-05: most of CI on one OS, the more
+  abundant and faster one, Linux, with a smoke for macOS. **The game's behaviour does not move**: the workflows and
+  the tools alone.
+  - **`gate.yml`**: the release tree built and sharded on Linux (every entry but the Mac's: `tools/remote.py share`);
+    the 109 entries whose records hold the Mac's digests built and run in one macOS job; the Godot suite on Linux;
+    the verdict over both (`gate_cache.py merge-state --plan` each). The full gate on this branch: 28 minutes from
+    the push (the 20 pre-lands before it: a median of 77, a 90th percentile of 121). The sanitizers' tree as before.
+  - **`smoke.yml`'s macOS job** after every land: the release tree, the smoke's entries, the demo digest for digest,
+    the Godot extension and its suite.
+  - **The GPU alone** (`tools/slots.py gpu`): `pass-cost`, `screenshots`, `gpu-parity` and `prism-shots`' windowed
+    runs one at a time across every worktree, a Godot outside the lock said (a peer's timings had overlapped another's
+    screenshots).
+
 ## 0.222.1 (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
 
 - `docs/TDD_212_SMOKE.md` (the redesign's T-DEV-13). The user, 2026-12-05: Linux and macOS the platforms the tests run
