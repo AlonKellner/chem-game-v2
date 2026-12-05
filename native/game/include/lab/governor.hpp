@@ -1,0 +1,62 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+// The frame's ray budget held to what a frame costs (GAME_SPEC §12.2, Stage 187; the redesign's T-GPU-4, and the
+// governor of docs/roadmap/GPU_QUALITY.md §4). The optical pass spends the rays its pixels ask, up to the frame's
+// budget (Stage 33: 300,000 points); where many pixels ask at once (a vessel seen close, its pixels unsettled; a
+// stir's spin-up; every history started again) a frame at the whole budget costs many refreshes. A host times each
+// frame (one frame to the next: the GPU gives no timestamps on Metal) and its CPU's part, and traces the next
+// frame's rays under the budget this gives: lowered while frames miss the target and the GPU is what is slow, raised
+// again while they keep it. What the rays find is the same: a pixel settles over more frames.
+namespace lab {
+
+class Governor {
+public:
+	static constexpr double TARGET_MS = 1000.0 / 120.0; // a refresh of the user's display (R-GPU-5)
+	static constexpr double SLACK = 1.1; // a frame within a tenth over the target keeps it (a display hands out whole refreshes)
+	static constexpr double FLOOR = 30000.0; // the least budget (a zoomed bath's frame 50 ms at it on the M3 Pro, 170 at 300k)
+	static constexpr double STALL_MS = 1000.0; // a frame longer than this is a stall (a shader's first compile), not the pass
+	static constexpr int MISSES = 2; // misses in a row before it lowers: one slow frame is not a trend
+	static constexpr double LEAST_CUT = 0.5, MOST_CUT = 0.9; // a lowering's factor, within these
+	static constexpr double RAISE = 1.25;
+	static constexpr int RAISE_AFTER = 8, RAISE_AFTER_MOST = 128; // frames kept before a raise; doubled when a raise misses, halved when one holds
+
+	// The tunables, for the check's self-tests (O34): a governor made wrong on purpose.
+	struct Rules {
+		int raise_after = RAISE_AFTER;
+		bool back_off = true; // a raise followed soon by a miss doubles the wait before the next
+		bool cpu_holds = true; // a frame whose CPU's part is over the target lowers nothing
+	};
+
+	// target_ms 0 or less: off, the budget always the ceiling
+	explicit Governor(double ceiling, double target_ms = TARGET_MS) : Governor(ceiling, target_ms, Rules{}) {}
+	Governor(double ceiling, double target_ms, Rules rules);
+
+	// One frame's measure: its time from the frame before to it, and its CPU's part (what no budget of rays
+	// shortens: the screen, the scene, the pass sent, the list painted), ms. Returns the next frame's budget.
+	double frame(double frame_ms, double cpu_ms);
+	double points() const { return points_; }
+	double ceiling() const { return ceiling_; }
+	double target_ms() const { return target_ms_; }
+	// whether it is holding the budget under its ceiling now (what a player is shown, GPU_QUALITY §4.4)
+	bool lowered() const { return points_ < ceiling_; }
+
+private:
+	double ceiling_, target_ms_;
+	Rules rules_;
+	double points_;
+	int misses_ = 0, kept_ = 0, wait_ = RAISE_AFTER, since_raise_ = 1 << 20;
+	bool cut_since_raise_ = false;
+};
+
+// O34 (GAME_SPEC §18): a governor on a GPU whose frame costs base + per_k * points / 1000 ms (and a CPU's part of
+// cpu_ms) holds the frame. Over `frames` frames from its ceiling, after the first `settle`: (a) at least nine frames
+// in ten keep the target where the floor can (base + per_k * FLOOR / 1000 within it); (b) its mean budget is at least
+// six tenths of the most that keeps the target (it does not starve the pass), or its ceiling where that keeps it;
+// (c) its budget never leaves [FLOOR, ceiling], and a CPU's part over the target never lowers it. "" when it holds,
+// else what failed, starting "O34".
+std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames = 600, int settle = 120);
+
+} // namespace lab
