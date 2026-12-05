@@ -6,7 +6,8 @@
   abundant and faster one, Linux, with a smoke for macOS. **The game's behaviour does not move**: the workflows and
   the tools alone.
   - **`gate.yml`**: the release tree built and sharded on Linux (every entry but the Mac's: `tools/remote.py share`);
-    the 109 entries whose records hold the Mac's digests built and run in one macOS job; the Godot suite on Linux;
+    the 109 entries whose records hold the Mac's digests built and run in one macOS job at the full level (a land's;
+    a push's commit gate is Linux's alone); the Godot suite on Linux;
     the verdict over both (`gate_cache.py merge-state --plan` each). The full gate on this branch: 28 minutes from
     the push (the 20 pre-lands before it: a median of 77, a 90th percentile of 121). The sanitizers' tree as before.
   - **`smoke.yml`'s macOS job** after every land: the release tree, the smoke's entries, the demo digest for digest,

@@ -273,7 +273,8 @@ run on every push beside the local gates, and the local gates still decide: noth
   `tools/ci/mac_only.txt`'s and the fixtures they set up) planned in shards (`tools/gate_cache.py ctest BUILD --regex
   @SHARE --plan-out PLAN --shards N`: the result cache's skips, whole fixture groups, the longest first), each shard
   a runner on a kit of the build (`--plan PLAN --index I`: the kit checked against the plan first); the Mac's share
-  (the records' digests, about 36 entries) built and run in one macOS job; the Godot host's suite on Linux; a verdict
+  (the records' digests, 109 entries) built and run in one macOS job at the `full` level (a land's; a push's
+  `commit` gate is Linux's alone, its Mac entries the local `make gate`'s); the Godot host's suite on Linux; a verdict
   that merges both OSes' results (`merge-state --plan` each) into the gate state the next run starts from. `commit`:
   the fast tier; `full`: every release entry. The sanitizers' tree (main's) builds and runs on macOS as before.
 - **The gate state** (the result cache, the measured costs and their history) lives in Actions' cache
