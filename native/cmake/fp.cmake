@@ -7,6 +7,11 @@
 #
 # Warnings are errors. -Wconversion is on by default; pass NO_CONVERSION for
 # targets that expand godot-cpp binding macros or doctest's.
+include(CheckCXXCompilerFlag)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    check_cxx_compiler_flag(-Wno-missing-designated-field-initializers CHEM_HAS_WNO_MISSING_DESIGNATED)
+endif()
+
 function(chem_apply_flags target)
     cmake_parse_arguments(CHEM "NO_CONVERSION" "" "" ${ARGN})
     if(MSVC)
@@ -18,6 +23,11 @@ function(chem_apply_flags target)
             -Wall -Wextra -Wpedantic -Werror -Wshadow)
         if(NOT CHEM_NO_CONVERSION)
             target_compile_options(${target} PRIVATE -Wconversion)
+        endif()
+        # (Stage 191) LLVM's clang 21 (the Linux probe's) warns of a designated initializer that leaves a member to its
+        # default, the kinds' tables' idiom (kinds.cpp); Apple's does not. Only for LLVM's: the Mac's commands as they were
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CHEM_HAS_WNO_MISSING_DESIGNATED)
+            target_compile_options(${target} PRIVATE -Wno-missing-designated-field-initializers)
         endif()
     endif()
     set_target_properties(${target} PROPERTIES

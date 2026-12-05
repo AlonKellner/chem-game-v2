@@ -33,6 +33,7 @@ struct SavedLab {
 	std::vector<chem::Edge> edges;
 	std::vector<double> heat, reaction, nucleation, work;
 	std::vector<std::pair<uint64_t, double>> carried; // (Stage 116) by each flow's key
+	std::vector<double> bubbling; // (Stage 202) by cell: what its bubbles stir it by on the next step, W/kg
 	chem::StepFlows flows;
 };
 
@@ -101,6 +102,7 @@ const Record<NoteEntry> &page_record();
 const Record<NoteLogger> &logger_record();
 const Record<Binned> &binned_record();
 const Record<GoalTerm> &term_record();
+const Record<Item::Aloft> &aloft_record(); // (Stage 174) what has left a tip and not landed
 const Record<Goal> &goal_record();
 
 

@@ -1,0 +1,44 @@
+# (Stage 192, docs/WORKFLOW.md "CI") A branch's push: the commit gate on GitHub's runners, the check
+# `gate (commit) / verdict`. In shadow (Stage 192) it only informs: the local gates decide. A newer push to the branch
+# cancels the older run; the run waits DEBOUNCE seconds first, so a burst of pushes runs once. A push of a commit that
+# main already holds (make land pushes the landed branch) runs nothing.
+name: stage
+on:
+  push:
+    branches-ignore: [main, "land/**"]
+
+concurrency:
+  group: stage-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  debounce:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.wait.outputs.go }}
+    steps:
+      - id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEBOUNCE: "180"
+        run: |
+          s=$(gh api "repos/${{ github.repository }}/compare/main...${{ github.sha }}" --jq .status || echo unknown)
+          if [ "$s" = behind ] || [ "$s" = identical ]; then
+            echo "main holds ${{ github.sha }} already: nothing to gate"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            sleep "$DEBOUNCE"
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  gate:
+    name: gate (commit)
+    needs: debounce
+    if: needs.debounce.outputs.go == 'true'
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: commit

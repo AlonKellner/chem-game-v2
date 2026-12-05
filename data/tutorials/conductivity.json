@@ -8,6 +8,7 @@
 			"label": "how many times hydrochloric acid conducts acetic acid",
 			"unit": "times",
 			"truth": "strong.us_cm / weak.us_cm",
+			"answer": "last(strong.us_cm) / last(weak.us_cm)",
 			"tolerance": 0.03,
 			"relative": true,
 			"predict": true,
@@ -17,6 +18,7 @@
 			"label": "the end point",
 			"unit": "mL of base",
 			"truth": "flask.chloride_ion.mol / (base.sodium_hydroxide_aq.mol / base.condensed_ml)",
+			"answer": "(x_at_least(burette.scale_ml, flask.us_cm) - first(burette.scale_ml))",
 			"tolerance": 0.4,
 			"why": "Where the falling line and the rising one cross: before it each drop of base takes away a hydrogen ion (349.6 S cm2/mol) and leaves a sodium (50.1), after it each adds sodium and hydroxide (198.0). The truth is the base that held the flask's chloride's moles, the acid's."
 		},
@@ -24,6 +26,7 @@
 			"label": "the acid's concentration",
 			"unit": "mol/L",
 			"truth": "1000 * acid.chloride_ion.mol / acid.condensed_ml",
+			"answer": "0.100 * (x_at_least(burette.scale_ml, flask.us_cm) - first(burette.scale_ml)) / 25",
 			"tolerance": 0.03,
 			"relative": true,
 			"why": "c = 0.100 x V(end point) / 25.00 mL. The base's label is 0.100 M: it is 0.0997."

@@ -17,6 +17,7 @@
 			"glassware": "conical_flask",
 			"wall_g": 100,
 			"at": [25, 21],
+			"label": "100 g of water",
 			"contents": {
 				"water": {
 					"g": 100

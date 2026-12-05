@@ -8,6 +8,7 @@
 			"label": "the acid the tablet neutralised",
 			"unit": "mmol",
 			"truth": "1000 * flask.sodium_ion.mol",
+			"answer": "0.200 * 25 - 0.100 * (last(burette.scale_ml) - first(burette.scale_ml))",
 			"tolerance": 0.03,
 			"relative": true,
 			"why": "5.00 mmol of acid (25.00 mL of 0.200 M) less the base that met what was left (0.100 M times the burette's volume): each hydrogen carbonate takes one hydrogen ion. Had its carbon dioxide stayed, the base would have taken it too (as hydrogen carbonate, at phenolphthalein's end point), and the tablet would seem to have neutralised less."
@@ -16,6 +17,7 @@
 			"label": "what a gram of it neutralises",
 			"unit": "mmol/g",
 			"truth": "1000 * flask.sodium_ion.mol / (flask.sodium_ion.mol * 84.007)",
+			"answer": "(0.200 * 25 - 0.100 * (last(burette.scale_ml) - first(burette.scale_ml))) / first(scale.reads_g)",
 			"tolerance": 0.03,
 			"relative": true,
 			"why": "The acid it neutralised over the balance's reading of the tablet: sodium hydrogen carbonate, 84.007 g/mol, neutralises 11.9 mmol a gram."

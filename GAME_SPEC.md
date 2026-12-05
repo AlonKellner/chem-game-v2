@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.198.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.207.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -63,7 +63,7 @@ solution, then recover pure water and grow copper sulfate crystals.
     cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5); a
     species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
     under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
-    drain's every-step liquid not counted) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is
+    drain's every-step liquid not counted; a passing cell, §6, Stage 174, not measured) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is
     condensed in a cell that took liquid from an outlet or an overflow in the step and no rate read it: no rated
     reaction with a rate in it, no circuit's step, nothing given by an outlet, not sealed, nothing the closure
     moved. The 2 % is there because a rate is taken as the cell stood when the step began; what a burette lets
@@ -80,7 +80,13 @@ solution, then recover pure water and grow copper sulfate crystals.
     made or took of it. Of itself, as before, in every other cell (the room's own air, which every mouth reads;
     a vessel within a sealed one), and wherever a rated reaction with a gas among its species had a rate in the
     cell in the step: its affinity and its orders read that gas. What changes a fraction is held as it was: a
-    liquid taking a gas as the mouth brings it, steam driving out air) (Stage 175,
+    liquid taking a gas as the mouth brings it, steam driving out air) (Stage 195,
+    `docs/TDD_195_GAS_SHARE_BY_READER.md`: **a gas, 6 % a step**. Each of those measures lets a gas change by
+    6 %, not 2 %: what reads a gas reads it over the whole step (a mouth's exchange its fraction, the closure
+    the whole gas, a measured rate its driver at both ends). Two keep 2 %: every gas in a vessel a pump draws
+    on and in any vessel within it (the pump sweeps at the pressure the step began with), and a vapour where
+    its own liquid lies in its cell or in a vessel within it (a fast equilibrium of the two alone: water's
+    steam, ethanol's vapour), whose evaporation carries the heat that liquid's temperature reads) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
@@ -515,6 +521,10 @@ the upper cell's solids the liquid takes with it its own share of what it **carr
 share from 0 to 1, what is suspended in it; all of them through an upside-down vessel's mouth), and
 solids run down **by themselves** at a rate of their own (their own volume a second: sediment over
 a lip), liquid or none. The rates and the share are set between steps by whoever owns the drain.
+**A passing cell** (Stage 174: `CellMeta::passing`) is one its liquid only passes through: the air between a
+pouring lip or a tip and the vessel under it (§11, The air between), filled down one drain and emptied down
+another. What it holds as a step ends is the flow of those steps and no state of its own: the step's guide (§3)
+does not measure it (the cells it runs from and into are measured, as any drain's).
 
 **Work** (Stage 32). An edge may have a **power**: that much energy a second crosses it from one
 end to the other whatever their temperatures. It is work, not heat: its source is a reservoir so
@@ -1346,7 +1356,9 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   - **Bubbles stir** (Stage 92): the gas a cell's rated reactions made last step rises through its liquid, and its
     buoyancy's power per kg of the liquid, g u (u the gas's volume flux at the room's pressure over the vessel's
     cross-section: a bubble column's), adds to a stirrer's dissipation in the Sherwood number. Magnesium in still acid
-    stirs itself (Roald's unrotated bar within a third).
+    stirs itself (Roald's unrotated bar within a third). (Stage 202, `docs/TDD_202_BUBBLES_SAVED.md`) What the bubbles stir a cell by on the
+    next step is state, as a remainder is: a save holds it (`remainders.bubbling`, where any cell bubbles), and a
+    loaded lab's first step stirs its surfaces as the lab it was saved from would have.
   - **A solid a surface reaction makes** (Stage 92: copper put out on zinc) comes as grains no larger than its own
     `grain_um`, as a precipitate does: a spongy deposit, not one lump.
 - **Solution law** (`"law": "solution"`, Stage 87): a reaction among dissolved species, in moles of the reaction per
@@ -2221,6 +2233,73 @@ user, 2026-12-03: "the surface is never truely flat. Don't over do it, but find 
   or turns (H3; R-LIQ-8). Only the picture has the shape (§12.3): what the simulation reads of a surface (a pour's
   head, the floor a liquid wets, the surface that evaporates) is the level one's (§20).
 
+**Drops** (Stage 174; `lab/drops.hpp`, `docs/TDD_174_DROPS.md`; R-LIQ-3; asked for by the user, 2026-12-03: "a slow
+or thin stream forms drops, both in animation and in simulation, each drop should have a finite volume").
+- **A tip's drop.** A drop hangs from a tip by the tension round the tip's wetted rim and falls when it weighs what
+  that holds, less what stays on the tip: `m g = r γ / F(x)`, `x = r / V^(1/3)`, `F = 0.14782 + 0.27896 x − 0.166
+  x²` (Tate's law with Harkins and Brown's correction as Lando and Oakley fitted it; `1 / 2π` would be Tate's own).
+  Water from a stalagmometer's 5.14 mm end: 74.4 mg, 0.62 of Tate's (measured: 74.36). A burette's tip: a
+  twentieth of a millilitre. A tip wider than the fit reaches (a rod's flat end) lets fall the drop of the widest
+  it covers, 0.22 mL of water: what hangs under a wide wet face is as large as the liquid's own length lets it
+  be. By the liquid's tension and density as they are: a spirit's drop is under half of water's.
+  **A pouring lip is no such face** (the user's look, 2026-12-04: the drops at the rim "look huge, much larger
+  than the ones created by the stream separating into beads"): its liquid comes over a wet edge and has no rim to
+  hang from; the neck its drop leaves by is the liquid's own, its capillary length `sqrt(γ / ρg)` (water 2.7 mm),
+  and the drop that rim gives by the same law is 0.07 mL of water. That rim is chosen, not measured: no source
+  was read for a drop leaving a beaker's lip.
+- **Dripping, or a stream.** A tip of inside diameter D and outside D_o lets its liquid go as drops until the liquid
+  leaves faster than its own free end is drawn back: at the Weber number `ρ V² D / γ = 4 (Bo_o / Bo) [1 + K Bo_o Bo −
+  sqrt((1 + K Bo_o Bo)² − 1)]²`, `Bo = sqrt(ρ g D² / 2γ)` (Clanet and Lasheras; `K = 0.37`): `4 D_o / D` for a fine
+  tip, less for a wide one. A burette's tip goes over at 0.44 mL/s of water.
+- **A stream's length.** A stream runs `L = 12 D sqrt(We) (1 + 3 sqrt(We) / Re)` before it breaks (Weber's length;
+  12 for most streams, Lienhard and Day's water 11.5), a viscous liquid's further; beyond it it is drops, each one
+  wavelength of the thread's fastest disturbance (Rayleigh: `ka = 0.697`, 9.02 radii long), 1.89 of the thread's
+  radius.
+- **The air between: one account of all that leaves** (`Lab::Impl::aired`, `lab/stream.hpp`; the user, 2026-12-04:
+  "a single generalized model of pouring simulation, with no fallbacks and shortcuts at any code path"; "the flow
+  input should not affect a liquid section which is far from the lip"). An outlet's tip (a burette's, a pipette's,
+  a funnel's stem), an upside-down vessel's mouth and a held vessel's pouring lip let their liquid go by a law (§13:
+  the tap's orifice under its head; the lip's weir). What the law passes **leaves** its vessel, is **in the air**
+  for its fall, and **lands**: three places, and it is in one of them at a time.
+  - **Owed, then a drop; or a stream.** While the law passes less than the tip's stream's rate, what it passes is
+    owed to a drop that has not left (it hangs at a tip of glass, or stands out over a lip: its vessel's still);
+    when that comes to a drop's volume the drop leaves, whole. At the stream's rate and over it, all the law passes
+    leaves as it is passed, and what was owed with it. A tip's rim, where its drop hangs, is its bore and a
+    millimetre of glass each side (a design number: a burette's tip some 3 mm across, a drop of 0.043 mL of water;
+    a funnel's stem's 0.13 mL); a lip's is its liquid's capillary length (above: 0.07 mL of water), and it streams
+    from 1.7 mL/s or so. What is owed at a lip and no longer passed (its liquid under the lip again) is drawn back
+    behind it within a fifth of a second (`LIP_BACK_S`); at a tip what hangs, hangs. **A lip holds a film**: where
+    its law would pass less than a drop in a second (`LIP_HOLDS_S`), nothing leaves; so thin a film is stuck there
+    by its tension, as a dry lip holds a puddle's thickness back, and it lets go again as that does. So a pour
+    ends: the last of it is some drops, and then a residue that stays.
+  - **In the air** (`Item::aloft`): what has left and not landed, in the order it left: each **length** of a stream
+    (what left from one moment to another: no longer than a 120th of a second, nor going on once the rate or the
+    lip's head is a tenth off what it began with), each **drop** (left at one moment), a powder's stream the same;
+    with its volume, how long each bit of it takes to land, and how it left (a lip's head and turn, a drop's speed).
+    Its matter is in a cell of its own, the **air between** (`<vessel>~aloft`, made when first something leaves a
+    vessel so; a cell its liquid only passes through, §6): it goes there down a drain in the step it leaves, with
+    its enthalpy and what it carries, and from there down a drain into the vessel under it in the step it lands.
+    The vessel it left holds it no more (its level, its mass and its lip's law are of what is in it), and the vessel
+    under it not yet (its level, its mass and its chemistry wait for it).
+  - **Its fall** (`lab/stream.hpp`: one model, the lab's for when a bit lands and the screen's for where it is).
+    A stream leaves a lip as an ellipse as deep as the mouth is wet and as thick as the liquid stands over the lip,
+    at the speed of what runs over that section (no more than its head gives it); it goes on the way it leaves, round
+    a shoulder as tight as that speed makes it (`v² / g`; no tighter than the stream is thick), and straight down;
+    its speed along that path is that of its fall from where it left (`v² = v0² + 2 g h`). A tip's leaves straight
+    down at the speed its bore gives it. Each bit lands when it has come as far along its path as the liquid under
+    it is (the vessel's level there, a lip a centimetre over its mouth): some tenths of a second.
+  - **Landing**: of each length the share whose fall ends within the step lands in it; a drop lands whole. When
+    the last of what is in the air lands, all that the air's cell holds goes with it (nothing is left there by
+    rounding). A step longer than a fall lets go and lands within itself; a hundred times shorter, the same amounts
+    a hundred times finer: at any speed of the clock the same pour.
+  - **A pour ended, an outlet taken off, with liquid in the air**: the vessel is its own again at once; what is in
+    the air lands where it was going (that vessel gone: on the tray).
+  - Not through the air: **a script's pour** (`pour {from, to, ml}`: an amount moved at the vessel's own rate
+    within its command; no frame of it is ever on the screen), and a filter crucible's frit, which has no tip over
+    the liquid under it. They are as they were.
+  - Saved (an item's `air`: what is owed, what is aloft, its cell and drains) and digested; a lab in which nothing
+    ever left through the air saves and digests as before.
+
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
 little of one temperature (one cell, §5). What is not uniform is a thin boundary layer against the hot floor,
@@ -2991,6 +3070,40 @@ of every ray through its area, and its colour is their average (a box filter).
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
       the stream ends on the surface it lands on.
     A powder's stream and an upside-down vessel's are columns, as before.
+  - **The air between** (Stage 174; §11; R-LIQ-3; the user, 2026-12-04: "start at the top - then the liquid fills
+    from top to bottom, stop at the top - then the liquid is removed from top to bottom"; and, of a pour slowed a
+    hundred times: "a smooth transition in all of those cases ... with no fallbacks and shortcuts"). **What is seen
+    of a liquid in the air is what the lab has aloft, and nothing else**: no body is drawn from a rate, a tilt or a
+    flag. Of what is aloft (`ItemView::aloft`):
+    - **A stream's stretch**: the lengths that left one after another with no time between are one body, the
+      stream's shape (`trace::stream`) along its path from where its last bit is to where its first is, each end
+      closed by a nose. Leaving still, it begins within its vessel behind the lip (one body with the vessel's
+      liquid, of its complex) and its path is the stream's as the vessel stands now, from the lip where the lip is;
+      in the air (its tip let it go), a body alone, on the path it had as its last bit left, from where the lip's
+      edge was then. **As wide along it as what left when**: its section's area at eight places along it is that
+      of the bit that is there (its rate over the last bit's, and their speeds there the other way), straight
+      between them (`trace::Stream::profile`): a stream thins from the top as its rate falls, and what left
+      earlier stays as wide as it left. Where each bit is on the path is by the lab's own account of its fall
+      (`lab/stream.hpp`), so set on the drawn path that it comes to the surface drawn under it in the step the
+      lab lands it in: nothing waits at a surface, and nothing is gone before it is there.
+    - **A drop** at its true size, no smaller than a pixel and a tenth. **A tip's**: the drop that hangs is a ball
+      of what is owed, its top at the tip, growing; let go, it is that ball falling from where it hung. **A
+      lip's**: nothing hangs (the user: "the accumulation which makes the big drops should just be the surface
+      tension stretched to the extreme ... drops are on the move"): what is owed stands out over the lip, the
+      beginning of the stream's own path (one body with the vessel's liquid), as long as an ellipsoid of the lip's
+      section that holds it; let go, it is that ellipsoid, on the stream's path, round the shoulder and down, drawn
+      round into a ball over its liquid's own time for it (`2 sqrt(r³ / (g l²))`, l its capillary length: some
+      hundredths of a second).
+    - **A stream that breaks** before it lands (§11: an outlet's thread's length from its tip, a lip's from its
+      shoulder's foot; only where that is clear of the surface): its body ends where it breaks, and from there its
+      drops, each one wavelength of the thread there, one every wavelength's time by the lab's clock, each as far
+      on as its speed there and its fall since have brought it, sixteen at the most; **each grows out of the
+      thread's end**, as thick as the thread as it leaves and whole a wavelength's time on. Only where the stream's
+      liquid is: between its last bit and its first.
+    - **A powder's stream**: a column from its last bit to its first.
+    So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
+    back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
+    a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
   - **Where it comes down.** On the middle of the first surface under it in the vessel it pours
     into: the liquid's on its axis (under its level by a vortex's depth), a pool's top, a pile's,
     or the floor. The pouring vessel stands so that it does: its lip's tip short of the middle by
@@ -4060,16 +4173,42 @@ input to them, and a session script is a list of them.
     dry glass, nothing; mercury 3.5 mm). Then it lets go and runs by the law above under all its
     head, on down to the lip; once none stands over the lip, the lip is dry and holds again. One
     flag a pour, saved. A script's pour and an upside-down one are not held.
-    **A hand's pace** (Stage 172; the user, 2026-12-04: "going really fast before reaching the
-    liquid, then slow down as the surface arrives, then starts slow as the flow actually begins,
-    accelerates, and then decelerates"). While the button is held the hand turns the vessel by what
-    it sees, a share of the full tilt a second: 1 while the liquid is more than 2 cm under the lip,
-    slower from there (a smooth step) to 0.06 as it arrives; with the stream running, 0.06 times
-    what the stream is short of **a hand's rate**, the vessel's nominal volume in 8 s (no less than
-    2 and no more than 40 mL/s), and back by what it is over. So the stream grows from nothing to
-    that rate over a second or so, stays there as the vessel empties (the hand turning on), and
-    falls away with the last of it at the full tilt. A powder alone is turned at 0.25. The pace is
-    the screen's (`Ui::Impl::tilt_pace`); `pour {from, rate}` is as it was.
+    **A hand's pace** (Stage 172, 174; `Ui::Impl::hand_frame`). The user, 2026-12-04: "a full pour from any
+    vessel with any liquid quantity should take 5 seconds of lab time until no liquid comes out (either empty or
+    some residue is stuck) ... a smooth step of flow, where it starts slow, increases for 2.5 seconds, then
+    decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button ... the approach
+    to make the surface meet the lip ... as quick as possible without being jarring to look at, not in lab time -
+    but animation time ... Same when releasing the pour", and "The different animation phases make the vessel
+    jerk around horizontally and angularly". A hand's pour is four moves, each begun where the last left the
+    vessel and as fast as it was turning and moving then, so that nothing jumps in where it is or how fast it goes:
+    - **To it**, by the screen's clock: from the hand to the pouring place and turned on to the tilt at which what
+      it holds first leaves its lip as it is (`Lab::pour_starts`: a dry lip's hold and its film's, §12), both on
+      one curve, fast at first and slowing as it arrives (I_u(2, 3), its speed 12 u (1 - u)^2) over
+      `MOVE_SECONDS` (0.5 s) for the whole way, less for part of it (its root). At any speed of the clock the
+      same half second; the lab's clock runs on meanwhile at its own.
+    - **Pouring**, by the lab's clock: all that is in it in `POUR_SECONDS` (5 s) **from the press**: the rate the
+      hand means is a smooth step up over 2.5 s to `V / 2.5` (V what was in it at the press: 96 mL/s for 240 mL, 12
+      for 30) and a smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of
+      a second, so that by the end all of it is out but what the lip keeps (its last few drops: the stream ends at
+      5.0 s, the lip's film drips on to some 5.6 s). The vessel follows the tilt its law gives that rate at as it is
+      filled now (`Lab::pour_tilt`) as a hand follows what it means, critically damped at 12 a second (`FOLLOW_RATE`:
+      no jump in how fast it turns, into its full tilt too), and never back while the button is held. Where it is
+      held follows its stream's reach the same way (the user, 2026-12-05: "After the last drop, the vessel jerks
+      suddenly ... I expect it to not move or move smoothly"): a step in what runs, a lip's film taking hold of its
+      last drops, moves neither the vessel nor what falls from it by a jump. Past the five seconds it comes to rest
+      as it is. (Stage 207) The tilt is asked of the law from where it was a frame ago, at a few tilts a frame (each
+      tilt asked is the vessel's volumes worked out at it), to a millionth of the full tilt.
+    - **Let go** (the user: "I expect the liquid to simulate as if it's tilted back, slowing down with the
+      appropriate flow at each angle"), by the lab's clock: it turns on no further, and what runs dies away as a
+      smooth step down over `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel following the tilt
+      its law gives that.
+    - **Back**, by the screen's clock: upright and to the hand, slow from where it poured and faster after
+      (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
+      the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
+    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
+    watch a pour begin slowly (a hand at work still runs at 1x at the most).
+    A powder alone is turned at 0.25, and on by what it is short of a slow stream. The pace is the screen's;
+    `pour {from, rate}` is as it was.
     With the liquid goes what is dissolved in it and the share of its solids it holds up (§11);
     the sediment stays, **decanted**, until its flat section stands over the lip, and then runs by
     the same law, by itself; a dry powder pours so too.
@@ -4362,9 +4501,10 @@ that asks for one asks first for its item to be chosen.
 2026-11-22): a click on it (pressed and let go over it) picks it up, and chooses it; it follows the
 pointer with no button held; the next click puts it down, as the table says; a click where it cannot
 go does nothing; a click on its own place, or Escape, puts it back. Over a vessel it pours into, the
-left button pours by hand while it is held (§13: the vessel goes to the other's mouth in a quarter
-of a second and tilts at a hand's pace, §13 above; let go, it is upright again in 0.6 s at most and
-back in the hand; pressed again before that, it tilts again), and the right button opens the full
+left button pours by hand while it is held (§13: the vessel goes to the other's mouth, turned to
+where its liquid first leaves its lip, in half a second, and pours at a hand's pace, §13 above; let go,
+what runs dies away and it is upright again and back in the hand in half a second; pressed again before
+that, it goes back to pouring), and the right button opens the full
 menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
 
@@ -4374,6 +4514,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
+| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop of its slider up or down (the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |
@@ -5249,6 +5390,48 @@ stand on.
   prediction; the notebook and the plot are Stage 54's). The first-year curriculum's experiments, each with what it needs, are listed in
   `docs/CURRICULUM.md`.
 
+- **Verified by playing** (Stage 199, `docs/TDD_199_VERIFY.md`; `lab/verify.hpp`, `chem_tool verify`, `cg_verify`).
+  An experiment is verified in two parts:
+  - **Its files.** The catalogue is opened whole, as a screen opens it. Each experiment's bench must be readable and
+    open.
+  - **Its tutorial played to its end**, through the screen, by nothing but its own gestures (the pupil the tests
+    play by, §13.2), in each of three ways:
+    - strict, each step's gestures made at once;
+    - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
+    - free.
+
+    Every invariant is checked on every step.
+
+  A run fails on any of these:
+  - a gesture whose thing is not on the screen, or a gesture refused;
+  - a step that does not pass within its wait (six hours of the lab's time unless asked otherwise);
+  - a clock that stands while no gesture is due;
+  - a failed invariant, or a failed tutorial;
+  - totals not what they were at the start;
+  - a report whose truth (or a choice's) cannot be worked out at the end.
+
+  - (Stage 203) a report item whose truth is not within its tolerance of its `answer`, worked out from the notebook;
+  - (Stage 203) a `single` choice where not exactly one choice holds.
+
+  An experiment with no tutorial, and a scene, is verified by its files alone. The experiments' tests play through
+  the same pupil.
+- **A report's answer** (Stage 203, `docs/TDD_203_UNKNOWNS.md`). A numeric report item may give, beside its `truth`,
+  an `answer`: what a student works out from the notebook. Its expression reads the notebook's entries of a quantity
+  `item.what[.measure]` (by instruments, what was read), oldest first: `first`, `last`, `entry(q, k)`, `least`,
+  `most`, `count`; and of a curve as the notebook's plot pairs it (each `y` entry with the `x` recorded at its moment,
+  or else the last `x` before it), in `x`'s order: `endpoint(x, y[, lo, hi])`, its end point (the middle of the two
+  neighbouring points with the steepest change of `y` over `x`, those with `x` in `[lo, hi]` only where given);
+  `x_at_least(x, y)` and `x_at_most(x, y)`; and `at(y, x, x0)`, the curve read at `x0`, straight between its
+  neighbours. A truth may read the notebook as an answer does; either may name a supply, which the notebook holds
+  once it is taken out.
+- **The lints** (Stage 203). Errors: a vessel holding something on a bench read by instruments has a `label`; every
+  item a gesture names is on the bench. A warning: a tolerance tighter than the readings support (each entry the
+  answer reads nudged by half its instrument's resolution, the answer's changes summed).
+- **The unknowns' sweep** (Stage 203, `chem_tool verify --unknowns`). Each unknown of a bench (a content's amount as a
+  range `[lo, hi]`, an item's `one_of`) is played at its points, one at a time, the others at their middle or first
+  entry: a range at its low end, middle and high end; a `one_of` at each entry. The bench is written with each unknown
+  pinned and played strict, its end checked as above. A golden record comes in Stage 204.
+
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
 
@@ -5332,9 +5515,10 @@ student collected leaves the game as files another program reads, so the data is
     record, the last that agreed and the checkpoint before it; `seek` goes from the last lab placed or checkpoint at
     or before a clock. Checked (`--check`), every step is held to every invariant. A journal names its build: another
     build's replay is advisory (a change of the steps changes what it replays to).
-  - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl`, a file a run,
-    appending each frame's text and flushing at a lab placed and a checkpoint. It stays on the machine. Not
-    compressed: a save is 230 to 330 KB on the shipped benches, the cost play's journal 87 KB.
+  - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl.part`, a file a run,
+    appending each frame's text and flushing at a lab placed and a checkpoint; it is kept only with the player's
+    approval (Stage 200, below). It stays on the machine. Not compressed: a save is 230 to 330 KB on the shipped
+    benches, the cost play's journal 87 KB.
 - **The screen's work, and the game resumed** (Stage 196, `docs/TDD_196_SCREEN_WORK.md`; T-EXP-2, R-EXP-4,
   R-TEACH-2, `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3). What a student does on the screen and nowhere in the lab is
   kept as `chem-screen/1` (declared, §13.8):
@@ -5357,10 +5541,82 @@ student collected leaves the game as files another program reads, so the data is
     launch, after the bench, the tutorial and the catalogue. One that does not open (another build's tables, a broken
     file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
     button, or an experiment chosen.
-  - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay (T-EXP-4); the replay
-    reads the lab's records only.
-- **Not yet** (T-EXP-4, T-EXP-5): the screen's layer of the journal (input, frames) and the visual replay with
-  seeking, the lab report written from the journal, and the submission bundle.
+  - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay; the lab's replay reads
+    the lab's records only.
+- **The screen's layer, and the visual replay** (Stage 200, `docs/TDD_200_VISUAL_REPLAY.md`; T-EXP-4, R-EXP-3,
+  `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3, §2.5). A session is watched again on the screen as it was played.
+  - **What the screen records** besides the lab's records: each input as given (`in`: the pointer `p` with where,
+    whether pressed and the keys held; a key `k`; the view's zoom `z`, pan `v` and reset `o`), and its frames (`f`: a
+    flat list of [seconds, count, cut], equal frames with nothing between run together; `cut` the ticks a frame ran
+    where the budget or the stepping thread cut it short, else -1). Frames are written when anything else is; a lab
+    record does not end them. The screen's first `open` carries its screen's work, as checkpoints do; a checkpoint
+    waits for a quiet moment (no button down, nothing in hand, no pour by hand, no field or menu open) and carries the
+    frame's debt (what the clock owes, at what speed) and the screen's clock. The screen's work keeps the selection,
+    and the cabinet's and Storage's scroll and search.
+  - **The replay** (`lab::ScreenReplay`, `chem_tool replay JOURNAL --screen [--catalogue F]`): a screen of its own,
+    opened where the journal begins (its first lab, its screen's work), given each input and frame in order, every
+    budget off and the wall clock its own; each lab record it writes is held to the recorded one, line for line
+    (D9). **Seeking**: ahead by playing on; back from the replay's own copy of the lab at the last checkpoint it
+    played past (exact), or from the start. Or straight to a checkpoint from the journal's own save there
+    (`seek_by_saves`: exact since D2 holds mid-reaction, Stage 202).
+  - **Kept with the player's approval** (the user's choice, 2026-12-05): as the window closes, the screen asks "Keep
+    this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
+    renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is
+    not asked about: discarded. A `.part` a run left without the question (a crash) is asked about at the next launch.
+  - **On the screen**: the experiments' menu lists the kept journals under "replays", newest first (with no
+    catalogue, the menu is the replays' alone). One chosen plays on the screen as recorded, with a drawn hand
+    (filled while pressed) and a bar: play or pause, the speed (1x to 32x), a scrub bar with the checkpoints marked (a
+    press seeks), the time, and "back to the lab", which returns to the lab as it was (its clock not run meanwhile).
+    Live input is the bar's alone.
+  - **Through the C API** (§14): `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`,
+    `cg_ui_take_replay_asked`, and `cg_replay_*` (the replaying screen borrowed as a `cg_ui` for drawing and locating).
+- **The lab report, and the submission** (Stage 205, `docs/TDD_205_LAB_REPORT.md`; T-EXP-5, R-EXP-4, R-EXP-6,
+  `docs/roadmap/EXPORTS_AND_REPLAY.md` §3, §5). What a student hands in, written by the game from what was done, and a
+  session an instructor verifies by replaying it.
+  - **The document** (`lab/report_doc.hpp`, `lab::doc`): a title and blocks (headings, paragraphs of runs: text,
+    emphasis, a name, a quantity; lists; tables with each column's alignment; figures: a plot as data). One writer a
+    format, each pure: **HTML** (one file, its CSS and its figures' SVG inline), **Markdown** (GitHub's, figures as
+    the SVG files beside it), **LaTeX** (`siunitx`'s `\num{v \pm u}`, `booktabs` and `longtable`, figures as
+    `pgfplots` from the points and the fit); **Word** (Stage 206, `docs/TDD_206_WORD.md`: Office Open XML, transitional,
+    its styles Word's own (Title, Heading 1–3, Caption; a table style of booktabs' rules; Word's own numbered lists),
+    each figure Word's own scatter chart drawn from the plot's points and its fit, the data a workbook embedded
+    beside it for "Edit Data"; no time in the package, so the same document gives the same bytes). A quantity is written by its uncertainty's digits
+    (GUM: the uncertainty to two significant figures, the value to the same place). Each escapes what its format
+    holds special (A1).
+  - **The procedure** (`lab/procedure.hpp`): a journal is told of each command as it runs and keeps, beside its
+    records, the command with the lab's time and, where matter moves, each vessel's contents before and after. Like
+    commands in a row are one entry (a hand's pour, a command a frame). The report writes it as merged steps, each
+    with the lab's time (`m:ss`, `h:mm:ss` past an hour): "0:02–0:07 poured 237.6 mL of solution from *acid* into
+    *flask*", a stir or a heating from its start to its end, a take and its place one line; refusals are left out of
+    it and listed in the appendix. It is kept with the screen's work (`chem-screen/1`'s `procedure`), so a resumed
+    game continues it; a lab opened, chosen or reset begins it again.
+  - **The lab report** (`Ui::lab_report`): the title (the experiment's, else "A lab report") with a name and a date
+    left for the student (a journal holds neither); a line saying the game wrote it from the journal; the aim (the
+    catalogue's summary, else a blank); the equipment and materials (each item the procedure named: what it is and
+    its size, what it held as taken) and each instrument as it states its readings (`a`, `r`, `u`); the procedure;
+    the notebook's entries (the newest 200: value ± u, what read it) and its plot; the report's items (answer,
+    prediction, whether within; the truth once checked); a discussion left for the student; the appendix (refusals
+    and warnings).
+  - **On the screen**: the notebook's "export" opens a panel: a box a format (the lab report as Word, HTML, Markdown,
+    LaTeX; the data as CSV, JSON; the plot as SVG; every one at first) and "save to…", which gives the host the files
+    of the formats chosen. The host asks where (its platform's folder dialog, the folder last chosen first) and keeps
+    the formats and the folder between runs (the main scene's `user://settings.json`: what the player turned off, so a format added
+    later is on); with no dialog (headless),
+    `user://exports/<time>/`.
+  - **"submit"** (the notebook's, beside "export"): the journal marked (`mark`, `"by": "submit"`), and the lab report
+    in its four formats, the exports and where the game stands (`chem-resume/1`) made at once. The host gives its
+    whole journal file; the bundle (`chem-submission/1`) is a zip, its entries stored (`lab/zip.hpp`): `manifest.json`
+    (the build, the tables' hash, the experiment and its title, the lab's time, the mark's digest and save hash, each
+    entry's size and SHA-256), the journal cut at the mark, then the files. The host asks where to save it
+    (`submission_<date>_<time>.zip`; headless, `user://submissions/`), and keeps the run's journal at its close
+    without the question.
+  - **Verified by replay** (`lab::verify_submission`, `chem_tool submission BUNDLE [--catalogue F]`; D10): every entry
+    as the manifest says and none it does not list; the journal replayed through a screen (D9) to the mark's digest;
+    and the files the replaying screen makes at its own press of "submit" the bundle's, byte for byte. So a report
+    edited by hand, or a journal edited, is found. `chem_tool submit BENCH PLAY OUT` makes one headless.
+  - **Through the C API** (§14): `cg_ui_export_formats`, `cg_ui_export_format_names`, `cg_ui_set_export_formats`,
+    `cg_ui_lab_report` (the text formats), `cg_ui_lab_report_file` (any, as bytes), `cg_ui_take_submit_asked`,
+    `cg_ui_submission`.
 
 ## 14. C API and hosts
 
@@ -5384,6 +5640,15 @@ student collected leaves the game as files another program reads, so the data is
 - **The game resumed through the C API** (Stage 196, §13.9): `cg_ui_resume_point` (the lab's save and the screen's
   work, `chem-resume/1`), `cg_ui_resume` (placed: the lab and the screen's work, or refused and left as it was);
   `cg_ui_open` takes a resume point as it takes a bench or a save.
+- **The journal kept, and watched again, through the C API** (Stage 200, §13.9): `cg_ui_ask_keep_journal` (the
+  closing question over everything), `cg_ui_take_keep_answer` ("keep", "discard", or "" before), `cg_ui_set_journals`
+  (the kept ones listed, `[[name, label]]`), `cg_ui_take_replay_asked` (the one chosen). `cg_replay_open` (a journal's
+  text and the catalogue the recording screen had; its files read at once and kept for seeks), `cg_replay_ui` (the
+  replaying screen, borrowed: the same `cg_ui` throughout, whatever a seek does), `cg_replay_watch` (a host's frame),
+  `cg_replay_pointer` (the bar's), `cg_replay_seek`, `cg_replay_set_playing`, `cg_replay_state_of` (frames, clock,
+  speed, whether over, "back" asked, the first difference), `cg_replay_add_pictures`, `cg_replay_set_title`,
+  `cg_replay_close`. **`chem_tool replay JOURNAL --screen`** replays a screen's journal through a screen and seeks to
+  each checkpoint (ctest `chem_tool_replay`).
 - **`chem_tool run SESSION`** plays a session through the C API with every invariant checked,
   prints what was measured, and records (`--record`) or checks (`--check`) its digests. (Stage 147) `--record`
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
@@ -5556,13 +5821,16 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | X1 | A solid has particles exactly when it is there: count > 0 where its amount is > 0, 0 where it is 0; nothing else has particles | exact | 6 |
 | X2 | A cell that holds a dissolved species holds a liquid to hold it | exact | 6 |
 | D1 | Batching invariance: N steps give the same digest however grouped into frames, and whether or not they are checked and traced | exact | 7 |
-| D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held | exact | 8 |
+| D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held; (Stage 202) and a lab whose metal fizzes in acid, its bubbles stirring its surface, copied and loaded mid-run goes on as it does, digest for digest (until then the save dropped the stirring and a loaded lab's first step went slower) | exact | 8, 202 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
 | D5 | (Stage 186) A journal replays to its marks (§13.9): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
 | D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
 | D7 | (Stage 196) A resumed screen continues as the one it was taken of (§13.9): a screen's resume point opened in another screen, or placed on one that runs, gives the same lab (digest and save), the same tutorial's view and the same screen's work, and frame for frame under the same gestures the same again (`lab_tests.resume`: the demo's tutorial two steps in, the notebook on its calculator, the room zoomed, played on two steps; a report's answers and their export). Its self-test: a resume point with when its tutorial's step began or the notebook's row changed is found by the comparison; one of another tutorial, of a report of another length or with a key its format does not hold, is refused and the screen left as it was | exact | 196 |
 | D8 | (Stage 198) A lab written as a bench opens to it (§13, A bench written back): the same digest, the same save but for the notices' detector (what is news), the same bench written again, and both go on alike (`lab_tests.bench_of`: every bench of `data/benches`; the demo's arranged by four commands and stepped on; the free lab with supplies taken out and refused commands among them, stepped on; ctest `chem_tool_bench_out`). Its self-test: the arranged bench with its last command taken away opens to another digest | exact | 198 |
+| D9 | (Stage 200) A screen replay reproduces its lab layer (§13.9): a journal a screen recorded, replayed through a screen of its own from its inputs and frames (the cut ones to the ticks they ran, every budget off, the wall clock its own), writes the recorded lab records line for line (commands, runs, labs placed, checkpoints, the mark); and so again after a seek back to any checkpoint (from the replay's copy of its lab there) and on (`lab_tests.screen_replay`: the cost play, threaded under a budget with frames of varied lengths, the experiments' list; ctest `chem_tool_replay`). Its self-test: the hand's inputs moved, a frame longer and a budget-cut frame's ticks changed are each found at the first lab record that differs | exact | 200 |
+| D10 | (Stage 205) A submission verifies by replay (§13.9): a bundle the screen wrote holds every entry as its manifest says, its journal replays through a screen to the mark's digest (D9), and every file the replaying screen makes at its own press of "submit" (the lab report in four formats, the exports, where the game stood) is the bundle's, byte for byte (`lab_tests.submission`: the cost play set up; ctest `chem_tool_submission`: its pour by hand too, and `unzip -t`). Its self-test: a report's heading edited with its hash made to agree, a CSV changed, a journal's command edited with its hash made to agree, an entry added: each found, named | exact | 205 |
+| A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |

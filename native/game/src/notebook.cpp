@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <limits>
 #include <cmath>
 
 namespace lab {
@@ -207,6 +208,7 @@ struct Parser {
 	size_t at = 0;
 	const LabView &view;
 	std::string why;
+	std::vector<size_t> *used = nullptr; // (Stage 203) the notebook's entries it read, by index
 	void space() {
 		while (at < s.size() && std::isspace(static_cast<unsigned char>(s[at]))) {
 			++at;
@@ -251,6 +253,209 @@ struct Parser {
 				return true;
 			}
 		}
+	}
+	// (Stage 203, GAME_SPEC §13.7, A report's answer) what a student works out from the notebook: a function of the
+	// entries of a quantity, oldest first
+	static bool noted(const std::string &name) {
+		static const char *const names[] = { "first", "last", "entry", "least", "most", "count", "endpoint", "at", "x_at_least", "x_at_most" };
+		return std::any_of(std::begin(names), std::end(names), [&](const char *n) { return name == n; });
+	}
+	// a quantity named item.what[.measure], its entries' indices
+	bool noted_quantity(std::string &name, std::vector<size_t> &entries) {
+		space();
+		size_t end = at;
+		while (end < s.size() && (std::isalnum(static_cast<unsigned char>(s[end])) || s[end] == '_' || s[end] == '.')) {
+			++end;
+		}
+		name = std::string(s.substr(at, end - at));
+		at = end;
+		const size_t dot = name.find('.');
+		if (dot == std::string::npos || dot == 0 || dot + 1 >= name.size()) {
+			why = refuse("not_item_what", "\"{name}\" is not item.what", { { "name", name } });
+			return false;
+		}
+		Quantity q;
+		q.item = name.substr(0, dot);
+		const std::string rest = name.substr(dot + 1);
+		const size_t second = rest.find('.');
+		q.what = second == std::string::npos ? rest : rest.substr(0, second);
+		q.measure = second == std::string::npos ? "g" : rest.substr(second + 1);
+		entries.clear();
+		for (size_t i = 0; i < view.notebook.size(); ++i) {
+			const Quantity &e = view.notebook[i].quantity;
+			if (e.item == q.item && e.what == q.what && e.measure == q.measure) {
+				entries.push_back(i);
+			}
+		}
+		// (an item on the bench, or a supply to be taken out: the notebook may hold it by the end)
+		const bool supplied = std::any_of(view.supplies.begin(), view.supplies.end(), [&](const ItemView &v) { return v.id == q.item; });
+		if (std::string invalid; entries.empty() && ((find_item(view, q.item) == nullptr && !supplied) || !valid(table_of(view.table), q, invalid))) {
+			why = refuse("not", "\"{name}\" is not there", { { "name", name } });
+			return false;
+		}
+		if (entries.empty()) {
+			why = refuse("none_recorded", "nothing of \"{name}\" is in the notebook", { { "name", name } });
+			return false;
+		}
+		return true;
+	}
+	bool comma() {
+		space();
+		if (at < s.size() && s[at] == ',') {
+			++at;
+			return true;
+		}
+		why = refuse("comma_expected", "a comma is expected");
+		return false;
+	}
+	bool closed() {
+		space();
+		if (at < s.size() && s[at] == ')') {
+			++at;
+			return true;
+		}
+		why = refuse("parenthesis_not_closed", "a parenthesis is not closed");
+		return false;
+	}
+	double noted_value(size_t i) {
+		if (used != nullptr) {
+			used->push_back(i);
+		}
+		return view.notebook[i].value;
+	}
+	// a curve as the notebook's plot pairs it (Stage 55): each y entry with the x recorded at the same moment (its step),
+	// or else the last x recorded before it; in x's order
+	struct Point {
+		double x = 0.0, y = 0.0;
+	};
+	std::vector<Point> curve(const std::vector<size_t> &xs, const std::vector<size_t> &ys) {
+		std::vector<Point> out;
+		for (const size_t iy : ys) {
+			const int64_t step = view.notebook[iy].step;
+			std::optional<size_t> paired;
+			for (const size_t ix : xs) {
+				if (ix > iy && view.notebook[ix].step != step) {
+					break;
+				}
+				paired = ix;
+			}
+			if (paired) {
+				out.push_back(Point{ noted_value(*paired), noted_value(iy) });
+			}
+		}
+		std::stable_sort(out.begin(), out.end(), [](const Point &a, const Point &b) { return a.x < b.x; });
+		return out;
+	}
+	bool notebook_call(const std::string &f, double &v) {
+		std::string qname, xname;
+		std::vector<size_t> q, x;
+		if (f == "endpoint" || f == "at" || f == "x_at_least" || f == "x_at_most") {
+			// (x, y...) for a curve's; at(y, x, x0) as a curve read: y of x
+			std::vector<size_t> first_entries;
+			if (!noted_quantity(xname, first_entries) || !comma() || !noted_quantity(qname, q)) {
+				return false;
+			}
+			if (f == "at") {
+				x = q; // its second is the x
+				q = first_entries;
+			} else {
+				x = first_entries;
+			}
+			const std::vector<Point> points = curve(x, q);
+			if (points.size() < 2) {
+				why = refuse("curve_too_short", "\"{name}\" has fewer than two points against \"{x}\"", { { "name", f == "at" ? xname : qname }, { "x", f == "at" ? qname : xname } });
+				return false;
+			}
+			if (f == "at") {
+				double x0 = 0.0;
+				if (!comma() || !expression(x0) || !closed()) {
+					return false;
+				}
+				for (size_t k = 0; k + 1 < points.size(); ++k) {
+					if (points[k].x <= x0 && x0 <= points[k + 1].x) {
+						const double span = points[k + 1].x - points[k].x;
+						v = span > 0.0 ? points[k].y + (x0 - points[k].x) / span * (points[k + 1].y - points[k].y) : points[k].y;
+						return true;
+					}
+				}
+				why = refuse("outside_curve", "{x0} is outside the curve's {lo} to {hi}", { { "x0", std::to_string(x0) }, { "lo", std::to_string(points.front().x) }, { "hi", std::to_string(points.back().x) } });
+				return false;
+			}
+			if (f == "x_at_least" || f == "x_at_most") {
+				if (!closed()) {
+					return false;
+				}
+				const auto it = std::min_element(points.begin(), points.end(), [&](const Point &a, const Point &b) { return f == "x_at_least" ? a.y < b.y : a.y > b.y; });
+				v = it->x;
+				return true;
+			}
+			// endpoint(x, y[, lo, hi]): the middle of the neighbouring points with the steepest change of y over x
+			double lo = -std::numeric_limits<double>::infinity(), hi = std::numeric_limits<double>::infinity();
+			space();
+			if (at < s.size() && s[at] == ',') {
+				++at;
+				if (!expression(lo) || !comma() || !expression(hi)) {
+					return false;
+				}
+			}
+			if (!closed()) {
+				return false;
+			}
+			double steepest = -1.0;
+			const Point *before = nullptr;
+			for (const Point &p : points) {
+				if (p.x < lo || p.x > hi) {
+					continue;
+				}
+				if (before != nullptr && p.x > before->x) {
+					const double slope = std::fabs((p.y - before->y) / (p.x - before->x));
+					if (slope > steepest) {
+						steepest = slope;
+						v = 0.5 * (p.x + before->x);
+					}
+				}
+				before = &p;
+			}
+			if (steepest < 0.0) {
+				why = refuse("curve_too_short", "\"{name}\" has fewer than two points against \"{x}\"", { { "name", qname }, { "x", xname } });
+				return false;
+			}
+			return true;
+		}
+		if (!noted_quantity(qname, q)) {
+			return false;
+		}
+		if (f == "entry") {
+			double k = 0.0;
+			if (!comma() || !expression(k) || !closed()) {
+				return false;
+			}
+			const double n = std::round(k);
+			if (n < 1.0 || n > static_cast<double>(q.size())) {
+				why = refuse("no_such_entry", "\"{name}\" has {count} entries, not a {k}th", { { "name", qname }, { "count", std::to_string(q.size()) }, { "k", std::to_string(static_cast<long long>(n)) } });
+				return false;
+			}
+			v = noted_value(q[static_cast<size_t>(n) - 1]);
+			return true;
+		}
+		if (!closed()) {
+			return false;
+		}
+		if (f == "count") {
+			v = static_cast<double>(q.size());
+			return true;
+		}
+		if (f == "first" || f == "last") {
+			v = noted_value(f == "first" ? q.front() : q.back());
+			return true;
+		}
+		size_t best = q.front();
+		for (const size_t i : q) {
+			const double a = view.notebook[i].value, b = view.notebook[best].value;
+			best = (f == "least" ? a < b : a > b) ? i : best;
+		}
+		v = noted_value(best);
+		return true;
 	}
 	bool factor(double &v) {
 		space();
@@ -302,6 +507,10 @@ struct Parser {
 		const size_t dot = name.find('.');
 		// (Stage 65) a function of a parenthesised expression: log10, ln, sqrt
 		space();
+		if (dot == std::string::npos && at < s.size() && s[at] == '(' && noted(name)) {
+			++at;
+			return notebook_call(name, v);
+		}
 		if (dot == std::string::npos && at < s.size() && s[at] == '(' && (name == "log10" || name == "ln" || name == "sqrt")) {
 			if (!factor(v)) {
 				return false;
@@ -338,8 +547,8 @@ struct Parser {
 
 } // namespace
 
-bool evaluate(std::string_view expression, const LabView &view, double &value, std::string &why) {
-	Parser p{ expression, 0, view, {} };
+bool evaluate(std::string_view expression, const LabView &view, double &value, std::string &why, std::vector<size_t> *entries_read) {
+	Parser p{ expression, 0, view, {}, entries_read };
 	if (!p.expression(value)) {
 		why = p.why;
 		return false;

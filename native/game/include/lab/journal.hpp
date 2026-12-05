@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lab/lab.hpp"
+#include "lab/procedure.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -28,19 +29,31 @@ public:
 
 	// (the lab's own calls: Lab::command, run, advance, set_step_ticks, set_guide_limits)
 	void command(std::string_view text, bool ok, const Lab &lab);
+	// (Stage 205) a command about to run: the lab's clock, and the vessels it names where matter moves, read for the
+	// procedure (Lab::command, before it runs)
+	void commanding(std::string_view text, const Lab &lab);
 	void ran(int64_t ticks, const Lab::RunOptions &options, int64_t done);
 	void advanced(int64_t steps);
 	void paced(int64_t step_ticks);
-	void guided(const std::vector<double> &limits);
+	void guided(const std::vector<double> &limits, double gas = -1.0); // (Stage 195: `gas` kept where set)
 	void failed(std::string_view why);
 
 	// the lab placed where another was (or the first): its save, why ("open", "load", "reset", "choose", "rollback")
 	void opened(const Lab &lab, std::string_view why);
 	// the lab's save and digest, where a replay seeks from
 	// (Stage 196) with the screen's work (chem-screen/1, as JSON) where a screen takes it; the replay reads the lab's alone
-	void checkpoint(const Lab &lab, std::string_view screen = {});
+	// (Stage 200) and the screen's frame (its clock, what it owes: JSON), where a screen replay seeks from
+	void checkpoint(const Lab &lab, std::string_view screen = {}, std::string_view frame = {});
+
+	// (Stage 200, the screen's layer: a screen that records tells of these; the lab's replay passes them by)
+	// one input: its kind ("p" pointer, "k" key, "z" zoom, "v" pan, "o" the view reset) and its numbers
+	void input(std::string_view kind, const std::vector<double> &values);
+	// a frame of the screen: its length, and the ticks it ran where something cut it short of what it owed (-1: not)
+	void framed(double seconds, int64_t cut);
+	// the screen's work as it stands (chem-screen/1, JSON): where a screen replay begins
+	void screen(std::string_view screen_json, std::string_view frame = {});
 	// the lab's digest and its save's SHA-256: what the journal ends at
-	void mark(const Lab &lab);
+	void mark(const Lab &lab, std::string_view by = {}); // (Stage 205) by: "submit", the notebook's press
 
 	// the text written since the last take (all of it, the first time)
 	std::string take();
@@ -48,10 +61,15 @@ public:
 	std::string text() const;
 	// the records written (the header not counted)
 	size_t records() const;
+	// (Stage 205) what the procedure is written from: each command since the lab was opened (a lab placed by `open`,
+	// `choose` or `reset` begins it again), like ones in a row kept as one; not taken with the text
+	std::vector<ProcedureEntry> procedure() const;
+	void clear_procedure(); // (a screen's work placed: what it holds is the procedure before)
 
 private:
 	void line(std::string text);
 	void flush_run(); // the run held open, written
+	void flush_frames(); // (Stage 200) the frames held open, written
 	mutable std::mutex mutex_;
 	std::string text_;
 	size_t taken_ = 0, records_ = 0;
@@ -59,6 +77,12 @@ private:
 	bool open_run_ = false;
 	int64_t digest_every_ = 0, digested_at_ = -1; // (the lab's clock at the last digest written; -1: none)
 	int64_t run_ticks_ = 0, run_longest_ = 0;
+	// (Stage 200) frames held open: a length, how many of it, the ticks a cut one ran (-1: not cut), and so on
+	std::vector<double> frames_;
+	// (Stage 205) the procedure, and the command about to run: its clock and its vessels as they were
+	std::vector<ProcedureEntry> procedure_;
+	int64_t commanding_ticks_ = -1;
+	std::vector<ProcedureEntry::Held> commanding_held_;
 };
 
 // The replay (D5): a journal's records applied, in order, to a lab of its own, each held to what it recorded.

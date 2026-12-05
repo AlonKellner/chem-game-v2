@@ -604,38 +604,22 @@ auto Ui::Impl::turned(int index, const Rect &r, float &angle, float &pivot_x, fl
 	return true;
 }
 
-auto Ui::Impl::poured(int index) const -> Poured {
-	Poured p;
+auto Ui::Impl::breaks_of(const ItemView &v, double across_cm, double cm_s) -> double {
+	if (!(v.capillary_cm > 0.0)) {
+		return 0.0;
+	}
+	const double tension = 1000.0 * 9.80665 * v.capillary_cm * v.capillary_cm * 1.0e-4;
+	return drops::breaks_cm(drops::Liquid{ tension, 1000.0, std::sqrt(v.viscous_cm * 1.0e-2 * 1000.0 * tension) }, across_cm, cm_s);
+}
+
+auto Ui::Impl::lead_cm(int index) const -> double {
+	if (index < 0 || index >= static_cast<int>(view.items.size())) {
+		return 0.0;
+	}
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const glass::Vessel *g = v.glassware.empty() ? nullptr : glass::find(v.glassware, v.nominal_ml);
-	if (g == nullptr || v.inverted || v.pours_into < 0) {
-		return p;
-	}
-	constexpr double QUARTER = 1.5707963267948966;
-	p.runs = v.pours_ml_s > 0.0 && v.head_cm > 0.0;
-	// what stands over the lip (not yet running: as it will be when the lip lets go, a puddle's thickness or so)
-	const double head = std::max(v.head_cm, 0.15), wide = std::fabs(contents::lip_of(*g, side_of(index)).lip_x);
-	p.dip = std::max(v.turn - QUARTER, 0.0);
-	// the mouth's opening under the liquid's level: a segment of its circle, as high up the mouth's plane as the head
-	// reaches along it, and as wide as the circle is there
-	const double up = std::min(head / std::max(std::sin(v.turn), 0.2), wide);
-	p.form.a0 = std::max(std::sqrt(std::max(up * (2.0 * wide - up), 0.0)), 0.02);
-	p.form.b0 = 0.49 * head * std::cos(p.dip);
-	// its speed there, what runs over its section; no more than the head gives it
-	const double fast = p.runs ? std::min(v.pours_ml_s / (STREAM_PI * p.form.a0 * p.form.b0), stream_speed(head)) : 0.0;
-	p.form.head = std::max(fast * fast / (2.0 * contents::GRAVITY), 0.02);
-	// drawn in to a thread as it falls about as far as it is deep: what leaves the sides of a round lip leaves toward
-	// its middle
-	p.form.draws = std::max(1.2 * p.form.a0, 0.3);
-	// (no thinner than a pixel and a tenth, as the screen stands)
-	float sized_w = 0, sized_h = 0;
-	size_of(v, sized_w, sized_h);
-	p.form.least = 0.55 * 2.0 * g->widest() / std::max(static_cast<double>(sized_w), 1.0);
-	p.back = 1.5 * p.form.b0;
-	p.form.leaves = p.back;
-	p.bend = std::max({ 2.0 * p.form.head, 1.15 * std::sqrt(p.form.a0 * p.form.b0), 1.2 * p.form.b0 });
-	p.reach = p.form.b0 * std::sin(p.dip) + std::cos(p.dip) * (p.bend * std::tan(0.5 * (QUARTER - p.dip)) + 0.05);
-	return p;
+	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
+	return g != nullptr && liquid && !v.inverted ? stream::lip(*g, side_of(index), v.turn, v.head_cm, v.pours_ml_s + v.drips_ml_s).reach : 0.0;
 }
 
 auto Ui::Impl::stream_reach(int index) const -> float {
@@ -648,27 +632,166 @@ auto Ui::Impl::stream_reach(int index) const -> float {
 	size_of(v, w, h);
 	// from its tip (the pivot it turns about) to its lip as it is turned, and on past the lip by its stream's reach
 	const double angle = side_of(index) * v.turn, across = (lx - tx) * std::cos(angle) - (ly - ty) * std::sin(angle);
-	const bool liquid = v.liquid_ml > 0.0 && !(v.pours_solid_ml_s > 0.0 && !(v.pours_ml_s > 0.0));
-	return static_cast<float>(across + side_of(index) * (liquid ? poured(index).reach : 0.0) * w / (2.0 * g->widest()));
+	// (Stage 174: the reach of its stream as the lab's model of it has it, lab/stream.hpp; in hand, as the hand follows it)
+	const double reach = index == drag && pouring ? reach_cm : lead_cm(index);
+	return static_cast<float>(across + side_of(index) * reach * w / (2.0 * g->widest()));
 }
 
 auto Ui::Impl::tilt_pace() const -> double {
 	if (drag < 0 || drag >= static_cast<int>(view.items.size())) {
 		return TILT_FAST;
 	}
+	// a powder alone (which does not stand over a lip before it runs): on by what it is short of a slow stream
 	const ItemView &v = view.items[static_cast<size_t>(drag)];
-	const double runs = v.pours_ml_s + v.pours_solid_ml_s / contents::PACKING, aim = pour_aim(v.nominal_ml);
-	if (runs > 0.0) {
-		// running: on by what it is short of a hand's rate, back by what it is over (no faster back than on)
-		return TILT_SLOW * std::max(1.0 - runs / aim, -1.0);
+	return v.pours_solid_ml_s > 0.0 ? TILT_SLOW * std::max(1.0 - v.pours_solid_ml_s / contents::PACKING / 10.0, -1.0) : v.solid_ml > 0.0 ? 0.25 * TILT_FAST : TILT_FAST;
+}
+
+namespace {
+
+// (Stage 174) A move's share of its way at u, a share of its time: to the pouring place fast at first and slowing as
+// it arrives, the regularised incomplete beta function I_u(2, 3) (its speed 12 u (1 - u)^2, the most at a third of the
+// way's time, and none and no slowing as it arrives); back the other way about, I_u(3, 2). Each starts and ends at rest.
+double approach_share(double u) {
+	const double w = 1.0 - u;
+	return 1.0 - w * w * w * (1.0 + 3.0 * u);
+}
+double approach_speed(double u) {
+	const double w = 1.0 - u;
+	return 12.0 * u * w * w;
+}
+double return_share(double u) {
+	return u * u * u * (4.0 - 3.0 * u);
+}
+double return_speed(double u) {
+	return 12.0 * u * u * (1.0 - u);
+}
+// and what the speed a move began with adds to it, dying away: u (1 - u)^2, its slope 1 at the start and 0 at the end
+double carried(double u) {
+	const double w = 1.0 - u;
+	return u * w * w;
+}
+double carried_speed(double u) {
+	const double w = 1.0 - u;
+	return w * w - 2.0 * u * w;
+}
+
+} // namespace
+
+auto Ui::Impl::begin_move(Hand goal, double rate) -> void {
+	// from where it is and as fast as it turns and moves now (a share a screen second)
+	const bool by_lab = hand == Hand::Pours || hand == Hand::Back;
+	move_tilt_v = by_lab ? tilt_v * rate : move_v;
+	move_eased_v = by_lab ? 0.0 : move_ev;
+	hand = goal;
+	move_tilt = tilt;
+	move_eased = eased;
+	move_to = goal == Hand::Approach ? go_tilt : 0.0;
+	const double eased_to = goal == Hand::Approach ? 1.0 : 0.0;
+	const double way = std::min(1.0, std::max(std::fabs(move_to - tilt) / std::max(go_tilt, 0.2), std::fabs(eased_to - eased)));
+	move_long = MOVE_SECONDS * std::sqrt(way);
+	move_s = 0.0;
+}
+
+auto Ui::Impl::hand_frame(double seconds) -> void {
+	const double rate = paused ? 0.0 : clock_speed(), lab_seconds = seconds * rate;
+	const ItemView *v = drag < static_cast<int>(view.items.size()) ? &view.items[static_cast<size_t>(drag)] : nullptr;
+	const bool liquid = v != nullptr && v->liquid_ml > 0.0;
+	if (down && pour_since < 0.0) {
+		// pressed: its five seconds begin, and it goes to where what it holds first leaves its lip, from wherever it is
+		pour_since = 0.0;
+		pour_ml = liquid ? v->liquid_ml : 0.0;
+		aim_tilt = -1.0;
+		const double go = v != nullptr ? lab->pour_starts(v->id) : -1.0;
+		go_tilt = go >= 0.0 ? go : 1.0;
+		if (eased >= 1.0 && tilt >= go_tilt && (hand == Hand::Back || hand == Hand::Pours)) {
+			hand = Hand::Pours; // (pressed again as what it poured died away: it pours on from there)
+		} else {
+			if (hand == Hand::Approach || eased <= 0.0) {
+				reach_cm = lead_cm(drag); // (from the hand: what it will begin with)
+				reach_v = 0.0;
+			}
+			begin_move(Hand::Approach, rate);
+		}
+	} else if (!down && (hand == Hand::Approach || hand == Hand::Pours)) {
+		// let go: what runs dies away, and then (or at once, if nothing runs) upright and back to the hand
+		pour_since = -1.0;
+		back_since = 0.0;
+		back_tilt = tilt;
+		back_ml_s = v != nullptr && hand == Hand::Pours ? v->pours_ml_s + v->drips_ml_s : 0.0;
+		if (liquid && back_ml_s > 0.0) {
+			hand = Hand::Back;
+			tilt_v = std::min(tilt_v, 0.0); // (let go, it turns on no further: what runs dies away from now)
+		} else {
+			begin_move(Hand::Return, rate);
+		}
 	}
-	if (!(v.liquid_ml > 0.0)) {
-		// nothing to pour, or a powder alone (which does not stand over a lip before it runs): half way between
-		return v.solid_ml > 0.0 ? 0.25 * TILT_FAST : TILT_FAST;
+	// the lab's moves: toward `target` as a hand follows what it means, critically damped (exact for a target held
+	// over the frame, so as steady at a long frame as at a short one)
+	const auto follow = [&](double target) {
+		const double w = FOLLOW_RATE, c1 = tilt - target, c2 = tilt_v + w * c1, e = std::exp(-w * lab_seconds);
+		tilt = target + (c1 + c2 * lab_seconds) * e;
+		tilt_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
+	};
+	if (hand == Hand::Pours) {
+		pour_since += lab_seconds;
+		if (lab_seconds > 0.0 && liquid) {
+			// to the tilt its law gives the rate the hand means now, never back while it is held
+			const double was = tilt;
+			aim_tilt = lab->pour_tilt(v->id, pour_means(v->liquid_ml), aim_tilt >= 0.0 ? aim_tilt : tilt);
+			follow(std::max(aim_tilt, tilt)); // (its full tilt, 1, eased into as any target)
+			if (tilt < was) {
+				tilt = was;
+				tilt_v = 0.0;
+			}
+		} else if (lab_seconds > 0.0 && v != nullptr && v->solid_ml > 0.0) {
+			tilt_v = tilt_pace(); // (a powder alone)
+			tilt += lab_seconds * tilt_v;
+		} else if (lab_seconds > 0.0) {
+			const double was = tilt; // (nothing left in it: it comes to rest where it is)
+			follow(tilt);
+			tilt = std::max(tilt, was);
+		}
+	} else if (hand == Hand::Back) {
+		back_since += lab_seconds;
+		if (lab_seconds > 0.0 && liquid && back_since < BACK_SECONDS) {
+			// to the tilt its law gives what is meant to run still, and no further on than it was let go at
+			const double at = back_since / BACK_SECONDS, means = back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
+			aim_tilt = lab->pour_tilt(v->id, means, aim_tilt >= 0.0 ? aim_tilt : tilt);
+			follow(std::min(back_tilt, aim_tilt));
+		} else if (lab_seconds > 0.0 || !liquid) {
+			begin_move(Hand::Return, rate);
+		}
 	}
-	// its liquid `under` the lip: far, fast; within TILT_NEAR of it, slower, to the slow turn as it arrives
-	const double under = std::min(std::max(-v.head_cm / TILT_NEAR, 0.0), 1.0);
-	return TILT_SLOW + (TILT_FAST - TILT_SLOW) * under * under * (3.0 - 2.0 * under);
+	if (hand == Hand::Approach || hand == Hand::Return) {
+		const bool toward = hand == Hand::Approach;
+		if (toward && pour_since >= 0.0) {
+			pour_since += lab_seconds; // (the five seconds are the lab's from the press)
+		}
+		move_s += seconds;
+		const double u = move_long > 0.0 ? std::min(move_s / move_long, 1.0) : 1.0;
+		const double share = toward ? approach_share(u) : return_share(u), pace = toward ? approach_speed(u) : return_speed(u);
+		const double eased_to = toward ? 1.0 : 0.0, along = move_long > 0.0 ? move_long : 1.0;
+		tilt = move_tilt + (move_to - move_tilt) * share + move_tilt_v * along * carried(u);
+		eased = move_eased + (eased_to - move_eased) * share + move_eased_v * along * carried(u);
+		move_v = (move_to - move_tilt) * pace / along + move_tilt_v * carried_speed(u);
+		move_ev = (eased_to - move_eased) * pace / along + move_eased_v * carried_speed(u);
+		if (u >= 1.0) {
+			tilt = move_to;
+			eased = eased_to;
+			move_v = move_ev = tilt_v = 0.0;
+			if (toward) {
+				hand = Hand::Pours;
+			}
+		}
+	}
+	tilt = std::min(1.0, std::max(0.0, tilt));
+	eased = std::min(1.0, std::max(0.0, eased));
+	if (lab_seconds > 0.0) {
+		// its stream's reach, followed as its tilt is
+		const double w = FOLLOW_RATE, c1 = reach_cm - lead_cm(drag), c2 = reach_v + w * c1, e = std::exp(-w * lab_seconds);
+		reach_cm = lead_cm(drag) + (c1 + c2 * lab_seconds) * e;
+		reach_v = (c2 - w * (c1 + c2 * lab_seconds)) * e;
+	}
 }
 
 auto Ui::Impl::drawn(int index) const -> Rect {
@@ -702,7 +825,7 @@ auto Ui::Impl::drawn(int index) const -> Rect {
 			// to where its tip is over the middle of the other's mouth, a little above it (Stage 172: its stream, which
 			// comes down a little past its tip, on the middle)
 			const Rect over = rect(pour_over);
-			const float e = static_cast<float>(eased * eased * (3.0 - 2.0 * eased));
+			const float e = static_cast<float>(eased); // (Stage 174: its move's own share of the way, eased already)
 			r.x += (over.cx() - stream_reach(index) - tx - r.x) * e;
 			r.y += (over.y - LIP_GAP - ty - r.y) * e;
 		}
@@ -776,6 +899,10 @@ auto Ui::Impl::stop_pouring() -> void {
 	pouring = false;
 	pour_over = -1;
 	tilt = eased = 0.0;
+	pour_since = back_since = -1.0;
+	hand = Hand::Approach;
+	tilt_v = move_v = move_ev = 0.0;
+	reach_cm = reach_v = 0.0;
 	act({ { "do", "unpour" }, { "item", id(drag) } });
 }
 

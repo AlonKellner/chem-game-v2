@@ -8,6 +8,7 @@
 			"label": "the first end point",
 			"unit": "mL of acid",
 			"truth": "(flask.sodium_ion.mol / 2) / (acid.hydrochloric_acid_aq.mol / acid.condensed_ml)",
+			"answer": "(endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml)) / 2",
 			"tolerance": 0.4,
 			"why": "The truth is the acid that held the flask's carbonate's moles (half its sodium's, which never leaves). Read from the plot, the first, gentler step near pH 8.3, where phenolphthalein's pink goes: there the carbonate has all become hydrogen carbonate."
 		},
@@ -15,6 +16,7 @@
 			"label": "the second end point",
 			"unit": "mL of acid",
 			"truth": "flask.sodium_ion.mol / (acid.hydrochloric_acid_aq.mol / acid.condensed_ml)",
+			"answer": "(endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml))",
 			"tolerance": 0.5,
 			"why": "Twice the first: each hydrogen carbonate takes one more hydrogen ion and leaves as carbon dioxide. Read near pH 4, where methyl red turns red; the carbon dioxide that stays dissolved holds the curve a little lower and blurs the step, so it is read with less certainty."
 		},
@@ -22,6 +24,7 @@
 			"label": "the carbonate's concentration",
 			"unit": "mol/L",
 			"truth": "1000 * (carbonate.sodium_ion.mol / 2) / carbonate.condensed_ml",
+			"answer": "0.100 * (endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml)) / 2 / 25",
 			"tolerance": 0.03,
 			"relative": true,
 			"why": "c = 0.100 x V(first end point) / 25.00 mL, or half the second's. The acid's label is 0.100 M: it is 0.0998 (0.040 mol in 401 mL)."

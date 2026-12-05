@@ -1,0 +1,34 @@
+# (Stage 191, docs/WORKFLOW.md "CI") A macOS runner made ready for one tree: the newest Xcode (-Werror -Wconversion
+# make the compiler's version matter), ccache and ninja, the tree's ccache restored (only main's runs save it), and
+# the runner's image in CHEM_CI_IMAGE (a CHEM_ variable: in every key of the result cache, so one image's passes are
+# not another's).
+name: setup-mac
+description: Xcode, ccache, ninja and the tree's compiler cache
+inputs:
+  tree:
+    description: core, asan or ext (each its own ccache)
+    required: true
+  save:
+    description: the job saves the ccache at its end (main's, and the bring-up branch's)
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: latest-stable
+    - shell: bash
+      run: |
+        brew list ccache > /dev/null 2>&1 || brew install ccache
+        brew list ninja > /dev/null 2>&1 || brew install ninja
+        echo "CHEM_CI_IMAGE=${ImageOS:-mac}-${ImageVersion:-0}" >> "$GITHUB_ENV"
+        echo "CI_CLANG=$(clang --version | head -1 | tr -c 'A-Za-z0-9.\n' '_')" >> "$GITHUB_ENV"
+        clang --version | head -1
+    - uses: actions/cache/restore@v4
+      with:
+        path: ~/Library/Caches/chem-game-v2/ccache
+        key: ccache-${{ inputs.tree }}-${{ env.CI_CLANG }}-${{ github.sha }}
+        restore-keys: ccache-${{ inputs.tree }}-${{ env.CI_CLANG }}-
+    - shell: bash
+      if: inputs.save == 'true'
+      run: echo "CI_CCACHE_KEY=ccache-${{ inputs.tree }}-${{ env.CI_CLANG }}-${{ github.sha }}" >> "$GITHUB_ENV"

@@ -126,6 +126,18 @@ int main(void) {
 	}
 	cg_lab_close(again);
 	cg_lab_close(lab);
+	/* Stage 199: a catalogue verified: an experiment with no tutorial opened; no such experiment refused */
+	const char *catalogue = "{\"format\": \"chem-experiments/1\", \"experiments\": [{\"id\": \"cup\", \"title\": \"A cup\", \"summary\": \"water\", \"tutorial\": null, \"bench\": "
+			"{\"format\": \"chem-bench/2\", \"grid\": [56, 30], \"room\": {\"celsius\": 20}, \"items\": [{\"id\": \"cup\", \"at\": [24, 19], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}}]}";
+	const char *verified = cg_verify(catalogue, NULL, NULL, NULL, NULL);
+	if (verified == NULL || strstr(verified, "\"ok\":true") == NULL || strstr(verified, "\"id\":\"cup\"") == NULL) {
+		fprintf(stderr, "a catalogue was not verified: %s\n", verified != NULL ? verified : cg_last_error());
+		return 1;
+	}
+	if (cg_verify(catalogue, NULL, NULL, "no_such", NULL) != NULL || strstr(cg_last_error(), "no experiment") == NULL) {
+		fprintf(stderr, "an experiment the catalogue has not was verified\n");
+		return 1;
+	}
 	/* Stages 9 and 10: the screen: a draw list in two parts, and the optical pass's table between them */
 	cg_ui *ui = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
 			"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
@@ -171,6 +183,104 @@ int main(void) {
 		free(kept);
 		if (!ok) {
 			fprintf(stderr, "a resume point was not kept and placed again, or one of no format was taken\n");
+			return 1;
+		}
+	}
+	/* Stage 200: a session's journal, kept with the player's approval, then watched again on a screen of its own */
+	{
+		cg_ui *rec = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
+				"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
+		size_t have = 0;
+		char *text = calloc(1, 1);
+		int ok = rec != NULL && cg_ui_record(rec, "smoke") == CG_OK;
+		for (int i = 0; ok && i < 40; ++i) {
+			cg_ui_pointer(rec, 600.0f + 10.0f * (float)i, 500.0f, i >= 10 && i < 20 ? CG_POINTER_DOWN : 0);
+			cg_ui_frame(rec, 1.0 / 60.0);
+			if (i == 39) {
+				cg_ui_mark_journal(rec);
+			}
+			const char *part = cg_ui_take_journal(rec);
+			char *grown = realloc(text, have + strlen(part) + 1);
+			ok = grown != NULL;
+			if (ok) {
+				text = grown;
+				memcpy(text + have, part, strlen(part) + 1);
+				have += strlen(part);
+			}
+		}
+		/* the closing question, answered by a click on "keep" */
+		float kx = -1.0f, ky = -1.0f;
+		cg_ui_ask_keep_journal(rec, "Keep this session's journal, to replay it?");
+		ok = ok && cg_ui_take_keep_answer(rec)[0] == '\0' && cg_ui_locate(rec, "journal:keep", &kx, &ky) != 0;
+		cg_ui_pointer(rec, kx, ky, CG_POINTER_DOWN);
+		cg_ui_pointer(rec, kx, ky, 0);
+		ok = ok && strcmp(cg_ui_take_keep_answer(rec), "keep") == 0 && cg_ui_take_keep_answer(rec)[0] == '\0';
+		ok = ok && cg_ui_set_journals(rec, "[[\"a.jsonl\", \"today\"]]") == CG_OK && cg_ui_set_journals(rec, "{}") == CG_ERR_INVALID_ARGUMENT && cg_ui_take_replay_asked(rec)[0] == '\0';
+		cg_ui_close(rec);
+		/* the replay: its lab as recorded, line for line; drawn on as any screen */
+		cg_replay *replay = ok ? cg_replay_open(text, NULL, NULL, NULL) : NULL;
+		cg_replay_state state;
+		state.size = sizeof state;
+		ok = replay != NULL && cg_replay_open("{}", NULL, NULL, NULL) == NULL && cg_replay_state_of(replay, &state) == CG_OK && state.frames == 40 && state.frame == 0;
+		cg_replay_set_playing(replay, 1);
+		for (int i = 0; ok && i < 120; ++i) {
+			cg_replay_watch(replay, 1.0 / 60.0);
+		}
+		cg_draw_list drawn;
+		drawn.size = sizeof drawn;
+		ok = ok && cg_replay_state_of(replay, &state) == CG_OK && state.over && state.difference[0] == '\0' && cg_ui_draw(cg_replay_ui(replay), &drawn) == CG_OK && drawn.command_count > 10;
+		ok = ok && cg_replay_seek(replay, 5) == CG_OK && cg_replay_state_of(replay, &state) == CG_OK && state.frame == 5 && cg_ui_draw(cg_replay_ui(replay), &drawn) == CG_OK;
+		cg_replay_close(replay);
+		free(text);
+		if (!ok) {
+			fprintf(stderr, "a journal was not kept on the player's click, or was not watched again as recorded: %s\n", cg_last_error());
+			return 1;
+		}
+	}
+	/* Stage 205: the export panel's formats kept by the host; the lab report in a format; the notebook's "submit" and
+	 * its bundle, a zip */
+	{
+		cg_ui *sub = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
+				"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
+		int ok = sub != NULL && strcmp(cg_ui_export_formats(sub), "docx,html,md,tex,csv,json,svg") == 0 && cg_ui_set_export_formats(sub, "csv,pdf,tex") == CG_OK &&
+				strcmp(cg_ui_export_formats(sub), "tex,csv") == 0 && strcmp(cg_ui_export_format_names(sub), "docx,html,md,tex,csv,json,svg") == 0;
+		ok = ok && strncmp(cg_ui_lab_report(sub, "md"), "# A lab report", 14) == 0 && cg_ui_lab_report(sub, "pdf")[0] == '\0' && cg_ui_lab_report(sub, "docx")[0] == '\0';
+		{ /* Stage 206: Word's bytes, a zip */
+			const char *word = NULL;
+			int64_t word_size = 0;
+			ok = ok && cg_ui_lab_report_file(sub, "docx", &word, &word_size) == CG_OK && word_size > 1000 && memcmp(word, "PK\x03\x04", 4) == 0 &&
+					cg_ui_lab_report_file(sub, "pdf", &word, &word_size) == CG_ERR_INVALID_ARGUMENT;
+		}
+		ok = ok && cg_ui_record(sub, "smoke") == CG_OK;
+		const char *bundle = NULL;
+		int64_t bytes = 0;
+		ok = ok && cg_ui_submission(sub, "", 0, &bundle, &bytes) == CG_ERR_INVALID_ARGUMENT; /* nothing submitted */
+		size_t have = 0;
+		char *text = calloc(1, 1);
+		const char *presses[] = { "notebook", "notebook:submit" };
+		for (int i = 0; ok && i < 6; ++i) {
+			float x = -1.0f, y = -1.0f;
+			if (i < 2) {
+				ok = cg_ui_locate(sub, presses[i], &x, &y) != 0;
+				cg_ui_pointer(sub, x, y, CG_POINTER_DOWN);
+				cg_ui_pointer(sub, x, y, 0);
+			}
+			cg_ui_frame(sub, 1.0 / 60.0);
+			const char *part = cg_ui_take_journal(sub);
+			char *grown = realloc(text, have + strlen(part) + 1);
+			ok = ok && grown != NULL;
+			if (grown != NULL) {
+				text = grown;
+				memcpy(text + have, part, strlen(part) + 1);
+				have += strlen(part);
+			}
+		}
+		ok = ok && cg_ui_take_submit_asked(sub) == 1 && cg_ui_take_submit_asked(sub) == 0;
+		ok = ok && cg_ui_submission(sub, text, (int64_t)have, &bundle, &bytes) == CG_OK && bytes > 1000 && memcmp(bundle, "PK\x03\x04", 4) == 0;
+		free(text);
+		cg_ui_close(sub);
+		if (!ok) {
+			fprintf(stderr, "the export formats, the lab report or a submission were not as asked: %s\n", cg_last_error());
 			return 1;
 		}
 	}

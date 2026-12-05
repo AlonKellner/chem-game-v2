@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""The gates on GitHub's runners, from here (Stage 191, docs/WORKFLOW.md "CI").
+
+  ci.py shards PLAN
+      (the gate's build job) the plan's shards that hold an entry, as the job's outputs: shards=[0, 2, ...] and
+      empty=true when none does (every entry unchanged since it passed)
+  ci.py result SHA [CHECK]
+      the check's state on a commit (CHECK: "gate (full) / verdict", the pre-land's, by default): ok, failed, running, queued or none,
+      and its run's address
+  ci.py wait SHA [CHECK] [--most S]
+      result, until the check is done or S seconds (default 5,400) have passed; exits 0 on ok
+  ci.py queue
+      how many of the repo's runs are queued or running
+  ci.py dispatch WORKFLOW [REF] [key=value ...]
+      a workflow run on REF (the current branch by default), its inputs given
+  ci.py landed SHA
+      (Stage 192; main.yml) the run of `gate (full)` on the pre-land merge a merge to main landed, when main differs
+      from it only by the stage's version (CHANGELOG.md, GAME_SPEC.md; a run still going waited for, CI_LANDED_WAIT_S,
+      40 minutes at most): run=<id>, or run= when there is none; main's
+      gate starts from that run's gate state, so it runs only what the version changed
+  ci.py compare
+      (Stage 192, shadow) every pre-land's local verdict beside CI's on the same merge (tools/land.py pushes it to
+      land/<branch>), and main's verification beside CI's: the log ~/Library/Caches/chem-game-v2/land/ci_shadow.jsonl
+      brought up to date, its table printed; a disagreement is what Stage 193's switch waits on
+
+Everything through `gh` (GitHub's command line, logged in): offline, each says so and exits 3.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def shards(plan_path):
+    plan = json.load(open(plan_path))
+    held = [i for i, s in enumerate(plan["shards"]) if s]
+    return f"shards={json.dumps(held)}\nempty={'true' if not held else 'false'}"
+
+
+class Offline(Exception):
+    pass
+
+
+def gh(*args):
+    try:
+        done = subprocess.run(["gh", *args], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise Offline(str(e))
+    if done.returncode != 0:
+        raise Offline(done.stderr.strip() or f"gh {' '.join(args)}: {done.returncode}")
+    return done.stdout
+
+
+def repo():
+    return json.loads(gh("repo", "view", "--json", "nameWithOwner"))["nameWithOwner"]
+
+
+def state_of(run):
+    """A check run's state in one word: ok, failed, running, queued."""
+    if run.get("status") != "completed":
+        return "running" if run.get("status") == "in_progress" else "queued"
+    return "ok" if run.get("conclusion") in ("success", "neutral", "skipped") else "failed"
+
+
+# (Stage 192) the checks the workflows make: a called workflow's job is "<caller's name> / <job>"
+PRELAND = "gate (full) / verdict"     # preland.yml, on land/<branch>
+STAGE = "gate (commit) / verdict"     # stage.yml, on a branch's push
+MAIN = "main (full) / verdict"        # main.yml
+MAIN_ASAN = "main (asan) / verdict"   # main.yml, the sanitizers' short tier
+VERIFY = "asan (full) / verdict"      # verify-main.yml
+VERSION_ONLY = ("CHANGELOG.md", "GAME_SPEC.md")
+
+
+def named(runs, check):
+    """The newest check run named CHECK (or ending in ' / CHECK') in RUNS, or None."""
+    hits = [r for r in runs if r["name"] == check or r["name"].endswith(" / " + check)]
+    return max(hits, key=lambda r: r.get("started_at") or "") if hits else None
+
+
+def check_run(sha, check=PRELAND):
+    return named(json.loads(gh("api", f"repos/{repo()}/commits/{sha}/check-runs?per_page=100"))["check_runs"], check)
+
+
+def result(sha, check=PRELAND):
+    """(state, url) of the newest check run named CHECK (or ending in ' / CHECK': a called workflow's job) on SHA."""
+    run = check_run(sha, check)
+    return (state_of(run), run.get("html_url", "")) if run else ("none", "")
+
+
+def run_id_of(url):
+    """A check run's workflow run, from its address (.../actions/runs/<id>/job/<job>)."""
+    m = re.search(r"/actions/runs/(\d+)", url or "")
+    return m.group(1) if m else ""
+
+
+def git_out(*args):
+    return subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True).stdout.strip()
+
+
+def landed_candidates(sha):
+    """The commits a merge to main may have been gated at: its branch's tip (HEAD^2) and the few commits before it
+    on the branch's first parent (the pre-land's merge, under the version's commit)."""
+    tip = git_out("rev-parse", "-q", "--verify", f"{sha}^2")
+    return git_out("rev-list", "--first-parent", "--max-count=4", tip).split() if tip else []
+
+
+def version_only(changed):
+    return all(f in VERSION_ONLY for f in changed)
+
+
+def landed(sha, candidates=None, lookup=None, diff=None, wait_s=float(os.environ.get("CI_LANDED_WAIT_S", "2400"))):
+    """The workflow run whose `gate (full)` passed on what SHA (a merge to main) landed, its tree the same but for the
+    version: '' when there is none. CANDIDATES the commits to try (landed_candidates); LOOKUP(commit) -> a check run
+    or None; DIFF(a, b) -> the files that differ."""
+    candidates = landed_candidates(sha) if candidates is None else candidates
+    lookup = lookup or (lambda c: check_run(c, PRELAND))
+    diff = diff or (lambda a, b: git_out("diff", "--name-only", a, b).split())
+    for c in candidates:
+        if not version_only(diff(c, sha)):
+            continue
+        run = lookup(c)
+        end = time.time() + wait_s
+        while run and state_of(run) in ("running", "queued") and time.time() < end:
+            time.sleep(30)  # (a sign-off can come before CI's verdict: main's run waits for it)
+            run = lookup(c)
+        if run and state_of(run) == "ok":
+            return run_id_of(run.get("html_url"))
+    return ""
+
+
+def minutes_of(run_id):
+    """A workflow run's minutes from its creation to its last update (its end, once it is done)."""
+    r = json.loads(gh("api", f"repos/{repo()}/actions/runs/{run_id}"))
+    a, b = (time.mktime(time.strptime(r[k], "%Y-%m-%dT%H:%M:%SZ")) for k in ("created_at", "updated_at"))
+    return round((b - a) / 60, 1)
+
+
+FINAL = ("ok", "failed")
+
+
+def agree(entry):
+    """yes / NO once both verdicts are in, else '' (one still to come)."""
+    local, ci = entry.get("local"), entry.get("ci")
+    if local not in ("ok", "fail") or ci not in FINAL:
+        return ""
+    return "yes" if (local == "ok") == (ci == "ok") else "NO"
+
+
+def shadow_path():
+    base = os.path.expanduser("~/Library/Caches") if sys.platform == "darwin" else (
+        os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"))
+    d = os.path.join(base, "chem-game-v2", "land")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, "ci_shadow.jsonl")
+
+
+def read_shadow():
+    try:
+        return [json.loads(l) for l in open(shadow_path()) if l.strip()]
+    except OSError:
+        return []
+
+
+def note_shadow(entry):
+    """(tools/land.py) a pre-land's local verdict, or a land, appended to the shadow log."""
+    with open(shadow_path(), "a") as f:
+        f.write(json.dumps(entry, sort_keys=True) + "\n")
+
+
+def merged_shadow(entries):
+    """The log's lines folded by (kind, sha): a later line's fields over an earlier's."""
+    out = {}
+    for e in entries:
+        k = (e.get("kind", "preland"), e.get("sha"))
+        out[k] = {**out.get(k, {}), **e}
+    return list(out.values())
+
+
+def compare():
+    entries = merged_shadow(read_shadow())
+    # main's verification (tools/verify_main.py's last) beside CI's on the same commit
+    vdir = os.path.join(os.path.dirname(os.path.dirname(shadow_path())), "verify")
+    try:
+        v = json.load(open(os.path.join(vdir, "status.json")))
+        if v.get("sha") and v.get("result") in ("ok", "fail") and not any(
+                e.get("kind") == "main" and e.get("sha") == v["sha"] for e in entries):
+            entries.append({"kind": "main", "sha": v["sha"], "local": v["result"], "at": int(time.time())})
+    except (OSError, ValueError):
+        pass
+    for e in entries:
+        if e.get("ci") in FINAL:
+            continue
+        run = check_run(e["sha"], MAIN if e.get("kind") == "main" else PRELAND)
+        if run:
+            e["ci"], e["ci_url"] = state_of(run), run.get("html_url", "")
+            if e["ci"] in FINAL:
+                e["ci_min"] = minutes_of(run_id_of(e["ci_url"]))
+    with open(shadow_path() + ".tmp", "w") as f:
+        for e in entries:
+            f.write(json.dumps(e, sort_keys=True) + "\n")
+    os.replace(shadow_path() + ".tmp", shadow_path())
+    print(f"{'kind':8} {'commit':9} {'branch':12} {'local':6} {'ci':8} {'ci min':>6}  agree")
+    for e in entries:
+        print(f"{e.get('kind', 'preland'):8} {e['sha'][:9]:9} {str(e.get('branch', ''))[:12]:12} {str(e.get('local', '')):6} "
+              f"{str(e.get('ci', 'none')):8} {str(e.get('ci_min', '')):>6}  {agree(e)}")
+    off = [e for e in entries if agree(e) == "NO"]
+    done = [e for e in entries if agree(e)]
+    print(f"ci compare: {len(done)} with both verdicts, {len(off)} disagree" + (f" ({', '.join(e['sha'][:9] for e in off)})" if off else ""))
+    return 1 if off else 0
+
+
+def self_test():
+    """The pure parts: a check's name, a run's id, a land's gated run, the shadow's folding and agreement."""
+    runs = [{"name": "gate (full) / verdict", "started_at": "2026-12-05T10:00:00Z", "status": "completed",
+             "conclusion": "failure", "html_url": "https://x/actions/runs/11/job/1"},
+            {"name": "gate (full) / verdict", "started_at": "2026-12-05T11:00:00Z", "status": "completed",
+             "conclusion": "success", "html_url": "https://x/actions/runs/12/job/2"},
+            {"name": "gate (full) / shard (0)", "started_at": "2026-12-05T12:00:00Z", "status": "in_progress"}]
+    assert named(runs, PRELAND)["html_url"].endswith("/12/job/2")        # the newest of that name
+    assert named(runs, "verdict")["html_url"].endswith("/12/job/2")      # a called workflow's job by its own name
+    assert named(runs, "gate (commit) / verdict") is None
+    assert state_of(runs[2]) == "running" and state_of(runs[0]) == "failed" and state_of(runs[1]) == "ok"
+    assert run_id_of("https://github.com/o/r/actions/runs/123/job/9") == "123" and run_id_of("") == ""
+    # a land: main's merge differs from the pre-land's merge (p) only by the version; the branch's tip (v) is that
+    checks = {"p": {"status": "completed", "conclusion": "success", "html_url": "/actions/runs/7/job/1"},
+              "q": {"status": "completed", "conclusion": "failure", "html_url": "/actions/runs/8/job/1"}}
+    diffs = {"v": [], "p": ["CHANGELOG.md", "GAME_SPEC.md"], "q": ["native/core/src/sim.cpp"]}
+    assert landed("m", ["v", "p", "q"], checks.get, lambda a, b: diffs[a]) == "7"   # v unchecked, p passed
+    assert landed("m", ["q"], checks.get, lambda a, b: diffs[a]) == ""              # q changes code
+    assert landed("m", ["v"], checks.get, lambda a, b: diffs[a]) == ""              # nothing checked
+    going = {"p": {"status": "in_progress", "html_url": "/actions/runs/9/job/1"}}
+    assert landed("m", ["p"], going.get, lambda a, b: [], wait_s=0) == ""     # still running past the wait: none
+    assert version_only([]) and not version_only(["CHANGELOG.md", "tools/ci.py"])
+    folded = merged_shadow([{"sha": "a", "local": "ok"}, {"sha": "b", "local": "fail"}, {"sha": "a", "ci": "failed"},
+                            {"kind": "main", "sha": "a", "local": "ok"}])
+    assert len(folded) == 3 and folded[0] == {"sha": "a", "local": "ok", "ci": "failed"}
+    assert agree(folded[0]) == "NO" and agree(folded[1]) == "" and agree({"local": "ok", "ci": "ok"}) == "yes"
+    assert agree({"local": "fail", "ci": "failed"}) == "yes" and agree({"local": "ok", "ci": "running"}) == ""
+    print("ci: self-test ok")
+    return 0
+
+
+def queue_depth():
+    out = 0
+    for status in ("queued", "in_progress"):
+        out += json.loads(gh("api", f"repos/{repo()}/actions/runs?status={status}&per_page=1"))["total_count"]
+    return out
+
+
+def main(argv):
+    if not argv:
+        print(__doc__)
+        return 2
+    if argv[0] == "--self-test":
+        return self_test()
+    try:
+        if argv[0] == "landed" and len(argv) == 2:
+            print(f"run={landed(argv[1])}")
+            return 0
+        if argv[0] == "compare" and len(argv) == 1:
+            return compare()
+        if argv[0] == "shards" and len(argv) == 2:
+            print(shards(argv[1]))
+            return 0
+        if argv[0] == "result" and len(argv) in (2, 3):
+            state, url = result(*argv[1:])
+            print(state, url)
+            return 0 if state == "ok" else 1
+        if argv[0] == "wait" and len(argv) >= 2:
+            args, most = argv[1:], 5400.0
+            if "--most" in args:
+                i = args.index("--most")
+                most, args = float(args[i + 1]), args[:i] + args[i + 2:]
+            end = time.time() + most
+            while True:
+                state, url = result(*args)
+                if state in ("ok", "failed") or time.time() > end:
+                    print(state, url)
+                    return 0 if state == "ok" else 1
+                time.sleep(30)
+        if argv[0] == "queue" and len(argv) == 1:
+            print(queue_depth())
+            return 0
+        if argv[0] == "dispatch" and len(argv) >= 2:
+            ref = argv[2] if len(argv) > 2 and "=" not in argv[2] else \
+                subprocess.run(["git", "-C", ROOT, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip()
+            fields = [a for a in argv[2:] if "=" in a]
+            gh("workflow", "run", argv[1], "--ref", ref, *sum((["-f", f] for f in fields), []))
+            print(f"ci: {argv[1]} dispatched on {ref}")
+            return 0
+    except Offline as e:
+        print(f"ci: offline or refused ({e})")
+        return 3
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

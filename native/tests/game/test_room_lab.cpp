@@ -116,6 +116,7 @@ TEST_CASE("experiment mountain: followed with its own gestures, strict, it compl
 	p.ui->frame(1.0 / 60.0);
 	CHECK(!p.drawn("not quite"));
 	CHECK(!p.drawn("yours is off by"));
+	CHECK(!p.drawn("cannot be worked out")); // (Stage 199) every truth worked out
 }
 
 TEST_CASE("experiment mountain: played as a person plays it, strict, it completes (Stage 101)") {
@@ -242,6 +243,7 @@ TEST_CASE("experiment bell_jar: followed with its own gestures, strict, it compl
 	p.ui->frame(1.0 / 60.0);
 	CHECK(!p.drawn("not quite"));
 	CHECK(!p.drawn("yours is off by"));
+	CHECK(!p.drawn("cannot be worked out")); // (Stage 199) every truth worked out
 }
 
 TEST_CASE("experiment bell_jar: played as a person plays it, strict, it completes (Stage 101)") {

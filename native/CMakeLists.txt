@@ -133,6 +133,10 @@ configure_file(game/boiling_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/boiling
 file(READ "${CHEM_DATA_DIR}/surface.json" CHEM_SURFACE_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/surface.json")
 configure_file(game/surface_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/surface_data.hpp" @ONLY)
+# The drops' data (data/drops.json, GAME_SPEC §11 Drops, Stage 174), embedded the same way.
+file(READ "${CHEM_DATA_DIR}/drops.json" CHEM_DROPS_JSON)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/drops.json")
+configure_file(game/drops_data.hpp.in "${CHEM_GEN_DIR}/lab_include/lab/drops_data.hpp" @ONLY)
 # A vessel's wall as rings (data/walls.json, GAME_SPEC §6, Stage 53), embedded the same way.
 file(READ "${CHEM_DATA_DIR}/walls.json" CHEM_WALLS_JSON)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_DATA_DIR}/walls.json")
@@ -425,10 +429,15 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
     # (Stage 186, GAME_SPEC §18: D5) a play recorded through the screen as a journal, then replayed by chem_tool: every
-    # record reproduced; the cost play's first 900 frames: the bench set up, the bottle carried, poured by hand (a journal made each time: one across builds is advisory, so none is kept as a golden)
-    add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl")
+    # record reproduced (Stage 200, D9: and through a screen, from its inputs and frames); the cost play's first 900 frames: the bench set up, the bottle carried, poured by hand (a journal made each time: one across builds is advisory, so none is kept as a golden)
+    add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl --screen")
+    # (Stage 205, GAME_SPEC §18: D10) the cost play's first 900 frames through a screen, then the notebook's "submit": its
+    # bundle a zip any reader opens (unzip -t), verified by replay (its manifest, its journal to its mark, its files made again)
+    add_test(NAME chem_tool_submission COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json submission_cost.zip --frames 900 && unzip -tq submission_cost.zip && \"$<TARGET_FILE:chem_tool>\" submission submission_cost.zip")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
+    # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
+    add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
     # (The demo session against its record: lab_tests.demo_record, Stage 68, which plays it once for the gates, every
@@ -580,6 +589,8 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME verify_main_rule COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/verify_main.py --self-test)
     # (Stage 119) which branches' pre-lands a land makes again on the new main, and which records it forgets
     add_test(NAME land_refresh COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/land.py self-test)
+    # (Stage 192) tools/ci.py's pure parts: a check's name, a land's gated run, the shadow log's agreement
+    add_test(NAME ci_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/ci.py --self-test)
     # an entry's key by what it reached moves exactly when something it reached moved (tools/impact.py)
     add_test(NAME impact_keys COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_impact.py)
     # the API file godot-cpp generates its bindings from describes the installed binary

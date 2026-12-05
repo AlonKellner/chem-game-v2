@@ -242,6 +242,11 @@ TEST_CASE("kept: a change of colour alone traces no beam, and a kept beam's late
 	for (int i = 0; i < 6000 && play.next(*ui) && play.mark() != "rest"; ++i) {
 		ui->frame(1.0 / 120.0);
 	}
+	// (Stage 174: let go, the stream dies away and its last falls on for a second or so: on to when nothing of it is in
+	// the air, the bottle upright in the hand, as this scene was before)
+	for (int i = 0; i < 200 && play.next(*ui) && play.mark() != "stir"; ++i) {
+		ui->frame(1.0 / 120.0);
+	}
 	const lab::OpticsScene scene = ui->optics();
 	namespace L = lab::optics_layout;
 	lab::OpticsFrames kept(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP), afresh(STEP / 2, STEP / 2, 1920 / STEP, 1080 / STEP, 16.0, STEP);

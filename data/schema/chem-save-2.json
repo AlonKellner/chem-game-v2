@@ -92,6 +92,9 @@
         "gravity": {
           "type": "boolean"
         },
+        "passing": {
+          "type": "boolean"
+        },
         "surface": {
           "type": "boolean"
         },
@@ -307,6 +310,12 @@
           }
         },
         "work": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bubbling": {
           "type": "array",
           "items": {
             "type": "string"
@@ -808,6 +817,9 @@
         },
         "pours": {
           "$ref": "#/$defs/item_s_pours"
+        },
+        "air": {
+          "$ref": "#/$defs/item_s_air"
         }
       },
       "required": [
@@ -1023,6 +1035,107 @@
         "inverted",
         "tilt",
         "cap"
+      ],
+      "additionalProperties": false
+    },
+    "item_s_air": {
+      "type": "object",
+      "description": "item's air",
+      "properties": {
+        "owed": {
+          "type": "string"
+        },
+        "aloft": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/liquid_in_the_air"
+          }
+        },
+        "cell": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "exits": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "lands": {
+          "type": "integer",
+          "minimum": -1.0
+        },
+        "into": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "owed",
+        "aloft",
+        "cell",
+        "exits",
+        "lands",
+        "into"
+      ],
+      "additionalProperties": false
+    },
+    "liquid_in_the_air": {
+      "type": "object",
+      "description": "liquid in the air",
+      "properties": {
+        "m3": {
+          "type": "string"
+        },
+        "all_m3": {
+          "type": "string"
+        },
+        "began": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "ended": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "falls": {
+          "type": [
+            "integer",
+            "object"
+          ]
+        },
+        "open": {
+          "type": "boolean"
+        },
+        "drop": {
+          "type": "boolean"
+        },
+        "solid": {
+          "type": "boolean"
+        },
+        "head_cm": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "string"
+        },
+        "cm_s": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "m3",
+        "all_m3",
+        "began",
+        "ended",
+        "falls",
+        "open",
+        "drop",
+        "solid",
+        "head_cm",
+        "turn",
+        "cm_s"
       ],
       "additionalProperties": false
     },

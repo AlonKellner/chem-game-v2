@@ -401,6 +401,13 @@ CG_API cg_status cg_ui_capture_picture(cg_ui *ui, const char *supply);
  * nothing is taken. The top bar's "experiments" lists them. */
 typedef const char *(*cg_read_file)(void *user, const char *path);
 CG_API cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
+/* (Stage 199, GAME_SPEC §13.7, Verified by playing) The catalogue's experiments verified by playing them: the
+ * catalogue opened whole, then the experiment `id` (NULL: every one) checked, opened and its tutorial played to its
+ * end in each of `modes` ("strict,person,free"; NULL: all three), files inlined or read by `read` as
+ * cg_ui_experiments takes them. What was found as JSON ({"ok", "experiments": [{"id", "ok", "problems", "runs"}]}),
+ * borrowed until the next call of it on this thread; NULL, with cg_last_error, for a catalogue refused or no such
+ * experiment. It plays each run to its end: on a thread of the host's, not the screen's. */
+CG_API const char *cg_verify(const char *catalogue_json, cg_read_file read, void *user, const char *id, const char *modes);
 /* Opens the experiment of this id, as a click on it in the list does. */
 CG_API cg_status cg_ui_choose(cg_ui *ui, const char *id);
 /* The id of the experiment shown, "" for none of the catalogue's; borrowed until the next call on this ui. */
@@ -473,6 +480,49 @@ CG_API cg_status cg_ui_mark_journal(cg_ui *ui);
  * reason in cg_last_error and the screen as it was. cg_ui_open takes one too. */
 CG_API const char *cg_ui_resume_point(cg_ui *ui);
 CG_API cg_status cg_ui_resume(cg_ui *ui, const char *resume_point);
+/* (Stage 200, GAME_SPEC §13.9) A journal is kept only with the player's
+ * approval. cg_ui_ask_keep_journal: the screen asks it (Keep, Discard) over
+ * everything else, its input the question's alone until it is answered;
+ * cg_ui_take_keep_answer: "keep" or "discard" once, "" before (borrowed until
+ * the next call on this ui). cg_ui_set_journals: the kept journals listed in
+ * the experiments' menu's replays, a JSON array of [name, label], newest first;
+ * cg_ui_take_replay_asked: the name of the one chosen there, once, "" else. */
+CG_API void cg_ui_ask_keep_journal(cg_ui *ui, const char *question);
+CG_API const char *cg_ui_take_keep_answer(cg_ui *ui);
+CG_API cg_status cg_ui_set_journals(cg_ui *ui, const char *journals_json);
+CG_API const char *cg_ui_take_replay_asked(cg_ui *ui);
+
+/* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
+ * played on a screen of its own from its inputs and frames (D9). Opened on the
+ * journal's text and the catalogue the recording screen had (as for
+ * cg_ui_experiments; each file read at once, kept for the replay's seeks);
+ * NULL, with cg_last_error, for a journal that is not a screen's.
+ * cg_replay_ui: the replaying screen, borrowed for as long as the replay is
+ * open (the same pointer throughout, whatever a seek does), to draw, paint and
+ * locate on; it is not closed, and its input is the replay's. cg_replay_watch:
+ * a frame of the host's, playing the recorded frames its length holds at the
+ * replay's speed; cg_replay_pointer: the host's pointer, for the replay's bar
+ * (play, speed, the scrub bar, back to the lab); cg_replay_seek: to a frame,
+ * exactly. */
+typedef struct cg_replay cg_replay;
+typedef struct cg_replay_state {
+	uint32_t size; /* sizeof(cg_replay_state), set by the caller */
+	int64_t frame, frames; /* the frames played, the journal's */
+	double seconds, length; /* the screen's clock played, the journal's */
+	double speed;
+	int32_t playing, over, back_asked;
+	const char *difference; /* "" while the lab agrees with the record; borrowed until the next call on this replay */
+} cg_replay_state;
+CG_API cg_replay *cg_replay_open(const char *journal, const char *catalogue_json, cg_read_file read, void *user);
+CG_API void cg_replay_close(cg_replay *replay);
+CG_API cg_ui *cg_replay_ui(cg_replay *replay);
+CG_API cg_status cg_replay_add_pictures(cg_replay *replay, const char *pictures_json);
+CG_API void cg_replay_set_title(cg_replay *replay, const char *title);
+CG_API void cg_replay_watch(cg_replay *replay, double seconds);
+CG_API void cg_replay_pointer(cg_replay *replay, float x, float y, int32_t state);
+CG_API void cg_replay_set_playing(cg_replay *replay, int32_t on);
+CG_API cg_status cg_replay_seek(cg_replay *replay, int64_t frame);
+CG_API cg_status cg_replay_state_of(cg_replay *replay, cg_replay_state *out);
 /* (Stage 145, GAME_SPEC §13.9) A set of exported files, each a name
  * ("notebook.csv") and its UTF-8 text, for the host to write in a folder of its
  * own. Borrowed until the next call on this ui. */
@@ -493,6 +543,34 @@ CG_API cg_status cg_ui_exports(cg_ui *ui, cg_exports *out);
  * pressed since the last call */
 CG_API cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out);
 CG_API const char *cg_ui_report(cg_ui *ui);
+/* (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves,
+ * comma-separated file extensions of "html", "md", "tex" (the lab report),
+ * "csv", "json" (the data), "svg" (the plot); "docx" (Word, Stage 206): for
+ * the host to keep between sessions and give back (unknown names ignored).
+ * Borrowed until the next call on this ui. cg_ui_take_exports gives the chosen
+ * set once "save to..." is pressed, for the host to write where the player
+ * says. cg_ui_export_format_names: every format the panel has, chosen or not
+ * (a host keeps what the player turned off, so a format added later is on). */
+CG_API const char *cg_ui_export_formats(cg_ui *ui);
+CG_API const char *cg_ui_export_format_names(cg_ui *ui);
+CG_API cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats);
+/* (Stage 205) The lab report as it stands, in one format ("html", "md",
+ * "tex"); "" for another. Borrowed until the next call on this ui. */
+CG_API const char *cg_ui_lab_report(cg_ui *ui, const char *format);
+/* (Stage 206) The lab report in any of its formats ("docx", "html", "md",
+ * "tex") as bytes: borrowed until the next call on this ui; another format
+ * CG_ERR_INVALID_ARGUMENT. */
+CG_API cg_status cg_ui_lab_report_file(cg_ui *ui, const char *format, const char **bytes, int64_t *size);
+/* (Stage 205, GAME_SPEC §13.9, §18 D10) The notebook's "submit": the journal
+ * marked and the lab report and exports made as it was pressed.
+ * cg_ui_take_submit_asked: 1 once after a press, else 0. cg_ui_submission: the
+ * bundle (a zip, its entries stored: manifest.json, journal.jsonl to the mark,
+ * the files) made from the host's whole journal file of this ui (what
+ * cg_ui_take_journal gave, the press's mark in it); its bytes borrowed until
+ * the next call on this ui, or CG_ERR_INVALID_ARGUMENT with the reason in
+ * cg_last_error. */
+CG_API int32_t cg_ui_take_submit_asked(cg_ui *ui);
+CG_API cg_status cg_ui_submission(cg_ui *ui, const char *journal, int64_t journal_size, const char **bytes, int64_t *size);
 
 /* The centre of a named thing on the screen, for tests and scripted hosts:
  * "item:flask", "square:11,12", "cabinet", "outbox", "valve:burner@0.5",

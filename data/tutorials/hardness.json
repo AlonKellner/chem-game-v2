@@ -8,6 +8,7 @@
 			"label": "its hardness, as calcium carbonate",
 			"unit": "mg/L",
 			"truth": "1000000 * 100.09 * (sample.calcium_ion.mol + sample.magnesium_ion.mol) / sample.condensed_ml",
+			"answer": "0.0100 * (last(burette.scale_ml) - first(burette.scale_ml)) * 100.09 * 1000 / 25",
 			"tolerance": 0.03,
 			"relative": true,
 			"why": "mg/L = c V M / 25.00 mL: 0.0100 M EDTA times the burette's difference times 100.09 g/mol, over the pipette's 25.00 mL. Hardness is counted as if all its calcium and magnesium were calcium carbonate: a water over 180 mg/L is very hard. The burette reads within 0.05 mL, about one per cent of the titre."
