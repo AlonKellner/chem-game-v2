@@ -31,7 +31,7 @@ public:
 	void ran(int64_t ticks, const Lab::RunOptions &options, int64_t done);
 	void advanced(int64_t steps);
 	void paced(int64_t step_ticks);
-	void guided(const std::vector<double> &limits);
+	void guided(const std::vector<double> &limits, double gas = -1.0); // (Stage 195: `gas` kept where set)
 	void failed(std::string_view why);
 
 	// the lab placed where another was (or the first): its save, why ("open", "load", "reset", "choose", "rollback")

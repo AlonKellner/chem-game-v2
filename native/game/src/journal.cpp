@@ -124,10 +124,14 @@ void Journal::paced(int64_t step_ticks) {
 	line(json{ { "r", "pace" }, { "step_ticks", step_ticks } }.dump());
 }
 
-void Journal::guided(const std::vector<double> &limits) {
+void Journal::guided(const std::vector<double> &limits, double gas) {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	flush_run();
-	line(json{ { "r", "guide" }, { "limits", limits } }.dump());
+	json r{ { "r", "guide" }, { "limits", limits } };
+	if (gas >= 0.0) {
+		r["gas"] = gas; // (Stage 195)
+	}
+	line(r.dump());
 }
 
 void Journal::failed(std::string_view why) {
@@ -329,7 +333,7 @@ bool Replay::apply(size_t n) {
 		if (l.size() != 10) {
 			return differs(n, "the guide's limits are not ten");
 		}
-		lab_->set_guide_limits(l[0], l[1], l[2], l[3], l[4], l[5], static_cast<int>(l[6]), l[7], l[8], l[9]);
+		lab_->set_guide_limits(l[0], l[1], l[2], l[3], l[4], l[5], static_cast<int>(l[6]), l[7], l[8], l[9], r.contains("gas") ? r.at("gas").get<double>() : -1.0);
 		return true;
 	}
 	if (kind == "fail") {

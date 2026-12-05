@@ -488,8 +488,9 @@ public:
 	// (Stage 178) `pinned`: the heat solve takes each cell with the share of its heat its transforms hid in the last
 	// step, and a cell so held may be warmed by this much of its driving difference a step (below 0: as built,
 	// chem::GUIDE_PINNED; 0: no share is taken, the hidden heat counted in full as until then)
+	// (Stage 195) `gas`: the share a gas may change by a step (below 0: `share` as GUIDE_GAS is to GUIDE_SHARE)
 	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0, int gas_of_whole = -1, double rate = -1.0, double measured = -1.0,
-			double pinned = -1.0);
+			double pinned = -1.0, double gas = -1.0);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.

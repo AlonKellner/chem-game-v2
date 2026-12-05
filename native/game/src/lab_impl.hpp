@@ -133,6 +133,7 @@ inline void scale_guide(chem::Simulation &sim) {
 		l.apart *= x;
 		l.rate *= x; // (Stage 175)
 		l.measured *= x;
+		l.gas *= x; // (Stage 195)
 		sim.set_guide_limits(l);
 	}
 }

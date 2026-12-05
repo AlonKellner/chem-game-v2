@@ -1026,7 +1026,8 @@ const Object &journal_record() {
 		} };
 	static const Object adv{ .name = "adv", .keys = { K("steps", UNSIGNED).req().d("the steps that ran") } };
 	static const Object pace{ .name = "pace", .keys = { K("step_ticks", INTEGER).req().d("the step's length set") } };
-	static const Object guide{ .name = "guide", .keys = { K("limits", ARRAY).req().el(NUMBER).len(10).d("the guide's limits set (Lab::set_guide_limits)") } };
+	static const Object guide{ .name = "guide", .keys = { K("limits", ARRAY).req().el(NUMBER).len(10).d("the guide's limits set (Lab::set_guide_limits)"),
+		K("gas", NUMBER).d("(Stage 195) the share a gas may change by a step, where it was set (none: as built)") } };
 	static const Object fail{ .name = "fail", .keys = { K("why", STRING).req().d("the invariant that failed: the lab took nothing more") } };
 	static const Object checkpoint{ .name = "checkpoint",
 		.keys = {

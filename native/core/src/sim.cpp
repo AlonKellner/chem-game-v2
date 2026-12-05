@@ -3464,6 +3464,21 @@ void Simulation::guide_before() {
 				guide_gases_.push_back(s);
 			}
 		}
+		// (Stage 195) a vapour and its liquid: a fast equilibrium of the two alone (water's evaporation, ethanol's), each
+		// vapour a bit of a cell's mask (guide_after); past 32 of them, a vapour is held as one over its liquid everywhere
+		guide_vapour_bit_.assign(static_cast<size_t>(species_table.species_count()), -1);
+		guide_vapour_liquid_.clear();
+		for (const Reaction &e : equilibria_) {
+			if (e.terms().size() == 2) {
+				const Term &a = e.terms()[0], &b = e.terms()[1];
+				const Phase pa = species_table.species(a.species).phase, pb = species_table.species(b.species).phase;
+				const Term *gas = pa == Phase::Gas && pb == Phase::Liquid ? &a : pb == Phase::Gas && pa == Phase::Liquid ? &b : nullptr;
+				if (gas != nullptr && guide_vapour_bit_[static_cast<size_t>(gas->species.index)] == -1) {
+					guide_vapour_bit_[static_cast<size_t>(gas->species.index)] = static_cast<int32_t>(guide_vapour_liquid_.size());
+					guide_vapour_liquid_.push_back((gas == &a ? b : a).species.index);
+				}
+			}
+		}
 	}
 	for (size_t c = 0; c < cells; ++c) {
 		GuideCell &g = guide_cells_[c];
@@ -3490,6 +3505,64 @@ void Simulation::guide_after() {
 	const double KELVIN = guide_limits_.kelvin, HIDDEN = guide_limits_.hidden, SHARE = guide_limits_.share;
 	changed_ = Change{};
 	const size_t cells = std::min(guide_cells_.size(), static_cast<size_t>(world_.cell_count()));
+	// (Stage 195) a gas's share a step: GUIDE_GAS (its readers integrate it over the step), but `share` in a vessel a
+	// pump drew on in the step and in every vessel within it (its parent's, or theirs): the pump sweeps at its pressure
+	// as the step began, and what the jar's gas cools by evaporating with it is read by every cell under the jar
+	std::vector<char> pumped_under(cells, 0);
+	for (const Pumped &p : pumped_) {
+		if (p.from.index >= 0 && static_cast<size_t>(p.from.index) < cells) {
+			pumped_under[static_cast<size_t>(p.from.index)] = 1;
+		}
+	}
+	if (!pumped_.empty()) {
+		for (size_t c = 0; c < cells; ++c) {
+			for (int32_t up = c < parent_.size() ? parent_[c] : -1, hops = 0; up >= 0 && hops < 64 && pumped_under[c] == 0; ++hops) {
+				pumped_under[c] = static_cast<size_t>(up) < cells && pumped_under[static_cast<size_t>(up)] != 0 ? 1 : 0;
+				up = static_cast<size_t>(up) < parent_.size() ? parent_[static_cast<size_t>(up)] : -1;
+			}
+		}
+	}
+	// and a vapour whose liquid lies in the cell or in a vessel within it (its layers, a beaker open into it) keeps `share`:
+	// its liquid's evaporation carries the heat the liquid's temperature reads, at the pace the vapour is carried off
+	guide_liquid_under_.assign(cells, 0);
+	if (!guide_vapour_liquid_.empty()) {
+		std::vector<int32_t> top_of(cells, -1);
+		for (const Column &col : columns_) {
+			for (size_t k = 1; k < col.cells.size(); ++k) {
+				if (static_cast<size_t>(col.cells[k].index) < cells) {
+					top_of[static_cast<size_t>(col.cells[k].index)] = col.top.index;
+				}
+			}
+		}
+		const size_t bits = std::min<size_t>(guide_vapour_liquid_.size(), 32);
+		for (size_t c = 0; c < cells; ++c) {
+			const std::vector<int64_t> &amount = guide_cells_[c].amount;
+			uint32_t mask = 0;
+			for (size_t k = 0; k < bits; ++k) {
+				const auto l = static_cast<size_t>(guide_vapour_liquid_[k]);
+				mask |= l < amount.size() && amount[l] > 0 ? uint32_t{ 1 } << k : 0;
+			}
+			if (mask == 0) {
+				continue;
+			}
+			guide_liquid_under_[c] |= mask;
+			int32_t up = top_of[c] >= 0 ? top_of[c] : c < parent_.size() ? parent_[c] : -1;
+			for (int hops = 0; up >= 0 && static_cast<size_t>(up) < cells && hops < 64; ++hops) {
+				guide_liquid_under_[static_cast<size_t>(up)] |= mask;
+				up = static_cast<size_t>(up) < parent_.size() ? parent_[static_cast<size_t>(up)] : -1;
+			}
+		}
+	}
+	const auto gas_share = [&](size_t c, size_t s, bool liquid_now) {
+		if (c < cells && pumped_under[c] != 0) {
+			return SHARE;
+		}
+		const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
+		if (bit < 0) {
+			return guide_limits_.gas;
+		}
+		return bit >= 32 || liquid_now || (c < cells && (guide_liquid_under_[c] >> bit & 1U) != 0) ? SHARE : guide_limits_.gas;
+	};
 	// the heat conducted into each cell (J); its conductance, W/K
 	guide_heat_.assign(cells, 0.0);
 	guide_conductance_.assign(cells, 0.0);
@@ -3698,6 +3771,12 @@ void Simulation::guide_after() {
 	std::vector<char> group_took(tops.size(), 0), group_read(tops.size(), 0), group_rated_gas(tops.size(), 0), group_by_rate(tops.size(), 0);
 	std::vector<char> group_changed(tops.size(), 0);
 	const auto counted = [&](size_t c, size_t s) { return !(guide_drained_[c] != 0 && table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Liquid); };
+	// (Stage 195) whether a vapour's own liquid lies in a cell as the step ends (as it began: guide_liquid_under_)
+	const auto liquid_in = [&](size_t s, const std::vector<int64_t> &now) {
+		const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
+		const auto l = bit >= 0 ? static_cast<size_t>(guide_vapour_liquid_[static_cast<size_t>(bit)]) : SIZE_MAX;
+		return l < now.size() && now[l] > 0;
+	};
 	for (size_t c = 0; c < cells; ++c) {
 		GuideCell &g = guide_cells_[c];
 		const CellId id{ static_cast<int32_t>(c) };
@@ -3863,22 +3942,23 @@ void Simulation::guide_after() {
 				const auto s = static_cast<size_t>(sp);
 				if (s < n && now[s] != g.amount[s] && counted(c, s)) {
 					const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
-					const double limit = loose && !is_gas ? loosely : SHARE;
+					const double gas_limit = is_gas ? gas_share(c, s, liquid_in(s, now)) : SHARE;
+					const double limit = is_gas ? gas_limit : loose ? loosely : SHARE;
 					const double d = std::fabs(static_cast<double>(now[s] - g.amount[s]));
 					if (is_gas && whole_gas > 0) {
-						const double own = SHARE * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])));
+						const double own = gas_limit * std::max(floor, static_cast<double>(std::max(now[s], g.amount[s])));
 						if (open_made_up) {
 							// its fraction of the gas, of itself (the floor as a fraction of the gas; gas where there was
 							// none, or none where there was: no fraction changed)
 							if (static_cast<double>(gas_was) >= floor && static_cast<double>(gas_is) >= floor) {
 								const double was = static_cast<double>(g.amount[s]) / static_cast<double>(gas_was), is = static_cast<double>(now[s]) / static_cast<double>(gas_is);
-								note(std::fabs(is - was) / (SHARE * std::max({ was, is, floor / static_cast<double>(whole_gas) })), static_cast<int32_t>(s));
+								note(std::fabs(is - was) / (gas_limit * std::max({ was, is, floor / static_cast<double>(whole_gas) })), static_cast<int32_t>(s));
 							}
 						} else {
 							// of itself, what its cell's reactions made of the change; the change as a part of the whole
 							const double made = guide_made_any_ && s < guide_made_.size() ? std::min(d, guide_made_[s]) : 0.0;
 							note(made / own, static_cast<int32_t>(s));
-							note(d / (SHARE * std::max(floor, static_cast<double>(whole_gas))), static_cast<int32_t>(s));
+							note(d / (gas_limit * std::max(floor, static_cast<double>(whole_gas))), static_cast<int32_t>(s));
 						}
 						continue;
 					}
@@ -3930,7 +4010,10 @@ void Simulation::guide_after() {
 			const int64_t was = sums[s * 2], is = sums[s * 2 + 1];
 			if (was != is) {
 				const bool is_gas = table.species(SpeciesId{ static_cast<int32_t>(s) }).phase == Phase::Gas;
-				const double limit = loose && !is_gas ? loosely : SHARE;
+				const int32_t bit = s < guide_vapour_bit_.size() ? guide_vapour_bit_[s] : -1;
+				const auto l = bit >= 0 ? static_cast<size_t>(guide_vapour_liquid_[static_cast<size_t>(bit)]) : SIZE_MAX;
+				const bool liquid_here = l < species && (sums[l * 2] > 0 || sums[l * 2 + 1] > 0);
+				const double limit = is_gas ? gas_share(static_cast<size_t>(tops[group]), s, liquid_here) : loose ? loosely : SHARE;
 				const int64_t of = is_gas ? std::max(whole_gas, std::max(was, is)) : std::max(was, is);
 				const double share = std::fabs(static_cast<double>(is - was)) / (limit * std::max(floor, static_cast<double>(of)));
 				if (share > changed_.share) {

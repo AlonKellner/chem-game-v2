@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 195; a gas may change by 6 % a step, held at 2 % under a pump and as a vapour over its liquid)
+
+- `docs/TDD_195_GAS_SHARE_BY_READER.md` (GAME_SPEC §3; T-CORE-4; R-CORE-1). **A behaviour change: steps grow where
+  a gas held them.** Stage 166's measures of a gas (its fraction in an open vessel, the whole gas in a closed one,
+  itself elsewhere) now allow 6 % a step (`chem::GUIDE_GAS`, `GuideLimits::gas`), not the 2 % of a dissolved
+  species: every reader of a gas integrates it over the step. Two cases keep 2 %. One is every gas in a vessel a
+  pump draws on, and in any vessel within it. The other is a vapour whose own liquid lies in its cell or in a
+  vessel within it, since its evaporation carries the heat the liquid's temperature reads. The convergence survey
+  of all 72 experiments: 129,625 steps → 116,746; fizz 831 → 347, carbonate_curve 1231 → 564, crystal_violet
+  1050 → 506, yield 3386 → 1941. Every reading stays within one resolution of where it was, and the same 18
+  experiments are over one resolution as before. `chem_tool pace --converge gN` scales the gas's share alone. A
+  journal's `guide` record gains an optional `gas` (`data/schema/chem-journal-record.json`).
+
 ## 0.202.0 (2026-12-05, Stage 202; a lab loaded from a save goes on as the lab it was saved from, its bubbles' stirring saved)
 
 - `docs/TDD_202_BUBBLES_SAVED.md` (GAME_SPEC §7, §13 Save and load, §18 D2). **No behaviour changes in a run played
