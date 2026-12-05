@@ -23,7 +23,7 @@ int usage() {
 	std::fprintf(stderr, "usage: chem_tool <command>\n"
 						 "  version    the build's name and the C API version\n"
 						 "  tables     the built-in species and reactions\n"
-						 "  run SESSION [--record FILE | --check FILE] [--quiet] [--export DIR]\n"
+						 "  run SESSION [--record FILE | --check FILE] [--quiet] [--export DIR] [--bench FILE]\n"
 						 "             a session script played through the C API, every invariant checked;\n"
 						 "             --export: its notebook at the end, as JSON, CSV and wide CSV, into DIR\n"
 						 "  bench SESSION [--record FILE | --check FILE]   the same with the checks off, timed (its digests the same)\n"

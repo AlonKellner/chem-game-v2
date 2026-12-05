@@ -73,9 +73,22 @@ int main(void) {
 		fprintf(stderr, "the lab did not open: %s\n", cg_last_error());
 		return 1;
 	}
-	if (cg_lab_command(lab, "{\"do\": \"heat\", \"burner\": \"flame\", \"vessel\": \"cup\"}") != CG_OK ||
-			cg_lab_command(lab, "{\"do\": \"valve\", \"burner\": \"flame\", \"to\": 1}") != CG_OK || cg_lab_advance(lab, 600) != CG_OK || cg_lab_step(lab) != 600) {
+	if (cg_lab_command(lab, "{\"do\": \"heat\", \"burner\": \"flame\", \"vessel\": \"cup\"}") != CG_OK) {
+		fprintf(stderr, "the lab did not take a command: %s\n", cg_last_error());
+		return 1;
+	}
+	/* Stage 198: the lab as a bench before it runs, the command in its setup; after a step, refused */
+	const char *bench = cg_lab_bench(lab);
+	if (bench == NULL || strstr(bench, "\"setup\"") == NULL || strstr(bench, "\"heat\"") == NULL) {
+		fprintf(stderr, "the lab was not written as a bench: %s\n", cg_last_error());
+		return 1;
+	}
+	if (cg_lab_command(lab, "{\"do\": \"valve\", \"burner\": \"flame\", \"to\": 1}") != CG_OK || cg_lab_advance(lab, 600) != CG_OK || cg_lab_step(lab) != 600) {
 		fprintf(stderr, "the lab did not run: %s\n", cg_last_error());
+		return 1;
+	}
+	if (cg_lab_bench(lab) != NULL || strstr(cg_last_error(), "time has passed") == NULL) {
+		fprintf(stderr, "a lab that ran was written as a bench\n");
 		return 1;
 	}
 	if (cg_lab_command(lab, "{\"do\": \"dance\"}") != CG_ERR_REFUSED || strstr(cg_last_error(), "is not one of a command's") == NULL) {

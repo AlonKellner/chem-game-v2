@@ -110,9 +110,11 @@ std::string readings_path(const std::string &record) {
 //                          resolution of the record's (a change no reading tells), 1 where one is beyond it
 //          --quiet         no per-command lines
 //          --export DIR    (Stage 145) the notebook at the end, into DIR: notebook.json, notebook.csv, notebook-wide.csv
+//          --bench FILE    (Stage 198) the lab as a bench into FILE, as it stood after its last command before any time
+//                          passed (Lab::bench: the session's bench, those commands in its setup)
 // bench: plays it with the checks off and times it; with --record or --check, the same digests (D1), unchecked (Stage 64).
 int run_session(int argc, char **argv, bool bench) {
-	std::string session_path, record_path, check_path, export_dir;
+	std::string session_path, record_path, check_path, export_dir, bench_out, arranged;
 	bool quiet = false;
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--record") == 0 && i + 1 < argc) {
@@ -121,6 +123,8 @@ int run_session(int argc, char **argv, bool bench) {
 			check_path = argv[++i];
 		} else if (std::strcmp(argv[i], "--export") == 0 && i + 1 < argc) {
 			export_dir = argv[++i];
+		} else if (std::strcmp(argv[i], "--bench") == 0 && i + 1 < argc) {
+			bench_out = argv[++i];
 		} else if (std::strcmp(argv[i], "--quiet") == 0) {
 			quiet = true;
 		} else {
@@ -160,6 +164,9 @@ int run_session(int argc, char **argv, bool bench) {
 		return 1;
 	}
 	cg_lab_set_checking(lab, bench ? 0 : 1);
+	if (!bench_out.empty()) {
+		arranged = cg_lab_bench(lab); // (Stage 198) as opened, until a command arranges it
+	}
 	const json start = json::parse(cg_lab_report(lab));
 
 	std::vector<std::string> lines, read_lines;
@@ -179,6 +186,11 @@ int run_session(int argc, char **argv, bool bench) {
 			std::fprintf(stderr, "chem_tool: command %d %s: %s\n", index, spelled.c_str(), cg_last_error());
 			status = 1;
 			break;
+		}
+		if (!bench_out.empty()) {
+			if (const char *written = cg_lab_bench(lab)) { // (Stage 198) none once time has passed
+				arranged = written;
+			}
 		}
 		json line;
 		line["i"] = index;
@@ -216,6 +228,13 @@ int run_session(int argc, char **argv, bool bench) {
 		}
 	}
 	cg_lab_close(lab);
+	if (!bench_out.empty()) {
+		std::ofstream out(bench_out, std::ios::binary);
+		if (!out || !(out << arranged << '\n')) {
+			std::fprintf(stderr, "chem_tool: cannot write %s\n", bench_out.c_str());
+			return 2;
+		}
+	}
 
 	if (bench) {
 		std::printf("%lld steps (%.0f s of simulated time) in %.3f s: %.2f us a step, %.0f times real time\n", static_cast<long long>(steps), simulated, wall,

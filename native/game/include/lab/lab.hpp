@@ -504,6 +504,11 @@ public:
 	// would have: the same digests, step for step (GAME_SPEC §18: D2).
 	std::string save() const;
 	static std::unique_ptr<Lab> load(std::string_view save_json, std::string &why);
+	// (Stage 198, GAME_SPEC §13, A bench written back; D7) The lab as a bench ("chem-bench/2"): the bench it was opened
+	// from, with every command it has taken since appended to its "setup". Opened, it is this lab: the same digest and
+	// the same save. Its unknowns stay unknowns (the bench's seed draws them again as it did). Only before any time has
+	// passed: after a step, and for a lab loaded from a save, refused (empty, with why): its save holds it.
+	std::string bench(std::string &why) const;
 	// (Stage 148) on tables given, as `open`: a copy of a lab is loaded on the lab's own (`tables()`)
 	static std::unique_ptr<Lab> load(std::string_view save_json, std::string &why, const Tables &tables);
 	// (Stage 188, GAME_SPEC §13, Save and load) The lab copied without a save's text: the same digest and the same
