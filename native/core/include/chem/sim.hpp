@@ -261,6 +261,11 @@ public:
 	// holds it, the digest takes it.
 	const std::map<uint64_t, double> &carried() const { return carried_; }
 	void restore_carried(std::map<uint64_t, double> carried) { carried_ = std::move(carried); }
+	// (Stage 202, GAME_SPEC §7, §18 D2) what each cell's gas bubbles stir its liquid by on the next step, W/kg (Stage
+	// 92: the gas its rated reactions made this step, rising through it): state, as the remainders are. A save holds
+	// it, and a loaded lab's first step stirs its surfaces as the lab it was saved from would have.
+	const std::vector<double> &bubbling() const { return bubbling_; }
+	void restore_bubbling(std::vector<double> bubbling) { bubbling_ = std::move(bubbling); }
 	static uint64_t carry_key(Process process, int32_t edge, int32_t species) {
 		return (static_cast<uint64_t>(process) << 56) | (static_cast<uint64_t>(static_cast<uint32_t>(edge) & 0xffffffu) << 24) | (static_cast<uint64_t>(species) & 0xffffffu);
 	}

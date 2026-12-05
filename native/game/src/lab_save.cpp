@@ -130,6 +130,7 @@ state::SavedLab saved_of(const Lab::Impl &m) {
 		out.carried.emplace_back(key, rest);
 	}
 	out.flows = m.sim->flows();
+	out.bubbling = m.sim->bubbling(); // (Stage 202)
 	return out;
 }
 
@@ -423,6 +424,9 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	impl->sim->restore_remainders(std::move(top.heat), std::move(top.reaction), std::move(top.nucleation), std::move(top.work));
 	if (!top.carried.empty()) { // (Stage 116)
 		impl->sim->restore_carried(std::map<uint64_t, double>(top.carried.begin(), top.carried.end()));
+	}
+	if (!top.bubbling.empty()) { // (Stage 202: D2)
+		impl->sim->restore_bubbling(std::move(top.bubbling));
 	}
 	for (state::SavedTubing &st : stage.tubings) { // (Stage 97) glass tubing: each tube made again of its cells and edges
 		Impl::Tubing t = std::move(st.tubing);
