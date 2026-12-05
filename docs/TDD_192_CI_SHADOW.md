@@ -52,7 +52,16 @@ switch.
 
 | | |
 |---|---|
-| (to come: the stage push's commit gate, the pre-land's full gate, main's run at this stage's land) | |
+| A branch's first push (`stage.yml`, the commit gate; no compiler cache: main has saved none yet) | push to verdict 17 min: debounce 3, build 5, shards 2 (four), the Godot suite 13 (its extension cold) |
+| Its next push (docs only) | 15 min: build 7, the Godot suite skipped (its marker), four shards of about 25 s each, which waited for runners behind the pre-land's jobs |
+| Then with shards for the work (`GATE_SHARD_S`, 240) | one shard of 19 entries (6 s planned, 33 s on the runner) |
+| The pre-land's full gate on its merge (`preland.yml`, the first on `land/stage-192`: 1,688 entries to plan) | push to verdict 24 min: build 7, shards 11 to 14 (four; one started 3 min late in the queue), the Godot suite 13 |
+| Its second (the branch's gate state restored: 21 entries) | 14 min: build 8, one shard 1.3, the Godot suite 13.5 (cold) |
+| The local pre-land beside them | 71 s and 66 s, both ok; `make ci-compare`: 2 with both verdicts, 0 disagree |
+
+What sets the time now is compiling: no compiler cache reaches a branch until main's first run (this stage's land)
+saves one, and godot-cpp's 1,222 units compile cold in every Godot job. The bring-up's warm build was 2 minutes and
+its warm Godot job about 2.
 
 ## Exit criteria (for Stage 193's switch)
 
@@ -72,7 +81,7 @@ full gate on CI at most 45 minutes at the 90th percentile; the weekly uncached r
 | Phase | What | State |
 |---|---|---|
 | 1 | The workflows, gate.yml's `state-run`, `cache` and Godot marker; land.py's shadow push and log; ci.py `landed`, `compare` | done |
-| 2 | On the runners: a branch's push, a pre-land, main's run at this stage's land | in progress |
+| 2 | On the runners: a branch's push (three), a pre-land (two), the shards for the work, the Godot marker; main's run at this stage's land | done but main's run (after the land) |
 | 3 | The shadow log over ten lands or a week (Stage 193 reads it) | after the land |
 
 ## Open
