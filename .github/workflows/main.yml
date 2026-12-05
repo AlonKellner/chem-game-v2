@@ -45,7 +45,7 @@ jobs:
   asan:
     name: main (asan)
     needs: full
-    if: always()
+    if: ${{ !cancelled() }}
     uses: ./.github/workflows/gate.yml
     with:
       level: commit

@@ -1,0 +1,13 @@
+# (Stage 210, tools/remote.py) The ctest entries whose digests are the Mac's: a remote check runs them on macOS and the
+# rest on Linux. A regex a line, a comment after #. On Linux x64 the lab's readings drift within their instruments'
+# resolution (glibc's libm against Apple's: the determinism probe, determinism.yml), and a digest pinned to the Mac's
+# record moves with them.
+demo_record                  # the demo's record, digest for digest
+pressure_session             # the pressure session's
+session_record               # a session's record
+^sessions                    # every session against its record
+lab_tests\.state\.           # test_state.cpp: the lab's pinned digests
+verify_golden\.              # (Stage 204) verify's golden records
+lab_tests\.record\.          # test_record.cpp: a record's readings held to the Mac's (2026-12-05, Linux: kept.moved)
+lab_tests\.tables\.          # test_tables.cpp: the tables' digests as recorded
+# (and every entry that needs a fixture one of these sets up, tools/remote.py mac_closure: the demo's, lab.14, optics.11)

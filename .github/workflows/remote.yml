@@ -1,0 +1,178 @@
+# (Stage 210, docs/WORKFLOW.md "Remote runs") A session's run on GitHub's runners instead of its machine
+# (tools/remote.py): a worktree pushed as refs/heads/run/<branch>/<sha>, its request in .remote/request.json. Each OS
+# the request goes to (Linux x64 for what checks, macOS arm64 for what writes a record or holds the Mac's digests)
+# builds once and plans its shards; each shard runs on a kit of that build; `collect` gathers what every shard made
+# into the artifact `remote` (summary.md, each shard's log and files), says the outcome and deletes the run's ref.
+name: remote
+on:
+  push:
+    branches: ["run/**"]
+
+permissions:
+  contents: write   # (collect deletes the run's ref)
+  actions: read
+
+env:
+  GATE_QUEUE: "0"
+  GATE_IMPACT: "0"
+  GATE_CACHE: "0"
+  CHEM_PACE_CPU: "off"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.plan.outputs.linux }}
+      macos: ${{ steps.plan.outputs.macos }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .remote
+            tools
+      - id: plan
+        run: python3 -I tools/remote.py plan
+
+  build-linux:
+    needs: plan
+    if: needs.plan.outputs.linux == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      shards: ${{ steps.build.outputs.shards }}
+      empty: ${{ steps.build.outputs.empty }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-linux
+      - id: build
+        run: python3 -I tools/remote.py build linux
+      - name: kit
+        run: |
+          tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
+            --exclude=compile_commands.json $(ls -d native/build-core native/build-asan 2>/dev/null) .ci/plan.json
+          ls -la .ci/kit.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-linux
+          path: .ci/kit.tgz
+          retention-days: 1
+
+  build-macos:
+    needs: plan
+    if: needs.plan.outputs.macos == 'true'
+    runs-on: macos-26
+    timeout-minutes: 90
+    outputs:
+      shards: ${{ steps.build.outputs.shards }}
+      empty: ${{ steps.build.outputs.empty }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tree
+        run: python3 -I -c "import json; r=json.load(open('.remote/request.json')); print('tree=' + ('asan' if r.get('asan') else 'core'))" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-mac
+        with:
+          tree: ${{ steps.tree.outputs.tree }}
+      - id: build
+        run: python3 -I tools/remote.py build macos
+      - name: kit
+        run: |
+          tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
+            --exclude=compile_commands.json $(ls -d native/build-core native/build-asan 2>/dev/null) .ci/plan.json
+          ls -la .ci/kit.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-macos
+          path: .ci/kit.tgz
+          retention-days: 1
+
+  shard-linux:
+    needs: build-linux
+    if: needs.build-linux.outputs.empty == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        index: ${{ fromJSON(needs.build-linux.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true  # (godot_api_matches_binary reads godot-cpp's extension_api-*.json)
+      - uses: ./.github/actions/setup-linux
+        with:
+          ccache: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: kit-linux
+          path: .ci
+      - run: tar -xzf .ci/kit.tgz
+      - run: python3 -I tools/remote.py shard linux ${{ matrix.index }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-linux-${{ matrix.index }}
+          path: .ci/out
+          retention-days: 7
+
+  shard-macos:
+    needs: build-macos
+    if: needs.build-macos.outputs.empty == 'false'
+    runs-on: macos-26
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        index: ${{ fromJSON(needs.build-macos.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - run: echo "CHEM_CI_IMAGE=${ImageOS:-mac}-${ImageVersion:-0}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: kit-macos
+          path: .ci
+      - run: tar -xzf .ci/kit.tgz
+      - run: python3 -I tools/remote.py shard macos ${{ matrix.index }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-macos-${{ matrix.index }}
+          path: .ci/out
+          retention-days: 7
+
+  collect:
+    needs: [plan, build-linux, build-macos, shard-linux, shard-macos]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: out-*
+          path: .ci/remote
+      - id: collect
+        env:
+          SHARDS_LINUX: ${{ needs.build-linux.outputs.empty == 'false' && needs.build-linux.outputs.shards || '[]' }}
+          SHARDS_MACOS: ${{ needs.build-macos.outputs.empty == 'false' && needs.build-macos.outputs.shards || '[]' }}
+          BUILD_LINUX: ${{ needs.build-linux.result }}
+          BUILD_MACOS: ${{ needs.build-macos.result }}
+        run: mkdir -p .ci/remote && python3 -I tools/remote.py collect .ci/remote
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remote
+          path: .ci/remote
+          retention-days: 7
+      - name: the run's ref deleted
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/${{ github.ref_name }}" || true

@@ -14,6 +14,11 @@ set -uo pipefail
 [ $# -lt 2 ] && { echo "usage: tools/qos.sh utility|background|none COMMAND..." >&2; exit 2; }
 class=$1
 shift
+# (Stage 210) the class checked on every OS: off macOS an unknown one ran as none (Linux's runners, the qos entry)
+case "$class" in
+utility | background | none | "") ;;
+*) echo "tools/qos.sh: no class '$class' (utility, background, none)" >&2; exit 2 ;;
+esac
 if [ "$(uname -s)" = Darwin ] && command -v taskpolicy > /dev/null 2>&1; then
 	case "$class" in
 	utility) exec taskpolicy -c utility "$@" ;;
