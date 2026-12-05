@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 203; a report's answer from the notebook, the lints, the unknowns' sweep)
+## 0.203.0 (2026-12-05, Stage 203; a report's answer from the notebook, the lints, the unknowns' sweep)
 
 - `docs/TDD_203_UNKNOWNS.md` (GAME_SPEC §13.7, A report's answer, The lints, The unknowns' sweep; the roadmap's T-ED-2;
   R-ED-5). Every digest and record as it was. The tutorial format gains `answer` (its printed schema with it).
