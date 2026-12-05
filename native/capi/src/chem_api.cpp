@@ -9,6 +9,7 @@
 #include "lab/play.hpp"
 #include "lab/record.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 
 #include <algorithm>
 
@@ -779,6 +780,58 @@ cg_status cg_ui_experiments(cg_ui *ui, const char *catalogue_json, cg_read_file 
 		return ui->ui->experiments(catalogue_json, why, reader) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
 	} catch (const std::exception &e) {
 		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+const char *cg_verify(const char *catalogue_json, cg_read_file read, void *user, const char *id, const char *modes) {
+	if (catalogue_json == nullptr) {
+		fail(CG_ERR_INVALID_ARGUMENT, "cg_verify: null catalogue");
+		return nullptr;
+	}
+	try {
+		std::function<std::optional<std::string>(const std::string &)> reader;
+		if (read != nullptr) {
+			reader = [&](const std::string &path) -> std::optional<std::string> {
+				const char *text = read(user, path.c_str());
+				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
+			};
+		}
+		lab::VerifyOptions options;
+		if (modes != nullptr) {
+			options.modes.clear();
+			std::string list = modes;
+			for (size_t at = 0; at <= list.size();) {
+				const size_t comma = std::min(list.find(',', at), list.size());
+				const std::string mode = list.substr(at, comma - at);
+				if (mode == "strict") {
+					options.modes.push_back(lab::VerifyMode::Strict);
+				} else if (mode == "person") {
+					options.modes.push_back(lab::VerifyMode::Person);
+				} else if (mode == "free") {
+					options.modes.push_back(lab::VerifyMode::Free);
+				} else {
+					fail(CG_ERR_INVALID_ARGUMENT, ("cg_verify: a mode is strict, person or free, not \"" + mode + "\"").c_str());
+					return nullptr;
+				}
+				at = comma + 1;
+			}
+		}
+		std::vector<std::string> ids;
+		if (id != nullptr) {
+			ids.emplace_back(id);
+		}
+		std::vector<lab::Verified> verified;
+		std::string why;
+		if (!lab::verify(catalogue_json, reader, ids, options, verified, why)) {
+			fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+			return nullptr;
+		}
+		thread_local std::string text;
+		text = lab::verified_json(verified);
+		return text.c_str();
+	} catch (const std::exception &e) {
+		fail(CG_ERR_INTERNAL, e.what());
+		return nullptr;
 	}
 }
 

@@ -16,6 +16,7 @@ int schema(int argc, char **argv); // schema.cpp (Stage 143)
 int state(int argc, char **argv); // schema.cpp (Stage 177)
 int record(int argc, char **argv); // replay.cpp (Stage 186)
 int replay(int argc, char **argv); // replay.cpp (Stage 186)
+int verify(int argc, char **argv); // verify.cpp (Stage 199)
 
 namespace {
 
@@ -55,7 +56,9 @@ int usage() {
 						 "  state                 the lab's state as declared: every record's fields, their members, their digest (Stage 177)\n"
 						 "  state SAVE...         each save loaded, saved again and loaded again: the same lab (Stage 177)\n"
 						 "  record BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, recorded as a journal (Stage 186)\n"
-						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n");
+						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n"
+						 "  verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--wait S] [--json]\n"
+						 "             each experiment's files checked and opened, its tutorial played to its end in each mode (Stage 199)\n");
 	return 2;
 }
 
@@ -89,6 +92,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "record") == 0) {
 		return record(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "verify") == 0) {
+		return verify(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "replay") == 0) {
 		return replay(argc - 2, argv + 2);

@@ -1,0 +1,103 @@
+#pragma once
+
+// (Stage 199, GAME_SPEC §13.7, Verified by playing; docs/TDD_199_VERIFY.md; the redesign's T-ED-2, R-ED-5) An
+// experiment verified by playing it: its files of their formats and opened, then its tutorial played to its end
+// through the screen by nothing but its own gestures, in three ways (strict, at a person's pace, free), every
+// invariant checked; a run fails on a gesture whose thing is not on the screen or that is refused, a step that never
+// passes, a clock that stands while no gesture is due, a failed invariant or tutorial, totals not conserved, and a
+// report whose truth cannot be worked out at the end. The pupil that plays it is the tests' (Stage 41), moved here.
+#include "lab/play.hpp"
+#include "lab/tutorial.hpp"
+#include "lab/ui.hpp"
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace lab {
+
+// A pupil (GAME_SPEC §13.2): a screen with a tutorial, played with the pointer and nothing but the tutorial's own
+// gestures, at once or as a person plays. A gesture is false, with why (the step it was on named), where the thing
+// it names is not on the screen.
+struct Pupil {
+	std::unique_ptr<Ui> ui;
+
+	// the bench and the tutorial as text; null, with why, where either is refused
+	static std::unique_ptr<Pupil> open(std::string_view bench, std::string_view tutorial, bool strict, std::string &why);
+
+	const TutorialView &tutorial() const { return ui->tutorial()->view(); }
+	// " (step N: its title)", for a reason
+	std::string where() const;
+	bool at(const std::string &what, float &x, float &y, std::string &why);
+	bool click(const std::string &what, std::string &why);
+	bool drag(const std::string &what, const std::string &to, std::string &why);
+	void type(const std::string &text);
+	bool carried_onto_vessel(const std::string &id, const std::string &to) { return lab::carried_onto_vessel(*ui, id, to); }
+	// a paused clock (a timer fired) played on, as the card says
+	bool resume(std::string &why);
+	// a gesture at once
+	bool play(const TutorialGesture &g, std::string &why);
+	// a gesture as a person makes it: a second and a half to read and reach, the pointer moved across the screen frame
+	// by frame, the clock running
+	bool person(const TutorialGesture &g, std::string &why);
+	std::optional<ItemView> item(const std::string &id) const;
+	// a supply none of whose copies is out
+	bool supplied(const std::string &id) const;
+	// the step's checks not yet holding, with what they wait on
+	std::string open_checks() const;
+	// frames of `frame` s until `done`, at most `seconds` of the lab's time; false, with why, where it waits longer,
+	// where a strict screen's clock waits for a gesture its step's gestures did not make, or where the lab failed
+	bool watch(const std::function<bool()> &done, double seconds, double frame, std::string &why);
+	void frames(int n);
+	// where a person lets go: on an item, its middle; in the outbox, on whatever was handed in last
+	bool target(const std::string &what, float &x, float &y, std::string &why);
+	void move(float x0, float y0, float x1, float y1, bool down);
+	bool drawn(const std::string &text);
+};
+
+// The whole run, each step's gestures played at once and then the lab waited on (at most `wait_s` of the lab's time a
+// step, a third of a second's frame at a time); strict or free, as the screen is. false, with why, at the first
+// gesture missed or refused, the first wait too long or clock standing, a failed lab or tutorial. `played`: the
+// gestures played.
+bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nullptr);
+// The whole run as a person plays it: a second and a half before each gesture, the pointer moved across the screen,
+// then the card read every half second while the lab is waited on (at most `wait_s` a step); false, with why, as
+// follow_through, and where the clock stands while the step waits.
+bool play_as_person(Pupil &p, double wait_s, std::string &why, int *played = nullptr);
+
+enum class VerifyMode { Strict, Person, Free };
+const char *verify_mode_name(VerifyMode mode);
+
+struct VerifyOptions {
+	std::vector<VerifyMode> modes{ VerifyMode::Strict, VerifyMode::Person, VerifyMode::Free };
+	double wait_s = 7200.0; // the longest a step is waited on, of the lab's time
+};
+
+struct VerifyRun {
+	VerifyMode mode = VerifyMode::Strict;
+	bool ok = false;
+	std::string why; // where it failed ("" where it passed)
+	int gestures = 0;
+	double seconds = 0.0; // of the lab's time it took
+};
+
+struct Verified {
+	std::string id;
+	bool ok = false;
+	std::vector<std::string> problems; // the static checks' (its files, the catalogue's)
+	std::vector<VerifyRun> runs; // one a mode asked for, where it has a tutorial and its files opened
+};
+
+// The experiments of a catalogue ("chem-experiments/1", its files by their paths read by `read`, as Ui::experiments
+// takes them): the catalogue opened whole (its own checks), then each experiment named in `ids` (all of them where
+// none is named) verified. false, with why, where the catalogue is not one or names no such experiment.
+bool verify(std::string_view catalogue_json, const std::function<std::optional<std::string>(const std::string &path)> &read, const std::vector<std::string> &ids,
+		const VerifyOptions &options, std::vector<Verified> &out, std::string &why);
+// what verify found, as JSON ({"ok": ..., "experiments": [{"id", "ok", "problems", "runs": [{"mode", "ok", "why",
+// "gestures", "seconds"}]}]})
+std::string verified_json(const std::vector<Verified> &verified);
+
+} // namespace lab

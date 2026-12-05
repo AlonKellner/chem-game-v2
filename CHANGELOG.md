@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 199; an experiment verified by playing it)
+
+- `docs/TDD_199_VERIFY.md` (GAME_SPEC §13.7, Verified by playing; the roadmap's T-ED-2, its second part; R-ED-5). **No
+  behaviour changes:** every digest, record and format as it was.
+- **`lab/verify.hpp`**: the pupil that plays a tutorial by its own gestures, moved into the game from the tests, and
+  `verify`, which checks and opens a catalogue's experiments and plays each tutorial to its end. The modes are strict, at
+  a person's pace, and free. A run fails on a gesture missed or refused, a step that never passes, a clock that stands,
+  a failed invariant or tutorial, totals not conserved, or a report truth not worked out at the end.
+- `chem_tool verify [ID...] [--modes ...|--static] [--json]` (ctest `chem_tool_verify`), `cg_verify` (C API). The
+  experiments' tests play through the same pupil.
 ## 0.198.0 (2026-12-05, Stage 198; a lab written back as a bench)
 
 - `docs/TDD_198_BENCH_WRITTEN_BACK.md` (GAME_SPEC §13, A bench written back; §18 D8; the roadmap's T-ED-2, its first

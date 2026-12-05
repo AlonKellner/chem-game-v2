@@ -72,7 +72,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
 | T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage**. Stage 143 (`docs/TDD_143_FORMATS.md`) | M | — | R-ED-4 |
-| T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call). Stage 198 (`docs/TDD_198_BENCH_WRITTEN_BACK.md`): `Lab::bench()`, the bench as opened with the commands taken since in its setup, opening to the same lab (D8); `chem_tool verify` is Stage 199 | M | T-ED-1 | R-ED-1, R-ED-5 |
+| T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call). Stage 198 (`docs/TDD_198_BENCH_WRITTEN_BACK.md`): `Lab::bench()`, the bench as opened with the commands taken since in its setup, opening to the same lab (D8). Stage 199 (`docs/TDD_199_VERIFY.md`): `lab/verify.hpp` (the pupil moved into the game), `chem_tool verify` playing each experiment strict, at a person's pace and free, `cg_verify`; the reference answer, the unknowns' sweep and the lints are Stage 202, the golden record Stage 203 | M | T-ED-1 | R-ED-1, R-ED-5 |
 | T-ED-3 | File-declared limits (`"limits"`, applied while the file is open), per-student seeds; a teacher mode only if needed | M | T-ED-1 | R-ED-7, R-ED-8, R-TEACH-1 |
 | T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |
 | T-ED-5 | Packs: `chem-pack/1`, `user://packs/`, migrations | M | T-ED-2 | R-ED-6 |

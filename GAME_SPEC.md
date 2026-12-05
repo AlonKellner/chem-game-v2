@@ -5229,6 +5229,30 @@ stand on.
   prediction; the notebook and the plot are Stage 54's). The first-year curriculum's experiments, each with what it needs, are listed in
   `docs/CURRICULUM.md`.
 
+- **Verified by playing** (Stage 199, `docs/TDD_199_VERIFY.md`; `lab/verify.hpp`, `chem_tool verify`, `cg_verify`).
+  An experiment is verified in two parts:
+  - **Its files.** The catalogue is opened whole, as a screen opens it. Each experiment's bench must be readable and
+    open.
+  - **Its tutorial played to its end**, through the screen, by nothing but its own gestures (the pupil the tests
+    play by, §13.2), in each of three ways:
+    - strict, each step's gestures made at once;
+    - at a person's pace (a second and a half to read and reach, the pointer moved across the screen);
+    - free.
+
+    Every invariant is checked on every step.
+
+  A run fails on any of these:
+  - a gesture whose thing is not on the screen, or a gesture refused;
+  - a step that does not pass within its wait (two hours of the lab's time unless asked otherwise);
+  - a clock that stands while no gesture is due;
+  - a failed invariant, or a failed tutorial;
+  - totals not what they were at the start;
+  - a report whose truth (or a choice's) cannot be worked out at the end.
+
+  An experiment with no tutorial, and a scene, is verified by its files alone. The experiments' tests play through
+  the same pupil. The reference student's answer, the unknowns' sweep and the lints come in Stage 202; a golden
+  record comes in Stage 203.
+
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
 
