@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 218; the instructor in the game: a class read by replay over the bench, each student watched from any moment)
+## 0.219.2 (2026-12-05, Stage 218; the instructor in the game: a class read by replay over the bench, each student watched from any moment)
 
 - `docs/TDD_218_INSTRUCTOR.md` (GAME_SPEC §13.9 The instructor in the game; §18 D13, D11 extended; the roadmap's
   T-EXP-6 part 2, R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: the lab moves nowhere; the
