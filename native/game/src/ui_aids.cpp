@@ -751,7 +751,7 @@ auto Ui::Impl::paint_export_panel() -> void {
 	rect_fill(box, PANEL_FILL);
 	outline(box, GLASS, 1);
 	text(box.x + 12, box.y + 22, "save which formats", DIM, 14);
-	static const char *const LABELS[] = { "lab report: HTML (a browser; Word opens it)", "lab report: Markdown", "lab report: LaTeX", "data: CSV (a spreadsheet)", "data: JSON",
+	static const char *const LABELS[] = { "lab report: Word", "lab report: HTML (a browser)", "lab report: Markdown", "lab report: LaTeX", "data: CSV (a spreadsheet)", "data: JSON",
 		"the plot: SVG" };
 	for (int k = 0; k < EXPORT_FORMAT_COUNT; ++k) {
 		button(notebook_rect(std::string("format:") + EXPORT_FORMATS[k]), std::string(export_on[static_cast<size_t>(k)] ? "[x] " : "[ ] ") + LABELS[k], export_on[static_cast<size_t>(k)], 13);

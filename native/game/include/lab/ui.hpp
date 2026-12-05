@@ -182,6 +182,10 @@ public:
 	// clock. Steps pass by the state either way, and a failure fails the run either way. The mode is the
 	// screen's: it stays through a reset and another experiment.
 	void set_strict(bool strict);
+	// (Stage 197) The host's optical pass still compiling for its GPU: READY of TOTAL passes so far. A note over the
+	// screen while READY < TOTAL (what is drawn by a pass not yet compiled shows the plainer pass's picture); none once
+	// every one is, or with TOTAL 0.
+	void set_preparing(int32_t ready, int32_t total);
 	bool strict() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be
@@ -291,7 +295,7 @@ public:
 	// The set the notebook's "export" button asked for, once, for the host to write; empty when it was not pressed
 	// since the last call
 	std::vector<exports::File> take_exports();
-	// (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves, each a file's extension: "html", "md",
+	// (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves, each a file's extension: "docx" (Stage 206), "html", "md",
 	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
 	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
 	static const std::vector<std::string> &export_format_names();

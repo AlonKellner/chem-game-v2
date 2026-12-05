@@ -100,7 +100,7 @@ TEST_CASE("submission: the notebook's submit makes a bundle of the journal to it
 		names.push_back(e.name);
 	}
 	CHECK(names.front() == "manifest.json");
-	for (const char *name : { "journal.jsonl", "lab-report.html", "lab-report.md", "lab-report.tex", "notebook.csv", "resume.json" }) {
+	for (const char *name : { "journal.jsonl", "lab-report.docx", "lab-report.html", "lab-report.md", "lab-report.tex", "notebook.csv", "resume.json" }) {
 		CHECK_MESSAGE(std::find(names.begin(), names.end(), name) != names.end(), name);
 	}
 	// the journal to its mark: the frames after the press are not the submission's
@@ -118,6 +118,8 @@ TEST_CASE("submission: D10's self-test: a report's line edited (its hash made to
 	std::string why;
 	CHECK_FALSE(lab::verify_submission(changed(s.bundle, "lab-report.md", "## Procedure", "## Method", true), {}, checked, why));
 	CHECK_MESSAGE(why.find("lab-report.md: not what the replay makes") != std::string::npos, why);
+	CHECK_FALSE(lab::verify_submission(changed(s.bundle, "lab-report.docx", ">Procedure<", ">Procedura<", true), {}, checked, why)); // (Stage 206)
+	CHECK_MESSAGE(why.find("lab-report.docx: not what the replay makes") != std::string::npos, why);
 	CHECK_FALSE(lab::verify_submission(changed(s.bundle, "notebook.csv", "index", "Index", false), {}, checked, why));
 	CHECK_MESSAGE(why.find("notebook.csv: not as its manifest says") != std::string::npos, why);
 	CHECK_FALSE(lab::verify_submission(changed(s.bundle, "journal.jsonl", "\"supply\":\"jar\"", "\"supply\":\"flask\"", true), {}, checked, why));

@@ -59,7 +59,9 @@ void Ui::Impl::submit() {
 		s.title = catalogue[static_cast<size_t>(shown_k)].title;
 	}
 	const doc::Document report = lab_report();
-	s.files = { { "lab-report.html", doc::html(report) }, { "lab-report.md", doc::markdown(report) }, { "lab-report.tex", doc::latex(report) } };
+	for (const char *format : doc::REPORT_FORMATS) { // (Stage 206: Word's too)
+		s.files.push_back({ std::string("lab-report.") + format, doc::written(report, format) });
+	}
 	for (exports::File &f : make_exports()) {
 		s.files.push_back(std::move(f));
 	}

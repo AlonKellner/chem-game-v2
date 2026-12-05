@@ -426,13 +426,13 @@ auto Ui::Impl::chosen_exports() const -> std::vector<exports::File> {
 		return false;
 	};
 	std::vector<exports::File> out;
-	if (on(".html") || on(".md") || on(".tex")) {
-		const doc::Document report = lab_report();
-		for (exports::File f : std::vector<exports::File>{ { "lab-report.html", {} }, { "lab-report.md", {} }, { "lab-report.tex", {} } }) {
-			if (on(f.name)) {
-				f.text = f.name.ends_with(".html") ? doc::html(report) : f.name.ends_with(".md") ? doc::markdown(report) : doc::latex(report);
-				out.push_back(std::move(f));
+	std::optional<doc::Document> report; // (made once, where a format of it is chosen)
+	for (const char *format : doc::REPORT_FORMATS) {
+		if (on(std::string(".") + format)) {
+			if (!report) {
+				report = lab_report();
 			}
+			out.push_back({ std::string("lab-report.") + format, doc::written(*report, format) });
 		}
 	}
 	for (exports::File &f : make_exports()) {

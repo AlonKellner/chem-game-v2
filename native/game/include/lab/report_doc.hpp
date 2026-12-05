@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -68,8 +69,19 @@ std::string quantity_text(const Quantity &q);
 // its value and uncertainty, rounded alike (GUM: the uncertainty to two significant figures, the value to its place)
 std::pair<std::string, std::string> rounded(double value, double u);
 
+// the fitted line as a caption gives it ("y = 2.5 x + 0.1, R² = 0.99987, n = 6"); "" without a fit
+std::string fit_equation(const exports::Plot &p);
+
 std::string markdown(const Document &d); // GitHub's: tables with pipes, figures as their SVG files beside it
 std::string html(const Document &d); // one file: its style inline, each figure an inline SVG
 std::string latex(const Document &d); // article: booktabs, siunitx's \num, pgfplots drawn from the figures' data
+// (Stage 206) Word (Office Open XML, transitional): the package's bytes, each figure Word's own chart from its data with
+// the data as a workbook beside it; the same bytes from the same document
+std::string docx(const Document &d);
+// (Stage 206) the lab report's formats, as their files' extensions, and a document written in one (bytes; "" another)
+inline constexpr const char *REPORT_FORMATS[] = { "docx", "html", "md", "tex" };
+std::string written(const Document &d, std::string_view format);
+// a plot's points (and its fit's two ends) as a workbook of one sheet, the bytes of an .xlsx: a chart's data in Word
+std::string xlsx_of(const exports::Plot &plot);
 
 } // namespace lab::doc

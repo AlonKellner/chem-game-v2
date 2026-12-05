@@ -4,6 +4,7 @@
 # the Makefile runs this (quietly; it does something only when a driver is missing or changed).
 #   tables  tools/merge_tables.py: the data's JSON merged by value, main's first
 #   golden  tools/merge_golden.sh: a session's record kept and marked for re-recording on the merged build
+#   keep    (Stage 204) ours kept: an experiment's golden record, which its check holds the merged build to by its readings
 # CHANGELOG.md is merged by git's own union driver (no registration).
 #
 # The drivers run from a copy in the git directory every worktree shares (its chem-drivers/), not from a worktree's
@@ -28,6 +29,7 @@ want() { # name, description, driver
 }
 want tables "the data's JSON merged by value (tools/merge_tables.py)" "python3 -I '$dest/merge_tables.py' %O %A %B %P"
 want golden "a session's record kept, marked for re-recording (tools/merge_golden.sh)" "'$dest/merge_golden.sh' %O %A %B %P"
+want keep "ours kept: an experiment's golden record, held to by its readings (Stage 204)" "true"
 # a new worktree's godot-cpp (the extension's build and the godot_api check read it): from the clone's own modules
 if [ -f .gitmodules ] && [ ! -f native/extern/godot-cpp/CMakeLists.txt ]; then
 	git submodule update --init --quiet native/extern/godot-cpp && echo "setup_git: godot-cpp checked out"

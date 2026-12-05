@@ -61,8 +61,8 @@ struct Pupil {
 // The whole run, each step's gestures played at once and then the lab waited on (at most `wait_s` of the lab's time a
 // step, a third of a second's frame at a time); strict or free, as the screen is. false, with why, at the first
 // gesture missed or refused, the first wait too long or clock standing, a failed lab or tutorial. `played`: the
-// gestures played.
-bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nullptr);
+// gestures played. (Stage 204) `passed`: told each step's index and title as it passes.
+bool follow_through(Pupil &p, double wait_s, std::string &why, int *played = nullptr, const std::function<void(int step, const std::string &title)> &passed = {});
 // The whole run as a person plays it: a second and a half before each gesture, the pointer moved across the screen,
 // then the card read every half second while the lab is waited on (at most `wait_s` a step); false, with why, as
 // follow_through, and where the clock stands while the step waits.
@@ -76,6 +76,9 @@ struct VerifyOptions {
 	// (Stage 203) the unknowns' sweep: each range at its low end, middle and high end, each one_of entry, the others at
 	// their middle or first entry, each played strict
 	bool unknowns = false;
+	// (Stage 204) the strict run's golden record: after each step its digest and what instruments read, at the end the
+	// report's truths and answers
+	bool record = false;
 	double wait_s = 21600.0; // the longest a step is waited on, of the lab's time (six hours: alum's cooling takes over five)
 };
 
@@ -87,6 +90,9 @@ struct VerifyRun {
 	double seconds = 0.0; // of the lab's time it took
 	std::vector<std::string> warnings; // (Stage 203) a tolerance tighter than the readings support
 	std::string point; // (Stage 203) the sweep's: its unknown and where in its range ("" the bench as it is)
+	// (Stage 204) its golden record (the strict run's, asked for): a line a step ({"i", "do", "step", "digest"}) and its
+	// readings (lab/record.hpp's lines), the last line the report's
+	std::vector<std::string> digests, readings;
 };
 
 struct Verified {
@@ -102,6 +108,13 @@ struct Verified {
 // none is named) verified. false, with why, where the catalogue is not one or names no such experiment.
 bool verify(std::string_view catalogue_json, const std::function<std::optional<std::string>(const std::string &path)> &read, const std::vector<std::string> &ids,
 		const VerifyOptions &options, std::vector<Verified> &out, std::string &why);
+// (Stage 204) a run's golden record against the one kept (its digests' and its readings' texts, a line each): 0 the
+// same digest for digest; 3 a digest moved with every reading within its resolution of the record's (the outcome as
+// it was); 1 a reading beyond it, or records not to be compared (a step more or less). `report`: what moved, to read.
+int golden_compare(const VerifyRun &run, std::string_view digests, std::string_view readings, std::string &report);
+// the record's texts as files hold them
+std::string golden_text(const std::vector<std::string> &lines);
+
 // what verify found, as JSON ({"ok": ..., "experiments": [{"id", "ok", "problems", "warnings", "runs": [{"mode", "ok",
 // "why", "gestures", "seconds", "point"?}]}]})
 std::string verified_json(const std::vector<Verified> &verified);

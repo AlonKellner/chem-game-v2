@@ -512,8 +512,9 @@ public:
 	// (Stage 178) `pinned`: the heat solve takes each cell with the share of its heat its transforms hid in the last
 	// step, and a cell so held may be warmed by this much of its driving difference a step (below 0: as built,
 	// chem::GUIDE_PINNED; 0: no share is taken, the hidden heat counted in full as until then)
+	// (Stage 195) `gas`: the share a gas may change by a step (below 0: `share` as GUIDE_GAS is to GUIDE_SHARE)
 	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0, int gas_of_whole = -1, double rate = -1.0, double measured = -1.0,
-			double pinned = -1.0);
+			double pinned = -1.0, double gas = -1.0);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.
@@ -558,11 +559,13 @@ public:
 	// (Stage 174, GAME_SPEC §13, A hand's pace) The tilt (0 to 1, a share of its full tilt) at which a vessel held
 	// over another lets `ml_s` run over its lip as it is filled now (its law's own, with its lip let go): what a hand
 	// that means to pour at that rate turns it to. 1 where no tilt gives so much; under nought where it is held over
-	// nothing or is no glassware.
-	double pour_tilt(const std::string &id, double ml_s) const;
-	// (Stage 174) The least tilt at which what a vessel held over another holds first leaves over its lip, its liquid
-	// or its powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the
-	// pouring place ends. 1 where nothing leaves at any tilt; under nought as pour_tilt's.
+	// nothing or is no glassware. (Stage 207) `near`: where to look first (the tilt it gave a moment ago: a hand's
+	// rate changes little from one frame to the next), so that it asks the vessel's law at a few tilts, not forty.
+	double pour_tilt(const std::string &id, double ml_s, double near = -1.0) const;
+	// (Stage 174) The tilt at which what a vessel held over another first leaves over its lip, its liquid or its
+	// powder, its lip as it is now (a dry lip holds a puddle's thickness back): where a hand's turn to the pouring
+	// place ends. (Stage 207) To a 65,536th of the full tilt, on the side at which nothing leaves yet. 1 where nothing
+	// leaves at any tilt; under nought as pour_tilt's.
 	double pour_starts(const std::string &id) const;
 	// An item from the inside (GAME_SPEC §13.6): its composition, its flows in
 	// the last step, its reactions and what limits each.
