@@ -476,7 +476,7 @@ auto Lab::Impl::air_lands() -> void {
 	}
 }
 
-double Lab::pour_tilt(const std::string &id, double ml_s) const {
+double Lab::pour_tilt(const std::string &id, double ml_s, double near) const {
 	for (const Item &item : impl_->items) {
 		if (item.id != id) {
 			continue;
@@ -492,13 +492,85 @@ double Lab::pour_tilt(const std::string &id, double ml_s) const {
 			turned.tilt = tilt;
 			return impl_->by_hand(turned, *g).runs_ml_s;
 		};
-		if (!(runs_at(1.0) > ml_s)) {
-			return 1.0;
+		// (Stage 207) the least tilt that lets more than `ml_s` run, to TILT_WITHIN (a ten-thousandth of a degree): the
+		// rate rises with the tilt, so it lies between a tilt that lets no more run and one that lets more. Each tilt
+		// asked builds the vessel's volumes at that tilt (contents::plain_pour's table, 129 levels): forty halvings a
+		// frame were 30 ms of a hand's frame. Bracketed from `near` and closed in on by false position (Illinois's: the
+		// end kept twice has its value halved), halving where that would not move: four or five tilts a frame.
+		constexpr double TILT_WITHIN = 1.0e-6;
+		double lo = 0.0, hi = 1.0, f_lo = 0.0, f_hi = 0.0;
+		bool lo_known = false, hi_known = false;
+		if (near > 0.0 && near < 1.0) {
+			const double f = runs_at(near) - ml_s;
+			double step = 1.0 / 128.0;
+			if (f > 0.0) {
+				hi = near;
+				f_hi = f;
+				hi_known = true;
+				for (;;) { // down until it lets no more run
+					const double at = hi - step;
+					if (!(at > 0.0)) {
+						break;
+					}
+					const double at_f = runs_at(at) - ml_s;
+					if (!(at_f > 0.0)) {
+						lo = at;
+						f_lo = at_f;
+						lo_known = true;
+						break;
+					}
+					hi = at;
+					f_hi = at_f;
+					step *= 4.0;
+				}
+			} else {
+				lo = near;
+				f_lo = f;
+				lo_known = true;
+				for (;;) { // up until it lets more run
+					const double at = lo + step;
+					if (!(at < 1.0)) {
+						break;
+					}
+					const double at_f = runs_at(at) - ml_s;
+					if (at_f > 0.0) {
+						hi = at;
+						f_hi = at_f;
+						hi_known = true;
+						break;
+					}
+					lo = at;
+					f_lo = at_f;
+					step *= 4.0;
+				}
+			}
 		}
-		double lo = 0.0, hi = 1.0;
-		for (int i = 0; i < 40; ++i) {
-			const double mid = 0.5 * (lo + hi);
-			(runs_at(mid) > ml_s ? hi : lo) = mid;
+		if (!hi_known) {
+			f_hi = runs_at(1.0) - ml_s;
+			if (!(f_hi > 0.0)) {
+				return 1.0; // (no tilt lets so much run)
+			}
+		}
+		int kept = 0; // which end was kept last: -1 the low, +1 the high
+		for (int i = 0; i < 80 && hi - lo > TILT_WITHIN; ++i) {
+			double mid = 0.5 * (lo + hi);
+			if (lo_known && f_lo < 0.0) {
+				const double cut = (lo * f_hi - hi * f_lo) / (f_hi - f_lo);
+				mid = cut > lo && cut < hi ? cut : mid;
+			}
+			const double f = runs_at(mid) - ml_s;
+			if (f > 0.0) {
+				hi = mid;
+				f_hi = f;
+				f_lo *= kept == -1 ? 0.5 : 1.0;
+				kept = -1;
+			} else {
+				lo = mid;
+				f_lo = f;
+				lo_known = true;
+				f_hi *= kept == 1 ? 0.5 : 1.0;
+				kept = 1;
+			}
 		}
 		return hi;
 	}
@@ -535,12 +607,15 @@ double Lab::pour_starts(const std::string &id) const {
 		if (!leaves(1.0)) {
 			return 1.0;
 		}
+		// (Stage 207: to a 65,536th of the full tilt, a seventh of a thousandth of a degree, and on the side at which
+		// nothing leaves yet, so that a hand there holds it at its lip; each tilt asked builds the vessel's volumes at
+		// it, and forty of them were a 30 ms frame at the press)
 		double lo = 0.0, hi = 1.0;
-		for (int i = 0; i < 40; ++i) {
+		for (int i = 0; i < 16; ++i) {
 			const double mid = 0.5 * (lo + hi);
 			(leaves(mid) ? hi : lo) = mid;
 		}
-		return hi;
+		return lo;
 	}
 	return -1.0;
 }

@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 207; a hand's pour asks its vessel's law at a few tilts, not forty)
+
+- `docs/TDD_207_POUR_SEARCH.md` (the T-LIQ track; GAME_SPEC §13 A hand's pace). **No behaviour changes**: the lab's
+  law and every digest as they were. Stage 174 left a strong pour at 37 ms a frame on the GPU; it was not the GPU's:
+  a hand's pour asked the tilt its vessel's law gives the rate it means by forty halvings a frame, each tilt building
+  the vessel's volumes afresh (5,300 integrals, 30 ms of the CPU a frame). `Lab::pour_tilt` now looks from where it
+  was a moment ago (`near`) and closes in by false position: four or five tilts a frame, to a millionth of the full
+  tilt; `Lab::pour_starts` sixteen halvings, on the side at which nothing leaves yet. A pouring frame on the GPU 14.7
+  ms where it was 39.2 (settled 5.1). New: `contents::pour_tables_built()`; `plain_pour` keeps eight tables.
+
 ## 0.202.4 (2026-12-05, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
 
 - `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops and The air between, §12.3 The air between, §13 A hand's pace, §6;
