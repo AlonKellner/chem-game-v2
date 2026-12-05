@@ -62,6 +62,10 @@ and a file in it differs). Nothing else is read from it.
 
 ## 3. Invariants
 
+Where an event's frame is: the frames played before the record that made it (a press, or a frame). Sought there,
+the replay shows the moment before it; its next frame shows it. So a watch opens paused just before the moment, and
+play shows it happen.
+
 **D11 extended (Stage 218)**: a class read a little each frame is the class read at once: `class.csv`, `items.csv` and
 `class.html` the same byte for byte whatever the budget. **D12 (Stage 218): watching is the analysis's moment.** A step
 or event watched seeks the replay to the frame where the analysis saw it: there, the replaying screen shows what the
@@ -73,9 +77,18 @@ it).
 
 | Phase | Topic | Status |
 |---|---|---|
-| 218.1 | `SubmissionCheck`; `analytics::Reading`, `Class`; frames on steps and events; D11 extended | |
-| 218.2 | The menu's entry, the class panel, a student, watching asked; the C API | |
-| 218.3 | The Godot host: the folder, the submissions read, watching and back; GUT | |
+| 218.1 | `SubmissionCheck`; `analytics::Reading`, `Class`; frames on steps and events; D11 extended | Done |
+| 218.2 | The menu's entry, the class panel, a student, watching asked; the C API | Done |
+| 218.3 | The Godot host: the folder, the submissions read, watching and back; GUT | Done |
 | 218.4 | GAME_SPEC §13.9, §18 D12; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |
 
 ## Open
+
+- A watch seeks from the journal's start (`ScreenReplay::seek`: forward, record by record): a long session's late
+  event takes as long to reach as its replay takes to play headless (some seconds for an hour). Seeking by the
+  journal's saves (`seek_by_saves`, D2) would be quicker where saves continue as their labs.
+- A row names its file; Stage 214 puts the student's id in the opened bench's limits (in the journal): a later stage
+  can name the student.
+- The class's mistakes, the instruments used and a procedure's deviation from a reference (the user's later choices).
+- The host's `open_class` once took its folder by reference to `class_folder_` and assigned it to itself: godot-cpp's
+  `String` emptied on self-assignment, and the class read nothing. By value now (found by the GUT test).

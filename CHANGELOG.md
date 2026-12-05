@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 218; the instructor in the game: a class read by replay over the bench, each student watched from any moment)
+
+- `docs/TDD_218_INSTRUCTOR.md` (GAME_SPEC §13.9 The instructor in the game; §18 D12, D11 extended; the roadmap's
+  T-EXP-6 part 2, R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: the lab moves nowhere; the
+  screen gains a panel whose presses are not journalled.
+  - The replays' "a class's submissions...": the host asks for a folder (the platform's dialog; headless, its
+    `class_folder`), every `.zip` in it read into the class, a little each frame (`SubmissionCheck`,
+    `analytics::Reading`, `analytics::Class`: within 6 ms a frame, the same byte for byte however it is cut).
+  - The class's panel over the bench: its table (paged), a student's items, the tutorial's steps as bars, the events.
+    A step or an event chosen: the student's journal opened as a visual replay, sought to that moment and paused;
+    "back to the lab" returns to the class. A submission not verified: why, counted nowhere, watched to where it
+    differs.
+  - The C API's class (`cg_ui_class_open`, `cg_ui_class_add`, `cg_ui_class_state`, `cg_ui_take_class_watch`,
+    `cg_ui_class_journal`, `cg_ui_class_close`, `cg_ui_take_class_asked`); the Godot host's `class_folder`.
+  - D12: watching is the analysis's moment (each step and event kept with its frame; sought there, the moment before
+    it, and a frame on the moment itself).
+
 ## 0.211.0 (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
 
 - `docs/TDD_211_ANALYTICS.md` (GAME_SPEC §13.9 What the instructor sees; §18 D11; the roadmap's T-EXP-6 part 1,
