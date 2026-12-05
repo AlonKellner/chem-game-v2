@@ -24,6 +24,8 @@ void well_formed(const lab::doc::Document &d) {
 	CHECK_MESSAGE(doc_check::html(html).empty(), doc_check::html(html));
 	CHECK_MESSAGE(doc_check::latex(tex).empty(), doc_check::latex(tex));
 	CHECK_MESSAGE(doc_check::markdown(md).empty(), doc_check::markdown(md));
+	const std::string word = lab::doc::docx(d); // (Stage 206)
+	CHECK_MESSAGE(doc_check::package(word).empty(), doc_check::package(word));
 }
 
 } // namespace
@@ -46,6 +48,10 @@ TEST_CASE("lab report: Beer and Lambert's experiment followed through: its title
 	CHECK(md.find("spectrophotometer") != std::string::npos);
 	CHECK(md.find("## Results") != std::string::npos);
 	CHECK(md.find("(the aim, in your words)") == std::string::npos);
+	// (Stage 206) its plot Word's own chart, the notebook's readings its points
+	const std::string word = lab::doc::docx(d);
+	CHECK(doc_check::part(word, "word/charts/chart1.xml").find("<c:scatterChart>") != std::string::npos);
+	CHECK(!doc_check::part(word, "word/embeddings/Microsoft_Excel_Worksheet1.xlsx").empty());
 }
 
 TEST_CASE("lab report: the cost play's, with no catalogue and nothing in the notebook: the blanks a student fills in; the pour by hand as one step (Stage 205: A1)") {

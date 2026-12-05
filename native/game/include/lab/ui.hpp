@@ -291,7 +291,7 @@ public:
 	// The set the notebook's "export" button asked for, once, for the host to write; empty when it was not pressed
 	// since the last call
 	std::vector<exports::File> take_exports();
-	// (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves, each a file's extension: "html", "md",
+	// (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves, each a file's extension: "docx" (Stage 206), "html", "md",
 	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
 	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
 	static const std::vector<std::string> &export_format_names();

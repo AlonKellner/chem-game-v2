@@ -954,6 +954,17 @@ const char *cg_ui_export_formats(cg_ui *ui) {
 	return ui->text.c_str();
 }
 
+const char *cg_ui_export_format_names(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text.clear();
+	for (const std::string &f : lab::Ui::export_format_names()) {
+		ui->text += (ui->text.empty() ? "" : ",") + f;
+	}
+	return ui->text.c_str();
+}
+
 cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats) {
 	if (ui == nullptr || formats == nullptr) {
 		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_set_export_formats: null argument");
@@ -976,14 +987,31 @@ const char *cg_ui_lab_report(cg_ui *ui, const char *format) {
 	try {
 		const std::string_view f(format);
 		if (f != "html" && f != "md" && f != "tex") {
-			return "";
+			return ""; // (the text formats': Word's is bytes, cg_ui_lab_report_file)
 		}
-		const lab::doc::Document d = ui->ui->lab_report();
-		ui->text = f == "html" ? lab::doc::html(d) : f == "md" ? lab::doc::markdown(d) : lab::doc::latex(d);
+		ui->text = lab::doc::written(ui->ui->lab_report(), f);
 		return ui->text.c_str();
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());
 		return "";
+	}
+}
+
+cg_status cg_ui_lab_report_file(cg_ui *ui, const char *format, const char **bytes, int64_t *size) {
+	if (ui == nullptr || format == nullptr || bytes == nullptr || size == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_lab_report_file: null argument");
+	}
+	try {
+		const std::string_view f(format);
+		if (std::find_if(std::begin(lab::doc::REPORT_FORMATS), std::end(lab::doc::REPORT_FORMATS), [&](const char *g) { return f == g; }) == std::end(lab::doc::REPORT_FORMATS)) {
+			return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_lab_report_file: not a format of the lab report's (docx, html, md, tex)");
+		}
+		ui->text = lab::doc::written(ui->ui->lab_report(), f);
+		*bytes = ui->text.data();
+		*size = static_cast<int64_t>(ui->text.size());
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
 	}
 }
 
