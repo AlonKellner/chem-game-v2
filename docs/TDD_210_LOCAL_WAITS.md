@@ -89,6 +89,15 @@ The runs over five minutes, by what they needed:
 | What | Push to its files here |
 |---|---|
 | `make remote CMD='native/build-core/chem_tool study cooling > $OUT/cooling.txt' OS=linux` (an edit's build of chem_tool from main's cache, then the study) | 1.7 min |
+| Every release entry on Linux (`tools/remote.py check --os linux --sparse 3`: 1,774 entries, the build, 8 shards of 150 to 655 entries, 270 to 527 s each) | 11.0 min (locally, under the day's load: 35 to 60 min) |
+
+What failed on Linux, and why (`tools/ci/mac_only.txt` from it):
+
+| Entries | Why |
+|---|---|
+| `demo_record`, `pressure_session`, `session_record`, `lab_tests.tables.1`, `lab_tests.record.1` | a digest or a record's readings pinned to the Mac's (the drift within resolution the probe reports) |
+| `lab_tests.lab.14.*`, `lab_tests.optics.11.*` | not run: they need the demo's fixture, whose setup (`demo_record`) failed there; a Mac entry now takes every entry needing a fixture it sets up (`mac_closure`, from ctest's FIXTURES_SETUP and FIXTURES_REQUIRED on the runner's own tree) |
+| `qos` | a bug off macOS: `tools/qos.sh` ran an unknown class as none instead of refusing it; it checks its class on every OS now |
 
 ## Tests
 
@@ -113,10 +122,16 @@ The runs over five minutes, by what they needed:
 | 2 | Remote runs: `tools/remote.py`, `remote.yml`, `setup-linux`, `make remote-check`/`remote`/`remote-wait` | done; tried |
 | 3 | Main's verification on CI alone: the loop retired, the banner from CI, `impact.yml` and `fetch` | done |
 | 4 | The machine's slots: `tools/slots.py`, the Makefile's runs through it, `make quick`'s local share, `make local-waits` | done |
-| 5 | The Linux run of every entry: which are the Mac's (`mac_only.txt` from what fails there) | under way |
+| 5 | The Linux run of every entry: which are the Mac's (`mac_only.txt` from what fails there), the fixtures' closure; every entry again, split over both | done; the split run under way |
 | 6 | The peers moved to it; a day's `make local-waits` against the rule | after the land |
 
 ## Open
+
+- **macOS's runners are the bottleneck.** A check of five entries split over both OSes (two of them the Mac's) took
+  43.9 minutes from the push, almost all of it queued for a macOS runner behind the gates' (five macOS jobs at once
+  for the account, 2026-12-05); its Linux share was done in two. So `OS=auto` sends to macOS only what must go there;
+  the gates' own release entries could move to Linux the same way (their Mac share alone on macOS), which would free
+  the macOS runners for what needs them: a stage of its own.
 
 - The sanitizers' tree on Linux has no compiler cache of its own yet (the release tree's, `ccache-linux-`): a remote
   ASan run on Linux builds it cold (about 15 minutes); main's runs could save one.
