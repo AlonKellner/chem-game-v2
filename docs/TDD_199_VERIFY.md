@@ -1,7 +1,8 @@
 # TDD 199: An experiment verified by playing it (Stage 199)
 
 The roadmap's T-ED-2, its second part, first of three stages (`docs/roadmap/EDITOR.md` §2.4, §3 step 3; R-ED-5):
-`chem_tool verify`. **Bit:** every digest, record, printed schema and refusal as it was; no format changes.
+`chem_tool verify`. **Bit:** every digest, record, printed schema and refusal as it was; no format changes. One fix in
+the game, found by verify (§5).
 
 ## 1. What was there
 
@@ -51,6 +52,23 @@ The roadmap's T-ED-2, its second part, first of three stages (`docs/roadmap/EDIT
 - ctest `chem_tool_verify`: `--static` over the catalogue (79 experiments in under a second), dilution in three modes.
 - The C API's smoke test: `cg_verify` on an inlined catalogue, and no such experiment refused.
 - The experiments' tests (349 entries in 24 files) play through the moved pupil.
+
+## 5. What the whole catalogue's run found
+
+Every experiment played in its three modes (`chem_tool verify`, under `tools/qos.sh utility`): 77 of 79 passed at
+first. The two that did not:
+
+- **alum** (strict and at a person's pace): step 20, "Back to the room's temperature", waited past 7,200 s of the lab's
+  time with the crucible at 19.4 C. alum's own tests wait 20,000 s a step; verify's default wait is now 21,600 s (six
+  hours), above every test's.
+- **combustion** (every mode): the report's `30 - lamp.ethanol.g` had no value at the end. A spirit burner is a burner
+  in the view, and `measure` read nothing of a burner (a gas burner holds no matter, Stage 13), so the report's four
+  numbers could never be checked on the screen. Its test checked only that "not quite" and "yours is off by" were not
+  drawn, and the screen drew "its truth cannot be worked out". A spirit burner is now measured by what its bottle and
+  its wick hold (`conditions.cpp`). No digest moves: only combustion's tutorial reads the lamp, and through the burner's
+  own view. The 13 test files that check a report this way now also check "cannot be worked out" is not drawn.
+
+After the fixes: every experiment passes in its three modes.
 
 ## Phases
 

@@ -2,14 +2,17 @@
 
 ## Unreleased (2026-12-05, Stage 199; an experiment verified by playing it)
 
-- `docs/TDD_199_VERIFY.md` (GAME_SPEC §13.7, Verified by playing; the roadmap's T-ED-2, its second part; R-ED-5). **No
-  behaviour changes:** every digest, record and format as it was.
+- `docs/TDD_199_VERIFY.md` (GAME_SPEC §13.7, Verified by playing; the roadmap's T-ED-2, its second part; R-ED-5). Every
+  digest, record and format as it was. **One fix:** combustion's report could not be worked out (since Stage 124, a
+  spirit burner measured nothing); a spirit burner is now measured by what its bottle and its wick hold.
 - **`lab/verify.hpp`**: the pupil that plays a tutorial by its own gestures, moved into the game from the tests, and
   `verify`, which checks and opens a catalogue's experiments and plays each tutorial to its end. The modes are strict, at
   a person's pace, and free. A run fails on a gesture missed or refused, a step that never passes, a clock that stands,
   a failed invariant or tutorial, totals not conserved, or a report truth not worked out at the end.
 - `chem_tool verify [ID...] [--modes ...|--static] [--json]` (ctest `chem_tool_verify`), `cg_verify` (C API). The
   experiments' tests play through the same pupil.
+- Every experiment verified in its three modes: 79 pass (the report checks of 13 test files now also hold that each
+  truth is worked out).
 ## 0.202.1 (2026-12-05, Stage 200; the journal's screen layer, the visual replay, kept with the player's approval)
 
 - `docs/TDD_200_VISUAL_REPLAY.md` (GAME_SPEC §13.9, §14, §18 D9; the roadmap's T-EXP-4; R-EXP-3). **A behaviour
