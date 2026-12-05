@@ -115,6 +115,13 @@ approximation. A good test for this would be a spherical vessel". Then: "Yes, ad
   inside the glass cleared it there and made 35 of 3480 stray in the siphon's beakers (`tubing.8`); not done. The
   route marks could not be told apart from their hash. Likely as old as Stage 165's caps (a straight tube's foot was
   on its glass then too); not measured on main.
+- **O4 on the GPU fails on main, and a little more here.** `make screenshots` on main (11726477, `LAB_O4_PRINT=1`):
+  visible pixels in 3_pour_panel (8), 14_held (5), 4_boiling (1), 4_infrared (1), 7_chosen (1). On this branch the
+  same, and in the boiling beaker's meniscus rows 6_monitor_editor 2 to 4 and 4_boiling 3 to 5 (two runs). Each
+  of those pixels' frames on the CPU in double precision show the colours the GPU's do (691, 628: the truth 0.634
+  0.647 0.629, the frames in double 0.702 0.652 0.514, the GPU 0.610 0.527 0.565): the settled estimate of a pixel
+  whose rays split between the edge and the glass, not precision. The edge's foot on the glass (above) moved which
+  pixels those are; not fixed here.
 - **A cork ring.** The flask stands on its lowest point on the bench (it would roll; a real one sits in a cork ring or
   a clamp).
 - **The held middle is an approximation of an instability**: a real liquid jumps up a corner it wets; here it rises
