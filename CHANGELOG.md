@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 191; the gates on GitHub's runners, brought up)
+## 0.202.2 (2026-12-05, Stage 191; the gates on GitHub's runners, brought up)
 
 - `docs/TDD_191_CI_BRINGUP.md` (the redesign's T-DEV-7). **No behaviour changes**: the game, its digests and the local
   gates as they were; the workflows run on the `ci-bringup` branch and by hand only (Stage 192: in shadow beside the
