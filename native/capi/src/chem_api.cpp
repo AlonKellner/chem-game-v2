@@ -3,6 +3,7 @@
 #include "chem/error.hpp"
 #include "chem/species.hpp"
 #include "lab/export.hpp"
+#include "lab/governor.hpp"
 #include "lab/lab.hpp"
 #include "lab/prism_demo.hpp"
 #include "lab/optics_scene.hpp"
@@ -29,6 +30,7 @@ struct cg_ui {
 	std::vector<std::string> part_text;
 	std::vector<lab::exports::File> files; // (Stage 145) the last exports handed out, and their views
 	std::vector<cg_export_file> file_views;
+	lab::Governor governor{ lab::optics_layout::RAY_POINTS, 0.0 }; // (Stage 187) off as opened
 };
 
 // the draw list crosses the boundary as it is
@@ -377,6 +379,20 @@ void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms) {
 
 int64_t cg_ui_waits(cg_ui *ui) {
 	return ui != nullptr ? ui->ui->waits() : 0;
+}
+
+void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling) {
+	if (ui != nullptr) {
+		ui->governor = lab::Governor(ceiling > 0.0 ? ceiling : lab::optics_layout::RAY_POINTS, target_ms);
+	}
+}
+
+double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms) {
+	return ui != nullptr ? ui->governor.frame(frame_ms, cpu_ms) : lab::optics_layout::RAY_POINTS;
+}
+
+int32_t cg_ui_governor_lowered(cg_ui *ui) {
+	return ui != nullptr && ui->governor.lowered() ? 1 : 0;
 }
 
 void cg_ui_frame(cg_ui *ui, double seconds) {

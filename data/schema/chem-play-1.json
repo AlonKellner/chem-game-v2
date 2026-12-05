@@ -74,6 +74,10 @@
           "description": "the view zoomed by this each frame",
           "type": "number"
         },
+        "rest": {
+          "description": "(Stage 187) its frames begin once the view is at rest, the frames before unmarked",
+          "type": "boolean"
+        },
         "shot": {
           "description": "a picture's name, at its end",
           "type": "string"

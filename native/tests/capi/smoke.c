@@ -289,6 +289,17 @@ int main(void) {
 		fprintf(stderr, "a call on the screen did not collect the frame's steps (%lld waits)\n", (long long)(cg_ui_waits(ui) - waited));
 		return 1;
 	}
+	/* Stage 187: the frame's ray budget held to what a frame costs: off as opened, then two GPU-bound misses lower it */
+	if (cg_ui_frame_cost(ui, 200.0, 2.0) != CG_OPTICS_RAY_POINTS || cg_ui_governor_lowered(ui)) {
+		fprintf(stderr, "the governor is on as the screen is opened\n");
+		return 1;
+	}
+	cg_ui_set_governor(ui, 1000.0 / 120.0, CG_OPTICS_RAY_POINTS);
+	(void)cg_ui_frame_cost(ui, 40.0, 2.0);
+	if (cg_ui_frame_cost(ui, 40.0, 2.0) >= CG_OPTICS_RAY_POINTS || !cg_ui_governor_lowered(ui)) {
+		fprintf(stderr, "two frames of 40 ms did not lower the rays' budget\n");
+		return 1;
+	}
 	cg_ui_frame(ui, 1.0 / 60.0); /* (closed with a frame's steps in flight) */
 	cg_ui_close(ui);
 	printf("capi_c_smoke: %s\n", cg_build_name());

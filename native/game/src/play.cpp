@@ -192,6 +192,8 @@ bool Play::read(std::string_view text, Play &out, std::string &why) {
 				step.command = value.dump();
 			} else if (key == "zoom" && value.is_number() && value.get<double>() > 0.0) {
 				step.zoom = value.get<float>();
+			} else if (key == "rest" && value.is_boolean()) {
+				step.rest = value.get<bool>(); // (Stage 187)
 			} else if (key == "shot" && value.is_string()) {
 				step.shot = value.get<std::string>();
 			} else if (key == "type" && value.is_string()) {
@@ -214,6 +216,14 @@ bool Play::next(Ui &ui) {
 	}
 	const Step &step = steps_[at_];
 	shot_.clear();
+	if (frame_ == 0 && step.rest && ui.view_moving() && waited_ < WAIT_MOST) {
+		// (Stage 187) the view still moving: a frame given, unmarked, before the step begins
+		++waited_;
+		mark_.clear();
+		ui.pointer(x_, y_, down_);
+		return true;
+	}
+	waited_ = 0;
 	if (frame_ == 0 && !step.command.empty()) {
 		std::string why;
 		if (!ui.lab().command(step.command, why) && refused_.empty()) {

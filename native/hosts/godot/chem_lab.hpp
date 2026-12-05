@@ -169,6 +169,7 @@ private:
 		godot::String mark;
 		std::vector<double> frame_ms;
 		std::vector<double> ui_ms, scene_ms, pass_ms, paint_ms; // of it, on the CPU: the game's frame, the scene composed, the pass sent, the list painted
+		std::vector<double> rays; // (Stage 187) the rays' budget it was traced under (the governor's)
 	};
 	double ui_ms_ = 0.0, scene_ms_ = 0.0, pass_ms_ = 0.0, paint_ms_ = 0.0;
 	std::vector<Timed> timed_; // a play's marks
