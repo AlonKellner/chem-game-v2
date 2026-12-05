@@ -3,12 +3,18 @@ GODOT_PROJECT := engines/godot
 CMAKE ?= cmake
 CTEST ?= ctest
 NCPU := $(shell sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
-# compiles: every core, except a cold godot-cpp build (about 1100 TUs; an
-# unbounded -j swaps): 4 until its library exists
-JOBS ?= $(NCPU)
+# compiles: (Stage 210) half the cores, each build and test run holding that many of the machine's slots
+# (tools/slots.py: every worktree's runs share LOCAL_SLOTS, the cores less two; none waits past LOCAL_MOST_S, 300 s:
+# what is longer runs on GitHub's runners, make remote-check); a cold godot-cpp build (about 1100 TUs; an unbounded -j
+# swaps): 4 until its library exists
+JOBS ?= $(shell echo $$(( $(NCPU) / 2 )))
 GODOTCPP_LIB := $(wildcard native/build/bin/libgodot-cpp*.a)
 JOBS_EXT ?= $(if $(GODOTCPP_LIB),$(JOBS),4)
-CTEST_JOBS ?= $(NCPU)
+CTEST_JOBS ?= $(JOBS)
+# (Stage 210) a run takes its slots first: SLOT, then --slots N --kind K --name NAME [--build DIR --targets T] [--hint H] --
+# COMMAND (kinds: build, not refused on an estimate; test, refused when it would pass LOCAL_MOST_S; gate and quick,
+# bounded by their own budgets; LOCAL=gpu, the Godot host's and the GPU's, never refused)
+SLOT := python3 -I tools/slots.py run
 # CTEST_LOAD=n: no ctest entry started while the machine's load is over n (Stage 68). Off unless asked: ctest then
 # starts none at all while another's run keeps the load up (a gate waited out another worktree's whole run)
 CTEST_LOAD ?=
@@ -36,13 +42,14 @@ BUILD_ASAN := native/build-asan
 #   build-asan  the tests under ASan+UBSan, no godot-cpp
 
 core: core-config
-	$(CMAKE) --build $(BUILD_CORE) -j $(JOBS)
+	$(SLOT) --slots $(JOBS) --kind build --name core --build $(BUILD_CORE) -- $(CMAKE) --build $(BUILD_CORE) -j $(JOBS)
 core-config:
 	@$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON > /dev/null
 # (Stage 190) one binary of the tree, not every one: the inner loop's build (`make lab-tests`, then a filter)
 lab-tests chem-tests chem-tool: core-config
-	$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
+	$(SLOT) --slots $(JOBS) --kind build --name $@ --build $(BUILD_CORE) --targets $(subst -,_,$@) -- \
+		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target $(subst -,_,$@)
 
 # The inner loop: core, then the ctest entries of an area, or one doctest filter.
 #   make check                      # every entry
@@ -57,11 +64,20 @@ LSF ?=
 check_re_all := .
 check_re_core := ^chem_
 check_re_lab := ^lab|^capi
+# (Stage 210) each through this machine's slots: refused, with its remote run said, when its past runs say it would
+# pass LOCAL_MOST_S here (make remote-check, the same arguments)
+check_hint = make remote-check $(if $(filter-out all,$(AREA)),AREA=$(AREA),)$(if $(TC), TC='$(TC)',)$(if $(LTC), LTC='$(LTC)',)$(if $(LSF), LSF='$(LSF)',)
 check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
-	@if [ -n "$(TC)" ]; then $(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,); \
-	elif [ -n "$(LTC)$(LSF)" ]; then $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) \
-		$(if $(filter 0,$(SKIP)),--no-skip,); \
-	else nice -n 10 $(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'; fi
+ifneq ($(TC),)
+	@$(SLOT) --slots 2 --kind test --name "chem_tests -tc=$(TC)" --hint "$(check_hint)" -- \
+		$(BUILD_CORE)/chem_tests -tc="$(TC)" $(if $(filter 0,$(SKIP)),--no-skip,)
+else ifneq ($(LTC)$(LSF),)
+	@$(SLOT) --slots 2 --kind test --name "lab_tests -tc=$(LTC) -sf=$(LSF)" --hint "$(check_hint)" -- \
+		$(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) $(if $(filter 0,$(SKIP)),--no-skip,)
+else
+	@$(SLOT) --slots $(CTEST_JOBS) --kind test --name "check $(AREA)" --hint "$(check_hint)" -- \
+		$(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'
+endif
 
 # (Stage 210) the same on GitHub's runners instead of this machine (tools/remote.py; docs/WORKFLOW.md "Remote runs"):
 # the worktree as it stands, every entry run (no result cache), the outcome and its files fetched to
@@ -87,8 +103,13 @@ remote-wait:
 # (Stage 118) at the commit gate's sampling of the truth's comparisons (LAB_SPARSE, gates.sh's GATE_SPARSE): the
 # cache keys every LAB_ variable, so a pass here is a pass for `make gate` and the other way round
 GATE_SPARSE ?= 3
+# (Stage 210) what fits LOCAL_MOST_S here (gate_cache --local), the rest named for GitHub's runners (LOCAL_REST=remote:
+# sent there at once); LOCAL=only, everything here. The map of what each entry reaches, fetched first (impact.yml's)
+LOCAL_MOST_S ?= 300
 quick: core
-	LAB_SPARSE=$(GATE_SPARSE) nice -n 10 python3 -I tools/gate_cache.py ctest $(BUILD_CORE) --jobs $(CTEST_JOBS)
+	@python3 -I tools/impact.py fetch
+	LAB_SPARSE=$(GATE_SPARSE) $(SLOT) --slots $(CTEST_JOBS) --kind quick --name quick -- python3 -I tools/gate_cache.py \
+		ctest $(BUILD_CORE) --jobs $(CTEST_JOBS) $(if $(filter only,$(LOCAL)),,--local $(LOCAL_MOST_S))
 gate-clear-cache:
 	python3 -I tools/gate_cache.py clear
 
@@ -101,7 +122,7 @@ PICTURES ?= 1
 native:
 	$(CMAKE) -S native -B $(BUILD_EXT) $(call gen,$(BUILD_EXT)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=ON -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR=$(CURDIR)/$(GODOT_PROJECT)/bin
-	$(CMAKE) --build $(BUILD_EXT) -j $(JOBS_EXT)
+	LOCAL=gpu $(SLOT) --slots $(JOBS_EXT) --kind build --name native --build $(BUILD_EXT) -- $(CMAKE) --build $(BUILD_EXT) -j $(JOBS_EXT)
 	@$(MAKE) -s godot-data
 	@if [ "$(PICTURES)" != 0 ]; then $(MAKE) -s pictures; fi
 	@if [ ! -s $(GODOT_PROJECT)/.godot/extension_list.cfg ] || [ $(GODOT_PROJECT)/chem.gdextension -nt $(GODOT_PROJECT)/.godot/extension_list.cfg ]; then \
@@ -117,8 +138,10 @@ PICTURE_BENCHES := $(wildcard data/benches/*.json)
 pictures:
 	$(CMAKE) -S native -B $(BUILD_CORE) $(call gen,$(BUILD_CORE)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON
-	$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target chem_tool
-	python3 -I tools/pictures.py --tool $(BUILD_CORE)/chem_tool --out $(PICTURES_FILE) --jobs $(JOBS) $(PICTURE_BENCHES)
+	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind build --name chem_tool --build $(BUILD_CORE) --targets chem_tool -- \
+		$(CMAKE) --build $(BUILD_CORE) -j $(JOBS) --target chem_tool
+	LOCAL=gpu $(SLOT) --slots $(JOBS) --kind pictures --name pictures -- \
+		python3 -I tools/pictures.py --tool $(BUILD_CORE)/chem_tool --out $(PICTURES_FILE) --jobs $(JOBS) $(PICTURE_BENCHES)
 
 # The Godot project reads only res://: the data is copied in (gitignored), and the
 # per-pixel source.
@@ -153,9 +176,11 @@ asan-build:
 	$(CMAKE) -S native -B $(BUILD_ASAN) $(call gen,$(BUILD_ASAN)) -DCMAKE_BUILD_TYPE=Debug \
 		-DCMAKE_CXX_FLAGS_DEBUG="-g -O2" -DCMAKE_C_FLAGS_DEBUG="-g -O2" \
 		-DCHEM_SANITIZE=address,undefined -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON
-	$(CMAKE) --build $(BUILD_ASAN) -j $(JOBS)
+	$(SLOT) --slots $(JOBS) --kind build --name asan-build --build $(BUILD_ASAN) --hint "make remote-check ASAN=1 ..." -- \
+		$(CMAKE) --build $(BUILD_ASAN) -j $(JOBS)
 native-asan: asan-build
-	$(ASAN_ENV) $(CTEST) --test-dir $(BUILD_ASAN) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure
+	$(ASAN_ENV) $(SLOT) --slots $(CTEST_JOBS) --kind test --name native-asan --hint "make remote-check ASAN=1" -- \
+		$(CTEST) --test-dir $(BUILD_ASAN) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure
 # the gates' (gates.sh): the same through the result cache, at the gate's level (GATE_LEVEL); and (Stage 68) no entry
 # that took more than ASAN_MOST_S seconds in the release tree, nor more than ASAN_OWN_MOST_S under the sanitizers
 # (ctest's own measured costs; the sanitizers want the code's paths, which the short entries take, and the long ones
@@ -182,13 +207,13 @@ ctest:
 # Every gate before a merge or a stage close (gates.sh LEVEL=merge), with a timed
 # summary; `make gate` is the commit gate (LEVEL=commit).
 gates:
-	LEVEL=merge ./gates.sh
+	LEVEL=merge $(SLOT) --slots $(JOBS) --kind gate --name gates -- ./gates.sh
 gate:
-	LEVEL=commit ./gates.sh
+	LEVEL=commit $(SLOT) --slots $(JOBS) --kind gate --name gate -- ./gates.sh
 # (Stage 68) every sample of the truth's comparisons and every entry under the sanitizers: before a release, and when
 # a change touches what only the long plays reach (docs/WORKFLOW.md)
 gates-full:
-	LEVEL=full ./gates.sh
+	LEVEL=full $(SLOT) --slots $(JOBS) --kind test --name gates-full --hint "make remote-check; make remote-check ASAN=1" -- ./gates.sh
 
 # (Stage 118) the coverage tree and the map of what each entry reaches (tools/impact.py): the result cache keys an
 # entry by the files it reached; main's verification maps again after its full run
@@ -196,19 +221,21 @@ BUILD_COV := native/build-cov
 cov-build:
 	$(CMAKE) -S native -B $(BUILD_COV) $(call gen,$(BUILD_COV)) -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 		-DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_COVERAGE=ON
-	$(CMAKE) --build $(BUILD_COV) -j $(JOBS)
-# (Stage 189) the map in the utility class (tools/qos.sh): below every run a person waits on
+	$(SLOT) --slots $(JOBS) --kind build --name cov-build --build $(BUILD_COV) -- $(CMAKE) --build $(BUILD_COV) -j $(JOBS)
+# (Stage 189) the map in the utility class (tools/qos.sh): below every run a person waits on. (Stage 210) Made nightly
+# on GitHub's runners (impact.yml) and fetched (tools/impact.py fetch, make quick): here only when asked
 impact-map: cov-build
-	nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
+	$(SLOT) --slots $(CTEST_JOBS) --kind test --name impact-map --hint "gh workflow run impact.yml, then tools/impact.py fetch --force" -- \
+		nice -n 15 tools/qos.sh utility python3 -I tools/impact.py map $(BUILD_COV) --jobs $(CTEST_JOBS) $(if $(IMPACT_RE),--regex '$(IMPACT_RE)',) $(if $(filter 1,$(IMPACT_STALE)),--stale,)
 
 # (Stage 118) landing a stage (tools/land.py, docs/WORKFLOW.md, "Landing"): what merging main would leave; main merged
 # into a scratch copy and its fast tier run (in the background, while the user tests); at the sign-off, main
 land-check:
 	@python3 -I tools/land.py check
 pre-land:
-	python3 -I tools/land.py pre
+	$(SLOT) --slots $(JOBS) --kind gate --name pre-land -- python3 -I tools/land.py pre
 land:
-	python3 -I tools/land.py land
+	$(SLOT) --slots $(JOBS) --kind gate --name land -- python3 -I tools/land.py land
 # (Stage 192) CI in shadow: each pre-land's local verdict beside CI's on the same merge, and main's (tools/ci.py)
 ci-compare:
 	@python3 -I tools/ci.py compare

@@ -30,6 +30,9 @@ written under a lock, so gates in several worktrees share what passed.
       process, and DATA (the repo data the tests read). (Stage 119) A script entry
       with `reads:PATH` labels is keyed by those paths' content and any binary
       of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
+      (--local S, Stage 210: this machine's share, `make quick`'s: what fits S seconds of N cores runs here, the
+      cheapest first; the rest is named in BUILD_DIR/Testing/local_rest.txt and its remote run said, or started with
+      LOCAL_REST=remote: tools/remote.py)
   gate_cache.py ctest BUILD_DIR [the selection's options] --plan-out PLAN --shards N [--cores C]
       (Stage 192: N at most, as few as hold the work at about GATE_SHARD_S, 240, seconds a shard)
       (Stage 191) what the run would run, in N shards for CI (shard_plan: whole fixture groups, the longest first,
@@ -377,7 +380,7 @@ class Selection:
         self.run, self.skipped, self.costs_for = run, skipped, costs_for
 
 
-def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
+def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, local=0.0):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
     # (ctest's CTestCostData.txt, a tree's); one no FILE has measured runs
@@ -515,11 +518,37 @@ def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
                   f"({sum(map(cost_of, run)):.0f} s of their quiet cost), {len(deferred)} left to main's verification "
                   f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
                   + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
+    # (Stage 210) this machine's share (make quick: no local run past LOCAL_MOST_S): what fits, the cheapest first; the
+    # rest on GitHub's runners (tools/remote.py), named in a file
+    rest_file = os.path.join(build, "Testing", "local_rest.txt")
+    if local > 0:
+        try:
+            os.unlink(rest_file)
+        except OSError:
+            pass
+    if local > 0 and run:
+        quiet = costs_for(os.path.basename(build))
+        cost_of = lambda n: quiet.get(n, UNMEASURED_S)
+        run, rest = budget_select(run, cost_of, local, jobs)
+        if rest:
+            os.makedirs(os.path.dirname(rest_file), exist_ok=True)
+            with open(rest_file, "w") as f:
+                f.write("".join(n + "\n" for n in rest))
+            heavy = sorted(rest, key=lambda n: -cost_of(n))[:6]
+            print(f"gate_cache: {len(run)} entries here (within {local:g} s on {jobs} cores, about "
+                  f"{sum(map(cost_of, run)) / max(jobs, 1):.0f} s); {len(rest)} too long for this machine "
+                  f"({sum(map(cost_of, rest)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
+                  + (", ..." if len(rest) > len(heavy) else "") + ")" + ("" if os.environ.get("LOCAL_REST") == "remote" else
+                  f": `tools/remote.py check --entries {os.path.relpath(rest_file)}` runs them on GitHub's runners"
+                  " (LOCAL_REST=remote: at once)"), flush=True)
+            if os.environ.get("LOCAL_REST") == "remote":
+                subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "remote.py"), "check", "--entries",
+                                rest_file, "--no-wait"])
     return Selection(build, listing, ident, keys, run, skipped, costs_for)
 
 
-def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, results_out=None):
-    chosen = select(build, jobs, regex, use_cache, limits, budget, cover)
+def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, results_out=None, local=0.0):
+    chosen = select(build, jobs, regex, use_cache, limits, budget, cover, local)
     if os.environ.get("GATE_DRY_RUN") == "1":  # (Stage 123) what would run, and nothing run
         print("gate_cache: dry run: " + " ".join(chosen.run), flush=True)
         return 0
@@ -926,7 +955,7 @@ def main(argv):
         return 0
     if argv[0] == "ctest" and len(argv) >= 2:
         jobs, regex, args = os.cpu_count() or 4, None, argv[2:]
-        limits, budget, cover = [], 0.0, False
+        limits, budget, cover, local = [], 0.0, False, 0.0
         plan_out, shards, cores, plan_in, index, results_out = None, 0, 3, None, None, None
         while args:
             if args[0] == "--plan-out":
@@ -955,6 +984,8 @@ def main(argv):
                 args = args[2:]
             elif args[0] == "--budget":
                 budget, args = float(args[1]), args[2:]
+            elif args[0] == "--local":
+                local, args = float(args[1]), args[2:]
             else:
                 print(f"unknown option {args[0]}")
                 return 2
@@ -965,7 +996,7 @@ def main(argv):
             return run_plan(argv[1], plan_in, index, jobs, results_out)
         if plan_out is not None:
             return write_plan(plan_out, select(argv[1], jobs, regex, use_cache, limits, budget, cover), max(shards, 1), cores)
-        return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover, results_out)
+        return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover, results_out, local)
     if argv[0] == "merge-state" and len(argv) >= 2:
         args, plan_path, summary, files = argv[1:], None, None, []
         while args:

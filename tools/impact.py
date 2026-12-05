@@ -5,6 +5,10 @@ After a merge of main, that is the entries reaching what both sides changed.
 
   impact.py map BUILD_COV [--jobs N] [--regex RE] [--stale]   # (--stale: and every entry whose map is old) the coverage tree's entries run, each one's reach into the map
   impact.py show ENTRY                              # an entry's reach as the map holds it
+  impact.py map BUILD_COV ... --shard I/N           # (Stage 210, impact.yml) the I-th of N shares of the entries
+  impact.py fetch [--force]                         # (Stage 210) the map made on GitHub's runners (impact.yml, nightly
+                                                    # on main) into this machine's, an entry where it is newer; at most
+                                                    # once an hour (--force: now), in 20 s or not at all
 
 The map (~/Library/Caches/chem-game-v2/impact.json, every worktree's; IMPACT_FILE over it): for each entry, the
 sources with a line it executed (clang's source-based coverage, `llvm-cov export`), the repository's files
@@ -241,7 +245,7 @@ def stale(name, args, impact, cover):
             or c.get("version") != COVER_VERSION or c.get("test_sha") != now)
 
 
-def map_tree(build, jobs, regex, also_stale=False):
+def map_tree(build, jobs, regex, also_stale=False, shard=None):
     """The coverage tree's entries run (tools/cov_launcher.sh: a profile and a read log each), then each one's reach."""
     build = os.path.abspath(build)
     out_dir = os.path.join(build, "Testing", "impact")
@@ -256,6 +260,9 @@ def map_tree(build, jobs, regex, also_stale=False):
         return cmd if cmd and os.path.abspath(cmd[0]).startswith(build + os.sep) else None
     tests = [t for t in listing["tests"] if not regex or re.search(regex, t["name"])
              or (also_stale and own(t) and stale(t["name"], own(t)[1:], impact_now, cover_now))]
+    if shard:  # (Stage 210) one of N shares, every N-th by name
+        i, n = shard
+        tests = sorted(tests, key=lambda t: t["name"])[i::n]
     for t in tests:  # (a fresh profile for each: an earlier run's would add to it)
         for f in glob.glob(os.path.join(out_dir, t["name"], "*")):
             os.unlink(f)
@@ -420,17 +427,76 @@ def key_of(entry, impact, deps, args, environment, env):
     return h.hexdigest()
 
 
+def newer(theirs, ours):
+    """(Stage 210) The entries of THEIRS (a map or a cover) newer than OURS' (by `at`; a cover entry by its test file's
+    content and version, taken when ours has none or differs)."""
+    out = {}
+    for name, e in theirs.items():
+        mine = ours.get(name)
+        if mine is None or ("at" in e and e.get("at", 0) > mine.get("at", 0)) or (
+                "at" not in e and (e.get("test_sha"), e.get("version")) != (mine.get("test_sha"), mine.get("version"))):
+            out[name] = e
+    return out
+
+
+def fetch(force=False):
+    """(Stage 210) The newest map impact.yml made into this machine's: main's verification no longer runs here."""
+    stamp = os.path.join(os.path.dirname(map_file()), "impact_fetched.json")
+    try:
+        last = json.load(open(stamp))
+    except (OSError, ValueError):
+        last = {}
+    if not force and time.time() - last.get("checked", 0) < 3600:
+        return 0
+    def gh(*args):
+        return subprocess.run(["gh", *args], cwd=ROOT, capture_output=True, text=True, timeout=20)
+    try:
+        r = gh("run", "list", "--workflow", "impact.yml", "--branch", "main", "--status", "success", "--limit", "1",
+               "--json", "databaseId")
+        runs = json.loads(r.stdout) if r.returncode == 0 else []
+        if not runs:
+            print("impact: no map made on GitHub's runners yet (impact.yml)")
+            return 0
+        run = runs[0]["databaseId"]
+        if run != last.get("run"):
+            import tempfile
+            with tempfile.TemporaryDirectory() as d:
+                if gh("run", "download", str(run), "-p", "impact-*", "-D", d).returncode != 0:
+                    print(f"impact: run {run}'s map could not be fetched")
+                    return 0
+                maps, covers = {}, {}
+                for root, _, files in os.walk(d):
+                    if "impact.json" in files:
+                        maps.update(load(os.path.join(root, "impact.json")))
+                    if "cover.json" in files:
+                        covers.update(load(os.path.join(root, "cover.json")))
+                m, c = newer(maps, load()), newer(covers, load(cover_file()))
+                save(m)
+                save(c, cover_file())
+                print(f"impact: run {run}'s map: {len(m)} of {len(maps)} entries newer than this machine's")
+        os.makedirs(os.path.dirname(stamp), exist_ok=True)
+        json.dump({"checked": time.time(), "run": run}, open(stamp, "w"))
+    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
+        print(f"impact: the map not fetched ({e})")
+    return 0
+
+
 def main(argv):
-    if not argv or argv[0] not in ("map", "show"):
+    if not argv or argv[0] not in ("map", "show", "fetch"):
         print(__doc__)
         return 2
     if argv[0] == "show":
         print(json.dumps(load().get(argv[1]), indent=1))
         return 0
-    build, jobs, regex, also_stale = argv[1], os.cpu_count() or 4, "", False
+    if argv[0] == "fetch":
+        return fetch("--force" in argv)
+    build, jobs, regex, also_stale, shard = argv[1], os.cpu_count() or 4, "", False, None
     rest = argv[2:]
     while rest:
-        if rest[0] == "--jobs":
+        if rest[0] == "--shard":
+            i, _, n = rest[1].partition("/")
+            shard, rest = (int(i), int(n)), rest[2:]
+        elif rest[0] == "--jobs":
             jobs, rest = int(rest[1]), rest[2:]
         elif rest[0] == "--regex":
             regex, rest = rest[1], rest[2:]
@@ -439,7 +505,7 @@ def main(argv):
         else:
             print(f"unknown option {rest[0]}")
             return 2
-    return map_tree(build, jobs, regex, also_stale)
+    return map_tree(build, jobs, regex, also_stale, shard)
 
 
 if __name__ == "__main__":

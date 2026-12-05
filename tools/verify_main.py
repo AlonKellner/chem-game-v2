@@ -8,6 +8,12 @@ entry reaches made again (`make impact-map`, tools/impact.py).
   verify_main.py status         # the last verification, and what waits
   verify_main.py banner         # one line when the last verification failed (every make prints it), else nothing
   verify_main.py daemon         # (started by `merged`) the loop below
+  verify_main.py refresh        # (Stage 210; the banner starts it) CI's verdicts on main, cached
+
+(Stage 210) Main is verified on GitHub's runners (main.yml after a land, verify-main.yml once main is quiet, impact.yml
+the map nightly; docs/WORKFLOW.md "CI"): the loop below no longer runs on this machine (2026-12-05: 81 minutes of the
+map at every core while sessions waited on the CPU) unless VERIFY_LOCAL=1. `merged` notes the merge; the banner and
+`status` read CI's newest verdict on main (cached, refreshed in the background past BANNER_S, 120 s; offline: nothing).
 
 The loop (one daemon on the machine, a pid file):
 - a verification starts QUIET (1800; Stage 189, 600 before) seconds after the last merge to main, (Stage 189) once the
@@ -57,6 +63,9 @@ IDLE_OUT = int(os.environ.get("VERIFY_IDLE_OUT_S", str(24 * 3600)))
 TIME_LIMIT = int(os.environ.get("VERIFY_TIME_LIMIT_S", str(6 * 3600)))  # (Stage 189: it yields, 4 h before)
 POLL = int(os.environ.get("VERIFY_POLL_S", "30"))
 UNCACHED_DAYS = float(os.environ.get("VERIFY_UNCACHED_DAYS", "7"))
+LOCAL = os.environ.get("VERIFY_LOCAL", "0") == "1"   # (Stage 210) the loop on this machine, as before
+BANNER_S = int(os.environ.get("VERIFY_BANNER_S", "120"))
+CI_WORKFLOWS = (("main.yml", "main's gate after a land"), ("verify-main.yml", "main's sanitizers"))
 
 
 def vdir():
@@ -112,6 +121,10 @@ def daemon_pid():
 
 def merged(sha):
     write("last_merge.json", {"sha": sha, "at": int(time.time())})
+    if not LOCAL:
+        print("verify: main is verified on GitHub's runners (main.yml now, verify-main.yml once main is quiet): "
+              "`tools/verify_main.py status`")
+        return 0
     if daemon_pid():
         print(f"verify: noted the merge {sha[:9]}; the verifier runs when merges have stopped for {QUIET // 60} min")
         return 0
@@ -244,6 +257,9 @@ def own_code(me):
 
 
 def daemon():
+    if not LOCAL:  # (Stage 210) a daemon started before: it stops when it runs this file again
+        print("verify: main is verified on GitHub's runners now; the daemon stops (VERIFY_LOCAL=1: as before)", flush=True)
+        return 0
     if daemon_pid() and daemon_pid() != os.getpid():
         return 0
     write("daemon.json", {"pid": os.getpid(), "started": int(time.time())})
@@ -291,11 +307,28 @@ def self_test():
                                                      "  2/3 Test #400: lab_tests.b.2 .......   Passed    2.0 sec\n")
         assert ran_in(f"total 9 ok   (wall; LEVEL=full, logs: {d})\n") == ["chem_tests.a.1", "lab_tests.b.2"]
         assert ran_in("no logs named") == []
+    # (Stage 210) CI's verdicts: each workflow's newest finished run (a cancelled one says nothing); a failure is said
+    runs = {"main.yml": [{"status": "completed", "conclusion": "failure", "headSha": "a" * 40, "url": "u1", "createdAt": "1"},
+                         {"status": "completed", "conclusion": "success", "headSha": "b" * 40, "url": "u2", "createdAt": "2"},
+                         {"status": "in_progress", "conclusion": None, "headSha": "c" * 40, "url": "u3", "createdAt": "3"}],
+            "verify-main.yml": [{"status": "completed", "conclusion": "failure", "headSha": "d" * 40, "url": "u4", "createdAt": "1"},
+                                {"status": "completed", "conclusion": "cancelled", "headSha": "e" * 40, "url": "u5", "createdAt": "2"}]}
+    v = ci_verdicts(lambda wf: runs[wf])
+    assert v["main.yml"]["url"] == "u2" and v["verify-main.yml"]["url"] == "u4", v
+    assert [wf for wf, _ in failing(v)] == ["verify-main.yml"]
+    assert failing(ci_verdicts(lambda wf: [])) == []
     print("verify_main: self-test ok")
     return 0
 
 
 def status():
+    if not LOCAL:
+        refresh()
+        verdicts = (read("ci_status.json", {}) or {}).get("verdicts", {})
+        for wf, what in CI_WORKFLOWS:
+            v = verdicts.get(wf)
+            print(f"verify: {what} ({wf}): " + (f"{v['conclusion']} at {v['sha'][:9]}, {v['at']}; {v['url']}" if v else "none yet"))
+        return 0
     done, running, last = read("status.json"), read("running.json"), read("last_merge.json", {})
     if done:
         print(f"verify: main at {done['sha'][:9]}: {done['result']}" + (f" ({', '.join(done['failed'])})" if done.get("failed") else "")
@@ -317,7 +350,50 @@ def status():
     return 0
 
 
+def ci_verdicts(runs_of):
+    """(Stage 210) Each of main's verifying workflows' newest finished run: {workflow: {conclusion, sha, url, at}}.
+    RUNS_OF(workflow): its newest runs on main (gh run list's JSON)."""
+    out = {}
+    for wf, _ in CI_WORKFLOWS:
+        done = [r for r in runs_of(wf) if r.get("status") == "completed" and r.get("conclusion") not in ("cancelled", "skipped")]
+        if done:
+            r = max(done, key=lambda r: r.get("createdAt", ""))
+            out[wf] = {"conclusion": r.get("conclusion"), "sha": r.get("headSha", ""), "url": r.get("url", ""),
+                       "at": r.get("createdAt", "")}
+    return out
+
+
+def refresh():
+    def runs_of(wf):
+        done = subprocess.run(["gh", "run", "list", "--workflow", wf, "--branch", "main", "--limit", "20", "--json",
+                               "status,conclusion,headSha,url,createdAt"], cwd=ROOT, capture_output=True, text=True,
+                              timeout=30)
+        if done.returncode != 0:
+            raise OSError(done.stderr.strip())
+        return json.loads(done.stdout)
+    try:
+        write("ci_status.json", {"checked": int(time.time()), "verdicts": ci_verdicts(runs_of)})
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        write("ci_status.json", dict(read("ci_status.json", {}) or {}, checked=int(time.time())))
+    return 0
+
+
+def failing(verdicts):
+    return [(wf, v) for wf, v in sorted(verdicts.items()) if v.get("conclusion") not in ("success", None)]
+
+
 def banner():
+    if not LOCAL:
+        cached = read("ci_status.json", {}) or {}
+        if time.time() - cached.get("checked", 0) > BANNER_S:
+            write("ci_status.json", dict(cached, checked=int(time.time())))  # (one refresh at a time)
+            subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "refresh"], cwd=ROOT,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                             start_new_session=True)
+        for wf, v in failing(cached.get("verdicts", {})):
+            print(f"!! main's verification failed at {v['sha'][:9]} ({dict(CI_WORKFLOWS).get(wf, wf)}: {v['url']}): "
+                  "fix it on a branch and land the fix", file=sys.stderr)
+        return 0
     done = read("status.json")
     if done and done.get("result") != "ok":
         print(f"!! main's verification failed at {done['sha'][:9]} ({', '.join(done.get('failed', [])[:4]) or done['result']}):"
@@ -338,6 +414,8 @@ def main(argv):
         return status()
     if cmd == "banner":
         return banner()
+    if cmd == "refresh":
+        return refresh()
     if cmd == "--self-test":
         return self_test()
     print(__doc__)

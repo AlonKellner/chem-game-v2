@@ -7,10 +7,11 @@ the workflow remote.yml builds what the request needs on a runner, runs it in sh
 made into one artifact, which `wait` fetches to ~/Library/Caches/chem-game-v2/wip/remote/<run>/. Waiting costs this
 machine nothing: a person (or a session) goes on working, or waits in the background.
 
-  remote.py check [--os auto|linux|macos] [--asan] [--area all|core|lab] [--regex RE]
+  remote.py check [--os auto|linux|macos] [--asan] [--area all|core|lab] [--regex RE | --entries FILE]
                   [--tc F | --ltc F] [--lsf FILE] [--sparse N] [--shards N] [--no-wait]
       ctest's entries (the area's, or RE's), every one run (no result cache), at every sample (LAB_SPARSE=1, as
-      `make check`) unless --sparse; or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf)
+      `make check`) unless --sparse (--entries: the entries a file names, a line each: `make quick`'s rest,
+      tools/gate_cache.py --local); or one doctest filter in chem_tests (--tc) or lab_tests (--ltc, --lsf)
   remote.py cmd [--os auto|linux|macos] [--build TARGET,...|all|none] [--items "A B ..."|@experiments|@surveyed|@sessions]
                 [--shards N] [--no-wait] -- COMMAND...
       COMMAND (bash, at the repository's root, after the build) once for each item, the items spread over the shards:
@@ -145,6 +146,10 @@ def deal(items, shards):
     """Items to shards, one each in turn (what a shard holds is said in its plan)."""
     n = max(1, min(shards, len(items)))
     return [items[i::n] for i in range(n)]
+
+
+def entries_regex(names):
+    return "^(?:" + "|".join(re.escape(n) for n in names) + ")$"
 
 
 def ref_name(branch, sha):
@@ -583,6 +588,10 @@ def self_test():
     assert expand("a, b c") == ["a", "b", "c"]
     assert len(expand("@experiments")) >= len(expand("@surveyed")) > 0
     assert "demo" in expand("@sessions")
+    # entries named: exactly those
+    rx = entries_regex(["lab_tests.ui.2", "demo_record"])
+    assert [n for n in names if re.search(rx, n)] == ["demo_record", "lab_tests.ui.2"]
+    assert not re.search(rx, "lab_tests.ui.20")
     # a ref per run
     assert ref_name("stage-210", "0123456789abcdef") == "run/stage-210/012345678"
     assert ref_name("we ird", "abcdef0123") == "run/we-ird/abcdef012"
@@ -644,10 +653,18 @@ def main(argv):
     try:
         if cmd == "check":
             o = parse(args, {"os": str, "asan": bool, "area": str, "regex": str, "tc": str, "ltc": str, "lsf": str,
-                             "sparse": int, "shards": int, "no_wait": bool})
+                             "sparse": int, "shards": int, "no_wait": bool, "entries": str})
+            if o.get("entries"):
+                names = [l.strip() for l in open(o.pop("entries")) if l.strip()]
+                if not names:
+                    print("remote: no entries named")
+                    return 0
+                o["regex"] = entries_regex(names)
+                o["entries_count"] = len(names)
             if o.get("area", "all") not in AREAS:
                 raise SystemExit(f"remote: no area {o['area']} ({', '.join(AREAS)})")
-            what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait",) and v not in (None, ""))
+            what = "check " + " ".join(f"{k}={v}" for k, v in o.items() if k not in ("no_wait", "regex" if o.get("entries_count") else "")
+                                       and v not in (None, ""))
             req = {"version": 1, "kind": "check", "what": what.strip(), **{k: v for k, v in o.items() if k != "no_wait"}}
             return submit(req, not o.get("no_wait"))
         if cmd == "cmd":
