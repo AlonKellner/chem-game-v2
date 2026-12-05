@@ -67,51 +67,39 @@ T-ED-4 is split in four (the user, 2026-12-05):
 
 ### 3.2 The author mode (`Ui`, `ui_author.cpp`)
 
-- **The state.** `Ui::Impl::author` holds:
-  - the file, as JSON;
-  - its name, if it was kept;
-  - whether it has changed since it was kept;
-  - the palette's list and its built entries.
-- **Entered** from the experiments' list:
-  - `menu:author:new` opens an empty bench: the default grid and room, no items;
-  - `menu:author:<entry id>` opens that entry's bench.
-
-  The file is opened with its limits taken off (they stay in the file). The screen shows the author's bar in place
-  of the top bar's clock: the name field, "keep" and "leave".
-- **The clock is held.** The speed is 0, the step is never asked for, and pause is shown shut.
-- **A gesture.** Its command goes through `act()` as in play. Then `lab->bench(why, items)` gives the new file, and
-  the lab is opened from it again (`Ui::open_bench`'s path, through `entry_bench`/`bench_as` as everywhere).
-  - If the bench refuses (time passed) or the file does not open, the lab before the gesture is put back and the
-    reason is said as a notice.
-  - Because the screen opens the lab again after each gesture, `arranged` holds at most one command at a fold.
-- **Outbox.** Dragged to the outbox, an item is taken out of the file (`items` and nothing else) and the file is
-  opened again. If a `setup` command names it, the opening refuses, and that refusal is said.
-- **The palette** replaces the cabinet column in author mode. It is the screen's own list (`lab::palette(tables)`,
-  `palette.hpp`), not the lab's supplies:
-  - every bench kind's minimal spec (the schema's variants);
-  - every glassware kind at every capacity it is offered in;
-  - a jar of every species (§13.11's design values).
-
-  Each entry is a spec. Its picture is captured the first time it is shown, at most one a frame, through the
-  cabinet's existing `capture_one`. The cabinet's search filters it.
-- **Dropping a palette entry:**
-  - on a free square, an item there;
-  - on the cabinet column, a supply.
-
-  Its id is its name, numbered as copies are. The file is opened again.
-- **Keeping.**
-  - "keep" asks a name (it is prefilled with the one kept before), then queues two files: `<name>/bench.json`, and
-    `experiments.json` (the whole authored catalogue, the new entry added or replaced).
-  - The host writes them under `user://authored/` (`cg_ui_take_authored`).
-  - At start the host reads `user://authored/experiments.json` (`cg_ui_authored`, with a reader beside it). The
-    menu lists those entries under "Yours".
-- **Leaving.** "leave" returns to the menu. With unkept changes it reads "leave unkept" and asks once more.
-- **Locate names:**
-  - `menu:author:new`, `menu:author:<id>`
-  - `author:keep`, `author:leave`, `author:name`
-  - `palette:<entry>`
-  - the cabinet: `cabinet`
-  - every other name as in play
+- **The state.** `Ui::Impl::author` holds the file (JSON), its name if kept, whether it changed since, the palette's
+  supplies added to it (their names on the screen's bench), and the lab's stamp at the last fold.
+- **Entered** from the experiments' list: `menu:author:new` (the palette's empty bench: the game's grid and room, no
+  items) or `menu:author:<id>` (that entry's bench, `Ui::author`). The file is opened with its limits taken off (they
+  stay in the file). The author's bar replaces the clock's buttons: the name field, "keep" and "leave".
+- **The clock is held.** `paused` is set every frame while authoring; the speed, check and reset buttons do nothing
+  and are not located.
+- **After a gesture** (`author_settle`, each frame once nothing is in hand and the lab's stamp moved): the lab is
+  written as items (`Lab::bench`'s items form), the palette's untaken supplies are stripped and the file's limits put
+  back (`without_palette`), and that is the file, opened again. A refusal (time passed: "arranging passes no time:
+  that is for play"; a file that does not open) puts the file before the gesture back and says why. Because the
+  screen opens the lab again after each gesture, a fold sees at most a gesture's commands.
+- **Cabinet, outbox, trash** (`author_drop`): a file item dropped on the cabinet loses its `at` (one of the bench's
+  supplies); on the outbox or the trash it leaves the file (`items` only: a `setup` that names it is refused by the
+  opening, said). A copy not yet in the file goes as in play.
+- **The palette is the bench's supplies** (a change from the plan, which had the screen's own list built on demand):
+  `data/palette.json` (`bench`, 44 `items`, the `jars` rules) and `lab::palette(table)` give 115 entries: every kind,
+  every glassware size, and a jar of each of 71 species. `with_palette` appends them to the file's supplies, each
+  renamed past the file's ids (`burner` to `burner2`). Measured: the 71 jars and their templates open in 0.08 s, each
+  template once a process (Stage 188's cheap copies), so the palette is built with the bench; the entries are made
+  once per species table (`palette_entries`, a static cache). So every gesture, the search, the pictures and the
+  carry are the cabinet's own, unchanged.
+- **Keeping** (`author_keep`): a name typed (`[A-Za-z0-9_-]`, 1 to 40; not one of the game's ids) queues
+  `experiments.json` (the authored catalogue, the entry added or replaced) and `<name>/bench.json`
+  (`take_authored`, `cg_ui_take_authored`); the entry is listed at once under "Yours" (`parse_catalogue`, shared with
+  `Ui::experiments`; `join_catalogue`). The Godot host writes them under `user://authored/` and reads its
+  `experiments.json` at start (`cg_ui_authored`, its benches read beside it).
+- **Leaving** with changes not kept asks once ("leave?"); left, the bench as authored is opened to play (limits
+  applied) and the list shown. Any other lab opened (`begin` for any reason but "author") ends the authoring.
+- **Locate names:** `menu:author:new`, `menu:author:<id>`, `author:name`, `author:keep`, `author:leave`; every other
+  name as in play (the palette's entries are `item:<name>` in the cabinet).
+- **Small things the play needed:** a play's typed text maps `\n`, `\b` and `\u001b` to Enter, Backspace and Escape;
+  `scroll_to` bounds its notches by items and supplies; `Pupil::where` with no tutorial.
 
 ### 3.3 What 220 does not do (the later parts)
 
@@ -120,35 +108,46 @@ T-ED-4 is split in four (the user, 2026-12-05):
 - No tutorial, goals' text or catalogue fields beyond the title (the recorder, the text panels).
 - No "test" button (the text panels' stage).
 
-## 4. Tests (`native/tests/game/test_author.cpp`)
+## 4. Tests (`native/tests/game/test_author.cpp`, 12 cases; `native/tests/capi/smoke.c`)
 
-- **D14, the items form:**
-  - every bench of `data/benches` with each supply taken onto a free square and each bench item moved;
-  - the fixed point;
-  - the digest equal where the bench has no setup of its own;
-  - the fold stopping at a tubing, with the commands after it kept.
-- **D14's self-test:** a fold that drops a `move` is caught.
-- **The screen:**
-  - author new;
-  - a palette entry dropped on a square and on the cabinet;
-  - an item moved, and one dragged to the outbox;
-  - a tip refused with "arranging passes no time";
-  - keep: the queued files;
-  - "Yours" listed and authored again;
-  - leave unkept;
-  - all through `Ui::locate`.
-- **At a person's pace:** `data/plays/author.json`, played by `lab::play`. It is checked by the plays' pace check.
-- **The palette:** every entry's spec passes the bench schema and opens alone (the list's own check).
+- **D14, the items form:** every bench of `data/benches` with its supplies taken onto free squares and its items
+  moved (78 taken, 489 moved, 78 folded whole, 48 digests compared): the same items at the same squares holding the
+  same, the fixed point, the digest where no copy was taken; the fold stopping at heat with the rest kept; numbered
+  copies and places; a copy taken into the hand and put down, and one never put down; the refusals.
+- **D14's self-test:** a fold that drops a `move` writes another text and opens to an item on another square.
+- **The palette:** every kind, every glassware size, a jar of every species a jar can hold, opened as a bench's
+  supplies; renamed past the file's ids and stripped again but for what was taken.
+- **The screen:** a new bench from the list, entries dropped, moved, sent away, kept, listed under Yours, played and
+  authored again, through a host reload (`authored`); an experiment's bench with its limits kept; a refused tip undone
+  and said; leave asking once; bad names; another lab ending the authoring. All through `Ui::locate`.
+- **At a person's pace:** `data/plays/author.json`, played frame by frame by `lab::Play`, the file checked at each mark
+  and the kept files read back.
+- **The C API:** `cg_lab_bench_items`, `cg_ui_authored`, `cg_ui_author`, `cg_ui_authored_bench`,
+  `cg_ui_take_authored` (smoke.c).
 
 ## Phases
 
 | Phase | Topic | Status |
 |---|---|---|
 | 220.0 | The spec (GAME_SPEC §13.11, D14), this TDD | Done |
-| 220.1 | `Lab::bench`'s items form, `cg_lab_bench_items`, `chem_tool run --bench --items`; D14's lab tests | |
-| 220.2 | The author mode: entered, the clock held, the file and its reopening, gestures folded, the outbox, refusals | |
-| 220.3 | The palette: `lab::palette`, its jars' design values in `data/sources.json`, pictures on demand, drops | |
-| 220.4 | Keeping: the name, `cg_ui_take_authored`, `cg_ui_authored`, the host's `user://authored/`, "Yours"; the play | |
-| 220.5 | Docs (CHANGELOG, ARCHITECTURE, ROADMAP, REQUIREMENTS), the gate, the pre-land, the user's sign-off | |
+| 220.1 | `Lab::bench`'s items form, `cg_lab_bench_items`, `chem_tool run --bench --items`; D14's lab tests | Done |
+| 220.2 | The author mode: entered, the clock held, the file and its reopening, gestures folded, the outbox, refusals | Done |
+| 220.3 | The palette: `data/palette.json`, `lab::palette`, its design values in `data/sources.json`, as the bench's supplies | Done |
+| 220.4 | Keeping: the name, `cg_ui_take_authored`, `cg_ui_authored`, the host's `user://authored/`, "Yours"; the play | Done |
+| 220.5 | Docs (CHANGELOG, ARCHITECTURE, ROADMAP, REQUIREMENTS), the gate, the pre-land, the user's sign-off | Awaiting sign-off |
 
 ## Open
+
+- **Authoring is not resumed.** The author mode is not in the screen's resume state nor in the journal: a game
+  closed while authoring opens in play, the file as last kept.
+- **A journal of an authored bench** is replayed only where the catalogue it is read with holds the bench: the
+  replay reads the game's catalogue, not `user://authored/`.
+- **The palette's pictures** are captured as supplies' are, a few a frame, the first time a process shows them; not
+  built ahead (`make pictures` covers the game's benches only).
+- **The gas jars are open conical flasks**: the gas mixes with the room's air as any open vessel's does. A stoppered
+  jar waits for the inspector.
+- **The schema's words for ids** still say "unique among items and supplies"; `Lab::open` now lets an item bear a
+  supply's name (§3.1).
+- **The menu's heading** was shortened to make room for "author a new bench".
+- **The Godot host's writing** of `user://authored/` is not in the GUT suite: the files and their reading are tested
+  natively and through the C API.
