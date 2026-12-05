@@ -193,6 +193,9 @@ CG_API int64_t cg_ui_waits(cg_ui *ui);
 CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
 CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
 CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
+/* (Stage 197) The host's optical pass still compiling for its GPU: `ready` of `total` passes so far. The screen
+ * notes it while ready < total; total 0: no note (lab::Ui::set_preparing). */
+CG_API void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */
@@ -313,7 +316,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 42
+#define CG_OPTICS_KEPT_VECS 59
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a

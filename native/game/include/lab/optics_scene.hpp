@@ -155,7 +155,7 @@ inline constexpr int OUTLINE_BANDS = 32;
 // corrections over a few frames, none of them long.
 inline constexpr double RAY_POINTS = 300000.0;
 // A pixel's kept beams (Stage 33): the vec4s of one pixel's record (the per-pixel source says what they hold).
-inline constexpr int KEPT_VECS = 42; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more)
+inline constexpr int KEPT_VECS = 59; // (Stage 109: 26 and the beam's mirror; Stage 169: its later branches as geometry, 12 more; Stage 201: the wall under it, 17 more)
 // The images things emit by (GAME_SPEC §12.1: image weights; Stage 42, the spectral viewer's screen), in vec4s
 // of their own buffer, one image after another: its head (its pixels across and down, how much of its third of
 // a pixel each subpixel fills across, how much of the pixel it fills down) and (where its channels' spectra
@@ -726,6 +726,10 @@ public:
 	int64_t rays() const { return rays_; }
 	int64_t most_rays() const { return most_rays_; }
 	int64_t corrections() const { return corrections_; } // (Stage 167) of the rays, the corrections' (beam_correction)
+	int64_t walls() const { return walls_; } // (Stage 201) the walls under fixed estimates' steps found, not read from kept beams
+	int64_t lean() const { return lean_; } // (Stage 201) of the pixels read, those the lean pass's step stepped
+	// (Stage 201) a pixel's state as it stands (the nearest of the sample's to x, y): its history, estimate and aux
+	void state(int x, int y, double hist[4], double prox[4], double aux[4]) const;
 	// A view's change (Stage 42; GAME_SPEC §12.3): every pixel's state carried from `anchor`'s, made at the view
 	// `from`, to this one's at the view `now` (each (scale, x, y): a point l of the layout at l * scale + (x, y) on the
 	// screen), as the GPU's pass carries it when the view comes to rest; `full_key`: each given the scene's whole
@@ -737,18 +741,32 @@ public:
 	// Whether the corners of neighbouring pixels are shared (Stage 33; the lattice, traced before the pixels as the
 	// GPU's pass over it), or each pixel traces its own: the same beams.
 	void share(bool on) { sharing_ = on; }
+	// (Stage 201) Whether each pixel read by its own rays is stepped first as the GPU's lean pass steps it (its tracer
+	// stubs: a step that meets one missed, and is made again in full), or in full alone: the same picture (O36).
+	// `blind`: O36's self-test, a lean pass whose stub for the wall under a beam does not say it missed.
+	void split(bool on, bool blind = false) {
+		splitting_ = on;
+		lean_blind_ = blind;
+	}
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
 	// its shape key), and if so whether they are, value for value, the beams traced afresh. A pixel with none
 	// kept, or kept for another key, has nothing to hold: fresh is true.
 	bool kept_fresh(const OpticsScene &scene, int x, int y, bool &holds) const;
+	// O35's reading (Stage 201): whether pixel (x, y)'s fixed estimate, read as a re-colouring reads it (the walls kept
+	// with its beams), is value for value the one with every wall found afresh. `holds`: walls kept were read.
+	bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const;
+	// (O35's self-tests) the walls kept with pixel (x, y)'s beam corrupted: 0, a wall changed; 1, stale walls headed as
+	// the steps it reads now
+	void corrupt_walls(const OpticsScene &scene, int x, int y, int how);
 
 private:
 	int x_, y_, w_, h_;
 	int step_ = 1;
 	bool keeping_ = true;
 	bool sharing_ = true;
+	bool splitting_ = false, lean_blind_ = false;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
-	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0;
+	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;
 	int frame_ = 0;
 	double asked_ = 0.0, points_ = 0.0;
@@ -762,6 +780,14 @@ private:
 // the beams traced afresh: no pixel is read from beams of something that has since moved. `held`: how many
 // pixels had beams to hold (a check that held none checked nothing). "" when it holds.
 std::string check_O12(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held = nullptr);
+// O35, a kept beam's wall is its geometry's (GAME_SPEC §18, Stage 201): every pixel of the sample whose fixed estimate
+// reads walls kept with its beams reads, value for value, the estimate with every wall found afresh: no wall is read
+// for steps it was not found for. `held`: how many pixels read kept walls. "" when it holds.
+// O36, the lean pass is the pass (GAME_SPEC §18, Stage 201): frames whose pixels read by their own rays are stepped
+// first by the lean pass's step (`split`), stepped through the same scenes as frames stepped in full alone (`whole`),
+// hold every pixel of the sample, value for value: its history, estimate and asks, and its colour. "" when it holds.
+std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step);
+std::string check_O35(const OpticsFrames &frames, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step, int64_t *held = nullptr);
 // O16, the pass in single precision is the pass (GAME_SPEC §18, Stage 35): the whole per-pixel source compiled
 // with a float's arithmetic and the GPU's tolerances (`single`: OpticsFrames made so) comes, over the pixels of
 // a sample that bodies cover, to the colours it comes to in double (`exact`), both stepped through the same

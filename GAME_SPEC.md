@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.207.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.207.3 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2893,6 +2893,17 @@ of every ray through its area, and its colour is their average (a box filter).
     holds; a frame over a second (a shader's first compile) tells it nothing. What the rays find is
     the same, over more frames: a vessel seen close settles more slowly, at some 50 ms a frame on
     the M3 Pro where the whole budget took 170. `O34`.
+  - **A kept beam keeps the wall under it** (Stage 201, `docs/TDD_201_LEAN_PASS.md`): its fixed
+    estimate reads the wall under its footprint at every step of every band, which is its geometry's,
+    never a colour's. Its first fixed estimate writes each step's wall into the beam's record (64 at
+    most, a head and 16 vec4s, under a signature of the bands' edges and the wall's table), and a
+    re-colouring reads them back; walls kept for other steps are written again. `O35`.
+  - **The beams' pixels are stepped first by a lean pass** (Stage 201): the same source compiled
+    with whatever traces a ray or reads a wall afresh a stub that says the step missed. A step that
+    missed stores nothing (its record's writes held back from the miss on), and is put in a list;
+    the full pass then steps the listed pixels alone, packed, as it would have stepped them. What a
+    pass costs follows its shader's size, and the lean one is a re-colouring's (Le Chatelier's bath
+    seen close, at the floor's budget: 52 ms a frame to 13). `O36`.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -5419,7 +5430,13 @@ stand on.
 - **The unknowns' sweep** (Stage 203, `chem_tool verify --unknowns`). Each unknown of a bench (a content's amount as a
   range `[lo, hi]`, an item's `one_of`) is played at its points, one at a time, the others at their middle or first
   entry: a range at its low end, middle and high end; a `one_of` at each entry. The bench is written with each unknown
-  pinned and played strict, its end checked as above. A golden record comes in Stage 204.
+  pinned and played strict, its end checked as above.
+- **A golden record** (Stage 204, `docs/TDD_204_GOLDEN_RECORD.md`; `bench/verify/ID.jsonl`). Each experiment's strict
+  run, at its bench's seed, is kept: after each step its digest and what instruments read (§13, A record's readings),
+  and last the report's truths and answers, each read to its tolerance. A run is held to its record by its readings:
+  the same digests are the same run; a digest moved with every reading within its resolution of the record's is the
+  outcome as it was; a reading beyond it is a change in behaviour, recorded again only with the user's approval
+  (`chem_tool verify --check`, `make verify-check`, `make verify-record`; ctest `verify_golden.ID`).
 
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
@@ -5880,6 +5897,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O32 | A vessel's strata, each its own medium (Stage 127), in the truth's tracer and the pass's. (a) A boundary bends: a ray going down a beaker of dodecane over water, aslant, leaves the boundary at Snell's angle by the two liquids' indices and has passed what Fresnel leaves by them. (b) A stratum's own lens: a ray across the beaker a distance b from its axis keeps `n r sin i = b` (Bouguer) with the index of the stratum at its height, so its chord in the liquid is `2 sqrt(r² - (b / n)²)`, another over the boundary than under it. (c) A mirror under a liquid: a ray going down through water onto mercury under it is turned back with `((n1 - n2)² + k²) / ((n1 + n2)² + k²)` head on, n1 water's, its chord in the water twice its depth; and a ray across the beaker at the mercury's height is turned back at the glass by glass against mercury, its chord in the liquid nought. It fires on strata read with their mean index (the layers not said to stand apart); the reflectance it holds both tracers to is 0.05 under the one from air | 1e-9 (truth), 1e-5 (pass) | 127 |
 | O33 | (Reserved for Stage 170's routes, re-colouring from stored geometry: built on branch `stage-170`, not landed.) | | 170 |
 | O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame whose CPU's part is over the target lowers nothing. It fires on a governor that raises at every frame it keeps (frames missed two in three) and on one that lowers for a CPU's frame | exact (the budget's bounds), a tenth of the frames (the target) | 187 |
+| O35 | The wall under a kept beam is the wall (Stage 201; `lab::check_O35`). At every pixel whose kept beam is held (re-coloured, nothing traced), the fixed estimate read with the walls its record keeps is, value for value, the estimate with every wall found afresh: through a change of colour alone (no wall found again) and a change of the light's energy table (the walls written again for the new steps). It fires on a wall changed in a record and on walls kept for other steps taken for those read now | exact | 201 |
+| O36 | A lean step is the full step (Stage 201; `lab::check_O36`). Frames whose beams' pixels are stepped first by the lean pass, and in full where it missed, are, pixel for pixel, state and colour, value for value, the frames stepped in full alone: settled, at a change of colour alone, at a change of the light, and through a play in motion. It fires on a lean pass whose stub for the wall under a beam does not say the step missed | exact | 201 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; a pool, its pancake; one going over to the level surface, its share of each); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

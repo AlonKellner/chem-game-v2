@@ -35,7 +35,11 @@ godot::String ChemOpticsDemo::get_demo() const {
 }
 
 bool ChemOpticsDemo::optics_running() const {
-	return compute_.ready();
+	return compute_.complete(); // (Stage 197: every pass compiled)
+}
+
+bool ChemOpticsDemo::optics_preparing() const {
+	return opened_ && !compute_.complete();
 }
 
 godot::String ChemOpticsDemo::optics_why() const {
@@ -57,6 +61,7 @@ void ChemOpticsDemo::_ready() {
 	optics_->set_expand_mode(godot::TextureRect::EXPAND_IGNORE_SIZE);
 	add_child(optics_);
 	if (compute_.open(godot::FileAccess::get_file_as_string("res://shaders/optics_pixel.glslinc"), why_)) {
+		opened_ = true; // (Stage 197: its passes compile meanwhile)
 		optics_->set_texture(compute_.shown());
 	} else if (godot::DisplayServer::get_singleton() == nullptr || godot::DisplayServer::get_singleton()->get_name() != "headless") {
 		godot::UtilityFunctions::push_error("ChemOpticsDemo: ", why_);
@@ -71,6 +76,12 @@ void ChemOpticsDemo::_ready() {
 void ChemOpticsDemo::_process(double) {
 	if (demo_ == nullptr) {
 		return;
+	}
+	if (godot::String why; opened_ && compute_.failed(why)) { // (Stage 197) a pass that did not compile
+		why_ = why;
+		godot::UtilityFunctions::push_error("ChemOpticsDemo: ", why_);
+		compute_.close();
+		opened_ = false;
 	}
 	if (compute_.ready()) {
 		godot::RenderingServer::get_singleton()->call_on_render_thread(callable_mp(this, &ChemOpticsDemo::optics_frame));
@@ -152,6 +163,7 @@ void ChemOpticsDemo::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("get_demo"), &ChemOpticsDemo::get_demo);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "demo"), "set_demo", "get_demo");
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_running"), &ChemOpticsDemo::optics_running);
+	godot::ClassDB::bind_method(godot::D_METHOD("optics_preparing"), &ChemOpticsDemo::optics_preparing);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_why"), &ChemOpticsDemo::optics_why);
 	godot::ClassDB::bind_method(godot::D_METHOD("pointer", "x", "y", "down"), &ChemOpticsDemo::pointer);
 	godot::ClassDB::bind_method(godot::D_METHOD("turn", "radians"), &ChemOpticsDemo::turn);

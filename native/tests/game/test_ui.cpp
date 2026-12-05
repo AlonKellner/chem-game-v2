@@ -1810,3 +1810,34 @@ TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs
 	CHECK(more > 1.5);
 	CHECK(more < 12.0);
 }
+
+TEST_CASE("ui: while the host's optical pass compiles for its GPU, a card over the pass says how far on, and the lab works meanwhile; none once every pass is compiled, nor with none given (Stage 197)") {
+	Player p;
+	const auto said = [&]() -> std::string {
+		const lab::DrawList &list = p.ui->draw();
+		for (size_t i = 0; i < list.commands.size(); ++i) {
+			const lab::DrawCommand &c = list.commands[i];
+			if (c.type == lab::DrawCommand::Text) {
+				const std::string t(&list.text[static_cast<size_t>(c.first)]);
+				if (t.rfind("Preparing the optical pass", 0) == 0) {
+					CHECK(static_cast<int32_t>(i) >= list.above); // (over the pass: its picture is what it is about)
+					return t;
+				}
+			}
+		}
+		return "";
+	};
+	CHECK(said().empty());
+	p.ui->set_preparing(3, 8);
+	CHECK(said() == "Preparing the optical pass for this GPU: 3 of 8 passes compiled");
+	well_formed(p.ui->draw());
+	p.click("pause");
+	p.drag("item:flask", "square:25,27");
+	CHECK(p.item("flask").place == "bench");
+	p.ui->set_preparing(7, 8);
+	CHECK(said() == "Preparing the optical pass for this GPU: 7 of 8 passes compiled");
+	p.ui->set_preparing(8, 8);
+	CHECK(said().empty());
+	p.ui->set_preparing(0, 0);
+	CHECK(said().empty());
+}

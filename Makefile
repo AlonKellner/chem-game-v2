@@ -27,7 +27,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
+.PHONY: ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -227,6 +227,19 @@ sessions: core
 		tail -1 $(BUILD_CORE)/session_$$n.txt; done
 	@tools/merge_golden.sh --clear # (Stage 118: a merge's mark, its records made; each record's measured results
 	# beside it, bench/sessions/NAME.results.txt, what a merge's re-record is held to, tools/land.py)
+# (Stage 204, GAME_SPEC §13.7, A golden record) each experiment's strict run against its golden record
+# (bench/verify/ID.jsonl, its readings beside it): a digest that moved with every reading within its resolution is the
+# outcome as it was (it passes); a reading beyond it is a change in behaviour. In ctest: verify_golden.ID (long tier).
+verify-check: core
+	@$(BUILD_CORE)/chem_tool verify --check bench/verify > $(BUILD_CORE)/verify_check.txt 2>&1; c=$$?; \
+		grep -v '^ok ' $(BUILD_CORE)/verify_check.txt; [ $$c = 0 ] || [ $$c = 3 ]
+# the records made again in one pass, each held to the one kept first: one moved beyond its readings' resolutions is
+# kept until the user approved (APPROVED=1);
+# an experiment with no record yet is recorded
+verify-record: core
+	@mkdir -p bench/verify; $(BUILD_CORE)/chem_tool verify --record bench/verify $(if $(filter 1,$(APPROVED)),--approved) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
+		if [ $$c != 0 ]; then echo "!! a run failed, or a reading moved beyond its resolution (kept): make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi
 
 # ------------------------------------------------------------------ the Godot host
 test: native
@@ -240,7 +253,7 @@ prism: native
 prism-shots: native
 	mkdir -p build/screenshots
 	perl -e 'alarm 60; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots
-	perl -e 'alarm 60; exec @ARGV' $(GODOT) --path $(GODOT_PROJECT) -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots
+	LAB_COMPILE_WAIT=1 perl -e 'alarm 600; exec @ARGV' $(GODOT) --path $(GODOT_PROJECT) -s tools/prism_shot.gd -- $(CURDIR)/build/screenshots
 
 # The game.
 # the game as the sources stand: the extension rebuilt as far as it changed, data/ copied again (a stale copy once
@@ -262,7 +275,7 @@ play-ready: native
 PLAY ?= data/plays/cost.json
 pass-cost: native
 	perl -e 'alarm 60; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
-	perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
+	LAB_COMPILE_WAIT=1 perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/play.gd -- $(CURDIR)/$(PLAY)
 
 # Fourteen screenshots of the host through the demo -> build/screenshots; at each,
 # the GPU's optical pass against the reference renderer (O4), and the GPU's
@@ -272,4 +285,4 @@ pass-cost: native
 screenshots gpu-parity: native
 	mkdir -p build/screenshots
 	perl -e 'alarm 120; exec @ARGV' $(GODOT) --headless --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
-	perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
+	LAB_COMPILE_WAIT=1 perl -e 'alarm 600; exec @ARGV' $(GODOT) --disable-vsync --path $(GODOT_PROJECT) -s tools/screenshot.gd -- $(CURDIR)/build/screenshots
