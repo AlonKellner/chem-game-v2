@@ -1012,6 +1012,25 @@ const Object &simplifications() {
 	return o;
 }
 
+// (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace (lab/times.hpp)
+const Object &times() {
+	static const Object time{ .name = "an experiment's time",
+		.keys = {
+			K("screen_s", NUMBER).req().in(0, 1e7).u("s").d("the screen's seconds a person-paced run passed (its gestures, its waits at its tutorial's speeds)"),
+			K("reading_s", NUMBER).req().in(0, 1e7).u("s").d("its cards read at a slow reader's pace (lab::READING_WORDS_PER_MINUTE)"),
+			K("minutes", INTEGER).req().in(1, 1e6).u("min").d("the whole, in minutes: what the list and the trust page say"),
+		} };
+	static const Object by_id{ .name = "times by experiment", .free = OBJECT, .free_of = &time, .doc = "an experiment's id: its time" };
+	static const Object o{ .name = "each experiment's time",
+		.keys = {
+			K("format", STRING).req().words({ "chem-times/1" }).d("the format"),
+			K("note", STRING).d(NOTE),
+			K("experiments", OBJECT).req().of_(by_id).d("each experiment's, by its id (chem_tool verify --times)"),
+		},
+		.doc = "chem-times/1 (GAME_SPEC §13.7; Stage 229)" };
+	return o;
+}
+
 const Object &play() {
 	static const Object step{ .name = "a play's step",
 		.keys = {
@@ -1277,6 +1296,7 @@ const std::vector<std::pair<std::string, const Object *(*)()>> &all() {
 		{ "chem-tutorial/1", [] { return &tutorial(); } },
 		{ "chem-experiments/1", [] { return &experiments(); } },
 		{ "chem-simplifications/1", [] { return &simplifications(); } }, // (Stage 223)
+		{ "chem-times/1", [] { return &times(); } }, // (Stage 229)
 		{ "chem-play/1", [] { return &play(); } },
 		{ "chem-session/1", [] { return &session(); } },
 		{ "command", [] { return &command(); } },

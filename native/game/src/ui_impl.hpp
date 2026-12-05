@@ -29,6 +29,7 @@
 #include "lab/view.hpp"
 #include "lab/analytics.hpp"
 #include "lab/trust.hpp"
+#include "lab/times.hpp"
 #include "lab/palette.hpp"
 
 #include "chem/optics.hpp"
@@ -776,7 +777,8 @@ struct Ui::Impl {
 	const std::vector<nlohmann::json> &palette_entries() const;
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
-	trust::Data trust_data; // (Stage 223) what an experiment's trust page reads beside it, by the catalogue's reader
+	trust::Data trust_data;
+	std::map<std::string, int> experiment_minutes; // (Stage 229) each experiment's time at a person's pace (data/times.json) // (Stage 223) what an experiment's trust page reads beside it, by the catalogue's reader
 	static Rect trust_button(const Rect &row) { return Rect{ row.x + row.w - 470, row.y + 8, 180, 30 }; } // (left of "yours" and "author")
 	bool trust_asked(int k); // its page queued for the host to save, in the export panel's document formats
 	int shown_k = -1; // (the experiment shown)

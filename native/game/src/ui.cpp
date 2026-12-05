@@ -1083,10 +1083,18 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	m.trust_data = trust::Data{};
 	if (read) {
 		for (auto [name, into] : { std::pair{ "simplifications.json", &m.trust_data.simplifications }, std::pair{ "sources.json", &m.trust_data.sources },
-				 std::pair{ "instruments.json", &m.trust_data.instruments } }) {
+				 std::pair{ "instruments.json", &m.trust_data.instruments }, std::pair{ "times.json", &m.trust_data.times } }) {
 			if (const std::optional<std::string> text = read(name)) {
 				*into = *text;
 			}
+		}
+	}
+	m.experiment_minutes.clear(); // (Stage 229)
+	std::map<std::string, ExperimentTime> times;
+	std::string no_times;
+	if (!m.trust_data.times.empty() && read_times(m.trust_data.times, times, no_times)) {
+		for (const auto &[id, t] : times) {
+			m.experiment_minutes[id] = t.minutes();
 		}
 	}
 	m.join_catalogue();

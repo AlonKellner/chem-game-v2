@@ -33,7 +33,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record schema screenshots
+.PHONY: local-waits remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record times-record times-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -293,6 +293,17 @@ verify-record: core
 		$(BUILD_CORE)/chem_tool verify --record bench/verify $(if $(filter 1,$(APPROVED)),--approved) > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
 		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/verify_record.txt; \
 		if [ $$c != 0 ]; then echo "!! a run failed, or a reading moved beyond its resolution (kept): make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi
+
+# (Stage 229, GAME_SPEC §13.7) each experiment's time at a person's pace: its person run's (the screen's seconds, its
+# cards' reading) kept in data/times.json, or held to it (the same minutes; within a tenth, 3)
+times-record: core
+	@$(SLOT) --slots 1 --kind test --name times-record --hint "make remote CMD='make times-record' (macOS: it writes a record)" -- \
+		$(BUILD_CORE)/chem_tool verify --times data/times.json > $(BUILD_CORE)/times_record.txt 2>&1; c=$$?; \
+		grep -v '^ok \|(the same)$$' $(BUILD_CORE)/times_record.txt; [ $$c = 0 ]
+times-check: core
+	@$(SLOT) --slots 1 --kind test --name times-check --hint "make remote CMD='make times-check' OS=linux" -- \
+		$(BUILD_CORE)/chem_tool verify --times-check data/times.json > $(BUILD_CORE)/times_check.txt 2>&1; c=$$?; \
+		grep -v '^ok \|^time ' $(BUILD_CORE)/times_check.txt; [ $$c = 0 ] || [ $$c = 3 ]
 
 # ------------------------------------------------------------------ the Godot host
 test: native

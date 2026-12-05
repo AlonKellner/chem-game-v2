@@ -340,6 +340,9 @@ auto Ui::Impl::paint_menu() -> void {
 		const Rect row = *at;
 		rect_fill(row, k == shown_k ? BUTTON_ON : BUTTON);
 		text(row.x + 12, row.y + 26, e.title, INK, 19);
+		if (const auto minutes = experiment_minutes.find(e.id); minutes != experiment_minutes.end()) {
+			text(row.x + row.w - 470, row.y + 60, text_of("about %.0f min at a person's pace", minutes->second), DIM, 13); // (Stage 229)
+		}
 		if (!trust_data.simplifications.empty()) {
 			button(trust_button(row), "how far to trust it", false, 14); // (Stage 223)
 		}

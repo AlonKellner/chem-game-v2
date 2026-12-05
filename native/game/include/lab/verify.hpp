@@ -27,6 +27,9 @@ struct Pupil {
 	std::unique_ptr<Ui> ui;
 	// (Stage 222) set: every wait ends at its next frame, false ("stopped"); a play beside a screen, let go of
 	const std::atomic<bool> *stop = nullptr;
+	// (Stage 229) the screen's seconds its frames passed: what a person waits through
+	double screen_s = 0.0;
+	void frame(double seconds);
 
 	// the bench and the tutorial as text; null, with why, where either is refused
 	static std::unique_ptr<Pupil> open(std::string_view bench, std::string_view tutorial, bool strict, std::string &why);
@@ -51,9 +54,9 @@ struct Pupil {
 	bool supplied(const std::string &id) const;
 	// the step's checks not yet holding, with what they wait on
 	std::string open_checks() const;
-	// frames of `frame` s until `done`, at most `seconds` of the lab's time; false, with why, where it waits longer,
+	// frames of `each` s until `done`, at most `seconds` of the lab's time; false, with why, where it waits longer,
 	// where a strict screen's clock waits for a gesture its step's gestures did not make, or where the lab failed
-	bool watch(const std::function<bool()> &done, double seconds, double frame, std::string &why);
+	bool watch(const std::function<bool()> &done, double seconds, double each, std::string &why);
 	void frames(int n);
 	// where a person lets go: on an item, its middle; in the outbox, on whatever was handed in last
 	bool target(const std::string &what, float &x, float &y, std::string &why);
@@ -95,6 +98,9 @@ struct VerifyRun {
 	std::string why; // where it failed ("" where it passed)
 	int gestures = 0;
 	double seconds = 0.0; // of the lab's time it took
+	// (Stage 229, GAME_SPEC §13.7) the screen's seconds it passed, and its cards' reading (lab/times.hpp): a person run's
+	// are the experiment's time
+	double screen_s = 0.0, reading_s = 0.0;
 	std::vector<std::string> warnings; // (Stage 203) a tolerance tighter than the readings support
 	std::string point; // (Stage 203) the sweep's: its unknown and where in its range ("" the bench as it is)
 	// (Stage 204) its golden record (the strict run's, asked for): a line a step ({"i", "do", "step", "digest"}) and its
