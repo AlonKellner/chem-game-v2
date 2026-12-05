@@ -6,6 +6,9 @@
 #
 #   level commit: the fast tier (no entry over 10 s), at the commit gate's sampling (LAB_SPARSE=3)
 #   level full:   every release entry, at the merge gate's sampling (a land waits for it on the pre-land merge)
+#   state-run:    (Stage 192) a run whose gate state this one starts from (main.yml: the land's pre-land run, whose
+#                 cache main's runs cannot read: Actions' caches are a branch's own and main's)
+#   cache false:  every entry run, the result cache not read (verify-main.yml's weekly run)
 #   tree asan:    the sanitizers' tree (make asan-build, asan-run: their environment and limits, ASAN_MOST_S and
 #                 ASAN_OWN_MOST_S; level full: every entry), no Godot suite
 # The plan and each shard run through make core-run / asan-run (GATE_ARGS): each tree's environment said once.
@@ -28,6 +31,12 @@ on:
       save-ccache:
         type: boolean
         default: false
+      state-run:
+        type: string
+        default: ""
+      cache:
+        type: boolean
+        default: true
 
 env:
   GATE_CACHE_FILE: ${{ github.workspace }}/.ci/gate-state/gate_cache.json
@@ -38,6 +47,7 @@ env:
   CHEM_PACE_CPU: "off"
   CTEST_JOBS: "3"
   JOBS: "3"
+  GATE_CACHE: ${{ inputs.cache && '1' || '0' }}
 
 jobs:
   build:
@@ -60,6 +70,13 @@ jobs:
             gate-state-${{ inputs.tree }}-${{ inputs.level }}-
             gate-state-${{ inputs.tree }}-
           enableCrossOsArchive: true
+      - uses: actions/download-artifact@v4
+        if: inputs.state-run != ''
+        with:
+          name: gate-state-${{ inputs.tree }}-full
+          run-id: ${{ inputs.state-run }}
+          github-token: ${{ github.token }}
+          path: .ci/gate-state
       - name: build
         run: |
           if [ "${{ inputs.tree }}" = asan ]; then
@@ -141,8 +158,32 @@ jobs:
             native/build-${{ inputs.tree }}/Testing/gate_cache_junit.xml
           retention-days: 7
 
-  godot:
+  # (Stage 192) the Godot host's suite only when what it reads changed since it last passed (git's trees of what
+  # the extension, the project and the suite are made of): a marker in Actions' cache, looked up on Linux
+  godot-key:
     if: inputs.godot && inputs.tree == 'core'
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      hit: ${{ steps.passed.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: key
+        run: |
+          k=$(git rev-parse HEAD:native HEAD:engines HEAD:data HEAD:tools HEAD:Makefile HEAD:run_tests_parallel.sh \
+            HEAD:.github | sha1sum | cut -c1-20)
+          echo "key=godot-passed-$k" >> "$GITHUB_OUTPUT"
+      - id: passed
+        uses: actions/cache/restore@v4
+        with:
+          path: .ci/godot-passed
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+          enableCrossOsArchive: true
+
+  godot:
+    needs: godot-key
+    if: needs.godot-key.outputs.hit != 'true'
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -173,10 +214,17 @@ jobs:
           path: ~/Library/Caches/chem-game-v2/ccache
           key: ${{ env.CI_CCACHE_KEY }}
       - name: suite
-        run: SKIP_BUILD=1 ./run_tests_parallel.sh
+        run: |
+          SKIP_BUILD=1 ./run_tests_parallel.sh
+          mkdir -p .ci/godot-passed && git rev-parse HEAD > .ci/godot-passed/sha
+      - uses: actions/cache/save@v4
+        with:
+          path: .ci/godot-passed
+          key: ${{ needs.godot-key.outputs.key }}
+          enableCrossOsArchive: true
 
   verdict:
-    needs: [build, shard, godot]
+    needs: [build, shard, godot-key, godot]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -189,6 +237,13 @@ jobs:
             gate-state-${{ inputs.tree }}-${{ inputs.level }}-
             gate-state-${{ inputs.tree }}-
           enableCrossOsArchive: true
+      - uses: actions/download-artifact@v4
+        if: inputs.state-run != ''
+        with:
+          name: gate-state-${{ inputs.tree }}-full
+          run-id: ${{ inputs.state-run }}
+          github-token: ${{ github.token }}
+          path: .ci/gate-state
       - uses: actions/download-artifact@v4
         with:
           pattern: results-${{ inputs.tree }}-${{ inputs.level }}-*
@@ -215,11 +270,20 @@ jobs:
           path: .ci/gate-state
           key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
           enableCrossOsArchive: true
+      # (Stage 192) the state as an artifact too: main's run starts from a land's (main.yml, state-run)
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.merge.outcome != 'skipped'
+        with:
+          name: gate-state-${{ inputs.tree }}-${{ inputs.level }}
+          path: .ci/gate-state
+          include-hidden-files: true
+          retention-days: 7
       - name: verdict
         if: always()
         run: |
-          echo "build ${{ needs.build.result }}, shards ${{ needs.shard.result }}, godot ${{ needs.godot.result }}, merge ${{ steps.merge.outcome }}"
+          echo "build ${{ needs.build.result }}, shards ${{ needs.shard.result }}, godot ${{ needs.godot.result }} (passed before: ${{ needs.godot-key.outputs.hit == 'true' }}), merge ${{ steps.merge.outcome }}"
           [ "${{ needs.build.result }}" = success ] || exit 1
           [ "${{ needs.shard.result }}" = success ] || [ "${{ needs.shard.result }}" = skipped ] || exit 1
+          [ "${{ needs.godot-key.result }}" = success ] || [ "${{ needs.godot-key.result }}" = skipped ] || exit 1
           [ "${{ needs.godot.result }}" = success ] || [ "${{ needs.godot.result }}" = skipped ] || exit 1
           [ "${{ steps.merge.outcome }}" = success ] || exit 1

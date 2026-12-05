@@ -1,0 +1,64 @@
+# (Stage 192, docs/WORKFLOW.md "CI") Main's verification on GitHub's runners (beside tools/verify_main.py's in
+# shadow): every entry under the sanitizers once main has been quiet QUIET_S, on main's newest commit not yet
+# verified; every week every entry with the result cache off (what a cache could miss). The check
+# `asan (full) / verdict`.
+name: verify-main
+on:
+  schedule:
+    - cron: "23 */2 * * *"   # every two hours: runs only if main is quiet and unverified
+    - cron: "41 3 * * 0"     # Sundays: everything, the cache off
+  workflow_dispatch:
+    inputs:
+      uncached:
+        type: boolean
+        default: false
+
+concurrency:
+  group: verify-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.d.outputs.go }}
+      uncached: ${{ steps.d.outputs.uncached }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: d
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QUIET_S: "1800"
+        run: |
+          uncached=false
+          if [ "${{ github.event.schedule }}" = "41 3 * * 0" ] || [ "${{ inputs.uncached }}" = true ]; then uncached=true; fi
+          sha=$(git rev-parse HEAD)
+          age=$(( $(date +%s) - $(git log -1 --format=%ct HEAD) ))
+          state=$(python3 -I tools/ci.py result "$sha" "asan (full) / verdict" | cut -d' ' -f1 || true)
+          go=true
+          if [ "${{ github.event_name }}" = schedule ] && [ "$uncached" = false ]; then
+            [ "$age" -ge "$QUIET_S" ] || { echo "main moved $age s ago: later"; go=false; }
+            case "$state" in ok|failed|running|queued) echo "$sha verified already ($state)"; go=false;; esac
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+          echo "uncached=$uncached" >> "$GITHUB_OUTPUT"
+
+  asan:
+    name: asan (full)
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    uses: ./.github/workflows/gate.yml
+    with:
+      level: full
+      tree: asan
+      shards: 5
+      godot: false
+      save-ccache: true
+      cache: ${{ needs.decide.outputs.uncached != 'true' }}

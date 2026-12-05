@@ -25,6 +25,12 @@ A stage lands only with its sign-off: a commit `Stage N: signed off by the user`
 again on the new main (a branch with a pre-land is waiting for its sign-off): the pre-land a land reuses is always on
 main's tip, and a land stays at seconds when another stage landed meanwhile (2026-11-30: a pre-land on a main that had
 just moved took 509 s, the merged tree compiled and 796 entries run again under a load of 38).
+
+(Stage 192) CI in shadow (LAND_CI=shadow, the default; docs/WORKFLOW.md "CI"): each pre-land also pushes its merge to
+land/<branch>, where GitHub's runners run the full release gate on it (.github/workflows/preland.yml); the local fast
+tier still decides the land, and each verdict goes in a log (ci_shadow.jsonl, beside the pre-lands' states) that
+`tools/ci.py compare` holds beside CI's. A refresh pushes only while CI's queue is short (LAND_CI_QUEUE_MOST, 3 runs).
+LAND_CI=0: nothing pushed.
 """
 import argparse
 import fcntl
@@ -175,6 +181,46 @@ def gated(tip):
     return bool(changed) and all(SIGN_OFF_ONLY.match(f) for f in changed)
 
 
+LAND_CI = os.environ.get("LAND_CI", "shadow")
+CI_QUEUE_MOST = int(os.environ.get("LAND_CI_QUEUE_MOST", "3"))
+
+
+def ci_tool(*args, timeout=90):
+    """tools/ci.py's output, or None (offline, refused, too slow)."""
+    try:
+        r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "ci.py"), *args], cwd=ROOT,
+                           capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None
+    return r.stdout.strip() if r.returncode in (0, 1) else None
+
+
+def ci_push(b, sha):
+    """(Stage 192) The pre-land's merge to land/<branch>, for CI's full gate beside the local one."""
+    if LAND_CI == "0" or not git("remote", check=False).stdout.strip():
+        return
+    if os.environ.get("LAND_REFRESHING") == "1":
+        depth = ci_tool("queue")
+        if depth is None or not depth.isdigit() or int(depth) >= CI_QUEUE_MOST:
+            print(f"land pre: CI's queue is {depth or 'unknown'}: land/{b} not pushed by a refresh")
+            return
+    r = git("push", "-q", "--force", "origin", f"{sha}:refs/heads/land/{b}", check=False)
+    if r.returncode != 0:
+        print(f"land pre: pushing land/{b} failed (CI in shadow, nothing waits on it): {r.stderr.strip()[-300:]}")
+        return
+    save_state(b, {**load_state(b), "ci_sha": sha, "ci_pushed": int(time.time())})
+    print(f"land pre: {sha[:9]} pushed to land/{b}: CI's full gate runs on it (tools/ci.py result {sha[:9]})")
+
+
+def note_shadow(b, sha, result, seconds):
+    """(Stage 192) The local verdict on a pre-land's merge, for tools/ci.py compare."""
+    if LAND_CI == "0":
+        return
+    with open(os.path.join(cache_dir(), "ci_shadow.jsonl"), "a") as f:
+        f.write(json.dumps({"kind": "preland", "sha": sha, "branch": b, "local": result, "local_s": seconds,
+                            "at": int(time.time())}, sort_keys=True) + "\n")
+
+
 def pid_alive(pid):
     try:
         os.kill(int(pid), 0)
@@ -212,6 +258,8 @@ def pre_once(args):
     if out("rev-list", "--count", f"HEAD..{MAIN}") == "0" and gated(tip):
         save_state(b, {**load_state(b), "merge_commit": tip, "result": "ok", "gate_s": 0, "log": "the branch's own gate",
                        "ended": int(time.time())})
+        ci_push(b, tip)
+        note_shadow(b, tip, "ok", 0)
         print(f"land pre: ok on {tip[:9]}: main has not moved, and the branch's own gate passed there")
         return 0
     subprocess.run(["tools/setup_git.sh"], cwd=scratch, check=True)
@@ -247,6 +295,7 @@ def pre_once(args):
             git("commit", "-q", "-m", f"Stage {stage_of(b)}: the sessions re-recorded on the merged build (every "
                 "measured result main's or the branch's)", cwd=scratch)
         merge_commit = out("rev-parse", "HEAD", cwd=scratch)
+    ci_push(b, merge_commit)
     # the fast tier on the merged tree: the commit gate (its result cache reruns what the merge changed); a land does
     # not wait in the queue behind other worktrees' gates, and runs at their priority or above (GATE_NICE)
     # (Stage 119: a refresh, which nobody waits on yet, runs a little below a land: LAND_NICE)
@@ -263,6 +312,7 @@ def pre_once(args):
     result = "ok" if rc == 0 else "fail"
     save_state(b, {**load_state(b), "merge_commit": merge_commit, "result": result, "gate_s": int(time.time() - t0),
                    "log": log, "ended": int(time.time())})
+    note_shadow(b, merge_commit, result, int(time.time() - t0))
     print(f"land pre: {result} in {int(time.time() - t0)} s on {merge_commit[:9]} (log {log})")
     return 0 if rc == 0 else 1
 
@@ -435,6 +485,12 @@ def land(args):
                 break
             time.sleep(2 * (attempt + 1))
         print("land: pushed main and " + b if r.returncode == 0 else f"land: push failed: {r.stderr.strip()}")
+        # (Stage 192) land/<branch> goes (a run on it goes on); CI's verdicts beside the local ones so far
+        if s.get("ci_sha"):
+            git("push", "-q", "origin", f":refs/heads/land/{b}", cwd=primary, check=False)
+        line = ci_tool("compare")
+        if line:
+            print("land: " + line.splitlines()[-1])
     print(f"land: the worktree can go: git worktree remove {trees.get(b, ROOT)} "
           f"(and {s.get('scratch', '')}); tools/worktrees.py prune lists every merged one")
     return 0
@@ -509,7 +565,7 @@ def refresh(args):
         if not os.path.exists(script):
             continue
         print(f"{time.strftime('%m-%d %H:%M:%S')} refresh: {b} on main's {main_tip[:9]}", flush=True)
-        env = dict(os.environ, LAND_NICE=os.environ.get("LAND_NICE", "5"))
+        env = dict(os.environ, LAND_NICE=os.environ.get("LAND_NICE", "5"), LAND_REFRESHING="1")
         r = subprocess.run([sys.executable, "-I", script, "pre"], cwd=tree, env=env, capture_output=True, text=True)
         print((r.stdout + r.stderr).strip(), flush=True)
     return 0
