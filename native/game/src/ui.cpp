@@ -1294,14 +1294,14 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		return m.strict_shown() && centre(Impl::strict_rect());
 	}
 	if (what == "menu:experiments") {
-		return !m.catalogue.empty() && centre(Impl::menu_button());
+		return !(m.catalogue.empty() && m.journals_listed.empty()) && centre(Impl::menu_button()); // (Stage 200: or the replays)
 	}
 	// (Stage 200) the closing question's answers; the list's replays, and each kept journal in it; a replay's bar
 	if (what == "journal:keep" || what == "journal:discard") {
 		return !m.keep_question.empty() && centre(Impl::keep_button(what == "journal:keep"));
 	}
 	if (what == "menu:replays") {
-		return m.menu && centre(Impl::replays_button());
+		return m.menu && !m.catalogue.empty() && centre(Impl::replays_button());
 	}
 	if (after("replay:", rest)) {
 		if (rest == "play" || rest == "speed" || rest == "back" || rest == "track") {

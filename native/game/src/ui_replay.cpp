@@ -201,7 +201,7 @@ auto Ui::Impl::keep_press(float x, float y, bool pressed) -> bool {
 }
 
 auto Ui::Impl::replays_press(float x, float y) -> bool {
-	if (replays_button().has(x, y)) {
+	if (!catalogue.empty() && replays_button().has(x, y)) {
 		menu_replays = !menu_replays;
 		return true;
 	}

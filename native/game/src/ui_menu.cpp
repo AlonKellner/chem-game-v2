@@ -15,7 +15,7 @@ auto Ui::Impl::menu_filter() -> void {
 
 auto Ui::Impl::set_menu(bool open) -> void {
 	menu = open;
-	menu_replays = false; // (Stage 200: it opens on the experiments)
+	menu_replays = catalogue.empty(); // (Stage 200: it opens on the experiments; with none, on the replays)
 	menu_query.clear();
 	menu_scrolling = false;
 	menu_pan = 0.0f;
@@ -152,8 +152,8 @@ auto Ui::Impl::shown_now() const -> int {
 }
 
 auto Ui::Impl::menu_press(float x, float y) -> bool {
-	if (catalogue.empty() || carrying || drag >= 0 || making >= 0) {
-		return false; // with something in hand, a press is where it goes
+	if ((catalogue.empty() && journals_listed.empty()) || carrying || drag >= 0 || making >= 0) {
+		return false; // with something in hand, a press is where it goes (Stage 200: the menu is there with experiments or replays)
 	}
 	if (menu_button().has(x, y)) {
 		set_menu(!menu);
@@ -188,17 +188,19 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 }
 
 auto Ui::Impl::paint_menu() -> void {
-	if (catalogue.empty()) {
+	if (catalogue.empty() && journals_listed.empty()) {
 		return;
 	}
-	button(menu_button(), shown_k >= 0 ? "experiments: " + catalogue[static_cast<size_t>(shown_k)].id : std::string("experiments"), menu, 15);
+	button(menu_button(), shown_k >= 0 ? "experiments: " + catalogue[static_cast<size_t>(shown_k)].id : std::string(catalogue.empty() ? "replays" : "experiments"), menu, 15);
 	if (!menu) {
 		return;
 	}
 	const Rect r = menu_rect();
 	rect_fill(r, PANEL_FILL);
 	outline(r, GRID, 1);
-	button(replays_button(), menu_replays ? "experiments" : text_of("replays (%.0f)", static_cast<double>(journals_listed.size())), false, 16); // (Stage 200)
+	if (!catalogue.empty()) {
+		button(replays_button(), menu_replays ? "experiments" : text_of("replays (%.0f)", static_cast<double>(journals_listed.size())), false, 16); // (Stage 200)
+	}
 	if (menu_replays) {
 		paint_replays();
 		return;

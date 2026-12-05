@@ -334,6 +334,15 @@ TEST_CASE("screen replay: the experiments' list's replays name the journals kept
 	CHECK(ui->take_replay_asked() == "2026-12-04_09-00-00.jsonl");
 	CHECK(ui->take_replay_asked().empty());
 	CHECK_FALSE(ui->locate("menu:replays", x, y)); // (closed)
+	// with no catalogue, the menu is the replays' alone, there while one is kept
+	std::unique_ptr<lab::Ui> bare = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE(bare != nullptr);
+	CHECK_FALSE(bare->locate("menu:experiments", x, y));
+	bare->set_journals({ { "2026-12-05_10-00-00.jsonl", "5 December 2026, 10:00" } });
+	REQUIRE(lab::tap(*bare, "menu:experiments", missed));
+	CHECK_FALSE(bare->locate("menu:replays", x, y)); // (nothing to switch to)
+	REQUIRE(lab::tap(*bare, "replay:2026-12-05_10-00-00.jsonl", missed));
+	CHECK(bare->take_replay_asked() == "2026-12-05_10-00-00.jsonl");
 }
 
 TEST_CASE("screen replay: watched at 32x from the host's frames to its end, the bar's controls play, pause, seek and go back (Stage 200: D8)") {
