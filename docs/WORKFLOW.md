@@ -28,9 +28,10 @@ seconds and its slowest entries (Stage 68: a slow new test is seen at its first 
 A gate fills every core, and several sessions work on this machine, each in a worktree of its own. Three gates
 side by side took three times as long each (2026-11-28: a load of 60 to 77 on 12 cores; a commit gate of 9 minutes
 took 29), and tests that hold a time budget failed for the load alone. So a heavy run waits its turn
-(`tools/gate_queue.sh`): `gates.sh` at every level, `make quick` and `make check`'s ctest take a ticket in a queue
-every worktree shares (`~/Library/Caches/chem-game-v2/gate_queue`) and run in the order they asked, one at a time.
-A waiting run names what it waits behind and since when.
+(`tools/gate_queue.sh`): the full gates (`make gates`, `make gates-full`) and main's verification take a ticket in a
+queue every worktree shares (`~/Library/Caches/chem-game-v2/gate_queue`) and run in the order they asked, one at a
+time (Stage 118: a commit gate, `make quick` and `make check` run at once, niced; below). A waiting run names what it
+waits behind and since when.
 
 - A ticket is a file named by the second it was taken and its process. A ticket whose process is gone is swept by
   whoever looks next: a run that was killed holds nobody.
@@ -45,9 +46,21 @@ A waiting run names what it waits behind and since when.
 - (Stage 118) **Only the full gates queue.** `make gates`, `make gates-full` take a ticket; a commit gate, `make
   quick` and `make check` are a few minutes of short entries (the fast tier) and run at once, niced: a short run no
   longer waits out another worktree's full gate (a commit gate waited 594 s behind a `make quick`, 2026-11-29).
-  Main's verification runs below them all (nice 15) and takes no ticket.
+  (Stage 123) Main's verification takes a ticket like `make gates`'s, at the gates' priority.
 - (Stage 118) **The gates run niced** (`GATE_NICE`, 10): a build the user waits on, the game, and a land run above
   them. A land (`make land`, `make pre-land`) takes no ticket.
+- (Stage 189) **The long runs in the scheduler's utility class** (`tools/qos.sh CLASS COMMAND...`): on macOS `nice`
+  keeps no run off the performance cores (2026-12-04: main's verification held 4-5 of them 9 hours of 24, at a load of
+  42-48 on 12 cores). In the utility class a run yields to every build and run a person waits on, and takes every
+  core when the machine is quiet; measured under that day's load, a spinning loop ran a sixth as fast as at the
+  default class (background: a thirtieth, the efficiency cores alone). In it: the sanitizers' gate of `make gates` and
+  of main's verification (`GATE_ASAN_QOS`: `utility`, `background` or `none`), `make impact-map`,
+  `tools/converge_survey.py` (`CHEM_SURVEY_QOS`). Never what measures CPU time: the `pace_*` entries and
+  `tools/pace_survey.py` (`data/pace.json`'s floors are the performance cores' seconds); the sanitizers' tree holds
+  no `pace_*` entry. A session's own long ad hoc run (pictures, a survey, an uncached check) goes the same way:
+  `tools/qos.sh utility COMMAND`, a few processes, not one a core.
+- (Stage 189) **Evidence that must outlive a reboot**: `~/Library/Caches/chem-game-v2/wip/<topic>/`, not a session's
+  scratch under `/private/tmp` (a restart cleared a day's survey outputs, 2026-12-04).
 
 ## Merging main
 
@@ -112,13 +125,17 @@ repository.
 - **`make land-check`**: what merging main would leave (git's merge-tree with the drivers), and a hint where git
   merges silently wrong (the scene file's size assert when both sides grew `OpticsScene`). Every gate prints it.
 - **Main's verification** (`tools/verify_main.py`, a daemon `make land` starts): `LEVEL=full ./gates.sh` on main,
-  every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes after the last
+  every entry, in `.claude/worktrees/verify-main`, niced. It starts ten minutes (Stage 189: thirty) after the last
   merge; a merge while it runs neither stops it nor starts another; when it ends, the next starts at once if main has
-  been quiet ten minutes and moved, else ten minutes after the last merge. Like a nightly: it catches what is subtle
+  been quiet that long and moved, else that long after the last merge. Like a nightly: it catches what is subtle
   at some point, not at once. (Stage 122) It runs what changed: the result cache at the full level (an entry whose
   inputs passed a full verification is not run again), then the map made again for the entries that ran; once a week
   (`VERIFY_UNCACHED_DAYS`, 7) every entry with the cache off and the whole map; at the gates' priority (nice 10) on
-  every core. (Stage 123) In the gates' queue, a ticket like `make gates`'s; and under the sanitizers the cover alone
+  every core. (Stage 189) It waits for a quiet machine: it starts half an hour after the last merge
+(`VERIFY_QUIET_S`, 1800), once the load is under the machine's cores (`VERIFY_LOAD_MAX`) or two hours have passed
+waiting for it (`VERIFY_LOAD_WAIT_S`); its sanitizers run in the utility class, and leave the entries over 600 s there
+(`VERIFY_ASAN_MOST_S`: eight, `column.2`, `controller.4`, `alum_lab.3` and `.4` among them, 13 to 33 minutes each) to
+the week's uncached run; its time limit 6 hours (`VERIFY_TIME_LIMIT_S`). (Stage 123) In the gates' queue, a ticket like `make gates`'s; and under the sanitizers the cover alone
   (`GATE_ASAN_COVER=1`, `gate_cache.py ctest --cover`): of the entries to run, the cheapest that between them run every
   line and branch of the game's code the rest run (each entry's lines, by their text, in `cover.json` beside the impact
   map, made by `make impact-map`); the week's uncached run runs every entry. (Stage 126) Its daemon runs itself again when a land changed its code, and after each verification the map is made again for every entry whose map is old (`IMPACT_STALE=1`), not only those that ran. (Stage 131) Its verdict is written as soon as its gates end, the map made after it (`verify_main.py status` says so: `mapping what each entry reaches`; the map's own seconds beside the verdict's). A failure is not reverted: its status (`~/Library/Caches/chem-game-v2/verify/`), a

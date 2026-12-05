@@ -1,5 +1,6 @@
 // Lab::Impl::run (every command a bench takes), Lab::command (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "kinds.hpp"
 #include "lab/reasons.hpp"
 #include "schema_check.hpp"
 
@@ -1126,10 +1127,11 @@ bool Lab::Impl::cmd_heat(const json &c, std::string &why) {
 	for (size_t o = 0; o < items.size(); ++o) { // one thing under a vessel: a burner or a balance (Stage 50)
 		const Item &other = items[o];
 		if (other.under == vessel) {
-			if (flame.oven && other.kind == Kind::Balance) {
-				// (Stage 85) into an oven from a balance's pan: the balance left on its own square
+			if (const KindDef *pan = kind_def(other.kind); flame.oven && pan != nullptr && pan == kind_taking("unweigh")) {
+				// (Stage 85) into an oven from a balance's pan: the balance left on its own square (Stage 184: the kind
+				// a vessel is unweighed from, by its entry)
 				const int col = other.col, row = other.row;
-				if (!run(json{ { "do", "unweigh" }, { "balance", other.id } }, why)) {
+				if (!run(json{ { "do", "unweigh" }, { pan->name, other.id } }, why)) {
 					return false;
 				}
 				Item &scale = items[o];
@@ -1203,14 +1205,14 @@ bool Lab::Impl::cmd_weigh(const json &c, std::string &why) {
 	// anything in the world.
 	const bool weighs = what == "weigh";
 	int balance = -1, vessel = -1;
-	if (!item(c, weighs ? "balance" : "spectrophotometer", weighs ? Kind::Balance : Kind::Spectro, balance, why)) {
+	if (!instrument(c, nullptr, balance, why)) { // (Stage 184) a balance or a spectrophotometer: the kind taking the command
 		return false;
 	}
 	if (!item(c, weighs ? "vessel" : "cuvette", Kind::Vessel, vessel, why)) {
 		// (Stage 124) a spirit burner weighed, as one is before and after it burns; (Stage 151) an electrode, as a
 		// cathode is before and after it is plated
 		const int burner = weighs && c.contains("vessel") && c.at("vessel").is_string() ? find(c.at("vessel").get<std::string>()) : -1;
-		if (burner < 0 || !(items[static_cast<size_t>(burner)].spirit.on || items[static_cast<size_t>(burner)].kind == Kind::Electrode)) {
+		if (burner < 0 || !(items[static_cast<size_t>(burner)].spirit.on || is_rod(items[static_cast<size_t>(burner)]))) {
 			return false;
 		}
 		vessel = burner;
@@ -1222,7 +1224,7 @@ bool Lab::Impl::cmd_weigh(const json &c, std::string &why) {
 		why = refuse("under_take_out_first", "\"{id}\" is under \"{id2}\": take it out first", { { "id", v.id }, { "id2", items[static_cast<size_t>(v.under)].id } });
 		return false;
 	}
-	if (v.kind != Kind::Vessel && !v.spirit.on && v.kind != Kind::Electrode) {
+	if (v.kind != Kind::Vessel && !v.spirit.on && !is_rod(v)) {
 		why = weighs ? refuse("balance_weighs_vessel_what", "a balance weighs a vessel, with what is on it") : refuse("spectrophotometer_s_well_takes_cuvette", "a spectrophotometer's well takes a cuvette");
 		return false;
 	}
@@ -1264,7 +1266,7 @@ bool Lab::Impl::cmd_weigh(const json &c, std::string &why) {
 			return false;
 		}
 		Item &x = items[static_cast<size_t>(vessel)];
-		if (x.kind == Kind::Electrode && x.place == Place::In) {
+		if (is_rod(x) && x.place == Place::In) {
 			leave_bath(vessel); // (Stage 151) a rod lifted out of the vessel it stood in, onto the pan
 			x.place = Place::Bench;
 		}
@@ -1301,9 +1303,8 @@ bool Lab::Impl::cmd_weigh(const json &c, std::string &why) {
 
 // `unweigh`, `remove` (GAME_SPEC §13)
 bool Lab::Impl::cmd_unweigh(const json &c, std::string &why) {
-	const std::string what = c.at("do").get<std::string>();
 	int balance = -1;
-	if (!(what == "unweigh" ? item(c, "balance", Kind::Balance, balance, why) : item(c, "spectrophotometer", Kind::Spectro, balance, why))) {
+	if (!instrument(c, nullptr, balance, why)) { // (Stage 184) a balance or a spectrophotometer: the kind taking the command
 		return false;
 	}
 	Item &scale = items[static_cast<size_t>(balance)];
@@ -1324,7 +1325,7 @@ bool Lab::Impl::cmd_unweigh(const json &c, std::string &why) {
 bool Lab::Impl::cmd_tune(const json &c, std::string &why) {
 	// (Stage 55) a spectrophotometer's wavelength, to the nanometre; its blank stays as it was taken
 	int spectro = -1;
-	if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+	if (!instrument(c, "spectrophotometer", spectro, why)) {
 		return false;
 	}
 	const double nm = std::round(number(c, "nm", -1.0));
@@ -1340,7 +1341,7 @@ bool Lab::Impl::cmd_tune(const json &c, std::string &why) {
 bool Lab::Impl::cmd_holder(const json &c, std::string &why) {
 	// (Stage 56) its cell holder set to a temperature, or off ("celsius": null or absent)
 	int spectro = -1;
-	if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+	if (!instrument(c, "spectrophotometer", spectro, why)) {
 		return false;
 	}
 	const spectro::Model &model = spectro::model();
@@ -1364,7 +1365,7 @@ bool Lab::Impl::cmd_blank(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
 	// (Stage 55) 100 % T through what stands in its well now, at the wavelength it is set to
 	int spectro = -1;
-	if (!item(c, "spectrophotometer", Kind::Spectro, spectro, why)) {
+	if (!instrument(c, "spectrophotometer", spectro, why)) {
 		return false;
 	}
 	Item &x = items[static_cast<size_t>(spectro)];
@@ -1384,7 +1385,7 @@ bool Lab::Impl::cmd_blank(const json &c, std::string &why) {
 bool Lab::Impl::cmd_tare(const json &c, std::string &why) {
 	// (Stage 50) its display to 0: the tare is its load's conventional mass now
 	int balance = -1;
-	if (!item(c, "balance", Kind::Balance, balance, why)) {
+	if (!instrument(c, "balance", balance, why)) {
 		return false;
 	}
 	Item &scale = items[static_cast<size_t>(balance)];
@@ -1969,7 +1970,7 @@ bool Lab::Impl::cmd_stand(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
 	// (Stage 110) an electrode stood in a vessel; leads; a salt bridge
 	if ((what == "stand" && c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0 &&
-				items[static_cast<size_t>(find(c.at("item").get<std::string>()))].kind == Kind::Electrode) ||
+				is_rod(items[static_cast<size_t>(find(c.at("item").get<std::string>()))])) ||
 			what == "lead" || what == "unlead" || what == "bridge" || what == "supply") { // (Stage 151: a supply set)
 		return circuit_command(what, c, why);
 	}
@@ -2078,7 +2079,7 @@ bool Lab::Impl::cmd_lead(const json &c, std::string &why) {
 	const std::string what = c.at("do").get<std::string>();
 	// (Stage 110) an electrode stood in a vessel; leads; a salt bridge
 	if ((what == "stand" && c.contains("item") && c.at("item").is_string() && find(c.at("item").get<std::string>()) >= 0 &&
-				items[static_cast<size_t>(find(c.at("item").get<std::string>()))].kind == Kind::Electrode) ||
+				is_rod(items[static_cast<size_t>(find(c.at("item").get<std::string>()))])) ||
 			what == "lead" || what == "unlead" || what == "bridge" || what == "supply") { // (Stage 151: a supply set)
 		return circuit_command(what, c, why);
 	}
@@ -2338,7 +2339,7 @@ bool Lab::Impl::cmd_probe(const json &c, std::string &why) {
 	// frame ("on", "at": 0 to 1 across and down it), on the room ("at" alone: in the bench's squares from its
 	// top-left corner), or back in its holder (neither). It reads always; this only says where.
 	int at = -1;
-	if (!item(c, "viewer", Kind::Viewer, at, why)) {
+	if (!instrument(c, "viewer", at, why)) {
 		return false;
 	}
 	Item &v = items[static_cast<size_t>(at)];
@@ -2386,7 +2387,7 @@ bool Lab::Impl::cmd_frame(const json &c, std::string &why) {
 	// a thermal camera's frame (GAME_SPEC §13, Stage 48): fixed on the room ("room": its top-left in the bench's
 	// squares from the bench's top-left corner), or back over the camera's own screen ("home"). It reads always.
 	int at = -1;
-	if (!item(c, "item", Kind::Thermal, at, why)) {
+	if (!instrument(c, "item", at, why)) {
 		return false;
 	}
 	Item &v = items[static_cast<size_t>(at)];
@@ -2413,7 +2414,7 @@ bool Lab::Impl::cmd_frame(const json &c, std::string &why) {
 bool Lab::Impl::cmd_thermal(const json &c, std::string &why) {
 	// a thermal camera's settings (Stage 48): each given is set, each checked first; none changes the world
 	int at = -1;
-	if (!item(c, "item", Kind::Thermal, at, why)) {
+	if (!instrument(c, "item", at, why)) {
 		return false;
 	}
 	ThermalSettings t = items[static_cast<size_t>(at)].thermal;
@@ -2886,6 +2887,9 @@ bool Lab::command(std::string_view command_json, std::string &why) {
 	} else {
 		const Reason &r = last_reason();
 		impl_->refusal_kept = !r.id.empty() && say_of(r) == why ? r : Reason{ "unnamed", { { "text", why } }, "{text}" };
+	}
+	if (impl_->journal != nullptr) { // (Stage 186)
+		impl_->journal->command(command_json, ran, *this);
 	}
 	return ran;
 }

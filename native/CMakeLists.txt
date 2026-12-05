@@ -426,6 +426,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME capi_c_smoke COMMAND capi_c_smoke)
     add_test(NAME chem_tool_version COMMAND chem_tool version)
     add_test(NAME chem_tool_tables COMMAND chem_tool tables)
+    # (Stage 186, GAME_SPEC §18: D5) a play recorded through the screen as a journal, then replayed by chem_tool: every
+    # record reproduced; the cost play's first 900 frames: the bench set up, the bottle carried, poured by hand (a journal made each time: one across builds is advisory, so none is kept as a golden)
+    add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl")
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
     # (The demo session against its record: lab_tests.demo_record, Stage 68, which plays it once for the gates, every
@@ -490,6 +493,9 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME data_sources COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py)
     # one gate at a time on the machine: the queue every worktree's heavy runs wait in (docs/WORKFLOW.md)
     add_test(NAME gate_queue COMMAND bash ${CHEM_REPO_ROOT}/tools/test_gate_queue.sh)
+    # (Stage 189) the long runs' scheduler class (tools/qos.sh): each class runs its command, an unknown one refused
+    add_test(NAME qos COMMAND bash ${CHEM_REPO_ROOT}/tools/test_qos.sh)
+    set_property(TEST qos APPEND PROPERTY LABELS "reads:tools/qos.sh" "reads:tools/test_qos.sh")
     # the result cache's key of the repo's data is its content's: the same edited, staged and committed
     add_test(NAME gate_cache_fingerprint COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/test_gate_cache.py)
     add_test(NAME data_sources_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_sources.py --self-test)
@@ -514,6 +520,13 @@ if(CHEM_BUILD_TESTS)
     # (Stage 180, GAME_SPEC §13) a refusal is a reason: each id one set of words, each name in them given its value
     add_test(NAME lab_reasons COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_lab_reasons.py)
     add_test(NAME lab_reasons_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_lab_reasons.py --self-test)
+    # (Stage 182, GAME_SPEC §13) a kind written as its components is asked by its entry, never tested by name
+    add_test(NAME lab_kinds COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_lab_kinds.py)
+    add_test(NAME lab_kinds_self_test COMMAND Python3::Interpreter -I ${CHEM_REPO_ROOT}/tools/check_lab_kinds.py --self-test)
+    foreach(t lab_kinds lab_kinds_self_test)
+        set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
+        set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_lab_kinds.py" "reads:native/game/src")
+    endforeach()
     foreach(t lab_reasons lab_reasons_self_test)
         set_tests_properties(${t} PROPERTIES WORKING_DIRECTORY ${CHEM_REPO_ROOT})
         set_property(TEST ${t} APPEND PROPERTY LABELS "reads:tools/check_lab_reasons.py" "reads:native/game/src")

@@ -1,5 +1,5 @@
 // squares, sizes, viewers, probes, flames, cameras, plungers, frames (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -16,33 +16,9 @@ auto Ui::Impl::body_square(int index, int &c, int &r) const -> void {
 }
 
 auto Ui::Impl::size_of(const ItemView &v, float &w, float &h) const -> void {
-	if (v.kind == "thermal") { // its case and its screen (Stage 48)
-		w = CAMERA_W;
-		h = CAMERA_H;
-	} else if (v.kind == "electrode") { // (Stage 110) a rod, 6 mm across and 12 cm long
-		w = ROD_W;
-		h = ROD_H;
-	} else if (v.kind == "multimeter") { // (Stage 110) its case, its display, its two jacks
-		w = METER_W;
-		h = METER_H;
-	} else if (v.kind == "led") { // (Stage 140) its lens on its legs
-		w = LED_W;
-		h = LED_H;
-	} else if (v.kind == "resistor") { // (Stage 140) its body between its ends
-		w = RESISTOR_W;
-		h = RESISTOR_H;
-	} else if (v.kind == "supply") { // (Stage 151) its case, its two displays, its two terminals
-		w = SUPPLY_W;
-		h = SUPPLY_H;
-	} else if (v.kind == "balance") { // its case, its pan and its display (Stage 50)
-		w = BALANCE_W;
-		h = BALANCE_H;
-	} else if (v.kind == "spectrophotometer") { // its case, its well and its displays (Stage 55)
-		w = SPECTRO_W;
-		h = SPECTRO_H;
-	} else if (v.kind == "viewer") { // its case and screen, and its probe's holder beside them (Stage 42)
-		w = VIEWER_W;
-		h = VIEWER_H;
+	if (const UiKind *kind = ui_kind(v.kind)) { // (Stage 183) its entry's: a rod, a meter, an LED, a resistor, a supply; (Stage 185) an instrument
+		w = kind->w;
+		h = kind->h;
 	} else if (v.kind == "burner" && !v.lamp.empty()) {
 		w = 56; // (Stage 85) a discharge lamp: its base, and its tube over it, within its own rectangle
 		h = 26 + 64;
@@ -143,7 +119,7 @@ auto Ui::Impl::probe_point(int index, float &x, float &y) const -> bool {
 
 auto Ui::Impl::probe_grab(int index, float x, float y) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	if (v.kind != "viewer" || v.place != "bench" || hidden(index)) {
+	if (!kind_takes(v.kind, "probe") || v.place != "bench" || hidden(index)) { // (Stage 185: a viewer, by its lab entry's commands)
 		return false;
 	}
 	float hx = 0, hy = 0;
@@ -153,7 +129,7 @@ auto Ui::Impl::probe_grab(int index, float x, float y) const -> bool {
 
 auto Ui::Impl::probe_home_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	if (index != selected || v.kind != "viewer" || v.place != "bench" || draft.edit != Draft::None || (v.probe_on.empty() && !v.probe_room)) {
+	if (index != selected || !kind_takes(v.kind, "probe") || v.place != "bench" || draft.edit != Draft::None || (v.probe_on.empty() && !v.probe_room)) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 16, readout_top() + 90, 150, 30 };
@@ -202,7 +178,7 @@ auto Ui::Impl::drop_probing(int index, float x, float y) -> void {
 auto Ui::Impl::camera_bit(int index) const -> uint32_t {
 	int k = 0;
 	for (int i = 0; i < index; ++i) {
-		k += view.items[static_cast<size_t>(i)].kind == "thermal" ? 1 : 0;
+		k += kind_takes(view.items[static_cast<size_t>(i)].kind, "frame") ? 1 : 0; // (Stage 185: a camera, by its lab entry's commands)
 	}
 	return 1u << (k % 23); // (Stage 61: the 24th the panels')
 }
@@ -250,7 +226,7 @@ auto Ui::Impl::plunge(float y) -> void {
 
 auto Ui::Impl::frame_grab(int index, float x, float y) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	if (v.kind != "thermal" || v.place != "bench" || hidden(index)) {
+	if (!kind_takes(v.kind, "frame") || v.place != "bench" || hidden(index)) {
 		return false;
 	}
 	const Rect h = frame_handle(index);
@@ -273,7 +249,7 @@ auto Ui::Impl::drop_frame(int index, float x, float y) -> void {
 auto Ui::Impl::camera_buttons(int index) const -> std::vector<CameraButton> {
 	std::vector<CameraButton> out;
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	if (index != selected || v.kind != "thermal" || v.place != "bench" || draft.edit != Draft::None) {
+	if (index != selected || !kind_takes(v.kind, "thermal") || v.place != "bench" || draft.edit != Draft::None) {
 		return out;
 	}
 	const ThermalSettings &t = v.thermal;

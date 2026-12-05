@@ -1,5 +1,5 @@
 // the cabinet, rectangles, buttons, choosing, circuits' panel, pouring's stop (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -102,7 +102,7 @@ auto Ui::Impl::rect(int index) const -> Rect {
 	}
 	if (v.place == "under" && v.under >= 0) {
 		const Rect vessel = rect(v.under);
-		if (v.kind == "balance" || v.kind == "spectrophotometer") { // the vessel stands on its pan (Stage 50), in its well (Stage 55)
+		if (stand_kind(v.kind) != nullptr) { // the vessel stands on its pan (Stage 50), in its well (Stage 55; Stage 185: its lab entry's `under`)
 			return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h, w, h };
 		}
 		return Rect{ vessel.cx() - w / 2, vessel.y + vessel.h + 64 * px_scale(), w, h };
@@ -125,11 +125,8 @@ auto Ui::Impl::rect(int index) const -> Rect {
 		if (other.kind == "burner" && other.under == index) {
 			lift = 34 + 94; // the burner, and its flame, under it
 		}
-		if (other.kind == "balance" && other.under == index) {
-			lift = STAND + BALANCE_H; // on a balance's pan (Stage 50)
-		}
-		if (other.kind == "spectrophotometer" && other.under == index) {
-			lift = STAND + SPECTRO_H; // in a spectrophotometer's well (Stage 55)
+		if (const UiKind *on = stand_kind(other.kind); on != nullptr && other.under == index) {
+			lift = STAND + on->h; // on a balance's pan (Stage 50), in a spectrophotometer's well (Stage 55; Stage 185: its entry's height)
 		}
 	}
 	return Rect{ c.cx() - w / 2, c.y + c.h - lift * px_scale() - h, w, h };
@@ -185,7 +182,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 			// (Stage 124) what stands on an instrument is in front of it: a spirit burner on a balance's pan, within the
 			// balance's rectangle, is the burner
 			const ItemView &v = view.items[static_cast<size_t>(i)];
-			if ((v.kind == "balance" || v.kind == "spectrophotometer") && v.under >= 0 && v.under != except && visible(v.under)) {
+			if (stand_kind(v.kind) != nullptr && v.under >= 0 && v.under != except && visible(v.under)) {
 				Rect o = rect(v.under);
 				o.x -= m;
 				o.y -= m;
@@ -204,7 +201,7 @@ auto Ui::Impl::item_at(float x, float y, int except, bool on_bench, bool in_fron
 auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
 	const bool cap = v.kind == "vessel" && ((v.inverted && v.pours_into >= 0) || (has_outlet(v) && v.glassware == "burette"));
-	if (index != selected || v.spirit || (v.kind != "burner" && v.kind != "spectrophotometer" && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
+	if (index != selected || v.spirit || (v.kind != "burner" && !slider_kind(v.kind) && !cap) || (v.place != "bench" && v.place != "under" && !cap) || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 90, readout_top() + 96, 300, 18 };
@@ -214,7 +211,7 @@ auto Ui::Impl::valve_rect(int index, Rect &r) const -> bool {
 auto Ui::Impl::spectro_buttons(int index) const -> std::vector<std::pair<std::string, Rect>> {
 	std::vector<std::pair<std::string, Rect>> out;
 	Rect slider;
-	if (view.items[static_cast<size_t>(index)].kind != "spectrophotometer" || !valve_rect(index, slider)) {
+	if (!kind_takes(view.items[static_cast<size_t>(index)].kind, "blank") || !valve_rect(index, slider)) { // (Stage 185: by its lab entry's commands)
 		return out;
 	}
 	const float y0 = slider.y + 32;
@@ -249,7 +246,7 @@ auto Ui::Impl::divider_rect(int index, Rect &r) const -> bool {
 
 auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	if (index != selected || v.kind != "balance" || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
+	if (index != selected || !kind_takes(v.kind, "tare") || (v.place != "bench" && v.place != "under") || draft.edit != Draft::None) {
 		return false;
 	}
 	r = Rect{ READOUT.x + 16, readout_top() + 90, 90, 30 };
@@ -258,7 +255,7 @@ auto Ui::Impl::tare_rect(int index, Rect &r) const -> bool {
 
 auto Ui::Impl::supply_rects(int index, Rect &volts, Rect &amps) const -> bool {
 	const ItemView &v = view.items[static_cast<size_t>(index)];
-	if (index != selected || v.kind != "supply" || v.place != "bench" || draft.edit != Draft::None) {
+	if (index != selected || !settable_kind(v.kind) || v.place != "bench" || draft.edit != Draft::None) { // (Stage 183: its lab entry's settings)
 		return false;
 	}
 	volts = Rect{ READOUT.x + 16, readout_top() + 90, 110, 30 };
@@ -405,7 +402,7 @@ auto Ui::Impl::settle_fresh() -> void {
 		const std::string refused = message;
 		std::string no;
 		if (std::unique_ptr<Lab> was = Lab::load(fresh_undo, no, lab->tables())) { // (Stage 148)
-			lab = std::move(was);
+			lab.place(std::move(was), "rollback"); // (Stage 186: why, for a journal)
 			drag = -1;
 			carrying = false;
 			refresh();

@@ -440,6 +440,16 @@ CG_API const char *cg_ui_message(cg_ui *ui);
  * (GAME_SPEC §13.6), for the host to write; "" when it was not since the last
  * call. Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_take_export(cg_ui *ui);
+/* (Stage 186, GAME_SPEC §13.9) The lab journal ("chem-journal/1", JSON lines):
+ * from cg_ui_record on, everything done to the screen's lab and every lab that
+ * replaces it, with a checkpoint every five minutes of its clock. `host` names
+ * the host (its name). cg_ui_take_journal: the text written since the last take,
+ * for the host to append to its file ("" when none, or not recording); borrowed
+ * until the next call on this ui. cg_ui_mark_journal: the lab's digest and its
+ * save's hash written, where a journal ends (a last take follows it). */
+CG_API cg_status cg_ui_record(cg_ui *ui, const char *host);
+CG_API const char *cg_ui_take_journal(cg_ui *ui);
+CG_API cg_status cg_ui_mark_journal(cg_ui *ui);
 /* (Stage 145, GAME_SPEC §13.9) A set of exported files, each a name
  * ("notebook.csv") and its UTF-8 text, for the host to write in a folder of its
  * own. Borrowed until the next call on this ui. */

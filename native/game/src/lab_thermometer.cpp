@@ -119,7 +119,7 @@ auto Lab::Impl::stem_points(int index) const -> std::vector<tubing::Point> {
 		double lift = 0.0;
 		for (const Item &o : items) {
 			if (!o.retired && o.under == static_cast<int>(&on - items.data())) {
-				lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : o.kind == Kind::Balance ? tubing::ON_BALANCE_CM : o.kind == Kind::Spectro ? tubing::IN_SPECTRO_CM : lift;
+				lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : lift_on(o.kind, lift); // (Stage 184: a balance's, a well's, their entries')
 			}
 		}
 		at_x = (static_cast<double>(on.col) + 0.5 * static_cast<double>(on.w)) * square;

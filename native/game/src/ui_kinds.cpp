@@ -1,0 +1,531 @@
+// (Stage 183, GAME_SPEC §13; docs/TDD_183_SCREEN_KINDS.md) The screen's side of the item kinds written as components: each
+// kind once (its lab side: kinds.cpp); (Stage 185) the instruments' too
+#include "ui_kinds.hpp"
+
+namespace lab {
+
+namespace {
+
+// ------------------------------------------------------------- an electrode (Stage 110)
+
+// (Stage 110) an electrode's rod (0.6 by 12 cm)
+constexpr float ROD_W = 7, ROD_H = 141;
+
+void body_electrode(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	// (Stage 110) a rod of its metal, upright
+	bar(who, "rod", r.cx(), r.y, r.cx(), r.y + r.h, r.w, v.material == "zinc" ? "zinc_rod" : v.material == "graphite" ? "graphite_rod" : "copper_rod", in_hand); // (Stage 151: graphite's)
+}
+
+void readout_electrode(Ui::Impl &, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	// (Stage 110) a rod of its metal, where it stands
+	row(v.material + " rod" + (v.stands_in.empty() ? ": drag it into a vessel to stand it there" : " standing in " + v.stands_in), INK, 16);
+}
+
+void drop_electrode(Ui::Impl &ui, const ItemView &v, const ItemView &t) {
+	// (Stage 110) a rod into a vessel: stood in it
+	if (t.kind == "vessel") {
+		ui.act({ { "do", "stand" }, { "item", v.id }, { "in", t.id } });
+	} else if (const UiKind *on = stand_kind(t.kind); on != nullptr && on->stand->any && t.place == "bench") {
+		ui.act({ { "do", on->stand->on }, { on->name, t.id }, { on->stand->held, v.id }, { "onto", true } }); // (Stage 151) on its pan (Stage 185: a stand's)
+	} else {
+		ui.message = "\"" + t.id + "\" takes no electrode";
+	}
+}
+
+// ------------------------------------------------------------- a multimeter (Stage 110, 151)
+
+// (Stage 110) a multimeter (8 by 15 cm): its display over its two jacks, its com (black) on the left and its v (red) on
+// the right
+constexpr float METER_W = 94, METER_H = 176;
+Rect meter_display(const Rect &r) { return Rect{ r.x + 0.1f * r.w, r.y + 0.08f * r.h, 0.8f * r.w, 0.24f * r.h }; }
+Rect meter_jack(const Rect &r, bool v) { return Rect{ r.x + (v ? 0.62f : 0.22f) * r.w, r.y + 0.78f * r.h, 0.16f * r.w, 0.16f * r.w }; }
+
+std::vector<Jack> jacks_meter(const Rect &r) {
+	// its com, its mA input and its v
+	return { { "com", meter_jack(r, false), false }, { "a", Rect{ r.x + 0.42f * r.w, r.y + 0.78f * r.h, 0.16f * r.w, 0.16f * r.w }, true }, { "v", meter_jack(r, true), true } };
+}
+
+void body_meter(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	// (Stage 110) its case, its display showing its reading (dashes with a lead off; dark off the bench), its jacks
+	thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
+	Picture &shows = ui.meters[v.id];
+	char says[32] = "";
+	if (v.place == "bench") {
+		if (v.volts) {
+			std::snprintf(says, sizeof says, "%.3f", *v.volts);
+		} else {
+			std::snprintf(says, sizeof says, "-.---");
+		}
+	}
+	instruments::plot_display(says, shows);
+	const size_t k = thing(who, "display", OpticsBody::Screen, meter_display(r), 1.0f * ks, "lcd_black", nullptr, in_hand);
+	bodies[k].image = shows.rgb.data();
+	bodies[k].image_w = shows.w;
+	bodies[k].image_h = shows.h;
+	bodies[k].image_hash = shows.hash;
+	for (const Jack &j : jacks_of(v.kind, r)) { // (Stage 151: its mA input too)
+		thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
+	}
+}
+
+void readout_meter(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	// (Stage 110) what it reads, and what its leads are clipped to
+	row(v.place != "bench" ? "off: put it on the bench to read" : v.volts ? text_of("reads %.3f V", *v.volts) : "a lead off: it reads nothing", v.volts ? INK : DIM, 18);
+	if (v.amps) {
+		row(text_of("on its mA input: %.2f mA", 1000.0 * *v.amps), INK, 18); // (Stage 151)
+	}
+	for (const char *end : { "com", "v", "a" }) {
+		std::string led;
+		for (const auto &[a, b] : ui.view.leads) {
+			led = a == v.id + "." + end ? b : b == v.id + "." + end ? a : led;
+		}
+		row(std::string(end == std::string("a") ? "mA" : end) + (led.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + led), DIM, 15);
+	}
+	const instruments::Multimeter m = instruments::multimeter();
+	row(text_of("DC volts to %g V,", m.resolution_v) + text_of(" within %g %%", 100.0 * m.accuracy) + text_of(" + %d counts", m.counts), DIM, 14);
+	row(text_of("DC mA to %g mA,", 1000.0 * m.resolution_a) + text_of(" within %g %%", 100.0 * m.accuracy_a) + text_of(" + %d counts", m.counts_a), DIM, 14);
+}
+
+// ------------------------------------------------------------- an LED and a resistor (Stage 140)
+
+// (Stage 140) a 5 mm LED on its legs (drawn at 3 by 7 cm: a thing to see on the bench) and a resistor
+constexpr float LED_W = 28, LED_H = 66, RESISTOR_W = 70, RESISTOR_H = 18;
+Rect led_lens(const Rect &r) { return Rect{ r.x + 0.12f * r.w, r.y, 0.76f * r.w, 0.55f * r.h }; }
+
+std::vector<Jack> jacks_led(const Rect &r) {
+	// (Stage 140) its anode's leg (the longer, red) and its cathode's
+	const float d = 0.36f * r.w;
+	return { { "anode", Rect{ r.x + 0.02f * r.w, r.y + r.h - d, d, d }, true }, { "cathode", Rect{ r.x + 0.62f * r.w, r.y + r.h - d, d, d }, false } };
+}
+
+std::vector<Jack> jacks_resistor(const Rect &r) {
+	// (Stage 140) its two ends
+	const float d = r.h;
+	return { { "a", Rect{ r.x, r.y, d, d }, false }, { "b", Rect{ r.x + r.w - d, r.y, d, d }, false } };
+}
+
+void body_led(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	// (Stage 140) its two legs, its red lens over them, and lit, its glowing core: its measured spectrum by its
+	// current, as a lamp's tube glows
+	const Rect lens = led_lens(r);
+	for (const Jack &j : jacks_of(v.kind, r)) {
+		bar(who, j.name, j.r.cx(), lens.y + lens.h, j.r.cx(), j.r.y + j.r.h, 2.0f * ks, j.red ? "lead_red" : "burner_metal", in_hand);
+	}
+	thing(who, "lens", OpticsBody::Slab, lens, 6.0f * ks, "led_epoxy", nullptr, in_hand);
+	if (v.amps && *v.amps > 1e-6 && v.place == "bench") {
+		const float wide = 0.45f * lens.w;
+		const size_t k = thing(who, "core", OpticsBody::Cone, Rect{ lens.cx() - wide * 0.5f, lens.y + 0.15f * lens.h, wide, 0.7f * lens.h }, 0.0f, nullptr, nullptr, in_hand);
+		bodies[k].tube = true;
+		bodies[k].kelvin = 0.0;
+		std::array<double, 401> &glow = ui.flame_glows[v.id];
+		glow = instruments::led_glow(instruments::led(), *v.amps);
+		bodies[k].glow_add = &glow;
+	}
+}
+
+void body_resistor(Ui::Impl &, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	// (Stage 140) its body between its two ends
+	bar(who, "body", r.x + r.h, r.cy(), r.x + r.w - r.h, r.cy(), 0.8f * r.h, "resistor_body", in_hand);
+	for (const Jack &j : jacks_of(v.kind, r)) {
+		thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, "burner_metal", nullptr, in_hand);
+	}
+}
+
+void readout_element(Ui::Impl &ui, const KindReadout &o, const bool led) {
+	const auto &[row, y, v, showing] = o;
+	// (Stage 140) an LED, a resistor: the current through it, where its ends are led
+	const double ma = v.amps ? 1000.0 * *v.amps : 0.0;
+	row(v.place != "bench" ? "put it on the bench to lead it" : led ? (ma > 0.001 ? text_of("lit: %.3f mA through it", ma) : std::string("dark: no current through it")) : text_of("%g ohm, ", v.ohms) + text_of("%.3f mA through it", ma), INK, 18);
+	for (const Jack &j : jacks_of(v.kind, Rect{})) {
+		std::string other;
+		for (const auto &[a, b] : ui.view.leads) {
+			other = a == v.id + "." + j.name ? b : b == v.id + "." + j.name ? a : other;
+		}
+		row(std::string(j.name) + (other.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + other), DIM, 15);
+	}
+	if (led) {
+		const instruments::Led l = instruments::led();
+		row(text_of("red, %.0f nm,", l.peak_nm) + text_of(" %.0f mcd at", l.mcd) + text_of(" %.0f mA", 1000.0 * l.test_a), DIM, 14);
+	}
+}
+
+void readout_led(Ui::Impl &ui, const KindReadout &o) {
+	readout_element(ui, o, true);
+}
+
+void readout_resistor(Ui::Impl &ui, const KindReadout &o) {
+	readout_element(ui, o, false);
+}
+
+// ------------------------------------------------------------- a bench supply (Stage 151)
+
+// (Stage 151) a bench supply (20 by 15 cm): its volts' display and its amps' over its two terminals, its positive (red)
+// and its negative (black)
+constexpr float SUPPLY_W = 188, SUPPLY_H = 141;
+Rect supply_display(const Rect &r, bool amps) { return Rect{ r.x + (amps ? 0.52f : 0.08f) * r.w, r.y + 0.12f * r.h, 0.40f * r.w, 0.30f * r.h }; }
+
+std::vector<Jack> jacks_supply(const Rect &r) {
+	// its pos and its neg
+	const float d = 0.10f * r.w;
+	return { { "pos", Rect{ r.x + 0.60f * r.w, r.y + 0.66f * r.h, d, d }, true }, { "neg", Rect{ r.x + 0.78f * r.w, r.y + 0.66f * r.h, d, d }, false } };
+}
+
+void body_supply(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	// (Stage 151) its case, its two displays (its voltage, its current: dark off the bench), its two terminals
+	thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
+	for (const bool amps : { false, true }) {
+		Picture &shows = ui.meters[v.id + (amps ? ":a" : ":v")];
+		char says[32] = "";
+		if (v.place == "bench") {
+			const std::optional<double> x = amps ? v.amps : v.volts;
+			std::snprintf(says, sizeof says, amps ? "%.3f" : "%.2f", x ? *x : 0.0);
+		}
+		instruments::plot_display(says, shows);
+		const size_t k = thing(who, amps ? "amps" : "volts", OpticsBody::Screen, supply_display(r, amps), 1.0f * ks, "lcd_black", nullptr, in_hand);
+		bodies[k].image = shows.rgb.data();
+		bodies[k].image_w = shows.w;
+		bodies[k].image_h = shows.h;
+		bodies[k].image_hash = shows.hash;
+	}
+	for (const Jack &j : jacks_of(v.kind, r)) {
+		thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
+	}
+}
+
+void readout_supply(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	// (Stage 151) a bench supply: what it is set to, what it reads back, its two buttons and what is typed
+	Rect volts, amps;
+	if (ui.supply_rects(showing, volts, amps)) {
+		ui.button(volts, "set volts", false, 15);
+		ui.button(amps, "set amps", false, 15);
+		y += 42;
+		row(ui.supply_text.empty() ? "type a number, then set volts or set amps" : "typed: " + ui.supply_text, ui.supply_text.empty() ? DIM : INK, 15);
+	}
+	row(v.place != "bench" ? "off: put it on the bench" : text_of("reads %.2f V, ", v.volts ? *v.volts : 0.0) + text_of("%.3f A", v.amps ? *v.amps : 0.0), INK, 18);
+	row(text_of("set to %.2f V, ", v.set_volts) + text_of("its current held under %.3f A", v.set_amps), DIM, 15);
+	for (const char *end : { "pos", "neg" }) {
+		std::string led;
+		for (const auto &[a, b] : ui.view.leads) {
+			led = a == v.id + "." + end ? b : b == v.id + "." + end ? a : led;
+		}
+		row(std::string(end == std::string("pos") ? "+" : "-") + (led.empty() ? ": click it, then an electrode or a jack, to plug a lead in" : ": led to " + led), DIM, 15);
+	}
+}
+
+// ------------------------------------------------------------- the spectral viewer (Stage 42; Stage 185 its entry)
+
+// (Stage 42) its case and the probe's holder beside it (its screen, where its cable leaves it and where its probe rests:
+// ui_kinds.hpp)
+Rect viewer_case(const Rect &r) {
+	const float s = r.w / VIEWER_W;
+	return Rect{ r.x, r.y, 232 * s, r.h };
+}
+Rect viewer_holder(const Rect &r) {
+	const float s = r.w / VIEWER_W;
+	return Rect{ r.x + 240 * s, r.y + 26 * s, 26 * s, 96 * s };
+}
+
+void body_viewer(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	// the spectral viewer (Stage 42): its case, its screen showing its picture, its probe's holder
+	const float s = r.w / VIEWER_W;
+	thing(who, "case", OpticsBody::Slab, viewer_case(r), 6.0f * s, "viewer_case", nullptr, in_hand);
+	Ui::Impl::ViewerState &st = ui.viewers[v.id];
+	if (!st.plotted) {
+		plot_spectrum({}, 0, st.picture);
+		st.plotted = true;
+	}
+	// (off the bench it is switched off: its screen dark, its probe reading nothing)
+	static const Picture OFF{};
+	const Picture &shows = v.place == "bench" ? st.picture : OFF;
+	const size_t k = thing(who, "screen", OpticsBody::Screen, viewer_screen(r), 1.0f * s, "lcd_black", nullptr, in_hand);
+	bodies[k].image = shows.rgb.data();
+	bodies[k].image_w = shows.w;
+	bodies[k].image_h = shows.h;
+	bodies[k].image_hash = shows.hash;
+	thing(who, "holder", OpticsBody::Slab, viewer_holder(r), 4.0f * s, "burner_metal", nullptr, in_hand);
+}
+
+void readout_viewer(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	// the spectral viewer (Stage 42): where its probe is, how much it has read, and the peak
+	Rect home;
+	if (ui.probe_home_rect(showing, home)) {
+		ui.button(home, "probe home", false, 15);
+		y += 42;
+	}
+	row(ui.probing == showing ? "its probe in hand: reading where it is"
+			: !v.probe_on.empty() ? "its probe on " + v.probe_on + text_of(", at %.2f across, ", v.probe_u) + text_of("%.2f down", v.probe_v)
+			: v.probe_room		  ? "its probe on the room" + text_of(", %.2f squares across, ", v.probe_u) + text_of("%.2f down", v.probe_v)
+								  : "its probe in its holder: take it up to read anything",
+			DIM, 15);
+	const auto found = ui.viewers.find(v.id);
+	if (found != ui.viewers.end()) {
+		const Spectrometer &p = found->second.probe;
+		int least = PROBE_SAMPLES_MOST;
+		for (const int c : p.counts()) {
+			least = std::min(least, c);
+		}
+		const std::array<double, SPECTRUM_NM> c = p.curve();
+		int peak = 0;
+		for (int k = 1; k < SPECTRUM_NM; ++k) {
+			peak = c[static_cast<size_t>(k)] > c[static_cast<size_t>(peak)] ? k : peak;
+		}
+		row(p.settled() ? "settled: every nanometre the mean of its rays over the disc"
+						: text_of("read %.0f of 401 nm", p.read_count()) + text_of(", at least %.0f rays each", least),
+				DIM, 15);
+		if (p.read_count() > 0) {
+			row(text_of("peak %.0f nm: ", SPECTRUM_FIRST_NM + peak) + text_of("%.3g mW/(sr m2 nm)", 1000.0 * radiance_of(c[static_cast<size_t>(peak)], peak)), DIM, 15);
+			// (Stage 85) its lines: each nanometre that stands over its neighbours and three times over the light
+			// three nanometres to either side, the brightest six, in order of wavelength
+			std::vector<std::pair<double, int>> lines;
+			for (int k = 3; k + 3 < SPECTRUM_NM; ++k) {
+				const double here = c[static_cast<size_t>(k)];
+				if (here >= c[static_cast<size_t>(k - 1)] && here > c[static_cast<size_t>(k + 1)] && here > 3.0 * std::max(c[static_cast<size_t>(k - 3)], c[static_cast<size_t>(k + 3)]) &&
+						here > 0.01 * c[static_cast<size_t>(peak)]) {
+					lines.emplace_back(here, k);
+				}
+			}
+			std::sort(lines.rbegin(), lines.rend());
+			lines.resize(std::min<size_t>(lines.size(), 6));
+			std::sort(lines.begin(), lines.end(), [](const auto &a, const auto &b) { return a.second < b.second; });
+			if (!lines.empty()) {
+				std::string says = "lines at";
+				for (size_t i = 0; i < lines.size(); ++i) {
+					says += text_of(i == 0 ? " %.0f" : ", %.0f", SPECTRUM_FIRST_NM + lines[i].second);
+				}
+				row(says + " nm", INK, 15);
+			}
+		}
+	}
+}
+
+// ------------------------------------------------------------- a thermal camera (Stage 48; Stage 185 its entry)
+
+void body_thermal(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, i] = b;
+	// a thermal camera (Stage 48): its case and its screen, hidden from its own rays; on the bench (switched on)
+	// its screen shows what its frame sees, and its frame, away from it, is four thin bars; its handle's tab
+	const float s = r.w / CAMERA_W;
+	const uint32_t bit = ui.camera_bit(i);
+	const bool on = v.place == "bench";
+	bodies[thing(who, "case", OpticsBody::Slab, r, 6.0f * s, "viewer_case", nullptr, in_hand)].hidden = bit;
+	const size_t k = thing(who, "screen", on ? OpticsBody::Sensor : OpticsBody::Slab, camera_screen(r), 1.0f * s, "lcd_black", nullptr, in_hand);
+	bodies[k].hidden = bit;
+	if (on) {
+		ui.camera_relay(i);
+		bodies[k].relay = &ui.cameras[v.id].relay;
+		const Rect f = ui.camera_frame(i), tab = ui.frame_handle(i);
+		const bool away = v.thermal.frame_room || ui.framing == i;
+		if (away) {
+			const float x0 = f.x - 1, y0 = f.y - 1, x1 = f.x + f.w + 1, y1 = f.y + f.h + 1;
+			for (const auto &[a, b_, c, d] : { std::array<float, 4>{ x0, y0, x1, y0 }, { x1, y0, x1, y1 }, { x1, y1, x0, y1 }, { x0, y1, x0, y0 } }) {
+				bar(who, "frame", a, b_, c, d, 2.0f, "rig", ui.framing == i);
+				bodies.back().hidden = bit;
+			}
+		}
+		bodies[thing(who, "tab", OpticsBody::Slab, tab, 2.0f, "rig", nullptr, ui.framing == i)].hidden = bit;
+	}
+}
+
+void readout_thermal(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	// a thermal camera (Stage 48): its controls, where its frame is, what it reads
+	const std::vector<Ui::Impl::CameraButton> buttons = ui.camera_buttons(showing);
+	for (const Ui::Impl::CameraButton &b : buttons) {
+		ui.button(b.r, b.label, b.on, 14);
+	}
+	const ThermalSettings &t = v.thermal;
+	if (!buttons.empty()) {
+		const float y2 = ui.readout_top() + 112, y3 = ui.readout_top() + 148;
+		ui.text(READOUT.x + 16 + 40, y2 + 19, text_of("e %.2f", t.emissivity), INK, 15);
+		ui.text(READOUT.x + 16 + 230, y2 + 19, text_of("refl %.0f C", t.reflected_c.value_or(ui.view.room_celsius)), INK, 15);
+		if (t.locked) {
+			ui.text(READOUT.x + 16 + 118, y3 + 19, text_of("%.0f C", t.level_c), INK, 15);
+			ui.text(READOUT.x + 16 + 282, y3 + 19, text_of("+-%.0f", 0.5 * t.span_c), INK, 15);
+		}
+		y = std::max(y, y3 + 50);
+	}
+	row(ui.framing == showing ? "its frame in hand: it reads where it is"
+			: t.frame_room ? "its frame on the room" + text_of(", %.1f squares across, ", t.frame_x) + text_of("%.1f down", t.frame_y)
+						   : "its frame over its screen: it sees what is behind it",
+			DIM, 15);
+	if (v.place != "bench") {
+		row("off: put it on the bench to read", DIM, 15);
+	} else if (const auto found = ui.cameras.find(v.id); found != ui.cameras.end() && found->second.last.done) {
+		const Ui::Impl::CameraState &st = found->second;
+		row(text_of("hottest %.1f C", st.hottest_c) + text_of(" at (%.0f, ", st.last.hottest.x) + text_of("%.0f)", st.last.hottest.y), rgba(255, 110, 90), 16);
+		row(text_of("coldest %.1f C", st.coldest_c) + text_of(" at (%.0f, ", st.last.coldest.x) + text_of("%.0f)", st.last.coldest.y), rgba(110, 160, 255), 16);
+		row(text_of("centre %.1f C", st.centre_c), INK, 16);
+		row(text_of("shows %.1f", st.span.low_c) + text_of(" to %.1f C", st.span.high_c) + ", gain " + st.span.gain + (st.span.over ? (st.span.gain == "low" ? ", past 650 C" : ", past 150 C") : ""),
+				st.span.over ? WARN : DIM, 15);
+	} else {
+		row("reading...", DIM, 15);
+	}
+}
+
+// ------------------------------------------------------------- what stands on an instrument (Stage 50, 55; Stage 185)
+
+// (Stage 50, 55) it dragged under a vessel, where the vessel stands (a balance's pan, a spectrophotometer's well)
+void drop_stand(Ui::Impl &ui, const ItemView &v, const ItemView &t) {
+	const UiKind &k = *ui_kind(v.kind);
+	if (t.kind == "vessel") {
+		ui.act({ { "do", k.stand->on }, { k.name, v.id }, { k.stand->held, t.id } });
+	}
+}
+
+// ------------------------------------------------------------- a balance (Stage 50; Stage 185 its entry)
+
+// (Stage 50) its case, the pan on it, and its display in the case's front; a vessel on it stands on the pan (Stage 134:
+// its parts as shares of its drawn width, so at the bench's scale)
+constexpr float BALANCE_W = 150, BALANCE_H = 44, BALANCE_PAN = 8;
+Rect balance_case(const Rect &r) { const float pan = BALANCE_PAN * r.w / BALANCE_W; return Rect{ r.x, r.y + pan, r.w, r.h - pan }; }
+Rect balance_pan(const Rect &r) { return Rect{ r.x + r.w * 0.12f, r.y, r.w * 0.76f, BALANCE_PAN * r.w / BALANCE_W }; }
+Rect balance_display(const Rect &r) {
+	const float k = r.w / BALANCE_W;
+	return Rect{ r.x + r.w * 0.42f, r.y + (BALANCE_PAN + 8) * k, r.w * 0.52f, (r.h - BALANCE_PAN * k) * 0.5f };
+}
+
+// (Stage 50) set on its pan: weighed; (Stage 124, 151) a spirit burner and a rod stand on it too
+constexpr KindStand BALANCE_STAND{ .on = "weigh", .off = "unweigh", .held = "vessel", .any = true };
+
+void body_balance(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	// a balance (Stage 50): its case, its pan of steel, its display showing its reading (dark off the bench)
+	const float s = r.w / BALANCE_W;
+	thing(who, "case", OpticsBody::Slab, balance_case(r), 6.0f * s, "viewer_case", nullptr, in_hand);
+	thing(who, "pan", OpticsBody::Slab, balance_pan(r), 2.0f * s, "burner_metal", nullptr, in_hand);
+	const instruments::Balance *model = instruments::balance(v.model);
+	Picture &shows = ui.balances[v.id];
+	const std::string says = model != nullptr ? instruments::display_text(*model, v.display_g, v.overload) : std::string();
+	instruments::plot_display(says, shows);
+	const size_t k = thing(who, "display", OpticsBody::Screen, balance_display(r), 1.0f * s, "lcd_black", nullptr, in_hand);
+	bodies[k].image = shows.rgb.data();
+	bodies[k].image_w = shows.w;
+	bodies[k].image_h = shows.h;
+	bodies[k].image_hash = shows.hash;
+}
+
+void readout_balance(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	// a balance (Stage 50): its tare, what it reads, what is on it, what it states of itself
+	Rect tare;
+	if (ui.tare_rect(showing, tare)) {
+		ui.button(tare, "tare", false, 15);
+		y += 42;
+	}
+	const instruments::Balance *model = instruments::balance(v.model);
+	const std::string says = model != nullptr ? instruments::display_text(*model, v.display_g, v.overload) : std::string();
+	row(says.empty() ? "off: put it on the bench to weigh" : v.overload ? text_of("OL: past its %.0f g", v.capacity_g) : "reads " + says, v.overload ? WARN : INK, 18);
+	row(v.under >= 0 ? "on its pan: " + ui.view.items[static_cast<size_t>(v.under)].id : "set a vessel on its pan to weigh it", DIM, 15);
+	std::string name = v.model;
+	std::replace(name.begin(), name.end(), '_', '-');
+	row(name + text_of(", to %g g", v.readability_g) + text_of(" up to %.0f g,", v.capacity_g) + text_of(" within %g g", v.linearity_g), DIM, 14);
+}
+
+// ------------------------------------------------------------- a spectrophotometer (Stage 55, 56; Stage 185 its entry)
+
+// (Stage 55) its case, the well its cuvette stands in, its absorbance's display and its wavelength's on either side of
+// the well
+constexpr float SPECTRO_W = 190, SPECTRO_H = 64, SPECTRO_WELL = 10;
+Rect spectro_case(const Rect &r) { const float well = SPECTRO_WELL * r.w / SPECTRO_W; return Rect{ r.x, r.y + well, r.w, r.h - well }; }
+Rect spectro_well(const Rect &r) { return Rect{ r.cx() - 0.09f * r.w, r.y, 0.18f * r.w, SPECTRO_WELL * r.w / SPECTRO_W }; }
+Rect spectro_display(const Rect &r) { return Rect{ r.x + 0.06f * r.w, r.y + 0.36f * r.h, 0.34f * r.w, 0.34f * r.h }; }
+Rect spectro_nm_display(const Rect &r) { return Rect{ r.x + 0.64f * r.w, r.y + 0.36f * r.h, 0.28f * r.w, 0.34f * r.h }; }
+
+// (Stage 55) a cuvette into its well: inserted
+constexpr KindStand SPECTRO_STAND{ .on = "insert", .off = "remove", .held = "cuvette" };
+
+void turn_spectro(Ui::Impl &ui, int index, double open) {
+	ui.act({ { "do", "tune" }, { "spectrophotometer", ui.id(index) }, { "nm", Ui::Impl::nm_at(open) } }); // (Stage 55)
+}
+
+// (Stage 55) its wavelength, on a slider
+constexpr KindSlider SPECTRO_SLIDER{ .click = "nm:", .turn = turn_spectro };
+
+void body_spectro(Ui::Impl &ui, const KindBody &b) {
+	const auto &[thing, bar, bodies, who, v, r, ks, in_hand, index] = b;
+	// a spectrophotometer (Stage 55): its case, its well, its two displays (dark off the bench)
+	const float s = r.w / SPECTRO_W;
+	thing(who, "case", OpticsBody::Slab, spectro_case(r), 8.0f * s, "viewer_case", nullptr, in_hand);
+	thing(who, "well", OpticsBody::Slab, spectro_well(r), 3.0f * s, "lcd_black", nullptr, in_hand);
+	const bool on = v.place == "bench" || v.place == "under";
+	for (int d = 0; d < 2; ++d) {
+		Picture &shows = ui.spectro_shows[v.id + (d == 0 ? ":a" : ":nm")];
+		instruments::plot_display(!on ? std::string() : d == 0 ? spectro::display_text(v.absorbance, v.blanked, v.overload) : spectro::wavelength_text(v.nm), shows);
+		const size_t k = thing(who, d == 0 ? "display" : "nm", OpticsBody::Screen, d == 0 ? spectro_display(r) : spectro_nm_display(r), 1.0f * s, "lcd_black", nullptr, in_hand);
+		bodies[k].image = shows.rgb.data();
+		bodies[k].image_w = shows.w;
+		bodies[k].image_h = shows.h;
+		bodies[k].image_hash = shows.hash;
+	}
+}
+
+void readout_spectro(Ui::Impl &ui, const KindReadout &o) {
+	const auto &[row, y, v, showing] = o;
+	// (Stage 55) what it reads, against what blank, what is in its well
+	const bool on = v.place == "bench" || v.place == "under";
+	row(!on ? "off: put it on the bench to read" : !v.blanked ? "no blank yet: a cuvette of the solvent in its well, then blank" : v.overload ? "OL: past its range of absorbance" : text_of("absorbance %.3f", *v.absorbance),
+		on && v.blanked && !v.overload ? INK : DIM, 18);
+	if (v.blanked && v.blank_nm != v.nm) {
+		row(text_of("blanked at %.0f nm, set to ", v.blank_nm) + text_of("%.0f nm: blank again", v.nm), WARN, 15);
+	}
+	if (v.under >= 0) {
+		// (Stage 56) and how warm it is, by its thermometer (by instruments) or as it is
+		const ItemView &in = ui.view.items[static_cast<size_t>(v.under)];
+		const std::optional<double> warm = ui.view.instruments ? in.read_c : std::optional<double>(in.celsius);
+		row("in its well: " + in.id + (warm ? text_of(", %.1f C", *warm) : std::string()), DIM, 15);
+	} else {
+		row("carry a cuvette onto it to read", DIM, 15);
+	}
+	const spectro::Model &model = spectro::model();
+	row(text_of("%.0f to ", model.first_nm) + text_of("%.0f nm,", model.last_nm) + text_of(" band %.0f nm,", model.band_nm) + text_of(" stray light %g%%", 100.0 * model.stray), DIM, 14);
+}
+
+// the kinds' screen entries, in their lab entries' order
+const UiKind KINDS[] = {
+	{ .name = "viewer", .w = VIEWER_W, .h = VIEWER_H, .body = body_viewer, .readout = readout_viewer, .screen = viewer_screen, .bare = true },
+	{ .name = "thermal", .w = CAMERA_W, .h = CAMERA_H, .body = body_thermal, .readout = readout_thermal, .screen = camera_screen, .bare = true },
+	{ .name = "balance", .w = BALANCE_W, .h = BALANCE_H, .body = body_balance, .readout = readout_balance, .drop = drop_stand, .stand = &BALANCE_STAND },
+	{ .name = "spectrophotometer", .w = SPECTRO_W, .h = SPECTRO_H, .body = body_spectro, .readout = readout_spectro, .drop = drop_stand, .stand = &SPECTRO_STAND, .slider = &SPECTRO_SLIDER,
+		.record = "absorbance" },
+	{ .name = "electrode", .w = ROD_W, .h = ROD_H, .body = body_electrode, .readout = readout_electrode, .drop = drop_electrode },
+	{ .name = "multimeter", .w = METER_W, .h = METER_H, .jacks = jacks_meter, .body = body_meter, .readout = readout_meter },
+	{ .name = "supply", .w = SUPPLY_W, .h = SUPPLY_H, .jacks = jacks_supply, .body = body_supply, .readout = readout_supply },
+	{ .name = "led", .w = LED_W, .h = LED_H, .jacks = jacks_led, .body = body_led, .readout = readout_led },
+	{ .name = "resistor", .w = RESISTOR_W, .h = RESISTOR_H, .jacks = jacks_resistor, .body = body_resistor, .readout = readout_resistor },
+};
+
+} // namespace
+
+const UiKind *ui_kind(std::string_view kind) {
+	for (const UiKind &k : KINDS) {
+		if (kind == k.name) {
+			return &k;
+		}
+	}
+	return nullptr;
+}
+
+std::span<const UiKind> ui_kinds() {
+	return KINDS;
+}
+
+inline namespace ui_impl {
+
+std::vector<Jack> jacks_of(std::string_view kind, const Rect &r) {
+	const UiKind *k = ui_kind(kind);
+	return k != nullptr && k->jacks != nullptr ? k->jacks(r) : std::vector<Jack>{};
+}
+
+} // namespace ui_impl
+
+} // namespace lab

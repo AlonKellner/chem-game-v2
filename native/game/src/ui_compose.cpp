@@ -1,6 +1,6 @@
 // compose (the room as bodies) (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
 #include "lab/drops.hpp"
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -37,6 +37,8 @@ auto Ui::Impl::compose() -> void {
 		bodies[k].x1 = x1;
 		bodies[k].y1 = y1;
 	};
+	const KindBody::Thing thing_of = thing; // (Stage 183) what a kind's entry makes its body with
+	const KindBody::Bar bar_of = bar;
 	const auto add = [&](int i, const Rect &r, bool in_hand) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
 		// (Stage 134) what is drawn on it at its own scale: the bench's, and the share of its size it is drawn at (in
@@ -102,143 +104,8 @@ auto Ui::Impl::compose() -> void {
 					bar(who, "mark", r.cx() - half, y, r.cx() + half, y, 1.0f * ks, "lcd_black", in_hand);
 				}
 			}
-		} else if (v.kind == "thermal") {
-			// a thermal camera (Stage 48): its case and its screen, hidden from its own rays; on the bench (switched on)
-			// its screen shows what its frame sees, and its frame, away from it, is four thin bars; its handle's tab
-			const float s = r.w / CAMERA_W;
-			const uint32_t bit = camera_bit(i);
-			const bool on = v.place == "bench";
-			bodies[thing(who, "case", OpticsBody::Slab, r, 6.0f * s, "viewer_case", nullptr, in_hand)].hidden = bit;
-			const size_t k = thing(who, "screen", on ? OpticsBody::Sensor : OpticsBody::Slab, camera_screen(r), 1.0f * s, "lcd_black", nullptr, in_hand);
-			bodies[k].hidden = bit;
-			if (on) {
-				camera_relay(i);
-				bodies[k].relay = &cameras[v.id].relay;
-				const Rect f = camera_frame(i), tab = frame_handle(i);
-				const bool away = v.thermal.frame_room || framing == i;
-				if (away) {
-					const float x0 = f.x - 1, y0 = f.y - 1, x1 = f.x + f.w + 1, y1 = f.y + f.h + 1;
-					for (const auto &[a, b, c, d] : { std::array<float, 4>{ x0, y0, x1, y0 }, { x1, y0, x1, y1 }, { x1, y1, x0, y1 }, { x0, y1, x0, y0 } }) {
-						bar(who, "frame", a, b, c, d, 2.0f, "rig", framing == i);
-						bodies.back().hidden = bit;
-					}
-				}
-				bodies[thing(who, "tab", OpticsBody::Slab, tab, 2.0f, "rig", nullptr, framing == i)].hidden = bit;
-			}
-		} else if (v.kind == "viewer") {
-			// the spectral viewer (Stage 42): its case, its screen showing its picture, its probe's holder
-			const float s = r.w / VIEWER_W;
-			thing(who, "case", OpticsBody::Slab, viewer_case(r), 6.0f * s, "viewer_case", nullptr, in_hand);
-			ViewerState &st = viewers[v.id];
-			if (!st.plotted) {
-				plot_spectrum({}, 0, st.picture);
-				st.plotted = true;
-			}
-			// (off the bench it is switched off: its screen dark, its probe reading nothing)
-			static const Picture OFF{};
-			const Picture &shows = v.place == "bench" ? st.picture : OFF;
-			const size_t k = thing(who, "screen", OpticsBody::Screen, viewer_screen(r), 1.0f * s, "lcd_black", nullptr, in_hand);
-			bodies[k].image = shows.rgb.data();
-			bodies[k].image_w = shows.w;
-			bodies[k].image_h = shows.h;
-			bodies[k].image_hash = shows.hash;
-			thing(who, "holder", OpticsBody::Slab, viewer_holder(r), 4.0f * s, "burner_metal", nullptr, in_hand);
-		} else if (v.kind == "electrode") {
-			// (Stage 110) a rod of its metal, upright
-			bar(who, "rod", r.cx(), r.y, r.cx(), r.y + r.h, r.w, v.material == "zinc" ? "zinc_rod" : v.material == "graphite" ? "graphite_rod" : "copper_rod", in_hand); // (Stage 151: graphite's)
-		} else if (v.kind == "multimeter") {
-			// (Stage 110) its case, its display showing its reading (dashes with a lead off; dark off the bench), its jacks
-			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
-			Picture &shows = meters[v.id];
-			char says[32] = "";
-			if (v.place == "bench") {
-				if (v.volts) {
-					std::snprintf(says, sizeof says, "%.3f", *v.volts);
-				} else {
-					std::snprintf(says, sizeof says, "-.---");
-				}
-			}
-			instruments::plot_display(says, shows);
-			const size_t k = thing(who, "display", OpticsBody::Screen, meter_display(r), 1.0f * ks, "lcd_black", nullptr, in_hand);
-			bodies[k].image = shows.rgb.data();
-			bodies[k].image_w = shows.w;
-			bodies[k].image_h = shows.h;
-			bodies[k].image_hash = shows.hash;
-			for (const Jack &j : jacks_of(v.kind, r)) { // (Stage 151: its mA input too)
-				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
-			}
-		} else if (v.kind == "led") {
-			// (Stage 140) its two legs, its red lens over them, and lit, its glowing core: its measured spectrum by its
-			// current, as a lamp's tube glows
-			const Rect lens = led_lens(r);
-			for (const Jack &j : jacks_of(v.kind, r)) {
-				bar(who, j.name, j.r.cx(), lens.y + lens.h, j.r.cx(), j.r.y + j.r.h, 2.0f * ks, j.red ? "lead_red" : "burner_metal", in_hand);
-			}
-			thing(who, "lens", OpticsBody::Slab, lens, 6.0f * ks, "led_epoxy", nullptr, in_hand);
-			if (v.amps && *v.amps > 1e-6 && v.place == "bench") {
-				const float wide = 0.45f * lens.w;
-				const size_t k = thing(who, "core", OpticsBody::Cone, Rect{ lens.cx() - wide * 0.5f, lens.y + 0.15f * lens.h, wide, 0.7f * lens.h }, 0.0f, nullptr, nullptr, in_hand);
-				bodies[k].tube = true;
-				bodies[k].kelvin = 0.0;
-				std::array<double, 401> &glow = flame_glows[v.id];
-				glow = instruments::led_glow(instruments::led(), *v.amps);
-				bodies[k].glow_add = &glow;
-			}
-		} else if (v.kind == "resistor") {
-			// (Stage 140) its body between its two ends
-			bar(who, "body", r.x + r.h, r.cy(), r.x + r.w - r.h, r.cy(), 0.8f * r.h, "resistor_body", in_hand);
-			for (const Jack &j : jacks_of(v.kind, r)) {
-				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, "burner_metal", nullptr, in_hand);
-			}
-		} else if (v.kind == "supply") {
-			// (Stage 151) its case, its two displays (its voltage, its current: dark off the bench), its two terminals
-			thing(who, "case", OpticsBody::Slab, r, 6.0f * ks, "viewer_case", nullptr, in_hand);
-			for (const bool amps : { false, true }) {
-				Picture &shows = meters[v.id + (amps ? ":a" : ":v")];
-				char says[32] = "";
-				if (v.place == "bench") {
-					const std::optional<double> x = amps ? v.amps : v.volts;
-					std::snprintf(says, sizeof says, amps ? "%.3f" : "%.2f", x ? *x : 0.0);
-				}
-				instruments::plot_display(says, shows);
-				const size_t k = thing(who, amps ? "amps" : "volts", OpticsBody::Screen, supply_display(r, amps), 1.0f * ks, "lcd_black", nullptr, in_hand);
-				bodies[k].image = shows.rgb.data();
-				bodies[k].image_w = shows.w;
-				bodies[k].image_h = shows.h;
-				bodies[k].image_hash = shows.hash;
-			}
-			for (const Jack &j : jacks_of(v.kind, r)) {
-				thing(who, j.name, OpticsBody::Slab, j.r, 2.0f * ks, j.red ? "lead_red" : "lead_black", nullptr, in_hand);
-			}
-		} else if (v.kind == "balance") {
-			// a balance (Stage 50): its case, its pan of steel, its display showing its reading (dark off the bench)
-			const float s = r.w / BALANCE_W;
-			thing(who, "case", OpticsBody::Slab, balance_case(r), 6.0f * s, "viewer_case", nullptr, in_hand);
-			thing(who, "pan", OpticsBody::Slab, balance_pan(r), 2.0f * s, "burner_metal", nullptr, in_hand);
-			const instruments::Balance *model = instruments::balance(v.model);
-			Picture &shows = balances[v.id];
-			const std::string says = model != nullptr ? instruments::display_text(*model, v.display_g, v.overload) : std::string();
-			instruments::plot_display(says, shows);
-			const size_t k = thing(who, "display", OpticsBody::Screen, balance_display(r), 1.0f * s, "lcd_black", nullptr, in_hand);
-			bodies[k].image = shows.rgb.data();
-			bodies[k].image_w = shows.w;
-			bodies[k].image_h = shows.h;
-			bodies[k].image_hash = shows.hash;
-		} else if (v.kind == "spectrophotometer") {
-			// a spectrophotometer (Stage 55): its case, its well, its two displays (dark off the bench)
-			const float s = r.w / SPECTRO_W;
-			thing(who, "case", OpticsBody::Slab, spectro_case(r), 8.0f * s, "viewer_case", nullptr, in_hand);
-			thing(who, "well", OpticsBody::Slab, spectro_well(r), 3.0f * s, "lcd_black", nullptr, in_hand);
-			const bool on = v.place == "bench" || v.place == "under";
-			for (int d = 0; d < 2; ++d) {
-				Picture &shows = spectro_shows[v.id + (d == 0 ? ":a" : ":nm")];
-				instruments::plot_display(!on ? std::string() : d == 0 ? spectro::display_text(v.absorbance, v.blanked, v.overload) : spectro::wavelength_text(v.nm), shows);
-				const size_t k = thing(who, d == 0 ? "display" : "nm", OpticsBody::Screen, d == 0 ? spectro_display(r) : spectro_nm_display(r), 1.0f * s, "lcd_black", nullptr, in_hand);
-				bodies[k].image = shows.rgb.data();
-				bodies[k].image_w = shows.w;
-				bodies[k].image_h = shows.h;
-				bodies[k].image_hash = shows.hash;
-			}
+		} else if (const UiKind *kind = ui_kind(v.kind); kind != nullptr && kind->body != nullptr) {
+			kind->body(*this, KindBody{ thing_of, bar_of, bodies, who, v, r, ks, in_hand, i }); // (Stage 183) its entry's; (Stage 185) an instrument's
 		} else if (v.kind == "burner" && v.oven) {
 			// (Stage 85) a drying oven: its box, no flame (what stands in it is drawn over it)
 			thing(who, "body", OpticsBody::Slab, r, 3.0f * ks, "burner_metal", nullptr, in_hand);
@@ -407,7 +274,7 @@ auto Ui::Impl::compose() -> void {
 	const size_t before_probes = bodies.size();
 	for (int i = 0; i < static_cast<int>(view.items.size()); ++i) {
 		const ItemView &v = view.items[static_cast<size_t>(i)];
-		if (v.kind != "viewer" || hidden(i) || !visible(i)) {
+		if (!kind_takes(v.kind, "probe") || hidden(i) || !visible(i)) { // (Stage 185: a viewer, by its lab entry's commands)
 			continue;
 		}
 		const size_t probe_first = bodies.size();

@@ -24,12 +24,15 @@ import sys
 import time
 
 TOOL = os.environ.get('CHEM_TOOL', 'native/build-core/chem_tool')
+# (Stage 189) in the scheduler's utility class (tools/qos.sh): the survey reads steps and readings, not CPU time, and
+# yields to every build and run a person waits on; CHEM_SURVEY_QOS=none: as before
+QOS = [os.path.join(os.path.dirname(os.path.abspath(__file__)), 'qos.sh'), os.environ.get('CHEM_SURVEY_QOS', 'utility')]
 
 
 def survey(experiment, scales, limit_s):
 	started = time.time()
 	try:
-		done = subprocess.run(['nice', '-n', '5', TOOL, 'pace', experiment, '--no-samples', '--converge', scales], capture_output=True, text=True, timeout=limit_s)
+		done = subprocess.run(QOS + ['nice', '-n', '5', TOOL, 'pace', experiment, '--no-samples', '--converge', scales], capture_output=True, text=True, timeout=limit_s)
 	except subprocess.TimeoutExpired:
 		return {'id': experiment, 'ended': 'over %d s' % limit_s, 'wall': limit_s}
 	lines = [l for l in done.stdout.splitlines() if l.startswith('{')]

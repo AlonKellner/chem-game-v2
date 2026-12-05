@@ -49,7 +49,7 @@ auto Lab::Impl::standing() const -> std::vector<tubing::Standing> {
 		double lift = 0.0; // (where the screen draws it: over a burner, on a balance's pan, in a spectrophotometer's well)
 		for (const Item &o : items) {
 			if (!o.retired && o.under == static_cast<int>(k)) {
-				lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : o.kind == Kind::Balance ? tubing::ON_BALANCE_CM : o.kind == Kind::Spectro ? tubing::IN_SPECTRO_CM : lift;
+				lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : lift_on(o.kind, lift); // (Stage 184: a balance's, a well's, their entries')
 			}
 		}
 		if (const glass::Vessel *g = glass::find(x.glassware, x.nominal_ml); g != nullptr) {
@@ -300,7 +300,7 @@ auto Lab::Impl::nozzle_at(int index, tubing::Point &at) const -> bool {
 	double lift = 0.0; // (where the screen draws it, as a vessel's: standing())
 	for (const Item &o : items) {
 		if (!o.retired && o.under == index) {
-			lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : o.kind == Kind::Balance ? tubing::ON_BALANCE_CM : o.kind == Kind::Spectro ? tubing::IN_SPECTRO_CM : lift;
+			lift = o.kind == Kind::Burner ? tubing::OVER_BURNER_CM : lift_on(o.kind, lift); // (Stage 184: a balance's, a well's, their entries')
 		}
 	}
 	at = tubing::Point{ (static_cast<double>(x.col) + 0.5 * static_cast<double>(x.w)) * square, static_cast<double>(rows - (x.row + x.h)) * square + lift };

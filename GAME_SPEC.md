@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.181.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.189.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -103,7 +103,12 @@ solution, then recover pure water and grow copper sulfate crystals.
     flask of water by hundredths; the user's approval, 2026-12-02) (a cell at a phase change keeps its temperature while
     the heat solve, blind to it, misjudges what flows in over a long step) (the Stage 101 terms that kept a jar
     pumped down from reading as hidden heat, a sealed cell's flow work and a pump's sweep, went with the measure
-    they corrected, Stage 161). The next step is the last's, scaled to bring the largest of these to
+    they corrected, Stage 161) (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`: the heat solve takes each cell with
+    the share of its heat its fast equilibria hid in the last step (§5), so what it misjudges is the hidden heat
+    that share did not foretell: that is what is counted, the share's part of the step's conducted heat taken
+    off; and a cell so foretold may be warmed, in the solve's own account, by 0.025 of the difference driving it
+    a step (its links' conductance times the step over its capacity): past it the solve's bound would cut the
+    heat a boil takes). The next step is the last's, scaled to bring the largest of these to
     0.8 of its limit: twice at most, a quarter at least; a step cut short grows it no more; 1/240 s the least, a day the
     most. Back to 1/60 s after a step in which a signal part's output changed (what reads it does so a step later); and
     (Stage 125) where a rated reaction asked more than twice what its cell held (a precipitate growing from a solute
@@ -409,7 +414,15 @@ reactions to the step, gas activities, affinity and the affinity factor.
   leave it (a 1e9 W/K edge at a speck: no difference of large terms). A network runs as far as leaves each of its cells, by its own
   state, within the extremes it began with (Stage 100: a sealed cell, whose energy is no straight line in its
   temperature; Stage 155: every cell, within half of T1's slack, as a thin layer the circuit has heated with the gas its
-  electrode made).
+  electrode made). (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`) **A cell at a boil keeps its temperature as heat
+  comes, and the solve takes it so.** As a step begins each cell's share of the last step's conducted heat that its
+  fast equilibria hid is found from that step's own flows (a boil's, an evaporation's, a condensing's: taken the
+  same way as the heat, and no more than came; a save holds the flows, so a loaded lab foretells as the saved one
+  did), 0 to 0.999, and the solve takes the cell's capacity as `C / (1 − share)`. Its bound is unchanged: by the
+  cell's own state, with its own capacity, so a cell whose liquid has gone cannot pass its source. Water boiling
+  over a burner at a clock of 100x boiled off 0.014 g off short steps' in twenty seconds, in 68 steps; it boils off
+  0.0008 g off, in 27. A rated reaction's hiding (ice melting at its affinity's end) is not foretold: it is taken in
+  the step by the rated reactions' second pass (§7).
 - **Quantisation.** `Q` becomes whole quanta through the edge's carried remainder. The remainder
   is dropped when its heat changes sign. Below one quantum along an edge whose ends what is under a quantum would
   equalise, nothing moves and nothing is carried, so a world at rest is static.
@@ -1380,6 +1393,13 @@ gas also exchanges with the room's air by **diffusion** through its mouth.
   reads 0.0002 g off. Copper hydroxide blackening in hot base, a ramp from a few per cent to nearly all within a
   minute, converges from 1/480 s (0.688, 0.697, 0.691 of it black at two minutes at 1/480, 1/960 and 1/1920 s);
   read as the step began alone it was still falling there (0.749, 0.727, 0.708).
+- **Asked again after the heat** (Stage 178, `docs/TDD_178_HEAT_FORETOLD.md`). The rated reactions run before the
+  step's heat is conducted. One that stands at its balance as the step begins (ice in a bath at its melting point)
+  finds nothing to do, the heat then comes, and it took that heat a step on: what the bath held of water stood a
+  step's melting behind, 0.03 g of an ice bath at steps of a second. So each rated reaction that took nothing before
+  the heat (and made no nucleus), or was cut at its affinity's end having taken something, is asked once more after
+  it, by its own law over the step, less what it took: one rate's worth a step, at whichever state. From its second
+  step a bath stands at its balance as each step begins, and its melting is the step's own heat's.
 - **Burning in a flame** (Stage 124: the spirit burner, `native/game/src/lab_spirit.cpp`): a flame burns in a zone of
   its own, a rigid cell of its gases open to the room's air (100 mL: the flame and the hot gas about it). Its bottle
   drains into its wick's top at Spalding's burning rate, `ṁ = 4π r (k/c_p) ln(1 + B)` (B the fuel's mass transfer
@@ -2842,7 +2862,10 @@ of every ray through its area, and its colour is their average (a box filter).
     (where the bodies are, how they lie, their levels and cones) and colour (spectra, lines, the
     wall). A colour's change traces nothing: the fixed estimate is read again from the record. A
     change of what lies in a vessel leaves a record standing where the rows that changed are not
-    rows its rays passed. `O12`: at every frame a kept beam is the beam traced afresh.
+    rows its rays passed. `O12`: at every frame a kept beam is the beam traced afresh. What lies in
+    a vessel is drawn to a sixty-fourth of a pixel, and so (Stage 171, `docs/TDD_171_SURFACE_GRAIN.md`)
+    is a liquid's surface row, where its core begins: a liquid warming or dissolving moves its volume
+    a little at every step, and its rows stand for some hundreds of frames, not one.
   - **Corners are shared:** one pass traces the lattice of pixel corners (each serves four
     pixels); the next traces each pixel's middle ray and puts its beam together.
   - **A pixel whose rays have just moved** shows its beam's reading alone that frame; its
@@ -4033,6 +4056,15 @@ input to them, and a session script is a list of them.
   it is a wait). The lab finds a command's handler by its name. The command format's variants (§13.8) name the
   same commands in the same order, held by a test: a command without a declared shape, or a shape no command has,
   is found.
+- **A kind as its components** (Stage 182, `docs/TDD_182_KINDS.md`). The circuit's kinds (an electrode, a multimeter,
+  a supply, an LED, a resistor) are each one entry (`kinds.cpp`): its name and footprint, whether it holds a cell,
+  its terminals, what it reads and is set to, and how a bench builds it, what it is in the circuit, its view, its
+  report and its stated error. The lab asks the entry, not the kind (ctest `lab_kinds`). (Stage 183) And the screen
+  its own (`ui_kinds.cpp`): a kind's drawn size, its jacks (its ports, where), its body in the picture, its readout,
+  what a drag of it onto another item does. (Stage 184) The instruments (a balance, a spectrophotometer, the spectral
+  viewer, a thermal camera) are entries too: what stands on them and how high, what they measure, what they do each
+  step, the commands that act on them. (Stage 185) Their screen's entries too: what stands on them, a slider, an
+  instrument's screen, the reading its record button offers.
 - **A refusal is a reason** (Stage 180): an id, its values by name, and the English its text is made from (today's
   text exactly), at the place that refuses; an id names one set of words wherever it is given (ctest
   `lab_reasons`). The lab keeps the last refused command's reason (`Lab::refusal()`): what the analytics group
@@ -5364,8 +5396,30 @@ student collected leaves the game as files another program reads, so the data is
 - **Through the C API** (§14): `cg_lab_notebook` (a lab's notebook in a format), `cg_ui_exports` (the set now) and
   `cg_ui_take_exports` (the set the button asked for). `chem_tool run SESSION --export DIR` writes a session's
   notebook at its end.
-- **Not yet** (T-EXP-2 to T-EXP-5): the screen-only work saved, the lab journal and its replay, the lab report written
-  from the journal, and the submission bundle.
+- **The lab journal** (Stage 186, `docs/TDD_186_JOURNAL.md`; R-EXP-2, `docs/roadmap/EXPORTS_AND_REPLAY.md` §2): a
+  record of everything done to a lab, kept as it is played, that replays to the same state bit for bit, headless.
+  - **What it records** (`lab/journal.hpp`, `chem-journal/1`: JSON lines, a header, then a record a line, its kind in
+    `r`; both declared, §13.8). Set on a lab, a journal is told of every command (`cmd`: as given, whether it ran, its
+    reason's id where refused, the digest after), every run (`run`: the ticks run and the longest step; runs of whole
+    steps at one longest with nothing between are one record, as D1 makes them one run), every advance (`adv`), the
+    tools' settings of the step (`pace`, `guide`) and a failed invariant (`fail`: the lab takes nothing more). It is
+    not state: a copy, a save and a lab loaded from one have none, so a scratch copy or a trial is silent.
+  - **The screen records** every lab that replaces its own (`open`: why, `open`, `choose`, `reset` or `rollback` (a
+    supply's copy taken back, its clock with it), its whole save and digest), a `checkpoint` (save and digest) every
+    five minutes of its clock, and a `mark` (the digest and the save's SHA-256) where the journal ends. A command's
+    digest costs about 2 ms, and a hand's pour gives a command a frame: the screen writes one a quarter of the lab's
+    second at most, and after every refusal; a tool, every one.
+  - **The replay** (`lab::Replay`, `chem_tool replay JOURNAL [--to N] [--check] [--save OUT]`): each record applied
+    in order to a lab of its own and held to what it recorded: a command's outcome, reason and digest, a run's ticks,
+    an `open`'s, a checkpoint's and a mark's digest and save, byte for byte. At the first difference it names the
+    record, the last that agreed and the checkpoint before it; `seek` goes from the last lab placed or checkpoint at
+    or before a clock. Checked (`--check`), every step is held to every invariant. A journal names its build: another
+    build's replay is advisory (a change of the steps changes what it replays to).
+  - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl`, a file a run,
+    appending each frame's text and flushing at a lab placed and a checkpoint. It stays on the machine. Not
+    compressed: a save is 230 to 330 KB on the shipped benches, the cost play's journal 87 KB.
+- **Not yet** (T-EXP-2, T-EXP-4, T-EXP-5): the screen-only work saved, the screen's layer of the journal (input,
+  frames) and the visual replay with seeking, the lab report written from the journal, and the submission bundle.
 
 ## 14. C API and hosts
 
@@ -5383,6 +5437,9 @@ student collected leaves the game as files another program reads, so the data is
   `cg_lab_command` (one command; `CG_ERR_REFUSED` or `CG_ERR_INVARIANT` with the reason in
   `cg_last_error`), `cg_lab_advance`, `cg_lab_set_checking`, `cg_lab_step`, `cg_lab_report`,
   `cg_lab_digest`, (Stage 147) `cg_lab_readings` (what a record holds of the lab now: §13, A record's readings).
+- **The lab journal through the C API** (Stage 186, §13.9): `cg_ui_record` (from now on), `cg_ui_take_journal` (the
+  text since the last take), `cg_ui_mark_journal` (where it ends). **`chem_tool record BENCH PLAY OUT`** records a play
+  through the screen; **`chem_tool replay JOURNAL`** replays one (ctest `chem_tool_replay`: the two in turn).
 - **`chem_tool run SESSION`** plays a session through the C API with every invariant checked,
   prints what was measured, and records (`--record`) or checks (`--check`) its digests. (Stage 147) `--record`
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
@@ -5558,6 +5615,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D2 | Save, load, continue equals the uninterrupted run: the demo saved after every command (Stage 69; at six points until then), those in the middle of a step among them, reproduces its record to the next command, every invariant held | exact | 8 |
 | D3 | A world at rest is bit-identical, carried remainders included: thermal rest after 1e5 steps (Stage 2), chemical equilibrium after 5e4 (Stage 3) | exact | 2–3 |
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
+| D5 | (Stage 186) A journal replays to its marks (§13.9): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
 | D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

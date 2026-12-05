@@ -1,5 +1,6 @@
 // spectro, holders, item_view, bubbles, pistons, layers, item, move (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "kinds.hpp"
 #include "lab/reasons.hpp"
 
 #include "lab/surface.hpp"
@@ -62,43 +63,11 @@ auto Lab::Impl::by_hand(const json &c, const std::string &what, const Item &from
 	return 1.0 + instruments::hand() * instruments::share(seed, key);
 }
 
-auto Lab::Impl::set_holders() -> void {
-	for (Item &x : items) {
-		if (x.kind != Kind::Spectro) {
-			continue;
+auto Lab::Impl::step_kinds() -> void {
+	for (Item &x : items) { // (Stage 184) each kind's entry's (a spectrophotometer's cell holder, Stage 56)
+		if (const KindDef *k = kind_def(x.kind); k != nullptr && k->step != nullptr) {
+			k->step(*this, x);
 		}
-		const bool wanted = std::isfinite(x.holder_c) && x.under >= 0 && (x.place == Place::Under) && items[static_cast<size_t>(x.under)].pours_into < 0 &&
-				mains.index >= 0;
-		if (!wanted) {
-			if (x.heats.index >= 0) {
-				world().disconnect(x.heats);
-				x.heats = EdgeId{};
-			}
-			continue;
-		}
-		const Item &cuvette = items[static_cast<size_t>(x.under)];
-		// into its lowest layer (a column's, Stage 47): a holder warms the cell from its foot up, and warmth below
-		// overturns through the column
-		CellId lowest = cuvette.cell;
-		for (const CellId c : layers_of(cuvette)) {
-			if (layered_cell(c)) {
-				lowest = c;
-			}
-		}
-		if (x.heats.index >= 0 && world().edges()[static_cast<size_t>(x.heats.index)].b.index != lowest.index) {
-			world().disconnect(x.heats); // another cuvette in its well, or another layer at its foot
-			x.heats = EdgeId{};
-		}
-		if (x.heats.index < 0) {
-			EdgeId edge;
-			if (world().connect(mains, lowest, PHASES_NONE, &edge) != Refusal::None) {
-				continue;
-			}
-			x.heats = edge;
-		}
-		const spectro::Model &model = spectro::model();
-		const double under = x.holder_c + 273.15 - kelvin(cuvette);
-		world().set_power(x.heats, std::clamp(model.holder_gain_w_k * under, 0.0, model.holder_most_w));
 	}
 }
 
@@ -264,51 +233,13 @@ auto Lab::Impl::item_view(const Item &item, bool shaped, bool bubbling) const ->
 	v.probe_u = item.probe_u;
 	v.probe_v = item.probe_v;
 	v.thermal = item.thermal;
-	if (item.kind == Kind::Meter) {
-		v.volts = m.meter_reading(item); // (Stage 110)
-		v.amps = m.meter_amps_reading(item); // (Stage 151)
-	} else if (item.kind == Kind::Supply) {
-		double volts = 0.0, amps = 0.0; // (Stage 151) what it reads back
-		m.supply_reading(item, volts, amps);
-		v.volts = volts;
-		v.amps = amps;
-		v.set_volts = item.set_volts;
-		v.set_amps = item.set_amps;
-	} else if (item.kind == Kind::Electrode) {
-		v.material = item.material;
-	} else if (item.kind == Kind::Led || item.kind == Kind::Resistor) {
-		v.amps = m.element_amps(item); // (Stage 140) the current through it
-		v.ohms = item.ohms;
+	if (const KindDef *k = kind_def(item.kind); k != nullptr && k->view != nullptr) { // (Stage 182) its own readouts
+		k->view(m, item, v);
 	}
-	if (item.kind == Kind::Balance) {
-		// a balance (Stage 50): its model, its load's conventional mass, its display while it is on the bench
-		const instruments::Balance &model = *instruments::balance(item.model);
+	if (kind_def(item.kind) != nullptr && !kind_def(item.kind)->cell) {
+		// it stands in the room's air (Stage 110: a multimeter, no cell; Stage 184: the viewer, a camera, a balance, a
+		// spectrophotometer, their own readouts their entries')
 		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15;
-		v.model = item.model;
-		v.readability_g = model.readability_g;
-		v.capacity_g = model.capacity_g;
-		v.linearity_g = model.linearity_g;
-		v.gross_g = m.gross_g(item);
-		v.tare_g = item.tare;
-		v.overload = v.gross_g > model.capacity_g;
-		if (item.place == Place::Bench || item.place == Place::Under) {
-			v.display_g = instruments::display_g(model, v.gross_g, item.tare, instruments::share(m.seed, item.id + ":linearity"));
-		}
-	} else if (item.kind == Kind::Spectro) {
-		// a spectrophotometer (Stage 55): its wavelength, its blank's, what it reads while it is on the bench
-		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15;
-		v.nm = item.nm;
-		v.blank_nm = item.blank_nm;
-		v.blanked = item.blank > 0.0;
-		if (std::isfinite(item.holder_c)) {
-			v.holder_c = item.holder_c; // (Stage 56)
-		}
-		if (v.blanked && (item.place == Place::Bench || item.place == Place::Under)) {
-			v.absorbance = spectro::reading(spectro::model(), m.spectro_signal(item), item.blank);
-			v.overload = !v.absorbance;
-		}
-	} else if (item.kind == Kind::Viewer || item.kind == Kind::Thermal || item.kind == Kind::Meter || item.kind == Kind::Supply || item.kind == Kind::Led || item.kind == Kind::Resistor) {
-		v.celsius = m.world().meta(m.room).reservoir_temperature - 273.15; // it stands in the room's air (Stage 110: a multimeter, no cell)
 	} else if (item.kind != Kind::Burner) {
 		// a layered vessel (Stage 47) reads as a whole: its column's contents, at the temperature they come to
 		const bool layered = item.kind == Kind::Vessel && m.layered(item);
@@ -929,7 +860,7 @@ auto Lab::Impl::item(const json &c, const char *key, Kind kind, int &index, std:
 	const Kind is = items[static_cast<size_t>(index)].kind;
 	const bool ok = kind == Kind::Vessel ? is == Kind::Vessel || is == Kind::Bag : is == kind; // "vessel": anything a hand moves that holds matter
 	if (!ok) {
-		why = refuse("not_2", "\"{id}\" is not {value}", { { "id", id }, { "value", (kind == Kind::Burner ? "a burner" : kind == Kind::Bag ? "a balloon" : kind == Kind::Viewer ? "a spectral viewer" : kind == Kind::Thermal ? "a thermal camera" : kind == Kind::Balance ? "a balance" : kind == Kind::Spectro ? "a spectrophotometer" : "a vessel") } });
+		why = refuse("not_2", "\"{id}\" is not {value}", { { "id", id }, { "value", (kind == Kind::Burner ? "a burner" : kind == Kind::Bag ? "a balloon" : kind_def(kind) != nullptr && kind_def(kind)->a != nullptr ? kind_def(kind)->a : "a vessel") } });
 		return false;
 	}
 	if (is == Kind::Vessel && items[static_cast<size_t>(index)].burst) {
@@ -937,6 +868,12 @@ auto Lab::Impl::item(const json &c, const char *key, Kind kind, int &index, std:
 		return false;
 	}
 	return true;
+}
+
+auto Lab::Impl::instrument(const json &c, const char *key, int &index, std::string &why) -> bool {
+	// (Stage 184) of the kind whose entry takes the command (its key, none given: the kind's own name)
+	const KindDef *k = kind_taking(c.at("do").get<std::string>());
+	return item(c, key != nullptr ? key : k->name, k->kind, index, why);
 }
 
 auto Lab::Impl::move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why) -> bool {

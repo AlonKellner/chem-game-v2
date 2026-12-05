@@ -191,7 +191,7 @@
 					"when": {
 						"item": "ethanol",
 						"species": "ethanol",
-						"below_g": 185
+						"below_g": 186
 					}
 				}
 			],

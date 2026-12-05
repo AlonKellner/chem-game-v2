@@ -602,16 +602,25 @@ bool Simulation::rate_driver(CellId cell, size_t r, bool &forward, double &drive
 	return true;
 }
 
-void Simulation::react() {
+void Simulation::react(bool again) {
 	const SpeciesTable &table = world_.species();
 	const auto cells = static_cast<size_t>(world_.cell_count());
 	reaction_remainder_.resize(cells * reactions_.size(), 0.0);
 	nucleation_remainder_.resize(cells * reactions_.size(), 0.0);
 	react_idle_.resize(cells, 0);
-	guide_short_.assign(cells, 0); // (Stage 175)
-	guide_rates_.clear();
+	// (Stage 178) two passes where the heat solve foretells (pinned): before the step's heat, and after it for what
+	// found nothing to do before
+	const bool two = guide_limits_.pinned > 0.0;
+	if (!again) {
+		guide_short_.assign(cells, 0); // (Stage 175)
+		guide_rates_.clear();
+		asked_again_.assign(two ? cells * reactions_.size() : 0, 0);
+		took_before_.clear();
+		behind_before_.clear();
+		bubbles_next_.assign(cells, 0.0); // (Stage 92) what each cell's gas will stir it by next step, W/kg
+	}
 	bubbling_.resize(cells, 0.0);
-	std::vector<double> bubbles(cells, 0.0); // (Stage 92) what each cell's gas will stir it by next step, W/kg
+	std::vector<double> &bubbles = bubbles_next_;
 	for (size_t c = 0; c < cells; ++c) {
 		const CellId cell{ static_cast<int32_t>(c) };
 		double gas_made = 0.0; // (Stage 92) mol of gas the rated reactions make in it this step
@@ -623,6 +632,9 @@ void Simulation::react() {
 		// loop below would find for each. (Stage 168) Known of the cell while its matter stays, and its remainders
 		// cleared once
 		const bool any = present(cell).matter;
+		if (again && !any) {
+			continue;
+		}
 		if (!any) {
 			if (react_idle_[c] == 0) {
 				for (size_t r = 0; r < reactions_.size(); ++r) {
@@ -635,11 +647,15 @@ void Simulation::react() {
 		}
 		react_idle_[c] = 0; // (Stage 168: its remainders are its reactions' again)
 		for (size_t r = 0; r < reactions_.size(); ++r) {
+			if (again && asked_again_[c * reactions_.size() + r] == 0) {
+				continue;
+			}
 			const Reaction &reaction = reactions_[r];
 			const Kinetics &kinetics = reaction.kinetics();
 			const bool surface = kinetics.law == Kinetics::Law::Surface;
 			double &remainder = reaction_remainder_[c * reactions_.size() + r];
 			double &nucleation_remainder = nucleation_remainder_[c * reactions_.size() + r];
+			const double remainder_began = remainder, nucleation_began = nucleation_remainder; // (Stage 178: as this pass found them)
 			const auto in = static_cast<size_t>(kinetics.in.index);
 			const int64_t have = state.amount[in];
 			// (Stage 87) a solution's rate is nought while a species it goes with is absent: no probe needed
@@ -656,7 +672,11 @@ void Simulation::react() {
 			}
 			const AffinityProbe probe(table, state, reaction.terms(), thermal(cell), &world_.meta(cell), mixtures(cell));
 			double a = 0.0;
-			if (!probe.at(0.0, a) || a == 0.0 || a != a) {
+			const bool read = probe.at(0.0, a);
+			if (!read || a == 0.0 || a != a) {
+				if (two && !again && read && a == 0.0) {
+					asked_again_[c * reactions_.size() + r] = 1; // (at its balance: once more after the heat)
+				}
 				remainder = 0.0;
 				nucleation_remainder = 0.0;
 				continue;
@@ -734,6 +754,32 @@ void Simulation::react() {
 					}
 				}
 			}
+			if (again) {
+				// (Stage 178) It stood at its balance as the step began, and the step's heat moved its balance away from
+				// it: by `far`, the extent to its affinity's end as the cell now stands. That did not happen at once but
+				// over the step, and the reaction followed it at its rate. For a balance moving steadily, v = far / h,
+				// and a rate in proportion to what the reaction is behind by, k = wanted / (far h) (what its law asks of
+				// the whole of `far` over the step), what it takes is far (1 - (1 - e^-x) / x), x = wanted / far: all
+				// of `far` where it is fast against the step, half of what its rate asks where it is slow (it was behind
+				// by half of `far` on average). Asked the whole of its rate at the end's imbalance, the bath's melting
+				// led short steps' by half a step's where it had lagged by one.
+				const int64_t far = reach(probe, forward, most);
+				if (far > 0 && wanted > 0.0) {
+					// (what it was behind by as the step began, the same way: it took nothing then for its rate, not for
+					// want of a way to go. b' = v - k b from b0, v h = far - b0: it takes far - b(h))
+					const auto before = behind_before_.find(c * reactions_.size() + r);
+					const double behind = before != behind_before_.end() && (before->second > 0) == forward ? std::min(std::fabs(static_cast<double>(before->second)), static_cast<double>(far)) : 0.0;
+					const double x = wanted / static_cast<double>(far), came = static_cast<double>(far) - behind;
+					const double decay = exp(-x), lag = x < 1e-4 ? 1.0 - x * (0.5 - x / 6.0) : (1.0 - decay) / x; // (1 - e^-x) / x
+					wanted = static_cast<double>(far) - (came * lag + behind * decay);
+				} else {
+					wanted = 0.0;
+				}
+				if (took_before_.find(c * reactions_.size() + r) != took_before_.end()) {
+					born = 0; // (cut at its end before the heat: its nuclei were that asking's)
+					nucleation_remainder = nucleation_began;
+				}
+			}
 			double total = (forward ? wanted : -wanted) + remainder;
 			// (Stage 175) what is carried against the direction is the last step's correction (its driver fell over the
 			// step), or under a quantum of the other direction's: it takes from what this step asks, to nothing at most
@@ -766,13 +812,19 @@ void Simulation::react() {
 			if (reached < size) {
 				size = reached;
 				remainder = 0.0;
+				if (two && !again && size > 0 && born == 0) { // (Stage 178: cut at its affinity's end: once more after the heat)
+					asked_again_[c * reactions_.size() + r] = 1;
+					took_before_[c * reactions_.size() + r] = forward ? size : -size;
+				}
 			}
 			if (size < asked) {
 				if (guiding_) { // (Stage 117) held short of what its rate asked, by what the cell holds or its affinity's end
 					held_.push_back(Short{ static_cast<int32_t>(c), static_cast<int32_t>(r), asked, size, asked > most });
 				}
 				guide_short_[c] = 1; // (Stage 175: its step was not its rate's)
-			} else if (corrected && (wanted != 0.0 || born > 0)) {
+			} else if (again) {
+				guide_short_[c] = guide_short_[c] != 0 || size > 0 ? 1 : 0; // (Stage 178: a balance followed, no rate's own step: its cell keeps the share)
+			} else if (corrected && (wanted != 0.0 || born > 0) && !(two && size == 0 && born == 0 && factor < 1e-6)) { // (what is asked again is not this pass's to measure)
 				// (Stage 175) it takes what its rate asks: what the step holds of it, as it begins
 				RateBegan began;
 				began.cell = static_cast<int32_t>(c);
@@ -787,6 +839,19 @@ void Simulation::react() {
 			if (size == 0) {
 				if (surface && born > 0 && have > 0) { // (Stage 125) nuclei alone: more particles of what is there
 					world_.set_particles(cell, kinetics.in, state.particles[in] + born);
+				}
+				// (Stage 178) It took nothing, and stands at its balance (its affinity's factor under a millionth: ice in a
+				// bath at its melting point): asked once more after the heat, which is then its step. What this pass
+				// carried of it under a quantum is put back, or it would be carried twice a step. (A reaction far from
+				// its balance and merely slow is no such: its step is this one.)
+				if (two && !again && born == 0 && factor < 1e-6) {
+					asked_again_[c * reactions_.size() + r] = 1;
+					remainder = remainder_began;
+					nucleation_remainder = nucleation_began;
+					const int64_t behind = reach(probe, forward, most); // (what it is behind by, which its second asking takes at its rate)
+					if (behind > 0) {
+						behind_before_[c * reactions_.size() + r] = forward ? behind : -behind;
+					}
 				}
 				continue;
 			}
@@ -871,11 +936,13 @@ void Simulation::react() {
 			double kelvin = 0.0;
 			if (liquid_kg > 0.0 && area > 0.0 && temperature(cell, kelvin)) {
 				const double flux = gas_made * GAS_CONSTANT * kelvin / world_.room_pressure() / step_seconds_; // m^3/s (at the room's)
-				bubbles[c] = 9.80665 * flux / area; // (standard gravity)
+				bubbles[c] += 9.80665 * flux / area; // (standard gravity)
 			}
 		}
 	}
-	bubbling_ = std::move(bubbles);
+	if (again || !two) {
+		bubbling_ = bubbles_next_; // (the step's rated reactions are done)
+	}
 }
 
 // (Stage 175, GAME_SPEC §7) the rated reactions that took what their rates asked, read again as the step ends
@@ -928,6 +995,15 @@ void Simulation::close_rates() {
 // edge, each pair relaxed exactly toward its own mean in turn (as conduction was before). Each edge moves G times its difference's integral over the step, so a cell's change is the sum of
 // its edges', each a whole number of quanta (what is under one carried).
 void Simulation::conduct_heat() {
+	// (Stage 178) with the shares foretold; and where a share misled (below), without it
+	if (!conduct_heat_once()) {
+		const bool done = conduct_heat_once();
+		CHEM_ASSERT(done, "the heat solve with nothing foretold moves its heat");
+		(void)done;
+	}
+}
+
+bool Simulation::conduct_heat_once() {
 	const std::span<const Edge> edges = world_.edges();
 	heat_remainder_.resize(edges.size(), 0.0);
 	const double h = step_seconds_;
@@ -955,7 +1031,10 @@ void Simulation::conduct_heat() {
 			return n = -1; // a cell without a temperature conducts nothing (T3 reports it)
 		}
 		n = static_cast<int32_t>(c.size());
-		c.push_back(st.heat_capacity);
+		// (Stage 178) with the share of its heat its transforms hid in the last step: a cell at a phase change keeps its
+		// temperature as heat comes, and the solve takes it so (the bound below is by its own state, as it was)
+		const auto at = static_cast<size_t>(id.index);
+		c.push_back(at < hides_.size() && hides_[at] > 0.0 ? st.heat_capacity / (1.0 - hides_[at]) : st.heat_capacity);
 		t0.push_back(st.temperature);
 		cell_of.push_back(id.index);
 		return n;
@@ -1458,6 +1537,72 @@ void Simulation::conduct_heat() {
 				settle(k, x_is_b ? need : -need);
 			}
 		}
+		// (Stage 178) A share foretold is a wager on the cell's transforms: that they hide again what they hid. The
+		// solve's own properties (no link's heat past where its ends meet: T1, T2) are of the capacities it was given,
+		// so where the foretold solution, by the cells' own capacities, would carry a link's ends past each other (a
+		// cell taken to keep its temperature that would in truth end hotter than what warmed it), the network's shares
+		// are dropped and the whole solve made again.
+		{
+			std::vector<double> ends(n, 0.0); // each node's temperature with its heat in, by its own capacity
+			std::vector<char> foretold(n, 0);
+			bool any = false;
+			for (size_t u = 0; u < n; ++u) {
+				const auto at = static_cast<size_t>(cell_of[u]);
+				foretold[u] = at < hides_.size() && hides_[at] > 0.0 ? 1 : 0;
+				any = any || foretold[u] != 0;
+			}
+			if (any) {
+				for (size_t u = 0; u < n; ++u) {
+					ends[u] = 0.0;
+				}
+				for (const Link &l : links) {
+					if (l.a >= 0) {
+						ends[static_cast<size_t>(l.a)] -= heat[l.edge];
+					}
+					if (l.b >= 0) {
+						ends[static_cast<size_t>(l.b)] += heat[l.edge];
+					}
+				}
+				for (size_t u = 0; u < n; ++u) {
+					const Thermal &began = thermal(CellId{ cell_of[u] });
+					ends[u] = t0[u] + (began.heat_capacity > 0.0 ? ends[u] / began.heat_capacity : 0.0);
+				}
+				std::vector<char> wagered(n, 0); // by a network's root: it holds a foretold cell
+				for (size_t u = 0; u < n; ++u) {
+					if (foretold[u] != 0) {
+						wagered[static_cast<size_t>(find(static_cast<int32_t>(u)))] = 1;
+					}
+				}
+				bool misled = false;
+				for (const Link &l : links) {
+					const int32_t in_network = l.a >= 0 ? l.a : l.b;
+					if (in_network < 0 || wagered[static_cast<size_t>(find(in_network))] == 0 || heat[l.edge] == 0.0) {
+						continue;
+					}
+					const double ta = l.a >= 0 ? ends[static_cast<size_t>(l.a)] : l.ta, tb = l.b >= 0 ? ends[static_cast<size_t>(l.b)] : l.tb;
+					const double slack = 1e-7 * std::max(ta, tb);
+					// its heat went a to b (> 0): a must end no colder than b
+					if (heat[l.edge] > 0.0 ? ta < tb - slack : tb < ta - slack) {
+						misled = true;
+						for (const int32_t end : { l.a, l.b }) {
+							if (end >= 0) {
+								// every foretold cell of its network
+								const int32_t root_of = find(end);
+								for (size_t u = 0; u < n; ++u) {
+									if (foretold[u] != 0 && find(static_cast<int32_t>(u)) == root_of) {
+										hides_[static_cast<size_t>(cell_of[u])] = 0.0;
+										foretold[u] = 0;
+									}
+								}
+							}
+						}
+					}
+				}
+				if (misled) {
+					return false;
+				}
+			}
+		}
 		// each link's heat whole, with its remainder; at rest (under a quantum along it, between ends what is under a
 		// quantum would equalise) nothing, and no remainder, as the pairs were (a world at rest stays as it is)
 		for (const Link &l : links) {
@@ -1522,6 +1667,7 @@ void Simulation::conduct_heat() {
 			heat_remainder_[i] = 0.0;
 		}
 	}
+	return true;
 }
 
 // Work (GAME_SPEC §11, Stage 32): along each edge with a power, that much
@@ -3201,6 +3347,68 @@ int64_t Simulation::tally(size_t reaction, CellId cell) const {
 }
 
 // what was derived before the step may be stale: a host may have changed the world between steps
+// (Stage 178, GAME_SPEC §5) each cell's share of the last step's conducted heat that its transforms hid
+void Simulation::foretell_hidden() {
+	const auto cells = static_cast<size_t>(world_.cell_count());
+	hides_.assign(cells, 0.0);
+	if (!(guide_limits_.pinned > 0.0) || !world_.thermal()) {
+		return;
+	}
+	const std::span<const Edge> edges = world_.edges();
+	const size_t reactions = flows_.reactions;
+	if (flows_.energy.size() != edges.size() * PROCESSES || reactions != reactions_.size() + equilibria_.size() || flows_.extent.size() != cells * reactions) {
+		return; // (no step before this one, or the bench changed since)
+	}
+	const SpeciesTable &table = world_.species();
+	std::vector<double> came(cells, 0.0); // J conducted into each cell in the last step
+	for (size_t e = 0; e < edges.size(); ++e) {
+		const int64_t q = flows_.energy[e * PROCESSES + static_cast<size_t>(Process::Heat)];
+		if (q == 0) {
+			continue;
+		}
+		const auto a = static_cast<size_t>(edges[e].a.index), b = static_cast<size_t>(edges[e].b.index);
+		if (a < cells) {
+			came[a] -= static_cast<double>(q) * JOULE_PER_QUANTUM;
+		}
+		if (b < cells) {
+			came[b] += static_cast<double>(q) * JOULE_PER_QUANTUM;
+		}
+	}
+	// (by the flows alone, which a save holds: not by which cells this simulation saw write them)
+	for (size_t c = 0; c < cells; ++c) {
+		const auto cell = static_cast<int32_t>(c);
+		if (came[c] == 0.0 || world_.meta(CellId{ cell }).reservoir || !present(CellId{ cell }).matter) { // (a ring of glass hides nothing)
+			continue;
+		}
+		const Thermal &t = kept_thermal(CellId{ cell });
+		if (!t.defined || !(t.heat_capacity > 0.0)) {
+			continue;
+		}
+		// J its fast equilibria took, as the guide counts it (guide_after): a boil's, an evaporation's, a condensing's,
+		// which the cell's settling takes within the step the heat comes in. A rated reaction's (ice melting at its
+		// affinity's end) is taken a step on, by react(): foretold, it read worse (docs/TDD_178_HEAT_FORETOLD.md)
+		double taken = 0.0;
+		for (size_t r = reactions_.size(); r < reactions; ++r) {
+			const int64_t extent = flows_.extent[c * reactions + r];
+			if (extent == 0) {
+				continue;
+			}
+			const Reaction &reaction = r < reactions_.size() ? reactions_[r] : equilibria_[r - reactions_.size()];
+			double enthalpy = 0.0;
+			for (const Term &term : reaction.terms()) {
+				const SpeciesDef &def = table.species(term.species);
+				enthalpy += static_cast<double>(term.nu) * (def.hf + def.cp * (t.temperature - T0));
+			}
+			taken += enthalpy * static_cast<double>(extent) * MOL_PER_QUANTUM;
+		}
+		// the same way as the heat, and no more than came; of what a few joules are, nothing is foretold
+		const double fed = taken > 0.0 && came[c] > 0.0 ? std::min(taken, came[c]) : taken < 0.0 && came[c] < 0.0 ? std::max(taken, came[c]) : 0.0;
+		if (std::fabs(came[c]) > guide_limits_.hidden_joules) {
+			hides_[c] = std::min(fed / came[c], MOST_HIDDEN_SHARE);
+		}
+	}
+}
+
 void Simulation::begin_step() {
 	in_step_ = false;
 	halved_at_step_ = closure_halved_; // (Stage 132: the step's budget of halvings)
@@ -3209,6 +3417,7 @@ void Simulation::begin_step() {
 	thermal_.resize(cells);
 	thermal_valid_.assign(cells, 0);
 	in_step_ = true;
+	foretell_hidden(); // (Stage 178: from the last step's flows, before they are cleared)
 	flows_.reactions = reactions_.size() + equilibria_.size();
 	flows_.energy.assign(world_.edges().size() * PROCESSES, 0);
 	flows_.grams.assign(world_.edges().size() * PROCESSES, 0.0);
@@ -3582,7 +3791,20 @@ void Simulation::guide_after() {
 			// what was hidden over twice that difference
 			const double drive = guide_conductance_[c] > 0.0 ? std::fabs(guide_heat_[c]) / (guide_conductance_[c] * step_seconds_) : 0.0;
 			// (Stage 132) or what a few joules make of its temperature, however small it is
-			note(std::fabs(taken) / g.capacity / std::max({ HIDDEN, guide_limits_.hidden_share * drive, guide_limits_.hidden_joules / g.capacity }), -2);
+			const double least = std::max({ HIDDEN, guide_limits_.hidden_share * drive, guide_limits_.hidden_joules / g.capacity });
+			// (Stage 178) The heat solve took the cell to hide the share of its heat it hid in the last step (hides_):
+			// what it misjudged is the hidden heat that share did not foretell. And a cell so held is warmed, in the
+			// solve's own account, by its links' conductance times the step over its capacity of the difference driving
+			// it: past `pinned` of it the solve's bound (no cell past its network's extremes, by the cell's own state)
+			// would cut the heat a phase change takes.
+			const double foretold = c < hides_.size() ? hides_[c] : 0.0;
+			note(std::fabs(taken - foretold * guide_heat_[c]) / g.capacity / least, -2);
+			// (in kelvin, as the hidden heat is counted: the foretold part of the step's heat over the cell's capacity,
+			// against `pinned` of the drive, and the hidden heat's own floors under it: a vessel of water at rest, the
+			// room's heat paying for its evaporation milliwatt for milliwatt, is foretold whole and held by nothing)
+			if (foretold > 0.0 && guide_limits_.pinned > 0.0) {
+				note(foretold * std::fabs(guide_heat_[c]) / g.capacity / std::max({ HIDDEN, guide_limits_.pinned * drive, guide_limits_.hidden_joules / g.capacity }), -2);
+			}
 		}
 		const size_t n = std::min(now.size(), g.amount.size());
 		if (group < 0) {
@@ -3776,6 +3998,11 @@ void Simulation::run_processes() {
 		process_ = Process::Heat;
 		conduct_heat();
 		cost_lap(Cost::Heat);
+		if (guide_limits_.pinned > 0.0) {
+			process_ = Process::Reaction;
+			react(true); // (Stage 178: what stood at its balance before the heat)
+			cost_lap(Cost::React);
+		}
 		process_ = Process::Work;
 		do_work();
 		cost_lap(Cost::Work);

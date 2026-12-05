@@ -30,6 +30,112 @@
   `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
   `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
 
+## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
+
+- `docs/TDD_189_QUIET_MACHINE.md` (the redesign's T-DEV-5, the first of six stages that put every gate but the GPU's
+  on GitHub Actions). **No behaviour changes.** Long runs go in the scheduler's utility class (`tools/qos.sh`: on
+  macOS `nice` keeps no run off the performance cores): the sanitizers' gate (`GATE_ASAN_QOS`), `make impact-map`,
+  `tools/converge_survey.py` (`CHEM_SURVEY_QOS`); never what measures CPU time (`pace_*`). Main's verification starts
+  half an hour after the last merge (ten minutes before), once the machine's load is under its cores or two hours have
+  passed waiting; under the sanitizers it leaves the entries over 600 s there (8 of 1,565) to the week's uncached run;
+  its time limit 6 hours. On 2026-12-04 it ran 9 hours of 24 on 4-5 cores at a load of 42-48. `docs/WORKFLOW.md`: the
+  classes, `wip/` for evidence that must outlive a reboot, and the queue as the code has it. The roadmap's
+  T-DEV-5..10 (`REDESIGN.md`, `ROADMAP.md`).
+
+## 0.186.0 (2026-12-04, Stage 186; the lab journal and its replay)
+
+- `docs/TDD_186_JOURNAL.md` (GAME_SPEC §13.9, §14, §18 D5; the roadmap's T-EXP-3; R-EXP-2). **No behaviour changes:**
+  a journal changes nothing in the lab it records; every digest and record as it was.
+- **The lab journal** (`lab/journal.hpp`, `chem-journal/1`): every command, run, advance and step setting a lab takes,
+  and every lab the screen places (opened, chosen, reset, a supply's copy taken back) with its save; a checkpoint every
+  five minutes of the screen's clock; a mark where it ends. Runs of whole steps at one longest are one record (D1).
+- **Its replay** (`lab::Replay`, `chem_tool replay`): every record held to what it recorded, bit for bit, checked or
+  not; the first difference named, with the last record that agreed and the checkpoint before it; seeking by the clock.
+- **D5: a journal replays to its marks**, with its self-test (a run a tick too long, a command's digit, a refusal that
+  would run, a mark's save). Held on the demo's bench, the cost play through the screen (on the screen's thread and on
+  the steps' own) and an experiment chosen; ctest `chem_tool_replay` (`chem_tool record`, then `replay`).
+- **Its cost:** a command's digest (about 2 ms) a quarter of the lab's second at most on the screen, and after every
+  refusal: the cost play's 462 commands give 19 digests, its frames' time as without; its journal 87 KB.
+- **The host** records from its first frame into `user://journals/<date>_<time>.jsonl` (C API: `cg_ui_record`,
+  `cg_ui_take_journal`, `cg_ui_mark_journal`).
+## 0.185.0 (2026-12-04, Stage 185; the instruments' screen side as their components)
+
+- `docs/TDD_185_INSTRUMENT_SCREEN.md` (GAME_SPEC §13; the redesign's T-LAB-5, its fourth part; R-LAB-1). **No
+  behaviour changes** (851 lab, session and lint entries; 57 optics entries as they were).
+- The balance, the spectrophotometer, the spectral viewer and the thermal camera get screen entries
+  (`ui_kinds.cpp`): what stands on them, the spectrophotometer's slider, an instrument's screen, a bare label, the
+  reading a record button offers.
+  - The screen asks the entries, and the lab's, wherever it tested the four.
+  - No screen file names any of the nine kinds; each is in two or three files (ctest `lab_kinds`).
+## 0.184.1 (2026-12-04, Stage 178; a boil's heat foretold in the heat solve, and ice melting in the step its heat comes in)
+
+- `docs/TDD_178_HEAT_FORETOLD.md` (GAME_SPEC §5 Conduction, §7 Asked again after the heat, §3 The step's length; the
+  redesign's T-CORE-9, a first part; R-CORE-1). **Behaviour changes.** As a step begins, each cell's share of the
+  last step's conducted heat that its fast equilibria hid (a boil's, an evaporation's, a condensing's) is found from
+  that step's flows, and the heat solve takes the cell's capacity as `C / (1 - share)`: a cell at a boil keeps its
+  temperature as heat comes (`Simulation::foretell_hidden`; the solve's bound, by the cell's own state, as it was).
+  The guide counts the hidden heat that share did not foretell, and holds a foretold cell to 0.025 of its driving
+  difference a step (`GuideLimits::pinned`). The rated reactions are asked again after the step's heat
+  (`react(true)`): one that stood at its balance as the step began, or was cut at its affinity's end, takes the
+  step's heat in the step, by its own law (an ice bath's water stood a step's melting behind short steps', 0.03 g
+  at steps of a second). On Stage 173's measure, nothing foretold against this stage at the same 1,957 points:
+  137,478 steps to 130,952; experiments with a point beyond a resolution 20 to 18 (demo and vacuum leave, none
+  joins); points beyond one 287 to 159 (alum 182 to 93, the ammine 51 to 15); demo 28 % fewer steps and 1.5 to 0.7
+  of a resolution, dumas 29 % fewer. Water boiling over a burner boils off 0.0008 g from short steps' in 27 steps
+  where it stood 0.014 g off in 68. Tried first and dropped: the hidden heat weighed by a cell's coupling, in three
+  forms (each read worse somewhere). Both sessions' records are made again: the pressure session's stoppered flask
+  36.599 kPa to 36.776 (its converged reading 36.800, Stage 166); the demo's receiving beaker 45.745 C to 45.323
+  and its condenser 56.360 to 56.256 (the condenser's vapour, a cell faster than the least step, was never cooled
+  at its dew point's rate: foretold, it reads the same at every step).
+- A pour typed on the screen is a hand's, its miss drawn by the world's count of steps: the ammine's tutorial
+  takes its ethanol bottle under 186 g after its pour (185: a quarter of a hand's draws failed it), alum's its
+  beaker under 26 g (24).
+
+## 0.184.0 (2026-12-04, Stage 184; the instruments as their components, on the lab's side)
+
+- `docs/TDD_184_INSTRUMENT_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its third part; R-LAB-1). **No behaviour
+  changes** (847 lab and session tests as they were).
+- The balance, the spectrophotometer, the spectral viewer and the thermal camera are entries of components.
+  - The entry gains what stands on it and how high, whether it holds matter, its name in a refusal, the commands that
+    act on it and its search words; `measure`, `step` and `release`.
+  - The lab asks the entries wherever it tested the four: outside the screen's files they are named in `kinds.cpp`
+    and their state record alone (ctest `lab_kinds`).
+  - Their screen's side is Stage 185.
+## 0.183.1 (2026-12-04, Stage 171; a liquid's surface row drawn to a grain: slow changes of volume keep the pixels' histories)
+
+- `docs/TDD_171_SURFACE_GRAIN.md` (GAME_SPEC §12.2, §12.3; the roadmap's T-REN-3, Phase 3's first part; R-GPU-5).
+- A vessel's surface row (where its liquid's core begins) is drawn to a sixty-fourth of a pixel, as what lies in it is
+  (Stage 33).
+  - It crept with the liquid's volume at every step (a bath warming, malachite dissolving), and each creep traced
+    again the beams of the pixels whose rays pass near it and started their histories again.
+- **The frames' cost** (CPU, rays a frame): the stir 27,592 to 10,136, the steaming bath settled 60,838 to 6,068, set
+  down 113,299 to 16,511. GPU (M3 Pro): the stir 28 to 11-13 ms a frame, the bath settled 34 to 14.
+- **The zoomed bath spends more** (its pixels now kept and corrected, not started again every other frame):
+  `docs/TDD_171_SURFACE_GRAIN.md`, Open.
+- O4 on the GPU as Stage 169's at all 15 moments. No digest or record changes (the picture only).
+
+## 0.183.0 (2026-12-04, Stage 183; the circuit's kinds as their components, on the screen's side)
+
+- `docs/TDD_183_SCREEN_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its second part; R-LAB-1). **No behaviour
+  changes:** every picture, readout, digest and record as it was (847 lab and session tests).
+- The screen's side of the electrode, the multimeter, the supply, the LED and the resistor is each one entry
+  (`ui_kinds.cpp`): its drawn size, its jacks named as its lab entry's ports, its body in the picture, its readout,
+  what a drag of it does.
+  - The screen asks the entries wherever it tested the kind.
+  - A circuit kind is now written in its two entries, its circuit code and its state record (2-3 files, from 18-24).
+  - ctest `lab_kinds` holds it there; `test_ui_kinds.cpp` holds the jacks to the ports.
+
+## 0.182.0 (2026-12-04, Stage 182; the circuit's kinds as their components, on the lab's side)
+
+- `docs/TDD_182_KINDS.md` (GAME_SPEC §13; the redesign's T-LAB-5, its first part; R-LAB-1). **No behaviour
+  changes:** every digest, record, schema and refusal as it was.
+- The electrode, the multimeter, the supply, the LED and the resistor are each one entry of components
+  (`kinds.cpp`): its footprint, cell, terminals, what it reads and is set to; how a bench builds it, what it is in the
+  circuit, its view, report and stated error.
+  - The lab asks the entry wherever it tested the kind.
+  - On the lab's side a circuit kind is now written in two or three files, where it was in 18 to 24 (the screen's
+    are Stage 183's).
+  - ctest `lab_kinds` holds it there.
 ## 0.181.0 (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
 
 - `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).

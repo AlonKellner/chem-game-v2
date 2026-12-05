@@ -84,7 +84,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 |---|---|---|---|---|
 | T-EXP-1 | Notebook, report, plot and spectrum exports; the C API's export calls. Stage 145 (`docs/TDD_145_EXPORTS.md`) | S–M | — | R-EXP-1, R-EXP-4 |
 | T-EXP-2 | `chem-screen/1`: the screen-only work saved (answers, predictions, plots) | S | — | R-EXP-4, R-TEACH-2 |
-| T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay` | M | — | R-EXP-2 |
+| T-EXP-3 | The lab journal, `lab::Replay`, the D5 invariant, `chem_tool replay`. Stage 186 (`docs/TDD_186_JOURNAL.md`): the lab layer, recorded by the screen and the Godot host into `user://journals/`, replayed bit for bit (D5); the screen layer is T-EXP-4's | M | — | R-EXP-2 |
 | T-EXP-4 | The screen layer and the visual replay with seeking | M | T-EXP-2, T-EXP-3 | R-EXP-3 |
 | T-EXP-5 | The lab-report document and the submission bundle (the offline LMS route) | M | T-EXP-1, T-EXP-3 | R-EXP-4, R-EXP-6 |
 | T-EXP-6 | `lab::analytics` and the instructor mode | M | T-EXP-3 | R-EXP-5, R-TEACH-3 |
@@ -123,6 +123,12 @@ measured results move, shown for approval.
 | T-DEV-2 | Documents of the present, written by each stage that rebuilds a part; one list of every Open | with each stage | — | R-DOC-1 |
 | T-DEV-3 | Test ids that do not move; shared helpers; the solver's properties in place of long plays (Bit) | M | T-CORE-5 | R-CORE-1 |
 | T-DEV-4 | The pace survey's samples also at the 100x step's cap, their record beside the 10x one (Bit) | S | — | R-CORE-1 |
+| T-DEV-5 | The machine for the people on it: long runs in the scheduler's utility class, main's verification once the machine is quiet, its longest sanitizer entries weekly (Bit). Stage 189 (`docs/TDD_189_QUIET_MACHINE.md`) | S | — | — |
+| T-DEV-6 | Cheaper rebuilds: the tests' translation units at -O1, single-target builds, the renderer's key out of the screen's shared header (Bit). Stage 190 | S | — | — |
+| T-DEV-7 | The gates on GitHub Actions, built: the run list sharded by cost, the machine-bound checks given CI knobs, macOS arm64 runners and a Linux digest probe (Bit). Stage 191 | M | — | R-CORE-3 |
+| T-DEV-8 | CI in shadow beside the local gates, every verdict compared (Bit). Stage 192 | S | T-DEV-7 | — |
+| T-DEV-9 | The switch: a land waits for CI's full release suite on its merge, main's sanitizers on CI, the local verifier retired (Bit). Stage 193 | M | T-DEV-8 | — |
+| T-DEV-10 | The CPU studies on CI: the convergence survey, the truth's pictures, the recolour frames, dispatched and their artifacts kept (Bit). Stage 194 | S | T-DEV-7 | — |
 | T-CORE-1 | The corpus of settled cells and a step's cost by process, through `chem_tool pace`; one step body (Bit). Stage 149 (`docs/TDD_149_CORPUS.md`), landed | S | Stage 132 landed | R-CORE-1 |
 | T-CORE-4 | Components derived from a reaction set, in play and in datagen; the guide watches components (Δ). Its first part (the routine, the table's fast reactions held to it; Bit) is Stage 150 (`docs/TDD_150_COMPONENTS.md`), landed. The guide's part began in Stage 161 (`docs/TDD_161_READ.md`): the share by what a rate reads, for what a vessel takes from an outlet; hidden heat by a cell's transforms. Stage 166 (`docs/TDD_166_GAS_SHARE.md`): a gas by who reads it (an open vessel's by its fraction, a closed one's by the whole gas) | M | T-CORE-1 | R-CORE-1 |
 | T-CORE-5 | The equilibrium solver alone: four standings, phases and activity models as data (Bit). Its open cell is Stage 152 (`docs/TDD_152_EQUILIBRIUM.md`), landed; the sealed cell, the pressed layer and the slopes are to come | L | T-CORE-4 | R-CORE-1, R-CORE-3 |
@@ -131,7 +137,7 @@ measured results move, shown for approval.
 | T-CORE-2 | Cheap checks; each cell's list of its species; a slot of state beside a species (Bit). Its first part is Stage 168 (`docs/TDD_168_STEP_COST.md`): what a cell holds kept by its matter revision and read by the reactions, the settling and the guide; the heat network's sparse elimination; a play's instructions down by a fifth to a third, every digest as it is | M | Stage 139's core on main | R-CORE-2 |
 | T-CORE-8 | Typed links, cell roles, a list of processes with a mask and a row each (Bit) | L | T-CORE-2; agreed with Stage 140's session | R-CORE-2 |
 | T-CORE-3 | Heat sees its sources: a reaction's, a stream's, a circuit's (Δ) | S | T-DEV-1 | R-CORE-1 |
-| T-CORE-9 | Heat as enthalpy; one sparse factor for heat and the circuit (Δ) | M | T-CORE-6, T-CORE-8 | R-CORE-1, R-CORE-2 |
+| T-CORE-9 | Heat as enthalpy; one sparse factor for heat and the circuit (Δ) Its first part is Stage 178 (`docs/TDD_178_HEAT_FORETOLD.md`): the share of its heat a cell's fast equilibria hid, foretold from the last step and taken as its capacity by the solve; the rated reactions asked again after the step's heat. A rated phase change's hiding and the bound at the step's end are left. | M | T-CORE-6, T-CORE-8 | R-CORE-1, R-CORE-2 |
 | T-CORE-11 | Profiles on links, solved over the step: interfaces, runs, ports (Δ) | M | T-CORE-8 | R-CORE-1 |
 | T-CORE-12 | Islands with their own guide, asleep at rest; a run records the clock (Δ) | L | T-CORE-8 | R-CORE-1, R-CORE-2 |
 | T-CORE-13 | Threads as a choice: beside the lab, then islands (Bit) | M | T-CORE-12 | R-CORE-3 |
@@ -141,11 +147,11 @@ measured results move, shown for approval.
 | T-LAB-0 | The lab holds its species and reaction tables (Bit). Stage 148 (`docs/TDD_148_TABLES.md`), landed | S | — | R-LAB-1 |
 | T-LAB-1 | State declared once: save, load and digest made from it; saves by id; migrations (Bit). Stage 177 (`docs/TDD_177_DECLARED_STATE.md`): every field of the lab's state declared once in a record, save and load made from them; `chem-save/2` names its tables by id, checked against its declared format, `/1` migrates; D6 holds the structs' members and the digest's reading to the records (the digest made from them is T-LAB-2's) | L | T-LAB-0 | R-LAB-1 |
 | T-LAB-2 | Commands as entries with handlers; refusals by id; a digest by revision (Bit). Stage 180 (`docs/TDD_180_COMMANDS.md`): the commands listed once with their handlers, the chain gone; refusals as reasons (an id, values, English words). Stage 181 (`docs/TDD_181_DIGEST.md`): the digest made from the records, reading all state but where things stand, names, what happened and the save's head; every digest made again once, no reading moved | M | T-LAB-1 | R-LAB-1 |
-| T-LAB-5 | Items as components, kind by kind (Bit) | L | T-LAB-1, T-LAB-2 | R-LAB-1 |
+| T-LAB-5 | Items as components, kind by kind (Bit). Stage 182 (`docs/TDD_182_KINDS.md`): the circuit's five kinds as entries of components on the lab's side (ctest `lab_kinds`); their screen's side is Stage 183 (`docs/TDD_183_SCREEN_KINDS.md`): a circuit kind written in its two entries, its circuit code and its state record. Stage 184 (`docs/TDD_184_INSTRUMENT_KINDS.md`): the instruments on the lab's side; Stage 185 (`docs/TDD_185_INSTRUMENT_SCREEN.md`) on the screen's | L | T-LAB-1, T-LAB-2 | R-LAB-1 |
 | T-LAB-4 | A lab copied cheaply; supplies as patterns (Bit) | M | T-LAB-1 | R-CORE-2 |
 | T-REN-1 | The scene from one description; only what changed sent; caps as values | L | T-GPU-1 | R-GPU-1 |
 | T-REN-2 | Closed-form answers and a tracer's invariants; the shader in modules; keys from revisions | M | T-REN-1 | R-GPU-6 |
-| T-REN-3 | Re-colouring from stored geometry: a bending pixel keeps its rays' geometry, not their light, and a change of spectra alone (a reaction, haze, heat, a mirror's colour) traces no ray and restarts no history. Stage 167: Phase 0, the study (`docs/TDD_167_RECOLOUR.md`); Phases 1 to 3 in the pass after it | L | Phase 0 none; the pass's phases after Stage 165 (T-LIQ-1); T-LIQ-5 after them | R-GPU-5 |
+| T-REN-3 | Re-colouring from stored geometry: a bending pixel keeps its rays' geometry, not their light, and a change of spectra alone (a reaction, haze, heat, a mirror's colour) traces no ray and restarts no history. Stage 167: Phase 0, the study (`docs/TDD_167_RECOLOUR.md`); Stage 169: Phase 1, a later branch as geometry (`docs/TDD_169_BRANCH_GEOMETRY.md`); Stage 171: Phase 3's first part, a liquid's surface row drawn to a grain, so a slow change of volume no longer starts histories again (`docs/TDD_171_SURFACE_GRAIN.md`); Phase 2 (Stage 170, the corrections as routes) and the rest of Phase 3 after it | L | Phase 0 none; the pass's phases after Stage 165 (T-LIQ-1); T-LIQ-5 after them | R-GPU-5 |
 
 ### T-LIQ: liquids, bubbles and flames (the user, 2026-12-03)
 

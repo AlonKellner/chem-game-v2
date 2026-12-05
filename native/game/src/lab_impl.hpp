@@ -24,6 +24,7 @@
 #include "chem/thermo.hpp"
 #include "chem/version.hpp"
 #include "lab/conditions.hpp"
+#include "lab/journal.hpp"
 #include "lab/sha256.hpp"
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
@@ -111,10 +112,15 @@ inline void scale_guide(chem::Simulation &sim) {
 		const char *v = std::getenv("LAB_GUIDE_MEASURED");
 		return v != nullptr ? std::atof(v) : -1.0;
 	}();
-	if (rate >= 0.0 || measured >= 0.0) {
+	static const double pinned = [] { // (Stage 178: LAB_GUIDE_PINNED=p; 0: no hidden share taken by the heat solve, as until then)
+		const char *v = std::getenv("LAB_GUIDE_PINNED");
+		return v != nullptr ? std::atof(v) : -1.0;
+	}();
+	if (rate >= 0.0 || measured >= 0.0 || pinned >= 0.0) {
 		chem::Simulation::GuideLimits l = sim.guide_limits();
 		l.rate = rate >= 0.0 ? rate : l.rate;
 		l.measured = measured >= 0.0 ? measured : l.measured;
+		l.pinned = pinned >= 0.0 ? pinned : l.pinned;
 		sim.set_guide_limits(l);
 	}
 	if (x != 1.0) {
@@ -379,10 +385,11 @@ struct Item {
 };
 
 // an instrument a vessel stands on, joined to nothing in the world (Stage 50: a balance; Stage 55: a spectrophotometer,
-// its cuvette in its well)
-inline bool stands_under(Kind k) {
-	return k == Kind::Balance || k == Kind::Spectro;
-}
+// its cuvette in its well); (Stage 184) its entry's (kinds.cpp)
+bool stands_under(Kind k);
+// (Stage 184) how high a vessel stands on an instrument of a kind that stands under it, cm (its entry's); `otherwise`
+// for any other kind
+double lift_on(Kind k, double otherwise);
 
 // (Stage 79) a gas syringe: its glassware, or null
 inline const glass::Vessel *syringe_of(const Item &x) {
@@ -433,10 +440,9 @@ inline const glass::Vessel *chamber_of(const Item &x) {
 	return g != nullptr && g->chamber ? g : nullptr;
 }
 
-// whether an item holds matter of its own (a burner's cell is its flame, a viewer has none)
-inline bool holds_matter(const Item &x) {
-	return x.kind != Kind::Burner && x.kind != Kind::Viewer && x.kind != Kind::Thermal && !stands_under(x.kind);
-}
+// whether an item holds matter of its own (a burner's cell is its flame, a viewer has none; Stage 184: its entry's,
+// kinds.cpp)
+bool holds_matter(const Item &x);
 
 struct Event {
 	int64_t step = 0;
@@ -509,6 +515,8 @@ inline double mol_of(const SpeciesTable &table, SpeciesId id, const json &amount
 // An item's footprint on the bench, in squares of the grid (GAME_SPEC §13):
 // room for its body, what stands on its mouth starts above it, and a vessel's
 // stand over a burner. A bench may give its own ("size").
+// (Stage 182) a kind written as its components: its footprint (kinds.cpp); false for any other
+bool kind_size(std::string_view kind, int &w, int &h);
 inline void default_size(const std::string &kind, double volume_ml, bool condenser, int &w, int &h, const std::string &glassware = "") {
 	// tall glassware (Stage 52): a burette, a pipette, a cylinder, a volumetric flask stand on narrow, tall footprints
 	if (kind == "vessel" && (glassware == "burette" || glassware == "pipette" || glassware == "measuring_cylinder" || glassware == "volumetric_flask" || glassware == "test_tube" || glassware == "thermometer")) {
@@ -522,34 +530,10 @@ inline void default_size(const std::string &kind, double volume_ml, bool condens
 		h = 8;
 		return;
 	}
-	if (kind == "viewer") {
-		w = 7; // the spectral viewer (Stage 42): its screen, and its probe's holder beside it
-		h = 4;
-	} else if (kind == "thermal") {
-		w = 5; // a thermal camera (Stage 48): its case and screen
-		h = 4;
-	} else if (kind == "balance") {
-		w = 4; // a balance (Stage 50): its pan and its display
-		h = 2;
-	} else if (kind == "electrode") {
-		w = 1; // (Stage 110) a rod, 12 cm
-		h = 4;
-	} else if (kind == "multimeter") {
-		w = 3; // (Stage 110) a handheld multimeter: its case and its display
-		h = 4;
-	} else if (kind == "supply") {
-		w = 4; // (Stage 151) a bench supply: its case, its two displays, its two terminals
-		h = 3;
-	} else if (kind == "led") {
-		w = 1; // (Stage 140) an LED on its two legs
-		h = 2;
-	} else if (kind == "resistor") {
-		w = 2; // (Stage 140) a resistor between its two leads
-		h = 1;
-	} else if (kind == "spectrophotometer") {
-		w = 5; // a spectrophotometer (Stage 55): its well and its displays
-		h = 3;
-	} else if (kind == "burner") {
+	if (kind_size(kind, w, h)) { // (Stage 182) a kind written as its components: its entry's footprint
+		return;
+	}
+	if (kind == "burner") {
 		w = h = 3; // the burner and its valve beside it
 	} else if (kind == "spirit_burner") {
 		w = h = 2; // (Stage 124) a spirit burner: its glass lamp and its wick
@@ -666,6 +650,7 @@ struct Lab::Impl {
 	// (Stage 149) a host's clock for a step's cost by its parts (none: nothing measured), and what the lab's own
 	// passes around the core's step and its checks of a trace have taken. Not state.
 	double (*cost_clock)() = nullptr;
+	Journal *journal = nullptr; // (Stage 186) what records everything done to the lab (Lab::set_journal). Not state.
 	double cost_lab = 0.0, cost_check = 0.0;
 	uint64_t stamp = next_stamp(); // (Stage 68: Lab::stamp)
 	bool broken = false;
@@ -1181,7 +1166,7 @@ struct Lab::Impl {
 	// true when the item is on the bench, in use
 	// A viewer's probe goes back to its holder when what it is fixed on has left the lab (a part scrapped, the trash
 	// emptied), or when the viewer itself leaves the bench (Stage 42). What is in the trash or a closed circuit
-	// keeps it: it comes back with them.
+	// keeps it: it comes back with them. (Stage 184) each kind's entry's `release`
 	void release_probes();
 
 	// A vessel lifted off a balance (Stage 50) leaves the balance where it stood: set down where the vessel was
@@ -1212,8 +1197,9 @@ struct Lab::Impl {
 	// A spectrophotometer's cell holder (GAME_SPEC §13, Stage 56): while it is set and a cuvette stands in its well, a
 	// heater along an edge from the mains to the cuvette, its power proportional to how far the cuvette is under the
 	// set temperature, up to its most; it only heats (a cuvette cools by its own loss to the room). The edge is made
-	// when it is wanted and taken off when it is not: a lab that never sets one is as before.
-	void set_holders();
+	// when it is wanted and taken off when it is not: a lab that never sets one is as before. (Stage 184) each kind's
+	// entry's `step` (kinds.cpp)
+	void step_kinds();
 
 	// what stands under a vessel that keeps it where it is: a burner (a balance is left behind)
 	int fixed_under(int thing) const;
@@ -1310,6 +1296,8 @@ struct Lab::Impl {
 
 	// the item named by a command's field, of the kind wanted
 	bool item(const json &c, const char *key, Kind kind, int &index, std::string &why);
+	// (Stage 184) the item named by a command's field, of the kind whose entry takes the command (KindDef::commands)
+	bool instrument(const json &c, const char *key, int &index, std::string &why);
 
 	// moves `amounts` from one item's cell to another's, along a handling edge
 	bool move(const Item &from, const Item &to, const std::vector<SpeciesAmount> &amounts, std::string &why);

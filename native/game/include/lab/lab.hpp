@@ -29,6 +29,7 @@ namespace lab {
 
 // (Stage 148) what a lab is opened on: lab/tables.hpp
 struct Tables;
+class Journal; // (lab/journal.hpp, Stage 186)
 
 // "chem-game-v2 <GAME_SPEC version>"
 std::string build_name();
@@ -491,6 +492,10 @@ public:
 	// the cell as the step's fast equilibria met it and left it), for a corpus (`chem_tool pace --corpus`). Not
 	// state: a copy, a save and a lab loaded from one have none.
 	void set_settle_observer(std::function<void(const chem::Settled &)> observer);
+	// (Stage 186, GAME_SPEC §13.9) a journal told of every command, run, advance and setting the lab takes from now on
+	// (lab/journal.hpp; null: none, as opened). The caller's to keep alive. Not state: a copy, a save and a lab loaded
+	// from one have none.
+	void set_journal(Journal *journal);
 	// (Stage 132) how often the pressures' closure took a span in two halves, since the lab was opened or loaded (the
 	// core's own count; a step takes no more than chem::Simulation's budget). Not state.
 	uint64_t closure_halvings() const;
@@ -504,7 +509,11 @@ public:
 	// (Stage 175) `rate`: the share of itself a rated reaction's driver may change by over a step (below 0: as built,
 	// chem::GUIDE_RATE; 0: no rate is measured, a cell with a rate keeps the amount's share, as until then)
 	// `measured`: the share of what is condensed in a cell whose rates are so measured (below 0: chem::GUIDE_MEASURED)
-	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0, int gas_of_whole = -1, double rate = -1.0, double measured = -1.0);
+	// (Stage 178) `pinned`: the heat solve takes each cell with the share of its heat its transforms hid in the last
+	// step, and a cell so held may be warmed by this much of its driving difference a step (below 0: as built,
+	// chem::GUIDE_PINNED; 0: no share is taken, the hidden heat counted in full as until then)
+	void set_guide_limits(double kelvin, double hidden, double share, double hidden_share = 0.01, double hidden_joules = -1.0, double apart = -1.0, int gas_of_whole = -1, double rate = -1.0, double measured = -1.0,
+			double pinned = -1.0);
 	// (Stage 115, GAME_SPEC §13.1) the step's length, in the clock's ticks (STEP_TICKS: 1/60 s): the screen's slower
 	// speeds take shorter steps, a frame's share of a step at their speed. Not state: a save, a copy, a digest hold
 	// none; what is timed (a wait, a timer, a logger) is timed by the clock.

@@ -1,5 +1,5 @@
 // predictions, reports, records, the debug panel, a step, lessons (Stage 121: ui.cpp split by area, docs/TDD_121_UI_SPLIT.md; GAME_SPEC §13)
-#include "ui_impl.hpp"
+#include "ui_kinds.hpp"
 
 namespace lab {
 
@@ -302,14 +302,10 @@ auto Ui::Impl::record_buttons() const -> std::vector<std::pair<std::string, Rect
 	}
 	const ItemView &v = view.items[static_cast<size_t>(selected)];
 	std::vector<std::string> whats;
-	if (v.kind == "balance") {
-		whats = { "reads_g" };
-	} else if (v.kind == "led" || v.kind == "resistor") {
-		whats = { "amps" }; // (Stage 140)
-	} else if (v.kind == "multimeter" || v.kind == "supply") {
-		whats = { "volts", "amps" }; // (Stage 110; Stage 151 its mA input, a supply's)
-	} else if (v.kind == "spectrophotometer") {
-		whats = { "absorbance" }; // (Stage 55)
+	if (const UiKind *ui = ui_kind(v.kind); ui != nullptr && ui->record != nullptr) {
+		whats = { ui->record }; // (Stage 55; Stage 184: before its lab entry's readings, which hold what it is set to; Stage 185 its screen entry's)
+	} else if (const KindDef *kind = kind_def(v.kind); kind != nullptr && !kind->reads.empty()) {
+		whats.assign(kind->reads.begin(), kind->reads.end()); // (Stage 140, 110, 151; Stage 183 its lab entry's readings)
 	} else if (v.kind == "vessel") {
 		whats.emplace_back("celsius");
 		if (v.ph) {
@@ -533,8 +529,8 @@ auto Ui::Impl::play() -> void {
 	}
 }
 
-auto Ui::Impl::begin(std::unique_ptr<Lab> again) -> void {
-	lab = std::move(again);
+auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
+	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();
 	refresh();

@@ -1,12 +1,12 @@
 // Lab: opening a bench, the small API (advance, stamps, steps and ticks), the view; build_name, levels (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+#include "kinds.hpp"
 #include "schema_check.hpp"
 
 namespace lab {
 
 // (Stage 110) a rod's loss to a still room's air by natural convection from its side, W/(m^2 K) (design: some 10 about a
 // thin rod)
-constexpr double ROD_AIR_W_M2K = 10.0;
 
 std::string build_name() {
 	return std::string("chem-game-v2 ") + chem::SPEC_VERSION;
@@ -304,77 +304,12 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 				impl->items.push_back(item);
 				continue;
 			}
-			if (kind == "viewer" || kind == "thermal") {
-				// the spectral viewer (Stage 42), a thermal camera (Stage 48): no matter, no cell, no edge
-				item.kind = kind == "viewer" ? Kind::Viewer : Kind::Thermal;
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "balance") {
-				// a balance (Stage 50): no matter, no cell, no edge; of a model of data/instruments.json
-				item.kind = Kind::Balance;
-				item.model = j.value("model", instruments::balances().front().name);
-				if (instruments::balance(item.model) == nullptr) {
-					why = "item \"" + item.id + "\": there is no balance of the model \"" + item.model + "\"";
-					return nullptr;
-				}
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "electrode") {
-				// (Stage 110, GAME_SPEC §13) an electrode: a rod of its material's metal (the core's size), a cell at the room's
-				// temperature, losing its heat to the room's air from its side
-				item.kind = Kind::Electrode;
-				item.material = j.value("material", std::string());
-				const int32_t m = chem::material_of(item.material);
-				if (m < 0) {
-					why = "item \"" + item.id + "\": an electrode's material is one of data/electrodes.json's (zinc, copper, graphite)";
-					return nullptr;
-				}
-				const chem::Circuit::Electrode rod;
-				const SpeciesId metal = chem::builtin_materials()[static_cast<size_t>(m)].metal;
-				const double mol = 3.14159265358979323846 * rod.radius * rod.radius * rod.length / molar_volume_at(table, table.species(metal), room_kelvin);
-				item.cell = b.add_cell(item.id);
-				b.set_amount(item.cell, metal, amount(mol)).set_temperature(item.cell, room_kelvin);
-				b.add_edge(item.cell, impl->air, PHASES_NONE, ROD_AIR_W_M2K * 2.0 * 3.14159265358979323846 * rod.radius * rod.length);
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "multimeter") {
-				item.kind = Kind::Meter; // (Stage 110) no matter, no cell, no edge
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "led" || kind == "resistor") {
-				// (Stage 140) an LED, a resistor: no matter, no cell; what they take the room's
-				item.kind = kind == "led" ? Kind::Led : Kind::Resistor;
-				item.ohms = kind == "resistor" ? j.value("ohms", 10.0) : 0.0;
-				if (kind == "resistor" && !(item.ohms > 0.0 && item.ohms < 1e9)) {
-					why = "item \"" + item.id + "\": a resistor's \"ohms\" is above nought";
-					return nullptr;
-				}
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "supply") {
-				// (Stage 151) a bench supply: no matter, no cell; its work the mains' (along an edge to each electrode)
-				item.kind = Kind::Supply;
-				const instruments::Supply ps = instruments::supply();
-				item.set_volts = j.value("volts", 0.0);
-				item.set_amps = j.value("amps", 0.1);
-				if (!(item.set_volts >= 0.0 && item.set_volts <= ps.range_v) || !(item.set_amps > 0.0 && item.set_amps <= ps.range_a)) {
-					why = "item \"" + item.id + "\": a supply is set within its range (0 to 30 V, above 0 to 3 A)";
-					return nullptr;
-				}
-				impl->items.push_back(item);
-				continue;
-			}
-			if (kind == "spectrophotometer") {
-				// a spectrophotometer (Stage 55): no matter, no cell, no edge; set at a wavelength, not yet blanked
-				item.kind = Kind::Spectro;
-				item.nm = j.value("nm", 600.0);
-				if (!(item.nm >= spectro::model().first_nm && item.nm <= spectro::model().last_nm)) {
-					why = "item \"" + item.id + "\": its wavelength is within its range";
+			if (const KindDef *k = kind_def(kind); k != nullptr && k->build != nullptr) {
+				// (Stage 182) a kind written as its components: built by its entry (Stage 184: the viewer, a camera, a
+				// balance, a spectrophotometer too)
+				item.kind = k->kind;
+				KindBuild with{ b, table, room_kelvin };
+				if (!k->build(*impl, j, item, with, why)) {
 					return nullptr;
 				}
 				impl->items.push_back(item);
@@ -683,7 +618,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			if (syringe_of(item) != nullptr || thermometer_of(item) != nullptr) { // (Stage 79) its plunger's hand's work; (Stage 100) a thermometer's glass's
 				item.plunges = b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
 			}
-			if (item.kind == Kind::Electrode) {
+			if (const KindDef *k = kind_def(item.kind); k != nullptr && k->rod) {
 				// (Stage 151) a supply's work, into the rod's metal; and the circuit's heat to the room (its energy's way: no
 				// conduction along it, the rod's heat goes to the air)
 				b.add_edge(impl->mains, item.cell, PHASES_NONE, 0.0);
@@ -826,6 +761,12 @@ bool Lab::run(int64_t ticks, std::string &why, const RunOptions &options, int64_
 		RunOptions o = options;
 		o.longest = std::max<int64_t>(1, o.longest);
 		ok = impl_->run_for(ticks, o, why, ran);
+		if (impl_->journal != nullptr) { // (Stage 186)
+			impl_->journal->ran(ticks, o, ran);
+			if (!ok && impl_->broken) {
+				impl_->journal->failed(why);
+			}
+		}
 	}
 	if (done != nullptr) {
 		*done = ran;
@@ -879,10 +820,14 @@ std::string Lab::guide_reason(double *share) const {
 	return impl_->world().cell_name(chem::CellId{ c.cell }) + " " + what;
 }
 
-void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share, double hidden_joules, double apart, int gas_of_whole, double rate, double measured) {
+void Lab::set_guide_limits(double kelvin, double hidden, double share, double hidden_share, double hidden_joules, double apart, int gas_of_whole, double rate, double measured,
+		double pinned) {
+	if (impl_->journal != nullptr) { // (Stage 186)
+		impl_->journal->guided({ kelvin, hidden, share, hidden_share, hidden_joules, apart, static_cast<double>(gas_of_whole), rate, measured, pinned });
+	}
 	impl_->sim->set_guide_limits(Simulation::GuideLimits{ kelvin, hidden, share, hidden_share, hidden_joules >= 0.0 ? hidden_joules : chem::GUIDE_HIDDEN_JOULES,
 			apart >= 0.0 ? apart : chem::GUIDE_APART, rate >= 0.0 ? rate : chem::GUIDE_RATE, measured >= 0.0 ? measured : chem::GUIDE_MEASURED,
-			gas_of_whole < 0 ? Simulation::GuideLimits{}.gas_of_whole : gas_of_whole != 0 });
+			pinned >= 0.0 ? pinned : chem::GUIDE_PINNED, gas_of_whole < 0 ? Simulation::GuideLimits{}.gas_of_whole : gas_of_whole != 0 });
 }
 
 bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
@@ -891,15 +836,29 @@ bool Lab::advance(int64_t steps, std::string &why, bool stop_on_ring) {
 		why = "an invariant failed earlier: the lab takes no more commands";
 		return false;
 	}
+	// (Stage 186) the steps that ran, for a journal
+	int64_t ran = 0;
+	const auto told = [&](bool ok) {
+		if (impl_->journal != nullptr) {
+			if (ran > 0) {
+				impl_->journal->advanced(ran);
+			}
+			if (!ok && impl_->broken) {
+				impl_->journal->failed(why);
+			}
+		}
+		return ok;
+	};
 	for (int64_t i = 0; i < steps; ++i) {
 		if (!impl_->step_once(why)) {
-			return false;
+			return told(false);
 		}
+		++ran;
 		if (stop_on_ring && impl_->rang) {
 			break;
 		}
 	}
-	return true;
+	return told(true);
 }
 
 void Lab::set_checking(bool on) {
@@ -924,6 +883,13 @@ int64_t Lab::step() const {
 
 void Lab::set_step_ticks(int64_t ticks) {
 	impl_->sim->set_step_ticks(ticks);
+	if (impl_->journal != nullptr) { // (Stage 186)
+		impl_->journal->paced(ticks);
+	}
+}
+
+void Lab::set_journal(Journal *journal) {
+	impl_->journal = journal;
 }
 
 int64_t Lab::step_ticks() const {
