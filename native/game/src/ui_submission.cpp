@@ -109,7 +109,8 @@ std::string Ui::submission(std::string_view journal, std::string &why) const {
 	return zip::stored(entries);
 }
 
-bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &prepare, SubmissionChecked &out, std::string &why) {
+bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &prepare, SubmissionChecked &out, std::string &why, const std::function<void(ScreenReplay &)> &each,
+		const std::function<void(ScreenReplay &)> &at_end) {
 	std::vector<zip::Entry> entries;
 	if (!zip::read(bundle, entries, why)) {
 		return false;
@@ -161,6 +162,11 @@ bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &pre
 		why = "journal.jsonl: " + why;
 		return false;
 	}
+	if (each) {
+		while (replay->step()) {
+			each(*replay);
+		}
+	}
 	if (!replay->verify()) {
 		why = "journal.jsonl does not replay: record " + std::to_string(replay->differs_at()) + ": " + replay->difference();
 		return false;
@@ -197,8 +203,16 @@ bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &pre
 	}
 	out.experiment = manifest.value("experiment", "");
 	out.title = manifest.value("title", "");
+	out.build = manifest.value("build", "");
+	out.files.clear();
+	for (const zip::Entry &e : entries) {
+		out.files.emplace_back(e.name, e.data);
+	}
 	out.ticks = manifest.value("ticks", int64_t{ 0 });
 	out.entries = entries.size();
+	if (at_end) {
+		at_end(*replay);
+	}
 	return true;
 }
 

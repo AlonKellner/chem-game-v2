@@ -295,6 +295,23 @@ public:
 	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
 	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
 	static const std::vector<std::string> &export_format_names();
+	// (Stage 211, GAME_SPEC §13.9: what the instructor sees) Each report item as the student has it (its row, a truth only
+	// once checked) and as judged: one the student checked as their check judged it (its truth then), one not as "check"
+	// would judge it now, the screen left as it is: its truth (a number item's, where it can
+	// be worked out), the answer as a number, whether within, a choice item's choices that hold, why it could not be
+	// judged. None without a tutorial.
+	struct Judged {
+		exports::ReportRow student;
+		std::optional<double> truth, answer;
+		double tolerance = 0.0;
+		bool relative = false, within = false;
+		std::vector<bool> held;
+		std::string why;
+	};
+	std::vector<Judged> report_judged() const;
+	int64_t report_checks_made() const; // (Stage 211) the report's "check" pressed since this screen opened
+	// (Stage 211) the screen's own view of its lab, as its last frame made it (no view made for the asking)
+	const LabView &lab_view() const;
 	std::vector<std::string> export_formats() const;
 	void set_export_formats(const std::vector<std::string> &formats);
 	double speed() const;
