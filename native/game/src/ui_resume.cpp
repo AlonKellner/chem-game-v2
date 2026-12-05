@@ -48,7 +48,19 @@ auto Ui::Impl::screen_work() const -> json {
 	out["paused"] = paused;
 	out["check_every_step"] = check_every_step;
 	out["view"] = json{ { "scale", vw.scale }, { "x", vw.x }, { "y", vw.y } };
-	out["panels"] = json{ { "notebook", notebook_open }, { "tab", notebook_tab }, { "notices", notices_open }, { "hear", hear } };
+	out["panels"] = json{ { "notebook", notebook_open }, { "tab", notebook_tab }, { "notices", notices_open }, { "hear", hear }, { "cabinet_from", cabinet_from },
+		{ "storage_from", storage_from }, { "supplies_query", supplies_query }, { "storage_query", storage_query } };
+	// (Stage 200) the items chosen, by id, the selected last
+	json chosen = json::array();
+	for (const int i : group) {
+		if (i != selected) {
+			chosen.push_back(id(i));
+		}
+	}
+	if (selected >= 0) {
+		chosen.push_back(id(selected));
+	}
+	out["selection"] = chosen;
 	return out;
 }
 
@@ -125,8 +137,23 @@ auto Ui::Impl::set_screen_work(const json &w, std::unique_ptr<Lab> placed, std::
 	notebook_tab = panels.at("tab").get<int>();
 	notices_open = panels.at("notices").get<bool>();
 	hear = panels.at("hear").get<std::array<bool, 4>>();
+	cabinet_from = panels.value("cabinet_from", 0);
+	storage_from = panels.value("storage_from", 0);
+	supplies_query = panels.value("supplies_query", "");
+	storage_query = panels.value("storage_query", "");
 	shown_scene.reset();
 	shown_k = shown_now();
+	refresh();
+	// (Stage 200) the items chosen, by id, on the lab as it is shown
+	group.clear();
+	selected = -1;
+	for (const std::string &chosen : w.value("selection", std::vector<std::string>{})) {
+		const int i = item_index(chosen);
+		if (i >= 0) {
+			group.push_back(i);
+			selected = i;
+		}
+	}
 	refresh();
 	follow();
 	return true;

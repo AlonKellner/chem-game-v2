@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.202.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.202.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5323,9 +5323,10 @@ student collected leaves the game as files another program reads, so the data is
     record, the last that agreed and the checkpoint before it; `seek` goes from the last lab placed or checkpoint at
     or before a clock. Checked (`--check`), every step is held to every invariant. A journal names its build: another
     build's replay is advisory (a change of the steps changes what it replays to).
-  - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl`, a file a run,
-    appending each frame's text and flushing at a lab placed and a checkpoint. It stays on the machine. Not
-    compressed: a save is 230 to 330 KB on the shipped benches, the cost play's journal 87 KB.
+  - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl.part`, a file a run,
+    appending each frame's text and flushing at a lab placed and a checkpoint; it is kept only with the player's
+    approval (Stage 200, below). It stays on the machine. Not compressed: a save is 230 to 330 KB on the shipped
+    benches, the cost play's journal 87 KB.
 - **The screen's work, and the game resumed** (Stage 196, `docs/TDD_196_SCREEN_WORK.md`; T-EXP-2, R-EXP-4,
   R-TEACH-2, `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3). What a student does on the screen and nowhere in the lab is
   kept as `chem-screen/1` (declared, §13.8):
@@ -5348,10 +5349,36 @@ student collected leaves the game as files another program reads, so the data is
     launch, after the bench, the tutorial and the catalogue. One that does not open (another build's tables, a broken
     file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
     button, or an experiment chosen.
-  - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay (T-EXP-4); the replay
-    reads the lab's records only.
-- **Not yet** (T-EXP-4, T-EXP-5): the screen's layer of the journal (input, frames) and the visual replay with
-  seeking, the lab report written from the journal, and the submission bundle.
+  - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay; the lab's replay reads
+    the lab's records only.
+- **The screen's layer, and the visual replay** (Stage 200, `docs/TDD_200_VISUAL_REPLAY.md`; T-EXP-4, R-EXP-3,
+  `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3, §2.5). A session is watched again on the screen as it was played.
+  - **What the screen records** besides the lab's records: each input as given (`in`: the pointer `p` with where,
+    whether pressed and the keys held; a key `k`; the view's zoom `z`, pan `v` and reset `o`), and its frames (`f`: a
+    flat list of [seconds, count, cut], equal frames with nothing between run together; `cut` the ticks a frame ran
+    where the budget or the stepping thread cut it short, else -1). Frames are written when anything else is; a lab
+    record does not end them. The screen's first `open` carries its screen's work, as checkpoints do; a checkpoint
+    waits for a quiet moment (no button down, nothing in hand, no pour by hand, no field or menu open) and carries the
+    frame's debt (what the clock owes, at what speed) and the screen's clock. The screen's work keeps the selection,
+    and the cabinet's and Storage's scroll and search.
+  - **The replay** (`lab::ScreenReplay`, `chem_tool replay JOURNAL --screen [--catalogue F]`): a screen of its own,
+    opened where the journal begins (its first lab, its screen's work), given each input and frame in order, every
+    budget off and the wall clock its own; each lab record it writes is held to the recorded one, line for line
+    (D9). **Seeking**: ahead by playing on; back from the replay's own copy of the lab at the last checkpoint it
+    played past (exact), or from the start. Or straight to a checkpoint from the journal's own save there
+    (`seek_by_saves`: exact since D2 holds mid-reaction, Stage 202).
+  - **Kept with the player's approval** (the user's choice, 2026-12-05): as the window closes, the screen asks "Keep
+    this session's journal, to replay it?" (Keep, Discard; its input the question's alone, recorded nowhere); keep
+    renames the `.part` to `.jsonl`, discard deletes it, then the game closes. A run in which no command was given is
+    not asked about: discarded. A `.part` a run left without the question (a crash) is asked about at the next launch.
+  - **On the screen**: the experiments' menu lists the kept journals under "replays", newest first (with no
+    catalogue, the menu is the replays' alone). One chosen plays on the screen as recorded, with a drawn hand
+    (filled while pressed) and a bar: play or pause, the speed (1x to 32x), a scrub bar with the checkpoints marked (a
+    press seeks), the time, and "back to the lab", which returns to the lab as it was (its clock not run meanwhile).
+    Live input is the bar's alone.
+  - **Through the C API** (§14): `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`,
+    `cg_ui_take_replay_asked`, and `cg_replay_*` (the replaying screen borrowed as a `cg_ui` for drawing and locating).
+- **Not yet** (T-EXP-5): the lab report written from the journal, and the submission bundle.
 
 ## 14. C API and hosts
 
@@ -5375,6 +5402,15 @@ student collected leaves the game as files another program reads, so the data is
 - **The game resumed through the C API** (Stage 196, §13.9): `cg_ui_resume_point` (the lab's save and the screen's
   work, `chem-resume/1`), `cg_ui_resume` (placed: the lab and the screen's work, or refused and left as it was);
   `cg_ui_open` takes a resume point as it takes a bench or a save.
+- **The journal kept, and watched again, through the C API** (Stage 200, §13.9): `cg_ui_ask_keep_journal` (the
+  closing question over everything), `cg_ui_take_keep_answer` ("keep", "discard", or "" before), `cg_ui_set_journals`
+  (the kept ones listed, `[[name, label]]`), `cg_ui_take_replay_asked` (the one chosen). `cg_replay_open` (a journal's
+  text and the catalogue the recording screen had; its files read at once and kept for seeks), `cg_replay_ui` (the
+  replaying screen, borrowed: the same `cg_ui` throughout, whatever a seek does), `cg_replay_watch` (a host's frame),
+  `cg_replay_pointer` (the bar's), `cg_replay_seek`, `cg_replay_set_playing`, `cg_replay_state_of` (frames, clock,
+  speed, whether over, "back" asked, the first difference), `cg_replay_add_pictures`, `cg_replay_set_title`,
+  `cg_replay_close`. **`chem_tool replay JOURNAL --screen`** replays a screen's journal through a screen and seeks to
+  each checkpoint (ctest `chem_tool_replay`).
 - **`chem_tool run SESSION`** plays a session through the C API with every invariant checked,
   prints what was measured, and records (`--record`) or checks (`--check`) its digests. (Stage 147) `--record`
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
@@ -5554,6 +5590,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
 | D7 | (Stage 196) A resumed screen continues as the one it was taken of (§13.9): a screen's resume point opened in another screen, or placed on one that runs, gives the same lab (digest and save), the same tutorial's view and the same screen's work, and frame for frame under the same gestures the same again (`lab_tests.resume`: the demo's tutorial two steps in, the notebook on its calculator, the room zoomed, played on two steps; a report's answers and their export). Its self-test: a resume point with when its tutorial's step began or the notebook's row changed is found by the comparison; one of another tutorial, of a report of another length or with a key its format does not hold, is refused and the screen left as it was | exact | 196 |
 | D8 | (Stage 198) A lab written as a bench opens to it (§13, A bench written back): the same digest, the same save but for the notices' detector (what is news), the same bench written again, and both go on alike (`lab_tests.bench_of`: every bench of `data/benches`; the demo's arranged by four commands and stepped on; the free lab with supplies taken out and refused commands among them, stepped on; ctest `chem_tool_bench_out`). Its self-test: the arranged bench with its last command taken away opens to another digest | exact | 198 |
+| D9 | (Stage 200) A screen replay reproduces its lab layer (§13.9): a journal a screen recorded, replayed through a screen of its own from its inputs and frames (the cut ones to the ticks they ran, every budget off, the wall clock its own), writes the recorded lab records line for line (commands, runs, labs placed, checkpoints, the mark); and so again after a seek back to any checkpoint (from the replay's copy of its lab there) and on (`lab_tests.screen_replay`: the cost play, threaded under a budget with frames of varied lengths, the experiments' list; ctest `chem_tool_replay`). Its self-test: the hand's inputs moved, a frame longer and a budget-cut frame's ticks changed are each found at the first lab record that differs | exact | 200 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |

@@ -38,7 +38,16 @@ public:
 	void opened(const Lab &lab, std::string_view why);
 	// the lab's save and digest, where a replay seeks from
 	// (Stage 196) with the screen's work (chem-screen/1, as JSON) where a screen takes it; the replay reads the lab's alone
-	void checkpoint(const Lab &lab, std::string_view screen = {});
+	// (Stage 200) and the screen's frame (its clock, what it owes: JSON), where a screen replay seeks from
+	void checkpoint(const Lab &lab, std::string_view screen = {}, std::string_view frame = {});
+
+	// (Stage 200, the screen's layer: a screen that records tells of these; the lab's replay passes them by)
+	// one input: its kind ("p" pointer, "k" key, "z" zoom, "v" pan, "o" the view reset) and its numbers
+	void input(std::string_view kind, const std::vector<double> &values);
+	// a frame of the screen: its length, and the ticks it ran where something cut it short of what it owed (-1: not)
+	void framed(double seconds, int64_t cut);
+	// the screen's work as it stands (chem-screen/1, JSON): where a screen replay begins
+	void screen(std::string_view screen_json, std::string_view frame = {});
 	// the lab's digest and its save's SHA-256: what the journal ends at
 	void mark(const Lab &lab);
 
@@ -52,6 +61,7 @@ public:
 private:
 	void line(std::string text);
 	void flush_run(); // the run held open, written
+	void flush_frames(); // (Stage 200) the frames held open, written
 	mutable std::mutex mutex_;
 	std::string text_;
 	size_t taken_ = 0, records_ = 0;
@@ -59,6 +69,8 @@ private:
 	bool open_run_ = false;
 	int64_t digest_every_ = 0, digested_at_ = -1; // (the lab's clock at the last digest written; -1: none)
 	int64_t run_ticks_ = 0, run_longest_ = 0;
+	// (Stage 200) frames held open: a length, how many of it, the ticks a cut one ran (-1: not cut), and so on
+	std::vector<double> frames_;
 };
 
 // The replay (D5): a journal's records applied, in order, to a lab of its own, each held to what it recorded.

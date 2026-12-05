@@ -53,6 +53,16 @@ public:
 	// every five minutes and as the node goes, and opened from at launch; none: not kept
 	void set_resume_path(const godot::String &path);
 	godot::String get_resume_path() const;
+	// (Stage 200, GAME_SPEC §13.9) The journal is written to <time>.jsonl.part and kept (renamed .jsonl) only with the
+	// player's approval: asked as the window closes, or at launch for one a run left without asking (one in which
+	// nothing was done is not asked about: discarded). close_asked asks it as the window's close does (which quits once
+	// it is answered; this does not); asking: a question about a journal is on the screen. The kept journals are listed
+	// in the experiments' menu's replays; one chosen is watched on the screen until its bar's "back" (replaying, and
+	// the first place its lab differed from the record, "" for none).
+	void close_asked();
+	bool asking() const;
+	bool replaying() const;
+	godot::String replay_difference() const;
 	// (Stage 84) whether the supplies' pictures it lacks are captured as it runs (the game: on), or it goes without them
 	// (the Godot suite, which reads none: their capture is held by the native tests)
 	void set_capture_pictures(bool on);
@@ -121,6 +131,7 @@ public:
 	void _process(double delta) override;
 	void _input(const godot::Ref<godot::InputEvent> &event) override;
 	void _draw() override;
+	void _notification(int what);
 
 protected:
 	static void _bind_methods();
@@ -156,6 +167,25 @@ private:
 	uint64_t resume_kept_usec_ = 0;
 	void keep_resume();
 	void open_resume();
+	// (Stage 200) the journal kept with the player's approval: what is asked about, the leftovers still to ask about,
+	// whether this run's journal holds a command, and whether the window's close waits for the answer
+	enum class Asking { None, Leftover, Closing };
+	Asking asking_ = Asking::None;
+	godot::String asked_path_;
+	std::vector<godot::String> leftovers_;
+	bool journal_commanded_ = false;
+	bool quit_after_ = false;
+	bool holds_quit_ = false; // the tree's close is ours to accept, while the node is in it
+	void ask_next_leftover();
+	void answered(const godot::String &answer);
+	void list_journals();
+	// (Stage 200) a replay watched: the screen shown is its own meanwhile (ui_), the lab's kept in main_ui_
+	cg_replay *replay_ = nullptr;
+	cg_ui *main_ui_ = nullptr;
+	void open_replay(const godot::String &name);
+	void close_replay();
+	bool read_catalogue(godot::String &catalogue) const;
+	static const char *read_beside_catalogue(void *user, const char *path);
 
 	cg_ui *ui_ = nullptr;
 	bool down_ = false;
