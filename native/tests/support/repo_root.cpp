@@ -9,6 +9,10 @@
 
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
+#elif defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 #endif
 
 namespace {
@@ -24,6 +28,16 @@ std::filesystem::path binary_path() {
 		return {};
 	}
 	exe.resize(std::strlen(exe.c_str()));
+#elif defined(_WIN32)
+	// (Stage 212)
+	std::wstring wide(32768, L'\0');
+	const DWORD n = GetModuleFileNameW(nullptr, wide.data(), static_cast<DWORD>(wide.size()));
+	if (n == 0 || n >= wide.size()) {
+		return {};
+	}
+	wide.resize(n);
+	std::error_code error_wide;
+	return std::filesystem::weakly_canonical(std::filesystem::path(wide), error_wide);
 #else
 	std::error_code error;
 	exe = std::filesystem::read_symlink("/proc/self/exe", error).string();

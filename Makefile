@@ -151,6 +151,9 @@ pictures:
 godot-data:
 	mkdir -p $(GODOT_PROJECT)/data
 	rsync -a --delete data/ $(GODOT_PROJECT)/data/
+	@# (Stage 212) the optics' tables are the build's (datagen), not Godot's: unimported (Godot took each CSV for a
+	@# translation, and its parallel import of them corrupted the heap on Linux now and then)
+	touch $(GODOT_PROJECT)/data/optics/.gdignore
 	mkdir -p $(GODOT_PROJECT)/shaders
 	cp native/game/shader/optics_pixel.glsl $(GODOT_PROJECT)/shaders/optics_pixel.glslinc
 

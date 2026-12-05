@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.219.2 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.222.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5666,8 +5666,8 @@ student collected leaves the game as files another program reads, so the data is
     The class: every `.zip` in the folder by name, written as `class.html` (one page, its style inline, no script: the
     class's table, then each student's items, steps as bars on the screen's clock, and events), `class.csv` (a row a
     student) and `items.csv` (an item a row), RFC 4180 with the byte-order mark. A function of the bundles alone: no
-    time of the instructor's machine. The exit is 1 where any submission did not verify. The class's mistakes and a
-    procedure's deviation from a reference are a later stage's, with the game's instructor mode.
+    time of the instructor's machine. The exit is 1 where any submission did not verify. (Stage 222) Also
+    `mistakes.csv`, and each student's instruments and deviation: below.
   - **The instructor in the game** (Stage 218; `Ui::class_open`, `lab::analytics::Class`; D11, D13): the replays'
     "a class's submissions..." asks the host for a folder (headless: its `class_folder`, `user://submissions`); every
     `.zip` in it is read into the class by name, a little each frame (the screen's frame never waits on a replay:
@@ -5679,6 +5679,22 @@ student collected leaves the game as files another program reads, so the data is
     not verified is listed with why, counts in none of the figures, and is watched up to where its replay stops
     agreeing with its record. While the class is shown its panel takes every press and key, and the journal records
     none of them (a replay of the instructor's own session has no class).
+  - **The class's mistakes, the instruments, the deviation** (Stage 222; `analytics::mistakes`,
+    `analytics::deviation`, `Class::set_reference`; D15): still nothing more is collected. Per student: each refused
+    command's reason (its id, its words as the replaying lab said them), the notebook's readings by the kind of item that
+    read them, the loggers set, the notebook's plot and whether it was fitted; and its procedure as steps (the screen's
+    procedure of the lab shown, as its lab report's: each command that ran a word, its verb and the items it names,
+    a run of the same word one). Its deviation: the edit distance between its steps and its experiment's reference's,
+    with the steps it missed and those it added, and its share of the longer. The reference: a student the instructor
+    marks ("use as the reference"), else a `reference.zip` in the folder (read like any other, not a student), else the
+    experiment's tutorial played strict by its own gestures, from the catalogue its students' replays had, on a thread
+    of its own (the frame never waits on it; closing the class stops it at its next frame). The class's mistakes, by
+    experiment, over the students verified: refusals by reason, dangers and warnings by what they said, the labs a
+    failed invariant stopped, rollbacks, the tutorial's steps (entered, failed, the mean and longest time in each), and
+    the report's wrong answers grouped to two significant figures, a group off by a power of ten (the truth times 10ⁿ,
+    n ≠ 0, within the item's tolerance) marked. `class.html` gains the mistakes and each student's instruments and
+    deviation, `class.csv` their columns, `mistakes.csv` a row a mistake; the panel, "the class's mistakes" (an
+    experiment a page) and on a student its instruments, its deviation and "use as the reference".
   - **Through the C API** (§14): `cg_ui_export_formats`, `cg_ui_export_format_names`, `cg_ui_set_export_formats`,
     `cg_ui_lab_report` (the text formats), `cg_ui_lab_report_file` (any, as bytes), `cg_ui_take_submit_asked`,
     `cg_ui_submission`.
@@ -5924,6 +5940,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D11 | (Stage 211) Analytics are a replay's (§13.9): what `lab::analytics::analyse` reads of a submission is what the student's screen showed: each report item's label, answer, check and within as the bundle's own `report.json` says (a checked item's truth the check's), the tutorial's state and step as its `resume.json`'s screen work, the notebook's entries as its `notebook.json`; and it is a function of the bundle alone, `class.csv`, `items.csv` and `class.html` the same byte for byte from the same bundle (`lab_tests.analytics`: Beer and Lambert's tutorial followed through, its report typed and checked; the cost play's with no tutorial; ctest `chem_tool_class`). Its self-test: a bundle whose answer is edited with its hashes made to agree is not verified and nothing else is read from it (its row blank but for why); an item's answer changed after the replay differs from the bundle's `report.json` | exact | 211 |
 | D12 | (Stage 214) A file's limits hold while it is open and no longer (§13.10): a limited experiment chosen, then an unlimited one, leaves the screen as one that never saw the first, every limit at its default; a per-student experiment opened again as the same student (chosen again, a save, a journal's replay, `chem_tool verify --student`) is the same lab digest for digest, as another student another seed (`lab_tests.limits`; self-test: a screen that kept a limit past its file is caught) | exact | 214 |
 | D13 | (Stage 218) Watching is the analysis's moment (§13.9): a student's step or event, its replay sought to the frame the analysis kept, shows the moment before it, and a frame on the moment itself (a step entered, the notebook's first entry, the report checked, the tutorial complete); and a class read a little each frame is the class read at once, byte for byte (D11 extended: whatever the budget) (`lab_tests.analytics`: Beer and Lambert's every step and event; a class of five read in slices of 0.2 ms; the screen's panel). Its self-test: the first reading's frame moved one on is found (already shown there) | exact | 218 |
+| D15 | (Stage 222) The class's figures are its students' (§13.9): every count in the class's mistakes is the same count summed over its students verified (refusals by reason, dangers and warnings, a tutorial step's entries and failures, wrong answers), one not verified counting in none; a tutorial followed by its own gestures and submitted is 0 steps from its tutorial played, and a submission marked as the reference 0 from itself, as is one against its `reference.zip` copy (`lab_tests.analytics`: Beer and Lambert's twice, one absorptivity a power of ten off, the cost play's; the panel; ctest `chem_tool_class`). Its self-test: a step dropped from a procedure (its first, middle or last) is distance 1, named as missed; one added, named as added | exact | 222 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

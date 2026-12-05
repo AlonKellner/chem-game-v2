@@ -517,9 +517,7 @@ TEST_CASE("signals: three monitors cost little at 600x (Stage 13)") {
 		l->set_checking(false);
 		std::string why;
 		const auto thread_ms = [] {
-			timespec t{};
-			clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
-			return static_cast<double>(t.tv_sec) * 1e3 + static_cast<double>(t.tv_nsec) * 1e-6;
+			return lab::thread_cpu_ns() * 1e-6;
 		};
 		const double start = thread_ms(), done = work_done();
 		REQUIRE(l->advance(6000, why));

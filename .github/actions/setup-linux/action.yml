@@ -8,6 +8,9 @@ inputs:
   ccache:
     description: restore main's compiler cache (a job that builds)
     default: "true"
+  libcxx:
+    description: build on libc++ (the probe's, the Mac's library); "false", the system's libstdc++ (Godot's own)
+    default: "true"
 runs:
   using: composite
   steps:
@@ -18,13 +21,15 @@ runs:
         {
           echo "CC=clang"
           echo "CXX=clang++"
-          echo "CXXFLAGS=-stdlib=libc++"
-          echo "LDFLAGS=-stdlib=libc++"
+          if [ "${{ inputs.libcxx }}" = true ]; then
+            echo "CXXFLAGS=-stdlib=libc++"
+            echo "LDFLAGS=-stdlib=libc++"
+          fi
           echo "CHEM_CI_IMAGE=${ImageOS:-linux}-${ImageVersion:-0}"
         } >> "$GITHUB_ENV"
         clang++ --version | head -1
     - uses: actions/cache/restore@v4
-      if: inputs.ccache == 'true'
+      if: inputs.ccache == 'true' && inputs.libcxx == 'true'
       with:
         path: ~/.cache/chem-game-v2/ccache
         key: ccache-linux-${{ github.sha }}

@@ -26,6 +26,7 @@
 #include "lab/tables.hpp"
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
+#include "lab/work.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -67,9 +68,7 @@ std::string read_file(const std::string &relative) {
 
 // the CPU's time this thread has taken (not the wall's: the survey runs experiments side by side)
 double thread_cpu_s() {
-	timespec t{};
-	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
-	return static_cast<double>(t.tv_sec) + 1e-9 * static_cast<double>(t.tv_nsec);
+	return lab::thread_cpu_ns() * 1e-9;
 }
 
 struct Sample {

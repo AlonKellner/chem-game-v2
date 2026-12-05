@@ -5,6 +5,7 @@
 #include "chem/path.hpp"
 #include "lab/optics_trace.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
