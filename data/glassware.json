@@ -40,6 +40,17 @@
 			"marks_error": 0.05
 		},
 		{
+			"name": "round_flask",
+			"standard": "ISO 1773",
+			"sizes": [
+				{"ml": 250, "diameter_mm": 85, "neck_mm": 34, "height_mm": 144, "wall_mm": 0.9}
+			],
+			"floor_per_wall": 1.0,
+			"pour_ml_s": 12,
+			"cap_bore_mm": 4,
+			"burst_kpa": 100
+		},
+		{
 			"name": "bottle",
 			"standard": "ISO 4796-1",
 			"sizes": [
