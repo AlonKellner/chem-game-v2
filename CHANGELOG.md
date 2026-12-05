@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
+## 0.202.4 (2026-12-05, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
 
 - `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops and The air between, §12.3 The air between, §13 A hand's pace, §6;
   the roadmap's T-LIQ-3, R-LIQ-3). **What leaves an outlet's tip or a pouring lip is in the air for its fall, and
