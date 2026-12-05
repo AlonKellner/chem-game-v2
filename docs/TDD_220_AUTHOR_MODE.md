@@ -60,8 +60,9 @@ T-ED-4 is split in four (the user, 2026-12-05):
   - Where things stand is not digested, so a folded `move` keeps the digest.
   - D14 holds these claims and the fixed point.
 - **A bench's item may bear a supply's name**, as the first copy taken out of it does (`beaker` beside the supply
-  `beaker`). `Lab::open` refused that before. Now an id is unique among the items, and among the supplies. No bench
-  of the game had one, so none opens otherwise.
+  `beaker`). `Lab::open` refused that before. Now an id is unique among the items, and among the supplies (the
+  schema's words with it: `data/schema/chem-bench-2.json`, `chem-experiments-1.json`). No bench of the game had one,
+  so none opens otherwise.
 - **The refusals are the bench's** (`bench_after_time`, `bench_of_loaded_lab`).
 - **Exposed** through `cg_lab_bench_items` and `chem_tool run SESSION --bench FILE --items`.
 
@@ -146,8 +147,6 @@ T-ED-4 is split in four (the user, 2026-12-05):
   built ahead (`make pictures` covers the game's benches only).
 - **The gas jars are open conical flasks**: the gas mixes with the room's air as any open vessel's does. A stoppered
   jar waits for the inspector.
-- **The schema's words for ids** still say "unique among items and supplies"; `Lab::open` now lets an item bear a
-  supply's name (§3.1).
 - **The menu's heading** was shortened to make room for "author a new bench".
 - **The Godot host's writing** of `user://authored/` is not in the GUT suite: the files and their reading are tested
   natively and through the C API.
