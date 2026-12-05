@@ -13,6 +13,31 @@
 - On the M3 Pro, busy (both rules on one build, back to back): the close mark 93, 88, 158 → 74, 74, 58 ms a frame; the
   budget at the floor within 16 frames, where it stood at the ceiling for 120.
 
+## 0.217.0 (2026-12-05, Stage 217; the golden records made again after Stage 195)
+
+- `docs/TDD_217_GOLDEN_AFTER_195.md` (a fix to main). No code changes. Stage 204's golden records were made on a
+  build without Stage 195 (a gas 6 % a step, approved), which landed beside them: 14 of the 72 moved beyond their
+  readings' resolution on main, all Stage 195's (main with its merge reverted plays them digest for digest). Made
+  again with the user's approval; `verify_golden.*` all pass.
+
+## 0.211.0 (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
+
+- `docs/TDD_211_ANALYTICS.md` (GAME_SPEC §13.9 What the instructor sees; §18 D11; the roadmap's T-EXP-6 part 1,
+  R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: nothing in the lab or on the screen moves.
+  - `lab::analytics` (`lab/analytics.hpp`): a submission verified (D10) and read in the same replay, after every
+    record it plays and at the mark. The outcome: each report item's answer, truth (checked or not), distance, within,
+    and the student's own check; the tutorial's state and step; the invariants. The timeline: screen, lab and active
+    time; each tutorial step entered and left; the time to the first reading; the notebook; commands by item,
+    refusals, rollbacks, warnings and dangers, checks, by time. A submission that does not verify: why, and nothing else.
+  - `chem_tool class FOLDER [--catalogue F] [--out DIR]`: `class.html` (one page, no script), `class.csv` and
+    `items.csv`; the exit 1 where any did not verify (ctest `chem_tool_class`). A submission read with a catalogue other than the
+    student's is not verified, and its why names both experiments; `chem_tool submit` presses "submit" with the
+    notebook open or shut.
+  - The screen gains what the instructor reads of it, without changing it: `Ui::report_judged` (each item judged, a
+    checked one as its check judged it), `Ui::report_checks_made`, `Ui::lab_view`; `ScreenReplay::inputs`;
+    `verify_submission` told after each record and at the end, and its files and build returned.
+  - D11: analytics are a replay's: the analysis says what the bundle's own report, screen work and notebook say, and
+    is the same byte for byte from the same bundle.
 ## 0.207.3 (2026-12-05, Stage 197; the game opens at once, its optical pass compiled behind it)
 
 - `docs/TDD_197_FAST_LAUNCH.md` (the redesign's T-DEV-11; the user, 2026-12-04: "`make run` takes long to open the
