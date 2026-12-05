@@ -46,6 +46,8 @@ work in before changing it.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
   `bench/sessions/` the sessions' records (digests, and what instruments read). Every number has an entry in `data/sources.json`.
+- `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
+  entries in shards, the Godot suite, one verdict), the Linux determinism probe; the local gates the rule until Stage 193.
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
   verified.
 

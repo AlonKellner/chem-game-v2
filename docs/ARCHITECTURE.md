@@ -424,3 +424,11 @@ paragraph: a line break inside one reads as a space.
   
 
 `bench/sessions/` — the sessions' golden records (a digest after every command).
+
+`.github/` — the gates on GitHub's runners (docs/WORKFLOW.md, "CI").
+- (Stage 191) `workflows/gate.yml` (reusable: a tree, a level, shards; the build, its kit, the shards, the Godot suite,
+  the verdict that merges the gate state), `workflows/ci-bringup.yml` (the `ci-bringup` branch and by hand),
+  `workflows/determinism.yml` (Linux x64 on libc++: the sessions against their records), `actions/setup-mac` (Xcode,
+  ccache, ninja, a tree's compiler cache, `CHEM_CI_IMAGE`); `tools/ci.py`, `tools/ci/gate_env.sh` (a tree's and a
+  level's settings for the plan and its shards), `tools/ci/costs_seed.json`; `tools/gate_cache.py`'s `select`,
+  `execute`, `shard_plan`, `run_plan`, `merge_state`.
