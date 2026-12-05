@@ -678,18 +678,9 @@ void Ui::frame(double seconds) {
 	m.follow_pictures(); // (Stage 61)
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
-		// let go, upright again, then back to the hand, where it ends
+		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
 		const double before = m.tilt;
-		if (m.down) {
-			m.eased = std::min(1.0, m.eased + seconds / Impl::EASE_SECONDS);
-			if (m.eased >= 1.0) {
-				m.tilt = std::min(1.0, std::max(0.0, m.tilt + seconds * m.tilt_pace()));
-			}
-		} else if (m.tilt > 0.0) {
-			m.tilt = std::max(0.0, m.tilt - seconds / Impl::UNTILT_SECONDS);
-		} else {
-			m.eased = std::max(0.0, m.eased - seconds / Impl::EASE_SECONDS);
-		}
+		m.hand_frame(seconds);
 		if (m.tilt != before) {
 			m.act({ { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } });
 		}

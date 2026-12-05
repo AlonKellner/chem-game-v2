@@ -441,7 +441,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			continue;
 		}
 		trace::Shape &s = tube_shapes[i];
-		if (!(b.tubing->stream.a0 > 0.0 ? trace::stream(b.tubing->path, b.tubing->stream, s) : trace::tube(b.tubing->path, b.tubing->bore, b.tubing->wall, s, nullptr, b.tubing_from, b.tubing_to))) {
+		if (!(b.tubing->stream.a0 > 0.0 ? trace::stream(b.tubing->path, b.tubing->stream, s, nullptr, b.tubing_to, b.tubing_from) : trace::tube(b.tubing->path, b.tubing->bore, b.tubing->wall, s, nullptr, b.tubing_from, b.tubing_to))) {
 			b.tubing = nullptr;
 			b.w = b.h = 0.0f;
 			continue;
@@ -1088,7 +1088,7 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 				// angles' cosines: a liquid warming keeps its pixels' histories between steps)
 				const auto stepped = [](double x) { return std::round(x * 1000.0) / 1000.0; };
 				const surface::Liquid of{ v.capillary_cm > 0.0 ? std::exp(stepped(std::log(v.capillary_cm))) : 0.0, stepped(v.wall_cos), stepped(v.dry_cos),
-						v.pours_into >= 0 && !v.inverted && v.pours_ml_s > 0.0 }; // (Stage 172: a lip a stream runs over)
+						v.pours_into >= 0 && !v.inverted && (v.pours_ml_s > 0.0 || v.drips_ml_s > 0.0) }; // (Stage 172: a lip a stream runs over; Stage 174: or drops leave)
 				const contents::Lying l = contents::lying(*made, lie[3], std::max(v.condensed_ml - sediment, 0.0) + v.displaced_ml, sediment, body.vortex, body.side, of);
 				// Drawn to a sixty-fourth of a pixel (Stage 33): what lies in a vessel moves by less at every step of
 				// the lab (a vortex nearing its size, a liquid losing vapour), and a pixel's rays are followed again
@@ -1944,6 +1944,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			uint64_t lying = fnv(lie + 14, 14 * sizeof(double));
 			lying = fnv(lie + STRATA_LIE, 4 * sizeof(double), lying); // (Stage 127) its strata: how many, where they meet
 			lying = fnv(lie + SURFACE_LIE, 12 * sizeof(double), lying); // (Stage 165) its surface's shape
+			// (Stage 174) and its heap as the flat read has it (FORM w, MORE z): what a ray from a vessel in front of it meets
+			// there (a malachite heap dissolving under a bottle held over it left kept beams through it as they were, O12)
+			lying = fnv(&t[at + FORM * 4 + 3], sizeof(float), lying);
+			lying = fnv(&t[at + MORE * 4 + 2], sizeof(float), lying);
 			for (const OpticsSection &section : scene.sections) {
 				if (section.body != b) {
 					continue;
@@ -2020,6 +2024,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool both = was[19] > 0.5 && lie[19] > 0.5;
 					low = std::min(low, both ? std::min(was[22], lie[22]) : -1.0e300);
 					high = std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
+				}
+				// (Stage 174) its heap as the flat read has it: from its foot up to the higher of the two
+				{
+					const size_t now_at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4, was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
+					const float heap = t[now_at + FORM * 4 + 3], heap_was = scene.table[was_at + FORM * 4 + 3];
+					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2]) {
+						low = std::min(low, 0.0);
+						high = std::max(high, static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * static_cast<double>(std::max(heap, heap_was)));
+					}
 				}
 				// (Stage 127) its strata: [40] how many, [41] to [43] where they meet: a boundary that moved, between where
 				// it was and where it is; one come or gone, everywhere
@@ -2341,7 +2354,7 @@ void optics_shapes(OpticsScene &scene) {
 			section = each.body == b ? &each : section;
 		}
 		trace::Shape of_path;
-		if (section != nullptr && (section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, of_path) : trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to))) {
+		if (section != nullptr && (section->stream.a0 > 0.0 ? trace::stream(section->path, section->stream, of_path, nullptr, section->to, section->from) : trace::tube(section->path, section->bore, section->wall, of_path, nullptr, section->from, section->to))) {
 			where = put(of_path, section);
 		} else if (made != nullptr) {
 			const auto found = made_at.find(made);

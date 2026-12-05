@@ -2656,11 +2656,27 @@ float member_k(int body, int core, float nm) {
 vec2 stream_radii(int at, float s, float fallen) {
 	vec4 qa = shape_vec(at);
 	vec4 ql = shape_vec(at + 1);
+	if (ql.x < 0.0) {
+		// (Stage 174) a drop: a ball, its middle half way along its path
+		float x = ql.y > 0.0 ? (2.0 * s - ql.y) / ql.y : 2.0;
+		float round = sqrt(max(1.0 - x * x, 0.0));
+		return vec2(max(qa.x * round, 1.0e-6), max(qa.y * round, 1.0e-6));
+	}
 	float past = max(s - ql.x, 0.0);
-	float area = qa.x * qa.y / sqrt(1.0 + (past > 0.0 ? max(fallen, 0.0) : 0.0) / qa.z);
+	// (Stage 174) where it begins and its profile, in the patch after its own: its section's area as a share of the
+	// law's at eight places evenly along it, straight between them
+	vec4 n0 = shape_vec(at + 9);
+	vec4 n1 = shape_vec(at + 10);
+	float begins = shape_vec(at + 11).x;
+	float place = ql.y > begins ? clamp((s - begins) / (ql.y - begins), 0.0, 1.0) * 7.0 : 0.0;
+	float cell = min(floor(place), 6.0);
+	float lo = cell < 0.5 ? n0.x : (cell < 1.5 ? n0.y : (cell < 2.5 ? n0.z : (cell < 3.5 ? n0.w : (cell < 4.5 ? n1.x : (cell < 5.5 ? n1.y : n1.z)))));
+	float hi = cell < 0.5 ? n0.y : (cell < 1.5 ? n0.z : (cell < 2.5 ? n0.w : (cell < 3.5 ? n1.x : (cell < 4.5 ? n1.y : (cell < 5.5 ? n1.z : n1.w)))));
+	float share = max(lo + (hi - lo) * (place - cell), 0.0);
+	float area = share * qa.x * qa.y / sqrt(1.0 + (past > 0.0 ? max(fallen, 0.0) : 0.0) / qa.z);
 	float deep = sqrt(area) + (qa.x - sqrt(qa.x * qa.y)) * exp(-past / qa.w);
 	float thick = max(area / deep, ql.z);
-	float first = clamp(s / qa.y, 0.0, 1.0);
+	float first = clamp((s - begins) / qa.y, 0.0, 1.0);
 	float last = clamp((ql.y - s) / 0.03, 0.0, 1.0); // (0.03: STREAM_TAPER)
 	float nose = sqrt(first * last);
 	return vec2(max(deep * nose, 1.0e-6), max(thick * nose, 1.0e-6));
@@ -2766,16 +2782,19 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 	float t = t0; // the last place read on the way, what f was there and the section's lesser radius
 	float f = 0.0;
 	float least = STREAM_THIN;
+	float thin = STREAM_THIN; // (Stage 174) the lesser radius as it is there: how near the surface can be is by this
 	float t_on = t0; // the step's end, read before its halving, and the same there
 	float f_on = 0.0;
 	float least_on = STREAM_THIN;
+	float thin_on = STREAM_THIN;
 	float lo = t0;
 	float hi = t0;
-	for (int i = 0; i < 144; i++) {
-		float stride = max(STREAM_STEP * abs(sqrt(max(f + 1.0, 0.0)) - 1.0), f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least;
+	for (int i = 0; i < 400; i++) {
+		float stride = max(STREAM_STEP * abs(sqrt(max(f + 1.0, 0.0)) - 1.0) * thin, (f < 0.0 ? STREAM_WITHIN : STREAM_LEAST) * least);
 		float place = halving ? 0.5 * (lo + hi) : (started ? min(t + stride, t1) : t0);
 		vec4 here = stream_at(at, ray_point(o, u, place));
-		float lesser = max(min(here.y, here.z), STREAM_THIN);
+		float lesser_is = min(here.y, here.z);
+		float lesser = max(lesser_is, STREAM_THIN);
 		bool moved = false; // whether the way has come to a new place
 		if (halving) {
 			if ((here.x >= 0.0) == rising) {
@@ -2794,6 +2813,7 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 				t = t_on;
 				f = f_on;
 				least = least_on;
+				thin = thin_on;
 				moved = true;
 			}
 		} else if (!started) {
@@ -2801,6 +2821,7 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 			t = place;
 			f = here.x;
 			least = lesser;
+			thin = lesser_is;
 		} else if ((f < 0.0) != (here.x < 0.0)) {
 			halving = true;
 			halves = 0;
@@ -2810,10 +2831,12 @@ float stream_meet(int at, vec3 o, vec3 u, float after, float before) {
 			t_on = place;
 			f_on = here.x;
 			least_on = lesser;
+			thin_on = lesser_is;
 		} else {
 			t = place;
 			f = here.x;
 			least = lesser;
+			thin = lesser_is;
 			moved = true;
 		}
 		if (moved && !(t < t1)) {
