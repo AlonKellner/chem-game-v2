@@ -498,9 +498,10 @@ def runner_build(os_):
                                                 cwd=ROOT, capture_output=True, text=True, check=True).stdout)
             share = share_of(r, os_, listing)
             print(f"remote: {len(share)} entries on {os_}", flush=True)
-            rx = entries_regex(share) if share else "^$"
+            with open(os.path.join(ROOT, ".ci", "share.txt"), "w") as f:
+                f.write(entries_regex(share) if share else "^$")
             run = "asan-run" if tree == "asan" else "core-run"
-            rc = sh(f"make -s {run} {make_vars(r)} GATE_ARGS=\"--regex '{rx}' --plan-out .ci/plan.json "
+            rc = sh(f"make -s {run} {make_vars(r)} GATE_ARGS=\"--regex @.ci/share.txt --plan-out .ci/plan.json "
                     f"--shards {min(r.get('shards') or SHARDS_MOST[os_], SHARDS_MOST[os_])} --cores {jobs}\"", env)
     else:
         targets = r.get("build") or ["chem_tool"]

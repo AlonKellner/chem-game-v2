@@ -974,7 +974,8 @@ def main(argv):
             elif args[0] == "--jobs":
                 jobs, args = int(args[1]), args[2:]
             elif args[0] == "--regex":
-                regex, args = args[1], args[2:]
+                # (Stage 210) @FILE: the regex a file holds (a remote run's share: too long for a command line)
+                regex, args = (open(args[1][1:]).read().strip() if args[1].startswith("@") else args[1]), args[2:]
             elif args[0] == "--no-cache":
                 use_cache, args = False, args[1:]
             elif args[0] == "--cover":
