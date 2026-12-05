@@ -25,7 +25,8 @@
 //             notch VIEW_QUIET_MS of the clock before); the frames until then are given, unmarked, the pointer still
 //             (no more than WAIT_MOST of them)
 //   "shot":   (Stage 42) a name for a picture of the screen a host takes after the step's last frame
-//   "type":   (Stage 58) text typed on the step's last frame, after its button, a key a character
+//   "type":   (Stage 58) text typed on the step's last frame, after its button, a key a character ((Stage 220) "\n"
+//             Enter, "\b" Backspace, "\u001b" Escape)
 namespace lab {
 
 // (Stage 78) A named thing a scrolled list holds out of sight (the experiments' list: "experiment:<id>", GAME_SPEC

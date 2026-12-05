@@ -71,7 +71,7 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-ED-1 | An in-game editor for benches (arrange, then save) | U1, U2 | `Lab::bench()` round-trips; the author mode saves a `chem-bench/2` | Partial. `Lab::bench()` round-trips (Stage 198, D8); the author mode (T-ED-4) is to come |
+| R-ED-1 | An in-game editor for benches (arrange, then save) | U1, U2 | `Lab::bench()` round-trips; the author mode saves a `chem-bench/2` | Met. `Lab::bench()` round-trips (Stage 198, D8); the author mode arranges a bench and keeps it as a `chem-bench/2` of clean items (Stage 220, D14; its inspector, recorder and panels: T-ED-4's later parts) |
 | R-ED-2 | Tutorials and lessons authored by recording a played run, with checks, reports and results edited in panels | U1, U2 | A recorded tutorial plays to its end in three modes | Unmet |
 | R-ED-3 | Unknowns, seeds, quotas and reports are authored | U2 | The inspector edits ranges, `one_of`, seeds and goals, and previews a student's draw | Partial. The formats exist (seed, ranges, `one_of`, goals); no editor |
 | R-ED-4 | No C++ for content; every format validated against a schema that cannot drift from its loader | U2 | The descriptor tables, strict keys, `chem_tool schema`, and the drift ctests | Partial (Stage 143): every authored format is checked strictly against `lab/schema.hpp`'s tables, its JSON Schema printed (`data/schema/`), and ctests hold the data, the schemas and the loaders to the tables. Species, reactions and new conditions still need C++ or a rebuild |
@@ -127,7 +127,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 | R-TEACH-5 | Accessibility: colour never the only sign; click twins for drags; a screen-reader tree; keyboard play | U2 | `TEACHING.md` §6, tested at a person's pace | Unmet |
 | R-TEACH-6 | Localisation, with decimal commas and generated names | U2 | `TEACHING.md` §7, Spanish first | Unmet |
 | R-TEACH-7 | Deployment to students' machines, including those without compute | U2 | OFF on every path; installers; a web build at OFF | Unmet. A machine without Vulkan or D3D12 shows a blank bench |
-| R-TEACH-8 | A trust page per experiment, generated | U2 | `TEACHING.md` §9; a ctest that every experiment has one | Partial. The data exists (§20, DATA_SOURCES, `why`) |
+| R-TEACH-8 | A trust page per experiment, generated | U2 | `TEACHING.md` §9; a ctest that every experiment has one | **Met (Stage 223).** `lab::trust::page` writes each experiment's page from `data/simplifications.json` (GAME_SPEC §20 as data, each row tagged with what it touches), `data/sources.json`, `data/instruments.json` and its tutorial's `why`; `chem_tool trust` and the experiments' list's "how far to trust it"; ctest `chem_tool_trust` and `lab_tests.trust` (D16). The knobs' parts (what is on, each reason's share, the GPU tier) wait for T-KNOB-3 and the GPU knob |
 | R-TEACH-9 | Timetable fit: each experiment's expected time stated, parts resumable | U2 | Times measured by the person-paced tests | Partial. Save and load exist |
 | R-TEACH-10 | Group work: a shared seed and notebook | U2 | `TEACHING.md` §10 | Unmet |
 | R-TEACH-11 | Pre- and post-lab items | U2 | `predict` as pre-lab (exists); a post-lab item set | Partial |

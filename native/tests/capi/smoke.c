@@ -83,6 +83,12 @@ int main(void) {
 		fprintf(stderr, "the lab was not written as a bench: %s\n", cg_last_error());
 		return 1;
 	}
+	/* Stage 220: its items form, the heat (no item's square) left in its setup */
+	const char *items = cg_lab_bench_items(lab);
+	if (items == NULL || strstr(items, "\"heat\"") == NULL) {
+		fprintf(stderr, "the lab was not written as a bench's items: %s\n", cg_last_error());
+		return 1;
+	}
 	if (cg_lab_command(lab, "{\"do\": \"valve\", \"burner\": \"flame\", \"to\": 1}") != CG_OK || cg_lab_advance(lab, 600) != CG_OK || cg_lab_step(lab) != 600) {
 		fprintf(stderr, "the lab did not run: %s\n", cg_last_error());
 		return 1;
@@ -426,6 +432,17 @@ int main(void) {
 	if (cg_ui_tutorial(ui, &tutorial) != CG_OK || tutorial.state != CG_TUTORIAL_NONE || tutorial.strict != 0) {
 		fprintf(stderr, "the experiment chosen has a tutorial, or the mode did not stay\n");
 		return 1;
+	}
+	/* Stage 220: the author mode: the cup's bench authored, nothing kept yet; an unknown one refused; the cup again */
+	{
+		cg_exports authored;
+		authored.size = sizeof authored;
+		if (cg_ui_authored(ui, "{\"format\": \"chem-experiments/1\", \"experiments\": []}", NULL, NULL) != CG_OK || cg_ui_author(ui, "cup") != CG_OK ||
+				strstr(cg_ui_authored_bench(ui), "\"cup\"") == NULL || cg_ui_take_authored(ui, &authored) != CG_OK || authored.count != 0 ||
+				cg_ui_author(ui, "kettle") != CG_ERR_REFUSED || cg_ui_choose(ui, "cup") != CG_OK) {
+			fprintf(stderr, "the author mode: %s\n", cg_last_error());
+			return 1;
+		}
 	}
 	/* Stage 164: the lab's steps on their own thread: painted while a frame's steps run, collected by the next call */
 	cg_ui_set_threaded(ui, 1, 6.0);

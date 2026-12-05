@@ -1,0 +1,129 @@
+// The author mode's palette (Stage 220, GAME_SPEC §13.11; docs/TDD_220_AUTHOR_MODE.md)
+#include "lab/palette.hpp"
+
+#include "lab/palette_data.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace lab {
+
+using nlohmann::json;
+
+namespace {
+
+std::string spaced(std::string_view id) {
+	std::string out(id);
+	if (out.size() > 3 && out.compare(out.size() - 3, 3, "_aq") == 0) {
+		out.resize(out.size() - 3);
+	}
+	std::replace(out.begin(), out.end(), '_', ' ');
+	return out;
+}
+
+} // namespace
+
+json empty_bench() {
+	return json::parse(palette_data::PALETTE_JSON).at("bench");
+}
+
+std::vector<json> palette(const chem::SpeciesTable &table) {
+	const json data = json::parse(palette_data::PALETTE_JSON);
+	std::vector<json> out(data.at("items").begin(), data.at("items").end());
+	const json &jars = data.at("jars");
+	const auto vessel = [](const json &rule, const std::string &id) {
+		return json{ { "id", id }, { "kind", "vessel" }, { "glassware", rule.at("glassware") }, { "volume_ml", rule.at("volume_ml") }, { "wall", rule.at("wall") },
+			{ "wall_g", rule.at("wall_g") } };
+	};
+	for (const chem::SpeciesDef &s : table.all_species()) {
+		if (s.wall || s.retired || s.charge != 0 || !s.has_thermo) {
+			continue;
+		}
+		const std::string id(s.id);
+		json jar;
+		switch (s.phase) {
+		case chem::Phase::Solid: {
+			const json &r = jars.at("solid");
+			jar = vessel(r, id);
+			jar["contents"] = { { id, { { "g", r.at("g") }, { "particles", r.at("particles") } } } };
+			break;
+		}
+		case chem::Phase::Liquid: {
+			const json &r = jars.at("liquid");
+			jar = vessel(r, id);
+			jar["contents"] = { { id, { { "g", r.at("g") } } } };
+			break;
+		}
+		case chem::Phase::Aqueous: {
+			const json &r = jars.at("aqueous");
+			jar = vessel(r, id);
+			jar["contents"] = { { "water", { { "g", r.at("water_g") } } }, { id, { { "mol", r.at("mol") } } } };
+			char molar[32];
+			std::snprintf(molar, sizeof molar, "%g M", std::round(r.at("mol").get<double>() / (r.at("water_g").get<double>() / 1000.0) * 100.0) / 100.0);
+			jar["label"] = spaced(id) + ", " + molar;
+			break;
+		}
+		case chem::Phase::Gas: {
+			const json &r = jars.at("gas");
+			jar = vessel(r, id);
+			jar["contents"] = { { id, { { "mol", r.at("mol") } } } };
+			break;
+		}
+		}
+		out.push_back(std::move(jar));
+	}
+	return out;
+}
+
+json with_palette(const json &file, const std::vector<json> &entries, std::vector<std::string> &added) {
+	json out = file;
+	if (!out.contains("items") || !out.at("items").is_array()) {
+		out["items"] = json::array();
+	}
+	std::vector<std::string> taken;
+	for (const json &j : out.at("items")) {
+		taken.push_back(j.value("id", ""));
+	}
+	if (out.contains("goals") && out.at("goals").is_array()) {
+		for (const json &g : out.at("goals")) {
+			taken.push_back(g.value("id", ""));
+		}
+	}
+	added.clear();
+	for (const json &e : entries) {
+		const std::string base = e.at("id").get<std::string>();
+		std::string id = base;
+		for (int n = 2; std::find(taken.begin(), taken.end(), id) != taken.end(); ++n) {
+			id = base + std::to_string(n);
+		}
+		json supply = e;
+		supply["id"] = id;
+		supply.erase("at");
+		out.at("items").push_back(std::move(supply));
+		taken.push_back(id);
+		added.push_back(id);
+	}
+	return out;
+}
+
+json without_palette(json bench, const std::vector<std::string> &added, const json &limits) {
+	if (bench.contains("items") && bench.at("items").is_array()) {
+		json kept = json::array();
+		for (const json &j : bench.at("items")) {
+			const std::string id = j.value("id", "");
+			if (!j.contains("at") && std::find(added.begin(), added.end(), id) != added.end()) {
+				continue; // a palette entry nobody took
+			}
+			kept.push_back(j);
+		}
+		bench["items"] = std::move(kept);
+	}
+	bench.erase("limits");
+	if (!limits.is_null()) {
+		bench["limits"] = limits;
+	}
+	return bench;
+}
+
+} // namespace lab

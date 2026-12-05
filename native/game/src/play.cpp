@@ -40,8 +40,8 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 			return false;
 		}
 	}
-	if (what.rfind("experiment:", 0) == 0) {
-		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78)
+	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0) {
+		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78; its trust button, 223)
 	}
 	if (!ui.locate(what, x, y)) {
 		missed = what;
@@ -118,7 +118,7 @@ bool scroll_to(Ui &ui, std::string_view what) {
 	if (what.substr(0, 5) == "item:" && ui.locate("cabinet:scroll", wx, wy)) {
 		// an item scrolled out of the cabinet's sight: the wheel over the cabinet, a row a notch, down then up, no more
 		// notches than there are items to scroll past each way
-		const int most = static_cast<int>(ui.lab().view().items.size()) + 2;
+		const int most = static_cast<int>(ui.lab().view().items.size() + ui.lab().view().supplies.size()) + 2; // (Stage 220: the supplies too)
 		for (const float notch : { 0.8f, 1.25f }) {
 			for (int turned = 0; turned < (notch < 1.0f ? most : 2 * most); ++turned) {
 				ui.zoom(wx, wy, notch);
@@ -279,7 +279,16 @@ bool Play::next(Ui &ui) {
 		ui.pointer(x_, y_, down_);
 	}
 	for (const char c : step.typed) {
-		ui.key(Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(c)));
+		// (Stage 220) a line's end Enter, a backspace Backspace, an escape Escape; the rest the text typed
+		if (c == '\n') {
+			ui.key(Ui::KeyEnter);
+		} else if (c == '\b') {
+			ui.key(Ui::KeyBackspace);
+		} else if (c == '\x1b') {
+			ui.key(Ui::KeyEscape);
+		} else {
+			ui.key(Ui::KeyText, static_cast<uint32_t>(static_cast<unsigned char>(c)));
+		}
 	}
 	frame_ = 0;
 	++at_;
