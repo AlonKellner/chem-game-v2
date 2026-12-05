@@ -13,6 +13,12 @@
   the student's id (asked once in the experiments' list, kept by the Godot host); `chem_tool seed`, `chem_tool verify
   --student`, `cg_ui_student`, `cg_ui_set_student`.
 - An example: the catalogue's `beer_assignment`.
+## 0.217.0 (2026-12-05, Stage 217; the golden records made again after Stage 195)
+
+- `docs/TDD_217_GOLDEN_AFTER_195.md` (a fix to main). No code changes. Stage 204's golden records were made on a
+  build without Stage 195 (a gas 6 % a step, approved), which landed beside them: 14 of the 72 moved beyond their
+  readings' resolution on main, all Stage 195's (main with its merge reverted plays them digest for digest). Made
+  again with the user's approval; `verify_golden.*` all pass.
 
 ## 0.211.0 (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
 
