@@ -40,7 +40,7 @@ written under a lock, so gates in several worktrees share what passed.
       binary's median), with every key and the binaries' contents; nothing run
   gate_cache.py ctest BUILD_DIR --plan PLAN --index I [--jobs N] [--results-out FILE]
       (Stage 191) shard I of PLAN, on a kit of the tree it was made on (its binaries, environment and level checked)
-  gate_cache.py merge-state [--plan PLAN] [--summary MD] RESULTS...
+  gate_cache.py merge-state [--plan PLAN]... [--summary MD] RESULTS...
       (Stage 191) shards' --results-out files into this machine's cache, history and costs; fails when an entry
       failed or (with PLAN) never ran
   gate_cache.py step NAME --inputs PATH... -- COMMAND...
@@ -813,9 +813,9 @@ def merge_state(files, plan_path=None, summary=None):
                 failed.append(n)
         times.update(r["times"])
     missing = []
-    if plan_path:
-        plan = json.load(open(plan_path))
-        missing = [n for shard in plan["shards"] for n in shard if n not in ran]
+    for path in ([plan_path] if isinstance(plan_path, str) else plan_path or []):
+        plan = json.load(open(path))
+        missing += [n for shard in plan["shards"] for n in shard if n not in ran]
     slowest = sorted(times.items(), key=lambda kv: -kv[1])[:10]
     print(f"gate_cache: merged {len(results)} results: {len(ran)} entries ran, {len(failed)} failed"
           + (f", {len(missing)} of the plan's never ran" if missing else "") + f"; {sum(times.values()):.0f} s summed",
@@ -1000,10 +1000,10 @@ def main(argv):
             return write_plan(plan_out, select(argv[1], jobs, regex, use_cache, limits, budget, cover), max(shards, 1), cores)
         return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover, results_out, local)
     if argv[0] == "merge-state" and len(argv) >= 2:
-        args, plan_path, summary, files = argv[1:], None, None, []
+        args, plan_path, summary, files = argv[1:], [], None, []
         while args:
-            if args[0] == "--plan":
-                plan_path, args = args[1], args[2:]
+            if args[0] == "--plan":  # (Stage 224) one an OS's share
+                plan_path, args = plan_path + [args[1]], args[2:]
             elif args[0] == "--summary":
                 summary, args = args[1], args[2:]
             else:
