@@ -57,6 +57,8 @@ The protocol: `docs/WORKFLOW.md`.
 make check                      # the engine-free build, then every ctest entry
 make check AREA=core            # core | lab | all
 make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
+make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp": one file); a filter builds its binary alone (Stage 190)
+make lab-tests                  # one binary built (chem-tests, chem-tool too), not the whole tree
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate

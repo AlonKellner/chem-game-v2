@@ -274,6 +274,7 @@ if(CHEM_BUILD_TESTS)
     target_include_directories(chem_tests PRIVATE tests/support datagen)
     chem_repo_root_at_run_time(chem_tests)
     chem_apply_flags(chem_tests NO_CONVERSION)
+    chem_test_flags(chem_tests) # (Stage 190) its own code lighter than the libraries' (cmake/fp.cmake)
     # One ctest entry for each source file of a test binary (its test cases, by doctest's source-file
     # filter): ctest runs them side by side, and the gate's cache keeps each apart. And one that fails if a
     # test case is in a file no entry runs.
@@ -384,6 +385,7 @@ if(CHEM_BUILD_TESTS)
     target_include_directories(lab_tests PRIVATE tests/support)
     chem_repo_root_at_run_time(lab_tests)
     chem_apply_flags(lab_tests NO_CONVERSION)
+    chem_test_flags(lab_tests) # (Stage 190) its own code lighter than the libraries' (cmake/fp.cmake)
     chem_add_cases(lab_tests ${LAB_TEST_SOURCES})
 
     # Data that breaks a conservation law does not build: chem_datagen refuses

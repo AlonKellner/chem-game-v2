@@ -1,5 +1,20 @@
 # GAME_SPEC version history
 
+## 0.190.0 (2026-12-04, Stage 190; cheaper rebuilds)
+
+- `docs/TDD_190_CHEAPER_REBUILDS.md` (the redesign's T-DEV-6). **No behaviour changes**: the libraries and the tools
+  are built as they were. The test binaries' own code at -O1 with line tables (`CHEM_TEST_OPT`, `CHEM_TEST_DEBUG`;
+  their compile was 62 % of a tree's, now a quarter cheaper; at -O0 the tests ran up to four times as slow, at -O1 as
+  at -O3). The renderer's key from one unit (`renderer_key.cpp`) and its generated header written only when it
+  changes: an optics edit no longer rebuilds 15 screen units. `make lab-tests`, `chem-tests`, `chem-tool` (one binary),
+  and `make check LTC=`/`LSF=` (lab_tests' filters); a filter builds its binary alone. The roadmap's T-DEV-11 (Stage
+  197: `make run` opens the game at once).
+- **The gates' ctest ran nothing past 1,500 entries**: `tools/gate_cache.py` named its entries in one regular
+  expression; past about 1,500 names ctest found it too big, ran no test and returned 0. Main's verification ran no
+  release entry from 2026-12-03 11:28 on (about twenty verifications, each "ok"). The entries now go by a file of their
+  names (`--tests-from-file`; `tools/impact.py`'s coverage runs alike), and a run fails when an entry it asked for did
+  not run.
+
 ## 0.189.1 (2026-12-05, Stage 188; a lab copied cheaply, supplies as patterns)
 
 - `docs/TDD_188_COPIES.md` (GAME_SPEC §13, Save and load, Supplies; the redesign's T-LAB-4). **No behaviour changes:**

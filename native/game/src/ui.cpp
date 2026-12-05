@@ -533,7 +533,7 @@ bool Ui::add_pictures(std::string_view text, std::string &why) {
 			why = "the pictures are not \"chem-pictures/1\"";
 			return false;
 		}
-		if (j.value("renderer", "") != RENDERER_KEY) {
+		if (j.value("renderer", "") != renderer_key()) {
 			return true; // (Stage 86) another renderer's pictures (or a file older than the key): none is this one's
 		}
 		for (const json &p : j.at("pictures")) {
@@ -565,7 +565,7 @@ std::string Ui::pictures() {
 		list.push_back({ { "key", key }, { "w", p.w }, { "h", p.h }, { "rgb", to_base64(p.rgb) } });
 	}
 	impl_->pictures_new = false;
-	return json{ { "format", "chem-pictures/1" }, { "renderer", RENDERER_KEY }, { "pictures", list } }.dump();
+	return json{ { "format", "chem-pictures/1" }, { "renderer", renderer_key() }, { "pictures", list } }.dump();
 }
 
 bool Ui::pictures_changed() const {
@@ -593,7 +593,7 @@ std::string Ui::picture_keys() const {
 	for (const ItemView &s : impl_->view.supplies) {
 		list.push_back({ { "id", s.id }, { "key", Impl::picture_key(s) } });
 	}
-	return json{ { "format", "chem-picture-keys/1" }, { "renderer", RENDERER_KEY }, { "supplies", list } }.dump();
+	return json{ { "format", "chem-picture-keys/1" }, { "renderer", renderer_key() }, { "supplies", list } }.dump();
 }
 
 bool Ui::capture_picture(const std::string &supply) {

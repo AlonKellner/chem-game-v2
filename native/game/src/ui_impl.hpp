@@ -21,7 +21,6 @@
 #include "lab/conditions.hpp"
 #include "lab/bent_demo.hpp"
 #include "lab/prism_demo.hpp"
-#include "lab/renderer_key.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
@@ -53,6 +52,11 @@ namespace lab {
 using json = nlohmann::json;
 
 inline namespace ui_impl {
+
+// (Stage 190) the renderer's key (RENDERER_KEY, generated from the files a supply's picture is rendered by), from one
+// translation unit, renderer_key.cpp: the generated header moves with every optics edit, and included here it rebuilt
+// every screen unit
+const char *renderer_key();
 
 struct Rect {
 	float x = 0, y = 0, w = 0, h = 0;

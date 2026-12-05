@@ -25,3 +25,20 @@ function(chem_apply_flags target)
         CXX_STANDARD_REQUIRED ON
         CXX_EXTENSIONS OFF)
 endfunction()
+
+# (Stage 190) The tests' own translation units, lighter than the libraries': the tests call the game's code, built at
+# -O3 in its libraries, and their own code is checks and set-up. Their compile was 62 % of a build's CPU (Stage 190's
+# measure). CHEM_TEST_OPT and CHEM_TEST_DEBUG (RelWithDebInfo only; the sanitizers' tree keeps its own -O2 -g):
+# empty, the libraries' flags.
+set(CHEM_TEST_OPT "-O1" CACHE STRING "The test binaries' own optimisation (RelWithDebInfo), e.g. -O0, -O1; empty: -O3")
+set(CHEM_TEST_DEBUG "-gline-tables-only" CACHE STRING "The test binaries' own debug info (RelWithDebInfo); empty: -g")
+function(chem_test_flags target)
+    if(NOT MSVC)
+        if(CHEM_TEST_OPT)
+            target_compile_options(${target} PRIVATE $<$<CONFIG:RelWithDebInfo>:${CHEM_TEST_OPT}>)
+        endif()
+        if(CHEM_TEST_DEBUG)
+            target_compile_options(${target} PRIVATE $<$<CONFIG:RelWithDebInfo>:${CHEM_TEST_DEBUG}>)
+        endif()
+    endif()
+endfunction()
