@@ -282,6 +282,10 @@ doc::Runs worded(const json &c) {
 
 } // namespace
 
+doc::Runs procedure_worded(std::string_view command_json) {
+	return worded(parsed(command_json));
+}
+
 bool procedure_reads(std::string_view command_json) {
 	const json c = parsed(command_json);
 	const std::string kind = str(c, "do");

@@ -259,6 +259,9 @@ public:
 	// (Stage 205) what was done to the lab shown (its journal's procedure, and a resume's before it): what a lab report's
 	// procedure is written from (lab/procedure.hpp)
 	std::vector<ProcedureEntry> procedure() const;
+	// (Stage 205, GAME_SPEC §13.9) the lab report as the screen stands (lab/report_doc.hpp: its writers), from what it
+	// holds and its procedure
+	doc::Document lab_report() const;
 	std::string take_replay_asked();
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {

@@ -52,6 +52,8 @@ struct ProcedureLine {
 	doc::Runs runs;
 };
 std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &procedure);
+// one command in words, as a step of its own ("tared balance")
+doc::Runs procedure_worded(std::string_view command_json);
 // the lab's clock as a report writes it: m:ss, or h:mm:ss past an hour
 std::string clock_text(int64_t ticks);
 
