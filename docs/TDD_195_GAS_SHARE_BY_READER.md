@@ -110,7 +110,7 @@ instrument's resolution:
 | 195.1 | The gas share as a limit of its own (`GuideLimits::gas`, `g` scales); the survey at g3, g10 | Done |
 | 195.2 | The pump exemption; the vapour rule; the survey of the rule as built | Done |
 | 195.3 | Tests; the journal's record; the schema; the full suite (release: 1710 of 1710 once the two records were made again); the sanitizers' chem_tests (518 of 518, the long entries among them) | Done |
-| 195.4 | The user's approval of the behaviour change and sign-off | |
+| 195.4 | The user's approval of the behaviour change and sign-off | Done: "Approved, land 195 and proceed" (2026-12-05) |
 
 ## Open
 
