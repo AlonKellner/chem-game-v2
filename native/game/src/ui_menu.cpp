@@ -217,6 +217,10 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 	}
 	for (int j = 0; j < static_cast<int>(menu_shown.size()); ++j) {
 		const std::optional<Rect> row = menu_row(j);
+		if (row && !trust_data.simplifications.empty() && trust_button(*row).has(x, y)) {
+			trust_asked(menu_shown[static_cast<size_t>(j)]); // (Stage 223)
+			return true;
+		}
 		const Experiment &e = catalogue[static_cast<size_t>(menu_shown[static_cast<size_t>(j)])];
 		if (row && e.scene.empty() && author_row_button(*row).has(x, y)) {
 			// (Stage 220) its bench authored: the file as the catalogue gives it (an authored one's, kept under its name)
@@ -239,6 +243,35 @@ auto Ui::Impl::menu_press(float x, float y) -> bool {
 		set_menu(false); // a press elsewhere closes it, and does nothing else
 	}
 	return true; // (on the panel, its field or between its rows: nothing)
+}
+
+// (Stage 223) an experiment's trust page, queued for the host as an export: in each document format the export panel
+// has chosen (HTML where none is)
+auto Ui::Impl::trust_asked(int k) -> bool {
+	const Experiment &e = catalogue[static_cast<size_t>(k)];
+	trust::Experiment x{ e.id, e.title, e.summary, e.bench, e.tutorial, e.scene, e.bench_path, e.tutorial_path };
+	doc::Document d;
+	std::string why;
+	if (!trust::page(x, trust_data, lab.held->tables(), d, why)) {
+		message = "its trust page: " + why;
+		return false;
+	}
+	std::vector<std::string> formats;
+	for (int f = 0; f < EXPORT_FORMAT_COUNT; ++f) {
+		const std::string_view name = EXPORT_FORMATS[f];
+		if (export_on[static_cast<size_t>(f)] && std::find(std::begin(doc::REPORT_FORMATS), std::end(doc::REPORT_FORMATS), name) != std::end(doc::REPORT_FORMATS)) {
+			formats.emplace_back(name);
+		}
+	}
+	if (formats.empty()) {
+		formats.emplace_back("html");
+	}
+	asked_exports.clear();
+	for (const std::string &f : formats) {
+		asked_exports.push_back(exports::File{ "trust_" + e.id + "." + f, doc::written(d, f) });
+	}
+	message = "how far to trust \"" + e.title + "\": its page saved as " + std::to_string(asked_exports.size()) + (asked_exports.size() == 1 ? " file" : " files");
+	return true;
 }
 
 auto Ui::Impl::paint_menu() -> void {
@@ -296,6 +329,9 @@ auto Ui::Impl::paint_menu() -> void {
 		const Rect row = *at;
 		rect_fill(row, k == shown_k ? BUTTON_ON : BUTTON);
 		text(row.x + 12, row.y + 26, e.title, INK, 19);
+		if (!trust_data.simplifications.empty()) {
+			button(trust_button(row), "how far to trust it", false, 14); // (Stage 223)
+		}
 		if (e.scene.empty()) {
 			button(author_row_button(row), "author", false, 15); // (Stage 220) its bench authored
 		}

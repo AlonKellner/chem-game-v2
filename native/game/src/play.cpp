@@ -40,8 +40,8 @@ bool tap(Ui &ui, const std::string &what, std::string &missed) {
 			return false;
 		}
 	}
-	if (what.rfind("experiment:", 0) == 0) {
-		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78)
+	if (what.rfind("experiment:", 0) == 0 || what.rfind("trust:", 0) == 0) {
+		scroll_to(ui, what); // a row of the list scrolled out of sight is scrolled to, as a hand does (Stage 78; its trust button, 223)
 	}
 	if (!ui.locate(what, x, y)) {
 		missed = what;

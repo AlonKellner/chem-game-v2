@@ -127,7 +127,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 | R-TEACH-5 | Accessibility: colour never the only sign; click twins for drags; a screen-reader tree; keyboard play | U2 | `TEACHING.md` §6, tested at a person's pace | Unmet |
 | R-TEACH-6 | Localisation, with decimal commas and generated names | U2 | `TEACHING.md` §7, Spanish first | Unmet |
 | R-TEACH-7 | Deployment to students' machines, including those without compute | U2 | OFF on every path; installers; a web build at OFF | Unmet. A machine without Vulkan or D3D12 shows a blank bench |
-| R-TEACH-8 | A trust page per experiment, generated | U2 | `TEACHING.md` §9; a ctest that every experiment has one | Partial. The data exists (§20, DATA_SOURCES, `why`) |
+| R-TEACH-8 | A trust page per experiment, generated | U2 | `TEACHING.md` §9; a ctest that every experiment has one | **Met (Stage 223).** `lab::trust::page` writes each experiment's page from `data/simplifications.json` (GAME_SPEC §20 as data, each row tagged with what it touches), `data/sources.json`, `data/instruments.json` and its tutorial's `why`; `chem_tool trust` and the experiments' list's "how far to trust it"; ctest `chem_tool_trust` and `lab_tests.trust` (D16). The knobs' parts (what is on, each reason's share, the GPU tier) wait for T-KNOB-3 and the GPU knob |
 | R-TEACH-9 | Timetable fit: each experiment's expected time stated, parts resumable | U2 | Times measured by the person-paced tests | Partial. Save and load exist |
 | R-TEACH-10 | Group work: a shared seed and notebook | U2 | `TEACHING.md` §10 | Unmet |
 | R-TEACH-11 | Pre- and post-lab items | U2 | `predict` as pre-lab (exists); a post-lab item set | Partial |
