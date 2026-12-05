@@ -33,6 +33,15 @@ std::string notebook_csv(const LabView &view);
 // a row a moment (the entries of one step), a column a label (in the order first written); the time in seconds first
 std::string notebook_wide_csv(const LabView &view);
 
+// (Stage 205) a notebook entry as the exports read it: its source ("instrument", "truth", "written"), what its
+// instrument states of it (none: none), and its value as the screen shows it
+struct EntryRead {
+	std::string source;
+	std::optional<Stated> stated;
+	std::string shown;
+};
+EntryRead entry_read(const LabView &view, const NoteEntry &e);
+
 // ---- a plot: what the notebook's plot shows, its points already transformed (ln, 1/)
 struct Plot {
 	std::string x_label, y_label; // as the axes are titled ("time (s)", "ln conc (M)")
