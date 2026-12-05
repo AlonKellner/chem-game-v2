@@ -12,6 +12,7 @@
 #include <array>
 #include <cmath>
 #include <bit>
+#include <cstdio>
 #include <cstdlib>
 #include <cstdint>
 #include <utility>
@@ -836,6 +837,11 @@ void Simulation::react(bool again) {
 					guide_short_[c] = 1;
 				}
 			}
+			if (static const char *dbg = std::getenv("CHEM_DEBUG_REACT"); dbg != nullptr && world_.cell_name(cell) == dbg) { // (probe)
+				std::fprintf(stderr, "react h %.4f again %d %.*s wanted %.1f asked %lld size %lld most %lld reached %lld remainder %.2f factor %.3g\n", step_seconds_, again ? 1 : 0,
+						static_cast<int>(reaction.id().size()), reaction.id().data(), forward ? wanted : -wanted, static_cast<long long>(asked), static_cast<long long>(size), static_cast<long long>(most),
+						static_cast<long long>(reached), remainder, factor);
+			}
 			if (size == 0) {
 				if (surface && born > 0 && have > 0) { // (Stage 125) nuclei alone: more particles of what is there
 					world_.set_particles(cell, kinetics.in, state.particles[in] + born);
@@ -966,6 +972,10 @@ void Simulation::close_rates() {
 		if (began.driver > 0.0 && began.wanted != 0.0 && slot < reaction_remainder_.size()) {
 			const double ratio = std::clamp(began.ended / began.driver, 0.0, 3.0);
 			reaction_remainder_[slot] += began.wanted * (ratio - 1.0) / 2.0;
+			if (static const char *dbg = std::getenv("CHEM_DEBUG_REACT"); dbg != nullptr && world_.cell_name(CellId{ began.cell }) == dbg) { // (probe)
+				std::fprintf(stderr, "close %.*s began %.4g ended %.4g ratio %.4f correction %.1f\n", static_cast<int>(reactions_[r].id().size()), reactions_[r].id().data(), began.driver, began.ended, ratio,
+						began.wanted * (ratio - 1.0) / 2.0);
+			}
 		}
 	}
 }

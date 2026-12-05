@@ -225,12 +225,17 @@ auto Lab::Impl::set_stirring() -> void {
 			}
 			x.settles = weight > 0.0 && depth > 0.0 ? (fall / weight) / (depth * 1e-2) : 0.0;
 		}
-		x.swirl = std::min(x.swirl * keeps + (turning ? STIR_WATTS * SWIRL_SECONDS * (1.0 - keeps) : 0.0), x.swirl_most);
+		// (Stage 213) the swirl goes toward what the turning holds it at exponentially over the step: what the step
+		// dissipates is its mean over the step, not its end's (a cup's ice melted by a stirrer spinning up took the end's
+		// pace for the whole of a long step, and led short steps' by a quarter)
+		const double toward = turning ? STIR_WATTS * SWIRL_SECONDS : 0.0, span = sim->step_seconds() / SWIRL_SECONDS;
+		const double mean = std::min(toward + (x.swirl - toward) * (span > 0.0 ? (1.0 - keeps) / span : 1.0), x.swirl_most);
+		x.swirl = std::min(x.swirl * keeps + toward * (1.0 - keeps), x.swirl_most);
 		if (x.swirl < 1e-9) {
 			x.swirl = 0.0;
 		}
 		// what the turning dissipates, which mixes a layered column as far as it pays (§6, Stage 49)
-		world().set_stirring(x.cell, x.swirl / SWIRL_SECONDS);
+		world().set_stirring(x.cell, x.swirl > 0.0 ? mean / SWIRL_SECONDS : 0.0);
 		if (!(solid > 0.0)) {
 			x.suspended = 0.0;
 			continue;
