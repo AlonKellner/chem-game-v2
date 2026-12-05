@@ -1,0 +1,45 @@
+# (Stage 212, docs/WORKFLOW.md "CI") The game on the platforms its tests do not run on by default (the user,
+# 2026-12-05: "Linux/macOS as the default for tests, and a smaller smoke test for each of the other possible OSs").
+# Windows x64: the engine-free build (clang, the Mac's flags), a few entries and the demo against its record; the
+# Godot extension built and the Godot suite headless. Linux x64: the extension and the Godot suite (its engine-free
+# checks are the remote runs' and the determinism probe's).
+name: smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "smoke/**"]
+
+concurrency:
+  group: smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: tools
+        run: |
+          choco install -y --no-progress ninja > /dev/null
+          echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
+          "C:/Program Files/LLVM/bin/clang++.exe" --version | head -1
+          cmake --version | head -1
+      - name: build
+        run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON 2>&1 | tail -20
+          cmake --build native/build-core -j 4 -- -k 0 2>&1 | tee .build.txt | grep -E 'error|FAILED' | head -200
+          exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-build-log
+          path: .build.txt
+          retention-days: 7
