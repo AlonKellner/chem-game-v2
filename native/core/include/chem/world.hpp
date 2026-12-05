@@ -234,8 +234,7 @@ struct CellMeta {
 	bool gravity = false;
 	// (Stage 174, GAME_SPEC §6, The air between) A cell its liquid only passes through: the air between a pouring lip
 	// or a tip and the vessel under it, where what has left is until it lands. What it holds as a step ends is the
-	// flow of those steps, not a state of its own: the step's guide leaves its liquid out, as a cell's whose drain
-	// takes all of it each step.
+	// flow of those steps, not a state of its own: the step's guide does not measure it (Simulation::changed).
 	bool passing = false;
 	// (Stage 100, GAME_SPEC §6, Tubes: a liquid's end pulls) The reservoir of the surface's work (one a world, made with
 	// its first tube; at WORK_KELVIN): what wetting the glass gives a liquid's end as it moves along a tube, and takes

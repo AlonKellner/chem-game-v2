@@ -1,5 +1,7 @@
 // amounts, pours, stirring, swirls, landings, surfaces, flames, thermometers (Stage 120: lab.cpp split by area, docs/TDD_120_LAB_SPLIT.md; GAME_SPEC §13)
 #include "lab_impl.hpp"
+
+#include <cstdlib>
 #include "lab/reasons.hpp"
 
 namespace lab {

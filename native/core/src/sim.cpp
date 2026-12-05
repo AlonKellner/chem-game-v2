@@ -3286,10 +3286,6 @@ void Simulation::guide_after() {
 	guide_conductance_.assign(cells, 0.0);
 	guide_drained_.assign(cells, 0);
 	guide_mouthed_.assign(cells, 0);
-	for (size_t c = 0; c < cells; ++c) {
-		// (Stage 174) a cell its liquid only passes through (the air of a pour): the same
-		guide_drained_[c] = world_.meta(CellId{ static_cast<int32_t>(c) }).passing ? 1 : 0;
-	}
 	const std::span<const Edge> edges = world_.edges();
 	for (const Edge &e : edges) {
 		// a cell whose drain takes all its liquid each step (a condenser's outlet): what liquid it holds as a step
@@ -3500,14 +3496,17 @@ void Simulation::guide_after() {
 		const bool same = world_.revision(id) == g.revision;
 		// (Stage 168) the species it held as the step began or holds now, in order: every other is nought in both, and
 		// adds nothing to a sum, changed by nothing
-		const bool measured = !g.reservoir && !world_.meta(id).reservoir && (group >= 0 || !same);
+		// (Stage 174) a cell its matter only passes through (the air of a pour) is measured by nothing: what it holds
+		// as a step ends is those steps' flow, no state of its own (the cells it runs from and into are measured)
+		const bool passing = world_.meta(id).passing;
+		const bool measured = !g.reservoir && !world_.meta(id).reservoir && !passing && (group >= 0 || !same);
 		if (measured && !same) {
 			const std::vector<int32_t> &holds = present(id).species;
 			guide_either_.clear();
 			std::set_union(g.present.begin(), g.present.end(), holds.begin(), holds.end(), std::back_inserter(guide_either_));
 		}
 		const std::vector<int32_t> &either = same ? g.present : guide_either_;
-		if (group >= 0 && !g.reservoir && !world_.meta(id).reservoir) {
+		if (group >= 0 && !g.reservoir && !world_.meta(id).reservoir && !passing) {
 			const std::vector<int64_t> &now = same ? g.amount : world_.snapshot_cell(id).amount;
 			const size_t most = std::min({ now.size(), g.amount.size(), species });
 			for (const int32_t sp : either) {
@@ -3537,7 +3536,7 @@ void Simulation::guide_after() {
 				}
 			}
 		}
-		if (g.reservoir || world_.meta(id).reservoir || same) {
+		if (g.reservoir || world_.meta(id).reservoir || passing || same) {
 			continue;
 		}
 		const auto note = [&](double share, int32_t sp) {

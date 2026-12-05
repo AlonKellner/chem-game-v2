@@ -1,34 +1,35 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 174; drops: a tip under its stream's rate delivers by the drop, and a drop is seen)
+## Unreleased (2026-12-04, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
 
-- `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops, §12.3 A drop; the roadmap's T-LIQ-3, R-LIQ-3). **What leaves an
-  outlet's tip or a pouring lip slowly leaves in whole drops; no record moves** (no session's is of an outlet or a
-  hand's pour; every tutorial's checks hold).
+- `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops and The air between, §12.3 The air between, §13 A hand's pace, §6;
+  the roadmap's T-LIQ-3, R-LIQ-3). **What leaves an outlet's tip or a pouring lip is in the air for its fall, and
+  lands; under a stream's rate it leaves in whole drops. No session's record moves** (none is of an outlet or a
+  hand's pour; a script's pour is as it was; every tutorial's checks hold).
   - The laws, pure, each held to its source (`lab/drops.hpp`, `data/drops.json`, `docs/DATA_SOURCES.md` "Drops
     (Stage 174)"): a tip's drop by Tate's law with Lando and Oakley's fit of Harkins and Brown (a stalagmometer's
     74.36 mg drop of water to half a percent), dripping or a stream by Clanet and Lasheras's Weber number, a
     stream's length before it breaks by Weber's law at Lienhard and Day's water, the drops a thread breaks into by
-    Rayleigh's relation.
-  - **In the simulation** (the lab's; the kernel as it was): under its stream's rate a tip's law is owed to the
-    drop that hangs; a drop that is whole leaves, falls and lands as one transfer. A burette's tap barely open
-    delivers 0.043 mL at a time; a pour by hand begins and ends in drops of 0.07 mL (a lip's rim its liquid's own
-    capillary length: chosen, not measured). Saved and digested where a drop hangs or falls.
-  - **In the picture**: at a tip of glass the drop that hangs (a ball of what is owed, growing); at a lip no
-    ball: what is owed stands out over the lip as the vessel's own liquid, and is drawn back when nothing passes;
-    drops in the air where their fall puts them, and a thin stream's foot broken into drops where its length
-    ends, an outlet's and a hand's: balls of the liquid at their true size, a closed form of the lab's clock.
-  - **The air between** (after the user's look, 2026-12-04): a stream is kept as it left (when it began and ended
-    at its tip) and drawn where its liquid is: begun, its front falls from the lip to the surface; ended, it ends
-    at the lip and its last falls on from its top. What it passes is the receiving vessel's at once, as before.
-  - **Let go, a hand turns back slowly while its liquid runs** (0.05 of the tilt a second; 1.67 before): the
-    stream dies away by its law at each angle, through drops, and then the vessel is upright fast.
-  - A stream's steps in both tracers are by its section as it is (past a cut stream's end a step went over the
-    stream), 320 a stretch and 400 turns.
-- New: `lab/drops.hpp`, `data/drops.json`; `ItemView::drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `falling`,
-  `streamed`, `breaks_cm`, `viscous_cm`; a save's item `drops` (written where a drop hangs or falls) and `streamed`
-  (where a stream is in the air; not digested); `trace::Stream` with no place it leaves is a ball, and
-  `trace::stream` takes where along its path it ends.
+    Rayleigh's relation. A lip's drop: its liquid's capillary length its rim (0.07 mL of water: chosen, not
+    measured).
+  - **One model** (`lab/stream.hpp`, `Lab::Impl::aired`, `Item::aloft`; after the user's looks, 2026-12-04): a
+    stream's lengths and drops alike leave their vessel for a cell of the air (`CellMeta::passing`) in the step
+    they leave, and land from it when their fall along the stream's own path is over. The vessel under a pour
+    gains nothing until its front has landed; a burette's tap barely open delivers 0.043 mL at a time; a pour
+    ended with liquid in the air lands all the same; a lip holds a film too thin to make a drop a second.
+  - **In the picture**: only what the lab has in the air. A stream's stretch along its path from its last bit to
+    its first, as wide along it as what left when (`trace::stream` takes where it begins and ends, and a profile);
+    a tip's drop that hangs and falls; at a lip what is owed standing out over it, and let go, on the stream's own
+    path; a thin stream's foot broken into drops that grow out of its end. At a hundredth of the clock's speed
+    every motion is a fraction of a pixel a frame.
+  - **A hand's pour** is by the lab's clock: from its first drop, all that is in the vessel in five seconds, a
+    smooth step of flow up for 2.5 s and down for 2.5 s, the vessel turned to the tilt its law gives the rate
+    meant (`Lab::pour_tilt`); let go, the stream dies away over 0.6 s the same way.
+  - A stream's steps in both tracers are by its section as it is, 320 a stretch and 400 turns.
+- New: `lab/stream.hpp`, `lab/drops.hpp`, `data/drops.json`; `Lab::pour_tilt`; `ItemView::aloft`, `lands_into`,
+  `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
+  `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
+
 ## 0.181.0 (2026-12-04, Stage 181; the digest made from the records: every digest made again, no reading moved)
 
 - `docs/TDD_181_DIGEST.md` (GAME_SPEC §13 The digest, §18 D4, D6; the redesign's T-LAB-2, its second part).

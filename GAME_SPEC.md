@@ -63,7 +63,7 @@ solution, then recover pure water and grow copper sulfate crystals.
     cell's temperature 0.5 K where its matter changed too (heat alone is the network's, solved over the step: §5); a
     species' amount 2 % of the larger of it before and after (an amount under a millionth of the cell's matter, or
     under 1000 quanta, held to that instead; a vessel's column of layers, both its sides if split, as one vessel; a
-    drain's every-step liquid not counted) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is
+    drain's every-step liquid not counted; a passing cell, §6, Stage 174, not measured) (Stage 161, `docs/TDD_161_READ.md`: a half, where the species is
     condensed in a cell that took liquid from an outlet or an overflow in the step and no rate read it: no rated
     reaction with a rate in it, no circuit's step, nothing given by an outlet, not sealed, nothing the closure
     moved. The 2 % is there because a rate is taken as the cell stood when the step began; what a burette lets
@@ -502,6 +502,10 @@ the upper cell's solids the liquid takes with it its own share of what it **carr
 share from 0 to 1, what is suspended in it; all of them through an upside-down vessel's mouth), and
 solids run down **by themselves** at a rate of their own (their own volume a second: sediment over
 a lip), liquid or none. The rates and the share are set between steps by whoever owns the drain.
+**A passing cell** (Stage 174: `CellMeta::passing`) is one its liquid only passes through: the air between a
+pouring lip or a tip and the vessel under it (§11, The air between), filled down one drain and emptied down
+another. What it holds as a step ends is the flow of those steps and no state of its own: the step's guide (§3)
+does not measure it (the cells it runs from and into are measured, as any drain's).
 
 **Work** (Stage 32). An edge may have a **power**: that much energy a second crosses it from one
 end to the other whatever their temperatures. It is work, not heat: its source is a reservoir so
@@ -2223,39 +2227,50 @@ or thin stream forms drops, both in animation and in simulation, each drop shoul
   12 for most streams, Lienhard and Day's water 11.5), a viscous liquid's further; beyond it it is drops, each one
   wavelength of the thread's fastest disturbance (Rayleigh: `ka = 0.697`, 9.02 radii long), 1.89 of the thread's
   radius.
-- **In the simulation** (the lab's: `Lab::Impl::dripped`; the kernel's drain is as it was). An outlet's tip (a
-  burette's, a pipette's, a funnel's stem) and a held vessel's pouring lip let their liquid go by a law (§13: the
-  tap's orifice under its head; the lip's weir). While that law passes less than the tip's stream's rate, nothing
-  runs down the drain: what the law passes is **owed** to the drop that hangs, and when what is owed comes to a
-  drop's volume the drop **leaves**, falls for as long as a fall from the tip to the liquid under it takes, and
-  **lands**: one transfer down the drain, the whole drop in the step it lands in. Until it lands its matter is its
-  source's (the drop that hangs, and the drops in the air, are of the vessel they left: nothing is anywhere twice
-  or nowhere). At the stream's rate and over it, all the law passes runs, and the drop that hung with it. So:
-  - a tip's rim, where its drop hangs, is its bore and a millimetre of glass each side (a design number: a
-    burette's tip some 3 mm across, a drop of 0.043 mL of water; a funnel's stem's 0.13 mL); a lip's is its
-    liquid's capillary length (above: 0.07 mL of water), and it streams from 1.7 mL/s or so;
-  - a burette's tap barely open delivers a drop at a time and the flask under it gains nothing between; opened
-    past 0.36 mL/s it streams; in all it delivers what its law passes, to the drop that hangs;
-  - a pour by hand begins and ends in drops: under 1.7 mL/s or so of water its lip drips. What is owed at a lip
-    does not hang there as a drop: it is the liquid standing out over the lip (§12.3), and once nothing passes the
-    lip (its liquid under it again) it is drawn back behind it within a fifth of a second (`LIP_BACK_S`): the
-    vessel's still, none of it landing. At a tip of glass what hangs, hangs;
-  - a step longer than a drop takes to form lets several go together, and one longer than their fall lands them
-    in it: at any speed of the clock the same drops, counted (a drop is no event: it shortens no step);
-  - a filter crucible's frit and a script's pour (an amount at the vessel's own rate) are as they were;
-  - saved (`drops`: what is owed, and each drop in the air with when it left and when it lands) and digested, only
-    where a drop hangs or falls: a lab with none saves and digests as before.
-- **The air between** (the user, 2026-12-04: "when I start pouring I want the stream to start high and animate as
-  it gets lower, when the flow stops I want it to stop at the top and the rest of the air suspended shape to
-  continue falling ... the flow input should not affect a liquid section which is far from the lip"). A stream
-  is kept **as it left** its tip or its lip (`Item::streamed`): when it began there, when it ended there (or that
-  it runs still), the rate it last ran at, and a lip's head as it last ran. One that has ended is kept until its
-  last has had its fall (a fall from rest from the tip to the liquid under it: longer than its own), eight of a
-  tip at the most. What is seen in the air is by these (§12.3). **What a stream passes is the vessel under it's
-  in the step it leaves**, as before this stage: the record is of where the liquid is seen, and nothing the
-  simulation reads (saved as an item's `streamed`, with a stream in the air only; not digested). So a stream's
-  matter is in the vessel under it a fall's time (a fifth of a second at the most on a bench) before it is seen to
-  land; a drop's is not (it is its source's until it lands).
+- **The air between: one account of all that leaves** (`Lab::Impl::aired`, `lab/stream.hpp`; the user, 2026-12-04:
+  "a single generalized model of pouring simulation, with no fallbacks and shortcuts at any code path"; "the flow
+  input should not affect a liquid section which is far from the lip"). An outlet's tip (a burette's, a pipette's,
+  a funnel's stem), an upside-down vessel's mouth and a held vessel's pouring lip let their liquid go by a law (§13:
+  the tap's orifice under its head; the lip's weir). What the law passes **leaves** its vessel, is **in the air**
+  for its fall, and **lands**: three places, and it is in one of them at a time.
+  - **Owed, then a drop; or a stream.** While the law passes less than the tip's stream's rate, what it passes is
+    owed to a drop that has not left (it hangs at a tip of glass, or stands out over a lip: its vessel's still);
+    when that comes to a drop's volume the drop leaves, whole. At the stream's rate and over it, all the law passes
+    leaves as it is passed, and what was owed with it. A tip's rim, where its drop hangs, is its bore and a
+    millimetre of glass each side (a design number: a burette's tip some 3 mm across, a drop of 0.043 mL of water;
+    a funnel's stem's 0.13 mL); a lip's is its liquid's capillary length (above: 0.07 mL of water), and it streams
+    from 1.7 mL/s or so. What is owed at a lip and no longer passed (its liquid under the lip again) is drawn back
+    behind it within a fifth of a second (`LIP_BACK_S`); at a tip what hangs, hangs. **A lip holds a film**: where
+    its law would pass less than a drop in a second (`LIP_HOLDS_S`), nothing leaves; so thin a film is stuck there
+    by its tension, as a dry lip holds a puddle's thickness back, and it lets go again as that does. So a pour
+    ends: the last of it is some drops, and then a residue that stays.
+  - **In the air** (`Item::aloft`): what has left and not landed, in the order it left: each **length** of a stream
+    (what left from one moment to another: no longer than a 120th of a second, nor going on once the rate or the
+    lip's head is a tenth off what it began with), each **drop** (left at one moment), a powder's stream the same;
+    with its volume, how long each bit of it takes to land, and how it left (a lip's head and turn, a drop's speed).
+    Its matter is in a cell of its own, the **air between** (`<vessel>~aloft`, made when first something leaves a
+    vessel so; a cell its liquid only passes through, §6): it goes there down a drain in the step it leaves, with
+    its enthalpy and what it carries, and from there down a drain into the vessel under it in the step it lands.
+    The vessel it left holds it no more (its level, its mass and its lip's law are of what is in it), and the vessel
+    under it not yet (its level, its mass and its chemistry wait for it).
+  - **Its fall** (`lab/stream.hpp`: one model, the lab's for when a bit lands and the screen's for where it is).
+    A stream leaves a lip as an ellipse as deep as the mouth is wet and as thick as the liquid stands over the lip,
+    at the speed of what runs over that section (no more than its head gives it); it goes on the way it leaves, round
+    a shoulder as tight as that speed makes it (`v² / g`; no tighter than the stream is thick), and straight down;
+    its speed along that path is that of its fall from where it left (`v² = v0² + 2 g h`). A tip's leaves straight
+    down at the speed its bore gives it. Each bit lands when it has come as far along its path as the liquid under
+    it is (the vessel's level there, a lip a centimetre over its mouth): some tenths of a second.
+  - **Landing**: of each length the share whose fall ends within the step lands in it; a drop lands whole. When
+    the last of what is in the air lands, all that the air's cell holds goes with it (nothing is left there by
+    rounding). A step longer than a fall lets go and lands within itself; a hundred times shorter, the same amounts
+    a hundred times finer: at any speed of the clock the same pour.
+  - **A pour ended, an outlet taken off, with liquid in the air**: the vessel is its own again at once; what is in
+    the air lands where it was going (that vessel gone: on the tray).
+  - Not through the air: **a script's pour** (`pour {from, to, ml}`: an amount moved at the vessel's own rate
+    within its command; no frame of it is ever on the screen), and a filter crucible's frit, which has no tip over
+    the liquid under it. They are as they were.
+  - Saved (an item's `air`: what is owed, what is aloft, its cell and drains) and digested; a lab in which nothing
+    ever left through the air saves and digests as before.
 
 **Boiling's bubbles** (Stage 45; `lab/bubbles.hpp`, `docs/TDD_45_BUBBLES.md`; asked for by the user, 2026-11-24).
 A liquid heated from below is unstable: its warm bottom rises, and natural convection keeps the bulk within a
@@ -3004,38 +3019,40 @@ of every ray through its area, and its colour is their average (a box filter).
       stream are a layer nearer the eye than what they pour into, held by a hand or by a command;
       the stream ends on the surface it lands on.
     A powder's stream and an upside-down vessel's are columns, as before.
-  - **A drop** (Stage 174; §11 Drops; R-LIQ-3: at its true size). A drop is a ball of its liquid, the stream's
-    shape with a ball's section (`trace::Stream` with no place it leaves: its section by the root of 1 − x² along a
-    path twice its radius long), alone, on its vessel's layer; no smaller than a pixel and a tenth across, as a
-    stream is no thinner. **The drop that hangs** at a tip of glass (an outlet's foot on its axis) is a ball of
-    what is owed to it, its top at the tip: it grows from nothing as the law passes, and is gone when it leaves.
-    **At a pouring lip nothing hangs** (the user, 2026-12-04: "the accumulation which makes the big drops should
-    just be the surface tension stretched to the extreme ... drops are on the move"): what is owed to the lip's
-    next drop **stands out over the lip**, the beginning of its stream's own path (one body with the vessel's
-    liquid, as the stream is) cut short `owed / drop` of the liquid's capillary length past the lip
-    (`trace::stream`'s `ends`): the surface, out over the edge as far as its tension holds it; then the drop is in
-    the air and the lip's liquid is back at the lip. **A drop in the air** is as far under where it left (a tip;
-    a lip, on the axis its stream comes down on) as its fall has brought it, `g t² / 2` of the time since it left,
-    and no further than the surface it lands on: a closed form of the lab's clock. **A stream that breaks** before it lands (an outlet's
-    thread: its length from its tip the lab's, §11) is its column to where it breaks and from there its drops,
-    each one wavelength of the thread there (1.89 of its radius), one every wavelength's time, the first having
-    left the clock's remainder of that time ago, each as far on as its speed there and its fall since have brought
-    it; sixteen at the most. **A hand's stream** breaks the same way where it is weak: its length is the thread's it
-    is at its shoulder's foot (as wide as a round one of its section there, at the speed its fall round the shoulder
-    has given it; by its liquid's capillary and viscous lengths, `ItemView::viscous_cm`); where that ends over the
-    surface the stream's body ends there and its drops go on. A bottle's at 2 mL/s breaks some centimetres under its
-    lip; at a hand's 30 mL/s it runs whole.
-    **The air between** (Stage 174; §11): a stream is drawn where its liquid is. **Begun**, it is its path's body
-    as far along it from the lip as it has come: `v t + g t² / 2` at the speed it leaves at, over the lip and round
-    its shoulder, and from the shoulder's foot on at the speed its fall round it has given it; its last nose at its
-    front, until that is on the surface. **Ended** at the lip, what of it is in the air falls on: a thread on its
-    axis from its top (as far under its shoulder's foot as its fall since it ended) down to its front or the
-    surface, in the form its stream had from there on (the same section's area and depth: what was drawn, carried
-    on), whole to where it broke and its drops below; gone when its top has landed. Two ended streams of a lip are
-    drawn at the most. An outlet's stream the same, its column from the tip to its front, and from its top once it
-    has ended. The drops a stream breaks into are only where its liquid is: between a top and a front.
-    So a pour dies away as it does on a bench: a stream, a stream whose foot is drops, the stream ended at the lip
-    and its last falling away, drops from the lip, and the lip's liquid drawn back behind it.
+  - **The air between** (Stage 174; §11; R-LIQ-3; the user, 2026-12-04: "start at the top - then the liquid fills
+    from top to bottom, stop at the top - then the liquid is removed from top to bottom"; and, of a pour slowed a
+    hundred times: "a smooth transition in all of those cases ... with no fallbacks and shortcuts"). **What is seen
+    of a liquid in the air is what the lab has aloft, and nothing else**: no body is drawn from a rate, a tilt or a
+    flag. Of what is aloft (`ItemView::aloft`):
+    - **A stream's stretch**: the lengths that left one after another with no time between are one body, the
+      stream's shape (`trace::stream`) along its path from where its last bit is to where its first is, each end
+      closed by a nose. Leaving still, it begins within its vessel behind the lip (one body with the vessel's
+      liquid, of its complex) and its path is the stream's as the vessel stands now, from the lip where the lip is;
+      in the air (its tip let it go), a body alone, on the path it had as its last bit left, from where the lip's
+      edge was then. **As wide along it as what left when**: its section's area at eight places along it is that
+      of the bit that is there (its rate over the last bit's, and their speeds there the other way), straight
+      between them (`trace::Stream::profile`): a stream thins from the top as its rate falls, and what left
+      earlier stays as wide as it left. Where each bit is on the path is by the lab's own account of its fall
+      (`lab/stream.hpp`), so set on the drawn path that it comes to the surface drawn under it in the step the
+      lab lands it in: nothing waits at a surface, and nothing is gone before it is there.
+    - **A drop** at its true size, no smaller than a pixel and a tenth. **A tip's**: the drop that hangs is a ball
+      of what is owed, its top at the tip, growing; let go, it is that ball falling from where it hung. **A
+      lip's**: nothing hangs (the user: "the accumulation which makes the big drops should just be the surface
+      tension stretched to the extreme ... drops are on the move"): what is owed stands out over the lip, the
+      beginning of the stream's own path (one body with the vessel's liquid), as long as an ellipsoid of the lip's
+      section that holds it; let go, it is that ellipsoid, on the stream's path, round the shoulder and down, drawn
+      round into a ball over its liquid's own time for it (`2 sqrt(r³ / (g l²))`, l its capillary length: some
+      hundredths of a second).
+    - **A stream that breaks** before it lands (§11: an outlet's thread's length from its tip, a lip's from its
+      shoulder's foot; only where that is clear of the surface): its body ends where it breaks, and from there its
+      drops, each one wavelength of the thread there, one every wavelength's time by the lab's clock, each as far
+      on as its speed there and its fall since have brought it, sixteen at the most; **each grows out of the
+      thread's end**, as thick as the thread as it leaves and whole a wavelength's time on. Only where the stream's
+      liquid is: between its last bit and its first.
+    - **A powder's stream**: a column from its last bit to its first.
+    So a pour begins at the lip and its front goes down to the surface; it thins from the top as the hand turns
+    back; it leaves the lip and its last falls on; then some drops, and the lip's liquid drawn back behind it. At
+    a hundredth of the clock's speed every one of these is a motion of a fraction of a pixel a frame.
   - **Where it comes down.** On the middle of the first surface under it in the vessel it pours
     into: the liquid's on its axis (under its level by a vortex's depth), a pool's top, a pile's,
     or the floor. The pouring vessel stands so that it does: its lip's tip short of the middle by
@@ -4094,24 +4111,26 @@ input to them, and a session script is a list of them.
     dry glass, nothing; mercury 3.5 mm). Then it lets go and runs by the law above under all its
     head, on down to the lip; once none stands over the lip, the lip is dry and holds again. One
     flag a pour, saved. A script's pour and an upside-down one are not held.
-    **A hand's pace** (Stage 172; the user, 2026-12-04: "going really fast before reaching the
-    liquid, then slow down as the surface arrives, then starts slow as the flow actually begins,
-    accelerates, and then decelerates"). While the button is held the hand turns the vessel by what
-    it sees, a share of the full tilt a second: 1 while the liquid is more than 2 cm under the lip,
-    slower from there (a smooth step) to 0.06 as it arrives; with the stream running, 0.06 times
-    what the stream is short of **a hand's rate**, the vessel's nominal volume in 8 s (no less than
-    2 and no more than 40 mL/s), and back by what it is over. So the stream grows from nothing to
-    that rate over a second or so, stays there as the vessel empties (the hand turning on), and
-    falls away with the last of it at the full tilt. A powder alone is turned at 0.25. The pace is
-    the screen's (`Ui::Impl::tilt_pace`); `pour {from, rate}` is as it was.
-    **Let go** (Stage 174; the user, 2026-12-04: "when I release my left click, the pouring animation
-    immediately stops, while I expect the liquid to simulate as if it's tilted back, slowing down
-    with the appropriate flow at each angle"): the hand turns the vessel back at 0.05 of the full
-    tilt a second while its liquid runs or leaves in drops, so what leaves is its law's at each
-    angle on the way back: a stream at half a hand's rate dies away over 0.4 s and ends in a few
-    drops. Once its liquid is under the lip, faster the further under (a smooth step over half a
-    centimetre) to the whole way in 0.6 s (`Ui::Impl::untilt_pace`). Pressed again on the way, it
-    turns on from where it is.
+    **A hand's pace** (Stage 172, 174; `Ui::Impl`; by the lab's clock: at any speed of it the same pour, faster or
+    slower). The user, 2026-12-04: "going really fast before reaching the liquid, then slow down as the surface
+    arrives"; and: "a full pour from any vessel with any liquid quantity should take 5 seconds of lab time until
+    no liquid comes out (either empty or some residue is stuck) ... a smooth step of flow, where it starts slow,
+    increases for 2.5 seconds, then decreases for 2.5 seconds until empty".
+    - **Before its liquid runs**, the hand turns the vessel by what it sees, a share of the full tilt a second: 1
+      while the liquid is more than 2 cm under the lip, slower from there (a smooth step) to 0.06 as it arrives.
+    - **From its first drop**, all that is in it in `POUR_SECONDS` (5 s): the rate the hand means is a smooth step
+      up over 2.5 s to `V / 2.5` (V what was in it at that first drop: 96 mL/s for 240 mL, 12 for 30) and a
+      smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of a second, so
+      that by the end all of it is out but what the lip keeps. The vessel is turned to the tilt its law gives that
+      rate at as it is filled now (`Lab::pour_tilt`), no faster than the full tilt a second. Past the five
+      seconds it stays as it is.
+    - **Let go** (the user: "I expect the liquid to simulate as if it's tilted back, slowing down with the
+      appropriate flow at each angle"): the same way back: the rate dies away as a smooth step down over
+      `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel at the tilt its law gives that; then,
+      nothing running, upright: slowly while drops still leave, the whole way in 0.6 s once its liquid is half a
+      centimetre under the lip. Pressed again, it begins again with what is in it then.
+    A powder alone is turned at 0.25, and on by what it is short of a slow stream. The pace is the screen's;
+    `pour {from, rate}` is as it was.
     With the liquid goes what is dissolved in it and the share of its solids it holds up (§11);
     the sediment stays, **decanted**, until its flat section stands over the lip, and then runs by
     the same law, by itself; a dry powder pours so too.
