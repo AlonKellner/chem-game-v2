@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 214; limits a file declares, and a seed per student)
+## 0.219.1 (2026-12-05, Stage 214; limits a file declares, and a seed per student)
 
 - `docs/TDD_214_FILE_LIMITS.md` (GAME_SPEC §13.10, §18 D12; the roadmap's T-ED-3; R-ED-7, R-ED-8, R-TEACH-1). No
   behaviour changes: no file declared limits before, so every digest, session record and golden record is as it was;
