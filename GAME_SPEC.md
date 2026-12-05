@@ -5691,7 +5691,7 @@ grade by replay.
 
 (Stage 220, `docs/TDD_220_AUTHOR_MODE.md`; the roadmap's T-ED-4, its first part; R-ED-1, `docs/roadmap/EDITOR.md`
 §2.2.) A bench is authored by arranging it, with the player's own gestures, in the game itself. The inspector
-(Stage 221), the tutorial recorder (222) and the text panels (223) come after.
+(Stage 222), the tutorial recorder (223) and the text panels (224) come after.
 
 - **Entered from the experiments' list:** "author a new bench" (an empty bench of the default grid and room), or
   "author" on any entry (its bench). No time passes in it: the clock is held (paused, its speed shut) for as long as
