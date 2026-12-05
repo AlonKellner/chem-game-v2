@@ -261,9 +261,14 @@ def map_tree(build, jobs, regex, also_stale=False):
             os.unlink(f)
     env = dict(os.environ, CHEM_COV_DIR=out_dir, CHEM_TRACE_READS_LIB=os.path.join(build, "libtrace_reads.dylib"),
                LAB_CHECK="1")
-    names = "^(" + "|".join(re.escape(t["name"]) for t in tests) + ")$"
+    # (Stage 190) by a file of their names: a regular expression of past about 1,500 is "too big" for ctest, which then
+    # runs nothing (the week's whole map and the stale ones' were empty)
+    listed = os.path.join(build, "Testing", "impact_run.txt")
+    os.makedirs(os.path.dirname(listed), exist_ok=True)
+    with open(listed, "w") as f:
+        f.write("".join(t["name"] + "\n" for t in tests))
     t0 = time.time()
-    subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs), "-R", names, "--output-on-failure"], env=env)
+    subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs), "--tests-from-file", listed, "--output-on-failure"], env=env)
     print(f"impact: {len(tests)} entries run under coverage in {int(time.time() - t0)} s", flush=True)
     profdata = subprocess.run(["xcrun", "-f", "llvm-profdata"], capture_output=True, text=True).stdout.strip() or "llvm-profdata"
     llvm_cov = subprocess.run(["xcrun", "-f", "llvm-cov"], capture_output=True, text=True).stdout.strip() or "llvm-cov"

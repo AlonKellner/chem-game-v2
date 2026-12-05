@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 190; cheaper rebuilds)
+
+- `docs/TDD_190_CHEAPER_REBUILDS.md` (the redesign's T-DEV-6). **No behaviour changes**: the libraries and the tools
+  are built as they were. The test binaries' own code at -O1 with line tables (`CHEM_TEST_OPT`, `CHEM_TEST_DEBUG`;
+  their compile was 62 % of a tree's, now a quarter cheaper; at -O0 the tests ran up to four times as slow, at -O1 as
+  at -O3). The renderer's key from one unit (`renderer_key.cpp`) and its generated header written only when it
+  changes: an optics edit no longer rebuilds 15 screen units. `make lab-tests`, `chem-tests`, `chem-tool` (one binary),
+  and `make check LTC=`/`LSF=` (lab_tests' filters); a filter builds its binary alone. The roadmap's T-DEV-11 (Stage
+  197: `make run` opens the game at once).
+
 ## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
 
 - `docs/TDD_189_QUIET_MACHINE.md` (the redesign's T-DEV-5, the first of six stages that put every gate but the GPU's
