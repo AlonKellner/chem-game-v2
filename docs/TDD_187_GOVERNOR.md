@@ -102,7 +102,7 @@ Pro, windowed, `make pass-cost`, ms a frame; governor on and `LAB_GOVERNOR=0`, t
 | 187.3 | The C API, the Godot host; a play's step at rest | done |
 | 187.4 | A cut judged by the frames after it | done |
 | 187.5 | The frames' cost on the GPU (§4) | done |
-| 187.6 | The docs; the gate; the pre-land; the user's sign-off | |
+| 187.6 | The docs; the gate; the pre-land; the user's sign-off | Done: "Approved, land 187" (2026-12-05) |
 
 ## Open
 
