@@ -72,6 +72,11 @@ jobs:
           ln -s "$RUNNER_TEMP/godot/Godot_v${v}_linux.x86_64" "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: extension
-        run: make native PICTURES=0 JOBS_EXT=4
+        run: |
+          # every error at once (-k 0), then the project's own steps (the data, the import)
+          cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=ON \
+            -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
+          cmake --build native/build -j 4 -- -k 0 2>&1 | grep -E 'error|FAILED' | head -200; [ "${PIPESTATUS[0]}" = 0 ]
+          make native PICTURES=0 JOBS_EXT=4
       - name: suite
         run: SKIP_BUILD=1 ./run_tests_parallel.sh
