@@ -44,8 +44,13 @@ but keep a smoke test for macOS."
 | Run | Before (macOS) | After |
 |---|---|---|
 | The full gate (a pre-land's), from the push | median 77 min, p90 121 (20 pre-lands) | 28.3 min (`dispatch.yml` on this branch, 2026-12-05: the Linux build 14 min, 8 shards of 4 to 7 min; the Mac's share 16 min queued for a runner, then 12 min built and run; the Godot suite 11 min beside them) |
+| The commit gate (a push), from the push | about 20 min (Stage 192's shadow runs) | 20 min (run 47574863606: the debounce 3 min, the Linux build 10 min, 2 shards of 4 to 6 min, the Godot suite 4 min beside them; no macOS job) |
 
 The full gate's entries: 1,897, every one ran, none failed; 1,788 on Linux, 109 on macOS; 8,357 s summed.
+
+The commit gate's first run on Linux found main red: `lab_tests.author.7` (Stage 220's palette offers every
+glassware size) failed on main since Stage 215's round-bottomed flask landed beside it; the palette's round flask
+(250 mL, its wall the round flask bench's 60 g) is carried here (and on Stage 227/228's branches, the same line).
 
 The macOS runner's queue is still most of what is left: while the other branches run main's `gate.yml` (six macOS
 jobs a gate), one macOS job waits behind them; once they merge this, a gate asks for one.

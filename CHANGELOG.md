@@ -10,6 +10,8 @@
     a push's commit gate is Linux's alone); the Godot suite on Linux;
     the verdict over both (`gate_cache.py merge-state --plan` each). The full gate on this branch: 28 minutes from
     the push (the 20 pre-lands before it: a median of 77, a 90th percentile of 121). The sanitizers' tree as before.
+  - **Main fixed**: `data/palette.json` gains the 250 mL round-bottomed flask (Stage 215's) that Stage 220's palette
+    test asks for (`lab_tests.author.7` failed on main); its wall the round flask bench's 60 g.
   - **`smoke.yml`'s macOS job** after every land: the release tree, the smoke's entries, the demo digest for digest,
     the Godot extension and its suite.
   - **The GPU alone** (`tools/slots.py gpu`): `pass-cost`, `screenshots`, `gpu-parity` and `prism-shots`' windowed
