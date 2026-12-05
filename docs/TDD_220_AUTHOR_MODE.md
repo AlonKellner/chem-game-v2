@@ -43,15 +43,25 @@ T-ED-4 is split in four (the user, 2026-12-05):
 
 - **The fold.** The commands the lab took since it opened are folded, in order, into the bench as opened:
   - a `take` of a supply onto a square becomes the supply's spec as an item, with the copy's id and `at`;
+  - a take into Storage followed by a `place` of the copy on a square becomes the same (the screen's press takes a
+    supply into the hand first, and its drop places it);
   - a `place` or a `move` to a square becomes that item's `at`.
-- **Where the fold stops.** The first command that cannot be folded stops it: tubing, a stand, an attachment, a take
-  into Storage, or a supply whose template holds more than one item. That command and every one after it stay in
+- **Where the fold stops.** The first command that cannot be folded stops it: tubing, a stand, an attachment, or a
+  supply whose template holds more than one item. A copy taken into Storage and never put on a square ends the fold
+  before its take. That command and every one after it stay in
   `setup`, so the fold is never reordered past a command that reads where things stood.
 - **Exactness.**
-  - A folded item is built at open, after the bench's other items. A copy is built after the bench's own setup. So
-    when that setup made no cells, the numbering is the same, and so is the digest.
-  - Where things stand is not digested. So a folded `move` keeps the digest.
-  - D14 holds both claims, and the fixed point.
+  - Opened, the items form holds the same items at the same squares, each holding the same: its temperature and
+    every species' amount, within a relative 1e-9.
+  - The digest is the same only where no copy was taken. A bench makes its items before its own tray, and a copy is
+    made after it, so the cells are numbered differently. A copy taken is also in the ledger of what came out of
+    supplies (C9), and an item the bench made is not. Found by the test: lab.json with one beaker taken, its save
+    diffed.
+  - Where things stand is not digested, so a folded `move` keeps the digest.
+  - D14 holds these claims and the fixed point.
+- **A bench's item may bear a supply's name**, as the first copy taken out of it does (`beaker` beside the supply
+  `beaker`). `Lab::open` refused that before. Now an id is unique among the items, and among the supplies. No bench
+  of the game had one, so none opens otherwise.
 - **The refusals are the bench's** (`bench_after_time`, `bench_of_loaded_lab`).
 - **Exposed** through `cg_lab_bench_items` and `chem_tool run SESSION --bench FILE --items`.
 

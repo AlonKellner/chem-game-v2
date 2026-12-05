@@ -5712,16 +5712,20 @@ the tutorial recorder and the text panels come after, each a stage of its own.
   file that does not open is not taken: the gesture is undone and the opening's reason is said.
 - **Gestures arrange the file** through the lab's own commands, as in play: a command taken, the lab is written back
   as items (`Lab::bench`, its items form below) and that is the file. A gesture whose command would pass time (a tip
-  closing a step) is refused: "arranging passes no time". Dragged to the outbox, an item leaves the file (and a
-  `setup` command naming it is refused by the opening, its reason said).
-- **The palette** takes the cabinet's place: every kind of item, every glassware kind in every capacity it is
-  offered in, and a jar of every species, searched by the cabinet's search. An entry is built only when it is
-  first shown (its picture, one a frame) or dropped. Dropped on a square it is an item there; dropped on the
-  cabinet's list it is one of the bench's supplies. Its id is its name (`beaker`, `copper_sulfate`), numbered when
-  taken (`beaker2`), as a supply's copy is.
+  closing a step) is refused: "arranging passes no time". A `setup` command naming an item that left the file is refused
+  by the opening, its reason said.
+- **The palette** (`data/palette.json`, `lab::palette`) fills the cabinet after the bench's own supplies: every kind
+  of item, every glassware kind in every capacity it is offered in, and a jar of every species a jar can hold (not a
+  wall, retired or charged; with its thermodynamic data), searched by the cabinet's search. The bench on the screen
+  is the file with the palette's entries as supplies (each renamed to the next free name where the file holds its
+  id), so an entry is taken, carried and dropped as any supply is, its copy's id its name (`beaker_250ml`, then
+  `beaker_250ml2`); the file keeps only what was taken. Built with the bench, each template once a process (Stage
+  188; 71 jars and their templates opened in 0.08 s), each picture captured as a supply's is.
   - A jar (design values, `data/sources.json`): a solid 5 g in a 50 mL beaker, its grains the cabinet's (2.5e6); a
-    liquid 100 g in a 250 mL bottle; an aqueous species 0.1 M, 250 mL of water in a 500 mL bottle, its label the
-    molarity; a gas 250 mL at the room's pressure in a stoppered 250 mL flask.
+    liquid 100 g in a 250 mL beaker; a dissolved species 0.025 mol in 249 g of water (0.1 M) in a 500 mL bottle,
+    its label its molarity; a gas 0.01 mol (about 245 mL) in a 250 mL conical flask.
+  - A bench item dropped on the cabinet becomes one of the bench's supplies (its square taken from the file); dropped
+    on the outbox or the trash it leaves the file.
 - **Kept** with a name (letters, digits, `_` and `-`, at most 40): `user://authored/<name>/bench.json`, and the
   author's catalogue `user://authored/experiments.json` holds an entry for it (its title the name, free play). The
   experiments' list shows those entries under "Yours", played and authored again like any other; kept under the
@@ -5729,9 +5733,11 @@ the tutorial recorder and the text panels come after, each a stage of its own.
 - **The items form of a bench written back** (`Lab::bench(why, BenchForm::items)`, `cg_lab_bench_items`,
   `chem_tool run --bench FILE --items`): the bench written back (§13, A bench written back) with the commands it
   took folded into its items, in order, while each can be: a supply taken onto a square is its spec there (the
-  copy's id, `at`), a `place` or a `move` to a square is that item's `at`. The first command that cannot (tubing,
-  a stand, an attachment, a take into Storage, a copy holding more than one item) stops the fold, and it and every
-  command after it stay in the `setup`. Its refusals are the bench's.
+  copy's id, `at`), one taken into Storage and then placed on a square the same (the screen's press takes a supply
+  into the hand first), a `place` or a `move` to a square is that item's `at`. The first command that cannot
+  (tubing, a stand, an attachment, a copy holding more than one item, a copy never put on a square) stops the fold,
+  and it and every command after it stay in the `setup`. Its refusals are the bench's. A bench's item may bear a
+  supply's name, as the first copy taken out of it does (before, a bench was refused one).
 
 ## 14. C API and hosts
 
@@ -5948,7 +5954,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D11 | (Stage 211) Analytics are a replay's (§13.9): what `lab::analytics::analyse` reads of a submission is what the student's screen showed: each report item's label, answer, check and within as the bundle's own `report.json` says (a checked item's truth the check's), the tutorial's state and step as its `resume.json`'s screen work, the notebook's entries as its `notebook.json`; and it is a function of the bundle alone, `class.csv`, `items.csv` and `class.html` the same byte for byte from the same bundle (`lab_tests.analytics`: Beer and Lambert's tutorial followed through, its report typed and checked; the cost play's with no tutorial; ctest `chem_tool_class`). Its self-test: a bundle whose answer is edited with its hashes made to agree is not verified and nothing else is read from it (its row blank but for why); an item's answer changed after the replay differs from the bundle's `report.json` | exact | 211 |
 | D12 | (Stage 214) A file's limits hold while it is open and no longer (§13.10): a limited experiment chosen, then an unlimited one, leaves the screen as one that never saw the first, every limit at its default; a per-student experiment opened again as the same student (chosen again, a save, a journal's replay, `chem_tool verify --student`) is the same lab digest for digest, as another student another seed (`lab_tests.limits`; self-test: a screen that kept a limit past its file is caught) | exact | 214 |
 | D13 | (Stage 218) Watching is the analysis's moment (§13.9): a student's step or event, its replay sought to the frame the analysis kept, shows the moment before it, and a frame on the moment itself (a step entered, the notebook's first entry, the report checked, the tutorial complete); and a class read a little each frame is the class read at once, byte for byte (D11 extended: whatever the budget) (`lab_tests.analytics`: Beer and Lambert's every step and event; a class of five read in slices of 0.2 ms; the screen's panel). Its self-test: the first reading's frame moved one on is found (already shown there) | exact | 218 |
-| D14 | (Stage 220) A bench written as items opens to the lab it was written from (§13.11): where the folded commands came first (the bench's own `setup` made nothing), the same digest; always the same items at the same squares, holding the same, and written as items again the same text (a fixed point); the author mode's file, opened, is the lab on its screen after every gesture (`lab_tests.author`: every bench of `data/benches` with its supplies taken and moved; a person-paced play of the author mode, `data/plays/author.json`). Its self-test: a fold that drops a `move` writes another text and opens to an item on another square | exact | 220 |
+| D14 | (Stage 220) A bench written as items opens to the lab it was written from (§13.11): the same items at the same squares, each holding the same (its temperature and every species' amount), and written as items again the same text (a fixed point); where only moves were folded, the same digest (a copy taken out is made after the bench's own tray and is in the ledger of what came out of supplies, where a bench makes its items before its tray); the author mode's file, opened, is the lab on its screen after every gesture (`lab_tests.author`: every bench of `data/benches` with its supplies taken and its items moved; copies taken into the hand and put down; the palette as a bench's supplies; a person-paced play of the author mode, `data/plays/author.json`). Its self-test: a fold that drops a `move` writes another text and opens to an item on another square | exact | 220 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

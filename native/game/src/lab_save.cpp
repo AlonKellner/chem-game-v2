@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <initializer_list>
+#include <optional>
+#include <utility>
 #include <map>
 
 namespace lab {
@@ -61,29 +63,50 @@ bool square(const json &at) {
 }
 
 // a command folded into the bench's items, or false (the items as they were): a copy alone taken onto a square, its
-// supply's spec there by the copy's id; a place or a move of the bench's items along it, their squares
-bool fold(json &items, const json &c, const std::vector<std::string> &made) {
+// supply's spec there by the copy's id; one taken into Storage, held (`held`) until a place puts it on a square; a
+// place or a move of the bench's items along it, their squares
+bool fold(json &items, std::vector<std::pair<std::string, json>> &held, const json &c, const std::vector<std::string> &made) {
 	const std::string what = c.value("do", "");
-	const auto copy_of = [&](const std::string &supply, const json &at) {
+	const auto copy_of = [&](const std::string &supply) -> std::optional<json> {
 		const json *spec = made.size() == 1 && !made.front().empty() ? supply_spec(items, supply) : nullptr;
-		if (spec == nullptr || !square(at)) {
-			return false;
+		if (spec == nullptr) {
+			return std::nullopt;
 		}
 		json item = *spec;
 		item["id"] = made.front();
+		return item;
+	};
+	const auto put = [&](json item, const json &at) {
 		item["at"] = at;
 		items.push_back(std::move(item));
 		return true;
 	};
-	if (what == "take" && only_keys(c, { "do", "supply", "at" }) && c.contains("at") && c.at("supply").is_string()) {
-		return copy_of(c.at("supply").get<std::string>(), c.at("at"));
-	}
-	if (what == "place" && only_keys(c, { "do", "item", "at" }) && c.contains("item") && c.at("item").is_string() && c.contains("at")) {
-		if (!made.empty()) { // a supply none of whose copies was out, taken out onto the square
-			return copy_of(c.at("item").get<std::string>(), c.at("at"));
+	if (what == "take" && only_keys(c, { "do", "supply", "at" }) && c.at("supply").is_string()) {
+		std::optional<json> item = copy_of(c.at("supply").get<std::string>());
+		if (!item || (c.contains("at") && !square(c.at("at")))) {
+			return false;
 		}
-		json *x = standing(items, c.at("item").get<std::string>());
-		if (x == nullptr || !square(c.at("at"))) {
+		if (!c.contains("at")) {
+			held.emplace_back(made.front(), std::move(*item)); // into Storage: folded once it is put on a square
+			return true;
+		}
+		return put(std::move(*item), c.at("at"));
+	}
+	if (what == "place" && only_keys(c, { "do", "item", "at" }) && c.contains("item") && c.at("item").is_string() && c.contains("at") && square(c.at("at"))) {
+		const std::string id = c.at("item").get<std::string>();
+		if (!made.empty()) { // a supply none of whose copies was out, taken out onto the square
+			std::optional<json> item = copy_of(id);
+			return item && put(std::move(*item), c.at("at"));
+		}
+		for (auto k = held.begin(); k != held.end(); ++k) {
+			if (k->first == id) {
+				json item = std::move(k->second);
+				held.erase(k);
+				return put(std::move(item), c.at("at"));
+			}
+		}
+		json *x = standing(items, id);
+		if (x == nullptr) {
 			return false;
 		}
 		(*x)["at"] = c.at("at");
@@ -106,6 +129,31 @@ bool fold(json &items, const json &c, const std::vector<std::string> &made) {
 	return false;
 }
 
+// the first `most` commands folded into the items while each can be: how many were, and where a copy taken into Storage
+// was never put on a square, the first such take (or -1)
+std::pair<size_t, long> fold_prefix(json &items, const std::vector<json> &arranged, const std::vector<std::vector<std::string>> &made, size_t most) {
+	std::vector<std::pair<std::string, json>> held;
+	std::vector<std::pair<std::string, size_t>> held_at;
+	size_t n = 0;
+	while (n < most && n < made.size()) {
+		const size_t was = held.size();
+		if (!fold(items, held, arranged[n], made[n])) {
+			break;
+		}
+		if (held.size() > was) {
+			held_at.emplace_back(held.back().first, n);
+		}
+		++n;
+	}
+	long first = -1;
+	for (const auto &[id, at] : held_at) {
+		if (std::any_of(held.begin(), held.end(), [&](const auto &h) { return h.first == id; })) {
+			first = first < 0 ? static_cast<long>(at) : std::min(first, static_cast<long>(at));
+		}
+	}
+	return { n, first };
+}
+
 } // namespace
 
 // (Stage 198, GAME_SPEC §13, A bench written back; D8) the bench as opened, its setup the bench's own and then every
@@ -125,9 +173,17 @@ std::string Lab::bench(std::string &why, BenchForm form) const {
 	json out = m.opened;
 	size_t from = 0;
 	if (form == BenchForm::items && out.contains("items") && out.at("items").is_array()) {
-		json &items = out.at("items");
-		while (from < m.arranged.size() && from < m.arranged_made.size() && fold(items, m.arranged[from], m.arranged_made[from])) {
-			++from;
+		// folded while each can be; where a copy taken into Storage was never put on a square, the fold ends before its take
+		size_t most = m.arranged.size();
+		for (;;) {
+			json items = out.at("items");
+			const auto [n, held] = fold_prefix(items, m.arranged, m.arranged_made, most);
+			if (held < 0) {
+				out["items"] = std::move(items);
+				from = n;
+				break;
+			}
+			most = static_cast<size_t>(held);
 		}
 	}
 	if (from < m.arranged.size()) {
