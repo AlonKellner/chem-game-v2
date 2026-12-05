@@ -2,6 +2,7 @@
 // item's label, temperature and contents edited in the readout, each edit the file's, opened again; and a vessel
 // that holds no more than its volume.
 #include "lab/lab.hpp"
+#include "lab/play.hpp"
 #include "lab/palette.hpp"
 #include "lab/tables.hpp"
 #include "lab/ui.hpp"
@@ -11,6 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -246,4 +248,33 @@ TEST_CASE("inspector: a range is shown and not edited; an item of alternatives s
 	CHECK(on_screen(*p.ui, "inspect:celsius"));
 	CHECK(!on_screen(*p.ui, "inspect:add"));
 	CHECK(p.drawn("its matter is in alternatives"));
+}
+
+TEST_CASE("inspector: played at a person's pace (data/plays/inspector.json): a beaker's label typed, water added by the search, typed and nudged, a salt added by its formula and taken out, its temperature typed (Stage 227)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(inspector_catalogue(), why), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/inspector.json"), play, why), why);
+	std::map<std::string, json> at; // the beaker's spec at each mark's last frame
+	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		if (!play.mark().empty() && p.ui->authoring()) {
+			at[play.mark()] = spec_of(*p.ui, "beaker_250ml");
+			CHECK_MESSAGE(p.ui->lab().view().ticks == 0, play.mark() << ": time passed while authoring");
+		}
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not on the screen when its step came: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	REQUIRE(at.count("warm") == 1);
+	CHECK(!at["beaker"].contains("label"));
+	CHECK(at["label"].at("label") == "brine");
+	CHECK(at["water"].at("contents").at("water") == json{ { "g", 100 } });
+	CHECK(at["amount"].at("contents").at("water").at("g") == 150);
+	CHECK(at["nudged"].at("contents").at("water").at("g") == 151);
+	CHECK(at["salt"].at("contents").contains("sodium_chloride"));
+	CHECK(!at["removed"].at("contents").contains("sodium_chloride"));
+	CHECK(at["warm"].at("celsius") == 40);
+	screen_is_file(*p.ui, "played");
 }

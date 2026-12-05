@@ -54,7 +54,7 @@ What is added: the inspector on the screen, the jar's amount as a function, and 
 - **The label:** a field (`inspect:label`), free text typed; Enter keeps it, Escape leaves it; empty removes the key.
 - **The temperature** (a vessel): a field (`inspect:celsius`) and its nudges (`inspect:celsius:nudge:k`, k in -2..2:
   1 and 10 C); the room's when the file has none ("room"); typed, as a number.
-- **The contents:** a row a species of the file's `contents`, in the file's order:
+- **The contents:** a row a species of the file's `contents`, in its keys' order (alphabetical, as the file is written):
   - its formula and phase, its amount as a field (`inspect:amount:<species>`), its unit (`inspect:unit:<species>`:
     g to mol and back, by its molar mass), its nudges (`inspect:nudge:<species>:k`, `scales()`'s three steps each
     way), its "x" (`inspect:remove:<species>`);
@@ -71,7 +71,8 @@ What is added: the inspector on the screen, the jar's amount as a function, and 
   is (`author_reopen`); refused (an overfill, any reason opening gives), the file before it stays and why is said
   (`message`). The item stays chosen (by its id).
 - **Typing** goes to the inspector's field first while one is focused (`type_inspector`, before `type_author`'s
-  name). A press elsewhere ends the field (its text dropped).
+  name). The first key typed replaces the value shown, as the part editor's fields do (`Inspect::fresh`). A press
+  elsewhere ends the field (its text dropped). The add's Enter takes the first species found.
 
 ### 3.4 What 227 does not do
 
@@ -84,10 +85,10 @@ What is added: the inspector on the screen, the jar's amount as a function, and 
   fits opens.
 - **The palette:** `jar_amount` gives the palette's own jars.
 - **The screen** (`lab_tests.inspector`, through `Ui::locate`): a beaker from the palette, its label typed, its
-  temperature typed and nudged, water added by the search and its amount typed and nudged, the unit turned, a salt
-  added and removed; an overfilling amount refused with the file as before; a range shown, not edited; an item of
-  layers or `one_of` (an experiment's) shows its label and temperature fields alone. After each edit the file is the
-  lab on the screen (D14).
+  temperature typed and nudged, water added by the search and its amount typed and nudged, the unit turned and back, a
+  salt added by Enter and removed; an overfilling amount and one of 0 refused with the file as before; vinegar's range
+  shown and not edited, its label edited with the range kept unrolled; the qualitative unknown (`one_of`) shows its
+  label and temperature fields alone. After each edit the file is the lab on the screen (D14).
 - **At a person's pace:** `data/plays/inspector.json`, played frame by frame by `lab::Play`.
 
 ## Phases
@@ -96,9 +97,17 @@ What is added: the inspector on the screen, the jar's amount as a function, and 
 |---|---|---|
 | 227.0 | The spec (GAME_SPEC §13.11, D14), this TDD | Done |
 | 227.1 | The overfill refusal names the vessel and its volumes | Done |
-| 227.2 | `jar_amount`; the inspector's state, rects, `locate` names and painting | |
-| 227.3 | The edits: label, temperature, amounts, units, removal; typing; refusals | |
-| 227.4 | Adding a species by its search | |
-| 227.5 | The person-paced play; docs (CHANGELOG, ARCHITECTURE, ROADMAP); the gate, the pre-land, the user's sign-off | |
+| 227.2 | `jar_amount`; the inspector's state, rects, `locate` names and painting | Done |
+| 227.3 | The edits: label, temperature, amounts, units, removal; typing; refusals | Done |
+| 227.4 | Adding a species by its search | Done |
+| 227.5 | The person-paced play; docs (CHANGELOG, ARCHITECTURE, ROADMAP); the gate, the pre-land, the user's sign-off | Awaiting sign-off |
 
 ## Open
+
+- **A cabinet supply is not inspected**: put on the bench, inspected, and put back in the cabinet (Stage 220's drop)
+  it is.
+- **The contents' rows are in their keys' order** (the file's JSON is written sorted), not the order they were added.
+- **A balloon's or a stopper's matter** is inspected as a vessel's, without the temperature (the bench format gives
+  them none).
+- **The inspector covers what play shows of the item** (its controls, its pressure, its pH): while authoring nothing
+  passes, so they read as they were opened.
