@@ -389,3 +389,248 @@ TEST_CASE("author: the palette's entries are renamed past the file's ids, and le
 	CHECK(again.at("limits") == file.at("limits"));
 	CHECK_FALSE(again.contains("setup"));
 }
+
+// ---- the screen (Stage 220, GAME_SPEC §13.11) ---------------------------------------------------------------------
+
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
+#include "pupil.hpp"
+
+namespace {
+
+// the demo's bench, and the same with limits of its own, as a catalogue
+std::string demo_catalogue() {
+	const json bench = json::parse(pupil::read("data/benches/demo.json"));
+	json limited = bench;
+	limited["limits"] = { { "debug", false } };
+	return json{ { "format", "chem-experiments/1" },
+		{ "experiments", { { { "id", "demo" }, { "title", "The demo's bench" }, { "bench", bench } }, { { "id", "limited" }, { "title", "The demo's, limited" }, { "bench", limited } } } } }
+			.dump();
+}
+
+bool on_screen(lab::Ui &ui, const std::string &what) {
+	float x = 0.0f, y = 0.0f;
+	return ui.locate(what, x, y);
+}
+
+const json *item_in(const json &file, const std::string &id) {
+	for (const json &j : file.at("items")) {
+		if (j.value("id", "") == id) {
+			return &j;
+		}
+	}
+	return nullptr;
+}
+
+// D14 on the screen: the lab it shows is its file opened (the palette's entries its supplies), the same items at the same
+// squares holding the same, and its file written from it again is itself
+void screen_is_file(lab::Ui &ui, const std::string &what) {
+	const json file = json::parse(ui.authored_bench());
+	json playing = file;
+	playing.erase("limits");
+	std::vector<std::string> added;
+	auto from_file = opened(lab::with_palette(playing, lab::palette(*lab::builtin_tables().species), added).dump(), what);
+	CHECK_MESSAGE(from_file->digest() == ui.lab().digest(), what << ": the screen's lab is not its file opened");
+	std::string why;
+	const std::string text = ui.lab().bench(why, Form::items);
+	REQUIRE_MESSAGE(!text.empty(), what << ": " << why);
+	CHECK_MESSAGE(lab::without_palette(json::parse(text), added, file.contains("limits") ? file.at("limits") : json()) == file, what << ": not its file written back");
+}
+
+} // namespace
+
+TEST_CASE("author: a new bench from the list, palette entries dropped on squares, moved, sent away and kept under a name; listed under Yours, played and authored again (Stage 220)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(demo_catalogue(), why), why);
+	p.click("menu:experiments");
+	p.frames(10);
+	p.click("menu:author:new");
+	p.frames(3);
+	REQUIRE(p.ui->authoring());
+	CHECK(p.ui->paused());
+	CHECK(!on_screen(*p.ui, "pause"));
+	CHECK(on_screen(*p.ui, "author:keep"));
+	CHECK(json::parse(p.ui->authored_bench()).at("items").empty());
+	screen_is_file(*p.ui, "new");
+
+	// a beaker and a jar of salt from the palette, onto squares; the clock stays held
+	p.drag("item:beaker_250ml", "square:20,18");
+	p.frames(3);
+	REQUIRE(p.supplied("sodium_chloride"));
+	p.click("search:supplies"); // (the cabinet's search, as a person finds a jar among the palette's)
+	for (const char c : std::string("sodium chlor")) {
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		p.frames(2);
+	}
+	p.drag("item:sodium_chloride", "square:30,18");
+	p.frames(3);
+	json file = json::parse(p.ui->authored_bench());
+	REQUIRE(item_in(file, "beaker_250ml") != nullptr);
+	REQUIRE(item_in(file, "sodium_chloride") != nullptr);
+	CHECK(item_in(file, "beaker_250ml")->contains("at"));
+	CHECK(!file.contains("setup"));
+	CHECK(p.ui->lab().view().ticks == 0);
+	screen_is_file(*p.ui, "two dropped");
+	// the palette's next beaker is the next name
+	CHECK(p.supplied("beaker_250ml2"));
+
+	// moved along the bench: its square in the file
+	const json was = item_in(file, "beaker_250ml")->at("at");
+	p.drag("item:beaker_250ml", "square:10,18");
+	p.frames(3);
+	file = json::parse(p.ui->authored_bench());
+	CHECK(item_in(file, "beaker_250ml")->at("at") != was);
+	screen_is_file(*p.ui, "moved");
+
+	// the salt to the outbox: out of the file
+	p.drag("item:sodium_chloride", "outbox");
+	p.frames(3);
+	file = json::parse(p.ui->authored_bench());
+	CHECK(item_in(file, "sodium_chloride") == nullptr);
+	CHECK(!p.item("beaker_250ml").id.empty());
+	screen_is_file(*p.ui, "sent away");
+
+	// kept: its name typed at a person's pace, the two files for the host
+	p.click("author:keep");
+	p.frames(6);
+	for (const char c : std::string("my_bench")) {
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+		p.frames(4);
+	}
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(3);
+	const std::vector<lab::exports::File> files = p.ui->take_authored();
+	REQUIRE(files.size() == 2);
+	CHECK(files[0].name == "experiments.json");
+	CHECK(files[1].name == "my_bench/bench.json");
+	CHECK(json::parse(files[1].text) == json::parse(p.ui->authored_bench()));
+	const json catalogue = json::parse(files[0].text);
+	CHECK(catalogue.at("experiments").size() == 1);
+	CHECK(catalogue.at("experiments").at(0).at("bench") == "my_bench/bench.json");
+	CHECK(p.ui->take_authored().empty()); // (once)
+	CHECK(p.drawn("authoring my_bench"));
+
+	// left (kept: at once), the list open; Yours: played, then authored again
+	p.click("author:leave");
+	p.frames(3);
+	CHECK(!p.ui->authoring());
+	REQUIRE_MESSAGE(p.ui->choose("my_bench", why), why);
+	CHECK(p.item("beaker_250ml").place == "bench");
+	CHECK(!p.supplied("sodium_chloride")); // (the palette is the author's)
+	p.click("menu:experiments");
+	p.frames(10);
+	CHECK(p.drawn("yours"));
+	p.click("menu:author:my_bench");
+	p.frames(3);
+	REQUIRE(p.ui->authoring());
+	CHECK(p.drawn("authoring my_bench"));
+	CHECK(json::parse(p.ui->authored_bench()) == json::parse(files[1].text));
+
+	// a host's next run: the catalogue read again, the bench beside it
+	pupil::Pupil next;
+	REQUIRE_MESSAGE(next.ui->experiments(demo_catalogue(), why), why);
+	REQUIRE_MESSAGE(next.ui->authored(files[0].text, why, [&](const std::string &path) -> std::optional<std::string> {
+		return path == "my_bench/bench.json" ? std::optional<std::string>(files[1].text) : std::nullopt;
+	}),
+			why);
+	REQUIRE_MESSAGE(next.ui->choose("my_bench", why), why);
+	CHECK(next.ui->lab().digest() == opened(files[1].text, "kept")->digest());
+}
+
+TEST_CASE("author: an experiment's bench authored with its limits kept, not applied; a refused gesture undone and said; leaving unkept asks once (Stage 220)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(demo_catalogue(), why), why);
+	REQUIRE_MESSAGE(p.ui->choose("limited", why), why);
+	CHECK(!on_screen(*p.ui, "debug"));
+	REQUIRE_MESSAGE(p.ui->author("limited", why), why);
+	CHECK(on_screen(*p.ui, "debug")); // (not applied while authoring)
+	CHECK(json::parse(p.ui->authored_bench()).at("limits") == json{ { "debug", false } });
+	screen_is_file(*p.ui, "limited");
+
+	// a command that passes time: undone, said, the file as it was
+	const std::string before = p.ui->authored_bench();
+	const json tip = { { "do", "tip" }, { "species", "malachite" }, { "from", "jar" }, { "to", "flask" }, { "all", true } };
+	REQUIRE_MESSAGE(p.ui->lab().command(tip.dump(), why), why);
+	p.frames(2);
+	json file = json::parse(p.ui->authored_bench());
+	REQUIRE(file.contains("setup")); // (a tip: kept in the setup, no time passed)
+	REQUIRE_MESSAGE(p.ui->lab().command(R"({"do": "attach", "item": "balloon", "to": "flask"})", why), why);
+	p.frames(2);
+	CHECK(p.ui->message().find("arranging passes no time") != std::string::npos);
+	CHECK(json::parse(p.ui->authored_bench()) == file);
+	CHECK(p.ui->lab().view().ticks == 0);
+	screen_is_file(*p.ui, "refused");
+
+	// leaving with what was not kept: asked once, then left; played as the file says (its limits applied)
+	p.click("author:leave");
+	p.frames(2);
+	CHECK(p.ui->authoring());
+	CHECK(p.drawn("leave?"));
+	p.click("author:leave");
+	p.frames(2);
+	CHECK(!p.ui->authoring());
+	CHECK(!on_screen(*p.ui, "debug"));
+	CHECK(json::parse(before) != file);
+}
+
+TEST_CASE("author: a name the game's catalogue holds, or one of other characters, is not kept; any other lab opened ends the authoring (Stage 220)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(demo_catalogue(), why), why);
+	REQUIRE_MESSAGE(p.ui->author("", why), why);
+	p.click("author:keep");
+	for (const char c : std::string("demo")) {
+		p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(c));
+	}
+	p.ui->key(lab::Ui::KeyEnter);
+	p.frames(2);
+	CHECK(p.ui->take_authored().empty());
+	CHECK(p.ui->message().find("one of the game's experiments") != std::string::npos);
+	for (int k = 0; k < 4; ++k) {
+		p.ui->key(lab::Ui::KeyBackspace);
+	}
+	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>(' ')); // (not a name's: not typed)
+	p.ui->key(lab::Ui::KeyText, static_cast<uint32_t>('x'));
+	p.ui->key(lab::Ui::KeyEnter);
+	CHECK(p.ui->take_authored().size() == 2);
+	REQUIRE_MESSAGE(p.ui->choose("demo", why), why);
+	CHECK(!p.ui->authoring());
+	CHECK(on_screen(*p.ui, "pause"));
+	CHECK(!p.ui->author("nothing_such", why));
+}
+
+TEST_CASE("author: played at a person's pace (data/plays/author.json): a new bench, a beaker and a jar found by the search and set down, moved, sent away, kept by a name typed, played from the list (Stage 220)") {
+	pupil::Pupil p;
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(demo_catalogue(), why), why);
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(pupil::read("data/plays/author.json"), play, why), why);
+	std::map<std::string, std::string> files_at; // the file at each mark's last frame
+	std::vector<lab::exports::File> kept;
+	for (int i = 0; i < 4000 && play.next(*p.ui); ++i) {
+		p.ui->frame(1.0 / 60.0);
+		if (!play.mark().empty() && p.ui->authoring()) {
+			files_at[play.mark()] = p.ui->authored_bench();
+			CHECK_MESSAGE(p.ui->lab().view().ticks == 0, play.mark() << ": time passed while authoring");
+		}
+		for (lab::exports::File &f : p.ui->take_authored()) {
+			kept.push_back(std::move(f));
+		}
+	}
+	CHECK(play.over());
+	CHECK_MESSAGE(play.missed().empty(), "not on the screen when its step came: " << play.missed());
+	CHECK_MESSAGE(play.refused().empty(), play.refused());
+	REQUIRE(files_at.count("salt") == 1);
+	CHECK(item_in(json::parse(files_at["beaker"]), "beaker_250ml") != nullptr);
+	CHECK(item_in(json::parse(files_at["salt"]), "sodium_chloride") != nullptr);
+	CHECK(item_in(json::parse(files_at["moved"]), "beaker_250ml")->at("at") != item_in(json::parse(files_at["salt"]), "beaker_250ml")->at("at"));
+	CHECK(item_in(json::parse(files_at["away"]), "sodium_chloride") == nullptr);
+	REQUIRE(kept.size() == 2);
+	CHECK(kept[1].name == "salt_bench/bench.json");
+	CHECK(json::parse(kept[1].text) == json::parse(files_at["away"]));
+	CHECK(!p.ui->authoring());
+	CHECK(p.ui->experiment() == "salt_bench");
+	CHECK(p.item("beaker_250ml").place == "bench");
+}

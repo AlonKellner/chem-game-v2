@@ -44,7 +44,7 @@ std::unique_ptr<Pupil> Pupil::open(std::string_view bench, std::string_view tuto
 }
 
 std::string Pupil::where() const {
-	return " (" + step_of(tutorial()) + ")";
+	return ui->tutorial() == nullptr ? std::string(" (no tutorial)") : " (" + step_of(tutorial()) + ")"; // (Stage 220: authoring has none)
 }
 
 bool Pupil::at(const std::string &what, float &x, float &y, std::string &why) {

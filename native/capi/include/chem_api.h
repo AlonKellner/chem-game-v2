@@ -428,6 +428,17 @@ CG_API cg_status cg_ui_set_progress(cg_ui *ui, const char *progress_json);
 CG_API const char *cg_ui_student(cg_ui *ui);
 CG_API void cg_ui_set_student(cg_ui *ui, const char *id);
 
+/* (Stage 220, GAME_SPEC §13.11) The author mode. cg_ui_authored: the author's own catalogue (user://authored/
+ * experiments.json, its benches read by `read` beside it), listed after the game's under "Yours". cg_ui_author: a new
+ * bench (id NULL or "") or the bench of the experiment `id`, authored, as the list's buttons do. cg_ui_authored_bench:
+ * the bench being authored (chem-bench/2), "" when not authoring; borrowed until the next call on this ui.
+ * cg_ui_take_authored: what "keep" made, once, as named files for the host to write under user://authored/ (each
+ * name its path there: "experiments.json", "<name>/bench.json"; declared after cg_exports, below); none when
+ * nothing was kept since. */
+CG_API cg_status cg_ui_authored(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user);
+CG_API cg_status cg_ui_author(cg_ui *ui, const char *id);
+CG_API const char *cg_ui_authored_bench(cg_ui *ui);
+
 /* A key for the screen's focused field (GAME_SPEC §13.3): CG_KEY_TEXT with
  * the character's code point, or backspace, enter, escape. */
 /* CG_KEY_UNDO (Stage 34): the host's undo chord (Ctrl+Z, Cmd+Z); it brings back what was last put in the
@@ -585,6 +596,8 @@ CG_API cg_status cg_ui_exports(cg_ui *ui, cg_exports *out);
 /* the set the notebook's "export" button asked for; count 0 when it was not
  * pressed since the last call */
 CG_API cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out);
+/* (Stage 220) what the author mode's "keep" made: cg_ui_authored's note, above */
+CG_API cg_status cg_ui_take_authored(cg_ui *ui, cg_exports *out);
 CG_API const char *cg_ui_report(cg_ui *ui);
 /* (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves,
  * comma-separated file extensions of "html", "md", "tex" (the lab report),

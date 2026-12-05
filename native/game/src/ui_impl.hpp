@@ -28,6 +28,7 @@
 #include "lab/tubing.hpp"
 #include "lab/view.hpp"
 #include "lab/analytics.hpp"
+#include "lab/palette.hpp"
 
 #include "chem/optics.hpp"
 
@@ -720,7 +721,46 @@ struct Ui::Impl {
 		std::string id, title, summary, bench, tutorial; // bench and tutorial as JSON ("" for no tutorial)
 		std::string scene; // or a scene of the optics alone (Stage 47: "prism", the prism and the grating), no bench
 		std::vector<std::string> words; // (Stage 78) what the list's search matches (lab/search.hpp)
+		bool yours = false; // (Stage 220) one the player authored (user://authored/experiments.json)
 	};
+	// (Stage 220) the catalogue as the host gave it, and the author's own (listed after it, under "Yours"); `catalogue` is
+	// the two together
+	std::vector<Experiment> builtin, yours;
+	nlohmann::json authored = nlohmann::json{ { "format", "chem-experiments/1" }, { "experiments", nlohmann::json::array() } };
+	bool parse_catalogue(const nlohmann::json &doc, bool own, const std::function<std::optional<std::string>(const std::string &)> &read, std::vector<Experiment> &out, std::string &why);
+	void join_catalogue();
+
+	// ---- the author mode (Stage 220, GAME_SPEC §13.11; ui_author.cpp): the bench being authored is its file, the lab
+	// on the screen that file opened with the palette's entries as its supplies; after each gesture (nothing in hand)
+	// the lab is written back as items and opened again from it
+	struct Author {
+		bool on = false;
+		nlohmann::json file; // the bench as authored (its limits kept, not applied)
+		std::vector<std::string> added; // the palette's entries, as the bench on the screen names them
+		std::string name; // as kept ("": never)
+		bool changed = false; // since it was kept (or opened)
+		bool naming = false; // its name being typed, before it is kept
+		std::string typed;
+		bool leaving = false; // "leave" pressed with what was not kept: pressed again, left
+		uint64_t folded = 0; // the lab's stamp when it was last opened from the file
+	};
+	Author author;
+	std::vector<exports::File> authored_files; // (Stage 220) what "keep" made, for the host to write under user://authored/
+	static Rect author_new_button() { return Rect{ menu_rect().x + menu_rect().w - 470, menu_rect().y + 14, 230, 34 }; }
+	static Rect author_row_button(Rect row) { return Rect{ row.x + row.w - 170, row.y + 8, 92, 30 }; }
+	static Rect author_name_rect() { return Rect{ 270, 14, 424, 36 }; }
+	static Rect author_keep_rect() { return Rect{ 704, 14, 200, 36 }; }
+	static Rect author_leave_rect() { return Rect{ 916, 14, 80, 36 }; }
+	bool author_open(const nlohmann::json &file, const std::string &name, std::string &why);
+	bool author_reopen(const nlohmann::json &file, std::string &why);
+	void author_settle();
+	bool author_drop(int index, float x, float y);
+	bool author_press(float x, float y);
+	bool type_author(Ui::Key key, uint32_t codepoint);
+	bool author_keep(const std::string &name, std::string &why);
+	void author_leave();
+	void paint_author();
+	const std::vector<nlohmann::json> &palette_entries() const;
 	std::unique_ptr<OpticsDemo> shown_scene; // the scene shown in place of the lab, if one is
 	std::vector<Experiment> catalogue;
 	int shown_k = -1; // (the experiment shown)
