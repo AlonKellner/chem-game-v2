@@ -182,18 +182,5 @@ jobs:
         with:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-linux-ext-${{ github.sha }}
-      # (bring-up, temporary) the import's heap corruption: the import again under gdb until it crashes, its backtrace
-      - name: import under gdb
-        if: always()
-        run: |
-          sudo apt-get install -y -q gdb > /dev/null
-          for i in 1 2 3 4 5 6; do
-            rm -rf engines/godot/.godot
-            gdb -q -batch -ex run -ex 'thread apply all bt 25' --args godot --headless --import --path engines/godot > gdb.$i.txt 2>&1
-            if grep -qE 'SIGABRT|SIGSEGV|double free|corrupted' gdb.$i.txt; then
-              echo "crashed on run $i"; grep -vE 'translation|resource_format_binary|file_access|Locale|importer_csv|^\[|^\s*$' gdb.$i.txt | tail -120; break
-            fi
-            echo "run $i: no crash"
-          done
       - name: suite
         run: SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
