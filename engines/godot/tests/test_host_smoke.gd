@@ -52,6 +52,9 @@ func test_the_extension_registers_the_host_node() -> void:
 func test_the_main_scene_is_the_host() -> void:
 	var scene: PackedScene = load("res://scenes/main.tscn")
 	var node := scene.instantiate()
+	# (Stage 196) it keeps where the game stands; the player's own resume point neither read nor written here
+	assert_eq(node.resume_path, "user://resume.json")
+	node.resume_path = ""
 	add_child(node)
 	assert_true(node is ChemLab)
 	# (Stage 186) it records the lab journal: its file taken away with it
@@ -85,6 +88,51 @@ func test_the_lab_journal_is_written_as_it_is_played() -> void:
 	assert_eq(JSON.parse_string(lines[lines.size() - 1])["r"], "mark")
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute("user://journals-test")
+
+func _resuming(path: String) -> ChemLab:
+	var lab := ChemLab.new()
+	lab.tutorial_path = ""
+	lab.experiments_path = ""
+	lab.progress_path = ""
+	lab.capture_pictures = false
+	lab.resume_path = path
+	add_child(lab)
+	return lab
+
+func test_the_game_resumes_where_it_was_left() -> void:
+	# (Stage 196, GAME_SPEC §13.9) kept as the node goes: the lab's save and the screen's work (the notebook left
+	# open); the next opens there, the notebook's tabs on the screen
+	var path := "user://resume-test/resume.json"
+	var lab := _resuming(path)
+	await wait_process_frames(2)
+	var at := lab.locate("notebook")
+	lab.pointer(at.x, at.y, true)
+	lab.pointer(at.x, at.y, false)
+	lab.frame(1.0 / 60.0)
+	assert_ne(lab.locate("notebook:tab:calculator"), Vector2(-1, -1), "the notebook is open")
+	remove_child(lab)
+	lab.free()
+	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	assert_eq(kept["format"], "chem-resume/1")
+	assert_true(kept["screen"]["panels"]["notebook"])
+	var again := _resuming(path)
+	await wait_process_frames(2)
+	assert_ne(again.locate("notebook:tab:calculator"), Vector2(-1, -1), "the notebook is open again")
+	remove_child(again)
+	again.free()
+	# one that does not open: set aside as .bad, the bench as it opens
+	var broken := FileAccess.open(path, FileAccess.WRITE)
+	broken.store_string("{\"format\": \"chem-resume/1\"}")
+	broken.close()
+	var fresh := _resuming(path)
+	await wait_process_frames(2)
+	assert_true(FileAccess.file_exists(path + ".bad"))
+	assert_eq(fresh.locate("notebook:tab:calculator"), Vector2(-1, -1), "the bench as it opens")
+	remove_child(fresh)
+	fresh.free()
+	for name in ["resume.json", "resume.json.bad"]:
+		DirAccess.remove_absolute("user://resume-test/" + name)
+	DirAccess.remove_absolute("user://resume-test")
 
 func test_it_opens_the_bench_with_everything_in_supplies() -> void:
 	# (Stage 61) what the bench gives without a square is a supply, no item until a copy of it is taken out
@@ -258,7 +306,8 @@ func test_the_debug_panels_export_is_written_to_user_saves() -> void:
 	var path := _lab.exported()
 	assert_string_starts_with(path, "user://saves/")
 	var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	assert_eq(saved["format"], "chem-save/2") # (Stage 177)
+	assert_eq(saved["format"], "chem-resume/1") # (Stage 196: the lab's save and the screen's work)
+	assert_eq(JSON.parse_string(saved["save"])["format"], "chem-save/2") # (Stage 177)
 	DirAccess.remove_absolute(path)
 
 func test_the_notebooks_export_is_written_to_a_folder_of_its_own() -> void:

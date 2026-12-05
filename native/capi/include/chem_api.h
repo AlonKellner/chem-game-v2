@@ -436,9 +436,10 @@ CG_API cg_status cg_ui_signals(cg_ui *ui, cg_signals *out);
 /* The last notice (a refusal's reason, a failed invariant), "" if none; the
  * lab's report (as cg_lab_report). Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_message(cg_ui *ui);
-/* The lab's save (chem-save/1) once the debug panel's "export" was pressed
- * (GAME_SPEC §13.6), for the host to write; "" when it was not since the last
- * call. Borrowed until the next call on this ui. */
+/* The lab's save and the screen's work (chem-resume/1, Stage 196) once the
+ * debug panel's "export" was pressed (GAME_SPEC §13.6), for the host to write;
+ * "" when it was not since the last call. Borrowed until the next call on this
+ * ui. */
 CG_API const char *cg_ui_take_export(cg_ui *ui);
 /* (Stage 186, GAME_SPEC §13.9) The lab journal ("chem-journal/1", JSON lines):
  * from cg_ui_record on, everything done to the screen's lab and every lab that
@@ -450,6 +451,14 @@ CG_API const char *cg_ui_take_export(cg_ui *ui);
 CG_API cg_status cg_ui_record(cg_ui *ui, const char *host);
 CG_API const char *cg_ui_take_journal(cg_ui *ui);
 CG_API cg_status cg_ui_mark_journal(cg_ui *ui);
+/* (Stage 196, GAME_SPEC §13.9) Where the game stands ("chem-resume/1": the
+ * lab's save and the screen's work: the tutorial and its place, the report's
+ * answers, the notebook, the calculator, the clock, the view, the panels), for
+ * the host to keep; borrowed until the next call on this ui. cg_ui_resume: one
+ * placed (its lab, then the screen's work), or CG_ERR_INVALID_ARGUMENT with the
+ * reason in cg_last_error and the screen as it was. cg_ui_open takes one too. */
+CG_API const char *cg_ui_resume_point(cg_ui *ui);
+CG_API cg_status cg_ui_resume(cg_ui *ui, const char *resume_point);
 /* (Stage 145, GAME_SPEC §13.9) A set of exported files, each a name
  * ("notebook.csv") and its UTF-8 text, for the host to write in a folder of its
  * own. Borrowed until the next call on this ui. */

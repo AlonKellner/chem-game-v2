@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-04, Stage 196; the screen's work kept, and the game resumed)
+
+- `docs/TDD_196_SCREEN_WORK.md` (GAME_SPEC §13.6, §13.9, §14, §18 D7; the roadmap's T-EXP-2; R-EXP-4, R-TEACH-2).
+  **A behaviour change** (the user's choice): the game opens where it was closed. Nothing of the lab's own behaviour
+  changes: every digest and record as it was.
+- **The screen's work** (`chem-screen/1`): the tutorial and where it stands, the report's answers, guesses,
+  predictions and latest checks, the notebook's plot and unwritten row, the calculator, the clock's speed, the view and
+  the panels. **A resume point** (`chem-resume/1`): the lab's save and the screen's work (`Ui::resume_point`,
+  `Ui::resume`, `Ui::open`); a tutorial or report that does not fit is refused, the screen left as it was.
+- **D7: a resumed screen continues as the one it was taken of**, with its self-test.
+- **The debug panel's export** is a resume point; **the journal's checkpoints** carry the screen's work.
+- **The host** keeps a resume point at `user://resume.json` every five minutes and as it closes, and opens from it at
+  launch (one that does not open set aside as `.bad`). C API: `cg_ui_resume_point`, `cg_ui_resume`.
+
 ## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
 
 - `docs/TDD_189_QUIET_MACHINE.md` (the redesign's T-DEV-5, the first of six stages that put every gate but the GPU's

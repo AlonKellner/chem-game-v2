@@ -4928,8 +4928,9 @@ and each reaction's account of itself (`Lab::debug`).
 - **On the screen:** "debug" by the clock opens the panel over the readout, for the item selected.
   - "step" advances the lab exactly one step (1/60 s), the clock paused; under a tutorial, only
     while the tutorial lets the clock run.
-  - "export" hands the host the lab's save (`chem-save/2`, `cg_ui_take_export`); the Godot host
-    writes it to `user://saves/`. Loaded, it continues with the same digests (D2).
+  - "export" hands the host the lab's save and the screen's work (`chem-resume/1`, Stage 196, §13.9;
+    `cg_ui_take_export`); the Godot host writes it to `user://saves/`. Opened, it continues with the same digests
+    (D2) and the same screen (D7).
 
 - **For a signal part** (Stage 28; asked for by the user, 2026-11-22), what it is doing: a timer's
   time left; a monitor's quantity, comparison and reading; a notice part's filter and hold, and
@@ -5303,8 +5304,32 @@ student collected leaves the game as files another program reads, so the data is
   - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl`, a file a run,
     appending each frame's text and flushing at a lab placed and a checkpoint. It stays on the machine. Not
     compressed: a save is 230 to 330 KB on the shipped benches, the cost play's journal 87 KB.
-- **Not yet** (T-EXP-2, T-EXP-4, T-EXP-5): the screen-only work saved, the screen's layer of the journal (input,
-  frames) and the visual replay with seeking, the lab report written from the journal, and the submission bundle.
+- **The screen's work, and the game resumed** (Stage 196, `docs/TDD_196_SCREEN_WORK.md`; T-EXP-2, R-EXP-4,
+  R-TEACH-2, `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3). What a student does on the screen and nowhere in the lab is
+  kept as `chem-screen/1` (declared, §13.8):
+  - **What it holds:** the bench a reset opens again; the tutorial (its text) and where it stands (`Tutorial::state`:
+    running, complete or failed, the step, when the step began, each result's start, least and most, the failure) and
+    whether it is strict; the report's answers, guesses, predictions and the latest check of each item (attempts are
+    T-TEACH-1's); the notebook's plot (axes, transforms, fit) and its unwritten row; the calculator's kind, reaction
+    and fields as typed; the clock's speed, whether it is paused and checks every step; the room's view (scale and
+    place); the panels open (the notebook and its tab, the notices and the levels heard).
+  - **Not kept:** what a frame works out again (readouts, pictures, rays), a gesture in progress (an item in hand, a
+    pour by hand, a field being typed into), the debug panel and the planner. The experiment shown is found again by
+    its tutorial in the catalogue.
+  - **`chem-resume/1`** (`{"format", "save": chem-save/2, "screen": chem-screen/1}`): where the game stands.
+    `Ui::resume_point` writes one; `Ui::resume` places its lab (a journal records it as `open`, why `load`) and sets
+    the screen's work; `Ui::open` takes one as it takes a save. A screen's work whose tutorial is of another count of
+    steps or results, or whose report is of another length than its tutorial's, is refused, and the screen is left as
+    it was. The tutorial opens from its own text, so a resumed tutorial needs no catalogue.
+  - **The game resumes on relaunch** (the user's choice, 2026-12-04): the Godot host keeps a resume point at
+    `resume_path` (the main scene's `user://resume.json`) every five minutes and as it closes, and opens from it at
+    launch, after the bench, the tutorial and the catalogue. One that does not open (another build's tables, a broken
+    file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
+    button, or an experiment chosen.
+  - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay (T-EXP-4); the replay
+    reads the lab's records only.
+- **Not yet** (T-EXP-4, T-EXP-5): the screen's layer of the journal (input, frames) and the visual replay with
+  seeking, the lab report written from the journal, and the submission bundle.
 
 ## 14. C API and hosts
 
@@ -5325,6 +5350,9 @@ student collected leaves the game as files another program reads, so the data is
 - **The lab journal through the C API** (Stage 186, §13.9): `cg_ui_record` (from now on), `cg_ui_take_journal` (the
   text since the last take), `cg_ui_mark_journal` (where it ends). **`chem_tool record BENCH PLAY OUT`** records a play
   through the screen; **`chem_tool replay JOURNAL`** replays one (ctest `chem_tool_replay`: the two in turn).
+- **The game resumed through the C API** (Stage 196, §13.9): `cg_ui_resume_point` (the lab's save and the screen's
+  work, `chem-resume/1`), `cg_ui_resume` (placed: the lab and the screen's work, or refused and left as it was);
+  `cg_ui_open` takes a resume point as it takes a bench or a save.
 - **`chem_tool run SESSION`** plays a session through the C API with every invariant checked,
   prints what was measured, and records (`--record`) or checks (`--check`) its digests. (Stage 147) `--record`
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
@@ -5502,6 +5530,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
 | D5 | (Stage 186) A journal replays to its marks (§13.9): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
 | D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
+| D7 | (Stage 196) A resumed screen continues as the one it was taken of (§13.9): a screen's resume point opened in another screen, or placed on one that runs, gives the same lab (digest and save), the same tutorial's view and the same screen's work, and frame for frame under the same gestures the same again (`lab_tests.resume`: the demo's tutorial two steps in, the notebook on its calculator, the room zoomed, played on two steps; a report's answers and their export). Its self-test: a resume point with when its tutorial's step began or the notebook's row changed is found by the comparison; one of another tutorial, of a report of another length or with a key its format does not hold, is refused and the screen left as it was | exact | 196 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |

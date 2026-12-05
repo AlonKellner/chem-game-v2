@@ -212,6 +212,14 @@ public:
 	// The lab's save, once the debug panel's "export" was pressed (GAME_SPEC
 	// §13.6), for the host to write; "" when it was not since the last call.
 	std::string take_export();
+	// (Stage 196, GAME_SPEC §13.9) The screen's work ("chem-screen/1": the report's answers, predictions and checks, the
+	// plot, the notebook's unwritten row, the calculator, the tutorial and where it stands, the speed, the view, the
+	// panels), and set from it (refused, with why: nothing is set). A resume point ("chem-resume/1": the lab's save and
+	// the screen's work) placed: its lab replaces the screen's, and its work is set. Ui::open takes one as well.
+	std::string screen_work() const;
+	bool set_screen_work(std::string_view text, std::string &why);
+	std::string resume_point() const;
+	bool resume(std::string_view text, std::string &why);
 	// (Stage 186, GAME_SPEC §13.9) The lab journal (lab/journal.hpp, "chem-journal/1"): from now on the screen records
 	// everything done to its lab and every lab that replaces it (opened, reset, chosen, a supply's copy taken back), with
 	// a checkpoint every five minutes of its clock. `host` names what records (a host, a tool, a test). Again: nothing more.

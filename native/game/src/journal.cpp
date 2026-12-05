@@ -144,8 +144,11 @@ void Journal::opened(const Lab &lab, std::string_view why) {
 	line(r.dump());
 }
 
-void Journal::checkpoint(const Lab &lab) {
+void Journal::checkpoint(const Lab &lab, std::string_view screen) {
 	json r{ { "r", "checkpoint" }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
+	if (!screen.empty()) {
+		r["screen"] = json::parse(screen);
+	}
 	const std::lock_guard<std::mutex> hold(mutex_);
 	digested_at_ = lab.ticks();
 	flush_run();
