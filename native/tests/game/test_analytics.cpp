@@ -595,6 +595,14 @@ TEST_CASE("analytics: the class's figures are its students' (D15): the class's m
 	const std::string csv = lab::analytics::mistakes_csv(students);
 	CHECK(csv.find("wrong answer") != std::string::npos);
 	CHECK(csv.find(",yes\r\n") != std::string::npos); // (the power of ten's row)
+	// LAB_CLASS_OUT: the class's bundles and files written there, to open in the game or look at
+	if (const char *out = std::getenv("LAB_CLASS_OUT")) {
+		const std::pair<const char *, std::string> files[] = { { "a.zip", a }, { "b.zip", b }, { "c.zip", c }, { "class.html", html }, { "class.csv", lab::analytics::class_csv(students) },
+			{ "mistakes.csv", csv } };
+		for (const auto &[name, text] : files) {
+			std::ofstream(std::string(out) + "/" + name, std::ios::binary) << text;
+		}
+	}
 
 	// reference.zip: before the tutorial, and not among the students
 	lab::analytics::Class r(WITH_CATALOGUE);
