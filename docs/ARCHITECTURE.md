@@ -497,6 +497,9 @@ paragraph: a line break inside one reads as a space.
   build and test run's admission, the refusal past `LOCAL_MOST_S`, the report), `tools/gate_cache.py`'s `--local`,
   `tools/impact.py`'s `--shard` and `fetch`, `tools/verify_main.py`'s CI verdicts (the local loop only with
   `VERIFY_LOCAL=1`).
+- (Stage 224) `workflows/gate.yml`'s release tree on Linux (`build-linux`, `shard-linux`) and the Mac's share in one
+  job (`macos`), the Godot suite on Linux; `smoke.yml`'s macOS job; `tools/remote.py share`; `gate_cache.py
+  merge-state`'s plans; `tools/slots.py gpu` (the GPU's one lock).
 - (Stage 212) `workflows/smoke.yml` (the game on Windows and Linux, never a gate: the engine-free build and
   `tools/ci/smoke.txt`'s entries and the demo on Windows; the Godot extension and suite on Windows and Linux),
   `actions/setup-linux`'s `libcxx`; `game/src/os_windows.hpp`/`.cpp` (Windows's threads and their CPU time behind plain

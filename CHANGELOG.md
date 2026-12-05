@@ -15,6 +15,23 @@
   - `data/plays/inspector.json`: the inspector at a person's pace.
   - The palette offers Stage 215's round-bottomed flask (main's `lab_tests.author.7`).
 
+## 0.225.3 (2026-12-05, Stage 224; the CI gates run on Linux, macOS keeps the Mac's records and a smoke, and the GPU is one run's at a time)
+
+- `docs/TDD_224_LINUX_GATES.md` (the redesign's T-DEV-14). The user, 2026-12-05: most of CI on one OS, the more
+  abundant and faster one, Linux, with a smoke for macOS. **The game's behaviour does not move**: the workflows and
+  the tools alone.
+  - **`gate.yml`**: the release tree built and sharded on Linux (every entry but the Mac's: `tools/remote.py share`);
+    the 109 entries whose records hold the Mac's digests built and run in one macOS job at the full level (a land's;
+    a push's commit gate is Linux's alone); the Godot suite on Linux;
+    the verdict over both (`gate_cache.py merge-state --plan` each). The full gate on this branch: 28 minutes from
+    the push (the 20 pre-lands before it: a median of 77, a 90th percentile of 121). The sanitizers' tree as before.
+  - **Main fixed**: `data/palette.json` gains the 250 mL round-bottomed flask (Stage 215's) that Stage 220's palette
+    test asks for (`lab_tests.author.7` failed on main); its wall the round flask bench's 60 g.
+  - **`smoke.yml`'s macOS job** after every land: the release tree, the smoke's entries, the demo digest for digest,
+    the Godot extension and its suite.
+  - **The GPU alone** (`tools/slots.py gpu`): `pass-cost`, `screenshots`, `gpu-parity` and `prism-shots`' windowed
+    runs one at a time across every worktree, a Godot outside the lock said (a peer's timings had overlapped another's
+    screenshots).
 ## 0.225.2 (2026-12-05, Stage 223; how far to trust each experiment: its page, written from data)
 
 - `docs/TDD_223_TRUST_PAGE.md` (GAME_SPEC §13.7 How far to trust it; §18 D16; §20 now written from data; the roadmap's

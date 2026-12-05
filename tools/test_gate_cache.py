@@ -174,6 +174,13 @@ with tempfile.TemporaryDirectory() as home:
     check("merged: every entry passed, the plan whole: passes",
           gate_cache.merge_state([results("r3.json", ["a", "b", "c", "d"], ["a", "b", "c", "d"])], plan) == 0)
     check("merged: no results is a failure", gate_cache.merge_state([os.path.join(home, "none.json")]) == 1)
+    # (Stage 224) a plan an OS's share: an entry of either that never ran fails the run
+    plan_mac = os.path.join(home, "plan_mac.json")
+    json.dump({"shards": [["m"]]}, open(plan_mac, "w"))
+    check("merged: two plans, both whole: passes", gate_cache.merge_state(
+        [results("r4.json", ["a", "b", "c", "d"], ["a", "b", "c", "d"]), results("r5.json", ["m"], ["m"])], [plan, plan_mac]) == 0)
+    check("merged: two plans, the second's entry never ran: fails", gate_cache.merge_state(
+        [results("r6.json", ["a", "b", "c", "d"], ["a", "b", "c", "d"])], [plan, plan_mac]) == 1)
     gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL = saved
 
 # (Stage 191) a shard refuses a kit that is not its plan's: another binary, another environment, another level
