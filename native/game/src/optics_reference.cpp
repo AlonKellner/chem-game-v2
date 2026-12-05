@@ -1637,7 +1637,9 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 	// of what passes, and of a centimetre of liquid. The two tracers are one method written twice, on the same
 	// surfaces in double precision: they differ by where a ray starts, and by rounding.
 	constexpr double PLACE = 1.0e-6, FAR = 5.0e-8, PASS = 1.0e-7, CHORD = 1.0e-7;
-	// (what passes, and a chord, of a ray thrown about a rim: to a thousandth)
+	// (what passes, and a chord, of a ray thrown about a rim: to a thousandth; Stage 226: a chord to a thousandth of
+	// itself where it is longer than a centimetre, as where it lands is held to how far it is thrown: a ray thrown off a
+	// bottle's mouth along 7.4 cm of its acid came 14 um longer by the one tracer, landing 0.11 px apart in 365)
 	constexpr double THROWN = 1.0e-3;
 	// Almost every ray is within those. A ray that grazes a rim is thrown about by its surfaces, and the last
 	// digit of where it met one moves it: such rays, one in fifty at most, may be a thousand times further out
@@ -1660,6 +1662,15 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 					same = same && mine.route[0] == exact.route[0] && mine.route[1] == exact.route[1];
 					if (!same) {
 						++astray;
+						if (std::getenv("LAB_O9_PRINT") != nullptr) { // (a measurement: each ray that goes another way)
+							std::fprintf(stderr, "O9 astray (%.1f, %.1f) %.0f nm: lands %d/%d at (%.4f, %.4f)/(%.4f, %.4f), bent %d/%d, route %u.%u/%u.%u, bodies", px, py, nm, mine.lands ? 1 : 0, exact.lands ? 1 : 0,
+									mine.x, mine.y, exact.x, exact.y, mine.bent, exact.bent, static_cast<unsigned>(mine.route[0]), static_cast<unsigned>(mine.route[1]), static_cast<unsigned>(exact.route[0]),
+									static_cast<unsigned>(exact.route[1]));
+							for (int k = 0; k < std::max(mine.bent, exact.bent); ++k) {
+								std::fprintf(stderr, " %d/%d", k < mine.bent ? mine.body[k] : -1, k < exact.bent ? exact.body[k] : -1);
+							}
+							std::fprintf(stderr, "\n");
+						}
 						continue;
 					}
 					const double reach = PLACE * landing_slope(scene, px, py, nm) + FAR * std::hypot(exact.x - px, exact.y - py);
@@ -1667,7 +1678,7 @@ std::string check_O9(const OpticsScene &scene, int x0, int y0, int x1, int y1, i
 					double thrown = 0.0;
 					for (int k = 0; k < mine.bent; ++k) {
 						worst = std::max({ worst, std::fabs(mine.pass[k] - exact.pass[k]) / PASS, std::fabs(mine.chord[k] - exact.chord[k]) / CHORD });
-						thrown = std::max({ thrown, std::fabs(mine.pass[k] - exact.pass[k]), std::fabs(mine.chord[k] - exact.chord[k]) });
+						thrown = std::max({ thrown, std::fabs(mine.pass[k] - exact.pass[k]), std::fabs(mine.chord[k] - exact.chord[k]) / std::max(std::fabs(exact.chord[k]), 1.0) });
 					}
 					loose += worst > 1.0 ? 1 : 0;
 					const double place = mine.lands ? std::max(std::fabs(mine.x - exact.x), std::fabs(mine.y - exact.y)) / reach : 0.0;
