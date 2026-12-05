@@ -254,6 +254,7 @@ public:
 	// The journals kept (the host's, newest first): each a name, given back when one is chosen in the experiments'
 	// list's replays, and what the list shows of it
 	void set_journals(const std::vector<std::pair<std::string, std::string>> &journals);
+	bool set_journals(std::string_view journals_json, std::string &why); // [[name, label], ...]
 	std::string take_replay_asked();
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {

@@ -161,6 +161,57 @@ int main(void) {
 			return 1;
 		}
 	}
+	/* Stage 200: a session's journal, kept with the player's approval, then watched again on a screen of its own */
+	{
+		cg_ui *rec = cg_ui_open("{\"format\": \"chem-bench/1\", \"room\": {\"celsius\": 20}, \"grid\": [4, 1], \"items\": ["
+				"{\"id\": \"cup\", \"at\": [1, 0], \"kind\": \"vessel\", \"volume_ml\": 100, \"wall\": \"glass\", \"wall_g\": 50, \"contents\": {\"water\": {\"g\": 20}}}]}");
+		size_t have = 0;
+		char *text = calloc(1, 1);
+		int ok = rec != NULL && cg_ui_record(rec, "smoke") == CG_OK;
+		for (int i = 0; ok && i < 40; ++i) {
+			cg_ui_pointer(rec, 600.0f + 10.0f * (float)i, 500.0f, i >= 10 && i < 20 ? CG_POINTER_DOWN : 0);
+			cg_ui_frame(rec, 1.0 / 60.0);
+			if (i == 39) {
+				cg_ui_mark_journal(rec);
+			}
+			const char *part = cg_ui_take_journal(rec);
+			char *grown = realloc(text, have + strlen(part) + 1);
+			ok = grown != NULL;
+			if (ok) {
+				text = grown;
+				memcpy(text + have, part, strlen(part) + 1);
+				have += strlen(part);
+			}
+		}
+		/* the closing question, answered by a click on "keep" */
+		float kx = -1.0f, ky = -1.0f;
+		cg_ui_ask_keep_journal(rec, "Keep this session's journal, to replay it?");
+		ok = ok && cg_ui_take_keep_answer(rec)[0] == '\0' && cg_ui_locate(rec, "journal:keep", &kx, &ky) != 0;
+		cg_ui_pointer(rec, kx, ky, CG_POINTER_DOWN);
+		cg_ui_pointer(rec, kx, ky, 0);
+		ok = ok && strcmp(cg_ui_take_keep_answer(rec), "keep") == 0 && cg_ui_take_keep_answer(rec)[0] == '\0';
+		ok = ok && cg_ui_set_journals(rec, "[[\"a.jsonl\", \"today\"]]") == CG_OK && cg_ui_set_journals(rec, "{}") == CG_ERR_INVALID_ARGUMENT && cg_ui_take_replay_asked(rec)[0] == '\0';
+		cg_ui_close(rec);
+		/* the replay: its lab as recorded, line for line; drawn on as any screen */
+		cg_replay *replay = ok ? cg_replay_open(text, NULL, NULL, NULL) : NULL;
+		cg_replay_state state;
+		state.size = sizeof state;
+		ok = replay != NULL && cg_replay_open("{}", NULL, NULL, NULL) == NULL && cg_replay_state_of(replay, &state) == CG_OK && state.frames == 40 && state.frame == 0;
+		cg_replay_set_playing(replay, 1);
+		for (int i = 0; ok && i < 120; ++i) {
+			cg_replay_watch(replay, 1.0 / 60.0);
+		}
+		cg_draw_list drawn;
+		drawn.size = sizeof drawn;
+		ok = ok && cg_replay_state_of(replay, &state) == CG_OK && state.over && state.difference[0] == '\0' && cg_ui_draw(cg_replay_ui(replay), &drawn) == CG_OK && drawn.command_count > 10;
+		ok = ok && cg_replay_seek(replay, 5) == CG_OK && cg_replay_state_of(replay, &state) == CG_OK && state.frame == 5 && cg_ui_draw(cg_replay_ui(replay), &drawn) == CG_OK;
+		cg_replay_close(replay);
+		free(text);
+		if (!ok) {
+			fprintf(stderr, "a journal was not kept on the player's click, or was not watched again as recorded: %s\n", cg_last_error());
+			return 1;
+		}
+	}
 	cg_draw_list list;
 	list.size = sizeof list;
 	cg_optics optics;

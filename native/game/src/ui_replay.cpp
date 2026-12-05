@@ -119,6 +119,26 @@ void Ui::set_journals(const std::vector<std::pair<std::string, std::string>> &jo
 	impl_->journals_listed = journals;
 }
 
+bool Ui::set_journals(std::string_view journals_json, std::string &why) {
+	const json j = json::parse(journals_json, nullptr, false);
+	std::vector<std::pair<std::string, std::string>> out;
+	if (j.is_array()) {
+		for (const json &e : j) {
+			if (!e.is_array() || e.size() != 2 || !e[0].is_string() || !e[1].is_string()) {
+				out.clear();
+				break;
+			}
+			out.emplace_back(e[0].get<std::string>(), e[1].get<std::string>());
+		}
+		if (out.size() == j.size()) {
+			set_journals(out);
+			return true;
+		}
+	}
+	why = "the journals are not a list of [name, label]";
+	return false;
+}
+
 std::string Ui::take_replay_asked() {
 	impl_->collect();
 	std::string out;
