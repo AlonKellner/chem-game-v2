@@ -73,9 +73,22 @@ int main(void) {
 		fprintf(stderr, "the lab did not open: %s\n", cg_last_error());
 		return 1;
 	}
-	if (cg_lab_command(lab, "{\"do\": \"heat\", \"burner\": \"flame\", \"vessel\": \"cup\"}") != CG_OK ||
-			cg_lab_command(lab, "{\"do\": \"valve\", \"burner\": \"flame\", \"to\": 1}") != CG_OK || cg_lab_advance(lab, 600) != CG_OK || cg_lab_step(lab) != 600) {
+	if (cg_lab_command(lab, "{\"do\": \"heat\", \"burner\": \"flame\", \"vessel\": \"cup\"}") != CG_OK) {
+		fprintf(stderr, "the lab did not take a command: %s\n", cg_last_error());
+		return 1;
+	}
+	/* Stage 198: the lab as a bench before it runs, the command in its setup; after a step, refused */
+	const char *bench = cg_lab_bench(lab);
+	if (bench == NULL || strstr(bench, "\"setup\"") == NULL || strstr(bench, "\"heat\"") == NULL) {
+		fprintf(stderr, "the lab was not written as a bench: %s\n", cg_last_error());
+		return 1;
+	}
+	if (cg_lab_command(lab, "{\"do\": \"valve\", \"burner\": \"flame\", \"to\": 1}") != CG_OK || cg_lab_advance(lab, 600) != CG_OK || cg_lab_step(lab) != 600) {
 		fprintf(stderr, "the lab did not run: %s\n", cg_last_error());
+		return 1;
+	}
+	if (cg_lab_bench(lab) != NULL || strstr(cg_last_error(), "time has passed") == NULL) {
+		fprintf(stderr, "a lab that ran was written as a bench\n");
 		return 1;
 	}
 	if (cg_lab_command(lab, "{\"do\": \"dance\"}") != CG_ERR_REFUSED || strstr(cg_last_error(), "is not one of a command's") == NULL) {
@@ -356,6 +369,17 @@ int main(void) {
 	(void)cg_ui_message(ui);
 	if (cg_ui_waits(ui) != waited + 1) {
 		fprintf(stderr, "a call on the screen did not collect the frame's steps (%lld waits)\n", (long long)(cg_ui_waits(ui) - waited));
+		return 1;
+	}
+	/* Stage 187: the frame's ray budget held to what a frame costs: off as opened, then two GPU-bound misses lower it */
+	if (cg_ui_frame_cost(ui, 200.0, 2.0) != CG_OPTICS_RAY_POINTS || cg_ui_governor_lowered(ui)) {
+		fprintf(stderr, "the governor is on as the screen is opened\n");
+		return 1;
+	}
+	cg_ui_set_governor(ui, 1000.0 / 120.0, CG_OPTICS_RAY_POINTS);
+	(void)cg_ui_frame_cost(ui, 40.0, 2.0);
+	if (cg_ui_frame_cost(ui, 40.0, 2.0) >= CG_OPTICS_RAY_POINTS || !cg_ui_governor_lowered(ui)) {
+		fprintf(stderr, "two frames of 40 ms did not lower the rays' budget\n");
 		return 1;
 	}
 	cg_ui_frame(ui, 1.0 / 60.0); /* (closed with a frame's steps in flight) */

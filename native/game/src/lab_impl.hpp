@@ -591,6 +591,10 @@ struct Lab::Impl {
 		int copies = 0;
 	};
 	std::vector<Supply> supplies;
+	// (Stage 198, GAME_SPEC §13, A bench written back) the bench the lab was opened from (null: loaded from a save), and
+	// every command it took since, while no time had passed: Lab::bench writes them as one bench
+	json opened;
+	std::vector<json> arranged;
 	// (Stage 188) the tables as a pattern's key names them: the species table (the caller's, by where it is) and each
 	// reaction (its id, its law, its terms, its constants)
 	std::string tables_key() const;

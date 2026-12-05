@@ -98,3 +98,39 @@ TEST_CASE("play: the play a host times sets the bench up, carries the bottle, po
 	CHECK(flask.vortex > 0.0);
 	CHECK(held_up > 0.0);
 }
+
+TEST_CASE("play: a step at rest begins once the view is: the frames while a zoom's view still moves are given unmarked, then the step's own, as many as it says (Stage 187)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	double now_ms = 0.0;
+	ui->set_clock([&] { return now_ms; });
+	lab::Play play;
+	REQUIRE_MESSAGE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"to": [900, 500], "frames": 2}, {"frames": 4, "zoom": 1.25, "mark": "zoom"}, {"rest": true, "frames": 5, "mark": "close"}]})", play, why), why);
+	std::vector<std::string> marks;
+	std::vector<bool> moving;
+	for (int i = 0; i < 100 && play.next(*ui); ++i) {
+		ui->frame(1.0 / 120.0);
+		marks.push_back(play.mark());
+		moving.push_back(ui->view_moving());
+		now_ms += 10.0; // (a frame of 10 ms: the view at rest VIEW_QUIET_MS after its last notch)
+	}
+	int zoom = 0, close = 0, between = 0;
+	for (size_t i = 0; i < marks.size(); ++i) {
+		zoom += marks[i] == "zoom" ? 1 : 0;
+		close += marks[i] == "close" ? 1 : 0;
+		between += i >= 6 && marks[i].empty() ? 1 : 0;
+		if (marks[i] == "close") {
+			CHECK_FALSE(moving[i]); // (every frame of the step at rest)
+		}
+	}
+	CHECK(zoom == 4);
+	CHECK(close == 5);
+	CHECK(between == static_cast<int>(lab::Ui::VIEW_QUIET_MS / 10.0) - 1); // (the zoom's last notch, then until the view rests)
+	// a step at rest whose view never moved begins at once
+	lab::Play still;
+	REQUIRE(lab::Play::read(R"({"format": "chem-play/1", "steps": [{"rest": true, "frames": 3, "mark": "now"}]})", still, why));
+	now_ms += 1000.0;
+	REQUIRE(still.next(*ui));
+	CHECK(still.mark() == "now");
+}

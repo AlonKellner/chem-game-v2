@@ -54,7 +54,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | T-GPU-1 | **OFF:** probes and instruments decoupled from `compose()`; a flat painter over the body list; instrument screens drawn flat; the no-compute paths start at OFF | M | — | R-GPU-2, R-GPU-3, R-TEACH-7 |
 | T-GPU-2 | **Tiers at 1080p:** one quality block read by the GPU and the truth; the ray budget as a setter; the LEAN variant; LOW to ULTRA; deferred inner reflections while moving; calibration and a governor; O4 per tier | L | T-GPU-1 (T-REN-1 first, where the renderer's session takes it: the quality block is a part of the scene's description) | R-GPU-1, R-GPU-5, R-GPU-6 |
 | T-GPU-3 | Render scale: the 1080p constants re-plumbed through the view transform; a spatial upscaler | M | T-GPU-2 | R-GPU-1, R-GPU-4 |
-| T-GPU-4 | The re-key throttle: Le Chatelier's steaming bath below HIGH | M | T-GPU-2 | R-GPU-5 |
+| T-GPU-4 | The re-key throttle: Le Chatelier's steaming bath below HIGH. **Stage 187: the frame's ray budget held to what a frame costs (`lab::Governor`, O34); the bath settled 13 ms, seen close 181 → 64 ms, a restart 90 → 23 (Stage 171 had taken the re-keying, 34 → 13 ms). Left: the close-up's own pixels (T-GPU-3's render scale, the user's next)** | M | T-GPU-2 | R-GPU-5 |
 | T-GPU-5 | The CPU frame: the 6.9 ms settled floor and the 10 ms pour | M | a profile first (`REDESIGN.md` §4: a view, a draw list and a scene made again only where something changed are the likely remedy) | R-GPU-5 |
 | T-GPU-6 | MAX calibrated on a 4090 or 5090-class GPU | S | T-GPU-3; hardware | R-GPU-4 |
 
@@ -72,7 +72,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 | Label | Scope | Size | Needs | Meets |
 |---|---|---|---|---|
 | T-ED-1 | The descriptor tables: strict keys in every loader, `chem_tool schema`, drift ctests. **Format-strictness may refuse files that load today: fix them in the same stage**. Stage 143 (`docs/TDD_143_FORMATS.md`) | M | — | R-ED-4 |
-| T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call) | M | T-ED-1 | R-ED-1, R-ED-5 |
+| T-ED-2 | `Lab::bench()` and `chem_tool verify` (the harness moved into `native/game`, the unknowns' sweep, golden records, a C API call). Stage 198 (`docs/TDD_198_BENCH_WRITTEN_BACK.md`): `Lab::bench()`, the bench as opened with the commands taken since in its setup, opening to the same lab (D8); `chem_tool verify` is Stage 199 | M | T-ED-1 | R-ED-1, R-ED-5 |
 | T-ED-3 | File-declared limits (`"limits"`, applied while the file is open), per-student seeds; a teacher mode only if needed | M | T-ED-1 | R-ED-7, R-ED-8, R-TEACH-1 |
 | T-ED-4 | The author mode: palette, inspector, tutorial recorder, panels from the descriptors | L | T-ED-1, T-ED-2 | R-ED-1, R-ED-2, R-ED-3 |
 | T-ED-5 | Packs: `chem-pack/1`, `user://packs/`, migrations | M | T-ED-2 | R-ED-6 |
