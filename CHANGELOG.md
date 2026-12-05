@@ -35,6 +35,35 @@
 - New: `lab/stream.hpp`, `lab/drops.hpp`, `data/drops.json`; `Lab::pour_tilt`, `Lab::pour_starts`; `ItemView::aloft`, `lands_into`,
   `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
   `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
+## 0.202.1 (2026-12-05, Stage 200; the journal's screen layer, the visual replay, kept with the player's approval)
+
+- `docs/TDD_200_VISUAL_REPLAY.md` (GAME_SPEC §13.9, §14, §18 D9; the roadmap's T-EXP-4; R-EXP-3). **A behaviour
+  change** (the user's choice): the Godot host keeps a session's journal only when the player says so, asked as the
+  window closes. No digest, record or lab format moves: the journal gains records, the screen's work three fields.
+- **The screen's layer** (`chem-journal/1`): every input as given (`in`) and the frames (`f`: run-length, a cut
+  frame's ticks); the first `open` carries the screen's work; checkpoints wait for a quiet moment and carry the
+  frame's debt and the screen's clock. The screen's work keeps the selection and the cabinet's and Storage's scroll
+  and search.
+- **`lab::ScreenReplay`**: a journal played on a screen of its own, each lab record held to the recorded one (D9, with
+  its self-test); seeking back from the replay's own copies at each checkpoint, ahead by playing on. Seeking from a
+  checkpoint's own save is exact too: the D2 gap found here (a save mid-reaction) was closed by Stage 202.
+- **On the screen**: the closing question (Keep, Discard); the experiments' menu's replays (the menu there with no
+  catalogue once one is kept); a replay's bar (play, speed 1x to 32x, a scrub bar with the checkpoints, the time,
+  back to the lab) and the hand drawn.
+- **C API**: `cg_ui_ask_keep_journal`, `cg_ui_take_keep_answer`, `cg_ui_set_journals`, `cg_ui_take_replay_asked`,
+  `cg_replay_*`. **`chem_tool replay JOURNAL --screen`** (ctest `chem_tool_replay`).
+- **The Godot host**: `<time>.jsonl.part`, kept on "keep" as `.jsonl`, deleted on "discard"; a run with nothing done
+  discarded unasked; a `.part` left by a crash asked about at launch; the kept ones replayed from the menu.
+## 0.202.0 (2026-12-05, Stage 202; a lab loaded from a save goes on as the lab it was saved from, its bubbles' stirring saved)
+
+- `docs/TDD_202_BUBBLES_SAVED.md` (GAME_SPEC §7, §13 Save and load, §18 D2). **No behaviour changes in a run played
+  straight through: every digest and record as it is.** What a cell's bubbles stir it by on the next step (Stage 92:
+  the gas its rated reactions made, rising through its liquid; read by the next step's transport to a surface) lived
+  in the simulation and was in no save: a loaded lab's first step stirred its surfaces at nothing, and while a metal
+  or a carbonate fizzed in acid it went on otherwise than the lab it was saved from (found by the stage-200
+  session's screen replay, seeking from a checkpoint). The save now holds it (`remainders.bubbling`, written where
+  any cell bubbles; `data/schema/chem-save-2.json`); an older save reads as none. `test_copy.cpp`: magnesium fizzing
+  in acid, copied and loaded mid-run, goes on as it does, digest for digest.
 
 ## 0.198.1 (2026-12-05, Stage 187; the frame's ray budget held to what a frame costs)
 

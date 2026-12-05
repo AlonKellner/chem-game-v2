@@ -5,7 +5,7 @@
   "$defs": {
     "journal_s_record": {
       "type": "object",
-      "description": "a record of chem-journal/1 (Stage 186), its kind in r",
+      "description": "a record of chem-journal/1 (Stage 186; the screen's layer, Stage 200), its kind in r",
       "oneOf": [
         {
           "type": "object",
@@ -221,6 +221,10 @@
             "screen": {
               "description": "(Stage 196) the screen's work (chem-screen/1), where a screen takes the checkpoint",
               "$ref": "#/$defs/screen_s_work"
+            },
+            "frame": {
+              "description": "(Stage 200) the screen's clock and what its frames owe, where a screen takes the checkpoint",
+              "$ref": "#/$defs/screen_s_frame"
             }
           },
           "required": [
@@ -251,6 +255,105 @@
             "r",
             "digest",
             "save_sha256"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "in",
+          "properties": {
+            "r": {
+              "const": "in"
+            },
+            "p": {
+              "description": "the pointer: x, y, whether its button is down (1), the keys held with it (Ui::Mod)",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4
+            },
+            "k": {
+              "description": "a key (Ui::Key) and its code point",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "z": {
+              "description": "the view zoomed: about x, y, by a factor",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "v": {
+              "description": "the view moved by a hand: dx, dy",
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "o": {
+              "description": "the view seen whole again (no numbers)",
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "required": [
+            "r"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "f",
+          "properties": {
+            "r": {
+              "const": "f"
+            },
+            "s": {
+              "description": "frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)",
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "required": [
+            "r",
+            "s"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "screen",
+          "properties": {
+            "r": {
+              "const": "screen"
+            },
+            "screen": {
+              "description": "the screen's work as it stands (chem-screen/1)",
+              "$ref": "#/$defs/screen_s_work"
+            },
+            "frame": {
+              "description": "the screen's clock and what its frames owe",
+              "$ref": "#/$defs/screen_s_frame"
+            }
+          },
+          "required": [
+            "r",
+            "screen"
           ],
           "additionalProperties": false
         }
@@ -318,6 +421,13 @@
         "panels": {
           "description": "the panels open",
           "$ref": "#/$defs/panels"
+        },
+        "selection": {
+          "description": "(Stage 200) the items chosen, by id, in order: the last is the one selected",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -626,6 +736,24 @@
           },
           "minItems": 4,
           "maxItems": 4
+        },
+        "cabinet_from": {
+          "description": "(Stage 200) the cabinet's first row shown",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "storage_from": {
+          "description": "(Stage 200) Storage's first slot shown",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "supplies_query": {
+          "description": "(Stage 200) the cabinet's search, as typed",
+          "type": "string"
+        },
+        "storage_query": {
+          "description": "(Stage 200) Storage's search, as typed",
+          "type": "string"
         }
       },
       "required": [
@@ -633,6 +761,40 @@
         "tab",
         "notices",
         "hear"
+      ],
+      "additionalProperties": false
+    },
+    "screen_s_frame": {
+      "type": "object",
+      "description": "the screen's frame",
+      "properties": {
+        "clock": {
+          "description": "the screen's clock, in seconds",
+          "type": "number"
+        },
+        "checkpointed": {
+          "description": "the screen's clock at the last checkpoint",
+          "type": "number"
+        },
+        "every": {
+          "description": "the screen's clock between checkpoints, in seconds",
+          "type": "number"
+        },
+        "owed": {
+          "description": "the ticks its frames owe the lab",
+          "type": "number"
+        },
+        "owed_speed": {
+          "description": "the speed they were owed at",
+          "type": "number"
+        }
+      },
+      "required": [
+        "clock",
+        "checkpointed",
+        "every",
+        "owed",
+        "owed_speed"
       ],
       "additionalProperties": false
     }

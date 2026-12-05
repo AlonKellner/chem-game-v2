@@ -4,6 +4,7 @@
 
 #include "lab/journal.hpp"
 #include "lab/play.hpp"
+#include "lab/screen_replay.hpp"
 #include "lab/ui.hpp"
 
 #include <cstdio>
@@ -91,11 +92,50 @@ int record(int argc, char **argv) {
 	return 0;
 }
 
+// (Stage 200) chem_tool replay JOURNAL --screen [--catalogue EXPERIMENTS]: a journal a screen recorded, replayed through
+// a screen from its inputs and frames, each lab record held to the recorded one (D9); then sought back to each
+// checkpoint and on from it
+static int replay_screen(const std::string &text, const char *catalogue_file) {
+	std::optional<std::string> catalogue;
+	std::filesystem::path dir;
+	if (catalogue_file != nullptr) {
+		catalogue = read(catalogue_file);
+		dir = std::filesystem::path(catalogue_file).parent_path();
+		if (!catalogue) {
+			std::fprintf(stderr, "chem_tool replay: %s cannot be read\n", catalogue_file);
+			return 2;
+		}
+	}
+	std::string why;
+	std::unique_ptr<lab::ScreenReplay> r = lab::ScreenReplay::open(text, why, [&](lab::Ui &ui) {
+		std::string refused;
+		if (catalogue && !ui.experiments(*catalogue, refused, [&](const std::string &path) { return read(dir / path); })) {
+			std::fprintf(stderr, "chem_tool replay: the catalogue: %s\n", refused.c_str());
+		}
+	});
+	if (!r) {
+		std::fprintf(stderr, "chem_tool replay: %s\n", why.c_str());
+		return 2;
+	}
+	bool ok = r->verify();
+	const std::vector<int64_t> seekable = r->seekable();
+	for (size_t k = seekable.size(); ok && k-- > 1;) {
+		ok = r->seek(seekable[k]) && r->seek(std::min(seekable[k] + 1, r->frames()));
+	}
+	if (!ok) {
+		std::printf("record %zu differs: %s\n  the last that agreed: record %zu\n", r->differs_at(), r->difference().c_str(), r->last_agreed());
+		return 1;
+	}
+	std::printf("%lld frames (%.3f s of the screen's clock) replayed through a screen, every lab record reproduced; sought to each of %zu checkpoints\n",
+			static_cast<long long>(r->frames()), r->length(), seekable.size() - 1);
+	return 0;
+}
+
 // chem_tool replay JOURNAL [--to N] [--check] [--save OUT]: exit 0 where every record is reproduced, 1 at the first
 // that is not (named), 2 where the file is not a journal of this build's tables
 int replay(int argc, char **argv) {
 	if (argc < 1) {
-		std::fprintf(stderr, "usage: chem_tool replay JOURNAL [--to N] [--check] [--save OUT]\n");
+		std::fprintf(stderr, "usage: chem_tool replay JOURNAL [--to N] [--check] [--save OUT] | JOURNAL --screen [--catalogue EXPERIMENTS]\n");
 		return 2;
 	}
 	const std::optional<std::string> text = read(argv[0]);
@@ -106,6 +146,8 @@ int replay(int argc, char **argv) {
 	size_t to = SIZE_MAX;
 	bool checking = false;
 	const char *save = nullptr;
+	bool screen = false;
+	const char *catalogue = nullptr;
 	for (int i = 1; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--to") == 0 && i + 1 < argc) {
 			to = static_cast<size_t>(std::strtoull(argv[++i], nullptr, 10));
@@ -113,10 +155,17 @@ int replay(int argc, char **argv) {
 			checking = true;
 		} else if (std::strcmp(argv[i], "--save") == 0 && i + 1 < argc) {
 			save = argv[++i];
+		} else if (std::strcmp(argv[i], "--screen") == 0) {
+			screen = true;
+		} else if (std::strcmp(argv[i], "--catalogue") == 0 && i + 1 < argc) {
+			catalogue = argv[++i];
 		} else {
 			std::fprintf(stderr, "chem_tool replay: %s is not an option\n", argv[i]);
 			return 2;
 		}
+	}
+	if (screen) {
+		return replay_screen(*text, catalogue);
 	}
 	std::string why;
 	std::unique_ptr<lab::Replay> r = lab::Replay::open(*text, why);

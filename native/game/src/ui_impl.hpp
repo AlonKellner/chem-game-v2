@@ -351,6 +351,39 @@ struct Ui::Impl {
 	std::unique_ptr<Journal> journal;
 	double checkpointed = 0.0;
 	static constexpr double CHECKPOINT_SECONDS = 300.0;
+	double checkpoint_seconds = CHECKPOINT_SECONDS; // (Stage 200: a test's, shorter)
+	// (Stage 200, the journal's screen layer: ui_replay.cpp) an input and a frame told to the journal; whether no
+	// gesture is in progress (a checkpoint waits for one); the frame's clock and debt, as JSON; and a replay's frame cut
+	// short: the ticks it runs (-1: what it owes)
+	void recorded(const char *kind, const std::vector<double> &values);
+	void framed(double seconds, int64_t cut);
+	bool quiet() const;
+	json frame_debt() const;
+	void set_frame_debt(const json &f);
+	int64_t replay_cut = -1;
+	bool replaying = false;
+	std::unique_ptr<Lab> checkpoint_copy; // (a replaying screen's, at its last checkpoint)
+	// (Stage 200) the closing question and its answer; the journals kept, the list's replays shown, the one asked; a
+	// replay's bar (ui_replay.cpp)
+	std::string keep_question, keep_answer;
+	bool keep_release = false;
+	std::vector<std::pair<std::string, std::string>> journals_listed;
+	bool menu_replays = false;
+	std::string replay_asked;
+	Ui::ReplayBar replay_bar;
+	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
+	static Rect keep_button(bool keep) { return Rect{ keep_card().x + (keep ? 140.0f : 420.0f), keep_card().y + 150, 240, 50 }; }
+	static Rect replays_button() { return Rect{ menu_rect().x + menu_rect().w - 230, menu_rect().y + 14, 210, 34 }; }
+	static constexpr float REPLAY_ROW = 52;
+	static constexpr int REPLAY_ROWS = 16;
+	static Rect replay_row(int j) { return Rect{ menu_rect().x + 16, menu_rect().y + MENU_TOP + REPLAY_ROW * static_cast<float>(j), menu_rect().w - 48, REPLAY_ROW - 6 }; }
+	static Rect replay_strip() { return Rect{ 0, 1080 - 60, 1920, 60 }; }
+	static Rect replay_control(const char *what);
+	bool keep_press(float x, float y, bool down);
+	bool replays_press(float x, float y);
+	void paint_replays();
+	void paint_keep();
+	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
 	// screen makes of them (an alarm's ring, its view, the tutorial's following) is done as they are collected, on
