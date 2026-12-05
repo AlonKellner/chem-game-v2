@@ -260,6 +260,9 @@ if(CHEM_BUILD_EXTENSION)
     # to a member by its class, so one cast through an incomplete class does not compile
     if(WIN32 AND NOT MSVC)
         target_compile_definitions(godot-cpp PUBLIC TYPED_METHOD_BIND)
+        # its link options there are MinGW's (-lstdc++, --no-undefined, the static runtime): not lld-link's on the MSVC ABI
+        set_property(TARGET godot-cpp PROPERTY INTERFACE_LINK_OPTIONS "")
+        set_property(TARGET godot-cpp PROPERTY LINK_OPTIONS "")
     endif()
 
     file(GLOB CHEM_GD_SOURCES CONFIGURE_DEPENDS hosts/godot/*.cpp)
