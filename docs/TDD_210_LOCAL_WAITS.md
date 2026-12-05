@@ -91,6 +91,8 @@ The runs over five minutes, by what they needed:
 | `make remote CMD='native/build-core/chem_tool study cooling > $OUT/cooling.txt' OS=linux` (an edit's build of chem_tool from main's cache, then the study) | 1.7 min |
 | Every release entry on Linux (`tools/remote.py check --os linux --sparse 3`: 1,774 entries, the build, 8 shards of 150 to 655 entries, 270 to 527 s each) | 11.0 min (locally, under the day's load: 35 to 60 min) |
 
+| Every release entry split over both (`tools/remote.py check --sparse 3`): 1,738 on Linux in 8 shards (235 to 499 s each), 36 on macOS (the Mac's and the demo's fixture's, 114 s) | 38.1 min, all passed: the Linux share done in about 10, then 25 queued for a macOS runner |
+
 What failed on Linux, and why (`tools/ci/mac_only.txt` from it):
 
 | Entries | Why |
@@ -122,7 +124,7 @@ What failed on Linux, and why (`tools/ci/mac_only.txt` from it):
 | 2 | Remote runs: `tools/remote.py`, `remote.yml`, `setup-linux`, `make remote-check`/`remote`/`remote-wait` | done; tried |
 | 3 | Main's verification on CI alone: the loop retired, the banner from CI, `impact.yml` and `fetch` | done |
 | 4 | The machine's slots: `tools/slots.py`, the Makefile's runs through it, `make quick`'s local share, `make local-waits` | done |
-| 5 | The Linux run of every entry: which are the Mac's (`mac_only.txt` from what fails there), the fixtures' closure; every entry again, split over both | done; the split run under way |
+| 5 | The Linux run of every entry: which are the Mac's (`mac_only.txt` from what fails there), the fixtures' closure; every entry again, split over both | done: every entry passes split over both |
 | 6 | The peers moved to it; a day's `make local-waits` against the rule | after the land |
 
 ## Open
