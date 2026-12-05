@@ -1,10 +1,10 @@
-measured after 1923 s of simulated time (1899 steps)
+measured after 1923 s of simulated time (1539 steps)
   warnings and dangers:
     1509.4 s  warning flask is at 132 kPa: its stopper pops past 138 kPa
     1511.2 s  warning stopper popped out of flask at 139 kPa
-    1775.2 s  warning bottle is at 344 kPa: its glass bursts past 401 kPa
-    1796.1 s  danger  bottle burst at 403 kPa (130 C): its contents went into the room and the tray
-    1796.1 s  warning 199.36 g spilled into the tray: a vessel overflowed, or broke
+    1774.8 s  warning bottle is at 343 kPa: its glass bursts past 401 kPa
+    1795.7 s  danger  bottle burst at 402 kPa (130 C): its contents went into the room and the tray
+    1795.7 s  warning 199.36 g spilled into the tray: a vessel overflowed, or broke
   across the world's boundary: 8.000000000 g supplied, 0.000000000 g retired
   conservation, start (with what crossed its boundary) -> end (integers):
     C            1007220147619 ->          1007220147619 quanta of atoms

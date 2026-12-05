@@ -33,19 +33,20 @@ work in before changing it.
   the strict check and its JSON Schema, `chem_tool schema`), `declared.hpp` (the lab's state as declared: every field
   saved or derived, whether the digest reads it; `chem_tool state`, D6), `reasons.hpp` (a refusal as a reason: an
   id, its values, its English), `record.hpp` (what a session's record holds of what was measured), `tables.hpp` (the species table and reactions a lab is opened on), `export.hpp` (the notebook, plot, report and spectra as
-  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format, its procedure from the journal), `zip.hpp` and `submission.hpp` (the submission bundle, verified by replay), `ui.hpp` (`Ui`: the screen, every gesture), the
+  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format (Word's: `src/report_docx.cpp`), its procedure from the journal), `zip.hpp` and `submission.hpp` (the submission bundle, verified by replay), `analytics.hpp` (what the instructor sees of a class, read from each submission's replay), `ui.hpp` (`Ui`: the screen, every gesture), the
   optics (`optics_scene.hpp`, `optics_trace.hpp`, `native/game/shader/optics_pixel.glsl`: one per-pixel source for
   the GPU and the CPU), `tutorial.hpp`, `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`),
   what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `walls.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`,
   `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
-- `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`).
+- `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`, `submit`, `submission`, `class`).
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
   optical pass in compute shaders). No game logic.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
-  `bench/sessions/` the sessions' records (digests, and what instruments read). Every number has an entry in `data/sources.json`.
+  `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
+  golden record (Stage 204). Every number has an entry in `data/sources.json`.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
   entries in shards, the Godot suite, one verdict), the Linux determinism probe; the local gates the rule until Stage 193.
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
@@ -77,6 +78,7 @@ make pass-cost                  # the optical pass's cost on the GPU (Stage 33):
 LAB_SHOTS=$PWD/build/screenshots make pass-cost PLAY=data/plays/viewer.json   # the spectral viewer and the room's view on the GPU, timed, with pictures (Stage 42)
 make demo                       # the 3-stage demo, headless: the commands and what was measured
 make demo-bench                 # its step cost
+make verify-check               # each experiment's strict run against its golden record, by its readings (make verify-record re-records: APPROVED=1 where a reading moved beyond its resolution; ctest verify_golden.*, the long tier)
 make sessions-check             # the sessions against their records, digest for digest (make sessions re-records: as it is where every reading is within its instrument's resolution of the record's; a reading beyond is a behaviour change, APPROVED=1 after the user's approval)
 ```
 

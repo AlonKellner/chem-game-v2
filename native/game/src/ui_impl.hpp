@@ -380,6 +380,7 @@ struct Ui::Impl {
 	// (Stage 200) the closing question and its answer; the journals kept, the list's replays shown, the one asked; a
 	// replay's bar (ui_replay.cpp)
 	std::string keep_question, keep_answer;
+	int32_t preparing_ready = 0, preparing_total = 0; // (Stage 197) the host's optical pass, compiling
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
@@ -397,6 +398,7 @@ struct Ui::Impl {
 	bool replays_press(float x, float y);
 	void paint_replays();
 	void paint_keep();
+	void paint_preparing(); // (Stage 197)
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the
@@ -579,6 +581,7 @@ struct Ui::Impl {
 	// its tilt, critically damped on the lab's clock, so that a step in what runs (a lip's film taking hold of its last
 	// drops, a stream's last length leaving it) moves neither the vessel nor what is falling from it by a jump
 	double reach_cm = 0.0, reach_v = 0.0;
+	double aim_tilt = -1.0; // (Stage 207) the tilt its law gave the rate it meant a moment ago: where to look first
 	double lead_cm(int index) const; // the reach of its stream as the lab's model has it now (lab/stream.hpp), cm
 	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
 	void begin_move(Hand goal, double rate);
@@ -764,10 +767,10 @@ struct Ui::Impl {
 	std::string exported;
 	std::vector<exports::File> asked_exports; // (Stage 145) the set the notebook's "export" asked for, for the host to write
 	// (Stage 205) the export panel: open by "export"; a box a format (EXPORT_FORMATS), its "save to..." the chosen set
-	static constexpr const char *EXPORT_FORMATS[] = { "html", "md", "tex", "csv", "json", "svg" };
-	static constexpr int EXPORT_FORMAT_COUNT = 6;
+	static constexpr const char *EXPORT_FORMATS[] = { "docx", "html", "md", "tex", "csv", "json", "svg" }; // (Stage 206: Word first)
+	static constexpr int EXPORT_FORMAT_COUNT = 7;
 	bool export_open = false;
-	std::array<bool, EXPORT_FORMAT_COUNT> export_on{ true, true, true, true, true, true };
+	std::array<bool, EXPORT_FORMAT_COUNT> export_on{ true, true, true, true, true, true, true };
 	std::vector<exports::File> chosen_exports() const; // the lab report in its chosen formats, and the exports in theirs
 	bool export_press(float x, float y);
 	void paint_export_panel();
@@ -898,6 +901,8 @@ struct Ui::Impl {
 	// the chips picked of a choice item, as '1' and '0' in its answer
 	bool picked(size_t k, size_t i) const { return k < answers.size() && i < answers[k].size() && answers[k][i] == '1'; }
 	void check_report();
+	std::vector<ReportCheck> judged() const; // (Stage 211)
+	int64_t checks_made = 0; // (Stage 211) the report's "check" pressed, since the screen opened
 	bool report_press(float x, float y);
 	bool type_report(Ui::Key key, uint32_t codepoint);
 	void paint_report();

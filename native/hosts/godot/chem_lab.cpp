@@ -100,7 +100,7 @@ void ChemLab::close_asked() {
 		if (quit_after_ && get_tree() != nullptr) {
 			keep_progress();
 			keep_resume();
-			get_tree()->quit();
+			quit_game();
 		}
 		return;
 	}
@@ -113,6 +113,20 @@ void ChemLab::close_asked() {
 		asking_ = Asking::Closing; // (a leftover asked about meanwhile stays: asked about at the next launch)
 		cg_ui_ask_keep_journal(ui_, "Keep this session's journal, to replay it?");
 	}
+}
+
+// (Stage 197) The game quits, its state kept: at once, or, while the optical pass still compiles, once it has
+// compiled, the window minimized meanwhile (Metal's compile cannot be stopped, and the device must outlive it; done,
+// Metal's cache holds it for the next launch)
+void ChemLab::quit_game() {
+	if (optics_opened_ && !compute_.complete()) {
+		quitting_ = true;
+		set_process_input(false);
+		godot::DisplayServer::get_singleton()->window_set_mode(godot::DisplayServer::WINDOW_MODE_MINIMIZED);
+		godot::UtilityFunctions::print("ChemLab: closing once the optical pass has compiled (", compute_.compiled(), " of ", OpticsCompute::PASS_COUNT, ")");
+		return;
+	}
+	get_tree()->quit();
 }
 
 bool ChemLab::asking() const {
@@ -136,7 +150,7 @@ void ChemLab::answered(const godot::String &answer) {
 		if (quit_after_ && get_tree() != nullptr) {
 			keep_progress();
 			keep_resume();
-			get_tree()->quit();
+			quit_game();
 		}
 	} else if (was == Asking::Leftover) {
 		if (keep) {
@@ -600,6 +614,7 @@ void ChemLab::_ready() {
 	optics_->set_expand_mode(godot::TextureRect::EXPAND_IGNORE_SIZE);
 	add_child(optics_);
 	if (compute_.open(godot::FileAccess::get_file_as_string("res://shaders/optics_pixel.glslinc"), optics_why_)) {
+		optics_opened_ = true; // (Stage 197: its passes compile meanwhile, poll_optics)
 		optics_->set_texture(compute_.shown());
 		// (Stage 187) the frame's ray budget held to what a frame costs, a refresh at 120 Hz (LAB_GOVERNOR=0: off,
 		// the pass's own cost timed; its ceiling the rays' budget, LAB_RAY_POINTS's where given)
@@ -615,7 +630,35 @@ void ChemLab::_ready() {
 	set_process_input(true);
 }
 
+// (Stage 197) the optical pass's compile: how far on, for the screen's note; a pass that did not compile, said
+void ChemLab::poll_optics() {
+	if (!optics_opened_) {
+		return;
+	}
+	godot::String why;
+	if (compute_.failed(why)) {
+		optics_why_ = why;
+		godot::UtilityFunctions::push_error("ChemLab: ", why);
+		compute_.close();
+		optics_opened_ = false;
+		if (ui_ != nullptr) {
+			cg_ui_set_preparing(ui_, 0, 0);
+		}
+		return;
+	}
+	if (ui_ != nullptr) {
+		cg_ui_set_preparing(ui_, compute_.compiled(), OpticsCompute::PASS_COUNT);
+	}
+}
+
 void ChemLab::_process(double delta) {
+	poll_optics();
+	if (quitting_) { // (Stage 197: closed while the pass compiled)
+		if (!optics_opened_ || compute_.complete()) {
+			get_tree()->quit();
+		}
+		return;
+	}
 	if (replay_ != nullptr) {
 		// (Stage 200) a replay watched: its recorded frames played, its bar the host's pointer's; the lab's own screen
 		// waits, its clock not run, until the bar's "back"
@@ -869,8 +912,15 @@ void ChemLab::read_settings() {
 		return;
 	}
 	const godot::Dictionary d = parsed;
-	if (d.has("export_formats")) {
-		cg_ui_set_export_formats(ui_, godot::String(d["export_formats"]).utf8().get_data());
+	if (d.has("export_formats_off")) { // (Stage 206: what the player turned off, so a format added since is on)
+		const godot::PackedStringArray off = godot::String(d["export_formats_off"]).split(",", false);
+		godot::String on;
+		for (const godot::String &name : godot::String::utf8(cg_ui_export_format_names(ui_)).split(",", false)) {
+			if (!off.has(name)) {
+				on += (on.is_empty() ? godot::String() : godot::String(",")) + name;
+			}
+		}
+		cg_ui_set_export_formats(ui_, on.utf8().get_data());
 	}
 	if (d.has("folder")) {
 		last_folder_ = d["folder"];
@@ -883,7 +933,14 @@ void ChemLab::keep_settings() {
 		return;
 	}
 	godot::Dictionary d;
-	d["export_formats"] = godot::String::utf8(cg_ui_export_formats(lab));
+	const godot::PackedStringArray on = godot::String::utf8(cg_ui_export_formats(lab)).split(",", false);
+	godot::String off;
+	for (const godot::String &name : godot::String::utf8(cg_ui_export_format_names(lab)).split(",", false)) {
+		if (!on.has(name)) {
+			off += (off.is_empty() ? godot::String() : godot::String(",")) + name;
+		}
+	}
+	d["export_formats_off"] = off;
 	d["folder"] = last_folder_;
 	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(settings_path_, godot::FileAccess::WRITE);
 	if (file.is_valid()) {
@@ -1086,7 +1143,11 @@ godot::PackedInt32Array ChemLab::optics_parity(const godot::PackedByteArray &rgb
 }
 
 bool ChemLab::optics_running() const {
-	return compute_.ready();
+	return compute_.complete();
+}
+
+bool ChemLab::optics_preparing() const {
+	return optics_opened_ && !compute_.complete();
 }
 
 godot::String ChemLab::optics_why() const {
@@ -1137,8 +1198,8 @@ bool ChemLab::playing() const {
 
 godot::Array ChemLab::played() const {
 	godot::Array out;
-	if (!compute_.ready() && godot::DisplayServer::get_singleton() != nullptr && godot::DisplayServer::get_singleton()->get_name() != "headless") {
-		// (a window with no optical pass: its frames are not the pass's, and are not given as if they were)
+	if (!compute_.complete() && godot::DisplayServer::get_singleton() != nullptr && godot::DisplayServer::get_singleton()->get_name() != "headless") {
+		// (a window with no optical pass, or one still compiling: its frames are not the pass's, and are not given as if they were)
 		godot::UtilityFunctions::push_error("ChemLab: the optical pass is off, so the play's frames were not timed: ", optics_why_);
 		return out;
 	}
@@ -1300,6 +1361,7 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("set_optics_visible", "on"), &ChemLab::set_optics_visible);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_parity", "rgba"), &ChemLab::optics_parity);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_running"), &ChemLab::optics_running);
+	godot::ClassDB::bind_method(godot::D_METHOD("optics_preparing"), &ChemLab::optics_preparing);
 	godot::ClassDB::bind_method(godot::D_METHOD("optics_why"), &ChemLab::optics_why);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_optics_budget", "points"), &ChemLab::set_optics_budget);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_step_budget", "ms"), &ChemLab::set_step_budget);

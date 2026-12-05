@@ -182,6 +182,10 @@ public:
 	// clock. Steps pass by the state either way, and a failure fails the run either way. The mode is the
 	// screen's: it stays through a reset and another experiment.
 	void set_strict(bool strict);
+	// (Stage 197) The host's optical pass still compiling for its GPU: READY of TOTAL passes so far. A note over the
+	// screen while READY < TOTAL (what is drawn by a pass not yet compiled shows the plainer pass's picture); none once
+	// every one is, or with TOTAL 0.
+	void set_preparing(int32_t ready, int32_t total);
 	bool strict() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be
@@ -291,10 +295,27 @@ public:
 	// The set the notebook's "export" button asked for, once, for the host to write; empty when it was not pressed
 	// since the last call
 	std::vector<exports::File> take_exports();
-	// (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves, each a file's extension: "html", "md",
+	// (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves, each a file's extension: "docx" (Stage 206), "html", "md",
 	// "tex" (the lab report; md also the report's answers), "csv", "json" (the data), "svg" (the plot); every one at
 	// first. Set by the panel's boxes, or by the host from what the player chose before (unknown names ignored).
 	static const std::vector<std::string> &export_format_names();
+	// (Stage 211, GAME_SPEC §13.9: what the instructor sees) Each report item as the student has it (its row, a truth only
+	// once checked) and as judged: one the student checked as their check judged it (its truth then), one not as "check"
+	// would judge it now, the screen left as it is: its truth (a number item's, where it can
+	// be worked out), the answer as a number, whether within, a choice item's choices that hold, why it could not be
+	// judged. None without a tutorial.
+	struct Judged {
+		exports::ReportRow student;
+		std::optional<double> truth, answer;
+		double tolerance = 0.0;
+		bool relative = false, within = false;
+		std::vector<bool> held;
+		std::string why;
+	};
+	std::vector<Judged> report_judged() const;
+	int64_t report_checks_made() const; // (Stage 211) the report's "check" pressed since this screen opened
+	// (Stage 211) the screen's own view of its lab, as its last frame made it (no view made for the asking)
+	const LabView &lab_view() const;
 	std::vector<std::string> export_formats() const;
 	void set_export_formats(const std::vector<std::string> &formats);
 	double speed() const;

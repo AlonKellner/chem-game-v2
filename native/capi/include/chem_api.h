@@ -193,6 +193,9 @@ CG_API int64_t cg_ui_waits(cg_ui *ui);
 CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
 CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
 CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
+/* (Stage 197) The host's optical pass still compiling for its GPU: `ready` of `total` passes so far. The screen
+ * notes it while ready < total; total 0: no note (lab::Ui::set_preparing). */
+CG_API void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */
@@ -313,7 +316,7 @@ typedef struct cg_optics {
  * (GAME_SPEC §12.3, Stage 33): a record of this many vec4s for each pixel of a
  * rectangle of `rectangles`, written and read by the per-pixel source alone
  * (kept_vec, kept_put), zero at first. */
-#define CG_OPTICS_KEPT_VECS 42
+#define CG_OPTICS_KEPT_VECS 59
 #define CG_OPTICS_RELAY_VECS 4
 /* And it gives the pixels read by their own rays a budget of their own: this
  * many points a frame over the whole screen (a point of theirs is a ray, or a
@@ -545,15 +548,22 @@ CG_API cg_status cg_ui_take_exports(cg_ui *ui, cg_exports *out);
 CG_API const char *cg_ui_report(cg_ui *ui);
 /* (Stage 205, GAME_SPEC §13.9) The formats the notebook's export panel saves,
  * comma-separated file extensions of "html", "md", "tex" (the lab report),
- * "csv", "json" (the data), "svg" (the plot): for the host to keep between
- * sessions and give back (unknown names ignored). Borrowed until the next call
- * on this ui. cg_ui_take_exports gives the chosen set once "save to..." is
- * pressed, for the host to write where the player says. */
+ * "csv", "json" (the data), "svg" (the plot); "docx" (Word, Stage 206): for
+ * the host to keep between sessions and give back (unknown names ignored).
+ * Borrowed until the next call on this ui. cg_ui_take_exports gives the chosen
+ * set once "save to..." is pressed, for the host to write where the player
+ * says. cg_ui_export_format_names: every format the panel has, chosen or not
+ * (a host keeps what the player turned off, so a format added later is on). */
 CG_API const char *cg_ui_export_formats(cg_ui *ui);
+CG_API const char *cg_ui_export_format_names(cg_ui *ui);
 CG_API cg_status cg_ui_set_export_formats(cg_ui *ui, const char *formats);
 /* (Stage 205) The lab report as it stands, in one format ("html", "md",
  * "tex"); "" for another. Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_lab_report(cg_ui *ui, const char *format);
+/* (Stage 206) The lab report in any of its formats ("docx", "html", "md",
+ * "tex") as bytes: borrowed until the next call on this ui; another format
+ * CG_ERR_INVALID_ARGUMENT. */
+CG_API cg_status cg_ui_lab_report_file(cg_ui *ui, const char *format, const char **bytes, int64_t *size);
 /* (Stage 205, GAME_SPEC §13.9, §18 D10) The notebook's "submit": the journal
  * marked and the lab report and exports made as it was pressed.
  * cg_ui_take_submit_asked: 1 once after a press, else 0. cg_ui_submission: the

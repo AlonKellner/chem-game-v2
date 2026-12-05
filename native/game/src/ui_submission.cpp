@@ -59,7 +59,9 @@ void Ui::Impl::submit() {
 		s.title = catalogue[static_cast<size_t>(shown_k)].title;
 	}
 	const doc::Document report = lab_report();
-	s.files = { { "lab-report.html", doc::html(report) }, { "lab-report.md", doc::markdown(report) }, { "lab-report.tex", doc::latex(report) } };
+	for (const char *format : doc::REPORT_FORMATS) { // (Stage 206: Word's too)
+		s.files.push_back({ std::string("lab-report.") + format, doc::written(report, format) });
+	}
 	for (exports::File &f : make_exports()) {
 		s.files.push_back(std::move(f));
 	}
@@ -107,7 +109,8 @@ std::string Ui::submission(std::string_view journal, std::string &why) const {
 	return zip::stored(entries);
 }
 
-bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &prepare, SubmissionChecked &out, std::string &why) {
+bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &prepare, SubmissionChecked &out, std::string &why, const std::function<void(ScreenReplay &)> &each,
+		const std::function<void(ScreenReplay &)> &at_end) {
 	std::vector<zip::Entry> entries;
 	if (!zip::read(bundle, entries, why)) {
 		return false;
@@ -159,6 +162,11 @@ bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &pre
 		why = "journal.jsonl: " + why;
 		return false;
 	}
+	if (each) {
+		while (replay->step()) {
+			each(*replay);
+		}
+	}
 	if (!replay->verify()) {
 		why = "journal.jsonl does not replay: record " + std::to_string(replay->differs_at()) + ": " + replay->difference();
 		return false;
@@ -186,6 +194,19 @@ bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &pre
 				++at;
 			}
 			why = f.name + ": not what the replay makes (from byte " + std::to_string(at) + ")";
+			// (Stage 211) a catalogue other than the student's names the experiment otherwise: said so
+			std::string unused;
+			std::vector<zip::Entry> again;
+			if (zip::read(replay->ui().submission(journal->data, unused), again, unused) && !again.empty()) {
+				const nlohmann::json ours = nlohmann::json::parse(again.front().data, nullptr, false);
+				if (ours.is_object() && (ours.value("experiment", "") != manifest.value("experiment", "") || ours.value("title", "") != manifest.value("title", ""))) {
+					const auto named = [](const nlohmann::json &m) {
+						const std::string e = m.value("experiment", "");
+						return e.empty() ? std::string("no experiment") : "\"" + e + "\"";
+					};
+					why += "; the catalogue given is not the student's: the bundle's experiment is " + named(manifest) + ", the replay's " + named(ours);
+				}
+			}
 			return false;
 		}
 	}
@@ -195,8 +216,16 @@ bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &pre
 	}
 	out.experiment = manifest.value("experiment", "");
 	out.title = manifest.value("title", "");
+	out.build = manifest.value("build", "");
+	out.files.clear();
+	for (const zip::Entry &e : entries) {
+		out.files.emplace_back(e.name, e.data);
+	}
 	out.ticks = manifest.value("ticks", int64_t{ 0 });
 	out.entries = entries.size();
+	if (at_end) {
+		at_end(*replay);
+	}
 	return true;
 }
 

@@ -9,6 +9,123 @@
   did not wait for a pre-land still running** (`tools/ci.py landed` looked for its verdict's check, which is made
   only once that job starts, and ran every entry again: 1,688 in 24 minutes): it finds the pre-land's workflow run by
   its commit and waits for it.
+## 0.217.1 (2026-12-05, Stage 216; the governor lowers a load that misses every other frame)
+
+- `docs/TDD_216_GOVERNOR_WINDOW.md` (GAME_SPEC §12.3 The budget is held, §18 O34; the roadmap's T-GPU-4; R-GPU-5).
+  **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest, record or CPU
+  picture moves.
+- **`lab::Governor` counts misses over the last ten frames**: two of them lower the budget (Stage 187 asked two in a
+  row, which Le Chatelier's bath seen close never made: re-coloured at each lab step and at rest between, its budget
+  stood where its first frames left it, 29 to 55 ms a frame run to run). A cut is judged by the frames after it that
+  still miss. O34 gains a periodic load (`check_governor`'s `period`, `light_ms`) and a self-test on the old count
+  (`Rules::in_a_row`).
+- On the M3 Pro, busy (both rules on one build, back to back): the close mark 93, 88, 158 → 74, 74, 58 ms a frame; the
+  budget at the floor within 16 frames, where it stood at the ceiling for 120.
+
+## 0.217.0 (2026-12-05, Stage 217; the golden records made again after Stage 195)
+
+- `docs/TDD_217_GOLDEN_AFTER_195.md` (a fix to main). No code changes. Stage 204's golden records were made on a
+  build without Stage 195 (a gas 6 % a step, approved), which landed beside them: 14 of the 72 moved beyond their
+  readings' resolution on main, all Stage 195's (main with its merge reverted plays them digest for digest). Made
+  again with the user's approval; `verify_golden.*` all pass.
+
+## 0.211.0 (2026-12-05, Stage 211; what the instructor sees of a class, read from each submission's replay)
+
+- `docs/TDD_211_ANALYTICS.md` (GAME_SPEC §13.9 What the instructor sees; §18 D11; the roadmap's T-EXP-6 part 1,
+  R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: nothing in the lab or on the screen moves.
+  - `lab::analytics` (`lab/analytics.hpp`): a submission verified (D10) and read in the same replay, after every
+    record it plays and at the mark. The outcome: each report item's answer, truth (checked or not), distance, within,
+    and the student's own check; the tutorial's state and step; the invariants. The timeline: screen, lab and active
+    time; each tutorial step entered and left; the time to the first reading; the notebook; commands by item,
+    refusals, rollbacks, warnings and dangers, checks, by time. A submission that does not verify: why, and nothing else.
+  - `chem_tool class FOLDER [--catalogue F] [--out DIR]`: `class.html` (one page, no script), `class.csv` and
+    `items.csv`; the exit 1 where any did not verify (ctest `chem_tool_class`). A submission read with a catalogue other than the
+    student's is not verified, and its why names both experiments; `chem_tool submit` presses "submit" with the
+    notebook open or shut.
+  - The screen gains what the instructor reads of it, without changing it: `Ui::report_judged` (each item judged, a
+    checked one as its check judged it), `Ui::report_checks_made`, `Ui::lab_view`; `ScreenReplay::inputs`;
+    `verify_submission` told after each record and at the end, and its files and build returned.
+  - D11: analytics are a replay's: the analysis says what the bundle's own report, screen work and notebook say, and
+    is the same byte for byte from the same bundle.
+## 0.207.3 (2026-12-05, Stage 197; the game opens at once, its optical pass compiled behind it)
+
+- `docs/TDD_197_FAST_LAUNCH.md` (the redesign's T-DEV-11; the user, 2026-12-04: "`make run` takes long to open the
+  game"). **A behaviour change of the Godot host's launch, nothing of the lab's**: no digest, record or format moves.
+  The optical pass's ten passes (Stage 201's lean two among them) compile off the main thread, two at a time, the screen's first: the window and the
+  lab open at once (they waited for every pass: 3.5 minutes cold under a load of 44, the window blank), the picture
+  comes once the screen's passes have compiled (seconds), a body read by its own rays once its passes have (the beams',
+  minutes cold; the screen's pass takes its pixels meanwhile, plainer), and a card over the top bar says how far on
+  (`Ui::set_preparing`, `cg_ui_set_preparing`). Measured: Metal's own cache keeps a compiled pass minutes at most on
+  this machine (its files rotate as the sessions' sources fill them) and Godot 4.7's Metal driver keeps no pipeline
+  cache, so warming ahead in `make play-ready` would not reach `make run`.
+- A close while the pass compiles minimizes the window and quits once it has (Metal's compile cannot be stopped);
+  `make screenshots`, `pass-cost` and `prism-shots` wait for every pass (`LAB_COMPILE_WAIT`).
+
+## 0.207.2 (2026-12-05, Stage 201; a re-colouring's cost on the GPU: the wall kept under a beam, and a lean pass)
+
+- `docs/TDD_201_LEAN_PASS.md` (GAME_SPEC §12.3, §18 O35 and O36; the roadmap's T-GPU-4 and T-REN-3; R-GPU-5).
+  **Behaviour changes on the GPU only, in cost**: what each pixel's step is, and every picture, as they were; no
+  digest, record or CPU picture moves.
+- **The study first** (`test_grid.cpp`, `LAB_GRID_STUDY`): a zoomed view traced on an adaptive grid could fill at most
+  41% of the bath's pixels unseen (53% with one visible); not built. **The floor measured, pass by pass** on the GPU:
+  the corners about 1 ms, the beams' pass ~52 ms at a lab step, the re-colouring of 120,000 kept beams, its cost its
+  shader's size.
+- **A kept beam keeps the wall under it**: its record a head and 16 vec4s more (`KEPT_VECS`, `CG_OPTICS_KEPT_VECS`
+  59), the walls its fixed estimate read at each step under a signature of the bands' edges and the wall's table,
+  read back at a re-colouring. O35 and its self-tests.
+- **A lean pass first**: the beams' pixels stepped by the source compiled without its tracer (a stub that says the step
+  missed); a step that missed stores nothing and is listed, and the full pass steps the listed pixels alone, packed
+  (dispatched indirectly). `LAB_LEAN=0`: the full pass alone. On the CPU, `OpticsFrames::split`; O36 and its
+  self-test; a test that the GPU source's heads test no pass's define.
+- On the M3 Pro (windowed, ms a frame, without against with): Le Chatelier's bath seen close at the floor's budget,
+  ungoverned, 52.5 → 13.3; settled 14.4 → 7.2; a restart 55 → 30; governed, settled 11.6 → 7.0, a restart 48 → 30, the
+  close mark 54 → 29 to 55 (the governor's cuts on alternating frames: Open).
+## 0.207.1 (2026-12-05, Stage 204; an experiment's golden record)
+
+- `docs/TDD_204_GOLDEN_RECORD.md` (GAME_SPEC §13.7, A golden record; the roadmap's T-ED-2, its last part; R-ED-5). No
+  behaviour changes: every digest, session record and format as it was.
+- **Each experiment's strict run kept** (`bench/verify/ID.jsonl`, its readings beside it): after each tutorial step
+  its digest and what instruments read, last the report's truths and answers. Held to by its readings: a digest moved
+  with every reading within its resolution is the outcome as it was; a reading beyond it is a change in behaviour.
+- `chem_tool verify --record DIR | --check DIR`; ctest `verify_golden.ID` (the long tier); `make verify-check`,
+  `make verify-record` (`APPROVED=1` where a reading moved beyond its resolution); `bench/verify/*.jsonl merge=keep`.
+
+## 0.207.0 (2026-12-05, Stage 207; a hand's pour asks its vessel's law at a few tilts, not forty)
+
+- `docs/TDD_207_POUR_SEARCH.md` (the T-LIQ track; GAME_SPEC §13 A hand's pace). **No behaviour changes**: the lab's
+  law and every digest as they were. Stage 174 left a strong pour at 37 ms a frame on the GPU; it was not the GPU's:
+  a hand's pour asked the tilt its vessel's law gives the rate it means by forty halvings a frame, each tilt building
+  the vessel's volumes afresh (5,300 integrals, 30 ms of the CPU a frame). `Lab::pour_tilt` now looks from where it
+  was a moment ago (`near`) and closes in by false position: four or five tilts a frame, to a millionth of the full
+  tilt; `Lab::pour_starts` sixteen halvings, on the side at which nothing leaves yet. A pouring frame on the GPU 14.7
+  ms where it was 39.2 (settled 5.1). New: `contents::pour_tables_built()`; `plain_pour` keeps eight tables.
+## 0.206.1 (2026-12-05, Stage 195; a gas may change by 6 % a step, held at 2 % under a pump and as a vapour over its liquid)
+
+- `docs/TDD_195_GAS_SHARE_BY_READER.md` (GAME_SPEC §3; T-CORE-4; R-CORE-1). **A behaviour change: steps grow where
+  a gas held them.** Stage 166's measures of a gas (its fraction in an open vessel, the whole gas in a closed one,
+  itself elsewhere) now allow 6 % a step (`chem::GUIDE_GAS`, `GuideLimits::gas`), not the 2 % of a dissolved
+  species: every reader of a gas integrates it over the step. Two cases keep 2 %. One is every gas in a vessel a
+  pump draws on, and in any vessel within it. The other is a vapour whose own liquid lies in its cell or in a
+  vessel within it, since its evaporation carries the heat the liquid's temperature reads. The convergence survey
+  of all 72 experiments: 129,625 steps → 116,746; fizz 831 → 347, carbonate_curve 1231 → 564, crystal_violet
+  1050 → 506, yield 3386 → 1941. Every reading stays within one resolution of where it was, and the same 18
+  experiments are over one resolution as before. `chem_tool pace --converge gN` scales the gas's share alone. A
+  journal's `guide` record gains an optional `gas` (`data/schema/chem-journal-record.json`).
+
+## 0.206.0 (2026-12-05, Stage 206; the lab report as a Word document, its figures Word's own charts from the data)
+
+- `docs/TDD_206_WORD.md` (GAME_SPEC §13.9, §18 A1; the roadmap's T-EXP-5, R-EXP-4). **Every digest, record and session
+  as it was.**
+  - `lab::doc::docx`: Office Open XML (transitional), written by the core into Stage 205's zip: Word's own styles
+    (Title, Heading 1–3, Caption, a table style of booktabs' rules, the header row repeated), its own numbered lists,
+    a name in a monospaced style, a quantity on one line. Each figure is Word's own scatter chart from the plot's
+    points and fit, its data cached and in a workbook embedded beside it (`xlsx_of`), so "Edit Data" opens it. No
+    time in the package: the same document gives the same bytes, so D10 holds a submission's `lab-report.docx`.
+  - The export panel gains "lab report: Word" (first); a submission holds `lab-report.docx`; the Godot host keeps the
+    formats turned off (`export_formats_off`), so a format added later is on; the C API's
+    `cg_ui_export_format_names` and `cg_ui_lab_report_file` (any format's bytes).
+  - A1 extended: the package's parts well-formed, typed and related, an embedded workbook too; the body says what the
+    document says; a chart caches the plot's points (`tests/support/doc_check.hpp`: `xml`, `package`).
 
 ## 0.205.0 (2026-12-05, Stage 205; the lab report a student hands in, in the formats people read, and the submission an instructor verifies by replay)
 
