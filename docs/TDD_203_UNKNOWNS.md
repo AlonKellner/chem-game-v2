@@ -97,11 +97,11 @@ After the fixes, every point of every experiment passes, and the 12 answered exp
 | Phase | Topic | Status |
 |---|---|---|
 | 203.0 | This TDD, GAME_SPEC §13.7 | Done |
-| 203.1 | The notebook's functions in `evaluate`; `answer` in the tutorial and its schema | |
-| 203.2 | Verify: answers and choices checked at the end; the lints | |
-| 203.3 | The sweep: unknowns found, benches pinned, played strict; `--unknowns` | |
-| 203.4 | The 12 experiments' answers; the sweep run, what it found fixed or brought to the user | |
-| 203.5 | Docs, gate, pre-land, sign-off | |
+| 203.1 | The notebook's functions in `evaluate`; `answer` in the tutorial and its schema | Done |
+| 203.2 | Verify: answers and choices checked at the end; the lints | Done |
+| 203.3 | The sweep: unknowns found, benches pinned, played strict; `--unknowns` | Done |
+| 203.4 | The 12 experiments' answers; the sweep run, what it found fixed or brought to the user | Done (§5) |
+| 203.5 | Docs, gate, pre-land, sign-off | Gate and pre-land done; sign-off asked |
 
 ## Open
 
