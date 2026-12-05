@@ -30,6 +30,9 @@ launch only**: the lab, its digests, records and formats do not move.
 
 ## The design
 
+- (Merged with Stage 201: ten passes, its lean beams' two among them, compiled in the order the screen's, the
+  corners', the lean beams', the beams', then the groups' three; a rectangle waits for its lean beams' pass too; `plain`
+  its own word of the push constant, padded to 128 bytes, as Stage 201 took the spare one for `listed`.)
 - **The passes compile off the main thread** (`OpticsCompute::open` makes the sources, the images and the texture,
   and starts the compilers; `compile(pass)` on a compiler thread writes the pass's shader and pipeline, then its flag):
   two threads (`LAB_COMPILE_THREADS`), each taking the next pass in the order the screen's (the screen, a view's change,
@@ -42,7 +45,7 @@ launch only**: the lab, its digests, records and formats do not move.
   each change of `plain`, starts every pixel's history again. Clear glass shows nothing until its beams' pass has
   compiled: without the reading by its own rays it passes what is behind it.
 - **A card says how far on** (`Ui::set_preparing(ready, total)`, `cg_ui_set_preparing`; the host gives it each frame,
-  `ChemLab::poll_optics`): "Preparing the optical pass for this GPU: n of 8 passes compiled", over the pass in the
+  `ChemLab::poll_optics`): "Preparing the optical pass for this GPU: n of 10 passes compiled", over the pass in the
   top bar's free stretch, until every pass is. The screen is the lab's as ever meanwhile.
 - **A pass that does not compile** is said (`OpticsCompute::failed`, the host's error, the pass closed), as before.
 - **A close while the pass compiles**: Metal's compile cannot be stopped and the device must outlive it. The window

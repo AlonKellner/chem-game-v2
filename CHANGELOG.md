@@ -4,7 +4,7 @@
 
 - `docs/TDD_197_FAST_LAUNCH.md` (the redesign's T-DEV-11; the user, 2026-12-04: "`make run` takes long to open the
   game"). **A behaviour change of the Godot host's launch, nothing of the lab's**: no digest, record or format moves.
-  The optical pass's eight passes compile off the main thread, two at a time, the screen's first: the window and the
+  The optical pass's ten passes (Stage 201's lean two among them) compile off the main thread, two at a time, the screen's first: the window and the
   lab open at once (they waited for every pass: 3.5 minutes cold under a load of 44, the window blank), the picture
   comes once the screen's passes have compiled (seconds), a body read by its own rays once its passes have (the beams',
   minutes cold; the screen's pass takes its pixels meanwhile, plainer), and a card over the top bar says how far on
