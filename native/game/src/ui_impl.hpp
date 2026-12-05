@@ -868,6 +868,7 @@ struct Ui::Impl {
 	};
 	std::optional<Submission> submitted;
 	bool submit_asked = false;
+	bool merge_asked = false; // (Stage 229) the notebook's "merge" pressed
 	void submit(); // (ui_submission.cpp)
 	doc::Document lab_report() const; // (ui_lab_report.cpp)
 

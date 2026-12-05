@@ -468,8 +468,12 @@ void Reading::Impl::at_end(ScreenReplay &r) {
 		s.items.push_back(std::move(it));
 	}
 	const LabView &view = ui.lab_view();
-	s.notebook = static_cast<int>(view.notebook.size());
 	for (const NoteEntry &e : view.notebook) {
+		if (!e.member.empty()) { // (Stage 229) a member's, merged in: not the student's own
+			++s.merged;
+			continue;
+		}
+		++s.notebook;
 		(e.quantity.item.empty() ? s.written : s.by_instruments) += 1;
 		if (!e.quantity.item.empty()) { // (Stage 222) by the kind of what read it
 			std::string kind = e.quantity.item;
@@ -821,11 +825,11 @@ std::string mistakes_html(const std::vector<Student> &students) {
 std::string class_csv(const std::vector<Student> &students) {
 	std::string out(exports::BOM);
 	out += csv_line({ "file", "group", "student", "experiment", "title", "verified", "why", "same build", "items", "within", "tutorial", "step", "steps", "invariants held", "screen s", "active s", "lab s",
-			"first reading s", "notebook", "by instruments", "written", "commands", "refused", "rollbacks", "warnings", "dangers", "checks", "instruments", "loggers", "plot", "fitted",
+			"first reading s", "notebook", "by instruments", "written", "merged", "commands", "refused", "rollbacks", "warnings", "dangers", "checks", "instruments", "loggers", "plot", "fitted",
 			"procedure steps", "reference", "deviation", "deviation share", "missed", "added" });
 	for (const Student &s : students) {
 		if (!s.verified) { // nothing else read: blanks, not a default's numbers
-			std::vector<std::string> row(37);
+			std::vector<std::string> row(38);
 			row[0] = s.file;
 			row[5] = "no";
 			row[6] = s.why;
@@ -834,7 +838,7 @@ std::string class_csv(const std::vector<Student> &students) {
 		}
 		out += csv_line({ s.file, s.group, s.student, s.experiment, s.title, s.verified ? "yes" : "no", s.why, s.same_build ? "yes" : "no", std::to_string(s.items.size()), std::to_string(s.within), s.tutorial,
 				std::to_string(s.step), std::to_string(s.steps), s.invariants_held ? "yes" : "no", exports::number(s.screen_s), exports::number(s.active_s), exports::number(s.lab_s),
-				optional_number(s.first_reading_s), std::to_string(s.notebook), std::to_string(s.by_instruments), std::to_string(s.written), std::to_string(s.commands),
+				optional_number(s.first_reading_s), std::to_string(s.notebook), std::to_string(s.by_instruments), std::to_string(s.written), std::to_string(s.merged), std::to_string(s.commands),
 				std::to_string(s.refused), std::to_string(s.rollbacks), std::to_string(s.warnings), std::to_string(s.dangers), std::to_string(s.checks), instruments(s),
 				std::to_string(s.loggers), s.plot, s.plot.empty() ? "" : (s.fitted ? "yes" : "no"), std::to_string(s.procedure.size()), s.deviation ? s.deviation->reference : "",
 				s.deviation ? std::to_string(s.deviation->distance) : "", s.deviation ? exports::number(s.deviation->share) : "", s.deviation ? joined(s.deviation->missed, "; ") : "",

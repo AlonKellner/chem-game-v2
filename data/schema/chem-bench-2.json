@@ -2948,6 +2948,32 @@
         },
         {
           "type": "object",
+          "description": "merge",
+          "properties": {
+            "do": {
+              "const": "merge"
+            },
+            "member": {
+              "description": "(Stage 229) whose notebook: the member who measured its entries",
+              "type": "string"
+            },
+            "entries": {
+              "description": "its entries, each added to the notebook marked with the member",
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/merged_entry"
+              }
+            }
+          },
+          "required": [
+            "do",
+            "member",
+            "entries"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "description": "goal",
           "properties": {
             "do": {
@@ -3060,6 +3086,53 @@
       "additionalProperties": {
         "type": "number"
       }
+    },
+    "merged_entry": {
+      "type": "object",
+      "description": "merged entry",
+      "properties": {
+        "label": {
+          "description": "its label",
+          "type": "string"
+        },
+        "value": {
+          "description": "the number",
+          "type": "number"
+        },
+        "unit": {
+          "description": "its unit",
+          "type": "string"
+        },
+        "step": {
+          "description": "when, the member's step",
+          "type": "integer"
+        },
+        "seconds": {
+          "description": "when, on the member's clock",
+          "type": "number"
+        },
+        "item": {
+          "description": "the item read (none: a number written)",
+          "type": "string"
+        },
+        "quantity": {
+          "description": "the quantity read",
+          "type": "string"
+        },
+        "measure": {
+          "description": "how a species is measured",
+          "type": "string"
+        },
+        "instrument": {
+          "description": "read by an instrument",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "additionalProperties": false
     },
     "file_s_limits": {
       "type": "object",

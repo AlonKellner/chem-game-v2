@@ -609,6 +609,24 @@ const Object &command() {
 			K("label", STRING).d("the logger's label"),
 		} };
 	static const Object erase{ .name = "erase", .keys = { K("entry", INTEGER).d("the entry erased (none: all)") } };
+	// (Stage 229) a member's notebook merged in: its entries as chem-notebook/1 wrote them, the measuring's own
+	static const Object merged_entry{ .name = "merged entry",
+		.keys = {
+			K("label", STRING).req().d("its label"),
+			K("value", NUMBER).req().d("the number"),
+			K("unit", STRING).d("its unit"),
+			K("step", INTEGER).d("when, the member's step"),
+			K("seconds", NUMBER).d("when, on the member's clock"),
+			K("item", STRING).d("the item read (none: a number written)"),
+			K("quantity", STRING).d("the quantity read"),
+			K("measure", STRING).d("how a species is measured"),
+			K("instrument", BOOL).d("read by an instrument"),
+		} };
+	static const Object merge{ .name = "merge",
+		.keys = {
+			K("member", STRING).req().d("(Stage 229) whose notebook: the member who measured its entries"),
+			K("entries", ARRAY).req().el(OBJECT).of_(merged_entry).d("its entries, each added to the notebook marked with the member"),
+		} };
 	static const Object goal_cmd{ .name = "goal",
 		.keys = {
 			K("slot", INTEGER).req().in(1, 6).d("(§13.5) its slot of the outbox"),
@@ -691,6 +709,7 @@ const Object &command() {
 			{ "log", &log },
 			{ "unlog", &unlog },
 			{ "erase", &erase },
+			{ "merge", &merge }, // (Stage 229)
 			{ "goal", &goal_cmd },
 			{ "ungoal", &ungoal },
 			{ "submit", &submit },
@@ -1106,6 +1125,7 @@ const Object &journal_record() {
 			K("z", ARRAY).el(NUMBER).len(3).d("the view zoomed: about x, y, by a factor"),
 			K("v", ARRAY).el(NUMBER).len(2).d("the view moved by a hand: dx, dy"),
 			K("o", ARRAY).el(NUMBER).d("the view seen whole again (no numbers)"),
+			K("n", STRING).d("(Stage 229) a member's notebook merged: the file's text (chem-notebook/1), as the host read it"),
 		} };
 	static const Object f{ .name = "f",
 		.keys = { K("s", ARRAY).req().el(NUMBER).d("frames, three numbers a run of equal ones: the length in seconds, how many, the ticks a frame cut short ran (-1: not cut)") } };

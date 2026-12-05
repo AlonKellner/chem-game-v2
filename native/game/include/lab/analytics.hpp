@@ -73,6 +73,7 @@ struct Student {
 	double screen_s = 0.0, active_s = 0.0, lab_s = 0.0;
 	std::optional<double> first_reading_s;
 	int notebook = 0, by_instruments = 0, written = 0;
+	int merged = 0; // (Stage 229) entries merged in from members' notebooks (not in the three above)
 	int commands = 0, refused = 0, rollbacks = 0, warnings = 0, dangers = 0, checks = 0;
 	std::map<std::string, int> commands_by_item;
 	std::vector<Step> timeline;
