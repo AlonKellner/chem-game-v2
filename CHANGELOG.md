@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## 0.222.0 (2026-12-05, Stage 222; the class's mistakes, the instruments used, a procedure's deviation from a reference)
+
+- `docs/TDD_222_CLASS_MISTAKES.md` (GAME_SPEC §13.9 The class's mistakes, the instruments, the deviation; §18 D15;
+  the roadmap's T-EXP-6 part 3, R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: the lab moves
+  nowhere; what is read of a submission grows, still all of it its replay's.
+  - A student: refusals by reason (with their words), readings by instrument, loggers, the plot and its fit, the
+    procedure as steps; its deviation from its experiment's reference (the edit distance, the steps missed and added).
+  - The reference: a student marked ("use as the reference"), else `reference.zip` in the folder, else the experiment's
+    tutorial played strict by its own gestures beside the screen (`lab::Pupil` gains a stop).
+  - The class's mistakes by experiment: refusals, dangers and warnings, invariant stops, rollbacks, the tutorial's
+    steps (entered, failed, time in each), wrong answers grouped, a power of ten marked. `class.html`, `class.csv`,
+    `mistakes.csv`; the panel's "the class's mistakes".
+  - `Ui::experiment_files` (an experiment's bench and tutorial, from the catalogue).
+  - D15: the class's figures are its students'.
 ## 0.219.2 (2026-12-05, Stage 218; the instructor in the game: a class read by replay over the bench, each student watched from any moment)
 
 - `docs/TDD_218_INSTRUCTOR.md` (GAME_SPEC §13.9 The instructor in the game; §18 D13, D11 extended; the roadmap's

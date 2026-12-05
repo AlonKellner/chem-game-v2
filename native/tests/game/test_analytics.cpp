@@ -11,9 +11,11 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -42,7 +44,7 @@ std::string entry(const std::string &bundle, const std::string &name) {
 
 // Beer and Lambert's tutorial followed through (or played at a person's pace), its report typed (the absorptivity within, the unknown's concentration
 // not) and checked, then the notebook's "submit"
-std::string beer_submitted(bool person = false) {
+std::string beer_submitted(bool person = false, const std::string &absorptivity = "10.2") {
 	Pupil p("data/benches/beer.json", "data/tutorials/beer.json");
 	p.ui->record("test");
 	catalogue(*p.ui);
@@ -52,7 +54,7 @@ std::string beer_submitted(bool person = false) {
 		pupil::follow_through(p, 600);
 	}
 	p.click("report:0");
-	p.type("10.2");
+	p.type(absorptivity);
 	p.click("report:1");
 	p.type("0.5");
 	p.click("report:check");
@@ -300,9 +302,17 @@ TEST_CASE("analytics: a class read a little at a time is the class read at once,
 	const std::string beer = beer_submitted(), cost = cost_submitted(true);
 	const std::string report_edited = edited(beer, "report.json", "\"0.5\"", "\"0.02\""), journal_edited = edited(cost, "journal.jsonl", "\"supply\":\"jar\"", "\"supply\":\"flask\"");
 	const std::vector<std::pair<std::string, std::string>> bundles{ { "a.zip", beer }, { "b.zip", cost }, { "c.zip", report_edited }, { "d.zip", journal_edited }, { "e.zip", "not a zip" } };
-	std::vector<lab::analytics::Student> at_once;
+	lab::analytics::Class whole(WITH_CATALOGUE); // (Stage 222: a class, for its references; read in one call)
 	for (const auto &[name, bundle] : bundles) {
-		at_once.push_back(lab::analytics::analyse(bundle, name, WITH_CATALOGUE));
+		whole.add(name, bundle);
+	}
+	CHECK_FALSE(whole.work(1e10));
+	whole.wait();
+	const std::vector<lab::analytics::Student> at_once = whole.students();
+	for (size_t i = 0; i < bundles.size(); ++i) { // each as analyse reads it
+		lab::analytics::Student alone = lab::analytics::analyse(bundles[i].second, bundles[i].first, WITH_CATALOGUE);
+		alone.deviation = at_once[i].deviation;
+		CHECK(lab::analytics::class_csv({ alone }) == lab::analytics::class_csv({ at_once[i] }));
 	}
 	lab::analytics::Class c(WITH_CATALOGUE);
 	for (const auto &[name, bundle] : bundles) {
@@ -317,6 +327,7 @@ TEST_CASE("analytics: a class read a little at a time is the class read at once,
 	}
 	CHECK(calls > 5); // (cut many times)
 	CHECK(c.read() == 5);
+	c.wait(); // (Stage 222: the tutorial's reference, played beside)
 	const std::vector<lab::analytics::Student> sliced = c.students();
 	REQUIRE(sliced.size() == 5);
 	CHECK(lab::analytics::class_csv(sliced) == lab::analytics::class_csv(at_once));
@@ -496,4 +507,238 @@ TEST_CASE("instructor: the replays' \"a class's submissions...\"; a class read a
 	// the panel's presses: none in the journal
 	const std::string journalled = ui->take_journal();
 	CHECK_MESSAGE(journalled.find("\"r\":\"in\"") == std::string::npos, journalled.substr(journalled.find("\"r\":\"in\"") == std::string::npos ? 0 : journalled.rfind("\n", journalled.find("\"r\":\"in\"")) + 1, 200));
+}
+
+TEST_CASE("analytics: the class's figures are its students' (D15): the class's mistakes summed from its students, a power of ten found; the tutorial followed is 0 from the tutorial played, a marked submission 0 from itself, reference.zip before the tutorial; its self-test: a step dropped is distance 1, named as missed (Stage 222)") {
+	const std::string a = beer_submitted(), b = beer_submitted(false, "1.02"), c = cost_submitted(true);
+	lab::analytics::Class k(WITH_CATALOGUE);
+	k.add("a.zip", a);
+	k.add("b.zip", b);
+	k.add("c.zip", c);
+	while (k.work(0.05)) {
+	}
+	k.wait();
+	REQUIRE(k.read() == 3);
+	const std::vector<lab::analytics::Student> students = k.students();
+	for (const lab::analytics::Student &s : students) {
+		REQUIRE_MESSAGE(s.verified, s.file << ": " << s.why);
+	}
+	const std::string beer = students[0].experiment;
+	CHECK(students[1].experiment == beer);
+	// the tutorial followed by its own gestures is the tutorial's procedure: 0 apart
+	REQUIRE(!students[0].procedure.empty());
+	CHECK_MESSAGE(k.reference_why(beer).empty(), k.reference_why(beer));
+	CHECK(k.reference_name(beer) == "the tutorial");
+	for (size_t i : { 0, 1 }) {
+		CAPTURE(i);
+		REQUIRE(students[i].deviation.has_value());
+		CHECK(students[i].deviation->reference == "the tutorial");
+		CHECK(students[i].deviation->distance == 0);
+		CHECK(students[i].deviation->missed.empty());
+		CHECK(students[i].deviation->added.empty());
+		CHECK(students[i].readings_by_instrument.count("spectrophotometer") == 1);
+	}
+	CHECK_FALSE(students[2].deviation.has_value()); // (the free lab: no tutorial, none marked)
+	CHECK(k.reference_name(students[2].experiment).empty());
+	// a submission marked: its experiment's reference, 0 from itself
+	CHECK_FALSE(k.is_reference(1));
+	CHECK(k.set_reference(1));
+	CHECK(k.is_reference(1));
+	CHECK(k.reference_name(beer) == "b.zip");
+	REQUIRE(k.deviation(1).has_value());
+	CHECK(k.deviation(1)->distance == 0);
+	CHECK(k.deviation(0)->reference == "b.zip");
+
+	// the class's mistakes: each count its students' summed
+	const std::vector<lab::analytics::ExperimentMistakes> ms = lab::analytics::mistakes(students);
+	REQUIRE(ms.size() == 2);
+	CHECK(ms[0].experiment == beer);
+	CHECK(ms[0].students == 2);
+	int wrong = 0, entered = 0, failed = 0;
+	for (size_t i : { 0, 1 }) {
+		for (const lab::analytics::Item &it : students[i].items) {
+			wrong += it.within || it.answer.empty() ? 0 : 1;
+		}
+		entered += static_cast<int>(students[i].timeline.size());
+		for (const lab::analytics::Step &st : students[i].timeline) {
+			failed += st.failed ? 1 : 0;
+		}
+	}
+	int wrong_counted = 0, power = 0;
+	for (const lab::analytics::Mistake &m : ms[0].answers) {
+		wrong_counted += m.count;
+		if (m.power_of_ten) {
+			++power;
+			CHECK(m.what.find("1") != std::string::npos);
+			CHECK(m.count == 1);
+		}
+	}
+	CHECK(wrong == 3); // (both concentrations, b's absorptivity)
+	CHECK(wrong_counted == wrong);
+	CHECK(power == 1); // b's 1.02: the truth over ten
+	CHECK(ms[0].answers.front().count == 2); // the concentration both typed: most first
+	CHECK(ms[0].answers.front().students == 2);
+	int step_entered = 0, step_failed = 0;
+	for (const lab::analytics::StepFigures &f : ms[0].steps) {
+		step_entered += f.entered;
+		step_failed += f.failed;
+		CHECK(f.mean_s <= f.longest_s);
+	}
+	CHECK(step_entered == entered);
+	CHECK(step_failed == failed);
+	const std::string html = lab::analytics::class_html(students, "A class");
+	CHECK_MESSAGE(doc_check::html(html).empty(), doc_check::html(html));
+	CHECK(html.find("The class's mistakes") != std::string::npos);
+	CHECK(html.find("a power of ten off") != std::string::npos);
+	CHECK(html.find("Against the tutorial: ") != std::string::npos);
+	CHECK(html.find("Instruments: spectrophotometer") != std::string::npos);
+	const std::string csv = lab::analytics::mistakes_csv(students);
+	CHECK(csv.find("wrong answer") != std::string::npos);
+	CHECK(csv.find(",yes\r\n") != std::string::npos); // (the power of ten's row)
+	// LAB_CLASS_OUT: the class's bundles and files written there, to open in the game or look at
+	if (const char *out = std::getenv("LAB_CLASS_OUT")) {
+		const std::pair<const char *, std::string> files[] = { { "a.zip", a }, { "b.zip", b }, { "c.zip", c }, { "class.html", html }, { "class.csv", lab::analytics::class_csv(students) },
+			{ "mistakes.csv", csv } };
+		for (const auto &[name, text] : files) {
+			std::ofstream(std::string(out) + "/" + name, std::ios::binary) << text;
+		}
+	}
+
+	// reference.zip: before the tutorial, and not among the students
+	lab::analytics::Class r(WITH_CATALOGUE);
+	r.add_reference("reference.zip", b);
+	r.add("a.zip", a);
+	while (r.work(1e10)) {
+	}
+	CHECK(r.size() == 1);
+	CHECK_FALSE(r.references_pending()); // (none played: one was added)
+	CHECK(r.reference_name(beer) == "reference.zip");
+	REQUIRE(r.deviation(0).has_value());
+	CHECK(r.deviation(0)->distance == 0);
+
+	// D15's self-test: a step dropped from a's procedure is found, distance 1, named as missed; one added, named as added
+	const std::vector<std::string> &steps = students[0].procedure;
+	REQUIRE(steps.size() >= 3);
+	for (size_t drop : { size_t{ 0 }, steps.size() / 2, steps.size() - 1 }) {
+		CAPTURE(drop);
+		std::vector<std::string> dropped = steps;
+		dropped.erase(dropped.begin() + static_cast<std::ptrdiff_t>(drop));
+		const lab::analytics::Student::Deviation d = lab::analytics::deviation(dropped, steps, "the tutorial");
+		CHECK(d.distance == 1);
+		CHECK(d.added.empty());
+		REQUIRE(d.missed.size() == 1);
+		CHECK(d.missed[0] == steps[drop]);
+		CHECK(d.share == doctest::Approx(1.0 / static_cast<double>(steps.size())));
+	}
+	std::vector<std::string> more = steps;
+	more.insert(more.begin() + 1, "stir flask");
+	const lab::analytics::Student::Deviation d = lab::analytics::deviation(more, steps, "the tutorial");
+	CHECK(d.distance == 1);
+	CHECK(d.missed.empty());
+	CHECK(d.added == std::vector<std::string>{ "stir flask" });
+	CHECK(lab::analytics::deviation({}, {}, "none").distance == 0);
+	CHECK(lab::analytics::deviation({}, {}, "none").share == 0.0);
+}
+
+TEST_CASE("analytics: the class's refusals and notices by what they were, summed over the students verified, most first; one not verified counts in none (Stage 222: D15)") {
+	std::vector<lab::analytics::Student> students(3);
+	for (size_t i = 0; i < 3; ++i) {
+		students[i].file = "s" + std::to_string(i) + ".zip";
+		students[i].experiment = "beer";
+		students[i].verified = i < 2;
+	}
+	students[0].refused_by_reason = { { "no_item", 3 }, { "into_itself", 1 } };
+	students[0].reason_words = { { "no_item", "there is no item \"x\"" }, { "into_itself", "a vessel into itself" } };
+	students[1].refused_by_reason = { { "no_item", 2 } };
+	students[1].reason_words = { { "no_item", "there is no item \"y\"" } };
+	students[2].refused_by_reason = { { "no_item", 50 } }; // (not verified)
+	students[0].events.push_back({ .kind = "danger", .text = "the flask boils dry" });
+	students[1].events.push_back({ .kind = "danger", .text = "the flask boils dry" });
+	students[1].events.push_back({ .kind = "reading", .text = "a reading" });
+	students[0].invariants_held = false;
+	students[1].rollbacks = 2;
+	const std::vector<lab::analytics::ExperimentMistakes> ms = lab::analytics::mistakes(students);
+	REQUIRE(ms.size() == 1);
+	CHECK(ms[0].students == 2);
+	REQUIRE(ms[0].refusals.size() == 2);
+	CHECK(ms[0].refusals[0].what == "no_item");
+	CHECK(ms[0].refusals[0].count == 5);
+	CHECK(ms[0].refusals[0].students == 2);
+	CHECK(ms[0].refusals[0].words == "there is no item \"x\""); // (the first student's words)
+	CHECK(ms[0].refusals[1].what == "into_itself");
+	CHECK(ms[0].refusals[1].count == 1);
+	REQUIRE(ms[0].notices.size() == 1);
+	CHECK(ms[0].notices[0].count == 2);
+	CHECK(ms[0].notices[0].students == 2);
+	CHECK(ms[0].invariant_stops == 1);
+	CHECK(ms[0].rollbacks == 2);
+	const std::string csv = lab::analytics::mistakes_csv(students);
+	CHECK(csv.find("beer,refusal,no_item,") != std::string::npos);
+	CHECK(csv.find("beer,invariant stop,") != std::string::npos);
+}
+
+TEST_CASE("instructor: the class's mistakes on the screen, an experiment a page; a student's instruments and its deviation from the tutorial played beside; \"use as the reference\" marks it, 0 from itself; reference.zip is not a student; none of it journalled (Stage 222: D15)") {
+	const std::string a = beer_submitted(), b = beer_submitted(false, "1.02");
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	catalogue(*ui);
+	ui->record("instructor");
+	ui->take_journal();
+	std::string missed;
+	const auto tap = [&](const std::string &what) {
+		REQUIRE_MESSAGE(lab::tap(*ui, what, missed), missed);
+		ui->frame(1.0 / 60.0);
+	};
+	const auto drawn = [&](const std::string &text) { return ui->draw().text.find(text) != std::string::npos; };
+	ui->class_open("A class", WITH_CATALOGUE);
+	ui->class_add("a.zip", a);
+	ui->class_add("b.zip", b);
+	CHECK(ui->class_size() == 2);
+	for (int i = 0; i < 20000 && ui->class_read() < 2; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(ui->class_read() == 2);
+	// a student: its instruments; its deviation once the tutorial has played beside the screen
+	tap("class:row:0");
+	CHECK(drawn("Instruments: spectrophotometer"));
+	for (int i = 0; i < 6000 && !drawn("Against the tutorial"); ++i) {
+		ui->frame(1.0 / 60.0);
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+	}
+	CHECK(drawn("Against the tutorial"));
+	CHECK(drawn("0 apart (0%)"));
+	tap("class:reference");
+	CHECK(drawn("the reference (marked)"));
+	CHECK(drawn("Against a.zip"));
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(ui->locate("class:reference", x, y)); // (marked: nothing more to press)
+	tap("class:back");
+	// the class's mistakes: b's absorptivity a power of ten off, the concentration both typed
+	tap("class:mistakes");
+	CHECK(drawn("The class's mistakes: Beer and Lambert"));
+	CHECK(drawn("2 students verified"));
+	CHECK(drawn("the reference: a.zip"));
+	CHECK(drawn("(a power of ten off)"));
+	CHECK(drawn("2 x, 2 students"));
+	CHECK(drawn("The tutorial's steps"));
+	CHECK_FALSE(ui->locate("class:next", x, y)); // (one experiment)
+	tap("class:back");
+	CHECK(drawn("2 submissions, 2 verified by replay"));
+	tap("class:close");
+	CHECK_FALSE(ui->class_shown());
+	// reference.zip: the reference, not a student
+	ui->class_open("Another", WITH_CATALOGUE);
+	ui->class_add("reference.zip", b);
+	ui->class_add("a.zip", a);
+	CHECK(ui->class_size() == 1);
+	for (int i = 0; i < 20000 && ui->class_read() < 1; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	tap("class:row:0");
+	CHECK(drawn("Against reference.zip"));
+	tap("class:back");
+	tap("class:close");
+	const std::string journalled = ui->take_journal();
+	CHECK(journalled.find("\"r\":\"in\"") == std::string::npos);
 }
