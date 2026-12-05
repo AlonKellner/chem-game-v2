@@ -50,6 +50,7 @@ push, the local gate optional.
 | The extension (godot-cpp's 1,222 units) cold, then the Godot host's suite (16, 8 s) | 10.5 min |
 | Every release entry in 4 shards (the first run: no measured cost, the seed's limits not yet read) | 526 to 705 s a shard, 7,048 s summed (here: 8,109); `bent.15` 593 s (here 673) |
 | The commit gate on a change to `lab_tests` (603 entries unchanged, 928 run) | push to verdict 4 min: build 2, shards 1.5 each, verdict 10 s |
+| The full release gate (every entry at the merge level; the seed's costs) | push to verdict 15 min: build 2.5, shards 605 to 678 s, 7,123 s summed, all 1,688 passed |
 
 The runners are no slower than this machine's performance cores for a test: the plan's costs serve as they are.
 
