@@ -1,5 +1,29 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 213; a cell's rated reactions go together over a step, and a stirrer stirs a step by its mean)
+
+- `docs/TDD_213_WHAT_THE_HIDDEN_HEAT_HELD.md` (GAME_SPEC §7 A cell's reactions together, §6 The turning's energy; the
+  redesign's T-CORE-3 and T-CORE-9, after Stage 178; R-CORE-1). **Behaviour changes**, with every guide limit as it was:
+  - **What the hidden heat held**: foretelling a rated phase change's heat (the user's choice to begin with) moved
+    no reading. What the guide's `hidden` limit was holding short were two first-order splittings, and the stage
+    fixes them.
+  - **A cell's reactions together** (`Simulation::react`, `rate_driver`): once a reaction of a cell moves it, the
+    later reactions' rates, nuclei and the trapezoid's began driver are read from the cell as the step began; what
+    each may take is read from the cell as it stands. Salt on an ice bath after 10 s: its water 0.0095 g from short
+    steps' at the lab's steps, 0.031 g at three times the limits; now 0.0002 g and 0.0007 g.
+  - **A step's stirring its mean** (`set_stirring`): the swirl's mean over the step along its exponential, not its
+    end's. Ice in a stirred cup: 0.0023 g and 0.0069 g; now 0.00013 g and 0.0002 g.
+  - The convergence survey, all 72 at the 100x cap: 115,282 steps to 114,682; points beyond a resolution 191 to 176;
+    freezing_point 14 to 0.
+  - The golden records against short steps:
+    - separate's and copper_cycle's large misses are mended;
+    - hydrate's "until it is white" ends 20 K late, a chain of rated reactions (Open);
+    - two stirred beakers a moment after the stirrer starts read 6 % and 19 % less conductivity at every step
+      length;
+    - the rest is a pour's timing.
+  - `pace --converge`'s scales multiply in a row (`h10s0.5`); `CHEM_DEBUG_CELL`, `CHEM_PACE_SERIES_ITEM` (debug); the
+    guide's note `pinned` named so.
+
 ## 0.222.1 (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
 
 - `docs/TDD_212_SMOKE.md` (the redesign's T-DEV-13). The user, 2026-12-05: Linux and macOS the platforms the tests run
