@@ -11,6 +11,8 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <cstdlib>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -38,13 +40,17 @@ std::string entry(const std::string &bundle, const std::string &name) {
 	return {};
 }
 
-// Beer and Lambert's tutorial followed through, its report typed (the absorptivity within, the unknown's concentration
+// Beer and Lambert's tutorial followed through (or played at a person's pace), its report typed (the absorptivity within, the unknown's concentration
 // not) and checked, then the notebook's "submit"
-std::string beer_submitted() {
+std::string beer_submitted(bool person = false) {
 	Pupil p("data/benches/beer.json", "data/tutorials/beer.json");
 	p.ui->record("test");
 	catalogue(*p.ui);
-	pupil::follow_through(p, 600);
+	if (person) {
+		pupil::play_as_person(p, 600); // a person's pace: the timeline as a student lives it
+	} else {
+		pupil::follow_through(p, 600);
+	}
 	p.click("report:0");
 	p.type("10.2");
 	p.click("report:1");
@@ -99,8 +105,8 @@ void as_the_bundle_says(const lab::analytics::Student &s, const std::string &bun
 
 } // namespace
 
-TEST_CASE("analytics: Beer and Lambert's submission read by replay: the report's items as the student's report.json has them, each truth, the tutorial's state and steps, the notebook, the time on task (Stage 211: D11)") {
-	const std::string bundle = beer_submitted();
+TEST_CASE("analytics: Beer and Lambert's submission read by replay: the report's items as the student's report.json has them, each truth, the tutorial's state and steps, the notebook, the time on task, played at a person's pace (Stage 211: D11)") {
+	const std::string bundle = beer_submitted(true);
 	const lab::analytics::Student s = lab::analytics::analyse(bundle, "beer.zip", WITH_CATALOGUE);
 	REQUIRE_MESSAGE(s.verified, s.why);
 	CHECK(s.same_build);
@@ -159,6 +165,14 @@ TEST_CASE("analytics: Beer and Lambert's submission read by replay: the report's
 	CHECK_MESSAGE(doc_check::html(html).empty(), doc_check::html(html));
 	CHECK(html.find("copper's molar absorptivity at 750 nm") != std::string::npos);
 	CHECK(html.find("1 of 2") != std::string::npos);
+	// LAB_CLASS_OUT: the class's files and the bundle written there, to look at
+	if (const char *out = std::getenv("LAB_CLASS_OUT")) {
+		const std::pair<const char *, std::string> files[] = { { "beer.zip", bundle }, { "class.html", html }, { "class.csv", lab::analytics::class_csv({ s }) },
+			{ "items.csv", lab::analytics::items_csv({ s }) } };
+		for (const auto &[name, text] : files) {
+			std::ofstream(std::string(out) + "/" + name, std::ios::binary) << text;
+		}
+	}
 }
 
 TEST_CASE("analytics: D11's self-test: a bundle whose answer is edited (its hashes made to agree) is not verified and nothing else is read from it; an item's answer changed after the replay differs from the bundle's report.json (Stage 211)") {
@@ -209,7 +223,7 @@ TEST_CASE("analytics: D11's self-test: a bundle whose answer is edited (its hash
 	CHECK(s.items[1].answer != items[1].at("answer").get<std::string>());
 }
 
-TEST_CASE("analytics: the cost play's, with no tutorial and no report: its timeline from the screen and the journal alone; clock() (Stage 211)") {
+TEST_CASE("analytics: the cost play's, with no tutorial and no report: its timeline from the screen and the journal alone; read with another catalogue, said so; clock() (Stage 211)") {
 	std::string why;
 	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
 	REQUIRE_MESSAGE(ui != nullptr, why);
@@ -235,6 +249,10 @@ TEST_CASE("analytics: the cost play's, with no tutorial and no report: its timel
 	CHECK(s.screen_s > 0.0);
 	CHECK(s.active_s <= s.screen_s);
 	CHECK(s.active_s > 0.5 * s.screen_s); // never a minute without an input: active from the first
+	// read with a catalogue the student's screen did not have: not verified, and said why
+	const lab::analytics::Student other = lab::analytics::analyse(bundle, "cost.zip", WITH_CATALOGUE);
+	CHECK_FALSE(other.verified);
+	CHECK_MESSAGE(other.why.find("the catalogue given is not the student's") != std::string::npos, other.why);
 	CHECK(lab::analytics::clock(0.0) == "0:00");
 	CHECK(lab::analytics::clock(75.9) == "1:15");
 	CHECK(lab::analytics::clock(3725.0) == "1:02:05");

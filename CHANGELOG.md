@@ -10,7 +10,9 @@
     time; each tutorial step entered and left; the time to the first reading; the notebook; commands by item,
     refusals, rollbacks, warnings and dangers, checks, by time. A submission that does not verify: why, and nothing else.
   - `chem_tool class FOLDER [--catalogue F] [--out DIR]`: `class.html` (one page, no script), `class.csv` and
-    `items.csv`; the exit 1 where any did not verify (ctest `chem_tool_class`).
+    `items.csv`; the exit 1 where any did not verify (ctest `chem_tool_class`). A submission read with a catalogue other than the
+    student's is not verified, and its why names both experiments; `chem_tool submit` presses "submit" with the
+    notebook open or shut.
   - The screen gains what the instructor reads of it, without changing it: `Ui::report_judged` (each item judged, a
     checked one as its check judged it), `Ui::report_checks_made`, `Ui::lab_view`; `ScreenReplay::inputs`;
     `verify_submission` told after each record and at the end, and its files and build returned.

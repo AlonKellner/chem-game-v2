@@ -53,7 +53,9 @@ Every `.zip` in the folder (not its subfolders) analysed in name order, each sub
   **`items.csv`**: an item a row (student, item, answer, truth, distance, share, within, checked), for a spreadsheet.
 
 The instructor's machine needs the experiments' catalogue the students had (`--catalogue`, as `chem_tool submission`'s):
-a submission names its experiment, and its tutorial comes from the journal's screen work.
+a submission names its experiment, and its tutorial comes from the journal's screen work. A catalogue other than the student's
+makes another lab report, so the submission does not verify; its why says so, naming the bundle's experiment and the
+replay's. `chem_tool submit` presses "submit" with the notebook as the play left it (open or shut).
 
 ## 3. Invariants
 
@@ -79,6 +81,10 @@ replay differs from the bundle's `report.json`.
 
 - The replay's count of inputs (`ScreenReplay::inputs`) runs forward only: a replay sought backwards does not take
   it back (the analysis plays forward, once).
+- A play that gives the lab commands directly (Beer and Lambert's `data/plays/beer.json`: "the commands go to the lab
+  directly") does not replay through a screen (D9 replays a screen's inputs and frames), so `chem_tool submit` of it
+  makes a bundle that does not verify. A student's screen gives only inputs; `lab_tests.analytics` plays the tutorial
+  by its gestures (`LAB_CLASS_OUT=DIR`: its class's files and bundle written there, to look at). Found here, older.
 - Rollbacks are counted from the journal, not placed on the timeline: the journal's `open` record carries the lab's
   clock, not the screen's.
 

@@ -75,6 +75,11 @@ std::string h(std::string_view text) {
 	return out;
 }
 
+// the lab's clock: under a minute, to a hundredth of a second (a lab may run for less than one)
+std::string lab_clock(double seconds) {
+	return seconds < 60.0 ? printed("%.2f s", seconds) : clock(seconds);
+}
+
 std::string optional_number(const std::optional<double> &v) {
 	return v ? exports::number(*v) : std::string();
 }
@@ -160,7 +165,7 @@ Student analyse(std::string_view bundle, std::string file, const ScreenReplay::P
 		if (view.notebook.size() > notebook_seen) {
 			if (!s.first_reading_s) {
 				s.first_reading_s = now;
-				s.events.push_back({ now, ticks, "reading", "the first reading: " + view.notebook.back().label });
+				s.events.push_back({ now, ticks, "reading", "the notebook's first entry: " + view.notebook.back().label });
 			}
 			notebook_seen = view.notebook.size();
 		}
@@ -311,7 +316,7 @@ std::string class_html(const std::vector<Student> &students, std::string_view ti
 		o += "<tr><td><a href=\"#" + h(s.file) + "\">" + h(s.file) + "</a></td><td>" + h(s.title.empty() ? s.experiment : s.title) + "</td><td class=\"good\">yes" +
 			 (s.same_build ? std::string() : " (another build)") + "</td><td class=\"n\">" + std::to_string(s.within) + " of " + std::to_string(s.items.size()) + "</td><td>" + h(s.tutorial) +
 			 (s.steps > 0 ? " (" + std::to_string(std::min(s.step, s.steps)) + " of " + std::to_string(s.steps) + ")" : std::string()) + "</td><td class=\"n\">" + clock(s.screen_s) +
-			 "</td><td class=\"n\">" + clock(s.active_s) + "</td><td class=\"n\">" + clock(s.lab_s) + "</td><td class=\"n\">" + (s.first_reading_s ? clock(*s.first_reading_s) : std::string("—")) +
+			 "</td><td class=\"n\">" + clock(s.active_s) + "</td><td class=\"n\">" + lab_clock(s.lab_s) + "</td><td class=\"n\">" + (s.first_reading_s ? clock(*s.first_reading_s) : std::string("—")) +
 			 "</td><td class=\"n\">" + std::to_string(s.refused) + "</td><td class=\"n\">" + std::to_string(s.warnings + s.dangers) + "</td></tr>\n";
 	}
 	o += "</table>\n";
@@ -321,13 +326,13 @@ std::string class_html(const std::vector<Student> &students, std::string_view ti
 			o += "<p class=\"bad\">Does not verify: " + h(s.why) + "</p>\n</section>\n";
 			continue;
 		}
-		o += "<p>" + h(s.title.empty() ? s.experiment : s.title) + ". Screen time " + clock(s.screen_s) + ", active " + clock(s.active_s) + ", the lab's " + clock(s.lab_s) + "; " +
+		o += "<p>" + h(s.title.empty() ? s.experiment : s.title) + ". Screen time " + clock(s.screen_s) + ", active " + clock(s.active_s) + ", the lab's " + lab_clock(s.lab_s) + "; " +
 			 std::to_string(s.commands) + " commands (" + std::to_string(s.refused) + " refused), " + std::to_string(s.notebook) + " notebook entries (" + std::to_string(s.by_instruments) +
 			 " by instruments), " + std::to_string(s.rollbacks) + " rollbacks" + (s.invariants_held ? "" : "; <span class=\"bad\">an invariant failed</span>") + ".</p>\n";
 		if (!s.items.empty()) {
-			o += "<table>\n<tr><th>item</th><th>answer</th><th>truth</th><th>distance</th><th>within</th><th>checked</th></tr>\n";
+			o += "<table>\n<tr><th>item</th><th>prediction</th><th>answer</th><th>truth</th><th>distance</th><th>within</th><th>checked</th></tr>\n";
 			for (const Item &it : s.items) {
-				o += "<tr><td>" + h(it.label) + "</td><td class=\"n\">" + h(it.answer.empty() ? "—" : it.answer + (it.unit.empty() ? "" : " " + it.unit)) + "</td><td class=\"n\">" +
+				o += "<tr><td>" + h(it.label) + "</td><td class=\"n\">" + (it.prediction ? printed("%.6g", *it.prediction) : std::string()) + "</td><td class=\"n\">" + h(it.answer.empty() ? "—" : it.answer + (it.unit.empty() ? "" : " " + it.unit)) + "</td><td class=\"n\">" +
 					 h(it.truth ? printed("%.6g", *it.truth) : it.holds) + "</td><td class=\"n\">" +
 					 (it.distance ? printed("%+.4g", *it.distance) + (it.share ? printed(" (%+.1f%%)", 100.0 * *it.share) : std::string()) : std::string()) + "</td><td class=\"" +
 					 (it.within ? "good\">yes" : "bad\">no") + "</td><td>" + (it.checked ? (it.checked_within ? "yes, within" : "yes, not within") : "no") + "</td></tr>\n";
@@ -346,7 +351,7 @@ std::string class_html(const std::vector<Student> &students, std::string_view ti
 		if (!s.events.empty()) {
 			o += "<h3>Events</h3>\n<table>\n<tr><th>screen</th><th>lab</th><th>what</th></tr>\n";
 			for (const Event &e : s.events) {
-				o += "<tr><td class=\"n\">" + clock(e.s) + "</td><td class=\"n\">" + clock(static_cast<double>(e.ticks) / 6.0e7) + "</td><td" +
+				o += "<tr><td class=\"n\">" + clock(e.s) + "</td><td class=\"n\">" + lab_clock(static_cast<double>(e.ticks) / 6.0e7) + "</td><td" +
 					 (e.kind == "danger" || e.kind == "failed" ? " class=\"bad\"" : "") + ">" + h(e.kind) + ": " + h(e.text) + "</td></tr>\n";
 			}
 			o += "</table>\n";

@@ -194,6 +194,19 @@ bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &pre
 				++at;
 			}
 			why = f.name + ": not what the replay makes (from byte " + std::to_string(at) + ")";
+			// (Stage 211) a catalogue other than the student's names the experiment otherwise: said so
+			std::string unused;
+			std::vector<zip::Entry> again;
+			if (zip::read(replay->ui().submission(journal->data, unused), again, unused) && !again.empty()) {
+				const nlohmann::json ours = nlohmann::json::parse(again.front().data, nullptr, false);
+				if (ours.is_object() && (ours.value("experiment", "") != manifest.value("experiment", "") || ours.value("title", "") != manifest.value("title", ""))) {
+					const auto named = [](const nlohmann::json &m) {
+						const std::string e = m.value("experiment", "");
+						return e.empty() ? std::string("no experiment") : "\"" + e + "\"";
+					};
+					why += "; the catalogue given is not the student's: the bundle's experiment is " + named(manifest) + ", the replay's " + named(ours);
+				}
+			}
 			return false;
 		}
 	}

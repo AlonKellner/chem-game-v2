@@ -85,15 +85,20 @@ int submit(int argc, char **argv) {
 	for (int frames = 0; frames < most && play.next(*ui); ++frames) {
 		ui->frame(1.0 / 120.0);
 	}
-	std::string missed;
-	if (!lab::tap(*ui, "notebook", missed)) {
-		std::fprintf(stderr, "chem_tool submit: the notebook: %s\n", missed.c_str());
-		return 1;
-	}
+	// "submit" pressed: the notebook opened first where the play left it shut (Stage 211: Beer and Lambert's leaves it open);
+	// a frame first, so a command the play gave the lab directly runs before the press, as it is journalled
 	ui->frame(1.0 / 120.0);
+	std::string missed;
 	if (!lab::tap(*ui, "notebook:submit", missed)) {
-		std::fprintf(stderr, "chem_tool submit: its \"submit\": %s\n", missed.c_str());
-		return 1;
+		if (!lab::tap(*ui, "notebook", missed)) {
+			std::fprintf(stderr, "chem_tool submit: the notebook: %s\n", missed.c_str());
+			return 1;
+		}
+		ui->frame(1.0 / 120.0);
+		if (!lab::tap(*ui, "notebook:submit", missed)) {
+			std::fprintf(stderr, "chem_tool submit: its \"submit\": %s\n", missed.c_str());
+			return 1;
+		}
 	}
 	ui->frame(1.0 / 120.0);
 	const std::string bundle = ui->submission(ui->take_journal(), why);
