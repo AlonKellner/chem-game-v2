@@ -17,6 +17,19 @@
   - **Where it is**: `chem_tool trust [ID...] [--format html|md|tex|docx] [--out DIR]` (every experiment's page where
     none is named; ctest `chem_tool_trust`); in the game, the experiments' list's "how far to trust it" on each row,
     saved through the host's save in the export panel's document formats (HTML where none is chosen).
+## 0.222.2 (2026-12-05, Stage 215; one surface from a drop to a level, and a round-bottomed flask)
+
+- `docs/TDD_215_ONE_SURFACE.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape from a drop to a level). **No behaviour
+  changes in the lab**: it reads a level surface, so every digest as it was; the picture alone. In an upright
+  vessel a liquid is one surface at every amount: its edge's foot slides along the glass's inside from the floor's
+  middle, round its corner and up the wall to the brim, the edge Laplace's for the glass's slope there and an angle
+  between dry glass's and wetted glass's by that slope, the middle held where Laplace's would fall (rising by half
+  what the foot does). Stage 165's floor pool and its blend into the level surface are gone. `surface::Arc::area` and
+  `moment` keep their digits for an arc barely turned. The round-bottomed flask (`round_flask`, DURAN's 250 mL to
+  ISO 1773: a sphere 85 mm across on its lowest point, a neck 34 mm, 144 mm high), the user's test. O9's bound is
+  now 1e-5 of the way a ray goes (one ray landing 2223 px away, 1.7e-3 apart). Open: a turned vessel keeps Stage
+  172's gathered pool, a step of up to 0.5 cm in a little liquid's reach at no turn.
+
 ## 0.222.1 (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
 
 - `docs/TDD_212_SMOKE.md` (the redesign's T-DEV-13). The user, 2026-12-05: Linux and macOS the platforms the tests run
