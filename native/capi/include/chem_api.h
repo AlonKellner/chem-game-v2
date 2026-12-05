@@ -127,6 +127,10 @@ CG_API const char *cg_lab_digest(cg_lab *lab);
 CG_API const char *cg_lab_save(cg_lab *lab);
 /* NULL, with cg_last_error, when the text is not a save of this build's data. */
 CG_API cg_lab *cg_lab_load(const char *save_json);
+/* (Stage 198) The lab as a bench ("chem-bench/2"): the bench it was opened from, with every command it took since in
+ * its "setup"; opened, it is this lab. Borrowed until the next call on this lab. NULL, with cg_last_error, after any
+ * time has passed or for a lab loaded from a save (its save holds it). */
+CG_API const char *cg_lab_bench(cg_lab *lab);
 
 /* (Stage 145, GAME_SPEC §13.9) The lab's notebook as text: "json"
  * (chem-notebook/1), "csv" (an entry a row, each reading with what its

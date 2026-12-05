@@ -2943,6 +2943,10 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 			impl_->follow_tubings(no);
 		}
 		impl_->release_probes();
+		// (Stage 198) a command taken while no time has passed is part of the bench as arranged (Lab::bench)
+		if (ran && !impl_->opened.is_null() && impl_->world().step() == 0 && impl_->world().ticks() == 0) {
+			impl_->arranged.push_back(c);
+		}
 	} catch (const std::exception &e) {
 		why = refuse("command_malformed", "the command is malformed: {what}", { { "what", e.what() } });
 		ran = false;

@@ -71,7 +71,7 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
-| R-ED-1 | An in-game editor for benches (arrange, then save) | U1, U2 | `Lab::bench()` round-trips; the author mode saves a `chem-bench/2` | Unmet. Benches are hand-written JSON |
+| R-ED-1 | An in-game editor for benches (arrange, then save) | U1, U2 | `Lab::bench()` round-trips; the author mode saves a `chem-bench/2` | Partial. `Lab::bench()` round-trips (Stage 198, D8); the author mode (T-ED-4) is to come |
 | R-ED-2 | Tutorials and lessons authored by recording a played run, with checks, reports and results edited in panels | U1, U2 | A recorded tutorial plays to its end in three modes | Unmet |
 | R-ED-3 | Unknowns, seeds, quotas and reports are authored | U2 | The inspector edits ranges, `one_of`, seeds and goals, and previews a student's draw | Partial. The formats exist (seed, ranges, `one_of`, goals); no editor |
 | R-ED-4 | No C++ for content; every format validated against a schema that cannot drift from its loader | U2 | The descriptor tables, strict keys, `chem_tool schema`, and the drift ctests | Partial (Stage 143): every authored format is checked strictly against `lab/schema.hpp`'s tables, its JSON Schema printed (`data/schema/`), and ctests hold the data, the schemas and the loaders to the tables. Species, reactions and new conditions still need C++ or a rebuild |
