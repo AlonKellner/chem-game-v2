@@ -1,6 +1,7 @@
 // An experiment verified by playing it (Stage 199, GAME_SPEC §13.7, Verified by playing; the redesign's T-ED-2): the
 // catalogue's files checked and opened, a tutorial played to its end in three modes, and what makes a run fail found
 // (its self-test: a gesture at nothing, a step that never passes, a report's truth not worked out at the end).
+#include "lab/record.hpp"
 #include "lab/verify.hpp"
 
 #include <doctest/doctest.h>
@@ -233,4 +234,51 @@ TEST_CASE("verify: the unknowns' sweep: each range at its ends and middle, each 
 	}
 	CHECK(v[0].ok);
 	CHECK(nlohmann::json::parse(lab::verified_json(v)).at("experiments").at(0).at("runs").at(4).at("point") == points[4]);
+}
+
+TEST_CASE("verify: the golden record: a step a line, the report's last; held to itself, a digest moved with its readings within resolution, a reading moved beyond, a step more (Stage 204)") {
+	lab::VerifyOptions o;
+	o.modes = { lab::VerifyMode::Strict };
+	o.record = true;
+	const std::vector<lab::Verified> v = verified(text("experiments.json"), o, { "dilution" });
+	REQUIRE(v[0].runs.size() == 1);
+	const lab::VerifyRun &run = v[0].runs[0];
+	REQUIRE(run.ok);
+	// a line a step (dilution's five), then the report's
+	REQUIRE(run.digests.size() == 6);
+	REQUIRE(run.readings.size() == 6);
+	CHECK(nlohmann::json::parse(run.digests[0]).at("do") == "step 1: 5 mL of acid into 45 mL of water");
+	CHECK(nlohmann::json::parse(run.digests[5]).at("do") == "the report");
+	CHECK(nlohmann::json::parse(run.readings[2]).at("readings").size() > 5);
+	const std::string digests = lab::golden_text(run.digests), readings = lab::golden_text(run.readings);
+	std::string report;
+	// the same run: the same, digest for digest
+	CHECK(lab::golden_compare(run, digests, readings, report) == 0);
+	// a digest the record holds otherwise, every reading the same: the outcome as it was
+	std::vector<std::string> other = run.digests;
+	nlohmann::json line = nlohmann::json::parse(other[3]);
+	line["digest"] = std::string(64, '0');
+	other[3] = line.dump();
+	CHECK(lab::golden_compare(run, lab::golden_text(other), readings, report) == 3);
+	CHECK_MESSAGE(report.find("every reading within its resolution") != std::string::npos, report);
+	// a reading the record holds two resolutions away: moved
+	std::vector<std::string> read = run.readings;
+	nlohmann::json r = nlohmann::json::parse(read[3]);
+	nlohmann::json &first = r.at("readings").begin().value();
+	first[0] = first[0].get<double>() + 2.0 * first[1].get<double>();
+	read[3] = r.dump();
+	CHECK(lab::golden_compare(run, lab::golden_text(other), lab::golden_text(read), report) == 1);
+	CHECK_MESSAGE(report.find("A READING MOVED BEYOND ITS RESOLUTION") != std::string::npos, report);
+	// a record of a step more: not to be compared
+	std::vector<std::string> longer = run.readings;
+	longer.push_back(lab::record_line(6, "step 6: more", "{}"));
+	CHECK(lab::golden_compare(run, lab::golden_text(other), lab::golden_text(longer), report) == 1);
+	CHECK_MESSAGE(report.find("not to be compared") != std::string::npos, report);
+	// the person's and the free runs record nothing
+	o.modes = { lab::VerifyMode::Person, lab::VerifyMode::Free };
+	const std::vector<lab::Verified> others = verified(text("experiments.json"), o, { "dilution" });
+	REQUIRE(others[0].runs.size() == 2);
+	for (const lab::VerifyRun &r2 : others[0].runs) {
+		CHECK(r2.digests.empty());
+	}
 }
