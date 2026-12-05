@@ -44,11 +44,34 @@ push, the local gate optional.
 
 | | |
 |---|---|
-| The release suite planned (1,688 entries, the quiet costs) | 4 shards of 3 cores: 667 s each; 6: 445 s each; the floor `lab_tests.bent.15` (673 s) |
+| The release suite planned here (1,688 entries, this machine's quiet costs) | 4 shards of 3 cores: 667 s each; 6: 445 s; the floor `lab_tests.bent.15` (673 s) |
+| The runners (`macos-26`, arm64, 3 cores; Xcode 26.6, Apple clang 21.0.0 `clang-2100.1.1.101`, this Mac's 21.0.0 `2100.4.1.1`) | |
+| The release tree built cold / warm (ccache restored) | 6 min / 2 min |
+| The extension (godot-cpp's 1,222 units) cold, then the Godot host's suite (16, 8 s) | 10.5 min |
+| Every release entry in 4 shards (the first run: no measured cost, the seed's limits not yet read) | 526 to 705 s a shard, 7,048 s summed (here: 8,109); `bent.15` 593 s (here 673) |
+| The commit gate on a change to `lab_tests` (603 entries unchanged, 928 run) | push to verdict 4 min: build 2, shards 1.5 each, verdict 10 s |
+
+The runners are no slower than this machine's performance cores for a test: the plan's costs serve as they are.
 
 ## Bring-up
 
-(The runners' first runs, what failed and why, the runners' measured costs against the plan's: here.)
+- **A runner's first run had measured nothing**, and the commit level's limit (`--limit build-core:10`) left out
+  nothing: the long tier ran at a commit gate. A limit's costs now start from the seed (`costs_for`).
+- **`godot_api_matches_binary`** reads godot-cpp's `extension_api-*.json`: the shards check out the submodule.
+- **`lab_tests.signals.12`** (three monitors' cost, held under 15 % of a frame's work): a runner's virtual Mac counts
+  no instructions (`proc_pid_rusage`'s `ri_instructions` is 0), `work_done` reads the thread's CPU time, and the ratio
+  was a clock's (20 %). Held where the work is instructions (`work_is_instructions`), reported elsewhere.
+- **Linux**: glassgen's guard of `Vessel`'s size (libstdc++'s `std::string` is 32 bytes, libc++'s 24): the probe
+  builds on libc++, the Mac's library, so it compares the architectures and not two libraries. LLVM's clang 21 warns
+  of a designated initializer that leaves a member to its default (the kinds' tables, `kinds.cpp`), Apple's does
+  not: `-Wno-missing-designated-field-initializers` for LLVM's clang only (the Mac's commands unchanged: `make core`
+  rebuilt nothing).
+- **R-CORE-3's first finding**: on Linux x64 every session differs from its record (made on the Mac) from its first
+  command, every reading within its instrument's resolution (the demo: 497 moved, the most by 0.0004 of one); one
+  thread and four the same. The core has its own arithmetic (`chem/math.hpp`, ctest `core_no_libm`); the lab calls
+  the platform's libm in about 40 files (`std::exp`, `std::pow`, ...: glibc's last bits are not Apple's). The probe
+  says which: the same, drift, or a reading beyond (`::warning::` for drift; it fails only beyond). Making the lab's
+  digests the same on every platform (the lab's functions through the core's) is R-CORE-3's own stage.
 
 ## Tests
 
@@ -63,5 +86,5 @@ push, the local gate optional.
 | Phase | What | State |
 |---|---|---|
 | 1 | gate_cache's run split, the plan, a shard's run, merge-state; ci.py; the workflows; the pace knob | done |
-| 2 | Bring-up on the runners: the gate (commit), the gate (full), the Godot suite, the determinism probe | waiting on the token's `workflow` scope |
+| 2 | Bring-up on the runners: the gate (commit), the gate (full), the Godot suite, the determinism probe | in progress |
 | 3 | The runners' costs measured, the plan's shards set by them | |

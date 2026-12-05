@@ -171,4 +171,25 @@ with tempfile.TemporaryDirectory() as home:
     check("merged: no results is a failure", gate_cache.merge_state([os.path.join(home, "none.json")]) == 1)
     gate_cache.CACHE, gate_cache.COSTS, gate_cache.LEVEL = saved
 
+# (Stage 191) a shard refuses a kit that is not its plan's: another binary, another environment, another level
+with tempfile.TemporaryDirectory() as home:
+    import json
+    build = os.path.join(home, "build-core")
+    os.makedirs(build)
+    with open(os.path.join(build, "tool"), "wb") as f:
+        f.write(b"the binary as planned")
+    plan = {"version": 1, "kind": "build-core", "level": gate_cache.LEVEL, "env": [list(e) for e in gate_cache.rc_env()],
+            "cores": 3, "binaries": {"tool": gate_cache.sha_binary(os.path.join(build, "tool"))}, "keys": {}, "ident": {},
+            "cost": {}, "shards": [[]], "loads": [0.0]}
+    def run_with(**changes):
+        path = os.path.join(home, "plan.json")
+        json.dump({**plan, **changes}, open(path, "w"))
+        return gate_cache.run_plan(build, path, 0, 1, None)
+    check("a shard on its plan's kit: runs (its empty shard passes)", run_with() == 0)
+    check("a shard on another binary: refused", run_with(binaries={"tool": "0" * 64}) == 2)
+    check("a shard in another environment: refused", run_with(env=[["LAB_SPARSE", "99"]]) == 2)
+    check("a shard at another level: refused", run_with(level="other") == 2)
+    check("a shard of another tree: refused", run_with(kind="build-asan") == 2)
+    check("a shard the plan has not: refused", run_with(shards=[]) == 2)
+
 sys.exit(1 if failed else 0)
