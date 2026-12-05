@@ -35,6 +35,35 @@
 - New: `lab/stream.hpp`, `lab/drops.hpp`, `data/drops.json`; `Lab::pour_tilt`, `Lab::pour_starts`; `ItemView::aloft`, `lands_into`,
   `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
   `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
+## 0.202.3 (2026-12-05, Stage 199; an experiment verified by playing it)
+
+- `docs/TDD_199_VERIFY.md` (GAME_SPEC §13.7, Verified by playing; the roadmap's T-ED-2, its second part; R-ED-5). Every
+  digest, record and format as it was. **One fix:** combustion's report could not be worked out (since Stage 124, a
+  spirit burner measured nothing); a spirit burner is now measured by what its bottle and its wick hold.
+- **`lab/verify.hpp`**: the pupil that plays a tutorial by its own gestures, moved into the game from the tests, and
+  `verify`, which checks and opens a catalogue's experiments and plays each tutorial to its end. The modes are strict, at
+  a person's pace, and free. A run fails on a gesture missed or refused, a step that never passes, a clock that stands,
+  a failed invariant or tutorial, totals not conserved, or a report truth not worked out at the end.
+- `chem_tool verify [ID...] [--modes ...|--static] [--json]` (ctest `chem_tool_verify`), `cg_verify` (C API). The
+  experiments' tests play through the same pupil.
+- Every experiment verified in its three modes: 79 pass (the report checks of 13 test files now also hold that each
+  truth is worked out).
+## 0.202.2 (2026-12-05, Stage 191; the gates on GitHub's runners, brought up)
+
+- `docs/TDD_191_CI_BRINGUP.md` (the redesign's T-DEV-7). **No behaviour changes**: the game, its digests and the local
+  gates as they were; the workflows run on the `ci-bringup` branch and by hand only (Stage 192: in shadow beside the
+  local gates). `.github/workflows/gate.yml`: one macOS build of a tree, its ctest entries planned in shards
+  (`tools/gate_cache.py ctest --plan-out`: the result cache's skips, whole fixture groups, the longest first; an
+  entry's cost its measured, else `tools/ci/costs_seed.json`'s), each shard a runner on a kit of the build checked
+  against the plan (`--plan --index`), the Godot host's suite, and a verdict that merges the shards' results into the
+  gate state (`merge-state`). Measured on the runners: every release entry in 4 shards in 9 to 12 minutes; a commit
+  gate on a `lab_tests` change 4 minutes from push to verdict. `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the
+  Mac's, a note on a runner); the monitors' cost (`signals.12`) held where the work is counted in instructions.
+- **The determinism probe** (`.github/workflows/determinism.yml`, R-CORE-3): Linux x64 on libc++; every session
+  differs from its record from its first command, every reading within its instrument's resolution (the lab's libm
+  calls), one thread and four the same.
+- `make core-run`, `make asan-run` (the runs alone; `GATE_ARGS`); `tools/ci.py`.
+
 ## 0.202.1 (2026-12-05, Stage 200; the journal's screen layer, the visual replay, kept with the player's approval)
 
 - `docs/TDD_200_VISUAL_REPLAY.md` (GAME_SPEC §13.9, §14, §18 D9; the roadmap's T-EXP-4; R-EXP-3). **A behaviour

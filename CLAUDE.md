@@ -38,7 +38,7 @@ work in before changing it.
   the GPU and the CPU), `tutorial.hpp`, `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`),
   what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `walls.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`,
-  `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`), `colour.hpp`, `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost).
+  `planner.hpp`), the journal and its replays (`journal.hpp`, `screen_replay.hpp`), `verify.hpp` (an experiment verified by playing it), `colour.hpp`, `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`).
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
@@ -46,6 +46,8 @@ work in before changing it.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
   `bench/sessions/` the sessions' records (digests, and what instruments read). Every number has an entry in `data/sources.json`.
+- `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
+  entries in shards, the Godot suite, one verdict), the Linux determinism probe; the local gates the rule until Stage 193.
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is
   verified.
 

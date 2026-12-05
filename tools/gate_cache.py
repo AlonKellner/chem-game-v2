@@ -30,6 +30,15 @@ written under a lock, so gates in several worktrees share what passed.
       process, and DATA (the repo data the tests read). (Stage 119) A script entry
       with `reads:PATH` labels is keyed by those paths' content and any binary
       of BUILD_DIR it is given. Others (lints, CMake scripts) always run.
+  gate_cache.py ctest BUILD_DIR [the selection's options] --plan-out PLAN --shards N [--cores C]
+      (Stage 191) what the run would run, in N shards for CI (shard_plan: whole fixture groups, the longest first,
+      each to the least loaded; an entry's cost its quietest measured, else tools/ci/costs_seed.json's, else its
+      binary's median), with every key and the binaries' contents; nothing run
+  gate_cache.py ctest BUILD_DIR --plan PLAN --index I [--jobs N] [--results-out FILE]
+      (Stage 191) shard I of PLAN, on a kit of the tree it was made on (its binaries, environment and level checked)
+  gate_cache.py merge-state [--plan PLAN] [--summary MD] RESULTS...
+      (Stage 191) shards' --results-out files into this machine's cache, history and costs; fails when an entry
+      failed or (with PLAN) never ran
   gate_cache.py step NAME --inputs PATH... -- COMMAND...
       runs COMMAND unless it passed with the same inputs. A PATH is a repo
       directory or file (tracked content via git, edits and untracked files by
@@ -358,7 +367,16 @@ def budget_select(run, cost_of, budget_s, jobs, share=1.0):
     return [n for n in run if n in chosen], [n for n in run if n not in chosen]
 
 
-def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
+class Selection:
+    """(Stage 191) What a run of a tree is to run (select): the entries, each one's key and case, the tree's listing
+    and its measured costs; execute runs it, here or (a CI shard) from a plan."""
+
+    def __init__(self, build, listing, ident, keys, run, skipped, costs_for):
+        self.build, self.listing, self.ident, self.keys = build, listing, ident, keys
+        self.run, self.skipped, self.costs_for = run, skipped, costs_for
+
+
+def select(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
     build = os.path.abspath(build)
     # (Stage 68) --limit FILE:S, as many as asked: no entry that took more than S seconds where FILE measured it
     # (ctest's CTestCostData.txt, a tree's); one no FILE has measured runs
@@ -368,7 +386,11 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
     def costs_for(spec):
         if os.path.sep in spec or spec.endswith(".txt"):
             return costs_of(spec)
-        merged = costs_of(shared_costs(spec))
+        # (Stage 191) the seed's first (this machine's quiet costs by case, tools/ci/costs_seed.json): a CI runner's
+        # first run has measured nothing, and its limits would leave out nothing
+        seed = seed_of(spec)
+        merged = {name: seed[i] for name, i in ident.items() if i in seed}
+        merged.update(costs_of(shared_costs(spec)))
         merged.update(costs_of(tree_costs(os.path.join(os.path.dirname(build), spec))))
         quiet = quiet_costs(spec)  # (Stage 118: an entry's quietest recent run, by its case, where it has one)
         merged.update({name: quiet[i] for name, i in ident.items() if i in quiet})
@@ -492,10 +514,23 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
                   f"({sum(map(cost_of, run)):.0f} s of their quiet cost), {len(deferred)} left to main's verification "
                   f"({sum(map(cost_of, deferred)):.0f} s: {', '.join(f'{n} {cost_of(n):.0f}s' for n in heavy)}"
                   + (", ..." if len(deferred) > len(heavy) else "") + ")", flush=True)
-    status = 0
+    return Selection(build, listing, ident, keys, run, skipped, costs_for)
+
+
+def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False, results_out=None):
+    chosen = select(build, jobs, regex, use_cache, limits, budget, cover)
     if os.environ.get("GATE_DRY_RUN") == "1":  # (Stage 123) what would run, and nothing run
-        print("gate_cache: dry run: " + " ".join(run), flush=True)
+        print("gate_cache: dry run: " + " ".join(chosen.run), flush=True)
         return 0
+    return execute(chosen.build, chosen.run, chosen.keys, chosen.ident, jobs, results_out)
+
+
+def execute(build, run, keys, ident, jobs, results_out=None):
+    """Runs RUN in BUILD's ctest (a file of their names), records each entry's pass or failure by its key at this
+    run's level, its time in the history, the tree's costs; (Stage 191) RESULTS_OUT: the same as a file, for
+    merge-state (a CI shard's)."""
+    status = 0
+    ok, times = set(), {}
     if run:
         junit = os.path.join(build, "Testing", "gate_cache_junit.xml")
         # (Stage 190) the entries by a file of their names, not a regular expression of them: past about 1,500 names
@@ -515,8 +550,6 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
         most_load = os.environ.get("GATE_TEST_LOAD", "")
         status = subprocess.run(["ctest", "--test-dir", build, "-j", str(jobs)] + (["--test-load", most_load] if most_load else [])
                                 + ["--output-on-failure", "--tests-from-file", listed, "--output-junit", junit]).returncode
-        ok = set()
-        times = {}
         seen = set()
         try:
             text = open(junit).read()
@@ -542,7 +575,218 @@ def ctest(build, jobs, regex, use_cache, limits=(), budget=0.0, cover=False):
                     record(cache, entry_of(build, name), keys[name], name in ok)
         update(changes)
         share_costs(build)
+    if results_out:
+        write_results(results_out, build, run, keys, ident, ok, times)
     return status
+
+
+# ---------------------------------------------------------------- (Stage 191) CI: a plan in shards, run apart, merged
+
+SEED = os.path.join(ROOT, "tools", "ci", "costs_seed.json")  # the quiet costs by case, where a runner has measured none
+
+
+def seed_of(kind):
+    try:
+        return json.load(open(SEED)).get(kind, {})
+    except (OSError, ValueError):
+        return {}
+
+
+def props_of(t):
+    return {p["name"]: p["value"] for p in t.get("properties", [])}
+
+
+def fixture_groups(listing, names):
+    """NAMES in groups that share a fixture (FIXTURES_SETUP, FIXTURES_REQUIRED): a shard runs a group whole, or ctest
+    would play the fixture's setup again in every shard that needs it. A group: a sorted list."""
+    wanted = set(names)
+    parent = {n: n for n in names}
+
+    def find(n):
+        while parent[n] != n:
+            parent[n] = parent[parent[n]]
+            n = parent[n]
+        return n
+    by_fixture = {}
+    for t in listing["tests"]:
+        if t["name"] not in wanted:
+            continue
+        props = props_of(t)
+        for f in (props.get("FIXTURES_SETUP") or []) + (props.get("FIXTURES_REQUIRED") or []):
+            by_fixture.setdefault(f, []).append(t["name"])
+    for members in by_fixture.values():
+        for m in members[1:]:
+            a, b = find(members[0]), find(m)
+            if a != b:
+                parent[max(a, b)] = min(a, b)
+    groups = {}
+    for n in names:
+        groups.setdefault(find(n), []).append(n)
+    return sorted((sorted(g) for g in groups.values()), key=lambda g: g[0])
+
+
+def plan_costs(chosen, kind):
+    """Each entry's seconds for a plan: its quietest measured (this machine's history and costs), else the seed's
+    (tools/ci/costs_seed.json, by its case), else the median of its binary's entries, else UNMEASURED_S."""
+    measured = chosen.costs_for(kind)
+    seed = seed_of(kind)
+    binary = {t["name"]: os.path.basename((t.get("command") or ["?"])[0]) for t in chosen.listing["tests"]}
+    cost = {}
+    for n in chosen.run:
+        if n in measured:
+            cost[n] = measured[n]
+        elif chosen.ident.get(n, n) in seed:
+            cost[n] = seed[chosen.ident.get(n, n)]
+    for n in chosen.run:
+        if n not in cost:
+            same = sorted(c for m, c in cost.items() if binary.get(m) == binary.get(n))
+            cost[n] = same[len(same) // 2] if same else UNMEASURED_S
+    return cost
+
+
+def shard_plan(groups, cost, processors, shards, cores):
+    """(Stage 191) GROUPS in SHARDS by the longest processing time first: each group's weight its entries' seconds,
+    each times the cores it holds (PROCESSORS, at most CORES) over CORES, a group to the shard least loaded so far
+    (ties: the lower index). Deterministic: the same groups and costs give the same plan. Returns (shards' entries,
+    shards' loads in seconds)."""
+    def weight(g):
+        return sum(cost[n] * min(max(processors.get(n, 1), 1), cores) for n in g) / cores
+    loads, out = [0.0] * shards, [[] for _ in range(shards)]
+    for g in sorted(groups, key=lambda g: (-weight(g), g[0])):
+        i = min(range(shards), key=lambda k: (loads[k], k))
+        out[i].extend(g)
+        loads[i] += weight(g)
+    return [sorted(o) for o in out], loads
+
+
+def binaries_of(build, listing, names):
+    """The tree's binaries NAMES run and the libraries they link, each by its content (sha_binary): a shard checks its
+    kit against the plan's."""
+    wanted, out = set(names), {}
+    for t in listing["tests"]:
+        cmd = t.get("command") or []
+        if t["name"] in wanted and cmd and os.path.isfile(cmd[0]) and os.path.abspath(cmd[0]).startswith(build + os.sep):
+            for f in [cmd[0]] + linked_libs(cmd[0], build):
+                out[os.path.relpath(f, build)] = sha_binary(f)
+    return dict(sorted(out.items()))
+
+
+def write_plan(path, chosen, shards, cores):
+    kind = os.path.basename(chosen.build)
+    cost = plan_costs(chosen, kind)
+    processors = {}
+    for t in chosen.listing["tests"]:
+        try:
+            processors[t["name"]] = int(props_of(t).get("PROCESSORS", 1))
+        except (TypeError, ValueError):
+            processors[t["name"]] = 1
+    parts, loads = shard_plan(fixture_groups(chosen.listing, chosen.run), cost, processors, shards, cores)
+    plan = {"version": 1, "kind": kind, "level": LEVEL, "env": rc_env(), "cores": cores,
+            "binaries": binaries_of(chosen.build, chosen.listing, chosen.run),
+            "keys": {n: chosen.keys[n] for n in chosen.run if n in chosen.keys},
+            "ident": {n: chosen.ident.get(n, n) for n in chosen.run},
+            "cost": {n: round(cost[n], 3) for n in chosen.run}, "shards": parts, "loads": [round(l, 1) for l in loads]}
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(plan, f, indent=0, sort_keys=True)
+    print(f"gate_cache: a plan of {len(chosen.run)} entries in {shards} shards of {cores} cores, their loads "
+          + ", ".join(f"{l:.0f} s" for l in loads) + f" ({path})", flush=True)
+    return 0
+
+
+def run_plan(build, path, index, jobs, results_out):
+    """(Stage 191) One shard of a plan, on a kit of the tree the plan was made on: its binaries, its environment and
+    its level checked against the plan's (a key is a promise about them), then its entries run and recorded."""
+    global LEVEL
+    build = os.path.abspath(build)
+    plan = json.load(open(path))
+    wrong = []
+    if plan["kind"] != os.path.basename(build):
+        wrong.append(f"the tree is {os.path.basename(build)}, the plan's {plan['kind']}")
+    if plan["level"] != LEVEL:
+        wrong.append(f"the level is {LEVEL}, the plan's {plan['level']}")
+    if [list(e) for e in rc_env()] != [list(e) for e in plan["env"]]:
+        wrong.append(f"the CHEM_/LAB_ environment is {rc_env()}, the plan's {plan['env']}")
+    for rel, sha in plan["binaries"].items():
+        f = os.path.join(build, rel)
+        if not os.path.isfile(f) or sha_binary(f) != sha:
+            wrong.append(f"{rel} is not the plan's")
+    if not 0 <= index < len(plan["shards"]):
+        wrong.append(f"no shard {index} of {len(plan['shards'])}")
+    if wrong:
+        print("!! gate_cache: the kit is not the plan's: " + "; ".join(wrong), flush=True)
+        return 2
+    run = plan["shards"][index]
+    print(f"gate_cache: shard {index + 1} of {len(plan['shards'])}: {len(run)} entries, about "
+          f"{plan['loads'][index]:.0f} s on {plan['cores']} cores", flush=True)
+    return execute(build, run, plan["keys"], plan["ident"], jobs, results_out)
+
+
+def write_results(path, build, run, keys, ident, ok, times):
+    """(Stage 191) A run's outcome for merge-state: each entry run, its key, whether it passed; the passed entries'
+    seconds by case; the tree's measured costs of what ran."""
+    entries, _ = read_cost_file(tree_costs(build))
+    out = {"version": 1, "kind": os.path.basename(build), "level": LEVEL, "ran": list(run), "ok": sorted(ok),
+           "keys": {n: keys[n] for n in run if n in keys}, "times": {ident.get(n, n): t for n, t in times.items()},
+           "costs": {n: list(entries[n]) for n in run if n in entries}}
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(out, f, indent=0, sort_keys=True)
+
+
+def merge_state(files, plan_path=None, summary=None):
+    """(Stage 191) Shards' results into this machine's state (the cache, the history, the shared costs), as if one run
+    had run them all; with a plan, an entry of it no shard ran is a failure (a shard that died). Returns 1 if any
+    entry failed or is missing, else 0; SUMMARY: the outcome in Markdown (a CI run's step summary)."""
+    import fcntl
+    global LEVEL
+    results = []
+    for f in files:
+        try:
+            results.append(json.load(open(f)))
+        except (OSError, ValueError) as e:
+            print(f"!! gate_cache: no results in {f} ({e})", flush=True)
+    ran, failed, times = {}, [], {}
+    for r in results:
+        LEVEL = r["level"]
+        kind, ok = r["kind"], set(r["ok"])
+        update(lambda cache: [record(cache, entry_of(kind, n), r["keys"][n], n in ok) for n in r["ran"] if n in r["keys"]])
+        record_history(kind, r["times"])
+        if r["costs"]:
+            os.makedirs(COSTS, exist_ok=True)
+            with open(CACHE + ".lock", "w") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                shared, tail = read_cost_file(shared_costs(kind))
+                shared.update({n: (int(v[0]), float(v[1])) for n, v in r["costs"].items()})
+                write_cost_file(shared_costs(kind), shared, tail)
+        for n in r["ran"]:
+            ran[n] = n in ok
+            if n not in ok:
+                failed.append(n)
+        times.update(r["times"])
+    missing = []
+    if plan_path:
+        plan = json.load(open(plan_path))
+        missing = [n for shard in plan["shards"] for n in shard if n not in ran]
+    slowest = sorted(times.items(), key=lambda kv: -kv[1])[:10]
+    print(f"gate_cache: merged {len(results)} results: {len(ran)} entries ran, {len(failed)} failed"
+          + (f", {len(missing)} of the plan's never ran" if missing else "") + f"; {sum(times.values()):.0f} s summed",
+          flush=True)
+    for n in failed:
+        print(f"!! failed: {n}", flush=True)
+    if missing:
+        print("!! never ran: " + ", ".join(missing[:20]) + (", ..." if len(missing) > 20 else ""), flush=True)
+    if summary:
+        with open(summary, "a") as f:
+            f.write(f"**{len(ran)} entries ran, {len(failed)} failed" + (f", {len(missing)} never ran" if missing else "")
+                    + f"**; {sum(times.values()):.0f} s summed\n\n")
+            for n in failed:
+                f.write(f"- failed: `{n}`\n")
+            for n in missing[:50]:
+                f.write(f"- never ran: `{n}`\n")
+            if slowest:
+                f.write("\nThe slowest: " + ", ".join(f"`{n}` {t:.0f} s" for n, t in slowest) + "\n")
+    return 1 if failed or missing or not results else 0
 
 
 def step(name, inputs, command, use_cache):
@@ -664,8 +908,21 @@ def main(argv):
     if argv[0] == "ctest" and len(argv) >= 2:
         jobs, regex, args = os.cpu_count() or 4, None, argv[2:]
         limits, budget, cover = [], 0.0, False
+        plan_out, shards, cores, plan_in, index, results_out = None, 0, 3, None, None, None
         while args:
-            if args[0] == "--jobs":
+            if args[0] == "--plan-out":
+                plan_out, args = args[1], args[2:]
+            elif args[0] == "--shards":
+                shards, args = int(args[1]), args[2:]
+            elif args[0] == "--cores":
+                cores, args = int(args[1]), args[2:]
+            elif args[0] == "--plan":
+                plan_in, args = args[1], args[2:]
+            elif args[0] == "--index":
+                index, args = int(args[1]), args[2:]
+            elif args[0] == "--results-out":
+                results_out, args = args[1], args[2:]
+            elif args[0] == "--jobs":
                 jobs, args = int(args[1]), args[2:]
             elif args[0] == "--regex":
                 regex, args = args[1], args[2:]
@@ -682,7 +939,24 @@ def main(argv):
             else:
                 print(f"unknown option {args[0]}")
                 return 2
-        return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover)
+        if plan_in is not None:
+            if index is None:
+                print("--plan needs --index")
+                return 2
+            return run_plan(argv[1], plan_in, index, jobs, results_out)
+        if plan_out is not None:
+            return write_plan(plan_out, select(argv[1], jobs, regex, use_cache, limits, budget, cover), max(shards, 1), cores)
+        return ctest(argv[1], jobs, regex, use_cache, limits, budget, cover, results_out)
+    if argv[0] == "merge-state" and len(argv) >= 2:
+        args, plan_path, summary, files = argv[1:], None, None, []
+        while args:
+            if args[0] == "--plan":
+                plan_path, args = args[1], args[2:]
+            elif args[0] == "--summary":
+                summary, args = args[1], args[2:]
+            else:
+                files, args = files + [args[0]], args[1:]
+        return merge_state(files, plan_path, summary)
     if argv[0] == "stepcost" and len(argv) == 3:
         return stepcost(argv[1], argv[2], use_cache)
     if argv[0] == "step" and "--" in argv and len(argv) >= 4 and argv[2] == "--inputs":
