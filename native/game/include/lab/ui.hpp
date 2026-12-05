@@ -181,6 +181,10 @@ public:
 	// clock. Steps pass by the state either way, and a failure fails the run either way. The mode is the
 	// screen's: it stays through a reset and another experiment.
 	void set_strict(bool strict);
+	// (Stage 197) The host's optical pass still compiling for its GPU: READY of TOTAL passes so far. A note over the
+	// screen while READY < TOTAL (what is drawn by a pass not yet compiled shows the plainer pass's picture); none once
+	// every one is, or with TOTAL 0.
+	void set_preparing(int32_t ready, int32_t total);
 	bool strict() const;
 	// The experiments (GAME_SPEC §13.7, Stage 41; `chem-experiments/1`): each an id, a title, a summary, its
 	// bench and its tutorial (null for none) inlined, all of them opened here and refused if one cannot be

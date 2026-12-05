@@ -366,6 +366,7 @@ struct Ui::Impl {
 	// (Stage 200) the closing question and its answer; the journals kept, the list's replays shown, the one asked; a
 	// replay's bar (ui_replay.cpp)
 	std::string keep_question, keep_answer;
+	int32_t preparing_ready = 0, preparing_total = 0; // (Stage 197) the host's optical pass, compiling
 	bool keep_release = false;
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
@@ -383,6 +384,7 @@ struct Ui::Impl {
 	bool replays_press(float x, float y);
 	void paint_replays();
 	void paint_keep();
+	void paint_preparing(); // (Stage 197)
 	void paint_replay();
 	static constexpr int64_t DIGEST_EVERY_TICKS = 15 * STEP_TICKS; // (a command's digest: a quarter of the lab's second at most)
 	// What a frame asks of the stepping thread, and what came of it. A frame's steps are the lab's alone: what the

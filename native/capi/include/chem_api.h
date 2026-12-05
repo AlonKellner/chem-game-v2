@@ -193,6 +193,9 @@ CG_API int64_t cg_ui_waits(cg_ui *ui);
 CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
 CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
 CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
+/* (Stage 197) The host's optical pass still compiling for its GPU: `ready` of `total` passes so far. The screen
+ * notes it while ready < total; total 0: no note (lab::Ui::set_preparing). */
+CG_API void cg_ui_set_preparing(cg_ui *ui, int32_t ready, int32_t total);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */

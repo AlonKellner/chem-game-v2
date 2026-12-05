@@ -9,11 +9,15 @@
 
 #include "chem_api.h"
 
+#include <godot_cpp/classes/rd_shader_source.hpp>
 #include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/texture2drd.hpp>
 #include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/string.hpp>
 
+#include <atomic>
+#include <mutex>
+#include <thread>
 #include <vector>
 
 namespace chem_godot {
@@ -27,10 +31,20 @@ public:
 	OpticsCompute(const OpticsCompute &) = delete;
 	OpticsCompute &operator=(const OpticsCompute &) = delete;
 
-	// Builds the pipeline from the per-pixel source; false (and why) where there is no
-	// RenderingDevice (the headless and Compatibility renderers) or it does not compile.
+	static constexpr int PASS_COUNT = 8;
+	// Builds the passes from the per-pixel source; false (and why) where there is no RenderingDevice (the headless and
+	// Compatibility renderers) or no source. (Stage 197) The passes compile on threads of their own (Metal's compile
+	// of a pass is minutes when its cache has not the source, and Godot's Metal driver keeps no pipeline cache), so the
+	// window opens at once: ready() once the passes over the whole screen are compiled (a frame runs), complete() once
+	// every one is; a rectangle whose own passes are not yet compiled shows what the screen's pass gives it, and each
+	// pass compiled starts every pixel's history again. LAB_COMPILE_THREADS: how many compile at once (2).
 	bool open(const godot::String &pixel_source, godot::String &why);
-	bool ready() const { return rd_ != nullptr; }
+	bool ready() const;
+	bool complete() const;
+	int compiled() const { return built_count_.load(std::memory_order_acquire); }
+	// (Stage 197) a pass that did not compile, and why (the host then closes it)
+	bool failed(godot::String &why) const;
+	void close() { release(); }
 	// (Stage 187) the rays' budget for the frames after (the governor's); its ceiling, what it was opened with
 	void set_ray_points(double points) { ray_points_ = static_cast<float>(points); }
 	double ray_ceiling() const { return ray_ceiling_; }
@@ -79,11 +93,25 @@ private:
 		int32_t mode;
 		float level; // (Stage 90) the room's light level (1: its full light)
 		int32_t rect; // (Stage 96) which of the frame's rectangles the pass is over (the beams' pass)
-		int32_t pad5;
+		int32_t plain; // (Stage 197) the screen's pass takes the beams' pixels too (their passes still compiling)
 	};
 	godot::RID anchor_[4];
 	godot::RID whole_; // what the room showed at 1x, when last seen whole (Stage 42)
 	godot::RID shader_[PASSES], pipeline_[PASSES], uniforms_[PASSES];
+	// (Stage 197) the passes compiling: the sources, made on the main thread; the threads, each taking the next pass
+	// (ORDER); each pass's done flag (its shader and pipeline written first); what failed
+	godot::Ref<godot::RDShaderSource> sources_[PASSES];
+	std::vector<std::thread> compilers_;
+	std::atomic<int> next_pass_{ 0 }, built_count_{ 0 };
+	std::atomic<bool> built_[PASSES]{};
+	int seen_built_ = 0; // (the render thread's: how many were compiled when the histories last started again)
+	bool plain_ = false; // (the render thread's: the last frame left its rectangles to the screen's pass)
+	mutable std::mutex failed_mutex_;
+	godot::String failed_;
+	double opened_at_ = 0.0;
+	bool timed_ = false;
+	void compile(int pass);
+	bool built(int pass) const { return built_[pass].load(std::memory_order_acquire); }
 	godot::RID corners_; // the lattice of pixel corners: three vec4s a corner (Stage 33)
 	// each pixel's kept beams (Stage 33): a record for every pixel of the rectangles, one rectangle after another;
 	// where each begins, in records (-1: there was no room for it, and its beams are traced at every read)
