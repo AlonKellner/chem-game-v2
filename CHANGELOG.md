@@ -1,5 +1,18 @@
 # GAME_SPEC version history
 
+## 0.217.1 (2026-12-05, Stage 216; the governor lowers a load that misses every other frame)
+
+- `docs/TDD_216_GOVERNOR_WINDOW.md` (GAME_SPEC §12.3 The budget is held, §18 O34; the roadmap's T-GPU-4; R-GPU-5).
+  **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest, record or CPU
+  picture moves.
+- **`lab::Governor` counts misses over the last ten frames**: two of them lower the budget (Stage 187 asked two in a
+  row, which Le Chatelier's bath seen close never made: re-coloured at each lab step and at rest between, its budget
+  stood where its first frames left it, 29 to 55 ms a frame run to run). A cut is judged by the frames after it that
+  still miss. O34 gains a periodic load (`check_governor`'s `period`, `light_ms`) and a self-test on the old count
+  (`Rules::in_a_row`).
+- On the M3 Pro, busy (both rules on one build, back to back): the close mark 93, 88, 158 → 74, 74, 58 ms a frame; the
+  budget at the floor within 16 frames, where it stood at the ceiling for 120.
+
 ## 0.217.0 (2026-12-05, Stage 217; the golden records made again after Stage 195)
 
 - `docs/TDD_217_GOLDEN_AFTER_195.md` (a fix to main). No code changes. Stage 204's golden records were made on a

@@ -31,8 +31,15 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		return points_;
 	}
 	const bool missed = frame_ms > target_ms_ * SLACK;
+	// (Stage 216) each frame into the window: a GPU's miss, or not (a frame kept, the CPU's, one while held)
+	const auto remember = [&](bool gpu_missed) {
+		recent_missed_[recent_at_] = gpu_missed;
+		recent_ms_[recent_at_] = frame_ms;
+		recent_at_ = (recent_at_ + 1) % WINDOW;
+	};
 	if (!missed) {
 		misses_ = 0;
+		remember(false);
 		if (++kept_ >= wait_ && points_ < ceiling_) {
 			if (!cut_since_raise_) {
 				wait_ = std::max(rules_.raise_after, wait_ / 2); // (the last raise held: the load has eased)
@@ -41,6 +48,7 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 			points_ = std::min(ceiling_, points_ * RAISE);
 			kept_ = 0;
 			since_raise_ = 0;
+			forget(); // (a raise is a new trial: the misses before it were another budget's)
 			if (points_ >= ceiling_) {
 				wait_ = rules_.raise_after; // (at its ceiling: a later load is a new one)
 			}
@@ -50,17 +58,34 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 	kept_ = 0;
 	if (rules_.cpu_holds && cpu_ms >= target_ms_) {
 		misses_ = 0; // (the CPU's frame: fewer rays shorten nothing)
+		remember(false);
 		return points_;
 	}
 	if (hold_ > 0) {
 		misses_ = 0; // (held: a cut that bought nothing is not tried again yet)
+		remember(false);
 		return points_;
 	}
-	miss_ms_ = misses_ == 0 ? frame_ms : miss_ms_ + frame_ms;
-	if (++misses_ < MISSES) {
+	remember(true);
+	++misses_;
+	// (Stage 216) the misses among the last WINDOW frames (Stage 187's: in a row, which a load that misses every other
+	// frame never makes), and their mean
+	int counted = 0;
+	double sum = 0.0;
+	for (int k = 1; k <= WINDOW; ++k) {
+		const int at = (recent_at_ - k + WINDOW) % WINDOW;
+		if (rules_.in_a_row ? k > misses_ : !recent_missed_[at]) {
+			continue;
+		}
+		++counted;
+		sum += recent_ms_[at];
+	}
+	if (counted < MISSES) {
 		return points_;
 	}
+	miss_ms_ = sum / counted;
 	misses_ = 0;
+	forget();
 	const double cut = std::clamp(target_ms_ / frame_ms, LEAST_CUT, MOST_CUT);
 	const double was = points_;
 	points_ = std::max(FLOOR, points_ * cut);
@@ -68,7 +93,7 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		judging_ = true;
 		afters_ = 0;
 		before_points_ = was;
-		before_ms_ = miss_ms_ / MISSES;
+		before_ms_ = miss_ms_;
 		cut_ = points_ / was;
 	}
 	if (rules_.back_off && since_raise_ <= 2 * wait_ && points_ < was) {
@@ -78,10 +103,31 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 	return points_;
 }
 
+void Governor::forget() {
+	for (int k = 0; k < WINDOW; ++k) {
+		recent_missed_[k] = false;
+		recent_ms_[k] = 0.0;
+	}
+	recent_at_ = 0;
+}
+
 void Governor::judge() {
 	judging_ = false;
-	std::sort(after_, after_ + PROBE_FRAMES);
-	const double after = 0.5 * (after_[PROBE_FRAMES / 2 - 1] + after_[PROBE_FRAMES / 2]);
+	// (Stage 216) the frames after it that still missed, against those before it that did: a load that misses every
+	// other frame is judged by its slow frames, not by a median halfway to its quick ones. None missed: it bought the
+	// target.
+	double sum = 0.0;
+	int missed = 0;
+	for (int k = 0; k < PROBE_FRAMES; ++k) {
+		if (after_[k] > target_ms_ * SLACK) {
+			sum += after_[k];
+			++missed;
+		}
+	}
+	if (missed == 0) {
+		return;
+	}
+	const double after = sum / missed;
 	const double could = before_ms_ * (1.0 - cut_); // (what the cut buys a frame that is all rays)
 	if (could > 0.0 && (before_ms_ - after) < FUTILE * could) {
 		points_ = before_points_; // (it bought nothing: taken back, and held)
@@ -90,7 +136,7 @@ void Governor::judge() {
 	}
 }
 
-std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames, int settle) {
+std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames, int settle, int period, double light_ms) {
 	const double target = governor.target_ms();
 	const double ceiling = governor.ceiling();
 	const auto cost = [&](double points) { return std::max(base_ms + per_k * points / 1000.0, cpu_ms); };
@@ -102,7 +148,7 @@ std::string check_governor(Governor governor, double base_ms, double per_k, doub
 	double points = governor.points();
 	char why[256];
 	for (int i = 0; i < frames; ++i) {
-		const double ms = cost(points);
+		const double ms = period > 1 && i % period != 0 ? std::max(light_ms, cpu_ms) : cost(points); // (Stage 216: a light frame)
 		const double next = governor.frame(ms, cpu_ms);
 		if (next < Governor::FLOOR - 1e-9 || next > ceiling + 1e-9) {
 			std::snprintf(why, sizeof why, "O34: frame %d: the budget %.0f is outside [%.0f, %.0f]", i, next, Governor::FLOOR, ceiling);

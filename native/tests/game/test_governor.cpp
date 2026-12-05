@@ -75,10 +75,16 @@ TEST_CASE("governor: a stall teaches it nothing, one slow frame lowers nothing, 
 	lab::Governor g(CEILING);
 	CHECK(g.frame(133000.0, 2.0) == CEILING); // (a shader's first compile)
 	CHECK(g.frame(40.0, 2.0) == CEILING); // (one slow frame)
+	for (int i = 0; i < 9; ++i) {
+		CHECK(g.frame(5.0, 2.0) == CEILING);
+	}
+	CHECK(g.frame(40.0, 2.0) == CEILING); // (another, ten frames on: one in the last ten)
 	CHECK(g.frame(5.0, 2.0) == CEILING);
-	CHECK(g.frame(40.0, 2.0) == CEILING);
-	CHECK(g.frame(40.0, 2.0) < CEILING); // (two in a row)
+	CHECK(g.frame(40.0, 2.0) < CEILING); // (Stage 216: two in the last ten, a quick one between)
 	CHECK(g.lowered());
+	lab::Governor two(CEILING);
+	CHECK(two.frame(40.0, 2.0) == CEILING);
+	CHECK(two.frame(40.0, 2.0) < CEILING); // (two in a row)
 	lab::Governor off(CEILING, 0.0);
 	for (int i = 0; i < 10; ++i) {
 		CHECK(off.frame(200.0, 2.0) == CEILING);
@@ -99,4 +105,61 @@ TEST_CASE("governor: a stall teaches it nothing, one slow frame lowers nothing, 
 	CHECK(back > 0);
 	CHECK(back <= 360);
 	CHECK(!h.lowered());
+}
+
+namespace {
+
+// a frame of a load that is heavy one frame in `period` (base + per_k a thousand points) and light the rest
+double periodic(int i, double points, double base_ms, double per_k, int period, double light_ms) {
+	return i % period == 0 ? base_ms + per_k * points / 1000.0 : light_ms;
+}
+
+// where a governor comes to under such a load, after `frames` frames
+double under(lab::Governor g, double base_ms, double per_k, int period, double light_ms, int frames) {
+	double points = g.points();
+	for (int i = 0; i < frames; ++i) {
+		points = g.frame(periodic(i, points, base_ms, per_k, period, light_ms), 3.0);
+	}
+	return points;
+}
+
+} // namespace
+
+TEST_CASE("governor: O34 under a load that misses every other frame: a zoomed bath re-coloured at each lab step and at rest between is lowered, as a steady load is (Stage 216)") {
+	// (measured on the M3 Pro after Stage 201, Le Chatelier's bath seen close: a lab step's frame some 60 ms at 150k
+	// points and 25 at 38k, the frame between some 5 ms whatever the budget)
+	struct Load {
+		const char *what;
+		double base_ms, per_k;
+		int period;
+		double light_ms;
+	};
+	const Load loads[] = {
+		{ "the zoomed bath, re-coloured every other frame", 13.0, 0.31, 2, 5.0 },
+		{ "a load the floor keeps, heavy every other frame", 2.0, 0.1, 2, 5.0 },
+		{ "the same, heavy one frame in three", 2.0, 0.1, 3, 5.0 },
+		{ "a re-colouring every other frame that no budget shortens", 20.0, 0.0, 2, 5.0 },
+	};
+	for (const Load &l : loads) {
+		CAPTURE(l.what);
+		CHECK(lab::check_governor(lab::Governor(CEILING), l.base_ms, l.per_k, 3.0, 600, 120, l.period, l.light_ms) == "");
+	}
+	// where it comes to: the zoomed bath at the floor within a second (120 frames at 120 Hz), the load no budget
+	// shortens at its ceiling
+	lab::Governor bath(CEILING);
+	CHECK(under(bath, 13.0, 0.31, 2, 5.0, 120) == lab::Governor::FLOOR);
+	CHECK(under(lab::Governor(CEILING), 20.0, 0.0, 2, 5.0, 600) == CEILING);
+	const double kept = under(lab::Governor(CEILING), 2.0, 0.1, 2, 5.0, 600);
+	CHECK(kept < CEILING);
+	CHECK(kept >= 0.6 * (lab::Governor::TARGET_MS * lab::Governor::SLACK - 2.0) * 1000.0 / 0.1);
+}
+
+TEST_CASE("governor: O34 fires on a governor that counts misses only in a row, under a load that misses every other frame (Stage 216)") {
+	lab::Governor::Rules row;
+	row.in_a_row = true;
+	const std::string a = lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, row), 2.0, 0.1, 3.0, 600, 120, 2, 5.0);
+	CHECK(a.rfind("O34", 0) == 0);
+	MESSAGE(a);
+	// and on the steady loads it holds them as the window does
+	CHECK(lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, row), 4.0, 0.03, 3.0) == "");
 }
