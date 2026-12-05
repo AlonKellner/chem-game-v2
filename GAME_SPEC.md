@@ -3927,6 +3927,8 @@ like a balance, its own kind (`spectrophotometer`, a footprint of 5 × 3).
   the ledger counts what came in (C9). The first copy has the supply's id, the next `id2`, `id3`... (an id is never
   given twice). A command that names a supply none of whose copies is out takes one out first, into Storage, from
   where the command puts it; refused, it leaves the lab as it was, that copy too. Nothing goes back to Supplies.
+  A supply's template is a pattern (Stage 188): built once and shared, never changed, by every lab of the process
+  that holds the same supply on the same tables.
 - **Storage** (Stage 61: the outbox): as many slots as it needs, at least six, a goal on any (§13.5). What is in it
   is in the world and simulated (it cools, reacts, evaporates), and is used straight from there (placed, heated,
   attached, poured from) as the cabinet's was. What went to the cabinet goes to Storage: `stow`, a stopper that
@@ -4138,6 +4140,10 @@ input to them, and a session script is a list of them.
     reactions is refused, naming the first that differs. A save is checked on load against its declared format
     (§13.8). A `chem-save/1` save is turned into `/2` as it loads: its species are the tables' first (they only grow
     at their end), its reactions the lab's own, an item's kind and place by name.
+  - **A copy** (Stage 188, `docs/TDD_188_COPIES.md`): a lab copied as itself, without a save's text, is the same lab
+    (its digest, its save) and goes on as it would; what is of the lab object and not of its state (its stamp, a
+    journal, a cost clock, the checks, the step's length and the guide's limits) is as a load leaves it. A controller's
+    trial, a refused take's rollback and the screen's copy a lab so.
 - **Invariants.** With checking on (the default) every invariant of §18 is checked on every
   step. A failure stops the lab: it reports the invariant and takes no more commands.
 - **Reports** are functions of state: per item its temperature, the volume of its gas and of its

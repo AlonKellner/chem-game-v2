@@ -19,6 +19,59 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why) {
 	return load(save_json, why, builtin_tables());
 }
 
+// ------------------------------------------------------------- a copy (Stage 188)
+
+std::unique_ptr<Lab> Lab::copy() const {
+	return impl_->copied();
+}
+
+// (Stage 188) the lab member by member: the world and the simulation with all it keeps from step to step (what a save
+// holds and what it makes again, the same), the items, parts and notices; a trial's copies copied in turn; the tables
+// (the caller's) and the supplies' templates shared. What is of the lab object, not of its state (state_tables.cpp's
+// derived "host's settings", the last command's and the last step's answers), as Lab::load leaves it.
+std::unique_ptr<Lab> Lab::Impl::copied() const {
+	auto impl = std::make_unique<Impl>(*this);
+	Impl &m = *impl;
+	m.stamp = next_stamp(); // (Stage 68: no two labs' alike)
+	m.journal = nullptr; // (Stage 186: a copy is not journaled unless a journal is set on it)
+	m.cost_clock = nullptr;
+	m.cost_lab = m.cost_check = 0.0;
+	m.check = checks_allowed();
+	m.trial = false; // (a trial's copies are made so by their trial: Trial's copy)
+	m.broken = false;
+	m.refusal_kept.reset();
+	m.last_taken.clear();
+	m.rang = false;
+	m.stems_busy = false;
+	m.above_of = above_of == &world() ? &m.world() : nullptr; // (a cache of this lab's world: the copy's own)
+	Simulation &s = *m.sim;
+	s.set_cost_clock(nullptr);
+	s.clear_costs();
+	s.set_settle_observer(nullptr);
+	s.clear_counts();
+	s.set_checking(false);
+	s.set_guiding(true); // (Stage 117)
+	s.set_solving(solve_asked()); // (Stage 158)
+	s.set_guide_limits(Simulation::GuideLimits{});
+	scale_guide(s); // (Stage 161)
+	if (s.step_ticks() != STEP_TICKS) { // (Stage 115: a step's length is the host's, as opened)
+		s.set_step_ticks(STEP_TICKS);
+	}
+	return std::unique_ptr<Lab>(new Lab(std::move(impl)));
+}
+
+// (Stage 188) a trial copied: its copies copied, unchecked, each a trial's (as Lab::load makes a saved trial's)
+Lab::Impl::Trial::Trial(const Trial &other) :
+		part(other.part), t(other.t), r(other.r), distance(other.distance), basis_g(other.basis_g), basis_cp(other.basis_cp), basis_has(other.basis_has), again(other.again) {
+	for (size_t k = 0; k < 2; ++k) {
+		copies[k] = other.copies[k] ? other.copies[k]->copy() : nullptr;
+		if (copies[k]) {
+			copies[k]->set_checking(false);
+			copies[k]->impl_->trial = true;
+		}
+	}
+}
+
 
 
 // ------------------------------------------------------------- the save from its records (Stage 177)
@@ -407,6 +460,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 	if (!stage.ledger) { // (Stage 177: a save that held its ledger keeps it; else, what the world holds from now on)
 		impl->genesis = totals(table, impl->world().snapshot());
 	}
+	const std::string pattern_key = stage.supplies.empty() ? std::string() : impl->tables_key();
 	for (const state::SavedSupply &st : stage.supplies) {
 		Impl::Supply s;
 		s.id = st.id;
@@ -415,7 +469,7 @@ std::unique_ptr<Lab> Lab::load(std::string_view save_json, std::string &why, con
 		s.spec = s.alone.at("items").at(0);
 		s.spec.erase("at");
 		std::string no;
-		s.made = Lab::build(s.alone.dump(), no, impl->tables()); // (Stage 148)
+		s.made = impl->pattern_of(s.alone, pattern_key, no); // (Stage 148; Stage 188: the process's, where a lab holds it)
 		if (!s.made) {
 			why = "the save's supply \"" + s.id + "\": " + no;
 			return nullptr;

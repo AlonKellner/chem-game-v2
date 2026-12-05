@@ -213,7 +213,7 @@ struct Corpus {
 Sample sample(const lab::Lab &from, const std::string &at, std::string &why, double speed = SPEED) {
 	Sample s;
 	s.at = at;
-	std::unique_ptr<lab::Lab> copy = lab::Lab::load(from.save(), why, from.tables()); // (Stage 148: a copy on the lab's own tables)
+	std::unique_ptr<lab::Lab> copy = from.copy(); // (Stage 148: a copy on the lab's own tables; Stage 188: no save's text)
 	if (copy == nullptr) {
 		s.at += " (its save did not load: " + why + ")";
 		return s;
@@ -278,10 +278,7 @@ nlohmann::json converged(const lab::Lab &from, const std::string &at, const std:
 		const double k = kind == 'a' || kind == 'k' ? scale : 1.0, hid = kind == 'a' || kind == 'h' ? scale : 1.0, sh = kind == 'a' || kind == 's' ? scale : 1.0;
 		const double rate = kind == 'a' || kind == 'r' ? scale : 1.0; // (Stage 175: "r3" a rate's driver's; "r0" none measured, as until then)
 		std::string why;
-		std::unique_ptr<lab::Lab> copy = lab::Lab::load(from.save(), why, from.tables());
-		if (copy == nullptr) {
-			return false;
-		}
+		std::unique_ptr<lab::Lab> copy = from.copy(); // (Stage 188)
 		copy->set_checking(false);
 		copy->set_guide_limits(chem::GUIDE_KELVIN * k, chem::GUIDE_HIDDEN_KELVIN * hid, chem::GUIDE_SHARE * sh, chem::GUIDE_HIDDEN_SHARE * hid, chem::GUIDE_HIDDEN_JOULES * hid, chem::GUIDE_APART * sh, -1,
 				chem::GUIDE_RATE * rate, chem::GUIDE_MEASURED * sh, kind == 'p' ? chem::GUIDE_PINNED * scale : -1.0);
