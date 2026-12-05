@@ -40,7 +40,7 @@ the only difference.
 |---|---|---|
 | 202.1 | The cause found (a probe zeroing the stirring in both labs); the field declared, gathered, restored; the test | Done |
 | 202.2 | Every test (release: 1706 of 1706); the schema; the gate; the pre-land | Done |
-| 202.3 | The user's sign-off | |
+| 202.3 | The user's approval of the schema's new field and sign-off | Done: "Approved, land 202 and proceed" (2026-12-05) |
 
 ## Open
 
