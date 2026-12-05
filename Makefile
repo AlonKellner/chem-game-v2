@@ -27,7 +27,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
+.PHONY: remote remote-check remote-wait ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -62,6 +62,24 @@ check: $(if $(TC),chem-tests,$(if $(LTC)$(LSF),lab-tests,core))
 	elif [ -n "$(LTC)$(LSF)" ]; then $(BUILD_CORE)/lab_tests $(if $(LTC),-tc="$(LTC)",) $(if $(LSF),-sf="*$(LSF)",) \
 		$(if $(filter 0,$(SKIP)),--no-skip,); \
 	else nice -n 10 $(CTEST) --test-dir $(BUILD_CORE) -j $(CTEST_JOBS) $(ctest_load) --output-on-failure -R '$(check_re_$(AREA))'; fi
+
+# (Stage 210) the same on GitHub's runners instead of this machine (tools/remote.py; docs/WORKFLOW.md "Remote runs"):
+# the worktree as it stands, every entry run (no result cache), the outcome and its files fetched to
+# ~/Library/Caches/chem-game-v2/wip/remote/<run>/. OS=linux|macos (by default: Linux, the Mac's digests on macOS),
+# ASAN=1 the sanitizers' tree, RE= a regex of entries, SPARSE=n, SHARDS=n, WAIT=0 to return once pushed.
+#   make remote-check AREA=lab                 # every lab entry, long ones too
+#   make remote-check LTC="journal*" ASAN=1    # one doctest filter under the sanitizers
+#   make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments   # a command per item, in shards
+#   make remote-wait [RUN=ref|sha]             # a run's outcome (the newest of this worktree's)
+remote_os = $(if $(OS),--os $(OS),) $(if $(SHARDS),--shards $(SHARDS),) $(if $(filter 0,$(WAIT)),--no-wait,)
+remote-check:
+	@python3 -I tools/remote.py check $(remote_os) $(if $(filter 1,$(ASAN)),--asan,) $(if $(filter-out all,$(AREA)),--area $(AREA),) \
+		$(if $(RE),--regex '$(RE)',) $(if $(TC),--tc '$(TC)',) $(if $(LTC),--ltc '$(LTC)',) $(if $(LSF),--lsf '$(LSF)',) \
+		$(if $(SPARSE),--sparse $(SPARSE),)
+remote:
+	@python3 -I tools/remote.py cmd $(remote_os) $(if $(BUILD),--build $(BUILD),) $(if $(ITEMS),--items '$(ITEMS)',) -- $(CMD)
+remote-wait:
+	@python3 -I tools/remote.py wait $(RUN)
 
 # Between commits: core, then every ctest entry a change can affect (the result
 # cache, tools/gate_cache.py). (Stage 118) It and `make check`'s ctest run at once, niced below what the user waits

@@ -1,0 +1,31 @@
+# (Stage 210, docs/WORKFLOW.md "Remote runs") A Linux x64 runner made ready as the determinism probe's (determinism.yml):
+# clang with libc++, the Mac's standard library (the runs compare the architectures, not two libraries), ninja,
+# ccache with main's compiler cache restored (the probe's, saved after every land), and the runner's image in
+# CHEM_CI_IMAGE (in every key of the result cache).
+name: setup-linux
+description: clang with libc++, ninja, ccache and main's compiler cache
+inputs:
+  ccache:
+    description: restore main's compiler cache (a job that builds)
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        v=$(clang++ --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
+        sudo apt-get update -q > /dev/null && sudo apt-get install -y -q ninja-build ccache "libc++-$v-dev" "libc++abi-$v-dev" > /dev/null
+        {
+          echo "CC=clang"
+          echo "CXX=clang++"
+          echo "CXXFLAGS=-stdlib=libc++"
+          echo "LDFLAGS=-stdlib=libc++"
+          echo "CHEM_CI_IMAGE=${ImageOS:-linux}-${ImageVersion:-0}"
+        } >> "$GITHUB_ENV"
+        clang++ --version | head -1
+    - uses: actions/cache/restore@v4
+      if: inputs.ccache == 'true'
+      with:
+        path: ~/.cache/chem-game-v2/ccache
+        key: ccache-linux-${{ github.sha }}
+        restore-keys: ccache-linux-
