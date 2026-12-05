@@ -2,6 +2,9 @@
 // experiment's page from the data, each of its sections filled, every simplification on it that touches it and no other
 #include "lab/trust.hpp"
 
+#include "lab/play.hpp"
+#include "lab/ui.hpp"
+
 #include "../support/pupil.hpp"
 
 #include <doctest/doctest.h>
@@ -202,4 +205,43 @@ TEST_CASE("trust: a page says what it is from: Beer and Lambert's its report's w
 		}
 	}
 	CHECK(seen == 2);
+}
+
+TEST_CASE("trust: the experiments' list's \"how far to trust it\": a row's page queued for the host as an export in the panel's document formats, the lab untouched (Stage 223)") {
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	float x = 0.0f, y = 0.0f;
+	REQUIRE_MESSAGE(ui->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> { return read("data/" + path); }), why);
+	std::string missed;
+	REQUIRE_MESSAGE(lab::tap(*ui, "menu:experiments", missed), missed);
+	ui->frame(1.0 / 60.0);
+	CHECK(ui->draw().text.find("how far to trust it") != std::string::npos);
+	const std::string digest = ui->lab().digest();
+	ui->set_export_formats({ "md", "csv" }); // (one document format chosen: its page in it alone)
+	REQUIRE_MESSAGE(lab::tap(*ui, "trust:demo", missed), missed); // (queued at the press, as an export is)
+	std::vector<lab::exports::File> files = ui->take_exports();
+	REQUIRE(files.size() == 1);
+	CHECK(files[0].name == "trust_demo.md");
+	CHECK(files[0].text.find("# How far to trust it: Copper from malachite") == 0);
+	std::optional<lab::doc::Document> page = ui->trust_page("demo", why);
+	REQUIRE_MESSAGE(page.has_value(), why);
+	CHECK(lab::doc::written(*page, "md") == files[0].text);
+	CHECK(ui->take_exports().empty());
+	CHECK(ui->lab().digest() == digest); // (a page, not a command)
+	ui->set_export_formats({ "csv" }); // (no document format: HTML)
+	REQUIRE_MESSAGE(lab::tap(*ui, "trust:demo", missed), missed);
+	files = ui->take_exports();
+	REQUIRE(files.size() == 1);
+	CHECK(files[0].name == "trust_demo.html");
+	CHECK_FALSE(ui->trust_page("no_such", why).has_value());
+	// a catalogue given without the data beside it: no button, and the page says why not
+	std::unique_ptr<lab::Ui> bare = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE(bare->experiments(read("data/experiments.json"), why, [](const std::string &path) -> std::optional<std::string> {
+		return path == "simplifications.json" ? std::nullopt : std::optional<std::string>(read("data/" + path));
+	}));
+	REQUIRE(lab::tap(*bare, "menu:experiments", missed));
+	bare->frame(1.0 / 60.0);
+	CHECK_FALSE(bare->locate("trust:demo", x, y));
+	CHECK_FALSE(bare->trust_page("demo", why).has_value());
 }

@@ -920,6 +920,26 @@ bool Ui::strict() const {
 	return impl_->strict;
 }
 
+std::optional<doc::Document> Ui::trust_page(std::string_view id, std::string &why) const {
+	const Impl &m = *impl_;
+	if (m.trust_data.simplifications.empty()) {
+		why = "the catalogue was given without data/simplifications.json";
+		return std::nullopt;
+	}
+	for (const Impl::Experiment &e : m.catalogue) {
+		if (e.id == id) {
+			trust::Experiment x{ e.id, e.title, e.summary, e.bench, e.tutorial, e.scene, e.bench_path, e.tutorial_path };
+			doc::Document d;
+			if (!trust::page(x, m.trust_data, m.lab.held->tables(), d, why)) {
+				return std::nullopt;
+			}
+			return d;
+		}
+	}
+	why = "no experiment " + std::string(id) + " in the catalogue";
+	return std::nullopt;
+}
+
 std::optional<std::pair<std::string, std::string>> Ui::experiment_files(std::string_view id) const {
 	for (const Impl::Experiment &e : impl_->catalogue) {
 		if (e.id == id && !e.bench.empty() && !e.tutorial.empty()) {
@@ -1001,6 +1021,9 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 			x.scene = e["scene"].get<std::string>();
 		} else if (!text_of_entry(e["bench"], x.bench) || (e.contains("tutorial") && !e["tutorial"].is_null() && !text_of_entry(e["tutorial"], x.tutorial))) {
 			return false;
+		} else {
+			x.bench_path = e["bench"].is_string() ? e["bench"].get<std::string>() : std::string(); // (Stage 223)
+			x.tutorial_path = e.contains("tutorial") && e["tutorial"].is_string() ? e["tutorial"].get<std::string>() : std::string();
 		}
 		for (const Impl::Experiment &y : out) {
 			if (y.id == x.id) {
@@ -1032,6 +1055,16 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 		out.push_back(std::move(x));
 	}
 	m.catalogue = std::move(out);
+	// (Stage 223) what the trust page reads beside the catalogue, where the reader has it
+	m.trust_data = trust::Data{};
+	if (read) {
+		for (auto [name, into] : { std::pair{ "simplifications.json", &m.trust_data.simplifications }, std::pair{ "sources.json", &m.trust_data.sources },
+				 std::pair{ "instruments.json", &m.trust_data.instruments } }) {
+			if (const std::optional<std::string> text = read(name)) {
+				*into = *text;
+			}
+		}
+	}
 	m.set_menu(false);
 	m.shown_k = m.shown_now();
 	return true;
@@ -1380,6 +1413,15 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		for (int j = 0; m.menu && m.menu_replays && j < std::min(static_cast<int>(m.journals_listed.size()), Impl::REPLAY_ROWS); ++j) {
 			if (m.journals_listed[static_cast<size_t>(j)].first == rest) {
 				return centre(Impl::replay_row(j));
+			}
+		}
+		return false;
+	}
+	if (after("trust:", rest)) { // (Stage 223) a row's "how far to trust it"
+		for (int j = 0; m.menu && !m.menu_replays && !m.trust_data.simplifications.empty() && j < static_cast<int>(m.menu_shown.size()); ++j) {
+			if (m.catalogue[static_cast<size_t>(m.menu_shown[static_cast<size_t>(j)])].id == rest) {
+				const std::optional<Rect> row = m.menu_row(j);
+				return row && centre(Impl::trust_button(*row));
 			}
 		}
 		return false;

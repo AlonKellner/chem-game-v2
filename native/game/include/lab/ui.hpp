@@ -200,6 +200,12 @@ public:
 	// entry's words (its id's, title's, summary's and its "keywords"' if it has them; lab/search.hpp), Enter opens
 	// the first row left, Escape clears the query or, with none, closes the list; closed, the query is let go.
 	bool experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 223, GAME_SPEC §13.7 How far to trust it) an experiment's trust page (lab/trust.hpp), from the data the
+	// catalogue's reader gave beside it (simplifications.json, sources.json, instruments.json); none, with why, where it
+	// has no such experiment or the reader had no simplifications.json. A row of the experiments' list has its button
+	// ("how far to trust it", `trust:<id>`): the page queued for the host as an export (take_exports), in each of the
+	// export panel's document formats chosen (HTML where none is), trust_<id>.<format>
+	std::optional<doc::Document> trust_page(std::string_view id, std::string &why) const;
 	// (Stage 222) the catalogue's experiment of this id, its bench and its tutorial as text (none: no such experiment,
 	// or one without a tutorial): what the class's reference is played from
 	std::optional<std::pair<std::string, std::string>> experiment_files(std::string_view id) const;
