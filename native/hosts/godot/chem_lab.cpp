@@ -42,6 +42,8 @@
 // screen to take its lab back in and for a step that runs over
 constexpr double LAB_STEP_BUDGET_MS = 3.0;
 constexpr double LAB_STEP_SHARE = 0.75;
+// (Stage 196) where the game stands, kept every five minutes (and as the node goes)
+constexpr uint64_t RESUME_EVERY_USEC = 300'000'000;
 
 namespace chem_godot {
 
@@ -55,6 +57,7 @@ void on_log(void *, const char *message) {
 
 ChemLab::~ChemLab() {
 	keep_progress(); // (the last frame's: Stage 164)
+	keep_resume(); // (Stage 196: where the game stands, as it closes)
 	keep_journal(true); // (Stage 186: its mark, where it ends)
 	cg_ui_close(ui_);
 }
@@ -117,6 +120,57 @@ godot::String ChemLab::get_journals_folder() const {
 
 godot::String ChemLab::journal_path() const {
 	return journal_path_;
+}
+
+void ChemLab::set_resume_path(const godot::String &path) {
+	resume_path_ = path;
+}
+
+godot::String ChemLab::get_resume_path() const {
+	return resume_path_;
+}
+
+// (Stage 196, GAME_SPEC §13.9) where the game stands, kept: written beside its file, then put in its place (a run that
+// ends while it is written keeps the last whole one)
+void ChemLab::keep_resume() {
+	if (ui_ == nullptr || resume_path_.is_empty()) {
+		return;
+	}
+	resume_kept_usec_ = godot::Time::get_singleton()->get_ticks_usec();
+	const char *point = cg_ui_resume_point(ui_);
+	if (point == nullptr) {
+		godot::UtilityFunctions::push_warning("ChemLab: where the game stands could not be kept: ", godot::String::utf8(cg_last_error()));
+		return;
+	}
+	godot::DirAccess::make_dir_recursive_absolute(resume_path_.get_base_dir());
+	const godot::String writing = resume_path_ + ".new";
+	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(writing, godot::FileAccess::WRITE);
+	if (file.is_null()) {
+		godot::UtilityFunctions::push_warning("ChemLab: where the game stands cannot be written to ", writing);
+		return;
+	}
+	const size_t size = std::strlen(point);
+	godot::PackedByteArray bytes;
+	bytes.resize(static_cast<int64_t>(size));
+	std::memcpy(bytes.ptrw(), point, size);
+	file->store_buffer(bytes);
+	file->close();
+	godot::DirAccess::rename_absolute(writing, resume_path_);
+}
+
+// (Stage 196) the game opened where it was left; one that does not open (another build's tables, a broken file) set
+// aside as `.bad`, with a warning, the bench as it opened
+void ChemLab::open_resume() {
+	if (ui_ == nullptr || resume_path_.is_empty() || !godot::FileAccess::file_exists(resume_path_)) {
+		return;
+	}
+	const godot::PackedByteArray bytes = godot::FileAccess::get_file_as_bytes(resume_path_);
+	const std::string text(reinterpret_cast<const char *>(bytes.ptr()), static_cast<size_t>(bytes.size()));
+	if (cg_ui_resume(ui_, text.c_str()) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the game could not resume from ", resume_path_, " (set aside as .bad): ", godot::String::utf8(cg_last_error()));
+		godot::DirAccess::remove_absolute(resume_path_ + ".bad");
+		godot::DirAccess::rename_absolute(resume_path_, resume_path_ + ".bad");
+	}
 }
 
 // (Stage 186, GAME_SPEC §13.9) the journal's text written since the last frame, appended as it is, byte for byte;
@@ -299,6 +353,8 @@ void ChemLab::_ready() {
 		}
 	}
 	progress_ = cg_ui_progress(ui_);
+	open_resume(); // (Stage 196: after the bench, the tutorial and the catalogue; before the journal, which opens on it)
+	resume_kept_usec_ = godot::Time::get_singleton()->get_ticks_usec();
 	// (Stage 186) the lab journal, from the first frame: a file a run, named by the time
 	if (!journals_folder_.is_empty()) {
 		godot::DirAccess::make_dir_recursive_absolute(journals_folder_);
@@ -356,6 +412,9 @@ void ChemLab::_process(double delta) {
 		keep_export();
 		keep_exports();
 		keep_journal(); // (Stage 186)
+		if (now - resume_kept_usec_ >= RESUME_EVERY_USEC) {
+			keep_resume(); // (Stage 196)
+		}
 		// (a play's frames are a 120 Hz display's, whatever this machine makes of them: the same play each time)
 		cg_ui_frame(ui_, cg_ui_playing(ui_) != nullptr ? 1.0 / 120.0 : delta);
 		ui_ms_ = static_cast<double>(godot::Time::get_singleton()->get_ticks_usec() - now) / 1000.0;
@@ -784,6 +843,9 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("get_journals_folder"), &ChemLab::get_journals_folder);
 	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "journals_folder"), "set_journals_folder", "get_journals_folder");
 	godot::ClassDB::bind_method(godot::D_METHOD("journal_path"), &ChemLab::journal_path);
+	godot::ClassDB::bind_method(godot::D_METHOD("set_resume_path", "path"), &ChemLab::set_resume_path);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_resume_path"), &ChemLab::get_resume_path);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "resume_path"), "set_resume_path", "get_resume_path");
 	godot::ClassDB::bind_method(godot::D_METHOD("tutorial"), &ChemLab::tutorial);
 	godot::ClassDB::bind_method(godot::D_METHOD("set_strict", "strict"), &ChemLab::set_strict);
 	godot::ClassDB::bind_method(godot::D_METHOD("experiment"), &ChemLab::experiment);

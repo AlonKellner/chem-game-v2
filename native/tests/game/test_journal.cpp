@@ -399,3 +399,38 @@ TEST_CASE("journal: an experiment chosen from the list replaces the lab, recorde
 	}
 	CHECK(chosen == 1);
 }
+
+TEST_CASE("journal: a refused command that would take a supply out leaves the lab as it was and keeps its journal and its settings: what follows is recorded and replays (Stage 196: D5)") {
+	std::string why;
+	std::unique_ptr<lab::Lab> lab = lab::Lab::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(lab != nullptr, why);
+	lab::Journal journal("test", *lab);
+	journal.opened(*lab, "open");
+	lab->set_journal(&journal);
+	lab->set_step_ticks(2 * STEP);
+	int64_t owed = 0;
+	for (int i = 0; i < 30; ++i) {
+		frame(*lab, owed, STEP, STEP);
+	}
+	const std::string before = lab->digest();
+	REQUIRE(lab->view().supplies.size() > 0);
+	// the condenser, a supply none of whose copies is out: the command would take it out, and is refused
+	CHECK_FALSE(lab->command(json{ { "do", "attach" }, { "item", "condenser" }, { "to", "nowhere" } }.dump(), why));
+	CHECK(lab->digest() == before);
+	CHECK(lab->step_ticks() == 2 * STEP);
+	CHECK_MESSAGE(lab->command(json{ { "do", "place" }, { "item", "flask" }, { "at", json::array({ 8, 0 }) } }.dump(), why), why);
+	for (int i = 0; i < 30; ++i) {
+		frame(*lab, owed, STEP, STEP);
+	}
+	journal.mark(*lab);
+	const std::vector<json> lines = lines_of(journal.text());
+	size_t commands = 0;
+	for (const json &l : lines) {
+		commands += l.value("r", "") == "cmd" ? 1 : 0;
+	}
+	CHECK(commands == 2); // the refusal and the command after it
+	CHECK(lines.back().at("r") == "mark");
+	std::unique_ptr<lab::Replay> replay = lab::Replay::open(journal.text(), why);
+	REQUIRE_MESSAGE(replay != nullptr, why);
+	CHECK_MESSAGE(replay->verify(), "record " << replay->differs_at() << ": " << replay->difference());
+}

@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int logged = 0;
@@ -142,6 +143,23 @@ int main(void) {
 	if (cg_ui_mark_journal(ui) != CG_OK || strncmp(cg_ui_take_journal(ui), "{\"arch\":", 8) != 0 || cg_ui_take_journal(ui)[0] != '\0') {
 		fprintf(stderr, "the journal did not begin with its header, or was given twice\n");
 		return 1;
+	}
+	/* Stage 196: where the game stands, kept and placed again; one of no format refused, the screen as it was */
+	{
+		const char *point = cg_ui_resume_point(ui);
+		char *kept = point != NULL ? malloc(strlen(point) + 1) : NULL;
+		if (kept != NULL) {
+			memcpy(kept, point, strlen(point) + 1);
+		}
+		cg_ui *again = kept != NULL ? cg_ui_open(kept) : NULL;
+		const int ok = kept != NULL && strstr(kept, "\"chem-resume/1\"") != NULL && cg_ui_resume(ui, kept) == CG_OK && cg_ui_resume(ui, "{}") == CG_ERR_INVALID_ARGUMENT && again != NULL &&
+			strcmp(cg_ui_resume_point(again), kept) == 0;
+		cg_ui_close(again);
+		free(kept);
+		if (!ok) {
+			fprintf(stderr, "a resume point was not kept and placed again, or one of no format was taken\n");
+			return 1;
+		}
 	}
 	cg_draw_list list;
 	list.size = sizeof list;

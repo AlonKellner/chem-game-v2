@@ -2948,9 +2948,20 @@ bool Lab::command_run(std::string_view command_json, std::string &why) {
 		ran = false;
 	}
 	if (!ran && before) {
+		// (Stage 196) what is of the lab object and not of what it holds goes on with it: whether it checks, its journal
+		// (the refusal and what follows recorded, D5), the step's length, the guide's limits, the cost's clock
 		const bool checking = impl_->check;
+		Journal *journal = impl_->journal;
+		const int64_t step_ticks = impl_->sim->step_ticks();
+		const chem::Simulation::GuideLimits limits = impl_->sim->guide_limits();
+		double (*cost_clock)() = impl_->cost_clock;
 		impl_ = std::move(before->impl_);
 		impl_->check = checking;
+		impl_->journal = journal;
+		impl_->sim->set_step_ticks(step_ticks);
+		impl_->sim->set_guide_limits(limits);
+		impl_->cost_clock = cost_clock;
+		impl_->sim->set_cost_clock(cost_clock);
 	}
 	return ran;
 }

@@ -87,7 +87,7 @@ A requirement is closed only by the user's sign-off on the stage that meets it, 
 | R-EXP-1 | Exports of the bench's collected data: notebook CSV and JSON with uncertainty, plots as SVG, spectra as CSV, snapshots | U1, U2 | Each export through the C API, written by the host | Partial (Stage 145): the notebook as JSON, CSV and wide CSV with each reading's instrument, error, resolution and GUM uncertainty; the plot as SVG; spectra as CSV; through the C API, written by the host. Not yet: the snapshot offered on the screen, PNG plots |
 | R-EXP-2 | A record of the student's activity that replays exactly | U1, U2 | `chem-journal/1`; D5 holds; the gate replays a recorded play | Met (Stage 186): the lab layer of `chem-journal/1`, recorded by the screen and the host; D5 held on plays through the screen; ctest `chem_tool_replay` records a play and replays it. The screen layer (input, frames) is R-EXP-3's |
 | R-EXP-3 | A visual replay with seeking | U1, U2 | `Ui::open_replay`, checkpoints, `chem-screen/1` | Unmet |
-| R-EXP-4 | The report and a lab-report document exported | U2 | `chem-report/1`; Markdown and HTML with the procedure generated from the journal | Partial (Stage 145): the report as `chem-report/1` JSON, CSV and Markdown (a truth only once checked). Not yet: the lab-report document and its procedure from the journal (T-EXP-3, T-EXP-5); answers are still not saved (T-EXP-2) |
+| R-EXP-4 | The report and a lab-report document exported | U2 | `chem-report/1`; Markdown and HTML with the procedure generated from the journal | Partial (Stage 145): the report as `chem-report/1` JSON, CSV and Markdown (a truth only once checked). Not yet: the lab-report document and its procedure from the journal (T-EXP-3, T-EXP-5). (Stage 196) The answers, predictions and checks kept with the screen's work (`chem-screen/1`) and resumed |
 | R-EXP-5 | Analytics for the instructor, from replays | U2 | `lab::analytics` and the instructor mode | Unmet |
 | R-EXP-6 | Grades in the LMS | U2 | The offline submission bundle; then LTI 1.3 AGS and Deep Linking through a service that verifies by replay | Unmet |
 
@@ -121,7 +121,7 @@ Constraint on R-TOOL-1 to R-TOOL-3: tools only, with no teaching yet (U1). R-TOO
 | Id | Requirement | Source | Met when | Status |
 |---|---|---|---|---|
 | R-TEACH-1 | Per-student unknowns; copying defeated | U2 | Seeds from course, assignment and student; consistency grading; grading by replay (not by hiding: R-ED-8) | Partial. One seed per bench |
-| R-TEACH-2 | Reports graded automatically, two ways (consistency and accuracy), with a switchable significant-figures check; answers and attempts kept | U2 | `TEACHING.md` §3 | Partial. One tolerance against one truth; answers not saved |
+| R-TEACH-2 | Reports graded automatically, two ways (consistency and accuracy), with a switchable significant-figures check; answers and attempts kept | U2 | `TEACHING.md` §3 | Partial. One tolerance against one truth; (Stage 196) the latest answers and checks kept (`chem-screen/1`), attempts not yet (T-TEACH-1) |
 | R-TEACH-3 | Analytics (see R-EXP-5) | U2 | R-EXP-5 | Unmet |
 | R-TEACH-4 | A lecture and demo mode | U2 | `TEACHING.md` §5's eight features | Partial. The speed range exists |
 | R-TEACH-5 | Accessibility: colour never the only sign; click twins for drags; a screen-reader tree; keyboard play | U2 | `TEACHING.md` §6, tested at a person's pace | Unmet |
