@@ -266,9 +266,11 @@ jobs:
             native/build-core/Testing/gate_cache_junit.xml
           retention-days: 7
 
-  # ---- (Stage 224) the release tree's Mac share (its records hold the Mac's digests): built and run in one job
+  # ---- (Stage 224) the release tree's Mac share (its records hold the Mac's digests): built and run in one job, at
+  # the full level only (a land's; a push's commit gate is Linux's alone: its Mac entries the local `make gate`'s, and
+  # a macOS runner waited half an hour for one, 2026-12-05)
   macos:
-    if: inputs.tree == 'core'
+    if: inputs.tree == 'core' && inputs.level == 'full'
     runs-on: macos-26
     timeout-minutes: 120
     steps:
@@ -482,7 +484,7 @@ jobs:
           ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
           if [ "${{ inputs.tree }}" = core ]; then
             [ "${{ needs.build-linux.result }}" = success ] || exit 1
-            [ "${{ needs.macos.result }}" = success ] || exit 1
+            if [ "${{ inputs.level }}" = full ]; then [ "${{ needs.macos.result }}" = success ] || exit 1; fi
             ok "${{ needs.shard-linux.result }}" || exit 1
           else
             [ "${{ needs.build.result }}" = success ] || exit 1

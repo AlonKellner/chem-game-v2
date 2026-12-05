@@ -18,7 +18,10 @@ but keep a smoke test for macOS."
   Its share of the entries is every entry but the Mac's (`tools/remote.py share linux`: the closure of
   `tools/ci/mac_only.txt`'s entries and of the fixtures they set up, as Stage 210's remote runs split a check). It is
   planned in `linux-shards` shards (8) and run on kits of the build.
-- **The Mac's share in one macOS job.** The entries whose records hold the Mac's digests (sessions, the demo's
+- **The Mac's share in one macOS job, at the full level** (a land's pre-land and main's run; a push's commit gate is
+  Linux's alone: its Mac entries are the local `make gate`'s, and the measured commit gate's macOS job waited 30
+  minutes for a runner while one macOS job ran in the whole account: the `macos-26` image's capacity, not the
+  account's five). The entries whose records hold the Mac's digests (sessions, the demo's
   record, the state's pinned digests, Stage 204's golden records: 109 of 1,897) are built and run where they were recorded, in
   one job (no kit, no second wait for a runner).
 - **The Godot suite on Linux** (the extension on libstdc++, Stage 212's).
