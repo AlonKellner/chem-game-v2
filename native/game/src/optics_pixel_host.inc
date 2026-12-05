@@ -145,7 +145,13 @@ inline vec4 kept_vec(int i) {
 	const real *v = &kept_now[static_cast<size_t>(i) * 4];
 	return vec4(v[0], v[1], v[2], v[3]);
 }
+// (Stage 201) a lean step met what only the full pass does: from then on its record's writes are held back, as the GPU's
+thread_local bool lean_missed = false;
+#define OPTICS_LEAN_ASKED 1
 inline void kept_put(int i, const vec4 &v) {
+	if (lean_missed) {
+		return;
+	}
 	real *to = &kept_now[static_cast<size_t>(i) * 4];
 	to[0] = v.x;
 	to[1] = v.y;
@@ -299,7 +305,7 @@ struct Frames final : OpticsFramesCore {
 		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(optics_layout::RAY_POINTS / (static_cast<double>(step_) * step_) - to_double(RAY_POINTS_A_BEAM) * f.beams_traced, 0.0)), real(1.0));
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
-		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0);
+		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0);
 		// The corners first (Stage 33; as the GPU's pass over the lattice before the pixels'): those of every pixel
 		// of the sample, a row of corners a piece (a corner's record is its row's)
 		std::vector<int> corner_rows;
@@ -356,7 +362,25 @@ struct Frames final : OpticsFramesCore {
 				lattice_now = &corners_;
 				lattice_on = f.sharing;
 				const bool by_rays = beamed(q);
-				st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
+				bool stepped = false;
+				if (f.splitting && by_rays && q.relay < 0) {
+					// (Stage 201) as the GPU's: the lean pass's step first, kept where it did not miss; else the full pass's
+					lean_pass = true;
+					lean_blind = f.lean_blind;
+					lean_missed = false;
+					const PixelState lean = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, ray_scale);
+					lean_pass = false;
+					lean_blind = false;
+					stepped = !lean_missed;
+					lean_missed = false;
+					if (stepped) {
+						st = lean;
+						++lean_of[static_cast<size_t>(row)];
+					}
+				}
+				if (!stepped) {
+					st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
+				}
 				lattice_on = false;
 				kept_slot = -1;
 				if (q.relay >= 0) {
@@ -387,7 +411,7 @@ struct Frames final : OpticsFramesCore {
 		for (const double a : traced_of) {
 			f.beams_traced += a;
 		}
-		f.read = f.rays = f.most_rays = f.corrections = f.walls = 0;
+		f.read = f.rays = f.most_rays = f.corrections = f.walls = f.lean = 0;
 		for (int row = 0; row < h_; ++row) {
 			f.asked += asked_of[static_cast<size_t>(row)];
 			f.points += points_of[static_cast<size_t>(row)];
@@ -395,6 +419,7 @@ struct Frames final : OpticsFramesCore {
 			f.rays += rays_of[static_cast<size_t>(row)];
 			f.corrections += corrections_of[static_cast<size_t>(row)];
 			f.walls += walls_of[static_cast<size_t>(row)];
+			f.lean += lean_of[static_cast<size_t>(row)];
 			f.most_rays = std::max(f.most_rays, most_of[static_cast<size_t>(row)]);
 		}
 		// (a corner is four pixels': in a sample each pixel has corners of its own, each counted as the quarter it is

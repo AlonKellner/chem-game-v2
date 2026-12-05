@@ -203,6 +203,7 @@ paragraph: a line break inside one reads as a space.
   Stage 169 (T-REN-3's Phase 1, `docs/TDD_169_BRANCH_GEOMETRY.md`): a later branch kept as geometry in `RayMet` and a kept beam's record (42 vec4s), coloured where it is read (`branch_light`, `slot_does`, `ray_shade_from`); a bending body's colours out of its shape tag; `OPTICS_BRANCH_HOOK` (the CPU's: what a reflection's legs meet, `LAB_RECOLOUR_LEGS`).
   Stage 176 (`docs/TDD_176_BRANCH_BETWEEN_NODES.md`): a kept beam's later branch keeps its geometry times its share at each node, and `beam_shade` reads its light linearly in its share between the nodes, as the mirror's share is read (O7).
   Stage 171 (T-REN-3's Phase 3, its first part, `docs/TDD_171_SURFACE_GRAIN.md`): `optics_compose` draws a liquid's surface row (`FORM` z) to a sixty-fourth of a pixel, as Stage 33 draws what lies in a vessel.
+  Stage 201 (`docs/TDD_201_LEAN_PASS.md`): a kept beam's record keeps the wall under its fixed estimate's steps (`KEPT_WALLS`, `wall_step`, `wall_signature`, `walls_begin`, `walls_end`; `KEPT_VECS` 59), `check_O35`, `OpticsFrames::walls`, `walls_fresh`, `corrupt_walls`; the lean pass (`lean_pass`, `lean_missed`, the stubs in `ray_met`, `beam_trace`, `beam_cut`, `beam_correction`, `beam_fan`; on the CPU `OPTICS_LEAN_ASKED`, `OpticsFrames::split`, `lean`, `state`), `check_O36`.
   `play.hpp`: a play, gestures as data a frame at a time (`data/plays/`), what `make pass-cost` times and the tests count (Stage 42: a step may set the bench out, turn the wheel, and ask the host for a picture).
   `spectrometer.hpp` (Stage 42): the spectral viewer's probe, pure: a disc's light at every nanometre, rays through points uniform over it, coarse first, settling to the disc's integral (`check_O19`);
   its screen's picture (an RGB8 image: a column a nanometre, the rainbow of each wavelength as the game shows a spike of it).
@@ -352,6 +353,7 @@ paragraph: a line break inside one reads as a space.
   Stage 198: `cg_lab_bench` (the lab as a bench, borrowed; refused after a step or for a loaded lab).
   Stage 196: `cg_ui_resume_point` (`chem-resume/1`, borrowed), `cg_ui_resume` (placed, or refused and left as it was); `cg_ui_open` and `cg_ui_take_export` of a resume point.
   Stage 187: `cg_ui_set_governor(ui, target_ms, ceiling)` (off as opened), `cg_ui_frame_cost(ui, frame_ms, cpu_ms)` (the next frame's rays), `cg_ui_governor_lowered`.
+  Stage 201: `CG_OPTICS_KEPT_VECS` 59 (a kept beam's walls).
   Stage 164: `cg_ui_set_threaded(ui, on, most_ms)` (the lab's steps on a thread of their own: a frame returns and the screen is painted while they run; any other call waits for them first; past the budget they go on to `most_ms` while no call waits) and `cg_ui_waits` (how many calls waited).
 
 ## `native/hosts/headless/`
@@ -391,6 +393,7 @@ paragraph: a line break inside one reads as a space.
   Stage 186: `journals_folder` (the main scene's `user://journals`; none: not recorded), `keep_journal` (a frame's journal appended byte for byte to `<date>_<time>.jsonl`, flushed at a lab placed or a checkpoint; its mark when the node goes), `journal_path()`.
   Stage 196: `resume_path` (the main scene's `user://resume.json`; none: no resume): the resume point kept every five minutes and as the node goes, opened in `_ready` after the bench, the tutorial and the catalogue; one that does not open set aside as `.bad`.
   Stage 187: the governor on at a refresh of 120 Hz (`LAB_GOVERNOR=0`: off), each frame's time and CPU's part given it in `_process`, the next frame's rays traced under what it gives (`OpticsCompute::set_ray_points`, its ceiling `LAB_RAY_POINTS`'s or the rays' budget); `LAB_PLAY_SERIES=1` prints each mark's budget.
+  Stage 201: the beams' lean passes (`BEAMS_LEAN`, `BEAMS_GROUPS_LEAN`: the source with `OPTICS_LEAN_PASS`) before the full ones; a pixel a lean step left in the lists (`left_`, binding 25: two lists, their indirect dispatch's arguments), the full pass over them alone (`Params::listed`; `LAB_LEAN=0`: the full pass over the rectangles). The heads (`WRAPPER_HEAD`, `TRACE_HEAD`) come before a pass's defines: nothing in them tests one.
   Stage 164: the lab's steps on their own thread wherever there is a second core (`LAB_THREADED=0`: as before), their most three quarters of the display's frame (`thread_most`) past the 3 ms budget; a frame asks progress, pictures and exports before `cg_ui_frame`, and after it only the scene and the draw list; a frame asked by hand (`frame`) runs its steps before it returns.
 
 ## `engines/godot/`

@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <chrono>
 #include <cstring>
 
@@ -45,7 +46,7 @@ layout(set = 0, binding = 19, rgba32f) uniform restrict readonly image2D anchor_
 layout(set = 0, binding = 20, rgba8) uniform restrict readonly image2D anchor_seen;
 layout(set = 0, binding = 21, rgba8) uniform restrict readonly image2D whole_seen;
 layout(set = 0, binding = 22, std430) restrict buffer RelayBuffer { vec4 v[]; } relay_buffer;
-layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int pad5; } params;
+layout(push_constant, std430) uniform Params { int frame; int parity; float budget; float pixels; int left; int top; int right; int bottom; int kept; int stamp; float rays; float dt; vec4 view_now; vec4 view_from; vec4 room; int mode; float level; int rect; int listed; } params;
 // (Stage 90) the display's exposure: what it is, what the pixels are shown at, whether they are shown again this frame,
 // its target; and the meter's 16 x 9 blocks' summed light (a 256th of the room's white a unit)
 layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; float shown_e; uint reshow; float target; uint sums[144]; } exposure_buffer;
@@ -53,6 +54,11 @@ layout(set = 0, binding = 23, std430) restrict buffer ExposureBuffer { float e; 
 // bottom (on the screen)
 layout(set = 0, binding = 24, std430) restrict readonly buffer RectBuffer { ivec4 v[]; } rect_buffer;
 const int RECTS_MOST = 1024;
+// (Stage 201) the pixels the lean pass left to the full pass: for each list (0: the passes without groups, its entries
+// from the front; 1: with them, from the back) its dispatch's arguments (groups of the pass's size, 1, 1, how many);
+// an entry a pixel, its rectangle's record slot (plus one) and which rectangle it is
+layout(set = 0, binding = 25, std430) restrict buffer LeftBuffer { uvec4 args[2]; uvec4 e[]; } left_buffer;
+const uint LEFT_MOST = 1920u * 1080u; // (which list a pass's is: LEFT_LIST, in the tail, after the pass's defines)
 float display_exposure() { return exposure_buffer.shown_e; }
 vec4 scene_vec(int i) { return scene_buffer.v[i]; }
 float row_value(int i) { return row_buffer.v[i]; }
@@ -63,7 +69,15 @@ vec4 shape_vec(int i) { return shape_buffer.v[i]; }
 vec4 corner_vec(int i) { return corner_buffer.v[i]; }
 void corner_put(int i, vec4 v) { corner_buffer.v[i] = v; }
 vec4 kept_vec(int i) { return kept_buffer.v[i]; }
-void kept_put(int i, vec4 v) { kept_buffer.v[i] = v; }
+// (Stage 201) a lean step that met what only the full pass does writes nothing more of its record. (Not under
+// OPTICS_LEAN_PASS: this head comes before the pass's defines, so the test is every pass's; the full pass's never misses.)
+bool lean_missed = false;
+void kept_put(int i, vec4 v) {
+	if (lean_missed) {
+		return;
+	}
+	kept_buffer.v[i] = v;
+}
 vec4 image_vec(int i) { return image_buffer.v[i]; }
 vec4 relay_vec(int i) { return relay_buffer.v[i]; }
 void relay_put(int i, vec4 v) { relay_buffer.v[i] = v; }
@@ -94,6 +108,12 @@ const char *const TRACE_HEAD = R"(
 )";
 
 const char *const WRAPPER_TAIL = R"(
+// (Stage 201) which of the lean pass's lists is this pass's (here, after the pass's defines: the head is before them)
+#ifdef OPTICS_GROUPS
+const uint LEFT_LIST = 1u;
+#else
+const uint LEFT_LIST = 0u;
+#endif
 layout(local_size_x = OPTICS_GROUP_X, local_size_y = OPTICS_GROUP_Y, local_size_z = 1) in;
 // ---- one invocation a pixel
 // The pass over the whole screen (OPTICS_SCREEN_PASS) is compiled without the reading by a pixel's own rays, and
@@ -220,6 +240,21 @@ void main() {
 	corner_step(vec2(float(at.x), float(at.y)));
 }
 #else
+#ifdef OPTICS_LEAN_PASS
+// (Stage 201) a pixel left to the full pass, put in its list: the full pass is then run over the lists alone, its
+// pixels packed (spread over the rectangles, nearly every group of them held one the full pass must step, and a
+// group runs as long as its slowest). A rectangle past RECTS_MOST is the full pass's as ever, over all of it.
+void lean_leave(ivec2 at) {
+	if (params.rect >= RECTS_MOST) {
+		return;
+	}
+	uint i = atomicAdd(left_buffer.args[LEFT_LIST].w, 1u);
+	if (i % uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) == 0u) {
+		atomicAdd(left_buffer.args[LEFT_LIST].x, 1u);
+	}
+	left_buffer.e[LEFT_LIST == 0u ? i : LEFT_MOST - 1u - i] = uvec4(uint(at.x), uint(at.y), uint(kept_slot + 1), uint(params.rect));
+}
+#endif
 void main() {
 #ifdef OPTICS_COLD_PROBE
 	if (gl_GlobalInvocationID.z == uint(OPTICS_COLD_PROBE) + 7u) { // (Stage 136: LAB_COMPILE_COLD's, never so: a source the device's cache has not)
@@ -227,6 +262,21 @@ void main() {
 	}
 #endif
 	ivec2 at = ivec2(gl_GlobalInvocationID.xy) + ivec2(params.left, params.top);
+	int rect_now = params.rect;
+	int listed_slot = -1;
+#ifdef OPTICS_BEAM_PASS
+	if (params.listed != 0) {
+		// (Stage 201) a pixel the lean pass left, from its list: where it is, its record, its rectangle
+		uint i = gl_WorkGroupID.x * uint(OPTICS_GROUP_X * OPTICS_GROUP_Y) + gl_LocalInvocationIndex;
+		if (i >= left_buffer.args[LEFT_LIST].w) {
+			return;
+		}
+		uvec4 e = left_buffer.e[LEFT_LIST == 0u ? i : LEFT_MOST - 1u - i];
+		at = ivec2(e.xy);
+		listed_slot = int(e.z) - 1;
+		rect_now = int(e.w);
+	} else
+#endif
 	if (at.x >= params.right || at.y >= params.bottom || at.x < 0 || at.y < 0 || at.x >= 1920 || at.y >= 1080) {
 		return;
 	}
@@ -289,7 +339,7 @@ void main() {
 	}
 	// (Stage 96) which is the first is where the pixel is, not which pass came to it: the rectangles' passes then
 	// read nothing of one another's, and run with no barrier between them (a tube is a rectangle a footprint: tens)
-	for (int k = 0; k < params.rect && k < RECTS_MOST; k++) {
+	for (int k = 0; k < rect_now && k < RECTS_MOST; k++) {
 		ivec4 r = rect_buffer.v[k];
 		if (at.x >= r.x && at.x < r.z && at.y >= r.y && at.y < r.w) {
 			return;
@@ -308,9 +358,24 @@ void main() {
 #ifdef OPTICS_BEAM_PASS
 	lattice_on = true; // its corners were traced by the pass before this one
 	// its record among its rectangle's (Stage 33), if the rectangle has room in the pool
-	kept_slot = params.kept < 0 ? -1 : (params.kept + (at.y - params.top) * (params.right - params.left) + (at.x - params.left)) * (1 + KEPT_MOST * KEPT_BEAM);
+	kept_slot = params.listed != 0 ? listed_slot : params.kept < 0 ? -1 : (params.kept + (at.y - params.top) * (params.right - params.left) + (at.x - params.left)) * (1 + KEPT_MOST * KEPT_BEAM);
+#endif
+#ifdef OPTICS_LEAN_PASS
+	// (Stage 201) the lean pass: a sensor's display traces its own (the full pass's); a step that missed is left to the
+	// full pass, which steps the pixel as if this had not run (nothing of it stored)
+	if (q.relay >= 0) {
+		lean_leave(at);
+		return;
+	}
+	lean_missed = false;
 #endif
 	s = step_pixel(q, s, p, params.frame, scale);
+#ifdef OPTICS_LEAN_PASS
+	if (lean_missed) {
+		lean_leave(at);
+		return;
+	}
+#endif
 	// a sensor's display: its record's step (Stage 46), what it asks for added to the pixel's
 	relay_slot = q.relay >= 0 ? relay_slot_at(q.relay, p) : -1;
 	s.aux.z = s.aux.z + relay_step(q, p, params.frame);
@@ -354,7 +419,7 @@ void OpticsCompute::release() {
 			}
 		}
 	}
-	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, state_[0],
+	for (const godot::RID &rid : { corners_, kept_, relay_, scene_.rid, rows_.rid, lines_.rid, lights_.rid, wall_.rid, shapes_.rid, images_.rid, anchor_[0], anchor_[1], anchor_[2], anchor_[3], whole_, asked_, exposure_, rects_, left_, state_[0],
 				 state_[1], state_[2], state_[3], shown_ }) {
 		if (rid.is_valid()) {
 			rd_->free_rid(rid);
@@ -407,6 +472,8 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 						// (Stage 136) LAB_COMPILE_COLD=n: a test no invocation passes, n in it, so the device's cache has not this source
 						(std::getenv("LAB_COMPILE_COLD") != nullptr ? godot::String("#define OPTICS_COLD_PROBE ") + godot::String(std::getenv("LAB_COMPILE_COLD")) + godot::String("\n") : godot::String()) +
 						godot::String(pass == BEAMS ? "#define OPTICS_BEAM_PASS 1\n"
+										: pass == BEAMS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_LEAN_PASS 1\n"
+										: pass == BEAMS_GROUPS_LEAN ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n#define OPTICS_LEAN_PASS 1\n"
 										: pass == BEAMS_GROUPS ? "#define OPTICS_BEAM_PASS 1\n#define OPTICS_GROUPS 1\n"
 										: pass == CORNERS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n"
 										: pass == CORNERS_GROUPS ? "#define OPTICS_SCREEN_PASS 1\n#define OPTICS_CORNER_PASS 1\n#define OPTICS_GROUPS 1\n"
@@ -424,7 +491,7 @@ bool OpticsCompute::open(const godot::String &pixel_source, godot::String &why) 
 			release();
 			return false;
 		}
-		shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
+		shader_[pass] = rd_->shader_create_from_spirv(spirv, pass == BEAMS ? "chem optical pass: the beams" : pass == CORNERS ? "chem optical pass: the corners" : pass == BEAMS_GROUPS ? "chem optical pass: the beams, with groups" : pass == BEAMS_LEAN ? "chem optical pass: the beams, lean" : pass == BEAMS_GROUPS_LEAN ? "chem optical pass: the beams, lean, with groups" : pass == CORNERS_GROUPS ? "chem optical pass: the corners, with groups" : pass == RESAMPLE ? "chem optical pass: a view's change" : pass == METER ? "chem optical pass: the meter" : pass == EXPOSE ? "chem optical pass: the exposure" : "chem optical pass");
 		if (!shader_[pass].is_valid()) {
 			why = "the optical pass's shader was not created";
 			release();
@@ -557,6 +624,10 @@ void OpticsCompute::upload(const cg_optics &optics) {
 			to[i + 2] = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2]));
 			to[i + 3] = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
 		}
+		if (!left_.is_valid()) {
+			// (Stage 201) the lean pass's lists: their arguments, then a pixel's entry for every pixel of the screen
+			left_ = rd_->storage_buffer_create(static_cast<uint32_t>(32 + 16 * int64_t(LEFT_MOST)), godot::PackedByteArray(), RenderingDevice::STORAGE_BUFFER_USAGE_DISPATCH_INDIRECT);
+		}
 		if (!rects_.is_valid()) {
 			rects_ = rd_->storage_buffer_create(static_cast<uint32_t>(clipped.size()), clipped);
 		} else {
@@ -650,6 +721,7 @@ void OpticsCompute::upload(const cg_optics &optics) {
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 22, relay_);
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 23, exposure_); // (Stage 90)
 		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 24, rects_); // (Stage 96)
+		add(RenderingDevice::UNIFORM_TYPE_STORAGE_BUFFER, 25, left_); // (Stage 201)
 		for (int pass = 0; pass < PASSES; ++pass) {
 			if (uniforms_[pass].is_valid()) {
 				rd_->free_rid(uniforms_[pass]);
@@ -696,7 +768,23 @@ void OpticsCompute::run(double budget, bool again) {
 	const double now_s = static_cast<double>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count()) * 1e-6;
 	const float dt = again || last_frame_s_ < 0.0 ? 0.0f : static_cast<float>(std::clamp(now_s - last_frame_s_, 0.0, 0.1));
 	last_frame_s_ = now_s;
+	static const bool lean = std::getenv("LAB_LEAN") == nullptr || std::string(std::getenv("LAB_LEAN")) != "0";
+	if (lean) {
+		// (Stage 201) the lean pass's lists empty: no groups, one and one, nothing in them
+		static const uint32_t empty[8] = { 0, 1, 1, 0, 0, 1, 1, 0 };
+		godot::PackedByteArray bytes;
+		bytes.resize(sizeof empty);
+		std::memcpy(bytes.ptrw(), empty, sizeof empty);
+		rd_->buffer_update(left_, 0, sizeof empty, bytes);
+	}
 	const int64_t list = rd_->compute_list_begin();
+	const auto params_of = [&](int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept, int32_t rect, int32_t listed) {
+		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, listed };
+		godot::PackedByteArray push;
+		push.resize(sizeof params);
+		std::memcpy(push.ptrw(), &params, sizeof params);
+		return push;
+	};
 	const auto pass_over = [&](int pass, int32_t left, int32_t top, int32_t right, int32_t bottom, int32_t kept = -1, int32_t rect = 0) {
 		const Params params{ frame_, parity_, static_cast<float>(budget), static_cast<float>(WIDTH * HEIGHT), left, top, right, bottom, kept, stamp_, ray_points_, dt, { 1, 0, 0, 0 }, { 1, 0, 0, 0 }, { 0, 0, 0, 0 }, 0, room_level_, rect, 0 };
 		godot::PackedByteArray push;
@@ -724,8 +812,28 @@ void OpticsCompute::run(double budget, bool again) {
 	// costs 1.2 ms whatever they cover, so a rectangle cost 2.4 ms a frame in the order corners, pixels, corners,
 	// pixels; the tubes' scene (49 rectangles, a tube's one a footprint) 148 ms a frame while it settled, and 31 so.
 	// (The scene lists the rectangles of a complex first, so each kind of pass is two runs of one pipeline at most.)
-	for (int phase = 0; phase < 2; ++phase) {
+	// (Stage 201) and the pixels by the lean pass first, a pass without the tracer: a pixel it steps is stamped, and one
+	// whose step met the tracer it puts in a list; the full pass then runs over the lists alone, its pixels packed
+	// (LAB_LEAN=0: the full pass alone, over the rectangles)
+	bool any_grouped = false;
+	for (int phase = 0; phase < 3; ++phase) {
+		if (phase == 1 && !lean) {
+			continue;
+		}
 		rd_->compute_list_add_barrier(list);
+		if (phase == 2 && lean) {
+			for (int k = 0; k < 2; ++k) {
+				if (k == 1 && !any_grouped) {
+					continue;
+				}
+				const int pass = k == 0 ? BEAMS : BEAMS_GROUPS;
+				rd_->compute_list_bind_compute_pipeline(list, pipeline_[pass]);
+				rd_->compute_list_bind_uniform_set(list, uniforms_[pass], 0);
+				const godot::PackedByteArray push = params_of(0, 0, WIDTH, HEIGHT, -1, 0, 1);
+				rd_->compute_list_set_push_constant(list, push, static_cast<uint32_t>(push.size()));
+				rd_->compute_list_dispatch_indirect(list, left_, static_cast<uint32_t>(16 * k));
+			}
+		}
 		for (size_t i = 0; i + 3 < rectangles_.size(); i += 4) {
 			const int32_t left = std::max(0, static_cast<int32_t>(rectangles_[i])), top = std::max(0, static_cast<int32_t>(rectangles_[i + 1]));
 			const int32_t right = std::min(WIDTH, static_cast<int32_t>(rectangles_[i + 2])), bottom = std::min(HEIGHT, static_cast<int32_t>(rectangles_[i + 3]));
@@ -733,13 +841,18 @@ void OpticsCompute::run(double budget, bool again) {
 				continue;
 			}
 			const bool grouped = groups_ && i / 4 < rectangle_groups_.size() && rectangle_groups_[i / 4] != 0; // (Stage 114)
+			any_grouped = any_grouped || grouped;
+			if (phase == 2 && lean && i / 4 < static_cast<size_t>(RECTS_MOST)) {
+				continue; // (its pixels the lean pass left are in the lists)
+			}
 			if (phase == 0) {
 				pass_over(grouped ? CORNERS_GROUPS : CORNERS, left, top, right + 1, bottom + 1);
 			} else {
 				if (i / 4 >= static_cast<size_t>(RECTS_MOST)) {
 					rd_->compute_list_add_barrier(list); // (past the buffer's rectangles: by the pixel's stamp, as before)
 				}
-				pass_over(grouped ? BEAMS_GROUPS : BEAMS, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1, static_cast<int32_t>(i / 4));
+				const int beams = phase == 1 ? (grouped ? BEAMS_GROUPS_LEAN : BEAMS_LEAN) : (grouped ? BEAMS_GROUPS : BEAMS);
+				pass_over(beams, left, top, right, bottom, i / 4 < kept_base_.size() ? kept_base_[i / 4] : -1, static_cast<int32_t>(i / 4));
 			}
 		}
 	}

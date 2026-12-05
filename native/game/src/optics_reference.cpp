@@ -2122,6 +2122,8 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	f.budget = budget_;
 	f.keeping = keeping_;
 	f.sharing = sharing_;
+	f.splitting = splitting_;
+	f.lean_blind = lean_blind_;
 	f.asked = asked_;
 	f.ray_asked = ray_asked_;
 	f.beams_traced = beams_traced_;
@@ -2141,7 +2143,12 @@ void OpticsFrames::frame(const OpticsScene &scene) {
 	most_rays_ = f.most_rays;
 	corrections_ = f.corrections;
 	walls_ = f.walls;
+	lean_ = f.lean;
 	++frame_;
+}
+
+void OpticsFrames::state(int x, int y, double hist[4], double prox[4], double aux[4]) const {
+	core_->state(x, y, hist, prox, aux);
 }
 
 void OpticsFrames::colour(const OpticsScene &scene, int x, int y, double rgb[3]) const {
@@ -2240,6 +2247,34 @@ std::string check_O12(const OpticsFrames &frames, const OpticsScene &scene, int 
 	}
 	if (held != nullptr) {
 		*held = count;
+	}
+	return "";
+}
+
+std::string check_O36(const OpticsFrames &whole, const OpticsFrames &split, const OpticsScene &scene, int x0, int y0, int x1, int y1, int step) {
+	if (!shader::ready(scene)) {
+		return "O36: the scene is not ready";
+	}
+	for (int y = y0; y < y1; y += step) {
+		for (int x = x0; x < x1; x += step) {
+			double h0[4], p0[4], a0[4], h1[4], p1[4], a1[4], c0[3], c1[3];
+			whole.state(x, y, h0, p0, a0);
+			split.state(x, y, h1, p1, a1);
+			whole.colour(scene, x, y, c0);
+			split.colour(scene, x, y, c1);
+			bool same = true;
+			for (int k = 0; k < 4; ++k) {
+				same = same && h0[k] == h1[k] && p0[k] == p1[k] && a0[k] == a1[k];
+			}
+			for (int k = 0; k < 3; ++k) {
+				same = same && c0[k] == c1[k];
+			}
+			if (!same) {
+				char buffer[200];
+				std::snprintf(buffer, sizeof buffer, "O36: pixel (%d, %d) stepped by the lean pass is not as the full pass alone steps it", x, y);
+				return buffer;
+			}
+		}
 	}
 	return "";
 }

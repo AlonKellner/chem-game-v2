@@ -23,6 +23,7 @@
 //   vec4 shape_vec(int i)    each bending body's surfaces and how it lies (lab/optics_scene.hpp: the shapes)
 //   vec4 corner_vec(int i), void corner_put(int i, vec4 v)   the lattice of pixel corners (below: corners shared)
 //   vec4 kept_vec(int i), void kept_put(int i, vec4 v)       the record of the pixel being read (below: beams kept)
+//   bool lean_missed         (Stage 201) a lean step met what only the full pass does: kept_put then writes nothing
 //   vec4 image_vec(int i)    the images things emit by (lab/optics_scene.hpp: images; Stage 42, a screen's)
 //   vec4 anchor_vec(int which, int x, int y)   (OPTICS_RESAMPLE_PASS, or the reference's) a pixel's state at the
 //                            view the scene was made at before the view moved: its hist (0), prox (1), aux (2), or
@@ -133,6 +134,26 @@ OPTICS_THREAD bool range_fixed = false;
 // (Stage 61) the wall's table read: the wall as drawn (0), or behind glass (the second table, from the header's vec4
 // 5's w): a pixel within a body's outline reads it behind glass (path_of sets it), a bare one as drawn
 OPTICS_THREAD int wall_base = 0;
+
+// ---- the lean pass (GAME_SPEC §12.3, Stage 201)
+//
+// What a pass costs on the GPU follows how much there is in its shader a pixel could do, done or not (Stage 21): a
+// pixel that only re-colours its kept beams runs as slowly as one that traces, for the tracer's registers (measured,
+// Le Chatelier's bath seen close: 40 to 130 ms a re-colouring, 7 to 14 in a pass without the tracer). So the beams'
+// pixels are stepped first by a lean pass, this source compiled with OPTICS_LEAN_PASS: there whatever traces a ray or
+// reads the wall under a beam (ray_met, beam_trace, beam_cut, beam_correction, beam_fan) is a stub that says the step
+// missed. A step that missed writes nothing (its record's writes are held back from the miss on, and its state is not
+// stored), and the full pass, this source as ever, steps the pixel again: every choice in a step is the pixel's and
+// the frame's, so it is the step the full pass alone would have made. A step that did not miss is the full pass's
+// step, value for value (O36). On the CPU the lean step is asked at run time (OPTICS_LEAN_ASKED).
+#if defined(OPTICS_LEAN_PASS)
+const bool lean_pass = true;
+#elif defined(OPTICS_LEAN_ASKED)
+OPTICS_THREAD bool lean_pass = false;
+#else
+const bool lean_pass = false;
+#endif
+OPTICS_THREAD bool lean_blind = false; // (O36's self-test: a stub that does not say the step missed)
 vec4 wall_of(int i) {
 	return wall_vec(wall_base + i);
 } // (a sensor's continuation reads in the range it set, whatever the pass's)
@@ -4535,9 +4556,6 @@ OPTICS_THREAD bool ray_chained = false;
 // route and the rows it passes, and its reflections are not walked: a ray of a beam's corner, or one that finds where a
 // way changes. A call that says so as a constant is written out by the GPU's compiler without them.)
 RayMet ray_met(vec2 p, float nm, bool lit) {
-#ifdef OPTICS_RAY_HOOK
-	OPTICS_RAY_HOOK();
-#endif
 	RayMet r;
 	r.count = 0;
 	r.s0 = vec4(-1.0, 0.0, 1.0, 0.0);
@@ -4558,6 +4576,18 @@ RayMet ray_met(vec2 p, float nm, bool lit) {
 	r.bown = 0.0;
 	r.bslot = -1;
 	r.bstale = false;
+	if (lean_pass) {
+		// (Stage 201) the lean pass's stub: the step missed. What it gives is a ray that met nothing, every field set:
+		// the caller goes on with it until the step ends (on the GPU a field left unset is anything, an index among them)
+		lean_missed = true;
+		r.x = p.x;
+		r.y = p.y;
+		r.route = 0u;
+		return r;
+	}
+#ifdef OPTICS_RAY_HOOK
+	OPTICS_RAY_HOOK();
+#endif
 	int count = int(scene_vec(0).x);
 	float wall = scene_vec(2).x;
 	float gap = scene_vec(3).x;
@@ -5490,6 +5520,10 @@ Beam beam_trace(int kind, int side, vec2 p0, vec2 p1, vec2 p2, vec2 p3, vec2 pc,
 	b.ways = 1;
 	b.share = vec4(1.0);
 	b.span = vec2(1.0e30, -1.0e30);
+	if (lean_pass) {
+		lean_missed = true; // (Stage 201) the lean pass's stub: the step missed; what it gives is a beam with every field set
+		return b;
+	}
 	uint route = 0u;
 	int points = kind == 2 ? 1 : 5;
 	// (a whole pixel's beam over the whole spectrum, in a grating's first way: its corners are the lattice's)
@@ -5832,6 +5866,10 @@ vec4 between_weights(float g) {
 OPTICS_THREAD bool fan_quad = false;
 
 float beam_fan(Beam b, vec4 wa, vec4 wb, vec4 wp) {
+	if (lean_pass) {
+		lean_missed = lean_missed || !lean_blind;
+		return 0.0;
+	}
 	float ac = dot(b.cx, wa);
 	float bc = dot(b.cx, wb);
 	float yc = dot(b.cy, wp);
@@ -5929,7 +5967,7 @@ float wall_step(Beam b, vec4 wa, vec4 wb, vec4 wp) {
 		return kept_vec(walls_head + 1 + i / 4)[i % 4];
 	}
 #ifdef OPTICS_WALL_HOOK
-	if (fan_quad) {
+	if (fan_quad && !lean_pass) {
 		OPTICS_WALL_HOOK(); // (a fixed estimate's)
 	}
 #endif
@@ -6130,6 +6168,10 @@ float wall_point(vec2 at) {
 // another way, the wall is read where it lands: the band's point moves through the band with the frames, so
 // the mean over them is the band's.
 float beam_correction(Beam b, Path q, vec2 s, float nm0, float nm1, float nm, float g_lo, float g_hi) {
+	if (lean_pass) {
+		lean_missed = true;
+		return 0.0;
+	}
 	float half_size = 0.5 * q.size;
 	int way = ray_way;
 	if (b.ways == 1) {
@@ -6241,6 +6283,10 @@ vec3 beam_read(Beam b, float g_lo, float g_hi, float v_lo, float v_hi, int n, fl
 // toward the one at pb and gb. The last share of the way found to go the first one's way (x), and the first
 // found not to (y); both 1 where the two go one way.
 vec2 beam_cut(vec2 pa, float ga, vec2 pb, float gb) {
+	if (lean_pass) {
+		lean_missed = true;
+		return vec2(1.0, 1.0);
+	}
 	float lo = 0.0;
 	float hi = 1.0;
 	uint route = 0u;

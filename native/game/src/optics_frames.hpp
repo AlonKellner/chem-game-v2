@@ -56,10 +56,12 @@ struct OpticsFramesCore {
 		int number = 0;
 		double budget = 16.0;
 		bool keeping = true, sharing = true;
+		bool splitting = false, lean_blind = false; // (Stage 201) the lean pass's step first; (O36's self-test) its stub for the wall blind
 		double asked = 0.0, ray_asked = 0.0, beams_traced = 0.0, points = 0.0;
 		int64_t read = 0, rays = 0, most_rays = 0;
 		int64_t corrections = 0; // (Stage 167) the corrections' rays among them
 		int64_t walls = 0; // (Stage 201) the walls found under fixed estimates' steps, not read from a kept beam
+		int64_t lean = 0; // (Stage 201) the pixels the lean pass's step stepped
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)
