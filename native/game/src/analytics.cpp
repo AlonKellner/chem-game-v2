@@ -105,10 +105,13 @@ std::string clock(double seconds) {
 	return buffer;
 }
 
-Student analyse(std::string_view bundle, std::string file, const ScreenReplay::Prepare &prepare) {
+struct Reading::Impl {
+	std::string bundle;
+	ScreenReplay::Prepare prepare;
 	Student s;
-	s.file = std::move(file);
-	// what the replaying screen shows, read after each record it plays
+	SubmissionCheck check;
+	bool opened = false, finished = false;
+	// what the replaying screen showed, read after each record it plays
 	double last_s = 0.0, last_input_s = -1e300;
 	int64_t inputs = 0, checks = 0;
 	size_t notebook_seen = 0;
@@ -116,151 +119,265 @@ Student analyse(std::string_view bundle, std::string file, const ScreenReplay::P
 	size_t notices_seen = 0;
 	int step_now = -1;
 	TutorialView::State state_now = TutorialView::Running;
-	const auto each = [&](ScreenReplay &r) {
-		Ui &ui = r.ui();
-		const double now = r.seconds();
-		const int64_t ticks = ui.lab().ticks();
-		if (r.inputs() != inputs) {
-			inputs = r.inputs();
-			last_input_s = now;
+
+	void each(ScreenReplay &r, int64_t frame);
+	void at_end(ScreenReplay &r);
+	void refused(const std::string &why) {
+		Student out;
+		out.file = s.file;
+		out.why = why;
+		out.watchable = !check.journal().empty();
+		if (ScreenReplay *r = check.replay(); r != nullptr && !r->difference().empty()) {
+			out.differs_frame = r->frame();
 		}
-		if (now > last_s) {
-			if (now - last_input_s <= ACTIVE_WITHIN_S) {
-				s.active_s += now - last_s;
-			}
-			last_s = now;
-		}
-		// the tutorial's steps, as they are entered and left
-		if (const Tutorial *t = ui.tutorial()) {
-			const TutorialView &v = t->view();
-			if (v.step != step_now) {
-				if (!s.timeline.empty() && s.timeline.back().left_s < 0.0) {
-					s.timeline.back().left_s = now;
-					s.timeline.back().left_ticks = ticks;
-				}
-				step_now = v.step;
-				if (v.step < v.steps) {
-					s.timeline.push_back({ v.step, v.title, now, -1.0, ticks, -1, false });
-				}
-			}
-			if (v.state != state_now) {
-				state_now = v.state;
-				if (v.state == TutorialView::Failed) {
-					if (!s.timeline.empty()) {
-						s.timeline.back().failed = true;
-					}
-					s.events.push_back({ now, ticks, "failed", v.failure });
-				} else if (v.state == TutorialView::Complete) {
-					s.events.push_back({ now, ticks, "complete", "the tutorial complete" });
-				}
-			}
-		}
-		if (ui.report_checks_made() != checks) {
-			checks = ui.report_checks_made();
-			s.checks = static_cast<int>(checks);
-			s.events.push_back({ now, ticks, "check", "the report checked" });
-		}
-		// the notebook's first reading; the lab's warnings and dangers, each once
-		const LabView &view = ui.lab_view();
-		if (view.notebook.size() > notebook_seen) {
-			if (!s.first_reading_s) {
-				s.first_reading_s = now;
-				s.events.push_back({ now, ticks, "reading", "the notebook's first entry: " + view.notebook.back().label });
-			}
-			notebook_seen = view.notebook.size();
-		}
-		if (view.notices.size() != notices_seen) {
-			for (const Notice &n : view.notices) {
-				if (n.step < notice_step || (n.step == notice_step && n.ticks <= notice_ticks)) {
-					continue;
-				}
-				if (n.level >= Notice::Warning) {
-					s.events.push_back({ now, n.ticks, n.level == Notice::Danger ? "danger" : "warning", (n.item.empty() ? std::string() : n.item + ": ") + n.says });
-					++(n.level == Notice::Danger ? s.dangers : s.warnings);
-				}
-			}
-			if (!view.notices.empty()) {
-				notice_step = view.notices.back().step;
-				notice_ticks = view.notices.back().ticks;
-			}
-			notices_seen = view.notices.size();
-		}
-	};
-	// at the mark: the outcome
-	const auto at_end = [&](ScreenReplay &r) {
-		Ui &ui = r.ui();
-		s.screen_s = r.seconds();
-		s.lab_s = static_cast<double>(ui.lab().ticks()) / 6.0e7;
-		if (!s.timeline.empty() && s.timeline.back().left_s < 0.0 && state_now != TutorialView::Running) {
-			s.timeline.back().left_s = s.screen_s;
-			s.timeline.back().left_ticks = ui.lab().ticks();
-		}
-		if (const Tutorial *t = ui.tutorial()) {
-			const TutorialView &v = t->view();
-			s.tutorial = state_name(v.state);
-			s.step = v.step;
-			s.steps = v.steps;
-			s.failure = v.failure;
-		}
-		for (const Ui::Judged &j : ui.report_judged()) {
-			Item it;
-			it.label = j.student.label;
-			it.unit = j.student.unit;
-			it.prediction = j.student.prediction;
-			it.tolerance = j.tolerance;
-			it.relative = j.relative;
-			it.within = j.within;
-			it.checked = j.student.checked;
-			it.checked_within = j.student.within;
-			it.why = j.why;
-			if (!j.student.choices.empty()) {
-				for (size_t i = 0; i < j.student.choices.size(); ++i) {
-					if (i < j.student.picked.size() && j.student.picked[i]) {
-						it.answer += (it.answer.empty() ? "" : "; ") + j.student.choices[i];
-					}
-					if (i < j.held.size() && j.held[i]) {
-						it.holds += (it.holds.empty() ? "" : "; ") + j.student.choices[i];
-					}
-				}
-			} else {
-				it.answer = j.student.answer;
-				it.truth = j.truth;
-				if (j.truth && j.answer) {
-					it.distance = *j.answer - *j.truth;
-					if (*j.truth != 0.0) {
-						it.share = *it.distance / std::fabs(*j.truth);
-					}
-				}
-			}
-			s.within += it.within ? 1 : 0;
-			s.items.push_back(std::move(it));
-		}
-		const LabView &view = ui.lab_view();
-		s.notebook = static_cast<int>(view.notebook.size());
-		for (const NoteEntry &e : view.notebook) {
-			(e.quantity.item.empty() ? s.written : s.by_instruments) += 1;
-		}
-	};
-	SubmissionChecked checked;
-	std::string why;
-	s.verified = verify_submission(bundle, prepare, checked, why, each, at_end);
-	if (!s.verified) {
-		Student refused;
-		refused.file = s.file;
-		refused.why = why;
-		return refused;
+		s = std::move(out);
 	}
-	s.experiment = checked.experiment;
-	s.title = checked.title;
-	s.build = checked.build;
-	s.same_build = s.build == build_name();
-	for (const auto &[name, data] : checked.files) {
-		if (name == "journal.jsonl") {
-			read_journal(data, s);
+};
+
+// `frame`: the frames played before the record just replayed (what made what is seen): a replay sought there shows the
+// moment before it, and its next frame the moment itself (D12)
+void Reading::Impl::each(ScreenReplay &r, int64_t frame) {
+	Ui &ui = r.ui();
+	const double now = r.seconds();
+	const int64_t ticks = ui.lab().ticks();
+	if (r.inputs() != inputs) {
+		inputs = r.inputs();
+		last_input_s = now;
+	}
+	if (now > last_s) {
+		if (now - last_input_s <= ACTIVE_WITHIN_S) {
+			s.active_s += now - last_s;
+		}
+		last_s = now;
+	}
+	// the tutorial's steps, as they are entered and left
+	if (const Tutorial *t = ui.tutorial()) {
+		const TutorialView &v = t->view();
+		if (v.step != step_now) {
+			if (!s.timeline.empty() && s.timeline.back().left_s < 0.0) {
+				s.timeline.back().left_s = now;
+				s.timeline.back().left_ticks = ticks;
+			}
+			step_now = v.step;
+			if (v.step < v.steps) {
+				s.timeline.push_back({ v.step, v.title, now, -1.0, ticks, -1, false, frame });
+			}
+		}
+		if (v.state != state_now) {
+			state_now = v.state;
+			if (v.state == TutorialView::Failed) {
+				if (!s.timeline.empty()) {
+					s.timeline.back().failed = true;
+				}
+				s.events.push_back({ now, ticks, "failed", v.failure, frame });
+			} else if (v.state == TutorialView::Complete) {
+				s.events.push_back({ now, ticks, "complete", "the tutorial complete", frame });
+			}
 		}
 	}
-	std::stable_sort(s.events.begin(), s.events.end(), [](const Event &a, const Event &b) { return a.s < b.s; });
-	return s;
+	if (ui.report_checks_made() != checks) {
+		checks = ui.report_checks_made();
+		s.checks = static_cast<int>(checks);
+		s.events.push_back({ now, ticks, "check", "the report checked", frame });
+	}
+	// the notebook's first entry; the lab's warnings and dangers, each once
+	const LabView &view = ui.lab_view();
+	if (view.notebook.size() > notebook_seen) {
+		if (!s.first_reading_s) {
+			s.first_reading_s = now;
+			s.events.push_back({ now, ticks, "reading", "the notebook's first entry: " + view.notebook.back().label, frame });
+		}
+		notebook_seen = view.notebook.size();
+	}
+	if (view.notices.size() != notices_seen) {
+		for (const Notice &n : view.notices) {
+			if (n.step < notice_step || (n.step == notice_step && n.ticks <= notice_ticks)) {
+				continue;
+			}
+			if (n.level >= Notice::Warning) {
+				s.events.push_back({ now, n.ticks, n.level == Notice::Danger ? "danger" : "warning", (n.item.empty() ? std::string() : n.item + ": ") + n.says, frame });
+				++(n.level == Notice::Danger ? s.dangers : s.warnings);
+			}
+		}
+		if (!view.notices.empty()) {
+			notice_step = view.notices.back().step;
+			notice_ticks = view.notices.back().ticks;
+		}
+		notices_seen = view.notices.size();
+	}
+}
+
+// at the mark: the outcome
+void Reading::Impl::at_end(ScreenReplay &r) {
+	Ui &ui = r.ui();
+	s.screen_s = r.seconds();
+	s.lab_s = static_cast<double>(ui.lab().ticks()) / 6.0e7;
+	if (!s.timeline.empty() && s.timeline.back().left_s < 0.0 && state_now != TutorialView::Running) {
+		s.timeline.back().left_s = s.screen_s;
+		s.timeline.back().left_ticks = ui.lab().ticks();
+	}
+	if (const Tutorial *t = ui.tutorial()) {
+		const TutorialView &v = t->view();
+		s.tutorial = state_name(v.state);
+		s.step = v.step;
+		s.steps = v.steps;
+		s.failure = v.failure;
+	}
+	for (const Ui::Judged &j : ui.report_judged()) {
+		Item it;
+		it.label = j.student.label;
+		it.unit = j.student.unit;
+		it.prediction = j.student.prediction;
+		it.tolerance = j.tolerance;
+		it.relative = j.relative;
+		it.within = j.within;
+		it.checked = j.student.checked;
+		it.checked_within = j.student.within;
+		it.why = j.why;
+		if (!j.student.choices.empty()) {
+			for (size_t i = 0; i < j.student.choices.size(); ++i) {
+				if (i < j.student.picked.size() && j.student.picked[i]) {
+					it.answer += (it.answer.empty() ? "" : "; ") + j.student.choices[i];
+				}
+				if (i < j.held.size() && j.held[i]) {
+					it.holds += (it.holds.empty() ? "" : "; ") + j.student.choices[i];
+				}
+			}
+		} else {
+			it.answer = j.student.answer;
+			it.truth = j.truth;
+			if (j.truth && j.answer) {
+				it.distance = *j.answer - *j.truth;
+				if (*j.truth != 0.0) {
+					it.share = *it.distance / std::fabs(*j.truth);
+				}
+			}
+		}
+		s.within += it.within ? 1 : 0;
+		s.items.push_back(std::move(it));
+	}
+	const LabView &view = ui.lab_view();
+	s.notebook = static_cast<int>(view.notebook.size());
+	for (const NoteEntry &e : view.notebook) {
+		(e.quantity.item.empty() ? s.written : s.by_instruments) += 1;
+	}
+}
+
+Reading::Reading(std::string bundle, std::string file, ScreenReplay::Prepare prepare) : impl_(std::make_unique<Impl>()) {
+	impl_->bundle = std::move(bundle);
+	impl_->prepare = std::move(prepare);
+	impl_->s.file = std::move(file);
+}
+Reading::~Reading() = default;
+Reading::Reading(Reading &&) noexcept = default;
+Reading &Reading::operator=(Reading &&) noexcept = default;
+
+bool Reading::work(std::chrono::steady_clock::time_point deadline) {
+	Impl &m = *impl_;
+	if (m.finished) {
+		return false;
+	}
+	if (!m.opened) {
+		m.opened = true;
+		std::string why;
+		const bool ok = m.check.open(m.bundle, m.prepare, why);
+		m.bundle = std::string(); // (its entries are the check's now)
+		if (!ok) {
+			m.refused(why);
+			m.finished = true;
+			return false;
+		}
+	}
+	while (std::chrono::steady_clock::now() < deadline) {
+		const int64_t before = m.check.replay()->frame();
+		if (!m.check.step()) {
+			SubmissionChecked checked;
+			std::string why;
+			m.finished = true;
+			if (!m.check.finish(checked, why)) {
+				m.refused(why);
+				return false;
+			}
+			m.at_end(*m.check.replay());
+			Student &s = m.s;
+			s.verified = true;
+			s.watchable = true;
+			s.experiment = checked.experiment;
+			s.title = checked.title;
+			s.build = checked.build;
+			s.same_build = s.build == build_name();
+			for (const auto &[name, data] : checked.files) {
+				if (name == "journal.jsonl") {
+					read_journal(data, s);
+				}
+			}
+			std::stable_sort(s.events.begin(), s.events.end(), [](const Event &a, const Event &b) { return a.s < b.s; });
+			return false;
+		}
+		m.each(*m.check.replay(), before);
+	}
+	return true;
+}
+
+bool Reading::done() const {
+	return impl_->finished;
+}
+
+const Student &Reading::student() const {
+	return impl_->s;
+}
+
+const std::string &Reading::journal() const {
+	return impl_->check.journal();
+}
+
+Student analyse(std::string_view bundle, std::string file, const ScreenReplay::Prepare &prepare) {
+	Reading r{ std::string(bundle), std::move(file), prepare };
+	while (r.work(std::chrono::steady_clock::time_point::max())) {
+	}
+	return r.student();
+}
+
+Class::Class(ScreenReplay::Prepare prepare) : prepare_(std::move(prepare)) {}
+
+void Class::add(std::string name, std::string bundle) {
+	readings_.emplace_back(std::move(bundle), std::move(name), prepare_);
+}
+
+bool Class::work(double seconds) {
+	const auto deadline = seconds >= 1e9 ? std::chrono::steady_clock::time_point::max()
+										 : std::chrono::steady_clock::now() + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(seconds));
+	while (next_ < readings_.size()) {
+		if (readings_[next_].work(deadline)) {
+			return true; // (the deadline: on next frame)
+		}
+		if (!readings_[next_].done()) {
+			return true;
+		}
+		++next_;
+		if (std::chrono::steady_clock::now() >= deadline) {
+			return next_ < readings_.size();
+		}
+	}
+	return false;
+}
+
+size_t Class::read() const {
+	size_t n = 0;
+	for (const Reading &r : readings_) {
+		n += r.done() ? 1 : 0;
+	}
+	return n;
+}
+
+std::vector<Student> Class::students() const {
+	std::vector<Student> out;
+	for (const Reading &r : readings_) {
+		if (r.done()) {
+			out.push_back(r.student());
+		}
+	}
+	return out;
 }
 
 // ---- the class
