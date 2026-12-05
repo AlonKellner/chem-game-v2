@@ -220,6 +220,9 @@ auto Ui::Impl::author_press(float x, float y) -> bool {
 	if (!author.on) {
 		return false;
 	}
+	if (inspect_press(x, y)) {
+		return true; // (Stage 227) the inspector's
+	}
 	if (author_name_rect().has(x, y)) {
 		author.naming = true;
 		author.typed = author.name;
