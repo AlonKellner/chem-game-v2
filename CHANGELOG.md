@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 195; a gas may change by 6 % a step, held at 2 % under a pump and as a vapour over its liquid)
+## 0.206.1 (2026-12-05, Stage 195; a gas may change by 6 % a step, held at 2 % under a pump and as a vapour over its liquid)
 
 - `docs/TDD_195_GAS_SHARE_BY_READER.md` (GAME_SPEC §3; T-CORE-4; R-CORE-1). **A behaviour change: steps grow where
   a gas held them.** Stage 166's measures of a gas (its fraction in an open vessel, the whole gas in a closed one,
