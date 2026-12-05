@@ -920,6 +920,15 @@ bool Ui::strict() const {
 	return impl_->strict;
 }
 
+std::optional<std::pair<std::string, std::string>> Ui::experiment_files(std::string_view id) const {
+	for (const Impl::Experiment &e : impl_->catalogue) {
+		if (e.id == id && !e.bench.empty() && !e.tutorial.empty()) {
+			return std::pair{ e.bench, e.tutorial };
+		}
+	}
+	return std::nullopt;
+}
+
 bool Ui::experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
