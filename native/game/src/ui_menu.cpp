@@ -262,8 +262,8 @@ auto Ui::Impl::guided_commit(const json &command) -> bool {
 		return true;
 	}
 	std::string why;
-	std::unique_ptr<Lab> copy = Lab::load(lab->save(), why, lab->tables()); // (Stage 148)
-	if (!copy || !copy->command(command.dump(), why)) {
+	std::unique_ptr<Lab> copy = lab->copy(); // (Stage 148; Stage 188: a copy, not a save's text)
+	if (!copy->command(command.dump(), why)) {
 		return true; // refused by the lab itself: it says why
 	}
 	TutorialScreen after = screen_now();

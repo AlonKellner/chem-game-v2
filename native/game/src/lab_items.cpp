@@ -3,7 +3,84 @@
 #include "lab/reasons.hpp"
 #include "state_tables.hpp"
 
+#include <bit>
+#include <map>
+
 namespace lab {
+
+// ------------------------------------------------------------- supplies' templates as patterns (Stage 188)
+
+namespace {
+
+std::atomic<uint64_t> patterns_built{ 0 };
+
+void put_u64(std::string &out, uint64_t v) {
+	out.append(reinterpret_cast<const char *>(&v), sizeof v);
+}
+void put_double(std::string &out, double v) {
+	put_u64(out, std::bit_cast<uint64_t>(v));
+}
+
+} // namespace
+
+uint64_t supply_templates_built() {
+	return patterns_built.load();
+}
+
+auto Lab::Impl::tables_key() const -> std::string {
+	std::string out;
+	put_u64(out, static_cast<uint64_t>(reinterpret_cast<uintptr_t>(own_table)));
+	put_u64(out, own_reactions.size());
+	for (const Reaction &r : own_reactions) {
+		put_u64(out, r.id().size());
+		out.append(r.id());
+		const Kinetics &k = r.kinetics();
+		put_u64(out, static_cast<uint64_t>(k.law));
+		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.in.index)));
+		put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(k.driver.index)));
+		for (const double v : { k.prefactor, k.activation, k.nucleation, k.nucleation_order, k.driver_order, k.secondary, k.secondary_order, k.nucleation_barrier }) {
+			put_double(out, v);
+		}
+		put_u64(out, r.terms().size());
+		for (const Term &t : r.terms()) {
+			put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(t.species.index)));
+			put_u64(out, static_cast<uint64_t>(static_cast<uint32_t>(t.nu)));
+		}
+	}
+	return out;
+}
+
+auto Lab::Impl::pattern_of(const json &alone, const std::string &key, std::string &why) const -> std::shared_ptr<const Pattern> {
+	// the process's patterns by their tables and their bench, each kept while a lab holds it
+	static std::mutex guard;
+	static std::map<std::string, std::weak_ptr<const Pattern>> kept;
+	const std::string text = alone.dump();
+	const std::string whole = key + '\0' + text;
+	{
+		const std::lock_guard<std::mutex> lock(guard);
+		const auto at = kept.find(whole);
+		if (at != kept.end()) {
+			if (std::shared_ptr<const Pattern> held = at->second.lock()) {
+				return held;
+			}
+		}
+	}
+	std::unique_ptr<Lab> built = Lab::build(text, why, tables());
+	if (!built) {
+		return nullptr;
+	}
+	auto pattern = std::make_shared<Pattern>();
+	pattern->lab = std::move(built);
+	patterns_built.fetch_add(1);
+	const std::lock_guard<std::mutex> lock(guard);
+	std::weak_ptr<const Pattern> &slot = kept[whole];
+	if (std::shared_ptr<const Pattern> other = slot.lock()) {
+		return other; // (built meanwhile on another thread: one is kept)
+	}
+	slot = pattern;
+	std::erase_if(kept, [](const auto &entry) { return entry.second.expired(); });
+	return pattern;
+}
 
 auto Lab::Impl::find_supply(std::string_view id) const -> int {
 	for (size_t s = 0; s < supplies.size(); ++s) {
@@ -38,7 +115,9 @@ auto Lab::Impl::take(size_t s, std::string &why) -> int {
 	if (!boundary(why)) {
 		return -1;
 	}
-	Impl &t = *sup.made->impl_;
+	const Impl &t = *sup.made->lab->impl_; // (Stage 188: shared, only read)
+	// (Stage 188) its items' caches are filled by a view of it on another thread: read under the same lock
+	const std::lock_guard<std::mutex> viewing(sup.made->viewing);
 	const int ti = t.find(sup.id);
 	if (ti < 0) {
 		why = refuse("supply_has_no_template", "the supply \"{id}\" has no template", { { "id", sup.id } });
