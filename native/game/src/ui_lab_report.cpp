@@ -45,16 +45,12 @@ std::string held(const ItemView &item) {
 		}
 		out += (out.empty() ? "" : ", ") + spaced(s.species) + " " + grams(s.g);
 	}
-	return out;
+	return out.empty() ? "(empty)" : out;
 }
 
-} // namespace
-
-doc::Document Ui::lab_report() const {
-	impl_->collect();
-	const Impl &m = *impl_;
+Document report_of(const Ui::Impl &m) {
 	const LabView &view = m.view;
-	const Impl::Experiment *experiment = m.shown_k >= 0 && m.shown_k < static_cast<int>(m.catalogue.size()) ? &m.catalogue[static_cast<size_t>(m.shown_k)] : nullptr;
+	const Ui::Impl::Experiment *experiment = m.shown_k >= 0 && m.shown_k < static_cast<int>(m.catalogue.size()) ? &m.catalogue[static_cast<size_t>(m.shown_k)] : nullptr;
 	const std::vector<ProcedureEntry> procedure = m.procedure();
 	Document d;
 	d.title = experiment != nullptr ? experiment->title : std::string("A lab report");
@@ -233,6 +229,17 @@ doc::Document Ui::lab_report() const {
 		}
 	}
 	return d;
+}
+
+} // namespace
+
+doc::Document Ui::lab_report() const {
+	impl_->collect();
+	return impl_->lab_report();
+}
+
+doc::Document Ui::Impl::lab_report() const {
+	return report_of(*this);
 }
 
 } // namespace lab

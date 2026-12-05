@@ -249,6 +249,10 @@
             "save_sha256": {
               "description": "its save's SHA-256",
               "type": "string"
+            },
+            "by": {
+              "description": "(Stage 205) \"submit\": the notebook's press made it (a replaying screen makes it itself)",
+              "type": "string"
             }
           },
           "required": [

@@ -1048,6 +1048,7 @@ const Object &journal_record() {
 		.keys = {
 			K("digest", STRING).req().d("the lab's digest"),
 			K("save_sha256", STRING).req().d("its save's SHA-256"),
+			K("by", STRING).d("(Stage 205) \"submit\": the notebook's press made it (a replaying screen makes it itself)"),
 		} };
 	// (Stage 200) the screen's layer: an input, frames, the screen's work where a screen replay begins
 	static const Object in{ .name = "in",

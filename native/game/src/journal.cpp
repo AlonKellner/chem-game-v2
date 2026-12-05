@@ -239,8 +239,11 @@ void Journal::checkpoint(const Lab &lab, std::string_view screen, std::string_vi
 	line(r.dump());
 }
 
-void Journal::mark(const Lab &lab) {
+void Journal::mark(const Lab &lab, std::string_view by) {
 	json r{ { "r", "mark" }, { "digest", lab.digest() }, { "save_sha256", sha256_of(lab.save()) } };
+	if (!by.empty()) {
+		r["by"] = by; // (Stage 205) "submit": the notebook's, which a replaying screen makes itself
+	}
 	const std::lock_guard<std::mutex> hold(mutex_);
 	flush_run();
 	flush_frames();

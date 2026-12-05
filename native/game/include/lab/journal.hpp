@@ -53,7 +53,7 @@ public:
 	// the screen's work as it stands (chem-screen/1, JSON): where a screen replay begins
 	void screen(std::string_view screen_json, std::string_view frame = {});
 	// the lab's digest and its save's SHA-256: what the journal ends at
-	void mark(const Lab &lab);
+	void mark(const Lab &lab, std::string_view by = {}); // (Stage 205) by: "submit", the notebook's press
 
 	// the text written since the last take (all of it, the first time)
 	std::string take();

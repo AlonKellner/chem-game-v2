@@ -92,8 +92,10 @@ func test_the_lab_journal_is_written_as_it_is_played() -> void:
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute("user://journals-test")
 
-func _journalling(folder: String) -> ChemLab:
+func _journalling(folder: String, settings := "") -> ChemLab:
 	var lab := ChemLab.new()
+	lab.settings_path = settings # (Stage 205: read as it is readied)
+	lab.dialogs = false
 	lab.tutorial_path = ""
 	lab.experiments_path = ""
 	lab.progress_path = ""
@@ -124,6 +126,61 @@ func _done_something(lab: ChemLab) -> void: # a flask out on the bench: a comman
 	lab.pointer(b.x, b.y, false)
 	for i in 20:
 		lab.frame(1.0 / 60.0)
+
+func test_a_submission_is_written_and_its_journal_kept_unasked_and_the_formats_remembered() -> void:
+	# (Stage 205, GAME_SPEC §13.9) the notebook's "submit": the bundle (a zip) written (no dialog here: user://submissions);
+	# the run's journal kept without the closing question; the export panel's formats kept in the settings
+	var folder := "user://journals-submit-test"
+	var settings := "user://settings-test.json"
+	_clear(folder)
+	DirAccess.remove_absolute(settings)
+	var lab := _journalling(folder, settings)
+	await wait_process_frames(2)
+	_done_something(lab)
+	for what in ["notebook", "notebook:export", "notebook:format:tex", "notebook:save"]:
+		_click_on(lab, what)
+		lab.frame(1.0 / 60.0)
+	var kept: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(settings))
+	assert_eq(kept["export_formats"], "html,md,csv,json,svg", "LaTeX unticked, and remembered")
+	var saved := lab.exports_folder()
+	for name in ["lab-report.html", "lab-report.md", "notebook.csv"]:
+		assert_true(FileAccess.file_exists(saved.path_join(name)), name + " saved")
+	assert_false(FileAccess.file_exists(saved.path_join("lab-report.tex")), "not the format unticked")
+	_click_on(lab, "notebook:submit")
+	lab.frame(1.0 / 60.0)
+	var zip := lab.submission_path()
+	assert_string_starts_with(zip, "user://submissions/")
+	var bytes := FileAccess.get_file_as_bytes(zip)
+	assert_eq(bytes.slice(0, 4), PackedByteArray([0x50, 0x4B, 0x03, 0x04]), "a zip")
+	var reader := ZIPReader.new()
+	assert_eq(reader.open(zip), OK)
+	var names := reader.get_files()
+	for name in ["manifest.json", "journal.jsonl", "lab-report.html", "lab-report.md", "lab-report.tex", "resume.json"]:
+		assert_has(names, name)
+	reader.close()
+	var journal := lab.journal_path()
+	lab.close_asked()
+	assert_false(lab.asking(), "a submitted run's journal is not asked about")
+	assert_true(FileAccess.file_exists(journal.trim_suffix(".part")), "kept")
+	remove_child(lab)
+	lab.free()
+	# a host opened again saves the formats the player left
+	var again := _journalling("", settings)
+	await wait_process_frames(2)
+	for what in ["notebook", "notebook:export", "notebook:save"]:
+		_click_on(again, what)
+	again.frame(1.0 / 60.0)
+	var later := again.exports_folder()
+	assert_ne(later, saved)
+	assert_true(FileAccess.file_exists(later.path_join("lab-report.html")))
+	assert_false(FileAccess.file_exists(later.path_join("lab-report.tex")), "LaTeX still unticked")
+	remove_child(again)
+	again.free()
+	_clear(folder)
+	_clear(saved)
+	_clear(later)
+	DirAccess.remove_absolute(zip)
+	DirAccess.remove_absolute(settings)
 
 func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -> void:
 	# (Stage 200, GAME_SPEC §13.9) a run in which nothing was done: not asked about, its journal discarded
@@ -418,8 +475,9 @@ func test_the_debug_panels_export_is_written_to_user_saves() -> void:
 	DirAccess.remove_absolute(path)
 
 func test_the_notebooks_export_is_written_to_a_folder_of_its_own() -> void:
-	# (Stage 145, GAME_SPEC §13.9) the notebook's three files at least, as the game gave them (a byte-order mark first)
-	for what in ["notebook", "notebook:export"]:
+	# (Stage 145, GAME_SPEC §13.9) the notebook's three files at least, as the game gave them (a byte-order mark first);
+	# (Stage 205) the formats chosen in its panel, then "save to..." (no dialog here: a folder of user://)
+	for what in ["notebook", "notebook:export", "notebook:save"]:
 		var at := _lab.locate(what)
 		assert_ne(at, Vector2(-1, -1), what + " is on the screen")
 		_lab.pointer(at.x, at.y, true)

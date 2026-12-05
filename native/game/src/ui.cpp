@@ -1662,6 +1662,9 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		if (name.rfind("calc:field:", 0) == 0 && std::atoi(name.c_str() + 11) >= static_cast<int>(m.calc_fields_of().size())) {
 			return false;
 		}
+		if ((name.rfind("format:", 0) == 0 || name == "save" || name == "export:panel") && !m.export_open) {
+			return false; // (Stage 205) the export panel's, while it is open
+		}
 		return m.notebook_open && m.notebook_tab == tab && centre(Impl::notebook_rect(name));
 	}
 	if (after("record:", rest)) {

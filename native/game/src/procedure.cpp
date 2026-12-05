@@ -49,12 +49,12 @@ constexpr const char *VESSEL_KEYS[] = { "from", "to", "item", "vessel", "over", 
 
 // kinds of command moved by hand a frame at a time, or set again and again: like ones in a row, naming the same
 // things, are one step (the last's values)
-bool continuous(const std::string &kind, const json &c) {
+bool continuous(const std::string &verb, const json &c) {
 	static const char *const KINDS[] = { "plunger", "set", "tune", "thermal", "frame", "probe", "valve", "holder", "move", "supply", "divider", "cap" };
-	if (kind == "pour") {
+	if (verb == "pour") {
 		return c.contains("rate");
 	}
-	return std::any_of(std::begin(KINDS), std::end(KINDS), [&](const char *k) { return kind == k; });
+	return std::any_of(std::begin(KINDS), std::end(KINDS), [&](const char *k) { return verb == k; });
 }
 
 // the same things named (every string the command holds)
@@ -117,15 +117,15 @@ doc::Runs moved(const ProcedureEntry::Held *before, const ProcedureEntry::Held *
 
 // a command's own words (a step that is not merged with another)
 doc::Runs worded(const json &c) {
-	const std::string kind = str(c, "do");
+	const std::string verb = str(c, "do");
 	const auto n = [&](const char *key) { return name(str(c, key)); };
-	if (kind == "take") {
+	if (verb == "take") {
 		return { text("took "), n("supply"), text(c.contains("at") ? " onto the bench" : " into Storage") };
 	}
-	if (kind == "place") {
+	if (verb == "place") {
 		return { text("set "), n("item"), text(" on the bench") };
 	}
-	if (kind == "move") {
+	if (verb == "move") {
 		doc::Runs r{ text("moved ") };
 		const json &items = c.value("items", json::array());
 		for (size_t i = 0; i < items.size(); ++i) {
@@ -134,91 +134,91 @@ doc::Runs worded(const json &c) {
 		}
 		return r;
 	}
-	if (kind == "stow") {
+	if (verb == "stow") {
 		return { text("put "), n("item"), text(" away in Storage") };
 	}
-	if (kind == "trash") {
+	if (verb == "trash") {
 		return { text("threw "), n("item"), text(" away") };
 	}
-	if (kind == "empty_trash") {
+	if (verb == "empty_trash") {
 		return { text("emptied the trash") };
 	}
-	if (kind == "restore") {
+	if (verb == "restore") {
 		return { text("took "), n("item"), text(" back from the trash") };
 	}
-	if (kind == "part") {
+	if (verb == "part") {
 		return { text("set out a " + str(c, "kind") + " "), n("id") };
 	}
-	if (kind == "scrap") {
+	if (verb == "scrap") {
 		return { text("put "), n("part"), text(" away") };
 	}
-	if (kind == "sense") {
+	if (verb == "sense") {
 		return { text("set "), n("part"), text(" to read "), n("item") };
 	}
-	if (kind == "unsense") {
+	if (verb == "unsense") {
 		return { text("stopped "), n("part"), text(" reading") };
 	}
-	if (kind == "wire" || kind == "unwire") {
-		return { text(kind == "wire" ? "wired " : "unwired "), n("from"), text(kind == "wire" ? " to " : " from "), n("to") };
+	if (verb == "wire" || verb == "unwire") {
+		return { text(verb == "wire" ? "wired " : "unwired "), n("from"), text(verb == "wire" ? " to " : " from "), n("to") };
 	}
-	if (kind == "lead" || kind == "unlead") {
-		return { text(kind == "lead" ? "joined " : "took the lead from "), n("a"), text(kind == "lead" ? " and " : " to "), n("b"), text(kind == "lead" ? " by a lead" : "") };
+	if (verb == "lead" || verb == "unlead") {
+		return { text(verb == "lead" ? "joined " : "took the lead from "), n("a"), text(verb == "lead" ? " and " : " to "), n("b"), text(verb == "lead" ? " by a lead" : "") };
 	}
-	if (kind == "reset") {
+	if (verb == "reset") {
 		return { text("reset "), n("timer") };
 	}
-	if (kind == "ack") {
+	if (verb == "ack") {
 		return { text("silenced "), n("alarm") };
 	}
-	if (kind == "light") {
+	if (verb == "light") {
 		return { text("lit "), n("burner") };
 	}
-	if (kind == "snuff") {
+	if (verb == "snuff") {
 		return { text("put out "), n("burner") };
 	}
-	if (kind == "valve") {
+	if (verb == "valve") {
 		return { text("set the gas of "), n("burner"), text(" to " + (num(c, "to") ? printed("%.0f%%", *num(c, "to") * 100.0) : str(c, "to"))) };
 	}
-	if (kind == "weigh") {
+	if (verb == "weigh") {
 		return { text("weighed "), n("vessel"), text(" on "), n("balance") };
 	}
-	if (kind == "unweigh") {
+	if (verb == "unweigh") {
 		return { text("took the load off "), n("balance") };
 	}
-	if (kind == "tare") {
+	if (verb == "tare") {
 		return { text("tared "), n("balance") };
 	}
-	if (kind == "insert") {
+	if (verb == "insert") {
 		return { text("put "), n("cuvette"), text(" in "), n("spectrophotometer") };
 	}
-	if (kind == "remove") {
+	if (verb == "remove") {
 		return { text("took the cuvette out of "), n("spectrophotometer") };
 	}
-	if (kind == "tune") {
+	if (verb == "tune") {
 		return { text("set "), n("spectrophotometer"), text(" to " + printed("%.0f nm", num(c, "nm").value_or(0.0))) };
 	}
-	if (kind == "holder") {
+	if (verb == "holder") {
 		return { text("set the holder of "), n("spectrophotometer"), text(" to " + printed("%.1f °C", num(c, "celsius").value_or(0.0))) };
 	}
-	if (kind == "blank") {
+	if (verb == "blank") {
 		return { text("blanked "), n("spectrophotometer") };
 	}
-	if (kind == "flame_test") {
+	if (verb == "flame_test") {
 		return { text("held a sample of "), n("from"), text(" in the flame of "), n("burner") };
 	}
-	if (kind == "divider") {
+	if (verb == "divider") {
 		return { text(flag(c, "on", true) ? "put the divider into " : "took the divider out of "), n("vessel") };
 	}
-	if (kind == "cap") {
+	if (verb == "cap") {
 		return { text("set the cap of "), n("item"), text(" to " + printed("%.0f%%", num(c, "to").value_or(0.0) * 100.0) + " open") };
 	}
-	if (kind == "stand") {
+	if (verb == "stand") {
 		return { text("stood "), n("item"), text(" in "), n("in") };
 	}
-	if (kind == "bridge") {
+	if (verb == "bridge") {
 		return { text("set the bridge "), n("item"), text(" between "), n("from"), text(" and "), n("to") };
 	}
-	if (kind == "supply") {
+	if (verb == "supply") {
 		doc::Runs r{ text("set "), n("item"), text(" to") };
 		if (num(c, "volts")) {
 			r.push_back(text(" " + printed("%.3g V", *num(c, "volts"))));
@@ -228,22 +228,22 @@ doc::Runs worded(const json &c) {
 		}
 		return r;
 	}
-	if (kind == "attach") {
+	if (verb == "attach") {
 		return { text("attached "), n("item"), text(" to "), n("to") };
 	}
-	if (kind == "detach") {
+	if (verb == "detach") {
 		return { text("detached "), n("item") };
 	}
-	if (kind == "plunger") {
+	if (verb == "plunger") {
 		return { text("moved the plunger of "), n("item"), text(num(c, "ml") ? " to " + amount_ml(*num(c, "ml")) : std::string()) };
 	}
-	if (kind == "tube") {
+	if (verb == "tube") {
 		return { text("joined "), n("item"), text(" to "), n("to"), text(" by a tube") };
 	}
-	if (kind == "untube") {
+	if (verb == "untube") {
 		return { text("took the tube "), n("tubing"), text(" off "), n("item") };
 	}
-	if (kind == "note") {
+	if (verb == "note") {
 		doc::Runs r{ text("noted "), emph(str(c, "label")) };
 		if (num(c, "value")) {
 			r.push_back(text(": "));
@@ -251,23 +251,23 @@ doc::Runs worded(const json &c) {
 		}
 		return r;
 	}
-	if (kind == "record") {
+	if (verb == "record") {
 		return { text("recorded "), emph(str(c, "label").empty() ? str(c, "what") : str(c, "label")), text(" (the " + str(c, "what") + " of "), n("item"), text(")") };
 	}
-	if (kind == "erase") {
+	if (verb == "erase") {
 		return { text("erased a notebook entry") };
 	}
-	if (kind == "wait") {
+	if (verb == "wait") {
 		return { text("waited " + duration(num(c, "seconds").value_or(0.0))) };
 	}
-	if (kind == "wait_until") {
+	if (verb == "wait_until") {
 		return { text("waited until "), text(str(c, "rings").empty() ? "a condition held" : str(c, "rings") + " rang") };
 	}
-	if (kind == "fill") {
+	if (verb == "fill") {
 		return { text("filled "), n("item"), text(" from "), n("from") };
 	}
 	// every other command: its kind and what it names, so none is lost
-	doc::Runs r{ text(kind) };
+	doc::Runs r{ text(verb) };
 	bool first = true;
 	for (const auto &[key, value] : c.items()) {
 		if (key == "do") {
@@ -288,12 +288,12 @@ doc::Runs procedure_worded(std::string_view command_json) {
 
 bool procedure_reads(std::string_view command_json) {
 	const json c = parsed(command_json);
-	const std::string kind = str(c, "do");
+	const std::string verb = str(c, "do");
 	static const char *const READS[] = { "pour", "tip", "fill", "hold", "invert", "unpour", "under", "undrain", "cap" };
-	if (kind == "pour" && c.contains("rate")) {
+	if (verb == "pour" && c.contains("rate")) {
 		return false; // (a hand's pour: read at its hold and its end)
 	}
-	return std::any_of(std::begin(READS), std::end(READS), [&](const char *k) { return kind == k; });
+	return std::any_of(std::begin(READS), std::end(READS), [&](const char *k) { return verb == k; });
 }
 
 std::vector<ProcedureEntry::Held> procedure_held(std::string_view command_json, const Lab &lab) {
@@ -344,12 +344,12 @@ void procedure_add(std::vector<ProcedureEntry> &procedure, ProcedureEntry entry)
 		ProcedureEntry &last = procedure.back();
 		if (last.ok == entry.ok) {
 			const json a = parsed(last.command), b = parsed(entry.command);
-			const std::string kind = str(b, "do");
+			const std::string verb = str(b, "do");
 			const bool again = last.command == entry.command && last.reason == entry.reason;
-			if (again || (entry.ok && str(a, "do") == kind && continuous(kind, b) && same_names(a, b))) {
+			if (again || (entry.ok && str(a, "do") == verb && continuous(verb, b) && same_names(a, b))) {
 				last.until = entry.ticks;
 				++last.count;
-				if (kind != "pour") {
+				if (verb != "pour") {
 					last.command = entry.command; // (a setting: its last value)
 				}
 				for (const ProcedureEntry::Held &h : entry.held) {
@@ -457,19 +457,19 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 			continue; // (refusals: the report's appendix)
 		}
 		const json c = parsed(e.command);
-		const std::string kind = str(c, "do");
-		if (kind == "hold" || kind == "invert") {
+		const std::string verb = str(c, "do");
+		if (verb == "hold" || verb == "invert") {
 			begin("pour:" + str(c, "item"), e, {}, str(c, "over"));
 			continue;
 		}
-		if (kind == "pour" && c.contains("rate")) {
+		if (verb == "pour" && c.contains("rate")) {
 			const auto it = open.find("pour:" + str(c, "from"));
 			if (it != open.end()) {
 				it->second.poured = true;
 			}
 			continue;
 		}
-		if (kind == "unpour") {
+		if (verb == "unpour") {
 			const std::string item = str(c, "item");
 			const auto it = open.find("pour:" + item);
 			if (it != open.end()) {
@@ -487,9 +487,9 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 			}
 			continue;
 		}
-		if (kind == "pour" || kind == "tip") {
+		if (verb == "pour" || verb == "tip") {
 			const std::string from = str(c, "from");
-			doc::Runs r{ text(kind == "pour" ? "poured " : "tipped ") };
+			doc::Runs r{ text(verb == "pour" ? "poured " : "tipped ") };
 			const doc::Runs amount = moved(held_of(e, from), held_of(e, from));
 			if (amount.empty() && flag(c, "all", false)) {
 				r.push_back(text("all of "));
@@ -510,20 +510,20 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 			{ "under", "of", "undrain", "drained " }, { "log", "label", "unlog", "logged " } };
 		bool spanned = false;
 		for (const Spanned &s : SPANS) {
-			const bool starts = kind == s.kind && (s.off[0] != '\0' || flag(c, "on", true));
-			const bool ends = (s.off[0] != '\0' && kind == s.off) || (s.off[0] == '\0' && kind == s.kind && !flag(c, "on", true));
+			const bool starts = verb == s.kind && (s.off[0] != '\0' || flag(c, "on", true));
+			const bool ends = (s.off[0] != '\0' && verb == s.off) || (s.off[0] == '\0' && verb == s.kind && !flag(c, "on", true));
 			if (!starts && !ends) {
 				continue;
 			}
 			spanned = true;
-			const std::string key = std::string(s.kind) + ":" + str(c, s.key);
+			const std::string key = std::string(s.verb) + ":" + str(c, s.key);
 			if (starts) {
 				doc::Runs r{ text(s.verb) };
-				if (std::string(s.kind) == "heat") {
+				if (std::string(s.verb) == "heat") {
 					r.insert(r.end(), { name(str(c, "vessel")), text(" on "), name(str(c, "burner")) });
-				} else if (std::string(s.kind) == "under") {
+				} else if (std::string(s.verb) == "under") {
 					r.insert(r.end(), { name(str(c, "of")), text(" into "), name(str(c, "item")) });
-				} else if (std::string(s.kind) == "log") {
+				} else if (std::string(s.verb) == "log") {
 					r.insert(r.end(), { emph(str(c, "label").empty() ? str(c, "what") : str(c, "label")), text(" (the " + str(c, "what") + " of "), name(str(c, "item")), text(")") });
 				} else {
 					r.push_back(name(str(c, s.key)));
@@ -534,7 +534,7 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 				if (it != open.end()) {
 					ProcedureLine &l = lines[it->second.line];
 					l.to = e.until;
-					if (std::string(s.kind) == "under") {
+					if (std::string(s.verb) == "under") {
 						const doc::Runs amount = moved(held_of(*it->second.begun, str(c, "of")), held_of(e, str(c, "of")));
 						if (!amount.empty()) {
 							l.runs.insert(l.runs.begin() + 1, amount.begin(), amount.end());
@@ -546,20 +546,20 @@ std::vector<ProcedureLine> procedure_lines(const std::vector<ProcedureEntry> &pr
 			}
 			break;
 		}
-		if (spanned || kind == "goal" || kind == "ungoal" || kind == "submit") {
+		if (spanned || verb == "goal" || verb == "ungoal" || verb == "submit") {
 			continue; // (the report's answers: its own section)
 		}
 		// a supply taken and set on the bench at once: one step
-		if (kind == "place" && !lines.empty() && last_taken_line + 1 == lines.size() && last_taken == str(c, "item")) {
+		if (verb == "place" && !lines.empty() && last_taken_line + 1 == lines.size() && last_taken == str(c, "item")) {
 			lines.back().runs = { text("took "), name(last_taken), text(" from the cabinet onto the bench") };
 			last_taken.clear();
 			continue;
 		}
-		last_taken = kind == "take" && !c.contains("at") ? str(c, "supply") : std::string();
+		last_taken = verb == "take" && !c.contains("at") ? str(c, "supply") : std::string();
 		last_taken_line = lines.size();
 		lines.push_back({ e.ticks, e.until, worded(c) });
 		dropped.push_back(false);
-		if (kind == "fill") {
+		if (verb == "fill") {
 			const ProcedureEntry::Held *h = held_of(e, str(c, "item"));
 			if (h != nullptr && h->after_ml - h->before_ml >= 0.0005) {
 				lines.back().runs.push_back(text(" (" + amount_ml(h->after_ml - h->before_ml) + ")"));
