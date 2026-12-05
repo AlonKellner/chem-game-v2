@@ -954,7 +954,8 @@ def main(argv):
             os.remove(CACHE)
         return 0
     if argv[0] == "ctest" and len(argv) >= 2:
-        jobs, regex, args = os.cpu_count() or 4, None, argv[2:]
+        # (Stage 210) the slots its run holds (tools/slots.py, a gate's), else every core
+        jobs, regex, args = int(os.environ.get("SLOTS_HELD") or 0) or os.cpu_count() or 4, None, argv[2:]
         limits, budget, cover, local = [], 0.0, False, 0.0
         plan_out, shards, cores, plan_in, index, results_out = None, 0, 3, None, None, None
         while args:
