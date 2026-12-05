@@ -181,7 +181,7 @@ ItemDebug Lab::debug(const std::string &id) const {
 		if (m.layered(x)) {
 			ItemView layered;
 			m.layers_into(x, layered);
-			std::string fact = text_of("layered, %d layers from the top:", static_cast<int>(layered.layers.size()));
+			std::string fact = text_of("layered, %.0f layers from the top:", static_cast<double>(layered.layers.size()));
 			for (const LayerView &l : layered.layers) {
 				fact += text_of(" %.2f mL", l.liquid_ml) + text_of(" at %.1f C;", l.celsius);
 			}

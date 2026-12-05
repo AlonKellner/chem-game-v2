@@ -217,7 +217,7 @@ auto Lab::Impl::fill_tubing(int index, std::span<const TubingFill> fills, std::s
 		stretches.push_back(Stretch{ length - at, SpeciesId{} });
 	}
 	if (stretches.size() + 1 > tube.cells.size()) {
-		why = text_of("a tubing holds at most %d stretches", static_cast<int>(tube.cells.size()) - 1);
+		why = text_of("a tubing holds at most %.0f stretches", static_cast<double>(tube.cells.size()) - 1.0);
 		return false;
 	}
 	std::vector<double> spans(tube.cells.size(), 0.0);

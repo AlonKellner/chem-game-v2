@@ -127,7 +127,14 @@ Record<Item::Aloft> make_aloft_record() {
 	f.push_back(num<T>("head_cm", &T::head_cm, "head_cm").always().req());
 	f.push_back(num<T>("turn", &T::turn, "turn").always().req());
 	f.push_back(num<T>("cm_s", &T::cm_s, "cm_s").always().req());
+	f.push_back(list<T>("made", &T::made, "made", aloft_part_record).not_digested()); // (Stage 208)
 	return Record<T>("liquid in the air", std::move(f));
+}
+
+// (Stage 208) a species in what is in the air, mol: for the screen alone (its colour), not digested
+Record<Item::Aloft::Part> make_aloft_part_record() {
+	using T = Item::Aloft::Part;
+	return unread<T>("what liquid in the air is made of", { text<T>("species", &T::species, "species").always().req(), num<T>("mol", &T::mol, "mol").always().req() });
 }
 
 Record<Item> make_item_record() {
@@ -1199,6 +1206,10 @@ const Record<Item::Aloft> &aloft_record() {
 	static const Record<Item::Aloft> record = make_aloft_record();
 	return record;
 }
+const Record<Item::Aloft::Part> &aloft_part_record() {
+	static const Record<Item::Aloft::Part> record = make_aloft_part_record();
+	return record;
+}
 const Record<Item> &item_record() {
 	static const Record<Item> record = make_item_record();
 	return record;
@@ -1274,6 +1285,7 @@ std::vector<DeclaredField> declared_state() {
 	declared(out, goal_record());
 	declared(out, term_record());
 	declared(out, aloft_record());
+	declared(out, aloft_part_record());
 	declared(out, trial_record());
 	declared(out, supply_record());
 	declared(out, tubing_record());
