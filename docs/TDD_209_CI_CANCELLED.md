@@ -34,4 +34,4 @@ behaviour changes**: nothing the game does, nothing a land passes; CI's verdicts
 | Phase | What | State |
 |---|---|---|
 | 1 | The verdict not for a cancelled run; `preland_run`, `landed`'s wait, `compare` | done |
-| 2 | On the runners: a pre-land pushed twice (the first cancelled: no verdict); main's run at this stage's land taking the pre-land's state | at the land |
+| 2 | On the runners: a pre-land pushed twice (the first cancelled: no verdict); main's run at this stage's land taking the pre-land's state | in progress |
