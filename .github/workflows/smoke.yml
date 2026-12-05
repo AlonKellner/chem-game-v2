@@ -35,11 +35,16 @@ jobs:
           # an older clang than the library asks for, told to go on (STL1000): what the smoke tries is the game's code
           if [ "$v" -lt 22 ]; then echo "CXXFLAGS=-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" >> "$GITHUB_ENV"; fi
           cmake --version | head -1
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-windows-${{ github.sha }}
+          restore-keys: ccache-windows-
       - name: build
         run: |
           cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-            -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON 2>&1 | tail -20
+            -DCHEM_BUILD_EXTENSION=OFF -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M 2>&1 | tail -20
           set +o pipefail
           cmake --build native/build-core -j 4 -- -k 0 2>&1 | tee build-log.txt | grep -E ' error|FAILED' | head -200
           exit ${PIPESTATUS[0]}
@@ -78,6 +83,11 @@ jobs:
       - uses: ./.github/actions/setup-linux
         with:
           libcxx: "false"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-linux-ext-${{ github.sha }}
+          restore-keys: ccache-linux-ext-
       - name: Godot
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
@@ -90,7 +100,7 @@ jobs:
         run: |
           # every error at once (-k 0), then the project's own steps (the data, the import)
           cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=ON \
-            -DCHEM_BUILD_TESTS=OFF -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
+            -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
           set +o pipefail
           cmake --build native/build -j 4 -- -k 0 2>&1 | grep -E ' error|FAILED' | head -200; [ "${PIPESTATUS[0]}" = 0 ]
           make native PICTURES=0 JOBS_EXT=4
