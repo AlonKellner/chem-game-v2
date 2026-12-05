@@ -5457,6 +5457,25 @@ stand on.
   outcome as it was; a reading beyond it is a change in behaviour, recorded again only with the user's approval
   (`chem_tool verify --check`, `make verify-check`, `make verify-record`; ctest `verify_golden.ID`).
 
+**How far to trust it** (Stage 223, `docs/TDD_223_TRUST_PAGE.md`; R-TEACH-8). Each experiment has a page, written
+from data so it stays true as the code changes, for the instructor (or turned round, for a student to find the
+simplification). Its six sections: what it models (its species by name and formula, its reactions as a student writes
+them, its equipment); where it differs from the textbook as reality does (its tutorial's report items' `why`); where
+it differs from reality (§20's rows about the model that touch it, each with its error); the data behind it (the
+`data/sources.json` entries it reads, measured, calibrated or a design, with their tests and rows in
+`docs/DATA_SOURCES.md`, and the general ones by file); what the pictures are not (the picture spectral, §20's rows about
+the picture that touch it, overlays flat); its instruments' errors (each instrument's resolution and stated error from
+`data/instruments.json`, and §20's rows about instruments). §20 is data (`data/simplifications.json`,
+`chem-simplifications/1`): each row's text, its error, what it is about (`model`, `picture`, `instrument`) and the facts
+of an experiment it touches (`all`; `species:`, `reaction:` with `*`; `kind:`, `glassware:`, `phase:`; `tube`,
+`sides`, `scene:`; a list: all of them), a row untagged refused by the schema. An experiment's facts are its bench's
+and tutorial's: its items' kinds, glassware and contents (a salt's ions, the room's air), then every reaction whose
+reactants are all there, its products added, until nothing is added (what the lab can make of what it holds: more than
+a run may show, never less). §20 is written from the data (`tools/simplifications.py --write`; ctest
+`simplifications_drift`). `chem_tool trust [ID...] [--format html|md|tex|docx] [--out DIR]` writes the pages (every
+experiment's where none is named); in the game, the experiments' list's "how far to trust it" on a row saves its page
+through the host's save, in the export panel's document formats (HTML where none is chosen); the lab moves nowhere.
+
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
 
@@ -5930,6 +5949,7 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D12 | (Stage 214) A file's limits hold while it is open and no longer (§13.10): a limited experiment chosen, then an unlimited one, leaves the screen as one that never saw the first, every limit at its default; a per-student experiment opened again as the same student (chosen again, a save, a journal's replay, `chem_tool verify --student`) is the same lab digest for digest, as another student another seed (`lab_tests.limits`; self-test: a screen that kept a limit past its file is caught) | exact | 214 |
 | D13 | (Stage 218) Watching is the analysis's moment (§13.9): a student's step or event, its replay sought to the frame the analysis kept, shows the moment before it, and a frame on the moment itself (a step entered, the notebook's first entry, the report checked, the tutorial complete); and a class read a little each frame is the class read at once, byte for byte (D11 extended: whatever the budget) (`lab_tests.analytics`: Beer and Lambert's every step and event; a class of five read in slices of 0.2 ms; the screen's panel). Its self-test: the first reading's frame moved one on is found (already shown there) | exact | 218 |
 | D15 | (Stage 222) The class's figures are its students' (§13.9): every count in the class's mistakes is the same count summed over its students verified (refusals by reason, dangers and warnings, a tutorial step's entries and failures, wrong answers), one not verified counting in none; a tutorial followed by its own gestures and submitted is 0 steps from its tutorial played, and a submission marked as the reference 0 from itself, as is one against its `reference.zip` copy (`lab_tests.analytics`: Beer and Lambert's twice, one absorptivity a power of ten off, the cost play's; the panel; ctest `chem_tool_class`). Its self-test: a step dropped from a procedure (its first, middle or last) is distance 1, named as missed; one added, named as added | exact | 222 |
+| D16 | (Stage 223) The trust page is the data's (§13.7): every experiment of the catalogue has a page, its six sections in order and each filled; every simplification on it touches one of the experiment's facts, and every one touching one is on it; every fact a simplification names is one the data knows, its ids unique; §20 is the data's table word for word (`lab_tests.trust`; ctests `simplifications_drift`, `chem_tool_trust`). Its self-test: a row's touch changed to a scene drops it from the pages it was on; a fact unknown to the data is named; §20 edited by hand fails the drift | exact | 223 |
 | A1 | (Stage 205) Each writer is its format's (§13.9): a lab report written as HTML has its tags closed in order, its attributes quoted and `&` only as an entity; as LaTeX, its braces and environments balance, no special is bare and a table's rows have its columns; as Markdown, every table row has its header's columns (`lab_tests.report_doc`, `lab_tests.lab_report`: a document of every block holding every special; Beer and Lambert's experiment followed through; the cost play). A zip reads back to its entries, each CRC-32 checked (`lab_tests.zip`). (Stage 206) As Word, the package is whole: every part well-formed XML, every part of a content type and every override's part there, every relationship's target a part, an embedded workbook the same; its body holds each heading's, cell's and item's text, and each chart's cached numbers and its workbook's are the plot's points (`lab_tests.report_docx`). Its self-test: each special left unescaped in turn is found; a zip with a byte changed or an entry compressed is refused; a Word part with a bare `&`, a relationship to a missing part, a part of no content type, a chart's cached point changed, a workbook broken: each found. (The LaTeX and the Word are checked by their structure: neither TeX nor Word runs in a gate) | exact | 205, 206 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |

@@ -33,7 +33,7 @@ work in before changing it.
   the strict check and its JSON Schema, `chem_tool schema`), `declared.hpp` (the lab's state as declared: every field
   saved or derived, whether the digest reads it; `chem_tool state`, D6), `reasons.hpp` (a refusal as a reason: an
   id, its values, its English), `record.hpp` (what a session's record holds of what was measured), `tables.hpp` (the species table and reactions a lab is opened on), `export.hpp` (the notebook, plot, report and spectra as
-  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format (Word's: `src/report_docx.cpp`), its procedure from the journal), `zip.hpp` and `submission.hpp` (the submission bundle, verified by replay), `analytics.hpp` (what the instructor sees of a class, read from each submission's replay, a little each frame: its mistakes, each procedure's deviation from a reference; `src/ui_class.cpp` its panel in the game), `ui.hpp` (`Ui`: the screen, every gesture), the
+  files), `report_doc.hpp` and `procedure.hpp` (the lab report as one document, its writers a format (Word's: `src/report_docx.cpp`), its procedure from the journal), `zip.hpp` and `submission.hpp` (the submission bundle, verified by replay), `analytics.hpp` (what the instructor sees of a class, read from each submission's replay, a little each frame: its mistakes, each procedure's deviation from a reference; `src/ui_class.cpp` its panel in the game), `trust.hpp` (each experiment's "how far to trust it" page, from `data/simplifications.json`), `ui.hpp` (`Ui`: the screen, every gesture), the
   optics (`optics_scene.hpp`, `optics_trace.hpp`, `native/game/shader/optics_pixel.glsl`: one per-pixel source for
   the GPU and the CPU), `tutorial.hpp`, `limits.hpp` (what a file keeps from view while it is open; a seed per student), `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`),
@@ -46,7 +46,7 @@ work in before changing it.
 - `engines/godot/` — the Godot project (`make native` builds the extension and copies `data/` and the shader in).
 - `data/` — source-of-truth data: the tables embedded at build, benches, sessions, tutorials, experiments;
   `bench/sessions/` the sessions' records (digests, and what instruments read); `bench/verify/` each experiment's
-  golden record (Stage 204). Every number has an entry in `data/sources.json`.
+  golden record (Stage 204). `simplifications.json` is GAME_SPEC §20 (§20 written from it: `tools/simplifications.py --write`). Every number has an entry in `data/sources.json`.
 - `.github/` — the gates on GitHub's runners (Stage 191, `docs/WORKFLOW.md` "CI"): `gate.yml` (one build, its ctest
   entries in shards, the Godot suite, one verdict), the Linux determinism probe; the local gates the rule until Stage 193.
 - `docs/DATA_SOURCES.md` — every physical value with its source and confidence. A value is used only once its row is

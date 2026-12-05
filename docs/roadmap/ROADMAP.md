@@ -106,7 +106,7 @@ knobs come after T-CORE-6 and T-CORE-8. Every other stage keeps this file's orde
 |---|---|---|---|---|
 | T-TEACH-1 | Two-way grading (consistency and accuracy), the significant-figures check, attempts kept, a post-lab item set | M | T-EXP-2, T-TOOL-2 | R-TEACH-2, R-TEACH-11 |
 | T-TEACH-2 | The lecture mode | M | T-KNOB-3 for side by side | R-TEACH-4 |
-| T-TEACH-3 | The generated trust page, with a ctest | S–M | — (richer after T-KNOB-3) | R-TEACH-8 |
+| T-TEACH-3 | The generated trust page, with a ctest. Stage 223 (`docs/TDD_223_TRUST_PAGE.md`): GAME_SPEC §20 as data (`data/simplifications.json`), the page per experiment (`chem_tool trust`, the experiments' list), D16. Done | S–M | — (richer after T-KNOB-3) | R-TEACH-8 |
 | T-TEACH-4 | Accessibility: colour readouts, click twins, the semantic tree in the C API, keyboard play, person-paced accessibility tests | L | — | R-TEACH-5 |
 | T-TEACH-5 | Localisation: native string tables, decimal commas, generated names; Spanish | L | — | R-TEACH-6 |
 | T-TEACH-6 | Deployment: installers and signing; the no-compute paths tested; a web build at OFF | M | T-GPU-1 | R-TEACH-7 |
