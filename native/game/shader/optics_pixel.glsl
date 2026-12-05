@@ -60,7 +60,11 @@ const float WALL_MOST = 4.0; // a wall seen edge on is no thicker than this, in 
 
 // the method (GAME_SPEC §12.2, item 4 and item 5)
 const int PROXY_POINTS = 8; // the fixed estimate: 8 bands, each read at its middle
+#ifdef OPTICS_LEAST_BATCH_ASKED
+const int LEAST_BATCH = OPTICS_LEAST_BATCH_ASKED; // (Stage 221) a study's batch, for timing alone (the host's LAB_LEAST_BATCH)
+#else
 const int LEAST_BATCH = 16; // a frame's batch is never smaller: fewer bands settle on a wrong colour
+#endif
 const float FRESH_POINTS = 64.0; // a pixel whose history has just started
 const float MOST_POINTS = 64.0; // in one frame
 const float SETTLED_POINTS = 128.0; // a pixel may stop only after these, and after SETTLED_FRAMES
