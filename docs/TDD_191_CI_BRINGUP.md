@@ -51,6 +51,12 @@ push, the local gate optional.
 | Every release entry in 4 shards (the first run: no measured cost, the seed's limits not yet read) | 526 to 705 s a shard, 7,048 s summed (here: 8,109); `bent.15` 593 s (here 673) |
 | The commit gate on a change to `lab_tests` (603 entries unchanged, 928 run) | push to verdict 4 min: build 2, shards 1.5 each, verdict 10 s |
 | The full release gate (every entry at the merge level; the seed's costs) | push to verdict 15 min: build 2.5, shards 605 to 678 s, 7,123 s summed, all 1,688 passed |
+| The sanitizers' gate (every entry; 8 shards, the seed's costs) | push to verdict 77 min: build 13 (cold), shards 1,181 to 2,596 s in two rounds (five macOS jobs at once), 35,103 s summed (here: 29,333), all 1,587 passed |
+
+The sanitizers' shards were unbalanced (planned 1,160 s each; the longest 2,596): the seed's costs under the
+sanitizers are this machine's, and the runner's ASan is about a fifth slower. Their measured costs are now in the
+gate state (`gate-state-asan-full-*`), which the next plan reads first. Five macOS jobs at once is the budget's
+limit: eight shards run in two rounds, so Stage 192's sanitizer runs take five shards, or six with the godot job off.
 
 The runners are no slower than this machine's performance cores for a test: the plan's costs serve as they are.
 
@@ -62,6 +68,8 @@ The runners are no slower than this machine's performance cores for a test: the 
 - **`lab_tests.signals.12`** (three monitors' cost, held under 15 % of a frame's work): a runner's virtual Mac counts
   no instructions (`proc_pid_rusage`'s `ri_instructions` is 0), `work_done` reads the thread's CPU time, and the ratio
   was a clock's (20 %). Held where the work is instructions (`work_is_instructions`), reported elsewhere.
+- **No `CHEM_TIMING`** (the plan's knob for the clock's checks): every release entry passed on the runners but the
+  monitors' cost above; the others time and print, or hold the work, not the clock.
 - **Linux**: glassgen's guard of `Vessel`'s size (libstdc++'s `std::string` is 32 bytes, libc++'s 24): the probe
   builds on libc++, the Mac's library, so it compares the architectures and not two libraries. LLVM's clang 21 warns
   of a designated initializer that leaves a member to its default (the kinds' tables, `kinds.cpp`), Apple's does
@@ -87,5 +95,5 @@ The runners are no slower than this machine's performance cores for a test: the 
 | Phase | What | State |
 |---|---|---|
 | 1 | gate_cache's run split, the plan, a shard's run, merge-state; ci.py; the workflows; the pace knob | done |
-| 2 | Bring-up on the runners: the gate (commit), the gate (full), the Godot suite, the determinism probe | in progress |
-| 3 | The runners' costs measured, the plan's shards set by them | |
+| 2 | Bring-up on the runners: the gate (commit), the gate (full), the sanitizers' (full), the Godot suite, the determinism probe | done: every entry passes on the runners |
+| 3 | The runners' costs measured (above); their gate states saved for the next plans | done |
