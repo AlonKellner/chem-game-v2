@@ -1,5 +1,30 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 205; the lab report a student hands in, in the formats people read, and the submission an instructor verifies by replay)
+
+- `docs/TDD_205_LAB_REPORT.md` (GAME_SPEC §13.9 The lab report, and the submission; §18 D10, A1; the roadmap's
+  T-EXP-5, R-EXP-4, R-EXP-6). **Every digest, record and session as it was**: nothing in the lab moves; the journal
+  keeps the procedure beside its records, and a submission's mark is one record more.
+  - **One document, a writer a format** (`lab/report_doc.hpp`): HTML (one file, its figures inline), Markdown,
+    LaTeX (`siunitx`, `booktabs`, `pgfplots` from the data), each escaping its own specials (A1); a quantity by its
+    uncertainty's digits. Word is Stage 206's.
+  - **The procedure** (`lab/procedure.hpp`): each command as it ran, with what the vessels it named held before and
+    after; written as merged steps with the lab's time ("0:02–0:07 poured 237.6 mL of solution from *acid* into
+    *flask*"); refusals in the appendix. Kept with the screen's work (`chem-screen/1`'s `procedure`).
+  - **The lab report** (`Ui::lab_report`): title, aim, equipment and materials, the instruments' `a`, `r`, `u`, the
+    procedure, the notebook's data and plot, the results, a discussion and a name left for the student, the appendix.
+  - **The export panel** (the user's choice: every format, the player choosing which and where): the notebook's
+    "export" opens a box a format and "save to…"; the Godot host asks for a folder (its platform's dialog) and keeps
+    the formats and the folder in `user://settings.json`.
+  - **"submit"**: the journal marked, the files made at the press; the bundle (`chem-submission/1`, a zip stored:
+    `lab/zip.hpp`) with its manifest of hashes, the journal to the mark, the lab report, the exports and where the
+    game stood; saved where the player says, the run's journal kept unasked. **Verified by replay** (D10):
+    `chem_tool submission BUNDLE`; `chem_tool submit BENCH PLAY OUT` makes one headless.
+  - The C API: `cg_ui_export_formats`, `cg_ui_set_export_formats`, `cg_ui_lab_report`, `cg_ui_take_submit_asked`,
+    `cg_ui_submission`.
+  - One fix found by D10: a replaying screen wrote a submission's mark twice (the replay's own and the press's); the
+    mark now says it is the press's (`"by": "submit"`), and the replay leaves it to the press.
+
 ## 0.202.4 (2026-12-05, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
 
 - `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops and The air between, §12.3 The air between, §13 A hand's pace, §6;

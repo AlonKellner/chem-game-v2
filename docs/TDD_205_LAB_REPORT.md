@@ -77,54 +77,79 @@ A zip (entries stored, CRC-32 each; `lab/zip.hpp`, a reader too, for the instruc
 | Entry | What |
 |---|---|
 | `manifest.json` | `chem-submission/1`: the build, the tables' hash, the experiment, the lab's time, each entry's size and SHA-256, and the journal's mark (digest and save hash) |
-| `journal.jsonl` | the session's journal, whole (from the host's file), its mark last |
+| `journal.jsonl` | the session's journal (the host's whole file) cut at the press's mark (`"by": "submit"`): what the run did after it is not the submission's |
+| `lab-report.html`, `lab-report.md`, `lab-report.tex` | the lab report (Stage 206: `lab-report.docx`; `report.md` stays Stage 145's answers) |
+| the Stage 145 exports | `notebook.json`, `notebook.csv`, `notebook-wide.csv`, `plot.svg`, `report.json`, `report.csv`, `report.md`, `spectrum-*.csv` |
 | `resume.json` | where the game stood (`chem-resume/1`) |
-| `report.html`, `report.md`, `report.tex` | the lab report (Stage 206: `report.docx`) |
-| the Stage 145 exports | `notebook.json`, `notebook.csv`, `notebook-wide.csv`, `plot.svg`, `report.json`, `report.csv`, `spectrum-*.csv` |
 
-**Verified by replay**: `chem_tool submission BUNDLE` checks the manifest's hashes, replays the journal through a
-screen (D9) to its mark, and writes the lab report again from the replay: the bundle verifies where every entry's hash
-holds, the replay reproduces every record, and the report it writes is the bundle's, byte for byte. A report edited
-by hand, or a journal edited, is found.
+Every file but the journal and the manifest is made **as "submit" is pressed** (`Ui::submission_files`), and the
+host's journal file is cut at that press's mark (`Ui::submission(journal)`), so the bundle is the moment of the press
+whatever the host did after it.
+
+**Verified by replay** (`lab::verify_submission`, `chem_tool submission BUNDLE [--catalogue F]`): every entry as the
+manifest says (size, SHA-256) and none it does not list; the journal replayed through a screen (D9) to its end, every
+lab record reproduced, ending at the manifest's digest; and the replaying screen, which presses "submit" itself (the
+press is one of the journal's inputs), makes every file again: each the bundle's, byte for byte. A report edited by
+hand (its hash made to agree), a file changed, a journal's command edited, an entry added: each found, named.
+`chem_tool submit BENCH PLAY OUT` makes one headless (a play, then the notebook's "submit").
 
 ### 2.5 On the screen, and the host
 
 - **The notebook's "export"** opens a small panel: a box for each format (the lab report as HTML, Markdown, LaTeX;
   Word in 206; the data as CSV, JSON, SVG), as last chosen, and "save to…". The host asks where (a folder, its native
   dialog, the last folder chosen first) and writes the files chosen there; cancelled, nothing.
-- **"submit"** (beside it): the journal marked; the host asks where to save the bundle (a file, its native dialog,
-  named `<experiment>-<lab time>.zip`), writes it there, and keeps the journal (renamed `.jsonl` at once, as a "keep"
-  would). Cancelled: nothing is written, the journal not marked.
-- **The C API**: `cg_ui_export_formats` / `cg_ui_set_export_formats` (the boxes), `cg_ui_take_exports` (as now, the
-  files chosen), `cg_ui_take_submit_asked`, `cg_ui_submission(ui, journal_text)` (the bundle's bytes),
-  `cg_ui_lab_report(ui, format)`.
-- **The Godot host**: the folder and file dialogs (`DisplayServer::file_dialog_show`; a test sets the path instead),
-  the last folder remembered in `user://settings.json`.
+- **"submit"** (beside it): the journal marked and the files made at once; the host asks where to save the bundle (a
+  file, its native dialog, named `submission_<date>_<time>.zip`) and writes it there; the run's journal is kept at its
+  close without the question (its submission names it). Cancelled: nothing is written (the mark stays in the journal:
+  a later "submit" makes another).
+- **The C API**: `cg_ui_export_formats` / `cg_ui_set_export_formats` (the boxes, comma-separated extensions),
+  `cg_ui_take_exports` (as before, the files chosen), `cg_ui_take_submit_asked`, `cg_ui_submission(ui, journal, size,
+  &bytes, &size)` (the bundle's bytes), `cg_ui_lab_report(ui, "html" | "md" | "tex")`.
+- **The Godot host**: the folder and file dialogs (`DisplayServer::file_dialog_show`, where the platform has them;
+  headless, or `dialogs = false`: `user://exports/<time>/` and `user://submissions/`), the formats and the last folder
+  kept in `settings_path` (the main scene's `user://settings.json`).
 
 ## 3. Invariants
 
 **D10 (Stage 205): a submission verifies by replay.** A bundle written by the screen holds its entries' hashes, its
-journal replays through a screen to its mark (D9), and the lab report written from the replay is the bundle's, byte
-for byte. Its self-test: an entry changed by a byte, a report's number edited, a journal's command changed: each found,
-named.
+journal replays through a screen to its mark (D9), and every file the replaying screen makes at its own press of
+"submit" is the bundle's, byte for byte (`test_submission.cpp`; `chem_tool_submission`, the cost play's pour by hand
+too). Its self-test: a report's heading edited (its hash made to agree), a CSV changed (its hash not), a journal's
+command edited (its hash made to agree), an entry added: each found, named.
 
-**A1 (Stage 205): each writer is its format's.** Every lab report of the shipped experiments' plays, written as HTML,
-is well-formed XHTML-compatible markup (a strict parse); as LaTeX, its braces and environments balance and it holds no
-unescaped special; as Markdown, every table's rows have the header's columns; the zip reads back to its entries (its
-own reader, and `unzip -t` in a ctest where present). Its self-test: an unescaped `&`, `%`, `|` in a label is found.
+**A1 (Stage 205): each writer is its format's.** A lab report written as HTML is well-formed XHTML-compatible markup
+(tags close in order, attributes quoted, `&` only as an entity); as LaTeX, its braces and environments balance, no
+special is bare and a table's rows have its columns' `&`s; as Markdown, every table's rows have the header's columns
+(`tests/support/doc_check.hpp`): a document of every block holding every special, Beer and Lambert's experiment
+followed through, and the cost play's. The zip reads back to its entries (its own reader, which checks each CRC-32, and
+`unzip -t` in `chem_tool_submission`). Its self-test: each special left unescaped in turn is found. (No TeX is on the
+machine or the runners: the LaTeX is checked by its structure, not compiled; Open.)
 
 ## Phases
 
 | Phase | Topic | Status |
 |---|---|---|
-| 205.1 | `lab::doc`: the document and the HTML, Markdown and LaTeX writers; A1 | |
-| 205.2 | The procedure: the journal's entries with the vessels' contents, the merge, its wording; kept with the screen's work | |
-| 205.3 | `lab::lab_report`: the sections from the screen and the procedure | |
-| 205.4 | `lab/zip.hpp` (stored, CRC-32, reader); the bundle and its manifest; `chem_tool submission` (D10) | |
-| 205.5 | The screen: the export panel's formats, "submit"; the C API; the host's dialogs | |
+| 205.1 | `lab::doc`: the document and the HTML, Markdown and LaTeX writers; A1 | done |
+| 205.2 | The procedure: the journal's entries with the vessels' contents, the merge, its wording; kept with the screen's work | done |
+| 205.3 | `Ui::lab_report`: the sections from the screen and the procedure | done |
+| 205.4 | `lab/zip.hpp` (stored, CRC-32, reader); the bundle and its manifest; `chem_tool submit` and `submission` (D10) | done |
+| 205.5 | The screen: the export panel's formats, "submit"; the C API; the host's dialogs | done |
 | 205.6 | GAME_SPEC §13.9, §14, §18; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |
+
+## Fixes on the way
+
+- **The replay made a submission's mark twice.** A replaying screen meeting a recorded mark writes one itself (a
+  host's `mark_journal`), and its own press of "submit" wrote another: D10's first run said "the replaying screen wrote
+  more than was recorded". A submission's mark is now `"by": "submit"` (the journal's `mark` record gains the key),
+  and the replay leaves it to the press.
+- **The report's body as a member of the screen's `Impl`** shadowed its members (`text`, `held`, `view`): it is a free
+  function of the `Impl`.
 
 ## Open
 
 - The procedure begins where the journal does: a game resumed from before Stage 205 has no entries for what was done
   before it.
+- The LaTeX is not compiled in any gate (no TeX on the machine or the runners): A1 holds its structure. A TeX
+  installation on a runner would let a gate compile every report.
+- `resume.json` is most of a bundle (the lab's save: 260 KB of the cost play's 350 KB); stored, not compressed, as
+  chosen.
