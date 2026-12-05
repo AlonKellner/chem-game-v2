@@ -20,6 +20,16 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		return points_; // (a stall: nothing learnt of the pass)
 	}
 	++since_raise_;
+	if (hold_ > 0) {
+		--hold_;
+	}
+	if (judging_) {
+		after_[afters_++] = frame_ms;
+		if (afters_ >= PROBE_FRAMES) {
+			judge();
+		}
+		return points_;
+	}
 	const bool missed = frame_ms > target_ms_ * SLACK;
 	if (!missed) {
 		misses_ = 0;
@@ -42,6 +52,11 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 		misses_ = 0; // (the CPU's frame: fewer rays shorten nothing)
 		return points_;
 	}
+	if (hold_ > 0) {
+		misses_ = 0; // (held: a cut that bought nothing is not tried again yet)
+		return points_;
+	}
+	miss_ms_ = misses_ == 0 ? frame_ms : miss_ms_ + frame_ms;
 	if (++misses_ < MISSES) {
 		return points_;
 	}
@@ -49,11 +64,30 @@ double Governor::frame(double frame_ms, double cpu_ms) {
 	const double cut = std::clamp(target_ms_ / frame_ms, LEAST_CUT, MOST_CUT);
 	const double was = points_;
 	points_ = std::max(FLOOR, points_ * cut);
+	if (rules_.judges && points_ < was) {
+		judging_ = true;
+		afters_ = 0;
+		before_points_ = was;
+		before_ms_ = miss_ms_ / MISSES;
+		cut_ = points_ / was;
+	}
 	if (rules_.back_off && since_raise_ <= 2 * wait_ && points_ < was) {
 		wait_ = std::min(2 * wait_, RAISE_AFTER_MOST); // (the raise was too much: wait longer before the next)
 		cut_since_raise_ = true;
 	}
 	return points_;
+}
+
+void Governor::judge() {
+	judging_ = false;
+	std::sort(after_, after_ + PROBE_FRAMES);
+	const double after = 0.5 * (after_[PROBE_FRAMES / 2 - 1] + after_[PROBE_FRAMES / 2]);
+	const double could = before_ms_ * (1.0 - cut_); // (what the cut buys a frame that is all rays)
+	if (could > 0.0 && (before_ms_ - after) < FUTILE * could) {
+		points_ = before_points_; // (it bought nothing: taken back, and held)
+		hold_ = HOLD;
+		cut_since_raise_ = false;
+	}
 }
 
 std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames, int settle) {

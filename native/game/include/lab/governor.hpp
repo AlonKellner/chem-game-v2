@@ -22,12 +22,18 @@ public:
 	static constexpr double LEAST_CUT = 0.5, MOST_CUT = 0.9; // a lowering's factor, within these
 	static constexpr double RAISE = 1.25;
 	static constexpr int RAISE_AFTER = 8, RAISE_AFTER_MOST = 128; // frames kept before a raise; doubled when a raise misses, halved when one holds
+	// a cut is judged by the frames after it: where they are shorter by less than a quarter of what the cut would buy a
+	// frame that is all rays (a settled bench's re-keying, the CPU's steps), it is taken back and the budget held so
+	static constexpr int PROBE_FRAMES = 4;
+	static constexpr double FUTILE = 0.25;
+	static constexpr int HOLD = 120;
 
 	// The tunables, for the check's self-tests (O34): a governor made wrong on purpose.
 	struct Rules {
 		int raise_after = RAISE_AFTER;
 		bool back_off = true; // a raise followed soon by a miss doubles the wait before the next
 		bool cpu_holds = true; // a frame whose CPU's part is over the target lowers nothing
+		bool judges = true; // a cut that shortens nothing is taken back
 	};
 
 	// target_ms 0 or less: off, the budget always the ceiling
@@ -49,13 +55,21 @@ private:
 	double points_;
 	int misses_ = 0, kept_ = 0, wait_ = RAISE_AFTER, since_raise_ = 1 << 20;
 	bool cut_since_raise_ = false;
+	// the cut being judged: the budget before it, the frames that missed before it, the frames since
+	bool judging_ = false;
+	double before_points_ = 0.0, before_ms_ = 0.0, cut_ = 1.0;
+	double after_[PROBE_FRAMES] = {};
+	int afters_ = 0, hold_ = 0;
+	double miss_ms_ = 0.0; // the missed frames' sum, for the cut's judgement
+	void judge();
 };
 
 // O34 (GAME_SPEC §18): a governor on a GPU whose frame costs base + per_k * points / 1000 ms (and a CPU's part of
 // cpu_ms) holds the frame. Over `frames` frames from its ceiling, after the first `settle`: (a) at least nine frames
 // in ten keep the target where the floor can (base + per_k * FLOOR / 1000 within it); (b) its mean budget is at least
 // six tenths of the most that keeps the target (it does not starve the pass), or its ceiling where that keeps it;
-// (c) its budget never leaves [FLOOR, ceiling], and a CPU's part over the target never lowers it. "" when it holds,
+// (c) its budget never leaves [FLOOR, ceiling], and a CPU's part over the target never lowers it. (Where the rays cost
+// nothing, per_k 0, the most that keeps the target is its ceiling: a cut there buys nothing.) "" when it holds,
 // else what failed, starting "O34".
 std::string check_governor(Governor governor, double base_ms, double per_k, double cpu_ms, int frames = 600, int settle = 120);
 

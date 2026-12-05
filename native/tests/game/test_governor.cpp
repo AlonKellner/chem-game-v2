@@ -27,6 +27,8 @@ TEST_CASE("governor: O34, the frame held: a settled bench at its ceiling, a stir
 		{ "a stir, heavier", 2.0, 0.06, 3.0 },
 		{ "the zoomed bath", 37.0, 0.44, 3.0 },
 		{ "a CPU's frame (the lab's steps over the target)", 4.0, 0.03, 12.0 },
+		{ "a settled bath, re-keying (14 ms whatever its budget)", 14.0, 0.0, 3.0 },
+		{ "a settled bath, a little in its rays", 13.0, 0.005, 3.0 },
 	};
 	for (const Load &l : loads) {
 		CAPTURE(l.what);
@@ -44,12 +46,13 @@ TEST_CASE("governor: O34, the frame held: a settled bench at its ceiling, a stir
 	CHECK(after(6.9, 0.0, 6.9, 300) == CEILING);
 	CHECK(after(4.0, 0.03, 12.0, 300) == CEILING);
 	CHECK(after(37.0, 0.44, 3.0, 300) == lab::Governor::FLOOR);
+	CHECK(after(14.0, 0.0, 3.0, 300) == CEILING);
 	const double stir = after(4.0, 0.03, 3.0, 600);
 	CHECK(stir < CEILING);
 	CHECK(stir > 0.6 * (lab::Governor::TARGET_MS * lab::Governor::SLACK - 4.0) * 1000.0 / 0.03);
 }
 
-TEST_CASE("governor: O34's self-test: it fires on a governor that raises every frame it keeps, and on one that lowers for the CPU (Stage 187)") {
+TEST_CASE("governor: O34's self-test: it fires on a governor that raises every frame it keeps, on one that lowers for the CPU, and on one that keeps a cut that buys nothing (Stage 187)") {
 	lab::Governor::Rules eager;
 	eager.raise_after = 1;
 	eager.back_off = false;
@@ -61,6 +64,11 @@ TEST_CASE("governor: O34's self-test: it fires on a governor that raises every f
 	const std::string b = lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, blind), 4.0, 0.03, 12.0);
 	CHECK(b.rfind("O34", 0) == 0);
 	MESSAGE(b);
+	lab::Governor::Rules hasty;
+	hasty.judges = false;
+	const std::string c = lab::check_governor(lab::Governor(CEILING, lab::Governor::TARGET_MS, hasty), 14.0, 0.0, 3.0);
+	CHECK(c.rfind("O34", 0) == 0);
+	MESSAGE(c);
 }
 
 TEST_CASE("governor: a stall teaches it nothing, one slow frame lowers nothing, it is off at no target, and the load gone it is back at its ceiling within three seconds (Stage 187)") {
