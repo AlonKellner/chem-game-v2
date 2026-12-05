@@ -43,3 +43,26 @@ jobs:
           name: windows-build-log
           path: .build.txt
           retention-days: 7
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GATE_QUEUE: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-linux
+      - name: Godot
+        run: |
+          v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$RUNNER_TEMP/godot/Godot_v${v}_linux.x86_64" "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: extension
+        run: make native PICTURES=0 JOBS_EXT=4
+      - name: suite
+        run: SKIP_BUILD=1 ./run_tests_parallel.sh
