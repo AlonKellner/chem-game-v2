@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 201; a re-colouring's cost on the GPU: the wall kept under a beam, and a lean pass)
+## 0.207.2 (2026-12-05, Stage 201; a re-colouring's cost on the GPU: the wall kept under a beam, and a lean pass)
 
 - `docs/TDD_201_LEAN_PASS.md` (GAME_SPEC §12.3, §18 O35 and O36; the roadmap's T-GPU-4 and T-REN-3; R-GPU-5).
   **Behaviour changes on the GPU only, in cost**: what each pixel's step is, and every picture, as they were; no
