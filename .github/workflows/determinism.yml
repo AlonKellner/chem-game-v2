@@ -22,13 +22,20 @@ jobs:
       GATE_QUEUE: "0"
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q && sudo apt-get install -y -q ninja-build ccache > /dev/null
+      # libc++, the Mac's standard library: the probe compares the architectures, not two libraries (their sorts,
+      # their hash tables' orders, their types' sizes: glassgen's guard reads Vessel's)
+      - run: |
+          v=$(clang++ --version | grep -oE 'version [0-9]+' | cut -d' ' -f2)
+          sudo apt-get update -q && sudo apt-get install -y -q ninja-build ccache "libc++-$v-dev" "libc++abi-$v-dev" > /dev/null
+          echo "CXXFLAGS=-stdlib=libc++" >> "$GITHUB_ENV"
+          echo "LDFLAGS=-stdlib=libc++" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-linux-${{ github.sha }}
           restore-keys: ccache-linux-
       - name: build
+        id: build
         run: |
           clang++ --version | head -1
           cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
@@ -48,7 +55,7 @@ jobs:
           done
           exit $rc
       - name: the digests' entries
-        if: always()
+        if: always() && steps.build.outcome == 'success'
         run: |
           for threads in 1 4; do
             LAB_THREADS=$threads ctest --test-dir native/build-core -j 4 --output-on-failure \
