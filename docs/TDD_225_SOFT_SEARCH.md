@@ -85,4 +85,4 @@ and slips only if none starts.
 | 1 | `word_matches`, `slips_allowed`, `edits_to_a_start`; `matches` through them; tests | done |
 | 2 | GAME_SPEC §13.1, §13.7; ARCHITECTURE; CHANGELOG | done |
 | 3 | The experiments' list ranked, the nearest first (the user's ask) | done |
-| 4 | The commit gate; the user's sign-off | in progress |
+| 4 | The commit gate; the user's sign-off (2026-12-05: passed) | done |
