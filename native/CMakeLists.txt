@@ -438,6 +438,21 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
     # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
     add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
+    # (Stage 204) each experiment's strict run held to its golden record (bench/verify/ID.jsonl): 0 the same digest for
+    # digest, 3 a digest moved with every reading within its resolution (the outcome as it was); the long tier's
+    file(READ "${CHEM_REPO_ROOT}/data/experiments.json" CHEM_EXPERIMENTS_JSON)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_REPO_ROOT}/data/experiments.json")
+    string(JSON chem_experiments_n LENGTH "${CHEM_EXPERIMENTS_JSON}" experiments)
+    math(EXPR chem_experiments_last "${chem_experiments_n} - 1")
+    foreach(k RANGE ${chem_experiments_last})
+        string(JSON chem_experiment_id GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} id)
+        string(JSON chem_experiment_tutorial ERROR_VARIABLE chem_no_tutorial TYPE "${CHEM_EXPERIMENTS_JSON}" experiments ${k} tutorial)
+        if(chem_no_tutorial OR chem_experiment_tutorial STREQUAL "NULL")
+            continue()
+        endif()
+        add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify; c=$?; [ $c = 0 ] || [ $c = 3 ]")
+        set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+    endforeach()
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
     # (The demo session against its record: lab_tests.demo_record, Stage 68, which plays it once for the gates, every

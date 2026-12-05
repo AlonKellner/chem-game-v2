@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.207.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.207.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -5419,7 +5419,13 @@ stand on.
 - **The unknowns' sweep** (Stage 203, `chem_tool verify --unknowns`). Each unknown of a bench (a content's amount as a
   range `[lo, hi]`, an item's `one_of`) is played at its points, one at a time, the others at their middle or first
   entry: a range at its low end, middle and high end; a `one_of` at each entry. The bench is written with each unknown
-  pinned and played strict, its end checked as above. A golden record comes in Stage 204.
+  pinned and played strict, its end checked as above.
+- **A golden record** (Stage 204, `docs/TDD_204_GOLDEN_RECORD.md`; `bench/verify/ID.jsonl`). Each experiment's strict
+  run, at its bench's seed, is kept: after each step its digest and what instruments read (§13, A record's readings),
+  and last the report's truths and answers, each read to its tolerance. A run is held to its record by its readings:
+  the same digests are the same run; a digest moved with every reading within its resolution of the record's is the
+  outcome as it was; a reading beyond it is a change in behaviour, recorded again only with the user's approval
+  (`chem_tool verify --check`, `make verify-check`, `make verify-record`; ctest `verify_golden.ID`).
 
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.

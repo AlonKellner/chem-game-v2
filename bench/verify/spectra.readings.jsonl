@@ -1,0 +1,10 @@
+{"do":"step 1: The hydrogen lamp on","i":0,"readings":{}}
+{"do":"step 2: The probe on its tube","i":1,"readings":{}}
+{"do":"step 3: Its lines in the notebook","i":2,"readings":{}}
+{"do":"step 4: The helium lamp on","i":3,"readings":{}}
+{"do":"step 5: The probe on its tube","i":4,"readings":{}}
+{"do":"step 6: The mercury lamp on","i":5,"readings":{}}
+{"do":"step 7: The probe on its tube","i":6,"readings":{}}
+{"do":"step 8: The neon lamp on","i":7,"readings":{}}
+{"do":"step 9: The probe on its tube","i":8,"readings":{}}
+{"do":"the report","i":9,"readings":{"report: hydrogen's blue-green line, H-beta truth":[486.13,1.0],"report: hydrogen's red line, H-alpha truth":[656.28,1.0],"report: the Rydberg constant truth":[10967800.0,0.01,true],"report: the lamp with a green line at 546 nm helium":[0.0,1.0],"report: the lamp with a green line at 546 nm hydrogen":[0.0,1.0],"report: the lamp with a green line at 546 nm mercury":[1.0,1.0],"report: the lamp with a green line at 546 nm neon":[0.0,1.0]}}
