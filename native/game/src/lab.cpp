@@ -3,6 +3,8 @@
 #include "kinds.hpp"
 #include "schema_check.hpp"
 
+#include <algorithm>
+
 namespace lab {
 
 // (Stage 110) a rod's loss to a still room's air by natural convection from its side, W/(m^2 K) (design: some 10 about a
@@ -169,6 +171,16 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			impl->seed = bench.at("seed").get<uint64_t>();
 		}
+		if (bench.contains("limits")) { // (Stage 214, GAME_SPEC §13.10) what the files it is opened from keep from view
+			if (!limits_from(bench.at("limits"), impl->limits, why)) {
+				return nullptr;
+			}
+			impl->instruments = impl->instruments || impl->limits.instruments; // (a file's readings, as the bench's own)
+			if (impl->limits.per_student && !impl->limits.student.empty()) {
+				// a student's own seed (the screen writes who, and the assignment, into the bench it opens)
+				impl->seed = student_seed(impl->limits.course, impl->limits.assignment, impl->limits.student);
+			}
+		}
 		if (bench.contains("grid")) {
 			impl->cols = bench.at("grid").at(0).get<int>();
 			impl->rows = bench.at("grid").at(1).get<int>();
@@ -191,6 +203,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 			}
 			if (!j.contains("at")) {
 				// a supply (GAME_SPEC §13, Stage 61): a template, made below in a world of its own, no part of this one
+				const auto &only = impl->limits.supplies; // (Stage 214) a file's limits: the cabinet only these
+				if (only && std::find(only->begin(), only->end(), item.id) == only->end()) {
+					continue;
+				}
 				Impl::Supply s;
 				s.id = item.id;
 				s.spec = j;
@@ -1027,6 +1043,7 @@ LabView Lab::view() const {
 	out.notebook = m.notebook; // (Stage 54)
 	out.loggers = m.loggers;
 	out.seed = m.seed;
+	out.limits = m.limits; // (Stage 214)
 	out.air_kg_m3 = m.air_density();
 	out.mass_g = now.mass.grams();
 	out.energy_j = static_cast<double>(now.energy) * JOULE_PER_QUANTUM;

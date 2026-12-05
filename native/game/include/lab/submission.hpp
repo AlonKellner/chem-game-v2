@@ -3,6 +3,7 @@
 #include "lab/screen_replay.hpp"
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -28,5 +29,23 @@ struct SubmissionChecked {
 // reads of the replaying screen)
 bool verify_submission(std::string_view bundle, const ScreenReplay::Prepare &prepare, SubmissionChecked &out, std::string &why,
 		const std::function<void(ScreenReplay &)> &each = {}, const std::function<void(ScreenReplay &)> &at_end = {});
+
+// (Stage 218) The same, a record at a time (what a screen does a little of each frame): `open` holds every entry to the
+// manifest and opens the journal's replay; `step` replays its next record (false at its end, or where it differs);
+// `finish` replays the rest, then holds the mark and the files the replaying screen made. verify_submission is these.
+class SubmissionCheck {
+public:
+	bool open(std::string_view bundle, const ScreenReplay::Prepare &prepare, std::string &why);
+	bool step();
+	bool finish(SubmissionChecked &out, std::string &why);
+	ScreenReplay *replay() { return replay_.get(); } // null until opened (or where the journal is not a screen's)
+	const std::string &journal() const { return journal_; } // the bundle's journal ("" where it has none)
+
+private:
+	std::vector<std::pair<std::string, std::string>> entries_;
+	std::string manifest_text_, journal_;
+	std::unique_ptr<ScreenReplay> replay_;
+	bool stepping_ = true;
+};
 
 } // namespace lab

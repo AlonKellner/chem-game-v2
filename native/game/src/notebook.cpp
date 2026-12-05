@@ -30,6 +30,9 @@ const ItemView *find_item(const LabView &view, const std::string &id) {
 
 std::optional<double> reading(const LabView &view, const Quantity &q, bool &instrument) {
 	instrument = false;
+	if (view.limits.withholds(q.what)) {
+		return std::nullopt; // (Stage 214, GAME_SPEC §13.10) a quantity the open file withholds: no instrument reads it
+	}
 	if (q.what == "absorbance") {
 		instrument = true; // (Stage 55) a spectrophotometer's reading, truth or not: there is no other
 		return measure(view, q);

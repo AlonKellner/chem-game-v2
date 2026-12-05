@@ -10,6 +10,7 @@
 #include "lab/tutorial.hpp"
 #include "lab/ui.hpp"
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -24,6 +25,8 @@ namespace lab {
 // it names is not on the screen.
 struct Pupil {
 	std::unique_ptr<Ui> ui;
+	// (Stage 222) set: every wait ends at its next frame, false ("stopped"); a play beside a screen, let go of
+	const std::atomic<bool> *stop = nullptr;
 
 	// the bench and the tutorial as text; null, with why, where either is refused
 	static std::unique_ptr<Pupil> open(std::string_view bench, std::string_view tutorial, bool strict, std::string &why);
@@ -80,6 +83,9 @@ struct VerifyOptions {
 	// report's truths and answers
 	bool record = false;
 	double wait_s = 21600.0; // the longest a step is waited on, of the lab's time (six hours: alum's cooling takes over five)
+	// (Stage 214, GAME_SPEC §13.10) whose bench: an experiment whose limits ask for a seed per student played as theirs
+	// ("" : at its own seed)
+	std::string student;
 };
 
 struct VerifyRun {

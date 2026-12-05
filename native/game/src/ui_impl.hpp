@@ -27,6 +27,7 @@
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
 #include "lab/view.hpp"
+#include "lab/analytics.hpp"
 
 #include "chem/optics.hpp"
 
@@ -385,6 +386,34 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
 	std::string replay_asked;
+	// (Stage 218) the instructor's class: read a little each frame, shown over the bench (src/ui_class.cpp)
+	bool class_asked = false, class_release = false;
+	std::unique_ptr<analytics::Class> klass;
+	std::string class_title;
+	int class_student = -1, class_page = 0, class_events_from = 0; // the student shown (-1: the class), the page, the events' first
+	std::optional<Ui::ClassWatch> class_watch;
+	// (Stage 222) the class's mistakes shown (an experiment's page), made again as more is read
+	bool class_mistakes = false;
+	int class_mistakes_k = 0;
+	size_t class_mistakes_read = SIZE_MAX;
+	bool class_mistakes_pending = false;
+	std::vector<analytics::ExperimentMistakes> class_mistakes_of;
+	void class_mistakes_made();
+	void paint_mistakes();
+	static constexpr double CLASS_BUDGET_S = 0.006; // of each frame, the machine's time the reading takes at most
+	static constexpr int CLASS_ROWS = 18, CLASS_LIST = 18;
+	static constexpr float CLASS_ROW = 42, CLASS_LOWER = 340;
+	static Rect class_card() { return Rect{ 160, 64, 1600, 952 }; }
+	static Rect class_menu_button() { return Rect{ menu_rect().x + menu_rect().w - 330, menu_rect().y + 56, 310, 34 }; }
+	static Rect class_button(std::string_view what);
+	static Rect class_row(int j);
+	static Rect class_step_row(int k);
+	static Rect class_event_row(int k);
+	bool class_press(float x, float y, bool pressed);
+	bool class_locate(std::string_view what, Rect &out) const;
+	void watch_student(int i, int64_t frame);
+	void paint_class();
+	void paint_student();
 	Ui::ReplayBar replay_bar;
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
 	static Rect keep_button(bool keep) { return Rect{ keep_card().x + (keep ? 140.0f : 420.0f), keep_card().y + 150, 240, 50 }; }
@@ -454,6 +483,11 @@ struct Ui::Impl {
 	const chem::SpeciesTable &lab_table() const { return *lab.held->tables().species; } // (the tables stand while steps run: Stage 164)
 	std::span<const chem::Reaction> lab_reactions() const { return lab.held->tables().reactions; }
 	std::string bench; // to open it again
+	// (Stage 214, GAME_SPEC §13.10) the student's id, the host's to keep: a per-student bench is opened as theirs; the
+	// experiment whose opening asks for it (the list's field then the student's), and what is typed there
+	std::string student;
+	int asking_student = -1;
+	std::string student_typed;
 	LabView view;
 	DrawList list;
 	OpticsScene scene;
@@ -616,6 +650,7 @@ struct Ui::Impl {
 	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
 	// (Stage 174) the clock's speed a key at a time, to the slider's next stop up (`way` 1) or down (-1)
 	void step_speed(int way) {
+		speed = speed_now(); // (Stage 214: from where the clock runs)
 		double next = speed;
 		if (way > 0) {
 			for (const double stop : SPEED_STOPS) {
@@ -629,7 +664,7 @@ struct Ui::Impl {
 				next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
 			}
 		}
-		speed = next;
+		speed = std::min(next, lab_view.limits.speed_most);
 	}
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
@@ -1207,9 +1242,11 @@ struct Ui::Impl {
 	// (Stage 115; the user's choice) a hand at work on the bench (a pour by hand, a plunger's handle) at real time at
 	// most: what it does happens as fast as a hand does it
 	bool hand_working() const { return (pouring && drag >= 0) || plunging >= 0; }
-	double clock_speed() const { return hand_working() ? std::min(speed, 1.0) : speed; }
+	// (Stage 214, GAME_SPEC §13.10) the speed the clock runs at: the player's, no faster than the open file allows
+	double speed_now() const { return std::min(speed, lab_view.limits.speed_most); }
+	double clock_speed() const { return hand_working() ? std::min(speed_now(), 1.0) : speed_now(); }
 	void set_speed(float x) {
-		speed = speed_at(x);
+		speed = std::min(speed_at(x), lab_view.limits.speed_most);
 	}
 	static Rect pause_rect() { return Rect{ 270, 14, 96, 36 }; }
 	static Rect check_rect() { return Rect{ 704, 14, 200, 36 }; }
@@ -1466,10 +1503,39 @@ struct Ui::Impl {
 		const int i = item_index(draft.quantity.item);
 		return i >= 0 ? view.items[static_cast<size_t>(i)] : none;
 	}
-	std::vector<QuantityKind> kinds_now() const { return kinds_of(sensed()); }
+	std::vector<QuantityKind> kinds_now() const {
+		std::vector<QuantityKind> out;
+		for (const QuantityKind k : kinds_of(sensed())) {
+			if (!quantities_sensed(k).empty()) {
+				out.push_back(k);
+			}
+		}
+		return out;
+	}
+	// (Stage 214, GAME_SPEC §13.10) a kind's quantities a sensing part may read: by a file's sensing, those an instrument
+	// reads of the item
+	std::vector<std::string> quantities_sensed(QuantityKind kind) const {
+		std::vector<std::string> all = quantities_of_kind(sensed(), kind);
+		if (!lab_view.limits.sensing) {
+			return all;
+		}
+		LabView one;
+		one.instruments = true;
+		one.seed = lab_view.seed;
+		one.limits = lab_view.limits;
+		one.items.push_back(sensed());
+		std::vector<std::string> read;
+		for (const std::string &what : all) {
+			bool instrument = false;
+			if (lab::reading(one, Quantity{ sensed().id, what, "g" }, instrument)) {
+				read.push_back(what);
+			}
+		}
+		return read;
+	}
 	Rect kind_rect(int k) const { return Rect{ EDITOR.x + 20 + static_cast<float>(k) * 156, EDITOR.y + 56, 150, 30 }; }
 	std::vector<std::string> choices_now() const {
-		return draft.kind < 0 ? std::vector<std::string>{} : quantities_of_kind(sensed(), static_cast<QuantityKind>(draft.kind));
+		return draft.kind < 0 ? std::vector<std::string>{} : quantities_sensed(static_cast<QuantityKind>(draft.kind));
 	}
 	int choice_rows() const {
 		const int n = static_cast<int>(choices_now().size());

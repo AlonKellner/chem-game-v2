@@ -891,6 +891,20 @@ const char *cg_ui_experiment(cg_ui *ui) {
 	return ui->text.c_str();
 }
 
+const char *cg_ui_student(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->student();
+	return ui->text.c_str();
+}
+
+void cg_ui_set_student(cg_ui *ui, const char *id) {
+	if (ui != nullptr) {
+		ui->ui->set_student(id == nullptr ? "" : id);
+	}
+}
+
 const char *cg_ui_progress(cg_ui *ui) {
 	if (ui == nullptr) {
 		return "";
@@ -1209,6 +1223,92 @@ cg_replay *cg_replay_open(const char *journal, const char *catalogue_json, cg_re
 	} catch (const std::exception &e) {
 		fail(CG_ERR_INTERNAL, e.what());
 		return nullptr;
+	}
+}
+
+// (Stage 218) the instructor's class: each replaying screen given the catalogue, its files read once and kept
+cg_status cg_ui_class_open(cg_ui *ui, const char *title, const char *catalogue_json, cg_read_file read, void *user) {
+	if (ui == nullptr || title == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_class_open: null ui or title");
+	}
+	try {
+		auto prepared = std::make_shared<ReplayPrepared>();
+		prepared->catalogue = catalogue_json != nullptr ? catalogue_json : "";
+		ui->ui->class_open(title, [prepared, read, user](lab::Ui &screen) {
+			if (prepared->catalogue.empty()) {
+				return;
+			}
+			std::string why;
+			screen.experiments(prepared->catalogue, why, [&](const std::string &path) -> std::optional<std::string> {
+				const auto kept = prepared->files.find(path);
+				if (kept != prepared->files.end()) {
+					return kept->second;
+				}
+				const char *text = read != nullptr ? read(user, path.c_str()) : nullptr;
+				if (text == nullptr) {
+					return std::nullopt;
+				}
+				return prepared->files[path] = text;
+			});
+		});
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+int32_t cg_ui_take_class_asked(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_class_asked() ? 1 : 0;
+}
+
+cg_status cg_ui_class_add(cg_ui *ui, const char *name, const void *bytes, int64_t size) {
+	if (ui == nullptr || name == nullptr || (bytes == nullptr && size > 0) || size < 0) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_class_add: null ui, name or bytes");
+	}
+	if (!ui->ui->class_shown()) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_class_add: no class is open (cg_ui_class_open)");
+	}
+	ui->ui->class_add(name, std::string(static_cast<const char *>(bytes), static_cast<size_t>(size)));
+	return CG_OK;
+}
+
+cg_status cg_ui_class_state(cg_ui *ui, cg_class_state *out) {
+	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_class_state)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_class_state: null ui, or out's size not set");
+	}
+	out->shown = ui->ui->class_shown() ? 1 : 0;
+	out->added = static_cast<int32_t>(ui->ui->class_size());
+	out->read = static_cast<int32_t>(ui->ui->class_read());
+	return CG_OK;
+}
+
+int32_t cg_ui_take_class_watch(cg_ui *ui, cg_class_watch *out) {
+	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_class_watch)) {
+		return 0;
+	}
+	const std::optional<lab::Ui::ClassWatch> w = ui->ui->take_class_watch();
+	if (!w) {
+		return 0;
+	}
+	ui->text = w->title;
+	out->student = static_cast<int32_t>(w->student);
+	out->verified = w->verified ? 1 : 0;
+	out->frame = w->frame;
+	out->title = ui->text.c_str();
+	return 1;
+}
+
+const char *cg_ui_class_journal(cg_ui *ui, int32_t student) {
+	if (ui == nullptr || student < 0) {
+		return "";
+	}
+	ui->text = ui->ui->class_journal(static_cast<size_t>(student));
+	return ui->text.c_str();
+}
+
+void cg_ui_class_close(cg_ui *ui) {
+	if (ui != nullptr) {
+		ui->ui->class_close();
 	}
 }
 

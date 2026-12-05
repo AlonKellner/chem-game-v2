@@ -57,6 +57,9 @@ public:
 	void set_dialogs(bool on);
 	bool get_dialogs() const;
 	godot::String submission_path() const; // the last submission written, "" none
+	// (Stage 218) the folder a class is read from where there is no dialog (headless, or dialogs off); the last opened
+	void set_class_folder(const godot::String &folder);
+	godot::String get_class_folder() const;
 	godot::String journal_path() const;
 	// (Stage 196, GAME_SPEC §13.9) where the game stands is kept (chem-resume/1: the lab's save and the screen's work),
 	// every five minutes and as the node goes, and opened from at launch; none: not kept
@@ -172,9 +175,11 @@ private:
 	godot::String settings_path_;
 	bool dialogs_ = true;
 	godot::String last_folder_;
+	std::string student_; // (Stage 214) the student's id as last kept in the settings
 	std::vector<std::pair<godot::String, godot::PackedByteArray>> to_write_;
 	godot::PackedByteArray to_submit_;
 	godot::String submission_path_;
+	godot::String class_folder_ = "user://submissions"; // (Stage 218)
 	bool submitted_ = false; // a submission was made of this run's journal: it is kept without the closing question
 	bool dialogs_here() const;
 	void read_settings();
@@ -184,6 +189,9 @@ private:
 	void write_submission(const godot::String &path);
 	void export_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
 	void submission_file_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
+	void keep_class(); // (Stage 218) the class asked for, and a student asked to be watched
+	void class_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t filter);
+	void open_class(godot::String folder);
 	godot::String exports_folder_;
 	// (Stage 186) the lab journal: what the screen wrote since the last frame, appended to the run's file
 	godot::String journals_folder_;
@@ -211,6 +219,7 @@ private:
 	cg_replay *replay_ = nullptr;
 	cg_ui *main_ui_ = nullptr;
 	void open_replay(const godot::String &name);
+	void open_replay_text(const godot::CharString &journal, const godot::String &title, int64_t frame); // (Stage 218: frame >= 0: sought, paused)
 	void close_replay();
 	bool read_catalogue(godot::String &catalogue) const;
 	static const char *read_beside_catalogue(void *user, const char *path);

@@ -226,13 +226,19 @@ void ChemLab::open_replay(const godot::String &name) {
 	if (replay_ != nullptr || journals_folder_.is_empty()) {
 		return;
 	}
-	const godot::String path = journals_folder_.path_join(name);
-	const godot::CharString text = godot::FileAccess::get_file_as_string(path).utf8();
+	open_replay_text(godot::FileAccess::get_file_as_string(journals_folder_.path_join(name)).utf8(), journal_label(name), -1);
+}
+
+// (Stage 218) a journal's text watched: played from its start, or (a class's student) sought to `frame` and paused there
+void ChemLab::open_replay_text(const godot::CharString &text, const godot::String &title, int64_t frame) {
+	if (replay_ != nullptr) {
+		return;
+	}
 	godot::String catalogue;
 	const godot::CharString catalogue_text = read_catalogue(catalogue) ? catalogue.utf8() : godot::CharString();
 	cg_replay *opened = cg_replay_open(text.get_data(), catalogue_text.length() > 0 ? catalogue_text.get_data() : nullptr, &ChemLab::read_beside_catalogue, this);
 	if (opened == nullptr) {
-		godot::UtilityFunctions::push_warning("ChemLab: the journal ", path, " cannot be replayed: ", godot::String::utf8(cg_last_error()));
+		godot::UtilityFunctions::push_warning("ChemLab: the journal of ", title, " cannot be replayed: ", godot::String::utf8(cg_last_error()));
 		return;
 	}
 	for (const godot::String &pictures : { pictures_built_, pictures_kept_ }) {
@@ -241,8 +247,11 @@ void ChemLab::open_replay(const godot::String &name) {
 			cg_replay_add_pictures(opened, kept.utf8().get_data());
 		}
 	}
-	cg_replay_set_title(opened, journal_label(name).utf8().get_data());
-	cg_replay_set_playing(opened, 1);
+	cg_replay_set_title(opened, title.utf8().get_data());
+	if (frame > 0 && cg_replay_seek(opened, frame) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: ", title, ": the replay stopped before frame ", frame, ": ", godot::String::utf8(cg_last_error()));
+	}
+	cg_replay_set_playing(opened, frame < 0 ? 1 : 0);
 	replay_ = opened;
 	main_ui_ = ui_;
 	ui_ = cg_replay_ui(opened);
@@ -443,6 +452,9 @@ void ChemLab::keep_pictures() {
 }
 
 void ChemLab::keep_progress() {
+	if (cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_; lab != nullptr && cg_ui_student(lab) != student_) {
+		keep_settings(); // (Stage 214: a student's id typed into the list, kept for the next run)
+	}
 	if (ui_ == nullptr || progress_path_.is_empty()) {
 		return;
 	}
@@ -724,6 +736,10 @@ void ChemLab::_process(double delta) {
 				return;
 			}
 		}
+		keep_class(); // (Stage 218)
+		if (replay_ != nullptr) {
+			return;
+		}
 		if (now - resume_kept_usec_ >= RESUME_EVERY_USEC) {
 			keep_resume(); // (Stage 196)
 		}
@@ -925,6 +941,10 @@ void ChemLab::read_settings() {
 	if (d.has("folder")) {
 		last_folder_ = d["folder"];
 	}
+	if (d.has("student")) { // (Stage 214, GAME_SPEC §13.10) asked once on a machine
+		student_ = godot::String(d["student"]).utf8().get_data();
+		cg_ui_set_student(ui_, student_.c_str());
+	}
 }
 
 void ChemLab::keep_settings() {
@@ -942,6 +962,10 @@ void ChemLab::keep_settings() {
 	}
 	d["export_formats_off"] = off;
 	d["folder"] = last_folder_;
+	student_ = cg_ui_student(lab);
+	if (!student_.empty()) {
+		d["student"] = godot::String::utf8(student_.c_str()); // (Stage 214)
+	}
 	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(settings_path_, godot::FileAccess::WRITE);
 	if (file.is_valid()) {
 		file->store_string(godot::JSON::stringify(d, "\t"));
@@ -1075,9 +1099,75 @@ void ChemLab::frame(double seconds) {
 		keep_exports();
 		keep_journal(); // (Stage 186)
 		keep_submission(); // (Stage 205)
+		keep_class(); // (Stage 218)
 		queue_redraw();
 		overlay_->queue_redraw();
 	}
+}
+
+// (Stage 218, GAME_SPEC §13.9) the instructor's class: a folder of submissions asked for (the platform's dialog, else
+// class_folder), each .zip read into the class by name; a student asked to be watched: its journal as a replay, sought
+// to the frame and paused there, titled with the file (and why where it is not verified); "back" to the class
+void ChemLab::keep_class() {
+	if (ui_ == nullptr || replay_ != nullptr) {
+		return;
+	}
+	if (cg_ui_take_class_asked(ui_) != 0) {
+		if (dialogs_here()) {
+			godot::DisplayServer::get_singleton()->file_dialog_show("A class's submissions: their folder", last_folder_, "", false, godot::DisplayServer::FILE_DIALOG_MODE_OPEN_DIR,
+					godot::PackedStringArray(), callable_mp(this, &ChemLab::class_folder_chosen));
+		} else {
+			open_class(class_folder_);
+		}
+	}
+	cg_class_watch watch{};
+	watch.size = sizeof watch;
+	if (cg_ui_take_class_watch(ui_, &watch) != 0) {
+		const godot::String title = godot::String::utf8(watch.title); // (borrowed: kept before the next call)
+		const godot::CharString journal = godot::String::utf8(cg_ui_class_journal(ui_, watch.student)).utf8();
+		open_replay_text(journal, title, watch.frame);
+	}
+}
+
+void ChemLab::class_folder_chosen(bool ok, const godot::PackedStringArray &paths, int64_t /*filter*/) {
+	if (ok && !paths.is_empty()) {
+		last_folder_ = paths[0];
+		keep_settings();
+		open_class(paths[0]);
+	}
+}
+
+void ChemLab::open_class(godot::String folder) { // (by value: class_folder_ is given, and kept again below)
+	cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_;
+	if (lab == nullptr) {
+		return;
+	}
+	godot::String catalogue;
+	const godot::CharString catalogue_text = read_catalogue(catalogue) ? catalogue.utf8() : godot::CharString();
+	if (cg_ui_class_open(lab, folder.get_file().utf8().get_data(), catalogue_text.length() > 0 ? catalogue_text.get_data() : nullptr, &ChemLab::read_beside_catalogue, this) != CG_OK) {
+		godot::UtilityFunctions::push_warning("ChemLab: the class: ", godot::String::utf8(cg_last_error()));
+		return;
+	}
+	class_folder_ = folder;
+	std::vector<godot::String> names;
+	for (const godot::String &name : godot::DirAccess::get_files_at(folder)) {
+		if (name.ends_with(".zip")) {
+			names.push_back(name);
+		}
+	}
+	std::sort(names.begin(), names.end(), [](const godot::String &a, const godot::String &b) { return a < b; });
+	for (const godot::String &name : names) {
+		const godot::PackedByteArray bytes = godot::FileAccess::get_file_as_bytes(folder.path_join(name));
+		cg_ui_class_add(lab, name.utf8().get_data(), bytes.ptr(), bytes.size());
+	}
+}
+
+void ChemLab::set_class_folder(const godot::String &folder) {
+	class_folder_ = folder;
+}
+
+godot::String ChemLab::get_class_folder() const {
+	return class_folder_;
 }
 
 double ChemLab::get_view_scale() const {
@@ -1331,6 +1421,10 @@ void ChemLab::_bind_methods() {
 	godot::ClassDB::bind_method(godot::D_METHOD("submission_path"), &ChemLab::submission_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("export_folder_chosen", "ok", "paths", "filter"), &ChemLab::export_folder_chosen);
 	godot::ClassDB::bind_method(godot::D_METHOD("submission_file_chosen", "ok", "paths", "filter"), &ChemLab::submission_file_chosen);
+	godot::ClassDB::bind_method(godot::D_METHOD("class_folder_chosen", "ok", "paths", "filter"), &ChemLab::class_folder_chosen); // (Stage 218)
+	godot::ClassDB::bind_method(godot::D_METHOD("set_class_folder", "folder"), &ChemLab::set_class_folder);
+	godot::ClassDB::bind_method(godot::D_METHOD("get_class_folder"), &ChemLab::get_class_folder);
+	ADD_PROPERTY(godot::PropertyInfo(godot::Variant::STRING, "class_folder"), "set_class_folder", "get_class_folder");
 	godot::ClassDB::bind_method(godot::D_METHOD("journal_path"), &ChemLab::journal_path);
 	godot::ClassDB::bind_method(godot::D_METHOD("close_asked"), &ChemLab::close_asked);
 	godot::ClassDB::bind_method(godot::D_METHOD("asking"), &ChemLab::asking);

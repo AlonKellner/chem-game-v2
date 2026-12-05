@@ -13,6 +13,69 @@
   now 1e-5 of the way a ray goes (one ray landing 2223 px away, 1.7e-3 apart). Open: a turned vessel keeps Stage
   172's gathered pool, a step of up to 0.5 cm in a little liquid's reach at no turn.
 
+## 0.222.1 (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
+
+- `docs/TDD_212_SMOKE.md` (the redesign's T-DEV-13). The user, 2026-12-05: Linux and macOS the platforms the tests run
+  on by default, a smaller smoke test for each other one. **The game's behaviour does not move on macOS**: every
+  digest, record, picture and session as it was (the renderer's key the same); includes, Windows's own branches and
+  the build's commands.
+  - **The first Windows build** (LLVM's clang with the Mac's flags, `-ffp-contract=off` among them): the C API's DLL's
+    import library its own name; the direct includes libc++ had hidden (`<algorithm>`, `<iterator>`); `getenv`,
+    `M_PI` and doctest's `<ostream>` (`_CRT_SECURE_NO_WARNINGS`, `_USE_MATH_DEFINES`, `DOCTEST_CONFIG_USE_STD_HEADERS`);
+    the thread's CPU time (`lab::thread_cpu_ns`, `GetThreadTimes`); the stepper's 8 MB stack (`_beginthreadex`, where
+    `std::thread` would give 1 MB); the renderer's key's file lists through any shell; glassgen's guard on a vessel's
+    size by its standard library (504 bytes on libstdc++ and MSVC's); the tests' repository root
+    (`GetModuleFileNameW`); every text file checked out with LF (`.gitattributes`).
+  - **`smoke.yml`** (never a gate; after every land, and on a push to `smoke/**`): on Windows, the engine-free tree,
+    `tools/ci/smoke.txt`'s 65 entries and the demo against its record (every reading within its instrument's
+    resolution, as on Linux); the Godot extension and the Godot suite headless on Windows and on Linux (there on
+    libstdc++, Godot's own); on Windows, godot-cpp's method binds typed and its MinGW link options left out.
+  - **The optics' tables unimported by Godot** (`data/optics/.gdignore`, `make godot-data`): Godot took each CSV for a
+    translation, and its import of them aborted Godot now and then (a heap corrupted; on Linux one import in three
+    to five, and once CI's Godot job on macOS); they are the build's, embedded by datagen.
+## 0.222.0 (2026-12-05, Stage 222; the class's mistakes, the instruments used, a procedure's deviation from a reference)
+
+- `docs/TDD_222_CLASS_MISTAKES.md` (GAME_SPEC §13.9 The class's mistakes, the instruments, the deviation; §18 D15;
+  the roadmap's T-EXP-6 part 3, R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: the lab moves
+  nowhere; what is read of a submission grows, still all of it its replay's.
+  - A student: refusals by reason (with their words), readings by instrument, loggers, the plot and its fit, the
+    procedure as steps; its deviation from its experiment's reference (the edit distance, the steps missed and added).
+  - The reference: a student marked ("use as the reference"), else `reference.zip` in the folder, else the experiment's
+    tutorial played strict by its own gestures beside the screen (`lab::Pupil` gains a stop).
+  - The class's mistakes by experiment: refusals, dangers and warnings, invariant stops, rollbacks, the tutorial's
+    steps (entered, failed, time in each), wrong answers grouped, a power of ten marked. `class.html`, `class.csv`,
+    `mistakes.csv`; the panel's "the class's mistakes".
+  - `Ui::experiment_files` (an experiment's bench and tutorial, from the catalogue).
+  - D15: the class's figures are its students'.
+## 0.219.2 (2026-12-05, Stage 218; the instructor in the game: a class read by replay over the bench, each student watched from any moment)
+
+- `docs/TDD_218_INSTRUCTOR.md` (GAME_SPEC §13.9 The instructor in the game; §18 D13, D11 extended; the roadmap's
+  T-EXP-6 part 2, R-EXP-5, R-TEACH-3). **Every digest, record and session as it was**: the lab moves nowhere; the
+  screen gains a panel whose presses are not journalled.
+  - The replays' "a class's submissions...": the host asks for a folder (the platform's dialog; headless, its
+    `class_folder`), every `.zip` in it read into the class, a little each frame (`SubmissionCheck`,
+    `analytics::Reading`, `analytics::Class`: within 6 ms a frame, the same byte for byte however it is cut).
+  - The class's panel over the bench: its table (paged), a student's items, the tutorial's steps as bars, the events.
+    A step or an event chosen: the student's journal opened as a visual replay, sought to that moment and paused;
+    "back to the lab" returns to the class. A submission not verified: why, counted nowhere, watched to where it
+    differs.
+  - The C API's class (`cg_ui_class_open`, `cg_ui_class_add`, `cg_ui_class_state`, `cg_ui_take_class_watch`,
+    `cg_ui_class_journal`, `cg_ui_class_close`, `cg_ui_take_class_asked`); the Godot host's `class_folder`.
+  - D13: watching is the analysis's moment (each step and event kept with its frame; sought there, the moment before
+    it, and a frame on the moment itself).
+## 0.219.1 (2026-12-05, Stage 214; limits a file declares, and a seed per student)
+
+- `docs/TDD_214_FILE_LIMITS.md` (GAME_SPEC §13.10, §18 D12; the roadmap's T-ED-3; R-ED-7, R-ED-8, R-TEACH-1). No
+  behaviour changes: no file declared limits before, so every digest, session record and golden record is as it was;
+  the bench's, tutorial's, catalogue's and save's schemas gain `limits` (and the save `sensing`).
+- **A bench, a tutorial or a catalogue's entry may declare `"limits"`**, the strictest of them holding while it is
+  open and no longer: `debug: false`, `readings`, `instruments: {quantity: false}`, `card_values: false`,
+  `sensing: "instruments"`, `report_truth: "never"`, `speed_most`, `supplies`. The lab holds them (saved, written
+  back, carried by journals and resume points); the screen applies them; the C API and saves keep the truth.
+- **A seed per student**: `"seed": "per_student"` with a `course` draws the seed from the course, the assignment and
+  the student's id (asked once in the experiments' list, kept by the Godot host); `chem_tool seed`, `chem_tool verify
+  --student`, `cg_ui_student`, `cg_ui_set_student`.
+- An example: the catalogue's `beer_assignment`.
 ## 0.219.0 (2026-12-05, Stage 219; the stream tests read the frame's clock)
 
 - `docs/TDD_219_STREAM_TESTS_AT_THE_FRAME.md` (a fix to main). **No code changes**: every digest, record and picture

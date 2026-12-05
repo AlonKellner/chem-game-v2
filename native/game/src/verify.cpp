@@ -128,6 +128,10 @@ std::string Pupil::open_checks() const {
 bool Pupil::watch(const std::function<bool()> &done, double seconds, double frame, std::string &why) {
 	const int64_t until = ui->lab().ticks() + static_cast<int64_t>(seconds * TICKS_PER_SECOND); // (Stage 117: by the clock)
 	while (!done()) {
+		if (stop != nullptr && stop->load()) {
+			why = "stopped";
+			return false;
+		}
 		if (!resume(why)) {
 			return false;
 		}
@@ -737,6 +741,17 @@ bool verify(std::string_view catalogue_json, const std::function<std::optional<s
 			tutorial = file_of(e, "tutorial", read);
 			if (!tutorial) {
 				v.problems.push_back("the tutorial " + tutorial_path + " cannot be read");
+			}
+		}
+		if (v.problems.empty() && bench) {
+			// (Stage 214, GAME_SPEC §13.10) the bench as the screen opens it: the entry's and its tutorial's limits joined
+			// into it, as the student's
+			std::string no;
+			const std::string joined = entry_bench(e, *bench, tutorial ? *tutorial : std::string(), no);
+			if (joined.empty()) {
+				v.problems.push_back("its limits: " + no);
+			} else {
+				bench = bench_as(joined, options.student);
 			}
 		}
 		if (v.problems.empty() && bench && tutorial) {

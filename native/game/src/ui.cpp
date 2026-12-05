@@ -12,6 +12,9 @@
 #if defined(__APPLE__)
 #include <pthread/qos.h>
 #endif
+#ifdef _WIN32
+#include "os_windows.hpp"
+#endif
 
 namespace lab {
 
@@ -66,6 +69,16 @@ struct Ui::Impl::Stepper {
 		}
 	}
 	void join() { pthread_join(thread, nullptr); }
+#elif defined(_WIN32)
+	// (Stage 212) std::thread's stack on Windows is the executable's first thread's reserve, 1 MB: the stepper's own
+	void *thread;
+	explicit Stepper(Impl &of) :
+			thread(os::thread_start(STEPPER_STACK, [](void *impl) { static_cast<Impl *>(impl)->work(); }, &of)) {
+		if (thread == nullptr) {
+			throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again), "the lab's stepping thread");
+		}
+	}
+	void join() { os::thread_join(thread); }
 #else
 	std::thread thread;
 	explicit Stepper(Impl &of) :
@@ -308,6 +321,9 @@ void Ui::pointer(float x, float y, bool down, int mods) {
 	Impl &m = *impl_;
 	if (m.keep_press(x, y, down)) {
 		return; // (Stage 200: the closing question takes every press while it stands, and records none)
+	}
+	if (m.class_press(x, y, down)) {
+		return; // (Stage 218: the class's panel too: a replay of this screen has no class)
 	}
 	m.recorded("p", { x, y, down ? 1.0 : 0.0, static_cast<double>(mods) }); // (Stage 200)
 	// the experiments' list (Stage 78), the screen's own and never the room's view: while it is open it takes every
@@ -661,6 +677,9 @@ void Ui::mark_journal() {
 void Ui::frame(double seconds) {
 	Impl &m = *impl_;
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
+	if (m.klass) {
+		m.klass->work(Impl::CLASS_BUDGET_S); // (Stage 218: the class read on, a little each frame)
+	}
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames; (Stage 200) at a quiet moment,
 	// with what the frames owe: a screen replay seeks from it
 	if (m.journal && m.lab && m.clock - m.checkpointed >= m.checkpoint_seconds && m.quiet()) {
@@ -819,6 +838,7 @@ const DrawList &Ui::draw() {
 		// the scene's own picture, and over it the experiments' button and list
 		m.list = m.shown_scene->draw();
 		m.paint_menu();
+		m.paint_class(); // (Stage 218)
 		m.paint_replay(); // (Stage 200)
 		m.paint_keep();
 		m.paint_preparing(); // (Stage 197)
@@ -857,6 +877,22 @@ const Picture *Ui::screen(std::string_view viewer) const {
 bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	Impl &m = *impl_;
+	Limits more;
+	if (!limits_of(json::parse(tutorial_json, nullptr, false), more, why)) {
+		why = "the tutorial's " + why;
+		return false;
+	}
+	if (strictest(more, m.lab_view.limits) != m.lab_view.limits) {
+		// (Stage 214, GAME_SPEC §13.10) a tutorial that limits more than its bench: the bench opened again under them
+		const std::string text = bench_limited(m.bench, more, why);
+		std::unique_ptr<Lab> again = text.empty() ? nullptr : Lab::open(bench_as(text, m.student), why, m.lab->tables());
+		if (!again) {
+			why = "the tutorial's limits: its bench cannot be opened again under them: " + why;
+			return false;
+		}
+		m.bench = text;
+		m.begin(std::move(again), "choose");
+	}
 	std::unique_ptr<Tutorial> t = Tutorial::open(tutorial_json, m.view, why);
 	if (!t) {
 		return false;
@@ -882,6 +918,15 @@ void Ui::set_strict(bool strict) {
 bool Ui::strict() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
 	return impl_->strict;
+}
+
+std::optional<std::pair<std::string, std::string>> Ui::experiment_files(std::string_view id) const {
+	for (const Impl::Experiment &e : impl_->catalogue) {
+		if (e.id == id && !e.bench.empty() && !e.tutorial.empty()) {
+			return std::pair{ e.bench, e.tutorial };
+		}
+	}
+	return std::nullopt;
 }
 
 bool Ui::experiments(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read) {
@@ -968,6 +1013,13 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 			out.push_back(std::move(x));
 			continue;
 		}
+		// (Stage 214, GAME_SPEC §13.10) the entry's and its tutorial's limits joined into its bench, the strictest held by
+		// the lab it opens
+		x.bench = entry_bench(e, x.bench, x.tutorial, why);
+		if (x.bench.empty()) {
+			why = "experiment " + x.id + ": " + why;
+			return false;
+		}
 		std::unique_ptr<Lab> bench = Lab::open(x.bench, why, m.lab->tables()); // (Stage 148: on the screen's lab's tables)
 		if (!bench) {
 			why = "experiment " + x.id + ": " + why;
@@ -983,6 +1035,16 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 	m.set_menu(false);
 	m.shown_k = m.shown_now();
 	return true;
+}
+
+void Ui::set_student(std::string_view id) {
+	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
+	impl_->student = std::string(id);
+}
+
+std::string Ui::student() const {
+	impl_->collect();
+	return impl_->student;
 }
 
 bool Ui::choose(std::string_view id, std::string &why) {
@@ -1057,6 +1119,9 @@ void Ui::key(Key key, uint32_t codepoint) {
 	}
 	if (!impl_->keep_question.empty()) {
 		return; // (Stage 200: no key while the closing question stands)
+	}
+	if (impl_->klass) {
+		return; // (Stage 218: nor while the class's panel is shown: it records none)
 	}
 	impl_->recorded("k", { static_cast<double>(key), static_cast<double>(codepoint) }); // (Stage 200)
 	impl_->type(key, codepoint);
@@ -1178,7 +1243,7 @@ double Ui::achieved() const {
 
 double Ui::speed() const {
 	impl_->collect(); // (Stage 164: a frame's steps, if a thread runs them, first)
-	return impl_->speed;
+	return impl_->speed_now(); // (Stage 214: no faster than the open file allows)
 }
 
 bool Ui::paused() const {
@@ -1220,6 +1285,13 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		rest = what.substr(prefix.size());
 		return true;
 	};
+	if (what.rfind("class:", 0) == 0) { // (Stage 218) the class's panel
+		Rect r;
+		return m.class_locate(what, r) && centre(r);
+	}
+	if (what == "menu:class") {
+		return m.menu && m.menu_replays && centre(Impl::class_menu_button());
+	}
 	if (what.rfind("clip:", 0) == 0) { // (Stage 110) where a lead clips onto an electrode: its rod's top
 		const int at = m.item_index(std::string(what.substr(5)));
 		if (at < 0 || !rod_kind(m.view.items[static_cast<size_t>(at)].kind)) {
@@ -1456,7 +1528,7 @@ bool Ui::Impl::locate(std::string_view what, float &x, float &y) const {
 		return centre(Impl::notices_button());
 	}
 	if (what == "debug") {
-		return centre(Impl::debug_button());
+		return m.lab_view.limits.debug && centre(Impl::debug_button()); // (Stage 214: none while a file withholds it)
 	}
 	if (what == "lights") { // (Stage 90)
 		return centre(Impl::lights_button());

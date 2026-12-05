@@ -62,6 +62,7 @@ auto Ui::Impl::refresh() -> void {
 	}
 	supply_base = static_cast<int>(lab_view.items.size());
 	view = composed(lab_view, supplies_query, capture_only);
+	debug_open = debug_open && lab_view.limits.debug; // (Stage 214, GAME_SPEC §13.10) shut where the open file withholds it
 	if (!opened.empty() && item_index(opened) < 0) {
 		opened.clear(); // the open circuit was given back, or scrapped
 	}
@@ -353,8 +354,10 @@ auto Ui::Impl::report_rows() const -> std::vector<exports::ReportRow> {
 			r.checked = true;
 			r.within = c.within;
 			r.why = c.why;
-			r.held = c.held;
-			if (items[k].choices.empty() && c.why.empty()) {
+			if (lab_view.limits.report_truth) {
+				r.held = c.held; // (Stage 214: what holds, only where the open file shows the truth)
+			}
+			if (items[k].choices.empty() && c.why.empty() && lab_view.limits.report_truth) { // (Stage 214: not where the file keeps it)
 				r.truth = c.truth; // as the panel shows it: a truth only where the check had nothing against it
 			}
 			r.tolerance = items[k].tolerance;

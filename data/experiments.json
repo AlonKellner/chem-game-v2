@@ -150,6 +150,15 @@
 			"tutorial": "tutorials/beer.json"
 		},
 		{
+			"id": "beer_assignment",
+			"title": "Beer and Lambert's line, as an assignment",
+			"summary": "The same experiment as a teacher hands it out (Stage 214): its unknown drawn for the student whose id is asked once, no debug panel, no live values on the cards, a checked report that says right or wrong but not the truth, and monitors that read only what an instrument reads.",
+			"keywords": ["assignment", "limits", "homework", "student"],
+			"bench": "benches/beer.json",
+			"tutorial": "tutorials/beer.json",
+			"limits": {"seed": "per_student", "course": "example", "debug": false, "card_values": false, "report_truth": "never", "sensing": "instruments"}
+		},
+		{
 			"id": "rates",
 			"title": "Rates: the order and the activation energy",
 			"summary": "Measured and written down: copper oxide dissolving in acid in a stirred cuvette held at 25, 35 and 45 C, timed by its copper's absorbance; ln t against 1/T gives the activation energy, and half the acid the order in it. A guess first.",
