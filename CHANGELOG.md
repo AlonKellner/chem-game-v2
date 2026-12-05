@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
+## 0.229.0 (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
 
 - `docs/TDD_229_GROUPS.md` (GAME_SPEC §13 the notebook's `merge`, §13.7 How long it takes, §13.10 a seed per group;
   §18 D17; the roadmap's T-TEACH-7, R-TEACH-9, R-TEACH-10). **Every digest, record and session as it was**: a bench
