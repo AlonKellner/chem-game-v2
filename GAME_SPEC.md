@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.189.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.198.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -2876,6 +2876,15 @@ of every ray through its area, and its colour is their average (a box filter).
     by tile (2 × 32 pixels): the GPU runs pixels in groups that wait for their slowest. A pixel
     whose rays go one way asks an eighth of what it wants until its batches show a need. `O13`: no
     pixel follows more than 96 rays in a frame, and a settled scene follows none.
+  - **The budget is held to what a frame costs** (Stage 187, `docs/TDD_187_GOVERNOR.md`; `lab::Governor`):
+    a host times each frame (one to the next: Metal gives the pass no timestamps) and its CPU's part,
+    and traces the next frame's rays under what the governor gives: lowered after two frames in a
+    row miss the target (a refresh at 120 Hz, a tenth over) while the CPU's part keeps it, by what
+    the frame missed by (to a half at most, never under 30,000 points); raised by a quarter after
+    eight frames that keep it, the wait doubled when a raise is soon missed and halved when one
+    holds; a frame over a second (a shader's first compile) tells it nothing. What the rays find is
+    the same, over more frames: a vessel seen close settles more slowly, at some 50 ms a frame on
+    the M3 Pro where the whole budget took 170. `O34`.
   - **A pixel within a body's rectangle and beyond its outline** is not its pixel (each shape
     carries its reach in 32 bands of its height).
 - **Brightness is not made or lost by bending.** Glass that squeezes a larger patch of wall into
@@ -4032,6 +4041,8 @@ like a balance, its own kind (`spectrophotometer`, a footprint of 5 × 3).
   the ledger counts what came in (C9). The first copy has the supply's id, the next `id2`, `id3`... (an id is never
   given twice). A command that names a supply none of whose copies is out takes one out first, into Storage, from
   where the command puts it; refused, it leaves the lab as it was, that copy too. Nothing goes back to Supplies.
+  A supply's template is a pattern (Stage 188): built once and shared, never changed, by every lab of the process
+  that holds the same supply on the same tables.
 - **Storage** (Stage 61: the outbox): as many slots as it needs, at least six, a goal on any (§13.5). What is in it
   is in the world and simulated (it cools, reacts, evaporates), and is used straight from there (placed, heated,
   attached, poured from) as the cabinet's was. What went to the cabinet goes to Storage: `stow`, a stopper that
@@ -4265,6 +4276,15 @@ input to them, and a session script is a list of them.
     reactions is refused, naming the first that differs. A save is checked on load against its declared format
     (§13.8). A `chem-save/1` save is turned into `/2` as it loads: its species are the tables' first (they only grow
     at their end), its reactions the lab's own, an item's kind and place by name.
+  - **A copy** (Stage 188, `docs/TDD_188_COPIES.md`): a lab copied as itself, without a save's text, is the same lab
+    (its digest, its save) and goes on as it would; what is of the lab object and not of its state (its stamp, a
+    journal, a cost clock, the checks, the step's length and the guide's limits) is as a load leaves it. A controller's
+    trial, a refused take's rollback and the screen's copy a lab so.
+  - **A bench written back** (Stage 198, `docs/TDD_198_BENCH_WRITTEN_BACK.md`; D8): a lab that no time has passed in
+    is written as a bench (`Lab::bench`, `cg_lab_bench`): the bench it was opened from, with every command it took
+    since in its `setup`, in order (a refused one not). Opened, it is the same lab: its digest, and its save but for
+    what is news (a bench's start is no news). Its unknowns stay unknowns, drawn again by its seed. After a step, and
+    for a lab loaded from a save, it is refused: the save holds it.
 - **Invariants.** With checking on (the default) every invariant of §18 is checked on every
   step. A failure stops the lab: it reports the invariant and takes no more commands.
 - **Reports** are functions of state: per item its temperature, the volume of its gas and of its
@@ -5057,8 +5077,9 @@ and each reaction's account of itself (`Lab::debug`).
 - **On the screen:** "debug" by the clock opens the panel over the readout, for the item selected.
   - "step" advances the lab exactly one step (1/60 s), the clock paused; under a tutorial, only
     while the tutorial lets the clock run.
-  - "export" hands the host the lab's save (`chem-save/2`, `cg_ui_take_export`); the Godot host
-    writes it to `user://saves/`. Loaded, it continues with the same digests (D2).
+  - "export" hands the host the lab's save and the screen's work (`chem-resume/1`, Stage 196, §13.9;
+    `cg_ui_take_export`); the Godot host writes it to `user://saves/`. Opened, it continues with the same digests
+    (D2) and the same screen (D7).
 
 - **For a signal part** (Stage 28; asked for by the user, 2026-11-22), what it is doing: a timer's
   time left; a monitor's quantity, comparison and reading; a notice part's filter and hold, and
@@ -5432,8 +5453,32 @@ student collected leaves the game as files another program reads, so the data is
   - **The host** (Godot) records from its first frame into `user://journals/<date>_<time>.jsonl`, a file a run,
     appending each frame's text and flushing at a lab placed and a checkpoint. It stays on the machine. Not
     compressed: a save is 230 to 330 KB on the shipped benches, the cost play's journal 87 KB.
-- **Not yet** (T-EXP-2, T-EXP-4, T-EXP-5): the screen-only work saved, the screen's layer of the journal (input,
-  frames) and the visual replay with seeking, the lab report written from the journal, and the submission bundle.
+- **The screen's work, and the game resumed** (Stage 196, `docs/TDD_196_SCREEN_WORK.md`; T-EXP-2, R-EXP-4,
+  R-TEACH-2, `docs/roadmap/EXPORTS_AND_REPLAY.md` §2.3). What a student does on the screen and nowhere in the lab is
+  kept as `chem-screen/1` (declared, §13.8):
+  - **What it holds:** the bench a reset opens again; the tutorial (its text) and where it stands (`Tutorial::state`:
+    running, complete or failed, the step, when the step began, each result's start, least and most, the failure) and
+    whether it is strict; the report's answers, guesses, predictions and the latest check of each item (attempts are
+    T-TEACH-1's); the notebook's plot (axes, transforms, fit) and its unwritten row; the calculator's kind, reaction
+    and fields as typed; the clock's speed, whether it is paused and checks every step; the room's view (scale and
+    place); the panels open (the notebook and its tab, the notices and the levels heard).
+  - **Not kept:** what a frame works out again (readouts, pictures, rays), a gesture in progress (an item in hand, a
+    pour by hand, a field being typed into), the debug panel and the planner. The experiment shown is found again by
+    its tutorial in the catalogue.
+  - **`chem-resume/1`** (`{"format", "save": chem-save/2, "screen": chem-screen/1}`): where the game stands.
+    `Ui::resume_point` writes one; `Ui::resume` places its lab (a journal records it as `open`, why `load`) and sets
+    the screen's work; `Ui::open` takes one as it takes a save. A screen's work whose tutorial is of another count of
+    steps or results, or whose report is of another length than its tutorial's, is refused, and the screen is left as
+    it was. The tutorial opens from its own text, so a resumed tutorial needs no catalogue.
+  - **The game resumes on relaunch** (the user's choice, 2026-12-04): the Godot host keeps a resume point at
+    `resume_path` (the main scene's `user://resume.json`) every five minutes and as it closes, and opens from it at
+    launch, after the bench, the tutorial and the catalogue. One that does not open (another build's tables, a broken
+    file) is set aside as `resume.json.bad`, with a warning, and the bench opens as before. To begin afresh: the reset
+    button, or an experiment chosen.
+  - **The journal's checkpoints** carry the screen's work (`screen`), for the visual replay (T-EXP-4); the replay
+    reads the lab's records only.
+- **Not yet** (T-EXP-4, T-EXP-5): the screen's layer of the journal (input, frames) and the visual replay with
+  seeking, the lab report written from the journal, and the submission bundle.
 
 ## 14. C API and hosts
 
@@ -5454,6 +5499,9 @@ student collected leaves the game as files another program reads, so the data is
 - **The lab journal through the C API** (Stage 186, §13.9): `cg_ui_record` (from now on), `cg_ui_take_journal` (the
   text since the last take), `cg_ui_mark_journal` (where it ends). **`chem_tool record BENCH PLAY OUT`** records a play
   through the screen; **`chem_tool replay JOURNAL`** replays one (ctest `chem_tool_replay`: the two in turn).
+- **The game resumed through the C API** (Stage 196, §13.9): `cg_ui_resume_point` (the lab's save and the screen's
+  work, `chem-resume/1`), `cg_ui_resume` (placed: the lab and the screen's work, or refused and left as it was);
+  `cg_ui_open` takes a resume point as it takes a bench or a save.
 - **`chem_tool run SESSION`** plays a session through the C API with every invariant checked,
   prints what was measured, and records (`--record`) or checks (`--check`) its digests. (Stage 147) `--record`
   writes the readings beside them; `--check` ends 0 digest for digest, 3 where a digest differs and every reading
@@ -5631,6 +5679,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | D4 | A session replay reproduces its record: the digest of the whole state after every command (`bench/sessions/demo.jsonl`; ctest `demo_session`). (Stage 147) Where a stage changes a digest, the record's readings say what moved: within each instrument's resolution, or beyond it (§13, A record's readings; `record: a reading moved within its resolution is told as within, one beyond it as beyond`, the self-test on a doctored record; ctest `session_record`) | exact; a reading by its resolution | 7 |
 | D5 | (Stage 186) A journal replays to its marks (§13.9): every record a journal holds is reproduced by replaying it, each command's outcome, reason and digest, each run's ticks, each lab placed's, checkpoint's and mark's digest and save, unchecked and checked (`lab_tests.journal`: the demo's bench at two speeds; the cost play through the screen, on its thread and on a thread of the steps' own; an experiment chosen; ctest `chem_tool_replay`). Its self-test: a run a tick too long, a command with a digit changed, a refused command that would run, a mark's save, each found at its record; with a command's digest only now and then, found at the next, after the last that agreed | exact | 186 |
 | D6 | (Stage 177) The lab's state is as declared (ctest `lab_state_declared`, `tools/check_lab_state.py` over `chem_tool state`): every member of an item's, a part's, a cell's, an edge's and the lab's own state is a declared field or named derived with what makes it again. Its self-test: a member added and declared nowhere, and a declaration taken away, are each found. A save made from the declarations loads to the same digest (D2). (Stage 181) The digest is made from the same declarations: a field declared digested is read by it, by construction | exact | 177, 181 |
+| D7 | (Stage 196) A resumed screen continues as the one it was taken of (§13.9): a screen's resume point opened in another screen, or placed on one that runs, gives the same lab (digest and save), the same tutorial's view and the same screen's work, and frame for frame under the same gestures the same again (`lab_tests.resume`: the demo's tutorial two steps in, the notebook on its calculator, the room zoomed, played on two steps; a report's answers and their export). Its self-test: a resume point with when its tutorial's step began or the notebook's row changed is found by the comparison; one of another tutorial, of a report of another length or with a key its format does not hold, is refused and the screen left as it was | exact | 196 |
+| D8 | (Stage 198) A lab written as a bench opens to it (§13, A bench written back): the same digest, the same save but for the notices' detector (what is news), the same bench written again, and both go on alike (`lab_tests.bench_of`: every bench of `data/benches`; the demo's arranged by four commands and stepped on; the free lab with supplies taken out and refused commands among them, stepped on; ctest `chem_tool_bench_out`). Its self-test: the arranged bench with its last command taken away opens to another digest | exact | 198 |
 | M1 | Shifting `Hf` by a per-element constant leaves `T` and `n` trajectories unchanged | metamorphic | 3 |
 | M2 | Doubling every extensive quantity leaves intensive trajectories unchanged | metamorphic | 3 |
 | M3 | Halving the step halves the error (first order), within 25% | convergence | 3 |
@@ -5670,6 +5720,8 @@ The Stage column is where an invariant is implemented; every row is implemented.
 | O30 | A bent cylinder's closed forms (Stage 96), in the truth's tracer and the pass's. (a) A piece's frame: a ray through a straight tube lying along any direction in space is the same ray, turned with it, through the tube upright: where it leaves, what it passes, its chords. (b) A tube seen across: a ray in the plane across a straight tube of water, a distance b from its axis, keeps `n r sin i = b` at each of its four circles (Bouguer), so it is turned through twice the sum of `asin(b / (n_out r)) - asin(b / (n_in r))` over the outer and the inner circle, and along a diameter it passes the four normal Fresnel transmittances and the water's absorption over the bore. (c) A turn: a ray in the plane of an arc through its centre meets the four surfaces of its crossing head on (the same product), and so does a ray along the arc's axis through the bore's middle; a ray past the arc's sweep meets nothing. (d) An interface: along a straight tube's axis from air into water a ray passes `1 - ((n - 1) / (n + 1))^2` there, and a ray aslant in the bore leaves the interface at Snell's angle. It fires on a normal left in the piece's frame, on a ring of a torus read about the shape's axis and not its own, and on an interface read with the wall's glass on one side | 1e-9 (truth), 1e-6 (pass) | 96 |
 | O31 | A path's shape is closed (Stage 96; `trace::tube`). Along any ray through a tube made from any path (random runs and fillets, in space), no surface is met from a medium it does not bound, and none with one medium on both its sides (rays bent by real indices, from every side, each aimed at a place taken evenly along the tube's centre-line); and what straight rays across its box go through of its inside comes to the bore's section times the path's length, of its glass to the wall's section times it (Pappus). It fires on a piece turned a degree off its neighbour's tangent (a gap between them), on an arc swept short, and on a bore that is not its surfaces' | exact (the media), three standard errors of the rays' mean (the volumes) | 96 |
 | O32 | A vessel's strata, each its own medium (Stage 127), in the truth's tracer and the pass's. (a) A boundary bends: a ray going down a beaker of dodecane over water, aslant, leaves the boundary at Snell's angle by the two liquids' indices and has passed what Fresnel leaves by them. (b) A stratum's own lens: a ray across the beaker a distance b from its axis keeps `n r sin i = b` (Bouguer) with the index of the stratum at its height, so its chord in the liquid is `2 sqrt(r² - (b / n)²)`, another over the boundary than under it. (c) A mirror under a liquid: a ray going down through water onto mercury under it is turned back with `((n1 - n2)² + k²) / ((n1 + n2)² + k²)` head on, n1 water's, its chord in the water twice its depth; and a ray across the beaker at the mercury's height is turned back at the glass by glass against mercury, its chord in the liquid nought. It fires on strata read with their mean index (the layers not said to stand apart); the reflectance it holds both tracers to is 0.05 under the one from air | 1e-9 (truth), 1e-5 (pass) | 127 |
+| O33 | (Reserved for Stage 170's routes, re-colouring from stored geometry: built on branch `stage-170`, not landed.) | | 170 |
+| O34 | The frame's ray budget is held to what a frame costs (Stage 187; `lab::check_governor`). On a GPU whose frame costs a fixed part and a part in proportion to the rays' budget, run from the ceiling: (a) where the floor's budget keeps the target (a refresh at 120 Hz, a tenth over), nine frames in ten keep it once it has settled; (b) its mean budget is at least six tenths of the most that keeps the target, its ceiling where that does (it does not starve the pass); (c) the budget stays within its floor (30,000 points) and its ceiling, and a frame whose CPU's part is over the target lowers nothing. It fires on a governor that raises at every frame it keeps (frames missed two in three) and on one that lowers for a CPU's frame | exact (the budget's bounds), a tenth of the frames (the target) | 187 |
 | H1 | What lies in a vessel adds up (Stage 30; `lab/contents.hpp`): the inside under the liquid's surface, less the powder in the part of the pile under it and less the vortex, holds the liquid (Stage 165: with what its surface's edge adds, `surface::band`; a pool, its pancake; one going over to the level surface, its share of each); the sediment's flat section and its pile hold the powder's bulk. At any turn, for any vessel | 1e-6 of the vessel | 30 |
 | B1 | A vessel's bubbles lie in its liquid: they end from its floor to its surface, their extinction and holdup are no less than nothing and the holdup under one, and the heat its steam bubbles take is no more than its floor took (Stage 45) | exact | 45 |
 | L1 | A vessel's column holds together: the layers in use are one run under its top (each side's, Stage 112) (nothing under an empty layer), its top is no larger than the vessel, and the column holds no more than fits in it, each layer's at its temperature (Stage 47; 67) | exact | 47, 67 |

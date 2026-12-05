@@ -35,6 +35,72 @@
   `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
   `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
 
+## 0.198.1 (2026-12-05, Stage 187; the frame's ray budget held to what a frame costs)
+
+- `docs/TDD_187_GOVERNOR.md` (GAME_SPEC §12.3 The rays have a budget, §18 O34; the roadmap's T-GPU-4, GPU_QUALITY §4's
+  governor; R-GPU-5). **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest,
+  record or CPU picture moves.
+- **`lab::Governor`**: a host gives it each frame's time and its CPU's part and traces the next frame's rays under what
+  it gives: lowered after two frames in a row miss a refresh at 120 Hz (a tenth over) while the CPU keeps it, by what
+  they missed by (to a half at most, never under 30,000 points); a cut judged by the four frames after it and taken
+  back, the budget held 120 frames, where it shortened nothing; raised by a quarter after eight frames kept, the wait
+  doubled after a raise that missed. Through the C API (`cg_ui_set_governor`, `cg_ui_frame_cost`,
+  `cg_ui_governor_lowered`); the Godot host on at 120 Hz (`LAB_GOVERNOR=0`: off). O34 and its self-test.
+- On the M3 Pro (windowed, ms a frame, off against on): Le Chatelier's bath seen close 181 → 64, a restart 90 → 23, set
+  down 27 → 22, the whole view after the zoom 37 → 26, settled 14.5 → 13.2; the cost play within a run's noise (pour
+  12.8 → 13.0, stir 12.0 → 10.4 and 12.1).
+- **A play's step at rest** (`"rest": true`): its frames begin once the view is at rest. The marks after a zoom timed a
+  moving view (120 ms of the clock, nothing traced: Stage 170's "whole view 28 → 3 ms" was so); every play's are now
+  at rest. `LAB_PLAY_SERIES=1` prints each mark's budget.
+- GAME_SPEC §18: O33 reserved for Stage 170's routes (built, not landed: no gain on main, `docs/TDD_170_ROUTES.md` §6).
+
+## 0.198.0 (2026-12-05, Stage 198; a lab written back as a bench)
+
+- `docs/TDD_198_BENCH_WRITTEN_BACK.md` (GAME_SPEC §13, A bench written back; §18 D8; the roadmap's T-ED-2, its first
+  part; R-ED-1). **No behaviour changes:** every digest, record and format as it was.
+- **`Lab::bench()`**: a lab before any time has passed in it, written as the bench it was opened from with every command
+  it took since in its `setup`; opened, the same lab (D8, over every bench of the game and arranged ones). After a
+  step, or loaded from a save, refused: its save holds it.
+- `cg_lab_bench` (C API); `chem_tool run SESSION --bench FILE` (ctest `chem_tool_bench_out`).
+## 0.196.0 (2026-12-04, Stage 196; the screen's work kept, and the game resumed)
+
+- `docs/TDD_196_SCREEN_WORK.md` (GAME_SPEC §13.6, §13.9, §14, §18 D7; the roadmap's T-EXP-2; R-EXP-4, R-TEACH-2).
+  **A behaviour change** (the user's choice): the game opens where it was closed. Nothing of the lab's own behaviour
+  changes: every digest and record as it was.
+- **The screen's work** (`chem-screen/1`): the tutorial and where it stands, the report's answers, guesses,
+  predictions and latest checks, the notebook's plot and unwritten row, the calculator, the clock's speed, the view and
+  the panels. **A resume point** (`chem-resume/1`): the lab's save and the screen's work (`Ui::resume_point`,
+  `Ui::resume`, `Ui::open`); a tutorial or report that does not fit is refused, the screen left as it was.
+- **D7: a resumed screen continues as the one it was taken of**, with its self-test.
+- **The debug panel's export** is a resume point; **the journal's checkpoints** carry the screen's work.
+- **A fix to Stage 186:** a refused command that would take a supply out kept the lab as it was but lost its journal
+  (nothing after it recorded) and its step's length, guide limits and cost clock; they go on with the lab now.
+- **The host** keeps a resume point at `user://resume.json` every five minutes and as it closes, and opens from it at
+  launch (one that does not open set aside as `.bad`). C API: `cg_ui_resume_point`, `cg_ui_resume`.
+## 0.190.0 (2026-12-04, Stage 190; cheaper rebuilds)
+
+- `docs/TDD_190_CHEAPER_REBUILDS.md` (the redesign's T-DEV-6). **No behaviour changes**: the libraries and the tools
+  are built as they were. The test binaries' own code at -O1 with line tables (`CHEM_TEST_OPT`, `CHEM_TEST_DEBUG`;
+  their compile was 62 % of a tree's, now a quarter cheaper; at -O0 the tests ran up to four times as slow, at -O1 as
+  at -O3). The renderer's key from one unit (`renderer_key.cpp`) and its generated header written only when it
+  changes: an optics edit no longer rebuilds 15 screen units. `make lab-tests`, `chem-tests`, `chem-tool` (one binary),
+  and `make check LTC=`/`LSF=` (lab_tests' filters); a filter builds its binary alone. The roadmap's T-DEV-11 (Stage
+  197: `make run` opens the game at once).
+- **The gates' ctest ran nothing past 1,500 entries**: `tools/gate_cache.py` named its entries in one regular
+  expression; past about 1,500 names ctest found it too big, ran no test and returned 0. Main's verification ran no
+  release entry from 2026-12-03 11:28 on (about twenty verifications, each "ok"). The entries now go by a file of their
+  names (`--tests-from-file`; `tools/impact.py`'s coverage runs alike), and a run fails when an entry it asked for did
+  not run.
+
+## 0.189.1 (2026-12-05, Stage 188; a lab copied cheaply, supplies as patterns)
+
+- `docs/TDD_188_COPIES.md` (GAME_SPEC §13, Save and load, Supplies; the redesign's T-LAB-4). **No behaviour changes:**
+  every digest, record and refusal as it was.
+- **`Lab::copy()`**: a lab copied member by member, not saved and loaded: the same digest and save, and it goes on as
+  the original would. A controller's trial, a refused take's rollback, the screen's rollbacks, the menu's try and
+  `chem_tool pace` copy so. The demo after 600 steps: 6-12 ms a copy before, 0.07 ms after.
+- **Supplies as patterns**: a supply's template built once and shared by every lab of the process that holds it. The
+  free lab (`lab.json`) after 600 steps: 54-97 ms a copy or a load before, 0.10 ms a copy and 0.9 ms a load after.
 ## 0.189.0 (2026-12-04, Stage 189; the long runs yield to the people on the machine)
 
 - `docs/TDD_189_QUIET_MACHINE.md` (the redesign's T-DEV-5, the first of six stages that put every gate but the GPU's

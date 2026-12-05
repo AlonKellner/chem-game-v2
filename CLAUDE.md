@@ -38,7 +38,7 @@ work in before changing it.
   the GPU and the CPU), `tutorial.hpp`, `conditions.hpp`, `signals.hpp`, `control.hpp`, instruments and glassware
   (`instruments.hpp`, `glassware.hpp`, `spectro.hpp`, `spectrometer.hpp`, `thermal.hpp`, `lamps.hpp`, `flame.hpp`),
   what lies in a vessel and what leaves it (`contents.hpp`, `surface.hpp`, `drops.hpp`, `stream.hpp`, `walls.hpp`, `bubbles.hpp`), study aids (`notebook.hpp`, `calculator.hpp`,
-  `planner.hpp`), `colour.hpp`, `view.hpp`, `search.hpp`, `play.hpp`.
+  `planner.hpp`), `colour.hpp`, `view.hpp`, `search.hpp`, `play.hpp`, `governor.hpp` (the frame's ray budget held to its cost).
 - `native/capi/` — `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
 - `native/hosts/headless/` — `chem_tool`: the game without an engine (`run`, `bench`, `capture`, `study <name>`).
 - `native/hosts/godot/` — the Godot host: `ChemLab`, one `Node2D` that forwards input, calls a frame and paints (the
@@ -57,6 +57,8 @@ The protocol: `docs/WORKFLOW.md`.
 make check                      # the engine-free build, then every ctest entry
 make check AREA=core            # core | lab | all
 make check TC="sweeps*"         # one doctest filter in chem_tests (CHEM_SWEEP_WORLDS=n scales the conservation sweep)
+make check LTC="journal*"       # one in lab_tests (LSF="test_ui.cpp": one file); a filter builds its binary alone (Stage 190)
+make lab-tests                  # one binary built (chem-tests, chem-tool too), not the whole tree
 make quick                      # between commits: only what a change can affect (result cache)
 make gate                       # before every commit: core, ctest's fast tier (no entry over 10 s; GATE_FAST_S=0: all) within 30 s of the machine (GATE_TEST_BUDGET_S; 0: all), the extension, the Godot suite, goldens unchanged
 SKIP_GODOT=1 make gate          # every engine-free gate

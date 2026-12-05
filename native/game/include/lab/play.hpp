@@ -21,6 +21,9 @@
 //   "do":     (Stage 42) a lab command, given on the step's first frame (a bench set out as a test sets it)
 //   "zoom":   (Stage 42) the room's view zoomed by this factor about the pointer on each of the step's frames (a
 //             wheel turned: a notch a frame)
+//   "rest":   (Stage 187) true: the step's frames begin once the view is at rest (Ui::view_moving: a zoom's last
+//             notch VIEW_QUIET_MS of the clock before); the frames until then are given, unmarked, the pointer still
+//             (no more than WAIT_MOST of them)
 //   "shot":   (Stage 42) a name for a picture of the screen a host takes after the step's last frame
 //   "type":   (Stage 58) text typed on the step's last frame, after its button, a key a character
 namespace lab {
@@ -47,6 +50,7 @@ bool carried_onto_vessel(Ui &ui, const std::string &id, const std::string &to);
 
 class Play {
 public:
+	static constexpr int WAIT_MOST = 2000; // (Stage 187) frames a step waits for the view's rest, at most
 	static bool read(std::string_view json, Play &out, std::string &why);
 	// The next frame's gestures, given to the screen before its frame(). false once the play is over.
 	bool next(Ui &ui);
@@ -70,7 +74,9 @@ private:
 		std::string mark;
 		std::string command, shot, typed;
 		float zoom = 0.0f;
+		bool rest = false;
 	};
+	int waited_ = 0; // (Stage 187) frames given for the view's rest before the step's first
 	std::vector<Step> steps_;
 	size_t at_ = 0;
 	int frame_ = 0; // of the step

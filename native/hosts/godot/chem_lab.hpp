@@ -49,6 +49,10 @@ public:
 	void set_journals_folder(const godot::String &folder);
 	godot::String get_journals_folder() const;
 	godot::String journal_path() const;
+	// (Stage 196, GAME_SPEC §13.9) where the game stands is kept (chem-resume/1: the lab's save and the screen's work),
+	// every five minutes and as the node goes, and opened from at launch; none: not kept
+	void set_resume_path(const godot::String &path);
+	godot::String get_resume_path() const;
 	// (Stage 84) whether the supplies' pictures it lacks are captured as it runs (the game: on), or it goes without them
 	// (the Godot suite, which reads none: their capture is held by the native tests)
 	void set_capture_pictures(bool on);
@@ -147,6 +151,11 @@ private:
 	godot::String journal_path_;
 	godot::Ref<godot::FileAccess> journal_;
 	void keep_journal(bool last = false);
+	// (Stage 196) the resume point: its file, when it was last kept (the clock's microseconds)
+	godot::String resume_path_;
+	uint64_t resume_kept_usec_ = 0;
+	void keep_resume();
+	void open_resume();
 
 	cg_ui *ui_ = nullptr;
 	bool down_ = false;
@@ -169,6 +178,7 @@ private:
 		godot::String mark;
 		std::vector<double> frame_ms;
 		std::vector<double> ui_ms, scene_ms, pass_ms, paint_ms; // of it, on the CPU: the game's frame, the scene composed, the pass sent, the list painted
+		std::vector<double> rays; // (Stage 187) the rays' budget it was traced under (the governor's)
 	};
 	double ui_ms_ = 0.0, scene_ms_ = 0.0, pass_ms_ = 0.0, paint_ms_ = 0.0;
 	std::vector<Timed> timed_; // a play's marks

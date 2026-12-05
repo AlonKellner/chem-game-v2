@@ -102,6 +102,11 @@ public:
 	void follow(const LabView &view, const TutorialScreen &screen);
 	// From the first step again (the screen's reset).
 	void restart();
+	// (Stage 196, GAME_SPEC §13.9) where it stands, as JSON (its state, step, failure, each result's start, least and
+	// most, when its step began: chem-screen/1's `tutorial_state`), and set to that again on the lab it was taken on
+	// (false, with why, where it is not of this tutorial: another count of steps or results)
+	std::string state() const;
+	bool restore(std::string_view state_json, const LabView &view, std::string &why);
 
 	const TutorialView &view() const;
 	// what the student reports at the end (Stage 54)

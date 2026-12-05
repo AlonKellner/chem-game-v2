@@ -127,6 +127,10 @@ CG_API const char *cg_lab_digest(cg_lab *lab);
 CG_API const char *cg_lab_save(cg_lab *lab);
 /* NULL, with cg_last_error, when the text is not a save of this build's data. */
 CG_API cg_lab *cg_lab_load(const char *save_json);
+/* (Stage 198) The lab as a bench ("chem-bench/2"): the bench it was opened from, with every command it took since in
+ * its "setup"; opened, it is this lab. Borrowed until the next call on this lab. NULL, with cg_last_error, after any
+ * time has passed or for a lab loaded from a save (its save holds it). */
+CG_API const char *cg_lab_bench(cg_lab *lab);
 
 /* (Stage 145, GAME_SPEC §13.9) The lab's notebook as text: "json"
  * (chem-notebook/1), "csv" (an entry a row, each reading with what its
@@ -179,6 +183,16 @@ CG_API void cg_ui_set_budget(cg_ui *ui, double ms);
  * in that order). */
 CG_API void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms);
 CG_API int64_t cg_ui_waits(cg_ui *ui);
+/* (Stage 187, GAME_SPEC §12.2; lab::Governor) The frame's ray budget held to what a frame costs. A host gives each
+ * frame's time (from the frame before to it, ms) and its CPU's part (the screen, the scene, the pass sent, the list
+ * painted), and traces the next frame's rays under the points returned: lowered while frames miss the target and
+ * the GPU is what is slow, never under 30,000, raised again while they keep it, never over the ceiling.
+ * cg_ui_set_governor: the target (ms a frame; 0 or less: off, the budget always the ceiling) and the ceiling (the
+ * rays' budget, CG_OPTICS_RAY_POINTS); as opened, off. cg_ui_governor_lowered: whether it holds the budget under
+ * its ceiling now. */
+CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
+CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
+CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */
@@ -436,9 +450,10 @@ CG_API cg_status cg_ui_signals(cg_ui *ui, cg_signals *out);
 /* The last notice (a refusal's reason, a failed invariant), "" if none; the
  * lab's report (as cg_lab_report). Borrowed until the next call on this ui. */
 CG_API const char *cg_ui_message(cg_ui *ui);
-/* The lab's save (chem-save/1) once the debug panel's "export" was pressed
- * (GAME_SPEC §13.6), for the host to write; "" when it was not since the last
- * call. Borrowed until the next call on this ui. */
+/* The lab's save and the screen's work (chem-resume/1, Stage 196) once the
+ * debug panel's "export" was pressed (GAME_SPEC §13.6), for the host to write;
+ * "" when it was not since the last call. Borrowed until the next call on this
+ * ui. */
 CG_API const char *cg_ui_take_export(cg_ui *ui);
 /* (Stage 186, GAME_SPEC §13.9) The lab journal ("chem-journal/1", JSON lines):
  * from cg_ui_record on, everything done to the screen's lab and every lab that
@@ -450,6 +465,14 @@ CG_API const char *cg_ui_take_export(cg_ui *ui);
 CG_API cg_status cg_ui_record(cg_ui *ui, const char *host);
 CG_API const char *cg_ui_take_journal(cg_ui *ui);
 CG_API cg_status cg_ui_mark_journal(cg_ui *ui);
+/* (Stage 196, GAME_SPEC §13.9) Where the game stands ("chem-resume/1": the
+ * lab's save and the screen's work: the tutorial and its place, the report's
+ * answers, the notebook, the calculator, the clock, the view, the panels), for
+ * the host to keep; borrowed until the next call on this ui. cg_ui_resume: one
+ * placed (its lab, then the screen's work), or CG_ERR_INVALID_ARGUMENT with the
+ * reason in cg_last_error and the screen as it was. cg_ui_open takes one too. */
+CG_API const char *cg_ui_resume_point(cg_ui *ui);
+CG_API cg_status cg_ui_resume(cg_ui *ui, const char *resume_point);
 /* (Stage 145, GAME_SPEC §13.9) A set of exported files, each a name
  * ("notebook.csv") and its UTF-8 text, for the host to write in a folder of its
  * own. Borrowed until the next call on this ui. */

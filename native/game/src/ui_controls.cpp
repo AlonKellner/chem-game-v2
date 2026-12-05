@@ -400,9 +400,8 @@ auto Ui::Impl::settle_fresh() -> void {
 	const bool stays = place == "bench" || place == "on" || place == "under" || place == "in" || (place == "outbox" && fresh_dropped_in_storage);
 	if (!stays) {
 		const std::string refused = message;
-		std::string no;
-		if (std::unique_ptr<Lab> was = Lab::load(fresh_undo, no, lab->tables())) { // (Stage 148)
-			lab.place(std::move(was), "rollback"); // (Stage 186: why, for a journal)
+		if (fresh_undo) { // (Stage 188: the lab as it was, copied)
+			lab.place(std::move(fresh_undo), "rollback"); // (Stage 186: why, for a journal)
 			drag = -1;
 			carrying = false;
 			refresh();
@@ -411,7 +410,7 @@ auto Ui::Impl::settle_fresh() -> void {
 		message = refused;
 	}
 	fresh_copy.clear();
-	fresh_undo.clear();
+	fresh_undo.reset();
 	fresh_dropped_in_storage = false;
 }
 

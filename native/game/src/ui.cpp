@@ -277,12 +277,21 @@ std::unique_ptr<Ui> Ui::open(std::string_view bench_json, std::string &why, cons
 	const nlohmann::json head = nlohmann::json::parse(bench_json, nullptr, false);
 	const std::string format = head.is_object() ? head.value("format", "") : "";
 	const bool saved = format == "chem-save/2" || format == "chem-save/1"; // (Stage 177: /2, or an older /1)
+	// (Stage 196) a resume point: its lab, then its screen's work
+	const bool resumed = format == "chem-resume/1";
+	if (resumed && !schema::check(head.dump(), "chem-resume/1", why)) {
+		why = "not a resume point: " + why;
+		return nullptr;
+	}
 	impl->lab.of = impl.get();
-	impl->lab = saved ? Lab::load(std::string(bench_json), why, tables) : Lab::open(bench_json, why, tables);
+	impl->lab = resumed ? Lab::load(head.at("save").get<std::string>(), why, tables) : saved ? Lab::load(std::string(bench_json), why, tables) : Lab::open(bench_json, why, tables);
 	if (!impl->lab) {
 		return nullptr;
 	}
 	impl->bench = std::string(bench_json);
+	if (resumed && !impl->set_screen_work(head.at("screen"), nullptr, why)) {
+		return nullptr;
+	}
 	// (Stage 164) LAB_THREADED=1 in the environment: every screen of the process steps its lab on its thread, for
 	// running the screen's own tests so (a measuring aid: a host asks with set_threaded)
 	if (const char *asked = std::getenv("LAB_THREADED")) {
@@ -533,7 +542,7 @@ bool Ui::add_pictures(std::string_view text, std::string &why) {
 			why = "the pictures are not \"chem-pictures/1\"";
 			return false;
 		}
-		if (j.value("renderer", "") != RENDERER_KEY) {
+		if (j.value("renderer", "") != renderer_key()) {
 			return true; // (Stage 86) another renderer's pictures (or a file older than the key): none is this one's
 		}
 		for (const json &p : j.at("pictures")) {
@@ -565,7 +574,7 @@ std::string Ui::pictures() {
 		list.push_back({ { "key", key }, { "w", p.w }, { "h", p.h }, { "rgb", to_base64(p.rgb) } });
 	}
 	impl_->pictures_new = false;
-	return json{ { "format", "chem-pictures/1" }, { "renderer", RENDERER_KEY }, { "pictures", list } }.dump();
+	return json{ { "format", "chem-pictures/1" }, { "renderer", renderer_key() }, { "pictures", list } }.dump();
 }
 
 bool Ui::pictures_changed() const {
@@ -593,7 +602,7 @@ std::string Ui::picture_keys() const {
 	for (const ItemView &s : impl_->view.supplies) {
 		list.push_back({ { "id", s.id }, { "key", Impl::picture_key(s) } });
 	}
-	return json{ { "format", "chem-picture-keys/1" }, { "renderer", RENDERER_KEY }, { "supplies", list } }.dump();
+	return json{ { "format", "chem-picture-keys/1" }, { "renderer", renderer_key() }, { "supplies", list } }.dump();
 }
 
 bool Ui::capture_picture(const std::string &supply) {
@@ -647,7 +656,7 @@ void Ui::frame(double seconds) {
 	m.collect(); // (Stage 164: the last frame's steps, if a thread ran them)
 	// (Stage 186) a checkpoint every five minutes of the screen's clock, between frames
 	if (m.journal && m.lab && m.clock - m.checkpointed >= Impl::CHECKPOINT_SECONDS) {
-		m.journal->checkpoint(*m.lab.held);
+		m.journal->checkpoint(*m.lab.held, m.screen_work().dump()); // (Stage 196: with the screen's work)
 		m.checkpointed = m.clock;
 	}
 	if (m.shown_scene) { // a scene of the optics alone: no clock, no lab

@@ -23,7 +23,6 @@
 #include "lab/conditions.hpp"
 #include "lab/bent_demo.hpp"
 #include "lab/prism_demo.hpp"
-#include "lab/renderer_key.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
@@ -55,6 +54,11 @@ namespace lab {
 using json = nlohmann::json;
 
 inline namespace ui_impl {
+
+// (Stage 190) the renderer's key (RENDERER_KEY, generated from the files a supply's picture is rendered by), from one
+// translation unit, renderer_key.cpp: the generated header moves with every optics edit, and included here it rebuilt
+// every screen unit
+const char *renderer_key();
 
 struct Rect {
 	float x = 0, y = 0, w = 0, h = 0;
@@ -600,8 +604,9 @@ struct Ui::Impl {
 	// 1 Supplies, 2 Storage)
 	int supply_base = 0;
 	// (Stage 61) a copy just taken out of Supplies by a press, in hand: the lab before it was taken, and whether it was
-	// put somewhere it stays (a square, equipment, Storage)
-	std::string fresh_copy, fresh_undo;
+	// put somewhere it stays (a square, equipment, Storage) (Stage 188: the lab before, a copy of it)
+	std::string fresh_copy;
+	std::unique_ptr<Lab> fresh_undo;
 	// (Stage 61) the supplies' pictures, by what is drawn of each (picture_key); the one being captured apart (its
 	// key, and its picture as it comes); whether one was captured since the host last took them; one to capture,
 	// alone in the cabinet's first box (capture_one)
@@ -865,6 +870,10 @@ struct Ui::Impl {
 
 	// a lab opened in place of the one open (reset, another experiment): the screen as it opens
 	void begin(std::unique_ptr<Lab> again, const char *why);
+	// (Stage 196, GAME_SPEC §13.9: ui_resume.cpp) the screen's work as chem-screen/1, and set from it (on the lab
+	// placed, where one is given): refused, nothing set
+	json screen_work() const;
+	bool set_screen_work(const json &work, std::unique_ptr<Lab> placed, std::string &why);
 	// ---- the experiments (§13.7, Stage 41): a button over the cabinet, the list over the bench
 	static Rect menu_button() { return Rect{ 10, 14, 240, 36 }; }
 	// (Stage 78) one column of rows under a search field, as many on the screen as fit, scrolled a whole row at a

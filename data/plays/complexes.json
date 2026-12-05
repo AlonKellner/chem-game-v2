@@ -5,6 +5,6 @@
 	{"frames": 10, "mark": "settled"},
 	{"to": "item:cobalt_pink", "frames": 20},
 	{"frames": 12, "zoom": 1.06, "mark": "zoom"},
-	{"frames": 240, "mark": "rest", "shot": "complexes-2x"},
+	{"rest": true, "frames": 240, "mark": "rest", "shot": "complexes-2x"},
 	{"frames": 10, "mark": "rest"}
 ]}

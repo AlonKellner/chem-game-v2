@@ -33,4 +33,12 @@ inline constexpr const char *RENDERER_KEY = \"${key}\";
 inline constexpr int RENDERER_FILES = ${n};
 } // namespace lab
 ")
-file(WRITE "${OUT}" "${header}")
+# (Stage 190) written only when it changes: the generated header's time no newer than its content, so its includers
+# (renderer_key.cpp, a test) rebuild only for a new key (Ninja restats a custom command's output)
+set(was "")
+if(EXISTS "${OUT}")
+	file(READ "${OUT}" was)
+endif()
+if(NOT was STREQUAL header)
+	file(WRITE "${OUT}" "${header}")
+endif()

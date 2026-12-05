@@ -207,12 +207,20 @@ TEST_CASE("debug: on the screen: the panel for the item selected, a single step,
 	CHECK_FALSE(drawn("what it holds: mol, g"));
 	click("debug:up");
 	CHECK(drawn("what it holds: mol, g"));
-	// exported: the save, once; loaded, the same digests on
+	// exported: the save, once; loaded, the same digests on. (Stage 196) As a resume point: the lab's save and the
+	// screen's work, opened again as a screen
 	CHECK(ui->take_export().empty());
 	click("debug:export");
-	const std::string save = ui->take_export();
-	REQUIRE_FALSE(save.empty());
+	const std::string exported = ui->take_export();
+	REQUIRE_FALSE(exported.empty());
 	CHECK(ui->take_export().empty());
+	const nlohmann::json point = nlohmann::json::parse(exported);
+	CHECK(point.at("format") == "chem-resume/1");
+	const std::string save = point.at("save").get<std::string>();
+	auto screen = lab::Ui::open(exported, why);
+	REQUIRE_MESSAGE(screen != nullptr, why);
+	CHECK(screen->lab().digest() == ui->lab().digest());
+	CHECK(screen->paused());
 	auto again = lab::Lab::load(save, why);
 	REQUIRE_MESSAGE(again != nullptr, why);
 	CHECK(again->digest() == ui->lab().digest());

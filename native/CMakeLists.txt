@@ -278,6 +278,7 @@ if(CHEM_BUILD_TESTS)
     target_include_directories(chem_tests PRIVATE tests/support datagen)
     chem_repo_root_at_run_time(chem_tests)
     chem_apply_flags(chem_tests NO_CONVERSION)
+    chem_test_flags(chem_tests) # (Stage 190) its own code lighter than the libraries' (cmake/fp.cmake)
     # One ctest entry for each source file of a test binary (its test cases, by doctest's source-file
     # filter): ctest runs them side by side, and the gate's cache keeps each apart. And one that fails if a
     # test case is in a file no entry runs.
@@ -388,6 +389,7 @@ if(CHEM_BUILD_TESTS)
     target_include_directories(lab_tests PRIVATE tests/support)
     chem_repo_root_at_run_time(lab_tests)
     chem_apply_flags(lab_tests NO_CONVERSION)
+    chem_test_flags(lab_tests) # (Stage 190) its own code lighter than the libraries' (cmake/fp.cmake)
     chem_add_cases(lab_tests ${LAB_TEST_SOURCES})
 
     # Data that breaks a conservation law does not build: chem_datagen refuses
@@ -429,6 +431,8 @@ if(CHEM_BUILD_TESTS)
     # (Stage 186, GAME_SPEC §18: D5) a play recorded through the screen as a journal, then replayed by chem_tool: every
     # record reproduced; the cost play's first 900 frames: the bench set up, the bottle carried, poured by hand (a journal made each time: one across builds is advisory, so none is kept as a golden)
     add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl")
+    # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
+    add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
     # (The demo session against its record: lab_tests.demo_record, Stage 68, which plays it once for the gates, every

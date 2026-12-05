@@ -37,7 +37,8 @@ public:
 	// the lab placed where another was (or the first): its save, why ("open", "load", "reset", "choose", "rollback")
 	void opened(const Lab &lab, std::string_view why);
 	// the lab's save and digest, where a replay seeks from
-	void checkpoint(const Lab &lab);
+	// (Stage 196) with the screen's work (chem-screen/1, as JSON) where a screen takes it; the replay reads the lab's alone
+	void checkpoint(const Lab &lab, std::string_view screen = {});
 	// the lab's digest and its save's SHA-256: what the journal ends at
 	void mark(const Lab &lab);
 

@@ -39,6 +39,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <memory>
+#include <mutex>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -609,14 +611,34 @@ struct Lab::Impl {
 	// Supplies (GAME_SPEC §13, Stage 61): what the bench gives without a square. Each is a template in a world of its
 	// own (a bench of it alone, never stepped), no part of the room's world until a copy of it is taken out; it never
 	// runs out. Its bench entry as written (what a save keeps), and how many copies it has had.
+	// (Stage 188) A supply's template, a pattern: built once and shared, by every copy of the lab and, through a cache
+	// of the process, by every lab opened or loaded with the same bench of it alone on the same tables (while one
+	// holds it). Never changed once built: a copy taken out reads it. A view of it fills its caches, so a view takes
+	// `viewing` (the labs that share it may be on other threads).
+	struct Pattern {
+		std::unique_ptr<const Lab> lab;
+		mutable std::mutex viewing;
+	};
 	struct Supply {
 		std::string id;
 		json spec;
 		json alone; // the bench of it alone its template is made of (what a save keeps)
-		std::unique_ptr<Lab> made;
+		std::shared_ptr<const Pattern> made;
 		int copies = 0;
 	};
 	std::vector<Supply> supplies;
+	// (Stage 198, GAME_SPEC §13, A bench written back) the bench the lab was opened from (null: loaded from a save), and
+	// every command it took since, while no time had passed: Lab::bench writes them as one bench
+	json opened;
+	std::vector<json> arranged;
+	// (Stage 188) the tables as a pattern's key names them: the species table (the caller's, by where it is) and each
+	// reaction (its id, its law, its terms, its constants)
+	std::string tables_key() const;
+	// (Stage 188) the pattern of a bench of a supply alone on the lab's tables (`key`: tables_key()): the one a lab of
+	// the process holds, else built (null, with the reason, where the bench is not one)
+	std::shared_ptr<const Pattern> pattern_of(const json &alone, const std::string &key, std::string &why) const;
+	// (Stage 188) the lab copied: Lab::copy
+	std::unique_ptr<Lab> copied() const;
 	// the ledger of the world's boundary (Stage 61, C9): the totals of what was supplied to it and retired from it
 	Totals supplied, retired;
 	std::string last_taken; // the last copy taken out of Supplies
@@ -784,6 +806,11 @@ struct Lab::Impl {
 	// controller set or rigged is untuned until it ends; one tuned before (`again`, what it controls changed)
 	// keeps its gains until the new, then takes them with its level carried over.
 	struct Trial {
+		Trial() = default;
+		Trial(const Trial &other); // (Stage 188) its copies copied, each a trial's as a load makes it (Lab::copy)
+		Trial &operator=(const Trial &) = delete;
+		Trial(Trial &&) = default;
+		Trial &operator=(Trial &&) = default;
 		std::string part;
 		std::unique_ptr<Lab> copies[2];
 		std::vector<double> t, r; // each second's difference, on less off

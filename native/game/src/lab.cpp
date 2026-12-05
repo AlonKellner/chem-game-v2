@@ -680,6 +680,8 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 	}
 	impl->genesis = totals(table, impl->world().snapshot());
 	// each supply's template (Stage 61): a bench of it alone, in the same room, built as the bench would build it
+	// (Stage 188: once in the process, while a lab holds it)
+	const std::string pattern_key = impl->supplies.empty() ? std::string() : impl->tables_key();
 	for (Impl::Supply &s : impl->supplies) {
 		json alone = json::object();
 		alone["format"] = format;
@@ -698,7 +700,7 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		alone["items"] = json::array({ entry });
 		std::string no;
 		s.alone = alone;
-		s.made = Lab::build(alone.dump(), no, impl->tables()); // (Stage 148: a supply's lab on the lab's own tables)
+		s.made = impl->pattern_of(alone, pattern_key, no); // (Stage 148: a supply's lab on the lab's own tables)
 		if (!s.made) {
 			why = "the supply \"" + s.id + "\": " + no;
 			return nullptr;
@@ -748,6 +750,10 @@ std::unique_ptr<Lab> Lab::build(std::string_view bench_json, std::string &why, c
 		}
 		made->impl_->detect(true);
 	}
+	// (Stage 198, GAME_SPEC §13, A bench written back) the bench as it was opened, its setup run: what Lab::bench
+	// writes, with the commands taken from here while no time passes
+	made->impl_->opened = std::move(bench);
+	made->impl_->arranged.clear();
 	return made;
 }
 
@@ -916,9 +922,13 @@ LabView Lab::view() const {
 		}
 	}
 	for (const Impl::Supply &s : m.supplies) { // (Stage 61) each supply as a copy of it is when taken out
-		const Impl &t = *s.made->impl_;
-		const int at = t.find(s.id);
-		ItemView v = at >= 0 ? t.item_view(t.items[static_cast<size_t>(at)]) : ItemView{};
+		const Impl &t = *s.made->lab->impl_;
+		ItemView v;
+		{
+			const std::lock_guard<std::mutex> viewing(s.made->viewing); // (Stage 188: a shared template's caches)
+			const int at = t.find(s.id);
+			v = at >= 0 ? t.item_view(t.items[static_cast<size_t>(at)]) : ItemView{};
+		}
 		v.id = s.id;
 		v.place = "supplies";
 		v.col = v.row = -1;

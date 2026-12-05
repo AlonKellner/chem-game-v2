@@ -487,7 +487,7 @@ auto Ui::Impl::write_note() -> void {
 }
 
 auto Ui::Impl::picture_key(const ItemView &s) -> std::string {
-	json j = { { "pictures", 3 }, { "renderer", RENDERER_KEY }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
+	json j = { { "pictures", 3 }, { "renderer", renderer_key() }, { "box", CAB_BOX }, { "kind", s.kind }, { "glassware", s.glassware }, { "ml", s.nominal_ml }, { "volume", s.volume_ml }, { "w", s.w },
 		{ "h", s.h }, { "label", s.label }, { "wall", s.wall_mm }, { "floor", s.floor_mm }, { "condenser", s.condenser } };
 	json held = json::array();
 	for (const SubstanceView &c : s.contents) {
