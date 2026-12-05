@@ -120,7 +120,7 @@
               "const": "vessel"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -229,7 +229,7 @@
               "const": "balloon"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -321,7 +321,7 @@
               "const": "stopper"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -425,7 +425,7 @@
               "const": "burner"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -471,7 +471,7 @@
               "const": "spirit_burner"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -519,7 +519,7 @@
               "const": "oven"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -567,7 +567,7 @@
               "const": "lamp"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -612,7 +612,7 @@
               "const": "viewer"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -648,7 +648,7 @@
               "const": "thermal"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -684,7 +684,7 @@
               "const": "balance"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -724,7 +724,7 @@
               "const": "spectrophotometer"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -764,7 +764,7 @@
               "const": "electrode"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -805,7 +805,7 @@
               "const": "multimeter"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -841,7 +841,7 @@
               "const": "supply"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -885,7 +885,7 @@
               "const": "led"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {
@@ -921,7 +921,7 @@
               "const": "resistor"
             },
             "id": {
-              "description": "its name, unique among the items, supplies and goals",
+              "description": "its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)",
               "type": "string"
             },
             "at": {

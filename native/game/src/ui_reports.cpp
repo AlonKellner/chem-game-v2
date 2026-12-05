@@ -589,6 +589,9 @@ auto Ui::Impl::play() -> void {
 }
 
 auto Ui::Impl::begin(std::unique_ptr<Lab> again, const char *why) -> void {
+	if (std::string_view(why) != "author") {
+		author = Author{}; // (Stage 220) another lab opened: authoring ends (what was not kept, let go)
+	}
 	lab.place(std::move(again), why); // (Stage 186: why, for a journal)
 	owed = 0.0;
 	message.clear();

@@ -173,7 +173,7 @@ const Object &item() {
 		} };
 	static const Object o{ .name = "an item",
 		.keys = {
-			K("id", STRING).req().d("its name, unique among the items, supplies and goals"),
+			K("id", STRING).req().d("its name, unique among the items and goals, and among the supplies (Stage 220: an item may bear a supply's, as the first copy taken out of it does)"),
 			K("at", ARRAY).el(INTEGER).len(2).d("the square [column, row] it stands on; none: a supply (Stage 61)"),
 			K("size", ARRAY).el(INTEGER).len(2).d("its footprint [columns, rows] (chem-bench/2)"),
 		},
