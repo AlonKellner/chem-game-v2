@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 197; the game opens at once, its optical pass compiled behind it)
+## 0.207.3 (2026-12-05, Stage 197; the game opens at once, its optical pass compiled behind it)
 
 - `docs/TDD_197_FAST_LAUNCH.md` (the redesign's T-DEV-11; the user, 2026-12-04: "`make run` takes long to open the
   game"). **A behaviour change of the Godot host's launch, nothing of the lab's**: no digest, record or format moves.
