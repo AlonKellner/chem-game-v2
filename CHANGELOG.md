@@ -1,5 +1,24 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 187; the frame's ray budget held to what a frame costs)
+
+- `docs/TDD_187_GOVERNOR.md` (GAME_SPEC §12.3 The rays have a budget, §18 O34; the roadmap's T-GPU-4, GPU_QUALITY §4's
+  governor; R-GPU-5). **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest,
+  record or CPU picture moves.
+- **`lab::Governor`**: a host gives it each frame's time and its CPU's part and traces the next frame's rays under what
+  it gives: lowered after two frames in a row miss a refresh at 120 Hz (a tenth over) while the CPU keeps it, by what
+  they missed by (to a half at most, never under 30,000 points); a cut judged by the four frames after it and taken
+  back, the budget held 120 frames, where it shortened nothing; raised by a quarter after eight frames kept, the wait
+  doubled after a raise that missed. Through the C API (`cg_ui_set_governor`, `cg_ui_frame_cost`,
+  `cg_ui_governor_lowered`); the Godot host on at 120 Hz (`LAB_GOVERNOR=0`: off). O34 and its self-test.
+- On the M3 Pro (windowed, ms a frame, off against on): Le Chatelier's bath seen close 181 → 64, a restart 90 → 23, set
+  down 27 → 22, the whole view after the zoom 37 → 26, settled 14.5 → 13.2; the cost play within a run's noise (pour
+  12.8 → 13.0, stir 12.0 → 10.4 and 12.1).
+- **A play's step at rest** (`"rest": true`): its frames begin once the view is at rest. The marks after a zoom timed a
+  moving view (120 ms of the clock, nothing traced: Stage 170's "whole view 28 → 3 ms" was so); every play's are now
+  at rest. `LAB_PLAY_SERIES=1` prints each mark's budget.
+- GAME_SPEC §18: O33 reserved for Stage 170's routes (built, not landed: no gain on main, `docs/TDD_170_ROUTES.md` §6).
+
 ## 0.190.0 (2026-12-04, Stage 190; cheaper rebuilds)
 
 - `docs/TDD_190_CHEAPER_REBUILDS.md` (the redesign's T-DEV-6). **No behaviour changes**: the libraries and the tools
