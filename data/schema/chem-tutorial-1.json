@@ -641,6 +641,10 @@
           "description": "an expression of the lab, the answer (a number's)",
           "type": "string"
         },
+        "answer": {
+          "description": "(Stage 203) an expression of the notebook: what a student works out, within the tolerance of the truth",
+          "type": "string"
+        },
         "tolerance": {
           "description": "how far an answer may be off",
           "type": "number"

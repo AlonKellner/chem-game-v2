@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.203.0 (2026-12-05, Stage 203; a report's answer from the notebook, the lints, the unknowns' sweep)
+
+- `docs/TDD_203_UNKNOWNS.md` (GAME_SPEC §13.7, A report's answer, The lints, The unknowns' sweep; the roadmap's T-ED-2;
+  R-ED-5). Every digest and record as it was. The tutorial format gains `answer` (its printed schema with it).
+- **A report's `answer`**: what a student works out from the notebook, an expression over its entries (`first`,
+  `last`, `entry`, `least`, `most`, `count`; a curve as the plot pairs it: `endpoint`, `x_at_least`, `x_at_most`,
+  `at`). Verify holds the truth within its tolerance of it; a `single` choice must have one choice holding.
+- **The lints**, before playing: a vessel holding something on a bench read by instruments has a label (vapour's flask
+  had none: labelled), every item a gesture names is on the bench; a warning where a tolerance is tighter than the
+  readings support.
+- **`chem_tool verify --unknowns`**: each range at its ends and middle, each `one_of` entry, the others held, each
+  played strict. Answers written for the 12 experiments with unknowns that record what they need.
+- **qualitative's anion choices fixed:** its carbonate choice held for every salt (the room's carbon dioxide gives any
+  water a trace of hydrogen carbonate), so the right anion alone was marked wrong for 11 of its 12 salts. Each choice
+  holds above a tenth of the salt.
+- **standardise's drops at 10x:** the clock was left at 60x from dissolving the KHP, and a free screen's frame ran
+  0.4 mL past the end point; the drop-by-drop step now slows the clock to 10x.
 ## 0.202.5 (2026-12-05, Stage 192; CI in shadow beside the local gates)
 
 - `docs/TDD_192_CI_SHADOW.md` (the redesign's T-DEV-8). **No behaviour changes**: the game, its digests and what a

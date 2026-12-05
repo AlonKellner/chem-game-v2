@@ -78,6 +78,8 @@ struct TutorialChoice {
 
 struct TutorialReport {
 	std::string label, unit, truth;
+	// (Stage 203) what a student works out from the notebook (lab/notebook.hpp's evaluate over its entries); "" none
+	std::string answer;
 	// (Stage 85) an answer that is no number: the choices that hold, picked from these (one only where `single`)
 	std::vector<TutorialChoice> choices;
 	bool single = false;

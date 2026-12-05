@@ -73,6 +73,9 @@ const char *verify_mode_name(VerifyMode mode);
 
 struct VerifyOptions {
 	std::vector<VerifyMode> modes{ VerifyMode::Strict, VerifyMode::Person, VerifyMode::Free };
+	// (Stage 203) the unknowns' sweep: each range at its low end, middle and high end, each one_of entry, the others at
+	// their middle or first entry, each played strict
+	bool unknowns = false;
 	double wait_s = 21600.0; // the longest a step is waited on, of the lab's time (six hours: alum's cooling takes over five)
 };
 
@@ -82,12 +85,15 @@ struct VerifyRun {
 	std::string why; // where it failed ("" where it passed)
 	int gestures = 0;
 	double seconds = 0.0; // of the lab's time it took
+	std::vector<std::string> warnings; // (Stage 203) a tolerance tighter than the readings support
+	std::string point; // (Stage 203) the sweep's: its unknown and where in its range ("" the bench as it is)
 };
 
 struct Verified {
 	std::string id;
 	bool ok = false;
-	std::vector<std::string> problems; // the static checks' (its files, the catalogue's)
+	std::vector<std::string> problems; // the static checks' (its files, the catalogue's; Stage 203, the lints' errors)
+	std::vector<std::string> warnings; // (Stage 203) the lints' and the runs' warnings: none fails it
 	std::vector<VerifyRun> runs; // one a mode asked for, where it has a tutorial and its files opened
 };
 
@@ -96,8 +102,8 @@ struct Verified {
 // none is named) verified. false, with why, where the catalogue is not one or names no such experiment.
 bool verify(std::string_view catalogue_json, const std::function<std::optional<std::string>(const std::string &path)> &read, const std::vector<std::string> &ids,
 		const VerifyOptions &options, std::vector<Verified> &out, std::string &why);
-// what verify found, as JSON ({"ok": ..., "experiments": [{"id", "ok", "problems", "runs": [{"mode", "ok", "why",
-// "gestures", "seconds"}]}]})
+// what verify found, as JSON ({"ok": ..., "experiments": [{"id", "ok", "problems", "warnings", "runs": [{"mode", "ok",
+// "why", "gestures", "seconds", "point"?}]}]})
 std::string verified_json(const std::vector<Verified> &verified);
 
 } // namespace lab
