@@ -193,14 +193,16 @@ set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "g
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
 list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
-string(REPLACE ";" "\\;" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
-string(REPLACE ";" "\\;" CHEM_RENDERER_FILES_ARG "${CHEM_RENDERER_FILES}")
+# (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
+string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
+string(REPLACE ";" "|" CHEM_RENDERER_FILES_ARG "${CHEM_RENDERER_FILES}")
 add_custom_command(
     OUTPUT "${CHEM_RENDERER_KEY}"
     COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_RENDERER_KEY}" "-DNAMES=${CHEM_RENDERER_NAMES_ARG}" "-DFILES=${CHEM_RENDERER_FILES_ARG}"
             -P "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
     DEPENDS ${CHEM_RENDERER_FILES} "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
-    COMMENT "The renderer's key (the files a supply's picture is rendered by)")
+    COMMENT "The renderer's key (the files a supply's picture is rendered by)"
+    VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
 add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
