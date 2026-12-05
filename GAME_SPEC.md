@@ -5386,15 +5386,30 @@ stand on.
 
   A run fails on any of these:
   - a gesture whose thing is not on the screen, or a gesture refused;
-  - a step that does not pass within its wait (two hours of the lab's time unless asked otherwise);
+  - a step that does not pass within its wait (six hours of the lab's time unless asked otherwise);
   - a clock that stands while no gesture is due;
   - a failed invariant, or a failed tutorial;
   - totals not what they were at the start;
   - a report whose truth (or a choice's) cannot be worked out at the end.
 
+  - (Stage 203) a report item whose truth is not within its tolerance of its `answer`, worked out from the notebook;
+  - (Stage 203) a `single` choice where not exactly one choice holds.
+
   An experiment with no tutorial, and a scene, is verified by its files alone. The experiments' tests play through
-  the same pupil. The reference student's answer, the unknowns' sweep and the lints come in Stage 203; a golden
-  record comes in Stage 204.
+  the same pupil.
+- **A report's answer** (Stage 203, `docs/TDD_203_UNKNOWNS.md`). A numeric report item may give, beside its `truth`,
+  an `answer`: what a student works out from the notebook. Its expression reads the notebook's entries of a quantity
+  `item.what[.measure]` (by instruments, what was read), oldest first: `first`, `last`, `entry(q, k)`, `least`,
+  `most`, `count`; `endpoint(x, y[, lo, hi])`, a curve's end point (each `y` entry paired with the latest `x` entry at
+  or before it; the middle of the two neighbouring points with the steepest change of `y` over `x`, those with `x` in
+  `[lo, hi]` only where given); and `at(y, x, x0)`, the curve read at `x0`, straight between its neighbours.
+- **The lints** (Stage 203). Errors: a vessel holding something on a bench read by instruments has a `label`; every
+  item a gesture names is on the bench. A warning: a tolerance tighter than the readings support (each entry the
+  answer reads nudged by half its instrument's resolution, the answer's changes summed).
+- **The unknowns' sweep** (Stage 203, `chem_tool verify --unknowns`). Each unknown of a bench (a content's amount as a
+  range `[lo, hi]`, an item's `one_of`) is played at its points, one at a time, the others at their middle or first
+  entry: a range at its low end, middle and high end; a `one_of` at each entry. The bench is written with each unknown
+  pinned and played strict, its end checked as above. A golden record comes in Stage 204.
 
 **Demo subset:** the catalogue above. The Godot host lists it by default (`experiments_path`).
 **Status:** Stage 41; the acids' two in Stage 43, precipitation's and the gas's in Stage 44.
