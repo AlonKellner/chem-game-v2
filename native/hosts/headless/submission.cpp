@@ -1,9 +1,12 @@
 // chem_tool submit / submission (Stage 205, GAME_SPEC §13.9, §18 D10; docs/TDD_205_LAB_REPORT.md §2.4): a play through
-// the screen, then the notebook's "submit", its bundle written; a bundle verified by replay.
+// the screen, then the notebook's "submit", its bundle written; a bundle verified by replay. chem_tool class (Stage 211,
+// D11; docs/TDD_211_ANALYTICS.md): a folder of them, each verified and read by its replay, as the instructor's report.
+#include "lab/analytics.hpp"
 #include "lab/play.hpp"
 #include "lab/submission.hpp"
 #include "lab/ui.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -12,6 +15,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -142,4 +146,77 @@ int submission(int argc, char **argv) {
 			checked.title.empty() ? "a lab" : checked.title.c_str(), checked.experiment.empty() ? "" : " ", checked.experiment.empty() ? "" : ("(" + checked.experiment + ")").c_str(),
 			static_cast<double>(checked.ticks) / 6.0e7);
 	return 0;
+}
+
+// chem_tool class FOLDER [--catalogue EXPERIMENTS] [--out DIR]: every .zip in FOLDER (not its subfolders), by name, verified
+// and read by its replay (D11); class.html, class.csv and items.csv written into DIR (FOLDER where none is named). Exit 0
+// where every submission verified, 1 where any did not (each listed with why), 2 where the folder cannot be read
+int class_report(int argc, char **argv) {
+	if (argc < 1) {
+		std::fprintf(stderr, "usage: chem_tool class FOLDER [--catalogue EXPERIMENTS] [--out DIR]\n");
+		return 2;
+	}
+	const std::filesystem::path folder = argv[0];
+	const char *catalogue_file = nullptr;
+	std::filesystem::path out = folder;
+	for (int i = 1; i + 1 < argc; ++i) {
+		if (std::strcmp(argv[i], "--catalogue") == 0) {
+			catalogue_file = argv[++i];
+		} else if (std::strcmp(argv[i], "--out") == 0) {
+			out = argv[++i];
+		}
+	}
+	std::error_code error;
+	std::vector<std::filesystem::path> bundles;
+	for (const std::filesystem::directory_entry &e : std::filesystem::directory_iterator(folder, error)) {
+		if (e.is_regular_file() && e.path().extension() == ".zip") {
+			bundles.push_back(e.path());
+		}
+	}
+	if (error) {
+		std::fprintf(stderr, "chem_tool class: %s cannot be read: %s\n", argv[0], error.message().c_str());
+		return 2;
+	}
+	std::sort(bundles.begin(), bundles.end());
+	std::vector<lab::analytics::Student> students;
+	int refused = 0;
+	for (const std::filesystem::path &path : bundles) {
+		const std::optional<std::string> bundle = read(path);
+		lab::analytics::Student s;
+		if (!bundle) {
+			s.file = path.filename().string();
+			s.why = "it cannot be read";
+		} else {
+			s = lab::analytics::analyse(*bundle, path.filename().string(), [&](lab::Ui &ui) {
+				std::string why;
+				if (!catalogue(ui, catalogue_file, why)) {
+					std::fprintf(stderr, "chem_tool class: the catalogue: %s\n", why.c_str());
+				}
+			});
+		}
+		refused += s.verified ? 0 : 1;
+		if (s.verified) {
+			std::printf("%s: verified; %s, %d of %zu within, the tutorial %s, screen %s (active %s)\n", s.file.c_str(), s.title.empty() ? "a lab" : s.title.c_str(), s.within, s.items.size(),
+					s.tutorial.c_str(), lab::analytics::clock(s.screen_s).c_str(), lab::analytics::clock(s.active_s).c_str());
+		} else {
+			std::printf("%s: not verified: %s\n", s.file.c_str(), s.why.c_str());
+		}
+		students.push_back(std::move(s));
+	}
+	std::filesystem::create_directories(out, error);
+	const std::pair<const char *, std::string> files[] = {
+		{ "class.html", lab::analytics::class_html(students, "The class: " + folder.filename().string()) },
+		{ "class.csv", lab::analytics::class_csv(students) },
+		{ "items.csv", lab::analytics::items_csv(students) },
+	};
+	for (const auto &[name, text] : files) {
+		std::ofstream file(out / name, std::ios::binary);
+		file << text;
+		if (!file) {
+			std::fprintf(stderr, "chem_tool class: %s cannot be written\n", (out / name).string().c_str());
+			return 2;
+		}
+	}
+	std::printf("%zu submissions (%d not verified): class.html, class.csv, items.csv in %s\n", students.size(), refused, out.string().c_str());
+	return refused == 0 ? 0 : 1;
 }
