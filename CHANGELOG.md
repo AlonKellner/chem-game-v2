@@ -29,6 +29,9 @@
     meant (`Lab::pour_tilt`), critically damped and never back while held, and where it is held following its
     stream's reach the same way (no jump after the last drop, the user's fourth look); let go, what runs dies away over 0.6 s;
     back in the hand in half a second. The clock's speed a stop down by `[` or `-`, up by `]`, `+` or `=`.
+  - **Two speed records made again** (the user's approval at the sign-off): `pace_ksp` and `pace_vinegar`, the most
+    steps in a sample 11 to 12 % more while a pipette's liquid falls into the flask (its headspace takes the room's air
+    and steam for the fall's time). No session's record moves.
   - The kept beams (O12) look at a body's heap as the flat read has it: a heap dissolving under a vessel held over it
     is traced again.
   - A stream's steps in both tracers are by its section as it is, 320 a stretch and 400 turns.

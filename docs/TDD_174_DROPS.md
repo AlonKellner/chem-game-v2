@@ -35,7 +35,7 @@ changes smoothly as they do (R-LIQ-8).
 | 174.16 | A hand's four moves: to the pouring place by the screen's clock, turned to where its liquid first leaves its lip (`Lab::pour_starts`); five seconds of the lab's from the press; let go, what runs dies away; back by the screen's; each move from the speed the last left; the clock's speed by `[` and `]` | done |
 | 174.17 | Docs; the commit gate, the pre-land; the user's fourth look | done: one layer passed, a jerk after the last drop (2026-12-05; "The user's fourth look" below) |
 | 174.18 | The hand follows its stream's reach as it follows its tilt: no jump where the lip's film takes hold of its last drops | done |
-| 174.19 | The commit gate, the pre-land; the user's sign-off | open |
+| 174.19 | The commit gate, the pre-land; the user's sign-off; `pace_ksp` and `pace_vinegar` made again | done: signed off by the user (2026-12-05: "Approved, re-record both, GPU cost after landing, land") |
 
 ## What was measured
 
@@ -246,7 +246,10 @@ still "the whole stream, at the rate there is now". **What was done** is in GAME
   the most before and is 96 now (the user's five seconds). What costs is not found: it is not the stream's body
   (the frames stay dear once the bottle is all but empty); the vessel poured into, its liquid changing at every
   frame, is my guess, not a finding. See Open.
-- **Two of the speed's records are over their margin, and are not re-recorded: the user's to approve.** `pace_ksp`
+- **Two of the speed's records were over their margin, and are made again with the user's approval** (2026-12-05,
+  at the sign-off; three surveys of the two, the CPU the slowest of them, Stage 163's rule; the other records as they
+  were): `pace_ksp` the most steps in a sample 144 to 157 (at 100x's cap 116 to 130), `pace_vinegar` 142 to 158 (115
+  to 131). As found before: `pace_ksp`
   and `pace_vinegar`: the most steps in a frame while a pipette runs out into a flask, 159 where the record has 143
   (and 132 for 116, 131 for 117 at 100 times' cap): 11 % and 12 % over, the margin a tenth. With the fall's time
   set to nothing the count is the record's again (143), and the tool names what holds the steps: `flask hidden 99;
@@ -361,15 +364,13 @@ was let go and where it came upright, how fast it turned jumped (110 deg/s and m
   differ the drawn fall is stretched to the screen's, so that landing is the same moment in both. A drop's speed on
   the screen is then off by that share (a tenth or so where an outlet stands higher than the lab takes it).
 - **A burette's tip keeps the drop that hangs** (a tip of glass has a rim; a titration's half drop is that
-  drop): the user's to say.
+  drop): the user's to say (asked at the sign-off, not answered: kept as it is).
 - **A drop is a ball at a tip**: no pendant's pear, no wobble. A lip's drop is drawn round over its liquid's own
   time; it does not neck.
 - **A stream's steps through a thin wide tongue** are by its thickness whichever way the ray goes: a ray along
   its depth takes a hundred steps where the section's own chord along the ray would give its far side in a few.
   Not taken here (the pass's hot loop: its cost is by how many places its code is inlined at, Stage 172).
-- **`pace_ksp` and `pace_vinegar` fail** until their records are made again (above): a behaviour change of the
-  steps a draining pipette's frame takes, 11 % more; the user's approval first (CLAUDE.md, records).
-- **A strong pour is dear on the GPU**: 37 ms a frame while a hand pours a full bottle in its five seconds, and
+- **A strong pour is dear on the GPU** (the user, at the sign-off: "GPU cost after landing", a stage of its own): 37 ms a frame while a hand pours a full bottle in its five seconds, and
   92 to 115 ms a frame under a command's hold at a steep tilt, on the stage as it was before this rework as much as
   after it (above). Not looked into further here: which body's pixels start again at every frame while a vessel
   takes a strong stream, and why they cost so much, is the next thing to find (the cost play's `pour` and `rest`
