@@ -1,6 +1,9 @@
 # How git merges the files two stages both change (Stage 118, docs/WORKFLOW.md, "Merging main"); the drivers are
 # registered by tools/setup_git.sh, which the Makefile runs.
 # Each stage adds its entry at the top: both kept (tools/lint_changelog.py holds the result's form).
+# (Stage 212) Every text file checked out with LF, on Windows too (Git's autocrlf would write CRLF there): the data,
+# the formats' schemas and the records are compared byte for byte
+* text=auto eol=lf
 CHANGELOG.md merge=union
 # The data's JSON by value: what both added kept, main's first (a table's order is its ids).
 data/*.json merge=tables

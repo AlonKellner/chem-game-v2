@@ -67,6 +67,11 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# (Stage 212) Windows: the C library's getenv and kin as on every other platform (not "deprecated"); doctest prints
+# through <ostream>, which MSVC's library does not bring in with <string_view>
+if(WIN32)
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS DOCTEST_CONFIG_USE_STD_HEADERS _USE_MATH_DEFINES)
+endif()
 
 get_property(CHEM_IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
 if(NOT CHEM_IS_MULTI_CONFIG AND NOT CMAKE_BUILD_TYPE)
@@ -188,14 +193,16 @@ set(CHEM_RENDERER_NAMES ${CHEM_RENDERER_FILES} "generated/builtin_optics.cpp" "g
 list(TRANSFORM CHEM_RENDERER_FILES PREPEND "${CMAKE_SOURCE_DIR}/../")
 list(APPEND CHEM_RENDERER_FILES "${CHEM_GEN_DIR}/builtin_optics.cpp" "${CHEM_GLASSWARE_BUILT}")
 set(CHEM_RENDERER_KEY "${CHEM_GEN_DIR}/lab_include/lab/renderer_key.hpp")
-string(REPLACE ";" "\\;" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
-string(REPLACE ";" "\\;" CHEM_RENDERER_FILES_ARG "${CHEM_RENDERER_FILES}")
+# (Stage 212) the lists joined by "|": an escaped ";" does not reach the script through Windows's batch files
+string(REPLACE ";" "|" CHEM_RENDERER_NAMES_ARG "${CHEM_RENDERER_NAMES}")
+string(REPLACE ";" "|" CHEM_RENDERER_FILES_ARG "${CHEM_RENDERER_FILES}")
 add_custom_command(
     OUTPUT "${CHEM_RENDERER_KEY}"
     COMMAND ${CMAKE_COMMAND} "-DOUT=${CHEM_RENDERER_KEY}" "-DNAMES=${CHEM_RENDERER_NAMES_ARG}" "-DFILES=${CHEM_RENDERER_FILES_ARG}"
             -P "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
     DEPENDS ${CHEM_RENDERER_FILES} "${CMAKE_SOURCE_DIR}/cmake/renderer_key.cmake"
-    COMMENT "The renderer's key (the files a supply's picture is rendered by)")
+    COMMENT "The renderer's key (the files a supply's picture is rendered by)"
+    VERBATIM)
 file(GLOB CHEM_LAB_SOURCES CONFIGURE_DEPENDS game/src/*.cpp)
 add_library(chem_lab STATIC ${CHEM_LAB_SOURCES} "${CHEM_GLASSWARE_BUILT}" "${CHEM_RENDERER_KEY}")
 target_include_directories(chem_lab PUBLIC game/include "${CHEM_GEN_DIR}/lab_include")
@@ -217,6 +224,8 @@ add_library(chem_capi_shared SHARED ${CHEM_CAPI_SOURCES})
 target_include_directories(chem_capi_shared PUBLIC capi/include)
 target_link_libraries(chem_capi_shared PRIVATE chem_lab)
 set_target_properties(chem_capi_shared PROPERTIES OUTPUT_NAME chem_capi CXX_VISIBILITY_PRESET hidden)
+# (Stage 212) Windows: the DLL's import library its own name, not the static library's chem_capi.lib
+set_target_properties(chem_capi_shared PROPERTIES ARCHIVE_OUTPUT_NAME chem_capi_dll)
 chem_apply_flags(chem_capi_shared)
 
 # the headless host, on the C API alone
@@ -241,7 +250,20 @@ if(CHEM_BUILD_EXTENSION)
     set(GODOTCPP_PRECISION "single" CACHE STRING "Must match the engine build (this project is single precision)")
     set(GODOTCPP_USE_HOT_RELOAD ON CACHE BOOL "hot reload support in the bindings (chem.gdextension has reloadable = false)")
     set(GODOTCPP_SYSTEM_HEADERS ON CACHE BOOL "godot-cpp headers are not held to the chem warning flags")
+    # (Stage 212) Windows with LLVM's clang (its GNU driver, the MSVC ABI): the C++ runtime as a DLL, as every other
+    # target here takes it (/MD; godot-cpp's default, the static one, would not link beside them)
+    if(WIN32)
+        set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "Link MinGW/MSVC C++ runtime libraries statically")
+    endif()
     add_subdirectory(extern/godot-cpp SYSTEM)
+    # (Stage 212) and its method binds typed, as godot-cpp does for MSVC's own front ends: the MSVC ABI sizes a pointer
+    # to a member by its class, so one cast through an incomplete class does not compile
+    if(WIN32 AND NOT MSVC)
+        target_compile_definitions(godot-cpp PUBLIC TYPED_METHOD_BIND)
+        # its link options there are MinGW's (-lstdc++, --no-undefined, the static runtime): not lld-link's on the MSVC ABI
+        set_property(TARGET godot-cpp PROPERTY INTERFACE_LINK_OPTIONS "")
+        set_property(TARGET godot-cpp PROPERTY LINK_OPTIONS "")
+    endif()
 
     file(GLOB CHEM_GD_SOURCES CONFIGURE_DEPENDS hosts/godot/*.cpp)
     add_library(chem_gd SHARED ${CHEM_GD_SOURCES})
@@ -436,7 +458,7 @@ if(CHEM_BUILD_TESTS)
     add_test(NAME chem_tool_submission COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json submission_cost.zip --frames 900 && unzip -tq submission_cost.zip && \"$<TARGET_FILE:chem_tool>\" submission submission_cost.zip")
     # (Stage 211, GAME_SPEC §18: D11) a class of two submissions (the cost play's first 120 and 240 frames) read by replay:
     # class.html, class.csv, items.csv; a file that is not a submission listed as not verified, and the exit says so
-    add_test(NAME chem_tool_class COMMAND sh -c "rm -rf class_cost && mkdir class_cost && \"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json class_cost/a.zip --frames 120 && \"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json class_cost/b.zip --frames 240 && \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && grep -q '<table>' class_cost/report/class.html && test $(wc -l < class_cost/report/class.csv) -eq 3 && test -s class_cost/report/items.csv && echo not-a-zip > class_cost/c.zip && ! \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && grep -q '^c.zip,,,no,' class_cost/report/class.csv")
+    add_test(NAME chem_tool_class COMMAND sh -c "rm -rf class_cost && mkdir class_cost && \"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json class_cost/a.zip --frames 120 && \"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json class_cost/b.zip --frames 240 && \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && grep -q '<table>' class_cost/report/class.html && test $(wc -l < class_cost/report/class.csv) -eq 3 && test -s class_cost/report/items.csv && grep -q 'experiment,kind,what' class_cost/report/mistakes.csv && cp class_cost/a.zip class_cost/reference.zip && \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && test $(wc -l < class_cost/report/class.csv) -eq 3 && grep -q '^a.zip,.*,reference.zip,0,0,,' class_cost/report/class.csv && rm class_cost/reference.zip && echo not-a-zip > class_cost/c.zip && ! \"$<TARGET_FILE:chem_tool>\" class class_cost --out class_cost/report && grep -q '^c.zip,,,no,' class_cost/report/class.csv")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
     # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes

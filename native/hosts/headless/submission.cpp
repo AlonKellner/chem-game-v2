@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -154,7 +155,9 @@ int submission(int argc, char **argv) {
 }
 
 // chem_tool class FOLDER [--catalogue EXPERIMENTS] [--out DIR]: every .zip in FOLDER (not its subfolders), by name, verified
-// and read by its replay (D11); class.html, class.csv and items.csv written into DIR (FOLDER where none is named). Exit 0
+// and read by its replay (D11); class.html, class.csv, items.csv and (Stage 222) mistakes.csv written into DIR (FOLDER
+// where none is named). (Stage 222) Each student's deviation from its experiment's reference: reference.zip in FOLDER
+// (not a student), else the experiment's tutorial played by its own gestures (D15). Exit 0
 // where every submission verified, 1 where any did not (each listed with why), 2 where the folder cannot be read
 int class_report(int argc, char **argv) {
 	if (argc < 1) {
@@ -183,36 +186,69 @@ int class_report(int argc, char **argv) {
 		return 2;
 	}
 	std::sort(bundles.begin(), bundles.end());
-	std::vector<lab::analytics::Student> students;
-	int refused = 0;
-	for (const std::filesystem::path &path : bundles) {
-		const std::optional<std::string> bundle = read(path);
-		lab::analytics::Student s;
-		if (!bundle) {
-			s.file = path.filename().string();
-			s.why = "it cannot be read";
-		} else {
-			s = lab::analytics::analyse(*bundle, path.filename().string(), [&](lab::Ui &ui) {
-				std::string why;
-				if (!catalogue(ui, catalogue_file, why)) {
-					std::fprintf(stderr, "chem_tool class: the catalogue: %s\n", why.c_str());
-				}
-			});
+	lab::analytics::Class klass([&](lab::Ui &ui) {
+		std::string why;
+		if (!catalogue(ui, catalogue_file, why)) {
+			std::fprintf(stderr, "chem_tool class: the catalogue: %s\n", why.c_str());
 		}
+	});
+	std::vector<std::string> unread; // (cannot be read: listed with why, not replayed)
+	std::vector<std::string> names;
+	for (const std::filesystem::path &path : bundles) {
+		const std::string name = path.filename().string();
+		const std::optional<std::string> bundle = read(path);
+		if (name == "reference.zip") {
+			if (bundle) {
+				klass.add_reference(name, *bundle);
+			}
+			continue;
+		}
+		names.push_back(name);
+		if (!bundle) {
+			unread.push_back(name);
+			continue;
+		}
+		klass.add(name, *bundle);
+	}
+	while (klass.work(1e10)) {
+	}
+	klass.wait();
+	std::vector<lab::analytics::Student> read_students = klass.students(), students;
+	size_t next = 0;
+	for (const std::string &name : names) { // (in the folder's order)
+		if (std::find(unread.begin(), unread.end(), name) != unread.end()) {
+			lab::analytics::Student s;
+			s.file = name;
+			s.why = "it cannot be read";
+			students.push_back(std::move(s));
+		} else {
+			students.push_back(std::move(read_students[next++]));
+		}
+	}
+	int refused = 0;
+	std::set<std::string> experiments;
+	for (const lab::analytics::Student &s : students) {
 		refused += s.verified ? 0 : 1;
 		if (s.verified) {
-			std::printf("%s: verified; %s, %d of %zu within, the tutorial %s, screen %s (active %s)\n", s.file.c_str(), s.title.empty() ? "a lab" : s.title.c_str(), s.within, s.items.size(),
-					s.tutorial.c_str(), lab::analytics::clock(s.screen_s).c_str(), lab::analytics::clock(s.active_s).c_str());
+			std::printf("%s: verified; %s, %d of %zu within, the tutorial %s, screen %s (active %s)%s\n", s.file.c_str(), s.title.empty() ? "a lab" : s.title.c_str(), s.within, s.items.size(),
+					s.tutorial.c_str(), lab::analytics::clock(s.screen_s).c_str(), lab::analytics::clock(s.active_s).c_str(),
+					s.deviation ? (", " + std::to_string(s.deviation->distance) + " steps from " + s.deviation->reference).c_str() : "");
+			experiments.insert(s.experiment);
 		} else {
 			std::printf("%s: not verified: %s\n", s.file.c_str(), s.why.c_str());
 		}
-		students.push_back(std::move(s));
+	}
+	for (const std::string &e : experiments) {
+		if (const std::string why = klass.reference_why(e); !why.empty()) {
+			std::printf("%s: its tutorial gave no reference: %s\n", e.c_str(), why.c_str());
+		}
 	}
 	std::filesystem::create_directories(out, error);
 	const std::pair<const char *, std::string> files[] = {
 		{ "class.html", lab::analytics::class_html(students, "The class: " + folder.filename().string()) },
 		{ "class.csv", lab::analytics::class_csv(students) },
 		{ "items.csv", lab::analytics::items_csv(students) },
+		{ "mistakes.csv", lab::analytics::mistakes_csv(students) },
 	};
 	for (const auto &[name, text] : files) {
 		std::ofstream file(out / name, std::ios::binary);
@@ -222,6 +258,6 @@ int class_report(int argc, char **argv) {
 			return 2;
 		}
 	}
-	std::printf("%zu submissions (%d not verified): class.html, class.csv, items.csv in %s\n", students.size(), refused, out.string().c_str());
+	std::printf("%zu submissions (%d not verified): class.html, class.csv, items.csv, mistakes.csv in %s\n", students.size(), refused, out.string().c_str());
 	return refused == 0 ? 0 : 1;
 }

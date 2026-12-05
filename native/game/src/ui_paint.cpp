@@ -509,9 +509,10 @@ auto Ui::Impl::paint_screen_own() -> void {
 		paint_editor();
 	}
 	paint_menu();
-	if (tutorial && !menu) {
+	if (tutorial && !menu && !klass) {
 		paint_guide();
 	}
+	paint_class(); // (Stage 218) the class's panel, over the bench
 	paint_replay(); // (Stage 200) a replay's bar and hand, over all
 	paint_keep(); // and the closing question over that
 }

@@ -223,6 +223,59 @@ func test_a_journal_is_kept_only_with_the_players_approval_and_watched_again() -
 	lab.free()
 	_clear(folder)
 
+func test_a_class_of_submissions_is_read_and_a_student_watched_then_back_to_the_class() -> void:
+	# (Stage 218, GAME_SPEC §13.9) a submission made, then a class read from its folder (no dialog here: class_folder),
+	# a student chosen and watched as a replay, and back to the class
+	var folder := "user://journals-class-test"
+	var class_folder := "user://class-test"
+	_clear(folder)
+	_clear(class_folder)
+	var lab := _journalling(folder)
+	await wait_process_frames(2)
+	_done_something(lab)
+	_click_on(lab, "notebook")
+	lab.frame(1.0 / 60.0)
+	_click_on(lab, "notebook:submit")
+	lab.frame(1.0 / 60.0)
+	var zip := lab.submission_path()
+	assert_true(FileAccess.file_exists(zip), "a submission")
+	DirAccess.make_dir_recursive_absolute(class_folder)
+	DirAccess.copy_absolute(zip, class_folder.path_join("a.zip"))
+	DirAccess.remove_absolute(zip)
+	lab.close_asked()
+	remove_child(lab)
+	lab.free()
+	# the instructor's game: the replays (the submitted run's journal kept unasked), "a class's submissions..."
+	var teacher := _journalling(folder)
+	teacher.class_folder = class_folder
+	await wait_process_frames(2)
+	_click_on(teacher, "menu:experiments")
+	_click_on(teacher, "menu:class")
+	teacher.frame(1.0 / 60.0)
+	for i in 600: # (read a little each frame; bounded)
+		if teacher.locate("class:row:0") != Vector2(-1, -1):
+			break
+		teacher.frame(1.0 / 60.0)
+	assert_ne(teacher.locate("class:row:0"), Vector2(-1, -1), "the student read")
+	_click_on(teacher, "class:row:0")
+	_click_on(teacher, "class:watch")
+	await wait_process_frames(2)
+	assert_true(teacher.replaying(), "the student's session watched")
+	for i in 30:
+		teacher.frame(1.0 / 30.0)
+	assert_eq(teacher.replay_difference(), "", "as it was recorded")
+	_click_on(teacher, "replay:back")
+	await wait_process_frames(2)
+	assert_false(teacher.replaying())
+	assert_ne(teacher.locate("class:back"), Vector2(-1, -1), "back at the student, in the class")
+	_click_on(teacher, "class:back")
+	_click_on(teacher, "class:close")
+	assert_eq(teacher.locate("class:row:0"), Vector2(-1, -1), "closed")
+	remove_child(teacher)
+	teacher.free()
+	_clear(folder)
+	_clear(class_folder)
+
 func test_a_journal_a_run_left_unasked_is_asked_about_at_the_next_launch() -> void:
 	# (Stage 200) freed without the question (as a run that ends badly): asked about at the next launch, discarded
 	# on "discard"; one with nothing done in it discarded unasked

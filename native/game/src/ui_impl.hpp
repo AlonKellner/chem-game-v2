@@ -27,6 +27,7 @@
 #include "lab/thermal.hpp"
 #include "lab/tubing.hpp"
 #include "lab/view.hpp"
+#include "lab/analytics.hpp"
 
 #include "chem/optics.hpp"
 
@@ -385,6 +386,34 @@ struct Ui::Impl {
 	std::vector<std::pair<std::string, std::string>> journals_listed;
 	bool menu_replays = false;
 	std::string replay_asked;
+	// (Stage 218) the instructor's class: read a little each frame, shown over the bench (src/ui_class.cpp)
+	bool class_asked = false, class_release = false;
+	std::unique_ptr<analytics::Class> klass;
+	std::string class_title;
+	int class_student = -1, class_page = 0, class_events_from = 0; // the student shown (-1: the class), the page, the events' first
+	std::optional<Ui::ClassWatch> class_watch;
+	// (Stage 222) the class's mistakes shown (an experiment's page), made again as more is read
+	bool class_mistakes = false;
+	int class_mistakes_k = 0;
+	size_t class_mistakes_read = SIZE_MAX;
+	bool class_mistakes_pending = false;
+	std::vector<analytics::ExperimentMistakes> class_mistakes_of;
+	void class_mistakes_made();
+	void paint_mistakes();
+	static constexpr double CLASS_BUDGET_S = 0.006; // of each frame, the machine's time the reading takes at most
+	static constexpr int CLASS_ROWS = 18, CLASS_LIST = 18;
+	static constexpr float CLASS_ROW = 42, CLASS_LOWER = 340;
+	static Rect class_card() { return Rect{ 160, 64, 1600, 952 }; }
+	static Rect class_menu_button() { return Rect{ menu_rect().x + menu_rect().w - 330, menu_rect().y + 56, 310, 34 }; }
+	static Rect class_button(std::string_view what);
+	static Rect class_row(int j);
+	static Rect class_step_row(int k);
+	static Rect class_event_row(int k);
+	bool class_press(float x, float y, bool pressed);
+	bool class_locate(std::string_view what, Rect &out) const;
+	void watch_student(int i, int64_t frame);
+	void paint_class();
+	void paint_student();
 	Ui::ReplayBar replay_bar;
 	static Rect keep_card() { return Rect{ 560, 400, 800, 230 }; }
 	static Rect keep_button(bool keep) { return Rect{ keep_card().x + (keep ? 140.0f : 420.0f), keep_card().y + 150, 240, 50 }; }
