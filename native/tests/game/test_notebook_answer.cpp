@@ -29,6 +29,7 @@ void note(lab::LabView &v, const std::string &item, const std::string &what, dou
 	e.quantity.what = what;
 	e.value = value;
 	e.ticks = ticks;
+	e.step = ticks / 1000; // (its moment: entries at one tick are of one step)
 	v.notebook.push_back(e);
 }
 
@@ -90,12 +91,14 @@ TEST_CASE("notebook answer: an entry, the least, the most and how many, of what 
 
 TEST_CASE("notebook answer: a titration's curve from two loggers: its end point, a second end point within bounds, the curve read at a point (Stage 203)") {
 	const lab::LabView v = titration();
-	// the steepest: between the pH's points at 19.67 and 20.17 mL (each with the burette read at its time), their middle
-	CHECK(answer(v, "endpoint(burette.scale_ml, flask.ph)") == doctest::Approx(20.0 - 1.0 / 12.0));
+	// the steepest: between the pH's points at 19.67 and 20.17 mL, each with the burette's last reading before it (19.5
+	// and 20 mL, as the notebook's plot pairs them), their middle
+	CHECK(answer(v, "endpoint(burette.scale_ml, flask.ph)") == doctest::Approx(19.75));
 	// the first, within 0 to 15 mL
-	CHECK(answer(v, "endpoint(burette.scale_ml, flask.ph, 0, 15)") == doctest::Approx(10.0 - 1.0 / 12.0));
-	// the pH at 15 mL, straight between its neighbours
-	CHECK(answer(v, "at(flask.ph, burette.scale_ml, 15)") == doctest::Approx(6.5));
+	CHECK(answer(v, "endpoint(burette.scale_ml, flask.ph, 0, 15)") == doctest::Approx(9.75));
+	// the pH at 15 mL: its point there (the pH at 15.17 mL)
+	CHECK(answer(v, "at(flask.ph, burette.scale_ml, 15)") == doctest::Approx(7.0 - 0.1 * (15.0 + 1.0 / 6.0 - 10.0)));
+	CHECK(answer(v, "at(flask.ph, burette.scale_ml, 15.25)") == doctest::Approx(0.5 * (7.0 - 0.1 * (5.0 + 1.0 / 6.0) + 7.0 - 0.1 * (5.5 + 1.0 / 6.0))));
 	CHECK(refused(v, "at(flask.ph, burette.scale_ml, 45)").find("outside the curve") != std::string::npos);
 	// a conductometric titration's end point: where the curve is lowest; its most
 	lab::LabView c = view_of();

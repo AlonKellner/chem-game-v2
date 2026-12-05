@@ -5400,9 +5400,12 @@ stand on.
 - **A report's answer** (Stage 203, `docs/TDD_203_UNKNOWNS.md`). A numeric report item may give, beside its `truth`,
   an `answer`: what a student works out from the notebook. Its expression reads the notebook's entries of a quantity
   `item.what[.measure]` (by instruments, what was read), oldest first: `first`, `last`, `entry(q, k)`, `least`,
-  `most`, `count`; `endpoint(x, y[, lo, hi])`, a curve's end point (each `y` entry paired with the latest `x` entry at
-  or before it; the middle of the two neighbouring points with the steepest change of `y` over `x`, those with `x` in
-  `[lo, hi]` only where given); and `at(y, x, x0)`, the curve read at `x0`, straight between its neighbours.
+  `most`, `count`; and of a curve as the notebook's plot pairs it (each `y` entry with the `x` recorded at its moment,
+  or else the last `x` before it), in `x`'s order: `endpoint(x, y[, lo, hi])`, its end point (the middle of the two
+  neighbouring points with the steepest change of `y` over `x`, those with `x` in `[lo, hi]` only where given);
+  `x_at_least(x, y)` and `x_at_most(x, y)`; and `at(y, x, x0)`, the curve read at `x0`, straight between its
+  neighbours. A truth may read the notebook as an answer does; either may name a supply, which the notebook holds
+  once it is taken out.
 - **The lints** (Stage 203). Errors: a vessel holding something on a bench read by instruments has a `label`; every
   item a gesture names is on the bench. A warning: a tolerance tighter than the readings support (each entry the
   answer reads nudged by half its instrument's resolution, the answer's changes summed).

@@ -28,10 +28,13 @@ moves with it (the user's choice of the answer's form).
 - **The notebook in an expression** (`lab/notebook.hpp`'s `evaluate`). A function of a quantity `item.what[.measure]`
   reads the notebook's entries of it (by instruments, what the instrument read), oldest first:
   - `first(q)`, `last(q)`, `entry(q, k)` (the k-th, from 1), `least(q)`, `most(q)`, `count(q)`;
-  - `endpoint(x, y)`: a titration curve's end point. The curve is `y`'s entries each paired with the latest `x` entry
-    recorded at or before it; its end point is the middle of the two neighbouring points (in `x`'s order) with the
-    steepest change of `y` over `x`. `endpoint(x, y, lo, hi)`: only points with `x` in `[lo, hi]` (a second end point).
-  - `at(y, x, x0)`: the curve read at `x0`, straight between its neighbouring points (a half-equivalence point's pH).
+  - a curve, as the notebook's plot pairs it (Stage 55): each `y` entry with the `x` recorded at its moment, or else
+    the last `x` before it (the reference student reads the curve the screen draws), in `x`'s order:
+    - `endpoint(x, y)`: the middle of the two neighbouring points with the steepest change of `y` over `x` (a
+      titration's end point); `endpoint(x, y, lo, hi)`: only points with `x` in `[lo, hi]` (a first end point);
+    - `x_at_least(x, y)`, `x_at_most(x, y)`: where the curve is lowest or highest (a conductometric end point);
+    - `at(y, x, x0)`: the curve read at `x0`, straight between its neighbouring points (a half-equivalence pH).
+  - A truth may read the notebook too.
 
   "None recorded" is not an error of the expression at a tutorial's opening, as a quantity with no value yet is not.
 - **`answer`** (the tutorial's report item, beside `truth`): what a student works out from the notebook. Opened as

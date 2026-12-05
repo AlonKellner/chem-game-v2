@@ -287,7 +287,9 @@ struct Parser {
 				entries.push_back(i);
 			}
 		}
-		if (std::string invalid; entries.empty() && (find_item(view, q.item) == nullptr || !valid(table_of(view.table), q, invalid))) {
+		// (an item on the bench, or a supply to be taken out: the notebook may hold it by the end)
+		const bool supplied = std::any_of(view.supplies.begin(), view.supplies.end(), [&](const ItemView &v) { return v.id == q.item; });
+		if (std::string invalid; entries.empty() && ((find_item(view, q.item) == nullptr && !supplied) || !valid(table_of(view.table), q, invalid))) {
 			why = refuse("not", "\"{name}\" is not there", { { "name", name } });
 			return false;
 		}
@@ -321,27 +323,24 @@ struct Parser {
 		}
 		return view.notebook[i].value;
 	}
-	// a curve: each y entry with x read at its time (straight between x's entries before and after it; none outside
-	// them), in x's order
+	// a curve as the notebook's plot pairs it (Stage 55): each y entry with the x recorded at the same moment (its step),
+	// or else the last x recorded before it; in x's order
 	struct Point {
 		double x = 0.0, y = 0.0;
 	};
 	std::vector<Point> curve(const std::vector<size_t> &xs, const std::vector<size_t> &ys) {
 		std::vector<Point> out;
 		for (const size_t iy : ys) {
-			const int64_t t = view.notebook[iy].ticks;
-			for (size_t k = 0; k < xs.size(); ++k) {
-				const NoteEntry &a = view.notebook[xs[k]];
-				if (a.ticks == t || (k + 1 < xs.size() && a.ticks < t && view.notebook[xs[k + 1]].ticks >= t)) {
-					double x = noted_value(xs[k]);
-					if (a.ticks != t) {
-						const NoteEntry &b = view.notebook[xs[k + 1]];
-						const double share = static_cast<double>(t - a.ticks) / static_cast<double>(b.ticks - a.ticks);
-						x += share * (noted_value(xs[k + 1]) - x);
-					}
-					out.push_back(Point{ x, noted_value(iy) });
+			const int64_t step = view.notebook[iy].step;
+			std::optional<size_t> paired;
+			for (const size_t ix : xs) {
+				if (ix > iy && view.notebook[ix].step != step) {
 					break;
 				}
+				paired = ix;
+			}
+			if (paired) {
+				out.push_back(Point{ noted_value(*paired), noted_value(iy) });
 			}
 		}
 		std::stable_sort(out.begin(), out.end(), [](const Point &a, const Point &b) { return a.x < b.x; });
