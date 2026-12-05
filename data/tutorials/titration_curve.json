@@ -272,7 +272,7 @@
 			"label": "the end point",
 			"unit": "mL of base",
 			"truth": "2 * flask.sodium_sulfate_aq.mol / (base.sodium_hydroxide_aq.mol / base.liquid_ml)",
-			"answer": "endpoint(burette.scale_ml, flask.ph)",
+			"answer": "(endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml))",
 			"tolerance": 0.4,
 			"why": "The truth is the base that held twice the acid's moles. Read from the plot, where the pH leaps (the middle of the leap); a burette reads within 0.05 mL, a logger every second."
 		},
@@ -280,7 +280,7 @@
 			"label": "the acid's concentration",
 			"unit": "mol/L",
 			"truth": "1000 * acid.sulfuric_acid_aq.mol / acid.liquid_ml",
-			"answer": "0.100 * endpoint(burette.scale_ml, flask.ph) / 2 / 25",
+			"answer": "0.100 * (endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml)) / 2 / 25",
 			"tolerance": 0.03,
 			"relative": true,
 			"why": "c = 0.100 x V(end point) / (2 x 25.00 mL). The base's label is 0.100 M; it is 0.0997 (0.040 mol in 401 mL), and the pipette delivers its own 25 mL within 0.03."

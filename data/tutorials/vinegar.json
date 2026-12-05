@@ -8,7 +8,7 @@
 			"label": "the end point",
 			"unit": "mL of base",
 			"truth": "(flask.acetic_acid_aq.mol + flask.acetate_ion.mol) / (base.sodium_hydroxide_aq.mol / base.condensed_ml)",
-			"answer": "endpoint(burette.scale_ml, flask.ph)",
+			"answer": "(endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml))",
 			"tolerance": 0.4,
 			"why": "The truth is the base that held the flask's acetic acid's moles. Read from the plot, where the pH leaps, near pH 8.7: acetate, the acid's own base, is left at the end point."
 		},
@@ -16,7 +16,7 @@
 			"label": "the vinegar's acetic acid",
 			"unit": "mol/L",
 			"truth": "1000 * (vinegar.acetic_acid_aq.mol + vinegar.acetate_ion.mol) / vinegar.condensed_ml",
-			"answer": "0.100 * endpoint(burette.scale_ml, flask.ph) / 25 * 250 / 25",
+			"answer": "0.100 * (endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml)) / 25 * 250 / 25",
 			"tolerance": 0.03,
 			"relative": true,
 			"why": "c = 0.100 x V(end point) / 25.00 mL, times 10 for the dilution. The base's label is 0.100 M; it is 0.0997 (0.040 mol in 401 mL); each pipette delivers within 0.03 mL and the flask holds 250 mL within 0.15."
@@ -25,7 +25,7 @@
 			"label": "acetic acid's pKa",
 			"unit": "",
 			"truth": "4.76",
-			"answer": "at(flask.ph, burette.scale_ml, endpoint(burette.scale_ml, flask.ph) / 2)",
+			"answer": "at(flask.ph, burette.scale_ml, first(burette.scale_ml) + (endpoint(burette.scale_ml, flask.ph) - first(burette.scale_ml)) / 2)",
 			"tolerance": 0.15,
 			"why": "At half the end point half the acid is its salt, and Henderson and Hasselbalch's pH = pKa + log([A-]/[HA]) is pKa. Its thermodynamic value is 4.76; the pH read there is a little lower, about 4.68, because the ions' activity in a solution of their own strength is less than their concentration (the pH meter reads activity)."
 		}
