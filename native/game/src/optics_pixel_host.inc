@@ -110,6 +110,9 @@ inline vec3 operator*(real s, const vec3 &a) {
 // how many rays the pass's tracer followed on this thread (a count for the reference alone)
 thread_local int64_t rays_followed = 0;
 #define OPTICS_RAY_HOOK() (++rays_followed)
+// (Stage 201) and how many walls under a fixed estimate's steps it found, not read from a kept beam
+thread_local int64_t walls_found = 0;
+#define OPTICS_WALL_HOOK() (++walls_found)
 // (Stage 169) a reflection's leg as ray_met colours it, for a study: which leg (1 the first surface's mirror, 2 a later
 // branch), how many bodies it met, its light, and what it brought by its share; collected where `branches_seen` is set
 struct BranchSeen {
@@ -296,7 +299,7 @@ struct Frames final : OpticsFramesCore {
 		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(optics_layout::RAY_POINTS / (static_cast<double>(step_) * step_) - to_double(RAY_POINTS_A_BEAM) * f.beams_traced, 0.0)), real(1.0));
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
-		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0);
+		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0);
 		// The corners first (Stage 33; as the GPU's pass over the lattice before the pixels'): those of every pixel
 		// of the sample, a row of corners a piece (a corner's record is its row's)
 		std::vector<int> corner_rows;
@@ -346,7 +349,7 @@ struct Frames final : OpticsFramesCore {
 					continue;
 				}
 				const double before = to_double(st.hist.w);
-				const int64_t rays_before = rays_followed;
+				const int64_t rays_before = rays_followed, walls_before = walls_found;
 				kept_now = states_[i].kept.data();
 				kept_slot = 0;
 				kept_read = f.keeping;
@@ -367,6 +370,7 @@ struct Frames final : OpticsFramesCore {
 				++read_of[static_cast<size_t>(row)];
 				rays_of[static_cast<size_t>(row)] += followed;
 				corrections_of[static_cast<size_t>(row)] += by_rays ? corrections_taken : 0;
+				walls_of[static_cast<size_t>(row)] += walls_found - walls_before;
 				most_of[static_cast<size_t>(row)] = std::max(most_of[static_cast<size_t>(row)], followed);
 				// a history that had points and is now one frame old (or none) started again
 				restarted[i] = before > 0.0 && to_double(st.aux.y) <= 1.0 ? 1 : 0;
@@ -383,13 +387,14 @@ struct Frames final : OpticsFramesCore {
 		for (const double a : traced_of) {
 			f.beams_traced += a;
 		}
-		f.read = f.rays = f.most_rays = f.corrections = 0;
+		f.read = f.rays = f.most_rays = f.corrections = f.walls = 0;
 		for (int row = 0; row < h_; ++row) {
 			f.asked += asked_of[static_cast<size_t>(row)];
 			f.points += points_of[static_cast<size_t>(row)];
 			f.read += read_of[static_cast<size_t>(row)];
 			f.rays += rays_of[static_cast<size_t>(row)];
 			f.corrections += corrections_of[static_cast<size_t>(row)];
+			f.walls += walls_of[static_cast<size_t>(row)];
 			f.most_rays = std::max(f.most_rays, most_of[static_cast<size_t>(row)]);
 		}
 		// (a corner is four pixels': in a sample each pixel has corners of its own, each counted as the quarter it is
@@ -448,7 +453,79 @@ struct Frames final : OpticsFramesCore {
 		beam_means(q, 0, 0.5, cuts_none(), 0.0, 1.0, false, 0, false); // traced, and kept: nothing read
 		kept_slot = -1;
 		kept_now = nullptr;
-		return fresh == kept;
+		// (Stage 201: the beams' geometry; the walls kept with them are O35's)
+		for (int i = 0; i < 4; ++i) {
+			if (fresh[static_cast<size_t>(i)] != kept[static_cast<size_t>(i)]) {
+				return false;
+			}
+		}
+		for (int b = 0; b < KEPT_MOST; ++b) {
+			const size_t at = static_cast<size_t>(1 + b * KEPT_BEAM) * 4;
+			for (size_t i = 0; i < static_cast<size_t>(KEPT_GEOMETRY) * 4; ++i) {
+				if (fresh[at + i] != kept[at + i]) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	// O35's reading (Stage 201): pixel (x, y)'s fixed estimate as a re-colouring reads it now (its kept walls, where they
+	// were kept for these steps), and with every wall found afresh: the same, value for value. Read from copies of its
+	// record: the pixel is left as it was. `holds`: its beams were kept for what it looks through and walls were read.
+	bool walls_fresh(const OpticsScene &scene, int x, int y, bool &holds) const override {
+		holds = false;
+		const State *st = state_at(x, y);
+		if (!ready(scene) || st == nullptr || (x - x_) % step_ != 0 || (y - y_) % step_ != 0) {
+			return true;
+		}
+		const Use use(scene);
+		const Path q = at(x, y);
+		if (q.cover <= 0.0 || !beamed(q)) {
+			return true;
+		}
+		const Cuts cuts = cuts_of(q);
+		const auto read = [&](bool kept_walls, int64_t &read_back) {
+			auto copy = st->kept;
+			kept_now = copy.data();
+			kept_slot = 0;
+			kept_read = true;
+			walls_kept = kept_walls;
+			walls_read = 0;
+			const BeamPair pair = beam_means(q, 0, 0.5, cuts, 0.0, 1.0, false, 0, true);
+			read_back = beam_held ? walls_read : -1;
+			walls_kept = true;
+			kept_slot = -1;
+			kept_now = nullptr;
+			return pair.fixed_estimate;
+		};
+		int64_t walls = 0, none = 0;
+		const vec3 as_read = read(true, walls);
+		if (walls <= 0) {
+			return true; // traced (its record is not for what it looks through now), or no wall kept was read
+		}
+		holds = true;
+		const vec3 afresh = read(false, none);
+		return as_read.x == afresh.x && as_read.y == afresh.y && as_read.z == afresh.z;
+	}
+
+	// (O35's self-tests) the walls kept with pixel (x, y)'s first beam corrupted: `how` 0, its first wall a tenth more;
+	// 1, its walls headed as kept for the steps the pixel reads now (stale walls taken for its own)
+	void corrupt_walls(const OpticsScene &scene, int x, int y, int how) override {
+		State *st = const_cast<State *>(state_at(x, y));
+		if (!ready(scene) || st == nullptr) {
+			return;
+		}
+		const size_t head = static_cast<size_t>(1 + KEPT_GEOMETRY) * 4;
+		if (how == 0) {
+			st->kept[head + 4] = st->kept[head + 4] * real(1.1) + real(0.01);
+			return;
+		}
+		const Use use(scene);
+		const Path q = at(x, y);
+		const vec2 now = wall_signature(cuts_of(q));
+		st->kept[head] = now.x;
+		st->kept[head + 1] = now.y;
 	}
 
 	double spent(int x, int y) const override {
