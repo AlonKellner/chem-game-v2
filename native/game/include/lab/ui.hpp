@@ -2,6 +2,7 @@
 
 #include "lab/export.hpp"
 #include "lab/lab.hpp"
+#include "lab/procedure.hpp"
 #include "lab/optics_scene.hpp"
 #include "lab/spectrometer.hpp"
 #include "lab/tutorial.hpp"
@@ -255,6 +256,9 @@ public:
 	// list's replays, and what the list shows of it
 	void set_journals(const std::vector<std::pair<std::string, std::string>> &journals);
 	bool set_journals(std::string_view journals_json, std::string &why); // [[name, label], ...]
+	// (Stage 205) what was done to the lab shown (its journal's procedure, and a resume's before it): what a lab report's
+	// procedure is written from (lab/procedure.hpp)
+	std::vector<ProcedureEntry> procedure() const;
 	std::string take_replay_asked();
 	// A replay's bar and the hand, drawn over a replaying screen (lab/screen_replay.hpp gives them each frame)
 	struct ReplayBar {

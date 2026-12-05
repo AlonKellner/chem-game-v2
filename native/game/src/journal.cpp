@@ -1,5 +1,6 @@
 // The lab journal and its replay (Stage 186, GAME_SPEC §13.9, docs/TDD_186_JOURNAL.md; D5)
 #include "lab/journal.hpp"
+#include "lab/reasons.hpp"
 
 #include "lab/schema.hpp"
 #include "lab/sha256.hpp"
@@ -96,8 +97,47 @@ void Journal::set_digest_every(int64_t ticks) {
 	digest_every_ = ticks;
 }
 
-void Journal::command(std::string_view text, bool ok, const Lab &lab) {
+void Journal::commanding(std::string_view text, const Lab &lab) {
+	std::vector<ProcedureEntry::Held> held = procedure_reads(text) ? procedure_held(text, lab) : std::vector<ProcedureEntry::Held>{};
 	const std::lock_guard<std::mutex> hold(mutex_);
+	commanding_ticks_ = lab.ticks();
+	commanding_held_ = std::move(held);
+}
+
+void Journal::clear_procedure() {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	procedure_.clear();
+}
+
+std::vector<ProcedureEntry> Journal::procedure() const {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	return procedure_;
+}
+
+void Journal::command(std::string_view text, bool ok, const Lab &lab) {
+	// (Stage 205) the procedure's entry: its vessels read again, after
+	ProcedureEntry entry;
+	entry.command = std::string(text);
+	entry.ok = ok;
+	if (!ok) {
+		const std::optional<Reason> why = lab.refusal();
+		entry.reason = why ? say_of(*why) : std::string();
+	}
+	std::vector<ProcedureEntry::Held> after = commanding_held_.empty() ? std::vector<ProcedureEntry::Held>{} : procedure_held(text, lab);
+	const std::lock_guard<std::mutex> hold(mutex_);
+	entry.ticks = commanding_ticks_ >= 0 ? commanding_ticks_ : lab.ticks();
+	entry.held = std::move(commanding_held_);
+	for (ProcedureEntry::Held &h : entry.held) {
+		for (const ProcedureEntry::Held &a : after) {
+			if (a.item == h.item) {
+				h.after_g = a.before_g;
+				h.after_ml = a.before_ml;
+			}
+		}
+	}
+	commanding_held_.clear();
+	commanding_ticks_ = -1;
+	procedure_add(procedure_, std::move(entry));
 	const int64_t now = lab.ticks();
 	const bool digested = !ok || digest_every_ <= 0 || digested_at_ < 0 || now - digested_at_ >= digest_every_ || now < digested_at_;
 	json r{ { "r", "cmd" } };
@@ -176,6 +216,9 @@ void Journal::opened(const Lab &lab, std::string_view why) {
 	json r{ { "r", "open" }, { "why", std::string(why) }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
 	const std::lock_guard<std::mutex> hold(mutex_);
 	digested_at_ = lab.ticks();
+	if (why == "open" || why == "choose" || why == "reset") {
+		procedure_.clear(); // (Stage 205: another lab's procedure begins)
+	}
 	flush_run();
 	flush_frames(); // (Stage 200: a screen replay places it after the frames before it)
 	line(r.dump());

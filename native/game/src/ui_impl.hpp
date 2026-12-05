@@ -339,6 +339,9 @@ struct Ui::Impl {
 				of->collect();
 			}
 			held = std::move(next);
+			if (of != nullptr && std::string_view(why) != "rollback") {
+				of->procedure_kept.clear(); // (Stage 205: another lab's procedure begins; a resume's is its screen's work's)
+			}
 			if (of != nullptr && of->journal && held) {
 				held->set_journal(of->journal.get());
 				of->journal->opened(*held, why);
@@ -350,6 +353,17 @@ struct Ui::Impl {
 	// screen's clock at its last checkpoint
 	std::unique_ptr<Journal> journal;
 	double checkpointed = 0.0;
+	// (Stage 205) the procedure before this journal began (a resume's, from its screen's work): the whole is it and the
+	// journal's own
+	std::vector<ProcedureEntry> procedure_kept;
+	std::vector<ProcedureEntry> procedure() const {
+		std::vector<ProcedureEntry> out = procedure_kept;
+		if (journal) {
+			const std::vector<ProcedureEntry> own = journal->procedure();
+			out.insert(out.end(), own.begin(), own.end());
+		}
+		return out;
+	}
 	static constexpr double CHECKPOINT_SECONDS = 300.0;
 	double checkpoint_seconds = CHECKPOINT_SECONDS; // (Stage 200: a test's, shorter)
 	// (Stage 200, the journal's screen layer: ui_replay.cpp) an input and a frame told to the journal; whether no

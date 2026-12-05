@@ -1147,6 +1147,25 @@ const Object &screen_work() {
 			K("supplies_query", STRING).d("(Stage 200) the cabinet's search, as typed"),
 			K("storage_query", STRING).d("(Stage 200) Storage's search, as typed"),
 		} };
+	static const Object held{ .name = "a vessel a command named",
+		.keys = {
+			K("item", STRING).req().d("its id"),
+			K("before_g", NUMBER).req().u("g").d("what it held before the command, its wall not counted"),
+			K("after_g", NUMBER).req().u("g").d("and after"),
+			K("before_ml", NUMBER).req().u("mL").d("its liquid before"),
+			K("after_ml", NUMBER).req().u("mL").d("and after"),
+			K("what", STRING).d("the species it held most of (not a gas), before"),
+		} };
+	static const Object step{ .name = "a step of the procedure",
+		.keys = {
+			K("ticks", INTEGER).req().d("the lab's clock as it ran"),
+			K("until", INTEGER).d("the last's, where like commands in a row are kept as one"),
+			K("count", UNSIGNED).d("how many, so kept"),
+			K("command", OBJECT).req().d("the command as given (any object: a refused one may be of no format)"),
+			K("ok", BOOL).req().d("whether it ran"),
+			K("reason", STRING).d("why it was refused, in English"),
+			K("held", ARRAY).el(OBJECT).of_(held).d("the vessels it named where matter moves, before and after"),
+		} };
 	static const Object o{ .name = "the screen's work",
 		.keys = {
 			K("format", STRING).req().words({ "chem-screen/1" }).d("the format"),
@@ -1164,6 +1183,7 @@ const Object &screen_work() {
 			K("view", OBJECT).req().of_(view).d("the room's view"),
 			K("panels", OBJECT).req().of_(panels).d("the panels open"),
 			K("selection", ARRAY).el(STRING).d("(Stage 200) the items chosen, by id, in order: the last is the one selected"),
+			K("procedure", ARRAY).el(OBJECT).of_(step).d("(Stage 205) what was done to the lab, as the lab report's procedure is written from it"),
 		},
 		.doc = "chem-screen/1 (Stage 196): what a student did on the screen and nowhere in the lab" };
 	return o;

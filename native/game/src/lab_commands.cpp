@@ -2880,6 +2880,9 @@ bool Lab::Impl::cmd_submit(const json &c, std::string &why) {
 
 // (Stage 180) a command, and the reason it was refused for: the one that made its text (else its text, unnamed)
 bool Lab::command(std::string_view command_json, std::string &why) {
+	if (impl_->journal != nullptr) { // (Stage 205: the procedure's reading before it runs)
+		impl_->journal->commanding(command_json, *this);
+	}
 	forget_reason();
 	const bool ran = command_run(command_json, why);
 	if (ran) {

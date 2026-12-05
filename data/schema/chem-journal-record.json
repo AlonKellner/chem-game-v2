@@ -428,6 +428,13 @@
           "items": {
             "type": "string"
           }
+        },
+        "procedure": {
+          "description": "(Stage 205) what was done to the lab, as the lab report's procedure is written from it",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step_of_the_procedure"
+          }
         }
       },
       "required": [
@@ -761,6 +768,88 @@
         "tab",
         "notices",
         "hear"
+      ],
+      "additionalProperties": false
+    },
+    "step_of_the_procedure": {
+      "type": "object",
+      "description": "a step of the procedure",
+      "properties": {
+        "ticks": {
+          "description": "the lab's clock as it ran",
+          "type": "integer"
+        },
+        "until": {
+          "description": "the last's, where like commands in a row are kept as one",
+          "type": "integer"
+        },
+        "count": {
+          "description": "how many, so kept",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "command": {
+          "description": "the command as given (any object: a refused one may be of no format)",
+          "type": "object"
+        },
+        "ok": {
+          "description": "whether it ran",
+          "type": "boolean"
+        },
+        "reason": {
+          "description": "why it was refused, in English",
+          "type": "string"
+        },
+        "held": {
+          "description": "the vessels it named where matter moves, before and after",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/vessel_a_command_named"
+          }
+        }
+      },
+      "required": [
+        "ticks",
+        "command",
+        "ok"
+      ],
+      "additionalProperties": false
+    },
+    "vessel_a_command_named": {
+      "type": "object",
+      "description": "a vessel a command named",
+      "properties": {
+        "item": {
+          "description": "its id",
+          "type": "string"
+        },
+        "before_g": {
+          "description": "what it held before the command, its wall not counted [g]",
+          "type": "number"
+        },
+        "after_g": {
+          "description": "and after [g]",
+          "type": "number"
+        },
+        "before_ml": {
+          "description": "its liquid before [mL]",
+          "type": "number"
+        },
+        "after_ml": {
+          "description": "and after [mL]",
+          "type": "number"
+        },
+        "what": {
+          "description": "the species it held most of (not a gas), before",
+          "type": "string"
+        }
+      },
+      "required": [
+        "item",
+        "before_g",
+        "after_g",
+        "before_ml",
+        "after_ml"
       ],
       "additionalProperties": false
     },
