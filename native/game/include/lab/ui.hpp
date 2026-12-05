@@ -291,7 +291,7 @@ public:
 	// and key, and the journal records none of them (a replay of this screen has no class).
 	bool take_class_asked();
 	void class_open(std::string title, std::function<void(Ui &)> prepare);
-	void class_add(std::string name, std::string bundle);
+	void class_add(std::string name, std::string bundle); // (Stage 222) "reference.zip": the reference, not a student
 	void class_close();
 	bool class_shown() const;
 	size_t class_size() const;

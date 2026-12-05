@@ -11,9 +11,11 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -665,4 +667,70 @@ TEST_CASE("analytics: the class's refusals and notices by what they were, summed
 	const std::string csv = lab::analytics::mistakes_csv(students);
 	CHECK(csv.find("beer,refusal,no_item,") != std::string::npos);
 	CHECK(csv.find("beer,invariant stop,") != std::string::npos);
+}
+
+TEST_CASE("instructor: the class's mistakes on the screen, an experiment a page; a student's instruments and its deviation from the tutorial played beside; \"use as the reference\" marks it, 0 from itself; reference.zip is not a student; none of it journalled (Stage 222: D15)") {
+	const std::string a = beer_submitted(), b = beer_submitted(false, "1.02");
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	catalogue(*ui);
+	ui->record("instructor");
+	ui->take_journal();
+	std::string missed;
+	const auto tap = [&](const std::string &what) {
+		REQUIRE_MESSAGE(lab::tap(*ui, what, missed), missed);
+		ui->frame(1.0 / 60.0);
+	};
+	const auto drawn = [&](const std::string &text) { return ui->draw().text.find(text) != std::string::npos; };
+	ui->class_open("A class", WITH_CATALOGUE);
+	ui->class_add("a.zip", a);
+	ui->class_add("b.zip", b);
+	CHECK(ui->class_size() == 2);
+	for (int i = 0; i < 20000 && ui->class_read() < 2; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(ui->class_read() == 2);
+	// a student: its instruments; its deviation once the tutorial has played beside the screen
+	tap("class:row:0");
+	CHECK(drawn("Instruments: spectrophotometer"));
+	for (int i = 0; i < 6000 && !drawn("Against the tutorial"); ++i) {
+		ui->frame(1.0 / 60.0);
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+	}
+	CHECK(drawn("Against the tutorial"));
+	CHECK(drawn("0 apart (0%)"));
+	tap("class:reference");
+	CHECK(drawn("the reference (marked)"));
+	CHECK(drawn("Against a.zip"));
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(ui->locate("class:reference", x, y)); // (marked: nothing more to press)
+	tap("class:back");
+	// the class's mistakes: b's absorptivity a power of ten off, the concentration both typed
+	tap("class:mistakes");
+	CHECK(drawn("The class's mistakes: Beer and Lambert"));
+	CHECK(drawn("2 students verified"));
+	CHECK(drawn("the reference: a.zip"));
+	CHECK(drawn("(a power of ten off)"));
+	CHECK(drawn("2 x, 2 students"));
+	CHECK(drawn("The tutorial's steps"));
+	CHECK_FALSE(ui->locate("class:next", x, y)); // (one experiment)
+	tap("class:back");
+	CHECK(drawn("2 submissions, 2 verified by replay"));
+	tap("class:close");
+	CHECK_FALSE(ui->class_shown());
+	// reference.zip: the reference, not a student
+	ui->class_open("Another", WITH_CATALOGUE);
+	ui->class_add("reference.zip", b);
+	ui->class_add("a.zip", a);
+	CHECK(ui->class_size() == 1);
+	for (int i = 0; i < 20000 && ui->class_read() < 1; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	tap("class:row:0");
+	CHECK(drawn("Against reference.zip"));
+	tap("class:back");
+	tap("class:close");
+	const std::string journalled = ui->take_journal();
+	CHECK(journalled.find("\"r\":\"in\"") == std::string::npos);
 }
