@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -493,6 +494,14 @@ double full_tilt(const glass::Vessel &vessel, int side) {
 	return sense * hi;
 }
 
+namespace {
+std::atomic<unsigned long long> tables_built{ 0 };
+} // namespace
+
+unsigned long long pour_tables_built() {
+	return tables_built.load(std::memory_order_relaxed);
+}
+
 PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3, int side) {
 	constexpr int N = 128;
 	struct Table {
@@ -502,7 +511,9 @@ PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3
 		double lo = 0.0, hi = 0.0, lip_level = 0.0, lip_holds = 0.0, brim = 0.0;
 		double under[N + 1] = {}, slope[N + 1] = {}; // the volume under each level, and how fast it rises there (per level between two)
 	};
-	thread_local Table tables[4];
+	// (Stage 207: eight, so that a hand's search for its tilt, a few tilts a frame, leaves the step's own in place)
+	constexpr int KEPT = 8;
+	thread_local Table tables[KEPT];
 	thread_local int next = 0;
 	const Table *t = nullptr;
 	for (const Table &k : tables) {
@@ -512,7 +523,8 @@ PlainPour plain_pour(const glass::Vessel &vessel, double turn, double liquid_cm3
 	}
 	if (t == nullptr) {
 		Table &k = tables[next];
-		next = (next + 1) % 4;
+		next = (next + 1) % KEPT;
+		tables_built.fetch_add(1, std::memory_order_relaxed);
 		k.vessel = &vessel;
 		k.turn = turn;
 		k.side = side;

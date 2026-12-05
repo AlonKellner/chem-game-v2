@@ -174,13 +174,15 @@ struct Played {
 // longest step, in steps of 1/60 s (100: a clock at 100x)
 // (Stage 178) `pinned`: how far a cell the heat solve foretells may be warmed of its driving difference a step (0: no
 // share is foretold and no rated reaction asked again after the heat, as until then; below 0: as built)
+// (Stage 195) `gas`: the share a gas may change by a step (GUIDE_SHARE: as until then; below 0: as built)
 Played played(const std::string &bench_json, const std::vector<std::string> &setup, double seconds, int gas_of_whole, const std::string &item, const std::string &species = "", double rate = -1.0,
-		double scale = 1.0, double cap = 100.0, double pinned = -1.0) {
+		double scale = 1.0, double cap = 100.0, double pinned = -1.0, double gas = -1.0) {
 	std::string why;
 	auto l = lab::Lab::open(bench_json, why);
 	REQUIRE_MESSAGE(l != nullptr, why);
 	l->set_guide_limits(chem::GUIDE_KELVIN * scale, chem::GUIDE_HIDDEN_KELVIN * scale, chem::GUIDE_SHARE * scale, chem::GUIDE_HIDDEN_SHARE * scale, chem::GUIDE_HIDDEN_JOULES * scale,
-			chem::GUIDE_APART * scale, gas_of_whole, (rate < 0.0 ? chem::GUIDE_RATE : rate) * scale, chem::GUIDE_MEASURED * scale, (pinned < 0.0 ? chem::GUIDE_PINNED : pinned) * scale);
+			chem::GUIDE_APART * scale, gas_of_whole, (rate < 0.0 ? chem::GUIDE_RATE : rate) * scale, chem::GUIDE_MEASURED * scale, (pinned < 0.0 ? chem::GUIDE_PINNED : pinned) * scale,
+			gas < 0.0 ? -1.0 : gas * scale);
 	for (const std::string &c : setup) {
 		must(*l, c);
 	}
@@ -328,4 +330,54 @@ TEST_CASE("guided: ice melts in the step its heat comes in: an ice bath in a war
 	CHECK(std::fabs(now.grams - fine.grams) < 0.01); // a balance's 0.01 g
 	CHECK(std::fabs(now.grams - fine.grams) <= std::fabs(held.grams - fine.grams)); // (and no farther than it stood)
 	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
+}
+
+TEST_CASE("guided: a gas that leaves by its mouth holds a step to a share of it of 0.06: malachite fizzing in an open flask takes fewer steps and reads as at short steps (Stage 195)") {
+	// Cu2CO3(OH)2 + 2 H2SO4 -> 2 CuSO4 + CO2 + 3 H2O: the flask's air takes the carbon dioxide and its mouth carries
+	// it off. The mouth's exchange reads the gas's fraction exactly over the step; held to a fiftieth of it, its
+	// steps were held by the gas the reaction made
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "flask", "kind": "vessel", "volume_ml": 250, "wall": "glass", "glassware": "conical_flask", "wall_g": 100, "at": [8, 8],
+			"contents": {"water": {"g": 48.1}, "sulfuric_acid_aq": {"mol": 0.05}}},
+		{"id": "jar", "kind": "vessel", "volume_ml": 50, "wall": "glass", "glassware": "beaker", "wall_g": 40, "at": [18, 9],
+			"contents": {"malachite": {"g": 2, "particles": 1000000}}}]})";
+	const std::vector<std::string> setup = { R"({"do": "tip", "species": "malachite", "from": "jar", "to": "flask", "all": true})", R"({"do": "wait", "seconds": 5})" };
+	const Played now = played(bench_json, setup, 20.0, -1, "flask", "malachite"), held = played(bench_json, setup, 20.0, -1, "flask", "malachite", -1.0, 1.0, 100.0, -1.0, chem::GUIDE_SHARE),
+				 fine = played(bench_json, setup, 20.0, -1, "flask", "malachite", -1.0, 0.1, 0.5);
+	MESSAGE("twenty seconds of fizzing: " << now.steps << " steps (" << held.steps << " held to a fiftieth of a gas, " << fine.steps << " at short steps); malachite left " << now.grams << " g (" << held.grams
+										  << ", " << fine.grams << "), " << now.celsius << " C (" << held.celsius << ", " << fine.celsius << ")");
+	CHECK(chem::GUIDE_GAS == doctest::Approx(3.0 * chem::GUIDE_SHARE));
+	CHECK(now.steps < held.steps);
+	CHECK(std::fabs(now.grams - fine.grams) < 0.005); // half of a balance's 0.01 g
+	CHECK(std::fabs(now.celsius - fine.celsius) < 0.1);
+}
+
+TEST_CASE("guided: steam over its own water keeps a fiftieth of itself a step: a cuvette warming in its holder reads the same whatever share other gases are given (Stage 195)") {
+	// the water's evaporation carries the heat its temperature reads, at the pace the cuvette's mouth carries the steam
+	// off: with the steam held to 0.06 of itself, the rates experiment's cuvette warming to 25 C read 0.03 K further
+	// from short steps (a third of a thermometer's 0.1 K) in a quarter fewer steps
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "spec", "kind": "spectrophotometer", "nm": 750, "at": [4, 12]},
+		{"id": "a25", "kind": "vessel", "glassware": "cuvette", "volume_ml": 5, "wall": "glass", "wall_g": 4, "at": [16, 9],
+			"contents": {"water": {"g": 3.5}, "sulfuric_acid_aq": {"mol": 0.0035}}}]})";
+	const std::vector<std::string> setup = { R"({"do": "holder", "spectrophotometer": "spec", "celsius": 25})", R"({"do": "insert", "spectrophotometer": "spec", "cuvette": "a25", "onto": true})" };
+	const Played now = played(bench_json, setup, 10.0, -1, "a25", "water"), loose = played(bench_json, setup, 10.0, -1, "a25", "water", -1.0, 1.0, 100.0, -1.0, 1.0),
+				 held = played(bench_json, setup, 10.0, -1, "a25", "water", -1.0, 1.0, 100.0, -1.0, chem::GUIDE_SHARE);
+	MESSAGE("ten seconds warming in the holder: " << now.steps << " steps (" << loose.steps << " with every gas but steam free, " << held.steps << " held to a fiftieth); " << now.celsius << " C ("
+												  << loose.celsius << ", " << held.celsius << "), water " << now.grams << " g (" << loose.grams << ", " << held.grams << ")");
+	CHECK(std::fabs(now.celsius - held.celsius) < 0.01);
+	CHECK(std::fabs(loose.celsius - held.celsius) < 0.01);
+	CHECK(loose.steps * 10 > held.steps * 9); // (steam holds them, whatever the other gases' share)
+}
+
+TEST_CASE("guided: a jar a pump draws on keeps a fiftieth of its gas a step: an empty bell jar pumped down goes as it did (Stage 195)") {
+	// the pump sweeps at the jar's pressure as the step began: its gas is held as before Stage 195, and so the run is
+	// the same lab
+	const std::string bench_json = R"({"format": "chem-bench/2", "grid": [28, 15], "room": {"celsius": 20, "air_mol": 1000}, "items": [
+		{"id": "jar", "kind": "vessel", "volume_ml": 3000, "wall": "glass", "glassware": "bell_jar", "wall_g": 900, "at": [8, 7]}]})";
+	const std::vector<std::string> setup = { R"({"do": "cap", "item": "jar", "to": 0})", R"({"do": "pump", "item": "jar", "on": true})" };
+	const Played now = played(bench_json, setup, 20.0, -1, "jar"), held = played(bench_json, setup, 20.0, -1, "jar", "", -1.0, 1.0, 100.0, -1.0, chem::GUIDE_SHARE);
+	MESSAGE("twenty seconds pumped: " << now.steps << " steps (" << held.steps << " held to a fiftieth)");
+	CHECK(now.steps == held.steps);
+	CHECK(now.digest == held.digest);
 }
