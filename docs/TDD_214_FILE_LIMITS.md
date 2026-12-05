@@ -109,7 +109,7 @@ One object, declared once (`schema_tables.cpp`'s `limits()`), a key of a bench, 
 | Phase | Topic | Status |
 |---|---|---|
 | 214.0 | The spec: this TDD, GAME_SPEC §13.10 and D11 | Done |
-| 214.1 | `lab/limits.hpp`: parse, strictest, `student_seed`; the schema key; the lab holds them (save, bench, digest) | |
+| 214.1 | `lab/limits.hpp`: parse, strictest, `student_seed`; the schema key; the lab holds them (save, bench, digest) | Done |
 | 214.2 | The screen's limits: debug, card values, report truth, speed, instruments withheld | |
 | 214.3 | The lab's limits: readings from any file, sensing, supplies | |
 | 214.4 | A seed per student: the prompt, the C API, the Godot host's settings, `chem_tool seed`, `verify --student` | |

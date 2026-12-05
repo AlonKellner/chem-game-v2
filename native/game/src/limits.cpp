@@ -1,0 +1,201 @@
+#include "lab/limits.hpp"
+
+#include <algorithm>
+
+#include "lab/sha256.hpp"
+
+// Limits a file declares (GAME_SPEC §13.10, Stage 214)
+namespace lab {
+
+using json = nlohmann::json;
+
+namespace {
+
+bool word(const json &j, const char *key, const char *off, const char *on, bool &out, std::string &why) {
+	if (!j.contains(key)) {
+		return true;
+	}
+	const json &v = j.at(key);
+	if (!v.is_string() || (v.get<std::string>() != off && v.get<std::string>() != on)) {
+		why = std::string("a file's limits: \"") + key + "\" is \"" + off + "\" or \"" + on + "\"";
+		return false;
+	}
+	out = v.get<std::string>() == on;
+	return true;
+}
+
+bool flag(const json &j, const char *key, bool &out, std::string &why) {
+	if (!j.contains(key)) {
+		return true;
+	}
+	if (!j.at(key).is_boolean()) {
+		why = std::string("a file's limits: \"") + key + "\" is true or false";
+		return false;
+	}
+	out = j.at(key).get<bool>();
+	return true;
+}
+
+bool name(const json &j, const char *key, std::string &out, std::string &why) {
+	if (!j.contains(key)) {
+		return true;
+	}
+	if (!j.at(key).is_string()) {
+		why = std::string("a file's limits: \"") + key + "\" is a string";
+		return false;
+	}
+	out = j.at(key).get<std::string>();
+	return true;
+}
+
+} // namespace
+
+bool limits_from(const json &j, Limits &out, std::string &why) {
+	Limits l;
+	if (!j.is_object()) {
+		why = "a file's limits are an object";
+		return false;
+	}
+	bool report_never = false;
+	if (!flag(j, "debug", l.debug, why) || !word(j, "readings", "truth", "instruments", l.instruments, why) ||
+			!flag(j, "card_values", l.card_values, why) || !word(j, "sensing", "truth", "instruments", l.sensing, why) ||
+			!word(j, "report_truth", "after_check", "never", report_never, why) || !word(j, "seed", "shared", "per_student", l.per_student, why) ||
+			!name(j, "course", l.course, why) || !name(j, "assignment", l.assignment, why) || !name(j, "student", l.student, why)) {
+		return false;
+	}
+	l.report_truth = !report_never;
+	if (j.contains("instruments")) {
+		const json &w = j.at("instruments");
+		if (!w.is_object()) {
+			why = "a file's limits: \"instruments\" is an object, a quantity's name and false";
+			return false;
+		}
+		for (const auto &[what, on] : w.items()) {
+			if (!on.is_boolean()) {
+				why = "a file's limits: \"instruments\"." + what + " is true or false";
+				return false;
+			}
+			if (!on.get<bool>()) {
+				l.withheld.insert(what);
+			}
+		}
+	}
+	if (j.contains("speed_most")) {
+		const json &s = j.at("speed_most");
+		if (!s.is_number() || !(s.get<double>() >= 1e-6 && s.get<double>() <= 1e6)) {
+			why = "a file's limits: \"speed_most\" is a number from 1e-6 to 1e6";
+			return false;
+		}
+		l.speed_most = s.get<double>();
+	}
+	if (j.contains("supplies")) {
+		const json &s = j.at("supplies");
+		if (!s.is_array()) {
+			why = "a file's limits: \"supplies\" is a list of supplies' ids";
+			return false;
+		}
+		std::vector<std::string> ids;
+		for (const json &id : s) {
+			if (!id.is_string()) {
+				why = "a file's limits: \"supplies\" is a list of supplies' ids";
+				return false;
+			}
+			ids.push_back(id.get<std::string>());
+		}
+		l.supplies = std::move(ids);
+	}
+	out = std::move(l);
+	return true;
+}
+
+json limits_json(const Limits &l) {
+	json j = json::object();
+	if (!l.debug) {
+		j["debug"] = false;
+	}
+	if (l.instruments) {
+		j["readings"] = "instruments";
+	}
+	if (!l.withheld.empty()) {
+		json w = json::object();
+		for (const std::string &what : l.withheld) {
+			w[what] = false;
+		}
+		j["instruments"] = w;
+	}
+	if (!l.card_values) {
+		j["card_values"] = false;
+	}
+	if (l.sensing) {
+		j["sensing"] = "instruments";
+	}
+	if (!l.report_truth) {
+		j["report_truth"] = "never";
+	}
+	if (l.speed_most != Limits{}.speed_most) {
+		j["speed_most"] = l.speed_most;
+	}
+	if (l.supplies) {
+		j["supplies"] = *l.supplies;
+	}
+	if (l.per_student) {
+		j["seed"] = "per_student";
+	}
+	if (!l.course.empty()) {
+		j["course"] = l.course;
+	}
+	if (!l.assignment.empty()) {
+		j["assignment"] = l.assignment;
+	}
+	if (!l.student.empty()) {
+		j["student"] = l.student;
+	}
+	return j;
+}
+
+Limits strictest(const Limits &a, const Limits &b) {
+	Limits l;
+	l.debug = a.debug && b.debug;
+	l.instruments = a.instruments || b.instruments;
+	l.withheld = a.withheld;
+	l.withheld.insert(b.withheld.begin(), b.withheld.end());
+	l.card_values = a.card_values && b.card_values;
+	l.sensing = a.sensing || b.sensing;
+	l.report_truth = a.report_truth && b.report_truth;
+	l.speed_most = std::min(a.speed_most, b.speed_most);
+	if (a.supplies && b.supplies) {
+		std::vector<std::string> both;
+		for (const std::string &id : *a.supplies) {
+			if (std::find(b.supplies->begin(), b.supplies->end(), id) != b.supplies->end()) {
+				both.push_back(id);
+			}
+		}
+		l.supplies = std::move(both);
+	} else {
+		l.supplies = a.supplies ? a.supplies : b.supplies;
+	}
+	l.per_student = a.per_student || b.per_student;
+	l.course = a.course.empty() ? b.course : a.course;
+	l.assignment = a.assignment.empty() ? b.assignment : a.assignment;
+	l.student = a.student.empty() ? b.student : a.student;
+	return l;
+}
+
+uint64_t student_seed(const std::string &course, const std::string &assignment, const std::string &student) {
+	Sha256 h;
+	const char zero = 0;
+	const std::string tag = "chem-student-seed/1";
+	for (const std::string *s : { &tag, &course, &assignment, &student }) {
+		h.update(s->data(), s->size());
+		h.update(&zero, 1);
+	}
+	const std::string hex = h.hex();
+	uint64_t seed = 0;
+	for (int b = 0; b < 8; ++b) {
+		const uint64_t byte = std::stoull(hex.substr(static_cast<size_t>(2 * b), 2), nullptr, 16);
+		seed |= byte << (8 * b);
+	}
+	return seed;
+}
+
+} // namespace lab

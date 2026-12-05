@@ -1,0 +1,46 @@
+#pragma once
+
+#include <cstdint>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+#include <nlohmann/json.hpp>
+
+// Limits a file declares (GAME_SPEC §13.10, Stage 214; R-ED-7, R-ED-8): what a bench, a tutorial or a catalogue's
+// entry keeps from view while it is open. The game is unlimited by default; each limit here at its default is no
+// limit. Limits guard an honest student's view, not the truth: the C API, saves and journals keep it.
+namespace lab {
+
+struct Limits {
+	bool debug = true; // false: no debug panel, no export from it
+	bool instruments = false; // readings by instruments (§13, Readings), from any of the files
+	std::set<std::string> withheld; // quantities (a Quantity's `what`) no readout shows and the notebook does not take
+	bool card_values = true; // false: a tutorial's or a goal's card shows no live value
+	bool sensing = false; // true: monitors, controllers and goals read what an instrument reads
+	bool report_truth = true; // false ("never"): a checked report says right or wrong, not the truth
+	double speed_most = 1e6; // the clock no faster than this
+	std::optional<std::vector<std::string>> supplies; // the cabinet only these, by id
+	bool per_student = false; // the seed from the course, the assignment and the student
+	std::string course, assignment, student;
+
+	bool operator==(const Limits &) const = default;
+	bool none() const { return *this == Limits{}; }
+	// a quantity the file withholds
+	bool withholds(const std::string &what) const { return withheld.count(what) > 0; }
+};
+
+// A file's `limits` (checked against its format before): false, with why, where a value is not one
+bool limits_from(const nlohmann::json &j, Limits &out, std::string &why);
+// Written back: only the limits that are not their default
+nlohmann::json limits_json(const Limits &l);
+// The strictest of two (GAME_SPEC §13.10, the user's choice): a limit on in either is on; the least speed; the
+// supplies' lists intersected. The names (course, assignment, student) are `a`'s where it has them, else `b`'s.
+Limits strictest(const Limits &a, const Limits &b);
+
+// A student's seed (§13.10): the first eight bytes, little-endian, of SHA-256 over "chem-student-seed/1" and the three,
+// each ended by a zero byte. The same three give the same seed on every machine.
+uint64_t student_seed(const std::string &course, const std::string &assignment, const std::string &student);
+
+} // namespace lab

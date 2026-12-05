@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lab/limits.hpp"
 #include "lab/reasons.hpp"
 #include "lab/signals.hpp"
 
@@ -371,6 +372,7 @@ struct LabView {
 	bool instruments = false;
 	uint64_t seed = 0;
 	double air_kg_m3 = 0.0;
+	Limits limits; // (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view
 	// the equipment, then the signal parts, in the order they were made (one restored from the trash comes last),
 	// then the parts in the trash (Stage 34: place "trash"; with a circuit, what it holds, their `part.in` its id)
 	std::vector<ItemView> items;

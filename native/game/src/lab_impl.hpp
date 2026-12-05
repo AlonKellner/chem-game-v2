@@ -662,6 +662,9 @@ struct Lab::Impl {
 	// misses are drawn from
 	bool instruments = false;
 	uint64_t seed = 0;
+	// (Stage 214, GAME_SPEC §13.10) what the files it was opened from keep from view: the screen's limits, and
+	// `sensing` (monitors, controllers and goals by instruments: Impl::reading)
+	Limits limits;
 	// the notebook (Stage 54): what was recorded, and the loggers
 	std::vector<NoteEntry> notebook;
 	std::vector<NoteLogger> loggers;

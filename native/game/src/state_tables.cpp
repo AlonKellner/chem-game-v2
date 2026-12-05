@@ -990,6 +990,35 @@ Record<Lab::Impl> make_bench_record() {
 			return j.is_string();
 		}).since(50));
 	f.push_back(whole<M>("seed", LAB(seed)).when(readings).since(50));
+	// (Stage 214, GAME_SPEC §13.10) a file's limits: the screen's change only what is shown, not digested; `sensing`
+	// changes what parts read, digested
+	f.push_back(custom<M>(
+		"limits", { "limits" }, schema::OBJECT,
+		[](const M &m) {
+			Limits shown = m.limits;
+			shown.sensing = false;
+			return !shown.none();
+		},
+		[](const M &m, const Ctx &) {
+			json j = limits_json(m.limits);
+			j.erase("sensing");
+			return j;
+		},
+		[](const json &j, M &m, const Ctx &) {
+			std::string why;
+			const bool sensing = m.limits.sensing;
+			if (!limits_from(j, m.limits, why)) {
+				return false;
+			}
+			m.limits.sensing = sensing;
+			return true;
+		}).since(214).not_digested());
+	f.push_back(custom<M>(
+		"sensing", { "limits.sensing" }, schema::STRING, [](const M &m) { return m.limits.sensing; }, [](const M &, const Ctx &) { return json("instruments"); },
+		[](const json &j, M &m, const Ctx &) {
+			m.limits.sensing = j == "instruments";
+			return j.is_string();
+		}).since(214));
 	f.push_back(object<M>("notebook", { list<M>("pages", LAB(notebook), page_record), list<M>("loggers", LAB(loggers), logger_record) })
 			.when([](const M &m) { return !m.notebook.empty() || !m.loggers.empty(); })
 			.since(54)
