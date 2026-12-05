@@ -493,6 +493,7 @@ bool ScreenReplay::step() {
 					ui_->mark_journal(); // (a host's; Stage 205: a submission's the replaying screen's own press makes)
 				}
 			} else if (kind == "in") {
+				++inputs_; // (Stage 211)
 				if (r.contains("p")) {
 					const std::vector<double> p = r.at("p").get<std::vector<double>>();
 					hand_x_ = static_cast<float>(p[0]);
