@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <cstring>
 
 #include <godot_cpp/classes/dir_access.hpp>
@@ -376,6 +377,10 @@ void ChemLab::_ready() {
 	add_child(optics_);
 	if (compute_.open(godot::FileAccess::get_file_as_string("res://shaders/optics_pixel.glslinc"), optics_why_)) {
 		optics_->set_texture(compute_.shown());
+		// (Stage 187) the frame's ray budget held to what a frame costs, a refresh at 120 Hz (LAB_GOVERNOR=0: off,
+		// the pass's own cost timed; its ceiling the rays' budget, LAB_RAY_POINTS's where given)
+		const char *governed = std::getenv("LAB_GOVERNOR");
+		cg_ui_set_governor(ui_, governed != nullptr && std::string(governed) == "0" ? 0.0 : 1000.0 / 120.0, compute_.ray_ceiling());
 	} else if (godot::DisplayServer::get_singleton() == nullptr || godot::DisplayServer::get_singleton()->get_name() != "headless") {
 		godot::UtilityFunctions::push_error("ChemLab: ", optics_why_);
 	}
@@ -401,8 +406,13 @@ void ChemLab::_process(double delta) {
 			t->scene_ms.push_back(scene_ms_);
 			t->pass_ms.push_back(pass_ms_);
 			t->paint_ms.push_back(paint_ms_);
-			paint_ms_ = 0.0;
+			t->rays.push_back(compute_.ray_points());
 		}
+		// (Stage 187) the frame's time and its CPU's part to the governor, which gives the next frame's rays
+		if (last_usec_ != 0 && compute_.ready()) {
+			compute_.set_ray_points(cg_ui_frame_cost(ui_, static_cast<double>(now - last_usec_) / 1000.0, ui_ms_ + scene_ms_ + pass_ms_ + paint_ms_));
+		}
+		paint_ms_ = 0.0;
 		last_usec_ = now;
 		// (Stage 164) What asks the screen of its lab comes before the frame: from cg_ui_frame until the next of these
 		// the frame's steps are on their own thread, and the scene and the draw list are made while they run (the
@@ -706,7 +716,7 @@ ChemLab::Timed *ChemLab::timed_for(const godot::String &mark) {
 			return &t;
 		}
 	}
-	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {} });
+	timed_.push_back(Timed{ mark, {}, {}, {}, {}, {}, {} });
 	return &timed_.back();
 }
 
@@ -743,6 +753,10 @@ godot::Array ChemLab::played() const {
 			std::printf("\n the game's frame, the scene composed, the pass sent, the list painted (CPU):");
 			for (size_t i = 0; i < t.frame_ms.size(); ++i) {
 				std::printf("%s%.0f/%.0f/%.0f/%.0f", i % 20 == 0 ? "\n  " : " ", t.ui_ms[i], t.scene_ms[i], t.pass_ms[i], t.paint_ms[i]);
+			}
+			std::printf("\n the rays' budget (the governor's, thousands of points):");
+			for (size_t i = 0; i < t.rays.size(); ++i) {
+				std::printf("%s%.0f", i % 30 == 0 ? "\n  " : " ", t.rays[i] / 1000.0);
 			}
 			std::printf("\n");
 		}

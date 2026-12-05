@@ -183,6 +183,16 @@ CG_API void cg_ui_set_budget(cg_ui *ui, double ms);
  * in that order). */
 CG_API void cg_ui_set_threaded(cg_ui *ui, int32_t on, double most_ms);
 CG_API int64_t cg_ui_waits(cg_ui *ui);
+/* (Stage 187, GAME_SPEC §12.2; lab::Governor) The frame's ray budget held to what a frame costs. A host gives each
+ * frame's time (from the frame before to it, ms) and its CPU's part (the screen, the scene, the pass sent, the list
+ * painted), and traces the next frame's rays under the points returned: lowered while frames miss the target and
+ * the GPU is what is slow, never under 30,000, raised again while they keep it, never over the ceiling.
+ * cg_ui_set_governor: the target (ms a frame; 0 or less: off, the budget always the ceiling) and the ceiling (the
+ * rays' budget, CG_OPTICS_RAY_POINTS); as opened, off. cg_ui_governor_lowered: whether it holds the budget under
+ * its ceiling now. */
+CG_API void cg_ui_set_governor(cg_ui *ui, double target_ms, double ceiling);
+CG_API double cg_ui_frame_cost(cg_ui *ui, double frame_ms, double cpu_ms);
+CG_API int32_t cg_ui_governor_lowered(cg_ui *ui);
 /* A play (Stage 33; lab/play.hpp, "chem-play/1"): what a hand does on the screen, as data. Once given, each
  * cg_ui_frame first gives the screen that frame's gestures. cg_ui_playing: the mark of the frame last given
  * ("" for none), or NULL when no play runs (none was given, or it is over). */

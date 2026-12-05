@@ -342,6 +342,7 @@ paragraph: a line break inside one reads as a space.
 - (Stage 145) `export.hpp`: exports (GAME_SPEC §13.9), pure text: the notebook (`notebook_json`, `notebook_csv`, `notebook_wide_csv`), a plot (`Plot`, `plot_svg`), the report (`ReportRow`, `report_json`, `report_csv`, `report_markdown`), a spectrum (`spectrum_csv`); RFC 4180 CSV (`csv_field`, `number`: the shortest round-trip text); `notebook.hpp`'s `stated` (what the instrument reading a quantity states: its error, resolution and GUM type B uncertainty, held to every reading on the shipped benches); `NOTEBOOK_MOST` in `lab.hpp`; `Ui::exports`, `Ui::take_exports` and the notebook panel's `export` (`notebook:export`).
 - (Stage 186) `journal.hpp`: the lab journal (GAME_SPEC §13.9, `chem-journal/1`; D5): `Journal` (told by `Lab::command`, `run`, `advance`, `set_step_ticks`, `set_guide_limits` through `Lab::set_journal`, not state; whole runs at one longest merged; a command's digest every one or every `set_digest_every` ticks and every refusal; `opened`, `checkpoint`, `mark`; `take`, thread-safe) and `Replay` (`open`, `step`, `step_to`, `seek`, `verify`; `difference`, `differs_at`, `last_agreed`, `checkpoint_before`); `Ui::record`, `take_journal`, `mark_journal` (every lab placed at `Ui::Impl::Held::place`, with why; a checkpoint every five minutes of the screen's clock; a command's digest a quarter second at most); the formats `chem-journal/1` and `chem-journal-record`.
 - (Stage 196) `ui.hpp`: the screen's work and the game resumed (GAME_SPEC §13.9, `chem-screen/1`, `chem-resume/1`; D7): `Ui::screen_work`, `set_screen_work`, `resume_point`, `resume`, `Ui::open` of a resume point (`src/ui_resume.cpp`); `tutorial.hpp`: `Tutorial::state` and `restore` (where a tutorial stands, set again on a lab's view).
+- (Stage 187) `governor.hpp`: the frame's ray budget held to what a frame costs (GAME_SPEC §12.3; T-GPU-4): `Governor` (`frame(frame_ms, cpu_ms)`: the next frame's budget, lowered after two GPU-bound misses, a cut judged by the four frames after it, raised after frames kept; `lowered`), `check_governor` (O34). `play.hpp`: a step's `"rest"` (its frames once the view is at rest).
 ## `native/capi/`
 
 - `chem_api.h`: the game behind a plain C ABI (size-prefixed structs, borrowed views, statuses).
@@ -350,6 +351,7 @@ paragraph: a line break inside one reads as a space.
   Stage 186: `cg_ui_record`, `cg_ui_take_journal`, `cg_ui_mark_journal` (the lab journal, JSON lines, borrowed).
   Stage 198: `cg_lab_bench` (the lab as a bench, borrowed; refused after a step or for a loaded lab).
   Stage 196: `cg_ui_resume_point` (`chem-resume/1`, borrowed), `cg_ui_resume` (placed, or refused and left as it was); `cg_ui_open` and `cg_ui_take_export` of a resume point.
+  Stage 187: `cg_ui_set_governor(ui, target_ms, ceiling)` (off as opened), `cg_ui_frame_cost(ui, frame_ms, cpu_ms)` (the next frame's rays), `cg_ui_governor_lowered`.
   Stage 164: `cg_ui_set_threaded(ui, on, most_ms)` (the lab's steps on a thread of their own: a frame returns and the screen is painted while they run; any other call waits for them first; past the budget they go on to `most_ms` while no call waits) and `cg_ui_waits` (how many calls waited).
 
 ## `native/hosts/headless/`
@@ -388,6 +390,7 @@ paragraph: a line break inside one reads as a space.
   Stage 145: `keep_exports`, the notebook's export set written byte for byte into `user://exports/<date>_<time>.<ms>/` (`exports_folder()`).
   Stage 186: `journals_folder` (the main scene's `user://journals`; none: not recorded), `keep_journal` (a frame's journal appended byte for byte to `<date>_<time>.jsonl`, flushed at a lab placed or a checkpoint; its mark when the node goes), `journal_path()`.
   Stage 196: `resume_path` (the main scene's `user://resume.json`; none: no resume): the resume point kept every five minutes and as the node goes, opened in `_ready` after the bench, the tutorial and the catalogue; one that does not open set aside as `.bad`.
+  Stage 187: the governor on at a refresh of 120 Hz (`LAB_GOVERNOR=0`: off), each frame's time and CPU's part given it in `_process`, the next frame's rays traced under what it gives (`OpticsCompute::set_ray_points`, its ceiling `LAB_RAY_POINTS`'s or the rays' budget); `LAB_PLAY_SERIES=1` prints each mark's budget.
   Stage 164: the lab's steps on their own thread wherever there is a second core (`LAB_THREADED=0`: as before), their most three quarters of the display's frame (`thread_most`) past the 3 ms budget; a frame asks progress, pictures and exports before `cg_ui_frame`, and after it only the scene and the draw list; a frame asked by hand (`frame`) runs its steps before it returns.
 
 ## `engines/godot/`
