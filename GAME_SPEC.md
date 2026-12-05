@@ -1,6 +1,6 @@
 # Chem Game v2: Game Specification
 
-Version 0.206.0 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
+Version 0.206.1 (history: `CHANGELOG.md`). This file is the single source of truth for the design.
 
 Every system is specified here in full. Each system section ends with a **Demo subset** (what the
 3-stage demo of §17 implements) and a **Status** line. A statement marked *(PLANNED, Stage N)* is
@@ -80,7 +80,13 @@ solution, then recover pure water and grow copper sulfate crystals.
     made or took of it. Of itself, as before, in every other cell (the room's own air, which every mouth reads;
     a vessel within a sealed one), and wherever a rated reaction with a gas among its species had a rate in the
     cell in the step: its affinity and its orders read that gas. What changes a fraction is held as it was: a
-    liquid taking a gas as the mouth brings it, steam driving out air) (Stage 175,
+    liquid taking a gas as the mouth brings it, steam driving out air) (Stage 195,
+    `docs/TDD_195_GAS_SHARE_BY_READER.md`: **a gas, 6 % a step**. Each of those measures lets a gas change by
+    6 %, not 2 %: what reads a gas reads it over the whole step (a mouth's exchange its fraction, the closure
+    the whole gas, a measured rate its driver at both ends). Two keep 2 %: every gas in a vessel a pump draws
+    on and in any vessel within it (the pump sweeps at the pressure the step began with), and a vapour where
+    its own liquid lies in its cell or in a vessel within it (a fast equilibrium of the two alone: water's
+    steam, ethanol's vapour), whose evaporation carries the heat that liquid's temperature reads) (Stage 175,
     `docs/TDD_175_RATES_MEASURED.md`: **a rated reaction, by what its step held**. Its law integrates its own
     species over the step and holds its driver as the step began (§7), so what a long step misjudges is how far
     the driver moved, not how far each amount about it did. Where every rated reaction of a cell took what its
