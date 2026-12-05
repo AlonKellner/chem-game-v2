@@ -1811,6 +1811,167 @@ TEST_CASE("ui: let go, a hand turns the bottle back slowly while its liquid runs
 	CHECK(more < 12.0);
 }
 
+namespace {
+// (Stage 208) A layered pour: the layered beaker carried over the empty one by hand, its pictures read
+struct LayeredPour {
+	Player p;
+	float fx = 0, fy = 0;
+	LayeredPour() {
+		std::string why;
+		p.ui = lab::Ui::open(read("data/benches/layers.json"), why);
+		REQUIRE_MESSAGE(p.ui != nullptr, why);
+		p.ui->frame(1.0 / 60);
+		float ax = 0, ay = 0;
+		p.at("item:beaker", ax, ay);
+		p.at("item:empty", fx, fy);
+		p.ui->pointer(ax, ay, true);
+		p.ui->pointer(ax, ay, false);
+		for (int k = 1; k <= 20; ++k) { // carried over it, a third of a second
+			p.ui->pointer(ax + (fx - ax) * static_cast<float>(k) / 20.0f, ay + (fy - ay) * static_cast<float>(k) / 20.0f, false);
+			p.ui->frame(1.0 / 60.0);
+		}
+	}
+	// a set's liquid row (its absorption, band by band)
+	static std::vector<float> row(const lab::OpticsScene &scene, int set) {
+		namespace L = lab::optics_layout;
+		const float *r = &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::LIQUID_ROW) * L::ROW)];
+		return std::vector<float>(r, r + L::ROW);
+	}
+	static int set_of(const lab::OpticsScene &scene, int body) {
+		namespace L = lab::optics_layout;
+		return static_cast<int>(scene.table[static_cast<size_t>(L::HEADER_VECS + body * L::BODY_VECS + L::SET) * 4]);
+	}
+	// a set's band table: the count, then each band's set, from and to
+	static const float *bands(const lab::OpticsScene &scene, int set) {
+		namespace L = lab::optics_layout;
+		return &scene.rows[static_cast<size_t>((set * L::ROWS_PER_SET + L::BANDS_ROW) * L::ROW)];
+	}
+	// how unlike two rows are: what they differ by over what they come to
+	static double unlike(const std::vector<float> &a, const std::vector<float> &b) {
+		double apart = 0.0, all = 0.0;
+		for (size_t i = 0; i < a.size() && i < b.size(); ++i) {
+			apart += std::fabs(static_cast<double>(a[i]) - static_cast<double>(b[i]));
+			all += std::fabs(static_cast<double>(a[i])) + std::fabs(static_cast<double>(b[i]));
+		}
+		return all > 0.0 ? apart / all : 0.0;
+	}
+};
+} // namespace
+
+TEST_CASE("ui: a layered vessel poured by hand: its stream is the layer at its lip, the top one's colour first, then the one under it, the change running down the stream from the lip; its last drops the last layer's (Stage 208)") {
+	// the user, at Stage 174's fourth look: "I expect the top liquid to pour first, but the color of the stream is of
+	// the bottom liquid or some mixture ... the visual color of the stream and drops are wrong"
+	LayeredPour pour;
+	Player &p = pour.p;
+	std::vector<float> green, blue;
+	{
+		// the beaker's bands: the blue at the bottom, the green at the top (and between them, where the two meet, what
+		// has diffused across)
+		const lab::OpticsScene &scene = p.ui->optics();
+		const int beaker = lab::optics_body(scene, "beaker");
+		REQUIRE(beaker >= 0);
+		const float *b = LayeredPour::bands(scene, LayeredPour::set_of(scene, beaker));
+		REQUIRE(b[0] >= 2.0f);
+		blue = LayeredPour::row(scene, static_cast<int>(b[1]));
+		green = LayeredPour::row(scene, static_cast<int>(b[1 + 3 * (static_cast<int>(b[0]) - 1)]));
+		REQUIRE(LayeredPour::unlike(green, blue) > 0.2);
+	}
+	// what the stream is seen as, frame by frame: 1 the green, 2 changing (the blue at the lip, the green under it), 3
+	// the blue; 0 none, or another
+	int stage = 0, greens = 0, changes = 0, blues = 0, drops = 0, other_drops = 0;
+	bool back = false;
+	for (int f = 0; f < 440; ++f) {
+		p.ui->pointer(pour.fx, pour.fy, f < 400);
+		p.ui->frame(1.0 / 60.0);
+		const lab::OpticsScene &scene = p.ui->optics();
+		CAPTURE(f);
+		CAPTURE(lab::optics_body(scene, "beaker"));
+		CAPTURE(body_of(scene, "beaker~stream"));
+		REQUIRE(lab::check_O1(scene) == "");
+		const int s = body_of(scene, "beaker~stream");
+		int now = 0;
+		if (s >= 0) {
+			const int set = LayeredPour::set_of(scene, s);
+			const float *b = LayeredPour::bands(scene, set);
+			if (b[0] < 2.0f) {
+				const std::vector<float> r = LayeredPour::row(scene, set);
+				now = LayeredPour::unlike(r, green) < 0.03 ? 1 : LayeredPour::unlike(r, blue) < 0.03 ? 3 : 0;
+			} else {
+				// at the lip the bluer, the furthest down the greener
+				const std::vector<float> lip = LayeredPour::row(scene, static_cast<int>(b[1])), down = LayeredPour::row(scene, static_cast<int>(b[1 + 3 * (static_cast<int>(b[0]) - 1)]));
+				CHECK(LayeredPour::unlike(lip, blue) < LayeredPour::unlike(down, blue));
+				CHECK(LayeredPour::unlike(down, green) < LayeredPour::unlike(lip, green));
+				now = 2;
+			}
+		}
+		if (now > 0) {
+			back = back || now < stage;
+			stage = std::max(stage, now);
+		}
+		greens += now == 1 ? 1 : 0;
+		changes += now == 2 ? 1 : 0;
+		blues += now == 3 ? 1 : 0;
+		// the drops it lets go at its end: the blue's
+		for (int k = 1; k <= 6; ++k) {
+			const int d = body_of(scene, "beaker~drop" + std::to_string(k));
+			if (d >= 0) {
+				++drops;
+				other_drops += LayeredPour::unlike(LayeredPour::row(scene, LayeredPour::set_of(scene, d)), blue) < 0.03 ? 0 : 1;
+			}
+		}
+	}
+	MESSAGE("frames of the green " << greens << ", changing " << changes << ", the blue " << blues << "; drops seen " << drops << ", not blue " << other_drops);
+	CHECK(greens > 60); // the top layer, a second and more
+	CHECK(changes >= 3); // the change runs down it
+	CHECK(blues > 60); // then the one under it
+	CHECK_FALSE(back); // never back to the green
+	CHECK(drops > 0);
+	CHECK(other_drops == 0);
+	// and what the lab moved: the green and the blue in the empty beaker
+	const lab::ItemView got = p.item("empty");
+	CHECK(lab::mol_of(got.contents, "nickel_ion") > 0.0);
+	CHECK(lab::mol_of(got.contents, "copper_ion") > 0.0);
+}
+
+TEST_CASE("ui: what is in the air falls at the frame's clock, not by the lab's whole steps: at forty-five frames a second (a step of the lab a frame, or two), the colour where a layered pour's next layer begins comes down its stream ever faster, by no jump (Stage 208)") {
+	// the user, at Stage 174's fourth look: "a strange non smooth motion happening when the top liquid is nearly fully
+	// poured". The lab takes its steps whole (Stage 117): at 45 frames a second its clock moves a step a frame and two
+	// the next, and what falls was drawn by it.
+	for (const double seconds : { 1.0 / 45.0, 1.0 / 60.0 }) {
+		CAPTURE(seconds);
+		LayeredPour pour;
+		Player &p = pour.p;
+		std::vector<double> fronts; // where the blue's first is along the stream, cm, frame by frame
+		for (int f = 0; f < static_cast<int>(5.0 / seconds) && fronts.size() < 40; ++f) {
+			p.ui->pointer(pour.fx, pour.fy, true);
+			p.ui->frame(seconds);
+			const lab::OpticsScene &scene = p.ui->optics();
+			const int s = body_of(scene, "beaker~stream");
+			const float *b = s >= 0 ? LayeredPour::bands(scene, LayeredPour::set_of(scene, s)) : nullptr;
+			if (b != nullptr && b[0] >= 2.0f) {
+				fronts.push_back(static_cast<double>(b[3]));
+			} else if (!fronts.empty()) {
+				break; // (landed)
+			}
+		}
+		REQUIRE(fronts.size() >= 5);
+		// past its shoulder (a centimetre down), each frame further than the last, and by no more than twice as far
+		int checked = 0;
+		for (size_t k = 2; k < fronts.size(); ++k) {
+			const double was = fronts[k - 1] - fronts[k - 2], now = fronts[k] - fronts[k - 1];
+			if (fronts[k - 2] < 1.0) {
+				continue;
+			}
+			CAPTURE(k);
+			CAPTURE(fronts[k - 2]);
+			CHECK(now > 0.9 * was);
+			CHECK(now < 2.0 * was);
+			++checked;
+		}
+		CHECK(checked >= 3);
+	}
+}
+
 TEST_CASE("ui: while the host's optical pass compiles for its GPU, a card over the pass says how far on, and the lab works meanwhile; none once every pass is compiled, nor with none given (Stage 197)") {
 	Player p;
 	const auto said = [&]() -> std::string {

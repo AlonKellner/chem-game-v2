@@ -16,6 +16,36 @@
     `cg_ui_class_journal`, `cg_ui_class_close`, `cg_ui_take_class_asked`); the Godot host's `class_folder`.
   - D12: watching is the analysis's moment (each step and event kept with its frame; sought there, the moment before
     it, and a frame on the moment itself).
+## 0.217.3 (2026-12-05, Stage 208; a layered vessel pours as layers, seen so)
+
+- `docs/TDD_208_LAYERED_POURS.md` (T-LIQ-8, R-LIQ-9; GAME_SPEC §6 A column, §12.3 The air between). **No behaviour
+  changes in the lab**: every digest as it was. What is in the air carries what it is made of (`Item::Aloft::made`,
+  saved as `"made"`, not digested), and a stream is drawn of it: a layered vessel's stream is its top layer's colour,
+  the next layer's coming down it from the lip; its drops their own; what hangs or stands out over a lip, the layer
+  it leaves from (`ItemView::leaving`). What is in the air is drawn at the frame's clock, not by the lab's whole
+  steps (at 45 frames a second they moved by a step and then two). A layered vessel's bands at its surface's own
+  shape (a thin top layer was drawn under the ones beneath it as it ran out). The readout's, the report's, a
+  refusal's and the multimeter's counts printed as 0 (`%d` of a double).
+## 0.217.2 (2026-12-05, Stage 210; no session waits more than five minutes for this machine: what is longer runs on GitHub's runners)
+
+- `docs/TDD_210_LOCAL_WAITS.md` (the redesign's T-DEV-12). **The game's behaviour does not move**: every digest,
+  record and session as it was; the tools and the workflows alone.
+  - **The survey** (every session's transcript since 2026-12-04, six sessions): 192 local runs over five minutes, 51
+    hours of 66; about 85 % of them needed no part of this machine but its CPU (builds and test runs, verify and the
+    surveys, the sanitizers), the GPU's 2.9 hours and a profiler's 0.5 the rest; main's verification still ran here
+    (an 81-minute map at every core).
+  - **The machine's slots** (`tools/slots.py`): every build and test run of the Makefile takes slots first, the cores
+    less two between every worktree, admitted in order; a test run refused (exit 75) when its history and its wait say
+    it would pass `LOCAL_MOST_S` (300 s), any run whose wait passes it, with its remote run said; `LOCAL=gpu` and
+    `LOCAL=only REASON=` excepted. `JOBS` and `CTEST_JOBS` half the cores. `make local-waits`: the report.
+  - **Remote runs** (`tools/remote.py`, `remote.yml`; `make remote-check`, `make remote`, `make remote-wait`): the
+    worktree pushed to `run/<branch>/<sha>`, built and run in shards on Linux (checks) or macOS (records, the Mac's
+    digests: `tools/ci/mac_only.txt`), its files fetched into `wip/remote/`. A command after an edit: 1.7 minutes
+    from the push to its files.
+  - **`make quick`** runs here what fits `LOCAL_MOST_S` and names the rest for a remote run (`gate_cache.py --local`).
+  - **Main's verification on CI alone**: `tools/verify_main.py`'s loop retired (`VERIFY_LOCAL=1`: as before), its
+    banner reads `main.yml`'s and `verify-main.yml`'s newest verdicts; the map of what each entry reaches made nightly
+    on CI (`impact.yml`, four macOS shards) and fetched by `make quick` (`tools/impact.py fetch`).
 ## Stage 209 (2026-12-05; GAME_SPEC stays 0.205.0: CI's workflows only, no behaviour of the game changes)
 
 - `docs/TDD_209_CI_CANCELLED.md`: Stage 192's CI, two faults found in its first hours. **A pre-land run that a newer
