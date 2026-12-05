@@ -1,5 +1,21 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 191; the gates on GitHub's runners, brought up)
+
+- `docs/TDD_191_CI_BRINGUP.md` (the redesign's T-DEV-7). **No behaviour changes**: the game, its digests and the local
+  gates as they were; the workflows run on the `ci-bringup` branch and by hand only (Stage 192: in shadow beside the
+  local gates). `.github/workflows/gate.yml`: one macOS build of a tree, its ctest entries planned in shards
+  (`tools/gate_cache.py ctest --plan-out`: the result cache's skips, whole fixture groups, the longest first; an
+  entry's cost its measured, else `tools/ci/costs_seed.json`'s), each shard a runner on a kit of the build checked
+  against the plan (`--plan --index`), the Godot host's suite, and a verdict that merges the shards' results into the
+  gate state (`merge-state`). Measured on the runners: every release entry in 4 shards in 9 to 12 minutes; a commit
+  gate on a `lab_tests` change 4 minutes from push to verdict. `CHEM_PACE_CPU=off` (a pace entry's CPU floor, the
+  Mac's, a note on a runner); the monitors' cost (`signals.12`) held where the work is counted in instructions.
+- **The determinism probe** (`.github/workflows/determinism.yml`, R-CORE-3): Linux x64 on libc++; every session
+  differs from its record from its first command, every reading within its instrument's resolution (the lab's libm
+  calls), one thread and four the same.
+- `make core-run`, `make asan-run` (the runs alone; `GATE_ARGS`); `tools/ci.py`.
+
 ## 0.190.0 (2026-12-04, Stage 190; cheaper rebuilds)
 
 - `docs/TDD_190_CHEAPER_REBUILDS.md` (the redesign's T-DEV-6). **No behaviour changes**: the libraries and the tools
