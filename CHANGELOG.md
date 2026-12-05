@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 224; the CI gates run on Linux, macOS keeps the Mac's records and a smoke, and the GPU is one run's at a time)
+## 0.225.3 (2026-12-05, Stage 224; the CI gates run on Linux, macOS keeps the Mac's records and a smoke, and the GPU is one run's at a time)
 
 - `docs/TDD_224_LINUX_GATES.md` (the redesign's T-DEV-14). The user, 2026-12-05: most of CI on one OS, the more
   abundant and faster one, Linux, with a smoke for macOS. **The game's behaviour does not move**: the workflows and
