@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 204; an experiment's golden record)
+## 0.207.1 (2026-12-05, Stage 204; an experiment's golden record)
 
 - `docs/TDD_204_GOLDEN_RECORD.md` (GAME_SPEC §13.7, A golden record; the roadmap's T-ED-2, its last part; R-ED-5). No
   behaviour changes: every digest, session record and format as it was.
