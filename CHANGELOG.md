@@ -1,5 +1,14 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 219; the stream tests read the frame's clock)
+
+- `docs/TDD_219_STREAM_TESTS_AT_THE_FRAME.md` (a fix to main). **No code changes**: every digest, record and picture
+  as it was. Main after Stage 208 failed `lab_tests.stream.1`, `.4` and `.5` deterministically: Stage 208 draws what
+  is in the air at the frame's clock, 3.4 ms behind the lab's in these tests (its last step ran over), and the tests
+  read the lab's (a drop's time aloft) or took a stream as landed after a fixed count of frames. They read the
+  frame's now (`ahead_s`, from `Ui::frame_debt()`), a held vessel's stream is waited for until its front has come
+  down, and a whole stream's front still coming down is short of the surface by what it falls in that time.
+
 ## 0.217.3 (2026-12-05, Stage 208; a layered vessel pours as layers, seen so)
 
 - `docs/TDD_208_LAYERED_POURS.md` (T-LIQ-8, R-LIQ-9; GAME_SPEC §6 A column, §12.3 The air between). **No behaviour
