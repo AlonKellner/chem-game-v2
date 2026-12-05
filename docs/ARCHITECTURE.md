@@ -405,6 +405,11 @@ paragraph: a line break inside one reads as a space.
   Stage 200: the journal written as `<date>_<time>.jsonl.part` (a name no journal has), kept only with the player's approval: `_notification` holds the window's close (`set_auto_accept_quit(false)` while in the tree) and `close_asked` asks it (`cg_ui_ask_keep_journal`; a run with no command discarded unasked), its answer polled in `_process` (renamed `.jsonl` or deleted, then quit); a `.part` left by an earlier run asked about at launch; the kept ones listed (`list_journals`); one asked from the menu opened as a `cg_replay` (`open_replay`): `ui_` its screen while it plays (`main_ui_` the lab's, not framed), `_input` and `pointer` its bar's, `_process` and `frame` its `cg_replay_watch`, closed at "back".
   Stage 187: the governor on at a refresh of 120 Hz (`LAB_GOVERNOR=0`: off), each frame's time and CPU's part given it in `_process`, the next frame's rays traced under what it gives (`OpticsCompute::set_ray_points`, its ceiling `LAB_RAY_POINTS`'s or the rays' budget); `LAB_PLAY_SERIES=1` prints each mark's budget.
   Stage 164: the lab's steps on their own thread wherever there is a second core (`LAB_THREADED=0`: as before), their most three quarters of the display's frame (`thread_most`) past the 3 ms budget; a frame asks progress, pictures and exports before `cg_ui_frame`, and after it only the scene and the draw list; a frame asked by hand (`frame`) runs its steps before it returns.
+  Stage 197: the optical pass's eight passes compiled off the main thread (`OpticsCompute::compile`, two at a time,
+  `LAB_COMPILE_THREADS`; the screen's first): `ready()` once the screen's are (a frame runs), `complete()` once all are;
+  a frame whose rectangles' passes are still compiling leaves them to the screen's pass (`plain`); the screen's card
+  (`cg_ui_set_preparing`, `Ui::set_preparing`); a close while they compile minimized until they have (`quit_game`);
+  `optics_preparing()`; `LAB_COMPILE_WAIT` (the tools that time or picture the pass).
 
 ## `engines/godot/`
 

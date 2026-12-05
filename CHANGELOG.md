@@ -1,5 +1,19 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 197; the game opens at once, its optical pass compiled behind it)
+
+- `docs/TDD_197_FAST_LAUNCH.md` (the redesign's T-DEV-11; the user, 2026-12-04: "`make run` takes long to open the
+  game"). **A behaviour change of the Godot host's launch, nothing of the lab's**: no digest, record or format moves.
+  The optical pass's eight passes compile off the main thread, two at a time, the screen's first: the window and the
+  lab open at once (they waited for every pass: 3.5 minutes cold under a load of 44, the window blank), the picture
+  comes once the screen's passes have compiled (seconds), a body read by its own rays once its passes have (the beams',
+  minutes cold; the screen's pass takes its pixels meanwhile, plainer), and a card over the top bar says how far on
+  (`Ui::set_preparing`, `cg_ui_set_preparing`). Measured: Metal's own cache keeps a compiled pass minutes at most on
+  this machine (its files rotate as the sessions' sources fill them) and Godot 4.7's Metal driver keeps no pipeline
+  cache, so warming ahead in `make play-ready` would not reach `make run`.
+- A close while the pass compiles minimizes the window and quits once it has (Metal's compile cannot be stopped);
+  `make screenshots`, `pass-cost` and `prism-shots` wait for every pass (`LAB_COMPILE_WAIT`).
+
 ## 0.202.5 (2026-12-05, Stage 192; CI in shadow beside the local gates)
 
 - `docs/TDD_192_CI_SHADOW.md` (the redesign's T-DEV-8). **No behaviour changes**: the game, its digests and what a
