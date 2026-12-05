@@ -70,7 +70,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # (Stage 212) Windows: the C library's getenv and kin as on every other platform (not "deprecated"); doctest prints
 # through <ostream>, which MSVC's library does not bring in with <string_view>
 if(WIN32)
-    add_compile_definitions(_CRT_SECURE_NO_WARNINGS DOCTEST_CONFIG_USE_STD_HEADERS)
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS DOCTEST_CONFIG_USE_STD_HEADERS _USE_MATH_DEFINES)
 endif()
 
 get_property(CHEM_IS_MULTI_CONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
