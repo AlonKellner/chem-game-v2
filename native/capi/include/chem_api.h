@@ -480,6 +480,49 @@ CG_API cg_status cg_ui_mark_journal(cg_ui *ui);
  * reason in cg_last_error and the screen as it was. cg_ui_open takes one too. */
 CG_API const char *cg_ui_resume_point(cg_ui *ui);
 CG_API cg_status cg_ui_resume(cg_ui *ui, const char *resume_point);
+/* (Stage 200, GAME_SPEC §13.9) A journal is kept only with the player's
+ * approval. cg_ui_ask_keep_journal: the screen asks it (Keep, Discard) over
+ * everything else, its input the question's alone until it is answered;
+ * cg_ui_take_keep_answer: "keep" or "discard" once, "" before (borrowed until
+ * the next call on this ui). cg_ui_set_journals: the kept journals listed in
+ * the experiments' menu's replays, a JSON array of [name, label], newest first;
+ * cg_ui_take_replay_asked: the name of the one chosen there, once, "" else. */
+CG_API void cg_ui_ask_keep_journal(cg_ui *ui, const char *question);
+CG_API const char *cg_ui_take_keep_answer(cg_ui *ui);
+CG_API cg_status cg_ui_set_journals(cg_ui *ui, const char *journals_json);
+CG_API const char *cg_ui_take_replay_asked(cg_ui *ui);
+
+/* (Stage 200, GAME_SPEC §13.9) The visual replay: a journal a screen recorded,
+ * played on a screen of its own from its inputs and frames (D9). Opened on the
+ * journal's text and the catalogue the recording screen had (as for
+ * cg_ui_experiments; each file read at once, kept for the replay's seeks);
+ * NULL, with cg_last_error, for a journal that is not a screen's.
+ * cg_replay_ui: the replaying screen, borrowed for as long as the replay is
+ * open (the same pointer throughout, whatever a seek does), to draw, paint and
+ * locate on; it is not closed, and its input is the replay's. cg_replay_watch:
+ * a frame of the host's, playing the recorded frames its length holds at the
+ * replay's speed; cg_replay_pointer: the host's pointer, for the replay's bar
+ * (play, speed, the scrub bar, back to the lab); cg_replay_seek: to a frame,
+ * exactly. */
+typedef struct cg_replay cg_replay;
+typedef struct cg_replay_state {
+	uint32_t size; /* sizeof(cg_replay_state), set by the caller */
+	int64_t frame, frames; /* the frames played, the journal's */
+	double seconds, length; /* the screen's clock played, the journal's */
+	double speed;
+	int32_t playing, over, back_asked;
+	const char *difference; /* "" while the lab agrees with the record; borrowed until the next call on this replay */
+} cg_replay_state;
+CG_API cg_replay *cg_replay_open(const char *journal, const char *catalogue_json, cg_read_file read, void *user);
+CG_API void cg_replay_close(cg_replay *replay);
+CG_API cg_ui *cg_replay_ui(cg_replay *replay);
+CG_API cg_status cg_replay_add_pictures(cg_replay *replay, const char *pictures_json);
+CG_API void cg_replay_set_title(cg_replay *replay, const char *title);
+CG_API void cg_replay_watch(cg_replay *replay, double seconds);
+CG_API void cg_replay_pointer(cg_replay *replay, float x, float y, int32_t state);
+CG_API void cg_replay_set_playing(cg_replay *replay, int32_t on);
+CG_API cg_status cg_replay_seek(cg_replay *replay, int64_t frame);
+CG_API cg_status cg_replay_state_of(cg_replay *replay, cg_replay_state *out);
 /* (Stage 145, GAME_SPEC §13.9) A set of exported files, each a name
  * ("notebook.csv") and its UTF-8 text, for the host to write in a folder of its
  * own. Borrowed until the next call on this ui. */

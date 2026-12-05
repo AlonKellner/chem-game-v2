@@ -65,6 +65,13 @@
         "panels": {
           "description": "the panels open",
           "$ref": "#/$defs/panels"
+        },
+        "selection": {
+          "description": "(Stage 200) the items chosen, by id, in order: the last is the one selected",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -373,6 +380,24 @@
           },
           "minItems": 4,
           "maxItems": 4
+        },
+        "cabinet_from": {
+          "description": "(Stage 200) the cabinet's first row shown",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "storage_from": {
+          "description": "(Stage 200) Storage's first slot shown",
+          "type": "integer",
+          "minimum": 0.0
+        },
+        "supplies_query": {
+          "description": "(Stage 200) the cabinet's search, as typed",
+          "type": "string"
+        },
+        "storage_query": {
+          "description": "(Stage 200) Storage's search, as typed",
+          "type": "string"
         }
       },
       "required": [
