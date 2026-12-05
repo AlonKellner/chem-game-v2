@@ -192,6 +192,53 @@ always run. `make gate-clear-cache` empties it.
   maps everything again after its full run; `GATE_IMPACT=0`: by binary only. ctest `impact_keys`
   (`tools/test_impact.py`) holds the key to moving exactly when something reached moved.
 
+## Local runs and remote runs
+
+(Stage 210, the redesign's T-DEV-12; `docs/TDD_210_LOCAL_WAITS.md`.) The user's rule (2026-12-05): **no session waits
+more than five minutes for this machine's resources**, and better under one. Only what needs this machine runs here
+past that: the GPU (the Godot host, `make screenshots`, `pass-cost`, `prism-shots`, `play-ready`, `run`, and the
+extension and pictures they need) and what reads this machine itself (a profiler, `pace`'s CPU floors when they are
+re-recorded). Everything else that is long goes to GitHub's runners.
+
+- **Slots** (`tools/slots.py`): every build and test run of the Makefile takes this machine's slots first, a slot a
+  core, `LOCAL_SLOTS` (the cores less two: the screen and the GPU's driver keep theirs) between every worktree and
+  session, each run as many as its `-j` (`JOBS`, `CTEST_JOBS`: half the cores). They are admitted in the order they
+  asked; a make inside a make takes none again. So the machine is never loaded past its cores, and a run's length is
+  its own work, not the others'.
+- **Refused past `LOCAL_MOST_S`** (300 s), exit 75, with the remote run to start instead: a test run whose past runs
+  (the history) and its wait for slots say it would pass it, before it starts; any run whose wait alone passes it.
+  A build is not refused on its estimate (ninja's dry run with each object's last real compile on the machine: the
+  compiler cache's hits make it a guess), only on its wait. `LOCAL=gpu`: never refused (the Makefile's GPU targets
+  set it); `LOCAL=only REASON='...'`: never refused, the reason logged (a profiler, a reading of this CPU).
+- **`make quick`** runs here what fits `LOCAL_MOST_S` (the cheapest first, `gate_cache.py --local`) and names the
+  rest in `native/build-core/Testing/local_rest.txt` with the command that runs them remotely
+  (`tools/remote.py check --entries ...`; `LOCAL_REST=remote` starts it at once).
+- **`make local-waits`** (`tools/slots.py report [HOURS]`): every local run's wait and length by kind, those over the
+  rule, the 90th percentile; `tools/slots.py status`: what holds the slots and what waits.
+- **Remote runs** (`tools/remote.py`, `.github/workflows/remote.yml`): the worktree as it stands (its commits, its
+  edits, its new files under the source directories; a file over 2 MB or named like a secret stays here) pushed as a
+  commit of its own to `run/<branch>/<sha>` (the branch does not move; the repository is public, so the work in
+  progress is too), the request in it. One build an OS, the entries planned in shards (`gate_cache.py`'s plans, the
+  result cache off), each shard a runner, the outcome and every shard's files gathered and fetched into
+  `~/Library/Caches/chem-game-v2/wip/remote/<run>/`; the run deletes its ref. Waiting costs this machine nothing: wait
+  in the background (`tools/remote.py wait`), or go on working.
+
+| Command | What runs remotely |
+|---|---|
+| `make remote-check [AREA=core\|lab] [RE=...] [ASAN=1] [SPARSE=n]` | every entry of the area (long ones too, the cache off), at every sample unless `SPARSE` (the sanitizers' every third) |
+| `make remote-check LTC='journal*' [LSF=test_ui.cpp] [ASAN=1]` / `TC=...` | one doctest filter in lab_tests / chem_tests |
+| `tools/remote.py check --entries FILE` | the entries a file names (`make quick`'s rest) |
+| `make remote CMD='native/build-core/chem_tool verify {item}' ITEMS=@experiments` | a command for each item, the items dealt to the shards (`@experiments`, `@surveyed`, `@sessions`, or a list); `$OUT` a directory whose files come back; `BUILD=chem_tool,lab_tests\|all\|none` |
+| `make remote-wait [RUN=ref\|sha]`, `tools/remote.py list`, `prune` | a run's outcome and files; this machine's runs; refs left by runs that died |
+
+- **Where** (`OS=auto`, the default): Linux x64 (20 runners at once) for what checks; macOS arm64 (5 at once, the gates'
+  too) for what writes a record (sessions, verify's golden records, pace's floors: a record holds the Mac's digests)
+  and for the entries whose digests are the Mac's (`tools/ci/mac_only.txt`: on Linux the lab's readings drift within
+  their instruments' resolution, glibc's libm against Apple's, and a pinned digest with them). A check over both runs
+  each part where it belongs. `OS=linux|macos`: as asked.
+- **How long**: a command after an edit, 1.7 minutes from the push to its files here (2026-12-05: the Linux build
+  from main's compiler cache, then the run); what waits for a macOS runner waits behind the gates' (the queue's).
+
 ## CI (GitHub Actions)
 
 (Stages 191–192, the redesign's T-DEV-7 and T-DEV-8; `docs/TDD_191_CI_BRINGUP.md`, `docs/TDD_192_CI_SHADOW.md`.)
@@ -206,6 +253,9 @@ run on every push beside the local gates, and the local gates still decide: noth
 | main quiet 30 min (checked every 2 h); Sundays uncached | `verify-main.yml` | `asan (full) / verdict` | every entry under the sanitizers |
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=5` |
 | after every land | `determinism.yml` | (never a gate) | Linux x64: the sessions against their records |
+| a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
+| nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer |
+| (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
 - **In shadow**: `make pre-land` pushes its merge to `land/<branch>` (`LAND_CI=shadow`, the default; `LAND_CI=0`
   pushes nothing; a refresh pushes only while CI's queue holds fewer than `LAND_CI_QUEUE_MOST`, 3, runs), and logs

@@ -226,7 +226,8 @@ jobs:
 
   verdict:
     needs: [build, shard, godot-key, godot]
-    if: always()
+    # (Stage 209) not for a run cancelled (a newer push to its branch replaced it: no verdict, rather than a failure)
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

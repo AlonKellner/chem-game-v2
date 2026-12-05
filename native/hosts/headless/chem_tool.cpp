@@ -19,6 +19,7 @@ int replay(int argc, char **argv); // replay.cpp (Stage 186)
 int verify(int argc, char **argv); // verify.cpp (Stage 199)
 int submit(int argc, char **argv); // submission.cpp (Stage 205)
 int submission(int argc, char **argv); // submission.cpp (Stage 205)
+int class_report(int argc, char **argv); // submission.cpp (Stage 211)
 
 namespace {
 
@@ -60,11 +61,13 @@ int usage() {
 						 "  record BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, recorded as a journal (Stage 186)\n"
 						 "  replay JOURNAL [--to N] [--check] [--save OUT]   a journal replayed, every record held (D5); 1 at a difference\n"
 						 "  replay JOURNAL --screen [--catalogue EXPERIMENTS]  a screen's journal replayed through a screen (D9), and sought\n"
-						 "  verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--wait S] [--json]\n"
+						 "  verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--wait S] [--json]\n"
 						 "             each experiment's files checked and opened, its tutorial played to its end in each mode (Stage 199);\n"
-						 "             --unknowns: each unknown at its points, played strict (Stage 203)\n"
+						 "             --unknowns: each unknown at its points, played strict (Stage 203);\n"
+						 "             --record, --check DIR: the strict run's golden record, a step a line (Stage 204)\n"
 						 "  submit BENCH PLAY OUT [--catalogue EXPERIMENTS] [--frames N]  a play through the screen, then the notebook's \"submit\": its bundle (Stage 205)\n"
-						 "  submission BUNDLE [--catalogue EXPERIMENTS]   a submission verified: its manifest, its journal replayed, its files made again (D10)\n");
+						 "  submission BUNDLE [--catalogue EXPERIMENTS]   a submission verified: its manifest, its journal replayed, its files made again (D10)\n"
+						 "  class FOLDER [--catalogue EXPERIMENTS] [--out DIR]  every submission in FOLDER verified and read by replay: class.html, class.csv, items.csv (D11)\n");
 	return 2;
 }
 
@@ -104,6 +107,9 @@ int main(int argc, char **argv) {
 	}
 	if (std::strcmp(argv[1], "submit") == 0) {
 		return submit(argc - 2, argv + 2);
+	}
+	if (std::strcmp(argv[1], "class") == 0) {
+		return class_report(argc - 2, argv + 2);
 	}
 	if (std::strcmp(argv[1], "submission") == 0) {
 		return submission(argc - 2, argv + 2);
