@@ -657,51 +657,9 @@ void Ui::frame(double seconds) {
 	m.follow_pictures(); // (Stage 61)
 	if (m.pouring && m.drag >= 0 && seconds > 0.0) {
 		// A pour by hand (Stage 27; Stage 31): to the pouring place, then tilting further while the button is held;
-		// let go, upright again, then back to the hand, where it ends
+		// let go, upright again, then back to the hand, where it ends (Stage 174: its four moves, Impl::hand_frame)
 		const double before = m.tilt;
-		// (Stage 174: the hand turns the vessel by the lab's clock, as fast or as slow as that runs; to and from the
-		// pouring place by the screen's)
-		const double lab_seconds = m.paused ? 0.0 : seconds * m.clock_speed();
-		if (m.down) {
-			m.eased = std::min(1.0, m.eased + seconds / Impl::EASE_SECONDS);
-			if (m.eased >= 1.0 && lab_seconds > 0.0) {
-				const ItemView *v = m.drag < static_cast<int>(m.view.items.size()) ? &m.view.items[static_cast<size_t>(m.drag)] : nullptr;
-				const bool liquid = v != nullptr && v->liquid_ml > 0.0;
-				m.back_since = -1.0;
-				if (liquid && m.pour_since < 0.0 && (v->pours_ml_s > 0.0 || v->drips_ml_s > 0.0)) {
-					m.pour_since = 0.0; // its lip has let go: all that is in it, in POUR_SECONDS from here
-					m.pour_ml = v->liquid_ml;
-				}
-				if (liquid && m.pour_since >= 0.0) {
-					m.pour_since += lab_seconds;
-					// to the tilt its law gives the rate the hand means now (past the pour's time: no further back than it is)
-					const double means = m.lab->pour_tilt(v->id, m.pour_means(v->liquid_ml));
-					const double toward = m.pour_since >= Impl::POUR_SECONDS ? std::max(m.tilt, means) : means;
-					const double most = Impl::TILT_FAST * lab_seconds;
-					m.tilt = std::min(1.0, std::max(0.0, m.tilt + std::min(std::max(toward - m.tilt, -most), most)));
-				} else {
-					m.tilt = std::min(1.0, std::max(0.0, m.tilt + lab_seconds * m.tilt_pace()));
-				}
-			}
-		} else if (m.tilt > 0.0) {
-			m.pour_since = -1.0; // (pressed again, it begins again with what is in it then)
-			const ItemView *v = m.drag < static_cast<int>(m.view.items.size()) ? &m.view.items[static_cast<size_t>(m.drag)] : nullptr;
-			if (m.back_since < 0.0) {
-				m.back_since = 0.0; // let go: what runs now dies away over BACK_SECONDS
-				m.back_ml_s = v != nullptr ? v->pours_ml_s : 0.0;
-			}
-			m.back_since += lab_seconds;
-			if (v != nullptr && v->liquid_ml > 0.0 && m.back_ml_s > 0.0 && m.back_since < Impl::BACK_SECONDS) {
-				// to the tilt its law gives what is meant to run still, and no further on than it is
-				const double at = m.back_since / Impl::BACK_SECONDS, means = m.back_ml_s * (1.0 - at * at * (3.0 - 2.0 * at));
-				const double toward = std::min(m.tilt, m.lab->pour_tilt(v->id, means)), most = Impl::TILT_FAST * lab_seconds;
-				m.tilt = std::max(0.0, m.tilt + std::max(toward - m.tilt, -most));
-			} else {
-				m.tilt = std::max(0.0, m.tilt - lab_seconds * m.untilt_pace());
-			}
-		} else {
-			m.eased = std::max(0.0, m.eased - seconds / Impl::EASE_SECONDS);
-		}
+		m.hand_frame(seconds);
 		if (m.tilt != before) {
 			m.act({ { "do", "pour" }, { "from", m.id(m.drag) }, { "rate", m.tilt } });
 		}

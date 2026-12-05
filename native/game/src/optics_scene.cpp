@@ -1944,6 +1944,10 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 			uint64_t lying = fnv(lie + 14, 14 * sizeof(double));
 			lying = fnv(lie + STRATA_LIE, 4 * sizeof(double), lying); // (Stage 127) its strata: how many, where they meet
 			lying = fnv(lie + SURFACE_LIE, 12 * sizeof(double), lying); // (Stage 165) its surface's shape
+			// (Stage 174) and its heap as the flat read has it (FORM w, MORE z): what a ray from a vessel in front of it meets
+			// there (a malachite heap dissolving under a bottle held over it left kept beams through it as they were, O12)
+			lying = fnv(&t[at + FORM * 4 + 3], sizeof(float), lying);
+			lying = fnv(&t[at + MORE * 4 + 2], sizeof(float), lying);
 			for (const OpticsSection &section : scene.sections) {
 				if (section.body != b) {
 					continue;
@@ -2020,6 +2024,15 @@ void optics_compose(OpticsScene &scene, const OpticsRoom &room, const std::vecto
 					const bool both = was[19] > 0.5 && lie[19] > 0.5;
 					low = std::min(low, both ? std::min(was[22], lie[22]) : -1.0e300);
 					high = std::max(high, std::max(was[19] > 0.5 ? was[22] + std::abs(was[23]) : -1.0e300, lie[19] > 0.5 ? lie[22] + std::abs(lie[23]) : -1.0e300));
+				}
+				// (Stage 174) its heap as the flat read has it: from its foot up to the higher of the two
+				{
+					const size_t now_at = static_cast<size_t>(HEADER_VECS + b * BODY_VECS) * 4, was_at = static_cast<size_t>(HEADER_VECS + o * BODY_VECS) * 4;
+					const float heap = t[now_at + FORM * 4 + 3], heap_was = scene.table[was_at + FORM * 4 + 3];
+					if (heap != heap_was || t[now_at + MORE * 4 + 2] != scene.table[was_at + MORE * 4 + 2]) {
+						low = std::min(low, 0.0);
+						high = std::max(high, static_cast<double>(t[now_at + REFRACT * 4 + 2]) + cm * static_cast<double>(std::max(heap, heap_was)));
+					}
 				}
 				// (Stage 127) its strata: [40] how many, [41] to [43] where they meet: a boundary that moved, between where
 				// it was and where it is; one come or gone, everywhere

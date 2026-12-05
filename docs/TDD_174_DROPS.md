@@ -31,7 +31,9 @@ changes smoothly as they do (R-LIQ-8).
 | 174.12 | One model of what leaves: `lab/stream.hpp`; the air's cell and `Item::aloft`; landing when the fall is over; a pour ended in the air | done |
 | 174.13 | The stream's shape from where it begins to where it ends, with a profile along it; the screen drawn from what is aloft alone | done |
 | 174.14 | A hand's pour by the lab's clock: five seconds, a smooth step up and down; let go, the same way back | done |
-| 174.15 | Docs; the kernel's and the changed cases under the sanitizers, an uncached lab check, the commit gate, the GPU, the pre-land; the user's third look | open |
+| 174.15 | Docs; the kernel's and the changed cases under the sanitizers, an uncached lab check, the commit gate, the GPU, the pre-land; the user's third look | done: not passed (2026-12-05; "The user's third look" below) |
+| 174.16 | A hand's four moves: to the pouring place by the screen's clock, turned to where its liquid first leaves its lip (`Lab::pour_starts`); five seconds of the lab's from the press; let go, what runs dies away; back by the screen's; each move from the speed the last left; the clock's speed by `[` and `]` | done |
+| 174.17 | Docs; the commit gate, the pre-land; the user's fourth look | open |
 
 ## What was measured
 
@@ -266,6 +268,51 @@ still "the whole stream, at the rate there is now". **What was done** is in GAME
   392 g (the worst leaves 391.02) and 381 to 383 g (382.05; one wash fewer leaves 389 at the least), and
   `ammine.json`'s third pour of ethanol 171 to 172 g (the worst leaves 171.6; one fewer, 174). No lab state moves.
 
+## The user's third look (2026-12-05), and the hand's four moves
+
+Not passed, for the hand alone: "I want pours to take 5 lab seconds from the moment I press the mouse button.
+Currently the approach to make the surface meet the lip takes too long, I want it to animate as quick as possible
+without being jarring to look at, not in lab time - but animation time, so it moves much faster than it should when
+you click, and slows down when it reaches the actual start of the pour flow. Same when releasing the pour. Also, I
+want to be able to speed up and down time with a keyboard shortcut ... The different animation phases make the
+vessel jerk around horizontally and angularly ... Other than that, the animation looks and feels really good."
+
+**What was found**: the hand turned by the lab's clock from the press at a pace of its own until its liquid ran
+(at a hundredth of the clock's speed, a minute and more of the screen's to bring a bottle's surface to its lip);
+the five seconds were counted from the first drop, not the press. Its moves were joined at their places but not at
+their speeds: where the carry to the pouring place ended, where it began to tilt, where the plan took over, where it
+was let go and where it came upright, how fast it turned jumped (110 deg/s and more from one frame to the next).
+
+**What was done** (GAME_SPEC §13 A hand's pace; `Ui::Impl::hand_frame`):
+
+- **Four moves**, two by the screen's clock and two by the lab's: to the pouring place, turned to the tilt at
+  which its liquid first leaves its lip, in half a second (less for part of the way) on one curve, fast at first and
+  slowing as it arrives; pouring, the rate the hand means planned from the press (five seconds) and the tilt
+  followed critically damped, never back while held; let go, what runs dies away over 0.6 s of the lab's; back to the
+  hand in half a second, slow at first, the approach's mirror. Each move starts at the speed the last left it with.
+- **`Lab::pour_starts`**: the least tilt at which something leaves a vessel as it is (its liquid past the lip's hold
+  and its film's, or a powder), by bisection on the vessel's own law; `Lab::Impl::film_holds` is the one rule the
+  lab's pour and this share (a lip with no drop of its own yet works its drop out).
+- **The clock's speed by keys**: `[` and `-` a stop of the slider down, `]`, `+` and `=` up (while nothing is typed).
+- **The kept beams (O12) through a heap**: the cost play's last mark (the acid held upright over the flask, its
+  malachite dissolving) left beams kept through a heap that had shrunk; the flat read's heap (its height and
+  radius) now goes in its body's content tag, and a change in it re-traces its rows from the floor up.
+
+**What was measured** (the cases named are the tests'):
+
+- `ui: a hand's pour takes five seconds of the lab's clock from the press ...`: 240.9 mL: at its pouring place in 31
+  frames of the screen's; the first out at 0.53 s of the lab's from the press; the most 99.5 mL/s at 2.56 s (the
+  plan's 96.4 at 2.5); out by five seconds but what the lip keeps; the lip's last drop at 5.65 s. 30 mL: the most
+  12.15 mL/s at 2.56 s (12.0); the last at 5.23 s. How fast it turns changes by 65 deg/s in a frame at the most (the
+  bound, 75, is the half second's own curve over some 90 degrees), how fast its middle moves by under 120 px/s; never
+  back while held.
+- `ui: a hand goes to its pouring place, and back to the hand, in the same half second ...`: at 1x and at 0.01x,
+  there in 31 frames, its surface at the lip, the lab's clock at its own speed meanwhile; let go before anything ran,
+  in the hand again in 31; `[` `-` read 1/10x and 1/100x, `]` `+` `=` 10x.
+- At 0.01x, frame by frame: the approach 30 frames; then the hand holds still at the go-tilt while the lip's first
+  drop forms (0.14 s of the lab's, 14 of the screen's) and the plan builds; let go mid-pour, what runs dies away over
+  3,600 frames, and it is back in the hand in 30.
+
 ## Open
 
 - **Dripping and a stream are two regimes** of the simulation, with a step in what leaves where the law's rate
@@ -298,7 +345,9 @@ still "the whole stream, at the rate there is now". **What was done** is in GAME
 - **A script's pour is not a pour through the air** (an amount moved within its command, never on the screen), nor
   is a filter crucible's frit: as they were.
 - **The last of a full bottle**: 0.3 mL of 241 stays behind the lip as its film at five seconds (the user: "or
-  some residue is stuck"), and the last drop of the pour lands at 5.6 s.
+  some residue is stuck"); the stream ends at 5.0 s from the press and the lip's last drop lands at 5.65 s.
+- **A pour of a powder** is turned at its own pace once at its pouring place (`tilt_pace`), not by the plan of five
+  seconds: a powder has no law of a rate by tilt to plan with.
 - **Clanet and Lasheras's paper was not read** beyond its abstract: the limit is their formula with no measured
   point of theirs to hold it to. That a stream goes back to drops at a lower rate than drops went to a stream
   (their hysteresis) is not modelled.

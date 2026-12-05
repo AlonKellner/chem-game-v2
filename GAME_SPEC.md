@@ -4143,24 +4143,36 @@ input to them, and a session script is a list of them.
     dry glass, nothing; mercury 3.5 mm). Then it lets go and runs by the law above under all its
     head, on down to the lip; once none stands over the lip, the lip is dry and holds again. One
     flag a pour, saved. A script's pour and an upside-down one are not held.
-    **A hand's pace** (Stage 172, 174; `Ui::Impl`; by the lab's clock: at any speed of it the same pour, faster or
-    slower). The user, 2026-12-04: "going really fast before reaching the liquid, then slow down as the surface
-    arrives"; and: "a full pour from any vessel with any liquid quantity should take 5 seconds of lab time until
-    no liquid comes out (either empty or some residue is stuck) ... a smooth step of flow, where it starts slow,
-    increases for 2.5 seconds, then decreases for 2.5 seconds until empty".
-    - **Before its liquid runs**, the hand turns the vessel by what it sees, a share of the full tilt a second: 1
-      while the liquid is more than 2 cm under the lip, slower from there (a smooth step) to 0.06 as it arrives.
-    - **From its first drop**, all that is in it in `POUR_SECONDS` (5 s): the rate the hand means is a smooth step
-      up over 2.5 s to `V / 2.5` (V what was in it at that first drop: 96 mL/s for 240 mL, 12 for 30) and a
-      smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of a second, so
-      that by the end all of it is out but what the lip keeps. The vessel is turned to the tilt its law gives that
-      rate at as it is filled now (`Lab::pour_tilt`), no faster than the full tilt a second. Past the five
-      seconds it stays as it is.
+    **A hand's pace** (Stage 172, 174; `Ui::Impl::hand_frame`). The user, 2026-12-04: "a full pour from any
+    vessel with any liquid quantity should take 5 seconds of lab time until no liquid comes out (either empty or
+    some residue is stuck) ... a smooth step of flow, where it starts slow, increases for 2.5 seconds, then
+    decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button ... the approach
+    to make the surface meet the lip ... as quick as possible without being jarring to look at, not in lab time -
+    but animation time ... Same when releasing the pour", and "The different animation phases make the vessel
+    jerk around horizontally and angularly". A hand's pour is four moves, each begun where the last left the
+    vessel and as fast as it was turning and moving then, so that nothing jumps in where it is or how fast it goes:
+    - **To it**, by the screen's clock: from the hand to the pouring place and turned on to the tilt at which what
+      it holds first leaves its lip as it is (`Lab::pour_starts`: a dry lip's hold and its film's, §12), both on
+      one curve, fast at first and slowing as it arrives (I_u(2, 3), its speed 12 u (1 - u)^2) over
+      `MOVE_SECONDS` (0.5 s) for the whole way, less for part of it (its root). At any speed of the clock the
+      same half second; the lab's clock runs on meanwhile at its own.
+    - **Pouring**, by the lab's clock: all that is in it in `POUR_SECONDS` (5 s) **from the press**: the rate the
+      hand means is a smooth step up over 2.5 s to `V / 2.5` (V what was in it at the press: 96 mL/s for 240 mL, 12
+      for 30) and a smooth step down over 2.5 s; what is behind or ahead of that plan is made up over a quarter of
+      a second, so that by the end all of it is out but what the lip keeps (its last few drops: the stream ends at
+      5.0 s, the lip's film drips on to some 5.6 s). The vessel follows the tilt its law gives that rate at as it is
+      filled now (`Lab::pour_tilt`) as a hand follows what it means, critically damped at 12 a second (`FOLLOW_RATE`:
+      no jump in how fast it turns, into its full tilt too), and never back while the button is held. Past the
+      five seconds it comes to rest as it is.
     - **Let go** (the user: "I expect the liquid to simulate as if it's tilted back, slowing down with the
-      appropriate flow at each angle"): the same way back: the rate dies away as a smooth step down over
-      `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel at the tilt its law gives that; then,
-      nothing running, upright: slowly while drops still leave, the whole way in 0.6 s once its liquid is half a
-      centimetre under the lip. Pressed again, it begins again with what is in it then.
+      appropriate flow at each angle"), by the lab's clock: it turns on no further, and what runs dies away as a
+      smooth step down over `BACK_SECONDS` (0.6 s) from what ran as it was let go, the vessel following the tilt
+      its law gives that.
+    - **Back**, by the screen's clock: upright and to the hand, slow from where it poured and faster after
+      (I_u(3, 2), the approach's mirror), in half a second for the whole way. Pressed again on the way, it goes to
+      the pouring place again from where it is; pressed again as what it poured dies away, it pours on from there.
+    The keys `[` and `]` (or `-` and `+`) set the clock's speed a stop of its slider down and up, at any time, to
+    watch a pour begin slowly (a hand at work still runs at 1x at the most).
     A powder alone is turned at 0.25, and on by what it is short of a slow stream. The pace is the screen's;
     `pour {from, rate}` is as it was.
     With the liquid goes what is dissolved in it and the share of its solids it holds up (§11);
@@ -4446,9 +4458,10 @@ that asks for one asks first for its item to be chosen.
 2026-11-22): a click on it (pressed and let go over it) picks it up, and chooses it; it follows the
 pointer with no button held; the next click puts it down, as the table says; a click where it cannot
 go does nothing; a click on its own place, or Escape, puts it back. Over a vessel it pours into, the
-left button pours by hand while it is held (§13: the vessel goes to the other's mouth in a quarter
-of a second and tilts at a hand's pace, §13 above; let go, it is upright again in 0.6 s at most and
-back in the hand; pressed again before that, it tilts again), and the right button opens the full
+left button pours by hand while it is held (§13: the vessel goes to the other's mouth, turned to
+where its liquid first leaves its lip, in half a second, and pours at a hand's pace, §13 above; let go,
+what runs dies away and it is upright again and back in the hand in half a second; pressed again before
+that, it goes back to pouring), and the right button opens the full
 menu. Dragging is for wires, sensing,
 sliders and the selection's rectangle: a drag over an item moves nothing.
 
@@ -4458,6 +4471,7 @@ sliders and the selection's rectangle: a drag over an item moves nothing.
 | carry an item to the cabinet | `stow` |
 | carry an item or a part to the trash (the box at the cabinet's foot), or Backspace with it in hand or chosen and nothing being typed (Stage 34) | `trash`; the last put there stands in the box and is taken up again as an item of the cabinet is (`place`, `stow`) |
 | the undo key (Ctrl+Z, Cmd+Z; Stage 34) | `restore`: the last put in the trash is back where it stood, and chosen |
+| `]` or `+`, `[` or `-`, nothing being typed (Stage 174) | the clock's speed a stop of its slider up or down (the screen's: no command) |
 | the trash box's "empty", while something is in it (Stage 38) | `empty_trash` |
 | carry a burner onto a vessel | `heat` |
 | carry a balloon, a condenser or a stopper onto a vessel | `attach` (a stopper: into its neck, sealing it; Stage 28) |

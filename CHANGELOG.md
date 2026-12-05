@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
+## Unreleased (2026-12-05, Stage 174; drops, and one model of what leaves a lip or a tip: through the air to where it lands)
 
 - `docs/TDD_174_DROPS.md` (GAME_SPEC §11 Drops and The air between, §12.3 The air between, §13 A hand's pace, §6;
   the roadmap's T-LIQ-3, R-LIQ-3). **What leaves an outlet's tip or a pouring lip is in the air for its fall, and
@@ -22,11 +22,16 @@
     a tip's drop that hangs and falls; at a lip what is owed standing out over it, and let go, on the stream's own
     path; a thin stream's foot broken into drops that grow out of its end. At a hundredth of the clock's speed
     every motion is a fraction of a pixel a frame.
-  - **A hand's pour** is by the lab's clock: from its first drop, all that is in the vessel in five seconds, a
-    smooth step of flow up for 2.5 s and down for 2.5 s, the vessel turned to the tilt its law gives the rate
-    meant (`Lab::pour_tilt`); let go, the stream dies away over 0.6 s the same way.
+  - **A hand's pour is four moves** (after the user's third look, 2026-12-05), each from the speed the last left
+    it with: to the pouring place in half a second of the screen's, fast and slowing as its liquid comes to the
+    lip (`Lab::pour_starts`); then by the lab's clock all that is in the vessel in five seconds **from the press**,
+    a smooth step of flow up for 2.5 s and down for 2.5 s, the vessel following the tilt its law gives the rate
+    meant (`Lab::pour_tilt`), critically damped and never back while held; let go, what runs dies away over 0.6 s;
+    back in the hand in half a second. The clock's speed a stop down by `[` or `-`, up by `]`, `+` or `=`.
+  - The kept beams (O12) look at a body's heap as the flat read has it: a heap dissolving under a vessel held over it
+    is traced again.
   - A stream's steps in both tracers are by its section as it is, 320 a stretch and 400 turns.
-- New: `lab/stream.hpp`, `lab/drops.hpp`, `data/drops.json`; `Lab::pour_tilt`; `ItemView::aloft`, `lands_into`,
+- New: `lab/stream.hpp`, `lab/drops.hpp`, `data/drops.json`; `Lab::pour_tilt`, `Lab::pour_starts`; `ItemView::aloft`, `lands_into`,
   `drips_ml_s`, `hangs_ml`, `drop_ml`, `drop_rim_cm`, `breaks_cm`, `viscous_cm`; a save's item `air` and a cell's
   `passing`; `trace::Stream::profile`. The cost play pours for four seconds and waits for the bottle to be upright.
 

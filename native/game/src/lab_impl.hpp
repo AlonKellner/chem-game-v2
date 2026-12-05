@@ -950,6 +950,9 @@ struct Lab::Impl {
 	void air_lands();
 	static constexpr double LIP_BACK_S = 0.2; // a lip's liquid, no longer passed over it, is back behind it within this
 	static constexpr double LIP_HOLDS_S = 1.0; // a lip holds a film that would make less than a drop in this
+	// whether its lip holds back a film its law would pass at `runs_ml_s` (slower than a drop in LIP_HOLDS_S)
+	// (a lip's drop as `aired` works it out, from its liquid now where none was yet: Stage 174, Lab::pour_starts)
+	bool film_holds(const Item &x, double runs_ml_s) const;
 	static constexpr int64_t ALOFT_SLICE = static_cast<int64_t>(chem::TICKS_PER_SECOND / 120.0); // what leaves as a stream is kept in lengths of this
 	static constexpr int ALOFT_MOST = 256;
 	// Whether anything can run over a held vessel's lip at its tilt: not while all that is in it is less than

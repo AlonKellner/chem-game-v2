@@ -505,6 +505,46 @@ double Lab::pour_tilt(const std::string &id, double ml_s) const {
 	return -1.0;
 }
 
+auto Lab::Impl::film_holds(const Item &x, double runs_ml_s) const -> bool {
+	double drop = x.drop_m3;
+	if (!(drop > 0.0)) {
+		const drops::Liquid of = drops::of(table(), world().snapshot_cell(x.cell), kelvin(x.cell));
+		const double rim = of.tension > 0.0 && of.density > 0.0 ? 100.0 * std::sqrt(of.tension / (of.density * GRAVITY)) : 0.0;
+		drop = drops::drop_cm3(of, drops::rim_cm(of, rim)) * 1.0e-6;
+	}
+	return drop > 0.0 && runs_ml_s * 1.0e-6 < drop / LIP_HOLDS_S;
+}
+
+double Lab::pour_starts(const std::string &id) const {
+	for (const Item &item : impl_->items) {
+		if (item.id != id) {
+			continue;
+		}
+		const glass::Vessel *g = glass::find(item.glassware, item.nominal_ml);
+		if (g == nullptr || item.pours_into < 0 || item.inverted) {
+			return -1.0;
+		}
+		// (its law at another tilt: the item as it is but for its tilt, its lip as it is, and its film held as set_pours
+		// holds it)
+		Item turned = item;
+		const auto leaves = [&](double tilt) {
+			turned.tilt = tilt;
+			const auto p = impl_->by_hand(turned, *g);
+			return (p.liquid > 0.0 && !impl_->film_holds(turned, p.runs_ml_s)) || p.solids > 0.0;
+		};
+		if (!leaves(1.0)) {
+			return 1.0;
+		}
+		double lo = 0.0, hi = 1.0;
+		for (int i = 0; i < 40; ++i) {
+			const double mid = 0.5 * (lo + hi);
+			(leaves(mid) ? hi : lo) = mid;
+		}
+		return hi;
+	}
+	return -1.0;
+}
+
 auto Lab::Impl::by_hand(const Item &x, const glass::Vessel &g) const -> ByHand {
 	ByHand p;
 	p.turn = x.tilt * contents::full_tilt(g, 1);
@@ -614,7 +654,7 @@ auto Lab::Impl::set_pours() -> void {
 			ByHand p = by_hand(x, *g);
 			// a lip over which its liquid comes slower than a drop in LIP_HOLDS_S holds what is left: so thin a film is
 			// stuck there by its tension, as a dry lip holds a puddle's thickness back (it lets go again as that does)
-			if (p.liquid > 0.0 && x.drop_m3 > 0.0 && p.runs_ml_s * 1.0e-6 < x.drop_m3 / LIP_HOLDS_S) {
+			if (p.liquid > 0.0 && film_holds(x, p.runs_ml_s)) {
 				p.liquid = p.runs_ml_s = p.carried = 0.0;
 			}
 			// over a lip, a wet edge with no rim of its own: in drops while its law passes less than a stream's rate

@@ -501,20 +501,42 @@ struct Ui::Impl {
 	bool pouring = false;
 	int pour_over = -1, pour_side = 1;
 	double tilt = 0.0, eased = 0.0;
-	// (Stage 172, GAME_SPEC §13.1, A hand's pour) How fast a hand turns what it pours, a share of the full tilt a second,
-	// by what it sees: fast (TILT_FAST) while the liquid is far under the lip, slower as it comes within TILT_NEAR cm
-	// of it, down to TILT_SLOW as it arrives; running, it turns on by what the stream is short of the rate a hand
-	// pours at (`pour_aim`: the vessel's nominal volume in TILT_EMPTIES seconds, from TILT_LEAST to TILT_MOST mL/s),
-	// and back by what it is over. `tilt_pace`: that speed for the vessel in hand.
-	static constexpr double TILT_FAST = 1.0, TILT_SLOW = 0.06, TILT_NEAR = 2.0;
+	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-05: "I want pours to take 5 lab seconds from the
+	// moment I press the mouse button ... the approach to make the surface meet the lip ... as quick as possible
+	// without being jarring to look at, not in lab time - but animation time ... Same when releasing the pour"; "The
+	// different animation phases make the vessel jerk around horizontally and angularly") A hand's pour in four
+	// moves, each begun where the last left the vessel and at the speed it was turning and moving then:
+	// - Approach, by the screen's clock: from the hand to the pouring place and turned on to where what it holds first
+	//   leaves its lip (Lab::pour_starts), fast at first and slowing as it arrives (`approach_share`), MOVE_SECONDS
+	//   for the whole way (a part of the way in less: its root)
+	// - Pours, by the lab's clock: the plan below, its tilt followed as a hand follows what it means, critically
+	//   damped at FOLLOW_RATE (no jump in how fast it turns: into its full tilt too), never back while the button is
+	//   held
+	// - Back, by the lab's clock: let go while it runs, what runs dies away over BACK_SECONDS
+	// - Return, by the screen's clock: upright and back to the hand, slow from where it poured and faster after
+	//   (`return_share`, the approach's mirror)
+	enum class Hand { Approach, Pours, Back, Return };
+	Hand hand = Hand::Approach;
+	static constexpr double MOVE_SECONDS = 0.5, FOLLOW_RATE = 12.0;
+	double go_tilt = 1.0; // where what it holds first leaves its lip, the approach's end
+	double tilt_v = 0.0; // how fast it turns in the lab's moves, a share of the full tilt a second of the lab's clock
+	// a move: its screen seconds gone and its length, where it began and how fast it turned and moved then (a share a
+	// screen second), the tilt it goes to; and how fast it turns and moves now
+	double move_s = 0.0, move_long = 0.0, move_tilt = 0.0, move_eased = 0.0, move_tilt_v = 0.0, move_eased_v = 0.0, move_to = 0.0;
+	double move_v = 0.0, move_ev = 0.0;
+	void hand_frame(double seconds); // the frame's turn and move of a vessel poured by hand
+	void begin_move(Hand goal, double rate);
+	// The powder's own pace once it is at its pouring place (Stage 172), a share of the full tilt a second of the lab's
+	// clock: on by what it is short of a slow stream (TILT_SLOW), and a vessel holding nothing at TILT_FAST.
+	static constexpr double TILT_FAST = 1.0, TILT_SLOW = 0.06;
 	double tilt_pace() const;
 	// (Stage 174, GAME_SPEC §13, A hand's pace; the user, 2026-12-04: "a full pour from any vessel with any liquid
 	// quantity should take 5 seconds of lab time until no liquid comes out ... starts slow, increases for 2.5 seconds,
-	// then decreases for 2.5 seconds until empty") Once its liquid runs, the hand pours all that is in it in
-	// POUR_SECONDS of the lab's clock: the rate it means at each moment a smooth step up over the first half and
-	// down over the second (`pour_means`, mL/s, of what was in it as it began to run), and the vessel turned to the
-	// tilt its law gives that rate at (Lab::pour_tilt), no faster than TILT_FAST. `pour_since`: the lab's seconds
-	// since it began to run (under nought: not yet); `pour_ml`: what was in it then.
+	// then decreases for 2.5 seconds until empty"; 2026-12-05: "from the moment I press the mouse button") The hand
+	// pours all that is in it in POUR_SECONDS of the lab's clock from the press: the rate it means at each moment a
+	// smooth step up over the first half and down over the second (`pour_means`, mL/s, of what was in it as it was
+	// pressed), the vessel turned to the tilt its law gives that rate at (Lab::pour_tilt). `pour_since`: the lab's
+	// seconds since the press (under nought: not held); `pour_ml`: what was in it then.
 	static constexpr double POUR_SECONDS = 5.0;
 	double pour_since = -1.0, pour_ml = 0.0;
 	// (and what is behind or ahead of that plan is made up over POUR_CATCHES seconds: by the pour's end all of it is
@@ -530,15 +552,26 @@ struct Ui::Impl {
 	// and back, let go (the user, 2026-12-04: "I expect the liquid to simulate as if it's tilted back, slowing down
 	// with the appropriate flow at each angle"): the hand turns it back so that what runs dies away as a smooth step
 	// down over BACK_SECONDS of the lab's clock, from what ran as it was let go (`back_ml_s`; `back_since` the lab's
-	// seconds since), the vessel at the tilt its law gives that rate at; then, nothing running, upright at
-	// `untilt_pace`: slowly while drops still leave, faster the further its liquid is under the lip (TILT_BACK_NEAR cm
-	// under: all the way), to the whole way in UNTILT_SECONDS.
+	// seconds since; `back_tilt` where it was), the vessel following the tilt its law gives that rate at
 	static constexpr double BACK_SECONDS = 0.6;
-	double back_since = -1.0, back_ml_s = 0.0;
-	double untilt_pace() const;
-	static constexpr double TILT_BACK = 0.05, TILT_BACK_NEAR = 0.5;
-	static constexpr double UNTILT_SECONDS = 0.6; // and back upright, let go
-	static constexpr double EASE_SECONDS = 0.25; // from the hand to the pouring place, and back
+	double back_since = -1.0, back_ml_s = 0.0, back_tilt = 0.0;
+	// (Stage 174) the clock's speed a key at a time, to the slider's next stop up (`way` 1) or down (-1)
+	void step_speed(int way) {
+		double next = speed;
+		if (way > 0) {
+			for (const double stop : SPEED_STOPS) {
+				if (stop > speed * (1.0 + 1.0e-9)) {
+					next = stop;
+					break;
+				}
+			}
+		} else {
+			for (const double stop : SPEED_STOPS) { // (in order: the last under it is the nearest)
+				next = stop < speed * (1.0 - 1.0e-9) ? stop : next;
+			}
+		}
+		speed = next;
+	}
 	static constexpr float LIP_GAP = 10; // a pouring lip above the mouth it pours into
 	static constexpr int STREAM_LENGTHS = 8; // a stream is drawn in at most so many lengths, each its own width
 	static constexpr int DROPS_MOST = 6; // (Stage 174) so many of a tip's drops in the air are drawn, the first that left first
