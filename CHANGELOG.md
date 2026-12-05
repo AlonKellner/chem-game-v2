@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-04, Stage 190; cheaper rebuilds)
+## 0.190.0 (2026-12-04, Stage 190; cheaper rebuilds)
 
 - `docs/TDD_190_CHEAPER_REBUILDS.md` (the redesign's T-DEV-6). **No behaviour changes**: the libraries and the tools
   are built as they were. The test binaries' own code at -O1 with line tables (`CHEM_TEST_OPT`, `CHEM_TEST_DEBUG`;
