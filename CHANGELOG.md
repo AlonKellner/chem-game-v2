@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 208; a layered vessel pours as layers, seen so)
+## 0.217.3 (2026-12-05, Stage 208; a layered vessel pours as layers, seen so)
 
 - `docs/TDD_208_LAYERED_POURS.md` (T-LIQ-8, R-LIQ-9; GAME_SPEC §6 A column, §12.3 The air between). **No behaviour
   changes in the lab**: every digest as it was. What is in the air carries what it is made of (`Item::Aloft::made`,
