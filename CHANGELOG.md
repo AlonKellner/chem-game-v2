@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 188; a lab copied cheaply, supplies as patterns)
+## 0.189.1 (2026-12-05, Stage 188; a lab copied cheaply, supplies as patterns)
 
 - `docs/TDD_188_COPIES.md` (GAME_SPEC §13, Save and load, Supplies; the redesign's T-LAB-4). **No behaviour changes:**
   every digest, record and refusal as it was.
