@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 225; every search a soft match: a part of a word, a slip or two of spelling)
+## 0.225.0 (2026-12-05, Stage 225; every search a soft match: a part of a word, a slip or two of spelling)
 
 - `docs/TDD_225_SOFT_SEARCH.md` (GAME_SPEC §13.1 Search, §13.7). The user, 2026-12-05: "I want all search
   capabilities in this game to be a fuzzy soft partial match, which will help with small changes and mistakes in
