@@ -26,7 +26,8 @@ jobs:
           submodules: recursive
       - name: tools
         run: |
-          choco install -y --no-progress ninja > /dev/null
+          # (Visual Studio's standard library asks for a clang as new as itself: the image's LLVM can be older)
+          choco install -y --no-progress ninja llvm > /dev/null
           echo "C:/Program Files/LLVM/bin" >> "$GITHUB_PATH"
           "C:/Program Files/LLVM/bin/clang++.exe" --version | head -1
           cmake --version | head -1
@@ -53,7 +54,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      # the extension on the system's own standard library (libstdc++, Godot's): libc++ beside it in Godot's process
+      # corrupted the heap at the import (2026-12-05)
       - uses: ./.github/actions/setup-linux
+        with:
+          libcxx: "false"
       - name: Godot
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
