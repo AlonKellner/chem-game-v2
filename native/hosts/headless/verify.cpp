@@ -26,18 +26,25 @@ std::optional<std::string> read_file(const std::filesystem::path &path) {
 
 } // namespace
 
-// verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--wait S] [--json]: each experiment named (all of
-// the catalogue's without one) verified; a line each, or the result as JSON. 0: every one passed; 1: one failed; 2: the
-// catalogue or the arguments refused.
+// verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--wait S]
+// [--json]: each experiment named (all of the catalogue's without one) verified; (Stage 203) --unknowns: its unknowns swept, each point
+// played strict (alone, unless --modes is given too); (Stage 204) --record DIR: the strict run's golden record written
+// (DIR/ID.jsonl, DIR/ID.readings.jsonl), one kept held to first and replaced where a reading moved beyond its
+// resolution only with --approved; --check DIR: held to it. A line each, or the result as JSON. 0: every one
+// passed (and its record the same, digest for digest); 3: a record's digest moved, every reading within its resolution;
+// 1: one failed, or a reading moved beyond its resolution; 2: the catalogue or the arguments refused.
 int verify(int argc, char **argv) {
 	std::string catalogue_path = "data/experiments.json";
 	std::vector<std::string> ids;
 	lab::VerifyOptions options;
-	bool as_json = false;
+	bool as_json = false, modes_given = false;
+	std::string record_dir, check_dir;
+	bool approved = false;
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--catalogue") == 0 && i + 1 < argc) {
 			catalogue_path = argv[++i];
 		} else if (std::strcmp(argv[i], "--modes") == 0 && i + 1 < argc) {
+			modes_given = true;
 			options.modes.clear();
 			std::stringstream list(argv[++i]);
 			for (std::string mode; std::getline(list, mode, ',');) {
@@ -56,6 +63,14 @@ int verify(int argc, char **argv) {
 			options.wait_s = std::atof(argv[++i]);
 		} else if (std::strcmp(argv[i], "--static") == 0) {
 			options.modes.clear(); // (its files checked and opened, nothing played)
+		} else if ((std::strcmp(argv[i], "--record") == 0 || std::strcmp(argv[i], "--check") == 0) && i + 1 < argc) {
+			(argv[i][2] == 'r' ? record_dir : check_dir) = argv[i + 1];
+			++i;
+			options.record = true;
+		} else if (std::strcmp(argv[i], "--approved") == 0) {
+			approved = true;
+		} else if (std::strcmp(argv[i], "--unknowns") == 0) {
+			options.unknowns = true;
 		} else if (std::strcmp(argv[i], "--json") == 0) {
 			as_json = true;
 		} else if (argv[i][0] == '-') {
@@ -64,6 +79,16 @@ int verify(int argc, char **argv) {
 		} else {
 			ids.emplace_back(argv[i]);
 		}
+	}
+	if (options.unknowns && !modes_given) {
+		options.modes.clear(); // (the sweep alone)
+	}
+	if (options.record && !modes_given) {
+		options.modes = { lab::VerifyMode::Strict }; // (the golden record's run alone)
+	}
+	if (!record_dir.empty() && !check_dir.empty()) {
+		std::fprintf(stderr, "chem_tool verify: --record or --check, not both\n");
+		return 2;
 	}
 	const std::optional<std::string> catalogue = read_file(catalogue_path);
 	if (!catalogue) {
@@ -78,6 +103,43 @@ int verify(int argc, char **argv) {
 		return 2;
 	}
 	bool ok = true;
+	int golden = 0; // (Stage 204) 3 where a record's digest moved within its readings' resolutions
+	for (const lab::Verified &v : verified) {
+		for (const lab::VerifyRun &r : v.runs) {
+			if (r.mode != lab::VerifyMode::Strict || !r.point.empty() || !r.ok || r.digests.empty()) {
+				continue;
+			}
+			const std::filesystem::path digests = std::filesystem::path(record_dir.empty() ? check_dir : record_dir) / (v.id + ".jsonl");
+			std::filesystem::path readings = digests;
+			readings.replace_extension(".readings.jsonl");
+			const std::optional<std::string> d = read_file(digests), g = read_file(readings);
+			if (!record_dir.empty()) {
+				// (one pass: a record kept is held to first; one beyond its resolution is replaced only once approved)
+				std::string report;
+				const int status = d && g ? lab::golden_compare(r, *d, *g, report) : 0;
+				if (status == 1 && !approved) {
+					std::printf("MOVED      %s: %s\n           (kept: --approved, only after the user approved the change)\n", v.id.c_str(), report.c_str());
+					ok = false;
+					continue;
+				}
+				std::ofstream(digests) << lab::golden_text(r.digests);
+				std::ofstream(readings) << lab::golden_text(r.readings);
+				std::printf("recorded   %s: %zu lines to %s%s\n", v.id.c_str(), r.digests.size(), digests.string().c_str(),
+						!d ? " (new)" : status == 0 ? " (the same)" : status == 3 ? " (its readings within resolution)" : " (approved)");
+				continue;
+			}
+			if (!d || !g) {
+				std::printf("NO RECORD  %s: %s\n", v.id.c_str(), digests.string().c_str());
+				ok = false;
+				continue;
+			}
+			std::string report;
+			const int status = lab::golden_compare(r, *d, *g, report);
+			std::printf("%-10s %s: %s\n", status == 0 ? "golden" : status == 3 ? "golden ~" : "MOVED", v.id.c_str(), report.c_str());
+			ok = ok && status != 1;
+			golden = status == 3 ? 3 : golden;
+		}
+	}
 	if (as_json) {
 		std::printf("%s\n", lab::verified_json(verified).c_str());
 	}
@@ -88,10 +150,19 @@ int verify(int argc, char **argv) {
 		}
 		std::printf("%-6s %s", v.ok ? "ok" : "FAILED", v.id.c_str());
 		if (v.runs.empty() && v.problems.empty()) {
-			std::printf("  (opened; no tutorial to play)");
+			std::printf("  (opened; %s)", options.unknowns ? "no unknowns" : "no tutorial to play");
 		}
+		int points = 0, points_ok = 0;
 		for (const lab::VerifyRun &r : v.runs) {
+			if (!r.point.empty()) {
+				++points;
+				points_ok += r.ok ? 1 : 0;
+				continue;
+			}
 			std::printf("  %s: %s, %d gestures, %.0f s", lab::verify_mode_name(r.mode), r.ok ? "ok" : "failed", r.gestures, r.seconds);
+		}
+		if (points > 0) {
+			std::printf("  unknowns: %d of %d points ok", points_ok, points);
 		}
 		std::printf("\n");
 		for (const std::string &p : v.problems) {
@@ -99,10 +170,13 @@ int verify(int argc, char **argv) {
 		}
 		for (const lab::VerifyRun &r : v.runs) {
 			if (!r.ok) {
-				std::printf("         %s: %s\n", lab::verify_mode_name(r.mode), r.why.c_str());
+				std::printf("         %s: %s\n", r.point.empty() ? lab::verify_mode_name(r.mode) : r.point.c_str(), r.why.c_str());
 			}
+		}
+		for (const std::string &w : v.warnings) {
+			std::printf("         warning: %s\n", w.c_str());
 		}
 		std::fflush(stdout);
 	}
-	return ok ? 0 : 1;
+	return ok ? golden : 1;
 }

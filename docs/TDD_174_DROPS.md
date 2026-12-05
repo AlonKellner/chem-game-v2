@@ -370,7 +370,8 @@ was let go and where it came upright, how fast it turned jumped (110 deg/s and m
 - **A stream's steps through a thin wide tongue** are by its thickness whichever way the ray goes: a ray along
   its depth takes a hundred steps where the section's own chord along the ray would give its far side in a few.
   Not taken here (the pass's hot loop: its cost is by how many places its code is inlined at, Stage 172).
-- **A strong pour is dear on the GPU** (the user, at the sign-off: "GPU cost after landing", a stage of its own): 37 ms a frame while a hand pours a full bottle in its five seconds, and
+- **A strong pour is dear on the GPU** (closed by Stage 207, `docs/TDD_207_POUR_SEARCH.md`: it was the hand's search
+  for its tilt, on the CPU, 30 ms a frame; a pouring frame 14.7 ms now) (the user, at the sign-off: "GPU cost after landing", a stage of its own): 37 ms a frame while a hand pours a full bottle in its five seconds, and
   92 to 115 ms a frame under a command's hold at a steep tilt, on the stage as it was before this rework as much as
   after it (above). Not looked into further here: which body's pixels start again at every frame while a vessel
   takes a strong stream, and why they cost so much, is the next thing to find (the cost play's `pour` and `rest`

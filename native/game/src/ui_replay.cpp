@@ -489,8 +489,8 @@ bool ScreenReplay::step() {
 		} else {
 			if (lab_line_[at_] != 0) {
 				recorded_.emplace_back(at_, records_[at_]);
-				if (kind == "mark") {
-					ui_->mark_journal();
+				if (kind == "mark" && !r.contains("by")) {
+					ui_->mark_journal(); // (a host's; Stage 205: a submission's the replaying screen's own press makes)
 				}
 			} else if (kind == "in") {
 				if (r.contains("p")) {

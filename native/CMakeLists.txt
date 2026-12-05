@@ -431,10 +431,28 @@ if(CHEM_BUILD_TESTS)
     # (Stage 186, GAME_SPEC §18: D5) a play recorded through the screen as a journal, then replayed by chem_tool: every
     # record reproduced (Stage 200, D9: and through a screen, from its inputs and frames); the cost play's first 900 frames: the bench set up, the bottle carried, poured by hand (a journal made each time: one across builds is advisory, so none is kept as a golden)
     add_test(NAME chem_tool_replay COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" record ../../data/benches/lab.json ../../data/plays/cost.json journal_cost.jsonl --frames 900 && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl && \"$<TARGET_FILE:chem_tool>\" replay journal_cost.jsonl --screen")
+    # (Stage 205, GAME_SPEC §18: D10) the cost play's first 900 frames through a screen, then the notebook's "submit": its
+    # bundle a zip any reader opens (unzip -t), verified by replay (its manifest, its journal to its mark, its files made again)
+    add_test(NAME chem_tool_submission COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" submit ../../data/benches/lab.json ../../data/plays/cost.json submission_cost.zip --frames 900 && unzip -tq submission_cost.zip && \"$<TARGET_FILE:chem_tool>\" submission submission_cost.zip")
     # (Stage 198) a session's lab as a bench before it runs (Lab::bench): the demo's first two commands in its setup
     add_test(NAME chem_tool_bench_out COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" run ../../data/sessions/demo.json --quiet --bench demo_arranged.json && grep -q '\"tip\"' demo_arranged.json && grep -q '\"setup\"' demo_arranged.json")
     # (Stage 199) every experiment of the catalogue checked and opened (chem_tool verify --static); one played in its three modes
     add_test(NAME chem_tool_verify COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify --static --catalogue ../../data/experiments.json && \"$<TARGET_FILE:chem_tool>\" verify dilution --catalogue ../../data/experiments.json")
+    # (Stage 204) each experiment's strict run held to its golden record (bench/verify/ID.jsonl): 0 the same digest for
+    # digest, 3 a digest moved with every reading within its resolution (the outcome as it was); the long tier's
+    file(READ "${CHEM_REPO_ROOT}/data/experiments.json" CHEM_EXPERIMENTS_JSON)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CHEM_REPO_ROOT}/data/experiments.json")
+    string(JSON chem_experiments_n LENGTH "${CHEM_EXPERIMENTS_JSON}" experiments)
+    math(EXPR chem_experiments_last "${chem_experiments_n} - 1")
+    foreach(k RANGE ${chem_experiments_last})
+        string(JSON chem_experiment_id GET "${CHEM_EXPERIMENTS_JSON}" experiments ${k} id)
+        string(JSON chem_experiment_tutorial ERROR_VARIABLE chem_no_tutorial TYPE "${CHEM_EXPERIMENTS_JSON}" experiments ${k} tutorial)
+        if(chem_no_tutorial OR chem_experiment_tutorial STREQUAL "NULL")
+            continue()
+        endif()
+        add_test(NAME verify_golden.${chem_experiment_id} COMMAND sh -c "\"$<TARGET_FILE:chem_tool>\" verify ${chem_experiment_id} --catalogue ../../data/experiments.json --check ../../bench/verify; c=$?; [ $c = 0 ] || [ $c = 3 ]")
+        set_property(TEST verify_golden.${chem_experiment_id} APPEND PROPERTY LABELS "reads:bench/verify" "reads:data")
+    endforeach()
     # the demo, played through the C API with every invariant on every step,
     # reproduces its golden record digest for digest (GAME_SPEC §18: D4)
     # (The demo session against its record: lab_tests.demo_record, Stage 68, which plays it once for the gates, every

@@ -3,3 +3,4 @@
 [node name="Main" type="ChemLab"]
 journals_folder = "user://journals"
 resume_path = "user://resume.json"
+settings_path = "user://settings.json"

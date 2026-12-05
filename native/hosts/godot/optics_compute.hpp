@@ -31,7 +31,7 @@ public:
 	OpticsCompute(const OpticsCompute &) = delete;
 	OpticsCompute &operator=(const OpticsCompute &) = delete;
 
-	static constexpr int PASS_COUNT = 8;
+	static constexpr int PASS_COUNT = 10;
 	// Builds the passes from the per-pixel source; false (and why) where there is no RenderingDevice (the headless and
 	// Compatibility renderers) or no source. (Stage 197) The passes compile on threads of their own (Metal's compile
 	// of a pass is minutes when its cache has not the source, and Godot's Metal driver keeps no pipeline cache), so the
@@ -81,7 +81,7 @@ private:
 	// (and, Stage 42, a view's change: what the pixels show and hold carried from one view to another)
 	// (Stage 90: the meter and the exposure; Stage 114: the beams' and the corners' passes compiled with OPTICS_GROUPS, run
 	// only while a body stands in another)
-	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, PASSES = 8 };
+	enum Pass : int { SCREEN = 0, BEAMS = 1, CORNERS = 2, RESAMPLE = 3, METER = 4, EXPOSE = 5, BEAMS_GROUPS = 6, CORNERS_GROUPS = 7, BEAMS_LEAN = 8, BEAMS_GROUPS_LEAN = 9, PASSES = 10 }; // (Stage 201: the lean two)
 	struct Params {
 		int32_t frame, parity;
 		float budget, pixels;
@@ -93,7 +93,9 @@ private:
 		int32_t mode;
 		float level; // (Stage 90) the room's light level (1: its full light)
 		int32_t rect; // (Stage 96) which of the frame's rectangles the pass is over (the beams' pass)
+		int32_t listed; // (Stage 201) the beams' full pass over the pixels the lean pass left (1), not a rectangle (0)
 		int32_t plain; // (Stage 197) the screen's pass takes the beams' pixels too (their passes still compiling)
+		int32_t pad[3]; // (a push constant's size a multiple of 16 bytes)
 	};
 	godot::RID anchor_[4];
 	godot::RID whole_; // what the room showed at 1x, when last seen whole (Stage 42)
@@ -140,6 +142,10 @@ private:
 	// first RECTS_MOST of them: a pixel in two is stepped by the first that holds it
 	static constexpr int RECTS_MOST = 1024;
 	godot::RID rects_;
+	// (Stage 201) the pixels the lean pass left to the full pass, packed: two lists (the passes without groups, from the
+	// front; with them, from the back), each with its dispatch's arguments (groups, 1, 1, how many)
+	static constexpr int LEFT_MOST = WIDTH * HEIGHT;
+	godot::RID left_;
 	godot::RID state_[4];
 	godot::RID shown_;
 	godot::Ref<godot::Texture2DRD> shown_texture_;

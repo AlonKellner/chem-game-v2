@@ -1,5 +1,6 @@
 // The lab journal and its replay (Stage 186, GAME_SPEC §13.9, docs/TDD_186_JOURNAL.md; D5)
 #include "lab/journal.hpp"
+#include "lab/reasons.hpp"
 
 #include "lab/schema.hpp"
 #include "lab/sha256.hpp"
@@ -96,8 +97,47 @@ void Journal::set_digest_every(int64_t ticks) {
 	digest_every_ = ticks;
 }
 
-void Journal::command(std::string_view text, bool ok, const Lab &lab) {
+void Journal::commanding(std::string_view text, const Lab &lab) {
+	std::vector<ProcedureEntry::Held> held = procedure_reads(text) ? procedure_held(text, lab) : std::vector<ProcedureEntry::Held>{};
 	const std::lock_guard<std::mutex> hold(mutex_);
+	commanding_ticks_ = lab.ticks();
+	commanding_held_ = std::move(held);
+}
+
+void Journal::clear_procedure() {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	procedure_.clear();
+}
+
+std::vector<ProcedureEntry> Journal::procedure() const {
+	const std::lock_guard<std::mutex> hold(mutex_);
+	return procedure_;
+}
+
+void Journal::command(std::string_view text, bool ok, const Lab &lab) {
+	// (Stage 205) the procedure's entry: its vessels read again, after
+	ProcedureEntry entry;
+	entry.command = std::string(text);
+	entry.ok = ok;
+	if (!ok) {
+		const std::optional<Reason> why = lab.refusal();
+		entry.reason = why ? say_of(*why) : std::string();
+	}
+	std::vector<ProcedureEntry::Held> after = commanding_held_.empty() ? std::vector<ProcedureEntry::Held>{} : procedure_held(text, lab);
+	const std::lock_guard<std::mutex> hold(mutex_);
+	entry.ticks = commanding_ticks_ >= 0 ? commanding_ticks_ : lab.ticks();
+	entry.held = std::move(commanding_held_);
+	for (ProcedureEntry::Held &h : entry.held) {
+		for (const ProcedureEntry::Held &a : after) {
+			if (a.item == h.item) {
+				h.after_g = a.before_g;
+				h.after_ml = a.before_ml;
+			}
+		}
+	}
+	commanding_held_.clear();
+	commanding_ticks_ = -1;
+	procedure_add(procedure_, std::move(entry));
 	const int64_t now = lab.ticks();
 	const bool digested = !ok || digest_every_ <= 0 || digested_at_ < 0 || now - digested_at_ >= digest_every_ || now < digested_at_;
 	json r{ { "r", "cmd" } };
@@ -160,10 +200,14 @@ void Journal::paced(int64_t step_ticks) {
 	line(json{ { "r", "pace" }, { "step_ticks", step_ticks } }.dump());
 }
 
-void Journal::guided(const std::vector<double> &limits) {
+void Journal::guided(const std::vector<double> &limits, double gas) {
 	const std::lock_guard<std::mutex> hold(mutex_);
 	flush_run();
-	line(json{ { "r", "guide" }, { "limits", limits } }.dump());
+	json r{ { "r", "guide" }, { "limits", limits } };
+	if (gas >= 0.0) {
+		r["gas"] = gas; // (Stage 195)
+	}
+	line(r.dump());
 }
 
 void Journal::failed(std::string_view why) {
@@ -176,6 +220,9 @@ void Journal::opened(const Lab &lab, std::string_view why) {
 	json r{ { "r", "open" }, { "why", std::string(why) }, { "ticks", lab.ticks() }, { "save", lab.save() }, { "digest", lab.digest() } };
 	const std::lock_guard<std::mutex> hold(mutex_);
 	digested_at_ = lab.ticks();
+	if (why == "open" || why == "choose" || why == "reset") {
+		procedure_.clear(); // (Stage 205: another lab's procedure begins)
+	}
 	flush_run();
 	flush_frames(); // (Stage 200: a screen replay places it after the frames before it)
 	line(r.dump());
@@ -196,8 +243,11 @@ void Journal::checkpoint(const Lab &lab, std::string_view screen, std::string_vi
 	line(r.dump());
 }
 
-void Journal::mark(const Lab &lab) {
+void Journal::mark(const Lab &lab, std::string_view by) {
 	json r{ { "r", "mark" }, { "digest", lab.digest() }, { "save_sha256", sha256_of(lab.save()) } };
+	if (!by.empty()) {
+		r["by"] = by; // (Stage 205) "submit": the notebook's, which a replaying screen makes itself
+	}
 	const std::lock_guard<std::mutex> hold(mutex_);
 	flush_run();
 	flush_frames();
@@ -377,7 +427,7 @@ bool Replay::apply(size_t n) {
 		if (l.size() != 10) {
 			return differs(n, "the guide's limits are not ten");
 		}
-		lab_->set_guide_limits(l[0], l[1], l[2], l[3], l[4], l[5], static_cast<int>(l[6]), l[7], l[8], l[9]);
+		lab_->set_guide_limits(l[0], l[1], l[2], l[3], l[4], l[5], static_cast<int>(l[6]), l[7], l[8], l[9], r.contains("gas") ? r.at("gas").get<double>() : -1.0);
 		return true;
 	}
 	if (kind == "fail") {

@@ -61,6 +61,10 @@ auto Ui::Impl::screen_work() const -> json {
 		chosen.push_back(id(selected));
 	}
 	out["selection"] = chosen;
+	const std::vector<ProcedureEntry> steps = procedure();
+	if (!steps.empty()) {
+		out["procedure"] = json::parse(procedure_json(steps)); // (Stage 205)
+	}
 	return out;
 }
 
@@ -156,7 +160,21 @@ auto Ui::Impl::set_screen_work(const json &w, std::unique_ptr<Lab> placed, std::
 	}
 	refresh();
 	follow();
+	// (Stage 205) the procedure: what was done before, the journal's own from here on (a journal's are this lab's no more)
+	procedure_kept.clear();
+	if (w.contains("procedure")) {
+		std::string no;
+		procedure_from_json(w.at("procedure").dump(), procedure_kept, no);
+	}
+	if (journal) {
+		journal->clear_procedure();
+	}
 	return true;
+}
+
+std::vector<ProcedureEntry> Ui::procedure() const {
+	impl_->collect();
+	return impl_->procedure();
 }
 
 std::string Ui::screen_work() const {
