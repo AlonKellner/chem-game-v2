@@ -27,7 +27,7 @@ BUILD_CORE := native/build-core
 BUILD_EXT := native/build
 BUILD_ASAN := native/build-asan
 
-.PHONY: ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check schema screenshots
+.PHONY: ci-compare asan-run core-run core-config lab-tests chem-tests chem-tool land land-check pre-land play-ready cov-build impact-map pictures pass-cost prism prism-shots core check quick gate-clear-cache native native-debug native-asan asan-build asan-gate ctest gates gate gates-full test run godot-data demo demo-bench sessions sessions-check verify-check verify-record schema screenshots
 
 # ---------------------------------------------------------------- native (C++)
 # The three trees (docs/WORKFLOW.md):
@@ -227,6 +227,21 @@ sessions: core
 		tail -1 $(BUILD_CORE)/session_$$n.txt; done
 	@tools/merge_golden.sh --clear # (Stage 118: a merge's mark, its records made; each record's measured results
 	# beside it, bench/sessions/NAME.results.txt, what a merge's re-record is held to, tools/land.py)
+# (Stage 204, GAME_SPEC §13.7, A golden record) each experiment's strict run against its golden record
+# (bench/verify/ID.jsonl, its readings beside it): a digest that moved with every reading within its resolution is the
+# outcome as it was (it passes); a reading beyond it is a change in behaviour. In ctest: verify_golden.ID (long tier).
+verify-check: core
+	@$(BUILD_CORE)/chem_tool verify --check bench/verify > $(BUILD_CORE)/verify_check.txt 2>&1; c=$$?; \
+		grep -v '^ok ' $(BUILD_CORE)/verify_check.txt; [ $$c = 0 ] || [ $$c = 3 ]
+# the records made again: where one moved beyond its readings' resolutions, only once the user approved (APPROVED=1);
+# an experiment with no record yet is recorded
+verify-record: core
+	@mkdir -p bench/verify; $(BUILD_CORE)/chem_tool verify --check bench/verify > $(BUILD_CORE)/verify_check.txt 2>&1; \
+		grep -v '^ok \|^golden ' $(BUILD_CORE)/verify_check.txt; \
+		if grep -q '^MOVED' $(BUILD_CORE)/verify_check.txt && [ "$(APPROVED)" != 1 ]; then \
+			echo "!! an experiment's reading moved beyond its resolution: make verify-record APPROVED=1, only after the user approved the change in behaviour"; exit 1; fi; \
+		$(BUILD_CORE)/chem_tool verify --record bench/verify > $(BUILD_CORE)/verify_record.txt 2>&1; c=$$?; \
+		grep -v '^ok \|^recorded ' $(BUILD_CORE)/verify_record.txt; [ $$c = 0 ]
 
 # ------------------------------------------------------------------ the Godot host
 test: native

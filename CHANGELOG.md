@@ -1,5 +1,15 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 204; an experiment's golden record)
+
+- `docs/TDD_204_GOLDEN_RECORD.md` (GAME_SPEC §13.7, A golden record; the roadmap's T-ED-2, its last part; R-ED-5). No
+  behaviour changes: every digest, session record and format as it was.
+- **Each experiment's strict run kept** (`bench/verify/ID.jsonl`, its readings beside it): after each tutorial step
+  its digest and what instruments read, last the report's truths and answers. Held to by its readings: a digest moved
+  with every reading within its resolution is the outcome as it was; a reading beyond it is a change in behaviour.
+- `chem_tool verify --record DIR | --check DIR`; ctest `verify_golden.ID` (the long tier); `make verify-check`,
+  `make verify-record` (`APPROVED=1` where a reading moved beyond its resolution); `bench/verify/*.jsonl merge=keep`.
+
 ## 0.203.0 (2026-12-05, Stage 203; a report's answer from the notebook, the lints, the unknowns' sweep)
 
 - `docs/TDD_203_UNKNOWNS.md` (GAME_SPEC §13.7, A report's answer, The lints, The unknowns' sweep; the roadmap's T-ED-2;

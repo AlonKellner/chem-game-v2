@@ -26,15 +26,18 @@ std::optional<std::string> read_file(const std::filesystem::path &path) {
 
 } // namespace
 
-// verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--wait S] [--json]: each
-// experiment named (all of the catalogue's without one) verified; (Stage 203) --unknowns: its unknowns swept, each point
-// played strict (alone, unless --modes is given too); a line each, or the result as JSON. 0: every one passed; 1: one
-// failed; 2: the catalogue or the arguments refused.
+// verify [ID...] [--catalogue FILE] [--modes strict,person,free | --static] [--unknowns] [--record DIR | --check DIR] [--wait S]
+// [--json]: each experiment named (all of the catalogue's without one) verified; (Stage 203) --unknowns: its unknowns swept, each point
+// played strict (alone, unless --modes is given too); (Stage 204) --record DIR: the strict run's golden record written
+// (DIR/ID.jsonl, DIR/ID.readings.jsonl); --check DIR: held to it. A line each, or the result as JSON. 0: every one
+// passed (and its record the same, digest for digest); 3: a record's digest moved, every reading within its resolution;
+// 1: one failed, or a reading moved beyond its resolution; 2: the catalogue or the arguments refused.
 int verify(int argc, char **argv) {
 	std::string catalogue_path = "data/experiments.json";
 	std::vector<std::string> ids;
 	lab::VerifyOptions options;
 	bool as_json = false, modes_given = false;
+	std::string record_dir, check_dir;
 	for (int i = 0; i < argc; ++i) {
 		if (std::strcmp(argv[i], "--catalogue") == 0 && i + 1 < argc) {
 			catalogue_path = argv[++i];
@@ -58,6 +61,10 @@ int verify(int argc, char **argv) {
 			options.wait_s = std::atof(argv[++i]);
 		} else if (std::strcmp(argv[i], "--static") == 0) {
 			options.modes.clear(); // (its files checked and opened, nothing played)
+		} else if ((std::strcmp(argv[i], "--record") == 0 || std::strcmp(argv[i], "--check") == 0) && i + 1 < argc) {
+			(argv[i][2] == 'r' ? record_dir : check_dir) = argv[i + 1];
+			++i;
+			options.record = true;
 		} else if (std::strcmp(argv[i], "--unknowns") == 0) {
 			options.unknowns = true;
 		} else if (std::strcmp(argv[i], "--json") == 0) {
@@ -72,6 +79,13 @@ int verify(int argc, char **argv) {
 	if (options.unknowns && !modes_given) {
 		options.modes.clear(); // (the sweep alone)
 	}
+	if (options.record && !modes_given) {
+		options.modes = { lab::VerifyMode::Strict }; // (the golden record's run alone)
+	}
+	if (!record_dir.empty() && !check_dir.empty()) {
+		std::fprintf(stderr, "chem_tool verify: --record or --check, not both\n");
+		return 2;
+	}
 	const std::optional<std::string> catalogue = read_file(catalogue_path);
 	if (!catalogue) {
 		std::fprintf(stderr, "chem_tool verify: cannot read the catalogue %s\n", catalogue_path.c_str());
@@ -85,6 +99,34 @@ int verify(int argc, char **argv) {
 		return 2;
 	}
 	bool ok = true;
+	int golden = 0; // (Stage 204) 3 where a record's digest moved within its readings' resolutions
+	for (const lab::Verified &v : verified) {
+		for (const lab::VerifyRun &r : v.runs) {
+			if (r.mode != lab::VerifyMode::Strict || !r.point.empty() || !r.ok || r.digests.empty()) {
+				continue;
+			}
+			const std::filesystem::path digests = std::filesystem::path(record_dir.empty() ? check_dir : record_dir) / (v.id + ".jsonl");
+			std::filesystem::path readings = digests;
+			readings.replace_extension(".readings.jsonl");
+			if (!record_dir.empty()) {
+				std::ofstream(digests) << lab::golden_text(r.digests);
+				std::ofstream(readings) << lab::golden_text(r.readings);
+				std::printf("recorded   %s: %zu lines to %s\n", v.id.c_str(), r.digests.size(), digests.string().c_str());
+				continue;
+			}
+			const std::optional<std::string> d = read_file(digests), g = read_file(readings);
+			if (!d || !g) {
+				std::printf("NO RECORD  %s: %s\n", v.id.c_str(), digests.string().c_str());
+				ok = false;
+				continue;
+			}
+			std::string report;
+			const int status = lab::golden_compare(r, *d, *g, report);
+			std::printf("%-10s %s: %s\n", status == 0 ? "golden" : status == 3 ? "golden ~" : "MOVED", v.id.c_str(), report.c_str());
+			ok = ok && status != 1;
+			golden = status == 3 ? 3 : golden;
+		}
+	}
 	if (as_json) {
 		std::printf("%s\n", lab::verified_json(verified).c_str());
 	}
@@ -123,5 +165,5 @@ int verify(int argc, char **argv) {
 		}
 		std::fflush(stdout);
 	}
-	return ok ? 0 : 1;
+	return ok ? golden : 1;
 }
