@@ -206,6 +206,19 @@ public:
 	// ("how far to trust it", `trust:<id>`): the page queued for the host as an export (take_exports), in each of the
 	// export panel's document formats chosen (HTML where none is), trust_<id>.<format>
 	std::optional<doc::Document> trust_page(std::string_view id, std::string &why) const;
+	// (Stage 220, GAME_SPEC §13.11) The author's own catalogue (user://authored/experiments.json, its benches beside
+	// it, read by `read`): listed after the game's under "Yours", played and authored again; one whose id the game's
+	// catalogue holds is left out. An empty list is no entries.
+	bool authored(std::string_view catalogue_json, std::string &why, const std::function<std::optional<std::string>(const std::string &path)> &read = {});
+	// (Stage 220) The author mode: a new bench (id "") or the bench of the experiment of this id, authored, as the
+	// list's "author a new bench" and a row's "author" do; false, with the reason, for none such or one that is a scene
+	bool author(std::string_view id, std::string &why);
+	// whether the author mode is open, and the bench it authors (chem-bench/2, its file as it stands)
+	bool authoring() const;
+	std::string authored_bench() const;
+	// what "keep" made, once, for the host to write under user://authored/ (each file's name its path there:
+	// "experiments.json", "<name>/bench.json"); empty when nothing was kept since the last call
+	std::vector<exports::File> take_authored();
 	// (Stage 222) the catalogue's experiment of this id, its bench and its tutorial as text (none: no such experiment,
 	// or one without a tutorial): what the class's reference is played from
 	std::optional<std::pair<std::string, std::string>> experiment_files(std::string_view id) const;
@@ -388,6 +401,8 @@ public:
 	//   nm:<spectrophotometer>@<nm> (its slider)   nm:<spectrophotometer>:<+|->   blank:<spectrophotometer>
 	//   predict:<n> (the n-th prediction's field)   predict:make (Stage 55)
 	//   cell:<spectrophotometer> (its cell holder's switch)   cell:<spectrophotometer>:<+|-> (Stage 56)
+	//   menu:author:new (the list's "author a new bench")   menu:author:<id> (a row's "author", in sight)
+	//   author:name   author:keep   author:leave (the author's bar, in the clock's place while authoring) (Stage 220)
 	// false when it is not on the screen now.
 	bool locate(std::string_view what, float &x, float &y) const;
 

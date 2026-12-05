@@ -17,6 +17,45 @@
   - **Where it is**: `chem_tool trust [ID...] [--format html|md|tex|docx] [--out DIR]` (every experiment's page where
     none is named; ctest `chem_tool_trust`); in the game, the experiments' list's "how far to trust it" on each row,
     saved through the host's save in the export panel's document formats (HTML where none is chosen).
+## 0.225.1 (2026-12-05, Stage 220; the author mode: a bench arranged in the game and kept under a name)
+
+- `docs/TDD_220_AUTHOR_MODE.md` (GAME_SPEC §13.11 The author mode; §18 D14; the roadmap's T-ED-4 part 1, R-ED-1).
+  **Every digest, record and session as it was**: no lab behaviour moves; what is added is a form of the bench
+  written back, the screen's author mode, its palette and the files it keeps.
+  - **The items form** (`Lab::bench(why, BenchForm::items)`, `cg_lab_bench_items`, `chem_tool run --bench FILE
+    --items`): the commands taken before any time passed folded into the bench's items, in order (a take onto a
+    square, a take then a place, a place or a move: an item's spec and square); the first that cannot be stays in the
+    `setup` with every one after it. D14: opened, the same items at the same squares holding the same, written again
+    the same text, the digest the same where no copy was taken. `Lab::open` lets an item bear a supply's name.
+  - **The author mode**: "author a new bench" or "author" on any entry of the list; the clock held; after each
+    gesture the lab written as items and opened again (a gesture that would pass time refused: "arranging passes no
+    time"); a bench item dropped on the cabinet a supply, on the outbox or trash out of the file; "keep" under a
+    name, "leave" asking once when unkept.
+  - **The palette** (`data/palette.json`, `lab::palette`): every kind of item, every glassware size, and a jar of each
+    of 71 species (design values), offered as the bench's supplies (built with the bench: 0.08 s), the file keeping
+    only what was taken.
+  - **Kept** in `user://authored/<name>/bench.json` with the author's `experiments.json` (`cg_ui_take_authored`, the
+    Godot host's `keep_authored`), read at start (`cg_ui_authored`) and listed under "Yours", played and authored
+    again.
+  - A play's typed text may hold Enter, Backspace and Escape (`\n`, `\b`, `\u001b`); `data/plays/author.json`, the
+    author mode at a person's pace.
+## 0.225.0 (2026-12-05, Stage 225; every search a soft match: a part of a word, a slip or two of spelling)
+
+- `docs/TDD_225_SOFT_SEARCH.md` (GAME_SPEC §13.1 Search, §13.7). The user, 2026-12-05: "I want all search
+  capabilities in this game to be a fuzzy soft partial match, which will help with small changes and mistakes in
+  spelling." **Every digest, record and session as it was**: a search filters what the screen shows, and no session,
+  play or tutorial types into one.
+  - One matching for every search (`lab::search::matches`: Supplies, Storage, the experiments' list, the author's
+    palette). A typed word matches a keyword it starts (as before); one it lies within, three characters or more from
+    a letter; or one a slip or two of spelling from its start, its first letter as typed (a letter in, out, changed,
+    two neighbours swapped: one slip from five characters, two from eight).
+  - A word under five characters or with a digit in it has no slips: "titr" met "litres" and "nitrate" with one; a
+    capacity or a formula is meant as typed ("250ml" no 200 mL flask, "h2so3" no sulfuric acid).
+  - The experiments' list ranks its rows, the nearest first (the user: "rank exact matches first in the experiments
+    list"): each word's nearest keyword summed (itself, one it starts, within one, a slip, two), the catalogue's
+    order among equals; "cell" the galvanic cell before Torricelli's barometer. Supplies and Storage keep their order.
+  - Its cost a frame 36-76 µs over the demo's 50 supplies,
+    against 1.9 ms for their keywords (unchanged).
 ## 0.222.2 (2026-12-05, Stage 215; one surface from a drop to a level, and a round-bottomed flask)
 
 - `docs/TDD_215_ONE_SURFACE.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape from a drop to a level). **No behaviour

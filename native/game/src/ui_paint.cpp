@@ -479,10 +479,14 @@ auto Ui::Impl::paint_speed() -> void {
 }
 
 auto Ui::Impl::paint_screen_own() -> void {
-	button(pause_rect(), paused ? "play" : "pause", paused);
-	paint_speed();
-	button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
-	button(reset_rect(), "reset");
+	if (author.on) {
+		paint_author(); // (Stage 220) the author's bar in the clock's place: the clock is held
+	} else {
+		button(pause_rect(), paused ? "play" : "pause", paused);
+		paint_speed();
+		button(check_rect(), check_every_step ? "check every step: on" : "check every step: off", check_every_step);
+		button(reset_rect(), "reset");
+	}
 	if (zoomed()) {
 		button(view_rect(), text_of("%.1fx: whole", vw.scale), false, 15); // back to all of the room (Stage 42)
 	}

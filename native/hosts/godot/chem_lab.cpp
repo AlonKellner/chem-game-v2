@@ -221,6 +221,17 @@ const char *ChemLab::read_beside_catalogue(void *user, const char *path) {
 	return self->read_.get_data();
 }
 
+// (Stage 220) a file of the author's own catalogue, from user://authored/ (borrowed until the next)
+const char *ChemLab::read_authored(void *user, const char *path) {
+	ChemLab *self = static_cast<ChemLab *>(user);
+	const godot::String text = godot::FileAccess::get_file_as_string(self->authored_folder_.path_join(godot::String::utf8(path)));
+	if (text.is_empty()) {
+		return nullptr;
+	}
+	self->read_ = text.utf8();
+	return self->read_.get_data();
+}
+
 // (Stage 200) a kept journal watched: the screen shown is the replay's until its bar's "back"
 void ChemLab::open_replay(const godot::String &name) {
 	if (replay_ != nullptr || journals_folder_.is_empty()) {
@@ -578,6 +589,14 @@ void ChemLab::_ready() {
 			godot::UtilityFunctions::push_error("ChemLab: the experiments ", experiments_path_, ": ", catalogue.is_empty() ? godot::String("cannot be read") : godot::String::utf8(cg_last_error()));
 		}
 	}
+	// (Stage 220) the benches the player authored and kept, listed after the game's under "Yours"
+	const godot::String authored = authored_folder_.path_join("experiments.json");
+	if (godot::FileAccess::file_exists(authored)) {
+		const godot::String catalogue = godot::FileAccess::get_file_as_string(authored);
+		if (cg_ui_authored(ui_, catalogue.utf8().get_data(), &ChemLab::read_authored, this) != CG_OK) {
+			godot::UtilityFunctions::push_warning("ChemLab: the authored benches ", authored, ": ", godot::String::utf8(cg_last_error()));
+		}
+	}
 	// progress kept from an earlier run (Stage 55)
 	if (!progress_path_.is_empty() && godot::FileAccess::file_exists(progress_path_)) {
 		const godot::String kept = godot::FileAccess::get_file_as_string(progress_path_);
@@ -717,6 +736,7 @@ void ChemLab::_process(double delta) {
 		keep_pictures();
 		keep_export();
 		keep_exports();
+		keep_authored(); // (Stage 220)
 		keep_journal(); // (Stage 186)
 		keep_submission(); // (Stage 205)
 		// (Stage 200) the journal's question answered; a replay chosen in the menu's list
@@ -1024,6 +1044,31 @@ void ChemLab::write_exports(const godot::String &folder) {
 	to_write_.clear();
 }
 
+// (Stage 220, GAME_SPEC §13.11) what the author mode's "keep" made: each file written under user://authored/ by its
+// name there (the catalogue, and the bench in its own folder)
+void ChemLab::keep_authored() {
+	cg_exports set{};
+	set.size = sizeof set;
+	if (ui_ == nullptr || cg_ui_take_authored(ui_, &set) != CG_OK || set.count == 0) {
+		return;
+	}
+	for (int32_t i = 0; i < set.count; ++i) {
+		const godot::String path = authored_folder_.path_join(godot::String::utf8(set.files[i].name));
+		godot::DirAccess::make_dir_recursive_absolute(path.get_base_dir());
+		const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(path, godot::FileAccess::WRITE);
+		if (file.is_null()) {
+			godot::UtilityFunctions::push_error("ChemLab: the authored bench could not be written to ", path);
+			return;
+		}
+		godot::PackedByteArray bytes;
+		bytes.resize(set.files[i].text_size);
+		std::memcpy(bytes.ptrw(), set.files[i].text, static_cast<size_t>(set.files[i].text_size));
+		file->store_buffer(bytes);
+		file->close();
+	}
+	godot::UtilityFunctions::print("ChemLab: kept in ", godot::ProjectSettings::get_singleton()->globalize_path(authored_folder_));
+}
+
 // (Stage 205, GAME_SPEC §13.9, §18 D10) the notebook's "submit": the journal as written to its mark (this run's whole
 // file), bundled with the files made at the press, saved where the player says (else user://submissions/<time>.zip)
 void ChemLab::keep_submission() {
@@ -1097,6 +1142,7 @@ void ChemLab::frame(double seconds) {
 		cg_ui_set_threaded(ui_, threaded_ ? 1 : 0, thread_most());
 		keep_export();
 		keep_exports();
+		keep_authored(); // (Stage 220)
 		keep_journal(); // (Stage 186)
 		keep_submission(); // (Stage 205)
 		keep_class(); // (Stage 218)

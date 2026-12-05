@@ -325,14 +325,14 @@ const char *cg_lab_save(cg_lab *lab) {
 	}
 }
 
-const char *cg_lab_bench(cg_lab *lab) {
+static const char *written_bench(cg_lab *lab, lab::Lab::BenchForm form, const char *call) {
 	if (lab == nullptr) {
-		fail(CG_ERR_INVALID_ARGUMENT, "cg_lab_bench: null lab");
+		fail(CG_ERR_INVALID_ARGUMENT, (std::string(call) + ": null lab").c_str());
 		return nullptr;
 	}
 	try {
 		std::string why;
-		std::string written = lab->lab->bench(why);
+		std::string written = lab->lab->bench(why, form);
 		if (written.empty()) {
 			fail(CG_ERR_REFUSED, why.c_str());
 			return nullptr;
@@ -343,6 +343,15 @@ const char *cg_lab_bench(cg_lab *lab) {
 		fail(CG_ERR_INTERNAL, e.what());
 		return nullptr;
 	}
+}
+
+const char *cg_lab_bench(cg_lab *lab) {
+	return written_bench(lab, lab::Lab::BenchForm::commands, "cg_lab_bench");
+}
+
+// (Stage 220, GAME_SPEC §13.11) the items form
+const char *cg_lab_bench_items(cg_lab *lab) {
+	return written_bench(lab, lab::Lab::BenchForm::items, "cg_lab_bench_items");
 }
 
 cg_lab *cg_lab_load(const char *save_json) {
@@ -943,6 +952,54 @@ cg_status hand_out(cg_ui *ui, std::vector<lab::exports::File> files, cg_exports 
 }
 
 } // namespace
+
+// (Stage 220, GAME_SPEC §13.11) the author mode
+cg_status cg_ui_authored(cg_ui *ui, const char *catalogue_json, cg_read_file read, void *user) {
+	if (ui == nullptr || catalogue_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_authored: null argument");
+	}
+	try {
+		std::string why;
+		std::function<std::optional<std::string>(const std::string &)> reader;
+		if (read != nullptr) {
+			reader = [&](const std::string &path) -> std::optional<std::string> {
+				const char *text = read(user, path.c_str());
+				return text != nullptr ? std::optional<std::string>(text) : std::nullopt;
+			};
+		}
+		return ui->ui->authored(catalogue_json, why, reader) ? CG_OK : fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+cg_status cg_ui_author(cg_ui *ui, const char *id) {
+	if (ui == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_author: null ui");
+	}
+	try {
+		std::string why;
+		return ui->ui->author(id == nullptr ? "" : id, why) ? CG_OK : fail(CG_ERR_REFUSED, why.c_str());
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
+const char *cg_ui_authored_bench(cg_ui *ui) {
+	if (ui == nullptr) {
+		return "";
+	}
+	ui->text = ui->ui->authored_bench();
+	return ui->text.c_str();
+}
+
+cg_status cg_ui_take_authored(cg_ui *ui, cg_exports *out) {
+	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_take_authored: null ui or out, or an out of another size");
+	}
+	return hand_out(ui, ui->ui->take_authored(), out);
+}
+
 
 cg_status cg_ui_exports(cg_ui *ui, cg_exports *out) {
 	if (ui == nullptr || out == nullptr || out->size < sizeof(cg_exports)) {

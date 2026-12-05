@@ -244,6 +244,81 @@ TEST_CASE("search: a query's words, in any order and case, each start a keyword 
 	CHECK(lab::search::matches("water", lab::search::keywords(hot, "Pure water")));
 }
 
+TEST_CASE("search: a typed word matches a keyword it starts, a part within it, or one a slip or two of spelling from its start; a word with a digit as typed (Stage 225)") {
+	using lab::search::edits_to_a_start;
+	using lab::search::slips_allowed;
+	using lab::search::word_matches;
+	// the fewest edits to a start: put in, taken out, changed, two neighbours swapped
+	CHECK(edits_to_a_start("beaker", "beaker", 2) == 0);
+	CHECK(edits_to_a_start("beak", "beaker", 2) == 0);
+	CHECK(edits_to_a_start("beakr", "beaker", 2) == 1);
+	CHECK(edits_to_a_start("baeker", "beaker", 2) == 1); // (a swap is one)
+	CHECK(edits_to_a_start("beakker", "beaker", 2) == 1);
+	CHECK(edits_to_a_start("sulphate", "sulfate", 2) == 2);
+	CHECK(edits_to_a_start("zzzzzz", "beaker", 2) == 3); // (past the most: most + 1)
+	CHECK(edits_to_a_start("beaker", "", 1) == 2);
+	// the slips allowed: none under five characters or with a digit, one to seven, two beyond
+	CHECK(slips_allowed("hot") == 0);
+	CHECK(slips_allowed("salt") == 0); // (four letters and a slip meet too many words)
+	CHECK(slips_allowed("beakr") == 1);
+	CHECK(slips_allowed("conical") == 1);
+	CHECK(slips_allowed("sulphate") == 2);
+	CHECK(slips_allowed("250ml") == 0);
+	CHECK(slips_allowed("h2so3") == 0);
+	// a start, a part (three characters from a letter), a slip
+	CHECK(word_matches("con", "conical"));
+	CHECK(word_matches("sulf", "bisulfate"));
+	CHECK(word_matches("so4", "h2so4"));
+	CHECK_FALSE(word_matches("ul", "sulfate")); // (a part of two is too little)
+	CHECK_FALSE(word_matches("50ml", "250ml")); // (a number's part is another number)
+	CHECK(word_matches("conicl", "conical"));
+	CHECK(word_matches("aluminum", "aluminium"));
+	CHECK(word_matches("sulphuric", "sulfuric"));
+	CHECK(word_matches("phenolpthalein", "phenolphthalein"));
+	CHECK_FALSE(word_matches("hit", "hot")); // (three letters: as typed)
+	CHECK_FALSE(word_matches("titr", "litres")); // (four letters: as typed)
+	CHECK_FALSE(word_matches("veaker", "beaker")); // (its first letter as typed)
+	CHECK_FALSE(word_matches("250ml", "200ml"));
+	CHECK_FALSE(word_matches("h2so3", "h2so4"));
+	CHECK_FALSE(word_matches("beaker", "flask"));
+	// how near: the keyword itself, one it starts, one it lies within, a slip, two slips
+	using lab::search::word_rank;
+	CHECK(word_rank("cell", "cell") == 0);
+	CHECK(word_rank("cell", "cells") == 1);
+	CHECK(word_rank("cell", "torricelli") == 2);
+	CHECK(word_rank("beakr", "beaker") == 3);
+	CHECK(word_rank("sulphate", "sulfate") == 4);
+	CHECK(word_rank("beaker", "flask") == -1);
+	// a query's: each word's nearest, summed; a word matching none, -1
+	using lab::search::rank;
+	CHECK(rank("", { "beaker" }) == 0);
+	CHECK(rank("cell", { "torricelli", "cell" }) == 0);
+	CHECK(rank("cell beakr", { "torricelli", "beaker" }) == 5);
+	CHECK(rank("cell flask", { "torricelli", "beaker" }) == -1);
+}
+
+TEST_CASE("search: Supplies found with a word misspelt or in part, what it finds as the word spelt right (Stage 225)") {
+	auto l = bench();
+	const lab::LabView v = l->view();
+	CHECK(found(v, "beakr") == found(v, "beaker"));
+	CHECK(found(v, "BAEKER") == found(v, "beaker"));
+	CHECK(found(v, "conicl flaks") == std::vector<std::string>{ "flask" });
+	CHECK(found(v, "flsk").empty()); // (four letters: as typed)
+	CHECK(found(v, "malachyte") == std::vector<std::string>{ "jar" });
+	CHECK(found(v, "sulphuric") == std::vector<std::string>{ "acid" });
+	CHECK(found(v, "aluminum") == std::vector<std::string>{ "aluminium_chloride" });
+	CHECK(found(v, "phenolpthalein") == found(v, "phenolphthalein"));
+	CHECK(found(v, "camra") == std::vector<std::string>{ "camera" });
+	const std::vector<std::string> chloride = found(v, "chloride");
+	CHECK(found(v, "chlorde") == chloride);
+	CHECK(found(v, "loride") == chloride); // (a part of a word)
+	// a number as typed: no 250 mL beaker is any other size
+	CHECK(found(v, "250 beaker") == std::vector<std::string>{ "beaker", "waste" });
+	CHECK(found(v, "hot").empty());
+	CHECK(found(v, "flask malachite").empty()); // (still every word, of one item)
+	CHECK(found(v, "zzqx").empty());
+}
+
 namespace {
 
 // a bench whose only supply is a beaker of water
