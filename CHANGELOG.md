@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 187; the frame's ray budget held to what a frame costs)
+## 0.198.1 (2026-12-05, Stage 187; the frame's ray budget held to what a frame costs)
 
 - `docs/TDD_187_GOVERNOR.md` (GAME_SPEC §12.3 The rays have a budget, §18 O34; the roadmap's T-GPU-4, GPU_QUALITY §4's
   governor; R-GPU-5). **Behaviour changes on the GPU only**: what each frame traces, not what the rays find; no digest,
