@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 220; the author mode: a bench arranged in the game and kept under a name)
+## 0.225.1 (2026-12-05, Stage 220; the author mode: a bench arranged in the game and kept under a name)
 
 - `docs/TDD_220_AUTHOR_MODE.md` (GAME_SPEC §13.11 The author mode; §18 D14; the roadmap's T-ED-4 part 1, R-ED-1).
   **Every digest, record and session as it was**: no lab behaviour moves; what is added is a form of the bench
