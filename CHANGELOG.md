@@ -1,5 +1,22 @@
 # GAME_SPEC version history
 
+## 0.225.0 (2026-12-05, Stage 225; every search a soft match: a part of a word, a slip or two of spelling)
+
+- `docs/TDD_225_SOFT_SEARCH.md` (GAME_SPEC §13.1 Search, §13.7). The user, 2026-12-05: "I want all search
+  capabilities in this game to be a fuzzy soft partial match, which will help with small changes and mistakes in
+  spelling." **Every digest, record and session as it was**: a search filters what the screen shows, and no session,
+  play or tutorial types into one.
+  - One matching for every search (`lab::search::matches`: Supplies, Storage, the experiments' list, the author's
+    palette). A typed word matches a keyword it starts (as before); one it lies within, three characters or more from
+    a letter; or one a slip or two of spelling from its start, its first letter as typed (a letter in, out, changed,
+    two neighbours swapped: one slip from five characters, two from eight).
+  - A word under five characters or with a digit in it has no slips: "titr" met "litres" and "nitrate" with one; a
+    capacity or a formula is meant as typed ("250ml" no 200 mL flask, "h2so3" no sulfuric acid).
+  - The experiments' list ranks its rows, the nearest first (the user: "rank exact matches first in the experiments
+    list"): each word's nearest keyword summed (itself, one it starts, within one, a slip, two), the catalogue's
+    order among equals; "cell" the galvanic cell before Torricelli's barometer. Supplies and Storage keep their order.
+  - Its cost a frame 36-76 µs over the demo's 50 supplies,
+    against 1.9 ms for their keywords (unchanged).
 ## 0.222.2 (2026-12-05, Stage 215; one surface from a drop to a level, and a round-bottomed flask)
 
 - `docs/TDD_215_ONE_SURFACE.md` (T-LIQ-9, R-LIQ-10; GAME_SPEC §11 One shape from a drop to a level). **No behaviour

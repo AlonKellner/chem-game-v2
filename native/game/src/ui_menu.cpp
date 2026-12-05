@@ -5,11 +5,16 @@ namespace lab {
 
 auto Ui::Impl::menu_filter() -> void {
 	menu_shown.clear();
+	std::vector<int> ranks(catalogue.size(), -1);
 	for (int k = 0; k < static_cast<int>(catalogue.size()); ++k) {
-		if (lab::search::matches(menu_query, catalogue[static_cast<size_t>(k)].words)) {
+		ranks[static_cast<size_t>(k)] = lab::search::rank(menu_query, catalogue[static_cast<size_t>(k)].words);
+		if (ranks[static_cast<size_t>(k)] >= 0) {
 			menu_shown.push_back(k);
 		}
 	}
+	// (Stage 225) the nearest first: a word spelt as a keyword before one that starts it, lies within it or slips from it;
+	// the catalogue's order among equals
+	std::stable_sort(menu_shown.begin(), menu_shown.end(), [&](int a, int b) { return ranks[static_cast<size_t>(a)] < ranks[static_cast<size_t>(b)]; });
 	menu_from = 0;
 }
 
