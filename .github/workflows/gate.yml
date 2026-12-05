@@ -1,8 +1,11 @@
-# (Stage 191, docs/WORKFLOW.md "CI") One gate on GitHub's runners: a tree built once on macOS, its ctest
-# entries planned in shards (tools/gate_cache.py: the result cache's skips, the measured costs, whole fixture
-# groups), each shard a runner of its own on a kit of the build, the Godot host's suite beside them, and one verdict:
-# the check `gate (<level>)`. The verdict merges the shards' results into the gate state (the result cache, the
-# measured costs) the next run starts from.
+# (Stage 191, docs/WORKFLOW.md "CI") One gate on GitHub's runners: a tree built once, its ctest entries planned in
+# shards (tools/gate_cache.py: the result cache's skips, the measured costs, whole fixture groups), each shard a
+# runner of its own on a kit of the build, the Godot host's suite beside them, and one verdict: the check
+# `gate (<level>)`. The verdict merges the shards' results into the gate state (the result cache, the measured costs)
+# the next run starts from.
+# (Stage 224) The release tree on Linux (20 runners at once, against macOS's 5): every entry but the Mac's
+# (tools/ci/mac_only.txt and the fixtures they set up, whose records hold the Mac's digests: `tools/remote.py share`),
+# and the Godot suite; the Mac's share built and run in one macOS job. The sanitizers' tree on macOS as before.
 #
 #   level commit: the fast tier (no entry over 10 s), at the commit gate's sampling (LAB_SPARSE=3)
 #   level full:   every release entry, at the merge gate's sampling (a land waits for it on the pre-land merge)
@@ -25,6 +28,9 @@ on:
       shards:
         type: number
         default: 4
+      linux-shards:
+        type: number
+        default: 8
       godot:
         type: boolean
         default: true
@@ -50,7 +56,9 @@ env:
   GATE_CACHE: ${{ inputs.cache && '1' || '0' }}
 
 jobs:
+  # ---- the sanitizers' tree: built and run on macOS
   build:
+    if: inputs.tree != 'core'
     runs-on: macos-26
     timeout-minutes: 120
     outputs:
@@ -113,7 +121,7 @@ jobs:
 
   shard:
     needs: build
-    if: needs.build.outputs.empty != 'true'
+    if: inputs.tree != 'core' && needs.build.outputs.empty != 'true'
     runs-on: macos-26
     timeout-minutes: 120
     strategy:
@@ -158,6 +166,181 @@ jobs:
             native/build-${{ inputs.tree }}/Testing/gate_cache_junit.xml
           retention-days: 7
 
+  # ---- (Stage 224) the release tree: the Linux share built, planned and sharded on Linux
+  build-linux:
+    if: inputs.tree == 'core'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+      empty: ${{ steps.plan.outputs.empty }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-linux
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ci/gate-state
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gate-state-${{ inputs.tree }}-${{ inputs.level }}-
+            gate-state-${{ inputs.tree }}-
+          enableCrossOsArchive: true
+      - uses: actions/download-artifact@v4
+        if: inputs.state-run != ''
+        with:
+          name: gate-state-${{ inputs.tree }}-full
+          run-id: ${{ inputs.state-run }}
+          github-token: ${{ github.token }}
+          path: .ci/gate-state
+      - name: build
+        run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          make core JOBS=4
+          ccache -s -d ~/.cache/chem-game-v2/ccache | head -12 || true
+      - uses: actions/cache/save@v4
+        if: inputs.save-ccache
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-linux-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: plan
+        id: plan
+        run: |
+          python3 -I tools/remote.py share linux native/build-core .ci/share.txt
+          . tools/ci/gate_env.sh core "${{ inputs.level }}"
+          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plan.json --shards ${{ inputs.linux-shards }} --cores 4"
+          python3 -I tools/ci.py shards .ci/plan.json >> "$GITHUB_OUTPUT"
+      - name: kit
+        run: |
+          tar -czf .ci/kit.tgz --exclude='*.o' --exclude='*.a' --exclude=CMakeFiles --exclude='.ninja_*' \
+            --exclude=compile_commands.json native/build-core .ci/plan.json .ci/share.txt
+          ls -la .ci/kit.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-${{ inputs.tree }}-${{ inputs.level }}
+          path: .ci/kit.tgz
+          retention-days: 3
+
+  shard-linux:
+    needs: build-linux
+    if: needs.build-linux.outputs.empty != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        index: ${{ fromJSON(needs.build-linux.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true  # (godot_api_matches_binary reads godot-cpp's extension_api-*.json)
+      - uses: ./.github/actions/setup-linux
+        with:
+          ccache: "false"
+      - uses: actions/download-artifact@v4
+        with:
+          name: kit-${{ inputs.tree }}-${{ inputs.level }}
+          path: .ci
+      - run: tar -xzf .ci/kit.tgz
+      - name: run
+        run: |
+          . tools/ci/gate_env.sh core "${{ inputs.level }}"
+          make -s "$RUN" GATE_ARGS="--plan .ci/plan.json --index ${{ matrix.index }} --results-out .ci/results/linux-${{ matrix.index }}.json"
+      - name: goldens unchanged
+        if: always()
+        run: |
+          d=$(git status --porcelain -- bench data)
+          [ -z "$d" ] || { echo "$d"; git diff --stat -- bench data; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ inputs.tree }}-${{ inputs.level }}-linux-${{ matrix.index }}
+          path: .ci/results
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs-${{ inputs.tree }}-${{ inputs.level }}-linux-${{ matrix.index }}
+          path: |
+            native/build-core/Testing/Temporary/LastTest*.log
+            native/build-core/Testing/gate_cache_junit.xml
+          retention-days: 7
+
+  # ---- (Stage 224) the release tree's Mac share (its records hold the Mac's digests): built and run in one job
+  macos:
+    if: inputs.tree == 'core'
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: ./.github/actions/setup-mac
+        with:
+          tree: core
+          save: ${{ inputs.save-ccache }}
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ci/gate-state
+          key: gate-state-${{ inputs.tree }}-${{ inputs.level }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gate-state-${{ inputs.tree }}-${{ inputs.level }}-
+            gate-state-${{ inputs.tree }}-
+          enableCrossOsArchive: true
+      - uses: actions/download-artifact@v4
+        if: inputs.state-run != ''
+        with:
+          name: gate-state-${{ inputs.tree }}-full
+          run-id: ${{ inputs.state-run }}
+          github-token: ${{ github.token }}
+          path: .ci/gate-state
+      - name: build
+        run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          make core
+      - uses: actions/cache/save@v4
+        if: env.CI_CCACHE_KEY != ''
+        with:
+          path: ~/Library/Caches/chem-game-v2/ccache
+          key: ${{ env.CI_CCACHE_KEY }}
+      - name: run
+        run: |
+          python3 -I tools/remote.py share macos native/build-core .ci/share.txt
+          . tools/ci/gate_env.sh core "${{ inputs.level }}"
+          mkdir -p .ci/plans .ci/results
+          make -s "$RUN" GATE_ARGS="$LIMITS --regex @.ci/share.txt --plan-out .ci/plans/macos.json --shards 1 --cores 3"
+          if python3 -I tools/ci.py shards .ci/plans/macos.json | grep -q '^empty=true'; then
+            echo "the Mac's share: every entry unchanged since it passed"
+          else
+            make -s "$RUN" GATE_ARGS="--plan .ci/plans/macos.json --index 0 --results-out .ci/results/macos.json"
+          fi
+      - name: goldens unchanged
+        if: always()
+        run: |
+          d=$(git status --porcelain -- bench data)
+          [ -z "$d" ] || { echo "$d"; git diff --stat -- bench data; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ inputs.tree }}-${{ inputs.level }}-macos
+          path: .ci/results
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plan-${{ inputs.tree }}-${{ inputs.level }}-macos
+          path: .ci/plans
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: logs-${{ inputs.tree }}-${{ inputs.level }}-macos
+          path: |
+            native/build-core/Testing/Temporary/LastTest*.log
+            native/build-core/Testing/gate_cache_junit.xml
+          retention-days: 7
+
   # (Stage 192) the Godot host's suite only when what it reads changed since it last passed (git's trees of what
   # the extension, the project and the suite are made of; not tools/, which neither make native nor the suite
   # reads): a marker in Actions' cache, looked up on Linux
@@ -182,41 +365,46 @@ jobs:
           lookup-only: true
           enableCrossOsArchive: true
 
+  # (Stage 224) on Linux, the extension on libstdc++ (Godot's own there; smoke.yml's Linux job); macOS's in smoke.yml
   godot:
     needs: godot-key
     if: needs.godot-key.outputs.hit != 'true'
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: ./.github/actions/setup-mac
+      - uses: ./.github/actions/setup-linux
         with:
-          tree: ext
-          save: ${{ inputs.save-ccache }}
+          libcxx: "false"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-ext-linux-${{ github.run_id }}
+          restore-keys: ccache-ext-linux-
       - name: Godot
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
-          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_macos.universal.zip"
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_linux.x86_64.zip"
           unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
           mkdir -p "$RUNNER_TEMP/bin"
-          ln -s "$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot" "$RUNNER_TEMP/bin/godot"
+          ln -s "$RUNNER_TEMP/godot/Godot_v${v}_linux.x86_64" "$RUNNER_TEMP/bin/godot"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: extension
         run: |
           cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=ON \
             -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M \
             -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
-          make native PICTURES=0 JOBS_EXT=3
+          make native PICTURES=0 JOBS_EXT=4
       - uses: actions/cache/save@v4
-        if: env.CI_CCACHE_KEY != ''
+        if: always() && inputs.save-ccache
         with:
-          path: ~/Library/Caches/chem-game-v2/ccache
-          key: ${{ env.CI_CCACHE_KEY }}
+          path: ~/.cache/chem-game-v2/ccache
+          key: ccache-ext-linux-${{ github.run_id }}
       - name: suite
         run: |
-          SKIP_BUILD=1 ./run_tests_parallel.sh
+          SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
           mkdir -p .ci/godot-passed && git rev-parse HEAD > .ci/godot-passed/sha
       - uses: actions/cache/save@v4
         with:
@@ -225,7 +413,7 @@ jobs:
           enableCrossOsArchive: true
 
   verdict:
-    needs: [build, shard, godot-key, godot]
+    needs: [build, shard, build-linux, shard-linux, macos, godot-key, godot]
     # (Stage 209) not for a run cancelled (a newer push to its branch replaced it: no verdict, rather than a failure)
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -252,20 +440,27 @@ jobs:
           path: .ci/results
           merge-multiple: true
       - uses: actions/download-artifact@v4
-        if: needs.build.result == 'success'
+        if: needs.build.result == 'success' || needs.build-linux.result == 'success'
         with:
           name: kit-${{ inputs.tree }}-${{ inputs.level }}
           path: .ci
+      - uses: actions/download-artifact@v4
+        if: needs.macos.result == 'success' || needs.macos.result == 'failure'
+        with:
+          name: plan-${{ inputs.tree }}-${{ inputs.level }}-macos
+          path: .ci/plans
       - name: merge
         id: merge
         run: |
           echo "## gate (${{ inputs.level }}, ${{ inputs.tree }})" >> "$GITHUB_STEP_SUMMARY"
-          if [ "${{ needs.build.outputs.empty }}" = true ]; then
+          plans=""
+          [ -f .ci/kit.tgz ] && tar -xzf .ci/kit.tgz .ci/plan.json && plans="--plan .ci/plan.json"
+          [ -f .ci/plans/macos.json ] && plans="$plans --plan .ci/plans/macos.json"
+          if [ -z "$(ls .ci/results/*.json 2> /dev/null)" ] && [ "${{ needs.build.outputs.empty }}${{ needs.build-linux.outputs.empty }}" = true ]; then
             echo "Every entry unchanged since it passed." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          tar -xzf .ci/kit.tgz .ci/plan.json
-          python3 -I tools/gate_cache.py merge-state --plan .ci/plan.json --summary "$GITHUB_STEP_SUMMARY" .ci/results/*.json
+          python3 -I tools/gate_cache.py merge-state $plans --summary "$GITHUB_STEP_SUMMARY" .ci/results/*.json
       - uses: actions/cache/save@v4
         if: always() && steps.merge.outcome != 'skipped'
         with:
@@ -283,9 +478,16 @@ jobs:
       - name: verdict
         if: always()
         run: |
-          echo "build ${{ needs.build.result }}, shards ${{ needs.shard.result }}, godot ${{ needs.godot.result }} (passed before: ${{ needs.godot-key.outputs.hit == 'true' }}), merge ${{ steps.merge.outcome }}"
-          [ "${{ needs.build.result }}" = success ] || exit 1
-          [ "${{ needs.shard.result }}" = success ] || [ "${{ needs.shard.result }}" = skipped ] || exit 1
+          echo "build ${{ needs.build.result }}, shards ${{ needs.shard.result }}; linux: build ${{ needs.build-linux.result }}, shards ${{ needs.shard-linux.result }}; macos ${{ needs.macos.result }}; godot ${{ needs.godot.result }} (passed before: ${{ needs.godot-key.outputs.hit == 'true' }}), merge ${{ steps.merge.outcome }}"
+          ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
+          if [ "${{ inputs.tree }}" = core ]; then
+            [ "${{ needs.build-linux.result }}" = success ] || exit 1
+            [ "${{ needs.macos.result }}" = success ] || exit 1
+            ok "${{ needs.shard-linux.result }}" || exit 1
+          else
+            [ "${{ needs.build.result }}" = success ] || exit 1
+            ok "${{ needs.shard.result }}" || exit 1
+          fi
           [ "${{ needs.godot-key.result }}" = success ] || [ "${{ needs.godot-key.result }}" = skipped ] || exit 1
           [ "${{ needs.godot.result }}" = success ] || [ "${{ needs.godot.result }}" = skipped ] || exit 1
           [ "${{ steps.merge.outcome }}" = success ] || exit 1

@@ -1,4 +1,4 @@
-# (Stage 212, docs/WORKFLOW.md "CI") The game on the platforms its tests do not run on by default (the user,
+# (Stage 212, docs/WORKFLOW.md "CI") The game on the platforms its tests do not run on by default (Stage 224: macOS too) (the user,
 # 2026-12-05: "Linux/macOS as the default for tests, and a smaller smoke test for each of the other possible OSs").
 # Windows x64: the engine-free build (clang, the Mac's flags), a few entries and the demo against its record; the
 # Godot extension built and the Godot suite headless. Linux x64: the extension and the Godot suite (its engine-free
@@ -108,8 +108,8 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-windows-ext-${{ github.sha }}
-          restore-keys: ccache-windows-ext-
+          key: ccache-ext-windows-${{ github.sha }}
+          restore-keys: ccache-ext-windows-
       - name: extension
         id: build
         run: |
@@ -124,7 +124,7 @@ jobs:
         if: always()
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-windows-ext-${{ github.sha }}
+          key: ccache-ext-windows-${{ github.sha }}
       - name: suite
         if: steps.build.outcome == 'success'
         run: |
@@ -141,6 +141,62 @@ jobs:
             ext-log.txt
             import.txt
           retention-days: 7
+
+  # (Stage 224) macOS, now that the gates run on Linux (the user, 2026-12-05: "keep a smoke test for macOS"): the
+  # release tree, the smoke's entries and the demo, then the Godot extension and its suite (the gate runs on macOS only
+  # the entries whose records hold the Mac's digests)
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: ./.github/actions/setup-mac
+        with:
+          tree: ext
+      # and the release tree's compiler cache beside the extension's (main's gate saves it)
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/Library/Caches/chem-game-v2/ccache
+          key: ccache-core-none
+          restore-keys: ccache-core-
+      - name: Godot
+        run: |
+          v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
+          curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/$v/Godot_v${v}_macos.universal.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot" "$RUNNER_TEMP/bin/godot"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: build
+        run: |
+          cmake -S native -B native/build-core -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=OFF \
+            -DCHEM_BUILD_TESTS=ON -DCHEM_CCACHE_SIZE=1500M > /dev/null
+          make core JOBS=3
+      - name: smoke
+        env:
+          LAB_SPARSE: "3"
+          CHEM_PACE_CPU: "off"
+        run: |
+          set +e
+          re=$(sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' tools/ci/smoke.txt | paste -sd'|' -)
+          ctest --test-dir native/build-core -R "$re" -j 3 --output-on-failure --timeout 900
+          rc=$?
+          native/build-core/chem_tool run data/sessions/demo.json --quiet --check bench/sessions/demo.jsonl > demo.txt 2>&1
+          c=$?
+          tail -3 demo.txt
+          # on the Mac the demo is its record's own: digest for digest
+          [ $c = 0 ] && echo "demo: digest for digest" || { echo "::error::the demo against its record: exit $c"; rc=1; }
+          exit $rc
+      - name: extension
+        if: always()
+        run: |
+          cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCHEM_BUILD_EXTENSION=ON \
+            -DCHEM_BUILD_TESTS=OFF -DCHEM_CCACHE_SIZE=1500M -DCHEM_EXTENSION_OUTPUT_DIR="$PWD/engines/godot/bin" > /dev/null
+          make native PICTURES=0 JOBS_EXT=3
+      - name: suite
+        run: SKIP_BUILD=1 ./run_tests_parallel.sh || { cat "${TMPDIR:-/tmp}"/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
 
   linux:
     runs-on: ubuntu-latest
@@ -159,8 +215,8 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-linux-ext-${{ github.sha }}
-          restore-keys: ccache-linux-ext-
+          key: ccache-ext-linux-${{ github.sha }}
+          restore-keys: ccache-ext-linux-
       - name: Godot
         run: |
           v=$(cat engines/godot/GODOT_VERSION 2> /dev/null || echo 4.7-stable)
@@ -181,6 +237,6 @@ jobs:
         if: always()
         with:
           path: ~/.cache/chem-game-v2/ccache
-          key: ccache-linux-ext-${{ github.sha }}
+          key: ccache-ext-linux-${{ github.sha }}
       - name: suite
         run: SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
