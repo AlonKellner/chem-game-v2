@@ -416,3 +416,84 @@ TEST_CASE("analytics: watching is the analysis's moment: each step and event of 
 	CHECK_FALSE(watched_there(journal, reading->frame + 1, "reading", 0, why));
 	CHECK(why.find("already shown") != std::string::npos);
 }
+
+TEST_CASE("instructor: the replays' \"a class's submissions...\"; a class read a little each frame over the bench: its table, a student, a step and an event asked to be watched from their frames (D12), a submission not verified watched to where it differs; none of the panel's presses journalled (Stage 218)") {
+	const std::string beer = beer_submitted(), journal_edited = edited(cost_submitted(true), "journal.jsonl", "\"supply\":\"jar\"", "\"supply\":\"flask\"");
+	const lab::analytics::Student read_alone = lab::analytics::analyse(beer, "a.zip", WITH_CATALOGUE);
+	REQUIRE(read_alone.timeline.size() > 3);
+	REQUIRE(!read_alone.events.empty());
+	std::string why;
+	std::unique_ptr<lab::Ui> ui = lab::Ui::open(read("data/benches/lab.json"), why);
+	REQUIRE_MESSAGE(ui != nullptr, why);
+	catalogue(*ui);
+	ui->record("instructor");
+	std::string missed;
+	const auto tap = [&](const std::string &what) {
+		REQUIRE_MESSAGE(lab::tap(*ui, what, missed), missed);
+		ui->frame(1.0 / 60.0);
+	};
+	const auto drawn = [&](const std::string &text) { return ui->draw().text.find(text) != std::string::npos; };
+	for (const char *what : { "menu:experiments", "menu:replays", "menu:class" }) {
+		tap(what);
+	}
+	CHECK(ui->take_class_asked());
+	CHECK_FALSE(ui->take_class_asked());
+	ui->take_journal(); // (what was journalled so far)
+	ui->class_open("A class", WITH_CATALOGUE);
+	ui->class_add("a.zip", beer);
+	ui->class_add("b.zip", journal_edited);
+	ui->class_add("c.zip", "not a zip");
+	CHECK(ui->class_shown());
+	CHECK(ui->class_size() == 3);
+	ui->frame(1.0 / 60.0);
+	CHECK(drawn("reading the submissions by replay"));
+	for (int i = 0; i < 20000 && ui->class_read() < 3; ++i) {
+		ui->frame(1.0 / 60.0);
+	}
+	REQUIRE(ui->class_read() == 3);
+	CHECK(drawn("3 submissions, 1 verified by replay"));
+	CHECK(drawn("not verified: journal.jsonl does not replay"));
+	// a student: a step and an event, each asked to be watched from its frame; the start
+	tap("class:row:0");
+	CHECK(drawn("watch from the start"));
+	CHECK(drawn("The tutorial's steps"));
+	tap("class:step:3");
+	std::optional<lab::Ui::ClassWatch> w = ui->take_class_watch();
+	REQUIRE(w.has_value());
+	CHECK(w->student == 0);
+	CHECK(w->verified);
+	CHECK(w->frame == read_alone.timeline[3].frame);
+	CHECK(w->title.find("a.zip") == 0);
+	CHECK_MESSAGE(watched_there(ui->class_journal(0), w->frame, "step", 3, why), why);
+	tap("class:event:0");
+	w = ui->take_class_watch();
+	REQUIRE(w.has_value());
+	CHECK(w->frame == read_alone.events[0].frame);
+	tap("class:watch");
+	w = ui->take_class_watch();
+	REQUIRE(w.has_value());
+	CHECK(w->frame == 0);
+	CHECK_FALSE(ui->take_class_watch().has_value());
+	CHECK(ui->class_journal(0) == entry(beer, "journal.jsonl"));
+	// one not verified: watched to where it differs, said so; one that is not a submission: nothing to watch
+	tap("class:back");
+	tap("class:row:1");
+	CHECK(drawn("watch up to where it differs"));
+	CHECK(drawn("Not verified by replay"));
+	float x = 0.0f, y = 0.0f;
+	CHECK_FALSE(ui->locate("class:step:0", x, y));
+	tap("class:watch");
+	w = ui->take_class_watch();
+	REQUIRE(w.has_value());
+	CHECK_FALSE(w->verified);
+	CHECK(w->title.find("not verified") != std::string::npos);
+	tap("class:back");
+	tap("class:row:2");
+	CHECK_FALSE(ui->locate("class:watch", x, y));
+	tap("class:back");
+	tap("class:close");
+	CHECK_FALSE(ui->class_shown());
+	// the panel's presses: none in the journal
+	const std::string journalled = ui->take_journal();
+	CHECK_MESSAGE(journalled.find("\"r\":\"in\"") == std::string::npos, journalled.substr(journalled.find("\"r\":\"in\"") == std::string::npos ? 0 : journalled.rfind("\n", journalled.find("\"r\":\"in\"")) + 1, 200));
+}
