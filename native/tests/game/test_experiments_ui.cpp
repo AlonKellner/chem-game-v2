@@ -238,6 +238,28 @@ TEST_CASE("experiments' list: typing filters its rows live, a backspace and Esca
 	CHECK(p.ui->experiment() == "vinegar");
 }
 
+TEST_CASE("experiments' list: a word misspelt as a person might type it leaves the rows it would spelt right, and Enter opens the first (Stage 225)") {
+	Pupil p;
+	with_catalogue(p);
+	p.click("menu:experiments");
+	p.type("titraton curv");
+	const std::set<std::string> misspelt = left_by("titraton curv");
+	for (const std::string &id : left_by("titration curve")) {
+		CHECK(misspelt.count(id) == 1); // (a misspelt word a little looser than the word spelt right: "titrated" is two slips from it too)
+	}
+	CHECK(misspelt.size() < 10);
+	CHECK(in_sight(p) == misspelt);
+	CHECK(in_sight(p).count("titration_curve") == 1);
+	key(p, lab::Ui::KeyEscape);
+	p.type("mercury miror");
+	CHECK(in_sight(p) == std::set<std::string>{ "mercury" });
+	key(p, lab::Ui::KeyEscape);
+	p.type("vinegr");
+	REQUIRE(in_sight(p).count("vinegar") == 1);
+	key(p, lab::Ui::KeyEnter);
+	CHECK(p.ui->experiment() == "vinegar");
+}
+
 TEST_CASE("experiments' list: a query nothing matches says so, and none of its rows is drawn or taken (Stage 78)") {
 	Pupil p;
 	with_catalogue(p);

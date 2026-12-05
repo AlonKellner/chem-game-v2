@@ -138,6 +138,67 @@ std::vector<std::string> words(std::string_view text) {
 	return out;
 }
 
+// (Stage 225) the fewest edits that make the query's word the start of the keyword: a letter put in, taken out or
+// changed, or two neighbours swapped, each one (the optimal string alignment distance from the word to the keyword's
+// nearest start); more than `most` is most + 1
+int edits_to_a_start(std::string_view word, std::string_view keyword, int most) {
+	const int n = static_cast<int>(word.size());
+	const int m = std::min(static_cast<int>(keyword.size()), n + most);
+	if (m < n - most) {
+		return most + 1;
+	}
+	// d[i][j]: the word's first i letters against the keyword's first j; three rows kept (a swap reaches two back)
+	std::vector<int> before(static_cast<size_t>(m + 1)), last(static_cast<size_t>(m + 1)), row(static_cast<size_t>(m + 1));
+	for (int j = 0; j <= m; ++j) {
+		last[static_cast<size_t>(j)] = j;
+	}
+	for (int i = 1; i <= n; ++i) {
+		row[0] = i;
+		int least = row[0];
+		for (int j = 1; j <= m; ++j) {
+			const size_t J = static_cast<size_t>(j);
+			const int same = word[static_cast<size_t>(i - 1)] == keyword[J - 1] ? 0 : 1;
+			int d = std::min({ last[J] + 1, row[J - 1] + 1, last[J - 1] + same });
+			if (i > 1 && j > 1 && word[static_cast<size_t>(i - 1)] == keyword[J - 2] && word[static_cast<size_t>(i - 2)] == keyword[J - 1]) {
+				d = std::min(d, before[J - 2] + 1);
+			}
+			row[J] = d;
+			least = std::min(least, d);
+		}
+		if (least > most) {
+			return most + 1; // (no start can come back under it)
+		}
+		std::swap(before, last);
+		std::swap(last, row);
+	}
+	// the word whole against each start of the keyword: the nearest
+	return std::min(*std::min_element(last.begin(), last.end()), most + 1);
+}
+
+// (Stage 225) a typed word's slips allowed: none under five letters (four letters and a slip meet too many words:
+// "titr" met "litres", "nitrate") or with a digit in it (a capacity, a slot or a formula is meant as typed: "250ml" is
+// no 200 mL flask, "h2so3" no sulfuric acid), one to seven letters, two from eight
+int slips_allowed(std::string_view word) {
+	if (std::any_of(word.begin(), word.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; })) {
+		return 0;
+	}
+	return word.size() < 5 ? 0 : word.size() < 8 ? 1 : 2;
+}
+
+// (Stage 225) a typed word and one keyword: the word starts it; or, three characters or more and from a letter, lies
+// within it ("sulf" in "bisulfate", "so4" in "h2so4"); or, its first letter the keyword's, is a slip or two from one of
+// its starts ("sulphate": "sulfate", "aluminum": "aluminium", "beakr": "beaker")
+bool word_matches(std::string_view word, std::string_view keyword) {
+	if (keyword.rfind(word, 0) == 0) {
+		return true;
+	}
+	if (word.size() >= 3 && std::isalpha(static_cast<unsigned char>(word[0])) && keyword.find(word) != std::string_view::npos) {
+		return true;
+	}
+	const int most = slips_allowed(word);
+	return most > 0 && !keyword.empty() && keyword[0] == word[0] && edits_to_a_start(word, keyword, most) <= most;
+}
+
 bool matches(std::string_view query, const std::vector<std::string> &keywords) {
 	const std::string q = lower(query);
 	std::string word;
@@ -149,7 +210,8 @@ bool matches(std::string_view query, const std::vector<std::string> &keywords) {
 		if (word.empty()) {
 			continue;
 		}
-		const bool found = std::any_of(keywords.begin(), keywords.end(), [&](const std::string &k) { return k.rfind(word, 0) == 0; });
+		const bool found = std::any_of(keywords.begin(), keywords.end(), [&](const std::string &k) { return k.rfind(word, 0) == 0; }) ||
+				std::any_of(keywords.begin(), keywords.end(), [&](const std::string &k) { return word_matches(word, k); });
 		if (!found) {
 			return false;
 		}

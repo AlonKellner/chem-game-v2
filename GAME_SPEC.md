@@ -4406,10 +4406,21 @@ top the clock.
 - Dragged out, a supply gives a copy (`take`): onto a free square, onto equipment as the copy would be, back over
   Supplies or into the trash nothing. Carried to Supplies, an item goes to Storage.
 - **Search** (Stage 61): a field over Supplies and one over Storage (`search:supplies`, `search:storage`), typed
-  into once clicked (Escape clears it). Its words, any order, any case, each the start of one of a box's keywords
+  into once clicked (Escape clears it). Its words, any order, any case, each matching one of a box's keywords
   (`lab/search.hpp`): what it is (its id, label, kind, glassware, capacity), what it holds (each species' id, words,
   formula and phase, "solution", "empty"), what it is made of (its wall), what it is for (a slot's number and its
   goal's name), its state (hot over 40 °C, cold under 10 °C, boiling, sealed, stoppered, broken).
+  - **A soft match** *(Stage 225; asked for by the user, 2026-12-05: "I want all search capabilities in this game to
+    be a fuzzy soft partial match, which will help with small changes and mistakes in spelling.")* A typed word
+    matches a keyword it starts (as it did from Stage 61); or, three characters or more and from a letter, one it lies
+    within ("sulf": "bisulfate", "so4": "h2so4"); or one a slip or two of spelling from one of its starts, its first
+    letter as typed: a letter put in, taken out or changed, or two neighbours swapped, each one slip (the optimal
+    string alignment distance), one slip for a word of five to seven characters, two from eight ("beakr", "aluminum",
+    "sulphate", "phenolpthalein"). A word under five characters, or with a digit in it, has no slips: four letters and
+    a slip met too many words ("titr": "litres", "nitrate"), and a capacity, a slot or a formula is meant as typed
+    ("250ml" finds no 200 mL flask, "h2so3" no sulfuric acid; "50ml" lies within no "250ml"). What it finds is
+    filtered as before, in its order: nothing is ranked or moved. Every search of the game is this one: Supplies',
+    Storage's, the experiments' list's (§13.7) and the author's palette (§13.11, by the cabinet's).
 - Instruments in it are off (their screens dark).
 
 **A thermal camera's frame** (Stage 48) is taken up by its handle, a tab over its top-right corner, as the
@@ -5159,9 +5170,9 @@ stand on.
   a time as Supplies' cabinet is: by the wheel or a trackpad's two fingers anywhere while it is open (not the
   room's view), or by its bar held and dragged. A row out of sight is not drawn and takes no press, so
   nothing spills past the panel. It opens with the entry shown in sight. A search field heads it and takes the
-  keys while the list is open: each word typed must start one of an entry's words (its id's, title's and
+  keys while the list is open: each word typed must match one of an entry's words (its id's, title's and
   summary's, and its `keywords` if the catalogue gives any: `lab/search.hpp`, Supplies' and Storage's
-  matching), the rows filtered at each key and the list back at its top; with none left it says *no
+  matching; Stage 225: its start, a part of it, or a slip or two of spelling from it, §13.1), the rows filtered at each key and the list back at its top; with none left it says *no
   experiments match*. Enter opens the first row left; Escape clears the query, or with none closes the list;
   closed, the query is let go. On the screen (`Ui::locate`): `experiments:search`, `experiments:scroll` (where
   the wheel turns it), `experiments:bar` and `experiments:bar@<0..1>`; `experiment:<id>` only for a row left

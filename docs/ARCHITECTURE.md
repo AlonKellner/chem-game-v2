@@ -490,3 +490,6 @@ paragraph: a line break inside one reads as a space.
   `tools/ci/smoke.txt`'s entries and the demo on Windows; the Godot extension and suite on Windows and Linux),
   `actions/setup-linux`'s `libcxx`; `game/src/os_windows.hpp`/`.cpp` (Windows's threads and their CPU time behind plain
   functions, `<windows.h>` in one file), `lab::thread_cpu_ns` (`lab/work.hpp`).
+- (Stage 225) `search.hpp`: a soft match, every search of the game's (Supplies, Storage, the experiments' list, the
+  author's palette): a typed word starts a keyword, lies within it, or is a slip or two of spelling from one of its
+  starts (`word_matches`, `slips_allowed`, `edits_to_a_start`: the optimal string alignment distance to a prefix).
