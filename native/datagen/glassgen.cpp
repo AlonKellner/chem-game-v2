@@ -21,9 +21,15 @@ using lab::glass::Vessel;
 namespace {
 
 // (Vessel's size where this was written: a member added there is one to write here, then set its size)
+// (Stage 212) libc++ (the Mac's) lays a std::string out in 24 bytes, libstdc++ and MSVC's library in 32
+#ifdef _LIBCPP_VERSION
+inline constexpr size_t VESSEL_SIZE = 496;
+#else
+inline constexpr size_t VESSEL_SIZE = 504;
+#endif
 template <size_t N>
 struct VesselSize {
-	static_assert(N == 496, "lab::glass::Vessel has changed: write its new members in shape(), then set its size");
+	static_assert(N == VESSEL_SIZE, "lab::glass::Vessel has changed: write its new members in shape(), then set its size");
 };
 [[maybe_unused]] constexpr VesselSize<sizeof(Vessel)> vessel_size{};
 

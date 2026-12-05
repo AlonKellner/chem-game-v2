@@ -8,6 +8,7 @@
 #include "chem/thermo.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <array>
 #include <cmath>

@@ -3,10 +3,13 @@
 # each by its name and its contents, so a picture built ahead is captured again once any of them changes, and is
 # found again on every build of the same files.
 #
-#   cmake -DOUT=<header> -DNAMES=<a;b;...> -DFILES=<path;path;...> -P renderer_key.cmake
+#   cmake -DOUT=<header> -DNAMES=<a;b;...> -DFILES=<path;path;...> -P renderer_key.cmake   (or each list by "|")
 #
 # NAMES are what each file is called in the key (relative to the repository, or a generated file's own name), FILES
 # where each is read; the two lists in the same order. (The build runs it only once one of them has changed.)
+# (Stage 212) the build joins each list by "|" (an escaped ";" does not reach here through Windows's batch files)
+string(REPLACE "|" ";" NAMES "${NAMES}")
+string(REPLACE "|" ";" FILES "${FILES}")
 list(LENGTH NAMES n)
 list(LENGTH FILES m)
 if(NOT n EQUAL m OR n EQUAL 0)

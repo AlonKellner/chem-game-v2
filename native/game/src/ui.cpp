@@ -12,6 +12,9 @@
 #if defined(__APPLE__)
 #include <pthread/qos.h>
 #endif
+#ifdef _WIN32
+#include "os_windows.hpp"
+#endif
 
 namespace lab {
 
@@ -66,6 +69,16 @@ struct Ui::Impl::Stepper {
 		}
 	}
 	void join() { pthread_join(thread, nullptr); }
+#elif defined(_WIN32)
+	// (Stage 212) std::thread's stack on Windows is the executable's first thread's reserve, 1 MB: the stepper's own
+	void *thread;
+	explicit Stepper(Impl &of) :
+			thread(os::thread_start(STEPPER_STACK, [](void *impl) { static_cast<Impl *>(impl)->work(); }, &of)) {
+		if (thread == nullptr) {
+			throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again), "the lab's stepping thread");
+		}
+	}
+	void join() { os::thread_join(thread); }
 #else
 	std::thread thread;
 	explicit Stepper(Impl &of) :
