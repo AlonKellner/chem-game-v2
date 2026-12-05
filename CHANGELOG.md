@@ -1,6 +1,6 @@
 # GAME_SPEC version history
 
-## Unreleased (2026-12-05, Stage 199; an experiment verified by playing it)
+## 0.202.3 (2026-12-05, Stage 199; an experiment verified by playing it)
 
 - `docs/TDD_199_VERIFY.md` (GAME_SPEC §13.7, Verified by playing; the roadmap's T-ED-2, its second part; R-ED-5). Every
   digest, record and format as it was. **One fix:** combustion's report could not be worked out (since Stage 124, a
