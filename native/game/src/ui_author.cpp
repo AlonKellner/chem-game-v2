@@ -202,7 +202,7 @@ auto Ui::Impl::author_keep(const std::string &name, std::string &why) -> bool {
 auto Ui::Impl::author_leave() -> void {
 	std::string why;
 	const std::string file = author.file.dump();
-	std::unique_ptr<Lab> played = Lab::open(bench_as(file, student), why, lab->tables());
+	std::unique_ptr<Lab> played = Lab::open(bench_as(file, student, group_id), why, lab->tables());
 	author = Author{};
 	if (played) {
 		begin(std::move(played), "choose");
@@ -219,6 +219,9 @@ auto Ui::Impl::author_leave() -> void {
 auto Ui::Impl::author_press(float x, float y) -> bool {
 	if (!author.on) {
 		return false;
+	}
+	if (inspect_press(x, y)) {
+		return true; // (Stage 227) the inspector's
 	}
 	if (author_name_rect().has(x, y)) {
 		author.naming = true;

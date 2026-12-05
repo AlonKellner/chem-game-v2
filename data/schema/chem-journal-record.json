@@ -315,6 +315,10 @@
               "items": {
                 "type": "number"
               }
+            },
+            "n": {
+              "description": "(Stage 229) a member's notebook merged: the file's text (chem-notebook/1), as the host read it",
+              "type": "string"
             }
           },
           "required": [

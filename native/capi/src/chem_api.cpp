@@ -1096,6 +1096,25 @@ int32_t cg_ui_take_submit_asked(cg_ui *ui) {
 	return ui != nullptr && ui->ui->take_submit_asked() ? 1 : 0;
 }
 
+int32_t cg_ui_take_merge_asked(cg_ui *ui) {
+	return ui != nullptr && ui->ui->take_merge_asked() ? 1 : 0;
+}
+
+cg_status cg_ui_merge_notebook(cg_ui *ui, const char *notebook_json) {
+	if (ui == nullptr || notebook_json == nullptr) {
+		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_merge_notebook: null argument");
+	}
+	try {
+		std::string why;
+		if (!ui->ui->merge_notebook(notebook_json, why)) {
+			return fail(CG_ERR_INVALID_ARGUMENT, why.c_str());
+		}
+		return CG_OK;
+	} catch (const std::exception &e) {
+		return fail(CG_ERR_INTERNAL, e.what());
+	}
+}
+
 cg_status cg_ui_submission(cg_ui *ui, const char *journal, int64_t journal_size, const char **bytes, int64_t *size) {
 	if (ui == nullptr || journal == nullptr || journal_size < 0 || bytes == nullptr || size == nullptr) {
 		return fail(CG_ERR_INVALID_ARGUMENT, "cg_ui_submission: null argument, or a negative size");

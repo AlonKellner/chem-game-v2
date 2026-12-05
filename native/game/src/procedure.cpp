@@ -257,6 +257,10 @@ doc::Runs worded(const json &c) {
 	if (verb == "erase") {
 		return { text("erased a notebook entry") };
 	}
+	if (verb == "merge") { // (Stage 229) a member's notebook
+		const size_t count = c.contains("entries") && c.at("entries").is_array() ? c.at("entries").size() : 0;
+		return { text("merged the notebook of "), emph(str(c, "member")), text(" (" + std::to_string(count) + (count == 1 ? " entry)" : " entries)")) };
+	}
 	if (verb == "wait") {
 		return { text("waited " + duration(num(c, "seconds").value_or(0.0))) };
 	}

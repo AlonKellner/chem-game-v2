@@ -199,12 +199,12 @@ TEST_CASE("exports: the notebook as JSON, long CSV and wide CSV, each reading wi
 
 	const std::string csv = lab::exports::notebook_csv(view);
 	CHECK(csv.rfind(std::string(lab::exports::BOM), 0) == 0); // °C and the rest survive a spreadsheet
-	CHECK(csv.find("index,step,seconds,label,item,quantity,measure,value,shown,unit,source,instrument,a,r,u\r\n") == 3);
+	CHECK(csv.find("index,step,seconds,label,item,quantity,measure,value,shown,unit,source,instrument,a,r,u,member\r\n") == 3); // (Stage 229: member)
 	CHECK(count(csv, "\r\n") == view.notebook.size() + 1); // a header and a row an entry
 	CHECK(csv.find("\"T, start\",beaker,celsius,,") != std::string::npos); // a temperature has no measure: a species' quantity has
 	// a thermometer: 0.2 C and 0.1 C, u = sqrt(0.2^2 / 3 + 0.1^2 / 12)
-	CHECK(csv.find(",instrument,thermometer,0.2,0.1," + lab::exports::number(lab::Stated{ "", 0.2, 0.1 }.uncertainty()) + "\r\n") != std::string::npos);
-	CHECK(csv.find("conc,,,,0.1,0.1,M,written,,,,\r\n") != std::string::npos); // a number written: no instrument
+	CHECK(csv.find(",instrument,thermometer,0.2,0.1," + lab::exports::number(lab::Stated{ "", 0.2, 0.1 }.uncertainty()) + ",\r\n") != std::string::npos); // (Stage 229: an empty member)
+	CHECK(csv.find("conc,,,,0.1,0.1,M,written,,,,,\r\n") != std::string::npos); // a number written: no instrument
 	CHECK(csv.find("beaker's marks") != std::string::npos);
 
 	const std::string wide = lab::exports::notebook_wide_csv(view);
@@ -225,7 +225,7 @@ TEST_CASE("exports: the notebook as JSON, long CSV and wide CSV, each reading wi
 	std::unique_ptr<lab::Lab> t = lab::Lab::open(truth_bench, why);
 	REQUIRE(t != nullptr);
 	run(*t, R"({"do": "record", "item": "beaker", "what": "celsius"})");
-	CHECK(lab::exports::notebook_csv(t->view()).find(",truth,exact (the model),,,\r\n") != std::string::npos);
+	CHECK(lab::exports::notebook_csv(t->view()).find(",truth,exact (the model),,,,\r\n") != std::string::npos);
 }
 
 TEST_CASE("exports: a plot as SVG, from its points, axes and fitted line (Stage 145)") {

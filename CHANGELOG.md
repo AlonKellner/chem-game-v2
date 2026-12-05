@@ -17,6 +17,58 @@
   goes another way). Open: past its side, a liquid moves from one hollow of the glass to another at once (as the level
   surface's does).
 
+## 0.229.0 (2026-12-05, Stage 229; groups: one unknown for a group, its members' notebooks merged; each experiment's time)
+
+- `docs/TDD_229_GROUPS.md` (GAME_SPEC §13 the notebook's `merge`, §13.7 How long it takes, §13.10 a seed per group;
+  §18 D17; the roadmap's T-TEACH-7, R-TEACH-9, R-TEACH-10). **Every digest, record and session as it was**: a bench
+  without `per_group` opens as before, the notebook is not digested, and a time is read beside the golden records.
+  - **A seed per group**: `"seed": "per_group"` and `limits.group`; the seed from (course, assignment, group)
+    (`group_seed`, `chem-group-seed/1`); the list asks the group's id, then the student's; `chem_tool seed ...
+    --group`, `verify --group`. Every member opens the same bench (D17).
+  - **A member's notebook merged**: the lab command `merge {member, entries}` (journalled, replayed; not twice; the
+    lab's own entries and world untouched); `NoteEntry::member`; the notebook's "merge" (the host's open dialog), a
+    merged row's member on the page; the plot's moments a member's, the fit every row's; `notebook.json`'s `student`,
+    `group`, `member`, the CSVs' `member` column.
+  - **`beer_group`**: Beer's line as a group's assignment in the catalogue (its golden record new; the same
+    readings as `beer_assignment`'s at the bench's own seed).
+  - **The class by group**: `class.csv` and `items.csv` gain `group`, `student` and `merged`; `class.html` a table of
+    the groups; the class panel lists a group's members together.
+  - **Each experiment's time**: verify's person run counts the screen's seconds, its cards read at 120 words a minute
+    (`lab/times.hpp`); kept in `data/times.json` (`chem-times/1`, `make times-record`), held beside each golden
+    record (`verify --times-check`, `verify_golden.ID`); "about N min at a person's pace" in the list and on the trust
+    page.
+## 0.227.0 (2026-12-05, Stage 227; the author mode's inspector: a vessel's label, temperature and contents)
+
+- `docs/TDD_227_INSPECTOR.md` (GAME_SPEC §13.11 The inspector; §18 D14 extended; the roadmap's T-ED-4 part 2,
+  R-ED-1). **Every digest, record and session as it was**: no lab behaviour moves.
+  - **The inspector**: while authoring, a chosen vessel, balloon or stopper of the file shows its file's own values in
+    the readout: its label and a vessel's temperature typed (or nudged by 1 and 10 C), and its contents a row a
+    species, its amount typed or nudged by the unit's steps, its unit turned between g and mol by its molar mass, taken
+    out by its "x"; a species added by a search (the game's soft matching) at its palette jar's amount
+    (`lab::jar_amount`, `jar_holds`). Each edit is the file's, opened again; refused, the file is as it was and why is
+    said. A range, and an item of layers, sides or alternatives, is shown and left to the unknowns' stage.
+  - **An overfilled vessel's refusal names it**: "the rigid cell \"b\" holds 501 mL of solids and liquids: more than
+    its 75 mL" (the kernel's builder; before: "a rigid cell's solids and liquids do not fit in it").
+  - `data/plays/inspector.json`: the inspector at a person's pace.
+  - The palette offers Stage 215's round-bottomed flask (main's `lab_tests.author.7`).
+
+## 0.225.3 (2026-12-05, Stage 224; the CI gates run on Linux, macOS keeps the Mac's records and a smoke, and the GPU is one run's at a time)
+
+- `docs/TDD_224_LINUX_GATES.md` (the redesign's T-DEV-14). The user, 2026-12-05: most of CI on one OS, the more
+  abundant and faster one, Linux, with a smoke for macOS. **The game's behaviour does not move**: the workflows and
+  the tools alone.
+  - **`gate.yml`**: the release tree built and sharded on Linux (every entry but the Mac's: `tools/remote.py share`);
+    the 109 entries whose records hold the Mac's digests built and run in one macOS job at the full level (a land's;
+    a push's commit gate is Linux's alone); the Godot suite on Linux;
+    the verdict over both (`gate_cache.py merge-state --plan` each). The full gate on this branch: 28 minutes from
+    the push (the 20 pre-lands before it: a median of 77, a 90th percentile of 121). The sanitizers' tree as before.
+  - **Main fixed**: `data/palette.json` gains the 250 mL round-bottomed flask (Stage 215's) that Stage 220's palette
+    test asks for (`lab_tests.author.7` failed on main); its wall the round flask bench's 60 g.
+  - **`smoke.yml`'s macOS job** after every land: the release tree, the smoke's entries, the demo digest for digest,
+    the Godot extension and its suite.
+  - **The GPU alone** (`tools/slots.py gpu`): `pass-cost`, `screenshots`, `gpu-parity` and `prism-shots`' windowed
+    runs one at a time across every worktree, a Godot outside the lock said (a peer's timings had overlapped another's
+    screenshots).
 ## 0.225.2 (2026-12-05, Stage 223; how far to trust each experiment: its page, written from data)
 
 - `docs/TDD_223_TRUST_PAGE.md` (GAME_SPEC §13.7 How far to trust it; §18 D16; §20 now written from data; the roadmap's
