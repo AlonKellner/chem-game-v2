@@ -132,7 +132,7 @@ jobs:
           rm -rf engines/godot/data && cp -r data engines/godot/data
           mkdir -p engines/godot/shaders && cp native/game/shader/optics_pixel.glsl engines/godot/shaders/optics_pixel.glslinc
           "$GODOT_BIN" --headless --import --path engines/godot > import.txt 2>&1 || { tail -30 import.txt; exit 1; }
-          SKIP_BUILD=1 ./run_tests_parallel.sh
+          SKIP_BUILD=1 ./run_tests_parallel.sh || { cat "${TMPDIR:-/tmp}"/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -183,4 +183,4 @@ jobs:
           path: ~/.cache/chem-game-v2/ccache
           key: ccache-linux-ext-${{ github.sha }}
       - name: suite
-        run: SKIP_BUILD=1 ./run_tests_parallel.sh
+        run: SKIP_BUILD=1 ./run_tests_parallel.sh || { cat /tmp/chem_gut.* | sed 's/\x1b\[[0-9;]*m//g' | grep -vE '^\s*$' | tail -80; exit 1; }

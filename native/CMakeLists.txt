@@ -250,7 +250,17 @@ if(CHEM_BUILD_EXTENSION)
     set(GODOTCPP_PRECISION "single" CACHE STRING "Must match the engine build (this project is single precision)")
     set(GODOTCPP_USE_HOT_RELOAD ON CACHE BOOL "hot reload support in the bindings (chem.gdextension has reloadable = false)")
     set(GODOTCPP_SYSTEM_HEADERS ON CACHE BOOL "godot-cpp headers are not held to the chem warning flags")
+    # (Stage 212) Windows with LLVM's clang (its GNU driver, the MSVC ABI): the C++ runtime as a DLL, as every other
+    # target here takes it (/MD; godot-cpp's default, the static one, would not link beside them)
+    if(WIN32)
+        set(GODOTCPP_USE_STATIC_CPP OFF CACHE BOOL "Link MinGW/MSVC C++ runtime libraries statically")
+    endif()
     add_subdirectory(extern/godot-cpp SYSTEM)
+    # (Stage 212) and its method binds typed, as godot-cpp does for MSVC's own front ends: the MSVC ABI sizes a pointer
+    # to a member by its class, so one cast through an incomplete class does not compile
+    if(WIN32 AND NOT MSVC)
+        target_compile_definitions(godot-cpp PUBLIC TYPED_METHOD_BIND)
+    endif()
 
     file(GLOB CHEM_GD_SOURCES CONFIGURE_DEPENDS hosts/godot/*.cpp)
     add_library(chem_gd SHARED ${CHEM_GD_SOURCES})

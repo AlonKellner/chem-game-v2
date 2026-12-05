@@ -119,6 +119,7 @@ rate move a state that is always at equilibrium for its fast reactions. The rede
 | T-DEV-10 | **The CPU studies on CI**: `converge_survey` as a matrix, the truth's pictures, the recolour frames; artifacts into `wip/`. Stage 194 | Bit | S |
 | T-DEV-11 | **`make run` opens the game at once** (the user, 2026-12-04): the launch measured (the play-ready stamp, the extension and the lab's open, the optical pass's pipelines); the pipelines warmed by `make play-ready`, built off the main thread, in parallel and only when a scene needs them (Metal's compile is cold whenever the per-pixel source changes: minutes; over 10 under a load of 100). Stage 197: measured, Metal's own cache keeps a pass minutes at most here and Godot 4.7's Metal driver keeps none, so not warmed ahead: the window and the lab at once, the passes compiled behind them, a card meanwhile | Bit | M |
 | T-DEV-12 | **No session waits over five minutes for this machine** (the user, 2026-12-05; the GPU and what reads this machine excepted): the machine's slots for every build and test run, a run refused past `LOCAL_MOST_S` with its remote run said; remote runs on GitHub's runners (Linux for what checks, macOS for what writes a record or holds the Mac's digests), the local verifier retired, the map made on CI. Stage 210 | Bit | M |
+| T-DEV-13 | **The game on Windows and Linux** (the user, 2026-12-05: "Linux/macOS as the default for tests, and a smaller smoke test for each of the other possible OSs"): the first Windows build (LLVM's clang, the Mac's flags), its fixes (includes, the C library's names, the stepper's stack, the build's commands), `smoke.yml` after every land: Windows's engine-free smoke and the demo, the Godot host on Windows and Linux. Stage 212 | Bit | S |
 
 ### T-CORE, lane A: equilibrium and rates
 
@@ -257,5 +258,5 @@ Beside the stage workflow (`CLAUDE.md`):
 - **T-CORE-3's set of scenes** is not known until its first task: Stage 132's 0.1 J floor moved most hidden-heat
   scenes past 10x.
 - **The component shape** for T-LAB-5 is owed to Stage 139.5 (the supply) before it is built.
-- **MSVC's `/fp:precise`** is taken to forbid a fused multiply-add as clang's flag does; no Windows build has
-  checked it.
+- **MSVC's `/fp:precise`** is taken to forbid a fused multiply-add as clang's flag does; no MSVC build has checked
+  it. (Stage 212: Windows builds with LLVM's clang and the Mac's `-ffp-contract=off`, not MSVC.)

@@ -1,5 +1,23 @@
 # GAME_SPEC version history
 
+## Unreleased (2026-12-05, Stage 212; the game builds and runs on Windows and Linux, smoke-tested on CI after every land)
+
+- `docs/TDD_212_SMOKE.md` (the redesign's T-DEV-13). The user, 2026-12-05: Linux and macOS the platforms the tests run
+  on by default, a smaller smoke test for each other one. **The game's behaviour does not move on macOS**: every
+  digest, record, picture and session as it was (the renderer's key the same); includes, Windows's own branches and
+  the build's commands.
+  - **The first Windows build** (LLVM's clang with the Mac's flags, `-ffp-contract=off` among them): the C API's DLL's
+    import library its own name; the direct includes libc++ had hidden (`<algorithm>`, `<iterator>`); `getenv`,
+    `M_PI` and doctest's `<ostream>` (`_CRT_SECURE_NO_WARNINGS`, `_USE_MATH_DEFINES`, `DOCTEST_CONFIG_USE_STD_HEADERS`);
+    the thread's CPU time (`lab::thread_cpu_ns`, `GetThreadTimes`); the stepper's 8 MB stack (`_beginthreadex`, where
+    `std::thread` would give 1 MB); the renderer's key's file lists through any shell; glassgen's guard on a vessel's
+    size by its standard library (504 bytes on libstdc++ and MSVC's); the tests' repository root
+    (`GetModuleFileNameW`); every text file checked out with LF (`.gitattributes`).
+  - **`smoke.yml`** (never a gate; after every land, and on a push to `smoke/**`): on Windows, the engine-free tree,
+    `tools/ci/smoke.txt`'s 65 entries and the demo against its record (every reading within its instrument's
+    resolution, as on Linux); the Godot extension and the Godot suite headless on Windows and on Linux (there on
+    libstdc++, Godot's own: libc++ beside it corrupted the heap at the import).
+
 ## 0.217.3 (2026-12-05, Stage 208; a layered vessel pours as layers, seen so)
 
 - `docs/TDD_208_LAYERED_POURS.md` (T-LIQ-8, R-LIQ-9; GAME_SPEC §6 A column, §12.3 The air between). **No behaviour

@@ -254,6 +254,7 @@ run on every push beside the local gates, and the local gates still decide: noth
 | by hand | `dispatch.yml` | `gate (<level>, <tree>) / verdict` | `tools/ci.py dispatch dispatch.yml [REF] level=full tree=asan shards=5` |
 | after every land | `determinism.yml` | (never a gate) | Linux x64: the sessions against their records |
 | a push to `run/**` (`tools/remote.py`) | `remote.yml` | (never a gate) | (Stage 210) a session's remote run: "Local runs and remote runs" above |
+| after every land; a push to `smoke/**` | `smoke.yml` | (never a gate) | (Stage 212) the game on Windows and Linux: "The smoke" below |
 | nightly, when main moved | `impact.yml` | (never a gate) | (Stage 210) the map of what each entry reaches (`tools/impact.py`), on macOS in 4 shards; `tools/impact.py fetch` (every `make quick`) takes it where newer |
 | (Stage 210) a merge to main | main's verification | | on GitHub's runners alone: `tools/verify_main.py` no longer runs here (`VERIFY_LOCAL=1`: as before); its banner reads the newest verdicts of `main.yml` and `verify-main.yml` (cached, refreshed in the background) |
 
@@ -279,6 +280,12 @@ run on every push beside the local gates, and the local gates still decide: noth
   `CHEM_CI_IMAGE` (the runner's image) in every key.
 - **The determinism probe** (`.github/workflows/determinism.yml`): Linux x64 with clang and libc++, every session
   against its record with one thread and four; never a gate.
+- **The smoke** (`.github/workflows/smoke.yml`, Stage 212): the platforms the tests do not run on by default (the user,
+  2026-12-05: Linux and macOS for the tests, a smaller smoke for each other). Windows x64 (LLVM's clang, the Mac's
+  flags): the engine-free tree, `tools/ci/smoke.txt`'s entries (a few of each layer) and the demo against its record
+  (within its instruments' resolution passes); the Godot extension built and the Godot suite headless. Linux x64: the
+  extension on libstdc++ (Godot's own; libc++ beside it corrupted the heap) and the Godot suite. A change that builds
+  only on the Mac shows here after the land; to try one before, push it to `smoke/<anything>`.
 - Pushing a workflow needs `gh`'s `workflow` scope (`gh auth refresh -h github.com -s workflow`).
 
 ## The shared build cache
