@@ -24,7 +24,9 @@ after every record it plays (cheaply: the screen's own view of its lab, made eac
   replay by another build is advisory, Stage 186), whether it verified and, if not, why (what differs, named). A
   submission that does not verify is listed with why, and nothing else is read from it.
 - **The outcome**, at the mark (`Ui::report_judged`: each item as the instructor sees it, its truth worked out whether
-  or not the student checked it):
+  or not the student checked it; a checked item as the student's check judged it, its truth then (a truth that moves
+  with the lab, as the unknown's concentration does as it evaporates, is the one the student was held to); one not
+  checked, as "check" would judge it at the mark):
   - each report item: the answer, the prediction (Stage 55), the truth, the tolerance, whether within, the signed
     distance (answer − truth) and its share of the truth; a choice item: what was picked, what holds, whether right;
   - whether the student checked it, and whether within when they did;
@@ -68,12 +70,17 @@ replay differs from the bundle's `report.json`.
 
 | Phase | Topic | Status |
 |---|---|---|
-| 211.1 | `Ui::report_judged` (a check's truth worked out without checking); `Ui::lab_view`; `ScreenReplay::inputs` | |
-| 211.2 | `lab::analytics::analyse`: the submission, the outcome, the timeline (D11) | |
-| 211.3 | `class_html`, `class_csv`, `items_csv`; `chem_tool class` | |
+| 211.1 | `Ui::report_judged` (a check's truth worked out without checking); `Ui::lab_view`; `ScreenReplay::inputs` | Done |
+| 211.2 | `lab::analytics::analyse`: the submission, the outcome, the timeline (D11); `test_analytics.cpp` | Done |
+| 211.3 | `class_html`, `class_csv`, `items_csv`; `chem_tool class` (ctest `chem_tool_class`) | Done |
 | 211.4 | GAME_SPEC §13.9, §18 D11; ARCHITECTURE, CHANGELOG, the roadmap; the gate; the user's sign-off | |
 
 ## Open
+
+- The replay's count of inputs (`ScreenReplay::inputs`) runs forward only: a replay sought backwards does not take
+  it back (the analysis plays forward, once).
+- Rollbacks are counted from the journal, not placed on the timeline: the journal's `open` record carries the lab's
+  clock, not the screen's.
 
 - The class's mistakes (refusals by reason, the steps failed most, common wrong answers) and the procedure's deviation
   from a reference: a later stage, with the game's instructor mode.
