@@ -694,6 +694,17 @@ std::string check_O11(const OpticsScene &scene, int x0, int y0, int x1, int y1, 
 std::vector<uint8_t> optics_picture(const OpticsScene &scene, int x, int y, int w, int h);
 
 struct OpticsFramesCore; // (src/optics_frames.hpp)
+// (Stage 221) What one pixel's step did in full (not the lean pass's), for a study of what a frame's pass costs: where,
+// its time on this machine's CPU, the rays it followed, the walls under a beam it found, its corrections, whether its
+// beam was traced now, and the tracer's work (optics_work's [1] to [8])
+struct OpticsPixelWork {
+	int x = 0, y = 0;
+	bool lean_tried = false; // the lean pass's step came first, and missed
+	double us = 0.0;
+	int64_t rays = 0, walls = 0, corrections = 0;
+	bool traced = false;
+	int64_t work[8] = {};
+};
 // The renderer's own frames over a rectangle of the screen, exactly as the GPU
 // runs them (GAME_SPEC §12.2): each pixel's history, its content key and fixed
 // estimate, its points by need under a budget per pixel.
@@ -748,6 +759,11 @@ public:
 		splitting_ = on;
 		lean_blind_ = blind;
 	}
+	// (Stage 221) each frame's pixels stepped in full, recorded into `into` (cleared at each frame; null: none)
+	void study(std::vector<OpticsPixelWork> *into) { study_ = into; }
+	// (Stage 221) the rays' budget, a frame's points over the whole screen (the GPU's governor's; optics_layout::RAY_POINTS
+	// its ceiling, and these frames' own unless given)
+	void ray_points(double points) { ray_points_ = points; }
 	// O12's reading: whether pixel (x, y)'s kept beams are those of what it looks through now (its record is for
 	// its shape key), and if so whether they are, value for value, the beams traced afresh. A pixel with none
 	// kept, or kept for another key, has nothing to hold: fresh is true.
@@ -765,6 +781,8 @@ private:
 	bool keeping_ = true;
 	bool sharing_ = true;
 	bool splitting_ = false, lean_blind_ = false;
+	std::vector<OpticsPixelWork> *study_ = nullptr;
+	double ray_points_ = optics_layout::RAY_POINTS;
 	OpticsFramesCore *core_ = nullptr; // its pixels and their histories, in the arithmetic asked for
 	int64_t read_ = 0, rays_ = 0, most_rays_ = 0, corrections_ = 0, walls_ = 0, lean_ = 0;
 	double budget_;

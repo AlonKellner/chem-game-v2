@@ -62,6 +62,8 @@ struct OpticsFramesCore {
 		int64_t corrections = 0; // (Stage 167) the corrections' rays among them
 		int64_t walls = 0; // (Stage 201) the walls found under fixed estimates' steps, not read from a kept beam
 		int64_t lean = 0; // (Stage 201) the pixels the lean pass's step stepped
+		std::vector<OpticsPixelWork> *study = nullptr; // (Stage 221) the pixels stepped in full, where asked
+		double ray_points = optics_layout::RAY_POINTS; // (Stage 221) the rays' budget over the whole screen
 	};
 	virtual ~OpticsFramesCore() = default;
 	// (false, and nothing done, where the scene is not one the source can read)

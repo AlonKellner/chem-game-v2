@@ -302,7 +302,7 @@ struct Frames final : OpticsFramesCore {
 		// the screen's budget for the pixels no body bends, the rays' for those read by their own rays (of the
 		// whole screen's, the sample's share)
 		const real scale = budget_scale(real(f.asked - f.ray_asked), real(f.budget), real(static_cast<double>(w_) * h_));
-		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(optics_layout::RAY_POINTS / (static_cast<double>(step_) * step_) - to_double(RAY_POINTS_A_BEAM) * f.beams_traced, 0.0)), real(1.0));
+		const real ray_scale = budget_scale(real(f.ray_asked), real(std::max(f.ray_points / (static_cast<double>(step_) * step_) - to_double(RAY_POINTS_A_BEAM) * f.beams_traced, 0.0)), real(1.0));
 		// a row a piece: a pixel's step touches its own state alone
 		std::vector<double> asked_of(static_cast<size_t>(h_), 0.0), points_of(static_cast<size_t>(h_), 0.0), ray_asked_of(static_cast<size_t>(h_), 0.0), traced_of(static_cast<size_t>(h_), 0.0);
 		std::vector<int64_t> read_of(static_cast<size_t>(h_), 0), rays_of(static_cast<size_t>(h_), 0), most_of(static_cast<size_t>(h_), 0), corrections_of(static_cast<size_t>(h_), 0), walls_of(static_cast<size_t>(h_), 0), lean_of(static_cast<size_t>(h_), 0);
@@ -338,6 +338,7 @@ struct Frames final : OpticsFramesCore {
 			corner_rays[static_cast<size_t>(piece)] = rays_followed - before;
 			lattice_now = nullptr;
 		});
+		std::vector<std::vector<OpticsPixelWork>> studied(f.study != nullptr ? static_cast<size_t>(h_) : 0);
 		in_pieces(h_, [&](int row) {
 			const Use use(scene);
 			double &asked = asked_of[static_cast<size_t>(row)], &points = points_of[static_cast<size_t>(row)];
@@ -379,7 +380,28 @@ struct Frames final : OpticsFramesCore {
 					}
 				}
 				if (!stepped) {
+					// (Stage 221) a study's record of the step: its time and what it did
+					const bool studying = f.study != nullptr && by_rays && q.relay < 0;
+					int64_t work_before[8] = {};
+					std::copy(work_done, work_done + 8, work_before);
+					const int64_t study_rays = rays_followed, study_walls = walls_found;
+					const auto began = std::chrono::steady_clock::now();
 					st = step_pixel(q, st, vec2(x + 0.5, y + 0.5), f.number, by_rays ? ray_scale : scale);
+					if (studying) {
+						OpticsPixelWork w;
+						w.x = x;
+						w.y = y;
+						w.lean_tried = f.splitting;
+						w.us = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - began).count();
+						w.rays = rays_followed - study_rays;
+						w.walls = walls_found - study_walls;
+						w.corrections = corrections_taken;
+						w.traced = beam_deferred;
+						for (int k = 0; k < 8; ++k) {
+							w.work[k] = work_done[k] - work_before[k];
+						}
+						studied[static_cast<size_t>(row)].push_back(w);
+					}
 				}
 				lattice_on = false;
 				kept_slot = -1;
@@ -404,6 +426,9 @@ struct Frames final : OpticsFramesCore {
 				points += to_double(st.aux.w);
 			}
 		});
+		for (const std::vector<OpticsPixelWork> &r : studied) {
+			f.study->insert(f.study->end(), r.begin(), r.end());
+		}
 		f.asked = f.points = f.ray_asked = f.beams_traced = 0.0;
 		for (const double a : ray_asked_of) {
 			f.ray_asked += a;
