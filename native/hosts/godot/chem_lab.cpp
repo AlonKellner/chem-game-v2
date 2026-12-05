@@ -429,6 +429,9 @@ void ChemLab::keep_pictures() {
 }
 
 void ChemLab::keep_progress() {
+	if (cg_ui *lab = main_ui_ != nullptr ? main_ui_ : ui_; lab != nullptr && cg_ui_student(lab) != student_) {
+		keep_settings(); // (Stage 214: a student's id typed into the list, kept for the next run)
+	}
 	if (ui_ == nullptr || progress_path_.is_empty()) {
 		return;
 	}
@@ -882,6 +885,10 @@ void ChemLab::read_settings() {
 	if (d.has("folder")) {
 		last_folder_ = d["folder"];
 	}
+	if (d.has("student")) { // (Stage 214, GAME_SPEC §13.10) asked once on a machine
+		student_ = godot::String(d["student"]).utf8().get_data();
+		cg_ui_set_student(ui_, student_.c_str());
+	}
 }
 
 void ChemLab::keep_settings() {
@@ -899,6 +906,10 @@ void ChemLab::keep_settings() {
 	}
 	d["export_formats_off"] = off;
 	d["folder"] = last_folder_;
+	student_ = cg_ui_student(lab);
+	if (!student_.empty()) {
+		d["student"] = godot::String::utf8(student_.c_str()); // (Stage 214)
+	}
 	const godot::Ref<godot::FileAccess> file = godot::FileAccess::open(settings_path_, godot::FileAccess::WRITE);
 	if (file.is_valid()) {
 		file->store_string(godot::JSON::stringify(d, "\t"));

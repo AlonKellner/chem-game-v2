@@ -204,6 +204,36 @@ std::string bench_limited(std::string_view bench_json, const Limits &more, std::
 	return bench.dump();
 }
 
+std::string entry_bench(const json &entry, const std::string &bench_json, const std::string &tutorial_json, std::string &why) {
+	Limits more, of_tutorial, own;
+	if (!limits_of(entry, more, why) || (!tutorial_json.empty() && !limits_of(json::parse(tutorial_json, nullptr, false), of_tutorial, why)) ||
+			!limits_of(json::parse(bench_json, nullptr, false), own, why)) {
+		return {};
+	}
+	more = strictest(more, of_tutorial);
+	const Limits joined = strictest(more, own);
+	if (joined.per_student && joined.assignment.empty() && entry.is_object() && entry.contains("id") && entry.at("id").is_string()) {
+		more.assignment = entry.at("id").get<std::string>();
+	}
+	return bench_limited(bench_json, more, why);
+}
+
+std::string bench_as(const std::string &bench_json, const std::string &student) {
+	if (student.empty()) {
+		return bench_json;
+	}
+	std::string why;
+	Limits own;
+	const json doc = json::parse(bench_json, nullptr, false);
+	if (doc.is_discarded() || !limits_of(doc, own, why) || !own.per_student || !own.student.empty()) {
+		return bench_json;
+	}
+	Limits only;
+	only.student = student;
+	const std::string text = bench_limited(bench_json, only, why);
+	return text.empty() ? bench_json : text;
+}
+
 uint64_t student_seed(const std::string &course, const std::string &assignment, const std::string &student) {
 	Sha256 h;
 	const char zero = 0;

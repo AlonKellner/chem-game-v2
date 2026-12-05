@@ -457,21 +457,6 @@ struct Ui::Impl {
 	std::string student;
 	int asking_student = -1;
 	std::string student_typed;
-	// a bench's text as it opens for `who` (its limits' student, where it asks for one and names none)
-	static std::string opening(const std::string &bench_text, const std::string &who) {
-		if (who.empty()) {
-			return bench_text;
-		}
-		Limits only;
-		only.student = who;
-		std::string why;
-		const json doc = json::parse(bench_text, nullptr, false);
-		Limits own;
-		if (doc.is_discarded() || !limits_of(doc, own, why) || !own.per_student || !own.student.empty()) {
-			return bench_text;
-		}
-		return bench_limited(bench_text, only, why);
-	}
 	LabView view;
 	DrawList list;
 	OpticsScene scene;

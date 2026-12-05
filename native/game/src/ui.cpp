@@ -863,7 +863,7 @@ bool Ui::tutor(std::string_view tutorial_json, std::string &why) {
 	if (strictest(more, m.lab_view.limits) != m.lab_view.limits) {
 		// (Stage 214, GAME_SPEC §13.10) a tutorial that limits more than its bench: the bench opened again under them
 		const std::string text = bench_limited(m.bench, more, why);
-		std::unique_ptr<Lab> again = text.empty() ? nullptr : Lab::open(Impl::opening(text, m.student), why, m.lab->tables());
+		std::unique_ptr<Lab> again = text.empty() ? nullptr : Lab::open(bench_as(text, m.student), why, m.lab->tables());
 		if (!again) {
 			why = "the tutorial's limits: its bench cannot be opened again under them: " + why;
 			return false;
@@ -977,25 +977,12 @@ bool Ui::experiments(std::string_view catalogue_json, std::string &why, const st
 			out.push_back(std::move(x));
 			continue;
 		}
-		{
-			// (Stage 214, GAME_SPEC §13.10) the entry's and its tutorial's limits joined into its bench, the strictest
-			// held by the lab it opens; a student's seed's assignment the entry's id unless a file names one
-			Limits more, of_tutorial, own;
-			if (!limits_of(e, more, why) || (!x.tutorial.empty() && !limits_of(json::parse(x.tutorial, nullptr, false), of_tutorial, why)) ||
-					!limits_of(json::parse(x.bench, nullptr, false), own, why)) {
-				why = "experiment " + x.id + ": " + why;
-				return false;
-			}
-			more = strictest(more, of_tutorial);
-			const Limits joined = strictest(more, own);
-			if (joined.per_student && joined.assignment.empty()) {
-				more.assignment = x.id;
-			}
-			x.bench = bench_limited(x.bench, more, why);
-			if (x.bench.empty()) {
-				why = "experiment " + x.id + ": " + why;
-				return false;
-			}
+		// (Stage 214, GAME_SPEC §13.10) the entry's and its tutorial's limits joined into its bench, the strictest held by
+		// the lab it opens
+		x.bench = entry_bench(e, x.bench, x.tutorial, why);
+		if (x.bench.empty()) {
+			why = "experiment " + x.id + ": " + why;
+			return false;
 		}
 		std::unique_ptr<Lab> bench = Lab::open(x.bench, why, m.lab->tables()); // (Stage 148: on the screen's lab's tables)
 		if (!bench) {

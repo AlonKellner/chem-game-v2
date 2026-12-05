@@ -135,7 +135,7 @@ auto Ui::Impl::open_experiment(int k, std::string &why) -> bool {
 		}
 	}
 	// (Stage 148: on the tables of the lab it follows; Stage 214: as the student)
-	std::unique_ptr<Lab> again = Lab::open(opening(e.bench, student), why, lab->tables());
+	std::unique_ptr<Lab> again = Lab::open(bench_as(e.bench, student), why, lab->tables());
 	if (!again) {
 		return false;
 	}

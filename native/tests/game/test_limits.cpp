@@ -156,6 +156,7 @@ TEST_CASE("limits: a per-student bench draws its seed from the student the scree
 
 #include "lab/notebook.hpp"
 #include "lab/ui.hpp"
+#include "lab/verify.hpp"
 #include "pupil.hpp"
 
 namespace {
@@ -417,4 +418,37 @@ TEST_CASE("limits: sensing by instruments: a goal reads what an instrument reads
 	CHECK(!met(wet, true, &sensed)); // no instrument reads a mass in a cup
 	met(wet, false, &truth);
 	CHECK(sensed != truth);
+}
+
+TEST_CASE("limits: chem_tool verify --student plays a per-student experiment as that student's bench, the entry's limits joined (Stage 214)") {
+	const auto first_digest = [](const std::string &student) {
+		lab::VerifyOptions options;
+		options.modes = { lab::VerifyMode::Strict };
+		options.record = true;
+		options.student = student;
+		std::vector<lab::Verified> out;
+		std::string why;
+		REQUIRE_MESSAGE(lab::verify(homework_catalogue(), {}, { "dilution_hw" }, options, out, why), why);
+		REQUIRE(out.size() == 1);
+		REQUIRE_MESSAGE(out[0].ok, (out[0].runs.empty() ? std::string() : out[0].runs[0].why));
+		REQUIRE(!out[0].runs[0].digests.empty());
+		return json::parse(out[0].runs[0].digests.front()).at("digest").get<std::string>();
+	};
+	const std::string s42 = first_digest("s42");
+	CHECK(first_digest("s42") == s42);
+	CHECK(first_digest("s43") != s42);
+
+	// the screen's own: the same student's lab after the same step
+	pupil::Pupil p("data/benches/dilution.json", "data/tutorials/dilution.json");
+	std::string why;
+	REQUIRE_MESSAGE(p.ui->experiments(homework_catalogue(), why), why);
+	p.ui->set_student("s42");
+	REQUIRE_MESSAGE(p.ui->choose("dilution_hw", why), why);
+	std::string at_first;
+	REQUIRE_MESSAGE(lab::follow_through(p, 21600.0, why, nullptr, [&](int step, const std::string &) {
+		if (step == 0) {
+			at_first = p.ui->lab().digest();
+		}
+	}), why);
+	CHECK(at_first == s42);
 }

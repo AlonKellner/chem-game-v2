@@ -169,6 +169,7 @@ private:
 	godot::String settings_path_;
 	bool dialogs_ = true;
 	godot::String last_folder_;
+	std::string student_; // (Stage 214) the student's id as last kept in the settings
 	std::vector<std::pair<godot::String, godot::PackedByteArray>> to_write_;
 	godot::PackedByteArray to_submit_;
 	godot::String submission_path_;

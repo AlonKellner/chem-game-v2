@@ -46,6 +46,14 @@ bool limits_of(const nlohmann::json &file, Limits &out, std::string &why);
 // the text to open, the same text where `more` adds nothing; "" with why where its limits are not limits
 std::string bench_limited(std::string_view bench_json, const Limits &more, std::string &why);
 
+// A catalogue's entry's bench as the screen opens it: the entry's and its tutorial's limits joined into the bench's
+// (the strictest), and a student's seed's assignment the entry's id unless a file names one; "" with why where a file's
+// limits are not limits
+std::string entry_bench(const nlohmann::json &entry, const std::string &bench_json, const std::string &tutorial_json, std::string &why);
+// A bench's text as it opens for a student (its limits' student, where it asks for a seed per student and names none);
+// the same text otherwise, or for no one
+std::string bench_as(const std::string &bench_json, const std::string &student);
+
 // A student's seed (§13.10): the first eight bytes, little-endian, of SHA-256 over "chem-student-seed/1" and the three,
 // each ended by a zero byte. The same three give the same seed on every machine.
 uint64_t student_seed(const std::string &course, const std::string &assignment, const std::string &student);
